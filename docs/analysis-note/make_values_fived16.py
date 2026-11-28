@@ -2396,7 +2396,7 @@ def self_test():
     for what, name, anchor, edit in (
             ("adds the q3 tilt to the without-block clearing", "appC_supplementary.tex",
              "omitting the run-period term also flagged the separate GiBUU",
-             lambda t: t.replace(r"GiBUU $\Eavail$ shape through R06,", r"GiBUU $\Eavail$ shape and the $q_3$ tilt through R06,", 1)),
+             lambda t: t.replace(r"GiBUU $\Eavail$ shape through the high-$p_\parallel$ cell of that pair (R06),", r"GiBUU $\Eavail$ shape and the $q_3$ tilt through the high-$p_\parallel$ cell of that pair (R06),", 1)),
             ("names an extra truth in the merged inventory", "appA_methods.tex",
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
              lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),):
