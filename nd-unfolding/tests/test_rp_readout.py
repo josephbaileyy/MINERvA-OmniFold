@@ -150,17 +150,63 @@ class Item2(unittest.TestCase):
         with self.assertRaisesRegex(R.Stop, "C2-README"):
             self.run2(rows=rows, merged=merged, validation=valid)
 
+    def test_relative_tolerance_is_pure_relative(self):
+        # Grok MAJOR: an absolute 1e-7 floor let a 3.5e-9 relative error pass on a small fold_w2
+        v = copy.deepcopy(self.valid)
+        row = min((r for r in v if r["sign"] in "-+" and r["sample"] == "MC"), key=lambda r: float(r["fold_w2"]))
+        row["fold_w2"] = repr(float(row["fold_w2"]) * (1 + 3.5e-9))
+        with self.assertRaisesRegex(R.Stop, "C2-INDIV"):
+            self.run2(validation=v)
+        v = copy.deepcopy(self.valid)
+        row = min((r for r in v if r["sign"] in "-+" and r["sample"] == "MC"), key=lambda r: float(r["fold_w2"]))
+        row["fold_w2"] = repr(float(row["fold_w2"]) * (1 + 5e-10))
+        self.run2(validation=v)
+
+    def test_close_rejects_non_finite_and_needs_exact_zero(self):
+        self.assertFalse(R.close(float("nan"), 1.0))
+        self.assertFalse(R.close(1.0, float("nan")))
+        self.assertFalse(R.close(float("inf"), float("inf")))
+        self.assertTrue(R.close(0.0, 0.0))
+        self.assertFalse(R.close(1e-12, 0.0))
+
+    def test_non_finite_count_stops(self):
+        rows = copy.deepcopy(self.rows)
+        next(r for r in rows if r["sample"] == "MC" and r["sign"] == "-")["fold"] = "nan"
+        with self.assertRaisesRegex(R.Stop, "C2-PL: non-finite"):
+            self.run2(rows=rows)
+
+    def test_pot_checked_before_playlist_table(self):
+        pot = dict(self.pot)
+        del pot["1O_pot"]
+        rows = [r for r in self.rows if r["playlist"] != "1O"]
+        with self.assertRaisesRegex(R.Stop, "POT NOT COMMITTED"):
+            self.run2(rows=rows, pot=pot)
+
+    def test_all_has_no_class_and_sigma_dr_by_hand(self):
+        out = self.run2()
+        self.assertNotIn("class", out["ALL"])
+        g, a = out["groups"]["C"], out["ALL"]
+        self.assertAlmostEqual(g["sigma_DR"], g["DR"] * math.sqrt((g["sigma"] / g["R"]) ** 2 + (a["sigma"] / a["R"]) ** 2),
+                               places=12)
+        self.assertIn("overstates", out["sigma_DR_note"])
+
+    def test_pairs_by_hand(self):
+        out = self.run2()
+        for k, v in out["pairs"].items():
+            ga, gb = out["groups"][k[0]], out["groups"][k[2]]
+            self.assertAlmostEqual(v["z"], (ga["R"] - gb["R"]) / math.sqrt(ga["sigma"] ** 2 + gb["sigma"] ** 2), places=12)
+
+    def test_pair_class_exact_boundary(self):
+        self.assertEqual(R.pair_class(15.0, 3.0, 0.0, 4.0), (3.0, "DIFFER"))          # hypot(3, 4) = 5 exactly
+        self.assertEqual(R.pair_class(0.0, 3.0, 15.0, 4.0), (-3.0, "DIFFER"))
+        self.assertEqual(R.pair_class(14.999, 3.0, 0.0, 4.0)[1], "NOT SEPARATED")
+
     def test_excess_class_boundaries(self):
         self.assertEqual((1.75 - 1.0) / 0.25, 3.0)                         # exactly representable
         self.assertEqual(R.excess_class(1.75, 0.25), "EXCESS PRESENT")     # z = 3 exactly
         self.assertEqual(R.excess_class(1.7499, 0.25), "NOT RESOLVED")
         self.assertEqual(R.excess_class(0.25, 0.25), "DEFICIT")            # z = -3 exactly
         self.assertEqual(R.excess_class(0.2501, 0.25), "NOT RESOLVED")
-
-    def test_pair_class_boundary(self):
-        out = self.run2()
-        for k, v in out["pairs"].items():
-            self.assertEqual(v["class"], "DIFFER" if abs(v["z"]) >= 3 else "NOT SEPARATED")
 
 
 def j3(seed: int = 2):
@@ -256,10 +302,59 @@ class Items34(unittest.TestCase):
         with self.assertRaisesRegex(R.Stop, "C3-SUM"):
             self.a()
 
-    def test_pooled_positive_stops(self):
+    def test_pooled_positive_stops_items_3_and_4(self):
+        # Grok BLOCKER: a failed C3-POOLED must stop item 4 as well as item 3
         set_gf(self.g, self.fig, self.dp, "mnvtune_v1", "R13", 0.001)
         with self.assertRaisesRegex(R.Stop, "C3-POOLED"):
-            R.item3(self.a())
+            self.a()
+        i3, i4, ok = R.items34(self.per, self.g, self.dp, self.fig)
+        self.assertFalse(ok)
+        self.assertEqual(set(i3), {"STOP"})
+        self.assertEqual(set(i4), {"STOP"})
+        self.assertIn("C3-POOLED", i4["STOP"])
+
+    def test_items34_good_case_and_c4_stops_item4_only(self):
+        i3, i4, ok = R.items34(self.per, self.g, self.dp, self.fig)
+        self.assertTrue(ok)
+        self.assertNotIn("STOP", i3)
+        self.assertNotIn("STOP", i4)
+        set_gf(self.g, self.fig, self.dp, "genie_mec", "R06", 0.10)
+        i3, i4, ok = R.items34(self.per, self.g, self.dp, self.fig)
+        self.assertFalse(ok)
+        self.assertNotIn("STOP", i3)
+        self.assertIn("C4-POOLED", i4["STOP"])
+
+    def test_negative_diagonal_stops(self):
+        C = np.asarray(self.dp["matrices"][R.C_REP])
+        C[9, 9] = -C[9, 9]
+        self.dp["matrices"][R.C_REP] = C.tolist()
+        with self.assertRaisesRegex(R.Stop, "C3-SIGMA"):
+            self.a()
+
+    def test_nan_prediction_stops(self):
+        p = self.g["predictions"][2 if self.g["predictions"][2]["name"] == "mnvtune_v1" else 3]
+        p["g"][10] = float("nan")
+        p["g_over_f_minus_1"][10] = float("nan")
+        with self.assertRaisesRegex(R.Stop, "C3-RESID"):
+            self.a()
+
+    def test_nan_offset_or_bad_noise_stops(self):
+        for key, val in (("g_5b", float("nan")), ("g_5b_noise_sigma", 0.0), ("g_5b_noise_sigma", float("nan"))):
+            per = copy.deepcopy(self.per)
+            per["g_vs_5A"]["periods"]["PA"][key][12] = val
+            with self.assertRaisesRegex(R.Stop, "C3-SUM"):
+                R.controls_3(per, self.g, self.dp, self.fig)
+
+    def test_nan_sigma_tot_stops(self):
+        self.g["predictions"][0]["sigma_total_over_f"][8] = float("nan")
+        with self.assertRaisesRegex(R.Stop, "C3-SIGMA"):
+            self.a()
+
+    def test_cell_flags_strict_boundaries(self):
+        self.assertEqual(R.cell_flags(0.5, 0.25, 0.6), {"below": False, "within_2s": False, "within_sigma_rep": True})
+        self.assertEqual(R.cell_flags(-0.5, 0.25, 0.5), {"below": True, "within_2s": False, "within_sigma_rep": False})
+        self.assertEqual(R.cell_flags(0.0, 0.25, 0.5), {"below": False, "within_2s": True, "within_sigma_rep": True})
+        self.assertTrue(R.cell_flags(0.4999, 0.25, 0.5)["within_2s"])
 
     def set_gB(self, cell, value):
         """Set group B's offset in one cell and re-close the sum over groups through C."""
@@ -322,6 +417,27 @@ class Items34(unittest.TestCase):
                 w = out["groups"][X][c]
                 self.assertAlmostEqual(w["mu_mec"] - w["mu_cv"], out["groups"]["A"][c]["mu_mec"] - out["groups"]["A"][c]["mu_cv"],
                                        places=14)
+
+
+class Summary(unittest.TestCase):
+    def test_summary_prints_stop_only_for_stopped_items(self):
+        per, g, dp, fig = j3()
+        set_gf(g, fig, dp, "mnvtune_v1", "R13", 0.001)
+        i3, i4, _ = R.items34(per, g, dp, fig)
+        txt = R.summary({"item2": {"STOP": "C2-POT: POT NOT COMMITTED: x"}, "item3": i3, "item4": i4})
+        self.assertEqual(txt.count("STOP:"), 3)
+        for word in ("R02 HOLDS", "R02 FAILS", "pooled mu", "pooled: ", "sentence", "ALL BELOW", " R = "):
+            self.assertNotIn(word, txt)
+
+    def test_summary_good_path_has_pooled_and_flags(self):
+        per, g, dp, fig = j3()
+        i3, i4, ok = R.items34(per, g, dp, fig)
+        self.assertTrue(ok)
+        txt = R.summary({"item2": {"STOP": "x"}, "item3": i3, "item4": i4})
+        self.assertIn("pooled mu", txt)
+        self.assertIn("sigma_tot", txt)
+        self.assertIn("pooled: R02 HOLDS, R06 HOLDS", txt)
+        self.assertIn("does not depend on the group", txt)
 
 
 class Main(unittest.TestCase):

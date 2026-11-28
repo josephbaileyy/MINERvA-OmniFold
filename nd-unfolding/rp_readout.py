@@ -58,7 +58,7 @@ HIGH_PT = CELLS[8:]
 MEC_CELLS = ("R02", "R06")
 HYDRO = ("genie_cv", "genie_mec", "mnvtune_v1")
 C_REP = "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
-RTOL, ATOL = 1e-9, 1e-7   # score.py's own assert tolerances
+RTOL = 1e-9   # the declaration's "relative 1e-9" (C2-MERGED, C2-INDIV); a zero must be matched exactly
 
 
 class Stop(Exception):
@@ -73,8 +73,11 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def close(a: float, b: float, rtol: float = RTOL, atol: float = ATOL) -> bool:
-    return abs(a - b) <= atol + rtol * abs(b)
+def close(a: float, b: float, rtol: float = RTOL) -> bool:
+    """Relative agreement; False for any non-finite operand (NaN compares False, so it must not reach a <=)."""
+    if not (math.isfinite(a) and math.isfinite(b)):
+        return False
+    return a == b or abs(a - b) <= rtol * abs(b)
 
 
 # ---------------------------------------------------------------- item 2 (section 2)
@@ -122,7 +125,10 @@ def scaled_sums(rows: list[dict], playlists: list[str], scale: dict[str, float])
         s = 1.0 if r["sample"] == "Data" else scale[r["playlist"]]
         acc = out.setdefault(k, dict.fromkeys(FIELDS, 0.0))
         for fld in FIELDS:
-            acc[fld] += float(r[fld]) * (s * s if fld.endswith("w2") else s)
+            v = float(r[fld])
+            if not math.isfinite(v):
+                raise Stop(f"C2-PL: non-finite {fld} in {r['playlist']} {k}")
+            acc[fld] += v * (s * s if fld.endswith("w2") else s)
     return out
 
 
@@ -154,8 +160,8 @@ def ratio(rows: list[dict], playlists: list[str], bands: tuple, scale: dict[str,
     D = sum(v["tune_weight"] for (b, _, smp), v in s.items() if b in bands and smp == "Data")
     P = sum(v["fold"] for (b, _, smp), v in s.items() if b in bands and smp == "MC")
     V = sum(v["fold_w2"] for (b, _, smp), v in s.items() if b in bands and smp == "MC")
-    if D <= 0 or P <= 0:
-        raise Stop(f"item 2: empty count for {playlists} bands {bands}: D={D}, P={P}")
+    if not (math.isfinite(D) and math.isfinite(P) and math.isfinite(V)) or D <= 0 or P <= 0 or V < 0:
+        raise Stop(f"item 2: empty or non-finite count for {playlists} bands {bands}: D={D}, P={P}, V_P={V}")
     R = D / P
     return {"D": D, "P": P, "V_P": V, "R": R, "sigma": R * math.sqrt(1.0 / D + V / P**2)}
 
@@ -165,9 +171,15 @@ def excess_class(R: float, sigma: float) -> str:
     return "EXCESS PRESENT" if z >= 3 else "DEFICIT" if z <= -3 else "NOT RESOLVED"
 
 
+def pair_class(ra: float, sa: float, rb: float, sb: float) -> tuple[float, str]:
+    """z = (R_G - R_H)/sqrt(sigma_G^2 + sigma_H^2); DIFFER at |z| >= 3."""
+    z = (ra - rb) / math.hypot(sa, sb)
+    return z, ("DIFFER" if abs(z) >= 3 else "NOT SEPARATED")
+
+
 def item2(rows, pot, merged, validation, validation_pls) -> dict:
-    check_playlists(rows)
     pots = pot_ratios(pot, PLAYLISTS)
+    check_playlists(rows)
     md = sum(p[0] for p in pots.values()) / sum(p[1] for p in pots.values())
     compare_table(scaled_sums(rows, PLAYLISTS, dict.fromkeys(PLAYLISTS, md)), merged, "C2-MERGED")
     indiv = {pl: d / m for pl, (d, m) in pots.items()}
@@ -181,7 +193,9 @@ def item2(rows, pot, merged, validation, validation_pls) -> dict:
         raise Stop(f"C2-README: {bad}")
     out = {"controls_passed": ["C2-POT", "C2-PL", "C2-MERGED", "C2-INDIV", "C2-README"], "groups": {}}
     allr = ratio(rows, PLAYLISTS, HIGH, indiv)
-    out["ALL"] = {**allr, "class": excess_class(allr["R"], allr["sigma"])}
+    out["ALL"] = allr   # the reference for DR; the declaration gives ALL no class
+    out["sigma_DR_note"] = ("sigma_DR treats R_G and R_ALL as independent, although G is inside ALL: "
+                            "it overstates the uncertainty (declared, not corrected)")
     for g, pls in GROUPS.items():
         r = ratio(rows, pls, HIGH, indiv)
         dr = r["R"] / allr["R"]
@@ -193,8 +207,8 @@ def item2(rows, pot, merged, validation, validation_pls) -> dict:
     out["pairs"] = {}
     for a, b in (("A", "B"), ("A", "C"), ("B", "C")):
         ga, gb = out["groups"][a], out["groups"][b]
-        z = (ga["R"] - gb["R"]) / math.hypot(ga["sigma"], gb["sigma"])
-        out["pairs"][f"{a}-{b}"] = {"z": z, "class": "DIFFER" if abs(z) >= 3 else "NOT SEPARATED"}
+        z, cls = pair_class(ga["R"], ga["sigma"], gb["R"], gb["sigma"])
+        out["pairs"][f"{a}-{b}"] = {"z": z, "class": cls}
     return out
 
 
@@ -207,13 +221,23 @@ def pick(g: dict, name: str) -> dict:
     return hits[0]
 
 
+def finite(x: np.ndarray, positive: bool = False) -> bool:
+    x = np.asarray(x, dtype=float)
+    return bool(np.all(np.isfinite(x)) and (not positive or np.all(x > 0)))
+
+
 def controls_3(periods, g, dp, fig) -> dict:
-    """C3-CELLS, C3-F, C3-RESID, C3-SIGMA, C3-SUM; returns the arrays items 3 and 4 use."""
+    """C3-CELLS, C3-F, C3-RESID, C3-SIGMA, C3-SUM and C3-POOLED: every control that stops items 3 AND 4.
+
+    Returns the arrays items 3 and 4 use. Every comparison is preceded by a finiteness check, since a NaN compares
+    False against any tolerance and would otherwise pass."""
     dp_cells = [c["cell"] if isinstance(c, dict) else c for c in dp["cells"]]
     fig_cells = list(fig["relative_sigma_reported_pct"])
     if periods["cells"] != CELLS or dp_cells != CELLS or fig_cells != CELLS:
         raise Stop(f"C3-CELLS: periods {periods['cells']}, dp {dp_cells}, fig {fig_cells}")
     f = np.asarray(dp["f"], dtype=float)
+    if f.shape != (16,) or not finite(f, positive=True):
+        raise Stop("C3-F: dp f is not 16 finite positive values")
     preds, series = {}, {s["name"]: s for s in fig["series"]}
     for n in HYDRO:
         p = pick(g, n)
@@ -223,27 +247,46 @@ def controls_3(periods, g, dp, fig) -> dict:
             raise Stop(f"C3-F: {n}'s f differs from dp f")
         gp = np.asarray(p["g"], dtype=float)
         own = np.asarray(p["g_over_f_minus_1"], dtype=float)
+        st = np.asarray(p["sigma_total_over_f"], dtype=float)
         if n not in series or list(series[n]["residual_pct"]) != CELLS:
             raise Stop(f"C3-RESID: {n} not in the figure's series with 16 cells")
         figr = np.array([series[n]["residual_pct"][c] for c in CELLS], dtype=float) / 100.0
+        if not (finite(gp) and finite(own) and finite(figr)) or own.shape != (16,) or gp.shape != (16,):
+            raise Stop(f"C3-RESID: {n}: non-finite or misshapen g, g/f - 1 or figure residual")
         if np.max(np.abs(own - (gp / f - 1))) > 1e-12 or np.max(np.abs(own - figr)) > 1e-12:
             raise Stop(f"C3-RESID: {n}: recomputed {np.max(np.abs(own - (gp / f - 1))):.3g}, "
                        f"figure {np.max(np.abs(own - figr)):.3g}")
-        preds[n] = {"gf": own, "sig_tot": np.asarray(p["sigma_total_over_f"], dtype=float)}
+        if st.shape != (16,) or not finite(st, positive=True):
+            raise Stop(f"C3-SIGMA: {n}'s sigma_total_over_f is not 16 finite positive values")
+        preds[n] = {"gf": own, "sig_tot": st}
     C = np.asarray(dp["matrices"][C_REP], dtype=float)
+    if C.shape != (16, 16) or not finite(np.diag(C), positive=True):
+        raise Stop("C3-SIGMA: C_rep is not 16 x 16 with a finite positive diagonal")
     srep = np.sqrt(np.diag(C)) / f
     rec = np.asarray(dp["relative_sigma"][C_REP], dtype=float)
     figs = np.array([fig["relative_sigma_reported_pct"][c] for c in CELLS], dtype=float) / 100.0
+    if not (finite(rec) and finite(figs)):
+        raise Stop("C3-SIGMA: non-finite recorded or figure sigma")
     if np.max(np.abs(srep - rec)) > 1e-9 or np.max(np.abs(srep - figs)) > 1e-9:
         raise Stop(f"C3-SIGMA: record {np.max(np.abs(srep - rec)):.3g}, figure {np.max(np.abs(srep - figs)):.3g}")
     e = periods["constants"]["exposure_share"]
     per = periods["g_vs_5A"]["periods"]
     gX = {X: np.asarray(per[PERIOD_KEY[X]]["g_5b"], dtype=float) for X in GROUPS}
     sX = {X: np.asarray(per[PERIOD_KEY[X]]["g_5b_noise_sigma"], dtype=float) for X in GROUPS}
+    ev = [e.get(PERIOD_KEY[X]) for X in GROUPS]
+    if (not all(isinstance(v, (int, float)) and math.isfinite(v) and v > 0 for v in ev)
+            or not all(gX[X].shape == (16,) and finite(gX[X]) for X in GROUPS)
+            or not all(sX[X].shape == (16,) and finite(sX[X], positive=True) for X in GROUPS)):
+        raise Stop("C3-SUM: exposure shares, offsets or their noise sigma not finite (and positive where required)")
     tot = sum(e[PERIOD_KEY[X]] * gX[X] for X in GROUPS)
     if np.max(np.abs(tot)) > 1e-9:
         raise Stop(f"C3-SUM: max |sum e g| = {np.max(np.abs(tot)):.3g}")
-    return {"preds": preds, "srep": srep, "gX": gX, "sX": sX}
+    ix = [CELLS.index(c) for c in HIGH_PT]
+    bad = {n: [CELLS[i] for i in ix if not preds[n]["gf"][i] < 0] for n in HYDRO}   # "not < 0" also catches NaN
+    if any(bad.values()):
+        raise Stop(f"C3-POOLED: pooled margin not negative in {bad}")
+    st_minus_rep = max(float(np.max(np.abs(preds[n]["sig_tot"] - srep))) for n in HYDRO)
+    return {"preds": preds, "srep": srep, "gX": gX, "sX": sX, "sig_tot_minus_sig_rep_max": st_minus_rep}
 
 
 def margin(a: dict, n: str, X: str | None) -> np.ndarray:
@@ -252,14 +295,19 @@ def margin(a: dict, n: str, X: str | None) -> np.ndarray:
     return gf if X is None else gf - a["gX"][X]
 
 
+def cell_flags(m: float, s: float, sr: float) -> dict:
+    """Section 3: below if mu < 0 (mu >= 0 is not below); within period noise if |mu| < 2s; within the reported
+    sigma if |mu| < sigma_rep (both strict)."""
+    return {"below": m < 0, "within_2s": abs(m) < 2 * s, "within_sigma_rep": abs(m) < sr}
+
+
 def item3(a: dict) -> dict:
     ix = [CELLS.index(c) for c in HIGH_PT]
-    pooled = {n: margin(a, n, None) for n in HYDRO}
-    bad = {n: [CELLS[i] for i in ix if pooled[n][i] >= 0] for n in HYDRO}
-    if any(bad.values()):
-        raise Stop(f"C3-POOLED: pooled margin not negative in {bad}")
     out = {"controls_passed": ["C3-CELLS", "C3-F", "C3-RESID", "C3-SIGMA", "C3-SUM", "C3-POOLED"],
-           "pooled": {n: {CELLS[i]: float(pooled[n][i]) for i in ix} for n in HYDRO}, "groups": {}}
+           "pooled": {n: {CELLS[i]: float(margin(a, n, None)[i]) for i in ix} for n in HYDRO}, "groups": {},
+           "sigma_tot_note": ("sigma_tot is g's sigma_total_over_f, the declared field; for these predictions it differs "
+                              f"from sigma_rep by at most {a['sig_tot_minus_sig_rep_max']:.3g} (the declaration's "
+                              "parenthetical 'C_rep plus V_g' does not describe this field)")}
     for X in GROUPS:
         gx = {"predictions": {}}
         for n in HYDRO:
@@ -267,8 +315,8 @@ def item3(a: dict) -> dict:
             cells = {}
             for i in ix:
                 m, s, sr, st = float(mu[i]), float(a["sX"][X][i]), float(a["srep"][i]), float(a["preds"][n]["sig_tot"][i])
-                cells[CELLS[i]] = {"mu": m, "below": m < 0, "mu_over_s": m / s, "mu_over_sigma_rep": m / sr,
-                                   "mu_over_sigma_tot": m / st, "within_2s": abs(m) < 2 * s, "within_sigma_rep": abs(m) < sr}
+                cells[CELLS[i]] = {"mu": m, "mu_over_s": m / s, "mu_over_sigma_rep": m / sr, "mu_over_sigma_tot": m / st,
+                                   **cell_flags(m, s, sr)}
             failing = [c for c, v in cells.items() if not v["below"]]
             gx["predictions"][n] = {"class": "ALL BELOW" if not failing else "NOT ALL BELOW",
                                     "not_below": failing, "cells": cells}
@@ -309,6 +357,16 @@ def run_item(fn, *args) -> tuple[dict, bool]:
         return {"STOP": str(e)}, False
 
 
+def items34(periods, g, dp, fig) -> tuple[dict, dict, bool]:
+    """Items 3 and 4. A failed C3 control (C3-POOLED included) stops BOTH; C4-POOLED stops item 4 only."""
+    a, ok = run_item(controls_3, periods, g, dp, fig)
+    if not ok:
+        return a, a, False
+    i3, ok3 = run_item(item3, a)
+    i4, ok4 = run_item(item4, a)
+    return i3, i4, ok3 and ok4
+
+
 def summary(res: dict) -> str:
     L = ["RP-READOUT (DECLARATION.md 30153c2a): readings", ""]
     i2 = res["item2"]
@@ -317,27 +375,39 @@ def summary(res: dict) -> str:
         L.append(f"  STOP: {i2['STOP']}")
     else:
         a = i2["ALL"]
-        L.append(f"  ALL  R = {a['R']:.4f} +- {a['sigma']:.4f}  (D {a['D']:.0f}, P {a['P']:.1f})  {a['class']}")
+        L.append(f"  ALL  R = {a['R']:.4f} +- {a['sigma']:.4f}  (D {a['D']:.0f}, P {a['P']:.1f})  (reference for DR; no class)")
         for g, v in i2["groups"].items():
-            L.append(f"  {g}    R = {v['R']:.4f} +- {v['sigma']:.4f}  z {v['z_vs_1']:+.1f}  {v['class']};  DR {v['DR']:.4f} "
-                     f"+- {v['sigma_DR']:.4f};  beside: R(20-40) {v['R_20_40']:.4f}, R(40-60) {v['R_40_60']:.4f}")
-        L.append("  pairs: " + ", ".join(f"{k} z {v['z']:+.2f} {v['class']}" for k, v in i2["pairs"].items()))
-    for key, title in (("item3", "item 3: sign of (prediction - x_X), R08-R15"), ("item4", "item 4: MEC in R02, R06")):
-        it = res[key]
-        L += ["", title]
-        if "STOP" in it:
-            L.append(f"  STOP: {it['STOP']}")
-            continue
+            L.append(f"  {g}    R = {v['R']:.4f} +- {v['sigma']:.4f}  (D {v['D']:.0f}, P {v['P']:.1f})  z {v['z_vs_1']:+.4f}  "
+                     f"{v['class']};  DR {v['DR']:.4f} +- {v['sigma_DR']:.4f};  beside: R(20-40) {v['R_20_40']:.4f}, "
+                     f"R(40-60) {v['R_40_60']:.4f}")
+        L.append("  pairs: " + ", ".join(f"{k} z {v['z']:+.4f} {v['class']}" for k, v in i2["pairs"].items()))
+        L.append(f"  note: {i2['sigma_DR_note']}")
+    it = res["item3"]
+    L += ["", "item 3: sign of (prediction - x_X), R08-R15; mu = (g/f - 1) - g_X"]
+    if "STOP" in it:
+        L.append(f"  STOP: {it['STOP']}")
+    else:
+        L.append("  pooled mu (%): " + "; ".join(f"{n} " + " ".join(f"{c} {v*100:+.2f}" for c, v in d.items())
+                                               for n, d in it["pooled"].items()))
+        L.append(f"  note: {it['sigma_tot_note']}")
         for X, v in it["groups"].items():
-            if key == "item3":
-                L.append(f"  {X}: sentence {v['sentence']}" + (f" ({v['sentence_note']})" if "sentence_note" in v else ""))
-                for n, p in v["predictions"].items():
-                    L.append(f"    {n}: {p['class']}" + "".join(
-                        f"; {c} mu {p['cells'][c]['mu']*100:+.2f}% = {p['cells'][c]['mu_over_s']:+.2f} s = "
-                        f"{p['cells'][c]['mu_over_sigma_rep']:+.3f} sigma_rep" for c in p["not_below"]))
-            else:
-                L.append(f"  {X}: " + "; ".join(f"{c} {w['reading']} (mu_cv {w['mu_cv']*100:+.2f}%, mu_mec "
-                                               f"{w['mu_mec']*100:+.2f}%)" for c, w in v.items()))
+            L.append(f"  {X}: sentence {v['sentence']}" + (f" ({v['sentence_note']})" if "sentence_note" in v else ""))
+            for n, p in v["predictions"].items():
+                L.append(f"    {n}: {p['class']}")
+                for c, w in p["cells"].items():
+                    L.append(f"      {c} mu {w['mu']*100:+.3f}%  {w['mu_over_s']:+.3f} s  {w['mu_over_sigma_rep']:+.4f} "
+                             f"sigma_rep  {w['mu_over_sigma_tot']:+.4f} sigma_tot  {'below' if w['below'] else 'NOT BELOW'}"
+                             f"{'  within 2s' if w['within_2s'] else ''}{'  within sigma_rep' if w['within_sigma_rep'] else ''}")
+    it = res["item4"]
+    L += ["", "item 4: MEC in R02, R06 (HOLDS if mu_mec > 0 and mu_mec > mu_cv)"]
+    if "STOP" in it:
+        L.append(f"  STOP: {it['STOP']}")
+    else:
+        L.append("  pooled: " + ", ".join(f"{c} {r}" for c, r in it["pooled"].items()))
+        L.append(f"  note: {it['note']}")
+        for X, v in it["groups"].items():
+            L.append(f"  {X}: " + "; ".join(f"{c} {w['reading']} (mu_cv {w['mu_cv']*100:+.2f}%, mu_mec "
+                                           f"{w['mu_mec']*100:+.2f}%)" for c, w in v.items()))
     return "\n".join(L) + "\n"
 
 
@@ -345,11 +415,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=RECORD / "run")
     args = ap.parse_args(argv)
-    paths, bad = {}, []
+    paths, bad, measured = {}, [], {}
     for k, (rel, want) in OPERANDS.items():
         p = STATE / rel
         got = sha256(p) if p.is_file() else "missing"
-        paths[k] = p
+        paths[k], measured[k] = p, got
         if got != want:
             bad.append(f"{k}: {rel} {got} != {want}")
     if bad:
@@ -360,22 +430,15 @@ def main(argv=None) -> int:
         pot = {k: z[k] for k in z.files if k.endswith("_pot")}
     vpls = json.loads(paths["control_fit"].read_text())["validation"]
     res: dict = {"schema": "rp-readout/1", "declaration": "docs/orchestration/state/rp-readout-20261128/DECLARATION.md",
-                 "operands_sha256": {k: v[1] for k, v in OPERANDS.items()},
-                 "code_sha256": sha256(Path(__file__).resolve())}
+                 "operands_sha256": measured, "code_sha256": sha256(Path(__file__).resolve())}
     res["item2"], ok2 = run_item(item2, rows, pot, read_rows(paths["merged"]), read_rows(paths["validation"]), vpls)
     j = {k: json.loads(paths[k].read_text()) for k in ("periods", "g", "dp", "fig")}
-    a, ok3 = run_item(controls_3, j["periods"], j["g"], j["dp"], j["fig"])
-    if ok3:
-        res["item3"], ok3 = run_item(item3, a)
-        res["item4"], ok4 = run_item(item4, a)
-    else:
-        res["item3"] = res["item4"] = a
-        ok4 = False
+    res["item3"], res["item4"], ok34 = items34(j["periods"], j["g"], j["dp"], j["fig"])
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "rp_readout.json").write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
     (args.out / "rp_readout.txt").write_text(summary(res))
     print(summary(res), end="")
-    return 0 if (ok2 and ok3 and ok4) else 2
+    return 0 if (ok2 and ok34) else 2
 
 
 if __name__ == "__main__":

@@ -23496,6 +23496,15 @@ docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-D
 docs/orchestration/state/result-20260923-issue26-issue5/strip_ratio_receipt.console.txt	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
 docs/orchestration/state/result-20260923-issue26-issue5/strip_ratio_receipt.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/DECLARATION.md	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/DISPOSITION.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/inputs.sha256.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/probe-tools-prompt.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/probe-tools-report.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/prompt.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/report.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/run.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/stderr.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
+docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/version.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
 docs/orchestration/state/s5c/a1-tasks.tsv	tracked	MACHINE	state-artifact	s5c		generated		exact-path-only	yes
 docs/orchestration/state/s5c/a1/projection_check_1_refused.json	tracked	MACHINE	state-artifact	s5c		generated		exact-path-only	yes
 docs/orchestration/state/s5c/a1/projection_check_2.json	tracked	MACHINE	state-artifact	s5c		generated		exact-path-only	yes

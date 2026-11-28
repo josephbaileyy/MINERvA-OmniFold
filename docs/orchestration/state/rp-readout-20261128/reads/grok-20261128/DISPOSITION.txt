@@ -1,0 +1,54 @@
+RP-READOUT, independent read by Grok (grok-4.7, --reasoning-effort high, --sandbox read-only, write tools removed,
+web search off, stdin closed), of commit 4ebd7aa62: rp_readout.py ca5b5130, test_rp_readout.py 6d7c26df.
+The director asked for this read (2026-11-28). Run 2026-11-28T18:33:25Z to 18:53:55Z, rc 0. stderr.txt is empty, so
+the read printed no "sandbox could not be applied" warning. A probe ran first (OK, no 402). probe-tools-*.txt is the
+tool listing used to choose --disallowed-tools; every removed name was accepted, with no warning.
+
+Verdict: BLOCKERS 1, MAJORS 3, MINORS 8. Each finding, and what was done (limitation-resolver):
+
+BLOCKER: a failed C3-POOLED stopped item 3 but still ran and printed item 4. The declaration says each C3 control
+stops items 3 and 4.
+  FIXED. C3-POOLED now runs inside controls_3, with the other C3 controls. items34() returns STOP for both items on
+  any C3 failure. C4-POOLED stops item 4 only. Tests: test_pooled_positive_stops_items_3_and_4 and
+  test_items34_good_case_and_c4_stops_item4_only. A mutant that let item 4 run after a C3 failure is killed.
+
+MAJOR 1: close() had an absolute floor (atol 1e-7), so on small fold_w2 values it accepted errors of about 3.5e-9
+relative, above the declared "relative 1e-9".
+  FIXED. close() is now purely relative (a == b, or |a-b| <= 1e-9 |b|), so a zero must match exactly. Any non-finite
+  operand fails. Tests: test_relative_tolerance_is_pure_relative (3.5e-9 fails C2-INDIV; 5e-10 passes) and
+  test_close_rejects_non_finite_and_needs_exact_zero.
+
+MAJOR 2: non-finite values failed open, because NaN compares False against any tolerance. A negative C_rep diagonal
+gave a NaN sigma that passed C3-SIGMA. A NaN pooled margin passed C3-POOLED. A NaN count passed item 2's empty check.
+  FIXED. Every compared array is checked for finiteness, and for positivity where it is a sigma, before the
+  comparison:
+  - f, g, g/f-1, the figure residuals, sigma_total_over_f, the C_rep diagonal, the recorded and figure sigma, the
+    exposure shares, g_5b and its noise sigma;
+  - each count field in item 2;
+  - D, P and V_P.
+  C3-POOLED tests "not < 0", which also catches NaN. Tests: test_negative_diagonal_stops, test_nan_prediction_stops,
+  test_nan_offset_or_bad_noise_stops, test_nan_sigma_tot_stops and test_non_finite_count_stops.
+
+MAJOR 3: the pairwise test was vacuous: it took its expected class from the code's own z.
+  FIXED. pair_class() is a function. test_pair_class_exact_boundary checks z = +-3 exactly (hypot(3, 4) = 5) and the
+  class just below. test_pairs_by_hand recomputes z from the group values. The vacuous test was removed. A mutant
+  that sums the sigmas instead of adding them in quadrature is killed.
+
+MINORs:
+  - The text summary dropped some declared readings. FIXED: it now prints the pooled margins, mu/sigma_tot, the
+    within-2s and within-sigma_rep flags, item 4's pooled reading and the note that mu_mec - mu_cv does not depend on
+    the group. Tests: Summary.*.
+  - ALL was given a class. FIXED: ALL is now only the reference for DR (test_all_has_no_class_and_sigma_dr_by_hand).
+  - The sigma_DR caveat was not in the output. FIXED: sigma_DR_note is in the JSON and the text, and sigma_DR is
+    checked by hand.
+  - z was rounded to the boundary in the text. FIXED: it is printed to 4 decimals. The class token is unchanged.
+  - operands_sha256 recorded the constants. FIXED: it now records the digests measured at run time.
+  - sigma_tot equals sigma_rep for these predictions. The declared field is used as declared. The declaration's
+    parenthetical "C_rep plus V_g" does not describe it. The declaration is fixed and is not edited. The readout
+    states the measured maximum difference in sigma_tot_note, and the run report to the director says so.
+  - The tests of the strict within-2s / within-sigma_rep boundaries could not tell < from <=. FIXED:
+    test_cell_flags_strict_boundaries tests cell_flags() at |mu| = 2s and |mu| = sigma_rep exactly.
+  - C2-PL ran before C2-POT. FIXED: C2-POT runs first, as declared (test_pot_checked_before_playlist_table).
+
+After the fixes: 44 tests pass under the figenv python 3.11 (numpy 1.26) and the system python 3.12. All 20 hand
+mutants are killed: the first round's 10 plus one for each fix above.
