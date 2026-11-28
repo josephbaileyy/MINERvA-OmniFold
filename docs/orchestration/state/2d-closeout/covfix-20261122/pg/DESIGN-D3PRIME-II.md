@@ -6,6 +6,20 @@ codex-school2 read of this note at 6d78f54a. That read's prompt and report were 
 and are committed verbatim in `decision-read/` (PROMPT.txt d0b1690f, report.txt 3051f613). The adopted design is
 option A, with the director's tightenings (§3), and the STOP retention rule for production and the replay (§4).
 
+**Correction (round 11, 2026-11-28).** As adopted, this note gave the lookup's answer as `Spline found?....Y|N`. That
+was wrong.
+- GENIE writes `"Spline found?...." << utils::print::BoolAsYNString(exists)` (XSecSplineList.cxx:115-116), and
+  `BoolAsYNString` returns `"YES"` or `"NO"` (PrintUtils.cxx:108-112).
+- I took the literal from the `<<` line without opening the helper. The implementation, its fixtures, its mutants, this
+  note's independent read (delta-read-d3/) and the decision read (decision-read/) all agreed with the error. None of
+  them could catch it, because none of them saw real GENIE output.
+- B3 run 5, the validation run of §3, caught it on real GENIE output: receipt `install/pg-replay-g2111a.py.run5.out`, sha256
+  `107d93c99382f92288cd740f37e0078b8482bfe234d997b1f399be36b6f3107a`, a STOP at slot 1's spline coverage (coverage-damage
+  "a spline lookup with no 'Spline found?' after it").
+- The text below now reads YES and NO. The rule is unchanged.
+- `round11/PATTERNS.md` cites every pattern's source line and helpers down to the literal bytes, and checks them by code
+  (`round11/check_sources.py`).
+
 Evidence: B3 run 4's receipt (`install/pg-replay-g2111a.py.out`, 3c88ff0e) and two read-only diagnostics,
 `install/b3-diag/b3-run4-diag.out` (1293dd12) and `b3-run4-diag2.out` (1b82fcc7). GENIE lines are R-3_04_00
 (GENIE-MC/Generator on GitHub). The copies used compare byte-equal to the tag, and gEvGen.cxx is ff7bce18.
@@ -39,7 +53,7 @@ records go to stdout, and run_gevgen_v3.sh merges stderr into the same gevgen.lo
 | same, :453-455 | GEVGDriver FATAL | `You haven't loaded any splines!! ` | that driver's `fUseSplines` is false. The asserts are compiled out, so the run goes on |
 | `XSecSum`, :378 | GEVGDriver DEBUG | `Computing the cross section sum` | opens each knot's block |
 | `XSecSum`, :398-399 | GEVGDriver DEBUG | `Compute cross section for interaction: ` then X | per interaction per knot |
-| `XSecSplineList::SplineExists`, XSecSplineList.cxx:103-104, 115-116 | XSecSplLst DEBUG (not raised today) | `Checking for spline: K in tune: T`, then `Spline found?....Y` or `N` | per lookup, with the full key K (algorithm, config and X) and the tune |
+| `XSecSplineList::SplineExists`, XSecSplineList.cxx:103-104, 115-116 | XSecSplLst DEBUG (not raised today) | `Checking for spline: K in tune: T`, then `Spline found?....YES` or `NO` (BoolAsYNString, PrintUtils.cxx:108-112) | per lookup, with the full key K (algorithm, config and X) and the tune |
 | `XSecSum`, :419-423 | GEVGDriver DEBUG | `Interaction   = X`, then `Cross Section *interpolated* = s cm2` or `*computed*` | per interaction per knot. **The label is the driver-wide flag (:421). It is not this lookup's branch (:408-413):** a lookup that missed while the flag stayed true would integrate and still print `*interpolated*` |
 | `XSecSum`, :429-434 | GEVGDriver INFO | `SumXSec(<probe>+<target>->X, E = e GeV)*interpolated* = s cm2` (no space after `)`) | closes each knot's block; PDG names |
 | `CreateSplines`, :646, :652, :656 | INFO, DEBUG, DEBUG | `Need xsec spline for `, `The spline wasn't loaded at initialization…`, `Spline was found` | unreachable on this path (§1) |
@@ -69,14 +83,14 @@ bytes; see the validation below.
 - **Configure, one per driver.** It opens with GEVGDriver's NOTICE `Configuring event generation driver for initial
   state: `nu-pdg:<nu>;tgt-pdg:<tgt>;' …` (GEVGDriver.cxx:146-156; InitialState.cxx:408-422). Inside it, `UseSplines`
   (:524-571) looks up every interaction the driver needs. Each lookup is a `Checking for spline: K in tune: T` and a
-  `Spline found?....Y|N` record (XSecSplineList.cxx:103-104, 115-116). Those keys, in order, are **the driver's
+  `Spline found?....YES|NO` record (XSecSplineList.cxx:103-104, 115-116). Those keys, in order, are **the driver's
   required inventory I(d)**. K is `alg_name/config/interaction` (XSecSplineList.cxx:541-545), the same string as the
   spline XML's `name`.
 - **Summation, one per driver.** It opens with INFO `Creating spline (sum-xsec = f(logE)) in E = [a, b] using N knots`
   (GEVGDriver.cxx:449-451). It has N knot blocks. Each block opens with DEBUG `Computing the cross section sum` (:378).
   For each interaction it then holds, in order:
   - `Compute cross section for interaction: ` + X (:398-399);
-  - `Checking for spline: K …` and `Spline found?....Y`, from `SplineExists` (:407);
+  - `Checking for spline: K …` and `Spline found?....YES`, from `SplineExists` (:407);
   - `Getting spline: K in tune: T` (XSecSplineList.cxx:135-136). This is logged only inside `GetSpline`, which
     XSecSum calls only on the Evaluate branch (GEVGDriver.cxx:408-410);
   - `Interaction   = X` / `Cross Section *interpolated* = s cm2` (:419-423).
@@ -85,7 +99,7 @@ bytes; see the validation below.
 **The rules.** Pairs are F1's argv pairs. The tune is the run's. R_T is the reduced spline file's full keys
 (tune, name).
 - **P1, the inventory.** For each pair there is exactly one Configure phase whose initial state is that pair. Its
-  inventory is non-empty and has no duplicates. Every record is `found?....Y`. Every K's tune is T, its interaction
+  inventory is non-empty and has no duplicates. Every record is `found?....YES`. Every K's tune is T, its interaction
   part has `nu:`/`tgt:` equal to the pair, and (T, K) ∈ R_T. The comparison is against the driver's inventory, not
   against every entry of the reduced XML: the reducer filters by target, so the XML can hold entries no driver
   needs.
@@ -93,13 +107,13 @@ bytes; see the validation below.
   It has exactly N blocks, each closed by its `SumXSec(…)*interpolated*`. In each block, the interactions' keys, in
   order, equal I(d), and each interaction's records appear exactly in the order above. The X of `Compute`, the
   interaction part of K in all three lookup records, and the X of `Interaction   =` are one string. Each tune field
-  is T. Each label is `*interpolated*`. **Every `Spline found?....Y` inside a block is followed by its
+  is T. Each label is `*interpolated*`. **Every `Spline found?....YES` inside a block is followed by its
   `Getting spline` for the same key before the `Interaction` record.**
 - **P3, absences anywhere in the log.** Any of these is a STOP:
   - `Reverting back to not using splines`, `You haven't loaded any splines`, `Couldn't find spline:`,
     `No splines for tune`, `Spline requested while CurrentTune not set`, `*computed*`;
   - `CreateSplines`' three markers (§2);
-  - inside a phase, `Spline found?....N`.
+  - inside a phase, `Spline found?....NO`.
 - **P4, damage.** Inside a Summation phase, every GEVGDriver and XSecSplLst record must be one of the types above,
   and no line may stand outside a record. Records of other streams there are counted and kept, but not allowed
   silently: each is a STOP until a real log shows them benign. A log cut off before the last phase closes is
@@ -117,8 +131,8 @@ gspl2root's own logs (run_gevgen_v3.sh:116-117) run at the default Messenger.xml
    and the `[n]`/`[s]` forms on real bytes. This is a read, not a run.
 2. B3 run 5, a public-seed rehearsal, not G, has a coverage run for each tune: slot 1 G21_11a_00_000 and slot 2
    G18_02a_00_000. On every exit it keeps both coverage logs' recognized records (§4), so a pass can be reviewed
-   too. The rule gates the sealed G only after run 5 has passed on both tunes and the director has read the kept
-   records. If the real format differs, run 5 STOPs on P1, P2 or P4 with the records and the counts of unrecognized
+   too. The rule gates the sealed G only after a B3 run has passed on both tunes and the director has read the kept
+   records. Run 5 STOPped on GENIE's YES/NO (the correction above), so that run is now run 6. If the real format differs, run 5 STOPs on P1, P2 or P4 with the records and the counts of unrecognized
    records kept. In the replay, keeping on a pass is a deliberate exception for validation; production keeps only
    on a STOP.
 
@@ -129,7 +143,7 @@ that is 10^5–10^6 lines. The check streams the log. Run 5 measures it.
 **Tests and mutants.** Fixtures for each rule and its near misses:
 - a key of another config or tune; a key outside R_T; an R_T entry no driver needs (allowed); a duplicate inventory
   key;
-- a missing `Getting spline` after `found?....Y`; `found?....N`; a `*computed*` label;
+- a missing `Getting spline` after `found?....YES`; `found?....NO`; a `*computed*` label;
 - 99 or 101 blocks; a block whose keys differ from I(d); a missing or extra Configure or Summation phase; a block
   out of order; a foreign line splitting a record; a truncated log;
 - each absence marker; the old CreateSplines markers; an ignored messenger (no DEBUG records);

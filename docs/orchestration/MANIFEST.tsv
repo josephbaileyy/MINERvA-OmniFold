@@ -1144,6 +1144,7 @@ docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run4-
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run4-diag2.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run4-diag3.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run4-diag3.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run5-kept.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-xxhash.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-xxhash.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/flux-ls.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -1160,6 +1161,7 @@ docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py.run2.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py.run3.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py.run4.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py.run5.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/tests-local.log	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/mutrun.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -1188,6 +1190,9 @@ docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/build_record.py	t
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/genie-manifest.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/record-sources.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/root-schemas.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/round11/PATTERNS.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/round11/check_sources.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/round11/check_sources.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/FOLLOWUPS.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/code-receipts/line-trace.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
