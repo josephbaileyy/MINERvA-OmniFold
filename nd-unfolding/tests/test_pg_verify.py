@@ -1074,7 +1074,7 @@ class Rev12Coverage(Tmp):
     def key(self, tgt, i, cfg="Default"):
         return f"genie::Alg{i}XSec/{cfg}/{self.code(tgt, i)}"
 
-    def lookup(self, k, found="Y", tune=None):
+    def lookup(self, k, found="YES", tune=None):   # BoolAsYNString: "YES" or "NO" (PrintUtils.cxx:108-112)
         t = tune or self.TUNE
         return (self.rec("DEBUG", "XSecSplLst", "SplineExists", f"Checking for spline: {k} in tune: {t}", line=103)
                 + self.rec("DEBUG", "XSecSplLst", "SplineExists", f"Spline found?....{found}", line=115))
@@ -1089,10 +1089,12 @@ class Rev12Coverage(Tmp):
                            f"Cross Section {label} = 1.2e-39 cm2", line=419))
 
     def configure(self, tgt, keys=None):
-        frame = "*" * 40
-        lines = self.rec("NOTICE", "GEVGDriver", "GEVGDriver.cxx::Configure", "", frame,
-                         f"* Configuring event generation driver for initial state: `nu-pdg:14;tgt-pdg:{tgt};' using "
-                         "event generator list: `Default'.", frame, line=154)
+        # GEVGDriver.cxx:149-156 through PrintFramedMesg(mesg, 0, '*') (PrintUtils.cxx:164-177): "\n", a frame of
+        # 4 + len(mesg) '*', "  " + mesg + "  ", the frame; mesg holds InitialState::AsString (InitialState.cxx:420-422)
+        mesg = (f"Configuring event generation driver for initial state: `nu-pdg:14;tgt-pdg:{tgt};' using event "
+                "generator list: `Default'.")
+        frame = "*" * (4 + len(mesg))
+        lines = self.rec("NOTICE", "GEVGDriver", "GEVGDriver.cxx::Configure", "", frame, f"  {mesg}  ", frame, line=155)
         lines += self.rec("INFO", "GEVGDriver", "GEVGDriver.cxx::BuildInteractionGeneratorMap",
                           "Building the interaction -> generator associations...", line=194)
         for k in (keys if keys is not None else [self.key(tgt, i) for i in range(len(self.PROCS))]):
@@ -1161,12 +1163,12 @@ class Rev12Coverage(Tmp):
         self.assertEqual(self.scan(self.log(), self.reduced(extra=[self.key(t, 0, "Unused")])).probs, [])  # unused: fine
         other_cfg = lambda: self.configure(t, [self.key(t, 0, "Other"), self.key(t, 1), self.key(t, 2)]) + self.configure(self.TGTS[1])
         self.assertIn("coverage-key", self.codes(self.log(parts={"config": other_cfg})))
-        tune = lambda: self.configure(t, [(self.key(t, 0), "Y", "G18_02a_00_000"), self.key(t, 1), self.key(t, 2)]) \
+        tune = lambda: self.configure(t, [(self.key(t, 0), "YES", "G18_02a_00_000"), self.key(t, 1), self.key(t, 2)]) \
             + self.configure(self.TGTS[1])
         self.assertIn("coverage-key", self.codes(self.log(parts={"config": tune})))
         dup = lambda: self.configure(t, [self.key(t, 0), self.key(t, 0), self.key(t, 1), self.key(t, 2)]) + self.configure(self.TGTS[1])
         self.assertIn("coverage-inventory", self.codes(self.log(parts={"config": dup})))
-        notfound = lambda: self.configure(t, [(self.key(t, 0), "N"), self.key(t, 1), self.key(t, 2)]) + self.configure(self.TGTS[1])
+        notfound = lambda: self.configure(t, [(self.key(t, 0), "NO"), self.key(t, 1), self.key(t, 2)]) + self.configure(self.TGTS[1])
         self.assertIn("coverage-lookup", self.codes(self.log(parts={"config": notfound})))
         short = lambda: self.configure(t, [self.key(t, 0), self.key(t, 1)]) + self.configure(self.TGTS[1])
         self.assertIn("coverage-blocks", self.codes(self.log(parts={"config": short})))   # blocks evaluate a third
@@ -1202,8 +1204,8 @@ class Rev12Coverage(Tmp):
         comp = lambda: self.summation(t0, 4, group=lambda tg, i: self.group(tg, i, label="*computed*")) + self.summation(self.TGTS[1], 4)
         self.assertIn("coverage-computed", self.codes(self.log(parts={"sum": comp})))
         nf = self.log()
-        idx = next(n for n, ln in enumerate(nf) if "Spline found?....Y" in ln and n > nf.index(next(x for x in nf if "Creating spline" in x)))
-        nf[idx] = nf[idx].replace("....Y", "....N")
+        idx = next(n for n, ln in enumerate(nf) if "Spline found?....YES" in ln and n > nf.index(next(x for x in nf if "Creating spline" in x)))
+        nf[idx] = nf[idx].replace("....YES", "....NO")
         self.assertIn("coverage-lookup", self.codes(nf))
 
     def test_damage_and_truncation_stop(self):
@@ -1290,7 +1292,7 @@ class Rev12Coverage(Tmp):
         L = self.log
         nofound = lambda: self.configure(t0)[:-1] + self.configure(t1)      # a lookup, then the next driver
         self.assertIn("coverage-damage", self.codes(L(parts={"config": nofound})))
-        orphan = lambda: self.configure(t0) + self.rec("DEBUG", "XSecSplLst", "SplineExists", "Spline found?....Y") \
+        orphan = lambda: self.configure(t0) + self.rec("DEBUG", "XSecSplLst", "SplineExists", "Spline found?....YES") \
             + self.configure(t1)
         self.assertIn("coverage-damage", self.codes(L(parts={"config": orphan})))
         getcfg = lambda: self.configure(t0) + self.rec("DEBUG", "XSecSplLst", "GetSpline",
@@ -1386,6 +1388,81 @@ class Rev12Coverage(Tmp):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(V.main(["coverage-keep", "--log", str(p), "--out", str(k2)]), 0)
         self.assertEqual(json.loads(k2.read_text())["n_records"], d["n_records"])
+
+
+    def test_found_is_genies_yes_or_no(self):
+        # SplineExists writes "Spline found?...." << BoolAsYNString(exists) (XSecSplineList.cxx:115-116), and
+        # BoolAsYNString returns "YES" or "NO" (PrintUtils.cxx:108-112). B3 run 5 (receipt 107d93c9) STOPped on real
+        # GENIE output because this parser expected Y or N.
+        found = next(x for x in V.COVERAGE_TYPES if x[0] == "found")[4]
+        self.assertEqual([bool(found.match(t)) for t in ("Spline found?....YES", "Spline found?....NO",
+                                                          "Spline found?....Y", "Spline found?....N")],
+                         [True, True, False, False])
+        self.assertEqual(self.codes(self.log()), set())
+        notfound = [ln.replace("....YES", "....NO") for ln in self.log()]
+        self.assertIn("coverage-lookup", self.codes(notfound))
+        self.assertNotIn("coverage-damage", self.codes(notfound))
+        for name, lines in (("Y", [ln.replace("....YES", "....Y") for ln in self.log()]),
+                            ("N", [ln.replace("....NO", "....N") for ln in notfound])):
+            with self.subTest(short=name):
+                self.assertIn("coverage-damage", self.codes(lines))
+
+    # Real GENIE R-3_04_00 records, copied from b3-run4-diag3.out (lines 42, 44, 59, 61, 67, 123: gspl2root's log in
+    # B3 run 4, the default Messenger levels); the diagnostic masked each timestamp's digits as '#', restored here as
+    # digits. The last is the real ROOT warning spliced into a record under 2>&1.
+    REAL_GENIE = (
+        "########## NOTICE Messenger : [s] <SetPrioritiesFromXmlFile (136)> : Reading msg stream priorities from XML "
+        "file: /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-e20-prof/GENIE-Generator"
+        "/config/Messenger.xml",
+        "########## INFO TuneId : [n] <TuneId.cxx::Build (132)> : G21_11a_00_000 Tune configured ",
+        "########## WARN Algorithm : [n] <Algorithm.cxx::FindConfig (157)> : No Configuration available for "
+        "genie::EventGeneratorListAssembler/Default at the ConfigPool",
+        "########## NOTICE Decay : [n] <Decayer.cxx::LoadConfig (221)> : ",
+        "########## ERROR IntLst : [n] <QELInteractionListGenerator.cxx::CreateInteractionListStrangeCC (257)> : "
+        "Returning NULL InteractionList for init-state: nu-pdg:14;tgt-pdg:1000060120;",
+        "########## WARN IntLst : [n] <MECInteractionListGenerator.cxx::CreateInteractiWarning in "
+        "<TDirectoryFile::Append>: Replacing existing TH1: mec_cc (Potential memory leak).")
+
+    def test_real_genie_records_from_b3_run4_diag3(self):
+        real = [ln.replace("#" * 10, "1764271685") for ln in self.REAL_GENIE]
+        got = [V.GENIE_RECORD.match(ln) for ln in real]
+        self.assertEqual([m and (m.group(1), m.group(2), m.group(3), m.group(4)) for m in got[:5]], [
+            ("NOTICE", "Messenger", "SetPrioritiesFromXmlFile", "136"), ("INFO", "TuneId", "TuneId.cxx::Build", "132"),
+            ("WARN", "Algorithm", "Algorithm.cxx::FindConfig", "157"), ("NOTICE", "Decay", "Decayer.cxx::LoadConfig", "221"),
+            ("ERROR", "IntLst", "QELInteractionListGenerator.cxx::CreateInteractionListStrangeCC", "257")])
+        self.assertEqual([got[1].group(5), got[3].group(5)], ["G21_11a_00_000 Tune configured ", ""])
+        self.assertIsNone(got[5])                                     # the splice: no record prefix survives it
+        codes = self.codes(real)
+        self.assertIn("coverage-none", codes)                         # none of them is a coverage record
+        self.assertNotIn("coverage-damage", codes)                    # outside a sum spline they are only counted
+
+    # Real strace lines, copied from b3-run3-diag2.out (lines 196, 198, 200, 185, 171, 190, 191: gspl2root's trace in
+    # B3 run 3, by the pinned strace), uncut (each under the diagnostic's 400-character cut).
+    REAL_STRACE = (
+        '1487263 access("/pscratch/sd/j/josephrb/covfix-pg/products/genie_xsec/v3_04_00/NULL/G2111a00000-k250-e1000/'
+        'data/master_config.xml", F_OK) = -1 ENOENT (No such file or directory)',
+        '1487263 access("/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-e20-prof/'
+        'GENIE-Generator/config/master_config.xml", F_OK) = 0',
+        '1487263 stat("/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-e20-prof/'
+        'GENIE-Generator/config/master_config.xml", {st_mode=S_IFREG|0644, st_size=25247, ...}) = 0',
+        '1487263 chdir("/pscratch/sd/j/josephrb/covfix-pg/replay-20261127T050508Z/run") = 0',
+        '1492898 execve("/bin/sh", ["sh", "-c", "--", "LD_DEBUG=libs LD_PRELOAD=DOESNOT"...], 0x7ffdc368dbd8 '
+        '/* 156 vars */) = 0',
+        '1494590 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/cvmfs/larsoft.opensciencegrid.o"...]'
+        ', 0x562a5d1f9760 /* 157 vars */) = 0',
+        '1494590 +++ exited with 1 +++')
+
+    def test_real_strace_lines_from_b3_run3_diag2(self):
+        ev, probs = V.parse_trace("\n".join(self.REAL_STRACE) + "\n")
+        self.assertEqual(probs, [])
+        cfg = "/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-e20-prof/GENIE-Generator/config/master_config.xml"
+        self.assertEqual([(e["pid"], e["call"], e["path"], e["ok"], e["errno"]) for e in ev], [
+            ("1487263", "access", "/pscratch/sd/j/josephrb/covfix-pg/products/genie_xsec/v3_04_00/NULL/"
+             "G2111a00000-k250-e1000/data/master_config.xml", False, "ENOENT"),
+            ("1487263", "access", cfg, True, None), ("1487263", "stat", cfg, True, None),
+            ("1487263", "chdir", "/pscratch/sd/j/josephrb/covfix-pg/replay-20261127T050508Z/run", True, None),
+            ("1492898", "execve", "/bin/sh", True, None), ("1494590", "execve", "/lib/ld-linux.so.2", True, None)])
+        self.assertIn("child-exit: process 1494590 exited 1", V.trace_problems("\n".join(self.REAL_STRACE) + "\n", 0))
 
 
 SPL = '<spline name="genie::X/Default/nu:{nu};tgt:{tgt};N:2112;proc:Weak[CC],QES;" nknots="{k}">\n{knots}</spline>\n'

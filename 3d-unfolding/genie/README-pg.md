@@ -70,6 +70,9 @@ Slot 1 is G21_11a_00_000, from a sha-pinned private copy of SciSoft's G2111a0000
    - one sum spline of N knot blocks, N from the driver's own record, each looking up and evaluating exactly that
      inventory from its spline;
    - none of GENIE's missing-spline messages.
+   Each record type is matched on GENIE's own text, cited down to its helpers in pg/round11/PATTERNS.md and checked by
+   pg/round11/check_sources.py. A lookup's answer is `Spline found?....YES` or `NO` (BoolAsYNString,
+   PrintUtils.cxx:108-112); B3 run 5 STOPped because round 10 expected `Y` or `N`.
    The coverage mode writes gevgen's stderr to its own file, gevgen.err. GENIE's one log appender writes to cout
    (Messenger.cxx:62), so every record is in gevgen.log, and an unbuffered ROOT warning cannot land inside a buffered
    record. The stderr file is hashed and its lines counted, never parsed.
