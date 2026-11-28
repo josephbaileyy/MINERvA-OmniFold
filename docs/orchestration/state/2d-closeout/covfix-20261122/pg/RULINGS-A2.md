@@ -445,7 +445,7 @@ a literal), and the validation flag set only by the replay runner.
 
 ## Round 11: GENIE's YES/NO (B3 run 5's STOP; the director's rulings, 2026-11-28)
 
-**The STOP.** B3 run 5 (receipt `install/pg-replay-g2111a.py.out`, sha256
+**The STOP.** B3 run 5 (receipt `install/pg-replay-g2111a.py.run5.out`, sha256
 `107d93c99382f92288cd740f37e0078b8482bfe234d997b1f399be36b6f3107a`; login26, 14:49:30–14:54:33Z) STOPped at slot 1's
 spline coverage. Every real lookup's answer failed the `found` pattern:
 - GENIE writes `"Spline found?...." << utils::print::BoolAsYNString(exists)` (XSecSplineList.cxx:115-116), and

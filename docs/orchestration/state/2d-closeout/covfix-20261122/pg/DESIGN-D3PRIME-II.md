@@ -13,7 +13,7 @@ was wrong.
 - I took the literal from the `<<` line without opening the helper. The implementation, its fixtures, its mutants, this
   note's independent read (delta-read-d3/) and the decision read (decision-read/) all agreed with the error. None of
   them could catch it, because none of them saw real GENIE output.
-- B3 run 5, the validation run of §3, caught it on real GENIE output: receipt `install/pg-replay-g2111a.py.out`, sha256
+- B3 run 5, the validation run of §3, caught it on real GENIE output: receipt `install/pg-replay-g2111a.py.run5.out`, sha256
   `107d93c99382f92288cd740f37e0078b8482bfe234d997b1f399be36b6f3107a`, a STOP at slot 1's spline coverage (coverage-damage
   "a spline lookup with no 'Spline found?' after it").
 - The text below now reads YES and NO. The rule is unchanged.

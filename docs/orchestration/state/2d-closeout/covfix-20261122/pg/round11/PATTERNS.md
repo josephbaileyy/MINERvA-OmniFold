@@ -1,6 +1,6 @@
 # Round 11: every text pattern pg_verify matches, from its producer down to the literal bytes
 
-The director ruled this on 2026-11-28, after B3 run 5 (receipt `install/pg-replay-g2111a.py.out`, sha256
+The director ruled this on 2026-11-28, after B3 run 5 (receipt `install/pg-replay-g2111a.py.run5.out`, sha256
 `107d93c99382f92288cd740f37e0078b8482bfe234d997b1f399be36b6f3107a`).
 
 Run 5 STOPped on real GENIE output. The coverage parser expected `Spline found?....Y|N`, but GENIE writes
