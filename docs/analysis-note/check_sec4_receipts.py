@@ -1042,6 +1042,36 @@ def _rounding_fails(s: dict[str, str]) -> bool:  # stab-max is A3's max, and bot
     return lr == [f"{a['max']:.1f}"] and a["median"] > bars[0] and a["max"] > bars[1]
 
 
+_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+
+
+def _lr(s: dict[str, str], name: str) -> str:
+    m = re.findall(r"\\@namedef\{lr@" + re.escape(name) + r"\}\{([^}]*)\}", s["values_landed.tex"])
+    return m[0] if len(m) == 1 else ""
+
+
+def _abstract_coverage(s: dict[str, str]) -> bool:
+    """Abstract (Joseph 2026-11-28): the printed "at most" count is AR23's and is the larger; the 2D joint counts are both 0
+    ("never"); the sixteen-cell joint counts are at least 1 and below the minimum ("rarely"); every sixteen-cell mean bias
+    is below its sigma (f1-bsig-ceil < 1, "within its quoted uncertainty")."""
+    try:
+        a, g = _WORDS[_lr(s, "cov2d-ar23-nflagged")], _WORDS[_lr(s, "cov2d-g18-nflagged")]
+        j2 = (int(_lr(s, "cov2d-ar23-joint")), int(_lr(s, "cov2d-g18-joint")))
+        lo, hi, kmin = int(_fv(s, "ll5d-njoint-min")), int(_fv(s, "ll5d-njoint-max")), int(_fv(s, "ll5d-kjoint-all"))
+        bsig = float(_fv(s, "f1-bsig-ceil"))
+    except (KeyError, ValueError):
+        return False
+    return a >= g and j2 == (0, 0) and 1 <= lo <= hi < kmin and bsig < 1 and _lr(s, "q-ncells") == "205"
+
+
+def _quadrant_max(s: dict[str, str]) -> bool:  # the abstract prints |QC|, so QC must be the largest |difference|
+    try:
+        d = {q: abs(float(_fv(s, f"cr-Q{q}-dpct"))) for q in "ABCD"}
+    except ValueError:
+        return False
+    return max(d, key=d.get) == "C"
+
+
 READABILITY_CLAIMS = [
     ("cells: R00 and R01 hold most of the low-pT, low-p_par quadrant, about equally (f-R00..R03, Table 3 boxes)",
      "sec5_multidim.tex", "most of the cross section lies about equally in two cells: low recoil (low $E_{\\mathrm{avail}}$ "
@@ -1063,8 +1093,16 @@ READABILITY_CLAIMS = [
     ("H2: the other four unsupported boxes (h2-nunreported)", "sec4_higherdim.tex",
      "The other four unsupported boxes are omitted and unreported.", _h2_words),
     ("rounding: fails both tolerances; stab-max is the A3 maximum (s5e assess_receipt A3, ens1-bar-median/max)",
-     "sec5_multidim.tex", "The sixteen-cell estimates fail both rounding-stability tolerances set before the test.",
+     "sec5_multidim.tex", "The sixteen-cell estimator fails both rounding-stability tolerances set before the test.",
      _rounding_fails),
+    ("abstract: at most two 2D bins fail, the 2D joint never contains the truth, the sixteen-cell joint rarely does, each "
+     "sixteen-cell mean bias within its sigma (cov2d-*-nflagged, cov2d-*-joint, ll5d-njoint-*, f1-bsig-ceil)", "main_note.tex",
+     "the average offset in each of the sixteen cells is within its quoted uncertainty, and the muon-only intervals fail in "
+     "at most \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} bins. The combined uncertainty, however, rarely contains "
+     "the truth for the sixteen cells and never does for the muon-only cross section.", _abstract_coverage),
+    ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
+     "they agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
+     "muon-momentum regions.", _quadrant_max),
 ]
 
 
@@ -1079,7 +1117,7 @@ def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 CHECKS = [
     # Rounding-level stability on data (s5e assess_receipt.json A3, data_rounding_probe_over_data_sigma), sec5_multidim.tex
     ("rounding: median data-rounding shift, statistical sigma (s5e assess_receipt A3 median)", "sec5_multidim.tex",
-     r"Rounding-level changes to data inputs shift them by ([0-9.]+) statistical standard deviations at the median",
+     r"Rounding-level changes to data inputs shift its outputs by ([0-9.]+) statistical standard deviations at the median",
      lambda: receipt("s5e/cand/assess_receipt.json")["A3"]["data_rounding_probe_over_data_sigma"]["median"], "round"),
     # OOFVC (oofv-convention-20261126, r3 score.json), sec3_twod.tex
     ("OOFVC: D_IBU under the convention, K = 10, and D_E_R under it (score.json operands D_IBU_R, D_ER_R)", "sec3_twod.tex",
@@ -1461,7 +1499,7 @@ def load() -> dict[str, str]:
                                                "primer_body.tex", "appA_methods.tex",
                                                "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
                                                "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
-                                               "sec4_higherdim.tex", "values_landed.tex")}
+                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex")}
 
 
 def gzip_self_test() -> bool:
@@ -2022,6 +2060,20 @@ def self_test() -> int:
         print("  NOT CAUGHT  readability claim: stab-max not the A3 maximum"); ok = False
     else:
         caught += 1; print("  caught      readability claim: stab-max not the A3 maximum")
+    for what, lab, macro, new in (("G18 flags more bins than AR23", 8, "cov2d-g18-nflagged", "three"),
+                                  ("a 2D joint containment", 8, "cov2d-ar23-joint", "1"),
+                                  ("QA the largest quadrant difference", 9, None, None)):
+        trial = dict(base)
+        if macro:
+            pat = r"(\\@namedef\{lr@" + re.escape(macro) + r"\}\{)[^}]*(\})"
+            trial["values_landed.tex"], n = re.subn(pat, lambda m: m[1] + new + m[2], base["values_landed.tex"])
+        else:
+            pat = r"(\\@namedef\{fv@cr-QA-dpct\}\{)[^}]*(\})"
+            trial["values_fived16.tex"], n = re.subn(pat, lambda m: m[1] + "+2.000" + m[2], base["values_fived16.tex"])
+        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[lab][0]]:
+            print(f"  NOT CAUGHT  readability claim: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      readability claim: {what}")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
