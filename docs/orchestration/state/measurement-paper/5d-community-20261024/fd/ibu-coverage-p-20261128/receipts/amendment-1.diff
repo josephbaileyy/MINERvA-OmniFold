@@ -1,0 +1,120 @@
+--- ibucov_p.py@963cce63-run1
++++ ibucov_p.py@amendment-1
+@@ -8,9 +8,14 @@
+   R3  T2A's mean-error / spread split (t2a_split.py's formulas);
+   R4  a side-by-side table (descriptive; nothing tested).
+ The OmniFold controls (C-OF, C-G7, C-SA, C-T2A) run first at each tune; no IBU number at a tune is computed until they
+-pass. Local only, threads capped by the caller; no cluster contact.
++pass. Local only; no cluster contact.
+ 
+-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
++Amendment 1 (declaration section 6, the director's ruling of 2026-11-28): the run uses the environment OmniFold's
++committed T2A-G2R record was made in, with NONE of the four thread variables set. At threads = 1, C-T2A STOPped (run
++record 1e1b0a53): the eigensolve of C_T' (kappa ~ 1e11) depends on the BLAS thread path, by ~1e-8 in the split and
++~1e-6 in the weak ranks. The IBU readings are computed in that same environment, so the comparison is like for like.
++
++    env -u OMP_NUM_THREADS -u OPENBLAS_NUM_THREADS -u MKL_NUM_THREADS -u VECLIB_MAXIMUM_THREADS \
+         python3 -I -B ibucov_p.py --repo REPO --blocks-dir DIR --out ibucov_p.json
+ The blocks_g2r copies in DIR were made once with a plain cp under cov2d's no-objection (recorded in DIR/copy-log.tsv);
+ this script only reads them, each after its sha256 check.
+@@ -36,6 +41,7 @@
+ TOL_OF = 1e-12        # C-OF, relative per element
+ TOL_SA = 1e-12        # C-SA
+ TOL_T2A = 1e-10       # C-T2A, relative
++THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+ 
+ MODULES = {   # imported unchanged; each checked by sha256 before import (C-PIN)
+     "2d-unfolding/cov2d/cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
+@@ -327,6 +333,16 @@
+     out.write_text(text)
+     print(f"IBUCOV-P {rec.get('status')} -> {out} sha256 {sha(text.encode())}")
+     return 0 if rec.get("status") == "OK" else 8
++
++
++def blas_env() -> dict:
++    """Amendment 1's environment record: versions and the BLAS/LAPACK build configuration numpy reports."""
++    import scipy
++    deps = np.show_config(mode="dicts")["Build Dependencies"]
++    keep = ("name", "version", "openblas configuration")
++    return {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__,
++            "blas": {k: deps["blas"].get(k) for k in keep}, "lapack": {k: deps["lapack"].get(k) for k in keep},
++            "thread_vars_unset": [k for k in THREAD_VARS if k not in os.environ]}
+ 
+ 
+ def main(argv=None) -> int:
+@@ -337,15 +353,15 @@
+     a = ap.parse_args(argv)
+     rec = {"schema": "ibucov-p/1", "declaration": DECL, "label": APPROX,
+            "routing": "to the director first, COVFIX-blind; committed only after the director's routing ruling",
+-           "threads": {k: os.environ.get(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+-                                                       "VECLIB_MAXIMUM_THREADS")},
+-           "env": {"python": sys.version.split()[0], "numpy": np.__version__},
++           "threads": {k: os.environ.get(k) for k in THREAD_VARS},
++           "env": blas_env(),
+            "modules_sha256": dict(MODULES), "committed_inputs": {T: {k: list(v) for k, v in COMMITTED[T].items()}
+                                                                  for T in TUNES},
+            "blocks_g2r": {T: {"path": str(a.blocks_dir / f"blocks_g2r_{T}.npz"), "sha256": s}
+                           for T, s in BLOCKS_G2R.items()}, "tunes": {}}
+-    if any(rec["threads"][k] != "1" for k in rec["threads"]):
+-        rec.update(status="STOP", why="threads are not capped at 1 (declaration section 6)")
++    if any(rec["threads"][k] is not None for k in THREAD_VARS):
++        rec.update(status="STOP", why="a thread variable is set; amendment 1 requires none of the four "
++                                      "(the environment of OmniFold's committed T2A-G2R record)")
+         return write(rec, a.out)
+     try:
+         mods = load_modules(a.repo)
+--- test_ibucov_p.py@963cce63-run1
++++ test_ibucov_p.py@amendment-1
+@@ -373,22 +373,30 @@
+         return subprocess.run([sys.executable, "-I", "-B", str(HERE / "ibucov_p.py"), *args], env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+ 
+-    def test_uncapped_threads_stop(self):
+-        with tempfile.TemporaryDirectory() as td:
+-            out = Path(td) / "o.json"
+-            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {"OMP_NUM_THREADS": "4"})
+-            self.assertEqual(r.returncode, 8, r.stdout.decode())
+-            self.assertIn("threads", json.loads(out.read_text())["why"])
++    def test_any_set_thread_variable_stops(self):
++        for var in ip.THREAD_VARS:
++            for val in ("1", "4"):
++                with tempfile.TemporaryDirectory() as td:
++                    out = Path(td) / "o.json"
++                    r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {var: val})
++                    self.assertEqual(r.returncode, 8, r.stdout.decode())
++                    rec = json.loads(out.read_text())
++                    self.assertIn("thread variable is set", rec["why"])
++                    self.assertEqual(rec["threads"][var], val)
+ 
+     def test_missing_blocks_marks_both_tunes_invalid(self):
+-        caps = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")}
+         with tempfile.TemporaryDirectory() as td:
+             out = Path(td) / "o.json"
+-            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], caps)
++            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {})
+             self.assertEqual(r.returncode, 8, r.stdout.decode())
+             rec = json.loads(out.read_text())
+             self.assertEqual(rec["stopped_tunes"], ["AR23", "G18"])
+             self.assertTrue(all(rec["tunes"][t]["status"] == "INVALID" for t in ("AR23", "G18")))
++            self.assertEqual(rec["threads"], {k: None for k in ip.THREAD_VARS})
++            env = rec["env"]
++            self.assertEqual(set(env["thread_vars_unset"]), set(ip.THREAD_VARS))
++            self.assertIn("openblas configuration", env["blas"])
++            self.assertEqual(env["numpy"], np.__version__)
+ 
+ 
+ if __name__ == "__main__":
+--- mutants_ibucov_p.py@963cce63-run1
++++ mutants_ibucov_p.py@amendment-1
+@@ -78,7 +78,10 @@
+     # --- the I/O
+     ("write-rc", 'return 0 if rec.get("status") == "OK" else 8', 'return 0'),
+     ("write-allow-nan", 'text = json.dumps(rec, indent=1, allow_nan=False) + "\\n"     # refuses', 'text = json.dumps(rec, indent=1, allow_nan=True) + "\\n"     # refuses'),
+-    ("threads-not-checked", 'if any(rec["threads"][k] != "1" for k in rec["threads"]):', 'if False:'),
++    ("threads-not-checked", 'if any(rec["threads"][k] is not None for k in THREAD_VARS):', 'if False:'),
++    ("threads-only-omp", 'if any(rec["threads"][k] is not None for k in THREAD_VARS):', 'if rec["threads"]["OMP_NUM_THREADS"] is not None:'),
++    ("threads-cap-1-ok", 'if any(rec["threads"][k] is not None for k in THREAD_VARS):', 'if any(rec["threads"][k] not in (None, "1") for k in THREAD_VARS):'),
++    ("env-not-recorded", '           "env": blas_env(),', '           "env": {},'),
+     ("pinned-not-checked", "    if sha(b) != want:\n        raise Stop", "    if False:\n        raise Stop"),
+     ("grade-exact-fallback", '    raise Stop("C-G7: GRADE_EXACT not found in g2r_readout.py")', '    return ()'),
+     ("main-stopped-ok", 'rec["status"] = "OK" if not stopped else "STOP"', 'rec["status"] = "OK"'),
