@@ -1,0 +1,42 @@
+sources: ibucov_p.py bfc44ded01c437071133a260736afca3c5c0878515e6975f3542ac4a290b5d29; test_ibucov_p.py 07e1143cabf0fd87bb99d895a54b0cccc98ec7b1490fc9dfe6220f4400c39fe8
+baseline: test_ibucov_p rc 0
+SURVIVED tol-of-loose (rc 0)
+KILLED tol-sa-loose (rc 1)
+KILLED tol-t2a-loose (rc 1)
+KILLED ranks (rc 1)
+SURVIVED approx-dropped (rc 0)
+KILLED relclose-shape (rc 1)
+SURVIVED relclose-abs (rc 0)
+KILLED t2a-ddof1 (rc 1)
+SURVIVED t2a-order (rc 0)
+KILLED t2a-S-ddof1 (rc 1)
+SURVIVED t2a-share-spread (rc 0)
+KILLED t2a-cum-ranks (rc 1)
+SURVIVED t2a-match-skip-byrank (rc 0)
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a2dcbe62-b017-4025-a124-a6659ca362f5/scratchpad/ibucov-dev/mutants_ibucov_p.py", line 153, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a2dcbe62-b017-4025-a124-a6659ca362f5/scratchpad/ibucov-dev/mutants_ibucov_p.py", line 139, in main
+    rc = suite(d)
+         ^^^^^^^^
+  File "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a2dcbe62-b017-4025-a124-a6659ca362f5/scratchpad/ibucov-dev/mutants_ibucov_p.py", line 98, in suite
+    return subprocess.run(cmd, cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 1201, in communicate
+    self.wait()
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 2051, in _wait
+    (pid, sts) = self._try_wait(0)
+                 ^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/miniconda3/lib/python3.12/subprocess.py", line 2009, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+rc=130
+2026-11-28T18:36:00Z

@@ -1,0 +1,8 @@
+2026-11-28T18:54:49Z
+removed /Users/josephbailey/ibucov-data/in-AR23-src/blocks_g2r_AR23.npz (rc 0); rmdir /Users/josephbailey/ibucov-data/in-AR23-src (rc 0)
+total 16
+drwxr-xr-x@   5 josephbailey  staff   160 Nov 28 10:54 .
+drwxrwxrwx+ 169 josephbailey  staff  5408 Nov 28 10:53 ..
+drwxr-xr-x@   5 josephbailey  staff   160 Nov 28 10:53 in
+-rw-r--r--@   1 josephbailey  staff   158 Nov 28 10:54 stray-removal-log.txt
+-rw-r--r--@   1 josephbailey  staff   344 Nov 28 10:54 stray-removal-manifest.tsv
