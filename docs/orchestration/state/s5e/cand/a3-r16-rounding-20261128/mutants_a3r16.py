@@ -20,7 +20,8 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REL = os.path.relpath(HERE, os.path.abspath(os.path.join(HERE, *[".."] * 6)))
 REPO = os.path.abspath(os.path.join(HERE, *[".."] * 6))
-FILES = ["a3r16_remote.py", "a3r16_verify.py", "a3r16_analyze.py", "a3r16_fetch.sh", "test_a3r16.py"]
+FILES = ["a3r16_remote.py", "a3r16_verify.py", "a3r16_analyze.py", "a3r16_fetch.sh", "test_a3r16.py",
+         "pseudo-data-fdstab/fdstab_r16.py", "pseudo-data-fdstab/fdstab_r16.json"]
 
 MUTANTS = [
     # the remote reader
@@ -30,6 +31,8 @@ MUTANTS = [
     ("R-isreg", "a3r16_remote.py", "if not stat.S_ISREG(st.st_mode):", "if False:"),
     ("R-boot-count", "a3r16_remote.py", "N_BOOT = 100", "N_BOOT = 99"),
     ("R-argc", "a3r16_remote.py", "if len(argv) != 2:", "if len(argv) < 2:"),
+    ("R-nofollow", "a3r16_remote.py", "flags = os.O_RDONLY | noatime | os.O_NOFOLLOW", "flags = os.O_RDONLY | noatime"),
+    ("R-noatime-flag", "a3r16_remote.py", "flags = os.O_RDONLY | noatime | os.O_NOFOLLOW", "flags = os.O_RDONLY | os.O_NOFOLLOW"),
     # the verifier
     ("V-pin", "a3r16_verify.py", "if (s, len(data[n])) != pins[n]:", "if False:"),
     ("V-atime", "a3r16_verify.py", 'if r["atime_before"] != r["atime_after"]:', "if False:"),
@@ -40,6 +43,9 @@ MUTANTS = [
     # the analysis
     ("A-a3-compare", "a3r16_analyze.py", "if not close(jmax, want):", "if False:"),
     ("A-rtol", "a3r16_analyze.py", "RTOL = 1e-12", "RTOL = 1e-6"),
+    ("A-rtol-1e-10", "a3r16_analyze.py", "RTOL = 1e-12", "RTOL = 1e-10"),
+    ("A-pycache", "a3r16_analyze.py", "    sys.pycache_prefix = prefix\n", ""),
+    ("A-assess", "a3r16_analyze.py", 'if json.loads((repo / ASSESS).read_text()).get("data_upcast_equals_data_R") is not True:', "if False:"),
     ("A-central", "a3r16_analyze.py", "if not close(f_up, f):", "if False:"),
     ("A-delta-sign", "a3r16_analyze.py", "delta = np.array([fj - f_up for fj in f_jit])", "delta = np.array([f_up - fj for fj in f_jit])"),
     ("A-ddof", "a3r16_analyze.py", "sig_data = f_boot.std(axis=0, ddof=1)", "sig_data = f_boot.std(axis=0, ddof=0)"),
@@ -52,6 +58,9 @@ MUTANTS = [
     ("A-pin", "a3r16_analyze.py", "        if got != want:\n            raise Refused(f\"C-PIN:", "        if False:\n            raise Refused(f\"C-PIN:"),
     ("A-crep-key", "a3r16_analyze.py", 'C_REP_KEY = "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"', 'C_REP_KEY = "C_total_plus_C_resp_plus_DeltaC_e"'),
     ("A-out-exists", "a3r16_analyze.py", "    if out.exists():\n", "    if False:\n"),
+    # the pseudo-data reading
+    ("F-pin", "pseudo-data-fdstab/fdstab_r16.py", "    if hashlib.sha256(b).hexdigest() != rel_sha[1]:", "    if False:"),
+    ("F-label", "pseudo-data-fdstab/fdstab_r16.py", '"pseudo_data": True,', '"pseudo_data": False,'),
 ]
 
 
@@ -64,10 +73,17 @@ def tree():
     pkg = os.path.join(t, REL)
     os.makedirs(pkg)
     for f in FILES:
+        os.makedirs(os.path.dirname(os.path.join(pkg, f)), exist_ok=True)
         shutil.copy2(os.path.join(HERE, f), os.path.join(pkg, f))
     os.symlink(os.path.join(REPO, "nd-unfolding"), os.path.join(t, "nd-unfolding"))
     os.makedirs(os.path.join(t, "docs/orchestration/state"), exist_ok=True)
     os.symlink(os.path.join(REPO, "docs/orchestration/state/s5c"), os.path.join(t, "docs/orchestration/state/s5c"))
+    for rel in ("docs/orchestration/state/s5e/cand/assess_receipt.json",
+                "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109",
+                "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product",
+                "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r"):
+        os.makedirs(os.path.dirname(os.path.join(t, rel)), exist_ok=True)
+        os.symlink(os.path.join(REPO, rel), os.path.join(t, rel))
     return t, pkg
 
 

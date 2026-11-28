@@ -6,7 +6,9 @@ RUN_DIR is a verified fetch (a3r16_verify.py wrote RUN_DIR/data/ and RUN_DIR/SHA
 the pinned operands (PINS). OUT_JSON is created exclusively, and only when every control passes.
 
 Controls, in order (the first failure prints "A3R16-REFUSED: <control>: ..." and exits 9; nothing is written):
-  C-PIN     every operand in PINS is on its sha256, and every repo module imported is one of them;
+  C-PIN     every operand in PINS is on its sha256, every repo module imported is one of them and runs from its
+            source (a fresh empty pycache prefix, no bytecode written), and assess_receipt.json records
+            data_upcast_equals_data_R: true;
   C-INPUT   the 103 files under RUN_DIR/data equal their 2026-11-09 pins (sha256, bytes), and nothing else is there;
   C-A3      s5e_analyze_candidate.py:147-151 (A3's producer, executed verbatim from the pinned file, its lines' text on
             its pinned sha256) reproduce the committed 153 values of a3_rounding_shifts.csv, each, and the median and
@@ -26,6 +28,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 RTOL = 1e-12
@@ -38,6 +41,7 @@ A3_CSV = "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/
 PRODUCT = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json"
 CONTRACT = "docs/orchestration/state/s5c/contract.json"
 H2 = "nd-unfolding/pv-ladder/readouts/h2_definition.json"
+ASSESS = "docs/orchestration/state/s5e/cand/assess_receipt.json"
 PINS = {
     PRODUCER: "cc00829eb7baf2e64cbeb9165fd89a3ef232c54fdb7d354c3688542d6e73514a",
     "nd-unfolding/s5c_coverage.py": "e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c",
@@ -56,6 +60,7 @@ PINS = {
     PRODUCT: "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8",
     A3_JSON: "93f5f2e1c4dc8d52e30aca642e24fc1b714c1edf8a892f82a204708a2ed8f9dd",
     A3_CSV: "9ac8f7d8b74f090c28efc9023a21729ef5505090864ee1459fd998667e2c3987",
+    ASSESS: "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c",
 }
 PREFIX = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"
 NAMES = (["data_R_upcast.npz", "data_R_jitteredge1.npz", "data_R_jitteredge2.npz"]
@@ -148,7 +153,8 @@ def c_a3(repo: Path, run: Path, AC, U, names, csv_rows, receipt_a3) -> dict:
     want = np.array([float(r[2]) for r in csv_rows])
     if not close(jmax, want):
         i = int(np.argmax(np.abs(jmax - want) / np.abs(want)))
-        raise Refused(f"C-A3: {names[i]} is {jmax[i]!r}, the committed value is {want[i]!r}")
+        raise Refused(f"C-A3: {names[i]} differs from the committed value by "
+                      f"{float(abs(jmax[i] - want[i]) / abs(want[i]))!r} relative")
     summary = {"median": float(np.median(jmax)), "max": float(jmax.max()), "argmax": names[int(jmax.argmax())]}
     if not (close(summary["median"], receipt_a3["median"]) and close(summary["max"], receipt_a3["max"])
             and summary["argmax"] == receipt_a3["argmax"]):
@@ -167,11 +173,21 @@ def analyze(run: Path, repo: Path, pins: dict | None = None) -> dict:
     pins = PINS if pins is None else pins
     record = {"schema": "a3r16/1", "controls": {}}
     record["controls"]["C-PIN"] = c_pin(repo, pins)
+    # The pinned modules must run from their hashed source, never from a cached .pyc: look for bytecode only in a
+    # fresh empty prefix, and write none.
+    import numpy as np                                  # not a repo module: imported before the prefix is set
+    sys.dont_write_bytecode = True
+    prefix = tempfile.mkdtemp(prefix="a3r16-pycache-")
+    sys.pycache_prefix = prefix
     sys.path.insert(0, str(repo / "nd-unfolding"))
-    import numpy as np
     import s5e_analyze_candidate as AC
     import s1_assemble
     record["controls"]["C-PIN"]["modules"] = c_pin_modules(repo, pins)
+    if any(files for _, _, files in os.walk(prefix)):
+        raise Refused("C-PIN: bytecode appeared in the fresh pycache prefix")
+    os.rmdir(prefix)
+    if json.loads((repo / ASSESS).read_text()).get("data_upcast_equals_data_R") is not True:
+        raise Refused("C-PIN: assess_receipt.json does not record data_upcast_equals_data_R: true")
     a3_json = json.loads((repo / A3_JSON).read_text())
     record["controls"]["C-INPUT"] = c_input(run, a3_json)
     U, names = AC.sc.reported_functionals(json.loads((repo / CONTRACT).read_text()))
@@ -198,17 +214,19 @@ def analyze(run: Path, repo: Path, pins: dict | None = None) -> dict:
     record["controls"]["C-CENTRAL"] = {"exactly_equal": int(np.sum(f_up == f)),
                                        "max_rel_diff": float(np.max(np.abs(f_up - f) / np.abs(f)))}
     C = np.asarray(product["matrices"][C_REP_KEY], float)
-    sig_tot = np.sqrt(np.diag(C))
-    delta = np.array([fj - f_up for fj in f_jit])          # (2, 16), signed
-    z, p = delta / sig_tot, 100 * delta / f
-    sig_data = f_boot.std(axis=0, ddof=1)
-    dd = np.abs(delta) / sig_data
-    for name, arr in (("f", f), ("sigma_tot", sig_tot), ("sigma_data", sig_data), ("delta", delta), ("f_boot", f_boot)):
+    diag = np.diag(C)
+    for name, arr in (("f", f), ("diag C_rep", diag), ("f_up", f_up), ("f_jit", np.array(f_jit)), ("f_boot", f_boot)):
         if not np.all(np.isfinite(arr)):
             raise Refused(f"C-FINITE: {name} is not finite")
+    sig_tot = np.sqrt(diag)
+    sig_data = f_boot.std(axis=0, ddof=1)
     if not (np.all(sig_tot > 0) and np.all(f > 0) and np.all(sig_data > 0)):
         raise Refused("C-FINITE: sigma_tot, sigma_data and f must be positive")
     record["controls"]["C-FINITE"] = {"pass": True}
+    # every control has passed: the readings
+    delta = np.array([fj - f_up for fj in f_jit])          # (2, 16), signed
+    z, p = delta / sig_tot, 100 * delta / f
+    dd = np.abs(delta) / sig_data
     zc, pc, dc = np.abs(z).max(axis=0), np.abs(p).max(axis=0), dd.max(axis=0)
     record["readings"] = {
         "R2_z_over_sigma_tot": summarize(zc), "R3_pct_of_f": summarize(pc), "R4_over_sigma_data": summarize(dc),
@@ -232,7 +250,7 @@ def main(argv) -> int:
         return 9
     try:
         rec = analyze(run, repo)
-    except (Refused, OSError, ValueError, KeyError) as e:
+    except Exception as e:  # every refusal, expected or not, is exit 9 with no record
         print(f"A3R16-REFUSED: {type(e).__name__}: {e}")
         return 9
     text = json.dumps(rec, indent=1) + "\n"

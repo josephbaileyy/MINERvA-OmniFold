@@ -69,7 +69,7 @@ def main(argv):
             fail("open %s with O_NOATIME: %s" % (path, e))
         with os.fdopen(fd, "rb") as f:
             fst = os.fstat(f.fileno())
-            if (fst.st_ino, fst.st_dev, fst.st_size) != (st.st_ino, st.st_dev, st.st_size):
+            if (fst.st_ino, fst.st_dev, fst.st_size, fst.st_mtime_ns) != (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns):
                 fail("%s changed between lstat and open" % path)
             data = f.read()
         if len(data) != st.st_size:
@@ -82,7 +82,7 @@ def main(argv):
         rows.append([name, len(data), hashlib.sha256(data).hexdigest(), st.st_atime_ns, st.st_mtime_ns])
     for (name, path), st, row in zip(files, before, rows):
         st2 = snap(path, uid)
-        if (st2.st_ino, st2.st_size, st2.st_mtime_ns) != (st.st_ino, st.st_size, st.st_mtime_ns):
+        if (st2.st_ino, st2.st_dev, st2.st_size, st2.st_mtime_ns) != (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns):
             fail("%s changed during the fetch" % path)
         if st2.st_atime_ns != st.st_atime_ns:
             fail("%s: atime moved (%d -> %d)" % (path, st.st_atime_ns, st2.st_atime_ns))
@@ -104,4 +104,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        rc = main(sys.argv)
+    except Exception as e:  # any refusal path not caught by fail() still exits 9 with no manifest
+        fail("unexpected %s: %s" % (type(e).__name__, e))
+    sys.exit(rc)

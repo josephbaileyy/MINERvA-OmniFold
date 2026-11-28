@@ -115,7 +115,7 @@ def main(argv) -> int:
         return 9
     try:
         n = check(argv[1], argv[2])
-    except (Refused, OSError, ValueError, KeyError, tarfile.TarError, json.JSONDecodeError) as e:
+    except Exception as e:  # every refusal, expected or not, is exit 9 with nothing reported OK
         print(f"VERIFY-REFUSED: {type(e).__name__}: {e}")
         return 9
     print(f"VERIFY OK {len(n)}")

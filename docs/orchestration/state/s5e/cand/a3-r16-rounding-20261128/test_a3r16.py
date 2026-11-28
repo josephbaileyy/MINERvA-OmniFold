@@ -129,6 +129,9 @@ class Fixture:
                         "matrices": {"C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e": np.diag(self.sig_tot ** 2).tolist()}}
         with open(os.path.join(pdir, "fd_data_product_vf.json"), "w") as f:
             json.dump(self.product, f)
+        self.assess = os.path.join(self.repo, "docs/orchestration/state/s5e/cand/assess_receipt.json")
+        with open(self.assess, "w") as f:
+            json.dump({"data_upcast_equals_data_R": True}, f)
         self.pins_file = os.path.join(self.root, "pins.json")
         self.write_pins()
 
@@ -243,6 +246,35 @@ class Remote(unittest.TestCase):
         self.assertEqual(r.returncode, 9)
         self.assertIn("atime moved", r.stderr.decode())
         self.assertNotIn(b"MANIFEST.tsv", open(tar, "rb").read())
+
+    def test_every_read_uses_rdonly_noatime_nofollow(self):
+        """Harness only: O_NOATIME is a fake bit (macOS has none), stripped before the real open; every flags value
+        passed to os.open is logged and must carry O_RDONLY access, the noatime bit and O_NOFOLLOW, and nothing that
+        creates or writes."""
+        log = os.path.join(FX.root, "r-flags.log")
+        inject = ("import os, sys, json; FAKE = 1 << 30; os.O_NOATIME = FAKE; real = os.open; seen = []\n"
+                  "def op(p, flags, *a, **k):\n"
+                  "    seen.append(flags)\n"
+                  "    return real(p, flags & ~FAKE, *a, **k)\n"
+                  "os.open = op; logp = sys.argv[2]; sys.argv = ['a3r16_remote.py', sys.argv[1]]\n"
+                  "p = %r\n"
+                  "try:\n"
+                  "    exec(compile(open(p).read(), p, 'exec'))\n"
+                  "except SystemExit:\n"
+                  "    pass\n"
+                  "json.dump({'flags': seen, 'fake': FAKE}, open(logp, 'w'))" % REMOTE)
+        d = self.tree("r-flags")
+        with open(os.path.join(FX.root, "r-flags.tar"), "wb") as f:
+            r = subprocess.run([sys.executable, "-I", "-B", "-c", inject, d, log], stdout=f, stderr=subprocess.PIPE)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.load(open(log))
+        self.assertEqual(len(got["flags"]), 103)
+        bad = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+        for fl in got["flags"]:
+            self.assertEqual(fl & os.O_ACCMODE, os.O_RDONLY)
+            self.assertTrue(fl & got["fake"], "a read without the noatime bit")
+            self.assertTrue(fl & os.O_NOFOLLOW, "a read without O_NOFOLLOW")
+            self.assertFalse(fl & bad, "a read with a create/write flag")
 
     def test_wrong_argc_refuses(self):
         r = subprocess.run([sys.executable, "-I", "-B", "-c", INJECT.replace("sys.argv[1]]", "sys.argv[1], 'x']"),
@@ -369,6 +401,10 @@ class Analyze(unittest.TestCase):
         np.testing.assert_allclose(rec["readings"]["pct_of_f"], 100 * delta / FX.f16, rtol=1e-12)
         sd = np.array([FX.M16 @ x["boot/boot_b%d.npz" % b] for b in range(1, 101)]).std(0, ddof=1)
         np.testing.assert_allclose(rec["readings"]["sigma_data"], sd, rtol=1e-12)
+        dc = (np.abs(delta) / sd).max(axis=0)
+        np.testing.assert_allclose(rec["readings"]["per_cell_max_over_j"]["over_sigma_data"], dc, rtol=1e-12)
+        self.assertAlmostEqual(rec["readings"]["R4_over_sigma_data"]["median"], float(np.median(dc)), places=12)
+        self.assertEqual(rec["readings"]["R4_over_sigma_data"]["argmax"], "R%02d" % int(dc.argmax()))
         self.assertTrue((delta < 0).any() and (delta > 0).any())
         self.assertEqual(rec["controls"]["C-A3"]["n"], 153)
 
@@ -382,7 +418,7 @@ class Analyze(unittest.TestCase):
         p = os.path.join(FX.repo, "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.csv")
         lines = FX.csv_text.splitlines(keepends=True)
         i, n, v = lines[100].rstrip("\n").split(",")
-        lines[100] = "%s,%s,%r\n" % (i, n, float(v) * (1 + 1e-9))
+        lines[100] = "%s,%s,%r\n" % (i, n, float(v) * (1 + 1e-11))
         try:
             open(p, "w").write("".join(lines))
             FX.write_pins()
@@ -394,7 +430,7 @@ class Analyze(unittest.TestCase):
     def test_c_central_refuses_a_perturbed_f(self):
         p = os.path.join(FX.repo, "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json")
         bad = json.loads(json.dumps(FX.product))
-        bad["f"][7] *= 1 + 1e-9
+        bad["f"][7] *= 1 + 1e-11
         try:
             json.dump(bad, open(p, "w"))
             FX.write_pins()
@@ -446,6 +482,46 @@ class Analyze(unittest.TestCase):
             open(p, "w").write(orig)
             FX.write_pins()
 
+    def test_assess_receipt_without_the_upcast_identity_refuses(self):
+        try:
+            json.dump({"data_upcast_equals_data_R": False}, open(FX.assess, "w"))
+            FX.write_pins()
+            self.refused(FX.run_dir("a-assess"), os.path.join(FX.root, "a-assess.json"), "data_upcast_equals_data_R")
+        finally:
+            json.dump({"data_upcast_equals_data_R": True}, open(FX.assess, "w"))
+            FX.write_pins()
+
+    def test_a_planted_timestamp_valid_pyc_is_not_used(self):
+        """A .pyc beside s1_assemble.py, compiled from a same-size edit (M16's off-cell 0.0 -> 1.0) and stamped with
+        the pinned source's mtime and size, is timestamp-valid for the pinned source. The analysis must ignore it
+        (its fresh pycache prefix); a control shows that a plain import would use it."""
+        import importlib.util
+        import py_compile
+        src = os.path.join(FX.repo, "nd-unfolding", "s1_assemble.py")
+        cfile = importlib.util.cache_from_source(src)
+        orig = open(src).read()
+        bad = orig.replace("np.where(fm == c, vol, 0.0)", "np.where(fm == c, vol, 1.0)")
+        self.assertEqual(len(bad), len(orig))
+        self.assertNotEqual(bad, orig)
+        st = os.stat(src)
+        try:
+            open(src, "w").write(bad)
+            os.utime(src, ns=(st.st_atime_ns, st.st_mtime_ns))
+            py_compile.compile(src, cfile=cfile, doraise=True)
+            open(src, "w").write(orig)
+            os.utime(src, ns=(st.st_atime_ns, st.st_mtime_ns))
+            probe = ("import sys; sys.path.insert(0, %r); import s1_assemble as s, numpy as np; "
+                     "print(float(s.functional_matrix(np.zeros(65856, int) - 1).max()))" % os.path.dirname(src))
+            r = subprocess.run([sys.executable, "-c", probe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            self.assertEqual(r.stdout.decode().strip().splitlines()[-1], "1.0", "control: the planted .pyc is not live")
+            rc, text = FX.analyze(FX.run_dir("a-pyc"), os.path.join(FX.root, "a-pyc.json"))
+            self.assertEqual(rc, 0, text)
+            self.assertIn("A3R16 OK", text)
+        finally:
+            open(src, "w").write(orig)
+            if os.path.exists(cfile):
+                os.remove(cfile)
+
     def test_existing_output_refuses(self):
         out = os.path.join(FX.root, "a-exists.json")
         open(out, "w").write("{}")
@@ -482,9 +558,43 @@ class ModuleLocation(unittest.TestCase):
                     sys.modules[k] = v
 
 
+class RealRepo(unittest.TestCase):
+    def test_declared_pins_hold_in_this_checkout(self):
+        from pathlib import Path
+        sys.path.insert(0, HERE)
+        import a3r16_analyze as a
+        sys.path.pop(0)
+        self.assertEqual(a.c_pin(Path(REPO), a.PINS)["files"], len(a.PINS))
+
+    def test_pseudo_data_reading_is_labeled_and_pinned(self):
+        script = os.path.join(HERE, "pseudo-data-fdstab", "fdstab_r16.py")
+        r = subprocess.run([sys.executable, "-I", script, REPO], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        rec = json.loads(r.stdout)
+        self.assertIs(rec["pseudo_data"], True)
+        self.assertEqual(r.stdout, open(os.path.join(HERE, "pseudo-data-fdstab", "fdstab_r16.json"), "rb").read())
+        fake = tempfile.mkdtemp(dir=FX.root)
+        fd = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd"
+        for rel in (fd + "/with-vf/data-product/fd_data_product_vf.json", fd + "/receipts-stab-a1r/readout/readout-2/fd_stab.json"):
+            os.makedirs(os.path.dirname(os.path.join(fake, rel)), exist_ok=True)
+            shutil.copyfile(os.path.join(REPO, rel), os.path.join(fake, rel))
+        with open(os.path.join(fake, fd + "/receipts-stab-a1r/readout/readout-2/fd_stab.json"), "a") as f:
+            f.write(" ")
+        r = subprocess.run([sys.executable, "-I", script, fake], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual(r.returncode, 9)
+        self.assertIn(b"REFUSED", r.stdout)
+
+
 class Wrapper(unittest.TestCase):
+    def test_fence_is_chained_and_closed(self):
+        text = open(WRAPPER).read()
+        line = [ln for ln in text.splitlines() if "sacct -X" in ln][0]
+        self.assertIn('&& echo "--- squeue" && squeue --me', line)
+        self.assertIn('&& echo "--- fence end"', line)
+        self.assertIn("grep -qx -- '--- fence end'", text)
+
     def test_bad_mode_and_argc(self):
-        for args in (["x", "--go"], ["x", "--check-only", "y"]):
+        for args in ([], ["x", "--go"], ["x", "--check-only", "y"]):
             r = subprocess.run(["bash", WRAPPER] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             self.assertEqual(r.returncode, 2, r.stdout)
 

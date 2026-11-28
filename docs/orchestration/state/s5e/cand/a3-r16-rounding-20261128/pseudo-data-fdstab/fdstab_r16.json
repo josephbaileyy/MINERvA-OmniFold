@@ -1,4 +1,6 @@
 {
+ "pseudo_data": true,
+ "what": "FD-STAB control (e) per-cell rounding SD (GiBUU-like pseudo-experiment, base + 51 jitters) over the reported total sigma; an SD over 52 rounding realizations, not A3's max-of-two shift; not data",
  "inputs_sha256": {
   "data_product": "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8",
   "fd_stab": "653356ae56087ea74621e61a60c829d63be9a9f15b0b35941e641b22f0be8ea3"
