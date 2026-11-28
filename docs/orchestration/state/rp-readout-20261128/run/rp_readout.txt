@@ -1,0 +1,104 @@
+RP-READOUT (DECLARATION.md 30153c2a): readings
+
+item 2: high-p_parallel (>=60 GeV/c) data/prediction, per-playlist POT, statistical errors only
+  ALL  R = 1.5245 +- 0.0330  (D 3285, P 2154.8)  (reference for DR; no class)
+  A    R = 1.5985 +- 0.0479  (D 1771, P 1107.9)  z +12.4979  EXCESS PRESENT;  DR 1.0485 +- 0.0387;  beside: R(20-40) 1.0088, R(40-60) 1.0418
+  B    R = 1.3986 +- 0.0556  (D 936, P 669.2)  z +7.1683  EXCESS PRESENT;  DR 0.9174 +- 0.0415;  beside: R(20-40) 1.0124, R(40-60) 1.0687
+  C    R = 1.5307 +- 0.0778  (D 578, P 377.6)  z +6.8200  EXCESS PRESENT;  DR 1.0040 +- 0.0555;  beside: R(20-40) 1.0617, R(40-60) 1.0961
+  pairs: A-B z +2.7234 NOT SEPARATED, A-C z +0.7425 NOT SEPARATED, B-C z -1.3805 NOT SEPARATED
+  note: sigma_DR treats R_G and R_ALL as independent, although G is inside ALL: it overstates the uncertainty (declared, not corrected)
+
+item 3: sign of (prediction - x_X), R08-R15; mu = (g/f - 1) - g_X
+  pooled mu (%): genie_cv R08 -17.39 R09 -6.44 R10 -7.27 R11 -3.67 R12 -16.13 R13 -4.18 R14 -17.05 R15 -4.43; genie_mec R08 -13.91 R09 -6.17 R10 -6.31 R11 -3.62 R12 -12.29 R13 -3.02 R14 -15.54 R15 -3.12; mnvtune_v1 R08 -20.26 R09 -11.63 R10 -16.70 R11 -17.90 R12 -15.10 R13 -17.60 R14 -19.37 R15 -13.70
+  note: sigma_tot is g's sigma_total_over_f, the declared field; for these predictions it differs from sigma_rep by at most 0 (the declaration's parenthetical 'C_rep plus V_g' does not describe this field)
+  A: sentence HOLDS
+    genie_cv: ALL BELOW
+      R08 mu -17.346%  -58.723 s  -2.6450 sigma_rep  -2.6450 sigma_tot  below
+      R09 mu -6.340%  -35.106 s  -0.9032 sigma_rep  -0.9032 sigma_tot  below  within sigma_rep
+      R10 mu -7.937%  -32.380 s  -0.8701 sigma_rep  -0.8701 sigma_tot  below  within sigma_rep
+      R11 mu -4.521%  -14.803 s  -0.3169 sigma_rep  -0.3169 sigma_tot  below  within sigma_rep
+      R12 mu -16.163%  -91.318 s  -2.2198 sigma_rep  -2.2198 sigma_tot  below
+      R13 mu -4.246%  -23.548 s  -0.3576 sigma_rep  -0.3576 sigma_tot  below  within sigma_rep
+      R14 mu -16.031%  -167.926 s  -2.7266 sigma_rep  -2.7266 sigma_tot  below
+      R15 mu -4.557%  -46.862 s  -0.5255 sigma_rep  -0.5255 sigma_tot  below  within sigma_rep
+    genie_mec: ALL BELOW
+      R08 mu -13.864%  -46.933 s  -2.1140 sigma_rep  -2.1140 sigma_tot  below
+      R09 mu -6.069%  -33.602 s  -0.8645 sigma_rep  -0.8645 sigma_tot  below  within sigma_rep
+      R10 mu -6.978%  -28.470 s  -0.7650 sigma_rep  -0.7650 sigma_tot  below  within sigma_rep
+      R11 mu -4.474%  -14.652 s  -0.3137 sigma_rep  -0.3137 sigma_tot  below  within sigma_rep
+      R12 mu -12.325%  -69.631 s  -1.6926 sigma_rep  -1.6926 sigma_tot  below
+      R13 mu -3.086%  -17.115 s  -0.2599 sigma_rep  -0.2599 sigma_tot  below  within sigma_rep
+      R14 mu -14.519%  -152.086 s  -2.4694 sigma_rep  -2.4694 sigma_tot  below
+      R15 mu -3.245%  -33.375 s  -0.3743 sigma_rep  -0.3743 sigma_tot  below  within sigma_rep
+    mnvtune_v1: ALL BELOW
+      R08 mu -20.213%  -68.428 s  -3.0821 sigma_rep  -3.0821 sigma_tot  below
+      R09 mu -11.529%  -63.835 s  -1.6423 sigma_rep  -1.6423 sigma_tot  below
+      R10 mu -17.363%  -70.839 s  -1.9035 sigma_rep  -1.9035 sigma_tot  below
+      R11 mu -18.753%  -61.406 s  -1.3148 sigma_rep  -1.3148 sigma_tot  below
+      R12 mu -15.132%  -85.493 s  -2.0782 sigma_rep  -2.0782 sigma_tot  below
+      R13 mu -17.664%  -97.962 s  -1.4878 sigma_rep  -1.4878 sigma_tot  below
+      R14 mu -18.345%  -192.166 s  -3.1202 sigma_rep  -3.1202 sigma_tot  below
+      R15 mu -13.831%  -142.249 s  -1.5952 sigma_rep  -1.5952 sigma_tot  below
+  B: sentence FAILS (no failing margin exceeds the reported per-cell sigma)
+    genie_cv: NOT ALL BELOW
+      R08 mu -17.066%  -32.329 s  -2.6023 sigma_rep  -2.6023 sigma_tot  below
+      R09 mu -2.759%  -8.550 s  -0.3931 sigma_rep  -0.3931 sigma_tot  below  within sigma_rep
+      R10 mu -4.934%  -10.665 s  -0.5409 sigma_rep  -0.5409 sigma_tot  below  within sigma_rep
+      R11 mu +0.368%  +0.722 s  +0.0258 sigma_rep  +0.0258 sigma_tot  NOT BELOW  within 2s  within sigma_rep
+      R12 mu -13.108%  -51.843 s  -1.8001 sigma_rep  -1.8001 sigma_tot  below
+      R13 mu -0.479%  -1.869 s  -0.0403 sigma_rep  -0.0403 sigma_tot  below  within 2s  within sigma_rep
+      R14 mu -15.579%  -93.743 s  -2.6496 sigma_rep  -2.6496 sigma_tot  below
+      R15 mu -1.042%  -5.366 s  -0.1202 sigma_rep  -0.1202 sigma_tot  below  within sigma_rep
+    genie_mec: NOT ALL BELOW
+      R08 mu -13.584%  -25.732 s  -2.0713 sigma_rep  -2.0713 sigma_tot  below
+      R09 mu -2.488%  -7.708 s  -0.3544 sigma_rep  -0.3544 sigma_tot  below  within sigma_rep
+      R10 mu -3.976%  -8.593 s  -0.4358 sigma_rep  -0.4358 sigma_tot  below  within sigma_rep
+      R11 mu +0.414%  +0.813 s  +0.0290 sigma_rep  +0.0290 sigma_tot  NOT BELOW  within 2s  within sigma_rep
+      R12 mu -9.269%  -36.660 s  -1.2730 sigma_rep  -1.2730 sigma_tot  below
+      R13 mu +0.681%  +2.658 s  +0.0574 sigma_rep  +0.0574 sigma_tot  NOT BELOW  within sigma_rep
+      R14 mu -14.066%  -84.643 s  -2.3924 sigma_rep  -2.3924 sigma_tot  below
+      R15 mu +0.269%  +1.386 s  +0.0310 sigma_rep  +0.0310 sigma_tot  NOT BELOW  within 2s  within sigma_rep
+    mnvtune_v1: ALL BELOW
+      R08 mu -19.933%  -37.760 s  -3.0394 sigma_rep  -3.0394 sigma_tot  below
+      R09 mu -7.948%  -24.625 s  -1.1322 sigma_rep  -1.1322 sigma_tot  below
+      R10 mu -14.361%  -31.040 s  -1.5743 sigma_rep  -1.5743 sigma_tot  below
+      R11 mu -13.864%  -27.212 s  -0.9720 sigma_rep  -0.9720 sigma_tot  below  within sigma_rep
+      R12 mu -12.077%  -47.765 s  -1.6585 sigma_rep  -1.6585 sigma_tot  below
+      R13 mu -13.897%  -54.240 s  -1.1705 sigma_rep  -1.1705 sigma_tot  below
+      R14 mu -17.893%  -107.667 s  -3.0432 sigma_rep  -3.0432 sigma_tot  below
+      R15 mu -10.317%  -53.112 s  -1.1899 sigma_rep  -1.1899 sigma_tot  below
+  C: sentence HOLDS
+    genie_cv: ALL BELOW
+      R08 mu -18.091%  -50.064 s  -2.7585 sigma_rep  -2.7585 sigma_tot  below
+      R09 mu -13.044%  -44.492 s  -1.8582 sigma_rep  -1.8582 sigma_tot  below
+      R10 mu -9.210%  -26.102 s  -1.0097 sigma_rep  -1.0097 sigma_tot  below
+      R11 mu -7.945%  -21.847 s  -0.5570 sigma_rep  -0.5570 sigma_tot  below  within sigma_rep
+      R12 mu -21.207%  -57.312 s  -2.9124 sigma_rep  -2.9124 sigma_tot  below
+      R13 mu -10.297%  -28.621 s  -0.8673 sigma_rep  -0.8673 sigma_tot  below  within sigma_rep
+      R14 mu -22.752%  -93.260 s  -3.8697 sigma_rep  -3.8697 sigma_tot  below
+      R15 mu -9.819%  -26.191 s  -1.1325 sigma_rep  -1.1325 sigma_tot  below
+    genie_mec: ALL BELOW
+      R08 mu -14.608%  -40.426 s  -2.2275 sigma_rep  -2.2275 sigma_tot  below
+      R09 mu -12.772%  -43.566 s  -1.8195 sigma_rep  -1.8195 sigma_tot  below
+      R10 mu -8.252%  -23.386 s  -0.9046 sigma_rep  -0.9046 sigma_tot  below  within sigma_rep
+      R11 mu -7.899%  -21.720 s  -0.5538 sigma_rep  -0.5538 sigma_tot  below  within sigma_rep
+      R12 mu -17.368%  -46.938 s  -2.3852 sigma_rep  -2.3852 sigma_tot  below
+      R13 mu -9.138%  -25.397 s  -0.7696 sigma_rep  -0.7696 sigma_tot  below  within sigma_rep
+      R14 mu -21.240%  -87.062 s  -3.6125 sigma_rep  -3.6125 sigma_tot  below
+      R15 mu -8.507%  -22.693 s  -0.9812 sigma_rep  -0.9812 sigma_tot  below  within sigma_rep
+    mnvtune_v1: ALL BELOW
+      R08 mu -20.958%  -57.997 s  -3.1957 sigma_rep  -3.1957 sigma_tot  below
+      R09 mu -18.232%  -62.190 s  -2.5973 sigma_rep  -2.5973 sigma_tot  below
+      R10 mu -18.637%  -52.818 s  -2.0431 sigma_rep  -2.0431 sigma_tot  below
+      R11 mu -22.177%  -60.981 s  -1.5548 sigma_rep  -1.5548 sigma_tot  below
+      R12 mu -20.176%  -54.526 s  -2.7708 sigma_rep  -2.7708 sigma_tot  below
+      R13 mu -23.716%  -65.915 s  -1.9975 sigma_rep  -1.9975 sigma_tot  below
+      R14 mu -25.066%  -102.745 s  -4.2632 sigma_rep  -4.2632 sigma_tot  below
+      R15 mu -19.093%  -50.932 s  -2.2022 sigma_rep  -2.2022 sigma_tot  below
+
+item 4: MEC in R02, R06 (HOLDS if mu_mec > 0 and mu_mec > mu_cv)
+  pooled: R02 HOLDS, R06 HOLDS
+  note: mu_mec - mu_cv = (g_mec - g_cv)/f does not depend on the group; the group enters only through mu_mec > 0
+  A: R02 HOLDS (mu_cv +12.35%, mu_mec +15.58%); R06 HOLDS (mu_cv +15.48%, mu_mec +19.46%)
+  B: R02 HOLDS (mu_cv +14.04%, mu_mec +17.26%); R06 HOLDS (mu_cv +18.61%, mu_mec +22.58%)
+  C: R02 HOLDS (mu_cv +9.83%, mu_mec +13.05%); R06 HOLDS (mu_cv +7.97%, mu_mec +11.95%)

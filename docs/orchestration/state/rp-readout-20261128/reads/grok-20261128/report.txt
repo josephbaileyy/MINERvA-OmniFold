@@ -1,0 +1,41 @@
+I'll review the declaration against the readout code and tests, using the operands only to check field names, shapes, and layouts. No readings will be computed.
+
+The declaration, readout, and tests are in. Next I’ll check operand field names and layouts only, and trace each control for a path that prints a reading after it should have stopped.
+
+## Findings
+
+**BLOCKER** — `in/nd-unfolding/rp_readout.py:367-370` (C3-POOLED is raised only at `item3`, lines 257-260; `controls_3` ends at line 246). A failed C3-POOLED stops item 3 and then still runs item 4. The declaration (lines 95-101) says each item-3 control, including C3-POOLED, stops items 3 and 4, and that a stopped item prints only the failed control. `test_pooled_positive_stops` only asserts that `item3` raises.
+
+Scenario: every earlier C3 check passes, and one pooled margin in R08–R15 is ≥ 0 (the case that test builds: `mnvtune_v1` in R13 set to +0.001). The JSON and the text both contain item 3 as `STOP: C3-POOLED: ...` and still contain item 4's per-group HOLDS/FAILS for R02 and R06. Exit status is 2, but the readings are already written.
+
+**MAJOR** — `in/nd-unfolding/rp_readout.py:61` and `76-77`, applied at line 141. C2-MERGED and C2-INDIV do not use relative 1e-9. `close` passes when `abs(a-b) ≤ 1e-7 + 1e-9·|b|`. On the committed validation table the smallest compared `fold_w2` is about 14 (band 3, sign `+`, MC). A difference of `5e-8` there is a relative error of about `3.5e-9`, which the declaration rejects and this check accepts, so item 2 still prints. The tests move `fold` by a relative `1e-6` and `fold_w2` by a factor of the summed POT ratio, so they never see this window.
+
+**MAJOR** — `in/nd-unfolding/rp_readout.py:157-158`, `229-231`, `237-238`, `244-245`, `258-260`. Non-finite values fail open. `NaN > tol` and `NaN >= 0` and `NaN <= 0` are all false, and `np.max` of an array that contains a NaN is NaN.
+
+- A negative `C_rep` diagonal makes `sqrt(diag)` NaN. C3-SIGMA does not fire, and item 3 still prints, with `mu_over_sigma_rep` NaN and `within_sigma_rep` false.
+- A NaN pooled margin is not `>= 0`, so C3-POOLED does not fire. `NaN < 0` is false, so the cell is classified NOT ALL BELOW and the sentence can print FAILS.
+- A NaN `D` is not `<= 0`, so item 2 does not stop. `(R-1)/NaN` falls through `excess_class` to NOT RESOLVED.
+
+The pinned JSON has no NaN tokens; `f`, the `C_rep` diagonal, `relative_sigma`, and `g_5b_noise_sigma` are finite and positive. This does not fire on those files. Nothing in the tests sends a NaN or a negative diagonal.
+
+**MAJOR** — `in/nd-unfolding/tests/test_rp_readout.py:160-164`. The pairwise rule is not tested. `test_pair_class_boundary` sets the expected class from the code's own `z` with the same `abs(z) >= 3` test the code uses (`rp_readout.py:196-197`). A wrong `z` (sum of the sigmas instead of quadrature, or a swapped group) still passes, and no fixture forces `|z| = 3`. The implementation of `z = (R_G − R_H) / hypot(σ_G, σ_H)` and DIFFER at equality does match the declaration (lines 58). The group classes at `z = 3` and `z = −3` are tested and match.
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:325-340`. The text summary, which is what `main` prints, drops declared readings that are in the JSON: item 3's pooled margins, `μ/σ_tot`, and the "within period noise" / "within the reported σ" flags; item 4's pooled HOLDS/FAILS and the note that `μ_mec − μ_cv` does not depend on the group (JSON field at line 294; declaration line 112, "the readout states this").
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:184` and `320`. ALL is given an EXCESS PRESENT / NOT RESOLVED / DEFICIT class. The declaration defines those classes per group (lines 53-56), not for the 12-playlist ratio.
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:188-192`. `sigma_DR` is the independent-error formula, which is what the declaration specifies, but neither output says it overstates the uncertainty because the group sits inside ALL (declaration line 51). Item 4's analogous caveat is stored; this one is not. `sigma_DR` itself is also untested (`test_good_case_and_ratio_by_hand` checks `DR` only).
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:322-324`. The text rounds `z` vs 1 to one decimal and pairwise `z` to two. `z = 2.95` prints as `+3.0` beside NOT RESOLVED; `z = 2.996` prints as `+3.00` beside NOT SEPARATED. The JSON keeps the full value and the class token is the strict one. The displayed number sits on the boundary the class did not cross.
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:363`. `operands_sha256` stores the constants in `OPERANDS`, not the digests just computed. The mismatch gate at lines 349-357 makes those equal before any reading. A later edit that skipped the comparison would still record the declared hashes. The code's own sha256 is the measured digest (line 364). All nine declared paths are the only analysis inputs, and a mismatch returns 3 before any item runs.
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:232` and `270`. `σ_tot` is `g`'s `sigma_total_over_f`, which is the field the declaration names. On the committed `g` and `dp`, that array is bitwise-equal to `relative_sigma[C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e]` for `genie_cv`, `genie_mec`, and `mnvtune_v1`. `sigma_Vg_over_f` is a separate array and is never read. No control checks the parenthetical "C_rep plus V_g", so the printed `μ/σ_tot` is not a wider uncertainty than `μ/σ_rep`.
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:271` and `in/nd-unfolding/tests/test_rp_readout.py:281-292`. `|μ| < 2 s` and `|μ| < σ_rep` are strict, which matches the declaration (lines 85-89), including withholding the sentence note at `|μ| = σ_rep`. The tests use `μ = 0.002` against `s = 0.005` and `σ_rep = 0.07`, so `<` versus `<=` never changes a result. `μ = 0` counting as not-below, and `μ_mec = 0` or `μ_mec = μ_cv` counting as FAILS, are tested and match.
+
+**MINOR** — `in/nd-unfolding/rp_readout.py:169-170`. C2-PL runs before C2-POT. A missing `1M_pot` together with a missing playlist stops as C2-PL and never reports "POT NOT COMMITTED". The item still does not print a reading. With a good playlist table, a missing or non-finite or non-positive POT key does stop with that phrase, and there is no fallback scale.
+
+The class predicates that are implemented match the declaration: EXCESS PRESENT at `(R−1)/σ ≥ 3`, DEFICIT at `≤ −3`, NOT RESOLVED in between; DIFFER at `|z| ≥ 3`; ALL BELOW only when every R08–R15 margin is `< 0`; item 4 HOLDS only when `μ_mec > 0` and `μ_mec > μ_cv`; per-playlist ratios for the readings, summed ratio only for C2-MERGED, and `fold_w2` scaled by the square of the POT ratio. High `p_parallel` is bands 2 and 3, signs `-` and `+` only. Those parts are not findings.
+
+BLOCKERS: 1, MAJORS: 3, MINORS: 8
