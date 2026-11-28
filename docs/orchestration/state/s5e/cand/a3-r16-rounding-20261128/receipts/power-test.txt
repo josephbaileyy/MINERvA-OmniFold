@@ -1,0 +1,5 @@
+ok   clean: analyze rc 0: A3R16 OK: C-A3 68/153 exact; z median 1.022e-07 max 6.146e-07 (R09); record sha256 2440b8b1f110b8818fb27dbd614faf3eac2235056934862afc7dea243d47522e; record written: True
+ok   committed A3 value J229 x (1 + 1e-9): analyze rc 9: A3R16-REFUSED: Refused: C-A3: J229 is 1.2070671965571563e-05, the committed value is 1.2070671977642236e-05; record written: False
+ok   data-product f[R14] x (1 + 1e-9): analyze rc 9: A3R16-REFUSED: Refused: C-CENTRAL: M16 f_up differs from the data product's f by up to 1.0000001383379196e-09 relative; record written: False
+ok   one bit of boot_b77.npz flipped after the remote manifest: verify rc 9: VERIFY-REFUSED: Refused: boot/boot_b77.npz: size or sha256 differs from the remote manifest
+POWER OK 4

@@ -1,0 +1,3 @@
+local gates passed: remote 9e3096a491d3e0b0bc12108054546187979bce0af3010fea6bf68d468d5af5a2, verify 3a259a08e36a0ae02b9949dd08eb148aa07e6b6cf7b23db60ad4af7ca1dc472d, pins blob 455ec80a55c17c3d2570a660392a40b0eac3e6a3; python 3.12.2
+cert: 81329 s left
+check-only: every local gate passed; no connect made

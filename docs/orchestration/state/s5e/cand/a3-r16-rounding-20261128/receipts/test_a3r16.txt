@@ -1,0 +1,35 @@
+test_c_a3_refuses_a_perturbed_committed_value (__main__.Analyze.test_c_a3_refuses_a_perturbed_committed_value) ... ok
+test_c_central_refuses_a_perturbed_f (__main__.Analyze.test_c_central_refuses_a_perturbed_f) ... ok
+test_c_input_refuses_a_changed_file (__main__.Analyze.test_c_input_refuses_a_changed_file) ... ok
+test_c_input_refuses_an_extra_file (__main__.Analyze.test_c_input_refuses_an_extra_file) ... ok
+test_c_pin_refuses_a_changed_operand (__main__.Analyze.test_c_pin_refuses_a_changed_operand) ... ok
+test_c_pin_refuses_an_unpinned_import (__main__.Analyze.test_c_pin_refuses_an_unpinned_import) ... ok
+test_existing_output_refuses (__main__.Analyze.test_existing_output_refuses) ... ok
+test_good_run_passes_and_readings_are_the_declared_ones (__main__.Analyze.test_good_run_passes_and_readings_are_the_declared_ones) ... ok
+test_producer_lines_off_their_pinned_text_refuse (__main__.Analyze.test_producer_lines_off_their_pinned_text_refuse) ... ok
+test_a_key_module_loaded_from_elsewhere_refuses (__main__.ModuleLocation.test_a_key_module_loaded_from_elsewhere_refuses) ... ok
+test_atime_moved_during_the_read_refuses (__main__.Remote.test_atime_moved_during_the_read_refuses)
+Harness only: wrap os.lstat so the second lstat of one file reports a later atime. ... ok
+test_empty_file_refuses (__main__.Remote.test_empty_file_refuses) ... ok
+test_good_tree_streams_103_and_a_manifest (__main__.Remote.test_good_tree_streams_103_and_a_manifest) ... ok
+test_missing_file_refuses_without_manifest (__main__.Remote.test_missing_file_refuses_without_manifest) ... ok
+test_no_noatime_refuses (__main__.Remote.test_no_noatime_refuses) ... ok
+test_symlink_refuses (__main__.Remote.test_symlink_refuses) ... ok
+test_wrong_argc_refuses (__main__.Remote.test_wrong_argc_refuses) ... ok
+test_atime_moved_refuses (__main__.Verify.test_atime_moved_refuses) ... ok
+test_existing_data_dir_refuses (__main__.Verify.test_existing_data_dir_refuses) ... ok
+test_extra_member_refuses (__main__.Verify.test_extra_member_refuses) ... ok
+test_good_fetch_verifies_and_writes_data (__main__.Verify.test_good_fetch_verifies_and_writes_data) ... ok
+test_member_bytes_differ_from_manifest_refuses (__main__.Verify.test_member_bytes_differ_from_manifest_refuses) ... ok
+test_no_manifest_refuses (__main__.Verify.test_no_manifest_refuses) ... ok
+test_pin_mismatch_refuses (__main__.Verify.test_pin_mismatch_refuses) ... ok
+test_pins_with_an_extra_input_refuse (__main__.Verify.test_pins_with_an_extra_input_refuse) ... ok
+test_bad_mode_and_argc (__main__.Wrapper.test_bad_mode_and_argc) ... ok
+test_remote_list_equals_verifier_and_analysis_lists (__main__.Wrapper.test_remote_list_equals_verifier_and_analysis_lists) ... ok
+test_tampered_remote_refuses_before_any_connect (__main__.Wrapper.test_tampered_remote_refuses_before_any_connect) ... ok
+test_wrapper_pins_are_the_helpers (__main__.Wrapper.test_wrapper_pins_are_the_helpers) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 23.466s
+
+OK
