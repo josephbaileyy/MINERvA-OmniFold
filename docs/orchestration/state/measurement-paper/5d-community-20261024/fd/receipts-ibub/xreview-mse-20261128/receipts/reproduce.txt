@@ -1,0 +1,2 @@
+REPRODUCE OK: 4 inputs and 2 own files on their pins; byte-identical re-run; 12 control pairs equal
+python3 -I $D/reproduce.py  22.81s user 2.74s system 89% cpu 28.473 total
