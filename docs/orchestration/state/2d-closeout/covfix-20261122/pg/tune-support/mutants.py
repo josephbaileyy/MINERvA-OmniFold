@@ -518,7 +518,7 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '            elif s["pair"] != pair:', '            elif False:', 'r10: one sum spline of two pairs', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if g[0].split("/", 2)[-1] != b.get("x") or g[1] != self.tune:', '            if g[0].split("/", 2)[-1] != b.get("x"):', "r10: a block lookup's tune unchecked", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if g[0].split("/", 2)[-1] != b.get("x") or g[1] != self.tune:', '            if g[1] != self.tune:', "r10: a block lookup's interaction unchecked", 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '            if g[0] != "Y":\n                self.problem(f"coverage-lookup: {b.get(\'k\')} not found in a knot block")', '            if False:\n                self.problem(f"coverage-lookup: {b.get(\'k\')} not found in a knot block")', 'r10: a block lookup not found', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if g[0] != "YES":\n                self.problem(f"coverage-lookup: {b.get(\'k\')} not found in a knot block")', '            if False:\n                self.problem(f"coverage-lookup: {b.get(\'k\')} not found in a knot block")', 'r10: a block lookup not found', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if g[0] != b.get("k") or g[1] != self.tune:', '            if g[0] != b.get("k"):', "r10: the evaluated spline's tune unchecked", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if g[0] != b.get("k") or g[1] != self.tune:', '            if g[1] != self.tune:', "r10: the evaluated spline's key unchecked", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if g[0] != b.get("x"):                          # a "*computed*" label', '            if False:                          # a "*computed*" label', 'r10: the record of another interaction', 'verify'),
@@ -529,7 +529,7 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '            if len(cs) != 1 or len(ss) != 1:', '            if not cs or not ss:', "r10: a pair's driver twice", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if not inv:\n                self.problem', '            if False:\n                self.problem', 'r10: an empty inventory', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if len(set(ks)) != len(ks):', '            if False:', 'r10: an inventory key twice', 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '                if found != "Y":\n                    self.problem(f"coverage-lookup: {k} not found when', '                if False:\n                    self.problem(f"coverage-lookup: {k} not found when', 'r10: an inventory lookup not found', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '                if found != "YES":\n                    self.problem(f"coverage-lookup: {k} not found when', '                if False:\n                    self.problem(f"coverage-lookup: {k} not found when', 'r10: an inventory lookup not found', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '                if t != self.tune:\n                    self.problem(f"coverage-key: {k} looked up in tune', '                if False:\n                    self.problem(f"coverage-key: {k} looked up in tune', "r10: an inventory key's tune", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '                if (f.get("nu"), f.get("tgt")) != pair:', '                if False:', 'r10: an inventory key of another pair', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '                if (self.tune, k) not in self.keys:', '                if False:', 'r10: an inventory key outside the reduced spline', 'verify'),
@@ -565,7 +565,12 @@ M = [
     ('3d-unfolding/genie/pg_generate.sh', '    rm -f "$c/gevgen.err"\n', '', "r10: production's STOP leaves stderr", 'generate'),
     ('3d-unfolding/genie/pg_replay.sh', 'V coverage-log --log "$C1/gevgen.log" --err "$C1/gevgen.err" --script "$HERE/run_gevgen_v3.sh" \\', 'V coverage-log --log "$C1/gevgen.log" --script "$HERE/run_gevgen_v3.sh" \\', "r10: B3's check without stderr", 'generate'),
     ('3d-unfolding/genie/pg_replay.sh', '                try:\n                    os.remove(err)\n                except OSError:\n                    bad = 1', '                pass', 'r10: B3 leaves stderr', 'generate'),
-    ('3d-unfolding/genie/pg_replay.sh', '                    e["err"] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),', '                    e["x"] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),', "r10: B3's stderr unrecorded", 'generate')
+    ('3d-unfolding/genie/pg_replay.sh', '                    e["err"] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),', '                    e["x"] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),', "r10: B3's stderr unrecorded", 'generate'),
+    ('3d-unfolding/genie/pg_verify.py', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO)\\Z")', 're.compile(r"Spline found\\?\\.\\.\\.\\.([YN])\\Z")', 'r11: the found pattern of round 10 (Y or N)', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO)\\Z")', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO|Y|N)\\Z")', 'r11: a found answer of Y or N accepted too', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO)\\Z")', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES)\\Z")', 'r11: a found NO refused as damage', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if g[0] != "YES":', '            if g[0] == "maybe":', "r11: a block's found answer of NO taken as found", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '                if found != "YES":', '                if found not in ("YES", "NO"):', "r11: an inventory's found answer of NO taken as found", 'verify')
 ]
 
 if __name__ == "__main__":
