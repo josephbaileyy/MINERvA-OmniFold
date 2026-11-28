@@ -1,0 +1,124 @@
+I'll review the declaration read-only against the cited sources, starting with the declaration itself and the CENTER2D and COVFIX records it depends on.
+
+The declaration is in hand. Next I will check the estimators against CENTER2D and the seed, count, and digest claims against the files it cites.
+
+The seed lines in the driver match the citation. I am checking the algebra against CENTER2D's identity and the counts, digests, and COVFIX seed ranges against the files.
+
+The review is still open. I am locking the line citations on the declaration and the sources the findings rest on, then I will write the ranked report. No files will be edited.
+
+The declaration is in hand. I am checking the identity, seed, thread, price, and citation lines the findings depend on.
+
+The bound and price claims need the source hashes and the `est_s` arithmetic in front of me before I rank them.
+
+The declaration can be fixed and re-reviewed. One locked label rule treats an already observed Flux matrix as a sure upper bound, which the identity it cites does not give. The worktree is `6e5494f7`, the commit the declaration pins; `origin/main` is `b9d49379`, ahead by note merges and the CENTER2D README errata `5a3b8de28`. The 19 G2R bound files are unchanged between those commits and match this tree (0 mismatches). This pass is read-only. The decision on the table is the four labels of the seed-averaged term, the director is the merger, and the compute budget is the declaration’s own caps.
+
+## 1. Statistics
+
+**Ŝ is unbiased for Σ b̄ b̄ᵀ only for i.i.d. realizations, and only unconditionally.** Independence is not enough. For a common mean μ, each cross term has expectation μμᵀ, so the average at declaration line 74 is unbiased. If the seed-wise means differ,
+
+E[Ŝ] = μ̄μ̄ᵀ − (1/(K(K−1))) Σ_s (μ_s − μ̄)(μ_s − μ̄)ᵀ,
+
+which sits below μ̄μ̄ᵀ. Conditional on the already observed b⁽⁴²⁾ = b₀ and K = 4,
+
+E[Ŝ | b₀] = (1/2) μμᵀ + (1/4) b₀ μᵀ + (1/4) μ b₀ᵀ.
+
+That is the estimator this study will actually compute, because seed 42 is already in hand (`CENTER2D-DECLARATION.md:124-126`, `center2d.json:105`). The pull is toward the observed offset, so it makes APPRECIABLE easier and NEGLIGIBLE harder. Line 74 should say “unbiased unconditionally, for i.i.d. copies of one recipe.”
+
+**N̂ = M̄ − Ŝ is exactly the unbiased sample covariance.** Algebra, for any vectors and a common K:
+
+N̂ = (1/(K−1)) Σ_s (b⁽ˢ⁾ − μ̂)(b⁽ˢ⁾ − μ̂)ᵀ,
+
+summed over bands. It is a Gram matrix, so it is positive semi-definite. C-ALG (`CENTER2D-NOISE-DECLARATION.md:336`) requires that of N̂ and does not require it of Ŝ. Ŝ = M̄ − N̂ need not be positive semi-definite. That does not break the expectation of a linear reading.
+
+**The delete-one formula at equal K is the classical jackknife, and it is defined at K = 4.** Lines 221–225 use the mean of the leave-one-out values, and each leave-one-out still has 3 realizations, so the order-2 U-statistic exists. Deleting a whole seed set is the right unit: the bands share X₀ (`:78-79`). It is exact for a sample mean and consistent for this U-statistic as K grows. z = 2 is not a t₃ 95% point (that point is about 3.18; P(|T| > 2) on 3 degrees of freedom is about 0.14). Section 13 (`:417`) leaves z to the director; section 5 (`:209`, `:227`) writes it as fixed. See MAJOR 3.
+
+**The unequal-K jackknife is not that estimator.** If both extensions run, non-Flux has K = 6 and Flux has K_F = 4 (`:283-284`). Leaving out s₄ or s₅ leaves the Flux term unchanged, so two of the six deletions do not probe Flux. The formula’s K is unnamed. That pulls the SE of Ŝ_all down. See MAJOR 2.
+
+**The lower bound is right for the linear readings. The upper bound is an unconditional expectation, and the label rule uses the observed matrix.** Dropping Flux’s b̄b̄ᵀ, which is positive semi-definite, lowers every quadratic form. R1 and the rank-band means of r_k = u_kᵀ (·) u_k / λ_k are linear in the matrix once U and Λ are fixed from C_new (`CENTER2D-DECLARATION.md:166-175`). So E[R1(Ŝ)] and E[R3(Ŝ)] sit at or below the all-band seed average. APPRECIABLE on Ŝ (`:231`) is conservative in that sense. Ŝ not being positive semi-definite does not affect it.
+
+E[b bᵀ] = b̄b̄ᵀ + Cov with Cov positive semi-definite (`CENTER2D-DECLARATION.md:141-143`) does give E[Ŝ + M_Flux] ≽ Σ_all b̄b̄ᵀ when the expectation still includes a random Flux draw. The study plugs in the Flux matrix CENTER2D already measured. The same sentence says a single realization can fall on either side (`CENTER2D-DECLARATION.md:143`, `center2d.json:105`). Conditional on that matrix, Ŝ⁺ is not an upper bound. The largest r_k and ε are nonlinear (`CENTER2D-DECLARATION.md:170-173`), so neither bound applies to them. The labels do not use them; the text should say so.
+
+Flux’s own rank-band means in `R5.per_band` are 0.049472, 0.148684, 0.176667, against M’s 2.483274, 5.824276, 6.279646 (`center2d.json:224-228`, `:728-734`). The declared fractions 0.020 / 0.026 / 0.028 (`:83`) match. Flux’s trace share is 0.001304 against R1 = 0.034715. NEGLIGIBLE on the top rank band therefore needs R3(Ŝ) + 2·SE < −0.077, and the middle band needs < −0.049, because the rule requires every band (`:232`). That window is open exactly because Ŝ may have negative rank-band means.
+
+## 2. Is seed 42 the same recipe, and do the controls show it?
+
+The seed lines are right. With `--seed s` set, classifier 1 gets s, classifier 2 gets s+1, and the regressor gets s+2 (`re2_driver.py:2345-2348`). The refinement gets s+3 only when `bkg_mode` is `negweight-refined` and the seed is set (`re2_driver.py:2275-2276`). All 86 planned rows are that mode, seed 42, and carry no `--bootstrap-seed` (`partb_runs.tsv:2` for ER, `:5` for a J2 row, `:180-189` for the ten J3 rows). The extra bootstrap RNGs exist only if `--bootstrap-seed` is passed. `{s, …, s+3}` for 1042, 2042, 3042, 4042, and 5042 are pairwise disjoint, disjoint from {42, …, 45}, and disjoint from part B’s S4 seeds 42, 45, 48, 51, 54, whose refinement states run up to 57 (`RE2-DECLARATION-B.md:68`, `:720`). COVFIX’s cited ranges are the fixed seed 42 (`COVFIX-DECLARATION.md:727`) and N3’s 9_300_000–9_300_049 (`:551`). The declaration already assigns the rest of COVFIX’s seed table to the code PR (`:92-93`).
+
+The 19 files in `job_bound-D_Ua.sha256.txt` match this tree, including `re2_driver.py`, `omnifold.py`, `partb_runs.tsv` (`526b70e0…`), and `g2r_job.sbatch`. C-DEPLOY (`:327`) re-checks that on the deployed tree. That pins the code. It does not pin the runtime.
+
+The controls do not establish recipe identity for all 86 rows:
+
+- Threads are set in `g2r_env.sh:42` (`OMP_NUM_THREADS=64`, MKL, OpenBLAS, and NUMEXPR at 1), which `g2r_job.sbatch:17` sources. The sbatch file itself does not set them. Lines 112–113 attribute the setting to `g2r_job.sbatch`. A job that sets OMP from `srun -c` (128 versus 64) would be a different recipe. Nothing requires step 3 and step 4 to use the same export and the same `-c`.
+- Step 1 stats `$MAP` (size, mtime, inode, atime) and hashes “§3’s 16 files” (`:155-159`). `$MAP` is a §2 input. Its digest `956531e3…` is in `g2r_prepare.json`. G2R’s own sbatch passes `--map-sha` into the preflight (`g2r_job.sbatch:27`). This plan’s step 1 does not.
+- C-REPRO42 (`:175-186`) reruns 3 of the 86 rows: ER, MaRES:0 with `--miss-map`, and `S3_MuonEnergyMINOS0`.
+- C-ARGV (`:328`) is textual. C-SEED (`:329`) checks the planned sets `{s, …, s+3}`, not the `random_state` written into the product. Part B’s B10 read that back (`RE2-DECLARATION-B.md:720`). C-VEC (`:333`) compares stored products with each other. C-REC42 (`:335`) reproduces CENTER2D’s readings from those stored products.
+
+## 3. Counts, rates, and the citations that match
+
+`partb_runs.tsv` has 644 data rows, sha256 `526b70e0cda78ef476f921d817ff264f67f1b8844b241ca4e65083a196a1127b` (`:104`). J2 is 175 universes in 38 bands, of which Flux is 100, so the non-Flux set is 75 universes in 37 bands. J3 is 10 laterals. 86 per seed set, 258 for three sets, plus 3 reproduction runs, matches lines 96–105. The node-hour arithmetic from the stated rates is internally consistent: 0.084 + 75×0.1204 + 10×0.1715 = 10.829 per set, times 3 is 32.49, and the table’s 32.5 (`:384`) follows. Six times 8.9 is 53.4, plus the reproduction hold of 1.0 is 54.4, under the cap of 55 (`:386`, `:396`).
+
+D_Ua–D_Ud elapsed 05:01:45, 05:17:55, 05:16:28, and 05:27:42 (each job’s README) sum to 21.064 h. Divided by 175 this is 0.1204. J3’s charge 1.7150 / 10 = 0.1715 (`RE2-PARTB-REPORT.md:57`). Weight 1 for a non-Flux band is `wcov` (`build_repair.py:127-132`) and `band_cov` (`re2c_rollup.py:199-200`). The vector is `Cells.vec` (`re2c_rollup.py:173-175`); `g2r_readout.py` uses it at line 309 and writes the npz at 315–316. The MINOS formula matches `CENTER2D-DECLARATION.md:118-120`. The NuE sentence is `g2r/AR23_Ua/README.md:29`, and the only `NuEConstraint` hit under `2d-unfolding/re2/` is `re2c_export_cov.py:57`. COVFIX lines 422, 551, 594, and 727 are the P1 W1 price, the N3 seeds, the c08 comparison, and the fixed estimator seed 42. None of them forbids these runs in their own namespace. The fence list (`:345-346`) is CENTER2D’s list plus `c2dnoise_`.
+
+## 4. Gaps
+
+The fail-open paths are the upper-bound labels, the unequal-K SE, z = 2, and an under-priced extension hold. The recipe gaps can admit a different thread count or a substituted miss-map and still pass the written controls. Committing `c2dnoise.json` onto the shared tree makes the readings visible to the COVFIX lane; section 11 says they go to the director only. Nothing in the cited COVFIX lines contradicts the runs themselves.
+
+## Findings
+
+### BLOCKER
+
+**The NEGLIGIBLE and INTERMEDIATE rules treat the observed Flux matrix as a bound.** Lines 81–82 call Ŝ⁺ = Ŝ + M_Flux⁽⁴²⁾ an upper bound in expectation and cite CENTER2D §4. Lines 232–233 and 236 then decide those two labels on Ŝ⁺ with Ŝ’s SE only, and lines 242–243 read a NEGLIGIBLE result as “the seed-42 APPRECIABLE reading is then training noise.” `CENTER2D-DECLARATION.md:143` and `center2d.json:105` say this realization can fall on either side of b̄b̄ᵀ. The expectation inequality holds while Flux is still random. Once M_Flux⁽⁴²⁾ is the measured matrix (`center2d.json:728-734`), a low draw plus a negative rank-band mean of Ŝ can clear both bars. On the top band that means R3(Ŝ) + 2·SE < −0.077.
+
+**Fix.** Do not grant NEGLIGIBLE or INTERMEDIATE until Ŝ_Flux replaces Ŝ⁺. Until then, print Ŝ and Ŝ⁺ as a sensitivity bracket, state that the inequality is unconditional, and keep APPRECIABLE on Ŝ only. The sentence that the seed-42 reading “is then training noise” waits for Ŝ_all.
+
+### MAJOR
+
+**1. The union jackknife at unequal K is fail-open for Ŝ_all.** Lines 283–284, and only if the +2 extension and the Flux extension both run. Two deletions leave Flux fixed, so the SE used in the re-decided labels (`:293`) is too small.
+
+**Fix.** Give Flux the same six seeds, or jackknife the four shared seeds and add a separate term for s₄ and s₅ on the non-Flux blocks. Name K in the formula.
+
+**2. z = 2 at K = 4 is an anti-conservative critical value.** The formula (`:223`) is right. A normal z = 2 on 3 degrees of freedom labels too often. Section 5 presents it as fixed (`:209`, `:227`); section 13 asks the director to choose it (`:417`).
+
+**Fix.** Use a t_{K−1} point (about 3.18 at K = 4, about 2.57 at K = 6), or keep 2 and call it a fixed tolerance. The director should make that choice in the text before the code PR.
+
+**3. The controls do not pin the recipe that C-REPRO42 is supposed to certify.** Threads live at `g2r_env.sh:42`, not in the sbatch body (`:112-113`). Step 1 does not hash `$MAP` (`:155-159`), while G2R’s job does (`g2r_job.sbatch:27`). C-REPRO42 covers ER, MaRES:0, and one MINOS lateral (`:177-179`). C-SEED (`:329`) does not read back `random_state`.
+
+**Fix.** Cite `g2r_env.sh:42` and require steps 3 and 4 to export it and to use the same `-c`. Hash `$MAP` at step 1 against `g2r_prepare.json`. Read `random_state` back from each product the way part B’s B10 did. Keep C-REPRO42, and describe it as three rows rather than the recipe proof for all 86.
+
+**4. The hold does not match the limiter the text names, and the extension holds under-price the gate.** One seed set’s `est_s` column sums to 866 + 75×1150 + 10×1678 = 103,896 s (`partb_runs.tsv:2`, `:5`, `:180`). Four lanes average 25,974 s. `limit_of` (`cov2d_jobs.py:62-64`) returns 09:08:00. Six jobs at that limit are 54.8 node-h, plus the 1.0 reproduction hold is 55.8, above the cap of 55 (`:396`). Line 191 sets each limit at ≤ 08:54:00 “from `est_s`”; line 379 says the price is “from the measured rates.” Measured lane walls fit under 08:54. The +2 hold is 32.5 against 21.7 expected (`:387`), and the Flux hold is 54.8 against 36.5 (`:388`). The gate prices every unfinished attempt at its limit (`:192-193`). Four jobs at 08:54 would hold 35.6 for the +2 extension; about seven Flux jobs at 08:54 would hold about 62.
+
+**Fix.** Say which clock sets the limit. If it is the `est_s` column, raise the ceiling and the cap above 6 × `limit_of`. If it is the measured wall, say so and stop citing `est_s`. Quote each extension hold as the sum of its job limits.
+
+### MINOR
+
+**5. `g2r_readout.py:310` is `data_core`, not the flatten.** The vector used for the npz rows is `er.vec` at line 309; the npz write is 315–316. `Cells.vec` is `re2c_rollup.py:173-175`. The identity is right; the line is off by one.
+
+**Fix.** Cite 309 and 315–316.
+
+**6. “CENTER2D’s own fetch set” is a different 16.** CENTER2D’s 16 (`CENTER2D-DECLARATION.md:99-107`) include the two tune blocks. This list drops those and adds `A_MaRES_0` and `A_2p2h_0` (`:139-150`). The count is still 16, and the overlapping digests match.
+
+**Fix.** Call it this study’s fetch list.
+
+**7. The universe rate includes two override-off reruns, and the X₀ rate is the whole J1 job.** D_Ud ran 45 steps, so the four jobs are 177 steps. 21.06 / 175 = 0.1204 attributes those two steps to the 175 universes (`:391`). J1 charged 0.2528 for ER, C0_cv, and C0_unit (`RE2-PARTB-REPORT.md:52`); 0.2528 / 3 = 0.0843, which is the quoted X₀ rate (`:393`). Both move the expected total by about a node-hour or less. The floor cited at lines 184–186 is `data_g2r.json:85-88`, ε = 2.5868071632186637e-10 on Q_R after substituting the override-off Flux:23 and MaRES:0 reruns (`g2r_readout.py:113-125`), not a same-recipe change in CENTER2D’s M. The 1e-9 threshold is still far below the seed effect the study is built to see.
+
+**Fix.** Quote 21.06 h over 177 steps, and call 0.084 the J1 charge split three ways. Cite the floor as the override-off ε on Q_R.
+
+**8. C-REC42’s relative 1e-10 is a false STOP on NormDISCC.** Its rank-band means are 1.50e-21, 1.15e-20, and 7.26e-21, and its trace share is 4.56e-23 (`center2d.json:928-934`). A relative tolerance at that scale fails if the reduction order changes. This fails closed.
+
+**Fix.** Use an absolute floor on bands whose CENTER2D readings are at roundoff, and keep the relative test on the others.
+
+**9. UNRESOLVED prints the point label CENTER2D §5 would give Ŝ (`:237`).** A later quotation can treat that point label as this study’s decision. The label rule itself stays UNRESOLVED.
+
+**Fix.** Print the point value and the SE, and leave the point label out of the decision string.
+
+**10. The results commit is visible to the COVFIX lane.** Section 11 (`:369-371`) sends readings to the director only. Section 8 (`:311-313`) commits `c2dnoise.json` to the shared tree. CENTER2D did the same after the director had seen the record. This text does not wait.
+
+**Fix.** Gate that commit on the director’s routing.
+
+**11. The X03 sentence attaches the wrong part C line, and current `origin/main` has already corrected the underlying claim.** Lines 376–377 call this study “universe-shift seed noise at the data, of the X03 kind, which part C reports and does not add,” and line 405 points the director at `RE2-PARTC-REPORT.md:597-611`. “Reported, not added” at line 344 of that report is the S2 background term. Lines 597–611 are a note-audit table of `x03-*` rows. The README errata on `origin/main` (`5a3b8de28`, not in this worktree) says those rows are a second measurement, a per-bin seed SD on part B’s S4(ii) panel, and that they do not measure how much of M is noise. `center2d.json:105` still calls D11’s X03 the only measurement; the errata leaves the run record unedited on purpose.
+
+**Fix.** Describe this study as the seed average of the band offsets b. Cite the S4(ii) X03 figures as a scale comparison. Drop “reports and does not add.”
+
+## What holds
+
+The lower bound on the linear R1 and R3 readings, the algebraic identity for N̂, the classical jackknife at a common K, the seed map in `re2_driver.py`, the disjointness of the new seed sets from seed 42 and from the cited COVFIX ranges, the 75 / 37 / 10 / 86 / 258 counts, the Flux fractions, ndf = 205, the weight-1 and MINOS formulas, the NuE citation, and the b1 arithmetic at the rates as written. C-ALG’s refusal to demand that Ŝ be positive semi-definite is the correct linear-algebra statement.

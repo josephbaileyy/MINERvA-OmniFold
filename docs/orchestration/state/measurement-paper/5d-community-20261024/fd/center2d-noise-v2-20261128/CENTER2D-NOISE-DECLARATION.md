@@ -74,7 +74,7 @@ They share the seed, as at seed 42 (CENTER2D §4).
   - the K = 4 estimates including realization 42, printed as a secondary column only;
   - the comparison R3(Ŝ)/R3(M_B42⁽⁴²⁾);
   - controls C-REPRO42 and C-REC42.
-- **A change from the approved plan, for the director to rule on before the code PR.** The plan said K = 4 including
+- **A change from the approved plan, accepted by the director (2026-11-28, ruling 1).** The plan said K = 4 including
   seed 42. The runs, scope and price are unchanged; only which realizations enter the decision changes.
 
 **The estimators,** for each band b and summed over B42, with K the number of realizations used (K′ for decisions):
@@ -252,8 +252,7 @@ column with seed 42; and the seed-42 term M_B42⁽⁴²⁾:
 - Whole seed sets are deleted because the bands share X₀⁽ˢ⁾.
 
 **The critical value:** c = t_{0.975, K′−1}, which is 4.303 at K′ = 3 and 2.776 at K′ = 5. Grok's read noted that
-z = 2 on so few seed sets labels too often. If the director prefers a fixed tolerance instead, that goes into this
-text before the code PR.
+z = 2 on so few seed sets labels too often. The director ruled for t, not a fixed tolerance (2026-11-28, ruling 3).
 
 **The labels of b1 (before the Flux extension):**
 
@@ -310,9 +309,9 @@ pair with b1's archived X₀⁽ˢ⁾ (§8).
 - **Normally s₁, s₂ and s₃:** 300 runs in 7 jobs, at 35.7 node-h expected and 62.3 held (7 limits of 08:54:00).
 - **Also s₄ and s₅, if the +2 extension ran:** 500 runs, at 59.5 expected and 102.0 held (12 limits of 08:30:00).
   That way Flux and the other bands share one set of seeds, and the jackknife is a plain delete-one over them.
-- **A change from provision 1's "same three new seeds", for the director to rule on.** It applies only if the +2
-  extension ran. The alternative is a jackknife over the three shared seeds plus a separate term for s₄ and s₅. Grok's
-  read flagged that a union jackknife with Flux fixed under two deletions understates the SE.
+- **This is the only departure from provision 1's "same three new seeds"** (accepted by the director, 2026-11-28,
+  ruling 4). It applies only if the +2 extension ran. Grok's read flagged that a union jackknife, with Flux held fixed
+  under two of the deletions, understates the SE.
 
 **First, the reproduction check** (provision 3). One job (limit 00:31:00; 0.4 expected, 0.5 held) runs two unfolds at
 s₁ with the then-deployed code:
@@ -360,9 +359,9 @@ about 21 MB).
 - the SHA256SUMS, the bundle's sha256 and member list, and the recovery log;
 - `c2dnoise.json` (readings, controls and labels). It is committed only after the director has seen it and ruled on its routing (§11).
 
-The per-universe data vectors are not committed. That follows G2R's practice of committing data products by digest
-only. If the director prefers to commit one npz of the 205-vectors (about 0.4 MB) so the Flux extension can pair from
-the repo alone, that goes in before the code PR.
+**The per-seed 205-vectors are not committed** (director, 2026-11-28, ruling 5). They are X03-kind, COVFIX-relevant
+numbers, and the repository is readable by every lane. The Flux extension pairs from the archived copies. This also
+follows G2R's practice of committing data products by digest only.
 
 **Retention:** both copies are kept until the Flux extension has run or Joseph has closed it. Removing either needs his
 authorization.
@@ -462,15 +461,19 @@ If `$MAP` is gone at step 1, that is a STOP, and a G2R-style prepare (≤ 1 node
 - `re2_driver.py` seed handling (lines 2275–2348);
 - COVFIX-DECLARATION.md lines 422, 551, 594 and 727 only.
 
-**Choices for the director before the code PR:**
-- whether to commit an npz of the per-seed 205-vectors (§8);
-- the seeds (§2);
-- the critical value c = t_{0.975, K′−1}, or a fixed tolerance instead (§5);
-- deciding on the new seeds only (K′), with seed 42 as a secondary column (§1);
-- Flux at five seeds if the +2 extension ran (§7).
+**The director's rulings (2026-11-28):**
+1. decisions use K′ = 3, the new seeds only; seed 42 enters only the secondary K = 4 column (§1);
+2. the b1 labels are APPRECIABLE, BELOW THE BAR, FLUX PENDING, and UNRESOLVED, with no NEGLIGIBLE or INTERMEDIATE
+   before Flux is measured. Ŝ⁺ is a sensitivity column only (§5);
+3. c = t_{0.975, K′−1} (§5);
+4. Flux runs at all five new seeds if the +2 extension ran, the only departure from provision 1 (§7);
+5. the archive is HPSS (C14) plus the local copy, with SHA256SUMS committed and no per-seed vectors committed (§8).
+   `c2dnoise.json`'s routing is ruled after the director has seen it;
+6. the Grok prompt and report are committed under `reads/grok-20261128/`.
 
-**Changes after the independent read** (Grok, 2026-11-28; the report and the prompt are in this lane's scratchpad and
-can be committed on request). Applied:
+**Still open before the code PR:** the seeds (§2).
+
+**Changes after the independent read** (Grok, 2026-11-28; `reads/grok-20261128/`). Applied:
 - the selection-conditional bias, by deciding on the new seeds only;
 - Ŝ⁺ demoted to a sensitivity column, with no NEGLIGIBLE or INTERMEDIATE label before Flux;
 - the t critical value;
