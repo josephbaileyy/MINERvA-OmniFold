@@ -81,10 +81,15 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | graphs, coverage, gevgen and gntpc trace checks | pass; the family bound "interpreter pin", children only | |
 | allowed '..' directories | only `/`, `/usr/include/bits`, `/usr/x86_64-suse-linux/lib`, probes or directory opens | |
 
-**Round 10 (B3 run 4's coverage STOP; Joseph's decision, 2026-11-27): D3′(ii) on the flux path, validated in run 5.**
+**Round 10 (B3 run 4's coverage STOP; Joseph's decision, 2026-11-27): D3′(ii) on the flux path, validated in run 6.**
+- B3 run 5 (receipt 107d93c9) STOPped at slot 1's coverage on GENIE's real YES/NO, which round 11 fixes. The
+  validation moves to run 6.
 - Record from coverage_check.json and coverage_check_slot2.json, and from both coverage_kept.json files (kept on
-  every exit under the runner's flag). The rule gates the sealed G only after run 5 has passed on both tunes and the
+  every exit under the runner's flag). The rule gates the sealed G only after run 6 has passed on both tunes and the
   director has read the kept records.
+- Round 11: every record type seen on real bytes, each with at least one real record (`check`, `found` YES, `get`,
+  `configure`, `create`, `sum`, `compute`, `xsec`, `sumxsec`). This closes PATTERNS.md's "not checked against real
+  bytes".
 
 | item | expected | recorded |
 |---|---|---|
@@ -94,5 +99,6 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | kept records, both slots | 0600, their sha in deleted.json, the other records' counts by stream | |
 | records of other streams inside a sum spline | none (each a STOP) | |
 | the coverage log's bytes and lines | measured (DESIGN §3, cost) | |
+| each record type on real bytes, both tunes (round 11) | every type of PATTERNS.md §A present, each typed by its pattern; the records of other streams counted | |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 

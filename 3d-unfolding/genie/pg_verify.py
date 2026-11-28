@@ -1025,14 +1025,28 @@ def messenger(laconic_bytes):
     return out
 
 
-# A GENIE log record (log4cpp's BasicLayout, GENIE's LOG and SLOG macros, Messenger.h:84-99; on real bytes in
-# b3-run4-diag3.out): "<seconds> <PRIORITY> <stream> <ndc>: [n] <File.cxx::Function (line)> : <text>", or
-# "[s] <Function (line)> : <text>"; each newline in the message continues the record on its own line.
+# A GENIE log record (log4cpp's BasicLayout, Messenger.cxx:62-68, unless GMSGLAYOUT=SIMPLE, which no script of this lane
+# sets and whose records would match nothing here, a STOP; GENIE's LOG and SLOG macros, Messenger.h:84-99; on real
+# bytes in b3-run4-diag3.out):
+# "<seconds> <PRIORITY> <stream> <ndc>: [n] <File.cxx::Function (line)> : <text>", or "[s] <Function (line)> : <text>";
+# each newline in the message continues the record on its own line. Each pattern below cites the line that writes it
+# and every helper that line calls, opened to its literal text (pg/round11/PATTERNS.md has the full table):
+# - a key K is BuildSplineKey's alg->Id().Name() + "/" + Config() + "/" + Interaction::AsString()
+#   (XSecSplineList.cxx:541-545); AsString (Interaction.cxx:246-285) is "nu:N;tgt:N;" [+ "N:N;"] [+ "q:N(s|v);"] +
+#   "proc:" + InteractionType::AsString + "," + ScatteringType::AsString + ";" [+ XclsTag::AsString + ";"]; none of
+#   those holds a space except ScatteringType's "Uknown to GENIE" (ScatteringType.h:68), which \S+ refuses;
+# - "Spline found?...." << utils::print::BoolAsYNString(exists) (XSecSplineList.cxx:115-116), and BoolAsYNString
+#   returns "YES" or "NO" (PrintUtils.cxx:108-112), not Y or N: B3 run 5's STOP (receipt 107d93c9);
+# - Configure's NOTICE is PrintFramedMesg(mesg, 0, '*') (GEVGDriver.cxx:149-156): "\n" + a frame of '*' + "\n" +
+#   "  " + mesg + "  " + "\n" + the frame (PrintUtils.cxx:164-177), mesg holding InitialState::AsString,
+#   "nu-pdg:N;tgt-pdg:N;" (InitialState.cxx:408-425);
+# - XSecSum's records (GEVGDriver.cxx:378-434) and CreateXSecSumSpline's (:449-451) write numbers through ostream
+#   (\S+) and SumXSec's particle names through PDGLibrary's GetName (.*).
 GENIE_RECORD = re.compile(r"\d+ (FATAL|ALERT|CRIT|ERROR|WARN|NOTICE|INFO|DEBUG) (\S+) \S*: \[[ns]\] <(.+?) \((\d+)\)> : (.*)\Z")
 COVERAGE_TYPES = (    # (type, stream, priority, function, first line, continuation lines): GENIE R-3_04_00's own text
     ("configure", "GEVGDriver", "NOTICE", "Configure", None, None),                       # GEVGDriver.cxx:146-156
     ("check", "XSecSplLst", "DEBUG", "SplineExists", re.compile(r"Checking for spline: (\S+) in tune: (\S+)\Z"), 0),
-    ("found", "XSecSplLst", "DEBUG", "SplineExists", re.compile(r"Spline found\?\.\.\.\.([YN])\Z"), 0),   # :103-116
+    ("found", "XSecSplLst", "DEBUG", "SplineExists", re.compile(r"Spline found\?\.\.\.\.(YES|NO)\Z"), 0),   # :115-116
     ("get", "XSecSplLst", "DEBUG", "GetSpline", re.compile(r"Getting spline: (\S+) in tune: (\S+)\Z"), 0),  # :135-136
     ("create", "GEVGDriver", "INFO", "CreateXSecSumSpline",
      re.compile(r"Creating spline \(sum-xsec = f\(logE\)\) in E = \[\S+, \S+\] using (\d+) knots\Z"), 0),  # :449-451
@@ -1040,7 +1054,7 @@ COVERAGE_TYPES = (    # (type, stream, priority, function, first line, continuat
     ("compute", "GEVGDriver", "DEBUG", "XSecSum", re.compile(r"Compute cross section for interaction: ?\Z"), 1),  # :398
     ("xsec", "GEVGDriver", "DEBUG", "XSecSum", re.compile(r"\Z"), 2),                                     # :419-423
     ("sumxsec", "GEVGDriver", "INFO", "XSecSum",
-     re.compile(r"SumXSec\(.*GeV\)(\*interpolated\*|\*computed\*) = \S+ cm2\Z"), 0))                     # :429-434
+     re.compile(r"SumXSec\(.*GeV\)(\*interpolated\*|\*computed\*) = \S+ cm2\Z"), 0))                     # :429-435
 XSEC_LINES = (re.compile(r"Interaction   = (\S+)\Z"), re.compile(r"Cross Section (\*interpolated\*|\*computed\*) = \S+ cm2\Z"))
 CONFIGURED = re.compile(r"Configuring event generation driver for initial state: `nu-pdg:(-?\d+);tgt-pdg:(\d+);'")
 COVERAGE_MARKERS = (  # anywhere in the log, each a STOP (§3 P3)
@@ -1049,7 +1063,7 @@ COVERAGE_MARKERS = (  # anywhere in the log, each a STOP (§3 P3)
     ("Couldn't find spline: ", "coverage-missing"),                              # XSecSplineList.cxx:149-150
     ("No splines for tune ", "coverage-tune"),                                   # :109-110, :141-142
     ("Spline requested while CurrentTune not set", "coverage-tune"),             # :99, :131
-    ("*computed*", "coverage-computed"),                                         # GEVGDriver.cxx:421, :433
+    ("*computed*", "coverage-computed"),                                         # GEVGDriver.cxx:422, :434
     ("Need xsec spline for ", "coverage-path"),                                  # CreateSplines (:646, :652, :656), a
     ("The spline wasn't loaded at initialization", "coverage-path"),             # path this design does not model
     ("Spline was found", "coverage-path"))
@@ -1202,7 +1216,7 @@ class CoverageScan:
             b["keys"].append(g[0])
             s["step"] = "found"
         elif t == "found":
-            if g[0] != "Y":
+            if g[0] != "YES":
                 self.problem(f"coverage-lookup: {b.get('k')} not found in a knot block")
             s["step"] = "get"
         elif t == "get":
@@ -1249,7 +1263,7 @@ class CoverageScan:
                 self.problem(f"coverage-inventory: nu {nu} on {tgt}'s driver looked a spline up twice")
             for k, t, found in inv:
                 f = _fields(k.split("/", 2)[-1])
-                if found != "Y":
+                if found != "YES":
                     self.problem(f"coverage-lookup: {k} not found when nu {nu} on {tgt}'s driver was configured")
                 if t != self.tune:
                     self.problem(f"coverage-key: {k} looked up in tune {t}, not {self.tune}")

@@ -442,3 +442,45 @@ a literal), and the validation flag set only by the replay runner.
   never parsing it. The drivers delete gevgen.err with the log, deleted.json records its hash, and the runner's
   sweep covers it. A test with diag3's own line STOPs under the merged form and passes under the split.
 
+
+## Round 11: GENIE's YES/NO (B3 run 5's STOP; the director's rulings, 2026-11-28)
+
+**The STOP.** B3 run 5 (receipt `install/pg-replay-g2111a.py.run5.out`, sha256
+`107d93c99382f92288cd740f37e0078b8482bfe234d997b1f399be36b6f3107a`; login26, 14:49:30–14:54:33Z) STOPped at slot 1's
+spline coverage. Every real lookup's answer failed the `found` pattern:
+- GENIE writes `"Spline found?...." << utils::print::BoolAsYNString(exists)` (XSecSplineList.cxx:115-116), and
+  BoolAsYNString returns `"YES"` or `"NO"` (PrintUtils.cxx:108-112).
+- The parser expected `Y` or `N`, which I had taken from the `<<` line without opening the helper.
+- The fixtures, the mutants and both reads (delta-read-d3/, decision-read/) agreed with the error.
+- It is a design false STOP, caught by the validation run before G. It fails closed.
+
+**The rulings.**
+1. Fix it.
+2. For every pattern pg_verify matches, cite the producing line and every helper it calls, opened to the literal bytes,
+   and cross-check against the real GENIE text already committed. Add a fixture from real bytes, and put the table in
+   the round's receipt.
+3. The design note's correction cites run 5's receipt and says that the reads agreed with the error.
+4. #1453 lands as a base only, and the deploy sha is held for this round.
+5. Run 6 waits for the renewal, the director's GO and a fresh cov2d ack.
+6. Session 2 (b3-run5-kept.sh, approved at 5aec8845) waits until after this round. Later on 2026-11-28, after the
+   cert renewal, the director skipped it. Re-reading the kept records is circular for the patterns, because the kept
+   file holds only what the old parser recognized. This round already has real-bytes fixtures, and run 6 is the real
+   test. The script stays committed and does not run.
+
+**As built.**
+- pg_verify: the `found` pattern is `Spline found\?\.\.\.\.(YES|NO)\Z`, and both comparisons are against `"YES"`. The
+  comment above the record types cites each producer and helper, and two line citations are corrected (`*computed*`
+  at GEVGDriver.cxx:422 and :434; SumXSec at :429-435). The rule is unchanged.
+- `round11/PATTERNS.md` is the table: GENIE's log, strace's output, /proc, gevgen's output name and the lane's own
+  argv. `round11/check_sources.py` checks every GENIE citation against the tag tarball (72cf8a11…, read in memory),
+  each pattern against its source's exact text, and the patterns against the committed real bytes:
+  b3-run4-diag3.out's 39 records and b3-run3-diag2.out's 106 strace lines. Its output is `check_sources.out`.
+- Tests:
+  - fixtures in GENIE's YES/NO, and `configure()` built as PrintFramedMesg builds it;
+  - `test_found_is_genies_yes_or_no`: Y and N are damage, NO is a lookup failure;
+  - `test_real_genie_records_from_b3_run4_diag3` and `test_real_strace_lines_from_b3_run3_diag2`, both from committed
+    real bytes.
+  The first is red on HEAD's pg_verify; the two real-bytes tests pass on both.
+- Still unchecked on real bytes: no full coverage record of any type is committed. Run 5's 61967 kept records are on
+  pscratch and won't be read (session 2 skipped). Run 6 is the first real test of every record type (PATTERNS.md,
+  last section).
