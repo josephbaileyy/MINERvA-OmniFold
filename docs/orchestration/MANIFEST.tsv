@@ -23677,6 +23677,11 @@ docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/mutants_a3r16.py	trac
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/power_a3r16.py	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/pseudo-data-fdstab/fdstab_r16.json	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/pseudo-data-fdstab/fdstab_r16.py	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/reads/grok-20261128/grok_version.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/reads/grok-20261128/prompt.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/reads/grok-20261128/report.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/reads/grok-20261128/run.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/reads/grok-20261128/stderr.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/receipts/check-only.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/receipts/mutation.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/receipts/power-test.txt	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
