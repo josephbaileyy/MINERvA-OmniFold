@@ -1042,6 +1042,72 @@ def _rounding_fails(s: dict[str, str]) -> bool:  # stab-max is A3's max, and bot
     return lr == [f"{a['max']:.1f}"] and a["median"] > bars[0] and a["max"] > bars[1]
 
 
+_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+
+
+def _lr(s: dict[str, str], name: str) -> str:
+    m = re.findall(r"\\@namedef\{lr@" + re.escape(name) + r"\}\{([^}]*)\}", s["values_landed.tex"])
+    return m[0] if len(m) == 1 else ""
+
+
+def _abstract_coverage(s: dict[str, str]) -> bool:
+    """Abstract (Joseph 2026-11-28): the printed "at most" count is AR23's and is the larger; the 2D joint counts are both 0
+    ("never"); the sixteen-cell joint counts are at least 1 and below the minimum ("rarely"); every sixteen-cell mean bias
+    is below its sigma (f1-bsig-ceil < 1, "within its quoted uncertainty")."""
+    try:
+        a, g = _WORDS[_lr(s, "cov2d-ar23-nflagged")], _WORDS[_lr(s, "cov2d-g18-nflagged")]
+        j2 = (int(_lr(s, "cov2d-ar23-joint")), int(_lr(s, "cov2d-g18-joint")))
+        lo, hi, kmin = int(_fv(s, "ll5d-njoint-min")), int(_fv(s, "ll5d-njoint-max")), int(_fv(s, "ll5d-kjoint-all"))
+        bsig = float(_fv(s, "f1-bsig-ceil"))
+    except (KeyError, ValueError):
+        return False
+    return a >= g and j2 == (0, 0) and 1 <= lo <= hi < kmin and bsig < 1 and _lr(s, "q-ncells") == "205"
+
+
+def _quadrant_max(s: dict[str, str]) -> bool:  # the abstract prints |QC|, so QC must be the largest |difference|
+    try:
+        d = {q: abs(float(_fv(s, f"cr-Q{q}-dpct"))) for q in "ABCD"}
+    except ValueError:
+        return False
+    return max(d, key=d.get) == "C"
+
+
+# Sec. 3.2's IBU/OmniFold sentence (Joseph 2026-11-28, via the director): IBUB's matched comparison, #1460 (e2f68194),
+# mse_ibub.json pinned by its README's sha256. The printed "about 5%" and "about 10%" are make_values_landed.py's
+# ibumse-sd-pct and ibumse-mse-pct, derived from the same record.
+IBUMSE_REL = "measurement-paper/5d-community-20261024/fd/receipts-ibub/xreview-mse-20261128/mse_ibub.json"
+IBUMSE_SHA = "00fc379c271685a63fce14f62a41dd12abb2964a04252a9fcf10480c3b02599b"
+IBUMSE_OVERRIDE = None  # the self-test plants an altered record here
+
+
+def ibumse_record():
+    if IBUMSE_OVERRIDE is not None:
+        return IBUMSE_OVERRIDE
+    path = STATE / IBUMSE_REL
+    if not path.exists():
+        return None
+    raw = path.read_bytes()
+    return json.loads(raw) if hashlib.sha256(raw).hexdigest() == IBUMSE_SHA else None
+
+
+def _ibu_mse(s: dict[str, str]) -> bool:
+    """Every median SD ratio in (1, 1.055], every median MSE ratio in (1, 1.105], IBU's median |bias| below OmniFold's at
+    both tunes and K = 5, 10, and the printed percentages are the rounded maxima."""
+    m = ibumse_record()
+    if m is None:
+        return False
+    try:
+        h = [(m[t]["headline"], k) for t in ("G18", "AR23") for k in (5, 10)]
+        sd = [x[f"IBU{k}/OF"]["med_sd_ratio"] for x, k in h]
+        mse = [x[f"IBU{k}/OF"]["med_mse_ratio"] for x, k in h]
+        bias = all(x[f"IBU{k}"]["med_abs_bias_pct"] < x["OF"]["med_abs_bias_pct"] for x, k in h)
+    except (KeyError, TypeError):
+        return False
+    return (all(1 < r <= 1.055 for r in sd) and all(1 < r <= 1.105 for r in mse) and bias
+            and _lr(s, "ibumse-sd-pct") == str(round(100 * (max(sd) - 1)))
+            and _lr(s, "ibumse-mse-pct") == str(round(100 * (max(mse) - 1))))
+
+
 READABILITY_CLAIMS = [
     ("cells: R00 and R01 hold most of the low-pT, low-p_par quadrant, about equally (f-R00..R03, Table 3 boxes)",
      "sec5_multidim.tex", "most of the cross section lies about equally in two cells: low recoil (low $E_{\\mathrm{avail}}$ "
@@ -1063,8 +1129,21 @@ READABILITY_CLAIMS = [
     ("H2: the other four unsupported boxes (h2-nunreported)", "sec4_higherdim.tex",
      "The other four unsupported boxes are omitted and unreported.", _h2_words),
     ("rounding: fails both tolerances; stab-max is the A3 maximum (s5e assess_receipt A3, ens1-bar-median/max)",
-     "sec5_multidim.tex", "The sixteen-cell estimates fail both rounding-stability tolerances set before the test.",
+     "sec5_multidim.tex", "The sixteen-cell estimator fails both rounding-stability tolerances set before the test.",
      _rounding_fails),
+    ("abstract: at most two 2D bins fail, the 2D joint never contains the truth, the sixteen-cell joint rarely does, each "
+     "sixteen-cell mean bias within its sigma (cov2d-*-nflagged, cov2d-*-joint, ll5d-njoint-*, f1-bsig-ceil)", "main_note.tex",
+     "the average offset in each of the sixteen cells is within its quoted uncertainty, and the muon-only intervals fail in "
+     "at most \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} bins. The combined uncertainty, however, rarely contains "
+     "the truth for the sixteen cells and never does for the muon-only cross section.", _abstract_coverage),
+    ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
+     "they agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
+     "muon-momentum regions.", _quadrant_max),
+    ("IBU vs OmniFold on the held-out-tune toys: spread and MSE up to about 5% and 10% larger, |bias| somewhat smaller "
+     "(mse_ibub.json, #1460; ibumse-sd-pct, ibumse-mse-pct)", "sec3_twod.tex",
+     "binned IBU at five or ten iterations has a median per-bin spread up to about \\lrval{ibumse-sd-pct}\\% larger than "
+     "OmniFold's and a median mean squared error up to about \\lrval{ibumse-mse-pct}\\% larger, while its median absolute "
+     "bias is somewhat smaller", _ibu_mse),
 ]
 
 
@@ -1079,7 +1158,7 @@ def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 CHECKS = [
     # Rounding-level stability on data (s5e assess_receipt.json A3, data_rounding_probe_over_data_sigma), sec5_multidim.tex
     ("rounding: median data-rounding shift, statistical sigma (s5e assess_receipt A3 median)", "sec5_multidim.tex",
-     r"Rounding-level changes to data inputs shift them by ([0-9.]+) statistical standard deviations at the median",
+     r"Rounding-level changes to data inputs shift its outputs by ([0-9.]+) statistical standard deviations at the median",
      lambda: receipt("s5e/cand/assess_receipt.json")["A3"]["data_rounding_probe_over_data_sigma"]["median"], "round"),
     # OOFVC (oofv-convention-20261126, r3 score.json), sec3_twod.tex
     ("OOFVC: D_IBU under the convention, K = 10, and D_E_R under it (score.json operands D_IBU_R, D_ER_R)", "sec3_twod.tex",
@@ -1461,7 +1540,7 @@ def load() -> dict[str, str]:
                                                "primer_body.tex", "appA_methods.tex",
                                                "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
                                                "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
-                                               "sec4_higherdim.tex", "values_landed.tex")}
+                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex")}
 
 
 def gzip_self_test() -> bool:
@@ -2022,6 +2101,44 @@ def self_test() -> int:
         print("  NOT CAUGHT  readability claim: stab-max not the A3 maximum"); ok = False
     else:
         caught += 1; print("  caught      readability claim: stab-max not the A3 maximum")
+    for what, lab, macro, new in (("G18 flags more bins than AR23", 8, "cov2d-g18-nflagged", "three"),
+                                  ("a 2D joint containment", 8, "cov2d-ar23-joint", "1"),
+                                  ("QA the largest quadrant difference", 9, None, None)):
+        trial = dict(base)
+        if macro:
+            pat = r"(\\@namedef\{lr@" + re.escape(macro) + r"\}\{)[^}]*(\})"
+            trial["values_landed.tex"], n = re.subn(pat, lambda m: m[1] + new + m[2], base["values_landed.tex"])
+        else:
+            pat = r"(\\@namedef\{fv@cr-QA-dpct\}\{)[^}]*(\})"
+            trial["values_fived16.tex"], n = re.subn(pat, lambda m: m[1] + "+2.000" + m[2], base["values_fived16.tex"])
+        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[lab][0]]:
+            print(f"  NOT CAUGHT  readability claim: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      readability claim: {what}")
+    global IBUMSE_OVERRIDE
+    rec = ibumse_record()
+    for what, edit in (("an SD ratio above 1.055", lambda d: d["G18"]["headline"]["IBU10/OF"].__setitem__("med_sd_ratio", 1.07)),
+                       ("an MSE ratio above 1.105", lambda d: d["AR23"]["headline"]["IBU10/OF"].__setitem__("med_mse_ratio", 1.12)),
+                       ("an MSE ratio below 1", lambda d: d["AR23"]["headline"]["IBU5/OF"].__setitem__("med_mse_ratio", 0.99)),
+                       ("IBU's |bias| above OmniFold's", lambda d: d["AR23"]["headline"]["IBU5"].__setitem__("med_abs_bias_pct", 0.9))):
+        d = json.loads(json.dumps(rec))
+        edit(d)
+        IBUMSE_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[10][0]]
+        finally:
+            IBUMSE_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  IBU/OF record: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      IBU/OF record: {what}")
+    trial = dict(base)
+    trial["values_landed.tex"], n = re.subn(r"(\\@namedef\{lr@ibumse-sd-pct\}\{)[^}]*(\})", lambda m: m[1] + "6" + m[2],
+                                            base["values_landed.tex"])
+    if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[10][0]]:
+        print("  NOT CAUGHT  IBU/OF printed percentage changed"); ok = False
+    else:
+        caught += 1; print("  caught      IBU/OF printed percentage changed")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
