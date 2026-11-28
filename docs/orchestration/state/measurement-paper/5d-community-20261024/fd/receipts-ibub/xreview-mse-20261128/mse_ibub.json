@@ -1,0 +1,242 @@
+{
+ "G18": {
+  "npz_sha256": "ea95ec81a8633c61d1cf64493e865a7bba4b0f262280317ec3b369d4f82ff078",
+  "n_toys": 300,
+  "n_cells": 205,
+  "headline": {
+   "OF": {
+    "med_abs_bias_pct": 0.6677988578547444,
+    "med_sd_pct": 4.2090086010369685,
+    "med_rmse_pct": 4.364180264708533,
+    "med_bias2_share_of_mse": 0.01978274546605603
+   },
+   "IBU5": {
+    "med_abs_bias_pct": 0.5507490363549097,
+    "med_sd_pct": 4.219381086144704,
+    "med_rmse_pct": 4.33862538845294,
+    "med_bias2_share_of_mse": 0.012780022713669473
+   },
+   "IBU10": {
+    "med_abs_bias_pct": 0.5696790722719286,
+    "med_sd_pct": 4.362827694053345,
+    "med_rmse_pct": 4.437695982941884,
+    "med_bias2_share_of_mse": 0.008050616190265387
+   },
+   "IBU5/OF": {
+    "med_sd_ratio": 1.0180682063611766,
+    "med_mse_ratio": 1.032927550399256,
+    "cells_mse_smaller": 87.0,
+    "cells_sd_smaller": 85.0,
+    "cells_absbias_smaller": 133.0
+   },
+   "IBU10/OF": {
+    "med_sd_ratio": 1.052372216202289,
+    "med_mse_ratio": 1.0977812463681667,
+    "cells_mse_smaller": 71.0,
+    "cells_sd_smaller": 59.0,
+    "cells_absbias_smaller": 119.0
+   }
+  },
+  "boot_se": {
+   "OF": {
+    "med_abs_bias_pct": 0.06290218476985862,
+    "med_sd_pct": 0.14571714649408712,
+    "med_rmse_pct": 0.14031595240644748,
+    "med_bias2_share_of_mse": 0.0047866894316710516
+   },
+   "IBU5": {
+    "med_abs_bias_pct": 0.056682756539666916,
+    "med_sd_pct": 0.14738498227907754,
+    "med_rmse_pct": 0.14104839818333678,
+    "med_bias2_share_of_mse": 0.0039878083878412095
+   },
+   "IBU10": {
+    "med_abs_bias_pct": 0.050282197197292176,
+    "med_sd_pct": 0.14255650390640376,
+    "med_rmse_pct": 0.1362213596031782,
+    "med_bias2_share_of_mse": 0.0031667278253058435
+   },
+   "IBU5/OF": {
+    "med_sd_ratio": 0.003235783298826654,
+    "med_mse_ratio": 0.007397793978789967,
+    "cells_mse_smaller": 2.9668746472654175,
+    "cells_sd_smaller": 3.049020500588099,
+    "cells_absbias_smaller": 3.66179510236248
+   },
+   "IBU10/OF": {
+    "med_sd_ratio": 0.0046375502215734304,
+    "med_mse_ratio": 0.010781284431384838,
+    "cells_mse_smaller": 2.6262117668082405,
+    "cells_sd_smaller": 3.377150621923988,
+    "cells_absbias_smaller": 3.5722455429476785
+   }
+  },
+  "control_vs_readout": {
+   "K5": {
+    "IBU": [
+     0.5507490363549097,
+     0.5507490363549097
+    ],
+    "OF": [
+     0.6677988578547444,
+     0.6677988578547442
+    ],
+    "ncells": [
+     133.0,
+     133.0
+    ]
+   },
+   "K10": {
+    "IBU": [
+     0.5696790722719286,
+     0.5696790722719286
+    ],
+    "OF": [
+     0.6677988578547444,
+     0.6677988578547442
+    ],
+    "ncells": [
+     119.0,
+     119.0
+    ]
+   }
+  },
+  "per_cell_se_median": {
+   "OF": {
+    "se_b_rel": 0.24300722488301435,
+    "se_s2_rel2": 1.401460761506522,
+    "se_mse_rel2": 1.513632508777757
+   },
+   "IBU5": {
+    "se_b_rel": 0.24360608058992606,
+    "se_s2_rel2": 1.4157075964958223,
+    "se_mse_rel2": 1.4730624701315103
+   },
+   "IBU10": {
+    "se_b_rel": 0.25188797435896526,
+    "se_s2_rel2": 1.499776026333902,
+    "se_mse_rel2": 1.5754473703607397
+   }
+  }
+ },
+ "AR23": {
+  "npz_sha256": "f5fabeac61f54d821d0e0db14711b471349daee1f0fde9ea73430df5c2470a98",
+  "n_toys": 300,
+  "n_cells": 205,
+  "headline": {
+   "OF": {
+    "med_abs_bias_pct": 0.8506073111689987,
+    "med_sd_pct": 3.990240543831275,
+    "med_rmse_pct": 4.159616716220842,
+    "med_bias2_share_of_mse": 0.03629914803447979
+   },
+   "IBU5": {
+    "med_abs_bias_pct": 0.6044541584397951,
+    "med_sd_pct": 4.005254778230739,
+    "med_rmse_pct": 4.105982842145634,
+    "med_bias2_share_of_mse": 0.01615475656394436
+   },
+   "IBU10": {
+    "med_abs_bias_pct": 0.45009142557460785,
+    "med_sd_pct": 4.131099400688152,
+    "med_rmse_pct": 4.318307681985384,
+    "med_bias2_share_of_mse": 0.006951090006701443
+   },
+   "IBU5/OF": {
+    "med_sd_ratio": 1.0152900875937414,
+    "med_mse_ratio": 1.0102265667927197,
+    "cells_mse_smaller": 94.0,
+    "cells_sd_smaller": 74.0,
+    "cells_absbias_smaller": 133.0
+   },
+   "IBU10/OF": {
+    "med_sd_ratio": 1.0494633249109888,
+    "med_mse_ratio": 1.0873154941876633,
+    "cells_mse_smaller": 66.0,
+    "cells_sd_smaller": 47.0,
+    "cells_absbias_smaller": 127.0
+   }
+  },
+  "boot_se": {
+   "OF": {
+    "med_abs_bias_pct": 0.0591420838384106,
+    "med_sd_pct": 0.1486281558998193,
+    "med_rmse_pct": 0.14648327836222289,
+    "med_bias2_share_of_mse": 0.004831211653169183
+   },
+   "IBU5": {
+    "med_abs_bias_pct": 0.042676112768413224,
+    "med_sd_pct": 0.1469641513240391,
+    "med_rmse_pct": 0.14082942692189315,
+    "med_bias2_share_of_mse": 0.0032846230858471566
+   },
+   "IBU10": {
+    "med_abs_bias_pct": 0.0687910820643622,
+    "med_sd_pct": 0.14264707343261754,
+    "med_rmse_pct": 0.1361896037105107,
+    "med_bias2_share_of_mse": 0.003542773853040023
+   },
+   "IBU5/OF": {
+    "med_sd_ratio": 0.002696357652339267,
+    "med_mse_ratio": 0.0060519636708479254,
+    "cells_mse_smaller": 3.390359607642612,
+    "cells_sd_smaller": 3.60861566996636,
+    "cells_absbias_smaller": 3.525901833839243
+   },
+   "IBU10/OF": {
+    "med_sd_ratio": 0.00502431124835593,
+    "med_mse_ratio": 0.010705632374270954,
+    "cells_mse_smaller": 3.0627192369791714,
+    "cells_sd_smaller": 3.3662937656803558,
+    "cells_absbias_smaller": 3.707934517921615
+   }
+  },
+  "control_vs_readout": {
+   "K5": {
+    "IBU": [
+     0.6044541584397951,
+     0.6044541584397951
+    ],
+    "OF": [
+     0.8506073111689987,
+     0.8506073111689987
+    ],
+    "ncells": [
+     133.0,
+     133.0
+    ]
+   },
+   "K10": {
+    "IBU": [
+     0.45009142557460785,
+     0.4500914255746079
+    ],
+    "OF": [
+     0.8506073111689987,
+     0.8506073111689987
+    ],
+    "ncells": [
+     127.0,
+     127.0
+    ]
+   }
+  },
+  "per_cell_se_median": {
+   "OF": {
+    "se_b_rel": 0.23037664521123455,
+    "se_s2_rel2": 1.394913814446628,
+    "se_mse_rel2": 1.5041310010543165
+   },
+   "IBU5": {
+    "se_b_rel": 0.23124349243845524,
+    "se_s2_rel2": 1.4057092746957396,
+    "se_mse_rel2": 1.4781512782567447
+   },
+   "IBU10": {
+    "se_b_rel": 0.23850913510364058,
+    "se_s2_rel2": 1.5000572262358634,
+    "se_mse_rel2": 1.5467699788375702
+   }
+  }
+ }
+}

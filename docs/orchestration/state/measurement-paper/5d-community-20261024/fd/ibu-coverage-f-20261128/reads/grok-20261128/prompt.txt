@@ -1,0 +1,27 @@
+You are an independent reviewer. Read-only. Review the declaration
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/IBUCOV-F-DECLARATION.md
+(staged in this worktree, at origin/main plus that file).
+
+Context: COV2D graded OmniFold's held-out-tune errors (600 toys at AR23 and G18) against the covariance C_T (later
+C_T', G2R-corrected universes) built at each tune: 0/300 joint containments at both tunes. A reviewer asked whether
+binned IBU with a consistently built covariance also fails. IBUB already unfolded the 600 toys with IBU (per-toy
+outputs committed). This declaration plans IBU unfolds at COV2D's realization d~_T to build C_T^IBU block by block
+(universes with G2R's miss-map, laterals, 300 replicas, a remade C08, C_model carried from OmniFold), IBU's own nulls,
+a primary C_model-independent "spread-alone" grade for both methods, a pilot with a STOP-and-reprice rule, a cap,
+an input table marked against cov2d's 36 protected paths, a fence, a purge check and staging.
+
+Check, citing file:line for every claim (COV2D-DECLARATION.md, COV2D-G2R-DECLARATION.md, IBUB-DECLARATION.md,
+2d-unfolding/cov2d/{cov2d_jobs.py,cov2d_blocks.py,cov2d_null.py,cov2d_score.py}, 2d-unfolding/re2/partc/re2c_rollup.py,
+2d-unfolding/ibub/{ibub_unit.py,config.json}, 2d-unfolding/ref_c2c1/ref_c2c1.py, g2r_readout.py, g2r_jobs.py, and the
+rpd production-config.ready.json):
+1. Is C_T^IBU really built the way C_T' is (every block, the realization, the argv, the miss-map, X01, the stat
+   replicas' seeds, C08's definition)? Is the spread-alone null construction (C_model_abs zeroed, laws unchanged) valid
+   with cov2d_null.null_at_T / check_matched? Is grading OmniFold's spread-alone with a new null legitimate?
+2. Can the IBU seam (ref_c2c1) actually run in universe, lateral and replica modes with --data-file? What does IBUB's
+   g2r_forbidden_options imply? Does the pilot test what matters?
+3. The comparison rule and labels: any fail-open path, any decision made after data, any wording that over-claims.
+4. Inputs: is every file the units read listed with the right protected status and read mode? Anything missing
+   (e.g. files the driver opens implicitly)? Is anything written outside the namespace?
+5. Price, held total and cap arithmetic; the reprice rule.
+6. Factual errors against the cited files (paths, shas, line numbers, counts: 566 per tune, 1,132).
+Report findings ranked BLOCKER / MAJOR / MINOR with fixes. Be concise.
