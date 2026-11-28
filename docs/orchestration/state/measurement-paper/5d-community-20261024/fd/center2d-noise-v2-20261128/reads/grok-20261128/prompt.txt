@@ -1,0 +1,23 @@
+You are an independent reviewer. Read-only. Review the declaration at
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-noise-v2-20261128/CENTER2D-NOISE-DECLARATION.md
+in this repository (the working tree is a git worktree at origin/main plus that one new file).
+
+Context: CENTER2D (fd/center2d-v2-20261128/, its declaration, README and run/center2d.json) measured M = sum_b b b^T,
+b = universe-band centre minus nominal unfold X0, at the data, and found it APPRECIABLE at one training seed (42) shared
+by X0 and all universes. This new declaration plans three new seed sets (K=4 with seed 42) of every band but Flux to
+estimate the seed-averaged term sum b_bar b_bar^T by a cross-seed U-statistic, with a delete-one-seed jackknife SE,
+labels at z=2, a +2-seed extension rule, a later Flux extension with a reproduction check, an archive, fences and controls.
+
+Check, citing file:line for every claim:
+1. Statistics: is S_hat unbiased for sum b_bar b_bar^T given independent realizations? Is N_hat = M_bar - S_hat exactly
+   the unbiased sample covariance? Is the delete-one jackknife valid for these U-statistic readings at K=4 (and with
+   unequal K for Flux)? Are the bound arguments (S_hat lower, S_hat + M_Flux(42) upper, in expectation) correct, given
+   S_hat need not be PSD and whitened rank-band means are linear?
+2. Is realization 42 a valid draw of the same recipe as the new seeds (code, override, threads, argv), and do the
+   controls (C-REPRO42, C-DEPLOY, C-ARGV, C-SEED, C-VEC, C-REC42) actually establish that? Check the seed derivation
+   claims against 2d-unfolding/re2/re2_driver.py.
+3. Every factual claim and number against the cited repo files (paths, sha256 prefixes, line numbers, rates, prices,
+   counts: 75 universes in 37 bands, 10 laterals, 86 runs per set, 258, node-h arithmetic).
+4. Gaps: anything that would let the plan fail open, decide something after seeing data, leak to the COVFIX lane, or
+   contradict CENTER2D's declaration or the COVFIX declaration lines it cites.
+Report findings ranked by severity (BLOCKER / MAJOR / MINOR), each with the fix you suggest. Do not edit files.

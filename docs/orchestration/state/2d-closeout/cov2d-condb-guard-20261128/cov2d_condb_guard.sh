@@ -1,0 +1,57 @@
+#!/bin/bash
+# cov2d_condb_guard.sh rev 1 (2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
+# "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
+# refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
+# then would misattribute that job's reads.
+# Families (job-name prefixes, matched case-insensitively at the start of JobName):
+#   rdx geanttw oofvc ptmc precharge ibuchi covfix center2d
+# (the director's list of 2026-11-28: geanttw_, oofvc_, ptmc_, precharge_c, ibuchi_, covfix_, center2d, plus rdx_; the
+# prefixes are matched without the trailing "_" or "_c" so a variant spelling refuses rather than slips through).
+# A new family is added by editing FAMILIES below; the change's sha goes to the director before the guard runs.
+# Reads sacct only (no squeue: standing rule); its parsing is cov2d_fence.sh rev 3's (sha256 in this file's README).
+# CLEAR (exit 0) only if sacct exits 0, every line it writes (stdout and stderr together) is a well-formed
+# JobID|JobName|State row with a numeric JobID, and every row whose JobName starts with a family is in a terminal
+# state. Anything else is exit 3: an unended or unclassifiable matching row, a malformed or stray line, sacct failing,
+# or the start time failing.
+# Known gap, sacct-only by rule: sacct's default listing omits a pending job with no EligibleTime (sbatch --hold,
+# scontrol hold, array tasks held by a %limit) and can lag slurmdbd briefly. Running the guard after the snapshot as
+# well as before narrows it; the director's GO for each family names its window, which covers the rest.
+# State is classified against a closed terminal set (first word of State, so "CANCELLED by N" counts); any other
+# state, including ones this file does not name, refuses. sacct -s is not used (Perlmutter rejects CF).
+# Writes nothing. May be launched from a /dev/shm copy of itself whose path is $1. At exit it deletes $1 only if $1
+# is under /dev/shm/, has no .. component, and is the running script itself ([ "$1" -ef "$0" ]); any other $1 is
+# kept and named.
+FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d'
+SELF=$1
+fin() {
+  if [ -n "$SELF" ]; then
+    case $SELF in
+      */../*|*/..) echo "self-copy not removed: $SELF" ;;
+      /dev/shm/*) if [ "$SELF" -ef "$0" ]; then rm -f -- "$SELF"; else echo "self-copy not removed: $SELF"; fi ;;
+      *) echo "self-copy not removed: $SELF" ;;
+    esac
+  fi
+  exit "$1"
+}
+echo "guard host=$(hostname) utc=$(date -u +%FT%TZ) families=$FAMILIES"
+# sacct reads -S in the cluster's local time. 14 days covers the 48 h MaxWall with margin and is a range Perlmutter's
+# sacct accepts (60 days was refused, cov2d_fence.sh rev 2).
+start=$(date -d '14 days ago' +%FT%T) || { echo "GUARD REFUSED: start time failed"; fin 3; }
+[[ $start =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo "GUARD REFUSED: start time malformed: '$start'"; fin 3; }
+user=$(id -un) || { echo "GUARD REFUSED: id -un failed"; fin 3; }
+[ -n "$user" ] || { echo "GUARD REFUSED: empty user"; fin 3; }
+echo "sacct -X -n -P -u $user -S $start -E now -o JobID,JobName,State 2>&1"
+s=$(sacct -X -n -P -u "$user" -S "$start" -E now -o JobID,JobName,State 2>&1) || { echo "GUARD REFUSED: sacct failed"; printf '%s\n' "$s" | sed 's/^/sacct: /'; fin 3; }
+v=$(printf '%s\n' "$s" | awk -F'|' -v fam="^(${FAMILIES})" '
+  BEGIN { split("BOOT_FAIL CANCELLED COMPLETED DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT", t, " ")
+          for (i in t) term[t[i]] = 1 }
+  /^$/ { next }
+  NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
+  tolower($2) ~ fam { n++; split($3, w, " "); if (!(w[1] in term)) { print "unended: " $0; bad = 1 } }
+  END { print "matching rows: " n + 0; exit bad }')
+rc=$?
+printf '%s\n' "$v" | sed 's/^/sacct /'
+[ "$rc" -eq 0 ] || { echo "GUARD REFUSED: a family job is queued or running, or a row is unclassifiable or malformed"; fin 3; }
+echo "GUARD CLEAR"
+fin 0
