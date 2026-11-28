@@ -1,0 +1,1 @@
+IBUCOV-P STOP -> /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a2dcbe62-b017-4025-a124-a6659ca362f5/scratchpad/ibucov-run/ibucov_p.json sha256 1e1b0a532abad25184c8be01c584d27240f419c9b8bae9cb78a7da46512f51c5

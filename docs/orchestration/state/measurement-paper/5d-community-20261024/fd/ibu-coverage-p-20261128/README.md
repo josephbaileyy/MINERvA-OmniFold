@@ -11,20 +11,25 @@ goes to the director first, COVFIX-blind, and is committed only after the direct
 | `ibucov_p.py` | the readings R1–R4, labels and controls of the declaration (§§2–5); local only |
 | `test_ibucov_p.py` | 34 tests on a synthetic tune at the real scale (1e-39), with an ill-conditioned C_T, built with the real COV2D modules at their pins; reads no data |
 | `mutants_ibucov_p.py` | 54 mutants, each in a temp-dir copy |
-| `receipts/mutation.txt` | the receipt on the final sources: **54/54 killed**, sources unchanged, 19:56:58Z–20:54:08Z |
-| `receipts/mutation-run1-superseded.txt`, `receipts/mutation-run2-superseded.txt` | run 1, stopped by SIGINT after the read (13 of 49), and run 2 (55/60), with every survivor dealt with in `POSTREAD-CHANGES.md` |
+| `receipts/mutation.txt` | the receipt on the final (amendment-1) sources (pending: run 4, 57 mutants) |
+| `receipts/mutation-run1-superseded.txt`, `receipts/mutation-run2-superseded.txt`, `receipts/mutation-run3-superseded.txt` | run 1, stopped by SIGINT after the read (13 of 49); run 2 (55/60), with every survivor dealt with in `POSTREAD-CHANGES.md`; run 3 (54/54 on the pre-amendment sources) |
+| `receipts/run-stop-1/` | the first run's STOP on C-T2A, unrepaired, with its diagnosis (§6 amendment 1) |
+| `receipts/amendment-1.diff` | the code change for amendment 1 (the thread gate and the environment record), with the inverted test and the new mutants |
 | `receipts/postread.diff`, `receipts/POSTREAD-CHANGES.md` | every change from the Grok-read sources to the final ones, one line each with its reason (the director's request) |
 | `receipts/tests.txt` | the final suite's output |
 | `reads/grok-20261128/` | the independent read, verbatim, with its README (including what it read outside its tree) |
 | `data-records/` | the `blocks_g2r` copy log and the stray-copy removal records (below) |
 
-**How to run** (local, after the sha checks inside):
+**How to run** (local, after the sha checks inside; declaration §6 amendment 1):
 
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+    env -u OMP_NUM_THREADS -u OPENBLAS_NUM_THREADS -u MKL_NUM_THREADS -u VECLIB_MAXIMUM_THREADS \
         python3 -I -B ibucov_p.py --repo <repo root> --blocks-dir /Users/josephbailey/ibucov-data/in --out ibucov_p.json
 
-The script refuses (STOP) unless all four thread variables are 1. The tests run with
-`python3 -I -B test_ibucov_p.py`, with the same thread variables.
+- The script refuses (STOP) if any of the four thread variables is set. That is the environment OmniFold's committed
+  T2A-G2R record was made in.
+- The record holds the BLAS/LAPACK configuration.
+- The tests and the mutation run use `OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=MKL_NUM_THREADS=VECLIB_MAXIMUM_THREADS=1`
+  (the load rule): `python3 -I -B test_ibucov_p.py`.
 
 ## OmniFold's C_T′: the local copy, under cov2d's no-objection (2026-11-28, 18:48:35Z)
 

@@ -78,7 +78,10 @@ MUTANTS = [
     # --- the I/O
     ("write-rc", 'return 0 if rec.get("status") == "OK" else 8', 'return 0'),
     ("write-allow-nan", 'text = json.dumps(rec, indent=1, allow_nan=False) + "\\n"     # refuses', 'text = json.dumps(rec, indent=1, allow_nan=True) + "\\n"     # refuses'),
-    ("threads-not-checked", 'if any(rec["threads"][k] != "1" for k in rec["threads"]):', 'if False:'),
+    ("threads-not-checked", 'if any(rec["threads"][k] is not None for k in THREAD_VARS):', 'if False:'),
+    ("threads-only-omp", 'if any(rec["threads"][k] is not None for k in THREAD_VARS):', 'if rec["threads"]["OMP_NUM_THREADS"] is not None:'),
+    ("threads-cap-1-ok", 'if any(rec["threads"][k] is not None for k in THREAD_VARS):', 'if any(rec["threads"][k] not in (None, "1") for k in THREAD_VARS):'),
+    ("env-not-recorded", '           "env": blas_env(),', '           "env": {},'),
     ("pinned-not-checked", "    if sha(b) != want:\n        raise Stop", "    if False:\n        raise Stop"),
     ("grade-exact-fallback", '    raise Stop("C-G7: GRADE_EXACT not found in g2r_readout.py")', '    return ()'),
     ("main-stopped-ok", 'rec["status"] = "OK" if not stopped else "STOP"', 'rec["status"] = "OK"'),

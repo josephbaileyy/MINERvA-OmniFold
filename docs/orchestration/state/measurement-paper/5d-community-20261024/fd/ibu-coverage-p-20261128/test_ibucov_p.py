@@ -373,22 +373,30 @@ class Cli(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", "-B", str(HERE / "ibucov_p.py"), *args], env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
-    def test_uncapped_threads_stop(self):
-        with tempfile.TemporaryDirectory() as td:
-            out = Path(td) / "o.json"
-            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {"OMP_NUM_THREADS": "4"})
-            self.assertEqual(r.returncode, 8, r.stdout.decode())
-            self.assertIn("threads", json.loads(out.read_text())["why"])
+    def test_any_set_thread_variable_stops(self):
+        for var in ip.THREAD_VARS:
+            for val in ("1", "4"):
+                with tempfile.TemporaryDirectory() as td:
+                    out = Path(td) / "o.json"
+                    r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {var: val})
+                    self.assertEqual(r.returncode, 8, r.stdout.decode())
+                    rec = json.loads(out.read_text())
+                    self.assertIn("thread variable is set", rec["why"])
+                    self.assertEqual(rec["threads"][var], val)
 
     def test_missing_blocks_marks_both_tunes_invalid(self):
-        caps = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")}
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "o.json"
-            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], caps)
+            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {})
             self.assertEqual(r.returncode, 8, r.stdout.decode())
             rec = json.loads(out.read_text())
             self.assertEqual(rec["stopped_tunes"], ["AR23", "G18"])
             self.assertTrue(all(rec["tunes"][t]["status"] == "INVALID" for t in ("AR23", "G18")))
+            self.assertEqual(rec["threads"], {k: None for k in ip.THREAD_VARS})
+            env = rec["env"]
+            self.assertEqual(set(env["thread_vars_unset"]), set(ip.THREAD_VARS))
+            self.assertIn("openblas configuration", env["blas"])
+            self.assertEqual(env["numpy"], np.__version__)
 
 
 if __name__ == "__main__":

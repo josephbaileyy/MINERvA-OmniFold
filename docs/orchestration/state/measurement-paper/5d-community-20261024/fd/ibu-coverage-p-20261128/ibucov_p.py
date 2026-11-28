@@ -8,9 +8,14 @@ For each tune T and each of OmniFold (OF), IBU at K = 10 and IBU at K = 5:
   R3  T2A's mean-error / spread split (t2a_split.py's formulas);
   R4  a side-by-side table (descriptive; nothing tested).
 The OmniFold controls (C-OF, C-G7, C-SA, C-T2A) run first at each tune; no IBU number at a tune is computed until they
-pass. Local only, threads capped by the caller; no cluster contact.
+pass. Local only; no cluster contact.
 
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+Amendment 1 (declaration section 6, the director's ruling of 2026-11-28): the run uses the environment OmniFold's
+committed T2A-G2R record was made in, with NONE of the four thread variables set. At threads = 1, C-T2A STOPped (run
+record 1e1b0a53): the eigensolve of C_T' (kappa ~ 1e11) depends on the BLAS thread path, by ~1e-8 in the split and
+~1e-6 in the weak ranks. The IBU readings are computed in that same environment, so the comparison is like for like.
+
+    env -u OMP_NUM_THREADS -u OPENBLAS_NUM_THREADS -u MKL_NUM_THREADS -u VECLIB_MAXIMUM_THREADS \
         python3 -I -B ibucov_p.py --repo REPO --blocks-dir DIR --out ibucov_p.json
 The blocks_g2r copies in DIR were made once with a plain cp under cov2d's no-objection (recorded in DIR/copy-log.tsv);
 this script only reads them, each after its sha256 check.
@@ -36,6 +41,7 @@ APPROX = "APPROXIMATE: OMNIFOLD'S MATRIX, OMNIFOLD'S NULL, OMNIFOLD'S \u0394_b(T
 TOL_OF = 1e-12        # C-OF, relative per element
 TOL_SA = 1e-12        # C-SA
 TOL_T2A = 1e-10       # C-T2A, relative
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
 
 MODULES = {   # imported unchanged; each checked by sha256 before import (C-PIN)
     "2d-unfolding/cov2d/cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
@@ -329,6 +335,16 @@ def write(rec: dict, out: Path) -> int:
     return 0 if rec.get("status") == "OK" else 8
 
 
+def blas_env() -> dict:
+    """Amendment 1's environment record: versions and the BLAS/LAPACK build configuration numpy reports."""
+    import scipy
+    deps = np.show_config(mode="dicts")["Build Dependencies"]
+    keep = ("name", "version", "openblas configuration")
+    return {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__,
+            "blas": {k: deps["blas"].get(k) for k in keep}, "lapack": {k: deps["lapack"].get(k) for k in keep},
+            "thread_vars_unset": [k for k in THREAD_VARS if k not in os.environ]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", required=True, type=Path)
@@ -337,15 +353,15 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     rec = {"schema": "ibucov-p/1", "declaration": DECL, "label": APPROX,
            "routing": "to the director first, COVFIX-blind; committed only after the director's routing ruling",
-           "threads": {k: os.environ.get(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
-                                                       "VECLIB_MAXIMUM_THREADS")},
-           "env": {"python": sys.version.split()[0], "numpy": np.__version__},
+           "threads": {k: os.environ.get(k) for k in THREAD_VARS},
+           "env": blas_env(),
            "modules_sha256": dict(MODULES), "committed_inputs": {T: {k: list(v) for k, v in COMMITTED[T].items()}
                                                                  for T in TUNES},
            "blocks_g2r": {T: {"path": str(a.blocks_dir / f"blocks_g2r_{T}.npz"), "sha256": s}
                           for T, s in BLOCKS_G2R.items()}, "tunes": {}}
-    if any(rec["threads"][k] != "1" for k in rec["threads"]):
-        rec.update(status="STOP", why="threads are not capped at 1 (declaration section 6)")
+    if any(rec["threads"][k] is not None for k in THREAD_VARS):
+        rec.update(status="STOP", why="a thread variable is set; amendment 1 requires none of the four "
+                                      "(the environment of OmniFold's committed T2A-G2R record)")
         return write(rec, a.out)
     try:
         mods = load_modules(a.repo)

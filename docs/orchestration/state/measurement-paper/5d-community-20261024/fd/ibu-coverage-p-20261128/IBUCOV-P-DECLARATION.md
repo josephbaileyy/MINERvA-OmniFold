@@ -181,6 +181,24 @@ Then:
 **The run:** local only, on this Mac, with `OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=MKL_NUM_THREADS=VECLIB_MAXIMUM_THREADS=1`.
 There is no cluster contact, no connect and no job. It takes seconds.
 
+**Amendment 1 (the director's ruling, 2026-11-28, after the first run's STOP; it replaces the thread setting of the
+paragraph above for the run only).**
+- **What happened.** The first run, at threads = 1, STOPped at both tunes on C-T2A, with no IBU number computed
+  (record `1e1b0a53…`, committed unrepaired in `receipts/run-stop-1/` with its diagnosis). The eigensolve of C_T′
+  (κ ≈ 1e11) depends on the BLAS thread path: about 1e-8 in the split and about 1e-6 in the weak ranks. That is the
+  scale of the committed T2A-G2R record's own `precision` readout.
+- **The ruling.** C-T2A's purpose is to reproduce OmniFold's committed record. So the run uses the environment that
+  record was made in: **none of `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and
+  `VECLIB_MAXIMUM_THREADS` is set** (OpenBLAS's default; this build reports `MAX_THREADS=3`). In that environment both
+  tunes reproduce the committed record at the declared 1e-10.
+- **Like for like.** The IBU readings are computed in the SAME environment as OmniFold's committed record.
+- **No tolerance changes.** Every tolerance of §5 stands as declared.
+- **The gate.** The script refuses (STOP) if any of the four variables is set. The run record holds the environment:
+  the four variables (all unset), python, numpy, scipy, and numpy's BLAS/LAPACK build configuration (OpenBLAS version
+  and configuration string).
+- **The synthetic test suite and the mutation run** stay at threads = 1, the load rule. Their results do not depend
+  on the thread path.
+
 **The record:** `ibucov_p.json`, holding every reading, control and label, with the sha256 of every input and module.
 **It goes to the director first, COVFIX-blind.** It is committed only after the director has seen it and ruled on its
 routing.
