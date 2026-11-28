@@ -1,8 +1,10 @@
 # IBUCOV-P: binned IBU's held-out-tune errors graded against OmniFold's C_T′ (APPROXIMATE)
 
 The declaration is [`IBUCOV-P-DECLARATION.md`](IBUCOV-P-DECLARATION.md) (#1458). This directory holds its code,
-tests, mutants, the independent read and the data records. **No result is here yet.** The run record `ibucov_p.json`
-goes to the director first, COVFIX-blind, and is committed only after the director's routing ruling.
+tests, mutants, the independent read, the data records and the run records. **The readings are in
+[`receipts/run-2/`](receipts/run-2/README.md) and are APPROXIMATE: OmniFold's matrix, OmniFold's null, OmniFold's
+Δ_b(T).** They are not citable for a coverage statement about IBU, and nothing goes into the note. The matched answer
+is IBUCOV-F's.
 
 ## Files
 
@@ -11,7 +13,8 @@ goes to the director first, COVFIX-blind, and is committed only after the direct
 | `ibucov_p.py` | the readings R1–R4, labels and controls of the declaration (§§2–5); local only |
 | `test_ibucov_p.py` | 34 tests on a synthetic tune at the real scale (1e-39), with an ill-conditioned C_T, built with the real COV2D modules at their pins; reads no data |
 | `mutants_ibucov_p.py` | 54 mutants, each in a temp-dir copy |
-| `receipts/mutation.txt` | the receipt on the final (amendment-1) sources (pending: run 4, 57 mutants) |
+| `receipts/mutation.txt` | the receipt on the final (amendment-1) sources: **57/57 killed**, sources unchanged, 22:26:03Z–23:20:43Z |
+| `receipts/run-2/` | the run under amendment 1: status OK, every control passes, the readings with the APPROXIMATE label and what they do and don't say |
 | `receipts/mutation-run1-superseded.txt`, `receipts/mutation-run2-superseded.txt`, `receipts/mutation-run3-superseded.txt` | run 1, stopped by SIGINT after the read (13 of 49); run 2 (55/60), with every survivor dealt with in `POSTREAD-CHANGES.md`; run 3 (54/54 on the pre-amendment sources) |
 | `receipts/run-stop-1/` | the first run's STOP on C-T2A, unrepaired, with its diagnosis (§6 amendment 1) |
 | `receipts/amendment-1.diff` | the code change for amendment 1 (the thread gate and the environment record), with the inverted test and the new mutants |
