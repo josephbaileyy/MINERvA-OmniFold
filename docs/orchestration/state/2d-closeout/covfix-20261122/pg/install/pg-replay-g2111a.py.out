@@ -1,0 +1,33 @@
+# pg-replay-g2111a.py sha256 9ed6f472529bf31ded8ee9a361489cb4c444a38ff32e48c6af6bc65359530d7e
+# ssh -F /dev/null -o BatchMode=yes -o User=josephrb -o IdentitiesOnly=yes -o IdentityFile=/Users/josephbailey/.ssh/nersc -o CertificateFile=/Users/josephbailey/.ssh/nersc-cert.pub -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/josephbailey/.ssh/known_hosts -o ForwardAgent=no -o ForwardX11=no -o ClearAllForwardings=yes -o PermitLocalCommand=no -o ControlMaster=no -o ControlPath=none -o ConnectTimeout=30 saul.nersc.gov 'env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3.11 -I -S -B -'
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3115c0s13b0n0:
+
+verdict STOP stops ['Stop: the replay driver exited 1']
+PG-RESULT {"archive_sha256": "4dbf1722d15b0613fbcca27a2a3082bfb5b66283e043a49833ec8523a7f14fcd", "archive_sha256_pin": "4dbf1722d15b0613fbcca27a2a3082bfb5b66283e043a49833ec8523a7f14fcd", "commit": "0230783537d6fd873a2298feeb55716d0fe036e8", "driver_lines": ["[replay] start 2026-11-28T14:49:33Z host=login26", "[replay] strace, the private product, the programs: pass", "[replay] reduce, its completeness, spline check, flux, gspl2root, and their traces: pass", "[replay] STOP: spline coverage (slot 1) rc=1"], "driver_rc": 1, "identity": {"checks": {"/global/common": true, "/pscratch": true, "CVMFS products": true, "hostname login<NN>": true}, "host": "login26", "pass": true}, "kept": {"coverage_slot1": {"bytes": 13062166, "log_sha256": "99eed78c8e67b9ecbc6524fb0148022e7d3dec5137da6ddb2c0d37747d5320f6", "n_records": 61967, "problems": ["coverage-damage: a spline lookup with no 'Spline found?' after it (genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:0;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:6;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:7;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:9;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:12;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:13;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:14;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:15;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:0;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:1;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:2;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:3;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:4;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:5;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:6;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:7;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:8;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:9;)", "coverage-damage: a spline lookup with no 'Spline found?' after it (genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],RES;res:10;)"], "sha256": "5d56c10a955dcf8d975cf9a41733cab5e0d80ac06c0226d922b5d2841b25f99c"}}, "left": 0, "n_blobs": 63, "n_files_checked": 63, "quiesced": 0, "quiet": true, "replay_dir": "/pscratch/sd/j/josephrb/covfix-pg/replay-20261128T144933Z", "schema": "covfix-pg-replay/1", "stops": ["Stop: the replay driver exited 1"], "verdict": "STOP"}
+
+# rc 3; receipt valid: verdict STOP
