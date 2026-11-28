@@ -1,0 +1,2 @@
+path	sha256	size	stat(inode mode size mtime atime)	want_sha256	match
+/Users/josephbailey/ibucov-data/in-AR23-src/blocks_g2r_AR23.npz	c060cb40232e0112ec440951f94841e87fc98b542a165eed2c8242898508a70a	3015016	796347377 100444 3015016 Nov 28 10:53:23 2026 Nov 28 10:53:34 2026	c060cb40232e0112ec440951f94841e87fc98b542a165eed2c8242898508a70a	MATCH

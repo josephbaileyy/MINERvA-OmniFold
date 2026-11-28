@@ -1,0 +1,44 @@
+test_missing_blocks_marks_both_tunes_invalid (__main__.Cli.test_missing_blocks_marks_both_tunes_invalid) ... ok
+test_uncapped_threads_stop (__main__.Cli.test_uncapped_threads_stop) ... ok
+test_a_grader_refusal_is_an_invalid_tune (__main__.Core.test_a_grader_refusal_is_an_invalid_tune) ... ok
+test_delta_mismatch_fails_C_DELTA (__main__.Core.test_delta_mismatch_fails_C_DELTA) ... ok
+test_failed_tune_keeps_the_controls_that_ran (__main__.Core.test_failed_tune_keeps_the_controls_that_ran) ... ok
+test_flat_mismatch_fails_C_FLAT (__main__.Core.test_flat_mismatch_fails_C_FLAT) ... ok
+test_good_tune (__main__.Core.test_good_tune) ... ok
+test_ibu_errors_are_what_they_should_be (__main__.Core.test_ibu_errors_are_what_they_should_be) ... ok
+test_ibub_record_fails_C_PIN_IBUB (__main__.Core.test_ibub_record_fails_C_PIN_IBUB) ... ok
+test_no_ibu_number_before_the_omnifold_controls (__main__.Core.test_no_ibu_number_before_the_omnifold_controls) ... ok
+test_nonfinite_ibu_fails (__main__.Core.test_nonfinite_ibu_fails) ... ok
+test_perturbed_surrogate_fails_C_OF (__main__.Core.test_perturbed_surrogate_fails_C_OF) ... ok
+test_seed_mismatches_fail_C_SEEDS (__main__.Core.test_seed_mismatches_fail_C_SEEDS) ... ok
+test_small_relative_miss_fails_C_OF (__main__.Core.test_small_relative_miss_fails_C_OF) ... ok
+test_spread_reference_mismatch_fails_C_SA (__main__.Core.test_spread_reference_mismatch_fails_C_SA) ... ok
+test_swapped_truth_row_fails_C_ID (__main__.Core.test_swapped_truth_row_fails_C_ID) ... ok
+test_t2a_reference_mismatch_fails_C_T2A (__main__.Core.test_t2a_reference_mismatch_fails_C_T2A) ... ok
+test_wrong_cell_threshold_fails_C_G7 (__main__.Core.test_wrong_cell_threshold_fails_C_G7) ... ok
+test_wrong_threshold_fails_C_G7 (__main__.Core.test_wrong_threshold_fails_C_G7) ... ok
+test_a_planted_fd_1b_mc_is_refused (__main__.Pieces.test_a_planted_fd_1b_mc_is_refused) ... ok
+test_committed_pins_hold_in_this_repo (__main__.Pieces.test_committed_pins_hold_in_this_repo) ... ok
+test_fd_1b_mc_is_the_pinned_file (__main__.Pieces.test_fd_1b_mc_is_the_pinned_file) ... ok
+test_grade_exact_fields_from_real_source (__main__.Pieces.test_grade_exact_fields_from_real_source) ... ok
+test_labels (__main__.Pieces.test_labels) ... ok
+test_modules_pins_hold_in_this_repo (__main__.Pieces.test_modules_pins_hold_in_this_repo) ... ok
+test_pinned (__main__.Pieces.test_pinned) ... ok
+test_rel_close (__main__.Pieces.test_rel_close) ... ok
+test_spread_chi2_uses_C_minus_C_model (__main__.Pieces.test_spread_chi2_uses_C_minus_C_model) ... ok
+test_spread_summary (__main__.Pieces.test_spread_summary) ... ok
+test_t2a_matches_detects_by_rank (__main__.Pieces.test_t2a_matches_detects_by_rank) ... ok
+test_t2a_matches_detects_key_set (__main__.Pieces.test_t2a_matches_detects_key_set) ... ok
+test_t2a_split_against_an_independent_computation (__main__.Pieces.test_t2a_split_against_an_independent_computation) ... ok
+test_t2a_split_identities (__main__.Pieces.test_t2a_split_identities) ... ok
+test_write_refuses_nonfinite_and_unserializable (__main__.Pieces.test_write_refuses_nonfinite_and_unserializable) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 80.736s
+
+OK
+IBUCOV-P STOP -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpax8pry8j/o.json sha256 d7d3cc56c285b95cd949b01e59d9e94ad63ac0991ba3f572c1ecebe20bd23b4e
+IBUCOV-P STOP -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpax8pry8j/o.json sha256 353759dc8560047480359b53ed668e4f90a4f95cc7e3f5e914441392056c03cf
+IBUCOV-P STOP -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpax8pry8j/o.json sha256 e7c5c4390a3d46a1c6ac593c2d18411286e0d61219b14ade228ef55e4b649e55
+IBUCOV-P OK -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpax8pry8j/o.json sha256 04bd9e28b2e062b9d1b95f4e7daa3c01716c81c9d76b229a5ef8335d92cbfca3
+IBUCOV-P STOP -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpax8pry8j/o.json sha256 156472314f658fe692077fe70568ede03a2c9ad71b31ca3e8f6079a1b047afe1

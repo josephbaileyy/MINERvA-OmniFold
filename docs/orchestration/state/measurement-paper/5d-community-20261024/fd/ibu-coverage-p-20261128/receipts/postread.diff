@@ -1,0 +1,518 @@
+--- ibucov_p.py@grok-read
++++ ibucov_p.py@final
+@@ -11,8 +11,9 @@
+ pass. Local only, threads capped by the caller; no cluster contact.
+ 
+     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+-        python3 -I -B ibucov_p.py run --repo REPO --blocks-dir DIR --out ibucov_p.json
+-    python3 -I -B ibucov_p.py copy --src DIR --dst DIR      # once, after cov2d's no-objection (read-only source)
++        python3 -I -B ibucov_p.py --repo REPO --blocks-dir DIR --out ibucov_p.json
++The blocks_g2r copies in DIR were made once with a plain cp under cov2d's no-objection (recorded in DIR/copy-log.tsv);
++this script only reads them, each after its sha256 check.
+ """
+ from __future__ import annotations
+ 
+@@ -20,7 +21,6 @@
+ import ast
+ import hashlib
+ import json
+-import math
+ import os
+ import sys
+ from pathlib import Path
+@@ -32,7 +32,7 @@
+ TUNES = ("AR23", "G18")
+ METHODS = ("OF", "IBU10", "IBU5")
+ RANKS = (73, 139)
+-APPROX = "APPROXIMATE: OMNIFOLD'S MATRIX, OMNIFOLD'S NULL, OMNIFOLD'S DELTA_b(T)"
++APPROX = "APPROXIMATE: OMNIFOLD'S MATRIX, OMNIFOLD'S NULL, OMNIFOLD'S \u0394_b(T)"
+ TOL_OF = 1e-12        # C-OF, relative per element
+ TOL_SA = 1e-12        # C-SA
+ TOL_T2A = 1e-10       # C-T2A, relative
+@@ -129,8 +129,9 @@
+     import cov2d_readout as crd       # noqa: E402
+     import cov2d_readouts as cr       # noqa: E402
+     import cov2d_score as cs          # noqa: E402
++    import fd_1b_mc as mc             # noqa: E402  (cov2d_score.score imports it; tied to its pin here)
+     import fd_1b_null as nl           # noqa: E402
+-    for mod in (c, crd, cr, cs, nl):  # what was imported is what was pinned
++    for mod in (c, crd, cr, cs, nl, mc):  # what was imported is what was pinned
+         rel = next(r for r in MODULES if r.endswith("/" + Path(mod.__file__).name))
+         if Path(mod.__file__).resolve() != (repo / rel).resolve():
+             raise Stop(f"C-PIN: {mod.__name__} was imported from {mod.__file__}, not {repo / rel}")
+@@ -209,10 +210,10 @@
+ def label(g: dict, k: str) -> str:
+     v = g.get("verdict")
+     if v == "UNDER-COVERS":
+-        return f"IBU{k} UNDER-COVERS UNDER OMNIFOLD'S C_T' ({APPROX})"
++        return f"IBU{k} UNDER-COVERS UNDER OMNIFOLD'S C_T\u2032 ({APPROX})"
+     if v == "COVERS":
+         weak = g.get("weakened_pass") or []
+-        return f"IBU{k} COVERS UNDER OMNIFOLD'S C_T' ({APPROX})" + (f"; weakened cells {weak}" if weak else "")
++        return f"IBU{k} COVERS UNDER OMNIFOLD'S C_T\u2032 ({APPROX})" + (f"; weakened cells {weak}" if weak else "")
+     return "INVALID"
+ 
+ 
+@@ -230,10 +231,19 @@
+ 
+ 
+ def tune_core(T: str, d: dict, mods: dict, grade_exact: tuple) -> dict:
+-    """One tune. ``d`` holds the decoded inputs (see read_tune). Raises Stop on any control failure."""
+-    c, crd, cr, cs, nl = (mods[k] for k in ("c", "crd", "cr", "cs", "nl"))
++    """One tune. ``d`` holds the decoded inputs (see read_tune). Any control failure or exception gives INVALID, with
++    the controls that ran kept and no reading (declaration sections 4, 5)."""
+     ctl = {}
++    try:
++        return _tune(T, d, mods, grade_exact, ctl)
++    except Exception as e:      # noqa: BLE001  a refusal of an imported grader is a STOP too (cov2d.Refusal)
++        return {"status": "INVALID", "why": f"{type(e).__name__}: {e}", "controls": ctl,
++                "labels": {m: "INVALID" for m in METHODS}}
+ 
++
++def _tune(T: str, d: dict, mods: dict, grade_exact: tuple, ctl: dict) -> dict:
++    c, crd, cr, cs, nl = (mods[k] for k in ("c", "crd", "cr", "cs", "nl"))
++
+     def check(name: str, ok: bool, **detail):
+         ctl[name] = {"pass": bool(ok), **detail}
+         if not ok:
+@@ -290,7 +300,7 @@
+         check(f"C-FINITE-IBU{k}", e.shape == (300, 205) and bool(np.all(np.isfinite(e))))
+         _, per[f"IBU{k}"] = run(x_true + e)
+         labels[f"IBU{k}"] = label(per[f"IBU{k}"]["R1"], k)
+-    return {"controls": ctl, "readings": per, "labels": labels, "R4": side_by_side(per),
++    return {"status": "OK", "controls": ctl, "readings": per, "labels": labels, "R4": side_by_side(per),
+             "cholesky_check": chol, "delta_source": "OmniFold's lateral shifts from blocks_g2r_<T>.npz (APPROXIMATE)"}
+ 
+ 
+@@ -308,65 +318,23 @@
+             "blocks": npz(b), "blocks_old": npz(p["blocks_old"])}
+ 
+ 
+-def finite(o) -> bool:
+-    if isinstance(o, float):
+-        return math.isfinite(o)
+-    if isinstance(o, dict):
+-        return all(finite(v) for v in o.values())
+-    if isinstance(o, (list, tuple)):
+-        return all(finite(v) for v in o)
+-    return True
+-
+-
+ def write(rec: dict, out: Path) -> int:
+-    if not finite(rec):
+-        rec = {"status": "STOP", "why": "C-FINITE: the record holds a non-finite number", "partial_keys": sorted(rec)}
+-    text = json.dumps(rec, indent=1, allow_nan=False) + "\n"
++    try:
++        text = json.dumps(rec, indent=1, allow_nan=False) + "\n"     # refuses NaN/inf (np.float64 included)
++    except (TypeError, ValueError) as e:
++        rec = {"status": "STOP", "why": f"C-FINITE: {e}", "partial_keys": sorted(rec)}
++        text = json.dumps(rec, indent=1, allow_nan=False) + "\n"
+     out.write_text(text)
+     print(f"IBUCOV-P {rec.get('status')} -> {out} sha256 {sha(text.encode())}")
+     return 0 if rec.get("status") == "OK" else 8
+-
+-
+-def copy_blocks(src: Path, dst: Path) -> int:
+-    """Copy blocks_g2r_<T>.npz once from ``src`` (read only) to ``dst``: each source sha256-checked before and after
+-    the copy, the copy checked, an existing destination refused. Returns 0, or 3 on any refusal."""
+-    dst.mkdir(parents=True, exist_ok=True)
+-    log = []
+-    for T, want in BLOCKS_G2R.items():
+-        s_, d_ = src / f"blocks_g2r_{T}.npz", dst / f"blocks_g2r_{T}.npz"
+-        if d_.exists() or d_.is_symlink():
+-            print(f"COPY REFUSED: {d_} exists")
+-            return 3
+-        before = sha(s_.read_bytes())
+-        if before != want:
+-            print(f"COPY REFUSED: {s_} is {before[:12]}..., not {want[:12]}...")
+-            return 3
+-        fd = os.open(d_, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o444)
+-        with os.fdopen(fd, "wb") as fh:
+-            fh.write(s_.read_bytes())
+-        after, copied = sha(s_.read_bytes()), sha(d_.read_bytes())
+-        if after != want or copied != want:
+-            print(f"COPY REFUSED: after the copy, source {after[:12]}..., copy {copied[:12]}...")
+-            return 3
+-        log.append(f"{T}\t{s_}\t{before}\t{after}\t{d_}\t{copied}")
+-    (dst / "copy-log.tsv").write_text("tune\tsource\tsha_before\tsha_after\tcopy\tsha_copy\n" + "\n".join(log) + "\n")
+-    print("COPY OK\n" + "\n".join(log))
+-    return 0
+ 
+ 
+ def main(argv=None) -> int:
+     ap = argparse.ArgumentParser()
+-    sub = ap.add_subparsers(dest="mode", required=True)
+-    cp = sub.add_parser("copy")
+-    cp.add_argument("--src", required=True, type=Path)
+-    cp.add_argument("--dst", required=True, type=Path)
+-    rn = sub.add_parser("run")
+-    rn.add_argument("--repo", required=True, type=Path)
+-    rn.add_argument("--blocks-dir", required=True, type=Path)
+-    rn.add_argument("--out", required=True, type=Path)
++    ap.add_argument("--repo", required=True, type=Path)
++    ap.add_argument("--blocks-dir", required=True, type=Path)
++    ap.add_argument("--out", required=True, type=Path)
+     a = ap.parse_args(argv)
+-    if a.mode == "copy":
+-        return copy_blocks(a.src, a.dst)
+     rec = {"schema": "ibucov-p/1", "declaration": DECL, "label": APPROX,
+            "routing": "to the director first, COVFIX-blind; committed only after the director's routing ruling",
+            "threads": {k: os.environ.get(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+@@ -382,15 +350,17 @@
+     try:
+         mods = load_modules(a.repo)
+         ge = grade_exact_fields(pinned(a.repo / GRADE_EXACT_SRC[0], GRADE_EXACT_SRC[1]))
+-    except (Stop, OSError, ImportError) as e:
+-        rec.update(status="STOP", why=str(e))
++    except Exception as e:      # noqa: BLE001
++        rec.update(status="STOP", why=f"{type(e).__name__}: {e}")
+         return write(rec, a.out)
+     stopped = []
+     for T in TUNES:
+         try:
+             rec["tunes"][T] = tune_core(T, read_tune(T, a.repo, a.blocks_dir), mods, ge)
+-        except (Stop, OSError, KeyError, ValueError) as e:
+-            rec["tunes"][T] = {"status": "INVALID", "why": f"{type(e).__name__}: {e}"}
++        except Exception as e:      # noqa: BLE001  any failure is recorded, never a traceback without a record
++            rec["tunes"][T] = {"status": "INVALID", "why": f"{type(e).__name__}: {e}",
++                               "labels": {m: "INVALID" for m in METHODS}}
++        if rec["tunes"][T].get("status") != "OK":
+             stopped.append(T)
+     rec["status"] = "OK" if not stopped else "STOP"
+     rec["stopped_tunes"] = stopped
+--- test_ibucov_p.py@grok-read
++++ test_ibucov_p.py@final
+@@ -32,6 +32,9 @@
+ MODS = ip.load_modules(REPO)
+ GE = ip.grade_exact_fields((REPO / ip.GRADE_EXACT_SRC[0]).read_bytes())
+ T = "G18"
++SCALE = 1e-39     # the real cross sections and errors are ~1e-39 to 1e-40; C_T' ~1e-80
++LABEL_UNDER10 = ("IBU10 UNDER-COVERS UNDER OMNIFOLD'S C_T\u2032 "
++                 "(APPROXIMATE: OMNIFOLD'S MATRIX, OMNIFOLD'S NULL, OMNIFOLD'S \u0394_b(T))")
+ 
+ 
+ def synth(seed: int = 7) -> dict:
+@@ -43,22 +46,25 @@
+     rep[[i for i in range(205) if i != 7] + [c.OUTLIER_CELL]] = True
+     assert rep.sum() == 205 and rep[c.OUTLIER_CELL]
+     n = 205
+-    A = rng.normal(size=(n, n)) / np.sqrt(n)
+-    x_T = 1.0 + rng.random(n)
+-    C = (A @ A.T + 0.05 * np.eye(n)) * 1e-3
+-    Cm = np.diag(np.full(n, 2e-5))
+-    bands = {b: x_T + rng.normal(scale=0.01, size=(2, n)) for b in c.LATERAL_BANDS if b != "Muon_Energy_MINOS"}
+-    minos_x = x_T + rng.normal(scale=0.01, size=(2, n))
++    S = SCALE
++    Q, _ = np.linalg.qr(rng.normal(size=(n, n)))
++    lam = (0.03 * S) ** 2 * np.logspace(0, -11.5, n)          # ill-conditioned, like the real C_T' (kappa ~ 1e11)
++    C = (Q * lam) @ Q.T
++    C = (C + C.T) / 2
++    L = Q * np.sqrt(lam)
++    x_T = (1.0 + rng.random(n)) * S
++    Cm = np.diag(0.1 * np.diag(C))
++    bands = {b: x_T + rng.normal(scale=0.01 * S, size=(2, n)) for b in c.LATERAL_BANDS if b != "Muon_Energy_MINOS"}
++    minos_x = x_T + rng.normal(scale=0.01 * S, size=(2, n))
+     blocks = {"C_T": C, "C_model_abs": Cm, "rep": rep, "minos_x": minos_x, **{f"band__{b}": v for b, v in bands.items()}}
+     seeds = list(c.TOY_SEEDS[T])
+     natures = [{"role": "realization", "seed": 1}] + [
+         {"role": "toy", "seed": s, "lateral_signs": [int(v) for v in rng.choice([-1, 1], 5)],
+          "norm_z": float(rng.normal())} for s in seeds]
+-    x_true = x_T + rng.normal(scale=0.02, size=(300, n))
+-    L = np.linalg.cholesky(C)
+-    x_of = x_true + 0.03 + (rng.normal(size=(300, n)) @ L.T)
+-    E_ibu10 = 0.05 + (rng.normal(size=(300, n)) @ L.T) * 1.5
+-    E_ibu5 = 0.02 + (rng.normal(size=(300, n)) @ L.T)
++    x_true = x_T + rng.normal(scale=0.02 * S, size=(300, n))
++    x_of = x_true + 0.003 * S + (rng.normal(size=(300, n)) @ L.T)
++    E_ibu10 = 0.005 * S + (rng.normal(size=(300, n)) @ L.T) * 1.5
++    E_ibu5 = 0.002 * S + (rng.normal(size=(300, n)) @ L.T)
+     null = nl.null_contents([], C, C, n_mc=20000, seed=11)
+     D = cs.lateral_deltas(bands, minos_x)
+     E_c = np.asarray(cs.errors(x_of, x_true, natures, D, C)[0])
+@@ -85,12 +91,16 @@
+ 
+ class Core(unittest.TestCase):
+     def stops(self, d, name):
+-        with self.assertRaises(ip.Stop) as cm:
+-            ip.tune_core(T, d, MODS, GE)
+-        self.assertIn(name, str(cm.exception))
++        r = ip.tune_core(T, d, MODS, GE)
++        self.assertEqual(r["status"], "INVALID", r.get("why"))
++        self.assertIn(name, r["why"])
++        self.assertNotIn("readings", r)
++        self.assertEqual(r["labels"], {m: "INVALID" for m in ip.METHODS})
++        return r
+ 
+     def test_good_tune(self):
+         r = ip.tune_core(T, fresh(), MODS, GE)
++        self.assertEqual(r["status"], "OK", r.get("why"))
+         self.assertEqual(set(r["readings"]), {"OF", "IBU10", "IBU5"})
+         for k in ("10", "5"):
+             self.assertIn(ip.APPROX, r["labels"][f"IBU{k}"])
+@@ -184,6 +194,32 @@
+         d["ibub"]["E_ibu5"][5, 7] = np.nan
+         self.stops(d, "C-FINITE-IBU5")
+ 
++    def test_small_relative_miss_fails_C_OF(self):
++        d = fresh()
++        d["E_committed"] = d["E_committed"] * (1 + 1e-6)
++        self.stops(d, "C-OF")
++
++    def test_failed_tune_keeps_the_controls_that_ran(self):
++        d = fresh()
++        d["t2a"]["split"]["share_of_ebar_Cplus_ebar"] *= 1 + 1e-6
++        r = self.stops(d, "C-T2A")
++        for name in ("C-SEEDS", "C-ID", "C-OF", "C-G7", "C-SA"):
++            self.assertTrue(r["controls"][name]["pass"], name)
++        self.assertFalse(r["controls"]["C-T2A"]["pass"])
++
++    def test_a_grader_refusal_is_an_invalid_tune(self):
++        orig = MODS["cs"].score
++
++        def refuse(*a, **k):
++            raise RuntimeError("Cholesky cross-check")
++        MODS["cs"].score = refuse
++        try:
++            r = ip.tune_core(T, fresh(), MODS, GE)
++        finally:
++            MODS["cs"].score = orig
++        self.assertEqual(r["status"], "INVALID")
++        self.assertIn("RuntimeError", r["why"])
++
+     def test_no_ibu_number_before_the_omnifold_controls(self):
+         d = fresh()
+         d["score"]["G7"]["chi2_tol"] = 0.0
+@@ -200,10 +236,9 @@
+ 
+ class Pieces(unittest.TestCase):
+     def test_labels(self):
+-        self.assertEqual(ip.label({"verdict": "UNDER-COVERS"}, "10"),
+-                         f"IBU10 UNDER-COVERS UNDER OMNIFOLD'S C_T' ({ip.APPROX})")
++        self.assertEqual(ip.label({"verdict": "UNDER-COVERS"}, "10"), LABEL_UNDER10)
+         self.assertEqual(ip.label({"verdict": "COVERS", "weakened_pass": []}, "5"),
+-                         f"IBU5 COVERS UNDER OMNIFOLD'S C_T' ({ip.APPROX})")
++                         LABEL_UNDER10.replace("IBU10 UNDER-COVERS", "IBU5 COVERS"))
+         self.assertIn("weakened cells [29]", ip.label({"verdict": "COVERS", "weakened_pass": [29]}, "5"))
+         self.assertEqual(ip.label({"verdict": "INVALID"}, "10"), "INVALID")
+         self.assertEqual(ip.label({}, "10"), "INVALID")
+@@ -216,7 +251,45 @@
+         self.assertAlmostEqual(sum(r["by_rank"]["f_k"]), s["trace_Cplus_S"], delta=1e-9 * s["mean_chi2"])
+         self.assertAlmostEqual(s["ebar_Cplus_ebar"] + s["trace_Cplus_S"], s["mean_chi2"], delta=1e-9 * s["mean_chi2"])
+         self.assertEqual(set(r["by_rank"]["cumulative_at"]), {"73", "139", str(s["ndf"])})
++
++    def test_t2a_split_against_an_independent_computation(self):
++        d = fresh()
++        E, C = d["E_committed"], d["blocks"]["C_T"]
++        r = ip.t2a_split(E, C, MODS["nl"])
++        lam, V = np.linalg.eigh(C)
++        idx = np.argsort(lam)[::-1]
++        lam, V = lam[idx], V[:, idx]
++        keep = lam > 1e-12 * lam[0]
++        lam, V = lam[keep], V[:, keep]
++        ebar = E.mean(axis=0)
++        b = (V.T @ ebar) ** 2 / lam
++        lo = np.asarray(r["by_rank"]["lambda_over_lambda1"])
++        self.assertEqual(lo[0], 1.0)
++        self.assertTrue(np.all(np.diff(lo) <= 0))
++        self.assertTrue(np.allclose(r["by_rank"]["b_k"], b, rtol=1e-8, atol=0))
++        self.assertAlmostEqual(r["by_rank"]["cumulative_at"]["73"]["b"], float(b[:73].sum()),
++                               delta=1e-8 * float(b[:73].sum()))
++        s = r["split"]
++        self.assertAlmostEqual(s["share_of_ebar_Cplus_ebar"], s["ebar_Cplus_ebar"] / s["mean_chi2"], places=14)
++        self.assertNotAlmostEqual(s["share_of_ebar_Cplus_ebar"], s["trace_Cplus_S"] / s["mean_chi2"], places=6)
+ 
++    def test_t2a_matches_detects_by_rank(self):
++        d = fresh()
++        ref = copy.deepcopy(d["t2a"])
++        ref["by_rank"]["b_k"][5] *= 1 + 1e-6
++        self.assertIn("by_rank.b_k", ip.t2a_matches(d["t2a"], ref))
++
++    def test_spread_chi2_uses_C_minus_C_model(self):
++        d = fresh()
++        E, C, Cm = d["E_committed"], d["blocks"]["C_T"], d["blocks"]["C_model_abs"]
++        s = ip.spread(E, C, Cm, MODS["cr"], MODS["nl"])
++        chi2, ndf = MODS["nl"].chi2_nonnull(E, C - Cm)
++        self.assertAlmostEqual(s["summary"]["chi2_over_ndf"], float(chi2.mean() / ndf),
++                               delta=1e-12 * float(chi2.mean() / ndf))
++        chi2c, ndfc = MODS["nl"].chi2_nonnull(E, C)
++        self.assertGreater(abs(s["summary"]["chi2_over_ndf"] - float(chi2c.mean() / ndfc)),
++                           1e-6 * float(chi2c.mean() / ndfc))
++
+     def test_t2a_matches_detects_key_set(self):
+         d = fresh()
+         ref = copy.deepcopy(d["t2a"])
+@@ -233,6 +306,8 @@
+         self.assertTrue(s["summary"]["threshold"].startswith("none"))
+ 
+     def test_rel_close(self):
++        self.assertFalse(ip.rel_close([1e-40], [1e-40 * (1 + 1e-6)], 1e-12))
++        self.assertTrue(ip.rel_close([1e-40], [1e-40 * (1 + 1e-14)], 1e-12))
+         self.assertTrue(ip.rel_close([1.0, 2.0], [1.0, 2.0], 0))
+         self.assertFalse(ip.rel_close([1.0], [1.0, 2.0], 1))
+         self.assertFalse(ip.rel_close([1.0 + 1e-9], [1.0], 1e-12))
+@@ -252,6 +327,10 @@
+             with self.assertRaises(ip.Stop):
+                 ip.pinned(p, "0" * 64)
+ 
++    def test_fd_1b_mc_is_the_pinned_file(self):
++        import fd_1b_mc
++        self.assertEqual(Path(fd_1b_mc.__file__).resolve(), (REPO / "nd-unfolding/fd_1b_mc.py").resolve())
++
+     def test_modules_pins_hold_in_this_repo(self):
+         for rel, want in ip.MODULES.items():
+             self.assertEqual(ip.sha((REPO / rel).read_bytes()), want, rel)
+@@ -262,16 +341,31 @@
+             for k, (rel, want) in ip.COMMITTED[t].items():
+                 self.assertEqual(ip.sha((REPO / ip.FD / rel).read_bytes()), want, f"{t} {k}")
+ 
+-    def test_finite_and_write(self):
+-        self.assertFalse(ip.finite({"a": [1.0, float("nan")]}))
+-        self.assertTrue(ip.finite({"a": [1, 2.0, "x"]}))
++    def test_write_refuses_nonfinite_and_unserializable(self):
+         with tempfile.TemporaryDirectory() as td:
+             out = Path(td) / "o.json"
+-            self.assertEqual(ip.write({"status": "OK", "x": float("inf")}, out), 8)
+-            self.assertEqual(json.loads(out.read_text())["status"], "STOP")
++            for bad in (float("nan"), np.float64("inf"), object()):
++                self.assertEqual(ip.write({"status": "OK", "x": bad}, out), 8)
++                rec = json.loads(out.read_text())
++                self.assertEqual(rec["status"], "STOP")
++                self.assertIn("C-FINITE", rec["why"])
+             self.assertEqual(ip.write({"status": "OK", "x": 1.0}, out), 0)
++            self.assertEqual(ip.write({"status": "STOP", "x": 1.0}, out), 8)
+ 
++    def test_a_planted_fd_1b_mc_is_refused(self):
++        saved = sys.modules.pop("fd_1b_mc")
++        with tempfile.TemporaryDirectory() as td:
++            (Path(td) / "fd_1b_mc.py").write_text("PLANTED = True\n")
++            sys.path.insert(0, td)
++            try:
++                with self.assertRaises(ip.Stop) as cm:
++                    ip.load_modules(REPO)
++                self.assertIn("fd_1b_mc", str(cm.exception))
++            finally:
++                sys.path.remove(td)
++                sys.modules["fd_1b_mc"] = saved
+ 
++
+ class Cli(unittest.TestCase):
+     def run_cli(self, args, env_extra):
+         env = {k: v for k, v in os.environ.items() if not k.endswith("_NUM_THREADS") and k != "VECLIB_MAXIMUM_THREADS"}
+@@ -282,8 +376,7 @@
+     def test_uncapped_threads_stop(self):
+         with tempfile.TemporaryDirectory() as td:
+             out = Path(td) / "o.json"
+-            r = self.run_cli(["run", "--repo", str(REPO), "--blocks-dir", td, "--out", str(out)],
+-                             {"OMP_NUM_THREADS": "4"})
++            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], {"OMP_NUM_THREADS": "4"})
+             self.assertEqual(r.returncode, 8, r.stdout.decode())
+             self.assertIn("threads", json.loads(out.read_text())["why"])
+ 
+@@ -291,41 +384,12 @@
+         caps = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")}
+         with tempfile.TemporaryDirectory() as td:
+             out = Path(td) / "o.json"
+-            r = self.run_cli(["run", "--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], caps)
++            r = self.run_cli(["--repo", str(REPO), "--blocks-dir", td, "--out", str(out)], caps)
+             self.assertEqual(r.returncode, 8, r.stdout.decode())
+             rec = json.loads(out.read_text())
+             self.assertEqual(rec["stopped_tunes"], ["AR23", "G18"])
+             self.assertTrue(all(rec["tunes"][t]["status"] == "INVALID" for t in ("AR23", "G18")))
+ 
+-    def test_copy_refuses_wrong_source_and_existing_destination(self):
+-        with tempfile.TemporaryDirectory() as td:
+-            src, dst = Path(td) / "s", Path(td) / "d"
+-            src.mkdir()
+-            for t in ip.TUNES:
+-                (src / f"blocks_g2r_{t}.npz").write_bytes(b"not it")
+-            self.assertEqual(ip.copy_blocks(src, dst), 3)
+-            self.assertFalse((dst / "blocks_g2r_AR23.npz").exists())
+-            (dst / "blocks_g2r_AR23.npz").write_bytes(b"x")
+-            self.assertEqual(ip.copy_blocks(src, dst), 3)
+ 
+-    def test_copy_succeeds_on_the_pinned_bytes(self):
+-        saved = dict(ip.BLOCKS_G2R)
+-        try:
+-            with tempfile.TemporaryDirectory() as td:
+-                src, dst = Path(td) / "s", Path(td) / "d"
+-                src.mkdir()
+-                for t in ip.TUNES:
+-                    (src / f"blocks_g2r_{t}.npz").write_bytes(t.encode())
+-                    ip.BLOCKS_G2R[t] = ip.sha(t.encode())
+-                self.assertEqual(ip.copy_blocks(src, dst), 0)
+-                for t in ip.TUNES:
+-                    self.assertEqual((dst / f"blocks_g2r_{t}.npz").read_bytes(), t.encode())
+-                    self.assertEqual((src / f"blocks_g2r_{t}.npz").read_bytes(), t.encode())
+-                self.assertIn("sha_before", (dst / "copy-log.tsv").read_text())
+-        finally:
+-            ip.BLOCKS_G2R.clear()
+-            ip.BLOCKS_G2R.update(saved)
+-
+-
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)
+--- mutants_ibucov_p.py@grok-read
++++ mutants_ibucov_p.py@final
+@@ -21,8 +21,9 @@
+     ("tol-sa-loose", 'TOL_SA = 1e-12        # C-SA', 'TOL_SA = 1e-3        # C-SA'),
+     ("tol-t2a-loose", 'TOL_T2A = 1e-10       # C-T2A', 'TOL_T2A = 1e-3       # C-T2A'),
+     ("ranks", 'RANKS = (73, 139)', 'RANKS = (73, 140)'),
+-    ("approx-dropped", 'APPROX = "APPROXIMATE: OMNIFOLD\'S MATRIX, OMNIFOLD\'S NULL, OMNIFOLD\'S DELTA_b(T)"',
++    ("approx-dropped", 'APPROX = "APPROXIMATE: OMNIFOLD\'S MATRIX, OMNIFOLD\'S NULL, OMNIFOLD\'S \\u0394_b(T)"',
+      'APPROX = "OMNIFOLD\'S MATRIX"'),
++    ("approx-ascii-delta", "OMNIFOLD'S \\u0394_b(T)\"", "OMNIFOLD'S DELTA_b(T)\""),
+     # --- rel_close
+     ("relclose-shape", "    if a.shape != b.shape:\n        return False\n", "    if False:\n        return False\n"),
+     ("relclose-abs", "    return bool(np.all(np.abs(a - b) <= tol * scale))", "    return bool(np.all(np.abs(a - b) <= tol))"),
+@@ -42,8 +43,10 @@
+     ("spread-min-median", '"min_p_hat": float(p.min())', '"min_p_hat": float(np.median(p))'),
+     ("spread-threshold", '"threshold": "none: no null', '"threshold": "k_cell: no null'),
+     # --- labels
+-    ("label-under-covers", 'return f"IBU{k} UNDER-COVERS UNDER OMNIFOLD\'S C_T\' ({APPROX})"',
+-     'return f"IBU{k} COVERS UNDER OMNIFOLD\'S C_T\' ({APPROX})"'),
++    ("label-under-covers", 'return f"IBU{k} UNDER-COVERS UNDER OMNIFOLD\'S C_T\\u2032 ({APPROX})"',
++     'return f"IBU{k} COVERS UNDER OMNIFOLD\'S C_T\\u2032 ({APPROX})"'),
++    ("label-ascii-prime", 'return f"IBU{k} UNDER-COVERS UNDER OMNIFOLD\'S C_T\\u2032 ({APPROX})"',
++     'return f"IBU{k} UNDER-COVERS UNDER OMNIFOLD\'S C_T\' ({APPROX})"'),
+     ("label-weak-dropped", '+ (f"; weakened cells {weak}" if weak else "")', '+ ""'),
+     ("label-invalid-default", '    return "INVALID"\n\n\ndef side_by_side', '    return "COVERS"\n\n\ndef side_by_side'),
+     # --- the tune core: controls
+@@ -73,17 +76,23 @@
+     ("ibu-before-controls", '    per = {"OF": r_of}\n', '    per = {"OF": r_of, "early": run(x_true + np.asarray(I["E_ibu10"]))[1]}\n'),
+     ("delta-old-blocks", "    D = deltas(B)\n", "    D = deltas(Bo) * 1.0001\n"),
+     # --- the I/O
+-    ("write-allow-nonfinite", "    if not finite(rec):", "    if False:"),
+-    ("finite-ignores-lists", "    if isinstance(o, (list, tuple)):\n        return all(finite(v) for v in o)",
+-     "    if isinstance(o, (list, tuple)):\n        return True"),
+     ("write-rc", 'return 0 if rec.get("status") == "OK" else 8', 'return 0'),
++    ("write-allow-nan", 'text = json.dumps(rec, indent=1, allow_nan=False) + "\\n"     # refuses', 'text = json.dumps(rec, indent=1, allow_nan=True) + "\\n"     # refuses'),
+     ("threads-not-checked", 'if any(rec["threads"][k] != "1" for k in rec["threads"]):', 'if False:'),
+     ("pinned-not-checked", "    if sha(b) != want:\n        raise Stop", "    if False:\n        raise Stop"),
+     ("grade-exact-fallback", '    raise Stop("C-G7: GRADE_EXACT not found in g2r_readout.py")', '    return ()'),
+-    ("copy-no-before-check", "        if before != want:", "        if False:"),
+-    ("copy-no-after-check", "        if after != want or copied != want:", "        if False:"),
+-    ("copy-overwrite", "        if d_.exists() or d_.is_symlink():", "        if False:"),
+     ("main-stopped-ok", 'rec["status"] = "OK" if not stopped else "STOP"', 'rec["status"] = "OK"'),
++    # --- after the Grok read: the Cholesky tolerance, the catches, finite, fd_1b_mc's pin
++    ("chol-tol-dropped", 'g = cs.score(E, C, null, T, flat, weak, [], chol_tol=chol["tol"])',
++     'g = cs.score(E, C, null, T, flat, weak, [])'),
++    ("tune-core-reraises", '        return _tune(T, d, mods, grade_exact, ctl)\n    except Exception as e:',
++     '        return _tune(T, d, mods, grade_exact, ctl)\n    except Stop as e:'),
++    ("invalid-drops-controls", '"why": f"{type(e).__name__}: {e}", "controls": ctl,', '"why": f"{type(e).__name__}: {e}",'),
++    ("status-ok-missing", '    return {"status": "OK", "controls": ctl,', '    return {"controls": ctl,'),
++    ("main-ignores-invalid", '        if rec["tunes"][T].get("status") != "OK":\n            stopped.append(T)',
++     '        if False:\n            stopped.append(T)'),
++    ("write-typeerror-uncaught", '    except (TypeError, ValueError) as e:', '    except ValueError as e:'),
++    ("mc-not-pathchecked", '    for mod in (c, crd, cr, cs, nl, mc):', '    for mod in (c, crd, cr, cs, nl):'),
+ ]
+ 
+ 
+@@ -94,7 +103,7 @@
+         env["IBUCOV_REPO"] = os.environ["IBUCOV_REPO"]
+     else:
+         env["IBUCOV_REPO"] = os.path.abspath(os.path.join(HERE, *[".."] * 7))
+-    cmd = [sys.executable, "-I", "-B", "-W", "ignore", "test_ibucov_p.py", "-f"]
++    cmd = [sys.executable, "-I", "-B", "-W", "ignore", "test_ibucov_p.py", "-f", "Core", "Pieces", "Cli"]
+     return subprocess.run(cmd, cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+ 
+ 
