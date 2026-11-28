@@ -4659,6 +4659,7 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/fetch
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/fetch/run1/verify.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/fetch/test_nw_fetch.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs/MEFHC_5iter_pull_full.pdf	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs/MEFHC_5iter_xsec_paper_pt_slices.pdf	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs/MEFHC_5iter_xsec_paper_pz_slices.pdf	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs/MEFHC_5iter_xsec_proj_pt.pdf	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs/MEFHC_5iter_xsec_proj_pz.pdf	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -4690,6 +4691,12 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/nw0-steps.log	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/nw1-inputs-check.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/nw1-steps.log	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/pts0-inputs.sha256	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/pts0-steps.log	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/pts0-strip.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/pts1-inputs.sha256	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/pts1-steps.log	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/runs/pts1-strip.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/checks.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/compare_captures.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/equal_mod_date.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -4698,6 +4705,7 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/pdf_text_overlaps.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/run_eavail.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/run_negweight.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/run_ptslices.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/tools/run_tension_c.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figpass-20261119/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figpass-20261119/boxes.tsv	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

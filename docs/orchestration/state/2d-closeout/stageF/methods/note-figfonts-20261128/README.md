@@ -11,6 +11,7 @@ fetch"). Presentation only: every plotted array of every figure here is equal to
 | (a)+(c) | `tension_spectrum`, `tension_chi2_map` | TrueType fonts; text at 8.0 pt (ticks) and 8.5 pt (labels) printed, from 5.5 and 6.5 pt; canvas 3.185 × 3.4 in (was × 2.6) |
 | (b) | `eavail_marginal_vs_paper_pull_full` | the note's serif fonts (DejaVu Serif, Computer Modern mathtext), from DejaVu Sans and Sans Mono; the heat map's axis and tick labels in GeV/c, as Fig. 3 prints them (Joseph 2026-11-28, "we should match them") |
 | (b) | `negweight_ratio_2d` | `--print-style`: serif fonts, math axis labels, drawn at its 0.7 \textwidth slot |
+| (a), after #1448 | `MEFHC_5iter_xsec_paper_pt_slices` | TrueType fonts, on the readability pass's four-column figure (#1448); its install line, which `make_figures.sh` lacked (it put the three-column file back), is added |
 | F1 | `control_plots`, `mode_decomp_mec_eavail_central` | none: install lines for the files 430b42db2 installed, which `make_figures.sh` did not pin |
 
 Code: `2d-unfolding/restyle_2026_10.py` (`PRINT_FONT` gains `"pdf.fonttype": 42`, the key `note_print_style.PRINT_RC`
@@ -22,8 +23,8 @@ and lists TeX's own sans, the director's ruling of 2026-11-28; tests in `test_fr
 `install_current_fig` block from [`figs/`](figs/), `figs/SHA256SUMS`; a `layered (2026-11-28)` comment on each line it
 supersedes; the negweight run line gains `--print-style`).
 
-**Not here.** `MEFHC_5iter_xsec_paper_pt_slices.pdf` (the readability pass redraws it; this record will take its recipe
-from that merge). `fd_g_fig_modes.pdf` (deferred by Joseph). The STIX ∥ glyph, bold weights and true Computer Modern
+**Not here.** `fd_g_fig_modes.pdf` (deferred by Joseph). `fived16_correlations.pdf`, which the readability pass added,
+is unchanged. The STIX ∥ glyph, bold weights and true Computer Modern
 text are out of scope. `proj_pt` needed no size change: it already prints at 7.9 pt (ticks) and 8.4 pt (labels); a
 pdfminer per-glyph median of 5.5 pt, read from its mathtext y label, had suggested otherwise.
 
@@ -66,32 +67,47 @@ Inputs: `er.root` 5171c7b8 (`ibu-chi2-20261123/tier1/units/e/`), the ancillary f
     other sizes and labels. The figure stays on our pT edges (KNOWN_ISSUES 103 is unchanged).
 - **(b) negweight:** [`tools/run_negweight.sh`](tools/run_negweight.sh) `<W> <0|1> <inputs dir> <FR>`:
   `plot_negweight_ratio.py` (make_figures.sh's run line) without and with `--print-style`.
+- **pt_slices, after the readability merge:** [`tools/run_ptslices.sh`](tools/run_ptslices.sh) `<W> <er.root> <FR>`
+  (sha 27aa4b1f, the director's GO). This is the readability pass's own render of the file it installed, 9f1004b7 at
+  3955936fd, as journal-editor quoted it from that pass's log (`readability-packet-20261127/batchB-log.txt` 294ae1f1,
+  lines 6672-6685; BATCH-B-REPORT.md 1d2ccfc1, "Unit 20 resumed"). That is regenA4's slices flags with `--pt-ncols 4`
+  for `--pt-ncols 3`, with PYTHONPATH set to note-figpass-20261119/tools and SOURCE_DATE_EPOCH=0, then `strip_stamp.py`.
+  Arm 0: W = a detached worktree at b9d49379 (main with #1448, PRINT_FONT without the key). Arm 1: W = this branch.
+  regenA4_run.sh itself still passes `--pt-ncols 3`, and no line of `make_figures.sh` on main pinned 9f1004b7: its
+  last pt_slices line installed the three-column 846be3bd. This record's install line closes that gap.
 
 The installed files are arm 1's (arm c's for the two tension figures): [`figs/`](figs/), `figs/SHA256SUMS`.
 
-## Checks ([`runs/CHECKS.txt`](runs/CHECKS.txt), `python3 tools/checks.py <arms root> <W> 02ae86003006`: CHECKS :: PASS)
+## Checks ([`runs/CHECKS.txt`](runs/CHECKS.txt), `python3 tools/checks.py <arms root> <W> 02ae86003006 b9d49379`: CHECKS :: PASS, 48 ok)
 
 - **Arm 0 reproduces the installed file.** (a): all 8 EQUAL-MOD-DATE ([`tools/equal_mod_date.py`](tools/equal_mod_date.py):
   every byte equal once the creation date, the xref offsets and the trailer /ID are masked; bytes_but_date.py needs
   equal lengths, and a file saved under SOURCE_DATE_EPOCH=0 has a 6-byte shorter date). eavail: EQUAL-MOD-DATE.
+  pt_slices: arm 0 is byte-equal to 9f1004b7 (sha256 9f1004b73bcc…), the readability pass's installed file.
   negweight: the same words and page size; the July file (4e8033eef, no reproduction record) is not byte-equal, its
   colour bar sitting about 1.8 pt to the right.
 - **The data are unchanged.** [`tools/compare_captures.py`](tools/compare_captures.py) on capture_palette.py's records:
   every drawn array (key, dtype, shape, bytes) and the artist index (data, colours, styles) equal between the arms;
-  for (a) the texts (strings and sizes) too; for (c) the strings. String changes, each listed in full by checks.py:
+  for (a) and pt_slices the texts (strings and sizes) too; for (c) the strings. pt_slices: 882 arrays, 210 index
+  entries, data sha256 fa137243, the 882 arrays the readability pass reports bitwise unchanged. String changes, each listed in full by checks.py:
   negweight, the two axis labels; eavail, the heat map's two axis labels ("$p_T$ bin" → "$p_T$ (GeV/c)", "$p_\parallel$
   bin" → "$p_\parallel$ (GeV/c)") and its tick labels (0, 2, …, 14 and 0, 2, …, 16 → 0, 0.4, 1, 4.5 and 1.5, 2.5, 3.5,
   4.5, 6, 8, 10, 20, 60), and the statistics box's "rms =0.83" → "rms=0.83", nothing else. The data hash of pull_full, f8c0ed07, is the one FIGS-REPORT-20261127.txt records.
 - **Printed values.** eavail: χ²/ndf 4.981 and mean / rms 0.159 / 0.828 in both arms. negweight: from the plotted
   array, median 1.000, RMS 1.4 %, worst −12.6 %, equal to `\nwMedianBin`, `\nwRmsBin`, `\nwWorstBin` (values.tex).
-- **Fonts.** Every new file embeds only CID TrueType fonts, none sans. In the note built from this tree (build_all rc 0),
-  of the 26 figures main_note.fls reads only `MEFHC_5iter_xsec_paper_pt_slices.pdf` still has Type 3, and none has sans.
+- **Fonts.** Every new file embeds only CID TrueType fonts, none sans. In the note built from this tree after the
+  readability merge (build_all rc 0, main_note.pdf 6586b9ff, 68 pp), none of the 27 figures main_note.fls reads embeds a
+  Type 3 or a sans font (pdffonts).
 - **freeze_checks check 5** ([`runs/freeze-fonts.txt`](runs/freeze-fonts.txt), `--only 5`, on main's build at 02ae8600
-  and on this branch's): main's check fails on both (CMSS8, the `^{\mathsf T}` transpose in the prose's math, on 13
-  pages, and the two missing labels fig:eff, fig:calibration); this branch's check fails on main's build on exactly the
+  and on this branch's at its readability merge): main's check fails on both (CMSS8, the `^{\mathsf T}` transpose in the
+  prose's math, on 13 and 12 pages, and the two missing labels fig:eff, fig:calibration); this branch's check fails on main's build on exactly the
   two sans figures (p.42 negweight, p.58 eavail) and passes on this branch's, listing the CMSS8 pages.
 - **Overlaps.** [`tools/pdf_text_overlaps.py`](tools/pdf_text_overlaps.py) on the saved files: 0 for the (c) and (b)
-  figures. (capture_palette.py's text_overlaps reads positions from the draw before layout_lib's resize, and reports
+  figures. pt_slices: exactly 14 pairs, each panel's ×10^n multiplier with the χ²/n line beneath it. pdftotext's
+  TrueType word boxes span the fonts' ascent and descent, so the multiplier's superscript box reaches 3.1 pt into that
+  line. The glyphs do not touch: the 300 dpi renders of the two arms differ only at glyph edges (38968 pixels differ
+  by more than 64 of 255, against 39176 for pz_slices' arms). checks.py lists the 14 pairs exactly, so any other pair
+  fails. Arm 0's Type 3 text gives pdftotext no reliable boxes (175 pairs on arm 0, none of them real). (capture_palette.py's text_overlaps reads positions from the draw before layout_lib's resize, and reports
   three for the spectrum's legend, which the saved file shows clear of the tick labels.)
 - **Tests.** test_note_print_style.py 6 passed; 2d-unfolding/tests/test_published_axis_widths.py 54 OK under the figenv
   ROOT python (`python3 -m unittest`; bare pytest skips every test without PyROOT).

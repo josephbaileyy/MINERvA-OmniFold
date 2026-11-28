@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """checks.py: every check of note-figfonts-20261128, rerun from the arms' scratch directories (README.md, "Checks").
 
-usage: python3 checks.py <runs root R> <worktree W> <base commit> > runs/CHECKS.txt
+usage: python3 checks.py <runs root R> <worktree W> <base commit> <readability merge> > runs/CHECKS.txt
 
 R holds the arms (README.md, "Arms"): arm0, arm1 (regenA4_run.sh before and after the PRINT_FONT change), armc
-(run_tension_c.sh), eav0 (run_eavail.sh f17 0), eav1 (run_eavail.sh main 1), nw0, nw1 (run_negweight.sh PRINT_STYLE=0/1).
+(run_tension_c.sh), eav0 (run_eavail.sh f17 0), eav1 (run_eavail.sh main 1), nw0, nw1 (run_negweight.sh PRINT_STYLE=0/1),
+pts0, pts1 (run_ptslices.sh at <readability merge> and at this branch).
 W is a worktree of the repository; the files installed before this record are read from <base commit> (02ae86003006,
-the branch's base) with git show. values.tex is read from W. Needs numpy (capture npz) and poppler (pdffonts,
+the branch's base) with git show; the four-column pt_slices from <readability merge> (b9d49379, #1448). values.tex is read from W. Needs numpy (capture npz) and poppler (pdffonts,
 pdftotext). Ends with CHECKS :: PASS or FAIL; exit 1 on FAIL.
 """
 import collections
@@ -21,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-R, W, BASE = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+R, W, BASE, PTBASE = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
 F = Path(tempfile.mkdtemp(prefix="figfonts-base-"))   # the figures as installed at BASE
 for _n in ["MEFHC_5iter_xsec_proj_pt", "MEFHC_5iter_xsec_proj_pz", "MEFHC_5iter_pull_full", "MEFHC_5iter_xsec_paper_pt_slices",
            "MEFHC_5iter_xsec_paper_pz_slices", "tension_spectrum", "tension_chi2_map", "tension_mode_maps",
@@ -151,6 +152,34 @@ check("nw1 fonts: no sans, no Type 3", all("Sans" not in f and t == "CID TrueTyp
       ", ".join(f"{f} {t}" for f, t in ft))
 rc, out = tool("pdf_text_overlaps.py", R / "nw1/o" / f"{n}.pdf")
 check("nw1 overlaps (saved file)", rc == 0, out)
+
+print("== pt_slices, four columns (run_ptslices.sh): arm 0 at the readability merge against its installed file, arm 1 against arm 0")
+n = "MEFHC_5iter_xsec_paper_pt_slices"
+PT = Path(tempfile.mkdtemp(prefix="figfonts-pt-")) / f"{n}.pdf"
+PT.write_bytes(subprocess.run(["git", "-C", str(W), "show", f"{PTBASE}:docs/analysis-note/figures/{n}.pdf"],
+                              capture_output=True, check=True).stdout)
+print(f"# readability merge {PTBASE} ({subprocess.run(['git', '-C', str(W), 'rev-parse', PTBASE], capture_output=True, text=True).stdout.strip()})")
+rc, out = tool("equal_mod_date.py", R / "pts0/sl/strip" / f"{n}.pdf", PT)
+check(f"pts0 {n}", rc == 0, out)
+rc, out = tool("compare_captures.py", "--texts", R / "pts0/cap/sl", R / "pts1/cap/sl", f"{n}.pdf")
+check(f"pts1 {n}", rc == 0, out)
+ft = fonts(R / "pts1/sl/strip" / f"{n}.pdf")
+check(f"pts1 {n} fonts: no sans, no Type 3", bool(ft) and all("Sans" not in f and t == "CID TrueType" for f, t in ft),
+      ", ".join(f"{f} {t}" for f, t in ft))
+# The saved file's word boxes: the only intersecting pairs are each panel's power-of-ten multiplier and the chi2/n line
+# beneath it. pdftotext's TrueType boxes span the font's ascent and descent (the multiplier's superscript box reaches
+# 3.1 pt into the line below); the glyphs do not touch (review PNGs), and arm 0 draws them at the same positions (texts
+# compared above). The pairs are listed here exactly; any other pair, or a missing one, fails.
+sys.path.insert(0, str(HERE))
+import pdf_text_overlaps  # noqa: E402
+w = pdf_text_overlaps.words(str(R / "pts1/sl/strip" / f"{n}.pdf"))
+hits = sorted((a[0], b[0]) for i, a in enumerate(w) for b in w[i + 1:]
+              if min(a[3], b[3]) - max(a[1], b[1]) > 0.5 and min(a[4], b[4]) - max(a[2], b[2]) > 0.5)
+WANT = sorted(("\xa310", c) for c in ["3785:0=16", "4840:5=16", "43400:5=14", "17151:3=11", "19383:3=13", "2847:1=8",
+                                     "30062:9=15", "18265:8=16", "23843:0=16", "3063:8=16", "3727:0=16", "2835:2=16",
+                                     "3183:1=16", "2177:2=16"])
+check(f"pts1 {n} overlaps (saved file): only the 14 multiplier / chi2 font-box pairs", hits == WANT,
+      f"{len(hits)} pairs" + ("" if hits == WANT else f", unexpected {sorted(set(hits) - set(WANT))}, missing {sorted(set(WANT) - set(hits))}"))
 
 print(f"CHECKS :: {'PASS' if not FAIL else 'FAIL'}" + (f" ({len(FAIL)}: {FAIL})" if FAIL else ""))
 sys.exit(1 if FAIL else 0)

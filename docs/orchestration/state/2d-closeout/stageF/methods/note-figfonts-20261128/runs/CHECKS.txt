@@ -1,4 +1,4 @@
-# base 02ae86003006 (02ae86003006bcaf50c1f509b45d84256bc17d81)
+# base 02ae86003006bcaf50c1f509b45d84256bc17d81 (02ae86003006bcaf50c1f509b45d84256bc17d81)
 == (a) arm 0 (regenA4_run.sh at W, PRINT_FONT unchanged) against the installed file, date masked
   ok   arm0 MEFHC_5iter_xsec_proj_pt: EQUAL-MOD-DATE MEFHC_5iter_xsec_proj_pt.pdf: lengths 27987 27987
   ok   arm0 MEFHC_5iter_xsec_proj_pz: EQUAL-MOD-DATE MEFHC_5iter_xsec_proj_pz.pdf: lengths 33810 33804
@@ -49,4 +49,10 @@
   ok   nw1 plotted ratio against values.tex: 178 bins; from the plot {'nwMedianBin': '1.000', 'nwRmsBin': '1.4', 'nwWorstBin': '-12.6'}; values.tex {'nwMedianBin': '1.000', 'nwRmsBin': '1.4', 'nwWorstBin': '-12.6'}
   ok   nw1 fonts: no sans, no Type 3: DejaVuSerif CID TrueType, STIXGeneral-Regular CID TrueType, Cmmi10 CID TrueType
   ok   nw1 overlaps (saved file): negweight_ratio_2d.pdf: 34 words, 0 overlapping pairs []
+== pt_slices, four columns (run_ptslices.sh): arm 0 at the readability merge against its installed file, arm 1 against arm 0
+# readability merge b9d49379de3b7055d9e44a75fd039a57242d1804 (b9d49379de3b7055d9e44a75fd039a57242d1804)
+  ok   pts0 MEFHC_5iter_xsec_paper_pt_slices: EQUAL-MOD-DATE MEFHC_5iter_xsec_paper_pt_slices.pdf: lengths 105790 105790
+  ok   pts1 MEFHC_5iter_xsec_paper_pt_slices: EQUAL MEFHC_5iter_xsec_paper_pt_slices.pdf: 882 arrays, 210 index entries; data sha256 fa137243293a780573991d9442d18fd4e6fa2a8b2020716ae286c1915f5300df
+  ok   pts1 MEFHC_5iter_xsec_paper_pt_slices fonts: no sans, no Type 3: DejaVuSerif CID TrueType, Cmmi10 CID TrueType, Cmr10 CID TrueType, STIXGeneral-Regular CID TrueType, Cmsy10 CID TrueType
+  ok   pts1 MEFHC_5iter_xsec_paper_pt_slices overlaps (saved file): only the 14 multiplier / chi2 font-box pairs: 14 pairs
 CHECKS :: PASS

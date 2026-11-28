@@ -580,6 +580,7 @@ install_regena4_fig tension_mode_maps.pdf                  e      fe405d2fcab8f5
 
 # MINERvA Tune v1 labels on the current figure recipes. See note-tune-v1-legends-20261126/README.md.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-tune-v1-legends-20261126/figs"
+# layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (046b39db39f4de3a...), the readability pass's four-column figure (#1448), with TrueType fonts
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     846be3bd1647c14b5cb525626e129aa6753c03547681f432842c8b55afdadc5f
 # layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (c7c160407ba36202...), the figure with TrueType fonts
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     4e9560615d51839562cdf65e1399467110db220435cebe5c4fd1256a8cee8cf2
@@ -605,7 +606,9 @@ install_current_fig fived16_genresidual.pdf                 4400bd70a3454b23d28e
 # last two sans-serif figures (eavail marginal, negative-weight ratio) in the note's serif fonts. Presentation only:
 # every plotted array is equal to its unchanged recipe's. Also pins control_plots and mode_decomp_mec_eavail_central
 # as 430b42db2 installed them, which no line here did. Record: note-figfonts-20261128/README.md (recipes, checks).
-# MEFHC_5iter_xsec_paper_pt_slices.pdf is not here: the readability pass redraws it.
+# MEFHC_5iter_xsec_paper_pt_slices.pdf: the readability pass's four-column figure (#1448, 3955936fd installed it as
+# 9f1004b7 with no line here, so this script put the three-column 846be3bd back), from that pass's own command
+# (tools/run_ptslices.sh), with TrueType fonts.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs"
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            711e2e439f0ca8e753819ba3ee23436c7f7b4b8ad9a44606898b876d02df412f
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            44c6ee4e61a1455212dca13effea56578ffa4241c80abf17960d34ff9e4e0aac
@@ -618,6 +621,7 @@ install_current_fig eavail_marginal_vs_paper_pull_full.pdf  e0de179e4cfc4e057e64
 install_current_fig negweight_ratio_2d.pdf                  32e9d2bd599e7200ccf0ae339918906f104b4fccd2743af92f23776b7e07c8c1
 install_current_fig control_plots.pdf                       2c2ae1cc41b90f1d188039ed0d4312e0a37b0f712803dfb07023495a6c89cc1c
 install_current_fig mode_decomp_mec_eavail_central.pdf      fd05d1f082cb215e2c5a7e16da271a5adc8c561f6d783dfe022f7b6c3eb3caaa
+install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf    046b39db39f4de3a34027cf7d27d90a042a0bcd4054a01ca8017d951b1025653
 
 echo
 echo "== paper-only vector crops =="
