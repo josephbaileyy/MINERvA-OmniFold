@@ -1,0 +1,51 @@
+I'll review the declaration read-only against the cited COV2D, G2R, and IBUB sources, checking each claim at file and line.
+
+The declaration is in hand. Next I’ll check its block recipe, seam, and input table against the COV2D, G2R, and IBUB sources.
+
+The block arithmetic is in view. I’ll now check the seam, C08’s definition, the null matcher, and the protected-input list.
+
+The declaration is not ready to merge. The block count, the replica seeds, the miss-map split, and the price total check out. Four items would make the covariance or the comparison mean something other than what the text says.
+
+## BLOCKER
+
+**1. X01 is not the operation C_T′ uses, and the stated product is the wrong array.** The declaration says Muon_Energy_MINOS is "IBU's two MINOS lateral vectors times `minos_rescaled.npz`'s `scale`" (`IBUCOV-F-DECLARATION.md:105-106`). C_T′ does not recompute X01. It reuses the committed `minos_x` and `C_lat` (`2d-unfolding/cov2d/g2r/g2r.py:239-245`). The original construction is `re2c_rollup.x01` (`2d-unfolding/cov2d/cov2d_readout.py:419-423`): multiply the full `hXSec2D` by a per-p_T scale, then mask to the 205 reported cells (`2d-unfolding/re2/partc/re2c_rollup.py:235-253`). The stored scale is only the check target (`:251-252`). A 205-vector times that scale is a different matrix. `check_matched` still passes, because the laws use the same wrong `minos_x`. The pilot unfolds only `Muon_Energy_MINOS_0` and never builds `minos_x`.
+
+Fix: take `w_flux` from `blocks_g2r_<T>.npz` (`g2r.py:259` already stores it) and build `minos_x` by applying that per-p_T scale to each MINOS unit's full `hXSec2D`, then masking with `rep`. Keep `x01`'s check that the output `hFlux_pt` matches the CV flux.
+
+**2. The Flux weights have no source, and the "constraint is not read" line is only true of the units.** `universe_block` weights Flux by `w` (`re2c_rollup.py:256-263`). The rollup's `flux_weights` opens twelve playlist MC files, twelve playlist data files, and the NuE constraint (`re2c_rollup.py:203-226`), whose path is the protected file at `production-config.ready.json:8` (`build_repair.py:65-66`). The declaration says that file is not read because no unit imports it (`IBUCOV-F-DECLARATION.md:245`). The readout is the reader. `w_flux` is never named. Input 13 limits `blocks_g2r_<T>.npz` to `N_spread^OF` and C-OF-S (`:247`), but that file also holds `w_flux`, `rep`, and `x_R` (`g2r.py:254-261`).
+
+Fix: state that IBU's assembly reads `w_flux` and `rep` from the local `blocks_g2r_<T>.npz`, and that `flux_weights()` is not called. Add the protected playlist files and `vl175_build_json` to the table if any call to `flux_weights` or `x01` remains.
+
+## MAJOR
+
+**3. Grade S is a new test. C-OF-S does not check it.** Zeroing `C_model_abs` and replacing `C_T` by `C_T − C_model_abs`, with the same bands, is a matched null: `null_at_T` puts `C_model_abs` only in the Gaussian (`cov2d_null.py:55-56`), and `check_matched` requires laws + Gaussian = `C_T` to 1e-12 (`fd_1b_null.py:83-88`). `Discrete.cov` matches `wcov` (`build_repair.py:127-132`, `fd_1b_null.py:66-80`). Subtract the same array from both sides. Build that subtraction before the key is zeroed, and drop `C_T_minus` from the spread dict so the leave-out-MEC branch (`cov2d_null.py:61-65`) does not run on a half-updated dict.
+
+That null is not the committed spread-alone readout. `cov2d_readouts.spread_alone` is the marginal fraction inside `sqrt(diag(C_T − C_model_abs))` (`cov2d_readouts.py:43-48`). IBUCOV-P says no null and no threshold exist for that matrix (`IBUCOV-P-DECLARATION.md:111-116`). C-OF-S reproduces `score_g2r_<T>.json`'s `readouts.spread_alone` (`IBUCOV-F-DECLARATION.md:219`), which can pass while the new joint grade is wrong. Grading OmniFold this way is legitimate only as a new grade, fixed here, on the committed errors. It is computable before any IBU unit runs.
+
+Fix: name the new grade apart from `spread_alone`, say it supersedes P's "no null" sentence for this study, and add a control that `score` on the reduced OmniFold matrix reproduces a hash frozen in this declaration.
+
+**4. The comparison can give a scientific reading on a failed or cell-only result.** `grade` sets `UNDER-COVERS` when any cell flag or the joint flag is set (`fd_1b_mc.py:693`). `cov2d_score.score` then overwrites the verdict to `INVALID` and leaves `joint_flag` in place (`cov2d_score.py:94-96`). The three readings key only on `joint_flag` (`IBUCOV-F-DECLARATION.md:150-156`), so an INVALID tune can still read "ALSO SEEN WITH IBU", and an IBU result whose verdict is `UNDER-COVERS` on cells alone can read "SEEN WITH OMNIFOLD, NOT WITH IBU".
+
+Fix: emit a reading only when both tunes' grade-S labels are non-INVALID. For "NOT WITH IBU", require IBU10's verdict `COVERS`, not merely an unset joint flag. Keep cell flags in the printed label.
+
+**5. The seam can run the three modes, and IBUB will refuse the universe rows.** `cov2d_jobs.argv` is the right argv (`cov2d_jobs.py:46-59`): central and replica use `$CV`, universe uses `$UNI` plus `$FLUXU`, lateral uses `$ACT/<basename>`, replica adds `--bootstrap-seed n --bootstrap-streams three` with `--seed 42`. G2R appends `--miss-map $MAP` only on universe rows (`g2r_jobs.py:64`, `:108-117`). The driver accepts `--data-file` with all three (`re2_driver.py:1667`, `:1821-1832`), and the IBU patch replaces the single `omnifold()` call after that swap, the bootstrap, and the miss-map (`ref_c2c1.py:380-393`, `re2_driver.py:2356`). `g2r_forbidden_options` is only `--miss-map` (`ibub/config.json:12-14`). `ibub_unit.g2r_check` refuses it before the driver (`ibub_unit.py:208-212`), so the 600 committed toys have no miss-map. That matches G2R: the toys stay CV unfolds, and only the universe block carries the map (`COV2D-G2R-DECLARATION.md:81-86`, `:119-123`).
+
+Two gaps. IBUB calls `run_driver(..., staging=staging_root)`, and that guard allows ROOT reads only under the staging root (`ibub_unit.py:408-409`, `ref_c2c1.py:407-408`). The miss-map refuses any omnifile whose realpath or size differs from the map (`re2_driver.py:1429-1432`), so `$UNI` cannot be a copy and cannot sit outside the guard. The pilot's MaRES:0 is the first time this is tried. The pilot also omits the one new flag: C08's `--seed` replacement. `argv("replica")` already contains `--seed 42` (`cov2d_jobs.py:35`, `:56`). The refiner uses `random_state = seed + 3` (`re2_driver.py:2275-2276`). A stuck `--seed 42` makes the four extra columns copies of replicas 1–20, C08 comes out ~0, and `check_matched` still passes.
+
+Fix: state the readable set as the staging root plus the original `$UNI`. Refuse `--miss-map` on every non-universe unit. Add one pilot unit at `--seed 45`, `n = 1`, and require `re2Refinement` `random_state == 48`.
+
+**6. "Measured node-h per unit" is undefined, and the pilot confounds it.** The quoted rates are shared-node totals: 7.45 node-h / 602 units = 0.0124 (`receipts-ibub/connect/run-61924744/job-end/README.md:15-24`, 600 toys plus two ref lanes), and 217 s at 4 per node = 0.0151 (`IBUB-DECLARATION.md:315`). Rule 1 stops above 1.25 × the upper rate (`IBUCOV-F-DECLARATION.md:189-191`), which is 0.0189 for a central. Five units on four lanes (`:171-177`) put two units on one lane. Charging each unit its wall time, rather than its share of the node, trips rule 1 for a run that is as fast as IBUB.
+
+Fix: define node-h per unit as the pilot's exclusive node-hours times that kind's share of lane-seconds, divided by the number of units of that kind. Give each of the five kinds its own lane, or run them sequentially on one recorded node.
+
+## MINOR
+
+- `write_null` is called at `g2r_readout.py:143`, after the record is built at `:140-141`. The citation `:128-142` stops one line early. The order, write then `score` at `:146`, is right.
+- The per-tune row prints 8.1–17.2. The rounded pieces 4.7+3.2+0.3 add to 8.2. The unrounded sum is 8.12, and 1.5 × 34.3 + 0.5 = 52.0. The cap 56.4 is b1's hold (`CENTER2D-NOISE-DECLARATION.md:436`), under b1's own cap of 60 (`:446`).
+- `argv("lateral", ..., extra)` puts `extra` under `$ACT/` (`cov2d_jobs.py:54`). Bind `$ACT` to this campaign's copies and pass basenames.
+- `cov2d_blocks.c_model` reads with `os.O_NOATIME` (`cov2d_blocks.py:65`). Name the analysis host as a Linux login node.
+- The text says it was read at origin/main `0db5dd28`. That commit is this worktree's HEAD. origin/main is now `87028fca` (PR #1459). The cited paths are unchanged between them.
+
+## What checked
+
+566 = 1 + 175 + 10 + 300 + 80, and 1,132 is twice that (`cov2d.py:32-42`: 38 bands, 175 universes, 5 laterals). C08's seeds are `[42, 45, 48, 51, 54]`, the seed-42 column is replicas 1–20, and the block is `np.cov` of the five per-seed means (`re2c_rollup.py:34-36`, `:101`, `:513-518`). Replica seeds are `n = 1..300` with three streams. Realization seeds are 5,721,000 and 5,731,000 (`cov2d.py:47`). The null default is 2,000,000 draws at 5,742,000 (`cov2d.py:48`, `fd_1b_null.py:47`). The quoted shas for the jobs, blocks, null, score, `ref_c2c1.py`, errors npz, map, both realizations, `$UNI`, `$MC`, `$CV`, `$FLUXU`, and the RooUnfold library match the current bytes or the committed receipts. The 36 protected paths are exactly the list in `production-config.ready.json:7-44`, and rows 1–10 of the input table are marked correctly. The driver opens `$CV` or `$UNI` or the lateral, `$MC`, `--data-file`, `$FLUXU` for Flux universes, and `$MAP` for universes (`re2_driver.py:1814-1901`, `:1942`). K is not chosen after the fact, and grade F does not decide the comparison.
