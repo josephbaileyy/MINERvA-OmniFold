@@ -96,9 +96,12 @@ Per cell c ∈ R00–R15 and jitter j ∈ {1, 2}:
   51-jitter SD (on pseudo-data) is the spread estimate.
 - **The jitters perturb stored inputs** by up to half a float32 ulp, with fine-bin membership fixed (A3's
   construction). They are not every source of numerical noise.
-- **σ_tot is not coverage-validated.** It is the reported total σ, and the 16-cell totals' coverage is not validated
-  (the note's Limitations). A small ratio says the shift is small against the quoted σ, not that the σ is right.
-  <!-- absence-ok: restates the note's own Limitations ("The sixteen-cell result also has total uncertainties, whose coverage is not validated"), not a new absence claim -->
+- **σ_tot is not coverage-validated.** It is the reported total σ. The note's tests of the 16-cell intervals
+  (`sec5_multidim.tex:119-122` at b2d46f6d) "document an interval shortfall without calibrating coverage", call the
+  inflated-covariance check "a consistency check, not a coverage test", and state that an end-to-end test "would also
+  need to draw the response and run-period variations". A small ratio says the shift is small against the quoted σ,
+  not that the σ is right.
+  <!-- absence-ok: restates the note's own sec5_multidim.tex:119-122 at b2d46f6d (quoted), not a new absence claim -->
 - **σ_data comes from 100 refit-per-replica data bootstraps,** as A3's.
 
 ## 5. The run and the bytes
