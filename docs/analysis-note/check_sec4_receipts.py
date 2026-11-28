@@ -1010,8 +1010,11 @@ def _five_times(s: dict[str, str]) -> bool:  # R04 is the low-recoil cell and ab
     return _sel(s, "R04", LOW_PT, HIGH_PZ, LOW_RECOIL) and len(q) == 4 and 4.5 <= _f(s, "R04") / max(rest) <= 5.5
 
 
-def _r14_most(s: dict[str, str]) -> bool:
-    return _sel(s, "R14", HIGH_PT, HIGH_PZ, HIGH_Q3_W) and max(CELLS16, key=lambda k: _f(s, k)) == "R14"
+def _r14_most(s: dict[str, str]) -> bool:  # R14 the largest, R07 the smallest, and each muon quadrant holds four cells
+    quads = [_quadrant(s, a, b) for a in (LOW_PT, HIGH_PT) for b in (LOW_PZ, HIGH_PZ)]
+    return (_sel(s, "R14", HIGH_PT, HIGH_PZ, HIGH_Q3_W) and max(CELLS16, key=lambda k: _f(s, k)) == "R14"
+            and min(CELLS16, key=lambda k: _f(s, k)) == "R07" and sorted(sum(quads, [])) == CELLS16
+            and all(len(q) == 4 for q in quads))
 
 
 def _lowstab_selection(s: dict[str, str]) -> bool:  # three at low W, plus the one at any W in the high-pT, high-p_par quadrant
@@ -1108,15 +1111,98 @@ def _ibu_mse(s: dict[str, str]) -> bool:
             and _lr(s, "ibumse-mse-pct") == str(round(100 * (max(mse) - 1))))
 
 
+
+# App. C's run-period sentence (Joseph 2026-11-28, via the director): RP-READOUT item 2 (#1468), rp_readout.json pinned by
+# its SHA256SUMS line, and the declaration pinned by the sha its readout prints. Groups A, B, C are the declaration's
+# sec. 0 groups (5B's PA, PB, PC), the note's early, middle and late (the Fig. runperiod-steps caption).
+RP_DIR = "rp-readout-20261128"
+RP_SHA = "0d267f0ee5504ce765a91b5c8cfcf2becf133a232b2ae772af579f003578bcde"
+RP_DECL_SHA = "30153c2a6c729e3bc9bbef6162beb9a1d58b9ab47d13b8609d887adda4353d34"
+RP_PERIODS = "measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json"
+RP_OVERRIDE = None  # the self-test plants an altered record here
+
+
+def rp_record():
+    if RP_OVERRIDE is not None:
+        return RP_OVERRIDE
+    raw, decl = (STATE / RP_DIR / "run/rp_readout.json").read_bytes(), (STATE / RP_DIR / "DECLARATION.md").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != RP_SHA or hashlib.sha256(decl).hexdigest() != RP_DECL_SHA:
+        return None
+    rec = json.loads(raw)
+    per = json.loads((STATE / RP_PERIODS).read_bytes())
+    if hashlib.sha256((STATE / RP_PERIODS).read_bytes()).hexdigest() != rec["operands_sha256"]["periods"]:
+        return None
+    return {"rec": rec, "decl": decl.decode(), "periods": per["constants"]["periods"]}
+
+
+RP_RATIOS = ("1.60", "1.40", "1.53")
+
+
+def _rp_groups(s: dict[str, str]) -> bool:
+    """Every item-2 control passed; A, B, C (early, middle, late) print as 1.60, 1.40, 1.53 at two decimals, each EXCESS
+    PRESENT with (R - 1)/sigma >= 3 (statistical errors only); the groups are 1A-1F, 1G 1L 1M, 1N-1P, and the note's
+    Fig. runperiod-steps caption names them early (1A--1F), middle (1G--1M) and late (1N--1P)."""
+    d = rp_record()
+    if d is None:
+        return False
+    try:
+        i2 = d["rec"]["item2"]
+        g = [i2["groups"][k] for k in "ABC"]
+        ok = (set(i2["controls_passed"]) == {"C2-POT", "C2-PL", "C2-MERGED", "C2-INDIV", "C2-README"}
+              and tuple(f"{x['R']:.2f}" for x in g) == RP_RATIOS
+              and all(x["class"] == "EXCESS PRESENT" and (x["R"] - 1) / x["sigma"] >= 3 and x["z_vs_1"] >= 3 for x in g))
+    except (KeyError, TypeError, ZeroDivisionError):
+        return False
+    return (ok and d["periods"] == {"PA": "1A-1F", "PB": "1G 1L 1M", "PC": "1N-1P"}
+            and "The three run-period groups are A = 1A–1F, B = 1G 1L 1M, C = 1N 1O 1P." in d["decl"]
+            and "Signs are `-` and `+` together" in d["decl"] and "\"High p∥\" means bands 2 and 3." in d["decl"]
+            and "early (1A--1F), middle (1G--1M), and late (1N--1P)" in s["sec3_twod.tex"])
+
+
+# Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
+# Fig. sixteen-cell-generator-residuals plots): every pooled high-pT margin (g - f)/f is negative for the three hydrocarbon
+# predictions, and "several cells by much less than the reported uncertainty" means at least three distinct high-pT cells
+# in which at least one of them is within half the reported per-cell sigma (|margin| < 0.5 sigma_rep).
+GENRESID_REL = "2d-closeout/stageF/methods/note-vffigs-20261126/figs/fived16_genresidual_values.json"
+GENRESID_SHA = "bb901af8109066f21c806992f9d32638db418c0ace42badd5d6f183257ed0176"
+GENRESID_OVERRIDE = None  # the self-test plants an altered record here
+HIGH_PT_CELLS = [f"R{i:02d}" for i in range(8, 16)]
+HYDROCARBON = ("genie_cv", "genie_mec", "mnvtune_v1")
+
+
+def genresid_record():
+    if GENRESID_OVERRIDE is not None:
+        return GENRESID_OVERRIDE
+    raw = (STATE / GENRESID_REL).read_bytes()
+    return json.loads(raw) if hashlib.sha256(raw).hexdigest() == GENRESID_SHA else None
+
+
+def _highpt_margins(s: dict[str, str]) -> bool:
+    d = genresid_record()
+    if d is None:
+        return False
+    try:
+        sig = d["relative_sigma_reported_pct"]
+        ser = {x["name"]: x["residual_pct"] for x in d["series"]}
+        m = {(p, c): ser[p][c] / sig[c] for p in HYDROCARBON for c in HIGH_PT_CELLS}
+        hi_pt = all(_sel(s, c, HIGH_PT) for c in HIGH_PT_CELLS) and not any(_sel(s, c, HIGH_PT) for c in CELLS16[:8])
+    except (KeyError, TypeError, ZeroDivisionError):
+        return False
+    close = {c for (p, c), r in m.items() if abs(r) < 0.5}
+    return (hi_pt and d["covariance"] == "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
+            and all(r < 0 for r in m.values()) and len(close) >= 3)
+
+
 READABILITY_CLAIMS = [
     ("cells: R00 and R01 hold most of the low-pT, low-p_par quadrant, about equally (f-R00..R03, Table 3 boxes)",
-     "sec5_multidim.tex", "most of the cross section lies about equally in two cells: low recoil (low $E_{\\mathrm{avail}}$ "
-     "and $q_3$, R00) and high momentum transfer with high hadronic mass (R01).", _about_equal_pair),
+     "sec5_multidim.tex", "At low $p_T$ and low $p_\\parallel$, it divides about equally between the low-recoil cell (R00) and "
+     "the cell with high momentum transfer and high mass (R01).", _about_equal_pair),
     ("cells: R04 about five times the next cell of the low-pT, high-p_par quadrant (f-R04..R07)", "sec5_multidim.tex",
-     "the low-recoil cell (R04) dominates, with about five times the cross section of the next cell.", _five_times),
-    ("cells: R14 contributes the most overall (f-R00..R15)", "sec5_multidim.tex",
-     "the cell with high momentum transfer and high hadronic mass at high $p_T$ and high $p_\\parallel$ (R14) "
-     "contributes the most.", _r14_most),
+     "the low-recoil cell (R04) has about five times the cross section of the next-largest cell.", _five_times),
+    ("cells: R14 the largest and R07 the smallest of the sixteen; four cells per muon quadrant (f-R00..R15, Table 3 boxes)",
+     "sec5_multidim.tex", "range from $\\fvval{f-R07}$ (R07) to $\\fvval{f-R14}$ (R14) in units of $\\fvval{f-unit}\\,\\mathrm{cm}^2$ "
+     "per nucleon. The largest cell, R14, has high momentum transfer and high hadronic mass at high $p_T$ and high "
+     "$p_\\parallel$.", _r14_most),
     ("cells: the four low-stability cells are the three high-E_avail, low-q3, low-W cells and R15 (h2-lowstab-cells)",
      "sec4_higherdim.tex", "Three cells select high available energy, low momentum transfer, and low hadronic mass. At high "
      "$p_T$ and high $p_\\parallel$, a fourth selects high available energy and low momentum transfer at any mass",
@@ -1131,11 +1217,11 @@ READABILITY_CLAIMS = [
     ("rounding: fails both tolerances; stab-max is the A3 maximum (s5e assess_receipt A3, ens1-bar-median/max)",
      "sec5_multidim.tex", "The sixteen-cell estimator fails both rounding-stability tolerances set before the test.",
      _rounding_fails),
-    ("abstract: at most two 2D bins fail, the 2D joint never contains the truth, the sixteen-cell joint rarely does, each "
-     "sixteen-cell mean bias within its sigma (cov2d-*-nflagged, cov2d-*-joint, ll5d-njoint-*, f1-bsig-ceil)", "main_note.tex",
-     "the average offset in each of the sixteen cells is within its quoted uncertainty, and the muon-only intervals fail in "
-     "at most \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} bins. The combined uncertainty, however, rarely contains "
-     "the truth for the sixteen cells and never does for the muon-only cross section.", _abstract_coverage),
+    ("abstract: at most two 2D bins fail, each sixteen-cell mean bias within its sigma, the 2D joint never contains the "
+     "truth, the sixteen-cell joint rarely does (cov2d-*-nflagged, f1-bsig-ceil, cov2d-*-joint, ll5d-njoint-*)", "main_note.tex",
+     "the muon-only intervals fail in at most \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} bins, and the average "
+     "offset in each of the sixteen cells is within its quoted uncertainty. The combined uncertainty, however, never "
+     "contains the truth for the muon-only cross section and rarely does for the sixteen cells.", _abstract_coverage),
     ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
      "they agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
      "muon-momentum regions.", _quadrant_max),
@@ -1144,6 +1230,15 @@ READABILITY_CLAIMS = [
      "binned IBU at five or ten iterations has a median per-bin spread up to about \\lrval{ibumse-sd-pct}\\% larger than "
      "OmniFold's and a median mean squared error up to about \\lrval{ibumse-mse-pct}\\% larger, while its median absolute "
      "bias is somewhat smaller", _ibu_mse),
+    ("high p_par: the excess in each run-period group, 1.60/1.40/1.53 (stat only), each >= 3 sigma above 1 (rp_readout.json "
+     "item 2, #1468)", "appC_supplementary.tex",
+     "The excess is present in each of the early, middle and late run-period groups, with data-to-prediction ratios of "
+     "1.60, 1.40 and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
+     "period.", _rp_groups),
+    ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
+     "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
+     "All three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell, although in several "
+     "cells by much less than the reported uncertainty.", _highpt_margins),
 ]
 
 
@@ -2139,6 +2234,83 @@ def self_test() -> int:
         print("  NOT CAUGHT  IBU/OF printed percentage changed"); ok = False
     else:
         caught += 1; print("  caught      IBU/OF printed percentage changed")
+    for what, macro, new in (("R07 not the smallest", "f-R15", "3.00"), ("a quadrant of five cells", "box-R08-pt", "0--0.7")):
+        trial = dict(base)
+        pat = r"(\\@namedef\{fv@" + re.escape(macro) + r"\}\{)[^}]*(\})"
+        trial["values_fived16.tex"], n = re.subn(pat, lambda m: m[1] + new + m[2], base["values_fived16.tex"])
+        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[2][0]]:
+            print(f"  NOT CAUGHT  readability claim: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      readability claim: {what}")
+    global RP_OVERRIDE, GENRESID_OVERRIDE
+    rp = rp_record()
+
+    def _rp_set(group, key, val):
+        return lambda d: d["rec"]["item2"]["groups"][group].__setitem__(key, val)
+    for what, edit in (("the middle ratio 1.45", _rp_set("B", "R", 1.45)),
+                       ("the late group below 3 sigma", _rp_set("C", "sigma", 0.2)),
+                       ("the early group NOT RESOLVED", _rp_set("A", "class", "NOT RESOLVED")),
+                       ("a control not passed", lambda d: d["rec"]["item2"]["controls_passed"].remove("C2-MERGED")),
+                       ("the middle group regrouped", lambda d: d["periods"].__setitem__("PB", "1G 1L"))):
+        d = json.loads(json.dumps(rp))
+        edit(d)
+        RP_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[11][0]]
+        finally:
+            RP_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  run-period record: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      run-period record: {what}")
+    for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40 and 1.53", "1.60, 1.41 and 1.53"),
+                                      ("the caption's middle group changed", "sec3_twod.tex", "middle (1G--1M)", "middle (1G--1L)")):
+        trial = dict(base)
+        if base[fname].count(old_s) != 1:
+            print(f"  NOT FOUND   run-period mutation {old_s!r}"); ok = False; continue
+        trial[fname] = base[fname].replace(old_s, new_s)
+        if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[11][0]]:
+            print(f"  NOT CAUGHT  run-period text: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      run-period text: {what}")
+    gr = genresid_record()
+
+    def _gr_res(name, cells, val):
+        def edit(d):
+            for x in d["series"]:
+                if x["name"] == name:
+                    for c in cells:
+                        x["residual_pct"][c] = val
+        return edit
+    for what, edit in (("a positive high-pT margin", _gr_res("genie_mec", ["R13"], 1.0)),
+                       ("only two close cells", lambda d: (_gr_res("genie_cv", ["R11", "R13"], -20.0)(d),
+                                                           _gr_res("genie_mec", ["R11", "R13"], -20.0)(d))),
+                       ("another covariance's bars", lambda d: d.__setitem__("covariance", "C_total_plus_C_resp"))):
+        d = json.loads(json.dumps(gr))
+        edit(d)
+        GENRESID_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[12][0]]
+        finally:
+            GENRESID_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  generator margins: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      generator margins: {what}")
+    trial = dict(base)
+    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("by much less than the reported", "by more than the reported")
+    if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[12][0]]:
+        print("  NOT CAUGHT  generator margins phrase changed"); ok = False
+    else:
+        caught += 1; print("  caught      generator margins phrase changed")
+    trial = dict(base)
+    trial["main_note.tex"] = base["main_note.tex"].replace(
+        "never contains the truth for the muon-only cross section and rarely does for the sixteen cells",
+        "rarely contains the truth for the muon-only cross section and never does for the sixteen cells")
+    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
+        print("  NOT CAUGHT  abstract: never and rarely swapped"); ok = False
+    else:
+        caught += 1; print("  caught      abstract: never and rarely swapped")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
