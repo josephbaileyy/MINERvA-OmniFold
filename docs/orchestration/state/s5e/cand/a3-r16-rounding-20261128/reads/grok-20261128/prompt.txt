@@ -1,0 +1,35 @@
+You are an independent code reviewer. READ ONLY INSIDE THIS DIRECTORY (the current working directory). Do not open, list or read any path outside it, even if code here names one (for example /pscratch/..., /Users/..., ~/..., or a repo path such as nd-unfolding/...). COMPUTE NOTHING ON DATA FILES: do not run the scripts, and do not load any .npz or .json data. Do not write any file. Your whole answer goes to stdout.
+
+What is here: inputs/docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/ holds a declaration (A3R16-DECLARATION.md) and a package that implements it. The package has not been run on any real data:
+- a3r16_remote.py: runs on a cluster login node, fed on stdin, Python 3.6;
+- a3r16_verify.py: laptop;
+- a3r16_fetch.sh: the connect wrapper;
+- a3r16_analyze.py: laptop;
+- test_a3r16.py, mutants_a3r16.py and power_a3r16.py, with receipts/ holding their outputs;
+- README.md.
+
+Context you cannot read here, given verbatim. A3's producer is nd-unfolding/s5e_analyze_candidate.py (sha256 cc00829e...). a3r16_analyze.py executes its lines 147, 148, 150 and 151 verbatim, after removing the 8-space indent:
+L147:        dsig = np.array([load_fn(f, U)["f"] for f in sorted(glob.glob(str(A / "data" / "boot" / "boot_b*.npz")))]).std(0, ddof=1)
+L148:        up = load_fn(A / "data" / "data_R_upcast.npz", U)["f"]  # float64 handling, same values: the probe's baseline
+L150:        jit = [np.abs(load_fn(f, U)["f"] - up) / dsig for f in sorted(glob.glob(str(A / "data" / "data_R_jitteredge*.npz")))]
+L151:        jmax = np.max(np.array(jit), axis=0)
+The producer's load_fn is:
+def load_fn(path, U):
+    z = np.load(path, allow_pickle=False)
+    out = {"f": U @ np.asarray(z["xsec_flat"], float), "meta": json.loads(str(z["meta"]))}
+    if "xtrue_flat" in z.files:
+        out["t"] = U @ np.asarray(z["xtrue_flat"], float)
+    return out
+U is the 153 x 65,856 functional matrix of s5c_coverage.reported_functionals. The committed a3_rounding_shifts.csv holds the 153 values of jmax that A3 computed on the cluster on 2026-11-09. Their median 0.78 and max 2.58 (J145) are the "2.6" quoted in a paper. a3_rounding_shifts.json's "inputs" pins each of the 103 files' sha256 and bytes.
+
+Your task: find DEFECTS in the package, measured against the declaration. Check at least these:
+1. Fail-closed gates. Does every gate in the wrapper, remote reader, verifier and analysis refuse with a non-zero exit on its failure, or can any failure fall through to success? Check bash pitfalls in a3r16_fetch.sh: `set -C` with no `set -e`, `$(...)` exit statuses, `[ ... ] || refuse`, and quoting.
+2. O_NOATIME and O_NOFOLLOW use, and the stat checks (size, mtime, inode, atime before and after) in a3r16_remote.py. Is any file read without them? Is any race left open?
+3. No write on the cluster. Does anything in the remote command line or a3r16_remote.py write a file, directory or cache on the cluster (python caches, the tar, temp files)?
+4. Does C-A3 actually tie the fetched bytes to the committed 153 values (the "2.6")? Check the glob substitution, sorted order, the dedent, the lines-text sha256 check, the tolerance (1e-12 relative), and whether anything other than the fetched bytes could feed it.
+5. Any route by which a reading (R1-R4) is printed or written after a control refused, or before all controls passed.
+6. Exit-code handling: wrapper exit codes 2-7, the remote's 9, the verifier's 9, the analysis's 9; the "FETCH-DONE 103 files" and "VERIFY OK 103" checks.
+7. The wrapper's cert gate: is it really "more than 30 minutes left", and does it fail closed if the cert cannot be read or parsed (for example, the python one-liner raising)?
+8. Anything else that would make a reading wrong or unprovable: tests that pass vacuously, mutants that could survive, pins that are not checked.
+
+Report each finding as BLOCKER (a reading could be wrong, a gate fails open, or a write could happen on the cluster), MAJOR (a real weakness that should be fixed before the run), or MINOR. Give file:line, the defect, a concrete failure scenario, and a suggested fix. If you find none at some level, say "none" for it. End with one line: VERDICT: BLOCKERS=<n> MAJORS=<n> MINORS=<n>.
