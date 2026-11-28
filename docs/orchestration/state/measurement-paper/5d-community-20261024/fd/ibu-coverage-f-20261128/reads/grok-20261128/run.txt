@@ -1,0 +1,6 @@
+reader: Grok (grok-4.7, reasoning effort high), 2026-11-28, read-only sandbox
+command: ~/.grok/bin/grok -m grok-4.7 --reasoning-effort high --sandbox read-only --cwd /Users/josephbailey/ibucov-f-wt --prompt-file prompt.txt --no-subagents --output-format plain --disallowed-tools Write </dev/null > report.txt 2> stderr.txt
+rc=0
+tree read: lane/ibucov-f-decl-20261128 worktree at origin/main 0db5dd28 plus the staged rev-1 declaration (before the fixes listed in the declaration's section 14)
+stderr: 0 bytes; no "sandbox could not be applied" line
+reads outside the worktree: none that the report shows (it cites only files in the repository)

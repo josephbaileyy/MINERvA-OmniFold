@@ -1,0 +1,10 @@
+## case 1: one digit of mse_ibub.json changed (first 0.6677988578547444 -> ...445), by python
+file differs from committed: yes
+REPRODUCE FAIL: mse_ibub.json is off its pin
+rc=1
+## case 2: AR23 errors npz truncated by one byte
+REPRODUCE FAIL: input AR23/ibub_AR23_errors.npz is off its pin
+rc=1
+## case 3: baseline on the restored copy
+REPRODUCE OK: 4 inputs and 2 own files on their pins; byte-identical re-run; 12 control pairs equal
+rc=0
