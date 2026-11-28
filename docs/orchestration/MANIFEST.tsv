@@ -11306,6 +11306,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/genie-xsec-l
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/genie-xsec-listing-20261124/remote-command.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/genie-xsec-listing-20261124/ssh-rc-2.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/genie-xsec-listing-20261124/ssh-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-p-20261128/IBUCOV-P-DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/iris-20261124/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/iris-20261124/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/iris-20261124/iris.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
