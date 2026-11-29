@@ -34,6 +34,7 @@ S
 cat > $H/bin/sbatch <<'S'
 #!/bin/bash
 echo "$*" >> /tmp/hz/sbatch.args
+echo "CONDA_PREFIX=${CONDA_PREFIX:-}" >> /tmp/hz/sbatch.env  # the environment the job would inherit (--export=ALL)
 [ -n "${SBATCH_FAIL:-}" ] && exit 1
 [ -n "${SBATCH_BLOCK:-}" ] && mkdir -p "$SBATCH_BLOCK"
 printf '%s\n' "${SBATCH_OUT:-12345}"
@@ -100,13 +101,22 @@ conda() {
   [ "$1" = activate ] || return 0
   . /tmp/hz/activate.d/fake.sh
   [ "${CONDA_RC:-0}" = 0 ] || return "$CONDA_RC"
-  [ -n "${CONDA_NOPREFIX:-}" ] || export CONDA_PREFIX="$2"
+  if [ -z "${CONDA_NOPREFIX:-}" ]; then
+    if [ -n "${CONDA_CANON:-}" ]; then export CONDA_PREFIX="$(readlink -f "$2")"; else export CONDA_PREFIX="$2"; fi
+  fi
 }
 F
 S
-mkdir -p $H/activate.d $H/home/.conda/envs/root_6_28
+cat > $H/bin/sleep <<'S'
+#!/bin/bash
+echo "sleep $*" >> /tmp/hz/order.log
+[ -n "${SLEEP_FAIL:-}" ] && exit 1
+exec /usr/bin/sleep "$@"
+S
+mkdir -p $H/activate.d $H/home/.conda/envs/root_6_28; ln -s $H/home $H/homelink
 cat > $H/activate.d/fake.sh <<'S'
 : "$PTMC_HARNESS_UNSET_VAR"  # an activate.d line reading an unset variable (ADDR2LINE in attempt 1)
+echo activate >> /tmp/hz/order.log
 [ -z "${CONDA_STRAY:-}" ] || : > "$CONDA_STRAY"  # a stray write, for the activation check's guard
 S
 cat > $H/bin/python3 <<'S'
@@ -146,7 +156,7 @@ run() { mk; out=$(bash $H/r.sh $H/r.sh "$@" 2>&1); rc=$?; }
 has() { printf '%s\n' "$out" | grep -q -- "$1"; }
 LIVE='1|cov2d-AR23|RUNNING\n'
 J2='12345|ptmc_pilot|COMPLETED|0:0|1500|2|s|e\n12346|ptmc_reps|COMPLETED|0:0|8000|5|s|e\n'
-fresh() { rm -rf $H/R $H/sbatch.args $H/python.args $H/env.*; }
+fresh() { rm -rf $H/R $H/sbatch.args $H/sbatch.env $H/order.log $H/python.args $H/env.*; }
 setup_ok() { fresh; run setup; [ "$rc" = 0 ] || { echo "setup failed: $out"; exit 1; }; }
 staged() { setup_ok; run prestage; HOST=dtn01 run stage; [ "$rc" = 0 ] || { echo "stage failed: $out"; exit 1; }; }
 piloted() { staged; run pilot; mkdir -p $H/R/units; }
@@ -364,5 +374,15 @@ failed1; mkdir -p $H/R/logs/retool; SACCT_JX_12345=$A1 run retool
 [ "$rc" != 0 ] && has "mkdir logs/retool" && [ -d $H/R/claims/retool ] && [ "$(cat $H/R/logs/pilot.jobid)" = 12345 ] && [ ! -e $H/R/logs/pilot-attempt1.jobid ] && \
   { SACCT_JX_12345=$A1 run retool; [ "$rc" != 0 ] && has "retool has run or is part-way"; }
 ok $? "retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses"
+# --- after the independent read (Grok, 2026-11-29): the sleep's role and status, the symlinked home, no leak
+staged; run pilot; [ "$rc" = 0 ] && [ "$(head -2 $H/order.log | tr '\n' ' ')" = "sleep 1 activate " ]
+ok $? "pilot: the activation check sleeps 1 s after its marker and before the activation (Lustre's one-second mtime)"
+staged; SLEEP_FAIL=1 run pilot; [ "$rc" != 0 ] && has "the activation check's sleep" && [ ! -e $H/R/claims/pilot ] && [ ! -e $H/sbatch.args ]
+ok $? "pilot: a failed sleep STOPs the activation check before the claim"
+staged; HOME=$H/homelink CONDA_CANON=1 run pilot; d=$(ls -d $H/R/logs/precheck-pilot-* 2>/dev/null)
+[ "$rc" = 0 ] && [ -n "$d" ] && grep -qx "CONDA_PREFIX=$H/home/.conda/envs/root_6_28" $d/activate.txt
+ok $? "pilot: a symlinked HOME with the canonical CONDA_PREFIX passes (NERSC's /global/homes -> /global/u2)"
+staged; run pilot; [ "$rc" = 0 ] && [ "$(cat $H/sbatch.env)" = "CONDA_PREFIX=" ]
+ok $? "pilot: the login check's activation does not leak into the submitted environment (a subshell)"
 echo "pass $pass fail $fail"
 [ "$fail" = 0 ]

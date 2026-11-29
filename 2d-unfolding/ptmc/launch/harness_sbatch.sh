@@ -37,10 +37,13 @@ conda() {
   [ "$1" = activate ] || return 0
   . /tmp/hs/activate.d/fake.sh
   [ "${CONDA_RC:-0}" = 0 ] || return "$CONDA_RC"
-  [ -n "${CONDA_NOPREFIX:-}" ] || export CONDA_PREFIX="$2"
+  if [ -z "${CONDA_NOPREFIX:-}" ]; then
+    if [ -n "${CONDA_CANON:-}" ]; then export CONDA_PREFIX="$(readlink -f "$2")"; else export CONDA_PREFIX="$2"; fi
+  fi
 }
 F
 S
+ln -s $H $H/homelink  # a symlinked HOME, as NERSC's /global/homes/j/josephrb resolves to /global/u2/j/josephrb
 printf ': "$PTMC_HARNESS_UNSET_VAR"\n' > $H/activate.d/fake.sh
 chmod +x $H/global/conda/bin/conda
 export PATH=$H/bin:$PATH HOME=$H SLURM_JOB_ID=4242 SLURM_JOB_NODELIST=nid[1-5]
@@ -133,4 +136,9 @@ refused "the conda hook failed" && [ ! -e $H/R/replicas-check/recheck.claim ]; o
 proceed; out=$(env -u SLURM_JOB_NODELIST SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbatch 2>&1); rc=$?
 [ "$rc" != 0 ] && [ "$rc" != 2 ] && printf '%s' "$out" | grep -q "SLURM_JOB_NODELIST: unbound variable" && [ ! -e $H/steps ]
 ok $? "replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)"
+# after the independent read (Grok, 2026-11-29): a symlinked HOME with the canonical CONDA_PREFIX activates
+ready; out=$(HOME=$H/homelink CONDA_CANON=1 SQUEUE_L=1:00:00 SLURM_JOB_NUM_NODES=2 bash $H/pilot.sbatch 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(wc -l < $H/steps)" = 8 ]; ok $? "pilot: a symlinked HOME with the canonical CONDA_PREFIX activates and runs"
+proceed; out=$(HOME=$H/homelink CONDA_CANON=1 SQUEUE_L=2:24:00 SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbatch 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(wc -l < $H/steps)" = 199 ]; ok $? "replicas: a symlinked HOME with the canonical CONDA_PREFIX activates and runs"
 echo "pass $pass fail $fail"; [ "$fail" = 0 ]

@@ -479,6 +479,16 @@ MUTANTS = [
     ("PP_PRIOR_DECIDE_TYPE", "launch/ptmc_pilot_post.py",
      "if not (isinstance(prior_ns, int) and not isinstance(prior_ns, bool) and prior_ns >= 0):", "if False:", LT, "PilotPost"),
     ("RP_ATTEMPT1_PIN_VALUE", "launch/ptmc_remote.sh", "ATTEMPT1_JOB=62150363  #", "ATTEMPT1_JOB=62150364  #", LT, "Attempt1Pin"),
+    # after the independent read (Grok, 2026-11-29): the sleep's status and role, readlink on both sides, the subshell
+    ("RP_SLEEP_STATUS", "launch/ptmc_remote.sh", '  sleep 1 || stop "the activation check\'s sleep"\n', "  sleep 1\n", HR, None),
+    ("RP_SLEEP_DELETED", "launch/ptmc_remote.sh", '  sleep 1 || stop "the activation check\'s sleep"\n', "", HR, None),
+    ("RP_READLINK_REMOTE", "launch/ptmc_remote.sh", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
+     'want="$HOME/.conda/envs/root_6_28"', HR, None),
+    ("RP_READLINK_PILOT", "launch/pilot.sbatch", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
+     'want="$HOME/.conda/envs/root_6_28"', HS, None),
+    ("RP_READLINK_REPS", "launch/replicas.sbatch", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
+     'want="$HOME/.conda/envs/root_6_28"', HS, None),
+    ("RP_SUBSHELL_PARENT", "launch/ptmc_remote.sh", "  out=$(activate && {", "  activate\n  out=$(activate && {", HR, None),
 ]
 
 

@@ -128,7 +128,8 @@ activation_check() {  # activation_check [DIR]: activate in a subshell (the job'
   local d=${1:-} out rc stray
   if [ -z "$d" ]; then d="$R/logs/precheck-$MODE-$(date -u +%Y%m%dT%H%M%SZ)"; mkdir "$d" || stop "mkdir $d"; fi
   touch "$d/activate.start" || stop "the activation check's marker"
-  sleep 1  # anything written after the marker then has a strictly later mtime, even at one-second granularity
+  # anything written after the marker then has a strictly later mtime, even at one-second granularity (Lustre)
+  sleep 1 || stop "the activation check's sleep"
   out=$(activate && { [[ $- == *u* ]] || { echo "nounset was not restored after the activation"; exit 9; }; } \
     && printf 'CONDA_PREFIX=%s\npython3=%s\n' "$CONDA_PREFIX" "$(command -v python3)"); rc=$?
   printf 'rc=%s\n%s\n' "$rc" "$out" > "$d/activate.txt" || stop "recording the activation check"
