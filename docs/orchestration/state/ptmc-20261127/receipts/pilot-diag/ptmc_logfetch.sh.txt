@@ -1,0 +1,19 @@
+#!/bin/bash
+# PTMC pilot 62150363 diagnostic (director's acceptance, 2026-11-29): ONE read-only connect. It reads only the job's two
+# Slurm logs (at most 64 KiB each) and lists logs/; everything else in $R is a stat-only test. No PTMC code, no claim,
+# no python, no write on NERSC. Usage: bash ptmc_logfetch.sh <new empty local dir>
+set -u -o pipefail
+F=${1:-}
+[ -n "$F" ] && [ -d "$F" ] || { echo "STOP: '$F' is not a directory"; exit 9; }
+l=$(ls -A "$F") || { echo "STOP: ls of $F failed"; exit 9; }
+[ -z "$l" ] || { echo "STOP: $F is not a new empty directory"; exit 9; }
+TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" > "$F/cert.txt" 2>&1 || { echo "STOP: ssh-keygen -L failed"; exit 9; }
+python3 -I -c 'import re,sys,datetime as d; m=re.findall(r"Valid: from \S+ to (\S+)", open(sys.argv[1]).read()); e=d.datetime.strptime(m[0], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=d.timezone.utc) if len(m) == 1 else None; s=(e-d.datetime.now(d.timezone.utc)).total_seconds() if e else -1; print("cert", m, "seconds left", int(s)); sys.exit(0 if s >= 1200 else 3)' "$F/cert.txt" || { echo "STOP: the cert has under 20 min or does not parse"; exit 9; }
+R=/pscratch/sd/j/josephrb/ptmc-20261128
+CMD="cd $R/logs || exit 7; for f in pilot_62150363.err pilot_62150363.out; do echo \"== \$f\"; if [ -f \$f ]; then stat -c '%s bytes, mtime %y' \$f; head -c 65536 \$f; echo; else echo ABSENT; fi; done; echo '== ls -la logs'; ls -la; for p in units tmp logs/pilot-62150363 pilot-post claims/post-pilot; do if [ -e $R/\$p ]; then echo \"\$p PRESENT\"; else echo \"\$p ABSENT\"; fi; done; echo 'fetch done'"
+ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -i "$HOME/.ssh/nersc" josephrb@perlmutter.nersc.gov "$CMD" \
+  > "$F/fetch.out" 2> "$F/fetch.err"
+rc=$?
+echo "ssh rc=$rc"
+cat "$F/fetch.out"
+exit $rc

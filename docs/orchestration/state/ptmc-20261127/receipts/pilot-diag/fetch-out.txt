@@ -1,0 +1,26 @@
+== pilot_62150363.err
+136 bytes, mtime 2026-11-28 06:26:04.000000000 -0800
+/global/homes/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-binutils_linux-64.sh: line 68: ADDR2LINE: unbound variable
+
+== pilot_62150363.out
+0 bytes, mtime 2026-11-28 06:26:01.000000000 -0800
+
+== ls -la logs
+total 36
+drwx------ 2 josephrb josephrb 4096 Nov 28 06:26 .
+drwx------ 7 josephrb josephrb 4096 Nov 28 06:15 ..
+-rw------- 1 josephrb josephrb    0 Nov 28 06:14 clone.log
+-rw------- 1 josephrb josephrb  913 Nov 28 06:16 deploy.log
+-rw------- 1 josephrb josephrb  811 Nov 28 06:16 deploy.sha256
+-rw------- 1 josephrb josephrb  136 Nov 28 06:26 pilot_62150363.err
+-rw------- 1 josephrb josephrb    0 Nov 28 06:26 pilot_62150363.out
+-rw------- 1 josephrb josephrb    9 Nov 28 06:18 pilot.jobid
+-rw------- 1 josephrb josephrb   11 Nov 28 06:16 prestage.epoch
+-rw------- 1 josephrb josephrb   19 Nov 28 06:16 prestage.record
+-rw------- 1 josephrb josephrb   20 Nov 28 06:16 setup.done
+units ABSENT
+tmp ABSENT
+logs/pilot-62150363 ABSENT
+pilot-post ABSENT
+claims/post-pilot ABSENT
+fetch done
