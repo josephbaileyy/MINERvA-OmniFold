@@ -658,7 +658,7 @@ REGRADE_VF_CLAIMS = (
      lambda d, s: regrade_vf_ok(d) and 0.62 <= rvf_fall(d, "ar23") <= 0.71 and 0.45 <= rvf_fall(d, "g18") <= 0.58
      and rvf_before_is_crep0(d, s)),
     ("REGRADE-VF: circular by construction (declaration sec. 5: same draws; cannot show coverage of C_rep)",
-     "sec5_multidim.tex", "Because the inflation was chosen using these same tunes, this is a consistency check rather than an independent coverage test.",
+     "sec5_multidim.tex", "Because the inflation was chosen using these same tunes, this is a consistency check. An independent coverage test would need tunes not used to set the inflation.",
      lambda d, s: regrade_vf_ok(d) and "The draws here are the same draws C_e^infl was fitted to." in d["decl"]
      and "- Coverage or calibration of C_rep." in d["decl"]),
 )
@@ -932,8 +932,8 @@ OOFVC_CLAIMS = (
      "(operands at K = 10; the 'instead of' macros are the production ones)",
      "sec3_twod.tex",
      "If we count as signal those of these events whose true muon is in the reported $p_T$--$p_\\parallel$ range, "
-     "ten-iteration IBU gives 0.20 per bin instead of \\fvval{c2c1-dibu}, and the two-dimensional OmniFold result gives "
-     "2.21 instead of \\fvval{c2c1-der}.",
+     "ten-iteration IBU gives 0.20 per bin (from \\fvval{c2c1-dibu}) and the two-dimensional OmniFold result gives "
+     "2.21 (from \\fvval{c2c1-der}).",
      lambda d, s: (oofvc_before(d, s)
                    and "Only rows whose true muon is in the grid are included (step 3)." in d["decl"]
                    and d["score"]["controls"]["C-MOVE"]["pass"] is True)),
@@ -1419,12 +1419,12 @@ READABILITY_CLAIMS = [
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
      "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec5_multidim.tex",
      "It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. "
-     "Each early playlist is compared with the exposure-weighted mean of the other early playlists, so the early values "
-     "are measured deviations, not zero by construction.", _rpd_playlists),
+     "Each early playlist is compared with the exposure-weighted mean of the other early playlists, so each early value "
+     "is a measured deviation, free to differ from zero.", _rpd_playlists),
     ("run period: the step compares double ratios of window-integrated yields (8-15 vs 1.5-8 GeV/c); the late group 5-6% "
      "above unity in both windows (G4 make_runperiod_figure.py ratio(), recomputed on its pinned inputs)", "sec3_twod.tex",
      "The step compares the double ratio formed from yields integrated over 8--15~GeV/$c$ with that over 1.5--8~GeV/$c$, so "
-     "it measures a change between two windows rather than a break at exactly 8~GeV/$c$. It is $+\\fvval{rp-pb-reco}\\%$ for "
+     "it measures the change between these two windows. It is $+\\fvval{rp-pb-reco}\\%$ for "
      "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
      "unity in both windows.", _g4_windows),
     ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
@@ -1453,8 +1453,8 @@ CHECKS = [
      lambda: receipt("s5e/cand/assess_receipt.json")["A3"]["data_rounding_probe_over_data_sigma"]["median"], "round"),
     # OOFVC (oofv-convention-20261126, r3 score.json), sec3_twod.tex
     ("OOFVC: D_IBU under the convention, K = 10, and D_E_R under it (score.json operands D_IBU_R, D_ER_R)", "sec3_twod.tex",
-     r"ten-iteration IBU gives ([0-9.]+) per bin instead of \\fvval\{c2c1-dibu\}, and the two-dimensional OmniFold "
-     r"result gives ([0-9.]+) instead of \\fvval\{c2c1-der\}\.",
+     r"ten-iteration IBU gives ([0-9.]+) per bin \(from \\fvval\{c2c1-dibu\}\) and the two-dimensional OmniFold "
+     r"result gives ([0-9.]+) \(from \\fvval\{c2c1-der\}\)\.",
      lambda: (oofvc()["score"]["operands"]["D_IBU_R"], oofvc()["score"]["operands"]["D_ER_R"]) if oofvc_ok(oofvc())
      else (-1.0, -1.0), "round"),
     # The high-p_par open issue (precharge-20261125), sec3_twod.tex and appC_supplementary.tex
@@ -1879,7 +1879,7 @@ def self_test() -> int:
                             ("sec3_twod.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
                             ("sec3_twod.tex", "whose true muon is in the reported", "whose true muon is anywhere outside the reported"),
                             ("sec3_twod.tex", "This convention therefore does not account for", "This convention therefore accounts for"),
-                            ("sec3_twod.tex", "instead of \\fvval{c2c1-dibu}", "instead of 0.54"),
+                            ("sec3_twod.tex", "(from \\fvval{c2c1-dibu})", "(from 0.54)"),
                             ("sec3_twod.tex", "per bin using the same published-covariance metric. The MINERvA",
                              "per bin using the same published-covariance metric. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
                             ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
@@ -2272,7 +2272,7 @@ def self_test() -> int:
                              ("appA_methods.tex", "by about half at the second", "by about a third at the second"),
                              ("sec5_multidim.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
                              ("sec5_multidim.tex", "still clearly nonzero at both tunes", "consistent with zero at both tunes"),
-                             ("sec5_multidim.tex", "this is a consistency check rather than an independent coverage test", "this is a coverage test")):
+                             ("sec5_multidim.tex", "this is a consistency check. An independent coverage test", "this is a coverage test. An independent coverage test")):
         t5 = base[rf]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   REGRADE-VF mutation {old_s!r}"); ok = False; continue
