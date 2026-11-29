@@ -235,6 +235,9 @@ class Remote(unittest.TestCase):
     def test_inode_only_changed_during_the_fetch_refuses(self):
         self._changed_after_read("st_ino")
 
+    def test_device_only_changed_during_the_fetch_refuses(self):
+        self._changed_after_read("st_dev")
+
     def test_every_open_uses_rdonly_noatime_nofollow(self):
         """Harness only: O_NOATIME is a fake bit (macOS has none), stripped before the real open; every flags value
         the reader passes must carry O_RDONLY, the fake bit and O_NOFOLLOW, and no write or create bit."""
@@ -717,18 +720,40 @@ class Wrapper(unittest.TestCase):
             self.assertEqual(open(os.path.join(self.t, "OUT", "pins", n), "rb").read(), real_pin(p))
 
     def test_a_pin_written_differently_from_its_blob_refuses(self):
-        """MAJOR 1: the bytes written to pins/ are re-hashed. A git whose `cat-file blob` output differs from the blob
-        (a fake one first on PATH, wrapping the real one) must stop the run at the local gate."""
+        """MAJOR 1 and the second read's MINOR 3: the bytes written to pins/ are re-hashed in Python. A git (a fake one
+        first on PATH, wrapping the real one) whose `cat-file blob` output gains a byte AND whose `hash-object` vouches
+        for it (it prints the id of the bytes without that byte) must stop the run at the local gate."""
         real = shutil.which("git")
         with open(os.path.join(self.bin, "git"), "w") as f:
-            f.write('#!/bin/sh\nfor a in "$@"; do [ "$a" = cat-file ] && { "%s" "$@"; echo; exit 0; }; done\n'
-                    'exec "%s" "$@"\n' % (real, real))
+            f.write("#!%s\nimport subprocess, sys\nreal = %r\na = sys.argv[1:]\n"
+                    "if 'cat-file' in a:\n"
+                    "    r = subprocess.run([real] + a, stdout=subprocess.PIPE)\n"
+                    "    sys.stdout.buffer.write(r.stdout + b'\\n'); sys.exit(r.returncode)\n"
+                    "if 'hash-object' in a:\n"
+                    "    b = open(a[-1], 'rb').read()[:-1]\n"
+                    "    r = subprocess.run([real, 'hash-object', '--stdin'], input=b, stdout=subprocess.PIPE)\n"
+                    "    sys.stdout.buffer.write(r.stdout); sys.exit(r.returncode)\n"
+                    "sys.exit(subprocess.run([real] + a).returncode)\n" % (sys.executable, real))
         os.chmod(os.path.join(self.bin, "git"), 0o755)
         rc, out = self.run_wrapper(self.make_repo(), [os.path.join(self.t, "OUT"), self.ACK])
         self.assertEqual(rc, 3, out)
         self.assertIn("hashes to", out)
         self.assertEqual(self.ssh_calls(), [])
         self.assertFailedStamp(3)
+
+    def test_a_sender_refusal_stops_before_ssh(self):
+        """The second read's MINOR 1: the sender runs to completion before ssh starts. A sender that refuses (here a
+        python3 shim, first on PATH, that fails only the sender's code) stops the run at 3 with no fetch connect."""
+        with open(os.path.join(self.bin, "python3"), "w") as f:
+            f.write('#!/bin/sh\nfor a in "$@"; do case "$a" in *SEND-REFUSED*) echo shim-refused >&2; exit 9;; esac; done\n'
+                    'exec "%s" "$@"\n' % sys.executable)
+        os.chmod(os.path.join(self.bin, "python3"), 0o755)
+        rc, out = self.run_wrapper(self.fake_pinned_repo(), [os.path.join(self.t, "OUT"), self.ACK])
+        self.assertEqual(rc, 3, out)
+        self.assertIn("the sender refused", out)
+        self.assertEqual([c["cmd"] for c in self.ssh_calls()], [SACCT_CMD, SQUEUE_CMD])
+        self.assertFailedStamp(3)
+        self.assertFalse(os.path.exists(os.path.join(self.t, "OUT", "fetch.tar")))
 
     def test_a_replace_ref_does_not_change_the_pins_written(self):
         """MAJOR 1: a local `git replace` of a pin blob must not change the bytes written to pins/."""
@@ -775,6 +800,7 @@ class Wrapper(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(out_dir, "FAILED")))
         self.assertFalse([n for n in os.listdir(out_dir) if n.startswith("data.partial")])
         self.assertEqual(open(os.path.join(self.fake, "streamed_remote.py"), "rb").read(), open(REMOTE, "rb").read())
+        self.assertEqual(open(os.path.join(out_dir, "sent_remote.py"), "rb").read(), open(REMOTE, "rb").read())
         # the files are owner-only (umask 077)
         self.assertEqual(stat.S_IMODE(os.stat(os.path.join(out_dir, "data", NAMES[0])).st_mode) & 0o077, 0)
 
@@ -822,7 +848,9 @@ class Static(unittest.TestCase):
         self.assertEqual(bad.returncode, 9)
         self.assertEqual(bad.stdout, b"")
         self.assertIn('python3 -I -c "$SEND" "$REMOTE" "$REMOTE_SHA"', text)
-        self.assertIn('st=("${PIPESTATUS[@]}")', text)
+        self.assertIn('> "$OUT/sent_remote.py" 2> "$OUT/send.err"', text)
+        self.assertIn('< "$OUT/sent_remote.py" > "$OUT/fetch.tar"', text)
+        self.assertNotIn("hash-object", "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#")))
 
     def test_name_lists_agree(self):
         sys.path.insert(0, HERE)

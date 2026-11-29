@@ -40,7 +40,8 @@ gate, the cert included, and stops before any `mkdir` or ssh.
    pipeline), and the certificate must have more than 30 minutes left.
 3. **Claim the output directory (exit 3).** It runs a plain `mkdir`, so an existing directory refuses. From here on,
    every refusal also writes `OUT_DIR/FAILED` with its exit code and reason. Each pin is written with
-   `git --no-replace-objects cat-file blob <id>`, then re-hashed with `git hash-object --no-filters`; it must equal its id.
+   `git --no-replace-objects cat-file blob <id>`, then its git blob id is computed in Python (sha1 of
+   `blob <len>\0` + bytes, so no git binary or configuration vouches for it); it must equal its id.
 4. **Fence (exit 5).** It runs `sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State` and `squeue -h -u josephrb`,
    and records both outputs. `re1f_fence.py` decides; it is byte-identical to `center2d_fence.py` (sha ee696ee6…). The fence refuses on a
    row of a fenced family that is not in a terminal state, on any fenced-family row in squeue, and on a malformed row.
@@ -48,8 +49,9 @@ gate, the cert included, and stops before any `mkdir` or ssh.
    center2d's list plus `re1`, `ibucovf_` and `a3r16` (the director's ruling, 2026-11-29). The list is the wrapper's
    `FAMILIES`, passed to the fence as an argument, so `re1f_fence.py` stays byte-identical to `center2d_fence.py`.
 5. **Fetch (exit 6).** One ssh to `saul.nersc.gov` streams `re1f_remote.py` to `/usr/bin/python3 -I -B -` under
-   `env -i`, `nice -n 19` and `ionice -c 3`. A sender reads the helper once, checks its sha256 and writes exactly those
-   bytes into ssh (both statuses of that pipe are checked). Every ssh pins `IdentitiesOnly=yes`, `IdentityFile=~/.ssh/nersc`
+   `env -i`, `nice -n 19` and `ionice -c 3`. First a sender reads the helper once, checks its sha256 and writes exactly
+   those bytes to `OUT_DIR/sent_remote.py`; a refusal there, or a sent copy that is not the pin, stops the run at
+   exit 3 before any fetch connect. Only then does ssh start, with that file as its stdin. Every ssh pins `IdentitiesOnly=yes`, `IdentityFile=~/.ssh/nersc`
    and `CertificateFile=~/.ssh/nersc-cert.pub`, so the key and certificate used are the ones the timer read. The reader opens each file with `O_RDONLY|O_NOATIME|O_NOFOLLOW` only. It
    refuses a missing, non-regular, symlinked, foreign-owned or empty file, a size, mtime or inode change, or an atime
    change between its first and last `lstat`. It writes to stdout and stderr only, and nothing on the cluster.
@@ -79,7 +81,7 @@ The files are owner-only (umask 077). Nothing goes to CFS.
 
 ## Tests
 
-`python3 -I -B test_re1f.py` runs 56 tests in about 30 s. The receipt is `receipts/test_re1f.txt`.
+`python3 -I -B test_re1f.py` runs 58 tests in about 30 s. The receipt is `receipts/test_re1f.txt`.
 - The reader is tested on a fake tree. The harness alone injects O_NOATIME, which macOS lacks, and freezes atimes.
 - The verifier is tested on fetched tars and on tampered pins, tars and manifests.
 - The wrapper runs **unmodified** end to end against a fake `ssh` first on PATH and a real OpenSSH certificate from
@@ -94,13 +96,13 @@ The files are owner-only (umask 077). Nothing goes to CFS.
     the temporary repo, and say so.
 - The wrapper itself has no test door. <!-- absence-ok: a statement about this package's own wrapper code (no test-only environment variable or branch), checked by reading re1f_fetch.sh; not a claim that a result does not exist -->
 
-A spot check of twenty hand-made mutants of the guards was also run (`receipts/mutants_spot.py`, output in
+A spot check of twenty-three hand-made mutants of the guards was also run (`receipts/mutants_spot.py`, output in
 `receipts/mutants_spot.txt`). A mutant counts as killed only if its named test reports FAIL and the run has no ERROR
 (a setup crash is not a kill); the tests run from a copy of the package, with `RE1F_REPO` naming this repository. The
-twenty cover the reader's atime, owner, O_NOFOLLOW, inode and mtime checks; the verifier's pin, pin-agreement, atime and
+twenty-three cover the reader's atime, owner, O_NOFOLLOW, inode, device and mtime checks; the verifier's pin, pin-agreement, atime and
 temporary-directory write; and the wrapper's cert threshold, ssh-keygen status, fence decision, squeue rc, exclusive
-mkdir, replace-proof pin read, pin re-hash, identity options, remote command, sender check and FAILED stamp. All
-twenty are killed. This is not a full mutation run.
+mkdir, replace-proof pin read, pin re-hash and its Python blob id, identity options, remote command, sender check,
+sender-before-ssh status and FAILED stamp. All twenty-three are killed. This is not a full mutation run.
 
 The real `--check-only` was run on the Mac on 2026-11-29 at the prepared head. The local gates passed, with
 30,771 s left on the cert, and it made no connect and no directory.

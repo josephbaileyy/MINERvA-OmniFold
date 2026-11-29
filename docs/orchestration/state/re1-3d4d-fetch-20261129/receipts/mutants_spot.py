@@ -60,6 +60,13 @@ MUTS = [
     ("re1f_fetch.sh", '[ -z "$CLAIMED" ] || printf', 'true || printf', "Wrapper.test_connect_failure_refuses"),
     ("re1f_fetch.sh", 'nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -', 'nice -n 19 /usr/bin/python3 -B -',
      "Wrapper.test_good_fetch_lands_verified_with_its_records"),
+    ("re1f_fetch.sh", '[ "$sst" -eq 0 ] || refuse 3', 'true || refuse 3',
+     "Wrapper.test_a_sender_refusal_stops_before_ssh"),
+    ("re1f_fetch.sh", 'h=$(python3 -I -c "$BLOBID" "$f")', 'h=$(git --no-replace-objects -C "$D" hash-object --no-filters -- "$f")',
+     "Wrapper.test_a_pin_written_differently_from_its_blob_refuses"),
+    ("re1f_remote.py", "    return (a.st_ino, a.st_dev, a.st_size, a.st_mtime_ns) == (b.st_ino, b.st_dev, b.st_size, b.st_mtime_ns)\n",
+     "    return (a.st_ino, a.st_size, a.st_mtime_ns) == (b.st_ino, b.st_size, b.st_mtime_ns)\n",
+     "Remote.test_device_only_changed_during_the_fetch_refuses"),
 ]
 bad = 0
 for i, (f, a, b, test) in enumerate(MUTS):

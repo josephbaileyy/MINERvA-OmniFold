@@ -1,11 +1,12 @@
-package file shas at run time (uncommitted edits on 7d00b9b15):
-d14d0f324d5564debe661ea9a834295be0174fd0cc3aadad35f7b9b770278124  re1f_fetch.sh
+package file shas at run time (uncommitted edits on 643dd1cdf):
+32d325075b2104363105ecbbacf3b615d63e0b9a7fb5de051313441ee66270be  re1f_fetch.sh
 dfa2a1f3c3ec81a71373aa6b3e6fa23ec323039297501890dec1c2baf07871a5  re1f_remote.py
-bf28969719c2a52b1e215d31d040b5f7425993ad54a935b9991fd590dd7f3d6c  re1f_verify.py
+dc7324434114f858f0d72c2454e79c80c4e3dc87745533f73368634067212980  re1f_verify.py
 ee696ee63877cd2ee52719d42fa63fcfa79dee8d1b6f5c3d9c8cd7fa588db9d6  re1f_fence.py
-510b996f76b28a454fee3d4d2f176b760a924da54cc343b49a819d91774aee55  test_re1f.py
-2026-11-29T09:41:18Z
+f2eb2745494b9ce16998baf9971c90d08aef8778f1a9f976df1ddbf46f52769a  test_re1f.py
+2026-11-29T11:46:16Z
 test_atime_moved_during_the_read_refuses (__main__.Remote.test_atime_moved_during_the_read_refuses) ... ok
+test_device_only_changed_during_the_fetch_refuses (__main__.Remote.test_device_only_changed_during_the_fetch_refuses) ... ok
 test_directory_in_place_of_a_file_refuses (__main__.Remote.test_directory_in_place_of_a_file_refuses) ... ok
 test_empty_file_refuses (__main__.Remote.test_empty_file_refuses) ... ok
 test_every_open_uses_rdonly_noatime_nofollow (__main__.Remote.test_every_open_uses_rdonly_noatime_nofollow)
@@ -43,9 +44,11 @@ test_sums_naming_a_file_twice_refuses (__main__.Verify.test_sums_naming_a_file_t
 test_usage (__main__.Verify.test_usage) ... ok
 test_a_changed_pin_on_origin_refuses (__main__.Wrapper.test_a_changed_pin_on_origin_refuses) ... ok
 test_a_pin_written_differently_from_its_blob_refuses (__main__.Wrapper.test_a_pin_written_differently_from_its_blob_refuses)
-MAJOR 1: the bytes written to pins/ are re-hashed. A git whose `cat-file blob` output differs from the blob ... ok
+MAJOR 1 and the second read's MINOR 3: the bytes written to pins/ are re-hashed in Python. A git (a fake one ... ok
 test_a_replace_ref_does_not_change_the_pins_written (__main__.Wrapper.test_a_replace_ref_does_not_change_the_pins_written)
 MAJOR 1: a local `git replace` of a pin blob must not change the bytes written to pins/. ... ok
+test_a_sender_refusal_stops_before_ssh (__main__.Wrapper.test_a_sender_refusal_stops_before_ssh)
+The second read's MINOR 1: the sender runs to completion before ssh starts. A sender that refuses (here a ... ok
 test_bytes_corrupted_in_transit_refuse (__main__.Wrapper.test_bytes_corrupted_in_transit_refuse) ... ok
 test_cert_under_thirty_minutes_refuses (__main__.Wrapper.test_cert_under_thirty_minutes_refuses) ... ok
 test_check_only_passes_with_the_real_pins_and_connects_nowhere (__main__.Wrapper.test_check_only_passes_with_the_real_pins_and_connects_nowhere) ... ok
@@ -67,8 +70,8 @@ MAJOR 2: ssh-keygen prints a far-future Valid line and exits 1; the cert gate mu
 test_usage_refusals (__main__.Wrapper.test_usage_refusals) ... ok
 
 ----------------------------------------------------------------------
-Ran 56 tests in 29.070s
+Ran 58 tests in 30.174s
 
 OK
 rc=0
-2026-11-29T09:41:48Z
+2026-11-29T11:46:47Z

@@ -2,8 +2,10 @@
 
 usage: python3 -I -B re1f_verify.py OUT_DIR
 
-OUT_DIR holds fetch.tar (from re1f_fetch.sh) and pins/, the four RE-1 run-2 records that re1f_fetch.sh wrote there with
-`git show origin/main:...` after checking each one's blob id:
+OUT_DIR holds fetch.tar (from re1f_fetch.sh) and pins/, the four RE-1 run-2 records that re1f_fetch.sh wrote there:
+after checking that origin/main's path resolves to the pinned blob id, it writes each with
+`git --no-replace-objects cat-file blob <id>` and refuses unless the written bytes' git blob id, computed in Python
+(sha1 of "blob <len>\\0" + bytes), equals that id:
   pins/SHA256SUMS.nd  (receipts/SHA256SUMS.nd: 3d/p3.npz and 4d/p4.npz)
   pins/SHA256SUMS.f1  (f/SHA256SUMS.f1: new/xsec_3d_p3.root and new/xsec_4d_p4.root)
   pins/conv3.json, pins/conv4.json  (f/new/conv{3,4}.json: product_sha256 and out_sha256 of each conversion)

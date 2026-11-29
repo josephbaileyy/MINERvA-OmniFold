@@ -30,7 +30,7 @@ REMOTE=$D/re1f_remote.py
 VERIFY=$D/re1f_verify.py
 FENCE=$D/re1f_fence.py
 REMOTE_SHA=dfa2a1f3c3ec81a71373aa6b3e6fa23ec323039297501890dec1c2baf07871a5
-VERIFY_SHA=bf28969719c2a52b1e215d31d040b5f7425993ad54a935b9991fd590dd7f3d6c
+VERIFY_SHA=dc7324434114f858f0d72c2454e79c80c4e3dc87745533f73368634067212980
 FENCE_SHA=ee696ee63877cd2ee52719d42fa63fcfa79dee8d1b6f5c3d9c8cd7fa588db9d6
 R=docs/orchestration/state/2d-closeout/stageF/methods/re1/run2
 PIN_PATHS=("$R/receipts/SHA256SUMS.nd" "$R/f/SHA256SUMS.f1" "$R/f/new/conv3.json" "$R/f/new/conv4.json")
@@ -46,12 +46,17 @@ CERT=$HOME/.ssh/nersc-cert.pub
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR
      -o IdentitiesOnly=yes -o "IdentityFile=$KEY" -o "CertificateFile=$CERT")
 REMOTE_CMD="env -i PATH=/usr/bin:/bin HOME=\$HOME OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B - $BASE"
-# the sender: the helper's bytes are read once, hashed, and only those bytes are written to ssh's stdin
+# the sender: the helper's bytes are read once, hashed, and only those bytes are written, to OUT/sent_remote.py; ssh
+# starts only after it has finished and its status is 0, and reads that file
 SEND='import hashlib, sys
 b = open(sys.argv[1], "rb").read()
 if hashlib.sha256(b).hexdigest() != sys.argv[2]:
     sys.stderr.write("SEND-REFUSED: the helper is not its pin\n"); sys.exit(9)
 sys.stdout.buffer.write(b); sys.stdout.buffer.flush()'
+# a git blob id computed here (sha1 of "blob <len>\0" + bytes), not by git, so no git binary or config can vouch for it
+BLOBID='import hashlib, sys
+b = open(sys.argv[1], "rb").read()
+print(hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest())'
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 CLAIMED=
@@ -95,7 +100,7 @@ echo "cov2d=$ACK utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$OUT/ack.txt" || refuse 
 for i in 0 1 2 3; do
     f="$OUT/pins/${PIN_NAMES[$i]}"
     git --no-replace-objects -C "$D" cat-file blob "${PIN_BLOBS[$i]}" > "$f" || refuse 3 "cannot write the pin ${PIN_NAMES[$i]}"
-    h=$(git --no-replace-objects -C "$D" hash-object --no-filters -- "$f") && [ "$h" = "${PIN_BLOBS[$i]}" ] \
+    h=$(python3 -I -c "$BLOBID" "$f") && [ "$h" = "${PIN_BLOBS[$i]}" ] \
         || refuse 3 "the written pin ${PIN_NAMES[$i]} hashes to $h, not ${PIN_BLOBS[$i]}"
 done
 w=$(shasum -a 256 "$0") || refuse 3 "cannot hash the wrapper"
@@ -116,12 +121,14 @@ hit=$(python3 -I -B "$FENCE" "$FAMILIES" "$OUT/fence_sacct.txt" "$OUT/fence_sque
     && [ "$hit" = 0 ] || refuse 5 "the fence found ${hit:-an undecidable} refusing row(s); see $OUT/fence_hits.txt"
 echo "fence clear at $(date -u +%T)Z (families: $FAMILIES; $(wc -l < "$OUT/fence_sacct.txt" | tr -d ' ') sacct and $(wc -l < "$OUT/fence_squeue.txt" | tr -d ' ') squeue rows recorded, none refusing)"
 
-# --- the fetch: one ssh; the remote reader writes only to its stdout and stderr. The sender writes the hashed bytes.
-python3 -I -c "$SEND" "$REMOTE" "$REMOTE_SHA" 2> "$OUT/send.err" \
-    | "${SSH[@]}" "$HOST" "$REMOTE_CMD" > "$OUT/fetch.tar" 2> "$OUT/remote.err"
-st=("${PIPESTATUS[@]}")
-rc=${st[1]}
-[ "${st[0]}" -eq 0 ] || refuse 6 "the sender refused (rc ${st[0]}); see $OUT/send.err"
+# --- the fetch: the sender runs to completion first; then one ssh, whose stdin is the sent copy. The remote reader
+# writes only to its stdout and stderr.
+python3 -I -c "$SEND" "$REMOTE" "$REMOTE_SHA" > "$OUT/sent_remote.py" 2> "$OUT/send.err"
+sst=$?
+[ "$sst" -eq 0 ] || refuse 3 "the sender refused (rc $sst); see $OUT/send.err"
+s=$(shasum -a 256 "$OUT/sent_remote.py") && [ "${s%% *}" = "$REMOTE_SHA" ] || refuse 3 "the sent copy is not $REMOTE_SHA (${s%% *})"
+"${SSH[@]}" "$HOST" "$REMOTE_CMD" < "$OUT/sent_remote.py" > "$OUT/fetch.tar" 2> "$OUT/remote.err"
+rc=$?
 date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/end_utc.txt" || refuse 6 "cannot write end_utc.txt"
 echo "$rc" > "$OUT/rc.txt" || refuse 6 "cannot write rc.txt"
 [ "$rc" -eq 0 ] || refuse 6 "the connect returned rc $rc; see $OUT/remote.err"
