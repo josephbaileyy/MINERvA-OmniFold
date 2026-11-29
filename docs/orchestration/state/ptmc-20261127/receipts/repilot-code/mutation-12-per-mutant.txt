@@ -1,0 +1,6 @@
+RP_SLEEP_STATUS          harness fail 1         pilot: a failed sleep STOPs the activation check before the claim
+RP_SLEEP_DELETED         harness fail 7         pilot: the activation check sleeps 1 s after its marker and before the activatio
+RP_READLINK_REMOTE       harness fail 1         pilot: a symlinked HOME with the canonical CONDA_PREFIX passes (NERSC's /global/
+RP_READLINK_PILOT        harness fail 1         pilot: a symlinked HOME with the canonical CONDA_PREFIX activates and runs
+RP_READLINK_REPS         harness fail 1         replicas: a symlinked HOME with the canonical CONDA_PREFIX activates and runs
+RP_SUBSHELL_PARENT       harness fail 5         retool: a failed activation STOPs; the pilot refuses
