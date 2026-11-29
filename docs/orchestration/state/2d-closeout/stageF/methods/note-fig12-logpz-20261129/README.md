@@ -76,6 +76,14 @@ compare_to_paper_fullcov.py. Cells by [p_T bin, p∥ bin] on the 14×16 grid (gi
    text runs about 0.04 in past p∥ 2.5 into a data cell: its box holds data-coloured pixels. No spot beside the corner
    bin is clean inside the axes. Its column is data up to p_T 0.85, and the tick labels "0.0" and "2" sit just outside
    it. So the label went beneath the axes (finalA), Joseph's choice.
+6. **The largest departures and the grey cells' purity** ([runs/topdev.txt](runs/topdev.txt), from
+   [`tools/topdev_fig12.py`](tools/topdev_fig12.py) b94020ce, read-only, on JE's request). The finalA plotted array is
+   checked against the producer's rule recomputed from the inputs; they agree exactly. The five largest |r − 1| all lie
+   in the lowest p∥ column (1.5–2.0 GeV/c): −12.6% (the outlined bin, p_T 0–0.07), −9.1%, −5.8%, −3.1% and −2.6% (p_T
+   0.07–0.15, 0.15–0.25, 0.33–0.4 and 0.47–0.55). So the outlined bin is not the only one beyond a few percent. The 19
+   unreported grey cells all have purity exactly 0. The largest blanked cell is 9.61 × 10⁻⁴ of the maximum and the
+   smallest drawn cell 1.014 × 10⁻³, so "below 10⁻³" holds strictly. Inputs: the finalA capture, the fetched inputs
+   (their SHA256SUMS) and cov_ptpl_minerva_inclusive_6GeV.root (6c6dce72).
 
 The design rounds before this one (a leader line, then a black outline that the spines and the navy neighbours hid) are
 recorded in the director's messages; only the final recipe is kept here.

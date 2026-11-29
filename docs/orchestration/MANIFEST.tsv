@@ -4598,8 +4598,10 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/ru
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/finalB-log.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/mask-vs-reported.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/steps.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/topdev.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/tools/checks_fig12.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/tools/run_fig12.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/tools/topdev_fig12.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/runs/fig18/CHECKS.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/runs/fig18/arm0/capture/generators_vs_unfolded_band_central.pdf.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
