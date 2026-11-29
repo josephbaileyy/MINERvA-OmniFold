@@ -1,4 +1,4 @@
-# checks_labels.py: arm0 <scratch>/figlabels/arm0, arm1 <scratch>/figlabels/arm1d, base <main-wt>
+# checks_labels.py: arm0 <scratch>/figlabels/arm0m, arm1 <scratch>/figlabels/arm1m, base <main-wt>
 == 1. arm 0 against the installed files
   OK   MEFHC_5iter_pull_full.pdf: EQUAL-MOD-DATE MEFHC_5iter_pull_full.pdf: lengths 21222 21222
   OK   MEFHC_5iter_xsec_paper_pt_slices.pdf: BYTE-EQUAL

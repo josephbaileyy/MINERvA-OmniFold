@@ -65,6 +65,9 @@ match their pins. Laptop, figenv (matplotlib 3.10.8 / 3.11.2, ROOT 6.40.04), min
 BLAS threads 1, SOURCE_DATE_EPOCH=0, 0 node-h.
 
 - **Arm 0:** W = a detached worktree at origin/main 6acfe7377. **Arm 1:** W = this branch.
+- **After merging origin/main 71ac6151f** (batch 2: Fig. 20 removed, appC/appD/sec5 text): both arms re-run on the
+  merged trees (arm 0 at 71ac6151f). The run files in [`runs/`](runs/) are these. Arm 1 reproduces the 21 files
+  installed before the merge (14 byte-equal, 7 equal with the date masked; [`runs/post-merge-vs-installed.txt`](runs/post-merge-vs-installed.txt)).
 
 ## Checks ([`runs/CHECKS.txt`](runs/CHECKS.txt), `tools/checks_labels.py` dfeda4d8: CHECKS :: PASS)
 
@@ -80,11 +83,11 @@ BLAS threads 1, SOURCE_DATE_EPOCH=0, 0 node-h.
 4. **Every arm-1 render inspected.** Two text-over-data defects no text check sees were found and fixed:
    `fig:eavail-marg`'s wider box over the central bars (now upper right, with an assertion that it covers no bar or
    line) and `fig:gbdt-bias-spread`'s legend over error bars (a probe showed every inside location covers data).
-5. **The note** (main_note, built from this tree): 70 pages as on main, no undefined reference, no overfull box;
-   every figure on the same page as on main. Section starts from p. 24 to p. 36 move one page later (most likely the longer
-   `fig:sixteen-cell-generator-residuals` caption, on p. 23; not isolated) and every label from p. 38 on is unchanged. `gbdt_bias_spread` is 22.4 pt taller
-   (476.3 × 261.7 pt, was 476.3 × 239.3); it prints at \linewidth, so its width is unchanged, and it floats on the
-   same page. check_body_pointers PASS; limitations_export --check PASS; check_sec4_receipts PASS (109/109).
+5. **The note** (main_note, built from this branch after the merge and from origin/main 71ac6151f): 69 pages each, no
+   undefined reference, no overfull box, and all 234 figure, table, section and appendix labels on the same pages.
+   (Before the merge, against 6acfe7377, section starts from p. 24 to p. 36 had moved one page; batch 2's text
+   changes absorb it.) `gbdt_bias_spread` is 22.4 pt taller (476.3 × 261.7 pt, was 476.3 × 239.3); it prints at
+   \linewidth, so its width is unchanged, and it floats on the same page. check_body_pointers PASS; limitations_export --check PASS; check_sec4_receipts PASS (109/109).
 
 **Layout rounds** ([`runs/rounds.txt`](runs/rounds.txt)): `fig:3dmodels` three (two-line labels; margin 0.118 and
 wspace 0.56; tick labels paired by tick with a label × 10^expo = location assertion and a span-relative in-view

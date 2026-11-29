@@ -4760,6 +4760,7 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/runs
 docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/runs/arm0-steps.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/runs/arm1-final.sha256	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/runs/arm1-steps.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/runs/post-merge-vs-installed.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/runs/rounds.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/tools/checks_labels.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/tools/run_labels.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
