@@ -1208,15 +1208,13 @@ class ContextExemptLiteralTest(unittest.TestCase):
     def test_the_declared_context_is_not_a_hit_in_its_build(self):
         for text in ("the one-standard-deviation score is 0.679 and the two-standard-deviation score is 0.912. The",
                      "the two-standard-\ndeviation score is 0.912.",
-                     "Coverage is 0.679 and\n0.912, respectively. The",
-                     "changed it from 1.623 to 1.621 at five iterations and from 3.120 to 3.066 at ten iterations.",
-                     "from 1.623 to 1.621 at five\niterations and from 3.120 to\n3.066 at ten iterations"):
+                     "Coverage is 0.679 and\n0.912, respectively. The"):
             with self.subTest(text=text):
                 searched = self.mod.exempt_text("main_note", text)
-                self.assertFalse(any(self.mod.outward_hit(v, searched) for v in ("0.912", "3.066")), searched)
+                self.assertFalse(self.mod.outward_hit("0.912", searched), searched)
 
     def test_the_literal_elsewhere_in_that_build_is_still_a_hit(self):
-        # 3.066 (DECISION-20261119g): the 19g sentence is removed, the struck GBDT total 3.066 x 10^-38 is not
+        # 3.066 (DECISION-20261119g): the exemption is retired (IBUSD-PE, 2026-11-28), so its old context is a hit again
         ctx = "from 1.623 to 1.621 at five iterations and from 3.120 to 3.066 at ten iterations"
         for value, text in (("1.014", "(mean weight 1.014); the struck chi2/ndf 1.014 would leak"),
                             ("0.912", "C2 = 0.912, and a PET/GBDT ratio of 0.912"),
@@ -1227,7 +1225,9 @@ class ContextExemptLiteralTest(unittest.TestCase):
                             ("1.014", "Same Gaussian form in truth q3 (mean weight 1.014) 4D"),
                             ("3.066", ctx + "; the GBDT total 3.066 \u00d7 10\u221238 cm2/nucleon would leak"),
                             ("3.066", "the GBDT total was 3.066 \u00d7 10\u221238"),
-                            ("3.066", "from 3.120 to 3.066 at ten iterations")):
+                            ("3.066", "from 3.120 to 3.066 at ten iterations"),
+                            ("3.066", ctx),
+                            ("3.066", "from 1.623 to 1.621 at five\niterations and from 3.120 to\n3.066 at ten iterations")):
             with self.subTest(value=value):
                 self.assertTrue(self.mod.outward_hit(value, self.mod.exempt_text("main_note", text)))
 

@@ -306,7 +306,9 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #              9238f22b); struck as `0.377\%` (the superseded per-bin median of MaCCQE, app_history.tex:56). Only a
 #              0.377 preceded by a minus sign and not followed by a digit, a point or a percent sign is removed, and
 #              only in main_note.
-# Added 2026-11-19 (DECISION-20261119g, the director's ruling; director-helper-3), verified at the source:
+# Added 2026-11-19 (DECISION-20261119g, the director's ruling; director-helper-3), verified at the source.
+#     [RETIRED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges and no 3.066 prints live; the
+#     entry below is removed]
 #     3.066 -> the live descriptive chi2/ndf between the recorded OmniFold E_R and IBU on the signed target at ten
 #              iterations, printed in sec_results.tex sec:results-benchmarks as "from 3.120 to 3.066 at ten
 #              iterations" (values_fived16.tex ibusd-k10-sig, the signed-data readout a4ec72c1; OUTCOME-20261119-
@@ -323,14 +325,12 @@ CONTEXT_EXEMPT = {
     # ("main_note", "1.65") REMOVED 2026-11-26, C_e^infl (V_F, readings #1368): g-tune-pull-R15 is 1.58, so 1.65 no longer prints live
     ("main_note", "0.377"): (r"[\u2212-]\s*0\.377(?![\d.%])", "values_fived16.tex", r"\@namedef{fv@prr-rho-ibu200-q3}{-0.377}"),
     # ("main_note", "6.86") REMOVED 2026-11-26, C_e^infl (V_F): the modes figure the note prints no longer shows 6.86%
-    ("main_note", "3.066"): (r"from\s+1\.623\s+to\s+1\.621\s+at\s+five\s+iterations\s+and\s+from\s+3\.120\s+to\s+3\.066(?![\d.])",
-                             "values_fived16.tex", r"\@namedef{fv@ibusd-k10-sig}{3.066}"),
+    # ("main_note", "3.066") REMOVED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges, so 3.066 no longer prints live
 }
 # The live macro that alone may print an exempt context (see above): (build, literal) -> macro name.
 CONTEXT_MACRO = {("main_note", "0.912"): "covTwoDCTwo"}
 # How an exempt context renders when its source is not the printed text (a figure's sidecar), for the tests.
-CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912",
-                    ("main_note", "3.066"): "from 1.623 to 1.621 at five iterations and from 3.120 to 3.066 at ten iterations"}
+CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912"}
 
 
 def exempt_text(driver: str, text: str) -> str:
