@@ -55,6 +55,7 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 53 tests (the wrapper under `/bin/bash` with a fake ssh); 75 mutants |
 | `receipts/binding-20261129/` | tests, both mutation runs (the binding's and the core's on the final sources), the frozen OmniFold grade-R record (`freeze/`), the package's sha256 list, `POSTREAD-CHANGES.md` |
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
+| `receipts/connects-20261129/` | the first connects at M: purge (rc 0, 19 inputs present) and stage (rc 7, a STOP at the pscratch quota gate before any NERSC write); `RECEIPT.md` and the submission log |
 
 **Thread environment.**
 - **The wrapper's local python steps** run with the four thread variables set to 1. That includes the pilot verdict,

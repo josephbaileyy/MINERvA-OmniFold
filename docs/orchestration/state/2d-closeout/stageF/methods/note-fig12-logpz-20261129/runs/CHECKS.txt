@@ -1,0 +1,18 @@
+# checks_fig12.py on fig12e
+== 1. arm0 against the installed file
+  OK   arm0: EQUAL-MOD-DATE negweight_ratio_2d.pdf: lengths 25104 25104
+== 2. artists against arm0
+  OK   crop: all 3 arm0 artists unchanged; added []
+  OK   finalA: all 3 arm0 artists unchanged; added [('QuadMesh', None), ('patch', 'outlier-outline')] (outline edge [['#FFFFFFFF']])
+  OK   finalB: all 3 arm0 artists unchanged; added [('QuadMesh', None), ('patch', 'outlier-outline')] (outline edge [['#FFFFFFFF']])
+== 3. the outlier label against \nwWorstBin
+  OK   finalA: label 'outlined: −12.6%' (values.tex \nwWorstBin = -12.6) among the drawn texts
+  OK   finalB: label '−12.6%' (values.tex \nwWorstBin = -12.6) among the drawn texts
+== 4. overlapping words and glyphs off the page
+  OK   arm0: negweight_ratio_2d.pdf: 35 words, 0 overlapping pairs []; glyphs off the page 0 of 138
+  OK   crop: negweight_ratio_2d.pdf: 32 words, 0 overlapping pairs []; glyphs off the page 0 of 125
+  OK   finalA: negweight_ratio_2d.pdf: 34 words, 0 overlapping pairs []; glyphs off the page 0 of 141
+  OK   finalB: negweight_ratio_2d.pdf: 33 words, 0 overlapping pairs []; glyphs off the page 0 of 131
+== 5. finalB's label box against the grey run (the reason for candidate A)
+  FAIL finalB: 563 data-coloured pixels inside the label box (+3 px, 200 dpi): the label leaves the grey run (p_parallel 1.5-2.5 at p_T 1.0-1.25); candidate A was chosen (reported, not counted)
+CHECKS :: PASS

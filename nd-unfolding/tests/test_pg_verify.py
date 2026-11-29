@@ -1361,6 +1361,8 @@ class Rev12Coverage(Tmp):
                                 "Reverting back to not using splines")
         lines[-3:-3] = self.rec("DEBUG", "GEVGDriver", "GEVGDriver.cxx::XSecSum", "", "Interaction   = x",
                                 "Cross Section *interpolated* = 1 cm2", "DAMAGED-TEXT")      # a damaged record
+        lines[-3:-3] = self.rec("ERROR", "GHepRecord", "GHepRecord.cxx::Print", "other-stream line",
+                                "No splines for tune G21_11a_00_000")      # a marker in another stream's record
         p, k = self.tmp / "gevgen.log", self.tmp / "coverage_kept.json"
         p.write_text("\n".join(lines) + "\n")
         args = ["coverage-keep", "--log", str(p), "--out", str(k)]
@@ -1376,12 +1378,23 @@ class Rev12Coverage(Tmp):
                                     "counts": {"Warning": 1, "Error": 1, "other": 1}})
         self.assertNotIn("TDirectoryFile", k.read_text())                        # stderr's text is not kept
         self.assertNotIn("SEED-123456789", k.read_text())                        # no other record's text
-        self.assertNotIn("first line", k.read_text())                             # a marker record: its marker line only
-        self.assertNotIn("DAMAGED-TEXT", k.read_text())                           # a damaged record: counted only
+        self.assertNotIn("other-stream line", k.read_text())                      # another stream's marker: that line only
+        self.assertIn("No splines for tune G21_11a_00_000", k.read_text())
+        # round 12 (B3 run 6): a GEVGDriver or XSecSplLst record that no type reads is kept whole, and still counted
+        unrec = [r for r in d["records"] if r["t"] == "unrecognized"]
+        self.assertIn(["first line", "Reverting back to not using splines"], [r["x"] for r in unrec])
+        self.assertIn(["", "Interaction   = x", "Cross Section *interpolated* = 1 cm2", "DAMAGED-TEXT"],
+                      [r["x"] for r in unrec])
+        self.assertIn(["Loading spline: x"], [r["x"] for r in unrec])           # XSecSplLst NOTICE, spline load
         self.assertEqual(d["other"].get("GEVGDriver DEBUG damaged"), 1)
+        self.assertEqual(d["other"].get("GEVGDriver WARN damaged"), 1)
+        self.assertEqual(d["other"].get("XSecSplLst NOTICE damaged"), 1)
+        self.assertNotIn("Reading msg stream priorities", k.read_text())         # Messenger: counted only
+        self.assertEqual(d["other"].get("Messenger NOTICE"), 1)
+        self.assertNotIn("GHepRecord ERROR", d["other"])                         # kept for its marker: not counted
         types = {r["t"] for r in d["records"]}
         self.assertEqual(types, {"configure", "check", "found", "get", "create", "sum", "compute", "xsec", "sumxsec",
-                                 "marker"})
+                                 "marker", "unrecognized"})
         self.assertEqual(d["other"].get("gevgen NOTICE"), 2)                     # the dump and the event line
         self.assertIn("coverage-revert", {q.split(":")[0] for q in d["problems"]})
         k2 = self.tmp / "k2.json"                                                 # no script or reduced: records only
@@ -1389,6 +1402,86 @@ class Rev12Coverage(Tmp):
             self.assertEqual(V.main(["coverage-keep", "--log", str(p), "--out", str(k2)]), 0)
         self.assertEqual(json.loads(k2.read_text())["n_records"], d["n_records"])
 
+
+    def test_a_create_record_that_is_not_creates_is_named(self):
+        # Round 12 (B3 run 6, receipt bae90a96): both drivers' CreateXSecSumSpline records were unrecognized, so the
+        # scan stayed in the configure phase and STOPped only on the phase count. The pinned libGFwEG's create pieces
+        # are the tag's (b3-run6-strings.out), so the record failed by shape; each failure is now named directly.
+        good = self.log()
+        self.assertNotIn("coverage-create", self.codes(good))
+        at = next(i for i, ln in enumerate(good) if "CreateXSecSumSpline" in ln)
+        for name, lines in (
+                ("an extra line", good[:at + 1] + ["an unrecognized continuation"] + good[at + 1:]),
+                ("f(E)", [ln.replace("f(logE)", "f(E)") for ln in good]),
+                ("NOTICE", good[:at] + [good[at].replace(" INFO GEVGDriver ", " NOTICE GEVGDriver ")] + good[at + 1:]),
+                ("no knots", [ln.replace(" knots", "") if "CreateXSecSumSpline" in ln else ln for ln in good])):
+            with self.subTest(damage=name):
+                probs = self.scan(lines).probs
+                self.assertIn("coverage-create", {q.split(":")[0] for q in probs})
+                self.assertIn("coverage-phase", {q.split(":")[0] for q in probs})   # the phase count still STOPs
+        extra = self.scan(good[:at + 1] + ["an unrecognized continuation"] + good[at + 1:]).probs
+        self.assertIn("coverage-create: a GEVGDriver CreateXSecSumSpline record that is not create's text or shape "
+                      "(INFO, line 449, 2 lines)", extra)
+        absent = [ln for ln in good if "CreateXSecSumSpline" not in ln]           # no create record at all
+        self.assertNotIn("coverage-create", self.codes(absent))
+        self.assertIn("coverage-phase", self.codes(absent))
+
+    def test_coverage_keep_keeps_a_damaged_create_whole(self):
+        import contextlib
+        good = self.log()
+        at = next(i for i, ln in enumerate(good) if "CreateXSecSumSpline" in ln)
+        lines = good[:at + 1] + ["EXTRA-CREATE-LINE"] + good[at + 1:]
+        p, k = self.tmp / "gevgen.log", self.tmp / "coverage_kept.json"
+        p.write_text("\n".join(lines) + "\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(V.main(["coverage-keep", "--log", str(p), "--out", str(k), "--script",
+                                     str(GENIE / "run_gevgen_v3.sh"), "--reduced", self.reduced()]), 0)
+        d = json.loads(k.read_text())
+        bad = [r for r in d["records"] if r["t"] == "unrecognized" and r["w"] == "CreateXSecSumSpline"]
+        self.assertEqual([r["x"] for r in bad], [["Creating spline (sum-xsec = f(logE)) in E = [0.001, 110] using "
+                                                  "4 knots", "EXTRA-CREATE-LINE"]])
+        self.assertEqual((bad[0]["p"], bad[0]["s"], bad[0]["l"]), ("INFO", "GEVGDriver", 449))
+        self.assertEqual([r["t"] for r in d["records"]].count("create"), 1)       # the other driver's is create's
+        self.assertIn("coverage-create", {q.split(":")[0] for q in d["problems"]})
+        self.assertEqual(d["n_records"], len(d["records"]))
+
+    RUN6_KEPT = REPO / "docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run5-kept.out"
+    SLOG_TYPES = ("check", "found", "get", "compute")       # SLOG ("[s] <Function"); the rest are LOG ("[n] <File::")
+
+    def run6(self):
+        """B3 run 6's 77526 real recognized records (slot 1, G21_11a_00_000), in their real order, from the committed
+        kept file (the fetch's name is the approved script's; the contents are run 6's, sha256 12a0e97d). Each text
+        is GENIE's; the prefix is rebuilt, since the kept record holds the function, not the file."""
+        text = self.RUN6_KEPT.read_text(encoding="utf-8").split("\n")
+        i = text.index("-- begin")
+        body = "\n".join(text[i + 1:text.index("-- end", i)])
+        self.assertEqual(sha(body.encode()), "12a0e97de60363eefa4cc63784c2e4aad4eddd6f6e27b853daf7341c7bdbb5a7")
+        return json.loads(body)["records"]
+
+    def run6_lines(self, recs, create_before=()):
+        lines = []
+        for n, r in enumerate(recs):
+            if n in create_before:                          # GEVGDriver.cxx:449-451, from the source's text
+                lines += self.rec("INFO", "GEVGDriver", "GEVGDriver.cxx::CreateXSecSumSpline",
+                                  "Creating spline (sum-xsec = f(logE)) in E = [0.01, 110] using 100 knots", line=449)
+            where = r["w"] if r["t"] in self.SLOG_TYPES else f"GEVGDriver.cxx::{r['w']}"
+            lines += self.rec(r["p"], r["s"], where, r["x"][0], *r["x"][1:], line=r["l"])
+        return lines
+
+    def test_b3_run6_real_records_reproduce_its_stop_and_pass_with_create(self):
+        recs = self.run6()
+        self.assertEqual(len(recs), 77526)
+        keys = sorted({r["x"][0].split(": ", 1)[1].rsplit(" in tune: ", 1)[0] for r in recs if r["t"] == "check"})
+        red = self.reduced(extra=keys)                      # the run's own keys, so the scan reaches the phase checks
+        stop = self.scan(self.run6_lines(recs), red).probs
+        self.assertEqual(stop, ["coverage-phase: a spline evaluated while a driver was being configured",
+                                "coverage-phase: nu 14 on 1000010010 has 1 driver configurations and 0 sum splines, "
+                                "not one of each",
+                                "coverage-phase: nu 14 on 1000060120 has 1 driver configurations and 0 sum splines, "
+                                "not one of each"])         # run 6's receipt (bae90a96), exactly
+        sums = [n for n, r in enumerate(recs) if r["t"] == "sum"]
+        self.assertEqual(len(sums), 200)
+        self.assertEqual(self.scan(self.run6_lines(recs, {sums[0], sums[100]}), red).probs, [])
 
     def test_found_is_genies_yes_or_no(self):
         # SplineExists writes "Spline found?...." << BoolAsYNString(exists) (XSecSplineList.cxx:115-116), and

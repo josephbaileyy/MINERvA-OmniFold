@@ -1,0 +1,36 @@
+# Fig. 12's blank/grey rule (purity > 1e-3 x max) against the 2D measurement's reported set
+# reported set: TotalCovariance diag > 0 in cov_ptpl_minerva_inclusive_6GeV.root (sha256 6c6dce72...), the rule of
+# compare_to_paper_fullcov.py chi2_with_cov; cells by [pT bin, p_par bin] index on the 14x16 grid
+grid cells 224; reported (diag > 0): 205; kept by the floor (drawn coloured): 178
+(a) reported cells the floor blanks (drawn grey): 27
+    pT 0-0.07 GeV/c, p_par 10-15 GeV/c (purity/max 8.44e-04, negweight/max 8.34e-04)
+    pT 0-0.07 GeV/c, p_par 15-20 GeV/c (purity/max 3.53e-04, negweight/max 3.49e-04)
+    pT 0-0.07 GeV/c, p_par 20-40 GeV/c (purity/max 9.76e-05, negweight/max 9.71e-05)
+    pT 0-0.07 GeV/c, p_par 40-60 GeV/c (purity/max 1.33e-05, negweight/max 1.34e-05)
+    pT 0.07-0.15 GeV/c, p_par 15-20 GeV/c (purity/max 9.61e-04, negweight/max 9.62e-04)
+    pT 0.07-0.15 GeV/c, p_par 20-40 GeV/c (purity/max 2.69e-04, negweight/max 2.69e-04)
+    pT 0.07-0.15 GeV/c, p_par 40-60 GeV/c (purity/max 4.78e-05, negweight/max 4.81e-05)
+    pT 0.15-0.25 GeV/c, p_par 20-40 GeV/c (purity/max 5.82e-04, negweight/max 5.86e-04)
+    pT 0.15-0.25 GeV/c, p_par 40-60 GeV/c (purity/max 9.37e-05, negweight/max 9.43e-05)
+    pT 0.25-0.33 GeV/c, p_par 40-60 GeV/c (purity/max 1.55e-04, negweight/max 1.55e-04)
+    pT 0.33-0.4 GeV/c, p_par 40-60 GeV/c (purity/max 2.19e-04, negweight/max 2.19e-04)
+    pT 0.4-0.47 GeV/c, p_par 40-60 GeV/c (purity/max 2.75e-04, negweight/max 2.75e-04)
+    pT 0.47-0.55 GeV/c, p_par 40-60 GeV/c (purity/max 3.02e-04, negweight/max 3.03e-04)
+    pT 0.55-0.7 GeV/c, p_par 40-60 GeV/c (purity/max 3.44e-04, negweight/max 3.44e-04)
+    pT 0.7-0.85 GeV/c, p_par 40-60 GeV/c (purity/max 3.71e-04, negweight/max 3.68e-04)
+    pT 0.85-1 GeV/c, p_par 40-60 GeV/c (purity/max 4.04e-04, negweight/max 4.03e-04)
+    pT 1-1.25 GeV/c, p_par 40-60 GeV/c (purity/max 4.21e-04, negweight/max 4.29e-04)
+    pT 1.25-1.5 GeV/c, p_par 40-60 GeV/c (purity/max 3.86e-04, negweight/max 3.91e-04)
+    pT 1.5-2.5 GeV/c, p_par 40-60 GeV/c (purity/max 2.55e-04, negweight/max 2.59e-04)
+    pT 2.5-4.5 GeV/c, p_par 6-7 GeV/c (purity/max 2.28e-06, negweight/max 2.25e-06)
+    pT 2.5-4.5 GeV/c, p_par 7-8 GeV/c (purity/max 1.36e-04, negweight/max 1.34e-04)
+    pT 2.5-4.5 GeV/c, p_par 8-9 GeV/c (purity/max 2.87e-04, negweight/max 2.85e-04)
+    pT 2.5-4.5 GeV/c, p_par 9-10 GeV/c (purity/max 3.73e-04, negweight/max 3.70e-04)
+    pT 2.5-4.5 GeV/c, p_par 10-15 GeV/c (purity/max 5.32e-04, negweight/max 5.30e-04)
+    pT 2.5-4.5 GeV/c, p_par 15-20 GeV/c (purity/max 5.75e-04, negweight/max 5.73e-04)
+    pT 2.5-4.5 GeV/c, p_par 20-40 GeV/c (purity/max 3.09e-04, negweight/max 3.06e-04)
+    pT 2.5-4.5 GeV/c, p_par 40-60 GeV/c (purity/max 5.11e-05, negweight/max 5.14e-05)
+(b) cells the floor keeps that are not reported: 0 []
+    (also: cells neither reported nor kept: 19)
+outlier cell: pT bin 1 (0-0.07 GeV/c), p_par bin 1 (1.5-2 GeV/c); reported: True
+note: this map's pT edges are the analysis grid's 0.07/0.33/0.47 (reported_cells.py PT_EDGES); the published pT edges are 0.075/0.325/0.475 (the same 14 bins).

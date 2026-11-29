@@ -69,11 +69,12 @@ any check is the single reason "internal-error: <exception type>", which is a fa
       found, are its inventory, every key a full key of the reduced spline in its tune; one sum spline of N knot
       blocks, N from its own record, each looking up and evaluating exactly that inventory, every found lookup
       followed by its Getting-spline record, every label interpolated; none of GENIE's missing-spline messages; no
-      damaged record inside a sum spline; read as raw bytes, hashed; stderr, E, apart: hashed and its lines counted,
-      never parsed, as GENIE's records all go to cout); coverage-keep writes only the recognized records, the other
-      records' counts, the raw log's and stderr's hash and size and stderr's line counts, O_EXCL (§4); that gevgen
-      runs only through gevgen_cmd, sealed and coverage argv differing in N, the seed and the messenger, with no other
-      XML path.
+      damaged record inside a sum spline; no CreateXSecSumSpline record that is not create's (round 12); read as raw
+      bytes, hashed; stderr, E, apart: hashed and its lines counted, never parsed, as GENIE's records all go to cout);
+      coverage-keep writes the recognized records, every GEVGDriver and XSecSplLst record that none of them reads,
+      whole (round 12), the other records' counts, the raw log's and stderr's hash and size and stderr's line counts,
+      O_EXCL (§4); that gevgen runs only through gevgen_cmd, sealed and coverage argv differing in N, the seed and the
+      messenger, with no other XML path.
   revision-compare --start S --end E [--trace-check J ...]; node-record
       a changed revision passes only if every CVMFS file the run read re-hashes to its pin now; /proc's options,
       the Slurm job and its CPUs, and other users' processes, recorded (never a gate).
@@ -1143,13 +1144,19 @@ class CoverageScan:
             return
         self.records += 1
         t, g = self.kind(r)
+        if t == "damaged" and r["s"] == "GEVGDriver" and r["w"] == "CreateXSecSumSpline":   # round 12 (B3 run 6):
+            # create's own record that is not create's text or shape, named here, not left to the phase count
+            self.problem(f"coverage-create: a GEVGDriver CreateXSecSumSpline record that is not create's text or shape "
+                         f"({r['p']}, line {r['l']}, {len(r['x'])} lines)")
         if self.keep is not None:
             marked = [x for x in r["x"] if any(m in x for m, _ in COVERAGE_MARKERS)]
             if t not in (None, "damaged"):
                 self.keep(dict(r, t=t))
+            elif t == "damaged":                            # round 12: a GEVGDriver or XSecSplLst record that no
+                self.keep(dict(r, t="unrecognized"))        # type reads is kept whole, so a STOP carries its bytes
             elif marked:                                    # only the lines that carry a marker
                 self.keep(dict(r, t="marker", x=marked))
-            else:
+            if t == "damaged" or (t is None and not marked):
                 k = f'{r["s"]} {r["p"]}{" damaged" if t == "damaged" else ""}'
                 self.other[k] = self.other.get(k, 0) + 1
         if self.wait_found is not None and t != "found":      # a lookup's two records are adjacent (:103-116)
@@ -1708,8 +1715,11 @@ def cmd_coverage(a):
 
 def cmd_coverage_keep(a):
     """D3′(ii)'s retention (DESIGN-D3PRIME-II.md §4): from a coverage run's gevgen.log, written once to --out (O_EXCL,
-    0600), only the recognized records (their type, priority, stream, function, line and text), counts of every other
-    record by stream and priority, the raw log's sha256 and size, and the scan's problems. No other text is kept."""
+    0600), the recognized records (their type, priority, stream, function, line and text); every GEVGDriver and
+    XSecSplLst record that no type reads, whole, as type "unrecognized" (round 12, after B3 run 6: so a STOP on one
+    carries its bytes); a marker's lines from any other record; counts, by stream and priority, of every record of no
+    recognized type except those kept for a marker; the raw log's sha256 and size; and the scan's problems. No other
+    text is kept."""
     try:
         fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except OSError as e:
