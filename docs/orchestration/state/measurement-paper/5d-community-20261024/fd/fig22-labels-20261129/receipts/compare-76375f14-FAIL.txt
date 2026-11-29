@@ -1,0 +1,14 @@
+== arm 0 (unchanged code) against NERSC, provenance fields excepted
+  EQUAL: 0 differing fields; provenance: argv, code, versions, pdf digest (NERSC pdf 889e175ba938, arm 0 85c970839def)
+== arm 1 (label change) against NERSC
+  minus modes:genie_cv:1:text1: '$\\sigma$ = 4.25%, distance -3.98$\\sigma$' -> '$\\sigma$ = 4.25%, distance −3.98$\\sigma$'
+  label modes:genie_cv:label: 'GENIE 2.12.10 CV, no MEC' -> 'GENIE'
+  minus modes:genie_mec:2:text1: '$\\sigma$ = 4.26%, distance -4.90$\\sigma$' -> '$\\sigma$ = 4.26%, distance −4.90$\\sigma$'
+  minus modes:genie_mec:3:text1: '$\\sigma$ = 0.92%, distance -3.90$\\sigma$' -> '$\\sigma$ = 0.92%, distance −3.90$\\sigma$'
+  label modes:genie_mec:label: 'GENIE 2.12.10 + Valencia MEC' -> 'GENIE + MEC'
+  label modes:nuwro:label: 'NuWro 21.09: CH' -> 'NuWro: CH'
+  minus modes:mnvtune_v1:1:text1: '$\\sigma$ = 1.46%, distance -8.17$\\sigma$' -> '$\\sigma$ = 1.46%, distance −8.17$\\sigma$'
+  minus modes:mnvtune_v1:2:text1: '$\\sigma$ = 1.02%, distance -5.58$\\sigma$' -> '$\\sigma$ = 1.02%, distance −5.58$\\sigma$'
+  minus modes:mnvtune_v1:3:text1: '$\\sigma$ = 4.17%, distance -4.28$\\sigma$' -> '$\\sigma$ = 4.17%, distance −4.28$\\sigma$'
+  3 of 4 labels changed as declared; 6 of 6 negative distances set with U+2212; 95 items compared
+COMPARE :: FAIL

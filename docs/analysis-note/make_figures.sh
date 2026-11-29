@@ -695,6 +695,13 @@ install_current_fig tension_chi2_map.pdf                     deaca19311c7460302e
 install_current_fig tension_mode_maps.pdf                    bf118623cb17cfb868cf14c1d60f830a2c28a65a61bccc1c908c068f3390711a
 install_current_fig tension_spectrum.pdf                     f608d7af36315ea0b5a35fb9c8723ac9f02afce9d6f25b2659b35f0c5186d4f9
 
+# 2026-11-29 (the label audit, its split-out Fig. 22 job; Joseph's picks via the director): fd_g_fig_modes.pdf, the
+# modes figure with the note's short generator names and U+2212, drawn locally through fd_gencmp_e's BOOT from the
+# committed V_F readouts. It had no install line (it was installed as the V_F chain committed it, 889e175b);
+# make_values_fived16.py FIGURES pins it. Record: fd/fig22-labels-20261129/README.md (tools/run_fig22.py, compare_fig22.py).
+NFR="$REPO/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fig22-labels-20261129/figures"
+install_current_fig fd_g_fig_modes.pdf                  6bd800cb0f34e8980edc3de7420442a9f39eb9cd51b0817f8e0605c64fdeb4cc
+
 echo
 echo "== paper-only vector crops =="
 # These are lossless crops of validated source figures, not new measurements.

@@ -1,0 +1,15 @@
+# run_fig22.py: W=<main-wt> HEAD=998240d130be373b97ce9bd28c6e4c40e7be3bcb
+  input g_readout: 7034a08ec8f4d95f ok
+  input g_diag_readout: 440fc379f95a4cc5 ok
+  input g_followup_readout: 030b15664f2ace08 ok
+  input g_sens2_readout: 7a618892e92db79a ok
+  input f0b_readout: 432243e15469bc4e ok
+  input definition: b67907615fe2e903 ok
+  predictions predictions-chdefs.json: 857fe5edeaca2ad6
+  code fd_g_figures.py: 5d2916cb79397528
+  code fd_g_figures_check.py: dd80100d8583c085
+  code fd_gencmp_e.py: 743608fdaa9d339f
+draw rc=0: {"wrote": "<scratch>/fig22/arm0/out/fd_g_fig_modes.json", "sha256": "db6031f8fd49c6df28be22042182181d213ab25326a915e2a9c3b35ffa266734"}
+check (this arm) rc=0: OK: 126 checks, 0 failed, 1 sidecars
+check (NERSC 889e175b) rc=0: OK: 498 checks, 0 failed, 3 sidecars
+# done rc=0
