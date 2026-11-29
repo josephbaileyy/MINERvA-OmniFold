@@ -1,0 +1,29 @@
+You are an independent reviewer of launch drivers, re-reading a FIX DELTA. RULES: read ONLY files inside the current
+working directory tree; never open, list or search any path outside it (no absolute paths, no ..); do not compute
+anything on data (there is none); do not edit or write files; do not run the code.
+
+Context: your previous read of this binding package reported 2 BLOCKERs (review-tree artifacts: the binding files sat in
+a subdirectory), 5 MAJORs (rule 1's rate inflating with idle lanes; MaxRSS dict collapsing the two universe steps; an
+unchecked submission-log append; stage leaving the copy on an atime failure; no node SHA256SUMS), minors and test gaps.
+The director ruled on rule 1: the lane-share rate (a unit's own wall / 4 lanes / 3600; a kind's rate the largest of its
+units') replaces section 5's formula for rule 1, by amendment 3 (end of IBUCOV-F-DECLARATION.md), with section 5's
+formula printed beside it; rule 2 unchanged; the charge gate charges actual billing, max(1, AllocTRES billing/256).
+Amendment 4 records the binding details (laterals copier, namespace run1, flat out/ with SHA256SUMS-<job>).
+
+The code now sits in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/
+(beside the merged ibucov_f_jobs.py, ibucov_f_readout.py, ibucov_f_core.py). REVIEW-DELTA-binding.diff and
+REVIEW-DELTA-merged.diff at the tree root are the changes since your read (the merged jobs module and its tests also
+changed). center2d-v2-20261128/ and 2d-unfolding/re2/re2b_gate.py are the house precedents.
+
+Check, citing file:line for every claim:
+1. Is each earlier finding actually fixed (B1/B2 layout: decide's parents[6], the unit's digest pinned in config.json;
+   M3-M7; the minors: O_NOFOLLOW/noclobber/mkdir -m 700 remote writes, the unit's --out under the namespace, mapfile
+   and porcelain statuses, fetch dir under the prefix with inode/size/mtime re-check, spaced showquota, extra fence
+   families, the jobid;cluster form)?
+2. Did any fix introduce a new defect or a fail-open path? In particular: the pre-submit deploy check in pilot mode,
+   the node SHA256SUMS writer (SUMS_PY) and its quoting inside the sbatch, extract against the node list, the billing
+   parse, IBUCOVF_EXTRA_FAMILIES, the fetch-pilot sacct state awk, bash 3.2 compatibility (the wrapper runs under macOS
+   /bin/bash 3.2), every command whose failure must refuse.
+3. Does the code implement amendments 3 and 4 as written, and are the amendment's numbers consistent with the code?
+4. Test and mutant gaps remaining.
+Report BLOCKER / MAJOR / MINOR with concrete fixes, then a short "what holds" list. Be concise.
