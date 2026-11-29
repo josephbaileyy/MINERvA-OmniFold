@@ -161,6 +161,18 @@ The same in production (pg_generate.sh) and the replay (pg_replay.sh), as the di
   codes, keys and cross sections only), and counts of every other record by stream and priority. It keeps no other
   text, so a GHEP dump at a misconfigured level cannot be kept. Then the raw log is deleted. K is written once
   (O_EXCL), mode 0600, beside where the log was, as `coverage_kept.json`.
+- **Round 12 (2026-11-29, after B3 run 6; the director's ruling).** This amends "It keeps no other text" above.
+  - `coverage-keep` also keeps every GEVGDriver and XSecSplLst record that none of the P1–P4 types reads. It keeps
+    the record whole, as type `unrecognized`, and still counts it.
+  - In R-3_04_00 no LOG or SLOG of either stream prints an event record or a seed (GEVGDriver.cxx:116-663,
+    XSecSplineList.cxx:99-515). Their texts are driver and generator-list messages, interaction codes, spline keys,
+    tunes, energies, cross sections and the spline file's path. So a GHEP dump still cannot be kept. Every other
+    stream is still counted only, and a marker's lines are still the only text kept from those streams.
+  - The scan also raises `coverage-create` for a GEVGDriver CreateXSecSumSpline record that is not create's text or
+    shape. Such a STOP now names its record and no longer falls through to the phase count.
+  - Run 6 STOPped exactly that way (receipt bae90a96). Its kept records are `install/b3-diag/b3-run5-kept.out`
+    (12552e59), whose contents are run 6's. Its strings read is `b3-run6-strings.out` (6bdfbd8d), and it shows the
+    pinned build's create text is the tag's. So both create records failed by shape.
 - **Independence.** Deletion runs even if `coverage-keep` fails, and so does the STOP. A failed keep is reported,
   and the raw log is still deleted. The trap stays safe to run again.
 - **Production.** pg_generate.sh's EXIT cleanup gains this for each `O/coverage/<tune>` that exists, on any nonzero

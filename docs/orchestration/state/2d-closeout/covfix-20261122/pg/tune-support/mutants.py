@@ -570,7 +570,17 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO)\\Z")', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO|Y|N)\\Z")', 'r11: a found answer of Y or N accepted too', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES|NO)\\Z")', 're.compile(r"Spline found\\?\\.\\.\\.\\.(YES)\\Z")', 'r11: a found NO refused as damage', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if g[0] != "YES":', '            if g[0] == "maybe":', "r11: a block's found answer of NO taken as found", 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '                if found != "YES":', '                if found not in ("YES", "NO"):', "r11: an inventory's found answer of NO taken as found", 'verify')
+    ('3d-unfolding/genie/pg_verify.py', '                if found != "YES":', '                if found not in ("YES", "NO"):', "r11: an inventory's found answer of NO taken as found", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'if t == "damaged" and r["s"] == "GEVGDriver" and r["w"] == "CreateXSecSumSpline":', 'if False:', 'r12: a damaged create left to the phase count', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'if t == "damaged" and r["s"] == "GEVGDriver" and r["w"] == "CreateXSecSumSpline":', 'if t == "damaged" and r["s"] == "GEVGDriver":', 'r12: every damaged GEVGDriver record named as create', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'if t == "damaged" and r["s"] == "GEVGDriver" and r["w"] == "CreateXSecSumSpline":', 'if t == "damaged" and r["s"] == "XSecSplLst" and r["w"] == "CreateXSecSumSpline":', "r12: create's stream mistaken", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '                         f"({r[\'p\']}, line {r[\'l\']}, {len(r[\'x\'])} lines)")', '                         f"({r[\'p\']}, line {r[\'l\']}, 1 lines)")', "r12: the damaged create's line count not reported", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '                self.keep(dict(r, t="unrecognized"))', '                self.keep(dict(r, t="unrecognized", x=r["x"][:1]))', 'r12: an unrecognized record kept cut to its first line', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '                self.keep(dict(r, t="unrecognized"))', '                self.keep(dict(r, t="damaged"))', 'r12: an unrecognized record kept under the wrong type', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            elif t == "damaged":                            # round 12', '            elif t == "damaged" and r["s"] == "GEVGDriver":  # round 12', "r12: XSecSplLst's unrecognized records not kept", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            elif t == "damaged":                            # round 12', '            elif False:                                     # round 12', 'r12: no unrecognized record kept', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if t == "damaged" or (t is None and not marked):', '            if t is None and not marked:', 'r12: an unrecognized record kept but uncounted', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if t == "damaged" or (t is None and not marked):', '            if t == "damaged" or t is None:', "r12: a marker's record counted", 'verify'),
 ]
 
 if __name__ == "__main__":

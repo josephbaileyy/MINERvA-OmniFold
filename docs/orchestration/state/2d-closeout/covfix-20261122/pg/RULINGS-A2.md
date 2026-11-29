@@ -484,3 +484,61 @@ spline coverage. Every real lookup's answer failed the `found` pattern:
 - Still unchecked on real bytes: no full coverage record of any type is committed. Run 5's 61967 kept records are on
   pscratch and won't be read (session 2 skipped). Run 6 is the first real test of every record type (PATTERNS.md,
   last section).
+
+
+## Round 12: run 6's unrecognized create records (B3 run 6's STOP; the director's rulings, 2026-11-29)
+
+**The STOP.** B3 run 6 STOPped at slot 1's spline coverage, as run 5 did.
+- Receipt: `install/pg-replay-g2111a.py.out`, sha256 `bae90a968fbceb281da3473fdd67ff3a4283889dbcdc9716105d5e604fd86f42`.
+- It ran on login13, 13:45:11–13:51:44Z, under deploy e8e1e10d and cov2d's ACK-COV2D-B3R6-20261129T134423Z.
+- Round 11's YES/NO held on real bytes: there was no coverage-damage problem.
+- The STOP was three phase problems. A spline was evaluated "while a driver was being configured", and each pair had
+  1 driver configuration and 0 sum splines.
+
+**The evidence.** Each read-only read had its own GO and cov2d ack.
+- `install/b3-diag/b3-run5-kept.out`, sha256 12552e59. The approved, unchanged b3-run5-kept.sh fetched run 6's kept
+  records. The name is the script's; the contents are run 6's.
+  - XSecSum ran at configure time, as the source says: 200 `sum` and 200 `sumxsec` records, which is 2 drivers × 100
+    knots. The knots are log-spaced from 0.01 to 110 GeV, so CreateXSecSumSpline(100, 0.01, 110, true) ran
+    (GMCJDriver.cxx:661).
+  - Every kept record's line number equals the tag's.
+  - The unrecognized GEVGDriver records counted NOTICE 6, DEBUG 3 and INFO 16. The tag's source predicts 6, 3 and 14
+    on this path, plus the 2 create records at INFO.
+  - pg_verify accepts the source-predicted text.
+- `install/b3-diag/b3-run6-strings.out`, sha256 6bdfbd8d. The pinned libGFwEG (17a907b1) holds create's pieces as the
+  tag's, in order, with no newline.
+- So both create records were refused by shape: a continuation line, at kind()'s length test. In config state an
+  unrecognized record raised nothing, so the scan stayed in the configure phase. It is a design false STOP, caught
+  before G. It fails closed.
+
+**The rulings.**
+1. Option A, in any case. `coverage-keep` keeps the full text of every unrecognized GEVGDriver record, and of every
+   XSecSplLst record, the NOTICE spline-load lines included. CoverageScan raises a direct `coverage-create` problem.
+2. Nothing is loosened. The phase model is unchanged until the real bytes are seen.
+3. Option B, the strings read, was approved and ran (above). Round 12 did not wait on it.
+4. A new round: shas to the director, a read, a binding, then a GO.
+
+**As built.**
+- pg_verify `CoverageScan.close`:
+  - A record that `kind()` calls damaged, from GEVGDriver's CreateXSecSumSpline, raises
+    `coverage-create: a GEVGDriver CreateXSecSumSpline record that is not create's text or shape (<prio>, line <l>,
+    <n> lines)`.
+  - Under `coverage-keep`, every damaged record (a GEVGDriver or XSecSplLst record no type reads) is kept whole as
+    `unrecognized` and still counted in `other`.
+  - A marker's lines from any other stream are kept as before and not counted. The rule and the phase model are
+    unchanged.
+- Design note §4 is amended. It cites the source showing that neither stream prints an event record or a seed.
+- Tests (test_pg_verify.py, Rev12Coverage):
+  - `test_a_create_record_that_is_not_creates_is_named`: an extra line, f(E), NOTICE and no knots each raise
+    coverage-create, with the phase STOP kept. An absent create raises the phase STOP alone.
+  - `test_coverage_keep_keeps_a_damaged_create_whole`.
+  - `test_coverage_keep_writes_only_the_recognized_records_once` is updated: unrecognized GEVGDriver and XSecSplLst
+    records are kept whole, another stream's marker keeps its marker line only, and Messenger is counted only.
+  - `test_b3_run6_real_records_reproduce_its_stop_and_pass_with_create`: run 6's 77526 real records, in their real
+    order, from the committed kept file. They reproduce run 6's three problems exactly. With the source's create
+    record put back before each driver's first knot block, they pass with no problem, so on real bytes the missing
+    create was the only defect.
+  - The first three are red on HEAD's pg_verify. The real-records test passes on both.
+- Mutants M507–M516 (A2, 516 in all). The pre-run at PG_MUTANT_JOBS=3 killed 10 of 10.
+- X7 chain (14:45:36–20:18:47Z, nice 10, PG_MUTANT_JOBS=3): suites 448 passed, 2 skipped; probe and install
+  tests OK; 516 of 516 A2 mutants killed, 0 invalid, 0 survived; the 12 hashed files unchanged.
