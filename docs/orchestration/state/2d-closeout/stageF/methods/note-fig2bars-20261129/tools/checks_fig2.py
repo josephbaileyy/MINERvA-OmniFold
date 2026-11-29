@@ -65,8 +65,13 @@ def dkey(it, z):
     return (it["kind"], it["axes"], h.hexdigest())
 
 
-OLD_LEG = ("MINERvA Tune v1 prior", "MINERvA Tune v1\npublished prediction")
+OLD_LEG = ("MINERvA Tune v1 prior", "MINERvA Tune v1 published prediction")
 NEW_LEG = ("Tune v1 (OmniFold prior)", "Tune v1 (published prediction)")
+
+
+def ws(s):
+    """Whitespace-normalised: the capture's texts record writes a two-line legend string with its newline as a space."""
+    return " ".join(s.split())
 
 
 def main(argv):
@@ -106,12 +111,12 @@ def main(argv):
             same_frame = all(t0.get(k) == t1.get(k) for k in t0 if k != "texts") and set(t0) == set(t1)
             s0, s1 = Counter(map(tuple, t0["texts"])), Counter(map(tuple, t1["texts"]))
             lost, added = s0 - s1, s1 - s0
-            leg_lost = sorted(st for _, st in lost.elements())
-            leg_added = sorted(st for _, st in added.elements() if st in NEW_LEG)
+            leg_lost = sorted(ws(st) for _, st in lost.elements())
+            leg_added = sorted(ws(st) for _, st in added.elements() if ws(st) in NEW_LEG)
             legend_ok = (not lost) or (leg_lost == sorted(OLD_LEG) and leg_added == sorted(NEW_LEG)
-                                       and {sz for sz, _ in lost} == {sz for sz, st in added if st in NEW_LEG})
+                                       and {sz for sz, _ in lost} == {sz for sz, st in added if ws(st) in NEW_LEG})
             tick_sizes = {sz for sz, st in t0["texts"] if re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st)}
-            rest_ok = all((re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st) and sz in tick_sizes) or st in NEW_LEG
+            rest_ok = all((re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st) and sz in tick_sizes) or ws(st) in NEW_LEG
                           for sz, st in added.elements())
             say(same_frame and legend_ok and rest_ok,
                 f"{name}: texts equal but {[st for _, st in added.elements()]} added, {leg_lost} removed")
