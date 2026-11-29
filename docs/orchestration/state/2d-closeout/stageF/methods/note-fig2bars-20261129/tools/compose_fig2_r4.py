@@ -16,6 +16,15 @@ so at each projection's first save, after every earlier edit:
 - upper panel, published: bars from TotalCovariance projected with the published J and widths
   (fig2bars_lib.published_bars; compare_to_paper_fullcov's tmatrix_to_numpy and flatten_th2d, reported_cells'
   th2d_edges), drawn as a new errorbar with no marker, in the published points' colour, under this work's bars;
+- the presentation Joseph approved on 2026-11-29 (codex-school2's three suggestions, via the director):
+  - side by side in the upper panels: MINERvA's markers and bars drawn OFFSET_PT points left of the bin centre, ours
+    OFFSET_PT points right, by a display translation (matplotlib ScaledTranslation). The x data stay exactly the bin
+    centres. A fixed display offset, not codex's 10% of the bin width: on these linear axes 10% is 0.15-0.4 pt in 22 of
+    the 30 bins, a fraction of the 2.2 pt marker (the director's ruling (i));
+  - ours as open red circles; the upper horizontal (bin-width) bars and their caps removed; the ratio panels keep
+    their points centred with their bin-width spans;
+  - the solid blue prior drawn PRIOR_LW_OVER_DASHED times the dashed black published prediction's width, under it, so
+    the blue shows; the legend reads "Tune v1 (OmniFold prior)" and "Tune v1 (published prediction)";
 - ratio panel: central values only; the vertical bars and their caps are removed. The y range is
   compose_fig2_pubratio.py's rule with the points only (fig2bars_lib.ratio_half_range); if that equals the current
   range, nothing else changes.
@@ -28,8 +37,10 @@ Every input is pinned by sha256 (PIN). Checks (each failure stops the run, exit 
 - the upper panel's top (the director's ruling 2): the producer's own rule, 1.05 x the largest plotted value
   (plot_2d_cross_section.py autoscales with set_ylim(bottom=0)), must reproduce the current top to 1e-12 before the
   edit; after it, the top is 1.05 x the new largest value (bar ends included), and every bar end must lie in the range;
-- every artist present before is unchanged, except this work's upper vertical bars and their two y caps (changed) and
-  the ratio panel's vertical bars and their two y caps (removed); the only new artists are the published bars;
+- every artist present before keeps its data (x and y), except this work's upper vertical bars and their two y caps
+  (changed), this work's upper horizontal bars and two x caps (removed) and the ratio panel's vertical bars and their
+  two y caps (removed); the only new artists are the published bars. Each offset artist's drawn position is checked to
+  be its data position plus exactly ±OFFSET_PT points in x and 0 in y;
 - r3's legend check (the legend covers no plotted vertex), extended to bar segments; r3's text-overlap check;
 - no glyph off the page. The page is the saved one (savefig bbox_inches="tight"), which on the installed figure
   already reaches past the canvas: three labels of the pT figure and two of the p∥ figure lie partly outside the
@@ -56,6 +67,7 @@ from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import StepPatch  # noqa: E402
 from matplotlib.text import Text  # noqa: E402
+from matplotlib.transforms import ScaledTranslation  # noqa: E402
 
 PROJ = ("MEFHC_5iter_xsec_proj_pt", "MEFHC_5iter_xsec_proj_pz")
 R3 = METHODS / "note-figround3-20261121/tools/compose_fig2_r3.py"
@@ -66,7 +78,13 @@ PIN = {
     "v2d": "ff66b91d6d2c574a1786b057ce7566e8ed7184700a45b989fa41ae0eb8cb0295",      # cov2d_Q_205.npz (Q = V(2D))
     "paper": "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3",  # cov_ptpl_minerva_inclusive_6GeV.root (remap_anc.COV_SHA)
 }
-PUB_CAP_SCALE = 1.6   # the published bars' caps are 1.6 times this work's, so both ends show where the bars coincide
+PUB_CAP_SCALE = 1.6   # the published bars' caps are 1.6 times this work's
+OFFSET_PT = 1.2       # side-by-side display offset of each series from the bin centre (points), the director's ruling (i)
+PRIOR_LW_OVER_DASHED = 2.0   # the prior's step width over the dashed published prediction's, so the blue shows
+LEGEND_BEFORE = ["This work (OmniFold)", "Published (PRD 104, 092007)", "MINERvA Tune v1 prior",
+                 "MINERvA Tune v1\npublished prediction"]
+LEGEND_AFTER = ["This work (OmniFold)", "Published (PRD 104, 092007)", "Tune v1 (OmniFold prior)",
+                "Tune v1 (published prediction)"]
 DONE = {}
 
 
@@ -201,7 +219,7 @@ def legend_hits(top, rend):
             pts.append(a.get_transform().transform(np.asarray(a.get_xydata(), float)))
         elif isinstance(a, LineCollection):
             for g in a.get_segments():
-                pts.append(top.transData.transform(np.asarray(g, float)))
+                pts.append(a.get_transform().transform(np.asarray(g, float)))
         elif isinstance(a, StepPatch):
             d = a.get_data(); e, v = np.asarray(d.edges, float), np.asarray(d.values, float)
             pts.append(top.transData.transform(np.column_stack([np.repeat(e, 2)[1:-1], np.repeat(v, 2)])))
@@ -273,11 +291,26 @@ def fix(fig, stem):
         stop(f"{stem}: this work's second bar collection is not the vertical one")
     s = o["sigma"]
     vy.set_segments([np.array([[cen[i], f[i] - s[i]], [cen[i], f[i] + s[i]]]) for i in range(len(f))])
-    _xc, yc = split_caps(caps)
+    xc, yc = split_caps(caps)
     for cp in yc:
         y0 = np.asarray(cp.get_ydata(), float)
         cp.set_ydata(np.where(y0 < f, f - s, f + s))
     changed = {id(vy), id(yc[0]), id(yc[1])}
+    # side by side: no upper x-bars, open circles, a display offset to the right
+    hx = cols[0]
+    if not all(abs(g[0][1] - g[1][1]) < 1e-300 for g in hx.get_segments()):
+        stop(f"{stem}: this work's first bar collection is not the horizontal one")
+    removed_top = {id(hx), id(xc[0]), id(xc[1])}
+    for a in (hx, *xc):
+        a.remove()
+    c.has_xerr = False
+    mline = c.lines[0]
+    mline.set_markerfacecolor("none")
+
+    def shifted(sign):
+        return top.transData + ScaledTranslation(sign * OFFSET_PT / 72.0, 0, fig.dpi_scale_trans)
+    for a in (mline, vy, *yc):
+        a.set_transform(shifted(+1))
     # --- published, upper panel
     pub = [ln for ln in top.lines if ln.get_label() == ct.PUB]
     if len(pub) != 1:
@@ -296,6 +329,28 @@ def fix(fig, stem):
                        capsize=PUB_CAP_SCALE * yc[0].get_markersize() / 2, capthick=yc[0].get_markeredgewidth(),
                        zorder=min(vy.get_zorder(), pub[0].get_zorder()) - 0.05, label="_published_bars")
     new_ok = {id(a) for a in ebp.lines[1]} | {id(a) for a in ebp.lines[2]}
+    for a in (pub[0], *ebp.lines[1], *ebp.lines[2]):
+        a.set_transform(shifted(-1))
+    # the prior under the dashed published prediction, wider, and the legend's two Tune v1 strings
+    prior = [q for q in top.patches if isinstance(q, StepPatch) and q.get_label() == ct.TUNE]
+    anc = [ln for ln in top.lines if ln.get_label() == ct.ANC_NEW]
+    if len(prior) != 1 or len(anc) != 1:
+        stop(f"{stem}: {len(prior)} priors, {len(anc)} published predictions")
+    if not anc[0].get_zorder() > prior[0].get_zorder():
+        stop(f"{stem}: the dashed published prediction is not above the prior")
+    lw_prior_before, lw_dash = float(prior[0].get_linewidth()), float(anc[0].get_linewidth())
+    prior[0].set_linewidth(PRIOR_LW_OVER_DASHED * lw_dash)
+    leg = top.get_legend()
+    legend_rec = None
+    if leg is not None:
+        labels = [tx.get_text() for tx in leg.get_texts()]
+        if labels != LEGEND_BEFORE:
+            stop(f"{stem}: legend {labels}, not {LEGEND_BEFORE}")
+        kw = {"loc": leg._loc, "frameon": leg.get_frame_on(), "ncol": leg._ncols,
+              "fontsize": leg.get_texts()[0].get_fontsize()}
+        leg.remove()
+        top.legend([c, pub[0], prior[0], anc[0]], LEGEND_AFTER, **kw)   # handles copy style now: after every edit
+        legend_rec = {"before": LEGEND_BEFORE, "after": LEGEND_AFTER, "kw": {k: str(v) for k, v in kw.items()}}
     # --- ratio panel: central values only
     if len(bot.containers) != 1:
         stop(f"{stem}: {len(bot.containers)} errorbar containers in the ratio panel")
@@ -307,7 +362,7 @@ def fix(fig, stem):
     r = np.asarray(rline.get_ydata(), float)
     if np.max(np.abs(r - f / yp)) > 1e-12 * np.max(np.abs(r)):
         stop(f"{stem}: the ratio points are not this work / published")
-    removed = {id(rvy), id(ryc[0]), id(ryc[1])}
+    removed = {id(rvy), id(ryc[0]), id(ryc[1])} | removed_top
     for a in (rvy, *ryc):
         a.remove()
     half_now = 1 - bot.get_ylim()[0]
@@ -321,7 +376,7 @@ def fix(fig, stem):
     for k, (i, kind, b, a) in before.items():
         if k in removed:
             if k in after:
-                stop(f"{stem}: a removed ratio bar is still drawn")
+                stop(f"{stem}: a removed bar is still drawn")
             continue
         if k not in after:
             stop(f"{stem}: an artist disappeared ({kind} on axes {i})")
@@ -330,8 +385,17 @@ def fix(fig, stem):
     extra = set(after) - set(before)
     if extra != new_ok:
         stop(f"{stem}: unexpected new artists ({len(extra - new_ok)}) or missing published bars ({len(new_ok - extra)})")
-    # --- legend, overlaps, page
+    # --- the offsets, as drawn
     fig.canvas.draw(); rend = fig.canvas.get_renderer()
+    want = OFFSET_PT * fig.dpi / 72.0
+    for name, arts, sign in (("this work", (mline, vy, *yc), +1), ("published", (pub[0], *ebp.lines[1], *ebp.lines[2]), -1)):
+        for a in arts:
+            d = a.get_transform().transform([[cen[0], f[0]]]) - top.transData.transform([[cen[0], f[0]]])
+            if abs(d[0][0] - sign * want) > 1e-9 or abs(d[0][1]) > 1e-9:
+                stop(f"{stem}: a {name} artist is drawn {d[0]} px from its data, not ({sign * want}, 0)")
+    if str(mline.get_markerfacecolor()).lower() != "none":
+        stop(f"{stem}: this work's markers are not open ({mline.get_markerfacecolor()!r})")
+    # --- legend, overlaps, page
     hit = legend_hits(top, rend)
     if hit:
         stop(f"{stem}: the legend covers {hit} plotted vertices")
@@ -359,6 +423,12 @@ def fix(fig, stem):
         "ratio": {"points": r.tolist(), "half_range": half, "ylim": ylim_note, "removed": ["vertical bars", "2 y caps"]},
         "upper_ylim_before": [lo, hi0], "upper_ylim": [lo, hi], "headroom": HEADROOM, "tight_bbox": list(tight1),
         "off_canvas_inside_page": [list(o) for o in off1], "legend_hits": hit, "texts_checked": len(bbs),
+        "presentation": {"offset_pt": OFFSET_PT, "offset_px_at_dpi": want, "published": "left", "this_work": "right",
+                         "offset_reason": "a fixed display offset: 10% of the bin width is 0.15-0.4 pt in 22 of 30 "
+                                          "bins on these linear axes, a fraction of the 2.2 pt marker (ruling (i))",
+                         "this_work_marker": "open circle", "upper_x_bars": "removed",
+                         "prior_linewidth": [lw_prior_before, float(prior[0].get_linewidth())],
+                         "dashed_linewidth": lw_dash, "legend": legend_rec},
     }
 
 
