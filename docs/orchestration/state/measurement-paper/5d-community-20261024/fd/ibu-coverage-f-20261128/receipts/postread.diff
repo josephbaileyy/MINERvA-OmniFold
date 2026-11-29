@@ -1,0 +1,836 @@
+--- ibucov_f_core.py@grok-read
++++ ibucov_f_core.py@final
+@@ -132,7 +132,7 @@
+         return f"{m} COVERS (grade {grade_name}" + (f"; weakened cells {weak}" if weak else "") + ")" + tail
+     if v == "UNDER-COVERS":
+         return f"{m} UNDER-COVERS (grade {grade_name}; joint {bool(g.get('joint_flag'))}, cells {cells})" + tail
+-    return "INVALID"
++    return "INVALID" + tail
+ 
+ 
+ def comparison(per_tune: dict, ibu: str = "IBU10") -> dict:
+@@ -142,7 +142,8 @@
+     bad = [T for T in tunes if per_tune[T].get("invalid") or any(per_tune[T][m].get("verdict") == "INVALID"
+                                                                  for m in ("OF", ibu))]
+     detail = {T: {m: {"joint_flag": bool(per_tune[T][m].get("joint_flag")), "verdict": per_tune[T][m].get("verdict"),
+-                      "cells": len(per_tune[T][m].get("flagged_cells") or [])} for m in ("OF", ibu)} for T in tunes}
++                      "flagged_cells": list(per_tune[T][m].get("flagged_cells") or [])} for m in ("OF", ibu)}
++              for T in tunes}
+     if bad or len(tunes) != 2:
+         return {"reading": "NO READING", "invalid_tunes": bad, "detail": detail}
+     of_j = all(per_tune[T]["OF"].get("joint_flag") for T in tunes)
+--- ibucov_f_readout.py@grok-read
++++ ibucov_f_readout.py@final
+@@ -35,6 +35,14 @@
+ TOL_OF = 1e-12
+ THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+ SCALE_SHA = "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"   # minos_rescaled.npz
++MAP_SHA = "956531e3b761aaf08d40c6ab8d917ba5f19dab5947b72607e6a34d0d3f7f83ae"     # g2r_prepare.json map_npz_sha256
++DATA_SHA = {"G18": "82c33320ceb9ce96967850148f97cbf873654609f0f8e1ac31b1491d5dd72eee",    # pseudo_b.json realization
++            "AR23": "7f2b1e7165ce2e0f3433fdcc3ccfb9e27d05d29bbe7e3cbca879efc6d6fad645"}
++UNIT_CONTROLS = {"central": {"C-G2R", "C-FILL", "C-ROO", "C-SIM", "C-DATA", "C-CELLS"},     # ibucov_f_unit.CONTROLS
++                 "universe": {"C-G2R", "C-FILL", "C-ROO", "C-DATA", "C-MAP", "C-CELLS"},
++                 "lateral": {"C-G2R", "C-FILL", "C-ROO", "C-DATA", "C-CELLS"},
++                 "replica": {"C-G2R", "C-FILL", "C-ROO", "C-DATA", "C-SEED", "C-CELLS"}}
++TOL_NULLU = 1e-8           # RE-2's null-universe rule (declaration section 5, C-NULLU)
+ CMODEL = ("2d-unfolding/pv2d/cmodel/cmodel_2d.json",
+           "aabc66d106a49484d486fb055bfb4280187898f98ca406e010f153af57702dd0")
+ C_MODEL_SHA = "11fe68188bd31a35103f5eb4708bd6a7cdab8965164680caa6671c509dcd3470"
+@@ -144,7 +152,8 @@
+     flat = [int(i) for i in np.flatnonzero(B["rep"])]
+     g = cs.score(E_of, red["C_T"], nr["null"], T, flat, weak, [], chol_tol=crd.cholesky_tol(red["C_T"])["tol"])
+     return {"controls": ctl, "E_of": E_of, "flat": flat, "weak": weak,
+-            "grade_R": {"null": crd.jsonable(nr), "grade": crd.jsonable(g)}}
++            "grade_R": {"null": crd.jsonable(nr), "grade": crd.jsonable(g)},
++            "R3_R": m["ip"].t2a_split(E_of, red["C_T"], m["nl"])}
+ 
+ 
+ def freeze(repo: Path, blocks_dir: Path, m: dict, n_mc: int | None = None) -> dict:
+@@ -152,7 +161,7 @@
+     out = {"schema": "ibucov-f-of-grade-r/1", "tunes": {}}
+     for T in TUNES:
+         r = of_side(T, m["ip"].read_tune(T, repo, blocks_dir), m, n_mc)
+-        out["tunes"][T] = {"controls": r["controls"], "grade_R": r["grade_R"]}
++        out["tunes"][T] = {"controls": r["controls"], "grade_R": r["grade_R"], "R3_R": r["R3_R"]}
+     return out
+ 
+ 
+@@ -174,6 +183,37 @@
+     return out
+ 
+ 
++def read_nofollow(path: Path) -> bytes:
++    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
++    try:
++        with os.fdopen(fd, "rb") as fh:
++            return fh.read()
++    except BaseException:
++        raise
++
++
++def verify_fetch(units: Path, declared: set) -> dict:
++    """The fetched products against the node SHA256SUMS (declaration section 7): every listed file present, regular,
++    read O_NOFOLLOW and at its digest; every product file listed; the .done names exactly the declared units."""
++    sums = {}
++    for ln in read_nofollow(units / "SHA256SUMS").decode().splitlines():
++        if ln.strip():
++            digest, name = ln.split(None, 1)
++            if "/" in name or name in sums:
++                raise Stop(f"C-FETCH: SHA256SUMS line {ln!r} is not one plain, new file name")
++            sums[name] = digest
++    present = {p.name for p in units.iterdir() if p.name != "SHA256SUMS"}
++    if present != set(sums):
++        raise Stop(f"C-FETCH: files and SHA256SUMS differ: {sorted(present ^ set(sums))[:5]}")
++    for name, digest in sums.items():
++        if (units / name).is_symlink() or sha(read_nofollow(units / name)) != digest:
++            raise Stop(f"C-FETCH: {name} is a link or not at its SHA256SUMS digest")
++    done = {n[:-len(".done")] for n in present if n.endswith(".done")}
++    if done != declared:
++        raise Stop(f"C-COMPLETE: the markers are not exactly the declared units: {sorted(done ^ declared)[:5]}")
++    return {"pass": True, "files": len(sums)}
++
++
+ def read_unit(units: Path, name: str, bound: dict) -> dict:
+     """One unit: its marker PASS by this campaign's job and deploy, its npz at the marker's digest, its controls all
+     pass. Returns {"ks", "xsec" (K x 224), "meta"}."""
+@@ -186,13 +226,23 @@
+         raise Stop(f"C-COMPLETE: {name}'s marker is not this unit's PASS ({marker.get('verdict')})")
+     if marker.get("job") not in bound["jobs"] or marker.get("deploy_head") != bound["deploy_head"]:
+         raise Stop(f"C-COMPLETE: {name} was not written by this campaign's jobs at its deploy")
+-    b = npz_p.read_bytes()
++    b = read_nofollow(npz_p)
+     if sha(b) != marker.get("sha256"):
+         raise Stop(f"C-COMPLETE: {name}.npz is not at its marker's digest")
++    root_p = units / f"{name}.root"
++    if root_p.is_symlink() or not root_p.is_file() or sha(read_nofollow(root_p)) != marker.get("root_sha256"):
++        raise Stop(f"C-COMPLETE: {name}.root is missing or not at its marker's digest")
+     with np.load(io.BytesIO(b), allow_pickle=False) as z:
+         ks, xs, meta = [int(k) for k in z["ks"]], np.asarray(z["xsec"], np.float64), json.loads(str(z["meta"]))
+-    if meta.get("unit") != name or not all(v.get("pass") for v in meta.get("controls", {}).values()):
+-        raise Stop(f"C-COMPLETE: {name}'s meta names another unit or carries a failed control")
++    ctl = meta.get("controls") or {}
++    kind = {"central": "central", "uni": "universe", "lat": "lateral", "rep": "replica"}[name.split("_", 1)[0]]
++    if meta.get("unit") != name or set(ctl) != UNIT_CONTROLS[kind] or not all(v.get("pass") is True
++                                                                               for v in ctl.values()):
++        raise Stop(f"C-COMPLETE: {name}'s meta names another unit, or its controls are not the declared set, all pass")
++    tune = name.split("_")[1]
++    if (ctl["C-DATA"].get("dataFileSha256") != DATA_SHA[tune]
++            or meta.get("job") != marker.get("job") or meta.get("deploy_head") != bound["deploy_head"]):
++        raise Stop(f"C-COMPLETE: {name} read another realization, or its meta's job/deploy differ from its marker")
+     if not all(k in ks for k in KS) or xs.shape != (len(ks), core.NX * core.NY):
+         raise Stop(f"C-COMPLETE: {name} lacks K in {KS} or has xsec {xs.shape}")
+     return {"ks": ks, "xsec": xs, "meta": meta}
+@@ -202,8 +252,37 @@
+     return u["xsec"][u["ks"].index(K)]
+ 
+ 
++PILOT = ("uni_G18_MaRES_0", "uni_G18_NormDISCC_0", "lat_G18_Muon_Energy_MINOS_0", "central_G18", "rep_G18_s42_1",
++         "rep_G18_s45_1")
++
++
++def pilot_check(units: Path, bound: dict, rep: np.ndarray) -> dict:
++    """The pilot's controls (declaration section 5): the six units verified as any unit (C-FETCH, C-COMPLETE with
++    their declared controls, C-MAP and C-SEED45 inside them), C-X01 against the central, and C-NULLU: NormDISCC:0's
++    cross section equals the central's to 1e-8 per cell at K = 10 and K = 5. Any failure is reprice rule 3."""
++    verify_fetch(units, set(PILOT))
++    U = {n: read_unit(units, n, bound) for n in PILOT}
++    rep = np.asarray(rep, bool)
++    nullu = {}
++    for K in KS:
++        a, b = at_k(U["uni_G18_NormDISCC_0"], K)[rep], at_k(U["central_G18"], K)[rep]
++        nullu[str(K)] = float(np.max(np.abs(a - b) / np.abs(b)))
++    f_c = np.asarray(U["central_G18"]["meta"]["hflux_pt"], np.float64)
++    f_m = np.asarray(U["lat_G18_Muon_Energy_MINOS_0"]["meta"]["hflux_pt"], np.float64)
++    x01 = float(np.abs(f_m - f_c).max() / np.abs(f_c).max())
++    seeds = {n: U[n]["meta"].get("refinement_random_state") for n in ("rep_G18_s42_1", "rep_G18_s45_1")}
++    mm = U["uni_G18_MaRES_0"]["meta"].get("miss_map") or {}
++    out = {"C-NULLU": {"max_rel": nullu, "tol": TOL_NULLU, "pass": all(v <= TOL_NULLU for v in nullu.values())},
++           "C-X01": {"max_rel": x01, "pass": x01 <= X01_TOL},
++           "C-SEED45": {"random_state": seeds, "pass": seeds == {"rep_G18_s42_1": 45, "rep_G18_s45_1": 48}},
++           "C-MAP": {"miss_map": mm, "pass": mm.get("sha256") == MAP_SHA and mm.get("universe") == "MaRES:0"},
++           "seconds": {n: U[n]["meta"].get("seconds") for n in PILOT}}
++    out["pass"] = all(v["pass"] for k, v in out.items() if k.startswith("C-"))
++    return out
++
++
+ def ibu_tune(T: str, units: Path, bound: dict, scale: np.ndarray, C_model: np.ndarray, d: dict, of: dict,
+-             m: dict, n_mc: int | None = None) -> dict:
++             m: dict, n_mc: int | None = None, null_sink=None) -> dict:
+     """IBU's blocks, nulls, grades R and F, and labels at one tune, for each K."""
+     c, cn, crd, cs = (m[k] for k in ("c", "cn", "crd", "cs"))
+     names = unit_names(T, c)
+@@ -214,7 +293,7 @@
+     for b, labs in names["universe"].items():                    # C-MAP on every universe unit
+         for i, n in enumerate(labs):
+             mm = U[n]["meta"].get("miss_map") or {}
+-            if mm.get("sha256") != bound["map_sha256"] or mm.get("universe") != f"{b}:{i}":
++            if mm.get("sha256") != MAP_SHA or mm.get("universe") != f"{b}:{i}":
+                 raise Stop(f"C-MAP failed at {T}: {n} names {mm}")
+     for n in all_names(names):                                    # --miss-map only on universe units
+         if not n.startswith("uni_") and U[n]["meta"].get("miss_map") is not None:
+@@ -254,13 +333,17 @@
+         p = core.psd(blocks["C_T"])
+         if not p["pass"]:
+             raise Stop(f"C-PSD failed at {T}, K={K}: {p}")
+-        D = cs.lateral_deltas(bands, minos_x)
+-        E = np.asarray(cs.errors(x_true + np.asarray(I[f"E_ibu{K}"], np.float64), x_true, natures, D,
+-                                 blocks["C_T"])[0])
+         kw = {} if n_mc is None else {"n_mc": n_mc}
+         nf = cn.null_at_T(blocks, bands, minos_x, B["w_flux"], **kw)
+         red = core.reduced(blocks)
+         nr = cn.null_at_T(red, bands, minos_x, B["w_flux"], **kw)
++        nulls = {"full": crd.jsonable(nf), "red": crd.jsonable(nr)}
++        null_shas = {k: sha(canonical(v)) for k, v in nulls.items()}
++        if null_sink is not None:          # each null written, and its sha256 printed, before any error is graded
++            null_sink(T, K, nulls, null_shas)
++        D = cs.lateral_deltas(bands, minos_x)
++        E = np.asarray(cs.errors(x_true + np.asarray(I[f"E_ibu{K}"], np.float64), x_true, natures, D,
++                                 blocks["C_T"])[0])
+         gF = cs.score(E, blocks["C_T"], nf["null"], T, of["flat"], of["weak"], [],
+                       chol_tol=crd.cholesky_tol(blocks["C_T"])["tol"])
+         gR = cs.score(E, red["C_T"], nr["null"], T, of["flat"], of["weak"], [],
+@@ -268,8 +351,8 @@
+         out["K"][str(K)] = {
+             "blocks_sha256": {k: hashlib.sha256(np.ascontiguousarray(v, "<f8").tobytes()).hexdigest()
+                               for k, v in blocks.items()},
+-            "psd": p, "null_full": crd.jsonable(nf), "null_red": crd.jsonable(nr),
+-            "null_full_sha256": sha(canonical(crd.jsonable(nf))), "null_red_sha256": sha(canonical(crd.jsonable(nr))),
++            "psd": p, "null_full": nulls["full"], "null_red": nulls["red"],
++            "null_full_sha256": null_shas["full"], "null_red_sha256": null_shas["red"],
+             "grade_F": crd.jsonable(gF), "grade_R": crd.jsonable(gR),
+             "R3_F": m["ip"].t2a_split(E, blocks["C_T"], m["nl"]), "R3_R": m["ip"].t2a_split(E, red["C_T"], m["nl"]),
+             "labels": {"R": core.label(f"IBU{K}", "R", gR), "F": core.label(f"IBU{K}", "F", gF)}}
+@@ -277,27 +360,41 @@
+ 
+ 
+ def readout(repo: Path, blocks_dir: Path, units: Path, scale_p: Path, frozen_p: Path, frozen_sha: str,
+-            bound: dict, m: dict, n_mc: int | None = None) -> dict:
++            bound: dict, m: dict, n_mc: int | None = None, null_sink=None) -> dict:
+     scale = np.load(io.BytesIO(pinned(scale_p, SCALE_SHA)), allow_pickle=False)["scale"]
+     frozen = json.loads(pinned(frozen_p, frozen_sha))
+     C_model = c_model(repo, m["bc"])
+-    rec = {"schema": "ibucov-f/1", "tunes": {}, "frozen_of_grade_r_sha256": frozen_sha}
++    rec = {"schema": "ibucov-f/1", "tunes": {}, "frozen_of_grade_r_sha256": frozen_sha,
++           "n_mc_override": n_mc}
+     per = {}
++    declared = {n for T in TUNES for n in all_names(unit_names(T, m["c"]))}
++    try:
++        rec["fetch"] = verify_fetch(units, declared)
++    except Exception as e:    # noqa: BLE001
++        rec["fetch"] = {"pass": False, "why": f"{type(e).__name__}: {e}"}
+     for T in TUNES:
++        ofrec = None
+         try:
++            if not rec["fetch"]["pass"]:
++                raise Stop(f"C-FETCH/C-COMPLETE: {rec['fetch']['why']}")
+             d = m["ip"].read_tune(T, repo, blocks_dir)
+             of = of_side(T, d, m, n_mc)
+-            now = {"controls": of["controls"], "grade_R": of["grade_R"]}
++            now = {"controls": of["controls"], "grade_R": of["grade_R"], "R3_R": of["R3_R"]}
+             if canonical(now) != canonical(frozen["tunes"][T]):
+                 raise Stop(f"C-OF-R failed at {T}: OmniFold's grade R does not reproduce the frozen record")
+             of["controls"]["C-OF-R"] = {"pass": True}
+-            ib = ibu_tune(T, units, bound, scale, C_model, d, of, m, n_mc)
+-            rec["tunes"][T] = {"status": "OK", "of_controls": of["controls"], "of_grade_R": of["grade_R"]["grade"],
+-                               "of_label_R": core.label("OF", "R", of["grade_R"]["grade"]), **ib}
++            g_full = d["score"]["grade"]
++            ofrec = {"of_controls": of["controls"], "of_grade_R": of["grade_R"]["grade"], "of_R3_R": of["R3_R"],
++                     "of_label_R": core.label("OF", "R", of["grade_R"]["grade"]),
++                     "of_grade_F_committed": {k: g_full.get(k) for k in ("verdict", "joint_count", "k_joint", "ndf",
++                                                                          "flagged_cells", "chi2_mean_over_ndf")},
++                     "of_label_F": core.label("OF", "F", g_full)}
++            ib = ibu_tune(T, units, bound, scale, C_model, d, of, m, n_mc, null_sink=null_sink)
++            rec["tunes"][T] = {"status": "OK", **ofrec, **ib}
+             per[T] = {"OF": of["grade_R"]["grade"], **{f"IBU{K}": ib["K"][str(K)]["grade_R"] for K in KS},
+                       "invalid": False}
+         except Exception as e:     # noqa: BLE001  any failure: INVALID at that tune, never a traceback without a record
+-            rec["tunes"][T] = {"status": "INVALID", "why": f"{type(e).__name__}: {e}"}
++            rec["tunes"][T] = {"status": "INVALID", "why": f"{type(e).__name__}: {e}", **(ofrec or {})}
+             per[T] = {"OF": {"verdict": "INVALID"}, **{f"IBU{K}": {"verdict": "INVALID"} for K in KS}, "invalid": True}
+     rec["comparison"] = {f"IBU{K}": core.comparison({T: {"OF": per[T]["OF"], f"IBU{K}": per[T][f"IBU{K}"],
+                                                          "invalid": per[T]["invalid"]} for T in TUNES}, f"IBU{K}")
+@@ -307,6 +404,13 @@
+ 
+ 
+ def write(rec: dict, out: Path) -> int:
++    """A tune that cannot be serialized finitely becomes INVALID (C-FINITE) on its own; the rest of the record stays."""
++    for T, t in list((rec.get("tunes") or {}).items()):
++        try:
++            json.dumps(t, allow_nan=False)
++        except (TypeError, ValueError) as e:
++            rec["tunes"][T] = {"status": "INVALID", "why": f"C-FINITE: {e}"}
++            rec["status"] = "STOP"
+     try:
+         text = json.dumps(rec, indent=1, allow_nan=False) + "\n"
+     except (TypeError, ValueError) as e:
+@@ -339,7 +443,7 @@
+     r.add_argument("--scale", required=True, type=Path)
+     r.add_argument("--frozen", required=True, type=Path)
+     r.add_argument("--frozen-sha", required=True)
+-    r.add_argument("--bound", required=True, type=Path, help="JSON: jobs, deploy_head, map_sha256")
++    r.add_argument("--bound", required=True, type=Path, help="JSON: jobs (from sacct and the submission log), deploy_head")
+     a = ap.parse_args(argv)
+     env = blas_env()
+     if any(v is not None for v in env["thread_vars"].values()):
+@@ -350,8 +454,13 @@
+         if a.mode == "freeze":
+             rec = {**freeze(a.repo, a.blocks_dir, m), "status": "OK"}
+         else:
++            def null_sink(T, K, nulls, shas):        # written, and its sha256 printed, before any error is graded
++                for kind, rec_ in nulls.items():
++                    p = a.out.with_name(f"{a.out.stem}.null_{T}_K{K}_{kind}.json")
++                    p.write_bytes(canonical(rec_))
++                    print(f"NULL {T} K={K} {kind} sha256 {shas[kind]} -> {p}", flush=True)
+             rec = readout(a.repo, a.blocks_dir, a.units, a.scale, a.frozen, a.frozen_sha,
+-                          json.loads(a.bound.read_text()), m)
++                          json.loads(a.bound.read_text()), m, null_sink=null_sink)
+     except Exception as e:      # noqa: BLE001
+         rec = {"status": "STOP", "why": f"{type(e).__name__}: {e}"}
+     rec["env"] = env
+--- ibucov_f_jobs.py@grok-read
++++ ibucov_f_jobs.py@final
+@@ -91,15 +91,25 @@
+     return {k: job_node_h * lane_seconds[k] / total / counts[k] for k in lane_seconds}
+ 
+ 
++def lanes_allowed(maxrss_kb: dict, node_mem_kb: int = 512 * 1024 * 1024, headroom: float = 0.8) -> int:
++    """The lanes a node can hold at the pilot's largest per-unit MaxRSS (sacct steps), at most LANES."""
++    worst = max(maxrss_kb.values())
++    return max(1, min(LANES, int(headroom * node_mem_kb // worst)))
++
++
+ def reprice(measured_node_h: dict, measured_wall_s: dict, units: list, pilot_node_h: float,
+-            lanes: int = LANES) -> dict:
+-    """The STOP-and-reprice rule (declaration section 5): rule 1, a kind above 1.25 x its upper rate; rule 2, the
+-    bulk's held total (sum of job limits on the measured walls) plus the pilot's charge above the cap."""
++            pilot_controls_pass: bool, lanes: int = LANES) -> dict:
++    """The STOP-and-reprice rule (declaration section 5): rule 1, a kind above 1.25 x its upper rate (every kind must
++    be measured); rule 2, the bulk's held total (sum of job limits on the measured walls, at the MaxRSS-allowed lanes)
++    plus the pilot's charge above the cap; rule 3, a pilot control failed."""
++    if set(measured_node_h) != set(UPPER) or set(measured_wall_s) != set(UPPER):
++        raise ValueError(f"every kind must be measured: {sorted(UPPER)}")
+     over = {k: v for k, v in measured_node_h.items() if v > REPRICE_FACTOR * UPPER[k]}
+     jobs = pack(units, measured_wall_s, lanes)
+     held = held_node_h(jobs) + pilot_node_h
+     return {"rule1_over": over, "bulk_jobs": len(jobs), "held_node_h": held, "cap": CAP_NODE_H,
+-            "stop": bool(over) or held > CAP_NODE_H}
++            "rule3_pilot_controls_pass": bool(pilot_controls_pass),
++            "stop": bool(over) or held > CAP_NODE_H or not pilot_controls_pass}
+ 
+ 
+ def terminal(state: str) -> bool:
+@@ -140,6 +150,36 @@
+     return bad
+ 
+ 
++def attempts_from(sacct_lines, log: dict) -> list:
++    """The charge gate's attempts (G2R's rule): every ibucovf_ job in sacct priced at its limit while unfinished and
++    at its elapsed once terminal; every logged submission missing from sacct priced at its limit; an ibucovf_ job in
++    sacct but not in the submission log refuses. ``log``: {job id: limit_s}. sacct rows: JobID|JobName|State|ElapsedRaw."""
++    seen, out = set(), []
++    for ln in sacct_lines:
++        p = ln.strip().split("|")
++        if not ln.strip() or "." in p[0]:
++            continue
++        if len(p) < 4:
++            raise ValueError(f"short sacct row {ln!r}")
++        if not p[1].lower().startswith(FAMILY):
++            continue
++        if p[0] not in log:
++            raise ValueError(f"{p[0]} is an {FAMILY} job not in this campaign's submission log")
++        seen.add(p[0])
++        out.append({"state": p[2], "limit_s": log[p[0]], "elapsed_s": int(p[3])})
++    out += [{"state": "PENDING", "limit_s": lim, "elapsed_s": 0} for jid, lim in log.items() if jid not in seen]
++    return out
++
++
++def submit_ok(sacct_lines, squeue_lines, log: dict, next_limit_s: int, cap: float = CAP_NODE_H) -> dict:
++    """At each submission: the fence first, then the gate with the next job at its limit. Refuses on either."""
++    bad = fence(sacct_lines, squeue_lines, set(log))
++    if bad:
++        return {"pass": False, "fence": bad}
++    g = gate(attempts_from(sacct_lines, log) + [{"state": "PENDING", "limit_s": next_limit_s, "elapsed_s": 0}], cap)
++    return {"pass": g["pass"], "gate": g}
++
++
+ def gate(attempts: list, cap: float = CAP_NODE_H) -> dict:
+     """The charge gate: every ibucovf_ attempt counts at its limit while unfinished, at its charge once terminal.
+     ``attempts``: [{"state", "limit_s", "elapsed_s"}], the next submission included at its limit."""
+@@ -158,14 +198,18 @@
+              "#SBATCH -N 1", "#SBATCH --exclusive", f"#SBATCH -t {limit}", "#SBATCH --no-requeue",
+              "set -eo pipefail", f"export IBUCOVF_DEPLOY={deploy}",
+              "export OMP_NUM_THREADS=64 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1",
+-             f'cd "$(git -C {Path(cfg_path).parent} rev-parse --show-toplevel)"']
++             f'cd "$(git -C {Path(cfg_path).parent} rev-parse --show-toplevel)"',
++             f'test "$(git rev-parse HEAD)" = "{deploy}" || {{ echo "[ibucovf] deploy is not {deploy}"; exit 3; }}',
++             'test -z "$(git status --porcelain)" || { echo "[ibucovf] deploy is dirty"; exit 3; }',
++             "pids=()"]
+     for i, lane in enumerate(lanes):
+         if not lane:
+             continue
+         units = " ".join(f"--unit {u}" for u in lane)
+-        lines.append(f"srun --exclusive -n1 -c {CPUS} --mem=110G python -B {runner} run --config {cfg_path} "
++        lines.append(f"srun --exclusive -n1 -c {CPUS} --mem=110G \"$IBUCOVF_PYTHON\" -B {runner} run --config {cfg_path} "
+                      f"{units} --out {out} > {out}/lane{i + 1}-$SLURM_JOB_ID.log 2>&1 &")
+-    lines += ["wait", ""]
++        lines.append("pids+=($!)")
++    lines += ["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', "exit $rc", ""]
+     return "\n".join(lines)
+ 
+ 
+--- test_ibucov_f.py@grok-read
++++ test_ibucov_f.py@final
+@@ -147,8 +147,13 @@
+                          "IBU10 COVERS (grade F; weakened cells [29]) (C_model carried from OmniFold)")
+         self.assertEqual(core.label("OF", "R", {"verdict": "UNDER-COVERS", "joint_flag": True, "flagged_cells": [1, 2]}),
+                          "OF UNDER-COVERS (grade R; joint True, cells 2)")
+-        self.assertEqual(core.label("IBU5", "F", {"verdict": "INVALID", "joint_flag": True}), "INVALID")
++        self.assertEqual(core.label("IBU5", "F", {"verdict": "INVALID", "joint_flag": True}),
++                         "INVALID (C_model carried from OmniFold)")
++        self.assertEqual(core.label("IBU5", "R", {"verdict": "INVALID"}), "INVALID")
+ 
++    def test_declared_flux_constants(self):
++        self.assertEqual(core.SIGMA_W, (211.01200325082078, 19.060534772246488))
++
+     def test_comparison(self):
+         U = {"verdict": "UNDER-COVERS", "joint_flag": True, "flagged_cells": []}
+         Uc = {"verdict": "UNDER-COVERS", "joint_flag": False, "flagged_cells": [3]}
+@@ -205,8 +210,47 @@
+ 
+ 
+ # ------------------------------------------------------------------------------------------------- readout
+-def synth_units(tmp: Path, rng, bound: dict, *, tamper=None, tune: str = T) -> dict:
+-    """566 unit products of a tune at every K of the scan, with passing controls and the declared provenance."""
++KIND = {"central": "central", "uni": "universe", "lat": "lateral", "rep": "replica"}
++
++
++def write_unit(tmp: Path, n: str, xs, meta, ks, job="1", deploy="D", verdict="PASS"):
++    buf = io.BytesIO()
++    np.savez_compressed(buf, ks=np.array(ks), xsec=xs, meta=json.dumps(meta))
++    root = f"ROOT {n}".encode()
++    (tmp / f"{n}.npz").write_bytes(buf.getvalue())
++    (tmp / f"{n}.root").write_bytes(root)
++    (tmp / f"{n}.done").write_text(json.dumps({"unit": n, "verdict": verdict, "job": job, "deploy_head": deploy,
++                                                "sha256": hashlib.sha256(buf.getvalue()).hexdigest(),
++                                                "root_sha256": hashlib.sha256(root).hexdigest()}))
++
++
++def write_sums(tmp: Path):
++    names = sorted(p.name for p in tmp.iterdir() if p.name != "SHA256SUMS")
++    (tmp / "SHA256SUMS").write_text("".join(f"{hashlib.sha256((tmp / n).read_bytes()).hexdigest()}  {n}\n"
++                                            for n in names))
++
++
++def unit_meta(n, tune, flux):
++    kind = KIND[n.split("_", 1)[0]]
++    ctl = {k: {"pass": True} for k in ro.UNIT_CONTROLS[kind]}
++    ctl["C-DATA"] = {"pass": True, "dataFileSha256": ro.DATA_SHA[tune]}
++    meta = {"unit": n, "controls": ctl, "hflux_pt": flux, "miss_map": None, "refinement_random_state": 45,
++            "job": "1", "deploy_head": "D", "seconds": 1.0}
++    if kind == "universe":
++        b, i = n[len(f"uni_{tune}_"):].rsplit("_", 1)
++        meta["miss_map"] = {"sha256": ro.MAP_SHA, "universe": f"{b}:{i}"}
++    m = re.fullmatch(rf"rep_{tune}_s(\d+)_\d+", n)
++    if m:
++        meta["refinement_random_state"] = int(m[1]) + 3
++    return meta
++
++
++KS_SCAN = [1, 2, 3, 4, 5, 10, 15, 20]
++
++
++def synth_units(tmp: Path, rng, bound: dict, *, tamper=None, tune: str = T, sums: bool = True) -> dict:
++    """566 unit products of a tune at every K of the scan: the declared controls (all pass), the pinned realization
++    and map, a .root and its marker digest, and SHA256SUMS over the directory."""
+     T = tune
+     names = ro.unit_names(T, c)
+     rep = np.zeros(224, bool)
+@@ -214,24 +258,15 @@
+     x_full = np.zeros(224)
+     x_full[rep] = (1 + rng.random(205)) * S
+     flux = list(rng.random(14))
+-    ks = [1, 2, 3, 4, 5, 10, 15, 20]
+     for n in ro.all_names(names):
+-        xs = np.array([x_full * (1 + 0.003 * rng.normal(size=224)) for _ in ks])
+-        meta = {"unit": n, "controls": {"C-FILL": {"pass": True}}, "hflux_pt": flux, "miss_map": None,
+-                "refinement_random_state": 45}
+-        if n.startswith("uni_"):
+-            b, i = n[len(f"uni_{T}_"):].rsplit("_", 1)
+-            meta["miss_map"] = {"sha256": bound["map_sha256"], "universe": f"{b}:{i}"}
+-        m = re.fullmatch(rf"rep_{T}_s(\d+)_\d+", n)
+-        if m:
+-            meta["refinement_random_state"] = int(m[1]) + 3
++        xs = np.array([x_full * (1 + 0.003 * rng.normal(size=224)) for _ in KS_SCAN])
++        meta = unit_meta(n, T, flux)
++        kw = {}
+         if tamper:
+-            tamper(n, meta, xs)
+-        buf = io.BytesIO()
+-        np.savez_compressed(buf, ks=np.array(ks), xsec=xs, meta=json.dumps(meta))
+-        (tmp / f"{n}.npz").write_bytes(buf.getvalue())
+-        (tmp / f"{n}.done").write_text(json.dumps({"unit": n, "verdict": "PASS", "job": "1", "deploy_head": "D",
+-                                                    "sha256": hashlib.sha256(buf.getvalue()).hexdigest()}))
++            kw = tamper(n, meta, xs) or {}
++        write_unit(tmp, n, xs, meta, KS_SCAN, **kw)
++    if sums:
++        write_sums(tmp)
+     return {"rep": rep, "x_full": x_full}
+ 
+ 
+@@ -248,7 +283,7 @@
+     return d, of
+ 
+ 
+-BOUND = {"jobs": ["1"], "deploy_head": "D", "map_sha256": "m" * 64}
++BOUND = {"jobs": ["1"], "deploy_head": "D"}
+ 
+ 
+ class Readout(unittest.TestCase):
+@@ -311,7 +346,7 @@
+     def test_map_on_a_replica_fails_C_MAP(self):
+         def t(n, meta, xs):
+             if n == f"rep_{T}_s42_7":
+-                meta["miss_map"] = {"sha256": BOUND["map_sha256"], "universe": "MaRES:0"}
++                meta["miss_map"] = {"sha256": ro.MAP_SHA, "universe": "MaRES:0"}
+         self.assertIn("C-MAP", self._tampered(t))
+ 
+     def test_stuck_seed_fails_C_SEED45(self):
+@@ -359,6 +394,142 @@
+                 ro.ibu_tune(T, p, BOUND, self.scale, self.Cm, self.d, self.of, M, n_mc=N_MC)
+             self.assertIn("digest", str(cm.exception))
+ 
++    def test_non_pass_marker_fails(self):
++        self.assertIn("C-COMPLETE", self._tampered(lambda n, meta, xs: {"verdict": "FAIL"} if n == f"rep_{T}_s42_2" else None))
++
++    def test_missing_declared_control_fails(self):
++        def t(n, meta, xs):
++            if n == f"uni_{T}_MaRES_1":
++                meta["controls"].pop("C-ROO")
++        self.assertIn("declared set", self._tampered(t))
++
++    def test_empty_controls_fail(self):
++        def t(n, meta, xs):
++            if n == f"central_{T}":
++                meta["controls"] = {}
++        self.assertIn("declared set", self._tampered(t))
++
++    def test_another_realization_fails(self):
++        def t(n, meta, xs):
++            if n == f"lat_{T}_BeamAngleX_0":
++                meta["controls"]["C-DATA"]["dataFileSha256"] = "f" * 64
++        self.assertIn("realization", self._tampered(t))
++
++    def test_meta_job_differs_from_marker(self):
++        def t(n, meta, xs):
++            if n == f"rep_{T}_s42_4":
++                meta["job"] = "9"
++        self.assertIn("C-COMPLETE", self._tampered(t))
++
++    def test_root_digest_checked(self):
++        with tempfile.TemporaryDirectory() as td:
++            p = Path(td)
++            synth_units(p, np.random.default_rng(11), BOUND)
++            (p / f"central_{T}.root").write_bytes(b"other")
++            with self.assertRaises(ro.Stop) as cm:
++                ro.ibu_tune(T, p, BOUND, self.scale, self.Cm, self.d, self.of, M, n_mc=N_MC)
++            self.assertIn(".root", str(cm.exception))
++
++    def test_grades_use_their_own_matrices(self):
++        for K in ("10", "5"):
++            k = self.res["K"][K]
++            self.assertAlmostEqual(k["grade_R"]["chi2_mean_over_ndf"], k["R3_R"]["split"]["mean_chi2_over_ndf"],
++                                   delta=1e-9 * k["R3_R"]["split"]["mean_chi2_over_ndf"])
++            self.assertAlmostEqual(k["grade_F"]["chi2_mean_over_ndf"], k["R3_F"]["split"]["mean_chi2_over_ndf"],
++                                   delta=1e-9 * k["R3_F"]["split"]["mean_chi2_over_ndf"])
++            self.assertNotEqual(k["null_red"]["null"]["p_cell"], k["null_full"]["null"]["p_cell"])
++            self.assertNotEqual(k["null_red_sha256"], k["null_full_sha256"])
++
++    def test_nulls_are_written_before_any_grade_and_deltas_are_ibus(self):
++        events, seen = [], {}
++        cs = M["cs"]
++        orig_score, orig_errors = cs.score, cs.errors
++
++        def spy_score(*a, **k):
++            events.append("score")
++            return orig_score(*a, **k)
++
++        def spy_errors(xhat, x_true, natures, D, C):
++            events.append("errors")
++            seen.setdefault("D", []).append(np.asarray(D))
++            return orig_errors(xhat, x_true, natures, D, C)
++        cs.score, cs.errors = spy_score, spy_errors
++        try:
++            ro.ibu_tune(T, self.units, BOUND, self.scale, self.Cm, self.d, self.of, M, n_mc=N_MC,
++                        null_sink=lambda T_, K, nulls, shas: events.append(f"null{K}"))
++        finally:
++            cs.score, cs.errors = orig_score, orig_errors
++        self.assertEqual(events[:4], ["null10", "errors", "score", "score"])
++        self.assertEqual(events[4:], ["null5", "errors", "score", "score"])
++        names = ro.unit_names(T, c)
++        for idx, K in enumerate(ro.KS):
++            def vec(n):
++                with np.load(self.units / f"{n}.npz") as z:
++                    return np.asarray(z["xsec"])[list(z["ks"]).index(K)]
++            bands = {b: np.stack([vec(n)[self.rep] for n in labs]) for b, labs in names["lateral"].items()}
++            minos = core.x01(np.stack([vec(n) for n in names["lateral"]["Muon_Energy_MINOS"]]), self.scale, self.rep)
++            self.assertTrue(np.array_equal(seen["D"][idx], cs.lateral_deltas(bands, minos)))
++            self.assertGreater(np.abs(seen["D"][idx]).max(), 0)
++
++    def test_verify_fetch(self):
++        declared = set(ro.all_names(ro.unit_names(T, c)))
++        self.assertTrue(ro.verify_fetch(self.units, declared)["pass"])
++        with tempfile.TemporaryDirectory() as td:
++            p = Path(td)
++            synth_units(p, np.random.default_rng(11), BOUND, sums=False)
++            write_unit(p, "rep_G18_s99_1", np.zeros((8, 224)), {"unit": "x"}, KS_SCAN)
++            write_sums(p)
++            with self.assertRaises(ro.Stop) as cm:
++                ro.verify_fetch(p, declared)
++            self.assertIn("C-COMPLETE", str(cm.exception))
++            (p / "rep_G18_s99_1.done").unlink()
++            (p / "rep_G18_s99_1.npz").unlink()
++            (p / "rep_G18_s99_1.root").unlink()
++            with self.assertRaises(ro.Stop):
++                ro.verify_fetch(p, declared)          # SHA256SUMS still lists the removed files
++            write_sums(p)
++            ro.verify_fetch(p, declared)
++            b = bytearray((p / f"central_{T}.npz").read_bytes())
++            b[0] ^= 1
++            (p / f"central_{T}.npz").write_bytes(bytes(b))
++            with self.assertRaises(ro.Stop) as cm:
++                ro.verify_fetch(p, declared)
++            self.assertIn("digest", str(cm.exception))
++            write_sums(p)
++            os.rename(p / f"rep_{T}_s42_1.root", p / "real.root")
++            os.symlink(p / "real.root", p / f"rep_{T}_s42_1.root")
++            write_sums(p)
++            with self.assertRaises((ro.Stop, OSError)):
++                ro.verify_fetch(p, declared)
++
++    def test_pilot_check(self):
++        def pilot_dir(tamper=None):
++            td = tempfile.TemporaryDirectory()
++            p = Path(td.name)
++            rng = np.random.default_rng(41)
++            x = np.zeros(224)
++            x[self.rep] = (1 + rng.random(205)) * S
++            flux = list(rng.random(14))
++            for n in ro.PILOT:
++                xs = np.array([x * (1 + 0.001 * k) for k in range(len(KS_SCAN))])
++                meta = unit_meta(n, "G18", flux)
++                if tamper:
++                    tamper(n, meta, xs)
++                write_unit(p, n, xs, meta, KS_SCAN)
++            write_sums(p)
++            return td
++        with pilot_dir() as d:
++            r = ro.pilot_check(Path(d), BOUND, self.rep)
++            self.assertTrue(r["pass"], r)
++
++        def off(n, meta, xs):
++            if n == "uni_G18_NormDISCC_0":
++                xs *= 1 + 1e-6
++        with pilot_dir(off) as d:
++            r = ro.pilot_check(Path(d), BOUND, self.rep)
++            self.assertFalse(r["C-NULLU"]["pass"])
++            self.assertFalse(r["pass"])
++
+     def test_canonical_is_order_free_and_refuses_nan(self):
+         self.assertEqual(ro.canonical({"b": 1, "a": [1.5]}), ro.canonical({"a": [1.5], "b": 1}))
+         with self.assertRaises(ValueError):
+@@ -515,17 +686,24 @@
+ 
+     def test_reprice(self):
+         units = jobs.tune_units("G18", c.BANDS, c.LATERAL_BANDS) + jobs.tune_units("AR23", c.BANDS, c.LATERAL_BANDS)
+-        ok = jobs.reprice({"central": 0.012, "replica": 0.012, "universe": 0.03, "lateral": 0.05},
+-                          {"central": 180, "universe": 400, "lateral": 700, "replica": 180}, units, 0.3)
++        good_r = {"central": 0.012, "replica": 0.012, "universe": 0.03, "lateral": 0.05}
++        good_w = {"central": 180, "universe": 400, "lateral": 700, "replica": 180}
++        ok = jobs.reprice(good_r, good_w, units, 0.3, True)
+         self.assertFalse(ok["stop"], ok)
+-        r1 = jobs.reprice({"central": 0.012, "replica": 0.012, "universe": 0.08, "lateral": 0.05},
+-                          {"central": 180, "universe": 400, "lateral": 700, "replica": 180}, units, 0.3)
++        r1 = jobs.reprice({**good_r, "universe": 0.08}, good_w, units, 0.3, True)
+         self.assertTrue(r1["stop"])
+         self.assertIn("universe", r1["rule1_over"])
+-        r2 = jobs.reprice({"central": 0.012, "replica": 0.012, "universe": 0.03, "lateral": 0.05},
+-                          {"central": 900, "universe": 1700, "lateral": 2000, "replica": 900}, units, 0.3)
++        r2 = jobs.reprice(good_r, {"central": 900, "universe": 1700, "lateral": 2000, "replica": 900}, units, 0.3, True)
+         self.assertTrue(r2["stop"])
+         self.assertGreater(r2["held_node_h"], jobs.CAP_NODE_H)
++        r3 = jobs.reprice(good_r, good_w, units, 0.3, False)
++        self.assertTrue(r3["stop"])
++        with self.assertRaises(ValueError):
++            jobs.reprice({k: v for k, v in good_r.items() if k != "lateral"}, good_w, units, 0.3, True)
++        two = jobs.reprice(good_r, good_w, units, 0.3, True, lanes=2)
++        self.assertGreater(two["held_node_h"], ok["held_node_h"])
++        self.assertEqual(jobs.lanes_allowed({"universe": 60 * 1024 * 1024}), 4)
++        self.assertEqual(jobs.lanes_allowed({"universe": 200 * 1024 * 1024}), 2)
+ 
+     def test_fence(self):
+         own = {"700"}
+@@ -545,6 +723,24 @@
+         self.assertTrue(g["pass"])
+         self.assertFalse(jobs.gate([{"state": "PENDING", "limit_s": 3600 * 57, "elapsed_s": 0}])["pass"])
+ 
++    def test_attempts_and_submit(self):
++        log = {"700": 36000, "701": 36000}
++        a = jobs.attempts_from(["700|ibucovf_G18_1|COMPLETED|18000", "700.batch|batch|COMPLETED|18000",
++                                "5|cov2d_x|RUNNING|100"], log)
++        self.assertEqual(sorted((x["state"], x["limit_s"]) for x in a), [("COMPLETED", 36000), ("PENDING", 36000)])
++        with self.assertRaises(ValueError):
++            jobs.attempts_from(["999|ibucovf_x|RUNNING|5"], log)
++        with self.assertRaises(ValueError):
++            jobs.attempts_from(["999|ibucovf_x"], log)
++        ok = jobs.submit_ok(["700|ibucovf_G18_1|COMPLETED|18000"], [], {"700": 36000}, 30000)
++        self.assertTrue(ok["pass"], ok)
++        self.assertAlmostEqual(ok["gate"]["used_node_h"], (18000 + 30000) / 3600)
++        fenced = jobs.submit_ok(["5|geanttw_a|RUNNING|10"], [], {}, 30000)
++        self.assertFalse(fenced["pass"])
++        self.assertIn("fence", fenced)
++        over = jobs.submit_ok([], [], {"700": 36000 * 5}, 36000 * 2)
++        self.assertFalse(over["pass"])
++
+     def test_sbatch(self):
+         s = jobs.sbatch("ibucovf_G18_1", [["central_G18"], ["uni_G18_MaRES_0"], [], []], "09:00:00", "/r/x/cfg.json",
+                         "abc", "/out")
+@@ -552,6 +748,10 @@
+         self.assertIn("#SBATCH -t 09:00:00", s)
+         self.assertEqual(s.count("srun "), 2)
+         self.assertIn("--unit uni_G18_MaRES_0", s)
++        self.assertIn('test "$(git rev-parse HEAD)" = "abc"', s)
++        self.assertIn("git status --porcelain", s)
++        self.assertIn('wait "$p" || rc=1', s)
++        self.assertIn("exit $rc", s)
+         with self.assertRaises(ValueError):
+             jobs.sbatch("cov2d_x", [["central_G18"]], "01:00:00", "/r/cfg.json", "abc", "/out")
+ 
+@@ -580,7 +780,9 @@
+     I = {"seeds": np.array(seeds), "x_true": x_true, "x_of": x_of, "E_of": x_of - x_true,
+          "E_ibu10": rng.normal(size=(300, 205)) * 0.01 * S, "E_ibu5": rng.normal(size=(300, 205)) * 0.01 * S}
+     return {"blocks": B, "ibub": I, "pseudo_a": {"natures": natures}, "E_committed": E, "E_seeds": seeds,
+-            "score": {"readouts": {"spread_alone": crd.jsonable(cr.spread_alone(E, C_T, C_model_abs))}},
++            "score": {"readouts": {"spread_alone": crd.jsonable(cr.spread_alone(E, C_T, C_model_abs))},
++                      "grade": {"verdict": "UNDER-COVERS", "joint_count": 0, "k_joint": 190, "ndf": 205,
++                                "joint_flag": True, "flagged_cells": [216], "chi2_mean_over_ndf": 16.4}},
+             "clip": {"b": {T: {"variance_ratio": {"option_1_clipped": [1.0] * 205}}}}}
+ 
+ 
+@@ -660,7 +862,8 @@
+         units = cls.root / "units"
+         units.mkdir()
+         for t in ro.TUNES:
+-            synth_units(units, rng, BOUND, tune=t)
++            synth_units(units, rng, BOUND, tune=t, sums=False)
++        write_sums(units)
+         cls.scale_p = cls.root / "scale.npz"
+         np.savez(cls.scale_p, scale=rng.random((2, 14)))
+         cls.m = dict(M)
+@@ -691,12 +894,40 @@
+         r = self.run_readout(copy.deepcopy(self.frozen))
+         self.assertEqual(r["status"], "OK", {t: r["tunes"][t].get("why") for t in ro.TUNES})
+         for t in ro.TUNES:
+-            self.assertTrue(r["tunes"][t]["of_controls"]["C-OF-R"]["pass"])
++            tr = r["tunes"][t]
++            self.assertTrue(tr["of_controls"]["C-OF-R"]["pass"])
++            self.assertEqual(tr["of_label_F"], "OF UNDER-COVERS (grade F; joint True, cells 1) (C_model carried from OmniFold)")
++            self.assertEqual(tr["of_grade_F_committed"]["k_joint"], 190)
++            self.assertIn("split", tr["of_R3_R"])
++        self.assertTrue(r["fetch"]["pass"])
+         for K in ro.KS:
+             self.assertIn(r["comparison"][f"IBU{K}"]["reading"],
+                           ("THE JOINT UNDER-COVERAGE IS ALSO SEEN WITH IBU", "SEEN WITH OMNIFOLD, NOT WITH IBU", "MIXED"))
+         json.dumps(r, allow_nan=False)
+ 
++    def test_an_ibu_failure_keeps_the_omnifold_side(self):
++        bad = self.root / "units-bad"
++        bad.mkdir()
++        rng = np.random.default_rng(31)
++        for t in ro.TUNES:
++            def tamper(n, meta, xs, t=t):
++                if t == "G18" and n == "lat_G18_Muon_Energy_MINOS_1":
++                    meta["hflux_pt"] = [v * 2 for v in meta["hflux_pt"]]
++            synth_units(bad, rng, BOUND, tune=t, tamper=tamper, sums=False)
++        write_sums(bad)
++        saved_units = self.root / "units"
++        os.rename(saved_units, self.root / "units-good")
++        os.rename(bad, saved_units)
++        try:
++            r = self.run_readout(copy.deepcopy(self.frozen))
++        finally:
++            os.rename(saved_units, bad)
++            os.rename(self.root / "units-good", saved_units)
++        self.assertEqual(r["tunes"]["G18"]["status"], "INVALID")
++        self.assertIn("C-X01", r["tunes"]["G18"]["why"])
++        self.assertIn("of_grade_R", r["tunes"]["G18"])
++        self.assertTrue(r["tunes"]["G18"]["of_controls"]["C-OF-R"]["pass"])
++
+     def test_a_frozen_record_that_differs_fails_C_OF_R(self):
+         frozen = copy.deepcopy(self.frozen)
+         frozen["tunes"]["G18"]["grade_R"]["grade"]["joint_count"] += 1
+--- mutants_ibucov_f.py@grok-read
++++ mutants_ibucov_f.py@final
+@@ -41,6 +41,7 @@
+     ("reduced-keeps-minus", C, 'r = copy.deepcopy({k: v for k, v in blocks.items() if k != "C_T_minus"})',
+      'r = copy.deepcopy(dict(blocks))'),
+     ("label-f-tail", C, '    tail = " (C_model carried from OmniFold)" if grade_name == "F" else ""', '    tail = ""'),
++    ("label-invalid-tail", C, '    return "INVALID" + tail', '    return "INVALID"'),
+     ("label-cells", C, "    cells = len(g.get(\"flagged_cells\") or [])", "    cells = 0"),
+     ("cmp-invalid-ignored", C, '    if bad or len(tunes) != 2:', '    if len(tunes) != 2:'),
+     ("cmp-not-with-ibu-loose", C, "    elif of_j and ibu_covers:", "    elif of_j and not ibu_j:"),
+@@ -48,7 +49,7 @@
+      "    ibu_j = any(per_tune[T][ibu].get(\"joint_flag\") for T in tunes)"),
+     ("flux-check-loose", C, "    ok = w.shape == (100,) and s == SIGMA_W[0] and ne == SIGMA_W[1]", "    ok = w.shape == (100,)"),
+     # --- readout
+-    ("ro-cmap-sha-off", R, '            if mm.get("sha256") != bound["map_sha256"] or mm.get("universe") != f"{b}:{i}":',
++    ("ro-cmap-sha-off", R, '            if mm.get("sha256") != MAP_SHA or mm.get("universe") != f"{b}:{i}":',
+      '            if mm.get("universe") != f"{b}:{i}":'),
+     ("ro-cmap-nonuni-off", R, '        if not n.startswith("uni_") and U[n]["meta"].get("miss_map") is not None:',
+      '        if False:'),
+@@ -59,8 +60,27 @@
+     ("ro-job-off", R, '    if marker.get("job") not in bound["jobs"] or marker.get("deploy_head") != bound["deploy_head"]:',
+      '    if marker.get("deploy_head") != bound["deploy_head"]:'),
+     ("ro-digest-off", R, '    if sha(b) != marker.get("sha256"):', '    if False:'),
+-    ("ro-unit-controls-off", R, '    if meta.get("unit") != name or not all(v.get("pass") for v in meta.get("controls", {}).values()):',
+-     '    if meta.get("unit") != name:'),
++    ("ro-unit-controls-set-off", R, 'if meta.get("unit") != name or set(ctl) != UNIT_CONTROLS[kind] or not all(v.get("pass") is True',
++     'if meta.get("unit") != name or not all(v.get("pass") is True'),
++    ("ro-unit-controls-pass-off", R, 'if meta.get("unit") != name or set(ctl) != UNIT_CONTROLS[kind] or not all(v.get("pass") is True',
++     'if meta.get("unit") != name or set(ctl) != UNIT_CONTROLS[kind] or not all(True'),
++    ("ro-data-sha-off", R, '    if (ctl["C-DATA"].get("dataFileSha256") != DATA_SHA[tune]\n            or meta.get("job")',
++     '    if (False\n            or meta.get("job")'),
++    ("ro-meta-job-off", R, 'or meta.get("job") != marker.get("job") or', 'or'),
++    ("ro-root-off", R, '    if root_p.is_symlink() or not root_p.is_file() or sha(read_nofollow(root_p)) != marker.get("root_sha256"):',
++     '    if False:'),
++    ("ro-fetch-sums-off", R, '        if (units / name).is_symlink() or sha(read_nofollow(units / name)) != digest:', '        if False:'),
++    ("ro-fetch-listing-off", R, '    if present != set(sums):', '    if False:'),
++    ("ro-fetch-declared-off", R, '    if done != declared:', '    if False:'),
++    ("ro-fetch-ignored", R, '            if not rec["fetch"]["pass"]:', '            if False:'),
++    ("ro-null-sink-late", R, '        if null_sink is not None:          # each null written', '        if False:          # each null written'),
++    ("ro-keep-of-dropped", R, '            rec["tunes"][T] = {"status": "INVALID", "why": f"{type(e).__name__}: {e}", **(ofrec or {})}',
++     '            rec["tunes"][T] = {"status": "INVALID", "why": f"{type(e).__name__}: {e}"}'),
++    ("ro-of-label-f", R, '                     "of_label_F": core.label("OF", "F", g_full)}', '                     "of_label_F": core.label("OF", "R", g_full)}'),
++    ("ro-write-per-tune-off", R, '            rec["tunes"][T] = {"status": "INVALID", "why": f"C-FINITE: {e}"}\n            rec["status"] = "STOP"',
++     '            pass'),
++    ("ro-pilot-nullu-tol", R, "TOL_NULLU = 1e-8           # RE-2's null-universe rule", "TOL_NULLU = 1e-3           # RE-2's null-universe rule"),
++    ("ro-pilot-pass-ignores", R, '    out["pass"] = all(v["pass"] for k, v in out.items() if k.startswith("C-"))', '    out["pass"] = True'),
+     ("ro-at-k-wrong", R, '    return u["xsec"][u["ks"].index(K)]', '    return u["xsec"][0]'),
+     ("ro-grade-r-full", R, '        gR = cs.score(E, red["C_T"], nr["null"], T,', '        gR = cs.score(E, blocks["C_T"], nr["null"], T,'),
+     ("ro-null-red-full", R, '        nr = cn.null_at_T(red, bands, minos_x, B["w_flux"], **kw)', '        nr = cn.null_at_T(blocks, bands, minos_x, B["w_flux"], **kw)'),
+@@ -111,6 +131,16 @@
+      '        used += a["elapsed_s"] / 3600'),
+     ("jb-sbatch-family", J, "    if not job_name.startswith(FAMILY):", "    if False:"),
+     ("jb-fenced-c2dnoise", J, '"center2d", "c2dnoise_")', '"center2d",)'),
++    ("jb-reprice-rule3-off", J, '            "stop": bool(over) or held > CAP_NODE_H or not pilot_controls_pass}',
++     '            "stop": bool(over) or held > CAP_NODE_H}'),
++    ("jb-reprice-kinds-off", J, '    if set(measured_node_h) != set(UPPER) or set(measured_wall_s) != set(UPPER):', '    if False:'),
++    ("jb-attempts-unknown-ok", J, '        if p[0] not in log:\n            raise ValueError', '        if False:\n            raise ValueError'),
++    ("jb-attempts-missing-unpriced", J, '    out += [{"state": "PENDING", "limit_s": lim, "elapsed_s": 0} for jid, lim in log.items() if jid not in seen]',
++     '    pass'),
++    ("jb-submit-no-fence", J, '    if bad:\n        return {"pass": False, "fence": bad}', '    if False:\n        return {"pass": False, "fence": bad}'),
++    ("jb-sbatch-no-deploy-check", J, """             f'test "$(git rev-parse HEAD)" = "{deploy}" || {{ echo "[ibucovf] deploy is not {deploy}"; exit 3; }}',""", ''),
++    ("jb-sbatch-last-wait", J, """    lines += ["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', "exit $rc", ""]""", '    lines += ["wait", ""]'),
++    ("jb-lanes-allowed", J, '    return max(1, min(LANES, int(headroom * node_mem_kb // worst)))', '    return LANES'),
+ ]
+ 
+ 

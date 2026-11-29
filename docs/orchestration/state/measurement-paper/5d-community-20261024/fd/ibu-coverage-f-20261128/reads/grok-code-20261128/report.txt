@@ -1,0 +1,65 @@
+I'll review the IBUCOV-F code against the declaration and the two accepted amendments, staying inside this tree and citing file:line for every claim.
+
+The declaration and the six review files are in. Next I’ll match every call against the imported modules’ real signatures.
+
+The core math matches the declaration and both amendments. The pilot stop, the product check, and the null-before-grade order do not. Four mutants change real behavior and no test notices.
+
+## BLOCKER
+
+**1. C-NULLU does not exist, so a declared pilot STOP cannot fire.** Section 5 requires NormDISCC:0's cross section to equal the central's to ≤ 1e-8 per cell, and reprice rule 3 stops the bulk if any pilot control fails. `pilot_lanes` only names the six units (`ibucov_f_jobs.py:45-48`). Nothing compares those two products, and `reprice` implements only rules 1 and 2 (`ibucov_f_jobs.py:94-102`). A null universe that misses the seam still produces a PASS marker.
+
+**Fix:** add a pilot check, `max |x_NormDISCC:0 − x_central| / |x_central| ≤ 1e-8` on the 205 cells at K = 10 and K = 5, and refuse bulk `sbatch` unless it and the other pilot controls passed.
+
+**2. There is no fetch verifier, and the readout accepts a self-signed product.** Section 7 and section 13 put the O_RDONLY|O_NOATIME|O_NOFOLLOW tar plus node SHA256SUMS in `ibucov_f_readout.py`. No such read exists. `read_unit` (`ibucov_f_readout.py:177-198`) trusts a local `.npz` whose bytes match its own `.done` sha, whose `job` is in an unpinned `--bound` JSON, and whose `deploy_head` equals that JSON. `all(v.get("pass") for v in controls)` is **True for an empty map** (`:194-195`). The fixture only sets `C-FILL` (`test_ibucov_f.py:220-221`), so a meta that drops C-DATA, C-ROO, or C-SIM still yields status OK. `root_sha256` and `runner_sha256` are never checked. Another job or deploy is refused only if the operator's bound file says so.
+
+**Fix:** verify each npz against the node SHA256SUMS with O_NOFOLLOW; require `set(controls)` to be the declared set for that kind and every `pass` true; pin `map_sha256` to `956531e3…` and re-check `dataFileSha256` from meta, not from the bound file.
+
+## MAJOR
+
+**3. IBU nulls are not fixed before the errors are graded.** Section 3 requires each null written and its sha256 printed before any error is graded (G2R `write_null`, `g2r_readout.py:139-146`). `ibu_tune` builds `E` at `ibucov_f_readout.py:257-259`, then the nulls (`:261-263`), then `score` (`:264-267`). The sha is stored only in the final dict (`:272`). A crash after grading leaves no prior null.
+
+**Fix:** write `null_full` and `null_red` and print their sha256, and only then call `errors` and `score`.
+
+**4. OmniFold's committed full grade is not in the record, and grade R has no R3.** Section 4 puts OmniFold's committed full grade beside grade F, and R3 on every grade's matrix. `of_side` never reads `d["score"]["grade"]`. The record keeps `of_grade_R` and `of_label_R` only (`ibucov_f_readout.py:295-296`). `t2a_split` is attached to IBU only (`:274`).
+
+**Fix:** copy the committed grade (verdict, joint count, k_J, flagged cells) into the tune record, label it grade F with the carried-C_model tail, and store `t2a_split` of `E_of` on the reduced matrix.
+
+**5. The gate can pass with an empty or partial attempt list.** G2R's `gate` (`g2r_jobs.py:246-270`) parses sacct, prices every unfinished family job at its limit, prices submitted ids missing from sacct, and raises on an unknown family job. `ibucov_f_jobs.gate` (`:143-149`) sums whatever list it is given. `[]` gives `used_node_h = 0` and `pass: True`. `sbatch` (`:152-169`) never calls `fence` or `gate`. `reprice` (`:98`) skips any kind omitted from `measured_node_h`, so rule 1 does not see an unmeasured universe or lateral.
+
+**Fix:** build attempts from sacct plus the submission log, refuse an `ibucovf_` id that is in neither, require all four kinds in `reprice`, and call fence then gate inside the submit path. `sbatch` should also fail the job if any `srun` fails (`wait` at `:168` returns only the last status) and record MaxRSS; `run_unit` stores `seconds` only (`ibucov_f_unit.py:230`), so rule 2's MaxRSS-allowed lane count has no input.
+
+**6. C-COMPLETE ignores undeclared markers.** The readout only opens names from `unit_names` (`ibucov_f_readout.py:212`). An extra `.done` in the directory is not a STOP. Section 7 says no undeclared marker.
+
+**Fix:** refuse if the set of `*.done` names is not exactly the 566 declared names.
+
+## MINOR
+
+**7. Grade-F INVALID drops the carried-C_model sentence.** Section 4 says every grade-F label ends with it. `label` returns `"INVALID"` first (`ibucov_f_core.py:135`). The comparison detail stores a cell count, not the flagged-cell list (`:144-145`); MIXED is supposed to print the flags. They are in the grade object, not in `detail`.
+
+**8. `write` erases a good tune.** A non-finite anywhere replaces the whole record with `{status, why}` (`ibucov_f_readout.py:309-317`). A late IBU exception also drops a finished OmniFold grade (`:299-301`).
+
+**9. Thread refusal is only in `main`.** `freeze` and `readout` themselves do not check (`ibucov_f_readout.py:344-347`). `n_mc` can shrink the null and still return status OK (`:141, :260`). The CLI path does refuse a set variable and uses 2,000,000. Tests and mutants set the four variables to 1 (`mutants_ibucov_f.py:118-119`), which matches amendment 2.
+
+**10. `sbatch` runs `python` on PATH** (`ibucov_f_jobs.py:166`) and does not check `git rev-parse HEAD` against `deploy_head`. The unit checks the env var only (`ibucov_f_unit.py:263-265`). IBUB's script refuses a dirty deploy.
+
+## What matches
+
+- `cov2d_jobs.argv`, then `--miss-map` only on universes (`ibucov_f_unit.py:75-104`); `$ACT` by basename (`:89-90`); readable set is the staging root plus the original `$UNI` file for universes only (`:107-112`), passed to `tfile_guard` (`:215`).
+- X01 is `(H_u * scale[u][:, None]).ravel(C)[rep]` on the full 14×16 (`ibucov_f_core.py:48-55`). `flux_weights()` and `re2c_rollup.x01` are not called. `w_flux` and `rep` come from `blocks_g2r`.
+- C08 is the ddof-1 covariance of the five per-seed means, row 0 tied to replicas 1–20 (`:71-94`). C_model is `x[:,None] * C * x[None,:]` (`:95`). Assembly is univ + lat + norm + stat + C08 + C_model_abs.
+- `wcov` matches `np.cov(..., aweights=w, bias=True)` and `Discrete.cov` (`fd_1b_null.py:79-80`), which is what `null_at_T` needs for `check_matched`.
+- `reduced` copies, subtracts C_model_abs, zeroes it, and drops `C_T_minus` (`ibucov_f_core.py:116-122`). Grade R is scored on that matrix (`ibucov_f_readout.py:262-267`). INVALID forces NO READING; "not with IBU" requires verdict COVERS (`ibucov_f_core.py:142-154`).
+- C-OF-R runs before `ibu_tune` (`ibucov_f_readout.py:289-294`). Calls to `score`, `errors`, `lateral_deltas`, `null_at_T`, `cholesky_tol`, `spread_alone`, `cmodel`, `read_tune`, `run_driver`, and `tfile_guard` match the real signatures. Fence families and terminal states match `center2d_fence.py:18-24`. Cap is 56.4. Counts are 566 and 6. C-SEED45 wants `random_state == seed + 3`, which is what `re2_driver.py:2275-2276` writes.
+
+## Tests and mutants
+
+No test covers C-NULLU, the fetch, undeclared markers, `run_unit` (deploy, code pin, marker write), or MaxRSS.
+
+These four mutants are real behavior changes and nothing asserts the old behavior, so the suite leaves them alive:
+
+- `ro-verdict-off` (`mutants_ibucov_f.py:58`) accepts a non-PASS marker.
+- `ro-grade-r-full` (`:65`) scores IBU grade R on the full matrix. The OF twin `ro-of-grade-full` is killed; the IBU one is not. `test_ibucov_f.py:691-698` accepts any of the three readings.
+- `ro-null-red-full` (`:66`) builds N_red from the full blocks.
+- `ro-surrogate-of-deltas` (`:67-68`) zeroes IBU's Δ_b.
+
+`test_recon_of` builds the expected matrices with the same `np.cov` formula the code uses, so it does not tie `wcov` to `re2c_rollup`. Production C-RECON-OF is the actual tie, and only on the real `blocks_g2r` files. `SIGMA_W` is overwritten in `OFSide` (`test_ibucov_f.py:587-597`), so the declared 211.012… / 19.060… constants are never locked.
