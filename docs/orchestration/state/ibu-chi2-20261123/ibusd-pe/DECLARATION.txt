@@ -1,0 +1,53 @@
+IBUSD-PE DECLARATION (2026-11-28)
+By the ibu-chi-squared-issue session. Written and committed before any value it names is read. The director gave GO
+for this sequence on 2026-11-28: declaration commit first, then one local read under C1-C5, then the source swap.
+
+1. PURPOSE
+Put the four OmniFold-IBU distances printed at appC_supplementary.tex (the paragraph beginning "Binned IBU gives a
+distance to the published result") on the published pT edges (0.075 / 0.325 / 0.475), as the IBU iteration scan beside
+them already is (regenA3). Today they come from make_values_fived16.py's "ibusd" readout,
+docs/orchestration/state/2d-closeout/ibukt-signed-data-a2-20261119/readout.json (a4ec72c1...), on our pT edges
+(0.07 / 0.33 / 0.47). KNOWN_ISSUES row 103 context.
+
+2. INPUT (the only one read for the outputs)
+docs/orchestration/state/ibu-chi2-20261123/tier1/signed/readout.json at main 42a14f6e,
+sha256 a1979963a024d07786ce9e5c8cf85bcef2a26bb1f1e134b3cfacce720200b75d.
+It is 2d-unfolding/ibukt/signed_data.py rerun on the published pT edges (tier1/signed/README.md), with the same schema
+as the current source. Only its key names have been listed so far; none of its er_vs_* values has been read.
+No other input, no compute beyond reading JSON, no connect, no NERSC.
+
+3. OUTPUTS (exactly four, fixed here)
+  ibusd-k5-ref  = distances/5/er_vs_refined/chi2_ndf
+  ibusd-k5-sig  = distances/5/er_vs_signed/chi2_ndf
+  ibusd-k10-ref = distances/10/er_vs_refined/chi2_ndf
+  ibusd-k10-sig = distances/10/er_vs_signed/chi2_ndf
+Each is printed at 3 decimals, as now (make_values_fived16.py, f"{x:.3f}").
+
+4. CONTROLS (all must pass before any output is used; on any failure: STOP, send the output to the director, no rerun)
+  C1  The input's sha256 equals the pin in section 2.
+  C2  Same E_R as \fvval{c2c1-der}: distances/E_R/chi2, rounded to 2 decimals, equals the chi2 on the single line
+      matching "PAPER (stat+syst) chi2 = X ndf = 205" in
+      docs/orchestration/state/ibu-chi2-20261123/regenA/out/e_P1a_chi2_paperonly.log
+      (sha256 6e827b6835541d5932784e97ebab3ab6cb0bb033588761c5f3d6d306027bc1a4); distances/E_R/ndf is 205.
+  C3  Same IBU as \fvval{c2c1-dibu}: distances/5/refined_vs_publication/chi2_ndf and
+      distances/10/refined_vs_publication/chi2_ndf equal sets.e.D_IBU_every_K["5"] and ["10"] of
+      docs/orchestration/state/ibu-chi2-20261123/regenA3/out/ladder.json
+      (sha256 565d1f99a3bd702bb1bd7279e97a571eaa6786941b48310fba290c17ec85422a) to 1e-6 relative.
+  C4  Each of the four outputs has ndf 205 and |chi2/205 - chi2_ndf| <= 1e-12.
+  C5  OLD control: the current source (a4ec72c1369d763469af1105839c944bee5487d8a69ecd6947d92fac6912317c) still gives,
+      within 1e-6, 1.623219 (K5 refined), 1.620874 (K5 signed), 3.120436 (K10 refined), 3.065877 (K10 signed), the
+      values make_values_fived16.py asserts today.
+
+5. READING
+None. The four values are printed as they are. No bar, no comparison, no claim. Whether the sentence keeps its
+"changes from X to Y" form is Joseph's call once the values exist.
+
+6. NOT COVERED
+Any other macro, file or sentence; any statement about cause; the purity-era distances of KNOWN_ISSUES row 103
+(\chiPaperPurity, the LightGBM-seed range, HistGBT, \chiPaperExact), which have no saved weights and go to Joseph as
+cut-or-label; appA's Q_R distance (part B).
+
+7. WHERE IT LANDS
+The read script and its output are committed beside this file. The source swap and its asserts go in
+docs/analysis-note/make_values_fived16.py on branch receipts/ibusd-pe-20261128, away from LISTED_CLAIMS, with the
+local gate run before push. The four values go to the director and rewrite-helper.
