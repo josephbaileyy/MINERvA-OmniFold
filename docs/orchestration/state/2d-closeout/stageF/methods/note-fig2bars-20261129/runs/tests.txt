@@ -1,0 +1,33 @@
+test_drawn_xticks_on_the_log_axis (__main__.OptionII.test_drawn_xticks_on_the_log_axis) ... ok
+test_fig19_ticks_read_by_r4_and_by_checks_agree (__main__.OptionII.test_fig19_ticks_read_by_r4_and_by_checks_agree) ... ok
+test_page_rule (__main__.OptionII.test_page_rule) ... ok
+test_the_constants_are_joseph_s_option_ii (__main__.OptionII.test_the_constants_are_joseph_s_option_ii) ... ok
+test_write_legend_is_a_textwidth_page_with_the_four_strings (__main__.OptionII.test_write_legend_is_a_textwidth_page_with_the_four_strings) ... ok
+test_write_legend_refuses_a_strip_wider_than_the_textwidth (__main__.OptionII.test_write_legend_refuses_a_strip_wider_than_the_textwidth) ... ok
+test_a_drawn_label_moved_off_the_canvas_refuses (__main__.PageCheck.test_a_drawn_label_moved_off_the_canvas_refuses) ... ok
+test_a_label_already_off_the_canvas_and_unmoved_passes (__main__.PageCheck.test_a_label_already_off_the_canvas_and_unmoved_passes) ... ok
+test_an_undrawn_tick_label_that_moves_passes (__main__.PageCheck.test_an_undrawn_tick_label_that_moves_passes) ... ok
+test_the_first_case_does_refuse_under_the_old_all_text_filter (__main__.PageCheck.test_the_first_case_does_refuse_under_the_old_all_text_filter)
+Sensitivity: the arm-1 failure of 2026-11-29 (every visible-flagged Text, undrawn ticks included) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.349s
+
+OK
+test_integral_frac_is_the_width_weighted_total (__main__.Controls.test_integral_frac_is_the_width_weighted_total) ... ok
+test_ratio_half_range_is_pubratios_rule_on_points (__main__.Controls.test_ratio_half_range_is_pubratios_rule_on_points) ... ok
+test_an_unmoved_bin_with_a_different_value_refuses (__main__.OurBars.test_an_unmoved_bin_with_a_different_value_refuses) ... ok
+test_differing_pz_edges_refuse (__main__.OurBars.test_differing_pz_edges_refuse) ... ok
+test_moved_bins_are_the_six (__main__.OurBars.test_moved_bins_are_the_six) ... ok
+test_pt_rule_exact_and_moved (__main__.OurBars.test_pt_rule_exact_and_moved) ... ok
+test_pz_is_exact_everywhere (__main__.OurBars.test_pz_is_exact_everywhere) ... ok
+test_pz_values_that_differ_refuse (__main__.OurBars.test_pz_values_that_differ_refuse) ... ok
+test_matches_a_brute_force_sum (__main__.Projection.test_matches_a_brute_force_sum) ... ok
+test_refuses_bad_cells_and_grids (__main__.Projection.test_refuses_bad_cells_and_grids) ... ok
+test_sigma_is_the_quadratic_form (__main__.Projection.test_sigma_is_the_quadratic_form) ... ok
+test_masked_projection (__main__.Published.test_masked_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.231s
+
+OK

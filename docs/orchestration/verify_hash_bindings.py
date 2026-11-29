@@ -529,8 +529,18 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: gch, gdefs, gnat, gover, cr, xk, rsnregrade and rsn.
 #: Power-tested before the bump: one flipped hex digit in each of the eleven pins gives MISMATCH on that path, rc 1.
 #: Delta and controls: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 180
-RECEIPT_BINDING_SHA256 = "04ee3c68444caa1248bdd49ada8fae480203a9c5b2b89fae2f98d4357d9739c6"
+#: 180 -> 181, digest 04ee3c68 -> 4231194a (2026-11-29, Fig. 2's covariance bars and log p∥; the director's ruling of
+#: 2026-11-29, as in PRs #1008/#1009). Its record
+#: (state/2d-closeout/stageF/methods/note-fig2bars-20261129/runs/r4.json, compose_fig2_r4.py's output) pins, in the p∥
+#: figure's x_axis provenance, the file it read Fig. 19's log range and ticks from. Enumerated before the constant
+#: moved (receipt_inventory() rows with and without that record on the branch): one ADDED, nothing removed or
+#: repointed, OK:
+#:   ADDED   docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/tools/compose_fig18.py 63a9dee0
+#: So a later edit to Fig. 19's tick source surfaces here. Power-tested: one flipped hex digit in the pin gives MISMATCH
+#: on that path, rc 1. Delta and controls: docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/
+#: runs/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 181
+RECEIPT_BINDING_SHA256 = "4231194a5802d656fbb9364a89e8868836c6060767842261dba721f22f45f0f9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
