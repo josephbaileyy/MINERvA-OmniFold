@@ -1,0 +1,52 @@
+You are an independent code reviewer. This is a READ-ONLY review. Read only files inside this directory (./inputs). Do not
+open any path outside it, even if the code names one (paths under /pscratch, /global, /Users are NOT to be read). Do
+not write, create, edit or delete any file. Do not run the harnesses, docker, ssh or any network command. Compute
+nothing on data files. Print your whole report to stdout.
+
+## Context
+
+PTMC is a physics campaign run on NERSC through launch scripts in ./inputs/2d-unfolding/ptmc/launch/. Its pilot job
+failed at startup: `pilot.sbatch` had `set -u -o pipefail`, and `conda activate` sources activate.d scripts that read
+unset variables (the real error: `activate.d/activate-binutils_linux-64.sh: line 68: ADDR2LINE: unbound variable`),
+so bash aborted with exit 1 before the script's `|| refuse` could run. See ./inputs/pilot-diag-README.md and
+./inputs/pilot-diag-fetch-out.txt.
+
+The fix follows ./inputs/PTMC-REPILOT-DESIGN.md, option B (reuse the run directory $R through a new `retool` mode).
+One approved extension to the design: the login-node activation check runs before the claim in pilot, post-pilot,
+replicas and post, not only before the pilot. ./inputs/diff-M-to-head.txt is the full diff from the bound commit M
+(ace6e5552) to the new head; the full new files are under ./inputs/2d-unfolding/ptmc/. The campaign rules are in
+./inputs/PTMC-DECLARATION.md (section 7: the cost rule; the cap of 12.5 node-h counts "pilot and retries included").
+
+Everything must fail closed: a failed command or unexpected state is a STOP, never an empty pass. Every phase is
+claimed atomically (mkdir) before it acts, so a second invocation refuses.
+
+## What to review (find real defects; say so plainly if a point is fine)
+
+1. The activation in `pilot.sbatch`, `replicas.sbatch` and `ptmc_remote.sh`'s `activate()`: is nounset lifted only
+   around the hook, eval and activate, and always restored? Can any path refuse wrongly, or pass when activation
+   failed? Is the `readlink -f` CONDA_PREFIX comparison sound (NERSC's $HOME is /global/homes/j/josephrb, which
+   resolves to /global/u2/j/josephrb)? In `replicas.sbatch`, does moving the activation before the recheck claim
+   break the claim's one-allocation guarantee (B1)?
+2. `activation_check()` in `ptmc_remote.sh`: is the subshell isolation real (the batch job inherits the submitting
+   shell's environment)? Is the `find -newer` stray-write guard correct: the marker, the one-second sleep, the
+   pruning, mtime granularity on Lustre, and could anything the mode itself legitimately writes in $R before or
+   during the check make it false-STOP or pass wrongly? Is the nounset-restored assertion correct?
+3. The `retool` mode: are the preconditions complete and all checked before the claim? Is it idempotent: can it ever
+   archive twice, archive the wrong job, or leave a state from which the pilot submits without a completed retool?
+   Are `mv -T` semantics right here? The pinned ATTEMPT1_JOB and the sacct check (state, node count, one row)?
+   The git fetch/checkout and `tool_ok`, `deploy_ok`, `stage_ok` re-verification? What happens on each partial
+   failure after the claim?
+4. Attempt 1's charge: `prior_charge()`, `--prior-node-s` in `ptmc_pilot_post.py` (projection, cap left, L,
+   reservation), the replicas' recheck consistency, and `post`'s three-allocation charge. Is this faithful to the
+   declaration's cost rule? Any arithmetic or parsing defect?
+5. Does anything change the behaviour of setup, prestage or stage, or of any gate that existed at M?
+6. The tests: are the harness conda stubs faithful to how real conda activation behaves? Gaps in the new harness
+   cases (harness_remote.sh, harness_sbatch.sh, harness_launch.sh), test_launch.py, or the new mutants in
+   ptmc_mutation.py (any equivalent mutant, any important gate with no mutant)?
+
+## Report format
+
+Numbered findings. For each: severity (BLOCKER = would let a wrong run happen or burn a claim/allocation; MAJOR =
+a real defect or a missing gate; MINOR; NIT), file:line, the concrete failure scenario, and a suggested fix. Then a
+short list of the points you checked and found sound. End with one line: VERDICT: <n> BLOCKER, <n> MAJOR, <n> MINOR,
+<n> NIT.

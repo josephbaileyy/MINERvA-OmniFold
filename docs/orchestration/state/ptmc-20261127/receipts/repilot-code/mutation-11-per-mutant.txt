@@ -1,0 +1,41 @@
+PP_CAP_PER_NODE          pytest failed 1        
+SH_LIB_SHA_ARG           harness fail 1         
+RP_SETU_REMOTE           pytest: cat: /tmp/hz/env.python: No such file or directory pilot: submitted on -N 2 -t 60, jobid recorded
+RP_RESTORE_U_REMOTE      pytest: cat: /tmp/hz/env.python: No such file or directory pilot: submitted on -N 2 -t 60, jobid recorded
+RP_PREFIX_REMOTE         harness fail 2         retool: no CONDA_PREFIX STOPs; the claim holds
+RP_PRECHECK_PILOT        harness fail 4         
+RP_PRECHECK_POSTPILOT    harness fail 1         
+RP_PRECHECK_REPLICAS     harness fail 1         
+RP_PRECHECK_POST         harness fail 1         
+RP_STRAY_FIND            harness fail 2         retool: a stray write in R STOPs; the claim holds
+RP_RETOOL_CLAIM_EXISTS   harness fail 11        retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refus
+RP_RETOOL_ARCHIVED       harness fail 2         
+RP_RETOOL_NOPILOT        harness fail 2         
+RP_RETOOL_STATE          harness fail 1         
+RP_RETOOL_NODES          harness fail 1         retool: accounting '12345|ptmc_pilot|FAILED|4|5\n' refuses, nothing changed
+RP_RETOOL_ONE_ROW        harness fail 1         retool: accounting '12345|ptmc_pilot|FAILED|4|2\n12345|ptmc_pilot|FAILED|4|2\n' 
+RP_RETOOL_PIN            harness fail 1         retool: a job other than the pinned attempt 1 refuses
+RP_RETOOL_POST_STATE     harness fail 3         retool: an existing units refuses, nothing changed
+RP_RETOOL_FENCE          harness fail 1         retool: a live cov2d job refuses before the claim
+RP_RETOOL_NO_PTMC        harness fail 1         retool: a queued ptmc job refuses before the claim
+RP_RETOOL_NO_CLAIM       harness fail 11        retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refus
+RP_RETOOL_VERIFY         harness fail 3         retool: a clone left off TOOLC STOPs; the claim holds
+RP_RETOOL_ACTIVATION     harness fail 4         retool: a failed activation STOPs; the pilot refuses
+RP_PILOT_RETOOL_DONE     harness fail 6         retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refus
+RP_PRIOR_POSTPILOT       harness fail 1         
+RP_PRIOR_REPLICAS        harness fail 1         
+RP_PRIOR_NODES           harness fail 2         
+RP_POST_ATTEMPT1         harness fail 1         
+RP_SETU_PILOT            harness fail 8         pilot: a failed activation refuses
+RP_RESTORE_U_PILOT       harness fail 1         pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)
+RP_PREFIX_PILOT          harness fail 1         pilot: an activation that sets no CONDA_PREFIX refuses
+RP_SETU_REPS             harness fail 8         replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B
+RP_RESTORE_U_REPS        harness fail 1         replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST abor
+RP_PREFIX_REPS           harness fail 1         replicas: no CONDA_PREFIX refuses before the recheck claim
+RP_REPS_CLAIM_FIRST      harness fail 3         replicas: a failed activation refuses before the recheck claim
+PP_PRIOR_CAP             pytest failed 1        
+PP_PRIOR_PROJECTION      pytest failed 1        
+PP_PRIOR_ARG             pytest failed 1        
+PP_PRIOR_CANONICAL       pytest failed 1        
+PP_PRIOR_DECIDE_TYPE     pytest failed 1        
+RP_ATTEMPT1_PIN_VALUE    pytest failed 1        

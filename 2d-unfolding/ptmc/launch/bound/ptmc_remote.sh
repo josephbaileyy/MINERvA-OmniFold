@@ -12,12 +12,16 @@
 #   post-pilot  (login) the pilot's sacct, then ptmc_pilot_post.py; PROCEED only if every rule of section 7 passes
 #   replicas    (login) PROCEED re-derived from fresh accounting (the same L); fence; submit -N 5 -t L replicas.sbatch
 #   post        (login) sacct of each PTMC job, the charge, the D4 staging (ptmc_stage_d4.py), the two tars
+#   retool      (login; PTMC-REPILOT-DESIGN.md option B) once, after pilot attempt 1 failed at startup: archive its
+#               job id and claim, move the tool clone to TOOLC, re-verify the deploy tree and the stage, check activation
+# Every mode that activates conda (post-pilot, replicas, post), and pilot (whose job activates), first runs the
+# activation in a subshell on the login node, before its claim, and refuses if it fails or writes anything in $R.
 set -u -o pipefail
 export LC_ALL=C OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 umask 077
 MODE=${2:-}
 R=/pscratch/sd/j/josephrb/ptmc-20261128
-TOOLC=ace6e5552c3b822dabedc22b16be5de1b04a0d68
+TOOLC=337f84c5f358c5795565555c85065ee5a612551d
 DRIVER_SHA=b5c1c9f0cca0670bd33ca1000a42ecf6efcc7a2cdb47f14bc72b5f11d7ea4e55
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold.git
 CV_SRC=/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root
@@ -37,10 +41,11 @@ DEPLOY_FILES="2d-unfolding/re2/re2_driver.py 2d-unfolding/ref_c2c1/config.json 2
 2d-unfolding/uq/reported_cells.py 2d-unfolding/oofvc/oofvc_lib.py"
 O=$R/tool/2d-unfolding/ptmc
 PILOT_MIN=60  # the pilot's time limit, given on the command line and checked by pilot.sbatch
+ATTEMPT1_JOB=62150363  # pilot attempt 1: FAILED 1:0 at startup (set -u in conda's activation; receipts/pilot-diag)
 stop() { echo "STOP: $*"; exit "${STOP_RC:-7}"; }
 now() { date -u +%FT%TZ; }
 case "$TOOLC$DRIVER_SHA" in *__*) stop "a pin is not filled in";; esac
-case "$MODE" in setup|prestage|stage|pilot|post-pilot|replicas|post) ;; *) stop "mode '$MODE'";; esac
+case "$MODE" in setup|prestage|stage|pilot|post-pilot|replicas|post|retool) ;; *) stop "mode '$MODE'";; esac
 me=$(id -un) || stop "id failed"
 [ "$me" = josephrb ] || stop "user"
 host=$(hostname) || stop "hostname failed"
@@ -107,7 +112,42 @@ copy_noatime() {  # copy_noatime SRC DEST PIN: one O_NOATIME read, then the copy
   chmod a-w "$2" || stop "chmod $2"
   echo "copied $(basename "$2") $3"
 }
-activate() { eval "$("$CONDA_HOOK" shell.bash hook)" && conda activate "$HOME/.conda/envs/root_6_28" || stop "conda activate"; }
+activate() {  # conda's activate.d scripts read unset variables (attempt 1: ADDR2LINE), so nounset is lifted around them only
+  local hook hr er ar want got
+  set +u
+  hook=$("$CONDA_HOOK" shell.bash hook); hr=$?; er=1; ar=1
+  if [ "$hr" = 0 ]; then eval "$hook"; er=$?; fi
+  if [ "$er" = 0 ]; then conda activate "$HOME/.conda/envs/root_6_28"; ar=$?; fi
+  set -u
+  [ "$hr" = 0 ] && [ "$er" = 0 ] && [ "$ar" = 0 ] || stop "conda activate (hook $hr, eval $er, activate $ar)"
+  want=$(readlink -f "$HOME/.conda/envs/root_6_28") && got=$(readlink -f "${CONDA_PREFIX:-/nonexistent}") \
+    && [ -n "$want" ] && [ "$got" = "$want" ] || stop "conda activate did not set CONDA_PREFIX to root_6_28"
+}
+activation_check() {  # activation_check [DIR]: activate in a subshell (the job's environment is not touched), record it
+  # in DIR (default: a new logs/precheck-MODE-TIME), and refuse if it fails or anything else in $R changed meanwhile
+  local d=${1:-} out rc stray
+  if [ -z "$d" ]; then d="$R/logs/precheck-$MODE-$(date -u +%Y%m%dT%H%M%SZ)"; mkdir "$d" || stop "mkdir $d"; fi
+  touch "$d/activate.start" || stop "the activation check's marker"
+  # anything written after the marker then has a strictly later mtime, even at one-second granularity (Lustre)
+  sleep 1 || stop "the activation check's sleep"
+  out=$(activate && { [[ $- == *u* ]] || { echo "nounset was not restored after the activation"; exit 9; }; } \
+    && printf 'CONDA_PREFIX=%s\npython3=%s\n' "$CONDA_PREFIX" "$(command -v python3)"); rc=$?
+  printf 'rc=%s\n%s\n' "$rc" "$out" > "$d/activate.txt" || stop "recording the activation check"
+  [ "$rc" = 0 ] || stop "the login-node activation check failed (rc $rc): $out"
+  stray=$(find "$R" -path "$d" -prune -o -newer "$d/activate.start" -print) || stop "find after the activation check"
+  [ -z "$stray" ] || stop "the activation check changed \$R: $stray"
+  echo "activation check: $out" | tr '\n' ' '; echo
+}
+prior_charge() {  # node-seconds charged by pilot attempt 1 once retool archived it (sacct, never typed); 0 if none
+  local j out
+  [ -e "$R/logs/pilot-attempt1.jobid" ] || { echo 0; return 0; }
+  j=$(cat "$R/logs/pilot-attempt1.jobid") || stop "pilot-attempt1.jobid unreadable"
+  [ "$j" = "$ATTEMPT1_JOB" ] || stop "logs/pilot-attempt1.jobid is '$j', not $ATTEMPT1_JOB"
+  out=$(TZ=UTC sacct -X -j "$j" -n -P -o JobID,JobName,State,ElapsedRaw,NNodes) || stop "sacct of attempt 1"
+  printf '%s\n' "$out" | awk -F'|' -v j="$j" 'NF == 5 && ($1 "") == (j "") && $2 == "ptmc_pilot" && $4 ~ /^[0-9]+$/ && $5 == 2 \
+    {c++; ns = $4 * $5} END {if (c != 1 || NR != 1) exit 1; print ns}' \
+    || stop "attempt 1's accounting is not one ptmc_pilot allocation on 2 nodes: $out"
+}
 submitted() {  # submitted NAME JOBID: persist the job id; a failure prints it and STOPs (the job exists)
   case "$2" in *[!0-9]*|'') stop "sbatch printed '$2'";; esac
   echo "$2" > "$R/logs/$1.jobid" || stop "the $1 job $2 was submitted but its id could not be recorded"
@@ -170,8 +210,12 @@ stage)
 pilot)
   tool_ok; deploy_ok; stage_ok
   [ ! -e "$R/logs/pilot.jobid" ] && [ ! -e "$R/units" ] || stop "the pilot has been submitted"
+  if [ -e "$R/claims/retool" ] || [ -e "$R/logs/pilot-attempt1.jobid" ]; then
+    [ -e "$R/logs/retool/done" ] || stop "retool has not completed"
+  fi
   no_ptmc_job
   fence_check "before the pilot's submit"
+  activation_check
   claim pilot
   j=$(sbatch --parsable -N 2 -t "$PILOT_MIN" "$O/launch/pilot.sbatch") || stop "sbatch"
   submitted pilot "$j" ;;
@@ -180,13 +224,16 @@ post-pilot)
   [ -e "$R/logs/pilot.jobid" ] || stop "no pilot job"
   [ ! -e "$R/pilot-post" ] || stop "post-pilot has run"
   no_ptmc_job
+  prior=$(prior_charge) || { echo "$prior"; exit 7; }
+  activation_check
   claim post-pilot
   mkdir "$R/pilot-post" || stop "mkdir"
   j=$(pilot_sacct "$R/pilot-post/sacct.txt") || { r=$?; echo "$j"; exit $r; }
   cat "$R/pilot-post/sacct.txt"
   activate
   nice -n 19 "$PY" -B "$O/launch/ptmc_pilot_post.py" --sacct "$R/pilot-post/sacct.txt" --jobid "$j" \
-    --units "$R/units" --rows "$R/stage/oofvc_rows.npz" --lib-sha "$LIB_SHA" --out "$R/pilot-post" ; r=$?
+    --units "$R/units" --rows "$R/stage/oofvc_rows.npz" --lib-sha "$LIB_SHA" --prior-node-s "$prior" \
+    --out "$R/pilot-post" ; r=$?
   if [ -e "$R/pilot-post/decision.json" ]; then
     cat "$R/pilot-post/decision.json" || stop "printing the decision (the C-SUPPORT table) failed"
   fi
@@ -202,13 +249,15 @@ replicas)
   [ "$L" -ge 1 ] && [ "$L" -le 600 ] || stop "time limit $L minutes is outside 1..600"
   no_ptmc_job
   fence_check "before the replicas' claim"
+  prior=$(prior_charge) || { echo "$prior"; exit 7; }
+  activation_check
   claim replicas
   mkdir "$R/replicas-check" || stop "mkdir"
   j=$(pilot_sacct "$R/replicas-check/sacct.txt") || { r=$?; echo "$j"; exit $r; }
   activate
   chk=$(nice -n 19 "$PY" -B "$O/launch/ptmc_pilot_post.py" --sacct "$R/replicas-check/sacct.txt" --jobid "$j" \
-    --units "$R/units" --rows "$R/stage/oofvc_rows.npz" --lib-sha "$LIB_SHA" --out "$R/replicas-check" \
-    --recheck "$R/pilot-post/decision.json") || STOP_RC=6 stop "the recheck does not give the same PROCEED and L: $chk"
+    --units "$R/units" --rows "$R/stage/oofvc_rows.npz" --lib-sha "$LIB_SHA" --prior-node-s "$prior" \
+    --out "$R/replicas-check" --recheck "$R/pilot-post/decision.json") || STOP_RC=6 stop "the recheck does not give the same PROCEED and L: $chk"
   echo "recheck $chk"
   printf '%s' "$chk" | grep -q "\"time_limit_minutes\": $L}" || stop "the recheck's L is not $L"
   printf '%s\n' "$chk" > "$R/replicas-check/recheck.json" || stop "recording the recheck"  # replicas.sbatch reads it (B1)
@@ -221,15 +270,22 @@ post)
   [ ! -e "$R/post" ] && [ ! -e "$R/post.tar.gz" ] && [ ! -e "$R/d4" ] || stop "post has run"
   [ -e "$R/logs/pilot.jobid" ] && [ -e "$R/logs/replicas.jobid" ] || stop "a PTMC job id is missing"
   no_ptmc_job
+  activation_check
   claim post
   mkdir "$R/post" || stop "mkdir"
   : > "$R/post/sacct.txt" || stop "sacct.txt"
   jp=$(cat "$R/logs/pilot.jobid") && jr=$(cat "$R/logs/replicas.jobid") || stop "a job id is unreadable"
   [ "$jp" != "$jr" ] || stop "the pilot and replicas job ids are both '$jp'"
-  for f in pilot replicas; do
+  jobs="pilot replicas"; na=2  # an archived attempt 1 (retool) is charged too: the cap counts pilot and retries
+  if [ -e "$R/logs/pilot-attempt1.jobid" ]; then
+    j1=$(cat "$R/logs/pilot-attempt1.jobid") || stop "pilot-attempt1.jobid unreadable"
+    [ "$j1" = "$ATTEMPT1_JOB" ] && [ "$j1" != "$jp" ] && [ "$j1" != "$jr" ] || stop "attempt 1's job id '$j1'"
+    jobs="pilot-attempt1 pilot replicas"; na=3
+  fi
+  for f in $jobs; do
     j=$(cat "$R/logs/$f.jobid") || stop "$f job id"
     case "$j" in *[!0-9]*|'') stop "$f job id '$j'";; esac
-    case "$f" in pilot) jn=ptmc_pilot; nn=2;; replicas) jn=ptmc_reps; nn=5;; esac
+    case "$f" in pilot|pilot-attempt1) jn=ptmc_pilot; nn=2;; replicas) jn=ptmc_reps; nn=5;; esac
     out=$(TZ=UTC sacct -j "$j" -n -P -o JobID,JobName,State,ExitCode,ElapsedRaw,NNodes,Start,End) || stop "sacct $f"
     [ -n "$out" ] || stop "sacct returned nothing for the $f job $j"
     printf '%s\n' "$out" | awk -F'|' -v j="$j" '{split($1, a, "."); if ((a[1] "") != (j "")) bad = 1} END {exit bad}' \
@@ -248,8 +304,8 @@ post)
   nr=$(printf '%s\n' "$reps" | awk -F'|' '$2 == "ptmc_reps"' | wc -l) || stop "counting the replica allocations"
   [ "$nr" = 1 ] && printf '%s\n' "$reps" | awk -F'|' -v j="$jr" '$2 == "ptmc_reps" && ($1 "") == (j "") {f = 1} END {exit !f}' \
     || stop "sacct shows $nr ptmc_reps allocations since setup, not exactly the replicas job $jr"
-  awk -F'|' '$1 !~ /\./ {if ($5 !~ /^[0-9]+$/ || $6 !~ /^[0-9]+$/ || $5 == 0 || $6 == 0) bad = 1; s += $5 * $6 / 3600; n++}
-    END {if (n != 2 || bad) exit 1; printf "charged_node_h=%.4f\n", s}' \
+  awk -F'|' -v want="$na" '$1 !~ /\./ {if ($5 !~ /^[0-9]+$/ || $6 !~ /^[0-9]+$/ || $5 == 0 || $6 == 0) bad = 1; s += $5 * $6 / 3600; n++}
+    END {if (n != want || bad) exit 1; printf "charged_node_h=%.4f\n", s}' \
     "$R/post/sacct.txt" > "$R/post/charge.txt" || stop "charge"
   cat "$R/post/sacct.txt" "$R/post/charge.txt"
   activate
@@ -262,5 +318,35 @@ post)
   (cd "$R" && sha256sum post.tar.gz d4.tar.gz > tars.sha256) || stop "the tars' digests"
   cat "$R/tars.sha256" || stop "printing the tars' digests"
   echo "post done $(now)" ;;
+retool)  # option B (PTMC-REPILOT-DESIGN.md section 4): every precondition before the claim; once claimed, never again
+  [ -e "$R/logs/setup.done" ] && [ -e "$R/stage/ready" ] || stop "setup or stage has not completed"
+  [ ! -e "$R/claims/retool" ] || stop "retool has run or is part-way (claims/retool exists)"
+  [ ! -e "$R/logs/pilot-attempt1.jobid" ] && [ ! -e "$R/claims/pilot-attempt1" ] || stop "pilot attempt 1 is already archived"
+  [ -e "$R/logs/pilot.jobid" ] && [ -d "$R/claims/pilot" ] || stop "no pilot attempt to archive (logs/pilot.jobid, claims/pilot)"
+  [ ! -e "$R/units" ] && [ ! -e "$R/pilot-post" ] && [ ! -e "$R/claims/post-pilot" ] || stop "the pilot has post-pilot state"
+  j1=$(cat "$R/logs/pilot.jobid") || stop "pilot.jobid unreadable"
+  [ "$j1" = "$ATTEMPT1_JOB" ] || stop "logs/pilot.jobid is '$j1', not attempt 1's $ATTEMPT1_JOB"
+  a1=$(TZ=UTC sacct -X -j "$j1" -n -P -o JobID,JobName,State,ElapsedRaw,NNodes) || stop "sacct of attempt 1"
+  printf '%s\n' "$a1" | awk -F'|' -v j="$j1" 'NF == 5 && ($1 "") == (j "") && $2 == "ptmc_pilot" && $5 == 2 {split($3, s, " ");
+    if (s[1] ~ /^(FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/) c++} END {exit !(c == 1 && NR == 1)}' \
+    || stop "attempt 1 ($j1) is not one terminal, non-COMPLETED ptmc_pilot allocation on 2 nodes: $a1"
+  no_ptmc_job
+  fence_check "before retool"
+  claim retool
+  mkdir "$R/logs/retool" || stop "mkdir logs/retool"
+  printf '%s\n' "$a1" > "$R/logs/retool/attempt1-sacct.txt" || stop "recording attempt 1's accounting"
+  # the targets' absence is a precondition above; mv -T never moves into an existing directory
+  mv -T -- "$R/logs/pilot.jobid" "$R/logs/pilot-attempt1.jobid" || stop "archiving logs/pilot.jobid"
+  mv -T -- "$R/claims/pilot" "$R/claims/pilot-attempt1" || stop "archiving claims/pilot"
+  echo "archived attempt 1 (job $j1) $(now)" >> "$R/logs/retool/steps.txt" || stop "recording the archive"
+  git -C "$R/tool" fetch -q origin > "$R/logs/retool/git.log" 2>&1 || { cat "$R/logs/retool/git.log"; stop "git fetch"; }
+  git -C "$R/tool" -c advice.detachedHead=false checkout -q "$TOOLC" >> "$R/logs/retool/git.log" 2>&1 \
+    || { cat "$R/logs/retool/git.log"; stop "checkout $TOOLC"; }
+  tool_ok; deploy_ok; stage_ok
+  echo "tool at $TOOLC; deploy tree and stage re-verified $(now)" >> "$R/logs/retool/steps.txt" || stop "recording"
+  activation_check "$R/logs/retool"
+  now > "$R/logs/retool/done" || stop "retool done"
+  cat "$R/logs/retool/steps.txt"
+  echo "retool done $(now)" ;;
 esac
 exit 0

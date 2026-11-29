@@ -33,10 +33,18 @@ tm=$(minutes "$tl") || refuse "the job's time limit '$tl' does not parse"
 [ "$tm" = 60 ] || refuse "the job's time limit is $tm minutes, not 60 (ptmc_remote.sh's -t 60)"
 [ -e $R/stage/ready ] || refuse "the stage is not ready"
 [ ! -e $R/units ] || refuse "units exists"
-hook=$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook) \
-  || refuse "the conda hook failed"
-eval "$hook" || refuse "the conda hook did not evaluate"
-conda activate "$HOME/.conda/envs/root_6_28" || refuse "conda activate"
+# conda's activate.d scripts read unset variables (pilot attempt 1, job 62150363: ADDR2LINE), so nounset is lifted
+# around the hook and the activation only; each status is kept and checked once it is restored
+set +u
+hook=$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook); hr=$?; er=1; ar=1
+if [ "$hr" = 0 ]; then eval "$hook"; er=$?; fi
+if [ "$er" = 0 ]; then conda activate "$HOME/.conda/envs/root_6_28"; ar=$?; fi
+set -u
+[ "$hr" = 0 ] || refuse "the conda hook failed"
+[ "$er" = 0 ] || refuse "the conda hook did not evaluate"
+[ "$ar" = 0 ] || refuse "conda activate"
+want=$(readlink -f "$HOME/.conda/envs/root_6_28") && got=$(readlink -f "${CONDA_PREFIX:-/nonexistent}") \
+  && [ -n "$want" ] && [ "$got" = "$want" ] || refuse "conda activate did not set CONDA_PREFIX to root_6_28"
 export TMPDIR=$R/tmp PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS=64 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 mkdir -p "$TMPDIR" || refuse "mkdir $TMPDIR"
