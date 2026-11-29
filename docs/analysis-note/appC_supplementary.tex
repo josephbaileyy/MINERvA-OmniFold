@@ -45,7 +45,7 @@ Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior 
   \label{fig:pzslices}
 \end{figure}
 
-The distance to the published result depends on the learner and the background subtraction. At fixed LightGBM settings and training seed, refined negative-weight subtraction reduces $\chi^2$ per bin from \chiPaperPurity{} to \chiPaperOurEdges{}. With purity subtraction, the distance is 2.64--2.75 across ten LightGBM seeds, $2.70\pm0.04$ for the histogram-based implementation in \textsc{scikit-learn}, and \chiPaperExact{} for exact-split gradient boosting. These distances use this analysis's $p_T$ bin edges. Sec.~\ref{sec:results-compare} uses the published edges, where the refined result gives \chiPaper{}.
+Earlier configurations with purity subtraction, scored on this analysis's original $p_T$ edges, lie farther from the published result than the refined result on the same edges. Their distance also varies with the classifier implementation and training seed (described in the records document). Sec.~\ref{sec:results-compare} uses the published edges, where the refined result gives \chiPaper{}.
 
 Binned IBU gives a distance to the published result of \fvval{c2c1-dibu-mid-lo}--\fvval{c2c1-dibu-mid-hi} per bin for two to fifteen iterations, \fvval{c2c1-dibu-k20} at twenty iterations, and \fvval{c2c1-dibu-k1} at one. At fixed IBU settings, replacing the classifier-refined reconstructed target with the binwise data-minus-background histogram changes the OmniFold--IBU distance per bin from \fvval{ibusd-k5-ref} to \fvval{ibusd-k5-sig} at five iterations and from \fvval{ibusd-k10-ref} to \fvval{ibusd-k10-sig} at ten. These distances use the published covariance as a common descriptive metric for results that share data.
 
@@ -79,7 +79,7 @@ The reconstructed controls reproduce the simulated pairwise correlations to with
   \label{fig:control-corner}
 \end{figure}
 
-The predictions differ most visibly in available energy in the 3D projections (Fig.~\ref{fig:3dmodels}). The plotted GENIE and NuWro predictions in both comparisons use the flux correction described in Appendix~\ref{app:choices-after-results}. Integrated over $E_{\mathrm{avail}}$ without its catch bin, the predictions lie 7.2\% (GENIE CV), 9.5\% (MINERvA Tune v1), 12.8\% (NuWro) and 22.3\% (GiBUU) below the 3D central value. In the \resFiveAxis{}, all four predictions in Fig.~\ref{fig:eavailWband} fall below the central value in the corner $E_{\mathrm{avail}}\geq0.8~\mathrm{GeV}$ and $W\geq1.8~\mathrm{GeV}$. The data-to-prediction ratios there are \genRatioCornerLo{} for both GENIE configurations, \genRatioCornerHi{} for NuWro, and \gibuuCorner{} for GiBUU, whose sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$. GiBUU is low throughout the $E_{\mathrm{avail}}$ tail: its $W$-integrated data-to-prediction ratio is 1.59 at $0.8\leq E_{\mathrm{avail}}<1.5~\mathrm{GeV}$ and 1.37 at $1.5\leq E_{\mathrm{avail}}<3.0~\mathrm{GeV}$.
+The predictions differ most visibly in available energy in the 3D projections (Fig.~\ref{fig:3dmodels}). The plotted GENIE and NuWro predictions in both comparisons use the flux correction described in Appendix~\ref{app:choices-after-results}. Integrated over $E_{\mathrm{avail}}$ without its catch bin, the predictions lie 7.2\% (GENIE CV), 9.5\% (MINERvA Tune v1), 12.8\% (NuWro) and 22.3\% (GiBUU) below the 3D central value.
 % C1 (check stage; Joseph's decision, 2026-11-21, via the director): no values macro carries these. Source: the repaired
 % 3D log docs/orchestration/state/s5p/stage7/generator-context/gen3d_band_s5p_repaired-log.txt:27-32, "integrated sigma
 % (eavail axis, catch bin dropped)": -7.2%, -9.5%, -12.8%, -22.2% vs data; VALIDATION_LEDGER.md VL159. It replaces the
@@ -89,8 +89,6 @@ The predictions differ most visibly in available energy in the 3D projections (F
 % catch bin dropped, bin-width weighted). On P3: re1/run2/f/new/f_redraw3d.log:24-29 prints -7.2, -9.5, -12.8, -22.3%
 % (RE1-REPORT-2.md:335, "GiBUU 22.3"); the plotted arrays (note-fig18-20261121/runs/fig18/compose_fig18.json) give
 % -7.211, -9.496, -12.802, -22.272%.
-% C2 (check stage, director's ruling 2026-11-21): restored from sec_eavailw.tex:7 @ e89694209 (1.59, 1.37); recomputed
-% 1.588 and 1.369 from note-figfix-20261120/runs/eavailw/eavailW_band_values.json @ c4204502d (E_avail panel, data/GiBUU).
 
 \begin{figure}[H]
   \centering
@@ -102,13 +100,6 @@ The predictions differ most visibly in available energy in the 3D projections (F
   % GiBUU 13/13, 16/16, 5/6. Drawn-range integral ratio lowest for GiBUU in each panel (0.727, 0.721, 0.777).
   % 0.8%: README.md (0.82% of the p_T integral); GiBUU p_par bins 20-40 and 40-60 are 0.
   \label{fig:3dmodels}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{eavailW_band}
-  \caption{Both GENIE predictions are $\genieWmidLo{}\%$--$\genieWmidHi{}\%$ above the unfolded central value at $1.4\leq W<1.8~\mathrm{GeV}$. The panels show the $E_{\mathrm{avail}}$ (left) and $W$ (right) marginals of the \resFiveAxis{} and four generator predictions, and below them each prediction divided by the unfolded central value. The comparison uses central values only.}
-  \label{fig:eavailWband}
 \end{figure}
 
 The sixteen-cell uncertainties vary substantially in composition across the reporting regions. Tables~\ref{tab:sixteen-cell-uncertainty-groups} and~\ref{tab:sixteen-cell-uncertainty-response} give the diagonal contributions to Eq.~\eqref{eq:sixteen-cell-covariance}. Appendix~\ref{app:covariance-construction} defines the components. Appendix~\ref{app:reproducibility-definitions} gives the deposit notation. The correlations in Fig.~\ref{fig:sixteen-cell-correlations} and the total standard deviations in Table~\ref{tab:sixteen-cell-cross-sections} specify the reported covariance to the printed precision.
@@ -245,7 +236,7 @@ Under $\CrepFiveD$, the GiBUU hybrid gives $\chi^2=\fvval{f0b-A7_gibuu-chi2}$ an
   \qquad |d_i|\geq 0.01 ,
   \label{eq:five-dimensional-retained-prior}
 \end{equation}
-where $d_i=(X_i-P_i)/P_i$ and $b_i=(\widehat X_i-X_i)/P_i$ for prior, true, and unfolded integrals $P_i$, $X_i$, and $\widehat X_i$. This gives $\rho=0$ for exact recovery, $\rho=1$ for staying at the prior, and $\rho<0$ for overshooting along that direction. On noise-free samples with background, $\rho=\fvval{prr-rho-e-gibuu}$ at the GiBUU hybrid and $\fvval{prr-rho-e-q3}$ at the $q_3$ tilt. The substitution tests below use true weights available only in simulation.
+where $d_i=(X_i-P_i)/P_i$ and $b_i=(\widehat X_i-X_i)/P_i$ for prior, true, and unfolded integrals $P_i$, $X_i$, and $\widehat X_i$. This gives $\rho=0$ when the shift is fully recovered along $d$, $\rho=1$ when none of it is, and $\rho<0$ for overshooting. Residuals orthogonal to $d$ do not enter $\rho$. On noise-free samples with background, $\rho=\fvval{prr-rho-e-gibuu}$ at the GiBUU hybrid and $\fvval{prr-rho-e-q3}$ at the $q_3$ tilt. The substitution tests below use true weights available only in simulation.
 
 The prespecified substitution study in Sec.~\ref{sec:fived16-prr} tested which parts of the procedure contribute to prior retention. The study replaced one part of the procedure at a time on the same noise-free samples, with the iterations continued to \fvval{t3-kmax}, where $\rho$ levels off. At the GiBUU hybrid, with no part replaced, $\rho$ is \fvval{t3-rho-b0-gibuu}. Giving the events that fail the selection their true weights lowers $\rho$ to \fvval{t3-rho-mo-gibuu}, about the value reached when every event receives its true weight before the second step. No data analysis has either oracle input. Letting the missed events keep their previous weights instead of the regressor's prediction, weighting the regressor, or removing the background with its refinement each changes $\rho$ by less than \fvval{t3-dmax-gibuu}, against a threshold of \fvval{prr-floor}. The retention there is consistent with a limit set by the weights of the missed events. At the $q_3$ tilt, with no part replaced, $\rho$ is \fvval{t3-rho-b0-q3}, and no replacement lowers $\rho$ by \fvval{prr-floor}. Even with true weights for every event, $\rho=\fvval{t3-rho-op-q3}$ remains after the second, truth-level step, consistent with a limit set by that step's representation. At both truths the result matches the pseudo-data at reconstruction level but not at truth level, consistent with directions the reconstructed inputs constrain weakly.
 % Tier 3 (Joseph 2026-11-22: DECISION-20261122 wording, then split into shorter sentences at his request the same day;

@@ -643,22 +643,22 @@ def rvf_before_is_crep0(d: dict, sources: dict[str, str]) -> bool:
 
 REGRADE_VF_CLAIMS = (
     ("REGRADE-VF: the mean offset is still resolved at both tunes (bias_resolved yes, B > 3 SE_boot, rule (i))",
-     "With $V_{\\mathrm{stat+syst}}^{\\mathrm{infl}}$ in place of $V_{\\mathrm{stat+syst}}$, the mean offset of the cells from "
+     "sec5_multidim.tex", "With $V_{\\mathrm{stat+syst}}^{\\mathrm{infl}}$, the mean offset of the cells from "
      "the truth is still clearly nonzero at both tunes.",
      lambda d, s: regrade_vf_ok(d) and all(rvf_resolved(rvf(d, t, "rule_i")) for t in ("ar23", "g18"))),
     ("REGRADE-VF: offset larger than scatter at AR23, smaller at G18 (bias_vs_fluctuation, rule (i), 3 SE_boot)",
-     "It makes up more of the mean $\\chi^2/\\mathrm{ndf}$ than the scatter of the draws at the first tune, and less at the second.",
+     "sec5_multidim.tex", "It contributes more of the mean $\\chi^2/\\mathrm{ndf}$ than the scatter at the first tune, and less at the second.",
      lambda d, s: regrade_vf_ok(d)
      and rvf(d, "ar23", "rule_i")["readings"]["bias_vs_fluctuation"] == "bias larger"
      and rvf(d, "ar23", "rule_i")["B"] - rvf(d, "ar23", "rule_i")["F"] > 3 * rvf(d, "ar23", "rule_i")["se_boot"]["B_minus_F"]
      and rvf(d, "g18", "rule_i")["readings"]["bias_vs_fluctuation"] == "fluctuation larger"
      and rvf(d, "g18", "rule_i")["F"] - rvf(d, "g18", "rule_i")["B"] > 3 * rvf(d, "g18", "rule_i")["se_boot"]["B_minus_F"]),
     ("REGRADE-VF: B falls by about two thirds at AR23 and about half at G18 (rule (i) vs before, which is C_rep,0 on the same draws)",
-     "Compared with $\\CrepFiveDzero$, its contribution to the mean $\\chi^2/\\mathrm{ndf}$ falls by about two thirds at the first tune and by about half at the second.",
+     "appA_methods.tex", "With $\\CrepFiveD$, the offset's contribution to the mean $\\chi^2/\\mathrm{ndf}$ falls by about two thirds at the first tune and by about half at the second",
      lambda d, s: regrade_vf_ok(d) and 0.62 <= rvf_fall(d, "ar23") <= 0.71 and 0.45 <= rvf_fall(d, "g18") <= 0.58
      and rvf_before_is_crep0(d, s)),
     ("REGRADE-VF: circular by construction (declaration sec. 5: same draws; cannot show coverage of C_rep)",
-     "Because the inflation was chosen using these same tunes, this is a consistency check, not a coverage test.",
+     "sec5_multidim.tex", "Because the inflation was chosen using these same tunes, this is a consistency check rather than an independent coverage test.",
      lambda d, s: regrade_vf_ok(d) and "The draws here are the same draws C_e^infl was fitted to." in d["decl"]
      and "- Coverage or calibration of C_rep." in d["decl"]),
 )
@@ -752,9 +752,10 @@ def t2a_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 
 
 def regrade_vf_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    t, d = text("sec5_multidim.tex", sources), regrade_vf()
-    return [(lab, t.count(s) == 1 and fact(d, sources), f"sentence found {t.count(s)} time(s) | record {fact(d, sources)}")
-            for lab, s, fact in REGRADE_VF_CLAIMS]
+    d = regrade_vf()
+    return [(lab, text(f, sources).count(s) == 1 and fact(d, sources),
+             f"{f}: sentence found {text(f, sources).count(s)} time(s) | record {fact(d, sources)}")
+            for lab, f, s, fact in REGRADE_VF_CLAIMS]
 
 
 def evw2d_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -946,8 +947,8 @@ OOFVC_CLAIMS = (
                    and "| LOWER | LITTLE CHANGE or INTERMEDIATE | The reclassification moves the binned IBU's distance; at "
                    "this scale it does not move the OmniFold central value's |" in d["decl"])),
     ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE)", "sec6_conclusions.tex",
-     "The MINERvA Analysis Toolkit's signal convention does not account for the 2D shape difference with the published "
-     "result (Sec.~\\ref{sec:results-benchmarks}).",
+     "The 2D shape difference with the published result also has no identified cause, and MINERvA Analysis Toolkit's "
+     "signal convention does not account for it (Sec.~\\ref{sec:results-benchmarks}).",
      lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
 )
 
@@ -1161,7 +1162,7 @@ def _rp_groups(s: dict[str, str]) -> bool:
 
 # Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
 # Fig. sixteen-cell-generator-residuals plots): every pooled high-pT margin (g - f)/f is negative for the three hydrocarbon
-# predictions, and "several cells by much less than the reported uncertainty" means at least three distinct high-pT cells
+# predictions, and "In several cells the difference is much smaller than the reported uncertainty" means at least three distinct high-pT cells
 # in which at least one of them is within half the reported per-cell sigma (|margin| < 0.5 sigma_rep).
 GENRESID_REL = "2d-closeout/stageF/methods/note-vffigs-20261126/figs/fived16_genresidual_values.json"
 GENRESID_SHA = "bb901af8109066f21c806992f9d32638db418c0ace42badd5d6f183257ed0176"
@@ -1412,8 +1413,8 @@ READABILITY_CLAIMS = [
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
      "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
-     "All three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell, although in several "
-     "cells by much less than the reported uncertainty.", _highpt_margins),
+     "All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much "
+     "smaller than the reported uncertainty.", _highpt_margins),
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
      "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec5_multidim.tex",
      "It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. "
@@ -1870,7 +1871,7 @@ def self_test() -> int:
                             ("sec3_twod.tex", "instead of \\fvval{c2c1-dibu}", "instead of 0.54"),
                             ("sec3_twod.tex", "per bin using the same published-covariance metric. The MINERvA",
                              "per bin using the same published-covariance metric. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
-                            ("sec6_conclusions.tex", "convention does not account for the 2D shape", "convention accounts for the 2D shape")):
+                            ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   OOFVC mutation {old_s!r}"); ok = False; continue
@@ -2256,16 +2257,16 @@ def self_test() -> int:
     plant3("G18 fall 0.30", lambda d: ev(d, "g18/minus2", "rule_i").__setitem__("B", 0.70 * ev(d, "g18/minus2", "before")["B"]))
     plant3("before is not C_rep,0 (M_full 3.0)", lambda d: ev(d, "ar23/minus2", "before").__setitem__("M_full", 3.0))
     plant3("declaration drops the circularity", lambda d: d.__setitem__("decl", d["decl"].replace("The draws here are the same draws C_e^infl was fitted to.", "")))
-    for old_s, new_s in (("about two thirds at the first", "about three quarters at the first"),
-                         ("by about half at the second", "by about a third at the second"),
-                         ("at the first tune, and less at the second", "at the second tune, and less at the first"),
-                         ("still clearly nonzero at both tunes", "consistent with zero at both tunes"),
-                         ("this is a consistency check, not a coverage test", "this is a coverage test")):
-        t5 = base["sec5_multidim.tex"]
+    for rf, old_s, new_s in (("appA_methods.tex", "about two thirds at the first", "about three quarters at the first"),
+                             ("appA_methods.tex", "by about half at the second", "by about a third at the second"),
+                             ("sec5_multidim.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
+                             ("sec5_multidim.tex", "still clearly nonzero at both tunes", "consistent with zero at both tunes"),
+                             ("sec5_multidim.tex", "this is a consistency check rather than an independent coverage test", "this is a coverage test")):
+        t5 = base[rf]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   REGRADE-VF mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["sec5_multidim.tex"] = t5.replace(old_s, new_s)
+        trial[rf] = t5.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  REGRADE-VF: {old_s} -> {new_s}"); ok = False
         else:
@@ -2488,7 +2489,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      generator margins: {what}")
     trial = dict(base)
-    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("by much less than the reported", "by more than the reported")
+    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("is much smaller than the reported", "is larger than the reported")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[12][0]]:
         print("  NOT CAUGHT  generator margins phrase changed"); ok = False
     else:

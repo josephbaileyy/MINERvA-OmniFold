@@ -177,9 +177,11 @@ READOUTS = {
     "e96d": (f"{FD}/fd/e96-data-20261110/receipts/a1-run-20261112/cluster/analysis/ANALYSIS.json.txt", "b42208ef"),
     # U6: the figure referee read's check A (on main by #1213, e13d98d55)
     "recov": ("docs/orchestration/state/2d-closeout/stageF/methods/secondary-results/referee-figure-deformation-20261112/check-a/a_recovery.json", "75db95a1"),
-    # DECISION-20261119g: the signed-target IBU study's terminal readout (OUTCOME-20261119-ibu-signed-data.md rows 19-20;
-    # committed byte-identical by the receipt PR #1235, sha256 a4ec72c1369d763469af1105839c944bee5487d8a69ecd6947d92fac6912317c)
-    "ibusd": ("docs/orchestration/state/2d-closeout/ibukt-signed-data-a2-20261119/readout.json", "a4ec72c1"),
+    # DECISION-20261119g: the signed-target IBU study's readout. IBUSD-PE (2026-11-28, the director's GO; declaration
+    # ibu-chi2-20261123/ibusd-pe/DECLARATION.txt 6d960e06, read receipt read.out.txt beside it): on the published pT
+    # edges, the same signed_data.py rerun (tier1/signed). Before, on our pT edges:
+    # "docs/orchestration/state/2d-closeout/ibukt-signed-data-a2-20261119/readout.json", "a4ec72c1" (PR #1235)
+    "ibusd": ("docs/orchestration/state/ibu-chi2-20261123/tier1/signed/readout.json", "a1979963"),
     # Tier 3, the noise-free pipeline tests at the two flagged truths (T3-PIPELINE-TESTS-DECLARATION.md rev 4; #1241,
     # merged on main as b4336c477; verdict COMPLETE): the one read's readout, sha256
     # b0362c387ec3d8fd48616abe5dcf589407fd007b62214d6297b47418d1a9ecce. A byte-identical copy of main's file, at main's
@@ -286,8 +288,8 @@ LISTED_CLAIMS = [
     ("appA_methods.tex", "Under $\\CrepFiveDzero$, the $q_3$ tilt was also flagged", {"kind": "cleared"}),
     # the compiled note's own fake-data and PRR sentences (Gemini read r1, finding 1)
     ("sec5_multidim.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
-    ("sec5_multidim.tex", "the synthetic $q_3$ tilt also exceeded them", {"kind": "cleared"}),
-    ("sec5_multidim.tex", "leaves both biases above the criteria under $\\CrepFiveDzero$", {"kind": "both"}),
+    ("sec5_multidim.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
+    ("sec5_multidim.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
 ]
 
 
@@ -2006,17 +2008,24 @@ def currency_values(d, base):
     v.update(recov_values(d))                                   # U6
     v.update(b4_values(d))                                      # B4 (sec4 cross-fitting sentences)
     # DECISION-20261119g: the descriptive chi2/ndf between the recorded OmniFold E_R and binned IBU on the published
-    # covariance, IBU on the refined and on the signed target, at K=5 and K=10 (OUTCOME-20261119-ibu-signed-data.md
-    # rows 19-20, whose six-decimal values are asserted here); printed at three decimals, as the referee's sentence
+    # covariance, IBU on the refined and on the signed target, at K=5 and K=10; printed at three decimals, as the
+    # referee's sentence. IBUSD-PE: on the published pT edges (tier1/signed, run outside the launcher, so its readout
+    # carries "status" and no "child_status"); the six-decimal values are IBUSD-PE's read receipt. The our-edges values
+    # were 1.623219, 1.620874, 3.120436, 3.065877 (OUTCOME-20261119-ibu-signed-data.md rows 19-20).
     s = d["ibusd"]
-    assert s["child_status"] == 0
-    outcome = {(5, "refined"): 1.623219, (5, "signed"): 1.620874, (10, "refined"): 3.120436, (10, "signed"): 3.065877}
+    assert s["status"] == "PASS"
+    # IBUSD-PE C2/C3: the same E_R as c2c1-der (regenA P1a) and the same refined IBU as c2c1-dibu (regenA3 set e)
+    assert f"{s['distances']['E_R']['chi2']:.2f}" == re.findall(
+        r"PAPER \(stat\+syst\)\s+chi2 =\s*([0-9.]+)\s+ndf = 205\s", d["regenAp1a"])[0], "ibusd's E_R is regenA's"
+    assert all(abs(s["distances"][str(k)]["refined_vs_publication"]["chi2_ndf"]
+                   / d["c2c1a3"]["sets"]["e"]["D_IBU_every_K"][str(k)] - 1) <= 1e-6 for k in (5, 10)), "regenA3's IBU"
+    outcome = {(5, "refined"): 1.624662, (5, "signed"): 1.619678, (10, "refined"): 3.134005, (10, "signed"): 3.074718}
     for (k, arm), x in outcome.items():
         r = s["distances"][str(k)][f"er_vs_{arm}"]
         assert r["ndf"] == 205 and abs(r["chi2_ndf"] - x) < 1e-6, (k, arm, r["chi2_ndf"])
         assert abs(r["chi2"] / r["ndf"] - r["chi2_ndf"]) < 1e-12
         v[f"ibusd-k{k}-{'ref' if arm == 'refined' else 'sig'}"] = f"{r['chi2_ndf']:.3f}"
-    assert [v[f"ibusd-k{k}-{a}"] for k in (5, 10) for a in ("ref", "sig")] == ["1.623", "1.621", "3.120", "3.066"]
+    assert [v[f"ibusd-k{k}-{a}"] for k in (5, 10) for a in ("ref", "sig")] == ["1.625", "1.620", "3.134", "3.075"]
     clash = sorted(k for k in v if k in base and base[k] != v[k])
     assert not clash, f"a currency key would change an existing value: {clash[:8]}"
     return {k: x for k, x in v.items() if k not in base}
@@ -2435,6 +2444,16 @@ def self_test():
          lambda d: (d["c2c1a3"]["sets"]["e"]["D_IBU_every_K"].__setitem__("2", 2.2),
                     d["c2c1a3"]["sets"]["e"]["macros_full"].__setitem__("c2c1-dibu-mid-hi", 2.2),
                     d["c2c1a3"]["sets"]["e"]["macros_2dp"].__setitem__("c2c1-dibu-mid-hi", "2.20"))),
+        # IBUSD-PE: the E_R-IBU distances on the published pT edges (C2, C3, the status, the six-decimal values)
+        ("an ibusd readout whose E_R chi2 is not regenA P1a's (434.88)",
+         lambda d: d["ibusd"]["distances"]["E_R"].__setitem__("chi2", 434.88)),
+        ("an ibusd readout whose refined K = 10 IBU differs from regenA3's by 2e-6",
+         lambda d: d["ibusd"]["distances"]["10"]["refined_vs_publication"].__setitem__(
+             "chi2_ndf", d["ibusd"]["distances"]["10"]["refined_vs_publication"]["chi2_ndf"] * (1 + 2e-6))),
+        ("an ibusd readout whose status is not PASS",
+         lambda d: d["ibusd"].__setitem__("status", "FAIL")),
+        ("an ibusd K = 10 signed distance equal to the our-edges 3.065877",
+         lambda d: d["ibusd"]["distances"]["10"]["er_vs_signed"].update(chi2_ndf=3.065877, chi2=3.065877 * 205)),
     )
     base = all_values()                                      # values() does not reach the currency keys
     for what, plant in a3_mutants:

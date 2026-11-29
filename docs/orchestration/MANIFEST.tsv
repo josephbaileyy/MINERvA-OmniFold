@@ -315,6 +315,7 @@ docs/orchestration/DECISION-20261125b-joseph-5d-unbinned-release-cinfl-naming-wo
 docs/orchestration/DECISION-20261125c-joseph-zenodo-weights-purity-out-deletions.md	tracked	LIVE	document		20261125	open		route-only	no
 docs/orchestration/DECISION-20261126-joseph-evw5d-completeness-option-a-scratch-kept-sec3.md	tracked	LIVE	document		20261126	open		route-only	no
 docs/orchestration/DECISION-20261127-joseph-note-symbols-records-rename-orphans.md	tracked	LIVE	document		20261127	open		route-only	no
+docs/orchestration/DECISION-20261128-joseph-handwritten-notes-batch1.md	tracked	LIVE	document		20261128	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -9393,6 +9394,11 @@ docs/orchestration/state/ibu-chi2-20261123/foldtest/posthoc_exclude.py	tracked	M
 docs/orchestration/state/ibu-chi2-20261123/foldtest/run.log	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/grid-price/README.md	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/grid-price/SHA256SUMS	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
+docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/DECLARATION.txt	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
+docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/README.md	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
+docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/SHA256SUMS	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
+docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/read.out.txt	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
+docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/read_ibusd_pe.py	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/lattest/DECLARATION.txt	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/lattest/build.py	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/lattest/job.out	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
@@ -23795,6 +23801,8 @@ docs/orchestration/state/s5e/budget.json	tracked	MACHINE	state-artifact	s5e		ope
 docs/orchestration/state/s5e/campaign-state.json	tracked	MACHINE	state-artifact	s5e		open		exact-path-only	no
 docs/orchestration/state/s5e/cand-assess-tasks.tsv	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand-dev-tasks.tsv	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/A3R16-AMENDMENT-1.md	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
+docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/A3R16-BINDING-1-ADDENDUM-1.md	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/A3R16-BINDING-1.md	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/A3R16-DECLARATION.md	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
 docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/README.md	tracked	MACHINE	state-artifact	s5e		generated		exact-path-only	yes
