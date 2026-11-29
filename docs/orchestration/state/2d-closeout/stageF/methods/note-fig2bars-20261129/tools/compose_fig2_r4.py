@@ -23,8 +23,14 @@ so at each projection's first save, after every earlier edit:
     the 30 bins, a fraction of the 2.2 pt marker (the director's ruling (i));
   - ours as open red circles; the upper horizontal (bin-width) bars and their caps removed; the ratio panels keep
     their points centred with their bin-width spans;
-  - the solid blue prior drawn PRIOR_LW_OVER_DASHED times the dashed black published prediction's width, under it, so
+  - the solid blue prior drawn PRIOR_LW points wide under the DASHED_LW-point dashed black published prediction, so
     the blue shows; the legend reads "Tune v1 (OmniFold prior)" and "Tune v1 (published prediction)";
+- Joseph's option (ii) of 2026-11-29 (via the director), after the legend preview: codex-school2's sizing (markers
+  MS_THIS and MS_PUB, OFFSET_PT 1.5, the prior PRIOR_LW, a grey unity line); p∥ on a log axis with Fig. 19's range and
+  ticks (the upper and ratio panels share it); no legend in the axes, which on the log axis has no clean place (every
+  location covers plotted vertices). The legend is its own file, LEGEND_FILE.pdf (and .png): a frameless 2x2 strip on
+  a page exactly \\textwidth wide, which the note sets at width=\\textwidth above the two panels, so it prints 1:1;
+  its font is the panels' legend size times the p∥ page's print scale, so it prints at the panels' legend size;
 - ratio panel: central values only; the vertical bars and their caps are removed. The y range is
   compose_fig2_pubratio.py's rule with the points only (fig2bars_lib.ratio_half_range); if that equals the current
   range, nothing else changes.
@@ -45,7 +51,8 @@ Every input is pinned by sha256 (PIN). Checks (each failure stops the run, exit 
 - no glyph off the page. The page is the saved one (savefig bbox_inches="tight"), which on the installed figure
   already reaches past the canvas: three labels of the pT figure and two of the p∥ figure lie partly outside the
   canvas, inside the page. So: every drawn text inside the tight bounding box; no text outside the canvas that was
-  not already there, at the same place; and the tight bounding box unchanged by the edit.
+  not already there, at the same place; and the tight bounding box unchanged by the edit
+  (page_ok: in the log p∥ figure the width may change, x0, y0 and the height may not; the director's rule).
 """
 import json
 import os
@@ -79,13 +86,28 @@ PIN = {
     "paper": "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3",  # cov_ptpl_minerva_inclusive_6GeV.root (remap_anc.COV_SHA)
 }
 PUB_CAP_SCALE = 1.6   # the published bars' caps are 1.6 times this work's
-OFFSET_PT = 1.2       # side-by-side display offset of each series from the bin centre (points), the director's ruling (i)
-PRIOR_LW_OVER_DASHED = 2.0   # the prior's step width over the dashed published prediction's, so the blue shows
+# codex-school2's sizing, adopted by the director for Joseph's legend preview (2026-11-29): markers 3.5-4 pt, offset
+# ±1.5 pt, the blue prior 1.6 pt under the 0.9 pt dashed black, a grey unity line in the ratio panels
+OFFSET_PT = 1.5       # side-by-side display offset of each series from the bin centre (points); 1.2 under ruling (i)
+MS_THIS, MS_PUB = 4.0, 3.5   # upper-panel marker sizes (points): this work's open circle, the published square
+PRIOR_LW, DASHED_LW = 1.6, 0.9   # the prior's step width, under the dashed published prediction's (checked to be 0.9)
+UNITY_GREY = "0.5"    # the ratio panels' dashed line at 1
+# Joseph's option (ii), 2026-11-29: no legend in the axes; one frameless 2x2 legend strip, its own file, at \textwidth
+TEXTWIDTH_IN = 6.5    # letter paper, preamble.tex's geometry margin=1in
+PANEL_FRAC = 0.49     # sec3_twod.tex: each projection at width=0.49\textwidth
+LEGEND_FILE = "MEFHC_5iter_xsec_proj_legend"   # installed beside the panels; the note sets it at width=\textwidth
+LEGEND_PAD_IN = 0.02  # the legend page's pad above and below the legend (inches)
+# the log p∥ axis (Joseph, 2026-11-29, "lets try log for both fig 2 and fig 12", via the director): the p∥ figure's
+# upper and ratio panels share one log x axis, with the x range and major ticks of Fig. 19's p∥ panel
+# (note-fig18-20261121/tools/compose_fig18.py: PANELS' p∥ range and LOG_TICKS, read from its source, not copied)
+LOG_PZ = True
+FIG19 = METHODS / "note-fig18-20261121/tools/compose_fig18.py"
 LEGEND_BEFORE = ["This work (OmniFold)", "Published (PRD 104, 092007)", "MINERvA Tune v1 prior",
                  "MINERvA Tune v1\npublished prediction"]
 LEGEND_AFTER = ["This work (OmniFold)", "Published (PRD 104, 092007)", "Tune v1 (OmniFold prior)",
                 "Tune v1 (published prediction)"]
 DONE = {}
+LEG = {}
 
 
 def stop(msg):
@@ -108,6 +130,24 @@ PATHS = {"e": XSEC, "old": REPO / "docs/orchestration/state/ibu-chi2-20261123/ti
          "v2d": REPO / ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/"
                         "re2shapes/run2/g2r/outA/cov2d_Q_205.npz"),
          "paper": ANC / PAPER}
+def drawn_xticks(ax):
+    """The drawn x tick labels of ax (r3's filter: a tick label counts only if drawn)."""
+    return [tk.label1.get_text() for tk in ax.xaxis._update_ticks() if tk.label1.get_visible() and tk.label1.get_text()]
+
+
+def fig19_log_axis():
+    """(x range, major ticks) of Fig. 19's p∥ panel, from compose_fig18.py's literals."""
+    import ast
+    vals = {}
+    for n in ast.parse(FIG19.read_text()).body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and getattr(n.targets[0], "id", None) in ("PANELS", "LOG_TICKS"):
+            vals[n.targets[0].id] = ast.literal_eval(n.value)
+    logs = [pn for pn in vals.get("PANELS", ()) if pn[4] == "log"]
+    if len(logs) != 1 or "LOG_TICKS" not in vals or "p_\\parallel" not in logs[0][0]:
+        stop(f"{FIG19.name}: no single log p∥ panel with LOG_TICKS")
+    return tuple(float(v) for v in logs[0][3]), tuple(float(v) for v in vals["LOG_TICKS"])
+
+
 HEADROOM = 1.05       # plot_2d_cross_section.py's autoscale margin (0.05 of [0, max]), confirmed on the current figure
 for k, p in PATHS.items():
     if not p.is_file():
@@ -306,6 +346,8 @@ def fix(fig, stem):
     c.has_xerr = False
     mline = c.lines[0]
     mline.set_markerfacecolor("none")
+    ms_before = {"this_work": float(mline.get_markersize())}
+    mline.set_markersize(MS_THIS)
 
     def shifted(sign):
         return top.transData + ScaledTranslation(sign * OFFSET_PT / 72.0, 0, fig.dpi_scale_trans)
@@ -325,6 +367,8 @@ def fix(fig, stem):
         if np.any(y - e < lo) or np.any(y + e > hi):
             stop(f"{stem}: a {name} bar leaves the upper panel's y range ({lo}, {hi})")
     col = pub[0].get_markeredgecolor()
+    ms_before["published"] = float(pub[0].get_markersize())
+    pub[0].set_markersize(MS_PUB)
     ebp = top.errorbar(xp, yp, yerr=p["sigma"], fmt="none", ecolor=col, elinewidth=float(vy.get_linewidth()[0]),
                        capsize=PUB_CAP_SCALE * yc[0].get_markersize() / 2, capthick=yc[0].get_markeredgewidth(),
                        zorder=min(vy.get_zorder(), pub[0].get_zorder()) - 0.05, label="_published_bars")
@@ -339,7 +383,9 @@ def fix(fig, stem):
     if not anc[0].get_zorder() > prior[0].get_zorder():
         stop(f"{stem}: the dashed published prediction is not above the prior")
     lw_prior_before, lw_dash = float(prior[0].get_linewidth()), float(anc[0].get_linewidth())
-    prior[0].set_linewidth(PRIOR_LW_OVER_DASHED * lw_dash)
+    if abs(lw_dash - DASHED_LW) > 1e-12:
+        stop(f"{stem}: the dashed published prediction is {lw_dash} pt, not {DASHED_LW}")
+    prior[0].set_linewidth(PRIOR_LW)
     leg = top.get_legend()
     legend_rec = None
     if leg is not None:
@@ -349,8 +395,9 @@ def fix(fig, stem):
         kw = {"loc": leg._loc, "frameon": leg.get_frame_on(), "ncol": leg._ncols,
               "fontsize": leg.get_texts()[0].get_fontsize()}
         leg.remove()
-        top.legend([c, pub[0], prior[0], anc[0]], LEGEND_AFTER, **kw)   # handles copy style now: after every edit
-        legend_rec = {"before": LEGEND_BEFORE, "after": LEGEND_AFTER, "kw": {k: str(v) for k, v in kw.items()}}
+        legend_rec = {"before": LEGEND_BEFORE, "after": LEGEND_AFTER, "kw": {k: str(v) for k, v in kw.items()},
+                      "placement": f"none in the axes; the legend is {LEGEND_FILE}.pdf"}
+        LEG.update(handles=[c, pub[0], prior[0], anc[0]], fontsize=float(kw["fontsize"]))
     # --- ratio panel: central values only
     if len(bot.containers) != 1:
         stop(f"{stem}: {len(bot.containers)} errorbar containers in the ratio panel")
@@ -365,12 +412,41 @@ def fix(fig, stem):
     removed = {id(rvy), id(ryc[0]), id(ryc[1])} | removed_top
     for a in (rvy, *ryc):
         a.remove()
+    unity = [ln for ln in bot.lines if ln.get_linestyle() == "--" and np.all(np.asarray(ln.get_ydata(), float) == 1.0)]
+    if len(unity) != 1:
+        stop(f"{stem}: {len(unity)} dashed unity lines in the ratio panel")
+    unity_before = str(unity[0].get_color())
+    unity[0].set_color(UNITY_GREY)
     half_now = 1 - bot.get_ylim()[0]
     half = L.ratio_half_range(r)
     ylim_note = "unchanged"
     if abs(half - half_now) > 1e-12 or abs(bot.get_ylim()[1] - 1 - half_now) > 1e-12:
         stop(f"{stem}: the points-only range rule gives ±{half}, not the current ±{half_now}; a tick change is not "
              "implemented here (it would replace the round's sized tick labels)")
+    # --- the log p∥ axis: one x axis shared by the two panels, Fig. 19's range and major ticks, no minor ticks
+    xscale_rec = None
+    if axis == "pz" and LOG_PZ:
+        from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator, ScalarFormatter
+        if not top.get_shared_x_axes().joined(top, bot):
+            stop(f"{stem}: the upper and ratio panels do not share x")
+        xr, ticks = fig19_log_axis()
+        xl0 = tuple(float(v) for v in bot.get_xlim())
+        xt0 = drawn_xticks(bot)
+        if not (np.allclose(xl0, (edges[0], edges[-1]), rtol=0, atol=1e-12)
+                and np.allclose(xr, (edges[0], edges[-1]), rtol=0, atol=1e-12)):
+            stop(f"{stem}: the p∥ range {xl0} or Fig. 19's {xr} is not the edges' ({edges[0]}, {edges[-1]})")
+        bot.set_xscale("log")
+        bot.set_xlim(*xr)
+        bot.xaxis.set_major_locator(FixedLocator(ticks))
+        bot.xaxis.set_major_formatter(ScalarFormatter())
+        bot.xaxis.set_minor_locator(NullLocator())
+        bot.xaxis.set_minor_formatter(NullFormatter())
+        for ax in (top, bot):
+            if ax.get_xscale() != "log" or tuple(ax.get_xlim()) != xr:
+                stop(f"{stem}: axes {fig.axes.index(ax)} is {ax.get_xscale()} on {ax.get_xlim()}, not log on {xr}")
+        xscale_rec = {"scale": "log", "xlim_before": list(xl0), "xlim": list(xr), "major_ticks": list(ticks),
+                      "minor_ticks": "none", "from": str(FIG19.relative_to(REPO)), "from_sha256": L.sha256(FIG19),
+                      "x_tick_labels_before": xt0}
     # --- the identity check
     after = state(fig)
     for k, (i, kind, b, a) in before.items():
@@ -403,7 +479,9 @@ def fix(fig, stem):
     if ov:
         stop(f"{stem}: texts overlap: {ov}")
     tight1 = fig.get_tightbbox(rend).bounds
-    if not np.allclose(tight0, tight1, rtol=0, atol=1e-9):
+    # the page: unchanged, except that the log p∥ figure's width may change (the director's ruling, 2026-11-29: the
+    # linear axis's "60" tick label hung past the right spine); x0, y0 and the height stay, the width is recorded
+    if not page_ok(tight0, tight1, xscale_rec is not None):
         stop(f"{stem}: the saved page changed ({tight0} -> {tight1})")
     off1 = off_canvas(fig, rend)
     if not set(off1) <= set(off0):
@@ -423,12 +501,19 @@ def fix(fig, stem):
         "ratio": {"points": r.tolist(), "half_range": half, "ylim": ylim_note, "removed": ["vertical bars", "2 y caps"]},
         "upper_ylim_before": [lo, hi0], "upper_ylim": [lo, hi], "headroom": HEADROOM, "tight_bbox": list(tight1),
         "off_canvas_inside_page": [list(o) for o in off1], "legend_hits": hit, "texts_checked": len(bbs),
+        "tight_bbox_before": list(tight0), "x_tick_labels": drawn_xticks(bot),
+        "top_axes_in_page_in": [float(v) for v in (top.get_window_extent(rend).x0 / fig.dpi - tight1[0],
+                                                   top.get_window_extent(rend).y0 / fig.dpi - tight1[1],
+                                                   top.get_window_extent(rend).x1 / fig.dpi - tight1[0],
+                                                   top.get_window_extent(rend).y1 / fig.dpi - tight1[1])],
         "presentation": {"offset_pt": OFFSET_PT, "offset_px_at_dpi": want, "published": "left", "this_work": "right",
                          "offset_reason": "a fixed display offset: 10% of the bin width is 0.15-0.4 pt in 22 of 30 "
                                           "bins on these linear axes, a fraction of the 2.2 pt marker (ruling (i))",
                          "this_work_marker": "open circle", "upper_x_bars": "removed",
                          "prior_linewidth": [lw_prior_before, float(prior[0].get_linewidth())],
-                         "dashed_linewidth": lw_dash, "legend": legend_rec},
+                         "marker_size_before": ms_before, "marker_size": {"this_work": MS_THIS, "published": MS_PUB},
+                         "unity_line_colour": [unity_before, UNITY_GREY],
+                         "dashed_linewidth": lw_dash, "legend": legend_rec, "x_axis": xscale_rec},
     }
 
 
@@ -436,7 +521,45 @@ def wrapped(self, fname, *a, **k):
     stem = Path(str(fname)).name.split(".")[0]
     if stem in PROJ and stem not in DONE:
         fix(self, stem)
+        import matplotlib
+        pad = k.get("pad_inches", matplotlib.rcParams["savefig.pad_inches"])
+        if k.get("bbox_inches") != "tight" or not isinstance(pad, (int, float)):
+            stop(f"{stem}: saved with bbox_inches={k.get('bbox_inches')!r}, pad_inches={pad!r}")
+        DONE[stem]["pad_inches"] = float(pad)
     return _save(self, fname, *a, **k)
+
+
+def page_ok(t0, t1, log_x):
+    """The page rule: the saved page (x0, y0, width, height in inches) unchanged to 1e-9, except that with the log p∥
+    axis the width may change (the director's ruling, 2026-11-29: the linear axis's "60" tick label hung past the right
+    spine); x0, y0 and the height stay."""
+    same = [0, 1, 3] if log_x else [0, 1, 2, 3]
+    return bool(np.allclose(np.take(t0, same), np.take(t1, same), rtol=0, atol=1e-9))
+
+
+def write_legend(handles, labels, fontsize, stem):
+    """The frameless 2x2 legend strip on a page exactly TEXTWIDTH_IN wide (centred; LEGEND_PAD_IN above and below),
+    saved as stem.pdf and stem.png through its own canvas (not Figure.savefig, which the recipe wraps). Refuses unless
+    the legend fits the width and the PDF's MediaBox is TEXTWIDTH_IN x the page height in points."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from matplotlib.transforms import Bbox
+    f = Figure(figsize=(TEXTWIDTH_IN, 1.0))
+    FigureCanvasAgg(f)
+    lg = f.legend(handles, labels, loc="center", ncol=2, frameon=False, fontsize=fontsize)
+    f.canvas.draw()
+    bb = lg.get_window_extent(f.canvas.get_renderer()).transformed(f.dpi_scale_trans.inverted())
+    if bb.x0 < 0 or bb.x1 > TEXTWIDTH_IN:
+        stop(f"the legend strip ({bb.width:.3f} in) does not fit {TEXTWIDTH_IN} in")
+    page = Bbox([[0.0, bb.y0 - LEGEND_PAD_IN], [TEXTWIDTH_IN, bb.y1 + LEGEND_PAD_IN]])
+    f.canvas.print_figure(f"{stem}.pdf", bbox_inches=page)
+    f.canvas.print_figure(f"{stem}.png", dpi=300, bbox_inches=page)
+    m = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", Path(f"{stem}.pdf").read_bytes())
+    if not m or abs(float(m.group(1)) - 72 * TEXTWIDTH_IN) > 1e-6 or abs(float(m.group(2)) - 72 * page.height) > 1e-6:
+        stop(f"{stem}.pdf's MediaBox is {m.groups() if m else None}, not {72 * TEXTWIDTH_IN} x {72 * page.height}")
+    return {"file": Path(stem).name, "ncol": 2, "frameon": False, "labels": list(labels), "fontsize": fontsize,
+            "page_in": [TEXTWIDTH_IN, page.height], "mediabox_pt": [float(m.group(1)), float(m.group(2))],
+            "legend_bbox_in": list(bb.bounds), "pad_in": LEGEND_PAD_IN}
 
 
 _save = ct._inner
@@ -445,7 +568,15 @@ sys.argv = [str(R3), *argv]
 runpy.run_path(str(R3), run_name="__main__")
 if set(DONE) != set(PROJ):
     stop(f"fixed {sorted(DONE)}, not both projections")
-rec = {"pins": PIN, "inputs": {k: str(v) for k, v in PATHS.items()}, "controls": IN["controls"], "figures": DONE}
+if not LEG:
+    stop("no legend handles were taken from the p∥ figure")
+pz = DONE["MEFHC_5iter_xsec_proj_pz"]
+scale = PANEL_FRAC * TEXTWIDTH_IN / (pz["tight_bbox"][2] + 2 * pz["pad_inches"])   # the p∥ page's print scale
+legend = write_legend(LEG["handles"], LEGEND_AFTER, LEG["fontsize"] * scale, str(Path(argv[2]) / LEGEND_FILE))
+legend.update({"panel_fontsize": LEG["fontsize"], "p∥_print_scale": scale,
+               "note": f"\\includegraphics[width=\\textwidth]{{{LEGEND_FILE}}} above the two panels"})
+rec = {"pins": PIN, "inputs": {k: str(v) for k, v in PATHS.items()}, "controls": IN["controls"], "figures": DONE,
+       "legend_file": legend}
 if os.environ.get("FIG2_R4_JSON"):
     Path(os.environ["FIG2_R4_JSON"]).write_text(json.dumps(rec, indent=1) + "\n")
 print(f"[compose_fig2_r4] {len(DONE)} projections: V(2D) and published bars; ratio panels without bars")

@@ -12,16 +12,27 @@ For each of MEFHC_5iter_xsec_proj_pt.pdf and _pz.pdf (and the .png saved from th
      axes one LineCollection and two lines (its vertical bars and y caps); and the arm-1 data not in arm 0 is exactly,
      on the upper axes, two LineCollections and four lines (this work's new vertical bars and y caps, the published bars
      and their caps). So every marker's x and y, every prior and prediction step and every ratio point is unchanged;
-  2b. the presentation: this work's upper markers are open (marker face alpha 0); r4's record has the offset
-     (OFFSET_PT, published left, ours right), the prior's width over the dashed line's, and the legend strings;
+  2b. the presentation (Joseph's option (ii), 2026-11-29): this work's upper markers are open (marker face alpha 0);
+     r4's record has the offset ±1.5 pt (published left, ours right), the markers 4.0 pt (ours) and 3.5 pt
+     (published), the prior 1.6 pt over the 0.9 pt dashed line, the ratio panel's unity line grey 0.5, no legend in
+     the axes, and the p∥ figure's log x axis with Fig. 19's range and major ticks (read here from
+     note-fig18-20261121/tools/compose_fig18.py by ast, independently of r4), its drawn x tick labels exactly those
+     ticks; the pT figure linear, as installed;
   3. the texts record: the canvas size is equal; the capture's text overlaps in arm 1 are a subset of arm 0's, and any
-     overlap only arm 0 has involves only the two old legend strings (whitespace-normalised); the drawn strings with their font sizes
-     are equal except for (a) y tick labels the raised top brings into range (the director's ruling 2), each of the
-     form $\\mathdefault{<digits>}$ at the size of the existing tick labels, and (b) in the figure with the legend, the
-     two legend strings "MINERvA Tune v1 prior" and "MINERvA Tune v1\\npublished prediction" replaced by
-     "Tune v1 (OmniFold prior)" and "Tune v1 (published prediction)" at the same size; any such change is printed;
+     overlap only arm 0 has is between two of the old legend strings (whitespace-normalised; in the p∥ figure a tick
+     label in an overlap counts as any tick label, since its x tick labels change); the drawn strings with
+     their font sizes are equal except for (a) tick labels, each digits (plain or $\\mathdefault{<digits>}$) at the
+     size of an existing tick label: added y tick labels the raised top brings into range (the director's ruling 2),
+     and in the p∥ figure only, the x tick labels of the linear axis replaced by the log axis's; and (b) in the p∥
+     figure, the four old legend strings removed (the legend leaves the axes); no legend string is drawn in arm 1;
+     any such change is printed;
   4. arm 1's r4 record: the bars it drew equal its numbers (this work's new vertical segments are y ± σ at the bin
-     centres; the published ones likewise), and the ratio points are unchanged.
+     centres; the published ones likewise), and the ratio points are unchanged;
+  5. the page (the director's rule, 2026-11-29): the pT PDF's MediaBox equals arm 0's; the p∥ PDF's has arm 0's height,
+     its width recorded; r4's tight boxes agree (pT all four bounds, p∥ x0, y0 and height, to 1e-9);
+  6. the legend file MEFHC_5iter_xsec_proj_legend.pdf: its MediaBox is 468 pt (\\textwidth, 6.5 in) wide; pdftotext
+     finds exactly the four legend strings; r4's record has two columns, no frame, and the font the panels' legend size
+     times the p∥ page's print scale (0.49 x 6.5 in over the page width, recomputed here).
 Prints one line per check; exit 1 if any fails.
 """
 import json
@@ -66,8 +77,30 @@ def dkey(it, z):
     return (it["kind"], it["axes"], h.hexdigest())
 
 
-OLD_LEG = ("MINERvA Tune v1 prior", "MINERvA Tune v1 published prediction")
-NEW_LEG = ("Tune v1 (OmniFold prior)", "Tune v1 (published prediction)")
+OLD_LEG = ("This work (OmniFold)", "Published (PRD 104, 092007)", "MINERvA Tune v1 prior",
+           "MINERvA Tune v1 published prediction")
+NEW_LEG = ("This work (OmniFold)", "Published (PRD 104, 092007)", "Tune v1 (OmniFold prior)",
+           "Tune v1 (published prediction)")
+TICK = re.compile(r"\$\\mathdefault\{\d+\}\$|\d+")
+LEGEND = "MEFHC_5iter_xsec_proj_legend"
+FIG19 = Path(__file__).resolve().parents[2] / "note-fig18-20261121/tools/compose_fig18.py"
+PDFTOTEXT = "/opt/homebrew/bin/pdftotext"
+
+
+def fig19_log_axis():
+    """(x range, major ticks) of Fig. 19's p∥ panel, read from compose_fig18.py's PANELS and LOG_TICKS."""
+    import ast
+    vals = {}
+    for n in ast.parse(FIG19.read_text()).body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and getattr(n.targets[0], "id", None) in ("PANELS", "LOG_TICKS"):
+            vals[n.targets[0].id] = ast.literal_eval(n.value)
+    (pn,) = [pn for pn in vals["PANELS"] if pn[4] == "log"]
+    return [float(v) for v in pn[3]], [float(v) for v in vals["LOG_TICKS"]]
+
+
+def mediabox(pdf):
+    m = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", pdf.read_bytes())
+    return (float(m.group(1)), float(m.group(2))) if m else None
 
 
 def ws(s):
@@ -111,22 +144,31 @@ def main(argv):
             t1 = json.loads((a1 / "cap/fig2" / f"{name}.texts").read_text())
             # size_in exactly equal; the capture's text_overlaps: arm 1's are a subset of arm 0's, and every overlap
             # only arm 0 has involves only the two old legend strings (the single-line strings removed it)
-            ov0 = {(ws(a), ws(b)) for a, b, *_ in t0.get("text_overlaps", [])}
-            ov1 = {(ws(a), ws(b)) for a, b, *_ in t1.get("text_overlaps", [])}
+            # in the p∥ figure the x tick labels change, so there a tick label in an overlap is compared as "<tick>"
+            # (the capture's x label touches the middle x tick label's box in both arms: "30" before, "10" after)
+            is_pz = stem.endswith("_pz")
+
+            def ok_(s):
+                return "<tick>" if is_pz and TICK.fullmatch(ws(s)) else ws(s)
+            ov0 = {(ok_(a), ok_(b)) for a, b, *_ in t0.get("text_overlaps", [])}
+            ov1 = {(ok_(a), ok_(b)) for a, b, *_ in t1.get("text_overlaps", [])}
             ov_ok = ov1 <= ov0 and all(a in OLD_LEG and b in OLD_LEG for a, b in ov0 - ov1)
             same_frame = (set(t0) == set(t1) and t0.get("size_in") == t1.get("size_in") and ov_ok
                           and all(t0.get(k) == t1.get(k) for k in t0 if k not in ("texts", "text_overlaps", "size_in")))
             s0, s1 = Counter(map(tuple, t0["texts"])), Counter(map(tuple, t1["texts"]))
             lost, added = s0 - s1, s1 - s0
-            leg_lost = sorted(ws(st) for _, st in lost.elements())
-            leg_added = sorted(ws(st) for _, st in added.elements() if ws(st) in NEW_LEG)
-            legend_ok = (not lost) or (leg_lost == sorted(OLD_LEG) and leg_added == sorted(NEW_LEG)
-                                       and {sz for sz, _ in lost} == {sz for sz, st in added if ws(st) in NEW_LEG})
-            tick_sizes = {sz for sz, st in t0["texts"] if re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st)}
-            rest_ok = all((re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st) and sz in tick_sizes) or ws(st) in NEW_LEG
-                          for sz, st in added.elements())
-            say(same_frame and legend_ok and rest_ok,
-                f"{name}: texts equal but {[st for _, st in added.elements()]} added, {leg_lost} removed")
+            tick_sizes = {sz for sz, st in t0["texts"] if TICK.fullmatch(st)}
+
+            def tick(sz, st):
+                return bool(TICK.fullmatch(st)) and sz in tick_sizes
+            lost_text = sorted(ws(st) for sz, st in lost.elements() if not tick(sz, st))
+            lost_ticks = [st for sz, st in lost.elements() if tick(sz, st)]
+            added_text = [st for sz, st in added.elements() if not tick(sz, st)]
+            legend_ok = lost_text == (sorted(OLD_LEG) if is_pz else [])
+            rest_ok = not added_text and (is_pz or not lost_ticks)
+            no_leg = not any(ws(st) in OLD_LEG + NEW_LEG for _, st in t1["texts"])
+            say(same_frame and legend_ok and rest_ok and no_leg,
+                f"{name}: texts equal but {[st for _, st in added.elements()]} added, {lost_ticks + lost_text} removed")
             # the drawn new segments against the record's numbers
             y, s = np.array(r["this_work"]["y"]), np.array(r["this_work"]["sigma"])
             yp, sp = np.array(r["published"]["y"]), np.array(r["published"]["sigma"])
@@ -141,11 +183,31 @@ def main(argv):
                 and any(np.allclose(gs, want_p, rtol=1e-12, atol=0) for gs in got)
             say(ok, f"{name}: the new bar segments are y ± σ at the bin centres (this work and published)")
         pr = r["presentation"]
-        say(pr["offset_pt"] == 1.2 and pr["published"] == "left" and pr["this_work"] == "right"
-            and abs(pr["prior_linewidth"][1] / pr["dashed_linewidth"] - 2.0) < 1e-12
-            and (pr["legend"] is None or pr["legend"]["after"][2:] == list(NEW_LEG)),
-            f"{stem}: presentation recorded: offset ±{pr['offset_pt']} pt, prior {pr['prior_linewidth']} over dashed "
-            f"{pr['dashed_linewidth']}, legend {pr['legend']['after'] if pr['legend'] else 'none'}")
+        say(pr["offset_pt"] == 1.5 and pr["published"] == "left" and pr["this_work"] == "right"
+            and pr["prior_linewidth"][1] == 1.6 and pr["dashed_linewidth"] == 0.9
+            and pr["marker_size"] == {"this_work": 4.0, "published": 3.5} and pr["unity_line_colour"][1] == "0.5"
+            and (pr["legend"] is None) == (stem.endswith("_pt"))
+            and (pr["legend"] is None or pr["legend"]["placement"] == f"none in the axes; the legend is {LEGEND}.pdf"),
+            f"{stem}: presentation recorded: offset ±{pr['offset_pt']} pt, markers {pr['marker_size']}, prior "
+            f"{pr['prior_linewidth']} over dashed {pr['dashed_linewidth']}, unity line {pr['unity_line_colour']}, "
+            f"legend {'removed from the axes' if pr['legend'] else 'none'}")
+        xa = pr["x_axis"]
+        if stem.endswith("_pz"):
+            xr, ticks = fig19_log_axis()
+            want = ["%g" % v for v in ticks]
+            drawn = Counter(st for _, st in json.loads((a1 / "cap/fig2" / f"{stem}.pdf.texts").read_text())["texts"])
+            say(xa is not None and xa["scale"] == "log" and xa["xlim"] == xr and xa["major_ticks"] == ticks
+                and r["x_tick_labels"] == want and all(drawn[s] >= 1 for s in want),
+                f"{stem}: log x on {xr} with Fig. 19's ticks {want}; drawn {r['x_tick_labels']} "
+                f"(linear before: {xa['x_tick_labels_before'] if xa else None})")
+        else:
+            say(xa is None, f"{stem}: x axis linear, as installed")
+        t0b, t1b = r["tight_bbox_before"], r["tight_bbox"]
+        same = [0, 1, 3] if stem.endswith("_pz") else [0, 1, 2, 3]
+        mb0, mb1 = mediabox(a0 / "fig2/out" / f"{stem}.pdf"), mediabox(a1 / "fig2/out" / f"{stem}.pdf")
+        say(np.allclose(np.take(t0b, same), np.take(t1b, same), rtol=0, atol=1e-9)
+            and abs(mb0[1] - mb1[1]) < 1e-6 and (stem.endswith("_pz") or abs(mb0[0] - mb1[0]) < 1e-6),
+            f"{stem}: page rule: MediaBox {mb0} -> {mb1} pt; tight width {t0b[2]:.4f} -> {t1b[2]:.4f} in")
         rr = json.loads((a0 / "fig2/out/compose_fig2_pubratio.json").read_text())[stem]["ratio_to_published"]
         say(np.array_equal(np.array(rr), np.array(r["ratio"]["points"])), f"{stem}: ratio points unchanged")
         say(r["upper_ylim"][0] == 0 and abs(r["upper_ylim"][1] / (1.05 * max(max(np.add(y, s)), max(np.add(yp, sp)))) - 1) < 1e-12,
@@ -154,6 +216,16 @@ def main(argv):
             f"{stem}: full/diag > 1 in every bin (this work {min(r['this_work']['full_over_diag']):.2f}-"
             f"{max(r['this_work']['full_over_diag']):.2f}, published {min(r['published']['full_over_diag']):.2f}-"
             f"{max(r['published']['full_over_diag']):.2f})")
+    lf, lp = rec["legend_file"], a1 / "fig2/out" / f"{LEGEND}.pdf"
+    import subprocess
+    txt = subprocess.run([PDFTOTEXT, str(lp), "-"], check=True, capture_output=True, text=True).stdout
+    pz = rec["figures"]["MEFHC_5iter_xsec_proj_pz"]
+    scale = 0.49 * 6.5 / (pz["tight_bbox"][2] + 2 * pz["pad_inches"])
+    mb = mediabox(lp)
+    say(mb is not None and abs(mb[0] - 468.0) < 1e-6 and sorted(ws(s) for s in txt.splitlines() if s.strip()) == sorted(NEW_LEG)
+        and lf["ncol"] == 2 and lf["frameon"] is False and abs(lf["fontsize"] / (lf["panel_fontsize"] * scale) - 1) < 1e-12,
+        f"{LEGEND}.pdf: {mb} pt, strings {sorted(s for s in txt.splitlines() if s.strip())}, 2 columns, font "
+        f"{lf['fontsize']:.4f} = {lf['panel_fontsize']:.4f} x {scale:.5f}")
     for k, v in rec["controls"].items():
         print(f"  ok   control {k}: {v['value_percent']:.4f}% prints as {v['printed']}")
     print("CHECKS PASS" if not bad else f"CHECKS FAIL ({bad})")
