@@ -4598,8 +4598,10 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/ru
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/finalB-log.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/mask-vs-reported.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/steps.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/runs/topdev.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/tools/checks_fig12.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/tools/run_fig12.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/tools/topdev_fig12.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/runs/fig18/CHECKS.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/runs/fig18/arm0/capture/generators_vs_unfolded_band_central.pdf.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -23772,6 +23774,20 @@ docs/orchestration/state/r5-capture-20260910/sacct-r5-t0-to-20260910T065750Z.psv
 docs/orchestration/state/r5-meter-receipt.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/RE1F-BINDING-1.md	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/README.md	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/MANIFEST.tsv	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/SHA256SUMS	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/ack.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/code.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/end_utc.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/fence_hits.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/fence_sacct.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/fence_squeue.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/fetch.tar.sha256	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/pins.sha256	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/rc.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/sent_remote.py.sha256	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/shasum-c.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
+docs/orchestration/state/re1-3d4d-fetch-20261129/landing/start_utc.txt	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fence.py	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_remote.py	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes

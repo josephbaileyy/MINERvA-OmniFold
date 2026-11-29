@@ -1,11 +1,42 @@
-# RE1F: a read-only fetch of RE-1's refined 3D/4D products (prepared 2026-11-29, not run)
+# RE1F: a read-only fetch of RE-1's refined 3D/4D products (prepared and run 2026-11-29)
 
 The director asked for this package on 2026-11-29. RE-1 run 2's four refined 3D/4D products exist only on pscratch,
 and the purge could reach them from about 2026-12-17. This package copies them to the laptop. It does not decide
 whether they go into the Zenodo deposit; that is Joseph's decision, and the export script and rc11 wait for it.
 
-**Status: prepared, not run.** It runs only under the director's binding, on a cert window, after cov2d's fresh ack
-and the director's GO. No connect has been made.
+**Status: run once, landed and verified.** Under RE1F-BINDING-1 (#1494), on the cert valid to 2026-11-30T20:32:17Z,
+after cov2d's ack `ACK-COV2D-RE1F-20261129T203319Z` (guard rev 2: GUARD CLEAR) and the director's GO, the wrapper ran
+once from a clean detached checkout of f84b54ccd24add4d4ca16f00cbebf0aafbd5e79a (`~/re1f-M`), from 2026-11-29T20:33:49Z
+to 20:33:59Z, exit 0. The four files are on the laptop at `~/re1-3d4d-data/data/`. The landing records are in
+`landing/` (below); the data files and `fetch.tar` are not committed.
+
+## Landing (2026-11-29)
+
+`landing/MANIFEST.tsv`, the remote side's manifest (host login29; each file's atime is the same before and after its
+read, so the read left no trace):
+
+| file | size | sha256 |
+|---|---|---|
+| `3d/p3.npz` | 13522 | 8bc7e2d3bae0f14b2f4d87f326e262993d8c14281d37f88c391306fda3d268cb |
+| `4d/p4.npz` | 42363 | 2a18599f952eb497acddaad596668a04b32b1bf7f6ac3842a4475e8dbdfb2bdf |
+| `f/new/xsec_3d_p3.root` | 20246 | c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63 |
+| `f/new/xsec_4d_p4.root` | 45836 | ece4055e29756eeef81932b93199d507ca69296bbe7a90b2776c0c39a330998e |
+
+Each equals both of its committed pins (the verifier's check; `landing/verify.out`: `VERIFY OK 4`), and the laptop
+copies pass `shasum -a 256 -c SHA256SUMS` (`landing/shasum-c.txt`: 4 OK). The rest of `landing/`:
+
+- `wrapper.out`: the wrapper's whole stdout (local gates, cert 86307 s left, fence clear at 20:33:56Z with 117 sacct
+  and 0 squeue rows, `RE1F FETCH OK`); `rc.txt` 0; `start_utc.txt`, `end_utc.txt`.
+- `code.txt`: the wrapper's and helpers' sha256, the four pin blob ids, and origin/main at the run (b216af901).
+- `ack.txt`: cov2d's ack token and the time it was recorded.
+- `fence_sacct.txt`, `fence_squeue.txt` and their `.err` files (empty), `fence_hits.txt` (empty): the fence's inputs.
+- `remote.err` (`FETCH-DONE 4 files`), `send.err` (empty).
+- `SHA256SUMS`: the four files' sha256 as written on the laptop.
+- `fetch.tar.sha256` (b0fa0390…), `sent_remote.py.sha256` (dfa2a1f3…, the pinned `re1f_remote.py`, so the bytes sent
+  were the reviewed helper), `pins.sha256`: the four pin files as written, each the sha256 of its committed blob.
+
+cov2d was told the end time (20:33:59Z) and confirmed its ack spent. `~/re1f-M` is removed with `git worktree remove`
+once this record merges.
 
 ## What it fetches
 
