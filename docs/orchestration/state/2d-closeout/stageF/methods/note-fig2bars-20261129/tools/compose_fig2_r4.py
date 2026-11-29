@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Fig. 2 (fig:xsec: MEFHC_5iter_xsec_proj_pt, _proj_pz): covariance bars (Joseph's option (A) with plain ratio panels,
+2026-11-29, via the director; note-fig2bars-20261129).
+
+usage (as compose_fig2_r3.py: under remap_anc.py, optionally capture_palette.py, in figenv/rootmpl3108):
+  FIG2_R4_V2D=<cov2d_Q_205.npz> FIG2_R4_OLD=<tier1/units/old/er.root> FIG2_R4_JSON=<record.json> \
+  FIG2_R3_JSON=<r3 record> FIG2_ROUND_JSON=<r2 record> \
+    python3 remap_anc.py <anc> compose_fig2_r4.py <xsec = tier1/units/e/er.root> <anc> <out>
+
+Runs note-figround3-20261121/tools/compose_fig2_r3.py (the installed recipe) unchanged, with one more wrapper under it,
+so at each projection's first save, after every earlier edit:
+- upper panel, this work: the vertical bars (and their caps) become sqrt(diag(J V(2D) Jᵀ)) from fig2bars_lib.our_bars:
+  V(2D) = cov2d_Q_205.npz's Q on its 205 cells (V_prior is not read); p∥ exact; in pT the bins with a moved edge take
+  V(2D)'s fractional σ from the our-edge bin, applied to E's value, the others exact;
+- upper panel, published: bars from TotalCovariance projected with the published J and widths
+  (fig2bars_lib.published_bars; compare_to_paper_fullcov's tmatrix_to_numpy and flatten_th2d, reported_cells'
+  th2d_edges), drawn as a new errorbar with no marker, in the published points' colour, under this work's bars;
+- ratio panel: central values only; the vertical bars and their caps are removed. The y range is
+  compose_fig2_pubratio.py's rule with the points only (fig2bars_lib.ratio_half_range); if that equals the current
+  range, nothing else changes.
+Every input is pinned by sha256 (PIN). Checks (each failure stops the run, exit 1 with "r4: ..."):
+- the markers: this work's points equal J_E x_E to 1e-12, the published points J_pub x_pub to 1e-12, both at the bin
+  centres of E's grid;
+- the positive controls: the width-weighted total's fractional σ rounds to values.tex's \\uqIntegral (V(2D)) and
+  \\uqPaperIntegral (published), at its printed precision;
+- full/diag > 1 in every bin of both panels' bars (recorded);
+- every bar end within the upper panel's y range (the range is not changed);
+- every artist present before is unchanged, except this work's upper vertical bars and their two y caps (changed) and
+  the ratio panel's vertical bars and their two y caps (removed); the only new artists are the published bars;
+- r3's legend check (the legend covers no plotted vertex), extended to bar segments; r3's text-overlap check;
+- no glyph off the page: every drawn text inside the canvas, and the figure's tight bounding box (the saved page)
+  unchanged by the edit.
+"""
+import json
+import os
+import re
+import runpy
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+METHODS = HERE.parents[1]
+REPO = HERE.parents[7]
+sys.path.insert(0, str(METHODS / "note-figpass-20261119/tools"))
+import compose_tier2 as ct  # noqa: E402
+sys.path.insert(0, str(HERE))
+import fig2bars_lib as L  # noqa: E402
+from matplotlib.collections import LineCollection  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.patches import StepPatch  # noqa: E402
+from matplotlib.text import Text  # noqa: E402
+
+PROJ = ("MEFHC_5iter_xsec_proj_pt", "MEFHC_5iter_xsec_proj_pz")
+R3 = METHODS / "note-figround3-20261121/tools/compose_fig2_r3.py"
+PAPER = "cov_ptpl_minerva_inclusive_6GeV.root"
+PIN = {
+    "e": "5171c7b8ecacda6090e242349dd622218c1c38885c60ef8b91027033a8c4b780",          # tier1/units/e/er.root (E, Fig. 2's markers)
+    "old": "13cf436d982384d9ea437adbdf7cf08195ea372790df16554a52fbd6d4beb3b4",      # tier1/units/old/er.root (our grid, the grid V(2D) is on)
+    "v2d": "ff66b91d6d2c574a1786b057ce7566e8ed7184700a45b989fa41ae0eb8cb0295",      # cov2d_Q_205.npz (Q = V(2D))
+    "paper": "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3",  # cov_ptpl_minerva_inclusive_6GeV.root (remap_anc.COV_SHA)
+}
+PUB_CAP_SCALE = 1.6   # the published bars' caps are 1.6 times this work's, so both ends show where the bars coincide
+DONE = {}
+
+
+def stop(msg):
+    raise SystemExit(f"r4: {msg}")
+
+
+def macro(name):
+    t = (REPO / "docs/analysis-note/values.tex").read_text()
+    m = re.findall(r"\\newcommand\{\\%s\}\{([0-9.]+)\}" % name, t)
+    if len(m) != 1:
+        stop(f"values.tex defines \\{name} {len(m)} times")
+    return m[0]
+
+
+argv = sys.argv[1:]
+if len(argv) != 3:
+    stop("usage: compose_fig2_r4.py <xsec> <anc> <out>")
+XSEC, ANC = Path(argv[0]), Path(argv[1])
+PATHS = {"e": XSEC, "old": Path(os.environ.get("FIG2_R4_OLD", "")), "v2d": Path(os.environ.get("FIG2_R4_V2D", "")),
+         "paper": ANC / PAPER}
+for k, p in PATHS.items():
+    if not p.is_file():
+        stop(f"input {k} ({p}) is missing")
+    if L.sha256(p) != PIN[k]:
+        stop(f"input {k} ({p}) is not {PIN[k]}")
+
+
+def inputs():
+    """Everything the bars need, read once at the first save (the producers have imported ROOT and the loaders)."""
+    import ROOT
+    sys.path.insert(0, str(REPO / "2d-unfolding"))
+    sys.path.insert(0, str(REPO / "2d-unfolding/uq"))
+    import compare_to_paper_fullcov as cpf
+    from reported_cells import th2d_edges
+
+    def ours(path):
+        f = ROOT.TFile.Open(str(path))
+        h = f.Get("hXSec2D")
+        pt, pz = th2d_edges(h)
+        v = cpf.flatten_ours(h)
+        f.Close()
+        return np.asarray(pt, float), np.asarray(pz, float), v
+
+    z = np.load(PATHS["v2d"])
+    cells, x, V = z["cells"], z["x"], z["Q"]
+    opt, opz, vo = ours(PATHS["old"])
+    ept, epz, ve = ours(PATHS["e"])
+    off = np.setdiff1d(np.arange(224), cells)
+    if np.any(ve[off] != 0) or np.any(vo[off] != 0):
+        stop("an unreported cell is nonzero in an er.root")
+    if np.max(np.abs(vo[cells] / x - 1)) > 1e-9:
+        stop("units/old/er.root's cells are not V(2D)'s x (the pairing of V with its cells)")
+    f = ROOT.TFile.Open(str(PATHS["paper"]))
+    T = cpf.tmatrix_to_numpy(f.Get("TotalCovariance"))
+    S = cpf.tmatrix_to_numpy(f.Get("StatOnlyCovariance"))
+    h = f.Get("pt_pl_cross_section")
+    data_v = cpf.flatten_th2d(h)
+    ppt, ppz = (np.asarray(a, float) for a in th2d_edges(h))
+    f.Close()
+    mask = np.diag(S) > 0
+    if int(mask.sum()) != 205 or not np.array_equal(np.where(mask)[0], np.sort(cells)):
+        stop("the published reported mask is not V(2D)'s 205 cells")
+    ctl = {"uqIntegral": (L.integral_frac(cells, x, V, opt, opz), macro("uqIntegral")),
+           "uqPaperIntegral": (L.integral_frac(np.where(mask)[0], data_v[mask], T[np.ix_(mask, mask)], ppt, ppz),
+                               macro("uqPaperIntegral"))}
+    for k, (val, printed) in ctl.items():
+        nd = len(printed.split(".")[1]) if "." in printed else 0
+        if f"{100 * val:.{nd}f}" != printed:
+            stop(f"positive control {k}: {100 * val:.4f}% does not print as {printed}")
+    out = {"controls": {k: {"value_percent": 100 * v, "printed": p} for k, (v, p) in ctl.items()}, "axes": {}}
+    for axis in ("pt", "pz"):
+        o = L.our_bars(axis, cells, x, V, opt, opz, cells, ve[cells], ept, epz)
+        p = L.published_bars(axis, data_v, mask, T, ppt, ppz)
+        for name, r in (("ours", o["full_over_diag"]), ("published", p["full_over_diag"])):
+            if not np.all(r > 1):
+                stop(f"{axis} {name}: full/diag is not > 1 in every bin ({r.min():.3f})")
+        out["axes"][axis] = {"ours": o, "pub": p, "edges": (ept if axis == "pt" else epz)}
+    return out
+
+
+IN = {}
+
+
+def state(fig):
+    """id(artist) -> (axes index, kind, bytes of its data), for every child of every axes that draws data."""
+    s = {}
+    for i, ax in enumerate(fig.axes):
+        for a in ax.get_children():
+            if isinstance(a, Line2D):
+                s[id(a)] = (i, "line", np.asarray(a.get_xydata(), float).tobytes(), a)
+            elif isinstance(a, LineCollection):
+                s[id(a)] = (i, "lc", b"".join(np.asarray(g, float).tobytes() for g in a.get_segments()), a)
+            elif isinstance(a, StepPatch):
+                d = a.get_data()
+                s[id(a)] = (i, "step", np.asarray(d.values, float).tobytes() + np.asarray(d.edges, float).tobytes(), a)
+    return s
+
+
+def texts_and_overlaps(fig, top, rend):
+    """r3's text-overlap check, verbatim in substance."""
+    tl, dr = set(), set()
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            for tk in axis.get_major_ticks() + axis.get_minor_ticks():
+                tl.update((id(tk.label1), id(tk.label2)))
+            for tk in axis._update_ticks():
+                dr.update(id(lab) for lab in (tk.label1, tk.label2) if lab.get_visible())
+    ts = [t for t in fig.findobj(Text) if t.get_visible() and t.get_text() and (id(t) not in tl or id(t) in dr)]
+    lg = top.get_legend()
+    legt = set(id(t) for t in lg.get_texts()) if lg else set()
+    bbs = [(t, t.get_window_extent(rend)) for t in ts]
+    ov = [(a.get_text(), b.get_text()) for i, (a, ba) in enumerate(bbs) for b, bb in bbs[i + 1:]
+          if ba.overlaps(bb) and not (id(a) in legt and id(b) in legt)]
+    return bbs, ov
+
+
+def legend_hits(top, rend):
+    """r3's legend check, with bar segments and caps counted as plotted vertices."""
+    leg = top.get_legend()
+    if leg is None:
+        return 0
+    lb = leg.get_window_extent(rend)
+    pts = []
+    for a in top.get_children():
+        if not a.get_visible():
+            continue
+        if isinstance(a, Line2D) and a.get_transform().contains_branch_seperately(top.transData)[0]:
+            pts.append(a.get_transform().transform(np.asarray(a.get_xydata(), float)))
+        elif isinstance(a, LineCollection):
+            for g in a.get_segments():
+                pts.append(top.transData.transform(np.asarray(g, float)))
+        elif isinstance(a, StepPatch):
+            d = a.get_data(); e, v = np.asarray(d.edges, float), np.asarray(d.values, float)
+            pts.append(top.transData.transform(np.column_stack([np.repeat(e, 2)[1:-1], np.repeat(v, 2)])))
+    return sum(int(((p[:, 0] >= lb.x0) & (p[:, 0] <= lb.x1) & (p[:, 1] >= lb.y0) & (p[:, 1] <= lb.y1)).sum())
+               for p in pts)
+
+
+def split_caps(caps):
+    """errorbar's caplines: two x caps ('|') and two y caps ('_')."""
+    xc = [c for c in caps if c.get_marker() == "|"]
+    yc = [c for c in caps if c.get_marker() == "_"]
+    if len(xc) != 2 or len(yc) != 2 or len(caps) != 4:
+        stop(f"caps are not two '|' and two '_': {[c.get_marker() for c in caps]}")
+    return xc, yc
+
+
+def fix(fig, stem):
+    if not IN:
+        IN.update(inputs())
+    axis = "pt" if stem.endswith("_pt") else "pz"
+    A = IN["axes"][axis]
+    if len(fig.axes) != 2:
+        stop(f"{stem}: {len(fig.axes)} axes")
+    top, bot = fig.axes
+    fig.canvas.draw(); rend = fig.canvas.get_renderer()
+    tight0 = fig.get_tightbbox(rend).bounds
+    before = state(fig)
+    edges = np.asarray(A["edges"], float); cen = 0.5 * (edges[:-1] + edges[1:])
+    # --- this work, upper panel
+    xf, f, _xe, _ye, c = ct.eb(top, ct.THIS)
+    o = A["ours"]
+    if not (np.allclose(xf, cen, rtol=0, atol=1e-12) and np.max(np.abs(f / o["y_e"] - 1)) <= 1e-12):
+        stop(f"{stem}: this work's markers are not J_E x_E at E's bin centres")
+    _line, caps, cols = c.lines
+    if len(cols) != 2:
+        stop(f"{stem}: this work's errorbar has {len(cols)} bar collections")
+    vy = cols[1]
+    if not all(abs(g[0][0] - g[1][0]) < 1e-12 for g in vy.get_segments()):
+        stop(f"{stem}: this work's second bar collection is not the vertical one")
+    s = o["sigma"]
+    vy.set_segments([np.array([[cen[i], f[i] - s[i]], [cen[i], f[i] + s[i]]]) for i in range(len(f))])
+    _xc, yc = split_caps(caps)
+    for cp in yc:
+        y0 = np.asarray(cp.get_ydata(), float)
+        cp.set_ydata(np.where(y0 < f, f - s, f + s))
+    changed = {id(vy), id(yc[0]), id(yc[1])}
+    # --- published, upper panel
+    pub = [ln for ln in top.lines if ln.get_label() == ct.PUB]
+    if len(pub) != 1:
+        stop(f"{stem}: {len(pub)} published lines")
+    xp, yp = np.asarray(pub[0].get_xdata(), float), np.asarray(pub[0].get_ydata(), float)
+    p = A["pub"]
+    if not (np.allclose(xp, cen, rtol=0, atol=1e-12) and np.max(np.abs(yp / p["y"] - 1)) <= 1e-12):
+        stop(f"{stem}: the published markers are not J_pub x_pub at the bin centres")
+    lo, hi = top.get_ylim()
+    for name, y, e in (("this work", f, s), ("published", yp, p["sigma"])):
+        if np.any(y - e < lo) or np.any(y + e > hi):
+            stop(f"{stem}: a {name} bar leaves the upper panel's y range ({lo}, {hi})")
+    col = pub[0].get_markeredgecolor()
+    ebp = top.errorbar(xp, yp, yerr=p["sigma"], fmt="none", ecolor=col, elinewidth=float(vy.get_linewidth()[0]),
+                       capsize=PUB_CAP_SCALE * yc[0].get_markersize() / 2, capthick=yc[0].get_markeredgewidth(),
+                       zorder=min(vy.get_zorder(), pub[0].get_zorder()) - 0.05, label="_published_bars")
+    new_ok = {id(a) for a in ebp.lines[1]} | {id(a) for a in ebp.lines[2]}
+    # --- ratio panel: central values only
+    if len(bot.containers) != 1:
+        stop(f"{stem}: {len(bot.containers)} errorbar containers in the ratio panel")
+    rline, rcaps, rcols = bot.containers[0].lines
+    if len(rcols) != 2:
+        stop(f"{stem}: the ratio errorbar has {len(rcols)} bar collections")
+    rvy = rcols[1]
+    _rxc, ryc = split_caps(rcaps)
+    r = np.asarray(rline.get_ydata(), float)
+    if np.max(np.abs(r - f / yp)) > 1e-12 * np.max(np.abs(r)):
+        stop(f"{stem}: the ratio points are not this work / published")
+    removed = {id(rvy), id(ryc[0]), id(ryc[1])}
+    for a in (rvy, *ryc):
+        a.remove()
+    half_now = 1 - bot.get_ylim()[0]
+    half = L.ratio_half_range(r)
+    ylim_note = "unchanged"
+    if abs(half - half_now) > 1e-12 or abs(bot.get_ylim()[1] - 1 - half_now) > 1e-12:
+        stop(f"{stem}: the points-only range rule gives ±{half}, not the current ±{half_now}; a tick change is not "
+             "implemented here (it would replace the round's sized tick labels)")
+    # --- the identity check
+    after = state(fig)
+    for k, (i, kind, b, a) in before.items():
+        if k in removed:
+            if k in after:
+                stop(f"{stem}: a removed ratio bar is still drawn")
+            continue
+        if k not in after:
+            stop(f"{stem}: an artist disappeared ({kind} on axes {i})")
+        if k not in changed and after[k][2] != b:
+            stop(f"{stem}: a datum changed ({kind} on axes {i}, label {a.get_label()!r})")
+    extra = set(after) - set(before)
+    if extra != new_ok:
+        stop(f"{stem}: unexpected new artists ({len(extra - new_ok)}) or missing published bars ({len(new_ok - extra)})")
+    # --- legend, overlaps, page
+    fig.canvas.draw(); rend = fig.canvas.get_renderer()
+    hit = legend_hits(top, rend)
+    if hit:
+        stop(f"{stem}: the legend covers {hit} plotted vertices")
+    bbs, ov = texts_and_overlaps(fig, top, rend)
+    if ov:
+        stop(f"{stem}: texts overlap: {ov}")
+    W, H = fig.bbox.width, fig.bbox.height
+    off = [t.get_text() for t, b in bbs if b.x0 < 0 or b.y0 < 0 or b.x1 > W or b.y1 > H]
+    if off:
+        stop(f"{stem}: glyphs off the canvas: {off}")
+    tight1 = fig.get_tightbbox(rend).bounds
+    if not np.allclose(tight0, tight1, rtol=0, atol=1e-9):
+        stop(f"{stem}: the saved page changed ({tight0} -> {tight1})")
+    DONE[stem] = {
+        "axis": axis, "edges": edges.tolist(),
+        "this_work": {"y": f.tolist(), "sigma": s.tolist(), "frac": (s / f).tolist(), "rule": o["rule"],
+                      "moved_bins": o["moved"], "v2d_frac_on_our_grid": o["frac"].tolist(),
+                      "full_over_diag": o["full_over_diag"].tolist()},
+        "published": {"y": yp.tolist(), "sigma": p["sigma"].tolist(), "frac": (p["sigma"] / yp).tolist(),
+                      "full_over_diag": p["full_over_diag"].tolist(), "cap_scale": PUB_CAP_SCALE},
+        "ratio": {"points": r.tolist(), "half_range": half, "ylim": ylim_note, "removed": ["vertical bars", "2 y caps"]},
+        "upper_ylim": [lo, hi], "tight_bbox": list(tight1), "legend_hits": hit, "texts_checked": len(bbs),
+    }
+
+
+def wrapped(self, fname, *a, **k):
+    stem = Path(str(fname)).name.split(".")[0]
+    if stem in PROJ and stem not in DONE:
+        fix(self, stem)
+    return _save(self, fname, *a, **k)
+
+
+_save = ct._inner
+ct._inner = wrapped          # compose_fig2_r3.py wraps this in turn, so its edits (and every earlier one) run first
+sys.argv = [str(R3), *argv]
+runpy.run_path(str(R3), run_name="__main__")
+if set(DONE) != set(PROJ):
+    stop(f"fixed {sorted(DONE)}, not both projections")
+rec = {"pins": PIN, "inputs": {k: str(v) for k, v in PATHS.items()}, "controls": IN["controls"], "figures": DONE}
+if os.environ.get("FIG2_R4_JSON"):
+    Path(os.environ["FIG2_R4_JSON"]).write_text(json.dumps(rec, indent=1) + "\n")
+print(f"[compose_fig2_r4] {len(DONE)} projections: V(2D) and published bars; ratio panels without bars")
