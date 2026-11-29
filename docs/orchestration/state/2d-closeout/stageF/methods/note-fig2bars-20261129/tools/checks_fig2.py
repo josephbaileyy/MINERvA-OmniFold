@@ -14,7 +14,8 @@ For each of MEFHC_5iter_xsec_proj_pt.pdf and _pz.pdf (and the .png saved from th
      and their caps). So every marker's x and y, every prior and prediction step and every ratio point is unchanged;
   2b. the presentation: this work's upper markers are open (marker face alpha 0); r4's record has the offset
      (OFFSET_PT, published left, ours right), the prior's width over the dashed line's, and the legend strings;
-  3. the texts record: the canvas size and the text overlaps are equal, and the drawn strings with their font sizes
+  3. the texts record: the canvas size is equal; the capture's text overlaps in arm 1 are a subset of arm 0's, and any
+     overlap only arm 0 has involves only the two old legend strings (whitespace-normalised); the drawn strings with their font sizes
      are equal except for (a) y tick labels the raised top brings into range (the director's ruling 2), each of the
      form $\\mathdefault{<digits>}$ at the size of the existing tick labels, and (b) in the figure with the legend, the
      two legend strings "MINERvA Tune v1 prior" and "MINERvA Tune v1\\npublished prediction" replaced by
@@ -108,7 +109,13 @@ def main(argv):
                 f"{name}: this work's upper markers are open circles ({[m['colours']['mfc'] for m in mk]})")
             t0 = json.loads((a0 / "cap/fig2" / f"{name}.texts").read_text())
             t1 = json.loads((a1 / "cap/fig2" / f"{name}.texts").read_text())
-            same_frame = all(t0.get(k) == t1.get(k) for k in t0 if k != "texts") and set(t0) == set(t1)
+            # size_in exactly equal; the capture's text_overlaps: arm 1's are a subset of arm 0's, and every overlap
+            # only arm 0 has involves only the two old legend strings (the single-line strings removed it)
+            ov0 = {(ws(a), ws(b)) for a, b, *_ in t0.get("text_overlaps", [])}
+            ov1 = {(ws(a), ws(b)) for a, b, *_ in t1.get("text_overlaps", [])}
+            ov_ok = ov1 <= ov0 and all(a in OLD_LEG and b in OLD_LEG for a, b in ov0 - ov1)
+            same_frame = (set(t0) == set(t1) and t0.get("size_in") == t1.get("size_in") and ov_ok
+                          and all(t0.get(k) == t1.get(k) for k in t0 if k not in ("texts", "text_overlaps", "size_in")))
             s0, s1 = Counter(map(tuple, t0["texts"])), Counter(map(tuple, t1["texts"]))
             lost, added = s0 - s1, s1 - s0
             leg_lost = sorted(ws(st) for _, st in lost.elements())
