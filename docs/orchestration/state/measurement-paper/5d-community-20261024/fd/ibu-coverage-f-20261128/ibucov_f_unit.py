@@ -244,6 +244,11 @@ def run_unit(rc, cj, driver, ohf, cfg: dict, unit: dict, out: Path, bound: dict,
     return 0 if passed else RC_CONTROL
 
 
+def under_namespace(out: Path, ns: str) -> bool:
+    """The products' directory resolves inside the campaign namespace (a link out of it refuses)."""
+    return str(out.resolve()).startswith(ns.rstrip("/") + "/")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="mode", required=True)
@@ -260,10 +265,18 @@ def main(argv=None) -> int:
         if rc.sha256(REPO / rel) != digest:
             print(f"refusing: {rel} digest differs from the config", file=sys.stderr)
             return RC_GATE
-    if os.environ.get("IBUCOVF_DEPLOY") != cfg["deploy_head"] or not os.environ.get("SLURM_JOB_ID"):
-        print("refusing: IBUCOVF_DEPLOY must equal the config's deploy_head, inside a Slurm job", file=sys.stderr)
+    import subprocess
+    hd = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True)
+    st = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain"], capture_output=True, text=True)
+    head = hd.stdout.strip()
+    if hd.returncode or st.returncode or not head or st.stdout or os.environ.get("IBUCOVF_DEPLOY") != head \
+            or not os.environ.get("SLURM_JOB_ID"):
+        print("refusing: the deploy must be clean and IBUCOVF_DEPLOY its HEAD, inside a Slurm job", file=sys.stderr)
         return RC_GATE
-    bound = {"job": os.environ["SLURM_JOB_ID"], "deploy_head": cfg["deploy_head"]}
+    if not under_namespace(a.out, cfg["namespace"]):
+        print(f"refusing: --out {a.out} is not under the namespace {cfg['namespace']}", file=sys.stderr)
+        return RC_GATE
+    bound = {"job": os.environ["SLURM_JOB_ID"], "deploy_head": head}
     units = [parse_unit(u, c.BANDS, c.LATERAL_BANDS) for u in a.unit]
     rep = np.asarray(cfg["rep"], bool)
     driver, ohf = rc.load_driver()

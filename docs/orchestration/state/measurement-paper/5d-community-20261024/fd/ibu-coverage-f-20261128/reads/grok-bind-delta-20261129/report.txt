@@ -1,0 +1,82 @@
+I'll re-read the fix delta inside this tree only and check each earlier finding against the code, amendments, and tests.
+
+The delta is in. Next I’ll read the current drivers against amendments 3 and 4 and the earlier findings.
+
+The earlier findings are in hand. I am re-checking the pin bytes and the lines the delta claims to have fixed, then I will write the verdict.
+
+The unit pin and the wrapper pins match the current bytes. I am checking the other `code_sha256` entries and the fail-closed paths the delta touched.
+
+No new BLOCKER or MAJOR. The earlier two BLOCKERs and five MAJORs are fixed, and the unit pin matches the file bytes. Five MINORs remain. Amendments 3 and 4 are what the code decides on. The suites were not run.
+
+Pin check (sha256 of the source bytes): `config.json:24` equals `ibucov_f_unit.py`. `ibucov_f_connect.sh:28-31` equals `ibucov_f_remote.py`, `ibucov_f_decide.py`, `ibucov_f_jobs.py`, `ibucov_f_readout.py`, and `config.json`. `2d-unfolding/cov2d/jobs/cov2d_jobs.py` matches its `config.json` entry. The other four `code_sha256` paths are not in this tree, so those four were not checked.
+
+## Earlier findings
+
+**B1/B2, fixed.** The drivers sit in the package directory. `parents[6]` is the repo root from that depth: `ibucov_f_decide.py:261`, `ibucov_f_jobs.py:257`, `ibucov_f_unit.py:38` (comment at `ibucov_f_unit.py:38`). The wrapper test places the package at `HERE_REL` so `parents[6]` is the temp root (`test_ibucov_f_connect.py:611`). No `binding-under-review` path remains.
+
+**M3, fixed.** Rule 1 is `lane_share_node_h`: a unit's wall `/ LANES / 3600`, and a kind is the max of its units (`ibucov_f_jobs.py:95-102`, `LANES = 4` at line 19). The verdict passes that dict to `reprice` (`ibucov_f_decide.py:243-250`). Section 5's formula is only printed (`ibucov_f_decide.py:244-245`, `251-252`).
+
+**M4, fixed.** MaxRSS is keyed `step0`..`step3` (`ibucov_f_decide.py:247`). `lanes_allowed` takes the max (`ibucov_f_jobs.py:106-109`). Replacing step 0 with `130000000K` expects 3 lanes (`test_ibucov_f_connect.py:453-456`). Mutant `dc-rss-by-kind` restores the collapse.
+
+**M5, fixed.** The log append is `>> "$LOG" || refuse 7` with an explicit "submitted but the log append failed" message (`ibucov_f_connect.template.sh:140`). `test_pilot_log_append_failure_is_not_ok` chmods the log to 444. The job is already submitted; the next fence refuses an `ibucovf_` id that is not in the log (`ibucov_f_jobs.py:144-146`).
+
+**M6, fixed.** An atime move unlinks the destination before refusing (`ibucov_f_remote.py:96-98`). Digest mismatch already unlinked (`ibucov_f_remote.py:93-95`). `test_stage_catches_a_moved_atime` covers it. Mutants `rm-stage-atime-keep` and `rm-stage-atime-off` are anchored.
+
+**M7, fixed.** After every lane's `wait` returns 0, `SUMS_PY` writes `SHA256SUMS-<job>` with `O_EXCL|O_NOFOLLOW` (`ibucov_f_jobs.py:214-222`, `246-247`). Fetch asks for that name (`ibucov_f_connect.template.sh:150-156`, count 19 at line 156). `extract` requires the node list to equal the other members at those digests (`ibucov_f_decide.py:194-203`).
+
+**Earlier minors, fixed.** Stage creates with `O_EXCL|O_NOFOLLOW` (`ibucov_f_remote.py:72`). The wrapper sets `set -C` (`ibucov_f_connect.template.sh:17`); the job script does too (`ibucov_f_jobs.py:232`); the remote `sbatch` uses `set -eC` (`ibucov_f_connect.template.sh:135`). Stage does `mkdir -m 700` (`ibucov_f_connect.template.sh:96`). `--out` must resolve under the namespace, with a trailing-slash boundary (`ibucov_f_unit.py:247-249`, `276-278`). `mapfile` is gone (`ibucov_f_connect.template.sh:87`, `113-114`, `155`). Local porcelain is `st=$(git status --porcelain) || refuse` (`ibucov_f_connect.template.sh:46-47`). Fetch requires the namespace prefix and a real path, then re-checks inode, size, and mtime (`ibucov_f_remote.py:106-107`, `125-130`). Showquota allows a space before the unit (`ibucov_f_decide.py:122`). Extra families are `[a-z0-9_-]+` or the fence raises (`ibucov_f_decide.py:142-147`). `sbatch --parsable` accepts `jobid` or `jobid;cluster` and the log stores the numeric id (`ibucov_f_connect.template.sh:137-140`).
+
+## New defects
+
+**MINOR 1. A short `SHA256SUMS` write still exits 0.** `os.write` at `ibucov_f_jobs.py:222` ignores the count. `write_excl` loops and raises if a write makes no progress (`ibucov_f_unit.py:190-195`). A short write leaves a mode-0444 file, the job is `COMPLETED`, and `extract` then refuses (`ibucov_f_decide.py:202-203`). The verdict does not pass. Fix: loop as `write_excl` does, and raise on a short write so `set -e` fails the job.
+
+**MINOR 2. A blank step MaxRSS cannot tighten the lanes.** `sacct_steps` stores `float(rss or 0)` (`ibucov_f_decide.py:222-224`). `lanes_allowed` uses `max` (`ibucov_f_jobs.py:108`), so a blank step loses to any reported step. Rule 2 then packs at too many lanes and the held total can pass. All-zero still raises `ZeroDivisionError` and the verdict refuses (`ibucov_f_decide.py:300`). This is the old parser, still true after the step-key fix. Fix: refuse a blank or non-positive step MaxRSS in `sacct_steps`.
+
+**MINOR 3. Two porcelain checks treat a failed `git status` as clean.** The pre-submit check is `s=$(git -C ... status --porcelain); echo ${#s}` under `set -e` only (`ibucov_f_connect.template.sh:128-129`). On bash 3.2 a failed command substitution in an assignment does not exit, so the length is 0. The job script's `test -z "$(git status --porcelain)"` sits in an `||` list (`ibucov_f_jobs.py:236`), which also suppresses `set -e` for that substitution. The digest compare still has to match (`ibucov_f_connect.template.sh:131-133`), and the unit refuses unless both git calls return 0 and porcelain is empty (`ibucov_f_unit.py:269-274`), so a dirty tree does not reach a passing verdict. Fix: `s=$(git status --porcelain) || exit 1` in both places. The wrapper's own check already does this (`ibucov_f_connect.template.sh:46`).
+
+**MINOR 4. `chmod` failure leaves the staged copy mode 0600.** Digest and atime failures unlink (`ibucov_f_remote.py:93-98`). `os.chmod(dst, 0o444)` (`ibucov_f_remote.py:99`) is outside that cleanup. An `OSError` is refused (`ibucov_f_remote.py:155-156`) and the file stays owner-writable. The next stage stops because the namespace already exists (`ibucov_f_connect.template.sh:96`). Fix: unlink `dst` if `chmod` fails.
+
+**MINOR 5. "Idle half the job" is not the 0.0804 figure.** Amendment 3 (`IBUCOV-F-DECLARATION.md:460-461`) and the test comment (`test_ibucov_f_connect.py:431`) say the other lanes are idle half the job. The asserted value is `0.25 * 1800 / 2800 / 2` (`test_ibucov_f_connect.py:432-438`): other lanes 400+200+200+200 = 1000 s, total 2800 s, which rounds to 0.0804. The decision numbers match the code (below). Fix: describe those walls, or change the figure.
+
+`cat` of the two stage logs has no `|| refuse` (`ibucov_f_connect.template.sh:120`). `cmd_staged` refuses unless the set matches (`ibucov_f_decide.py:131-139`). Add `|| refuse 7` on the `cat`. `start_utc` / `end_utc` (`ibucov_f_connect.template.sh:66`, `164`) are records, not gates.
+
+## Amendments 3 and 4
+
+Amendment 3 is what the verdict decides, and section 5 is printed beside it (`IBUCOV-F-DECLARATION.md:416` says the amendments replace what they name).
+
+| Claim | Code |
+| --- | --- |
+| Unit rate = wall / 4 / 3600; kind = max | `ibucov_f_jobs.py:95-102`. Still `/ 4` when `lanes_allowed` is smaller. Rule 2 carries the lane cut (`ibucov_f_jobs.py:120`, `ibucov_f_decide.py:248-250`). |
+| Replica limit 0.018875 | `0.0151 * 1.25` (`ibucov_f_jobs.py:24-25`). |
+| Binding pilot, §5 replica | `950/3600 * 380/2660/2` asserted (`test_ibucov_f_connect.py:426`). About 0.018848, under 0.018875. One more job-second stays under; two more (952 s) goes over. The factor `4*950/2660 = 3800/2660` is the amendment's ≈ 1.43. |
+| Lane-share replica of that pilot | `190/4/3600` (`test_ibucov_f_connect.py:425`), under the limit. |
+| 900 s universe lane-share 0.0625 | `900/4/3600`, asserted (`test_ibucov_f_connect.py:437`), under 0.075. Verdict rc 0 while §5's universe is over (`test_ibucov_f_connect.py:439-440`). |
+| 280 s replica stops | `280/4/3600` ≈ 0.01944, asserted (`test_ibucov_f_connect.py:450`). rc 9, only `replica` over (`test_ibucov_f_connect.py:447-449`). §5's max ratio stays under 1.25 (`test_ibucov_f_connect.py:451`). |
+| Rule 2 | Unchanged: `limit_s` is `ceil(1.25 * (longest + 300) / 60) * 60` (`ibucov_f_jobs.py:52-54`). Held total is bulk limits plus the pilot charge (`ibucov_f_jobs.py:112-124`). Walls are the max per kind (`ibucov_f_decide.py:246`). |
+| Charge | `max(1, billing/256)` (`ibucov_f_jobs.py:165-168`). Unfinished uses the limit, terminal uses elapsed, times the nodes (`ibucov_f_jobs.py:210`). Pilot charge is `elapsed/3600 * job_nodes` (`ibucov_f_decide.py:242`). `billing=512` doubles 950 s (`test_ibucov_f_connect.py:458-460`). `billing=128` floors at 1; `billing=768` is 3; `xbilling=512` is 1 (`test_ibucov_f.py:757-760`). |
+
+`re2b_gate.charge` is unanchored `billing=(\d+)` and, if billing is missing and elapsed is positive, charges 256 (`2d-unfolding/re2/re2b_gate.py:40-45`). The amendment's floor of one exclusive node is what this gate implements.
+
+Amendment 4 matches the code. Laterals go through `do_stage` (`ibucov_f_remote.py:57-100`): `O_RDONLY|O_NOATIME|O_NOFOLLOW`, hash, atime check, `O_EXCL|O_NOFOLLOW` mode 0600, then `chmod 0444`. The DTN and the login node both call that helper (`ibucov_f_connect.template.sh:116-118`). There is no `dd` in the drivers. Sections 8 and 11 still say `dd iflag=noatime` (`IBUCOV-F-DECLARATION.md:298`, `354`); line 416 says those sections stay unedited and the amendment replaces them. Namespace is `/pscratch/sd/j/josephrb/ibucov-f-run1` (`config.json:131`). Products are flat in `{namespace}/out` (`ibucov_f_decide.py:270-271`, `ibucov_f_unit.py:203`). The sums file is written only after `rc == 0`, fetched with the products, and checked on the laptop (`ibucov_f_readout.py:195-214` via `pilot_check` at line 263).
+
+## Test and mutant gaps
+
+The suites were not run. Gaps, each with the fix:
+
+* No mutant or test for `SUMS_PY`'s ignored `os.write` count. The writer test calls Python directly (`test_ibucov_f_connect.py:322-336`), so a broken quote inside the sbatch would still pass the substring assert (`test_ibucov_f.py:781-783`). Run the generated script under bash, and add a short-write mutant.
+* No test that a failed `git status` in the deploy check refuses. `test_pilot_refuses_a_deploy_that_is_not_the_bound_one` covers a bad HEAD, a non-zero porcelain length, and a bad unit hash. The fake ssh returns canned text and does not record the remote command.
+* No wrapper case for a pilot state other than `COMPLETED`. The awk mutant `tp-awk-numeric` is real: the fixture includes `777.0` (`test_ibucov_f_connect.py:393`), so a numeric compare glues two `COMPLETED` lines and `[ "$st" = COMPLETED ]` fails (`ibucov_f_connect.template.sh:148-149`).
+* `rm-fetch-changed-off` deletes the whole inode/size/mtime test. The live test bumps size and mtime together (`test_fetch_catches_a_file_that_changes_while_read`). An inode-only change is untested.
+* No mutant that makes `extract` accept a one-space sums line. `extract` splits on two spaces (`ibucov_f_decide.py:198`); `verify_fetch` splits on any whitespace (`ibucov_f_readout.py:201`) and does not reject `.` or `..`. The pipeline writes the two-space form (`ibucov_f_decide.py:206`).
+* No mutant divides lane-share by `lanes_allowed` instead of 4. `jb-lane-share-sum` only replaces `max` with a sum.
+* `jb-gate-terminal-at-limit` (`mutants_ibucov_f.py:130-131`) is a prefix of the billed line. `str.replace` still fires. Anchor the whole statement.
+* `IBUCOVF_EXTRA_FAMILIES` is not tested with a shell metacharacter. Python rejects anything outside `[a-z0-9_-]+` (`ibucov_f_decide.py:145`), after sacct has already run.
+
+## What holds
+
+* Pre-submit order is gate, then the deploy check, then `sbatch` (`ibucov_f_connect.template.sh:124-136`). The check wants HEAD, porcelain length 0, and two text-mode `sha256sum` lines (two spaces). Stderr is merged into that compare (`line 130`), so a git hint refuses. Quoting of `SUMS_PY` holds: the `-c` argument is single-quoted, and the snippet has no single quote (`ibucov_f_jobs.py:215-222`, `247`).
+* `extract` refuses a path member, a duplicate, a manifest miss, a bad digest line, and a node list that is not exactly the other members (`ibucov_f_decide.py:181-203`).
+* The fetch-pilot awk compares job ids as strings (`ibucov_f_connect.template.sh:148`). The state must be exactly `COMPLETED` (line 149). A duplicate job row fails that test.
+* The wrapper is bash 3.2 syntax: no `mapfile`, no `readarray`, no associative arrays, and the `=~` patterns have no backslashes (`ibucov_f_connect.template.sh:20`, `54`, `137`). It does not use `set -e`. The science gates use `|| refuse` or a following check that refuses: pins, HEAD, porcelain, fetch, merge-base, log, namespace, cert, mkdir, code.txt, sacct, squeue, fence, path list, quota, deploy, both stage plans, both stage ssh calls, staged decide, submit, deploy check, pilot sbatch, sbatch, the job-id regex, the log append, jobid.txt, fetch sacct, state, the 19 names, fetch, `FETCH-DONE`, and the verdict.
+* `do_fetch` calls `flags()` before the prefix check (`ibucov_f_remote.py:105-107`). A host without `O_NOATIME` still refuses (`ibucov_f_remote.py:155`).
+* The printed section 5 formula is `elapsed/3600` with no billing multiplier (`ibucov_f_decide.py:244-245`), which is the amendment's one-node arithmetic. Billing is applied to the pilot charge and the gate.

@@ -1,0 +1,240 @@
+test_extra_families (__main__.Decide.test_extra_families) ... ok
+test_fence_and_submit (__main__.Decide.test_fence_and_submit) ... ok
+test_inputs_and_plan (__main__.Decide.test_inputs_and_plan) ... ok
+test_node_sums_writer_refuses_an_existing_file_or_a_link (__main__.Decide.test_node_sums_writer_refuses_an_existing_file_or_a_link) ... ok
+test_pilot_sbatch (__main__.Decide.test_pilot_sbatch) ... ok
+test_purge (__main__.Decide.test_purge) ... families: cov2d,t2a,rpd,precharge_c,geanttw_,oofvc_,covfix_,ibuchi_,ptmc_,rdx_,center2d,c2dnoise_
+GO: fence clear
+families: cov2d,t2a,rpd,precharge_c,geanttw_,oofvc_,covfix_,ibuchi_,ptmc_,rdx_,center2d,c2dnoise_,newfam_,other_
+FENCE 9|newfam_a|RUNNING|5|
+REFUSED: 1 fenced row(s)
+{"pass": false, "fence": ["9|newfam_a|RUNNING|5|"]}
+REFUSED: fence or gate
+REFUSED: ValueError: IBUCOVF_EXTRA_FAMILIES ['bad fam'] is not comma-separated [a-z0-9_-]+ names
+families: cov2d,t2a,rpd,precharge_c,geanttw_,oofvc_,covfix_,ibuchi_,ptmc_,rdx_,center2d,c2dnoise_
+GO: fence clear
+families: cov2d,t2a,rpd,precharge_c,geanttw_,oofvc_,covfix_,ibuchi_,ptmc_,rdx_,center2d,c2dnoise_
+FENCE 9|covfix_a|RUNNING|5|
+REFUSED: 1 fenced row(s)
+families: cov2d,t2a,rpd,precharge_c,geanttw_,oofvc_,covfix_,ibuchi_,ptmc_,rdx_,center2d,c2dnoise_
+FENCE 701|ibucovf_x|PENDING|0|
+REFUSED: 1 fenced row(s)
+{"pass": true, "gate": {"used_node_h": 0.75, "cap": 56.4, "pass": true}}
+GO: fence clear and gate within the cap
+{"pass": false, "gate": {"used_node_h": 60.25, "cap": 56.4, "pass": false}}
+REFUSED: fence or gate
+{"pass": false, "fence": ["702|ibucovf_y|RUNNING|5|"]}
+REFUSED: fence or gate
+{"pass": true, "gate": {"used_node_h": 56.25, "cap": 56.4, "pass": true}}
+GO: fence clear and gate within the cap
+{"pass": false, "gate": {"used_node_h": 56.5, "cap": 56.4, "pass": false}}
+REFUSED: fence or gate
+REFUSED: DEPLOY_HEAD must be a full 40-hex commit
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root	atime 2026-11-13	window-end 2027-01-08
+GO: 19 inputs present at their recorded sizes
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root	atime 2026-11-13	window-end 2027-01-08
+REFUSED: missing, not a regular file, a wrong size, or an unexpected path: ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root']
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root	atime 2026-11-13	window-end 2027-01-08
+REFUSED: missing, not a regular file, a wrong size, or an unexpected path: ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root']
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root	atime 2026-11-13	window-end 2027-01-08
+ok
+test_quota (__main__.Decide.test_quota) ... ok
+test_staged (__main__.Decide.test_staged) ... ok
+test_the_job_scripts_sums_line_runs_under_bash (__main__.Decide.test_the_job_scripts_sums_line_runs_under_bash) ... ok
+test_usage (__main__.Decide.test_usage) ... REFUSED: missing, not a regular file, a wrong size, or an unexpected path: ['/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root', '/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root', '/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root', '/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root', '/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so', '/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz', '/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root', '/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root']
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root	atime 2026-11-13	window-end 2027-01-08
+REFUSED: missing, not a regular file, a wrong size, or an unexpected path: ['/pscratch/x']
+pscratch 16.00 TiB of 20.00 TiB; staging 0.492 TiB; after 82.5%
+GO: after staging 82.5% <= 90%
+pscratch 17.70 TiB of 20.00 TiB; staging 0.492 TiB; after 91.0%
+REFUSED: after staging 91.0% > 90%
+REFUSED: showquota has no single pscratch row
+pscratch 16.00 TiB of 20.00 TiB; staging 0.492 TiB; after 82.5%
+GO: after staging 82.5% <= 90%
+GO: 17 copies staged at their digests
+REFUSED: staged set differs: [('/pscratch/sd/j/josephrb/ibucov-f-test/stage/data_5721000.root', '82c33320ceb9ce96967850148f97cbf873654609f0f8e1ac31b1491d5dd72eee')]
+REFUSED: staged set differs: [('/pscratch/sd/j/josephrb/ibucov-f-test/stage/laterals/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root', '0000000000000000000000000000000000000000000000000000000000000000'), ('/pscratch/sd/j/josephrb/ibucov-f-test/stage/laterals/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root', '38b9fc307eabd864cd0fd663679b51fb2e6d064672410af6b3cf8b0a7e161ed5')]
+REFUSED: unexpected line 'junk'
+REFUSED: unexpected line 'NOTE\t/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root\t/pscratch/sd/j/josephrb/ibucov-f-test/stage/laterals/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root\t38b9fc307eabd864cd0fd663679b51fb2e6d064672410af6b3cf8b0a7e161ed5\t1'
+ok
+test_build (__main__.MakeConfig.test_build) ... ok
+test_cross_checks_refuse (__main__.MakeConfig.test_cross_checks_refuse) ... ok
+test_refusals (__main__.MakeConfig.test_refusals) ... ok
+test_rep_count_refuses (__main__.MakeConfig.test_rep_count_refuses) ... ok
+test_a_blank_step_maxrss_refuses (__main__.PilotVerdict.test_a_blank_step_maxrss_refuses) ... ok
+test_bad_sacct_refuses (__main__.PilotVerdict.test_bad_sacct_refuses) ... ok
+test_extract_refuses_a_digest_mismatch (__main__.PilotVerdict.test_extract_refuses_a_digest_mismatch) ... ok
+test_extract_refuses_a_path_member (__main__.PilotVerdict.test_extract_refuses_a_path_member) ... ok
+test_good_pilot_goes (__main__.PilotVerdict.test_good_pilot_goes) ... ok
+test_node_sums_must_match (__main__.PilotVerdict.test_node_sums_must_match) ... ok
+test_nullu_failure_stops (__main__.PilotVerdict.test_nullu_failure_stops) ... ok
+test_pilot_charge_is_billed (__main__.PilotVerdict.test_pilot_charge_is_billed) ... ok
+test_pilot_verdict_is_thread_env_independent (__main__.PilotVerdict.test_pilot_verdict_is_thread_env_independent) ... ok
+test_rule1_lane_share_passes_where_the_declared_formula_stops (__main__.PilotVerdict.test_rule1_lane_share_passes_where_the_declared_formula_stops) ... ok
+test_rule1_lane_share_stops_where_the_declared_formula_passes (__main__.PilotVerdict.test_rule1_lane_share_stops_where_the_declared_formula_passes) ... ok
+test_slow_universe_stops (__main__.PilotVerdict.test_slow_universe_stops) ... ok
+test_the_worst_step_decides_the_lanes (__main__.PilotVerdict.test_the_worst_step_decides_the_lanes) ... ok
+test_fetch (__main__.Remote.test_fetch) ... ok
+test_fetch_catches_a_file_that_changes_while_read (__main__.Remote.test_fetch_catches_a_file_that_changes_while_read) ... ok
+test_fetch_catches_a_moved_atime (__main__.Remote.test_fetch_catches_a_moved_atime) ... ok
+test_fetch_outside_the_namespace_refuses (__main__.Remote.test_fetch_outside_the_namespace_refuses) ... ok
+test_no_o_noatime_refuses (__main__.Remote.test_no_o_noatime_refuses) ... ok
+test_stage_a_directory_refuses (__main__.Remote.test_stage_a_directory_refuses) ... ok
+test_stage_catches_a_moved_atime (__main__.Remote.test_stage_catches_a_moved_atime) ... ok
+test_stage_copies_at_digest (__main__.Remote.test_stage_copies_at_digest) ... ok
+test_stage_refusals (__main__.Remote.test_stage_refusals) ... ok
+test_stage_removes_the_copy_when_chmod_fails (__main__.Remote.test_stage_removes_the_copy_when_chmod_fails) ... ok
+test_stat (__main__.Remote.test_stat) ... ok
+ibucov_f_connect.sh sha256 00bca81d14ac7dc9506d895529568c42fa1db235ef7ac2536e1d72038cb04019
+test_a_failing_ssh_keygen_refuses_even_with_a_valid_line (__main__.Wrapper.test_a_failing_ssh_keygen_refuses_even_with_a_valid_line) ... ok
+test_a_log_that_is_not_a_writable_file_refuses (__main__.Wrapper.test_a_log_that_is_not_a_writable_file_refuses) ... ok
+test_check_only_passes_local_gates_and_never_connects (__main__.Wrapper.test_check_only_passes_local_gates_and_never_connects) ... ok
+test_dirty_checkout_refuses (__main__.Wrapper.test_dirty_checkout_refuses) ... ok
+test_fetch_pilot_reads_the_node_sums (__main__.Wrapper.test_fetch_pilot_reads_the_node_sums) ... ok
+test_fetch_pilot_refuses_a_pilot_that_did_not_complete (__main__.Wrapper.test_fetch_pilot_refuses_a_pilot_that_did_not_complete) ... ok
+test_gen_refuses_a_bad_template (__main__.Wrapper.test_gen_refuses_a_bad_template) ... ok
+test_m_on_origin_but_not_head_refuses (__main__.Wrapper.test_m_on_origin_but_not_head_refuses) ... ok
+test_pilot_log_append_failure_is_not_ok (__main__.Wrapper.test_pilot_log_append_failure_is_not_ok) ... ok
+test_pilot_refuses_a_deploy_that_is_not_the_bound_one (__main__.Wrapper.test_pilot_refuses_a_deploy_that_is_not_the_bound_one) ... ok
+test_pilot_submits_and_logs_the_cluster_form (__main__.Wrapper.test_pilot_submits_and_logs_the_cluster_form) ... ok
+test_pilot_unreadable_job_id_refuses (__main__.Wrapper.test_pilot_unreadable_job_id_refuses) ... ok
+test_tampered_helper_or_config_refuses (__main__.Wrapper.test_tampered_helper_or_config_refuses) ... ok
+test_usage (__main__.Wrapper.test_usage) ... ok
+test_wrong_m_refuses (__main__.Wrapper.test_wrong_m_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 11.313s
+
+OK
+IBUCOV-F local decisions for the connect driver (laptop only; reads only the files the driver fetched and the
+committed config). Every subcommand fails closed: rc 0 means "go", 9 means "refuse" (reason on stdout), 2 usage.
+
+  fence SACCT SQUEUE LOG                 ibucov_f_jobs.fence (foreign fenced families; unlogged ibucovf_ ids)
+                                         (fence and submit add IBUCOVF_EXTRA_FAMILIES, comma-separated, to the bound
+                                         families: it can only fence more)
+  purge CONFIG STAT_TSV                  every declared input present as a regular file, sizes as recorded; prints
+                                         each input's last atime and the end of an 8-week window from it
+  quota CONFIG STAT_TSV SHOWQUOTA        pscratch use after staging (the staged sources' sizes) <= 90 %
+  staged CONFIG STAGE_OUT                every declared staging copy STAGED at its declared digest, nothing else
+  submit SACCT SQUEUE LOG NEXT_LIMIT_S   ibucov_f_jobs.submit_ok (the fence, then the gate against the cap)
+  pilot-verdict CONFIG TAR SACCT JOBID DEPLOY_HEAD DIR
+                                         extract the fetched tar (plain names, MANIFEST digests, every product at the
+                                         node's SHA256SUMS-JOBID digest and nothing else), write SHA256SUMS from it, run
+                                         ibucov_f_readout.pilot_check and the reprice rule: rule 1 on amendment 3's
+                                         lane-share rate (the declared share formula printed beside it), rule 2 on the
+                                         walls at the lanes the worst step's MaxRSS allows plus the pilot's billed charge,
+                                         rule 3 the pilot controls; GO only if no rule stops
+  pilot-sbatch CONFIG DEPLOY_HEAD        the pilot's job script (ibucov_f_jobs.sbatch, pilot lanes, 00:30:00), with
+                                         IBUCOVF_PYTHON set to the root_6_28 python IBUB's job uses
+
+IBUCOV-F local decisions for the connect driver (laptop only; reads only the files the driver fetched and the
+committed config). Every subcommand fails closed: rc 0 means "go", 9 means "refuse" (reason on stdout), 2 usage.
+
+  fence SACCT SQUEUE LOG                 ibucov_f_jobs.fence (foreign fenced families; unlogged ibucovf_ ids)
+                                         (fence and submit add IBUCOVF_EXTRA_FAMILIES, comma-separated, to the bound
+                                         families: it can only fence more)
+  purge CONFIG STAT_TSV                  every declared input present as a regular file, sizes as recorded; prints
+                                         each input's last atime and the end of an 8-week window from it
+  quota CONFIG STAT_TSV SHOWQUOTA        pscratch use after staging (the staged sources' sizes) <= 90 %
+  staged CONFIG STAGE_OUT                every declared staging copy STAGED at its declared digest, nothing else
+  submit SACCT SQUEUE LOG NEXT_LIMIT_S   ibucov_f_jobs.submit_ok (the fence, then the gate against the cap)
+  pilot-verdict CONFIG TAR SACCT JOBID DEPLOY_HEAD DIR
+                                         extract the fetched tar (plain names, MANIFEST digests, every product at the
+                                         node's SHA256SUMS-JOBID digest and nothing else), write SHA256SUMS from it, run
+                                         ibucov_f_readout.pilot_check and the reprice rule: rule 1 on amendment 3's
+                                         lane-share rate (the declared share formula printed beside it), rule 2 on the
+                                         walls at the lanes the worst step's MaxRSS allows plus the pilot's billed charge,
+                                         rule 3 the pilot controls; GO only if no rule stops
+  pilot-sbatch CONFIG DEPLOY_HEAD        the pilot's job script (ibucov_f_jobs.sbatch, pilot lanes, 00:30:00), with
+                                         IBUCOVF_PYTHON set to the root_6_28 python IBUB's job uses
+
+REFUSED: FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt5yeokbk/docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partb_readout/preflight/inputs.stat'

@@ -1,10 +1,12 @@
 """Mutation runner for IBUCOV-F: each mutant edits one exact text of one source in a temp-dir copy (never the files in
 place) and must make test_ibucov_f.py fail (run with -f, fastest classes first).
 Exit 0 iff the baseline passes and every mutant is killed; 9 if the baseline fails; 8 if a mutant's text does not occur
-exactly once; 1 if any mutant survives or a source changed.
+exactly once; 7 if the test file's TestCase classes are not exactly CLASSES (a class the runner does not name would be
+skipped silently); 1 if any mutant survives or a source changed.
 
 run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python3 -I -B mutants_ibucov_f.py
 """
+import ast
 import hashlib
 import os
 import shutil
@@ -127,29 +129,54 @@ MUTANTS = [
     ("jb-squeue-foreign-free", J, "        elif name.startswith(families):\n            bad.append(ln.strip())\n    return bad",
      "        elif False:\n            bad.append(ln.strip())\n    return bad"),
     ("jb-cancelled-by", J, '    return s in TERMINAL or s == "CANCELLED" or s.startswith("CANCELLED ")', '    return s in TERMINAL or s == "CANCELLED"'),
-    ("jb-gate-terminal-at-limit", J, '        used += (a["elapsed_s"] if terminal(a["state"]) else a["limit_s"]) / 3600',
-     '        used += a["elapsed_s"] / 3600'),
+    ("jb-gate-terminal-at-limit", J, '        used += (a["elapsed_s"] if terminal(a["state"]) else a["limit_s"]) / 3600 * max(1.0, a.get("nodes", 1.0))',
+     '        used += a["elapsed_s"] / 3600 * max(1.0, a.get("nodes", 1.0))'),
     ("jb-sbatch-family", J, "    if not job_name.startswith(FAMILY):", "    if False:"),
     ("jb-fenced-c2dnoise", J, '"center2d", "c2dnoise_")', '"center2d",)'),
     ("jb-reprice-rule3-off", J, '            "stop": bool(over) or held > CAP_NODE_H or not pilot_controls_pass}',
      '            "stop": bool(over) or held > CAP_NODE_H}'),
     ("jb-reprice-kinds-off", J, '    if set(measured_node_h) != set(UPPER) or set(measured_wall_s) != set(UPPER):', '    if False:'),
     ("jb-attempts-unknown-ok", J, '        if p[0] not in log:\n            raise ValueError', '        if False:\n            raise ValueError'),
-    ("jb-attempts-missing-unpriced", J, '    out += [{"state": "PENDING", "limit_s": lim, "elapsed_s": 0} for jid, lim in log.items() if jid not in seen]',
+    ("jb-attempts-missing-unpriced", J, '    out += [{"state": "PENDING", "limit_s": lim, "elapsed_s": 0, "nodes": 1.0} for jid, lim in log.items() if jid not in seen]',
      '    pass'),
     ("jb-submit-no-fence", J, '    if bad:\n        return {"pass": False, "fence": bad}', '    if False:\n        return {"pass": False, "fence": bad}'),
     ("jb-sbatch-no-deploy-check", J, """             f'test "$(git rev-parse HEAD)" = "{deploy}" || {{ echo "[ibucovf] deploy is not {deploy}"; exit 3; }}',""", ''),
-    ("jb-sbatch-last-wait", J, """    lines += ["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', "exit $rc", ""]""", '    lines += ["wait", ""]'),
+    ("jb-sbatch-last-wait", J, """    lines += ["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', '[ "$rc" = 0 ] || exit 1',""",
+     """    lines += ["rc=0", 'wait', 'true',"""),
+    ("jb-lane-share-sum", J, "        out[k] = max(out.get(k, 0.0), float(s) / LANES / 3600)", "        out[k] = out.get(k, 0.0) + float(s) / LANES / 3600"),
+    ("jb-billing-floor-off", J, "    return max(1.0, int(m[1]) / 256) if m else 1.0", "    return int(m[1]) / 256 if m else 1.0"),
+    ("jb-billing-anchor-off", J, 'r"(?:^|,)billing=(\\d+)(?:,|$)"', 'r"billing=(\\d+)"'),
+    ("jb-gate-unbilled", J, ' * max(1.0, a.get("nodes", 1.0))', ''),
+    ("jb-submit-families-dropped", J, "    bad = fence(sacct_lines, squeue_lines, set(log), families)", "    bad = fence(sacct_lines, squeue_lines, set(log))"),
+    ("jb-attempts-nodes-dropped", J, '"elapsed_s": int(p[3]), "nodes": billing_nodes(p[4])}', '"elapsed_s": int(p[3])}'),
+    ("un-out-ns-free", U, '    return str(out.resolve()).startswith(ns.rstrip("/") + "/")', '    return True'),
+    ("un-out-ns-prefix", U, '    return str(out.resolve()).startswith(ns.rstrip("/") + "/")', '    return str(out.resolve()).startswith(ns.rstrip("/"))'),
     ("jb-lanes-allowed", J, '    return max(1, min(LANES, int(headroom * node_mem_kb // worst)))', '    return LANES'),
 ]
+
+
+CLASSES = ("Core", "NeverReached", "Unit", "Jobs", "Readout", "OFSide", "Orchestration")   # fastest first
+
+
+def test_classes(path: str) -> set:
+    """Every unittest.TestCase subclass the file defines, directly or through another class it defines (by ast)."""
+    with open(path) as fh:
+        tree = ast.parse(fh.read())
+    bases = {n.name: {b.attr if isinstance(b, ast.Attribute) else getattr(b, "id", None) for b in n.bases}
+             for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+    out, grew = set(), True
+    while grew:
+        new = {c for c, bs in bases.items() if c not in out and ("TestCase" in bs or bs & out)}
+        out |= new
+        grew = bool(new)
+    return out
 
 
 def suite(d: str) -> int:
     env = {k: v for k, v in os.environ.items() if not k.endswith("_NUM_THREADS") and k != "VECLIB_MAXIMUM_THREADS"}
     env.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
     env["IBUCOVF_REPO"] = os.environ.get("IBUCOVF_REPO") or os.path.abspath(os.path.join(HERE, *[".."] * 7))
-    cmd = [sys.executable, "-I", "-B", "-W", "ignore", "test_ibucov_f.py", "-f", "Core", "NeverReached", "Unit", "Jobs",
-           "Readout", "OFSide", "Orchestration"]
+    cmd = [sys.executable, "-I", "-B", "-W", "ignore", "test_ibucov_f.py", "-f", *CLASSES]
     return subprocess.run(cmd, cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
 
 
@@ -169,6 +196,10 @@ def digests() -> dict:
 
 
 def main() -> int:
+    defined = test_classes(os.path.join(HERE, "test_ibucov_f.py"))
+    if defined != set(CLASSES):
+        print(f"CLASS-LIST: test_ibucov_f.py defines {sorted(defined)}; the runner names {sorted(CLASSES)}")
+        return 7
     before = digests()
     print("sources: " + "; ".join(f"{f} {h}" for f, h in before.items()))
     srcs = {}

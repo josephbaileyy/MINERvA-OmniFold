@@ -1,0 +1,80 @@
+I'll review only the launch-driver tree in this working directory: the connect scripts, remote and decide code, config, tests, the declaration, and the center2d precedent.
+
+The pilot can be submitted and reported OK, then fail its own deploy check. The verdict can also GO on a low memory reading, and it can STOP a pilot that is inside the declared rates. Nothing here was executed.
+
+## BLOCKER
+
+**1. The job that `pilot` submits is not the unit under review, and this config cannot start either unit.** `sbatch` runs the parent-path unit (`ibucov_f_jobs.py:196-202`). That file still requires `cfg["deploy_head"]` (`ibucov_f_unit.py:263-266`). `make_config.py` never writes that key (`make_config.py:94-113`); `config.json` has none, and the suite asserts that (`test_ibucov_f_connect.py:387`). `KeyError` kills the job after `sbatch`. The binding unit instead requires a clean `git rev-parse HEAD` equal to `IBUCOVF_DEPLOY` (`binding-under-review/ibucov_f_unit.py:264-268`), but `config.json:24` pins `code_sha256` of the parent unit, and the digest check runs first (`binding-under-review/ibucov_f_unit.py:259-262`). `pilot` still appends the log and exits 0 once `sbatch --parsable` returns digits (`ibucov_f_connect.template.sh:116-120`, `141`).
+
+Fix: put the binding unit at `ibu-coverage-f-20261128/ibucov_f_unit.py` in commit M, rebuild `config.json` so `code_sha256` is that blob, and refuse in `pilot` unless the deploy's unit digest matches before `sbatch`.
+
+**2. `pilot-verdict` cannot GO from this directory.** `bands_and_laterals` inserts `HERE.parents[6]/2d-unfolding/cov2d` (`ibucov_f_decide.py:230-233`). From `binding-under-review/` that parent is `docs/`, so `import cov2d` fails, the handler returns 9 (`ibucov_f_decide.py:270-271`), and rule 2 never runs. The same index is correct in `ibucov_f_jobs.py:222` only because that file sits one level higher. The suite imports `ibucov_f_jobs.py`, `ibucov_f_readout.py`, and `ibucov_f_core.py` from the binding directory (`test_ibucov_f_connect.py:22-39`, `457-459`; `mutants_ibucov_f_connect.py:17-18`). Those modules are only in the parent directory, so the suite does not load. `find_repo` also requires a sibling `nd-unfolding` (`test_ibucov_f_connect.py:31`), which this tree does not have, and the mutant fallback is seven `..` (`mutants_ibucov_f_connect.py:80`), which is `docs/`, not the repo root.
+
+Fix: keep the drivers in `ibu-coverage-f-20261128/` next to `ibucov_f_jobs.py`, and point `IBUCOVF_REPO` at the repo root. If `decide.py` stays in `binding-under-review/`, use `parents[7]`.
+
+## MAJOR
+
+**3. Rule 1 inflates node-h whenever lanes are unequal, and can false-STOP.** §5 defines node-h per unit as exclusive node-hours times that kind's share of summed unit lane-seconds, divided by the count, and says units of one kind share a lane so co-location does not inflate the share (`IBUCOV-F-DECLARATION.md:237-239`). The pilot does not do that: two universe units are on two lanes, and lane 4 mixes central and replica (`ibucov_f_jobs.py:45-48`). `cmd_pilot_verdict` sums meta `seconds` by kind across lanes, then calls `per_unit_node_h` (`ibucov_f_decide.py:209-217`, `ibucov_f_jobs.py:86-91`). Sacct step elapsed is parsed and then ignored (`ibucov_f_decide.py:182-198`, `219`).
+
+Parallel lanes make `sum(unit seconds) ≤ 4 × job elapsed`, with equality only when every lane is busy for the whole job. The ratio `4 × job_elapsed / sum(unit seconds)` is therefore ≥ 1, and every kind's rate is scaled by it. Idle time on short lanes is billed to everyone, and the two universe lanes are added as if they were sequential.
+
+A pilot that should pass rule 1: universes 900 s and 900 s (true rate `900/3600/4 = 0.0625`, under `1.25 × 0.06 = 0.075`), lateral 400 s, central 200 s, replicas 200 s and 200 s, job elapsed 900 s. The code reports universe `0.25 × 1800/2800 / 2 = 0.0804` and stops. The checked-in "good" fixture is the same formula: replicas at 190 s, job elapsed 950 s (`test_ibucov_f_connect.py:285`, `306-309`) give `0.01885` against a cap of `0.018875`. It asserts only rc 0 (`test_ibucov_f_connect.py:330-333`). Two more seconds of sacct elapsed, with the same walls, crosses the cap. `test_slow_universe_stops` uses 5000 s (`test_ibucov_f_connect.py:343-348`), which also fails the true `wall/4` rate, so it does not pin the definition.
+
+Use this instead. It matches §9, where `0.0151` is 217 s at 4 per node:
+
+```text
+for each lane:
+    step_h = sacct_step_elapsed_s / 3600 / 4
+    split step_h across that lane's units by their meta seconds
+per kind = mean of its units
+```
+
+A one-unit lane is `step_elapsed/3600/4`. Lane 4 is split by seconds, so co-location is not double-charged. The two universe steps are not added together. Rule 2 already prices idle hold through `limit_of` on the longest lane (`ibucov_f_jobs.py:51-53`, `100-112`).
+
+**4. Rule 2 can false-GO because the two universe MaxRSS samples collapse.** `rss` is a dict keyed by kind, and lanes 0 and 1 are both `universe`, so step 0 is dropped (`ibucov_f_decide.py:219-220`). `lanes_allowed` uses `max` of what remains (`ibucov_f_jobs.py:94-97`) and `reprice` packs the bulk at that lane count (`ibucov_f_jobs.py:108-112`). A larger MaRES step than the NormDISCC step raises the lane count, cuts the job count, and lowers `held_node_h`. The verdict then prints GO (`ibucov_f_decide.py:225-227`). The fixture's step 0 is the smaller one (`20000000K` vs `21000000K`, `test_ibucov_f_connect.py:307-308`), so the suite never sees it.
+
+Fix: `worst = max(step["maxrss_kb"] for step in steps)`, ignore the kind label.
+
+**5. `pilot` can print OK when the submission log was not updated.** There is no `set -e` and no `pipefail` (`ibucov_f_connect.template.sh:14`). After a successful `sbatch`, the log append and `jobid.txt` are unchecked (`ibucov_f_connect.template.sh:119-120`), then the script always prints OK (`141`). `touch "$LOG" … || true` (`71`) hides an unwritable log. The next connect's fence will refuse the unlogged live `ibucovf_` row (`ibucov_f_jobs.py:132-134`), but this connect has already said OK and the job is running.
+
+Fix: `|| refuse` on the append. If it fails, exit 7 and print the job id. Do not print OK.
+
+**6. An atime failure leaves the copy in place.** On a digest miss the destination is unlinked (`ibucov_f_remote.py:92-94`). On an atime miss it returns 9 without `unlink` (`95-96`), despite the contract at `ibucov_f_remote.py:14`. The file stays mode `0600` (`chmod` is only after the check). The next `O_EXCL` open refuses (`71-74`), and `stage` will not recreate the namespace because `test ! -e '$NS'` (`ibucov_f_connect.template.sh:88`). `test_stage_catches_a_moved_atime` checks the message only (`test_ibucov_f_connect.py:134-140`). The digest test does check that nothing is left (`101-106`).
+
+Fix: `unlink` the destination before returning, same as the digest path.
+
+**7. The pilot fetch never reads a node `SHA256SUMS`.** §6 says each job writes one; §7 says the fetch reads it (`IBUCOV-F-DECLARATION.md:255`, `261-262`). `fetch-pilot` asks only for `.done`, `.npz`, and `.root` (`ibucov_f_connect.template.sh:129-133`). `extract` writes `SHA256SUMS` locally from the tar manifest (`ibucov_f_decide.py:178`), so `verify_fetch` checks the stream against itself. `read_unit` still checks the `.done` digests (`ibucov_f_readout.py:229-234`), which is the real node record. The sbatch never writes `SHA256SUMS` (`ibucov_f_jobs.py:205-212`).
+
+Fix: after the lanes, write `SHA256SUMS` on the node with `O_EXCL|O_NOFOLLOW`, fetch that file, and verify the tar against it.
+
+## MINOR
+
+**8. Remote shell writes are not `O_NOFOLLOW`.** `stage` and `fetch` are (`ibucov_f_remote.py:32-36`, `71`). The pilot script is `cat > "$NS/jobs/…" ` after `test ! -e` (`ibucov_f_connect.template.sh:116`). `test -e` is false for a dangling symlink, and `cat >` follows it. Lane logs use `>` with no `noclobber` (`ibucov_f_jobs.py:198-211`). IBUB sets `noclobber` for this reason (`ibub_job.sbatch:47-51`) and `mkdir` is not `-m 700` (`template.sh:88`). The unit writes products with `O_EXCL|O_NOFOLLOW` (`binding-under-review/ibucov_f_unit.py:187-188`) but does not require `--out` to sit under the namespace (`273`).
+
+Fix: write the sbatch and the lane logs through the remote helper's exclusive `O_NOFOLLOW` create, `mkdir -m 700`, and refuse an `--out` whose realpath is outside the namespace.
+
+**9. Laterals are not `dd iflag=noatime`.** §11 names that command (`IBUCOV-F-DECLARATION.md:354-356`). The DTN path uses the same Python copier as the login node (`template.sh:100-108`, `ibucov_f_remote.py:69`). Flags are `O_RDONLY|O_NOATIME|O_NOFOLLOW`, which is the right protection. Say so in the declaration, or call `dd`.
+
+**10. Other shell and fence nits, all fail-closed or house-equivalent.**
+
+- `mapfile` does not see the Python status (`template.sh:77-80`, `95-104`). An empty plan makes `stage` return 9 (`ibucov_f_remote.py:143-144`).
+- `git status --porcelain` failure looks like a clean tree (`template.sh:43`), because there is no `set -e`. `rev-parse` still has to match M (`42`).
+- `fetch` does not require the directory to be under `ibucov-f-` (`ibucov_f_remote.py:102-108`). `stage` does (`57-65`). The wrapper passes `'$NS/out'` (`template.sh:133`). It also does not re-check inode, size, and mtime the way `center2d_fetch_remote.py:92-97` does.
+- `showquota` parsing rejects a space between number and unit (`ibucov_f_decide.py:116-118`). `cov2d.headroom_problem` allows it (`cov2d.py:275`). A spaced row STOPs. It does not pass.
+- Families match §10, including `ibucovf_` and `c2dnoise_` (`ibucov_f_jobs.py:17`, `25-26`, `120-149`). There is no parameter for a family the director adds later (`IBUCOV-F-DECLARATION.md:335-336`). Center2d passes the list in (`center2d_fetch.sh:29`).
+- `sbatch --parsable` as `jobid;cluster` fails `^[0-9]+$` (`template.sh:118`) and does not log a bad id.
+- Namespace in `config.json:131` is `ibucov-f-run1`. §6 says `ibucov-f-<UTC date>` (`IBUCOV-F-DECLARATION.md:254`). The regex allows both (`make_config.py:53-54`).
+
+## What holds
+
+Pins, cert, `mkdir` of a new `OUT_DIR`, and the fence run before any ssh that is not `--check-only` (`template.sh:37-72`). Purge is `lstat` only (`ibucov_f_remote.py:39-47`). Staging writes only under `/pscratch/sd/j/josephrb/ibucov-f-` with `O_EXCL` (`ibucov_f_remote.py:24`, `56-74`). The plan is the 10 CFS laterals plus the seven login copies, and `$UNI` is not copied (`ibucov_f_decide.py:70-81`; the test counts 17 and asserts UNI is absent, `test_ibucov_f_connect.py:205-212`). Digests and paths in `config.json` match the §8 prefixes. Quota is 90% before the clone (`template.sh:86-88`, `ibucov_f_decide.py:31`, `109-122`). The pilot is six G18 units, `ibucovf_pilot`, `00:30:00` (`ibucov_f_jobs.py:22`, `45-48`; `ibucov_f_readout.py:255-256`). The cap is 56.4, unfinished attempts at their limit, and rule 3 is the pilot controls (`ibucov_f_jobs.py:21`, `100-112`, `174-189`). Universe ROOT reads are limited to the staging root plus the literal `$UNI` (`binding-under-review/ibucov_f_unit.py:107-112`, `215`). Originals other than `$UNI` are opened with `O_NOATIME` at copy time. `re2_driver.file_sha256` plain-opens the staged map during a universe unit (`re2_driver.py:1404-1408`, `1444`), which is the campaign copy.
+
+## Tests and mutants
+
+The connect suite never loads in this tree (finding 2), so none of its kills are evidence here. Gaps once it runs:
+
+- No assertion on the numeric node-h, and no mutant of `per_unit_node_h`. `jb-reprice-factor` is in the parent campaign (`mutants_ibucov_f.py:122`), which does not exercise unequal lanes.
+- No case where step 0 MaxRSS is the worst step.
+- `test_stage_catches_a_moved_atime` does not require the destination to be gone. `rm-stage-keep-bad` only deletes the digest-path `unlink` (`mutants_ibucov_f_connect.py:30`).
+- No mutant and no test for a failed log append, missing `set -e`, or `cat >` on a dangling symlink. Wrapper coverage stops at `--check-only` (`test_ibucov_f_connect.py:539-549`).
+- Connect mutants never edit `ibucov_f_jobs.py`. `c2dnoise_` is killed only in the parent campaign (`mutants_ibucov_f.py:133`).
