@@ -5,7 +5,7 @@
 # ptmc_remote.sh. On the remote host it is staged in a private mktemp file in /dev/shm whose sha256 must equal the
 # approved one, or the host deletes it and exits 8 before anything runs. Each mode needs its own GO. Every local gate
 # fails closed (exit 9, or 8 for the sha).
-# Usage: bash ptmc_launch.sh setup|prestage|pilot|post-pilot|replicas|post <new empty session dir> <loginNN>
+# Usage: bash ptmc_launch.sh setup|prestage|pilot|post-pilot|replicas|post|retool <new empty session dir> <loginNN>
 #        bash ptmc_launch.sh stage <new empty session dir> dtn01
 #        bash ptmc_launch.sh fetch <new empty dir>     (post.tar.gz, d4.tar.gz and post's tars.sha256 by scp; each tar's
 #                                                       local sha256 must equal the remote one; no remote script)
@@ -19,7 +19,7 @@ ls_f=$(ls -A "$F") || { echo "STOP: ls of $F failed"; exit 9; }
 [ -z "$ls_f" ] || { echo "STOP: $F is not a new empty directory"; exit 9; }
 S="$HERE/ptmc_remote.sh"; SHA=__REMOTE_SHA256__
 case "$MODE" in
-  setup|prestage|pilot|post-pilot|replicas|post)
+  setup|prestage|pilot|post-pilot|replicas|post|retool)
     case "$NODE" in login[0-9][0-9]) ;; *) echo "STOP: '$NODE' is not a login node name"; exit 9;; esac ;;
   stage)
     [ "$NODE" = dtn01 ] || { echo "STOP: stage runs on dtn01, not '$NODE'"; exit 9; } ;;

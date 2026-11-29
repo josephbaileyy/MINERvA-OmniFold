@@ -658,7 +658,7 @@ REGRADE_VF_CLAIMS = (
      lambda d, s: regrade_vf_ok(d) and 0.62 <= rvf_fall(d, "ar23") <= 0.71 and 0.45 <= rvf_fall(d, "g18") <= 0.58
      and rvf_before_is_crep0(d, s)),
     ("REGRADE-VF: circular by construction (declaration sec. 5: same draws; cannot show coverage of C_rep)",
-     "sec5_multidim.tex", "Because the inflation was chosen using these same tunes, this is a consistency check rather than an independent coverage test.",
+     "sec5_multidim.tex", "Because the inflation was chosen using these same tunes, this is a consistency check. An independent coverage test would need tunes not used to set the inflation.",
      lambda d, s: regrade_vf_ok(d) and "The draws here are the same draws C_e^infl was fitted to." in d["decl"]
      and "- Coverage or calibration of C_rep." in d["decl"]),
 )
@@ -932,8 +932,8 @@ OOFVC_CLAIMS = (
      "(operands at K = 10; the 'instead of' macros are the production ones)",
      "sec3_twod.tex",
      "If we count as signal those of these events whose true muon is in the reported $p_T$--$p_\\parallel$ range, "
-     "ten-iteration IBU gives 0.20 per bin instead of \\fvval{c2c1-dibu}, and the two-dimensional OmniFold result gives "
-     "2.21 instead of \\fvval{c2c1-der}.",
+     "the distance per bin falls from \\fvval{c2c1-dibu} to 0.20 for ten-iteration IBU and rises from \\fvval{c2c1-der} "
+     "to 2.21 for the two-dimensional OmniFold result.",
      lambda d, s: (oofvc_before(d, s)
                    and "Only rows whose true muon is in the grid are included (step 3)." in d["decl"]
                    and d["score"]["controls"]["C-MOVE"]["pass"] is True)),
@@ -1066,6 +1066,20 @@ def _abstract_coverage(s: dict[str, str]) -> bool:
     except (KeyError, ValueError):
         return False
     return a >= g and j2 == (0, 0) and 1 <= lo <= hi < kmin and bsig < 1 and _lr(s, "q-ncells") == "205"
+
+
+def a3r16_v1(*keys):
+    """A3R16's V1 readings (record.json, #1499): the requested (reading, stat) values, or -1 unless every control passed,
+    the argmax of R2, R3 and R4 is R08 and V1 fails both tolerances (0.3, 1.0), as the note states."""
+    r = receipt("s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json")
+    g = r["readings"]
+    ok = (r["controls"]["C-FINITE"]["pass"] and all(g[k]["argmax"] == "R08" for k in
+          ("R2_z_over_sigma_tot", "R3_pct_of_f", "R4_over_sigma_data"))
+          and g["R4_over_sigma_data"]["median"] > 0.3 and g["R4_over_sigma_data"]["max"] > 1.0)
+    vals = tuple(float(g[a][b]) for a, b in keys)
+    if not ok:
+        return -1.0 if len(vals) == 1 else tuple(-1.0 for _ in vals)
+    return vals[0] if len(vals) == 1 else vals
 
 
 def _quadrant_max(s: dict[str, str]) -> bool:  # the abstract prints |QC|, so QC must be the largest |difference|
@@ -1419,12 +1433,12 @@ READABILITY_CLAIMS = [
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
      "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec5_multidim.tex",
      "It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. "
-     "Each early playlist is compared with the exposure-weighted mean of the other early playlists, so the early values "
-     "are measured deviations, not zero by construction.", _rpd_playlists),
+     "Each early playlist is compared with the exposure-weighted mean of the other early playlists, so each early value "
+     "is a measured deviation, free to differ from zero.", _rpd_playlists),
     ("run period: the step compares double ratios of window-integrated yields (8-15 vs 1.5-8 GeV/c); the late group 5-6% "
      "above unity in both windows (G4 make_runperiod_figure.py ratio(), recomputed on its pinned inputs)", "sec3_twod.tex",
      "The step compares the double ratio formed from yields integrated over 8--15~GeV/$c$ with that over 1.5--8~GeV/$c$, so "
-     "it measures a change between two windows rather than a break at exactly 8~GeV/$c$. It is $+\\fvval{rp-pb-reco}\\%$ for "
+     "it measures the change between these two windows. It is $+\\fvval{rp-pb-reco}\\%$ for "
      "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
      "unity in both windows.", _g4_windows),
     ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
@@ -1453,8 +1467,8 @@ CHECKS = [
      lambda: receipt("s5e/cand/assess_receipt.json")["A3"]["data_rounding_probe_over_data_sigma"]["median"], "round"),
     # OOFVC (oofv-convention-20261126, r3 score.json), sec3_twod.tex
     ("OOFVC: D_IBU under the convention, K = 10, and D_E_R under it (score.json operands D_IBU_R, D_ER_R)", "sec3_twod.tex",
-     r"ten-iteration IBU gives ([0-9.]+) per bin instead of \\fvval\{c2c1-dibu\}, and the two-dimensional OmniFold "
-     r"result gives ([0-9.]+) instead of \\fvval\{c2c1-der\}\.",
+     r"the distance per bin falls from \\fvval\{c2c1-dibu\} to ([0-9.]+) for ten-iteration IBU and rises from "
+     r"\\fvval\{c2c1-der\} to ([0-9.]+) for the two-dimensional OmniFold result\.",
      lambda: (oofvc()["score"]["operands"]["D_IBU_R"], oofvc()["score"]["operands"]["D_ER_R"]) if oofvc_ok(oofvc())
      else (-1.0, -1.0), "round"),
     # The high-p_par open issue (precharge-20261125), sec3_twod.tex and appC_supplementary.tex
@@ -1606,6 +1620,20 @@ CHECKS = [
      r"the muon-only weights reproduce the unfolding on those bins to \$([0-9.]+)\\times10\^\{-12\}\$ of each value\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
+    # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
+    # R4 = A3's statistic over the data-bootstrap sigma, R2 over the reported sigma (C_rep), R3 in % of f; argmax R08
+    ("H07: A3R16 V1 on the sixteen cells, R4 median and max (R08), R2 max, R3 max (record.json)", "sec5_multidim.tex",
+     r"The median shift is ([0-9.]+) statistical standard deviations and the largest is ([0-9.]+), in R08, against "
+     r"0\.3 and 1\.0\. These shifts are at most ([0-9.]+) of each cell's reported standard deviation and ([0-9.]+)\\% of "
+     r"its cross section\.",
+     lambda: a3r16_v1(("R4_over_sigma_data", "median"), ("R4_over_sigma_data", "max"), ("R2_z_over_sigma_tot", "max"),
+                       ("R3_pct_of_f", "max")), "round"),
+    ("H07 in Sec. 6.1: the reported-cell shifts at most R2 max (record.json)", "sec6_conclusions.tex",
+     r"In the reported cells these shifts are at most ([0-9.]+) of the reported standard deviation\.",
+     lambda: a3r16_v1(("R2_z_over_sigma_tot", "max")), "round"),
+    ("H07 in Table 7: the sixteen cells' R4 max (record.json)", "appA_methods.tex",
+     r"The sixteen reported cells also fail, with shifts up to ([0-9.]+) statistical standard deviations\.",
+     lambda: a3r16_v1(("R4_over_sigma_data", "max")), "round"),
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
      r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: 1e6 * evw5d()["c1"],
      "round"),
@@ -1681,8 +1709,8 @@ def regen_a45(which: str) -> dict:
 NUM_WORD = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
 ORDINAL = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth"}
 # The eigenmode sentences on the published pT edges (Joseph's wording, 2026-11-25), bound to A4 and A5
-MODE_CAPTION = (r"(\w+) of the six published-covariance eigenvectors with the largest contributions to the descriptive "
-                r"\$\\chi\^2\$, in panels (\([a-f]\)(?:--\([a-f]\))?(?:(?:, | and )\([a-f]\)(?:--\([a-f]\))?)*), concentrate "
+MODE_CAPTION = (r"(\w+) of the six published-covariance eigenvectors with the largest contributions to the quadratic "
+                r"distance from the published result, in panels (\([a-f]\)(?:--\([a-f]\))?(?:(?:, | and )\([a-f]\)(?:--\([a-f]\))?)*), concentrate "
                 r"at the highest")
 MODE_APPC7 = (r"The ten smallest-eigenvalue modes carry \$([0-9.]+)\\%\$ of the distance\. Among the six largest contributors, "
               r"(\w+) are concentrated in the highest-\$p_\\parallel\$ bins and have "
@@ -1879,7 +1907,7 @@ def self_test() -> int:
                             ("sec3_twod.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
                             ("sec3_twod.tex", "whose true muon is in the reported", "whose true muon is anywhere outside the reported"),
                             ("sec3_twod.tex", "This convention therefore does not account for", "This convention therefore accounts for"),
-                            ("sec3_twod.tex", "instead of \\fvval{c2c1-dibu}", "instead of 0.54"),
+                            ("sec3_twod.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
                             ("sec3_twod.tex", "per bin using the same published-covariance metric. The MINERvA",
                              "per bin using the same published-covariance metric. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
                             ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
@@ -2272,7 +2300,7 @@ def self_test() -> int:
                              ("appA_methods.tex", "by about half at the second", "by about a third at the second"),
                              ("sec5_multidim.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
                              ("sec5_multidim.tex", "still clearly nonzero at both tunes", "consistent with zero at both tunes"),
-                             ("sec5_multidim.tex", "this is a consistency check rather than an independent coverage test", "this is a coverage test")):
+                             ("sec5_multidim.tex", "this is a consistency check. An independent coverage test", "this is a coverage test. An independent coverage test")):
         t5 = base[rf]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   REGRADE-VF mutation {old_s!r}"); ok = False; continue

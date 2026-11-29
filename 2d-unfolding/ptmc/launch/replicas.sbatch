@@ -35,16 +35,25 @@ tm=$(minutes "$tl") || refuse "the job's time limit '$tl' does not parse"
 [ "$tm" -ge 1 ] && [ "$tm" = "$L" ] || refuse "the job's time limit is $tm minutes; the authorized L is $L"
 rk=$(cat $R/replicas-check/recheck.json) || refuse "no recheck record"  # the fresh recheck at submit, not only the file (B1)
 [ "$rk" = "{\"recheck\": \"SAME\", \"time_limit_minutes\": $L}" ] || refuse "the recheck record does not authorize L = $L: $rk"
+# conda's activate.d scripts read unset variables (pilot attempt 1, job 62150363: ADDR2LINE), so nounset is lifted
+# around the hook and the activation only; each status is kept and checked once it is restored.
+# This runs before the recheck claim, so a failed activation cannot spend it (PTMC-REPILOT-DESIGN.md section 2a)
+set +u
+hook=$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook); hr=$?; er=1; ar=1
+if [ "$hr" = 0 ]; then eval "$hook"; er=$?; fi
+if [ "$er" = 0 ]; then conda activate "$HOME/.conda/envs/root_6_28"; ar=$?; fi
+set -u
+[ "$hr" = 0 ] || refuse "the conda hook failed"
+[ "$er" = 0 ] || refuse "the conda hook did not evaluate"
+[ "$ar" = 0 ] || refuse "conda activate"
+want=$(readlink -f "$HOME/.conda/envs/root_6_28") && got=$(readlink -f "${CONDA_PREFIX:-/nonexistent}") \
+  && [ -n "$want" ] && [ "$got" = "$want" ] || refuse "conda activate did not set CONDA_PREFIX to root_6_28"
 # one allocation per recheck (confirm-3 B1): this job claims it exclusively (noclobber is O_EXCL) before any lane starts
 CLAIM=$R/replicas-check/recheck.claim
 if ! ( set -C; printf '%s\n' "${SLURM_JOB_ID:-}" > "$CLAIM" ) 2>/dev/null; then
   held=$(cat "$CLAIM") || refuse "the recheck claim exists and cannot be read"
   [ "$held" = "${SLURM_JOB_ID:-}" ] || refuse "the recheck is claimed by job '$held'; this is job ${SLURM_JOB_ID:-}"
 fi
-hook=$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook) \
-  || refuse "the conda hook failed"
-eval "$hook" || refuse "the conda hook did not evaluate"
-conda activate "$HOME/.conda/envs/root_6_28" || refuse "conda activate"
 export TMPDIR=$R/tmp PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS=64 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 mkdir -p "$TMPDIR" || refuse "mkdir $TMPDIR"

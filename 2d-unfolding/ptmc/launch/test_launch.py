@@ -77,13 +77,15 @@ def pilot_units(prod, change=None, job=JOB):
     return d
 
 
-def run(text, prod, recheck=None, units=None):
+def run(text, prod, recheck=None, units=None, prior=None):
     out = Path(tempfile.mkdtemp())
     s = out / "sacct.txt"
     s.write_text(text)
     units = units or pilot_units(prod)
     argv = ["--sacct", str(s), "--jobid", JOB, "--units", str(units), "--rows", str(prod.rows), "--lib-sha", LIB,
             "--out", str(out)]
+    if prior is not None:
+        argv += ["--prior-node-s", str(prior)]
     if recheck is not None:
         argv += ["--recheck", str(recheck)]
     rc = PP.main(argv)
@@ -324,6 +326,55 @@ class PilotPost(unittest.TestCase):
         self.assertEqual(PP.main(["--sacct", str(out / "sacct.txt"), "--jobid", JOB, "--lib-sha", LIB,
                                   "--units", str(pilot_units(self.p)),
                                   "--rows", str(self.p.rows), "--out", str(out)]), 2)
+
+    # PTMC-REPILOT-DESIGN.md section 4: an archived pilot attempt's charge counts in the projection and the cap left
+    def test_a_prior_charge_counts_against_the_cap(self):
+        rc, d, _ = run(sacct(), self.p, prior=8)  # attempt 1: 4 s on 2 nodes
+        self.assertEqual(rc, 0, d)
+        self.assertEqual((d["prior_node_s"], d["pilot_node_s"], d["charged_node_s"]), (8, 1512, 1520))
+        self.assertEqual((d["cap_left_node_s"], d["time_limit_minutes"]), (43480, 144))
+        self.assertEqual(d["projection_node_s"], 1520 + 5 * (10 * 704 + 52))
+        rc, d, _ = run(sacct(), self.p, prior=300)  # (45000 - 1812) // 300 = 143: the prior lowers L
+        self.assertEqual((rc, d["time_limit_minutes"]), (0, 143))
+        rc, d, _ = run(sacct(), self.p, prior=4500)  # 4500 + 1512 + 35460 = 41472 > 41400: the projection STOPs
+        self.assertEqual(rc, 6)
+        self.assertFalse(d["rules"]["projection_within_11.5"])
+
+    def test_no_prior_is_zero(self):
+        rc, d, _ = run(sacct(), self.p)
+        self.assertEqual((rc, d["prior_node_s"], d["charged_node_s"]), (0, 0, 1512))
+
+    def test_a_malformed_prior_charge_refuses(self):
+        for bad in ("-1", "1.5", "08", "x", ""):
+            out = Path(tempfile.mkdtemp())
+            (out / "sacct.txt").write_text(sacct())
+            rc = PP.main(["--sacct", str(out / "sacct.txt"), "--jobid", JOB, "--units", str(pilot_units(self.p)),
+                          "--rows", str(self.p.rows), "--lib-sha", LIB, "--prior-node-s", bad, "--out", str(out)])
+            self.assertEqual(rc, 2, bad)
+            self.assertFalse((out / "decision.json").exists(), bad)
+        with self.assertRaisesRegex(ValueError, "prior charge"):
+            PP.decide({}, {}, Path("."), Path("."), LIB, prior_ns=-1)
+
+    def test_the_recheck_carries_the_prior(self):
+        rc, d, out = run(sacct(), self.p, prior=300)
+        self.assertEqual((rc, d["time_limit_minutes"]), (0, 143))
+        rc2, _, _ = run(sacct(), self.p, recheck=out / "decision.json", prior=300)
+        self.assertEqual(rc2, 0)
+        rc3, _, _ = run(sacct(), self.p, recheck=out / "decision.json")  # without the prior L is 144, not 143
+        self.assertEqual(rc3, 6)
+
+
+class Attempt1Pin(unittest.TestCase):
+    def test_the_remote_pin_is_the_receipts_failed_pilot(self):
+        """ptmc_remote.sh's ATTEMPT1_JOB is the job the 11-29 receipt shows FAILED at startup (never typed twice)."""
+        import re
+        repo = HERE.parents[2]
+        src = (HERE / "ptmc_remote.sh").read_text()
+        pins = re.findall(r"^ATTEMPT1_JOB=([0-9]+)  #", src, re.M)
+        rec = (repo / "docs/orchestration/state/ptmc-20261127/receipts/pilot-diag/sacct-20261129T1343Z.txt").read_text()
+        f = rec.strip().split("|")
+        self.assertEqual(len(pins), 1)
+        self.assertEqual((f[0], f[1], f[2], f[4]), (pins[0], "ptmc_pilot", "FAILED", "1:0"))
 
 
 @unittest.skipUnless(HAVE_ROOT, "needs PyROOT (the deploy tree's ref_c2c1)")

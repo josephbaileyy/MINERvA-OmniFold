@@ -1,0 +1,149 @@
+ok   unknown mode: STOP
+ok   wrong user: STOP
+ok   a failed hostname: STOP
+ok   setup on a DTN: STOP
+ok   an unfilled tool commit: STOP
+ok   an unfilled driver pin: STOP
+ok   setup: rc 0, claimed, the stage left empty (no copy on a login node)
+ok   setup: make_tree runs with one thread
+ok   setup again: STOP, R exists
+ok   setup: a live cov2d job STOPs before R is made
+ok   setup: a pending t2a job STOPs
+ok   setup: an empty state is live
+ok   setup: a failed sacct STOPs
+ok   setup: a failed awk STOPs
+ok   setup: a queued ptmc job STOPs
+ok   setup: a failed squeue STOPs
+ok   setup: a library pin mismatch STOPs
+ok   setup: a driver pin mismatch STOPs
+ok   setup: make_tree's refusal STOPs
+ok   setup: a clone at the wrong commit STOPs
+ok   setup: a failed rev-parse STOPs
+ok   setup: a dirty clone STOPs
+ok   setup: a failed git status STOPs
+ok   setup: a failed hash STOPs
+ok   prestage before setup: STOP
+ok   prestage: a failed ls of the stage STOPs
+ok   prestage: a live cov2d job STOPs, no fence record
+ok   prestage on a DTN: STOP
+ok   stage on a login node: STOP
+ok   stage without prestage: STOP
+ok   prestage: the fence recorded
+ok   prestage: repeatable before stage, every fence recorded
+ok   stage: a stale fence STOPs, nothing claimed or copied
+ok   stage: a malformed fence record STOPs
+ok   stage: a fence from the future STOPs
+ok   stage: a non-empty stage STOPs
+ok   stage: a CV pin mismatch STOPs, no ready
+ok   stage: a symlinked source STOPs
+ok   stage: a failed stat of a source STOPs
+ok   stage: a failed re-hash STOPs
+ok   stage: rc 0, ready, the CV copy byte-identical
+ok   stage: the source's atime is printed before and after
+ok   stage: the copies are read-only
+ok   stage again: STOP
+ok   prestage after stage: STOP
+ok   pilot: submitted on -N 2 -t 60, jobid recorded
+ok   pilot again: STOP
+ok   pilot: a changed deploy file STOPs
+ok   pilot: an extra deploy digest STOPs
+ok   pilot: a missing deploy digest STOPs
+ok   pilot: no ready STOPs
+ok   pilot: a changed staged file STOPs
+ok   pilot: a live cov2d job STOPs before the claim
+ok   pilot: runs once the fence clears
+ok   pilot: an unparsable sbatch STOPs
+ok   pilot: a failed sbatch STOPs
+ok   pilot after a failed sbatch: the claim refuses a resubmit
+ok   pilot: an unrecordable job id STOPs and names the job
+ok   post-pilot: a failed sacct STOPs, printed
+ok   post-pilot: empty accounting STOPs
+ok   post-pilot: a STOP decision exits 6, no PROCEED
+ok   post-pilot: passes --jobid, --rows and the bound --lib-sha (B11)
+ok   post-pilot: python runs with one thread
+ok   post-pilot: an unprintable decision STOPs before PROCEED is reported
+ok   post-pilot: PROCEED, the decision printed
+ok   post-pilot again: STOP
+ok   post-pilot: a failed activation STOPs at the login check, before the claim
+ok   replicas: time limit '0' STOPs
+ok   replicas: time limit 'abc' STOPs
+ok   replicas: time limit '700' STOPs
+ok   replicas: time limit '' STOPs
+ok   replicas: submitted with -N 5 -t 145
+ok   replicas: the recheck ran on fresh accounting
+ok   replicas: the recheck recorded for replicas.sbatch (B1)
+ok   replicas again: STOP
+ok   replicas: a DIFFERS recheck exits 6, no sbatch
+ok   replicas: a recheck at another L STOPs
+ok   replicas: a failed sacct STOPs
+ok   replicas: a live cov2d job STOPs before the claim
+ok   replicas: no PROCEED STOPs
+ok   replicas: a queued ptmc job STOPs
+ok   post: accounting without the job's own line STOPs
+ok   post: a row of another job STOPs
+ok   post: a row whose id only equals the job's as a number STOPs
+ok   post: empty accounting STOPs
+ok   post: a failed sacct STOPs
+ok   post: no replicas job id STOPs
+ok   post: a running ptmc job STOPs before the claim
+ok   post: a failed D4 staging STOPs, no tar
+ok   post: the pilot's id as the replicas' STOPs, no double charge
+ok   post: a replicas allocation of the wrong name or size STOPs
+ok   post: a recheck claimed by another job STOPs (confirm-3 B1)
+ok   post: a second replica allocation since setup STOPs, counted (confirm-3 B1)
+ok   post: a malformed elapsed time STOPs the charge
+ok   post: both tars written, the charge from both allocation lines
+ok   post: tars.sha256 holds both tars' digests
+ok   post: the tar carries the claims and the recheck
+ok   post again: STOP
+ok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs
+ok   pilot: the login-node activation check ran in a subshell and was recorded
+ok   pilot: a failed activation STOPs before the claim and the sbatch
+ok   pilot: an activation that leaves CONDA_PREFIX unset STOPs before the claim
+ok   pilot: an activation that writes in R STOPs before the claim (find -newer)
+ok   post-pilot: no archived attempt gives --prior-node-s 0
+ok   replicas: a failed activation STOPs before the claim
+ok   post: a failed activation STOPs before the claim
+ok   retool: attempt 1 archived (job id and claim), claimed, activation recorded, done
+ok   retool again: STOP
+ok   retool, then pilot: the re-pilot is submitted
+ok   post-pilot after retool: attempt 1's 4 s x 2 nodes from its sacct (--prior-node-s 8)
+ok   replicas after retool: the recheck carries the same prior
+ok   post after retool: attempt 1 is charged with the pilot and the replicas (three allocations)
+ok   retool: an existing claim refuses, nothing changed
+ok   retool: an archived job id refuses, nothing changed
+ok   retool: an archived claim refuses, nothing changed
+ok   retool: no pilot to archive refuses, nothing changed
+ok   retool: a job id without its claim refuses
+ok   retool: attempt 1 in state 'COMPLETED' refuses, nothing changed
+ok   retool: attempt 1 in state 'RUNNING' refuses, nothing changed
+ok   retool: attempt 1 in state 'PENDING' refuses, nothing changed
+ok   retool: attempt 1 in state '' refuses, nothing changed
+ok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\n' refuses, nothing changed
+ok   retool: accounting '12345|ptmc_reps|FAILED|4|2\n' refuses, nothing changed
+ok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\n12345|ptmc_pilot|FAILED|4|2\n' refuses, nothing changed
+ok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\n' refuses, nothing changed
+ok   retool: accounting '' refuses, nothing changed
+ok   retool: a failed sacct refuses, nothing changed
+ok   retool: a job other than the pinned attempt 1 refuses
+ok   retool: an existing units refuses, nothing changed
+ok   retool: an existing pilot-post refuses, nothing changed
+ok   retool: an existing claims/post-pilot refuses, nothing changed
+ok   retool: a live cov2d job refuses before the claim
+ok   retool: a queued ptmc job refuses before the claim
+ok   retool: an unready stage refuses
+ok   retool on a DTN: STOP
+ok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)
+ok   retool: a failed checkout STOPs; the claim holds
+ok   retool: a clone left off TOOLC STOPs; the claim holds
+ok   retool: a changed deploy tree STOPs; the claim holds
+ok   retool: a changed stage STOPs; the claim holds
+ok   retool: a failed activation STOPs; the pilot refuses
+ok   retool: no CONDA_PREFIX STOPs; the claim holds
+ok   retool: a stray write in R STOPs; the claim holds
+ok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses
+ok   pilot: the activation check sleeps 1 s after its marker and before the activation (Lustre's one-second mtime)
+ok   pilot: a failed sleep STOPs the activation check before the claim
+ok   pilot: a symlinked HOME with the canonical CONDA_PREFIX passes (NERSC's /global/homes -> /global/u2)
+ok   pilot: the login check's activation does not leak into the submitted environment (a subshell)
+pass 148 fail 0

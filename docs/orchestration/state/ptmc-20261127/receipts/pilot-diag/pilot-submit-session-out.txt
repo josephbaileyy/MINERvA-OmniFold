@@ -1,0 +1,5 @@
+node login12 staged sha256 16f9c3c40bd57fe2889f2b230e31ac0c82c0efa5c6d185ff83eb2f28ad65eed9
+node login12 2026-11-28T14:17:57Z mode pilot tool ace6e5552c3b822dabedc22b16be5de1b04a0d68
+fence check (before the pilot's submit): no live cov2d or t2a job 2026-11-28T14:18:09Z
+pilot job 62150363 2026-11-28T14:18:09Z
+script rc=0

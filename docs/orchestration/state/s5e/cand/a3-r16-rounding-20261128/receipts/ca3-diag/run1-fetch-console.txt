@@ -1,0 +1,4 @@
+local gates passed: remote ec5d1332051732e680d0874207fbbc9d7bc3dca406e5c6436f202d1c69641611, verify 27dfa8a40397d278ad50a2eab64bc4d34a38e6b24d1885bbdbf6b5d5dfb051d8, pins blob 455ec80a55c17c3d2570a660392a40b0eac3e6a3; python 3.12.2
+cert: 9955 s left
+fence clear at 14:24:59Z (0 other pending/running rows recorded)
+A3R16 FETCH OK: 103 files, fetch.tar 3d8aae57f070b4baa7438e5409afdb41fdc1005cf34d6949bb7c026d8b79126a, 2026-11-29T14:24:20Z to 2026-11-29T14:25:04Z
