@@ -73,7 +73,7 @@ def draw(rec: dict, out: str, keep: bool = False):
         lam = rec["figure_spectra"][key]
         ax.semilogy(range(1, len(lam) + 1), lam, color=colour, ls=ls, lw=lw, label=label)
     ax.set_xlabel("Eigenvalue rank")
-    ax.set_ylabel(r"Eigenvalue [(cm$^2$/(GeV/$c$)$^2$)$^2$]")
+    ax.set_ylabel(r"Eigenvalue [(cm$^2$/(GeV/$c$)$^2$/nucleon)$^2$]")
     ax.set_xlim(0, 206)
     ax.legend(frameon=False, fontsize=6.5, loc="lower left", bbox_to_anchor=(0.0, 1.01), ncol=1, borderaxespad=0.0,
               handlelength=2.0)

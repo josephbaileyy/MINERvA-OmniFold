@@ -391,6 +391,11 @@ def _figures(
     )
     save(fig, "gbdt_recovery")
 
+    # the codes spelled out, each kept in parentheses so the caption's names still match (the label audit; Joseph's pick,
+    # 2026-11-29)
+    group_names = {"J": "109 joint cells (J)", "H2": "27 joint cells (H2)",
+                   "EW": r"$(E_{\mathrm{avail}}, W)$ projection (EW)"}
+    truth_names = {"nominal": "nominal truth", "W2": "GENIE + MEC reweighting (W2)", "W3": "NuWro reweighting (W3)"}
     fig, axes = plt.subplots(1, 3, figsize=fs(10.2, 3.6, 3.3), layout="constrained")
     for ax, point in zip(axes, ("nominal", "W2", "W3"), strict=True):
         for group, color, marker in [("J", "#4477aa", "o"), ("H2", "#cc6677", "s")]:
@@ -423,11 +428,11 @@ def _figures(
                 lw=0.5,
                 alpha=0.45,
                 color=color,
-                label=group,
+                label=group_names[group],
             )
-        ax.set_title(f'{point}: n = {40 if point=="nominal" else 20}')
+        ax.set_title(f'{truth_names[point]}\nn = {40 if point=="nominal" else 20}')
         if not print_style:
-            ax.set_xlabel("Mean signed relative residual (%)")
+            ax.set_xlabel("Mean signed fractional residual (%)")
         ax.set_yscale("log")
         if print_style:  # minor ticks at 2x and 5x per decade, so adjacent minor labels do not collide
             from matplotlib.ticker import LogLocator
@@ -435,9 +440,14 @@ def _figures(
             ax.yaxis.set_minor_locator(LogLocator(base=10, subs=(2.0, 5.0)))
         ax.grid(alpha=0.15)
     if print_style:
-        xlabel_once(fig, axes, "Mean signed relative residual (%)")
-    axes[0].set_ylabel("Repeat SD of relative residual (%)")
-    axes[0].legend()
+        xlabel_once(fig, axes, "Mean signed fractional residual (%)")
+    axes[0].set_ylabel("Repeat SD of fractional residual (%)")
+    if print_style:  # the spelled-out entries are wider than a panel's free space: the legend hangs below the shared x
+        # label, from the figure's bottom edge; the save's bbox_inches="tight" grows the page to hold it
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2,
+                   frameon=False)
+    else:
+        axes[0].legend()
     fig.suptitle(
         "One setting: R, five iterations; different cells estimate different quantities\n95% pointwise t / normal-model SD intervals; development reuse",
         fontsize=sup_size,
@@ -454,14 +464,14 @@ def _figures(
         high = max(x.max(), y.max())
         ax.plot([low, high], [low, high], color="0.5", ls=":")
         fraction = np.mean(np.abs(y) >= np.abs(x))
-        title = f"{group}: r = {np.corrcoef(x,y)[0,1]:.2f}; |shift| ≥ |bias|: {fraction:.0%}"
+        title = f"{group_names[group]}:\nr = {np.corrcoef(x,y)[0,1]:.2f}; |shift| ≥ |bias|: {fraction:.0%}"
         ax.set_title(title.replace("; ", ";\n") if print_style else title)
         if not print_style:
             ax.set_xlabel("Minus noise-free W3 residual (%)")
         ax.grid(alpha=0.15)
     if print_style:
         xlabel_once(fig, axes, "Minus noise-free W3 residual (%)")
-    axes[0].set_ylabel("Data shift under W3 prior (%)")
+    axes[0].set_ylabel("Shift of the unfolded result under W3 (%)")
     fig.suptitle(
         "Historical W3 at five iterations: correlation is not a per-cell bias bound",
         fontsize=sup_size,

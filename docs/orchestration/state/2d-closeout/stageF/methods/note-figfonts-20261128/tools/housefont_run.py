@@ -23,6 +23,10 @@ standardized difference) stays.
 With HOUSEFONT=1, one wording row is added (HOUSE_TEXTS, applied by layout_lib like texts.tsv's rows, so it must be
 found): the statistics box's "rms =0.83" reads "rms=0.83". Its space lined the value up with "mean=0.16" in the old
 monospace font and looks stray in serif (Joseph 2026-11-28).
+With FIG23_WORDS=1 as well (the label audit, Joseph's picks of 2026-11-29; run_eavail.sh then passes the producer's
+--sd-label, so the box reads "mean = 0.16", "SD = 0.83" and "distance per bin = 4.98" and holds no "rms ="), the wording
+rows are instead Fig. 3's axis words: "standardized difference" -> "Standardized difference" (the colour bar and the
+histogram's x label, after texts.tsv's pull row) and "bins" -> "Bins" (the histogram's y label).
 """
 import os
 import runpy
@@ -54,6 +58,8 @@ if os.environ.get("FIG3_LABELS", "0") == "1":
     print(f"[housefont_run] FIG3_LABELS: texts.tsv rows dropped {SUPERSEDED}; kept {layout_lib.TEXTS[FIG]}",
           file=sys.stderr)
 HOUSE_TEXTS = [("rms =", "rms=")]
+if os.environ.get("FIG23_WORDS", "0") == "1":
+    HOUSE_TEXTS = [("standardized difference", "Standardized difference"), ("bins", "Bins")]
 if HOUSE:
     assert rs.PRINT_FONT.get("pdf.fonttype") == 42, rs.PRINT_FONT
     layout_lib.TEXTS[FIG] = layout_lib.TEXTS.get(FIG, []) + HOUSE_TEXTS
@@ -75,6 +81,23 @@ def house(fig, name):
     CHANGED[name] = {"family": n, "mathtext": m}
 
 
+def place_box(fig):
+    """FIG23_WORDS: the statistics box, wider since it reads "distance per bin", goes to the histogram's upper right,
+    where the bars are short; it must then cover no bar and not the line at 0 (else the run stops)."""
+    hits = [t for t in fig.findobj(Text) if t.get_visible() and t.get_text().startswith("mean = ")]
+    if len(hits) != 1:
+        raise SystemExit(f"housefont_run: {len(hits)} statistics boxes")
+    t = hits[0]
+    t.set_position((0.97, 0.95)); t.set_horizontalalignment("right")
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    box = t.get_bbox_patch().get_window_extent(r) if t.get_bbox_patch() else t.get_window_extent(r)
+    ax = t.axes
+    for a in list(ax.patches) + list(ax.lines):
+        if a.get_visible() and a.get_window_extent(r).overlaps(box):
+            raise SystemExit(f"housefont_run: the statistics box covers {a}")
+
+
 def savefig(self, fname, *a, **k):
     if not getattr(self, "_note_layout_done", False) and (isinstance(fname, (str, bytes))
                                                            or hasattr(fname, "__fspath__")):
@@ -82,6 +105,8 @@ def savefig(self, fname, *a, **k):
         if HOUSE:
             house(self, name)
         layout_lib.apply(self, name)
+        if os.environ.get("FIG23_WORDS", "0") == "1" and name.startswith(FIG):
+            place_box(self)
         self._note_layout_done = True
     return _inner(self, fname, *a, **k)
 

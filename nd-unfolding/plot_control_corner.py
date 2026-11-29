@@ -39,7 +39,7 @@ for _p in (f"{_REPO}/2d-unfolding", f"{_REPO}/nd-unfolding"):
         sys.path.insert(0, _p)
 
 AXES = ["pt", "pz", "eavail", "q3", "W"]
-LABELS = {"pt": r"$p_T$ (GeV/c)", "pz": r"$p_\parallel$ (GeV/c)",
+LABELS = {"pt": r"$p_T$ (GeV/$c$)", "pz": r"$p_\parallel$ (GeV/$c$)",
           "eavail": r"$E_{\mathrm{avail}}$ (GeV)", "q3": r"$q_3$ (GeV/$c$)", "W": r"$W$ (GeV)"}
 SUFFIX = {"pt": "", "pz": "_pz", "eavail": "_eavail", "q3": "_q3", "W": "_W"}
 
@@ -125,6 +125,11 @@ def panels(data, mc):
     return arr
 
 
+def signed(v):
+    """v with an explicit sign, two decimals, and the minus sign U+2212 (not the hyphen '-')."""
+    return f"{v:+.2f}".replace("-", "\u2212")
+
+
 def draw(arr, outdir, print_style=False):
     """The corner figure from panels()' arrays. print_style: the note's print style (sizes for the printed width)."""
     import matplotlib
@@ -159,7 +164,7 @@ def draw(arr, outdir, print_style=False):
                 hm, hd = arr[f"hm_{ax_x}"], arr[f"hd_{ax_x}"]
                 ctr, wid = 0.5 * (ex[:-1] + ex[1:]), np.diff(ex)
                 A.bar(ctr, hm, width=wid, color="tab:blue", alpha=0.55,
-                      label="MC (sig+bkg)")
+                      label="MC signal + background\n(MINERvA Tune v1)")
                 A.errorbar(ctr, hd, yerr=np.sqrt(hd), fmt="ko", ms=MSC,
                            label="Data")
                 A.set_yscale("log")
@@ -176,7 +181,7 @@ def draw(arr, outdir, print_style=False):
                              norm=LogNorm(vmin=pos.min(), vmax=pos.max()))
                 r_mc, r_d = arr[f"rmc_{ax_x}_{ax_y}"], arr[f"rd_{ax_x}_{ax_y}"]
                 A.text(0.97, 0.95,
-                       f"$r_{{\\rm MC}}$={r_mc:+.2f}\n$r_{{\\rm data}}$={r_d:+.2f}",
+                       f"$r_{{\\rm MC}}$={signed(r_mc)}\n$r_{{\\rm data}}$={signed(r_d)}",
                        transform=A.transAxes, ha="right", va="top", fontsize=F_R,
                        bbox=dict(fc="white", alpha=0.75, ec="none"))
                 print(f"[corner] {ax_y:7s} vs {ax_x:7s}  r_mc={r_mc:+.3f}  "

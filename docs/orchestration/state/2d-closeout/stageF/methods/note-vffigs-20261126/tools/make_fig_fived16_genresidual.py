@@ -71,6 +71,11 @@ SERIES = (
     ("mnvtune_v1", "tune", "tune_v1", "s", "g"),
 )
 CELLS = [f"R{i:02d}" for i in range(16)]
+# The legend's generator names (the label audit; Joseph's pick of 2026-11-29): the short form every overlay figure uses,
+# with versions and targets in the caption. The values macros gs-label-* (printed in tables) are not changed; each
+# must still begin with its short name, so a renamed generator cannot pass silently.
+FIG_NAME = {"genie_cv": "GENIE", "genie_mec": "GENIE + MEC", "nuwro": "NuWro", "gibuu": "GiBUU",
+            "mnvtune_v1": "MINERvA Tune v1"}
 
 
 def sha256(p):
@@ -137,7 +142,9 @@ def main():
             for j, i in enumerate(idx):
                 pk = f"g-{key}-gf-{CELLS[i]}"
                 assert f"{100 * r[j]:.1f}" == tv[pk], f"{pk}: {100 * r[j]:.3f} vs printed {tv[pk]}"
-        lab = tv[f"gs-label-{key}"] + (" (carbon)" if name in ("nuwro", "gibuu") else "")
+        full = tv[f"gs-label-{key}"]
+        assert full.split()[0] == FIG_NAME[name].split()[0], (name, full)   # the same generator
+        lab = FIG_NAME[name]
         series.append({"name": name, "label": lab, "ident": ident, "marker": marker, "idx": idx,
                        "residual_pct": [100 * x for x in r], "source": src})
 
@@ -181,7 +188,7 @@ def main():
     ax.tick_params(axis="x", length=0, pad=2)
     ax.set_xlabel("Reporting cell")
     ax.set_ylabel(r"$(g_i - f_i)/f_i$ (%)")
-    handles = arts + [Patch(facecolor="0.86", edgecolor="none", label=r"Reported uncertainty, $\pm\sqrt{C_{ii}}/f_i$")]
+    handles = arts + [Patch(facecolor="0.86", edgecolor="none", label=r"Reported uncertainty, $\pm\sqrt{(V^{(5\mathrm{D})})_{ii}}/f_i$")]
     ax.legend(handles=handles, ncol=3, fontsize=7.2, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
               handletextpad=0.3, columnspacing=1.0, borderaxespad=0.2)
     fig.tight_layout(pad=0.3)
