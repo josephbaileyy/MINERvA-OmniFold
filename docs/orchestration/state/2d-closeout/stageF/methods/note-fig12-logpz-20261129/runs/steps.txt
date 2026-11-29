@@ -1,0 +1,4 @@
+arm0 (--print-style) rc=0: [OK] wrote <scratch>/fig12e/arm0/o/negweight_ratio_2d.pdf  (178 populated bins, median=0.9995, min=0.8740, max=1.0157)
+crop (--print-style --logx --pt-max 2.5) rc=0: [OK] wrote <scratch>/fig12e/crop/o/negweight_ratio_2d.pdf  (178 populated bins, median=0.9995, min=0.8740, max=1.0157)
+finalA (--print-style --logx --pt-max 2.5 --grey-unreported --label-outlier --label-at below-axes) rc=0: [OK] wrote <scratch>/fig12e/finalA/o/negweight_ratio_2d.pdf  (178 populated bins, median=0.9995, min=0.8740, max=1.0157)
+finalB (--print-style --logx --pt-max 2.5 --grey-unreported --label-outlier --label-at column-grey) rc=0: [OK] wrote <scratch>/fig12e/finalB/o/negweight_ratio_2d.pdf  (178 populated bins, median=0.9995, min=0.8740, max=1.0157)
