@@ -21,7 +21,18 @@ are the source of the wording that journal-editor pins.
 | 5D bias term | after sec5:123 | One descriptive sentence: a 5D bias term was built from closure biases and is not included because it does not span the deviations at the held-out tunes | same (see §3) |
 
 Journal-editor pins every factual clause to its record before the clause lands, and stops on any clause that does not
-hold. The batch goes through one gate pass. Overleaf is synced only on Joseph's own word.
+hold.
+
+Two clauses stopped at pinning. rewrite-helper redrafted both for accuracy only, and told Joseph:
+- **H04, the tilt.** True weights for every event remove only part of the shortfall. In the Tier 3 readout (b0362c38),
+  ρ drops from 0.163 with no replacement to 0.102 with true weights. The redraft says the remainder is "consistent with a
+  limit set by the second, truth-level step". It does not say the whole shortfall arises there.
+- **H10, "scales only the fluctuations".** The inflation acts on the whole V_stat+syst, including sources the
+  pseudo-experiments do not draw (B5D-DECLARATION:117). It also changes the correlations, by up to 0.17. The redraft
+  says it enlarges that whole term.
+
+Option (a) was used for H25. It cites Table tab:estimators, the table that states each estimator's background
+treatment. The batch goes through one gate pass. Overleaf is synced only on Joseph's own word.
 
 ## 2. The AI disclosure (H22, H23)
 
