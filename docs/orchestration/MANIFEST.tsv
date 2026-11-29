@@ -1147,6 +1147,8 @@ docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run4-
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run4-diag3.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run5-kept.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run5-kept.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run6-strings.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run6-strings.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-xxhash.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-xxhash.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/flux-ls.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
