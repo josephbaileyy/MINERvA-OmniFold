@@ -1395,11 +1395,12 @@ READABILITY_CLAIMS = [
      _rounding_fails),
     ("abstract: at most two 2D bins fail, each sixteen-cell mean bias within its sigma, the 2D joint never contains the "
      "truth, the sixteen-cell joint rarely does (cov2d-*-nflagged, f1-bsig-ceil, cov2d-*-joint, ll5d-njoint-*)", "main_note.tex",
-     "the muon-only intervals fail in at most \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} bins, and the average "
-     "offset in each of the sixteen cells is within its quoted uncertainty. The combined uncertainty, however, never "
-     "contains the truth for the muon-only cross section and rarely does for the sixteen cells.", _abstract_coverage),
+     "At two held-out generator tunes, per-bin tests flag few bins, and the sixteen cells' mean offsets are within their "
+     "reported uncertainties. Joint regions from the test covariances, which differ from the reported ones, contain the "
+     "truth in none of \\lrval{cov2d-ntoys} pseudo-experiments at either tune for the muon-only result and in "
+     "\\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} for the sixteen cells.", _abstract_coverage),
     ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
-     "they agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
+     "the sixteen cells agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
      "muon-momentum regions.", _quadrant_max),
     ("IBU vs OmniFold on the held-out-tune toys: spread and MSE up to about 5% and 10% larger, |bias| somewhat smaller "
      "(mse_ibub.json, #1460; ibumse-sd-pct, ibumse-mse-pct)", "sec3_twod.tex",
@@ -1430,6 +1431,10 @@ READABILITY_CLAIMS = [
      "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_twod.tex",
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
+    ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
+     "0.5 sigma_rep (fived16_genresidual_values.json, as Sec. 5.4)", "main_note.tex",
+     "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by "
+     "less than the reported uncertainty.", _highpt_margins),
 ]
 
 
@@ -2500,6 +2505,12 @@ def self_test() -> int:
         print("  NOT CAUGHT  generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      generator margins phrase changed")
+    trial = dict(base)
+    trial["main_note.tex"] = base["main_note.tex"].replace("in several by less than the reported", "in several by more than the reported")
+    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
+        print("  NOT CAUGHT  abstract generator margins phrase changed"); ok = False
+    else:
+        caught += 1; print("  caught      abstract generator margins phrase changed")
     global RPD_OVERRIDE
     rpd = rpd_record()
 
@@ -2595,12 +2606,12 @@ def self_test() -> int:
         caught += 1; print("  caught      Fig. 5 caption phrase")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace(
-        "never contains the truth for the muon-only cross section and rarely does for the sixteen cells",
-        "rarely contains the truth for the muon-only cross section and never does for the sixteen cells")
+        "at either tune for the muon-only result and in \\fvval{ll5d-njoint-min}",
+        "at either tune for the sixteen cells and in \\fvval{ll5d-njoint-min}")
     if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
-        print("  NOT CAUGHT  abstract: never and rarely swapped"); ok = False
+        print("  NOT CAUGHT  abstract: the two joint counts' results swapped"); ok = False
     else:
-        caught += 1; print("  caught      abstract: never and rarely swapped")
+        caught += 1; print("  caught      abstract: the two joint counts' results swapped")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
