@@ -1114,7 +1114,7 @@ def _ibu_mse(s: dict[str, str]) -> bool:
 
 # App. C's run-period sentence (Joseph 2026-11-28, via the director): RP-READOUT item 2 (#1468), rp_readout.json pinned by
 # its SHA256SUMS line, and the declaration pinned by the sha its readout prints. Groups A, B, C are the declaration's
-# sec. 0 groups (5B's PA, PB, PC), the note's early, middle and late (the Fig. runperiod-steps caption).
+# sec. 0 groups (5B's PA, PB, PC), the note's early, middle and late (Sec. 3.2's run-period paragraph).
 RP_DIR = "rp-readout-20261128"
 RP_SHA = "0d267f0ee5504ce765a91b5c8cfcf2becf133a232b2ae772af579f003578bcde"
 RP_DECL_SHA = "30153c2a6c729e3bc9bbef6162beb9a1d58b9ab47d13b8609d887adda4353d34"
@@ -1140,8 +1140,8 @@ RP_RATIOS = ("1.60", "1.40", "1.53")
 
 def _rp_groups(s: dict[str, str]) -> bool:
     """Every item-2 control passed; A, B, C (early, middle, late) print as 1.60, 1.40, 1.53 at two decimals, each EXCESS
-    PRESENT with (R - 1)/sigma >= 3 (statistical errors only); the groups are 1A-1F, 1G 1L 1M, 1N-1P, and the note's
-    Fig. runperiod-steps caption names them early (1A--1F), middle (1G--1M) and late (1N--1P)."""
+    PRESENT with (R - 1)/sigma >= 3 (statistical errors only); the groups are 1A-1F, 1G 1L 1M, 1N-1P, and Sec. 3.2's
+    run-period paragraph names them early (1A--1F), middle (1G--1M) and late (1N--1P)."""
     d = rp_record()
     if d is None:
         return False
@@ -1156,7 +1156,7 @@ def _rp_groups(s: dict[str, str]) -> bool:
     return (ok and d["periods"] == {"PA": "1A-1F", "PB": "1G 1L 1M", "PC": "1N-1P"}
             and "The three run-period groups are A = 1A–1F, B = 1G 1L 1M, C = 1N 1O 1P." in d["decl"]
             and "Signs are `-` and `+` together" in d["decl"] and "\"High p∥\" means bands 2 and 3." in d["decl"]
-            and "early (1A--1F), middle (1G--1M), and late (1N--1P)" in s["sec3_twod.tex"])
+            and "early (1A--1F), middle (1G--1M) and late (1N--1P) groups" in s["sec3_twod.tex"])
 
 
 # Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
@@ -1191,6 +1191,181 @@ def _highpt_margins(s: dict[str, str]) -> bool:
     close = {c for (p, c), r in m.items() if abs(r) < 0.5}
     return (hi_pt and d["covariance"] == "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
             and all(r < 0 for r in m.values()) and len(close) >= 3)
+
+
+
+# Sec. 5.2's per-playlist step sentences (Joseph 2026-11-28, via rewrite-helper and the director): RPD's R1 (fd_rpd.json,
+# the same pin make_values_fived16.py's "rpd" readout uses), ranked on the unfolded t_X only. The reference form is
+# FD-RPD-DECLARATION.md's R1: each early playlist against the exposure-weighted 1A-1F combination with itself left out.
+RPD_REL = "measurement-paper/5d-community-20261024/fd/receipts-rpd/run/readout/fd_rpd.json"
+RPD_SHA = "c0b06cfd2d11d99fc9226d054e68b951231f5d02e81ea3abc80cf7f89b624658"
+RPD_DECL_REL = "measurement-paper/5d-community-20261024/FD-RPD-DECLARATION.md"
+RPD_DECL_SHA = "b3413ffc06a9df935df649d22b6cbad505640fdb7df9d6fbae5650f2c29f92f5"
+RPD_OVERRIDE = None  # the self-test plants an altered record here
+RPD_EARLY, RPD_LATE = ["1A", "1B", "1C", "1D", "1E", "1F"], ["1N", "1O", "1P"]
+
+
+def rpd_record():
+    if RPD_OVERRIDE is not None:
+        return RPD_OVERRIDE
+    raw, decl = (STATE / RPD_REL).read_bytes(), (STATE / RPD_DECL_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != RPD_SHA or hashlib.sha256(decl).hexdigest() != RPD_DECL_SHA:
+        return None
+    return {"rec": json.loads(raw), "decl": decl.decode()}
+
+
+def _rpd_playlists(s: dict[str, str]) -> bool:
+    """1L and 1M are the two largest unfolded t_X; 1G and every late t_X lie below both; every early |t_X| is within
+    2 sigma_X; R1 was computed (stage-0 SEES); and the declaration's R1 reference leaves X out of the 1A-1F mean."""
+    d = rpd_record()
+    if d is None:
+        return False
+    try:
+        r1, br = d["rec"]["R1"], d["rec"]["stage0"]["branch"]
+        tt, sg = r1["t"], r1["sigma"]
+        rank = sorted(tt, key=tt.get, reverse=True)
+        ok = (br == "SEES" and sorted(tt) == sorted(RPD_EARLY + ["1G", "1L", "1M"] + RPD_LATE)
+              and set(rank[:2]) == {"1L", "1M"} and all(tt[x] < min(tt["1L"], tt["1M"]) for x in ["1G"] + RPD_LATE)
+              and all(abs(tt[x]) < 2 * sg[x] for x in RPD_EARLY))
+    except (KeyError, TypeError):
+        return False
+    return (ok and "**The reference** A*_X is the exposure-weighted combination of the 1A–1F playlists' D values." in d["decl"]
+            and "over 1A–1F, leaving X out when X is in 1A–1F." in d["decl"])
+
+
+
+# Sec. 3.2's window sentences (Joseph 2026-11-28, via rewrite-helper and the director): the step "compares the double
+# ratio formed from yields integrated over 8--15 GeV/c with that over 1.5--8 GeV/c", and "the late group's double ratio is
+# also 5--6% above unity in both windows". G4's committed make_runperiod_figure.py (sha-pinned) defines both: STEP_LO and
+# STEP_HI, and ratio()'s qr, a ratio of window-summed (D - B)/S yields. Hosted CI has no numpy, so the window levels are
+# recomputed here in stdlib Python from the script's own pinned inputs, and must reproduce the steps the script itself
+# wrote to runperiod_values.json (PB and PC reco_step_pct) to 1e-9.
+G4_DIR = "2d-closeout/stageF/methods/methods-short-20261109/lrows-g/g4-runperiod"
+G4_SCRIPT_SHA = "b81c026c73a9b393261c4fe12ed06703340c22a3256715c09bbb91526ee22eba"
+G4_VALUES_SHA = "f63074b1d8af178f6a1b14b48f5fb23ea42610e0a75c2c07d8b59b5e93ce0386"
+G4_OVERRIDE = None  # the self-test plants altered levels here
+G4_GROUPS = {"PA": ["1A", "1B", "1C", "1D", "1E", "1F"], "PB": ["1G", "1L", "1M"], "PC": ["1N", "1O", "1P"]}
+
+
+def _npz_f8(zf, name: str) -> tuple[tuple[int, ...], list[float]]:
+    """A little-endian float64 C-order array of an open .npz (zipfile), as (shape, flat values)."""
+    raw = zf.read(f"{name}.npy")
+    if raw[:6] != b"\x93NUMPY":
+        raise ValueError(f"{name}.npy is not an .npy array")
+    hl = struct.unpack("<H", raw[8:10])[0] if raw[6] == 1 else struct.unpack("<I", raw[8:12])[0]
+    start = 10 if raw[6] == 1 else 12
+    h = ast.literal_eval(raw[start:start + hl].decode("latin1"))
+    if h["descr"] != "<f8" or h["fortran_order"]:
+        raise ValueError(f"{name}.npy is not a C-order <f8 array: {h}")
+    n = math.prod(h["shape"])
+    return tuple(h["shape"]), list(struct.unpack(f"<{n}d", raw[start + hl:start + hl + 8 * n]))
+
+
+def g4_levels():
+    """{X: (q over 1.5-8, q over 8-15, step reproduced)} for PB and PC against PA, or None if a pin or a source line fails."""
+    if G4_OVERRIDE is not None:
+        return G4_OVERRIDE
+    import zipfile
+    base = STATE / G4_DIR
+    src, vals = (base / "make_runperiod_figure.py").read_bytes(), (base / "runperiod_values.json").read_bytes()
+    pins = json.loads((base / "inputs.json").read_text())
+    if hashlib.sha256(src).hexdigest() != G4_SCRIPT_SHA or hashlib.sha256(vals).hexdigest() != G4_VALUES_SHA:
+        return None
+    code = src.decode()
+    for line in ("STEP_LO, STEP_HI = (1.5, 8.0), (8.0, 15.0)",
+                 "        a, b = (Dn - Bn) / Sn, (Dd - Bd) / Sd",
+                 "        qr = lambda s: ((Dn[s].sum() - Bn[s].sum()) / Sn[s].sum()) / ((Dd[s].sum() - Bd[s].sum()) / Sd[s].sum())",
+                 "        return q, eq, qr(hi) / qr(lo) - 1.0",
+                 '        ax.errorbar(ctr * 0.97, qr, xerr=[lo_e * 0.97, hi_e * 0.97], yerr=eqr, fmt="o", ms=3, lw=.8, color="#1f4e8c",'):
+        if line not in code:
+            return None
+    raw = {k: (STATE.parents[2] / pins[k]["path"]).read_bytes() for k in ("work_proxy", "proxy_meta")}
+    if any(hashlib.sha256(raw[k]).hexdigest() != pins[k]["digest"] for k in raw):
+        return None
+    meta = json.loads(raw["proxy_meta"])
+    import io
+    with zipfile.ZipFile(io.BytesIO(raw["work_proxy"])) as zf:
+        _, edges = _npz_f8(zf, "edges__ana__pz")
+        arr = {}
+        for p in meta:
+            for c in "DSB":
+                shp, v = _npz_f8(zf, f"{p}__ana__{c}")
+                arr[p, c] = [sum(v[i * shp[1] + j] for i in range(shp[0])) for j in range(shp[1])]  # summed over p_T
+    k = {p: meta[p]["pot_data"] / meta[p]["pot_mc"] for p in meta}
+
+    def win(group, lo, hi):
+        s = [j for j in range(len(edges) - 1) if edges[j] >= lo and edges[j + 1] <= hi]
+        d = sum(arr[p, "D"][j] for p in group for j in s)
+        b = sum(k[p] * arr[p, "B"][j] for p in group for j in s)
+        si = sum(k[p] * arr[p, "S"][j] for p in group for j in s)
+        return (d - b) / si
+
+    panels, out = json.loads(vals)["panels"], {}
+    for X in ("PB", "PC"):
+        q = [win(G4_GROUPS[X], *w) / win(G4_GROUPS["PA"], *w) for w in ((1.5, 8.0), (8.0, 15.0))]
+        out[X] = (q[0], q[1], abs(100 * (q[1] / q[0] - 1) - panels[X]["reco_step_pct"]) < 1e-9)
+    return out
+
+
+def _g4_windows(s: dict[str, str]) -> bool:
+    """The steps reproduce the script's own; the printed rp-pb-reco and rp-pc-reco are those steps at two decimals; the
+    late group's two window levels both round to 5 or 6 percent above unity."""
+    d = g4_levels()
+    if d is None:
+        return False
+    pb, pc = d["PB"], d["PC"]
+    return (pb[2] and pc[2] and _fv(s, "rp-pb-reco") == f"{100 * (pb[1] / pb[0] - 1):.2f}"
+            and _fv(s, "rp-pc-reco") == f"{100 * (pc[1] / pc[0] - 1):.2f}"
+            and all(round(100 * (x - 1)) in (5, 6) for x in pc[:2]))
+
+
+
+# Fig. 5's caption (Joseph 2026-11-28, via rewrite-helper and the director), on the installed redesign's record
+# (note-fig5-rfinal-20261128, limitation-resolver): figures/runperiod_steps.pdf must be that record's PDF, and
+# fig5_values.json (sha-pinned) must carry the inputs these claims already pin. "Persists at similar magnitude after
+# unfolding" = for the middle group (G4's PB) and each middle playlist, the unfolded step is within 25% of the reconstructed
+# one; "largest in the middle run periods" = every middle playlist's step exceeds every early and late playlist's, before
+# and after unfolding. The right panel's unfolded points are RPD R1's t_X; the dashed levels are G4's window levels.
+FIG5_DIR = "2d-closeout/stageF/methods/note-fig5-rfinal-20261128"
+FIG5_VALUES_SHA = "c66985a3b2a8e40b6158cd88634a4c9f9d64f01b993280db94a97f6537539423"
+FIG5_PDF_SHA = "21ae56bb225d315cb14d0b06c00eda2c8115dc823ed664231793c15c70d7b4ad"
+FIG5_OVERRIDE = None  # the self-test plants an altered record here
+FIG5_MIDDLE = ["1G", "1L", "1M"]
+
+
+def fig5_record():
+    if FIG5_OVERRIDE is not None:
+        return FIG5_OVERRIDE
+    raw = (STATE / FIG5_DIR / "fig5_values.json").read_bytes()
+    pdfs = [HERE / "figures/runperiod_steps.pdf", STATE / FIG5_DIR / "figs/runperiod_steps.pdf"]
+    if hashlib.sha256(raw).hexdigest() != FIG5_VALUES_SHA or any(
+            not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != FIG5_PDF_SHA for p in pdfs):
+        return None
+    if f"{FIG5_PDF_SHA}  runperiod_steps.pdf" not in (STATE / FIG5_DIR / "figs/SHA256SUMS").read_text():
+        return None
+    return json.loads(raw)
+
+
+def _fig5_caption(s: dict[str, str]) -> bool:
+    d, rpd, g4 = fig5_record(), rpd_record(), g4_levels()
+    if d is None or rpd is None or g4 is None:
+        return False
+    try:
+        pins = d["inputs_sha256"]
+        reco, unf, t = d["reco_step_pct"], d["unfolded_t_pct"], rpd["rec"]["R1"]["t"]
+        others = RPD_EARLY + RPD_LATE
+        same = (pins["fd_rpd"] == RPD_SHA and pins["runperiod_values"] == G4_VALUES_SHA
+                and all(abs(unf[x] - 100 * t[x]) < 1e-9 for x in t) and sorted(reco) == sorted(t)
+                and abs(d["middle_reco_levels"]["L"] - g4["PB"][0]) < 1e-12
+                and abs(d["middle_reco_levels"]["H"] - g4["PB"][1]) < 1e-12
+                and _fv(s, "rp-pb-reco") == f"{d['middle_reco_step_pct']:.2f}")
+        pb_reco = 100 * (g4["PB"][1] / g4["PB"][0] - 1)
+        pb_unf = float(_fv(s, "rpd-s0"))
+        similar = (0.75 <= pb_unf / pb_reco <= 1.25 and all(0.75 <= unf[x] / reco[x] <= 1.25 for x in FIG5_MIDDLE))
+        largest = all(min(v[x] for x in FIG5_MIDDLE) > max(v[y] for y in others) for v in (reco, unf))
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return False
+    return same and similar and largest
 
 
 READABILITY_CLAIMS = [
@@ -1239,6 +1414,21 @@ READABILITY_CLAIMS = [
      "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
      "All three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell, although in several "
      "cells by much less than the reported uncertainty.", _highpt_margins),
+    ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
+     "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec5_multidim.tex",
+     "It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. "
+     "Each early playlist is compared with the exposure-weighted mean of the other early playlists, so the early values "
+     "are measured deviations, not zero by construction.", _rpd_playlists),
+    ("run period: the step compares double ratios of window-integrated yields (8-15 vs 1.5-8 GeV/c); the late group 5-6% "
+     "above unity in both windows (G4 make_runperiod_figure.py ratio(), recomputed on its pinned inputs)", "sec3_twod.tex",
+     "The step compares the double ratio formed from yields integrated over 8--15~GeV/$c$ with that over 1.5--8~GeV/$c$, so "
+     "it measures a change between two windows rather than a break at exactly 8~GeV/$c$. It is $+\\fvval{rp-pb-reco}\\%$ for "
+     "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
+     "unity in both windows.", _g4_windows),
+    ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
+     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_twod.tex",
+     "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
+     "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
 ]
 
 
@@ -2264,7 +2454,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      run-period record: {what}")
     for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40 and 1.53", "1.60, 1.41 and 1.53"),
-                                      ("the caption's middle group changed", "sec3_twod.tex", "middle (1G--1M)", "middle (1G--1L)")):
+                                      ("Sec. 3.2's middle group changed", "sec3_twod.tex", "middle (1G--1M) and late", "middle (1G--1L) and late")):
         trial = dict(base)
         if base[fname].count(old_s) != 1:
             print(f"  NOT FOUND   run-period mutation {old_s!r}"); ok = False; continue
@@ -2303,6 +2493,99 @@ def self_test() -> int:
         print("  NOT CAUGHT  generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      generator margins phrase changed")
+    global RPD_OVERRIDE
+    rpd = rpd_record()
+
+    def _rpd_t(x, v):
+        return lambda d: d["rec"]["R1"]["t"].__setitem__(x, v)
+    for what, edit in (("1G above 1L", _rpd_t("1G", 0.08)), ("a late playlist above 1L", _rpd_t("1O", 0.075)),
+                       ("an early playlist beyond 2 sigma", _rpd_t("1D", 0.012)),
+                       ("R1 not computed", lambda d: d["rec"]["stage0"].__setitem__("branch", "DOES NOT SEE")),
+                       ("the reference keeps X in", lambda d: d.__setitem__("decl", d["decl"].replace("leaving X out", "keeping X in")))):
+        d = json.loads(json.dumps(rpd))
+        edit(d)
+        RPD_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[13][0]]
+        finally:
+            RPD_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  run-period playlists: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      run-period playlists: {what}")
+    trial = dict(base)
+    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("largest in 1L and 1M", "largest in 1G and 1M")
+    if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[13][0]]:
+        print("  NOT CAUGHT  run-period playlists text"); ok = False
+    else:
+        caught += 1; print("  caught      run-period playlists text")
+    global G4_OVERRIDE
+    g4 = g4_levels()
+    for what, edit in (("a late window level at 7%", lambda d: d.__setitem__("PC", (d["PC"][0], 1.071, d["PC"][2]))),
+                       ("a late window level at 4%", lambda d: d.__setitem__("PC", (1.041, d["PC"][1], d["PC"][2]))),
+                       ("a step not the script's", lambda d: d.__setitem__("PB", (d["PB"][0], d["PB"][1], False)))):
+        d = dict(g4)
+        edit(d)
+        G4_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[14][0]]
+        finally:
+            G4_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  run-period windows: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      run-period windows: {what}")
+    for what, old_s, new_s in (("the window phrase", "formed from yields integrated over 8--15", "integrated over 8--15"),
+                               ("5--6% changed", "also 5--6\\% above unity", "also 6--7\\% above unity")):
+        trial = dict(base)
+        trial["sec3_twod.tex"] = base["sec3_twod.tex"].replace(old_s, new_s)
+        if trial["sec3_twod.tex"] == base["sec3_twod.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[14][0]]:
+            print(f"  NOT CAUGHT  run-period windows text: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      run-period windows text: {what}")
+    trial = dict(base)
+    trial["values_fived16.tex"], n = re.subn(r"(\\@namedef\{fv@rp-pc-reco\}\{)[^}]*(\})", lambda m: m[1] + "1.30" + m[2],
+                                             base["values_fived16.tex"])
+    if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[14][0]]:
+        print("  NOT CAUGHT  run-period windows: rp-pc-reco not the step"); ok = False
+    else:
+        caught += 1; print("  caught      run-period windows: rp-pc-reco not the step")
+    global FIG5_OVERRIDE, FIG5_PDF_SHA
+    f5 = fig5_record()
+
+    def _f5(key, x, v):
+        return lambda d: d[key].__setitem__(x, v)
+    for what, edit in (("a late playlist above 1G before unfolding", _f5("reco_step_pct", "1P", 4.0)),
+                       ("an early playlist above 1G after unfolding", _f5("unfolded_t_pct", "1D", 4.5)),
+                       ("1L's unfolded step twice its reconstructed one", _f5("unfolded_t_pct", "1L", 12.5)),
+                       ("the right panel not RPD R1's t_X", _f5("unfolded_t_pct", "1A", 0.55)),
+                       ("the dashed levels not G4's", lambda d: d["middle_reco_levels"].__setitem__("H", 1.03))):
+        d = json.loads(json.dumps(f5))
+        edit(d)
+        FIG5_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[15][0]]
+        finally:
+            FIG5_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  Fig. 5 record: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      Fig. 5 record: {what}")
+    keep, FIG5_PDF_SHA = FIG5_PDF_SHA, "0" * 64
+    try:
+        got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[15][0]]
+    finally:
+        FIG5_PDF_SHA = keep
+    if got:
+        print("  NOT CAUGHT  Fig. 5: an installed figure that is not the record's"); ok = False
+    else:
+        caught += 1; print("  caught      Fig. 5: an installed figure that is not the record's")
+    trial = dict(base)
+    trial["sec3_twod.tex"] = base["sec3_twod.tex"].replace("largest in the middle run periods", "largest in the late run periods")
+    if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[15][0]]:
+        print("  NOT CAUGHT  Fig. 5 caption phrase"); ok = False
+    else:
+        caught += 1; print("  caught      Fig. 5 caption phrase")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace(
         "never contains the truth for the muon-only cross section and rarely does for the sixteen cells",
