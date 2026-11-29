@@ -1,0 +1,84 @@
+[1] rc10: 34 files match its SHA256SUMS
+[2] xsec_3d_p3.root: sha256 c16b622b49708001...; 3D grid 14 x 16 x 7
+[3] hXSec_pt = hXSec3D projected over the other two axes (all bins): max rel 6.7e-16
+[3] hXSec_pz = hXSec3D projected over the other two axes (all bins): max rel 2.2e-16
+[3] hXSec_eavail = hXSec3D projected over the other two axes (all bins): max rel 1.4e-15
+[4] Fig. 19 (fig:3dmodels, generators_vs_unfolded_band_central) pt: 14 points equal the histogram bit for bit (bins 0-13)
+[4] Fig. 19 (fig:3dmodels, generators_vs_unfolded_band_central) pz: 16 points equal the histogram bit for bit (bins 0-15)
+[4] Fig. 19 (fig:3dmodels, generators_vs_unfolded_band_central) eavail: 6 points equal the histogram bit for bit (bins 0-5)
+[4] Fig. 6 (fig:modedecomp, mode_decomp_mec_eavail_central; data from mode_decomp_eavail_central) eavail: 6 points equal the histogram bit for bit (bins 0-5)
+[5] replay: minerva-omnifold-article-release-rc11.tar.gz b9b96d3937ff3558..., named by RC11-SHA256SUMS.txt; replaces replay/minerva-omnifold-article-release-rc10.tar.gz, replay/RC10-SHA256SUMS.txt
+[6] package-rc11.new: 31 rc10 files byte for byte, README.md replaced, removed ['replay/RC10-SHA256SUMS.txt', 'replay/minerva-omnifold-article-release-rc10.tar.gz'], added ['replay/RC11-SHA256SUMS.txt', 'replay/minerva-omnifold-article-release-rc11.tar.gz', 'result-products-3d-projections/dsigma_dEavail.csv', 'result-products-3d-projections/dsigma_dpT.csv', 'result-products-3d-projections/dsigma_dppar.csv', 'result-products-3d-projections/projections_3d.npz']
+{
+ "p3_root_sha256": "c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63",
+ "plotted_bins": {
+  "Fig. 19 (fig:3dmodels, generators_vs_unfolded_band_central)": {
+   "pt": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "pz": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "eavail": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "Fig. 6 (fig:modedecomp, mode_decomp_mec_eavail_central; data from mode_decomp_eavail_central)": {
+   "eavail": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ },
+ "files": {
+  "replay/RC11-SHA256SUMS.txt": "b8bbc72892b99803270227beefb9182fdc10b58617a4fd6cb63f8aec26f244c6",
+  "replay/minerva-omnifold-article-release-rc11.tar.gz": "b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395",
+  "result-products-3d-projections/dsigma_dEavail.csv": "60e03e333fdeb01862ace44e0981efa2bc8bcaa5217a3735f1ac7fe157783a27",
+  "result-products-3d-projections/dsigma_dpT.csv": "20a811d23c2f0065d3db1e9426b9621189b78ea93fde2affe98c2c1b1a1c0710",
+  "result-products-3d-projections/dsigma_dppar.csv": "ef82a97b9a589f2de72d3395df8e8c7f86b04b43a103c479a4d124fca1b9a5a0",
+  "result-products-3d-projections/projections_3d.npz": "05576ae24602c5c1cd22d32154dd134217fbb4e3a641208aed41560df927780d",
+  "README.md": "c5f2cb4ee201ffb686284b2e77786c8f72e3500612f08d8af5f03cc186b1093c"
+ },
+ "removed": [
+  "replay/RC10-SHA256SUMS.txt",
+  "replay/minerva-omnifold-article-release-rc10.tar.gz"
+ ],
+ "rc10_files_unchanged": 31
+}
