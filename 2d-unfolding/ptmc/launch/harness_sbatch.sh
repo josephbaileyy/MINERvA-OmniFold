@@ -26,10 +26,25 @@ echo "$*" >> /tmp/hs/seq.calls
 exec /usr/bin/seq "$@"
 S
 printf '#!/bin/bash\n"$@"\n' > $H/bin/time; chmod +x $H/bin/*
-mkdir -p $H/global/conda/bin
-printf '#!/bin/bash\n[ "${CONDA_FAIL:-}" = 1 ] && exit 1\necho "conda() { return 0; }"\n' > $H/global/conda/bin/conda
+mkdir -p $H/global/conda/bin $H/activate.d $H/.conda/envs/root_6_28
+# the hook prints a conda() that, like real conda, sources the environment's activate.d script into the calling shell;
+# that script reads an unset variable, as root_6_28's activate-binutils_linux-64.sh does (pilot attempt 1, 62150363)
+cat > $H/global/conda/bin/conda <<'S'
+#!/bin/bash
+[ "${CONDA_FAIL:-}" = 1 ] && exit 1
+cat <<'F'
+conda() {
+  [ "$1" = activate ] || return 0
+  . /tmp/hs/activate.d/fake.sh
+  [ "${CONDA_RC:-0}" = 0 ] || return "$CONDA_RC"
+  [ -n "${CONDA_NOPREFIX:-}" ] || export CONDA_PREFIX="$2"
+}
+F
+S
+printf ': "$PTMC_HARNESS_UNSET_VAR"\n' > $H/activate.d/fake.sh
 chmod +x $H/global/conda/bin/conda
 export PATH=$H/bin:$PATH HOME=$H SLURM_JOB_ID=4242 SLURM_JOB_NODELIST=nid[1-5]
+unset PTMC_HARNESS_UNSET_VAR CONDA_PREFIX
 PIN=cbf34bd8cad0f4978dc1aea22713eb5057bf521118dc7ce8d10b93b30defcb03
 mk() { sed -e "s#/pscratch/sd/j/josephrb/ptmc-20261128#$H/R#g" -e "s#/usr/bin/time#$H/bin/time#" \
           -e "s#/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda#$H/global/conda/bin/conda#" \
@@ -97,4 +112,25 @@ proceed; out=$(SRUN_FAIL_FOR=p_R_b57 SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbat
 [ "$rc" = 6 ] && [ "$(wc -l < $H/steps)" = 199 ] && grep -qx 'p_R_b57 1' $H/R/logs/replicas-4242/lane_15 && \
   grep -qx 'p_R_b77 0' $H/R/logs/replicas-4242/lane_15
 ok $? "replicas: a failed unit exits 6, its lane continues, its outcome recorded"
+# the activation (PTMC-REPILOT-DESIGN.md section 2a): the stub has teeth; set +u around it only; CONDA_PREFIX checked
+printf 'set -u\neval "$(%s/global/conda/bin/conda shell.bash hook)"\nconda activate /x || echo REFUSED\n' "$H" > $H/teeth.sh
+out=$(bash $H/teeth.sh 2>&1); rc=$?
+[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "unbound variable" && ! printf '%s' "$out" | grep -q REFUSED
+ok $? "stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs"
+ready; out=$(CONDA_RC=1 SQUEUE_L=1:00:00 SLURM_JOB_NUM_NODES=2 bash $H/pilot.sbatch 2>&1); rc=$?
+refused "conda activate"; ok $? "pilot: a failed activation refuses"
+ready; out=$(CONDA_NOPREFIX=1 SQUEUE_L=1:00:00 SLURM_JOB_NUM_NODES=2 bash $H/pilot.sbatch 2>&1); rc=$?
+refused "conda activate did not set CONDA_PREFIX to root_6_28"; ok $? "pilot: an activation that sets no CONDA_PREFIX refuses"
+ready; out=$(env -u SLURM_JOB_NODELIST SQUEUE_L=1:00:00 SLURM_JOB_NUM_NODES=2 bash $H/pilot.sbatch 2>&1); rc=$?
+[ "$rc" != 0 ] && [ "$rc" != 2 ] && printf '%s' "$out" | grep -q "SLURM_JOB_NODELIST: unbound variable" && [ ! -e $H/steps ]
+ok $? "pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)"
+proceed; out=$(CONDA_RC=1 SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbatch 2>&1); rc=$?
+refused "conda activate" && [ ! -e $H/R/replicas-check/recheck.claim ]; ok $? "replicas: a failed activation refuses before the recheck claim"
+proceed; out=$(CONDA_NOPREFIX=1 SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbatch 2>&1); rc=$?
+refused "conda activate did not set CONDA_PREFIX to root_6_28" && [ ! -e $H/R/replicas-check/recheck.claim ]; ok $? "replicas: no CONDA_PREFIX refuses before the recheck claim"
+proceed; out=$(CONDA_FAIL=1 SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbatch 2>&1); rc=$?
+refused "the conda hook failed" && [ ! -e $H/R/replicas-check/recheck.claim ]; ok $? "replicas: a failed hook refuses before the recheck claim"
+proceed; out=$(env -u SLURM_JOB_NODELIST SLURM_JOB_NUM_NODES=5 bash $H/replicas.sbatch 2>&1); rc=$?
+[ "$rc" != 0 ] && [ "$rc" != 2 ] && printf '%s' "$out" | grep -q "SLURM_JOB_NODELIST: unbound variable" && [ ! -e $H/steps ]
+ok $? "replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)"
 echo "pass $pass fail $fail"; [ "$fail" = 0 ]
