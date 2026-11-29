@@ -1871,7 +1871,7 @@ def self_test() -> int:
                             ("sec3_twod.tex", "instead of \\fvval{c2c1-dibu}", "instead of 0.54"),
                             ("sec3_twod.tex", "per bin using the same published-covariance metric. The MINERvA",
                              "per bin using the same published-covariance metric. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
-                            ("sec6_conclusions.tex", "convention does not account for the 2D shape", "convention accounts for the 2D shape")):
+                            ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   OOFVC mutation {old_s!r}"); ok = False; continue
