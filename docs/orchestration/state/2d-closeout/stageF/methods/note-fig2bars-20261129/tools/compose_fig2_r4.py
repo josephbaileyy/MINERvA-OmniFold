@@ -3,9 +3,10 @@
 2026-11-29, via the director; note-fig2bars-20261129).
 
 usage (as compose_fig2_r3.py: under remap_anc.py, optionally capture_palette.py, in figenv/rootmpl3108):
-  FIG2_R4_V2D=<cov2d_Q_205.npz> FIG2_R4_OLD=<tier1/units/old/er.root> FIG2_R4_JSON=<record.json> \
-  FIG2_R3_JSON=<r3 record> FIG2_ROUND_JSON=<r2 record> \
+  FIG2_R4_JSON=<record.json> FIG2_R3_JSON=<r3 record> FIG2_ROUND_JSON=<r2 record> \
     python3 remap_anc.py <anc> compose_fig2_r4.py <xsec = tier1/units/e/er.root> <anc> <out>
+V(2D) and our grid are read from this checkout: fd/receipts-cov2d/g2r/re2shapes/run2/g2r/outA/cov2d_Q_205.npz (byte-
+equal in Q, x and cells to the deposit draft's result_2d.npz) and ibu-chi2-20261123/tier1/units/old/er.root.
 
 Runs note-figround3-20261121/tools/compose_fig2_r3.py (the installed recipe) unchanged, with one more wrapper under it,
 so at each projection's first save, after every earlier edit:
@@ -24,7 +25,9 @@ Every input is pinned by sha256 (PIN). Checks (each failure stops the run, exit 
 - the positive controls: the width-weighted total's fractional σ rounds to values.tex's \\uqIntegral (V(2D)) and
   \\uqPaperIntegral (published), at its printed precision;
 - full/diag > 1 in every bin of both panels' bars (recorded);
-- every bar end within the upper panel's y range (the range is not changed);
+- the upper panel's top (the director's ruling 2): the producer's own rule, 1.05 x the largest plotted value
+  (plot_2d_cross_section.py autoscales with set_ylim(bottom=0)), must reproduce the current top to 1e-12 before the
+  edit; after it, the top is 1.05 x the new largest value (bar ends included), and every bar end must lie in the range;
 - every artist present before is unchanged, except this work's upper vertical bars and their two y caps (changed) and
   the ratio panel's vertical bars and their two y caps (removed); the only new artists are the published bars;
 - r3's legend check (the legend covers no plotted vertex), extended to bar segments; r3's text-overlap check;
@@ -81,8 +84,11 @@ argv = sys.argv[1:]
 if len(argv) != 3:
     stop("usage: compose_fig2_r4.py <xsec> <anc> <out>")
 XSEC, ANC = Path(argv[0]), Path(argv[1])
-PATHS = {"e": XSEC, "old": Path(os.environ.get("FIG2_R4_OLD", "")), "v2d": Path(os.environ.get("FIG2_R4_V2D", "")),
+PATHS = {"e": XSEC, "old": REPO / "docs/orchestration/state/ibu-chi2-20261123/tier1/units/old/er.root",
+         "v2d": REPO / ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/"
+                        "re2shapes/run2/g2r/outA/cov2d_Q_205.npz"),
          "paper": ANC / PAPER}
+HEADROOM = 1.05       # plot_2d_cross_section.py's autoscale margin (0.05 of [0, max]), confirmed on the current figure
 for k, p in PATHS.items():
     if not p.is_file():
         stop(f"input {k} ({p}) is missing")
@@ -201,6 +207,22 @@ def legend_hits(top, rend):
                for p in pts)
 
 
+def ymax(ax):
+    """The largest plotted y on ax: lines in data coordinates, bar segments, steps."""
+    m = -np.inf
+    for a in ax.get_children():
+        if isinstance(a, Line2D) and a.get_transform().contains_branch_seperately(ax.transData)[1]:
+            y = np.asarray(a.get_ydata(), float)
+            if y.size:
+                m = max(m, float(np.max(y)))
+        elif isinstance(a, LineCollection):
+            for g in a.get_segments():
+                m = max(m, float(np.max(np.asarray(g, float)[:, 1])))
+        elif isinstance(a, StepPatch):
+            m = max(m, float(np.max(np.asarray(a.get_data().values, float))))
+    return m
+
+
 def split_caps(caps):
     """errorbar's caplines: two x caps ('|') and two y caps ('_')."""
     xc = [c for c in caps if c.get_marker() == "|"]
@@ -221,6 +243,10 @@ def fix(fig, stem):
     fig.canvas.draw(); rend = fig.canvas.get_renderer()
     tight0 = fig.get_tightbbox(rend).bounds
     before = state(fig)
+    lo, hi0 = top.get_ylim()
+    m0 = ymax(top)
+    if lo != 0 or abs(hi0 / (HEADROOM * m0) - 1) > 1e-12:
+        stop(f"{stem}: the producer's top rule does not reproduce the current range ({lo}, {hi0}) from max {m0}")
     edges = np.asarray(A["edges"], float); cen = 0.5 * (edges[:-1] + edges[1:])
     # --- this work, upper panel
     xf, f, _xe, _ye, c = ct.eb(top, ct.THIS)
@@ -248,7 +274,8 @@ def fix(fig, stem):
     p = A["pub"]
     if not (np.allclose(xp, cen, rtol=0, atol=1e-12) and np.max(np.abs(yp / p["y"] - 1)) <= 1e-12):
         stop(f"{stem}: the published markers are not J_pub x_pub at the bin centres")
-    lo, hi = top.get_ylim()
+    hi = HEADROOM * max(ymax(top), float(np.max(yp + p["sigma"])))
+    top.set_ylim(lo, hi)
     for name, y, e in (("this work", f, s), ("published", yp, p["sigma"])):
         if np.any(y - e < lo) or np.any(y + e > hi):
             stop(f"{stem}: a {name} bar leaves the upper panel's y range ({lo}, {hi})")
@@ -314,7 +341,7 @@ def fix(fig, stem):
         "published": {"y": yp.tolist(), "sigma": p["sigma"].tolist(), "frac": (p["sigma"] / yp).tolist(),
                       "full_over_diag": p["full_over_diag"].tolist(), "cap_scale": PUB_CAP_SCALE},
         "ratio": {"points": r.tolist(), "half_range": half, "ylim": ylim_note, "removed": ["vertical bars", "2 y caps"]},
-        "upper_ylim": [lo, hi], "tight_bbox": list(tight1), "legend_hits": hit, "texts_checked": len(bbs),
+        "upper_ylim_before": [lo, hi0], "upper_ylim": [lo, hi], "headroom": HEADROOM, "tight_bbox": list(tight1), "legend_hits": hit, "texts_checked": len(bbs),
     }
 
 

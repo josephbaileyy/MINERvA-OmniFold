@@ -11,7 +11,9 @@ For each of MEFHC_5iter_xsec_proj_pt.pdf and _pz.pdf (and the .png saved from th
      bars and y caps), on the ratio axes one LineCollection and two lines (the ratio's vertical bars and y caps); and
      the arm-1 artists not in arm 0 are exactly: on the upper axes two LineCollections and four lines (this work's new
      vertical bars and y caps, the published bars and their caps). Nothing else differs;
-  3. the texts record (canvas size, each drawn string with its font size, text overlaps) is equal;
+  3. the texts record: the canvas size and the text overlaps are equal, and the drawn strings with their font sizes
+     are equal except for y tick labels the raised top brings into range (the director's ruling 2), each of the
+     form $\\mathdefault{<digits>}$ at the size of the existing tick labels; any such addition is printed;
   4. arm 1's r4 record: the bars it drew equal its numbers (this work's new vertical segments are y ± σ at the bin
      centres; the published ones likewise), and the ratio points are unchanged.
 Prints one line per check; exit 1 if any fails.
@@ -74,7 +76,14 @@ def main(argv):
                 f"{name}: new in arm 1 exactly 2 bar collections + 4 caps on the upper axes: {dict(n)}")
             t0 = json.loads((a0 / "cap/fig2" / f"{name}.texts").read_text())
             t1 = json.loads((a1 / "cap/fig2" / f"{name}.texts").read_text())
-            say(t0 == t1, f"{name}: texts record (canvas, strings, sizes, overlaps) equal")
+            same_frame = all(t0.get(k) == t1.get(k) for k in t0 if k != "texts") and set(t0) == set(t1)
+            s0, s1 = Counter(map(tuple, t0["texts"])), Counter(map(tuple, t1["texts"]))
+            lost, added = s0 - s1, s1 - s0
+            tick_sizes = {sz for sz, st in t0["texts"] if re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st)}
+            ticks_only = all(re.fullmatch(r"\$\\mathdefault\{\d+\}\$", st) and sz in tick_sizes
+                             for sz, st in added.elements())
+            say(same_frame and not lost and ticks_only,
+                f"{name}: texts equal but {sum(added.values())} added tick label(s) {sorted(st for _, st in added)}")
             # the drawn new segments against the record's numbers
             y, s = np.array(r["this_work"]["y"]), np.array(r["this_work"]["sigma"])
             yp, sp = np.array(r["published"]["y"]), np.array(r["published"]["sigma"])
@@ -90,6 +99,8 @@ def main(argv):
             say(ok, f"{name}: the new bar segments are y ± σ at the bin centres (this work and published)")
         rr = json.loads((a0 / "fig2/out/compose_fig2_pubratio.json").read_text())[stem]["ratio_to_published"]
         say(np.array_equal(np.array(rr), np.array(r["ratio"]["points"])), f"{stem}: ratio points unchanged")
+        say(r["upper_ylim"][0] == 0 and abs(r["upper_ylim"][1] / (1.05 * max(max(np.add(y, s)), max(np.add(yp, sp)))) - 1) < 1e-12,
+            f"{stem}: upper top {r['upper_ylim_before'][1]:.6g} -> {r['upper_ylim'][1]:.6g} = 1.05 x the largest bar end")
         say(all(v > 1 for v in r["this_work"]["full_over_diag"] + r["published"]["full_over_diag"]),
             f"{stem}: full/diag > 1 in every bin (this work {min(r['this_work']['full_over_diag']):.2f}-"
             f"{max(r['this_work']['full_over_diag']):.2f}, published {min(r['published']['full_over_diag']):.2f}-"

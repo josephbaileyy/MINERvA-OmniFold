@@ -5,7 +5,7 @@
 # Arm 0 is regenA4_run.sh's fig2 step exactly (as note-figfonts-20261128 arm 1 ran it, which installed 711e2e43 and
 # 44c6ee4e): capture_palette.py over remap_anc.py over note-figround3-20261121's compose_fig2_r3.py. Arm 1 runs this
 # record's compose_fig2_r4.py in compose_fig2_r3.py's place; compose_fig2_r4.py runs compose_fig2_r3.py unchanged.
-# Arm 1 also needs FIG2_R4_V2D (cov2d_Q_205.npz) and FIG2_R4_OLD (tier1 units/old er.root) in the environment.
+# Arm 1 reads V(2D) and our grid from W itself (compose_fig2_r4.py's PATHS, each pinned by sha256).
 set -u
 W=$1; ARM=$2; X=$3; FR=$4
 [ -e "$FR" ] && { echo "REFUSE: $FR exists"; exit 2; }
