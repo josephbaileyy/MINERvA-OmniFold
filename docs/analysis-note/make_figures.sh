@@ -522,6 +522,7 @@ install_current_fig mode_decomp_mec_eavail_central.pdf       b56f4d90b1047b8aa88
 
 # Presentation-only redraws from the pinned inputs. See note-figscales-20261125/README.md for the producers and checks.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figscales-20261125/figs"
+# layered (2026-11-28): overridden later in this run by install_current_fig runperiod_steps.pdf (21ae56bb225d315c...), the redesign Joseph approved (note-fig5-rfinal-20261128)
 install_current_fig runperiod_steps.pdf                    79ebaf091fd82fc9fd384437fb0dfae6b02d50aa64dce91d9744eca0e954a821
 install_current_fig q3_excess_projection.pdf                29ec1e63c6673acf3dffbac64fb436c777e6c5850ac668148e6d089d50d2d57d
 
@@ -626,6 +627,13 @@ install_current_fig negweight_ratio_2d.pdf                  32e9d2bd599e7200ccf0
 install_current_fig control_plots.pdf                       2c2ae1cc41b90f1d188039ed0d4312e0a37b0f712803dfb07023495a6c89cc1c
 install_current_fig mode_decomp_mec_eavail_central.pdf      fd05d1f082cb215e2c5a7e16da271a5adc8c561f6d783dfe022f7b6c3eb3caaa
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf    046b39db39f4de3a34027cf7d27d90a042a0bcd4054a01ca8017d951b1025653
+
+# 2026-11-28 (Fig. 5, fig:runperiod-steps): the redesign Joseph approved (Design R with the unanchored Codex session's
+# changes; colours: before unfolding reco_data black, after unfolding this_work red). Drawn from committed records only:
+# G4's runperiod_values.json, work_proxy.npz and fd_rpd.json (R1). Record: note-fig5-rfinal-20261128/README.md
+# (tools/run_fig5.sh, tools/make_fig5_rfinal.py, fig5_values.json, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/figs"
+install_current_fig runperiod_steps.pdf                    21ae56bb225d315cb14d0b06c00eda2c8115dc823ed664231793c15c70d7b4ad
 
 # 2026-11-28 (readability item 5, figure side; Joseph's go via the director): q3 is a momentum, so every printed q3 axis
 # reads GeV/c (W and E_avail stay in GeV). Each file is its installed recipe re-run with only the label changed
