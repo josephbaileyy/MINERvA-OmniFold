@@ -1,0 +1,27 @@
+# python3 -I -B check_gen_spec.py
+# run: 2026-11-28T23:31:36Z host=Josephs-MacBook-Pro-9 python=3.12.2
+# sha256 fbc8f0115d3eb27eab98e377c26fe7c20e2334f1741517eee74e2fc9a264bd55  check_gen_spec.py
+# sha256 c3daad1f086a5385e85ee62eb4d0ccb986fdd9384e3c751a5ae05e99ddd15f99  gen-spec-rehearsal.json
+gen-spec sha256 c3daad1f086a5385e85ee62eb4d0ccb986fdd9384e3c751a5ae05e99ddd15f99
+deploy commit   e8e1e10d28fad478ba2393f579247551ab1333b1
+from deploy     f3a293fa720ec03b2b6e9f029e6900d2fb775a1c74c79232c4a648336104cc38  2d-unfolding/covfix/covfix_pg.py
+from deploy     b04b8fa9279638625af14e92aae0fcd294369c9eae272a77351951f9090bc7c3  2d-unfolding/covfix/covfix_seal.py
+from deploy     430112ac5334c6a21841ae02aca04a598fd6c77ab6a8e8f7ac4a2bb60d561686  3d-unfolding/genie/pg_generate.sh
+from deploy     8b7c4ed94a3f2f482ee1789b48046e9a673634e6f63453e341f79b527560a29c  docs/orchestration/state/2d-closeout/covfix-20261122/pg/gen-spec-required.json
+ok   exactly the six keys
+ok   command is the confirmed deploy path, no extra arguments
+ok   command_sha256 is pg_generate.sh's at the deploy commit
+ok   tunes are G21_11a_00_000, G18_02a_00_000
+ok   env_keep is HOME, SLURM_JOB_ID, SLURM_CPUS_ON_NODE
+ok   env_set is PG_DEPLOY_PIN (first, = the deploy commit) and PATH=/usr/bin:/bin
+ok   neither list names TMPDIR or SCRATCH
+ok   required equals gen-spec-required.json at the deploy commit
+required        131 patterns, 263 files
+load_spec       ACCEPTED
+ok   load_spec (the deploy commit's covfix_pg) accepts the gen-spec
+control 1       REFUSED: the gen-spec's sha256 is not its pin
+ok   control: a wrong pin refuses
+control 2       REFUSED: an env_keep variable is not set
+ok   control: a missing env_keep name refuses
+ALL PASS
+# exit 0
