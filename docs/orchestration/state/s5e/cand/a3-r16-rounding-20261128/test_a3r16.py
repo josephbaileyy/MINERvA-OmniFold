@@ -414,18 +414,62 @@ class Analyze(unittest.TestCase):
         self.assertIn(needle, text)
         self.assertFalse(os.path.exists(out))
 
-    def test_c_a3_refuses_a_perturbed_committed_value(self):
-        p = os.path.join(FX.repo, "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.csv")
+    A3_DIR = "docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster"
+
+    def with_csv_row_scaled(self, factor, check):
+        """Committed CSV row 100 scaled by FACTOR, re-pinned; CHECK runs; the fixture is restored."""
+        p = os.path.join(FX.repo, self.A3_DIR, "a3_rounding_shifts.csv")
         lines = FX.csv_text.splitlines(keepends=True)
         i, n, v = lines[100].rstrip("\n").split(",")
-        lines[100] = "%s,%s,%r\n" % (i, n, float(v) * (1 + 1e-11))
+        lines[100] = "%s,%s,%r\n" % (i, n, float(v) * factor)
         try:
             open(p, "w").write("".join(lines))
             FX.write_pins()
-            self.refused(FX.run_dir("a-a3"), os.path.join(FX.root, "a-a3.json"), "C-A3")
+            check()
         finally:
             open(p, "w").write(FX.csv_text)
             FX.write_pins()
+
+    def with_receipt_scaled(self, factor, check):
+        """The committed receipt's A3 median and max scaled by FACTOR, re-pinned; CHECK runs; the fixture is restored."""
+        p = os.path.join(FX.repo, self.A3_DIR, "a3_rounding_shifts.json")
+        bad = json.loads(json.dumps(FX.a3_json))
+        bad["receipt"]["A3"]["median"] *= factor
+        bad["receipt"]["A3"]["max"] *= factor
+        try:
+            json.dump(bad, open(p, "w"))
+            FX.write_pins()
+            check()
+        finally:
+            json.dump(FX.a3_json, open(p, "w"))
+            FX.write_pins()
+
+    def accepted(self, name):
+        run, out = FX.run_dir(name), os.path.join(FX.root, name + ".json")
+        rc, text = FX.analyze(run, out)
+        self.assertEqual(rc, 0, text)
+        self.assertIn("A3R16 OK", text)
+        return json.load(open(out))
+
+    # C-A3's tolerance is RTOL_A3 = 1e-10 (A3R16-AMENDMENT-2): refused at 1e-9, accepted at 1e-11.
+    def test_c_a3_refuses_a_perturbed_committed_value(self):
+        self.with_csv_row_scaled(1 + 1e-9, lambda: self.refused(
+            FX.run_dir("a-a3"), os.path.join(FX.root, "a-a3.json"), "C-A3"))
+
+    def test_c_a3_accepts_a_committed_value_within_rtol_a3(self):
+        def check():
+            c = self.accepted("a-a3-ok")["controls"]["C-A3"]
+            self.assertEqual(c["rtol"], 1e-10)
+            self.assertGreater(c["max_rel_diff"], 5e-12)
+            self.assertLess(c["max_rel_diff"], 2e-11)
+        self.with_csv_row_scaled(1 + 1e-11, check)
+
+    def test_c_a3_refuses_a_perturbed_receipt_summary(self):
+        self.with_receipt_scaled(1 + 1e-9, lambda: self.refused(
+            FX.run_dir("a-a3-sum"), os.path.join(FX.root, "a-a3-sum.json"), "C-A3: summary"))
+
+    def test_c_a3_accepts_a_receipt_summary_within_rtol_a3(self):
+        self.with_receipt_scaled(1 + 1e-11, lambda: self.accepted("a-a3-sum-ok"))
 
     def test_c_central_refuses_a_perturbed_f(self):
         p = os.path.join(FX.repo, "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json")

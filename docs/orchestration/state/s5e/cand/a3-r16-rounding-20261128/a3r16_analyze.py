@@ -12,7 +12,7 @@ Controls, in order (the first failure prints "A3R16-REFUSED: <control>: ..." and
   C-INPUT   the 103 files under RUN_DIR/data equal their 2026-11-09 pins (sha256, bytes), and nothing else is there;
   C-A3      s5e_analyze_candidate.py:147-151 (A3's producer, executed verbatim from the pinned file, its lines' text on
             its pinned sha256) reproduce the committed 153 values of a3_rounding_shifts.csv, each, and the median and
-            max, to RTOL, and the argmax name exactly;
+            max, to RTOL_A3 (A3R16-AMENDMENT-2), and the argmax name exactly;
   C-CENTRAL M16 . f_up reproduces the data product's f to RTOL in every cell;
   C-FINITE  every input and reading is finite, and sigma_tot and f are positive.
 Readings (descriptive, no bar): R1 signed Delta_jc = (M16 f_jit,j - M16 f_up)_c; R2 z = Delta / sigma_tot; R3 p = 100
@@ -32,6 +32,7 @@ import tempfile
 from pathlib import Path
 
 RTOL = 1e-12
+RTOL_A3 = 1e-10  # C-A3 only (A3R16-AMENDMENT-2): cross-platform last-bit differences, amplified
 C_REP_KEY = "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
 PRODUCER = "nd-unfolding/s5e_analyze_candidate.py"
 LINE_NOS = (147, 148, 150, 151)
@@ -76,10 +77,10 @@ def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
-def close(a, b) -> bool:
+def close(a, b, rtol=RTOL) -> bool:
     import numpy as np
     a, b = np.asarray(a, float), np.asarray(b, float)
-    return a.shape == b.shape and bool(np.all(np.abs(a - b) <= RTOL * np.abs(b)))
+    return a.shape == b.shape and bool(np.all(np.abs(a - b) <= rtol * np.abs(b)))
 
 
 def c_pin(repo: Path, pins: dict) -> dict:
@@ -151,15 +152,16 @@ def c_a3(repo: Path, run: Path, AC, U, names, csv_rows, receipt_a3) -> dict:
     if [r[1] for r in csv_rows] != list(names) or len(names) != 153:
         raise Refused("C-A3: the committed CSV's names are not the contract's 153")
     want = np.array([float(r[2]) for r in csv_rows])
-    if not close(jmax, want):
+    if not close(jmax, want, RTOL_A3):
         i = int(np.argmax(np.abs(jmax - want) / np.abs(want)))
         raise Refused(f"C-A3: {names[i]} differs from the committed value by "
                       f"{float(abs(jmax[i] - want[i]) / abs(want[i]))!r} relative")
     summary = {"median": float(np.median(jmax)), "max": float(jmax.max()), "argmax": names[int(jmax.argmax())]}
-    if not (close(summary["median"], receipt_a3["median"]) and close(summary["max"], receipt_a3["max"])
+    if not (close(summary["median"], receipt_a3["median"], RTOL_A3)
+            and close(summary["max"], receipt_a3["max"], RTOL_A3)
             and summary["argmax"] == receipt_a3["argmax"]):
         raise Refused(f"C-A3: summary {summary} is not the receipt's {receipt_a3}")
-    return {"n": 153, "exactly_equal": int(np.sum(jmax == want)),
+    return {"n": 153, "rtol": RTOL_A3, "exactly_equal": int(np.sum(jmax == want)),
             "max_rel_diff": float(np.max(np.abs(jmax - want) / np.abs(want))), "summary": summary,
             "lines_text_sha256": LINES_SHA256, "up": ns["up"], "dsig": ns["dsig"]}
 

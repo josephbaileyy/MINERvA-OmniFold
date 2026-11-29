@@ -1,0 +1,67 @@
+"""Scope test for a3r16_ca3_diag.py: it may not touch M16 or A3R16's readings.
+
+usage: python3 -I test_scope.py FILE    (exit 0 = in scope; exit 1 = a violation, each printed)
+
+Checked on the syntax tree, outside the module docstring (which names the forbidden things to say what is excluded):
+  - no import of a3r16_analyze or s1_assemble (any form, including __import__/importlib);
+  - no identifier or attribute named functional_matrix, fine_map, s1_assemble, M16, readings, summarize, analyze,
+    sigma_tot, importlib, __import__, or starting with c_central / c_finite;
+  - no string constant naming the readings' operands: "H2", "PRODUCT", "h2_definition", "fd_data_product",
+    "R4_over_sigma_data", "R2", "R3", "R4";
+  - the strings "a3r16_analyze" and "s1_assemble" appear only in FORBIDDEN_MODULES, and "a3r16_analyze.py" only in
+    ANALYZE (the path read, as text, by ast).
+"""
+import ast
+import sys
+
+BAD_NAMES = {"functional_matrix", "fine_map", "s1_assemble", "M16", "readings", "summarize", "analyze",
+             "sigma_tot", "importlib", "__import__"}
+BAD_PREFIXES = ("c_central", "c_finite")
+BAD_STRINGS = {"H2", "PRODUCT", "R4_over_sigma_data", "R2", "R3", "R4"}
+BAD_SUBSTRINGS = ("h2_definition", "fd_data_product")
+ALLOWED_AT = {"FORBIDDEN_MODULES": {"a3r16_analyze", "s1_assemble"},
+              "ANALYZE": {"docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/a3r16_analyze.py"}}
+
+
+def violations(src):
+    tree = ast.parse(src)
+    body = tree.body
+    if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant):
+        body = body[1:]
+    allowed_nodes = set()
+    for node in body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
+                and node.targets[0].id in ALLOWED_AT:
+            for sub in ast.walk(node.value):
+                if isinstance(sub, ast.Constant) and sub.value in ALLOWED_AT[node.targets[0].id]:
+                    allowed_nodes.add(id(sub))
+    out = []
+    for top in body:
+        for n in ast.walk(top):
+            if isinstance(n, ast.Import):
+                out += [f"line {n.lineno}: import {a.name}" for a in n.names
+                        if a.name.split(".")[0] in ("a3r16_analyze", "s1_assemble", "importlib")]
+            elif isinstance(n, ast.ImportFrom):
+                if (n.module or "").split(".")[0] in ("a3r16_analyze", "s1_assemble", "importlib") or \
+                        any(a.name in BAD_NAMES for a in n.names):
+                    out.append(f"line {n.lineno}: from {n.module} import ...")
+            elif isinstance(n, ast.Name) and (n.id in BAD_NAMES or n.id.startswith(BAD_PREFIXES)):
+                out.append(f"line {n.lineno}: name {n.id}")
+            elif isinstance(n, ast.Attribute) and (n.attr in BAD_NAMES or n.attr.startswith(BAD_PREFIXES)):
+                out.append(f"line {n.lineno}: attribute .{n.attr}")
+            elif isinstance(n, ast.FunctionDef) and (n.name in BAD_NAMES or n.name.startswith(BAD_PREFIXES)):
+                out.append(f"line {n.lineno}: def {n.name}")
+            elif isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in allowed_nodes:
+                v = n.value
+                if v in BAD_STRINGS or any(s in v for s in BAD_SUBSTRINGS) \
+                        or "a3r16_analyze" in v or "s1_assemble" in v:
+                    out.append(f"line {n.lineno}: string {v!r}")
+    return out
+
+
+if __name__ == "__main__":
+    bad = violations(open(sys.argv[1]).read())
+    for b in bad:
+        print("SCOPE VIOLATION:", b)
+    print("SCOPE OK" if not bad else f"SCOPE FAIL ({len(bad)})")
+    sys.exit(1 if bad else 0)
