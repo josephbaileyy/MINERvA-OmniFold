@@ -1,0 +1,6 @@
+node login12 staged sha256 815b1034e139c7f8b40a723289533663a786819d484213241c929e27a79b318b
+node login12 2026-11-29T20:38:44Z mode pilot tool 337f84c5f358c5795565555c85065ee5a612551d
+fence check (before the pilot's submit): no live cov2d or t2a job 2026-11-29T20:38:58Z
+activation check: CONDA_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28 python3=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 
+pilot job 62251875 2026-11-29T20:39:09Z
+script rc=0

@@ -1,0 +1,298 @@
+node login12 staged sha256 815b1034e139c7f8b40a723289533663a786819d484213241c929e27a79b318b
+node login12 2026-11-29T21:12:53Z mode post-pilot tool 337f84c5f358c5795565555c85065ee5a612551d
+activation check: CONDA_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28 python3=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 
+62251875|ptmc_pilot|COMPLETED|0:0|982|2|2026-11-29T20:42:28|2026-11-29T20:58:50
+62251875.batch|batch|COMPLETED|0:0|982|1|2026-11-29T20:42:28|2026-11-29T20:58:50
+62251875.extern|extern|COMPLETED|0:0|982|2|2026-11-29T20:42:28|2026-11-29T20:58:50
+62251875.0|p_off_b2|COMPLETED|0:0|639|1|2026-11-29T20:42:42|2026-11-29T20:53:21
+62251875.1|p_off_b1|COMPLETED|0:0|639|1|2026-11-29T20:42:42|2026-11-29T20:53:21
+62251875.2|p_off_c|COMPLETED|0:0|708|1|2026-11-29T20:42:42|2026-11-29T20:54:30
+62251875.3|p_off_b3|COMPLETED|0:0|633|1|2026-11-29T20:42:42|2026-11-29T20:53:15
+62251875.4|p_off_b5|COMPLETED|0:0|648|1|2026-11-29T20:42:42|2026-11-29T20:53:30
+62251875.5|p_R_b1|COMPLETED|0:0|647|1|2026-11-29T20:42:42|2026-11-29T20:53:29
+62251875.6|p_R_c|COMPLETED|0:0|967|1|2026-11-29T20:42:42|2026-11-29T20:58:49
+62251875.7|p_off_b4|COMPLETED|0:0|629|1|2026-11-29T20:42:42|2026-11-29T20:53:11
+{
+ "decision": {
+  "job": {
+   "id": "62251875",
+   "name": "ptmc_pilot",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 982,
+   "nodes": 2
+  },
+  "steps": {
+   "p_off_b2": {
+    "id": "62251875.0",
+    "name": "p_off_b2",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 639,
+    "nodes": 1
+   },
+   "p_off_b1": {
+    "id": "62251875.1",
+    "name": "p_off_b1",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 639,
+    "nodes": 1
+   },
+   "p_off_c": {
+    "id": "62251875.2",
+    "name": "p_off_c",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 708,
+    "nodes": 1
+   },
+   "p_off_b3": {
+    "id": "62251875.3",
+    "name": "p_off_b3",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 633,
+    "nodes": 1
+   },
+   "p_off_b5": {
+    "id": "62251875.4",
+    "name": "p_off_b5",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 648,
+    "nodes": 1
+   },
+   "p_R_b1": {
+    "id": "62251875.5",
+    "name": "p_R_b1",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 647,
+    "nodes": 1
+   },
+   "p_R_c": {
+    "id": "62251875.6",
+    "name": "p_R_c",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 967,
+    "nodes": 1
+   },
+   "p_off_b4": {
+    "id": "62251875.7",
+    "name": "p_off_b4",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "elapsed": 629,
+    "nodes": 1
+   }
+  },
+  "rules": {
+   "job_completed": true,
+   "every_pilot_step_completed": true,
+   "pilot_files_and_pins_receipts": true,
+   "every_pilot_unit_passes": true,
+   "C-NORM": true,
+   "C-FIX": true,
+   "C-MOVE-seed1": true,
+   "C-SUPPORT-table": true,
+   "o_nonnegative": true,
+   "projection_within_11.5": true,
+   "limit_positive": true,
+   "limit_covers_1.1x_runtime": true,
+   "reservation_within_cap_left": true
+  },
+  "prior_node_s": 8,
+  "files": {
+   "files_exactly_the_pilot's": true,
+   "pins_receipts_and_job": true
+  },
+  "units": {
+   "p_off_c": true,
+   "p_R_c": true,
+   "p_off_b1": true,
+   "p_R_b1": true,
+   "p_off_b2": true,
+   "p_off_b3": true,
+   "p_off_b4": true,
+   "p_off_b5": true
+  },
+  "cross_unit": {
+   "C-NORM": true,
+   "C-FIX": true,
+   "C-MOVE-seed1": true,
+   "C-SUPPORT-table": true,
+   "seconds": {
+    "p_off_c": 653.774,
+    "p_R_c": 912.397,
+    "p_off_b1": 583.195,
+    "p_R_b1": 592.704,
+    "p_off_b2": 583.672,
+    "p_off_b3": 576.874,
+    "p_off_b4": 573.242,
+    "p_off_b5": 592.794
+   }
+  },
+  "C-SUPPORT": {
+   "n_seeds": 200,
+   "failures": {},
+   "n_seed_cells": 0,
+   "pass": true
+  },
+  "t_R_s": 647,
+  "o_s": 15,
+  "pilot_node_s": 1964,
+  "pilot_node_h": 0.5455555555555556,
+  "runtime_s": 6485,
+  "projection_node_s": 34397,
+  "projection_node_h": 9.554722222222223,
+  "charged_node_s": 1972,
+  "cap_left_node_s": 43028,
+  "time_limit_minutes": 143,
+  "reservation_node_s": 42900,
+  "verdict": "PROCEED"
+ }
+}
+{
+ "job": {
+  "id": "62251875",
+  "name": "ptmc_pilot",
+  "state": "COMPLETED",
+  "exit": "0:0",
+  "elapsed": 982,
+  "nodes": 2
+ },
+ "steps": {
+  "p_off_b2": {
+   "id": "62251875.0",
+   "name": "p_off_b2",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 639,
+   "nodes": 1
+  },
+  "p_off_b1": {
+   "id": "62251875.1",
+   "name": "p_off_b1",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 639,
+   "nodes": 1
+  },
+  "p_off_c": {
+   "id": "62251875.2",
+   "name": "p_off_c",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 708,
+   "nodes": 1
+  },
+  "p_off_b3": {
+   "id": "62251875.3",
+   "name": "p_off_b3",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 633,
+   "nodes": 1
+  },
+  "p_off_b5": {
+   "id": "62251875.4",
+   "name": "p_off_b5",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 648,
+   "nodes": 1
+  },
+  "p_R_b1": {
+   "id": "62251875.5",
+   "name": "p_R_b1",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 647,
+   "nodes": 1
+  },
+  "p_R_c": {
+   "id": "62251875.6",
+   "name": "p_R_c",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 967,
+   "nodes": 1
+  },
+  "p_off_b4": {
+   "id": "62251875.7",
+   "name": "p_off_b4",
+   "state": "COMPLETED",
+   "exit": "0:0",
+   "elapsed": 629,
+   "nodes": 1
+  }
+ },
+ "rules": {
+  "job_completed": true,
+  "every_pilot_step_completed": true,
+  "pilot_files_and_pins_receipts": true,
+  "every_pilot_unit_passes": true,
+  "C-NORM": true,
+  "C-FIX": true,
+  "C-MOVE-seed1": true,
+  "C-SUPPORT-table": true,
+  "o_nonnegative": true,
+  "projection_within_11.5": true,
+  "limit_positive": true,
+  "limit_covers_1.1x_runtime": true,
+  "reservation_within_cap_left": true
+ },
+ "prior_node_s": 8,
+ "files": {
+  "files_exactly_the_pilot's": true,
+  "pins_receipts_and_job": true
+ },
+ "units": {
+  "p_off_c": true,
+  "p_R_c": true,
+  "p_off_b1": true,
+  "p_R_b1": true,
+  "p_off_b2": true,
+  "p_off_b3": true,
+  "p_off_b4": true,
+  "p_off_b5": true
+ },
+ "cross_unit": {
+  "C-NORM": true,
+  "C-FIX": true,
+  "C-MOVE-seed1": true,
+  "C-SUPPORT-table": true,
+  "seconds": {
+   "p_off_c": 653.774,
+   "p_R_c": 912.397,
+   "p_off_b1": 583.195,
+   "p_R_b1": 592.704,
+   "p_off_b2": 583.672,
+   "p_off_b3": 576.874,
+   "p_off_b4": 573.242,
+   "p_off_b5": 592.794
+  }
+ },
+ "C-SUPPORT": {
+  "n_seeds": 200,
+  "failures": {},
+  "n_seed_cells": 0,
+  "pass": true
+ },
+ "t_R_s": 647,
+ "o_s": 15,
+ "pilot_node_s": 1964,
+ "pilot_node_h": 0.5455555555555556,
+ "runtime_s": 6485,
+ "projection_node_s": 34397,
+ "projection_node_h": 9.554722222222223,
+ "charged_node_s": 1972,
+ "cap_left_node_s": 43028,
+ "time_limit_minutes": 143,
+ "reservation_node_s": 42900,
+ "verdict": "PROCEED"
+}
+post-pilot PROCEED 2026-11-29T21:13:18Z
+script rc=0
