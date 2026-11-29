@@ -1,0 +1,1 @@
+python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1]))["readings"]["R4_over_sigma_data"]; print("V1", "PASS" if r["median"] <= 0.3 and r["max"] <= 1.0 else "FAIL", repr(r["median"]), repr(r["max"]), r["argmax"])'
