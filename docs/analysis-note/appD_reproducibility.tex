@@ -104,47 +104,42 @@ A criterion is prespecified if it was recorded before the outcome it grades was 
   \midrule \endfirsthead \multicolumn{3}{@{}l}{\tablename~\thetable\ (continued)} \\
   \toprule Choice & Result affected & Test status \\
   \midrule \endhead \bottomrule \endlastfoot Switch to LightGBM to match the 2D covariance estimator after comparing both tree implementations with the published result.
-  & 2D benchmark & Descriptive publication comparison. \\
+  & 2D benchmark & Descriptive because the results share data. \\
   \addlinespace[2pt] Rebuild the 2D result with refined subtraction after observing purity bias in closure. Adopt the rebuild after reading its distance from the published result.
-  & 2D central value and $\CrepTwoD$ & Descriptive closure comparison and
-  publication benchmark. \\
+  & 2D central value and $\CrepTwoD$ & Descriptive because the rebuild was adopted after reading its distance from the published result. \\
   \addlinespace[2pt] Retain the fine-grid purity result and $V_Z$ after the purity bias was identified. Use the refined estimator for the sixteen cells.
-  & Exploratory five-axis and sixteen-cell results & Descriptive
-  background-inclusive closure comparison. \\
+  & Exploratory five-axis and sixteen-cell results & Descriptive because no common criterion was set in advance. \\
   \addlinespace[2pt] Add an attribution analysis after reading pilot pulls. After the interim test found two-standard-deviation undercoverage with nominal one-standard-deviation coverage, remove the completeness division and rescore the same pseudo-experiments.
   & Earlier 2D statistical bands & Prespecified primary coverage test of
-  the divided band. Descriptive attribution. The rescoring is post hoc and partly circular, because the band's simulation-statistical part reuses the pseudo-experiments' resampling mechanism. \\
+  the divided band. Descriptive attribution, because the rescoring is post hoc and partly circular: the band's simulation-statistical part reuses the pseudo-experiments' resampling mechanism. \\
   % D1 (check stage, director's ruling 2026-11-21): the qualifier restored from sec_validation.tex:102 and app_devhistory.tex:161 @ e89694209 ("post hoc and partly circular, because the band's MC part reuses the toys' resampling mechanism"), in the note's terms.
   \addlinespace[2pt] Adopt universe-specific missed-event weights after reading the systematic rebuild, under a rule fixed before readout. Rescore held-out-tune coverage.
   & $\CrepTwoD$ and held-out-tune coverage & Prespecified rebuild rule and
   containment criteria. \\
   \addlinespace[2pt] Construct run-period terms from the observed differences. Set the sixteen-cell omission criteria after seeing the term's size and before evaluating the criteria.
-  & $\CrepTwoD$ and $\CrepFiveD$ & Descriptive containment by construction. \\
+  & $\CrepTwoD$ and $\CrepFiveD$ & Descriptive because the terms are built from the differences they contain, so containment holds by construction. \\
   \addlinespace[2pt] Identify cells near prior-reweighting ratio steps after seeing the unfolded shifts. Keep their contributions in the sum.
-  & 2D prior-shape term $V_{\mathrm{prior}}$ & Descriptive cell diagnostic. \\
+  & 2D prior-shape term $V_{\mathrm{prior}}$ & Descriptive because the cells were identified after seeing the shifts. \\
   \addlinespace[2pt] Adopt the unscaled prior-shape term after the calibration studies failed their initial checks.
-  & Sixteen-cell $V_{\mathrm{prior}}$ & Descriptive model sensitivity. \\
+  & Sixteen-cell $V_{\mathrm{prior}}$ & Descriptive because the calibration studies failed their initial checks. \\
   \addlinespace[2pt] Match event weight keys at single precision after an entry-check stop. Other check results were visible. The repair preceded all coverage unfolds and scoring in this test.
   & Sixteen-cell coverage at two held-out tunes & Prespecified scoring criteria. Descriptive because part of the procedure was fixed after an early stop. \\
   \addlinespace[2pt] Correct GENIE and NuWro predictions for a generation flux that omitted hadron-production weights, stopped at \SI{50}{GeV}, and sampled densities as bin contents. Keep the original GiBUU-to-GENIE ratio for the fixed truth deformation.
   & Generator projections and recovery of a generator-sized change &
-  Descriptive generator comparisons. The prespecified recovery criterion applies to the fixed deformation. \\
+  Descriptive because the generator distances carry no calibrated significance. The prespecified recovery criterion applies to the fixed deformation. \\
   \addlinespace[2pt] Keep the \SI{135}{MeV} charged-pion offset after checking the effect of substituting the charged-pion mass.
-  & Results using true $E_{\mathrm{avail}}$ & Descriptive definition check. \\
+  & Results using true $E_{\mathrm{avail}}$ & Definition check. The charged-pion mass would shift the sixteen cells by at most \fvval{eav-cellmax} standard deviations. \\
   \addlinespace[2pt] Keep the single fit after averaging improved rounding stability on pseudo-data and worsened GiBUU available-energy closure.
-  & Sixteen-cell estimator & Prespecified rounding tolerances.
-  Descriptive comparison of the closure trade-off. \\
+  & Sixteen-cell estimator & Prespecified rounding tolerances. Descriptive because no rule for weighing the closure trade-off was set in advance. \\
   \addlinespace[2pt] Fix the joint-test design after reviewers saw per-cell data residuals. Extend the budget within a bound with observed $p$ values visible, allowing the sequential rule to set the stop.
   & Ten joint generator tests & Prespecified hypotheses and decision rule
   with data-informed design and budget choices. \\
   \addlinespace[2pt] Set the criterion for additional discrimination after reading the joint decisions and before running the matched coarse projections.
-  & Joint versus projected generator tests & Descriptive comparison. \\
+  & Joint versus projected generator tests & Descriptive because the criterion was set after the joint decisions were read. \\
   \addlinespace[2pt] Adopt common $W$ and muon-angle definitions after the initial comparison. Convert carbon predictions to hydrocarbon for secondary comparisons, holding the joint-test calibration fixed.
-  & Sixteen-cell distances and joint target sensitivity & Descriptive
-  comparison and sensitivity check. \\
+  & Sixteen-cell distances and joint target sensitivity & Descriptive because the definitions were chosen after the initial comparison and the calibration was held fixed for the converted predictions. \\
   \addlinespace[2pt] Scan shifts and recover missing draws after reading the joint decisions. Fix the recovery procedure before the missing outcomes are known~\cite{JointTestRecovery2026}.
-  & Robustness of joint decisions & Descriptive checks outside the original
-  decision rule. \\
+  & Robustness of joint decisions & Descriptive because these checks were run after the joint decisions, outside the original decision rule. \\
 \end{xltabular}
 \endgroup
 

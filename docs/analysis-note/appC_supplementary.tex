@@ -19,7 +19,7 @@ Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior 
   \centering
   \includegraphics[width=0.49\textwidth]{tension_spectrum}\hfill
   \includegraphics[width=0.49\textwidth]{tension_chi2_map}
-  \caption{Many modes contribute to the quadratic distance from the published result, and the bin contributions can have either sign because the covariance is correlated. The panels show the published-covariance spectrum, the cumulative $\chi^2$ ranked by mode contribution, and the signed bin contributions $\Delta_i(V_{\mathrm{pub}}^+\Delta)_i$. The shared-data comparison is descriptive.}
+  \caption{Many modes contribute to the quadratic distance from the published result, and the bin contributions can have either sign because the covariance is correlated. The panels show the published-covariance spectrum, the cumulative $\chi^2$ ranked by mode contribution, and the signed bin contributions $\Delta_i(V_{\mathrm{pub}}^+\Delta)_i$. The comparison is descriptive because the results share data, so its $\chi^2$ carries no calibrated significance.}
   \label{fig:tension}
 \end{figure}
 
@@ -217,6 +217,7 @@ GENIE without Valencia MEC is below the unfolded result by $\fpeval{abs(\fvval{g
 
 The distances can change substantially with the covariance. Omitting the run-period term raises the rate-and-shape distance for NuWro from \fvval{g-nuwro-carbon-total-chi2int} to \fvval{g-nuwro-carbon-total-chi2int-nopl}.
 
+% No \FloatBarrier here (batch 7+8, #1503): with one, fig:fived16-modes was flushed onto a float page mid-sentence before C.3; it is [!t] instead and lands in C.2. A new C.2 float may now drift into C.3: check the render.
 \subsection{Bias, prior dependence, and numerical stability}
 \label{app:bias-prior-stability}
 
@@ -332,12 +333,12 @@ Table~\ref{tab:higher-dimensional-validation} collects the higher-dimensional te
     Fails with a median $9.7\%$ residual on the $(E_{\mathrm{avail}},W)$ plane. &
     Large joint residuals persist with signal only. \\
     \addlinespace[2pt]
-    Withheld generator-derived shapes (descriptive) &
+    Withheld generator-derived shapes (descriptive: scored after the results were read) &
     Sixteen-cell estimator, scored on $(E_{\mathrm{avail}},W)$ integrals &
     Median recovered fractions $\fvval{rec-w-fmed-lo}\%$--$\fvval{rec-w-fmed-hi}\%$. Some cells move opposite to the injection. &
     The estimator recovers only part of the generator-derived changes. \\
     \addlinespace[2pt]
-    Hidden $q_3$ deformation (descriptive) &
+    Hidden $q_3$ deformation (descriptive: no criterion set in advance) &
     Low-capacity refinement control at fixed $(E_{\mathrm{avail}},W)$ truth &
     $(E_{\mathrm{avail}},W)$ cells shift by up to $37\%$. &
     A conditional $q_3$ change also shifts the unfolded cells in that plane. \\
@@ -357,7 +358,7 @@ Table~\ref{tab:higher-dimensional-validation} collects the higher-dimensional te
     Difference exceeds the calibrated thresholds. &
     Joint cell estimates depend on the unfolding procedure. \\
     \addlinespace[2pt]
-    Held-out-tune coverage (descriptive) &
+    Held-out-tune coverage (descriptive: procedure partly fixed after an early stop) &
     Sixteen-cell estimator with $\Csub$ &
     Joint undercoverage at both tunes. &
     Also too small with $\CrepFiveDzero$. \\
