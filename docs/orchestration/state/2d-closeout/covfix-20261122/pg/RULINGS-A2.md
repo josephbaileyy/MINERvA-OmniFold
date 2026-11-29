@@ -489,7 +489,8 @@ spline coverage. Every real lookup's answer failed the `found` pattern:
 ## Round 12: run 6's unrecognized create records (B3 run 6's STOP; the director's rulings, 2026-11-29)
 
 **The STOP.** B3 run 6 STOPped at slot 1's spline coverage, as run 5 did.
-- Receipt: `install/pg-replay-g2111a.py.out`, sha256 `bae90a968fbceb281da3473fdd67ff3a4283889dbcdc9716105d5e604fd86f42`.
+- Receipt: `install/pg-replay-g2111a.py.run6.out` (renamed from `.out` in Y7), sha256
+  `bae90a968fbceb281da3473fdd67ff3a4283889dbcdc9716105d5e604fd86f42`.
 - It ran on login13, 13:45:11–13:51:44Z, under deploy e8e1e10d and cov2d's ACK-COV2D-B3R6-20261129T134423Z.
 - Round 11's YES/NO held on real bytes: there was no coverage-damage problem.
 - The STOP was three phase problems. A spline was evaluated "while a driver was being configured", and each pair had
