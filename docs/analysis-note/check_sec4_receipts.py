@@ -394,7 +394,7 @@ EVW5D_CLAIMS = (
     ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
      "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$ or $W$ range and enter no cell integral.", evw5d_outside_axes),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
-     "Readers can therefore choose any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
+     "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
 )
 
@@ -551,7 +551,7 @@ EVW2D_CLAIMS = (
                    and d["run"]["controls"]["C-FLUX"]["spread"] <= d["run"]["controls"]["C-FLUX"]["ulp"]
                    and d["constants"]["constants"]["phi_m2_per_POT"] in d["constants"]["constants"]["flux_bins_m2_per_POT"])),
     ("EVW2D: binning in pT and p_par inside the Sec. 2 truth phase space (constants.json phase_space: 0-4.5, 1.5-60, 20 deg)",
-     "Readers can therefore choose any binning in $p_T$ and $p_\\parallel$ inside the truth phase space of "
+     "Central values can therefore be formed in any binning in $p_T$ and $p_\\parallel$ inside the truth phase space of "
      "Sec.~\\ref{sec:selection} [Eq.~\\eqref{eq:muon-fiducial}].",
      lambda d, s: ((ps := d["constants"]["constants"]["phase_space"])["pt"] == [0, 4.5] and ps["pz"] == [1.5, 60.0]
                    and ps["theta_max_deg"] == 20.0
@@ -1596,6 +1596,11 @@ CHECKS = [
      r"central-value comparisons of Sec\.~\\ref\{sec:results-xsec\} use, to \\num\{([0-9.]+)e-12\}\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
+    ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
+     "sec_intro.tex",
+     r"the muon-only weights reproduce the unfolding on those bins to \$([0-9.]+)\\times10\^\{-12\}\$ of each value\.",
+     lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
+     else -1.0, "round"),
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
      r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: 1e6 * evw5d()["c1"],
      "round"),
@@ -1826,7 +1831,8 @@ def load() -> dict[str, str]:
                                                "primer_body.tex", "appA_methods.tex",
                                                "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
                                                "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
-                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex")}
+                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex",
+                                               "sec_intro.tex")}
 
 
 def gzip_self_test() -> bool:
@@ -2112,8 +2118,8 @@ def self_test() -> int:
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
                          ("The flux enters as a single integrated value.", "The flux enters as a binned value."),
                          ("$q_3$ or $W$ range and enter", "$q_3$, $W$, $p_T$ or $p_\\parallel$ range and enter"),
-                         ("choose any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
-                          "choose any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
+                         ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
+                          "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
         t = text("appD_reproducibility.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   EVW5D mutation {old_s!r}"); ok = False; continue
