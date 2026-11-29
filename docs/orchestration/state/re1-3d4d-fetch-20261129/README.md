@@ -33,11 +33,14 @@ gate, the cert included, and stops before any `mkdir` or ssh.
 
 ## What it does, in order
 
-1. **Local gates (exit 3).** The sha256 of each of the three helpers must equal the value in the wrapper. After `git fetch origin`,
-   the four pin files on `origin/main` must have the blob ids written in the wrapper.
-2. **Cert (exit 4).** `~/.ssh/nersc-cert.pub` must have more than 30 minutes left.
-3. **Claim the output directory (exit 3).** It runs a plain `mkdir`, so an existing directory refuses. The four pins are written to
-   `pins/` with `git show`.
+1. **Local gates (exit 3).** The sha256 of each of the three helpers must equal the value in the wrapper. The key
+   `~/.ssh/nersc` and the certificate `~/.ssh/nersc-cert.pub` must exist. After `git fetch origin`, the four pin files on
+   `origin/main` must have the blob ids written in the wrapper (`git --no-replace-objects rev-parse`).
+2. **Cert (exit 4).** `ssh-keygen -L` must succeed on the certificate (its own exit status counts; it is not a
+   pipeline), and the certificate must have more than 30 minutes left.
+3. **Claim the output directory (exit 3).** It runs a plain `mkdir`, so an existing directory refuses. From here on,
+   every refusal also writes `OUT_DIR/FAILED` with its exit code and reason. Each pin is written with
+   `git --no-replace-objects cat-file blob <id>`, then re-hashed with `git hash-object --no-filters`; it must equal its id.
 4. **Fence (exit 5).** It runs `sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State` and `squeue -h -u josephrb`,
    and records both outputs. `re1f_fence.py` decides; it is byte-identical to `center2d_fence.py` (sha ee696ee6…). The fence refuses on a
    row of a fenced family that is not in a terminal state, on any fenced-family row in squeue, and on a malformed row.
@@ -45,11 +48,21 @@ gate, the cert included, and stops before any `mkdir` or ssh.
    center2d's list plus `re1`, `ibucovf_` and `a3r16` (the director's ruling, 2026-11-29). The list is the wrapper's
    `FAMILIES`, passed to the fence as an argument, so `re1f_fence.py` stays byte-identical to `center2d_fence.py`.
 5. **Fetch (exit 6).** One ssh to `saul.nersc.gov` streams `re1f_remote.py` to `/usr/bin/python3 -I -B -` under
-   `env -i`, `nice -n 19` and `ionice -c 3`. The reader opens each file with `O_RDONLY|O_NOATIME|O_NOFOLLOW` only. It
+   `env -i`, `nice -n 19` and `ionice -c 3`. A sender reads the helper once, checks its sha256 and writes exactly those
+   bytes into ssh (both statuses of that pipe are checked). Every ssh pins `IdentitiesOnly=yes`, `IdentityFile=~/.ssh/nersc`
+   and `CertificateFile=~/.ssh/nersc-cert.pub`, so the key and certificate used are the ones the timer read. The reader opens each file with `O_RDONLY|O_NOATIME|O_NOFOLLOW` only. It
    refuses a missing, non-regular, symlinked, foreign-owned or empty file, a size, mtime or inode change, or an atime
    change between its first and last `lstat`. It writes to stdout and stderr only, and nothing on the cluster.
 6. **Verify (exit 7).** `re1f_verify.py` checks the tar's members against the remote manifest and the committed pins.
-   Only then does it write `data/`, `MANIFEST.tsv` and `SHA256SUMS`. The wrapper then reruns `shasum -a 256 -c SHA256SUMS`.
+   Only then does it write the files under `data.partial-<pid>/`, then `MANIFEST.tsv` and `SHA256SUMS`, and last renames
+   the temporary directory to `data/`, so `data/` exists only complete. The wrapper then reruns `shasum -a 256 -c SHA256SUMS`.
+
+**Residuals, accepted by the director (2026-11-29):**
+- An intermediate directory on the path (for example `out/3d`) that is a symlink is followed; `lstat` and `O_NOFOLLOW`
+  act on the last component only. A file reached that way still has to equal its committed pin, so other bytes cannot
+  land in `data/`.
+- The fence and the read are separate ssh calls, so a fenced-family job that starts after `squeue` returns is not seen.
+  The bound sibling fetches (A3R16, center2d) have the same gap; cov2d's fresh ack and the director's GO name the window.
 
 Exit 0 prints `RE1F FETCH OK: 4 files, fetch.tar <sha>, SHA256SUMS <sha>, <start> to <end>`. Exit 2 is a usage error.
 There is no trap, kill or signal: every refusal is a plain exit with its code.
@@ -66,21 +79,28 @@ The files are owner-only (umask 077). Nothing goes to CFS.
 
 ## Tests
 
-`python3 -I -B test_re1f.py` runs 48 tests in about 30 s. The receipt is `receipts/test_re1f.txt`.
+`python3 -I -B test_re1f.py` runs 56 tests in about 30 s. The receipt is `receipts/test_re1f.txt`.
 - The reader is tested on a fake tree. The harness alone injects O_NOATIME, which macOS lacks, and freezes atimes.
 - The verifier is tested on fetched tars and on tampered pins, tars and manifests.
 - The wrapper runs **unmodified** end to end against a fake `ssh` first on PATH and a real OpenSSH certificate from
-  `ssh-keygen` in a temporary HOME. Its repo is temporary, with a local bare `origin` that carries the four pin files at
+  `ssh-keygen` in a temporary HOME. The fake ssh accepts only the three exact remote commands (the fence's two and
+  the fetch's, with `env -i`, `nice -n 19`, `ionice -c 3` and `/usr/bin/python3 -I -B`) and only with the three
+  identity options; the success test asserts the three commands verbatim and that the streamed reader is the helper.
+  A fake `ssh-keygen` that prints a valid line and exits 1, a fake `git` whose `cat-file` output differs from the
+  blob, and a `git replace` of a pin blob each test one of the new gates. Its repo is temporary, with a local bare `origin` that carries the four pin files at
   their committed paths. Git blob ids depend only on content, so the real pins keep their real blob ids.
   - With the real pins, the gates pass, and fake bytes are refused at exit 7.
   - The two tests of the success path need pins on fake bytes. They change only the `PIN_BLOBS=` line of the wrapper's copy in
     the temporary repo, and say so.
 - The wrapper itself has no test door. <!-- absence-ok: a statement about this package's own wrapper code (no test-only environment variable or branch), checked by reading re1f_fetch.sh; not a claim that a result does not exist -->
 
-A spot check of ten hand-made mutants of the guards was also run: the atime, owner and O_NOFOLLOW checks in the
-reader; the pin, pin-agreement and atime checks in the verifier; and the cert threshold, the fence decision, the squeue
-rc and the exclusive mkdir in the wrapper. The tests killed all ten (`receipts/mutants_spot.txt`). This is not a full
-mutation run.
+A spot check of twenty hand-made mutants of the guards was also run (`receipts/mutants_spot.py`, output in
+`receipts/mutants_spot.txt`). A mutant counts as killed only if its named test reports FAIL and the run has no ERROR
+(a setup crash is not a kill); the tests run from a copy of the package, with `RE1F_REPO` naming this repository. The
+twenty cover the reader's atime, owner, O_NOFOLLOW, inode and mtime checks; the verifier's pin, pin-agreement, atime and
+temporary-directory write; and the wrapper's cert threshold, ssh-keygen status, fence decision, squeue rc, exclusive
+mkdir, replace-proof pin read, pin re-hash, identity options, remote command, sender check and FAILED stamp. All
+twenty are killed. This is not a full mutation run.
 
 The real `--check-only` was run on the Mac on 2026-11-29 at the prepared head. The local gates passed, with
 30,771 s left on the cert, and it made no connect and no directory.

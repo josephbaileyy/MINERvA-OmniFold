@@ -1,58 +1,32 @@
-head e2405bf987cee2c2aefd750bf5b0302776d604fb + the family-list change (uncommitted at run time; package file shas below)
-613b24b802fb1c970ccc35a40917578354c9795c62e46e05a89b291d1132cb0f  re1f_fetch.sh
+package file shas at run time (uncommitted edits on 7d00b9b15):
+d14d0f324d5564debe661ea9a834295be0174fd0cc3aadad35f7b9b770278124  re1f_fetch.sh
 dfa2a1f3c3ec81a71373aa6b3e6fa23ec323039297501890dec1c2baf07871a5  re1f_remote.py
-f320810f637fa7572ada7cee3e241f55ef79501f2ee106484281b400e0308378  re1f_verify.py
+bf28969719c2a52b1e215d31d040b5f7425993ad54a935b9991fd590dd7f3d6c  re1f_verify.py
 ee696ee63877cd2ee52719d42fa63fcfa79dee8d1b6f5c3d9c8cd7fa588db9d6  re1f_fence.py
-b134e87edd2e99dc2035c8a4e6e027bccd73a835ba02e250fc074e5089c2cd2d  test_re1f.py
-2026-11-29T08:47:16Z
+510b996f76b28a454fee3d4d2f176b760a924da54cc343b49a819d91774aee55  test_re1f.py
+2026-11-29T09:41:18Z
 test_atime_moved_during_the_read_refuses (__main__.Remote.test_atime_moved_during_the_read_refuses) ... ok
-test_changed_during_the_fetch_refuses (__main__.Remote.test_changed_during_the_fetch_refuses) ... ok
 test_directory_in_place_of_a_file_refuses (__main__.Remote.test_directory_in_place_of_a_file_refuses) ... ok
 test_empty_file_refuses (__main__.Remote.test_empty_file_refuses) ... ok
 test_every_open_uses_rdonly_noatime_nofollow (__main__.Remote.test_every_open_uses_rdonly_noatime_nofollow)
-Harness only: O_NOATIME is a fake bit (macOS has none), stripped before the real open; every flags value ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:231: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/tmpxnp0nr1s/flags.json' mode='r' encoding='UTF-8'>
-  seen = json.load(open(log))
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+Harness only: O_NOATIME is a fake bit (macOS has none), stripped before the real open; every flags value ... ok
 test_foreign_owner_refuses (__main__.Remote.test_foreign_owner_refuses) ... ok
 test_good_tree_streams_four_and_a_manifest (__main__.Remote.test_good_tree_streams_four_and_a_manifest) ... ok
+test_inode_only_changed_during_the_fetch_refuses (__main__.Remote.test_inode_only_changed_during_the_fetch_refuses) ... ok
 test_missing_file_refuses_without_manifest (__main__.Remote.test_missing_file_refuses_without_manifest) ... ok
+test_mtime_only_changed_during_the_fetch_refuses (__main__.Remote.test_mtime_only_changed_during_the_fetch_refuses) ... ok
 test_no_noatime_refuses (__main__.Remote.test_no_noatime_refuses) ... ok
 test_reader_writes_nothing_beside_its_tree (__main__.Remote.test_reader_writes_nothing_beside_its_tree) ... ok
+test_size_changed_during_the_fetch_refuses (__main__.Remote.test_size_changed_during_the_fetch_refuses) ... ok
 test_symlink_refuses (__main__.Remote.test_symlink_refuses) ... ok
 test_wrong_argc_refuses (__main__.Remote.test_wrong_argc_refuses) ... ok
-test_fence_is_center2d_fence_byte_for_byte (__main__.Static.test_fence_is_center2d_fence_byte_for_byte) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:722: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fence.py'>
-  self.assertEqual(open(FENCE, "rb").read(), c)
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_name_lists_agree (__main__.Static.test_name_lists_agree) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:712: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_remote.py' mode='r' encoding='UTF-8'>
-  tree = ast.parse(open(REMOTE).read())
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:716: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='r' encoding='UTF-8'>
-  self.assertIn("BASE=%s\n" % BASE, open(WRAPPER).read())
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_no_signals_traps_or_cluster_writes (__main__.Static.test_no_signals_traps_or_cluster_writes) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:725: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='r' encoding='UTF-8'>
-  w = open(WRAPPER).read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:730: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_remote.py' mode='r' encoding='UTF-8'>
-  tree = ast.parse(open(REMOTE).read())
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_fence_is_center2d_fence_byte_for_byte (__main__.Static.test_fence_is_center2d_fence_byte_for_byte) ... ok
+test_name_lists_agree (__main__.Static.test_name_lists_agree) ... ok
+test_no_signals_traps_or_cluster_writes (__main__.Static.test_no_signals_traps_or_cluster_writes) ... ok
 test_the_real_pins_are_the_four_recorded_shas_and_agree (__main__.Static.test_the_real_pins_are_the_four_recorded_shas_and_agree) ... ok
-test_wrapper_pins_are_the_helpers_and_the_committed_records (__main__.Static.test_wrapper_pins_are_the_helpers_and_the_committed_records) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:685: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='r' encoding='UTF-8'>
-  text = open(WRAPPER).read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:687: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_remote.py'>
-  self.assertIn("%s=%s\n" % (var, sha(open(path, "rb").read())), text)
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:687: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_verify.py'>
-  self.assertIn("%s=%s\n" % (var, sha(open(path, "rb").read())), text)
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:687: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fence.py'>
-  self.assertIn("%s=%s\n" % (var, sha(open(path, "rb").read())), text)
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_the_sender_writes_only_the_hashed_bytes (__main__.Static.test_the_sender_writes_only_the_hashed_bytes) ... ok
+test_wrapper_pins_are_the_helpers_and_the_committed_records (__main__.Static.test_wrapper_pins_are_the_helpers_and_the_committed_records) ... ok
+test_a_write_that_fails_part_way_leaves_no_data_dir (__main__.Verify.test_a_write_that_fails_part_way_leaves_no_data_dir) ... ok
 test_atime_moved_refuses (__main__.Verify.test_atime_moved_refuses) ... ok
 test_conversion_record_of_another_product_path_refuses (__main__.Verify.test_conversion_record_of_another_product_path_refuses) ... ok
 test_conversion_record_of_the_wrong_dim_refuses (__main__.Verify.test_conversion_record_of_the_wrong_dim_refuses) ... ok
@@ -60,22 +34,7 @@ test_conversion_record_without_bitwise_readback_refuses (__main__.Verify.test_co
 test_existing_data_dir_refuses (__main__.Verify.test_existing_data_dir_refuses) ... ok
 test_extra_member_refuses (__main__.Verify.test_extra_member_refuses) ... ok
 test_file_differing_from_its_pin_refuses (__main__.Verify.test_file_differing_from_its_pin_refuses) ... ok
-test_good_fetch_verifies_and_writes_data (__main__.Verify.test_good_fetch_verifies_and_writes_data) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:297: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/tmp92485m8y/OUT/data/3d/p3.npz'>
-  self.assertEqual(open(os.path.join(self.out, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:297: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/tmp92485m8y/OUT/data/4d/p4.npz'>
-  self.assertEqual(open(os.path.join(self.out, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:297: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/tmp92485m8y/OUT/data/f/new/xsec_3d_p3.root'>
-  self.assertEqual(open(os.path.join(self.out, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:297: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/tmp92485m8y/OUT/data/f/new/xsec_4d_p4.root'>
-  self.assertEqual(open(os.path.join(self.out, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:298: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/tmp92485m8y/OUT/SHA256SUMS' mode='r' encoding='UTF-8'>
-  sums = open(os.path.join(self.out, "SHA256SUMS")).read().splitlines()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_good_fetch_verifies_and_writes_data (__main__.Verify.test_good_fetch_verifies_and_writes_data) ... ok
 test_member_bytes_differ_from_manifest_refuses (__main__.Verify.test_member_bytes_differ_from_manifest_refuses) ... ok
 test_no_manifest_refuses (__main__.Verify.test_no_manifest_refuses) ... ok
 test_sums_and_conversion_record_disagree_refuses (__main__.Verify.test_sums_and_conversion_record_disagree_refuses) ... ok
@@ -83,101 +42,33 @@ test_sums_missing_a_file_refuses (__main__.Verify.test_sums_missing_a_file_refus
 test_sums_naming_a_file_twice_refuses (__main__.Verify.test_sums_naming_a_file_twice_refuses) ... ok
 test_usage (__main__.Verify.test_usage) ... ok
 test_a_changed_pin_on_origin_refuses (__main__.Wrapper.test_a_changed_pin_on_origin_refuses) ... ok
-test_bytes_corrupted_in_transit_refuse (__main__.Wrapper.test_bytes_corrupted_in_transit_refuse) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:482: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmp61ujwtol/repo/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='r' encoding='UTF-8'>
-  text = open(w).read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:485: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmp61ujwtol/repo/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='w' encoding='UTF-8'>
-  open(w, "w").write(text.replace(old[0], "PIN_BLOBS=(%s)" % " ".join(wrapper_blobs)))
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_a_pin_written_differently_from_its_blob_refuses (__main__.Wrapper.test_a_pin_written_differently_from_its_blob_refuses)
+MAJOR 1: the bytes written to pins/ are re-hashed. A git whose `cat-file blob` output differs from the blob ... ok
+test_a_replace_ref_does_not_change_the_pins_written (__main__.Wrapper.test_a_replace_ref_does_not_change_the_pins_written)
+MAJOR 1: a local `git replace` of a pin blob must not change the bytes written to pins/. ... ok
+test_bytes_corrupted_in_transit_refuse (__main__.Wrapper.test_bytes_corrupted_in_transit_refuse) ... ok
 test_cert_under_thirty_minutes_refuses (__main__.Wrapper.test_cert_under_thirty_minutes_refuses) ... ok
 test_check_only_passes_with_the_real_pins_and_connects_nowhere (__main__.Wrapper.test_check_only_passes_with_the_real_pins_and_connects_nowhere) ... ok
-test_connect_failure_refuses (__main__.Wrapper.test_connect_failure_refuses) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:631: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpqimzt7n4/OUT/rc.txt' mode='r' encoding='UTF-8'>
-  self.assertEqual(open(os.path.join(self.t, "OUT", "rc.txt")).read().strip(), "255")
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_connect_failure_refuses (__main__.Wrapper.test_connect_failure_refuses) ... ok
 test_each_tampered_helper_refuses_before_any_connect (__main__.Wrapper.test_each_tampered_helper_refuses_before_any_connect) ... ok
 test_existing_out_dir_refuses_before_any_connect (__main__.Wrapper.test_existing_out_dir_refuses_before_any_connect) ... ok
 test_expired_or_missing_cert_refuses (__main__.Wrapper.test_expired_or_missing_cert_refuses) ... ok
-test_fence_family_list_is_the_bound_one (__main__.Wrapper.test_fence_family_list_is_the_bound_one) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:603: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='r' encoding='UTF-8'>
-  line = [l for l in open(WRAPPER).read().splitlines() if l.startswith("FAMILIES=")]
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_fence_refuses_a_family_row_in_squeue (__main__.Wrapper.test_fence_refuses_a_family_row_in_squeue) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpxo3ljk_0/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_fence_refuses_a_live_family_row_in_sacct (__main__.Wrapper.test_fence_refuses_a_live_family_row_in_sacct) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmp3thyet5v/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpu3youf15/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmp2xxf6dlu/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpr2v7et86/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpg6ap3j7t/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpk5he5sp3/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmparfa5f9g/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmp8di01ze9/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_fence_refuses_an_unknown_state_and_a_malformed_row (__main__.Wrapper.test_fence_refuses_an_unknown_state_and_a_malformed_row) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmptgz2ttyj/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmp4ttpra39/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_fence_refuses_when_sacct_or_squeue_fails (__main__.Wrapper.test_fence_refuses_when_sacct_or_squeue_fails) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpvgy2kyyu/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmphnnsgz0m/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_good_fetch_lands_verified_with_its_records (__main__.Wrapper.test_good_fetch_lands_verified_with_its_records) ... /Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:482: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/repo/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='r' encoding='UTF-8'>
-  text = open(w).read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:485: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/repo/docs/orchestration/state/re1-3d4d-fetch-20261129/re1f_fetch.sh' mode='w' encoding='UTF-8'>
-  open(w, "w").write(text.replace(old[0], "PIN_BLOBS=(%s)" % " ".join(wrapper_blobs)))
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:665: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/OUT/data/3d/p3.npz'>
-  self.assertEqual(open(os.path.join(out_dir, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:665: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/OUT/data/4d/p4.npz'>
-  self.assertEqual(open(os.path.join(out_dir, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:665: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/OUT/data/f/new/xsec_3d_p3.root'>
-  self.assertEqual(open(os.path.join(out_dir, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:665: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/OUT/data/f/new/xsec_4d_p4.root'>
-  self.assertEqual(open(os.path.join(out_dir, "data", n), "rb").read(), self.blobs[n])
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:668: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/OUT/ack.txt' mode='r' encoding='UTF-8'>
-  self.assertTrue(open(os.path.join(out_dir, "ack.txt")).read().startswith("cov2d=%s utc=" % self.ACK))
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/local-research/wt-re1-fetch/docs/orchestration/state/re1-3d4d-fetch-20261129/test_re1f.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/re1f-test-l8b6cqoy/wrap-rmlqr16f/tmpoe4yzq3g/fake/ssh.log' mode='r' encoding='UTF-8'>
-  return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_fence_family_list_is_the_bound_one (__main__.Wrapper.test_fence_family_list_is_the_bound_one) ... ok
+test_fence_refuses_a_family_row_in_squeue (__main__.Wrapper.test_fence_refuses_a_family_row_in_squeue) ... ok
+test_fence_refuses_a_live_family_row_in_sacct (__main__.Wrapper.test_fence_refuses_a_live_family_row_in_sacct) ... ok
+test_fence_refuses_an_unknown_state_and_a_malformed_row (__main__.Wrapper.test_fence_refuses_an_unknown_state_and_a_malformed_row) ... ok
+test_fence_refuses_when_sacct_or_squeue_fails (__main__.Wrapper.test_fence_refuses_when_sacct_or_squeue_fails) ... ok
+test_good_fetch_lands_verified_with_its_records (__main__.Wrapper.test_good_fetch_lands_verified_with_its_records) ... ok
+test_missing_key_refuses (__main__.Wrapper.test_missing_key_refuses) ... ok
 test_real_pins_refuse_other_bytes (__main__.Wrapper.test_real_pins_refuse_other_bytes) ... ok
 test_remote_refusal_refuses (__main__.Wrapper.test_remote_refusal_refuses) ... ok
+test_ssh_keygen_failing_after_a_valid_line_refuses (__main__.Wrapper.test_ssh_keygen_failing_after_a_valid_line_refuses)
+MAJOR 2: ssh-keygen prints a far-future Valid line and exits 1; the cert gate must not open. ... ok
 test_usage_refusals (__main__.Wrapper.test_usage_refusals) ... ok
 
 ----------------------------------------------------------------------
-Ran 48 tests in 26.877s
+Ran 56 tests in 29.070s
 
 OK
 rc=0
-2026-11-29T08:47:43Z
+2026-11-29T09:41:48Z

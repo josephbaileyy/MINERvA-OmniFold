@@ -12,9 +12,10 @@ agree, or the verifier refuses before reading the tar.
 
 Checks, in order: the pins; every tar member is a regular file named once and expected; MANIFEST.tsv is present (the
 remote side finished) and names exactly the four; each member's size and sha256 equal the manifest's and the pin's; the
-manifest records atime unchanged across each read. Only then writes OUT_DIR/data/<name> (exclusive creates; OUT_DIR/data
-must not exist), OUT_DIR/MANIFEST.tsv and OUT_DIR/SHA256SUMS. Prints "VERIFY OK 4" and exits 0 only if every check
-passes; any failure prints "VERIFY-REFUSED: ..." and exits 9.
+manifest records atime unchanged across each read. Only then writes the files under a temporary directory,
+OUT_DIR/data.partial-<pid> (exclusive creates), then OUT_DIR/MANIFEST.tsv and OUT_DIR/SHA256SUMS (exclusive), and last
+renames the temporary directory to OUT_DIR/data, so OUT_DIR/data exists only complete (it must not exist before).
+Prints "VERIFY OK 4" and exits 0 only if every check passes; any failure prints "VERIFY-REFUSED: ..." and exits 9.
 """
 import hashlib
 import json
@@ -135,17 +136,23 @@ def check(out: str) -> list:
             raise Refused(f"{n}: sha256 {s} is not its committed pin {pins[n]}")
         if r["atime_before"] != r["atime_after"]:
             raise Refused(f"{n}: atime moved on the cluster")
-    files = os.path.join(out, "data")
-    os.mkdir(files)
+    final = os.path.join(out, "data")
+    if os.path.lexists(final):
+        raise Refused("OUT_DIR/data exists")
+    tmp = os.path.join(out, f"data.partial-{os.getpid()}")
+    os.mkdir(tmp)
     for d in ("3d", "4d", "f", "f/new"):
-        os.mkdir(os.path.join(files, d))
+        os.mkdir(os.path.join(tmp, d))
     for n in EXPECTED:
-        with open(os.path.join(files, n), "xb") as f:
+        with open(os.path.join(tmp, n), "xb") as f:
             f.write(data[n])
     with open(os.path.join(out, "MANIFEST.tsv"), "xb") as f:
         f.write(manifest)
     with open(os.path.join(out, "SHA256SUMS"), "x") as f:
         f.writelines(f"{rows[n]['sha256']}  data/{n}\n" for n in sorted(EXPECTED))
+    if os.path.lexists(final):
+        raise Refused("OUT_DIR/data appeared during the write")
+    os.rename(tmp, final)
     return EXPECTED
 
 

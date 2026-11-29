@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -21,8 +22,9 @@ import textwrap
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(HERE, *[".."] * 4))
-PKG_REL = os.path.relpath(HERE, REPO)
+# RE1F_REPO (tests only) names the repository when this file runs from a copy outside it (receipts/mutants_spot.py)
+REPO = os.environ.get("RE1F_REPO") or os.path.abspath(os.path.join(HERE, *[".."] * 4))
+PKG_REL = "docs/orchestration/state/re1-3d4d-fetch-20261129"   # where the package sits in a repository
 REMOTE = os.path.join(HERE, "re1f_remote.py")
 VERIFY = os.path.join(HERE, "re1f_verify.py")
 FENCE = os.path.join(HERE, "re1f_fence.py")
@@ -33,12 +35,21 @@ NAMES = ["3d/p3.npz", "4d/p4.npz", "f/new/xsec_3d_p3.root", "f/new/xsec_4d_p4.ro
 R = "docs/orchestration/state/2d-closeout/stageF/methods/re1/run2"
 PIN_PATHS = [R + "/receipts/SHA256SUMS.nd", R + "/f/SHA256SUMS.f1", R + "/f/new/conv3.json", R + "/f/new/conv4.json"]
 PIN_NAMES = ["SHA256SUMS.nd", "SHA256SUMS.f1", "conv3.json", "conv4.json"]
+SACCT_CMD = "sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State"
+SQUEUE_CMD = 'squeue -h -u josephrb -o "%i|%j|%T"'
+FETCH_CMD = ("env -i PATH=/usr/bin:/bin HOME=$HOME OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "
+             "nice -n 19 ionice -c 3 /usr/bin/python3 -I -B - " + BASE)
 INJECT = ("import os, sys; os.O_NOATIME = 0; %s sys.argv = ['re1f_remote.py'] + sys.argv[1:]; "
           "p = %r; exec(compile(open(p).read(), p, 'exec'))")
 
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def readtext(path):
+    with open(path) as f:
+        return f.read()
 
 
 def git(*args, cwd=None, check=True):
@@ -197,20 +208,32 @@ class Remote(unittest.TestCase):
         self.assertEqual(r.returncode, 9, r.stderr.decode())
         self.assertIn("atime moved", r.stderr.decode())
 
-    def test_changed_during_the_fetch_refuses(self):
+    def _changed_after_read(self, attr):
+        """The post-read lstat of one file reports attr + 1; everything else is the real lstat."""
         target = os.path.join(self.base, "3d/p3.npz")
         cmd = [sys.executable, "-I", "-B", "-c",
                "import os, sys\nos.O_NOATIME = 0\n_l = os.lstat\n_n = {'k': 0}\n"
                "class St:\n  def __init__(s, st): s._st = st\n"
-               "  def __getattr__(s, a): return s._st.st_size + 1 if a == 'st_size' else getattr(s._st, a)\n"
+               "  def __getattr__(s, a): return getattr(s._st, a) + 1 if a == %r else getattr(s._st, a)\n"
                "def fake(p, *a, **k):\n  st = _l(p, *a, **k)\n"
                "  if p == %r:\n    _n['k'] += 1\n    return St(st) if _n['k'] > 1 else st\n  return st\n"
                "os.lstat = fake\nsys.argv = ['re1f_remote.py'] + sys.argv[1:]\n"
-               "p = %r\nexec(compile(open(p).read(), p, 'exec'))" % (target, REMOTE), self.base]
+               "p = %r\nexec(compile(open(p).read(), p, 'exec'))" % (attr, target, REMOTE), self.base]
         with open(self.tar, "wb") as f:
             r = subprocess.run(cmd, stdout=f, stderr=subprocess.PIPE)
         self.assertEqual(r.returncode, 9, r.stderr.decode())
         self.assertIn("changed during the fetch", r.stderr.decode())
+        with open(self.tar, "rb") as f:
+            self.assertNotIn(b"MANIFEST.tsv", f.read())   # the stream stops before the manifest (it may be truncated)
+
+    def test_size_changed_during_the_fetch_refuses(self):
+        self._changed_after_read("st_size")
+
+    def test_mtime_only_changed_during_the_fetch_refuses(self):
+        self._changed_after_read("st_mtime_ns")
+
+    def test_inode_only_changed_during_the_fetch_refuses(self):
+        self._changed_after_read("st_ino")
 
     def test_every_open_uses_rdonly_noatime_nofollow(self):
         """Harness only: O_NOATIME is a fake bit (macOS has none), stripped before the real open; every flags value
@@ -383,6 +406,13 @@ class Verify(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", "-B", VERIFY], stdout=subprocess.PIPE)
         self.assertEqual(r.returncode, 9)
 
+    def test_a_write_that_fails_part_way_leaves_no_data_dir(self):
+        open(os.path.join(self.out, "SHA256SUMS"), "w").close()   # the exclusive create of SHA256SUMS will fail
+        rc, out = self.verify()
+        self.assertEqual(rc, 9, out)
+        self.assertFalse(os.path.exists(os.path.join(self.out, "data")))
+        self.assertTrue([n for n in os.listdir(self.out) if n.startswith("data.partial-")])
+
 
 FAKE_SSH = r'''#!/usr/bin/env python3
 """Fake ssh for test_re1f.py only. Logs each call, answers sacct/squeue from files, and runs the streamed reader
@@ -397,11 +427,16 @@ host, cmd = a[0], " ".join(a[1:])
 with open(os.path.join(d, "ssh.log"), "a") as f:
     f.write(json.dumps({"opts": opts, "host": host, "cmd": cmd}) + "\n")
 cfg = json.load(open(os.path.join(d, "cfg.json")))
-if cmd.startswith("sacct "):
+for o in cfg["need_opts"]:
+    if o not in opts:
+        sys.stderr.write("fake ssh: option %r missing\n" % o); sys.exit(96)
+if a[1:] != [cmd]:
+    sys.stderr.write("fake ssh: the remote command is not one argument\n"); sys.exit(95)
+if cmd == cfg["sacct_cmd"]:
     sys.stdout.write(cfg.get("sacct", "")); sys.exit(cfg.get("sacct_rc", 0))
-if cmd.startswith("squeue "):
+if cmd == cfg["squeue_cmd"]:
     sys.stdout.write(cfg.get("squeue", "")); sys.exit(cfg.get("squeue_rc", 0))
-if cmd.startswith("env -i ") and cmd.endswith(" - " + cfg["real_base"]):
+if cmd == cfg["fetch_cmd"]:
     if cfg.get("fetch_rc") is not None:
         sys.exit(cfg["fetch_rc"])
     src = sys.stdin.buffer.read()
@@ -437,6 +472,7 @@ class Wrapper(unittest.TestCase):
         self.home = os.path.join(self.t, "home")
         os.makedirs(os.path.join(self.home, ".ssh"))
         self.cert("+2h")
+        shutil.copyfile(os.path.join(self.keys, "user"), os.path.join(self.home, ".ssh", "nersc"))
         self.fake = os.path.join(self.t, "fake")
         os.mkdir(self.fake)
         self.bin = os.path.join(self.t, "bin")
@@ -448,7 +484,10 @@ class Wrapper(unittest.TestCase):
         self.fake_base = os.path.join(self.fake, "base")
         write_tree(self.fake_base, self.blobs)
         self.cfg = {"real_base": BASE, "fake_base": self.fake_base, "sacct": "1|re1-nd|COMPLETED\n2|other|RUNNING\n",
-                    "squeue": "3|other|RUNNING\n"}
+                    "squeue": "3|other|RUNNING\n", "sacct_cmd": SACCT_CMD, "squeue_cmd": SQUEUE_CMD,
+                    "fetch_cmd": FETCH_CMD,
+                    "need_opts": ["IdentitiesOnly=yes", "IdentityFile=%s/.ssh/nersc" % self.home,
+                                  "CertificateFile=%s/.ssh/nersc-cert.pub" % self.home]}
 
     def cert(self, validity):
         u = os.path.join(self.keys, "user.pub")
@@ -517,6 +556,11 @@ class Wrapper(unittest.TestCase):
 
     ACK = "COV2D-ACK:test@2026-11-29"
 
+    def assertFailedStamp(self, code):
+        p = os.path.join(self.t, "OUT", "FAILED")
+        self.assertTrue(os.path.isfile(p), "no FAILED stamp after a refusal past the claim")
+        self.assertTrue(readtext(p).startswith("exit %d: " % code), readtext(p))
+
     # --- usage (2)
     def test_usage_refusals(self):
         repo = self.make_repo()
@@ -570,10 +614,31 @@ class Wrapper(unittest.TestCase):
         repo = self.make_repo()
         rc, out = self.run_wrapper(repo, [os.path.join(self.t, "OUT"), self.ACK])
         self.assertEqual(rc, 4, out)
-        os.unlink(os.path.join(self.home, ".ssh", "nersc-cert.pub"))
+        with open(os.path.join(self.home, ".ssh", "nersc-cert.pub"), "w") as f:
+            f.write("not a certificate\n")
         rc, out = self.run_wrapper(repo, [os.path.join(self.t, "OUT"), self.ACK])
         self.assertEqual(rc, 4, out)
+        os.unlink(os.path.join(self.home, ".ssh", "nersc-cert.pub"))
+        rc, out = self.run_wrapper(repo, [os.path.join(self.t, "OUT"), self.ACK])
+        self.assertEqual(rc, 3, out)
+        self.assertIn("is missing", out)
         self.assertEqual(self.ssh_calls(), [])
+        self.assertFalse(os.path.exists(os.path.join(self.t, "OUT")))
+
+    def test_missing_key_refuses(self):
+        os.unlink(os.path.join(self.home, ".ssh", "nersc"))
+        rc, out = self.run_wrapper(self.make_repo(), [os.path.join(self.t, "OUT"), self.ACK])
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(self.ssh_calls(), [])
+
+    def test_ssh_keygen_failing_after_a_valid_line_refuses(self):
+        """MAJOR 2: ssh-keygen prints a far-future Valid line and exits 1; the cert gate must not open."""
+        with open(os.path.join(self.bin, "ssh-keygen"), "w") as f:
+            f.write("#!/bin/sh\necho '        Valid: from 2026-01-01T00:00:00 to 2099-01-01T00:00:00'\nexit 1\n")
+        os.chmod(os.path.join(self.bin, "ssh-keygen"), 0o755)
+        rc, out = self.run_wrapper(self.make_repo(), [os.path.join(self.t, "OUT"), self.ACK, "--check-only"])
+        self.assertEqual(rc, 4, out)
+        self.assertIn("ssh-keygen -L failed", out)
 
     def test_check_only_passes_with_the_real_pins_and_connects_nowhere(self):
         repo = self.make_repo()
@@ -591,6 +656,7 @@ class Wrapper(unittest.TestCase):
         self.assertIn(needle, out)
         self.assertFalse(any(c["cmd"].startswith("env -i") for c in self.ssh_calls()), "fetched past a fence refusal")
         self.assertFalse(os.path.exists(os.path.join(self.t, "OUT", "fetch.tar")))
+        self.assertFailedStamp(5)
 
     def test_fence_refuses_a_live_family_row_in_sacct(self):
         for fam in ("re1-nd", "geanttw_p2_c2pre", "cov2d_x", "ptmc_a", "covfix_b", "CENTER2D", "ibucovf_j1",
@@ -629,6 +695,7 @@ class Wrapper(unittest.TestCase):
         rc, out = self.run_wrapper(repo, [os.path.join(self.t, "OUT"), self.ACK])
         self.assertEqual(rc, 6, out)
         self.assertEqual(open(os.path.join(self.t, "OUT", "rc.txt")).read().strip(), "255")
+        self.assertFailedStamp(6)
         self.assertFalse(os.path.exists(os.path.join(self.t, "OUT", "data")))
 
     def test_remote_refusal_refuses(self):
@@ -645,6 +712,35 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(rc, 7, out)
         self.assertIn("is not its committed pin", out)
         self.assertFalse(os.path.exists(os.path.join(self.t, "OUT", "data")))
+        self.assertFailedStamp(7)
+        for n, p in zip(PIN_NAMES, PIN_PATHS):   # the pins written are the committed bytes
+            self.assertEqual(open(os.path.join(self.t, "OUT", "pins", n), "rb").read(), real_pin(p))
+
+    def test_a_pin_written_differently_from_its_blob_refuses(self):
+        """MAJOR 1: the bytes written to pins/ are re-hashed. A git whose `cat-file blob` output differs from the blob
+        (a fake one first on PATH, wrapping the real one) must stop the run at the local gate."""
+        real = shutil.which("git")
+        with open(os.path.join(self.bin, "git"), "w") as f:
+            f.write('#!/bin/sh\nfor a in "$@"; do [ "$a" = cat-file ] && { "%s" "$@"; echo; exit 0; }; done\n'
+                    'exec "%s" "$@"\n' % (real, real))
+        os.chmod(os.path.join(self.bin, "git"), 0o755)
+        rc, out = self.run_wrapper(self.make_repo(), [os.path.join(self.t, "OUT"), self.ACK])
+        self.assertEqual(rc, 3, out)
+        self.assertIn("hashes to", out)
+        self.assertEqual(self.ssh_calls(), [])
+        self.assertFailedStamp(3)
+
+    def test_a_replace_ref_does_not_change_the_pins_written(self):
+        """MAJOR 1: a local `git replace` of a pin blob must not change the bytes written to pins/."""
+        repo = self.make_repo()
+        blob = git("rev-parse", "origin/main:" + PIN_PATHS[2], cwd=repo)
+        other = subprocess.run(["git", "-C", repo, "hash-object", "-w", "--stdin"], input=b'{"dim": 3}\n',
+                               stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+        git("replace", blob, other, cwd=repo)
+        self.assertEqual(git("cat-file", "blob", blob, cwd=repo), '{"dim": 3}')   # the replacement is live
+        rc, out = self.run_wrapper(repo, [os.path.join(self.t, "OUT"), self.ACK])
+        self.assertEqual(rc, 7, out)   # gates passed with the real pins; fake bytes refused by the verifier
+        self.assertEqual(open(os.path.join(self.t, "OUT", "pins", "conv3.json"), "rb").read(), real_pin(PIN_PATHS[2]))
 
     def test_bytes_corrupted_in_transit_refuse(self):
         self.cfg["corrupt"] = True
@@ -671,11 +767,14 @@ class Wrapper(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(out_dir, n)), n)
         self.assertEqual(sorted(os.listdir(os.path.join(out_dir, "pins"))), sorted(PIN_NAMES))
         calls = self.ssh_calls()
-        self.assertEqual([c["cmd"].split()[0] for c in calls], ["sacct", "squeue", "env"])
+        self.assertEqual([c["cmd"] for c in calls], [SACCT_CMD, SQUEUE_CMD, FETCH_CMD])
         for c in calls:
             self.assertEqual(c["host"], "saul.nersc.gov")
-            self.assertIn("ControlPath=none", c["opts"])
-            self.assertIn("BatchMode=yes", c["opts"])
+            for o in ["ControlPath=none", "BatchMode=yes"] + self.cfg["need_opts"]:
+                self.assertIn(o, c["opts"])
+        self.assertFalse(os.path.exists(os.path.join(out_dir, "FAILED")))
+        self.assertFalse([n for n in os.listdir(out_dir) if n.startswith("data.partial")])
+        self.assertEqual(open(os.path.join(self.fake, "streamed_remote.py"), "rb").read(), open(REMOTE, "rb").read())
         # the files are owner-only (umask 077)
         self.assertEqual(stat.S_IMODE(os.stat(os.path.join(out_dir, "data", NAMES[0])).st_mode) & 0o077, 0)
 
@@ -701,6 +800,29 @@ class Static(unittest.TestCase):
         for h, prefix in ((c3["product_sha256"], "8bc7e2d3"), (c4["product_sha256"], "2a18599f"),
                           (c3["out_sha256"], "c16b622b"), (c4["out_sha256"], "ece4055e")):
             self.assertTrue(h.startswith(prefix), h)
+        sys.path.insert(0, HERE)
+        import re1f_verify
+        sys.path.pop(0)
+        for c, d in ((c3, 3), (c4, 4)):   # the verifier's predicates hold on the committed records
+            self.assertEqual(c["dim"], d)
+            self.assertIs(c["readback_bitwise"], True)
+            self.assertEqual(c["product"], re1f_verify.BASE + "%dd/p%d.npz" % (d, d))
+
+    def test_the_sender_writes_only_the_hashed_bytes(self):
+        text = open(WRAPPER).read()
+        m = re.search(r"^SEND='(.*?)'$", text, re.S | re.M)
+        self.assertIsNotNone(m)
+        src = m.group(1)
+        good = subprocess.run([sys.executable, "-I", "-c", src, REMOTE, sha(open(REMOTE, "rb").read())],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(good.returncode, 0)
+        self.assertEqual(good.stdout, open(REMOTE, "rb").read())
+        bad = subprocess.run([sys.executable, "-I", "-c", src, REMOTE, "0" * 64], stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE)
+        self.assertEqual(bad.returncode, 9)
+        self.assertEqual(bad.stdout, b"")
+        self.assertIn('python3 -I -c "$SEND" "$REMOTE" "$REMOTE_SHA"', text)
+        self.assertIn('st=("${PIPESTATUS[@]}")', text)
 
     def test_name_lists_agree(self):
         sys.path.insert(0, HERE)

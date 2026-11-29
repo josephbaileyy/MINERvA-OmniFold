@@ -1,17 +1,27 @@
-613b24b802fb1c970ccc35a40917578354c9795c62e46e05a89b291d1132cb0f  re1f_fetch.sh
+d14d0f324d5564debe661ea9a834295be0174fd0cc3aadad35f7b9b770278124  re1f_fetch.sh
 dfa2a1f3c3ec81a71373aa6b3e6fa23ec323039297501890dec1c2baf07871a5  re1f_remote.py
-f320810f637fa7572ada7cee3e241f55ef79501f2ee106484281b400e0308378  re1f_verify.py
-b134e87edd2e99dc2035c8a4e6e027bccd73a835ba02e250fc074e5089c2cd2d  test_re1f.py
-65cc1ef4dc60e9d3b3b16865503fb8d9e2ec5b182ac806abba551c8f9861fe7a  receipts/mutants_spot.py
-m0 re1f_remote.py 'if st2.st_atime_ns != st.st_atime_ns:' -> KILLED (FAILED (failures=1))
-m1 re1f_remote.py 'if st.st_uid != uid:' -> KILLED (FAILED (failures=1))
-m2 re1f_remote.py 'flags = os.O_RDONLY | noatime | os.O_NOFOLLOW' -> KILLED (FAILED (failures=1))
-m3 re1f_verify.py 'if s != pins[n]:' -> KILLED (FAILED (failures=1))
-m4 re1f_verify.py 'if not (is_hex64(a) and a == b):' -> KILLED (FAILED (failures=1))
-m5 re1f_verify.py 'if r["atime_before"] != r["atime_after"]:' -> KILLED (FAILED (failures=1))
-m6 re1f_fetch.sh '[ "$left" -gt 1800 ]' -> KILLED (FAILED (errors=14))
-m7 re1f_fetch.sh '&& [ "$hit" = 0 ] || refuse 5' -> KILLED (FAILED (errors=14))
-m8 re1f_fetch.sh '[ "$qrc" -eq 0 ] || refuse 5' -> KILLED (FAILED (errors=14))
-m9 re1f_fetch.sh 'mkdir "$OUT" || refuse 3' -> KILLED (FAILED (errors=14))
-killed 10 of 10
+bf28969719c2a52b1e215d31d040b5f7425993ad54a935b9991fd590dd7f3d6c  re1f_verify.py
+510b996f76b28a454fee3d4d2f176b760a924da54cc343b49a819d91774aee55  test_re1f.py
+5432c946ede0d6b60baba6d197852e2fe6705bb797f08c5b222b69964b22b342  receipts/mutants_spot.py
+m0 re1f_remote.py 'if st2.st_atime_ns != st.st_atime_ns:' -> KILLED (named Remote.test_atime_moved_during_the_read_refuses: FAIL; FAILED (failures=1))
+m1 re1f_remote.py 'if st.st_uid != uid:' -> KILLED (named Remote.test_foreign_owner_refuses: FAIL; FAILED (failures=1))
+m2 re1f_remote.py 'flags = os.O_RDONLY | noatime | os.O_NOFOLLOW' -> KILLED (named Remote.test_every_open_uses_rdonly_noatime_nofollow: FAIL; FAILED (failures=1))
+m3 re1f_remote.py 'return (a.st_ino, a.st_dev, a.st_size, a.st_mtime_ns) == (b.' -> KILLED (named Remote.test_inode_only_changed_during_the_fetch_refuses: FAIL; FAILED (failures=1))
+m4 re1f_remote.py 'return (a.st_ino, a.st_dev, a.st_size, a.st_mtime_ns) == (b.' -> KILLED (named Remote.test_mtime_only_changed_during_the_fetch_refuses: FAIL; FAILED (failures=1))
+m5 re1f_verify.py 'if s != pins[n]:' -> KILLED (named Verify.test_file_differing_from_its_pin_refuses: FAIL; FAILED (failures=1))
+m6 re1f_verify.py 'if not (is_hex64(a) and a == b):' -> KILLED (named Verify.test_sums_and_conversion_record_disagree_refuses: FAIL; FAILED (failures=1))
+m7 re1f_verify.py 'if r["atime_before"] != r["atime_after"]:' -> KILLED (named Verify.test_atime_moved_refuses: FAIL; FAILED (failures=1))
+m8 re1f_verify.py 'tmp = os.path.join(out, f"data.partial-{os.getpid()}")' -> KILLED (named Verify.test_a_write_that_fails_part_way_leaves_no_data_dir: FAIL; FAILED (failures=2))
+m9 re1f_fetch.sh '[ "$left" -gt 1800 ]' -> KILLED (named Wrapper.test_cert_under_thirty_minutes_refuses: FAIL; FAILED (failures=1))
+m10 re1f_fetch.sh '&& [ "$hit" = 0 ] || refuse 5' -> KILLED (named Wrapper.test_fence_refuses_a_live_family_row_in_sacct: FAIL; FAILED (failures=3))
+m11 re1f_fetch.sh '[ "$qrc" -eq 0 ] || refuse 5' -> KILLED (named Wrapper.test_fence_refuses_when_sacct_or_squeue_fails: FAIL; FAILED (failures=1))
+m12 re1f_fetch.sh 'mkdir "$OUT" || refuse 3' -> KILLED (named Wrapper.test_existing_out_dir_refuses_before_any_connect: FAIL; FAILED (failures=1))
+m13 re1f_fetch.sh 'git --no-replace-objects -C "$D" cat-file blob' -> KILLED (named Wrapper.test_a_replace_ref_does_not_change_the_pins_written: FAIL; FAILED (failures=1))
+m14 re1f_fetch.sh '&& [ "$h" = "${PIN_BLOBS[$i]}" ] \\' -> KILLED (named Wrapper.test_a_pin_written_differently_from_its_blob_refuses: FAIL; FAILED (failures=1))
+m15 re1f_fetch.sh 'ck=$(TZ=UTC ssh-keygen -L -f "$CERT") || refuse 4 "ssh-keyge' -> KILLED (named Wrapper.test_ssh_keygen_failing_after_a_valid_line_refuses: FAIL; FAILED (failures=1))
+m16 re1f_fetch.sh '-o IdentitiesOnly=yes -o "IdentityFile=$KEY"' -> KILLED (named Wrapper.test_good_fetch_lands_verified_with_its_records: FAIL; FAILED (failures=10))
+m17 re1f_fetch.sh 'if hashlib.sha256(b).hexdigest() != sys.argv[2]:' -> KILLED (named Static.test_the_sender_writes_only_the_hashed_bytes: FAIL; FAILED (failures=1))
+m18 re1f_fetch.sh '[ -z "$CLAIMED" ] || printf' -> KILLED (named Wrapper.test_connect_failure_refuses: FAIL; FAILED (failures=7))
+m19 re1f_fetch.sh 'nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -' -> KILLED (named Wrapper.test_good_fetch_lands_verified_with_its_records: FAIL; FAILED (failures=5))
+killed 20 of 20
 rc=0
