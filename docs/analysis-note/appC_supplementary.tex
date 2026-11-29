@@ -19,7 +19,7 @@ Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior 
   \centering
   \includegraphics[width=0.49\textwidth]{tension_spectrum}\hfill
   \includegraphics[width=0.49\textwidth]{tension_chi2_map}
-  \caption{Many modes contribute to the descriptive $\chi^2$, and the bin contributions can have either sign because the covariance is correlated. The panels show the published-covariance spectrum, the cumulative $\chi^2$ ranked by mode contribution, and the signed bin contributions $\Delta_i(V_{\mathrm{pub}}^+\Delta)_i$. The shared-data comparison is descriptive.}
+  \caption{Many modes contribute to the quadratic distance from the published result, and the bin contributions can have either sign because the covariance is correlated. The panels show the published-covariance spectrum, the cumulative $\chi^2$ ranked by mode contribution, and the signed bin contributions $\Delta_i(V_{\mathrm{pub}}^+\Delta)_i$. The shared-data comparison is descriptive.}
   \label{fig:tension}
 \end{figure}
 
@@ -27,7 +27,7 @@ Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior 
 \begin{figure}[!tbp]
   \centering
   \includegraphics[width=\textwidth]{tension_mode_maps}
-  \caption{Five of the six published-covariance eigenvectors with the largest contributions to the descriptive $\chi^2$, in panels (a) and (c)--(f), concentrate at the highest $p_\parallel$. The panels are in decreasing order of contribution. The colors show eigenvector components, whose overall signs are arbitrary.}
+  \caption{Five of the six published-covariance eigenvectors with the largest contributions to the quadratic distance from the published result, in panels (a) and (c)--(f), concentrate at the highest $p_\parallel$. The panels are in decreasing order of contribution. The colors show eigenvector components, whose overall signs are arbitrary.}
   \label{fig:tensionmodes}
 \end{figure}
 
@@ -47,7 +47,7 @@ Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior 
 
 Earlier configurations with purity subtraction, scored on this analysis's original $p_T$ edges, lie farther from the published result than the refined result on the same edges. Their distance also varies with the classifier implementation and training seed (described in the records document). Sec.~\ref{sec:results-compare} uses the published edges, where the refined result gives \chiPaper{}.
 
-Binned IBU gives a distance to the published result of \fvval{c2c1-dibu-mid-lo}--\fvval{c2c1-dibu-mid-hi} per bin for two to fifteen iterations, \fvval{c2c1-dibu-k20} at twenty iterations, and \fvval{c2c1-dibu-k1} at one. At fixed IBU settings, replacing the classifier-refined reconstructed target with the binwise data-minus-background histogram changes the OmniFold--IBU distance per bin from \fvval{ibusd-k5-ref} to \fvval{ibusd-k5-sig} at five iterations and from \fvval{ibusd-k10-ref} to \fvval{ibusd-k10-sig} at ten. These distances use the published covariance as a common descriptive metric for results that share data.
+Binned IBU gives a distance to the published result of \fvval{c2c1-dibu-mid-lo}--\fvval{c2c1-dibu-mid-hi} per bin for two to fifteen iterations, \fvval{c2c1-dibu-k20} at twenty iterations, and \fvval{c2c1-dibu-k1} at one. At fixed IBU settings, replacing the classifier-refined reconstructed target with the binwise data-minus-background histogram changes the OmniFold--IBU distance per bin from \fvval{ibusd-k5-ref} to \fvval{ibusd-k5-sig} at five iterations and from \fvval{ibusd-k10-ref} to \fvval{ibusd-k10-sig} at ten. These distances use the published covariance as a common scale for results that share data.
 
 % Joseph 2026-11-25 (relayed by the director), word for word: the IBU bias readout (IBUB, Ben's (a)), bound by check_sec4_receipts.py ibub_claims() and its rows to fd/receipts-ibub/connect/readout-20261125/{G18,AR23}/ibub_*.json (readings.K5/K10.summary and reading; C-COMPLETE units; the 205 cell labels).
 At both held-out GENIE v3 tunes, the method bias of binned IBU at five and ten iterations differs significantly from that of the refined OmniFold estimator over the same 300 pseudo-experiments. IBU's bias is somewhat smaller on average: its median absolute bias is 0.45--0.60\%, against 0.67--0.85\% for OmniFold, and it is smaller in 119--133 of the 205 cells. These comparisons are in simulation, so they leave open which method agrees better with the data.
@@ -184,12 +184,12 @@ The muon-quadrant comparison includes a cross-covariance for the shared variatio
 % Check stage (Grok 3): sourced, records_compression_lr_p4.tex:413 @ e89694209: "The rule, fixed before the comparison was made,
 % is that the results agree if the joint chi2 of the four differences has p >= 0.05 and every |z| <= 2.50".
 
-The generator comparisons add $V_g$, the prediction's diagonal covariance from finite generator statistics. The sixteen-cell generator distances are sensitive to the off-diagonal flux covariance. Reducing the flux correlations by $\fvval{sens-alpha-pct}\%$ at fixed variances lowers $\chi^2$ by $\fvval{sens-flux-fall-lo}\%$--$\fvval{sens-flux-fall-hi}\%$ for the four predictions on the full grid, taking NuWro on CH for this check. Removing the run-period term for NuWro on carbon raises the distance from \fvval{g-nuwro-carbon-total-chi2} to \fvval{g-nuwro-carbon-total-chi2-nopl}. The secondary CH comparison weights the carbon and free-proton cross sections per nucleon by $12/13$ and $\fvval{g-ch-hweight}$, respectively. The rate-and-shape distances are then \fvval{g-nuwro-total-chi2} for NuWro (16 cells) and \fvval{g-gibuu-total-chi2} for GiBUU (8 cells), with the prior-shape components of the covariance still built from NuWro and GiBUU on carbon. The free-proton samples have unresolved validation issues. Figure~\ref{fig:fived16-modes} shows the leading contributions to the descriptive distances.
+The generator comparisons add $V_g$, the prediction's diagonal covariance from finite generator statistics. The sixteen-cell generator distances are sensitive to the off-diagonal flux covariance. Reducing the flux correlations by $\fvval{sens-alpha-pct}\%$ at fixed variances lowers $\chi^2$ by $\fvval{sens-flux-fall-lo}\%$--$\fvval{sens-flux-fall-hi}\%$ for the four predictions on the full grid, taking NuWro on CH for this check. Removing the run-period term for NuWro on carbon raises the distance from \fvval{g-nuwro-carbon-total-chi2} to \fvval{g-nuwro-carbon-total-chi2-nopl}. The secondary CH comparison weights the carbon and free-proton cross sections per nucleon by $12/13$ and $\fvval{g-ch-hweight}$, respectively. The rate-and-shape distances are then \fvval{g-nuwro-total-chi2} for NuWro (16 cells) and \fvval{g-gibuu-total-chi2} for GiBUU (8 cells), with the prior-shape components of the covariance still built from NuWro and GiBUU on carbon. The free-proton samples have unresolved validation issues. Figure~\ref{fig:fived16-modes} shows the leading contributions to the quadratic distances.
 
-\begin{figure}[tbp]
+\begin{figure}[!t]
   \centering
   \includegraphics[width=0.85\linewidth]{figures/fd_g_fig_modes.pdf}
-  \caption{Several modes contribute to the descriptive distance of each full-grid prediction. The panels show the cell loadings for the three largest $\chi^2$ contributions, using the covariance of fractional residuals from $\CrepFiveD+V_g$. The distances carry no calibrated significance (Table~\ref{tab:validity}), and the NuWro row uses the secondary CH comparison. The rows show GENIE 2.12.10 without and with the Valencia MEC contribution, NuWro 21.09 on CH, and MINERvA Tune v1.}
+  \caption{Several modes contribute to the quadratic distance of each full-grid prediction. The panels show the cell loadings for the three largest $\chi^2$ contributions, using the covariance of fractional residuals from $\CrepFiveD+V_g$. The distances carry no calibrated significance (Table~\ref{tab:validity}), and the NuWro row uses the secondary CH comparison. The rows show GENIE 2.12.10 without and with the Valencia MEC contribution, NuWro 21.09 on CH, and MINERvA Tune v1.}
   \label{fig:fived16-modes}
 \end{figure}
 
@@ -199,7 +199,7 @@ GENIE without Valencia MEC is below the unfolded result by $\fpeval{abs(\fvval{g
 
 \begin{table}[htbp]
   \centering\footnotesize
-  \caption{Descriptive quadratic distances for the generator comparisons. The target is carbon (C) or hydrocarbon (CH). The columns retain the rate and shape together ($\chi^2_{\mathrm{tot}}$) or the shape alone ($\chi^2_{\mathrm{sh}}$). The respective dimensions are \fvval{g-gcv-total-ndf} and \fvval{g-gcv-shape_only-ndf} for the full set of cells and \fvval{g-gibuu-total-ndf} and \fvval{g-gibuu-shape_only-ndf} for the GiBUU subset.}
+  \caption{Quadratic distances for the generator comparisons, which carry no calibrated significance. The target is carbon (C) or hydrocarbon (CH). The columns retain the rate and shape together ($\chi^2_{\mathrm{tot}}$) or the shape alone ($\chi^2_{\mathrm{sh}}$). The respective dimensions are \fvval{g-gcv-total-ndf} and \fvval{g-gcv-shape_only-ndf} for the full set of cells and \fvval{g-gibuu-total-ndf} and \fvval{g-gibuu-shape_only-ndf} for the GiBUU subset.}
   \label{tab:sixteen-cell-model-distances}
   \label{tab:fived16-gen}
   \begin{tabular}{@{}llrr@{}}
@@ -217,7 +217,6 @@ GENIE without Valencia MEC is below the unfolded result by $\fpeval{abs(\fvval{g
 
 The distances can change substantially with the covariance. Omitting the run-period term raises the rate-and-shape distance for NuWro from \fvval{g-nuwro-carbon-total-chi2int} to \fvval{g-nuwro-carbon-total-chi2int-nopl}.
 
-\FloatBarrier
 \subsection{Bias, prior dependence, and numerical stability}
 \label{app:bias-prior-stability}
 
