@@ -128,7 +128,6 @@ token	delta	owner	item	reason
 # retired 2026-11-17 at draft f2a4636ee (no change counted under the glued-digit and figure-font rules; the row's reason no longer applies): 06	+1	limitation-resolver	U14	R06 in the algorithm-dependence sentence (REF-G1 4db170d3)
 # retired 2026-11-17 at draft f2a4636ee (no change counted under the glued-digit and figure-font rules; the row's reason no longer applies): 64	+1	limitation-resolver	LR-13	"float64" in the moved entry-check sentence, printed twice until e496c56b6 (the LR-01..16 deletions) merges
 # director-helper-3's rows
-1.4	+1	director-helper-3	CX-takeover	fig:eavailWband caption names the interval of sec:eavailw-band (Grok cx1 finding 1), "at 1.4 <= W < 1.8 GeV"
 1.8	+1	director-helper-3	CX-takeover	the same caption interval
 0.4	+2	director-helper-3	CX-cx1	fig:ascencio caption (Codex cx1) restates the bin-identical paragraph's edges q3 in [0.4,0.6) and E_avail < 0.4 GeV (sec_3d.tex)
 0.6	+2	director-helper-3	CX-cx1	the same caption: q3 in [0.4,0.6) and [0.6,1.2) GeV
@@ -1171,3 +1170,11 @@ token	delta	owner	item	reason
 # journal-editor, 2026-11-22 (the build_all rewiring, the director's item 4): App. D.1's replay-package size for RC9
 20	+1	journal-editor	RC9 App. D.1 (5e6e5d25a)	"approximately 20 MB of derived inputs" (appD_reproducibility.tex:9): the RC9 replay package's data/ is 20.15 MB (its source comment, 3fe338772)
 16	-1	journal-editor	RC9 App. D.1 (5e6e5d25a)	the RC8 package size it replaces ("about 16 MB", RC8 data/ 17.45 MB)
+1.623	-1	ibu-chi	IBUSD-PE	\fvval{ibusd-k5-ref} (appC_supplementary.tex, the OmniFold-IBU distance) moves to the published pT edges: the our-edges value it replaces
+1.625	+1	ibu-chi	IBUSD-PE	\fvval{ibusd-k5-ref} on the published pT edges, from docs/orchestration/state/ibu-chi2-20261123/tier1/signed/readout.json (sha256 a1979963a024d07786ce9e5c8cf85bcef2a26bb1f1e134b3cfacce720200b75d; IBUSD-PE declaration docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/DECLARATION.txt, director GO 2026-11-28)
+1.621	-1	ibu-chi	IBUSD-PE	\fvval{ibusd-k5-sig} (appC_supplementary.tex, the OmniFold-IBU distance) moves to the published pT edges: the our-edges value it replaces
+1.620	+1	ibu-chi	IBUSD-PE	\fvval{ibusd-k5-sig} on the published pT edges, from docs/orchestration/state/ibu-chi2-20261123/tier1/signed/readout.json (sha256 a1979963a024d07786ce9e5c8cf85bcef2a26bb1f1e134b3cfacce720200b75d; IBUSD-PE declaration docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/DECLARATION.txt, director GO 2026-11-28)
+3.120	-1	ibu-chi	IBUSD-PE	\fvval{ibusd-k10-ref} (appC_supplementary.tex, the OmniFold-IBU distance) moves to the published pT edges: the our-edges value it replaces
+3.134	+1	ibu-chi	IBUSD-PE	\fvval{ibusd-k10-ref} on the published pT edges, from docs/orchestration/state/ibu-chi2-20261123/tier1/signed/readout.json (sha256 a1979963a024d07786ce9e5c8cf85bcef2a26bb1f1e134b3cfacce720200b75d; IBUSD-PE declaration docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/DECLARATION.txt, director GO 2026-11-28)
+3.066	-1	ibu-chi	IBUSD-PE	\fvval{ibusd-k10-sig} (appC_supplementary.tex, the OmniFold-IBU distance) moves to the published pT edges: the our-edges value it replaces
+3.075	+1	ibu-chi	IBUSD-PE	\fvval{ibusd-k10-sig} on the published pT edges, from docs/orchestration/state/ibu-chi2-20261123/tier1/signed/readout.json (sha256 a1979963a024d07786ce9e5c8cf85bcef2a26bb1f1e134b3cfacce720200b75d; IBUSD-PE declaration docs/orchestration/state/ibu-chi2-20261123/ibusd-pe/DECLARATION.txt, director GO 2026-11-28)
