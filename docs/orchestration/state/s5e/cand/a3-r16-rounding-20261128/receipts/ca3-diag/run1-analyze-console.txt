@@ -1,0 +1,1 @@
+A3R16-REFUSED: Refused: C-A3: total_integrated differs from the committed value by 1.5791144899822419e-12 relative
