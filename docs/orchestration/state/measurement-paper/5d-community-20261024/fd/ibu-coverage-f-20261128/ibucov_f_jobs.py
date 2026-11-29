@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -91,6 +92,17 @@ def per_unit_node_h(job_node_h: float, lane_seconds: dict, counts: dict) -> dict
     return {k: job_node_h * lane_seconds[k] / total / counts[k] for k in lane_seconds}
 
 
+def lane_share_node_h(unit_seconds: dict) -> dict:
+    """Amendment 3 (rule 1's rate): a unit costs its own wall / LANES / 3600, what it costs on a packed bulk lane; a
+    kind's rate is the largest of its units'. The pilot's idle lane time is not billed to any kind (rule 2 and the
+    charge gate price it)."""
+    out = {}
+    for n, s in unit_seconds.items():
+        k = kind_of(n)
+        out[k] = max(out.get(k, 0.0), float(s) / LANES / 3600)
+    return out
+
+
 def lanes_allowed(maxrss_kb: dict, node_mem_kb: int = 512 * 1024 * 1024, headroom: float = 0.8) -> int:
     """The lanes a node can hold at the pilot's largest per-unit MaxRSS (sacct steps), at most LANES."""
     worst = max(maxrss_kb.values())
@@ -150,43 +162,64 @@ def fence(sacct_lines, squeue_lines, own_log_ids: set, families=FENCED) -> list:
     return bad
 
 
+def billing_nodes(alloc_tres: str) -> float:
+    """Nodes billed (re2b_gate.charge's AllocTRES/256), never below the family's one exclusive node."""
+    m = re.search(r"(?:^|,)billing=(\d+)(?:,|$)", alloc_tres.strip())
+    return max(1.0, int(m[1]) / 256) if m else 1.0
+
+
 def attempts_from(sacct_lines, log: dict) -> list:
     """The charge gate's attempts (G2R's rule): every ibucovf_ job in sacct priced at its limit while unfinished and
-    at its elapsed once terminal; every logged submission missing from sacct priced at its limit; an ibucovf_ job in
-    sacct but not in the submission log refuses. ``log``: {job id: limit_s}. sacct rows: JobID|JobName|State|ElapsedRaw."""
+    at its elapsed once terminal, either times its billed nodes (billing_nodes); every logged submission missing
+    from sacct priced at its limit on one node; an ibucovf_ job in sacct but not in the submission log refuses.
+    ``log``: {job id: limit_s}. sacct rows: JobID|JobName|State|ElapsedRaw|AllocTRES."""
     seen, out = set(), []
     for ln in sacct_lines:
         p = ln.strip().split("|")
         if not ln.strip() or "." in p[0]:
             continue
-        if len(p) < 4:
+        if len(p) < 5:
             raise ValueError(f"short sacct row {ln!r}")
         if not p[1].lower().startswith(FAMILY):
             continue
         if p[0] not in log:
             raise ValueError(f"{p[0]} is an {FAMILY} job not in this campaign's submission log")
         seen.add(p[0])
-        out.append({"state": p[2], "limit_s": log[p[0]], "elapsed_s": int(p[3])})
-    out += [{"state": "PENDING", "limit_s": lim, "elapsed_s": 0} for jid, lim in log.items() if jid not in seen]
+        out.append({"state": p[2], "limit_s": log[p[0]], "elapsed_s": int(p[3]), "nodes": billing_nodes(p[4])})
+    out += [{"state": "PENDING", "limit_s": lim, "elapsed_s": 0, "nodes": 1.0} for jid, lim in log.items() if jid not in seen]
     return out
 
 
-def submit_ok(sacct_lines, squeue_lines, log: dict, next_limit_s: int, cap: float = CAP_NODE_H) -> dict:
+def submit_ok(sacct_lines, squeue_lines, log: dict, next_limit_s: int, cap: float = CAP_NODE_H,
+              families=FENCED) -> dict:
     """At each submission: the fence first, then the gate with the next job at its limit. Refuses on either."""
-    bad = fence(sacct_lines, squeue_lines, set(log))
+    bad = fence(sacct_lines, squeue_lines, set(log), families)
     if bad:
         return {"pass": False, "fence": bad}
-    g = gate(attempts_from(sacct_lines, log) + [{"state": "PENDING", "limit_s": next_limit_s, "elapsed_s": 0}], cap)
+    g = gate(attempts_from(sacct_lines, log) + [{"state": "PENDING", "limit_s": next_limit_s, "elapsed_s": 0,
+                                                 "nodes": 1.0}], cap)
     return {"pass": g["pass"], "gate": g}
 
 
 def gate(attempts: list, cap: float = CAP_NODE_H) -> dict:
-    """The charge gate: every ibucovf_ attempt counts at its limit while unfinished, at its charge once terminal.
-    ``attempts``: [{"state", "limit_s", "elapsed_s"}], the next submission included at its limit."""
+    """The charge gate: every ibucovf_ attempt counts at its limit while unfinished, at its charge once terminal,
+    either times its billed nodes (at least 1). ``attempts``: [{"state", "limit_s", "elapsed_s", "nodes"}], the next
+    submission included at its limit."""
     used = 0.0
     for a in attempts:
-        used += (a["elapsed_s"] if terminal(a["state"]) else a["limit_s"]) / 3600
+        used += (a["elapsed_s"] if terminal(a["state"]) else a["limit_s"]) / 3600 * max(1.0, a.get("nodes", 1.0))
     return {"used_node_h": used, "cap": cap, "pass": used <= cap}
+
+
+# The node's SHA256SUMS-<job> (declaration sections 6-7): each product read O_NOFOLLOW, the list written O_EXCL|O_NOFOLLOW
+SUMS_PY = ("import hashlib, os, sys; d, j, names = sys.argv[1], sys.argv[2], sys.argv[3:]; rows = []\n"
+           "for n in names:\n"
+           "    fd = os.open(os.path.join(d, n), os.O_RDONLY | os.O_NOFOLLOW); h = hashlib.sha256()\n"
+           "    with os.fdopen(fd, \"rb\") as f:\n"
+           "        for b in iter(lambda: f.read(1 << 22), b\"\"): h.update(b)\n"
+           "    rows.append(h.hexdigest() + \"  \" + n + \"\\n\")\n"
+           "o = os.open(os.path.join(d, \"SHA256SUMS-\" + j), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)\n"
+           "with os.fdopen(o, \"wb\") as f: f.write(\"\".join(rows).encode())")      # buffered: all of it, or it raises
 
 
 def sbatch(job_name: str, lanes: list, limit: str, cfg_path: str, deploy: str, out: str) -> str:
@@ -196,11 +229,12 @@ def sbatch(job_name: str, lanes: list, limit: str, cfg_path: str, deploy: str, o
     runner = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_unit.py"
     lines = ["#!/bin/bash", f"#SBATCH -J {job_name}", "#SBATCH -A m3246", "#SBATCH -q regular", "#SBATCH -C cpu",
              "#SBATCH -N 1", "#SBATCH --exclusive", f"#SBATCH -t {limit}", "#SBATCH --no-requeue",
-             "set -eo pipefail", f"export IBUCOVF_DEPLOY={deploy}",
+             "set -eo pipefail", "set -C", f"export IBUCOVF_DEPLOY={deploy}",
              "export OMP_NUM_THREADS=64 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1",
              f'cd "$(git -C {Path(cfg_path).parent} rev-parse --show-toplevel)"',
              f'test "$(git rev-parse HEAD)" = "{deploy}" || {{ echo "[ibucovf] deploy is not {deploy}"; exit 3; }}',
-             'test -z "$(git status --porcelain)" || { echo "[ibucovf] deploy is dirty"; exit 3; }',
+             'st=$(git status --porcelain) || { echo "[ibucovf] git status failed"; exit 3; }',
+             'test -z "$st" || { echo "[ibucovf] deploy is dirty"; exit 3; }',
              "pids=()"]
     for i, lane in enumerate(lanes):
         if not lane:
@@ -209,7 +243,9 @@ def sbatch(job_name: str, lanes: list, limit: str, cfg_path: str, deploy: str, o
         lines.append(f"srun --exclusive -n1 -c {CPUS} --mem=110G \"$IBUCOVF_PYTHON\" -B {runner} run --config {cfg_path} "
                      f"{units} --out {out} > {out}/lane{i + 1}-$SLURM_JOB_ID.log 2>&1 &")
         lines.append("pids+=($!)")
-    lines += ["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', "exit $rc", ""]
+    names = " ".join(f"{u}.{e}" for lane in lanes for u in lane for e in ("done", "npz", "root"))
+    lines += ["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', '[ "$rc" = 0 ] || exit 1',
+              f"\"$IBUCOVF_PYTHON\" -I -B -c '{SUMS_PY}' {out} \"$SLURM_JOB_ID\" {names}", "exit 0", ""]
     return "\n".join(lines)
 
 

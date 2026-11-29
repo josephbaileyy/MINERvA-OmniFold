@@ -1,0 +1,1 @@
+IBUCOV-F OK -> /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a2dcbe62-b017-4025-a124-a6659ca362f5/scratchpad/freeze-bind/of_grade_r.json sha256 195143e6af4f07343583d780c2e3401d872e824f95ff3fb9e57f733feca85506

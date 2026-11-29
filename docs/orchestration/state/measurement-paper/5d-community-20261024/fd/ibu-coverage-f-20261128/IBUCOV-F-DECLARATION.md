@@ -445,3 +445,44 @@ MINORs, all applied:
   16.743 (AR23) and 25.820 (G18).
 - These agree with IBUCOV-P's independently computed spread-alone χ²/ndf (16.74, 25.82; `fd/ibu-coverage-p-20261128/receipts/run-2/`).
 - Two runs gave byte-identical records, so C-OF-R's exact comparison is viable.
+
+**Amendment 3: rule 1's rate, and the gate's charge (the director's ruling, 2026-11-29, before the pilot runs).**
+- **What it replaces:** §5's "Node-h per unit, defined", as rule 1 uses it.
+- **Rule 1's rate:** a unit costs its own wall ÷ 4 lanes ÷ 3600 node-h, its wall being the seconds it records. This
+  is what the unit costs on a packed bulk lane. A kind's rate is the largest of its units' rates, and rule 1 compares
+  that with 1.25 × the kind's upper rate (§9). The code is `ibucov_f_jobs.lane_share_node_h`.
+- **Why:** §5's formula charges the pilot's idle lane time to every kind in proportion. Each lane holds one kind,
+  and the lanes are of unequal length, so the formula inflates every kind by 4 × the job's elapsed time ÷ the units'
+  summed seconds.
+  - In the binding test's pilot (universes 600 s and 600 s, lateral 900 s, central 180 s, replicas 190 s and 190 s,
+    job 950 s), that factor is 3800/2660 ≈ 1.43. It puts a replica at 0.01885 node-h against a limit of 0.018875,
+    so two more seconds of job time would STOP a pilot whose units all run within their rates.
+  - With two 900 s universe lanes, lane 3 running 400 s and lane 4 600 s of a 900 s job, §5's formula gives the
+    universe 0.0804, above its limit of 0.075. Its lane-share rate is 0.0625.
+- **§5's formula is printed beside it.** The pilot verdict prints it next to the rate it decides on
+  (`node_h_per_unit_declared_formula`, `node_h_per_unit_lane_share`), with the limits.
+- **Rule 2 is unchanged:** the bulk's job limits come from `cov2d_jobs.limit_of` on the measured walls, at the lanes
+  the pilot's MaxRSS allows (the worst of its four steps). The pilot's whole charge is added: its elapsed time × its
+  billed nodes.
+- **The charge gate (§6, §9) charges actual billing.** Each `ibucovf_` attempt's hours (its limit while unfinished,
+  its elapsed time once terminal) are multiplied by max(1, AllocTRES billing ÷ 256). That is `re2b_gate.charge`'s
+  billing, with the family's one exclusive node as the floor. The budget protection therefore does not depend on
+  rule 1.
+- **The tests:** `test_rule1_lane_share_passes_where_the_declared_formula_stops` (the 900 s case above: GO, with the
+  universe over its limit by §5's formula) and `test_rule1_lane_share_stops_where_the_declared_formula_passes`.
+  - In the second test, one replica runs 280 s: its lane-share rate of 0.0194 exceeds 0.018875, while §5's formula
+    averages it under the limit. The verdict is STOP.
+  - Both tests assert both formulas' numbers.
+
+**Amendment 4: the binding package's details (with the binding, before any connect).**
+- **The laterals (§11):** the DTN copies are made by the remote helper's copier, not by `dd iflag=noatime`.
+  - Each source is opened O_RDONLY|O_NOATIME|O_NOFOLLOW and hashed on the way against its digest.
+  - The source's atime is checked unchanged.
+  - The destination is created O_EXCL and left read-only; a mismatch removes it.
+  - For the source's atime this is what `dd iflag=noatime` does, plus no-follow and the digest check.
+- **The namespace (§6):** the committed config fixes it as `/pscratch/sd/j/josephrb/ibucov-f-run1`, in place of
+  `ibucov-f-<UTC date>`. The config and its sha are bound before the staging date is known.
+- **The pilot's products** sit flat in `out/`, not in `out/<label>/`.
+  - After every lane has succeeded, the job writes `SHA256SUMS-<job id>` on the node, O_EXCL|O_NOFOLLOW.
+  - The fetch reads that file with the products, and the laptop verifies each product against it.
+  - The bulk's layout comes with the bulk's own package.
