@@ -30,7 +30,8 @@ so at each projection's first save, after every earlier edit:
   ticks (the upper and ratio panels share it); no legend in the axes, which on the log axis has no clean place (every
   location covers plotted vertices). The legend is its own file, LEGEND_FILE.pdf (and .png): a frameless 2x2 strip on
   a page exactly \\textwidth wide, which the note sets at width=\\textwidth above the two panels, so it prints 1:1;
-  its font is the panels' legend size times the p∥ page's print scale, so it prints at the panels' legend size;
+  its font is the panels' legend size times the p∥ page's print scale (0.49\\textwidth over the saved p∥ PDF's
+  MediaBox width), so it prints at the size the panels' text prints at;
 - ratio panel: central values only; the vertical bars and their caps are removed. The y range is
   compose_fig2_pubratio.py's rule with the points only (fig2bars_lib.ratio_half_range); if that equals the current
   range, nothing else changes.
@@ -445,7 +446,7 @@ def fix(fig, stem):
             if ax.get_xscale() != "log" or tuple(ax.get_xlim()) != xr:
                 stop(f"{stem}: axes {fig.axes.index(ax)} is {ax.get_xscale()} on {ax.get_xlim()}, not log on {xr}")
         xscale_rec = {"scale": "log", "xlim_before": list(xl0), "xlim": list(xr), "major_ticks": list(ticks),
-                      "minor_ticks": "none", "from": str(FIG19.relative_to(REPO)), "from_sha256": L.sha256(FIG19),
+                      "from": str(FIG19.relative_to(REPO)), "from_sha256": L.sha256(FIG19),
                       "x_tick_labels_before": xt0}
     # --- the identity check
     after = state(fig)
@@ -481,6 +482,8 @@ def fix(fig, stem):
     tight1 = fig.get_tightbbox(rend).bounds
     # the page: unchanged, except that the log p∥ figure's width may change (the director's ruling, 2026-11-29: the
     # linear axis's "60" tick label hung past the right spine); x0, y0 and the height stay, the width is recorded
+    if xscale_rec is not None and len(bot.xaxis.get_minorticklocs()):
+        stop(f"{stem}: the log p∥ axis draws minor ticks at {list(bot.xaxis.get_minorticklocs())}")
     if not page_ok(tight0, tight1, xscale_rec is not None):
         stop(f"{stem}: the saved page changed ({tight0} -> {tight1})")
     off1 = off_canvas(fig, rend)
@@ -502,6 +505,7 @@ def fix(fig, stem):
         "upper_ylim_before": [lo, hi0], "upper_ylim": [lo, hi], "headroom": HEADROOM, "tight_bbox": list(tight1),
         "off_canvas_inside_page": [list(o) for o in off1], "legend_hits": hit, "texts_checked": len(bbs),
         "tight_bbox_before": list(tight0), "x_tick_labels": drawn_xticks(bot),
+        "x_minor_tick_locs": [float(v) for v in bot.xaxis.get_minorticklocs()],   # measured after the final draw
         "top_axes_in_page_in": [float(v) for v in (top.get_window_extent(rend).x0 / fig.dpi - tight1[0],
                                                    top.get_window_extent(rend).y0 / fig.dpi - tight1[1],
                                                    top.get_window_extent(rend).x1 / fig.dpi - tight1[0],
@@ -537,6 +541,14 @@ def page_ok(t0, t1, log_x):
     return bool(np.allclose(np.take(t0, same), np.take(t1, same), rtol=0, atol=1e-9))
 
 
+def mediabox_pt(pdf):
+    """(width, height) in points of a matplotlib PDF's page, from its MediaBox."""
+    m = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", Path(pdf).read_bytes())
+    if not m:
+        stop(f"{pdf}: no MediaBox")
+    return float(m.group(1)), float(m.group(2))
+
+
 def write_legend(handles, labels, fontsize, stem):
     """The frameless 2x2 legend strip on a page exactly TEXTWIDTH_IN wide (centred; LEGEND_PAD_IN above and below),
     saved as stem.pdf and stem.png through its own canvas (not Figure.savefig, which the recipe wraps). Refuses unless
@@ -554,11 +566,11 @@ def write_legend(handles, labels, fontsize, stem):
     page = Bbox([[0.0, bb.y0 - LEGEND_PAD_IN], [TEXTWIDTH_IN, bb.y1 + LEGEND_PAD_IN]])
     f.canvas.print_figure(f"{stem}.pdf", bbox_inches=page)
     f.canvas.print_figure(f"{stem}.png", dpi=300, bbox_inches=page)
-    m = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", Path(f"{stem}.pdf").read_bytes())
-    if not m or abs(float(m.group(1)) - 72 * TEXTWIDTH_IN) > 1e-6 or abs(float(m.group(2)) - 72 * page.height) > 1e-6:
-        stop(f"{stem}.pdf's MediaBox is {m.groups() if m else None}, not {72 * TEXTWIDTH_IN} x {72 * page.height}")
+    mb = mediabox_pt(f"{stem}.pdf")
+    if abs(mb[0] - 72 * TEXTWIDTH_IN) > 1e-6 or abs(mb[1] - 72 * page.height) > 1e-6:
+        stop(f"{stem}.pdf's MediaBox is {mb}, not {72 * TEXTWIDTH_IN} x {72 * page.height}")
     return {"file": Path(stem).name, "ncol": 2, "frameon": False, "labels": list(labels), "fontsize": fontsize,
-            "page_in": [TEXTWIDTH_IN, page.height], "mediabox_pt": [float(m.group(1)), float(m.group(2))],
+            "page_in": [TEXTWIDTH_IN, page.height], "mediabox_pt": list(mb),
             "legend_bbox_in": list(bb.bounds), "pad_in": LEGEND_PAD_IN}
 
 
@@ -570,10 +582,11 @@ if set(DONE) != set(PROJ):
     stop(f"fixed {sorted(DONE)}, not both projections")
 if not LEG:
     stop("no legend handles were taken from the p∥ figure")
-pz = DONE["MEFHC_5iter_xsec_proj_pz"]
-scale = PANEL_FRAC * TEXTWIDTH_IN / (pz["tight_bbox"][2] + 2 * pz["pad_inches"])   # the p∥ page's print scale
+# the p∥ page's print scale: the note sets the saved PDF page (its MediaBox, not Agg's tight box) at 0.49\textwidth
+pz_page = mediabox_pt(Path(argv[2]) / "MEFHC_5iter_xsec_proj_pz.pdf")
+scale = PANEL_FRAC * TEXTWIDTH_IN * 72 / pz_page[0]
 legend = write_legend(LEG["handles"], LEGEND_AFTER, LEG["fontsize"] * scale, str(Path(argv[2]) / LEGEND_FILE))
-legend.update({"panel_fontsize": LEG["fontsize"], "p∥_print_scale": scale,
+legend.update({"panel_fontsize": LEG["fontsize"], "p∥_print_scale": scale, "p∥_page_pt": list(pz_page),
                "note": f"\\includegraphics[width=\\textwidth]{{{LEGEND_FILE}}} above the two panels"})
 rec = {"pins": PIN, "inputs": {k: str(v) for k, v in PATHS.items()}, "controls": IN["controls"], "figures": DONE,
        "legend_file": legend}

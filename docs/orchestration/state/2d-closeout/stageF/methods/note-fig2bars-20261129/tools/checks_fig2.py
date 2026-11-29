@@ -17,13 +17,14 @@ For each of MEFHC_5iter_xsec_proj_pt.pdf and _pz.pdf (and the .png saved from th
      (published), the prior 1.6 pt over the 0.9 pt dashed line, the ratio panel's unity line grey 0.5, no legend in
      the axes, and the p∥ figure's log x axis with Fig. 19's range and major ticks (read here from
      note-fig18-20261121/tools/compose_fig18.py by ast, independently of r4), its drawn x tick labels exactly those
-     ticks; the pT figure linear, as installed;
+     ticks and its measured minor-tick list empty; the pT figure linear, as installed;
   3. the texts record: the canvas size is equal; the capture's text overlaps in arm 1 are a subset of arm 0's, and any
      overlap only arm 0 has is between two of the old legend strings (whitespace-normalised; in the p∥ figure a tick
      label in an overlap counts as any tick label, since its x tick labels change); the drawn strings with
-     their font sizes are equal except for (a) tick labels, each digits (plain or $\\mathdefault{<digits>}$) at the
-     size of an existing tick label: added y tick labels the raised top brings into range (the director's ruling 2),
-     and in the p∥ figure only, the x tick labels of the linear axis replaced by the log axis's; and (b) in the p∥
+     their font sizes are equal except for (a) tick labels at the size of an existing tick label: y tick labels
+     ($\\mathdefault{<digits>}$) may only be added (the raised top, the director's ruling 2); x tick labels (plain
+     digits) are unchanged in the pT figure, and in the p∥ figure arm 1's are exactly Fig. 19's ticks, each once
+     (Grok's read, 2026-11-29); and (b) in the p∥
      figure, the four old legend strings removed (the legend leaves the axes); no legend string is drawn in arm 1;
      any such change is printed;
   4. arm 1's r4 record: the bars it drew equal its numbers (this work's new vertical segments are y ± σ at the bin
@@ -32,7 +33,7 @@ For each of MEFHC_5iter_xsec_proj_pt.pdf and _pz.pdf (and the .png saved from th
      its width recorded; r4's tight boxes agree (pT all four bounds, p∥ x0, y0 and height, to 1e-9);
   6. the legend file MEFHC_5iter_xsec_proj_legend.pdf: its MediaBox is 468 pt (\\textwidth, 6.5 in) wide; pdftotext
      finds exactly the four legend strings; r4's record has two columns, no frame, and the font the panels' legend size
-     times the p∥ page's print scale (0.49 x 6.5 in over the page width, recomputed here).
+     times the p∥ page's print scale: 0.49 x 468 pt over arm 1's p∥ PDF MediaBox width, read here (Grok's read).
 Prints one line per check; exit 1 if any fails.
 """
 import json
@@ -82,6 +83,8 @@ OLD_LEG = ("This work (OmniFold)", "Published (PRD 104, 092007)", "MINERvA Tune 
 NEW_LEG = ("This work (OmniFold)", "Published (PRD 104, 092007)", "Tune v1 (OmniFold prior)",
            "Tune v1 (published prediction)")
 TICK = re.compile(r"\$\\mathdefault\{\d+\}\$|\d+")
+YTICK = re.compile(r"\$\\mathdefault\{\d+\}\$")   # the y tick labels' form (both figures)
+XTICK = re.compile(r"\d+")                              # the x tick labels' form (plain digits)
 LEGEND = "MEFHC_5iter_xsec_proj_legend"
 FIG19 = Path(__file__).resolve().parents[2] / "note-fig18-20261121/tools/compose_fig18.py"
 PDFTOTEXT = "/opt/homebrew/bin/pdftotext"
@@ -113,6 +116,9 @@ def main(argv):
         print("usage: checks_fig2.py <arm0 FR> <arm1 FR> <installed figures dir>")
         return 2
     a0, a1, inst = Path(argv[1]), Path(argv[2]), Path(argv[3])
+    global XR19, TICKS19, WANT19
+    XR19, TICKS19 = fig19_log_axis()
+    WANT19 = ["%g" % v for v in TICKS19]
     rec = json.loads((a1 / "fig2/r4.json").read_text())
     bad = 0
 
@@ -165,7 +171,13 @@ def main(argv):
             lost_ticks = [st for sz, st in lost.elements() if tick(sz, st)]
             added_text = [st for sz, st in added.elements() if not tick(sz, st)]
             legend_ok = lost_text == (sorted(OLD_LEG) if is_pz else [])
-            rest_ok = not added_text and (is_pz or not lost_ticks)
+            # y-form labels may only be added (the raised top); plain-digit (x) labels: unchanged in pT, and in p∥
+            # arm 1's are exactly Fig. 19's ticks, each once
+            lost_y = [st for st in lost_ticks if YTICK.fullmatch(st)]
+            x1 = Counter(st for sz, st in t1["texts"] if XTICK.fullmatch(st) and sz in tick_sizes)
+            x_ok = (x1 == Counter(WANT19)) if is_pz else not any(XTICK.fullmatch(st) for st in lost_ticks + [
+                st for sz, st in added.elements() if tick(sz, st)])
+            rest_ok = not added_text and not lost_y and x_ok
             no_leg = not any(ws(st) in OLD_LEG + NEW_LEG for _, st in t1["texts"])
             say(same_frame and legend_ok and rest_ok and no_leg,
                 f"{name}: texts equal but {[st for _, st in added.elements()]} added, {lost_ticks + lost_text} removed")
@@ -193,12 +205,12 @@ def main(argv):
             f"legend {'removed from the axes' if pr['legend'] else 'none'}")
         xa = pr["x_axis"]
         if stem.endswith("_pz"):
-            xr, ticks = fig19_log_axis()
-            want = ["%g" % v for v in ticks]
+            xr, ticks, want = XR19, TICKS19, WANT19
             drawn = Counter(st for _, st in json.loads((a1 / "cap/fig2" / f"{stem}.pdf.texts").read_text())["texts"])
             say(xa is not None and xa["scale"] == "log" and xa["xlim"] == xr and xa["major_ticks"] == ticks
-                and r["x_tick_labels"] == want and all(drawn[s] >= 1 for s in want),
-                f"{stem}: log x on {xr} with Fig. 19's ticks {want}; drawn {r['x_tick_labels']} "
+                and r["x_tick_labels"] == want and all(drawn[s] >= 1 for s in want) and r["x_minor_tick_locs"] == [],
+                f"{stem}: log x on {xr} with Fig. 19's ticks {want}; drawn {r['x_tick_labels']}, minor ticks "
+                f"{r['x_minor_tick_locs']} "
                 f"(linear before: {xa['x_tick_labels_before'] if xa else None})")
         else:
             say(xa is None, f"{stem}: x axis linear, as installed")
@@ -219,13 +231,13 @@ def main(argv):
     lf, lp = rec["legend_file"], a1 / "fig2/out" / f"{LEGEND}.pdf"
     import subprocess
     txt = subprocess.run([PDFTOTEXT, str(lp), "-"], check=True, capture_output=True, text=True).stdout
-    pz = rec["figures"]["MEFHC_5iter_xsec_proj_pz"]
-    scale = 0.49 * 6.5 / (pz["tight_bbox"][2] + 2 * pz["pad_inches"])
+    pzw = mediabox(a1 / "fig2/out/MEFHC_5iter_xsec_proj_pz.pdf")[0]   # the saved p∥ page, read here
+    scale = 0.49 * 468.0 / pzw
     mb = mediabox(lp)
     say(mb is not None and abs(mb[0] - 468.0) < 1e-6 and sorted(ws(s) for s in txt.splitlines() if s.strip()) == sorted(NEW_LEG)
         and lf["ncol"] == 2 and lf["frameon"] is False and abs(lf["fontsize"] / (lf["panel_fontsize"] * scale) - 1) < 1e-12,
         f"{LEGEND}.pdf: {mb} pt, strings {sorted(s for s in txt.splitlines() if s.strip())}, 2 columns, font "
-        f"{lf['fontsize']:.4f} = {lf['panel_fontsize']:.4f} x {scale:.5f}")
+        f"{lf['fontsize']:.4f} = {lf['panel_fontsize']:.4f} x {scale:.5f} (0.49 x 468 pt over the p∥ page's {pzw} pt)")
     for k, v in rec["controls"].items():
         print(f"  ok   control {k}: {v['value_percent']:.4f}% prints as {v['printed']}")
     print("CHECKS PASS" if not bad else f"CHECKS FAIL ({bad})")

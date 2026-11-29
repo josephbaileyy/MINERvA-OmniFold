@@ -61,6 +61,22 @@ def legend_text_in_axes(d):
     p.write_text(json.dumps(t))
 
 
+def drop_y_zero(d):
+    """Arm 1's p∥ pdf texts lose the y tick label 0 (Grok's read, 2026-11-29: the old rule let it go)."""
+    p = d / "cap/fig2" / f"{PZ}.pdf.texts"
+    t = json.loads(p.read_text())
+    i = [k for k, (_, s) in enumerate(t["texts"]) if s == "$\\mathdefault{0}$"]
+    assert i
+    del t["texts"][i[0]]
+    p.write_text(json.dumps(t))
+
+
+def agg_scaled_font(r):
+    """The legend font scaled by Agg's tight box plus pad (r4 before Grok's read), not by the saved p∥ page."""
+    pz = r["figures"][PZ]
+    r["legend_file"]["fontsize"] = r["legend_file"]["panel_fontsize"] * 0.49 * 6.5 / (pz["tight_bbox"][2] + 2 * pz["pad_inches"])
+
+
 CONTROLS = [
     ("offset 1.2 pt", edit_rec(set_(["figures", PZ, "presentation", "offset_pt"], 1.2)), f"{PZ}: presentation"),
     ("prior 1.8 pt", edit_rec(set_(["figures", PT, "presentation", "prior_linewidth"], [0.9, 1.8])), f"{PT}: presentation"),
@@ -79,6 +95,9 @@ CONTROLS = [
     ("legend page 400 pt wide", mediabox_width, "MEFHC_5iter_xsec_proj_legend.pdf"),
     ("a drawn log tick missing", drop_tick_text, f"{PZ}: log x"),   # the texts rule allows the tick swap; this one needs each
     ("a legend string left in the axes", legend_text_in_axes, f"{PZ}.pdf: texts"),
+    ("legend font from Agg's page, not the PDF's", edit_rec(agg_scaled_font), "MEFHC_5iter_xsec_proj_legend.pdf"),
+    ("p∥ y label 0 deleted", drop_y_zero, f"{PZ}.pdf: texts"),
+    ("a minor tick on the log axis", edit_rec(set_(["figures", PZ, "x_minor_tick_locs"], [3.0])), f"{PZ}: log x"),
 ]
 
 

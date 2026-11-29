@@ -144,7 +144,7 @@ class PageCheck(unittest.TestCase):
 
 C = consts(["TEXTWIDTH_IN", "LEGEND_PAD_IN", "OFFSET_PT", "MS_THIS", "MS_PUB", "PRIOR_LW", "DASHED_LW", "UNITY_GREY"])
 FIG19 = Path(HERE).parents[1] / "note-fig18-20261121/tools/compose_fig18.py"
-NS2 = load(["page_ok", "drawn_xticks", "fig19_log_axis", "write_legend"], {**C, "FIG19": FIG19})
+NS2 = load(["page_ok", "drawn_xticks", "fig19_log_axis", "write_legend", "mediabox_pt"], {**C, "FIG19": FIG19})
 LABELS = ["This work (OmniFold)", "Published (PRD 104, 092007)", "Tune v1 (OmniFold prior)",
           "Tune v1 (published prediction)"]
 
