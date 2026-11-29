@@ -323,7 +323,7 @@ def _plots(lam, lam_max, contrib, order, U, d, per_bin, mask, args, n, chi2_mode
             ax.set_xlabel(f"{rs.PT} bin"); ax.set_ylabel(f"{rs.PZ} bin")
             rs.above(ax, f"({'abcdefghijkl'[j]})")
             rs.integer_ticks(ax)
-        plt.colorbar(im, ax=ax)
+        plt.colorbar(im, ax=ax, label=None if not restyled else "eigenvector component")
     fig.suptitle("Eigenvectors carrying the chi^2 tension, mapped to (p_T, p_||)")
     fig.tight_layout(); fig.savefig(f"{args.out_prefix}_mode_maps.png", dpi=130 if not restyled else 300)
     plt.close(fig)
@@ -337,7 +337,7 @@ def _plots(lam, lam_max, contrib, order, U, d, per_bin, mask, args, n, chi2_mode
     ax.set_xlabel("p_T bin" if not restyled else f"{rs.PT} bin")
     ax.set_ylabel("p_|| bin" if not restyled else f"{rs.PZ} bin")
     ax.set_title("Per-bin chi^2 contribution  r_i (V^-1 r)_i  (sum = chi^2)")
-    plt.colorbar(im, ax=ax, label="chi^2 contribution" if not restyled else r"$\chi^2$ contribution")
+    plt.colorbar(im, ax=ax, label="chi^2 contribution" if not restyled else r"signed $\chi^2$ contribution")
     fig.tight_layout(); fig.savefig(f"{args.out_prefix}_chi2_map.png", dpi=130 if not restyled else 300)
     plt.close(fig)
 

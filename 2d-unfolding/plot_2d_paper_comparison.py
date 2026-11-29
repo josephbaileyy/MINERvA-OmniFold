@@ -92,12 +92,9 @@ def draw_grid(xsec_slices, truth_slices, axis_label, out, suptitle,
         mx = max(np.nanmax(vals) if vals.size else 0.0,
                  np.nanmax(truth) if truth.size else 0.0)
         scale = 1.0 / mx if mx > 0 else 1.0
-        # Format scale factor as "x 10^n" or similar
-        if mx > 0:
-            exp = int(np.floor(np.log10(mx)))
-            scale_str = rf"$\times 10^{{{-exp}}}$"
-        else:
-            scale_str = ""
+        # No "x 10^n" multiplier: the panel is divided by its own maximum (scale = 1/mx), not by a power of ten, so a
+        # printed 10^n would misstate the factor by up to 10 (the label audit of 2026-11-28; Joseph's pick, 2026-11-29).
+        # The y label says "divided by the panel maximum" instead.
 
         ax.errorbar(centers, vals * scale, yerr=errs * scale,
                     xerr=widths / 2, **(dict(fmt="ko") if not restyle else dict(fmt="o", color=rs.PALETTE["this_work"])),
@@ -115,10 +112,8 @@ def draw_grid(xsec_slices, truth_slices, axis_label, out, suptitle,
         else:
             ax.tick_params(labelsize=7)
 
-        # Annotate scale factor and chi2
-        note = scale_str
-        if ndf > 0:
-            note = f"{scale_str}\n" + rf"$\chi^2/n={chi2:.1f}/{ndf}$"
+        # Annotate chi2
+        note = rf"$\chi^2/n={chi2:.1f}/{ndf}$" if ndf > 0 else ""
         ax.text(0.97, 0.97, note, transform=ax.transAxes,
                 ha="right", va="top", fontsize=7 if not restyle else 5.5,
                 bbox=dict(boxstyle="round,pad=0.18", facecolor="white",
@@ -128,8 +123,8 @@ def draw_grid(xsec_slices, truth_slices, axis_label, out, suptitle,
         if r == nrows - 1 or (restyle and not below):
             ax.set_xlabel(axis_label, fontsize=8 if not restyle else None)
         if c == 0:
-            ax.set_ylabel("scaled $d^{2}\\sigma/(dp_{T}\\,dp_{||})$" if not restyle else
-                          r"$d^2\sigma/dp_T\,dp_\parallel$, scaled", fontsize=7 if not restyle else None)
+            ax.set_ylabel("$d^{2}\\sigma/(dp_{T}\\,dp_{||})$ / panel max" if not restyle else
+                          r"$d^2\sigma/dp_T\,dp_\parallel$" "\n" r"$\div$ panel maximum", fontsize=7 if not restyle else None)
 
     if restyle and len(xsec_slices) < nrows * ncols:
         r, c = divmod(len(xsec_slices), ncols)

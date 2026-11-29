@@ -64,7 +64,7 @@ def fix(fig):
     bars = [p for p in hist_ax.patches if isinstance(p, Rectangle)]
     geom = [(p.get_x(), p.get_y(), p.get_width(), p.get_height()) for p in bars]
     before = [(t.get_text(), t.get_fontsize()) for t in vis_texts(fig)]
-    inset = [t for t in vis_texts(fig) if "ndf paper" in t.get_text() or "descriptive distance" in t.get_text()]
+    inset = [t for t in vis_texts(fig) if "ndf paper" in t.get_text() or "distance per bin" in t.get_text()]
     stamp = [t for t in vis_texts(fig) if t.get_text().startswith("MINERvA ME FHC")]
     if len(inset) != 1 or len(stamp) != 1:
         raise SystemExit(f"fig3: {len(inset)} insets, {len(stamp)} stamps")

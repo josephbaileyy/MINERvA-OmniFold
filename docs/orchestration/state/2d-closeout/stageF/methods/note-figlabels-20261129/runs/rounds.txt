@@ -1,0 +1,14 @@
+# round history (each run's last lines; scratch runs, not installed)
+== gen-r1 (compose_fig18.py, rc 1)
+text check failed:
+  overlap: 'tick $\\mathdefault{5}$' / 'legend'
+== gen-r2 (compose_fig18.py, rc 1)
+text check failed:
+  overlap: 'tick $\\mathdefault{5}$' / 'legend'
+== eav-r1 (housefont_run.py 700dc0f3, rc 0)
+  chi^2/ndf  PAPER (full cov) : 4.981
+  pull mean / rms             : 0.159 / 0.828
+== gb24-r3
+gbdt_bias_spread.pdf: 65 words, 1 overlapping pairs [('(W2)', 'NuWro', 9.2, 9.9)]
+== gb24-r4
+gbdt_bias_spread.pdf: 68 words, 0 overlapping pairs []

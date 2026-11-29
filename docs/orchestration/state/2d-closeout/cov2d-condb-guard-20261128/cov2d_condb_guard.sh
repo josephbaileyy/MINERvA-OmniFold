@@ -1,13 +1,14 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 1 (2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 2 (2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
 # then would misattribute that job's reads.
 # Families (job-name prefixes, matched case-insensitively at the start of JobName):
-#   rdx geanttw oofvc ptmc precharge ibuchi covfix center2d
+#   rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf
 # (the director's list of 2026-11-28: geanttw_, oofvc_, ptmc_, precharge_c, ibuchi_, covfix_, center2d, plus rdx_; the
-# prefixes are matched without the trailing "_" or "_c" so a variant spelling refuses rather than slips through).
+# prefixes are matched without the trailing "_" or "_c" so a variant spelling refuses rather than slips through;
+# rev 2 adds ibucovf, IBUCOV-F's family, at the director's request of 2026-11-29, before any (F) connect).
 # A new family is added by editing FAMILIES below; the change's sha goes to the director before the guard runs.
 # Reads sacct only (no squeue: standing rule); its parsing is cov2d_fence.sh rev 3's (sha256 in this file's README).
 # CLEAR (exit 0) only if sacct exits 0, every line it writes (stdout and stderr together) is a well-formed
@@ -22,7 +23,7 @@
 # Writes nothing. May be launched from a /dev/shm copy of itself whose path is $1. At exit it deletes $1 only if $1
 # is under /dev/shm/, has no .. component, and is the running script itself ([ "$1" -ef "$0" ]); any other $1 is
 # kept and named.
-FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d'
+FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then

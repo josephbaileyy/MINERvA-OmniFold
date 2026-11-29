@@ -10,8 +10,9 @@ anything is written:
 (a) each in-cell value label of the ratio map takes the colour, white or black, that has the higher WCAG contrast
     against its cell's colour (relative luminance from the drawn image's own colormap and norm). Before the fix every
     label is black, which vanishes on the darkest cells. The color scale is not touched.
-(b) the two lower panels' y-axis label "unfolded / GENIE prior" reads "unfolded / MINERvA Tune v1 prior", the caption's name
-    for the same prior (GENIE 2.12.6 + MINERvA Tune v1; the producer's weights w_truth).
+(b) the two lower panels' y-axis label "unfolded / GENIE prior" reads "4D purity-subtracted / MINERvA Tune v1 prior", the
+    caption's names for the product and for the same prior (GENIE 2.12.6 + MINERvA Tune v1; the producer's weights
+    w_truth), and the map's colour bar, which had no label, carries the same label (2026-11-29).
 Checks (each failure stops the run): every label sits on one cell centre and prints that cell's value to 2 decimals;
 there is one label per finite cell; every label is black before the fix; the image's array, colormap, norm limits and
 every text's string, position and size are the same after the fix, apart from (b)'s two strings; exactly two texts
@@ -39,7 +40,9 @@ from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
 STEM = "q3_excess_projection"
-OLD_Y, NEW_Y = "unfolded / GENIE prior", "unfolded /\nMINERvA Tune v1 prior"
+OLD_Y, NEW_Y = "unfolded / GENIE prior", "4D purity-subtracted /\nMINERvA Tune v1 prior"
+# the map's colour bar names the same ratio (the label audit of 2026-11-28, Joseph's pick of 2026-11-29); it had none
+CBAR = NEW_Y
 WHITE, BLACK = "white", "black"
 
 
@@ -131,8 +134,12 @@ def fix(fig):
     nwhite = sum(c["label_colour"] == WHITE for c in cells)
     if ncol != nwhite:
         raise SystemExit(f"FAIL: {ncol} colour changes, but {nwhite} labels were set white")
+    cb = im.colorbar
+    if cb is None or cb.ax.get_ylabel():
+        raise SystemExit(f"FAIL: the map's colour bar is missing or already labelled ({cb and cb.ax.get_ylabel()!r})")
+    cb.set_label(CBAR, fontsize=fig.axes[1].yaxis.label.get_fontsize())   # as the two y labels print
     return {"cells": cells, "n_labels": len(cells), "n_white": nwhite, "n_black": len(cells) - nwhite,
-            "string_changes": [[OLD_Y, NEW_Y, 2]], "image_sha256": before["image"], "cmap": before["cmap"],
+            "string_changes": [[OLD_Y, NEW_Y, 2]], "colorbar_label": CBAR, "image_sha256": before["image"], "cmap": before["cmap"],
             "clim_vmin_vmax_vcenter": list(before["clim"]), "n_texts": len(before["texts"]),
             "rule": "label white if contrast(white) > contrast(black) against the cell's WCAG relative luminance L, "
                     "i.e. 1.05/(L+0.05) > (L+0.05)/0.05"}

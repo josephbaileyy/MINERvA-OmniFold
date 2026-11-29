@@ -315,8 +315,8 @@ def main():
     axs[1].set_title(f"Pull distribution ({int(mask.sum())} reported bins)")
     mu, sd = pull[mask].mean(), pull[mask].std()
     headline = (
-        f"mean={mu:.2f}\n{'SD = ' if args.sd_label else 'rms ='}{sd:.2f}\n"
-        f"$\\chi^2$/ndf paper = {chi2_tot/ndf_stat:.2f}"
+        f"mean{' = ' if args.sd_label else '='}{mu:.2f}\n{'SD = ' if args.sd_label else 'rms ='}{sd:.2f}\n"
+        f"distance per bin = {chi2_tot/ndf_stat:.2f}"   # the note's words for chi2/ndf in the published covariance
         + (f"\n$\\chi^2$/ndf comb. = {chi2_combined/ndf_stat:.2f}"
            if chi2_combined is not None else "")
     )
@@ -336,8 +336,8 @@ def main():
     axs[0].set_yticks(
         pz_ticks, [f"{pz_axis.GetBinLowEdge(i + 1):g}" for i in pz_ticks]
     )
-    axs[0].set_xlabel(r"$p_T$ (GeV/c)")
-    axs[0].set_ylabel(r"$p_\parallel$ (GeV/c)")
+    axs[0].set_xlabel(r"$p_T$ (GeV/$c$)")
+    axs[0].set_ylabel(r"$p_\parallel$ (GeV/$c$)")
     technote_style.minerva_tag(fig)
     if restyled:
         rs.size_tag(fig, 14.5)
