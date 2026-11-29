@@ -23608,6 +23608,7 @@ docs/orchestration/state/producers-oi126-r5/run_recip.sh	tracked	MACHINE	state-a
 docs/orchestration/state/producers-oi126-r5/sbatch_c_perm_ens.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
 docs/orchestration/state/producers-oi126-r5/sbatch_c_perm_ens5.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/binding/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/binding/fill_pins-output.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
