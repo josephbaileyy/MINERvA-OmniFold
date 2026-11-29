@@ -31,8 +31,10 @@ Every input is pinned by sha256 (PIN). Checks (each failure stops the run, exit 
 - every artist present before is unchanged, except this work's upper vertical bars and their two y caps (changed) and
   the ratio panel's vertical bars and their two y caps (removed); the only new artists are the published bars;
 - r3's legend check (the legend covers no plotted vertex), extended to bar segments; r3's text-overlap check;
-- no glyph off the page: every drawn text inside the canvas, and the figure's tight bounding box (the saved page)
-  unchanged by the edit.
+- no glyph off the page. The page is the saved one (savefig bbox_inches="tight"), which on the installed figure
+  already reaches past the canvas: three labels of the pT figure and two of the p∥ figure lie partly outside the
+  canvas, inside the page. So: every drawn text inside the tight bounding box; no text outside the canvas that was
+  not already there, at the same place; and the tight bounding box unchanged by the edit.
 """
 import json
 import os
@@ -223,6 +225,18 @@ def ymax(ax):
     return m
 
 
+def off_canvas(fig, rend):
+    """(string, rounded extent) of each drawn text that is partly outside the canvas."""
+    W, H = fig.bbox.width, fig.bbox.height
+    out = []
+    for t in fig.findobj(Text):
+        if t.get_visible() and t.get_text():
+            b = t.get_window_extent(rend)
+            if b.x0 < 0 or b.y0 < 0 or b.x1 > W or b.y1 > H:
+                out.append((t.get_text(), tuple(round(v, 6) for v in b.bounds)))
+    return out
+
+
 def split_caps(caps):
     """errorbar's caplines: two x caps ('|') and two y caps ('_')."""
     xc = [c for c in caps if c.get_marker() == "|"]
@@ -242,6 +256,7 @@ def fix(fig, stem):
     top, bot = fig.axes
     fig.canvas.draw(); rend = fig.canvas.get_renderer()
     tight0 = fig.get_tightbbox(rend).bounds
+    off0 = off_canvas(fig, rend)
     before = state(fig)
     lo, hi0 = top.get_ylim()
     m0 = ymax(top)
@@ -326,13 +341,17 @@ def fix(fig, stem):
     bbs, ov = texts_and_overlaps(fig, top, rend)
     if ov:
         stop(f"{stem}: texts overlap: {ov}")
-    W, H = fig.bbox.width, fig.bbox.height
-    off = [t.get_text() for t, b in bbs if b.x0 < 0 or b.y0 < 0 or b.x1 > W or b.y1 > H]
-    if off:
-        stop(f"{stem}: glyphs off the canvas: {off}")
     tight1 = fig.get_tightbbox(rend).bounds
     if not np.allclose(tight0, tight1, rtol=0, atol=1e-9):
         stop(f"{stem}: the saved page changed ({tight0} -> {tight1})")
+    off1 = off_canvas(fig, rend)
+    if not set(off1) <= set(off0):
+        stop(f"{stem}: new or moved glyphs off the canvas: {sorted(set(off1) - set(off0))}")
+    px = fig.dpi_scale_trans.transform([[tight1[0], tight1[1]], [tight1[0] + tight1[2], tight1[1] + tight1[3]]])
+    outside = [t.get_text() for t, b in bbs if b.x0 < px[0][0] - 1e-6 or b.y0 < px[0][1] - 1e-6
+               or b.x1 > px[1][0] + 1e-6 or b.y1 > px[1][1] + 1e-6]
+    if outside:
+        stop(f"{stem}: glyphs off the saved page: {outside}")
     DONE[stem] = {
         "axis": axis, "edges": edges.tolist(),
         "this_work": {"y": f.tolist(), "sigma": s.tolist(), "frac": (s / f).tolist(), "rule": o["rule"],
@@ -341,7 +360,8 @@ def fix(fig, stem):
         "published": {"y": yp.tolist(), "sigma": p["sigma"].tolist(), "frac": (p["sigma"] / yp).tolist(),
                       "full_over_diag": p["full_over_diag"].tolist(), "cap_scale": PUB_CAP_SCALE},
         "ratio": {"points": r.tolist(), "half_range": half, "ylim": ylim_note, "removed": ["vertical bars", "2 y caps"]},
-        "upper_ylim_before": [lo, hi0], "upper_ylim": [lo, hi], "headroom": HEADROOM, "tight_bbox": list(tight1), "legend_hits": hit, "texts_checked": len(bbs),
+        "upper_ylim_before": [lo, hi0], "upper_ylim": [lo, hi], "headroom": HEADROOM, "tight_bbox": list(tight1),
+        "off_canvas_inside_page": [list(o) for o in off1], "legend_hits": hit, "texts_checked": len(bbs),
     }
 
 
