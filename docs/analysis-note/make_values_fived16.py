@@ -286,8 +286,8 @@ LISTED_CLAIMS = [
     ("appA_methods.tex", "Under $\\CrepFiveDzero$, the $q_3$ tilt was also flagged", {"kind": "cleared"}),
     # the compiled note's own fake-data and PRR sentences (Gemini read r1, finding 1)
     ("sec5_multidim.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
-    ("sec5_multidim.tex", "the synthetic $q_3$ tilt also exceeded them", {"kind": "cleared"}),
-    ("sec5_multidim.tex", "leaves both biases above the criteria under $\\CrepFiveDzero$", {"kind": "both"}),
+    ("sec5_multidim.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
+    ("sec5_multidim.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
 ]
 
 

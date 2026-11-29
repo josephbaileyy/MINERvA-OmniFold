@@ -1161,7 +1161,7 @@ def _rp_groups(s: dict[str, str]) -> bool:
 
 # Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
 # Fig. sixteen-cell-generator-residuals plots): every pooled high-pT margin (g - f)/f is negative for the three hydrocarbon
-# predictions, and "several cells by much less than the reported uncertainty" means at least three distinct high-pT cells
+# predictions, and "In several cells the difference is much smaller than the reported uncertainty" means at least three distinct high-pT cells
 # in which at least one of them is within half the reported per-cell sigma (|margin| < 0.5 sigma_rep).
 GENRESID_REL = "2d-closeout/stageF/methods/note-vffigs-20261126/figs/fived16_genresidual_values.json"
 GENRESID_SHA = "bb901af8109066f21c806992f9d32638db418c0ace42badd5d6f183257ed0176"
@@ -1412,8 +1412,8 @@ READABILITY_CLAIMS = [
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
      "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
-     "All three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell, although in several "
-     "cells by much less than the reported uncertainty.", _highpt_margins),
+     "All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much "
+     "smaller than the reported uncertainty.", _highpt_margins),
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
      "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec5_multidim.tex",
      "It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. "
@@ -2488,7 +2488,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      generator margins: {what}")
     trial = dict(base)
-    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("by much less than the reported", "by more than the reported")
+    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("is much smaller than the reported", "is larger than the reported")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[12][0]]:
         print("  NOT CAUGHT  generator margins phrase changed"); ok = False
     else:
