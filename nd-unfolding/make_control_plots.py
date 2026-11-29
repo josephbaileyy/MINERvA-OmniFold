@@ -37,7 +37,7 @@ for _p in (f"{_REPO}/2d-unfolding", f"{_REPO}/nd-unfolding"):
         sys.path.insert(0, _p)
 
 AXES = ["pt", "pz", "eavail", "q3", "W"]
-LABELS = {"pt": r"$p_T$ (GeV/c)", "pz": r"$p_\parallel$ (GeV/c)",
+LABELS = {"pt": r"$p_T$ (GeV/$c$)", "pz": r"$p_\parallel$ (GeV/$c$)",
           "eavail": r"$E_{\mathrm{avail}}$ (GeV)", "q3": r"$q_3$ (GeV/$c$)", "W": r"$W$ (GeV)"}
 # branch suffix per axis ("" = the bare pT branch: measured/sim/sim_background/MC)
 SUFFIX = {"pt": "", "pz": "_pz", "eavail": "_eavail", "q3": "_q3", "W": "_W"}

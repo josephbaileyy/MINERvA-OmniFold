@@ -1,0 +1,22 @@
+# arm 1 after the merge of origin/main 71ac6151f against the files installed by 3e91927eb (docs/analysis-note/figures/)
+c2_corr_spectra.pdf: BYTE-EQUAL
+control_corner.pdf: BYTE-EQUAL
+control_plots.pdf: BYTE-EQUAL
+eavail_marginal_vs_paper_pull_full.pdf: EQUAL-MOD-DATE
+fived16_genresidual.pdf: BYTE-EQUAL
+fived16_headline.pdf: BYTE-EQUAL
+gbdt_bias_spread.pdf: BYTE-EQUAL
+gbdt_prior_response.pdf: BYTE-EQUAL
+generators_vs_unfolded_band_central.pdf: BYTE-EQUAL
+MEFHC_5iter_pull_full.pdf: EQUAL-MOD-DATE
+MEFHC_5iter_xsec_paper_pt_slices.pdf: BYTE-EQUAL
+MEFHC_5iter_xsec_paper_pz_slices.pdf: EQUAL-MOD-DATE
+migration_resolution.pdf: BYTE-EQUAL
+mode_decomp_mec_eavail_central.pdf: BYTE-EQUAL
+negweight_ratio_2d.pdf: EQUAL-MOD-DATE
+paper_fig_bkg_residual.pdf: BYTE-EQUAL
+paper_fig2_joint.pdf: BYTE-EQUAL
+q3_excess_projection.pdf: BYTE-EQUAL
+tension_chi2_map.pdf: EQUAL-MOD-DATE
+tension_mode_maps.pdf: EQUAL-MOD-DATE
+tension_spectrum.pdf: EQUAL-MOD-DATE

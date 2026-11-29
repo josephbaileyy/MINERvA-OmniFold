@@ -43,7 +43,7 @@ ROUND 3 (2026-11-23, two variants for the reviewer to choose from; round 2's cop
                same line, in Table order (top to bottom) within each quadrant.
   ROUND 4 (2026-11-23, polish of the reviewer's choice 9 R, ask-codex2/REPLY3.md; round 3's copy is in runs/round3-tools/):
   --variant P  variant R with the plot area starting 0.2 in further right (L 1.0 -> 1.2 in), so the left-hand cut-row
-               labels ("hadronic energy", "momentum transfer", "hadronic mass" and their symbols) end clear of the
+               labels ("available energy", "momentum transfer", "hadronic mass" and their symbols) end clear of the
                first quadrant's shaded band; asserted after drawing: every row label ends at least 0.06 in left of it.
   All keep the identity check (horizontal bars for D) and write fived16_headline_values.json exactly as before.
 V_F COPY (note-vffigs-20261126, 2026-11-26): the round-4 copy above with only its input changed to the C_e^infl (V_F)
@@ -134,7 +134,7 @@ def x_of():
     return [i + gap * (i // 4) for i in range(16)]
 
 
-ROW_WORDS = {"eavail": "hadronic energy\n" r"$E_{\mathrm{avail}}$ (GeV)",
+ROW_WORDS = {"eavail": "available energy\n" r"$E_{\mathrm{avail}}$ (GeV)",   # the note's name (label audit, 2026-11-29)
              "q3": "momentum transfer\n" r"$q_3$ (GeV/$c$)",
              "W": "hadronic mass\n" r"$W$ (GeV)"}
 LABELLED = {"R04": "49.0", "R14": "49.6"}   # ROUND 3 (R): central values printed beside these points (asserted)
