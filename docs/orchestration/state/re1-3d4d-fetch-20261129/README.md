@@ -41,8 +41,9 @@ gate, the cert included, and stops before any `mkdir` or ssh.
 4. **Fence (exit 5).** It runs `sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State` and `squeue -h -u josephrb`,
    and records both outputs. `re1f_fence.py` decides; it is byte-identical to `center2d_fence.py` (sha ee696ee6…). The fence refuses on a
    row of a fenced family that is not in a terminal state, on any fenced-family row in squeue, and on a malformed row.
-   The families are `re1 cov2d t2a rpd precharge_c geanttw_ oofvc_ covfix_ ibuchi_ ptmc_ rdx_ center2d`, center2d's
-   list plus `re1`. The list is the director's to bind.
+   The families are `re1 cov2d t2a rpd precharge_c geanttw_ oofvc_ covfix_ ibuchi_ ptmc_ rdx_ center2d ibucovf_ a3r16`:
+   center2d's list plus `re1`, `ibucovf_` and `a3r16` (the director's ruling, 2026-11-29). The list is the wrapper's
+   `FAMILIES`, passed to the fence as an argument, so `re1f_fence.py` stays byte-identical to `center2d_fence.py`.
 5. **Fetch (exit 6).** One ssh to `saul.nersc.gov` streams `re1f_remote.py` to `/usr/bin/python3 -I -B -` under
    `env -i`, `nice -n 19` and `ionice -c 3`. The reader opens each file with `O_RDONLY|O_NOATIME|O_NOFOLLOW` only. It
    refuses a missing, non-regular, symlinked, foreign-owned or empty file, a size, mtime or inode change, or an atime
@@ -65,7 +66,7 @@ The files are owner-only (umask 077). Nothing goes to CFS.
 
 ## Tests
 
-`python3 -I -B test_re1f.py` runs 47 tests in about 30 s. The receipt is `receipts/test_re1f.txt`.
+`python3 -I -B test_re1f.py` runs 48 tests in about 30 s. The receipt is `receipts/test_re1f.txt`.
 - The reader is tested on a fake tree. The harness alone injects O_NOATIME, which macOS lacks, and freezes atimes.
 - The verifier is tested on fetched tars and on tampered pins, tars and manifests.
 - The wrapper runs **unmodified** end to end against a fake `ssh` first on PATH and a real OpenSSH certificate from

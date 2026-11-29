@@ -38,7 +38,7 @@ PIN_NAMES=(SHA256SUMS.nd SHA256SUMS.f1 conv3.json conv4.json)
 PIN_BLOBS=(e664a5e3a3787799b680c84707b5d69b4ecd9b66 1759b66ce9074f4065e15f04aaad145c9f3ecff1 9f4f275c7060dd01f1f71c8d031d861db9524225 cbcfa6b8cabf61e063a6384c3c28934dff056e69)
 BASE=/pscratch/sd/j/josephrb/methods-paper/re1-20261022/out
 N=4
-FAMILIES="re1 cov2d t2a rpd precharge_c geanttw_ oofvc_ covfix_ ibuchi_ ptmc_ rdx_ center2d"
+FAMILIES="re1 cov2d t2a rpd precharge_c geanttw_ oofvc_ covfix_ ibuchi_ ptmc_ rdx_ center2d ibucovf_ a3r16"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1

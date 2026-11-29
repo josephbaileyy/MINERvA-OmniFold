@@ -593,10 +593,16 @@ class Wrapper(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.t, "OUT", "fetch.tar")))
 
     def test_fence_refuses_a_live_family_row_in_sacct(self):
-        for fam in ("re1-nd", "geanttw_p2_c2pre", "cov2d_x", "ptmc_a", "covfix_b", "CENTER2D"):
+        for fam in ("re1-nd", "geanttw_p2_c2pre", "cov2d_x", "ptmc_a", "covfix_b", "CENTER2D", "ibucovf_j1",
+                    "a3r16_fetch"):
             self.setUp()
             self.cfg["sacct"] = "9|%s|RUNNING\n" % fam
             self._fence_refuses("refusing row")
+
+    def test_fence_family_list_is_the_bound_one(self):
+        line = [l for l in open(WRAPPER).read().splitlines() if l.startswith("FAMILIES=")]
+        self.assertEqual(line, ['FAMILIES="re1 cov2d t2a rpd precharge_c geanttw_ oofvc_ covfix_ ibuchi_ ptmc_ rdx_ '
+                                'center2d ibucovf_ a3r16"'])
 
     def test_fence_refuses_a_family_row_in_squeue(self):
         self.cfg["squeue"] = "9|re1-f2|PENDING\n"
