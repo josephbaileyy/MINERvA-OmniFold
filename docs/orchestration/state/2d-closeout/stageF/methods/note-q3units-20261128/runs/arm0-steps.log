@@ -1,0 +1,9 @@
+# q3 arm (2026-11-28T23:20:43Z): W=76c8e371b3362e6fadd56307b9342c3dadff3d4f dirty=0
+control_plots rc=0
+q3_excess_projection rc=0
+control_corner rc=0
+migration_resolution rc=0
+strip control_plots rc=0
+strip q3_excess_projection rc=0
+strip control_corner rc=0
+# done rc_all=0

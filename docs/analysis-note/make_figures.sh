@@ -325,6 +325,7 @@ install_printstyle_fig() {  # install_printstyle_fig <basename under $NPS and in
 # install_printstyle_fig minerva_unfolding_landscape.pdf  bf1f14eae609fdf06f01a248674a175a1df72bd0ed1b4c8f269b860e66b78372   (figure pass, 2026-11-19: installed below)
 # Group C, family 1 (2026-11-14): drawn locally with --from-arrays --print-style from the dumps of one cluster pass
 # (note-figstyle-20261113/runs/family1/dumps/; recipe: make_control_plots.py / plot_control_corner.py --from-arrays <dump> --print-style).
+# layered (2026-11-28): overridden later in this run by install_current_fig migration_resolution.pdf (728d8cd70513a197...), q3 labelled in GeV/c (note-q3units-20261128)
 install_printstyle_fig migration_resolution.pdf         7ea7fd45dd7276b193f2ca4554a8247c6ee528a2e59acace4666e9486af8cc9b
 # install_printstyle_fig control_corner.pdf               09f291027d63f4f018e651d66be1e6e53aa95ee3ba8c028905621fd2ff0aa477   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
 # Family 1b (2026-11-14): Fig. 1 from the extended-display dump of one cluster pass (runs/family1b/dumps/), with
@@ -509,6 +510,7 @@ install_current_fig generators_vs_unfolded_band_central.pdf  d030980eeba9ce29dfa
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     58e4d16ad6bc68f7bd17bae8d315b99ece6d66b821715d403120e0d6548357a2
 # layered (2026-11-25): overridden later in this run by install_regena4_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (4d56eb9b5033b855...), the figure on the paper's pT edges
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     4216003cfe47d376b97a3a32575e5fa00342e7528bfb1d2e8e647e9ea9f620b0
+# layered (2026-11-28): overridden later in this run by install_current_fig control_corner.pdf (e12db8142596e49f...), q3 labelled in GeV/c (note-q3units-20261128)
 install_current_fig control_corner.pdf                       f077a7a9cb052cdc02df0195d6c62c821471ab52490c36673939508b8d88d89d
 install_current_fig control_plots.pdf                        8910181e147c32515159f477e7e6864870c5c1f46aa64638c55d2bcd447f098c
 install_current_fig eavailW_band.pdf                         9e71e493612596634584adf57993d0bd2649373c25028141882a740359655d52
@@ -591,6 +593,7 @@ install_current_fig MEFHC_5iter_xsec_proj_pz.pdf             f50545b425446f4dc3b
 install_current_fig control_plots.pdf                       65353e3acff2b22db326dd85dc766d9d981e5450d19edc2b4270d93e91be59f3
 install_current_fig generators_vs_unfolded_band_central.pdf 5757bd67f2ce7a37e53479a6c41daf9c280c96fa4e5ecf160a514ca5cee32378
 install_current_fig paper_fig2_joint.pdf                    9023625a876bd5ca6071fbc1f0b55de672f8a5b2609ff3e56a573f8e91d45fd5
+# layered (2026-11-28): overridden later in this run by install_current_fig q3_excess_projection.pdf (e5d16df91c12e27b...), q3 labelled in GeV/c (note-q3units-20261128)
 install_current_fig q3_excess_projection.pdf                c36d48dd624b3bf268cf7a19a50e0f5d4d67b74c6508f009956755dce3efb443
 
 # 2026-11-26 (C_e^infl, V_F option C, readings #1368; the director's request): the sixteen-cell headline and generator-
@@ -620,10 +623,10 @@ install_current_fig tension_chi2_map.pdf                    7d4b3d24fee983bff0ef
 install_current_fig tension_mode_maps.pdf                   d302f68cda4acf2919c37f3a5f5055bcb5da030b64a420cd7360d76d77b00219
 install_current_fig eavail_marginal_vs_paper_pull_full.pdf  e0de179e4cfc4e057e640f22989c404fde50c1a13cb645a88ba0b8ca92acc199
 install_current_fig negweight_ratio_2d.pdf                  32e9d2bd599e7200ccf0ae339918906f104b4fccd2743af92f23776b7e07c8c1
+# layered (2026-11-28): overridden later in this run by install_current_fig control_plots.pdf (3d575892ce065b1b...), q3 labelled in GeV/c (note-q3units-20261128)
 install_current_fig control_plots.pdf                       2c2ae1cc41b90f1d188039ed0d4312e0a37b0f712803dfb07023495a6c89cc1c
 install_current_fig mode_decomp_mec_eavail_central.pdf      fd05d1f082cb215e2c5a7e16da271a5adc8c561f6d783dfe022f7b6c3eb3caaa
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf    046b39db39f4de3a34027cf7d27d90a042a0bcd4054a01ca8017d951b1025653
-
 
 # 2026-11-28 (Fig. 5, fig:runperiod-steps): the redesign Joseph approved (Design R with the unanchored Codex session's
 # changes; colours: before unfolding reco_data black, after unfolding this_work red). Drawn from committed records only:
@@ -631,6 +634,17 @@ install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf    046b39db39f4de3a3402
 # (tools/run_fig5.sh, tools/make_fig5_rfinal.py, fig5_values.json, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/figs"
 install_current_fig runperiod_steps.pdf                    21ae56bb225d315cb14d0b06c00eda2c8115dc823ed664231793c15c70d7b4ad
+
+# 2026-11-28 (readability item 5, figure side; Joseph's go via the director): q3 is a momentum, so every printed q3 axis
+# reads GeV/c (W and E_avail stay in GeV). Each file is its installed recipe re-run with only the label changed
+# (make_control_plots.py, plot_control_corner.py, compose_q3_steps.py XLAB, text_fixes.tsv's q3 rows); every plotted
+# array is unchanged. Record: note-q3units-20261128/README.md (tools/run_q3.sh, tools/checks_q3.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q3units-20261128/figs"
+install_current_fig control_plots.pdf                     3d575892ce065b1b313ee801dfb1deaa74193ada9bd68bf34edfec050f9da9a1
+install_current_fig q3_excess_projection.pdf              e5d16df91c12e27b6f5cb2a09f54079ee7017961629486038bae721d0265cecd
+install_current_fig control_corner.pdf                    e12db8142596e49f58ed2be3c5d4a5ac272420805e5832a284355452c210a7e1
+install_current_fig migration_resolution.pdf              728d8cd70513a197fb0e80ffc1f508fe0eea22bcae25e3cd32ad5d68014c67e1
+
 echo
 echo "== paper-only vector crops =="
 # These are lossless crops of validated source figures, not new measurements.
