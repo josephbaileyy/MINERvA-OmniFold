@@ -91,6 +91,7 @@ MUTANTS = [
     ("tp-names-no-sums", T, 'print(f"SHA256SUMS-{sys.argv[2]}")', 'print("SHA256SUMS-x")'),
     ("tp-deploy-check-off", T, '[ "$(cat "$OUT/deploy-check.txt")" = "$want" ] || refuse 7', 'true || refuse 7'),
     ("tp-awk-numeric", T, """'($1 "") == (j "") {print $3}'""", """'$1 == j {print $3}'"""),
+    ("tp-cert-pipefail-off", T, 'left=$(set -o pipefail; TZ=UTC ssh-keygen', 'left=$(TZ=UTC ssh-keygen'),
     ("tp-fence-no-tres", T, "-o JobID,JobName,State,ElapsedRaw,AllocTRES' \\", "-o JobID,JobName,State,ElapsedRaw' \\"),
     # --- the jobs module's binding-side pieces
     ("jb-lane-share-sum", J, "        out[k] = max(out.get(k, 0.0), float(s) / LANES / 3600)", "        out[k] = out.get(k, 0.0) + float(s) / LANES / 3600"),

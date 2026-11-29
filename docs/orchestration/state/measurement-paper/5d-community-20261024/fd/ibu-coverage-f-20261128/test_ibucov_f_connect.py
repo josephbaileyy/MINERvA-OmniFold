@@ -490,6 +490,29 @@ class PilotVerdict(unittest.TestCase):
         rc, out = self.run_verdict(sacct=big)
         self.assertEqual(verdict_json(out)["lanes_allowed"], 3, out)
 
+    def test_pilot_verdict_is_thread_env_independent(self):
+        # the verdict compares digests, marker/meta fields, the node's control booleans and elementwise arrays; no
+        # BLAS/LAPACK, nothing against the frozen OmniFold or T2A record: same bytes with the four set to 1 or unset
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            cfg_p = write_cfg(td)
+            rep = np.asarray(json.loads(cfg_p.read_text())["rep"], bool)
+            tar = pilot_tar(td, rep)
+            (td / "sacct.txt").write_text(SACCT)
+            code = ("import sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2]); "
+                    "import ibucov_f_decide as d; sys.exit(d.main(['d', 'pilot-verdict'] + sys.argv[3:]))")
+            outs = []
+            for i, threads in enumerate(("1", None)):
+                env = {k: v for k, v in os.environ.items() if k not in ro.THREAD_VARS}
+                if threads:
+                    env.update({k: threads for k in ro.THREAD_VARS})
+                r = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(REPO / "2d-unfolding" / "cov2d"), str(HERE),
+                                    str(cfg_p), str(tar), str(td / "sacct.txt"), "777", "a" * 40, str(td / f"p{i}")],
+                                   env=env, capture_output=True)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                outs.append(r.stdout)
+            self.assertEqual(outs[0], outs[1])
+
     def test_a_blank_step_maxrss_refuses(self):
         rc, out = self.run_verdict(sacct=SACCT.replace("|920|30000000K|", "|920||"))
         self.assertEqual(rc, 9, out)
@@ -827,6 +850,20 @@ class Wrapper(unittest.TestCase):
             self.assertEqual(rc, 3, out)
             self.assertIn("not a writable regular file", out)
             self.assertFalse((fake / "cmds.txt").exists())                 # refused before any connect
+
+    def test_a_failing_ssh_keygen_refuses_even_with_a_valid_line(self):
+        with tempfile.TemporaryDirectory() as td:
+            b = Path(td) / "bin"
+            b.mkdir()
+            (b / "ssh-keygen").write_text(FAKE_KEYGEN.rstrip("\n") + "\nexit 1\n")
+            (b / "ssh-keygen").chmod(0o755)
+            self._ready()
+            env = dict(os.environ, IBUCOVF_LOG=str(Path(td) / "log.txt"), PATH=f"{b}:{os.environ['PATH']}")
+            r = subprocess.run(["/bin/bash", str(self.d / "ibucov_f_connect.sh"), "purge", str(Path(td) / "o"), self.M,
+                                "--check-only"], env=env, capture_output=True)
+            out = (r.stdout + r.stderr).decode()
+            self.assertEqual(r.returncode, 4, out)
+            self.assertIn("the NERSC cert", out)
 
     def test_pilot_unreadable_job_id_refuses(self):
         with tempfile.TemporaryDirectory() as td:

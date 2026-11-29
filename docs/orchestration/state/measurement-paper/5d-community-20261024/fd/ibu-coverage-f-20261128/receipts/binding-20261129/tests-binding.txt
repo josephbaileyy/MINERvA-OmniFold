@@ -158,6 +158,7 @@ test_good_pilot_goes (__main__.PilotVerdict.test_good_pilot_goes) ... ok
 test_node_sums_must_match (__main__.PilotVerdict.test_node_sums_must_match) ... ok
 test_nullu_failure_stops (__main__.PilotVerdict.test_nullu_failure_stops) ... ok
 test_pilot_charge_is_billed (__main__.PilotVerdict.test_pilot_charge_is_billed) ... ok
+test_pilot_verdict_is_thread_env_independent (__main__.PilotVerdict.test_pilot_verdict_is_thread_env_independent) ... ok
 test_rule1_lane_share_passes_where_the_declared_formula_stops (__main__.PilotVerdict.test_rule1_lane_share_passes_where_the_declared_formula_stops) ... ok
 test_rule1_lane_share_stops_where_the_declared_formula_passes (__main__.PilotVerdict.test_rule1_lane_share_stops_where_the_declared_formula_passes) ... ok
 test_slow_universe_stops (__main__.PilotVerdict.test_slow_universe_stops) ... ok
@@ -173,7 +174,8 @@ test_stage_copies_at_digest (__main__.Remote.test_stage_copies_at_digest) ... ok
 test_stage_refusals (__main__.Remote.test_stage_refusals) ... ok
 test_stage_removes_the_copy_when_chmod_fails (__main__.Remote.test_stage_removes_the_copy_when_chmod_fails) ... ok
 test_stat (__main__.Remote.test_stat) ... ok
-ibucov_f_connect.sh sha256 847f7f67cbb885dcc0d778c4abccdb2fdb9a82558f960e7eae2c48f98dd4e7b3
+ibucov_f_connect.sh sha256 00bca81d14ac7dc9506d895529568c42fa1db235ef7ac2536e1d72038cb04019
+test_a_failing_ssh_keygen_refuses_even_with_a_valid_line (__main__.Wrapper.test_a_failing_ssh_keygen_refuses_even_with_a_valid_line) ... ok
 test_a_log_that_is_not_a_writable_file_refuses (__main__.Wrapper.test_a_log_that_is_not_a_writable_file_refuses) ... ok
 test_check_only_passes_local_gates_and_never_connects (__main__.Wrapper.test_check_only_passes_local_gates_and_never_connects) ... ok
 test_dirty_checkout_refuses (__main__.Wrapper.test_dirty_checkout_refuses) ... ok
@@ -190,7 +192,7 @@ test_usage (__main__.Wrapper.test_usage) ... ok
 test_wrong_m_refuses (__main__.Wrapper.test_wrong_m_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 51 tests in 9.992s
+Ran 53 tests in 11.313s
 
 OK
 IBUCOV-F local decisions for the connect driver (laptop only; reads only the files the driver fetched and the
@@ -235,4 +237,4 @@ committed config). Every subcommand fails closed: rc 0 means "go", 9 means "refu
   pilot-sbatch CONFIG DEPLOY_HEAD        the pilot's job script (ibucov_f_jobs.sbatch, pilot lanes, 00:30:00), with
                                          IBUCOVF_PYTHON set to the root_6_28 python IBUB's job uses
 
-REFUSED: FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm6awqpuw/docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partb_readout/preflight/inputs.stat'
+REFUSED: FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt5yeokbk/docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partb_readout/preflight/inputs.stat'

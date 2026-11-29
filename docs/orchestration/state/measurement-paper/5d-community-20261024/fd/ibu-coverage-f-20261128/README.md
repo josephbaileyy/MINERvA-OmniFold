@@ -52,9 +52,25 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | `ibucov_f_remote.py` | runs on NERSC from ssh stdin: `stat`, `stage`, `fetch` |
 | `ibucov_f_decide.py` | the local decisions: fence, purge, quota, staged, submit, pilot-sbatch, pilot-verdict |
 | `make_config.py`, `config.json` | the config built from committed records, each cross-checked; pins the code by digest |
-| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 51 tests (the wrapper under `/bin/bash` with a fake ssh); 74 mutants |
+| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 53 tests (the wrapper under `/bin/bash` with a fake ssh); 75 mutants |
 | `receipts/binding-20261129/` | tests, both mutation runs (the binding's and the core's on the final sources), the frozen OmniFold grade-R record (`freeze/`), the package's sha256 list, `POSTREAD-CHANGES.md` |
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
+
+**Thread environment.**
+- **The wrapper's local python steps** run with the four thread variables set to 1. That includes the pilot verdict,
+  which compares:
+  - products by digest;
+  - marker and meta fields;
+  - the node's own control booleans;
+  - two node products with each other, elementwise (C-NULLU, C-X01).
+
+  It runs no BLAS or LAPACK and compares nothing against the frozen OmniFold record or the T2A record.
+  `test_pilot_verdict_is_thread_env_independent` shows byte-identical verdict output with the four set to 1 and
+  unset.
+- **The freeze and the readout,** which do the grading (later package), run with none of the four set and refuse
+  otherwise (amendment 2).
+- **The node job** sets OMP 64 and MKL/OPENBLAS/NUMEXPR 1, the same as IBUB's job (`ibub_job.sbatch:132`). The
+  frozen record is laptop-side OmniFold, so it does not depend on the node's environment.
 
 **The frozen OmniFold grade-R record** is `receipts/binding-20261129/freeze/of_grade_r.json.txt`. It was made from
 the bound readout and core with no thread variable set, and two runs were byte-identical (`two-runs.sha256`). It

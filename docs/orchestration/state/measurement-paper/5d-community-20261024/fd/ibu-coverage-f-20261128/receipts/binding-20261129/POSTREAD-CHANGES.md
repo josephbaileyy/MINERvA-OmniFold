@@ -57,6 +57,13 @@ what kills it: a test in `test_ibucov_f_connect.py` (T) or `test_ibucov_f.py` (C
 - The core run on the guarded runner is `mutation-core.txt`. A run started before the guard was stopped (SIGINT,
   sources verified) and discarded. The binding runner runs its test file whole, so it has no class list.
 
+## The director's review of #1486
+
+| item | change | killed by |
+|---|---|---|
+| the cert gate's pipeline has no pipefail (a valid line followed by a failing `ssh-keygen` would pass) | `set -o pipefail` inside the command substitution | T `test_a_failing_ssh_keygen_refuses_even_with_a_valid_line`; m `tp-cert-pipefail-off` |
+| the wrapper's threads = 1 versus the grading's no-thread-variable environment | none needed: the verdict runs no BLAS or LAPACK and compares nothing against the frozen or T2A record (README, "Thread environment") | T `test_pilot_verdict_is_thread_env_independent` (byte-identical output, set to 1 versus unset) |
+
 Not done, and why:
 <!-- absence-ok: scoping of this package's own test coverage, not a claim that a result does not exist -->
 - An inode-only change while fetching is untested. The size and mtime test covers the same check.

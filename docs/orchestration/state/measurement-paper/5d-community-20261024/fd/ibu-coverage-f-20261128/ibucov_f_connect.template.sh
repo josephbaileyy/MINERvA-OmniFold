@@ -54,7 +54,7 @@ NS=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["nam
 [[ "$NS" =~ ^/pscratch/sd/j/josephrb/ibucov-f-[a-z0-9-]+$ ]] || refuse 3 "namespace $NS"
 echo "local gates passed: remote $REMOTE_SHA, decide $DECIDE_SHA, jobs $JOBS_SHA, readout $READOUT_SHA, config $CONFIG_SHA, M $M"
 
-left=$(TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
+left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
 import re, sys, calendar, time
 m = re.search(r"Valid: from \S+ to (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", sys.stdin.read())
 print(int(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) - time.time()))') \
