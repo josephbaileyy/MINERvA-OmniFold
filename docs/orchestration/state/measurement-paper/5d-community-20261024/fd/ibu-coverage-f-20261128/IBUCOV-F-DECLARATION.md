@@ -412,3 +412,36 @@ MINORs, all applied:
 - the job family name `ibucovf_`;
 - the cap of 56.4 node-h;
 - the lateral re-stage instead of reading cov2d's staged copies.
+
+## 15. Amendments (the director's rulings, 2026-11-28; the text above is unedited, and these replace what they name)
+
+**Amendment 1: the block arithmetic is reimplemented in numpy.**
+- **What it replaces:** §2's "with `re2c_rollup.universe_block` imported" (and §13's matching words) becomes
+  "**reimplemented in numpy, because ROOT is unavailable locally; tied to the committed construction by C-RECON-OF at
+  1e-12**". `re2c_rollup` imports ROOT through `build_repair`.
+- **The precedent:** CENTER2D, which reimplemented `build_repair.wcov` and tied it by C-RECON.
+- **The code:** `ibucov_f_core.wcov` is MAT CalcCovMx; `universe_blocks`/`assemble` are `universe_block`'s and
+  `cov2d_blocks.assemble`'s arithmetic.
+- **The control, C-RECON-OF,** at each tune before any IBU number: the reimplementation, run on OmniFold's own band
+  arrays in `blocks_g2r_<T>.npz`, must reproduce that file's C_univ, C_lat and C_norm to 1e-12 relative. On the
+  sanctioned local copies it reproduces them to about 1e-20 (C_univ) and exactly (C_lat, C_norm).
+- **The test:** a fail-on-perturbation test (`test_recon_of_passes_on_the_construction_and_fails_on_perturbation`).
+  Perturbing C_univ, C_lat or C_norm by 1e-9, a band by 1e-6, or the Flux weights must each fail it.
+
+**Amendment 2: the freeze and the readout run with no thread variable set.**
+- **What it replaces:** §7's "with threads at 1". The grounds and wording are those of IBUCOV-P's §6 amendment 1.
+- **Why:** the freeze and the readout reproduce committed OmniFold records (C-OF-E, C-OF-S, C-OF-R) and compute nulls
+  through `chi2_nonnull`'s eigensolve. On C_T′ (κ ≈ 1e11) that eigensolve depends on the BLAS thread path, by about
+  1e-8 in the split and about 1e-6 in the weak ranks.
+- **So:** the freeze and the readout run in the environment of OmniFold's committed records, with none of
+  `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` set.
+- **Like for like:** the IBU readings are computed in that same environment.
+- **Enforced in code:** the code refuses (STOP) if any of the four is set, and records the BLAS/LAPACK environment.
+- **No tolerance changes.**
+- **The tests and the mutation run** stay at threads = 1, the load rule.
+
+**A cross-check recorded with the code** (OmniFold only, before any IBU unit):
+- A smoke run of the freeze on the real inputs, in amendment 2's environment, gave OmniFold's grade-R mean χ²/ndf of
+  16.743 (AR23) and 25.820 (G18).
+- These agree with IBUCOV-P's independently computed spread-alone χ²/ndf (16.74, 25.82; `fd/ibu-coverage-p-20261128/receipts/run-2/`).
+- Two runs gave byte-identical records, so C-OF-R's exact comparison is viable.

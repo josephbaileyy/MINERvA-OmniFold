@@ -1,0 +1,6 @@
+reader: Grok (grok-4.7, reasoning effort high), 2026-11-28, read-only sandbox
+command: ~/.grok/bin/grok -m grok-4.7 --reasoning-effort high --sandbox read-only --cwd <archive tree> --prompt-file prompt.txt --no-subagents --output-format plain --disallowed-tools Write </dev/null > report.txt 2> stderr.txt
+rc=0
+tree read: a directory holding ONLY a git archive of c8658c18's needed paths (2d-unfolding/cov2d, ref_c2c1, ibub, re2_driver.py, re2c_rollup.py, pv2d/cmodel, nd-unfolding/fd_1b_null.py and fd_1b_mc.py, the COV2D/G2R/IBUCOV-P/IBUCOV-F declarations, ibucov_p.py, center2d_fence.py) plus the code under review; 1.7 MB, no data file (director's rule, 2026-11-28)
+stderr: 0 bytes; no "sandbox could not be applied" line
+reads outside the tree: none in its report (the prompt forbade them)

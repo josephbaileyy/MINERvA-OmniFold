@@ -1,0 +1,25 @@
+You are an independent code reviewer. RULES: read ONLY files inside the current working directory tree; do not open
+any path outside it (no /Users/..., no /pscratch/..., no home directory); do not compute anything on data files (there
+are none here); do not edit or write files.
+
+The tree is a git archive of the needed repository paths plus the code under review in
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/code-under-review/:
+  ibucov_f_core.py, ibucov_f_readout.py, ibucov_f_unit.py, ibucov_f_jobs.py, test_ibucov_f.py, mutants_ibucov_f.py.
+The binding spec is ../IBUCOV-F-DECLARATION.md, with two amendments the director has ACCEPTED (not yet written into the
+declaration): (1) re2c_rollup.universe_block/band_cov/wcov are REIMPLEMENTED in numpy (ROOT is unavailable locally),
+tied to the committed construction by control C-RECON-OF at 1e-12; (2) the freeze and the readout run with NO thread
+variable set (the environment of OmniFold's committed records), refusing otherwise; tests/mutants run at threads 1.
+
+Check, citing file:line for every claim:
+1. Does the code implement the declaration (sections 1-9) plus the two amendments exactly: the IBU units' argv and
+   readable set (cov2d_jobs.argv, --miss-map only on universes, the original $UNI readable), X01 by x01's formula with
+   minos_rescaled's scale, w_flux/rep from blocks_g2r, flux_weights()/x01() never called, the blocks (C08 remade,
+   C_model carried), the nulls (N_full, N_red built from a copy with C_T_minus dropped), grades R and F, labels, the
+   comparison (INVALID refused; "not with IBU" requires COVERS), OmniFold's grade R frozen and C-OF-R, the pilot and
+   reprice rule, the gate, the fence, the job family?
+2. Correctness bugs against the real signatures of the imported modules (ref_c2c1.py, cov2d_jobs.py, cov2d_score.py,
+   cov2d_null.py, cov2d_readout.py, fd_1b_null.py, build_cmodel.py, ibucov_p.py, re2_driver.py provenance keys).
+3. Fail-open paths: any control that can pass vacuously, any IBU number computed before the OmniFold controls, any way
+   a unit from another job/deploy or a tampered product is accepted, any record claiming OK with a tune missing.
+4. Test and mutant gaps: declaration requirements with no test; mutants that are equivalent; important code with none.
+Report findings ranked BLOCKER / MAJOR / MINOR with concrete fixes. Be concise.
