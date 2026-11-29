@@ -55,7 +55,7 @@ For $D_b<B_b$, the signed loss tends to $-\infty$ as $p_b\to0^+$, so setting the
 With the scikit-learn histogram-based learner (the 2D central value uses LightGBM) and a common training seed, we compare purity and negative-weight subtraction in Table~\ref{tab:negweight}. The integrated cross sections are similar. The largest shift occurs in a low-$p_T$ edge bin with a large background contribution (Fig.~\ref{fig:negweight-ratio}).
 % n82 (check stage; Joseph's decision, 2026-11-21, via the director): the backend fact as a clause, not a new sentence.
 
-\begin{table}[!hbp]
+\begin{table}[H]
   \centering
   \caption{Purity versus negative-weight background subtraction in 2D}
   \label{tab:negweight}
@@ -72,7 +72,7 @@ With the scikit-learn histogram-based learner (the 2D central value uses LightGB
   \end{tabular}
 \end{table}
 
-\begin{figure}[!hbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.7\textwidth]{negweight_ratio_2d}
   \caption{The ratio of the negative-weight to the binned-purity cross section has a median of $\nwMedianBin$, and only the low-$p_T$, high-background edge bin departs by more than a few percent. The map shows the ratio in the populated bins of the 2D measurement, with a common estimator and seed. The color scale saturates.}

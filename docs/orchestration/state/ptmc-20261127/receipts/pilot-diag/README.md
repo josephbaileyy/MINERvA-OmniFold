@@ -1,6 +1,6 @@
 # PTMC: why pilot job 62150363 failed (2026-11-29)
 
-**The result.** The pilot failed at startup because of `set -u` in `pilot.sbatch`. Its line 17 sets
+**The result.** The pilot failed at startup because of `set -u` in `pilot.sbatch`. Its line 16 sets
 `set -u -o pipefail`, and lines 36-39 then source the conda hook and run `conda activate root_6_28`. One of that
 environment's activation scripts reads a variable that isn't set, and under nounset bash exits at once with status 1:
 
@@ -30,7 +30,7 @@ that did work leave `-u` off around activation: `2d-unfolding/oofvc/launch/units
 `docs/orchestration/state/ibu-chi2-20261123/tier1/t1.sbatch:14` use `set -o pipefail`. The same failure, with a
 different variable, is already noted in `2d-unfolding/sbatch_validate_1A_corrected.sh:13-15`.
 
-**The same defect in the login-node script.** `ptmc_remote.sh` sets `set -u` (line 12) and calls conda in its
+**The same defect in the login-node script.** `ptmc_remote.sh` sets `set -u` (line 15) and calls conda in its
 `activate()` (line 110). So `post-pilot`, `replicas` and `post` would abort the same way, after taking their one-shot
 claim. That's why `post-pilot` was not run on this job: `ptmc_pilot_post.py`'s `decide()` would give STOP anyway,
 since `job_completed` needs state COMPLETED and exit 0:0, and the claim would have been spent for nothing.
