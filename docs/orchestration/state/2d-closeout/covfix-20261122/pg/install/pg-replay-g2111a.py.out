@@ -1,0 +1,33 @@
+# pg-replay-g2111a.py sha256 36b5486c394bc5173fcf37301bb787d4852f56d0b4c5d34160f205c08e637ecb
+# ssh -F /dev/null -o BatchMode=yes -o User=josephrb -o IdentitiesOnly=yes -o IdentityFile=/Users/josephbailey/.ssh/nersc -o CertificateFile=/Users/josephbailey/.ssh/nersc-cert.pub -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/josephbailey/.ssh/known_hosts -o ForwardAgent=no -o ForwardX11=no -o ClearAllForwardings=yes -o PermitLocalCommand=no -o ControlMaster=no -o ControlPath=none -o ConnectTimeout=30 saul.nersc.gov 'env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3.11 -I -S -B -'
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3116c0s13b0n0:
+
+verdict STOP stops ['Stop: the replay driver exited 1']
+PG-RESULT {"archive_sha256": "798da79628eb3cd7c0b5c408075c10f6608375afa8f6ef11b1d07bb26b71c8fe", "archive_sha256_pin": "798da79628eb3cd7c0b5c408075c10f6608375afa8f6ef11b1d07bb26b71c8fe", "commit": "8ca107901e15da5180d4fcde9ca11f7347cf34ef", "driver_lines": ["[replay] start 2026-11-29T21:23:17Z host=login36", "[replay] strace, the private product, the programs: pass", "[replay] reduce, its completeness, spline check, flux, gspl2root, and their traces: pass", "[replay] STOP: spline coverage (slot 1) rc=1"], "driver_rc": 1, "identity": {"checks": {"/global/common": true, "/pscratch": true, "CVMFS products": true, "hostname login<NN>": true}, "host": "login36", "pass": true}, "kept": {"coverage_slot1": {"bytes": 14993756, "log_sha256": "7fc7958109d6315523d4cb177a7a5c4140e04b8ff184003e3af6ddc5a386cf66", "n_records": 78523, "problems": ["coverage-create: a GEVGDriver CreateXSecSumSpline record that is not create's text or shape (INFO, line 449, 1 lines)", "coverage-phase: a spline evaluated while a driver was being configured", "coverage-phase: nu 14 on 1000010010 has 1 driver configurations and 0 sum splines, not one of each", "coverage-phase: nu 14 on 1000060120 has 1 driver configurations and 0 sum splines, not one of each"], "sha256": "f9a80e7cbe9de756b21a373ea4293bfc0db2fbd9af2e98d2856dfb55fc6f2979"}}, "left": 0, "n_blobs": 63, "n_files_checked": 63, "quiesced": 0, "quiet": true, "replay_dir": "/pscratch/sd/j/josephrb/covfix-pg/replay-20261129T212316Z", "schema": "covfix-pg-replay/1", "stops": ["Stop: the replay driver exited 1"], "verdict": "STOP"}
+
+# rc 3; receipt valid: verdict STOP
