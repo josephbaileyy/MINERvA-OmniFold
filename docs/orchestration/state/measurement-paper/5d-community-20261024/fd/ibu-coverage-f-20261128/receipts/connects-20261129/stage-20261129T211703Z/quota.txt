@@ -1,0 +1,2 @@
+pscratch 17.96 TiB of 20.00 TiB; staging 0.492 TiB; after 92.3%
+REFUSED: after staging 92.3% > 90%
