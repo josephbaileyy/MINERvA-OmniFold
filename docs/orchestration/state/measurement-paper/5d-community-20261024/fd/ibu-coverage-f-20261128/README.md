@@ -1,14 +1,16 @@
 # IBUCOV-F: the matched held-out-tune coverage test with binned IBU (code)
 
-The declaration is [`IBUCOV-F-DECLARATION.md`](IBUCOV-F-DECLARATION.md) (#1463). Its §15 holds the director's two
-amendments of 2026-11-28:
+The declaration is [`IBUCOV-F-DECLARATION.md`](IBUCOV-F-DECLARATION.md) (#1463). Its §15 holds the director's
+amendments:
 1. the block arithmetic is reimplemented in numpy, tied by C-RECON-OF at 1e-12;
-2. the freeze and the readout run with no thread variable set.
+2. the freeze and the readout run with no thread variable set;
+3. rule 1's rate is the lane-share rate (§5's formula printed beside it), and the gate charges actual billing;
+4. the binding's details: the laterals' copier, the namespace `ibucov-f-run1`, flat `out/` with `SHA256SUMS-<job>`.
 
-**This directory holds code only.**
+**This directory holds code and the binding package for the pilot.**
 - Nothing has connected or run on the cluster.
-- The binding package (config, the pilot, the fence with `ibucovf_`, the purge check, the re-stage, each launch driver
-  with its sha) comes next, to the director before any connect.
+- Every connect is on the director's GO, after cov2d's ack where the declaration says so.
+- The bulk's own drivers and cap come in a later package, after the pilot's reprice.
 - Every result goes to the director first, COVFIX-blind. tune-generator's read ban covers `fd/ibu-coverage-f-*/`.
 
 ## Files
@@ -19,14 +21,45 @@ amendments of 2026-11-28:
 | `ibucov_f_readout.py` | the readout (local): the fetch verifier, unit checks, IBU blocks, nulls (written before any grade), grades R and F, OmniFold's side (C-OF-E, C-OF-S, C-RECON-OF, C-FLUX, grade R), the grade-R `freeze` and C-OF-R, the pilot check (C-NULLU and the rest) |
 | `ibucov_f_unit.py` | the IBU units on the cluster (central, universe with `--miss-map`, lateral, replica with seed), on `ref_c2c1`'s mechanisms and `cov2d_jobs.argv`; the readable set is the staging root plus the original `$UNI` |
 | `ibucov_f_jobs.py` | the run table (6 + 1,132), lanes and `limit_of` limits, the held total and cap 56.4, the reprice rule, the fence, the gate from sacct plus the submission log, `submit_ok`, the job script |
-| `test_ibucov_f.py` | 59 tests on synthetic data with the real COV2D modules at their pins; reads no committed data |
-| `mutants_ibucov_f.py` | 90 mutants |
-| `receipts/mutation.txt` | **90/90 killed** on the final sources, 2026-11-29 01:07:14Z–01:43:25Z, sources unchanged |
+| `test_ibucov_f.py` | 60 tests on synthetic data with the real COV2D modules at their pins; reads no committed data |
+| `mutants_ibucov_f.py` | 98 mutants |
+| `receipts/mutation.txt` | the code PR's run: 90/90 killed, 2026-11-29 01:07:14Z–01:43:25Z, sources unchanged; superseded by `receipts/binding-20261129/mutation-core.txt` on the binding's final sources |
 | `receipts/mutation-run1-superseded.txt` | run 1 (88/90); its two survivors were test gaps, now covered |
 | `receipts/POSTREAD-CHANGES.md`, `receipts/postread.diff` | every change after the independent read, finding by finding, with its killing test |
-| `receipts/tests.txt` | the final suite's output |
+| `receipts/tests.txt` | the code PR's suite output; the binding's is `receipts/binding-20261129/tests-core.txt` |
 | `reads/grok-20261128/` | the read of the declaration (#1463) |
 | `reads/grok-code-20261128/` | the read of this code, run from a directory holding only a `git archive` |
+
+## The binding package (the pilot)
+
+`ibucov_f_connect.sh MODE OUT_DIR M [--check-only]` is one connect per mode, each on its own GO. M is the bound
+commit: the local checkout's HEAD, clean, and on origin/main.
+
+| mode | what it does | node-h at its limit |
+|---|---|---|
+| `purge` | the fence; `lstat` (no open) of every declared input; sizes as recorded; each input's last atime and 8-week window | 0 |
+| `stage` | the fence; `showquota` (≤ 90 % after staging); the deploy clone at M (config sha checked); the login-node and DTN copies, O_NOATIME, each at its digest | 0 |
+| `pilot` | the fence and the gate (`submit_ok` against 56.4, billed); the deploy at M, clean, with the bound unit and config digests; `ibucovf_pilot` (six G18 units, one kind per lane, 00:30:00) submitted and logged | 0.5 held |
+| `fetch-pilot` | sacct (COMPLETED, steps, billing); an O_NOATIME tar of the 18 products and the node's `SHA256SUMS-<job>`; the verdict (rules 1–3) | 0 |
+
+Every gate refuses rather than passes: the helper and config pins, M, a clean tree, the cert (> 30 min), a new
+OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Exit codes: 2 usage, 3 a local gate,
+4 the cert, 5 the fence or gate, 6 a connect, 7 a remote or local check.
+
+| file | what |
+|---|---|
+| `ibucov_f_connect.template.sh`, `gen_connect.py` | the driver's source; `gen_connect` fills in the helpers' and config's sha256 to make `ibucov_f_connect.sh` |
+| `ibucov_f_remote.py` | runs on NERSC from ssh stdin: `stat`, `stage`, `fetch` |
+| `ibucov_f_decide.py` | the local decisions: fence, purge, quota, staged, submit, pilot-sbatch, pilot-verdict |
+| `make_config.py`, `config.json` | the config built from committed records, each cross-checked; pins the code by digest |
+| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 51 tests (the wrapper under `/bin/bash` with a fake ssh); 74 mutants |
+| `receipts/binding-20261129/` | tests, both mutation runs (the binding's and the core's on the final sources), the frozen OmniFold grade-R record (`freeze/`), the package's sha256 list, `POSTREAD-CHANGES.md` |
+| `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
+
+**The frozen OmniFold grade-R record** is `receipts/binding-20261129/freeze/of_grade_r.json.txt`. It was made from
+the bound readout and core with no thread variable set, and two runs were byte-identical (`two-runs.sha256`). It
+adds `R3_R`, which the post-read change M4 introduced, beside the smoke run's grade R; the grade R itself is
+unchanged. It is stored as `.json.txt` so the results index does not read it.
 
 **Never called:** `re2c_rollup.flux_weights()` and `x01()`. The first opens the protected NuE constraint file and 24
 playlist files. `w_flux` and `rep` come from `blocks_g2r_<T>.npz`. A source test and a trapped-module test enforce it.
@@ -40,8 +73,7 @@ A smoke run of `freeze` on the real inputs, in amendment 2's environment:
   spread-alone χ²/ndf of 16.74 / 25.82;
 - two runs were byte-identical (`0ed7323c…`).
 
-The frozen record that counts is made again at the binding, from the bound code, and its sha256 is committed before
-the pilot's GO.
+The frozen record that counts was made again at the binding, from the bound code (see the binding package above).
 
 ## How to run (later, each step on its own GO)
 

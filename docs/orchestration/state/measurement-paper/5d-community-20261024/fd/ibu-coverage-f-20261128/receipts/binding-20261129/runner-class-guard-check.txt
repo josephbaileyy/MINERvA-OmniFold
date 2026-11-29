@@ -1,0 +1,2 @@
+CLASS-LIST: test_ibucov_f.py defines ['Core', 'Jobs', 'NeverReached', 'OFSide', 'Orchestration', 'Readout', 'Unit', 'UnitOut']; the runner names ['Core', 'Jobs', 'NeverReached', 'OFSide', 'Orchestration', 'Readout', 'Unit']
+rc 7
