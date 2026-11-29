@@ -41,7 +41,7 @@ run MEFHC_5iter_xsec_proj_pt.png     2d-unfolding  python plot_2d_cross_section.
 run MEFHC_5iter_pull_full.png        2d-unfolding  python compare_to_paper_fullcov.py --ours "$CV42"
 # 2026-11-28 (note-figfonts-20261128): --print-style, the note's print style; the installed file is that record's copy,
 # installed below after the sync loop (install_current_fig negweight_ratio_2d.pdf).
-run ../docs/analysis-note/figures/negweight_ratio_2d.pdf 2d-unfolding python plot_negweight_ratio.py --print-style
+run ../docs/analysis-note/figures/negweight_ratio_2d.pdf 2d-unfolding python plot_negweight_ratio.py --print-style --logx --pt-max 2.5 --grey-unreported --label-outlier --label-at below-axes
 run model_comp_projections.png       2d-unfolding  python compare_to_models.py --ours "$CV42"
 run tension_spectrum.png             2d-unfolding  python diagnose_tension.py --ours "$CV42"
 
@@ -687,6 +687,7 @@ install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     f2cba70af0f884db82c
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     df8c59e9a22014fae02724d9cadaeb92e47c81e004a7186ed391b0139ee8cf19
 install_current_fig migration_resolution.pdf                 63d7073a377e6e583f94885193f8c98e34f41cb46d3d091a6e0625a40b4bf205
 install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e
+# layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (612376f80a1a2de2...), the log-p_parallel redesign (note-fig12-logpz-20261129)
 install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
 install_current_fig paper_fig2_joint.pdf                     2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e
 install_current_fig paper_fig_bkg_residual.pdf               11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
@@ -701,6 +702,13 @@ install_current_fig tension_spectrum.pdf                     f608d7af36315ea0b5a
 # make_values_fived16.py FIGURES pins it. Record: fd/fig22-labels-20261129/README.md (tools/run_fig22.py, compare_fig22.py).
 NFR="$REPO/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fig22-labels-20261129/figures"
 install_current_fig fd_g_fig_modes.pdf                  6bd800cb0f34e8980edc3de7420442a9f39eb9cd51b0817f8e0605c64fdeb4cc
+
+# 2026-11-29 (fig:negweight-ratio; Joseph's design, via the director): a log p_parallel axis, p_T shown to 2.5 GeV/c (the
+# 2.5-4.5 row lies wholly below the purity floor), the cells the producer blanks drawn grey, and the most extreme bin
+# outlined in white with its value printed beneath the axes. The ratio mesh is unchanged. Record:
+# note-fig12-logpz-20261129/README.md (tools/run_fig12.sh, tools/checks_fig12.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/figs"
+install_current_fig negweight_ratio_2d.pdf                   612376f80a1a2de2a110b9fefedfee42c027459c361a8edb73fc38f3bbf1cf3f
 
 echo
 echo "== paper-only vector crops =="
