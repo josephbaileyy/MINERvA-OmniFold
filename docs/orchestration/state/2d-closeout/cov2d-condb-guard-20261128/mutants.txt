@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-11-28T18:24:00Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef  cov2d_condb_guard.sh
-# sha256 b295868d2e1da99cef73ffaa651dc641178e2624df4f11bbc6597da41f0345c9  test_cov2d_condb_guard.sh
-# sha256 21664a2c23bc4d55046d7042a978c873f9750fe63063abff5276f862333f893d  mutate_cov2d_condb_guard.py
+# run: 2026-11-29T09:15:40Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1  cov2d_condb_guard.sh
+# sha256 82a174b2d9cb14140a678d96fa5a232c9f148e0fbee79e6979d5552218a3b574  test_cov2d_condb_guard.sh
+# sha256 1ba4602d41ed4a2736ff6fbd467cdd3703955cf3b17c69dac31a2137a4eee4e0  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -11,6 +11,7 @@ KILLED drop family precharge
 KILLED drop family ibuchi
 KILLED drop family covfix
 KILLED drop family center2d
+KILLED drop family ibucovf
 KILLED family needs trailing _
 KILLED unanchored family
 KILLED case-sensitive match
@@ -44,5 +45,5 @@ KILLED drop .. rule
 KILLED delete any $1
 KILLED not-removed message dropped
 KILLED cleanup changes exit code
-total 41 killed 41
+total 42 killed 42
 # exit 0

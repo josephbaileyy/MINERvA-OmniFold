@@ -98,10 +98,10 @@ def main():
     cbar = fig.colorbar(mesh, ax=ax, pad=0.035, fraction=0.055,
                         extend="both")
     if not args.print_style:
-        cbar.set_label("negative-weight / purity", fontsize=12)
+        cbar.set_label("negative-weight / binned purity", fontsize=12)
         cbar.ax.tick_params(direction="in", length=4, labelsize=10)
     else:
-        cbar.set_label("negative-weight / purity")
+        cbar.set_label("negative-weight / binned purity")
         cbar.ax.tick_params(direction="in", length=3)
 
     fig.tight_layout()

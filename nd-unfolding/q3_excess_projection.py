@@ -132,8 +132,8 @@ def draw(arr, out, print_style=False):
     im = ax[0].imshow(disp, origin="lower", aspect="auto", cmap="RdBu_r",
                       norm=TwoSlopeNorm(vcenter=1.0, vmin=1.0 - radius, vmax=1.0 + radius))
     ax[0].set_xticks(range(len(q3_e) - 1)); ax[0].set_yticks(range(len(ea_e) - 1))
-    ax[0].set_xticklabels([f"{q3_e[i]:.1f}-{q3_e[i+1]:.1f}" for i in range(len(q3_e) - 1)], rotation=45, fontsize=7)
-    ax[0].set_yticklabels([f"{ea_e[i]:.1f}-{ea_e[i+1]:.1f}" for i in range(len(ea_e) - 1)], fontsize=7)
+    ax[0].set_xticklabels([f"{q3_e[i]:.1f}\u2013{q3_e[i+1]:.1f}" for i in range(len(q3_e) - 1)], rotation=45, fontsize=7)
+    ax[0].set_yticklabels([f"{ea_e[i]:.1f}\u2013{ea_e[i+1]:.1f}" for i in range(len(ea_e) - 1)], fontsize=7)
     ax[0].set_xlabel("q3 [GeV/c]"); ax[0].set_ylabel("E_avail [GeV]")
     ax[0].set_title("data / GENIE ratio  (E_avail, q3)")
     for (r, c), v in np.ndenumerate(disp):

@@ -101,6 +101,12 @@ QUALIFIERS = {"nuwro": (G.C12_LABEL,), "gibuu": (G.C12_LABEL, "p_parallel < 4.5 
               "mnvtune_v1": ("prior (not an independent prediction)",)}
 # K7: wherever Stage G's label carries one of these, the drawn name carries it too (the director's request item 1)
 REQUIRED = (G.C12_LABEL, "prior (not an independent prediction)", "p_parallel < 4.5 cells only")
+# The modes figure's row names (the note's label audit, Joseph's picks of 2026-11-29): the short form the note's other
+# figures use, the versions in the caption. Each stands for SHORT[n], the start of Stage G's label, which K7 still checks
+# against that label; the qualifiers are drawn as before. The ratio and sens figures keep SHORT.
+FIG_NAME = {"genie_cv": "GENIE", "genie_mec": "GENIE + MEC", "nuwro": "NuWro", "gibuu": "GiBUU",
+            "mnvtune_v1": "MINERvA Tune v1"}
+MINUS = "\u2212"   # the modes figure prints a negative distance with the minus sign, not the hyphen
 # --prediction-set: each set's legend qualifiers and required strings. "stage-g" is Stage G's five predictions (the
 # default: today's figures); "gencmp-chdefs" is GENCMP step B's corner "CH, analysis definitions", whose labels
 # fd_gencmp_e.CHDEFS writes (FD-GENCMP-AMENDMENT-E-DECLARATION.md section 4); its predictions come in through run().
@@ -163,9 +169,9 @@ def undisplay(text: str) -> str:
     return text
 
 
-def legend_text(name: str) -> str:
+def legend_text(name: str, names: dict | None = None) -> str:
     q = QUALIFIERS.get(name, ())
-    return display(SHORT[name] + (": " + "; ".join(q) if q else ""))
+    return display((SHORT if names is None else names)[name] + (": " + "; ".join(q) if q else ""))
 
 
 def cell_index(cells: list[str]) -> list[int]:
@@ -382,7 +388,7 @@ def ratio_model(r: dict, form: str, gibuu_axis: str = GIBUU_AXES[0], name: str =
 
 def mode_text(m: dict) -> tuple[str, str]:
     return (f"mode {m['mode']}: {100 * m['fraction']:.1f}% of $\\chi^2$",
-            f"$\\sigma$ = {100 * m['sigma']:.2f}%, distance {m['distance']:+.2f}$\\sigma$")
+            f"$\\sigma$ = {100 * m['sigma']:.2f}%, distance {m['distance']:+.2f}$\\sigma$".replace("-", MINUS))
 
 
 def modes_model(r: dict, name: str = BLOCK) -> dict:
@@ -423,7 +429,7 @@ def modes_model(r: dict, name: str = BLOCK) -> dict:
                                                                              ("sigma", "projection"))[j]], a,
                                   text=txt, at=at(0.02, 0.97 - 0.12 * j, "axes", ha="left", va="top", size=6.3)))
         items.append(item(f"modes:{n}:label", "text", [f"fd_g_readout.json predictions[name={n}].label"], i * TOP,
-                          text=legend_text(n), at=at(0.0, 1.0, "axes", ha="left", va="bottom", size=7.0, dy=2.0)))
+                          text=legend_text(n, FIG_NAME), at=at(0.0, 1.0, "axes", ha="left", va="bottom", size=7.0, dy=2.0)))
     for k in range(TOP):
         items.append(item(f"modes:header:{k + 1}", "text", [], k, text=f"rank {k + 1} by $\\chi^2$",
                           at=at(0.5, 1.0, "axes", va="bottom", size=7.5, dy=14.0)))
@@ -814,6 +820,10 @@ def check_labels(model: dict, r: dict) -> None:
             n = m.group(1)
             plain = undisplay(it["text"]).replace(":\n", ": ", 1)
             name, _, qual = plain.partition(": ")
+            if it["gid"].startswith("modes:"):   # the short row name must be FIG_NAME[n]; SHORT[n] carries the label rule
+                report("K7", "the figure's short names differ", len(set(FIG_NAME.values())) == len(FIG_NAME))
+                report("K7", f"{it['gid']} draws the figure's short name for {n}", name == FIG_NAME[n])
+                name = SHORT[n]
             q = QUALIFIERS.get(n, ())
             label = P[n]["label"]
             report("K7", f"{it['gid']} names {n} as Stage G's label does, with its qualifiers",

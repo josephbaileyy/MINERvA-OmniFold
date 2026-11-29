@@ -50,6 +50,12 @@ PREDICTION_SETS = {
                        "mnvtune_v1": "MINERvA Tune v1: prior (not an independent prediction)"},
                       ("prior (not an independent prediction)", "p_parallel < 4.5 cells only")),
 }
+# The modes figure's short row names (the note's label audit, Joseph's picks of 2026-11-29), written out here: each
+# stands for the declared name's part before ": ", the qualifiers after it are unchanged. A modes label may be the
+# declared name or this short form (sidecars drawn before the audit carry the declared name); the label rule is
+# checked on the declared name the short form stands for.
+MODES_SHORT = {"genie_cv": "GENIE", "genie_mec": "GENIE + MEC", "nuwro": "NuWro", "gibuu": "GiBUU",
+               "mnvtune_v1": "MINERvA Tune v1"}
 ORDER = ("genie_cv", "genie_mec", "nuwro", "gibuu", "mnvtune_v1")
 SIXTEEN = ("genie_cv", "genie_mec", "nuwro", "mnvtune_v1")
 TOP = 3
@@ -88,6 +94,19 @@ def declared(text: str, n: str) -> bool:
     return text in (NAMES[n], NAMES[n].replace(": ", ":\n", 1))
 
 
+def modes_long(text: str, n: str) -> str:
+    """A modes label in its short form, written back with the declared name; any other text is returned as it is."""
+    short, rest = MODES_SHORT[n], None
+    if text.startswith(short) and text[len(short):len(short) + 1] in (":", ""):
+        rest = text[len(short):]
+    return text if rest is None else NAMES[n].partition(": ")[0] + rest
+
+
+def declared_modes(text: str, n: str) -> bool:
+    """A modes label is the declared name or its short form (MODES_SHORT), with the declared qualifiers."""
+    return declared(text, n) or (text != modes_long(text, n) and declared(modes_long(text, n), n))
+
+
 def name_ok(text: str, label: str) -> bool:
     """The drawn name: the start of Stage G's label, then ": " and qualifiers that stand in it; every qualifier the
     director required that stands in the label is drawn."""
@@ -115,7 +134,8 @@ def printed(lo: float, hi: float, full: tuple) -> str:
 
 
 def nums(text: str) -> list[float]:
-    return [float(x) for x in re.findall(r"[-+]?\d+(?:\.\d+)?", text.replace("$\\chi^2$", ""))]
+    # the minus sign U+2212 is read as "-" (the modes figure prints negative distances with it since the label audit)
+    return [float(x) for x in re.findall(r"[-+]?\d+(?:\.\d+)?", text.replace("$\\chi^2$", "").replace("\u2212", "-"))]
 
 
 def check_ratio(m: dict, r: dict, ck: Checker, seen: set, options: dict) -> None:
@@ -221,9 +241,9 @@ def check_modes(m: dict, r: dict, ck: Checker, seen: set, options: dict) -> None
         lab = I.get(f"modes:{n}:label")
         if ck(f"modes:{n}:label is drawn", lab is not None):
             seen.add(lab["gid"])
-            ck(f"modes:{n}:label is the declared name", declared(lab["text"], n))
+            ck(f"modes:{n}:label is the declared name or its short form", declared_modes(lab["text"], n))
             ck(f"modes:{n}:label names it as Stage G's label does, over its own rank-1 panel",
-               name_ok(lab["text"], next(p for p in g["predictions"] if p["name"] == n)["label"])
+               name_ok(modes_long(lab["text"], n), next(p for p in g["predictions"] if p["name"] == n)["label"])
                and lab["axes"] == I[f"modes:{n}:1"]["axes"])
     for gid, it in I.items():
         if it["kind"] == "ref":

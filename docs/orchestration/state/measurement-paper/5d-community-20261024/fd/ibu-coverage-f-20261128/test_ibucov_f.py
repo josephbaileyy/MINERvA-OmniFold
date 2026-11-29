@@ -661,6 +661,17 @@ class Unit(unittest.TestCase):
         self.assertFalse(bad["C-DATA"]["pass"])
         self.assertEqual(un.max_rel([1.0, np.nan], [1.0, 1.0]), float("inf"))
 
+    def test_out_must_be_under_the_namespace(self):
+        with tempfile.TemporaryDirectory() as td:
+            ns = Path(os.path.realpath(td)) / "ibucov-f-x"
+            (ns / "out").mkdir(parents=True)
+            self.assertTrue(un.under_namespace(ns / "out", str(ns)))
+            self.assertFalse(un.under_namespace(ns, str(ns)))
+            self.assertFalse(un.under_namespace(Path(td) / "elsewhere", str(ns)))
+            self.assertFalse(un.under_namespace(Path(str(ns) + "-twin") / "out", str(ns)))
+            os.symlink(td, ns / "lnk")
+            self.assertFalse(un.under_namespace(ns / "lnk" / "out", str(ns)))
+
 
 # ------------------------------------------------------------------------------------------------- jobs
 class Jobs(unittest.TestCase):
@@ -714,6 +725,10 @@ class Jobs(unittest.TestCase):
         two = jobs.reprice(good_r, good_w, units, 0.3, True, lanes=2)
         self.assertGreater(two["held_node_h"], ok["held_node_h"])
         self.assertEqual(jobs.lanes_allowed({"universe": 60 * 1024 * 1024}), 4)
+        ls = jobs.lane_share_node_h({"uni_G18_MaRES_0": 900.0, "uni_G18_NormDISCC_0": 300.0, "central_G18": 180.0,
+                                     "rep_G18_s42_1": 100.0, "rep_G18_s45_1": 200.0, "lat_G18_Muon_Energy_MINOS_0": 50.0})
+        self.assertEqual(ls, {"universe": 900 / 4 / 3600, "central": 180 / 4 / 3600, "replica": 200 / 4 / 3600,
+                              "lateral": 50 / 4 / 3600})
         self.assertEqual(jobs.lanes_allowed({"universe": 200 * 1024 * 1024}), 2)
 
     def test_fence(self):
@@ -736,17 +751,27 @@ class Jobs(unittest.TestCase):
 
     def test_attempts_and_submit(self):
         log = {"700": 36000, "701": 36000}
-        a = jobs.attempts_from(["700|ibucovf_G18_1|COMPLETED|18000", "700.batch|batch|COMPLETED|18000",
-                                "5|cov2d_x|RUNNING|100"], log)
+        a = jobs.attempts_from(["700|ibucovf_G18_1|COMPLETED|18000|billing=256", "700.batch|batch|COMPLETED|18000",
+                                "5|cov2d_x|RUNNING|100|"], log)
         self.assertEqual(sorted((x["state"], x["limit_s"]) for x in a), [("COMPLETED", 36000), ("PENDING", 36000)])
         with self.assertRaises(ValueError):
-            jobs.attempts_from(["999|ibucovf_x|RUNNING|5"], log)
+            jobs.attempts_from(["999|ibucovf_x|RUNNING|5|"], log)
         with self.assertRaises(ValueError):
-            jobs.attempts_from(["999|ibucovf_x"], log)
-        ok = jobs.submit_ok(["700|ibucovf_G18_1|COMPLETED|18000"], [], {"700": 36000}, 30000)
+            jobs.attempts_from(["700|ibucovf_G18_1|COMPLETED|18000"], log)       # no AllocTRES field
+        ok = jobs.submit_ok(["700|ibucovf_G18_1|COMPLETED|18000|billing=256,cpu=256"], [], {"700": 36000}, 30000)
         self.assertTrue(ok["pass"], ok)
         self.assertAlmostEqual(ok["gate"]["used_node_h"], (18000 + 30000) / 3600)
-        fenced = jobs.submit_ok(["5|geanttw_a|RUNNING|10"], [], {}, 30000)
+        two = jobs.submit_ok(["700|ibucovf_G18_1|COMPLETED|18000|cpu=512,billing=512"], [], {"700": 36000}, 30000)
+        self.assertAlmostEqual(two["gate"]["used_node_h"], (2 * 18000 + 30000) / 3600)
+        run2 = jobs.submit_ok(["700|ibucovf_G18_1|RUNNING|100|billing=512"], [], {"700": 36000}, 30000)
+        self.assertAlmostEqual(run2["gate"]["used_node_h"], (2 * 36000 + 30000) / 3600)
+        self.assertEqual(jobs.billing_nodes(""), 1.0)
+        self.assertEqual(jobs.billing_nodes("billing=128,cpu=128"), 1.0)                # never below one node
+        self.assertEqual(jobs.billing_nodes("cpu=256,billing=768,node=3"), 3.0)
+        self.assertEqual(jobs.billing_nodes("xbilling=512"), 1.0)
+        extra = jobs.submit_ok(["9|newfam_a|RUNNING|1|"], [], {}, 1800, families=jobs.FENCED + ("newfam_",))
+        self.assertFalse(extra["pass"])
+        fenced = jobs.submit_ok(["5|geanttw_a|RUNNING|10|"], [], {}, 30000)
         self.assertFalse(fenced["pass"])
         self.assertIn("fence", fenced)
         over = jobs.submit_ok([], [], {"700": 36000 * 5}, 36000 * 2)
@@ -762,7 +787,11 @@ class Jobs(unittest.TestCase):
         self.assertIn('test "$(git rev-parse HEAD)" = "abc"', s)
         self.assertIn("git status --porcelain", s)
         self.assertIn('wait "$p" || rc=1', s)
-        self.assertIn("exit $rc", s)
+        self.assertIn('[ "$rc" = 0 ] || exit 1', s)
+        self.assertIn("\nset -C\n", s)
+        self.assertIn(f"'{jobs.SUMS_PY}' /out \"$SLURM_JOB_ID\" central_G18.done central_G18.npz central_G18.root "
+                      "uni_G18_MaRES_0.done", s)
+        self.assertLess(s.index('[ "$rc" = 0 ] || exit 1'), s.index("SHA256SUMS-"))
         with self.assertRaises(ValueError):
             jobs.sbatch("cov2d_x", [["central_G18"]], "01:00:00", "/r/cfg.json", "abc", "/out")
 

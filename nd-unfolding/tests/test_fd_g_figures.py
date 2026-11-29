@@ -224,7 +224,8 @@ def drawn(fig) -> dict:
 
 
 def numbers(text: str) -> list[float]:
-    return [float(x) for x in re.findall(r"[-+]?\d+(?:\.\d+)?", text)]
+    # U+2212 is a minus sign (the modes figure prints negative distances with it since the label audit)
+    return [float(x) for x in re.findall(r"[-+]?\d+(?:\.\d+)?", text.replace("\u2212", "-"))]
 
 
 # literal expectations, written out here rather than taken from the tool's constants
@@ -232,6 +233,10 @@ LEGENDS = {"genie_cv": "GENIE 2.12.10 CV, no MEC", "genie_mec": "GENIE 2.12.10 +
            "nuwro": "NuWro 21.09: $^{12}$C target; no correction to CH applied",
            "gibuu": "GiBUU 2019: $^{12}$C target; no correction to CH applied; $p_\\parallel$ < 4.5 cells only",
            "mnvtune_v1": "MINERvA Tune v1: prior (not an independent prediction)"}
+# the modes figure's row labels since the label audit (2026-11-29): the short name, then the same qualifiers
+MODES_LABELS = {"genie_cv": "GENIE", "genie_mec": "GENIE + MEC",
+                "nuwro": "NuWro: $^{12}$C target; no correction to CH applied",
+                "mnvtune_v1": "MINERvA Tune v1: prior (not an independent prediction)"}
 STYLE = {"genie_cv": ("#2a78d6", "o"), "genie_mec": ("#eb6834", "s"), "nuwro": ("#1baf7a", "^"),
          "gibuu": ("#4a3aa7", "D"), "mnvtune_v1": ("#6b6b6b", "v")}
 
@@ -375,7 +380,7 @@ class EndToEnd(Base):
                 self.assertLessEqual(abs(b[1] - z), 0.005 + 1e-9)
                 self.assertAlmostEqual(z ** 2 / ranked[k]["chi2"], 1.0, places=12)
             lab = D_[f"modes:{n}:label"][0]
-            self.assertEqual(lab.get_text(), LEGENDS[n])
+            self.assertEqual(lab.get_text(), MODES_LABELS[n])
             self.assertIs(lab.axes, fig.axes[i * 3])
         for k in range(3):
             self.assertEqual(D_[f"modes:header:{k + 1}"][0].get_text(), f"rank {k + 1} by $\\chi^2$")
@@ -487,7 +492,7 @@ class EndToEnd(Base):
             if gid.endswith(":text0"):
                 self.assertRegex(arts[0].get_text(), r"^mode \d+: \d+\.\d% of \$\\chi\^2\$$")
             elif gid.endswith(":text1"):
-                self.assertRegex(arts[0].get_text(), r"^\$\\sigma\$ = \d+\.\d\d%, distance [+-]\d+\.\d\d\$\\sigma\$$")
+                self.assertRegex(arts[0].get_text(), r"^\$\\sigma\$ = \d+\.\d\d%, distance [+\u2212]\d+\.\d\d\$\\sigma\$$")   # U+2212, not "-"
         plt.close(fig)
         fig, _ = self.figure("ratio")
         D_ = drawn(fig)
@@ -1014,6 +1019,16 @@ class Controls(Base):
             return m
         with mock.patch.object(F, "sens_model", note):
             self.refuses("K7", "the sensitivity note", figures=("sens",))
+        orig_m = F.modes_model
+
+        def long_row(r, **kw):   # a modes row label that is not the figure's short name
+            m = orig_m(r, **kw)
+            F.by_gid(m)["modes:genie_cv:label"]["text"] = "GENIE CV"
+            return m
+        with mock.patch.object(F, "modes_model", long_row):
+            self.refuses("K7", "modes:genie_cv:label draws the figure's short name", figures=("modes",))
+        with mock.patch.dict(F.SHORT, {"genie_cv": "GENIE CV"}):   # the short name's SHORT still meets the label rule
+            self.refuses("K7", "modes:genie_cv:label names genie_cv as Stage G's label does", figures=("modes",))
 
     def test_k8_raster_and_bytes(self):
         def raster(fig, m):
@@ -1076,6 +1091,12 @@ class Check(Base):
             ("modes", lambda s: item(s, "modes:genie_mec:3:text1").update(text="$\\sigma$ = 9.99%, distance +0.00$\\sigma$"),
              "modes:genie_mec:3 prints"),
             ("modes", lambda s: item(s, "modes:genie_cv:label").update(axes=3), "modes:genie_cv:label names it as Stage G's label does, over its own rank-1 panel"),
+            # the label audit: a wrong short name, and a negative distance printed with U+2212 read as negative
+            ("modes", lambda s: item(s, "modes:genie_cv:label").update(text="GENIE + MEC"),
+             "modes:genie_cv:label is the declared name or its short form"),
+            ("modes", lambda s: item(s, "modes:genie_cv:1:text1").update(
+                text=item(s, "modes:genie_cv:1:text1")["text"].translate({ord("+"): "\u2212", 0x2212: "+"})),
+             "modes:genie_cv:1 prints"),
             ("sens", lambda s: item(s, "sens:gibuu:lateral")["y"].reverse(), "sens:gibuu:lateral is the records"),
             ("sens", lambda s: item(s, "sens:nuwro:ndf").update(text="ndf 15"), "sens:nuwro:ndf is Stage G's"),
             ("sens", lambda s: s["plotted"]["items"].append({"gid": "sens:extra", "kind": "text", "text": "1.0"}),

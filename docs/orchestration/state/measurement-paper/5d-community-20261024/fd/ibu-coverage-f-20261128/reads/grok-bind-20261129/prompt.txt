@@ -1,0 +1,26 @@
+You are an independent reviewer of launch drivers. RULES: read ONLY files inside the current working directory tree;
+do not open any path outside it; do not compute anything on data (there is none); do not edit or write files.
+
+Under review, in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/binding-under-review/:
+  ibucov_f_connect.template.sh / ibucov_f_connect.sh (the connect driver: modes purge, stage, pilot, fetch-pilot),
+  ibucov_f_remote.py (runs on NERSC via ssh stdin: stat / stage / fetch), ibucov_f_decide.py (local decisions),
+  make_config.py and config.json, gen_connect.py, the changed ibucov_f_unit.py (deploy taken from git HEAD),
+  test_ibucov_f_connect.py, mutants_ibucov_f_connect.py.
+The spec is ../IBUCOV-F-DECLARATION.md (sections 5, 6, 8, 10, 11, 15) and the merged code beside it
+(ibucov_f_jobs.py, ibucov_f_readout.py, ibucov_f_core.py). The CENTER2D fetch wrapper/remote/fence in
+fd/center2d-v2-20261128/ are the house precedent for these drivers.
+
+Check, citing file:line for every claim:
+1. Fail-closed: can any mode connect, submit, write on NERSC, or report OK when a gate should refuse (helper/config
+   pins, M on origin and checked out, clean tree, cert, OUT_DIR claim, fence, gate, quota, purge, staged digests,
+   the pilot verdict)? Any shell pitfall (set -C, unquoted expansions, pipes hiding status, ssh quoting, a command
+   whose failure is not checked)?
+2. NERSC writes: is everything written only under the campaign namespace, never on CFS or a cov2d-protected path,
+   never overwriting? Are all reads of inputs O_NOATIME (or the declared granted plain read of $UNI by units)?
+3. Does it implement the declaration: the inputs table (section 8), the staging plan, the deploy at M, the pilot
+   (six units, one kind per lane, 00:30:00, ibucovf_pilot), the reprice rule (rules 1-3), the gate against the 56.4 cap,
+   the fence families including ibucovf_ and c2dnoise_?
+4. The per-unit node-h definition in section 5 versus how decide computes it from a pilot with unequal lanes: does it
+   inflate rates (idle lane time) and risk a false STOP? Suggest a definition if so.
+5. Test and mutant gaps.
+Report BLOCKER / MAJOR / MINOR with concrete fixes. Be concise.

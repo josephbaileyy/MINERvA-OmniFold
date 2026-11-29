@@ -394,7 +394,7 @@ EVW5D_CLAIMS = (
     ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
      "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$ or $W$ range and enter no cell integral.", evw5d_outside_axes),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
-     "Readers can therefore choose any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
+     "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
 )
 
@@ -551,7 +551,7 @@ EVW2D_CLAIMS = (
                    and d["run"]["controls"]["C-FLUX"]["spread"] <= d["run"]["controls"]["C-FLUX"]["ulp"]
                    and d["constants"]["constants"]["phi_m2_per_POT"] in d["constants"]["constants"]["flux_bins_m2_per_POT"])),
     ("EVW2D: binning in pT and p_par inside the Sec. 2 truth phase space (constants.json phase_space: 0-4.5, 1.5-60, 20 deg)",
-     "Readers can therefore choose any binning in $p_T$ and $p_\\parallel$ inside the truth phase space of "
+     "Central values can therefore be formed in any binning in $p_T$ and $p_\\parallel$ inside the truth phase space of "
      "Sec.~\\ref{sec:selection} [Eq.~\\eqref{eq:muon-fiducial}].",
      lambda d, s: ((ps := d["constants"]["constants"]["phase_space"])["pt"] == [0, 4.5] and ps["pz"] == [1.5, 60.0]
                    and ps["theta_max_deg"] == 20.0
@@ -1395,11 +1395,12 @@ READABILITY_CLAIMS = [
      _rounding_fails),
     ("abstract: at most two 2D bins fail, each sixteen-cell mean bias within its sigma, the 2D joint never contains the "
      "truth, the sixteen-cell joint rarely does (cov2d-*-nflagged, f1-bsig-ceil, cov2d-*-joint, ll5d-njoint-*)", "main_note.tex",
-     "the muon-only intervals fail in at most \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} bins, and the average "
-     "offset in each of the sixteen cells is within its quoted uncertainty. The combined uncertainty, however, never "
-     "contains the truth for the muon-only cross section and rarely does for the sixteen cells.", _abstract_coverage),
+     "At two held-out generator tunes, per-bin tests flag few bins, and the sixteen cells' mean offsets are within their "
+     "reported uncertainties. Joint regions from the test covariances, which differ from the reported ones, contain the "
+     "truth in none of \\lrval{cov2d-ntoys} pseudo-experiments at either tune for the muon-only result and in "
+     "\\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} for the sixteen cells.", _abstract_coverage),
     ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
-     "they agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
+     "the sixteen cells agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
      "muon-momentum regions.", _quadrant_max),
     ("IBU vs OmniFold on the held-out-tune toys: spread and MSE up to about 5% and 10% larger, |bias| somewhat smaller "
      "(mse_ibub.json, #1460; ibumse-sd-pct, ibumse-mse-pct)", "sec3_twod.tex",
@@ -1430,6 +1431,10 @@ READABILITY_CLAIMS = [
      "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_twod.tex",
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
+    ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
+     "0.5 sigma_rep (fived16_genresidual_values.json, as Sec. 5.4)", "main_note.tex",
+     "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by "
+     "less than the reported uncertainty.", _highpt_margins),
 ]
 
 
@@ -1594,6 +1599,11 @@ CHECKS = [
      "appD_reproducibility.tex",
      r"Histogrammed on MINERvA's published \$p_T\$ edges, they reproduce the unfolding on those edges that the "
      r"central-value comparisons of Sec\.~\\ref\{sec:results-xsec\} use, to \\num\{([0-9.]+)e-12\}\.",
+     lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
+     else -1.0, "round"),
+    ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
+     "sec_intro.tex",
+     r"the muon-only weights reproduce the unfolding on those bins to \$([0-9.]+)\\times10\^\{-12\}\$ of each value\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
@@ -1826,7 +1836,8 @@ def load() -> dict[str, str]:
                                                "primer_body.tex", "appA_methods.tex",
                                                "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
                                                "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
-                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex")}
+                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex",
+                                               "sec_intro.tex")}
 
 
 def gzip_self_test() -> bool:
@@ -2112,8 +2123,8 @@ def self_test() -> int:
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
                          ("The flux enters as a single integrated value.", "The flux enters as a binned value."),
                          ("$q_3$ or $W$ range and enter", "$q_3$, $W$, $p_T$ or $p_\\parallel$ range and enter"),
-                         ("choose any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
-                          "choose any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
+                         ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
+                          "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
         t = text("appD_reproducibility.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   EVW5D mutation {old_s!r}"); ok = False; continue
@@ -2494,6 +2505,12 @@ def self_test() -> int:
         print("  NOT CAUGHT  generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      generator margins phrase changed")
+    trial = dict(base)
+    trial["main_note.tex"] = base["main_note.tex"].replace("in several by less than the reported", "in several by more than the reported")
+    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
+        print("  NOT CAUGHT  abstract generator margins phrase changed"); ok = False
+    else:
+        caught += 1; print("  caught      abstract generator margins phrase changed")
     global RPD_OVERRIDE
     rpd = rpd_record()
 
@@ -2589,12 +2606,12 @@ def self_test() -> int:
         caught += 1; print("  caught      Fig. 5 caption phrase")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace(
-        "never contains the truth for the muon-only cross section and rarely does for the sixteen cells",
-        "rarely contains the truth for the muon-only cross section and never does for the sixteen cells")
+        "at either tune for the muon-only result and in \\fvval{ll5d-njoint-min}",
+        "at either tune for the sixteen cells and in \\fvval{ll5d-njoint-min}")
     if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
-        print("  NOT CAUGHT  abstract: never and rarely swapped"); ok = False
+        print("  NOT CAUGHT  abstract: the two joint counts' results swapped"); ok = False
     else:
-        caught += 1; print("  caught      abstract: never and rarely swapped")
+        caught += 1; print("  caught      abstract: the two joint counts' results swapped")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:

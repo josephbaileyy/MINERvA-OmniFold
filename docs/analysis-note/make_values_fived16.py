@@ -244,7 +244,12 @@ def paper_prec(k, x):
 # C_e^infl (V_F, 2026-11-26): the modes figure is the V_F chain's (FD-VF-ADDITION, phase 1): fd_g_figures, unchanged, on
 # the V_F with-arm E readouts in E-A2's renderer, whose control R redrew E-A2's 0d6fe57c byte for byte in the same run
 # (fd/receipts-vf/p1/run/run/chain.json; note-vffigs-20261126/README.md).
-FIGURES = {"fd_g_fig_modes.pdf": ("fd/with-vf/figures", "889e175b")}
+# The label audit (Joseph's picks, 2026-11-29): the modes figure redrawn with the note's short generator names and the
+# minus sign U+2212 (fd_g_figures FIG_NAME and mode_text; fd_g_figures_check reads both). A laptop redraw cannot
+# reproduce the NERSC renderer's bytes, so the pin moves to the committed local file: fd/fig22-labels-20261129/README.md
+# (arm 0, the unchanged code locally, equals the NERSC sidecar 889e175b in every field but provenance; arm 1 differs
+# from it only in three row labels and six negative-distance strings; the check passes on both).
+FIGURES = {"fd_g_fig_modes.pdf": ("fd/fig22-labels-20261129/figures", "6bd800cb")}
 # the readouts that are text receipts, not JSON
 TEXT_READOUTS = {"gprobe", "e2sens", "s1code", "ll5ddecl", "regenAp1a"}
 CELLS = [f"R{i:02d}" for i in range(16)]

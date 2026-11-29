@@ -24,7 +24,7 @@ the original's. Changes, presentation only:
     total is set apart on the right;
   - every text at least 7 pt at the printed width (6.5 in canvas, printed at \\linewidth = 6.5 in).
 ROUND 2 (2026-11-23, the outside reviewer's suggestions as Joseph approved them): the legend has one entry per method
-(deterministic purity control, 9 pseudo-experiments; low-capacity negative-weight refinement, 60 pseudo-experiments) and a separate short key for
+(deterministic purity control, 9 pseudo-experiments; low-capacity refinement control, 60 pseudo-experiments) and a separate short key for
 the filled / open refinement squares (|t| > 3.6 / |t| <= 3.6); the in-figure text block defining t and t_crit is
 removed (the caption defines them); the canvas is 0.2 in shorter. Ranges, points and markers are round 1's.
 ROUND 3 (2026-11-23, two variants for the reviewer to choose from; round 2's copy is in runs/round2-tools/):
@@ -149,7 +149,7 @@ def main() -> None:
 
     mc.style()
     lab_p = "deterministic purity control (9 pseudo-experiments)"
-    lab_r = "low-capacity negative-weight refinement (60 pseudo-experiments)"
+    lab_r = "low-capacity refinement control (60 pseudo-experiments)"   # \estLowCap (label audit, 2026-11-29)
     dump = {"schema": "note-figredraw-bkg-data/2", "variant": variant, "t_crit": t_crit, "series": []}
     W_IN, H_IN = {"R": (6.5, 5.55), "D": (6.5, 5.65), "P": (6.5, 5.42)}[variant]
     fig = plt.figure(figsize=(W_IN, H_IN))
