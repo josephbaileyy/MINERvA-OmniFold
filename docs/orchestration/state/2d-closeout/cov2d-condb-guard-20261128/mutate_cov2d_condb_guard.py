@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 1.
+"""Mutation driver for cov2d_condb_guard.sh rev 2.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -14,7 +14,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUARD = os.path.join(HERE, "cov2d_condb_guard.sh")
 TEST = os.path.join(HERE, "test_cov2d_condb_guard.sh")
-FAM = "FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d'"
+FAM = "FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'"
 REF = 'echo "GUARD REFUSED: a family job is queued or running, or a row is unclassifiable or malformed"; fin 3; }'
 
 
@@ -24,7 +24,7 @@ def drop_family(f):
 
 
 MUTANTS = [(f"drop family {f}", FAM, drop_family(f)) for f in
-           ("rdx", "geanttw", "oofvc", "ptmc", "precharge", "ibuchi", "covfix", "center2d")]
+           ("rdx", "geanttw", "oofvc", "ptmc", "precharge", "ibuchi", "covfix", "center2d", "ibucovf")]
 MUTANTS += [
     ("family needs trailing _", "-v fam=\"^(${FAMILIES})\"", "-v fam=\"^(${FAMILIES})_\""),
     ("unanchored family", "-v fam=\"^(${FAMILIES})\"", "-v fam=\"(${FAMILIES})\""),

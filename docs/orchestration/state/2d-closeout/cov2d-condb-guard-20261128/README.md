@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 1 (cov2d, 2026-11-28)
+# cov2d condition-(b) guard, rev 2 (cov2d, 2026-11-29)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -10,25 +10,30 @@ e96data and rdx_. Later families were never added: geanttw_, oofvc_, ptmc_, prec
 center2d. The director asked on 2026-11-28 for all of them to go into code before any cov2d snapshot or fence connect.
 That request came before the geanttw P2–P3 GO and before B3 run 6.
 
+**Rev 2 (2026-11-29)** adds one family, `ibucovf` (IBUCOV-F, binding package #1486). The director asked for it
+before any (F) connect. Nothing else in the guard changed. Rev 1 was guard sha256
+b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef, merged at main 0dcef9a4 (#1465).
+
 ## Files
 
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 98 checks. |
-| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 41 exact-string mutants of a temporary copy and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 41 of 41 mutants are killed. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 108 checks. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 42 exact-string mutants of a temporary copy and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 42 of 42 mutants are killed. |
 
 ## What it checks
 
 - **Families.** These job-name prefixes are matched case-insensitively at the start of JobName:
-  `rdx geanttw oofvc ptmc precharge ibuchi covfix center2d`.
+  `rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf`.
   - They are written without the trailing `_` or `_c`, so a variant spelling refuses rather than slips through.
   - The test uses the job names the lanes' scripts on main actually submit: geanttw_p2_c2pre, geanttw_p3_slim,
     oofvc_units, oofvc_dump, ptmc_reps, ptmc_pilot, precharge_c, ibuchi_t1/rb/evl/ana and covfix_, plus rdx_s1_1A.
-    No center2d Slurm job exists on main, so center2d_v2 stands in for one.
-  - A new family, such as the IBU-coverage (F) family once tier3-design names it, is added on the single `FAMILIES=`
-    line. The test pins that line, so the test changes with it. The new sha goes to the director before the guard
+    No center2d Slurm job exists on main, so center2d_v2 stands in for one. For ibucovf the test uses the names in
+    #1486's tests (head 60beb895): ibucovf_pilot, ibucovf_G18_1 and ibucovf_G18_2.
+  - A new family is added on the single `FAMILIES=`
+    line, as rev 2 added ibucovf. The test pins that line, so the test changes with it. The new sha goes to the director before the guard
     runs.
 - **sacct rows.** The parsing is `cov2d_fence.sh` rev 3's (`../cov2d-fence-20261122/`, sha256
   7e81a721476da987a0e1262ab2054132bd8440cd49b0dc7a5c4f01d50a310738), with only the family match changed.

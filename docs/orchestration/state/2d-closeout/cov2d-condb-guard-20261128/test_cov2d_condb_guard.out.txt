@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-11-28T18:23:49Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef  cov2d_condb_guard.sh
-# sha256 b295868d2e1da99cef73ffaa651dc641178e2624df4f11bbc6597da41f0345c9  test_cov2d_condb_guard.sh
-# sha256 21664a2c23bc4d55046d7042a978c873f9750fe63063abff5276f862333f893d  mutate_cov2d_condb_guard.py
+# run: 2026-11-29T09:15:32Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1  cov2d_condb_guard.sh
+# sha256 82a174b2d9cb14140a678d96fa5a232c9f148e0fbee79e6979d5552218a3b574  test_cov2d_condb_guard.sh
+# sha256 1ba4602d41ed4a2736ff6fbd467cdd3703955cf3b17c69dac31a2137a4eee4e0  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -45,11 +45,21 @@ ok   completed_covfix_ (exit 0)
 ok   running_center2d_v2 (exit 3)
 ok   pending_center2d_v2 (exit 3)
 ok   completed_center2d_v2 (exit 0)
+ok   running_ibucovf_pilot (exit 3)
+ok   pending_ibucovf_pilot (exit 3)
+ok   completed_ibucovf_pilot (exit 0)
+ok   running_ibucovf_G18_1 (exit 3)
+ok   pending_ibucovf_G18_1 (exit 3)
+ok   completed_ibucovf_G18_1 (exit 0)
+ok   running_ibucovf_G18_2 (exit 3)
+ok   pending_ibucovf_G18_2 (exit 3)
+ok   completed_ibucovf_G18_2 (exit 0)
 ok   variant_dash (exit 3)
 ok   variant_upper (exit 3)
 ok   variant_mixed_case (exit 3)
 ok   variant_no_suffix (exit 3)
 ok   variant_center2d (exit 3)
+ok   variant_ibucovf (exit 3)
 ok   other_names_running (exit 0)
 ok   empty (exit 0)
 ok   completed_mix (exit 0)
@@ -79,9 +89,9 @@ ok   date_malformed (exit 3)
 ok   date_fails (exit 3)
 ok   id_fails (exit 3)
 ok   id_empty (exit 3)
-ok   FAMILIES is the eight prefixes
-ok   start 2026-11-14T10:23:59 is 1209600s back (>= 172800)
-ok   start 2026-11-14T10:23:59 is at most 14 days back
+ok   FAMILIES is the nine prefixes
+ok   start 2026-11-15T01:15:39 is 1209600s back (>= 172800)
+ok   start 2026-11-15T01:15:39 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
