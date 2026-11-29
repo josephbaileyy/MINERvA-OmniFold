@@ -1,0 +1,1 @@
+A3R16 OK: C-A3 1/153 exact; z median 0.01957 max 0.05367 (R08); record sha256 a210fc8bb6593fb984a4cb91a6644ba5fc7d731eba960a6c9393e6079b669f1d

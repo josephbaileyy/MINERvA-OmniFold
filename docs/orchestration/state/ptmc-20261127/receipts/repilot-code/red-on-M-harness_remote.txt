@@ -1,0 +1,72 @@
+ok   unknown mode: STOP
+ok   wrong user: STOP
+ok   a failed hostname: STOP
+ok   setup on a DTN: STOP
+ok   an unfilled tool commit: STOP
+ok   an unfilled driver pin: STOP
+ok   setup: rc 0, claimed, the stage left empty (no copy on a login node)
+ok   setup: make_tree runs with one thread
+ok   setup again: STOP, R exists
+ok   setup: a live cov2d job STOPs before R is made
+ok   setup: a pending t2a job STOPs
+ok   setup: an empty state is live
+ok   setup: a failed sacct STOPs
+ok   setup: a failed awk STOPs
+ok   setup: a queued ptmc job STOPs
+ok   setup: a failed squeue STOPs
+ok   setup: a library pin mismatch STOPs
+ok   setup: a driver pin mismatch STOPs
+ok   setup: make_tree's refusal STOPs
+ok   setup: a clone at the wrong commit STOPs
+ok   setup: a failed rev-parse STOPs
+ok   setup: a dirty clone STOPs
+ok   setup: a failed git status STOPs
+ok   setup: a failed hash STOPs
+ok   prestage before setup: STOP
+ok   prestage: a failed ls of the stage STOPs
+ok   prestage: a live cov2d job STOPs, no fence record
+ok   prestage on a DTN: STOP
+ok   stage on a login node: STOP
+ok   stage without prestage: STOP
+ok   prestage: the fence recorded
+ok   prestage: repeatable before stage, every fence recorded
+ok   stage: a stale fence STOPs, nothing claimed or copied
+ok   stage: a malformed fence record STOPs
+ok   stage: a fence from the future STOPs
+ok   stage: a non-empty stage STOPs
+ok   stage: a CV pin mismatch STOPs, no ready
+ok   stage: a symlinked source STOPs
+ok   stage: a failed stat of a source STOPs
+ok   stage: a failed re-hash STOPs
+ok   stage: rc 0, ready, the CV copy byte-identical
+ok   stage: the source's atime is printed before and after
+ok   stage: the copies are read-only
+ok   stage again: STOP
+ok   prestage after stage: STOP
+ok   pilot: submitted on -N 2 -t 60, jobid recorded
+ok   pilot again: STOP
+ok   pilot: a changed deploy file STOPs
+ok   pilot: an extra deploy digest STOPs
+ok   pilot: a missing deploy digest STOPs
+ok   pilot: no ready STOPs
+ok   pilot: a changed staged file STOPs
+ok   pilot: a live cov2d job STOPs before the claim
+ok   pilot: runs once the fence clears
+ok   pilot: an unparsable sbatch STOPs
+ok   pilot: a failed sbatch STOPs
+ok   pilot after a failed sbatch: the claim refuses a resubmit
+ok   pilot: an unrecordable job id STOPs and names the job
+ok   post-pilot: a failed sacct STOPs, printed
+ok   post-pilot: empty accounting STOPs
+FAIL post-pilot: a STOP decision exits 6, no PROCEED
+grep: /tmp/hz/python.args: No such file or directory
+FAIL post-pilot: passes --jobid, --rows and the bound --lib-sha (B11)
+cat: /tmp/hz/env.python: No such file or directory
+FAIL post-pilot: python runs with one thread
+FAIL post-pilot: an unprintable decision STOPs before PROCEED is reported
+FAIL post-pilot: PROCEED, the decision printed
+ok   post-pilot again: STOP
+FAIL post-pilot: a failed activation STOPs at the login check, before the claim
+post-pilot failed: node login27 2026-11-29T19:21:40Z mode post-pilot tool abc123
+12345|ptmc_pilot|COMPLETED|0:0|1500|2|s|e
+/tmp/hz/activate.d/fake.sh: line 1: PTMC_HARNESS_UNSET_VAR: unbound variable

@@ -1,7 +1,10 @@
 test_a_planted_timestamp_valid_pyc_is_not_used (__main__.Analyze.test_a_planted_timestamp_valid_pyc_is_not_used)
 A .pyc beside s1_assemble.py, compiled from a same-size edit (M16's off-cell 0.0 -> 1.0) and stamped with ... ok
 test_assess_receipt_without_the_upcast_identity_refuses (__main__.Analyze.test_assess_receipt_without_the_upcast_identity_refuses) ... ok
+test_c_a3_accepts_a_committed_value_within_rtol_a3 (__main__.Analyze.test_c_a3_accepts_a_committed_value_within_rtol_a3) ... ok
+test_c_a3_accepts_a_receipt_summary_within_rtol_a3 (__main__.Analyze.test_c_a3_accepts_a_receipt_summary_within_rtol_a3) ... ok
 test_c_a3_refuses_a_perturbed_committed_value (__main__.Analyze.test_c_a3_refuses_a_perturbed_committed_value) ... ok
+test_c_a3_refuses_a_perturbed_receipt_summary (__main__.Analyze.test_c_a3_refuses_a_perturbed_receipt_summary) ... ok
 test_c_central_refuses_a_perturbed_f (__main__.Analyze.test_c_central_refuses_a_perturbed_f) ... ok
 test_c_input_refuses_a_changed_file (__main__.Analyze.test_c_input_refuses_a_changed_file) ... ok
 test_c_input_refuses_an_extra_file (__main__.Analyze.test_c_input_refuses_an_extra_file) ... ok
@@ -38,6 +41,6 @@ test_tampered_remote_refuses_before_any_connect (__main__.Wrapper.test_tampered_
 test_wrapper_pins_are_the_helpers (__main__.Wrapper.test_wrapper_pins_are_the_helpers) ... ok
 
 ----------------------------------------------------------------------
-Ran 35 tests in 25.709s
+Ran 38 tests in 25.939s
 
 OK

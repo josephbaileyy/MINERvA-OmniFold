@@ -16,6 +16,12 @@ killed   V-pins-count (a3r16_verify.py; suite rc 1)
 killed   A-a3-compare (a3r16_analyze.py; suite rc 1)
 killed   A-rtol (a3r16_analyze.py; suite rc 1)
 killed   A-rtol-1e-10 (a3r16_analyze.py; suite rc 1)
+killed   A3-rtol-1e-8 (a3r16_analyze.py; suite rc 1)
+killed   A3-rtol-1e-12 (a3r16_analyze.py; suite rc 1)
+killed   A3-compare-default (a3r16_analyze.py; suite rc 1)
+killed   A3-summary-default (a3r16_analyze.py; suite rc 1)
+killed   A3-summary-off (a3r16_analyze.py; suite rc 1)
+killed   A-close-ignores-rtol (a3r16_analyze.py; suite rc 1)
 killed   A-pycache (a3r16_analyze.py; suite rc 1)
 killed   A-assess (a3r16_analyze.py; suite rc 1)
 killed   A-central (a3r16_analyze.py; suite rc 1)
@@ -33,4 +39,4 @@ killed   A-out-exists (a3r16_analyze.py; suite rc 1)
 killed   F-pin (pseudo-data-fdstab/fdstab_r16.py; suite rc 1)
 killed   F-label (pseudo-data-fdstab/fdstab_r16.py; suite rc 1)
 package files unchanged: True
-MUTANTS: 33 of 33 killed
+MUTANTS: 39 of 39 killed

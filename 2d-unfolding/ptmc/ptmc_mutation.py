@@ -35,6 +35,29 @@ S = "test_ptmc_score.py"
 LT = "launch/test_launch.py"
 HR, HS = "HARNESS:harness_remote.sh", "HARNESS:harness_sbatch.sh"
 HL = "LOCAL:harness_launch.sh"  # the Mac launcher's own harness (stubs on PATH; macOS shasum)
+# RP_REPS_CLAIM_FIRST: the recheck claim back before the activation (claim-then-activate spent the claim at M)
+_ACT = (
+    "# conda's activate.d scripts read unset variables (pilot attempt 1, job 62150363: ADDR2LINE), so nounset is lifted\n"
+    "# around the hook and the activation only; each status is kept and checked once it is restored.\n"
+    "# This runs before the recheck claim, so a failed activation cannot spend it (PTMC-REPILOT-DESIGN.md section 2a)\n"
+    "set +u\n"
+    "hook=$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook); hr=$?; er=1; ar=1\n"
+    'if [ "$hr" = 0 ]; then eval "$hook"; er=$?; fi\n'
+    'if [ "$er" = 0 ]; then conda activate "$HOME/.conda/envs/root_6_28"; ar=$?; fi\n'
+    "set -u\n"
+    '[ "$hr" = 0 ] || refuse "the conda hook failed"\n'
+    '[ "$er" = 0 ] || refuse "the conda hook did not evaluate"\n'
+    '[ "$ar" = 0 ] || refuse "conda activate"\n'
+    'want=$(readlink -f "$HOME/.conda/envs/root_6_28") && got=$(readlink -f "${CONDA_PREFIX:-/nonexistent}") \\\n'
+    '  && [ -n "$want" ] && [ "$got" = "$want" ] || refuse "conda activate did not set CONDA_PREFIX to root_6_28"\n')
+_CLAIM = (
+    "# one allocation per recheck (confirm-3 B1): this job claims it exclusively (noclobber is O_EXCL) before any lane starts\n"
+    "CLAIM=$R/replicas-check/recheck.claim\n"
+    "if ! ( set -C; printf '%s\\n' \"${SLURM_JOB_ID:-}\" > \"$CLAIM\" ) 2>/dev/null; then\n"
+    '  held=$(cat "$CLAIM") || refuse "the recheck claim exists and cannot be read"\n'
+    '  [ "$held" = "${SLURM_JOB_ID:-}" ] || refuse "the recheck is claimed by job \'$held\'; this is job ${SLURM_JOB_ID:-}"\n'
+    "fi\n")
+REPS_ORDER_OLD, REPS_ORDER_NEW = _ACT + _CLAIM, _CLAIM + _ACT
 MUTANTS = [
     # ptmc_lib.py (the pure tests, and the scorer's through it)
     ("LIB_SIG_OFFSET", "ptmc_lib.py", "SIG_OFFSET, BKG_OFFSET = 0, 10_000_000, 20_000_000",
@@ -183,7 +206,7 @@ MUTANTS = [
     # the pilot's post: the stale anchors, re-anchored
     ("PP_FLOOR", "launch/ptmc_pilot_post.py", '600 * limit_min >= 11 * runtime', '600 * limit_min >= 10 * runtime',
      LT, "PilotPost"),
-    ("PP_CAP_PER_NODE", "launch/ptmc_pilot_post.py", "(CAP_S - pilot_ns) // (NODES * 60))", "(CAP_S - pilot_ns) // 60)",
+    ("PP_CAP_PER_NODE", "launch/ptmc_pilot_post.py", "(CAP_S - charged_ns) // (NODES * 60))", "(CAP_S - charged_ns) // 60)",
      LT, "PilotPost"),
     ("PP_STOP_AT", "launch/ptmc_pilot_post.py", "CAP_S, STOP_S = 45000, 41400", "CAP_S, STOP_S = 45000, 43200",
      LT, "PilotPost"),
@@ -387,8 +410,8 @@ MUTANTS = [
     ("SH_POST_CLAIM", "launch/ptmc_remote.sh", '[ "$cl" = "$jr" ] || stop', "true || stop", HR, None),
     ("SH_POST_REPS_COUNT", "launch/ptmc_remote.sh", '[ "$nr" = 1 ] && printf', '[ "$nr" -ge 1 ] && printf', HR, None),
     ("SH_LIB_SHA_ARG", "launch/ptmc_remote.sh",
-     '--rows "$R/stage/oofvc_rows.npz" --lib-sha "$LIB_SHA" --out "$R/pilot-post"',
-     '--rows "$R/stage/oofvc_rows.npz" --lib-sha 0 --out "$R/pilot-post"', HR, None),
+     '--rows "$R/stage/oofvc_rows.npz" --lib-sha "$LIB_SHA" --prior-node-s "$prior" \\\n    --out "$R/pilot-post"',
+     '--rows "$R/stage/oofvc_rows.npz" --lib-sha 0 --prior-node-s "$prior" \\\n    --out "$R/pilot-post"', HR, None),
     ("RUN_CONFIG_BYTES", "ptmc_run.py", '"config_sha256": cfg_sha}', '"config_sha256": sha256(C.CONFIG)}', T, "Runner"),
     ("PP_PIN_KEYS", "launch/ptmc_pilot_post.py", 'set(rec["before"]) == RUNNER_PIN_KEYS', 'bool(rec["before"])',
      LT, "PilotPost"),
@@ -397,6 +420,75 @@ MUTANTS = [
     ("PP_LIB_SHA", "launch/ptmc_pilot_post.py", 'ok = ok and meta.get("unfolder") == lib_sha', "ok = ok", LT, "PilotPost"),
     ("SC_OWN_MAKE_TREE", "ptmc_score.py", 'OWN_FILES = ("ptmc_lib.py", "ptmc_score.py", "ptmc_run.py", "make_tree.sh")',
      'OWN_FILES = ("ptmc_lib.py", "ptmc_score.py", "ptmc_run.py")', S, "make_tree_is"),
+    # the re-pilot (PTMC-REPILOT-DESIGN.md, option B; Joseph 2026-11-29): the activation under set +u, the login-node
+    # activation check before each claim, retool (claim-first, idempotent) and attempt 1's charge
+    ("RP_SETU_REMOTE", "launch/ptmc_remote.sh", '  set +u\n  hook=$("$CONDA_HOOK" shell.bash hook)', '  hook=$("$CONDA_HOOK" shell.bash hook)',
+     HR, None),
+    ("RP_RESTORE_U_REMOTE", "launch/ptmc_remote.sh", '  set -u\n  [ "$hr" = 0 ] && [ "$er" = 0 ] && [ "$ar" = 0 ]',
+     '  [ "$hr" = 0 ] && [ "$er" = 0 ] && [ "$ar" = 0 ]', HR, None),
+    ("RP_PREFIX_REMOTE", "launch/ptmc_remote.sh", '[ "$got" = "$want" ] || stop "conda activate did not set',
+     'true || stop "conda activate did not set', HR, None),
+    ("RP_PRECHECK_PILOT", "launch/ptmc_remote.sh", '  activation_check\n  claim pilot\n', '  claim pilot\n', HR, None),
+    ("RP_PRECHECK_POSTPILOT", "launch/ptmc_remote.sh", '  activation_check\n  claim post-pilot\n', '  claim post-pilot\n', HR, None),
+    ("RP_PRECHECK_REPLICAS", "launch/ptmc_remote.sh", '  activation_check\n  claim replicas\n', '  claim replicas\n', HR, None),
+    ("RP_PRECHECK_POST", "launch/ptmc_remote.sh", '  activation_check\n  claim post\n', '  claim post\n', HR, None),
+    ("RP_STRAY_FIND", "launch/ptmc_remote.sh", '[ -z "$stray" ] || stop', 'true || stop', HR, None),
+    ("RP_RETOOL_CLAIM_EXISTS", "launch/ptmc_remote.sh", '[ ! -e "$R/claims/retool" ] || stop "retool has run',
+     'true || stop "retool has run', HR, None),
+    ("RP_RETOOL_ARCHIVED", "launch/ptmc_remote.sh",
+     '[ ! -e "$R/logs/pilot-attempt1.jobid" ] && [ ! -e "$R/claims/pilot-attempt1" ] || stop', 'true || stop', HR, None),
+    ("RP_RETOOL_NOPILOT", "launch/ptmc_remote.sh", '[ -e "$R/logs/pilot.jobid" ] && [ -d "$R/claims/pilot" ] || stop',
+     'true || stop', HR, None),
+    ("RP_RETOOL_STATE", "launch/ptmc_remote.sh", "if (s[1] ~ /^(FAILED|CANCELLED|", "if (s[1] ~ /^(COMPLETED|FAILED|CANCELLED|",
+     HR, None),
+    ("RP_RETOOL_NODES", "launch/ptmc_remote.sh", '$2 == "ptmc_pilot" && $5 == 2 {split($3', '$2 == "ptmc_pilot" {split($3', HR, None),
+    ("RP_RETOOL_ONE_ROW", "launch/ptmc_remote.sh", "END {exit !(c == 1 && NR == 1)}", "END {exit !(c >= 1)}", HR, None),
+    ("RP_RETOOL_PIN", "launch/ptmc_remote.sh", '[ "$j1" = "$ATTEMPT1_JOB" ] || stop "logs/pilot.jobid is',
+     'true || stop "logs/pilot.jobid is', HR, None),
+    ("RP_RETOOL_POST_STATE", "launch/ptmc_remote.sh",
+     '[ ! -e "$R/units" ] && [ ! -e "$R/pilot-post" ] && [ ! -e "$R/claims/post-pilot" ] || stop', 'true || stop', HR, None),
+    ("RP_RETOOL_FENCE", "launch/ptmc_remote.sh", '  fence_check "before retool"\n', '', HR, None),
+    ("RP_RETOOL_NO_PTMC", "launch/ptmc_remote.sh", '  no_ptmc_job\n  fence_check "before retool"', '  fence_check "before retool"',
+     HR, None),
+    ("RP_RETOOL_NO_CLAIM", "launch/ptmc_remote.sh", '  claim retool\n', '', HR, None),
+    ("RP_RETOOL_VERIFY", "launch/ptmc_remote.sh", '  tool_ok; deploy_ok; stage_ok\n  echo "tool at $TOOLC',
+     '  echo "tool at $TOOLC', HR, None),
+    ("RP_RETOOL_ACTIVATION", "launch/ptmc_remote.sh", '  activation_check "$R/logs/retool"\n', '', HR, None),
+    ("RP_PILOT_RETOOL_DONE", "launch/ptmc_remote.sh", '[ -e "$R/logs/retool/done" ] || stop', 'true || stop', HR, None),
+    ("RP_PRIOR_POSTPILOT", "launch/ptmc_remote.sh", '--prior-node-s "$prior" \\\n    --out "$R/pilot-post"',
+     '--prior-node-s 0 \\\n    --out "$R/pilot-post"', HR, None),
+    ("RP_PRIOR_REPLICAS", "launch/ptmc_remote.sh", '--prior-node-s "$prior" \\\n    --out "$R/replicas-check"',
+     '--prior-node-s 0 \\\n    --out "$R/replicas-check"', HR, None),
+    ("RP_PRIOR_NODES", "launch/ptmc_remote.sh", "{c++; ns = $4 * $5}", "{c++; ns = $4}", HR, None),
+    ("RP_POST_ATTEMPT1", "launch/ptmc_remote.sh", 'jobs="pilot-attempt1 pilot replicas"; na=3', 'jobs="pilot replicas"; na=2',
+     HR, None),
+    ("RP_SETU_PILOT", "launch/pilot.sbatch", "set +u\nhook=$(", "hook=$(", HS, None),
+    ("RP_RESTORE_U_PILOT", "launch/pilot.sbatch", 'set -u\n[ "$hr" = 0 ] || refuse', '[ "$hr" = 0 ] || refuse', HS, None),
+    ("RP_PREFIX_PILOT", "launch/pilot.sbatch", '[ "$got" = "$want" ] || refuse', 'true || refuse', HS, None),
+    ("RP_SETU_REPS", "launch/replicas.sbatch", "set +u\nhook=$(", "hook=$(", HS, None),
+    ("RP_RESTORE_U_REPS", "launch/replicas.sbatch", 'set -u\n[ "$hr" = 0 ] || refuse', '[ "$hr" = 0 ] || refuse', HS, None),
+    ("RP_PREFIX_REPS", "launch/replicas.sbatch", '[ "$got" = "$want" ] || refuse', 'true || refuse', HS, None),
+    ("RP_REPS_CLAIM_FIRST", "launch/replicas.sbatch", REPS_ORDER_OLD, REPS_ORDER_NEW, HS, None),
+    ("PP_PRIOR_CAP", "launch/ptmc_pilot_post.py", "(CAP_S - charged_ns) // (NODES * 60))", "(CAP_S - pilot_ns) // (NODES * 60))",
+     LT, "PilotPost"),
+    ("PP_PRIOR_PROJECTION", "launch/ptmc_pilot_post.py", "projection_ns = charged_ns + NODES * runtime",
+     "projection_ns = pilot_ns + NODES * runtime", LT, "PilotPost"),
+    ("PP_PRIOR_ARG", "launch/ptmc_pilot_post.py", "a.lib_sha, int(a.prior_node_s))", "a.lib_sha, 0)", LT, "PilotPost"),
+    ("PP_PRIOR_CANONICAL", "launch/ptmc_pilot_post.py",
+     "if not (a.prior_node_s.isdigit() and a.prior_node_s == str(int(a.prior_node_s))):", "if False:", LT, "PilotPost"),
+    ("PP_PRIOR_DECIDE_TYPE", "launch/ptmc_pilot_post.py",
+     "if not (isinstance(prior_ns, int) and not isinstance(prior_ns, bool) and prior_ns >= 0):", "if False:", LT, "PilotPost"),
+    ("RP_ATTEMPT1_PIN_VALUE", "launch/ptmc_remote.sh", "ATTEMPT1_JOB=62150363  #", "ATTEMPT1_JOB=62150364  #", LT, "Attempt1Pin"),
+    # after the independent read (Grok, 2026-11-29): the sleep's status and role, readlink on both sides, the subshell
+    ("RP_SLEEP_STATUS", "launch/ptmc_remote.sh", '  sleep 1 || stop "the activation check\'s sleep"\n', "  sleep 1\n", HR, None),
+    ("RP_SLEEP_DELETED", "launch/ptmc_remote.sh", '  sleep 1 || stop "the activation check\'s sleep"\n', "", HR, None),
+    ("RP_READLINK_REMOTE", "launch/ptmc_remote.sh", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
+     'want="$HOME/.conda/envs/root_6_28"', HR, None),
+    ("RP_READLINK_PILOT", "launch/pilot.sbatch", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
+     'want="$HOME/.conda/envs/root_6_28"', HS, None),
+    ("RP_READLINK_REPS", "launch/replicas.sbatch", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
+     'want="$HOME/.conda/envs/root_6_28"', HS, None),
+    ("RP_SUBSHELL_PARENT", "launch/ptmc_remote.sh", "  out=$(activate && {", "  activate\n  out=$(activate && {", HR, None),
 ]
 
 

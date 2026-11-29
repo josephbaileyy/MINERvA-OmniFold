@@ -7,15 +7,17 @@
   C-SUPPORT table must be complete and printed.
 
 All arithmetic is in integer seconds and node-seconds (codex r1 #5).
-- Projection: pilot_ns + 5 x (10 t_R + o) <= 11.5 x 3600 node-seconds.
-- L (minutes) = min(floor((1.5 x 10 t_R + o) / 60), (12.5 x 3600 - pilot_ns) // (5 x 60)).
+- prior_ns: node-seconds already charged by an earlier pilot attempt (PTMC-REPILOT-DESIGN.md section 4: attempt 1,
+  archived by retool; from its sacct, passed as --prior-node-s; 0 if none). The cap counts pilot and retries.
+- Projection: prior_ns + pilot_ns + 5 x (10 t_R + o) <= 11.5 x 3600 node-seconds.
+- L (minutes) = min(floor((1.5 x 10 t_R + o) / 60), (12.5 x 3600 - prior_ns - pilot_ns) // (5 x 60)).
 - The floor: 60 L >= 1.1 x (10 t_R + o), checked as 600 L >= 11 (10 t_R + o).
 
 Writes decision.json always, and PROCEED plus time_limit_minutes only if every rule passes. Exit 0 = PROCEED,
 6 = STOP, 2 = refused.
 
   python3 ptmc_pilot_post.py --sacct SACCT.txt --jobid N --units UNITS_DIR --rows ROWS.npz --out DIR
-          [--recheck DECISION.json]   (the replicas' submit: recompute and require the same L)
+          [--prior-node-s NS] [--recheck DECISION.json]   (the replicas' submit: recompute and require the same L)
 """
 from __future__ import annotations
 
@@ -145,8 +147,10 @@ def pilot_cross_unit(units: Path, rows: Path) -> dict:
     return out
 
 
-def decide(job: dict, steps: dict, units: Path, rows: Path, lib_sha: str) -> dict:
-    d = {"job": job, "steps": steps, "rules": {}}
+def decide(job: dict, steps: dict, units: Path, rows: Path, lib_sha: str, prior_ns: int = 0) -> dict:
+    if not (isinstance(prior_ns, int) and not isinstance(prior_ns, bool) and prior_ns >= 0):
+        raise ValueError(f"the prior charge {prior_ns!r} is not a non-negative integer")
+    d = {"job": job, "steps": steps, "rules": {}, "prior_node_s": prior_ns}
     r = d["rules"]
     r["job_completed"] = (job["name"] == "ptmc_pilot" and job["state"] == "COMPLETED" and job["exit"] == "0:0"
                           and job["nodes"] == PILOT_NODES and job["elapsed"] > 0)
@@ -170,18 +174,19 @@ def decide(job: dict, steps: dict, units: Path, rows: Path, lib_sha: str) -> dic
     t_r = steps["p_R_b1"]["elapsed"]
     o = job["elapsed"] - max(s["elapsed"] for s in steps.values())
     pilot_ns = job["elapsed"] * job["nodes"]
+    charged_ns = prior_ns + pilot_ns
     runtime = PER_LANE * t_r + o
-    projection_ns = pilot_ns + NODES * runtime
-    limit_min = min((15 * t_r + o) // 60, (CAP_S - pilot_ns) // (NODES * 60))
+    projection_ns = charged_ns + NODES * runtime
+    limit_min = min((15 * t_r + o) // 60, (CAP_S - charged_ns) // (NODES * 60))
     d.update(t_R_s=t_r, o_s=o, pilot_node_s=pilot_ns, pilot_node_h=pilot_ns / 3600, runtime_s=runtime,
              projection_node_s=projection_ns, projection_node_h=projection_ns / 3600,
-             cap_left_node_s=CAP_S - pilot_ns, time_limit_minutes=int(limit_min),
+             charged_node_s=charged_ns, cap_left_node_s=CAP_S - charged_ns, time_limit_minutes=int(limit_min),
              reservation_node_s=NODES * 60 * int(limit_min))
     r["o_nonnegative"] = o >= 0
     r["projection_within_11.5"] = projection_ns <= STOP_S
     r["limit_positive"] = limit_min >= 1
     r["limit_covers_1.1x_runtime"] = 600 * limit_min >= 11 * runtime
-    r["reservation_within_cap_left"] = NODES * 60 * limit_min <= CAP_S - pilot_ns
+    r["reservation_within_cap_left"] = NODES * 60 * limit_min <= CAP_S - charged_ns
     d["verdict"] = "PROCEED" if all(r.values()) else "STOP"
     return d
 
@@ -194,17 +199,21 @@ def main(argv=None) -> int:
     ap.add_argument("--rows", type=Path, required=True)
     ap.add_argument("--lib-sha", required=True, help="the bound libRooUnfold.so digest (ptmc_remote.sh's LIB_SHA)")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--prior-node-s", default="0", help="an earlier pilot attempt's charge, from its sacct (default 0)")
     ap.add_argument("--recheck", type=Path, default=None)
     a = ap.parse_args(argv)
     if not a.jobid.isdigit():
         print("refusing: the job id is not numeric", file=sys.stderr)
+        return 2
+    if not (a.prior_node_s.isdigit() and a.prior_node_s == str(int(a.prior_node_s))):
+        print("refusing: the prior charge is not a canonical non-negative integer", file=sys.stderr)
         return 2
     if a.recheck is None and ((a.out / "PROCEED").exists() or (a.out / "decision.json").exists()):
         print("refusing: a decision exists", file=sys.stderr)
         return 2
     try:
         job, steps = parse_sacct(a.sacct.read_text(), a.jobid)
-        d = decide(job, steps, a.units, a.rows, a.lib_sha)
+        d = decide(job, steps, a.units, a.rows, a.lib_sha, int(a.prior_node_s))
     except Exception as e:  # a STOP, never a pass
         d = {"verdict": "STOP", "why": f"{type(e).__name__}: {e}"}
     if a.recheck is not None:  # the replicas' submit: the same PROCEED and the same L, or nothing is submitted
