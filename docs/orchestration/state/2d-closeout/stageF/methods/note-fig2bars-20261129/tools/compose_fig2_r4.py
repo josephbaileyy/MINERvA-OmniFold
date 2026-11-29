@@ -226,15 +226,12 @@ def ymax(ax):
 
 
 def off_canvas(fig, rend):
-    """(string, rounded extent) of each drawn text that is partly outside the canvas."""
+    """(string, rounded extent) of each DRAWN text (r3's filter: tick labels only if drawn) partly outside the
+    canvas."""
     W, H = fig.bbox.width, fig.bbox.height
-    out = []
-    for t in fig.findobj(Text):
-        if t.get_visible() and t.get_text():
-            b = t.get_window_extent(rend)
-            if b.x0 < 0 or b.y0 < 0 or b.x1 > W or b.y1 > H:
-                out.append((t.get_text(), tuple(round(v, 6) for v in b.bounds)))
-    return out
+    bbs, _ = texts_and_overlaps(fig, fig.axes[0], rend)
+    return [(t.get_text(), tuple(round(v, 6) for v in b.bounds)) for t, b in bbs
+            if b.x0 < 0 or b.y0 < 0 or b.x1 > W or b.y1 > H]
 
 
 def split_caps(caps):
