@@ -1,20 +1,41 @@
-# A3R16: the A3 rounding probe on the 16 reported cells, on data (package; fetched, analysis refused at C-A3)
+# A3R16: the A3 rounding probe on the 16 reported cells, on data (RUN 2026-11-29; V1 FAIL)
 
 **State (2026-11-29):**
-- **The fetch.** It ran once on the director's GO (14:24:20Z to 14:25:04Z, rc 0, 103 files, `fetch.tar` `3d8aae57…`).
-  The data is verified on the laptop, so the purge deadline (around 2026-12-03) no longer matters for it.
-- **The analysis.** It ran once from M and refused at C-A3: `total_integrated` reproduced the committed value to
-  1.58e-12 relative, against an RTOL of 1e-12. No record was written and no reading was computed. The output is in
-  `receipts/ca3-diag/run1-analyze-console.txt`.
-  <!-- absence-ok: this lane's own run state; the analysis refused before any reading, so none exists yet -->
-- **The diagnostic.** `receipts/ca3-diag/` (the director's GO) re-executed only C-A3's producer lines. The cause is
-  last-bit platform differences between x86 and arm64 (at most 1.95 eps in f), magnified by the jitter differences'
-  cancellation.
-- **[`A3R16-AMENDMENT-2.md`](A3R16-AMENDMENT-2.md)** (DRAFT until the director's addendum names its sha). It sets C-A3's
-  tolerance to `RTOL_A3 = 1e-10` and keeps C-CENTRAL at 1e-12. It changes `a3r16_analyze.py`, `test_a3r16.py` and
-  `mutants_a3r16.py`.
-- **Next.** The director's binding addendum, then **one** analysis rerun on the same data (no connect), then V1 by
-  AMENDMENT-1.
+- **The fetch.** It ran once on the director's GO (14:24:20Z to 14:25:04Z, rc 0, 103 files, `fetch.tar` `3d8aae57…`;
+  cov2d ack `ACK-COV2D-A3R16-20261129T142336Z`). See `receipts/run1/`.
+- **The first analysis.** It ran from M (`76c8e371`) and refused at C-A3: `total_integrated` matched to 1.58e-12
+  relative, against RTOL 1e-12. It wrote no record. The C-A3-only diagnostic in `receipts/ca3-diag/` found
+  last-bit platform differences between x86 and arm64.
+- **[`A3R16-AMENDMENT-2.md`](A3R16-AMENDMENT-2.md)** set C-A3's tolerance to `RTOL_A3 = 1e-10`. It was bound by
+  `A3R16-BINDING-1-ADDENDUM-2.md`: M2 = `575394b1`, `a3r16_analyze.py` `f3550596…`.
+- **The analysis rerun.** It ran once, from a clean detached checkout of M2, threads 1, on the same data: **A3R16 OK**.
+  All controls passed: C-A3 max rel diff 1.58e-12 at rtol 1e-10; C-CENTRAL 4.7e-16 at 1e-12. See `receipts/run2/`.
+- **V1 (AMENDMENT-1): FAIL.** `V1 FAIL 0.8019168896706329 1.432038677222899 R08`. The result is below.
+
+## Result (data; one draw: the max over two jitters)
+
+Record `receipts/run2/record.json`, sha256 `a210fc8bb6593fb984a4cb91a6644ba5fc7d731eba960a6c9393e6079b669f1d`.
+Per cell, the value is the max over the two jitters of |Δ|, then summarized over R00–R15:
+
+| reading | median | max | argmax |
+|---|---|---|---|
+| R2: \|Δ\| / σ_tot (reported total σ) | 0.019566890471167706 | 0.053665089872021995 | R08 |
+| R3: 100 \|Δ\| / f (% of the cell's cross section) | 0.187999957713973 | 0.35194325554760025 | R08 |
+| R4: \|Δ\| / σ_data (data-bootstrap SD, 100 boots) | 0.8019168896706329 | 1.432038677222899 | R08 |
+
+R4 per cell, R00 to R15: 0.4466, 0.8291, 0.6212, 0.9809, 0.3002, 0.8867, 0.2966, 0.9236, 1.432, 0.9002, 0.8868,
+0.3181, 1.316, 0.7747, 0.4232, 0.1833.
+
+**V1.** V1 is A3's two rounding tolerances on R4: PASS iff the median is ≤ 0.3 and the max is ≤ 1.0. It **fails both
+parts**. The line is in `receipts/run2/V1.txt`, from the command in `receipts/run2/V1-command.txt`, which was taken
+by grep from AMENDMENT-1 §1 at M2.
+- V1 does not include A3's seed and permutation sub-criterion.
+- It authorizes no note wording. The note's sentence about the sixteen cells changes only by Joseph's wording.
+- The readings are descriptive, and R2 and R3 carry no bar.
+
+**Pseudo-data, beside it and labeled (not data).** `pseudo-data-fdstab/fdstab_r16.json` (`5959ef66…`, `"pseudo_data":
+true`) gives the rounding SD over 52 jitters on a GiBUU-like pseudo-experiment: median 0.0036 and max 0.0075 of the
+total σ. That is an SD, not A3's max-of-two shift, and it is on pseudo-data. See the section at the end.
 
 **Authority:** Joseph's direct yes, via the director, 2026-11-28, to building it. The connect waits for its own GO.
 
@@ -129,4 +150,4 @@ Its output is byte-identical to the pricing computation of 2026-11-28:
 - It is on pseudo-data, not data.
 - For scale, on s5e's 153 functionals FD-STAB's control gave a mean median of 0.759 and a mean max of 6.83, against
   data's 0.78 and 2.58 (the record's `data_sigma_equivalent_factor` is 1.569).
-- It does not replace the data reading that this package will make.
+- It does not replace the data reading this package made (Result, above).
