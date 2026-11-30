@@ -621,7 +621,9 @@ install_current_fig fived16_genresidual.pdf                 4400bd70a3454b23d28e
 # 9f1004b7 with no line here, so this script put the three-column 846be3bd back), from that pass's own command
 # (tools/run_ptslices.sh), with TrueType fonts.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs"
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pt.pdf (8f3c7445e7adcfb8...), Fig. 2 with covariance bars and the legend strip (note-fig2bars-20261129)
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            711e2e439f0ca8e753819ba3ee23436c7f7b4b8ad9a44606898b876d02df412f
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pz.pdf (bc2a3230b63b8e6f...), Fig. 2 with covariance bars, log p∥ and the legend strip (note-fig2bars-20261129)
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            44c6ee4e61a1455212dca13effea56578ffa4241c80abf17960d34ff9e4e0aac
 # layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_pull_full.pdf (d8ad96d2621d8a33...), the label audit (note-figlabels-20261129)
 install_current_fig MEFHC_5iter_pull_full.pdf               2625646d5392a84830b51a4964c7dc0f89df17cd3c3ccc36c2da752e9faaf5a7
@@ -709,6 +711,17 @@ install_current_fig fd_g_fig_modes.pdf                  6bd800cb0f34e8980edc3de7
 # note-fig12-logpz-20261129/README.md (tools/run_fig12.sh, tools/checks_fig12.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/figs"
 install_current_fig negweight_ratio_2d.pdf                   612376f80a1a2de2a110b9fefedfee42c027459c361a8edb73fc38f3bbf1cf3f
+
+# 2026-11-29 (Fig. 2, fig:xsec; Joseph's option (A) with plain ratio panels, then option (ii), via the director): the
+# upper panels' bars are V(2D)'s projected sigma (this work) and the published TotalCovariance's (MINERvA), the two
+# series side by side; p∥ on a log axis with Fig. 19's range and ticks; codex-school2's sizing; no legend in the axes:
+# the legend is its own file, MEFHC_5iter_xsec_proj_legend.pdf, a 2x2 strip on a \textwidth page that the note sets at
+# width=\textwidth above the two panels. Every marker, step and ratio point is unchanged. Record:
+# note-fig2bars-20261129/README.md (tools/run_fig2.sh, tools/compose_fig2_r4.py, tools/checks_fig2.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/figs"
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8f3c7445e7adcfb881c8dc4d8e69144f3e0c1d0eb164d058f81db5d85d07badd
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            bc2a3230b63b8e6f07ef81243fb2641a4321c7376e0f228268ab08113d16775a
+install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        81b874b65e3c98a8d710f0d01d64dc3d3e802e75c75133a4c3135b02faba37ce
 
 echo
 echo "== paper-only vector crops =="

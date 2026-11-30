@@ -1,0 +1,2 @@
+# fig2 arm 1 (2026-11-29T21:02:01Z): W=0b3c57f26575eb531928b347fa36fac963eb5485 X=/Users/josephbailey/local-research/wt-fig2bars/docs/orchestration/state/ibu-chi2-20261123/tier1/units/e/er.root C=/Users/josephbailey/local-research/wt-fig2bars/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/tools/compose_fig2_r4.py
+fig2 arm 1 rc=0

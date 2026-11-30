@@ -1,0 +1,20 @@
+Receipt-binding inventory delta from docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/runs/r4.json
+(Fig. 2's covariance bars and log p∥, 2026-11-29; the director's ruling, option (a), as in PRs #1008/#1009).
+
+receipt_inventory() rows on the branch (merge d8d0a7735 plus the staged install), with and without that record
+(docs/orchestration/verify_hash_bindings.py's own collect(), tracked_paths() and receipt_inventory(), over
+docs/**/*.json and nd-unfolding/**/*.json), run before the constant moved:
+  without: 180 rows, sha256 04ee3c68444caa1248bdd49ada8fae480203a9c5b2b89fae2f98d4357d9739c6 (constant 180 / 04ee3c68)
+  with:    181 rows, sha256 4231194a5802d656fbb9364a89e8868836c6060767842261dba721f22f45f0f9
+  ADDED   docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/tools/compose_fig18.py 63a9dee061dd893ac1d78ae86191890a1199f61f382bd710d7e5395ac60db009
+The one row is r4.json's figures.MEFHC_5iter_xsec_proj_pz.presentation.x_axis {"from": <that path>,
+"from_sha256": 63a9dee0…}: the file compose_fig2_r4.py read Fig. 19's log range and ticks from (equal to the file at
+HEAD). Nothing was removed or repointed. The record is r4's own output, committed byte for byte (sha256 c3471708…), so
+its keys were not renamed. The binding is meant: a later edit to Fig. 19's tick source surfaces here.
+
+After the bump (RECEIPT_BINDING_COUNT 180 -> 181, RECEIPT_BINDING_SHA256 04ee3c68 -> 4231194a):
+  unflipped: verify_hash_bindings.py rc 0, "ALL BINDINGS INTACT".
+Power test: the pin's final hex digit flipped (9 -> 8) in r4.json in place, then restored from a saved copy and
+cmp-verified (sha256 c34717082e2f510d09394d4a7d1e572548a9afaee13cdf8e7c14c2d7b11dc5c8):
+  flipped: rc 1, "*** RECEIPT BINDING INVENTORY CHANGED ***", "MISMATCH docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/tools/compose_fig18.py", "*** BINDINGS BROKEN ***" (restored, cmp OK)
+  restored: rc 0, "ALL BINDINGS INTACT".
