@@ -1,0 +1,12 @@
+Read-only. Read ONLY the files inside ./inputs in this directory; open nothing outside it; write nothing except your answer to stdout. You are advising a physicist (Joseph) on one design decision in a neutrino cross-section analysis. Read ONLY the two files in ./inputs: SCOPING.md (the agreed plan for a v2 "bias term" added to a sixteen-cell 5D OmniFold result's covariance) and FDBIAS-DECLARATION.md (the draft declaration, rev 0). Focus on section 4.1 of the declaration: which generator families to use for the REQUIRED validation step V3, which must test the new bias term on generator families never used in building it.
+
+The constraint: the only GENIE v3_04_00 tunes never used by the 5D build are G18_02a_00_000 and G21_11a_00_000, and both are the sealed, never-read blind validation truths of a separate campaign (COVFIX, a 2D bias block) that will not read them until late December at the earliest. The paper is to go to arXiv in about 2 weeks.
+
+Options in the declaration: (A) wait and reuse COVFIX's tunes after COVFIX's blind read; (B) use other generator families now (a NuWro or GiBUU configuration different from those in the build set, or another GENIE version), after an availability probe; (C) use COVFIX's tunes now (spends COVFIX's blind test; not recommended).
+
+Please answer:
+1. Which option (or combination) is scientifically best, and why? Consider independence from the build families (the build already includes NuWro, GiBUU, GENIE CV/MEC tunes and the MINERvA tune), what a referee would accept as a "fresh family" test, and the cost of spending COVFIX's blind truths.
+2. For option B, what specific kinds of generator variations would make a meaningful, sufficiently different held-out test (for example different nuclear model, different 2p2h model, different FSI, different generator), and which would be too close to the build families to count?
+3. Are the proposed V3 pass criteria in section 4.2 sound? Is anything missing or too lax or too strict, including the "no broad inflation" thresholds?
+4. Anything else in the declaration that you would change before it is committed.
+You may also propose an alternative validation design if you think there is a better one. Be concrete and concise; cite section numbers.
