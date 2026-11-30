@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-11-30T07:07:09Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 1272022cd3a3d995d8d172cdd8fc8e98ccaecc757b8dde9c782c1291023f222e  cov2d_condb_guard.sh
-# sha256 f742410921b4d8f1874388e2fcffd4837813ff9d2939221dd52d58b149eabe6f  test_cov2d_condb_guard.sh
-# sha256 7423cfd8d40ec302cb88a51ea66e5ce3b546288c6b887351b456997287e7db86  mutate_cov2d_condb_guard.py
+# run: 2026-11-30T16:52:34Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 829152689153991d8bb1cbb4181465d796a955943a009a9d2e291230cceadff6  cov2d_condb_guard.sh
+# sha256 91244003921f01e8fd385218d46cc194967ccecf7065ff3da4ed8762198207b4  test_cov2d_condb_guard.sh
+# sha256 a6836fe177e10970f4d0acefbc6c71b50821dbabfd43d0e132d84c0e6298c221  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -95,7 +95,12 @@ ok   manifest_unpinned_ended (exit 0)
 ok   manifest_empty_jobid (exit 3)
 ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
 ok   empty_jobid_ended (exit 3)
-ok   EXEMPT_JOBID is one line, value '' (empty or digits)
+ok   committed_exempt_running (exit 0)
+ok   committed_exempt_running prints 'sacct exempt: 62306686|ibucovf_manifest|RUNNING'
+ok   committed_exempt_running prints 'sacct exempt rows: 1'
+ok   committed_id_other_name (exit 3)
+ok   committed_name_other_id (exit 3)
+ok   EXEMPT_JOBID is one line, value '62306686'
 ok   EXEMPT_NAME is ibucovf_manifest
 ok   pinned copy made
 ok   exempt_running (exit 0)
@@ -131,8 +136,8 @@ ok   pin '-1': sacct not run
 ok   pin_malformed_'9x' (exit 3)
 ok   pin '9x': sacct not run
 ok   FAMILIES is the nine prefixes
-ok   start 2026-11-15T23:07:24 is 1209600s back (>= 172800)
-ok   start 2026-11-15T23:07:24 is at most 14 days back
+ok   start 2026-11-16T08:52:43 is 1209600s back (>= 172800)
+ok   start 2026-11-16T08:52:43 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
