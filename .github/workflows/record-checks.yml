@@ -13,8 +13,9 @@
 # base tip it was built on. A PR with merge conflicts has no merge commit and GitHub does not run this workflow.
 # On `workflow_dispatch`, HEAD is the dispatched branch tip and the base is the `base` input (default main).
 #
-# The checks are stdlib Python plus git, no LaTeX build, no secrets. One step installs one pinned package, pytest, for
-# the note checkers' fixture tests; nothing else uses the network after checkout.
+# The checks are stdlib Python plus git, no LaTeX build, no secrets. Two steps use the network after checkout, each
+# installing pinned packages: pytest for the note checkers' fixture tests, and numpy, scipy and scikit-learn for the
+# nd-unfolding repo-state ratchets near the end.
 name: record-checks
 
 on:
@@ -261,6 +262,40 @@ jobs:
       - name: "note: records citation pin, Q1-Q4 (check_note_records.py pin)"
         if: ${{ !cancelled() }}
         run: python3 docs/analysis-note/check_note_records.py pin docs/analysis-note
+
+      # --- nd-unfolding repo-state ratchets (the director's ratchet ticket, 2026-11-30) -----------------------------------
+      # Each holds a closed set of the tree EXACT: findings indexed, revision pins reviewed, LL5D's seed range unused
+      # elsewhere, preexec_fn callers, and the S1 launcher inventory. They ran nowhere, so five sat red on main for up to
+      # two months (#1550-#1553, #1556). numpy, scipy and scikit-learn are the versions the local passes used
+      # (scikit-learn for one PET bootstrap test in test_uq_remediation).
+      - name: Install numpy, scipy, scikit-learn (pinned) for the nd-unfolding ratchets
+        if: ${{ !cancelled() }}
+        run: python3 -m pip install --disable-pip-version-check --no-input "numpy==1.26.4" "scipy==1.15.2" "scikit-learn==1.6.1"
+
+      - name: "ratchets: hash bindings, findings index, revision pins (test_hash_bindings.py)"
+        if: ${{ !cancelled() }}
+        working-directory: nd-unfolding
+        run: python3 -m pytest -q -p no:cacheprovider tests/test_hash_bindings.py
+
+      # Run as a script under unittest (about 40 s); pytest takes several minutes on this file.
+      - name: "ratchets: LL5D, including the seed-range collision census (test_ll5d.py)"
+        if: ${{ !cancelled() }}
+        working-directory: nd-unfolding/tests
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python3 test_ll5d.py
+
+      - name: "ratchets: guarded run, including the preexec_fn census (test_mnv_guarded_run.py)"
+        if: ${{ !cancelled() }}
+        working-directory: nd-unfolding
+        run: python3 -m pytest -q -p no:cacheprovider tests/test_mnv_guarded_run.py
+
+      - name: "ratchets: UQ remediation, including the S1 launcher inventory (test_uq_remediation.py)"
+        if: ${{ !cancelled() }}
+        working-directory: nd-unfolding
+        run: python3 -m pytest -q -p no:cacheprovider tests/test_uq_remediation.py
 
       - name: The checks left the checkout clean
         if: ${{ !cancelled() }}
