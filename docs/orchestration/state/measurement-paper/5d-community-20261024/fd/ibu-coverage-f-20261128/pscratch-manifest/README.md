@@ -280,3 +280,7 @@ fourth found no blocker and no major.
   other exit-7 case stays a terminal STOP.
 - 2026-11-30T18:14:10Z–18:14:23Z: status connect 1, exit 7 with one `RUNNING` row (elapsed 4968 s). The director
   accepted it as a status receipt (`receipts/status-20261130T181410Z/`). The next try is on a later cert.
+- 2026-11-30T20:03:29Z–20:05:26Z: the fetch, exit 0, after job 62306686 COMPLETED (8246 s). This was the director's
+  exception: a second connect of the cert, allowed because the job was terminal per cov2d's guard. Every item is
+  ELIGIBLE with 0 problems, and the local re-check agrees. The receipt is `receipts/fetch-20261130T200328Z/`; the large
+  per-item files are pinned by digest and kept in two local copies, as listed in its `RECEIPT.md`.
