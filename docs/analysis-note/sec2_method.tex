@@ -12,11 +12,11 @@ MINERvA was a fine-grained scintillator detector in the NuMI beam at Fermilab, i
 
 \phantomsection
 \label{sec:evloop}
-The analyzed files span twelve run periods and contain $1.0574\times10^{21}$ protons on target (POT), compared with $1.061\times10^{21}$ POT in the published analysis. Our selection yields $4\,119\,797$ reconstructed data events. We use GENIE 2.12.6~\cite{Andreopoulos:2009rq} to generate the reference sample. We apply MINERvA Tune v1 as an event weight using the MINERvA Analysis Toolkit. Simulated events pass through the Geant4-based MINERvA detector simulation~\cite{GEANT4:2002zbu}. We apply the same reconstruction and selection to simulation and data. Simulated event weights include the scaling to the data exposure.
+The analyzed files span twelve run periods and contain $1.0574\times10^{21}$ protons on target (POT), compared with $1.061\times10^{21}$ POT in Ref.~\cite{MINERvA:2021owq}. Our selection yields $4\,119\,797$ reconstructed data events. We use GENIE 2.12.6~\cite{Andreopoulos:2009rq} to generate the reference sample. We apply MINERvA Tune v1 as an event weight using the MINERvA Analysis Toolkit. Simulated events pass through the Geant4-based MINERvA detector simulation~\cite{GEANT4:2002zbu}. We apply the same reconstruction and selection to simulation and data. Simulated event weights include the scaling to the data exposure.
 
 \phantomsection
 \label{sec:selection}
-The signal follows the published inclusive charged-current (CC) $\nu_\mu$ definition on hydrocarbon~\cite{MINERvA:2021owq}. The true vertex must lie within the central tracker fiducial volume, $5980<z<\SI{8422}{mm}$ and within an apothem of \SI{850}{mm}. This volume contains $3.2353\times10^{30}$ nucleons. The true muon must satisfy
+The signal follows the inclusive charged-current (CC) $\nu_\mu$ definition on hydrocarbon of Ref.~\cite{MINERvA:2021owq}. The true vertex must lie within the central tracker fiducial volume, $5980<z<\SI{8422}{mm}$ and within an apothem of \SI{850}{mm}. This volume contains $3.2353\times10^{30}$ nucleons. The true muon must satisfy
 \begin{equation}
   \theta_\mu<20^\circ,\quad
   1.5<p_\parallel<\SI{60}{GeV/c},\quad
@@ -124,7 +124,7 @@ The benchmark against MINERvA uses the two-dimensional (2D) muon kinematics $(p_
     \toprule
     Result or control & Learner and subtraction & Quantity or diagnostic \\
     \midrule
-    Muon benchmark (\estTwoD{}) & Seeded LightGBM, central seed 42, refined negative weights & Published muon grid for the central-value comparison. Our grid supplies the \lrval{q-ncells}-bin $\CrepTwoD$ (three $p_T$ edges differ by \SI{0.005}{GeV/c}, Sec.~\ref{sec:results-xsec}). \\
+    Muon benchmark (\estTwoD{}) & Seeded LightGBM, central seed 42, refined negative weights & Muon grid of Ref.~\cite{MINERvA:2021owq} for the central-value comparison. Our grid supplies the \lrval{q-ncells}-bin $\CrepTwoD$ (three $p_T$ edges differ by \SI{0.005}{GeV/c}, Sec.~\ref{sec:results-xsec}). \\
     Recoil extensions (\estMultiD{}) & Deterministic LightGBM, refined negative weights & 3D and 4D central values on fine grids. \ResSixteen{} on merged regions with reported covariance $\CrepFiveD$. \\
     \ResJoint{} & Variant of the \estMultiD{} with refined negative weights & Shrinkage-based quadratic distances on \jtNcells{} supported coarse cells (\jtNcellsGiBUU{} for GiBUU), Appendix~\ref{app:joint-generator-tests}. \\
     \midrule
@@ -132,7 +132,7 @@ The benchmark against MINERvA uses the two-dimensional (2D) muon kinematics $(p_
     % V_Z "not validated for statistical tests": appC_supplementary.tex:66 (sec:eavailw-adopted, "It did not meet the requirements for inference"); ISSUES.md:989. Search: configuration (a); (a) central value: LightGBM, seed 42 in 2D; (a) central-value estimator; configuration 1 (note, before register batch b5); LightGBM seed-42 matched CV (2D); LightGBM, 100 trees, 8 leaves, learning rate 0.1, --seed 42, purity subtraction; production 5D estimator (lgbm, five iterations, seed 42); purity baseline @ b447fb41798d
     \EstDetPurity{} & Deterministic LightGBM, binned purity weights & Background-subtraction bias and 5D statistical coverage. \\
     \EstLowCap{} & Deterministic LightGBM, refined negative weights using 100 trees and eight leaves for refinement & Background-subtraction bias and generator-sized available-energy change. \\
-    \EstExact{} & Scikit-learn gradient-boosted trees with exact splits, binned purity weights & 2D cross-check on our muon grid, the published $14\times16$ layout with three $p_T$ edges shifted by \SI{0.005}{GeV/c}. \\
+    \EstExact{} & Scikit-learn gradient-boosted trees with exact splits, binned purity weights & 2D cross-check on our muon grid, the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq} with three $p_T$ edges shifted by \SI{0.005}{GeV/c}. \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -150,7 +150,7 @@ Here $N_{\mathrm{nuc}}$ is the fiducial nucleon count and $N_{\mathrm{POT}}$ is 
 
 \phantomsection
 \label{sec:method-binning}
-The 2D result follows the published $14\times16$ layout of 205 reported muon bins, with the edges specified in Sec.~\ref{sec:muon-cross-section-comparison}~\cite{MINERvA:2021owq}. The remaining 19 cells lie in the high-$p_T$, low-$p_\parallel$ corner, with $p_T^{\mathrm{lo}}/p_\parallel^{\mathrm{hi}}\ge\tan20^\circ$. The higher-dimensional fine grids add seven $E_{\mathrm{avail}}$ bins, seven $q_3$ bins, and six $W$ bins, each with a wide final bin extending to 100 in its respective axis units. Appendix~\ref{app:reproducibility} gives the bin edges. A marginal cross section sums the bin integrals over the eliminated axes and divides by the retained bin widths when reported as a density. The wide bins contribute their full integrals to projections and totals.
+The 2D result follows the $14\times16$ layout of 205 reported muon bins, with the edges specified in Sec.~\ref{sec:muon-cross-section-comparison}~\cite{MINERvA:2021owq}. The remaining 19 cells lie in the high-$p_T$, low-$p_\parallel$ corner, with $p_T^{\mathrm{lo}}/p_\parallel^{\mathrm{hi}}\ge\tan20^\circ$. The higher-dimensional fine grids add seven $E_{\mathrm{avail}}$ bins, seven $q_3$ bins, and six $W$ bins, each with a wide final bin extending to 100 in its respective axis units. Appendix~\ref{app:reproducibility} gives the bin edges. A marginal cross section sums the bin integrals over the eliminated axes and divides by the retained bin widths when reported as a density. The wide bins contribute their full integrals to projections and totals.
 
 The 3D and 4D results are reported as central values only. The \resSixteen{} gives cell integrals in $\mathrm{cm}^2$ per nucleon (Sec.~\ref{sec:five-dimensional-reporting}).
 
