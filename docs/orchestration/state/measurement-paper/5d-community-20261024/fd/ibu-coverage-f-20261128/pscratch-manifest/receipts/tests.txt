@@ -1,0 +1,560 @@
+run 2026-11-30T10:45:12Z
+sources:
+ad368da50b336bfcf9c6764ade7d6f422e59f8b12ffc2c1b3b53ee85a8e05b3f  ibucovf_manifest_job.py
+6fa575811262ee96615b76559f07cc8330f67c153005414b2050a8f1d195c32a  ibucovf_manifest_check.py
+56ccc8026757a1a09818e73f7b79a458ba16b5b05a3ba0423be20e002b59a4e0  config.json
+bd497fe4d4680e77a578dd84dc09a1278fa73a18485da156fd4c1426e3f37623  ibucovf_manifest.template.sh
+a1c699b0e943c834f76e4e8aa692e2241e20f320260351e5a5d10905f658749d  ibucovf_manifest.sh
+d322ac7b8335a7b6ca19163897ec3238e68df9d3d8e4dbfddad19786d447610e  make_driver.py
+de76d35372f8f8817ad16fd53df1f1dcae2a64b00637ef202fabb6a5d950e10c  test_ibucovf_manifest.py
+3ec3eb8666065bdaa6ecbd236ecf0eadddf2a893e475fdaade4726aa1292a2b0  mutants_ibucovf_manifest.py
+
+test_a_failed_rewalk_is_walk_changed (__main__.Job.test_a_failed_rewalk_is_walk_changed) ... python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_a_link_replacing_a_file (__main__.Job.test_a_link_replacing_a_file) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=2 links=3 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5000
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_a_link_target_with_a_tab_refuses (__main__.Job.test_a_link_target_with_a_tab_refuses) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+ok
+test_a_manifest_behind_a_symlinked_ancestor_refuses (__main__.Job.test_a_manifest_behind_a_symlinked_ancestor_refuses) ... REFUSED: a link target holding a tab or newline: 'tablink'
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+ok
+test_a_path_in_both_lists (__main__.Job.test_a_path_in_both_lists) ... REFUSED: NotADirectoryError: [Errno 20] Not a directory: 'cfs-alias'
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_a_refusal_leaves_no_sums (__main__.Job.test_a_refusal_leaves_no_sums) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+pet-a INELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other); first problems: [('pet-a/two.txt', ['LIST_CONFLICT'])]
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+RECHECK AGREES: INELIGIBLE pet-a
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+ok
+test_an_escape_collision_cannot_hide_a_file (__main__.Job.test_an_escape_collision_cannot_hide_a_file) ... REFUSED: an escaped manifest line: '\\0000000000000000000000000000000000000000000000000000000000000000  pet-b/x'
+python 3.12.2
+ok
+test_cfs_copy_missing_a_file (__main__.Job.test_cfs_copy_missing_a_file) ... REFUSED: a name holding a tab, newline or backslash: 'foo\t'
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=2 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_copy_not_a_file (__main__.Job.test_cfs_copy_not_a_file) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=2 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_copy_wrong_size (__main__.Job.test_cfs_copy_wrong_size) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_directory_replaced_by_a_symlink (__main__.Job.test_cfs_directory_replaced_by_a_symlink) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=4 regular=3 links=2 dirs=2 other=0 cfs_regular=1 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_extra_file (__main__.Job.test_cfs_extra_file) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=4 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_link_missing_or_retargeted (__main__.Job.test_cfs_link_missing_or_retargeted) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_manifest_digest_must_be_committed (__main__.Job.test_cfs_manifest_digest_must_be_committed) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_cfs_same_length_rewrite (__main__.Job.test_cfs_same_length_rewrite) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_changed_after_open (__main__.Job.test_changed_after_open) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_changed_before_the_open (__main__.Job.test_changed_before_the_open) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_changed_during_the_read (__main__.Job.test_changed_during_the_read) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_committed_counts (__main__.Job.test_committed_counts) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_directory_replaced_between_listing_and_open (__main__.Job.test_directory_replaced_between_listing_and_open) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=9 regular=1 links=2 dirs=1 other=0 cfs_regular=3 unlisted_matched=0 bytes=4
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_empty_directories_on_either_side (__main__.Job.test_empty_directories_on_either_side) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=3 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_extra_and_missing_links (__main__.Job.test_extra_and_missing_links) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=2 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_extra_scratch_file (__main__.Job.test_extra_scratch_file) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=4 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5005
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_file_created_after_its_directory_was_listed (__main__.Job.test_file_created_after_its_directory_was_listed) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_files_are_opened_noatime_nofollow_readonly (__main__.Job.test_files_are_opened_noatime_nofollow_readonly) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_hash_difference (__main__.Job.test_hash_difference) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_identical_copy_is_eligible_with_counts (__main__.Job.test_identical_copy_is_eligible_with_counts) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_link_list_twin_differs (__main__.Job.test_link_list_twin_differs) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_link_target_differs (__main__.Job.test_link_target_differs) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_manifest_twin_differs (__main__.Job.test_manifest_twin_differs) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b INELIGIBLE problems=1 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_matches_a_real_sha256sum_listing (__main__.Job.test_matches_a_real_sha256sum_listing) ... RESULT pet-a=ELIGIBLE pet-b=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_missing_scratch_file (__main__.Job.test_missing_scratch_file) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=2 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5000
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_missing_scratch_item_is_a_read_error (__main__.Job.test_missing_scratch_item_is_a_read_error) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b INELIGIBLE problems=2 regular=0 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=0
+ok
+test_no_noatime_refuses (__main__.Job.test_no_noatime_refuses) ... RESULT pet-a=ELIGIBLE pet-b=INELIGIBLE
+python 3.12.2
+ok
+test_nothing_on_scratch_or_cfs_changes (__main__.Job.test_nothing_on_scratch_or_cfs_changes) ... /Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/scratch/pet-b/only.dat'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/scratch/pet-a/two.txt'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/scratch/pet-a/x/one.bin'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/scratch/pet-a/x/y/three'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/pet-b/only.dat'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-b.dst.sha256'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-b.src.sha256'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-b.src.links'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-b.dst.links'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-a.dst.links'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-a.src.links'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-a.src.sha256'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/_preserve/manifests/pet-a.dst.sha256'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/pet-a/two.txt'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/pet-a/x/one.bin'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:361: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvbjia_vz/cfs/pet-studies/pet-a/x/y/three'>
+  open(p, "rb").read() if stat.S_ISREG(st.st_mode) else os.readlink(p)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+REFUSED: O_NOATIME is not available on this host
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_other_file_type (__main__.Job.test_other_file_type) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=1 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_out_behind_a_symlinked_ancestor_refuses (__main__.Job.test_out_behind_a_symlinked_ancestor_refuses) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+ok
+test_out_must_be_empty (__main__.Job.test_out_must_be_empty) ... REFUSED: NotADirectoryError: [Errno 20] Not a directory: 'alias'
+python 3.12.2
+ok
+test_parse_links_refusals (__main__.Job.test_parse_links_refusals) ... ok
+test_parse_manifest_refusals (__main__.Job.test_parse_manifest_refusals) ... ok
+test_python_version_gate (__main__.Job.test_python_version_gate) ... REFUSED: OUT /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp9cspmmjq/o is not empty
+python 3.12.2
+ok
+test_scratch_manifest_equals_the_cfs_manifest_bytes (__main__.Job.test_scratch_manifest_equals_the_cfs_manifest_bytes) ... REFUSED: python 3.12.2 is below 99.0
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_special_names_refuse_the_job (__main__.Job.test_special_names_refuse_the_job) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+REFUSED: a name holding a tab, newline or backslash: 'x/ta\tb'
+python 3.12.2
+REFUSED: a name holding a tab, newline or backslash: 'x/nl\nb'
+python 3.12.2
+ok
+test_sums_written_last_and_complete (__main__.Job.test_sums_written_last_and_complete) ... REFUSED: a name holding a tab, newline or backslash: 'x/back\\slash'
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_symlinked_ancestor_is_a_read_error (__main__.Job.test_symlinked_ancestor_is_a_read_error) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=8 regular=0 links=0 dirs=0 other=0 cfs_regular=3 unlisted_matched=0 bytes=0
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_symlinked_item_is_a_read_error (__main__.Job.test_symlinked_item_is_a_read_error) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b INELIGIBLE problems=2 regular=0 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=0
+ok
+test_unreadable_file_is_a_problem (__main__.Job.test_unreadable_file_is_a_problem) ... RESULT pet-a=ELIGIBLE pet-b=INELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_usage (__main__.Job.test_usage) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+ok
+test_config_refusals (__main__.Config.test_config_refusals) ... ok
+test_the_bound_config_carries_the_committed_digests (__main__.Config.test_the_bound_config_carries_the_committed_digests) ... ok
+test_a_changed_in_directory_manifest (__main__.Sums.test_a_changed_in_directory_manifest) ... REFUSED: usage: ibucovf_manifest_job.py CONFIG OUT
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=1 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_a_link_on_scratch_is_a_problem (__main__.Sums.test_a_link_on_scratch_is_a_problem) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=1 regular=5 links=1 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_check_agrees_and_catches_a_forged_unlisted_row (__main__.Sums.test_check_agrees_and_catches_a_forged_unlisted_row) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_check_agrees_on_an_unlisted_difference (__main__.Sums.test_check_agrees_on_an_unlisted_difference) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+merged-x ELIGIBLE regular=5 links=0 other=0 unlisted_matched=2 bytes=3318 (non-dir entries 5 = regular + links + other)
+RECHECK AGREES: every item ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+REFUSED: Refuse: merged-x: unlisted.tsv differs from the re-check
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=1 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=1 bytes=3318
+ok
+test_check_binds_the_summary_paths (__main__.Sums.test_check_binds_the_summary_paths) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+merged-x INELIGIBLE regular=5 links=0 other=0 unlisted_matched=1 bytes=3318 (non-dir entries 5 = regular + links + other); first problems: [('merge_A.log', ['UNLISTED_DIFF'])]
+RECHECK AGREES: INELIGIBLE merged-x
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_check_refuses_a_dropped_unlisted_row (__main__.Sums.test_check_refuses_a_dropped_unlisted_row) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+REFUSED: Refuse: merged-x: summary paths or manifest digest differ from the config and the fetched manifest
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_check_refuses_an_unlisted_row_for_a_listed_file (__main__.Sums.test_check_refuses_an_unlisted_row_for_a_listed_file) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+REFUSED: Refuse: merged-x: unlisted.tsv differs from the re-check
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_check_refuses_an_unlisted_row_with_another_digest (__main__.Sums.test_check_refuses_an_unlisted_row_with_another_digest) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+REFUSED: Refuse: merged-x: unlisted.tsv differs from the re-check
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_check_refuses_unlisted_rows_under_the_problem_policy (__main__.Sums.test_check_refuses_unlisted_rows_under_the_problem_policy) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+REFUSED: Refuse: merged-x: unlisted.tsv differs from the re-check
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=2 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=0 bytes=3318
+ok
+test_eligible_with_unlisted_logs_matched (__main__.Sums.test_eligible_with_unlisted_logs_matched) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+REFUSED: Refuse: merged-x: unlisted.tsv differs from the re-check
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_every_cfs_file_is_hashed (__main__.Sums.test_every_cfs_file_is_hashed) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_listed_file_differs_and_cfs_copy_missing (__main__.Sums.test_listed_file_differs_and_cfs_copy_missing) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=2 regular=5 links=0 dirs=0 other=0 cfs_regular=4 unlisted_matched=2 bytes=3318
+ok
+test_manifest_inside_the_cfs_directory_is_skipped (__main__.Sums.test_manifest_inside_the_cfs_directory_is_skipped) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x ELIGIBLE problems=0 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=2 bytes=3318
+ok
+test_manifest_key_outside_the_prefix (__main__.Sums.test_manifest_key_outside_the_prefix) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=20 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_problem_policy_makes_unlisted_scratch_only (__main__.Sums.test_problem_policy_makes_unlisted_scratch_only) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=2 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=0 bytes=3318
+ok
+test_unlisted_log_differs_on_cfs (__main__.Sums.test_unlisted_log_differs_on_cfs) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=1 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=1 bytes=3318
+ok
+test_unlisted_log_missing_or_not_a_file_on_cfs (__main__.Sums.test_unlisted_log_missing_or_not_a_file_on_cfs) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=2 regular=5 links=0 dirs=0 other=0 cfs_regular=3 unlisted_matched=0 bytes=3318
+ok
+test_unlisted_log_resized_on_cfs (__main__.Sums.test_unlisted_log_resized_on_cfs) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+merged-x INELIGIBLE problems=1 regular=5 links=0 dirs=0 other=0 cfs_regular=5 unlisted_matched=1 bytes=3318
+ok
+test_agrees_on_a_digest_problem (__main__.Check.test_agrees_on_a_digest_problem) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE merged-x=INELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_agrees_on_eligible (__main__.Check.test_agrees_on_eligible) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+pet-a INELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other); first problems: [('pet-a', ['CFS_MANIFEST_DIGEST'])]
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+RECHECK AGREES: INELIGIBLE pet-a
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_agrees_on_ineligible (__main__.Check.test_agrees_on_ineligible) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+pet-a ELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other)
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+RECHECK AGREES: every item ELIGIBLE
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_carries_over_remote_problems (__main__.Check.test_carries_over_remote_problems) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+pet-a INELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other); first problems: [('pet-a/two.txt', ['HASH_DIFF'])]
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+RECHECK AGREES: INELIGIBLE pet-a
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=2 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_extra_or_missing_file_refuses (__main__.Check.test_extra_or_missing_file_refuses) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+pet-a INELIGIBLE regular=3 links=2 other=0 unlisted_matched=0 bytes=5004 (non-dir entries 5 = regular + links + other); first problems: [('pet-a/x/y/three', ['CFS_MISSING'])]
+pet-b ELIGIBLE regular=1 links=0 other=0 unlisted_matched=0 bytes=200 (non-dir entries 1 = regular + links + other)
+RECHECK AGREES: INELIGIBLE pet-a
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_hidden_cfs_hash_difference_refuses (__main__.Check.test_hidden_cfs_hash_difference_refuses)
+A job that claims ELIGIBLE while its own cfs.sha256 shows another digest is caught by the re-check. ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: SHA256SUMS lists 21 files, the directory holds 22 (['stray'])
+REFUSED: Refuse: SHA256SUMS lists 21 files, the directory holds 20 (['pet-b.entries.tsv'])
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_hidden_dir_difference_refuses (__main__.Check.test_hidden_dir_difference_refuses) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: the job's problems differ from the re-check (first keys ['pet-a/two.txt'])
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_hidden_hash_difference_refuses (__main__.Check.test_hidden_hash_difference_refuses)
+A job that dropped a HASH_DIFF from problems.tsv (and claimed ELIGIBLE) is caught by the re-check. ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: the job's problems differ from the re-check (first keys ['pet-a/ghost'])
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_hidden_scratch_dir_refuses (__main__.Check.test_hidden_scratch_dir_refuses) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: the job's problems differ from the re-check (first keys ['pet-a/two.txt'])
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_items_must_be_the_configs (__main__.Check.test_items_must_be_the_configs) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: the job's problems differ from the re-check (first keys ['pet-a/ghost'])
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_summary_count_mismatch_refuses (__main__.Check.test_summary_count_mismatch_refuses) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: summary items ['pet-a'] are not the config's
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_summary_problem_count_must_match (__main__.Check.test_summary_problem_count_must_match) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: summary counts differ from entries.tsv
+python 3.12.2
+pet-a INELIGIBLE problems=1 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_tampered_file_without_new_sums_refuses (__main__.Check.test_tampered_file_without_new_sums_refuses) ... RESULT pet-a=INELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: summary problem count 2 is not problems.tsv's 1 lines
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_unread_files_need_a_problem_row (__main__.Check.test_unread_files_need_a_problem_row) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a.scratch.sha256 is not at its SHA256SUMS digest
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_usage (__main__.Check.test_usage) ... ok
+test_wrong_cfs_manifest_copy_refuses (__main__.Check.test_wrong_cfs_manifest_copy_refuses) ... RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: scratch regular file 'pet-a/two.txt' has no digest and no read problem
+REFUSED: usage: ibucovf_manifest_check.py CONFIG DIR
+python 3.12.2
+pet-a ELIGIBLE problems=0 regular=3 links=2 dirs=2 other=0 cfs_regular=3 unlisted_matched=0 bytes=5004
+pet-b ELIGIBLE problems=0 regular=1 links=0 dirs=0 other=0 cfs_regular=1 unlisted_matched=0 bytes=200
+ok
+test_a_noncanonical_path_refuses_before_any_write (__main__.Driver.test_a_noncanonical_path_refuses_before_any_write) ... ok
+test_bad_sbatch_reply_refuses (__main__.Driver.test_bad_sbatch_reply_refuses) ... ok
+test_cert_gate (__main__.Driver.test_cert_gate) ... ok
+test_check_only_makes_no_connect (__main__.Driver.test_check_only_makes_no_connect) ... ok
+test_dirty_or_wrong_m_refuses (__main__.Driver.test_dirty_or_wrong_m_refuses) ... ok
+test_driver_is_current (__main__.Driver.test_driver_is_current) ... ok
+test_each_connect_failure_refuses (__main__.Driver.test_each_connect_failure_refuses) ... ok
+test_every_remote_command_runs_under_bash (__main__.Driver.test_every_remote_command_runs_under_bash) ... ok
+test_existing_out_refuses (__main__.Driver.test_existing_out_refuses) ... ok
+test_fence_refuses (__main__.Driver.test_fence_refuses) ... ok
+test_fetch_needs_the_result_line (__main__.Driver.test_fetch_needs_the_result_line) ... ok
+test_fetch_refuses_a_bad_tar_member (__main__.Driver.test_fetch_refuses_a_bad_tar_member) ... ok
+test_fetch_refuses_a_symlinked_namespace (__main__.Driver.test_fetch_refuses_a_symlinked_namespace) ... ok
+test_fetch_refuses_a_tampered_output (__main__.Driver.test_fetch_refuses_a_tampered_output) ... ok
+test_fetch_refuses_an_unlogged_job (__main__.Driver.test_fetch_refuses_an_unlogged_job) ... ok
+test_fetch_refuses_symlinked_outputs (__main__.Driver.test_fetch_refuses_symlinked_outputs) ... ok
+test_fetch_requires_completed (__main__.Driver.test_fetch_requires_completed) ... ok
+test_fetch_requires_the_result_line_to_match (__main__.Driver.test_fetch_requires_the_result_line_to_match) ... ok
+test_fetch_requires_xfer_and_the_account (__main__.Driver.test_fetch_requires_xfer_and_the_account) ... ok
+test_ineligible_item_is_reported_not_hidden (__main__.Driver.test_ineligible_item_is_reported_not_hidden) ... ok
+test_job_script_directives (__main__.Driver.test_job_script_directives) ... ok
+test_make_driver_refuses_a_bad_template (__main__.Driver.test_make_driver_refuses_a_bad_template) ... ok
+test_namespace_must_not_exist (__main__.Driver.test_namespace_must_not_exist) ... ok
+test_nothing_outside_the_namespace_changes (__main__.Driver.test_nothing_outside_the_namespace_changes) ... ok
+test_submit_needs_two_hours_of_cert_and_fetch_thirty_minutes (__main__.Driver.test_submit_needs_two_hours_of_cert_and_fetch_thirty_minutes) ... /Users/josephbailey/pmanifest-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-manifest/test_ibucovf_manifest.py:1289: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  t = (datetime.datetime.utcnow() + datetime.timedelta(minutes=90)).strftime("%Y-%m-%dT%H:%M:%S")
+ok
+test_submit_then_fetch_eligible (__main__.Driver.test_submit_then_fetch_eligible) ... ok
+test_symlinked_log_refuses (__main__.Driver.test_symlinked_log_refuses) ... ok
+test_tampered_decide_refuses (__main__.Driver.test_tampered_decide_refuses) ... ok
+test_tampered_fence_module_refuses (__main__.Driver.test_tampered_fence_module_refuses) ... ok
+test_tampered_package_file_refuses (__main__.Driver.test_tampered_package_file_refuses) ... ok
+test_tampered_remote_file_refuses_before_sbatch (__main__.Driver.test_tampered_remote_file_refuses_before_sbatch) ... ok
+test_test_only_refusal_writes_nothing (__main__.Driver.test_test_only_refusal_writes_nothing) ... ok
+test_unlogged_ibucovf_job_refuses (__main__.Driver.test_unlogged_ibucovf_job_refuses) ... ok
+test_usage (__main__.Driver.test_usage) ... ok
+
+----------------------------------------------------------------------
+Ran 118 tests in 89.307s
+
+OK
+RESULT pet-a=ELIGIBLE pet-b=ELIGIBLE
+REFUSED: Refuse: pet-a: the job's problems differ from the re-check (first keys ['pet-a', 'pet-a/two.txt', 'pet-a/twx.txt'])
+rc=0
