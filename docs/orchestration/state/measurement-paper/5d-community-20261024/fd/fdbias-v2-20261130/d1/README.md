@@ -59,3 +59,35 @@ Each term's χ² is taken under the (d′) covariance V = cov(E)/300 + (cov(r_F1
 
 **CANNOT AUTHORIZE:** an amendment (A or C goes to Joseph through the director), a cause finer than this split, or a
 bias term.
+
+## The run and the decision (2026-11-30)
+
+- One run of `launch_d1.sh` under the director's binding and GO, at 20:19:39Z, rc 0, stderr empty. `run/` was committed
+  at aeaa6bc32 before any number in it was read.
+- **Controls passed:** C-SIGMA 0.0, C-SUM ≤ 2.4e-16 and C-DCHECK 0.0 at all four evaluations.
+- **DECISION: A** (DRAWS at all four).
+
+| evaluation | χ²(T_draw) | χ²(T_cons) | χ²(T_pois) | χ²(d), (d′)'s | max \|z\| draw / cons |
+|---|---:|---:|---:|---:|---|
+| g18/minus2 | 702.7 | 86.2 | 67.1 | 391.6 | 4.20 / 1.88 |
+| g18/all | 736.8 | 82.9 | 67.7 | 418.4 | 4.07 / 1.86 |
+| ar23/minus2 | 446.2 | 18.6 | 24.7 | 339.3 | 4.41 / 0.83 |
+| ar23/all | 443.4 | 18.4 | 24.5 | 337.6 | 4.19 / 0.83 |
+
+The three terms are correlated, so their χ² do not add to χ²(d).
+
+**What the record shows** (`run/fdbias_d1.json`, field `rel`):
+- **The noise-free biases agree.** LL5D's central bias c_L and F1's closure bias c_F, each over its own truth, agree to
+  about 0.1–0.9 percentage points in every cell, despite the up-to-9% difference in the truths' shapes. Construction
+  is a small part.
+- **The nuisance draws move LL5D's mean error away from its own noise-free point** by about 1–2 percentage points in
+  several cells:
+  - R13: −3.0 → −4.9 at AR23, −3.8 → −5.8 at G18;
+  - R11: −5.8 → −6.8 at AR23, −9.2 → −10.1 at G18;
+  - R08: +1.4 → +1.9 at AR23, +2.0 → +2.9 at G18;
+  - R15 at G18: +0.8 → +2.0.
+- **F1's Poisson mean differs from its own closure** by more than its noise at G18: χ²(T_pois) 67, against the (d′)
+  null's 99th percentile of 37–38. That is a smaller, separate effect.
+
+**CITABLE FOR:** the bound split and its decision. **NOT CITABLE FOR:** a mechanism inside the draws, a bias term, or a
+coverage statement.
