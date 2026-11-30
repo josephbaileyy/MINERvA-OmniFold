@@ -176,28 +176,6 @@ sleep 1
 # (4) LaTeX's own unresolved-reference warnings. ERE, matched against the final `${t}.log`.
 unresolved_re='There were undefined (references|citations)|Reference .* undefined|Citation .* undefined'
 max_invocations=2
-# BEN-DRAFT waiver (the director's ruling, 2026-11-30). Ben's Overleaf draft (e42d354, ported verbatim; Joseph: no
-# edits above his marker) leaves a placeholder \cite{} in sec_intro.tex. Its log line, "Citation '' on page N
-# undefined", is waived ONLY while Ben's marker "Left off here --bpn" is still in sec_intro.tex. Each use prints
-# WAIVED BEN-DRAFT. Any other unresolved reference still fails, and so does this one once the marker is gone.
-bendraft_cite_re="Citation '' on page [0-9]+ undefined"
-bendraft_active() { [ -f sec_intro.tex ] && grep -qF 'Left off here --bpn' sec_intro.tex; }
-unresolved_left() {  # $1 = a log; true if an unresolved reference remains after the BEN-DRAFT waiver
-  local rest
-  if ! bendraft_active; then grep -Eq "$unresolved_re" "$1"; return; fi
-  rest=$(grep -aE "$unresolved_re" "$1" | grep -avE "$bendraft_cite_re" || true)
-  [ -z "$rest" ] && return 1
-  # only LaTeX's end-of-run summary is left, and the waived citation is the one it summarizes
-  if ! printf '%s\n' "$rest" | grep -qvE 'There were undefined (references|citations)' && grep -aEq "$bendraft_cite_re" "$1"; then
-    return 1
-  fi
-  return 0
-}
-bendraft_report() {  # $1 = a log
-  if bendraft_active && grep -aEq "$bendraft_cite_re" "$1"; then
-    echo "  WAIVED BEN-DRAFT 2026-11-30: $(grep -acE "$bendraft_cite_re" "$1") empty-key citation(s) in $1 (Ben's placeholder \\cite{} in sec_intro.tex; his marker 'Left off here --bpn' is present)"
-  fi
-}
 # (7) LaTeX's own duplicate-label warnings, read from the same final log.
 multidef_re='There were multiply-defined labels|Label .* multiply defined'
 
@@ -212,7 +190,7 @@ for t in "${targets[@]}"; do
       exit 1
     fi
     # Re-invoke only on evidence of unresolved references; a missing log is judged below.
-    if [ -f "${t}.log" ] && unresolved_left "${t}.log" \
+    if [ -f "${t}.log" ] && grep -Eq "$unresolved_re" "${t}.log" \
         && [ "$invocation" -lt "$max_invocations" ]; then
       echo "  NOTE ${t}.log has unresolved references after latexmk invocation ${invocation};"
       echo "       invoking latexmk once more (the cold-tree pass, KNOWN_ISSUES row 50)."
@@ -243,7 +221,7 @@ for t in "${targets[@]}"; do
     echo "       unresolved references. An unread log is not a clean one."
     exit 1
   fi
-  if unresolved_left "${t}.log"; then
+  if grep -Eq "$unresolved_re" "${t}.log"; then
     echo "  FAIL ${t}.pdf has unresolved references after ${invocation} latexmk invocation(s);"
     echo "       it would print \"??\" or [?]. First matching lines of ${t}.log:"
     grep -E "$unresolved_re|^LaTeX Warning: (Reference|Citation)" "${t}.log" | head -n 10 | sed 's/^/       /' || true
@@ -255,7 +233,6 @@ for t in "${targets[@]}"; do
     grep -aE "$multidef_re" "${t}.log" | head -n 10 | sed 's/^/       /' || true
     exit 1
   fi
-  bendraft_report "${t}.log"
   # Report what was READ, not that a build was attempted: the size and mtime are the evidence.
   echo "  OK   ${t}.pdf written by this run; no unresolved references and no multiply-defined labels in ${t}.log after ${invocation} latexmk invocation(s):"
   ls -l "${t}.pdf" | sed 's/^/       /'
@@ -379,7 +356,7 @@ if [ -n "$export_dir" ]; then
   if ! (cd "$export_dir" && latexmk -g -pdf -interaction=nonstopmode -halt-on-error main_note.tex >/dev/null 2>&1); then
     echo "  FAIL the exported tree does not build; see $export_dir/main_note.log"; exit 1
   fi
-  if (cd "$export_dir" && unresolved_left main_note.log); then
+  if grep -Eq "$unresolved_re" "$export_dir/main_note.log"; then
     echo "  FAIL the exported tree has unresolved references; see $export_dir/main_note.log"; exit 1
   fi
   pdftotext main_note.pdf "$export_dir/.source.txt"
