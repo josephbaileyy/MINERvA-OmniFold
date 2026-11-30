@@ -10,7 +10,7 @@ families against the bar in rev 1 §4.1. Classifying a candidate as fresh needs 
 FSI), which a follow-up package reads from the named candidates' configuration files only. That package also reads
 GDNu2001a's model card, and NEUT's, if step 2 lists a NEUT product (rev 1 §4.1).
 
-**CANNOT AUTHORIZE:** naming a V3 family (that is the bound amendment, after Joseph's A-or-B decision); any generation or
+**CANNOT AUTHORIZE:** naming a V3 family (that is the bound amendment; Joseph chose option B on 2026-11-30); any generation or
 compute; any reading of a data file.
 
 ## The files

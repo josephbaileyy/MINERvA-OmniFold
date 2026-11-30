@@ -4,8 +4,9 @@
 (PR pending). It implements SCOPING.md (`../fdbias-v2-scoping-20261127/`), which Joseph agreed to on 2026-11-27, and
 settles its three open items (§2–§4).
 
-**Status:** rev 1. No code exists for it. Nothing runs before the director binds this file, and then each script by
-sha256. Step 0 may start once this revision is committed and bound (the director, 2026-11-30).
+**Status:** rev 1, APPROVED by the director on 2026-11-30 at sha256 11aa0fd2 (commit 8406929f). The only change since
+that sha is the record of Joseph's O-2 decision (§0, §4.1), made at the director's instruction. No code exists for it.
+Each script is bound by sha256 before it runs. Step 0 starts from the merged main sha.
 
 **MEASURES (once bound):**
 - step 0: the bias and scatter split, and the go/stop for the term;
@@ -37,7 +38,7 @@ differ in detail, the stricter calibrated version is used and both are noted.
 
 | # | read | point | how rev 1 takes it | where |
 |---|---|---|---|---|
-| 1 | both | V3: B now, A later, C never | Joseph decides A or B; C is out; A is pre-registered as V3c (Grok) | §0 O-2, §4.1 |
+| 1 | both | V3: B now, A later, C never | O-2 RESOLVED by Joseph on 2026-11-30: B gates; A is pre-registered as V3c (Grok); C is out | §0 O-2, §4.1 |
 | 2 | both | A bar for "fresh"; a build-versus-holdout table | Adopted: two families differing from each other in a physics slot, at least one a new generator code or a nuclear-plus-2p2h change, no FSI twin gating; GDNu2001a eligible on its model card | §4.1 |
 | 3 | codex | Prepare the B probe | `probe-b/`, a read-only listing package, for the director's review | §4.1, O-3 |
 | 4 | both | Make the P-truth exclusion explicit | **APPROVED** by the director; S-P stays, and cannot be adopted after the fact | §2.1, §5 |
@@ -74,7 +75,7 @@ v2. The sixteen cells, F0b, F1 and V3 are all defined in truth E_avail.
 **Open items:**
 - **O-1 (Joseph, at adoption).** Whether an adopted term is rebuilt on 139.57 inputs, or carried with a documented
   offset of at most 0.21σ. A rebuild would redo F0b, which is A7-derived and so overlaps EAVAIL139's O1 (207.9 node-h).
-- **O-2 (Joseph).** V3 option A or B (§4.1).
+- **O-2 (Joseph): RESOLVED 2026-11-30, option B** (§4.1).
 - **O-3 (the director).** The B probe package (`probe-b/`), then its GO.
 - **O-4 (the director).** The extraction connect for N_k (§2.4): its binding, a cov2d ack and a GO.
 - **O-5 (the director).** Whether V3 runs LL5D's large-sample gate per family (§4.3).
@@ -233,11 +234,15 @@ F0b's closure floor.
 - **(B) Other generator families, now.** Both reads recommend B now, with A as a later cross-check.
 - **(C) Running V3 on COVFIX's tunes before COVFIX reads them** would spend COVFIX's blind test. **Out** (the director).
 
-**Joseph decides A or B** (O-2). Meanwhile the B availability probe is prepared for the director's review (O-3):
+**O-2 RESOLVED (Joseph, 2026-11-30, to the director):** "okay lets do V3 with your recommendation?" That is option B
+now as the gating V3: two fresh families meeting the bar below. A (G18_02a_00_000 and G21_11a_00_000) is pre-registered
+as V3c after COVFIX's blind read, with the same C_new and numbers and no refit. C stays out.
+
+The B availability probe is prepared for the director's review (O-3):
 `probe-b/`, a read-only listing of CVMFS and SciSoft configuration metadata. It reads no data file and writes nothing
 on the cluster.
 
-**V3c, pre-registered now (Grok).** If B is chosen, A still runs after COVFIX's read as V3c: the same estimator, the
+**V3c, pre-registered now (Grok; O-2).** A runs after COVFIX's read as V3c: the same estimator, the
 same frozen C_new, the same decision rules and numbers, and no refit. Whether the paper names a withdrawal rule for a
 V3c failure (withdraw C_bias, or publish a corrected covariance) is note wording, for rewrite-helper and Joseph.
 
