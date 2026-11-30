@@ -1455,10 +1455,26 @@ READABILITY_CLAIMS = [
 ]
 
 
+# BEN-DRAFT waiver (the director's ruling, 2026-11-30). Ben's draft abstract (Overleaf e42d354, ported verbatim; Joseph:
+# no edits above Ben's "Left off here --bpn" marker) no longer contains the sentences these three abstract rows bind.
+# The rows print WAIVED, not PASS. Each FAILs if its old sentence reappears unchanged, which means the waiver must be
+# retired and the row restored. Retire this table when Ben's abstract is final.
+BEN_DRAFT_DATE = "2026-11-30"
+BEN_DRAFT_ROWS = (8, 9, 16)
+assert all(READABILITY_CLAIMS[i][0].startswith("abstract: ") and READABILITY_CLAIMS[i][1] == "main_note.tex"
+           for i in BEN_DRAFT_ROWS), "BEN-DRAFT rows must be the abstract rows"
+BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
+
+
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out = []
     for lab, f, sent, fact in READABILITY_CLAIMS:
-        n, ok = text(f, sources).count(sent), fact(sources)
+        n = text(f, sources).count(sent)
+        if lab in BEN_DRAFT_WAIVED:
+            out.append((lab, n == 0, f"WAIVED BEN-DRAFT {BEN_DRAFT_DATE}: the old abstract sentence is found {n} time(s) "
+                                     "(must be 0 while the waiver stands)"))
+            continue
+        ok = fact(sources)
         out.append((lab, n == 1 and ok, f"sentence found {n} time(s) | macros {ok}"))
     return out
 
@@ -1901,6 +1917,7 @@ def self_test() -> int:
     base = load()
     ok = all(g for _, g, _ in evaluate(base))
     caught = 0
+    waived = 0
     if not gzip_self_test():  # a reader check, reported on its own line, not counted as a perturbation
         ok = False
     # The high-p_par claims: each sentence reworded, and each planted record, must be rejected
@@ -2432,6 +2449,8 @@ def self_test() -> int:
     for what, lab, macro, new in (("G18 flags more bins than AR23", 8, "cov2d-g18-nflagged", "three"),
                                   ("a 2D joint containment", 8, "cov2d-ar23-joint", "1"),
                                   ("QA the largest quadrant difference", 9, None, None)):
+        if READABILITY_CLAIMS[lab][0] in BEN_DRAFT_WAIVED:
+            waived += 1; print(f"  waived      readability claim: {what} (BEN-DRAFT)"); continue
         trial = dict(base)
         if macro:
             pat = r"(\\@namedef\{lr@" + re.escape(macro) + r"\}\{)[^}]*(\})"
@@ -2538,7 +2557,9 @@ def self_test() -> int:
         caught += 1; print("  caught      generator margins phrase changed")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace("in several by less than the reported", "in several by more than the reported")
-    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
+    if READABILITY_CLAIMS[-1][0] in BEN_DRAFT_WAIVED:
+        waived += 1; print("  waived      abstract generator margins phrase changed (BEN-DRAFT)")
+    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
         print("  NOT CAUGHT  abstract generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      abstract generator margins phrase changed")
@@ -2639,17 +2660,29 @@ def self_test() -> int:
     trial["main_note.tex"] = base["main_note.tex"].replace(
         "pseudo-experiments for the muon-only result and in only \\fvval{ll5d-njoint-min}",
         "pseudo-experiments for the sixteen cells and in only \\fvval{ll5d-njoint-min}")
-    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
+    if READABILITY_CLAIMS[8][0] in BEN_DRAFT_WAIVED:
+        waived += 1; print("  waived      abstract: the two joint counts' results swapped (BEN-DRAFT)")
+    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
         print("  NOT CAUGHT  abstract: the two joint counts' results swapped"); ok = False
     else:
         caught += 1; print("  caught      abstract: the two joint counts' results swapped")
+    # The BEN-DRAFT waiver itself: each waived row's old sentence, put back, must fail its row (the waiver is stale)
+    for i in BEN_DRAFT_ROWS:
+        lab, f, sent, _ = READABILITY_CLAIMS[i]
+        trial = dict(base)
+        trial[f] = base[f] + "\n" + sent + "\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  BEN-DRAFT waiver: the old sentence of row {i} reappeared"); ok = False
+        else:
+            caught += 1; print(f"  caught      BEN-DRAFT waiver: the old sentence of row {i} reappeared")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
         caught += 1; print("  caught      readability phrase changed")
-    print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected)")
+    print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
+          + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
 
 
@@ -2664,9 +2697,12 @@ def main(argv: list[str]) -> int:
         return self_test()
     rows = evaluate(load())
     for label, good, info in rows:
-        print(f"  {'ok  ' if good else 'FAIL'} {label}: {info}")
+        status = ("WAIV" if info.startswith("WAIVED") else "ok  ") if good else "FAIL"
+        print(f"  {status} {label}: {info}")
     ok = all(g for _, g, _ in rows)
-    print(f"SEC4-RECEIPTS :: {'PASS' if ok else 'FAIL'} ({sum(g for _, g, _ in rows)}/{len(rows)})")
+    nw = sum(1 for _, g, i in rows if g and i.startswith("WAIVED"))
+    print(f"SEC4-RECEIPTS :: {'PASS' if ok else 'FAIL'} ({sum(g for _, g, _ in rows) - nw}/{len(rows) - nw}"
+          + (f", {nw} WAIVED BEN-DRAFT {BEN_DRAFT_DATE})" if nw else ")"))
     return 0 if ok else 1
 
 
