@@ -343,6 +343,30 @@ class Job(Base):
         self.assertTrue((src / "pet-a" / "lnk").is_symlink())
 
     def _race(self, when):
+        if when == "cfs":
+            return self._race_cfs()
+        return self._race_scratch(when)
+
+    def _race_cfs(self):
+        """Change the scratch file's mtime while its CFS copy is being opened (after the scratch hash)."""
+        items = {"pet-a": many(300)}
+        src, cfs, cfg, lst, summ = self.prepare(items)
+        victim = src / "pet-a" / "d1" / "f001.bin"
+        real_open = os.open
+        opens = []
+
+        def spy(path, flags, *a, **k):
+            if path == "f001.bin" and k.get("dir_fd") is not None:
+                opens.append(1)
+                if len(opens) == 2:                         # the second open of that name is the CFS copy
+                    os.utime(victim, ns=(0, 10 ** 18))
+            return real_open(path, flags, *a, **k)
+        with mock.patch.object(job.os, "open", spy):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertTrue(victim.exists())
+        return [r[4] for r in self.log(out) if r[0] == "KEEP"]
+
+    def _race_scratch(self, when):
         """Change d1/f001.bin's mtime just before (when='open') or just after (when='read') the job opens it on
         scratch; the identity check must keep it."""
         items = {"pet-a": many(300)}
@@ -376,6 +400,61 @@ class Job(Base):
 
     def test_a_file_changed_during_the_read_is_kept(self):
         self.assertEqual(self._race("read"), ["scratch changed during the read"])
+
+    def test_a_file_changed_during_the_cfs_read_is_kept(self):
+        self.assertEqual(self._race("cfs"), ["scratch changed before the unlink"])
+
+    def test_a_name_holding_a_newline_stops_the_item_before_its_directory_is_touched(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        (src / "pet-a" / "x" / "bad\nUNLINK\tpet-a\tf\ttwo.txt").write_bytes(b"z")
+        rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+        self.assertIn("pet-a=STOPPED pet-b=COMPLETE", so)
+        self.assertTrue((src / "pet-a" / "x" / "one.bin").exists())
+        self.assertTrue((src / "pet-a" / "x" / "y" / "three").exists())
+        stop = [r for r in self.log(out) if r[0] == "STOP"]
+        self.assertEqual(stop, [["STOP", "pet-a", "-", ".", "a name holding a tab, newline, carriage return or "
+                                 "backslash in x"]])
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_an_io_error_mid_walk_stops_the_item_and_the_outputs_are_still_sealed(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(40), "pet-b": {"only.dat": b"b"}})
+        real = os.listdir
+        calls = []
+
+        def flaky(p):
+            calls.append(1)
+            if len(calls) == 4:
+                raise OSError(116, "Stale file handle")
+            return real(p)
+        with mock.patch.object(job.os, "listdir", flaky):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+        self.assertIn("pet-a=STOPPED pet-b=COMPLETE", so)
+        stop = [r for r in self.log(out) if r[0] == "STOP"]
+        self.assertEqual(stop[0][4], "error: OSError Stale file handle")
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ["SHA256SUMS", "removal.log", "summary.json"])
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_short_log_writes_still_give_whole_lines(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        real = os.write
+
+        def one_byte(fd, b):
+            return real(fd, bytes(b[:1]))
+        with mock.patch.object(job.os, "write", one_byte):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 0, so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 0)
+
+    def test_without_a_cfs_directory_unlisted_names_below_are_logged(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": dict(many(300), **{"z/q/f.bin": b"q"})})
+        shutil.rmtree(cfs / "pet-a" / "z")
+        (src / "pet-a" / "z" / "q" / "late").write_bytes(b"late")
+        rc, out, so = self.remove(cfg, lst, summ)
+        rows = {(r[0], r[3]) for r in self.log(out)}
+        self.assertIn(("UNLISTED", "z/q/late"), rows)
+        self.assertIn(("KEEP", "z/q/f.bin"), rows)
 
     def test_a_removed_link_does_not_touch_its_target(self):
         src, cfs, cfg, lst, summ = self.prepare({"pet-a": {"t.bin": b"t", "l": ("link", "/etc/hosts")}})
@@ -460,6 +539,7 @@ class Job(Base):
         rc, out, so = self.remove(cfg, lst, summ)
         self.assertEqual(rc, 0, so)
         self.assertIn(["ROOT", "pet-b", "d", ".", "ABSENT"], self.log(out))
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 0)
 
     def test_every_listed_key_has_exactly_one_line(self):
         src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(50)})
@@ -688,6 +768,37 @@ class Check(Base):
         self._tamper_run(out, lambda b: b[:-1])
         self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
 
+    def test_a_torn_line_after_a_complete_log_fails(self):
+        cfg, lst, out = self.run_once()
+        self._tamper_run(out, lambda b: b + b"UNLISTED\tpet-b")       # only the trailing-newline check sees it
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_a_stop_line_cannot_count_as_the_roots_removal(self):
+        """Run 1 STOPs (its STOP line's detail edited to read RMDIR); run 2 finishes and removes the root. Only a ROOT
+        line may count as the root's removal, so run 2's ROOT RMDIR is the first, and the runs are COMPLETE."""
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(200)})
+        saved = {}
+        for i in (0, 1, 2):
+            p = src / "pet-a" / ("d%d" % i) / ("f%03d.bin" % i)
+            st = os.lstat(p)
+            saved[p] = (p.read_bytes(), st.st_atime_ns, st.st_mtime_ns)
+            p.write_bytes(("FILE %d\n" % i).encode())
+            os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+        rc, out1, so = self.remove(cfg, lst, summ, "r1")
+        self.assertIn("pet-a=STOPPED", so)
+
+        def f(b):
+            head, last, tail = b.rsplit(b"\n", 2)
+            self.assertTrue(last.startswith(b"STOP\tpet-a\t"))
+            return head + b"\n" + last.rsplit(b"\t", 1)[0] + b"\tRMDIR\n"
+        self._tamper_run(out1, f)
+        for p, (b, a, m) in saved.items():
+            p.write_bytes(b)
+            os.utime(p, ns=(a, m))
+        rc, out2, so = self.remove(cfg, lst, summ, "r2")
+        self.assertEqual(rc, 0, so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out1), str(out2)]), 0)
+
     def test_a_line_after_the_closing_line_fails(self):
         cfg, lst, out = self.run_once()
         self._tamper_run(out, lambda b: b + b"UNLISTED\tpet-b\t-\tlate\tkept\n", item="pet-b", UNLISTED=1)
@@ -723,7 +834,9 @@ FAKE_KEYGEN = mt.FAKE_KEYGEN
 FAKE_REALPATH = mt.FAKE_REALPATH
 FAKE_SHA256SUM = mt.FAKE_SHA256SUM
 FAKE_SSH = mt.FAKE_SSH
-FAKE_SBATCH = mt.FAKE_SBATCH.replace("ibucovf_manifest|", "ibucovf_remove|")
+FAKE_SBATCH = mt.FAKE_SBATCH.replace("ibucovf_manifest|", "ibucovf_remove|").replace(
+    'p1="exec env -i', 'p1="env -i').replace('r1="exec python3', 'r1="python3')
+assert FAKE_SBATCH.count('p1="env -i') == 1 and FAKE_SBATCH.count('r1="python3') == 1
 HARNESS = r"""import hashlib, json, os, sys
 os.O_NOATIME = 0                         # macOS has none; the production host's flag is tested in Job
 cfg, lst, summ, out = sys.argv[-4:]
@@ -839,6 +952,26 @@ class Driver(unittest.TestCase):
         rc, out = self.run_d("fetch", "4242", str(self.root / "f"), self.M)
         self.assertEqual(rc, 0, out)
         self.assertIn("OVER THE RUNS pet-x: COMPLETE", out)
+
+    def test_an_incomplete_run_is_still_fetched_and_checked(self):
+        (self.fake / "pscratch" / "pet-x" / "d" / "late.txt").write_bytes(b"late")
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.fake / "state" / "4242").read_text().split("|")[2:4], ["COMPLETED", "0:0"])
+        rc, out = self.run_d("fetch", "4242", str(self.root / "f"), self.M)
+        self.assertEqual(rc, 8, out)
+        self.assertIn("UNLISTED\tpet-x\t-\td/late.txt\tkept", out)
+        self.assertIn("JOB-RC 8", (self.root / "f" / "job.out").read_text())
+        self.assertTrue((self.fake / "pscratch" / "pet-x" / "d" / "late.txt").exists())
+
+    def test_a_job_stdout_without_its_jobrc_line_refuses(self):
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M)
+        self.assertEqual(rc, 0, out)
+        p = self.fake / "pscratch" / "ibucovf-removal-r1" / "job-4242.out"
+        p.write_text("".join(ln + "\n" for ln in p.read_text().splitlines() if not ln.startswith("JOB-RC")))
+        rc, out = self.run_d("fetch", "4242", str(self.root / "f"), self.M)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("JOB-RC", out)
 
     def test_check_only_makes_no_connect(self):
         rc, out = self.run_d("submit", str(self.root / "s"), self.M, "--check-only")

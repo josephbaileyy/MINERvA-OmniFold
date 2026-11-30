@@ -134,18 +134,26 @@ test -d $NS && test ! -L $NS || exit 3
 cd $NS || exit 3
 printf '%s  %s\n%s  %s\n%s  %s\n%s  %s\n' $JOB_SHA ibucovf_remove_job.py $CONFIG_SHA removal-config.json $LIST_SHA removal-list.tsv $SUMMARY_SHA summary.json | sha256sum -c --strict --quiet || exit 3
 /usr/bin/python3 -V
-exec env -i PATH=/usr/bin:/bin nice -n 19 ionice -c 2 -n 7 /usr/bin/python3 -I -B $NS/ibucovf_remove_job.py $NS/removal-config.json $NS/removal-list.tsv $NS/summary.json $NS/out
+env -i PATH=/usr/bin:/bin nice -n 19 ionice -c 2 -n 7 /usr/bin/python3 -I -B $NS/ibucovf_remove_job.py $NS/removal-config.json $NS/removal-list.tsv $NS/summary.json $NS/out
+rc=\$?
+echo "JOB-RC \$rc"
+# 0 (every item COMPLETE) and 8 (some item INCOMPLETE or STOPPED, its log complete) both end the job COMPLETED 0:0,
+# so the fetch saves the log either way; any other code fails the job
+[ "\$rc" = 0 ] || [ "\$rc" = 8 ]
 EOF
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"
   SB_SHA=${SB_SHA%% *}
   # every item's scratch and CFS directory, and the namespace's parent, must be canonical before anything is written
+  # each path is checked against a plain character set, since the remote loop splits on spaces
   PATHS=$(python3 -I -B -c '
-import json, sys
+import json, re, sys
 c = json.load(open(sys.argv[1]))
 ps = ["/pscratch/sd/j/josephrb"]
 for it in c["items"]:
     ps += [it["src_dir"], it["cfs_dir"]]
-print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list"
+if not all(re.fullmatch(r"/[A-Za-z0-9._/-]+", p) for p in ps):
+    sys.exit(1)
+print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list (a configured path outside [A-Za-z0-9._/-])"
   "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do test \\\$(realpath -e \\\$p) = \\\$p || { echo NOT-CANONICAL \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "a configured path is missing or not canonical; see canonical.txt"
   "${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
@@ -164,7 +172,7 @@ print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list"
       removal-config.json "$LIST_SHA" removal-list.tsv "$SUMMARY_SHA" summary.json "$SB_SHA" "$NAME.sbatch")
   [ "$(cat "$OUT/remote-sha.txt")" = "$want" ] || refuse 7 "the remote files are not at their digests"
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $NS/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
-      || refuse 6 "the submission failed; see submit.err"
+      || refuse 6 "the submission failed or its reply was lost; see submit.err. The job may exist: check squeue and sacct, and do not resubmit"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged ibucovf_ job refuses the next fence)"
   jid=${BASH_REMATCH[1]}
   echo "submitted job $jid"
@@ -174,6 +182,7 @@ print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list"
 fetch)
   PRIOR=()
   for p in ${IBUCOVF_REMOVE_PRIOR:-}; do
+    [[ "$p" =~ ^/[A-Za-z0-9._/-]+$ ]] || refuse 3 "an earlier run's out/ '$p' is outside [A-Za-z0-9._/-]"
     [ -d "$p" ] && [ ! -L "$p" ] || refuse 3 "an earlier run's out/ '$p' is not a directory"
     PRIOR+=("$p")
   done
@@ -191,6 +200,8 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
         < /dev/null > "$OUT/job.$x" 2> "$OUT/job-$x.err" || refuse 6 "the job's std$x could not be read; see job-$x.err"
   done
   grep -q '^RESULT ' "$OUT/job.out" || refuse 7 "the job's stdout has no RESULT line"
+  jrc=$(grep -c -x -E 'JOB-RC (0|8)' "$OUT/job.out")
+  [ "$jrc" = 1 ] || refuse 7 "the job's stdout has no single JOB-RC 0 or 8 line"
   "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $NS && test ! -L $NS && test -d $NS/out && test ! -L $NS/out || exit 1; cd $NS/out || exit 1; test -f SHA256SUMS || exit 1; tar -cf - .\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar of out/ failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"

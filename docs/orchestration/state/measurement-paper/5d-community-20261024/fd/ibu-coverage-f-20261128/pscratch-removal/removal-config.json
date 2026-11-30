@@ -1,0 +1,40 @@
+{
+ "excluded": [],
+ "items": [
+  {
+   "bytes": 348916031687,
+   "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/pet-studies-20261006/pet-final-design-20260925",
+   "dirs": 28763,
+   "files": 338284,
+   "links": 62,
+   "name": "pet-final-design-20260925",
+   "prefix": "pet-final-design-20260925/",
+   "src_dir": "/pscratch/sd/j/josephrb/pet-final-design-20260925"
+  },
+  {
+   "bytes": 40457232097,
+   "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/pet-studies-20261006/pet-improvement-20260922",
+   "dirs": 13815,
+   "files": 131248,
+   "links": 44,
+   "name": "pet-improvement-20260922",
+   "prefix": "pet-improvement-20260922/",
+   "src_dir": "/pscratch/sd/j/josephrb/pet-improvement-20260922"
+  },
+  {
+   "bytes": 538449139091,
+   "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged",
+   "dirs": 0,
+   "files": 20,
+   "links": 0,
+   "name": "active_universe_5d_standard_merged",
+   "prefix": "",
+   "src_dir": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged"
+  }
+ ],
+ "list_gz_sha256": "47b397e302a5e41d680e5d86dfc6c6a0b5eb8ae6caf1915695400eb5af3de90b",
+ "list_sha256": "2039fb9791a7de84bbb64f9287ee7812ba5f5f4b32950864e82f7bce2ab2d152",
+ "manifest_sums_sha256": "bccc5cbc2e6fec60b7a47a8877827d7b0f68d9f3eebe1a1184c1025034293c63",
+ "schema": "ibucovf-removal-1",
+ "summary_sha256": "3eb12432ed5f95c819a8be19cca6a10566a655a2f6c7c46a2660ca9cb7ff5aec"
+}

@@ -118,11 +118,13 @@ def check_run(out: Path, cfg, lst):
 
 
 def union(all_runs, lst):
-    """{item: (complete, removed count, root removed)} over the runs in order."""
+    """{item: (complete, gone count, root gone)} over the runs in order. A key is gone when a run removed it (UNLINK or
+    RMDIR, at most once over the runs) or found it ABSENT; once removed, it may only be ABSENT later. The root is gone
+    when a ROOT line says RMDIR or ABSENT; once removed, a later ROOT line may only say ABSENT."""
     res = {}
     for item, keys in lst.items():
-        removed = {}
-        root_gone = False
+        removed, last = {}, {}
+        root_gone = root_removed = False
         for i, runs in enumerate(all_runs):
             r = runs[item]
             for rel, act in r["acts"].items():
@@ -132,11 +134,15 @@ def union(all_runs, lst):
                     removed[rel] = i
                 elif rel in removed and act != "ABSENT":
                     raise Bad(f"{item}: {rel!r} removed in run {removed[rel] + 1}, then {act} in run {i + 1}")
-            if r["root"] == "RMDIR":
-                root_gone = True
-            elif root_gone and r["root"] not in ("ABSENT", None) and r["closing"] == "ROOT":
-                raise Bad(f"{item}: the root was removed, then {r['root']} in run {i + 1}")
-        res[item] = (len(removed) == len(keys) and root_gone, len(removed), root_gone)
+                last[rel] = act
+            if r["closing"] == "ROOT":
+                if root_removed and r["root"] != "ABSENT":
+                    raise Bad(f"{item}: the root was removed, then {r['root']} in run {i + 1}")
+                if r["root"] == "RMDIR":
+                    root_removed = True
+                root_gone = r["root"] in ("RMDIR", "ABSENT") or root_removed
+        gone = sum(1 for rel in keys if last.get(rel) in ("UNLINK", "RMDIR", "ABSENT"))
+        res[item] = (gone == len(keys) and root_gone, gone, root_gone)
     return res
 
 
@@ -158,8 +164,8 @@ def main(argv) -> int:
             for ln in r["notes"]:
                 print(f"  {ln}")
     for item, (done, n, root) in res.items():
-        print(f"OVER THE RUNS {item}: {'COMPLETE' if done else 'NOT COMPLETE'} ({n} of {len(lst[item])} removed, "
-              f"root {'removed' if root else 'kept'})")
+        print(f"OVER THE RUNS {item}: {'COMPLETE' if done else 'NOT COMPLETE'} ({n} of {len(lst[item])} gone, "
+              f"root {'gone' if root else 'kept'})")
     return 0 if all(v[0] for v in res.values()) else 8
 
 

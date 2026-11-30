@@ -93,8 +93,16 @@ def sha256_bytes(b):
     return hashlib.sha256(b).hexdigest()
 
 
+BAD_CHARS = "\t\n\r\\"
+
+
+def bad_name(n):
+    """A name the TSV log cannot hold intact (and that the manifest job itself refuses)."""
+    return any(c in n for c in BAD_CHARS)
+
+
 def bad_rel(r):
-    return (not r or r.startswith("/") or "\x00" in r or any(c in r for c in "\t\n\\")
+    return (not r or r.startswith("/") or "\x00" in r or bad_name(r)
             or any(c in ("", ".", "..") for c in r.split("/")))
 
 
@@ -207,6 +215,10 @@ def load_inputs(config_path, list_path, summary_path):
 # ---------------------------------------------------------------- the removal
 
 
+class ItemStop(Exception):
+    pass
+
+
 class Log:
     def __init__(self, out_fd):
         self.fd = os.open("removal.log", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_APPEND | os.O_NOFOLLOW, 0o444,
@@ -214,8 +226,14 @@ class Log:
         self.n = 0
 
     def line(self, action, item, kind, rel, detail=""):
-        s = "%s\t%s\t%s\t%s\t%s\n" % (action, item, kind, rel, detail)
-        os.write(self.fd, s.encode("utf-8", "surrogateescape"))
+        if bad_name(detail) or bad_name(rel):
+            raise ItemStop("a log field holding a tab, newline, carriage return or backslash")
+        b = ("%s\t%s\t%s\t%s\t%s\n" % (action, item, kind, rel, detail)).encode("utf-8", "surrogateescape")
+        while b:
+            n = os.write(self.fd, b)
+            if n <= 0:
+                raise OSError("a log write wrote nothing")
+            b = b[n:]
         self.n += 1
         if self.n % FSYNC_EVERY == 0:
             os.fsync(self.fd)
@@ -223,10 +241,6 @@ class Log:
     def close(self):
         os.fsync(self.fd)
         os.close(self.fd)
-
-
-class ItemStop(Exception):
-    pass
 
 
 class Item:
@@ -273,6 +287,8 @@ class Item:
             self.unlisted(sfd, "")
         except ItemStop as e:
             stopped = str(e)
+        except Exception as e:                    # an I/O error mid-walk: stop this item, log the rest NOTREACHED
+            stopped = "error: %s %s" % (type(e).__name__, getattr(e, "strerror", None) or "")
         finally:
             root_st = os.fstat(sfd)
             os.close(sfd)
@@ -292,12 +308,19 @@ class Item:
         return "STOPPED"
 
     def unlisted(self, dfd, rel):
-        for n in sorted(os.listdir(dfd)):
+        names = sorted(os.listdir(dfd))
+        self.check_names(names, rel)
+        for n in names:
             r = rel + "/" + n if rel else n
             if r not in self.ent:
                 self.record("UNLISTED", r, "kept")
 
+    def check_names(self, names, rel):
+        if any(bad_name(n) for n in names):
+            raise ItemStop("a name holding a tab, newline, carriage return or backslash in %s" % (rel or "the root"))
+
     def walk(self, sfd, cfd, rel):
+        self.check_names(os.listdir(sfd), rel)
         listed = sorted(self.children.get(rel, []), key=lambda r: r.encode("utf-8", "surrogateescape"))
         for r in listed:
             name = r.rpartition("/")[2]
@@ -341,6 +364,7 @@ class Item:
                 csub = None
                 cwhy = "the CFS directory: %s" % (e.strerror or type(e).__name__)
             if csub is None:
+                self.check_names(os.listdir(sub), r)
                 self.walk_without_cfs(sub, r, cwhy)
             else:
                 self.walk(sub, csub, r)
@@ -369,6 +393,7 @@ class Item:
                     if s2 is not None:
                         try:
                             self.walk_without_cfs(s2, c, why)
+                            self.unlisted(s2, c)
                         finally:
                             os.close(s2)
                         self.record("KEEPDIR", c, why)
@@ -423,6 +448,10 @@ class Item:
         if ch != digest:
             self.record("KEEP", r, "CFS digest %s" % ch)
             return
+        st2, why = lstat_at(sfd, name)
+        if st2 is None or ident(st2) != ident(st):
+            self.record("KEEP", r, "scratch changed before the unlink")
+            return
         try:
             os.unlink(name, dir_fd=sfd)
         except OSError as e:
@@ -447,7 +476,8 @@ class Item:
             self.record("KEEP", r, "readlink: %s" % (e.strerror or type(e).__name__))
             return
         if t != target or ct != target:
-            self.record("KEEP", r, "target differs from the list (scratch %r, CFS %r)" % (t, ct))
+            self.record("KEEP", r, "scratch target differs from the list" if t != target else
+                        "CFS target differs from the list")
             return
         try:
             os.unlink(name, dir_fd=sfd)
@@ -506,11 +536,24 @@ def main(argv):
     try:
         for it in cfg["items"]:
             item = Item(it, lst[it["name"]], log, flags)
-            verdict = item.run()
+            try:
+                verdict = item.run()
+            except Exception as e:                # the log itself failed: record what is known and stop the job
+                verdict = "STOPPED"
+                print("ERROR: item %s: %s" % (it["name"], type(e).__name__), flush=True)
+                results.append({"item": it["name"], "result": verdict, "listed": len(item.ent),
+                                "removed_bytes": item.removed_bytes, "counts": item.c})
+                break
             results.append({"item": it["name"], "result": verdict, "listed": len(item.ent),
                             "removed_bytes": item.removed_bytes, "counts": item.c})
     finally:
-        log.close()
+        try:
+            log.close()
+        except OSError:
+            pass
+    for it in cfg["items"][len(results):]:
+        results.append({"item": it["name"], "result": "STOPPED", "listed": len(lst[it["name"]]),
+                        "removed_bytes": 0, "counts": None})
     names = ["removal.log"]
     body = json.dumps({"items": results, "elapsed_s": round(time.time() - t0)}, indent=1, sort_keys=True) + "\n"
     fd = os.open("summary.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444, dir_fd=out_fd)

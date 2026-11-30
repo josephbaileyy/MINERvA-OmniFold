@@ -62,6 +62,12 @@ MUTANTS = [
      "if item not in lst or kind not in KINDS or rel in lst[item]:"),
     ("j-parent-off", J, 'if parent and ent.get(parent, ("",))[0] != "d":', "if False:"),
     ("j-out-empty-off", J, "        if os.listdir(out_fd):\n", "        if False:\n"),
+    ("j-relstat-off", J, "        if st2 is None or ident(st2) != ident(st):\n", "        if False:\n"),
+    ("j-bad-name-off", J, "        if any(bad_name(n) for n in names):\n", "        if False:\n"),
+    ("j-walk-names-off", J, "        self.check_names(os.listdir(sfd), rel)\n", ""),
+    ("j-error-stop-off", J, '        except Exception as e:                    # an I/O error mid-walk', '        except ZeroDivisionError as e:  # an I/O error mid-walk'),
+    ("j-short-write", J, "            b = b[n:]\n", "            b = b\"\"\n"),
+    ("j-nocfs-unlisted-off", J, "                            self.unlisted(s2, c)\n", ""),
     # the builder
     ("b-sums-pin-off", B, "    if receipt != sums_sha:\n", "    if False:\n"),
     ("b-sums-verify-off", B, "if p.is_symlink() or not p.is_file() or sha(p.read_bytes()) != h:", "if False:"),
@@ -80,11 +86,11 @@ MUTANTS = [
     ("c-counts-off", C, 'if summ[item]["counts"] != r["counts"] or summ[item]["listed"] != len(lst[item]):', "if False:"),
     ("c-result-off", C, 'if summ[item]["result"] != implied:', "if False:"),
     ("c-sums-off", C, "if sums.get(n) != sha((out / n).read_bytes()):", "if False:"),
-    # (c-trunc-off is not listed: a truncated last line is always an item's closing line, so the closing-line check
-    #  refuses the same log; the truncation check only names the cause)
+    ("c-trunc-off", C, '    if text and not text.endswith("\\n"):\n        raise Bad(f"{out}: removal.log', '    if False:\n        raise Bad(f"{out}: removal.log'),
     ("c-after-close-off", C, '        if r["closing"] is not None:\n', "        if False:\n"),
     ("c-union-twice-off", C, "                    if rel in removed:\n", "                    if False:\n"),
     ("c-list-sha-off", C, 'if sha(lb) != cfg["list_sha256"]:', "if False:"),
+    ("c-stop-root", C, '            if r["closing"] == "ROOT":\n                if root_removed', '            if True:\n                if root_removed'),
     # the driver template
     ("t-dirty-off", T, '[ -z "$st" ] || refuse 3 "the local checkout is dirty: ${st:0:200}"', ":"),
     ("t-run-required-off", T, '[[ "$RUN" =~ ^[1-9][0-9]?$ ]] || { echo "REFUSED: IBUCOVF_REMOVE_RUN must be 1..99"; exit 2; }', ":"),
@@ -98,6 +104,8 @@ MUTANTS = [
     ("t-sacct-state-off", T, 'and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0"', 'and rows[0][3] == "0:0"'),
     ("t-prior-count-off", T, '|| refuse 3 "run $RUN needs', '|| : "run $RUN needs'),
     ("t-unlogged-off", T, '|| refuse 3 "job $JID is not a logged $NAME submission"', "|| :"),
+    ("t-jobrc-08", T, '[ "\\$rc" = 0 ] || [ "\\$rc" = 8 ]', '[ "\\$rc" = 0 ]'),
+    ("t-jobrc-check-off", T, '[ "$jrc" = 1 ] || refuse 7 "the job\'s stdout has no single JOB-RC 0 or 8 line"', ":"),
     ("t-check-only-off", T, '[ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }', ":"),
 ]
 
