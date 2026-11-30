@@ -205,6 +205,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_sec4_receipts.py
 
+      # The frozen-numbers check needs a built aux, so it runs in build_all.sh; its self-test cases need no LaTeX and
+      # run here, one pytest test per case (director, 2026-11-29).
+      - name: "note: frozen section numbers self-test (test_check_frozen_numbers.py)"
+        if: ${{ !cancelled() }}
+        run: python3 -m pytest -rA -q -p no:cacheprovider docs/analysis-note/test_check_frozen_numbers.py
+
       # build_all.sh's own harness: the real script, run in a sandbox with fake latexmk and pdftotext and stubbed
       # checkers, in both directions (a stale or unbuilt PDF, a failing checker or generator, an unresolved reference
       # must each fail it; a clean build must pass). It needs no LaTeX. Wired in after #625 made it pass on main
