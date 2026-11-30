@@ -107,6 +107,7 @@ are indexed here. Each row is a title, not a summary of its result: read the fil
 | `FINDING-20260910-projection-builders-agree-numerically-and-diverge-on-refusal.md` | The two projection builders agree on weights and disagree on refusal; amended the same day. |
 | `FINDING-20260910-r5-attempt-identity-is-not-stable-across-queries.md` | `R5` attempt identity is not stable across `sacct` queries; an accounting-instrument finding. |
 | `FINDING-20260919-build-time-cv-held-fixed-is-not-the-spec-condition.md` | The build-time `cv_held_fixed` test measures a different proposition than its name; disclosure, not a repair. |
+| `FINDING-20261030-close-items-5d-replica-cpu36-is-a-scheduler-raise.md` | The 5D replica arrays' 36 CPUs were granted by the scheduler, not requested (`sacct` metadata only); its launcher proposal was declined. |
 
 | id | frozen evidence |
 |---|---|
