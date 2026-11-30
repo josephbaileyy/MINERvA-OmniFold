@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stub test for cov2d_condb_guard.sh rev 3: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
+# Stub test for cov2d_condb_guard.sh rev 4: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
 # run. Every case checks the exit code AND the verdict line (exit 0 <=> last line "GUARD CLEAR"; exit 3 <=>
 # "GUARD REFUSED" printed and no "GUARD CLEAR"). Usage: bash test_cov2d_condb_guard.sh   (exit 0 iff every check passes)
 # GUARD may name another file (the mutation driver points it at a mutant).
@@ -105,12 +105,13 @@ DATE_BAD=garbage                                                    case_ date_m
 DATE_RC=1                                                           case_ date_fails           3
 ID_RC=1                                                             case_ id_fails             3
 ID_EMPTY=1                                                          case_ id_empty             3
-# Rev 3's exemption. The committed guard: ibucovf_manifest with a JobID other than the pin refuses (99999 is never the
-# pin; the committed pin is 62306686, the id tier3-design's sbatch --parsable printed on 2026-11-30).
+# The exemption (rev 3, a list since rev 4). The committed guard: ibucovf_manifest with a JobID other than a pinned id
+# refuses (99999 and 88888 are never pinned; the committed list is 62306686:ibucovf_manifest, the id tier3-design's
+# sbatch --parsable printed on 2026-11-30).
 SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
 SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
 SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
-# An empty-JobID row with the exempt name, under the committed pin, refuses (the director's 2026-11-30 review); so does an
+# An empty-JobID row with the exempt name, under the committed list, refuses (the director's 2026-11-30 review); so does an
 # empty-JobID row of any family, even in a terminal state.
 SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
 has_ manifest_empty_jobid 'sacct exempt rows: 0'
@@ -120,15 +121,18 @@ SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                     case_ commit
 has_ committed_exempt_running 'sacct exempt: 62306686|ibucovf_manifest|RUNNING' 'sacct exempt rows: 1'
 SACCT_OUT='62306686|ibucovf_pilot|RUNNING\n'                        case_ committed_id_other_name   3
 SACCT_OUT='62306687|ibucovf_manifest|RUNNING\n'                     case_ committed_name_other_id   3
-# The pins themselves: one EXEMPT_JOBID line, exactly 62306686; one EXEMPT_NAME line, exactly ibucovf_manifest.
-xl=$(/usr/bin/grep -c '^EXEMPT_JOBID=' "$F"); xv=$(sed -n "s/^EXEMPT_JOBID='\([0-9]*\)'$/\1/p" "$F")
-xm=$(/usr/bin/grep -c "^EXEMPT_JOBID='[0-9]*'$" "$F")
-if [ "$xl" = 1 ] && [ "$xm" = 1 ] && [ "$xv" = 62306686 ]; then echo "ok   EXEMPT_JOBID is one line, value '${xv}'"; else echo "FAIL EXEMPT_JOBID lines $xl/$xm value '$xv'"; fail=1; fi
-nl=$(/usr/bin/grep -c '^EXEMPT_NAME=' "$F"); nv=$(sed -n "s/^EXEMPT_NAME='\(.*\)'$/\1/p" "$F")
-if [ "$nl" = 1 ] && [ "$nv" = ibucovf_manifest ]; then echo "ok   EXEMPT_NAME is ibucovf_manifest"; else echo "FAIL EXEMPT_NAME lines $nl value '$nv'"; fail=1; fi
-# A pinned copy (EXEMPT_JOBID='99999'), made from the file under test so a mutant's logic is what runs.
-P=$T/pinned.sh; sed "s/^EXEMPT_JOBID='[0-9]*'$/EXEMPT_JOBID='99999'/" "$F" > "$P"
-if [ "$(/usr/bin/grep -c "^EXEMPT_JOBID='99999'$" "$P")" = 1 ]; then echo "ok   pinned copy made"; else echo "FAIL pinned copy not made"; fail=1; fi
+SACCT_OUT='62306686|ptmc_reps|RUNNING\n'                            case_ committed_id_ptmc_name    3
+# The pins themselves: one EXEMPT_PAIRS line, exactly 62306686:ibucovf_manifest; one EXEMPT_NAMES line, exactly the
+# closed set 'ibucovf_manifest ptmc_reps'.
+xl=$(/usr/bin/grep -c '^EXEMPT_PAIRS=' "$F"); xv=$(sed -n "s/^EXEMPT_PAIRS='\(.*\)'$/\1/p" "$F")
+if [ "$xl" = 1 ] && [ "$xv" = 62306686:ibucovf_manifest ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
+nl=$(/usr/bin/grep -c '^EXEMPT_NAMES=' "$F"); nv=$(sed -n "s/^EXEMPT_NAMES='\(.*\)'$/\1/p" "$F")
+if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
+# Copies with other lists, made from the file under test so a mutant's logic is what runs.
+pin_copy() { sed "s#^EXEMPT_PAIRS='.*'\$#EXEMPT_PAIRS='$2'#" "$F" > "$1"
+  if [ "$(/usr/bin/grep -cxF "EXEMPT_PAIRS='$2'" "$1")" = 1 ]; then echo "ok   copy with '$2' made"; else echo "FAIL copy with '$2' not made"; fail=1; fi; }
+# One pair (EXEMPT_PAIRS='99999:ibucovf_manifest').
+P=$T/pinned.sh; pin_copy "$P" '99999:ibucovf_manifest'
 G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                   case_ exempt_running           0
 has_ exempt_running 'sacct exempt: 99999|ibucovf_manifest|RUNNING' 'sacct matching rows: 1' 'sacct exempt rows: 1'
 G=$P SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                   case_ exempt_pending           0
@@ -147,12 +151,44 @@ G=$P SACCT_OUT='99999|ibucovf_manifest_x|RUNNING\n'                 case_ exempt
 G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n2|ibucovf_pilot|PENDING\n' case_ exempt_plus_ibucovf 3
 G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n2|ptmc_reps|RUNNING\n' case_ exempt_plus_ptmc     3
 G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n99999|ibucovf_manifest|PENDING\n' case_ exempt_twice 3
+has_ exempt_twice 'sacct more than one row for exempt pair 99999:ibucovf_manifest'
 G=$P SACCT_OUT='99999|ibucovf_manifest\n'                           case_ exempt_malformed_row     3
-# A malformed non-empty pin refuses before sacct runs.
-for bad in abc '99999 ' '1|2' '-1' '9x'; do
-  B=$T/badpin.sh; sed "s/^EXEMPT_JOBID='[0-9]*'$/EXEMPT_JOBID='$bad'/" "$F" > "$B"
-  G=$B SACCT_OUT='' case_ "pin_malformed_'$bad'" 3
-  if [ -s "$T_LOG" ]; then echo "FAIL pin '$bad': sacct ran"; fail=1; else echo "ok   pin '$bad': sacct not run"; fi
+# Two pairs (rev 4; the director's case: both live at once clears). The list in both orders.
+P2=$T/pinned2.sh; pin_copy "$P2" '99999:ibucovf_manifest 88888:ptmc_reps'
+P3=$T/pinned3.sh; pin_copy "$P3" '88888:ptmc_reps 99999:ibucovf_manifest'
+for Q in "$P2" "$P3"; do
+  o=${Q##*/}; o=${o%.sh}
+  G=$Q SACCT_OUT='99999|ibucovf_manifest|RUNNING\n88888|ptmc_reps|PENDING\n' case_ "${o}_both_live" 0
+  has_ "${o}_both_live" 'sacct exempt: 99999|ibucovf_manifest|RUNNING' 'sacct exempt: 88888|ptmc_reps|PENDING' \
+       'sacct matching rows: 2' 'sacct exempt rows: 2'
+  G=$Q SACCT_OUT='88888|ptmc_reps|RUNNING\n99999|ibucovf_manifest|RUNNING\n' case_ "${o}_both_live_rows_swapped" 0
+  G=$Q SACCT_OUT='88888|ptmc_reps|PENDING\n'                        case_ "${o}_ptmc_only"          0
+  has_ "${o}_ptmc_only" 'sacct exempt rows: 1'
+  G=$Q SACCT_OUT='99999|ptmc_reps|RUNNING\n'                        case_ "${o}_cross_id_a"         3
+  G=$Q SACCT_OUT='88888|ibucovf_manifest|RUNNING\n'                 case_ "${o}_cross_id_b"         3
+  G=$Q SACCT_OUT='88888|ptmc_reps|RUNNING\n88888|ptmc_reps|PENDING\n' case_ "${o}_ptmc_twice"     3
+  has_ "${o}_ptmc_twice" 'sacct more than one row for exempt pair 88888:ptmc_reps'
+  G=$Q SACCT_OUT='99999|ibucovf_manifest|RUNNING\n88888|ptmc_reps|RUNNING\n3|ptmc_pilot|PENDING\n' case_ "${o}_both_plus_ptmc" 3
+  G=$Q SACCT_OUT='99999|ibucovf_manifest|RUNNING\n88888|ptmc_reps|RUNNING\n3|ibucovf_pilot|COMPLETED\n' case_ "${o}_both_plus_ended" 0
+  G=$Q SACCT_OUT='88888|ptmc_reps_x|RUNNING\n'                      case_ "${o}_ptmc_name_longer"   3
+  G=$Q SACCT_OUT='88888|PTMC_REPS|RUNNING\n'                        case_ "${o}_ptmc_name_upper"    3
+  G=$Q SACCT_OUT='88888_1|ptmc_reps|RUNNING\n'                      case_ "${o}_ptmc_array_id"      3
+done
+# An empty list exempts nothing.
+P0=$T/pinned0.sh; pin_copy "$P0" ''
+G=$P0 SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'               case_ empty_list_live          3
+has_ empty_list_live 'sacct exempt rows: 0'
+G=$P0 SACCT_OUT='|ibucovf_manifest|RUNNING\n'                       case_ empty_list_empty_jobid   3
+G=$P0 SACCT_OUT='62306686|ibucovf_manifest|COMPLETED\n'             case_ empty_list_ended         0
+# A malformed list refuses before sacct runs: bad ids, bad separators, names outside the closed set (including a
+# substring of one), and a repeated id or name.
+for bad in abc 62306686 '62306686:' ':ibucovf_manifest' 'x1:ptmc_reps' '1x:ptmc_reps' '-1:ptmc_reps' ' 1:ptmc_reps' \
+           '1:ptmc_reps ' '1:ptmc_reps  2:ibucovf_manifest' '1:ptmc_reps,2:ibucovf_manifest' '1:ptmc_reps:2' \
+           '1|2:ptmc_reps' '1:ibucovf_pilot' '1:ibucovf' '1:reps' '1:PTMC_REPS' '1:ptmc_reps 1:ibucovf_manifest' \
+           '1:ptmc_reps 2:ptmc_reps'; do
+  B=$T/badpin.sh; pin_copy "$B" "$bad"
+  G=$B SACCT_OUT='' case_ "pins_malformed_'$bad'" 3
+  if [ -s "$T_LOG" ]; then echo "FAIL pins '$bad': sacct ran"; fail=1; else echo "ok   pins '$bad': sacct not run"; fi
 done
 # The family list itself: exactly the nine prefixes, on one FAMILIES line.
 fl=$(/usr/bin/grep -c '^FAMILIES=' "$F")

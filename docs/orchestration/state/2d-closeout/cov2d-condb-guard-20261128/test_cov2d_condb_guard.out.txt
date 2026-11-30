@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-11-30T16:52:34Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 829152689153991d8bb1cbb4181465d796a955943a009a9d2e291230cceadff6  cov2d_condb_guard.sh
-# sha256 91244003921f01e8fd385218d46cc194967ccecf7065ff3da4ed8762198207b4  test_cov2d_condb_guard.sh
-# sha256 a6836fe177e10970f4d0acefbc6c71b50821dbabfd43d0e132d84c0e6298c221  mutate_cov2d_condb_guard.py
+# run: 2026-11-30T17:57:40Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 0fb862c8fd77ed5ba6d7777f3780c15cafb2eef41cf1af8506548d30b3895147  cov2d_condb_guard.sh
+# sha256 7d5299ba4f035f75bd784c6ded9d733df1c98e65238e9998cc4309cf48a19fde  test_cov2d_condb_guard.sh
+# sha256 193baa1f8de3e292add39ae448ce47b117dfe0588663a6e1989235d310f323e5  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -100,9 +100,10 @@ ok   committed_exempt_running prints 'sacct exempt: 62306686|ibucovf_manifest|RU
 ok   committed_exempt_running prints 'sacct exempt rows: 1'
 ok   committed_id_other_name (exit 3)
 ok   committed_name_other_id (exit 3)
-ok   EXEMPT_JOBID is one line, value '62306686'
-ok   EXEMPT_NAME is ibucovf_manifest
-ok   pinned copy made
+ok   committed_id_ptmc_name (exit 3)
+ok   EXEMPT_PAIRS is one line, value '62306686:ibucovf_manifest'
+ok   EXEMPT_NAMES is the closed set
+ok   copy with '99999:ibucovf_manifest' made
 ok   exempt_running (exit 0)
 ok   exempt_running prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
 ok   exempt_running prints 'sacct matching rows: 1'
@@ -124,20 +125,109 @@ ok   exempt_name_longer (exit 3)
 ok   exempt_plus_ibucovf (exit 3)
 ok   exempt_plus_ptmc (exit 3)
 ok   exempt_twice (exit 3)
+ok   exempt_twice prints 'sacct more than one row for exempt pair 99999:ibucovf_manifest'
 ok   exempt_malformed_row (exit 3)
-ok   pin_malformed_'abc' (exit 3)
-ok   pin 'abc': sacct not run
-ok   pin_malformed_'99999 ' (exit 3)
-ok   pin '99999 ': sacct not run
-ok   pin_malformed_'1|2' (exit 3)
-ok   pin '1|2': sacct not run
-ok   pin_malformed_'-1' (exit 3)
-ok   pin '-1': sacct not run
-ok   pin_malformed_'9x' (exit 3)
-ok   pin '9x': sacct not run
+ok   copy with '99999:ibucovf_manifest 88888:ptmc_reps' made
+ok   copy with '88888:ptmc_reps 99999:ibucovf_manifest' made
+ok   pinned2_both_live (exit 0)
+ok   pinned2_both_live prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   pinned2_both_live prints 'sacct exempt: 88888|ptmc_reps|PENDING'
+ok   pinned2_both_live prints 'sacct matching rows: 2'
+ok   pinned2_both_live prints 'sacct exempt rows: 2'
+ok   pinned2_both_live_rows_swapped (exit 0)
+ok   pinned2_ptmc_only (exit 0)
+ok   pinned2_ptmc_only prints 'sacct exempt rows: 1'
+ok   pinned2_cross_id_a (exit 3)
+ok   pinned2_cross_id_b (exit 3)
+ok   pinned2_ptmc_twice (exit 3)
+ok   pinned2_ptmc_twice prints 'sacct more than one row for exempt pair 88888:ptmc_reps'
+ok   pinned2_both_plus_ptmc (exit 3)
+ok   pinned2_both_plus_ended (exit 0)
+ok   pinned2_ptmc_name_longer (exit 3)
+ok   pinned2_ptmc_name_upper (exit 3)
+ok   pinned2_ptmc_array_id (exit 3)
+ok   pinned3_both_live (exit 0)
+ok   pinned3_both_live prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   pinned3_both_live prints 'sacct exempt: 88888|ptmc_reps|PENDING'
+ok   pinned3_both_live prints 'sacct matching rows: 2'
+ok   pinned3_both_live prints 'sacct exempt rows: 2'
+ok   pinned3_both_live_rows_swapped (exit 0)
+ok   pinned3_ptmc_only (exit 0)
+ok   pinned3_ptmc_only prints 'sacct exempt rows: 1'
+ok   pinned3_cross_id_a (exit 3)
+ok   pinned3_cross_id_b (exit 3)
+ok   pinned3_ptmc_twice (exit 3)
+ok   pinned3_ptmc_twice prints 'sacct more than one row for exempt pair 88888:ptmc_reps'
+ok   pinned3_both_plus_ptmc (exit 3)
+ok   pinned3_both_plus_ended (exit 0)
+ok   pinned3_ptmc_name_longer (exit 3)
+ok   pinned3_ptmc_name_upper (exit 3)
+ok   pinned3_ptmc_array_id (exit 3)
+ok   copy with '' made
+ok   empty_list_live (exit 3)
+ok   empty_list_live prints 'sacct exempt rows: 0'
+ok   empty_list_empty_jobid (exit 3)
+ok   empty_list_ended (exit 0)
+ok   copy with 'abc' made
+ok   pins_malformed_'abc' (exit 3)
+ok   pins 'abc': sacct not run
+ok   copy with '62306686' made
+ok   pins_malformed_'62306686' (exit 3)
+ok   pins '62306686': sacct not run
+ok   copy with '62306686:' made
+ok   pins_malformed_'62306686:' (exit 3)
+ok   pins '62306686:': sacct not run
+ok   copy with ':ibucovf_manifest' made
+ok   pins_malformed_':ibucovf_manifest' (exit 3)
+ok   pins ':ibucovf_manifest': sacct not run
+ok   copy with 'x1:ptmc_reps' made
+ok   pins_malformed_'x1:ptmc_reps' (exit 3)
+ok   pins 'x1:ptmc_reps': sacct not run
+ok   copy with '1x:ptmc_reps' made
+ok   pins_malformed_'1x:ptmc_reps' (exit 3)
+ok   pins '1x:ptmc_reps': sacct not run
+ok   copy with '-1:ptmc_reps' made
+ok   pins_malformed_'-1:ptmc_reps' (exit 3)
+ok   pins '-1:ptmc_reps': sacct not run
+ok   copy with ' 1:ptmc_reps' made
+ok   pins_malformed_' 1:ptmc_reps' (exit 3)
+ok   pins ' 1:ptmc_reps': sacct not run
+ok   copy with '1:ptmc_reps ' made
+ok   pins_malformed_'1:ptmc_reps ' (exit 3)
+ok   pins '1:ptmc_reps ': sacct not run
+ok   copy with '1:ptmc_reps  2:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps  2:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps  2:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps,2:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps,2:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps,2:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps:2' made
+ok   pins_malformed_'1:ptmc_reps:2' (exit 3)
+ok   pins '1:ptmc_reps:2': sacct not run
+ok   copy with '1|2:ptmc_reps' made
+ok   pins_malformed_'1|2:ptmc_reps' (exit 3)
+ok   pins '1|2:ptmc_reps': sacct not run
+ok   copy with '1:ibucovf_pilot' made
+ok   pins_malformed_'1:ibucovf_pilot' (exit 3)
+ok   pins '1:ibucovf_pilot': sacct not run
+ok   copy with '1:ibucovf' made
+ok   pins_malformed_'1:ibucovf' (exit 3)
+ok   pins '1:ibucovf': sacct not run
+ok   copy with '1:reps' made
+ok   pins_malformed_'1:reps' (exit 3)
+ok   pins '1:reps': sacct not run
+ok   copy with '1:PTMC_REPS' made
+ok   pins_malformed_'1:PTMC_REPS' (exit 3)
+ok   pins '1:PTMC_REPS': sacct not run
+ok   copy with '1:ptmc_reps 1:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps 1:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps 1:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps 2:ptmc_reps' made
+ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
+ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the nine prefixes
-ok   start 2026-11-16T08:52:43 is 1209600s back (>= 172800)
-ok   start 2026-11-16T08:52:43 is at most 14 days back
+ok   start 2026-11-16T09:57:54 is 1209600s back (>= 172800)
+ok   start 2026-11-16T09:57:54 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
