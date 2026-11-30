@@ -73,6 +73,8 @@ READERS = {
     "nd-unfolding/q3_excess_projection.py": (OFF, "a 4D diagnostic projection; not in #622's product table"),
     "nd-unfolding/q3_vs_ascencio_metrics.py": (OFF, "a 4D diagnostic comparison; not in #622's product table"),
     "nd-unfolding/sweep_bank.py": (OFF, "the 4D (q3) bank; not in #622's product table"),
+    "nd-unfolding/eavail139_mutation.py":
+        (OFF, "the mutation runner; the string appears only in its S_NEW_READER mutant, which edits a copy"),
 }
 CLASSES = {"routed", "writer", "patched-not-rerun", OFF}
 

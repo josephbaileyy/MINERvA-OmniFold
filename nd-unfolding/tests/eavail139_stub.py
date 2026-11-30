@@ -202,13 +202,14 @@ def main(argv=None) -> int:
     m.add_argument("tmp", type=Path)
     m.add_argument("--no-npip", action="store_true")
     m.add_argument("--sentinel", type=int, default=None)
+    m.add_argument("--seed", type=int, default=7)
     d = sub.add_parser("legacy_dump")
     d.add_argument("omnifile", type=Path)
     d.add_argument("out", type=Path)
     d.add_argument("mcfile", type=Path)
     a = ap.parse_args(argv)
     if a.mode == "make_pair":
-        make_pair(a.tmp, npip_branch=not a.no_npip, sentinel_with_pions=a.sentinel)
+        make_pair(a.tmp, seed=a.seed, npip_branch=not a.no_npip, sentinel_with_pions=a.sentinel)
     else:
         legacy_dump(a.omnifile, a.out, a.mcfile)
     return 0

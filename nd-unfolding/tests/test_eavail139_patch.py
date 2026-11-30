@@ -277,6 +277,22 @@ class TestPatch(unittest.TestCase):
                          "--npz-v1", self.d1, "--npz-v2", self.d2, "--out-dir", self.tmp / "det_bad")
         self.assertRefused(bad, "")
 
+    def test_detector_C_NULL_refuses_another_omnifile(self):
+        """With the receipt's checks passed (--omnifile-moved), the denominators recomputed from a different
+        omnifile must fail C-NULL before anything is written."""
+        uni = ",".join(f"{b}:{i}" for b, i in self.stub.UNIVERSES)
+        run(ND / "s5c_dump_bkg.py", "--omnifile", self.p["v1"], "--npz", self.d1, "--out", self.tmp / "bkg_c.npz")
+        run(ND / "s5p_input_dumps.py", "detector", "--omnifile", self.p["v1"], "--npz", self.d1, "--bkg",
+            self.tmp / "bkg_c.npz", "--universes", uni, "--out", self.tmp / "det_c")
+        other = self.tmp / "other"
+        other.mkdir(exist_ok=True)
+        run(STUB, "make_pair", other, "--seed", "11")
+        os.utime(other / "omni_v1.root", (OLD, OLD))
+        r = self.patch("detector", "--detector-dir", self.tmp / "det_c", "--omnifile", other / "omni_v1.root",
+                       "--omnifile-moved", "--npz-v1", self.d1, "--npz-v2", self.p1, "--out-dir", self.tmp / "det_o")
+        self.assertRefused(r, "C-NULL")
+        self.assertFalse((self.tmp / "det_o").exists())
+
     # ------------------------------------------------------------------------------------------- bank
     def test_bank_patch_equals_the_native_v2_bank(self):
         vl = self.tmp / "vlist.txt"
@@ -302,6 +318,16 @@ class TestPatch(unittest.TestCase):
                 self.assertEqual(os.stat(out / f.name).st_ino, f.stat().st_ino)
         self.assertRefused(self.patch("bank", "--bankdir", out, "--omnifile", self.p["v1"],
                                       "--out-dir", self.tmp / "bank_pp"), "already at 139.57")
+        for key in ("td_q3", "td_ea", "MCreco"):             # C-NULL is the bank's only check: no receipt sha
+            bad = self.tmp / f"bank_bad_{key}"
+            shutil.copytree(self.tmp / "bank_v1", bad)
+            z = npz(bad / "cv.npz")
+            a = np.array(z[key])
+            a.flat[1] = np.nextafter(a.flat[1], np.float32(1e9)) if a.dtype.kind == "f" else a.flat[1]
+            z[key] = a
+            np.savez(bad / "cv.npz", **z)
+            self.assertRefused(self.patch("bank", "--bankdir", bad, "--omnifile", self.p["v1"],
+                                          "--out-dir", self.tmp / f"bank_badout_{key}"), f"C-NULL cv {key}")
 
     # ---------------------------------------------------------------------------------- C-SIZE, check
     def test_check_mode_is_the_D5_preflight(self):
