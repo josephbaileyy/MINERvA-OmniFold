@@ -490,7 +490,7 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '\\d+ (FATAL|ALERT|CRIT|ERROR|WARN|NOTICE|INFO|DEBUG) (\\S+) \\S*: \\[[ns]\\] <', '\\d+ (FATAL|ALERT|CRIT|ERROR|WARN|NOTICE|INFO|DEBUG) (\\S+) \\S*: \\[n\\] <', 'r10: SLOG records not read', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    ("check", "XSecSplLst", "DEBUG", "SplineExists",', '    ("check", "XSecSplLst", "DEBUG", "Exists",', "r10: the inventory's lookups not recognized", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    ("get", "XSecSplLst", "DEBUG", "GetSpline",', '    ("get", "XSecSplLst", "DEBUG", "Get",', 'r10: the Getting-spline record not recognized', 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '     re.compile(r"Creating spline \\(sum-xsec = f\\(logE\\)\\)', '     re.compile(r"Creating spline \\(sum-xsec = f\\(E\\)\\)', "r10: the sum spline's record not recognized", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '     re.compile(r"Creating spline \\(sum-xsec = f\\(logE\\) in', '     re.compile(r"Creating spline \\(sum-xsec = f\\(E\\) in', "r10: the sum spline's record not recognized (r13: one ')')", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 're.compile(r"Compute cross section for interaction: ?\\Z"), 1),', 're.compile(r"Compute cross section for interaction: ?\\Z"), 0),', "r10: the compute record's X line", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 'CONFIGURED = re.compile(r"Configuring event generation driver for initial state: `nu-pdg:', 'CONFIGURED = re.compile(r"Configuring event generation driver for initial state: `nu:', "r10: a driver's configuration not recognized", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    ("Reverting back to not using splines", "coverage-revert"),', '', "r10: GENIE's revert unmarked", 'verify'),
@@ -581,6 +581,22 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '            elif t == "damaged":                            # round 12', '            elif False:                                     # round 12', 'r12: no unrecognized record kept', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if t == "damaged" or (t is None and not marked):', '            if t is None and not marked:', 'r12: an unrecognized record kept but uncounted', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if t == "damaged" or (t is None and not marked):', '            if t == "damaged" or t is None:', "r12: a marker's record counted", 'verify'),
+    # round 13 (B3 run 7): the create pattern's one ')', and coverage-keep's absolute-path rule
+    ('3d-unfolding/genie/pg_verify.py', 'f\\(logE\\) in E = \\[\\S+, \\S+\\] using (\\d+) knots\\Z"', 'f\\(logE\\)\\) in E = \\[\\S+, \\S+\\] using (\\d+) knots\\Z"', "r13: round 12's create pattern, two ')'", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'f\\(logE\\) in E = \\[\\S+, \\S+\\] using (\\d+) knots\\Z"', 'f\\(logE\\) in E = \\[\\S+, \\S+\\] using (\\d+) knots"', 'r13: the create pattern without \\Z', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if stopped:\n                return\n', '            if False:\n                return\n', 'r13: keeping goes on after a refused path', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if any(q != a.reduced for x in r["x"] for q in ABS_PATH.findall(x)):', '            if False:', 'r13: any absolute path kept', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if any(q != a.reduced for x in r["x"] for q in ABS_PATH.findall(x)):', '            if any(q != a.reduced and a.reduced is not None for x in r["x"] for q in ABS_PATH.findall(x)):', 'r13: without --reduced a path kept', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'nothing from it on was kept")\n                return\n', 'nothing from it on was kept")\n', 'r13: the refused record written', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '        found = found + stopped', '        found = found', 'r13: the refusal missing from the kept problems', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '    return 0 if sc is not None and not stopped else 1', '    return 0 if sc is not None else 1', 'r13: a refused path returns 0', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '"check": "coverage-keep", "pass": sc is not None and not stopped,', '"check": "coverage-keep", "pass": sc is not None,', 'r13: a refused path printed as a pass', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', "r13: a path at the line's start", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after whitespace', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after a quote', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s`\'\\"=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after a bracket', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s`\'\\"(\\[,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after = or :', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after a comma', 'verify'),
 ]
 
 if __name__ == "__main__":

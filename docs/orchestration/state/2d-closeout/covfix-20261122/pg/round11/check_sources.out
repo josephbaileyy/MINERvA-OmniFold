@@ -74,25 +74,27 @@ ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.cxx:141  fnstr << fil
 ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.cxx:142  << fRunNu << "."
 ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.cxx:143  << NtpMCFormat::FilenameTag(fNtpFormat)
 ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpMCFormat.h:60  return "ghep";
-== 2. each pattern against its source's text
-ok   found        matches 'Spline found?....YES'
-ok   found        matches 'Spline found?....NO'
-ok   found        refuses 'Spline found?....Y'
-ok   found        refuses 'Spline found?....N'
-ok   check        matches 'Checking for spline: genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES; in tune: G21_11a_00_000'
-ok   check        refuses 'Checking for spline: genie::X/Default/nu:14;tgt:1;proc:Weak[CC],Uknown to GENIE; in tune: T'
-ok   get          matches 'Getting spline: genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;proc:Weak[CC],RES;res:0; in tune: G21_11a_00_000'
-ok   create       matches 'Creating spline (sum-xsec = f(logE)) in E = [0.01, 100] using 100 knots'
-ok   create       refuses 'Creating spline (sum-xsec = f(E)) in E = [0.01, 100] using 100 knots'
-ok   sum          matches 'Computing the cross section sum'
-ok   compute      matches 'Compute cross section for interaction: '
-ok   xsec         matches ''
-ok   sumxsec      matches 'SumXSec(nu_mu+H1->X, E = 1.5 GeV)*interpolated* = 1.2e-38 cm2'
-ok   xsec line 1  matches 'Interaction   = nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;'
-ok   xsec line 2  matches 'Cross Section *interpolated* = 1.2e-39 cm2'
-ok   configure    CONFIGURED on PrintFramedMesg's lines -> ('14', '1000010010')
+== 2. each type's record, built from the tag's source pieces, read by pg_verify's kind()
+ok   check    Framework/Utils/XSecSplineList.cxx:103-104 XSecSplLst DEBUG SplineExists [a key and the tune] -> check 'Checking for spline: genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES; in tune: G21_11a_00_000'
+ok   damaged  Framework/Utils/XSecSplineList.cxx:103-104 XSecSplLst DEBUG SplineExists [a key holding ScatteringType's 'Uknown to GENIE' (ScatteringType.h:68)] -> damaged 'Checking for spline: genie::X/Default/nu:14;tgt:1;proc:Weak[CC],Uknown to GENIE; in tune: G21_11a_00_000'
+ok   found    Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [YES] -> found 'Spline found?....YES'
+ok   found    Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [NO] -> found 'Spline found?....NO'
+ok   damaged  Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [Y, which BoolAsYNString never returns (B3 run 5)] -> damaged 'Spline found?....Y'
+ok   damaged  Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [N, which BoolAsYNString never returns (B3 run 5)] -> damaged 'Spline found?....N'
+ok   get      Framework/Utils/XSecSplineList.cxx:135-136 XSecSplLst DEBUG GetSpline [a key and the tune] -> get 'Getting spline: genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES; in tune: G21_11a_00_000'
+ok   sum      Framework/EventGen/GEVGDriver.cxx:378-378 GEVGDriver DEBUG XSecSum -> sum 'Computing the cross section sum'
+ok   compute  Framework/EventGen/GEVGDriver.cxx:398-399 GEVGDriver DEBUG XSecSum [an interaction code] -> compute 'Compute cross section for interaction: \nnu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;'
+ok   xsec     Framework/EventGen/GEVGDriver.cxx:419-423 GEVGDriver DEBUG XSecSum [interpolated] -> xsec '\nInteraction   = nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;\nCross Section *interpolated* = 2.03013e-42 cm2'
+ok   xsec     Framework/EventGen/GEVGDriver.cxx:419-423 GEVGDriver DEBUG XSecSum [computed, the ternary's other branch (the coverage-computed marker's, not kind()'s, to refuse)] -> xsec '\nInteraction   = nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;\nCross Section *computed* = 2.03013e-42 cm2'
+ok   sumxsec  Framework/EventGen/GEVGDriver.cxx:429-435 GEVGDriver INFO XSecSum [interpolated] -> sumxsec 'SumXSec(nu_mu+H1->X, E = 0.01 GeV)*interpolated* = 2.04525e-42 cm2'
+ok   create   Framework/EventGen/GEVGDriver.cxx:449-451 GEVGDriver INFO CreateXSecSumSpline [logE, as GMCJDriver.cxx:661 calls it (inlogE true)] -> create 'Creating spline (sum-xsec = f(logE) in E = [0.01, 110] using 100 knots'
+ok   damaged  Framework/EventGen/GEVGDriver.cxx:449-451 GEVGDriver INFO CreateXSecSumSpline [E, the ternary's other branch (inlogE false)] -> damaged 'Creating spline (sum-xsec = f(E) in E = [0.01, 110] using 100 knots'
+ok   damaged  Framework/EventGen/GEVGDriver.cxx:449-451 GEVGDriver INFO CreateXSecSumSpline [round 12's pattern text, two ')' (B3 run 7's STOP)] -> damaged 'Creating spline (sum-xsec = f(logE)) in E = [0.01, 110] using 100 knots'
+ok   configure Framework/EventGen/GEVGDriver.cxx:150-156, Framework/Utils/PrintUtils.cxx:167-172, Framework/Interaction/InitialState.cxx:420,422 -> ('configure', ('14', '1000010010'))
 == 3. real bytes already committed
 ok   GENIE_RECORD matches 39 of b3-run4-diag3.out's 39 real records (gspl2root, B3 run 4; timestamps masked by the diagnostic, restored as digits)
      of them, coverage record types: 0 (gspl2root logs none: no real coverage record is committed)
 ok   parse_trace decodes all 106 uncut, complete real strace lines of b3-run3-diag2.out (105 events, 0 problems; 0 lines cut at 400 by the diagnostic and 1 unfinished calls without their resumption left out)
+ok   kind() re-reads b3-run5-kept.out's 77526 real records (body sha256 12a0e97d): 0 differ from their kept type; {'check': 15559, 'compute': 15300, 'configure': 2, 'found': 15559, 'get': 15406, 'sum': 200, 'sumxsec': 200, 'xsec': 15300}; CreateXSecSumSpline records []
+ok   kind() re-reads b3-run7-kept.out's 78523 real records (body sha256 f9a80e7c): 0 differ from their kept type; {'check': 15559, 'compute': 15300, 'configure': 2, 'create': 2, 'damaged': 995, 'found': 15559, 'get': 15406, 'sum': 200, 'sumxsec': 200, 'xsec': 15300}; CreateXSecSumSpline records [('create', ('100',)), ('create', ('100',))]
 pass

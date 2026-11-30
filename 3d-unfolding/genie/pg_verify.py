@@ -1042,7 +1042,9 @@ def messenger(laconic_bytes):
 #   "  " + mesg + "  " + "\n" + the frame (PrintUtils.cxx:164-177), mesg holding InitialState::AsString,
 #   "nu-pdg:N;tgt-pdg:N;" (InitialState.cxx:408-425);
 # - XSecSum's records (GEVGDriver.cxx:378-434) and CreateXSecSumSpline's (:449-451) write numbers through ostream
-#   (\S+) and SumXSec's particle names through PDGLibrary's GetName (.*).
+#   (\S+) and SumXSec's particle names through PDGLibrary's GetName (.*);
+# - CreateXSecSumSpline writes "f(" << "logE" << ") in E = [" (:450-451): ONE ')' after logE, so GENIE's parentheses
+#   do not balance. Round 12's pattern had two, and B3 run 7's real records (b3-run7-kept.out) were refused (round 13).
 GENIE_RECORD = re.compile(r"\d+ (FATAL|ALERT|CRIT|ERROR|WARN|NOTICE|INFO|DEBUG) (\S+) \S*: \[[ns]\] <(.+?) \((\d+)\)> : (.*)\Z")
 COVERAGE_TYPES = (    # (type, stream, priority, function, first line, continuation lines): GENIE R-3_04_00's own text
     ("configure", "GEVGDriver", "NOTICE", "Configure", None, None),                       # GEVGDriver.cxx:146-156
@@ -1050,7 +1052,7 @@ COVERAGE_TYPES = (    # (type, stream, priority, function, first line, continuat
     ("found", "XSecSplLst", "DEBUG", "SplineExists", re.compile(r"Spline found\?\.\.\.\.(YES|NO)\Z"), 0),   # :115-116
     ("get", "XSecSplLst", "DEBUG", "GetSpline", re.compile(r"Getting spline: (\S+) in tune: (\S+)\Z"), 0),  # :135-136
     ("create", "GEVGDriver", "INFO", "CreateXSecSumSpline",
-     re.compile(r"Creating spline \(sum-xsec = f\(logE\)\) in E = \[\S+, \S+\] using (\d+) knots\Z"), 0),  # :449-451
+     re.compile(r"Creating spline \(sum-xsec = f\(logE\) in E = \[\S+, \S+\] using (\d+) knots\Z"), 0),  # :449-451
     ("sum", "GEVGDriver", "DEBUG", "XSecSum", re.compile(r"Computing the cross section sum\Z"), 0),       # :378
     ("compute", "GEVGDriver", "DEBUG", "XSecSum", re.compile(r"Compute cross section for interaction: ?\Z"), 1),  # :398
     ("xsec", "GEVGDriver", "DEBUG", "XSecSum", re.compile(r"\Z"), 2),                                     # :419-423
@@ -1068,6 +1070,10 @@ COVERAGE_MARKERS = (  # anywhere in the log, each a STOP (§3 P3)
     ("Need xsec spline for ", "coverage-path"),                                  # CreateSplines (:646, :652, :656), a
     ("The spline wasn't loaded at initialization", "coverage-path"),             # path this design does not model
     ("Spline was found", "coverage-path"))
+# an absolute path in kept text: a '/' that starts a token (the line's start, or after whitespace or one of ` ' " ( [
+# = : ,), to the next whitespace, quote, bracket, comma or ';'. coverage-keep keeps it only if it is --reduced itself
+# (the director, round 13: XSecSplLst's "Loading splines from: <the run's reduced spline>", LoadFromXml :395).
+ABS_PATH = re.compile(r"(?:^|(?<=[\s`'\"(\[=:,]))/[^\s`'\"()\[\],;]*")
 KNOT_FLOOR = 3        # CreateXSecSumSpline's own precondition, nk > 2 (GEVGDriver.cxx:457)
 COVERAGE_CAP = 200    # problems reported in full; the rest counted
 
@@ -1719,7 +1725,9 @@ def cmd_coverage_keep(a):
     XSecSplLst record that no type reads, whole, as type "unrecognized" (round 12, after B3 run 6: so a STOP on one
     carries its bytes); a marker's lines from any other record; counts, by stream and priority, of every record of no
     recognized type except those kept for a marker; the raw log's sha256 and size; and the scan's problems. No other
-    text is kept."""
+    text is kept. Round 13: a record whose text holds an absolute path (ABS_PATH) that is not --reduced itself, or any
+    absolute path without --reduced, is not written; keeping stops there, the problems name its stream, priority and
+    line but not the path, and the command fails (1)."""
     try:
         fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except OSError as e:
@@ -1727,9 +1735,15 @@ def cmd_coverage_keep(a):
     probs, sc = [], None
     with os.fdopen(fd, "w") as f:
         f.write('{"check": "coverage-keep", "records": [')
-        n = [0]
+        n, stopped = [0], []
 
         def keep(r):
+            if stopped:
+                return
+            if any(q != a.reduced for x in r["x"] for q in ABS_PATH.findall(x)):
+                stopped.append(f"keep-path: an absolute path that is not the run's reduced spline ({r['s']} {r['p']}, "
+                               f"line {r['l']}); nothing from it on was kept")
+                return
             f.write((", " if n[0] else "") + json.dumps(r, sort_keys=True))
             n[0] += 1
         inputs, why = (set(), set(), None), None             # without its inputs the scan still recognizes records
@@ -1745,6 +1759,7 @@ def cmd_coverage_keep(a):
         except Exception as e:
             probs = [f"internal-error: {type(e).__name__}"]
         found = (sc.probs if inputs[2] else [why or "keep-inputs: no --script and --reduced"]) if sc else probs
+        found = found + stopped
         try:
             err = stderr_summary(a.err) if a.err else None
         except OSError as e:
@@ -1752,9 +1767,9 @@ def cmd_coverage_keep(a):
         tail = {"n_records": n[0], "other": sc.other if sc else {}, "log_sha256": sc.h.hexdigest() if sc else None,
                 "log_size": sc.size if sc else None, "err": err, "problems": found}
         f.write("], " + json.dumps(tail, sort_keys=True)[1:])
-    print(json.dumps({"check": "coverage-keep", "pass": sc is not None, "out": a.out, "n_records": n[0],
-                      "problems": probs}))
-    return 0 if sc is not None else 1
+    print(json.dumps({"check": "coverage-keep", "pass": sc is not None and not stopped, "out": a.out,
+                      "n_records": n[0], "problems": probs + stopped}))
+    return 0 if sc is not None and not stopped else 1
 
 
 def cmd_argv(a):

@@ -543,3 +543,96 @@ spline coverage. Every real lookup's answer failed the `found` pattern:
 - Mutants M507–M516 (A2, 516 in all). The pre-run at PG_MUTANT_JOBS=3 killed 10 of 10.
 - X7 chain (14:45:36–20:18:47Z, nice 10, PG_MUTANT_JOBS=3): suites 448 passed, 2 skipped; probe and install
   tests OK; 516 of 516 A2 mutants killed, 0 invalid, 0 survived; the 12 hashed files unchanged.
+
+## Round 13: create's text has one ')' (B3 run 7's STOP; the director's rulings, 2026-11-29)
+
+**The STOP.** B3 run 7 STOPped at slot 1's spline coverage, as runs 5 and 6 did.
+- Receipt: `install/pg-replay-g2111a.py.run7.out` (renamed from `.out` in Y8), sha256
+  `26e635a2b2abf2ca90e70f29bbc5316c13e4ca6a0ab61ed395b2df87208a8b38`.
+- It ran on login36, 21:23:13–21:28:22Z, from deploy 3b87e9c5 (runner 36b5486c, embedding X7 8ca10790), under the
+  director's GO and cov2d's ACK-COV2D-B3R7-20261129T212246Z.
+- Round 12 did its job: `coverage-create: a GEVGDriver CreateXSecSumSpline record that is not create's text or shape
+  (INFO, line 449, 1 lines)`, plus run 6's three phase problems. problem() drops repeats, so one line covers both
+  drivers' identical records.
+
+**The cause.** The record is one line, so it was refused on its text, not its shape: round 12's diagnosis was
+wrong. GEVGDriver.cxx:450-451 writes `"Creating spline (sum-xsec = f(" << "logE" << ") in E = [" ...`, one `)` after
+`logE`; GENIE's own parentheses do not balance. The pinned libGFwEG holds the same pieces (b3-run6-strings.out:
+0x64af8, 0x6509c, 0x650b5), which run 6's strings read already showed and I misread. Every copy of the pattern had
+two: pg_verify, check_sources.py's typed sample (so its "ok" compared a typed literal with a typed literal, round 11's
+failure class), DESIGN-D3PRIME-II.md :52 and :89, and the test fixtures. Round 12's real-records test put back a
+create record in the same wrong text, so it proved nothing about create's text.
+
+**The evidence.** `install/b3-diag/b3-run7-kept.out`, sha256 6347c582. The approved b3-run5-kept.sh (5aec8845) was
+run as a byte-identical copy from the scratchpad, with argument replay-20261129T212316Z, 23:22:07–23:22:10Z, under
+the director's GO and ACK-COV2D-B3R7KEPT-20261129T232131Z. Slot 1's file is 14993756 bytes, sha256 f9a80e7c, equal to
+the receipt's kept entry: 78523 records. Both create records are
+`Creating spline (sum-xsec = f(logE) in E = [0.01, 110] using 100 knots`. Receipts PR #1514.
+
+**The rulings.**
+1. The create pattern has one `)`, with `\Z`; nothing else is loosened.
+2. check_sources.py builds every sample from the tag's own pieces, and every sample is audited.
+3. The fixtures and DESIGN are fixed; a real-records test runs on run 7's two create lines.
+4. The absolute path in kept text (XSecSplLst's `Loading splines from: <path>`, LoadFromXml :395) is ruled, not
+   left: coverage-keep accepts an absolute path only if it equals `--reduced`, the run's own reduced spline, and
+   refuses any other, failing closed. A test for each side.
+5. §4's wording: no event record, seed or kinematic value; the selected generator's name for the single public-seed
+   rehearsal event (RES-CC) is kept, in GenerateEvent's frame at :282, and disclosed, not filtered.
+6. Then the mutants, X8/Y8, CI and the PR. No NERSC connect for run 8 until round 13 merges and the director binds it.
+
+**As built.**
+- pg_verify:
+  - The create pattern is `Creating spline \(sum-xsec = f\(logE\) in E = \[\S+, \S+\] using (\d+) knots\Z`.
+  - `ABS_PATH`: a `/` that starts a token (the line's start, or after whitespace or one of `` ` ' " ( [ = : , ``),
+    to the next whitespace, quote, bracket, comma or `;`.
+  - In `coverage-keep`, a record holding an absolute path that is not `--reduced`, or any absolute path without
+    `--reduced`, is not written. Keeping stops there, and the kept problems and the printed problems get
+    `keep-path: an absolute path that is not the run's reduced spline (<stream> <prio>, line <l>); nothing from it on
+    was kept`, without the path. The command prints `pass` false and returns 1.
+  - The replay and production pass `--reduced "$R/splines/<tune>_CH.xml.gz"`, the same string setup_genie_v3.sh:35
+    hands gevgen as `--cross-sections`, so the run's own path is accepted by construction. Run 7's real records hold
+    exactly one path, that one.
+- check_sources.py section 2:
+  - Each type's record is built from its source line's `<<` operands. Literals are decoded from the tag.
+  - A ternary's value must be one of its own literals, and BoolAsYNString's one of its returns (PrintUtils.cxx:110-111).
+  - Any other operand takes a value named in the table, copied from run 7's real records; an operand with no named
+    value FAILS.
+  - The stream and priority come from the LOG or SLOG macro, and the function from the enclosing definition. The
+    built record goes through pg_verify's kind().
+  - configure is built from GEVGDriver.cxx:150-156, InitialState.cxx:420 and 422, and PrintFramedMesg's width and sum
+    (PrintUtils.cxx:167-172).
+  - The negatives are named substitutions or the source's other ternary branch: Y, N, f(E), two `)`, and
+    "Uknown to GENIE".
+- check_sources.py section 3 re-reads both kept files' records with kind(): run 6's 77526 and run 7's 78523 records,
+  0 differing, with run 7's two creates as create with 100 knots. On round 12's pg_verify it FAILS three ways.
+- Tests (test_pg_verify.py, Rev12Coverage):
+  - The fixtures have one `)`.
+  - `test_a_create_record_that_is_not_creates_is_named` adds text after `knots` and two `)`.
+  - The run-6 real-records test puts back run 7's real create text.
+  - `test_b3_run7_real_records_pass_with_genies_create_text`: run 7's whole real bootstrap passes. With two `)` it
+    gives run 7's four problems exactly.
+  - `test_coverage_keep_keeps_only_the_runs_own_reduced_path`: equal is kept; a different path is refused with rc 1,
+    the records before it kept and nothing after; no `--reduced` is refused.
+  - `test_an_absolute_path_after_each_delimiter`, and `test_b3_run7_real_records_hold_one_path_the_reduced_spline`.
+  - All 7 new or changed tests are red on main's pg_verify.
+- Mutants M517–M531 (A2, 531 in all): create's two `)` and its `\Z`, and each branch of the path rule (the stop,
+  the test, without `--reduced`, the refused record, the problem, the return code, the printed pass, and each
+  delimiter class). M493 (r10's f(E)) is re-anchored on the one-`)` text. The pre-run at PG_MUTANT_JOBS=3 killed 16
+  of 16.
+- X8 (the round's tune-support mutation receipt, `tune-support/mutants.log`): the chain (x8chain.sh, sha256 cf52278d)
+  ran 2026-11-30T00:16:01–13:20:16Z at nice 10, PG_MUTANT_JOBS=3 (the log's first line). Its gates first: the three
+  suites 452 passed, 2 skipped; probe OK (skipped=1); install OK. Then 531 of 531 killed; 0 invalid; 0 survived.
+  shasum -c on the chain's 13 files: all OK after the run. Files: pg_verify.py b45aafd9, tune-support/mutants.py
+  23d5c391, round11/check_sources.py cd07a45d, test_pg_verify.py a97f8f71.
+- X8's first attempt ran 2026-11-30T00:02:08–00:09:45Z (nice 10, PG_MUTANT_JOBS=3). It STOPped at its suites gate
+  (1 failed, 451 passed, 2 skipped), so no mutant ran; shasum -c gave 13/13 OK.
+  - The failing test: CommentScan::test_no_comment_swallowed_code. The comment-looks-like-code lint's `None\)` matched
+    a new comment in round11/check_sources.py:274.
+  - Before: "# (type wanted, label, file, first line, last line, {operand: value}, (old, new) or None). A value names a
+    non-literal"
+  - After: "# Each sample: the type wanted, a label, the file, its first and last line, a value for each non-literal
+    operand, and # a substitution (old, new) if it has one."
+  - The change is comment text only. check_sources.py went 5af7657c -> cd07a45d; its output is unchanged in substance
+    (94 ok, pass) and was regenerated.
+  - Then the three suites by hand: 452 passed, 2 skipped. X8 was relaunched at 00:16:01Z with the same chain script
+    (cf52278d) and chain13.sha refreshed for that one file.
