@@ -41,7 +41,7 @@
 # added only after its job is submitted and its read set is checked; the change goes to the director.
 FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps'
-EXEMPT_PAIRS='62306686:ibucovf_manifest'
+EXEMPT_PAIRS='62317100:ptmc_reps'
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then
