@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-11-29T09:15:32Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1  cov2d_condb_guard.sh
-# sha256 82a174b2d9cb14140a678d96fa5a232c9f148e0fbee79e6979d5552218a3b574  test_cov2d_condb_guard.sh
-# sha256 1ba4602d41ed4a2736ff6fbd467cdd3703955cf3b17c69dac31a2137a4eee4e0  mutate_cov2d_condb_guard.py
+# run: 2026-11-30T05:46:40Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 a7de424867e250f327396a543baf33585bfa95654e7a69a7256a06853c05c9cd  cov2d_condb_guard.sh
+# sha256 2591037bafe2f20ee39e904a6c46668aa52671a7864f7dc6f6ed585c2573b360  test_cov2d_condb_guard.sh
+# sha256 bd4ce7fcf7b12bdbfb8081e076cfb4081f72b743611eb9d52ab170ca9983acd9  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -89,9 +89,47 @@ ok   date_malformed (exit 3)
 ok   date_fails (exit 3)
 ok   id_fails (exit 3)
 ok   id_empty (exit 3)
+ok   manifest_unpinned_running (exit 3)
+ok   manifest_unpinned_pending (exit 3)
+ok   manifest_unpinned_ended (exit 0)
+ok   EXEMPT_JOBID is one line, value '' (empty or digits)
+ok   EXEMPT_NAME is ibucovf_manifest
+ok   pinned copy made
+ok   exempt_running (exit 0)
+ok   exempt_running prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   exempt_running prints 'sacct matching rows: 1'
+ok   exempt_running prints 'sacct exempt rows: 1'
+ok   exempt_pending (exit 0)
+ok   exempt_with_ended (exit 0)
+ok   exempt_with_ended prints 'sacct matching rows: 2'
+ok   exempt_with_ended prints 'sacct exempt rows: 1'
+ok   pinned_no_exempt_row (exit 0)
+ok   pinned_no_exempt_row prints 'sacct exempt rows: 0'
+ok   exempt_name_other_id (exit 3)
+ok   exempt_leading_zero_id (exit 3)
+ok   exempt_longer_id (exit 3)
+ok   exempt_shorter_id (exit 3)
+ok   exempt_array_task_id (exit 3)
+ok   exempt_id_other_name (exit 3)
+ok   exempt_name_upper (exit 3)
+ok   exempt_name_longer (exit 3)
+ok   exempt_plus_ibucovf (exit 3)
+ok   exempt_plus_ptmc (exit 3)
+ok   exempt_twice (exit 3)
+ok   exempt_malformed_row (exit 3)
+ok   pin_malformed_'abc' (exit 3)
+ok   pin 'abc': sacct not run
+ok   pin_malformed_'99999 ' (exit 3)
+ok   pin '99999 ': sacct not run
+ok   pin_malformed_'1|2' (exit 3)
+ok   pin '1|2': sacct not run
+ok   pin_malformed_'-1' (exit 3)
+ok   pin '-1': sacct not run
+ok   pin_malformed_'9x' (exit 3)
+ok   pin '9x': sacct not run
 ok   FAMILIES is the nine prefixes
-ok   start 2026-11-15T01:15:39 is 1209600s back (>= 172800)
-ok   start 2026-11-15T01:15:39 is at most 14 days back
+ok   start 2026-11-15T21:46:51 is 1209600s back (>= 172800)
+ok   start 2026-11-15T21:46:51 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
