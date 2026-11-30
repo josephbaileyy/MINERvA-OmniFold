@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-11-30T05:46:40Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 a7de424867e250f327396a543baf33585bfa95654e7a69a7256a06853c05c9cd  cov2d_condb_guard.sh
-# sha256 2591037bafe2f20ee39e904a6c46668aa52671a7864f7dc6f6ed585c2573b360  test_cov2d_condb_guard.sh
-# sha256 bd4ce7fcf7b12bdbfb8081e076cfb4081f72b743611eb9d52ab170ca9983acd9  mutate_cov2d_condb_guard.py
+# run: 2026-11-30T07:07:09Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 1272022cd3a3d995d8d172cdd8fc8e98ccaecc757b8dde9c782c1291023f222e  cov2d_condb_guard.sh
+# sha256 f742410921b4d8f1874388e2fcffd4837813ff9d2939221dd52d58b149eabe6f  test_cov2d_condb_guard.sh
+# sha256 7423cfd8d40ec302cb88a51ea66e5ce3b546288c6b887351b456997287e7db86  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -92,6 +92,9 @@ ok   id_empty (exit 3)
 ok   manifest_unpinned_running (exit 3)
 ok   manifest_unpinned_pending (exit 3)
 ok   manifest_unpinned_ended (exit 0)
+ok   manifest_empty_jobid (exit 3)
+ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
+ok   empty_jobid_ended (exit 3)
 ok   EXEMPT_JOBID is one line, value '' (empty or digits)
 ok   EXEMPT_NAME is ibucovf_manifest
 ok   pinned copy made
@@ -128,8 +131,8 @@ ok   pin '-1': sacct not run
 ok   pin_malformed_'9x' (exit 3)
 ok   pin '9x': sacct not run
 ok   FAMILIES is the nine prefixes
-ok   start 2026-11-15T21:46:51 is 1209600s back (>= 172800)
-ok   start 2026-11-15T21:46:51 is at most 14 days back
+ok   start 2026-11-15T23:07:24 is 1209600s back (>= 172800)
+ok   start 2026-11-15T23:07:24 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n

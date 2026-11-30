@@ -110,6 +110,11 @@ ID_EMPTY=1                                                          case_ id_emp
 SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
 SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
 SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
+# An empty-JobID row with the exempt name, under the empty pin, refuses (the director's 2026-11-30 review); so does an
+# empty-JobID row of any family, even in a terminal state.
+SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
+has_ manifest_empty_jobid 'sacct exempt rows: 0'
+SACCT_OUT='|ptmc_a|COMPLETED\n'                                     case_ empty_jobid_ended         3
 # The pins themselves: one EXEMPT_JOBID line, empty or all digits; one EXEMPT_NAME line, exactly ibucovf_manifest.
 xl=$(/usr/bin/grep -c '^EXEMPT_JOBID=' "$F"); xv=$(sed -n "s/^EXEMPT_JOBID='\([0-9]*\)'$/\1/p" "$F")
 xm=$(/usr/bin/grep -c "^EXEMPT_JOBID='[0-9]*'$" "$F")

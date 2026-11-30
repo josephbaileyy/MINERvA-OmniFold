@@ -27,9 +27,13 @@ b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef, merged at main
   More than one exempt row refuses.
 - Every other family row refuses as before. That includes any other `ibucovf_` job, and an `ibucovf_manifest` with a
   different JobID.
-- `EXEMPT_JOBID` is empty in this revision, and an empty pin matches no row because every well-formed row's JobID is
-  numeric. The pin is filled in once tier3-design submits and reports the id, as a one-line change that goes to the
-  director. A non-empty pin that is not all digits refuses before sacct runs.
+- `EXEMPT_JOBID` is empty in this revision, and an empty pin matches no row. The awk condition requires
+  `xid != ""` (added at the director's review), and a row with an empty JobID is already refused as malformed. The
+  pin is filled in once tier3-design submits and reports the id, as a one-line change that goes to the director. A
+  non-empty pin that is not all digits refuses before sacct runs.
+- A mutant that drops only `xid != "" &&` is equivalent, so it is not in the driver. Every row reaching that clause
+  has passed `$1 !~ /^[0-9]+([_+].*)?$/`, so its JobID is never empty. The driver instead loosens that regex to
+  `^[0-9]*…`, admitting an empty JobID, and the empty-JobID tests kill it.
 - Between that submit and the pinned revision merging, the guard refuses on the live row, so cov2d gives no acks in
   that window. The director schedules the submit at a quiet point.
 
@@ -41,9 +45,9 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 146 checks. The exemption cases run against a pinned copy (`EXEMPT_JOBID='99999'`) made from the file under test, so a mutant's logic is what runs. |
-| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 59 exact-string mutants of a temporary copy (42 from rev 2, 17 for the exemption) and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 59 of 59 mutants are killed. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 149 checks. The exemption cases run against a pinned copy (`EXEMPT_JOBID='99999'`) made from the file under test, so a mutant's logic is what runs. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 60 exact-string mutants of a temporary copy (42 from rev 2, 18 for the exemption) and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 60 of 60 mutants are killed. |
 
 ## What it checks
 

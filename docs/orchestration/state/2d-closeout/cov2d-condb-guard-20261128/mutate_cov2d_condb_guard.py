@@ -61,10 +61,11 @@ MUTANTS += [
     ("cleanup changes exit code", '  exit "$1"\n}', "  exit 0\n}"),
 ]
 # Rev 3: the pinned exemption.
-XC = '($1 "") == (xid "") && ($2 "") == (xname "")'
+XC = 'xid != "" && ($1 "") == (xid "") && ($2 "") == (xname "")'
 MUTANTS += [
     ("exempt by name only (any JobID)", XC, '($2 "") == (xname "")'),
-    ("exempt by JobID only (any name)", XC, '($1 "") == (xid "")'),
+    ("exempt by JobID only (any name)", XC, 'xid != "" && ($1 "") == (xid "")'),
+    ("empty-JobID rows admitted", "$1 !~ /^[0-9]+([_+].*)?$/", "$1 !~ /^[0-9]*([_+].*)?$/"),
     ("numeric JobID compare", '($1 "") == (xid "")', "$1 == xid"),
     ("JobID prefix match", '($1 "") == (xid "")', "index($1, xid) == 1"),
     ("case-insensitive exempt name", '($2 "") == (xname "")', "tolower($2) == tolower(xname)"),

@@ -29,7 +29,8 @@
 # do not match). The exempt row is still counted and printed as "exempt: <row>". More than one exempt row refuses
 # (the job is --no-requeue). Every other family row, any other ibucovf_ job, and an ibucovf_manifest with another
 # JobID refuse as before. EXEMPT_JOBID is empty until tier3-design submits and reports the id; an empty pin matches
-# no row, because every well-formed row's JobID is numeric. A non-empty pin that is not all digits refuses.
+# no row: the awk condition requires a non-empty pin, and a row with an empty JobID is already refused as malformed.
+# A non-empty pin that is not all digits refuses.
 FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'
 EXEMPT_JOBID=''
 EXEMPT_NAME='ibucovf_manifest'
@@ -60,7 +61,7 @@ v=$(printf '%s\n' "$s" | awk -F'|' -v fam="^(${FAMILIES})" -v xid="$EXEMPT_JOBID
   /^$/ { next }
   NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
   tolower($2) ~ fam { n++
-    if (($1 "") == (xid "") && ($2 "") == (xname "")) { x++; print "exempt: " $0; next }
+    if (xid != "" && ($1 "") == (xid "") && ($2 "") == (xname "")) { x++; print "exempt: " $0; next }
     split($3, w, " "); if (!(w[1] in term)) { print "unended: " $0; bad = 1 } }
   END { print "matching rows: " n + 0; print "exempt rows: " x + 0
         if (x > 1) { print "more than one exempt row"; bad = 1 }
