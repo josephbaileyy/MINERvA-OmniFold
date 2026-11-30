@@ -141,6 +141,12 @@ before unlinking it.
   lstat-based check can see.
 - A manifest name that sha256sum had to escape makes the job refuse (exit 7, no `SHA256SUMS`), so no proof is
   produced.
+- Read 4's MINOR 1, accepted by the director (2026-11-30): the fence asks squeue for `%j` without a width. Per the
+  squeue documentation, a format field with no width is not padded, so a squeue-only row's name has no leading
+  spaces, and the fence's prefix match sees it. The bound bytes keep `%j`.
+- Read 4's MINOR 2, accepted by the director (2026-11-30): the open-time identity check is defense in depth. The
+  post-read check reports `CHANGED` for the same tests, so it is what kills `j-open-check-off`. No test isolates the
+  open-time check.
 
 ## The connects (driver `ibucovf_manifest.sh`, rendered from the template by `make_driver.py`)
 
@@ -251,3 +257,26 @@ fourth found no blocker and no major.
   `ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR saul.nersc.gov true` by
   mistake, with no GO. Nothing ran remotely besides `true`. I self-reported it to the director, cov2d and LR.
   Since then, drafting shells shadow ssh, scp, sftp and rsync with stubs that refuse (exit 97).
+- 2026-11-30T16:50:42Z–16:51:21Z: the submit, on the director's GO under cov2d's
+  ACK-COV2D-IBUCOVFMANIFEST-20261130T164944Z, at M = `5c4568d9f0664bbbcd2e1d2f84496a7507de44c5` (the merge of
+  this package), from a clean detached checkout. Slurm job 62306686. The submit directory is in
+  `receipts/submit-20261130/` (see its `RECEIPT.md`). The fetch receipt follows when the job is terminal.
+- 2026-11-30, the director's ruling on status connects (option (a), no new code). The fetch is the status check:
+  at most one read-only fetch connect per cert, each on its own cov2d ack and director GO, after cov2d's pin of
+  62306686 has merged. The bound fetch reads `sacct -j` and then the job's stdout, before its State check, so on a
+  job that has not started it refuses at the stdout read. Such a connect is an expected **status outcome**, not a
+  STOP, only if all of these hold:
+  1. it exits 6 at the stdout read (`REFUSED: the job's stdout could not be read`);
+  2. `sacct-job.txt` holds exactly one allocation row, for JobID 62306686, with JobName `ibucovf_manifest` and State
+     `PENDING` or `RUNNING`;
+  3. nothing was fetched and nothing was written remotely.
+
+  Its connect directory is committed as a status receipt, and the next try is on a later cert with a fresh ack and
+  GO. Any other exit code, any other State (including `COMPLETED` with a nonzero exit code, `FAILED`, `TIMEOUT` or
+  `CANCELLED`), or a sacct row that does not match exactly is a terminal STOP, reported to the director.
+- 2026-11-30, the director's amendment: a fetch that exits 7 at the State check, with `sacct-job.txt` holding exactly
+  one row for JobID 62306686, JobName `ibucovf_manifest`, State `RUNNING`, is also a status outcome, provided nothing
+  was fetched beyond that row and the job's stdout and stderr (no `out/` tar) and nothing was written remotely. Every
+  other exit-7 case stays a terminal STOP.
+- 2026-11-30T18:14:10Z–18:14:23Z: status connect 1, exit 7 with one `RUNNING` row (elapsed 4968 s). The director
+  accepted it as a status receipt (`receipts/status-20261130T181410Z/`). The next try is on a later cert.

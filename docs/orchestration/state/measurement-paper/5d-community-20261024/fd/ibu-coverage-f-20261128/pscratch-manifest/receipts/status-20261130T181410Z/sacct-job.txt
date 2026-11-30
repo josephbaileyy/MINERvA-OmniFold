@@ -1,0 +1,1 @@
+62306686|ibucovf_manifest|RUNNING|0:0|4968|billing=2,cpu=2,mem=4G,node=1|xfer|m3246

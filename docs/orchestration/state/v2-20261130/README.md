@@ -24,5 +24,36 @@ The `fd/` paths are under `../measurement-paper/5d-community-20261024/`; the oth
   they neither share its products nor need its order.
 - **FDBIAS does.** It is built on 16-cell fake data (F1, row A12; F0b, which is O1) and adds to the 16-cell covariance
   that EAVAIL139 remakes. If FDBIAS's term is built on 135 and v2 reports on 139.57, the term is on the old definition.
-  Its V3 fresh-truth runs would ride along if they run after the EAVAIL139 code lands. The order of the two: TBD by the
-  director, with LR.
+  Its V3 fresh-truth runs ride along if they run after the EAVAIL139 code lands.
+
+## 2. Rulings recorded here
+
+**FDBIAS and EAVAIL139: the order (the director, 2026-11-30; LR told the same).**
+- FDBIAS steps 0–2 (the diagnosis, the prototype, V1 and V2) may run on today's 135 MeV products. They are
+  development and diagnosis.
+- FDBIAS's V3 pseudo-experiments run only after the EAVAIL139 code lands, so that the validation truths are at
+  139.57 MeV.
+- **O1 (the A7 products) is deferred until FDBIAS step 0** (Joseph, 2026-11-30; EAVAIL139 declaration §5,
+  amendment 1). If the bias term heads for adoption, O1 is rebuilt on 139.57 on m3246_g. Otherwise the A7 products
+  stay at 135, labelled.
+- **Open, for Joseph, when the term comes up for adoption:** an adopted term is either rebuilt on 139.57 inputs or
+  carried with a documented definition offset of at most 0.21σ per cell (#622 §7). F0b and F1 are A7-derived, so a
+  rebuild overlaps O1's 207.9 node-h. Both declarations carry this as an open item.
+
+**Which constant built a file: the D5 cutoff (the director, 2026-11-30; EAVAIL139 code design D2 and D5).**
+- **The rule.** Existing omnifiles record no producing sha and no constant. So an omnifile without the
+  `eavail_mass_pion_MeV` marker counts as a 135 MeV loop only if its mtime is before 2026-11-30T00:00Z. A v2
+  dump, unfold or patch refuses an unmarked file written at or after that time.
+- **Why.** "No marker means 135" is true only of files that predate the marker. The cutoff is earlier than any
+  possible merge of site 1, and a copy that resets its mtime refuses as well, so the rule can only refuse more files,
+  never fewer.
+- **Where it applies.** It is strict only for v2-target runs (`--eavail-pion-mass-mev 139.57`) and for
+  `eavail139_patch.py`. A default (135) run still refuses a file whose marker says 139.57, and otherwise behaves as
+  before, so other lanes' v1 commands are unaffected.
+
+**v1 reproduces from a pinned commit, not a tag (the director, 2026-11-30; EAVAIL139 code design D8).**
+- Tags and releases are Joseph's, and none is created for this.
+- Once EAVAIL139's site 1 (`CVUniverse.h`, 139.57) is on main, main's event loop and generator converters are v2's.
+- **v1's last main commit** is the first parent of the merge that lands site 1. It is computed from that merge by
+  command and recorded here and in the declaration §8 in the same follow-up. Until then main is still v1 for truth
+  E_avail: `62969d33b87590c81b0223107fba62d6c78b7d6b` was main when this was written.

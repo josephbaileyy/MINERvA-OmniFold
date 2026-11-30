@@ -64,6 +64,11 @@ the merge. Each check is its own named step, and every step runs even when an ea
   CI has no LaTeX), and `check_note_records.py pin` (RECORDS-PIN Q1-Q4; Q3 compares every number the posted note
   prints through `\recentry` with the entry's number at the pinned commit). The comparison with the records build's
   own labels, `entry-numbers --check-aux`, needs `main_records.aux` and runs in `build_all.sh` only;
+- four nd-unfolding repo-state ratchet suites (since 2026-11-30, the director's ratchet ticket):
+  `tests/test_hash_bindings.py`, `tests/test_ll5d.py`'s `Seeds` class (run as a script; the rest of the file is LL5D's
+  numerical suite, one of whose preconditions is platform-dependent), `tests/test_mnv_guarded_run.py`
+  and `tests/test_uq_remediation.py`. Each holds a closed set of the tree exact, and five of them sat red on main
+  because nothing ran them. One step installs `numpy==1.26.4`, `scipy==1.15.2` and `scikit-learn==1.6.1` for them;
 - a last step that fails if any check modified the checkout.
 
 **Why `--base`.** In CI nothing is staged and HEAD already contains the change, so the two checks that compare a

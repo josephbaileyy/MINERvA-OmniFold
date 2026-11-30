@@ -1,0 +1,35 @@
+utc 2026-11-30T17:44:04Z
+code sha256 39e0ea93edb3f84e10984be9767eeb4ae42a7ffce2ad749dca9f0f073ba3d341  mutants sha256 202df5aef8a7298e3d76abc93cc70ac51312041e928c752feba891dbac73acd8
+baseline  passes
+killed    beta: drop the mean-noise subtraction
+killed    beta: noise of one draw, not of the mean
+killed    S: ddof 0
+killed    phi: not over lambda
+killed    dset: full total, not frac
+killed    dset: strict reach
+killed    dset: ascending order
+killed    dset: allow total <= 0
+killed    reading: (phi - 1)+ unclipped
+killed    reading: bias boundary strict
+killed    reading: scatter boundary strict
+killed    reading: zero denominator always bias
+killed    go/stop: mixed stops
+killed    go/stop: scatter goes
+killed    go/stop: sum(beta) >= 0
+killed    go/stop: ignore a not-done evaluation
+killed    go/stop: ignore missing evaluations
+killed    oracle: drop tau's term in D
+killed    oracle: t to c without (1 - t)
+killed    oracle: reachable at t = 1
+killed    oracle: skip solve_t
+killed    oracle: c > 0 when M0 <= 1
+killed    m_full: drop tau
+killed    chi2 tail: one term short
+killed    consistency: relative bias not carried
+killed    consistency: draws' covariance not over n
+killed    C-BLIND off
+killed    C-PIN of regrade_vf off
+killed    pinned: no check
+killed    main: overwrite an existing out
+MUTANTS 30/30 killed; survived: []
+rc=0

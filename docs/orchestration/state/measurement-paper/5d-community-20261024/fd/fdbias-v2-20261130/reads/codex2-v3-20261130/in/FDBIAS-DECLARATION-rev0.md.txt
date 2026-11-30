@@ -1,0 +1,177 @@
+# FDBIAS declaration (rev 0, DRAFT for the director's review): a second-moment bias term for the sixteen-cell result
+
+**By** limitation-resolver, 2026-11-30, at the director's request: Joseph's v2 start, recorded as DECISION-20261130b
+(PR pending). It implements SCOPING.md (`../fdbias-v2-scoping-20261127/`), which Joseph agreed to on 2026-11-27, and
+settles its three open items (§2–§4).
+
+**Status:** a draft. No code exists for it. Nothing runs before the director binds this file, and then each script by sha256.
+
+**MEASURES (once bound):**
+- step 0: the bias and scatter split;
+- step 1: a prototype term;
+- step 2: V1, V2 and V3 readings.
+
+**CANNOT AUTHORIZE:** a change to the reported covariance (only the adoption rule in §5, then Joseph, can); note or paper
+wording (rewrite-helper drafts, Joseph approves); a coverage statement for the reported result.
+
+**Blinding:**
+- No F0b or F1 residual vector, and no noise covariance, has been read by this lane. The family list and weights (§2) are fixed here first.
+- REGRADE-VF's published B, F and τ (its README) have been read, and step 0 uses them.
+
+`fd/` paths are under `docs/orchestration/state/measurement-paper/5d-community-20261024/`. Notation:
+- C_rep = V^(5D) = C_e^infl + V_prior + V_resp + C_run (note Eq. sixteen-cell-covariance);
+- V_prior = C_model = Sᵀ S, where S is 3×16, one prior-shift row s_j for each of genie_mec, nuwro and gibuu (`nd-unfolding/pv-ladder/readouts/cmodel_5d.json`; `fd_f0_regrade.py` checks "C_model = SᵀS").
+
+## 1. Step 0: the diagnosis (local, 0 node-h)
+
+**Question:** at each held-out tune and band variant, how much of the joint excess under C_rep is mean bias and how
+much is scatter, and in how many directions. This bounds what any bias term can address.
+
+**Inputs:** all committed, pinned by sha256 in the code.
+- LL5D's 300 draws at g18/ar23 × minus2/all (`regrade-crep-20261121/run16/capture/*.npz`: E, X_T, C_T, C_e, C_model_abs).
+- `with-vf/block/vf_block.npz` (C_e^infl).
+- `ben-b-20261124/blocks5d-20261124/record/blocks5d.json`.
+- REGRADE-VF's `run/regrade_vf.json` (9f0e46e7).
+- F1's biases (`readout/fd_f1_readout.json`).
+
+**Quantities,** under C_rep(T) as REGRADE-VF rule (i) builds it:
+- (a) **Control.** Reproduce REGRADE-VF's B, F, τ and M_full at all four evaluations, to 1e-12 relative.
+- (b) **Per-direction split.** In C_rep(T)'s eigenbasis u_k (k = 1…16), take the debiased squared bias
+  β_k = (u_kᵀ b̄)² − u_kᵀ (S_E/300) u_k and the scatter ratio φ_k = u_kᵀ S_E u_k, each over λ_k. Here b̄ = mean(E) − X_T and S_E is the sample covariance of the draws. Report the number of directions that carry 50% and 80% of Σβ_k.
+- (c) **Oracle reference.** Find the smallest c ≥ 0 such that adding c·b̄b̄ᵀ (the tune's own bias, rank 1) brings the mean χ²/ndf to 1.
+  - This is circular by design. It is an upper bound on what a bias term could do at that tune, not a candidate.
+- (d) **Consistency of the two bias estimates.** Compare LL5D's b̄ (nuisance-drawn) with F1's b (Poisson-only, 20 pseudo-experiments) at the same tune: the χ² of their difference under the sum of their mean covariances.
+  - F1's mean covariance: diagonal only, from noise_sigma, unless §2.4's fetch supplies it.
+
+**Readings** (thresholds fixed here):
+- **bias-dominated:** Σβ_k / Σ(φ_k − 1)₊ ≥ 2;
+- **scatter-dominated:** that ratio is ≤ 0.5;
+- **mixed:** otherwise.
+
+**Circularity (REGRADE-VF §5):** C_e^infl was fitted to these draws' spread. The scatter side φ is therefore partly fixed by construction; the bias side β is fair.
+
+**Output:** the lane's timeline estimate goes to the director after step 0, as asked.
+
+## 2. Step 1: the prototype term (local; open item 1, families and weights)
+
+### 2.1 Build set and families (fixed here, before any residual is read)
+
+F0b's 12 graded truths (`with-vf/readout/vf-with-S/fd_f0b_readout.json`), grouped into six families:
+
+| family | members (F0b names) | in V_prior? |
+|---|---|---|
+| prior | nominal, A7_mnvtune | no |
+| genie_mec | W2, A7_genie_mec | yes (s_genie_mec) |
+| nuwro | W1, W3, A7_nuwro, closure_nuwro (noise-free) | yes (s_nuwro) |
+| gibuu | stage0c_gibuu, A7_gibuu | yes (s_gibuu) |
+| genie_cv | A7_genie_cv | no |
+| q3 tilt | q3 | no |
+
+- **Within a family:** each member gets an equal share, and a noise-free closure counts as one member.
+- **Across families:** see §2.3.
+- **The P-truths (P1r–P3g):**
+  - F0b's offset control 7 failed for them, so it labels them "descriptive and ungraded".
+  - **Proposed: excluded from the primary build,** and included in sensitivity S-P with their families.
+  - This departs from SCOPING's "graded truths and its P-truths" on the strength of the failed control. **Director to confirm.**
+- **The q3 tilt** is a designed deformation, not a generator. It is in the primary build as SCOPING lists it; sensitivity S-Q drops it.
+
+### 2.2 The estimator
+
+For each truth k:
+- b_k is its signed sixteen-cell residual, in cross-section units.
+- N_k is the full covariance of its estimated mean (§2.4); N_k = 0 for a noise-free closure, apart from F0b's closure floor.
+
+Per family:
+- M_f = (1/n_f) Σ_{k∈f} (b_k b_kᵀ − N_k), uncentered;
+- then projected to PSD by clipping negative eigenvalues to 0, recording the clipped trace.
+
+### 2.3 Combination and replacement (open item 2)
+
+- **Primary, sum convention, replace:** C_bias = Σ_f M_f, and C_new = C_rep − V_prior + C_bias.
+  - The sum convention follows V_prior's own convention: each generator family is one variation.
+  - Every V_prior family (genie_mec, nuwro, gibuu) is also a build family. So "replace, not add" removes s_j s_jᵀ for all three, and each family's realized end-to-end error M_j takes its place.
+  - The three non-V_prior families add their M_f.
+- **The correlation between prior shift and residual bias:** V_prior is removed, not added to, so there is no cross term to double count.
+  - Reported per family j, descriptively: cos θ_j = ⟨s_j, b̄_j⟩_{C_rep⁻¹} / (‖s_j‖ ‖b̄_j‖) and the ratio ‖b̄_j‖/‖s_j‖, where b̄_j is the family mean residual. A ratio below 1 means the replacement shrinks that family's contribution: partial prior retention is covered by less than the full prior shift.
+  - **Sensitivities:**
+    - **R-add:** C_rep + C_bias, no replacement. This is the conservative bracket.
+    - **R-joint:** C_rep − V_prior + Σ_j [(s_j + b̄_j)(s_j + b̄_j)ᵀ − N̄_j] + Σ_{f∉V_prior} M_f, PSD-projected, where N̄_j is family j's mean noise covariance. This treats the prior shift and the family's bias as one coherent variation, so the cross term s_j b̄_jᵀ + b̄_j s_jᵀ is kept.
+    - **S-mean:** Σ_f M_f / 6 in place of Σ_f M_f.
+- **Printed beside the primary, sensitivity only** (SCOPING): the per-cell envelope (option 2) and a scalar on V_prior (option 4).
+- Option 3 (a refit of B5D's C_b) enters only if V1 shows that it predicts left-out families.
+
+### 2.4 The noise covariance N_k (an input gap)
+
+- **What the readouts hold:** F0b's and F1's readouts keep only diag(N_k) (noise_sigma). The per-experiment sixteen-cell vectors are on NERSC: the stage0c and s5p products that `fd_f0_regrade.py` reads.
+- **Primary:** one read-only extraction connect writes R_k (B × 16 per truth) with the bound regrade loaders, then fetches it. It needs about 0 node-h and a login-node or xfer job. It needs its own binding, a cov2d ack and a GO.
+- **Fallback, if the connect is not approved in time:** N_k = D_k^{1/2} ρ_e D_k^{1/2}, with D_k = diag(noise_sigma²) and ρ_e the correlation of C_e. This is declared sensitivity S-N, and it is run either way, for comparison.
+
+## 3. Step 2: V1 and V2 (local)
+
+- **V1, leave one family out:**
+  - Rebuild C_new^(−f) without family f.
+  - Grade each truth in f by its debiased bias χ²/16, against C_new^(−f) + N_k, with per-cell z.
+  - Rule: F0b's own triggers (a truth with P(χ²₁₆ > χ²) < 0.01, or a cell with |z| > 2, counted against the Gaussian reference), read by family.
+- **V2, truths the build never saw:**
+  - F1's G18 and AR23 biases (the same grading).
+  - REGRADE-VF's split rerun with C_new in place of C_rep, on LL5D's draws.
+  - The bias reading is fair; the fluctuation reading stays circular.
+- **V2 also prints the oracle gap:** step 0's c (§1c) against what C_new achieves.
+
+## 4. V3: fresh generator families (NERSC, REQUIRED; open item 3)
+
+### 4.1 Families: a conflict to resolve first (Joseph's decision)
+
+- **Available:** the only GENIE v3_04_00 tunes on CVMFS that the 5D build never used are G18_02a_00_000 and G21_11a_00_000 (a private SciSoft copy). Both are COVFIX's sealed never-read validation truths (COVFIX-DECLARATION §4; PG's slots 1 and 2).
+- **Excluded:**
+  - G18_10a_02_11a is an FSI twin of the spent G18_10a_02_11b, which COVFIX also excludes as fresh;
+  - (b)'s sealed PV truths, by SCOPING;
+  - GDNu2001a, whose physics content I have not established.
+- **Options:**
+  - **(A) Reuse COVFIX's samples after COVFIX's validation reads them.** They stay fresh for the 5D build, which never used them, and cost no generation. But V3 then waits on COVFIX's unseal.
+  - **(B) Other generator families:** a NuWro or GiBUU configuration different from F0b's, or another GENIE product version. This needs an availability probe (one listing connect) before it can be priced.
+  - **(C) Running V3 on COVFIX's tunes before COVFIX reads them** would spend COVFIX's blind test. **Not recommended,** and not this lane's call.
+- **Recommendation:** (A) if COVFIX's validation read is expected within the window; otherwise (B), with the probe now.
+
+### 4.2 Pseudo-experiments and pass criteria (fixed before V3 runs; the numbers are proposals)
+
+**Per family:**
+- 300 nuisance-drawn pseudo-experiments, built as LL5D builds them (both band variants);
+- plus 20 Poisson-only ones for the bias, as F1.
+
+Every criterion below must hold in each family, under C_new:
+
+1. **Bias:** F0b's triggers on the 20-pseudo-experiment debiased bias. No truth with P < 0.01, and the count of cells with |z| > 2 no more than the Gaussian reference + 2.
+2. **Joint:** the joint containment count is at least the minimum from the same null simulation LL5D used (k_J; 195 of 300 at LL5D's content), and the mean χ²/ndf is within 1 ± 3 SE.
+3. **Per-cell:** the number of cells below their per-cell minimum is no more than the binomial-expected number at the LL5D test's per-cell level.
+4. **Projections:** the four muon-quadrant sums and the (E_avail, W) marginal each meet their minimum.
+5. **No broad inflation:**
+   - the median over cells of σ_new/σ_rep is ≤ 1.25;
+   - no more than 4 of the 16 cells have σ_new/σ_rep > 1.5;
+   - tr(C_new)/tr(C_rep) ≤ 1.5.
+
+### 4.3 Cost
+
+- **The SCOPING's 2–4 node-h** priced bias-scale runs only (F1's two tunes: 1.88 node-h including generation, at 20 pseudo-experiments).
+- **Criteria 2–4 need LL5D-scale ensembles.** LL5D's bulk ran 8 lanes a node over several nodes, so 300 draws per family will cost more. I will re-price from LL5D's sacct before the V3 binding.
+- **Funding:** Joseph's 11-29 GPU allowance (m3246_g, with a repro test) and Delta are available for it.
+
+## 5. The adoption rule (from SCOPING, unchanged)
+
+- C_new is proposed for the reported covariance only if every V3 criterion in §4.2 holds, including 5 (no broad inflation).
+- If V3 passes only with broad inflation, the record reports that and the term is not adopted.
+- V1 and V2 are reported either way and do not gate.
+
+## 6. Controls, tests, reads
+
+- C-PIN on every input, and C-A0 (step 0 (a) reproduces REGRADE-VF bit-equal at the same operands).
+- C-PSD and C-RANK on every matrix. C-BLIND: the code refuses to run step 1 unless this file's sha256 is the bound one.
+- Mutation tests on the estimator and on the replacement.
+- One read (Grok or codex) before step 1's run.
+
+## 7. Timeline (to be refined after step 0)
+
+- **Steps 0–2 (V3 excluded):** about 2.5–3 lane-days, including code, tests, mutants and one read. Add about 1 day if §2.4's extraction connect is used.
+- **V3:** with option (A), about 2 days after COVFIX's read. With option (B), a probe (0.5 day), then generation, draws and a fetch (about 3–4 days with binding and fences).
+- **Note text and records:** about 1–2 days.
+- **Overall:** landing within about 2 weeks is feasible only if §4.1 is decided within about 3 days.

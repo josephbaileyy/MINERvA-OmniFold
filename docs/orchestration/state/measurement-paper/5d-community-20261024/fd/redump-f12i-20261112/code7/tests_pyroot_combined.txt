@@ -1,0 +1,11 @@
+# ~/ptmc-pyroot-venv/bin/python -m pytest -q -p no:cacheprovider nd-unfolding/rdx/test_rdx.py nd-unfolding/tests/test_fd_rpd.py (PyROOT 6.36.000, one process)
+.........................................s.......... [ 31%]
+........................................................................ [ 74%]
+...........................................              [100%]
+=============================== warnings summary ===============================
+nd-unfolding/tests/test_fd_rpd.py::N0::test_a_partition_is_a_partition_with_weights_unchanged_and_completeness_kept
+  /Users/josephbailey/pmanifest-wt/nd-unfolding/tests/test_fd_rpd.py:911: RuntimeWarning: invalid value encountered in divide
+    np.testing.assert_allclose((o_k / npzs[k]["denom_nd"])[pos], (o_all / z["denom_nd"])[pos], rtol=1e-12)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+166 passed, 1 skipped, 1 warning, 36 subtests passed in 97.74s (0:01:37)

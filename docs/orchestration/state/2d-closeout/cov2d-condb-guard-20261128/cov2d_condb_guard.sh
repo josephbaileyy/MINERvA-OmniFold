@@ -1,5 +1,5 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 3 (2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 4 (2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
@@ -31,9 +31,17 @@
 # JobID refuse as before. EXEMPT_JOBID is empty until tier3-design submits and reports the id; an empty pin matches
 # no row: the awk condition requires a non-empty pin, and a row with an empty JobID is already refused as malformed.
 # A non-empty pin that is not all digits refuses.
+# Rev 4 (the director, 2026-11-30) replaces that single pin with a fixed list, EXEMPT_PAIRS: space-separated 'id:name'
+# entries. Each id is all digits. Each name is one of EXEMPT_NAMES, a closed set: ibucovf_manifest (tier3-design's
+# read-only manifest job) and ptmc_reps (the PTMC replicas, whose read set cov2d checked on 2026-11-30). No id and no
+# name may appear twice. Anything else, including a stray space, refuses before sacct runs; an empty list exempts
+# nothing. A row is exempt only if its JobID and JobName equal one pair's id and name as strings (case-sensitive),
+# and the pair's id must be non-empty (rev 3's layer, kept per pair). Each pair may match at most one row (the jobs
+# are --no-requeue); a second row matching the same pair refuses. Two different pairs live at once clear. A pair is
+# added only after its job is submitted and its read set is checked; the change goes to the director.
 FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'
-EXEMPT_JOBID=''
-EXEMPT_NAME='ibucovf_manifest'
+EXEMPT_NAMES='ibucovf_manifest ptmc_reps'
+EXEMPT_PAIRS='62306686:ibucovf_manifest'
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then
@@ -45,8 +53,20 @@ fin() {
   fi
   exit "$1"
 }
-echo "guard host=$(hostname) utc=$(date -u +%FT%TZ) families=$FAMILIES exempt=${EXEMPT_JOBID:-none}|$EXEMPT_NAME"
-[ -z "$EXEMPT_JOBID" ] || [[ $EXEMPT_JOBID =~ ^[0-9]+$ ]] || { echo "GUARD REFUSED: exemption pin malformed: '$EXEMPT_JOBID'"; fin 3; }
+echo "guard host=$(hostname) utc=$(date -u +%FT%TZ) families=$FAMILIES exempt=${EXEMPT_PAIRS:-none}"
+pins_ok() {  # EXEMPT_PAIRS: empty, or 'id:name' entries separated by single spaces; closed names; no repeated id or name
+  local re='^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$' e id nm ids=' ' nms=' '
+  [[ $EXEMPT_PAIRS =~ $re ]] || return 1
+  for e in $EXEMPT_PAIRS; do
+    id=${e%%:*}; nm=${e#*:}
+    case " $EXEMPT_NAMES " in *" $nm "*) ;; *) return 1 ;; esac
+    case $ids in *" $id "*) return 1 ;; esac
+    case $nms in *" $nm "*) return 1 ;; esac
+    ids="$ids$id "; nms="$nms$nm "
+  done
+  return 0
+}
+pins_ok || { echo "GUARD REFUSED: exemption pins malformed: '$EXEMPT_PAIRS'"; fin 3; }
 # sacct reads -S in the cluster's local time. 14 days covers the 48 h MaxWall with margin and is a range Perlmutter's
 # sacct accepts (60 days was refused, cov2d_fence.sh rev 2).
 start=$(date -d '14 days ago' +%FT%T) || { echo "GUARD REFUSED: start time failed"; fin 3; }
@@ -55,16 +75,20 @@ user=$(id -un) || { echo "GUARD REFUSED: id -un failed"; fin 3; }
 [ -n "$user" ] || { echo "GUARD REFUSED: empty user"; fin 3; }
 echo "sacct -X -n -P -u $user -S $start -E now -o JobID,JobName,State 2>&1"
 s=$(sacct -X -n -P -u "$user" -S "$start" -E now -o JobID,JobName,State 2>&1) || { echo "GUARD REFUSED: sacct failed"; printf '%s\n' "$s" | sed 's/^/sacct: /'; fin 3; }
-v=$(printf '%s\n' "$s" | awk -F'|' -v fam="^(${FAMILIES})" -v xid="$EXEMPT_JOBID" -v xname="$EXEMPT_NAME" '
+v=$(printf '%s\n' "$s" | awk -F'|' -v fam="^(${FAMILIES})" -v pairs="$EXEMPT_PAIRS" '
   BEGIN { split("BOOT_FAIL CANCELLED COMPLETED DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT", t, " ")
-          for (i in t) term[t[i]] = 1 }
+          for (i in t) term[t[i]] = 1
+          np = split(pairs, P, " ")
+          for (k = 1; k <= np; k++) { split(P[k], q, ":"); xid[k] = q[1]; xname[k] = q[2] } }
   /^$/ { next }
   NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
   tolower($2) ~ fam { n++
-    if (xid != "" && ($1 "") == (xid "") && ($2 "") == (xname "")) { x++; print "exempt: " $0; next }
+    e = 0
+    for (k = 1; k <= np; k++) if (xid[k] != "" && ($1 "") == (xid[k] "") && ($2 "") == (xname[k] "")) e = k
+    if (e) { x++; hit[e]++; print "exempt: " $0; next }
     split($3, w, " "); if (!(w[1] in term)) { print "unended: " $0; bad = 1 } }
   END { print "matching rows: " n + 0; print "exempt rows: " x + 0
-        if (x > 1) { print "more than one exempt row"; bad = 1 }
+        for (k = 1; k <= np; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }
         exit bad }')
 rc=$?
 printf '%s\n' "$v" | sed 's/^/sacct /'

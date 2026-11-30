@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 3 (cov2d, 2026-11-30)
+# cov2d condition-(b) guard, rev 4 (cov2d, 2026-11-30)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -27,15 +27,58 @@ b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef, merged at main
   More than one exempt row refuses.
 - Every other family row refuses as before. That includes any other `ibucovf_` job, and an `ibucovf_manifest` with a
   different JobID.
-- `EXEMPT_JOBID` is empty in this revision, and an empty pin matches no row. The awk condition requires
-  `xid != ""` (added at the director's review), and a row with an empty JobID is already refused as malformed. The
-  pin is filled in once tier3-design submits and reports the id, as a one-line change that goes to the director. A
-  non-empty pin that is not all digits refuses before sacct runs.
+- An empty pin matches no row. The awk condition requires `xid != ""` (added at the director's review), and a row
+  with an empty JobID is already refused as malformed. A non-empty pin that is not all digits refuses before sacct
+  runs.
+- **The pin is `EXEMPT_JOBID='62306686'`.** Rev 3 merged with an empty pin (guard sha256
+  1272022cd3a3d995d8d172cdd8fc8e98ccaecc757b8dde9c782c1291023f222e, main faf82474, #1531). tier3-design then
+  submitted once, under ACK-COV2D-IBUCOVFMANIFEST-20261130T164944Z, at the bound commit 5c4568d9 (#1537). It
+  reported the id that `sbatch --parsable` printed, verbatim: `62306686`.
+  - The guard changes on that one line.
+  - The test now requires the committed pin to be exactly 62306686. It adds three cases on the committed guard:
+    `62306686|ibucovf_manifest|RUNNING` clears with one exempt row; `62306686|ibucovf_pilot` refuses;
+    `62306687|ibucovf_manifest` refuses.
+  - The driver's "committed pin filled" mutant named the empty pin, so it is replaced by three mutants of the
+    committed pin: changed to 62306687, emptied, and set to the test id 99999.
+  - The pin covers that one job. A resubmit, or any other `ibucovf_` job, is never exempt, and needs a new ack and a new pin.
 - A mutant that drops only `xid != "" &&` is equivalent, so it is not in the driver. Every row reaching that clause
   has passed `$1 !~ /^[0-9]+([_+].*)?$/`, so its JobID is never empty. The driver instead loosens that regex to
   `^[0-9]*…`, admitting an empty JobID, and the empty-JobID tests kill it.
-- Between that submit and the pinned revision merging, the guard refuses on the live row, so cov2d gives no acks in
-  that window. The director schedules the submit at a quiet point.
+- Between that submit (2026-11-30T16:50:42Z) and the pinned revision merging, the guard refuses on the live row, so
+  cov2d gives no acks in that window. The director schedules the submit at a quiet point.
+
+**Rev 4 (2026-11-30)** replaces the single pin with a fixed list of pairs, at the director's request (GO 2026-11-30),
+so that the PTMC replicas (`ptmc_reps`, one 5-node job, about 29 h pending and 2.4 h running) can be exempt while
+`62306686` is still live. Rev 3 with the pin was guard sha256
+829152689153991d8bb1cbb4181465d796a955943a009a9d2e291230cceadff6, merged at main 79ef4a12 (#1547).
+- **`EXEMPT_PAIRS`** holds space-separated `id:name` entries. It lands as `'62306686:ibucovf_manifest'`, the same
+  exemption as before. PTMC's pair is a one-line add after its submit, going to the director like the rev 3 pin.
+- **`EXEMPT_NAMES`** is a closed set: `ibucovf_manifest ptmc_reps`. A name outside it refuses.
+- **Validation before sacct.** The list must be empty or match `^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$`, so ids are
+  digits only and entries are separated by exactly one space. No id and no name may appear twice. Anything else
+  refuses with `exemption pins malformed` before sacct runs.
+- **Matching.** A row is exempt only if its JobID and JobName equal one pair's id and name as strings
+  (case-sensitive). Rev 3's `xid != ""` layer is kept per pair.
+- **Limits.** Each pair may match at most one row, and a second row on the same pair refuses (`more than one row for
+  exempt pair id:name`). Two different pairs live at once clear, which is the director's case.
+- **ptmc_reps' read set**, checked on 2026-11-30 against main 79ef4a12 and confirmed by ibu-chi from the bound
+  `replicas.sbatch` (8978457a…). The job reads:
+  - `$R=/pscratch/sd/j/josephrb/ptmc-20261128`: its stage copies, deploy tree, tool, units, logs and tmp;
+  - `unbinned_unfolding/build/libRooUnfold.so`, pinned 0b34e1e3 and hashed and dlopened per unit, which updates its
+    atime;
+  - the root_6_28 conda env and the conda binary under /global/common.
+
+  None of these is equal to, under or above any of the 36 `cov2d_protected_paths`. The 131 atime files on main have
+  0 hits for `unbinned_unfolding`, `libRooUnfold`, `root_6_28` and `ptmc-20261128`.
+  - `unbinned_unfolding/build` and root_6_28 are in production-config's `trace_instrument_directories` and
+    `trace_environment_roots`. Those pin sha, dev, inode, size and mtime for cov2d's own process trace, and another
+    job's read changes none of them.
+  - The cov2d-protected CV was read once, at PTMC's 11-28 stage (a DTN O_NOATIME copy). PTMC's `^(cov2d|t2a)` fence
+    dates from that.
+- **The equivalent mutant.** A mutant that lets the list regex admit uppercase names is equivalent, because the
+  closed-set check rejects every name outside `ibucovf_manifest ptmc_reps`. So it is not in the driver, and the
+  `1:PTMC_REPS` case covers the behaviour. The `xid[k] != ""` drop is equivalent for rev 3's reason.
+- **Until a new pair merges,** the guard refuses on that job's live row, so cov2d gives no acks in that window.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
@@ -45,9 +88,9 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 149 checks. The exemption cases run against a pinned copy (`EXEMPT_JOBID='99999'`) made from the file under test, so a mutant's logic is what runs. |
-| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 60 exact-string mutants of a temporary copy (42 from rev 2, 18 for the exemption) and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 60 of 60 mutants are killed. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 244 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 77 exact-string mutants of a temporary copy (42 from rev 2, 35 for the exemption list) and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 77 of 77 mutants are killed. |
 
 ## What it checks
 
@@ -88,5 +131,6 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 <!-- absence-ok: states which awk this lane's own receipts ran under, not a claim that a result does not exist -->
 - **awk on Perlmutter is untested.** The receipts ran with macOS awk (version 20200816). Perlmutter's awk is gawk. The
   awk text is rev 3's, which has run on Perlmutter, plus one POSIX change: `tolower($2) ~ fam`, with `fam` passed by
-  `-v`.
+  `-v`. Rev 4 adds POSIX `split` and loops over arrays.
   - The first live run prints `matching rows: N`. Check that line against sacct by hand before relying on a CLEAR.
+  - It must also print `exempt: 62306686|ibucovf_manifest|…` while that job is live.
