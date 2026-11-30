@@ -1,0 +1,17 @@
+utc 2026-11-30T17:54:30Z launcher sha256 7cff763f8b9109641786ce04ceb34b739f6db563613b19ff0090ed239c2d3cb8, macOS /bin/bash 3.2.57(1)-release
+== T1 --check-only (real directory)
+CHECK-OK Python 3.12.2 numpy 1.26.4 code 39e0ea93edb3f84e10984be9767eeb4ae42a7ffce2ad749dca9f0f073ba3d341
+rc=0
+== T2 changed code copy
+REFUSED: fdbias_step0.py is 25963a2548268ef58faf062d35bf875811d2d6232384ea719bc1dfac52617352, bound 39e0ea93edb3f84e10984be9767eeb4ae42a7ffce2ad749dca9f0f073ba3d341
+rc=3 run-made=no
+== T3 run/ exists
+REFUSED: run/ exists
+rc=3 run-entries=0
+== T4 test copy with PY=/usr/bin/python3
+REFUSED: interpreter 'Python 3.9.6', numpy 'Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+rc=3 run-made=no
+== T5 extra argument
+usage: launch-test.xH4t/d/launch_step0.sh [--check-only]
+rc=2 run-made=no
