@@ -389,7 +389,7 @@ EVW5D_CLAIMS = (
      and d["run"]["controls"]["C-COMPLETE"]["n_signal_without_denominator"] == 0
      and d["run"]["controls"]["C-COMPLETE"]["n_denominator_without_signal"] == 0),
     ("EVW5D: one integrated flux (constants.json, every pT bin's within 1e-15)",
-     "The flux enters as a single integrated value.",
+     "The flux enters as a single integrated value,",
      lambda d, s: max(f := d["constants"]["flux_per_m2_per_POT_by_pt_bin"]) - min(f) <= 1e-15 * max(f)),
     ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
      "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$, or $W$ range and enter no cell integral.", evw5d_outside_axes),
@@ -2152,7 +2152,7 @@ def self_test() -> int:
     for old_s, new_s in (("cross section byte for byte.", "cross section to rounding."),
                          ("to double-precision rounding.", "to single-precision rounding."),
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
-                         ("The flux enters as a single integrated value.", "The flux enters as a binned value."),
+                         ("The flux enters as a single integrated value,", "The flux enters as a binned value,"),
                          ("$q_3$, or $W$ range and enter", "$q_3$, $W$, $p_T$, or $p_\\parallel$ range and enter"),
                          ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
                           "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
@@ -2637,8 +2637,8 @@ def self_test() -> int:
         caught += 1; print("  caught      Fig. 5 caption phrase")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace(
-        "at either tune for the muon-only result and in \\fvval{ll5d-njoint-min}",
-        "at either tune for the sixteen cells and in \\fvval{ll5d-njoint-min}")
+        "pseudo-experiments for the muon-only result and in only \\fvval{ll5d-njoint-min}",
+        "pseudo-experiments for the sixteen cells and in only \\fvval{ll5d-njoint-min}")
     if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
         print("  NOT CAUGHT  abstract: the two joint counts' results swapped"); ok = False
     else:
