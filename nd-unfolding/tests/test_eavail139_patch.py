@@ -23,7 +23,24 @@ sys.path.insert(1, str(ND.parent / "2d-unfolding"))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
 import eavail_pion_mass as epm  # noqa: E402
 
-HAVE_ROOT = importlib.util.find_spec("ROOT") is not None
+def _have_root() -> bool:
+    """Real PyROOT, probed in a fresh process: an in-process stand-in ROOT module (test_rdx installs one) must
+    not make these tests skip silently. Every ROOT-side step below also runs in its own process."""
+    r = subprocess.run([sys.executable, "-c", "import ROOT; ROOT.TFile; ROOT.TTree"], capture_output=True)
+    return r.returncode == 0
+
+
+HAVE_ROOT = _have_root()
+STUB = Path(__file__).resolve().parent / "eavail139_stub.py"
+
+
+def make_pair(tmp, *extra):
+    run(STUB, "make_pair", tmp, *extra)
+    return {"v1": tmp / "omni_v1.root", "v2": tmp / "omni_v2.root", "mc": tmp / "mc.root"}
+
+
+def legacy_dump(omnifile, out, mcfile):
+    run(STUB, "legacy_dump", omnifile, out, mcfile)
 OLD = epm.MARKER_REQUIRED_SINCE_EPOCH - 30 * 86400.0
 ASSESSMENT = ND.parent / "docs/orchestration/ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md"
 
@@ -54,10 +71,10 @@ def npz(p):
 class TestPatch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import eavail139_stub as stub
+        import eavail139_stub as stub              # pure Python here; its ROOT work runs through STUB
         cls.stub = stub
         cls.tmp = Path(tempfile.mkdtemp(prefix="eavail139-"))
-        cls.p = stub.make_pair(cls.tmp)
+        cls.p = make_pair(cls.tmp)
         os.utime(cls.p["v1"], (OLD, OLD))             # an unmarked v1 loop predates the marker
         cls.d1, cls.d2 = cls.tmp / "d1.npz", cls.tmp / "d2.npz"
         run(ND / "nn_dump_inputs.py", "--omnifile", cls.p["v1"], "--mcfile", cls.p["mc"], "--axes", "eavail,q3,W",
@@ -96,7 +113,7 @@ class TestPatch(unittest.TestCase):
     def test_default_dump_records_no_key_and_never_reads_npip(self):
         tmp = self.tmp / "nonpip"
         tmp.mkdir()
-        p = self.stub.make_pair(tmp, npip_branch=False)
+        p = make_pair(tmp, "--no-npip")
         out = tmp / "d.npz"
         run(ND / "nn_dump_inputs.py", "--omnifile", p["v1"], "--mcfile", p["mc"], "--axes", "eavail,q3,W", "--out", out)
         self.assertNotIn(epm.DUMP_KEY, npz(out))
@@ -118,6 +135,32 @@ class TestPatch(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("refusing to move truth E_avail from 139.57", r.stderr)
 
+    # ------------------------------------------------------------------- unfold_nd main (D4, in-job readers)
+    def _unfold(self, omni, out, *extra, ok=True):
+        return run(ND / "unfold_nd_omnifold_unbinned.py", "--omnifile", omni, "--mcfile", self.p["mc"], "--axes",
+                   "eavail,q3,W", "--iters", "1", "--use-weights", *extra, "--out", out, ok=ok)
+
+    def _read(self, out):
+        code = ("import ROOT, json, sys; f = ROOT.TFile.Open(sys.argv[1]); h = f.Get('hCompletenessND_flat'); "
+                "k = f.Get('eavail_pion_mass_mev'); "
+                "print(json.dumps({'c': [h.GetBinContent(i) for i in range(1, h.GetNbinsX() + 1)], "
+                "'key': k.GetTitle() if k else None}))")
+        import json
+        return json.loads(run("-c", code, out).stdout.strip().splitlines()[-1])
+
+    def test_unfold_nd_v2_target_on_a_135_loop_equals_the_native_v2_loop(self):
+        a, b, c = self.tmp / "u1.root", self.tmp / "u2.root", self.tmp / "u0.root"
+        self._unfold(self.p["v1"], a, "--eavail-pion-mass-mev", "139.57")
+        self._unfold(self.p["v2"], b, "--eavail-pion-mass-mev", "139.57")
+        self._unfold(self.p["v1"], c)
+        ra, rb, rc = self._read(a), self._read(b), self._read(c)
+        self.assertEqual((ra["key"], rb["key"], rc["key"]), ("139.57", "139.57", None))
+        self.assertTrue(np.allclose(ra["c"], rb["c"], rtol=1e-12, atol=0.0))
+        self.assertFalse(np.array_equal(ra["c"], rc["c"]))
+        r = self._unfold(self.p["v2"], self.tmp / "u3.root", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("refusing to move truth E_avail from 139.57", r.stderr + r.stdout)
+
     # ------------------------------------------------------------------------------- npz, current rows
     def test_patch_current_equals_the_native_v2_dump(self):
         got = npz(self.p1)
@@ -133,8 +176,8 @@ class TestPatch(unittest.TestCase):
     def test_patch_legacy_equals_the_native_v2_legacy_dump(self):
         l1, l2 = self.tmp / "l1.npz", self.tmp / "l2.npz"
         shutil.copy(self.d1, l1); shutil.copy(self.d2, l2)
-        self.stub.legacy_dump(self.p["v1"], l1, self.p["mc"])
-        self.stub.legacy_dump(self.p["v2"], l2, self.p["mc"])
+        legacy_dump(self.p["v1"], l1, self.p["mc"])
+        legacy_dump(self.p["v2"], l2, self.p["mc"])
         z1 = npz(l1)
         self.assertGreater(int(np.any(np.asarray(z1["MCgen"]) < -9000, axis=1).sum()), 0)   # KI 76 rows exist
         self.assertGreater(np.asarray(z1["MCgen"]).shape[0], np.asarray(npz(self.d1)["MCgen"]).shape[0])
@@ -151,7 +194,7 @@ class TestPatch(unittest.TestCase):
     def test_wrong_row_reader_fails_C_NULL(self):
         l1 = self.tmp / "l1b.npz"
         shutil.copy(self.d1, l1)
-        self.stub.legacy_dump(self.p["v1"], l1, self.p["mc"])
+        legacy_dump(self.p["v1"], l1, self.p["mc"])
         self.assertRefused(self.patch("npz", "--dump", l1, "--omnifile", self.p["v1"], "--rows", "current",
                                       "--out", self.tmp / "w1.npz"), "C-NULL MCgen")
         self.assertRefused(self.patch("npz", "--dump", self.d1, "--omnifile", self.p["v1"], "--rows", "legacy",
@@ -194,16 +237,15 @@ class TestPatch(unittest.TestCase):
     def test_refuses_a_sentinel_row_with_charged_pions(self):
         tmp = self.tmp / "sent"
         tmp.mkdir()
-        p = self.stub.make_pair(tmp, sentinel_with_pions=None)
         npi = [self.stub.npip(fs) for fs in self.stub.final_states(320, np.random.default_rng(7))]
         e = next(i for i, n in enumerate(npi) if n > 0 and i not in (3, 11) and i % 17 and (i - 5) % 23)
         shutil.rmtree(tmp); tmp.mkdir()
-        p = self.stub.make_pair(tmp, sentinel_with_pions=e)
+        p = make_pair(tmp, "--sentinel", str(e))
         os.utime(p["v1"], (OLD, OLD))
         d, l1 = tmp / "d.npz", tmp / "l.npz"
         run(ND / "nn_dump_inputs.py", "--omnifile", p["v1"], "--mcfile", p["mc"], "--axes", "eavail,q3,W", "--out", d)
         shutil.copy(d, l1)
-        self.stub.legacy_dump(p["v1"], l1, p["mc"])
+        legacy_dump(p["v1"], l1, p["mc"])
         self.assertRefused(self.patch("npz", "--dump", l1, "--omnifile", p["v1"], "--rows", "legacy",
                                       "--out", tmp / "o.npz"), "sentinel E_avail rows carry charged pions")
 
@@ -313,6 +355,22 @@ class TestSize(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ep.PatchRefused, "C-SIZE"):
                         ep.size(argparse.Namespace(v1=v1, v2=v2))
+
+
+class TestSizeTotal(unittest.TestCase):
+    def test_size_refuses_a_change_that_moves_the_total(self):
+        """A charged-pion shift only relabels events across E_avail bins; a moved total is a defect even when
+        every bin's change is within tolerance of #622."""
+        import argparse
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            v1, v2 = TestSize._pair(TestSize(), t, ep.SIZE_622_PRIOR_PCT)
+            z = dict(np.load(v2, allow_pickle=True))
+            z["denom_nd"] = np.asarray(z["denom_nd"]) * (1.0 + 2e-12)      # far inside SIZE_TOL_PCT per bin
+            np.savez(v2, **z)
+            with self.assertRaisesRegex(ep.PatchRefused, "total moved"):
+                ep.size(argparse.Namespace(v1=v1, v2=v2))
 
 
 if __name__ == "__main__":

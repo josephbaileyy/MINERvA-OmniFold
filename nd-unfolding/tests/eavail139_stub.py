@@ -9,13 +9,13 @@ import math
 from array import array
 
 import numpy as np
-import ROOT
 
 UNIVERSES = (("MinosEfficiency", 0), ("GEANT_Pion", 1))
 
 
 def _tree(name, spec, rows):
     """spec: {branch: 'D'|'I'|'b'}; rows: list of dicts."""
+    import ROOT
     t = ROOT.TTree(name, name)
     bufs = {}
     for b, ty in spec.items():
@@ -57,6 +57,7 @@ def npip(fs):
 
 def make_pair(tmp, seed=7, n_sig=320, nan_q3=(3, 11), npip_branch=True, sentinel_with_pions=None):
     """Write omni_v1.root (135) and omni_v2.root (139.57 + marker) and mc.root (flux). Returns their paths."""
+    import ROOT
     import unfold_2d_omnifold_unbinned as u2d
     rng = np.random.default_rng(seed)
     fs = final_states(n_sig, rng)
@@ -155,6 +156,7 @@ def make_pair(tmp, seed=7, n_sig=320, nan_q3=(3, 11), npip_branch=True, sentinel
 def legacy_dump(omnifile, out, mcfile):
     """of_inputs_5d.npz's legacy form, built independently of eavail139_patch: run nn_dump_inputs' arrays,
     then re-insert the non-finite-truth rows the current collector drops, as -9999 (the pre-07c18aee0 rule)."""
+    import ROOT
     import unfold_2d_omnifold_unbinned as u2d
     f = ROOT.TFile.Open(str(omnifile))
     t = f.Get("mc_signal_reco")
@@ -182,3 +184,35 @@ def legacy_dump(omnifile, out, mcfile):
              pass_reco=np.asarray(pr, bool), pass_truth=np.asarray(ptr, bool), w_truth=np.asarray(wtl),
              w_reco=np.asarray(wrl))
     np.savez_compressed(out, **z)
+
+
+def main(argv=None) -> int:
+    """Run ROOT-side stub work in its own process, so an in-process stand-in ROOT module cannot mask it:
+    ``make_pair TMP [--no-npip] [--sentinel E]`` or ``legacy_dump OMNIFILE OUT MCFILE``."""
+    import argparse
+    import sys
+    from pathlib import Path
+    nd = Path(__file__).resolve().parents[1]
+    for p in (str(nd), str(nd.parent / "2d-unfolding")):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="mode", required=True)
+    m = sub.add_parser("make_pair")
+    m.add_argument("tmp", type=Path)
+    m.add_argument("--no-npip", action="store_true")
+    m.add_argument("--sentinel", type=int, default=None)
+    d = sub.add_parser("legacy_dump")
+    d.add_argument("omnifile", type=Path)
+    d.add_argument("out", type=Path)
+    d.add_argument("mcfile", type=Path)
+    a = ap.parse_args(argv)
+    if a.mode == "make_pair":
+        make_pair(a.tmp, npip_branch=not a.no_npip, sentinel_with_pions=a.sentinel)
+    else:
+        legacy_dump(a.omnifile, a.out, a.mcfile)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

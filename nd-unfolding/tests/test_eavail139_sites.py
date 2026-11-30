@@ -121,6 +121,35 @@ class TestSites(unittest.TestCase):
         self.assertEqual(v * 1000.0, epm.MPI_PM_MEV)
 
 
+# The v1 commit the two v1-provenance pins are checked against: main where this package branched (before
+# site 1). D8's follow-up may replace it with the first parent of site 1's merge, which holds the same bytes for
+# both files.
+V1_PROVENANCE_REV = "aae9cf152cc1878dd66da73d5c25a9933d8956f1"
+V1_PROVENANCE_PINS = (
+    ("MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
+     "nd-unfolding/pet/sbatch_p3f_pet_fullevent_evloop_array.sh"),
+    ("measurement-paper/phase1/mp2/mp2_s1_dump.py",
+     "docs/orchestration/state/measurement-scoping/r10/config.json"),
+)
+
+
+class TestV1ProvenancePins(unittest.TestCase):
+    """The director's condition: each KNOWN_PREEXISTING entry EAVAIL139 added is exact and equals the v1 bytes."""
+
+    def test_each_entry_equals_the_v1_bytes_at_the_recorded_v1_sha(self):
+        import hashlib
+        sys.path.insert(1, str(REPO / "docs" / "orchestration"))
+        import verify_hash_bindings as vhb
+        for path, source in V1_PROVENANCE_PINS:
+            entries = [e for e in vhb.KNOWN_PREEXISTING if e[0] == path and e[1] == source]
+            self.assertEqual(len(entries), 1, (path, source))
+            v1 = subprocess.run(["git", "-C", str(REPO), "show", f"{V1_PROVENANCE_REV}:{path}"],
+                                capture_output=True, check=True).stdout
+            self.assertEqual(entries[0][2], hashlib.sha256(v1).hexdigest(), path)
+            self.assertNotEqual(entries[0][2], hashlib.sha256((REPO / path).read_bytes()).hexdigest(),
+                                f"{path} equals its v1 bytes again: the entry is dead and must go")
+
+
 class TestReaders(unittest.TestCase):
     def test_every_reader_is_classified_and_every_class_names_a_reader(self):
         found = readers()
