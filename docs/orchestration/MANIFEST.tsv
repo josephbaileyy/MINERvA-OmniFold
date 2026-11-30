@@ -24803,6 +24803,7 @@ docs/orchestration/state/uncertainty-preparation-20261008/e/review.md	tracked	MA
 docs/orchestration/state/uqpaper-median-20261006/paper_median.json	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/uqpaper-median-20261006/paper_median.py	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/README.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
+docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/valencia-feasibility-20261011/.gitignore	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
