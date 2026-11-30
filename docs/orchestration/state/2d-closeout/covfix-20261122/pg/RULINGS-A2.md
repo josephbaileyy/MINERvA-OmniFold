@@ -547,7 +547,7 @@ spline coverage. Every real lookup's answer failed the `found` pattern:
 ## Round 13: create's text has one ')' (B3 run 7's STOP; the director's rulings, 2026-11-29)
 
 **The STOP.** B3 run 7 STOPped at slot 1's spline coverage, as runs 5 and 6 did.
-- Receipt: `install/pg-replay-g2111a.py.out`, sha256
+- Receipt: `install/pg-replay-g2111a.py.run7.out` (renamed from `.out` in Y8), sha256
   `26e635a2b2abf2ca90e70f29bbc5316c13e4ca6a0ab61ed395b2df87208a8b38`.
 - It ran on login36, 21:23:13–21:28:22Z, from deploy 3b87e9c5 (runner 36b5486c, embedding X7 8ca10790), under the
   director's GO and cov2d's ACK-COV2D-B3R7-20261129T212246Z.
