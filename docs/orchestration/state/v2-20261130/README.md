@@ -54,6 +54,5 @@ The `fd/` paths are under `../measurement-paper/5d-community-20261024/`; the oth
 **v1 reproduces from a pinned commit, not a tag (the director, 2026-11-30; EAVAIL139 code design D8).**
 - Tags and releases are Joseph's, and none is created for this.
 - Once EAVAIL139's site 1 (`CVUniverse.h`, 139.57) is on main, main's event loop and generator converters are v2's.
-- **v1's last main commit** is the first parent of the merge that lands site 1. It is computed from that merge by
-  command and recorded here and in the declaration §8 in the same follow-up. Until then main is still v1 for truth
-  E_avail: `62969d33b87590c81b0223107fba62d6c78b7d6b` was main when this was written.
+- **v1's last main commit is `dbf6dcb218a09c0548c40f540aa35ad0dcac376a`.** It is the first parent of `5ec43840a952c47080d4bd738fa61e4044c2aafb`, the merge of #1569 that landed site 1,
+  from `git rev-parse 5ec43840a952c47080d4bd738fa61e4044c2aafb^1`. v1 reproduces from it. Declaration §8 records the checks made at it.
