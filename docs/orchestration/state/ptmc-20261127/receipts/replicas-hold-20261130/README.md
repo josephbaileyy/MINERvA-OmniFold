@@ -46,3 +46,33 @@ sbatch: Job 62275066 to start at 2026-12-01T10:09:12 a using 1280 processors on 
   estimated start leaves room for the other lanes.
 
 Nothing was submitted. `iris-err.txt` holds NERSC's login banner.
+
+## Re-estimate at the next session (2026-11-30T17:51Z; `estimate-20261130T1751Z/`)
+
+**Why.** The director's ruling at the next cert: re-run the `--test-only` estimate first. He also asked for two 1-node forms, to see whether node count drives the wait.
+- **Ack:** cov2d's `ACK-COV2D-PTMCQEST3-20261130T175048Z` (guard rev 3, sha256 `82915268…`, GUARD CLEAR, 87 matching rows, 1 exempt).
+- **GO:** the director's.
+- **Cert check:** separate and unpiped (`cert2.txt`). Valid to 2026-12-01T07:12:49, about 13.4 h after 17:51:00Z.
+- **The one command:**
+  `ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 saul.nersc.gov "ssh -o BatchMode=yes -o ConnectTimeout=10 login12 'hostname; date -u +%FT%TZ; iris; sbatch --test-only -A m3246 -q regular -C cpu -N 5 --exclusive -t 143 --wrap=true; sbatch --test-only -A m3246 -q regular -C cpu -N 1 --exclusive -t 143 --wrap=true; sbatch --test-only -A m3246 -q regular -C cpu -N 1 --exclusive -t 60 --wrap=true'"`
+- **The run:** ssh rc 0. Remote at 17:51:12Z on login12, ended 17:51:20Z (`rc.txt`, `end_utc.txt`).
+- **Nothing was submitted.** Neither output file contains a "Submitted batch job" line. `sbatch --test-only` prints its estimate on stderr, so the three lines are in `iris-err.txt`, after NERSC's banner.
+
+**Output.** `iris-out.txt` holds the hostname, date and iris. The sbatch lines are from `iris-err.txt:28-30`, verbatim:
+
+```
+m3246               2621.7            10000.0     19858.4      20000.0
+m3246_g             1296.2            90000.0    156968.2     180000.0
+sbatch: Job 62310562 to start at 2026-12-01T15:30:28 a using 1280 processors on nodes nid[004185,004783,004844,004900,004964] in partition regular_milan_ss11
+sbatch: Job 62310567 to start at 2026-12-01T15:23:18 a using 256 processors on nodes nid006023 in partition regular_milan_ss11
+sbatch: Job 62310568 to start at 2026-12-01T15:23:20 a using 256 processors on nodes nid006023 in partition regular_milan_ss11
+```
+
+**Reading.**
+- **The balance.**
+  - m3246 has 20000.0 − 19858.4 = 141.6 left. It was 142.5 at 05:33Z.
+  - m3246_g has 23031.8 left.
+- **The estimates.** They are in NERSC's local time (PST), so all three start at about 2026-12-01T23:2xZ, roughly 29.5 h after the read.
+  - That is later than the 05:33Z estimate (10:09 PST) and past the cert.
+  - The 1-node forms (15:23 PST) are no earlier than the 5-node form (15:30 PST). The partition's backlog drives the wait, not the node count.
+- **The ruling (the director, 2026-11-30).** The replicas stay held. Whether a `ptmc_reps` job could get a guard exemption, like `ibucovf_manifest`'s, is with the director and cov2d. Nothing acts on that here.
