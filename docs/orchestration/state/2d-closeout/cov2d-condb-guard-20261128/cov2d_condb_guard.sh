@@ -32,7 +32,7 @@
 # no row: the awk condition requires a non-empty pin, and a row with an empty JobID is already refused as malformed.
 # A non-empty pin that is not all digits refuses.
 FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'
-EXEMPT_JOBID=''
+EXEMPT_JOBID='62306686'
 EXEMPT_NAME='ibucovf_manifest'
 SELF=$1
 fin() {

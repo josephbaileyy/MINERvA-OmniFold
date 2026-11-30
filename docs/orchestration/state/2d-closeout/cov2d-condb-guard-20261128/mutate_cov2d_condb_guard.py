@@ -79,7 +79,9 @@ MUTANTS += [
     ("loose pin regex", "[[ $EXEMPT_JOBID =~ ^[0-9]+$ ]]", "[[ $EXEMPT_JOBID =~ [0-9] ]]"),
     ("malformed pin exits 0", "exemption pin malformed: '$EXEMPT_JOBID'\"; fin 3; }",
      "exemption pin malformed: '$EXEMPT_JOBID'\"; fin 0; }"),
-    ("committed pin filled", "EXEMPT_JOBID=''", "EXEMPT_JOBID='99999'"),
+    ("committed pin changed", "EXEMPT_JOBID='62306686'", "EXEMPT_JOBID='62306687'"),
+    ("committed pin emptied", "EXEMPT_JOBID='62306686'", "EXEMPT_JOBID=''"),
+    ("committed pin set to the test id", "EXEMPT_JOBID='62306686'", "EXEMPT_JOBID='99999'"),
     ("exempt name changed", "EXEMPT_NAME='ibucovf_manifest'", "EXEMPT_NAME='ibucovf_pilot'"),
     ("xname not passed", ' -v xname="$EXEMPT_NAME"', ' -v xname="ibucovf_manifest_"'),
 ]
