@@ -1,0 +1,2 @@
+oldtitle rc=1 check_rc11_final: FAIL: the old title appears in deposit README.md
+wrapped rc=1 check_rc11_final: FAIL: the covariance statement is not one whole line of the deposit README.md
