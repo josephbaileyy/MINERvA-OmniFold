@@ -43,6 +43,10 @@ docs/analysis-note/pet_note.pdf
 #   ~support_mask.astype(bool)).
 # NOT CARRIED: 7 (generator predictions), 8 (per-object provenance) -- see the README's s4.
 !docs/analysis-note/release-package-*/*.npz
+# EXCEPTION, one file (note-fig2bars-20261129, the director's ruling of 2026-11-29): V(2D), the reported 2D
+# covariance, read by Fig. 2's recipe as a committed input. Byte-equal in Q, x and cells to the Zenodo deposit
+# draft's result_2d.npz; listed in its own directory's SHA256SUMS. Not `git add -f`, for the reason above.
+!docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/outA/cov2d_Q_205.npz
 *.h5
 *.pkl
 __pycache__/
