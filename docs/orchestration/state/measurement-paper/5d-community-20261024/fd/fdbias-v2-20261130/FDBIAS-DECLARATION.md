@@ -4,8 +4,8 @@
 (PR pending). It implements SCOPING.md (`../fdbias-v2-scoping-20261127/`), which Joseph agreed to on 2026-11-27, and
 settles its three open items (§2–§4).
 
-**Status:** rev 1, APPROVED by the director on 2026-11-30 at sha256 11aa0fd2 (commit 8406929f). The only change since
-that sha is the record of Joseph's O-2 decision (§0, §4.1), made at the director's instruction. No code exists for it.
+**Status:** rev 1, APPROVED by the director on 2026-11-30 at sha256 11aa0fd2 (commit 8406929f). The only changes since
+that sha are the records of Joseph's O-2 and O-6 decisions (§0, §2.1, §4.1), made at the director's instruction. No code exists for it.
 Each script is bound by sha256 before it runs. Step 0 starts from the merged main sha.
 
 **MEASURES (once bound):**
@@ -44,7 +44,7 @@ differ in detail, the stricter calibrated version is used and both are noted.
 | 4 | both | Make the P-truth exclusion explicit | **APPROVED** by the director; S-P stays, and cannot be adopted after the fact | §2.1, §5 |
 | 5 | codex | R-joint double counts | Sign convention defined, identity shown, **R-joint dropped** | §2.2, §2.3 |
 | 6 | Grok | A step-0 STOP rule | Added: proceed only if the directions carrying half of Σβ are bias-dominated or mixed | §1 |
-| 7 | Grok | GENIE gets three votes | **Proposed primary:** one pooled GENIE family, NuWro one, GiBUU one. The six-label sum becomes sensitivity S-6. It changes the term's scale; the director flags it to Joseph (O-6) | §2.1, §2.3 |
+| 7 | Grok | GENIE gets three votes | **Primary:** one pooled GENIE family, NuWro one, GiBUU one; the six-label sum becomes sensitivity S-6. It changes the term's scale; O-6 RESOLVED by Joseph on 2026-11-30 | §2.1, §2.3 |
 | 8 | Grok | q3 out of the primary | Moved to S-Q | §2.1 |
 | 9 | Grok | Overlap with span(s_j) | A per-truth diagnostic, printed | §2.3 |
 | 10 | both | Adopt only on the real N_k; S-N a sensitivity | Done; S-N is never promoted | §2.4, §5 |
@@ -79,8 +79,8 @@ v2. The sixteen cells, F0b, F1 and V3 are all defined in truth E_avail.
 - **O-3 (the director).** The B probe package (`probe-b/`), then its GO.
 - **O-4 (the director).** The extraction connect for N_k (§2.4): its binding, a cov2d ack and a GO.
 - **O-5 (the director).** Whether V3 runs LL5D's large-sample gate per family (§4.3).
-- **O-6 (Joseph, flagged by the director).** The pooled-GENIE primary (§2.1), which changes the term's scale against
-  rev 0's six-label sum.
+- **O-6 (Joseph): RESOLVED 2026-11-30, the pooled-GENIE primary** (§2.1), which changes the term's scale against rev 0's
+  six-label sum.
 
 ## 1. Step 0: the diagnosis, and the go/stop (local, 0 node-h)
 
@@ -125,7 +125,10 @@ stricter form; Grok's report also states it as "all four scatter-dominated", whi
 F0b's graded truths (`with-vf/readout/vf-with-S/fd_f0b_readout.json`). F0's grouping (`FD-F0-DECLARATION.md:279-287`)
 names their generators.
 
-**Proposed primary: three families, one per generator code** (Grok; the director; O-6 for Joseph):
+**O-6 RESOLVED (Joseph, 2026-11-30, to the director):** "sure lets do it". The primary build pools all GENIE truths
+into one family, with NuWro and GiBUU one each; S-6 (rev 0's six labels) is a sensitivity.
+
+**Primary: three families, one per generator code** (Grok; the director; Joseph):
 
 | family | members (F0b names) | in V_prior? |
 |---|---|---|
