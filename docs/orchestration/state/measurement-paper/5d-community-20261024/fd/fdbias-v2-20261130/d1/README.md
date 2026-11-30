@@ -77,8 +77,8 @@ bias term.
 The three terms are correlated, so their χ² do not add to χ²(d).
 
 **What the record shows** (`run/fdbias_d1.json`, field `rel`):
-- **The noise-free biases agree.** LL5D's central bias c_L and F1's closure bias c_F, each over its own truth, agree to
-  about 0.1–0.9 percentage points in every cell, despite the up-to-9% difference in the truths' shapes. Construction
+- **The noise-free biases agree.** LL5D's central bias c_L and F1's closure bias c_F, each over its own truth, agree within
+  0.9 percentage points in every cell (the largest, 0.9, at G18 R11), despite the up-to-9% difference in the truths' shapes. Construction
   is a small part.
 - **The nuisance draws move LL5D's mean error away from its own noise-free point** by about 1–2 percentage points in
   several cells:
