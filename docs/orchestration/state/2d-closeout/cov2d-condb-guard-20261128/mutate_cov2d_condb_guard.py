@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 3.
+"""Mutation driver for cov2d_condb_guard.sh rev 4.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -60,30 +60,49 @@ MUTANTS += [
     ("not-removed message dropped", '      *) echo "self-copy not removed: $SELF" ;;', "      *) : ;;"),
     ("cleanup changes exit code", '  exit "$1"\n}', "  exit 0\n}"),
 ]
-# Rev 3: the pinned exemption.
-XC = 'xid != "" && ($1 "") == (xid "") && ($2 "") == (xname "")'
+# Rev 3's pinned exemption, as a list of pairs since rev 4.
+XC = 'xid[k] != "" && ($1 "") == (xid[k] "") && ($2 "") == (xname[k] "")'
+NAMEOK = '    case " $EXEMPT_NAMES " in *" $nm "*) ;; *) return 1 ;; esac\n'
+RE = "local re='^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$'"
 MUTANTS += [
-    ("exempt by name only (any JobID)", XC, '($2 "") == (xname "")'),
-    ("exempt by JobID only (any name)", XC, 'xid != "" && ($1 "") == (xid "")'),
+    ("exempt by name only (any JobID)", XC, '($2 "") == (xname[k] "")'),
+    ("exempt by JobID only (any name)", XC, 'xid[k] != "" && ($1 "") == (xid[k] "")'),
     ("empty-JobID rows admitted", "$1 !~ /^[0-9]+([_+].*)?$/", "$1 !~ /^[0-9]*([_+].*)?$/"),
-    ("numeric JobID compare", '($1 "") == (xid "")', "$1 == xid"),
-    ("JobID prefix match", '($1 "") == (xid "")', "index($1, xid) == 1"),
-    ("case-insensitive exempt name", '($2 "") == (xname "")', "tolower($2) == tolower(xname)"),
-    ("exempt name as prefix", '($2 "") == (xname "")', "index($2, xname) == 1"),
+    ("numeric JobID compare", '($1 "") == (xid[k] "")', "$1 == xid[k]"),
+    ("JobID prefix match", '($1 "") == (xid[k] "")', "index($1, xid[k]) == 1"),
+    ("case-insensitive exempt name", '($2 "") == (xname[k] "")', "tolower($2) == tolower(xname[k])"),
+    ("exempt name as prefix", '($2 "") == (xname[k] "")', "index($2, xname[k]) == 1"),
     ("exempt row also state-checked", 'print "exempt: " $0; next }', 'print "exempt: " $0 }'),
-    ("exempt row not printed", 'x++; print "exempt: " $0; next', "x++; next"),
-    ("exempt row not counted", '{ x++; print "exempt: "', '{ n--; x++; print "exempt: "'),
+    ("exempt row not printed", 'hit[e]++; print "exempt: " $0; next', "hit[e]++; next"),
+    ("exempt row not counted", "{ x++; hit[e]++;", "{ n--; x++; hit[e]++;"),
     ("exempt count line dropped", 'print "exempt rows: " x + 0\n', "\n"),
-    ("several exempt rows allowed", '        if (x > 1) { print "more than one exempt row"; bad = 1 }\n', ""),
-    ("drop pin validation", '[ -z "$EXEMPT_JOBID" ] ||', "true ||"),
-    ("loose pin regex", "[[ $EXEMPT_JOBID =~ ^[0-9]+$ ]]", "[[ $EXEMPT_JOBID =~ [0-9] ]]"),
-    ("malformed pin exits 0", "exemption pin malformed: '$EXEMPT_JOBID'\"; fin 3; }",
-     "exemption pin malformed: '$EXEMPT_JOBID'\"; fin 0; }"),
-    ("committed pin changed", "EXEMPT_JOBID='62306686'", "EXEMPT_JOBID='62306687'"),
-    ("committed pin emptied", "EXEMPT_JOBID='62306686'", "EXEMPT_JOBID=''"),
-    ("committed pin set to the test id", "EXEMPT_JOBID='62306686'", "EXEMPT_JOBID='99999'"),
-    ("exempt name changed", "EXEMPT_NAME='ibucovf_manifest'", "EXEMPT_NAME='ibucovf_pilot'"),
-    ("xname not passed", ' -v xname="$EXEMPT_NAME"', ' -v xname="ibucovf_manifest_"'),
+    ("several rows per pair allowed",
+     '        for (k = 1; k <= np; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }\n', ""),
+    ("one exempt row in all (not per pair)", "if (hit[k] > 1)", "if (x > 1)"),
+    ("only the first pair matched", "for (k = 1; k <= np; k++) if (xid[k]", "for (k = 1; k <= 1; k++) if (xid[k]"),
+    ("only the last pair matched", "for (k = 1; k <= np; k++) if (xid[k]", "for (k = np; k <= np; k++) if (xid[k]"),
+    ("match flag not reset per row", "    e = 0\n", ""),
+    ("pair split on _", 'split(P[k], q, ":")', 'split(P[k], q, "_")'),
+    ("pairs not passed", ' -v pairs="$EXEMPT_PAIRS"', ' -v pairs=""'),
+    ("pairs passed as names", ' -v pairs="$EXEMPT_PAIRS"', ' -v pairs="$EXEMPT_NAMES"'),
+    ("drop pin validation", "pins_ok || {", "true || {"),
+    ("unanchored list regex", RE, "local re='([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?'"),
+    ("ids not digits-only", RE, "local re='^([^: ]+:[a-z_]+( [^: ]+:[a-z_]+)*)?$'"),
+    ("several spaces allowed", RE, "local re='^([0-9]+:[a-z_]+( +[0-9]+:[a-z_]+)*)?$'"),
+    ("regex result ignored", "  [[ $EXEMPT_PAIRS =~ $re ]] || return 1\n", "  [[ $EXEMPT_PAIRS =~ $re ]]\n"),
+    ("closed-set check dropped", NAMEOK, ""),
+    ("closed-set check by substring", '*" $nm "*) ;; *) return 1', '*"$nm"*) ;; *) return 1'),
+    ("repeated id allowed", '    case $ids in *" $id "*) return 1 ;; esac\n', ""),
+    ("repeated name allowed", '    case $nms in *" $nm "*) return 1 ;; esac\n', ""),
+    ("malformed pins exit 0", "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 3; }",
+     "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
+    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_pilot'"),
+    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest'"),
+    ("committed pair changed", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS='62306687:ibucovf_manifest'"),
+    ("committed list emptied", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS=''"),
+    ("committed pair set to the test id", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS='99999:ibucovf_manifest'"),
+    ("committed list gains a pair", "EXEMPT_PAIRS='62306686:ibucovf_manifest'",
+     "EXEMPT_PAIRS='62306686:ibucovf_manifest 88888:ptmc_reps'"),
 ]
 
 
