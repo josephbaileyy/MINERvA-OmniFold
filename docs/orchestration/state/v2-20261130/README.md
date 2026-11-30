@@ -24,5 +24,22 @@ The `fd/` paths are under `../measurement-paper/5d-community-20261024/`; the oth
   they neither share its products nor need its order.
 - **FDBIAS does.** It is built on 16-cell fake data (F1, row A12; F0b, which is O1) and adds to the 16-cell covariance
   that EAVAIL139 remakes. If FDBIAS's term is built on 135 and v2 reports on 139.57, the term is on the old definition.
-  Its V3 fresh-truth runs would ride along if they run after the EAVAIL139 code lands. The order of the two: TBD by the
-  director, with LR.
+  Its V3 fresh-truth runs ride along if they run after the EAVAIL139 code lands.
+
+## 2. Rulings recorded here
+
+**FDBIAS and EAVAIL139: the order (the director, 2026-11-30; LR told the same).**
+- FDBIAS steps 0–2 (the diagnosis, the prototype, V1 and V2) may run on today's 135 MeV products. They are
+  development and diagnosis.
+- FDBIAS's V3 pseudo-experiments run only after the EAVAIL139 code lands, so that the validation truths are at
+  139.57 MeV.
+- **Open, for Joseph, when the term comes up for adoption:** an adopted term is either rebuilt on 139.57 inputs or
+  carried with a documented definition offset of at most 0.21σ per cell (#622 §7). F0b and F1 are A7-derived, so a
+  rebuild overlaps O1's 207.9 node-h. Both declarations carry this as an open item.
+
+**v1 reproduces from a pinned commit, not a tag (the director, 2026-11-30; EAVAIL139 code design D8).**
+- Tags and releases are Joseph's, and none is created for this.
+- Once EAVAIL139's site 1 (`CVUniverse.h`, 139.57) is on main, main's event loop and generator converters are v2's.
+- **v1's last main commit** is the first parent of the merge that lands site 1. It is computed from that merge by
+  command and recorded here and in the declaration §8 in the same follow-up. Until then main is still v1 for truth
+  E_avail: `62969d33b87590c81b0223107fba62d6c78b7d6b` was main when this was written.
