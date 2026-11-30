@@ -15,7 +15,8 @@ amendment 5. The pilot is unchanged: CPU, m3246, 0.5 node-h, the 56.4 node-h cap
 
 ## The three connects
 
-Each connect runs on its own GO, after cov2d's ack, from a clean checkout of the bound commit M:
+Each connect runs on its own GO, after cov2d's ack, from a clean checkout of the bound commit M, which is
+`ac6d62579211e6ca5141c52ff281b1f13d1e8650` (`../IBUCOV-F-BINDING-2.md`, the same M as the CPU pilot package):
 
     IBUCOVF_LOG=/Users/josephbailey/ibucov-data/ibucovf-submissions.log /bin/bash <this dir>/ibucovf_gpu_connect.sh \
         estimate|repro|fetch-repro /Users/josephbailey/ibucov-data/connects/gpu-<mode>-<UTC> M
@@ -75,6 +76,8 @@ pilot's sacct row; 6 a connect; 7 a remote or local check, or the contents diffe
   and run 2 (58 of 58, before read 2's fixes) are superseded.
 - `reads/grok-{1,2,3}-20261130/`: three Grok reads, each from a directory of copied inputs. Read 1 found three MAJORs,
   read 2 two MINORs, and read 3, on the final sources, nothing.
+- `receipts/estimate-20261130/`: the estimate connect (2026-11-30, rc 0). Perlmutter accepted both scripts under
+  `--test-only`, with a backfill start estimate of 2026-12-03T02:56Z. No job was created.
 
 ## Known limits
 
@@ -87,5 +90,3 @@ pilot's sacct row; 6 a connect; 7 a remote or local check, or the contents diffe
 
 - **The GPU bulk driver.** It comes after the reproduction passes and the CPU pilot's reprice, using the measured
   walls, `lanes_allowed_gpu` and the measured billing value.
-- **`sbatch --test-only` acceptance of the job script.** On Perlmutter, `-C gpu` with `--gpus-per-node=4` and
-  `--exclusive` is checked by the estimate connect before anything is submitted.
