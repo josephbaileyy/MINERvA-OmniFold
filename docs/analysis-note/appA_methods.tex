@@ -17,7 +17,7 @@
 
 For the \lrval{q-ncells} reported cross-section densities, each ensemble in $\CrepTwoD$ repeats the central five-iteration procedure with source-specific input variations [Eq.~\eqref{eq:muon-covariance-block-sum}]. The sum assumes additive changes and omits cross-covariances between sources. The bootstrap and both weight-only and lateral systematic variations use the fixed central training seed. The sum omits their dependence on the choice of seed.
 
-\paragraph{Statistical and training-seed terms.} The bootstrap uses independent unit-mean Poisson event weights for data, simulated signal and simulated background, with each signal draw shared by its truth and reconstruction records. The full refit propagates those weights through background treatment, unfolding and cross-section extraction. For $N=300$ replicas $X^{(k)}$ at the central training seed, the covariance is
+\paragraph{Statistical and training-seed terms.} The bootstrap uses independent unit-mean Poisson event weights for data, simulated signal, and simulated background, with each signal draw shared by its truth and reconstruction records. The full refit propagates those weights through background treatment, unfolding, and cross-section extraction. For $N=300$ replicas $X^{(k)}$ at the central training seed, the covariance is
 \begin{equation}
   \begin{aligned}
     \overline X &= \frac{1}{N}\sum_{k=1}^{N}X^{(k)},\\
@@ -76,7 +76,7 @@ We use Cholesky factorization to solve systems with a positive-definite covarian
 
 For the comparison with the published result, we use the Moore--Penrose inverse from a singular-value decomposition $V=U\operatorname{diag}(\sigma_i)W^{\mathsf T}$. In $V^+=W\operatorname{diag}(h_i)U^{\mathsf T}$, $h_i=1/\sigma_i$ for $\sigma_i>10^{-15}\sigma_{\max}$ and $h_i=0$ otherwise. For rank and conditioning diagnostics we instead use the eigenvalues of $(V+V^{\mathsf T})/2$. We count positive modes above $10^{-12}\lambda_{\max}$ (or the explicitly indicated cutoff), and quote the ratio of $\lambda_{\max}$ to the smallest retained eigenvalue.
 
-In the eigenbasis of $V$, the distance uses the retained set $\mathcal R$ and depends on the exact rank, numerical rank and retained condition number.
+In the eigenbasis of $V$, the distance uses the retained set $\mathcal R$ and depends on the exact rank, numerical rank, and retained condition number.
 \begin{equation}
   T=\sum_{k\in\mathcal R}\frac{(u_k^{\mathsf T}\Delta)^2}{\lambda_k},
   \label{eq:app-eigenmode-distance}
