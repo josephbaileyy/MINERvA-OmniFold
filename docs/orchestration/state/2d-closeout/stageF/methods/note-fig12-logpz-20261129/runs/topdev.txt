@@ -1,0 +1,18 @@
+# topdev_fig12.py
+== 1. the plotted ratio mesh (finalA capture i0.array): 178 drawn cells
+  1. p_T bin 1 (0-0.07 GeV/c), p_par bin 1 (1.5-2 GeV/c): r = 0.873951, r - 1 = -12.60%
+  2. p_T bin 2 (0.07-0.15 GeV/c), p_par bin 1 (1.5-2 GeV/c): r = 0.908863, r - 1 = -9.11%
+  3. p_T bin 3 (0.15-0.25 GeV/c), p_par bin 1 (1.5-2 GeV/c): r = 0.942280, r - 1 = -5.77%
+  4. p_T bin 5 (0.33-0.4 GeV/c), p_par bin 1 (1.5-2 GeV/c): r = 0.969284, r - 1 = -3.07%
+  5. p_T bin 7 (0.47-0.55 GeV/c), p_par bin 1 (1.5-2 GeV/c): r = 0.974130, r - 1 = -2.59%
+== 2. the same, recomputed from the inputs (purity > 1e-3 x max; r = negweight / purity)
+  OK   drawn cells == kept cells (178)
+  OK   plotted values == recomputed ratios, exactly
+  OK   the same five cells, in the same order
+== 3. purity/max in the blanked (grey) cells
+  reported (TotalCovariance diag > 0): 205; blanked: 46; kept but not reported: 0
+  OK   19 blanked cells not reported: all 19 are exactly 0; all strictly < 1e-3: True
+  OK   27 blanked cells reported: largest purity/max = 9.609075e-04 at p_T bin 2 (0.07-0.15 GeV/c), p_par bin 14 (15-20 GeV/c); all strictly < 1e-3: True
+  the 19 not reported, purity/max sorted: 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00
+  smallest purity/max among the drawn cells: 1.014322e-03
+TOPDEV :: PASS

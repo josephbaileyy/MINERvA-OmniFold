@@ -1,0 +1,33 @@
+# base 76c8e371b (76c8e371b3362e6fadd56307b9342c3dadff3d4f)
+== arm 0 (base producers) against the installed file
+  ok   arm0 control_plots: byte-equal
+  ok   arm0 q3_excess_projection: byte-equal
+  ok   arm0 control_corner: EQUAL-MOD-DATE control_corner.pdf: lengths 54257 54263
+  ok   arm0 migration_resolution: EQUAL-MOD-DATE migration_resolution.pdf: lengths 29346 29352
+== arm 1 against arm 0: arrays and artist index equal; the only text change is the q3 unit, at the same size
+  ok   arm1 control_plots arrays and index: DIFFER (drawn strings) control_plots.pdf: 225 arrays, 50 index entries; data sha256 d1506217a3e9b58ce9b73ab48e40cfa4986b057af73164e30491a282a14155d2
+  ok   arm1 control_plots text changes: removed [(9.3, '$q_3$ (GeV)')] added [(9.3, '$q_3$ (GeV/$c$)')]
+  ok   arm1 q3_excess_projection arrays and index: DIFFER (drawn strings) q3_excess_projection.pdf: 33 arrays, 7 index entries; data sha256 a903ecdd93f2282cc06e6e7e8a49253939e0bba61ed37d023332aef6036a1798
+  ok   arm1 q3_excess_projection text changes: removed [(9.3, '$q_3$ (GeV)'), (9.3, '$q_3$ (GeV)')] added [(9.3, '$q_3$ (GeV/$c$)'), (9.3, '$q_3$ (GeV/$c$)')]
+  ok   arm1 control_corner arrays and index: DIFFER (drawn strings) control_corner.pdf: 266 arrays, 67 index entries; data sha256 7662308fbbfb971bc8f55be2f3c6068b5a018dcac0016ccb91808b94a29953a6
+  ok   arm1 control_corner text changes: removed [(8.3, '$q_3$ (GeV)'), (8.3, '$q_3$ (GeV)')] added [(8.3, '$q_3$ (GeV/$c$)'), (8.3, '$q_3$ (GeV/$c$)')]
+  ok   arm1 migration_resolution arrays and index: DIFFER (drawn strings) migration_resolution.pdf: 194 arrays, 59 index entries; data sha256 ded9a015fc7850ee441349f5d0a1147b2240538f9b95ebb770c2f7444aaafca0
+  ok   arm1 migration_resolution text changes: removed [(7.5, '$q_3$ (GeV) truth bin')] added [(7.5, '$q_3$ (GeV/$c$) truth bin')]
+== arm 1's files: fonts, overlaps (no new pair), units
+  ok   control_plots fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, Cmmi10 CID TrueType, STIXGeneral-Regular CID TrueType, Cmr10 CID TrueType, Cmsy10 CID TrueType
+  ok   control_plots overlaps equal to arm 0's: 116 words, 0 overlapping pairs []
+  ok   control_plots q3 units: ['q3 (GeV/c)']
+  ok   q3_excess_projection fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, Cmmi10 CID TrueType, Cmr10 CID TrueType, Cmsy10 CID TrueType
+  ok   q3_excess_projection overlaps equal to arm 0's: 100 words, 6 overlapping pairs [('unfolded', 'MINERvA', 0.7, 13.9), ('unfolded', 'Tune', 0.7, 23.7), ('/', 'v1', 0.7, 3.1), ('unfolded', 'MINERvA', 0.7, 13.9), ('unfolded', 'Tune', 0.7, 23.7), ('/', '
+  ok   q3_excess_projection q3 units: ['q3 (GeV/c)']
+  ok   control_corner fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, Cmmi10 CID TrueType, STIXGeneral-Regular CID TrueType, Cmr10 CID TrueType, Cmsy10 CID TrueType
+  ok   control_corner overlaps equal to arm 0's: 117 words, 0 overlapping pairs []
+  ok   control_corner q3 units: ['q 3 (GeV/c)', 'q3 (GeV/c)']
+  ok   migration_resolution fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, STIXGeneral-Regular CID TrueType, Cmmi10 CID TrueType, Cmr10 CID TrueType
+  ok   migration_resolution overlaps equal to arm 0's: 143 words, 0 overlapping pairs []
+  ok   migration_resolution q3 units: ['q3 (GeV/c)']
+== every installed figure, with arm 1's four in place: no q3 axis in GeV, except the named exception
+  (named exception) pet_vs_gbdt_uncertainty_overlay.pdf: ['q3 (GeV)']; included by no .tex (git grep at the base commit finds no \includegraphics of it)
+  ok   exception pet_vs_gbdt_uncertainty_overlay.pdf is included by no .tex: no .tex names it
+  ok   no other figure prints q3 in GeV: 6 figures print a q3 unit; offenders []
+CHECKS :: PASS

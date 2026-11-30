@@ -1,0 +1,636 @@
+{
+ "schema": "ptmc-mutation/1",
+ "python": "/Users/josephbailey/ptmc-pyroot-venv/bin/python",
+ "files": {
+  "launch/bound/PINS.json": "bf7a95afa62f21236c62ae219e02a911425bba84ccab3469267148d85407fc68",
+  "launch/bound/PINS.txt": "2770b5f74a538d1b880b224ecd29642ed09cf88617d1d0a75cfcc899d12544a7",
+  "launch/bound/ptmc_launch.sh": "6b50c1e1bf2508f5bda92448217b256708d1465894e19b2b0d6c58b79a372dc8",
+  "launch/bound/ptmc_remote.sh": "16f9c3c40bd57fe2889f2b230e31ac0c82c0efa5c6d185ff83eb2f28ad65eed9",
+  "launch/fill_pins.sh": "2bc3dd4cb529acc6cfd55fb97ac09a42b13df84d2c3db6d87c820f96032d1267",
+  "launch/harness_launch.sh": "bc4a626d48cc03192c7168ca00b5851e6cb9c3fb08202d58e1ff217d13b0da04",
+  "launch/harness_remote.sh": "b0063c42820bfdee51188c6fc971729f74d8594998d27e9c1fe0f5ca017f663c",
+  "launch/harness_sbatch.sh": "f6850be5be290480390682e4601bacf0a3f119bace44366df2426b166d8c90c4",
+  "launch/pilot.sbatch": "f3cf23cfdc44886fa6cb5d049165ef7a647d52ad1a105cfb4dba28b19811b9e9",
+  "launch/ptmc_couple_check.py": "13901cbe0bddbe27fce515c9b37ad01fec8c48e3440485f62754c56f9fe32262",
+  "launch/ptmc_couple_launch.sh": "584c7c8a031d1e2a7d54c293be019f17c5dfa02ad2edfdb3a113b7ac962776da",
+  "launch/ptmc_launch.sh": "fa734a5ece63eac78843bfb8355a07ff63c49c09ae3f48de911211e09f4f5e1f",
+  "launch/ptmc_pilot_post.py": "ec9d509dbce3df89821b0c0482eb75033fd3521fede87b937fb3df7ad29cc680",
+  "launch/ptmc_remote.sh": "1cfb976bfa96475510a73ded30d6f52c1240df4be27c412691acd57a5d5062a0",
+  "launch/ptmc_stage_d4.py": "e4ee170b078bd09ec0289fe017ce084291cf2408dbd95328b3fad2a6650f10d5",
+  "launch/ptmc_stat.sh": "6b775e313107d81b772e8bfcc6226fbafaf75a55be57c1db3bb72dd24a9e2142",
+  "launch/ptmc_stat_launch.sh": "fa76d4e55fa7ef6c8df9ce5582d5f147ec2977ebdafce3abd307a8c40b270e11",
+  "launch/replicas.sbatch": "8978457a57ecaabbaf748c532bf1c211d92e5b29869069f52c58153b8e48b6fd",
+  "launch/test_launch.py": "be42dc9431c906d1634305b07e598ae4c2b8a26cec78cb9af7cb0de19a09ad5f",
+  "make_tree.sh": "8b531b55e6262b56a67848fd79568dfac5dcbf91cd8e8e08f3a0a765286dcf67",
+  "ptmc_driver.diff": "d1f7072ea06503e7cef2d9da286cfcc5f9ba899b19e019f94b6d3019ef45ff5f",
+  "ptmc_lib.py": "2d4006886afb4dbae8263d914e619134d391e01dd72c8e497250a4a54c9a83a4",
+  "ptmc_mutation.py": "cd85a9009f3883f219f3e2cb49388c2fed710a03a596285c77bc42d208e95616",
+  "ptmc_run.py": "56f0ba0a5056282482e59d071107628a7991f7484c475efab2a83dd060804172",
+  "ptmc_score.py": "5c075cadfb97fe9db20b8cc628d43c4fa526f11ee7241bf3fbd9b195fe8405cf",
+  "test_ptmc.py": "9ae0c8fc8c3b5c3c81dd0ee1341b66f186cc68f3f0dbc4fc1c0567aee6ea1cc5",
+  "test_ptmc_score.py": "1cbf44fd74cacec2a4d2ffe1a4ba04258bfd01fd2e1695dd7c1a39f44ed215c9"
+ },
+ "results": [
+  {
+   "name": "CONTROL",
+   "file": null,
+   "tests": [
+    [
+     "test_ptmc.py",
+     "test_ptmc_score.py",
+     "launch/test_launch.py",
+     "HARNESS:harness_remote.sh",
+     "HARNESS:harness_sbatch.sh",
+     "LOCAL:harness_launch.sh"
+    ],
+    null
+   ],
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seconds": 318.5,
+   "verdict": "PASS",
+   "tail": "ok   an unfilled sha: STOP 9\nok   a non-empty session dir: STOP 9\nok   a missing session dir: STOP 9\nok   a bad node name: STOP 9\nok   a login mode on dtn01: STOP 9\nok   stage on a login node: STOP 9\nok   stage with no node: STOP 9\nok   an unknown mode: STOP 9\nok   stage: direct ssh to dtn01.nersc.gov, no saul hop\nok   prestage: through saul to the login node\nok   retool: a login mode, through saul to the named login node\nok   retool on dtn01: STOP 9\nok   fetch: both tars, hashed\nok   fetch: a failed scp fails\nok   fetch: a failed hash fails\nok   fetch: a tar unequal to the remote digest fails\nok   a changed remote script: STOP 8\nok   a failed hash of the remote script: STOP 9\npass 18 fail 0\n"
+  },
+  {
+   "name": "PP_CAP_PER_NODE",
+   "file": "launch/ptmc_pilot_post.py",
+   "tests": [
+    "launch/test_launch.py",
+    "PilotPost"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 5.3,
+   "verdict": "KILLED",
+   "tail": "tep_completed': True, 'pilot_files_and_pins_receipts': True, 'every_pilot_unit_passes': True, 'C-NORM': True, 'C-FIX': True, 'C-MOVE-seed1': True, 'C-SUPPORT-table': True, 'o_nonnegative': True, 'projection_within_11.5': True, 'limit_positive': True, 'limit_covers_1.1x_runtime': True, 'reservation_within_cap_left': False}, 'prior_node_s': 8, 'files': {\"files_exactly_the_pilot's\": True, 'pins_receipts_and_job': True}, 'units': {'p_off_c': True, 'p_R_c': True, 'p_off_b1': True, 'p_R_b1': True, 'p_off_b2': True, 'p_off_b3': True, 'p_off_b4': True, 'p_off_b5': True}, 'cross_unit': {'C-NORM': True, 'C-FIX': True, 'C-MOVE-seed1': True, 'C-SUPPORT-table': True, 'seconds': {'p_off_c': 1.0, 'p_R_c': 1.0, 'p_off_b1': 1.0, 'p_R_b1': 1.0, 'p_off_b2': 1.0, 'p_off_b3': 1.0, 'p_off_b4': 1.0, 'p_off_b5': 1.0}}, 'C-SUPPORT': {'pass': True, 'n_seeds': 200, 'failures': {}, 'n_seed_cells': 0}, 't_R_s': 704, 'o_s': 52, 'pilot_node_s': 1512, 'pilot_node_h': 0.42, 'runtime_s': 7092, 'projection_node_s': 36980, 'projection_node_h': 10.272222222222222, 'charged_node_s': 1520, 'cap_left_node_s': 43480, 'time_limit_minutes': 176, 'reservation_node_s': 52800, 'verdict': 'STOP'}\n\nlaunch/test_launch.py:333: AssertionError\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::PilotPost::test_a_prior_charge_counts_against_the_cap\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed, 9 deselected in 4.89s\n"
+  },
+  {
+   "name": "SH_LIB_SHA_ARG",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 171.8,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_SETU_REMOTE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 18.9,
+   "verdict": "KILLED",
+   "tail": "stat of a source STOPs\nok   stage: a failed re-hash STOPs\nok   stage: rc 0, ready, the CV copy byte-identical\nok   stage: the source's atime is printed before and after\nok   stage: the copies are read-only\nok   stage again: STOP\nok   prestage after stage: STOP\nFAIL pilot: submitted on -N 2 -t 60, jobid recorded\nFAIL pilot again: STOP\nok   pilot: a changed deploy file STOPs\nok   pilot: an extra deploy digest STOPs\nok   pilot: a missing deploy digest STOPs\nok   pilot: no ready STOPs\nok   pilot: a changed staged file STOPs\nok   pilot: a live cov2d job STOPs before the claim\nFAIL pilot: runs once the fence clears\nFAIL pilot: an unparsable sbatch STOPs\nFAIL pilot: a failed sbatch STOPs\nFAIL pilot after a failed sbatch: the claim refuses a resubmit\nFAIL pilot: an unrecordable job id STOPs and names the job\nFAIL post-pilot: a failed sacct STOPs, printed\nFAIL post-pilot: empty accounting STOPs\nFAIL post-pilot: a STOP decision exits 6, no PROCEED\nFAIL post-pilot: passes --jobid, --rows and the bound --lib-sha (B11)\nFAIL post-pilot: python runs with one thread\nFAIL post-pilot: an unprintable decision STOPs before PROCEED is reported\nFAIL post-pilot: PROCEED, the decision printed\nFAIL post-pilot again: STOP\nFAIL post-pilot: a failed activation STOPs at the login check, before the claim\npost-pilot failed: node login27 2026-11-29T16:40:47Z mode post-pilot tool abc123\nSTOP: no pilot job\ngrep: /tmp/hz/python.args: No such file or directory\ncat: /tmp/hz/env.python: No such file or directory\n"
+  },
+  {
+   "name": "RP_RESTORE_U_REMOTE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 18.4,
+   "verdict": "KILLED",
+   "tail": "stat of a source STOPs\nok   stage: a failed re-hash STOPs\nok   stage: rc 0, ready, the CV copy byte-identical\nok   stage: the source's atime is printed before and after\nok   stage: the copies are read-only\nok   stage again: STOP\nok   prestage after stage: STOP\nFAIL pilot: submitted on -N 2 -t 60, jobid recorded\nFAIL pilot again: STOP\nok   pilot: a changed deploy file STOPs\nok   pilot: an extra deploy digest STOPs\nok   pilot: a missing deploy digest STOPs\nok   pilot: no ready STOPs\nok   pilot: a changed staged file STOPs\nok   pilot: a live cov2d job STOPs before the claim\nFAIL pilot: runs once the fence clears\nFAIL pilot: an unparsable sbatch STOPs\nFAIL pilot: a failed sbatch STOPs\nFAIL pilot after a failed sbatch: the claim refuses a resubmit\nFAIL pilot: an unrecordable job id STOPs and names the job\nFAIL post-pilot: a failed sacct STOPs, printed\nFAIL post-pilot: empty accounting STOPs\nFAIL post-pilot: a STOP decision exits 6, no PROCEED\nFAIL post-pilot: passes --jobid, --rows and the bound --lib-sha (B11)\nFAIL post-pilot: python runs with one thread\nFAIL post-pilot: an unprintable decision STOPs before PROCEED is reported\nFAIL post-pilot: PROCEED, the decision printed\nFAIL post-pilot again: STOP\nFAIL post-pilot: a failed activation STOPs at the login check, before the claim\npost-pilot failed: node login27 2026-11-29T16:41:05Z mode post-pilot tool abc123\nSTOP: no pilot job\ngrep: /tmp/hz/python.args: No such file or directory\ncat: /tmp/hz/env.python: No such file or directory\n"
+  },
+  {
+   "name": "RP_PREFIX_REMOTE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 172.1,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nFAIL retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 142 fail 2\n"
+  },
+  {
+   "name": "RP_PRECHECK_PILOT",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 92.6,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 140 fail 4\n"
+  },
+  {
+   "name": "RP_PRECHECK_POSTPILOT",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 135.7,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_PRECHECK_REPLICAS",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 151.6,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_PRECHECK_POST",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 157.8,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_STRAY_FIND",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 171.7,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nFAIL retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 142 fail 2\n"
+  },
+  {
+   "name": "RP_RETOOL_CLAIM_EXISTS",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 172.4,
+   "verdict": "KILLED",
+   "tail": "ing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nFAIL retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nFAIL retool: a failed checkout STOPs; the claim holds\nFAIL retool: a clone left off TOOLC STOPs; the claim holds\nFAIL retool: a changed deploy tree STOPs; the claim holds\nFAIL retool: a changed stage STOPs; the claim holds\nFAIL retool: a failed activation STOPs; the pilot refuses\nFAIL retool: no CONDA_PREFIX STOPs; the claim holds\nFAIL retool: a stray write in R STOPs; the claim holds\nFAIL retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 133 fail 11\n"
+  },
+  {
+   "name": "RP_RETOOL_ARCHIVED",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 174.7,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 142 fail 2\n"
+  },
+  {
+   "name": "RP_RETOOL_NOPILOT",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 171.0,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 142 fail 2\n"
+  },
+  {
+   "name": "RP_RETOOL_STATE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 173.0,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_RETOOL_NODES",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 175.4,
+   "verdict": "KILLED",
+   "tail": "hing changed\nFAIL retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_RETOOL_ONE_ROW",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 183.2,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nFAIL retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_RETOOL_PIN",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 176.2,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nFAIL retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_RETOOL_POST_STATE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 176.7,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nFAIL retool: an existing units refuses, nothing changed\nFAIL retool: an existing pilot-post refuses, nothing changed\nFAIL retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 141 fail 3\n"
+  },
+  {
+   "name": "RP_RETOOL_FENCE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 175.1,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nFAIL retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_RETOOL_NO_PTMC",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 173.8,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nFAIL retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_RETOOL_NO_CLAIM",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 173.8,
+   "verdict": "KILLED",
+   "tail": "ing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nFAIL retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nFAIL retool: a failed checkout STOPs; the claim holds\nFAIL retool: a clone left off TOOLC STOPs; the claim holds\nFAIL retool: a changed deploy tree STOPs; the claim holds\nFAIL retool: a changed stage STOPs; the claim holds\nFAIL retool: a failed activation STOPs; the pilot refuses\nFAIL retool: no CONDA_PREFIX STOPs; the claim holds\nFAIL retool: a stray write in R STOPs; the claim holds\nFAIL retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 133 fail 11\n"
+  },
+  {
+   "name": "RP_RETOOL_VERIFY",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 177.6,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nFAIL retool: a clone left off TOOLC STOPs; the claim holds\nFAIL retool: a changed deploy tree STOPs; the claim holds\nFAIL retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 141 fail 3\n"
+  },
+  {
+   "name": "RP_RETOOL_ACTIVATION",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 167.2,
+   "verdict": "KILLED",
+   "tail": " refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nFAIL retool: a failed activation STOPs; the pilot refuses\nFAIL retool: no CONDA_PREFIX STOPs; the claim holds\nFAIL retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 140 fail 4\ngrep: /tmp/hz/R/logs/retool/activate.txt: No such file or directory\n"
+  },
+  {
+   "name": "RP_PILOT_RETOOL_DONE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 177.1,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nFAIL retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nFAIL retool: a failed checkout STOPs; the claim holds\nFAIL retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nFAIL retool: a failed activation STOPs; the pilot refuses\nFAIL retool: no CONDA_PREFIX STOPs; the claim holds\nFAIL retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 138 fail 6\n"
+  },
+  {
+   "name": "RP_PRIOR_POSTPILOT",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 170.8,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_PRIOR_REPLICAS",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 171.3,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_PRIOR_NODES",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 170.5,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 142 fail 2\n"
+  },
+  {
+   "name": "RP_POST_ATTEMPT1",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "HARNESS:harness_remote.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 170.4,
+   "verdict": "KILLED",
+   "tail": "hing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|5\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_reps|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12345|ptmc_pilot|FAILED|4|2\\n12345|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '12346|ptmc_pilot|FAILED|4|2\\n' refuses, nothing changed\nok   retool: accounting '' refuses, nothing changed\nok   retool: a failed sacct refuses, nothing changed\nok   retool: a job other than the pinned attempt 1 refuses\nok   retool: an existing units refuses, nothing changed\nok   retool: an existing pilot-post refuses, nothing changed\nok   retool: an existing claims/post-pilot refuses, nothing changed\nok   retool: a live cov2d job refuses before the claim\nok   retool: a queued ptmc job refuses before the claim\nok   retool: an unready stage refuses\nok   retool on a DTN: STOP\nok   retool: a failed fetch STOPs after the archive; a rerun refuses; the pilot refuses (retool not completed)\nok   retool: a failed checkout STOPs; the claim holds\nok   retool: a clone left off TOOLC STOPs; the claim holds\nok   retool: a changed deploy tree STOPs; the claim holds\nok   retool: a changed stage STOPs; the claim holds\nok   retool: a failed activation STOPs; the pilot refuses\nok   retool: no CONDA_PREFIX STOPs; the claim holds\nok   retool: a stray write in R STOPs; the claim holds\nok   retool: an existing record dir STOPs after the claim, before the archive; a rerun refuses\npass 143 fail 1\n"
+  },
+  {
+   "name": "RP_SETU_PILOT",
+   "file": "launch/pilot.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 0.9,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nok   replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nok   replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nok   replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nok   replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nok   replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nFAIL pilot: a failed activation refuses\nFAIL pilot: an activation that sets no CONDA_PREFIX refuses\nFAIL pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nok   replicas: a failed activation refuses before the recheck claim\nok   replicas: no CONDA_PREFIX refuses before the recheck claim\nok   replicas: a failed hook refuses before the recheck claim\nok   replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 29 fail 8\n"
+  },
+  {
+   "name": "RP_RESTORE_U_PILOT",
+   "file": "launch/pilot.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 0.9,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nok   replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nok   replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nok   replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nok   replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nok   replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nok   pilot: a failed activation refuses\nok   pilot: an activation that sets no CONDA_PREFIX refuses\nFAIL pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nok   replicas: a failed activation refuses before the recheck claim\nok   replicas: no CONDA_PREFIX refuses before the recheck claim\nok   replicas: a failed hook refuses before the recheck claim\nok   replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 36 fail 1\n"
+  },
+  {
+   "name": "RP_PREFIX_PILOT",
+   "file": "launch/pilot.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 0.9,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nok   replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nok   replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nok   replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nok   replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nok   replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nok   pilot: a failed activation refuses\nFAIL pilot: an activation that sets no CONDA_PREFIX refuses\nok   pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nok   replicas: a failed activation refuses before the recheck claim\nok   replicas: no CONDA_PREFIX refuses before the recheck claim\nok   replicas: a failed hook refuses before the recheck claim\nok   replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 36 fail 1\n"
+  },
+  {
+   "name": "RP_SETU_REPS",
+   "file": "launch/replicas.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 0.7,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nFAIL replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nFAIL replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nFAIL replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nFAIL replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nFAIL replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nok   pilot: a failed activation refuses\nok   pilot: an activation that sets no CONDA_PREFIX refuses\nok   pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nFAIL replicas: a failed activation refuses before the recheck claim\nFAIL replicas: no CONDA_PREFIX refuses before the recheck claim\nok   replicas: a failed hook refuses before the recheck claim\nFAIL replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 29 fail 8\n"
+  },
+  {
+   "name": "RP_RESTORE_U_REPS",
+   "file": "launch/replicas.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 1.2,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nok   replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nok   replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nok   replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nok   replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nok   replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nok   pilot: a failed activation refuses\nok   pilot: an activation that sets no CONDA_PREFIX refuses\nok   pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nok   replicas: a failed activation refuses before the recheck claim\nok   replicas: no CONDA_PREFIX refuses before the recheck claim\nok   replicas: a failed hook refuses before the recheck claim\nFAIL replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 36 fail 1\n"
+  },
+  {
+   "name": "RP_PREFIX_REPS",
+   "file": "launch/replicas.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 1.0,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nok   replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nok   replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nok   replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nok   replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nok   replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nok   pilot: a failed activation refuses\nok   pilot: an activation that sets no CONDA_PREFIX refuses\nok   pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nok   replicas: a failed activation refuses before the recheck claim\nFAIL replicas: no CONDA_PREFIX refuses before the recheck claim\nok   replicas: a failed hook refuses before the recheck claim\nok   replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 36 fail 1\n"
+  },
+  {
+   "name": "RP_REPS_CLAIM_FIRST",
+   "file": "launch/replicas.sbatch",
+   "tests": [
+    "HARNESS:harness_sbatch.sh",
+    null
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 0.9,
+   "verdict": "KILLED",
+   "tail": "  replicas: no PROCEED refuses\nok   replicas: no L refuses\nok   replicas: a malformed L refuses\nok   replicas: no recheck record refuses (B1)\nok   replicas: a recheck claimed by another job refuses, no lane started (confirm-3 B1)\nok   replicas: a stale L file the recheck did not authorize refuses (B1)\nok   replicas: a failed squeue refuses\nok   replicas: an UNLIMITED time limit refuses\nok   replicas: a limit that bash arithmetic would evaluate refuses\nok   replicas: a limit one second over L refuses\nok   replicas: a day-form limit over L refuses\nok   replicas: a wrong rows pin refuses\nok   replicas: a failed conda hook refuses\nok   replicas: an existing record dir refuses\nok   replicas: a limit below L refuses (it must be exactly L)\nok   replicas: b = 2..200, 199 steps, each once, 199 outcomes, 20 lanes (no seq), lane 0 takes b22\nok   replicas: a failed unit exits 6, its lane continues, its outcome recorded\nok   stub: under nounset its activate.d script aborts the caller (attempt 1), so || never runs\nok   pilot: a failed activation refuses\nok   pilot: an activation that sets no CONDA_PREFIX refuses\nok   pilot: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\nFAIL replicas: a failed activation refuses before the recheck claim\nFAIL replicas: no CONDA_PREFIX refuses before the recheck claim\nFAIL replicas: a failed hook refuses before the recheck claim\nok   replicas: nounset is back after the activation (an unset SLURM_JOB_NODELIST aborts)\npass 34 fail 3\n"
+  },
+  {
+   "name": "PP_PRIOR_CAP",
+   "file": "launch/ptmc_pilot_post.py",
+   "tests": [
+    "launch/test_launch.py",
+    "PilotPost"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 5.4,
+   "verdict": "KILLED",
+   "tail": "MOVE-seed1\": true,\n   \"C-SUPPORT-table\": true,\n   \"o_nonnegative\": true,\n   \"projection_within_11.5\": true,\n   \"limit_positive\": true,\n   \"limit_covers_1.1x_runtime\": true,\n   \"reservation_within_cap_left\": true\n  },\n  \"prior_node_s\": 8,\n  \"files\": {\n   \"files_exactly_the_pilot's\": true,\n   \"pins_receipts_and_job\": true\n  },\n  \"units\": {\n   \"p_off_c\": true,\n   \"p_R_c\": true,\n   \"p_off_b1\": true,\n   \"p_R_b1\": true,\n   \"p_off_b2\": true,\n   \"p_off_b3\": true,\n   \"p_off_b4\": true,\n   \"p_off_b5\": true\n  },\n  \"cross_unit\": {\n   \"C-NORM\": true,\n   \"C-FIX\": true,\n   \"C-MOVE-seed1\": true,\n   \"C-SUPPORT-table\": true,\n   \"seconds\": {\n    \"p_off_c\": 1.0,\n    \"p_R_c\": 1.0,\n    \"p_off_b1\": 1.0,\n    \"p_R_b1\": 1.0,\n    \"p_off_b2\": 1.0,\n    \"p_off_b3\": 1.0,\n    \"p_off_b4\": 1.0,\n    \"p_off_b5\": 1.0\n   }\n  },\n  \"C-SUPPORT\": {\n   \"pass\": true,\n   \"n_seeds\": 200,\n   \"failures\": {},\n   \"n_seed_cells\": 0\n  },\n  \"t_R_s\": 704,\n  \"o_s\": 52,\n  \"pilot_node_s\": 1512,\n  \"pilot_node_h\": 0.42,\n  \"runtime_s\": 7092,\n  \"projection_node_s\": 36980,\n  \"projection_node_h\": 10.272222222222222,\n  \"charged_node_s\": 1520,\n  \"cap_left_node_s\": 43480,\n  \"time_limit_minutes\": 144,\n  \"reservation_node_s\": 43200,\n  \"verdict\": \"PROCEED\"\n }\n}\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::PilotPost::test_a_prior_charge_counts_against_the_cap\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed, 9 deselected in 4.85s\n"
+  },
+  {
+   "name": "PP_PRIOR_PROJECTION",
+   "file": "launch/ptmc_pilot_post.py",
+   "tests": [
+    "launch/test_launch.py",
+    "PilotPost"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 3.1,
+   "verdict": "KILLED",
+   "tail": " true,\n   \"C-MOVE-seed1\": true,\n   \"C-SUPPORT-table\": true,\n   \"o_nonnegative\": true,\n   \"projection_within_11.5\": true,\n   \"limit_positive\": true,\n   \"limit_covers_1.1x_runtime\": true,\n   \"reservation_within_cap_left\": true\n  },\n  \"prior_node_s\": 8,\n  \"files\": {\n   \"files_exactly_the_pilot's\": true,\n   \"pins_receipts_and_job\": true\n  },\n  \"units\": {\n   \"p_off_c\": true,\n   \"p_R_c\": true,\n   \"p_off_b1\": true,\n   \"p_R_b1\": true,\n   \"p_off_b2\": true,\n   \"p_off_b3\": true,\n   \"p_off_b4\": true,\n   \"p_off_b5\": true\n  },\n  \"cross_unit\": {\n   \"C-NORM\": true,\n   \"C-FIX\": true,\n   \"C-MOVE-seed1\": true,\n   \"C-SUPPORT-table\": true,\n   \"seconds\": {\n    \"p_off_c\": 1.0,\n    \"p_R_c\": 1.0,\n    \"p_off_b1\": 1.0,\n    \"p_R_b1\": 1.0,\n    \"p_off_b2\": 1.0,\n    \"p_off_b3\": 1.0,\n    \"p_off_b4\": 1.0,\n    \"p_off_b5\": 1.0\n   }\n  },\n  \"C-SUPPORT\": {\n   \"pass\": true,\n   \"n_seeds\": 200,\n   \"failures\": {},\n   \"n_seed_cells\": 0\n  },\n  \"t_R_s\": 704,\n  \"o_s\": 52,\n  \"pilot_node_s\": 1512,\n  \"pilot_node_h\": 0.42,\n  \"runtime_s\": 7092,\n  \"projection_node_s\": 36972,\n  \"projection_node_h\": 10.27,\n  \"charged_node_s\": 1520,\n  \"cap_left_node_s\": 43480,\n  \"time_limit_minutes\": 144,\n  \"reservation_node_s\": 43200,\n  \"verdict\": \"PROCEED\"\n }\n}\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::PilotPost::test_a_prior_charge_counts_against_the_cap\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed, 9 deselected in 2.73s\n"
+  },
+  {
+   "name": "PP_PRIOR_ARG",
+   "file": "launch/ptmc_pilot_post.py",
+   "tests": [
+    "launch/test_launch.py",
+    "PilotPost"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 3.1,
+   "verdict": "KILLED",
+   "tail": " true,\n   \"C-MOVE-seed1\": true,\n   \"C-SUPPORT-table\": true,\n   \"o_nonnegative\": true,\n   \"projection_within_11.5\": true,\n   \"limit_positive\": true,\n   \"limit_covers_1.1x_runtime\": true,\n   \"reservation_within_cap_left\": true\n  },\n  \"prior_node_s\": 0,\n  \"files\": {\n   \"files_exactly_the_pilot's\": true,\n   \"pins_receipts_and_job\": true\n  },\n  \"units\": {\n   \"p_off_c\": true,\n   \"p_R_c\": true,\n   \"p_off_b1\": true,\n   \"p_R_b1\": true,\n   \"p_off_b2\": true,\n   \"p_off_b3\": true,\n   \"p_off_b4\": true,\n   \"p_off_b5\": true\n  },\n  \"cross_unit\": {\n   \"C-NORM\": true,\n   \"C-FIX\": true,\n   \"C-MOVE-seed1\": true,\n   \"C-SUPPORT-table\": true,\n   \"seconds\": {\n    \"p_off_c\": 1.0,\n    \"p_R_c\": 1.0,\n    \"p_off_b1\": 1.0,\n    \"p_R_b1\": 1.0,\n    \"p_off_b2\": 1.0,\n    \"p_off_b3\": 1.0,\n    \"p_off_b4\": 1.0,\n    \"p_off_b5\": 1.0\n   }\n  },\n  \"C-SUPPORT\": {\n   \"pass\": true,\n   \"n_seeds\": 200,\n   \"failures\": {},\n   \"n_seed_cells\": 0\n  },\n  \"t_R_s\": 704,\n  \"o_s\": 52,\n  \"pilot_node_s\": 1512,\n  \"pilot_node_h\": 0.42,\n  \"runtime_s\": 7092,\n  \"projection_node_s\": 36972,\n  \"projection_node_h\": 10.27,\n  \"charged_node_s\": 1512,\n  \"cap_left_node_s\": 43488,\n  \"time_limit_minutes\": 144,\n  \"reservation_node_s\": 43200,\n  \"verdict\": \"PROCEED\"\n }\n}\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::PilotPost::test_a_prior_charge_counts_against_the_cap\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed, 9 deselected in 2.74s\n"
+  },
+  {
+   "name": "PP_PRIOR_CANONICAL",
+   "file": "launch/ptmc_pilot_post.py",
+   "tests": [
+    "launch/test_launch.py",
+    "PilotPost"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 3.0,
+   "verdict": "KILLED",
+   "tail": "F\n=================================== FAILURES ===================================\n_______________ PilotPost.test_a_malformed_prior_charge_refuses ________________\n\nself = <test_launch.PilotPost testMethod=test_a_malformed_prior_charge_refuses>\n\n    def test_a_malformed_prior_charge_refuses(self):\n        for bad in (\"-1\", \"1.5\", \"08\", \"x\", \"\"):\n            out = Path(tempfile.mkdtemp())\n            (out / \"sacct.txt\").write_text(sacct())\n            rc = PP.main([\"--sacct\", str(out / \"sacct.txt\"), \"--jobid\", JOB, \"--units\", str(pilot_units(self.p)),\n                          \"--rows\", str(self.p.rows), \"--lib-sha\", LIB, \"--prior-node-s\", bad, \"--out\", str(out)])\n>           self.assertEqual(rc, 2, bad)\nE           AssertionError: 6 != 2 : -1\n\nlaunch/test_launch.py:353: AssertionError\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::PilotPost::test_a_malformed_prior_charge_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 9 deselected in 2.69s\n"
+  },
+  {
+   "name": "PP_PRIOR_DECIDE_TYPE",
+   "file": "launch/ptmc_pilot_post.py",
+   "tests": [
+    "launch/test_launch.py",
+    "PilotPost"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 2.9,
+   "verdict": "KILLED",
+   "tail": "\n>           PP.decide({}, {}, Path(\".\"), Path(\".\"), LIB, prior_ns=-1)\n\nlaunch/test_launch.py:356: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\n    def decide(job: dict, steps: dict, units: Path, rows: Path, lib_sha: str, prior_ns: int = 0) -> dict:\n        if False:\n            raise ValueError(f\"the prior charge {prior_ns!r} is not a non-negative integer\")\n        d = {\"job\": job, \"steps\": steps, \"rules\": {}, \"prior_node_s\": prior_ns}\n        r = d[\"rules\"]\n>       r[\"job_completed\"] = (job[\"name\"] == \"ptmc_pilot\" and job[\"state\"] == \"COMPLETED\" and job[\"exit\"] == \"0:0\"\n                              ^^^^^^^^^^^\n                              and job[\"nodes\"] == PILOT_NODES and job[\"elapsed\"] > 0)\nE       KeyError: 'name'\n\nlaunch/ptmc_pilot_post.py:155: KeyError\n----------------------------- Captured stderr call -----------------------------\nrefusing: the prior charge is not a canonical non-negative integer\nrefusing: the prior charge is not a canonical non-negative integer\nrefusing: the prior charge is not a canonical non-negative integer\nrefusing: the prior charge is not a canonical non-negative integer\nrefusing: the prior charge is not a canonical non-negative integer\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::PilotPost::test_a_malformed_prior_charge_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 9 deselected in 2.58s\n"
+  },
+  {
+   "name": "RP_ATTEMPT1_PIN_VALUE",
+   "file": "launch/ptmc_remote.sh",
+   "tests": [
+    "launch/test_launch.py",
+    "Attempt1Pin"
+   ],
+   "rc": [
+    1
+   ],
+   "seconds": 0.7,
+   "verdict": "KILLED",
+   "tail": "st_the_remote_pin_is_the_receipts_failed_pilot _________\n\nself = <test_launch.Attempt1Pin testMethod=test_the_remote_pin_is_the_receipts_failed_pilot>\n\n    def test_the_remote_pin_is_the_receipts_failed_pilot(self):\n        \"\"\"ptmc_remote.sh's ATTEMPT1_JOB is the job the 11-29 receipt shows FAILED at startup (never typed twice).\"\"\"\n        import re\n        repo = HERE.parents[2]\n        src = (HERE / \"ptmc_remote.sh\").read_text()\n        pins = re.findall(r\"^ATTEMPT1_JOB=([0-9]+)  #\", src, re.M)\n        rec = (repo / \"docs/orchestration/state/ptmc-20261127/receipts/pilot-diag/sacct-20261129T1343Z.txt\").read_text()\n        f = rec.strip().split(\"|\")\n        self.assertEqual(len(pins), 1)\n>       self.assertEqual((f[0], f[1], f[2], f[4]), (pins[0], \"ptmc_pilot\", \"FAILED\", \"1:0\"))\nE       AssertionError: Tuples differ: ('62150363', 'ptmc_pilot', 'FAILED', '1:0') != ('62150364', 'ptmc_pilot', 'FAILED', '1:0')\nE       \nE       First differing element 0:\nE       '62150363'\nE       '62150364'\nE       \nE       - ('62150363', 'ptmc_pilot', 'FAILED', '1:0')\nE       ?          ^\nE       \nE       + ('62150364', 'ptmc_pilot', 'FAILED', '1:0')\nE       ?          ^\n\nlaunch/test_launch.py:377: AssertionError\n=========================== short test summary info ============================\nFAILED launch/test_launch.py::Attempt1Pin::test_the_remote_pin_is_the_receipts_failed_pilot\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 30 deselected in 0.56s\n"
+  }
+ ],
+ "summary": "41/41 killed"
+}

@@ -24,7 +24,8 @@ REPO = ND.parent
 FILES = ("runEventLoopOmniFold-truthx.patch", "rdx_unfold.py", "rdx_dump.py", "rdx_truthx_npz.py",
          "rdx_truthx_rows.py", "rdx_align.py", "rdx_provenance.py", "rdx_common.py", "test_rdx.py")
 P, UF, DP, TN, TR, AL, PV, RC = FILES[:8]
-EXPECTED_TESTS = 38
+TT = FILES[8]
+EXPECTED_TESTS = 42
 MUTATIONS = [
     # --- C1, the event-loop patch (only '+' lines change, so every mutant still applies)
     ("miss rows keep truthx_enu at 0", P, "+        miss_rdx_enu = tde.rdx_enu; miss_rdx_vtx_x = tde.rdx_vtx_x;",
@@ -146,6 +147,14 @@ MUTATIONS = [
     ("duplicate identities allowed", RC, "if sk.size and np.any(sk[1:] == sk[:-1]):", "if False:",
      "test_packing_and_lookup"),
     ("subrun width unchecked", RC, "or np.any(subrun >= 1 << SUB_BITS)", "or False", "test_packing_and_lookup"),
+    # the ROOT stand-in (test_rdx.py's own helper): only on a failed import, never over a real or loaded module
+    ("stand-in even when ROOT imports", TT, '        return importer("ROOT")\n', '        raise ImportError("x")\n',
+     "test_an_importable_root_is_used_and_no_stand_in_is_installed"),
+    ("a loaded ROOT imported again", TT, '    if "ROOT" in modules:\n        return modules["ROOT"]\n', "",
+     "test_an_already_loaded_root_is_kept"),
+    # (dropping the stand-in's registration breaks the module's own import without PyROOT, so no single test names it)
+    ("the stand-in unmarked", TT, "        stand_in.RDX_STAND_IN = True\n", "",
+     "test_the_stand_in_goes_in_only_when_the_import_fails"),
 ]
 
 

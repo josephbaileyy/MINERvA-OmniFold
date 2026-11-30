@@ -1880,6 +1880,13 @@ int main(const int argc, const char** argv)
     activeIndexMetadata->Write();
     activeEnabledMetadata->Write();
     activeLateralMetadata->Write();
+    // EAVAIL139 (v2): the charged-pion constant that GetEAvailableTrue() used for this
+    // file's MC_eavail (CVUniverse.h mass_pion), in MeV. Files written before this marker
+    // existed used 135. A TNamed is hadd-safe (hadd keeps the first). Readers:
+    // nd-unfolding/eavail_pion_mass.py. Keep this literal equal to mass_pion
+    // (test_eavail139_sites.py checks it).
+    auto eavailPionMassMetadata = new TNamed("eavail_mass_pion_MeV", "139.57");
+    eavailPionMassMetadata->Write();
 
     // ---- Full-event (G2) schema/provenance metadata ----
     // Lets Python consumers REJECT old recoil-only pointcloud ROOTs (which set

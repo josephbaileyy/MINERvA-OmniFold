@@ -1,0 +1,2 @@
+[outlier] p_T 0-0.07, p_par 1.5-2: ratio 0.873951, label −12.6%
+[OK] wrote <scratch>/fig12e/finalB/o/negweight_ratio_2d.pdf  (178 populated bins, median=0.9995, min=0.8740, max=1.0157)

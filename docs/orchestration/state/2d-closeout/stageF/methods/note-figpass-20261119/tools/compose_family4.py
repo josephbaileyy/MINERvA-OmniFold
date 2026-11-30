@@ -42,6 +42,9 @@ BASE, SRC, NEW = "mode_decomp_eavail_central", "compare_mec_eavail_central", "mo
 MEC = "+ Valencia MEC (2p2h)"
 CV = "GENIE-CV (no 2p2h)"
 DATA = "unfolded data"
+RENAME = {"unfolded data": "refined 3D (this work)", "Unfolded − GENIE CV": "refined 3D − GENIE",
+          "GENIE-CV QE": "GENIE QE", "GENIE-CV RES": "GENIE RES", "GENIE-CV DIS": "GENIE DIS", "GENIE-CV COH": "GENIE COH"}
+UNIT_OLD, UNIT_NEW = "cm$^2$/nucleon/GeV", "cm$^2$/GeV/nucleon"
 
 
 def handles(ax):
@@ -113,6 +116,26 @@ def main():
     rf4.LAYOUT[NEW] = (1.0, 0.55)
     rf4.LEGEND_BELOW[NEW] = 3
     fig = rf4.restyle(figs[BASE], NEW)
+    gap_entry = next(
+        entry for entry in fig.legends[0].get_texts()
+        if entry.get_text().endswith("(2p2h-shaped gap)")
+    )
+    gap_label = "Unfolded − GENIE CV"
+    want[want.index(gap_entry.get_text())] = gap_label
+    gap_entry.set_text(gap_label)
+    # The label audit (Joseph's picks, 2026-11-29): the product named as Fig. 19 names it, the generator by its short
+    # name (version in the caption), and the unit in the one form the note uses. Each old string must be drawn exactly
+    # once; nothing else changes.
+    for old, new in RENAME.items():
+        hit = [e for e in fig.legends[0].get_texts() if e.get_text() == old]
+        if len(hit) != 1:
+            raise SystemExit(f"compose: {len(hit)} legend entries read {old!r}")
+        hit[0].set_text(new)
+        want[want.index(old)] = new
+    yl = fig.axes[0].yaxis.label
+    if yl.get_text().count(UNIT_OLD) != 1:
+        raise SystemExit(f"compose: y label {yl.get_text()!r} does not hold {UNIT_OLD!r} once")
+    yl.set_text(yl.get_text().replace(UNIT_OLD, UNIT_NEW))
     got = palette_lib.legend_entries(fig)
     if sorted(want) != got:
         raise SystemExit(f"compose: legend {got}, wanted {sorted(want)}")

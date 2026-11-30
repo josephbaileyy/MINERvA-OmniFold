@@ -39,7 +39,7 @@ from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.text import Text  # noqa: E402
 
 STEM = "q3_excess_projection"
-XLAB = {1: ("$q_3$, low edge (GeV)", "$q_3$ (GeV)"), 2: ("$E_{\\rm avail}$, low edge (GeV)", "$E_{\\rm avail}$ (GeV)")}
+XLAB = {1: ("$q_3$, low edge (GeV/$c$)", "$q_3$ (GeV/$c$)"), 2: ("$E_{\\rm avail}$, low edge (GeV)", "$E_{\\rm avail}$ (GeV)")}
 
 
 def arrays_path(argv):

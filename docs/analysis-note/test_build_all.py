@@ -142,6 +142,16 @@ mode = "self" if "--self-test" in sys.argv[1:] else "check"
 sys.exit(1 if os.environ.get("BUILD_TEST_SEC4_FAIL") == mode else 0)
 """
 
+# The frozen-numbers check (check_frozen_numbers.py) reads the real main_note.aux, which the sandbox does not build;
+# it is stubbed like the Sec. IV check, and its own behaviour is tested in test_check_frozen_numbers.py.
+FAKE_FROZEN = r"""#!/usr/bin/env python3
+import os, sys
+with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
+    fh.write("frozen: reached with args %r\n" % (sys.argv[1:],))
+mode = "self" if "--self-test" in sys.argv[1:] else "check"
+sys.exit(1 if os.environ.get("BUILD_TEST_FROZEN_FAIL") == mode else 0)
+"""
+
 # The body-pointer lint (check_body_pointers.py) reads the note sources the sandbox does not have; it is stubbed like
 # the other checkers, and its own fixtures run in its --self-test.
 FAKE_BODY_LINT = r"""#!/usr/bin/env python3
@@ -212,6 +222,7 @@ class BuildAllHarness(unittest.TestCase):
         self._install(self.bin / "latexmk", FAKE_LATEXMK)
         self._install(self.sandbox / "check_dead_containment.py", FAKE_CHECKER)
         self._install(self.sandbox / "check_sec4_receipts.py", FAKE_SEC4)
+        self._install(self.sandbox / "check_frozen_numbers.py", FAKE_FROZEN)
         self._install(self.sandbox / "check_body_pointers.py", FAKE_BODY_LINT)
         self._install(self.sandbox / "check_note_records.py", FAKE_PIN)
         self._install(self.sandbox / "make_values_fived16.py", FAKE_VALUES)
@@ -240,7 +251,7 @@ class BuildAllHarness(unittest.TestCase):
             os.utime(str(lg), (old, old))
 
     def run_build(self, mode, containment_rc="0", drop_latexmk=False, sec4_fail="", bodylint_fail="", pin_fail="",
-                  values_fail="", supplemental_fail="", landed_fail=""):
+                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail=""):
         env = dict(os.environ)
         # NERSC exports `module` as a Bash function and recreates it through
         # BASH_ENV.  If either reaches the fixture shell, build_all.sh loads the
@@ -259,6 +270,7 @@ class BuildAllHarness(unittest.TestCase):
         env["BUILD_TEST_VALUES_FAIL"] = values_fail       # likewise for make_values_fived16.py
         env["BUILD_TEST_SUPPLEMENTAL_FAIL"] = supplemental_fail   # likewise for make_supplemental.py
         env["BUILD_TEST_LANDED_FAIL"] = landed_fail       # "check": make_values_landed.py --check exits 1
+        env["BUILD_TEST_FROZEN_FAIL"] = frozen_fail       # "check" or "self": that frozen-numbers call exits 1
         # A minimal PATH plus the shim dir, so the fake latexmk is the only one reachable.
         base = "/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = base if drop_latexmk else "%s:%s" % (self.bin, base)
@@ -421,6 +433,21 @@ class TestTheHappyPath(BuildAllHarness):
         self.run_build("build")
         self.assertLess(self.calls.index("bodylint: reached with args ['--self-test']"),
                         self.calls.index("bodylint: reached with args []"))
+
+    def test_a_failing_frozen_numbers_check_fails_the_build_before_page_counts(self):
+        """A renumbered section that the published rc11 READMEs cite must stop the build."""
+        for which in ("check", "self"):
+            with self.subTest(frozen_fails=which):
+                self.log.write_text("")
+                proc = self.run_build("build", frozen_fail=which)
+                self.assertNotEqual(0, proc.returncode, proc.stdout)
+                self.assertIn("frozen: reached", self.calls)
+                self.assertNotIn("page counts", proc.stdout)
+
+    def test_the_frozen_numbers_self_test_runs_before_its_verdict(self):
+        self.run_build("build")
+        self.assertLess(self.calls.index("frozen: reached with args ['--self-test']"),
+                        self.calls.index("frozen: reached with args []"))
 
     def test_the_sec4_self_test_runs_before_its_verdict(self):
         self.run_build("build")
@@ -742,10 +769,9 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
                                           "& Coverage is \\covTwoDCOne{} and \\covTwoDCTwo{}, respectively. \\\\\n",
                       # 2026-11-17: the 0.377 entry (f70e1d59f, the note's currency batch A) needs its source too
                       # 2026-11-19: the 3.066 entry (DECISION-20261119g) reads its source here too
-                      "values_fived16.tex": "\\@namedef{fv@g-tune-pull-R15}{1.65}\n\\@namedef{fv@prr-rho-ibu200-q3}{-0.377}\n"
-                                            "\\@namedef{fv@ibusd-k10-sig}{3.066}\n",
-                      "../orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/figures/fd_g_fig_modes.json":
-                          '{"sigma": 0.06855283880067227}\n'}
+                      "values_fived16.tex": "\\@namedef{fv@prr-rho-ibu200-q3}{-0.377}\n"
+                                            "\\@namedef{fv@ibusd-k10-sig}{3.066}\n"}
+    # 2026-11-26: the 6.86 entry and its figure-sidecar source are retired (the V_F modes figure prints no 6.86%)
     BODY_FILES = {"main_records": "app_history", "pet_note": "app_history_pet", "main_note": "body_main_note",
                   "main_primer": "body_main_primer"}
     # What each fake PDF "renders": each strike-carrying build shows its own struck literal (its positive control).
@@ -1079,35 +1105,16 @@ class ExemptionGuardTest(unittest.TestCase):
         self.assertIn("CONTEXT_EXEMPT[('main_note', '0.912')] is STALE: values.tex no longer contains", out)
 
     def test_a_literal_that_is_no_longer_struck_FAILS(self):
-        (self.note / "app_history.tex").write_text(r"struck $\dead{1.234}$ here and $\dead{0.377}$, $\dead{6.86}$" + "\n")
+        # 2026-11-26: the 1.65 entry is retired (C_e^infl moves g-tune-pull-R15 to 1.58); 0.377 is the literal dropped here
+        (self.note / "app_history.tex").write_text(r"struck $\dead{1.234}$ here and $\dead{6.86}$" + "\n")
         code, line, out = self._run("--source-only")
         self.assertEqual(code, 1, out)
-        self.assertIn("CONTEXT_EXEMPT[('main_note', '1.65')] is STALE: 1.65 is no longer struck", out)
+        self.assertIn("CONTEXT_EXEMPT[('main_note', '0.377')] is STALE: 0.377 is no longer struck", out)
 
 
-    SIDECAR = "../orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/figures/fd_g_fig_modes.json"
-
-    def test_an_outside_source_missing_in_the_standalone_shape_SKIPS(self):
-        """The standalone note repository has no ../orchestration: the 6.86 exemption's sidecar cannot be read there,
-        so the guard says SKIP with its reason (not a false STALE), and the in-tree exemptions are still checked."""
-        (self.note / self.SIDECAR).unlink()
-        subprocess.run(["git", "init", "-q", str(self.note)], check=True)       # the note is its own checkout's top
-        code, line, out = self._run()
-        self.assertEqual(code, 0, out)
-        self.assertIn("CONTEXT_EXEMPT[('main_note', '6.86')] SKIP: its source", out)
-        self.assertNotIn("is STALE", out)
-        self.assertIn("CONTEXT_EXEMPT[('main_note', '0.912')] holds", out)
-
-    def test_an_outside_source_missing_in_the_canonical_layout_FAILS(self):
-        """In <repo>/docs/analysis-note the sidecar is required: missing, the exemption is STALE."""
-        note = self.tmp / "repo" / "docs" / "analysis-note"
-        shutil.copytree(self.note, note)
-        subprocess.run(["git", "init", "-q", str(self.tmp / "repo")], check=True)
-        self.assertFalse((note / self.SIDECAR).exists())
-        self.note = note
-        code, line, out = self._run()
-        self.assertEqual(code, 1, out)
-        self.assertIn("CONTEXT_EXEMPT[('main_note', '6.86')] is STALE", out)
+    # 2026-11-26: the two tests of an exemption whose source lies outside the note tree (the 6.86 entry's figure
+    # sidecar, SKIP in the standalone shape and STALE in the canonical layout) are removed with that entry; no live
+    # exemption has an outside source now, so check_dead_containment's outside-source branch is untested until one does.
 
 
 class PinCheckTest(unittest.TestCase):
@@ -1228,15 +1235,13 @@ class ContextExemptLiteralTest(unittest.TestCase):
     def test_the_declared_context_is_not_a_hit_in_its_build(self):
         for text in ("the one-standard-deviation score is 0.679 and the two-standard-deviation score is 0.912. The",
                      "the two-standard-\ndeviation score is 0.912.",
-                     "Coverage is 0.679 and\n0.912, respectively. The",
-                     "changed it from 1.623 to 1.621 at five iterations and from 3.120 to 3.066 at ten iterations.",
-                     "from 1.623 to 1.621 at five\niterations and from 3.120 to\n3.066 at ten iterations"):
+                     "Coverage is 0.679 and\n0.912, respectively. The"):
             with self.subTest(text=text):
                 searched = self.mod.exempt_text("main_note", text)
-                self.assertFalse(any(self.mod.outward_hit(v, searched) for v in ("0.912", "3.066")), searched)
+                self.assertFalse(self.mod.outward_hit("0.912", searched), searched)
 
     def test_the_literal_elsewhere_in_that_build_is_still_a_hit(self):
-        # 3.066 (DECISION-20261119g): the 19g sentence is removed, the struck GBDT total 3.066 x 10^-38 is not
+        # 3.066 (DECISION-20261119g): the exemption is retired (IBUSD-PE, 2026-11-28), so its old context is a hit again
         ctx = "from 1.623 to 1.621 at five iterations and from 3.120 to 3.066 at ten iterations"
         for value, text in (("1.014", "(mean weight 1.014); the struck chi2/ndf 1.014 would leak"),
                             ("0.912", "C2 = 0.912, and a PET/GBDT ratio of 0.912"),
@@ -1247,7 +1252,9 @@ class ContextExemptLiteralTest(unittest.TestCase):
                             ("1.014", "Same Gaussian form in truth q3 (mean weight 1.014) 4D"),
                             ("3.066", ctx + "; the GBDT total 3.066 \u00d7 10\u221238 cm2/nucleon would leak"),
                             ("3.066", "the GBDT total was 3.066 \u00d7 10\u221238"),
-                            ("3.066", "from 3.120 to 3.066 at ten iterations")):
+                            ("3.066", "from 3.120 to 3.066 at ten iterations"),
+                            ("3.066", ctx),
+                            ("3.066", "from 1.623 to 1.621 at five\niterations and from 3.120 to\n3.066 at ten iterations")):
             with self.subTest(value=value):
                 self.assertTrue(self.mod.outward_hit(value, self.mod.exempt_text("main_note", text)))
 

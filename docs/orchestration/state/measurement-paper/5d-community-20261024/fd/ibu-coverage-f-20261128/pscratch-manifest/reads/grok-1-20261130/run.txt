@@ -1,0 +1,4 @@
+reader: Grok (grok-4.7, reasoning effort high), 2026-11-30, read-only sandbox, from a dir holding only copied inputs (tree.sha256)
+command: ~/.grok/bin/grok -m grok-4.7 --reasoning-effort high --sandbox read-only --cwd <tree> --prompt-file prompt.txt --no-subagents --output-format plain --disallowed-tools Write,search_replace,image_gen,image_edit,image_to_video,reference_to_video,scheduler_create --disable-web-search </dev/null
+rc=0; stderr 0 bytes (no "sandbox could not be applied")
+sources read: the PET-only package as it stood before the A extension (tree.sha256)

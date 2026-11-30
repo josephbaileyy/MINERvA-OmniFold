@@ -280,6 +280,14 @@ python3 check_sec4_receipts.py --self-test
 python3 check_sec4_receipts.py
 
 echo
+echo "=== frozen section numbers (cited by the published rc11 READMEs) ==="
+# The rc11 deposit and replay READMEs (Zenodo, frozen) cite the note's Secs. 3.3 and 5.3.3. check_frozen_numbers.py
+# reads main_note.aux, built above, and fails closed if a pinned label moves, vanishes, repeats or the aux is stale
+# (director, 2026-11-29). Its self-test first proves each failure case is caught.
+python3 check_frozen_numbers.py --self-test
+python3 check_frozen_numbers.py
+
+echo
 echo "=== no input marked pending prints (\\fvpending) ==="
 # A \fvpending{...} placeholder marks a readout or figure that has not landed (the covariance export, the two 5D
 # figures). It prints "[PENDING: ...]"; a built note that still prints one is refused here, so it never ships.
@@ -362,4 +370,10 @@ if [ -n "$export_dir" ]; then
   (cd "$export_dir" && latexmk -c >/dev/null 2>&1 || true)
   echo "  OK   deposit tree written: main_note.tex (flattened, comment-free), 2 .bib files, ${n_fig} figures;"
   echo "       it builds alone, and its PDF text equals main_note.pdf's. Depositing it is Joseph's act."
+  echo
+  echo "=== posting readiness (the deposit/arXiv build only; a draft build may fail it) ==="
+  # check_posting_ready.py (director, 2026-11-30): no reviewer marker, no active BEN-DRAFT waiver, no "draft for
+  # co-author", no "[funding statement pending]", no undefined reference, FROZEN-NUMBERS passing. Self-test first.
+  python3 check_posting_ready.py --self-test
+  python3 check_posting_ready.py
 fi

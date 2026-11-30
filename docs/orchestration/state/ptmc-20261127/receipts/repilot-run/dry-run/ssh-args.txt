@@ -1,0 +1,12 @@
+-o
+ControlPath=none
+-o
+BatchMode=yes
+-o
+ConnectTimeout=20
+-o
+ServerAliveInterval=15
+-o
+ServerAliveCountMax=40
+saul.nersc.gov
+ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no login12 umask\ 077\;\ f=\$\(mktemp\ /dev/shm/ptmc-retool.XXXXXXXX\)\ \|\|\ exit\ 8\;\ cat\ \>\ \"\$f\"\ \|\|\ exit\ 8\;\ h=\$\(sha256sum\ \"\$f\"\ \|\ cut\ -d\'\ \'\ -f1\)\;\ if\ \[\ \"\$h\"\ \!=\ 815b1034e139c7f8b40a723289533663a786819d484213241c929e27a79b318b\ \]\;\ then\ rm\ -f\ --\ \"\$f\"\;\ echo\ \"STOP:\ staged\ copy\ sha256\ \$h\ is\ not\ 815b1034e139c7f8b40a723289533663a786819d484213241c929e27a79b318b\"\;\ exit\ 8\;\ fi\;\ echo\ \"node\ \$\(hostname\)\ staged\ sha256\ \$h\"\;\ bash\ \"\$f\"\ \"\$f\"\ retool\;\ r=\$\?\;\ rm\ -f\ --\ \"\$f\"\;\ echo\ \"script\ rc=\$r\"\;\ exit\ \$r

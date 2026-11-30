@@ -1,0 +1,39 @@
+I'll review only the files in this tree, starting with the previous report and the gpu-bulk sources, and I will not run code or leave the working directory.
+
+The previous report’s two minors and three test gaps are the focus. I’ll read the billing helper, the shared row check, and the tests that claim to close them.
+
+No BLOCKER, no MAJOR, and no MINOR. Each READ2 item is fixed and fails closed, and the no-billing departure is sound. Nothing that READ2 said holds is broken.
+
+## 1. READ2 items
+
+The billing parse now refuses a bad AllocTRES and prices only a real absence as one node. `_billing` (`ibucovf_gpu.py:104-112`) returns `None` only when the field contains no `billing=` token. One match, one `billing=` substring, and a positive integer are required; anything else raises. `billing=1,billing=999`, `billing=0`, `billing=128x`, and `cpu=1,billing=` all raise. `per_node_billing` (`ibucovf_gpu.py:115-121`) still requires one row for that job id and raises when the value is `None`, so the reproduction’s measured billing is never defaulted. `gate_gpu` (`ibucovf_gpu.py:147-148`) uses that value: `nodes = max(1.0, b / per_node)` when it is present, and `1.0` when it is `None`.
+
+That departure is sound. A pending row has no AllocTRES yet, and every script this builder emits keeps the bound `#SBATCH -N 1` (`ibucov_f_jobs.py:231`, not one of the three swapped lines). One node is the request, not a guess that can hide a second node. The time base is unchanged: unfinished rows use the logged limit, terminal rows use elapsed (`ibucovf_gpu.py:149`). A pending row is therefore one node at its limit, which is what `test_gate_prices_terminal_at_elapsed_and_live_at_limit` asserts for `PENDING|0|` (`test_ibucovf_gpu.py:131-133`): `7200/3600` added. A zero, repeated, or malformed token still refuses on a pending row. The divisor itself still has to be a measured positive `per_node` (`ibucovf_gpu.py:128-129`).
+
+Exit 5 now names the pilot row. The template (`ibucovf_gpu_connect.template.sh:19-20`), the rendered driver (`ibucovf_gpu_connect.sh:19-20`), and `gpu-bulk/README.md:48-49` say 5 is the fence, the first-GPU-job rule, or the CPU pilot’s sacct row. `row_ok` failure on the pilot is exit 5 (`template.sh:128-129`). A bad pilot log line stays exit 3 (`:125`). A missing, linked, or directory `.done` stays exit 7 (`:136-137`), before `out-gpurepro` is created.
+
+The `COMPLETED`/`1:0` case is isolated. `test_repro_needs_the_completed_cpu_pilot` (`test_ibucovf_gpu.py:472`) uses an 8-field row whose only mismatch is ExitCode `1:0`, expects exit 5, and expects no `out-gpurepro`. The same shape on the repro row expects exit 7 (`:429`). `t-exit-off` (`mutants_ibucovf_gpu.py:91`) deletes only `rows[0][3] == "0:0"`. Field 3 is ExitCode in `-o JobID,JobName,State,ExitCode,...` (`template.sh:126-127`, `:55`).
+
+A symlink or directory `.done` is refused. The remote test is `test -f && test ! -L` (`template.sh:132`). `test -f` follows a symlink to a regular file, so `test ! -L` is what rejects it; `test -f` is false for a directory. The test (`test_ibucovf_gpu.py:484-493`) renames the real file aside, then tries a missing path, a symlink to that regular file, and a directory. Each expects exit 7, the missing-file message, and no `out-gpurepro`. `t-pilot-link-off` (`mutants_ibucovf_gpu.py:92`) drops `test ! -L` and is killed by the symlink. The `if` is on the inner bash, so `set -e` does not swallow the `else`.
+
+## 2. Nothing READ2 relied on regressed
+
+`_billing` has two callers and they do not share a default. `per_node_billing` reads the last field and refuses `None`, zero, a repeated token, a malformed token, a second row, and a wrong job id (`ibucovf_gpu.py:115-121`, tests at `test_ibucovf_gpu.py:114-122`). The driver calls it only after `row_ok` on the 8-field repro file (`template.sh:155-160`), so that last field is AllocTRES. A repro row with `cpu=128` and no billing token passes `row_ok` and then fails here, exit 7 (`test_ibucovf_gpu.py:431`). `gate_gpu` reads field 5 of the 5-field charge row (`JobID|JobName|State|ElapsedRaw|AllocTRES`), same layout as the bound gate. `g-billing-count-off`, `g-billing-multi-off`, and `g-billing-pending` (`mutants_ibucovf_gpu.py:40-41`, `:58`) are each contradicted: the first two by the refusal tests, the third by the pending row that must price at one node rather than raise. `g-gate-nodes-off` (`:45`) is contradicted by `billing=256` at `per_node=128` counting as two nodes (`test_ibucovf_gpu.py:126-129`).
+
+`row_ok` is still one function (`template.sh:50-57`): one 8-field row, that id and name, `COMPLETED`, ExitCode `0:0` at index 3, QOS `regular` at index 5, and the account argument at index 6. The pilot call passes `m3246` (`:128`); the repro call passes `m3246_g` (`:157`). `t-sacct-off` and `t-repro-account` still have killers. `python3 -c` leaves `sys.argv[1]` as the file.
+
+The suite is 50 tests and 61 mutants, as the README says. The three new mutants are `g-billing-pending`, `t-exit-off`, and `t-pilot-link-off`. The new cases sit inside existing tests, so the class list `Layout`, `Gate`, `Compare`, `Driver` still matches. I did not run them.
+
+## 3. Elsewhere in gpu-bulk/
+
+Nothing new at BLOCKER or MAJOR. The known limit is unchanged: grep status 2 is untested, and only status 1 is treated as clear (`template.sh:120-121`, `README.md:73-74`).
+
+## What holds
+
+The reproduction is still not submitted unless the log has one pilot id, `sacct -j` shows one `COMPLETED` `0:0` `regular` `m3246` row, and `out/central_G18.done` is a regular file. A `COMPLETED` `1:0` row exits 5. A missing file, a symlink, or a directory exits 7. Both stop before `mkdir`.
+
+The first GPU-family job is still refused from the log, `squeue`, the 14-day fence file, or `sacct` since 2026-11-24. `sbatch` is still a login-shell command. `env -i` remains on the queries, the deploy check, the upload, and the fetch.
+
+The job script is still the bound script plus `m3246_g`, `-C gpu`, `--gpus-per-node=4`, and the pilot’s `IBUCOVF_PYTHON` line, with `-N 1` kept. `lanes_allowed_gpu` is still at most 2. `compare` is unchanged: bit-exact `ks` and `xsec`, the sixteen meta keys the unit writes, both `.done` records `PASS` for `central_G18`. `job`, `seconds`, and `env` are recorded and not compared.
+
+The measured billing value is still the repro row’s single positive `billing=`. The gate’s one-node price applies only when that token is absent, and the cap stays 100 GPU node-hours. On any science difference the fetch exits 7, and this package still has no GPU bulk submit.

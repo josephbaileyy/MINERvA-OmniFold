@@ -1,0 +1,38 @@
+You are an independent reviewer of a launch driver and the read-only job it submits. This is a FULL read of the final
+sources. RULES: read ONLY files inside the current working directory tree; never open, list or search any path outside
+it (no absolute paths, no ..); do not compute anything on data (there is none); do not edit or write files; do not run
+the code or the tests.
+
+Context. pscratch-manifest/ will run ONE xfer-QOS Slurm job (ibucovf_manifest) at NERSC to prove, path by path, that
+three scratch directories AND their CFS copies equal the CFS manifests recorded when those copies were made:
+ - pet-final-design-20260925 and pet-improvement-20260922: the PET preservation of 2026-10-06
+   (preservation-cfs-20261006/: RECEIPT.md, pet_cfs_preserve.sh, manifest_digests.tsv, preserve_59411014.out);
+ - MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged: the stage-C copy of 2026-10-12
+   (stagec-copy-records/: copy_stageC_inputs.sh, SHA256SUMS.active.src/.dst, files_active.txt, copy.log). Its manifest
+   is <cfs dir>/SHA256SUMS (basenames), it has no link list, and the script also copied merge_*.log unlisted.
+Only an ELIGIBLE item may later be removed from scratch, by a SEPARATE package (not here) that re-hashes each file
+and its CFS copy just before unlinking it. This package must be READ-ONLY on scratch and CFS (writing only in
+/pscratch/sd/j/josephrb/ibucovf-manifest-20261130) and must FAIL CLOSED: any doubt makes an item INELIGIBLE or makes
+the driver refuse. READ3-REPORT.txt is your previous FULL read of these sources; its two MAJORs and the MINORs were addressed since
+(see README.md, including its "Known limits"). Read everything afresh: confirm each READ3 finding is fixed and look for anything new.
+The driver runs under macOS /bin/bash 3.2; the job under /usr/bin/python3 on an NERSC xfer node (assume Python 3.6).
+ibucov_f_decide.py / ibucov_f_jobs.py are bound code the driver uses for its fence; review only that use.
+
+Check, citing file:line for every claim:
+1. Can the job report ELIGIBLE when scratch or CFS differs from the manifest in any way (bytes, extra or missing
+   paths, directories, links, types, a symlinked component anywhere, a race, special names), for any of the three
+   items? Walk through walk()/_walk(), drift(), classify() and check_item() for every combination of scratch kind x CFS
+   kind x manifest/link-list membership x policy. Does the job's manifest handling match how pet_cfs_preserve.sh and
+   copy_stageC_inputs.sh wrote their manifests?
+2. Can the job or the driver write, modify or delete anything outside the namespace, follow a symlink, or open any
+   scratch/CFS file or directory without O_NOFOLLOW and O_NOATIME?
+3. Every driver gate (pins incl. ibucov_f_jobs.py, clean checkout at M, cert 2 h for submit / 30 min for fetch,
+   fence, sbatch --test-only, namespace must not exist, remote writes under bash --noprofile --norc -c with nested
+   quoting, remote sha check, sbatch reply parse, log append, fetch: logged job, 8-field sacct with xfer/m3246,
+   symlink checks, RESULT match, tar extraction, re-check, exit 0/7/8): is each fail-closed? Any pipe whose status
+   gates a write? bash 3.2 issues?
+4. ibucovf_manifest_check.py: is its classification independent of the job's and in exact agreement on a correct
+   job? Any false refusal, or agreement with a wrong ELIGIBLE?
+5. Python 3.6 compatibility (dir_fd, os.listdir(fd), os.readlink(dir_fd=), f-strings) and the xfer directives.
+6. Test and mutant gaps (test_ibucovf_manifest.py, mutants_ibucovf_manifest.py).
+Report BLOCKER / MAJOR / MINOR with concrete fixes, then a short "what holds" list. Be concise.

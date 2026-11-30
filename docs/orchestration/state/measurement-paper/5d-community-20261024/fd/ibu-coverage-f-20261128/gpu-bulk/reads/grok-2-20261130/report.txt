@@ -1,0 +1,91 @@
+I'll review the launch driver and job builder only from files in this tree, starting with the previous report, the declaration, and the gpu-bulk package.
+
+The earlier report and the package README are in. Next I’ll read Amendment 5 and the driver, builder, and bound submission side by side.
+
+The pilot gate and the login-shell `sbatch` path are the main changes. I’ll check them against the bound submission and the fence they still call.
+
+No blocker and no major. The three READ1 majors and all six minors are fixed, and the fixes fail closed. Two minors remain, both outside the reproduction submit path.
+
+## 1. READ1 items
+
+| READ1 item | Status | Why it fails closed |
+|---|---|---|
+| MAJOR: repro before the CPU pilot finishes | Fixed | `repro` now requires one logged `ibucovf_pilot`, one `COMPLETED`/`0:0`/`regular`/`m3246` row, and a regular `central_G18.done` (`ibucovf_gpu_connect.template.sh:124-137`). A miss exits 3, 5, or 7 before `out-gpurepro` is created. |
+| MAJOR: first-GPU `sacct` is only 14 days | Fixed | The fence query is still `-S now-14days` (`:111`). A second query uses `-S 2026-11-24T00:00:00` (`:48`, `:118-119`), and grep reads both files (`:120-121`). |
+| MAJOR: `sbatch` under `env -i` | Fixed | `--test-only` and `--parsable` are bare ssh commands (`:103`, `:139`, `:143`). `sacct`, `squeue`, `git`, `sha256sum`, the put, and the fetch stay on `RB` (`:41`). |
+| MINOR: grep exit 2 counted as clear | Fixed | Only status 1 passes (`:120-121`). 0 or 2 exits 5. |
+| MINOR: `.done` unit | Fixed | Both records must have `"unit": "central_G18"` (`ibucovf_gpu.py:179-180`). |
+| MINOR: `SHA256SUMS-<job>` vs MANIFEST | Fixed | `template.sh:180-181`. |
+| MINOR: two `billing=` values | Fixed | `per_node_billing` keeps a row only when `findall` returns one hit and `count("billing=") == 1` (`ibucovf_gpu.py:111-114`). |
+| MINOR: negative next limit, second allocation row | Fixed | `gate_gpu` raises (`ibucovf_gpu.py:124-125`, `:138-139`). |
+| MINOR: exit 5 described as "fence or gate" | Fixed in that wording | Header and README now say "fence or the first-GPU-job rule" (`template.sh:19-20`, `gpu-bulk/README.md:48-49`). See the new minor below. |
+
+The 2026-11-24 bound is a premise in the comment and the README (`template.sh:48`, `gpu-bulk/README.md:27`), not in Amendment 5. A GPU-family job older than that date is still invisible. The package states none can exist.
+
+## 2. Pilot gate
+
+It cannot pass before the pilot is `COMPLETED` `0:0`.
+
+- The log must contain exactly one `ibucovf_pilot` id. `awk` prints every match; `[[ "$pj" =~ ^[0-9]+$ ]]` rejects empty, non-numeric, and two-line results (`:124-125`). Creating a missing log (`:109`) does not help: the new file has no pilot, so the same test exits 3.
+- `sacct -X -n -P -j $pj` with no `-S` (`:126-127`). With `-j`, Slurm's default start is the epoch, so a pilot older than 14 days is still returned. `row_ok` (`:50-56`) requires one 8-field row, that id, name `ibucovf_pilot`, state `COMPLETED`, exit `0:0`, QOS `regular`, account `m3246`. `RUNNING` with exit `0:0`, a second row, or account `m3246_g` all fail. ExitCode is field 3, not `ElapsedRaw`.
+- The fence still allows a logged `ibucovf_` id (`ibucov_f_jobs.py:144-146`), so a finished pilot does not trip it. An unlogged `ibucovf_` id inside the 14-day window does.
+- The remote check is one inner bash script under `env -i`: `set -e`, then `git rev-parse`, `s=$(git status --porcelain) || exit 1`, `echo ${#s}`, `sha256sum`, then the `if` (`:132`). Local `\\\"` becomes `\$` on the login shell and `$` only in the inner bash, same pattern as the old `$(git …)` / `${#s}`. `$NS` and `$UNIT` expand locally and are inside the namespace regex (`:80`).
+- `set -e` does not fire inside `if test -f … && test ! -L …`. A missing file, a directory, or a symlink prints `PILOT-MISSING` and the remote command exits 0. The local string compare then exits 7 (`:134-137`). A symlink to a regular file fails `test ! -L` (`test -f` would follow it). `sha256sum` or `git` failing aborts on `set -e` and the ssh status is 6. Either way nothing is created: the put is at `:141`, after this check.
+- A real pilot product is not refused. `pilot_lanes()` always runs `central_G18` (`ibucov_f_jobs.py:46-49`). The unit writes `.done` with `O_EXCL|O_NOFOLLOW` and returns non-zero on `FAIL` (`ibucov_f_unit.py:235-244`), and the batch script exits 1 if any lane does (`ibucov_f_jobs.py:247`). `COMPLETED` / `0:0` plus a regular file is the success case. The marker's bytes are not read; Amendment 5 only requires the file to be on scratch (`IBUCOV-F-DECLARATION.md:507-508`).
+
+## 3. `sbatch` and the pilot's environment
+
+It matches the bound submission closely enough.
+
+The pilot submits with one login-shell command, no `env -i` (`ibucov_f_connect.template.sh:135-136`). The reproduction's submit is the same shape: `ssh host "sbatch --parsable <path>"`, stdin `/dev/null`, stderr to `submit.err`, stdout parsed with the same `^[0-9]+(;[A-Za-z0-9_-]+)?$` (`template.sh:143-145`). Both are `shell -c`, not `bash -l`. `sbatch` is a child of that shell, so `--export=ALL` copies the same environment the pilot job got. The script then sets the same `IBUCOVF_PYTHON` and the same four thread variables (`ibucovf_gpu.py:74-76`, `ibucov_f_decide.py:274-277`, `ibucov_f_jobs.py:233`).
+
+The upload stays on `env -i` and is a separate ssh (`:141`). That shell does not run `sbatch`. `set -eC` there is not exported.
+
+A profile that prints to stdout breaks the parsable parse after the job is in the queue, exit 6, id not logged. That is the same hole as the pilot (`ibucov_f_connect.template.sh:135-137`), including the "unlogged `ibucovf_` job refuses the next fence" message. A stderr banner is diverted to `submit.err` and does not affect the parse. `--test-only` uses this same login shell (`:103`, `:139`), so the acceptance check and the real submit see one `sbatch`.
+
+## 4. Rest of the checklist
+
+GPU script. `sbatch_gpu` swaps three full header lines, each required once (`ibucovf_gpu.py:54-70`). The account becomes `m3246_g`, `-C cpu` becomes `-C gpu` plus `--gpus-per-node=4`, and the QOS swap is `regular` to `regular`. One to two non-empty lanes (`:65-66`). The reproduction is one lane, `central_G18`, `00:30:00`, `<namespace>/out-gpurepro` (`:86-92`). The estimate is two lanes and `11:00:00`, the bound packer's max wall (`ibucov_f_jobs.py:61`), and is only passed to `--test-only`. `srun --exclusive -n1 -c 64 --mem=110G` is untouched. `lanes_allowed_gpu` uses 256 GiB in KiB and caps at 2 (`:38`, `:49-51`). At the bound 0.8 headroom, 100 GiB allows 2 and 150 GiB allows 1. The bound floor of 1 remains. Nothing in the driver calls it.
+
+`compare`. `allow_pickle=False`, keys exactly `ks`, `xsec`, `meta` (`:150-154`). Arrays must match in dtype, shape, and `tobytes()` (`:162-164`). Meta keys must be exactly the 13 `SCIENCE` fields plus `job`, `seconds`, `env` (`:44-46`, `:169-171`), which is the set `ibucov_f_unit.py:226-230` writes. Science fields are canonical JSON (`:172-174`). Both `.done` verdicts must be `PASS` and both units `central_G18` (`:175-182`). `main` maps `ValueError` to exit 7 (`:214-216`). File bytes are not compared.
+
+Billing and the cap. The fetch calls `per_node_billing` only after `row_ok` on the 8-field repro file, so the last field is `AllocTRES` (`template.sh:155-160`). Zero, missing, multi-row, and two `billing=` values raise. `gate_gpu` is still not called by any mode. With the first-GPU rule, the only submission is one 1800 s job, 0.5 GPU node-h, under the cap of 100.
+
+Driver gates. Pins, `HEAD == M`, clean tree, `M` on `origin/main`, namespace regex, cert `> 1800`, `--check-only` before ssh (`:60-90`). `estimate` writes nothing on NERSC. `repro` does `--test-only` before the remote mkdir (`:139-141`). The put refuses unless `$NS` and `$NS/jobs` are real directories and `out-gpurepro` is absent, and that group runs before `mkdir` (`:141`). Fetch: one logged repro, `COMPLETED`/`0:0`/`regular`/`m3246_g`, billing file, bound helper with `O_NOATIME`, `FETCH-DONE 3 files`, four regular tar members, both digests on the npz and `.done`, sums file against MANIFEST, compare exit 0 or refuse 7 (`:151-195`).
+
+bash 3.2. No `mapfile`, no associative arrays, no `${var,,}`. `[[ =~ ]]`, `BASH_REMATCH`, arrays, and `${st:0:200}` are the same forms the bound driver uses. The local script has `set -C` and no `set -e`; failures are explicit `|| refuse` or a saved `$?`. Remote `set -e` is inside the inner bash. `grep -q` returning 1 does not abort the local script, because `set -e` is off; the status test is what enforces it.
+
+Laptop Python. `python3 -I -B`. The new `row_ok` inline script is stdlib only. `compare` imports numpy, as the bound pilot verdict already does.
+
+Writes. Remote writes are `$NS/out-gpurepro` and `$NS/jobs/ibucovf_gpurepro.sbatch`. The pilot `out/` is only read. No `#SBATCH -o/-e` in the bound script (`ibucov_f_jobs.py:230-232`), so `slurm-<job>.out` lands in the login home, same as the pilot. Laptop writes are `OUT` and `IBUCOVF_LOG`.
+
+Amendment 5 (`IBUCOV-F-DECLARATION.md:492-521`) matches the code: 2 lanes, 256 GB, the three header changes plus the pilot's `IBUCOVF_PYTHON` line, cap 100, billing read from the repro row, one 30 min job after the pilot into `out-gpurepro`, login-shell submit, bit-for-bit compare, exit 7 and no GPU bulk submit on a difference, and the two `--test-only` estimates.
+
+## 5. Tests and mutants
+
+50 tests and 58 mutants, as the README says. I did not run them. By inspection the new tests hit the three majors: pilot log, bad sacct row, missing `.done` (`test_ibucovf_gpu.py:462-480`); a GPU job only in `sacct-old.txt` (`:455-460`); parsable `sbatch` not under `env -i` (`:482-487`). The old gaps that now have tests or mutants include the cert, a dirty tree, an unparsable reply, `FETCH-DONE`, equal `tobytes()` with a different dtype, each science field, a missing meta key, two pilot rows, and the sacct `-o` string.
+
+No mutant looks like a survivor. The coarse ones (`t-sacct-off`, `t-pilot-row-off`, `t-pilot-done-off`, `t-gpu-since-off`, `t-sbatch-env`, `g-billing-multi-off`, `g-gate-negative-off`, `g-gate-dup-off`, `g-cmp-done-unit-off`) are each contradicted by an assertion above.
+
+Gaps:
+
+- No case with state `COMPLETED` and exit `1:0` (every rejected pilot row fails another `row_ok` predicate too). No mutant drops only the exit check.
+- No symlink (or directory) `central_G18.done`. Dropping `test ! -L` would survive; `test -f` follows links.
+- Grep status 2 is still untested. The README says so (`gpu-bulk/README.md:73-74`). The code is fail-closed anyway.
+- `gate_gpu` is not given `billing=1,billing=999` or a missing `billing=`.
+
+## MINOR
+
+1. `gate_gpu` still takes the first `billing=` and uses 1 node when the field has none (`ibucovf_gpu.py:141-142`). `per_node_billing` now refuses both. The driver never calls `gate`, so the reproduction stays inside the cap. The bulk driver will call this. Parse field 5 with the same single-positive-`billing=` rule and refuse otherwise.
+
+2. A pilot row that is not `COMPLETED` `0:0` exits 5 (`template.sh:128-129`), but the header and README still say 5 is only the fence or the first-GPU rule (`template.sh:19-20`, `gpu-bulk/README.md:48-49`). Add the pilot row to that sentence.
+
+## What holds
+
+- The reproduction is not submitted unless the log has one pilot id, `sacct -j` shows one `COMPLETED` `0:0` `regular` `m3246` row, and `out/central_G18.done` is a regular file. Missing, symlink, dirty deploy, and a non-zero remote `git`/`sha256sum` all stop before `mkdir`.
+- The first GPU-family job is refused from the log, `squeue`, the 14-day fence file, or `sacct` since 2026-11-24, and only grep status 1 is clear.
+- `sbatch` inherits the same ssh `shell -c` environment as the CPU pilot. `env -i` remains on the queries, the deploy check, the upload, and the fetch.
+- The job script is the bound script plus `m3246_g`, `-C gpu`, `--gpus-per-node=4`, and the pilot's `IBUCOVF_PYTHON` line. One or two lanes. `lanes_allowed_gpu(256 GB)` is at most 2.
+- `compare` is bit-exact on `ks` and `xsec`, exact on the sixteen meta keys the unit writes, and requires both `.done` records `PASS` for `central_G18`. `job`, `seconds`, and `env` are recorded and not compared.
+- The measured billing value is the repro row's single positive `billing=`. On any science difference the fetch exits 7 and this package has no GPU bulk submit.
+- Nested quoting under `env -i` is one level deeper than the pilot and is consistent. The new `if` is on the inner bash, where `set -e` does not swallow the `else`. The local shell is bash 3.2. `out/` is not written.

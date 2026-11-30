@@ -1,0 +1,4 @@
+data/3d/p3.npz: OK
+data/4d/p4.npz: OK
+data/f/new/xsec_3d_p3.root: OK
+data/f/new/xsec_4d_p4.root: OK

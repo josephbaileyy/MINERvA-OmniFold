@@ -39,7 +39,9 @@ run MEFHC_5iter_eff_fig5.png         2d-unfolding  python plot_efficiency_fig5_s
 run MEFHC_5iter_xsec_paper_pt_slices.png 2d-unfolding python plot_2d_paper_comparison.py --infile "$CV42"
 run MEFHC_5iter_xsec_proj_pt.png     2d-unfolding  python plot_2d_cross_section.py --infile "$CV42" --prefix MEFHC_5iter_xsec
 run MEFHC_5iter_pull_full.png        2d-unfolding  python compare_to_paper_fullcov.py --ours "$CV42"
-run ../docs/analysis-note/figures/negweight_ratio_2d.pdf 2d-unfolding python plot_negweight_ratio.py
+# 2026-11-28 (note-figfonts-20261128): --print-style, the note's print style; the installed file is that record's copy,
+# installed below after the sync loop (install_current_fig negweight_ratio_2d.pdf).
+run ../docs/analysis-note/figures/negweight_ratio_2d.pdf 2d-unfolding python plot_negweight_ratio.py --print-style --logx --pt-max 2.5 --grey-unreported --label-outlier --label-at below-axes
 run model_comp_projections.png       2d-unfolding  python compare_to_models.py --ours "$CV42"
 run tension_spectrum.png             2d-unfolding  python diagnose_tension.py --ours "$CV42"
 
@@ -323,6 +325,7 @@ install_printstyle_fig() {  # install_printstyle_fig <basename under $NPS and in
 # install_printstyle_fig minerva_unfolding_landscape.pdf  bf1f14eae609fdf06f01a248674a175a1df72bd0ed1b4c8f269b860e66b78372   (figure pass, 2026-11-19: installed below)
 # Group C, family 1 (2026-11-14): drawn locally with --from-arrays --print-style from the dumps of one cluster pass
 # (note-figstyle-20261113/runs/family1/dumps/; recipe: make_control_plots.py / plot_control_corner.py --from-arrays <dump> --print-style).
+# layered (2026-11-28): overridden later in this run by install_current_fig migration_resolution.pdf (728d8cd70513a197...), q3 labelled in GeV/c (note-q3units-20261128)
 install_printstyle_fig migration_resolution.pdf         7ea7fd45dd7276b193f2ca4554a8247c6ee528a2e59acace4666e9486af8cc9b
 # install_printstyle_fig control_corner.pdf               09f291027d63f4f018e651d66be1e6e53aa95ee3ba8c028905621fd2ff0aa477   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
 # Family 1b (2026-11-14): Fig. 1 from the extended-display dump of one cluster pass (runs/family1b/dumps/), with
@@ -393,6 +396,7 @@ install_palette_fig compare_mec_eavail_central.pdf           2e81a44506e958fda4f
 install_palette_fig eavail_spectrum.pdf                      457fa20edec3de6520de49e99b04f4c989e7cc175289edc4b96d62383807dac1
 # install_palette_fig control_plots.pdf                        9bfd50652a470a7f2edf5d6bd7fd30b20983b3f0264dfe44444c4768088af4ab   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
 install_palette_fig gbdt_recovery.pdf                        215f740a4b25a46519cc7b2bad5240730aa90aec4cb0d4cc7f1d0f3e3f8c191e
+# layered (2026-11-29): overridden later in this run by install_current_fig gbdt_bias_spread.pdf (51505aad4ffb3f94...), the label audit (note-figlabels-20261129)
 install_palette_fig gbdt_bias_spread.pdf                     625b9452d4c28299c4a6a38eda3e14fa40670ffeccde9fa67ab154cbedff033e
 install_palette_fig gbdt_coverage.pdf                        511817bdc1e17211141c812f56057ab5f04bbd8ede171978010c1a75a82a87fe
 # install_palette_fig gbdt_prior_response.pdf                  aa0b997e73a7babc002b6c4ca4bca23d7c004004f317c9d52e5eb8428c6bfb7e   (figure pass, 2026-11-19: installed below)
@@ -400,8 +404,11 @@ install_palette_fig gbdt_coverage.pdf                        511817bdc1e17211141
 # install_palette_fig paper_fig_bkg_residual.pdf               3cac32b105aa9617706bf38d4398fb2ddc9e1d24c5cab65690d726ddfbf72c4d   (2026-11-18: the W-edge label fixed, installed below)
 install_palette_fig model_comp_projections.pdf               2b60883a3fab04edba0fb36a7bd61ca7d59317028c4863486da6a1440af35029
 install_palette_fig model_comp_ratio_maps.pdf                0c10ff269536b2aa3bd7bead06fc17af1c6d8a9d380c24afd5c7d0ce39ff90e0
+# layered (2026-11-25): overridden later in this run by install_regena4_fig tension_spectrum.pdf (f25ee7d28384cfac...), the figure on the paper's pT edges
 install_palette_fig tension_spectrum.pdf                     98d7ce2c9765275be579ef8345fde17f50a8b24b0e2f26846475d6998a163661
+# layered (2026-11-25): overridden later in this run by install_regena4_fig tension_chi2_map.pdf (affa1fefae38443f...), the figure on the paper's pT edges
 install_palette_fig tension_chi2_map.pdf                     4f18c35be762355f16410bb8798ceae8f303e640e33bda985c90dbfdee23236a
+# layered (2026-11-25): overridden later in this run by install_regena4_fig tension_mode_maps.pdf (fe405d2fcab8f55e...), the figure on the paper's pT edges
 install_palette_fig tension_mode_maps.pdf                    f4d8a4197aa0318fd9704ab7c0d0011c9a85425e12398966bb552a1b79c80412
 
 echo "== note-newfigs-20261118 (digest-checked copy) =="
@@ -460,7 +467,7 @@ install_layout_fig() {  # install_layout_fig <basename under $NFP and in $FIGDIR
 # install_layout_fig paper_fig_coverage.pdf                   e1c3a18072270c99d89de22f2d56f08ae2992d44ed03bba9f325b3b27d2e6b59   (superseded by the figure redraw of 2026-11-23; installed below by install_redraw_fig)
 # install_layout_fig paper_fig_bkg_residual.pdf               1c6732728aecb53930d26be5f93480d821fd451c3cf868cf054c4c4b993decc1   (superseded by the figure redraw of 2026-11-23; installed below by install_redraw_fig)
 # install_layout_fig fived16_headline.pdf                     97766f5c52470b8bdc1f46b982fdbdae97d7c67aef9fde4faf9f27e680ee0f3e   (superseded by the figure redraw of 2026-11-23; installed below by install_redraw_fig)
-install_layout_fig runperiod_steps.pdf                      4496bcf824d56393e50991b1b6f70068df15ffd73eb5f7add26f738c7e1d95fb
+# install_layout_fig runperiod_steps.pdf                    4496bcf824d56393e50991b1b6f70068df15ffd73eb5f7add26f738c7e1d95fb   (updated legend in note-figscales-20261125 below)
 # install_layout_fig mode_decomp_mec_eavail_central.pdf       0b30b46b0456039d499e4bd399f9160d49ea1da42fa8d171c901099bfadadb7f   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
 # install_layout_fig MEFHC_5iter_xsec_proj_pt.pdf             f401ad1c3de18a34305f59d03fc3d4fb1a00360d9f68f8212c7b5fc564744b2c   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
 # install_layout_fig MEFHC_5iter_xsec_proj_pz.pdf             506e13cdc6eabe08a564323605bb1ed7b07fbd0327d2d1602cacc784b046b8ff   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
@@ -470,6 +477,7 @@ install_layout_fig runperiod_steps.pdf                      4496bcf824d56393e509
 install_layout_fig ascencio_fullcov_compare_central.pdf     b84137b9ce240accd0e533b5f535a35d9b12ef1d7a5268bed7e37204e6187804
 install_layout_fig minerva_unfolding_landscape.pdf          936ed2515cace3398a12c709511033a527aed86ee314ee61325081d68871a486
 # install_layout_fig eavail_marginal_vs_paper_pull_full.pdf   2560812e76ed9e6fc2df5c1fd86f10146a09a2f6a510c9976d091d6c4ae150aa   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
+# layered (2026-11-29): overridden later in this run by install_current_fig gbdt_prior_response.pdf (1c90e037035053e0...), the label audit (note-figlabels-20261129)
 install_layout_fig gbdt_prior_response.pdf                  add7161d72612f6916103524fa6e3c761dac75f65161dbb75d4bad452c10b5d3
 NFP="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figpass-20261119/figs-r2"
 # install_layout_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     a71c3853afa683ad4f12945eda39e6c2f1118c27b7f21ffaf57c452b2e13faca   (superseded by the figure rounds of 2026-11-20/21; installed below by install_current_fig)
@@ -493,18 +501,32 @@ install_current_fig() {  # install_current_fig <basename under $NFR and in $FIGD
   fi
   echo "  installed $1 ($want)"
 }
+# layered (2026-11-25): overridden later in this run by install_regena4_fig MEFHC_5iter_pull_full.pdf (8787db1e91688b4f...), the figure on the paper's pT edges
 install_current_fig MEFHC_5iter_pull_full.pdf                9335a3e3037320c6bb5a0e3d0ad61ac7709c693633ba9c5a1265e61c38c2501e
+# layered (2026-11-25): overridden later in this run by install_regena4_fig MEFHC_5iter_xsec_proj_pt.pdf (82c0d63fc612b196...), the figure on the paper's pT edges
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf             d27075c220081054caf51fb6130fe3a671e9dc0dacfb1a97469b3d07829f63af
+# layered (2026-11-25): overridden later in this run by install_regena4_fig MEFHC_5iter_xsec_proj_pz.pdf (4d73ab9210fabf56...), the figure on the paper's pT edges
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf             caa9286bfec8e7f2b6d6dd06fda6d5fc9f0b8f1c7c95d4bacc290048726b4745
 install_current_fig generators_vs_unfolded_band_central.pdf  d030980eeba9ce29dfa40c03baf426e41b9fb489cdb559651202cce94788e62c
+# layered (2026-11-25): overridden later in this run by install_regena4_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (9fca64a7779ce4f9...), the figure on the paper's pT edges
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     58e4d16ad6bc68f7bd17bae8d315b99ece6d66b821715d403120e0d6548357a2
+# layered (2026-11-25): overridden later in this run by install_regena4_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (4d56eb9b5033b855...), the figure on the paper's pT edges
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     4216003cfe47d376b97a3a32575e5fa00342e7528bfb1d2e8e647e9ea9f620b0
+# layered (2026-11-28): overridden later in this run by install_current_fig control_corner.pdf (e12db8142596e49f...), q3 labelled in GeV/c (note-q3units-20261128)
 install_current_fig control_corner.pdf                       f077a7a9cb052cdc02df0195d6c62c821471ab52490c36673939508b8d88d89d
 install_current_fig control_plots.pdf                        8910181e147c32515159f477e7e6864870c5c1f46aa64638c55d2bcd447f098c
 install_current_fig eavailW_band.pdf                         9e71e493612596634584adf57993d0bd2649373c25028141882a740359655d52
+# layered (2026-11-28): overridden later in this run by install_current_fig eavail_marginal_vs_paper_pull_full.pdf (e0de179e4cfc4e05...), the figure in the note's serif fonts, with Fig. 3's GeV/c axis labels
 install_current_fig eavail_marginal_vs_paper_pull_full.pdf   7f272d2639db72b2cecec5ada11d4bf4e0da470703f2729189bed86c880f0cb9
+# layered (2026-11-28): overridden later in this run by install_current_fig mode_decomp_mec_eavail_central.pdf (fd05d1f082cb215e...), the file 430b42db2 installed (legend "Unfolded − GENIE CV"), pinned
 install_current_fig mode_decomp_mec_eavail_central.pdf       b56f4d90b1047b8aa8842bf47534d457848208d97c201f3fd3e60ca2f32d2f0c
-install_current_fig q3_excess_projection.pdf                 2c836ace97c0c36d811f698d9aa6652ff8f8b38867abb6ec6d149841029f8222
+# install_current_fig q3_excess_projection.pdf               2c836ace97c0c36d811f698d9aa6652ff8f8b38867abb6ec6d149841029f8222   (symmetric ratio scale in note-figscales-20261125 below)
+
+# Presentation-only redraws from the pinned inputs. See note-figscales-20261125/README.md for the producers and checks.
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figscales-20261125/figs"
+# layered (2026-11-28): overridden later in this run by install_current_fig runperiod_steps.pdf (21ae56bb225d315c...), the redesign Joseph approved (note-fig5-rfinal-20261128)
+install_current_fig runperiod_steps.pdf                    79ebaf091fd82fc9fd384437fb0dfae6b02d50aa64dce91d9744eca0e954a821
+install_current_fig q3_excess_projection.pdf                29ec1e63c6673acf3dffbac64fb436c777e6c5850ac668148e6d089d50d2d57d
 
 # 2026-11-23 (rh/figs-b4-s3-20261123; Joseph approved each figure and caption): Figs. fig:bkg-residual-note,
 # fig:coverage-5d-paper and fig:fived16-headline redrawn, presentation only. Record: note-figredraw-20261123/README.md
@@ -523,9 +545,209 @@ install_redraw_fig() {  # install_redraw_fig <basename under $NRD and in $FIGDIR
   fi
   echo "  installed $1 ($want)"
 }
+# layered (2026-11-29): overridden later in this run by install_current_fig paper_fig_bkg_residual.pdf (11ce6129dc20e8b4...), the label audit (note-figlabels-20261129)
 install_redraw_fig paper_fig_bkg_residual.pdf               4ce60395d4136cd21959665e6ee5d65fbd746fb99795e675a8d99c0af84180aa
 install_redraw_fig paper_fig_coverage.pdf                   3d035311565d1e08f9226bf13d7553574cb178d7d6eb34be54ff0bf6f3ea826f
+# layered (2026-11-26): overridden later in this run by install_current_fig fived16_headline.pdf (7700c4d474b3857d...), the figure on C_e^infl (V_F)
 install_redraw_fig fived16_headline.pdf                     1002e7056bfe457f1f932a10b886d4a7b2996fcfb8507dee380f2bb9f5826bf6
+
+# 2026-11-25 (pT-edge option (i), Joseph 2026-11-24): the eight figures that compare with the published result, redrawn
+# on the published pT edges 0.075/0.325/0.475 (A4; Fig. 2 under A4b, which also places the published points on the
+# release axis's own bins, #1318). Record: docs/orchestration/state/ibu-chi2-20261123/regenA4/README.md (merged in #1329,
+# 91d18499); each digest is that README's table and the file's line in regenA4/SHA256SUMS. Each OLD rerun reproduces the
+# file installed above byte-equal but the date. Installed after every earlier line; the superseded lines above carry a
+# "layered (2026-11-25)" comment. eavail_marginal_vs_paper_pull_full.pdf stays on our edges (regenA/README.md,
+# Deferred tidy-up; KNOWN_ISSUES 103).
+RA4="$REPO/docs/orchestration/state/ibu-chi2-20261123/regenA4/out"
+install_regena4_fig() {  # install_regena4_fig <basename in $FIGDIR> <dir under $RA4> <sha256>
+  local src="$RA4/$2/$1" dst="$FIGDIR/$1" want="$3"
+  if [[ "$(sha256_of "$src")" != "$want" ]]; then
+    echo "REFUSE install: $src does not have sha256 $want" >&2; exit 1
+  fi
+  cp "$src" "$dst"
+  if [[ "$(sha256_of "$dst")" != "$want" ]]; then
+    echo "REFUSE install: $dst differs from $src after the copy" >&2; exit 1
+  fi
+  echo "  installed $1 ($want)"
+}
+# layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pt.pdf (711e2e439f0ca8e7...), the figure with TrueType fonts
+install_regena4_fig MEFHC_5iter_xsec_proj_pt.pdf           a4b/e  82c0d63fc612b196d5a1abb0a187a0392f2ea791ac49011f7558ea94826cdf00
+install_regena4_fig MEFHC_5iter_xsec_proj_pz.pdf           a4b/e  4d73ab9210fabf569d126d196ef205b7030257f66996a349657f5615d0a34a1d
+# layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_pull_full.pdf (2625646d5392a848...), 430b42db2's GeV/c-labelled figure with TrueType fonts
+install_regena4_fig MEFHC_5iter_pull_full.pdf              e      8787db1e91688b4faa53088e0ef1f304fead8ff6d4de907e368efbab49bd884c
+install_regena4_fig MEFHC_5iter_xsec_paper_pt_slices.pdf   e      9fca64a7779ce4f913325b3e551a2b3653fa09e47748ac9bb5608dcb0a0eee8b
+install_regena4_fig MEFHC_5iter_xsec_paper_pz_slices.pdf   e      4d56eb9b5033b855a9c9ea0f83a8829bffccd5ae6f0f6def563b04bfe6ab3bb1
+# layered (2026-11-28): overridden later in this run by install_current_fig tension_spectrum.pdf (dd195ec57b8038d9...), the figure at about 8 pt, with TrueType fonts
+install_regena4_fig tension_spectrum.pdf                   e      f25ee7d28384cfac6f77dd35844db86ffa7ad31d5b99ab1586d48fdb3aa9772f
+# layered (2026-11-28): overridden later in this run by install_current_fig tension_chi2_map.pdf (7d4b3d24fee983bf...), the figure at about 8 pt, with TrueType fonts
+install_regena4_fig tension_chi2_map.pdf                   e      affa1fefae38443f12d28ea938149d57943a83f309210e20810a448966808427
+# layered (2026-11-28): overridden later in this run by install_current_fig tension_mode_maps.pdf (d302f68cda4acf29...), the figure with TrueType fonts
+install_regena4_fig tension_mode_maps.pdf                  e      fe405d2fcab8f55e74c2ab37ff42dd83421fc0352f58db77d9c9ba1805b1869d
+
+# MINERvA Tune v1 labels on the current figure recipes. See note-tune-v1-legends-20261126/README.md.
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-tune-v1-legends-20261126/figs"
+# layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (046b39db39f4de3a...), the readability pass's four-column figure (#1448), with TrueType fonts
+install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     846be3bd1647c14b5cb525626e129aa6753c03547681f432842c8b55afdadc5f
+# layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (c7c160407ba36202...), the figure with TrueType fonts
+install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     4e9560615d51839562cdf65e1399467110db220435cebe5c4fd1256a8cee8cf2
+# layered (2026-11-28): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pz.pdf (44c6ee4e61a14552...), the figure with TrueType fonts
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf             f50545b425446f4dc3b762a14f3714af8574c80778b5faf310437843bc2962ae
+# layered (2026-11-28): overridden later in this run by install_current_fig control_plots.pdf (2c2ae1cc41b90f1d...), the file 430b42db2 installed (Fig. 1 overflow labels), pinned
+install_current_fig control_plots.pdf                       65353e3acff2b22db326dd85dc766d9d981e5450d19edc2b4270d93e91be59f3
+# layered (2026-11-29): overridden later in this run by install_current_fig generators_vs_unfolded_band_central.pdf (9f1f32cf6340875e...), the label audit (note-figlabels-20261129)
+install_current_fig generators_vs_unfolded_band_central.pdf 5757bd67f2ce7a37e53479a6c41daf9c280c96fa4e5ecf160a514ca5cee32378
+# layered (2026-11-29): overridden later in this run by install_current_fig paper_fig2_joint.pdf (2d599deacca87a8a...), the label audit (note-figlabels-20261129)
+install_current_fig paper_fig2_joint.pdf                    9023625a876bd5ca6071fbc1f0b55de672f8a5b2609ff3e56a573f8e91d45fd5
+# layered (2026-11-28): overridden later in this run by install_current_fig q3_excess_projection.pdf (e5d16df91c12e27b...), q3 labelled in GeV/c (note-q3units-20261128)
+install_current_fig q3_excess_projection.pdf                c36d48dd624b3bf268cf7a19a50e0f5d4d67b74c6508f009956755dce3efb443
+
+# 2026-11-26 (C_e^infl, V_F option C, readings #1368; the director's request): the sixteen-cell headline and generator-
+# residual figures drawn from the V_F data product and readouts by input-only copies of their producers. Record:
+# note-vffigs-20261126/README.md (tools/run.sh; each unchanged producer on the OLD records reproduces the file installed
+# before byte for byte). fived16_genresidual.pdf was committed straight to figures/ on 2026-11-20 (note-genresid-20261120)
+# and had no install line; it has one now. Installed after every earlier line.
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-vffigs-20261126/figs"
+# layered (2026-11-29): overridden later in this run by install_current_fig fived16_headline.pdf (fe465d240d8a3fde...), the label audit (note-figlabels-20261129)
+install_current_fig fived16_headline.pdf                    7700c4d474b3857d4485699803cbe50c1c7b23483624c1b58072797f6035e297
+# layered (2026-11-29): overridden later in this run by install_current_fig fived16_genresidual.pdf (5acb1a61f9fc44ee...), the label audit (note-figlabels-20261129)
+install_current_fig fived16_genresidual.pdf                 4400bd70a3454b23d28e4b1c1f3885a60d2e48cdc6472f5722c5db59abb12b35
+
+# 2026-11-28 (the figure-consistency pass; Joseph's go via the director): TrueType fonts for the 2D figures drawn in the
+# paper fonts (restyle_2026_10.PRINT_FONT gains "pdf.fonttype": 42), the two tension figures at about 8 pt, and the
+# last two sans-serif figures (eavail marginal, negative-weight ratio) in the note's serif fonts. Presentation only:
+# every plotted array is equal to its unchanged recipe's. Also pins control_plots and mode_decomp_mec_eavail_central
+# as 430b42db2 installed them, which no line here did. Record: note-figfonts-20261128/README.md (recipes, checks).
+# MEFHC_5iter_xsec_paper_pt_slices.pdf: the readability pass's four-column figure (#1448, 3955936fd installed it as
+# 9f1004b7 with no line here, so this script put the three-column 846be3bd back), from that pass's own command
+# (tools/run_ptslices.sh), with TrueType fonts.
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figfonts-20261128/figs"
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pt.pdf (8f3c7445e7adcfb8...), Fig. 2 with covariance bars and the legend strip (note-fig2bars-20261129)
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            711e2e439f0ca8e753819ba3ee23436c7f7b4b8ad9a44606898b876d02df412f
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pz.pdf (bc2a3230b63b8e6f...), Fig. 2 with covariance bars, log p∥ and the legend strip (note-fig2bars-20261129)
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            44c6ee4e61a1455212dca13effea56578ffa4241c80abf17960d34ff9e4e0aac
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_pull_full.pdf (d8ad96d2621d8a33...), the label audit (note-figlabels-20261129)
+install_current_fig MEFHC_5iter_pull_full.pdf               2625646d5392a84830b51a4964c7dc0f89df17cd3c3ccc36c2da752e9faaf5a7
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (df8c59e9a22014fa...), the label audit (note-figlabels-20261129)
+install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf    c7c160407ba36202152d40b6171ad5f23b4fb65df33b3cf5621c88bfed4089ff
+# layered (2026-11-29): overridden later in this run by install_current_fig tension_spectrum.pdf (f608d7af36315ea0...), the label audit (note-figlabels-20261129)
+install_current_fig tension_spectrum.pdf                    dd195ec57b8038d972f5d3dff7530309cef2d4fa5e14fb7ef7b9322892debdc0
+# layered (2026-11-29): overridden later in this run by install_current_fig tension_chi2_map.pdf (deaca19311c74603...), the label audit (note-figlabels-20261129)
+install_current_fig tension_chi2_map.pdf                    7d4b3d24fee983bff0ef5236fb09d05784d6717adbd29b65678a16e267164d73
+# layered (2026-11-29): overridden later in this run by install_current_fig tension_mode_maps.pdf (bf118623cb17cfb8...), the label audit (note-figlabels-20261129)
+install_current_fig tension_mode_maps.pdf                   d302f68cda4acf2919c37f3a5f5055bcb5da030b64a420cd7360d76d77b00219
+# layered (2026-11-29): overridden later in this run by install_current_fig eavail_marginal_vs_paper_pull_full.pdf (785ae27d57d102d4...), the label audit (note-figlabels-20261129)
+install_current_fig eavail_marginal_vs_paper_pull_full.pdf  e0de179e4cfc4e057e640f22989c404fde50c1a13cb645a88ba0b8ca92acc199
+# layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (aacd20a242a83696...), the label audit (note-figlabels-20261129)
+install_current_fig negweight_ratio_2d.pdf                  32e9d2bd599e7200ccf0ae339918906f104b4fccd2743af92f23776b7e07c8c1
+# layered (2026-11-28): overridden later in this run by install_current_fig control_plots.pdf (3d575892ce065b1b...), q3 labelled in GeV/c (note-q3units-20261128)
+install_current_fig control_plots.pdf                       2c2ae1cc41b90f1d188039ed0d4312e0a37b0f712803dfb07023495a6c89cc1c
+# layered (2026-11-29): overridden later in this run by install_current_fig mode_decomp_mec_eavail_central.pdf (474e918bbdf8b6ab...), the label audit (note-figlabels-20261129)
+install_current_fig mode_decomp_mec_eavail_central.pdf      fd05d1f082cb215e2c5a7e16da271a5adc8c561f6d783dfe022f7b6c3eb3caaa
+# layered (2026-11-29): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (f2cba70af0f884db...), the label audit (note-figlabels-20261129)
+install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf    046b39db39f4de3a34027cf7d27d90a042a0bcd4054a01ca8017d951b1025653
+
+# 2026-11-28 (Fig. 5, fig:runperiod-steps): the redesign Joseph approved (Design R with the unanchored Codex session's
+# changes; colours: before unfolding reco_data black, after unfolding this_work red). Drawn from committed records only:
+# G4's runperiod_values.json, work_proxy.npz and fd_rpd.json (R1). Record: note-fig5-rfinal-20261128/README.md
+# (tools/run_fig5.sh, tools/make_fig5_rfinal.py, fig5_values.json, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/figs"
+install_current_fig runperiod_steps.pdf                    21ae56bb225d315cb14d0b06c00eda2c8115dc823ed664231793c15c70d7b4ad
+
+# 2026-11-28 (readability item 5, figure side; Joseph's go via the director): q3 is a momentum, so every printed q3 axis
+# reads GeV/c (W and E_avail stay in GeV). Each file is its installed recipe re-run with only the label changed
+# (make_control_plots.py, plot_control_corner.py, compose_q3_steps.py XLAB, text_fixes.tsv's q3 rows); every plotted
+# array is unchanged. Record: note-q3units-20261128/README.md (tools/run_q3.sh, tools/checks_q3.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q3units-20261128/figs"
+# layered (2026-11-29): overridden later in this run by install_current_fig control_plots.pdf (2f90b1a23b542609...), the label audit (note-figlabels-20261129)
+install_current_fig control_plots.pdf                     3d575892ce065b1b313ee801dfb1deaa74193ada9bd68bf34edfec050f9da9a1
+# layered (2026-11-29): overridden later in this run by install_current_fig q3_excess_projection.pdf (ca8bca9c520defe4...), the label audit (note-figlabels-20261129)
+install_current_fig q3_excess_projection.pdf              e5d16df91c12e27b6f5cb2a09f54079ee7017961629486038bae721d0265cecd
+# layered (2026-11-29): overridden later in this run by install_current_fig control_corner.pdf (8cf766e689be2bfd...), the label audit (note-figlabels-20261129)
+install_current_fig control_corner.pdf                    e12db8142596e49f58ed2be3c5d4a5ac272420805e5832a284355452c210a7e1
+# layered (2026-11-29): overridden later in this run by install_current_fig migration_resolution.pdf (63d7073a377e6e58...), the label audit (note-figlabels-20261129)
+install_current_fig migration_resolution.pdf              728d8cd70513a197fb0e80ffc1f508fe0eea22bcae25e3cd32ad5d68014c67e1
+
+# 2026-11-29 (the figure label audit, Joseph's picks via the director): product names (refined 3D, 4D purity-subtracted,
+# purity diagnostic), generator short names, GeV/$c$ with an italic c, inline units, the slices' y label without the
+# misleading 10^n multiplier, colour-bar labels that match their captions, minus signs and range dashes, Fig. 23's box in
+# the text's words. Each file is its installed recipe re-run from this tree; arm 0 (origin/main) reproduced every file
+# installed above, and every drawn array is equal between the arms. Record: note-figlabels-20261129/README.md
+# (tools/run_labels.sh, tools/checks_labels.py, runs/CHECKS.txt). fd_g_fig_modes.pdf is not here (its own job).
+# c2_corr_spectra.pdf had no install line before (committed straight to figures/); it has one now.
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/figs"
+# layered (2026-11-30): overridden later in this run by install_current_fig c2_corr_spectra.pdf (071c9efa4ddb41e9...), the legend without "published" (note-figpub-20261130)
+install_current_fig c2_corr_spectra.pdf                      c2320c58a74fac5df59bf2dba12d179e78c0541db446fe71047ebe7d1e0a3de7
+install_current_fig control_corner.pdf                       8cf766e689be2bfdaf157286947bc47d39896c9d3686c4bdc969bf233cfcad9d
+install_current_fig control_plots.pdf                        2f90b1a23b5426097223f730848c7adc6e3a65e2e2fbf2ca4728580d59ec1bb9
+install_current_fig eavail_marginal_vs_paper_pull_full.pdf   785ae27d57d102d4bd4e0646ade828f1256d63be19c690f735f52ba4cdfcae3c
+install_current_fig fived16_genresidual.pdf                  5acb1a61f9fc44ee694063ded79c0495486db99d9f707bb1c3166882e3f9f8d6
+install_current_fig fived16_headline.pdf                     fe465d240d8a3fde066f24afb1f2e027f73c2f3e88501932f6a381640486f9d6
+install_current_fig gbdt_bias_spread.pdf                     51505aad4ffb3f940ff0bde29b5b6cbfcd1c35cf477ac5f84b3722480800a75d
+install_current_fig gbdt_prior_response.pdf                  1c90e037035053e0dcaf12ff605d49898276f8a6a3231c485bda5a83af86432b
+install_current_fig generators_vs_unfolded_band_central.pdf  9f1f32cf6340875e189d55ac0927628ded5713b673a42783127436b6ab36679e
+install_current_fig MEFHC_5iter_pull_full.pdf                d8ad96d2621d8a3334f8f4f01568914200ba4cf739e2b3b088908ce9bc0fb623
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (2695647ace4f2d18...), the legend without "published" (note-figpub-20261130)
+install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     f2cba70af0f884db82c63561f066ff446449722c6b66de869eac814663329341
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (5ca16fdee4237a6b...), the legend without "published" (note-figpub-20261130)
+install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     df8c59e9a22014fae02724d9cadaeb92e47c81e004a7186ed391b0139ee8cf19
+install_current_fig migration_resolution.pdf                 63d7073a377e6e583f94885193f8c98e34f41cb46d3d091a6e0625a40b4bf205
+install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e
+# layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (612376f80a1a2de2...), the log-p_parallel redesign (note-fig12-logpz-20261129)
+install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
+install_current_fig paper_fig2_joint.pdf                     2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e
+install_current_fig paper_fig_bkg_residual.pdf               11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
+install_current_fig q3_excess_projection.pdf                 ca8bca9c520defe4f113f3d9dbd0d2372528969b445343973a879607fa51f7f7
+install_current_fig tension_chi2_map.pdf                     deaca19311c7460302e21cce7a8fa154f4a28135bd43e389e7988aac6a0817ab
+install_current_fig tension_mode_maps.pdf                    bf118623cb17cfb868cf14c1d60f830a2c28a65a61bccc1c908c068f3390711a
+install_current_fig tension_spectrum.pdf                     f608d7af36315ea0b5a35fb9c8723ac9f02afce9d6f25b2659b35f0c5186d4f9
+
+# 2026-11-29 (the label audit, its split-out Fig. 22 job; Joseph's picks via the director): fd_g_fig_modes.pdf, the
+# modes figure with the note's short generator names and U+2212, drawn locally through fd_gencmp_e's BOOT from the
+# committed V_F readouts. It had no install line (it was installed as the V_F chain committed it, 889e175b);
+# make_values_fived16.py FIGURES pins it. Record: fd/fig22-labels-20261129/README.md (tools/run_fig22.py, compare_fig22.py).
+NFR="$REPO/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fig22-labels-20261129/figures"
+install_current_fig fd_g_fig_modes.pdf                  6bd800cb0f34e8980edc3de7420442a9f39eb9cd51b0817f8e0605c64fdeb4cc
+
+# 2026-11-29 (fig:negweight-ratio; Joseph's design, via the director): a log p_parallel axis, p_T shown to 2.5 GeV/c (the
+# 2.5-4.5 row lies wholly below the purity floor), the cells the producer blanks drawn grey, and the most extreme bin
+# outlined in white with its value printed beneath the axes. The ratio mesh is unchanged. Record:
+# note-fig12-logpz-20261129/README.md (tools/run_fig12.sh, tools/checks_fig12.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig12-logpz-20261129/figs"
+install_current_fig negweight_ratio_2d.pdf                   612376f80a1a2de2a110b9fefedfee42c027459c361a8edb73fc38f3bbf1cf3f
+
+# 2026-11-29 (Fig. 2, fig:xsec; Joseph's option (A) with plain ratio panels, then option (ii), via the director): the
+# upper panels' bars are V(2D)'s projected sigma (this work) and the published TotalCovariance's (MINERvA), the two
+# series side by side; p∥ on a log axis with Fig. 19's range and ticks; codex-school2's sizing; no legend in the axes:
+# the legend is its own file, MEFHC_5iter_xsec_proj_legend.pdf, a 2x2 strip on a \textwidth page that the note sets at
+# width=\textwidth above the two panels. Every marker, step and ratio point is unchanged. Record:
+# note-fig2bars-20261129/README.md (tools/run_fig2.sh, tools/compose_fig2_r4.py, tools/checks_fig2.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/figs"
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pt.pdf (8d5a934f1a4c08da...), Fig. 2's labels without "published" (note-fig2labels-20261130)
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8f3c7445e7adcfb881c8dc4d8e69144f3e0c1d0eb164d058f81db5d85d07badd
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pz.pdf (89e0e56de465bb2d...), Fig. 2's labels without "published" (note-fig2labels-20261130)
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            bc2a3230b63b8e6f07ef81243fb2641a4321c7376e0f228268ab08113d16775a
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_legend.pdf (3147a8e996ff9946...), Fig. 2's labels without "published" (note-fig2labels-20261130)
+install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        81b874b65e3c98a8d710f0d01d64dc3d3e802e75c75133a4c3135b02faba37ce
+
+# 2026-11-30 (Joseph: Ref. [7] is no longer called "published", via rewrite-helper and the director): label-only redraws.
+# Fig. 4's legend reads "MINERvA statistical covariance"; Figs. 16 and 17's read "MINERvA (PRD 104, 092007)". Each file
+# is its installed recipe re-run from this tree; arm 0 (origin/main) reproduced the three files installed above, and every
+# drawn array is equal between the arms. Record: note-figpub-20261130/README.md (tools/run_pub.sh, tools/checks_pub.py,
+# runs/CHECKS-run3-600a5212-PASS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figpub-20261130/figs"
+install_current_fig c2_corr_spectra.pdf                      071c9efa4ddb41e90f10250eef0593970f5f2a2d36f0f3f7cc492ec8d8451ac5
+install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     2695647ace4f2d18d92956906a402892d1ac8fd2dacc48a915a0e289d476489d
+install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     5ca16fdee4237a6b038e09554b1eacb81f1d7e1131759919d902950a3642ea90
+
+# 2026-11-30 (Fig. 2, fig:xsec; Joseph, via rewrite-helper and the director: Ref. [7] is no longer called
+# "published"): labels only. The legend strip reads "MINERvA (PRD 104, 092007)" and "Tune v1 (PRD 104, 092007)";
+# the ratio panels' y label reads "This work / MINERvA". Every drawing operation, marker and page is unchanged, and
+# the strip keeps its \textwidth page, 2 columns and font. Record: note-fig2labels-20261130/README.md
+# (tools/run_fig2labels.sh, tools/compose_fig2_r5.py, tools/checks_fig2labels.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2labels-20261130/figs"
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8d5a934f1a4c08da8675801d36a40170d75e5d26b082120c09923eb21da17b49
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            89e0e56de465bb2d160c2772677da9c28f9c870bd9f37c0782900223766a571c
+install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c3d04d58dec30062de9067500f9d7cfc3ed9f070cd1b1
 
 echo
 echo "== paper-only vector crops =="

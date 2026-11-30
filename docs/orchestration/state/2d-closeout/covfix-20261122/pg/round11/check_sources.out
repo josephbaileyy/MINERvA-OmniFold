@@ -1,0 +1,100 @@
+tag 72cf8a119cc59d03763b11afad1a82c0974a06677bf1c154b7c2a90d9f1529c1 OK
+== 1. citations: the cited line holds the literal
+ok   GENIE_RECORD               Framework/Messenger/Messenger.cxx:62  new log4cpp::OstreamAppender("default", &cout)
+ok   GENIE_RECORD               Framework/Messenger/Messenger.cxx:63  gSystem->Getenv("GMSGLAYOUT")
+ok   GENIE_RECORD               Framework/Messenger/Messenger.cxx:68  appender->setLayout(new log4cpp::BasicLayout())
+ok   GENIE_RECORD               Framework/Messenger/Messenger.cxx:74  MSG.addAppender(appender)
+ok   GENIE_RECORD (SLOG)        Framework/Messenger/Messenger.h:86  << priority << "[s] <"
+ok   GENIE_RECORD (SLOG)        Framework/Messenger/Messenger.h:87  << __FUNCTION__ << " (" << __LINE__ << ")> : "
+ok   GENIE_RECORD (LOG)         Framework/Messenger/Messenger.h:98  << priority << "[n] <"
+ok   GENIE_RECORD (LOG)         Framework/Messenger/Messenger.h:99  << __FILE__ << "::" << __FUNCTION__ << " (" << __LINE__ << ")> : "
+ok   MESSENGER_LINES            Framework/Messenger/Messenger.cxx:170  string msgstream = utils::str::TrimSpaces(
+ok   MESSENGER_LINES            Framework/Messenger/Messenger.cxx:194  if ( p.find("DEBUG")  != string::npos ) return log4cpp::Priority::DEBUG;
+ok   check                      Framework/Utils/XSecSplineList.cxx:103  SLOG("XSecSplLst", pDEBUG)
+ok   check                      Framework/Utils/XSecSplineList.cxx:104  << "Checking for spline: " << key << " in tune: " << fCurrentTune;
+ok   found                      Framework/Utils/XSecSplineList.cxx:115  SLOG("XSecSplLst", pDEBUG)
+ok   found                      Framework/Utils/XSecSplineList.cxx:116  << "Spline found?...." << utils::print::BoolAsYNString(exists);
+ok   found (helper)             Framework/Utils/PrintUtils.cxx:108  string genie::utils::print::BoolAsYNString(bool b)
+ok   found (helper)             Framework/Utils/PrintUtils.cxx:110  if(b) return "YES";
+ok   found (helper)             Framework/Utils/PrintUtils.cxx:111  else  return "NO";
+ok   get                        Framework/Utils/XSecSplineList.cxx:135  SLOG("XSecSplLst", pDEBUG)
+ok   get                        Framework/Utils/XSecSplineList.cxx:136  << "Getting spline: " << key << " in tune: " << fCurrentTune;
+ok   key (helper)               Framework/Utils/XSecSplineList.cxx:541  string alg_name  = alg->Id().Name();
+ok   key (helper)               Framework/Utils/XSecSplineList.cxx:542  string param_set = alg->Id().Config();
+ok   key (helper)               Framework/Utils/XSecSplineList.cxx:543  string intkey    = interaction->AsString();
+ok   key (helper)               Framework/Utils/XSecSplineList.cxx:545  string key = alg_name + "/" + param_set + "/" + intkey;
+ok   key (helper)               Framework/Interaction/Interaction.cxx:265  interaction << "nu:"  << fInitialState->ProbePdg() << ";";
+ok   key (helper)               Framework/Interaction/Interaction.cxx:267  interaction << "tgt:" << tgt.Pdg() << ";";
+ok   key (helper)               Framework/Interaction/Interaction.cxx:270  interaction << "N:" << tgt.HitNucPdg() << ";";
+ok   key (helper)               Framework/Interaction/Interaction.cxx:273  interaction << "q:" << tgt.HitQrkPdg()
+ok   key (helper)               Framework/Interaction/Interaction.cxx:277  interaction << "proc:" << fProcInfo->InteractionTypeAsString()
+ok   key (helper)               Framework/Interaction/Interaction.cxx:278  << "," << fProcInfo->ScatteringTypeAsString()  << ";";
+ok   key (helper)               Framework/Interaction/InteractionType.h:59  case(kIntWeakCC)     : return "Weak[CC]";
+ok   key (helper)               Framework/Interaction/ScatteringType.h:68  case(kScUnknown) :                 return "Uknown to GENIE";
+ok   key (helper)               Framework/Interaction/ScatteringType.h:69  case(kScQuasiElastic) :            return "QES";
+ok   configure                  Framework/EventGen/GEVGDriver.cxx:150  mesg << "Configuring event generation driver for initial state: `"
+ok   configure                  Framework/EventGen/GEVGDriver.cxx:151  << init_state.AsString()
+ok   configure                  Framework/EventGen/GEVGDriver.cxx:155  LOG("GEVGDriver", pNOTICE)
+ok   configure                  Framework/EventGen/GEVGDriver.cxx:156  << utils::print::PrintFramedMesg(mesg.str(), 0, '*');
+ok   configure (helper)         Framework/Utils/PrintUtils.cxx:167  string frame(4+mesg.size(),f);
+ok   configure (helper)         Framework/Utils/PrintUtils.cxx:169  string framed_mesg = string("\n") +
+ok   configure (helper)         Framework/Utils/PrintUtils.cxx:171  string("  ") + mesg + string("  ") + string("\n") +
+ok   configure (helper)         Framework/Interaction/InitialState.cxx:420  init_state << "nu-pdg:"  << this->ProbePdg()  << ";";
+ok   configure (helper)         Framework/Interaction/InitialState.cxx:422  init_state << "tgt-pdg:" << this->Tgt().Pdg() << ";";
+ok   sum                        Framework/EventGen/GEVGDriver.cxx:378  LOG("GEVGDriver", pDEBUG) << "Computing the cross section sum";
+ok   compute                    Framework/EventGen/GEVGDriver.cxx:398  SLOG("GEVGDriver", pDEBUG)
+ok   compute                    Framework/EventGen/GEVGDriver.cxx:399  << "Compute cross section for interaction: \n" << code;
+ok   xsec                       Framework/EventGen/GEVGDriver.cxx:419  LOG("GEVGDriver", pDEBUG)
+ok   xsec                       Framework/EventGen/GEVGDriver.cxx:420  << "\nInteraction   = " << code
+ok   xsec                       Framework/EventGen/GEVGDriver.cxx:421  << "\nCross Section "
+ok   xsec                       Framework/EventGen/GEVGDriver.cxx:422  << (fUseSplines ? "*interpolated*" : "*computed*")
+ok   xsec                       Framework/EventGen/GEVGDriver.cxx:423  << " = " << (xsec/units::cm2) << " cm2";
+ok   sumxsec                    Framework/EventGen/GEVGDriver.cxx:429  LOG("GEVGDriver", pINFO)
+ok   sumxsec                    Framework/EventGen/GEVGDriver.cxx:430  << "SumXSec("
+ok   sumxsec                    Framework/EventGen/GEVGDriver.cxx:433  << "E = " << nup4.Energy() << " GeV)"
+ok   sumxsec                    Framework/EventGen/GEVGDriver.cxx:434  << (fUseSplines ? "*interpolated*" : "*computed*")
+ok   sumxsec                    Framework/EventGen/GEVGDriver.cxx:435  << " = " << (xsec_sum/units::cm2) << " cm2";
+ok   create                     Framework/EventGen/GEVGDriver.cxx:449  LOG("GEVGDriver", pINFO)
+ok   create                     Framework/EventGen/GEVGDriver.cxx:450  << "Creating spline (sum-xsec = f(" << ((inlogE) ? "logE" : "E")
+ok   create                     Framework/EventGen/GEVGDriver.cxx:451  << ") in E = [" << Emin << ", " << Emax << "] using " << nk << " knots";
+ok   create (caller)            Framework/EventGen/GMCJDriver.cxx:467  fXSecSplineNbins    = 100;
+ok   create (caller)            Framework/EventGen/GMCJDriver.cxx:661  evgdriver->CreateXSecSumSpline(fXSecSplineNbins,min,max,true);
+ok   marker coverage-unloaded   Framework/EventGen/GEVGDriver.cxx:454  You haven't loaded any splines
+ok   marker coverage-revert     Framework/EventGen/GEVGDriver.cxx:570  Reverting back to not using splines
+ok   marker coverage-path       Framework/EventGen/GEVGDriver.cxx:646  "Need xsec spline for "
+ok   marker coverage-path       Framework/EventGen/GEVGDriver.cxx:652  The spline wasn't loaded at initialization
+ok   marker coverage-path       Framework/EventGen/GEVGDriver.cxx:656  "Spline was found"
+ok   marker coverage-tune       Framework/Utils/XSecSplineList.cxx:99  "Spline requested while CurrentTune not set"
+ok   marker coverage-tune       Framework/Utils/XSecSplineList.cxx:110  "No splines for tune "
+ok   marker coverage-tune       Framework/Utils/XSecSplineList.cxx:131  "Spline requested while CurrentTune not set"
+ok   marker coverage-tune       Framework/Utils/XSecSplineList.cxx:142  "No splines for tune "
+ok   marker coverage-missing    Framework/Utils/XSecSplineList.cxx:150  "Couldn't find spline: "
+ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.h:64  SetDefaultFilename    (string filename_prefix="gntp");
+ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.cxx:141  fnstr << filename_prefix  << "."
+ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.cxx:142  << fRunNu << "."
+ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpWriter.cxx:143  << NtpMCFormat::FilenameTag(fNtpFormat)
+ok   ROLE_OUTPUTS gntp          Framework/Ntuple/NtpMCFormat.h:60  return "ghep";
+== 2. each type's record, built from the tag's source pieces, read by pg_verify's kind()
+ok   check    Framework/Utils/XSecSplineList.cxx:103-104 XSecSplLst DEBUG SplineExists [a key and the tune] -> check 'Checking for spline: genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES; in tune: G21_11a_00_000'
+ok   damaged  Framework/Utils/XSecSplineList.cxx:103-104 XSecSplLst DEBUG SplineExists [a key holding ScatteringType's 'Uknown to GENIE' (ScatteringType.h:68)] -> damaged 'Checking for spline: genie::X/Default/nu:14;tgt:1;proc:Weak[CC],Uknown to GENIE; in tune: G21_11a_00_000'
+ok   found    Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [YES] -> found 'Spline found?....YES'
+ok   found    Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [NO] -> found 'Spline found?....NO'
+ok   damaged  Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [Y, which BoolAsYNString never returns (B3 run 5)] -> damaged 'Spline found?....Y'
+ok   damaged  Framework/Utils/XSecSplineList.cxx:115-116 XSecSplLst DEBUG SplineExists [N, which BoolAsYNString never returns (B3 run 5)] -> damaged 'Spline found?....N'
+ok   get      Framework/Utils/XSecSplineList.cxx:135-136 XSecSplLst DEBUG GetSpline [a key and the tune] -> get 'Getting spline: genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES; in tune: G21_11a_00_000'
+ok   sum      Framework/EventGen/GEVGDriver.cxx:378-378 GEVGDriver DEBUG XSecSum -> sum 'Computing the cross section sum'
+ok   compute  Framework/EventGen/GEVGDriver.cxx:398-399 GEVGDriver DEBUG XSecSum [an interaction code] -> compute 'Compute cross section for interaction: \nnu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;'
+ok   xsec     Framework/EventGen/GEVGDriver.cxx:419-423 GEVGDriver DEBUG XSecSum [interpolated] -> xsec '\nInteraction   = nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;\nCross Section *interpolated* = 2.03013e-42 cm2'
+ok   xsec     Framework/EventGen/GEVGDriver.cxx:419-423 GEVGDriver DEBUG XSecSum [computed, the ternary's other branch (the coverage-computed marker's, not kind()'s, to refuse)] -> xsec '\nInteraction   = nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;\nCross Section *computed* = 2.03013e-42 cm2'
+ok   sumxsec  Framework/EventGen/GEVGDriver.cxx:429-435 GEVGDriver INFO XSecSum [interpolated] -> sumxsec 'SumXSec(nu_mu+H1->X, E = 0.01 GeV)*interpolated* = 2.04525e-42 cm2'
+ok   create   Framework/EventGen/GEVGDriver.cxx:449-451 GEVGDriver INFO CreateXSecSumSpline [logE, as GMCJDriver.cxx:661 calls it (inlogE true)] -> create 'Creating spline (sum-xsec = f(logE) in E = [0.01, 110] using 100 knots'
+ok   damaged  Framework/EventGen/GEVGDriver.cxx:449-451 GEVGDriver INFO CreateXSecSumSpline [E, the ternary's other branch (inlogE false)] -> damaged 'Creating spline (sum-xsec = f(E) in E = [0.01, 110] using 100 knots'
+ok   damaged  Framework/EventGen/GEVGDriver.cxx:449-451 GEVGDriver INFO CreateXSecSumSpline [round 12's pattern text, two ')' (B3 run 7's STOP)] -> damaged 'Creating spline (sum-xsec = f(logE)) in E = [0.01, 110] using 100 knots'
+ok   configure Framework/EventGen/GEVGDriver.cxx:150-156, Framework/Utils/PrintUtils.cxx:167-172, Framework/Interaction/InitialState.cxx:420,422 -> ('configure', ('14', '1000010010'))
+== 3. real bytes already committed
+ok   GENIE_RECORD matches 39 of b3-run4-diag3.out's 39 real records (gspl2root, B3 run 4; timestamps masked by the diagnostic, restored as digits)
+     of them, coverage record types: 0 (gspl2root logs none: no real coverage record is committed)
+ok   parse_trace decodes all 106 uncut, complete real strace lines of b3-run3-diag2.out (105 events, 0 problems; 0 lines cut at 400 by the diagnostic and 1 unfinished calls without their resumption left out)
+ok   kind() re-reads b3-run5-kept.out's 77526 real records (body sha256 12a0e97d): 0 differ from their kept type; {'check': 15559, 'compute': 15300, 'configure': 2, 'found': 15559, 'get': 15406, 'sum': 200, 'sumxsec': 200, 'xsec': 15300}; CreateXSecSumSpline records []
+ok   kind() re-reads b3-run7-kept.out's 78523 real records (body sha256 f9a80e7c): 0 differ from their kept type; {'check': 15559, 'compute': 15300, 'configure': 2, 'create': 2, 'damaged': 995, 'found': 15559, 'get': 15406, 'sum': 200, 'sumxsec': 200, 'xsec': 15300}; CreateXSecSumSpline records [('create', ('100',)), ('create', ('100',))]
+pass

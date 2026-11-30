@@ -1,0 +1,24 @@
+# python3 -m unittest tests/test_fd_g_figures.py (figenv/rootmpl3108), on tests c5b072b0
+Ran 47 tests in 29.283s
+
+OK
+
+# first run, on tests 832955da (2 test-side failures, fixed in c5b072b0)
+FAIL: test_k7_labels (tests.test_fd_g_figures.Controls.test_k7_labels)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<branch-wt>/nd-unfolding/tests/test_fd_g_figures.py", line 1030, in test_k7_labels
+    self.refuses("K7", "modes:genie_cv:label names genie_cv as Stage G's label does", figures=("modes",))
+  File "<branch-wt>/nd-unfolding/tests/test_fd_g_figures.py", line 541, in refuses
+    self.assertIn(clause, msg)
+--
+FAIL: test_modes_against_the_keys (tests.test_fd_g_figures.EndToEnd.test_modes_against_the_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<branch-wt>/nd-unfolding/tests/test_fd_g_figures.py", line 379, in test_modes_against_the_keys
+    self.assertLessEqual(abs(b[1] - z), 0.005 + 1e-9)
+AssertionError: 14.062298376926847 not less than or equal to 0.0050000010000000004
+
+Ran 47 tests in 30.427s
+
+FAILED (failures=2)

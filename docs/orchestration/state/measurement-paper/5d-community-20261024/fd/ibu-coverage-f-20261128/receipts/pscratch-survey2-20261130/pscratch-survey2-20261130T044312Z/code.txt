@@ -1,0 +1,1 @@
+survey 3cb893c04beee15de2fb8132831cbe0b85fa9de716f0800c2855582f5b8733cd wrapper 2c8df5ba487cc8400f834d5edc93178e6d3514dd528cfd0431893b38065c8be6 depth 4 expand_gib 100 roots /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding

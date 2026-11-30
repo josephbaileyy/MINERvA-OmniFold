@@ -46,8 +46,10 @@ READOUTS = {  # name: (path, sha256 as the OUTCOME record states it)
                 "fe5263e904f65892ce26b75fb279441230713c38675c2a3615c59d561c4f5ce1"),
     "g18old": (f"{FD}/receipts-cov2d/readout/G18/score_G18.json",
                "849766942b3ecd9e6e72fd5db9d1a59815796b3f917875f8d0122b0c639088ec"),
-    "vr": (f"{ST}/valid-region-20261107/receipts/read/readout.json",
-           "91bb604e3a62e2654e611750830e225061e5c0b0255b12455a23ac9be4eec84c"),
+    # C_e^infl (V_F, readings #1368 81e8fe14): the valid-region readout's V_F copy (fd_vf_p2.py p2). Before:
+    # f"{ST}/valid-region-20261107/receipts/read/readout.json", 91bb604e3a62e2654e611750830e225061e5c0b0255b12455a23ac9be4eec84c
+    "vr": (f"{FD}/with-vf/p2/vatlas.vf.json",
+           "380682e69408b51b8299cb473254b7a5f3ae73113aa31797d02b85a41a80472a"),
     "pp": (f"{ST}/per-period-benchmark-20261106/receipts/read/readout.json",
            "4872df322a4e2e49ef009c4fa7eb78f273b8bea75a8a97855fd57451d229dca1"),
     "p1": (f"{FD}/receipts-1b/precheck-fd/p4/records/p4/readout.json",
@@ -57,6 +59,10 @@ READOUTS = {  # name: (path, sha256 as the OUTCOME record states it)
     # I2's readout, as its receipt's SHA256SUMS pins it (fd/receipts-1b/inv/i2/SHA256SUMS)
     "i2": (f"{FD}/receipts-1b/inv/i2/i2.json",
            "a9d3dc9c0e331eb635d6598c03b5bf95f6931f88c0cf0a43a1e73e2df9135bdb"),
+    # IBUB matched comparison (#1460 e2f68194; its README's sha256 for mse_ibub.json): sec. 3.2's IBU/OmniFold sentence
+    # (Joseph 2026-11-28, via the director)
+    "ibumse": (f"{FD}/receipts-ibub/xreview-mse-20261128/mse_ibub.json",
+               "00fc379c271685a63fce14f62a41dd12abb2964a04252a9fcf10480c3b02599b"),
 }
 REC = {
     "methods": f"{OR}/DECISION-20261106-joseph-methods-study-and-archive.md",
@@ -261,6 +267,18 @@ def build(R):
         expect(x["precision"]["n_unresolved"] == 0 and all(c["agree"] for c in x["precision"]["truncated_counts"].values()),
                f"t2a {t} precision")
     V["t2a-r1"], V["t2a-r2"] = "73", "139"
+    # --- IBUB matched comparison (mse_ibub.json): "a median per-bin spread up to about X% larger than OmniFold's and a
+    # median mean squared error up to about Y% larger, while its median absolute bias is somewhat smaller", at K = 5, 10
+    m = R["ibumse"]
+    sd = [m[t]["headline"][f"IBU{k}/OF"]["med_sd_ratio"] for t in ("G18", "AR23") for k in (5, 10)]
+    mse = [m[t]["headline"][f"IBU{k}/OF"]["med_mse_ratio"] for t in ("G18", "AR23") for k in (5, 10)]
+    expect(all(1 < r <= 1.055 for r in sd), f"ibumse: a median SD ratio outside (1, 1.055]: {sd}")
+    expect(all(1 < r <= 1.105 for r in mse), f"ibumse: a median MSE ratio outside (1, 1.105]: {mse}")
+    expect(all(m[t]["headline"][f"IBU{k}"]["med_abs_bias_pct"] < m[t]["headline"]["OF"]["med_abs_bias_pct"]
+               for t in ("G18", "AR23") for k in (5, 10)), "ibumse: IBU's median |bias| is not below OmniFold's")
+    expect(all(m[t]["n_toys"] == 300 and m[t]["n_cells"] == 205 for t in ("G18", "AR23")), "ibumse: toys or cells")
+    V["ibumse-sd-pct"] = str(round(100 * (max(sd) - 1)))
+    V["ibumse-mse-pct"] = str(round(100 * (max(mse) - 1)))
     if A:
         sys.exit("FAIL: a record no longer says what the prose states: " + "; ".join(A))
     return V

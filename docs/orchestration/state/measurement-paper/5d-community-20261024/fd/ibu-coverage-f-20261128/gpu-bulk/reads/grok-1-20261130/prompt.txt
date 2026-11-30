@@ -1,0 +1,38 @@
+You are an independent reviewer of a launch driver and the job builder it uses. RULES: read ONLY files inside the
+current working directory tree; never open, list or search any path outside it (no absolute paths, no ..); do not
+compute anything on data (there is none); do not edit or write files; do not run the code or the tests.
+
+Context. ibu-coverage-f/ is a BOUND package (already reviewed; do not re-review it except where gpu-bulk/ uses it):
+its CPU pilot runs one unit per Slurm lane on Perlmutter CPU nodes (account m3246, -C cpu) and writes
+<unit>.npz (keys ks, xsec, meta) and <unit>.done. gpu-bulk/ adds, without changing any bound byte, a REPRODUCTION
+TEST on a Perlmutter GPU node (account m3246_g, -C gpu, --gpus-per-node=4, 1 node, 30 min) of ONE unit,
+central_G18, whose decoded science contents must equal the CPU pilot's bit for bit before any bulk work may move
+to GPU nodes. The rules are IBUCOV-F-DECLARATION.md section 15, Amendment 5; gpu-bulk/README.md describes the
+package. File bytes are NOT compared (npz meta holds job and seconds); the comparison is on decoded arrays and the
+science meta fields; job, seconds and env are excluded but recorded. A GPU node has 256 GB and 64 cores, so at most
+2 lanes. The GPU charge cap is 100 GPU node-h; the GPU node's billing value must be READ from the repro job's sacct
+AllocTRES, never assumed. The driver runs under macOS /bin/bash 3.2; remote commands run through
+/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c. It must FAIL CLOSED everywhere.
+
+Check, citing file:line for every claim:
+1. ibucovf_gpu.py sbatch_gpu/_swap/_with_python: is the GPU script exactly the bound jobs.sbatch output with only the
+   account, constraint and GPU request changed (and IBUCOVF_PYTHON exported)? Can a swap silently not happen, or
+   happen in the wrong place? Is the lane cap (2) and lanes_allowed_gpu at 256 GB correct and enforced?
+2. compare(): can two runs whose science contents differ in any way be reported identical (dtype, shape, bytes,
+   NaN payloads, extra/missing npz keys or meta fields, a science field that is excluded by mistake, .done verdicts,
+   the unit)? Is the SCIENCE/EXCLUDED split complete against what ibucov_f_unit.py actually writes into meta? Any
+   pickle or object-array path? Can it false-refuse on a correct reproduction?
+3. per_node_billing() and gate_gpu(): can a malformed, multi-row or zero billing value pass? Is every logged and
+   unlogged GPU-family job counted, pending jobs at their limit, finished jobs at their elapsed, plus the next job?
+4. The driver (template + rendered): every gate for estimate, repro and fetch-repro: pins (ibucovf_gpu.py, decide,
+   jobs, remote, config), cert, clean checkout at M, the bound fence, the first-GPU-job rule, the deploy check,
+   sbatch --test-only, out-gpurepro must not exist and the CPU pilot's out/ is never touched, set -C script write,
+   sbatch reply parse, log append, the 8-field sacct check (COMPLETED, 0:0, regular, m3246_g), billing, the bound
+   remote fetch with O_NOATIME, node and fetch digests, compare exit. Is each fail-closed? Any pipe whose status
+   gates a write? Nested quoting under the env -i wrapper? bash 3.2 issues? Anything written outside the namespace?
+5. Does Amendment 5 match what the code does (cap, billing, repro unit, comparison rule, what happens on a
+   difference)?
+6. Is running this numpy/CPU unit on a GPU node a meaningful reproduction test, and is anything in the setup (env,
+   threads, the Python used, BLAS) likely to make an honest reproduction differ or a wrong one agree?
+7. Test and mutant gaps (test_ibucovf_gpu.py, mutants_ibucovf_gpu.py).
+Report BLOCKER / MAJOR / MINOR with concrete fixes, then a short "what holds" list. Be concise.

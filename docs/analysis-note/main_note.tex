@@ -3,6 +3,7 @@
 \input{preamble}
 % Table 1 (tab:result-status, sec_execsummary.tex) is an xltabular with ragged-right X columns, so that it breaks across pages instead of running past the bottom margin (director, 2026-11-13; layout only). Loaded here, not in preamble.tex, so the other targets that share the preamble are unchanged.
 \usepackage{xltabular}
+\usepackage{placeins}
 \usepackage{ragged2e}
 \NOTEtrue
 \input{values}
@@ -10,6 +11,12 @@
 \input{values_fived16}
 \input{values_landed}
 \input{estimator_names}
+\renewcommand{\resFiveAxis}{fine-grid purity diagnostic}
+\renewcommand{\resSixteen}{sixteen-cell cross section}
+\newcommand{\resJoint}{coarse-grid generator tests}
+\newcommand{\ResFiveAxis}{Fine-grid purity diagnostic}
+\newcommand{\ResSixteen}{Sixteen-cell cross section}
+\newcommand{\ResJoint}{Coarse-grid generator tests}
 \addbibresource{publication.bib}
 
 \usepackage{hyperref}
@@ -28,8 +35,7 @@
 % \title{Unbinned OmniFold measurement of the MINERvA ME FHC\\ CC-inclusive double-differential cross section\\ $d^{2}\sigma/(d\pT\,d\pPar)$ and its higher-dimensional extensions\\[4pt]
 % \large MINERvA analysis note --- DRAFT}
 
-\title{\textbf{Analysis Note:}\\
-Unbinned OmniFold analysis of MINERvA charged-current inclusive data}
+\title{An AI-Ready Multidimensional Measurement of Charged-Current Neutrino–Nucleus Scattering with MINERvA Open Data}
 
 \author[1]{Joseph Bailey\thanks{\url{josephrb@stanford.edu}}} \author[2]{Benjamin Nachman\thanks{\url{nachman@stanford.edu}}} \affil[1]{Department of Physics, Stanford University} \affil[2]{Department of Particle Physics and Astrophysics, Stanford University and SLAC National Laboratory}
 
@@ -46,7 +52,23 @@ Unbinned OmniFold analysis of MINERvA charged-current inclusive data}
 \maketitle
 
 \begin{abstract}
-We apply unbinned OmniFold to MINERvA's public medium-energy neutrino data to measure the flux-averaged inclusive charged-current $\nu_\mu$ cross section on hydrocarbon in five observables: muon transverse and longitudinal momentum, available hadronic energy, three-momentum transfer, and hadronic invariant mass. The mean neutrino energy is about $6\,\mathrm{GeV}$. We benchmark the two-dimensional central values against MINERvA's published muon cross section. The integral agrees within about $1\%$, with a correlated shape difference of undetermined origin. The higher-dimensional central values preserve the normalization and agree with the lower-dimensional results in the tested projections. We report the five-observable cross section in sixteen cells for comparison with generator predictions. In pseudo-experiments at held-out simulation tunes, the reported uncertainties do not yet cover in either two or five dimensions. We identify the bias and stability limits that would need to be resolved before the results are used to tune or constrain models.
+%Old:
+%We measure medium-energy charged-current neutrino--nucleus cross section in multiple dimensions using the unbinned machine-learning method OmniFold. We first reproduce the published double-differential cross section in muon transverse and longitudinal momentum with an independent unfolding method, recovering both the spectrum and the uncertainty budget. We then perform \emph{unbinned} simultaneous three-, four-, and five-observable unfolds of MINERvA data by adding available energy ($\Eavail$), three-momentum transfer ($q_{3}$), and hadronic invariant mass ($W$); each reproduces its lower-dimensional predecessor under marginalization. Binned MINERvA multi-differential measurements, up to triple-differential, exist already; the methodological feature here is the unbinned, simultaneously-unfolded formulation. These unfolds recover the established MINERvA deficit of low-momentum-transfer multinucleon interactions and localize a residual high-$\Eavail$ excess to the deep-inelastic region, where all four tested generators underpredict the data. A recoil-only point-cloud transformer provides a low-level-representation cross-check, and a scalar study examines the effect of removing the truth-level muon kinematic cuts.
+
+%New:
+We measure medium-energy charged-current neutrino--nucleus cross section in
+multiple dimensions using the unbinned machine-learning method OmniFold applied to Open Data from MINERvA.  The  measurement is differential in the muon transverse and longitudinal momentum as well as the available energy ($\Eavail$), three-momentum transfer ($q_{3}$),
+and hadronic invariant mass ($W$).  As part of our validation, we marginalize over the hadronic observables to reproduce MINERvA's published muon-only two-dimensional cross section to about $1\%$ across the full phase space.  We recover the established
+MINERvA deficit of low-momentum-transfer multinucleon interactions and localize
+a residual high-$\Eavail$ excess to the deep-inelastic region, where all four
+tested Monte Carlo generators underpredict the data.  In addition to presenting the five-dimensional cross-section in a discrete set of phase-space voxels, we also release the full unbinned data and accompanying software.
+
+
+%What was there before:
+%Using unbinned OmniFold on MINERvA's Open Data at a mean neutrino energy of about $6\,\mathrm{GeV}$, we report the flux-averaged inclusive charged-current $\nu_\mu$ cross section on hydrocarbon, first in muon transverse and longitudinal momentum and then in sixteen cells that add available hadronic energy, three-momentum transfer, and a hadronic mass computed from the lepton kinematics. The muon-only cross section agrees with MINERvA's published integral to about $1\%$, with a correlated shape difference of undetermined origin. Summed over the hadronic observables, the sixteen cells agree with the muon-only result within $\fpeval{round(abs(\fvval{cr-QC-dpct}),1)}\%$ in each of four muon-momentum regions. All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by less than the reported uncertainty. We also release the per-event weights, which give central values but not uncertainties in other binnings. At two held-out generator tunes, per-bin tests flag few bins, and the sixteen cells' mean offsets are within their reported uncertainties. Joint regions from the test covariances, which differ from the reported ones, contain the truth in none of \lrval{cov2d-ntoys} pseudo-experiments at either tune for the muon-only result and in \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} for the sixteen cells. These tests also show that unbinned unfolding remains bound by the information limits of the measured inputs.
+
+%Abstract on GitHub main at merge time (main 1a2e8a5a, version C), kept for reference:
+%Using unbinned OmniFold on MINERvA's public data at a mean neutrino energy of about $6\,\mathrm{GeV}$, we report the flux-averaged inclusive charged-current $\nu_\mu$ cross section on hydrocarbon, first in muon transverse and longitudinal momentum and then in sixteen cells that add available hadronic energy, three-momentum transfer, and a hadronic mass computed from the lepton kinematics. The muon-only cross section agrees with MINERvA's published integral to about $1\%$, with a correlated shape difference of undetermined origin. Summed over the hadronic observables, the sixteen cells agree with the muon-only result within $\fpeval{round(abs(\fvval{cr-QC-dpct}),1)}\%$ in each of four muon-momentum regions. All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by less than the reported uncertainty. We also release the per-event weights, which give central values but not uncertainties in other binnings. At two held-out generator tunes, the uncertainties pass bin by bin: per-bin coverage falls short in only \lrval{cov2d-g18-nflagged} or \lrval{cov2d-ar23-nflagged} of the \lrval{q-ncells} muon bins, and the sixteen cells' mean biases lie within their reported uncertainties. Jointly, they fail. Regions built with test-specific covariances contain the truth in none of \lrval{cov2d-ntoys} pseudo-experiments for the muon-only result and in only \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} for the sixteen cells. These tests also show that unbinned unfolding remains bound by the information limits of the measured inputs.
 \end{abstract}
 
 \clearpage
@@ -60,6 +82,7 @@ We apply unbinned OmniFold to MINERvA's public medium-energy neutrino data to me
 \input{part2_method}
 \input{part3_reproduction}
 \input{part4_fivedim}
+\FloatBarrier
 \input{part5_validation}
 \input{part6_validity}
 
@@ -83,6 +106,7 @@ targeting correlations among the reconstructed hadronic observables.
 % asks (https://journals.aps.org/authors/appropriate-use-ai-tools, fetched 2026-11-21: "under the heading 'AI Use
 % Disclosure' below the Conflicts of Interest statement"); its wording is unchanged except the figure sentence.
 \section*{AI Use Disclosure}
+\phantomsection\label{sec:ai-use-disclosure}
 % Aligned with the article's statement (main_paper.tex acknowledgments), 2026-10-11.
 % 2026-10-21: the article now gives a condensed statement and points here; this is the full statement, with the
 % tool versions. Do not shorten it to match the article.
@@ -94,15 +118,22 @@ targeting correlations among the reconstructed hadronic observables.
 % DECISION-20261121c-joseph-ai-disclosure-model-list.md; table state/ai-disclosure-reconciliation-20261121/). GPT-5.5 and
 % Gemini 3.1 Pro removed (no record of use); Fable 5.2, Opus 4.6 (Thinking) through Antigravity, GPT-5.3-codex, GPT-5.4,
 % GPT-5.6 Terra and the tools' auxiliary models added.
+% 2026-11-27: Gemini 4 Hydrogen (gemini-4-hydrogen-high and -xhigh, used through Antigravity since 2026-11-24) added at
+% Joseph's direction ("keep all the models in there").
+% 2026-11-28 (Joseph, via rewrite-helper and the director): GPT-6.2 Astra added (gpt-6.2-astra, Codex transcripts from
+% 2026-11-24, first ~/.codex-school/sessions/2026/11/24/rollout-2026-11-24T07-27-31-01a20e2b-*.jsonl). Gemini 3.1 Pro
+% added back ("Gemini 3.1 Pro (High)", RUNS.tsv:5, requested 2026-07-16): "lets add gemini 3.1 pro (high) because we
+% used agy and I'm not sure what other model it could've been at that time". This supersedes DECISION-20261121c item 1
+% for Gemini 3.1 Pro (the director's decision record).
 The analysis code, statistical procedures, computing campaigns, independent recomputations and reviews, figures, and
 manuscript drafts were produced with substantial assistance from AI language-model tools: Anthropic Claude (Opus 4.7,
-4.8, 5 and 5.5; Fable 5, 5.1 and 5.2; Sonnet 5.5) through the Claude Code agent; OpenAI GPT models (GPT-5.3-codex,
-GPT-5.4, GPT-5.6 Sol, Luna and Terra, GPT-6 Astra, GPT-6 Sol, GPT-6.1 Sol and GPT-6.2 Sol) through the OpenAI Codex
-agent; Google Gemini 3.8 Flash and Anthropic Claude Opus 4.6 (Thinking) through the Antigravity agent; xAI Grok 4.7;
+4.8, 5, and 5.5; Fable 5, 5.1, and 5.2; Sonnet 5.5) through the Claude Code agent; OpenAI GPT models (GPT-5.3-codex,
+GPT-5.4, GPT-5.6 Sol, Luna, and Terra, GPT-6 Astra, GPT-6 Sol, GPT-6.1 Sol, GPT-6.2 Astra, and GPT-6.2 Sol) through the OpenAI Codex
+agent; Google Gemini 3.1 Pro, Google Gemini 3.8 Flash, Google Gemini 4 Hydrogen, and Anthropic Claude Opus 4.6 (Thinking) through the Antigravity agent; xAI Grok 4.7;
 and auxiliary models that these tools invoke themselves (Claude Haiku 4.5 and 5.5, Gemini 3.5 Flash Lite, and the
 Codex automatic review model, whose underlying model is not recorded). The first author set the scientific questions and approved
-the claims and their final wording. Each study was specified in writing before its results were read, unless it is labeled
-descriptive. Routine operational decisions (reviewing code and job packages, approving computing jobs within budgets
+the estimator, the uncertainty construction, the reported claims, and their final wording. Each study was specified in writing before its results were read, unless it is labeled
+descriptive. A result is labeled descriptive when its criterion was not fixed before its results were read, or when its statistic cannot be calibrated. In either case it supports no statistical decision (Table~\ref{tab:validation-inventory}). Routine operational decisions (reviewing code and job packages, approving computing jobs within budgets
 the authors set, and merging records) were delegated to a coordinating AI agent under written rules, and each
 decision is recorded in the analysis repository. Results were accepted only after verification against committed
 evidence: criteria specified in advance, independent recomputation by separately written code (for example, the

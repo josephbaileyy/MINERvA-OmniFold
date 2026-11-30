@@ -1,0 +1,7 @@
+command: ~/.grok/bin/grok -m grok-4.7 --reasoning-effort high --sandbox read-only --cwd /Users/josephbailey/grok-a3r16-read-20261128 --prompt-file prompt.txt --no-subagents --output-format plain --disallowed-tools Write </dev/null > report.txt 2> stderr.txt
+2026-11-28T18:43:31Z
+rc=0
+2026-11-28T19:14:05Z
+probe: tiny prompt first (probe.txt), rc 0, out READY; probe stderr: --disallowed-tools Edit/MultiEdit/NotebookEdit name no tool in grok 1.0.92, so only Write is disallowed
+tree read: a fresh dir holding ONLY git archive 1339addf39f6ec0c954a5e910c95ff62bdb46d85 of this package dir (15 files, the declaration included); the prompt quotes the producer's lines 147,148,150,151 and load_fn, so nothing outside the dir is needed
+stderr: 0 bytes; no 'sandbox could not be applied' line

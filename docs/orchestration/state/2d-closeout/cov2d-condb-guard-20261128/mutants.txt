@@ -1,0 +1,84 @@
+# python3 mutate_cov2d_condb_guard.py
+# run: 2026-11-30T20:08:36Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 6318606d6882fe8752756a0624f18286ae11ee48e98a9e3f2e7fb714b698bc28  cov2d_condb_guard.sh
+# sha256 6c6b6035d918449ecc1c003c4160df5ea8f5d9b61535daad5186b013f04efdc6  test_cov2d_condb_guard.sh
+# sha256 1d848d6fe8b17e268fa406a2716b784e4152107e82e0cfbfbd5dfba076e83fab  mutate_cov2d_condb_guard.py
+KILLED drop family rdx
+KILLED drop family geanttw
+KILLED drop family oofvc
+KILLED drop family ptmc
+KILLED drop family precharge
+KILLED drop family ibuchi
+KILLED drop family covfix
+KILLED drop family center2d
+KILLED drop family ibucovf
+KILLED family needs trailing _
+KILLED unanchored family
+KILLED case-sensitive match
+KILLED match State not JobName
+KILLED drop NF check
+KILLED drop jobid check
+KILLED loose jobid
+KILLED drop stderr merge
+KILLED add COMPLETING terminal
+KILLED add RUNNING terminal
+KILLED add PENDING terminal
+KILLED drop TIMEOUT terminal
+KILLED state not first word
+KILLED blank line not skipped
+KILLED ignore sacct rc
+KILLED ignore awk rc
+KILLED refusal exits 0
+KILLED ignore date rc
+KILLED no date regex
+KILLED ignore id rc
+KILLED no empty user check
+KILLED 1 day window
+KILLED 60 day window
+KILLED 15 day window
+KILLED no -E
+KILLED no -u
+KILLED no self delete
+KILLED drop -ef check
+KILLED drop /dev/shm prefix check
+KILLED drop .. rule
+KILLED delete any $1
+KILLED not-removed message dropped
+KILLED cleanup changes exit code
+KILLED exempt by name only (any JobID)
+KILLED exempt by JobID only (any name)
+KILLED empty-JobID rows admitted
+KILLED numeric JobID compare
+KILLED JobID prefix match
+KILLED case-insensitive exempt name
+KILLED exempt name as prefix
+KILLED exempt row also state-checked
+KILLED exempt row not printed
+KILLED exempt row not counted
+KILLED exempt count line dropped
+KILLED several rows per pair allowed
+KILLED one exempt row in all (not per pair)
+KILLED only the first pair matched
+KILLED only the last pair matched
+KILLED match flag not reset per row
+KILLED pair split on _
+KILLED pairs not passed
+KILLED pairs passed as names
+KILLED drop pin validation
+KILLED unanchored list regex
+KILLED ids not digits-only
+KILLED several spaces allowed
+KILLED regex result ignored
+KILLED closed-set check dropped
+KILLED closed-set check by substring
+KILLED repeated id allowed
+KILLED repeated name allowed
+KILLED malformed pins exit 0
+KILLED closed set widened
+KILLED closed set narrowed
+KILLED committed pair changed
+KILLED committed list emptied
+KILLED committed pair set to the test id
+KILLED committed list gains a pair
+total 77 killed 77
+# exit 0

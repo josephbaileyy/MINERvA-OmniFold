@@ -111,6 +111,16 @@ KNOWN_PREEXISTING = {
     ("2d-unfolding/unfold_2d_omnifold_unbinned.py",
      "nd-unfolding/pet/run_gate2_target_validator.sh",
      "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e"),
+    # v1-provenance pin, deliberately not re-pinned for v2 (EAVAIL139 D2/(b)); re-pin only by that record's
+    # owner. (The director, 2026-11-30.) The PET P3F launcher's built-source guard keeps refusing a launch,
+    # because the event loop now writes v2's E_avail (139.57) and its marker. r10's config records the v1 MP-2
+    # dump script. Both shas equal the v1 bytes at V1_PROVENANCE_REV (test_eavail139_sites.py checks this).
+    ("MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
+     "nd-unfolding/pet/sbatch_p3f_pet_fullevent_evloop_array.sh",
+     "57792e42fe3f5a663016f94b91a5631fc50349135c92b35a08eaefcb85812be3"),
+    ("measurement-paper/phase1/mp2/mp2_s1_dump.py",
+     "docs/orchestration/state/measurement-scoping/r10/config.json",
+     "22129d9aebaa023a856bdb4eac268c240f23c3d3f72761b513b9178eabead28e"),
 }
 
 # Minimum EXPECTED_*_SHA guards the shell collector must still resolve to files in
@@ -521,8 +531,26 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json 5f542830
 #: Power-tested after the bump: one flipped hex digit in each of the two pins gives MISMATCH on that path, rc 1.
 #: Delta and controls: docs/orchestration/state/2d-closeout/valid-region-20261107/v-half/receipts/read/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 169
-RECEIPT_BINDING_SHA256 = "a9f3a844d9afb07684b5a345bd0c6276446bab70463351eefb35b081d5bad4b7"
+#: 169 -> 180, digest a9f3a844 -> 04ee3c68 (2026-11-26, the V_F Phase 2 recomputes; the director's ruling of
+#: 2026-11-26, as in PRs #1008/#1009). Each V_F copy under
+#: state/measurement-paper/5d-community-20261024/fd/with-vf/p2/ pins, in its vf_patch, the committed OLD readout it
+#: recomputes. Enumerated before the constant moved (receipt_inventory() rows with and without fd/with-vf/p2/ and
+#: fd/receipts-vf/ on the branch): eleven ADDED, nothing removed or repointed, all OK: the readouts of vatlas, eav, e2,
+#: gch, gdefs, gnat, gover, cr, xk, rsnregrade and rsn.
+#: Power-tested before the bump: one flipped hex digit in each of the eleven pins gives MISMATCH on that path, rc 1.
+#: Delta and controls: docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/binding-delta.txt.
+#: 180 -> 181, digest 04ee3c68 -> 4231194a (2026-11-29, Fig. 2's covariance bars and log p∥; the director's ruling of
+#: 2026-11-29, as in PRs #1008/#1009). Its record
+#: (state/2d-closeout/stageF/methods/note-fig2bars-20261129/runs/r4.json, compose_fig2_r4.py's output) pins, in the p∥
+#: figure's x_axis provenance, the file it read Fig. 19's log range and ticks from. Enumerated before the constant
+#: moved (receipt_inventory() rows with and without that record on the branch): one ADDED, nothing removed or
+#: repointed, OK:
+#:   ADDED   docs/orchestration/state/2d-closeout/stageF/methods/note-fig18-20261121/tools/compose_fig18.py 63a9dee0
+#: So a later edit to Fig. 19's tick source surfaces here. Power-tested: one flipped hex digit in the pin gives MISMATCH
+#: on that path, rc 1. Delta and controls: docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/
+#: runs/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 181
+RECEIPT_BINDING_SHA256 = "4231194a5802d656fbb9364a89e8868836c6060767842261dba721f22f45f0f9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

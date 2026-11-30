@@ -1,0 +1,151 @@
+"""A3R16 C-A3 diagnostic (laptop only; the director's approval (a), 2026-11-29).
+
+usage: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -I -B a3r16_ca3_diag.py RUN_DIR REPO
+
+It re-executes ONLY C-A3's producer lines (s5e_analyze_candidate.py:147, 148, 150, 151) on the verified run1 bytes, as
+a3r16_analyze.c_a3 does, and prints for each of the 153 functionals: the committed value, the laptop value, their
+relative difference, exact equality, and the amplification |f_up| / |f_jit* - f_up| (j* the jitter attaining jmax).
+The implied f-level relative difference is rel_diff / amplification.
+
+Scope guard: it computes nothing from M16 and none of A3R16's readings (R1-R4). It never imports a3r16_analyze (its
+pins are read from that file's source by ast, without executing it), never calls s1_assemble, and fails closed if
+a3r16_analyze or s1_assemble is ever in sys.modules. test_scope.sh greps this file for the readings' names.
+Nothing is written; the output goes to stdout.
+"""
+import ast
+import csv
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ANALYZE = "docs/orchestration/state/s5e/cand/a3-r16-rounding-20261128/a3r16_analyze.py"
+ANALYZE_SHA = "037d80e1b3c952efc193736fd45a28efac728480deb0995010ab6a15a12cd6f2"
+FORBIDDEN_MODULES = ("a3r16_analyze", "s1_assemble")
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def die(msg):
+    print(f"CA3-DIAG-REFUSED: {msg}")
+    sys.exit(9)
+
+
+def analyze_constants(repo):
+    """The analysis's module-level string constants and PINS, read from its source by ast (never executed)."""
+    src = (repo / ANALYZE).read_bytes()
+    if sha(src) != ANALYZE_SHA:
+        die(f"{ANALYZE} is not {ANALYZE_SHA}")
+    consts, pins = {}, None
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name, v = node.targets[0].id, node.value
+            if isinstance(v, ast.Constant) and isinstance(v.value, (str, float)):
+                consts[name] = v.value
+            elif name == "PINS" and isinstance(v, ast.Dict):
+                pins = {}
+                for k, val in zip(v.keys, v.values):
+                    key = consts[k.id] if isinstance(k, ast.Name) else k.value
+                    pins[key] = val.value
+            elif isinstance(v, ast.Tuple) and name == "LINE_NOS":
+                consts[name] = tuple(e.value for e in v.elts)
+    if pins is None or "RTOL" not in consts:
+        die("PINS or RTOL not found in the analysis source")
+    return consts, pins
+
+
+def main(argv):
+    if len(argv) != 3:
+        die("usage: a3r16_ca3_diag.py RUN_DIR REPO")
+    run, repo = Path(argv[1]).resolve(), Path(argv[2]).resolve()
+    K, pins = analyze_constants(repo)
+    for rel, want in pins.items():                                   # the analysis's C-PIN file digests
+        if sha((repo / rel).read_bytes()) != want:
+            die(f"{rel} is not its pin {want}")
+    a3_json = json.loads((repo / K["A3_JSON"]).read_text())
+    names_in = (["data_R_upcast.npz", "data_R_jitteredge1.npz", "data_R_jitteredge2.npz"]
+                + [f"boot/boot_b{b}.npz" for b in range(1, 101)])
+    data = run / "data"
+    if sorted(str(p.relative_to(data)) for p in data.rglob("*") if p.is_file()) != sorted(names_in):
+        die("RUN_DIR/data is not exactly the 103 files")
+    for n in names_in:                                               # the analysis's C-INPUT
+        b = (data / n).read_bytes()
+        v = a3_json["inputs"][K["PREFIX"] + n]
+        if (sha(b), len(b)) != (v["sha256"], int(v["bytes"])):
+            die(f"{n} is not its 2026-11-09 pin")
+
+    src = (repo / K["PRODUCER"]).read_bytes().decode().splitlines(keepends=True)
+    body = "".join(src[n - 1] for n in K["LINE_NOS"])
+    if sha(body.encode()) != K["LINES_SHA256"]:
+        die("the producer's lines are not the pinned text")
+    code = "\n".join(ln[8:] for ln in body.splitlines()) + "\n"
+
+    import numpy as np
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(repo / "nd-unfolding"))
+    import s5e_analyze_candidate as AC
+    for m in FORBIDDEN_MODULES:
+        if m in sys.modules:
+            die(f"{m} was imported")
+
+    U, names = AC.sc.reported_functionals(json.loads((repo / K["CONTRACT"]).read_text()))
+    files = {str(run / "data" / "boot" / "boot_b*.npz"): [str(run / "data" / "boot" / f"boot_b{i}.npz") for i in range(1, 101)],
+             str(run / "data" / "data_R_jitteredge*.npz"): [str(run / "data" / f"data_R_jitteredge{i}.npz") for i in (1, 2)]}
+
+    class Glob:
+        @staticmethod
+        def glob(pattern):
+            return list(files[pattern])
+
+    ns = {"np": np, "glob": Glob, "sorted": sorted, "load_fn": AC.load_fn, "A": run, "U": U}
+    exec(compile(code, "s5e_analyze_candidate.py:147-151", "exec"), ns)
+    jmax, up, dsig, jit = ns["jmax"], ns["up"], ns["dsig"], np.array(ns["jit"])
+    f_jit = [AC.load_fn(f, U)["f"] for f in files[str(run / "data" / "data_R_jitteredge*.npz")]]
+
+    with open(repo / K["A3_CSV"], newline="") as fh:
+        rows = list(csv.reader(fh))
+    if rows[0] != ["index", "name", "shift_over_data_sigma"] or [r[1] for r in rows[1:]] != list(names):
+        die("the committed CSV is not A3's 153 names")
+    want = np.array([float(r[2]) for r in rows[1:]])
+    rel = np.abs(jmax - want) / np.abs(want)
+    jstar = np.argmax(jit, axis=0)
+    amp = np.array([abs(up[i]) / abs(f_jit[jstar[i]][i] - up[i]) for i in range(len(names))])
+    implied = rel / amp
+
+    for m in FORBIDDEN_MODULES:
+        if m in sys.modules:
+            die(f"{m} was imported")
+    rtol = K["RTOL"]
+    print("idx\tname\tcommitted\tlaptop\trel_diff\texact\tamplification\timplied_f_rel")
+    for i, n in enumerate(names):
+        print(f"{i}\t{n}\t{want[i]!r}\t{float(jmax[i])!r}\t{float(rel[i]):.3e}\t{int(jmax[i] == want[i])}\t"
+              f"{float(amp[i]):.3e}\t{float(implied[i]):.3e}")
+    rec = a3_json["receipt"]["A3"]
+    med, mx = float(np.median(jmax)), float(jmax.max())
+    print(f"summary median laptop {med!r} committed {rec['median']!r} rel {abs(med - rec['median']) / rec['median']:.3e}")
+    print(f"summary max laptop {mx!r} committed {rec['max']!r} rel {abs(mx - rec['max']) / rec['max']:.3e}")
+    print(f"summary argmax laptop {names[int(jmax.argmax())]} committed {rec['argmax']}")
+    print(f"exactly equal {int(np.sum(jmax == want))}/153; over RTOL {rtol:g}: {int(np.sum(rel > rtol))}; "
+          f"over 1e-11: {int(np.sum(rel > 1e-11))}; over 1e-10: {int(np.sum(rel > 1e-10))}")
+    print(f"rel_diff max {float(rel.max()):.3e} ({names[int(rel.argmax())]}), median {float(np.median(rel)):.3e}")
+    print(f"amplification min {float(amp.min()):.3e} median {float(np.median(amp)):.3e} max {float(amp.max()):.3e} "
+          f"({names[int(amp.argmax())]})")
+    print(f"implied f-level rel diff max {float(implied.max()):.3e} ({names[int(implied.argmax())]}), "
+          f"median {float(np.median(implied)):.3e}")
+    nonzero = rel > 0
+    if nonzero.sum() >= 3:
+        r = float(np.corrcoef(np.log(rel[nonzero]), np.log(amp[nonzero]))[0, 1])
+        print(f"corr(log rel_diff, log amplification) over the {int(nonzero.sum())} non-exact: {r:.3f}")
+    print(f"python {sys.version.split()[0]} numpy {np.__version__}")
+    print("CA3-DIAG OK")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        rc = main(sys.argv)
+    except (OSError, KeyError, ValueError, TypeError, IndexError, SyntaxError) as e:
+        die(f"{type(e).__name__}: {e}")
+    sys.exit(rc)

@@ -1,0 +1,66 @@
+test_assemble_blocks (__main__.Core.test_assemble_blocks) ... ok
+test_comparison (__main__.Core.test_comparison) ... ok
+test_declared_flux_constants (__main__.Core.test_declared_flux_constants) ... ok
+test_flux_check (__main__.Core.test_flux_check) ... ok
+test_labels (__main__.Core.test_labels) ... ok
+test_psd (__main__.Core.test_psd) ... ok
+test_recon_of_passes_on_the_construction_and_fails_on_perturbation (__main__.Core.test_recon_of_passes_on_the_construction_and_fails_on_perturbation) ... ok
+test_reduced (__main__.Core.test_reduced) ... ok
+test_wcov_is_calccovmx (__main__.Core.test_wcov_is_calccovmx) ... ok
+test_x01_is_x01s_last_line (__main__.Core.test_x01_is_x01s_last_line) ... ok
+test_a_trapped_rollup_is_not_reached (__main__.NeverReached.test_a_trapped_rollup_is_not_reached) ... ok
+test_sources_never_name_them (__main__.NeverReached.test_sources_never_name_them) ... ok
+test_argv (__main__.Unit.test_argv) ... ok
+test_g2r_check (__main__.Unit.test_g2r_check) ... ok
+test_parse (__main__.Unit.test_parse) ... ok
+test_readable (__main__.Unit.test_readable) ... ok
+test_unit_controls (__main__.Unit.test_unit_controls) ... ok
+test_attempts_and_submit (__main__.Jobs.test_attempts_and_submit) ... ok
+test_counts_and_pilot (__main__.Jobs.test_counts_and_pilot) ... ok
+test_fence (__main__.Jobs.test_fence) ... ok
+test_gate (__main__.Jobs.test_gate) ... ok
+test_limit_and_pack (__main__.Jobs.test_limit_and_pack) ... ok
+test_per_unit_node_h (__main__.Jobs.test_per_unit_node_h) ... ok
+test_reprice (__main__.Jobs.test_reprice) ... ok
+test_sbatch (__main__.Jobs.test_sbatch) ... ok
+test_another_realization_fails (__main__.Readout.test_another_realization_fails) ... ok
+test_c_model_pin (__main__.Readout.test_c_model_pin) ... ok
+test_canonical_is_order_free_and_refuses_nan (__main__.Readout.test_canonical_is_order_free_and_refuses_nan) ... ok
+test_cli_refuses_a_set_thread_variable (__main__.Readout.test_cli_refuses_a_set_thread_variable) ... ok
+test_empty_controls_fail (__main__.Readout.test_empty_controls_fail) ... ok
+test_failed_unit_control_fails_C_COMPLETE (__main__.Readout.test_failed_unit_control_fails_C_COMPLETE) ... ok
+test_good_tune (__main__.Readout.test_good_tune) ... ok
+test_grades_use_their_own_matrices (__main__.Readout.test_grades_use_their_own_matrices) ... ok
+test_map_on_a_replica_fails_C_MAP (__main__.Readout.test_map_on_a_replica_fails_C_MAP) ... ok
+test_meta_job_differs_from_marker (__main__.Readout.test_meta_job_differs_from_marker) ... ok
+test_minos_flux_mismatch_fails_C_X01 (__main__.Readout.test_minos_flux_mismatch_fails_C_X01) ... ok
+test_missing_declared_control_fails (__main__.Readout.test_missing_declared_control_fails) ... ok
+test_missing_or_altered_unit_fails_C_COMPLETE (__main__.Readout.test_missing_or_altered_unit_fails_C_COMPLETE) ... ok
+test_module_pins_hold (__main__.Readout.test_module_pins_hold) ... ok
+test_non_pass_marker_fails (__main__.Readout.test_non_pass_marker_fails) ... ok
+test_nonfinite_cell_fails_C_CELLS (__main__.Readout.test_nonfinite_cell_fails_C_CELLS) ... ok
+test_nulls_are_written_before_any_grade_and_deltas_are_ibus (__main__.Readout.test_nulls_are_written_before_any_grade_and_deltas_are_ibus) ... ok
+test_other_job_fails_C_COMPLETE (__main__.Readout.test_other_job_fails_C_COMPLETE) ... ok
+test_pilot_check (__main__.Readout.test_pilot_check) ... ok
+test_root_digest_checked (__main__.Readout.test_root_digest_checked) ... ok
+test_stuck_seed_fails_C_SEED45 (__main__.Readout.test_stuck_seed_fails_C_SEED45) ... ok
+test_the_k5_and_k10_blocks_differ (__main__.Readout.test_the_k5_and_k10_blocks_differ) ... ok
+test_unit_names (__main__.Readout.test_unit_names) ... ok
+test_verify_fetch (__main__.Readout.test_verify_fetch) ... ok
+test_write_keeps_a_good_tune_beside_a_nonfinite_one (__main__.Readout.test_write_keeps_a_good_tune_beside_a_nonfinite_one) ... ok
+test_write_refuses_nonfinite (__main__.Readout.test_write_refuses_nonfinite) ... ok
+test_wrong_map_fails_C_MAP (__main__.Readout.test_wrong_map_fails_C_MAP) ... ok
+test_controls_fail (__main__.OFSide.test_controls_fail) ... ok
+test_good (__main__.OFSide.test_good) ... ok
+test_grade_r_uses_the_reduced_matrix (__main__.OFSide.test_grade_r_uses_the_reduced_matrix) ... ok
+test_a_failed_fetch_invalidates_both_tunes (__main__.Orchestration.test_a_failed_fetch_invalidates_both_tunes) ... ok
+test_a_frozen_record_that_differs_fails_C_OF_R (__main__.Orchestration.test_a_frozen_record_that_differs_fails_C_OF_R) ... ok
+test_an_ibu_failure_keeps_the_omnifold_side (__main__.Orchestration.test_an_ibu_failure_keeps_the_omnifold_side) ... ok
+test_freeze_then_readout (__main__.Orchestration.test_freeze_then_readout) ... ok
+
+----------------------------------------------------------------------
+Ran 59 tests in 190.233s
+
+OK
+IBUCOV-F STOP -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphvl3oewh/o.json sha256 c39ae2dd2adff84600d3e0032711fb068b101639a172e1d098c924c263c6dd95
+IBUCOV-F STOP -> /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpcad4z089/o.json sha256 f156e1aef11c28a104b61b6d4c0652e99e84a2699609cc4daad00292d89336b4

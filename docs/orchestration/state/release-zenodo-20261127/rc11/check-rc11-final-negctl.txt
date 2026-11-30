@@ -1,0 +1,3 @@
+oldtitle rc=1 caught: the old title appears in deposit README.md
+wrapped rc=1 caught: covariance statement is not one whole line of the deposit README.md
+replay_readme rc=1 caught: the replay README is not the approved candidate

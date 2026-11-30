@@ -1,0 +1,146 @@
+# cov2d condition-(b) guard, rev 4 (cov2d, 2026-11-30)
+
+Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
+protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
+condition started with RDX (2026-11-12). The geanttw P0 binding (2026-11-26) carried it forward and states that it is
+"enforced on cov2d's side".
+
+Until now the condition lived as an inline `squeue` line in each connect script, and those lines named only rsn_,
+e96data and rdx_. Later families were never added: geanttw_, oofvc_, ptmc_, precharge_c, ibuchi_, covfix_ and
+center2d. The director asked on 2026-11-28 for all of them to go into code before any cov2d snapshot or fence connect.
+That request came before the geanttw P2–P3 GO and before B3 run 6.
+
+**Rev 2 (2026-11-29)** adds one family, `ibucovf` (IBUCOV-F, binding package #1486). The director asked for it
+before any (F) connect. Nothing else in the guard changed. Rev 1 was guard sha256
+b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef, merged at main 0dcef9a4 (#1465).
+
+**Rev 3 (2026-11-30)** adds one pinned exemption, at the director's request. The exempt job is tier3-design's
+`ibucovf_manifest`: one xfer-queue job, `--no-requeue`, up to 24 h. It sha-checks the two PET directories,
+`nd-unfolding/active_universe_5d/standard/merged` and the stage-C CFS lateral copy, and writes only under
+`ibucovf-manifest-20261130`.
+- Before proposing this, cov2d checked that read set at main 9e4981a5. None of the 44 atime-pre/post lists on main
+  names any of those roots, and none of the 36 `cov2d_protected_paths`
+  (`rpd-reco/d2s0e1-20261127/production-config.ready.json`) is equal to, under or above any of them.
+- A row is exempt only if its JobID equals `EXEMPT_JOBID` AND its JobName equals `EXEMPT_NAME` (`ibucovf_manifest`).
+  Both are compared as strings and are case-sensitive, so `099999`, `99999_1` and `IBUCOVF_MANIFEST` do not match.
+- The exempt row is still counted in `matching rows` and printed as `exempt: <row>`, with an `exempt rows: N` line.
+  More than one exempt row refuses.
+- Every other family row refuses as before. That includes any other `ibucovf_` job, and an `ibucovf_manifest` with a
+  different JobID.
+- An empty pin matches no row. The awk condition requires `xid != ""` (added at the director's review), and a row
+  with an empty JobID is already refused as malformed. A non-empty pin that is not all digits refuses before sacct
+  runs.
+- **The pin is `EXEMPT_JOBID='62306686'`.** Rev 3 merged with an empty pin (guard sha256
+  1272022cd3a3d995d8d172cdd8fc8e98ccaecc757b8dde9c782c1291023f222e, main faf82474, #1531). tier3-design then
+  submitted once, under ACK-COV2D-IBUCOVFMANIFEST-20261130T164944Z, at the bound commit 5c4568d9 (#1537). It
+  reported the id that `sbatch --parsable` printed, verbatim: `62306686`.
+  - The guard changes on that one line.
+  - The test now requires the committed pin to be exactly 62306686. It adds three cases on the committed guard:
+    `62306686|ibucovf_manifest|RUNNING` clears with one exempt row; `62306686|ibucovf_pilot` refuses;
+    `62306687|ibucovf_manifest` refuses.
+  - The driver's "committed pin filled" mutant named the empty pin, so it is replaced by three mutants of the
+    committed pin: changed to 62306687, emptied, and set to the test id 99999.
+  - The pin covers that one job. A resubmit, or any other `ibucovf_` job, is never exempt, and needs a new ack and a new pin.
+- A mutant that drops only `xid != "" &&` is equivalent, so it is not in the driver. Every row reaching that clause
+  has passed `$1 !~ /^[0-9]+([_+].*)?$/`, so its JobID is never empty. The driver instead loosens that regex to
+  `^[0-9]*…`, admitting an empty JobID, and the empty-JobID tests kill it.
+- Between that submit (2026-11-30T16:50:42Z) and the pinned revision merging, the guard refuses on the live row, so
+  cov2d gives no acks in that window. The director schedules the submit at a quiet point.
+
+**Rev 4 (2026-11-30)** replaces the single pin with a fixed list of pairs, at the director's request (GO 2026-11-30),
+so that the PTMC replicas (`ptmc_reps`, one 5-node job, about 29 h pending and 2.4 h running) can be exempt while
+`62306686` is still live. Rev 3 with the pin was guard sha256
+829152689153991d8bb1cbb4181465d796a955943a009a9d2e291230cceadff6, merged at main 79ef4a12 (#1547).
+- **`EXEMPT_PAIRS`** holds space-separated `id:name` entries. It lands as `'62306686:ibucovf_manifest'`, the same
+  exemption as before. PTMC's pair is a one-line add after its submit, going to the director like the rev 3 pin.
+- **`EXEMPT_NAMES`** is a closed set: `ibucovf_manifest ptmc_reps`. A name outside it refuses.
+- **Validation before sacct.** The list must be empty or match `^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$`, so ids are
+  digits only and entries are separated by exactly one space. No id and no name may appear twice. Anything else
+  refuses with `exemption pins malformed` before sacct runs.
+- **Matching.** A row is exempt only if its JobID and JobName equal one pair's id and name as strings
+  (case-sensitive). Rev 3's `xid != ""` layer is kept per pair.
+- **Limits.** Each pair may match at most one row, and a second row on the same pair refuses (`more than one row for
+  exempt pair id:name`). Two different pairs live at once clear, which is the director's case.
+- **ptmc_reps' read set**, checked on 2026-11-30 against main 79ef4a12 and confirmed by ibu-chi from the bound
+  `replicas.sbatch` (8978457a…). The job reads:
+  - `$R=/pscratch/sd/j/josephrb/ptmc-20261128`: its stage copies, deploy tree, tool, units, logs and tmp;
+  - `unbinned_unfolding/build/libRooUnfold.so`, pinned 0b34e1e3 and hashed and dlopened per unit, which updates its
+    atime;
+  - the root_6_28 conda env and the conda binary under /global/common.
+
+  None of these is equal to, under or above any of the 36 `cov2d_protected_paths`. The 131 atime files on main have
+  0 hits for `unbinned_unfolding`, `libRooUnfold`, `root_6_28` and `ptmc-20261128`.
+  - `unbinned_unfolding/build` and root_6_28 are in production-config's `trace_instrument_directories` and
+    `trace_environment_roots`. Those pin sha, dev, inode, size and mtime for cov2d's own process trace, and another
+    job's read changes none of them.
+  - The cov2d-protected CV was read once, at PTMC's 11-28 stage (a DTN O_NOATIME copy). PTMC's `^(cov2d|t2a)` fence
+    dates from that.
+- **The equivalent mutant.** A mutant that lets the list regex admit uppercase names is equivalent, because the
+  closed-set check rejects every name outside `ibucovf_manifest ptmc_reps`. So it is not in the driver, and the
+  `1:PTMC_REPS` case covers the behaviour. The `xid[k] != ""` drop is equivalent for rev 3's reason.
+- **Until a new pair merges,** the guard refuses on that job's live row, so cov2d gives no acks in that window.
+- **The PTMC pair, 2026-11-30.** Rev 4 merged with `62306686:ibucovf_manifest` (guard sha256
+  0fb862c8fd77ed5ba6d7777f3780c15cafb2eef41cf1af8506548d30b3895147, main 3ed158d8, #1558). Its first live run, at
+  20:01:46Z, showed that job COMPLETED. tier3-design fetched its output (exit 0), so the pair was spent.
+  - ibu-chi then submitted the replicas once, under ACK-COV2D-PTMCREPS-20261130T200557Z, from the PTMC-BINDING-2 merge
+    b216af90. The launcher printed, verbatim: `replicas job 62317100 2026-11-30T20:07:09Z`.
+  - The list is now `EXEMPT_PAIRS='62317100:ptmc_reps'`, one guard line, which drops the spent pair at the director's
+    request.
+  - The test's exact-value check and its committed-guard cases move to the new pair. `62317100|ptmc_reps` clears
+    while PENDING or RUNNING. These refuse: `62317100|ptmc_pilot`, `62317101|ptmc_reps`, `62317100|ibucovf_manifest`,
+    and a live `62306686|ibucovf_manifest`. The four committed-list mutants name the new string.
+
+Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
+(#1489).
+
+## Files
+
+| file | role |
+|---|---|
+| `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 248 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 77 exact-string mutants of a temporary copy (42 from rev 2, 35 for the exemption list) and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 77 of 77 mutants are killed. |
+
+## What it checks
+
+- **Families.** These job-name prefixes are matched case-insensitively at the start of JobName:
+  `rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf`.
+  - They are written without the trailing `_` or `_c`, so a variant spelling refuses rather than slips through.
+  - The test uses the job names the lanes' scripts on main actually submit: geanttw_p2_c2pre, geanttw_p3_slim,
+    oofvc_units, oofvc_dump, ptmc_reps, ptmc_pilot, precharge_c, ibuchi_t1/rb/evl/ana and covfix_, plus rdx_s1_1A.
+    No center2d Slurm job exists on main, so center2d_v2 stands in for one. For ibucovf the test uses the names in
+    #1486's tests (head 60beb895): ibucovf_pilot, ibucovf_G18_1 and ibucovf_G18_2.
+  - A new family is added on the single `FAMILIES=`
+    line, as rev 2 added ibucovf. The test pins that line, so the test changes with it. The new sha goes to the director before the guard
+    runs.
+- **sacct rows.** The parsing is `cov2d_fence.sh` rev 3's (`../cov2d-fence-20261122/`, sha256
+  7e81a721476da987a0e1262ab2054132bd8440cd49b0dc7a5c4f01d50a310738), with only the family match changed.
+  - sacct must exit 0, and every line it writes must be a well-formed `JobID|JobName|State` row with a numeric
+    JobID. Its stdout and stderr are merged, so an error it prints while exiting 0 refuses.
+  - Every family row must be in a terminal state. The first word of State is checked against a closed set:
+    BOOT_FAIL CANCELLED COMPLETED DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT.
+- **The window.** It is 14 days, which Perlmutter accepts and which covers the 48 h MaxWall.
+- **The /dev/shm self-copy.** This rule is the same as the fence's.
+
+## How cov2d uses it
+
+- A cov2d atime-snapshot or fence connect runs the guard on the login node immediately before the snapshot and again
+  immediately after it.
+- The snapshot counts only if both runs print `GUARD CLEAR`. If either refuses, the snapshot is void, and the connect
+  stops before reading anything it would attribute.
+- The guard adds to the per-connect fences; it does not replace them. `cov2d_fence.sh` (run before other lanes'
+  connects) is unchanged.
+
+## Known gaps
+
+- **Held jobs.** sacct's default listing omits a pending job with no EligibleTime (`sbatch --hold`, `scontrol hold`,
+  array tasks held by a `%limit`), and it can lag slurmdbd briefly.
+  - Running the guard after the snapshot as well as before narrows this window.
+  - The director's GO for each family names its window, and that covers the rest.
+<!-- absence-ok: states which awk this lane's own receipts ran under, not a claim that a result does not exist -->
+- **awk on Perlmutter is untested.** The receipts ran with macOS awk (version 20200816). Perlmutter's awk is gawk. The
+  awk text is rev 3's, which has run on Perlmutter, plus one POSIX change: `tolower($2) ~ fam`, with `fam` passed by
+  `-v`. Rev 4 adds POSIX `split` and loops over arrays.
+  - The first live run prints `matching rows: N`. Check that line against sacct by hand before relying on a CLEAR.
+  - It must also print `exempt: 62306686|ibucovf_manifest|…` while that job is live.

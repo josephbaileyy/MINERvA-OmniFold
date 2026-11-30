@@ -1,0 +1,38 @@
+  ok   MEFHC_5iter_xsec_proj_pt: arm 0 equals the installed pdf but the date
+  ok   MEFHC_5iter_xsec_proj_pt.pdf: data missing in arm 1 exactly this work's upper x and y bars + 4 caps and the ratio's y bars + 2 caps: {('LineCollection', 0): 2, ('line', 0): 4, ('LineCollection', 1): 1, ('line', 1): 2}
+  ok   MEFHC_5iter_xsec_proj_pt.pdf: data new in arm 1 exactly 2 bar collections + 4 caps on the upper axes: {('LineCollection', 0): 2, ('line', 0): 4}
+  ok   MEFHC_5iter_xsec_proj_pt.pdf: this work's upper markers are open circles ([['#00000000']])
+  ok   MEFHC_5iter_xsec_proj_pt.pdf: texts equal but ['$\\mathdefault{5}$'] added, [] removed
+  ok   MEFHC_5iter_xsec_proj_pt.pdf: the new bar segments are y ± σ at the bin centres (this work and published)
+  ok   MEFHC_5iter_xsec_proj_pt.png: data missing in arm 1 exactly this work's upper x and y bars + 4 caps and the ratio's y bars + 2 caps: {('LineCollection', 0): 2, ('line', 0): 4, ('LineCollection', 1): 1, ('line', 1): 2}
+  ok   MEFHC_5iter_xsec_proj_pt.png: data new in arm 1 exactly 2 bar collections + 4 caps on the upper axes: {('LineCollection', 0): 2, ('line', 0): 4}
+  ok   MEFHC_5iter_xsec_proj_pt.png: this work's upper markers are open circles ([['#00000000']])
+  ok   MEFHC_5iter_xsec_proj_pt.png: texts equal but ['$\\mathdefault{5}$'] added, [] removed
+  ok   MEFHC_5iter_xsec_proj_pt.png: the new bar segments are y ± σ at the bin centres (this work and published)
+  ok   MEFHC_5iter_xsec_proj_pt: presentation recorded: offset ±1.5 pt, markers {'this_work': 4.0, 'published': 3.5}, prior [0.9, 1.6] over dashed 0.9, unity line ['(0.0, 0.0, 0.0, 1.0)', '0.5'], legend none
+  ok   MEFHC_5iter_xsec_proj_pt: x axis linear, as installed
+  ok   MEFHC_5iter_xsec_proj_pt: page rule: MediaBox (228.77175, 199.656) -> (228.77175, 199.656) pt; tight width 3.1117 -> 3.1117 in
+  ok   MEFHC_5iter_xsec_proj_pt: ratio points unchanged
+  ok   MEFHC_5iter_xsec_proj_pt: upper top 3.82974e-38 -> 4.01847e-38 = 1.05 x the largest bar end
+  ok   MEFHC_5iter_xsec_proj_pt: full/diag > 1 in every bin (this work 1.67-2.83, published 1.74-2.80)
+  ok   MEFHC_5iter_xsec_proj_pz: arm 0 equals the installed pdf but the date
+  ok   MEFHC_5iter_xsec_proj_pz.pdf: data missing in arm 1 exactly this work's upper x and y bars + 4 caps and the ratio's y bars + 2 caps: {('LineCollection', 0): 2, ('line', 0): 4, ('LineCollection', 1): 1, ('line', 1): 2}
+  ok   MEFHC_5iter_xsec_proj_pz.pdf: data new in arm 1 exactly 2 bar collections + 4 caps on the upper axes: {('LineCollection', 0): 2, ('line', 0): 4}
+  ok   MEFHC_5iter_xsec_proj_pz.pdf: this work's upper markers are open circles ([['#00000000']])
+  ok   MEFHC_5iter_xsec_proj_pz.pdf: texts equal but ['2', '5'] added, ['0', '30', '40', '60', 'MINERvA Tune v1 prior', 'MINERvA Tune v1 published prediction', 'Published (PRD 104, 092007)', 'This work (OmniFold)'] removed
+  ok   MEFHC_5iter_xsec_proj_pz.pdf: the new bar segments are y ± σ at the bin centres (this work and published)
+  ok   MEFHC_5iter_xsec_proj_pz.png: data missing in arm 1 exactly this work's upper x and y bars + 4 caps and the ratio's y bars + 2 caps: {('LineCollection', 0): 2, ('line', 0): 4, ('LineCollection', 1): 1, ('line', 1): 2}
+  ok   MEFHC_5iter_xsec_proj_pz.png: data new in arm 1 exactly 2 bar collections + 4 caps on the upper axes: {('LineCollection', 0): 2, ('line', 0): 4}
+  ok   MEFHC_5iter_xsec_proj_pz.png: this work's upper markers are open circles ([['#00000000']])
+  ok   MEFHC_5iter_xsec_proj_pz.png: texts equal but ['2', '5'] added, ['0', '30', '40', '60', 'MINERvA Tune v1 prior', 'MINERvA Tune v1 published prediction', 'Published (PRD 104, 092007)', 'This work (OmniFold)'] removed
+  ok   MEFHC_5iter_xsec_proj_pz.png: the new bar segments are y ± σ at the bin centres (this work and published)
+  ok   MEFHC_5iter_xsec_proj_pz: presentation recorded: offset ±1.5 pt, markers {'this_work': 4.0, 'published': 3.5}, prior [0.9, 1.6] over dashed 0.9, unity line ['(0.0, 0.0, 0.0, 1.0)', '0.5'], legend removed from the axes
+  ok   MEFHC_5iter_xsec_proj_pz: log x on [1.5, 60.0] with Fig. 19's ticks ['2', '5', '10', '20', '50']; drawn ['2', '5', '10', '20', '50'], minor ticks [] (linear before: ['10', '20', '30', '40', '50', '60'])
+  ok   MEFHC_5iter_xsec_proj_pz: page rule: MediaBox (233.318625, 200.5935) -> (228.349875, 200.5935) pt; tight width 3.1767 -> 3.1079 in
+  ok   MEFHC_5iter_xsec_proj_pz: ratio points unchanged
+  ok   MEFHC_5iter_xsec_proj_pz: upper top 6.5295e-39 -> 6.84745e-39 = 1.05 x the largest bar end
+  ok   MEFHC_5iter_xsec_proj_pz: full/diag > 1 in every bin (this work 1.77-2.92, published 2.15-3.05)
+  ok   MEFHC_5iter_xsec_proj_legend.pdf: (468.0, 28.2870028572) pt, strings ['Published (PRD 104, 092007)', 'This work (OmniFold)', 'Tune v1 (OmniFold prior)', 'Tune v1 (published prediction)'], 2 columns, font 7.8612 = 7.8279 x 1.00425 (0.49 x 468 pt over the p∥ page's 228.349875 pt)
+  ok   control uqIntegral: 4.7591% prints as 4.76
+  ok   control uqPaperIntegral: 4.6094% prints as 4.61
+CHECKS PASS

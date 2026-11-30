@@ -6,7 +6,7 @@ Pipeline (generator-agnostic via gst_reader.READERS):
   1. read CC events; muon (pT, p||) from the final lepton (neutrino is +z in
      gevgen, so these are already beam-frame -- no tilt rotation);
   2. truth Eavail replicating CVUniverse::GetEAvailableTrue()
-     (gamma: +E; pi+-: +E-0.135; pi0: +E; proton: +E-0.93827 GeV);
+     (gamma: +E; pi+-: +E-0.13957 (v2, EAVAIL139; v1 used 0.135); pi0: +E; proton: +E-0.93827 GeV);
   3. apply the truth phase space (theta_mu<20, pT<4.5, 1.5<p||<60) and bin onto
      PT/PZ/EAVAIL_EDGES;
   4. normalise to d^3 sigma per nucleon:
@@ -39,7 +39,7 @@ PZ_EDGES = np.asarray(u3d.PZ_EDGES, float)
 EAVAIL_EDGES = np.asarray(u3d.EAVAIL_EDGES, float)
 in_ps = u3d.u2d.in_truth_phase_space                # theta_mu<20 + rectangle
 
-MASS_PI_PM = 0.135      # GeV, matches CVUniverse mass_pion=135 MeV
+MASS_PI_PM = 0.13957    # GeV, matches CVUniverse mass_pion=139.57 MeV (v2, EAVAIL139; v1 used 0.135)
 MASS_P = 0.93827        # GeV, matches CVUniverse mass_proton=938.27 MeV
 N_NUCLEONS_CH = 13.0    # C(12) + H(1)
 

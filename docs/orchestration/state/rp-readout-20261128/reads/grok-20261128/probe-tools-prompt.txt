@@ -1,0 +1,1 @@
+List the exact names of every built-in tool you have available in this session, one per line, nothing else.

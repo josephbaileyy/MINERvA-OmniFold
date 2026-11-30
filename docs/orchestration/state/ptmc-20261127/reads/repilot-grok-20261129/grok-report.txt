@@ -1,0 +1,37 @@
+I'll review only the files under `./inputs` and report defects against the design, the declaration's cost rule, and the fail-closed claim rules.
+
+The re-pilot change is fail-closed on the paths that would submit work or spend a claim. The activation lift, the retool claim, and the attempt-1 charge math match the design and section 7. Two test gaps leave load-bearing details unguarded.
+
+## Findings
+
+1. **MINOR** — `2d-unfolding/ptmc/launch/ptmc_remote.sh:131`
+   `sleep 1` is the only thing that makes `find -newer` strict on Lustre’s one-second mtime, and its status is ignored (`set -e` is off). If `sleep` is signaled and returns at once, a stray write in that same second is not newer than `logs/.../activate.start`, so `activation_check` passes. The check’s own `activate.txt` is inside the pruned directory, so it does not save you.
+   Fix: `sleep 1 || stop "the activation check's sleep"`.
+
+2. **MINOR** — `2d-unfolding/ptmc/launch/harness_remote.sh:107-110` and `harness_sbatch.sh:39-40` (no mutant in `ptmc_mutation.py`)
+   The stubs do `export CONDA_PREFIX="$2"` and `$HOME` is a real directory, not a symlink. The harness therefore stays green if `readlink -f` is replaced by a raw string compare. That compare is what makes NERSC’s `/global/homes/j/josephrb/.conda/envs/root_6_28` and `/global/u2/j/josephrb/.conda/envs/root_6_28` the same path. A string compare would false-refuse a good activation on Perlmutter (fail closed, but it blocks the re-pilot). The same harness runs on ext4, whose mtimes are nanoseconds, so a mutant that deletes `sleep 1` still catches `CONDA_STRAY` and would survive.
+   Fix: one harness case where `$HOME` is a symlink to the real env and `CONDA_PREFIX` is the canonical path, and one where a stray file is created in the same second as the marker with `sleep` forced to return immediately.
+
+3. **NIT** — `2d-unfolding/ptmc/launch/ptmc_remote.sh:337-339`
+   `mv -T` is the right GNU behavior (do not move `claims/pilot` into an existing `claims/pilot-attempt1/`). Every harness case reaches `mv` only when the target is absent, which is also how plain `mv` renames. A mutant that drops `-T` survives. The precondition plus the `claims/retool` mkdir already stops a second retool before either rename.
+
+4. **NIT** — `2d-unfolding/ptmc/launch/ptmc_remote.sh:132` and `harness_remote.sh:34-39`
+   `out=$(activate && …)` is a real subshell, so the login-node check does not change the environment `sbatch --export=ALL` gives the job. Nothing records that. The sbatch stub logs argv only, so a mutant that activates in the parent shell still passes.
+
+## Checked and sound
+
+Activation (`pilot.sbatch:38-47`, `replicas.sbatch:41-50`, `ptmc_remote.sh:115-124`). `set +u` covers only the hook, `eval`, and `conda activate`. `hr`, `er`, and `ar` start at 1 and are set only if the previous step returned 0, then `set -u` runs before any refuse. A non-zero step refuses (exit 2 in the batch scripts, `stop` in `activate`). `readlink -f` on both sides is the right check for this home: `/global/homes/j/josephrb` and a conda prefix that is already `/global/u2/j/josephrb/...` canonicalize to the same path. An unset prefix becomes `/nonexistent` and refuses. A nounset abort inside `activate.d` still kills the shell instead of passing.
+
+B1 (`replicas.sbatch:51-56`). Activation is before `recheck.claim`; lanes are still after the `noclobber` claim. A failed activation does not create the claim. The launcher still will not submit a second replicas job, because `logs/replicas.jobid` is written at submit. A hand resubmit that used the free claim would then die at `post`’s “exactly one `ptmc_reps` since setup” check, not run twice.
+
+`activation_check` (`ptmc_remote.sh:126-138`). The `$(…)` subshell is real, and the `$-` check sees nounset restored in that same shell. The marker is touched, then the activation runs, then `find "$R" -path "$d" -prune -o -newer … -print`. Retool’s archive, `git checkout`, and `steps.txt` are before the marker, so they are not newer. `activate.txt` is inside `$d`, which is pruned. Pilot, post-pilot, replicas, and post write nothing under `$R` before the check. Pruning all of `logs/retool` is the design’s blind spot; a stray file elsewhere in `$R` is still a STOP.
+
+Retool (`ptmc_remote.sh:320-349`). Every design precondition (fence, no ptmc job, no `claims/retool`, attempt 1 not already archived, `pilot.jobid` and `claims/pilot` present, id exactly `62150363`, one `sacct -X` row, name `ptmc_pilot`, 2 nodes, terminal and not `COMPLETED`, no `units/`, `pilot-post/`, or `claims/post-pilot`, plus setup and `stage/ready`) runs before `mkdir` of the claim. A second call stops on the claim. The first `mv -T` cannot run twice. After the claim, any stop leaves `retool/done` absent, and pilot’s check at `ptmc_remote.sh:212-214` refuses, including when `pilot.jobid` has already been renamed. `tool_ok`, `deploy_ok`, and `stage_ok` run before `done`.
+
+Charge. `prior_charge` is `ElapsedRaw * NNodes` from live `sacct`, and it stops unless that is one `ptmc_pilot` row on 2 nodes. Absent archive file yields 0. `decide` uses `charged_ns = prior_ns + pilot_ns` in the projection (`<= 41400`), in `L = min((15*t_R+o)//60, (45000-charged_ns)//300)`, and in the reservation `5*60*L <= cap left`. That is section 7’s rule with attempt 1 included, which is what the design requires. Scoped check: prior 8 leaves L at 144 (`43480//300`); prior 300 lowers L to 143; prior 4500 makes the projection 41472 and STOPs. `post` sums the same elapsed×nodes for attempt 1, the new pilot, and the replicas (`na=3`), and the harness figure 11.9467 is `43008/3600` rounded to 4 places. The recheck recomputes with the same prior and requires the same L. The re-pilot’s own reservation is 2 nodes × 60 min; attempt 1’s ceiling is the same, and 4 node-h is under 12.5.
+
+Setup, prestage, and stage are unchanged. With no attempt-1 archive, prior is 0 and the old projection and L are unchanged. The new login-node check can only add a refusal.
+
+The new mutants that are listed are not equivalent: each one changes a refusal the harness or `test_launch.py` actually asserts (unset prefix, claim-before-activate, retool preconditions, prior 8 vs 0, L 143 vs 144, three-allocation charge, pin `62150363`). The conda stubs source an `activate.d` script that reads an unset variable, which is the attempt-1 failure mode, and the teeth cases show rc 1 with no `REFUSED` line.
+
+VERDICT: 0 BLOCKER, 0 MAJOR, 2 MINOR, 2 NIT

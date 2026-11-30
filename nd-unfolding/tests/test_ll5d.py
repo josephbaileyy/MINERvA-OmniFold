@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import builtins
+import collections
 import hashlib
 import io
 import json
@@ -58,15 +59,47 @@ OWN_SEED_FILES = ("nd-unfolding/ll5d.py", "nd-unfolding/tests/test_ll5d.py", "nd
 OWN_RECEIPT_PREFIX = _RCPT + "fd/receipts-ll5d/"     # LL5D's own receipt tree (the director, 2026-11-09)
 
 
-def seed_collisions(lines: list[str]) -> list[str]:
+#: An LL5D product's file name, which carries its section 3.6 seed (`ll5d_ar23_toy_all_<seed>.npz`). A seed-range token
+#: inside such a name names LL5D's own output, the reason OWN_RECEIPT_PREFIX exists, so it is not a second use of the
+#: seed. Read only from the same line as the bare token (seed_collisions), so a name never excuses another token.
+PRODUCT_NAME_PATTERN = r"ll5d_[A-Za-z0-9_]*?_" + SEED_PATTERN + r"\.npz"
+_FD = _RCPT + "fd/"
+#: Hits reviewed one by one (2026-11-30, the director's ratchet ticket), as exact git grep -n -o lines. Each is either
+#: LL5D's own seed declared again by its consumer, or an integer that is not a seed. A new hit, or one of these at
+#: another line, is still a collision.
+REVIEWED_SEED_RANGE_HITS = {
+    **{f"{_FD}regrade-crep-20261121/regrade_crep.py:44:{t}": "LL5D's own grading-null seeds (ll5d.NULL_SEED, section "
+       "3.6), restated by the regrade, whose declaration (REGRADE-DECLARATION.md) passes seed=ll5d.NULL_SEED[e]. "
+       "The test asserts they equal ll5d.NULL_SEED." for t in ("4_770_310", "4_770_320", "4_770_410", "4_770_420")},
+    **{f"{_FD}redump-f12i-20261112/run-c1-20261115/s1-job/rdx_s1_1A_61315648.out.txt:{n}:{t}": "an event counter in a "
+       "carriage-return progress line (`22191105\\r4760000`), not a seed" for n in (819, 822) for t in ("4760000", "4770000")},
+    "docs/orchestration/state/oofv-convention-20261126/receipts/attempt3-r3/units-controls.txt:123:4763978":
+        "/usr/bin/time -v output, `File system inputs: 4763978`",
+    f"{_FD}ibu-coverage-f-20261128/receipts/pscratch-survey-20261130/pscratch-survey-20261129T232535Z/raw.tsv:119:"
+    "4767244": "a file's size in bytes, column 3 of a pscratch survey row",
+}
+
+
+def seed_collisions(lines: list[str], product_lines: list[str] = ()) -> list[str]:
     """git grep -n -o lines (path:line:token) whose token is an integer in section 3.6's range, outside LL5D's own
     files (OWN_SEED_FILES, exact paths) and LL5D's own receipt tree (OWN_RECEIPT_PREFIX, an exact path prefix: its
     receipts name LL5D's own products, which are not collisions); a token ending in a decimal fraction is a float
-    literal, not a seed."""
+    literal, not a seed. Also not collisions: a token inside an LL5D product's name on the same line (product_lines,
+    git grep -n -o lines of PRODUCT_NAME_PATTERN, matched one for one), and the exact lines in
+    REVIEWED_SEED_RANGE_HITS."""
+    named = collections.Counter()
+    for line in product_lines:
+        path, n, name = line.split(":", 2)
+        named[(path, n, re.search(SEED_PATTERN, name).group(1))] += 1
     bad = []
     for line in lines:
-        path, _, tok = line.split(":", 2)
+        path, n, tok = line.split(":", 2)
         if path in OWN_SEED_FILES or path.startswith(OWN_RECEIPT_PREFIX) or re.search(r"\.[0-9]$", tok):
+            continue
+        if line in REVIEWED_SEED_RANGE_HITS:
+            continue
+        if named[(path, n, tok)] > 0:
+            named[(path, n, tok)] -= 1
             continue
         if 4_751_000 <= int(re.sub(r"[,_]", "", tok)) <= 4_770_999:
             bad.append(line)
@@ -955,7 +988,16 @@ class Seeds(unittest.TestCase):
         out = subprocess.run(["git", "grep", "-I", "-n", "-o", "-P", SEED_PATTERN + r"(\.[0-9])?", "--", "*.py", "*.sh",
                               "*.tsv", "*.json", "*.md", "*.txt"], cwd=REPO, capture_output=True, text=True)
         self.assertIn(out.returncode, (0, 1), out.stderr)
-        self.assertEqual(seed_collisions(out.stdout.splitlines()), [])
+        names = subprocess.run(["git", "grep", "-I", "-n", "-o", "-P", PRODUCT_NAME_PATTERN, "--", "*.py", "*.sh",
+                                "*.tsv", "*.json", "*.md", "*.txt"], cwd=REPO, capture_output=True, text=True)
+        self.assertIn(names.returncode, (0, 1), names.stderr)
+        self.assertEqual(seed_collisions(out.stdout.splitlines(), names.stdout.splitlines()), [])
+        hits = set(out.stdout.splitlines())
+        self.assertEqual(sorted(h for h in REVIEWED_SEED_RANGE_HITS if h not in hits), [],
+                         "a reviewed hit is gone: remove it from REVIEWED_SEED_RANGE_HITS")
+        self.assertEqual(sorted(int(t.replace("_", "")) for h, why in REVIEWED_SEED_RANGE_HITS.items()
+                                if "ll5d.NULL_SEED" in why for t in [h.rsplit(":", 1)[1]]),
+                         sorted(ll5d.NULL_SEED.values()))
 
     def test_the_seed_check_still_catches_a_real_collision(self):
         """The exclusion is by exact path: a hit in any other file is a collision, in each of the three spellings, and
@@ -971,6 +1013,20 @@ class Seeds(unittest.TestCase):
         nested = "elsewhere/" + OWN_RECEIPT_PREFIX + "x.txt:5:4751000"
         self.assertEqual(seed_collisions([ours, other_campaign, look_alike, nested]), [other_campaign, look_alike, nested])
         self.assertTrue(OWN_RECEIPT_PREFIX.endswith("/fd/receipts-ll5d/"))
+        # A product name excuses only its own token, on its own line: not a bare token beside it, not the same token on
+        # another line, and not a second bare copy on the same line.
+        name = "x/connect.sh:7:ll5d_ar23_toy_all_4761000.npz"
+        self.assertEqual(seed_collisions(["x/connect.sh:7:4761000"], [name]), [])
+        self.assertEqual(seed_collisions(["x/connect.sh:7:4761000", "x/connect.sh:7:4761000"], [name]),
+                         ["x/connect.sh:7:4761000"])
+        self.assertEqual(seed_collisions(["x/connect.sh:8:4761000", "x/connect.sh:7:4761001"], [name]),
+                         ["x/connect.sh:8:4761000", "x/connect.sh:7:4761001"])
+        self.assertIsNone(re.fullmatch(PRODUCT_NAME_PATTERN, "other_ar23_toy_4761000.npz"))
+        # A reviewed hit is exact: the same token on another line, or in another file, is a collision.
+        reviewed = next(iter(REVIEWED_SEED_RANGE_HITS))
+        path, n, tok = reviewed.split(":", 2)
+        moved = [f"{path}:{int(n) + 1}:{tok}", f"{path}.copy:{n}:{tok}"]
+        self.assertEqual(seed_collisions([reviewed] + moved), moved)
         self.assertTrue(re.fullmatch(SEED_PATTERN, "4751000") and re.fullmatch(SEED_PATTERN, "4,751,000"))
 
 

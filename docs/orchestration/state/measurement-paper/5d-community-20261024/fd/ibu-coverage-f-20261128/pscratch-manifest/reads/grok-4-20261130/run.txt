@@ -1,0 +1,4 @@
+reader: Grok (grok-4.7, reasoning effort high), 2026-11-30, read-only sandbox, FULL read of the FINAL sources (tree.sha256 = the handoff bytes), from a dir holding only copied inputs
+command: as reads/grok-1-20261130/run.txt
+rc=0; stderr 0 bytes (no "sandbox could not be applied")
+verdict: no BLOCKER, no MAJOR; two MINORs (squeue %j width; the open-time ident test)

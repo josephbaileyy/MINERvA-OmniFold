@@ -1,0 +1,57 @@
+I'll review the A3-R16 package against its declaration, reading only inside this directory and not running anything or touching data files.
+
+The fence gate fails open, and C-PIN does not bind the code that actually runs. Two blockers. The cert gate, the R1–R4 output path, and the cluster write ban hold.
+
+## BLOCKER
+
+**1. `a3r16_fetch.sh:58-61` — sacct's failure is discarded.** The remote command is `sacct ...; echo "--- squeue"; squeue --me ...`. There is no `set -e` and no `&&`. ssh's status is squeue's status. `frc` is checked, then the Python counter only keeps lines that contain `|`.
+
+Failure: slurmdbd is down, `sacct` exits 1 with no job rows, and `squeue --me` exits 0. The wrapper logs "fence clear" and fetches. An `s5e*` or `a3r16*` job that only sacct would have listed is ignored, and `fence.err` is never read. A job that is rewriting `assess/data` during the read is the case the fence exists to stop.
+
+Fix: run the remote command under `set -e`, or chain with `&&`, so a non-zero sacct aborts before the marker and makes ssh non-zero. Do not write a temp file on the cluster. Refuse if `fence.err` is non-empty.
+
+**2. `a3r16_analyze.py:80-85` and `:170-174` — C-PIN hashes the `.py` files, then `import` can execute a different `__pycache__` `.pyc`.** `python3 -I -B` (README run line) does not read existing bytecode. Python still loads a newer timestamp-valid `.pyc`. `load_fn`, `reported_functionals`, and `functional_matrix` come from that import. Only lines 147, 148, 150, and 151 are `exec`'d from the hashed source (`a3r16_analyze.py:123-144`).
+
+Failure: `nd-unfolding/__pycache__/s1_assemble.*.pyc` is newer than the pinned source and builds an M16 that still maps `data_R_upcast` onto the data product within 1e-12, so C-CENTRAL passes, but M16 on the two jitters moves R1–R4. C-PIN reports the `.py` hashes.
+
+Fix: before the `nd-unfolding` imports, point `sys.pycache_prefix` at a fresh empty directory and set `sys.dont_write_bytecode = True`. Refuse if any of the four modules' `__cached__` file was the code object that ran.
+
+## MAJOR
+
+**3. `pseudo-data-fdstab/fdstab_r16.py:3` and `:8-16` — the pseudo-data reading does not enforce its pins.** The docstring says to run from `b9d49379`. The declaration fixes the operands at `b2d46f6d`. The script never checks `fd_stab.json` (`653356ae…`) or `fd_data_product_vf.json` (`1a37b082…`). It reads `cell_sd["control"]` and, if `relative_sigma` matches, prints a full summary on exit 0. The stdout object has no pseudo-data label. `python -O` strips the only `assert`.
+
+Failure: a re-run on the other commit, or a file whose internal `relative_sigma` still matches, prints a new median/max that is not the committed FD-STAB record.
+
+Fix: refuse unless both sha256s match the declaration, require 16 cells named R00–R15, and write an explicit `"pseudo_data": true` field. Check the result against the committed record.
+
+**4. `test_a3r16.py:29-30` and `mutants_a3r16.py:25-33` — the suite cannot see the open flags.** The harness sets `os.O_NOATIME = 0` before the success-path runs, so a real noatime bit is never used. `test_symlink_refuses` dies in `S_ISREG` (`a3r16_remote.py:41-42`) before `open`. README lines 62–66 say this. A mutant that changes line 56 to `os.O_RDONLY` only, or that drops `os.O_NOFOLLOW`, still passes all 29 tests and all 26 mutants. `R-noatime-default` dies here only because this host has no `O_NOATIME` (the receipt did not skip `test_no_noatime_refuses`). On Linux that mutant is a no-op and survives.
+
+Failure: a later edit removes the flag, "26 of 26 killed" stays green, and the login-node read updates atime.
+
+Fix: capture the flags passed to `os.open` and require `O_RDONLY|O_NOATIME|O_NOFOLLOW`. Add those two mutants.
+
+## MINOR
+
+**5. Exit codes.** `a3r16_fetch.sh:14` uses `${1:?}`, so a missing `OUT_DIR` exits 1, not the documented 2. In `a3r16_remote.py`, anything other than `fail()` (for example `tarfile` or a missing `O_NOFOLLOW`) is an uncaught exception and exits 1, not 9. In `a3r16_analyze.py:235-237` and `a3r16_verify.py:118-120`, `TypeError`, `AttributeError`, `ImportError`, `csv.Error`, and `SyntaxError` are outside the handler, so they exit 1 rather than 9. The wrapper still treats any non-zero ssh or verifier status as refusal, and no reading file is written. Widen the handlers so every refusal is exit 9 (remote/verify/analyze) or 2 (usage).
+
+**6. `a3r16_analyze.py:202-211` — R1–R4 are computed in memory before C-FINITE.** They are assigned to the record only after that gate (`:212-217`) and written only after `analyze()` returns (`:238-244`). A C-FINITE failure does not print or write them. The C-A3 failure text at `:150-151` does print one `jmax` component. Move the `delta` / `z` / `p` arithmetic under the finiteness check, and keep refusal text free of computed shifts.
+
+**7. C-PIN omits `assess_receipt.json`.** Declaration §1 names it (`84266e30…`, `data_upcast_equals_data_R`). It is not in `PINS` (`a3r16_analyze.py:41-59`). C-CENTRAL re-checks M16 · f_up against the data product, so the 16-cell central tie does not depend on that file. Add it to `PINS` or drop it from the C-PIN list in the declaration.
+
+**8. `a3r16_fetch.sh:13` sets `-C` and not `-e` or `pipefail`.** Apart from the fence: `date … > start_utc.txt` (`:52`), the `code.txt` group (`:54-55`, `shasum | cut`), and `cat` of the timestamps inside the success `echo` (`:84`) can fail, and the script can still print `A3R16 FETCH OK` and exit 0. Check each of those statuses.
+
+**9. `a3r16_remote.py:71-73` and `:83-88` — the stat window is not closed.** Content reads go through one `os.open` with `O_RDONLY|O_NOATIME|O_NOFOLLOW`. `lstat` is not a content read. `O_NOFOLLOW` applies to the final component only. The post-open `fstat` checks inode, device, and size, not mtime, atime, or uid. The closing `lstat` checks inode, size, mtime_ns, and atime_ns, not device. A same-inode rewrite that restores mtime and atime before the closing `lstat` is invisible to the reader. Parent directory atime can still move during lookup. The laptop pin check refuses bytes that are not the 2026-11-09 files, so this does not by itself publish an unpinned reading. Include mtime_ns in the post-open `fstat`, and `st_dev` in the closing compare.
+
+## Checked, no defect
+
+Cert (`a3r16_fetch.sh:41-46`). `-gt 1800` is strictly more than 30 minutes. The pipeline's last stage is the Python one-liner. A missing file, a regex miss, or `m.group(1)` raising makes that stage non-zero, the `&&` test is skipped, and `refuse 4` runs. `TZ=UTC` plus `calendar.timegm` treats the printed stamp as UTC. The check-only receipt (`cert: 81329 s left`) matches this parser.
+
+Cluster writes. `a3r16_remote.py` only `lstat`s and `os.open`s the 103 paths, and writes the tar to stdout. The ssh command is `python3 -I -B -` under `env -i`, so there is no user-site path and no bytecode write. No temp file, no cache, no `sbatch`. If the filesystem updates atime anyway, the closing `lstat` refuses before `MANIFEST.tsv`.
+
+C-A3 does tie the fetched bytes, given the pins. The four lines are hashed before the 8-column dedent (`:123-129`). `glob.glob` is replaced by the two producer patterns (`:135-141`), then the real `sorted` runs. `std` and `max` do not depend on order for the value that is compared. `load_fn` reads `RUN_DIR/data/...`, which C-INPUT has already matched to the 103 sha256/size pins. `close` (`:74-77`) is 1e-12 relative to the committed value, then the receipt median, max, and argmax. Nothing in the package hard-codes 0.78, 2.58, or J145. Those come from the pinned JSON. The power receipt (`68/153 exact`, then a 1e-9 CSV edit refused) is this path on the synthetic fixture.
+
+R1–R4 are not printed or written after a refusal. `FETCH-DONE 103 files` and `VERIFY OK 103` are exact (`a3r16_fetch.sh:77` and `:82`). Remote 9 and verifier 9 become wrapper 6 and 7. Analysis 9 is the separate local step.
+
+The 26 listed mutants are killed by the receipt. The ones that survive are the ones not in that list (open flags, a RTOL moved from 1e-12 to about 1e-10, the declared `PINS` constants). The suite replaces `m.PINS` with hashes of the fixture (`test_a3r16.py:155-157`), and `test_good_run` never asserts R4's `d_c`.
+
+VERDICT: BLOCKERS=2 MAJORS=2 MINORS=5

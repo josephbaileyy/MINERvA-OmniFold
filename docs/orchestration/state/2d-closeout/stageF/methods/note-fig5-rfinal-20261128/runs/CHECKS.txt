@@ -1,0 +1,14 @@
+# inputs: runperiod_values f63074b1d8af; work_proxy 42ce788bb289; proxy_meta a71186e1c950; fd_rpd c0b06cfd2d11
+  ok   same-reference against pooled-yield reconstructed steps: max |difference| 0.0029 percentage points
+  ok   G4's printed middle step reproduced by the dashed levels: 5.992332 vs 5.992332 %
+  ok   palette: after-unfolding markers and bars are note_palette this_work: marker edge #c0392b, bars #c0392b, this_work #c0392b
+  ok   palette: before-unfolding and left-panel points are note_palette reco_data: ['#000000']
+  ok   palette: window fills are two distinct light greys, neither mc_background: #F0F0F0, #DCDCDC; mc_background #BBBBBB
+COLLISION-CHECK: 48 texts against 102 artist pieces (markers, line and bar segments) and each other, pad 1.0 px at 220 dpi
+COLLISION-CHECK :: PASS (0 collisions)
+  ok   collision check (text against markers, lines, bars and text): 0 collisions
+  ok   legend inside the 6.5 in canvas: legend x 3.39-6.48 in, y 0.18-0.34 in of 6.50 x 2.99 in
+  ok   every text inside the canvas (the PDF is saved at the canvas, not cropped): []
+  ok   fonts: CID TrueType only, no sans: DejaVuSerif CID TrueType, STIXGeneral-Regular CID TrueType, Cmmi10 CID TrueType, Cmr10 CID TrueType, Cmsy10 CID TrueType
+  ok   PDF page no wider than 6.5 in: 468.00 pt
+CHECKS :: PASS

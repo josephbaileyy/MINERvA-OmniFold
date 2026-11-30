@@ -6,3 +6,4 @@
 98	OWNER	the paper-tighten lane (recorded 2026-10-20); remedy is the methods-paper and note text correction on branch stageF/methods-rewrite-20261019; needs no decision
 99	OWNER	the paper-tighten lane (recorded 2026-10-20); W2 conclusions re-checked and hold; remedy is a latest-cycle reader for new uses; needs no decision
 100	JOSEPH	the next release candidate (E_U + Q arrays, updated fig_numbers.py) is Joseph's release decision (recorded 2026-10-21)
+103	OWNER	ibu-chi (recorded 2026-11-29); remedy is a paper-edge rescore at the deferred (ii) redo (DECISION-20261125-joseph-v1-scope-option-i-weights-hydrogen.md section 1), or Joseph's cut-or-label of a residue item; residue list in KNOWN_ISSUES row 103 and docs/orchestration/state/ibu-chi2-20261123/regenA/README.md (Deferred tidy-up)

@@ -1,0 +1,9 @@
+reader: Grok (grok-4.7, reasoning effort high), 2026-11-29, read-only sandbox, the first read of the binding package
+command: ~/.grok/bin/grok -m grok-4.7 --reasoning-effort high --sandbox read-only --cwd <archive tree> --prompt-file prompt.txt --no-subagents --output-format plain --disallowed-tools Write </dev/null > report.txt 2> stderr.txt
+rc=0
+tree read: a directory holding only a git archive of the needed paths plus the binding files, which sat in a
+  binding-under-review/ subdirectory beside the merged code. The report's two BLOCKERs (B1, B2) were artifacts of that
+  layout; the branch has the files in the package directory (see ../../receipts/binding-20261129/POSTREAD-CHANGES.md).
+stderr: 0 bytes; no "sandbox could not be applied" line
+reads outside the tree: none in its report (the prompt forbade them)
+grok_version.txt: the install's version at the delta read, later the same morning (same install)

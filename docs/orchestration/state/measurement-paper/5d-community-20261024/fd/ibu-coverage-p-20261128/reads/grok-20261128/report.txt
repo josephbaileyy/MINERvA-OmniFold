@@ -1,0 +1,48 @@
+I'll review the IBUCOV-P declaration against the implementation, tests, and the imported COV2D modules, read-only. First I'll load the spec, the code, and the modules it claims to follow.
+
+The declaration and the lane code are loaded. Next I’ll compare them to the real COV2D, T2A, and G2R functions they claim to call.
+
+The real arrays are about 10⁻⁴⁰, and C-ID holds exactly. I'll recompute the OmniFold controls in memory against the committed files to see whether any of them stop.
+
+No blocker. The core matches the declaration, and on the committed inputs the OmniFold controls reproduce.
+
+Recomputed here (NumPy 1.26.4) against `blocks_g2r_<T>.npz`: C-DELTA, C-OF, and C-SA are bitwise; C-T2A reports no differing field; C-G7's `GRADE_EXACT` fields match and the χ² relative difference is about 1×10⁻⁸ against `G7.chi2_tol` of about 2×10⁻³. `x_true + E_of == x_of` holds exactly, and `x_true + E_ibu` round-trips. `score` on both IBU estimates returns.
+
+## What matches
+
+Inputs and pins are the §1 table, including `PSEUDO_A_SHA` and `C2_RECORD` (`39e333c5…`). `fd_1b_mc.py` is pinned too (`ibucov_p.py:40-47`), which §1's table omits; `score` grades through it (`cov2d_score.py:76-83`).
+
+The error path is the declared one. Estimates are `x_of` and `x_true + E_ibu*` (`ibucov_p.py:273, 288-291`). `errors` (`cov2d_score.py:53-68`) applies `lateral_deltas` (`cov2d_score.py:37-40`) then the surrogate. The same `D` from `blocks_g2r` is used for every method (`ibucov_p.py:254-265`).
+
+R1 is `score(E, C, null_from_json(null["null"]), T, flat, weak, [], chol_tol=cholesky_tol(C)["tol"])` (`ibucov_p.py:260-269`), the same call as `regrade_core` (`g2r_readout.py:144-146`). R2 is `spread_alone` (`cov2d_readouts.py:43-48`) plus the §3 summaries and `chi2_nonnull` on `C_T′ − C_model_abs` (`ibucov_p.py:196-206`; `fd_1b_null.py:92-97`). R3 is `t2a_split.py:173-190` and `246-254`: descending eigenvalues above `1e-12` of the largest, `ddof` 0, share `ēᵀC⁺ē / mean χ²`, cumulative keys `73`, `139`, and `ndf` (AR23's committed key is `"204"`, G18's is `"205"`). R4 is those columns with no test and no better/worse (`ibucov_p.py:219-228`).
+
+C-G7 compares `jsonable(score)` (`cov2d_readout.py:315-324`) to `score_g2r_<T>.json` `grade` on `GRADE_EXACT` (`g2r_readout.py:69`) and χ² to `G7.chi2_tol` (`ibucov_p.py:275-279`). Types match: `cell_flag` bools, `counts` ints. C-SA's three arrays match the committed `readouts.spread_alone` bitwise, so the 1×10⁻¹² relative test is not a false stop.
+
+OmniFold controls run before any IBU `errors` or `score` (`ibucov_p.py:272-291`). A `Stop` replaces that tune with `INVALID` and does not keep the IBU readings (`ibucov_p.py:389-395`).
+
+## MAJOR
+
+**1. Several mutants survive, and the synthetic ensemble cannot see a false pass on the real cross sections.** `synth` draws `C` at about 10⁻³ and shifts of about 0.03 (`test_ibucov_p.py:46-61`). The committed errors are about 10⁻⁴⁰. `rel_close` is per-element relative (`ibucov_p.py:141-146`). These edits still pass the suite:
+
+- `relclose-abs` (`mutants_ibucov_p.py:28`). Absolute 1×10⁻¹² passes every real `E`, `p_hat`, and `b_k`, because all of them are far below 1×10⁻¹². `test_rel_close` (`test_ibucov_p.py:235-239`) uses O(1) values, where absolute and relative 1×10⁻¹² agree.
+- `tol-of-loose` (`mutants_ibucov_p.py:20`). Nothing perturbs `E` between 1×10⁻¹² and 1×10⁻³.
+- `t2a-order`, `t2a-share-spread`, `t2a-match-skip-byrank` (`mutants_ibucov_p.py:31, 33, 35`). The C-T2A reference is `ip.t2a_split` of the same function (`test_ibucov_p.py:74`), and the identities (`test_ibucov_p.py:211-218`) are unchanged by reversing the eigen-order or swapping the share onto the spread.
+- `spread-no-cmodel` (`mutants_ibucov_p.py:40-41`). No test reads `summary["chi2_over_ndf"]`.
+
+Fix: build the synthetic `E` at about 10⁻⁴⁰; add `rel_close(1e-40, 1e-40*(1+1e-6), 1e-12)` false and the same pair with absolute tolerance true; assert a 1×10⁻⁶ relative C-OF miss stops; check the share against `ebar_Cplus_ebar / mean_chi2` and the cumulative `b` at rank 73 against a fixed vector; point R2's χ² at a matrix with a known `C_model_abs` shift.
+
+**2. A grader refusal never becomes the declared STOP record.** `main` records only `Stop`, `OSError`, `KeyError`, and `ValueError` (`ibucov_p.py:392`). `cov2d.Refusal` is a `RuntimeError` (`cov2d.py:62`). `score` raises it when the Cholesky cross-check fails (`fd_1b_mc.py:668-677`). On G18 (`ndf` 205) that relative gap is 2×10⁻⁸ for OmniFold and about 3×10⁻⁸ for both IBU estimates. The passed tolerance is 2.1×10⁻³ (`cholesky_tol`, `cov2d_readout.py:495-501`). The default `chol_tol=1e-9` (`cov2d_score.py:72`) is below the gap, so deleting `chol_tol=chol["tol"]` at `ibucov_p.py:269` raises on the real G18 matrix. No mutant covers that argument, and the synthetic `C` is well enough conditioned that 1×10⁻⁹ still passes. The process then exits with a traceback and no JSON, including when AR23 has already been graded.
+
+Fix: catch `Exception` around each tune and around `write`, store `status: STOP` / `INVALID` and the exception type, and add a mutant that removes `chol_tol=`.
+
+## MINOR
+
+**3. The §4 label characters differ from the fixed text.** The declaration (line 135) says `C_T′` and `Δ_b(T)`. The code writes ASCII `C_T'` and `DELTA_b(T)` (`ibucov_p.py:35, 209-215`). Fix: use the declaration's string.
+
+**4. A failed tune drops the controls that already passed.** `Stop` throws away `ctl` (`ibucov_p.py:237-240, 392-393`), so the record has `why` and no §4 `INVALID` label. Fix: catch `Stop` inside `tune_core` and return `controls`, `labels: INVALID`, and no readings.
+
+**5. `finite` ignores every other type.** A non-`float` NaN, including `np.float64`, returns true (`ibucov_p.py:311-318`). `json.dumps` then raises `TypeError` outside the handler. Fix: reject non-finite `np.generic` and `ndarray` values, and turn a serialization error into the C-FINITE STOP record.
+
+**6. `import fd_1b_mc` is not tied to the pinned file.** The hash is checked (`ibucov_p.py:46, 123-124`); the `__file__` check covers only the five modules loaded directly (`ibucov_p.py:133-136`). `score` imports `fd_1b_mc` later (`cov2d_score.py:76`). Fix: import it in `load_modules` and include it in that path check.
+
+No production control is a constant true, and no IBU `errors` or `score` runs before C-OF, C-G7, C-SA, and C-T2A. The survivor list is from reading each edit against the tests. The mutation runner writes temporary trees, so it was not executed.

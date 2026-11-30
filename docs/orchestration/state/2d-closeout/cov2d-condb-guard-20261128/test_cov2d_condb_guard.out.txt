@@ -1,0 +1,255 @@
+# bash test_cov2d_condb_guard.sh
+# run: 2026-11-30T20:08:23Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 6318606d6882fe8752756a0624f18286ae11ee48e98a9e3f2e7fb714b698bc28  cov2d_condb_guard.sh
+# sha256 6c6b6035d918449ecc1c003c4160df5ea8f5d9b61535daad5186b013f04efdc6  test_cov2d_condb_guard.sh
+# sha256 1d848d6fe8b17e268fa406a2716b784e4152107e82e0cfbfbd5dfba076e83fab  mutate_cov2d_condb_guard.py
+ok   running_rdx_s1_1A (exit 3)
+ok   pending_rdx_s1_1A (exit 3)
+ok   completed_rdx_s1_1A (exit 0)
+ok   running_geanttw_p2_c2pre (exit 3)
+ok   pending_geanttw_p2_c2pre (exit 3)
+ok   completed_geanttw_p2_c2pre (exit 0)
+ok   running_geanttw_p3_slim (exit 3)
+ok   pending_geanttw_p3_slim (exit 3)
+ok   completed_geanttw_p3_slim (exit 0)
+ok   running_oofvc_units (exit 3)
+ok   pending_oofvc_units (exit 3)
+ok   completed_oofvc_units (exit 0)
+ok   running_oofvc_dump (exit 3)
+ok   pending_oofvc_dump (exit 3)
+ok   completed_oofvc_dump (exit 0)
+ok   running_ptmc_reps (exit 3)
+ok   pending_ptmc_reps (exit 3)
+ok   completed_ptmc_reps (exit 0)
+ok   running_ptmc_pilot (exit 3)
+ok   pending_ptmc_pilot (exit 3)
+ok   completed_ptmc_pilot (exit 0)
+ok   running_precharge_c (exit 3)
+ok   pending_precharge_c (exit 3)
+ok   completed_precharge_c (exit 0)
+ok   running_ibuchi_t1 (exit 3)
+ok   pending_ibuchi_t1 (exit 3)
+ok   completed_ibuchi_t1 (exit 0)
+ok   running_ibuchi_rb (exit 3)
+ok   pending_ibuchi_rb (exit 3)
+ok   completed_ibuchi_rb (exit 0)
+ok   running_ibuchi_evl (exit 3)
+ok   pending_ibuchi_evl (exit 3)
+ok   completed_ibuchi_evl (exit 0)
+ok   running_ibuchi_ana (exit 3)
+ok   pending_ibuchi_ana (exit 3)
+ok   completed_ibuchi_ana (exit 0)
+ok   running_covfix_ (exit 3)
+ok   pending_covfix_ (exit 3)
+ok   completed_covfix_ (exit 0)
+ok   running_center2d_v2 (exit 3)
+ok   pending_center2d_v2 (exit 3)
+ok   completed_center2d_v2 (exit 0)
+ok   running_ibucovf_pilot (exit 3)
+ok   pending_ibucovf_pilot (exit 3)
+ok   completed_ibucovf_pilot (exit 0)
+ok   running_ibucovf_G18_1 (exit 3)
+ok   pending_ibucovf_G18_1 (exit 3)
+ok   completed_ibucovf_G18_1 (exit 0)
+ok   running_ibucovf_G18_2 (exit 3)
+ok   pending_ibucovf_G18_2 (exit 3)
+ok   completed_ibucovf_G18_2 (exit 0)
+ok   variant_dash (exit 3)
+ok   variant_upper (exit 3)
+ok   variant_mixed_case (exit 3)
+ok   variant_no_suffix (exit 3)
+ok   variant_center2d (exit 3)
+ok   variant_ibucovf (exit 3)
+ok   other_names_running (exit 0)
+ok   empty (exit 0)
+ok   completed_mix (exit 0)
+ok   cancelled_by (exit 0)
+ok   cancelled_bare (exit 0)
+ok   every_terminal (exit 0)
+ok   blank_mid_ended (exit 0)
+ok   array_het_ids_ended (exit 0)
+ok   completing (exit 3)
+ok   requeued (exit 3)
+ok   suspended (exit 3)
+ok   cancelled_truncated (exit 3)
+ok   unknown_state (exit 3)
+ok   empty_state (exit 3)
+ok   completed_then_run (exit 3)
+ok   blank_mid_running (exit 3)
+ok   array_pending (exit 3)
+ok   malformed_2_fields (exit 3)
+ok   malformed_pipe_name (exit 3)
+ok   nonnumeric_jobid (exit 3)
+ok   sacct_fails (exit 3)
+ok   stderr_rc0_empty (exit 3)
+ok   stderr_rc0_ended (exit 3)
+ok   stderr_three_fields (exit 3)
+ok   too_wide_range (exit 3)
+ok   date_malformed (exit 3)
+ok   date_fails (exit 3)
+ok   id_fails (exit 3)
+ok   id_empty (exit 3)
+ok   manifest_unpinned_running (exit 3)
+ok   manifest_unpinned_pending (exit 3)
+ok   manifest_unpinned_ended (exit 0)
+ok   manifest_empty_jobid (exit 3)
+ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
+ok   empty_jobid_ended (exit 3)
+ok   committed_exempt_pending (exit 0)
+ok   committed_exempt_pending prints 'sacct exempt: 62317100|ptmc_reps|PENDING'
+ok   committed_exempt_pending prints 'sacct exempt rows: 1'
+ok   committed_exempt_running (exit 0)
+ok   committed_id_other_name (exit 3)
+ok   committed_name_other_id (exit 3)
+ok   committed_id_manifest_name (exit 3)
+ok   spent_pair_refuses (exit 3)
+ok   spent_pair_refuses prints 'sacct exempt rows: 0'
+ok   spent_ended_plus_committed (exit 0)
+ok   EXEMPT_PAIRS is one line, value '62317100:ptmc_reps'
+ok   EXEMPT_NAMES is the closed set
+ok   copy with '99999:ibucovf_manifest' made
+ok   exempt_running (exit 0)
+ok   exempt_running prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   exempt_running prints 'sacct matching rows: 1'
+ok   exempt_running prints 'sacct exempt rows: 1'
+ok   exempt_pending (exit 0)
+ok   exempt_with_ended (exit 0)
+ok   exempt_with_ended prints 'sacct matching rows: 2'
+ok   exempt_with_ended prints 'sacct exempt rows: 1'
+ok   pinned_no_exempt_row (exit 0)
+ok   pinned_no_exempt_row prints 'sacct exempt rows: 0'
+ok   exempt_name_other_id (exit 3)
+ok   exempt_leading_zero_id (exit 3)
+ok   exempt_longer_id (exit 3)
+ok   exempt_shorter_id (exit 3)
+ok   exempt_array_task_id (exit 3)
+ok   exempt_id_other_name (exit 3)
+ok   exempt_name_upper (exit 3)
+ok   exempt_name_longer (exit 3)
+ok   exempt_plus_ibucovf (exit 3)
+ok   exempt_plus_ptmc (exit 3)
+ok   exempt_twice (exit 3)
+ok   exempt_twice prints 'sacct more than one row for exempt pair 99999:ibucovf_manifest'
+ok   exempt_malformed_row (exit 3)
+ok   copy with '99999:ibucovf_manifest 88888:ptmc_reps' made
+ok   copy with '88888:ptmc_reps 99999:ibucovf_manifest' made
+ok   pinned2_both_live (exit 0)
+ok   pinned2_both_live prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   pinned2_both_live prints 'sacct exempt: 88888|ptmc_reps|PENDING'
+ok   pinned2_both_live prints 'sacct matching rows: 2'
+ok   pinned2_both_live prints 'sacct exempt rows: 2'
+ok   pinned2_both_live_rows_swapped (exit 0)
+ok   pinned2_ptmc_only (exit 0)
+ok   pinned2_ptmc_only prints 'sacct exempt rows: 1'
+ok   pinned2_cross_id_a (exit 3)
+ok   pinned2_cross_id_b (exit 3)
+ok   pinned2_ptmc_twice (exit 3)
+ok   pinned2_ptmc_twice prints 'sacct more than one row for exempt pair 88888:ptmc_reps'
+ok   pinned2_both_plus_ptmc (exit 3)
+ok   pinned2_both_plus_ended (exit 0)
+ok   pinned2_ptmc_name_longer (exit 3)
+ok   pinned2_ptmc_name_upper (exit 3)
+ok   pinned2_ptmc_array_id (exit 3)
+ok   pinned3_both_live (exit 0)
+ok   pinned3_both_live prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
+ok   pinned3_both_live prints 'sacct exempt: 88888|ptmc_reps|PENDING'
+ok   pinned3_both_live prints 'sacct matching rows: 2'
+ok   pinned3_both_live prints 'sacct exempt rows: 2'
+ok   pinned3_both_live_rows_swapped (exit 0)
+ok   pinned3_ptmc_only (exit 0)
+ok   pinned3_ptmc_only prints 'sacct exempt rows: 1'
+ok   pinned3_cross_id_a (exit 3)
+ok   pinned3_cross_id_b (exit 3)
+ok   pinned3_ptmc_twice (exit 3)
+ok   pinned3_ptmc_twice prints 'sacct more than one row for exempt pair 88888:ptmc_reps'
+ok   pinned3_both_plus_ptmc (exit 3)
+ok   pinned3_both_plus_ended (exit 0)
+ok   pinned3_ptmc_name_longer (exit 3)
+ok   pinned3_ptmc_name_upper (exit 3)
+ok   pinned3_ptmc_array_id (exit 3)
+ok   copy with '' made
+ok   empty_list_live (exit 3)
+ok   empty_list_live prints 'sacct exempt rows: 0'
+ok   empty_list_empty_jobid (exit 3)
+ok   empty_list_ended (exit 0)
+ok   copy with 'abc' made
+ok   pins_malformed_'abc' (exit 3)
+ok   pins 'abc': sacct not run
+ok   copy with '62306686' made
+ok   pins_malformed_'62306686' (exit 3)
+ok   pins '62306686': sacct not run
+ok   copy with '62306686:' made
+ok   pins_malformed_'62306686:' (exit 3)
+ok   pins '62306686:': sacct not run
+ok   copy with ':ibucovf_manifest' made
+ok   pins_malformed_':ibucovf_manifest' (exit 3)
+ok   pins ':ibucovf_manifest': sacct not run
+ok   copy with 'x1:ptmc_reps' made
+ok   pins_malformed_'x1:ptmc_reps' (exit 3)
+ok   pins 'x1:ptmc_reps': sacct not run
+ok   copy with '1x:ptmc_reps' made
+ok   pins_malformed_'1x:ptmc_reps' (exit 3)
+ok   pins '1x:ptmc_reps': sacct not run
+ok   copy with '-1:ptmc_reps' made
+ok   pins_malformed_'-1:ptmc_reps' (exit 3)
+ok   pins '-1:ptmc_reps': sacct not run
+ok   copy with ' 1:ptmc_reps' made
+ok   pins_malformed_' 1:ptmc_reps' (exit 3)
+ok   pins ' 1:ptmc_reps': sacct not run
+ok   copy with '1:ptmc_reps ' made
+ok   pins_malformed_'1:ptmc_reps ' (exit 3)
+ok   pins '1:ptmc_reps ': sacct not run
+ok   copy with '1:ptmc_reps  2:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps  2:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps  2:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps,2:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps,2:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps,2:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps:2' made
+ok   pins_malformed_'1:ptmc_reps:2' (exit 3)
+ok   pins '1:ptmc_reps:2': sacct not run
+ok   copy with '1|2:ptmc_reps' made
+ok   pins_malformed_'1|2:ptmc_reps' (exit 3)
+ok   pins '1|2:ptmc_reps': sacct not run
+ok   copy with '1:ibucovf_pilot' made
+ok   pins_malformed_'1:ibucovf_pilot' (exit 3)
+ok   pins '1:ibucovf_pilot': sacct not run
+ok   copy with '1:ibucovf' made
+ok   pins_malformed_'1:ibucovf' (exit 3)
+ok   pins '1:ibucovf': sacct not run
+ok   copy with '1:reps' made
+ok   pins_malformed_'1:reps' (exit 3)
+ok   pins '1:reps': sacct not run
+ok   copy with '1:PTMC_REPS' made
+ok   pins_malformed_'1:PTMC_REPS' (exit 3)
+ok   pins '1:PTMC_REPS': sacct not run
+ok   copy with '1:ptmc_reps 1:ibucovf_manifest' made
+ok   pins_malformed_'1:ptmc_reps 1:ibucovf_manifest' (exit 3)
+ok   pins '1:ptmc_reps 1:ibucovf_manifest': sacct not run
+ok   copy with '1:ptmc_reps 2:ptmc_reps' made
+ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
+ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
+ok   FAMILIES is the nine prefixes
+ok   start 2026-11-16T12:08:35 is 1209600s back (>= 172800)
+ok   start 2026-11-16T12:08:35 is at most 14 days back
+ok   script's only date -d window is '14 days ago'
+ok   argv has -X
+ok   argv has -n
+ok   argv has -P
+ok   argv has -u stubuser
+ok   argv has -E now
+ok   argv has -o JobID,JobName,State
+ok   argv has no -s/--state
+ok   self copy under shm deleted (exit 0)
+ok   other shm file kept (exit 0)
+ok   self outside shm kept (exit 0)
+ok   dotdot path to self kept (exit 0)
+ok   arbitrary file kept (exit 0)
+ok   self copy under shm deleted (exit 3)
+ok   other shm file kept (exit 3)
+ok   self outside shm kept (exit 3)
+ok   dotdot path to self kept (exit 3)
+ok   arbitrary file kept (exit 3)
+ok   squeue never called
+ALL PASS
+# exit 0

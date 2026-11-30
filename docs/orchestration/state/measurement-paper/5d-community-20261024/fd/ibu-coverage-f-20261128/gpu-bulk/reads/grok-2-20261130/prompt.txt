@@ -1,0 +1,33 @@
+You are an independent reviewer of a launch driver and the job builder it uses. RULES: read ONLY files inside the
+current working directory tree; never open, list or search any path outside it (no absolute paths, no ..); do not
+compute anything on data (there is none); do not edit or write files; do not run the code or the tests.
+
+Context. ibu-coverage-f/ is a BOUND package (already reviewed; do not re-review it except where gpu-bulk/ uses it):
+its CPU pilot runs one unit per Slurm lane on Perlmutter CPU nodes (account m3246, -C cpu) and writes
+<unit>.npz (keys ks, xsec, meta) and <unit>.done. gpu-bulk/ adds, without changing any bound byte, a REPRODUCTION
+TEST on a Perlmutter GPU node (account m3246_g, -C gpu, --gpus-per-node=4, 1 node, 30 min) of ONE unit,
+central_G18, whose decoded science contents must equal the CPU pilot's bit for bit before any bulk work may move
+to GPU nodes. The rules are IBUCOV-F-DECLARATION.md section 15, Amendment 5; gpu-bulk/README.md describes the
+package. File bytes are NOT compared (npz meta holds job and seconds); the comparison is on decoded arrays and the
+science meta fields; job, seconds and env are excluded but recorded. A GPU node has 256 GB and 64 cores, so at most
+2 lanes. The GPU charge cap is 100 GPU node-h; the GPU node's billing value must be READ from the repro job's sacct
+AllocTRES, never assumed. The driver runs under macOS /bin/bash 3.2; remote commands run through
+/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c. It must FAIL CLOSED everywhere.
+
+READ1-REPORT.txt is your previous read of an earlier draft. Its three MAJORs (repro not gated on a completed CPU pilot;
+the first-GPU check limited to sacct's 14 days; sbatch run from the env -i environment, unlike the bound pilot
+submission) and its MINORs were addressed since (see gpu-bulk/README.md, including "Known limits", and Amendment 5).
+Read everything afresh: confirm each READ1 finding is fixed, and look for anything new, especially in the changed
+remote command strings (nested quoting under the env -i wrapper, set -e behaviour) and in the new pilot gate.
+
+Check, citing file:line for every claim:
+1. Each READ1 MAJOR and MINOR: fixed, partly fixed, or not? Is the fix itself fail-closed?
+2. The new pilot gate in repro (log, sacct row, the remote .done test inside the deploy check): any way to pass it
+   before the pilot COMPLETED 0:0, or a false refusal of a completed pilot?
+3. sbatch now runs in the login environment (no env -i): does this match the bound pilot submission
+   (ibucov_f_connect.template.sh) closely enough that the reproduction inherits the same environment? Any new risk
+   (a login profile that prints to stdout and breaks the --parsable reply parse, etc.)?
+4. Everything else in the original checklist: the GPU script, compare(), billing and gate, every driver gate, bash
+   3.2, Python on the laptop, writes outside the namespace, Amendment 5 vs code.
+5. Test and mutant gaps (test_ibucovf_gpu.py, mutants_ibucovf_gpu.py).
+Report BLOCKER / MAJOR / MINOR with concrete fixes, then a short "what holds" list. Be concise.

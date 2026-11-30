@@ -1,0 +1,36 @@
+launch_d1.sh b09096d4a500e661244810a532cbf697b53e5368327f5435d972b87aaacbeac3 against the bound launch_dcheck.sh c7f9b69d (diff below; target, code sha and labels only)
+2,3c2,3
+< # FDBIAS check (d')'s one run (the director's ruling of 2026-11-30; GO required). Usage: launch_dcheck.sh [--check-only]
+< # Refuses, running nothing, unless fdbias_dcheck.py is the bound sha256 and the interpreter, named by absolute path
+---
+> # FDBIAS D1's one run (the director's ruling of 2026-11-30; GO required). Usage: launch_d1.sh [--check-only]
+> # Refuses, running nothing, unless fdbias_d1.py is the bound sha256 and the interpreter, named by absolute path
+10c10
+< CODE_SHA=9f14e811560f70d3413e5616c46f7a568ddc4a652d69d2ed3f48cd8017702350
+---
+> CODE_SHA=748ee5b59063a2b9e34abb89d92519713753c48717e9dc2ff3317a7f5f0235f0
+13,14c13,14
+< have=$(shasum -a 256 fdbias_dcheck.py | cut -d' ' -f1)
+< [ "$have" = "$CODE_SHA" ] || { echo "REFUSED: fdbias_dcheck.py is $have, bound $CODE_SHA" >&2; exit 3; }
+---
+> have=$(shasum -a 256 fdbias_d1.py | cut -d' ' -f1)
+> [ "$have" = "$CODE_SHA" ] || { echo "REFUSED: fdbias_d1.py is $have, bound $CODE_SHA" >&2; exit 3; }
+26c26
+<   echo "launch: ${RUN[*]} -I -B fdbias_dcheck.py --out run/fdbias_dcheck.json"
+---
+>   echo "launch: ${RUN[*]} -I -B fdbias_d1.py --out run/fdbias_d1.json"
+33c33
+< "${RUN[@]}" -I -B fdbias_dcheck.py --out run/fdbias_dcheck.json > run/stdout.txt 2> run/stderr.txt
+---
+> "${RUN[@]}" -I -B fdbias_d1.py --out run/fdbias_d1.json > run/stdout.txt 2> run/stderr.txt
+38c38
+< [ -e run/fdbias_dcheck.json ] && files="fdbias_dcheck.json $files"
+---
+> [ -e run/fdbias_d1.json ] && files="fdbias_d1.json $files"
+40c40
+< echo "DCHECK-LAUNCH rc=$rc"
+---
+> echo "D1-LAUNCH rc=$rc"
+== --check-only
+CHECK-OK Python 3.12.2 numpy 1.26.4 code 748ee5b59063a2b9e34abb89d92519713753c48717e9dc2ff3317a7f5f0235f0
+rc=0

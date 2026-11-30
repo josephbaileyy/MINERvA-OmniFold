@@ -1,0 +1,77 @@
+package file shas at run time (uncommitted edits on 643dd1cdf):
+32d325075b2104363105ecbbacf3b615d63e0b9a7fb5de051313441ee66270be  re1f_fetch.sh
+dfa2a1f3c3ec81a71373aa6b3e6fa23ec323039297501890dec1c2baf07871a5  re1f_remote.py
+dc7324434114f858f0d72c2454e79c80c4e3dc87745533f73368634067212980  re1f_verify.py
+ee696ee63877cd2ee52719d42fa63fcfa79dee8d1b6f5c3d9c8cd7fa588db9d6  re1f_fence.py
+f2eb2745494b9ce16998baf9971c90d08aef8778f1a9f976df1ddbf46f52769a  test_re1f.py
+2026-11-29T11:46:16Z
+test_atime_moved_during_the_read_refuses (__main__.Remote.test_atime_moved_during_the_read_refuses) ... ok
+test_device_only_changed_during_the_fetch_refuses (__main__.Remote.test_device_only_changed_during_the_fetch_refuses) ... ok
+test_directory_in_place_of_a_file_refuses (__main__.Remote.test_directory_in_place_of_a_file_refuses) ... ok
+test_empty_file_refuses (__main__.Remote.test_empty_file_refuses) ... ok
+test_every_open_uses_rdonly_noatime_nofollow (__main__.Remote.test_every_open_uses_rdonly_noatime_nofollow)
+Harness only: O_NOATIME is a fake bit (macOS has none), stripped before the real open; every flags value ... ok
+test_foreign_owner_refuses (__main__.Remote.test_foreign_owner_refuses) ... ok
+test_good_tree_streams_four_and_a_manifest (__main__.Remote.test_good_tree_streams_four_and_a_manifest) ... ok
+test_inode_only_changed_during_the_fetch_refuses (__main__.Remote.test_inode_only_changed_during_the_fetch_refuses) ... ok
+test_missing_file_refuses_without_manifest (__main__.Remote.test_missing_file_refuses_without_manifest) ... ok
+test_mtime_only_changed_during_the_fetch_refuses (__main__.Remote.test_mtime_only_changed_during_the_fetch_refuses) ... ok
+test_no_noatime_refuses (__main__.Remote.test_no_noatime_refuses) ... ok
+test_reader_writes_nothing_beside_its_tree (__main__.Remote.test_reader_writes_nothing_beside_its_tree) ... ok
+test_size_changed_during_the_fetch_refuses (__main__.Remote.test_size_changed_during_the_fetch_refuses) ... ok
+test_symlink_refuses (__main__.Remote.test_symlink_refuses) ... ok
+test_wrong_argc_refuses (__main__.Remote.test_wrong_argc_refuses) ... ok
+test_fence_is_center2d_fence_byte_for_byte (__main__.Static.test_fence_is_center2d_fence_byte_for_byte) ... ok
+test_name_lists_agree (__main__.Static.test_name_lists_agree) ... ok
+test_no_signals_traps_or_cluster_writes (__main__.Static.test_no_signals_traps_or_cluster_writes) ... ok
+test_the_real_pins_are_the_four_recorded_shas_and_agree (__main__.Static.test_the_real_pins_are_the_four_recorded_shas_and_agree) ... ok
+test_the_sender_writes_only_the_hashed_bytes (__main__.Static.test_the_sender_writes_only_the_hashed_bytes) ... ok
+test_wrapper_pins_are_the_helpers_and_the_committed_records (__main__.Static.test_wrapper_pins_are_the_helpers_and_the_committed_records) ... ok
+test_a_write_that_fails_part_way_leaves_no_data_dir (__main__.Verify.test_a_write_that_fails_part_way_leaves_no_data_dir) ... ok
+test_atime_moved_refuses (__main__.Verify.test_atime_moved_refuses) ... ok
+test_conversion_record_of_another_product_path_refuses (__main__.Verify.test_conversion_record_of_another_product_path_refuses) ... ok
+test_conversion_record_of_the_wrong_dim_refuses (__main__.Verify.test_conversion_record_of_the_wrong_dim_refuses) ... ok
+test_conversion_record_without_bitwise_readback_refuses (__main__.Verify.test_conversion_record_without_bitwise_readback_refuses) ... ok
+test_existing_data_dir_refuses (__main__.Verify.test_existing_data_dir_refuses) ... ok
+test_extra_member_refuses (__main__.Verify.test_extra_member_refuses) ... ok
+test_file_differing_from_its_pin_refuses (__main__.Verify.test_file_differing_from_its_pin_refuses) ... ok
+test_good_fetch_verifies_and_writes_data (__main__.Verify.test_good_fetch_verifies_and_writes_data) ... ok
+test_member_bytes_differ_from_manifest_refuses (__main__.Verify.test_member_bytes_differ_from_manifest_refuses) ... ok
+test_no_manifest_refuses (__main__.Verify.test_no_manifest_refuses) ... ok
+test_sums_and_conversion_record_disagree_refuses (__main__.Verify.test_sums_and_conversion_record_disagree_refuses) ... ok
+test_sums_missing_a_file_refuses (__main__.Verify.test_sums_missing_a_file_refuses) ... ok
+test_sums_naming_a_file_twice_refuses (__main__.Verify.test_sums_naming_a_file_twice_refuses) ... ok
+test_usage (__main__.Verify.test_usage) ... ok
+test_a_changed_pin_on_origin_refuses (__main__.Wrapper.test_a_changed_pin_on_origin_refuses) ... ok
+test_a_pin_written_differently_from_its_blob_refuses (__main__.Wrapper.test_a_pin_written_differently_from_its_blob_refuses)
+MAJOR 1 and the second read's MINOR 3: the bytes written to pins/ are re-hashed in Python. A git (a fake one ... ok
+test_a_replace_ref_does_not_change_the_pins_written (__main__.Wrapper.test_a_replace_ref_does_not_change_the_pins_written)
+MAJOR 1: a local `git replace` of a pin blob must not change the bytes written to pins/. ... ok
+test_a_sender_refusal_stops_before_ssh (__main__.Wrapper.test_a_sender_refusal_stops_before_ssh)
+The second read's MINOR 1: the sender runs to completion before ssh starts. A sender that refuses (here a ... ok
+test_bytes_corrupted_in_transit_refuse (__main__.Wrapper.test_bytes_corrupted_in_transit_refuse) ... ok
+test_cert_under_thirty_minutes_refuses (__main__.Wrapper.test_cert_under_thirty_minutes_refuses) ... ok
+test_check_only_passes_with_the_real_pins_and_connects_nowhere (__main__.Wrapper.test_check_only_passes_with_the_real_pins_and_connects_nowhere) ... ok
+test_connect_failure_refuses (__main__.Wrapper.test_connect_failure_refuses) ... ok
+test_each_tampered_helper_refuses_before_any_connect (__main__.Wrapper.test_each_tampered_helper_refuses_before_any_connect) ... ok
+test_existing_out_dir_refuses_before_any_connect (__main__.Wrapper.test_existing_out_dir_refuses_before_any_connect) ... ok
+test_expired_or_missing_cert_refuses (__main__.Wrapper.test_expired_or_missing_cert_refuses) ... ok
+test_fence_family_list_is_the_bound_one (__main__.Wrapper.test_fence_family_list_is_the_bound_one) ... ok
+test_fence_refuses_a_family_row_in_squeue (__main__.Wrapper.test_fence_refuses_a_family_row_in_squeue) ... ok
+test_fence_refuses_a_live_family_row_in_sacct (__main__.Wrapper.test_fence_refuses_a_live_family_row_in_sacct) ... ok
+test_fence_refuses_an_unknown_state_and_a_malformed_row (__main__.Wrapper.test_fence_refuses_an_unknown_state_and_a_malformed_row) ... ok
+test_fence_refuses_when_sacct_or_squeue_fails (__main__.Wrapper.test_fence_refuses_when_sacct_or_squeue_fails) ... ok
+test_good_fetch_lands_verified_with_its_records (__main__.Wrapper.test_good_fetch_lands_verified_with_its_records) ... ok
+test_missing_key_refuses (__main__.Wrapper.test_missing_key_refuses) ... ok
+test_real_pins_refuse_other_bytes (__main__.Wrapper.test_real_pins_refuse_other_bytes) ... ok
+test_remote_refusal_refuses (__main__.Wrapper.test_remote_refusal_refuses) ... ok
+test_ssh_keygen_failing_after_a_valid_line_refuses (__main__.Wrapper.test_ssh_keygen_failing_after_a_valid_line_refuses)
+MAJOR 2: ssh-keygen prints a far-future Valid line and exits 1; the cert gate must not open. ... ok
+test_usage_refusals (__main__.Wrapper.test_usage_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 30.174s
+
+OK
+rc=0
+2026-11-29T11:46:47Z

@@ -5,8 +5,10 @@
 \label{app:result-package}
 \label{app:release}
 
-The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{ZenodoDeposit2026} contains approximately \SI{20}{MB} of derived inputs, a README, SHA-256 checksums, and a verifier. It recomputes the joint generator tests reported in this article (statistics, exceedance counts, $p$ values, decisions, and robustness and power summaries), with and without the recovered pseudo-experiments, together with the matched coarse-projection comparison and the fine-grid refinement ratios. It regenerates the $(E_{\mathrm{avail}},W)$ excess map (Fig.~\ref{fig:eavailWexcess}) exactly and checks the quoted $(E_{\mathrm{avail}},W)$ generator ratios against the arrays plotted in Fig.~\ref{fig:eavailWband}. It also recomputes the two-dimensional benchmark numbers of Sec.~\ref{sec:part-2d} for the \estTwoD{}, from the deposited central values and covariance and the published values and covariance. The replay package's README gives its file inventory, the figures it regenerates, and the verification tolerances.
-% 2026-11-21 (Joseph's GO for option A, via the rewrite helper and the director): the replay is RC9 (sha256 c06dab21...),
+The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{ZenodoDeposit2026} contains approximately \SI{20}{MB} of derived inputs, a README, SHA-256 checksums, and a verifier. It recomputes the joint generator tests reported in this article (statistics, exceedance counts, $p$ values, decisions, and robustness and power summaries), with and without the recovered pseudo-experiments, together with the matched coarse-projection comparison and the fine-grid refinement ratios. It regenerates the $(E_{\mathrm{avail}},W)$ excess map (Fig.~\ref{fig:eavailWexcess}) exactly. It also recomputes the two-dimensional benchmark numbers of Sec.~\ref{sec:part-2d} for the \estTwoD{}, from the deposited central values and covariance and the values and covariance of Ref.~\cite{MINERvA:2021owq}. The replay package's README gives its file inventory, the figures it regenerates, and the verification tolerances.
+% 2026-11-29 (Joseph, "rc11"; director): the replay is RC11; its tarball and sha256 are UPLOAD-MANIFEST.md §E's
+% (release-zenodo-20261127). The RC9 notes below are the 2026-11-21 history.
+% 2026-11-21 (Joseph's GO for option A, via the rewrite helper and the director): the replay was RC9 (sha256 c06dab21...),
 % whose code/twod_numbers.py checks 18 printed 2D values against values.tex with the producers' definitions
 % (compare_to_paper_fullcov.py: pinv chi2/ndf over the 205 reported bins; the pull spread is numpy's std, which settles
 % the 0.539-vs-0.535 question in the printed value's favor). Its data/ is 20.15 MB (RC8: 17.45 MB, printed as 16).
@@ -17,27 +19,34 @@ The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{Zenod
 % "condition (i) L2 ratios 0.504-0.857"). The earlier 2D sentence ("generated from the central values and covariance")
 % is folded into the last clause.
 
-\phantomsection\label{app:release-scope} The deposit also archives the \lrval{q-ncells}-cell 2D refined central values with $Q_R$ and its systematic, statistical, training-seed and run-period blocks, and the 2D prior-shape term $C_{\mathrm{model}}$, which $Q_R$ excludes; the sixteen refined cell integrals with $C_{\mathrm{rep}}$ and its components, with $C_{\mathrm{model}}$ listed separately; the generator predictions compared in this article on the sixteen cells and on the $(E_{\mathrm{avail}},W)$ grid; and the exploratory five-axis central values, support masks and projection matrix $P$, with the projected covariance $C_{EW}$. Apart from the replay package, it contains no code that regenerates this article's tables or figures. The deposit starts from derived inputs. Rebuilding the closure, bias, or covariance-validation results, or extracting statistics from the archived pseudo-experiment products, requires additional inputs. Covariances of other projections of the five-axis fine grid require the full five-axis covariance $C_Z$, which is not deposited. An event-level rerun requires the MINERvA AnaTuples and generator samples, plus the event-loop products or the inputs to regenerate them. The deposit identifies the 2,374 input files by SHA-256, including 2,307 AnaTuples and 67 flux, reweighting, and parameter files~\cite{AnaTuplePreservation2026}. The preserved inputs are outside the public deposit. The ancillary files of the published MINERvA measurement supply its reference values, bin mapping, and covariance for the 2D comparison~\cite{MINERvA:2021owq}.
+\phantomsection\label{app:release-scope} The deposit also archives the \lrval{q-ncells}-cell 2D refined central values with $\CrepTwoD$ and its systematic, statistical, training-seed, and run-period terms, and the 2D prior-shape term $V_{\mathrm{prior}}$, which $\CrepTwoD$ excludes; the sixteen refined cell integrals with $\CrepFiveD$ and its components, with $V_{\mathrm{prior}}$ listed separately; the generator predictions compared in this article on the sixteen cells and on the $(E_{\mathrm{avail}},W)$ grid; and the central values and support masks of the \resFiveAxis{}, with the projection matrix $P$ and the available-energy--mass projection covariance $V_{EW}$. Apart from the replay package, it contains no code that regenerates this article's tables or figures. The deposit starts from derived inputs. Rebuilding the closure, bias, or covariance-validation results, or extracting statistics from the archived pseudo-experiment products, requires additional inputs. Covariances of other projections of the five-axis fine grid require the full five-axis covariance $V_Z$, which is not deposited. An event-level rerun requires the MINERvA AnaTuples and generator samples, plus the event-loop products or the inputs to regenerate them. The deposit identifies the 2,374 input files by SHA-256, including 2,307 AnaTuples and 67 flux, reweighting, and parameter files~\cite{AnaTuplePreservation2026}. The preserved inputs are outside the public deposit. The ancillary files of Ref.~\cite{MINERvA:2021owq} supply its reference values, bin mapping, and covariance for the 2D comparison~\cite{MINERvA:2021owq}.
 
-\phantomsection\label{app:release-edges} Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The published muon grid reports \lrval{q-ncells} of its 224 cells, using the published bin mapping. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. The sixteen reporting regions and the coarser joint-test grid are specified in Table~\ref{tab:five-dimensional-regions} and Appendix~\ref{app:joint-generator-tests}, respectively.
+% Joseph 2026-11-25 (relayed by the director, #1336 review): first sentence as proposed; "These inputs let readers form central-value projections on their own grids." removed. Was a PROPOSAL (the PR's only new claim; director's brief): what the deposit will contain, per DECISION-20261125-joseph-v1-scope-option-i-weights-hydrogen.md sec. 1 ("the central-value per-event weights are saved and are to be published with the result, as the unbinned central value"). Replaces phase-2's "An unbinned release would provide the simulated truth events, their final OmniFold weights, and the cross-section normalization. These inputs would let readers form central-value projections on their own grids." EVW2D (PROPOSAL for Joseph, drafted by the note lane from the director's brief of 2026-11-26; parallel to the EVW5D paragraph below and not repeating line 23). Receipts under state/2d-closeout/evw2d-20261124/: receipts/run-20261126/post/out/run.json (controls_verdict PASS, 12 controls; C-KEY rows 32849103, strictly increasing; C-PINS pass; C-COMPLETE signal_rows = denominator_rows; C-FLUX 14 values within one ulp; C-EXACT-ER 205 cells, max_rel 9.16e-12; C-EXACT-PAPER 205 cells, max_rel 5.06e-12) and constants.json (key: entry in mc_signal_reco of omnifile 43f8cc16; columns with w_prior; validity: two grids). The references are 2d-unfolding/evw2d/references.npz (1b214582, pinned by config.json bee02d38 = run.json config_sha256): er = E_R's xsec.root a5c13fc3 (the reported result, DECISION-20261024), paper = tier1 er.root 5171c7b8 (regenA's E, the exact-edges unfolding of Sec. 3.1). EVW2D-DECLARATION.md sec. 2: one run of E_R's driver, unchanged, with its argv and inputs. Products accepted: receipts/deposit-20261126/README.md. The same-rows sentence (director 2026-11-26; Joseph approved the check): state/release-zenodo-20261127/same-events/same_events.out (minerva-lib, #1413) VERDICT SAME-ROWS-SAME-ORDER; T2 rows equal; T3 entries equal; T4 pT and p_par exact after a float32 cast on every row (float64 deltas up to 2.4e-7 and 1.9e-6, so single precision); its T0 digests are EVW2D's weights.npz bf452352 and EVW5D's 0fceefcd. No physical-event identity: neither file has run, subrun or gate ids. "Deposited" (director 2026-11-27): state/release-zenodo-20261127/UPLOAD-MANIFEST.md (#1417, 34bedf5e) lists package/result-products-2d/result_2d.npz 9ab08a9f as current, and its tie to E_R says result_2d.npz x, the 205 reported 2D central values, equals references.npz er (a5c13fc3) bit for bit. check_sec4_receipts.py binds every number and claim.
+\phantomsection\label{app:release-weights-2d}The deposit also provides the unbinned central value: the per-event OmniFold weights of the two-dimensional central value on the simulated truth events, with each event's truth $p_T$ and $p_\parallel$, and the cross-section normalization. The weights cover the \num{32849103} simulated events that pass the truth selection. They are the same rows, in the same order, as those of the sixteen-cell weights below, and their truth $p_T$ and $p_\parallel$ agree exactly in single precision. Each event is keyed by its entry number in the input file, which the weights file identifies by its SHA-256 digest. It also carries its prior weight. The weights come from a rerun of the two-dimensional unfolding with unchanged code and inputs. Histogrammed on our analysis grid, they reproduce the deposited 2D refined central values in every bin to \num{9.2e-12} of their values. Histogrammed on the $p_T$ edges of Ref.~\cite{MINERvA:2021owq}, they reproduce the unfolding on those edges that the central-value comparisons of Sec.~\ref{sec:results-xsec} use, to \num{5.1e-12}. Their completeness denominator is these same events, so the completeness is 1 in any binning, and the flux is a single integrated value. Central values can therefore be formed in any binning in $p_T$ and $p_\parallel$ inside the truth phase space of Sec.~\ref{sec:selection} [Eq.~\eqref{eq:muon-fiducial}]. Only these two grids were compared with full unfoldings. The weights give central values only, so they give no uncertainty for a new binning.
 
-\begin{table}[tbp]
+% EVW5D (DECISION-20261125b sec. 3; C-COMPLETE option (a), DECISION-20261126), drafted by the note lane from the director's brief and worded by Joseph on 2026-11-26 (option B, with the two changes below). Receipts under state/measurement-paper/5d-community-20261024/fd/evw5d-20261125/: receipts/attempt2/post/evw5d/run.json (n_rows 32849103; C-BIND xsec_flat_bytes_equal; C-F f_from_rows_max_rel 3.77e-15; C-COMPLETE n_cells_beyond_atol 32, max_abs_c_minus_1 4.0978e-4), constants.json (key; edges pt 0-4.5, pz 1.5-60, eavail, q3 and W 0-100; one integrated flux in every pT bin; input npz 07fccc1a). Joseph 2026-11-26 (option B, via the director): the 2,801 rows outside the grid (run.json C-FLOW n_outside_grid) lie outside on E_avail, q3 or W, because the truth selection's pT and p_par limits (in_truth_phase_space, inclusive) equal the grid's outer edges (fine_index last edge inclusive), which are exact in float32; the input npz was built without --full-phase-space (FD-CT-5B-INPUTS.md:22-24, sbatch_nn_dump_5d.sh:13-15), so the Sec. 2 truth phase space, theta_mu < 20 deg included, applies, lane/c32.txt (the 32 cells: 16 adjacent pairs, equal and opposite ofin - denom), lane/c1effect.txt (c := 1 moves the sixteen f by at most 3.27e-6). The denominator is the saved rows: state/eavail-switch-pricing-20261031/step0/step0b.json c_tuple_multiset_equal true. Purity weights left out: DECISION-20261125c sec. 2. check_sec4_receipts.py binds every number below to these files.
+\phantomsection\label{app:release-weights-16}For the \resSixteen{}, the deposit also provides the per-event OmniFold weights on the \num{32849103} simulated events that pass the truth selection. Of these, \num{2801} lie outside the fine grid's $E_{\mathrm{avail}}$, $q_3$, or $W$ range and enter no cell integral. Each event is keyed by the SHA-256 digest of the input file and its entry number in that file. It carries its five truth variables and its prior and unfolded weights. Separate files give the cross-section normalization and the fine-grid edges, volumes, and completeness. The run that wrote the weights reproduced the reported cross section byte for byte. Summed with the normalization, the weights reproduce the sixteen cell integrals to double-precision rounding. The completeness denominator is the deposited events themselves, so the completeness is 1 in any binning. The flux enters as a single integrated value, $6.243\times10^{-8}\,\mathrm{cm}^{-2}$ per POT, which is $1.2\%$ below the value quoted in Ref.~\cite{MINERvA:2021owq}. Central values can therefore be formed in any binning inside the truth phase space of Sec.~\ref{sec:selection} [Eq.~\eqref{eq:muon-fiducial}], within the fine grid's range. The stored completeness differs from 1 in 32 fine cells, by at most \num{4.1e-4}. These cells form 16 adjacent pairs with equal and opposite differences. This pattern is consistent with 16 events that lie within single-precision rounding of a cell edge. Setting the stored completeness to 1 changes the sixteen cell integrals by at most \num{3.3e-6} of their values. No per-event weights are released for the \resFiveAxis{}. The covariances in this release do not yet include an unfolding-bias term. Sections~\ref{sec:coverage-tunes} and~\ref{sec:closure-interval-diagnostics} give the held-out closure results.
+% Flux integral (Joseph 2026-11-29, via rewrite-helper): ours is 6.2433433768512e-4 m^-2/POT = 6.243e-8 cm^-2/POT, the 0-100 GeV nu-e-constrained integral (stageA/REPORT.md:158 sec. 3.5; M4-DEFINITIONS.md:184). Ref. [7] (arXiv:2106.16210v4) quotes "6.32 x 10^-8 +- 3.9% per cm^2 per proton on target" (stageB/diagnostics/c07prime/DETERMINATION.md:23). 1 - 6.2433/6.32 = 1.21%, printed 1.2%.
+
+\phantomsection\label{app:release-edges} Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The muon grid uses the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}, with three $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq} (Sec.~\ref{sec:results-xsec}). It reports \lrval{q-ncells} of its 224 cells using the bin mapping of Ref.~\cite{MINERvA:2021owq}. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. Table~\ref{tab:five-dimensional-regions} specifies the sixteen reporting regions. The bold entries in Table~\ref{tab:reproducibility-bin-edges} give the coarser grid used to score the joint generator tests (Appendix~\ref{app:joint-generator-tests}).
+
+\begin{table}[H]
   \centering
-  \caption{Fine-grid bin edges.}
+  \caption{Fine-grid bin edges. Bold entries are the edges used to score the joint generator tests.}
   \label{tab:reproducibility-bin-edges}
   \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.70\textwidth}@{}}
     \toprule
     Observable & Unit & Edges \\
     \midrule
     $p_T$ & $\mathrm{GeV}/c$ &
-    $0$, $0.07$, $0.15$, $0.25$, $0.33$, $0.40$, $0.47$, $0.55$, $0.70$, $0.85$,
-    $1.00$, $1.25$, $1.50$, $2.50$, $4.50$ \\
+    $\mathbf{0}$, $0.07$, $0.15$, $0.25$, $0.33$, $0.40$, $0.47$, $\mathbf{0.55}$, $0.70$, $\mathbf{0.85}$,
+    $1.00$, $1.25$, $1.50$, $2.50$, $\mathbf{4.50}$ \\
     $p_\parallel$ & $\mathrm{GeV}/c$ &
-    $1.5$, $2$, $2.5$, $3$, $3.5$, $4$, $4.5$, $5$, $6$, $7$, $8$, $9$, $10$,
-    $15$, $20$, $40$, $60$ \\
-    $E_{\mathrm{avail}}$ & $\mathrm{GeV}$ & $0$, $0.1$, $0.2$, $0.4$, $0.8$, $1.5$, $3.0$, $100$ \\
-    $q_3$ & $\mathrm{GeV}/c$ & $0$, $0.2$, $0.4$, $0.6$, $0.8$, $1.2$, $2.0$, $100$ \\
-    $W$ & $\mathrm{GeV}$ & $0$, $1.1$, $1.4$, $1.8$, $2.2$, $3.0$, $100$ \\
+    $\mathbf{1.5}$, $2$, $2.5$, $3$, $\mathbf{3.5}$, $4$, $4.5$, $5$, $\mathbf{6}$, $7$, $8$, $9$, $10$,
+    $15$, $20$, $40$, $\mathbf{60}$ \\
+    $E_{\mathrm{avail}}$ & $\mathrm{GeV}$ & $\mathbf{0}$, $0.1$, $0.2$, $\mathbf{0.4}$, $0.8$, $\mathbf{1.5}$, $3.0$, $\mathbf{100}$ \\
+    $q_3$ & $\mathrm{GeV}/c$ & $\mathbf{0}$, $0.2$, $0.4$, $0.6$, $0.8$, $\mathbf{1.2}$, $\mathbf{2.0}$, $\mathbf{100}$ \\
+    $W$ & $\mathrm{GeV}$ & $\mathbf{0}$, $1.1$, $\mathbf{1.4}$, $1.8$, $\mathbf{2.2}$, $3.0$, $\mathbf{100}$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -46,14 +55,14 @@ The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{Zenod
 \label{app:analysis-code}
 \label{app:codebase}
 
-The analysis code is available in the \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository}. The MINERvA 101 event loop (\path{runEventLoopOmniFold.cpp}) writes per-run-period ROOT trees for data, simulated backgrounds, reconstructed signal, and fiducial true signal. These trees carry event and universe weights and are accompanied by the exposure and flux inputs. The 2D and 3D drivers (\path{unfold_2d_omnifold_unbinned.py} and \path{unfold_3d_omnifold_unbinned.py}) configure the features, selections, and normalization for their samples. The scalar 4D and 5D production code is under \path{nd-unfolding/}. The iterative reweighting is implemented in \path{unbinned_unfolding/python/omnifold.py}. The repository documents the upstream dependencies. The deposit links the release of the repository from which it was made, and its manifests record the digests of the replay package's and the five-axis products' inputs.
+The \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository} provides the MINERvA 101 event loop (\path{runEventLoopOmniFold.cpp}), the 2D and 3D drivers (\path{unfold_2d_omnifold_unbinned.py}, \path{unfold_3d_omnifold_unbinned.py}), scalar 4D and 5D production code (\path{nd-unfolding/}), and iterative reweighting (\path{unbinned_unfolding/python/omnifold.py}). The repository documents the upstream dependencies. The deposit identifies the code release and its manifests record the input digests for replay and the five-axis products.
 % Cite the repository tag or commit once it exists.
 
 \begin{sloppypar}
 To replay the archived results, unpack the replay package from the deposit and run its verifier, \texttt{code/\allowbreak verify\_rc.py} (\texttt{publication/\allowbreak release/\allowbreak verify\_rc.py} in the repository), from its top directory with the pinned NumPy, SciPy, and Matplotlib requirements. A successful replay prints \verb|VERIFY: PASS|.
 \end{sloppypar}
 
-\subsection{Terminology and estimator definitions}
+\subsection{Deposit notation}
 \label{app:reproducibility-definitions}
 \label{sec:front-definitions}
 \label{app:devhistory-method}
@@ -61,9 +70,11 @@ To replay the archived results, unpack the replay package from the deposit and r
 \label{app:devhistory-5d}
 \label{app:devhistory-recovery-seeds}
 
-Table~\ref{tab:estimators} identifies the result associated with each estimator. The configurations use five OmniFold iterations, with 100 trees, at most eight leaves, and learning rate 0.1 in the nominal boosted-tree learners. The \estTwoD{} uses seeded LightGBM (central seed 42), as does the \estPurity{} in two dimensions. The \estMultiD{} and the two deterministic controls construct LightGBM histograms from all training rows. Both reported refined estimators use a 400-tree, 31-leaf classifier for negative-weight refinement, while the low-capacity control uses 100 trees and eight leaves for that step. The \estExact{} uses scikit-learn gradient-boosted trees with exact splits and binned purity weights. Appendix~\ref{app:joint-generator-tests} specifies the variant used for the joint generator tests. The low-capacity recovery test and the refined-estimator tests at three withheld truth shapes reuse seed sets from estimator development.
+Table~\ref{tab:estimators} gives the estimator settings and points to the joint-test variant. The low-capacity recovery test and the refined-estimator tests at three withheld truth shapes reuse seed sets from estimator development.
 
-The matrices $Q_R$, $C_Z$, and $C_{\mathrm{rep}}$ refer, respectively, to the \lrval{q-ncells}-bin muon result, the exploratory five-axis purity result, and the sixteen refined cell integrals. Their constructions are given in Appendixes~\ref{app:covariance-construction} and \ref{app:multidimensional-statistics}. For the exploratory $(E_{\mathrm{avail}},W)$ density projection, the matrix $P$ sums over the three dropped axes with their bin widths. The covariance of the projected densities $y=Px$ is $C_{EW}=PC_ZP^{\mathsf T}$, with relative standard deviation $\sqrt{(C_{EW})_{rr}}/y_r$ in cell $r$. The deposit archives $C_{EW}$ and $P$, not $C_Z$. The spectrum of $C_{EW}$ extends to the double-precision noise floor, making inversion sensitive to regularization. To obtain cell integrals, each density is multiplied by its own $\Delta E_{\mathrm{avail}}\Delta W$, including the full width of each tail bin. The projection applies the fine-grid mask and uses no additional acceptance factor at the destination binning; whether one is needed has not been decided. The deposit's README gives the array ordering and a worked projection check.
+The matrices $\CrepTwoD$, $V_Z$, and $\CrepFiveD$ refer, respectively, to the \lrval{q-ncells}-bin muon result, the \resFiveAxis{}, and the sixteen refined cell integrals. Deposit file and array names and the analysis repository's records keep the earlier symbols: $Q_R$ is $\CrepTwoD$, $C_{\mathrm{rep}}$ is $\CrepFiveD$, ``the baseline covariance'' is $\CrepFiveDzero$, $C_e$ is $V_{\mathrm{stat+syst}}$, $C_e^{\mathrm{infl}}$ is $V_{\mathrm{stat+syst}}^{\mathrm{infl}}$, $C_{\mathrm{total}}$ is $\Csub$, $C_{\mathrm{model}}$ is $V_{\mathrm{prior}}$, $C_{\mathrm{resp}}$ is $V_{\mathrm{resp}}$, $C_{\mathrm{PL,5D}}$ is the five-dimensional $\Crun$, $C_Z$ is $V_Z$, and $C_{EW}$ is $V_{EW}$. Their constructions are given in Appendixes~\ref{app:covariance-construction} and \ref{app:multidimensional-statistics}.
+
+For the exploratory $(E_{\mathrm{avail}},W)$ density projection, the deposit archives $V_{EW}=PV_ZP^{\mathsf T}$ and the matrix $P$, which sums over the three dropped axes with their bin widths, but not $V_Z$. The spectrum of $V_{EW}$ extends to the double-precision noise floor, making inversion sensitive to regularization. The projection applies the fine-grid mask with no further acceptance factor at the destination binning; whether one is needed remains open. The deposit's README gives the array ordering and a worked projection check.
 
 \clearpage
 \subsection{Choices made after results were seen}
@@ -95,49 +106,43 @@ A criterion is prespecified if it was recorded before the outcome it grades was 
   \toprule Choice & Result affected & Test status \\
   \midrule \endfirsthead \multicolumn{3}{@{}l}{\tablename~\thetable\ (continued)} \\
   \toprule Choice & Result affected & Test status \\
-  \midrule \endhead \bottomrule \endlastfoot Switch to LightGBM to match the 2D covariance estimator after comparing both tree implementations with the publication.
-  & 2D benchmark & Descriptive publication comparison. \\
-  \addlinespace[2pt] Rebuild the 2D result with refined subtraction after observing purity bias in closure. Adopt the rebuild after reading its distance from the publication.
-  & 2D central value and $Q_R$ & Descriptive closure comparison and
-  publication benchmark. \\
-  \addlinespace[2pt] Retain the fine-grid purity result and $C_Z$ after the purity bias was identified. Use the refined estimator for the sixteen cells.
-  & Exploratory five-axis and sixteen-cell results & Descriptive
-  background-inclusive closure comparison. \\
+  \midrule \endhead \bottomrule \endlastfoot Switch to LightGBM to match the 2D covariance estimator after comparing both tree implementations with Ref.~\cite{MINERvA:2021owq}.
+  & 2D benchmark & Descriptive because the results share data. \\
+  \addlinespace[2pt] Rebuild the 2D result with refined subtraction after observing purity bias in closure. Adopt the rebuild after reading its distance from Ref.~\cite{MINERvA:2021owq}.
+  & 2D central value and $\CrepTwoD$ & Descriptive because the rebuild was adopted after reading its distance from Ref.~\cite{MINERvA:2021owq}. \\
+  \addlinespace[2pt] Retain the fine-grid purity result and $V_Z$ after the purity bias was identified. Use the refined estimator for the sixteen cells.
+  & Exploratory five-axis and sixteen-cell results & Descriptive because no common criterion was set in advance. \\
   \addlinespace[2pt] Add an attribution analysis after reading pilot pulls. After the interim test found two-standard-deviation undercoverage with nominal one-standard-deviation coverage, remove the completeness division and rescore the same pseudo-experiments.
   & Earlier 2D statistical bands & Prespecified primary coverage test of
-  the divided band. Descriptive attribution. The rescoring is post hoc and partly circular, because the band's simulation-statistical part reuses the pseudo-experiments' resampling mechanism. \\
+  the divided band. Descriptive attribution, because the rescoring is post hoc and partly circular: the band's simulation-statistical part reuses the pseudo-experiments' resampling mechanism. \\
   % D1 (check stage, director's ruling 2026-11-21): the qualifier restored from sec_validation.tex:102 and app_devhistory.tex:161 @ e89694209 ("post hoc and partly circular, because the band's MC part reuses the toys' resampling mechanism"), in the note's terms.
   \addlinespace[2pt] Adopt universe-specific missed-event weights after reading the systematic rebuild, under a rule fixed before readout. Rescore held-out-tune coverage.
-  & $Q_R$ and held-out-tune coverage & Prespecified rebuild rule and
+  & $\CrepTwoD$ and held-out-tune coverage & Prespecified rebuild rule and
   containment criteria. \\
   \addlinespace[2pt] Construct run-period terms from the observed differences. Set the sixteen-cell omission criteria after seeing the term's size and before evaluating the criteria.
-  & $Q_R$ and $C_{\mathrm{rep}}$ & Descriptive containment by construction. \\
+  & $\CrepTwoD$ and $\CrepFiveD$ & Descriptive because the terms are built from the differences they contain, so containment holds by construction. \\
   \addlinespace[2pt] Identify cells near prior-reweighting ratio steps after seeing the unfolded shifts. Keep their contributions in the sum.
-  & 2D prior-shape term $C_{\mathrm{model}}$ & Descriptive cell diagnostic. \\
+  & 2D prior-shape term $V_{\mathrm{prior}}$ & Descriptive because the cells were identified after seeing the shifts. \\
   \addlinespace[2pt] Adopt the unscaled prior-shape term after the calibration studies failed their initial checks.
-  & Sixteen-cell $C_{\mathrm{model}}$ & Descriptive model sensitivity. \\
+  & Sixteen-cell $V_{\mathrm{prior}}$ & Descriptive because the calibration studies failed their initial checks. \\
   \addlinespace[2pt] Match event weight keys at single precision after an entry-check stop. Other check results were visible. The repair preceded all coverage unfolds and scoring in this test.
-  & Sixteen-cell coverage at two held-out tunes & Descriptive rerun with
-  prespecified scoring criteria. \\
+  & Sixteen-cell coverage at two held-out tunes & Prespecified scoring criteria. Descriptive because part of the procedure was fixed after an early stop. \\
   \addlinespace[2pt] Correct GENIE and NuWro predictions for a generation flux that omitted hadron-production weights, stopped at \SI{50}{GeV}, and sampled densities as bin contents. Keep the original GiBUU-to-GENIE ratio for the fixed truth deformation.
   & Generator projections and recovery of a generator-sized change &
-  Descriptive generator comparisons. The prespecified recovery criterion applies to the fixed deformation. \\
+  Descriptive because the generator distances carry no calibrated significance. The prespecified recovery criterion applies to the fixed deformation. \\
   \addlinespace[2pt] Keep the \SI{135}{MeV} charged-pion offset after checking the effect of substituting the charged-pion mass.
-  & Results using true $E_{\mathrm{avail}}$ & Descriptive definition check. \\
+  & Results using true $E_{\mathrm{avail}}$ & Definition check. The charged-pion mass would shift the sixteen cells by at most \fvval{eav-cellmax} standard deviations. \\
   \addlinespace[2pt] Keep the single fit after averaging improved rounding stability on pseudo-data and worsened GiBUU available-energy closure.
-  & Sixteen-cell estimator & Prespecified rounding tolerances.
-  Descriptive comparison of the closure trade-off. \\
+  & Sixteen-cell estimator & Prespecified rounding tolerances. Descriptive because no rule for weighing the closure trade-off was set in advance. \\
   \addlinespace[2pt] Fix the joint-test design after reviewers saw per-cell data residuals. Extend the budget within a bound with observed $p$ values visible, allowing the sequential rule to set the stop.
   & Ten joint generator tests & Prespecified hypotheses and decision rule
   with data-informed design and budget choices. \\
   \addlinespace[2pt] Set the criterion for additional discrimination after reading the joint decisions and before running the matched coarse projections.
-  & Joint versus projected generator tests & Descriptive comparison. \\
+  & Joint versus projected generator tests & Descriptive because the criterion was set after the joint decisions were read. \\
   \addlinespace[2pt] Adopt common $W$ and muon-angle definitions after the initial comparison. Convert carbon predictions to hydrocarbon for secondary comparisons, holding the joint-test calibration fixed.
-  & Sixteen-cell distances and joint target sensitivity & Descriptive
-  comparison and sensitivity check. \\
+  & Sixteen-cell distances and joint target sensitivity & Descriptive because the definitions were chosen after the initial comparison and the calibration was held fixed for the converted predictions. \\
   \addlinespace[2pt] Scan shifts and recover missing draws after reading the joint decisions. Fix the recovery procedure before the missing outcomes are known~\cite{JointTestRecovery2026}.
-  & Robustness of joint decisions & Descriptive checks outside the original
-  decision rule. \\
+  & Robustness of joint decisions & Descriptive because these checks were run after the joint decisions, outside the original decision rule. \\
 \end{xltabular}
 \endgroup
 

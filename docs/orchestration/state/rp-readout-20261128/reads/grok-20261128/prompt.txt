@@ -1,0 +1,21 @@
+You are an independent code reviewer. This is a READ-ONLY review: do not create, modify or delete any file, and do not run the code under review on its real inputs. Everything you need is under ./in/ (a copy extracted from git commit 4ebd7aa62). Report only in your final answer.
+
+WHAT TO REVIEW
+- ./in/docs/orchestration/state/rp-readout-20261128/DECLARATION.md: the declaration. It fixes, before any number is computed, three readings (items 2, 3, 4), their classes, their controls and what each class licenses. It is the specification.
+- ./in/nd-unfolding/rp_readout.py: the code that must implement the declaration exactly.
+- ./in/nd-unfolding/tests/test_rp_readout.py: its tests (synthetic inputs only).
+- The nine operands are copied under ./in/docs/orchestration/state/ at the declaration's paths (the npz of POT values is not included; its keys are <playlist>_pot, each an array of shape (2,) = (data POT, MC POT)). Also included for semantics: precharge-20261125/score.py (the producer of playlist-counts.csv, merged-all.csv and validation-all.csv) and precharge-20261125/README.md. Use the operands only to check field names, shapes and table layouts. Do NOT compute, estimate or report any of the readings themselves (no ratios, margins or classes on the real data): the readings go to a human first.
+
+FIND DEFECTS AGAINST THE DECLARATION. In particular:
+1. Every reading and class rule as declared: definitions of D, P, V_P, R, sigma_R, DR and its sigma, the pairwise z; EXCESS PRESENT / NOT RESOLVED / DEFICIT and DIFFER / NOT SEPARATED boundaries; the margin mu = (g_p/f - 1) - g_X, the ALL BELOW / NOT ALL BELOW rule (mu >= 0 is "not below"), the within-2s and within-sigma_rep flags, the HOLDS / FAILS sentence rule and its added note; item 4's HOLDS rule (mu_mec > 0 and mu_mec > mu_cv). Sign conventions, the band and sign selections (signs - and + only, bands 2 and 3 for high p_parallel), per-playlist versus summed POT scaling, squaring of the w2 fields.
+2. Every control failing closed: C2-POT (a missing or bad POT key must STOP item 2 with "POT NOT COMMITTED" and there must be no fallback normalization anywhere), C2-PL, C2-MERGED, C2-INDIV, C2-README, C3-CELLS, C3-F, C3-RESID, C3-SIGMA, C3-SUM, C3-POOLED, C4-POOLED. Check each compares what the declaration says, with the declared tolerance, against the right table, and that no reading is printed for an item whose control failed.
+3. Any path by which a reading could be printed although a control should have stopped it (exception handling, partial results, defaults, silently skipped rows, a comparison that passes vacuously on an empty set, NaN comparisons that are always False, dict/list ordering assumptions).
+4. Boundary handling (exact equality at z = 3, mu = 0, mu_mec = mu_cv, |mu| = 2s, |mu| = sigma_rep) as declared.
+5. Operand pinning: every operand read is one of the nine, each asserted at its declared sha256 before use, and a mismatch stops everything; nothing else is read; the outputs record the operands' and code's sha256.
+6. Whether the tests actually exercise each of the above (a test that cannot fail, or a control with no failing test).
+7. Anything in the declaration that the code omits, or anything the code does that the declaration does not license.
+
+REPORT FORMAT (your final answer only):
+- A list of findings, each tagged BLOCKER, MAJOR or MINOR, with file:line (line numbers in ./in/...), the defect, and the concrete failure scenario (inputs -> wrong output). BLOCKER = a wrong reading or class could be printed, or a control fails open. MAJOR = a declared rule is implemented differently but the current real inputs may not trigger it, or a control is untested. MINOR = clarity, robustness, wording.
+- Then a one-line verdict: "BLOCKERS: n, MAJORS: n, MINORS: n".
+If you find nothing at a level, say so explicitly.

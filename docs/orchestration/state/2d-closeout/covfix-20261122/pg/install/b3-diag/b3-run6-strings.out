@@ -1,0 +1,47 @@
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3113c0s13b0n0:
+
+host login06
+== /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-e20-prof/lib/libGFwEG-3.04.00.so bytes 8130200 sha256 17a907b15fcef1edb5731d18cd046b77161e7b2c57e3e41b1f15a82d2ba38288 pin match
+   strings holding 'sum-xsec', 'using ', ' knots', ') in E = [' or 'logE': 16
+   0x00064af8 'Creating spline (sum-xsec = f('
+   0x00064b70 'Refusing to exceed validity range: Emax = '
+   0x00064ce0 'Reverting back to not using splines'
+   0x00064f78 "' using event generator list: `"
+   0x0006509c 'logE'
+   0x000650b5 ') in E = ['
+   0x000650c0 '] using '
+   0x000650c9 ' knots'
+   0x000656b9 'using pre-generated file'
+   0x00065a88 'are using the correct pre-generated interaction prob file '
+   0x00065ac8 'generated using current flux input file with same input '
+   0x00066888 'Cannot build index using branch "FluxIndex" for flux prob tree!'
+   0x000671f8 '\n#line 1 "libGFwEG dictionary payload"\n\n\n#define _BACKWARD_BACKWARD_WARNING_H\n// Inline headers\n//____________________________________________________________________________\n/*!\n\n\\class   genie::XSecAlgorithmMap\n\n\\brief   An Interaction -> XSecAlgorithmI associative container. The container\n         is being built for the loaded EventGeneratorList and for the input\n         Initia
+   0x0064a85d 'logEmax'
+   0x0064a89a 'logEmin'
+   0x0064ace5 'inlogE'
+== end

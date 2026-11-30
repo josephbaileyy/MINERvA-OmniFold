@@ -26,6 +26,7 @@ for p in (f"{_CODE_ROOT}/2d-unfolding", f"{_CODE_ROOT}/nd-unfolding"):
         sys.path.insert(0, p)
 import unfold_2d_omnifold_unbinned as u2d  # noqa: E402
 import unfold_nd_omnifold_unbinned as und  # noqa: E402
+import eavail_pion_mass as epm  # noqa: E402
 
 
 def main():
@@ -40,6 +41,9 @@ def main():
                     help="comma-separated p|| edge override (FPS extended grid)")
     ap.add_argument("--full-phase-space", action="store_true",
                     help="lift the theta_mu truth gate (mirror the nd driver)")
+    ap.add_argument("--eavail-pion-mass-mev", type=float, default=epm.LOOP_MPI_MEV_V1,
+                    choices=epm.ALLOWED_MEV,
+                    help="truth E_avail's charged-pion constant (EAVAIL139 D4); 135 (default) is v1")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -60,6 +64,7 @@ def main():
     t_sig, t_bkg = f.Get("mc_signal_reco"), f.Get("mc_background")
     t_data, t_td = f.Get("data"), f.Get("mc_truth_denom")
     data_pot, mc_pot, pot_scale = u2d.get_pot_scales(f)
+    eavail_pion = epm.eavail_pion_for(f, os.stat(args.omnifile).st_mtime, args.eavail_pion_mass_mev, names)
     if args.pt_edges:
         # extended pT binning: remap the (pT-constant) integrated flux exactly as the
         # nd driver does (bin-centre lookup into the frozen-edge flux histogram)
@@ -74,8 +79,10 @@ def main():
 
     meas_pt, meas_pz, meas_ex = und.collect_data_nd(t_data, extras, pt_lo, pt_hi, pz_lo, pz_hi)
     bkg_pt, bkg_pz, bkg_ex, bkg_w = und.collect_bkg_nd(t_bkg, extras, pot_scale, pt_lo, pt_hi, pz_lo, pz_hi)
-    sig = und.collect_signal_nd(t_sig, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, use_weights=True)
-    td = und.collect_truth_denom_nd(t_td, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, use_weights=True)
+    sig = und.collect_signal_nd(t_sig, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, use_weights=True,
+                                eavail_pion=eavail_pion)
+    td = und.collect_truth_denom_nd(t_td, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, use_weights=True,
+                                    eavail_pion=eavail_pion)
 
     data_nd, _ = und.histnd([meas_pt, meas_pz] + meas_ex, np.ones(meas_pt.size), edges)
     bkg_nd, _ = und.histnd([bkg_pt, bkg_pz] + bkg_ex, bkg_w, edges)
@@ -100,6 +107,9 @@ def main():
         n_nucleons=u2d.TRACKER_FIDUCIAL_N_NUCLEONS,
         **{f"edges_{i}": np.asarray(e, float) for i, e in enumerate(edges)},
         nedges=len(edges),
+        # EAVAIL139 D2: recorded only off the v1 default, so a v1 dump stays byte-identical
+        **({epm.DUMP_KEY: float(args.eavail_pion_mass_mev)}
+           if args.eavail_pion_mass_mev != epm.LOOP_MPI_MEV_V1 else {}),
     )
     print(f"[OK] wrote {args.out}: MCgen{MCgen.shape} measured{measured.shape} "
           f"pass_truth={sig['pass_truth'].sum()} pass_reco={sig['pass_reco'].sum()}")

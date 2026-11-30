@@ -289,10 +289,13 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 # source text no longer occurs in its source file, or if its literal is no longer struck in any strike-carrying build.
 # test_build_all.py::ContextExemptLiteralTest checks both directions of the exemption and that this guard fires.
 # Added 2026-10-31 (the 5B text round), each verified at the source:
+#     [RETIRED 2026-11-26: under C_e^infl the pull is 1.58, so the entry below is removed]
 #     1.65  -> the live MINERvA Tune v1 pull in cell R15 under the reported covariance (values_fived16.tex
 #              g-tune-pull-R15, the note's pulls table); struck as the norm `1.65 x 10^-38 cm^2/nucleon` (the records'
 #              removed conservative-variant shift), which prints with its "x 10". Only a bare 1.65 not followed by "x"
 #              is removed, and only in main_note.
+#     [RETIRED 2026-11-26: the note prints the C_e^infl (V_F) modes figure, fd/with-vf/figures 889e175b, whose NuWro
+#     third mode is "sigma = 2.49%, distance +3.77 sigma" and which prints no 6.86; the entry below is removed]
 #     6.86  -> the live relative sigma of NuWro's third chi2 mode, printed in the modes figure as "sigma = 6.86%,
 #              distance +4.99 sigma" (GENCMP amendment E's with-arm fd_g_fig_modes.json plotted.panels, sigma
 #              0.0685528; the figure the note prints since the E round, 2026-11-01); struck as `6.86\%` (the
@@ -303,7 +306,9 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #              9238f22b); struck as `0.377\%` (the superseded per-bin median of MaCCQE, app_history.tex:56). Only a
 #              0.377 preceded by a minus sign and not followed by a digit, a point or a percent sign is removed, and
 #              only in main_note.
-# Added 2026-11-19 (DECISION-20261119g, the director's ruling; director-helper-3), verified at the source:
+# Added 2026-11-19 (DECISION-20261119g, the director's ruling; director-helper-3), verified at the source.
+#     [RETIRED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges and no 3.066 prints live; the
+#     entry below is removed]
 #     3.066 -> the live descriptive chi2/ndf between the recorded OmniFold E_R and IBU on the signed target at ten
 #              iterations, printed in sec_results.tex sec:results-benchmarks as "from 3.120 to 3.066 at ten
 #              iterations" (values_fived16.tex ibusd-k10-sig, the signed-data readout a4ec72c1; OUTCOME-20261119-
@@ -317,20 +322,15 @@ CONTEXT_EXEMPT = {
                              (r"\newcommand{\covTwoDCTwo}{0.912}",
                               r"the two-standard-deviation score is \covTwoDCTwo{}",
                               r"Coverage is \covTwoDCOne{} and \covTwoDCTwo{}, respectively")),
-    ("main_note", "1.65"): (r"(?<![\d.])1\.65(?![\d.])(?!\s*\u00d7)", "values_fived16.tex", r"\@namedef{fv@g-tune-pull-R15}{1.65}"),
+    # ("main_note", "1.65") REMOVED 2026-11-26, C_e^infl (V_F, readings #1368): g-tune-pull-R15 is 1.58, so 1.65 no longer prints live
     ("main_note", "0.377"): (r"[\u2212-]\s*0\.377(?![\d.%])", "values_fived16.tex", r"\@namedef{fv@prr-rho-ibu200-q3}{-0.377}"),
-    ("main_note", "6.86"): (r"=\s*6\.86%,\s*distance",
-                            "../orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/figures/fd_g_fig_modes.json",
-                            '"sigma": 0.06855283880067227'),
-    ("main_note", "3.066"): (r"from\s+1\.623\s+to\s+1\.621\s+at\s+five\s+iterations\s+and\s+from\s+3\.120\s+to\s+3\.066(?![\d.])",
-                             "values_fived16.tex", r"\@namedef{fv@ibusd-k10-sig}{3.066}"),
+    # ("main_note", "6.86") REMOVED 2026-11-26, C_e^infl (V_F): the modes figure the note prints no longer shows 6.86%
+    # ("main_note", "3.066") REMOVED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges, so 3.066 no longer prints live
 }
 # The live macro that alone may print an exempt context (see above): (build, literal) -> macro name.
 CONTEXT_MACRO = {("main_note", "0.912"): "covTwoDCTwo"}
 # How an exempt context renders when its source is not the printed text (a figure's sidecar), for the tests.
-CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912",
-                    ("main_note", "6.86"): "\u03c3 = 6.86%, distance +4.99\u03c3",
-                    ("main_note", "3.066"): "from 1.623 to 1.621 at five iterations and from 3.120 to 3.066 at ten iterations"}
+CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912"}
 
 
 def exempt_text(driver: str, text: str) -> str:
