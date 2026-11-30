@@ -23829,6 +23829,12 @@ docs/orchestration/state/ptmc-20261127/receipts/repilot-run/README.md	tracked	MA
 docs/orchestration/state/ptmc-20261127/receipts/repilot-run/dry-run/dry-retool.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-run/dry-run/ssh-args.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-run/dry-run/ssh-stdin-sha256.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/cert.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/end_utc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/iris-err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/iris-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/stat-d4/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/stat-d4/harness-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/stat-d4/harness.sh.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
