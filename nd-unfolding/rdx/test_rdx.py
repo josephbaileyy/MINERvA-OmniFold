@@ -265,19 +265,36 @@ class Arguments(unittest.TestCase):
 # ---------------------------------------------------------------- C2, the sidecar's rows
 
 
+import importlib  # noqa: E402
+import importlib.util  # noqa: E402
 import types  # noqa: E402
 
-if "ROOT" not in sys.modules:  # und imports ROOT at load; the collector itself never calls it
-    class _Any:
-        def __getattr__(self, k):
-            return _Any()
 
-        def __call__(self, *a, **k):
-            return _Any()
+class _Any:
+    def __getattr__(self, k):
+        return _Any()
 
-    _root = types.ModuleType("ROOT")
-    _root.__getattr__ = lambda k: _Any()
-    sys.modules["ROOT"] = _root
+    def __call__(self, *a, **k):
+        return _Any()
+
+
+def ensure_root(modules=sys.modules, importer=importlib.import_module):
+    """und imports ROOT at load, and the collector itself never calls it. Use the real PyROOT when it imports; only
+    when `import ROOT` fails, install a stand-in whose every attribute is an _Any. A stand-in installed while PyROOT
+    was importable would leak into every later test module in the same process (test_fd_rpd's RootPaths)."""
+    if "ROOT" in modules:
+        return modules["ROOT"]
+    try:
+        return importer("ROOT")
+    except ImportError:
+        stand_in = types.ModuleType("ROOT")
+        stand_in.__getattr__ = lambda k: _Any()
+        stand_in.RDX_STAND_IN = True
+        modules["ROOT"] = stand_in
+        return stand_in
+
+
+ensure_root()
 sys.path.insert(0, str(ROOT / "2d-unfolding"))
 import rdx_common as RC  # noqa: E402
 import rdx_dump as DP  # noqa: E402
@@ -812,6 +829,50 @@ class Patch(unittest.TestCase):
     def test_the_patch_removes_only_the_explicit_names_line(self):
         removed = [ln for ln in PATCH.read_text().splitlines() if ln.startswith("-") and not ln.startswith("---")]
         self.assertEqual(removed, ['-        "mc_run", "mc_subrun", "mc_nthEvtInFile"};'])
+
+
+class RootStandIn(unittest.TestCase):
+    """The stand-in ROOT goes in only when `import ROOT` fails, so real PyROOT is never shadowed for later modules."""
+
+    def test_an_importable_root_is_used_and_no_stand_in_is_installed(self):
+        real = types.ModuleType("ROOT")
+        modules = {}
+
+        def importer(name):
+            self.assertEqual(name, "ROOT")
+            modules[name] = real
+            return real
+        self.assertIs(ensure_root(modules, importer), real)
+        self.assertIs(modules["ROOT"], real)
+        self.assertFalse(hasattr(real, "RDX_STAND_IN"))
+
+    def test_an_already_loaded_root_is_kept(self):
+        loaded = types.ModuleType("ROOT")
+        modules = {"ROOT": loaded}
+
+        def importer(name):
+            raise AssertionError("must not import again")
+        self.assertIs(ensure_root(modules, importer), loaded)
+
+    def test_the_stand_in_goes_in_only_when_the_import_fails(self):
+        modules = {}
+
+        def importer(name):
+            raise ImportError("No module named 'ROOT'")
+        got = ensure_root(modules, importer)
+        self.assertIs(modules["ROOT"], got)
+        self.assertTrue(got.RDX_STAND_IN)
+        self.assertIsInstance(got.TFile, _Any)
+        self.assertIsInstance(got.TFile.Open("x.root").Get("t"), _Any)
+
+    def test_this_process_has_real_root_when_pyroot_imports(self):
+        try:
+            spec = importlib.util.find_spec("ROOT")
+        except (ImportError, ValueError):
+            spec = None
+        if spec is None:
+            self.skipTest("PyROOT is not importable here")
+        self.assertFalse(getattr(sys.modules["ROOT"], "RDX_STAND_IN", False))
 
 
 if __name__ == "__main__":
