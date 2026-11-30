@@ -1,0 +1,10 @@
+utc 2026-11-30T18:28:58Z script 1d13f698392907ac2d4f4926f61bad58d0c86a339df9c1163904c03c9f7f9a21 POST HOC
+== 1. (d') difference against LL5D's predicted offset of the un-centred draws (X = LL5D's X_T)
+g18/minus2: chi2(d) 391.6  chi2(d-o) 5251.7  chi2(d+o) 5550.1  chi2(o) 5009.3  cos_V(d, o) +0.053
+g18/all: chi2(d) 418.4  chi2(d-o) 5334.9  chi2(d+o) 5899.2  chi2(o) 5198.7  cos_V(d, o) +0.096
+ar23/minus2: chi2(d) 339.3  chi2(d-o) 10928.7  chi2(d+o) 11510.7  chi2(o) 10880.4  cos_V(d, o) +0.076
+ar23/all: chi2(d) 337.6  chi2(d-o) 11650.1  chi2(d+o) 12137.0  chi2(o) 11555.9  cos_V(d, o) +0.062
+== 2. F1's truth integrals over LL5D's X_T, per cell R00-R15
+g18: 0.992 1.003 1.013 1.030 0.998 0.991 1.000 1.043 0.980 0.988 1.010 1.092 0.994 1.038 0.999 0.992 | mean 1.0103 sd 0.0284 ratio of sums 0.9999
+ar23: 0.990 1.003 1.016 1.039 0.999 0.987 1.004 1.051 0.986 0.991 1.024 1.058 0.994 1.030 0.998 0.995 | mean 1.0103 sd 0.0234 ratio of sums 1.0000
+rc=0
