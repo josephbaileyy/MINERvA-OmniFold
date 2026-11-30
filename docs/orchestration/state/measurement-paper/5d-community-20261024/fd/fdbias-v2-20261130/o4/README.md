@@ -50,3 +50,33 @@ only). Both tables are already committed, byte-equal to the retention pins, by B
 - `mutants_fdbias_dcheck.py` (`10dff8ce…`): baseline passes, 20/20 killed, each on a temp copy (`receipts/mutation.txt`).
 
 **CANNOT AUTHORIZE:** step 1's run, a bias term, a cause of any disagreement, a coverage statement.
+
+## The run and the decision (2026-11-30)
+
+- One run of `launch_dcheck.sh` under the director's binding and GO: 18:22:47Z to 18:23:06Z, rc 0, stderr empty. The
+  record `run/` was committed at 6ebf8cfec before any number in it was read.
+- **Controls passed:** C-F1 reproduces F1's bias and noise_sigma with difference 0.0 at both tunes. C-STEP0 reproduces
+  step 0's diagonal χ² with difference 0.0 at all four evaluations.
+- **DECISION: PERSISTS.** p_boot is 1/20,001 (the floor) at all four evaluations, so **step 1 stops** (the director's
+  ruling).
+
+| evaluation | χ² full N, F1's truth X | χ² full N, LL5D's X_T | χ² diag N, X_T (step 0) | null median, 99th pct, max (F1's X) | max \|X_F1/X_T − 1\| |
+|---|---:|---:|---:|---|---:|
+| g18/minus2 | 575.4 | 391.6 | 303.1 | 16.7, 38.0, 59.8 | 0.092 |
+| g18/all | 609.9 | 418.4 | 320.7 | 16.6, 37.2, 68.2 | 0.092 |
+| ar23/minus2 | 402.4 | 339.3 | 188.4 | 17.1, 40.0, 69.6 | 0.058 |
+| ar23/all | 396.2 | 337.6 | 189.9 | 17.2, 39.4, 75.7 | 0.058 |
+
+The full noise covariance makes the disagreement larger, not smaller.
+
+## Post hoc, descriptive (`posthoc/`, written after the record was read; not part of the bound check)
+
+1. **LL5D's predicted offset of the un-centred draws does not explain it.** Under the (d′) covariance, χ²(o) is
+   5,009–11,556 against χ²(d) 338–418, and cos(d, o) is 0.05–0.10.
+2. **F1's truth and LL5D's X_T are not the same distribution.**
+   - The totals agree (ratio of sums 0.9999 and 1.0000).
+   - The per-cell shape differs by up to +9.2% (G18, R11) and +5.8% (AR23, R11), with R03, R07 and R13 at +3–5%. The
+     same cells deviate at both tunes.
+
+**CITABLE FOR:** the bound (d′) comparison and its decision. **NOT CITABLE FOR:** a cause of the disagreement, a bias
+term, or any coverage statement.
