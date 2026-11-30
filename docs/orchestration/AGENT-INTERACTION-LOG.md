@@ -22,6 +22,7 @@ too; they are as useful as successes.
 | T6 | 2026-11-30 | process | ibu-chi | a sha typed into a message | Caught by the lane itself; the first 16 hex were right, the rest invented. | Shas and epochs are always pasted from a command; the director re-hashes before binding. |
 | T7 | 2026-11-30 | literature | Grok | the model asked for citations with web search | Citations plausible but unverified; one existed, its quoted table numbers unchecked. | Model citations are leads, not sources. Verify each against the paper before it enters any text. |
 | T8 | 2026-11-30 | code-read | mutation testing, several lanes | Mutants on temp copies; a receipt only at all-killed | Weak tests found: EAVAIL139 42/43 (wrong refusal exercised); removal package 46/60 (overlapping checks). | Treat a surviving mutant as a test defect first, and isolate each check's test. |
+| T9 | 2026-11-30 | process | LR | two sha256 pins typed into a draft download script | Caught by the lane before anything ran; the first 16 hex matched what had been seen, the rest were invented. The script refuses any tarball whose sha differs, so it would have failed closed; the pins were replaced from the recorded files by command and disclosed. The second typed-sha near-miss of the day (after T6). | A pin in a script is copied by command from the file that records it (here `tarball.sha256`), never typed; a fail-closed sha check is the backstop, not the method. |
 
 ## Evidence
 
@@ -33,3 +34,4 @@ too; they are as useful as successes.
 - **T4:** `fd/fdbias-v2-20261130/{step0,o4,d1}/` (#1554, #1562, #1563).
 - **T5–T8:** the director's memory notes, the lanes' run-invalid records (`step0/run-invalid-2/`), and the mutation
   receipts in each package.
+- **T9:** `fd/fdbias-v2-20261130/probe-c/nuwro-defaults.sh` (the corrected pins) and the director's note of 2026-11-30.

@@ -1,0 +1,3 @@
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/src/params.h
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/src/params_all.h
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/src/params.xml
