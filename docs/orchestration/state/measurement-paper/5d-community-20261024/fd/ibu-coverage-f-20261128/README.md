@@ -35,6 +35,9 @@ amendments:
 `ibucov_f_connect.sh MODE OUT_DIR M [--check-only]` is one connect per mode, each on its own GO. M is the bound
 commit: the local checkout's HEAD, clean, and on origin/main.
 
+**M is now `ac6d6257`** (`IBUCOV-F-BINDING-2.md`, 2026-11-30): one M for the CPU stage, pilot and fetch-pilot and the
+GPU connects in `gpu-bulk/`, replacing BINDING-1's `199c524a`. Every helper and config pin is unchanged.
+
 | mode | what it does | node-h at its limit |
 |---|---|---|
 | `purge` | the fence; `lstat` (no open) of every declared input; sizes as recorded; each input's last atime and 8-week window | 0 |
@@ -57,6 +60,7 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
 | `receipts/connects-20261129/` | the first connects at M: purge (rc 0, 19 inputs present) and stage (rc 7, a STOP at the pscratch quota gate before any NERSC write); `RECEIPT.md` and the submission log |
 | `receipts/pscratch-survey2-20261130/` | survey version 2 (rc 0): the shared checkout's nd-unfolding and 2d-unfolding to depth 4, with cov2d's protected entries excluded; its code at the approved shas |
+| `IBUCOV-F-BINDING-2.md` | the director's binding of one M (`ac6d6257`) for the CPU pilot package and the GPU reproduction (`gpu-bulk/`), terms as BINDING-1 plus amendment 5 |
 | `receipts/pscratch-survey-20261130/` | the read-only pscratch size survey (lstat only, rc 0) behind freeing space for the re-stage; its two scripts at their approved shas |
 
 **Thread environment.**
