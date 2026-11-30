@@ -135,6 +135,11 @@ MC_npip`.
   - It is cheap, and it would let v2's note state the exact size of the change from v1. **Recommended** if v2 compares
     itself with v1.
 
+- **Open item: FDBIAS's adopted term (Joseph's, at its adoption).** The director's order (2026-11-30;
+  `../README.md` §2): FDBIAS steps 0–2 may use 135 products, and its V3 runs only after this package's code lands.
+  An adopted FDBIAS term is either rebuilt on 139.57 inputs or carried with a documented offset of at most 0.21σ per
+  cell (#622 §7). F0b and F1 are A7-derived, so a rebuild overlaps O1. FDBIAS's declaration carries the same item.
+
 ## 6. What the note text and figures need (v2)
 
 The paper has left the tree. These are the note's sites at main `aae9cf15`; the full list goes in the code package.
@@ -183,3 +188,9 @@ package; if it's still true, they stay on 135 and are labelled.
 - any run, connect or note edit;
 - O1–O5 (Joseph's);
 - any change to v1.
+
+## 8. v1's pinned commit (the code design's D8, as fixed by the director, 2026-11-30)
+
+There is no v1 tag; tags and releases are Joseph's. v1 reproduces from **v1's last main commit**: the first parent of
+the merge that lands site 1. It is recorded here, computed from that merge by command, in the follow-up after the
+code package merges. `62969d33b87590c81b0223107fba62d6c78b7d6b` was main, and still v1, when this section was written.
