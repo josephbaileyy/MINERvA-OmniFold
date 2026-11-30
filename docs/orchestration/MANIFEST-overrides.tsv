@@ -1,5 +1,6 @@
 path	class	event_status	canonical_successor
 docs/orchestration/ACCEPTANCE-20260905-wave1-review-pass-and-closeout.md	ARCHIVAL	terminal	
+docs/orchestration/AGENT-INTERACTION-LOG.md	LIVE	open	""
 docs/orchestration/AGENT-NOTIFICATIONS.md	LIVE	open	
 docs/orchestration/AMENDMENT-20260831-oi177-per-arm-ceilings.md	LIVE	open	
 docs/orchestration/AMENDMENT-20260911-cause3-conditional-scope-and-kappa.md	LIVE	open	
