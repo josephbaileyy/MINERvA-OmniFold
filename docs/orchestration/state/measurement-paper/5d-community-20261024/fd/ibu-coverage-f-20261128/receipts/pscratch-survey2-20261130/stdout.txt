@@ -1,0 +1,41 @@
+cert: 56944 s left
+EXCLUDE	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware	no-descent
+EXCLUDE	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux	no-descent
+PROTECTED	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz	lstat-only
+PROTECTED	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root	lstat-only
+PROTECTED	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root	lstat-only
+EXCL	1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware	dir
+EXCL	1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux	dir
+# depth 0 (apparent GiB, files, newest mtime, path, newest file)
+    5269.1	22662	2026-10-30T23:16:33Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/z_pilot.py
+     323.1	4732	2026-10-30T23:16:09Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/2D_OMNIFOLD_STUDY_STATUS.md
+# depth 1 (apparent GiB, files, newest mtime, path, newest file)
+    2437.5	822	2026-08-29T20:56:08Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/candidate/std_component_manifest.json
+    1057.2	1205	2026-08-29T21:20:39Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/p3f_pet_fullevent	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/p3f_pet_fullevent/hpss_markers/README-ARCHIVE-STATUS.md
+     220.7	106	2026-08-16T21:40:41Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/gate2/final/G2_GATE2_TARGET_RUNTIME_RECEIPT.json
+     106.3	1991	2026-09-20T23:10:53Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/uq_5d	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/uq_5d/m1_proj_58655509.out
+      85.9	1058	2026-09-20T11:46:43Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/mii	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/mii/member_k001200/uq_5d/universe_stage2_5d_bkgaware/uq_universe_5d_covariance_combined_bkgaware.root.done
+      47.7	485	2026-10-30T23:16:32Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/products	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/products/pet/fullcloud/pointcloud_projection_summary.json
+      36.4	374	2026-06-11T22:17:23Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_uthrow_fps	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_uthrow_fps/td_MvRES_1.npy
+      27.8	8648	2026-10-30T23:16:32Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/pet	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/pet/launch_typed_descriptor_source_audit.py
+      25.5	374	2026-06-30T13:17:33Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_uthrow_5d	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_uthrow_5d/td_Rvp2pi_0.npy
+      25.5	374	2026-07-14T06:23:06Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_uthrow_5d_bkgaware	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_uthrow_5d_bkgaware/flux_univ_ratio.npy
+      20.0	2284	2026-09-20T11:46:43Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/uq_4d	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/uq_4d/fin5dBKG_58616152.err
+      18.6	8	2026-07-05T18:47:29Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fps_xps2_npy	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fps_xps2_npy/measured_weights.npy
+      14.8	8	2026-07-03T14:38:51Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fps_xps_npy	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fps_xps_npy/measured_weights.npy
+      12.7	8	2026-06-30T09:49:02Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fps_npy	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fps_npy/measured_weights.npy
+      12.6	8	2026-06-28T13:43:29Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_npy	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_npy/measured_weights.npy
+       0.2	2608	2026-10-30T23:16:09Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/uq	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/uq/final_rollup_full.sh
+       0.1	12	2026-08-29T20:56:07Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/unbinned_1d_study	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/unbinned_1d_study/unfold_ptmu_omnifold_unbinned.py
+       0.1	771	2026-08-20T22:01:27Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/uq_fps	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/uq_fps/corrected/__pycache__/test_fps_corrected_uq.cpython-311.pyc
+       0.0	274	2026-07-17T23:14:36Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/logs_active	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/logs_active/ev5d_active_55985231_113.out
+       0.0	389	2026-10-30T23:16:32Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/tests	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/tests/test_p4_guard_mutations.py
+       0.0	291	2026-08-06T16:50:47Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/res_boot_37.npz.done
+       0.0	100	2026-06-29T12:22:39Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d_prehm_20260711	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d_prehm_20260711/res_boot_100.npz
+       0.0	8	2026-05-30T09:17:51Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/reference	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/reference/Henry_2312.16631_MINERvA_Eavail_lowQ2.pdf
+       0.0	9	2026-04-26T18:15:22Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc	/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root
+       0.0	26	2026-10-30T23:16:23Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/gbdt_model_dependence	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/gbdt_model_dependence/analyze.py
+       0.0	100	2026-06-06T15:46:21Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_4d_prehm_20260711	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_4d_prehm_20260711/res_boot_98.npz
+       0.0	64	2020-06-23T20:55:16Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/reference_le	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/reference_le/filkins/2DLEInclusive.bbl
+       0.0	148	2026-09-20T12:18:46Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/__pycache__	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/__pycache__/project_cov_nd.cpython-311.pyc
+       0.0	48	2026-08-06T16:50:48Z	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/seedscan_split_5d	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/seedscan_split_5d/res_split_4.npz.done
