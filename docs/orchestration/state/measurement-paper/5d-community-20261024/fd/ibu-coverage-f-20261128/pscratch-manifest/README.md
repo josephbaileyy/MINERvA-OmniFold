@@ -261,3 +261,16 @@ fourth found no blocker and no major.
   ACK-COV2D-IBUCOVFMANIFEST-20261130T164944Z, at M = `5c4568d9f0664bbbcd2e1d2f84496a7507de44c5` (the merge of
   this package), from a clean detached checkout. Slurm job 62306686. The submit directory is in
   `receipts/submit-20261130/` (see its `RECEIPT.md`). The fetch receipt follows when the job is terminal.
+- 2026-11-30, the director's ruling on status connects (option (a), no new code). The fetch is the status check:
+  at most one read-only fetch connect per cert, each on its own cov2d ack and director GO, after cov2d's pin of
+  62306686 has merged. The bound fetch reads `sacct -j` and then the job's stdout, before its State check, so on a
+  job that has not started it refuses at the stdout read. Such a connect is an expected **status outcome**, not a
+  STOP, only if all of these hold:
+  1. it exits 6 at the stdout read (`REFUSED: the job's stdout could not be read`);
+  2. `sacct-job.txt` holds exactly one allocation row, for JobID 62306686, with JobName `ibucovf_manifest` and State
+     `PENDING` or `RUNNING`;
+  3. nothing was fetched and nothing was written remotely.
+
+  Its connect directory is committed as a status receipt, and the next try is on a later cert with a fresh ack and
+  GO. Any other exit code, any other State (including `COMPLETED` with a nonzero exit code, `FAILED`, `TIMEOUT` or
+  `CANCELLED`), or a sacct row that does not match exactly is a terminal STOP, reported to the director.
