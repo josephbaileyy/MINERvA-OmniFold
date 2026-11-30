@@ -79,6 +79,16 @@ so that the PTMC replicas (`ptmc_reps`, one 5-node job, about 29 h pending and 2
   closed-set check rejects every name outside `ibucovf_manifest ptmc_reps`. So it is not in the driver, and the
   `1:PTMC_REPS` case covers the behaviour. The `xid[k] != ""` drop is equivalent for rev 3's reason.
 - **Until a new pair merges,** the guard refuses on that job's live row, so cov2d gives no acks in that window.
+- **The PTMC pair, 2026-11-30.** Rev 4 merged with `62306686:ibucovf_manifest` (guard sha256
+  0fb862c8fd77ed5ba6d7777f3780c15cafb2eef41cf1af8506548d30b3895147, main 3ed158d8, #1558). Its first live run, at
+  20:01:46Z, showed that job COMPLETED. tier3-design fetched its output (exit 0), so the pair was spent.
+  - ibu-chi then submitted the replicas once, under ACK-COV2D-PTMCREPS-20261130T200557Z, from the PTMC-BINDING-2 merge
+    b216af90. The launcher printed, verbatim: `replicas job 62317100 2026-11-30T20:07:09Z`.
+  - The list is now `EXEMPT_PAIRS='62317100:ptmc_reps'`, one guard line, which drops the spent pair at the director's
+    request.
+  - The test's exact-value check and its committed-guard cases move to the new pair. `62317100|ptmc_reps` clears
+    while PENDING or RUNNING. These refuse: `62317100|ptmc_pilot`, `62317101|ptmc_reps`, `62317100|ibucovf_manifest`,
+    and a live `62306686|ibucovf_manifest`. The four committed-list mutants name the new string.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
@@ -88,7 +98,7 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 244 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 248 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
 | `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 77 exact-string mutants of a temporary copy (42 from rev 2, 35 for the exemption list) and leaves the guard itself untouched. |
 | `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 77 of 77 mutants are killed. |
 

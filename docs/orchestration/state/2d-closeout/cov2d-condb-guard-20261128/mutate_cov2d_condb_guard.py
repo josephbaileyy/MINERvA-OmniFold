@@ -98,11 +98,11 @@ MUTANTS += [
      "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
     ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_pilot'"),
     ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest'"),
-    ("committed pair changed", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS='62306687:ibucovf_manifest'"),
-    ("committed list emptied", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS=''"),
-    ("committed pair set to the test id", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS='99999:ibucovf_manifest'"),
-    ("committed list gains a pair", "EXEMPT_PAIRS='62306686:ibucovf_manifest'",
-     "EXEMPT_PAIRS='62306686:ibucovf_manifest 88888:ptmc_reps'"),
+    ("committed pair changed", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS='62317101:ptmc_reps'"),
+    ("committed list emptied", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS=''"),
+    ("committed pair set to the test id", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS='88888:ptmc_reps'"),
+    ("committed list gains a pair", "EXEMPT_PAIRS='62317100:ptmc_reps'",
+     "EXEMPT_PAIRS='62317100:ptmc_reps 62306686:ibucovf_manifest'"),
 ]
 
 

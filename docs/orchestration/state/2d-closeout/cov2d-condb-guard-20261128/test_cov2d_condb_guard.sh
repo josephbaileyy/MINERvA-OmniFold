@@ -106,8 +106,8 @@ DATE_RC=1                                                           case_ date_f
 ID_RC=1                                                             case_ id_fails             3
 ID_EMPTY=1                                                          case_ id_empty             3
 # The exemption (rev 3, a list since rev 4). The committed guard: ibucovf_manifest with a JobID other than a pinned id
-# refuses (99999 and 88888 are never pinned; the committed list is 62306686:ibucovf_manifest, the id tier3-design's
-# sbatch --parsable printed on 2026-11-30).
+# refuses (99999 and 88888 are never pinned). The committed list is 62317100:ptmc_reps, the id ibu-chi's PTMC replicas
+# submit printed on 2026-11-30; it replaced 62306686:ibucovf_manifest once that job was COMPLETED and fetched.
 SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
 SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
 SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
@@ -116,16 +116,21 @@ SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manife
 SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
 has_ manifest_empty_jobid 'sacct exempt rows: 0'
 SACCT_OUT='|ptmc_a|COMPLETED\n'                                     case_ empty_jobid_ended         3
-# The committed pin itself: 62306686 with the exempt name clears while live; the same id with another name refuses.
-SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                     case_ committed_exempt_running  0
-has_ committed_exempt_running 'sacct exempt: 62306686|ibucovf_manifest|RUNNING' 'sacct exempt rows: 1'
-SACCT_OUT='62306686|ibucovf_pilot|RUNNING\n'                        case_ committed_id_other_name   3
-SACCT_OUT='62306687|ibucovf_manifest|RUNNING\n'                     case_ committed_name_other_id   3
-SACCT_OUT='62306686|ptmc_reps|RUNNING\n'                            case_ committed_id_ptmc_name    3
-# The pins themselves: one EXEMPT_PAIRS line, exactly 62306686:ibucovf_manifest; one EXEMPT_NAMES line, exactly the
+# The committed pair itself: 62317100 with ptmc_reps clears while pending or running; the same id with another name, or
+# the name with another id, refuses. The spent pair 62306686:ibucovf_manifest is no longer exempt.
+SACCT_OUT='62317100|ptmc_reps|PENDING\n'                      case_ committed_exempt_pending  0
+has_ committed_exempt_pending 'sacct exempt: 62317100|ptmc_reps|PENDING' 'sacct exempt rows: 1'
+SACCT_OUT='62317100|ptmc_reps|RUNNING\n'                      case_ committed_exempt_running  0
+SACCT_OUT='62317100|ptmc_pilot|RUNNING\n'                     case_ committed_id_other_name   3
+SACCT_OUT='62317101|ptmc_reps|RUNNING\n'                      case_ committed_name_other_id   3
+SACCT_OUT='62317100|ibucovf_manifest|RUNNING\n'               case_ committed_id_manifest_name 3
+SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                     case_ spent_pair_refuses        3
+has_ spent_pair_refuses 'sacct exempt rows: 0'
+SACCT_OUT='62306686|ibucovf_manifest|COMPLETED\n62317100|ptmc_reps|PENDING\n' case_ spent_ended_plus_committed 0
+# The pins themselves: one EXEMPT_PAIRS line, exactly 62317100:ptmc_reps; one EXEMPT_NAMES line, exactly the
 # closed set 'ibucovf_manifest ptmc_reps'.
 xl=$(/usr/bin/grep -c '^EXEMPT_PAIRS=' "$F"); xv=$(sed -n "s/^EXEMPT_PAIRS='\(.*\)'$/\1/p" "$F")
-if [ "$xl" = 1 ] && [ "$xv" = 62306686:ibucovf_manifest ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
+if [ "$xl" = 1 ] && [ "$xv" = 62317100:ptmc_reps ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
 nl=$(/usr/bin/grep -c '^EXEMPT_NAMES=' "$F"); nv=$(sed -n "s/^EXEMPT_NAMES='\(.*\)'$/\1/p" "$F")
 if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
 # Copies with other lists, made from the file under test so a mutant's logic is what runs.
