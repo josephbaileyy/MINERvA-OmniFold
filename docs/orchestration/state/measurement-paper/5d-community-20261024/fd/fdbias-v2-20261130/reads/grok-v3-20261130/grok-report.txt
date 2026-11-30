@@ -1,0 +1,93 @@
+I'll read only the two files in `./inputs` and advise on the V3 generator choice from those.
+
+The draft’s own rule in §4.1 already selects option B. COVFIX’s unseal is outside the arXiv window, so “A if the read is inside the window” is false. The scientifically best plan is B now, under a strict freshness rule, plus a frozen confirmatory A after COVFIX unseals. Do not do C.
+
+## 1. What to use for V3
+
+Option B should decide whether `C_new` goes in the arXiv covariance. Option A should be pre-registered now and run later, with the same pass numbers and no refit. Option C should stay closed.
+
+V3’s job, from SCOPING step 2 and §4, is to test whether a second moment built from the §2.1 families covers a generator the build never saw. The build already has GENIE (nominal, MINERvA tune `A7_mnvtune`, MEC, CV), several NuWro members, two GiBUU members, and the `q3` tilt. Another file from that set checks the scale of the term along directions you already averaged. A referee will treat it as fresh only if a model card shows a real change in the physics that produces the sixteen-cell residual.
+
+G18_02a_00_000 and G21_11a_00_000 are the right confirmatory pair, and the wrong pair to spend now.
+
+- They were sealed before this term existed (COVFIX-DECLARATION §4, PG slots 1 and 2), so nobody picked them after seeing a residual. That pre-registration is their value.
+- They are still GENIE v3_04_00 comprehensive configurations. They do not answer “does this leave the GENIE/NuWro/GiBUU span?” F1’s G18 is already the local held-out in §3. Promoting another G18 sibling into the required test double-counts one GENIE check.
+- Opening them now spends COVFIX’s blind. The 5D lane would have the residuals in its outputs; agreeing not to plot them does not put the blind back. COVFIX would need a new sealed pair, and both papers would then rest on the only two unused v3_04_00 tunes. A shared failure mode would be invisible twice.
+
+Waiting on A for adoption is cleaner statistics and misses the paper. Shipping `C_new` with no fresh family, because the sealed tunes are unavailable, violates the SCOPING adoption rule. B, if the probe finds a genuine hold-out, is the test that matches the claim in the paper. A, run after the unseal with the criteria frozen in this declaration, is the pre-registered GENIE confirmation. The paper should say that check is pending and should name the consequence of a later failure: withdraw `C_bias` or publish a corrected covariance.
+
+If the probe finds no configuration that passes the freshness rule below, leave `C_rep` in the arXiv result and let A be the first real V3. A cousin-of-NuWro “pass” is weaker than an honest omission.
+
+## 2. What counts as a fresh family under B
+
+Freeze the list in a binding before any V3 residual, cross section, or χ² is read. The availability probe in §4.1 should return model cards only.
+
+A candidate counts if at least one of these differs from every §2.1 member, and the candidate is not an FSI-only twin of a tune the build or F1 already used:
+
+- Generator code. NEUT, if it can be run and is not a build member, is the clean hold-out. GENIE, NuWro, and GiBUU are already inside `C_bias`.
+- Nuclear ground state: spectral function, CRPA, or a different Fermi-gas treatment than every build member of that code.
+- 2p2h model class: a class outside the MEC switch already represented by `genie_mec` and the nominal. Another on/off of the same MEC is the `genie_mec` family again.
+- A joint jump in nuclear model and 2p2h together. That is the interesting content of a different comprehensive configuration or a different generator version. The version number alone is not the difference; the model card is.
+- Resonance or DIS model, only when the card shows it is not the build member’s model. Useful as a second family, especially for the `W` marginal in §4.2.4.
+
+Require two such families, and require that they differ from each other in one of those slots. Two NuWro flags that share nuclear model, 2p2h, and FSI are one family. SCOPING’s “two to four” is a count of physics families.
+
+Too close to support the V3 claim:
+
+- G18_10a_02_11a, already excluded in §4.1 as an FSI twin of the spent 11b. The same exclusion applies to hA versus a minor hA variant, formation time, step size, or any FSI-only switch of a spent tune.
+- Parameter dials: `M_A`, Fermi momentum, binding, 2p2h normalization. Those are what `genie_cv` and `V_prior` are for.
+- Another MINERvA-tune sibling of `A7_mnvtune`, another CV knob set, or another kinematic tilt like `q3`.
+- A noise-free closure of a build generator (`closure_nuwro` is already in §2.1).
+- The same NuWro or GiBUU configuration as `W1`, `W3`, `A7_nuwro`, `stage0c_gibuu`, or `A7_gibuu`, with a different seed, flux, or reweight.
+- F1’s G18 and AR23. They stay in §3. They are not a second, end-to-end V3.
+- Any name whose physics is still unknown. `GDNu2001a` is correctly excluded in §4.1 until a model card exists. If the card shows a real difference of the kind above, it becomes eligible; the name itself is not a reason to drop it after the probe.
+
+FSI-only changes matter for `E_avail`, but GiBUU and NuWro already carry their own FSI into the build. An FSI twin checks a direction you have already given a full family weight. It can be a third, labeled stress test. It should not be one of the two families that gate adoption.
+
+## 3. The §4.2 pass criteria
+
+The quantities are the right ones: debiased bias, joint containment, per-cell coverage, the muon-quadrant and `(E_avail, W)` projections, and a width cap. Several thresholds should be changed before this file is bound. As written they are not yet sound.
+
+The ensembles are mismatched to the gates. Criteria 2–4 need the 300 nuisance-drawn pseudo-experiments. The bias gate should use that same ensemble: debiased χ² of the mean, subtracting `S_E/300`. Twenty Poisson-only draws, copied from F1, are a cross-check against §1(d), not the adoption gate. A 20-sample covariance in sixteen cells is a bad debiasing matrix, and §4.3 already says the SCOPING node-hour estimate priced only the 20-draw runs. If the budget cannot buy 300 draws for two families, do not drop the ensemble to 20 to keep four weak families. Report that V3 could not be evaluated.
+
+Criterion 1 is too lax, and it is on the wrong sample. `P < 0.01` on one 20-draw χ² is a jumpy screen, and “cells with `|z| > 2` no more than the Gaussian reference + 2” almost never binds. The expected count in sixteen cells is about 0.7, so the allowance is roughly two cells. Under a null this fails only a few percent of the time. Drop the count gate. Report the sixteen `z` values. Keep a single hard cell flag at `|z| > 3` if you want a cell-level tripwire.
+
+Criterion 2’s upper side is the right idea; the two-sided window and the number 195 should not be copied literally. Write into the bound file the probability content and the integer `k_J` from LL5D’s null simulation. “195 of 300” is LL5D’s realized content, and it is easy to implement it as the threshold by mistake. The mean `χ²/ndf` within `1 ± 3` SE is about `1 ± 0.06` at 300 draws of a χ²₁₆. A uniform 3% broadening already fails the lower edge. Criterion 5 allows a median width ratio of 1.25, which would move a democratic χ² by far more than that. The two gates agree only when the added variance sits in a few directions. That is exactly what step 0’s “directions carrying 50% and 80% of Σβ” is for. If step 0 shows the excess is spread over many directions, a correctly sized term is “broad” under criterion 5 and will also fall through the χ² floor; the adoption rule should then report it, and the ±3 SE window should be relaxed before the run rather than edited after a failure. For the gate itself: one-sided upper bound on the mean χ² from that null simulation, and a lower bound no tighter than about 0.80 so a modest, allowed widening is not an automatic veto. Over-width remains criterion 5’s job.
+
+Criterion 3 is too strict. “No more failing cells than the binomial-expected number” sits at the null mean, so a calibrated covariance fails it about half the time, and the cells are correlated, so the binomial model is the wrong reference. Use the 95th percentile of the failing-cell count from the same null simulation that defines `k_J`.
+
+Criterion 4 names the right projections and does not define them. Bind the exact sums, the binning of the `(E_avail, W)` marginal, and whether each projection is one containment test or a χ². Requiring four quadrant sums plus a marginal, in every family and both band variants, each at a tight minimum, will reject a good term on one projection. Gate on a pre-registered combined projection χ², and report the pieces.
+
+Criterion 5’s median ≤ 1.25 and trace ratio ≤ 1.5 are the right definition of “not broad,” and they match the SCOPING rule that coverage bought by a large inflation is reported and not adopted. Two holes make the width test too lax:
+
+- “No more than 4 of 16 cells above 1.5” puts no ceiling on those four cells. Add `max σ_new/σ_rep ≤ 2`.
+- Replacement in §2.3 can shrink a direction. Report the minimum σ ratio and `tr(C_bias)/tr(V_prior)`. A floor such as median ratio ≥ 0.8 stops a quiet halving of the published errors. Also report the clipped-eigenvalue trace from §2.2; clipping biases the width high. If the clipped fraction of `tr(C_bias)` is above about 0.2, the debiasing is unstable and the term should not be adopted on that matrix.
+
+Apply every gate to the primary `C_new` of the band that will be published. Report the other band and the §2.3 sensitivities. Do not let `R-add`, `R-joint`, or `S-mean` be substituted after V3 is seen. §5 already says `C_new` is what is proposed; say explicitly that a failed primary cannot be repaired by switching convention.
+
+## 4. Other changes before this draft is bound
+
+Wire step 0 to a stop. The labels in §1 (bias-dominated, mixed, scatter-dominated) currently do not control anything. If all four held-out evaluations are scatter-dominated, `C_e^infl`’s problem is scatter, the bias side is the part §1 says is fair, and a bias term is the wrong object. Stop and do not propose `C_bias`. Proceed only if the directions that carry half of Σβ are bias-dominated or mixed.
+
+Reweight §2.1 so GENIE does not get three votes. The sum convention is justified as “each generator family is one variation,” matching `V_prior`. The table then gives separate full weights to `prior`, `genie_mec`, and `genie_cv`, all GENIE, and one each to NuWro and GiBUU. Pooled, GENIE is half of `C_bias`. Pool all GENIE truths into one family (members share weight, as §2.2 already does inside a family), with NuWro one and GiBUU one. Keep the six-label sum as a sensitivity beside `S-mean`. This scale choice can decide both coverage and the trace ratio.
+
+Move `q3` out of the primary build. It is a designed deformation, and §2.1 already gives it a family weight equal to all of NuWro. Keep it in `S-Q`. Putting it in the primary spends trace budget on a direction no generator produced.
+
+Exclude the P-truths from the primary, as proposed in §2.1. A failed offset control means an ungraded residual; that should not enter an uncentered second moment. `S-P` stays a sensitivity and cannot be adopted after the fact.
+
+Add an overlap diagnostic for the non-`V_prior` families. Section 2.3 removes `s_j s_jᵀ` and then adds `M_prior` and `M_genie_cv` at full weight, with no check of how much of those residuals lies in `span(s_j)`. Report that fraction. If it is large, the sum convention puts the same direction in twice, once through the replaced MEC family and again through nominal or CV.
+
+Adopt only on the real `N_k` from §2.4. The `S-N` fallback (`C_e`’s correlation times diagonal `noise_sigma`) is a sensitivity, and `C_e^infl` was fit to the spread of these same draws. A term adopted on `S-N` has not passed the debiasing you are claiming. Print each member’s share of `tr(M_f)` so `closure_nuwro`, which has `N_k = 0`, cannot dominate the NuWro family unnoticed.
+
+State three prohibitions in §5 so the schedule in §7 cannot be read as permission to weaken them. V2 does not substitute for V3: the fluctuation half is circular by REGRADE-VF §5, and F1’s G18 is not an end-to-end fresh family. Sensitivities do not substitute for the primary. Thresholds fixed before the run are not edited after it. If B cannot be finished at 300 draws with two families that pass the model-card rule, the reported covariance stays `C_rep`.
+
+Section 6’s `C-BLIND` should also refuse a V3 family list that is not the bound list, and the χ² in §4.2 should use `ndf = rank(C_new)` if `C-RANK` finds clipping to a subspace.
+
+## Validation design to bind
+
+1. Probe now, model cards only, including `GDNu2001a` and any runnable generator outside the §2.1 codes.
+2. Freeze two families that pass the rule in section 2 above. At least one is a new generator code or a nuclear-plus-2p2h change. No FSI twin as a gating family.
+3. Run 300 nuisance draws per family on the published band. Bias, joint, per-cell, and projection gates all use that ensemble and the revised thresholds. Twenty Poisson-only draws are reported beside them.
+4. Adopt the primary `C_new` only if every revised gate holds in each frozen family, the clipped-trace fraction is below 0.2, and `N_k` is the ensemble covariance.
+5. Leave G18_02a_00_000 and G21_11a_00_000 sealed. Pre-register them as V3c, same numbers, no refit, after COVFIX’s read. The paper names the withdrawal rule if V3c fails.
+6. If the probe cannot fill step 2, skip adoption. The late-December unseal is the test, and the arXiv covariance is `C_rep`.
