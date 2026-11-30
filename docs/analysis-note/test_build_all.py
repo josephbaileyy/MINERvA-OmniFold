@@ -142,6 +142,16 @@ mode = "self" if "--self-test" in sys.argv[1:] else "check"
 sys.exit(1 if os.environ.get("BUILD_TEST_SEC4_FAIL") == mode else 0)
 """
 
+# The frozen-numbers check (check_frozen_numbers.py) reads the real main_note.aux, which the sandbox does not build;
+# it is stubbed like the Sec. IV check, and its own behaviour is tested in test_check_frozen_numbers.py.
+FAKE_FROZEN = r"""#!/usr/bin/env python3
+import os, sys
+with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
+    fh.write("frozen: reached with args %r\n" % (sys.argv[1:],))
+mode = "self" if "--self-test" in sys.argv[1:] else "check"
+sys.exit(1 if os.environ.get("BUILD_TEST_FROZEN_FAIL") == mode else 0)
+"""
+
 # The body-pointer lint (check_body_pointers.py) reads the note sources the sandbox does not have; it is stubbed like
 # the other checkers, and its own fixtures run in its --self-test.
 FAKE_BODY_LINT = r"""#!/usr/bin/env python3
@@ -212,6 +222,7 @@ class BuildAllHarness(unittest.TestCase):
         self._install(self.bin / "latexmk", FAKE_LATEXMK)
         self._install(self.sandbox / "check_dead_containment.py", FAKE_CHECKER)
         self._install(self.sandbox / "check_sec4_receipts.py", FAKE_SEC4)
+        self._install(self.sandbox / "check_frozen_numbers.py", FAKE_FROZEN)
         self._install(self.sandbox / "check_body_pointers.py", FAKE_BODY_LINT)
         self._install(self.sandbox / "check_note_records.py", FAKE_PIN)
         self._install(self.sandbox / "make_values_fived16.py", FAKE_VALUES)
@@ -240,7 +251,7 @@ class BuildAllHarness(unittest.TestCase):
             os.utime(str(lg), (old, old))
 
     def run_build(self, mode, containment_rc="0", drop_latexmk=False, sec4_fail="", bodylint_fail="", pin_fail="",
-                  values_fail="", supplemental_fail="", landed_fail=""):
+                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail=""):
         env = dict(os.environ)
         # NERSC exports `module` as a Bash function and recreates it through
         # BASH_ENV.  If either reaches the fixture shell, build_all.sh loads the
@@ -259,6 +270,7 @@ class BuildAllHarness(unittest.TestCase):
         env["BUILD_TEST_VALUES_FAIL"] = values_fail       # likewise for make_values_fived16.py
         env["BUILD_TEST_SUPPLEMENTAL_FAIL"] = supplemental_fail   # likewise for make_supplemental.py
         env["BUILD_TEST_LANDED_FAIL"] = landed_fail       # "check": make_values_landed.py --check exits 1
+        env["BUILD_TEST_FROZEN_FAIL"] = frozen_fail       # "check" or "self": that frozen-numbers call exits 1
         # A minimal PATH plus the shim dir, so the fake latexmk is the only one reachable.
         base = "/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = base if drop_latexmk else "%s:%s" % (self.bin, base)
@@ -421,6 +433,21 @@ class TestTheHappyPath(BuildAllHarness):
         self.run_build("build")
         self.assertLess(self.calls.index("bodylint: reached with args ['--self-test']"),
                         self.calls.index("bodylint: reached with args []"))
+
+    def test_a_failing_frozen_numbers_check_fails_the_build_before_page_counts(self):
+        """A renumbered section that the published rc11 READMEs cite must stop the build."""
+        for which in ("check", "self"):
+            with self.subTest(frozen_fails=which):
+                self.log.write_text("")
+                proc = self.run_build("build", frozen_fail=which)
+                self.assertNotEqual(0, proc.returncode, proc.stdout)
+                self.assertIn("frozen: reached", self.calls)
+                self.assertNotIn("page counts", proc.stdout)
+
+    def test_the_frozen_numbers_self_test_runs_before_its_verdict(self):
+        self.run_build("build")
+        self.assertLess(self.calls.index("frozen: reached with args ['--self-test']"),
+                        self.calls.index("frozen: reached with args []"))
 
     def test_the_sec4_self_test_runs_before_its_verdict(self):
         self.run_build("build")

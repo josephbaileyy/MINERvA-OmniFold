@@ -280,6 +280,14 @@ python3 check_sec4_receipts.py --self-test
 python3 check_sec4_receipts.py
 
 echo
+echo "=== frozen section numbers (cited by the published rc11 READMEs) ==="
+# The rc11 deposit and replay READMEs (Zenodo, frozen) cite the note's Secs. 3.3 and 5.3.3. check_frozen_numbers.py
+# reads main_note.aux, built above, and fails closed if a pinned label moves, vanishes, repeats or the aux is stale
+# (director, 2026-11-29). Its self-test first proves each failure case is caught.
+python3 check_frozen_numbers.py --self-test
+python3 check_frozen_numbers.py
+
+echo
 echo "=== no input marked pending prints (\\fvpending) ==="
 # A \fvpending{...} placeholder marks a readout or figure that has not landed (the covariance export, the two 5D
 # figures). It prints "[PENDING: ...]"; a built note that still prints one is refused here, so it never ships.

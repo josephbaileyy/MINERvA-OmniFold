@@ -275,8 +275,8 @@ def pt_edges_printed_exact(printed_ours: str, printed_published: str, printed_st
     return ok, f"printed ours {printed_ours}, published {printed_published}, step {printed_step} | records ours {ours}, published {published}"
 
 
-EDGE_SENTENCE = (r"Three of our \$p_T\$ edges \(([0-9.]+), ([0-9.]+) and \\SI\{([0-9.]+)\}\{GeV/c\}\) differ by "
-                 r"\\SI\{([0-9.]+)\}\{GeV/c\} from the published ([0-9.]+), ([0-9.]+) and ([0-9.]+)\.")
+EDGE_SENTENCE = (r"Three of our \$p_T\$ edges \(([0-9.]+), ([0-9.]+), and \\SI\{([0-9.]+)\}\{GeV/c\}\) differ by "
+                 r"\\SI\{([0-9.]+)\}\{GeV/c\} from the published ([0-9.]+), ([0-9.]+), and ([0-9.]+)\.")
 EDGE_STEP_APPC = r"with three interior \$p_T\$ edges \\SI\{([0-9.]+)\}\{GeV/c\} from the published ones"
 # Every printed copy of the edge step: "$p_T$ edges", an optional parenthetical (sec3's edge list), an optional
 # "differ by"/"shifted by", then the step. Pinned per file, so a reworded or dropped copy also fails.
@@ -389,10 +389,10 @@ EVW5D_CLAIMS = (
      and d["run"]["controls"]["C-COMPLETE"]["n_signal_without_denominator"] == 0
      and d["run"]["controls"]["C-COMPLETE"]["n_denominator_without_signal"] == 0),
     ("EVW5D: one integrated flux (constants.json, every pT bin's within 1e-15)",
-     "The flux enters as a single integrated value.",
+     "The flux enters as a single integrated value,",
      lambda d, s: max(f := d["constants"]["flux_per_m2_per_POT_by_pt_bin"]) - min(f) <= 1e-15 * max(f)),
     ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
-     "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$ or $W$ range and enter no cell integral.", evw5d_outside_axes),
+     "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$, or $W$ range and enter no cell integral.", evw5d_outside_axes),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
      "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
@@ -507,10 +507,11 @@ def evw2d_same_rows(d: dict, sources: dict[str, str]) -> bool:
 
 def evw2d_deposited(d: dict, sources: dict[str, str]) -> bool:
     """The upload manifest (#1417) lists result_2d.npz as current, and its tie to E_R says the file's 205 central values
-    equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs)."""
+    equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs). The deposit
+    is RC11 since 2026-11-29 (Joseph, "rc11"); RC11 carries RC10's result_2d.npz byte for byte, at the same sha256."""
     u, m = d["upload"], d["ref_meta"]
     return (evw2d_refs(d) and evw2d_exact(d, "C-EXACT-ER")
-            and "| `package-rc10/result-products-2d/result_2d.npz` | "
+            and "| `package-rc11/result-products-2d/result_2d.npz` | "
                 "`9ab08a9f7d57c786f422f7f03bb7810625c243d804d588ad504bb5b77eaa2e47` | 2,696,218 | current |" in u
             and f"`2d-unfolding/evw2d/config.json` (sha256 `{d['config_sha256']}`) pins `references.npz` at "
                 f"`{d['ref_sha256']}`;" in u
@@ -714,7 +715,7 @@ def c2_ranks(d: dict) -> tuple[bool, bool]:
 
 C2_CLAIMS = (
     ("C2: IBU K=10 reproduces the published statistical covariance (sqrt-tr ratio 1.02, leading cosine 0.94, similar participation and neighbor rho)",
-     "On the same bootstrap draws, our ten-iteration IBU reproduces the size, eigenvalue spectrum and correlation pattern of the published statistical covariance, with a square-root trace 1.02 times the published value.",
+     "On the same bootstrap draws, our ten-iteration IBU reproduces the size, eigenvalue spectrum, and correlation pattern of the published statistical covariance, with a square-root trace 1.02 times the published value.",
      lambda d: c2_ok(d) and f"{d['corr']['headline']['r_b_k10_ibu_over_published']:.2f}" == "1.02"
      and d["corr"]["headline"]["leading_vector_cosine_ibu_k10_published"] >= 0.9
      and abs(d["corr"]["headline"]["participation_ratio_ibu_k10"] / d["corr"]["headline"]["participation_ratio_published"] - 1) < 0.2
@@ -1156,7 +1157,7 @@ RP_RATIOS = ("1.60", "1.40", "1.53")
 def _rp_groups(s: dict[str, str]) -> bool:
     """Every item-2 control passed; A, B, C (early, middle, late) print as 1.60, 1.40, 1.53 at two decimals, each EXCESS
     PRESENT with (R - 1)/sigma >= 3 (statistical errors only); the groups are 1A-1F, 1G 1L 1M, 1N-1P, and Sec. 3.2's
-    run-period paragraph names them early (1A--1F), middle (1G--1M) and late (1N--1P)."""
+    run-period paragraph names them early (1A--1F), middle (1G--1M), and late (1N--1P)."""
     d = rp_record()
     if d is None:
         return False
@@ -1171,7 +1172,7 @@ def _rp_groups(s: dict[str, str]) -> bool:
     return (ok and d["periods"] == {"PA": "1A-1F", "PB": "1G 1L 1M", "PC": "1N-1P"}
             and "The three run-period groups are A = 1A–1F, B = 1G 1L 1M, C = 1N 1O 1P." in d["decl"]
             and "Signs are `-` and `+` together" in d["decl"] and "\"High p∥\" means bands 2 and 3." in d["decl"]
-            and "early (1A--1F), middle (1G--1M) and late (1N--1P) groups" in s["sec3_twod.tex"])
+            and "early (1A--1F), middle (1G--1M), and late (1N--1P) groups" in s["sec3_twod.tex"])
 
 
 # Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
@@ -1409,10 +1410,12 @@ READABILITY_CLAIMS = [
      _rounding_fails),
     ("abstract: at most two 2D bins fail, each sixteen-cell mean bias within its sigma, the 2D joint never contains the "
      "truth, the sixteen-cell joint rarely does (cov2d-*-nflagged, f1-bsig-ceil, cov2d-*-joint, ll5d-njoint-*)", "main_note.tex",
-     "At two held-out generator tunes, per-bin tests flag few bins, and the sixteen cells' mean offsets are within their "
-     "reported uncertainties. Joint regions from the test covariances, which differ from the reported ones, contain the "
-     "truth in none of \\lrval{cov2d-ntoys} pseudo-experiments at either tune for the muon-only result and in "
-     "\\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} for the sixteen cells.", _abstract_coverage),
+     "At two held-out generator tunes, the uncertainties pass bin by bin: per-bin coverage falls short in only "
+     "\\lrval{cov2d-g18-nflagged} or \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} muon bins, and the sixteen "
+     "cells' mean biases lie within their reported uncertainties. Jointly, they fail. Regions built with test-specific "
+     "covariances contain the truth in none of \\lrval{cov2d-ntoys} pseudo-experiments for the muon-only result and in "
+     "only \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} for the sixteen cells.",
+     _abstract_coverage),
     ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
      "the sixteen cells agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
      "muon-momentum regions.", _quadrant_max),
@@ -1423,8 +1426,8 @@ READABILITY_CLAIMS = [
      "bias is somewhat smaller", _ibu_mse),
     ("high p_par: the excess in each run-period group, 1.60/1.40/1.53 (stat only), each >= 3 sigma above 1 (rp_readout.json "
      "item 2, #1468)", "appC_supplementary.tex",
-     "The excess is present in each of the early, middle and late run-period groups, with data-to-prediction ratios of "
-     "1.60, 1.40 and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
+     "The excess is present in each of the early, middle, and late run-period groups, with data-to-prediction ratios of "
+     "1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
      "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
@@ -1452,10 +1455,26 @@ READABILITY_CLAIMS = [
 ]
 
 
+# BEN-DRAFT waiver (the director's ruling, 2026-11-30). Ben's draft abstract (Overleaf e42d354, ported verbatim; Joseph:
+# no edits above Ben's "Left off here --bpn" marker) no longer contains the sentences these three abstract rows bind.
+# The rows print WAIVED, not PASS. Each FAILs if its old sentence reappears unchanged, which means the waiver must be
+# retired and the row restored. Retire this table when Ben's abstract is final.
+BEN_DRAFT_DATE = "2026-11-30"
+BEN_DRAFT_ROWS = (8, 9, 16)
+assert all(READABILITY_CLAIMS[i][0].startswith("abstract: ") and READABILITY_CLAIMS[i][1] == "main_note.tex"
+           for i in BEN_DRAFT_ROWS), "BEN-DRAFT rows must be the abstract rows"
+BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
+
+
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out = []
     for lab, f, sent, fact in READABILITY_CLAIMS:
-        n, ok = text(f, sources).count(sent), fact(sources)
+        n = text(f, sources).count(sent)
+        if lab in BEN_DRAFT_WAIVED:
+            out.append((lab, n == 0, f"WAIVED BEN-DRAFT {BEN_DRAFT_DATE}: the old abstract sentence is found {n} time(s) "
+                                     "(must be 0 while the waiver stands)"))
+            continue
+        ok = fact(sources)
         out.append((lab, n == 1 and ok, f"sentence found {n} time(s) | macros {ok}"))
     return out
 
@@ -1898,6 +1917,7 @@ def self_test() -> int:
     base = load()
     ok = all(g for _, g, _ in evaluate(base))
     caught = 0
+    waived = 0
     if not gzip_self_test():  # a reader check, reported on its own line, not counted as a perturbation
         ok = False
     # The high-p_par claims: each sentence reworded, and each planted record, must be rejected
@@ -2037,9 +2057,9 @@ def self_test() -> int:
     edge_labels = ("pT edges, ours vs published (edges/root_axis.out, Binning.h)",
                    "pT edge step in appC_supplementary.tex equals sec3's, exactly")
     for src, old_s, new_s, lab in (
-            ("sec3_twod.tex", "(0.07, 0.33 and", "(0.08, 0.33 and", edge_labels[0]),
+            ("sec3_twod.tex", "(0.07, 0.33, and", "(0.08, 0.33, and", edge_labels[0]),
             ("sec3_twod.tex", "and \\SI{0.47}{GeV/c})", "and \\SI{0.48}{GeV/c})", edge_labels[0]),
-            ("sec3_twod.tex", "the published 0.075, 0.325 and 0.475.", "the published 0.075, 0.325 and 0.48.", edge_labels[0]),
+            ("sec3_twod.tex", "the published 0.075, 0.325, and 0.475.", "the published 0.075, 0.325, and 0.48.", edge_labels[0]),
             ("sec3_twod.tex", "differ by \\SI{0.005}{GeV/c}", "differ by \\SI{0.006}{GeV/c}", edge_labels[0]),
             ("appC_supplementary.tex", "edges \\SI{0.005}{GeV/c} from", "edges \\SI{0.006}{GeV/c} from", edge_labels[1]),
             # each printed copy of the step, changed or reworded out of the pattern, fails the all-copies row
@@ -2149,8 +2169,8 @@ def self_test() -> int:
     for old_s, new_s in (("cross section byte for byte.", "cross section to rounding."),
                          ("to double-precision rounding.", "to single-precision rounding."),
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
-                         ("The flux enters as a single integrated value.", "The flux enters as a binned value."),
-                         ("$q_3$ or $W$ range and enter", "$q_3$, $W$, $p_T$ or $p_\\parallel$ range and enter"),
+                         ("The flux enters as a single integrated value,", "The flux enters as a binned value,"),
+                         ("$q_3$, or $W$ range and enter", "$q_3$, $W$, $p_T$, or $p_\\parallel$ range and enter"),
                          ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
                           "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
         t = text("appD_reproducibility.tex", base)
@@ -2429,6 +2449,8 @@ def self_test() -> int:
     for what, lab, macro, new in (("G18 flags more bins than AR23", 8, "cov2d-g18-nflagged", "three"),
                                   ("a 2D joint containment", 8, "cov2d-ar23-joint", "1"),
                                   ("QA the largest quadrant difference", 9, None, None)):
+        if READABILITY_CLAIMS[lab][0] in BEN_DRAFT_WAIVED:
+            waived += 1; print(f"  waived      readability claim: {what} (BEN-DRAFT)"); continue
         trial = dict(base)
         if macro:
             pat = r"(\\@namedef\{lr@" + re.escape(macro) + r"\}\{)[^}]*(\})"
@@ -2493,8 +2515,8 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  run-period record: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      run-period record: {what}")
-    for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40 and 1.53", "1.60, 1.41 and 1.53"),
-                                      ("Sec. 3.2's middle group changed", "sec3_twod.tex", "middle (1G--1M) and late", "middle (1G--1L) and late")):
+    for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40, and 1.53", "1.60, 1.41, and 1.53"),
+                                      ("Sec. 3.2's middle group changed", "sec3_twod.tex", "middle (1G--1M), and late", "middle (1G--1L), and late")):
         trial = dict(base)
         if base[fname].count(old_s) != 1:
             print(f"  NOT FOUND   run-period mutation {old_s!r}"); ok = False; continue
@@ -2535,7 +2557,9 @@ def self_test() -> int:
         caught += 1; print("  caught      generator margins phrase changed")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace("in several by less than the reported", "in several by more than the reported")
-    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
+    if READABILITY_CLAIMS[-1][0] in BEN_DRAFT_WAIVED:
+        waived += 1; print("  waived      abstract generator margins phrase changed (BEN-DRAFT)")
+    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
         print("  NOT CAUGHT  abstract generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      abstract generator margins phrase changed")
@@ -2634,19 +2658,31 @@ def self_test() -> int:
         caught += 1; print("  caught      Fig. 5 caption phrase")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace(
-        "at either tune for the muon-only result and in \\fvval{ll5d-njoint-min}",
-        "at either tune for the sixteen cells and in \\fvval{ll5d-njoint-min}")
-    if trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
+        "pseudo-experiments for the muon-only result and in only \\fvval{ll5d-njoint-min}",
+        "pseudo-experiments for the sixteen cells and in only \\fvval{ll5d-njoint-min}")
+    if READABILITY_CLAIMS[8][0] in BEN_DRAFT_WAIVED:
+        waived += 1; print("  waived      abstract: the two joint counts' results swapped (BEN-DRAFT)")
+    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[8][0]]:
         print("  NOT CAUGHT  abstract: the two joint counts' results swapped"); ok = False
     else:
         caught += 1; print("  caught      abstract: the two joint counts' results swapped")
+    # The BEN-DRAFT waiver itself: each waived row's old sentence, put back, must fail its row (the waiver is stale)
+    for i in BEN_DRAFT_ROWS:
+        lab, f, sent, _ = READABILITY_CLAIMS[i]
+        trial = dict(base)
+        trial[f] = base[f] + "\n" + sent + "\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  BEN-DRAFT waiver: the old sentence of row {i} reappeared"); ok = False
+        else:
+            caught += 1; print(f"  caught      BEN-DRAFT waiver: the old sentence of row {i} reappeared")
     trial = dict(base)
     trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
         caught += 1; print("  caught      readability phrase changed")
-    print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected)")
+    print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
+          + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
 
 
@@ -2661,9 +2697,12 @@ def main(argv: list[str]) -> int:
         return self_test()
     rows = evaluate(load())
     for label, good, info in rows:
-        print(f"  {'ok  ' if good else 'FAIL'} {label}: {info}")
+        status = ("WAIV" if info.startswith("WAIVED") else "ok  ") if good else "FAIL"
+        print(f"  {status} {label}: {info}")
     ok = all(g for _, g, _ in rows)
-    print(f"SEC4-RECEIPTS :: {'PASS' if ok else 'FAIL'} ({sum(g for _, g, _ in rows)}/{len(rows)})")
+    nw = sum(1 for _, g, i in rows if g and i.startswith("WAIVED"))
+    print(f"SEC4-RECEIPTS :: {'PASS' if ok else 'FAIL'} ({sum(g for _, g, _ in rows) - nw}/{len(rows) - nw}"
+          + (f", {nw} WAIVED BEN-DRAFT {BEN_DRAFT_DATE})" if nw else ")"))
     return 0 if ok else 1
 
 

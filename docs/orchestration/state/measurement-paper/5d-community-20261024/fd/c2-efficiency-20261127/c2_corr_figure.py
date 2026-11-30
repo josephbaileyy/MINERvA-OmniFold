@@ -29,7 +29,7 @@ WIDTH_FRAC, ASPECT = 0.49, 0.78
 SERIES = (  # record key, legend, colour, line style, line width
     ("C_IBU_K10", "IBU, ten iterations (same bootstrap draws)", "#009E73", "-.", 1.1),
     ("C_OF", "OmniFold (statistical covariance)", "#FF0000", "-", 1.1),
-    ("StatOnly", "MINERvA published statistical covariance", "#000000", "--", 1.0),
+    ("StatOnly", "MINERvA statistical covariance", "#000000", "--", 1.0),
 )
 
 
