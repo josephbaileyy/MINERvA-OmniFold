@@ -217,8 +217,13 @@ class TestPatch(unittest.TestCase):
 
     # ------------------------------------------------------------------------------------- refusals
     def test_refuses_a_marked_139_source(self):
+        """A v1 dump with a 139.57-marked source: open_source must refuse it before any read (mutation run 1's
+        survivor P_ACCEPTS_V2_LOOP: with the v2 dump the dump-mass refusal came first and masked this one)."""
+        self.assertRefused(self.patch("npz", "--dump", self.d1, "--omnifile", self.p["v2"], "--rows", "current",
+                                      "--out", self.tmp / "r1.npz"), "was built with 139.57 MeV")
         self.assertRefused(self.patch("npz", "--dump", self.d2, "--omnifile", self.p["v2"], "--rows", "current",
-                                      "--out", self.tmp / "r1.npz"), "")
+                                      "--out", self.tmp / "r1b.npz"), "")
+        self.assertFalse((self.tmp / "r1.npz").exists() or (self.tmp / "r1b.npz").exists())
 
     def test_refuses_an_unmarked_source_written_after_the_cutoff(self):
         tmp = self.tmp / "new"
