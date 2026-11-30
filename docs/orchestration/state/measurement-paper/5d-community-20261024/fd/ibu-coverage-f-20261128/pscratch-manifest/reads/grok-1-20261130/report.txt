@@ -1,0 +1,89 @@
+I'll review the launch driver and the read-only job only from files in this working tree, and I won't run code, touch data, or write anything. First I'll map the package and the preservation scripts it has to match.
+
+The job can report ELIGIBLE while the live CFS copy has different bytes, and while scratch has extra empty directories or a file that appeared after its parent was listed. For a quiet tree and ordinary names, a regular file whose bytes differ from the preserved manifest does not come back ELIGIBLE. The local re-check will agree with a self-consistent false ELIGIBLE.
+
+## BLOCKER
+
+**1. ELIGIBLE does not mean the CFS copy still has those bytes.** `check_item` never opens a CFS data file. For each manifest path it `lstat`s and, for links, `readlink`s (`ibucovf_manifest_job.py:206-224`). A path that is still a regular file of the scratch size passes, whatever its bytes are. That is the case the preservation self-test called a failed copy (`RECEIPT.md:39-41`). The file this job trusts is the pre-copy source manifest `.src.sha256` (`ibucovf_manifest_job.py:156-164`, `pet_cfs_preserve.sh:32-34,43`). `.dst.sha256` is not read.
+
+An intermediate symlink on CFS takes the same path. `os.lstat(os.path.join(cfs_root, rel))` follows every parent. If `item/subdir` is a symlink to another tree of the same sizes, the final `lstat` still sees regular files. The scratch walk does not descend into a symlink (`ibucovf_manifest_job.py:112-117`).
+
+Fix: hash each CFS regular file with `O_RDONLY|O_NOATIME|O_NOFOLLOW`, and compare that digest to the manifest. Walk CFS from a dirfd (`os.open(..., O_DIRECTORY|O_NOFOLLOW|O_NOATIME)`, `os.listdir(dir_fd)`, `os.lstat(name, dir_fd=)`) so an intermediate symlink is a problem or a refusal. Python 3.6 has those calls. This changes the "no CFS data file is opened" rule: content reads are required, and only with those flags. Add a same-length CFS rewrite test and a CFS directory-replaced-by-symlink test. Both must be INELIGIBLE.
+
+## MAJOR
+
+**2. Empty directories do not affect the verdict.** Preservation records only `find -type f` and `find -type l` (`pet_cfs_preserve.sh:32-34`). The walk stores directories as kind `d` (`ibucovf_manifest_job.py:114-117`) and adds a type problem only for kind `o` (lines 183-184). The verdict is ELIGIBLE when `probs` is empty (line 230). Extra or missing empty directories stay ELIGIBLE, which breaks the job's own rule that nothing on scratch is outside the manifest (line 15).
+
+Fix: collect the directory set on both sides with the dirfd walk. A directory on only one side is `DIR_SCRATCH_ONLY` or `DIR_CFS_ONLY`.
+
+**3. A race during the single walk can hide a real difference.** There is one walk (`ibucovf_manifest_job.py:107-119`). A file created after its parent `scandir` is never `SCRATCH_ONLY`. `same()` compares inode, size, and `st_mtime_ns` (lines 122-123, 146-148). A same-size write that restores mtime (`utimensat`, or a coarse clock) keeps the hash of whatever was read. If that hash matches the manifest, the bytes after the read are unchecked. `st_dev` is not in `same()`. Nothing freezes the tree after `RESULT`.
+
+Fix: walk again after hashing and refuse on any difference. Put `st_dev` in `same()`. Add a test that creates a file after the parent is listed, and a test that `os.utime`s a same-size rewrite back to the walked mtime.
+
+**4. Directory opens and parent symlinks skip `O_NOATIME|O_NOFOLLOW`.** Regular-file reads use `noatime_flags()` (`ibucovf_manifest_job.py:37-41,129`). The walk opens each directory with `os.scandir(path)` (line 109), which follows a final symlink and does not pass `O_NOATIME`. That updates directory atime on the PET trees, outside `/pscratch/sd/j/josephrb/ibucovf-manifest-20261130`. IBUCOV-F's purge view is atime (`ibucov_f_decide.py:102-109`). `os.path.normpath` (job.py:270) does not resolve symlinks. `Out.write` puts `O_NOFOLLOW` on the final name only (line 248), so a symlinked `$NS/out` is followed.
+
+Fetch has the same hole. `cat '$NS/job-$JID.out'` (sh:127-130) and `cd '$NS/out' && tar -cf - .` (sh:138) follow symlinks. A symlinked `out` archives the target directory, including CFS data, into the local tar. Remote `sha256sum` before sbatch (sh:111) follows too.
+
+Fix: open each path component with `O_DIRECTORY|O_NOFOLLOW|O_NOATIME` and refuse a symlink. On fetch, `lstat` then `os.open(..., O_NOFOLLOW)` for stdout, stderr, and each output. `config.json` and the seal re-read are `O_RDONLY|O_NOFOLLOW` without `O_NOATIME` (job.py:259, 266). Those two stay inside the namespace.
+
+**5. The re-check agrees with a wrong ELIGIBLE.** `ibucovf_manifest_check.py` imports the job parser (lines 18-19). It re-derives only `LOCAL_KINDS` (lines 21-22, 77-98). `CFS_MISSING`, `CFS_NOT_FILE`, `CFS_SIZE`, `CFS_LINK`, `READ_ERROR`, and `CHANGED` are carried over (line 23). It never sees scratch or CFS.
+
+`j-after-read-off` (`mutants_ibucovf_manifest.py:33`) makes `test_changed_during_the_read` (test:217-230) a false ELIGIBLE: the read still returns the old bytes, so `scratch.sha256` matches, and with the post-read check removed there is no problem row. The re-check returns 0 (check.py:130). The CFS mutants (`mutants_ibucovf_manifest.py:42-45`) are the same shape: the unit tests kill them, and the re-check would print `RECHECK AGREES`. Copying the manifest hashes into `scratch.sha256` and inventing `entries.tsv` also agrees. The committed digest binds the copied manifest (check.py:71-72), not the scratch measurement.
+
+Fix: keep the consistency check. Add a second measurement that does not share this module (a second pinned program on the node, or a dirfd re-hash whose output this code path does not also write). `RECHECK AGREES` does not confirm CFS lstat or `CHANGED`.
+
+**6. Fetch exits 0 when an item is INELIGIBLE.** The job returns 0 for `INELIGIBLE` (`ibucovf_manifest_job.py:315-316`). Fetch requires sacct `COMPLETED` / `0:0` (sh:131-136) and a line matching `^RESULT ` (sh:137). It does not parse that line or compare it to `summary.json`. The re-check returns 0 when it agrees, for either verdict (check.py:10-11, 130). The driver then prints `ibucovf_manifest fetch OK` and exits 0 (sh:160-164). `test_ineligible_item_is_reported_not_hidden` expects that (test:643-649).
+
+Fix: parse `RESULT`, require one token per configured item, require it to match `summary.json`, and exit non-zero unless every item is `ELIGIBLE`. Use `OK` only for that case.
+
+**7. `ibucov_f_jobs.py` is not pinned.** The driver pins decide, the job, the check, and the config (sh:29-33, 46). `fence` lives in `ibucov_f_jobs.py:132-162` and is imported by decide (`ibucov_f_decide.py:34`). A change to `fence` or `FENCED` passes the pin.
+
+Fix: pin `ibucov_f_jobs.py` with the same `pin` helper.
+
+**8. Remote `set -e` depends on the login shell.** The namespace gate is `set -eC; test ! -e '$NS'; mkdir ...` (sh:105). `ssh host 'script'` uses the remote login shell. A shell that ignores `set -e` continues after a failed `test` and can `cat >` into an existing namespace. Fake ssh always runs bash (`test_ibucovf_manifest.py:491`).
+
+Fix: wrap every remote command in `bash --noprofile --norc -c`. Add a fake shell that ignores `set -e` and still refuses when the namespace exists.
+
+**9. Four-hour idle I/O can fail a read that then cannot be resubmitted.** `-q xfer`, `-C cron`, `--licenses=scratch,cfs`, `--mem=4G`, and account `m3246` are set (sh:88-94). The preservation job used `-t 48:00:00` and no idle class (`pet_cfs_preserve.sh:4`). This job uses `-t 04:00:00`, `ionice -c 3`, and `LIMIT_S=14400` (sh:39, 92, 101). A timeout is not `0:0`, so fetch refuses, and the namespace already exists, so the next submit refuses (sh:105).
+
+4G is a reasonable request for one item at a time (about 338k paths, stat objects, and the manifest dict held together at `ibucovf_manifest_job.py:173-216`). The cited page gives 2G as the default, not the maximum (README:114-115). A rejected `--mem=4G` fails sbatch and the driver refuses (sh:116-117). License casing is unresolved in the README (`SCRATCH` in one example, lower case in others, README:109-110). A wrong license name fails closed and the proof never runs.
+
+Fix: raise `-t` toward the xfer maximum and keep `LIMIT_S` equal to it, or use `ionice -c 2`. Confirm on the cluster that `scratch,cfs` and `--mem=4G` are accepted. Hashing CFS (finding 1) needs the same budget.
+
+## MINOR
+
+- Hard-link identity is invisible. `same()` and the manifest ignore `st_nlink` (`ibucovf_manifest_job.py:122-123`, `pet_cfs_preserve.sh:32`). Same bytes at the same paths are ELIGIBLE whether or not the inode is shared. That matches per-path sha256. Add `st_nlink` only if removal cares about inode identity.
+- A `\` or newline in a name makes sha256sum emit a leading `\`. The parser refuses that line (`ibucovf_manifest_job.py:72-73`) and the job exits 7 with no `SHA256SUMS` (lines 308-314). Fail closed, and the proof cannot finish if any preserved name needs escaping. Unescape, with a round-trip test.
+- Manifest paths are not required to be relative, under `name + "/"`, and free of `..`. `os.path.join(cfs_root, rel)` drops `cfs_root` when `rel` is absolute (`ibucovf_manifest_job.py:209`). The pinned digest binds historical `find` output, which is relative. Reject the other shapes anyway.
+- Link checks compare the target string (`ibucovf_manifest_job.py:199-205,217-224`). The absolute symlink in `pet-improvement-20260922` points at `campaign-20260920` (`RECEIPT.md:50-52`), which this job does not hash. ELIGIBLE says the link text matches, and it says nothing about that target's bytes.
+- Fetch sacct does not require QOS `xfer`, account `m3246`, or a non-zero elapsed (sh:125-136).
+- The `code.txt` pipeline has no `pipefail` (sh:71-72). A failed `shasum` still writes that file. It does not authorize a NERSC write. The cert pipeline sets `pipefail` inside the substitution (sh:61-65).
+- `date` redirects and `jobid.txt` are unchecked (sh:70, 122, 163) because `set -e` is off. Bookkeeping only.
+- `git status --porcelain` misses assume-unchanged and skip-worktree (sh:48-49). The four content pins still hash the worktree.
+- Tar extract has no size cap (sh:141-158). The member rules hold: regular files, a single `./` strip, refuse `/` or a leading dot, create with `O_EXCL|O_NOFOLLOW`.
+- No `--no-requeue` (IBUCOV-F's own sbatch sets it at `ibucov_f_jobs.py:231`). A second sacct row fails the one-row check.
+
+## Python 3.6
+
+The job module is 3.6-safe: no f-strings, no walrus, no `list[...]` annotations, `%` formatting, `st_mtime_ns`, and `with os.scandir`, which is 3.6 (`ibucovf_manifest_job.py:109`). `main` refuses an older interpreter before the walk (lines 287-290). The dirfd walk in the fixes stays on 3.6.
+
+## Tests and mutants
+
+The 50 mutants (`mutants_ibucovf_manifest.py:25-85`) match `mutation-receipt.txt:12-61`. They cover checks the unit tests already assert. None of them is an empty directory, a same-size CFS rewrite, a CFS intermediate symlink, `scandir` without `O_NOATIME`, a parent symlink, a `utime` restore, the `RESULT` body, exit status on INELIGIBLE, the `ibucov_f_jobs.py` pin, or remote `bash -c`.
+
+The tests leave those closed:
+
+- `test_cfs_copy_wrong_size` (test:173-175) changes the length.
+- The open spy (test:254-273) wraps `os.open` only, so `scandir` is invisible. `len(reads) == 8` can pass while every directory was opened without the flags.
+- `test_nothing_outside_the_namespace_changes` (test:651-662) records mode, size, and mtime, not atime or bytes.
+- Link counts 62 and 44 are literals (test:375-376). They match `preserve_59411014.out:496,498`. The test does not read that log. Digests and file counts are read from the tsv (test:365-374) and match `config.json:5-6` and `manifest_digests.tsv:3-4`.
+- No case for `COMPLETED` with exit `1:0`, a symlink tar member, or a symlink `job-*.out`. `test_fetch_refuses_a_bad_tar_member` (test:733-739) covers a subdirectory.
+
+## What holds
+
+- On a quiet tree with ordinary names, a scratch regular file whose bytes differ from the manifest is `HASH_DIFF`, and an extra or missing path is `SCRATCH_ONLY` or `CFS_ONLY`. Link text is compared to `find -printf '%p\t%l'` (`ibucovf_manifest_job.py:186-205`, `pet_cfs_preserve.sh:32-34`). The parser accepts sha256sum's two-space and space-star lines, and it refuses a short line, a missing newline, a repeated path, and an escaped line (`ibucovf_manifest_job.py:64-80`). `LC_ALL=C` and `sort -k2` (`pet_cfs_preserve.sh:19,32`) do not affect the verdict, because the job compares maps. Both sides use paths `item/...`. Config digests `6b19c3cb…ee3c77` and `97fa0811…e5db40`, file counts 338284 and 131248, and link counts 62 and 44 match `manifest_digests.tsv:3-4` and `preserve_59411014.out:496,498`. The rendered pins (sh:30-32) match `mutation-receipt.txt:2-4`.
+- A missing CFS path, a non-file, a wrong size, or a wrong link target is a problem (`ibucovf_manifest_job.py:207-224`). The item itself must be a directory, so a symlink at the item name refuses (lines 103-105). The walk does not follow a symlink it has already listed.
+- The job and the driver contain no `unlink` or `rm` of scratch or CFS. Outputs are `O_EXCL|O_NOFOLLOW`, mode 0444, under `OUT`, and `SHA256SUMS` is last (`ibucovf_manifest_job.py:245-262`). Slurm stdout and stderr are under the namespace (sh:95-96). Scratch regular files and the CFS manifest files use `O_RDONLY|O_NOATIME|O_NOFOLLOW` (job.py:37-41, 157-158). `-I -B` skips bytecode (sh:101). `env -i` clears `LD_PRELOAD`.
+- These gates fail closed on the failure they name: sha pins (sh:43-46), clean checkout at M on `origin/main` (sh:47-51), log not a symlink and the fetch id logged with a string compare (sh:53-57), cert under 30 minutes with `pipefail` (sh:61-65, test:764-768), fence through decide (sh:78-84), namespace absent before mkdir when the remote shell honors `set -e` (sh:105), remote sha before sbatch (sh:111-115), `sbatch --parsable` regex (sh:116-119), log-append status (sh:121), one sacct row `COMPLETED` `0:0` with the right name (sh:131-136), tar member rules (sh:141-158), re-check non-zero (sh:159). The driver is bash 3.2: no `mapfile`, no associative arrays, no `${var,,}`; `=~` patterns are unquoted; the laptop uses `shasum` and the remote side uses `sha256sum`. An sbatch whose stdout is not a job id is refused and left unlogged (sh:118). The next fence then refuses another submit. That job still runs, and it is read-only.
+- The re-check catches an inconsistent report: a dropped `HASH_DIFF` while `scratch.sha256` still has the other digest (test:444-451), a bad `SHA256SUMS` (check.py:30-44), and a verdict that disagrees with `problems.tsv` (check.py:103-104).
+- The xfer QOS, the cron constraint, and both filesystem licenses are set. An OOM or a non-zero job exit fails the sacct gate.

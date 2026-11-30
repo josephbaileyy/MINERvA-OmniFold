@@ -79,7 +79,9 @@ Slot 1 is G21_11a_00_000, from a sha-pinned private copy of SciSoft's G2111a0000
    On a pass the run's outputs are deleted and the log's hash is kept. On a STOP (§4) the public-seed event, status,
    GHEP and flux files are deleted, and only the log's recognized records are kept (`coverage-keep`, with the raw
    log's hash and size), plus, since round 12, every GEVGDriver and XSecSplLst record no type reads, whole. A
-   CreateXSecSumSpline record that is not create's is its own STOP (`coverage-create`). The replay runner's `--keep-coverage-records` keeps them on a pass too, for validation;
+   CreateXSecSumSpline record that is not create's is its own STOP (`coverage-create`); its text has one `)`,
+   `f(logE) in E` (round 13). An absolute path is kept only if it is `--reduced`; any other stops the keep
+   (`keep-path`). The replay runner's `--keep-coverage-records` keeps them on a pass too, for validation;
    production has no such flag.
 The generation runs in its own session (setsid). GNU timeout gives each task a process group of its own, but the
 session survives that and any reparenting. On any exit, every background step's tree is stopped and reaped, then

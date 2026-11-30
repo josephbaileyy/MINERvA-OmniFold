@@ -486,3 +486,36 @@ MINORs, all applied:
   - After every lane has succeeded, the job writes `SHA256SUMS-<job id>` on the node, O_EXCL|O_NOFOLLOW.
   - The fetch reads that file with the products, and the laptop verifies each product against it.
   - The bulk's layout comes with the bulk's own package.
+
+**Amendment 5: the bulk on Perlmutter GPU nodes, m3246_g (Joseph's DECISION-20261130b; the director's ruling of
+2026-11-30; before any GPU connect). The pilot is unchanged: CPU, m3246, 0.5 node-h, the 56.4 node-h cap.**
+- **The layout (§6):** a GPU node has one EPYC 7763 (64 cores, 128 logical CPUs) and 256 GB, against a CPU node's two
+  and 512 GB (docs.nersc.gov/systems/perlmutter/architecture/).
+  - A GPU job holds 2 lanes of the bound layout's `-c 64` and `--mem=110G`, where a CPU job holds 4.
+  - The lanes the pilot's MaxRSS allows are counted against 256 GB, at most 2.
+  - The job script is the bound one, with three changes: `-A m3246_g`, `-C gpu` and `--gpus-per-node=4` (NERSC
+    requires an explicit GPU request on GPU nodes). The units use the CPUs only.
+- **The price and the cap (§9):** Perlmutter GPU regular charges 1 per node-hour, from a pool separate from the CPU
+  pool (docs.nersc.gov/jobs/policy/).
+  - A GPU node does about half a CPU node's work per hour, so the bulk costs about twice the node-h. Against the
+    balances that is far less: about 0.4% of m3246_g's 23,665, against about 27% of m3246's.
+  - The GPU gate keeps its own cap of **100 GPU node-h**, separate from the CPU 56.4. It prices every GPU-family job
+    at its limit while unfinished and at its elapsed once terminal, times its billed nodes.
+  - A GPU node's AllocTRES billing value is never assumed: it is read from the reproduction job's own sacct row.
+- **The reproduction test (before any GPU bulk job):** one job, `ibucovf_gpurepro`, 1 GPU node, 30 min, after the CPU
+  pilot and on its own GO and cov2d ack.
+  - "After the CPU pilot" is checked at submit: the logged `ibucovf_pilot` must be one sacct row, COMPLETED 0:0 on
+    regular/m3246, and its `central_G18.done` must be on scratch.
+  - It runs `central_G18` on one lane, with the same deploy M, config and thread settings, into
+    `<namespace>/out-gpurepro`. It is submitted from the login environment, as the bound driver submits the pilot,
+    since a Slurm job copies the submitter's environment.
+  - Its decoded science contents are compared with the CPU pilot's, bit for bit:
+    - the npz `ks` and `xsec` arrays, in dtype, shape and every byte;
+    - the meta fields `schema`, `unit`, `kind`, `tune`, `extra`, `seed`, `argv`, `controls`, `miss_map`,
+      `refinement_random_state`, `hflux_pt`, `deploy_head` and `runner_sha256`;
+    - both `.done` records PASS, for `central_G18`.
+  - The meta `job`, `seconds` and `env` fields are excluded and recorded. File bytes are never compared: each npz
+    records its job and timing, and each ROOT file a timestamp.
+  - Any difference keeps the bulk on CPU. There is no tolerance.
+- **The first GPU connect** includes `sbatch --test-only` start estimates for the reproduction job and for a 1-node
+  bulk-shaped job. If GPU starts later than CPU for these shapes, the director decides.

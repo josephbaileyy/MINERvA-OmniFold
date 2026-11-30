@@ -1,0 +1,180 @@
+"""Mutation run for IBUCOV-F's GPU reproduction package: each mutant must make the test suite fail.
+
+Each mutant is applied to a COPY laid out at the repository depth (nothing here is edited): this directory, the bound
+package files the tests and the driver use, and a link to the repository's nd-unfolding. A template mutant re-renders
+the driver in the copy. The runner refuses (exit 7, CLASS-LIST) unless the test file's TestCase classes are CLASSES.
+usage: OMP_NUM_THREADS=1 nice -n 10 python3 -I -B mutants_ibucovf_gpu.py [NAME ...]
+"""
+import ast
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PKG = HERE.parent
+ROOT = PKG.parents[6]
+CLASSES = ("Layout", "Gate", "Compare", "Driver")
+OWN = ("ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "ibucovf_gpu_connect.sh", "make_gpu_driver.py",
+       "test_ibucovf_gpu.py")
+BOUND = ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py")
+G, T = "ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh"
+
+MUTANTS = [
+    ("g-account-off", G, 'text = _swap(text, "#SBATCH -A m3246\\n", "#SBATCH -A %s\\n" % ACCOUNT_GPU)', "pass"),
+    ("g-constraint-off", G, 'text = _swap(text, "#SBATCH -C cpu\\n", "#SBATCH -C gpu\\n#SBATCH --gpus-per-node=%d\\n" % GPUS_PER_NODE)',
+     "pass"),
+    ("g-gpus-off", G, '"#SBATCH -C gpu\\n#SBATCH --gpus-per-node=%d\\n" % GPUS_PER_NODE', '"#SBATCH -C gpu\\n"'),
+    ("g-lanes-off", G, "if sum(1 for ln in lanes if ln) > LANES_GPU or not any(lanes):", "if False:"),
+    ("g-family-off", G, "if not job_name.startswith(GPU_FAMILY):", "if False:"),
+    ("g-swap-count-off", G, "if text.count(old) != 1:", "if False:"),
+    ("g-python-off", G, "return _swap(text, \"set -eo pipefail\\n\", \"set -eo pipefail\\nexport IBUCOVF_PYTHON=%s\\n\" % decide.PYTHON)",
+     "return text"),
+    ("g-repro-out", G, 'REPRO_LIMIT, cfg_path, deploy, ns + "/out-gpurepro"))', 'REPRO_LIMIT, cfg_path, deploy, ns + "/out"))'),
+    ("g-mem-256-off", G, "NODE_MEM_KB_GPU = 256 * 1024 * 1024", "NODE_MEM_KB_GPU = 512 * 1024 * 1024"),
+    ("g-lanes-cap-off", G, "return min(LANES_GPU, jobs.lanes_allowed(maxrss_kb, node_mem_kb=NODE_MEM_KB_GPU))",
+     "return jobs.lanes_allowed(maxrss_kb, node_mem_kb=NODE_MEM_KB_GPU)"),
+    ("g-billing-count-off", G, "if len(hits) != 1 or hits[0] is None:", "if not hits:"),
+    ("g-billing-pending", G, '    if "billing=" not in tres:\n        return None', '    if "billing=" not in tres:\n        raise ValueError("x")'),
+    ("g-gate-unlogged-off", G, '            raise ValueError("%s is a %s job not in the submission log" % (p[0], GPU_FAMILY))',
+     "            continue"),
+    ("g-gate-terminal-off", G, "secs = int(p[3]) if jobs.terminal(p[2]) else gpu[p[0]][0]", "secs = int(p[3])"),
+    ("g-gate-nodes-off", G, "nodes = max(1.0, b / per_node) if b is not None else 1.0", "nodes = 1.0"),
+    ("g-gate-missing-off", G, "used += sum(lim for j, (lim, _n) in gpu.items() if j not in seen) / 3600", "pass"),
+    ("g-gate-next-off", G, "used += next_limit_s / 3600", "pass"),
+    ("g-gate-cap", G, 'return {"used_node_h": used, "cap": cap, "pass": used <= cap}',
+     'return {"used_node_h": used, "cap": cap, "pass": used <= cap + 1}'),
+    ("g-cmp-bytes-off", G, "if x.dtype != y.dtype or x.shape != y.shape or x.tobytes() != y.tobytes():",
+     "if x.dtype != y.dtype or x.shape != y.shape:"),
+    ("g-cmp-dtype-off", G, "if x.dtype != y.dtype or x.shape != y.shape or x.tobytes() != y.tobytes():",
+     "if x.shape != y.shape or x.tobytes() != y.tobytes():"),
+    ("g-cmp-keys-off", G, 'if set(m) != set(SCIENCE) | set(EXCLUDED):', "if False:"),
+    ("g-cmp-science-off", G, 'if json.dumps(ma.get(k), sort_keys=True) != json.dumps(mb.get(k), sort_keys=True):', "if False:"),
+    ("g-cmp-done-off", G, 'if d.get("verdict") != "PASS":', "if False:"),
+    ("g-cmp-done-unit-off", G, 'if d.get("unit") != REPRO_UNIT:', "if False:"),
+    ("g-billing-multi-off", G, 'if len(m) != 1 or tres.count("billing=") != 1 or int(m[0]) <= 0:', "if not m:"),
+    ("g-gate-negative-off", G, "if next_limit_s < 0:", "if False:"),
+    ("g-gate-dup-off", G, "if p[0] in seen:", "if False:"),
+    ("g-cmp-unit-off", G, 'if ma.get("unit") != REPRO_UNIT:', "if False:"),
+    ("g-cmp-npzkeys-off", G, 'if set(z.files) != {"ks", "xsec", "meta"}:', "if False:"),
+    ("g-cmp-pickle", G, "allow_pickle=False", "allow_pickle=True"),
+    ("g-cmp-exit", G, 'return 0 if r["identical"] else 7', "return 0"),
+    ("t-gpu-pin-off", T, 'pin "$GPU" "$GPU_SHA"; ', ""),
+    ("t-remote-pin-off", T, 'pin "$REMOTE" "$REMOTE_SHA"', "true"),
+    ("t-clean-off", T, '[ -z "$st" ] || refuse 3', "true || refuse 3"),
+    ("t-cert-off", T, '[ "$left" -gt 1800 ] 2>/dev/null', "true"),
+    ("t-check-only-off", T, '[ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }',
+     "true"),
+    ("t-estimate-off", T, '|| refuse 6 "sbatch --test-only refused $s.sbatch; see test-only-$s.txt"', "|| true"),
+    ("t-fence-off", T, '|| refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"', "|| true"),
+    ("t-first-gpu-off", T, '[ "$g" = 1 ] || refuse 5', "true || refuse 5"),
+    ("t-gpu-since-off", T, "-S $GPU_SINCE -o JobID,JobName", "-S now-14days -o JobID,JobName"),
+    ("t-pilot-log-off", T, '[[ "$pj" =~ ^[0-9]+$ ]] || refuse 3', "true || refuse 3"),
+    ("t-pilot-row-off", T, '|| refuse 5 "the CPU pilot $pj is not one', '|| true "the CPU pilot $pj is not one'),
+    ("t-pilot-done-off", T, "else echo PILOT-MISSING; fi", "else echo PILOT-DONE; fi"),
+    ("t-sbatch-env", T, '"${SSH[@]}" "$HOST" "sbatch --parsable $NS/jobs/$NAME.sbatch"',
+     '"${SSH[@]}" "$HOST" "${RB[*]} \\"sbatch --parsable $NS/jobs/$NAME.sbatch\\""'),
+    ("t-sums-man-off", T, 'if man.get("SHA256SUMS-" + jid) != hashlib.sha256(got["SHA256SUMS-" + jid]).hexdigest():',
+     "if False:"),
+    ("t-deploy-off", T, '[ "$(cat "$OUT/deploy-check.txt")" = "$want" ] \\', "true \\"),
+    ("t-test-only-off", T, '|| refuse 6 "sbatch --test-only refused the script; see test-only.txt"', "|| true"),
+    ("t-out-exists-off", T, "test ! -e $NS/out-gpurepro; } || exit 1; mkdir -m 700", "true; } || exit 1; mkdir -p -m 700"),
+    ("t-regex-loose", T, '[[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]]', '[[ "$raw" =~ ([0-9]+) ]]'),
+    ("t-log-off", T, 'echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7', "true || refuse 7"),
+    ("t-one-repro-off", T, '|| refuse 3 "more than one $NAME job is logged"', "|| true"),
+    ("t-ref-off", T, '[ -f "$REF/$UNIT.$e" ] && [ ! -L "$REF/$UNIT.$e" ] || refuse 3', "true || refuse 3"),
+    ("t-sacct-off", T, 'and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][5] == "regular" and rows[0][6] == sys.argv[4]',
+     "and True"),
+    ("t-exit-off", T, 'and rows[0][3] == "0:0" and', "and"),
+    ("t-pilot-link-off", T, "test -f $NS/out/$UNIT.done && test ! -L $NS/out/$UNIT.done", "test -f $NS/out/$UNIT.done"),
+    ("t-repro-account", T, 'row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" m3246_g', 'row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" m3246'),
+    ("t-billing-off", T, '|| refuse 7 "the GPU node\'s billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"', "|| true"),
+    ("t-fetch-done-off", T, '[ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE 3 files" ] || refuse 7', "true || refuse 7"),
+    ("t-digest-off", T, '    if man.get(n) != h or node.get(n) != h:', "    if False:"),
+    ("t-compare-off", T, '[ "$crc" = 0 ] || refuse 7 "the GPU reproduction differs from the CPU pilot: the bulk stays on CPU"',
+     "true"),
+    ("t-wrap-off", T, "RB=(/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c)",
+     "RB=(bash --noprofile --norc -c)"),
+]
+
+
+def test_classes(path):
+    tree = ast.parse(Path(path).read_text())
+    local = {n.name: [b.attr if isinstance(b, ast.Attribute) else getattr(b, "id", "") for b in n.bases]
+             for n in tree.body if isinstance(n, ast.ClassDef)}
+
+    def is_case(name, seen=()):
+        return name not in seen and any(b == "TestCase" or (b in local and is_case(b, seen + (name,)))
+                                        for b in local.get(name, []))
+    return tuple(n for n in local if is_case(n))
+
+
+def mirror(td):
+    root = Path(td)
+    pkg = root / PKG.relative_to(ROOT)
+    d = pkg / HERE.name
+    d.mkdir(parents=True)
+    for f in OWN:
+        shutil.copy2(HERE / f, d)
+    for f in BOUND:
+        shutil.copy2(PKG / f, pkg)
+    os.symlink(ROOT / "nd-unfolding", root / "nd-unfolding")
+    return d
+
+
+def run_suite(d):
+    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+               VECLIB_MAXIMUM_THREADS="1")
+    r = subprocess.run([sys.executable, "-I", "-B", str(d / "test_ibucovf_gpu.py"), *CLASSES], cwd=d, env=env,
+                       capture_output=True, timeout=1800)
+    return r.returncode, r.stdout.decode()[-300:] + r.stderr.decode()[-600:]
+
+
+def main(argv):
+    got = test_classes(HERE / "test_ibucovf_gpu.py")
+    if set(got) != set(CLASSES):
+        print("CLASS-LIST: the test file defines %s, the runner runs %s" % (sorted(got), sorted(CLASSES)))
+        return 7
+    names = [m[0] for m in MUTANTS]
+    if len(set(names)) != len(names):
+        print("REFUSED: duplicate mutant names")
+        return 2
+    chosen = [m for m in MUTANTS if not argv or m[0] in argv]
+    with tempfile.TemporaryDirectory() as td:
+        rc, tail = run_suite(mirror(td))
+    if rc != 0:
+        print("REFUSED: the unmutated suite fails:\n" + tail)
+        return 7
+    print("baseline suite passes (%s); %d mutants; start %s" % (", ".join(CLASSES), len(chosen),
+                                                                 time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+          flush=True)
+    survivors = []
+    for name, f, old, new in chosen:
+        with tempfile.TemporaryDirectory() as td:
+            d = mirror(td)
+            text = (d / f).read_text()
+            if text.count(old) != 1:
+                print("REFUSED: %s: the target occurs %d times in %s" % (name, text.count(old), f))
+                return 2
+            (d / f).write_text(text.replace(old, new))
+            if f == T:
+                r = subprocess.run([sys.executable, "-I", "-B", str(d / "make_gpu_driver.py"), str(d)], capture_output=True)
+                if r.returncode != 0:
+                    print("REFUSED: %s: the driver did not re-render" % name)
+                    return 2
+            elif f == G:
+                subprocess.run([sys.executable, "-I", "-B", str(d / "make_gpu_driver.py"), str(d)], capture_output=True)
+            rc, tail = run_suite(d)
+        print("%-26s %s" % (name, "killed" if rc != 0 else "SURVIVED"), flush=True)
+        if rc == 0:
+            survivors.append(name)
+    print("end %s: %d/%d killed%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), len(chosen) - len(survivors),
+                                     len(chosen), "" if not survivors else "; survivors: " + ", ".join(survivors)))
+    return 0 if not survivors else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

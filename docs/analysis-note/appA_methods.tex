@@ -74,14 +74,14 @@ where $X_k^\pm$ are the cell integrals after shifting the reconstructed energy o
 
 We use Cholesky factorization to solve systems with a positive-definite covariance. When checking a sample covariance for numerical definiteness, a failure attributable to roundoff can be probed by adding $\epsilon I$, with $\epsilon=10^{-12}\operatorname{tr}(V)/n$ for an $n\times n$ matrix.
 
-For the comparison with the published result, we use the Moore--Penrose inverse from a singular-value decomposition $V=U\operatorname{diag}(\sigma_i)W^{\mathsf T}$. In $V^+=W\operatorname{diag}(h_i)U^{\mathsf T}$, $h_i=1/\sigma_i$ for $\sigma_i>10^{-15}\sigma_{\max}$ and $h_i=0$ otherwise. For rank and conditioning diagnostics we instead use the eigenvalues of $(V+V^{\mathsf T})/2$. We count positive modes above $10^{-12}\lambda_{\max}$ (or the explicitly indicated cutoff), and quote the ratio of $\lambda_{\max}$ to the smallest retained eigenvalue.
+For the comparison with Ref.~\cite{MINERvA:2021owq}, we use the Moore--Penrose inverse from a singular-value decomposition $V=U\operatorname{diag}(\sigma_i)W^{\mathsf T}$. In $V^+=W\operatorname{diag}(h_i)U^{\mathsf T}$, $h_i=1/\sigma_i$ for $\sigma_i>10^{-15}\sigma_{\max}$ and $h_i=0$ otherwise. For rank and conditioning diagnostics we instead use the eigenvalues of $(V+V^{\mathsf T})/2$. We count positive modes above $10^{-12}\lambda_{\max}$ (or the explicitly indicated cutoff), and quote the ratio of $\lambda_{\max}$ to the smallest retained eigenvalue.
 
 In the eigenbasis of $V$, the distance uses the retained set $\mathcal R$ and depends on the exact rank, numerical rank, and retained condition number.
 \begin{equation}
   T=\sum_{k\in\mathcal R}\frac{(u_k^{\mathsf T}\Delta)^2}{\lambda_k},
   \label{eq:app-eigenmode-distance}
 \end{equation}
-where $\mathcal R$ is the set of retained modes. A mode with a small, poorly estimated $\lambda_k$ can therefore dominate $T$ even when every bin difference is small. The universe covariance retains 138 of 205 modes at $10^{-12}\lambda_{\max}$. Adding the bootstrap raises this to 205, with a retained condition number of $7.95\times10^{11}$. $\CrepTwoD$ retains 198 modes at $10^{-10}\lambda_{\max}$. Its direct inverse gives a distance of 21.96 per reported bin against the published central value. The published covariance gives \chiPaperOurEdges{} on our analysis grid, because its nearly diagonal, full-rank statistical term provides variance in every direction. Comparisons based on $\CrepTwoD$ alone keep the modes above $10^{-10}\lambda_{\max}$. Discarding modes changes the residual being tested, so the cutoff is part of the statistic's definition. The denominator is the retained dimension for these statistics and the 205 reported bins for the comparison with the published result (Appendix~\ref{app:comparison-closure-coverage}).
+where $\mathcal R$ is the set of retained modes. A mode with a small, poorly estimated $\lambda_k$ can therefore dominate $T$ even when every bin difference is small. The universe covariance retains 138 of 205 modes at $10^{-12}\lambda_{\max}$. Adding the bootstrap raises this to 205, with a retained condition number of $7.95\times10^{11}$. $\CrepTwoD$ retains 198 modes at $10^{-10}\lambda_{\max}$. Its direct inverse gives a distance of 21.96 per reported bin against the central value of Ref.~\cite{MINERvA:2021owq}. $V_{\mathrm{pub}}$ gives \chiPaperOurEdges{} on our analysis grid, because its nearly diagonal, full-rank statistical term provides variance in every direction. Comparisons based on $\CrepTwoD$ alone keep the modes above $10^{-10}\lambda_{\max}$. Discarding modes changes the residual being tested, so the cutoff is part of the statistic's definition. The denominator is the retained dimension for these statistics and the 205 reported bins for the comparison with Ref.~\cite{MINERvA:2021owq} (Appendix~\ref{app:comparison-closure-coverage}).
 
 A multidimensional quadratic distance is quoted with its covariance, inverse and cutoff, retained rank, and sensitivity to rank truncation. The retained rank is the dimension of the statistic. For each sample covariance used in an inverse we also give its ensemble size and normalization, the inverted dimension, and any correction for finite-ensemble bias. The rank of the systematic term is limited at any universe count: the sum of mean-centered band covariances has rank at most the sum of the individual ranks, and each band contributes at most $N_b-1$ independent directions.
 
@@ -96,19 +96,19 @@ For multidimensional difference tests the rank cut is fixed before the outcome i
 \label{sec:shape}
 \label{sec:assemble}
 
-Let $K$ denote the cross-covariance between the OmniFold and published results. The covariance of their bin-by-bin difference $\Delta$ is
+Let $K$ denote the cross-covariance between our result and that of Ref.~\cite{MINERvA:2021owq}. The covariance of their bin-by-bin difference $\Delta$ is
 \begin{equation}
   \operatorname{Cov}(\Delta)=\CrepTwoD+V_{\mathrm{pub}}-K-K^{\mathsf T} .
   \label{eq:muon-difference-covariance}
 \end{equation}
 The sum $\CrepTwoD+V_{\mathrm{pub}}$ gives a distance per bin of \chiCombined{}. It omits the cross terms and counts shared uncertainties twice.
 
-The two-dimensional comparison uses the 205 positive published bins on the $14\times16$ muon grid. We form $\Delta=X-X_{\mathrm{pub}}$ and quote
+The two-dimensional comparison uses the 205 bins with positive variance in Ref.~\cite{MINERvA:2021owq} on the $14\times16$ muon grid. We form $\Delta=X-X_{\mathrm{pub}}$ and quote
 \begin{equation}
   \Delta^{\mathsf T}V^+\Delta/205
   \label{eq:chi2}
 \end{equation}
-and $\Delta_i/\sqrt{V_{ii}}$, using either the published covariance alone or its sum with $\CrepTwoD$. These quadratic distances carry no calibrated significance, because the cross-covariance from the shared data and systematics is unavailable [Eq.~\eqref{eq:muon-difference-covariance}]. Removing the published statistical covariance from the sum changes the quadratic distance per bin from \chiCombined{} to \chiCombinedSubStat{} and still leaves the cross-covariance unknown. For the logarithmic distance we take the log of the binwise ratio and divide the summed covariance element $ij$ by $X_{\mathrm{pub},i}X_{\mathrm{pub},j}$.
+and $\Delta_i/\sqrt{V_{ii}}$, using either $V_{\mathrm{pub}}$ alone or its sum with $\CrepTwoD$. These quadratic distances carry no calibrated significance, because the cross-covariance from the shared data and systematics is unavailable [Eq.~\eqref{eq:muon-difference-covariance}]. Removing the statistical part of $V_{\mathrm{pub}}$ from the sum changes the quadratic distance per bin from \chiCombined{} to \chiCombinedSubStat{} and still leaves the cross-covariance unknown. For the logarithmic distance we take the log of the binwise ratio and divide the summed covariance element $ij$ by $X_{\mathrm{pub},i}X_{\mathrm{pub},j}$.
 
 To compare shapes, let $a$ be the bin-area vector and normalize $x$ to $s=x/(a^{\mathsf T}x)$. The Jacobian is
 \begin{equation}
@@ -116,7 +116,7 @@ To compare shapes, let $a$ be the bin-area vector and normalize $x$ to $s=x/(a^{
   V_s=JVJ^{\mathsf T} .
   \label{eq:app-shape-jacobian}
 \end{equation}
-For the shape diagnostic using the published covariance, $J$ is evaluated at the published central values. The unit-area constraint $a^{\mathsf T}s=1$ leaves at most 204 independent directions. For vectors of cell integrals, $a$ is the vector of ones. A rate-only comparison instead uses the squared difference of the two integrals divided by the variance $a^{\mathsf T}V a$.
+For the shape diagnostic using $V_{\mathrm{pub}}$, $J$ is evaluated at the central values of Ref.~\cite{MINERvA:2021owq}. The unit-area constraint $a^{\mathsf T}s=1$ leaves at most 204 independent directions. For vectors of cell integrals, $a$ is the vector of ones. A rate-only comparison instead uses the squared difference of the two integrals divided by the variance $a^{\mathsf T}V a$.
 
 Paired-replica comparisons propagate common input variations through both unfoldings and evaluate the difference. The covariance is estimated in the space of those differences, which incorporates the shared fluctuations in Eq.~\eqref{eq:muon-difference-covariance}. For the sixteen-cell comparison with binned IBU we propagate the statistical, weight-only systematic, and normalization terms and calibrate the quadratic distance on a simulated null of exact agreement. The comparison tests agreement between algorithms under those variations. Closure at known truth is assessed separately.
 
@@ -285,9 +285,9 @@ The decision samples contain 1365, 1366, \jtBmin{}, \jtBmax{}, and 1351 complete
   \midrule \endhead \bottomrule \endfoot \multicolumn{3}{@{}l}{\textit{Two-dimensional benchmark and checks across dimensions}} \\
   \addlinespace[1.5pt] Ordinary closure. Simulated reconstruction unfolded to its own truth & Bookkeeping check. An identity test recovers its input by construction. & Recovers the input in an identity test. \\
   \addlinespace[1.5pt] Event matching and iteration stability. Truth and reconstructed event records and exact-split 2D cross-check & Event-list completeness and five-versus-ten-iteration comparison & Truth-only entries are retained. The exact-split total changes by at most $0.026\%$ between five and ten iterations. \\
-  \addlinespace[1.5pt] Published 2D result. \estTwoD{}, purity baseline, and exact-split cross-check on 205 bins & Descriptive, owing to shared data and systematics & Integral agrees to about $1\%$. A correlated shape difference remains. \\
+  \addlinespace[1.5pt] 2D result of Ref.~\cite{MINERvA:2021owq}. \estTwoD{}, purity baseline, and exact-split cross-check on 205 bins & Descriptive, owing to shared data and systematics & Integral agrees to about $1\%$. A correlated shape difference remains. \\
   \addlinespace[1.5pt] Binned IBU benchmark in 2D. Ten-iteration binned IBU and \estTwoD{} with shared inputs & Null from \fvval{c2c1-nrep} paired replicas & $T=\fvval{c2c1-T}$ exceeds the null 95th percentile of \fvval{c2c1-q95}. \\
-  \addlinespace[1.5pt] Run-period contribution to the published comparison. Separate unfolds of the three groups & Prespecified comparison in published-covariance eigenmodes & The step fails to explain the discrepancy in the best-determined directions at the test sensitivity. \\
+  \addlinespace[1.5pt] Run-period contribution to the comparison with Ref.~\cite{MINERvA:2021owq}. Separate unfolds of the three groups & Prespecified comparison in eigenmodes of $V_{\mathrm{pub}}$ & The step fails to explain the discrepancy in the best-determined directions at the test sensitivity. \\
   \addlinespace[1.5pt] \hypertarget{validation-2d-closure}{}Gaussian $p_T$ and tilted $p_\parallel$ truth. 2D purity baseline, signal only & Descriptive because the $1.5\%$ residual threshold was not recorded as set in advance & Residuals $0.046\%$ and $0.013\%$. \\
   \addlinespace[1.5pt] Injected $17.2\%$ Gaussian feature. 2D purity baseline, signal only & Descriptive recovery check, because its criterion was not recorded as set in advance & $1.69\%$ residual, or 0.098 of the injection. \\
   \addlinespace[1.5pt] Alternative axial-mass and flux universes. Signal-only 2D purity baseline with accepted truth extrapolated to the reporting domain & Descriptive because the $2\%$ residual threshold was not recorded as set in advance & Residuals $0.068\%$ and $0.376\%$ against the constructed references. \\

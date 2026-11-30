@@ -47,3 +47,8 @@ earlier version of the check, in #1519.
 `.new` path as the run printed it.
 
 `../make_upload_manifest.py` checks every RC11 item against main, and checks RC10's package unchanged.
+
+**The unpaired README pin.** In #1524, `verify_hash_bindings.py`'s path-pairing heuristic read
+`sha(m11["README.md"]) == REPLAY_README_SHA` in `../make_upload_manifest.py` as a pin on a repository file named
+README.md; the value is the tarball member's bytes. The expression was rewritten to the equivalent
+`sha(readme11.encode())`, the same bytes (c22a135b), so the constant is unpaired on purpose and the check is unchanged.

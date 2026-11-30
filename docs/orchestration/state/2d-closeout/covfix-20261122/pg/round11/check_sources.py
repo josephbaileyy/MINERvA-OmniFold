@@ -1,6 +1,7 @@
 """Round 11's pattern check (the director, 2026-11-28): every GENIE text pg_verify matches, at the source line that
 writes it and in every helper that line calls, down to the literal bytes; then each pattern against the real GENIE and
-strace bytes already committed.
+strace bytes already committed. Round 13 (after B3 run 7): section 2's samples are built from the tag's own `<<`
+operands, not typed, each read by pg_verify's kind(); section 3 re-reads B3 runs 6 and 7's kept records.
 
 Run: python3 -I -B check_sources.py <GENIE R-3_04_00 tag tarball> > check_sources.out   (from this directory)
 The tarball is https://codeload.github.com/GENIE-MC/Generator/tar.gz/refs/tags/R-3_04_00, sha256 TAG_SHA256; it is
@@ -9,10 +10,180 @@ read in memory, never extracted. Exit 0 only if every citation holds and every r
 import hashlib
 import importlib.util
 import io
+import json
 import re
 import sys
 import tarfile
 from pathlib import Path
+
+
+# --- round 13: a message built from the tag's source pieces ---
+# A message is the chain of `<<` (or `+`) operands at the cited lines. An operand of string literals only (or
+# string("...")) gives their decoded bytes; a ternary whose branches are literals gives the value named for it, which
+# must be one of them; any other operand (a variable, a call) gives the value named for it, possibly restricted to a
+# helper's own return literals, and with no value named the build FAILS.
+LIT = re.compile(r'"((?:[^"\\]|\\.)*)"')
+ESC = {"n": "\n", "t": "\t", "\\": "\\", '"': '"', "'": "'", "0": "\0"}
+
+
+class BuildError(Exception):
+    """A sample the source pieces cannot build: a FAIL."""
+
+
+def decode(body):
+    out, i = [], 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\":
+            if i + 1 >= len(body) or body[i + 1] not in ESC:
+                raise BuildError(f"an escape this builder does not decode: {body[i:i + 2]!r}")
+            out.append(ESC[body[i + 1]])
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def split_ops(expr, op):
+    """The top-level operands of expr split at op ('<<' or '+'), outside string or char literals and brackets."""
+    parts, depth, cur, i, n = [], 0, [], 0, len(expr)
+    while i < n:
+        c = expr[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and expr[j] != c:
+                j += 2 if expr[j] == "\\" else 1
+            if j >= n:
+                raise BuildError("an unterminated literal")
+            cur.append(expr[i:j + 1])
+            i = j + 1
+            continue
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+            if depth < 0:
+                raise BuildError("unbalanced brackets in the source expression")
+        if depth == 0 and expr.startswith(op, i):
+            parts.append("".join(cur).strip())
+            cur, i = [], i + len(op)
+            continue
+        cur.append(c)
+        i += 1
+    if depth != 0:
+        raise BuildError("unbalanced brackets in the source expression")
+    parts.append("".join(cur).strip())
+    return parts
+
+
+def only_literals(s):
+    """The decoded bytes if s is one or more adjacent string literals (or string("...")), else None."""
+    t = s.strip()
+    m = re.fullmatch(r'string\((\s*"(?:[^"\\]|\\.)*"\s*)\)', t)
+    if m:
+        t = m.group(1).strip()
+    pos, out = 0, []
+    for m in LIT.finditer(t):
+        if t[pos:m.start()].strip():
+            return None
+        out.append(decode(m.group(1)))
+        pos = m.end()
+    return "".join(out) if out and not t[pos:].strip() else None
+
+
+TERNARY = re.compile(r'\(?\s*\(?\s*[\w.>-]+\s*\)?\s*\?\s*"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\)?')
+
+
+def operand_value(op, values, used):
+    lit = only_literals(op)
+    if lit is not None:
+        return lit
+    if op not in values:
+        raise BuildError(f"no value named for the operand {op!r}")
+    v = values[op]
+    used.add(op)
+    allowed = None
+    if isinstance(v, tuple):                         # (value, allowed values): a helper's own return literals
+        v, allowed = v
+    m = TERNARY.fullmatch(op)
+    if m:
+        allowed = {decode(m.group(1)), decode(m.group(2))}
+    if allowed is not None and v not in allowed:
+        raise BuildError(f"{op!r} cannot produce {v!r}: its source gives only {sorted(allowed)}")
+    return v
+
+
+def statement(src, first, last):
+    """The source text of lines first..last (1-based), joined, cut at the statement's ';' (outside literals)."""
+    text = " ".join(x.strip() for x in src[first - 1:last])
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+            continue
+        if c == ";":
+            return text[:i]
+        i += 1
+    raise BuildError(f"no ';' ends the statement at lines {first}-{last}")
+
+
+def build(src, first, last, values, op="<<", head=1, assign=None):
+    """The text the statement at lines first..last writes: its operands after the first `head` (the LOG macro, or
+    the stream variable) joined in order; with assign, the right side of "<assign> = ..." instead. Returns (text,
+    head operands). Every named value must be used."""
+    stmt = statement(src, first, last)
+    if assign is not None:
+        m = re.match(rf"(?:\w+\s+)?{re.escape(assign)}\s*=(?!=)", stmt)
+        if not m:
+            raise BuildError(f"lines {first}-{last} do not assign {assign}")
+        stmt = stmt[m.end():]
+    ops = split_ops(stmt, op)
+    used = set()
+    text = "".join(operand_value(o, values, used) for o in ops[head:])
+    unused = set(values) - used
+    if unused:
+        raise BuildError(f"values named for operands the source does not have: {sorted(unused)}")
+    return text, ops[:head]
+
+
+LOGMACRO = re.compile(r'S?LOG\("(\w+)",\s*p(\w+)\)\Z')
+
+
+def log_stream(head):
+    """(stream, priority) of a LOG/SLOG macro operand."""
+    m = LOGMACRO.fullmatch(head.strip())
+    if not m:
+        raise BuildError(f"not a LOG or SLOG macro: {head!r}")
+    return m.group(1), m.group(2)
+
+
+DEF = re.compile(r"^[A-Za-z_][\w:<>,\s\*&]*?\b(\w+)::(\w+)\s*\(")
+
+
+def enclosing_function(src, line):
+    """The name of the member function whose definition (at column 0) is the nearest above line."""
+    for i in range(line - 1, -1, -1):
+        m = DEF.match(src[i])
+        if m:
+            return m.group(2)
+    raise BuildError(f"no function definition above line {line}")
+
+
+def helper_returns(src, lines):
+    """The literals the helper returns at the given lines ('return "X";')."""
+    out = set()
+    for ln in lines:
+        m = re.search(r'return\s+"((?:[^"\\]|\\.)*)"\s*;', src[ln - 1])
+        if not m:
+            raise BuildError(f"line {ln} returns no literal")
+        out.add(decode(m.group(1)))
+    return out
+
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
@@ -98,23 +269,45 @@ CITES = [
     ("ROLE_OUTPUTS gntp", "Framework/Ntuple/NtpWriter.cxx", 143, "<< NtpMCFormat::FilenameTag(fNtpFormat)"),
     ("ROLE_OUTPUTS gntp", "Framework/Ntuple/NtpMCFormat.h", 60, 'return "ghep";'),
 ]
-# each pattern against the exact text its source writes, as GENIE would print it
-SOURCE_TEXT = [
-    ("found", "Spline found?....YES", True), ("found", "Spline found?....NO", True),
-    ("found", "Spline found?....Y", False), ("found", "Spline found?....N", False),
-    ("check", "Checking for spline: genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES; "
-              "in tune: G21_11a_00_000", True),
-    ("check", "Checking for spline: genie::X/Default/nu:14;tgt:1;proc:Weak[CC],Uknown to GENIE; in tune: T", False),
-    ("get", "Getting spline: genie::BergerSehgalRESPXSec2014/NoPauliBlock/nu:14;tgt:1000010010;N:2212;"
-            "proc:Weak[CC],RES;res:0; in tune: G21_11a_00_000", True),
-    ("create", "Creating spline (sum-xsec = f(logE)) in E = [0.01, 100] using 100 knots", True),
-    ("create", "Creating spline (sum-xsec = f(E)) in E = [0.01, 100] using 100 knots", False),
-    ("sum", "Computing the cross section sum", True),
-    ("compute", "Compute cross section for interaction: ", True),
-    ("xsec", "", True),
-    ("sumxsec", "SumXSec(nu_mu+H1->X, E = 1.5 GeV)*interpolated* = 1.2e-38 cm2", True),
-    ("xsec line 1", "Interaction   = nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;", True),
-    ("xsec line 2", "Cross Section *interpolated* = 1.2e-39 cm2", True),
+# Round 13 (B3 run 7's STOP): each sample is BUILT from the tag's own source pieces (the builder above), never typed.
+# GEVGDriver.cxx:450-451 writes "f(" << "logE" << ") in E = [": one ')', which round 11's typed sample had two of.
+# Each sample: the type wanted, a label, the file, its first and last line, a value for each non-literal operand, and
+# a substitution (old, new) if it has one. A ternary's value must be one of its own literals, BoolAsYNString's one
+# of its returns (PrintUtils.cxx:110-111).
+# The values are copied from B3 run 7's real records (b3-run7-kept.out). A substitution is a labelled negative applied
+# to the built text. "damaged" is what kind() calls a GEVGDriver or XSecSplLst record that no type reads.
+KEPT = (("b3-run5-kept.out", 77526, "12a0e97de60363eefa4cc63784c2e4aad4eddd6f6e27b853daf7341c7bdbb5a7"),   # run 6's
+        ("b3-run7-kept.out", 78523, "f9a80e7cbe9de756b21a373ea4293bfc0db2fbd9af2e98d2856dfb55fc6f2979"))   # run 7's
+X, EV, PU, IS = U + "XSecSplineList.cxx", E + "GEVGDriver.cxx", U + "PrintUtils.cxx", "Framework/Interaction/InitialState.cxx"
+KEY = "genie::AhrensNCELPXSec/Default/nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;"
+CODE = "nu:14;tgt:1000010010;N:2212;proc:Weak[NC],QES;"
+TUNE = "G21_11a_00_000"
+YN = "utils::print::BoolAsYNString(exists)"
+FU = '(fUseSplines ? "*interpolated*" : "*computed*")'
+LOGE = '((inlogE) ? "logE" : "E")'
+SUMXSEC = {"pdglib->Find(fInitState->ProbePdg())->GetName()": "nu_mu",
+           "pdglib->Find(fInitState->Tgt().Pdg())->GetName()": "H1", "nup4.Energy()": "0.01", FU: "*interpolated*",
+           "(xsec_sum/units::cm2)": "2.04525e-42"}
+CREATE = {LOGE: "logE", "Emin": "0.01", "Emax": "110", "nk": "100"}
+SAMPLES = [
+    ("check", "a key and the tune", X, 103, 104, {"key": KEY, "fCurrentTune": TUNE}, None),
+    ("damaged", "a key holding ScatteringType's 'Uknown to GENIE' (ScatteringType.h:68)", X, 103, 104,
+     {"key": "genie::X/Default/nu:14;tgt:1;proc:Weak[CC],Uknown to GENIE;", "fCurrentTune": TUNE}, None),
+    ("found", "YES", X, 115, 116, {YN: "YES"}, None),
+    ("found", "NO", X, 115, 116, {YN: "NO"}, None),
+    ("damaged", "Y, which BoolAsYNString never returns (B3 run 5)", X, 115, 116, {YN: "YES"}, ("....YES", "....Y")),
+    ("damaged", "N, which BoolAsYNString never returns (B3 run 5)", X, 115, 116, {YN: "NO"}, ("....NO", "....N")),
+    ("get", "a key and the tune", X, 135, 136, {"key": KEY, "fCurrentTune": TUNE}, None),
+    ("sum", "", EV, 378, 378, {}, None),
+    ("compute", "an interaction code", EV, 398, 399, {"code": CODE}, None),
+    ("xsec", "interpolated", EV, 419, 423, {"code": CODE, FU: "*interpolated*", "(xsec/units::cm2)": "2.03013e-42"},
+     None),
+    ("xsec", "computed, the ternary's other branch (the coverage-computed marker's, not kind()'s, to refuse)", EV,
+     419, 423, {"code": CODE, FU: "*computed*", "(xsec/units::cm2)": "2.03013e-42"}, None),
+    ("sumxsec", "interpolated", EV, 429, 435, SUMXSEC, None),
+    ("create", "logE, as GMCJDriver.cxx:661 calls it (inlogE true)", EV, 449, 451, CREATE, None),
+    ("damaged", "E, the ternary's other branch (inlogE false)", EV, 449, 451, dict(CREATE, **{LOGE: "E"}), None),
+    ("damaged", "round 12's pattern text, two ')' (B3 run 7's STOP)", EV, 449, 451, CREATE, ("f(logE)", "f(logE))")),
 ]
 
 
@@ -142,20 +335,51 @@ def main(tag):
         bad += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {pat:26s} {path}:{line}  {lit}")
     V = load_pg_verify()
-    types = {t[0]: t[4] for t in V.COVERAGE_TYPES}
-    print("== 2. each pattern against its source's text")
-    for name, text, want in SOURCE_TEXT:
-        rx = V.XSEC_LINES[int(name[-1]) - 1] if name.startswith("xsec line") else types[name]
-        got = bool(rx.match(text))
-        bad += got != want
-        print(f"{'ok  ' if got == want else 'FAIL'} {name:12s} {'matches' if got else 'refuses'} {text!r}")
-    mesg = "Configuring event generation driver for initial state: `nu-pdg:14;tgt-pdg:1000010010;' using event generator list: `Default'."
-    frame = "*" * (4 + len(mesg))
-    framed = ["", frame, "  " + mesg + "  ", frame]                     # PrintFramedMesg(mesg, 0, '*'), line by line
-    m = V.CONFIGURED.search(" ".join(framed))
-    ok = bool(m) and m.groups() == ("14", "1000010010")
+    print("== 2. each type's record, built from the tag's source pieces, read by pg_verify's kind()")
+    src = {}
+    with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+        for path in (X, EV, PU, IS):
+            src[path] = tf.extractfile(ROOT + path).read().decode("utf-8").splitlines()
+    scan = V.CoverageScan(set(), {}, "")
+    yn = helper_returns(src[PU], [110, 111])
+    for want, label, path, first, last, values, sub in SAMPLES:
+        stream = prio = fn = "?"
+        try:
+            text, head = build(src[path], first, last, {k: ((v, yn) if k == YN else v) for k, v in values.items()})
+            stream, prio = log_stream(head[0])
+            fn = enclosing_function(src[path], first)
+            if sub is not None:
+                if text.count(sub[0]) != 1:
+                    raise BuildError(f"the substitution's {sub[0]!r} is not once in the built text")
+                text = text.replace(sub[0], sub[1])
+            got = scan.kind({"p": prio, "s": stream, "w": fn, "l": first, "x": text.split("\n")})[0]
+        except BuildError as e:
+            got, text = "build-error", str(e)
+        ok = got == want
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {want:8s} {path}:{first}-{last} {stream} {prio} {fn}"
+              f"{' [' + label + ']' if label else ''} -> {got} {text!r}")
+    # configure: the message (GEVGDriver.cxx:150-153) with InitialState::AsString's pieces (InitialState.cxx:420, 422),
+    # framed by PrintFramedMesg (PrintUtils.cxx:167's width and :169-172's sum, with GEVGDriver.cxx:156's '*')
+    try:
+        ist = (build(src[IS], 420, 420, {"this->ProbePdg()": "14"})[0] +
+               build(src[IS], 422, 422, {"this->Tgt().Pdg()": "1000010010"})[0])
+        mesg = build(src[EV], 150, 153, {"init_state.AsString()": ist, "fEventGenList": "Default"})[0]
+        w = re.fullmatch(r"\s*string frame\((\d+)\+mesg\.size\(\),f\);\s*", src[PU][166])
+        f = re.search(r"PrintFramedMesg\(mesg\.str\(\), 0, '(.)'\)", src[EV][155])
+        if not (w and f):
+            raise BuildError("PrintUtils.cxx:167 or GEVGDriver.cxx:156 is not the frame this check reads")
+        framed = build(src[PU], 169, 172, {"frame": f.group(1) * (int(w.group(1)) + len(mesg)), "mesg": mesg},
+                         op="+", head=0, assign="framed_mesg")[0]
+        text, head = build(src[EV], 155, 156, {"utils::print::PrintFramedMesg(mesg.str(), 0, '*')": framed})
+        stream, prio = log_stream(head[0])
+        got = scan.kind({"p": prio, "s": stream, "w": enclosing_function(src[EV], 155), "l": 155,
+                         "x": text.split("\n")})
+    except BuildError as e:
+        got = ("build-error", str(e))
+    ok = got == ("configure", ("14", "1000010010"))
     bad += not ok
-    print(f"{'ok  ' if ok else 'FAIL'} configure    CONFIGURED on PrintFramedMesg's lines -> {m and m.groups()}")
+    print(f"{'ok  ' if ok else 'FAIL'} configure {EV}:150-156, {PU}:167-172, {IS}:420,422 -> {got}")
     print("== 3. real bytes already committed")
     diag3 = (HERE.parent / "install/b3-diag/b3-run4-diag3.out").read_text().splitlines()
     sec = diag3[diag3.index("== 3. the first 40 matching lines") + 1: diag3.index("-- the first 40 non-matching lines")]
@@ -179,6 +403,33 @@ def main(tag):
     print(f"{'ok  ' if ok else 'FAIL'} parse_trace decodes all {len(whole)} uncut, complete real strace lines of "
           f"b3-run3-diag2.out ({len(ev)} events, {len(probs)} problems; {len(cut)} lines cut at 400 by the "
           f"diagnostic and {len(st) - len(whole)} unfinished calls without their resumption left out)")
+    # round 13: every real coverage record of B3 runs 6 and 7 (slot 1, G21_11a_00_000), re-read by kind(). Run 6 kept
+    # only recognized records (and markers' lines, not re-read); run 7 also kept every unrecognized one whole, of which
+    # its two CreateXSecSumSpline records must now read as create with 100 knots and every other one as damaged.
+    for name, n_want, sha_want in KEPT:
+        text = (HERE.parent / "install/b3-diag" / name).read_text(encoding="utf-8").split("\n")
+        i = text.index("-- begin")
+        body = "\n".join(text[i + 1:text.index("-- end", i)])
+        ok = hashlib.sha256(body.encode()).hexdigest() == sha_want
+        recs = json.loads(body)["records"] if ok else []
+        tally, wrong, creates = {}, 0, []
+        for r in recs:
+            if r["t"] == "marker":
+                continue
+            got = scan.kind({k: r[k] for k in ("p", "s", "w", "l", "x")})
+            if r["t"] == "unrecognized" and r["w"] == "CreateXSecSumSpline":
+                creates.append(got)
+                want = "create"
+            else:
+                want = "damaged" if r["t"] == "unrecognized" else r["t"]
+            wrong += got[0] != want
+            tally[got[0]] = tally.get(got[0], 0) + 1
+        ok = ok and len(recs) == n_want and wrong == 0 and (
+            name != "b3-run7-kept.out" or creates == [("create", ("100",))] * 2)
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} kind() re-reads {name}'s {len(recs)} real records (body sha256 "
+              f"{sha_want[:8]}): {wrong} differ from their kept type; {dict(sorted(tally.items()))}; "
+              f"CreateXSecSumSpline records {creates}")
     print("pass" if not bad else f"FAIL: {bad}")
     return 1 if bad else 0
 
