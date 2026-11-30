@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-11-29T09:15:40Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1  cov2d_condb_guard.sh
-# sha256 82a174b2d9cb14140a678d96fa5a232c9f148e0fbee79e6979d5552218a3b574  test_cov2d_condb_guard.sh
-# sha256 1ba4602d41ed4a2736ff6fbd467cdd3703955cf3b17c69dac31a2137a4eee4e0  mutate_cov2d_condb_guard.py
+# run: 2026-11-30T07:07:26Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 1272022cd3a3d995d8d172cdd8fc8e98ccaecc757b8dde9c782c1291023f222e  cov2d_condb_guard.sh
+# sha256 f742410921b4d8f1874388e2fcffd4837813ff9d2939221dd52d58b149eabe6f  test_cov2d_condb_guard.sh
+# sha256 7423cfd8d40ec302cb88a51ea66e5ce3b546288c6b887351b456997287e7db86  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -45,5 +45,23 @@ KILLED drop .. rule
 KILLED delete any $1
 KILLED not-removed message dropped
 KILLED cleanup changes exit code
-total 42 killed 42
+KILLED exempt by name only (any JobID)
+KILLED exempt by JobID only (any name)
+KILLED empty-JobID rows admitted
+KILLED numeric JobID compare
+KILLED JobID prefix match
+KILLED case-insensitive exempt name
+KILLED exempt name as prefix
+KILLED exempt row also state-checked
+KILLED exempt row not printed
+KILLED exempt row not counted
+KILLED exempt count line dropped
+KILLED several exempt rows allowed
+KILLED drop pin validation
+KILLED loose pin regex
+KILLED malformed pin exits 0
+KILLED committed pin filled
+KILLED exempt name changed
+KILLED xname not passed
+total 60 killed 60
 # exit 0

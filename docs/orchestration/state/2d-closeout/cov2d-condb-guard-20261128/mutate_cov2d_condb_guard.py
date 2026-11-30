@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 2.
+"""Mutation driver for cov2d_condb_guard.sh rev 3.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -59,6 +59,29 @@ MUTANTS += [
     ("delete any $1", '      *) echo "self-copy not removed: $SELF" ;;', '      *) rm -f -- "$SELF" ;;'),
     ("not-removed message dropped", '      *) echo "self-copy not removed: $SELF" ;;', "      *) : ;;"),
     ("cleanup changes exit code", '  exit "$1"\n}', "  exit 0\n}"),
+]
+# Rev 3: the pinned exemption.
+XC = 'xid != "" && ($1 "") == (xid "") && ($2 "") == (xname "")'
+MUTANTS += [
+    ("exempt by name only (any JobID)", XC, '($2 "") == (xname "")'),
+    ("exempt by JobID only (any name)", XC, 'xid != "" && ($1 "") == (xid "")'),
+    ("empty-JobID rows admitted", "$1 !~ /^[0-9]+([_+].*)?$/", "$1 !~ /^[0-9]*([_+].*)?$/"),
+    ("numeric JobID compare", '($1 "") == (xid "")', "$1 == xid"),
+    ("JobID prefix match", '($1 "") == (xid "")', "index($1, xid) == 1"),
+    ("case-insensitive exempt name", '($2 "") == (xname "")', "tolower($2) == tolower(xname)"),
+    ("exempt name as prefix", '($2 "") == (xname "")', "index($2, xname) == 1"),
+    ("exempt row also state-checked", 'print "exempt: " $0; next }', 'print "exempt: " $0 }'),
+    ("exempt row not printed", 'x++; print "exempt: " $0; next', "x++; next"),
+    ("exempt row not counted", '{ x++; print "exempt: "', '{ n--; x++; print "exempt: "'),
+    ("exempt count line dropped", 'print "exempt rows: " x + 0\n', "\n"),
+    ("several exempt rows allowed", '        if (x > 1) { print "more than one exempt row"; bad = 1 }\n', ""),
+    ("drop pin validation", '[ -z "$EXEMPT_JOBID" ] ||', "true ||"),
+    ("loose pin regex", "[[ $EXEMPT_JOBID =~ ^[0-9]+$ ]]", "[[ $EXEMPT_JOBID =~ [0-9] ]]"),
+    ("malformed pin exits 0", "exemption pin malformed: '$EXEMPT_JOBID'\"; fin 3; }",
+     "exemption pin malformed: '$EXEMPT_JOBID'\"; fin 0; }"),
+    ("committed pin filled", "EXEMPT_JOBID=''", "EXEMPT_JOBID='99999'"),
+    ("exempt name changed", "EXEMPT_NAME='ibucovf_manifest'", "EXEMPT_NAME='ibucovf_pilot'"),
+    ("xname not passed", ' -v xname="$EXEMPT_NAME"', ' -v xname="ibucovf_manifest_"'),
 ]
 
 

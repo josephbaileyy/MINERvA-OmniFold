@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stub test for cov2d_condb_guard.sh rev 1: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
+# Stub test for cov2d_condb_guard.sh rev 3: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
 # run. Every case checks the exit code AND the verdict line (exit 0 <=> last line "GUARD CLEAR"; exit 3 <=>
 # "GUARD REFUSED" printed and no "GUARD CLEAR"). Usage: bash test_cov2d_condb_guard.sh   (exit 0 iff every check passes)
 # GUARD may name another file (the mutation driver points it at a mutant).
@@ -45,11 +45,20 @@ verdict_ok() { # rc output -> 0 iff the printed verdict agrees with rc
   esac
 }
 # case_ name expected_exit ; inputs come from env vars set on the call line
+# G may name a different guard file for one call (the pinned copy below); the default is F.
 case_() {
   : > "$T_LOG"
-  out=$(bash "$F" 2>&1); rc=$?
+  out=$(bash "${G:-$F}" 2>&1); rc=$?
   if [ "$rc" = "$2" ] && verdict_ok "$rc" "$out"; then echo "ok   $1 (exit $rc)"
   else echo "FAIL $1: exit $rc, want $2 (or verdict line disagrees)"; printf '%s\n' "$out"; fail=1; fi
+}
+# has_ name line... : every named line must appear exactly (whole line) in the last case_'s output.
+has_() {
+  n=$1; shift
+  for l in "$@"; do
+    if printf '%s\n' "$out" | /usr/bin/grep -qxF -- "$l"; then echo "ok   $n prints '$l'"
+    else echo "FAIL $n lacks line '$l'"; fail=1; fi
+  done
 }
 # Each family the director named, by job names its lanes' scripts on main submit with (center2d has none on main;
 # center2d_v2 stands in): RUNNING and PENDING refuse, COMPLETED clears.
@@ -96,6 +105,50 @@ DATE_BAD=garbage                                                    case_ date_m
 DATE_RC=1                                                           case_ date_fails           3
 ID_RC=1                                                             case_ id_fails             3
 ID_EMPTY=1                                                          case_ id_empty             3
+# Rev 3's exemption. The committed guard: ibucovf_manifest with a JobID other than the pin refuses (99999 is never the
+# pin; the pin is empty until the real id is reported, then that id).
+SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
+SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
+SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
+# An empty-JobID row with the exempt name, under the empty pin, refuses (the director's 2026-11-30 review); so does an
+# empty-JobID row of any family, even in a terminal state.
+SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
+has_ manifest_empty_jobid 'sacct exempt rows: 0'
+SACCT_OUT='|ptmc_a|COMPLETED\n'                                     case_ empty_jobid_ended         3
+# The pins themselves: one EXEMPT_JOBID line, empty or all digits; one EXEMPT_NAME line, exactly ibucovf_manifest.
+xl=$(/usr/bin/grep -c '^EXEMPT_JOBID=' "$F"); xv=$(sed -n "s/^EXEMPT_JOBID='\([0-9]*\)'$/\1/p" "$F")
+xm=$(/usr/bin/grep -c "^EXEMPT_JOBID='[0-9]*'$" "$F")
+if [ "$xl" = 1 ] && [ "$xm" = 1 ] && [ "$xv" != 99999 ]; then echo "ok   EXEMPT_JOBID is one line, value '${xv}' (empty or digits)"; else echo "FAIL EXEMPT_JOBID lines $xl/$xm value '$xv'"; fail=1; fi
+nl=$(/usr/bin/grep -c '^EXEMPT_NAME=' "$F"); nv=$(sed -n "s/^EXEMPT_NAME='\(.*\)'$/\1/p" "$F")
+if [ "$nl" = 1 ] && [ "$nv" = ibucovf_manifest ]; then echo "ok   EXEMPT_NAME is ibucovf_manifest"; else echo "FAIL EXEMPT_NAME lines $nl value '$nv'"; fail=1; fi
+# A pinned copy (EXEMPT_JOBID='99999'), made from the file under test so a mutant's logic is what runs.
+P=$T/pinned.sh; sed "s/^EXEMPT_JOBID='[0-9]*'$/EXEMPT_JOBID='99999'/" "$F" > "$P"
+if [ "$(/usr/bin/grep -c "^EXEMPT_JOBID='99999'$" "$P")" = 1 ]; then echo "ok   pinned copy made"; else echo "FAIL pinned copy not made"; fail=1; fi
+G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                   case_ exempt_running           0
+has_ exempt_running 'sacct exempt: 99999|ibucovf_manifest|RUNNING' 'sacct matching rows: 1' 'sacct exempt rows: 1'
+G=$P SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                   case_ exempt_pending           0
+G=$P SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n2|ptmc_a|FAILED\n' case_ exempt_with_ended    0
+has_ exempt_with_ended 'sacct matching rows: 2' 'sacct exempt rows: 1'
+G=$P SACCT_OUT='1|ptmc_a|COMPLETED\n'                               case_ pinned_no_exempt_row     0
+has_ pinned_no_exempt_row 'sacct exempt rows: 0'
+G=$P SACCT_OUT='99998|ibucovf_manifest|RUNNING\n'                   case_ exempt_name_other_id     3
+G=$P SACCT_OUT='099999|ibucovf_manifest|RUNNING\n'                  case_ exempt_leading_zero_id   3
+G=$P SACCT_OUT='999990|ibucovf_manifest|RUNNING\n'                  case_ exempt_longer_id         3
+G=$P SACCT_OUT='9999|ibucovf_manifest|RUNNING\n'                    case_ exempt_shorter_id        3
+G=$P SACCT_OUT='99999_1|ibucovf_manifest|RUNNING\n'                 case_ exempt_array_task_id     3
+G=$P SACCT_OUT='99999|ibucovf_pilot|RUNNING\n'                      case_ exempt_id_other_name     3
+G=$P SACCT_OUT='99999|IBUCOVF_MANIFEST|RUNNING\n'                   case_ exempt_name_upper        3
+G=$P SACCT_OUT='99999|ibucovf_manifest_x|RUNNING\n'                 case_ exempt_name_longer       3
+G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n2|ibucovf_pilot|PENDING\n' case_ exempt_plus_ibucovf 3
+G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n2|ptmc_reps|RUNNING\n' case_ exempt_plus_ptmc     3
+G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n99999|ibucovf_manifest|PENDING\n' case_ exempt_twice 3
+G=$P SACCT_OUT='99999|ibucovf_manifest\n'                           case_ exempt_malformed_row     3
+# A malformed non-empty pin refuses before sacct runs.
+for bad in abc '99999 ' '1|2' '-1' '9x'; do
+  B=$T/badpin.sh; sed "s/^EXEMPT_JOBID='[0-9]*'$/EXEMPT_JOBID='$bad'/" "$F" > "$B"
+  G=$B SACCT_OUT='' case_ "pin_malformed_'$bad'" 3
+  if [ -s "$T_LOG" ]; then echo "FAIL pin '$bad': sacct ran"; fail=1; else echo "ok   pin '$bad': sacct not run"; fi
+done
 # The family list itself: exactly the nine prefixes, on one FAMILIES line.
 fl=$(/usr/bin/grep -c '^FAMILIES=' "$F")
 fv=$(sed -n "s/^FAMILIES='\(.*\)'$/\1/p" "$F")
