@@ -235,6 +235,10 @@ class Log:
                 raise OSError("a log write wrote nothing")
             b = b[n:]
         self.n += 1
+
+    def tick(self):
+        """fsync every FSYNC_EVERY lines; called after the line's key is recorded, so an fsync error cannot lead to a
+        second line for that key."""
         if self.n % FSYNC_EVERY == 0:
             os.fsync(self.fd)
 
@@ -261,21 +265,31 @@ class Item:
         self.c[action] += 1
         if rel in self.ent:
             self.done.add(rel)
+        self.log.tick()
         if action == "KEEP" and self.c["KEEP"] > KEEP_STOP_FRACTION * self.nondir:
             raise ItemStop("%d KEEP of %d files and links (over 1 %%)" % (self.c["KEEP"], self.nondir))
 
     def run(self):
         """'COMPLETE' (every listed entry and the root gone), 'INCOMPLETE' or 'STOPPED'."""
         dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        parent, base = self.src.rsplit("/", 1)
         try:
-            sfd = open_anchored(self.src, dflags)
-        except FileNotFoundError:
+            pfd = open_anchored(parent, dflags) if parent else os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+        except (OSError, Refuse) as e:            # a missing or symlinked ancestor is not a removed item
+            return self.not_reached("the scratch root's parent cannot be opened: %s"
+                                    % (getattr(e, "strerror", None) or e))
+        try:
+            sfd = os.open(base, dflags, dir_fd=pfd)
+        except FileNotFoundError:                 # only the item's own directory is gone
+            os.close(pfd)
             for rel in sorted(self.ent):
                 self.record("ABSENT", rel, "the item's root is gone")
             self.log.line("ROOT", self.name, "d", ".", "ABSENT")
             return "COMPLETE"
-        except (OSError, Refuse) as e:
-            return self.not_reached("the scratch root cannot be opened: %s" % (getattr(e, "strerror", None) or e))
+        except OSError as e:
+            os.close(pfd)
+            return self.not_reached("the scratch root cannot be opened: %s" % (e.strerror or type(e).__name__))
+        os.close(pfd)
         try:
             cfd = open_anchored(self.cfs, self.flags | os.O_DIRECTORY)
         except (OSError, Refuse) as e:
@@ -289,10 +303,17 @@ class Item:
             stopped = str(e)
         except Exception as e:                    # an I/O error mid-walk: stop this item, log the rest NOTREACHED
             stopped = "error: %s %s" % (type(e).__name__, getattr(e, "strerror", None) or "")
-        finally:
+        root_st = None
+        try:
             root_st = os.fstat(sfd)
-            os.close(sfd)
-            os.close(cfd)
+        except OSError as e:
+            if stopped is None:
+                stopped = "error: fstat of the root: %s" % (e.strerror or type(e).__name__)
+        for fd in (sfd, cfd):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         if stopped is not None:
             return self.not_reached(stopped)
         root = self.remove_root(root_st)
@@ -373,6 +394,10 @@ class Item:
             os.close(sub)
             if csub is not None:
                 os.close(csub)
+        now, why = lstat_at(sfd, name)
+        if now is None or not stat.S_ISDIR(now.st_mode) or (now.st_dev, now.st_ino) != (st.st_dev, st.st_ino):
+            self.record("KEEPDIR", r, "replaced during the walk")
+            return
         try:
             os.rmdir(name, dir_fd=sfd)
             self.record("RMDIR", r)
@@ -385,6 +410,10 @@ class Item:
         for c in sorted(self.children.get(r, [])):
             if self.ent[c][0] == "d":
                 st, w = lstat_at(sub, c.rpartition("/")[2])
+                if w == "ABSENT":
+                    self.absent_below(c)
+                    self.record("ABSENT", c)
+                    continue
                 if st is not None and stat.S_ISDIR(st.st_mode):
                     try:
                         s2 = os.open(c.rpartition("/")[2], os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=sub)
@@ -479,6 +508,10 @@ class Item:
             self.record("KEEP", r, "scratch target differs from the list" if t != target else
                         "CFS target differs from the list")
             return
+        st2, why = lstat_at(sfd, name)
+        if st2 is None or not stat.S_ISLNK(st2.st_mode) or ident(st2) != ident(st):
+            self.record("KEEP", r, "scratch link changed before the unlink")
+            return
         try:
             os.unlink(name, dir_fd=sfd)
         except OSError as e:
@@ -549,8 +582,10 @@ def main(argv):
     finally:
         try:
             log.close()
+            closed = True
         except OSError:
-            pass
+            closed = False
+            print("ERROR: the log's final fsync or close failed", flush=True)
     for it in cfg["items"][len(results):]:
         results.append({"item": it["name"], "result": "STOPPED", "listed": len(lst[it["name"]]),
                         "removed_bytes": 0, "counts": None})
@@ -578,7 +613,7 @@ def main(argv):
         f.write("".join(rows))
     os.close(out_fd)
     print("RESULT %s" % " ".join("%s=%s" % (r["item"], r["result"]) for r in results))
-    return 0 if all(r["result"] == "COMPLETE" for r in results) else 8
+    return 0 if closed and all(r["result"] == "COMPLETE" for r in results) else 8
 
 
 if __name__ == "__main__":

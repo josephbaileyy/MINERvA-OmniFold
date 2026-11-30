@@ -436,6 +436,97 @@ class Job(Base):
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["SHA256SUMS", "removal.log", "summary.json"])
         self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
 
+    def test_an_io_error_whose_root_fstat_also_fails_still_logs_every_key(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(40), "pet-b": {"only.dat": b"b"}})
+        real_ls, real_fstat = os.listdir, os.fstat
+        state = {"n": 0, "stale": False}
+
+        def flaky_ls(p):
+            state["n"] += 1
+            if state["n"] == 4:
+                state["stale"] = True
+                raise OSError(116, "Stale file handle")
+            return real_ls(p)
+
+        def flaky_fstat(fd):
+            if state["stale"]:
+                state["stale"] = False                       # the root's fstat, right after the walk failed
+                raise OSError(116, "Stale file handle")
+            return real_fstat(fd)
+        with mock.patch.object(job.os, "listdir", flaky_ls), mock.patch.object(job.os, "fstat", flaky_fstat):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertIn("pet-a=STOPPED pet-b=COMPLETE", so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_an_fsync_error_never_gives_a_key_a_second_line(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(1100)})
+        real = os.fsync
+        calls = []
+
+        def flaky(fd):
+            calls.append(1)
+            if len(calls) == 1:                              # the fsync after the 1000th line
+                raise OSError(5, "Input/output error")
+            return real(fd)
+        with mock.patch.object(job.os, "fsync", flaky):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertIn("pet-a=STOPPED", so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_a_missing_parent_is_not_a_removed_item(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        moved = self.root / "scratch-moved"
+        shutil.move(str(src), str(moved))
+        before = self.tree(moved)
+        rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+        self.assertIn("pet-a=STOPPED pet-b=STOPPED", so)
+        self.assertEqual(self.tree(moved), before)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_a_directory_replaced_during_the_walk_is_kept(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        real = os.listdir
+        done = []
+
+        def spy(p):
+            names = real(p)
+            if names == ["three"]:
+                done.append("seen")                          # x/y's own listing, before its walk
+            elif names == [] and done == ["seen"]:           # x/y, emptied by the walk, listed before its rmdir
+                done.append(1)
+                os.rename(src / "pet-a" / "x" / "y", src / "pet-a" / "y-moved")
+                os.mkdir(src / "pet-a" / "x" / "y")
+            return names
+        with mock.patch.object(job.os, "listdir", spy):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertIn(["KEEPDIR", "pet-a", "d", "x/y", "replaced during the walk"], self.log(out))
+        self.assertTrue((src / "pet-a" / "x" / "y").is_dir())
+
+    def test_a_link_replaced_after_its_readlink_is_kept(self):
+        items = {"pet-a": dict(many(300), lnk=("link", "d0/f000.bin"))}
+        src, cfs, cfg, lst, summ = self.prepare(items)
+        real = os.readlink
+        done = []
+
+        def spy(path, *a, **k):
+            t = real(path, *a, **k)
+            if path == "lnk" and not done:
+                done.append(1)
+                (src / "pet-a" / "lnk").unlink()
+                (src / "pet-a" / "lnk").write_bytes(b"a regular file now")
+            return t
+        with mock.patch.object(job.os, "readlink", spy):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual([r[4] for r in self.log(out) if r[0] == "KEEP"], ["scratch link changed before the unlink"])
+        self.assertEqual((src / "pet-a" / "lnk").read_bytes(), b"a regular file now")
+
+    def test_a_failed_log_close_never_exits_0(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        with mock.patch.object(job.os, "fsync", side_effect=OSError(5, "Input/output error")):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+
     def test_short_log_writes_still_give_whole_lines(self):
         src, cfs, cfg, lst, summ = self.prepare(ITEMS)
         real = os.write
@@ -446,6 +537,15 @@ class Job(Base):
             rc, out, so = self.remove(cfg, lst, summ)
         self.assertEqual(rc, 0, so)
         self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 0)
+
+    def test_without_a_cfs_directory_an_absent_directory_is_absent(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": dict(many(300), **{"z/q/f.bin": b"q"})})
+        shutil.rmtree(cfs / "pet-a" / "z")
+        shutil.rmtree(src / "pet-a" / "z" / "q")
+        rc, out, so = self.remove(cfg, lst, summ)
+        rows = {(r[0], r[3]) for r in self.log(out)}
+        self.assertIn(("ABSENT", "z/q"), rows)
+        self.assertIn(("ABSENT", "z/q/f.bin"), rows)
 
     def test_without_a_cfs_directory_unlisted_names_below_are_logged(self):
         src, cfs, cfg, lst, summ = self.prepare({"pet-a": dict(many(300), **{"z/q/f.bin": b"q"})})
@@ -766,6 +866,34 @@ class Check(Base):
     def test_a_truncated_log_fails(self):
         cfg, lst, out = self.run_once()
         self._tamper_run(out, lambda b: b[:-1])
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def run_kept_root(self):
+        """A run whose pet-a root is legitimately kept (an unlisted late.txt at its top): x and x/y are removed."""
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        (src / "pet-a" / "late.txt").write_bytes(b"late")
+        rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+        return cfg, lst, out
+
+    LATE = b"UNLISTED\tpet-a\t-\tlate.txt\tkept\n"
+
+    def test_a_repeated_unlisted_path_fails(self):
+        cfg, lst, out = self.run_kept_root()
+        self._tamper_run(out, lambda b: b.replace(self.LATE, self.LATE * 2), UNLISTED=1)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_an_rmdir_of_a_directory_holding_a_kept_path_fails(self):
+        cfg, lst, out = self.run_kept_root()
+        self._tamper_run(out, lambda b: b.replace(self.LATE, b"UNLISTED\tpet-a\t-\tx/ghost\tkept\n" + self.LATE),
+                         UNLISTED=1)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_a_root_removed_while_a_path_was_kept_fails(self):
+        cfg, lst, out = self.run_once()
+        self._tamper_run(out, lambda b: b.replace(self.TWO, self.TWO + b"UNLISTED\tpet-a\t-\tghost\tkept\n"),
+                         UNLISTED=1)
         self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
 
     def test_a_torn_line_after_a_complete_log_fails(self):

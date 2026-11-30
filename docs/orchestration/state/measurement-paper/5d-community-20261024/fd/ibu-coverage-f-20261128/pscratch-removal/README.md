@@ -25,7 +25,8 @@ The read-only manifest job (`../pscratch-manifest/`) found all three ELIGIBLE, w
 Two more:
 - The job refuses unless the committed list's sha256 equals the pin and every item is ELIGIBLE in the fetched
   `summary.json`.
-- Before the submit, the director sends Joseph a one-line courtesy notice with the item list and sizes.
+- Before the submit, the director sends Joseph a one-line FYI with the item list and sizes. Since
+  DECISION-20261130c, data deletion is the director's call, so the FYI is not a hold.
 
 ## Files
 
@@ -135,8 +136,9 @@ request says so, so that cov2d can plan around it. The fetch comes only after co
 - Between a file's last identity check and its unlink there is a window. A writer that replaces the file inside it would
   have its new file removed. Nothing writes these trees: both the scratch copies and the CFS copies are closed
   preservations.
-- If a log write fails after a file is unlinked, that key may end up logged NOTREACHED although it is gone; the
-  checker then refuses the run (the counts disagree), and a re-run logs it ABSENT.
+- If a log write fails before any byte of a file's UNLINK line is written, that key is logged NOTREACHED although it
+  is gone. The checker accepts that line (the run is not COMPLETE, exit 8), and a re-run logs the key ABSENT. A key
+  whose line was fully written is never logged a second time: it counts as logged before the periodic fsync.
 - CFS symlinks are read with `readlink` on the name. Linux's O_PATH ignores O_NOATIME, so these 106 link inodes are the
   one CFS operation that may update an atime (relatime permitting). No cov2d atime list names them. The manifest job
   read them the same way.

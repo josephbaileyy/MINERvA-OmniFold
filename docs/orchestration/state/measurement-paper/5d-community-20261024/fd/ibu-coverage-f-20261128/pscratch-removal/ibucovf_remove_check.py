@@ -60,7 +60,7 @@ def check_run(out: Path, cfg, lst):
             raise Bad(f"{out}: {n} does not match SHA256SUMS")
     if set(sums) != {"removal.log", "summary.json"}:
         raise Bad(f"{out}: SHA256SUMS lists {sorted(sums)}")
-    runs = {n: {"acts": {}, "notes": [], "closing": None, "root": None,
+    runs = {n: {"acts": {}, "notes": [], "closing": None, "root": None, "unlisted": set(),
                 "counts": {k: 0 for k in COUNTED}} for n in lst}
     text = (out / "removal.log").read_bytes().decode("utf-8", "surrogateescape")
     if text and not text.endswith("\n"):
@@ -81,6 +81,9 @@ def check_run(out: Path, cfg, lst):
         if act == "UNLISTED":
             if rel in lst[item]:
                 raise Bad(f"{out}: {item}: UNLISTED names the listed key {rel!r}")
+            if rel in r["unlisted"]:
+                raise Bad(f"{out}: {item}: UNLISTED names {rel!r} twice")
+            r["unlisted"].add(rel)
             r["counts"]["UNLISTED"] += 1
             r["notes"].append(ln)
             continue
@@ -98,6 +101,13 @@ def check_run(out: Path, cfg, lst):
     if list(summ) != list(lst):
         raise Bad(f"{out}: summary.json's items are not the config's")
     for item, r in runs.items():
+        # nothing kept may sit inside a directory the run removed, nor anywhere under a removed root
+        kept = r["unlisted"] | {rel for rel, a in r["acts"].items() if a in ("KEEP", "KEEPDIR", "NOTREACHED")}
+        for rel, a in r["acts"].items():
+            if a == "RMDIR" and any(k.startswith(rel + "/") for k in kept):
+                raise Bad(f"{out}: {item}: RMDIR of {rel!r}, which still holds a kept path")
+        if r["closing"] == "ROOT" and r["root"] == "RMDIR" and kept:
+            raise Bad(f"{out}: {item}: the root was removed while {len(kept)} paths were kept")
         missing = set(lst[item]) - set(r["acts"])
         if missing:
             raise Bad(f"{out}: {item}: {len(missing)} listed keys have no line, e.g. {sorted(missing)[:3]}")

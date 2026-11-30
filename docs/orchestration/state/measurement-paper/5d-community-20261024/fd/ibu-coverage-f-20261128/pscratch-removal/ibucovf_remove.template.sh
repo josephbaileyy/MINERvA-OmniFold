@@ -173,7 +173,7 @@ print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list (a configured path ou
   [ "$(cat "$OUT/remote-sha.txt")" = "$want" ] || refuse 7 "the remote files are not at their digests"
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $NS/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed or its reply was lost; see submit.err. The job may exist: check squeue and sacct, and do not resubmit"
-  [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged ibucovf_ job refuses the next fence)"
+  [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw'. The job may exist: check squeue and sacct, log its id before any connect, and do not resubmit"
   jid=${BASH_REMATCH[1]}
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"

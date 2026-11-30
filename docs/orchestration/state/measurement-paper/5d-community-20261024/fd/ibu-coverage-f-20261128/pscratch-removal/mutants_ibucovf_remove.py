@@ -5,9 +5,11 @@ edited). The copy holds the package, the manifest package beside it (the tests r
 removal's inputs), IBUCOV-F's decide and jobs (the driver's fence), and a link to the repository's nd-unfolding (the
 layout check). The driver tests render the driver from the copy's template themselves.
 The runner refuses (exit 7, CLASS-LIST) unless the test file's TestCase classes are exactly CLASSES.
-usage: OMP_NUM_THREADS=1 nice -n 10 python3 -I -B mutants_ibucovf_remove.py [NAME ...]
+usage: OMP_NUM_THREADS=1 nice -n 10 python3 -I -B mutants_ibucovf_remove.py [--jobs N] [NAME ...]
+    --jobs N runs N mutants at once (each in its own copy); results print in the list's order.
 """
 import ast
+import concurrent.futures
 import os
 import shutil
 import subprocess
@@ -50,7 +52,7 @@ MUTANTS = [
     ("j-rmdir-root-off", J, "                os.rmdir(base, dir_fd=pfd)\n", "                pass\n"),
     ("j-absent-as-keep", J, "        if st is None:\n            self.record(\"ABSENT\" if why == \"ABSENT\" else \"KEEP\", r, \"\" if why == \"ABSENT\" else why)\n            return\n        if not stat.S_ISREG",
      "        if st is None:\n            self.record(\"KEEP\", r, why)\n            return\n        if not stat.S_ISREG"),
-    ("j-exit-always-0", J, 'return 0 if all(r["result"] == "COMPLETE" for r in results) else 8', "return 0"),
+    ("j-exit-always-0", J, 'return 0 if closed and all(r["result"] == "COMPLETE" for r in results) else 8', "return 0"),
     # the job: the inputs
     ("j-list-sha-off", J, 'if sha256_bytes(lbytes) != cfg.get("list_sha256"):', "if False:"),
     ("j-summary-sha-off", J, 'if sha256_bytes(sbytes) != cfg.get("summary_sha256"):', "if False:"),
@@ -68,6 +70,16 @@ MUTANTS = [
     ("j-error-stop-off", J, '        except Exception as e:                    # an I/O error mid-walk', '        except ZeroDivisionError as e:  # an I/O error mid-walk'),
     ("j-short-write", J, "            b = b[n:]\n", "            b = b\"\"\n"),
     ("j-nocfs-unlisted-off", J, "                            self.unlisted(s2, c)\n", ""),
+    ("j-parent-missing-absent", J, '            return self.not_reached("the scratch root\'s parent cannot be opened: %s"\n                                    % (getattr(e, "strerror", None) or e))\n',
+     '            for rel in sorted(self.ent):\n                self.record("ABSENT", rel)\n            self.log.line("ROOT", self.name, "d", ".", "ABSENT")\n            return "COMPLETE"\n'),
+    ("j-fstat-unguarded", J, '        except OSError as e:\n            if stopped is None:\n                stopped = "error: fstat of the root',
+     '        except ZeroDivisionError as e:\n            if stopped is None:\n                stopped = "error: fstat of the root'),
+    ("j-tick-before-done", J, "        if rel in self.ent:\n            self.done.add(rel)\n        self.log.tick()\n",
+     "        self.log.tick()\n        if rel in self.ent:\n            self.done.add(rel)\n"),
+    ("j-rmdir-inode-off", J, "if now is None or not stat.S_ISDIR(now.st_mode) or (now.st_dev, now.st_ino) != (st.st_dev, st.st_ino):", "if False:"),
+    ("j-link-relstat-off", J, "if st2 is None or not stat.S_ISLNK(st2.st_mode) or ident(st2) != ident(st):", "if False:"),
+    ("j-nocfs-absent-off", J, '                if w == "ABSENT":\n                    self.absent_below(c)', '                if False:\n                    self.absent_below(c)'),
+    ("j-close-exit-0", J, "return 0 if closed and all(", "return 0 if all("),
     # the builder
     ("b-sums-pin-off", B, "    if receipt != sums_sha:\n", "    if False:\n"),
     ("b-sums-verify-off", B, "if p.is_symlink() or not p.is_file() or sha(p.read_bytes()) != h:", "if False:"),
@@ -90,6 +102,9 @@ MUTANTS = [
     ("c-after-close-off", C, '        if r["closing"] is not None:\n', "        if False:\n"),
     ("c-union-twice-off", C, "                    if rel in removed:\n", "                    if False:\n"),
     ("c-list-sha-off", C, 'if sha(lb) != cfg["list_sha256"]:', "if False:"),
+    ("c-unlisted-dup-off", C, '            if rel in r["unlisted"]:\n', "            if False:\n"),
+    ("c-rmdir-kept-off", C, 'if a == "RMDIR" and any(k.startswith(rel + "/") for k in kept):', "if False:"),
+    ("c-root-kept-off", C, 'if r["closing"] == "ROOT" and r["root"] == "RMDIR" and kept:', "if False:"),
     ("c-stop-root", C, '            if r["closing"] == "ROOT":\n                if root_removed', '            if True:\n                if root_removed'),
     # the driver template
     ("t-dirty-off", T, '[ -z "$st" ] || refuse 3 "the local checkout is dirty: ${st:0:200}"', ":"),
@@ -148,7 +163,23 @@ def run_suite(d):
     return r.returncode, r.stdout.decode()[-300:] + r.stderr.decode()[-600:]
 
 
+def one(m):
+    name, f, old, new = m
+    with tempfile.TemporaryDirectory() as td:
+        d = mirror(td)
+        text = (d / f).read_text()
+        (d / f).write_text(text.replace(old, new))
+        rc, tail = run_suite(d)
+    return name, rc
+
+
 def main(argv):
+    jobs = 1
+    if argv[:1] == ["--jobs"]:
+        if len(argv) < 2 or not argv[1].isdigit() or not 1 <= int(argv[1]) <= 8:
+            print("REFUSED: --jobs N, 1 <= N <= 8")
+            return 2
+        jobs, argv = int(argv[1]), argv[2:]
     got = test_classes(HERE / "test_ibucovf_remove.py")
     if set(got) != set(CLASSES):
         print("CLASS-LIST: the test file defines %s, the runner runs %s" % (sorted(got), sorted(CLASSES)))
@@ -168,18 +199,14 @@ def main(argv):
     if rc != 0:
         print("REFUSED: the unmutated suite fails:\n" + tail)
         return 7
-    print("baseline suite passes (%s); %d mutants; start %s" % (", ".join(CLASSES), len(chosen),
-                                                                 time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
+    print("baseline suite passes (%s); %d mutants; %d at once; start %s" % (
+        ", ".join(CLASSES), len(chosen), jobs, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())), flush=True)
     survivors = []
-    for name, f, old, new in chosen:
-        with tempfile.TemporaryDirectory() as td:
-            d = mirror(td)
-            text = (d / f).read_text()
-            (d / f).write_text(text.replace(old, new))
-            rc, tail = run_suite(d)
-        print("%-28s %s" % (name, "killed" if rc != 0 else "SURVIVED"), flush=True)
-        if rc == 0:
-            survivors.append(name)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+        for name, rc in ex.map(one, chosen):
+            print("%-28s %s" % (name, "killed" if rc != 0 else "SURVIVED"), flush=True)
+            if rc == 0:
+                survivors.append(name)
     print("end %s: %d/%d killed%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), len(chosen) - len(survivors),
                                      len(chosen), "" if not survivors else "; survivors: " + ", ".join(survivors)))
     return 0 if not survivors else 1

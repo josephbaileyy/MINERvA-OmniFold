@@ -37,8 +37,8 @@ JOB=$D/ibucovf_remove_job.py; CHECK=$D/ibucovf_remove_check.py; CONFIG=$D/remova
 LISTGZ=$D/removal-list.tsv.gz
 SUMMARY=$D/../pscratch-manifest/receipts/fetch-20261130T200328Z/out/summary.json
 DECIDE=$D/../ibucov_f_decide.py; JOBS=$D/../ibucov_f_jobs.py
-JOB_SHA=73aaa2d42d21003ad4f5021202148d96bf77906c811ed205f337a178612fb35a
-CHECK_SHA=0987afdf08859d7cf185d112d6a874855fd36348115381a02a38aa8fcdf579e3
+JOB_SHA=56dc878772f9aa92584109a827edc7d995cb3284e39c85f0fb9a1dcc91fceba7
+CHECK_SHA=c669caeaa87390974a2a2c702d91873b27cfcc8e23f59864ccf818ab2e122325
 CONFIG_SHA=8a46f33ebe16c57444472615acd15016b3ad93496a61e1f21a0084ca0d9b56f7
 LISTGZ_SHA=47b397e302a5e41d680e5d86dfc6c6a0b5eb8ae6caf1915695400eb5af3de90b
 SUMMARY_SHA=3eb12432ed5f95c819a8be19cca6a10566a655a2f6c7c46a2660ca9cb7ff5aec
@@ -173,7 +173,7 @@ print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list (a configured path ou
   [ "$(cat "$OUT/remote-sha.txt")" = "$want" ] || refuse 7 "the remote files are not at their digests"
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $NS/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed or its reply was lost; see submit.err. The job may exist: check squeue and sacct, and do not resubmit"
-  [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged ibucovf_ job refuses the next fence)"
+  [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw'. The job may exist: check squeue and sacct, log its id before any connect, and do not resubmit"
   jid=${BASH_REMATCH[1]}
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
