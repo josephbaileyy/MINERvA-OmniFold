@@ -111,6 +111,16 @@ KNOWN_PREEXISTING = {
     ("2d-unfolding/unfold_2d_omnifold_unbinned.py",
      "nd-unfolding/pet/run_gate2_target_validator.sh",
      "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e"),
+    # v1-provenance pin, deliberately not re-pinned for v2 (EAVAIL139 D2/(b)); re-pin only by that record's
+    # owner. (The director, 2026-11-30.) The PET P3F launcher's built-source guard keeps refusing a launch,
+    # because the event loop now writes v2's E_avail (139.57) and its marker. r10's config records the v1 MP-2
+    # dump script. Both shas equal the v1 bytes at V1_PROVENANCE_REV (test_eavail139_sites.py checks this).
+    ("MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
+     "nd-unfolding/pet/sbatch_p3f_pet_fullevent_evloop_array.sh",
+     "57792e42fe3f5a663016f94b91a5631fc50349135c92b35a08eaefcb85812be3"),
+    ("measurement-paper/phase1/mp2/mp2_s1_dump.py",
+     "docs/orchestration/state/measurement-scoping/r10/config.json",
+     "22129d9aebaa023a856bdb4eac268c240f23c3d3f72761b513b9178eabead28e"),
 }
 
 # Minimum EXPECTED_*_SHA guards the shell collector must still resolve to files in

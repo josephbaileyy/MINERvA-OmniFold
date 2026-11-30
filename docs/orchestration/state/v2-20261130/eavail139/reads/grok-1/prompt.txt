@@ -1,0 +1,19 @@
+You are an independent code reviewer. Read ONLY the files under ./inputs in this directory. Do not open any path outside it, do not search the web, and do not write anything. Report defects; do not fix them.
+
+WHAT THIS IS. A code package for "EAVAIL139": in the v2 analysis, truth E_avail's charged-pion constant changes from 135 MeV (the pi-zero mass, an inherited copy) to 139.57 MeV. The declaration is inputs/docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md; the reviewed code design is inputs/docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md (read its header for the director's rulings); the pricing record is inputs/docs/orchestration/ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md. The package's own changes are inputs/package.diff (against the main it merged); the full files are under inputs/. Context only (unchanged producers the patch tool must reproduce): nd-unfolding/s5p_input_dumps.py, nd-unfolding/sweep_bank_5d.py, nd-unfolding/s5c_dump_bkg.py, 2d-unfolding/unfold_2d_omnifold_unbinned.py, and inputs/legacy_unfold_nd_at_07c18aee0-parent.py (the signal collector as it stood before commit 07c18aee0, which wrote of_inputs_5d.npz).
+
+THE CLAIMED MECHANISM (check it, do not assume it):
+- Every existing event loop stored MC_eavail = sum(E - 135 MeV) over charged pions (plus other species) / 1000, and MC_npip = number of charged pions with E - 139.57 > 0. So MC_eavail - 0.00457 * MC_npip equals a 139.57 loop's value except for a pion with stored E <= 139.57 MeV.
+- D3: existing v1 dumps are PATCHED, not re-dumped: eavail139_patch.py re-reads each dump's source omnifile through a row reader that reproduces how that dump was made (legacy collector, current collector, sweep_bank_5d's dump loop, s5p_input_dumps' detector mode), requires bitwise equality of every reproduced column and truth histogram with the dump (C-NULL), and only then writes a copy in which only the truth E_avail column(s) and truth histograms change.
+- D2/D5: new event loops write a TNamed marker; an unmarked omnifile is a 135 loop only if its mtime is before 2026-11-30T00:00Z; strict only for v2 targets and the patch tool; default (135) runs keep v1 behaviour and bytes.
+- D4: unfold_nd and nn_dump_inputs get --eavail-pion-mass-mev (default 135); the collectors get eavail_pion=(loop, target).
+- Two hash pins on v1 files are left unedited and listed in verify_hash_bindings.KNOWN_PREEXISTING as v1-provenance pins; rdx/test_rdx.py now reads the v1 event-loop source by git blob.
+
+WHAT TO LOOK FOR, in priority order:
+1. Any way the v2 products could be WRONG yet pass: a shift applied twice or not at all, on the wrong column or rows, with the wrong sign or factor; a row reader that differs from its producer in a way C-NULL cannot catch; a sentinel or non-finite case mishandled; float32 rounding done differently from the producer.
+2. Any fail-OPEN path: a refusal that can be bypassed, a check that passes on empty input, an exception path that writes partial output, a v1 default that no longer gives v1 bytes, the mtime rule failing open.
+3. Product-path coverage: a reader of truth E_avail on the declared product path (declaration sec. 4, design sec. 0) that is not routed through the helper or classified in test_eavail139_sites.py's READERS.
+4. Test weakness: a test that would stay green under a plausible defect (name the defect), or a declared non-mutation that is not actually equivalent.
+5. Anything in the diff that changes behaviour outside EAVAIL139's scope.
+
+OUTPUT. A numbered list of findings, each with severity BLOCKER / MAJOR / MINOR / NIT, the file and line, the defect, and a concrete failure scenario. Then a short "checked and sound" list. Last line exactly: VERDICT: <n> BLOCKER, <n> MAJOR, <n> MINOR, <n> NIT
