@@ -7,7 +7,7 @@
 [4] Fig. 19 (fig:3dmodels, generators_vs_unfolded_band_central) pz: 16 points equal the histogram bit for bit (bins 0-15)
 [4] Fig. 19 (fig:3dmodels, generators_vs_unfolded_band_central) eavail: 6 points equal the histogram bit for bit (bins 0-5)
 [4] Fig. 6 (fig:modedecomp, mode_decomp_mec_eavail_central; data from mode_decomp_eavail_central) eavail: 6 points equal the histogram bit for bit (bins 0-5)
-[5] replay: minerva-omnifold-article-release-rc11.tar.gz b9b96d3937ff3558..., named by RC11-SHA256SUMS.txt; replaces replay/minerva-omnifold-article-release-rc10.tar.gz, replay/RC10-SHA256SUMS.txt
+[5] replay: minerva-omnifold-article-release-rc11.tar.gz 77b637843e16915d..., named by RC11-SHA256SUMS.txt; replaces replay/minerva-omnifold-article-release-rc10.tar.gz, replay/RC10-SHA256SUMS.txt
 [6] package-rc11.new: 31 rc10 files byte for byte, README.md replaced, removed ['replay/RC10-SHA256SUMS.txt', 'replay/minerva-omnifold-article-release-rc10.tar.gz'], added ['replay/RC11-SHA256SUMS.txt', 'replay/minerva-omnifold-article-release-rc11.tar.gz', 'result-products-3d-projections/dsigma_dEavail.csv', 'result-products-3d-projections/dsigma_dpT.csv', 'result-products-3d-projections/dsigma_dppar.csv', 'result-products-3d-projections/projections_3d.npz']
 {
  "p3_root_sha256": "c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63",
@@ -68,8 +68,8 @@
   }
  },
  "files": {
-  "replay/RC11-SHA256SUMS.txt": "b8bbc72892b99803270227beefb9182fdc10b58617a4fd6cb63f8aec26f244c6",
-  "replay/minerva-omnifold-article-release-rc11.tar.gz": "b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395",
+  "replay/RC11-SHA256SUMS.txt": "675fef2c4e6a8467e9ac96352d7ab4666b1181ba0014c532115badd00adf46f2",
+  "replay/minerva-omnifold-article-release-rc11.tar.gz": "77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e",
   "result-products-3d-projections/dsigma_dEavail.csv": "60e03e333fdeb01862ace44e0981efa2bc8bcaa5217a3735f1ac7fe157783a27",
   "result-products-3d-projections/dsigma_dpT.csv": "20a811d23c2f0065d3db1e9426b9621189b78ea93fde2affe98c2c1b1a1c0710",
   "result-products-3d-projections/dsigma_dppar.csv": "ef82a97b9a589f2de72d3395df8e8c7f86b04b43a103c479a4d124fca1b9a5a0",

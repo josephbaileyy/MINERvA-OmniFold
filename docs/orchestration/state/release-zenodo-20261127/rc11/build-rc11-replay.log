@@ -1,6 +1,6 @@
 [1] RC10 0ecf8122b824bdde...; build_rc.py 94497cb4ca4f2cb9... (git 9e116f55)
 [2] README.md replaced; 35 other files are RC10's bytes
 [3] SHA256SUMS differs from RC10's in the README.md line only
-[4] two builds byte-identical: b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395
+[4] two builds byte-identical: 77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e
 [5] read back: 47 members, metadata all RC10's, bytes RC10's except README.md and SHA256SUMS
-minerva-omnifold-article-release-rc11.tar.gz b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395 18217780 bytes
+minerva-omnifold-article-release-rc11.tar.gz 77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e 18218030 bytes

@@ -316,6 +316,7 @@ docs/orchestration/DECISION-20261125c-joseph-zenodo-weights-purity-out-deletions
 docs/orchestration/DECISION-20261126-joseph-evw5d-completeness-option-a-scratch-kept-sec3.md	tracked	LIVE	document		20261126	open		route-only	no
 docs/orchestration/DECISION-20261127-joseph-note-symbols-records-rename-orphans.md	tracked	LIVE	document		20261127	open		route-only	no
 docs/orchestration/DECISION-20261128-joseph-handwritten-notes-batch1.md	tracked	LIVE	document		20261128	open		route-only	no
+docs/orchestration/DECISION-20261130-joseph-eavail-139-for-v2.md	tracked	LIVE	document		20261130	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -23828,6 +23829,12 @@ docs/orchestration/state/ptmc-20261127/receipts/repilot-run/README.md	tracked	MA
 docs/orchestration/state/ptmc-20261127/receipts/repilot-run/dry-run/dry-retool.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-run/dry-run/ssh-args.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-run/dry-run/ssh-stdin-sha256.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/cert.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/end_utc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/iris-err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/iris-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/replicas-hold-20261130/rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/stat-d4/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/stat-d4/harness-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/stat-d4/harness.sh.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
@@ -23923,6 +23930,7 @@ docs/orchestration/state/release-zenodo-20261127/rc11/check-rc11-final-negctl.tx
 docs/orchestration/state/release-zenodo-20261127/rc11/check-rc11-final.log	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/check_rc11_final.py	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/rc11-597976ad-SHA256SUMS.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
+docs/orchestration/state/release-zenodo-20261127/rc11/rc11-9049fb4c-SHA256SUMS.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/verify-rc11-replay.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/verify_rc11_replay.sh	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/same-events/PLAN.md	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
