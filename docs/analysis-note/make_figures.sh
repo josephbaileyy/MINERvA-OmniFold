@@ -722,8 +722,11 @@ install_current_fig negweight_ratio_2d.pdf                   612376f80a1a2de2a11
 # width=\textwidth above the two panels. Every marker, step and ratio point is unchanged. Record:
 # note-fig2bars-20261129/README.md (tools/run_fig2.sh, tools/compose_fig2_r4.py, tools/checks_fig2.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/figs"
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pt.pdf (8d5a934f1a4c08da...), Fig. 2's labels without "published" (note-fig2labels-20261130)
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8f3c7445e7adcfb881c8dc4d8e69144f3e0c1d0eb164d058f81db5d85d07badd
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pz.pdf (89e0e56de465bb2d...), Fig. 2's labels without "published" (note-fig2labels-20261130)
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            bc2a3230b63b8e6f07ef81243fb2641a4321c7376e0f228268ab08113d16775a
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_legend.pdf (3147a8e996ff9946...), Fig. 2's labels without "published" (note-fig2labels-20261130)
 install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        81b874b65e3c98a8d710f0d01d64dc3d3e802e75c75133a4c3135b02faba37ce
 
 # 2026-11-30 (Joseph: Ref. [7] is no longer called "published", via rewrite-helper and the director): label-only redraws.
@@ -735,6 +738,16 @@ NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figpub-20261
 install_current_fig c2_corr_spectra.pdf                      071c9efa4ddb41e90f10250eef0593970f5f2a2d36f0f3f7cc492ec8d8451ac5
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     2695647ace4f2d18d92956906a402892d1ac8fd2dacc48a915a0e289d476489d
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     5ca16fdee4237a6b038e09554b1eacb81f1d7e1131759919d902950a3642ea90
+
+# 2026-11-30 (Fig. 2, fig:xsec; Joseph, via rewrite-helper and the director: Ref. [7] is no longer called
+# "published"): labels only. The legend strip reads "MINERvA (PRD 104, 092007)" and "Tune v1 (PRD 104, 092007)";
+# the ratio panels' y label reads "This work / MINERvA". Every drawing operation, marker and page is unchanged, and
+# the strip keeps its \textwidth page, 2 columns and font. Record: note-fig2labels-20261130/README.md
+# (tools/run_fig2labels.sh, tools/compose_fig2_r5.py, tools/checks_fig2labels.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2labels-20261130/figs"
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8d5a934f1a4c08da8675801d36a40170d75e5d26b082120c09923eb21da17b49
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            89e0e56de465bb2d160c2772677da9c28f9c870bd9f37c0782900223766a571c
+install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c3d04d58dec30062de9067500f9d7cfc3ed9f070cd1b1
 
 echo
 echo "== paper-only vector crops =="

@@ -1,0 +1,19 @@
+ok   A MEFHC_5iter_xsec_proj_pt: arm 0 equals the installed PDF (creation date masked)
+ok   A MEFHC_5iter_xsec_proj_pz: arm 0 equals the installed PDF (creation date masked)
+ok   A MEFHC_5iter_xsec_proj_legend: arm 0 equals the installed PDF (creation date masked)
+ok   B1 MEFHC_5iter_xsec_proj_pt: the page is unchanged, (228.77175, 199.656) pt
+ok   B2 MEFHC_5iter_xsec_proj_pt: the content stream without its text objects is byte-identical (12376 bytes)
+ok   B2 MEFHC_5iter_xsec_proj_pt: the 9 Form XObjects (markers) are byte-identical
+ok   B3 MEFHC_5iter_xsec_proj_pt: 18 text units, 1 differs; the words are arm 0's with 'published' -> 'MINERvA' (once)
+ok   B4 MEFHC_5iter_xsec_proj_pt: PNG 636x558; 1339 pixels differ, all in the label's column x 9-56 px (they span x 30-52)
+ok   B1 MEFHC_5iter_xsec_proj_pz: the page is unchanged, (228.349875, 200.5935) pt
+ok   B2 MEFHC_5iter_xsec_proj_pz: the content stream without its text objects is byte-identical (14722 bytes)
+ok   B2 MEFHC_5iter_xsec_proj_pz: the 9 Form XObjects (markers) are byte-identical
+ok   B3 MEFHC_5iter_xsec_proj_pz: 20 text units, 1 differs; the words are arm 0's with 'published' -> 'MINERvA' (once)
+ok   B4 MEFHC_5iter_xsec_proj_pz: PNG 633x559; 1328 pixels differ, all in the label's column x 6-54 px (they span x 29-50)
+ok   B5 r4.json (r4's markers, bars, controls and pages) is byte-identical in the two arms
+ok   C1 legend: page width 468 pt (\textwidth) in both; height 28.2870 -> 28.1295 pt
+ok   C2 legend: font 7.861156043987326 pt = arm 0's; 2 columns, frameless; labels ['This work (OmniFold)', 'MINERvA (PRD 104, 092007)', 'Tune v1 (OmniFold prior)', 'Tune v1 (PRD 104, 092007)']
+ok   C3 legend: the four new labels are its words, and 'published' is not
+ok   C3 legend: outside text, the same 92 operators in the same order; 0 Form XObjects, byte-identical
+CHECKS PASS (18 ok of 18)
