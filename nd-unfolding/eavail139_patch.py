@@ -82,6 +82,14 @@ def source_sha(z, name) -> str:
     return str(np.asarray(z["eavail139_source_sha256"]).item())
 
 
+def partial(p) -> Path:
+    """Where an output is built. It is renamed to its real path only when complete, so a failure (an exception,
+    or an OSError from a hard link on another device) never leaves a partial output at the path a caller reads
+    (Grok read 1, NIT 4)."""
+    p = Path(p)
+    return p.with_name(p.name + ".eavail139-partial")
+
+
 def refuse_existing(*paths) -> None:
     for p in paths:
         if Path(p).exists() or Path(p).is_symlink():
@@ -193,7 +201,7 @@ def patch_npz(a) -> dict:
     import unfold_2d_omnifold_unbinned as u2d
     import unfold_nd_omnifold_unbinned as und
     out, out_json = Path(a.out), Path(str(a.out) + ".eavail139.json")
-    refuse_existing(out, out_json)
+    refuse_existing(out, out_json, partial(out), partial(out_json))
     t0 = time.time()
     src_sha = sha256(a.dump)
     z = np.load(a.dump, allow_pickle=True)
@@ -237,15 +245,18 @@ def patch_npz(a) -> dict:
     arrays.update(MCgen=MCgen_v2, denom_nd=denom_v2, **{epm.DUMP_KEY: np.float64(V2)},
                   eavail139_source_sha256=np.array(src_sha))
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out, **arrays)
+    with open(partial(out), "xb") as fh:                 # a file object: np.savez adds no ".npz" to the name
+        np.savez_compressed(fh, **arrays)
     body = {"mode": "npz", "rows": a.rows, "full_phase_space": bool(a.full_phase_space),
             "source": str(a.dump), "source_sha256": src_sha, "omnifile": str(a.omnifile),
-            "omnifile_bytes": os.stat(a.omnifile).st_size, "out": str(out), "out_sha256": sha256(out),
+            "omnifile_bytes": os.stat(a.omnifile).st_size, "out": str(out), "out_sha256": sha256(partial(out)),
             "c_null": ["MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd"],
             "changed": ["MCgen[:, eavail]", "denom_nd"], "rows_signal": int(MCgen.shape[0]),
             "rows_truth_denom": int(td["pt"].size), "sentinel_signal": n_sent_sig, "sentinel_truth_denom": n_sent_td,
             "charged_pions_signal": int(np.sum(sig["npip"])), "seconds": round(time.time() - t0, 1)}
-    write_receipt(out_json, body)
+    write_receipt(partial(out_json), body)
+    os.rename(partial(out), out)
+    os.rename(partial(out_json), out_json)
     return body
 
 
@@ -254,7 +265,7 @@ def patch_detector(a) -> dict:
     import unfold_2d_omnifold_unbinned as u2d
     import unfold_nd_omnifold_unbinned as und
     src, out = Path(a.detector_dir), Path(a.out_dir)
-    refuse_existing(out)
+    refuse_existing(out, partial(out))
     t0 = time.time()
     rec = json.loads((src / "detector-dump.json").read_text())
     if rec.get("schema") != "s5p-detector-dump/1":
@@ -290,21 +301,23 @@ def patch_detector(a) -> dict:
         same(f"{tag}_denom_nd", np.asarray(dn_v1, np.float64), np.load(src / f"{tag}_denom_nd.npy"))
         dn_v2, _ = und.histnd([td["pt"], td["pz"]] + td_ex, td["extra_w"][k], edges)
         new[f"{tag}_denom_nd.npy"] = np.asarray(dn_v2, np.float64)
-    out.mkdir(parents=True)
+    work = partial(out)
+    work.mkdir(parents=True)
     written = {}
     for name in sorted(rec["files_sha256"]):
         if name in new:
-            np.save(out / name, new[name])
+            np.save(work / name, new[name])
         else:
-            os.link(src / name, out / name)          # unchanged weights: a hard link, no copy
-        written[name] = sha256(out / name)
+            os.link(src / name, work / name)         # unchanged weights: a hard link, no copy
+        written[name] = sha256(work / name)
     receipt = dict(rec, npz=str(a.npz_v2), npz_sha256=sha256(a.npz_v2), files_sha256=written,
                    eavail139={"source_dir": str(src), "source_receipt_sha256": sha256(src / "detector-dump.json"),
                               "changed": sorted(new), "linked": sorted(set(written) - set(new)),
                               epm.DUMP_KEY: V2, "sentinel_truth_denom": n_sent,
                               "seconds": round(time.time() - t0, 1)})
-    (out / "detector-dump.json").write_text(json.dumps(receipt, indent=1) + "\n")
-    write_receipt(out / "detector-dump.json.eavail139.json", {"mode": "detector", **receipt["eavail139"]})
+    (work / "detector-dump.json").write_text(json.dumps(receipt, indent=1) + "\n")
+    write_receipt(work / "detector-dump.json.eavail139.json", {"mode": "detector", **receipt["eavail139"]})
+    os.rename(work, out)
     return receipt["eavail139"]
 
 
@@ -375,7 +388,7 @@ def patch_bank(a) -> dict:
     import unfold_2d_omnifold_unbinned as u2d
     import unfold_nd_omnifold_unbinned as und
     src, out = Path(a.bankdir), Path(a.out_dir)
-    refuse_existing(out)
+    refuse_existing(out, partial(out))
     t0 = time.time()
     cv_path = src / "cv.npz"
     cv_sha = sha256(cv_path)
@@ -405,20 +418,22 @@ def patch_bank(a) -> dict:
     for p in sorted(src.iterdir()):
         if p.name != "cv.npz" and (not p.is_file() or p.is_symlink()):
             raise PatchRefused(f"{p}: the bank holds only regular files")
-    out.mkdir(parents=True)
-    np.savez(out / "cv.npz", **arrays)
+    work = partial(out)
+    work.mkdir(parents=True)
+    np.savez(work / "cv.npz", **arrays)
     for p in sorted(src.iterdir()):
         if p.name == "cv.npz":
             continue
-        os.link(p, out / p.name)                     # unchanged universe weights: a hard link, no copy
+        os.link(p, work / p.name)                    # unchanged universe weights: a hard link, no copy
         linked.append(p.name)
     body = {"mode": "bank", "source_dir": str(src), "source_cv_sha256": cv_sha, "omnifile": str(a.omnifile),
-            "out_dir": str(out), "cv_sha256": sha256(out / "cv.npz"), "linked": len(linked),
+            "out_dir": str(out), "cv_sha256": sha256(work / "cv.npz"), "linked": len(linked),
             "c_null": ["MCgen", "MCreco", "pass_reco", "pass_truth", "td_pt", "td_pz", "td_ea", "td_q3", "td_w"],
             "changed": ["cv.npz MCgen[:, 2]", "cv.npz td_ea"], "rows_signal": int(MCgen.shape[0]),
             "rows_truth_denom": int(r["d_ea64"].size), "sentinel_signal": n_sent_sig,
             "sentinel_truth_denom": n_sent_td, "seconds": round(time.time() - t0, 1)}
-    write_receipt(out / "cv.npz.eavail139.json", body)
+    write_receipt(work / "cv.npz.eavail139.json", body)
+    os.rename(work, out)
     return body
 
 
@@ -500,6 +515,10 @@ def main(argv=None) -> int:
                 "check": check}[a.mode](a)
     except (PatchRefused, epm.EavailMassError) as e:
         print(f"[REFUSED] {e}", file=sys.stderr)
+        return 3
+    except OSError as e:
+        print(f"[REFUSED] I/O error; nothing is at the output path (anything written is under its "
+              f"*.eavail139-partial name): {e}", file=sys.stderr)
         return 3
     print(json.dumps(body, sort_keys=True))
     return 0

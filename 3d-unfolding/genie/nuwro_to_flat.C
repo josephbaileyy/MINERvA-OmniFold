@@ -6,7 +6,7 @@
 // Output tree 'nuwro_obs' (per event): cc/I, pt/D, pz/D, eavail/D, W/D (GeV),
 // weight/D (cm^2, = flux-averaged total CC xsec per nucleon, constant).
 // Also a TParameter<double> nTotal (events processed). Truth Eavail replicates
-// CVUniverse::GetEAvailableTrue(): gamma +E; pi+- +E-0.135; pi0 +E; p +E-0.93827.
+// CVUniverse::GetEAvailableTrue(): gamma +E; pi+- +E-0.13957 (v2, EAVAIL139; v1 0.135); pi0 +E; p +E-0.93827.
 // W replicates CVUniverse::GetTrueExperimentersW():
 //   Q2 = 4 Enu Emu sin^2(theta_mu/2);  W = sqrt(M^2 + 2(Enu-Emu)M - Q2), M=M_n.
 #include "event1.h"

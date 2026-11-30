@@ -243,7 +243,7 @@ class TestPatch(unittest.TestCase):
         tmp = self.tmp / "sent"
         tmp.mkdir()
         npi = [self.stub.npip(fs) for fs in self.stub.final_states(320, np.random.default_rng(7))]
-        e = next(i for i, n in enumerate(npi) if n > 0 and i not in (3, 11) and i % 17 and (i - 5) % 23)
+        e = next(i for i, n in enumerate(npi) if n > 0 and i not in (3, 7, 11, 13) and i % 17 and (i - 5) % 23)
         shutil.rmtree(tmp); tmp.mkdir()
         p = make_pair(tmp, "--sentinel", str(e))
         os.utime(p["v1"], (OLD, OLD))
@@ -333,6 +333,25 @@ class TestPatch(unittest.TestCase):
             np.savez(bad / "cv.npz", **z)
             self.assertRefused(self.patch("bank", "--bankdir", bad, "--omnifile", self.p["v1"],
                                           "--out-dir", self.tmp / f"bank_badout_{key}"), f"C-NULL cv {key}")
+
+    def test_an_io_error_leaves_nothing_at_the_output_path(self):
+        """Grok read 1, NIT 4: a hard link that fails (e.g. across devices) after C-NULL must refuse with rc 3
+        and leave the output path absent; the partial build stays under its *.eavail139-partial name."""
+        vl = self.tmp / "vlist_io.txt"
+        vl.write_text("".join(f"{b}:{i}\n" for b, i in self.stub.UNIVERSES))
+        run(ND / "sweep_bank_5d.py", "--dump", "--omnifile", self.p["v1"], "--mcfile", self.p["mc"],
+            "--bankdir", self.tmp / "bank_io", "--vlist", vl)
+        out = self.tmp / "bank_io_out"
+        code = ("import os, sys; sys.path[:0] = [sys.argv[1]]; import eavail139_patch as ep\n"
+                "def boom(*a, **k): raise OSError(18, 'Invalid cross-device link')\n"
+                "os.link = boom\n"
+                "sys.exit(ep.main(['bank', '--bankdir', sys.argv[2], '--omnifile', sys.argv[3], '--out-dir', sys.argv[4]]))")
+        r = run("-c", code, ND, self.tmp / "bank_io", self.p["v1"], out, ok=False)
+        self.assertRefused(r, "I/O error")
+        self.assertFalse(out.exists())
+        self.assertTrue((self.tmp / "bank_io_out.eavail139-partial").is_dir())
+        r2 = self.patch("bank", "--bankdir", self.tmp / "bank_io", "--omnifile", self.p["v1"], "--out-dir", out)
+        self.assertRefused(r2, "refusing to overwrite")     # a leftover partial is looked at, not overwritten
 
     # ---------------------------------------------------------------------------------- C-SIZE, check
     def test_check_mode_is_the_D5_preflight(self):

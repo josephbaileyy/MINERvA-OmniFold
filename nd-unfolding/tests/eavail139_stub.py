@@ -72,6 +72,10 @@ def make_pair(tmp, seed=7, n_sig=320, nan_q3=(3, 11), npip_branch=True, sentinel
     passed = rng.random(n_sig) < 0.7
     wt = rng.uniform(0.5, 1.5, n_sig)
     wr = wt * rng.uniform(0.9, 1.1, n_sig)
+    # Rows every producer's weight gate drops (finite and 0 <= w < 1e4), so a reader without the gate fails C-NULL
+    # (Grok read 1, MINOR 2).
+    wt[7] = 2.0e4
+    wr[13] = float("nan")
     sim_pt = pt * rng.uniform(0.9, 1.1, n_sig)
     sim_pz = pz * rng.uniform(0.95, 1.05, n_sig)
     sim_ea = rng.uniform(0.0, 2.0, n_sig)
@@ -172,6 +176,9 @@ def legacy_dump(omnifile, out, mcfile):
         tru = u2d.in_truth_phase_space(a_pt, a_pz, pt_lo, pt_hi, pz_lo, pz_hi)
         rec = (math.isfinite(b_pt) and math.isfinite(b_pz) and pt_lo <= b_pt <= pt_hi and pz_lo <= b_pz <= pz_hi)
         if not (tru or (passed and rec)):
+            continue
+        wt_, wr_ = t.w_truth, t.w_reco                  # the pre-07c18aee0 weight gate
+        if not (math.isfinite(wt_) and math.isfinite(wr_) and 0 <= wt_ < 1e4 and 0 <= wr_ < 1e4):
             continue
         ok = passed and rec
         gen.append([s(a_pt), s(a_pz), s(t.MC_eavail), s(t.MC_q3), s(t.MC_W)])

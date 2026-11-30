@@ -3,8 +3,10 @@
 C-SITES: the seven sites of #622 sec. 1 carry the charged-pion mass, the event loop's marker literal equals site
 1's constant, and no charged-pion 135 / 0.135 remains on a site or a follower.
 
-C-READERS: every tracked file that binds the ``MC_eavail`` branch or reads ``EXTRA_AXES["eavail"]["truth"]`` is
-classified below. A file that is not classified, or a classification whose file no longer reads the branch,
+C-READERS: every tracked file that can read truth E_avail is classified below. A file counts if it names the
+``MC_eavail`` branch, calls the truth collectors (``collect_signal_nd`` / ``collect_truth_denom_nd``), or uses the
+axis registry (``EXTRA_AXES[...]``) and subscripts ``["truth"]`` (Grok read 1, MINOR 1: s5p_input_dumps reached
+truth E_avail through the collectors and was missed). A file that is not classified, or a classification whose file no longer reads the branch,
 fails. A ``routed`` file must import eavail_pion_mass.
 """
 import re
@@ -20,9 +22,9 @@ import eavail_pion_mass as epm  # noqa: E402
 SITES = {   # path: (the line that must be present, the v1 text that must be gone)
     "MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h":
         (r"^\s*double mass_pion = 139\.57;", r"mass_pion = 135\b"),
-    "3d-unfolding/genie/genie_to_xsec3d.py": (r"^MASS_PI_PM = 0\.13957\b", r"^MASS_PI_PM = 0\.135\b"),
+    "3d-unfolding/genie/genie_to_xsec3d.py": (r"^MASS_PI_PM = 0\.13957\b", r"^MASS_PI_PM = 0\.135\b|E-0\.135;"),
     "3d-unfolding/genie/nuwro_to_flat_5d.C": (r"const double MPI = 0\.13957,", r"MPI = 0\.135,"),
-    "3d-unfolding/genie/nuwro_to_flat.C": (r"const double MPI = 0\.13957,", r"MPI = 0\.135,"),
+    "3d-unfolding/genie/nuwro_to_flat.C": (r"const double MPI = 0\.13957,", r"MPI = 0\.135,|E-0\.135;"),
     "3d-unfolding/genie/gibuu_to_xsec3d.py": (r"^MASS_PI, MASS_P = 0\.13957, 0\.93827", r"^MASS_PI, MASS_P = 0\.135"),
     "3d-unfolding/genie/gibuu_to_xsec_eavailW.py":
         (r"^MASS_PI, MASS_P, M_NUCLEON, M_MU = 0\.13957,", r"^MASS_PI, MASS_P, M_NUCLEON, M_MU = 0\.135,"),
@@ -73,6 +75,15 @@ READERS = {
     "nd-unfolding/q3_excess_projection.py": (OFF, "a 4D diagnostic projection; not in #622's product table"),
     "nd-unfolding/q3_vs_ascencio_metrics.py": (OFF, "a 4D diagnostic comparison; not in #622's product table"),
     "nd-unfolding/sweep_bank.py": (OFF, "the 4D (q3) bank; not in #622's product table"),
+    "nd-unfolding/nn_dump_inputs.py": ("routed", "A1's dumper; --eavail-pion-mass-mev into the collectors (D4)"),
+    "nd-unfolding/s5p_input_dumps.py":
+        ("patched-not-rerun", "the v1 detector and lateral dumper (A3, A4, A8). v2's come from eavail139_patch.py "
+                              "detector and npz, and a re-dump records no key, so D5's preflight refuses it"),
+    "nd-unfolding/rdx/rdx_dump.py": (OFF, "RDX's dump (s5p_input_dumps lateral plus a sidecar); not in #622's table"),
+    "nd-unfolding/rdx/rdx_probe_walk.py": (OFF, "RDX's login timing probe; not a product"),
+    "nd-unfolding/unified_throw.py": (OFF, "the prepub unified-throw cross-check (item 1); not in #622's table"),
+    "nd-unfolding/compare_unified_throw.py": (OFF, "the unified-throw vs block-sum cross-check; not in #622's table"),
+    "nd-unfolding/excess_eavail_W.py": (OFF, "the high-E_avail excess localization study; not in #622's table"),
     "nd-unfolding/eavail139_mutation.py":
         (OFF, "the mutation runner; the string appears only in its S_NEW_READER mutant, which edits a copy"),
 }
@@ -86,12 +97,14 @@ def tracked(*patterns):
 
 def readers():
     out = set()
-    pat = re.compile(r"MC_eavail|EXTRA_AXES\[[\"']eavail[\"']\]\[[\"']truth[\"']\]")
+    lit = re.compile(r"MC_eavail|collect_(signal|truth_denom)_nd\(")
+    reg, sub = re.compile(r"EXTRA_AXES\["), re.compile(r"\[[\"']truth[\"']\]")
     for p in tracked("*.py", "*.C", "*.cxx", "*.cpp", "*.cc", "*.h", "*.sh"):
         if p.startswith("docs/") or "/tests/" in p or "/test/" in p or Path(p).name.startswith("test_"):
             continue
         f = REPO / p
-        if f.is_file() and pat.search(f.read_text(errors="replace")):
+        t = f.read_text(errors="replace") if f.is_file() else ""
+        if lit.search(t) or (reg.search(t) and sub.search(t)):
             out.add(p)
     return out
 

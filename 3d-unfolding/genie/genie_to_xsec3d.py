@@ -6,7 +6,7 @@ Pipeline (generator-agnostic via gst_reader.READERS):
   1. read CC events; muon (pT, p||) from the final lepton (neutrino is +z in
      gevgen, so these are already beam-frame -- no tilt rotation);
   2. truth Eavail replicating CVUniverse::GetEAvailableTrue()
-     (gamma: +E; pi+-: +E-0.135; pi0: +E; proton: +E-0.93827 GeV);
+     (gamma: +E; pi+-: +E-0.13957 (v2, EAVAIL139; v1 used 0.135); pi0: +E; proton: +E-0.93827 GeV);
   3. apply the truth phase space (theta_mu<20, pT<4.5, 1.5<p||<60) and bin onto
      PT/PZ/EAVAIL_EDGES;
   4. normalise to d^3 sigma per nucleon:

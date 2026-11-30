@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EAVAIL139 mutation campaign. Each mutant is one exact edit to one file, run against the tests named for it, and
+"""EAVAIL139 mutation campaign (run 3 adds six mutants for Grok read 1's fixes). Each mutant is one exact edit to one file, run against the tests named for it, and
 is killed if any of those tests fails.
 
 It runs in a dedicated, clean, detached worktree WORK (never the development checkout):
@@ -93,6 +93,20 @@ MUTANTS = [
     ("P_SIZE_NO_TOLERANCE", PT, "    if not np.all(np.abs(dev) <= SIZE_TOL_PCT):", "    if False:", [P]),
     ("P_SIZE_NO_TOTAL", PT, "    if not np.isclose(m1.sum(), m2.sum(), rtol=1e-12, atol=0.0):", "    if False:", [P]),
     ("P_CHECK_NOOP", PT, "        epm.require_dump_mass(z, target, str(p))", "        pass", [P]),
+    # ---- Grok read 1's fixes (MINOR 1, MINOR 2, NIT 3, NIT 4)
+    ("P_LEGACY_NO_WEIGHT_GATE", PT,
+     "            continue\n        wt *= pot_scale; wr *= pot_scale\n        tru_ok = u2d.in_truth_phase_space(a_pt, a_pz",
+     "            pass\n        wt *= pot_scale; wr *= pot_scale\n        tru_ok = u2d.in_truth_phase_space(a_pt, a_pz", [P]),
+    ("P_BANK_NO_WEIGHT_GATE", PT,
+     "            continue\n        tru = u2d.in_truth_phase_space(a_pt, a_pz, pt_lo, pt_hi, pz_lo, pz_hi)\n        rec = (",
+     "            pass\n        tru = u2d.in_truth_phase_space(a_pt, a_pz, pt_lo, pt_hi, pz_lo, pz_hi)\n        rec = (", [P]),
+    ("P_BANK_BUILDS_IN_PLACE", PT, "    work = partial(out)\n    work.mkdir(parents=True)\n    np.savez(",
+     "    work = out\n    work.mkdir(parents=True)\n    np.savez(", [P]),
+    ("P_OSERROR_UNCAUGHT", PT, "    except OSError as e:", "    except ZeroDivisionError as e:", [P]),
+    ("S_DOCSTRING_REVERT", "3d-unfolding/genie/genie_to_xsec3d.py", "pi+-: +E-0.13957 (v2, EAVAIL139; v1 used 0.135);",
+     "pi+-: +E-0.135;", [S]),
+    ("S_READERS_NARROW", S, '    lit = re.compile(r"MC_eavail|collect_(signal|truth_denom)_nd\\(")',
+     '    lit = re.compile(r"MC_eavail")', [S]),
     # ---- C-SITES, C-READERS and the v1-provenance pins
     ("S_MARKER_LITERAL", "MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
      'new TNamed("eavail_mass_pion_MeV", "139.57")', 'new TNamed("eavail_mass_pion_MeV", "135")', [S]),
