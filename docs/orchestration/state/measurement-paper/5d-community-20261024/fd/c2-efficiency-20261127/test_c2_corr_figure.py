@@ -39,7 +39,7 @@ class Figure(unittest.TestCase):
     def test_legend_strings_are_the_directors(self):
         self.assertEqual([s[1] for s in m.SERIES], ["IBU, ten iterations (same bootstrap draws)",
                                                     "OmniFold (statistical covariance)",
-                                                    "MINERvA published statistical covariance"])
+                                                    "MINERvA statistical covariance"])
         self.assertNotIn("StatOnly", " ".join(s[1] for s in m.SERIES))
 
     def test_note_series_identities(self):

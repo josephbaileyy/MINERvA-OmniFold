@@ -107,7 +107,8 @@ def restyle(fig, stem):
     pick = dict(zip(lab, h))
     order = [t.get_text() for t in old.get_texts()]
     back = {ct.PRIOR_NEW: ct.TUNE}
-    names = {ct.PRIOR_NEW: "MINERvA Tune v1 prior"}
+    names = {ct.PRIOR_NEW: "MINERvA Tune v1 prior",
+             ct.PUB: "MINERvA (PRD 104, 092007)"}   # legend text only; ct.PUB still keys the artists (Joseph, 2026-11-30)
     kwl = {"loc": old._loc, "frameon": False, "ncol": old._ncols, **ct.palette_lib._anchor(old),
            "fontsize": old._fontsize}
     old.remove()

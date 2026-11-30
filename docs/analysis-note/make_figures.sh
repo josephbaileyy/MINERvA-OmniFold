@@ -675,6 +675,7 @@ install_current_fig migration_resolution.pdf              728d8cd70513a197fb0e80
 # (tools/run_labels.sh, tools/checks_labels.py, runs/CHECKS.txt). fd_g_fig_modes.pdf is not here (its own job).
 # c2_corr_spectra.pdf had no install line before (committed straight to figures/); it has one now.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/figs"
+# layered (2026-11-30): overridden later in this run by install_current_fig c2_corr_spectra.pdf (071c9efa4ddb41e9...), the legend without "published" (note-figpub-20261130)
 install_current_fig c2_corr_spectra.pdf                      c2320c58a74fac5df59bf2dba12d179e78c0541db446fe71047ebe7d1e0a3de7
 install_current_fig control_corner.pdf                       8cf766e689be2bfdaf157286947bc47d39896c9d3686c4bdc969bf233cfcad9d
 install_current_fig control_plots.pdf                        2f90b1a23b5426097223f730848c7adc6e3a65e2e2fbf2ca4728580d59ec1bb9
@@ -685,7 +686,9 @@ install_current_fig gbdt_bias_spread.pdf                     51505aad4ffb3f940ff
 install_current_fig gbdt_prior_response.pdf                  1c90e037035053e0dcaf12ff605d49898276f8a6a3231c485bda5a83af86432b
 install_current_fig generators_vs_unfolded_band_central.pdf  9f1f32cf6340875e189d55ac0927628ded5713b673a42783127436b6ab36679e
 install_current_fig MEFHC_5iter_pull_full.pdf                d8ad96d2621d8a3334f8f4f01568914200ba4cf739e2b3b088908ce9bc0fb623
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (2695647ace4f2d18...), the legend without "published" (note-figpub-20261130)
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     f2cba70af0f884db82c63561f066ff446449722c6b66de869eac814663329341
+# layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (5ca16fdee4237a6b...), the legend without "published" (note-figpub-20261130)
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     df8c59e9a22014fae02724d9cadaeb92e47c81e004a7186ed391b0139ee8cf19
 install_current_fig migration_resolution.pdf                 63d7073a377e6e583f94885193f8c98e34f41cb46d3d091a6e0625a40b4bf205
 install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e
@@ -722,6 +725,16 @@ NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-202
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8f3c7445e7adcfb881c8dc4d8e69144f3e0c1d0eb164d058f81db5d85d07badd
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            bc2a3230b63b8e6f07ef81243fb2641a4321c7376e0f228268ab08113d16775a
 install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        81b874b65e3c98a8d710f0d01d64dc3d3e802e75c75133a4c3135b02faba37ce
+
+# 2026-11-30 (Joseph: Ref. [7] is no longer called "published", via rewrite-helper and the director): label-only redraws.
+# Fig. 4's legend reads "MINERvA statistical covariance"; Figs. 16 and 17's read "MINERvA (PRD 104, 092007)". Each file
+# is its installed recipe re-run from this tree; arm 0 (origin/main) reproduced the three files installed above, and every
+# drawn array is equal between the arms. Record: note-figpub-20261130/README.md (tools/run_pub.sh, tools/checks_pub.py,
+# runs/CHECKS-run3-600a5212-PASS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-figpub-20261130/figs"
+install_current_fig c2_corr_spectra.pdf                      071c9efa4ddb41e90f10250eef0593970f5f2a2d36f0f3f7cc492ec8d8451ac5
+install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     2695647ace4f2d18d92956906a402892d1ac8fd2dacc48a915a0e289d476489d
+install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     5ca16fdee4237a6b038e09554b1eacb81f1d7e1131759919d902950a3642ea90
 
 echo
 echo "== paper-only vector crops =="
