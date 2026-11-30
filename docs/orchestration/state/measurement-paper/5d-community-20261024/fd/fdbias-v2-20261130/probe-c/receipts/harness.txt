@@ -1,0 +1,52 @@
+utc 2026-11-30T20:29:13Z cfg-remote e962ca3b7f2df9aa41ab456dc87dc1d7c521a692489c8f34ea70d7dfa869d61c connect-cfg 5fdb21b920959116be635299c836f201663d345e1ba1067758353491c223ac64 nuwro-scisoft e59fc45ef011c26b2aafff1e6d4a8be403eea6e602ef11c7519e50f37e6c418e
+== C1 connect: wrong GO sha
+REFUSED: GO sha deadbeef != cfg-remote.sh e962ca3b7f2df9aa41ab456dc87dc1d7c521a692489c8f34ea70d7dfa869d61c
+rc=3 out=no ssh=no
+== C2 connect: out exists
+REFUSED: H/c2 exists
+rc=3 ssh=no
+== C3 connect: changed remote copy, GO naming it
+REFUSED: BOUND e962ca3b7f2df9aa41ab456dc87dc1d7c521a692489c8f34ea70d7dfa869d61c != cfg-remote.sh bff6af463b11bcf4e95f44c8315da1503126ea5749d93057185d08e7dc09dc60
+rc=3 ssh=no
+== C4 connect: good
+CFG-EXIT ssh-rc=0 out=H/c4
+rc=0
+ARGV -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov bash -s
+stdin == cfg-remote.sh
+5
+== C5 cfg-remote.sh locally (stub timeout/getfattr; no /cvmfs on the Mac)
+bash rc=0
+labels 14 rc-lines 14
+== N1 nuwro: wrong GO sha
+REFUSED: GO sha 00 != this file e59fc45ef011c26b2aafff1e6d4a8be403eea6e602ef11c7519e50f37e6c418e
+rc=3 curl=no
+== N2 nuwro: out exists
+REFUSED: H/n2 exists
+rc=3 curl=no
+== N3 nuwro: good (prof picked; only params*.txt extracted)
+NUWRO-SCISOFT-EXIT fails=0 out=H/n3
+rc=0
+v17_01 index 200
+v17_01 pick nuwro-17.01-sl7-x86_64-e20-prof.tar.bz2
+v17_01 download 200 bytes 866
+v17_01 selected 2 params file(s)
+v21_09_1 index 200
+v21_09_1 pick nuwro-21.09.1-sl7-x86_64-e20-prof.tar.bz2
+v21_09_1 download 200 bytes 870
+v21_09_1 selected 2 params file(s)
+v17_01 extracted: ./nuwro/data/params_all.txt ./nuwro/data/params.txt 
+v21_09_1 extracted: ./nuwro/data/params_all.txt ./nuwro/data/params.txt 
+== N4 nuwro: a planted ../ params member
+NUWRO-SCISOFT-EXIT fails=1 out=H/n4
+v17_01 index 200
+v17_01 pick nuwro-17.01-sl7-x86_64-e20-prof.tar.bz2
+v17_01 download 200 bytes 904
+v17_01 REFUSED: a selected member has an absolute path or ..
+evil extracted anywhere: 0
+== N5 nuwro: no tarball matches the rule
+NUWRO-SCISOFT-EXIT fails=1 out=H/n5
+v17_01 index 200
+v17_01 no tarball matched the rule
+downloads with the 1.5 GB cap: 5
+curl calls with --proto =https: 11
+curl calls in all:       11
