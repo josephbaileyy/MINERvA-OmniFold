@@ -1,0 +1,2 @@
+nuwro-17.01-slf6-x86_64-e10-debug.tar.bz2
+nuwro-17.01-slf6-x86_64-e10-prof.tar.bz2

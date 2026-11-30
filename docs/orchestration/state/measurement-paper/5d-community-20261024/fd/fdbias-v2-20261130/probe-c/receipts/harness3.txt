@@ -1,0 +1,21 @@
+utc 2026-11-30T21:31:17Z nuwro-defaults cb81b0e23abae5f08744f74d418a9ee9495ad2d0881d1b63906c0d8f1e8c092a
+== D1 wrong GO sha
+REFUSED: GO sha 00 != this file cb81b0e23abae5f08744f74d418a9ee9495ad2d0881d1b63906c0d8f1e8c092a
+rc=3 curl=no
+== D2 output exists
+REFUSED: H/d2 exists
+rc=3 curl=no
+== D3 the real pins against fake tarballs (not run 1's)
+NUWRO-DEFAULTS-EXIT fails=2 out=H/d3
+v17_01 REFUSED: not run 1's tarball (pin 9e56611524b6e4a253b32ce5e0b4e870fb82ea24d27564b9d9ad375f6e166eb8)
+v21_09_1 REFUSED: not run 1's tarball (pin bbbd4403a0d06d2239e508662ec3b0f9efc9bd75e1eabf0397004ed9ceee67f7)
+extracted files: 0
+== D4 test copy pinned to the fake tarballs
+NUWRO-DEFAULTS-EXIT fails=0 out=H/d4
+v17_01 download 200 sha256 <fake>
+v17_01 extracted 3 file(s)
+v21_09_1 download 200 sha256 <fake>
+v21_09_1 extracted 3 file(s)
+v17_01: src/params_all.h src/params.h src/params.xml 
+v21_09_1: src/params_all.h src/params.h src/params.xml 
+curl calls with --proto =https and the 1.5 GB cap: 4 of 4
