@@ -728,6 +728,19 @@ class Provenance(unittest.TestCase):
 
 
 SRC = ROOT / "MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp"
+# EAVAIL139 (2026-11-30): the tracked event loop is v2's (it writes the eavail_mass_pion_MeV marker), so it no
+# longer equals s0's pin. The patch applies to the source s0 built, which is read here by its git blob (the v1
+# bytes, also EXPECTED_SOURCE_BLOB in nd-unfolding/pet/sbatch_p3f_pet_fullevent_evloop_array.sh).
+SRC_V1_BLOB = "b7e1edbce21545f1f824fe706047bd0f943a60ea"
+
+
+def src_v1_bytes() -> bytes:
+    return subprocess.run(["git", "-C", str(ROOT), "cat-file", "blob", SRC_V1_BLOB], capture_output=True,
+                          check=True).stdout
+
+
+def src_v1_text() -> str:
+    return src_v1_bytes().decode()
 PATCH = HERE / "runEventLoopOmniFold-truthx.patch"
 GATES = ("dumpTruthx", "haveTruthx", 'getenv("MNV101_DUMP_TRUTHX") != nullptr && getenv("MNV101_DUMP_POINTCLOUD")')
 ALLOWED = [re.compile(x) for x in (
@@ -788,17 +801,17 @@ def ungated_added_lines(orig: str, new: str) -> list[str]:
 
 class Patch(unittest.TestCase):
     def test_the_tracked_source_is_s0s_pin_and_the_patch_applies_to_it(self):
-        self.assertEqual(sha(SRC), PV.PINS["runEventLoopOmniFold.cpp"])
-        new = patched_text(SRC.read_text(), PATCH.read_text())
+        self.assertEqual(hashlib.sha256(src_v1_bytes()).hexdigest(), PV.PINS["runEventLoopOmniFold.cpp"])
+        new = patched_text(src_v1_text(), PATCH.read_text())
         for b in RC.C1_BRANCHES:  # two trees' Branch, the bind, explicitNames (+ the GetBranch probe for enu)
             self.assertEqual(new.count(f'"{b}"'), 5 if b == "truthx_enu" else 4, b)
 
     def test_every_added_line_is_gated_or_a_declared_declaration(self):
-        orig = SRC.read_text()
+        orig = src_v1_text()
         self.assertEqual(ungated_added_lines(orig, patched_text(orig, PATCH.read_text())), [])
 
     def test_an_ungated_fill_is_caught(self):
-        orig = SRC.read_text()
+        orig = src_v1_text()
         new = patched_text(orig, PATCH.read_text())
         bad = new.replace("    if(dumpTruthx)\n    {\n      rdx_enu = truthCV->GetEnuTrue();",
                           "    rdx_enu = truthCV->GetEnuTrue();\n    if(dumpTruthx)\n    {", 1)
@@ -806,7 +819,7 @@ class Patch(unittest.TestCase):
         self.assertTrue(ungated_added_lines(orig, bad))
 
     def test_the_patch_fills_denom_reco_and_miss_rows_and_refuses_both_gates(self):
-        new = patched_text(SRC.read_text(), PATCH.read_text())
+        new = patched_text(src_v1_text(), PATCH.read_text())
         for stmt in ("rdx_enu = truthCV->GetEnuTrue();", "rdx_enu = recoCV->GetEnuTrue();",
                      "rdx_kep = RdxLeadingProtonKE(truthCV);", "rdx_kep = RdxLeadingProtonKE(recoCV);",
                      "tde.rdx_enu = rdx_enu; tde.rdx_vtx_x = rdx_vtx_x; tde.rdx_vtx_y = rdx_vtx_y;",

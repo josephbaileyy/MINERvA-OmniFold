@@ -76,6 +76,7 @@ for p in (_2D, _ND):
     if p not in sys.path:
         sys.path.insert(0, p)
 import unfold_2d_omnifold_unbinned as u2d  # noqa: E402
+import eavail_pion_mass as epm  # noqa: E402
 import flux_universe as fluxu  # noqa: E402
 from xsec_nd import (  # noqa: E402
     extract_cross_section_nd, project_marginal, project_axis, total_xsec,
@@ -249,6 +250,48 @@ def _addr_weight(t, name, a):
     return a
 
 
+def _addr_int(t, name):
+    """`_addr` for an int branch (`MC_npip`), FAILING CLOSED on absence or a type mismatch."""
+    if not t.GetBranch(name):
+        raise RuntimeError(
+            f"[FAIL] int branch '{name}' missing from TTree '{t.GetName()}'; refusing a silent column "
+            "of zeros. Re-run the event loop.")
+    a = array("i", [0])
+    rc = t.SetBranchAddress(name, a)
+    if rc is not None and int(rc) < 0:
+        raise RuntimeError(
+            f"[FAIL] SetBranchAddress('{name}') on '{t.GetName()}' returned {int(rc)} "
+            "(negative = missing/type-mismatched branch).")
+    return a
+
+
+def _eavail_index(extras, eavail_pion):
+    """Index of the eavail axis when a charged-pion shift is requested (EAVAIL139 D4); None otherwise."""
+    if eavail_pion is None:
+        return None
+    loop, target = eavail_pion
+    epm.per_pion_shift_gev(loop, target)          # validates the pair; refuses an un-shift
+    names = [ax.get("name") for ax in extras]
+    if names.count("eavail") != 1:
+        raise ValueError(f"eavail_pion needs exactly one eavail axis; axes are {names}")
+    k = names.index("eavail")
+    if extras[k]["truth"] != EXTRA_AXES["eavail"]["truth"]:
+        raise ValueError(f"eavail_pion expects the truth branch {EXTRA_AXES['eavail']['truth']!r}, "
+                         f"not {extras[k]['truth']!r}")
+    return k
+
+
+def _apply_eavail_pion(out, key, k, raw, npip, eavail_pion):
+    """Replace extras[k] with the shifted truth E_avail; keep the raw column and MC_npip beside it."""
+    loop, target = eavail_pion
+    shifted, n_sent = epm.shift_eavail_gev(raw, npip, loop, target)
+    out[key][k] = shifted
+    out["eavail_raw"] = np.asarray(raw, dtype=np.float64)
+    out["npip"] = np.asarray(npip, dtype=np.int64)
+    out["eavail_n_sentinel"] = n_sent
+    out[epm.DUMP_KEY] = float(target)
+
+
 def _axis_universe_branch(axis_name, suffix, ctx):
     """Per-axis shifted-branch name for a lateral universe, matching the C++
     schema (runEventLoopOmniFold.cpp BuildUniverseBranchTable q3BranchName):
@@ -273,7 +316,7 @@ def _axis_universe_branch(axis_name, suffix, ctx):
 
 def collect_truth_denom_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
                            use_weights=False, verbose=False, extra_wbranches=None,
-                           universe_branch=None):
+                           universe_branch=None, eavail_pion=None):
     """mc_truth_denom -> truth-only (pt, pz, *extras, w) for the completeness denom.
 
     extra_wbranches: optional list of truth-side universe weight branch names
@@ -286,7 +329,13 @@ def collect_truth_denom_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
     present) pt/pz swap to pT_truth_/pz_truth_<band>_<idx> and every lateral-variant
     extra axis (q3) swaps to <axis>_truth_<band>_<idx>. Lateral-invariant axes
     (eavail) keep their CV branch. Mirrors the 3D driver's --universe path + q3.
+
+    eavail_pion=(loop_mev, target_mev): EAVAIL139 D4. Truth E_avail is re-expressed from the loop's
+    charged-pion constant to the target's with MC_npip (eavail_pion_mass.shift_eavail_gev), and out
+    also carries "eavail_raw", "npip", "eavail_n_sentinel" and the target. Default None reads no
+    MC_npip and returns today's arrays unchanged.
     """
+    k_ea = _eavail_index(extras, eavail_pion)
     pt_name, pz_name = "MC", "MC_pz"
     ax_truth = [ax["truth"] for ax in extras]
     wt_name = "w_truth"
@@ -321,9 +370,11 @@ def collect_truth_denom_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
     if use_weights:
         _addr_weight(t, wt_name, wt_a)          # J33: was an unchecked SetBranchAddress
     xw_a = [_addr(t, nm) for nm in (extra_wbranches or [])]
+    np_a = _addr_int(t, "MC_npip") if k_ea is not None else None
     pt_l, pz_l, w_l = [], [], []
     ex_l = [[] for _ in extras]
     xw_l = [[] for _ in (extra_wbranches or [])]
+    npip_l = []
     drop = bad = 0
     for i in range(t.GetEntries()):
         t.GetEntry(i)
@@ -340,17 +391,21 @@ def collect_truth_denom_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
             ex_l[k].append(v)
         for k, a in enumerate(xw_a):
             xw_l[k].append(float(a[0]) * pot_scale)
+        if np_a is not None:
+            npip_l.append(int(np_a[0]))
     if verbose:
         print(f"[INFO] truth_denom: kept={len(pt_l)} dropped={drop} bad={bad}")
     out = {"pt": np.asarray(pt_l), "pz": np.asarray(pz_l), "w": np.asarray(w_l)}
     out["extras"] = [np.asarray(c) for c in ex_l]
     out["extra_w"] = [np.asarray(c) for c in xw_l]
+    if k_ea is not None:
+        _apply_eavail_pion(out, "extras", k_ea, out["extras"][k_ea], npip_l, eavail_pion)
     return out
 
 
 def collect_signal_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
                       use_weights=False, verbose=False, extra_wbranches=None,
-                      universe_branch=None):
+                      universe_branch=None, eavail_pion=None):
     """mc_signal_reco -> dict of truth/reco arrays for OmniFold.
 
     Gating mirrors the 2D/3D drivers and applies one finite-observable support
@@ -369,7 +424,11 @@ def collect_signal_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
     MC_/MC_pz_<band>_<idx>, the reco pt/pz to sim_/sim_pz_<band>_<idx>, and each
     lateral-variant extra axis (q3) swaps its truth->MC_<axis>_<band>_<idx> and
     reco->sim_<axis>_<band>_<idx>. eavail (lateral-invariant) stays CV.
+
+    eavail_pion=(loop_mev, target_mev): EAVAIL139 D4, as in collect_truth_denom_nd. Only the truth
+    E_avail column moves; reco E_avail, weights and row selection are unchanged.
     """
+    k_ea = _eavail_index(extras, eavail_pion)
     pt_truth_name, pz_truth_name = "MC", "MC_pz"
     pt_reco_name, pz_reco_name = "sim", "sim_pz"
     ax_truth = [ax["truth"] for ax in extras]
@@ -414,6 +473,8 @@ def collect_signal_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
         t.SetBranchAddress(wt_name, wt_a); t.SetBranchAddress(wr_name, wr_a)
     xwt_a = [_addr(t, bt) for bt, _ in (extra_wbranches or [])]
     xwr_a = [_addr(t, br) for _, br in (extra_wbranches or [])]
+    np_a = _addr_int(t, "MC_npip") if k_ea is not None else None
+    npip_l = []
     tpt, tpz, rpt, rpz, pr, ptr, wtl, wrl = [], [], [], [], [], [], [], []
     tex = [[] for _ in extras]; rex = [[] for _ in extras]
     xwt_l = [[] for _ in (extra_wbranches or [])]
@@ -454,10 +515,12 @@ def collect_signal_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
             xwr_l[k].append(float(xwr_a[k][0]) * pot_scale)
         pr.append(passed and rec_ok); ptr.append(tru_ok)
         wtl.append(wt); wrl.append(wr)
+        if np_a is not None:
+            npip_l.append(int(np_a[0]))
     if verbose or support_bad:
         print(f"[INFO] signal: kept={len(tpt)} dropped_phase={drop} bad_weight={bad} "
               f"excluded_nonfinite_truth_support={support_bad}")
-    return {
+    out = {
         "truth_pt": np.asarray(tpt), "truth_pz": np.asarray(tpz),
         "reco_pt": np.asarray(rpt), "reco_pz": np.asarray(rpz),
         "truth_extras": [np.asarray(c) for c in tex],
@@ -467,6 +530,9 @@ def collect_signal_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
         "extra_wt": [np.asarray(c) for c in xwt_l],
         "extra_wr": [np.asarray(c) for c in xwr_l],
     }
+    if k_ea is not None:
+        _apply_eavail_pion(out, "truth_extras", k_ea, out["truth_extras"][k_ea], npip_l, eavail_pion)
+    return out
 
 
 def collect_data_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, guard_max=1e3, verbose=False):
@@ -609,6 +675,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--omnifile", required=True)
+    ap.add_argument("--eavail-pion-mass-mev", type=float, default=epm.LOOP_MPI_MEV_V1,
+                    choices=epm.ALLOWED_MEV,
+                    help="truth E_avail's charged-pion constant for this unfold (EAVAIL139 D4). 135 (default) "
+                         "reproduces v1. 139.57 is v2: a 135 omnifile is shifted with MC_npip, and an unmarked "
+                         "file written after the marker cutoff is refused")
     ap.add_argument("--mcfile", default=f"{_DATA_2D}/baseline_flux/runEventLoopMC_MEFHC.root")
     ap.add_argument("--flux-hist", default="pTmu_reweightedflux_integrated")
     ap.add_argument("--axes", default="eavail,q3",
@@ -789,6 +860,10 @@ def main():
 
     data_pot, mc_pot, pot_scale = u2d.get_pot_scales(f_in)
     print(f"[INFO] POT: data={data_pot:.4g} mc={mc_pot:.4g} scale={pot_scale:.6g}")
+    eavail_pion = epm.eavail_pion_for(f_in, Path(args.omnifile).stat().st_mtime,
+                                      args.eavail_pion_mass_mev, [ax["name"] for ax in load_extras])
+    if eavail_pion is not None:
+        print(f"[INFO] EAVAIL139: truth E_avail {eavail_pion[0]} -> {eavail_pion[1]} MeV via MC_npip")
     n_nucleons = u2d.TRACKER_FIDUCIAL_N_NUCLEONS
     if args.pt_edges:
         # Extended pT binning: the flux histogram is on the frozen paper edges, but
@@ -815,10 +890,10 @@ def main():
         universe_branch=universe_branch)   # KNOWN_ISSUES #13: per-universe background
     sig = collect_signal_nd(t_sig, load_extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
                             use_weights=args.use_weights, verbose=args.verbose,
-                            universe_branch=universe_branch)
+                            universe_branch=universe_branch, eavail_pion=eavail_pion)
     td = collect_truth_denom_nd(t_td, load_extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale,
                                 use_weights=args.use_weights, verbose=args.verbose,
-                                universe_branch=universe_branch)
+                                universe_branch=universe_branch, eavail_pion=eavail_pion)
     n_sig_truth = int(sig["pass_truth"].sum())
     n_td = int(td["pt"].size)
     has_misses_obj = f_in.Get("hasTruthOnlyMisses")
@@ -1127,6 +1202,8 @@ def main():
     ROOT.TParameter("int")("estimator_seed_checked", 0 if args.seed is None else 1).Write()
     if args.seed is not None:
         ROOT.TParameter("int")("estimator_seed", int(args.seed)).Write()
+    if args.eavail_pion_mass_mev != epm.LOOP_MPI_MEV_V1:      # EAVAIL139 D2: v1 outputs stay byte-identical
+        ROOT.TNamed(epm.DUMP_KEY, repr(float(args.eavail_pion_mass_mev))).Write()
     ROOT.TParameter("double")("dataPOT", data_pot).Write()
     ROOT.TParameter("double")("globalCompleteness", c_global).Write()
     ROOT.TParameter("int")("ndim", ndim).Write()
