@@ -1,0 +1,20 @@
+utc 2026-11-30T18:11:44Z python Python 3.12.2 numpy 1.26.4 BLAS threads 1
+code sha256 9f14e811560f70d3413e5616c46f7a568ddc4a652d69d2ed3f48cd8017702350
+test sha256 a98d607f645169f7c679582ba778876ae753bbf6287a0241d02317e2e2f1afc5
+PASSED test_fdbias_dcheck.py::test_chi2_full_matches_direct_formula_and_diag_form
+PASSED test_fdbias_dcheck.py::test_diag_form_equals_step0_consistency
+PASSED test_fdbias_dcheck.py::test_chi2_batch_matches_chi2_full
+PASSED test_fdbias_dcheck.py::test_boot_p_null_is_not_small_and_a_shift_is
+PASSED test_fdbias_dcheck.py::test_boot_p_is_centred_on_each_sample
+PASSED test_fdbias_dcheck.py::test_chi2_sf_even
+PASSED test_fdbias_dcheck.py::test_decide
+PASSED test_fdbias_dcheck.py::test_f1_rows_reads_only_the_held_out_key
+PASSED test_fdbias_dcheck.py::test_check_f1_reproduces_and_refuses
+PASSED test_fdbias_dcheck.py::test_pinned_refuses_a_changed_input
+PASSED test_fdbias_dcheck.py::test_c_blind_refuses
+PASSED test_fdbias_dcheck.py::test_c_pin_refuses_changed_code[regrade_vf.py]
+PASSED test_fdbias_dcheck.py::test_c_pin_refuses_changed_code[s1_assemble.py]
+PASSED test_fdbias_dcheck.py::test_main_refuses_an_existing_out
+PASSED test_fdbias_dcheck.py::test_constants
+============================== 15 passed in 1.41s ==============================
+rc=0
