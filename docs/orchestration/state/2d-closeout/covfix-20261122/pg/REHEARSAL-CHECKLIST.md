@@ -81,20 +81,26 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | graphs, coverage, gevgen and gntpc trace checks | pass; the family bound "interpreter pin", children only | |
 | allowed '..' directories | only `/`, `/usr/include/bits`, `/usr/x86_64-suse-linux/lib`, probes or directory opens | |
 
-**Round 10 (B3 run 4's coverage STOP; Joseph's decision, 2026-11-27): D3′(ii) on the flux path, validated in run 7.**
+**Round 10 (B3 run 4's coverage STOP; Joseph's decision, 2026-11-27): D3′(ii) on the flux path, validated in run 8.**
 - B3 run 5 (receipt 107d93c9) STOPped at slot 1's coverage on GENIE's real YES/NO, which round 11 fixes. The
   validation moves to run 6.
-- B3 run 6 (receipt bae90a96) STOPped at slot 1's coverage. Both drivers' create records were refused by shape, so
-  the scan stayed in the configure phase. Round 12 keeps such records whole and names them (`coverage-create`). The
+- B3 run 6 (receipt bae90a96) STOPped at slot 1's coverage. Both drivers' create records were refused, so the scan
+  stayed in the configure phase. Round 12 keeps such records whole and names them (`coverage-create`). The
   validation moves to run 7.
+- B3 run 7 (receipt 26e635a2) STOPped the same way, now named: `coverage-create`, one line. The records were refused
+  on TEXT: GENIE writes `f(logE) in E`, one `)` (b3-run7-kept.out, 6347c582). Round 13 fixes the pattern, builds
+  check_sources' samples from the tag's pieces, and keeps an absolute path only if it is `--reduced`. The validation
+  moves to run 8.
 - Record from coverage_check.json and coverage_check_slot2.json, and from both coverage_kept.json files (kept on
-  every exit under the runner's flag). The rule gates the sealed G only after run 7 has passed on both tunes and the
+  every exit under the runner's flag). The rule gates the sealed G only after run 8 has passed on both tunes and the
   director has read the kept records.
 - Round 11: every record type seen on real bytes, each with at least one real record (`check`, `found` YES, `get`,
   `configure`, `create`, `sum`, `compute`, `xsec`, `sumxsec`). This closes PATTERNS.md's "not checked against real
   bytes". Run 6 saw every type but `create` on slot 1's real bytes (test_b3_run6_real_records_…).
 - Round 12: the kept file holds every unrecognized GEVGDriver and XSecSplLst record whole. Record the create
   record's real bytes from it, and confirm no `coverage-create` problem on either slot.
+- Round 13: both slots' create records read as `create` (one `)`); no `keep-path` problem, and the only absolute path
+  in either kept file is that slot's own `--reduced`.
 
 | item | expected | recorded |
 |---|---|---|
@@ -106,5 +112,6 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | the coverage log's bytes and lines | measured (DESIGN §3, cost) | |
 | each record type on real bytes, both tunes (round 11) | every type of PATTERNS.md §A present, each typed by its pattern; the records of other streams counted | |
 | unrecognized GEVGDriver and XSecSplLst records, both slots (round 12) | kept whole as `unrecognized`, counted; none of them CreateXSecSumSpline (`coverage-create` absent) | |
+| absolute paths in the kept text, both slots (round 13) | exactly the slot's own `--reduced` (XSecSplLst LoadFromXml :395); no `keep-path` problem | |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 

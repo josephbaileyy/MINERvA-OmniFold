@@ -49,7 +49,7 @@ records go to stdout, and run_gevgen_v3.sh merges stderr into the same gevgen.lo
 | where | stream, priority | text | meaning |
 |---|---|---|---|
 | `UseSplines`, GEVGDriver.cxx:566-570, from `PopulateEventGenDriverPool` (GMCJDriver.cxx:590), each (nu, target) | GEVGDriver WARN | `*** At least a spline (algorithm: A, interaction: X doesn't exist. Reverting back to not using splines` (the parenthesis is never closed) | a needed key is missing; that driver's `fUseSplines` becomes false |
-| `CreateXSecSumSpline`, :449-451, from `BootstrapXSecSplineSummation` (GMCJDriver.cxx:661, unconditional) | GEVGDriver INFO | `Creating spline (sum-xsec = f(logE)) in E = [min, max] using 100 knots` | one per driver. It names no pair; the records after it do. 100 is `fXSecSplineNbins` (GMCJDriver.cxx:467) |
+| `CreateXSecSumSpline`, :449-451, from `BootstrapXSecSplineSummation` (GMCJDriver.cxx:661, unconditional) | GEVGDriver INFO | `Creating spline (sum-xsec = f(logE) in E = [min, max] using 100 knots` (one `)` after `logE`: GENIE's parentheses do not balance; round 13) | one per driver. It names no pair; the records after it do. 100 is `fXSecSplineNbins` (GMCJDriver.cxx:467) |
 | same, :453-455 | GEVGDriver FATAL | `You haven't loaded any splines!! ` | that driver's `fUseSplines` is false. The asserts are compiled out, so the run goes on |
 | `XSecSum`, :378 | GEVGDriver DEBUG | `Computing the cross section sum` | opens each knot's block |
 | `XSecSum`, :398-399 | GEVGDriver DEBUG | `Compute cross section for interaction: ` then X | per interaction per knot |
@@ -86,8 +86,9 @@ bytes; see the validation below.
   `Spline found?....YES|NO` record (XSecSplineList.cxx:103-104, 115-116). Those keys, in order, are **the driver's
   required inventory I(d)**. K is `alg_name/config/interaction` (XSecSplineList.cxx:541-545), the same string as the
   spline XML's `name`.
-- **Summation, one per driver.** It opens with INFO `Creating spline (sum-xsec = f(logE)) in E = [a, b] using N knots`
-  (GEVGDriver.cxx:449-451). It has N knot blocks. Each block opens with DEBUG `Computing the cross section sum` (:378).
+- **Summation, one per driver.** It opens with INFO `Creating spline (sum-xsec = f(logE) in E = [a, b] using N knots`
+  (GEVGDriver.cxx:449-451; one `)`, as the source writes it and B3 run 7's real records show). It has N knot
+  blocks. Each block opens with DEBUG `Computing the cross section sum` (:378).
   For each interaction it then holds, in order:
   - `Compute cross section for interaction: ` + X (:398-399);
   - `Checking for spline: K …` and `Spline found?....YES`, from `SplineExists` (:407);
@@ -164,15 +165,32 @@ The same in production (pg_generate.sh) and the replay (pg_replay.sh), as the di
 - **Round 12 (2026-11-29, after B3 run 6; the director's ruling).** This amends "It keeps no other text" above.
   - `coverage-keep` also keeps every GEVGDriver and XSecSplLst record that none of the P1–P4 types reads. It keeps
     the record whole, as type `unrecognized`, and still counts it.
-  - In R-3_04_00 no LOG or SLOG of either stream prints an event record or a seed (GEVGDriver.cxx:116-663,
-    XSecSplineList.cxx:99-515). Their texts are driver and generator-list messages, interaction codes, spline keys,
-    tunes, energies, cross sections and the spline file's path. So a GHEP dump still cannot be kept. Every other
+  - In R-3_04_00 no LOG or SLOG of either stream prints an event record, a seed or a kinematic value
+    (GEVGDriver.cxx:116-663, XSecSplineList.cxx:99-515). Their texts are driver and generator-list messages,
+    interaction codes, spline keys, tunes, energies, cross sections and the spline file's path. So a GHEP dump still
+    cannot be kept. One fact about the event is kept, and disclosed here rather than filtered: GenerateEvent's NOTICE
+    frame (GEVGDriver.cxx:282) names the generator selected for the single public-seed rehearsal event. In B3 run 7 it
+    is `genie::EventGenerator/RES-CC` (b3-run7-kept.out; round 13, the director's wording). Every other
     stream is still counted only, and a marker's lines are still the only text kept from those streams.
   - The scan also raises `coverage-create` for a GEVGDriver CreateXSecSumSpline record that is not create's text or
     shape. Such a STOP now names its record and no longer falls through to the phase count.
   - Run 6 STOPped exactly that way (receipt bae90a96). Its kept records are `install/b3-diag/b3-run5-kept.out`
     (12552e59), whose contents are run 6's. Its strings read is `b3-run6-strings.out` (6bdfbd8d), and it shows the
-    pinned build's create text is the tag's. So both create records failed by shape.
+    pinned build's create text is the tag's. Round 12 concluded that both create records failed by shape; that was
+    wrong (round 13, below).
+- **Round 13 (2026-11-30, after B3 run 7; the director's rulings).**
+  - Run 7 (receipt 26e635a2) raised `coverage-create ... (INFO, line 449, 1 lines)`: one line, so not shape. Its kept
+    records (`install/b3-diag/b3-run7-kept.out`, 6347c582) hold both create records whole:
+    `Creating spline (sum-xsec = f(logE) in E = [0.01, 110] using 100 knots`. GEVGDriver.cxx:450-451 writes
+    `"... f(" << "logE" << ") in E = ["`, one `)`, as the strings read already showed. Every copy of the pattern
+    (pg_verify, check_sources' typed sample, this note, the fixtures) had two. The pattern now has one, with `\Z`;
+    nothing else is loosened.
+  - `round11/check_sources.py` now builds each sample from the tag's own `<<` operands. A typed sample can no longer
+    agree with a typed pattern.
+  - An absolute path in kept text is kept only if it equals `--reduced`, the run's own reduced spline (XSecSplLst's
+    `Loading splines from:` record, LoadFromXml :395). Any other absolute path, or any path without `--reduced`,
+    stops the keep at that record: the record is not written, the problem names its stream, priority and line but not
+    the path, and `coverage-keep` fails. Run 7's real records hold exactly one path, that one.
 - **Independence.** Deletion runs even if `coverage-keep` fails, and so does the STOP. A failed keep is reported,
   and the raw log is still deleted. The trap stays safe to run again.
 - **Production.** pg_generate.sh's EXIT cleanup gains this for each `O/coverage/<tune>` that exists, on any nonzero

@@ -1,0 +1,121 @@
+I'll review only the sources in this working tree, starting with the layout and the design notes, then the driver, the job, and the tests.
+
+The design and both Python modules are in. Next I’ll read the preservation scripts, the driver gates, and the tests against those paths.
+
+No BLOCKER for listed-file bytes. A listed file’s bytes cannot come out ELIGIBLE unless the digest really matched, or the accepted same-size mtime restore race hit. Three MAJOR holes still let ELIGIBLE through: an unpinned link list, an intermediate symlink, and a dropped re-walk error.
+
+## 1. ELIGIBLE vs the trees
+
+Listed files are compared to the manifest digest on both sides (`classify`, `ibucovf_manifest_job.py:219-230`). A present digest that differs is `HASH_DIFF` or `CFS_HASH_DIFF`. Missing, or not a regular file, is `CFS_ONLY`, `CFS_MISSING`, or `CFS_NOT_FILE`. A missing digest is not treated as a match, but `hash_at` (`113-140`) never returns `(None, None)`: open, read, or identity failure stores `READ_ERROR` or `CHANGED`, and `check_item` (`306-308`) records that, so the item is INELIGIBLE.
+
+Walked combinations, key in the union of both walks, the manifest, and the link list:
+
+| Membership | Scratch | CFS | Result |
+|---|---|---|---|
+| In the file manifest (link row ignored, `:230`) | regular file, digest = manifest | same | clean |
+| | digest differs, or not a regular file, or absent | any | `HASH_DIFF` and/or `CFS_ONLY` |
+| | regular file, digest matches | absent, other type, or other digest | `CFS_MISSING`, `CFS_NOT_FILE`, `CFS_HASH_DIFF` |
+| In the link list only | link, target text equal | same | clean |
+| | anything else | anything else | `LINK_CFS_ONLY`, `LINK_TARGET_DIFF`, `CFS_LINK` |
+| In neither, `problem` (PET) | directory | directory | clean |
+| | directory | not a directory | `DIR_SCRATCH_ONLY` |
+| | absent | directory / other | `DIR_CFS_ONLY` / `CFS_EXTRA` |
+| | link / other / regular file | anything, including an identical CFS twin | `LINK_SCRATCH_ONLY` / `OTHER_TYPE` / `SCRATCH_ONLY` |
+| In neither, `hash-cfs` (A) | regular file, both digests present and equal | same | clean unlisted |
+| | | absent / not a file / other digest | `CFS_MISSING` / `CFS_NOT_FILE` / `UNLISTED_DIFF` |
+| | link or other | anything | `LINK_SCRATCH_ONLY` / `OTHER_TYPE` |
+
+`walk`/`_walk` (`143-198`) lstat with `follow_symlinks=False`, open directories and files with `O_NOFOLLOW`, and do not descend into links. A final-component symlink for the item directory fails `os.open` (`150`) and becomes `READ_ERROR` (`297-300`). A directory swapped for a link is a link, so the old children show up missing (`test` covers this shape). Sockets, fifos, and devices are `o` → `OTHER_TYPE` or `CFS_EXTRA`. `..` components die in `bad_key` (`69-71`). A tab or newline in a name cannot be followed; it breaks the TSV and the re-check refuses (exit 7).
+
+Manifest format matches the producers.
+
+- PET (`pet_cfs_preserve.sh:30-35`): `cd "$root" && find "$item" -type f | sha256sum`, paths `item/...`, two spaces. The job’s prefix is `item/` (`config.json:10,17`) and `parse_manifest` (`74-90`) takes `line[66:]`. Links are `find -printf '%p\t%l\n'`; `parse_links` (`93-106`) splits on the first tab. `find` without `-L` matches “do not follow.”
+- A (`copy_stageC_inputs.sh:23-35`): basename `sha256sum` lines, no link list, `SHA256SUMS` copied into the CFS directory, `merge_*.log` copied and not listed. Config prefix `""`, `links_list: null`, `unlisted: "hash-cfs"` (`config.json:21-28`). The CFS walk skips that basename (`288-290`). Digests and counts match `manifest_digests.tsv` and `preserve_59411014.out:496,498` (`files=131248 links=44`, `files=338284 links=62`).
+
+What still yields ELIGIBLE:
+
+- **MAJOR — link-list bytes are not pinned.** Only `manifest_sha256` and `len(links)` are (`276-283`, README lines 44-45). `manifest_digests.tsv` has no link digest. Replace `*.src.links` with another 62- or 44-line file and point both trees’ symlinks at the new targets: no `CFS_LINKS_DIGEST`, verdict ELIGIBLE. File bytes stay bound. Fix: pin `links_sha256` like the file manifest and refuse on mismatch.
+- **MAJOR — intermediate symlink.** `O_NOFOLLOW` is only the last component (`open(2)`). `walk` (`150`) and `read_small` (`51`) follow a symlink in `standard`, `nd-unfolding`, or any ancestor. README line 54 says no component is followed. That is false. Fix: from `/`, `openat` each component with `O_NOFOLLOW|O_DIRECTORY`, and open the manifest and the link list the same way.
+- **MAJOR — re-walk errors are dropped.** Only the first walk is kept (`295-308`). `drift` (`206-211`) does not flag a pair whose kind and target match when either `stat` is `None`. A non-empty directory that cannot be re-opened loses its children and is caught. An empty directory whose re-list or re-open fails stays clean, so a file added in that window is invisible. Fix: any second-walk `e[4]`, or a `None` stat, is `WALK_CHANGED` / `CFS_WALK_CHANGED`.
+- **MINOR — a path in both lists is judged only as a file** (`219` returns at `230`). A link-list row for that path is ignored. With the real pinned file manifest this does not hide a distinct symlink. Fix: if the key is in both, record a conflict and do not return early.
+- **By design, not a byte hole:** matching directories are not in either manifest (README 69-80), so the same extra empty directory on both sides is clean. `hash-cfs` allows every extra regular file whose digest matches, not only `merge_*.log` (`253-264`). One-sided extras are refused. Accepted and still true: hard-link identity is not compared; the absolute `pet-improvement-20260922` symlink is target text only (README 111-116); a same-size rewrite that restores `st_mtime_ns` after the read is invisible (`ident`, `109-110`).
+
+## 2. Writes, symlinks, flags
+
+The job never unlinks or writes except through `Out` (`354-392`): `O_EXCL|O_NOFOLLOW` on `out/`’s fd, names reject `/` and a leading dot (`370`). Item-tree opens use `O_RDONLY|O_NOATIME|O_NOFOLLOW` (`42-46`), directories add `O_DIRECTORY`, and `lstat`/`readlink` use `follow_symlinks=False` / `dir_fd` (`169`, `191`). `load_config` (`408`), `Out.__init__` (`359`), and `seal` (`381`) omit `O_NOATIME`; those paths are the namespace, not the three trees.
+
+The driver creates the namespace with `set -eC; test ! -e` then `mkdir` (`119`). `noclobber` plus `O_EXCL` does not follow a final symlink. A same-uid race that replaces `$NS` with a symlink between `mkdir` and `cat` can write through it; the later `test ! -L` (`125`) then refuses `sbatch`. No delete anywhere.
+
+**MINOR:** fence `sacct`/`squeue` (`89-92`) and fetch `sacct` (`139`) are not under `bash --noprofile --norc`. Bash started by `sshd` reads `~/.bashrc`, so a shadowed `sacct` can clear the fence. Wrap them like the writes.
+
+## 3. Driver gates
+
+`set -e` is off in the driver; each gate is an explicit `|| refuse`. They fail closed:
+
+| Gate | Where | On failure |
+|---|---|---|
+| Pins: job, check, config, decide, jobs | `50-51` | exit 3 |
+| `HEAD == M`, clean porcelain, `M` ancestor of `origin/main` | `52-56` | exit 3 |
+| Log not a symlink; fetch id is a logged `ibucovf_manifest` row | `58-62` | exit 3 |
+| Cert `> 7200` s submit / `> 1800` s fetch, `pipefail` in the `$(...)` | `66-74` | exit 4, before any NERSC write |
+| `--check-only` | `76` | exit 0, no ssh |
+| Fence: `decide fence` → `cmd_fence` → `jobs.fence` | `93-94`; `ibucov_f_decide.py:287-288`, `150-156` | exit 5. Uses `fence` only, not `submit_ok`, so the 56.4 node-h cap is not applied here (README 186-191). Short rows are refused inside `fence` (`ibucov_f_jobs.py:141-142`). |
+| `sbatch --test-only` before `mkdir` | `117-119` | exit 6, namespace not created |
+| Namespace `test ! -e`; remote `cat` under `set -eC` | `119-124` | exit 6 |
+| Remote `sha256sum` equals local pins | `125-129` | exit 7, no `sbatch` |
+| `sbatch --parsable` regex, then log append | `130-136` | exit 6 or 7. A bad reply leaves an unlogged job; the next fence refuses it. |
+| Fetch: logged id, 8-field row, `COMPLETED`, `0:0`, `xfer`, `m3246` | `139-150` | exit 6/7 |
+| Stdout/err: `test ! -L` is the last `&&` command, so `set -e` stops `cat` | `141-143` | exit 6 |
+| `RESULT`, tar, `O_EXCL|O_NOFOLLOW` extract, re-check, RESULT vs `summary.json` | `151-183` | exit 7. Re-check 0 → exit 0; 8 → exit 8 (`184-188`). |
+
+The cert pipe is the only pipe whose status gates a later write, and `pipefail` is set (`66-70`). The job script’s `printf | sha256sum -c --strict` (`110`) has no `pipefail`; the status is `sha256sum`’s, and `--strict` fails closed on a bad or empty list.
+
+Bash 3.2: no `mapfile`, no negative subscripts, no `|&`. `[[ =~ ]]` is unquoted (`23`, `26`, `132`). Arrays and `BASH_REMATCH` are fine. Remote writes expand to one argument: `bash --noprofile --norc -c "set -eC; …"` (`43`, `117-125`). `$NS` and `$JID` are constants or digits.
+
+**MINOR:** the tar line (`152`) puts `test ! -L $NS` in the middle of an `&&` list, then `; cd`. `set -e` does not abort that failure. Today the earlier stdout fetch already aborted. Use `|| exit 1` so the tar command is fail-closed by itself. `date` (`79`) and `jobid.txt` (`136`) are unchecked; neither gates the submit.
+
+## 4. Re-check
+
+`expected` (`ibucovf_manifest_check.py:63-109`) is a separate function and matches `classify` on every cell above, including “digest `None` is not a mismatch” and “link list loses if the path is also a file.” Shared pieces are only `parse_manifest`, `parse_links`, `bad_key`, and `read_small` (module docstring, line 23).
+
+On a correct job they agree: redone kinds must equal (`166-169`), unlisted rows must equal (`170-171`), a regular file needs a digest or `READ_ERROR`/`CHANGED` (`133-141`), verdict and counts must match the files (`172-179`). Carried kinds (`25`) are not recomputed. Exit 0 only if every verdict is ELIGIBLE (`208-210`); exit 8 if the tables agree and some item is not (`211-213`).
+
+It will agree with a wrong ELIGIBLE when the job’s tables are internally consistent but the walk was wrong (intermediate symlink, substituted link list, dropped re-walk). It does not re-hash the trees. That is the README’s limit (lines 105-107). A job that writes the true differing digest and then claims ELIGIBLE is refused (`test_hidden_hash_difference_refuses`).
+
+**MINOR false refusal, still fail-closed:** a top-level `listdir` error is stored as key `"."` (`_walk`, `162`). The re-check rejects that as `bad_key` (`136-137`), so a real INELIGIBLE receipt becomes exit 7, not 8. A tab or newline in a path or link target does the same to `entries.tsv` / `problems.tsv`. `js["problems"] < n_got` (`178`) allows an inflated count; it cannot turn a non-empty problem file into ELIGIBLE.
+
+## 5. Python 3.6 and xfer
+
+The job and the re-check use `%` formatting only. `dir_fd`, `os.listdir(fd)` (`160`, `360`), and `os.readlink(..., dir_fd=)` (`191`) are 3.3+. `st_mtime_ns` is 3.3+. No f-strings. `main` prints the version and refuses below 3.6 (`447-451`). `make_driver.py` f-strings stay on the laptop.
+
+xfer script (`98-112`): `-J ibucovf_manifest`, `-A m3246`, `-q xfer`, `-C cron`, `-t 24:00:00` (under the 48 h cap), `--mem=4G`, `--licenses=scratch,cfs`, `--no-requeue`, stdout/err under the namespace. Runtime is `env -i … nice -n 19 ionice -c 2 -n 7 python3 -I -B` (`112`). License case is what `--test-only` will accept or reject; a reject never creates the namespace.
+
+## 6. Test and mutant gaps
+
+Covered well: every redone problem kind, flag spy, symlink item (final component only), CFS link swap, empty dirs, re-walk of a file created after listing, A’s unlisted logs, forged digests, driver pins, fence, test-only-before-mkdir, remote sha, parsable reply, fetch symlink of `out/` and of `job-*.out`, xfer/account, RESULT, exit 8.
+
+Missing, so the three MAJOR holes would survive the suite:
+
+- No test that a same-count replacement of the link list is INELIGIBLE. No mutant, because the pin does not exist.
+- No test that a symlink in an ancestor of `src_dir` / `cfs_dir` / the manifest path is a read error. `test_symlinked_item_is_a_read_error` only replaces the leaf.
+- No test that a failed re-walk `open`/`listdir` (empty directory, `e[4]` set, same dev/ino) is `WALK_CHANGED`. `j-rewalk-off` and `j-drift-blind` only cover a new name.
+- No mutant for the hash-cfs `CFS_MISSING` / `CFS_NOT_FILE` strings (`257-259`); `j-cfs-missing-off` only deletes the listed-file string (`225`).
+- No mutant or test that a path in both lists is a problem.
+- No `t-decide-pin-off`, and `test_tampered_package_file` never touches `ibucov_f_decide.py` (`1065-1075`). Jobs is pinned and tested (`1077-1086`); decide is only pinned (`50`).
+- `FAKE_SSH` uses `${@: -1}` (`734`), which bash 3.2 rejects. The production script does not. On stock macOS `/bin/bash` the driver tests do not run, so they do not show the driver is 3.2-clean.
+- Fetch never symlinks `$NS` itself, only `out/` and the stdout file (`996-1008`), so the mid-list `&&` hole is untested.
+
+## Fixes
+
+1. **MAJOR.** Pin each `*.src.links` digest in `config.json` and refuse with `CFS_LINKS_DIGEST` in both `check_item` and `expected`.
+2. **MAJOR.** Open every absolute path component with `O_NOFOLLOW` from a directory fd. Use that for the two trees, the manifest, and the link list.
+3. **MAJOR.** Treat any re-walk `e[4]`, or a missing `stat`, as `WALK_CHANGED` / `CFS_WALK_CHANGED`.
+4. **MINOR.** Conflict if a key is in both lists. Record a top-level listing failure on the item name, not `"."`. Escape or reject tab/newline in TSV fields. Compare `problems` with `!=`. Wrap fence/fetch `sacct` and `squeue` in `bash --noprofile --norc -c`. Make the tar symlink tests `|| exit 1`. Add the tests and mutants above. Optionally restrict `hash-cfs` to `merge_*.log`.
+
+## What holds
+
+- Listed-file bytes, missing and extra listed paths, one-sided extras, type changes, final-component symlinks, and link targets against the list that was actually read cannot be ELIGIBLE. PET `problem` refuses an identical unlisted twin. A refuses a one-sided or different unlisted file.
+- The job does not write outside `out/`, does not follow a link below the tree, and opens item-tree objects with `O_NOFOLLOW` and `O_NOATIME`.
+- Driver pins (including `ibucov_f_jobs.py`), clean `M` on `origin/main`, cert windows, fence exit code, `--test-only` before mkdir, namespace must not exist, remote sha, parsable job id, log append, 8-field `COMPLETED 0:0 xfer m3246`, RESULT match, `O_EXCL` extract, and exit 0/7/8 are fail-closed. The cert pipe cannot hide a failure.
+- The re-check’s classification matches the job and will not bless a receipt whose own digests or entries contradict ELIGIBLE.
+- The job is Python 3.6-safe. The xfer directives match the README.

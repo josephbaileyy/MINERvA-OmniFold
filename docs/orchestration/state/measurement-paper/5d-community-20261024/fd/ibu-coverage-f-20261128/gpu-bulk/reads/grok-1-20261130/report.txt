@@ -1,0 +1,162 @@
+I'll review only the files in this working tree, starting with the package layout and the Amendment 5 rules the GPU driver is supposed to follow.
+
+The tree is the bound `ibu-coverage-f` package plus `gpu-bulk`. I'll read Amendment 5 and the GPU driver next, then the job builder it depends on.
+
+Amendment 5 and the GPU builder are in. Next I’ll read the bound job script, what the unit writes into meta, and the driver that submits the repro.
+
+The builder and the unit’s meta are in hand. I’ll read the driver tests and mutants next, and check the remote command quoting against the bound connect.
+
+The gate lines match in the template and the rendered driver. I’ll confirm they differ only by the pinned hash, then finish the review.
+
+No blocker. Three majors: the reproduction can be submitted before the CPU pilot has finished, the "first GPU job" check only sees 14 days of `sacct`, and the GPU job is submitted from a scrubbed environment the CPU pilot never uses. The comparator, the lane cap, and the per-node billing reader hold.
+
+## 1. GPU script and lane cap
+
+`sbatch_gpu` builds the bound script and changes three header lines (`ibucovf_gpu.py:67-70`). `_swap` raises unless the old text occurs once (`ibucovf_gpu.py:54-57`), so a missing or duplicated line refuses. The search strings are full `#SBATCH` lines with a trailing newline, matching `ibucov_f_jobs.py:230-232`. A second copy inside a path makes the count 2 and raises. `repro_sbatch` and `estimate_sbatch` only accept a 40-hex deploy and a namespace matching `/pscratch/sd/j/josephrb/ibucov-f-[a-z0-9-]+` (`ibucovf_gpu.py:79-91`).
+
+The account becomes `m3246_g`. `-C cpu` becomes `-C gpu` plus `#SBATCH --gpus-per-node=4` on the next line, where the constraint line sat. The QOS swap rewrites `regular` to `regular` (`ibucovf_gpu.py:69`, `QOS_GPU` at line 35). That is a fourth textual edit with the same token.
+
+`IBUCOVF_PYTHON` is not in `sbatch_gpu`. `repro_sbatch` and `estimate_sbatch` add it (`ibucovf_gpu.py:74-76`, `92`, `100`) at the same anchor the CPU pilot uses (`ibucov_f_decide.py:274-277`): immediately after `set -eo pipefail`. The value is `decide.PYTHON` (`ibucov_f_decide.py:168`). Every other line, including `srun --exclusive -n1 -c 64 --mem=110G` and the thread export at `ibucov_f_jobs.py:233`, stays the bound line.
+
+A GPU script may contain 1 or 2 non-empty lanes (`ibucovf_gpu.py:65-66`, `LANES_GPU = 2` at line 36). Empty lanes are skipped by the bound builder (`ibucov_f_jobs.py:239-240`). The reproduction is one lane, `central_G18`, 30 min, output `<namespace>/out-gpurepro` (`ibucovf_gpu.py:40-42`, `86-92`). The estimate script is two lanes and 11 h (`ibucovf_gpu.py:95-101`).
+
+`lanes_allowed_gpu` uses 256×1024×1024 KB, the same unit as the bound 512 GB default, then caps at 2 (`ibucovf_gpu.py:38`, `49-51`; `ibucov_f_jobs.py:106-109`). At 0.8 headroom, 100 GiB allows 2 lanes and 150 GiB allows 1. The bound floor of 1 remains: a unit larger than the node still yields 1. Nothing in the driver calls `lanes_allowed_gpu`. The reproduction does not need it. The bulk driver that would is not in this package (`gpu-bulk/README.md:64-67`).
+
+## 2. `compare()`
+
+A science difference is reported different.
+
+- `ks` and `xsec` must match in dtype, shape, and `tobytes()` (`ibucovf_gpu.py:158-163`). `tobytes()` keeps distinct NaN payloads, endianness, and signed zero. The `np.sum(x != y)` count is only the message.
+- `np.load(..., allow_pickle=False)` and the key set must be exactly `ks`, `xsec`, `meta` (`ibucovf_gpu.py:146-150`). An extra or missing key, or an object array, raises `ValueError`. `main` turns that into exit 7 (`ibucovf_gpu.py:208-210`). There is no path that unpickles an array and then returns identical.
+- Meta keys must be exactly `SCIENCE | EXCLUDED` (`ibucovf_gpu.py:165-167`). Each science field is re-serialized with `sort_keys=True` (`ibucovf_gpu.py:168-170`).
+
+`ibucov_f_unit.py:226-230` writes sixteen fields: `schema`, `unit`, `kind`, `tune`, `extra`, `seed`, `argv`, `controls`, `miss_map`, `refinement_random_state`, `hflux_pt`, `deploy_head`, `runner_sha256`, `job`, `seconds`, `env`. The first thirteen are `SCIENCE` (`ibucovf_gpu.py:44-45`). `job`, `seconds`, and `env` are `EXCLUDED` (`ibucovf_gpu.py:46`) and are copied into the result (`ibucovf_gpu.py:177-178`). No science field is in `EXCLUDED`.
+
+Both `.done` verdicts must be `PASS` (`ibucovf_gpu.py:171-174`). The unit name must be `central_G18` on the CPU meta; the GPU meta `unit` has to match it because `unit` is a science field (`ibucovf_gpu.py:175-176`).
+
+A correct reproduction is not rejected by the comparator itself. Equal arrays and equal parsed science fields pass, including identical NaN bit patterns. Key order in JSON objects is canonicalized. `job`, `seconds`, and `env` may differ. `.done` fields other than `verdict` are not read. The writer puts `job`, `seconds`, `sha256`, and `root_sha256` there (`ibucov_f_unit.py:235-238`), and those are expected to differ because the npz embeds `job` and `seconds` and the ROOT file embeds a timestamp. A `PASS` marker whose own `unit` is something else is accepted. Floats inside meta were already passed through `json.dumps` on the node (`ibucov_f_unit.py:233`), so two NaN payloads in a meta float both become JSON `NaN`. The arrays still carry the raw bytes.
+
+`str(a["meta"])` is the 0-d unicode scalar `np.savez` makes from that JSON string. The tests build the npz the same way (`test_ibucovf_gpu.py:38-41`, `148-150`).
+
+## 3. Billing and the GPU gate
+
+`per_node_billing` keeps one row whose first field is the job id and whose last field matches `billing=<digits>` (`ibucovf_gpu.py:104-115`). Zero rows, two rows, a missing `billing=`, `billing=0`, a non-integer, or a trailing suffix append 0 or produce a length other than 1, and it raises. The driver calls it only after the 8-field check, on a file whose last column is AllocTRES (`ibucovf_gpu_connect.template.sh:131-141`).
+
+One hole: the regex takes the first `billing=` integer. `billing=1,billing=999` returns 1.
+
+`gate_gpu` (`ibucovf_gpu.py:118-143`):
+
+- `per_node <= 0` raises.
+- A `ibucovf_gpu*` row in `sacct` whose id is not in the log raises (`ibucovf_gpu.py:132-135`).
+- A dotted step id is skipped (`ibucovf_gpu.py:128`).
+- A row shorter than 5 fields raises before the family test (`ibucovf_gpu.py:130-131`).
+- A non-terminal row, including `PENDING` and `RUNNING`, is priced at the log limit. A terminal row (`ibucov_f_jobs.py:127-129`) is priced at `ElapsedRaw` (`ibucovf_gpu.py:139`).
+- Logged GPU jobs absent from `sacct` are added at their limit (`ibucovf_gpu.py:141`).
+- The next job is added at `next_limit_s/3600` (`ibucovf_gpu.py:142`).
+- Nodes are `max(1, billing/per_node)` (`ibucovf_gpu.py:137-138`). A missing or zero per-job `billing=` becomes 1 node, and the gate can still pass. That is the same floor as `ibucov_f_jobs.py:165-168`.
+- Two allocation rows for one id are both added, so the total goes up.
+- `squeue` is not read. A negative `next_limit_s` lowers the total. The column layout is the 5-field fence row (`JobID|JobName|State|ElapsedRaw|AllocTRES`). The fetch file is 8 fields; field 5 there is `ElapsedRaw`, so that file is the wrong input.
+- The driver never calls `gate`. No mode runs `ibucovf_gpu.py gate`.
+
+The only submission is one 1800 s job, and the first-GPU check refuses if any `ibucovf_gpu` string is already in the log, `sacct`, or `squeue` (`ibucovf_gpu_connect.template.sh:104-105`, `124`). With that check, this package stays inside 100 GPU node-h. The cap function is for the bulk driver.
+
+## 4. Driver
+
+The rendered `ibucovf_gpu_connect.sh` matches the template at the same line numbers. Line 30 is the filled `GPU_SHA` (`ca9cd198…`) where the template has `__GPU_SHA__`. `make_gpu_driver.py:10-16` fills that one placeholder. These citations are the template.
+
+Local gates, all fail-closed, all three modes: pins of `ibucovf_gpu.py`, `ibucov_f_decide.py`, `ibucov_f_jobs.py`, `ibucov_f_remote.py`, and `config.json` (`:48-49`); `HEAD == M`, clean status, `M` an ancestor of `origin/main` (`:50-54`); namespace regex (`:66-67`); cert remaining greater than 1800 s (`:70-76`). `--check-only` exits at `:77`, before `ssh`. `mkdir "$OUT"` refuses an existing directory (`:79`).
+
+**estimate** (`:86-93`): writes the two scripts locally, runs `sbatch --test-only` from stdin, refuses unless the output contains `to start at`. No NERSC write.
+
+**repro** (`:95-125`): creates the log if needed and requires a writable regular file; `sacct` and `squeue` under the `env -i` wrapper; `ibucov_f_decide.py fence` (exit 5); the first-GPU `grep` (exit 5); deploy check of `HEAD`, clean tree, unit digest from `config.json`, and config digest (`:107-113`); local script; `sbatch --test-only` before any remote create (`:115-116`); then `set -eC`, `test ! -e` of `out-gpurepro`, `mkdir -m 700`, and `cat` of the script only if the jobs file is absent (`:117-118`). The CPU `out/` path is not an argument. The job's `--out` is `out-gpurepro` (`ibucovf_gpu.py:92`). `sbatch --parsable` must match `^[0-9]+(;[A-Za-z0-9_-]+)?$` or the id is not logged (`:121-124`). The append uses `>>`, which `set -C` (`:19`) does not block.
+
+**fetch-repro** (`:58-63`, `:127-174`): regular, non-symlink `central_G18.npz` and `.done` in `IBUCOVF_CPU_PILOT`; exactly one logged `ibucovf_gpurepro`; one 8-field row, `COMPLETED`, `0:0`, QOS `regular`, account `m3246_g` (`:136-137`); billing written to `gpu-node-billing.txt`; the bound helper on stdin (`ibucov_f_remote.py:33-37`, `108-144`) with `O_RDONLY|O_NOATIME|O_NOFOLLOW`, atime and inode checks, and `FETCH-DONE 3 files`; extract allows only the four regular members, checks npz and `.done` against both MANIFEST and `SHA256SUMS-<job>`, and writes with `O_EXCL|O_NOFOLLOW` (`:147-169`); compare exit 0 or refuse 7 (`:171-174`).
+
+Pipes: the cert pipeline sets `pipefail` inside the substitution (`:70-74`) and runs before `mkdir`. `awk | tail` and `awk | wc | tr` (`:128-130`) feed a later test that refuses an empty or non-unique id before `ssh`. Compare saves `$?` and then tests it (`:171-174`). No pipeline status is the only gate of a NERSC write.
+
+Quoting: `RB` is `env -i … bash -c` (`:37`), passed as one ssh argument. `$NS`, `$HERE_REL`, `$M`, and `$jid` expand locally. The namespace regex (`:67`), the 40-hex `M` (`:22`), and the numeric job id (`:129`) keep those values free of shell metacharacters. `\\\$(` and `\\\$f` (`:109`, `:117`) arrive at the login shell as `\$`, so the inner `bash -c` is what runs `git status` and expands `$f`.
+
+bash 3.2: no associative arrays, no `mapfile`, no `${var,,}`. `[[ =~ ]]`, `BASH_REMATCH`, arrays, `${s%% *}`, and `${st:0:200}` are valid. `tr -d ' '` strips macOS `wc` padding (`:130`).
+
+Remote writes are `$NS/out-gpurepro` and `$NS/jobs/ibucovf_gpurepro.sbatch`. The bound script sets no `#SBATCH -o/-e` (`ibucov_f_jobs.py:230-232`), so Slurm's `slurm-<jobid>.out` is created in the ssh cwd, the login home. Laptop writes are `OUT` and `IBUCOVF_LOG`.
+
+Fail-open spots, both narrow:
+
+- `! grep -q … || refuse` (`:105`) turns grep's exit 2 into success. The files were just created, so this is a missing-file or unreadable-file case.
+- `set -e` does not fire on a failing command that is not the last command of `&&`. In the remote `test -d … && test ! -L` (`:117`), a missing `jobs/` still dies at `cat > $f`, after `out-gpurepro` may already have been created. A retry then refuses because the directory exists. No job is submitted.
+
+`ElapsedRaw` is the unchecked 8th presence: the row must have 8 fields, and field 5's value is not bounded (`:136-137`). With `-t 00:30:00` and `--no-requeue`, a run past the limit is `TIMEOUT`, which fails `COMPLETED`.
+
+## 5. Amendment 5
+
+| Rule (`IBUCOV-F-DECLARATION.md:490-518`) | Code |
+|---|---|
+| 2 lanes, 256 GB, at most 2 | `LANES_GPU`, `NODE_MEM_KB_GPU`, `sbatch_gpu` lane check, `lanes_allowed_gpu` |
+| Script is the bound one plus `-A m3246_g`, `-C gpu`, `--gpus-per-node=4` | Those three, plus the identity QOS rewrite and the pilot's `IBUCOVF_PYTHON` line |
+| Cap 100; limit while unfinished, elapsed once terminal, times billed nodes; billing read from the repro row | `CAP_GPU_NODE_H`, `gate_gpu`, `per_node_billing`. The driver records billing and does not call `gate_gpu` |
+| One job, `ibucovf_gpurepro`, 1 node, 30 min, `central_G18`, after the CPU pilot, into `out-gpurepro` | Script and name match. "After the CPU pilot" is not checked at submit |
+| Bit-for-bit arrays and the listed meta fields; both `.done` verdicts `PASS`; `job`, `seconds`, `env` excluded; no file-byte compare; any difference keeps the bulk on CPU | `compare` and fetch exit 7 (`template:174`). There is no GPU bulk submit to switch |
+
+The estimate connect is the `sbatch --test-only` pair the amendment asks for (`:86-93`). It prints both start lines and does not compare them with a CPU estimate. That decision stays with the director (`:518`).
+
+## 6. What this test means
+
+It is a real test of the decision Amendment 5 is making. `central_G18` stays on CPUs (`srun -c 64`, the bound thread export, the conda interpreter at `ibucov_f_decide.py:168`). A Perlmutter GPU node is one EPYC 7763 and four GPUs; a CPU node is two of those CPUs. The test asks whether that same binary, deploy, config, and thread export produce the same decoded science when the allocation is a GPU node. It does not exercise GPU kernels.
+
+Things that can make an honest run fail the bit test, or fail before it:
+
+- The CPU pilot is submitted from the login shell (`ibucov_f_connect.template.sh:135`). The GPU `sbatch` runs inside `env -i PATH=/usr/bin:/bin HOME=/tmp` (`template:37`, `:119`). The generated script sets no `--export` (`ibucov_f_jobs.py:230-232`). Slurm's default is to copy the submitter's environment into the job. `HOME`, `LD_LIBRARY_PATH`, `PYTHONPATH`, and locale can differ. The four thread variables are then set by the script to the config values (`config.json:28-35`, `ibucov_f_jobs.py:233`), and `gate_env` checks those and `cpus == 64` (`ibucov_f_unit.py:177-184`) before any product is written.
+- Slurm will set `CUDA_VISIBLE_DEVICES` and a GPU cgroup only on this job. If that cpuset is not 64, `gate_env` raises, the srun step fails, and fetch refuses on the exit code (`template:136-137`). Compare is never reached.
+- `OMP_NUM_THREADS=64` is the bound setting on both jobs. Any OpenMP reduction that is not bit-stable will fail this compare, which has no tolerance. `MKL_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` keep those two libraries single-threaded. A 1 ulp change in `ks`, `xsec`, `hflux_pt`, or `controls` (including `C-SIM`, which only the central kind records, `ibucov_f_unit.py:221-223`) is a real difference under the amendment and keeps the bulk on CPU.
+
+A wrong `ks`, `xsec`, or science field cannot come back identical. Changing only `job`, `seconds`, and `env` can. That is the exclusion the amendment states. The ROOT file is not fetched; `hflux_pt` and `controls` are the pieces of it that enter the compare.
+
+## 7. Tests and mutants
+
+35 tests match the README: Layout 7, Gate 4, Compare 9, Driver 15 (`test_ibucovf_gpu.py:49-430`). 47 mutants (`mutants_ibucovf_gpu.py:26-84`), class-list guarded.
+
+By inspection, these mutants still pass the suite, because no test builds the case they break:
+
+- `t-cert-off` (`mutants:63-64`). The fake keygen is valid until 2099 (`test:262`). No short-cert case.
+- `t-clean-off` (`mutants:62`). The temp repo is clean. No dirty-tree case.
+- `t-regex-loose` (`mutants:72`). Fake `sbatch` prints `5151` (`test:260`). A loose `([0-9]+)` still captures it.
+- `t-fetch-done-off` (`mutants:79`). Every ssh-0 fetch in the tests prints `FETCH-DONE 3 files`.
+- `g-cmp-dtype-off` (`mutants:51-52`). The float32 fixture also differs in `tobytes()` (`test:161-164`). All-zero `float64` and `int64` arrays have equal `tobytes()` and different dtypes; nothing constructs that.
+
+The fake ssh rewrites `PATH`, replaces `O_NOATIME` with 0, and disables the atime check (`test:212-221`). The production control for the helper is the `REMOTE_SHA` pin, not the fake.
+
+No mutant and no test covers: the decide, jobs, or config pins (tamper of the unmutated script is tested at `test:409-418`); `HEAD == M`; `origin/main`; two `sacct` rows; a wrong job name; exit `0:1`; an existing remote script file; grep exit 2; a NaN payload; a missing meta key (only an extra key, `test:171-172`); dropping one name from `SCIENCE` such as `deploy_head`; `gate_gpu`'s negative `next_limit_s`; the 14-day window; submit before a completed pilot.
+
+`FAKE_SACCT` (`test:225-228`) returns a canned line and does not check the `-o` format the driver requested.
+
+## Fixes
+
+**MAJOR.** In `repro`, before `mkdir` of `out-gpurepro`, require one logged `ibucovf_pilot` whose `sacct` row is `COMPLETED` and `0:0`, and require `$NS/out/central_G18.done` to exist. Amendment 5 and `gpu-bulk/README.md:25` both say the GPU job runs after the CPU pilot. `template:95-125` checks the deploy, which `stage` creates, and does not check the pilot.
+
+**MAJOR.** Drop `-S now-14days` for the first-GPU `sacct` (`template:98`), or start at the campaign date, and treat a new empty log as incomplete. As written, a finished `ibucovf_gpu*` job older than 14 days and absent from this log passes `:105`. The same window is what the bound fence uses; this package's rule is absolute (`README.md:26`, declaration `:505-507`).
+
+**MAJOR.** Submit `sbatch` the way `ibucov_f_connect.template.sh:135` does, from the login environment. Keep `env -i` for `sacct`, `squeue`, `git`, `sha256sum`, and the fetch. The scrubbed `HOME=/tmp` (`template:37`, `:119`) is what the GPU job inherits, and the CPU pilot does not.
+
+**MINOR.** Replace `:105` with a status test that accepts only grep exit 1.
+
+**MINOR.** Require both `.done` records to have `"unit": "central_G18"` (`ibucovf_gpu.py:171-174`).
+
+**MINOR.** In the extract (`template:159-164`), check `SHA256SUMS-<job>` against MANIFEST the same way as the npz and `.done`.
+
+**MINOR.** In `per_node_billing`, refuse a last field that contains more than one `billing=` (`ibucovf_gpu.py:111`).
+
+**MINOR.** In `gate_gpu`, refuse `next_limit_s < 0`, and refuse a second allocation row for one id (`ibucovf_gpu.py:126-142`). The driver does not call this yet.
+
+**MINOR.** The template header says exit 5 is "the fence or gate" (`template:16-17`). The code uses 5 for the fence and the first-GPU check. The README's wording matches the code.
+
+**Tests to add:** a cert with under 1800 s left; a dirty local tree; `sbatch` stdout `Submitted batch job 5151` and `5151;cluster`; a fetch whose stderr is `FETCH-DONE 2 files` with ssh exit 0; `compare` of all-zero `float64` against `int64`; one differing value per `SCIENCE` field; a second `sacct` row; `FAKE_SACCT` asserting the `-o` string.
+
+## What holds
+
+- The GPU script is the bound script with the account, the constraint, the GPU request, and the same `IBUCOVF_PYTHON` line as the CPU pilot. A swap that does not find exactly one site raises.
+- Every script this package emits has 1 or 2 lanes. `lanes_allowed_gpu(256 GB)` is capped at 2 and matches the bound headroom formula.
+- `compare` is bit-exact on `ks` and `xsec`, exact on the sixteen meta keys the unit writes, and refuses pickle and object arrays. The science-versus-excluded split matches `ibucov_f_unit.py:226-230`.
+- `per_node_billing` refuses zero, missing, and multi-row billing. The fetch records that value from AllocTRES.
+- Pins, cert, clean `M`, the fence, deploy digests, `sbatch --test-only` before the remote create, `set -C` on the script, the parsable-id regex, the log append, the 8-field `COMPLETED`/`0:0`/`regular`/`m3246_g` check, the bound `O_NOATIME` fetch, both digests for the npz and `.done`, and the compare exit are fail-closed. `out-gpurepro` is the only product directory, and a symlink to the existing CPU `out/` fails `test -e`.
+- Nested quoting under `env -i` is one level deeper than the CPU driver and is consistent. The local shell is bash 3.2-compatible.
+- On any reported science difference the fetch exits 7 and there is no GPU bulk job to launch.

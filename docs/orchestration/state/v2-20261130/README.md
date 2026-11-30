@@ -1,0 +1,28 @@
+# v2 work (2026-11-30): FDBIAS, IBUCOV-F, COVFIX, PTMC and EAVAIL139, all started under `../../DECISION-20261130b-joseph-v2-start-and-compute.md`
+
+This directory holds v2 records that have no older home. Each item keeps its own plan where it already lives (the table
+below). Nothing here authorizes a run, and v1 or v2 inclusion of any result is Joseph's call (that decision's item 4).
+
+## 1. The v2 product list (draft, ibu-chi, 2026-11-30)
+
+**What it's for.** The table says, for each v2 item, which products it remakes and which it only adds. Where two items
+remake the same product, the second one's change rides along at no extra node-h, provided the order is set first.
+Where a lane's plan isn't fixed yet, the entry reads "TBD by" that lane.
+
+| item | lead lane | plan of record | adds (new products) | remakes (existing products) | depends on truth E_avail? |
+|---|---|---|---|---|---|
+| **FDBIAS**, the 16-cell fake-data bias term | LR | `fd/fdbias-v2-scoping-20261127/SCOPING.md` (#1430); its declaration is under the director's review | a prototype second-moment bias block for the 16 cells, adopted only if V3 passes | if adopted, the 16-cell total covariance and what is built on it: TBD by LR | **yes**: its cells and its F0b, F1 and V3 inputs are in truth E_avail |
+| **IBUCOV-F**, IBU held-out-tune coverage | tier3-design | `fd/ibu-coverage-f-20261128/IBUCOV-F-DECLARATION.md` (#1463), `IBUCOV-F-BINDING-1.md` | IBU's own covariance and grades at AR23 and G18 on COV2D's 600 toys | none; it is a test, and changes no record (its "cannot authorize" list) | no (2D) |
+| **COVFIX**, the 2D covariance fix | cov2d and tune-generator | `2d-closeout/covfix-20261122/COVFIX-DECLARATION.md`, `COVFIX-BINDING-1.md` | the 2D covariance candidates (a fluctuation block plus a bias block) and their coverage readings | none until Joseph adopts a covariance; what an adoption remakes: TBD by cov2d | no (2D) |
+| **PTMC**, REF-C2C1's paired test under OOFVC's R | ibu-chi | `ptmc-20261127/PTMC-DECLARATION.md`, `binding/PTMC-BINDING-2.md` | the paired-test readout (PTMC-R1); replicas HELD on queue time (`receipts/replicas-hold-20261130/`) | none | no (2D) |
+| **EAVAIL139**, truth E_avail at 139.57 MeV | ibu-chi | `eavail139/EAVAIL139-DECLARATION.md` (here) | none | truth E_avail and every product on it: §4's A1–A16 (the 16-cell result and its C_resp, C_model, C_PL,5D, F1 and CT-3b inputs, the generator grids, the 3D and 4D central values, the values and the note); optional O1, O2, O3 and O5 are Joseph's | **is** the change |
+
+The `fd/` paths are under `../measurement-paper/5d-community-20261024/`; the others are under `../`.
+
+**Where EAVAIL139 rides along, and where it doesn't.**
+- **The 2D items (IBUCOV-F, COVFIX, PTMC) don't touch it.** The 2D result does not use truth E_avail (PR #622 §2), so
+  they neither share its products nor need its order.
+- **FDBIAS does.** It is built on 16-cell fake data (F1, row A12; F0b, which is O1) and adds to the 16-cell covariance
+  that EAVAIL139 remakes. If FDBIAS's term is built on 135 and v2 reports on 139.57, the term is on the old definition.
+  Its V3 fresh-truth runs would ride along if they run after the EAVAIL139 code lands. The order of the two: TBD by the
+  director, with LR.

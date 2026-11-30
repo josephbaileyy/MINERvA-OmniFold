@@ -1,0 +1,29 @@
+You are an independent reviewer of a launch driver and the read-only job it submits. RULES: read ONLY files inside the
+current working directory tree; never open, list or search any path outside it (no absolute paths, no ..); do not
+compute anything on data (there is none); do not edit or write files; do not run the code or the tests.
+
+Context. pscratch-manifest/ is a package that will run ONE xfer-QOS Slurm job at NERSC to prove, path by path, that
+two scratch directories (pet-final-design-20260925, pet-improvement-20260922) equal their CFS copy made by the PET
+preservation of 2026-10-06 (preservation-cfs-20261006/: RECEIPT.md, pet_cfs_preserve.sh, manifest_digests.tsv,
+preserve_59411014.out). Only if a directory is proven ELIGIBLE may it later be removed from scratch, in a SEPARATE
+step that is not in this package. The package must be READ-ONLY on scratch and CFS and must FAIL CLOSED: any doubt
+must make an item INELIGIBLE or make the driver refuse, never pass. pscratch-manifest/README.md describes the design.
+ibucov_f_decide.py and ibucov_f_jobs.py (the parent's fence) are bound code the driver calls; review only how the
+driver uses them. The driver runs locally under macOS /bin/bash 3.2; the job runs on NERSC under /usr/bin/python3
+(possibly 3.6). The test harness (test_ibucovf_manifest.py) fakes ssh/sacct/squeue/sbatch; the mutation receipt is
+pscratch-manifest/mutation-receipt.txt.
+
+Check, citing file:line for every claim:
+1. Can the job report ELIGIBLE when the scratch copy is NOT byte-identical to what the CFS manifests record, or when
+   the CFS copy is missing/different (any path, digest, link, file type, count, hard link, empty dir, special name,
+   symlinked parent, race)? Compare the job's manifest format with how pet_cfs_preserve.sh wrote the manifests
+   (sha256sum output, find -type f / -type l, sort -k2, LC_ALL=C, relative paths "<item>/...").
+2. Can the job or the driver write, modify or delete anything outside the namespace /pscratch/sd/j/josephrb/
+   ibucovf-manifest-20261130, or open a CFS data file, or open scratch files without O_NOATIME|O_NOFOLLOW?
+3. Every driver gate: is each fail-closed (sha pins, clean checkout at M, cert, fence, namespace must not exist,
+   remote sha check before sbatch, sbatch reply parse, log append, fetch: logged job, sacct COMPLETED 0:0, RESULT
+   line, tar extraction safety, local re-check)? Any pipe whose status gates a write? Any bash 3.2 incompatibility?
+4. Is the local re-check (ibucovf_manifest_check.py) independent enough to catch a job that wrongly claims ELIGIBLE?
+5. Python 3.6 compatibility of the job code; xfer QOS directives (-q xfer, -C cron, --licenses) and memory.
+6. Test and mutant gaps.
+Report BLOCKER / MAJOR / MINOR with concrete fixes, then a short "what holds" list. Be concise.
