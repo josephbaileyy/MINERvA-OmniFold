@@ -4,7 +4,7 @@
 \subsection{Additional two-dimensional comparisons}
 \label{app:additional-2d-comparisons}
 
-The correlated shape difference spans both small- and moderate-variance directions of the published covariance. For a retained eigenpair $(\lambda_k,u_k)$, the contribution to the distance in Sec.~\ref{sec:muon-cross-section-comparison} is $(u_k^{\mathsf T}\Delta)^2/\lambda_k$. The ten smallest-eigenvalue modes carry $8.7\%$ of the distance. Among the six largest contributors, five are concentrated in the highest-$p_\parallel$ bins and have $\lambda_k/\lambda_{\max}\lesssim10^{-8}$, while the sixth lies at lower $p_\parallel$ and has a relative eigenvalue of $6\times10^{-5}$ (Figs.~\ref{fig:tension} and~\ref{fig:tensionmodes}). Figures~\ref{fig:ptslices} and~\ref{fig:pzslices} show the cross sections in the original muon bins.
+The correlated shape difference spans both small- and moderate-variance directions of $V_{\mathrm{pub}}$. For a retained eigenpair $(\lambda_k,u_k)$, the contribution to the distance in Sec.~\ref{sec:muon-cross-section-comparison} is $(u_k^{\mathsf T}\Delta)^2/\lambda_k$. The ten smallest-eigenvalue modes carry $8.7\%$ of the distance. Among the six largest contributors, five are concentrated in the highest-$p_\parallel$ bins and have $\lambda_k/\lambda_{\max}\lesssim10^{-8}$, while the sixth lies at lower $p_\parallel$ and has a relative eigenvalue of $6\times10^{-5}$ (Figs.~\ref{fig:tension} and~\ref{fig:tensionmodes}). Figures~\ref{fig:ptslices} and~\ref{fig:pzslices} show the cross sections in the original muon bins.
 %
 % Check stage (Grok 1, codex2 4): sourced, records_compression_h3.tex:42-43 @ e89694209 (the earlier note's full paragraph):
 % "The 10 smallest-lambda modes carry 9.6%"; "lambda/lambda_max <~ 4e-9"; the other three's relative eigenvalues.
@@ -13,13 +13,13 @@ The correlated shape difference spans both small- and moderate-variance directio
 % the five's lam_rel <= 9.4e-9 -> <~1e-8; mode (b) 5.6e-5 -> 6e-5. A5's OLD reproduced the 9.6%, 4e-9 and 4e-6--6e-5.
 % Bound by check_sec4_receipts.py (rows "A5 ...").
 
-Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior $p_T$ edges \SI{0.005}{GeV/c} from the published ones (Sec.~\ref{sec:muon-cross-section-comparison}). Figure~\ref{fig:muon-projections} shows its uncertainties on the published edges for display.
+Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq} (Sec.~\ref{sec:muon-cross-section-comparison}). Figure~\ref{fig:muon-projections} shows its uncertainties on those edges for display.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.49\textwidth]{tension_spectrum}\hfill
   \includegraphics[width=0.49\textwidth]{tension_chi2_map}
-  \caption{Many modes contribute to the quadratic distance from the published result, and the bin contributions can have either sign because the covariance is correlated. The panels show the published-covariance spectrum, the cumulative $\chi^2$ ranked by mode contribution, and the signed bin contributions $\Delta_i(V_{\mathrm{pub}}^+\Delta)_i$. The comparison is descriptive because the results share data, so its $\chi^2$ carries no calibrated significance.}
+  \caption{Many modes contribute to the quadratic distance from Ref.~\cite{MINERvA:2021owq}, and the bin contributions can have either sign because the covariance is correlated. The panels show the spectrum of $V_{\mathrm{pub}}$, the cumulative $\chi^2$ ranked by mode contribution, and the signed bin contributions $\Delta_i(V_{\mathrm{pub}}^+\Delta)_i$. The comparison is descriptive because the results share data, so its $\chi^2$ carries no calibrated significance.}
   \label{fig:tension}
 \end{figure}
 
@@ -27,32 +27,32 @@ Comparisons that include $\CrepTwoD$ use the analysis grid, with three interior 
 \begin{figure}[!tbp]
   \centering
   \includegraphics[width=\textwidth]{tension_mode_maps}
-  \caption{Five of the six published-covariance eigenvectors with the largest contributions to the quadratic distance from the published result, in panels (a) and (c)--(f), concentrate at the highest $p_\parallel$. The panels are in decreasing order of contribution. The colors show eigenvector components, whose overall signs are arbitrary.}
+  \caption{Five of the six eigenvectors of $V_{\mathrm{pub}}$ with the largest contributions to the quadratic distance from Ref.~\cite{MINERvA:2021owq}, in panels (a) and (c)--(f), concentrate at the highest $p_\parallel$. The panels are in decreasing order of contribution. The colors show eigenvector components, whose overall signs are arbitrary.}
   \label{fig:tensionmodes}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth,height=.86\textheight,keepaspectratio]{MEFHC_5iter_xsec_paper_pt_slices}
-  \caption{In all 14 $p_T$ slices, the OmniFold points move toward the published values relative to the MINERvA Tune v1 prior. The panels show rescaled double-differential cross sections versus $p_\parallel$. OmniFold bars show event-weight statistics only; they alone enter the panel $\chi^2/n$, which compares OmniFold with the prior, and are neither the data's statistical uncertainty nor the reported covariance.}
+  \caption{In all 14 $p_T$ slices, the OmniFold points move toward the values of Ref.~\cite{MINERvA:2021owq} relative to the MINERvA Tune v1 prior. The panels show rescaled double-differential cross sections versus $p_\parallel$. OmniFold bars show event-weight statistics only; they alone enter the panel $\chi^2/n$, which compares OmniFold with the prior, and are neither the data's statistical uncertainty nor the reported covariance.}
   \label{fig:ptslices}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{MEFHC_5iter_xsec_paper_pz_slices}
-  \caption{In all 16 $p_\parallel$ slices, the unfolding draws the central values toward the published points. The panels show rescaled double-differential cross sections versus $p_T$. Bars and panel distances follow Fig.~\ref{fig:ptslices}.}
+  \caption{In all 16 $p_\parallel$ slices, the unfolding draws the central values toward the points of Ref.~\cite{MINERvA:2021owq}. The panels show rescaled double-differential cross sections versus $p_T$. Bars and panel distances follow Fig.~\ref{fig:ptslices}.}
   \label{fig:pzslices}
 \end{figure}
 
-Earlier configurations with purity subtraction, scored on this analysis's original $p_T$ edges, lie farther from the published result than the refined result on the same edges. Their distance also varies with the classifier implementation and training seed (described in the records document). Sec.~\ref{sec:results-compare} uses the published edges, where the refined result gives \chiPaper{}.
+Earlier configurations with purity subtraction, scored on this analysis's original $p_T$ edges, lie farther from Ref.~\cite{MINERvA:2021owq} than the refined result on the same edges. Their distance also varies with the classifier implementation and training seed (described in the records document). Sec.~\ref{sec:results-compare} uses the edges of Ref.~\cite{MINERvA:2021owq}, where the refined result gives \chiPaper{}.
 
-Binned IBU gives a distance to the published result of \fvval{c2c1-dibu-mid-lo}--\fvval{c2c1-dibu-mid-hi} per bin for two to fifteen iterations, \fvval{c2c1-dibu-k20} at twenty iterations, and \fvval{c2c1-dibu-k1} at one. At fixed IBU settings, replacing the classifier-refined reconstructed target with the binwise data-minus-background histogram changes the OmniFold--IBU distance per bin from \fvval{ibusd-k5-ref} to \fvval{ibusd-k5-sig} at five iterations and from \fvval{ibusd-k10-ref} to \fvval{ibusd-k10-sig} at ten. These distances use the published covariance as a common scale for results that share data.
+Binned IBU gives a distance to Ref.~\cite{MINERvA:2021owq} of \fvval{c2c1-dibu-mid-lo}--\fvval{c2c1-dibu-mid-hi} per bin for two to fifteen iterations, \fvval{c2c1-dibu-k20} at twenty iterations, and \fvval{c2c1-dibu-k1} at one. At fixed IBU settings, replacing the classifier-refined reconstructed target with the binwise data-minus-background histogram changes the OmniFold--IBU distance per bin from \fvval{ibusd-k5-ref} to \fvval{ibusd-k5-sig} at five iterations and from \fvval{ibusd-k10-ref} to \fvval{ibusd-k10-sig} at ten. These distances use $V_{\mathrm{pub}}$ as a common scale for results that share data.
 
 % Joseph 2026-11-25 (relayed by the director), word for word: the IBU bias readout (IBUB, Ben's (a)), bound by check_sec4_receipts.py ibub_claims() and its rows to fd/receipts-ibub/connect/readout-20261125/{G18,AR23}/ibub_*.json (readings.K5/K10.summary and reading; C-COMPLETE units; the 205 cell labels).
 At both held-out GENIE v3 tunes, the method bias of binned IBU at five and ten iterations differs significantly from that of the refined OmniFold estimator over the same 300 pseudo-experiments. IBU's bias is somewhat smaller on average: its median absolute bias is 0.45--0.60\%, against 0.67--0.85\% for OmniFold, and it is smaller in 119--133 of the 205 cells. These comparisons are in simulation, so they leave open which method agrees better with the data.
 
-\paragraph{Reconstructed high-momentum tracks.}\phantomsection\label{app:high-pz-tracks} The excess above reconstructed $p_\parallel = 60~\mathrm{GeV}/c$ discussed in Sec.~\ref{sec:muon-cross-section-comparison} is measured relative to simulation folded with the published result. The excess is present in each of the early, middle, and late run-period groups, with data-to-prediction ratios of 1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\sigma$ above 1, so it is not confined to one run period. About 709 of the roughly 1131 excess tracks, counting both charges, lie in the tails of the fitted muon curvature. For negative tracks with well-measured curvature, the ratio of data to this prediction rises with visible energy, $p_\parallel + E_{\mathrm{avail}}$, in each reconstructed $p_\parallel$ band from 20 to 80~GeV/$c$. A recoil-energy correction independent of the muon does not reproduce this rise. Nor does a smooth dependence of the event rate on neutrino energy fitted at lower $p_\parallel$, although a change confined to the highest muon momenta remains possible. A constant offset in the fitted curvature accounts for about $30\%$ of the excess between 50 and 80~GeV/$c$.
+\paragraph{Reconstructed high-momentum tracks.}\phantomsection\label{app:high-pz-tracks} The excess above reconstructed $p_\parallel = 60~\mathrm{GeV}/c$ discussed in Sec.~\ref{sec:muon-cross-section-comparison} is measured relative to simulation folded with the result of Ref.~\cite{MINERvA:2021owq}. The excess is present in each of the early, middle, and late run-period groups, with data-to-prediction ratios of 1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\sigma$ above 1, so it is not confined to one run period. About 709 of the roughly 1131 excess tracks, counting both charges, lie in the tails of the fitted muon curvature. For negative tracks with well-measured curvature, the ratio of data to this prediction rises with visible energy, $p_\parallel + E_{\mathrm{avail}}$, in each reconstructed $p_\parallel$ band from 20 to 80~GeV/$c$. A recoil-energy correction independent of the muon does not reproduce this rise. Nor does a smooth dependence of the event rate on neutrino energy fitted at lower $p_\parallel$, although a change confined to the highest muon momenta remains possible. A constant offset in the fitted curvature accounts for about $30\%$ of the excess between 50 and 80~GeV/$c$.
 % High-p_par open issue (Joseph 2026-11-26, via rewrite-helper and the director: prose with no procedure; he may still edit it). Sources, all under docs/orchestration/state/precharge-20261125/: merged-comparison.csv (reco p_par >= 60, both signs, data minus fold 1131.4), signed-qp.csv (reco >= 60 curvature tails |q/p| >= 1/60: 709.4), test1/evis-by-pz.txt and test1/README.md (E_vis = reco p_par + E_avail; data/fold rises along E_vis in the 20-40, 40-50, 50-60 and 60-80 bands, good negative tracks), testAB/test-a.txt (A, one muon-independent recoil function, contradicts), testC/test-c.json and test-c.txt (C, a smooth true-E_nu rate reweight fitted at reco 20-40 and transferred upward, contradicts), testAB/test-b.txt with test-b.json and test1/test1.json's fold (B, a constant curvature offset, inconclusive, about 30% of the 50-80 excess). No cause is stated. check_sec4_receipts.py binds every number and reading.
 
 \subsection{Higher-dimensional projections and generator comparisons}
@@ -252,12 +252,12 @@ Five-iteration binned IBU overshoots along the prior-to-truth direction, with $\
 
 Coarsening the reporting grid leaves substantial dependence on the starting model. In a precision study with generator-sized departures, all three grids miss the $5\%$ model-component and $75\%$ recovery targets, including the \fvval{h2-nsupported} supported joint boxes used to define the sixteen cells.
 
-\paragraph{Comparison with the published muon result.} Integrating the 3D result over $E_{\mathrm{avail}}$ leaves a shape difference with the published result. The distance per bin in the published covariance is 4.98 for the 3D purity marginal (Fig.~\ref{fig:eavail-marg}) and 4.52 for the refined 3D marginal.
+\paragraph{Comparison with the 2021 MINERvA muon measurement.} Integrating the 3D result over $E_{\mathrm{avail}}$ leaves a shape difference with Ref.~\cite{MINERvA:2021owq}. The distance per bin in $V_{\mathrm{pub}}$ is 4.98 for the 3D purity marginal (Fig.~\ref{fig:eavail-marg}) and 4.52 for the refined 3D marginal.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\textwidth]{eavail_marginal_vs_paper_pull_full}
-  \caption{The 3D purity marginal differs from the published result with both signs, with the largest positive differences near the high-$p_\parallel$ edge. The map and distribution show the muon-plane differences in units of the published binwise uncertainties. The comparison is descriptive because the results share data.}
+  \caption{The 3D purity marginal differs from Ref.~\cite{MINERvA:2021owq} with both signs, with the largest positive differences near the high-$p_\parallel$ edge. The map and distribution show the muon-plane differences in units of its binwise uncertainties. The comparison is descriptive because the results share data.}
   \label{fig:eavail-marg}
 \end{figure}
 

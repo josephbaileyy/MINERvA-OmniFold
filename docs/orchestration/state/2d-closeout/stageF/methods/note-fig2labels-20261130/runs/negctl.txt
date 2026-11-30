@@ -1,0 +1,8 @@
+caught 1. a drawn line in the p_T panel moved by 0.5 pt: B2 MEFHC_5iter_xsec_proj_pt -> FAIL B2 MEFHC_5iter_xsec_proj_pt: the content stream without its text objects is byte-identical (12376 bytes)
+caught 2. the p∥ panel not relabelled (arm 0's PDF): B3 MEFHC_5iter_xsec_proj_pz -> FAIL B3 MEFHC_5iter_xsec_proj_pz: 20 text units, 0 differs; the words are arm 0's with 'published' -> 'MINERvA' (once)
+caught 3. one pixel changed in the middle of the p_T panel's PNG: B4 MEFHC_5iter_xsec_proj_pt -> FAIL B4 MEFHC_5iter_xsec_proj_pt: PNG 636x558; 1340 pixels differ, all in the label's column x 9-56 px (they span x 30-318)
+caught 4. r4's record changed in arm 1: B5 r4.json -> FAIL B5 r4.json (r4's markers, bars, controls and pages) is byte-identical in the two arms
+caught 5. the legend page 467 pt wide: C1 legend -> FAIL C1 legend: page width 468 pt (\textwidth) in both; height 28.2870 -> 28.1295 pt
+caught 6. the legend font 0.1% larger: C2 legend -> FAIL C2 legend: font 7.869017200031313 pt = arm 0's; 2 columns, frameless; labels ['This work (OmniFold)', 'MINERvA (PRD 104, 092007)', 'Tune v1 (OmniFold prior)', 'Tune v1 (PRD 104, 092007)']
+caught 7. a legend label still 'published': C2 legend -> FAIL C2 legend: font 7.861156043987326 pt = arm 0's; 2 columns, frameless; labels ['This work (OmniFold)', 'Published (PRD 104, 092007)', 'Tune v1 (OmniFold prior)', 'Tune v1 (published prediction)']
+NEGATIVE CONTROLS: 7 of 7 caught

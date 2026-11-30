@@ -1,0 +1,4 @@
+# fig2labels arm 0 (2026-11-30T07:02:33Z): W=1a2e8a5a7e5665e937223ee91cca96f4d5bb7357 X=~/local-research/wt-fig2labels/docs/orchestration/state/ibu-chi2-20261123/tier1/units/e/er.root C=~/local-research/wt-fig2labels/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/tools/compose_fig2_r4.py
+fig2labels arm 0 rc=0
+# fig2labels arm 1 (2026-11-30T07:06:08Z): W=1a2e8a5a7e5665e937223ee91cca96f4d5bb7357 X=~/local-research/wt-fig2labels/docs/orchestration/state/ibu-chi2-20261123/tier1/units/e/er.root C=~/local-research/wt-fig2labels/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2labels-20261130/tools/compose_fig2_r5.py
+fig2labels arm 1 rc=0
