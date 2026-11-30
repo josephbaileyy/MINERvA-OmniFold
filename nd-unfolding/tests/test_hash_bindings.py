@@ -625,6 +625,7 @@ def test_a_revision_pinned_bare_sha_does_not_become_an_unpaired_complaint():
 #: (VALIDATION_LEDGER.md among them). A pair outside this set is unreviewed and fails below.
 _TALK = "docs/sep-09-presentation/ai-research-talk/measurements/"
 _REV_901F = "901f2c647355d69412b5c190fcb1df02d1c8aa14"
+_RPD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/"
 REVIEWED_REVISION_PINNED = frozenset({
     # Reviewed 2026-10-05 at the PET integration (pet-direct-token-comparison merged into main): the 17 pairs
     # of the comparison study's execution and local-validation receipts. Each digest matches
@@ -682,6 +683,43 @@ REVIEWED_REVISION_PINNED = frozenset({
          'nd-unfolding/pet/typed_token_comparison.py',
          '46fe3d7cd3c88570d7449a884adc4f8ffc44f041', '905aac2dcad3eeb34dd4e21c2196af1ced6d2a58aaa68b7dc328ad737e332b95'),
     )},
+    # Reviewed 2026-11-30 (minerva-lib, on the director's ratchet ticket): RPD-RECO's prologue-4 strace, which
+    # 29 receipts pin as {path, revision, sha256} at #929's merge (68a36cf8). The first reached main with #953
+    # (a50aa606, 2026-11-08) unreviewed, and this test has failed since (bisected on main's first-parent line).
+    # One distinct pair: `git show 68a36cf8:<strace> | sha256sum` is e925be68..., which is the pinned digest;
+    # 68a36cf8 is an ancestor of this tree; and the worktree file has the same digest.
+    *{(src, _RPD + "prologue4-20261108/run/prologue.strace", "68a36cf8f013aab145faf3cf7ed8d64971a433d8",
+       "e925be68626e21f88d8ffb2dc5a2295bfe1b3047a00450b4a843ef307105d4ad") for src in (
+        _RPD + 'd2s0-20261124/production-config.ready.json',
+        _RPD + 'd2s0-20261124/run-20261124/records/production-config.ready.json',
+        _RPD + 'd2s0e1-20261127/production-config.ready.json',
+        _RPD + 'd2s0e1-20261127/run-20261127/records/production-config.ready.json',
+        _RPD + 'flux1-20261111/production-config.ready.json',
+        _RPD + 'flux1-20261111/run-61206960/records/run/extract-config.json',
+        _RPD + 'flux1-20261111/run-61206960/records/run/original-config.json',
+        _RPD + 'flux2-20261122/production-config.ready.json',
+        _RPD + 'flux2-20261122/run-61806073/records/run/extract-config.json',
+        _RPD + 'flux2-20261122/run-61806073/records/run/original-config.json',
+        _RPD + 'flux3-20261123/production-config.ready.json',
+        _RPD + 'flux3-20261123/run-61861637/records/run/extract-config.json',
+        _RPD + 'flux3-20261123/run-61861637/records/run/original-config.json',
+        _RPD + 'flux4-20261126/production-config.ready.json',
+        _RPD + 'flux4-20261126/run-62051670/records/run/extract-config.json',
+        _RPD + 'flux4-20261126/run-62051670/records/run/original-config.json',
+        _RPD + 'late-platform-library-repair-20261108/TRACE-EVIDENCE.json',
+        _RPD + 'late-platform-library-repair-20261108/production-config.draft.json',
+        _RPD + 'p0-20261123/production-config.ready.json',
+        _RPD + 'p0-20261123/run-20261124/records/production-config.ready.json',
+        _RPD + 'p0e1-20261126/production-config.ready.json',
+        _RPD + 'p0e1-20261126/run-20261127/records/production-config.ready.json',
+        _RPD + 'prologue5-20261108/policy-config.json',
+        _RPD + 'ready-config-proposal-20261111/production-config.proposed.json',
+        _RPD + 'trace-classifier-repair-20261108/PROVENANCE-BINDINGS.json',
+        _RPD + 'trace-classifier-repair-20261108/SOURCE-IDENTITIES.json',
+        _RPD + 'trace-classifier-repair-20261108/TRACE-EVIDENCE.json',
+        _RPD + 'trace-classifier-repair-20261108/production-config.draft.json',
+        'nd-unfolding/tests/fixtures/fd_rpd_reco_trace/prologue4/manifest.json',
+    )},
     (_TALK + "metrics.json", "docs/orchestration/receipts/RECEIPT-2d-agreement-windows-20260821.json",
      _REV_901F, "f84305193b8886f22d83a31269feaf4d73829a315e5a7be8096ac071e390dc82"),
     (_TALK + "metrics.json", "nd-unfolding/pet/fullevent_nominal/GATE_AB_PUSH_PROVENANCE.json",
@@ -714,6 +752,8 @@ REVIEWED_REVISION_PINNED = frozenset({
 #: 17 PET comparison pairs reviewed above (several receipts pin the same file at the same digest). Enumerated, not
 #: inferred: no other binding is excluded, and every one of the 13 names an immutable revision of a PET comparison
 #: file that has since moved on -- the case this narrowing exists for.
+#: Re-measured 2026-11-30 with the 29 RPD-RECO strace pairs reviewed: still 24, because excluding them removes no
+#: tracked binding.
 REVIEWED_NARROWING_COST = 24
 
 
