@@ -1,6 +1,8 @@
-[1] package-rc11.new: 38 files match its SHA256SUMS (9049fb4cd73a00e71272d884328cdd66a12abadf9d17e37e99ac7e73b3093863)
-[2] against 597976ad: 35 files byte-identical; differ: ['README.md', 'replay/RC11-SHA256SUMS.txt', 'replay/minerva-omnifold-article-release-rc11.tar.gz']
-[3] tarball b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395: 47 members, RC10's metadata, RC10's bytes except README.md and SHA256SUMS
-[4] the covariance statement is one whole line, byte-exact, in both READMEs
-[5] the note's title is in both READMEs; the old title is in no deposit file and no tarball member (also whitespace-normalized)
+[1] package-rc11.new: 38 files listed; SHA256SUMS e3f0833f3d928929bc22ec95b1240a9b53a9de1099c6033d5a613e8086dc65e9
+[2] against 9049fb4c: differ ['replay/RC11-SHA256SUMS.txt', 'replay/minerva-omnifold-article-release-rc11.tar.gz']
+[3] tarball 77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e: 47 members checked against RC10's
+[4] replay README c22a135b7ba1e3b56b149359864cc2b2863b0388286514a3b5b21017ab528cd6
+[5] the covariance statement, as one whole line, in both READMEs
+[6] the note's title in both READMEs; the old title in no deposit file or tarball member
+[7] expected/values.tex vs values.tex at origin/main 95754b36763bd622267b072337901c5035070aa4: 154 and 154 macros, equal True
 CHECK RC11 FINAL: PASS

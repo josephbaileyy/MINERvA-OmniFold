@@ -47,11 +47,11 @@ REL5 = "docs/analysis-note/release-package-20260922"
 ER_PUB = "docs/orchestration/state/ibu-chi2-20261123/tier1/units/e/er.root"
 EAW = "docs/orchestration/state/2d-closeout/stageF/methods/note-figfix-20261120/runs/eavailw"
 RC9_PKG_SUMS_SHA = "630d3c0762d47aa33c56285236f670bd6486bc47b34d7a604c33b245a859fe81"
-PKG_SUMS_SHA = "9049fb4cd73a00e71272d884328cdd66a12abadf9d17e37e99ac7e73b3093863"  # package-rc11's SHA256SUMS (rc11/build-rc11.log)
+PKG_SUMS_SHA = "e3f0833f3d928929bc22ec95b1240a9b53a9de1099c6033d5a613e8086dc65e9"  # package-rc11's SHA256SUMS (rc11/build-rc11.log)
 RC10_PKG_SUMS_SHA = "6d58946803bf355ecf78693966eefbbcfcc45e71271593fb59e5bb1f91ea84c8"  # package-rc10's SHA256SUMS (2026-11-28: README.md's first sentence carries the note's new title, Joseph; was fe13070a); superseded 2026-11-29
 RC10_SHA = "0ecf8122b824bdde2b0bd3b16100d89a0558b47024c572b7737fd8ef0cf4ec22"  # the RC10 replay tarball, as rc10/build_rc10.log records it
 RC10 = "minerva-omnifold-article-release-rc10"
-RC11_SHA = "b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395"  # the RC11 replay tarball, as rc11/build-rc11-replay.log records it
+RC11_SHA = "77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e"  # the RC11 replay tarball, as rc11/build-rc11-replay.log records it
 RC11 = "minerva-omnifold-article-release-rc11"
 P3_SHA = "c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63"  # RE-1 run 2's xsec_3d_p3.root
 RE1F = "docs/orchestration/state/re1-3d4d-fetch-20261129/landing"
@@ -63,6 +63,7 @@ COV_STATEMENT = ("The covariances in this release propagate the specified uncert
                  "unfolding-bias term. In held-out closure tests their joint intervals fall short, and calibrated joint "
                  "confidence regions and generator-fit significances have not been established. Sections 3.3 and 5.3.3 "
                  "of the accompanying note give the details.")
+REPLAY_README_SHA = "c22a135b7ba1e3b56b149359864cc2b2863b0388286514a3b5b21017ab528cd6"  # Joseph's approved candidate (2026-11-29)
 NOTE_TITLE = "Multidimensional neutrino cross-section measurements with unbinned unfolding of MINERvA public data"
 OLD_TITLE = "Unbinned OmniFold analysis of MINERvA charged-current inclusive data"
 
@@ -230,6 +231,8 @@ def main() -> int:
     readme11 = m11["README.md"].decode()
     req_in_readme = PY_REQ in " ".join(readme11.split())
     dep_readme = (pkg / "README.md").read_text()
+    # hashed through readme11: verify_hash_bindings reads a path literal inside sha(...) as a pin on a repository file
+    readme_approved = sha(readme11.encode()) == REPLAY_README_SHA
     statement_ok = all(r.splitlines().count(COV_STATEMENT) == 1 for r in (readme11, dep_readme))
     title_ok = all(NOTE_TITLE in r and OLD_TITLE not in " ".join(r.split()) for r in (readme11, dep_readme))
     rc_values = m11["expected/values.tex"].decode()
@@ -271,7 +274,8 @@ def main() -> int:
     btxt = blog.read_text() if blog.exists() else ""
     build_ok = f"[4] two builds byte-identical: {RC11_SHA}" in btxt and f"[1] RC10 {RC10_SHA[:16]}" in btxt
     e_ok = (not changed and values_same and inf_same and pub_same and pub4_ok and verify_ok and build_ok
-            and rc11_vs_rc10 == ["README.md", "SHA256SUMS"] and req_in_readme and statement_ok and title_ok)
+            and rc11_vs_rc10 == ["README.md", "SHA256SUMS"] and req_in_readme and statement_ok and title_ok
+            and readme_approved)
     if not e_ok:
         gaps.append("E: the RC11 replay does not match the note at the current main, is not RC10 with README.md "
                     "replaced, or its build or verify did not pass (section E).")
@@ -396,7 +400,9 @@ def main() -> int:
           "note's Figs. 6 and 19 plot, central values only (section H).")
     if e_ok:
         A(f"- **Replay RC11** (`{RC11_SHA[:8]}`): RC10's tarball with only README.md changed: the statement on "
-          "the covariances, the note's current title and the Python requirement; VERIFY: PASS on Python "
+          "the covariances, the note's current title, the Python requirement, and its references to the note "
+          "brought up to date (the cut (E_avail, W) generator figure, \"the article\", the figure numbers); VERIFY: "
+          "PASS on Python "
           f"{' and '.join(pythons)} (section E).")
         A("- **The statement on the covariances** (Joseph, relayed by rewrite-helper) opens both the package README "
           "and the replay README, as one byte-exact line (section E).")
@@ -506,7 +512,8 @@ def main() -> int:
                  f"(VERIFY: PASS on the extracted tarball, Python {' and '.join(pythons)})"))
     A("")
     A(f"RC11 against RC10's tarball, read here: the members that differ are "
-      + ", ".join(f"`{n}`" for n in rc11_vs_rc10) + f". Its README states \"{PY_REQ}\": "
+      + ", ".join(f"`{n}`" for n in rc11_vs_rc10) + f". Its README is Joseph's approved text (sha256 `{REPLAY_README_SHA[:8]}`): "
+      f"{'yes' if readme_approved else 'NO'}. It states \"{PY_REQ}\": "
       f"{'yes' if req_in_readme else 'NO'}. The statement \"{COV_STATEMENT}\" is one whole line of both the package "
       f"README and the replay README: {'yes' if statement_ok else 'NO'}. Both name the note as *{NOTE_TITLE}*, and "
       f"neither carries the old title (whitespace-normalized): {'yes' if title_ok else 'NO'}. Fresh-venv verify walls: "
