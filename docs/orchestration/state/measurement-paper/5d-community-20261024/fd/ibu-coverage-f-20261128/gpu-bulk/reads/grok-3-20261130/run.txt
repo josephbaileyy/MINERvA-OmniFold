@@ -1,0 +1,5 @@
+reader: Grok (grok-4.7, reasoning effort high), 2026-11-30, read-only sandbox, from a dir holding only copied inputs (tree.sha256), with READ2-REPORT.txt; a confirming read
+command: as reads/grok-1-20261130/run.txt
+rc=0; stderr 0 bytes (no "sandbox could not be applied")
+sources read: the final sources (ibucovf_gpu.py 894f3e35, template 66845b01, driver 412e3056; mutation run 3's sources)
+verdict: no BLOCKER, no MAJOR, no MINOR; READ2's two MINORs and test gaps fixed and fail-closed; the no-billing departure (1 node at its limit for a pending row) sound
