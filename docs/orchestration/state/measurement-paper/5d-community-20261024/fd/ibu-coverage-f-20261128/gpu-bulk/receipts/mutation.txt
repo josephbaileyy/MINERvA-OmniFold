@@ -1,0 +1,73 @@
+# mutation run 3 on the sources below (unchanged during the run; checked after with shasum -a 256 -c: all OK)
+# run 1 (47 mutants, 8 survivors) and run 2 (58/58, before read 2's fixes) were on earlier sources and are superseded
+894f3e351d403a4b76fff72628a9495cd166c5b8a75fce0bc2fcc0727a70eb52  ibucovf_gpu.py
+66845b0141d014355b2c5b74a1998c9fdf670376c9968a48ae87456d2d1ff70e  ibucovf_gpu_connect.template.sh
+412e305611e2cae14035180fd777b4d11d24dd85b9e42244d41c286b344ba369  ibucovf_gpu_connect.sh
+a5ff11701315336f07a9db64bf69be3ef01f9a6ce43a04900854303730ae5c90  make_gpu_driver.py
+6d79febd0601c65ef591ef79823039801d2939a6b5b0c5d51f6bc0916fa951c3  test_ibucovf_gpu.py
+e4535f858e603a2432d08117cda3d4f26ed265e03e43a968737633f44bcbb30c  mutants_ibucovf_gpu.py
+
+baseline suite passes (Layout, Gate, Compare, Driver); 61 mutants; start 2026-11-30T14:14:54Z
+g-account-off              killed
+g-constraint-off           killed
+g-gpus-off                 killed
+g-lanes-off                killed
+g-family-off               killed
+g-swap-count-off           killed
+g-python-off               killed
+g-repro-out                killed
+g-mem-256-off              killed
+g-lanes-cap-off            killed
+g-billing-count-off        killed
+g-billing-pending          killed
+g-gate-unlogged-off        killed
+g-gate-terminal-off        killed
+g-gate-nodes-off           killed
+g-gate-missing-off         killed
+g-gate-next-off            killed
+g-gate-cap                 killed
+g-cmp-bytes-off            killed
+g-cmp-dtype-off            killed
+g-cmp-keys-off             killed
+g-cmp-science-off          killed
+g-cmp-done-off             killed
+g-cmp-done-unit-off        killed
+g-billing-multi-off        killed
+g-gate-negative-off        killed
+g-gate-dup-off             killed
+g-cmp-unit-off             killed
+g-cmp-npzkeys-off          killed
+g-cmp-pickle               killed
+g-cmp-exit                 killed
+t-gpu-pin-off              killed
+t-remote-pin-off           killed
+t-clean-off                killed
+t-cert-off                 killed
+t-check-only-off           killed
+t-estimate-off             killed
+t-fence-off                killed
+t-first-gpu-off            killed
+t-gpu-since-off            killed
+t-pilot-log-off            killed
+t-pilot-row-off            killed
+t-pilot-done-off           killed
+t-sbatch-env               killed
+t-sums-man-off             killed
+t-deploy-off               killed
+t-test-only-off            killed
+t-out-exists-off           killed
+t-regex-loose              killed
+t-log-off                  killed
+t-one-repro-off            killed
+t-ref-off                  killed
+t-sacct-off                killed
+t-exit-off                 killed
+t-pilot-link-off           killed
+t-repro-account            killed
+t-billing-off              killed
+t-fetch-done-off           killed
+t-digest-off               killed
+t-compare-off              killed
+t-wrap-off                 killed
+end 2026-11-30T15:07:30Z: 61/61 killed
+rc=0

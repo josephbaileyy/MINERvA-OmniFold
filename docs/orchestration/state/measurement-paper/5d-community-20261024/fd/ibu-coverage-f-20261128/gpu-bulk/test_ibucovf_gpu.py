@@ -1,0 +1,632 @@
+"""Tests of IBUCOV-F's GPU reproduction package: the layout, the gate, the comparator, and the driver under /bin/bash
+against a fake NERSC (ssh, sacct, squeue, sbatch, ssh-keygen; the deploy is a clone of the test repository at M).
+usage: OMP_NUM_THREADS=1 python3 -I -B test_ibucovf_gpu.py Layout Gate Compare Driver
+"""
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+PKG = HERE.parent
+sys.path.insert(0, str(HERE))
+import ibucovf_gpu as gpu  # noqa: E402
+
+M40 = "199c524a8930237d6c0e1b49460f779a35e9fb2c"
+SCIENCE_META = {"schema": "ibucov-f-unit/1", "unit": "central_G18", "kind": "central", "tune": "G18", "extra": None,
+                "seed": None, "argv": ["--x", "1"], "controls": {"C-SIM": {"pass": True, "value": 1e-13}},
+                "miss_map": None, "refinement_random_state": 7, "hflux_pt": [1.0, 2.0], "deploy_head": M40,
+                "runner_sha256": "a" * 64}
+
+
+def npz(ks=(1, 2, 3), xsec=None, meta=None, extra=None, **excluded):
+    m = dict(SCIENCE_META, job=excluded.get("job", "111"), seconds=excluded.get("seconds", 10.0),
+             env=excluded.get("env", {"OMP_NUM_THREADS": "64"}))
+    if meta:
+        m.update(meta)
+    xs = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0 if xsec is None else xsec
+    buf = io.BytesIO()
+    arrays = dict(ks=np.array(ks), xsec=xs, meta=json.dumps(m))
+    if extra:
+        arrays.update(extra)
+    np.savez_compressed(buf, **arrays)
+    return buf.getvalue()
+
+
+def done(verdict="PASS"):
+    return (json.dumps({"unit": "central_G18", "verdict": verdict}) + "\n").encode()
+
+
+class Layout(unittest.TestCase):
+    def test_gpu_header_and_bound_body(self):
+        lanes = [["uni_G18_MaRES_0"], ["lat_G18_Muon_Energy_MINOS_0"]]
+        g = gpu.sbatch_gpu("ibucovf_gpu_bulk_1", lanes, "11:00:00", "/c/config.json", M40, "/o")
+        b = gpu.jobs.sbatch("ibucovf_gpu_bulk_1", lanes, "11:00:00", "/c/config.json", M40, "/o")
+        self.assertIn("#SBATCH -A m3246_g\n", g)
+        self.assertIn("#SBATCH -C gpu\n#SBATCH --gpus-per-node=4\n", g)
+        self.assertIn("#SBATCH -q regular\n", g)
+        self.assertNotIn("#SBATCH -C cpu", g)
+        self.assertNotIn("#SBATCH -A m3246\n", g)
+        rest_g = [ln for ln in g.splitlines() if not ln.startswith(("#SBATCH -A", "#SBATCH -C", "#SBATCH --gpus"))]
+        rest_b = [ln for ln in b.splitlines() if not ln.startswith(("#SBATCH -A", "#SBATCH -C"))]
+        self.assertEqual(rest_g, rest_b)            # every other line is the bound job script's
+        self.assertEqual(g.count("srun --exclusive -n1 -c 64 --mem=110G"), 2)
+
+    def test_lane_limits_and_family(self):
+        with self.assertRaises(ValueError):
+            gpu.sbatch_gpu("ibucovf_gpu_x", [["a"], ["b"], ["c"]], "01:00:00", "/c", M40, "/o")
+        with self.assertRaises(ValueError):
+            gpu.sbatch_gpu("ibucovf_gpu_x", [[], []], "01:00:00", "/c", M40, "/o")
+        with self.assertRaises(ValueError):
+            gpu.sbatch_gpu("ibucovf_pilot", [["a"]], "01:00:00", "/c", M40, "/o")
+
+    def test_a_changed_bound_script_refuses(self):
+        real = gpu.jobs.sbatch
+        with mock.patch.object(gpu.jobs, "sbatch", lambda *a: real(*a).replace("#SBATCH -C cpu\n", "")):
+            with self.assertRaises(ValueError):
+                gpu.sbatch_gpu("ibucovf_gpu_x", [["a"]], "01:00:00", "/c", M40, "/o")
+        with mock.patch.object(gpu.jobs, "sbatch", lambda *a: real(*a) + "#SBATCH -A m3246\n"):
+            with self.assertRaises(ValueError):
+                gpu.sbatch_gpu("ibucovf_gpu_x", [["a"]], "01:00:00", "/c", M40, "/o")
+
+    def test_repro_script(self):
+        s = gpu.repro_sbatch(str(PKG / "config.json"), M40)
+        ns = json.loads((PKG / "config.json").read_text())["namespace"]
+        self.assertIn("#SBATCH -J ibucovf_gpurepro\n", s)
+        self.assertIn("#SBATCH -t 00:30:00\n", s)
+        self.assertIn("set -eo pipefail\nexport IBUCOVF_PYTHON=%s\n" % gpu.decide.PYTHON, s)
+        self.assertIn("--unit central_G18 --out %s/out-gpurepro " % ns, s)
+        self.assertEqual(s.count("srun "), 1)
+        self.assertIn("--config %s/deploy/%s/config.json" % (ns, gpu.decide.HERE_REL), s)
+        with self.assertRaises(ValueError):
+            gpu.repro_sbatch(str(PKG / "config.json"), "short")
+
+    def test_estimate_script_is_bulk_shaped(self):
+        s = gpu.estimate_sbatch(str(PKG / "config.json"), M40)
+        self.assertEqual(s.count("srun "), 2)
+        self.assertIn("#SBATCH -t 11:00:00\n", s)
+        self.assertIn("/out-gpu-estimate", s)
+
+    def test_lanes_allowed_at_256_gb(self):
+        gib = 1024 * 1024
+        self.assertEqual(gpu.lanes_allowed_gpu({"s0": 100 * gib}), 2)
+        self.assertEqual(gpu.lanes_allowed_gpu({"s0": 110 * gib, "s1": 150 * gib}), 1)
+        self.assertEqual(gpu.lanes_allowed_gpu({"s0": 10 * gib}), 2)       # never above LANES_GPU
+
+    def test_namespace_must_be_ibucov_f(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "c.json"
+            p.write_text(json.dumps({"namespace": "/pscratch/sd/j/josephrb/other"}))
+            with self.assertRaises(ValueError):
+                gpu.repro_sbatch(str(p), M40)
+
+
+class Gate(unittest.TestCase):
+    def test_billing_from_the_job_row(self):
+        rows = ["5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|billing=128,cpu=128,gres/gpu=4"]
+        self.assertEqual(gpu.per_node_billing(rows, "5151"), 128)
+        for bad in ([], rows + rows, ["5151|x|COMPLETED|0:0|600|regular|m3246_g|cpu=128"],
+                    ["5151|x|COMPLETED|0:0|600|regular|m3246_g|billing=1,billing=999"],
+                    ["5151|x|COMPLETED|0:0|600|regular|m3246_g|billing=128x"],
+                    ["5151|x|COMPLETED|0:0|600|regular|m3246_g|billing=0"], ["5152|x|C|0:0|1|r|m|billing=9"]):
+            with self.assertRaises(ValueError, msg=bad):
+                gpu.per_node_billing(bad, "5151")
+
+    def test_gate_prices_terminal_at_elapsed_and_live_at_limit(self):
+        log = {"10": (1800, "ibucovf_gpurepro"), "11": (39600, "ibucovf_gpu_bulk_1"), "9": (1800, "ibucovf_pilot")}
+        sacct = ["10|ibucovf_gpurepro|COMPLETED|900|billing=256", "11|ibucovf_gpu_bulk_1|RUNNING|100|billing=128",
+                 "9|ibucovf_pilot|COMPLETED|1000|billing=256"]
+        g = gpu.gate_gpu(sacct, log, 128, 3600)
+        self.assertAlmostEqual(g["used_node_h"], 900 / 3600 * 2 + 39600 / 3600 + 1.0)
+        self.assertTrue(g["pass"])
+        log["15"] = (7200, "ibucovf_gpu_bulk_2")                  # pending: no allocation, 1 node at its limit
+        g = gpu.gate_gpu(sacct + ["15|ibucovf_gpu_bulk_2|PENDING|0|"], log, 128, 3600)
+        self.assertAlmostEqual(g["used_node_h"], 900 / 3600 * 2 + 39600 / 3600 + 2.0 + 1.0)
+
+    def test_gate_counts_logged_jobs_missing_from_sacct_and_the_cap(self):
+        log = {"12": (36000, "ibucovf_gpu_bulk_2")}
+        self.assertAlmostEqual(gpu.gate_gpu([], log, 128, 0)["used_node_h"], 10.0)
+        big = {str(i): (36000, "ibucovf_gpu_bulk_%d" % i) for i in range(10)}
+        self.assertTrue(gpu.gate_gpu([], big, 128, 0)["pass"])                      # exactly 100
+        self.assertFalse(gpu.gate_gpu([], big, 128, 1)["pass"])
+
+    def test_gate_refusals(self):
+        with self.assertRaises(ValueError):
+            gpu.gate_gpu(["13|ibucovf_gpu_x|RUNNING|1|billing=128"], {}, 128, 0)    # unlogged GPU job
+        with self.assertRaises(ValueError):
+            gpu.gate_gpu([], {}, 0, 0)
+        with self.assertRaises(ValueError):
+            gpu.gate_gpu(["13|ibucovf_gpu_x"], {"13": (1, "ibucovf_gpu_x")}, 128, 0)
+        with self.assertRaises(ValueError):
+            gpu.gate_gpu([], {}, 128, -1)
+        row = "14|ibucovf_gpu_x|COMPLETED|100|billing=128"
+        with self.assertRaises(ValueError):
+            gpu.gate_gpu([row, row], {"14": (3600, "ibucovf_gpu_x")}, 128, 0)
+        for tres in ("billing=1,billing=999", "billing=0", "billing=128x", "cpu=1,billing="):
+            with self.assertRaises(ValueError, msg=tres):
+                gpu.gate_gpu(["14|ibucovf_gpu_x|COMPLETED|100|" + tres], {"14": (3600, "ibucovf_gpu_x")}, 128, 0)
+
+
+class Compare(unittest.TestCase):
+    def test_identical_science_with_different_job_fields(self):
+        r = gpu.compare(npz(), npz(job="222", seconds=11.5, env={"OMP_NUM_THREADS": "64", "HOST": "nid0"}),
+                        done(), done())
+        self.assertTrue(r["identical"], r["diffs"])
+        self.assertEqual(r["excluded"]["job"], {"cpu": "111", "gpu": "222"})
+
+    def test_one_bit_of_xsec(self):
+        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        y = x.copy()
+        y.view(np.uint64)[1, 2] ^= np.uint64(1)
+        r = gpu.compare(npz(xsec=x), npz(xsec=y), done(), done())
+        self.assertFalse(r["identical"])
+        self.assertIn("unequal elements 1", r["diffs"][0])
+
+    def test_dtype_shape_and_ks(self):
+        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        for b in (npz(xsec=x.astype(np.float32)), npz(xsec=x.reshape(4, 3)), npz(ks=(1, 2, 4))):
+            self.assertFalse(gpu.compare(npz(xsec=x), b, done(), done())["identical"])
+
+    def test_dtype_with_equal_bytes(self):
+        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        self.assertFalse(gpu.compare(npz(xsec=x), npz(xsec=x.view(np.int64)), done(), done())["identical"])
+        ks = np.array([1, 2, 3], dtype=np.int64)
+        self.assertFalse(gpu.compare(npz(ks=ks), npz(ks=ks.view(np.uint64)), done(), done())["identical"])
+
+    def test_science_meta_fields(self):
+        for k, v in (("controls", {"C-SIM": {"pass": True, "value": 2e-13}}), ("argv", ["--x", "2"]),
+                     ("hflux_pt", [1.0, 2.0000000001]), ("refinement_random_state", 8), ("unit", "central_AR23")):
+            self.assertFalse(gpu.compare(npz(), npz(meta={k: v}), done(), done())["identical"], k)
+
+    def test_meta_keys_must_be_exact(self):
+        self.assertFalse(gpu.compare(npz(), npz(meta={"new": 1}), done(), done())["identical"])
+        m = dict(SCIENCE_META, job="1", seconds=1.0, env={})
+        del m["deploy_head"]
+        buf = io.BytesIO()
+        np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0,
+                            meta=json.dumps(m))
+        self.assertFalse(gpu.compare(npz(), buf.getvalue(), done(), done())["identical"])
+
+    def test_every_science_field_is_compared(self):
+        self.assertEqual(set(gpu.SCIENCE), set(SCIENCE_META))
+        for k in gpu.SCIENCE:
+            r = gpu.compare(npz(), npz(meta={k: "changed-" + k}), done(), done())
+            self.assertFalse(r["identical"], k)
+            self.assertIn("meta %s differs" % k, r["diffs"], k)
+
+    def test_a_nan_payload_differs(self):
+        x = np.full((2, 2), np.nan)
+        y = x.copy()
+        y.view(np.uint64)[0, 0] ^= np.uint64(1)
+        self.assertTrue(np.isnan(y[0, 0]))
+        self.assertTrue(gpu.compare(npz(xsec=x), npz(xsec=x.copy()), done(), done())["identical"])
+        self.assertFalse(gpu.compare(npz(xsec=x), npz(xsec=y), done(), done())["identical"])
+
+    def test_done_units(self):
+        other = (json.dumps({"unit": "central_AR23", "verdict": "PASS"}) + "\n").encode()
+        self.assertFalse(gpu.compare(npz(), npz(), done(), other)["identical"])
+        self.assertFalse(gpu.compare(npz(), npz(), other, done())["identical"])
+
+    def test_done_verdicts(self):
+        self.assertFalse(gpu.compare(npz(), npz(), done(), done("FAIL"))["identical"])
+        self.assertFalse(gpu.compare(npz(), npz(), done("FAIL"), done())["identical"])
+
+    def test_the_unit_must_be_central_g18(self):
+        a = npz(meta={"unit": "rep_G18_s42_1"})
+        self.assertFalse(gpu.compare(a, a, done(), done())["identical"])
+
+    def test_npz_shape_refusals(self):
+        with self.assertRaises(ValueError):
+            gpu.compare(npz(extra={"more": np.zeros(1)}), npz(), done(), done())
+        buf = io.BytesIO()
+        np.savez(buf, ks=np.array([1]), xsec=np.array([object()], dtype=object), meta="{}")
+        with self.assertRaises(ValueError):
+            gpu.compare(buf.getvalue(), npz(), done(), done())
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            (t / "a.npz").write_bytes(npz())
+            (t / "b.npz").write_bytes(npz(job="9"))
+            (t / "d").write_bytes(done())
+            self.assertEqual(gpu.main(["compare", str(t / "a.npz"), str(t / "b.npz"), str(t / "d"), str(t / "d")]), 0)
+            (t / "c.npz").write_bytes(npz(meta={"seed": 3}))
+            self.assertEqual(gpu.main(["compare", str(t / "a.npz"), str(t / "c.npz"), str(t / "d"), str(t / "d")]), 7)
+            (t / "e.npz").write_bytes(npz(extra={"x": np.zeros(1)}))
+            self.assertEqual(gpu.main(["compare", str(t / "a.npz"), str(t / "e.npz"), str(t / "d"), str(t / "d")]), 7)
+            self.assertEqual(gpu.main(["nope"]), 2)
+
+
+REPO = PKG.parents[6] if len(PKG.parents) > 6 and (PKG.parents[6] / "nd-unfolding").is_dir() else None
+HERE_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128"
+
+FAKE_SSH = r"""#!/bin/bash
+while [ $# -gt 1 ]; do shift; done; cmd=$1
+echo "$cmd" >> "$FAKE/ssh.log"
+[ -n "${FAKE_SSH_FAIL:-}" ] && case "$cmd" in *"$FAKE_SSH_FAIL"*) exit 255 ;; esac
+cmd=${cmd//\/pscratch\/sd\/j\/josephrb/$FAKE/pscratch}
+pp="PATH=/usr/bin:/bin"; cmd=${cmd//"$pp"/PATH=$FAKE/bin:/usr/bin:/bin}
+keep=" FAKE=$FAKE"
+for v in FAKE_REPRO FAKE_STATE FAKE_TESTONLY_FAIL FAKE_PARSABLE; do eval "x=\${$v-}"; [ -n "$x" ] && keep="$keep $v=$(printf %q "$x")"; done
+hh="HOME=/tmp "; cmd=${cmd//"$hh"/HOME=/tmp$keep }
+py="/usr/bin/python3 -I -B -"; cmd=${cmd//"$py"/python3 -I -B -}
+# the bound remote helper, read from stdin, is pointed at the fake tree (and at macOS, which has no O_NOATIME)
+case "$cmd" in
+  *" - fetch "*)
+    e=$(mktemp)
+    sed -e "s#/pscratch/sd/j/josephrb#$FAKE/pscratch#g" -e 's#getattr(os, "O_NOATIME", None)#0#' \
+        -e 's#if after.st_atime_ns != before.st_atime_ns:#if False:#' | /bin/bash -c "$cmd" 2> "$e" > "$e.tar"; rc=$?
+    if [ -n "${FAKE_FETCH_NODONE:-}" ]; then grep -v '^FETCH-DONE' "$e" >&2; else cat "$e" >&2; fi
+    if [ -n "${FAKE_SUMS_TAMPER:-}" ]; then __PYEXE__ "$FAKE/tamper.py" < "$e.tar"; else cat "$e.tar"; fi
+    rm -f "$e" "$e.tar"; exit $rc ;;
+  *) /bin/bash -c "$cmd" ;;
+esac
+"""
+FAKE_SACCT = r"""#!/bin/bash
+echo "$*" >> "$FAKE/sacct-args.log"
+for a in "$@"; do [ "$prev" = -j ] && jid=$a; prev=$a; done
+if [ -n "$jid" ]; then cat "$FAKE/state/$jid" 2>/dev/null; else cat "$FAKE/sacct.txt" 2>/dev/null; fi
+case "$*" in *"-S 2026-11-24T00:00:00 "*) cat "$FAKE/sacct-old.txt" 2>/dev/null ;; esac
+exit 0
+"""
+PILOT = "4000 1800 ibucovf_pilot\n"
+PILOT_ROW = "4000|ibucovf_pilot|COMPLETED|0:0|1500|regular|m3246|billing=256,cpu=256\n"
+FAKE_SQUEUE = "#!/bin/bash\ncat \"$FAKE/squeue.txt\" 2>/dev/null; exit 0\n"
+FAKE_SBATCH = r"""#!/bin/bash
+for f in "$@"; do :; done
+if [ "$1" = --test-only ]; then
+  cat >> "$FAKE/test-only.sbatch"
+  [ -n "${FAKE_TESTONLY_FAIL:-}" ] && { echo "sbatch: error: invalid" >&2; exit 1; }
+  echo "sbatch: Job 4999 to start at 2026-12-01T03:00:00 using 128 processors on nodes nid001 in partition gpu_ss11" >&2
+  exit 0
+fi
+cp "$f" "$FAKE/submitted.sbatch" || exit 1
+set -e
+out=$FAKE/pscratch/ibucov-f-run1/out-gpurepro
+__PYEXE__ - "$FAKE" "$out" "${FAKE_REPRO:-same}" <<'PY'
+import hashlib, io, json, os, sys
+import numpy as np
+fake, out, mode = sys.argv[1:]
+ref = os.path.join(fake, "ref")
+z = np.load(os.path.join(ref, "central_G18.npz"))
+meta = json.loads(str(z["meta"])); meta["job"] = "5151"; meta["seconds"] = 999.0
+xs = z["xsec"].copy()
+if mode == "differ":
+    xs.view(np.uint64).flat[0] ^= np.uint64(1)
+buf = io.BytesIO(); np.savez_compressed(buf, ks=z["ks"], xsec=xs, meta=json.dumps(meta))
+files = {"central_G18.npz": buf.getvalue(), "central_G18.done": open(os.path.join(ref, "central_G18.done"), "rb").read()}
+for n, b in files.items():
+    open(os.path.join(out, n), "wb").write(b)
+open(os.path.join(out, "SHA256SUMS-5151"), "w").write(
+    "".join("%s  %s\n" % (hashlib.sha256(b).hexdigest(), n) for n, b in files.items()))
+PY
+echo "${FAKE_STATE:-5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|billing=128,cpu=128,gres/gpu=4}" > "$FAKE/state/5151"
+echo "${FAKE_PARSABLE:-5151}"
+"""
+TAMPER = r"""import io, sys, tarfile
+# the node's SHA256SUMS gains a line after the fetch recorded its digest: only the MANIFEST check can see it
+src = tarfile.open(fileobj=io.BytesIO(sys.stdin.buffer.read()))
+buf = io.BytesIO()
+with tarfile.open(fileobj=buf, mode="w") as dst:
+    for m in src.getmembers():
+        b = src.extractfile(m).read()
+        if m.name.startswith("SHA256SUMS-"):
+            b += b"0" * 64 + b"  extra\n"
+            m.size = len(b)
+        dst.addfile(m, io.BytesIO(b))
+sys.stdout.buffer.write(buf.getvalue())
+"""
+FAKE_KEYGEN = '#!/bin/bash\necho "        Valid: from 2026-01-01T00:00:00 to ${FAKE_CERT_TO:-2099-01-01T00:00:00}"\n'
+FAKE_SHA256SUM = r"""#!/usr/bin/env python3
+# sha256sum FILE...: the paths printed as the production paths they stand for
+import hashlib, os, sys
+fake = os.environ["FAKE"] + "/pscratch"
+for p in sys.argv[1:]:
+    print("%s  %s" % (hashlib.sha256(open(p, "rb").read()).hexdigest(), p.replace(fake, "/pscratch/sd/j/josephrb")))
+"""
+
+
+@unittest.skipUnless(REPO, "needs the repository layout")
+class Driver(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        root = Path(os.path.realpath(self.td.name))
+        self.repo = root / "repo"
+        pkg = self.repo / HERE_REL
+        (pkg / "gpu-bulk").mkdir(parents=True)
+        for f in ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py"):
+            shutil.copy2(PKG / f, pkg)
+        for f in ("ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "make_gpu_driver.py"):
+            shutil.copy2(HERE / f, pkg / "gpu-bulk")
+        subprocess.run([sys.executable, "-I", "-B", str(pkg / "gpu-bulk" / "make_gpu_driver.py"), str(pkg / "gpu-bulk")],
+                       check=True, capture_output=True)
+        (self.repo / ".gitignore").write_text("__pycache__/\n")
+        g = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", "-b", "main", str(self.repo)], check=True)
+        subprocess.run([*g, "add", "-A"], check=True)
+        subprocess.run([*g, "commit", "-qm", "x"], check=True)
+        self.M = subprocess.run([*g, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        subprocess.run([*g, "remote", "add", "origin", str(self.repo)], check=True)
+        subprocess.run([*g, "fetch", "-q", "origin"], check=True)
+        self.d = pkg / "gpu-bulk"
+        self.fake = root / "fake"
+        for sub in ("bin", "state", "ref", "pscratch/ibucov-f-run1/jobs"):
+            (self.fake / sub).mkdir(parents=True)
+        for n, t in (("ssh", FAKE_SSH), ("sacct", FAKE_SACCT), ("squeue", FAKE_SQUEUE), ("sbatch", FAKE_SBATCH),
+                     ("ssh-keygen", FAKE_KEYGEN), ("sha256sum", FAKE_SHA256SUM)):
+            (self.fake / "bin" / n).write_text(t.replace("__PYEXE__", sys.executable))
+            (self.fake / "bin" / n).chmod(0o755)
+        subprocess.run(["git", "clone", "-q", str(self.repo), str(self.fake / "pscratch/ibucov-f-run1/deploy")],
+                       check=True)
+        (self.fake / "tamper.py").write_text(TAMPER)
+        (self.fake / "ref" / "central_G18.npz").write_bytes(npz(meta={"deploy_head": self.M}))
+        (self.fake / "ref" / "central_G18.done").write_bytes(done())
+        self.log = root / "log.txt"
+        self.log.write_text(PILOT)
+        (self.fake / "state" / "4000").write_text(PILOT_ROW)
+        (self.fake / "pscratch/ibucov-f-run1/out").mkdir()
+        (self.fake / "pscratch/ibucov-f-run1/out/central_G18.done").write_bytes(done())
+        self.out = root / "out"
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def run_d(self, *args, env_extra=None, cpu_ref=True):
+        env = dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake),
+                   PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **(env_extra or {}))
+        if cpu_ref:
+            env["IBUCOVF_CPU_PILOT"] = str(self.fake / "ref")
+        r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_gpu_connect.sh"), *args], env=env, capture_output=True)
+        return r.returncode, (r.stdout + r.stderr).decode()
+
+    def o(self, n):
+        return str(self.out.parent / ("out-" + n))
+
+    def test_estimate_writes_nothing_on_nersc(self):
+        before = sorted(str(p) for p in (self.fake / "pscratch").rglob("*"))
+        rc, out = self.run_d("estimate", self.o("e"), self.M)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.count("to start at"), 2)
+        self.assertEqual(sorted(str(p) for p in (self.fake / "pscratch").rglob("*")), before)
+        for cmd in (self.fake / "ssh.log").read_text().splitlines():
+            self.assertTrue(cmd == "sbatch --test-only" or
+                            cmd.startswith("/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c "),
+                            cmd)
+
+    def test_estimate_refusal(self):
+        self.assertEqual(self.run_d("estimate", self.o("e"), self.M, env_extra={"FAKE_TESTONLY_FAIL": "1"})[0], 6)
+
+    def test_repro_then_fetch_identical(self):
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.log.read_text(), PILOT + "5151 1800 ibucovf_gpurepro\n")
+        sb = (self.fake / "submitted.sbatch").read_text()
+        self.assertIn("#SBATCH -A m3246_g", sb)
+        self.assertIn("--unit central_G18", sb)
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("REPRO IDENTICAL", out)
+        self.assertIn("GPU node billing value: 128", out)
+
+    def test_fetch_reports_a_difference(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_REPRO": "differ"})[0], 0)
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("REPRO DIFFERS", out)
+
+    def test_fetch_requires_regular_m3246_g_completed(self):
+        for state in ("5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246|billing=256",
+                      "5151|ibucovf_gpurepro|FAILED|1:0|600|regular|m3246_g|billing=128",
+                      "5151|ibucovf_gpurepro|COMPLETED|1:0|600|regular|m3246_g|billing=128",
+                      "5151|ibucovf_gpurepro|COMPLETED|0:0|600|shared|m3246_g|billing=32",
+                      "5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|cpu=128"):
+            shutil.rmtree(self.fake / "pscratch/ibucov-f-run1/out-gpurepro", ignore_errors=True)
+            for p in (self.fake / "pscratch/ibucov-f-run1/jobs").iterdir():
+                p.unlink()
+            self.log.write_text(PILOT)
+            for x in self.out.parent.glob("out-*"):
+                shutil.rmtree(x)
+            self.assertEqual(self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_STATE": state})[0], 0)
+            self.assertEqual(self.run_d("fetch-repro", self.o("f"), self.M)[0], 7, state)
+
+    def test_fetch_refuses_a_tampered_product(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        p = self.fake / "pscratch/ibucov-f-run1/out-gpurepro/central_G18.done"
+        p.write_bytes(done("FAIL"))
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("not at the digest", out)
+
+    def test_fetch_needs_the_cpu_reference_and_one_logged_repro(self):
+        self.assertEqual(self.run_d("fetch-repro", self.o("f"), self.M, cpu_ref=False)[0], 3)
+        self.log.write_text("1 1800 ibucovf_gpurepro\n2 1800 ibucovf_gpurepro\n")
+        self.assertEqual(self.run_d("fetch-repro", self.o("g"), self.M)[0], 3)
+
+    def test_repro_refuses_a_second_gpu_job(self):
+        with open(self.log, "a") as f:
+            f.write("77 1800 ibucovf_gpurepro\n")
+        (self.fake / "sacct.txt").write_text("77|ibucovf_gpurepro|COMPLETED|10|billing=128\n")
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("a GPU-family job exists already", out)
+
+    def test_repro_refuses_a_gpu_job_older_than_the_fence_window(self):
+        (self.fake / "sacct-old.txt").write_text("55|ibucovf_gpu_x\n")
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("a GPU-family job exists already", out)
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+
+    def test_repro_needs_the_completed_cpu_pilot(self):
+        cases = (("", None, 3), (PILOT + PILOT, None, 3),
+                 (PILOT, "4000|ibucovf_pilot|FAILED|1:0|1500|regular|m3246|billing=256", 5),
+                 (PILOT, "4000|ibucovf_pilot|COMPLETED|1:0|1500|regular|m3246|billing=256", 5),
+                 (PILOT, "4000|ibucovf_pilot|RUNNING|0:0|100|regular|m3246|billing=256", 5),
+                 (PILOT, "4000|ibucovf_pilot|COMPLETED|0:0|1500|regular|m3246_g|billing=256", 5),
+                 (PILOT, PILOT_ROW + PILOT_ROW, 5))
+        for i, (log, row, want) in enumerate(cases):
+            self.log.write_text(log)
+            (self.fake / "state" / "4000").write_text(row or PILOT_ROW)
+            rc, out = self.run_d("repro", self.o("p%d" % i), self.M)
+            self.assertEqual(rc, want, (log, row, out))
+            self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+        self.log.write_text(PILOT)
+        (self.fake / "state" / "4000").write_text(PILOT_ROW)
+        d = self.fake / "pscratch/ibucov-f-run1/out/central_G18.done"
+        d.rename(self.fake / "pilot.done")
+        for i, make in enumerate((lambda: None, lambda: os.symlink(self.fake / "pilot.done", d), lambda: d.mkdir())):
+            if d.is_symlink():
+                d.unlink()
+            make()
+            rc, out = self.run_d("repro", self.o("q%d" % i), self.M)
+            self.assertEqual(rc, 7, (i, out))
+            self.assertIn("central_G18.done is missing", out)
+            self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+
+    def test_sbatch_runs_in_the_login_environment(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        cmds = (self.fake / "ssh.log").read_text().splitlines()
+        plain = [c for c in cmds if not c.startswith("/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash ")]
+        self.assertEqual(plain, ["sbatch --test-only",
+                                 "sbatch --parsable /pscratch/sd/j/josephrb/ibucov-f-run1/jobs/ibucovf_gpurepro.sbatch"])
+        self.assertTrue(self.run_d("fetch-repro", self.o("f"), self.M)[0] == 0)
+        args = (self.fake / "sacct-args.log").read_text()
+        self.assertIn("-X -n -P -j 4000 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
+        self.assertIn("-X -n -P -j 5151 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
+        self.assertIn("-X -n -P -u josephrb -S 2026-11-24T00:00:00 -o JobID,JobName\n", args)
+
+    def test_a_cluster_suffixed_reply_is_logged_by_its_id(self):
+        rc, out = self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_PARSABLE": "5151;perlmutter"})
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.log.read_text(), PILOT + "5151 1800 ibucovf_gpurepro\n")
+
+    def test_repro_fence(self):
+        (self.fake / "squeue.txt").write_text("88|cov2d_x|RUNNING\n")
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 5, out)
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+
+    def test_repro_refuses_a_dirty_deploy(self):
+        (self.fake / "pscratch/ibucov-f-run1/deploy/stray").write_text("x")
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 7, out)
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+
+    def test_repro_refuses_an_existing_output_dir(self):
+        (self.fake / "pscratch/ibucov-f-run1/out-gpurepro").mkdir()
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 6, out)
+        self.assertEqual(self.log.read_text(), PILOT)
+
+    def test_repro_test_only_before_any_write(self):
+        rc, out = self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_TESTONLY_FAIL": "1"})
+        self.assertEqual(rc, 6, out)
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+
+    def test_tampered_files_refuse(self):
+        for p in (self.d / "ibucovf_gpu.py", self.d.parent / "ibucov_f_jobs.py", self.d.parent / "ibucov_f_decide.py",
+                  self.d.parent / "ibucov_f_remote.py", self.d.parent / "config.json"):
+            saved = p.read_bytes()
+            p.write_bytes(saved + b"\n")
+            try:
+                rc, out = self.run_d("estimate", self.o("e"), self.M, "--check-only")
+            finally:
+                p.write_bytes(saved)
+            self.assertEqual(rc, 3, (p.name, out))
+
+    def commit(self):
+        g = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([*g, "commit", "-qam", "y"], check=True)
+        return subprocess.run([*g, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+    def test_a_committed_change_to_a_pinned_file_refuses(self):
+        # committed, so the checkout is clean and at M: only the pin can refuse it
+        for p in (self.d / "ibucovf_gpu.py", self.d.parent / "ibucov_f_jobs.py", self.d.parent / "ibucov_f_decide.py",
+                  self.d.parent / "ibucov_f_remote.py", self.d.parent / "config.json"):
+            saved = p.read_bytes()
+            p.write_bytes(saved + b"\n")
+            m = self.commit()
+            rc, out = self.run_d("estimate", self.o("e"), m, "--check-only")
+            self.assertEqual(rc, 3, (p.name, out))
+            self.assertIn("%s is not" % p.name, out)
+            p.write_bytes(saved)
+            m = self.commit()
+            self.assertEqual(self.run_d("estimate", self.o("e"), m, "--check-only")[0], 0, p.name)
+
+    def test_a_dirty_local_checkout_refuses(self):
+        (self.repo / "stray.txt").write_text("x")
+        rc, out = self.run_d("estimate", self.o("e"), self.M, "--check-only")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("dirty", out)
+
+    def test_the_cert(self):
+        import datetime
+        soon = (datetime.datetime.utcnow() + datetime.timedelta(seconds=600)).strftime("%Y-%m-%dT%H:%M:%S")
+        for to in ("2020-01-01T00:00:00", soon):
+            rc, out = self.run_d("estimate", self.o("e"), self.M, "--check-only", env_extra={"FAKE_CERT_TO": to})
+            self.assertEqual(rc, 4, (to, out))
+        self.assertFalse((self.fake / "ssh.log").exists())
+
+    def test_repro_refuses_an_unparsable_reply(self):
+        for reply in ("Submitted batch job 5151", "5151 x", "x5151"):
+            shutil.rmtree(self.fake / "pscratch/ibucov-f-run1/out-gpurepro", ignore_errors=True)
+            for p in (self.fake / "pscratch/ibucov-f-run1/jobs").iterdir():
+                p.unlink()
+            for x in self.out.parent.glob("out-*"):
+                shutil.rmtree(x)
+            rc, out = self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_PARSABLE": reply})
+            self.assertEqual(rc, 6, (reply, out))
+            self.assertEqual(self.log.read_text(), PILOT, reply)
+
+    def test_fetch_refuses_a_linked_or_missing_reference(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        n = len((self.fake / "ssh.log").read_text().splitlines())
+        linked = self.fake / "ref-linked"
+        linked.mkdir()
+        for e in ("npz", "done"):
+            os.symlink(self.fake / "ref" / ("central_G18." + e), linked / ("central_G18." + e))
+        empty = self.fake / "ref-empty"
+        empty.mkdir()
+        for i, ref in enumerate((linked, empty)):
+            rc, out = self.run_d("fetch-repro", self.o("f%d" % i), self.M, cpu_ref=False,
+                                 env_extra={"IBUCOVF_CPU_PILOT": str(ref)})
+            self.assertEqual(rc, 3, (ref, out))
+        self.assertEqual(len((self.fake / "ssh.log").read_text().splitlines()), n)    # no connect
+
+    def test_fetch_checks_the_node_sums_against_the_manifest(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M, env_extra={"FAKE_SUMS_TAMPER": "1"})
+        self.assertEqual(rc, 7, out)
+        self.assertIn("SHA256SUMS-5151 is not at the digest", out)
+
+    def test_fetch_needs_the_helpers_done_line(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M, env_extra={"FAKE_FETCH_NODONE": "1"})
+        self.assertEqual(rc, 7, out)
+        self.assertIn("did not finish", out)
+        self.assertFalse((Path(self.o("f")) / "gpu").exists())
+
+    def test_check_only_and_usage(self):
+        rc, out = self.run_d("repro", self.o("r"), self.M, "--check-only")
+        self.assertEqual(rc, 0, out)
+        self.assertFalse((self.fake / "ssh.log").exists())
+        for a in (("nope", "o", self.M), ("repro", "o", "short"), ("repro", "o", self.M, "--go")):
+            self.assertEqual(self.run_d(*a)[0], 2, a)
+
+    def test_driver_is_current(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_gpu_driver.py"), str(HERE), "--check"],
+                           capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

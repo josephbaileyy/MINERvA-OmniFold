@@ -1,0 +1,26 @@
+You are an independent reviewer of a launch driver and the job builder it uses. RULES: read ONLY files inside the
+current working directory tree; never open, list or search any path outside it (no absolute paths, no ..); do not
+compute anything on data (there is none); do not edit or write files; do not run the code or the tests.
+
+Context. ibu-coverage-f/ is a BOUND package (already reviewed; do not re-review it except where gpu-bulk/ uses it):
+its CPU pilot runs one unit per Slurm lane on Perlmutter CPU nodes (account m3246, -C cpu) and writes
+<unit>.npz (keys ks, xsec, meta) and <unit>.done. gpu-bulk/ adds, without changing any bound byte, a REPRODUCTION
+TEST on a Perlmutter GPU node (account m3246_g, -C gpu, --gpus-per-node=4, 1 node, 30 min) of ONE unit,
+central_G18, whose decoded science contents must equal the CPU pilot's bit for bit before any bulk work may move
+to GPU nodes. The rules are IBUCOV-F-DECLARATION.md section 15, Amendment 5; gpu-bulk/README.md describes the
+package. File bytes are NOT compared (npz meta holds job and seconds); the comparison is on decoded arrays and the
+science meta fields; job, seconds and env are excluded but recorded. A GPU node has 256 GB and 64 cores, so at most
+2 lanes. The GPU charge cap is 100 GPU node-h; the GPU node's billing value must be READ from the repro job's sacct
+AllocTRES, never assumed. The driver runs under macOS /bin/bash 3.2; remote commands run through
+/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c. It must FAIL CLOSED everywhere.
+
+READ2-REPORT.txt is your previous read (no BLOCKER, no MAJOR). Its two MINORs (gate_gpu's billing parse; the exit-5
+wording) and its test gaps (a pilot row COMPLETED 1:0; a symlinked or directory central_G18.done; gate_gpu billing
+values) were addressed since. Note one deliberate departure: gate_gpu prices a row with NO billing value as 1 node at its
+limit (a pending job has no AllocTRES yet; 1 node is the bound floor), while a malformed, repeated or zero billing
+value refuses. This is a CONFIRMING read of the final sources:
+1. Is each READ2 item fixed, and is each fix fail-closed? Is the no-billing departure sound?
+2. Did any change break something that READ2 said holds (the new _billing helper and its two callers, the shared
+   row_ok, the new tests and mutants)?
+3. Anything else new at BLOCKER or MAJOR level anywhere in gpu-bulk/.
+Cite file:line. Report BLOCKER / MAJOR / MINOR with concrete fixes, then "what holds". Be concise.
