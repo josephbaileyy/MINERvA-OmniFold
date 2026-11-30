@@ -861,7 +861,7 @@ class RootStandIn(unittest.TestCase):
             raise ImportError("No module named 'ROOT'")
         got = ensure_root(modules, importer)
         self.assertIs(modules["ROOT"], got)
-        self.assertTrue(got.RDX_STAND_IN)
+        self.assertIs(got.RDX_STAND_IN, True)  # an _Any is truthy, so assertTrue would pass without the marker
         self.assertIsInstance(got.TFile, _Any)
         self.assertIsInstance(got.TFile.Open("x.root").Get("t"), _Any)
 
