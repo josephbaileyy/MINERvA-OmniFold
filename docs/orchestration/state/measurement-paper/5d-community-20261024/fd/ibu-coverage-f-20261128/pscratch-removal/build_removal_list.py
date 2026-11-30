@@ -13,9 +13,14 @@ where rel is the key below the item's prefix, kind is f, l or d, and value is th
 target; a directory's must be a directory. Any other entry kind, a missing digest, or counts that differ from
 summary.json refuse.
 
-usage: python3 -I -B build_removal_list.py MANIFEST_OUT MANIFEST_CONFIG DEST_DIR
-    writes DEST_DIR/removal-list.tsv and DEST_DIR/removal-config.json (neither may exist)
+The fetched out/SHA256SUMS must hash to SUMS_SHA256, the digest of the committed receipt's copy, so the large files
+that stay out of git are the ones the receipt pins.
+
+usage: python3 -I -B build_removal_list.py MANIFEST_OUT MANIFEST_CONFIG SUMS_SHA256 DEST_DIR
+    writes DEST_DIR/removal-list.tsv, DEST_DIR/removal-list.tsv.gz (gzip level 9, mtime 0, no name) and
+    DEST_DIR/removal-config.json; none may exist
 """
+import gzip
 import hashlib
 import json
 import re
@@ -84,8 +89,10 @@ def digests(p: Path) -> dict:
     return out
 
 
-def build(out: Path, mcfg_path: Path):
+def build(out: Path, mcfg_path: Path, sums_sha: str):
     receipt = verify_sums(out)
+    if receipt != sums_sha:
+        raise Refuse(f"out/SHA256SUMS is {receipt}, not the committed receipt's {sums_sha}")
     sbytes = (out / "summary.json").read_bytes()
     summary = json.loads(sbytes)["items"]
     mcfg = {it["name"]: it for it in json.loads(mcfg_path.read_bytes())["items"]}
@@ -134,20 +141,28 @@ def build(out: Path, mcfg_path: Path):
     if not items:
         raise Refuse("no ELIGIBLE item")
     lbytes = "".join(rows).encode("utf-8", "surrogateescape")
-    cfg = {"schema": SCHEMA, "list_sha256": sha(lbytes), "summary_sha256": sha(sbytes),
+    gz = gzip_bytes(lbytes)
+    cfg = {"schema": SCHEMA, "list_sha256": sha(lbytes), "list_gz_sha256": sha(gz), "summary_sha256": sha(sbytes),
            "manifest_sums_sha256": receipt, "items": items, "excluded": excluded}
-    return lbytes, (json.dumps(cfg, indent=1, sort_keys=True) + "\n").encode()
+    return lbytes, gz, (json.dumps(cfg, indent=1, sort_keys=True) + "\n").encode()
+
+
+def gzip_bytes(b: bytes) -> bytes:
+    """Deterministic: level 9, mtime 0, no file name."""
+    return gzip.compress(b, compresslevel=9, mtime=0)
 
 
 def main(argv) -> int:
-    if len(argv) != 3:
-        print("REFUSED: usage: build_removal_list.py MANIFEST_OUT MANIFEST_CONFIG DEST_DIR")
+    if len(argv) != 4 or not HEX.match(argv[2]):
+        print("REFUSED: usage: build_removal_list.py MANIFEST_OUT MANIFEST_CONFIG SUMS_SHA256 DEST_DIR")
         return 2
-    dest = Path(argv[2])
+    dest = Path(argv[3])
     try:
-        lbytes, cbytes = build(Path(argv[0]), Path(argv[1]))
+        lbytes, gz, cbytes = build(Path(argv[0]), Path(argv[1]), argv[2])
         with open(dest / "removal-list.tsv", "xb") as f:
             f.write(lbytes)
+        with open(dest / "removal-list.tsv.gz", "xb") as f:
+            f.write(gz)
         with open(dest / "removal-config.json", "xb") as f:
             f.write(cbytes)
     except (Refuse, OSError, ValueError, KeyError) as e:
@@ -158,7 +173,7 @@ def main(argv) -> int:
         print(f"LISTED {it['name']}: {it['files']} files, {it['links']} links, {it['dirs']} dirs, {it['bytes']} bytes")
     for x in cfg["excluded"]:
         print(f"EXCLUDED {x['name']}: {x['verdict']}, {x['problems']} problems")
-    print(f"list sha256 {cfg['list_sha256']}")
+    print(f"list sha256 {cfg['list_sha256']}, gz sha256 {cfg['list_gz_sha256']}")
     return 0
 
 
