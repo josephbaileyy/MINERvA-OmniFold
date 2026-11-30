@@ -274,3 +274,7 @@ fourth found no blocker and no major.
   Its connect directory is committed as a status receipt, and the next try is on a later cert with a fresh ack and
   GO. Any other exit code, any other State (including `COMPLETED` with a nonzero exit code, `FAILED`, `TIMEOUT` or
   `CANCELLED`), or a sacct row that does not match exactly is a terminal STOP, reported to the director.
+- 2026-11-30, the director's amendment: a fetch that exits 7 at the State check, with `sacct-job.txt` holding exactly
+  one row for JobID 62306686, JobName `ibucovf_manifest`, State `RUNNING`, is also a status outcome, provided nothing
+  was fetched beyond that row and the job's stdout and stderr (no `out/` tar) and nothing was written remotely. Every
+  other exit-7 case stays a terminal STOP.
