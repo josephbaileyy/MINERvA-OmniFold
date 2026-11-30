@@ -278,3 +278,5 @@ fourth found no blocker and no major.
   one row for JobID 62306686, JobName `ibucovf_manifest`, State `RUNNING`, is also a status outcome, provided nothing
   was fetched beyond that row and the job's stdout and stderr (no `out/` tar) and nothing was written remotely. Every
   other exit-7 case stays a terminal STOP.
+- 2026-11-30T18:14:10Z–18:14:23Z: status connect 1, exit 7 with one `RUNNING` row (elapsed 4968 s). The director
+  accepted it as a status receipt (`receipts/status-20261130T181410Z/`). The next try is on a later cert.
