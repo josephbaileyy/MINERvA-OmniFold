@@ -29,7 +29,8 @@ accommodated.
 ## Tests
 
 `tests.txt` is the eavail, rdx and P4 suites at the final head, run with the local PyROOT venv (ROOT 6.36). The ROOT
-tests probe ROOT in a fresh process, so another test's stand-in ROOT module cannot make them skip silently.
+tests probe ROOT in a fresh process, so another test's stand-in ROOT module cannot make them skip silently. The result was 131
+passed and 1 skipped (`test_rdx.py:881`, which skips on main too).
 
 The patched-v1-equals-native-v2 tests run the real producers on stub omnifiles written twice from the same final
 states, once as a 135 MeV loop and once as a 139.57 MeV loop:
