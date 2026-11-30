@@ -1,6 +1,7 @@
 path	tracking	class	kind	campaign	event_date	event_status	canonical_successor	read_policy	immutable
 docs/orchestration/.gitignore	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/ACCEPTANCE-20260905-wave1-review-pass-and-closeout.md	tracked	ARCHIVAL	document		20260905	terminal		exact-path-only	yes
+docs/orchestration/AGENT-INTERACTION-LOG.md	tracked	LIVE	document			open		route-only	no
 docs/orchestration/AGENT-NOTIFICATIONS.md	tracked	LIVE	document			open		route-only	no
 docs/orchestration/AMENDMENT-20260831-oi177-per-arm-ceilings.md	tracked	LIVE	document		20260831	open		route-only	no
 docs/orchestration/AMENDMENT-20260911-cause3-conditional-scope-and-kappa.md	tracked	LIVE	document		20260911	open		route-only	no
