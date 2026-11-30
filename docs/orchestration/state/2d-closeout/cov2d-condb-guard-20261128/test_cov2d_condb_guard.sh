@@ -106,19 +106,24 @@ DATE_RC=1                                                           case_ date_f
 ID_RC=1                                                             case_ id_fails             3
 ID_EMPTY=1                                                          case_ id_empty             3
 # Rev 3's exemption. The committed guard: ibucovf_manifest with a JobID other than the pin refuses (99999 is never the
-# pin; the pin is empty until the real id is reported, then that id).
+# pin; the committed pin is 62306686, the id tier3-design's sbatch --parsable printed on 2026-11-30).
 SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
 SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
 SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
-# An empty-JobID row with the exempt name, under the empty pin, refuses (the director's 2026-11-30 review); so does an
+# An empty-JobID row with the exempt name, under the committed pin, refuses (the director's 2026-11-30 review); so does an
 # empty-JobID row of any family, even in a terminal state.
 SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
 has_ manifest_empty_jobid 'sacct exempt rows: 0'
 SACCT_OUT='|ptmc_a|COMPLETED\n'                                     case_ empty_jobid_ended         3
-# The pins themselves: one EXEMPT_JOBID line, empty or all digits; one EXEMPT_NAME line, exactly ibucovf_manifest.
+# The committed pin itself: 62306686 with the exempt name clears while live; the same id with another name refuses.
+SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                     case_ committed_exempt_running  0
+has_ committed_exempt_running 'sacct exempt: 62306686|ibucovf_manifest|RUNNING' 'sacct exempt rows: 1'
+SACCT_OUT='62306686|ibucovf_pilot|RUNNING\n'                        case_ committed_id_other_name   3
+SACCT_OUT='62306687|ibucovf_manifest|RUNNING\n'                     case_ committed_name_other_id   3
+# The pins themselves: one EXEMPT_JOBID line, exactly 62306686; one EXEMPT_NAME line, exactly ibucovf_manifest.
 xl=$(/usr/bin/grep -c '^EXEMPT_JOBID=' "$F"); xv=$(sed -n "s/^EXEMPT_JOBID='\([0-9]*\)'$/\1/p" "$F")
 xm=$(/usr/bin/grep -c "^EXEMPT_JOBID='[0-9]*'$" "$F")
-if [ "$xl" = 1 ] && [ "$xm" = 1 ] && [ "$xv" != 99999 ]; then echo "ok   EXEMPT_JOBID is one line, value '${xv}' (empty or digits)"; else echo "FAIL EXEMPT_JOBID lines $xl/$xm value '$xv'"; fail=1; fi
+if [ "$xl" = 1 ] && [ "$xm" = 1 ] && [ "$xv" = 62306686 ]; then echo "ok   EXEMPT_JOBID is one line, value '${xv}'"; else echo "FAIL EXEMPT_JOBID lines $xl/$xm value '$xv'"; fail=1; fi
 nl=$(/usr/bin/grep -c '^EXEMPT_NAME=' "$F"); nv=$(sed -n "s/^EXEMPT_NAME='\(.*\)'$/\1/p" "$F")
 if [ "$nl" = 1 ] && [ "$nv" = ibucovf_manifest ]; then echo "ok   EXEMPT_NAME is ibucovf_manifest"; else echo "FAIL EXEMPT_NAME lines $nl value '$nv'"; fail=1; fi
 # A pinned copy (EXEMPT_JOBID='99999'), made from the file under test so a mutant's logic is what runs.
