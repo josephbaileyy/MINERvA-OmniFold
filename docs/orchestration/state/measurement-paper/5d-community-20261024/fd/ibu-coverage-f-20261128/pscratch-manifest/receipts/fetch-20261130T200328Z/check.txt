@@ -1,0 +1,4 @@
+pet-final-design-20260925 ELIGIBLE regular=338284 links=62 other=0 unlisted_matched=0 bytes=348916031687 (non-dir entries 338346 = regular + links + other)
+pet-improvement-20260922 ELIGIBLE regular=131248 links=44 other=0 unlisted_matched=0 bytes=40457232097 (non-dir entries 131292 = regular + links + other)
+active_universe_5d_standard_merged ELIGIBLE regular=20 links=0 other=0 unlisted_matched=10 bytes=538449139091 (non-dir entries 20 = regular + links + other)
+RECHECK AGREES: every item ELIGIBLE

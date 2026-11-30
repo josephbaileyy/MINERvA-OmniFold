@@ -48,6 +48,8 @@ docs/orchestration/state/ibu-chi2-20261123/regenA/out/e/receipt_model_chi2.json	
 docs/orchestration/state/ibu-chi2-20261123/regenA/out/old/receipt_model_chi2.json	included	9	
 docs/orchestration/state/ki84-rebuild-20261006/rescore_vl169_toys_vl170.json	included	14	
 docs/orchestration/state/ki98-wbias-test/receipts/ki98.json	included	1600	
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/o4/run/fdbias_dcheck.json	included	2	
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/step0/run/fdbias_step0.json	included	1	
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json	included	10	
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json	included	10	
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/rerun1/chain/old/nopl/readout/fd_g_readout.json	included	10	

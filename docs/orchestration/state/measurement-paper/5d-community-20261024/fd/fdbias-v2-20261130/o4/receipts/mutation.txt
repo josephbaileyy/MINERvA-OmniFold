@@ -1,0 +1,24 @@
+utc 2026-11-30T18:11:47Z code 9f14e811560f70d3413e5616c46f7a568ddc4a652d69d2ed3f48cd8017702350 mutants 10dff8ce61f46949ca5bf12442f197851db324540312c2039e2615db3fbf7ec0
+baseline  passes
+killed    S: ddof 0
+killed    S: not over n
+killed    N: not over m
+killed    N: not carried by X
+killed    d: F1 bias not carried by X
+killed    chi2: diagonal N as the primary
+killed    diag form: full N
+killed    batch: N not over m
+killed    boot: E not centred
+killed    boot: R not centred
+killed    boot: strict exceedance
+killed    boot: no +1
+killed    decide: <= threshold
+killed    decide: all, not any
+killed    decide: accept missing evaluations
+killed    check_f1: no refusal
+killed    C-BLIND off
+killed    C-PIN code off
+killed    pinned: no check
+killed    main: overwrite
+MUTANTS 20/20 killed; survived: []
+rc=0

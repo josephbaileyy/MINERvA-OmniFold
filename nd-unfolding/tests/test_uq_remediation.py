@@ -1,5 +1,6 @@
 import ast
 import sys
+import collections
 import contextlib
 import os
 import tempfile
@@ -3755,7 +3756,30 @@ class SubstitutionFenceS1(unittest.TestCase):
         # PREDECLARATION-20260921). That is a launcher becoming CLASSIFIED, which is exactly the
         # direction this ratchet exists to force -- so the decrement is recorded with its cause,
         # not absorbed. 209 - 1 = 208.
-        self.assertEqual(len(neither), 208,
+        # ⚠ 340 AS OF 2026-11-30, AND THE BARE COUNT IS NOW A CHECK ON A LIST (the director's ratchet ticket).
+        # The pin read 209 from 11ebf767 (2026-09-23, `sbatch_eavail_scale_study.sh`) and 340 by 2026-11-30:
+        # 132 launchers joined NEITHER without a classification (PET comparison, final-design and improvement
+        # campaigns; scalar5d; rdx; tier3; others), none left it, and HOOKED (11) and FENCED (9) did not
+        # move. Each of the 132 was reviewed and is OUT-OF-SCOPE: none writes under a canonical archive
+        # namespace. The 208 stay LEGACY-COUNTED, as this pin always held them. `tests/s1_neither_inventory.tsv`
+        # records every file with its status and reason. NEITHER must EQUAL that list, so a new launcher reddens
+        # here by name until it is classified, as this ratchet intends; the counts below pin the list itself.
+        inventory = {}
+        for row in (ND / "tests" / "s1_neither_inventory.tsv").read_text().splitlines():
+            if row and not row.startswith("#"):
+                path, status, reason = row.split("\t")
+                self.assertTrue(reason.strip(), f"{path}: an inventory row needs its reason")
+                inventory[path] = status
+        self.assertEqual(sorted(set(neither) - set(inventory)), [],
+                         "launchers in NEITHER that nobody has classified: classify each as hooked, fenced, "
+                         "or OUT-OF-SCOPE with its reason in tests/s1_neither_inventory.tsv")
+        self.assertEqual(sorted(set(inventory) - set(neither)), [],
+                         "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
+                         "tests/s1_neither_inventory.tsv")
+        self.assertEqual(collections.Counter(inventory.values()),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 132}),
+                         "the inventory's composition moved: review the change, then re-pin it with its cause")
+        self.assertEqual(len(neither), 340,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3791,10 +3815,13 @@ class SubstitutionFenceS1(unittest.TestCase):
         #     +  3          = arrived 2026-09-21 with the Z assembly pilot merge, enumerated in the
         #                     remainder comment above.
         #     = 228
+        #     + 132          = classified OUT-OF-SCOPE on 2026-11-30, one by one, in tests/s1_neither_inventory.tsv
+        #     = 360
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
+        CLASSIFIED_SINCE = 132
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
-                         REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS,
+                         REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE,
                          "216 LAUNCHERS = the pre-compaction 263 minus the reviewed 47-path "
                          "unreferenced-launcher family, plus a 12-file excess that is MEASURED AND "
                          "UNEXPLAINED. If this moved, either the excess changed -- which needs "

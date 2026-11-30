@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-11-30T16:52:44Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 829152689153991d8bb1cbb4181465d796a955943a009a9d2e291230cceadff6  cov2d_condb_guard.sh
-# sha256 91244003921f01e8fd385218d46cc194967ccecf7065ff3da4ed8762198207b4  test_cov2d_condb_guard.sh
-# sha256 a6836fe177e10970f4d0acefbc6c71b50821dbabfd43d0e132d84c0e6298c221  mutate_cov2d_condb_guard.py
+# run: 2026-11-30T17:57:55Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 0fb862c8fd77ed5ba6d7777f3780c15cafb2eef41cf1af8506548d30b3895147  cov2d_condb_guard.sh
+# sha256 7d5299ba4f035f75bd784c6ded9d733df1c98e65238e9998cc4309cf48a19fde  test_cov2d_condb_guard.sh
+# sha256 193baa1f8de3e292add39ae448ce47b117dfe0588663a6e1989235d310f323e5  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -56,14 +56,29 @@ KILLED exempt row also state-checked
 KILLED exempt row not printed
 KILLED exempt row not counted
 KILLED exempt count line dropped
-KILLED several exempt rows allowed
+KILLED several rows per pair allowed
+KILLED one exempt row in all (not per pair)
+KILLED only the first pair matched
+KILLED only the last pair matched
+KILLED match flag not reset per row
+KILLED pair split on _
+KILLED pairs not passed
+KILLED pairs passed as names
 KILLED drop pin validation
-KILLED loose pin regex
-KILLED malformed pin exits 0
-KILLED committed pin changed
-KILLED committed pin emptied
-KILLED committed pin set to the test id
-KILLED exempt name changed
-KILLED xname not passed
-total 62 killed 62
+KILLED unanchored list regex
+KILLED ids not digits-only
+KILLED several spaces allowed
+KILLED regex result ignored
+KILLED closed-set check dropped
+KILLED closed-set check by substring
+KILLED repeated id allowed
+KILLED repeated name allowed
+KILLED malformed pins exit 0
+KILLED closed set widened
+KILLED closed set narrowed
+KILLED committed pair changed
+KILLED committed list emptied
+KILLED committed pair set to the test id
+KILLED committed list gains a pair
+total 77 killed 77
 # exit 0
