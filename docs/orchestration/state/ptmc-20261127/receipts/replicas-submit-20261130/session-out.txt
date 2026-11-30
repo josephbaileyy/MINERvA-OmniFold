@@ -1,0 +1,9 @@
+node login12 staged sha256 815b1034e139c7f8b40a723289533663a786819d484213241c929e27a79b318b
+node login12 2026-11-30T20:06:25Z mode replicas tool 337f84c5f358c5795565555c85065ee5a612551d
+fence check (before the replicas' claim): no live cov2d or t2a job 2026-11-30T20:06:43Z
+activation check: CONDA_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28 python3=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 
+recheck {"recheck": "SAME", "time_limit_minutes": 143}
+fence check (before the replicas' submit): no live cov2d or t2a job 2026-11-30T20:07:08Z
+replicas job 62317100 2026-11-30T20:07:09Z
+-t 143 minutes, -N 5
+script rc=0
