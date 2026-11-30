@@ -39,7 +39,7 @@ import numpy as np
 
 P3_SHA = "c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63"
 NEWDIR = "result-products-3d-projections"
-RC11_REPLAY_SHA = "b9b96d3937ff3558fb850226df026fc3c995ae7a11001b44a5ea189bac8cb395"
+RC11_REPLAY_SHA = "77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e"
 REPLAY_OLD = ("replay/minerva-omnifold-article-release-rc10.tar.gz", "replay/RC10-SHA256SUMS.txt")
 REPLAY_NEW = ("replay/minerva-omnifold-article-release-rc11.tar.gz", "replay/RC11-SHA256SUMS.txt")
 AXES = {  # histogram, csv name, unit of the density, the axis label

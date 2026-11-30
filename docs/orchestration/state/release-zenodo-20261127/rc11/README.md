@@ -14,7 +14,12 @@ RC11 is RC10 with three changes:
   and mode arrays.
 - **The replay, rebuilt as RC11**: RC10's tarball with only README.md changed. The README now states the Python
   requirement ("Requires Python 3.11 or 3.12 ..."; `requirements.txt` resolves from wheels only on 3.11 and 3.12),
-  names the note by its current title, and opens with the statement on the covariances below.
+  names the note by its current title, and opens with the statement on the covariances below. Its references to the
+  note are brought up to date (Joseph, 2026-11-29, "yes", to the director, on the candidate `c22a135b`): the note's
+  (E_avail, W) generator figure was cut, so `fig_numbers.py`'s inputs are described as the arrays, not that figure's;
+  the claim that the replay's Fig. 2 is the note's excess map byte for byte is dropped (the note's copy was
+  relabelled, and `verify_rc.py` checks only that the figures are produced); "the article" becomes "the analysis
+  note"; and Figs. 1-4 are named as the package's own output files. The replay README is pinned byte for byte.
 - **The statement on the covariances**, at the top of both the package README and the replay README, word for word
   (Joseph's wording, relayed by rewrite-helper): "The covariances in this release propagate the specified
   uncertainty sources and do not yet include an unfolding-bias term. ..." (the full sentence is in
@@ -26,14 +31,16 @@ The DOI line and the version metadata are RC10's, untouched. They are Joseph's.
 |---|---|---|
 | the RC11 replay tarball, from RC10's (`0ecf8122`) with README.md replaced, built twice | `build_rc11_replay.py REPO RC10_TARBALL README OUT` | `build-rc11-replay.log` |
 | the package: RC10's files, the 3D projections (checked against `hXSec3D` and against the plotted points of Figs. 19 and 6), the RC11 replay pair | `build_rc11.py RC10_DIR P3_ROOT TREE README_RC11 REPLAY_DIR OUT_DIR` | `build-rc11.log` |
-| the final checks: against the previous build (`rc11-597976ad-SHA256SUMS.txt`), the tarball against RC10's, the statement and the title in both READMEs | `check_rc11_final.py NEW_PKG PREV_SUMS RC10_PKG` | `check-rc11-final.log` (CHECK RC11 FINAL: PASS); negative controls `check-rc11-final-negctl.txt` |
+| the final checks: against the previous build (`rc11-9049fb4c-SHA256SUMS.txt`; only the replay pair may differ), the tarball against RC10's, the replay README against the approved candidate, the statement and the title in both READMEs, and `expected/values.tex`'s 154 macros against main's at build time | `check_rc11_final.py NEW_PKG PREV_SUMS RC10_PKG REPO` | `check-rc11-final.log` (CHECK RC11 FINAL: PASS); three negative controls, each caught by its own check, `check-rc11-final-negctl.txt` |
 | verify_rc.py on the packaged tarball, unpacked into an empty directory, in a fresh venv per interpreter (`env -i`, empty HOME, the README's four thread caps) | `verify_rc11_replay.sh TARBALL SCRATCH PYTHON...` | `verify-rc11-replay.txt` |
 
-**Earlier RC11 builds.** Three earlier builds were made and replaced the same day, each at the director's request
+**Earlier RC11 builds.** Four earlier builds were made and replaced the same day, each at the director's request
 before RC11 was final (the `SHA256SUMS` sha of each): `23b48516` (the first), `9cb1b750` (the README's 3D bullets
-wrapped and the drawn-bins sentence added), and `597976ad` (the Python requirement, the replay rebuilt as RC11). Their
-only differences from this build are README.md and the replay pair. `check_rc11_final.py` checks that against
-`597976ad`'s `SHA256SUMS`, which is kept here.
+wrapped and the drawn-bins sentence added), `597976ad` (the Python requirement, the replay rebuilt as RC11) and
+`9049fb4c` (the statement on the covariances and the note's title; replay `b9b96d39`, recorded by #1519). Their only
+differences from this build are README.md and the replay pair; from `9049fb4c`, only the replay pair.
+`check_rc11_final.py` checks that against `9049fb4c`'s `SHA256SUMS`, kept here. `597976ad`'s copy is kept for the
+earlier version of the check, in #1519.
 
 **Build-log paths.** `build_rc11.py` refuses an existing output directory, so each build was written to
 `package-rc11.new` and then renamed to `package-rc11`. `build-rc11.log` and `check-rc11-final.log` print the
