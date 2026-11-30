@@ -3,6 +3,86 @@
 % entries marked "% eprint-only" carry the arXiv identifier as the primary ref
 % and should have their journal line confirmed before submission.
 
+@article{Dey:2026kes,
+    author = "Dey, Sparshita and Himmel, Alexander and Last, David and Liu, Liang and Machado, Pedro and Pandey, Vishvas and Wan, Linyan",
+    title = "{A Surrogate Detector Model for the MINERvA Open Dataset}",
+    eprint = "2611.26271",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-ex",
+    reportNumber = "FERMILAB-PUB-26-0789-CSAID-PPD-T",
+    month = "11",
+    year = "2026"
+}
+@misc{h1_full_phase_space,
+  author={{H1 Collaboration}},
+  title        = {{Towards Unfolding All Particles in High ${Q}^2$ DIS Events}},
+  year         = {2025},
+  note         = {Preliminary result},
+  howpublished = {\url{https://www-h1.desy.de/h1/www/publications/htmlsplit/H1prelim-25-031.long.html}},
+}
+@article{Pani:2024mgy,
+    author = "Pani, Tanmay",
+    collaboration = "STAR",
+    title = "{Generalized angularities measurements from STAR at {\ensuremath{\sqrt{}}}SNN = 200 GeV}",
+    eprint = "2403.13921",
+    archivePrefix = "arXiv",
+    primaryClass = "nucl-ex",
+    doi = "10.1051/epjconf/202429611003",
+    journal = "EPJ Web Conf.",
+    volume = "296",
+    pages = "11003",
+    year = "2024"
+}
+@article{Song:2023sxb,
+    author = "Song, Youqi",
+    collaboration = "STAR",
+    title = "{Measurement of CollinearDrop jet mass and its correlation with SoftDrop groomed jet substructure observables in $\sqrt{s}=200$ GeV $pp$ collisions by STAR}",
+    eprint = "2307.07718",
+    archivePrefix = "arXiv",
+    primaryClass = "nucl-ex",
+    month = "7",
+    year = "2023"
+}
+@article{CMS:2025sws,
+    author = "Chekhovsky, Vladimir and others",
+    collaboration = "CMS",
+    title = "{Measurement of event shapes in minimum-bias events from proton-proton collisions at s=13{\,}{\,}TeV}",
+    eprint = "2505.17850",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-ex",
+    reportNumber = "CMS-SMP-23-008, CERN-EP-2025-041",
+    doi = "10.1103/rqvb-gfb7",
+    journal = "Phys. Rev. D",
+    volume = "112",
+    number = "11",
+    pages = "112006",
+    year = "2025"
+}
+@article{ATLAS:2025qtv,
+    author = "Aad, Georges and others",
+    collaboration = "ATLAS",
+    title = "{Measurement of jet track functions in pp collisions at s=13 TeV with the ATLAS detector}",
+    eprint = "2502.02062",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-ex",
+    reportNumber = "CERN-EP-2024-333",
+    doi = "10.1016/j.physletb.2025.139680",
+    journal = "Phys. Lett. B",
+    volume = "868",
+    pages = "139680",
+    year = "2025"
+}
+@article{H1:2024mox,
+    author = "Andreev, V. and others",
+    collaboration = "H1",
+    title = "{Machine Learning-Assisted Measurement of Lepton-Jet Azimuthal Angular Asymmetries in Deep-Inelastic Scattering at HERA}",
+    eprint = "2412.14092",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-ex",
+    reportNumber = "DESY24-200",
+    month = "12",
+    year = "2024"
+}
 @misc{UnfoldedWeightsESS2026,
   title = {{Effective sample size and weight tails of configuration (e)'s final unfolded weights on the sixteen reported cells}},
   year = {2026},
@@ -1023,10 +1103,14 @@ primaryClass  = {hep-ph},
 % was not printed (apsrev4-2 links the title only; biblatex runs url=false), so the locator moves to
 % howpublished as in publication.bib. Was an online-type entry, title "Article release candidate RC7: sufficient-input replay and figure regeneration",
 % organization "MINERvA-OmniFold".
+% RC9 -> RC11 (Joseph, 2026-11-29, via rewrite-helper; DOI unchanged: he uploads rc11 into the draft deposit that
+% holds 10.5281/zenodo.24409981). rc11's replay is RC10's tarball with only README.md and its SHA256SUMS line changed
+% (minerva-lib's checks/build-rc11-replay.log [5], check-rc11-final.log [3]); RC10 is RC9 with only the 2D check
+% changed, so the joint-test replay and the figure regeneration are RC9's. Same rename in publication.bib (3 entries).
 @misc{ReleaseCandidate2026,
   title        = {{Candidate release package for the article: replay of the joint tests and regeneration of the figures}},
   year         = {2026},
-  howpublished = {Replay package RC9 in the Zenodo reproduction package, DOI \href{https://doi.org/10.5281/zenodo.24409981}{10.5281/zenodo.24409981}; the earlier candidate RC7: MINERvA-OmniFold repository record, \url{https://github.com/josephbaileyy/MINERvA-OmniFold/blob/3892e769/docs/publication/release/RC7-README.md}}
+  howpublished = {Replay package RC11 in the Zenodo reproduction package, DOI \href{https://doi.org/10.5281/zenodo.24409981}{10.5281/zenodo.24409981}; the earlier candidate RC7: MINERvA-OmniFold repository record, \url{https://github.com/josephbaileyy/MINERvA-OmniFold/blob/3892e769/docs/publication/release/RC7-README.md}}
 }
 
 % plain-language pass 2 (DECISION-20261018-joseph-plain-language-pass2): theme D, title in physics terms; the url

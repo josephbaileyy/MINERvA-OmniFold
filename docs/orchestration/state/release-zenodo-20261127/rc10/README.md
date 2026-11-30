@@ -1,5 +1,8 @@
 # RC10 of the Zenodo deposit: changes B and E(a) (Joseph, 2026-11-27)
 
+**Superseded on 2026-11-29 by RC11** (Joseph chose it for the deposit, to the director: "rc11"); see
+[`../rc11/`](../rc11/) and `../UPLOAD-MANIFEST.md`. RC10's package and tarball stay unchanged; do not upload them.
+
 These tools build `~/codex-reports/note-measurement/zenodo-draft/package-rc10/` from RC9's package, which stays
 unchanged in `package/`. The director's instruction:
 - **(B)** replace the sixteen-cell C_rep with the V_F one, and change the README's definition to

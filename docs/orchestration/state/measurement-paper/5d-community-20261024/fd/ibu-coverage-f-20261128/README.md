@@ -56,6 +56,8 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | `receipts/binding-20261129/` | tests, both mutation runs (the binding's and the core's on the final sources), the frozen OmniFold grade-R record (`freeze/`), the package's sha256 list, `POSTREAD-CHANGES.md` |
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
 | `receipts/connects-20261129/` | the first connects at M: purge (rc 0, 19 inputs present) and stage (rc 7, a STOP at the pscratch quota gate before any NERSC write); `RECEIPT.md` and the submission log |
+| `receipts/pscratch-survey2-20261130/` | survey version 2 (rc 0): the shared checkout's nd-unfolding and 2d-unfolding to depth 4, with cov2d's protected entries excluded; its code at the approved shas |
+| `receipts/pscratch-survey-20261130/` | the read-only pscratch size survey (lstat only, rc 0) behind freeing space for the re-stage; its two scripts at their approved shas |
 
 **Thread environment.**
 - **The wrapper's local python steps** run with the four thread variables set to 1. That includes the pilot verdict,
