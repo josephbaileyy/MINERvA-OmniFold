@@ -141,6 +141,12 @@ before unlinking it.
   lstat-based check can see.
 - A manifest name that sha256sum had to escape makes the job refuse (exit 7, no `SHA256SUMS`), so no proof is
   produced.
+- Read 4's MINOR 1, accepted by the director (2026-11-30): the fence asks squeue for `%j` without a width. Per the
+  squeue documentation, a format field with no width is not padded, so a squeue-only row's name has no leading
+  spaces, and the fence's prefix match sees it. The bound bytes keep `%j`.
+- Read 4's MINOR 2, accepted by the director (2026-11-30): the open-time identity check is defense in depth. The
+  post-read check reports `CHANGED` for the same tests, so it is what kills `j-open-check-off`. No test isolates the
+  open-time check.
 
 ## The connects (driver `ibucovf_manifest.sh`, rendered from the template by `make_driver.py`)
 
@@ -251,3 +257,7 @@ fourth found no blocker and no major.
   `ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR saul.nersc.gov true` by
   mistake, with no GO. Nothing ran remotely besides `true`. I self-reported it to the director, cov2d and LR.
   Since then, drafting shells shadow ssh, scp, sftp and rsync with stubs that refuse (exit 97).
+- 2026-11-30T16:50:42Z–16:51:21Z: the submit, on the director's GO under cov2d's
+  ACK-COV2D-IBUCOVFMANIFEST-20261130T164944Z, at M = `5c4568d9f0664bbbcd2e1d2f84496a7507de44c5` (the merge of
+  this package), from a clean detached checkout. Slurm job 62306686. The submit directory is in
+  `receipts/submit-20261130/` (see its `RECEIPT.md`). The fetch receipt follows when the job is terminal.
