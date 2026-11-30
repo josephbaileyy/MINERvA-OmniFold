@@ -507,10 +507,11 @@ def evw2d_same_rows(d: dict, sources: dict[str, str]) -> bool:
 
 def evw2d_deposited(d: dict, sources: dict[str, str]) -> bool:
     """The upload manifest (#1417) lists result_2d.npz as current, and its tie to E_R says the file's 205 central values
-    equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs)."""
+    equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs). The deposit
+    is RC11 since 2026-11-29 (Joseph, "rc11"); RC11 carries RC10's result_2d.npz byte for byte, at the same sha256."""
     u, m = d["upload"], d["ref_meta"]
     return (evw2d_refs(d) and evw2d_exact(d, "C-EXACT-ER")
-            and "| `package-rc10/result-products-2d/result_2d.npz` | "
+            and "| `package-rc11/result-products-2d/result_2d.npz` | "
                 "`9ab08a9f7d57c786f422f7f03bb7810625c243d804d588ad504bb5b77eaa2e47` | 2,696,218 | current |" in u
             and f"`2d-unfolding/evw2d/config.json` (sha256 `{d['config_sha256']}`) pins `references.npz` at "
                 f"`{d['ref_sha256']}`;" in u
