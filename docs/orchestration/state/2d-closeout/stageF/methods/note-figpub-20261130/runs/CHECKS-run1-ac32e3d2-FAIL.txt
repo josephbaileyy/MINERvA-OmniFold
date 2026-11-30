@@ -1,0 +1,46 @@
+# checks_pub.py: arm0 <scratch>/figpub/arm0, arm1 <scratch>/figpub/arm1, base <scratch>/wtPUB0
+== 1. arm 0 against the installed files
+  OK   arm 0 made 3 files (want 3)
+  OK   MEFHC_5iter_xsec_paper_pt_slices.pdf: BYTE-EQUAL to the installed file
+  OK   MEFHC_5iter_xsec_paper_pz_slices.pdf: EQUAL-MOD-DATE MEFHC_5iter_xsec_paper_pz_slices.pdf: lengths 102443 102443
+  OK   c2_corr_spectra.pdf: BYTE-EQUAL to the installed file
+== 2. arm 1 against arm 0: drawn arrays, artist index without labels, labels and strings
+  OK   every expected capture present in arm 0 (33 captures)
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_paper_pt_slices.pdf: 882 arrays equal=True (data 914c10c35346), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_paper_pt_slices.png: 882 arrays equal=True (data 914c10c35346), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_paper_pz_slices.pdf: 1008 arrays equal=True (data 7d787ed0c287), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_paper_pz_slices.png: 1008 arrays equal=True (data 7d787ed0c287), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_proj_pt.pdf: 75 arrays equal=True (data 90ec577d14ea), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_proj_pt.png: 75 arrays equal=True (data 90ec577d14ea), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_proj_pz.pdf: 75 arrays equal=True (data cbdecf3eb74c), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig2/MEFHC_5iter_xsec_proj_pz.png: 75 arrays equal=True (data cbdecf3eb74c), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig3/MEFHC_5iter_pull_full.pdf: 102 arrays equal=True (data f8c0ed075e15), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/fig3/MEFHC_5iter_pull_full.png: 102 arrays equal=True (data f8c0ed075e15), index equal but labels=True; removed {}, added {}
+  FAIL a4/cap/sl/MEFHC_5iter_xsec_paper_pt_slices.pdf: 882 arrays equal=True (data fa137243293a), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  FAIL a4/cap/sl/MEFHC_5iter_xsec_paper_pt_slices.png: 882 arrays equal=True (data fa137243293a), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  OK   a4/cap/sl/MEFHC_5iter_xsec_paper_pz_slices.pdf: 1008 arrays equal=True (data ca97e514d18c), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  FAIL a4/cap/sl/MEFHC_5iter_xsec_paper_pz_slices.png: 1008 arrays equal=True (data ca97e514d18c), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  OK   a4/cap/sl/MEFHC_5iter_xsec_proj_pt.pdf: 75 arrays equal=True (data 3bce124c5847), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/sl/MEFHC_5iter_xsec_proj_pt.png: 75 arrays equal=True (data 3bce124c5847), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/sl/MEFHC_5iter_xsec_proj_pz.pdf: 75 arrays equal=True (data abddd95d861f), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/sl/MEFHC_5iter_xsec_proj_pz.png: 75 arrays equal=True (data abddd95d861f), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/tn/tension_chi2_map.pdf: 17 arrays equal=True (data 71d726870353), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/tn/tension_chi2_map.png: 17 arrays equal=True (data 71d726870353), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/tn/tension_mode_maps.pdf: 102 arrays equal=True (data 7d95bedd36ab), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/tn/tension_mode_maps.png: 102 arrays equal=True (data 7d95bedd36ab), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/tn/tension_spectrum.pdf: 12 arrays equal=True (data 20e1b836f0f7), index equal but labels=True; removed {}, added {}
+  OK   a4/cap/tn/tension_spectrum.png: 12 arrays equal=True (data 20e1b836f0f7), index equal but labels=True; removed {}, added {}
+  OK   c2/cap/c2_corr_spectra.pdf: 12 arrays equal=True (data ac7cf7c734ab), index equal but labels=True; removed {'MINERvA published statistical covariance': 2}, added {'MINERvA statistical covariance': 2}
+  OK   pts/cap/sl/MEFHC_5iter_xsec_paper_pt_slices.pdf: 882 arrays equal=True (data fa137243293a), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  FAIL pts/cap/sl/MEFHC_5iter_xsec_paper_pt_slices.png: 882 arrays equal=True (data fa137243293a), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  FAIL pts/cap/sl/MEFHC_5iter_xsec_paper_pz_slices.pdf: 1008 arrays equal=True (data ca97e514d18c), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  FAIL pts/cap/sl/MEFHC_5iter_xsec_paper_pz_slices.png: 1008 arrays equal=True (data ca97e514d18c), index equal but labels=True; removed {'Published (PRD 104, 092007)': 1}, added {'MINERvA (PRD 104, 092007)': 1}
+  OK   pts/cap/sl/MEFHC_5iter_xsec_proj_pt.pdf: 75 arrays equal=True (data 3bce124c5847), index equal but labels=True; removed {}, added {}
+  OK   pts/cap/sl/MEFHC_5iter_xsec_proj_pt.png: 75 arrays equal=True (data 3bce124c5847), index equal but labels=True; removed {}, added {}
+  OK   pts/cap/sl/MEFHC_5iter_xsec_proj_pz.pdf: 75 arrays equal=True (data abddd95d861f), index equal but labels=True; removed {}, added {}
+  OK   pts/cap/sl/MEFHC_5iter_xsec_proj_pz.png: 75 arrays equal=True (data abddd95d861f), index equal but labels=True; removed {}, added {}
+== 3. arm 1's files: overlapping words, glyphs off the page
+  OK   MEFHC_5iter_xsec_paper_pt_slices.pdf: MEFHC_5iter_xsec_paper_pt_slices.pdf: 389 words, 0 overlapping pairs []; pairs arm 0 lacks: []; glyphs off the page: 0 of 1185 
+  OK   MEFHC_5iter_xsec_paper_pz_slices.pdf: MEFHC_5iter_xsec_paper_pz_slices.pdf: 427 words, 0 overlapping pairs []; pairs arm 0 lacks: []; glyphs off the page: 0 of 1198 
+  OK   c2_corr_spectra.pdf: c2_corr_spectra.pdf: 37 words, 0 overlapping pairs []; pairs arm 0 lacks: []; glyphs off the page: 0 of 193 
+CHECKS :: FAIL
