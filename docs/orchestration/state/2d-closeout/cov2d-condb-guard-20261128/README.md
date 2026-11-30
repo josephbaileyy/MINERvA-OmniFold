@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 2 (cov2d, 2026-11-29)
+# cov2d condition-(b) guard, rev 3 (cov2d, 2026-11-30)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -14,14 +14,40 @@ That request came before the geanttw P2–P3 GO and before B3 run 6.
 before any (F) connect. Nothing else in the guard changed. Rev 1 was guard sha256
 b09d04cbcab3a64bd37e1143cf3de6916ab11f132a3f9dd58c287f85bafa03ef, merged at main 0dcef9a4 (#1465).
 
+**Rev 3 (2026-11-30)** adds one pinned exemption, at the director's request. The exempt job is tier3-design's
+`ibucovf_manifest`: one xfer-queue job, `--no-requeue`, up to 24 h. It sha-checks the two PET directories,
+`nd-unfolding/active_universe_5d/standard/merged` and the stage-C CFS lateral copy, and writes only under
+`ibucovf-manifest-20261130`.
+- Before proposing this, cov2d checked that read set at main 9e4981a5. None of the 44 atime-pre/post lists on main
+  names any of those roots, and none of the 36 `cov2d_protected_paths`
+  (`rpd-reco/d2s0e1-20261127/production-config.ready.json`) is equal to, under or above any of them.
+- A row is exempt only if its JobID equals `EXEMPT_JOBID` AND its JobName equals `EXEMPT_NAME` (`ibucovf_manifest`).
+  Both are compared as strings and are case-sensitive, so `099999`, `99999_1` and `IBUCOVF_MANIFEST` do not match.
+- The exempt row is still counted in `matching rows` and printed as `exempt: <row>`, with an `exempt rows: N` line.
+  More than one exempt row refuses.
+- Every other family row refuses as before. That includes any other `ibucovf_` job, and an `ibucovf_manifest` with a
+  different JobID.
+- `EXEMPT_JOBID` is empty in this revision, and an empty pin matches no row. The awk condition requires
+  `xid != ""` (added at the director's review), and a row with an empty JobID is already refused as malformed. The
+  pin is filled in once tier3-design submits and reports the id, as a one-line change that goes to the director. A
+  non-empty pin that is not all digits refuses before sacct runs.
+- A mutant that drops only `xid != "" &&` is equivalent, so it is not in the driver. Every row reaching that clause
+  has passed `$1 !~ /^[0-9]+([_+].*)?$/`, so its JobID is never empty. The driver instead loosens that regex to
+  `^[0-9]*…`, admitting an empty JobID, and the empty-JobID tests kill it.
+- Between that submit and the pinned revision merging, the guard refuses on the live row, so cov2d gives no acks in
+  that window. The director schedules the submit at a quiet point.
+
+Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
+(#1489).
+
 ## Files
 
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 108 checks. |
-| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 42 exact-string mutants of a temporary copy and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 42 of 42 mutants are killed. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 149 checks. The exemption cases run against a pinned copy (`EXEMPT_JOBID='99999'`) made from the file under test, so a mutant's logic is what runs. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 60 exact-string mutants of a temporary copy (42 from rev 2, 18 for the exemption) and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 60 of 60 mutants are killed. |
 
 ## What it checks
 
