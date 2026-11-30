@@ -275,8 +275,8 @@ def pt_edges_printed_exact(printed_ours: str, printed_published: str, printed_st
     return ok, f"printed ours {printed_ours}, published {printed_published}, step {printed_step} | records ours {ours}, published {published}"
 
 
-EDGE_SENTENCE = (r"Three of our \$p_T\$ edges \(([0-9.]+), ([0-9.]+) and \\SI\{([0-9.]+)\}\{GeV/c\}\) differ by "
-                 r"\\SI\{([0-9.]+)\}\{GeV/c\} from the published ([0-9.]+), ([0-9.]+) and ([0-9.]+)\.")
+EDGE_SENTENCE = (r"Three of our \$p_T\$ edges \(([0-9.]+), ([0-9.]+), and \\SI\{([0-9.]+)\}\{GeV/c\}\) differ by "
+                 r"\\SI\{([0-9.]+)\}\{GeV/c\} from the published ([0-9.]+), ([0-9.]+), and ([0-9.]+)\.")
 EDGE_STEP_APPC = r"with three interior \$p_T\$ edges \\SI\{([0-9.]+)\}\{GeV/c\} from the published ones"
 # Every printed copy of the edge step: "$p_T$ edges", an optional parenthetical (sec3's edge list), an optional
 # "differ by"/"shifted by", then the step. Pinned per file, so a reworded or dropped copy also fails.
@@ -392,7 +392,7 @@ EVW5D_CLAIMS = (
      "The flux enters as a single integrated value.",
      lambda d, s: max(f := d["constants"]["flux_per_m2_per_POT_by_pt_bin"]) - min(f) <= 1e-15 * max(f)),
     ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
-     "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$ or $W$ range and enter no cell integral.", evw5d_outside_axes),
+     "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$, or $W$ range and enter no cell integral.", evw5d_outside_axes),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
      "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
@@ -715,7 +715,7 @@ def c2_ranks(d: dict) -> tuple[bool, bool]:
 
 C2_CLAIMS = (
     ("C2: IBU K=10 reproduces the published statistical covariance (sqrt-tr ratio 1.02, leading cosine 0.94, similar participation and neighbor rho)",
-     "On the same bootstrap draws, our ten-iteration IBU reproduces the size, eigenvalue spectrum and correlation pattern of the published statistical covariance, with a square-root trace 1.02 times the published value.",
+     "On the same bootstrap draws, our ten-iteration IBU reproduces the size, eigenvalue spectrum, and correlation pattern of the published statistical covariance, with a square-root trace 1.02 times the published value.",
      lambda d: c2_ok(d) and f"{d['corr']['headline']['r_b_k10_ibu_over_published']:.2f}" == "1.02"
      and d["corr"]["headline"]["leading_vector_cosine_ibu_k10_published"] >= 0.9
      and abs(d["corr"]["headline"]["participation_ratio_ibu_k10"] / d["corr"]["headline"]["participation_ratio_published"] - 1) < 0.2
@@ -1157,7 +1157,7 @@ RP_RATIOS = ("1.60", "1.40", "1.53")
 def _rp_groups(s: dict[str, str]) -> bool:
     """Every item-2 control passed; A, B, C (early, middle, late) print as 1.60, 1.40, 1.53 at two decimals, each EXCESS
     PRESENT with (R - 1)/sigma >= 3 (statistical errors only); the groups are 1A-1F, 1G 1L 1M, 1N-1P, and Sec. 3.2's
-    run-period paragraph names them early (1A--1F), middle (1G--1M) and late (1N--1P)."""
+    run-period paragraph names them early (1A--1F), middle (1G--1M), and late (1N--1P)."""
     d = rp_record()
     if d is None:
         return False
@@ -1172,7 +1172,7 @@ def _rp_groups(s: dict[str, str]) -> bool:
     return (ok and d["periods"] == {"PA": "1A-1F", "PB": "1G 1L 1M", "PC": "1N-1P"}
             and "The three run-period groups are A = 1A–1F, B = 1G 1L 1M, C = 1N 1O 1P." in d["decl"]
             and "Signs are `-` and `+` together" in d["decl"] and "\"High p∥\" means bands 2 and 3." in d["decl"]
-            and "early (1A--1F), middle (1G--1M) and late (1N--1P) groups" in s["sec3_twod.tex"])
+            and "early (1A--1F), middle (1G--1M), and late (1N--1P) groups" in s["sec3_twod.tex"])
 
 
 # Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
@@ -1410,10 +1410,12 @@ READABILITY_CLAIMS = [
      _rounding_fails),
     ("abstract: at most two 2D bins fail, each sixteen-cell mean bias within its sigma, the 2D joint never contains the "
      "truth, the sixteen-cell joint rarely does (cov2d-*-nflagged, f1-bsig-ceil, cov2d-*-joint, ll5d-njoint-*)", "main_note.tex",
-     "At two held-out generator tunes, per-bin tests flag few bins, and the sixteen cells' mean offsets are within their "
-     "reported uncertainties. Joint regions from the test covariances, which differ from the reported ones, contain the "
-     "truth in none of \\lrval{cov2d-ntoys} pseudo-experiments at either tune for the muon-only result and in "
-     "\\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} for the sixteen cells.", _abstract_coverage),
+     "At two held-out generator tunes, the uncertainties pass bin by bin: per-bin coverage falls short in only "
+     "\\lrval{cov2d-g18-nflagged} or \\lrval{cov2d-ar23-nflagged} of the \\lrval{q-ncells} muon bins, and the sixteen "
+     "cells' mean biases lie within their reported uncertainties. Jointly, they fail. Regions built with test-specific "
+     "covariances contain the truth in none of \\lrval{cov2d-ntoys} pseudo-experiments for the muon-only result and in "
+     "only \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} for the sixteen cells.",
+     _abstract_coverage),
     ("abstract: the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct)", "main_note.tex",
      "the sixteen cells agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
      "muon-momentum regions.", _quadrant_max),
@@ -1424,8 +1426,8 @@ READABILITY_CLAIMS = [
      "bias is somewhat smaller", _ibu_mse),
     ("high p_par: the excess in each run-period group, 1.60/1.40/1.53 (stat only), each >= 3 sigma above 1 (rp_readout.json "
      "item 2, #1468)", "appC_supplementary.tex",
-     "The excess is present in each of the early, middle and late run-period groups, with data-to-prediction ratios of "
-     "1.60, 1.40 and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
+     "The excess is present in each of the early, middle, and late run-period groups, with data-to-prediction ratios of "
+     "1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
      "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
@@ -2038,9 +2040,9 @@ def self_test() -> int:
     edge_labels = ("pT edges, ours vs published (edges/root_axis.out, Binning.h)",
                    "pT edge step in appC_supplementary.tex equals sec3's, exactly")
     for src, old_s, new_s, lab in (
-            ("sec3_twod.tex", "(0.07, 0.33 and", "(0.08, 0.33 and", edge_labels[0]),
+            ("sec3_twod.tex", "(0.07, 0.33, and", "(0.08, 0.33, and", edge_labels[0]),
             ("sec3_twod.tex", "and \\SI{0.47}{GeV/c})", "and \\SI{0.48}{GeV/c})", edge_labels[0]),
-            ("sec3_twod.tex", "the published 0.075, 0.325 and 0.475.", "the published 0.075, 0.325 and 0.48.", edge_labels[0]),
+            ("sec3_twod.tex", "the published 0.075, 0.325, and 0.475.", "the published 0.075, 0.325, and 0.48.", edge_labels[0]),
             ("sec3_twod.tex", "differ by \\SI{0.005}{GeV/c}", "differ by \\SI{0.006}{GeV/c}", edge_labels[0]),
             ("appC_supplementary.tex", "edges \\SI{0.005}{GeV/c} from", "edges \\SI{0.006}{GeV/c} from", edge_labels[1]),
             # each printed copy of the step, changed or reworded out of the pattern, fails the all-copies row
@@ -2151,7 +2153,7 @@ def self_test() -> int:
                          ("to double-precision rounding.", "to single-precision rounding."),
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
                          ("The flux enters as a single integrated value.", "The flux enters as a binned value."),
-                         ("$q_3$ or $W$ range and enter", "$q_3$, $W$, $p_T$ or $p_\\parallel$ range and enter"),
+                         ("$q_3$, or $W$ range and enter", "$q_3$, $W$, $p_T$, or $p_\\parallel$ range and enter"),
                          ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
                           "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
         t = text("appD_reproducibility.tex", base)
@@ -2494,8 +2496,8 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  run-period record: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      run-period record: {what}")
-    for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40 and 1.53", "1.60, 1.41 and 1.53"),
-                                      ("Sec. 3.2's middle group changed", "sec3_twod.tex", "middle (1G--1M) and late", "middle (1G--1L) and late")):
+    for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40, and 1.53", "1.60, 1.41, and 1.53"),
+                                      ("Sec. 3.2's middle group changed", "sec3_twod.tex", "middle (1G--1M), and late", "middle (1G--1L), and late")):
         trial = dict(base)
         if base[fname].count(old_s) != 1:
             print(f"  NOT FOUND   run-period mutation {old_s!r}"); ok = False; continue
