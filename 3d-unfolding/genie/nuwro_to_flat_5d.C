@@ -41,7 +41,7 @@ void nuwro_to_flat_5d(const char* fin, const char* fout) {
   o->Branch("hitnuc", &hitnuc_o, "hitnuc/I");
 
   Long64_t N = t->GetEntries();
-  const double MPI = 0.135, MP = 0.93827, MN = 0.939565;  // GeV (match CVUniverse)
+  const double MPI = 0.13957, MP = 0.93827, MN = 0.939565;  // GeV (match CVUniverse; v2 charged-pion mass, EAVAIL139; v1 used 0.135)
   for (Long64_t i = 0; i < N; i++) {
     t->GetEntry(i);
     cc = e->flag.cc ? 1 : 0;

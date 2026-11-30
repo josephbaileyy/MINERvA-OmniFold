@@ -38,7 +38,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[2] / "nd-unfolding"))
 import numpy as np  # noqa: E402
+import eavail_pion_mass as epm  # noqa: E402
 
 NS = "/pscratch/sd/j/josephrb/MINERvA-OmniFold"
 G2_DIR = f"{NS}/nd-unfolding/g2_fullevent/final"
@@ -114,10 +116,17 @@ def read_mad(task):
     return out
 
 
-def eavail_mat(pdg, E, off):
-    """CVUniverse::GetEAvailableTrue, in particle order (sequential double sum), MeV."""
+# The constant that built OMNI5D (sha-pinned above). It predates the v2 eavail_mass_pion_MeV marker, so it is v1's.
+# This control compares against that file's stored MC_eavail, so it uses the file's constant, not v2's.
+OMNI5D_LOOP_MPI_MEV = epm.LOOP_MPI_MEV_V1
+
+
+def eavail_mat(pdg, E, off, mass_pion_mev=OMNI5D_LOOP_MPI_MEV):
+    """CVUniverse::GetEAvailableTrue, in particle order (sequential double sum), MeV, with the charged-pion
+    constant of the loop being compared against (EAVAIL139: v1 loops 135, v2 loops 139.57)."""
+    mpi = epm.check_mass(mass_pion_mev)
     contrib = np.where(pdg == 22, E, 0.0)
-    contrib = np.where(np.abs(pdg) == 211, E - 135.0, contrib)
+    contrib = np.where(np.abs(pdg) == 211, E - mpi, contrib)
     contrib = np.where(pdg == 111, E, contrib)
     contrib = np.where(pdg == 2212, E - 938.27, contrib)
     n = np.diff(off)
@@ -170,6 +179,9 @@ def main():
         return finish(res, out, t0, 3)
 
     fo = uproot.open(OMNI5D)
+    if any(k.split(";")[0] == epm.LOOP_MARKER for k in fo.keys()):
+        raise RuntimeError(f"{OMNI5D} carries {epm.LOOP_MARKER}; this control assumes the v1 file "
+                           f"(sha {OMNI5D_SHA[:8]}, {OMNI5D_LOOP_MPI_MEV} MeV)")
     data_pot, mc_pot = float(fo["dataPOTUsed"].member("fVal")), float(fo["mcPOTUsed"].member("fVal"))
     pot_scale = data_pot / mc_pot          # u2d.get_pot_scales
     n_sig_omni = int(fo["mc_signal_reco"].num_entries)

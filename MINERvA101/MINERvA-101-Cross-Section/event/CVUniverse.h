@@ -361,7 +361,7 @@ class CVUniverse : public PlotUtils::MinervaUniverse {
   double GetEAvailableTrue() const {  // MeV
     double recoil = 0;
     int n_parts = GetInt("mc_nFSPart");
-    double mass_pion = 135;
+    double mass_pion = 139.57;  // charged-pion mass (v2, EAVAIL139); v1 used 135. runEventLoopOmniFold.cpp writes it as eavail_mass_pion_MeV
     double mass_proton = 938.27;
     for(int i=0;i<n_parts;i++){
       int pdg = GetVecElemInt("mc_FSPartPDG",i);
