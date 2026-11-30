@@ -4014,6 +4014,52 @@ class TheKernelFloorIsHookedAndTheResidualIsBelowIt(Round8Fixture):
                          mgr.__doc__)
 
 
+#: Tracked non-test files that mention `preexec_fn`, reviewed one by one (2026-11-30, the director's ratchet ticket;
+#: reasons from each file's owner by blame). Each is matched EXACTLY, as (path, line, line text): a moved, edited or
+#: added line is unreviewed and fails the census below, as does a reviewed line that disappears. None of these runs
+#: under mnv_guarded_run, so LAUNCH_REASON_PREEXEC refuses no launch that happens; pilot_run.py's refusal is intended.
+REVIEWED_PREEXEC_LINES = {
+    ('2d-unfolding/covfix/covfix_seal.py', 243,
+     '                                 stderr=subprocess.PIPE, close_fds=True, pass_fds=(3,), '
+     'preexec_fn=_child_fd3(r),'): (
+        'caller', 'cov2d',
+        '_child_fd3 puts the passphrase pipe on fd 3 for gpg --passphrase-fd 3 (no passphrase in argv or env) '
+        'and sets RLIMIT_CORE to 0 in the child so gpg cannot dump core holding it. The core limit has no Popen '
+        "keyword, so preexec_fn is required. COVFIX PG's seal (COVFIX-BINDING-1 ruling 4) never runs under "
+        'mnv_guarded_run, and the file is pinned in the COVFIX package.'),
+    ('2d-unfolding/covfix/covfix_seal_mutation.py', 36,
+     "    ('fds-not-closed', S, 'close_fds=True, pass_fds=(3,), preexec_fn', 'close_fds=False, preexec_fn'),"): (
+        'not a caller', 'cov2d',
+        "A string literal in a mutation spec, not a call; reviewed by cov2d with covfix_seal.py's reason: "
+        '_child_fd3 puts the passphrase pipe on fd 3 for gpg --passphrase-fd 3 (no passphrase in argv or env) '
+        'and sets RLIMIT_CORE to 0 in the child so gpg cannot dump core holding it. The core limit has no Popen '
+        "keyword, so preexec_fn is required. COVFIX PG's seal (COVFIX-BINDING-1 ruling 4) never runs under "
+        'mnv_guarded_run, and the file is pinned in the COVFIX package.'),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/wrapper/covfix_wrapper.py', 383,
+     '                                 close_fds=True, pass_fds=keep, preexec_fn=pre, env=env)'): (
+        'caller', 'journal-editor',
+        'gpg reads the passphrase from fd 3 (GPG_ENCRYPT/GPG_DECRYPT pin --passphrase-fd 3, :84 and :87). When '
+        "fd 3 is already open in the parent, `pre` runs os.dup2(r, 3); os.close(r) in the child, so the pipe's "
+        "read end lands on fd 3 without disturbing the parent's fd 3. Popen has no keyword that renumbers a "
+        'descriptor (pass_fds only keeps an fd at its own number), so this needs preexec_fn. When fd 3 is free, '
+        'the parent dup2s instead and pre is None (:375). The local COVFIX secret wrapper never runs under '
+        'mnv_guarded_run (director, its installer).'),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/wrapper/test_covfix_wrapper.py', 2036,
+     '                           preexec_fn=lambda: os.close(0))'): (
+        'not a caller', 'journal-editor',
+        'Test fixture: it starts a child Python with stdin closed (os.close(0) before exec), to check that '
+        'gpg_run still puts the passphrase on fd 3 and leaves fd 3 closed afterwards when the std streams are '
+        'not open. The closed stdin is the condition under test, so it must happen before exec. It is counted '
+        'only because the file sits in the wrapper dir rather than a tests/ dir.'),
+    ('docs/orchestration/state/valencia-feasibility-20261011/code/pilot_run.py', 333,
+     '                                        preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_UNBLOCK, '
+     'blocked))'): (
+        'caller', 'valencia-feasibility lane (retired)',
+        'A retired pilot record. Its REPAIR.md:418 routes any future run through mnv_guarded_run, where this '
+        'refusal is the intended outcome (director).'),
+}
+
+
 class TheApprovalIsBoundToTheFileAndNotOnlyToTheArgv(Round8Fixture):
     """ROUND 9: the ticket round 8 introduced was keyed on the ARGV, and the argv is not the file.
 
@@ -4220,9 +4266,13 @@ class TheApprovalIsBoundToTheFileAndNotOnlyToTheArgv(Round8Fixture):
                          if line.startswith("nd-unfolding/mnv_guarded_run.py:")],
                         f"the guard's own mentions of preexec_fn are not in the census, so the "
                         f"search covers something other than this tree: {hits}")
+        reviewed = {f"{p}:{n}:{t}" for p, n, t in REVIEWED_PREEXEC_LINES}
         callers = [line for line in hits
                    if not line.startswith("nd-unfolding/mnv_guarded_run.py:")
-                   and "/tests/" not in line.split(":", 1)[0]]
+                   and "/tests/" not in line.split(":", 1)[0] and line not in reviewed]
+        self.assertEqual(sorted(reviewed - set(hits)), [],
+                         "a reviewed preexec_fn line moved or disappeared: review it again in "
+                         "REVIEWED_PREEXEC_LINES")
         self.assertEqual(callers, [],
                          "a non-test file passes preexec_fn, so LAUNCH_REASON_PREEXEC is now a "
                          "FALSE REFUSAL of a real launcher: fix the launcher (cwd=/env=/"
