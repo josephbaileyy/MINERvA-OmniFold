@@ -370,4 +370,10 @@ if [ -n "$export_dir" ]; then
   (cd "$export_dir" && latexmk -c >/dev/null 2>&1 || true)
   echo "  OK   deposit tree written: main_note.tex (flattened, comment-free), 2 .bib files, ${n_fig} figures;"
   echo "       it builds alone, and its PDF text equals main_note.pdf's. Depositing it is Joseph's act."
+  echo
+  echo "=== posting readiness (the deposit/arXiv build only; a draft build may fail it) ==="
+  # check_posting_ready.py (director, 2026-11-30): no reviewer marker, no active BEN-DRAFT waiver, no "draft for
+  # co-author", no "[funding statement pending]", no undefined reference, FROZEN-NUMBERS passing. Self-test first.
+  python3 check_posting_ready.py --self-test
+  python3 check_posting_ready.py
 fi
