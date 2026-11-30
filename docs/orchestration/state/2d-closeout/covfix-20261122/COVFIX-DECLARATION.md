@@ -1,10 +1,24 @@
-# COVFIX declaration, DRAFT rev 12: the 2D covariance fix (2026-11-24)
+# COVFIX declaration, DRAFT rev 12: the 2D covariance fix (2026-11-24; refreshed 2026-11-30)
 <!-- absence-ok: a draft declaration of studies not yet run; every existing study is routed to INVENTORY.md -->
 
 <!-- absence-ok: status line of an unrun draft -->
 **Status: rev 11.4 is bound** (COVFIX-BINDING-1, at M_C1 `90b29087`; sha256 `464ce635…`). **This rev 12 is a DRAFT
-amendment and binds nothing** until Joseph approves its text and the director writes its binding. Until then rev 11.4
-governs every phase. Rev 12 is drafted before any sealed truth exists and before any PV toy is drawn.
+amendment and binds nothing** until the director approves its text and writes its binding (under
+`DECISION-20261130c-joseph-relax-reserved-acts.md`; Joseph may veto). Until then rev 11.4 governs every phase. Rev 12 is
+drafted before any sealed truth exists and before any PV toy is drawn.
+
+**Refresh (2026-11-30), no rule, bar, seed, family or reading changed:**
+- **Authority.** Under `DECISION-20261130c-joseph-relax-reserved-acts.md`, Joseph keeps only publishing and contact
+  outside the lanes. Choices this draft left to Joseph going forward are now the director's, each recorded in a
+  DECISION that Joseph may veto: approving the text, u = 2's role, adoption and wording, thresholds sent back, and the
+  binding's fallbacks. Two things still need Joseph's hands: anything that requires his credentials, and the macOS
+  Keychain steps of the seal. The governing DECISION's placeholder is renamed `DECISION-<date>-covfix-rev12`. Past
+  decisions are left as the record of who decided them then.
+- **Compute.** `DECISION-20261130b-joseph-v2-start-and-compute.md` moves COVFIX P1 and PV toward m3246_g, with a
+  reproduction test first. §3's account, per-unit price, phase caps, ceiling, balance receipt and per-phase balance
+  checks are **replaced by the P1/PV GPU-move design (pending PG seal)**. That design is tune-generator's, and the
+  director routes its numbers here. The CPU figures below stay as rev 12's planning record, and none of them binds. No
+  new number is entered until that design lands. The full second-family read follows it.
 
 **By** the `cov2d` session, at the director's request of 2026-11-22 (`reads/director-rev0-items.md` quotes its items on
 rev 0). Joseph authorized starting the design phase, via the director, after an outside review of the note asked for
@@ -14,7 +28,7 @@ its "Fix 1". The inventory is `INVENTORY.md` in this directory, read at origin/m
 
 **NOT CITABLE FOR:**
 - any note or paper wording;
-- adopting any covariance (adoption is Joseph's);
+- adopting any covariance (adoption is the director's under DECISION-20261130c, recorded, with Joseph's veto);
 - a cause of the under-coverage;
 - coverage at the data's own point, or for generators outside the validation family (§4.3);
 - a p-value.
@@ -303,13 +317,13 @@ its "Fix 1". The inventory is `INVENTORY.md` in this directory, read at origin/m
     tasks per tune, one wave), with the task index still capped at 63. No rule changes.
 - **Rev 12 (DRAFT, 2026-11-24):** Joseph's decisions, relayed by the rewrite helper and the director: "lets do the blind
   correlation truth and the three smaller items", and "we can raise the ceiling too". The director writes the governing
-  DECISION (`DECISION-<date>-joseph-covfix-rev12`, cited below by that placeholder name).
+  DECISION (`DECISION-<date>-covfix-rev12`, cited below by that placeholder name).
   - **A third sealed truth, u = 2,** joins the held-out validation family and decides (§4.1, §4.3, §6.4, §7): a
     correlation deformation of p(q3, W | p_T, p∥, E_avail) on the 5D FINE grid, applied by `s5e_deform.ratio_weight`, with
     300 PV toys at seed base 9_820_000 and one central unfold. It leaves the graded 2D truth at nominal, so it tests
     hidden-variable dependence through the response, not a truth shift. **Its definition and custody are §4.2's:**
     Joseph chose a declared family drawn by a committed seed, with a reco floor.
-    - **The alternative Joseph may choose instead:** u = 2 graded with every §6 reading but **descriptive**, deciding
+    - **The alternative the director may choose instead:** u = 2 graded with every §6 reading but **descriptive**, deciding
       nothing, with the verdict and §7 left at u = 0, 1. That form changes nothing deciding in §5–§7. The director's
       ruling of 2026-11-24 drafts the deciding form, because Joseph's words were "add it to §4's held-out validation
       family", and that family decides.
@@ -394,7 +408,7 @@ binding, before P0. After binding, §5–§7 may not be amended except by ST1's 
 (a crash or a typo) that changes no number, bar, family, seed or choice rule (§3.3). The executability fix is allowed
 only before the first spend of the real PV seal (ST4), and needs the director's ruling. Any other amendment names every
 output already seen.
-- **Rev 12's amendment** (DRAFT) is made under `DECISION-<date>-joseph-covfix-rev12`, which supersedes the clause above
+- **Rev 12's amendment** (DRAFT) is made under `DECISION-<date>-covfix-rev12`, which supersedes the clause above
   for rev 12's changes only: §6.6's descriptive readings, and the third sealed truth's place in §6.4 and §7. It is made
   before any sealed truth exists or any PV toy is drawn, so it is still pre-registration. No output of PG or PV has been
   seen. P0's committed record (the spent tunes) has been seen; rev 12 changes no bar or rule that P0 informed.
@@ -506,6 +520,12 @@ V(t) = D_t V D_t, with D_t = diag(x̂_t / x_R).
 
 ## 3. Phases, in order
 
+> **Replaced by the P1/PV GPU-move design (pending PG seal), 2026-11-30.** That design sets this section's account,
+> QOS, per-unit price, phase caps, ceiling, balance receipt and per-phase balance checks. It is tune-generator's, under
+> `DECISION-20261130b-joseph-v2-start-and-compute.md`, and is routed here by the director. Everything below in §3 is
+> rev 12's CPU (m3246) planning record, and none of it binds. The toy counts, phases, stop rules (§3.3) and the
+> sole-exception rule are unchanged.
+
 <!-- absence-ok: reading rule, scoping statement or verbatim review text about studies not yet run -->
 | phase | what | price, full (node-h) | price, lean | cap, full / lean |
 |---|---|---|---|---|
@@ -548,7 +568,7 @@ V(t) = D_t V D_t, with D_t = diag(x̂_t / x_R).
   - only the lean total without N5 (330.04–330.71) is below it;
   - **Joseph chose full** (`DECISION-20261123-joseph-covfix-ki85-size-reader.md`, his governing re-confirmation: "Full, as designed"), with N5, under a ceiling of 541.50 node-h at rev 11.4, raised to 600.00 at rev 12 (below). ST6 keeps the campaign inside that ceiling. The lean columns are kept as the record of the alternative he did not choose.
 - **ST6, the cumulative ceiling** (§3.3).
-  - Joseph's approved total is pinned in every connect.
+  - The approved total is pinned in every connect.
   - Each submission's charge ceiling is its nodes × its `--time`. Each toy job's `--time` is 1.5 × its priced per-toy
     time (0.19 node-h is a mean), so a slow job is not killed, and a stalled one cannot charge more than its ceiling.
   - A phase is submitted in chunks small enough that ended charges plus unended ceilings stay within its cap (ST3).
@@ -568,15 +588,15 @@ V(t) = D_t V D_t, with D_t = diag(x̂_t / x_R).
     - **Rev 12's ceiling.** Joseph: "we can raise the ceiling too" (relayed by the rewrite helper and the director,
       2026-11-24), and "Raise the ceiling to about 600" (relayed by the director, 2026-11-24). The director first set
       599; with the u2-draw priced in PV it set 600.00, which funds every single-block ST1 branch on rev 12's base,
-      including `universe` with laterals rebuilt (599.56). Joseph sees the final figure when he approves
-      rev 12's text and the DECISION, which records it.
+      including `universe` with laterals rebuilt (599.56). The director sees the final figure when it approves
+      rev 12's text and the DECISION, which records it (DECISION-20261130c).
     - **The expected no-firing price** is 468.74–469.41 at rev 12 (392.74–393.41 without N5). The ceiling beyond it is
       headroom for PX only.
     - **ST6 is the hard stop:** the ledger's atomic gate (§3.3) at the pinned ceiling (600.00 node-h at rev 12). A submission
       it refuses stops the run, and that goes to the director, not to Joseph as a re-approval. The price table above is
       an estimate, not a trigger; PX keeps its own repricing rule.
     - **Balance:** binding needs the committed iris receipt to show at least the pinned ceiling remaining (600.00 node-h at
-      rev 12). If it does not, the binding goes back to Joseph.
+      rev 12). If it does not, the binding goes back to the director.
     - The ceiling is separate from the expected price and from the 535 sum of caps.
   - **The per-phase balance check (rev 12).** The m3246 pool is shared with other users, so the binding-time receipt
     does not protect later phases. Before each paid phase (PG, W1, PX, W2, PV), a committed iris read must show the
@@ -1232,7 +1252,7 @@ CV `w_truth` of `mc_truth_denom`'s rows binned on that grid:
   §4.2 stdin framing and JE's round-3 contract. Its binary is cov2d's to write and goes through §8's chain.
 - **The first passing attempt is taken.** The attempt cap is K_max = 64. If no attempt passes by k = 64, the role ends
   without a map, and that is a STOP to the director. u = 2 is then not formed, and PV does not run until the director
-  and Joseph rule.
+  rules.
 - **Sealing:** the taken map r_2 is encrypted and sealed as PG's products are (§4.2), with its manifest and seal file.
   Every attempt's parameters and check results, the count and the timing are sealed with it. They are revealed in full
   after PV's readout, so the selection can be replayed.
@@ -1433,8 +1453,8 @@ any sealed output is read.
   - two truths: 94.9 %, 59.4 %, 28.3 %, 7.5 %;
   - the k = 13 veto counts (every cell ≥ 180 or ≥ 181) and deficit bounds (≤ 153 or ≤ 154) equal the k = 16 values.
 
-  **Both nominal rates are above 0.90, so the thresholds stand** and nothing goes back to Joseph.
-- **If the simulated pass rate at nominal falls below 0.90 in either branch,** the threshold goes back to Joseph before
+  **Both nominal rates are above 0.90, so the thresholds stand** and nothing goes back to the director.
+- **If the simulated pass rate at nominal falls below 0.90 in either branch,** the threshold goes back to the director before
   the amendment binds. It is not adjusted here (the director, 2026-11-24).
 - **The earlier per-cell rule, not adopted.** The advisory's first rule was a one-sided 95 % exact binomial lower bound
   of at least 63.27 %, i.e. 204/300 per cell. Under independence (cov2d, `scipy.stats.binom`, p = 0.6827, n = 300):
@@ -1685,7 +1705,7 @@ K0's verdict is reported as observed. A refusal cannot hide a valid observed def
 every refusal is printed beside it.
 
 **Rev 12:** "any" and "every" range over the three sealed truths u = 0, 1, 2, or over u = 1, 2 if slot 1 is dropped
-(§4.1). At rev 11.4 they were "either" and "both" over u = 0, 1. The order of the conditions and every bar are unchanged. The alternative Joseph may choose instead is in
+(§4.1). At rev 11.4 they were "either" and "both" over u = 0, 1. The order of the conditions and every bar are unchanged. The alternative the director may choose instead is in
 the change log: u = 2 descriptive, with this table over u = 0, 1 only.
 
 ### 6.5 No operating rates are claimed
@@ -1698,7 +1718,7 @@ rate.
 
 <!-- absence-ok: descriptive reading rules for future measurements -->
 Each reading below is printed at every sealed truth, on the same PV toys, and labelled "descriptive". None enters §6.3,
-§6.4, §5.3 or §7, and none is read by any rule. They are added under `DECISION-<date>-joseph-covfix-rev12` (the rules
+§6.4, §5.3 or §7, and none is read by any rule. They are added under `DECISION-<date>-covfix-rev12` (the rules
 paragraph before §1).
 
 **The factorial's off-diagonal corners.** With K0 = F_A + C_model_abs (F_A = Q_rep unless an accepted K_A exists, §5.2)
@@ -1732,7 +1752,7 @@ sealed truth, overall and for every total band with at least 10 modes, in V(t)'s
   scenarios), the mean χ²/ndf the toys would give with no bias and the candidate's own drawn width.
 - Both decide nothing. **P-2 stays on the full V(t)** (§6.3).
 
-## 7. What each outcome licenses (adoption and wording remain Joseph's and the director's)
+## 7. What each outcome licenses (adoption and wording are the director's under DECISION-20261130c, with Joseph's veto)
 
 The result has three independent parts, each reported.
 
@@ -1820,12 +1840,12 @@ stands alone, and each candidate's PV verdict is reported descriptively.
     tolerance's origin is COV2D addendum A5; REGRADE-AMENDMENT-1 is its retained-subspace variant;
   - numpy against scipy `evr` mode agreement, as in T2A.
 
-## 9. Open items, for the director, and for Joseph where marked
+## 9. Open items, for the director
 
 1. **KI 85: decided.** Joseph superseded both of KI 85's sentences for COVFIX (`DECISION-20261123-joseph-covfix-ki85-size-reader.md`).
    - N5 is bound and runs unconditionally.
    - Outcome A may change the 2D covariance. Any change enters the journal paper or a later Zenodo version, not the
-     first release. Adoption and wording remain Joseph's.
+     first release. Adoption and wording are the director's (DECISION-20261130c); publishing any version stays Joseph's.
    - When N5 is bound, KI 85's row in `KNOWN_ISSUES.md` is updated to point to that decision. Until then the row is
      left unchanged.
 2. **Size: decided.** Full, as designed (`DECISION-20261123-joseph-covfix-ki85-size-reader.md`, Joseph's governing re-confirmation): two sealed tunes, full P1 toy
@@ -1839,7 +1859,7 @@ stands alone, and each candidate's PV verdict is reported descriptively.
    firing is unfunded, by the sole-exception rule.
 4. **Binding prerequisites:**
    - a committed iris receipt showing at least the pinned ceiling remaining (541.50 at rev 11.4; 600.00 for rev 12), or the
-     binding goes back to Joseph;
+     binding goes back to the director;
    - the fresh PG session named;
    - **the 2D grid: Joseph chose our grid (i), 2026-11-24; a full move to the paper's grid (ii) is being priced for
      Ben, and would supersede this declaration's inputs if adopted.** If (ii) is adopted before the first seal spend,
@@ -1864,7 +1884,7 @@ stands alone, and each candidate's PV verdict is reported descriptively.
    the difference at G18 and AR23. If the director wants the remade object instead, that is 486 unfolds per truth (about
    92 node-h each), and it changes the price.
 8. **Rev 12's open items:**
-   - **for Joseph:** u = 2's role, deciding (as drafted) or descriptive (the change log's alternative); and the
+   - **for the director** (Joseph's before DECISION-20261130c): u = 2's role, deciding (as drafted) or descriptive (the change log's alternative); and the
      DECISION's text superseding §3.3's clause for rev 12's changes;
    - **for the director:**
      - the go for a login-node fetch, by sha, of the four 5D predictions the calibration of [a_lo, a_hi] reads (§4.2):
