@@ -918,17 +918,21 @@ OOFVC_CLAIMS = (
     ("OOFVC: the new sentences follow the existing IBU distance sentence (whose 0.54 is D_IBU_0)",
      "sec3_twod.tex",
      "Relative to Ref.~\\cite{MINERvA:2021owq}, ten-iteration IBU gives \\fvval{c2c1-dibu} per bin with the same metric, "
-     "$V_{\\mathrm{pub}}$. The MINERvA Analysis Toolkit counts", lambda d, s: oofvc_before(d, s)),
-    ("OOFVC: MINERvA's code (MAT's Cutter) counts selected nu_mu CC events outside the phase space as signal, and "
-     "non-nu_mu-CC events as background (decl. 1.1)",
+     "$V_{\\mathrm{pub}}$. MINERvA's released comparison code counts", lambda d, s: oofvc_before(d, s)),
+    ("OOFVC: MINERvA's released comparison code (MAT's Cutter, CCInclusiveSignal.h, MINERvA-101) counts selected nu_mu "
+     "CC events outside the phase space as signal, and non-nu_mu-CC events as background; the attribution is decl. "
+     "1.1:47's, with no parity claim for the 2021 publication's histograms (decl. 1.1)",
      "sec3_twod.tex",
-     "The MINERvA Analysis Toolkit counts the selected $\\nu_\\mu$ charged-current events that fall outside the truth "
-     "phase space as signal.",
+     "MINERvA's released comparison code counts the selected $\\nu_\\mu$ charged-current events that fall outside the "
+     "truth phase space as signal.",
      lambda d, s: ("| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
                    "or p∥ outside 1.5–60 GeV/c, or p_T ≥ 4.5 GeV/c) |" in d["decl"]
                    and "| **signal**: it fills the efficiency numerator at its true (p_T, p∥) and the migration |" in d["decl"]
                    and "| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | background |" in d["decl"]
-                   and "1. **`MAT/PlotUtils/Cutter.cxx` @ 0111c79de**" in d["decl"] and oofvc_ok(d))),
+                   and "1. **`MAT/PlotUtils/Cutter.cxx` @ 0111c79de**" in d["decl"]
+                   and "The exploratory README's caution stands: this is the convention of MINERvA's released comparison "
+                   "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"]
+                   and oofvc_ok(d))),
     ("OOFVC: this analysis's production convention subtracts those events as background, where MINERvA's code counts "
      "them as signal (decl. 1.1's table, runEventLoopOmniFold.cpp:1453-1456 @ 57792e42); it defines PTMC's 'the "
      "production convention'",
@@ -950,7 +954,8 @@ OOFVC_CLAIMS = (
                    and "Only rows whose true muon is in the grid are included (step 3)." in d["decl"]
                    and d["score"]["controls"]["C-MOVE"]["pass"] is True)),
     ("OOFVC: so it does not account for the 2D shape difference (r_IBU LOWER, r_ER LITTLE CHANGE; decl. 2.4's statement)",
-     "sec3_twod.tex", "This convention therefore does not account for the 2D shape difference with Ref.~\\cite{MINERvA:2021owq}.",
+     "sec3_twod.tex", "This reclassification therefore does not account for the 2D shape difference with "
+     "Ref.~\\cite{MINERvA:2021owq}.",
      lambda d, s: (oofvc_ok(d) and d["score"]["bands"]["r_IBU"] == "LOWER"
                    and d["score"]["bands"]["r_ER"] == "LITTLE CHANGE"
                    and d["score"]["ratios"]["r_IBU"] <= 0.80 and 0.95 <= d["score"]["ratios"]["r_ER"] <= 1 / 0.95
@@ -958,10 +963,19 @@ OOFVC_CLAIMS = (
                    "this scale it does not move the OmniFold central value's"
                    and "| LOWER | LITTLE CHANGE or INTERMEDIATE | The reclassification moves the binned IBU's distance; at "
                    "this scale it does not move the OmniFold central value's |" in d["decl"])),
-    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE)", "sec6_conclusions.tex",
-     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and MINERvA Analysis Toolkit's "
-     "signal convention does not account for it (Sec.~\\ref{sec:results-benchmarks}).",
-     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
+    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE) names what was tested, Sec. 3.1's reclassification R, which only "
+     "approximates the released code's convention (decl. 1.3 ruling 3, PTMC caveat (i)); no parity claim for the 2021 "
+     "publication's histograms (decl. 1.1:47)", "sec6_conclusions.tex",
+     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and the reclassification "
+     "of Sec.~\\ref{sec:results-benchmarks} does not account for it.",
+     lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)
+                   and "The exploratory README's caution stands: this is the convention of MINERvA's released comparison "
+                   "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"]
+                   and "3. **Moved rows with a true muon outside the grid stay in the background** (the director's ruling 3)."
+                   in d["decl"]
+                   and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
+                   and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
+                   "(OOFVC ruling 3);" in ptmc()["decl"])),
 )
 
 
@@ -1030,7 +1044,7 @@ PTMC_CLAIMS = (
     # clause to the test above's N and rank differing from the arms'.
     ("PTMC: R is OOFVC's counting with one shared refinement, at K = 10 (decl. sec. 0, 2.1)",
      "sec3_twod.tex",
-     "We also ran the paired test at ten iterations with this counting convention and with one shared refinement of "
+     "We also ran the paired test at ten iterations with this reclassification and with one shared refinement of "
      "both unfoldings.",
      lambda d, s: (ptmc_row2(d) and "**R** is OOFVC's reclassification" in d["decl"]
                    and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"])),
@@ -2056,13 +2070,17 @@ def self_test() -> int:
                             ("sec3_twod.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
                             ("sec3_twod.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range",
                              "whose true muon is anywhere outside the reported $p_T$--$p_\\parallel$ range"),
-                            ("sec3_twod.tex", "This convention therefore does not account for", "This convention therefore accounts for"),
+                            ("sec3_twod.tex", "This reclassification therefore does not account for", "This reclassification therefore accounts for"),
+                            ("sec3_twod.tex", "This reclassification therefore does not", "This convention therefore does not"),
+                            ("sec3_twod.tex", "MINERvA's released comparison code counts the selected", "The MINERvA Analysis Toolkit counts the selected"),
                             ("sec3_twod.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
-                            ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. The MINERvA",
-                             "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
+                            ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. MINERvA's released",
+                             "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("sec3_twod.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("sec3_twod.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
+                            ("sec6_conclusions.tex", "results-benchmarks} does not account for it.", "results-benchmarks} accounts for it."),
+                            ("sec6_conclusions.tex", "and the reclassification of Sec.",
+                             "and the signal convention of MINERvA's released comparison code of Sec.")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   OOFVC mutation {old_s!r}"); ok = False; continue
@@ -2110,6 +2128,8 @@ def self_test() -> int:
     plant_of("MINERvA's code counts non-CC events as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | background |", "| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | signal |")))
     plant_of("MINERvA's code calls them background", lambda d: d.__setitem__("decl", d["decl"].replace("| **signal**: it fills the efficiency numerator", "| background: it fills the efficiency numerator")))
     plant_of("production counts them as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| **background**, subtracted (`runEventLoopOmniFold.cpp:1453-1456`", "| **signal** (`runEventLoopOmniFold.cpp:1453-1456`")))
+    plant_of("the declaration's released-code caution", lambda d: d.__setitem__("decl", d["decl"].replace("this is the convention of MINERvA's released comparison code. Parity with", "this is the convention of the 2021 publication. Parity with")))
+    plant_of("the declaration's ruling-3 approximation", lambda d: d.__setitem__("decl", d["decl"].replace("This is an approximation to MINERvA's truth-overflow handling.", "This is MINERvA's truth-overflow handling.")))
     plant_of("the declaration's K not 10", lambda d: d.__setitem__("decl", d["decl"].replace("- D_IBU^0 and D_IBU^R at K = 10;", "- D_IBU^0 and D_IBU^R at K = 5;")))
     plant_of("the moved rows not limited to the grid", lambda d: d.__setitem__("decl", d["decl"].replace("Only rows whose true muon is in the grid are included (step 3).", "All rows are included.")))
     # The PTMC claims: each sentence reworded, and each planted record, must be rejected.
@@ -2118,7 +2138,8 @@ def self_test() -> int:
                          ("in the 50 retained modes", "in the 75 retained modes"),
                          ("This value is above the 95th percentile but not above the maximum.", "This value is above the maximum."),
                          ("with one shared refinement of both unfoldings", "with separate refinements of both unfoldings"),
-                         ("with this counting convention and", "with the production convention and"),
+                         ("with this reclassification and", "with the production convention and"),
+                         ("with this reclassification and with one", "with this convention and with one"),
                          ("$T=129.1$", "$T=129.2$"), ("its maximum is 97.8", "its maximum is 98.8"),
                          ("Its 95th percentile is 76.9", "Its 95th percentile is 77.9"),
                          ("so this value is above the maximum.", "so this value is below the maximum."),
@@ -2210,6 +2231,7 @@ def self_test() -> int:
     plant_pt("B not separate refits", dr("B's products were made the separate way.", "B's products were made the same way."))
     plant_pt("B not at the same seeds", dr("REF-C2C1's own products at the same seeds, N and rank", "REF-C2C1's own products"))
     plant_pt("the arms share their modes", dr("each arm has its own covariance, retained modes and\nbars.", "the arms share one covariance"))
+    plant_pt("PTMC caveat (i) not an approximation", dr("- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation (OOFVC ruling 3);", "- (i) νμ CC rows whose true muon is outside the grid stay in the background (OOFVC ruling 3);"))
     plant_pt("R not OOFVC's counting", dr("**R** is OOFVC's reclassification", "**R** is a reclassification"))
     for old_s, new_s in (("rises with visible energy", "falls with visible energy"),
                          ("band from 20 to 80~GeV", "band from 20 to 100~GeV"),

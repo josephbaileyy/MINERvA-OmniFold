@@ -1,0 +1,31 @@
+I'll read only the files in `./inputs` and judge those sentences against the two declaration records.
+
+The declarations are in. Next I’ll pull Sec. 3.1 and Sec. 6 from the paper and read those sentences in place.
+
+Both occurrences of "this reclassification" refer to one narrower count: selected νµ charged-current events that fall outside the truth phase space are moved into the signal only when the true muon lies in the reported pT–p∥ range. Neither the first nor the last sentence says how Ref. [7] filled its histograms. Section 6 does over-assign the negative result to the released comparison code's full signal convention, and the sentence that defines the reclassification omits a third population that the records keep out of both signal and background.
+
+**1. What "this reclassification" refers to**
+
+The paragraph defines the set, then the operation:
+
+> "MINERvA's released comparison code counts the selected νµ charged-current events that fall outside the truth phase space as signal. Our production convention instead subtracts these events as background. If we count as signal those of these events whose true muon is in the reported pT–p∥ range, the distance per bin falls from 0.54 to 0.20 for ten-iteration IBU and rises from 2.12 to 2.21 for the two-dimensional OmniFold result. This reclassification therefore does not account for the 2D shape difference with Ref. [7]. We also ran the paired test at ten iterations with this reclassification…"
+
+"These events" are the selected νµ charged-current events outside the truth phase space. Both "this reclassification"s are the "If we count as signal…" operation: only the subset whose true muon is inside the reported pT–p∥ range. The shared refinement is a second condition on the paired test, not part of the reclassification. That restricted count is what OOFVC calls R (§1.3) and what PTMC says it reran: "R is OOFVC's reclassification (`OOFVC-DECLARATION.md` §1.3)."
+
+**2. Ref. [7]'s histograms**
+
+The first sentence attributes a counting rule to "MINERvA's released comparison code." The Sec. 6 sentence says that code's signal convention does not account for the difference with Ref. [7]. Neither says that the 2021 histograms were filled that way. That matches the records. OOFVC §1.1: "this is the convention of MINERvA's released comparison code. Parity with the 2021 publication's final production histograms has not been established." PTMC caveat (ii) repeats that, and §5 does not license any statement that R equals MINERvA's production histograms.
+
+**3. Where the sentences depart from the records**
+
+Section 6 is the mismatch. It says the thing that fails to account for the shape difference is "the signal convention of MINERvA's released comparison code." Section 3.1's own antecedent is the restricted count. The records treat the gap as an approximation, not as the code's convention. OOFVC §1.3: "Moved rows with a true muon outside the grid stay in the background… This is an approximation to MINERvA's truth-overflow handling. MINERvA's loop fills those events into the numerator's and the migration's truth overflow." PTMC caveat (i) carries that forward, and §5 does not license "anything about the out-of-grid νμ CC rows left in the background."
+
+The defining sentence is also wider than R. It counts as signal every one of those events whose true muon is in the reported range. R does not. PTMC's record of the rows file: 544,162 νµ CC background entries with the true muon in the grid are removed from the background; 536,518 reconstructed in a grid cell are appended to the signal; 7,644 reconstructed outside the grid "enter neither population." OOFVC §1.3 says the last choice cannot matter for IBU, because T cancels, and that appending those rows as misses "would add rows that MINERvA's construction does not have," so the OmniFold distance in the "therefore" depends on it.
+
+The paired-test sentence matches the records: same R, ten iterations, one shared refinement (PTMC §2.1: both methods consume one w̃). The distances 0.54 → 0.20 and 2.12 → 2.21 are the OOFVC central-value reading PTMC cites, r_IBU LOWER and r_ER LITTLE CHANGE, so "does not account for" the OmniFold shape difference is the right direction for that reading.
+
+Replace the Sec. 3.1 definition with the three-way split, and point Sec. 6 at that test:
+
+> "If we remove from the background those of these events whose true muon is in the reported pT–p∥ range, append to the signal only the ones also reconstructed in that range, and leave events reconstructed outside it in neither sample — events whose true muon lies outside the range stay in the background — the distance per bin falls from 0.54 to 0.20 for ten-iteration IBU and rises from 2.12 to 2.21 for the two-dimensional OmniFold result."
+
+> "The 2D shape difference with Ref. [7] also has no identified cause, and the reclassification in Sec. 3.1 does not account for it. That reclassification leaves selected νµ CC events whose true muon lies outside the reported range in the background, so it is only an approximation to the signal convention of MINERvA's released comparison code, and it was not checked against the histograms of Ref. [7]."
