@@ -83,8 +83,9 @@ text on main only. note/v1 (`dbf6dcb2`) is the Overleaf baseline and does not ge
   of these events whose true muon is in the reported … range, …. This convention therefore does not account …".
 - The parenthesis "(the test above used 300 replicas and 75 modes)" becomes its own sentence, and it gains the clause
   "so its $T$ is not directly comparable with these values". That clause states item 3's reason for the parenthesis,
-  that it stops a comparison of B's 129.1 with read 2's 382.8 at a different N and rank. **That clause is pending the
-  director's OK.** It stays in unless the director drops it.
+  that it stops a comparison of B's 129.1 with read 2's 382.8 at a different N and rank. **That clause is approved by the
+  director, 2026-12-01.** It states why the sentence exists and claims nothing about the methods. It stays in, with
+  `PTMC_CLAIMS` row 6 and its two plants.
 - Item 4's "does not say" list is unchanged.
 
 **Binding (item 5).** `PTMC_CLAIMS` has one row per sentence, seven rows in place of three. The old rows' record facts
