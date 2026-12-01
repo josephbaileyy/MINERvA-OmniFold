@@ -1,0 +1,57 @@
+I'll review N2c read-only from `./inputs`: the generator, the job script, harness, mutants, and the two pin listings. No writes, no scripts, no network.
+
+The generator and rulings are in. Next I’ll read the job’s compat and pre-flight paths and check the pins against the committed listings.
+
+N2c is safe to submit once. The loader and the pre-flight select the same file for every closure name on the tree N2b and the diag listed, the compat gates fail closed, and 7 + 17 + 1800 = 1824 node-seconds, under the 2160 cap.
+
+No defect.
+
+## A. ld.so vs the pre-flight
+
+Search order in `n2c-job.sh:125` and `:162` is the final `LD_LIBRARY_PATH` (shim, the UPS directories from `setup`, then `$RUN/compat`) and then `/lib64`, `/usr/lib64`. `ld.so.cache` is not consulted: a name only the cache could supply is `MISSING` (`n2c-job.sh:123`). That refuses the run.
+
+`compat` is one symlink, `liblzma.so.0`, after `n2c-job.sh:98`. A `tls`, `x86_64`, or `glibc-hwcaps` subdirectory would show up in `ls -A` and the gate would refuse. With that gate passed, ld.so's per-directory capability search has nothing under `compat` to open. The lookup name is the SONAME `libCore` NEEDs (`liblzma.so.0`). The target basename `liblzma.so.0.0.0` is the file behind that SONAME. Both the loader and the pre-flight open `compat/liblzma.so.0` and follow it to the pinned bytes.
+
+`liblzma.so.0.0.0` NEEDs only `libpthread.so.0` and `libc.so.6`, and the diag's `readelf -d` filter (NEEDED, RPATH, and RUNPATH) printed no RPATH or RUNPATH (`out-n2cdiag-20261201/listing.out:23-31`). The same for the SL6 `libCore.so` (`listing.out:40-50`). N2b's pre-flight printed no RPATH from `nuwro` or `libCore`. The only recorded RPATH is `libgfortran.so.3`'s build path `/scratch/workspace/art-build-base/.../lib/../lib64` (`out-n2b-fetch-20261201/listing.out:99`), which is absent on Perlmutter, so neither side opens it. Those two NEEDs already resolved to `/lib64/libpthread.so.0` and `/lib64/libc.so.6` (`listing.out:66-67`), so they were not in the shim or any UPS directory. `compat` does not add them, so they still resolve there. The cache entry for those SONAMEs is that same `/lib64` glibc.
+
+A binary `DT_RPATH` would be searched before `LD_LIBRARY_PATH`. This binary has none. A library RPATH applies to that library's own NEEDs. Where an RPATH directory holds a different file, `RPATH-SHADOW` (`n2c-job.sh:189-194`) refuses before `exec`. A `DT_RUNPATH` is searched after `LD_LIBRARY_PATH`, so that check can also refuse a run the loader would have done with the `LD_LIBRARY_PATH` copy. That is a `PREFLIGHT-FAIL`, and the outcome file cannot say `PASS`.
+
+Capability subdirectories of earlier `LD_LIBRARY_PATH` entries are not walked. The shim listing (`out-n2cdiag-20261201/listing.out:63-80`) has no subdirectories, and these 2016 UPS trees are not `glibc-hwcaps` layouts. A capability file under `/lib64` or `/usr/lib64` is SLES15's own glibc, the provider the pre-flight already accepts for those SONAMEs.
+
+SL6 `liblzma` (file date 2014) needs older `GLIBC` and pthread symbol versions. SLES15's glibc provides those versions. A missing version aborts in the dynamic linker before `main`, with a non-zero status and no segmentation text, and the job records `OTHER-FAIL` (`n2c-job.sh:242`). The same old-object/new-glibc direction is already true of the SL6 `libstdc++` and `libgcc` N2b resolved from gcc 4.9.3a.
+
+## B. The compat step
+
+It runs only after the tarball, flux, and shim gates and after a successful UPS setup (`n2c-job.sh:90`), and before the home copy and the pre-flight. The target is hashed first (`:94-96`). `J25` leaves no `compat` directory when the pin fails. `mkdir` without `-p` (`:97`) fails if `compat` exists, including as a symlink, so the link is not created through an existing path. `J27` covers an existing directory. `ls -A` (`:98`) must print exactly `liblzma.so.0` (`LC_ALL=C`, command substitution is not a tty, so one literal name). The append (`:99`) is the same `$COMPAT` string the pre-flight later compares. Writes are `mkdir` and `ln -s` under `$RUN/compat`, plus lines appended to `$RUN/gates.txt` and `$RUN/env.txt`. The symlink stores a path; it does not write the container.
+
+`mkdir` success followed by `ln` failure leaves an empty `$RUN/compat` and `OTHER-FAIL` ("could not make"). `started` is already written, and a second submit sees `run-n2c` and stops. The outcome file does not say `PASS`.
+
+## C. The pre-flight branch
+
+`n2c-job.sh:164-178`: the shim `if` closes, then `if [ "$hd" = "$COMPAT" ]`, then `file -L`. They are separate tests. `hd` is the `DIRS` entry (`:162`), and that entry is the `$COMPAT` appended at `:99`. `COMPAT=$RUN/compat` is set at `:41`, after `RUN` and after the harness root override. A hit in `compat` takes the branch. Any name other than `liblzma.so.0` sets `OUT-OF-POLICY` and `continue`s before `file -L`, `FOUND`, and `scan`. A hash mismatch sets `COMPAT-PIN` and `continue`s the same way. A passing `liblzma.so.0` still has to be ELF x86-64.
+
+## D. `make_n2c.py`
+
+`rep` aborts unless each old string occurs the stated number of times, and the harness `G1` result is that regenerating the five files matches the committed bytes (`receipts/harness-n2c.txt`, 322 cases, 0 fails). Counted replacements that are no-ops or that hit the wrong occurrence would have failed generation or `G1`.
+
+`libpcre` is one match of `^  SHIM libpcre.so.0 readlink … sha256 <64> pin none$` (`make_n2c.py:33`) against `out-n2b-fetch-20261201/listing.out:68`: `0cb6c08afd6bfe03747eb4c42aae6c1e043fe2c11f686a287ce859d4db8ddba9`. The embedded job text does not match that line.
+
+`liblzma` is one match of the `---` line ending in the absolute path `…/usr/lib64/liblzma.so.0.0.0`, then that path's `readlink -f`, then the sha (`make_n2c.py:36`). The SONAME symlink line ends in `-> liblzma.so.0.0.0`, so it is not that match. The regular file's sha is `5add1705a6dee3968794d80ca821849176480b38823f5f58eacf74dce1187151` (`out-n2cdiag-20261201/listing.out:26-28`). The symlink block hashes the same target, so the two records are the same bytes. `DBC_PIN` is the `submit-remote-n2b.sh` value, equal to the copy N2b made (`out-n2b-submit-20261201/listing.out:5-7`).
+
+Remaining `N2b` strings in `submit-remote-n2c.sh` are comments. Functional names are `fdbias_n2c`, `run-n2c`, and `n2c-job.sh`. Fetch and both connect scripts have no `n2b` left. Connect `BOUND` values match the generated remote-script shas in `receipts/make-n2c.txt`.
+
+## E. Harness and mutants
+
+`receipts/harness-n2c.txt` is 322 cases, 0 fails. `receipts/mutants-n2c.txt` is 44 mutants, each killed by its target, `MRC=0`.
+
+`J24b` is the threat the director named. The stub `ln` (`harness-n2c.sh:64-68`) plants `libz.so.1` beside the real link. The stub `ls` (`:72-77`) answers `ls -A <…/compat>` with only `liblzma.so.0`, so the gate passes. The pre-flight still searches `compat` before `/lib64` and records `OUT-OF-POLICY libz.so.1 <- libCore.so -> …/compat/libz.so.1`. The receipt shows that line. The `file` stub defaults to "ELF 64-bit LSB … x86-64", so `J28`'s ASCII decoy is stopped by the pin check alone; the `compatpin` mutant therefore reaches `PREFLIGHT PASS` and is killed because `J28` no longer fails. `compatname` is killed because the `OUT-OF-POLICY` line is gone. `lzmagate` also fails `J26` (a missing file would otherwise get a dangling link); the target `J25` still fails. `compatlast`, `exactcompat`, `mkdirp`, `pcrepin`, `jobname`, and `fetchname` fail the case that asserts the behavior they remove.
+
+New gates and their cases: container pin before `mkdir` (`J25`, `J26`, `lzmagate`), `mkdir` not `-p` (`J27`, `mkdirp`), exact `ls -A` (`J24`, `exactcompat`), compat last (`J1`, `compatlast`), name policy (`J24b`, `compatname`), content pin (`J28`, `compatpin`), shim `libpcre` pin (`J29`, `J29b`, `P1–P4`, `pcrepin`). `P3`/`P4` re-derive both hashes from the committed listings. Every `job` case also requires no new path outside `$NS/run-n2c`.
+
+## F. One submit
+
+On the tree N2b left, the submit writes only `$NS/run-n2c`. `out-n2b-submit-20261201/listing.out:6-7` copied the dbconfig, mode 444, sha `accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950`. `submit-remote-n2c.sh:309-314` accepts that directory only when it is a real directory holding exactly one regular file `dbconfig`, then re-checks the pin and `[ ! -w ]`. It does not copy or chmod on that path. `mkdir "$RUN"` (`:339`) is after the cap, the dbconfig check, and the resolver. A resolver refusal exits 7 with no `run-n2c`. Cap failure and a pending `fdbias_` job (`:291-303`) stop before any write. `run-n2c` is a new directory (`run` and `run-n2b` are the earlier ones). One `sbatch`, and the job is `--no-requeue`.
+
+Charge, from the fetch sacct rows: `fdbias_n2` `ElapsedRaw` 7 (`out-n2-fetch-20261201/listing.out:4`) and `fdbias_n2b` `ElapsedRaw` 17, one node (`out-n2b-fetch-20261201/listing.out:4`). Both are `FAILED` and ended. The diag ran on `login10`, not as an `fdbias_` Slurm job. N2b's own submit saw 7 charged, which was only N2. 24 + 1800 = 1824, and `submit-remote-n2c.sh:303` requires `chs + 1800 <= 2160`. The script recomputes `chs` live and will stop if another `fdbias_` job has increased it.
+
+READY

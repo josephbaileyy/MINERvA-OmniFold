@@ -1,0 +1,23 @@
+The director's rulings for N2c (2026-12-01), quoted from its messages to the lane:
+
+"Then N2c is the last attempt. ... If N2c fails for any reason, V3-early proceeds with G18_02b alone, labelled weaker.
+The NuWro 17.01 evidence chain (N1 → N2c) is recorded as 'not shown runnable on Perlmutter within the cap', with no
+further attempts."
+
+"Your design flag is right and important. Appending the whole SL6 container lib dir would let ld.so take libc, libm,
+libpthread and libz from SL6 ahead of /lib64 and /usr/lib64 ... a job-private compat dir under $RUN ... with the
+pre-flight whitelisting exactly those two names from it."
+
+"the refinement is right. libpcre.so.0 is already in the shim, which comes first, so a compat link would never be
+reached. Pin it as a shim pin (0cb6c08a…, filled by command from N2b's committed record). GO to build N2c:
+- $RUN/compat/ holds exactly one symlink, liblzma.so.0, pointing at the container's usr/lib64/liblzma.so.0.0.0,
+  pinned at 5add1705… (from the diag's committed record by command), appended last.
+- The pre-flight accepts exactly that one name from compat, at its pin; any other name resolving there is
+  OUT-OF-POLICY.
+- No $HOME write.
+- Names fdbias_n2c and run-n2c; everything else as N2b.
+- In the harness, add a case where compat is the last entry and a system name (say libz.so.1) is planted in compat:
+  it must resolve from /lib64 first, or be refused as OUT-OF-POLICY. That proves compat can't shadow."
+
+Later: "ld.so searches every LD_LIBRARY_PATH entry before /lib64, so 'last' doesn't stop shadowing. J24 and J24b,
+refusing a planted name in compat either way, are the right tested behaviour."

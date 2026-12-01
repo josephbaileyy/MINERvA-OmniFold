@@ -1,0 +1,48 @@
+utc 2026-12-01T14:21:57Z n2cdiag-remote ec36fbb890a693efb0f69097062e25039677eb00c1d99d8632cf0bbacbbd1184 connect-n2cdiag 95ae0593879defefb3b05c1c1331e6885d4d019ad04aea877c7f6c4beb90d0d4
+== C1 connect: wrong GO sha -> rc 3, no ssh
+  ok   C1.rc: 3
+  ok   C1.ssh: no
+== C2 connect: output exists -> rc 3, no ssh
+  ok   C2.rc: 3
+  ok   C2.ssh: no
+== C3 connect: changed remote copy, GO naming it -> rc 3 (BOUND), no ssh
+  ok   C3.rc: 3
+  ok   C3.bound: yes
+  ok   C3.ssh: no
+== C4 connect: good -> rc 0, stdin byte-equal, BatchMode, no ControlMaster
+  ok   C4.rc: 0
+  ok   C4.stdin: same
+  ok   C4.argv: ARGV -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov bash -s
+== T1 the full world -> each match listed with sha, file and NEEDED; both libCore builds; the shim; 54 names
+  ok   T1.rc: 0
+  ok   T1.lib64-matches: 3
+  ok   T1.usrlib64-matches: 3
+  ok   T1.sys-matches: 0 0
+  ok   T1.lzma-sha: yes
+  ok   T1.lzma-needed: yes
+  ok   T1.core6-needs-lzma0: yes
+  ok   T1.core7-needs-lzma5: yes
+  ok   T1.shim-link: yes
+  ok   T1.names: 54
+  ok   T1.libc-shadow: libc.so.6 lib64=yes usr/lib64=no
+  ok   T1.lzma-row: liblzma.so.0 lib64=no usr/lib64=yes
+  ok   T1.end: yes
+== T2 nothing anywhere -> matches 0 in each of the 4 dirs
+  ok   T2.rc: 0
+  ok   T2.zero: 4
+  ok   T2.names: 54
+== T3 readelf fails on libCore (2.6-2.12) -> its rc printed, not swallowed by the pipe
+  ok   T3.rc: 0
+  ok   T3.readelf-rc1: 1
+== W nothing written; no setup, no source; no library executed
+  ok   W.t1.writes: 0
+  ok   W.t2.writes: 0
+  ok   W.t3.writes: 0
+  ok   W.no-setup: 0
+  ok   W.setup-check-live: 1
+  ok   W.no-redirect-write: 0
+== G1 make_n2cdiag.py on a copy reproduces the remote and the connect
+  ok   G1.rc: 0
+  ok   G1.n2cdiag-remote.sh: same
+  ok   G1.connect-n2cdiag.sh: same
+checks 37 fails 0
