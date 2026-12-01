@@ -1,0 +1,86 @@
+I'll do a read-only confirming review of the revised N2 package against the first adversarial report and the current scripts. First I'll inventory `./inputs` and read the earlier findings plus the N2 description.
+
+The first report and the current job script are in. Next I’ll read the submit, fetch, harness, mutant, and fence scripts against those findings.
+
+The revised N2 package is safe to submit once. The three blockers from the first read are closed in the current scripts, the harness receipt shows the declared exit codes surviving the new traps, and the single job cannot charge more than its 0.5 node-hour wall. Residuals below are minors: a symlink write into the products tree, an EXIT-trap status that is not 6, and a sub-0.001 node-hour rounding residue on the cap.
+
+## A. First-read findings
+
+**BLOCKER, `set -u` around UPS (`n2-job.sh:21,41,60` then).** **FIXED.** Nounset is off only for the source (`n2-job.sh:74`), `LD_LIBRARY_PATH` is set to empty first (`:70`) and reattached with `${LD_LIBRARY_PATH:+:…}` (`:79`), and errexit is cleared before any later `timeout; rc=$?` (`:78`, `:199`). An early death after `run/started` (`:51`) now hits the EXIT trap (`:53`), which writes `outcome.txt`. Harness J7c exits 0; J7b writes `OTHER-FAIL` (`receipts/harness-n2.txt:153-157`). Same lines in `n2-job.template.sh`. Inherited errexit still kills `setup …; s=$?` (`:77`) before `s` is stored; that path is the trap, and its process status is 1, not 6 (finding B1).
+
+**MAJOR, sacct cap fail-open (`submit-remote.template.sh:20-23`).** **FIXED.** Nonzero `sacct` stops (`submit-remote.sh:242`). Zero rows of any name stop (`:243-244`). A `fdbias_` row whose field count is not 4, or whose `ElapsedRaw`/`NNodes` is not an integer, stops (`:245-246`). The sum’s own status stops (`:247-248`), and the printed sum must match `^[0-9]+\.[0-9]{3}$` (`:249`). S7, S8, and S9 in the receipt take those three stops. `%.3f` can still round a true total down by up to 0.0005 node-h (B4).
+
+**MAJOR, `needed_of` with no pipefail (`n2-job.sh:72,90`).** **FIXED.** `dyn_of` returns `readelf`’s status (`n2-job.sh:108`) and `scan` returns 1 on that failure (`:120`). The binary branch and the library branch both record `READELF-FAIL` (`:133`, `:157`). An empty NEEDED list leaves `n=0` and prints `PREFLIGHT FAIL (empty closure)` (`:171`). J15 and J16 confirm both.
+
+**MAJOR, second start exits 6 and can leave a stale outcome (`n2-job.sh:40`).** **ACCEPTED-AS-DOCUMENTED.** A second start still exits 6 without writing `outcome.txt`, and appends `run/refused.txt` (`n2-job.sh:46-49`). The README states that (`nuwro17-README.md:166-167`). J12 keeps the first `PASS` and records the refusal. A first run killed by SIGTERM or a normal exit now writes `OTHER-FAIL` via the traps (`:53-54`) before any resubmit. SIGKILL still leaves no outcome (B3).
+
+**MAJOR, only status 124 is TIMEOUT, and `timeout` has no `--kill-after` (`n2-job.sh:133-134`).** **FIXED.** The run is `timeout -k 30 1500` (`n2-job.sh:199`). Classification order is rc 0, then 139, then segmentation text, then 124 or 137 with `wall >= 1500` (`:204-214`). J3c (124 with segmentation text) is `PROF-SEGFAULT`; J4 (124, no text) is `TIMEOUT`; J4b (137 at 0 s) is `OTHER-FAIL`.
+
+**MAJOR, unanchored `segmentation` steals rc 0 and rc 2 (`n2-job.sh:134`).** **ACCEPTED-AS-DOCUMENTED.** The regex is now `segmentation (violation|fault)` (`n2-job.sh:201`). rc 0 is classified first: 100 entries is `PASS`, and the text is only a `NOTE` in `rc.txt` (`:204-208`). That matches the outcome table (`nuwro17-README.md:160`). rc ≠ 0 with that text is `PROF-SEGFAULT` (`:212`), which is the table’s rule (`:162`), so a parameter error whose log contains the phrase still takes the N3 path. J3d and J5 cover the two sides.
+
+**MINOR, `run/home/data` symlink write-through (`n2-job.sh:102-104`).** **NOT FIXED.** `ln -s "$DATA" "$RUN/home/data"` (`n2-job.sh:91`) still points at `$NUWRO_FQ_DIR/nuwro/data`, under `$NS/products`, outside `run/`. The dictionary links do the same (`:92-94`). The README now specifies this layout (`nuwro17-README.md:150-154`). The harness “new paths” check does not see a write through an existing target.
+
+**MINOR, `root` history, `/tmp`, and cores (`n2-job.sh:136`).** **PARTLY FIXED.** `ulimit -c 0` (`n2-job.sh:39`) covers the job and its children. The follow-up is `root -l -b -q` (`:205`), which does not open the interactive history. `ROOT_HIST=0` (`:40`) is not a documented ROOT switch. A batch ROOT can still create files under `/tmp`. Slurm’s spool copy of the script stays outside `run/`.
+
+**MAJOR, data dir `nuwro/data` vs the 21.09 layout, and `/proc/self/exe` (`n2-job.sh:102`).** **FIXED.** The path is `$NUWRO_FQ_DIR/nuwro/data` (`n2-job.sh:88-89`), cited to `members.txt`. Absence is `OTHER-FAIL` before the binary runs (J22). The binary is a regular file copy (`:90-97`), so `<bin>/../data` is `run/home/data` for both `argv[0]` and `/proc/self/exe`. J1 checks the copy is not a symlink and that the data link is that directory.
+
+**BLOCKER, RPATH/RUNPATH ignored, empty `LD_LIBRARY_PATH` means cwd (`n2-job.sh:71-90`).** **PARTLY FIXED.**
+- Empty and relative `LD_LIBRARY_PATH` entries fail closed (`n2-job.sh:113-116`). The shim is prepended only when the UPS value is non-empty (`:79`). J7d and J7e confirm.
+- Darwin / `-debug` / `-dbg` directories on that path fail (`:116`). J7f confirms. The check is a name pattern, not N1c’s allowlist; the README now says the preflight uses the UPS path (`nuwro17-README.md:169-172`).
+- `scan` records RPATH/RUNPATH, expands `$ORIGIN` and `${ORIGIN}`, and rejects anything else (`:122-126`). A closure name that is a different file in one of those directories is `RPATH-SHADOW` (`:162-168`). J17, J18, J19, and J19b confirm. N1c’s “no RPATH on the binary” is unchanged (`nuwro17-README.md:185`).
+- `ld.so.cache` is still not consulted; a cache-only name is `MISSING` (`:105`, README `:184-185`). That fails closed.
+- An empty RPATH component is still dropped (B2).
+
+**MAJOR, shim hit not fingerprinted (`n2-job.sh:85-90`).** **FIXED.** A shim hit must match `WHITE` (`n2-job.sh:144`), must have a pin (`:148`), and must match that pin (`:149`). The sha and pin are printed (`:147`). `make_n2.py:24-27` copies them from `pg_pins.json`. Fetch prints `preflight.txt` (`fetch-remote.sh:21-23`). J1, J20, and J21 confirm. `libxxhash.so.0` is pinned but not on `WHITE` (`n2-job.sh:37`), so a shim hit is `OUT-OF-POLICY` (J8).
+
+**Submit heredoc, pin-after-mkdir, IEEE cap (`report.txt:78-84`).** **FIXED** for the pin-before-mkdir hole and the `0.1+0.5` false stop. The embedded script is hashed and compared to `JOB_PIN` before `mkdir` (`submit-remote.sh:234-236`, then `:252`). S11 leaves no `run/`. The cap test is `c + 0.5 <= 0.6 + 1e-9` (`:251`). S5b submits at 0.100 + 0.5. The quoted heredoc is unchanged; byte equality of the written job with `n2-job.sh` is S5 in the receipt. Two parallel submits can both pass `squeue`/`sacct`, and `mkdir` lets only one create `run/` (`:238`, `:252`).
+
+**`FDBIAS_N2_TEST_BIN` on the login node.** **ACCEPTED-AS-DOCUMENTED.** The batch script sets it only as a harness PATH prefix (`n2-job.sh:72`) under `#SBATCH --export=NONE` (`:9`). `bash -s` does not source `~/.bashrc`.
+
+**MAJOR, harness stubs and exit 0 (`harness-n2.sh:30-41,83-86`).** **FIXED** for the exit status and the missing ssh check. The harness exits on `[ "$FAILS" = 0 ]` (`harness-n2.sh:218`); the receipt ends `cases 188 fails 0`. Each refused connect checks that `ssh.argv` is absent (`:122-127`) before the good call. C1–C3 in the receipt stay at rc 3 with ssh not called. `file` still defaults to ELF x86-64, and `root` still echoes a count the stand-in wrote; both limits are stated (`harness-n2.sh:5-6`, README `:234-235`). J13 and J14 override `.kind`, so a skipped `file` check would fail those cases.
+
+**MAJOR, no fail-open submit cases (`harness-n2.sh:13-23`).** **FIXED.** S6–S11 cover squeue failure, sacct failure, empty sacct, a malformed row, sbatch failure, and a pin miss. The receipt shows each stop, and S11 does not create `run/`.
+
+**MAJOR, J3 still passes via the grep; J4 does not kill a hang (`harness-n2.sh:35-37,54-55`).** **FIXED** for J3. The SEGV stand-in prints `test events ...` and exits 139 (`harness-n2.sh:71`), and the receipt’s J3 message is the rc 139 branch, not the grep. J3b covers rc 1 with the text. J4 still returns 124 from the stub without a child (`:51-52`). **ACCEPTED-AS-DOCUMENTED** as a harness limit (README `:234`).
+
+**MAJOR, fence pipe drops a bad config (`fence-check-n2.sh:12,34`).** **FIXED.** `git show` and the JSON reader each exit 2 on failure (`fence-check-n2.sh:14-16`). The atime loop does the same (`:43`). There is no `git show | python` pipe. An empty protected or atime list stops (`:21`).
+
+**MINOR, fence slash and home-path spelling (`fence-check-n2.sh:30`).** **PARTLY FIXED.** Protected paths collapse repeated slashes (`fence-check-n2.sh:15`) and awk strips one trailing slash (`:38`). The shim is tested as `/global/homes`, `/global/u1`, and `/global/u2` (`:28-30`). The compare is still lexical, so a `..` component or a fourth spelling does not match. A protected path of `/` becomes empty after the slash strip and matches every absolute tested path as `UNDER` (a false hit, not a false clear). The receipt at `b57c0d6d` is `FENCE CLEAR` for all 12 paths.
+
+## B. New defects
+
+Examined and not a defect:
+
+- **Traps do not double-write a declared outcome.** `done_with` sets `DONE=1` before the write and then `exit`s (`n2-job.sh:43-44`). The EXIT trap writes only when `DONE` is empty (`:53`). The TERM/INT trap calls `done_with` (`:54`), so the EXIT trap sees `DONE` and leaves the file. J1’s `outcome.txt` is exactly `PASS` and its process status is 0; J3’s status is 4 (`receipts/harness-n2.txt:78-92`). On that bash, the EXIT trap does not replace `exit N`.
+- **The heredoc keeps the job bytes.** `IFS= read -r -d ''` on a quoted heredoc (`submit-remote.sh:18`) keeps backslashes, does not trim, and stops only at a NUL. `make_n2.py:33-34` rejects a NUL and a second trailing newline. `read` returns 1 at EOF because the delimiter is absent. `submit-remote.sh:10` sets nounset only, so that status does not abort. S5 writes a file byte-identical to `n2-job.sh`. If errexit were on, the same status would stop the script before `mkdir` (no submit).
+- **Copying the binary matches the loader of the copy.** `$ORIGIN` for `$BIN` is `dirname` of the copy (`n2-job.sh:121`), which is what ld.so uses for that file. N1c found no RPATH on the binary, so the copy does not move a search directory. `event1.so` and `event1dict_rdict.pcm` are symlinks beside the copy (`:92-94`); ROOT finds the pcm next to the symlink path and next to the real `.so`. The sha check (`:95-97`) rejects a short copy.
+- **`@` / `!` protocol.** `scan` prints `@$path` and `!RPATH-UNHANDLED` on stdout and the human text on stderr (`n2-job.sh:124-127`). The caller splits stdout into `rpd`, `bad`, or the queue (`:132`, `:156`) and appends stderr to `preflight.rpath` (`:131`), which is copied into `preflight.txt` before the verdict (`:161`, `:171`). J17’s verdict is `RPATH-SHADOW`.
+- **Outcome order** matches the table: rc 0 (count, note only), 139, segmentation text, 124 or late 137, else `OTHER-FAIL` (`n2-job.sh:204-214`).
+- **1500 + 30 against the 30 min wall.** `-t 00:30:00` is 1800 s (`n2-job.sh:6`). The hang path returns by 1530 s and does not call `root`, leaving about 270 s for setup and preflight. A hang that starts within that window is classified before the wall.
+
+Defects:
+
+1. **MAJOR.** `n2-job.sh:53` and `nuwro17-README.md:156,164`. The EXIT trap writes `OTHER-FAIL` and does not `exit 6`. A UPS script that enables errexit and then fails kills the shell inside `setup` (`n2-job.sh:77`) before `set +e` (`:78`). `outcome.txt` is `OTHER-FAIL` and the process status stays 1 (J7b). The table says that path’s exit code is 6. It is not a false `PASS`. `source … 2>/dev/null` (`:75`) also drops the UPS error text, so the trap message is only the status.
+
+2. **MINOR.** `n2-job.sh:122`. `tr ':' ' '` plus the unquoted `for r in` drops empty RPATH/RUNPATH fields. ld.so treats an empty field as the cwd. A value such as `/opt/lib:` or `:` is not `RPATH-UNHANDLED` and is not shadowed. At exec, cwd is `$RUN` (`:197`) and does not contain a NEEDED soname, so this does not change the libraries loaded at start. The README’s rule (`nuwro17-README.md:180`) says any entry that is not absolute or `$ORIGIN` fails.
+
+3. **MINOR.** `n2-job.sh:54` and `:199`. Bash defers a TERM trap until the foreground command returns, and SIGKILL does not run traps. If setup plus preflight pushes the 1530 s `timeout` past 1800 s, Slurm’s SIGKILL leaves `run/started` and no `outcome.txt`. The second start will not fill it in (`:46-49`). The nominal hang fits; this is the slow-start edge. A signal that arrives during `done_with` after `DONE=1` can also replace a just-written outcome with `OTHER-FAIL`. That window is the `echo`/`date` before `exit`.
+
+4. **MINOR.** `submit-remote.sh:247-251`. The cap compares the `%.3f` string, not the raw node-second sum. A true charge of 0.1004 node-h prints `0.100`, and `0.100 + 0.5 <= 0.6` passes. The extra is at most about 0.0005 node-h. This job’s own wall is 1 node × 1800 s = 0.5. The `1e-9` term only covers binary rounding of the printed value (S5b).
+
+5. **MINOR.** `n2-job.sh:91-94`. A create or truncate under `run/home/data`, or through `event1.so` / the pcm symlink, writes into `$NUWRO_FQ_DIR` (`…/products/…`), outside `run/` and inside the N1 namespace. Those paths are in the fence list and were clear at `b57c0d6d`. `event1.so` is not a DT_NEEDED of the main binary, so its own NEEDED list is outside `scan`.
+
+6. **MINOR.** `n2-job.sh:213`. A nuwro exit of 124 is classified as `TIMEOUT`. The same was true in the first read.
+
+7. **MINOR.** `n2-job.sh:201-212`. `segv=$(grep -c …)` is empty when `grep` fails or the log is unreadable. `[ "$segv" != 0 ]` is then true, so a nonzero rc becomes `PROF-SEGFAULT` (N3) rather than `OTHER-FAIL`. After UPS, `PATH` still contains `/usr/bin` unless `setup` replaces it. On rc 0 the same empty value only adds a false `NOTE` (`:207`); `PASS` still requires 100 entries.
+
+8. **MINOR, tests.** `mutants-n2.sh:31` (`fetchone`) is killed because two states in one string fail `fetch-remote.sh:18-19`, not because line 16 requires `n=1`. The mutant does not survive (receipt: KILLED). `embedpin` is killed by the post-write pin (`submit-remote.sh:254-256`) and by `run/` existing; that is the pre-mkdir property S11 asserts. No mutant survives. J4 and the 137-after-1500 s branch are untested against a real `timeout -k`, which the README already says.
+
+`set +u` / `set +e; set -u` (`n2-job.sh:74-78`) does what the comment says for a setup that returns: J7 (rc 1, no errexit) reaches `done_with` and exits 6. It does not reinstall the EXIT/TERM traps after `source`. A UPS script that replaced those traps would remove B1’s safety net. That is the same window as defect 1.
+
+## C. One submit
+
+One `sbatch` of this script stays on 1 node with a 30 min wall, so its own charge is at most 0.5 node-h. The cap admits it only when rounded prior `fdbias_` usage is at most 0.100 node-h, and `mkdir` allows a single `run/`. It can write outside `run/` only by following the data and dictionary symlinks into `…/fdbias-nuwro17-20261130/products/`, or via a ROOT `/tmp` file. It does not write the shim. `outcome.txt` matches the table on the harness paths; the one status mismatch is an early death recorded as `OTHER-FAIL` with process status 1. A SIGKILL during a late `timeout` can leave that file absent. None of these is a false `PASS`.
+
+READY
+rc=0

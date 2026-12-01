@@ -1,0 +1,145 @@
+# negative control 1: fence-check-n2.sh with two protected paths added (one under bank_detector, one above baseline_flux)
+# and the atime fragment bank_detector (sed on a copy, not kept). Expected: HITs and rc 1.
+ref b57c0d6dac19a00f4dbfb2509cc4fe20fe1bf0b6 = b57c0d6dac19a00f4dbfb2509cc4fe20fe1bf0b6
+configs 12 protected (union) 36 atime-named files 212
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/dl/nuwro17.tar.bz2
+clear /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root
+clear /global/homes/j/josephrb/.genie_compatlibs
+clear /global/u1/j/josephrb/.genie_compatlibs
+clear /global/u2/j/josephrb/.genie_compatlibs
+clear /cvmfs/larsoft.opensciencegrid.org/products
+clear /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64
+clear /lib64
+clear /usr/lib64
+HIT /pscratch/sd/j/josephrb/s5p-20260926/bank_detector/x.npz: UNDER /pscratch/sd/j/josephrb/s5p-20260926/bank_detector
+HIT /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding: ABOVE /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux
+ABOVE /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root
+ABOVE /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-B-61014446-591885.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-B-61014446-591888.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-B-61014446-591890.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-E-61014446-591819.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-E-61014446-591866.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-E-61014446-591878.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-E-61014446-591879.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p2/records/unf/atime-E-61014446-591880.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61014446-591885.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61014446-591888.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61014446-591890.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015632-1502030.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015632-1502092.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015632-1502101.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015632-1502104.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015632-1502105.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015632-1502107.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015633-698742.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015633-698781.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015633-698794.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015635-2273240.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015635-2273243.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015635-2273249.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015635-2273250.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-B-61015635-2273251.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61014446-591819.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61014446-591866.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61014446-591878.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61014446-591879.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61014446-591880.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034359.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034361.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034379.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034381.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034391.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034396.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015630-1034399.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015632-1502036.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015633-698741.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015633-698769.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015633-698775.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015633-698791.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015635-2273231.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/band-diag/p3/records/unf/atime-E-61015635-2273244.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-A-60990199-85578.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-B-60990199-85681.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60990199-85578.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991415-1140899.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991415-1140906.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60990199-85681.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991419-2251877.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991419-2251879.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936189.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936208.json
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/envtest/r1_atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/envtest/r1_atime-pre.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/atime-post/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/node/node_atime-pre.tsv.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804395.json.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804396.json.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804397.json.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804398.json.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-pre.tsv.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/post/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-1-invalid/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-1-invalid/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-2/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-2/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-2/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-3/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-3/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-3/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-post-2.sh
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-post-2.sh
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-ar23/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-ar23/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-ar23/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-g18/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-g18/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-g18/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/node/node_atime-pre.tsv.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/post/atime-post-2.sh
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/post/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-post-2.sh
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-post-2.sh
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/readout/node/node_atime-pre.tsv.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/readout/post/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/vicheck/atime-post.raw.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/vicheck/atime-post.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/vicheck/atime-pre.tsv
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/atime/stat-20261105T153402Z.txt
+  atime HIT bank_detector in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt
+atime bank_detector: 104 file(s)
+atime fdbias-nuwro17: 0 file(s)
+atime flux_mefhc_numu_nuwro: 0 file(s)
+atime 3d-unfolding/genie: 0 file(s)
+atime genie_compatlibs: 0 file(s)
+atime sl6_fnal_python3: 0 file(s)
+atime larsoft.opensciencegrid: 0 file(s)
+FENCE HITS 106
+rc=1
+
+# negative control 2: the config reader made to fail (the key renamed in a copy). Expected: STOP and rc 2.
+ref b57c0d6dac19a00f4dbfb2509cc4fe20fe1bf0b6 = b57c0d6dac19a00f4dbfb2509cc4fe20fe1bf0b6
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+KeyError: 'no_such_key'
+STOP cov2d_protected_paths unreadable in docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/d2s0-20261124/production-config.ready.json
+rc=2
+
+# negative control 3: a ref that does not exist. Expected: STOP and rc 2.
+STOP bad ref no-such-ref-xyz
+rc=2
