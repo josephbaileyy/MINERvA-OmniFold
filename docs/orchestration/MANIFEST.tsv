@@ -1088,6 +1088,7 @@ docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201/s
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201/setup.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201/sweep.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201/table.tsv	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/select-sac.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/COVFIX-BINDING-1.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/COVFIX-DECLARATION.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/INVENTORY.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
