@@ -23865,6 +23865,12 @@ docs/orchestration/state/oofv-convention-20261126/OOFVC-BINDING-1.md	tracked	MAC
 docs/orchestration/state/oofv-convention-20261126/OOFVC-BINDING-2.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/OOFVC-BINDING-3.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/OOFVC-DECLARATION.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
+docs/orchestration/state/oofv-convention-20261126/reads-1602/READS-1602.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
+docs/orchestration/state/oofv-convention-20261126/reads-1602/SHA256SUMS.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
+docs/orchestration/state/oofv-convention-20261126/reads-1602/codex/header.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
+docs/orchestration/state/oofv-convention-20261126/reads-1602/codex/out.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
+docs/orchestration/state/oofv-convention-20261126/reads-1602/codex/rc.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
+docs/orchestration/state/oofv-convention-20261126/reads-1602/prompt.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/receipts/MUTATION.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/receipts/attempt1-pilot/cluster-readout.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/receipts/attempt1-pilot/pilot-launcher.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
