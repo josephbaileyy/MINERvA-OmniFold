@@ -1,0 +1,6 @@
+pins from PINS.json: rows=cbf34bd8cad0f4978dc1aea22713eb5057bf521118dc7ce8d10b93b30defcb03 join=13674f6d0c12bbb7c7ba133346940976bada2c765585ecb4e78593ec63521a4b
+S0 checks: rows and join equal PINS.json; rows.sha256 carries the rows pin
+tars equal tars.sha256
+S1: 207 units, d4 extracted
+S2: tree built
+S3: ptmc_score.py rc=3

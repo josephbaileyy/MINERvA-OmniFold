@@ -1,0 +1,56 @@
+#!/bin/bash
+# PTMC score (the director's GO, 2026-12-01): S0's post-fetch checks, then S1-S3. Every pin comes from PINS.json or
+# tars.sha256 by command, never from a message. Any mismatch STOPs before the scorer runs.
+set -u -o pipefail
+B=$HOME/ptmc-run-b2
+PINS=$B/2d-unfolding/ptmc/launch/bound/PINS.json
+Q=$HOME/ptmc-sessions/q-rows
+F=$HOME/ptmc-sessions/p-fetch
+S=$HOME/ptmc-score-20261201
+PY=$HOME/ptmc-pyroot-venv/bin/python3
+stop() { echo "STOP: $*"; exit 9; }
+sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+
+[ "$(git -C "$B" rev-parse HEAD)" = b216af901e52f4e38739b106dda83d55cf5f4dcf ] || stop "the binding checkout is not b216af90"
+[ -z "$(git -C "$B" status --porcelain)" ] || stop "the binding checkout is not clean"
+pin() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))
+for k in sys.argv[2:]: v=v[k]
+print(v)' "$PINS" "$@"; }   # each key level is its own argument (file names contain dots)
+ROWS=$(pin rows) && JOIN=$(pin join) && OWN_SCORE=$(pin own ptmc_score.py) && OWN_TREE=$(pin own make_tree.sh) \
+  || stop "reading PINS.json"
+for v in "$ROWS" "$JOIN" "$OWN_SCORE" "$OWN_TREE"; do [ ${#v} = 64 ] || stop "a pin is not 64 hex: '$v'"; done
+echo "pins from PINS.json: rows=$ROWS join=$JOIN"
+
+# S0's checks: the fetched rows and join record against PINS.json, and rows.sha256 against the same values
+[ "$(sha "$Q/oofvc_rows.npz")" = "$ROWS" ] || stop "oofvc_rows.npz is not PINS.json's rows"
+[ "$(sha "$Q/join.json")" = "$JOIN" ] || stop "join.json is not PINS.json's join"
+grep -q "$ROWS" "$Q/rows.sha256" || stop "rows.sha256 does not carry PINS.json's rows"
+echo "S0 checks: rows and join equal PINS.json; rows.sha256 carries the rows pin"
+
+# the scorer's own pins, and the fetched tars against tars.sha256
+[ "$(sha "$B/2d-unfolding/ptmc/ptmc_score.py")" = "$OWN_SCORE" ] || stop "ptmc_score.py is not its pin"
+[ "$(sha "$B/2d-unfolding/ptmc/make_tree.sh")" = "$OWN_TREE" ] || stop "make_tree.sh is not its pin"
+for t in post.tar.gz d4.tar.gz; do
+  want=$(awk -v f="$t" '$2 == f {print $1}' "$F/tars.sha256"); [ ${#want} = 64 ] || stop "tars.sha256 has no $t"
+  [ "$(sha "$F/$t")" = "$want" ] || stop "$t is not tars.sha256's"
+done
+echo "tars equal tars.sha256"
+
+# S1
+[ ! -e "$S" ] || stop "$S exists"
+mkdir "$S" "$S/post" || stop "mkdir"
+tar -xzf "$F/post.tar.gz" -C "$S/post" || stop "untar post"
+tar -xzf "$F/d4.tar.gz" -C "$S" || stop "untar d4"
+n=$(ls "$S/post/units" | grep -c '\.done$') ; [ "$n" = 207 ] || stop "$n .done units, not 207"
+echo "S1: 207 units, d4 extracted"
+# S2
+bash "$B/2d-unfolding/ptmc/make_tree.sh" "$S/tree" archive "$B" /pscratch/sd/j/josephrb/ptmc-20261128/stage \
+  > "$S/make_tree.txt" 2>&1 || { cat "$S/make_tree.txt"; stop "make_tree"; }
+echo "S2: tree built"
+# S3: take whichever rc comes; no retry
+"$PY" "$B/2d-unfolding/ptmc/ptmc_score.py" --tree "$S/tree" --units "$S/post/units" --d4 "$S/d4" --repo "$B" \
+  --rows "$Q/oofvc_rows.npz" --rows-sha256 "$ROWS" --pins "$PINS" --out "$S/score.json" \
+  > "$S/score-stdout.txt" 2> "$S/score-stderr.txt"
+rc=$?; echo "$rc" > "$S/score-rc.txt"
+echo "S3: ptmc_score.py rc=$rc"
+exit 0

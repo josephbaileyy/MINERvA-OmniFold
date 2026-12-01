@@ -1,0 +1,46 @@
+utc 2026-11-30T22:09:20Z n1-remote 9954573939e6d4c9ecf1f4aa38fea956f44b3e38f6178bfee6ea86897c6e4f92 connect-n1 37b050bf9820398e6a534a9c8f5384a8487e3e1753df84ed3ee2e6877db0f9df
+== C1 connect: wrong GO sha
+REFUSED: GO sha deadbeef != n1-remote.sh 9954573939e6d4c9ecf1f4aa38fea956f44b3e38f6178bfee6ea86897c6e4f92
+rc=3 ssh=no
+== C2 connect: output exists
+REFUSED: H/c2 exists
+rc=3 ssh=no
+== C3 connect: changed remote copy, GO naming it
+REFUSED: BOUND 9954573939e6d4c9ecf1f4aa38fea956f44b3e38f6178bfee6ea86897c6e4f92 != n1-remote.sh b653170bad6bbb334d58cabc6d00b25fb873f113eee552cf92b97dde35427eb4
+rc=3 ssh=no
+== C4 connect: good
+N1-EXIT ssh-rc=0 out=H/c4
+rc=0
+ARGV -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov bash -s
+stdin == n1-remote.sh
+== R1 remote: the namespace exists
+ns H/ns1
+STOP the namespace exists: H/ns1 9
+rc=9
+== R2 remote: the real pin against a fake tarball
+rc=4
+http 200 bytes 1225 sha256 <fake>
+STOP not probe-c run 1's tarball (pin 9e56611524b6e4a253b32ce5e0b4e870fb82ea24d27564b9d9ad375f6e166eb8)
+products extracted: 0
+== R3 remote: test copy pinned to the good fake tarball
+rc=0
+== 1 fetch
+== 2 members
+== 3 table
+  setupRequired( root v5_34_32 -q e10:prof )
+  setupOptional( gcc v4_9_3 )
+== 4 dependencies against larsoft CVMFS
+MISSING gcc v4_9_3 ()
+MISSING root v5_34_32 (-q e10:prof)
+== 5 binary (file and readelf -d only; the binary is never run)
+== 6 NEEDED libraries resolved by name (searched: product lib, dependency flavour lib dirs, /lib64, /usr/lib64)
+FOUND libNuwroFake.so -> H/ns3/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/lib/libNuwroFake.so
+MISSING libCore.so.5.34
+needed 2 found 1 missing 1
+binary executed: no
+== R4 remote: test copy pinned to a tarball with a ../ member
+rc=4
+STOP a member has an absolute path or ..
+evil.txt anywhere outside srv: 0; products extracted: 0
+writes outside the test namespaces: 
+curl calls with --proto =https and the cap: 3 of 3

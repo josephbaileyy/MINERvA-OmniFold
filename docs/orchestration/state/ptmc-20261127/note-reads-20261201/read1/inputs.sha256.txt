@@ -1,0 +1,9 @@
+f3f471247d64f4137152397805e5776988411bee48edbd2c1942501f23c54b6b  ./facts/DECISION-20261201-ptmc-note-sentence.md
+6d0a9a597fe853c580452e94af659aac1f9aaa1cf6a8eed4ddfea9b25588c3ef  ./facts/PTMC-DECLARATION.md
+2b233599898486f81c3edd5d5f53e0c7e7a3f5f9cb908e83c7fdc62fe08eea40  ./facts/ref-c2c1-read2-C2-R1.json
+86058e47defe67349d6b5fe1b8044cdbb3c67c295642fe4fa3184e13b3f686aa  ./facts/rescore-receipt-README.md
+d8d2c166a0239b82fbb9fd180913377bd72fda315400b76daae7b3aa8ce7140c  ./facts/score.json.txt
+3702d1c17b0ce725ab06ad6e9513fc3bafefa38e6b9f8a843704302ee4186ff8  ./main_note.pdf
+14d984dcb94a993f251ef38c39bf9ee7c37b6d68a5b1e99422b5dd8e72cd1d33  ./main_note.txt
+16c8dbe8ed226e616017a2a2e5e497307e122ed63eaf49463895f33404cc0bc5  ./sec3_twod.diff
+9631ac89464e165c1206fd4659eda26969a7b3a0dca6b35b21932237b27384c1  ./sec3_twod.tex

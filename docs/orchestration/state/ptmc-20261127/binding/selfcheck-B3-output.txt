@@ -1,0 +1,9 @@
+/Users/josephbailey/ptmc-b3bind-wt/docs/orchestration/state/ptmc-20261127/binding/selfcheck_pins.py:38: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp)
+ptmc_score imported from git archive 436baaa0ee93cbe3e98960e43637591679c881d7 2d-unfolding/ptmc: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ptmc-selfcheck-xmo_mh7z/2d-unfolding/ptmc/ptmc_score.py
+[ok] check_bytes on the built tree with the bound PINS.json: PASS
+[ok] one flipped tree digest (the driver): STOP: C-PINS: the deploy tree's 2d-unfolding/re2/re2_driver.py
+[ok] one flipped own digest (make_tree.sh): STOP: C-PINS: the scorer's own make_tree.sh
+[ok] PINS.json rows == M's CONST['ROWS_SHA'] (cbf34bd8)
+[ok] PINS.txt make_tree.sh 8b531b55 == PINS.json own make_tree.sh 8b531b55
+SELF-CHECK: 5 of 5 ok

@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-11-30T20:08:36Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 6318606d6882fe8752756a0624f18286ae11ee48e98a9e3f2e7fb714b698bc28  cov2d_condb_guard.sh
-# sha256 6c6b6035d918449ecc1c003c4160df5ea8f5d9b61535daad5186b013f04efdc6  test_cov2d_condb_guard.sh
-# sha256 1d848d6fe8b17e268fa406a2716b784e4152107e82e0cfbfbd5dfba076e83fab  mutate_cov2d_condb_guard.py
+# run: 2026-12-01T01:04:01Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab  cov2d_condb_guard.sh
+# sha256 eaa79e079e0018b204e50f2101e231701370c155f05bbcd86ee501fe2e1e5ec7  test_cov2d_condb_guard.sh
+# sha256 fc4b9ce3d6e843df433fbda0065b61f969ef0b9fe88984479ac90e033fbb5bd5  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -12,6 +12,8 @@ KILLED drop family ibuchi
 KILLED drop family covfix
 KILLED drop family center2d
 KILLED drop family ibucovf
+KILLED drop family c2dnoise
+KILLED drop family eav139
 KILLED family needs trailing _
 KILLED unanchored family
 KILLED case-sensitive match
@@ -80,5 +82,5 @@ KILLED committed pair changed
 KILLED committed list emptied
 KILLED committed pair set to the test id
 KILLED committed list gains a pair
-total 77 killed 77
+total 79 killed 79
 # exit 0

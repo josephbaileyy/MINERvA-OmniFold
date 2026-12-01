@@ -1,0 +1,30 @@
+You are an adversarial code reviewer doing a CONFIRMING read. READ-ONLY: read files only inside this directory
+(./inputs); write nothing anywhere; compute nothing on data files; do not run any script; no network. Your whole
+report goes to standard output.
+
+./inputs/n2 is a NERSC Slurm runnability job for a 2016-era NuWro 17.01 binary (n2-job.sh from n2-job.template.sh via
+make_n2.py), two remote scripts (submit-remote.sh, fetch-remote.sh) with local connect wrappers, a local harness
+(harness-n2.sh), a mutant runner (mutants-n2.sh) and a fence check (fence-check-n2.sh). ./inputs/nuwro17-README.md
+(section "N2") describes it. ./inputs/n2/receipts/grok-read-1/report.txt is an earlier adversarial read of the FIRST
+draft; the package was then revised. ./inputs/n2/receipts/ also holds the harness, mutant and fence outputs.
+./inputs/reference has the working 21.09 setup and N1c's pre-flight.
+
+Tasks:
+A. For EACH finding in grok-read-1/report.txt (blockers, majors, minors), say FIXED / PARTLY FIXED / NOT FIXED /
+   ACCEPTED-AS-DOCUMENTED, with file:line evidence in the CURRENT files.
+B. Find NEW defects introduced by the revision, especially:
+   - n2-job.sh: the EXIT and TERM/INT traps (can they double-write, overwrite a declared outcome, or mask an exit
+     code?); the `set +u` / `set +e; set -u` bracket around UPS; the copied binary and the symlinked dictionary files
+     (does copying change anything the loader or ROOT relies on?); the pre-flight's scan() function (its stdout/stderr
+     protocol with '@' and '!' prefixes, word splitting, $ORIGIN expansion, the preflight.rpath side file, the
+     RPATH-SHADOW loop); the outcome order (rc 0, 139, segmentation text, 124/137, other); the 1500 s + 30 s timeout
+     against the 30 min Slurm wall.
+   - submit-remote.sh: `IFS= read -r -d '' JOB` on the heredoc (does it preserve the bytes exactly? its exit status is
+     1 at EOF), the pre-mkdir pin check, the liveness rule (>= 1 sacct row of any name since 2026-11-30), the row
+     validation, the cap arithmetic.
+   - fence-check-n2.sh: the fail-closed changes.
+   - harness-n2.sh / mutants-n2.sh: can any case or mutant pass or be killed for the wrong reason?
+C. Is the job safe to submit once? Could it write outside /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run/,
+   misreport an outcome, or exceed 0.6 node-h?
+For each defect: file:line, scenario, severity (BLOCKER / MAJOR / MINOR). End with one line:
+READY / READY AFTER FIXES (list blockers) / NOT READY.

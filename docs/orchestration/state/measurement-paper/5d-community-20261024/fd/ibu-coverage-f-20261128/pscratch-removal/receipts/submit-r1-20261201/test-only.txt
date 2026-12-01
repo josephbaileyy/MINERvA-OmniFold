@@ -1,0 +1,1 @@
+sbatch: Job 62342846 to start at 2026-12-08T00:51:58 a using 2 processors on nodes login37 in partition cron

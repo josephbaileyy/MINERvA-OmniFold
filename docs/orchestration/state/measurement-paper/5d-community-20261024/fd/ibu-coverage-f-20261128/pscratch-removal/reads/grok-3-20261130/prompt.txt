@@ -1,0 +1,10 @@
+You are an independent reviewer of a deletion package (third read). Read ONLY the files in the current directory tree. Do NOT read any file outside this tree, do NOT run any program, and do NOT compute anything on data; this is a code and design read only.
+
+Context: the package IRREVERSIBLY deletes ~0.84 TiB from a scratch filesystem (/pscratch) on a NERSC cluster, in one Slurm xfer job. It must delete exactly the entries listed in the removal list (built from a read-only manifest job's verified output), and nothing else, after re-hashing each scratch file and its CFS copy immediately before each unlink. CFS must stay read-only. The rulings are in pscratch-removal/README.md. The job runs on Python 3.6 (standard library only), Linux.
+
+read1-report.txt and read2-report.txt are the first two reads of earlier versions. First, check each finding of read2-report.txt (3 MAJOR, 7 MINOR) against the current code: say FIXED (with the file and line) or NOT FIXED (and why). Then review the current tree afresh for:
+1. BLOCKER: any path by which the job could delete or modify something NOT in the list, follow a symlink, write to CFS, delete a file whose scratch or CFS bytes were not just verified equal to the listed digest, or remove a directory that still holds unlisted entries.
+2. MAJOR: any listed entry that could end with no log line or two log lines; any refusal after a partial removal without being logged; any driver path that could submit twice, submit with unpinned inputs, or treat a failed job as success; any check in ibucovf_remove_check.py that would pass an inconsistent log; any Python 3.6 incompatibility in ibucovf_remove_job.py; any NEW defect introduced by the fixes.
+3. MINOR: clarity, untested branches, wording.
+
+For each finding give the file and line, a concrete failure scenario, and a fix. End with a one-line verdict: "No BLOCKER, no MAJOR" or the counts.

@@ -1,0 +1,6 @@
+{
+ "schema": "ptmc-stop/1",
+ "stopped": true,
+ "why": "C-D4: the committed central marker's sha256",
+ "traceback": null
+}
