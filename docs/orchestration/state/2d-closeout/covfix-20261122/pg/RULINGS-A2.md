@@ -784,3 +784,13 @@ the receipt's kept entry: 78523 records. Both create records are
     (2) ServerAliveInterval=60 and ServerAliveCountMax=10 in the launcher's SSH_OPTS, as a reviewed round with tests.
     That round states what the remote side does when the channel drops (sshd's SIGHUP, the trap, replay.json). If the
     fetch shows a half-run replay with no record, it proposes that the remote write its result file before the final line.
+- **The state fetch (ruling (a)).** `install/b3-diag/b3-run9-state.sh`, sha256 7fe0be2269b82f45700a28cd52afa1600be36db66527f209e095b65801edf270
+  (5e37f541), approved by the director. It ran once under ACK-COV2D-B3R9STATE-20261201T211017Z (guard rev 5 9989b902,
+  GUARD CLEAR), on AC power under `caffeinate -dims`, 2026-12-01T21:10:30Z to 21:10:34Z, rc 1. Its output
+  `b3-diag/b3-run9-state.out` (sha256 7cd045c634c2687b6307ad86c530f5cc790364354cc9f3321e08e1aaaf885c94, 2cca31f0) was committed
+  before it was read. It landed on login38 (x3116c0s17b0n0) and refused at its first gate: `== matches []`, `refusing: 0
+  dirs match replay-20261201T1738*Z`. No file was read and ps did not run, so the replay dir's state and the remote
+  liveness are still NOT known. The node line reads `same-node ps NOT checked`.
+  - Correction: commit 2cca31f0's message says "(21:11:31-21:11:39Z, rc 0)". That text was typed before the output was
+    read, and it is wrong. The wrapper's own lines are `start 2026-12-01T21:10:30Z`, `fetch rc=1` and `end
+    2026-12-01T21:10:34Z`. The output file is unaffected.
