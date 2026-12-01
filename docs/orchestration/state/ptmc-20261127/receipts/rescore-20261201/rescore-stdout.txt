@@ -1,0 +1,3 @@
+pins and inputs verified: scorer=5d33323a0ee290deb6d528d62d5918d8ecadcf382a640f94bf36089e230e3003 rows=cbf34bd8cad0f4978dc1aea22713eb5057bf521118dc7ce8d10b93b30defcb03
+rebuilt: 207 units, d4, tree
+ptmc_score.py rc=0

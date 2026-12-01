@@ -71,7 +71,7 @@ to `7e641754…`, a later version. PTMC deploys M, so `1dd5ff52…` is the file 
 | product | role | binding |
 |---|---|---|
 | E_R central, `read-2/inputs/001_xsec.root` | **mandatory** (C-BASE, C-PUB, C-GRID) | sha256 `a5c13fc3…` |
-| REF's IBU central, `units/c2_central.npz` | optional (B; C-BASE's vector half) | npz sha256 = the `sha256` field of the committed `units-centrals/c2_central.done` (`unit` = `c2_central`, `verdict` = `PASS`); the marker file's own sha256 is `929d0e78…` |
+| REF's IBU central, `units/c2_central.npz` | optional (B; C-BASE's vector half) | npz sha256 = the `sha256` field of the committed `units-centrals/c2_central.done` (`unit` = `c2_central`, `verdict` = `PASS`); the marker file's own sha256 is `ec421654…`. *Erratum (PTMC-BINDING-3, 2026-12-01): this cell had said `929d0e78…`, which is the npz's sha that the marker records inside itself. The scorer's `CENTRAL_MARKER_SHA` was taken from it, and the score of 2026-12-01 STOPped on C-D4 (`receipts/score-20261201/`).* |
 | REF's IBU replicas, `units/c2_replica_b{b}.npz`, b = 1..200 | optional (B) | npz sha256 = the `sha256` field of its committed marker (`unit` = `c2_replica_b{b}`, `verdict` = `PASS`). Main holds 300 such markers under `receipts-ref-c2c1/step2/units-replicas/`, one per unit |
 | Q_R replicas, `read-2/inputs/{(b+1):03d}_xsec.root`, i.e. `002`..`201` | optional (B) | sha256 = readout.json's `staged_sha256` for `…/partb/out/S1_{b:03d}/xsec.root`. The reader staged the publication as 000, E_R as 001, then S1_001.. (`ref_c2c1_read.py:81, 233, 249, 303`) |
 
