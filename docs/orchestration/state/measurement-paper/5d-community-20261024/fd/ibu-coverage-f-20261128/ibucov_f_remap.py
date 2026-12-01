@@ -76,17 +76,25 @@ def read_all(p: str) -> bytes:
 
 
 def write_new(p: str, data: bytes) -> None:
-    """P created exclusively, written whole and left read-only; removed again on any failure."""
+    """P created exclusively, written whole, synced and left read-only; removed again on any failure, a failed close
+    included (a close can report a writeback error on Lustre)."""
     fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     ok = False
     try:
         view = memoryview(data)
         while view:
             view = view[os.write(fd, view):]
+        os.fsync(fd)
         os.fchmod(fd, 0o444)
+        closing, fd = fd, -1
+        os.close(closing)
         ok = True
     finally:
-        os.close(fd)
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         if not ok:
             os.unlink(p)
 

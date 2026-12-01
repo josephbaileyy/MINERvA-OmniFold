@@ -31,8 +31,8 @@ REMOTE=$D/ibucov_f_remote.py; DECIDE=$D/ibucov_f_decide.py; JOBS=$D/ibucov_f_job
 READOUT=$D/ibucov_f_readout.py; CONFIG=$D/config.json
 GUARD=$D/ibucov_f_stage_guard.py; REMAP=$D/ibucov_f_remap.py
 REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892
-GUARD_SHA=906627303baac8cd39ff73ff324a05afd169fea59e456a32ecb176322d2a8f6b
-REMAP_SHA=5ac8da55e62bca01ad61d40f4f797dd46c9c394b7e90037dbf431f52d0245eb2
+GUARD_SHA=b5533122a29cda8ef45ea36c6754d92bdf44852a27cc8144ebd9893f2ede90c8
+REMAP_SHA=2f5ed13a487ec51c4bdb52ce07b6273290fe33c6c23f8bc2f726f6dda18984e9
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
 JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
 READOUT_SHA=fa0317ec8705f239ca94c987f832f948cd67064c89323affd5770f011fd78433
@@ -118,6 +118,9 @@ stage)
   DTNP=(); while IFS= read -r x; do DTNP+=("$x"); done < "$OUT/plan-dtn.txt"
   RARGS=(); while IFS= read -r x; do RARGS+=("$x"); done < "$OUT/remap-args.txt"
   [ "${#LOGIN[@]}" -gt 0 ] && [ "${#DTNP[@]}" -gt 0 ] && [ "${#RARGS[@]}" = 7 ] || refuse 3 "an empty stage plan or remap"
+  for x in "${LOGIN[@]}" "${DTNP[@]}" "${RARGS[@]}"; do     # each goes unquoted into a remote shell's command line
+    [[ "$x" =~ ^[A-Za-z0-9._/+=-]+$ ]] || refuse 3 "a planned argument holds a character outside [A-Za-z0-9._/+=-]: $x"
+  done
   RDEP="$NS/deploy/$HERE_REL/ibucov_f_remote.py"
   "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - '$RDEP' stage '$NS' ${LOGIN[*]}" < "$GUARD" > "$OUT/stage-login.txt" \
       2> "$OUT/stage-login.err" || refuse 6 "the login staging failed; see stage-login.err"

@@ -118,6 +118,9 @@ stage)
   DTNP=(); while IFS= read -r x; do DTNP+=("$x"); done < "$OUT/plan-dtn.txt"
   RARGS=(); while IFS= read -r x; do RARGS+=("$x"); done < "$OUT/remap-args.txt"
   [ "${#LOGIN[@]}" -gt 0 ] && [ "${#DTNP[@]}" -gt 0 ] && [ "${#RARGS[@]}" = 7 ] || refuse 3 "an empty stage plan or remap"
+  for x in "${LOGIN[@]}" "${DTNP[@]}" "${RARGS[@]}"; do     # each goes unquoted into a remote shell's command line
+    [[ "$x" =~ ^[A-Za-z0-9._/+=-]+$ ]] || refuse 3 "a planned argument holds a character outside [A-Za-z0-9._/+=-]: $x"
+  done
   RDEP="$NS/deploy/$HERE_REL/ibucov_f_remote.py"
   "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - '$RDEP' stage '$NS' ${LOGIN[*]}" < "$GUARD" > "$OUT/stage-login.txt" \
       2> "$OUT/stage-login.err" || refuse 6 "the login staging failed; see stage-login.err"
