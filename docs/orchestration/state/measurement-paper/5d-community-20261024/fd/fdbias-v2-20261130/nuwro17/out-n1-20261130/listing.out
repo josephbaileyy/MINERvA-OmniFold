@@ -1,0 +1,200 @@
+utc 2026-11-30T22:17:43Z
+node login39
+ns /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
+== 1 fetch
+http 200 bytes 30422608 sha256 9e56611524b6e4a253b32ce5e0b4e870fb82ea24d27564b9d9ad375f6e166eb8
+== 2 members
+members 546
+extracted into /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products
+== 3 table
+File    = table
+Product = nuwro
+
+# ---------------------------------------
+# The e9:r5 product set is for NOvA
+Group:
+
+
+  Flavor     = ANY
+  Qualifiers = "e10:prof"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e10:+prof )
+    setupRequired(pythia v6_4_28e -q +gcc493a:+prof )
+    setupRequired( gcc v4_9_3a )
+
+  Flavor     = ANY
+  Qualifiers = "e10:opt"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10-opt)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e10:+opt )
+    setupRequired(pythia v6_4_28e -q +gcc493a:+opt )
+    setupRequired( gcc v4_9_3a )
+
+  Flavor     = ANY
+  Qualifiers = "e10:debug"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e10:+debug )
+    setupRequired(pythia v6_4_28e -q +gcc493a:+debug )
+    setupRequired( gcc v4_9_3a )
+
+
+  Flavor     = ANY
+  Qualifiers = "e9:prof"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e9:+prof )
+    setupRequired(pythia v6_4_28e -q +gcc493:+prof )
+    setupRequired( gcc v4_9_3 )
+
+  Flavor     = ANY
+  Qualifiers = "e9:opt"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9-opt)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e9:+opt )
+    setupRequired(pythia v6_4_28e -q +gcc493:+opt )
+    setupRequired( gcc v4_9_3 )
+
+  Flavor     = ANY
+  Qualifiers = "e9:debug"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e9:+debug )
+    setupRequired(pythia v6_4_28e -q +gcc493:+debug )
+    setupRequired( gcc v4_9_3 )
+
+
+Common:
+  Action = setup
+    setupEnv()
+    prodDir()
+    exeActionRequired(defineFQ)
+    envSet(NUWRO_VERSION, ${UPS_PROD_VERSION})
+    # look for the include subdirectory
+    envSet(NUWRO_INC, ${NUWRO_FQ_DIR}/include)
+    envPrepend(ROOT_INCLUDE_PATH, ${NUWRO_INC} )
+    # look for the lib subdirectory
+    envSet(NUWRO_LIB, ${NUWRO_FQ_DIR}/lib)
+    if ( test `uname` = "Darwin" )
+      envPrepend(DYLD_LIBRARY_PATH, ${NUWRO_FQ_DIR}/lib)
+    else()
+      envPrepend(LD_LIBRARY_PATH, ${NUWRO_FQ_DIR}/lib)
+    endif ( test `uname` = "Darwin" )
+    # add the bin directory to the path
+    pathPrepend(PATH, ${NUWRO_FQ_DIR}/bin )
+    exeActionRequired(ExtraSetup)
+End:
+== 4 dependencies against larsoft CVMFS
+FOUND gcc v4_9_3 (): Linux64bit+2.6-2.12 Linux64bit+3.10-2.17 ups 
+FOUND gcc v4_9_3a (): Darwin64bit+15 Linux64bit+2.6-2.12 Linux64bit+3.10-2.17 ups 
+FOUND pythia v6_4_28e (-q +gcc493:+debug): Darwin64bit+15-gcc493a-debug Darwin64bit+15-gcc493a-prof Linux64bit+2.6-2.12-gcc493a-debug Linux64bit+2.6-2.12-gcc493a-prof Linux64bit+3.10-2.17-gcc493a-debug Linux64bit+3.10-2.17-gcc493a-prof source ups 
+FOUND pythia v6_4_28e (-q +gcc493:+opt): Darwin64bit+15-gcc493a-debug Darwin64bit+15-gcc493a-prof Linux64bit+2.6-2.12-gcc493a-debug Linux64bit+2.6-2.12-gcc493a-prof Linux64bit+3.10-2.17-gcc493a-debug Linux64bit+3.10-2.17-gcc493a-prof source ups 
+FOUND pythia v6_4_28e (-q +gcc493:+prof): Darwin64bit+15-gcc493a-debug Darwin64bit+15-gcc493a-prof Linux64bit+2.6-2.12-gcc493a-debug Linux64bit+2.6-2.12-gcc493a-prof Linux64bit+3.10-2.17-gcc493a-debug Linux64bit+3.10-2.17-gcc493a-prof source ups 
+FOUND pythia v6_4_28e (-q +gcc493a:+debug): Darwin64bit+15-gcc493a-debug Darwin64bit+15-gcc493a-prof Linux64bit+2.6-2.12-gcc493a-debug Linux64bit+2.6-2.12-gcc493a-prof Linux64bit+3.10-2.17-gcc493a-debug Linux64bit+3.10-2.17-gcc493a-prof source ups 
+FOUND pythia v6_4_28e (-q +gcc493a:+opt): Darwin64bit+15-gcc493a-debug Darwin64bit+15-gcc493a-prof Linux64bit+2.6-2.12-gcc493a-debug Linux64bit+2.6-2.12-gcc493a-prof Linux64bit+3.10-2.17-gcc493a-debug Linux64bit+3.10-2.17-gcc493a-prof source ups 
+FOUND pythia v6_4_28e (-q +gcc493a:+prof): Darwin64bit+15-gcc493a-debug Darwin64bit+15-gcc493a-prof Linux64bit+2.6-2.12-gcc493a-debug Linux64bit+2.6-2.12-gcc493a-prof Linux64bit+3.10-2.17-gcc493a-debug Linux64bit+3.10-2.17-gcc493a-prof source ups 
+FOUND root v6_06_08 (-q +nu:+e10:+debug): Darwin64bit+15-e10-nu-debug Darwin64bit+15-e10-nu-prof Linux64bit+2.6-2.12-e10-nu-debug Linux64bit+2.6-2.12-e10-nu-prof Linux64bit+3.10-2.17-e10-nu-debug Linux64bit+3.10-2.17-e10-nu-prof scripts source ups 
+FOUND root v6_06_08 (-q +nu:+e10:+opt): Darwin64bit+15-e10-nu-debug Darwin64bit+15-e10-nu-prof Linux64bit+2.6-2.12-e10-nu-debug Linux64bit+2.6-2.12-e10-nu-prof Linux64bit+3.10-2.17-e10-nu-debug Linux64bit+3.10-2.17-e10-nu-prof scripts source ups 
+FOUND root v6_06_08 (-q +nu:+e10:+prof): Darwin64bit+15-e10-nu-debug Darwin64bit+15-e10-nu-prof Linux64bit+2.6-2.12-e10-nu-debug Linux64bit+2.6-2.12-e10-nu-prof Linux64bit+3.10-2.17-e10-nu-debug Linux64bit+3.10-2.17-e10-nu-prof scripts source ups 
+FOUND root v6_06_08 (-q +nu:+e9:+debug): Darwin64bit+15-e10-nu-debug Darwin64bit+15-e10-nu-prof Linux64bit+2.6-2.12-e10-nu-debug Linux64bit+2.6-2.12-e10-nu-prof Linux64bit+3.10-2.17-e10-nu-debug Linux64bit+3.10-2.17-e10-nu-prof scripts source ups 
+FOUND root v6_06_08 (-q +nu:+e9:+opt): Darwin64bit+15-e10-nu-debug Darwin64bit+15-e10-nu-prof Linux64bit+2.6-2.12-e10-nu-debug Linux64bit+2.6-2.12-e10-nu-prof Linux64bit+3.10-2.17-e10-nu-debug Linux64bit+3.10-2.17-e10-nu-prof scripts source ups 
+FOUND root v6_06_08 (-q +nu:+e9:+prof): Darwin64bit+15-e10-nu-debug Darwin64bit+15-e10-nu-prof Linux64bit+2.6-2.12-e10-nu-debug Linux64bit+2.6-2.12-e10-nu-prof Linux64bit+3.10-2.17-e10-nu-debug Linux64bit+3.10-2.17-e10-nu-prof scripts source ups 
+== 5 binary (file and readelf -d only; the binary is never run)
+/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/bin/nuwro: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.6.18, with debug_info, not stripped
+readelf rc=0
+
+Dynamic section at offset 0x1cfe20 contains 45 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libRIO.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libNet.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libHist.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGraf.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGraf3d.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGpad.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libTree.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libRint.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPostscript.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMatrix.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPhysics.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMathCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libThread.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMultiProc.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPythia6.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libEG.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libEGPythia6.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGeom.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMinuit.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000c (INIT)               0x41b5b8
+ 0x000000000000000d (FINI)               0x4d5b38
+ 0x0000000000000004 (HASH)               0x400240
+ 0x0000000000000005 (STRTAB)             0x40cbb0
+ 0x0000000000000006 (SYMTAB)             0x402ce0
+ 0x000000000000000a (STRSZ)              42773 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x7d0a20
+ 0x0000000000000002 (PLTRELSZ)           5808 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x419f08
+ 0x0000000000000007 (RELA)               0x418108
+ 0x0000000000000008 (RELASZ)             7680 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x418008
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0x4172c6
+ 0x0000000000000000 (NULL)               0x0
+== 6 NEEDED libraries resolved by name (searched: product lib, dependency flavour lib dirs, /lib64, /usr/lib64)
+FOUND libCore.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libCore.so
+FOUND libRIO.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libRIO.so
+FOUND libNet.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libNet.so
+FOUND libHist.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libHist.so
+FOUND libGraf.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libGraf.so
+FOUND libGraf3d.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libGraf3d.so
+FOUND libGpad.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libGpad.so
+FOUND libTree.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libTree.so
+FOUND libRint.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libRint.so
+FOUND libPostscript.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libPostscript.so
+FOUND libMatrix.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libMatrix.so
+FOUND libPhysics.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libPhysics.so
+FOUND libMathCore.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libMathCore.so
+FOUND libThread.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libThread.so
+FOUND libMultiProc.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libMultiProc.so
+FOUND libdl.so.2 -> /lib64/libdl.so.2
+FOUND libPythia6.so -> /cvmfs/larsoft.opensciencegrid.org/products/pythia/v6_4_28e/Linux64bit+2.6-2.12-gcc493a-debug/lib/libPythia6.so
+FOUND libEG.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libEG.so
+FOUND libEGPythia6.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libEGPythia6.so
+FOUND libGeom.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libGeom.so
+FOUND libMinuit.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Darwin64bit+15-e10-nu-debug/lib/libMinuit.so
+FOUND libstdc++.so.6 -> /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3/Linux64bit+2.6-2.12/lib/libstdc++.so.6
+FOUND libm.so.6 -> /lib64/libm.so.6
+FOUND libgcc_s.so.1 -> /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3/Linux64bit+2.6-2.12/lib/libgcc_s.so.1
+FOUND libpthread.so.0 -> /lib64/libpthread.so.0
+FOUND libc.so.6 -> /lib64/libc.so.6
+needed 26 found 26 missing 0
+utc-end 2026-11-30T22:17:57Z
