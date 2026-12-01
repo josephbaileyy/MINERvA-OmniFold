@@ -12,5 +12,6 @@ and the report verbatim. The paths in them point at the reader's working copy ou
   - the build's checks are explained in comments beside each stage of `build_all.sh`, not only in its header;
   - only the two PET-versus-GBDT comparison figures are copied, and `make_figures.sh` makes the other PET figures.
 
-  Both were checked against main (`make_figures.sh:87-115`, `PET_STUDY_SYNTHESIS.md:33-36`) and fixed in the commit
-  that adds this directory. No read has been run on that commit.
+  Both were checked against main (`make_figures.sh:87-115`, `PET_STUDY_SYNTHESIS.md:33-36`) and fixed in `32f7d8bb`.
+- **`read-3/`, the narrow confirming read of `32f7d8bb`'s two changed sentences:** VERDICT PASS. Read 2's two items
+  and its two WRONG statements are all FIXED.
