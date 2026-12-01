@@ -1014,33 +1014,49 @@ def ptmc_row2(d: dict) -> bool:
 
 
 PTMC_CLAIMS = (
-    ("PTMC: R (OOFVC's counting, one shared refinement) reads marginal at K = 10: T, q95, max at 1 dp, 200 replicas, "
-     "rank 50 (decl. sec. 0, 2.1, 4)",
+    # Amendment 1 (2026-12-01): the passage is seven sentences. Each row binds one sentence. The old three rows' record
+    # facts are split across rows 1-5 unchanged, the caveat row is unchanged, and row 6 binds the new comparability
+    # clause to the test above's N and rank differing from the arms'.
+    ("PTMC: R is OOFVC's counting with one shared refinement, at K = 10 (decl. sec. 0, 2.1)",
      "sec3_twod.tex",
-     "Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported "
-     "range, and with one shared refinement of both unfoldings, the paired test at ten iterations gives $T=128.5$, against "
-     "74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes: above the 95th "
-     "percentile but not above the maximum.",
+     "We also ran the paired test at ten iterations with this counting convention and with one shared refinement of "
+     "both unfoldings.",
+     lambda d, s: (ptmc_row2(d) and "**R** is OOFVC's reclassification" in d["decl"]
+                   and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"])),
+    ("PTMC: R's T, q95, max at 1 dp, 200 replicas, rank 50 (score.json R_K10)",
+     "sec3_twod.tex",
+     "It gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 "
+     "retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal")
-                   and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"]
-                   and "**R** is OOFVC's reclassification" in d["decl"]
-                   and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"]
-                   and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
-    ("PTMC: B (the production convention, REF-C2C1's separate refits) reads differ, from the same draws with the same N "
-     "and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 5: each arm has its own modes); the test above's 300 "
-     "replicas (c2c1-nrep) and 75 modes (read-2 rank)",
+                   and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"])),
+    ("PTMC: R reads marginal, q95 < T <= max (decl. sec. 4)",
      "sec3_twod.tex",
-     "The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ from the same bootstrap "
-     "draws, with the same numbers of replicas and retained modes (the test above used \\fvval{c2c1-nrep} replicas and 75 "
-     "modes), against 76.9 and 97.8, above the maximum.",
-     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
-                   and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("T", "q95", "max")] == ["129.1", "76.9", "97.8"]
-                   and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
-                   and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
+     "This value is above the 95th percentile but not above the maximum.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal") and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
+    ("PTMC: B is the production convention in REF-C2C1's separate refits, T at 1 dp, from the same draws with the same N "
+     "and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)",
+     "sec3_twod.tex",
+     "With the production convention and the separate-refit protocol of the test above, the paired test gives $T=129.1$ "
+     "from the same bootstrap draws, with the same numbers of replicas and retained modes.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ") and _1dp(d["score"]["readings"]["B_K10"]["T"]) == "129.1"
                    and "B's products were made the separate way." in d["decl"]
                    and "REF-C2C1's own products at the same seeds, N and rank" in d["decl"]
-                   and "each arm has its own covariance, retained modes and\nbars." in d["decl"]
+                   and "each arm has its own covariance, retained modes and\nbars." in d["decl"])),
+    ("PTMC: B's q95 and max at 1 dp, and B reads differ, T > max (decl. sec. 4)",
+     "sec3_twod.tex",
+     "Its 95th percentile is 76.9 and its maximum is 97.8, so this value is above the maximum.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
+                   and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("q95", "max")] == ["76.9", "97.8"]
                    and "| T_R > max̂ | **differ** |" in d["decl"])),
+    ("PTMC: the test above's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so "
+     "its T is not comparable (DECISION-20261201-ptmc-note-sentence sec. 3)",
+     "sec3_twod.tex",
+     "The test above used \\fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable with these "
+     "values.",
+     lambda d, s: (ptmc_row2(d) and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
+                   and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
+                   and all((d["score"]["readings"][k]["n_replicas"], d["score"]["readings"][k]["rank"]) != (300, 75)
+                           for k in ("R_K10", "B_K10")))),
     ("PTMC: the caveat (decl. sec. 5 row 2): the arms differ in refinement protocol, so the change is not isolated",
      "sec3_twod.tex",
      "The two arms also differ in refinement protocol, so the change between these readings is not isolated to the "
@@ -2080,16 +2096,18 @@ def self_test() -> int:
     for old_s, new_s in (("$T=128.5$", "$T=128.6$"), ("against 74.9 at the", "against 75.0 at the"),
                          ("130.7 at the maximum", "131.7 at the maximum"), ("of 200 paired replicas", "of 300 paired replicas"),
                          ("in the 50 retained modes", "in the 75 retained modes"),
-                         ("above the 95th percentile but not above the maximum.", "above the maximum."),
+                         ("This value is above the 95th percentile but not above the maximum.", "This value is above the maximum."),
                          ("with one shared refinement of both unfoldings", "with separate refinements of both unfoldings"),
-                         ("whose true muon is in the reported range, and with", "whose true muon is anywhere, and with"),
-                         ("$T=129.1$", "$T=129.2$"), ("against 76.9 and 97.8", "against 76.9 and 98.8"),
-                         ("76.9 and 97.8, above the maximum.", "76.9 and 97.8, below the maximum."),
-                         ("replicas and 75 modes)", "replicas and 50 modes)"),
+                         ("with this counting convention and", "with the production convention and"),
+                         ("$T=129.1$", "$T=129.2$"), ("its maximum is 97.8", "its maximum is 98.8"),
+                         ("Its 95th percentile is 76.9", "Its 95th percentile is 77.9"),
+                         ("so this value is above the maximum.", "so this value is below the maximum."),
+                         ("replicas and 75 modes, so", "replicas and 50 modes, so"),
                          ("from the same bootstrap draws, with the same numbers of replicas and retained modes",
                           "on the same replicas and modes"),
                          ("used \\fvval{c2c1-nrep} replicas", "used 200 replicas"),
-                         ("in the separate-refit protocol of the test above", "in the shared-refinement protocol of the test above"),
+                         ("and the separate-refit protocol of the test above", "and the shared-refinement protocol of the test above"),
+                         ("so its $T$ is not directly comparable", "so its $T$ is directly comparable"),
                          ("is not isolated to the counting convention.", "is isolated to the counting convention."),
                          ("The two arms also differ in refinement protocol", "The two arms share one refinement protocol")):
         t = text("sec3_twod.tex", base)
@@ -2147,6 +2165,7 @@ def self_test() -> int:
     plant_pt("another statement text", lambda d: ps(d)["statement"].__setitem__("text", "Under R, the paired test reads marginal at N = 200."))
     plant_pt("another scope", lambda d: ps(d)["statement"].__setitem__("scope", "the full 224-cell vector"))
     plant_pt("read 2 at rank 76", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("rank", 76))
+    plant_pt("R at the test above's N and rank", lambda d: rd(d, "R_K10").update({"n_replicas": 300, "rank": 75}))
     plant_pt("read 2 at 299 replicas", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("n_replicas", 299))
     plant_pt("the declaration's row 2 another pair", dr("| marginal or agree | formed, differ |", "| marginal or agree | formed, marginal |"))
     plant_pt("the declaration's scope", dr("Every statement concerns **statistical detectability in the retained rank-50 modes, at K = 10.**", "Every statement concerns the methods."))

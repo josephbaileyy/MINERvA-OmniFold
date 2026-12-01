@@ -65,3 +65,31 @@ of his reserved acts.
 - a two-family meaning read of the built PDF (Grok plus codex-school). Its facts file is the receipt, the
   declaration and this record. The reads and their dispositions are committed;
 - the director's merge.
+
+## Amendment 1 (2026-12-01): the passage in seven sentences
+
+**Recorded by** journal-editor, for the director, at rewrite-helper's request (the director's v2 PR request). This is v2
+text on main only. note/v1 (`dbf6dcb2`) is the Overleaf baseline and does not get it.
+
+**The text,** verbatim, replaces item 2's passage:
+
+> We also ran the paired test at ten iterations with this counting convention and with one shared refinement of both unfoldings. It gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes. This value is above the 95th percentile but not above the maximum. With the production convention and the separate-refit protocol of the test above, the paired test gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes. Its 95th percentile is 76.9 and its maximum is 97.8, so this value is above the maximum. The test above used \fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable with these values. The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.
+
+**What changes.**
+- Item 2's three sentences become seven. The numbers, the two readings, the rule, the scope and the caveat are
+  unchanged. Item 3's mapping still holds sentence by sentence.
+- "Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported
+  range" becomes "with this counting convention". Its antecedent is the sentence before, "If we count as signal those
+  of these events whose true muon is in the reported … range, …. This convention therefore does not account …".
+- The parenthesis "(the test above used 300 replicas and 75 modes)" becomes its own sentence, and it gains the clause
+  "so its $T$ is not directly comparable with these values". That clause states item 3's reason for the parenthesis,
+  that it stops a comparison of B's 129.1 with read 2's 382.8 at a different N and rank. **That clause is pending the
+  director's OK.** It stays in unless the director drops it.
+- Item 4's "does not say" list is unchanged.
+
+**Binding (item 5).** `PTMC_CLAIMS` has one row per sentence, seven rows in place of three. The old rows' record facts
+are split across rows 1–5 unchanged, and the caveat row is unchanged. Row 6 binds the new clause: read 2's rank is 75,
+its `n_replicas` is the printed `c2c1-nrep` (300), and neither arm is at (300, 75). The self-test gains two sentence
+plants (the moved 95th percentile and the "directly comparable" reversal) and one record plant (an arm at the test
+above's N and rank). The convention plant moves to "with this counting convention".
+
