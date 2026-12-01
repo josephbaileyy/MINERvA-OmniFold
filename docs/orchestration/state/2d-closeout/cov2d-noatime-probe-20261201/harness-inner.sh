@@ -14,6 +14,20 @@ chk() { if [ "$2" = 0 ]; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL 
 row() { awk -F'\t' -v n="$1" -v f="$2" -v p="$3" -v z="${5:-4MiB}" '$1==n && $2==f && $3==p && $5==z {print $7}' "$4"; }
 expect() { v=$(row "$1" "$2" "$3" /out/table.tsv "${5:-4MiB}"); [ "$v" = "$4" ]; chk "$1 $2 $3 ${5:-4MiB} = $4 (got ${v:-none})" $?; }
 mkdir -p /pscratch/sd/j/josephrb /global/cfs/cdirs/m3246/josephrb /out
+make_sac() {   # the two approved SAC files, as sparse stand-ins with their exact size, atime and mtime
+  python3 -c '
+import os, sys
+sys.path.insert(0, "/code")
+import noatime_probe as npb
+for n, (p, size, at, mt) in npb.SAC.items():
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.truncate(size)
+    os.utime(p, ns=(at, mt))
+'
+}
+make_sac
+SACDIR=/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final
 deploy() {   # as the driver's step 2, with cp in place of ssh cat; $1 = directory of code to install
   mkdir -m 700 $P $P/code $P/out $P/code/ibuchi $P/code/ibuchi/nd-unfolding
   for f in noatime_probe.py probe-node.sh cov2dprobe.sbatch ibucov_f_remote.py \
@@ -25,7 +39,7 @@ if [ "$MODE" = py36 ]; then
   export COV2D_PROBE_CONDA=/nonexistent/python
   deploy /code
   $PY -I -B $P/code/noatime_probe.py setup login > /out/setup.txt 2>&1; chk "py36 setup rc 0" $?
-  [ "$(grep -c '^SETUP' /out/setup.txt)" = 9 ]; chk "py36 setup made 9 files (8 + big.bin)" $?
+  [ "$(grep -c '^SETUP' /out/setup.txt)" = 11 ]; chk "py36 setup made 11 files (8 + 3 big)" $?
   bash $P/code/probe-node.sh login > /out/node-login.txt 2>&1; chk "py36 login node rc 0" $?
   $PY -I -B $P/code/noatime_probe.py sweep login > /out/sweep.txt 2>&1; chk "py36 sweep rc 0" $?
   $PY -I -B /code/noatime_probe.py classify /out > /out/classify.txt 2>&1; chk "py36 classify rc 0" $?
@@ -33,8 +47,13 @@ if [ "$MODE" = py36 ]; then
     expect login $fs plain-control DETECTED-ALL; expect login $fs own-open SAFE
     expect login $fs ibucov_f_remote.stage SAFE; expect login $fs eavail139_patch.read_noatime NOT-RUN
   done
-  expect login cfs ibucov_f_remote.stage SAFE 8MiB
+  expect login cfs ibucov_f_remote.stage SAFE 8MiB; expect login pscratch ibucov_f_remote.stage SAFE 8MiB
+  expect login pscratch eavail139_patch.read_noatime NOT-RUN 8MiB
+  expect login cfs plain-control-sac DETECTED-ALL 2483671697B; expect login cfs ibucov_f_remote.stage SAFE 2483649794B
+  grep -qx 'REPRO SAFE' /out/repro.txt; chk "py36 repro.txt says REPRO SAFE" $?
   $PY -I -B $P/code/noatime_probe.py cleanup > /out/cleanup.txt 2>&1; chk "py36 cleanup rc 0" $?
+  [ -e $SACDIR/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_0_1B.root ] && [ -e $SACDIR/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_1_1B.root ]
+  chk "py36 cleanup left both SAC files alone" $?
   [ ! -e $P ] && [ ! -e $CFSR ] && [ ! -e $NS ]; chk "py36 cleanup removed all three roots" $?
   echo "harness py36: $pass passed, $fail failed"; [ $fail = 0 ]; exit $?
 fi
@@ -55,11 +74,15 @@ $PY -I -B $P/code/noatime_probe.py setup login dtn compute > /out/setup-refused.
 [ $r = 9 ] && grep -q 'exists; setup never reuses' /out/setup-refused.txt; chk "setup refuses an existing probe root (rc $r)" $?
 rmdir $CFSR
 $PY -I -B $P/code/noatime_probe.py setup login dtn compute > /out/setup.txt 2>&1; chk "setup rc 0" $?
-[ "$(grep -c '^SETUP' /out/setup.txt)" = 25 ]; chk "setup made 25 files (24 + big.bin)" $?
-big=$(grep -P '^SETUP\tcfs\tlogin\tbig.bin\t' /out/setup.txt | cut -f8,10,11)
-[ "$big" = "$((8 << 20))	1792770770214610703	1792770770214610703" ]; chk "big.bin: 8 MiB here, mtime = atime = the CV's old atime ($big)" $?
+[ "$(grep -c '^SETUP' /out/setup.txt)" = 29 ]; chk "setup made 29 files (24 + 5 big)" $?
+big=$(grep -P '^SETUP\tcfs\tlogin\tbigr.bin\t' /out/setup.txt | cut -f8,10,11)
+[ "$big" = "$((8 << 20))	1792770770214610703	1792770770214610703" ]; chk "bigr.bin: 8 MiB here, mtime = atime = the CV's old atime ($big)" $?
+$PY -I -B $P/code/noatime_probe.py read-plain $SACDIR/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_0_1B.root > /out/sac1plain.txt 2>&1; r=$?
+[ $r = 9 ]; chk "read-plain refuses SAC file 1 (it is read only by remote.py) (rc $r)" $?
+$PY -I -B $P/code/noatime_probe.py read-own $SACDIR/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_1_1B.root > /out/sac2own.txt 2>&1; r=$?
+[ $r = 9 ]; chk "read-own refuses a SAC file (rc $r)" $?
 $PY -I -B $P/code/noatime_probe.py read-own /etc/hostname > /out/notprobe.txt 2>&1; r=$?
-[ $r = 9 ] && grep -q 'closed file list' /out/notprobe.txt; chk "read-own refuses a path off the closed list (rc $r)" $?
+[ $r = 9 ] && grep -q 'closed list' /out/notprobe.txt; chk "read-own refuses a path off the closed list (rc $r)" $?
 $PY -I -B $P/code/noatime_probe.py read-own $P/login/../login/own.bin > /out/dotdot.txt 2>&1; r=$?
 [ $r = 9 ]; chk "read-own refuses a non-canonical spelling of a probe path (rc $r)" $?
 
@@ -94,7 +117,11 @@ for fs in cfs pscratch; do
   grep -q "^IBUCHI-RC $fs compute ibuchi.bin 3$" /out/node-compute.txt; chk "read_noatime refuses the non-owner on $fs (rc 3)" $?
 done
 expect login cfs ibucov_f_remote.stage SAFE 8MiB
-[ "$(awk -F'\t' '$5=="8MiB"' /out/table.tsv | wc -l)" = 1 ]; chk "exactly one big-file row (login x CFS)" $?
+expect login pscratch ibucov_f_remote.stage SAFE 8MiB; expect login pscratch eavail139_patch.read_noatime SAFE 8MiB
+[ "$(awk -F'\t' '$5=="8MiB"' /out/table.tsv | wc -l)" = 3 ]; chk "three big-file rows on login (compute is the non-owner case)" $?
+expect login cfs plain-control-sac DETECTED-ALL 2483671697B
+expect login cfs ibucov_f_remote.stage SAFE 2483649794B
+grep -qx 'REPRO SAFE' /out/repro.txt; chk "repro.txt: REPRO SAFE (tmpfs honours O_NOATIME, and the control moved)" $?
 grep -q '^STEP-FAIL probe read-own' /out/node-compute.txt; chk "the non-owner's own-open is refused before any open" $?
 
 # case 5: evidence-gate negatives, each on a doctored copy of the receipts (the classifier must not say SAFE)
@@ -118,6 +145,29 @@ doctor "sweep rows missing" INVALID 'w = "\n".join(l for l in w.splitlines() if 
 doctor "a duplicated pre STAT row" INVALID 'import re; m = re.search(r"(?m)^STAT\tpre\tcfs\tlogin\town.bin\t.*$", t).group(0); t = t.replace(m, m + "\n" + m)'
 doctor "an own-read digest mismatch" INVALID 'import re; t = re.sub(r"(?m)^(READ\town\tcfs\tlogin\town.bin\tERRNO 0\t.*\t)[0-9a-f]{64}$", lambda m: m.group(1) + "0" * 64, t)'
 doctor "own.bin moved only in the sweep" UNSAFE 'import re; w = re.sub(r"(?m)^(STAT\tsweep\tcfs\tlogin\town.bin\t(?:[^\t]*\t){5})\d+$", lambda m: m.group(1) + "1796000000000000000", w)'
+cat > /dsac.py <<'DSACEOF'
+import sys
+t = open("/d/node-login.txt").read(); w = open("/d/sweep.txt").read(); s = open("/d/setup.txt").read()
+exec(sys.argv[1])
+open("/d/node-login.txt", "w").write(t); open("/d/sweep.txt", "w").write(w); open("/d/setup.txt", "w").write(s)
+DSACEOF
+doctor_sac() {   # name, expected sac1-row verdict (and repro state), python body editing t, w, s
+  rm -rf /d; cp -r /out /d; rm -f /d/table.tsv /d/repro.txt
+  python3 /dsac.py "$3"
+  $PY -I -B /code/noatime_probe.py classify /d > /dev/null 2>&1
+  v=$(awk -F'\t' '$1=="login" && $2=="cfs" && (($3=="ibucov_f_remote.stage" && $5=="2483649794B") || $3=="*" || $3=="sac") {print $7}' /d/table.tsv | head -1)
+  r=$(cat /d/repro.txt)
+  [ "$v" = "$2" ] && [ "$r" = "REPRO $2" ]; chk "repro gate: $1 -> $2 (got ${v:-none}, $r)" $?
+}
+doctor_sac "SAC file 1 moved in the sweep" UNSAFE 'import re; w = re.sub(r"(?m)^(STAT\tsweep\tcfs\tlogin\tsac1.bin\t(?:[^\t]*\t){5})\d+$", lambda m: m.group(1) + "1796000000000000000", w)'
+doctor_sac "SAC file 2 (the control) did not move" NOT-BINDING 'import re
+def k(m): return m.group(1) + "1787026451400980566"
+t = re.sub(r"(?m)^(STAT\tpost30\tcfs\tlogin\tsac2.bin\t(?:[^\t]*\t){5})\d+$", k, t)
+w = re.sub(r"(?m)^(STAT\tsweep\tcfs\tlogin\tsac2.bin\t(?:[^\t]*\t){5})\d+$", k, w)
+t = re.sub(r"(?m)^(READ\tplain\tcfs\tlogin\tsac2.bin\tERRNO 0\t\d+\t)\d+", k, t)'
+doctor_sac "SAC file 1 pre lstat is not the approved one" INVALID-FIXTURE 'import re; t = re.sub(r"(?m)^(STAT\tpre\tcfs\tlogin\tsac1.bin\t(?:[^\t]*\t){5})\d+$", lambda m: m.group(1) + "1790000000000000000", t)'
+doctor_sac "a set atime that did not hold (setup row)" INVALID-FIXTURE 'import re; s = re.sub(r"(?m)^(SETUP\tcfs\tlogin\tctrl.bin\t(?:[^\t]*\t){6})\d+$", lambda m: m.group(1) + "1796000000000000000", s)'
+doctor_sac "remote.py did not read SAC file 1 to EOF" INVALID 'import re; t = re.sub(r"(?m)^REFUSED: \S+BeamAngleX_0_1B.root sha256 .*$", "REFUSED: something else", t)'
 doctor "control moved only immediately" INCONCLUSIVE 'import re
 def keep(m): return m.group(1) + "1790812800000000000"
 t = re.sub(r"(?m)^(STAT\tpost30\tcfs\tlogin\tctrl.bin\t(?:[^\t]*\t){5})\d+$", keep, t)

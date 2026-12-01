@@ -152,3 +152,52 @@ The director's ruling (2026-12-01), quoted:
 >    re-stage revision, and the Python 3.9.25 on the DTN goes in the table header.
 > 5. Open the PR for the probe and this run's receipts now, with this ruling quoted in its README. It's evidence
 >    either way.
+
+## Rev 3 (the director's GO of 2026-12-01)
+
+Rev 3 answers run 1's CFS failure and the ruling's additions.
+
+**(a) Times set by path, after close.** Setup closes each file, sets its times by path, waits 20 s, and only then
+prints its SETUP rows from a fresh lstat. A pair whose setup row or reader `pre` lstat doesn't show the set atime is
+**INVALID-FIXTURE**: the fixture failed, and the reader isn't tested.
+
+**Large, aged files.** Each of these is 2 GiB, with atime = mtime = 2026-10-23T15:52:50.214610703Z (the CV's
+pre-incident atime):
+- `bigr.bin` on CFS login and on pscratch login and compute, read by remote.py's stage;
+- `bigi.bin` on pscratch login and compute, read by read_noatime.
+
+**(b) The approved sacrificial CFS files.** The director approved both on 2026-12-01. `select-sac.sh` (sha256
+159958e7…, login33 13:20:51Z, 177 candidates) chose them. They are archival P3F PET outputs, equal to, under and above
+no protected path, and named in no atime file. The probe never writes or cleans them:
+
+| | path (under `/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/`) | size | atime | mtime | read by |
+|---|---|---|---|---|---|
+| file 1 | `runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_0_1B.root` | 2483649794 | 1787026142579282557 (2026-08-18T04:09:02Z) | 1787026095455614908 | remote.py's stage, placeholder digest: it reads to EOF, then refuses |
+| file 2 | `runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_1_1B.root` | 2483671697 | 1787026451400980566 (2026-08-18T04:14:11Z) | 1787026401860719056 | plain O_RDONLY: the same-run control, read immediately before file 1 |
+
+**(c) The reproduction gate, in code.** classify writes `repro.txt`, and the driver writes `table.tsv` only when it
+says `REPRO UNSAFE` or `REPRO SAFE`:
+- **UNSAFE**: file 2 moved at every observation, and so did file 1. The incident is reproduced on login × CFS ×
+  remote.py.
+- **SAFE**: file 2 moved at every observation and file 1 didn't. login × CFS × remote.py is SAFE for the 2.3 GiB
+  band, and the incident needs another explanation.
+- **NOT-BINDING**: file 2 didn't move at every observation, so file 1 decides nothing.
+- **INVALID-FIXTURE**: a SAC lstat isn't the approved one, or setup's times didn't hold.
+- **INVALID**: remote.py didn't read file 1 to EOF.
+
+**The CV at the incident, for comparison.** This is the 11:34Z IBUCOV-F purge `stat.tsv` (sha256 7e3f93a6…), taken
+14 minutes before the stage:
+- kind file, size 2144008221, ino 6874571285;
+- mtime 1779094334000000000 (2026-05-18), atime 1792770770214610703 (2026-10-23).
+
+Its atime was older than 24 h, so relatime would update it on a plain read, the same condition as both SAC files.
+Not recorded anywhere: its owner uid, link count, mode, and the reader's euid at the open. remote.py's `stat` prints
+only kind, size, mtime, atime and ino. Its owner is presumably josephrb, since no EPERM was raised, but that is
+inferred, not recorded.
+
+**Tests.**
+- `harness.txt`: 64 checks plus 22 under py3.6, all PASS. They cover the SAC reads refused off their one path, the
+  same-run control DETECTED-ALL, `REPRO SAFE` on tmpfs, and five repro-gate negatives: file 1 moved → UNSAFE; control
+  unmoved → NOT-BINDING; SAC lstat changed → INVALID-FIXTURE; set atime not held → INVALID-FIXTURE; remote.py not
+  read to EOF → INVALID. They also show cleanup leaving the SAC files alone.
+- `e2e-stub-run.txt`: driver rc 0, `REPRO SAFE`, gates 1, both SAC stand-ins still present, nothing else left.
