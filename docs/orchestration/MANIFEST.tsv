@@ -1233,6 +1233,7 @@ docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/reads/codex2-r5/REP
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/reads/codex2-r5/REPRO-r5.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/reads/codex2-r6/DISPOSITIONS.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/seal/reads/codex2-r6/REPORT.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/tools/ci_steps.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/tune-support/AGY-READ-1.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/tune-support/LINE-TRACE.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/tune-support/mutants-m231-serial.log	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
