@@ -15,7 +15,9 @@ deploy). Standard library only. It touches no existing deploy, and writes only u
 4. The receipt carries the commit, the archive's sha256, the blob check, the driver's rc and its pass/STOP lines, and
    replay.json: each check's pass, each traced run's spline open, and the gated files each opened with their sha256.
 
-The last line is `PG-RESULT <json>` (schema covfix-pg-replay/1). Exit 0 on GO, 3 on STOP.
+The last line is `PG-RESULT <json>` (schema covfix-pg-replay/1). Exit 0 on GO, 3 on STOP. Before it, flushed
+`PG-MARK <stage> t=<s> utc=<time>` lines name each stage as it is reached (round 15: B3 run 9's session died with no
+line from the runner), so a dropped channel still shows how far the runner got.
 
 MEASURES: conditions 2 and 3 for slot 1 on a login node. CANNOT AUTHORIZE: generation, or the compute-node trace the
 bound binary must still show.
@@ -33,6 +35,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import time
 
 SCHEMA = "covfix-pg-replay/1"
 REPLAY_PARENT = "/pscratch/sd/j/josephrb/covfix-pg"
@@ -113,11 +116,51 @@ class Stop(Exception):
     pass
 
 
-def identity():
+T0 = time.monotonic()
+ISDIR_CAP_S = 60
+ISDIRS = (("/pscratch", "/pscratch"), ("/global/common", "/global/common"),
+          ("CVMFS products", "/cvmfs/larsoft.opensciencegrid.org/products"))
+
+
+def mark(stage, out=None):
+    """Round 15: one flushed line to the client naming the stage reached, with the seconds since the runner began
+    (monotonic) and the UTC time, so a channel that dies later still shows how far the runner got."""
+    out = out or sys.stdout
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    out.write(f"PG-MARK {stage} t={time.monotonic() - T0:.3f} utc={now}\n")
+    out.flush()
+
+
+def isdirs(paths, cap=ISDIR_CAP_S, argv=None):
+    """([bool] or None, the child's pid): os.path.isdir of each path, asked of a child process (round 15). None if the
+    child has not answered in cap s (a hung mount, e.g. CVMFS): it is then SIGKILLed and not waited for, since a child
+    stuck in an uninterruptible filesystem call cannot be reaped and waiting would hang the runner as the mount does."""
+    argv = argv or [sys.executable, "-I", "-S", "-B", "-c",
+                    "import json, os, sys; print(json.dumps([os.path.isdir(p) for p in sys.argv[1:]]))", *paths]
+    try:
+        child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return [False] * len(paths), None
+    try:
+        out, _ = child.communicate(timeout=cap)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        return None, child.pid
+    try:
+        got = json.loads(out)
+    except ValueError:
+        got = None
+    ok = type(got) is list and len(got) == len(paths)
+    return ([x is True for x in got] if ok else [False] * len(paths)), child.pid
+
+
+def identity(ask=isdirs):
     host = socket.gethostname()
-    checks = {"hostname login<NN>": bool(re.fullmatch(r"login\d{2}", host)),
-              "/pscratch": os.path.isdir("/pscratch"), "/global/common": os.path.isdir("/global/common"),
-              "CVMFS products": os.path.isdir("/cvmfs/larsoft.opensciencegrid.org/products")}
+    checks = {"hostname login<NN>": bool(re.fullmatch(r"login\d{2}", host))}
+    found, pid = ask([path for _, path in ISDIRS])
+    if found is None:
+        return {"host": host, "checks": checks, "pass": False, "timeout": ISDIR_CAP_S, "child_pid": pid}
+    checks.update((name, f) for (name, _), f in zip(ISDIRS, found))
     return {"host": host, "checks": checks, "pass": all(checks.values())}
 
 
@@ -426,7 +469,8 @@ def _run(argv, **k):
 
 
 def replay(parent=REPLAY_PARENT, archive_b64=None, archive_sha=None, blobs=None, commit=None, ident=identity,
-           run=_run, home=None, now=None):
+           run=_run, home=None, now=None, say=None):
+    say = say or mark
     archive_b64 = ARCHIVE_B64 if archive_b64 is None else archive_b64
     archive_sha = archive_sha or ARCHIVE_SHA256
     blobs = blobs if blobs is not None else json.loads(BLOBS_JSON)
@@ -434,7 +478,12 @@ def replay(parent=REPLAY_PARENT, archive_b64=None, archive_sha=None, blobs=None,
     stamp = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
     rec = {"schema": SCHEMA, "commit": commit, "archive_sha256_pin": archive_sha, "n_blobs": len(blobs), "stops": []}
     rec["identity"] = ident()
+    say("identity " + ("pass" if rec["identity"].get("pass") is True else "fail"))
     try:
+        if rec["identity"].get("timeout"):
+            raise Stop(f"identity: the isdir checks did not answer in {rec['identity']['timeout']} s (stage 2, a hung "
+                       f"mount); child pid {rec['identity'].get('child_pid')} was SIGKILLed and not reaped; nothing was "
+                       "written")
         if not rec["identity"]["pass"]:
             raise Stop("identity: not a Perlmutter login node; nothing was written")
         if not (commit and archive_sha and blobs and archive_b64):
@@ -443,6 +492,7 @@ def replay(parent=REPLAY_PARENT, archive_b64=None, archive_sha=None, blobs=None,
         rec["archive_sha256"] = hashlib.sha256(data).hexdigest()
         if rec["archive_sha256"] != archive_sha:
             raise Stop("the archive differs from its pin; nothing was written")
+        say("archive-sha ok")
         w = os.path.join(parent, f"replay-{stamp}")
         rec["replay_dir"] = w
         if os.path.lexists(w):
@@ -500,6 +550,7 @@ def replay(parent=REPLAY_PARENT, archive_b64=None, archive_sha=None, blobs=None,
 
 
 def main():
+    mark("stdin-read")           # python has read the whole of stdin before the first line runs
     rec = replay()
     print(f"verdict {rec['verdict']} stops {rec['stops']}")
     print("PG-RESULT " + json.dumps(rec, sort_keys=True))
