@@ -44,6 +44,6 @@ test_the_launcher_takes_run8_as_a_go_with_round_14s_words (test_pg_install.Round
 test_trace_check_writes_the_words_only_from_the_constants (test_pg_install.Round14Vocabulary.test_trace_check_writes_the_words_only_from_the_constants) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 33.175s
+Ran 44 tests in 32.938s
 
 OK

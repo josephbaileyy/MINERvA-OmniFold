@@ -712,3 +712,18 @@ the receipt's kept entry: 78523 records. Both create records are
   (~08:06Z) was wrong; 08:14:16Z is the chain's own line.
 - M9 and M91 are the same tune-support mutant (a duplicate already on main). Both stay as they are for this run, by
   the director's ruling; the duplicate is on the director's tidy-up list.
+- Y9: `install/pg-replay-g2111a.py` embeds X9 (embed_archive.py 7fd355f4affc0638449a3bf2dfd312a65817eb88). Only
+  COMMIT, ARCHIVE_SHA256 (5389228e), BLOBS_JSON and ARCHIVE_B64 change (an AST diff of the top-level names). The
+  decoded archive's 63 members match `git cat-file` at 7fd355f4. Runner sha256
+  5b510ef961be00eaae0ffe46a85c47052ad1b5ea926da8179e41f836155e193d; the launcher a2a33201 is not changed by Y9.
+  - BLOBS_JSON changes in 7 entries. Two are this round's (README-pg.md, pg_verify.py). Five are converters changed on
+    main by #1569 (v2's E_avail at 139.57 MeV; commits 2953727f and 1f4f8920): genie_to_xsec3d.py, gibuu_to_xsec3d.py,
+    gibuu_to_xsec_eavailW.py, nuwro_to_flat.C, nuwro_to_flat_5d.C. They are in the archive only because ARCHIVE_PATHS
+    packs all of 3d-unfolding/genie. A git grep at 7fd355f4 of pg_generate.sh, pg_lib.py, pg_replay.sh, pg_pins.json
+    and pg_verify.py for the converters' names, xsec3d, EAVAIL, 0.135 and 139 finds nothing (rc 1).
+  - The director's ruling (2026-12-01): accepted as is. The archive carries v2-converter bytes that are off PG's
+    generate and replay path; run 9's binding records this. Any later conversion of PG's sealed output pins its
+    converter version in that consumer's own binding.
+  - The y9 chain (y9chain.sh, sha256 3de28a57) ran 2026-12-01T16:11:26–16:45:00Z at nice 10, PG_MUTANT_JOBS=3 (the
+    log's first line). Gates: suites 452 passed, 2 skipped; probe OK (skipped=1); install OK. Then 146 of 146 killed;
+    0 invalid; 0 survived. shasum -c on its 19 files: all OK after the run.
