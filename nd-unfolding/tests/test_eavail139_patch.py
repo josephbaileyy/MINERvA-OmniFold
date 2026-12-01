@@ -876,6 +876,40 @@ class TestPatch(unittest.TestCase):
         self.assertRefused(r, r"\.eavail139-partial/\S+_wr\.npy is no longer the one file this copy wrote")
         self.assertFalse(out.exists())
 
+    def test_the_npz_receipts_digest_is_taken_from_the_writing_fd(self):
+        """The director's condition 1 on run-time pins: out_sha256 is never re-read from the path."""
+        out = self.tmp / "fdsha.npz"
+        code = ("import os, sys, json, builtins; sys.path[:0] = [sys.argv[1], sys.argv[2]]; import eavail139_patch as ep\n"
+                "if getattr(os, 'O_NOATIME', None) is None: ep.noatime_flags = lambda: os.O_RDONLY | os.O_NOFOLLOW\n"
+                "staged, seen = sys.argv[4] + '.eavail139-partial', []\n"
+                "ro, rb = os.open, builtins.open\n"
+                "def o(p, *a, **k):\n"
+                "    if os.fspath(p) == staged: seen.append('os.open')\n"
+                "    return ro(p, *a, **k)\n"
+                "def b(p, *a, **k):\n"
+                "    if isinstance(p, (str, bytes, os.PathLike)) and os.fspath(p) == staged: seen.append('open')\n"
+                "    return rb(p, *a, **k)\n"
+                "os.open, builtins.open = o, b\n"
+                "rc = ep.main(json.loads(sys.argv[3]))\n"
+                "print('SEEN ' + json.dumps(seen)); sys.exit(rc)")
+        argv = with_pins(["npz", "--dump", self.d1, "--omnifile", self.p["v1"], "--rows", "current", "--out", out,
+                          "--protected-list", self.pl], self.tmp)
+        r = run("-c", code, ND, ND.parent / "2d-unfolding", json.dumps(argv), out, ok=False)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        self.assertEqual(json.loads([x for x in r.stdout.splitlines() if x.startswith("SEEN ")][-1][5:]), ["os.open"])
+        rec = json.loads((self.tmp / "fdsha.npz.eavail139.json").read_text())
+        self.assertEqual(rec["out_sha256"], _sha(out))
+
+    def test_the_detector_loads_the_patched_npz_at_its_receipts_pin(self):
+        """The binding's flow: detector --npz-v2 is this job's own npz output, pinned at run time by its receipt."""
+        src = self.det_dir("det_rpin")
+        pins = self.tmp / "pins_rpin.json"
+        pins.write_text(json.dumps({str(self.p1): {"receipt": str(self.p1) + ".eavail139.json"}}))
+        r = self.patch(*self.detector_argv(src, self.tmp / "det_rpin_out"), "--pins", pins)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        rec = json.loads((self.tmp / "det_rpin_out" / "detector-dump.json.eavail139.json").read_text())
+        self.assertEqual(rec["pins"]["receipts"][str(self.p1)]["receipt"], str(self.p1) + ".eavail139.json")
+
     def test_check_mode_is_the_D5_preflight(self):
         self.assertEqual(self.patch("check", "--target-mev", "139.57", self.p1).returncode, 0)
         self.assertRefused(self.patch("check", "--target-mev", "139.57", self.p1, self.d1), "135.0 MeV")
@@ -1909,9 +1943,11 @@ class TestReadGuard(unittest.TestCase):
                                   "--protected-list", str(lst)])
             finally:
                 ep.write_receipt = real
-            self.assertEqual(rc, 3)
+            self.assertEqual(rc, 5)                                   # its own exit code (the director, read 4)
             self.assertIn("at, under or above the protected path", err.getvalue())
             self.assertIn("the staged outputs were left in place", err.getvalue())      # R4-1
+            self.assertIn(f"[LEFT-IN-PLACE] {t}/via/c.npz.eavail139-partial", err.getvalue())
+            self.assertIn("[COV2D] a possible condition-(b) event", err.getvalue())
             self.assertEqual(os.listdir(f"{t}/vault"), [])
 
     def test_a_new_output_that_grows_after_its_re_hash_reached_eof_refuses(self):
@@ -2676,6 +2712,57 @@ class TestReadGuard(unittest.TestCase):
                 rc = ep.main(argv + extra)
             self.assertEqual(rc, 3, argv)
             self.assertIn(msg, err.getvalue(), argv)
+
+    # ------------------------------------------------------------------ run-time pins (the director, read 4)
+    def npz_receipt(self, t, out, **over):
+        """A stand-in for this tool's npz receipt of ``out`` (its out_sha256 is what write_new took from the fd)."""
+        import eavail139_patch as ep
+        rec = dict(schema=ep.SCHEMA, mode="npz", out=str(out), out_sha256=_sha(out))
+        rec.update(over)
+        r = Path(t) / (Path(out).name + ".eavail139.json")
+        r.write_text(json.dumps(rec))
+        return r
+
+    def test_a_job_output_is_pinned_from_its_receipt_read_through_the_guard(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "p.npz"
+            np.savez(out, a=np.arange(3))
+            rec = self.npz_receipt(t, out)
+            pins = Path(t) / "pins.json"
+            pins.write_text(json.dumps({str(out): {"receipt": str(rec)}}))
+            n0 = len(ep.READS)
+            ep.load_pins(pins)
+            self.assertEqual(ep.PINS[ep._pin_key(out)], _sha(out))
+            self.assertEqual([(r["path"], r["opener"]) for r in ep.READS[n0:]],
+                             [(str(pins), "O_NOATIME fd"), (str(rec), "O_NOATIME fd")])
+            self.assertEqual(ep.load_npz(out)[1], _sha(out))
+            with open(out, "ab") as fh:                       # the reload's digest must equal the receipt's
+                fh.write(b"x")
+            with self.assertRaisesRegex(ep.PatchRefused, "is not its pin"):
+                ep.load_npz(out)
+
+    def test_a_receipt_pin_is_never_read_through_a_link_or_for_another_path(self):
+        import errno
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            out, other = Path(t) / "p.npz", Path(t) / "q.npz"
+            np.savez(out, a=np.arange(3))
+            np.savez(other, a=np.arange(4))
+            rec = self.npz_receipt(t, out)
+            ln = Path(t) / "link.json"
+            ln.symlink_to(rec)
+            pins = Path(t) / "pins.json"
+            pins.write_text(json.dumps({str(out): {"receipt": str(ln)}}))
+            with self.assertRaises(OSError) as cm:
+                ep.load_pins(pins)
+            self.assertEqual(cm.exception.errno, errno.ELOOP)
+            for body, msg in (({str(other): {"receipt": str(rec)}}, "not this tool's npz receipt"),
+                              ({str(out): {"receipt": str(self.npz_receipt(t, out, mode="copy"))}},
+                               "not this tool's npz receipt")):
+                pins.write_text(json.dumps(body))
+                with self.assertRaisesRegex(ep.PatchRefused, msg):
+                    ep.load_pins(pins)
 
 if __name__ == "__main__":
     unittest.main()

@@ -144,3 +144,30 @@ Fixes as made:
   or "AttributeError: module" in the output; with KILL_RULE "assert", an AssertionError. Anything else is INVALID
   and never counted. --self-test runs 12 cases and runs before every campaign. The not-mutated reasons are corrected.
 - Tests: 160 pass on macOS and 90 guard tests pass on Linux, with the real O_NOATIME.
+
+The director's second rulings (12-01, on the GO request), and what was done:
+1. KILL_RULE = "failure": the class to exclude is a BROKEN mutant, not a detection by another exception. Every kill's
+   exception type is recorded from the junit message, so it is never lost to a truncated tail. Converting tests to
+   explicit assertions is on the follow-up list. DONE: the runner's KILL_RULE, its docstring and its self-test.
+2. "Named target" = a failing case in the mutant's named test files: ACCEPTED. Per-mutant target cases are on the
+   follow-up list.
+3. Run-time pins for the job's own npz outputs: ACCEPTED, with three conditions. DONE:
+   - A --pins value may be {"receipt": path}.
+   - The receipt is read through read_text, the same O_NOATIME|O_NOFOLLOW guard as any input, with its lstat
+     bracket in READS.
+   - It must be this tool's npz receipt (schema, mode "npz") for exactly that path.
+   - Its out_sha256 is write_new's digest, taken from the writing fd. A test spies every open of the staged npz in a
+     real npz run and finds only the create; mutant P_OUT_SHA_BY_PATH re-reads it by path.
+   - The reload's digest, from the load fd, must equal the pin (load_npz).
+   - Tests: the pin through the guard; the reload after a change refuses; a receipt reached by a link (ELOOP), for
+     another path, or of another mode refuses; the detector loads the patched npz at its receipt's pin
+     (the binding's flow).
+   - Mutants: P_PIN_RECEIPT_PLAIN_READ, P_PIN_RECEIPT_OUT_UNCHECKED, P_PIN_RECEIPT_MODE_UNCHECKED, P_PINS_PATH_OFF.
+4. The R4-1 deviation (name, never unlink): ACCEPTED. It must be loud. DONE:
+   - a LeftUnderProtected refusal that exits with code 5;
+   - "[LEFT-IN-PLACE] <path>" printed for each staged output;
+   - "[COV2D] a possible condition-(b) event ... report this to cov2d and the director now". The binding's driver
+     routes exit 5 to both at once.
+   - Tested. Mutants: P_LEFT_RC_GENERIC, P_LEFT_UNNAMED, P_LEFT_NOT_ROUTED.
+Totals: 208 mutants, with no bad anchors, no new undefined names, and all compiling. Self-test: 12 cases pass. Tests:
+164 on macOS, 92 guard tests on Linux. read_noatime's call path is still ALL EQUAL to 9a502665.

@@ -14,8 +14,9 @@ junit record: a <failure>, not a collection or setup <error>), and nothing may s
   (run 8's P_COPY_ONE_LINKS called a removed helper and died by NameError, which was counted as a kill);
 - the output must name no NameError, UnboundLocalError, ImportError, ModuleNotFoundError, SyntaxError,
   IndentationError or "AttributeError: module" (a mutant that breaks before its guard runs tests nothing);
-- with KILL_RULE = "assert", the failing case must fail by AssertionError. With "failure", a failing case of any
-  other exception type also counts (that type is recorded either way).
+- KILL_RULE is "failure" (the director's ruling on read 4): a failing case of any exception type counts, outside the
+  broken-mutant class above; its type is recorded from the junit message for every kill. ("assert" would count only
+  AssertionError; converting tests to explicit assertions is on the follow-up list.)
 A mutant that fails these is INVALID: it is never counted as killed. --self-test checks these rules.
 
 It runs in a dedicated, clean, detached worktree WORK (never the development checkout):
@@ -64,7 +65,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-KILL_RULE = "assert"
+KILL_RULE = "failure"   # the director, read 4: exclude a BROKEN mutant, not a detection by another exception
 BROKEN = re.compile(r"\b(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b"
                     r"|AttributeError: module ")
 
@@ -409,8 +410,8 @@ MUTANTS = [
      '    if False:\n        raise PatchRefused(f"{path}: no --pins entry', [P]),
     ('P_PIN_AFTER_LOAD', PT, '    want = PINS.get(_pin_key(path))',
      '    buf.seek(0); np.load(buf, allow_pickle=True)\n    want = PINS.get(_pin_key(path))', [P]),
-    ('P_PINS_FORMAT_OFF', PT, '        if not (isinstance(k, str) and k.startswith("/") and isinstance(v, str) and len(v) == 64',
-     '        if False and (isinstance(k, str) and k.startswith("/") and isinstance(v, str) and len(v) == 64', [P]),
+    ('P_PINS_FORMAT_OFF', PT, '        if not _is_sha(v):\n            raise PatchRefused',
+     '        if False:\n            raise PatchRefused', [P]),
     ('P_PINS_NOT_REQUIRED', PT, '    n.add_argument("--pins", required=True,',
      '    n.add_argument("--pins", required=False,', [P]),
     ('P_VERIFY_FD_NO_CTIME', PT, '        n = 4 if renamed else 5                      # the full identity',
@@ -429,8 +430,8 @@ MUTANTS = [
      '        pass   # the reader', [P]),
     ('P_WRITE_NEW_FENCE_OFF', PT, '    fence_outputs(path)\n    fd = os.open(path, os.O_RDWR',
      '    fd = os.open(path, os.O_RDWR', [P]),
-    ('P_PUBLISH_FENCE_UNNAMED', PT, '            f"{e}; nothing was published; the staged outputs were left in place: "\n            f"{[str(staged) for staged, _, _, _ in pairs]}") from e',
-     '            f"{e}") from e', [P]),
+    ('P_PUBLISH_FENCE_UNNAMED', PT, '        raise LeftUnderProtected(f"{e}; nothing was published; the staged outputs were left in place: {left}",',
+     '        raise LeftUnderProtected(f"{e}",', [P]),
     ('P_REMOVE_NEW_ANY_INODE', PT, '    if (st.st_dev, st.st_ino) != tuple(base)[:2]:\n        return f"the staged name {path} now holds another file',
      '    if False:\n        return f"the staged name {path} now holds another file', [P]),
     ('P_REMOVE_NEW_SILENT', PT, '    except OSError as e:\n        return f"the staged {path} was left in place ({e})"\n    return ""',
@@ -439,6 +440,23 @@ MUTANTS = [
      '        _close_quietly(fd); os.unlink(path)\n        raise PatchRefused(f"{path}: its new fd could not be identified', [P]),
     ('P_TRAILING_SLASH_OK', PT, '                if k != "out_dir" and getattr(a, k).endswith("/"):',
      '                if False:', [P]),
+    # ---- run-time pins and the left-in-place exit (the director's rulings on read 4)
+    ('P_PINS_PATH_OFF', PT, '        if not (isinstance(k, str) and k.startswith("/")):\n            raise PatchRefused(f"--pins {path}: {k!r} is not an absolute path")',
+     '        if False:\n            raise PatchRefused(f"--pins {path}: {k!r} is not an absolute path")', [P]),
+    ('P_PIN_RECEIPT_PLAIN_READ', PT, '            rtext, rsha = read_text(v["receipt"])',
+     '            rtext, rsha = Path(v["receipt"]).read_text(), "0" * 64', [P]),
+    ('P_PIN_RECEIPT_OUT_UNCHECKED', PT, '                    and isinstance(rec.get("out"), str) and _pin_key(rec["out"]) == _pin_key(k)',
+     '                    and isinstance(rec.get("out"), str)', [P]),
+    ('P_PIN_RECEIPT_MODE_UNCHECKED', PT, '        if not (isinstance(rec, dict) and rec.get("schema") == SCHEMA and rec.get("mode") == "npz"',
+     '        if not (isinstance(rec, dict) and rec.get("schema") == SCHEMA', [P]),
+    ('P_OUT_SHA_BY_PATH', PT, '"out": str(out), "out_sha256": out_sha,',
+     '"out": str(out), "out_sha256": sha256_own(partial(out)),', [P]),
+    ('P_LEFT_RC_GENERIC', PT, '        report_atime()\n        return 5',
+     '        report_atime()\n        return 3', [P]),
+    ('P_LEFT_UNNAMED', PT, '        for x in e.left:\n            print(f"[LEFT-IN-PLACE] {x}", file=sys.stderr)',
+     '        for x in []:\n            print(f"[LEFT-IN-PLACE] {x}", file=sys.stderr)', [P]),
+    ('P_LEFT_NOT_ROUTED', PT, '        print("[COV2D] a possible condition-(b) event',
+     '        print("[NOTE] a possible event', [P]),
     ("S_DOCSTRING_REVERT", "3d-unfolding/genie/genie_to_xsec3d.py", "pi+-: +E-0.13957 (v2, EAVAIL139; v1 used 0.135);",
      "pi+-: +E-0.135;", [S]),
     ("S_READERS_NARROW", S, '    lit = re.compile(r"MC_eavail|collect_(signal|truth_denom)_nd\\(")',

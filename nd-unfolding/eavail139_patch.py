@@ -62,6 +62,16 @@ class PatchRefused(RuntimeError):
     """A refusal; nothing has been written."""
 
 
+class LeftUnderProtected(PatchRefused):
+    """publish's fence refused after outputs were staged: they were left in place, named, never unlinked (an unlink
+    there would be a write in cov2d's namespace). Its own exit code, 5: a possible condition-(b) event, reported to
+    cov2d and the director at once (the director, read 4, R4-1)."""
+
+    def __init__(self, msg, left):
+        super().__init__(msg)
+        self.left = list(left)
+
+
 class CNullRefused(PatchRefused):
     """A C-NULL miss: the candidate source does not reproduce the dump. Only this refusal moves to the next source."""
 
@@ -186,8 +196,16 @@ def _pin_key(path) -> str:
     return os.path.normpath(os.path.abspath(str(path)))
 
 
+def _is_sha(v) -> bool:
+    return isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)
+
+
 def load_pins(path) -> None:
-    """--pins: a JSON object {absolute path: sha256}, read through the guard, recorded in the receipt."""
+    """--pins: a JSON object {absolute path: pin}, read through the guard, recorded in the receipt. A pin is a sha256
+    (from a committed record), or {"receipt": absolute path} for an npz this job itself wrote (the director, read 4):
+    that receipt is read through the same O_NOATIME|O_NOFOLLOW guard as any input, must be this tool's npz receipt
+    for exactly that path, and its out_sha256 (taken by write_new from the writing fd, never re-read by path) is
+    the pin. The reload's own digest must then equal it (load_npz)."""
     text, digest = read_text(path)
     try:
         pins = json.loads(text)
@@ -195,12 +213,26 @@ def load_pins(path) -> None:
         raise PatchRefused(f"--pins {path}: not JSON ({e})") from None
     if not isinstance(pins, dict) or not pins:
         raise PatchRefused(f"--pins {path}: must be a non-empty JSON object of path -> sha256")
+    receipts = {}
     for k, v in pins.items():
-        if not (isinstance(k, str) and k.startswith("/") and isinstance(v, str) and len(v) == 64
-                and all(c in "0123456789abcdef" for c in v)):
-            raise PatchRefused(f"--pins {path}: {k!r}: {v!r} is not an absolute path and a lowercase sha256")
+        if not (isinstance(k, str) and k.startswith("/")):
+            raise PatchRefused(f"--pins {path}: {k!r} is not an absolute path")
+        if isinstance(v, dict) and set(v) == {"receipt"} and isinstance(v["receipt"], str) and v["receipt"].startswith("/"):
+            rtext, rsha = read_text(v["receipt"])
+            try:
+                rec = json.loads(rtext)
+            except ValueError as e:
+                raise PatchRefused(f"--pins {path}: {v['receipt']}: not JSON ({e})") from None
+            if not (isinstance(rec, dict) and rec.get("schema") == SCHEMA and rec.get("mode") == "npz"
+                    and isinstance(rec.get("out"), str) and _pin_key(rec["out"]) == _pin_key(k)
+                    and _is_sha(rec.get("out_sha256"))):
+                raise PatchRefused(f"--pins {path}: {v['receipt']} is not this tool's npz receipt for {k}")
+            receipts[k] = {"receipt": v["receipt"], "sha256": rsha}
+            v = rec["out_sha256"]
+        if not _is_sha(v):
+            raise PatchRefused(f"--pins {path}: {k!r}: {v!r} is not a lowercase sha256 or a receipt")
         PINS[_pin_key(k)] = v
-    PINS_FILE.update(path=str(path), sha256=digest)
+    PINS_FILE.update(path=str(path), sha256=digest, receipts=receipts)
 
 
 def load_npz(path):
@@ -845,9 +877,9 @@ def publish(pairs) -> None:
     try:
         fence_outputs(*[x for staged, final, _, _ in pairs for x in (staged, final)])
     except PatchRefused as e:      # nothing is removed: a staged name that now resolves under a protected path is
-        raise PatchRefused(        # not ours to unlink there; each is named for cov2d (read 4, R4-1)
-            f"{e}; nothing was published; the staged outputs were left in place: "
-            f"{[str(staged) for staged, _, _, _ in pairs]}") from e
+        left = [str(staged) for staged, _, _, _ in pairs]          # not ours to unlink there (read 4, R4-1)
+        raise LeftUnderProtected(f"{e}; nothing was published; the staged outputs were left in place: {left}",
+                                 left) from e
     refuse_existing(*[final for _, final, _, _ in pairs])
     for staged, _, ident, want in pairs:
         _check_output(staged, ident, want, after=False)
@@ -1350,6 +1382,14 @@ def main(argv=None) -> int:
             load_pins(a.pins)
         body = {"npz": patch_npz, "detector": patch_detector, "bank": patch_bank, "size": size,
                 "check": check, "copy": copy_one}[a.mode](a)
+    except LeftUnderProtected as e:
+        print(f"[REFUSED] {e}", file=sys.stderr)
+        for x in e.left:
+            print(f"[LEFT-IN-PLACE] {x}", file=sys.stderr)
+        print("[COV2D] a possible condition-(b) event: staged outputs may resolve under a protected path; report this "
+              "to cov2d and the director now (exit 5)", file=sys.stderr)
+        report_atime()
+        return 5
     except (PatchRefused, epm.EavailMassError) as e:
         print(f"[REFUSED] {e}", file=sys.stderr)
         report_atime()
