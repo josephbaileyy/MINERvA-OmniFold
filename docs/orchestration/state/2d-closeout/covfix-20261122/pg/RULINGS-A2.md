@@ -727,3 +727,102 @@ the receipt's kept entry: 78523 records. Both create records are
   - The y9 chain (y9chain.sh, sha256 3de28a57) ran 2026-12-01T16:11:26–16:45:00Z at nice 10, PG_MUTANT_JOBS=3 (the
     log's first line). Gates: suites 452 passed, 2 skipped; probe OK (skipped=1); install OK. Then 146 of 146 killed;
     0 invalid; 0 survived. shasum -c on its 19 files: all OK after the run.
+
+### Round 14, B3 run 9 (the director's binding and GO, 2026-12-01)
+
+**The binding**, quoted from the director's message:
+- Deploy: d0e485b95a466859c3a9fa9cceedaa7c6e104374 (#1597's merge).
+- Driver: install/b3-run9/run9-launch.sh, sha256 51d0fa81ec4fc4e0d9d74b78aa88f99d94ea2ee60ab8d1902ad7fd475b91b985, added at
+  536e9223dd2396313c9fd8c4cdf2754b0f15f22d. Its diff from run8-launch.sh is the 6 lines listed, nothing else.
+- Dry run: run9-dry.out, sha256 196bf637d75a1ddb230e11113dac46bee75a5ade8705fea766ff23a47428651d, rc 0.
+- Code: runner pg-replay-g2111a.py 5b510ef961be00eaae0ffe46a85c47052ad1b5ea926da8179e41f836155e193d, launcher
+  pg-node-launch.py a2a332018843a9824230d7b5f575f5f814b3b62e3d98944919c7df56f1b3e41d, embed
+  7fd355f4affc0638449a3bf2dfd312a65817eb88.
+- Read set: run 8's. cov2d checked it on 12-01 against main a482e902, production-config blob 44e92534 (36 protected
+  paths) and every atime file on main. It is equal to, under and above no protected path except the metadata-only
+  stat of /pscratch, and it names no /global/cfs path.
+- Writes: only the new /pscratch/sd/j/josephrb/covfix-pg/replay-<utc>/ (must not exist beforehand) and the local
+  install/pg-replay-g2111a.py.out.
+- Converter ruling: the archive at 7fd355f4 carries the v2 E_avail-139 converter bytes (genie_to_xsec3d.py,
+  gibuu_to_xsec3d.py, gibuu_to_xsec_eavailW.py, nuwro_to_flat.C, nuwro_to_flat_5d.C), off PG's generate and replay
+  path. Any later conversion of PG's sealed output pins its converter version in that consumer's own binding.
+- GO conditions: steps 1–7 in order; cov2d's ack fresh, immediately before the launch, citing guard rev 5 9989b902
+  (any other sha or a refusal: STOP, no retry loop); one launch, gated by the driver's NEED_S (9000 s); any rc other
+  than 0 or a NOT LAUNCHING means no relaunch and no edit; afterwards push the driver, dry run, launch output and
+  receipt, quote the binding here, regenerate MANIFEST, run CI, open the PR.
+
+**The run.**
+- Cert check by command at 17:37:09Z (valid 2026-12-01T07:58:00 to 2026-12-02T07:59:19); the driver's sha re-checked;
+  HEAD 0a1a998f, clean, no receipt present.
+- ACK-COV2D-B3R9-20261201T173749Z: guard rev 5 sha256 9989b902…, `GUARD CLEAR`, rc=0, on login02 at 17:37:49Z.
+- One launch, 2026-12-01T17:38:07Z to 20:38:48Z. Driver rc 4. Its outcome line: `pg-replay-g2111a.py rc=255; receipt
+  INVALID (0 result lines, or not last); 856eb6c1…  pg-replay-g2111a.py.out`, then `launcher rc=4`.
+- The receipt (`install/pg-replay-g2111a.py.out`, sha256
+  856eb6c1bf1daa9d96949f4229d8c8555880b48a37c6d93826010b448fd64a1e) holds the ssh command, the login banner, `Login
+  connection to host x3114c0s17b0n0:`, then `Read from remote host saul.nersc.gov: Operation timed out` and
+  `client_loop: send disconnect: Broken pipe`. It has no PG-RESULT line, so there is no verdict.
+- `run9-launch.out` sha256 f2b2a15e993b7e054b70f9624ffc646164b27033a6b5def396430d2373c49a76. Both were committed
+  (5ecc9fbe) before they were read. END went to cov2d.
+- Local evidence (`pmset -g log`): the laptop entered "Clamshell Sleep" at 18:22:00Z, 44 min into the session, and
+  returned to full wake at 18:38:16Z. The client found the connection dead at 20:38:48Z. The runner writes nothing until
+  its last line, so the channel was idle throughout; the launcher's ssh has ConnectTimeout=30 and no
+  ServerAliveInterval. Why the session was still open at 18:22Z (run 8 took 8m43s) is not known from the laptop.
+- Not known: the state of the run's replay dir on /pscratch (replay.json, deleted.json, whether the public-seed files
+  were deleted), and whether a remote process outlived the session. No NERSC contact has been made to find out; that
+  waits for the director's ruling.
+- **The director's rulings on run 9 (2026-12-01).**
+  - (c) Run 9 is a launch with NO VERDICT, not a STOP of the code. The pmset lines are the record: "Clamshell Sleep" at
+    18:22:00Z, the full wake at 18:38:16Z, and the dead channel noticed at 20:38:48Z.
+  - (a) GO to draft a read-only fetch, `b3-run9-state.sh`, modelled on b3-run8-deleted.sh. Its sha goes to the
+    director, then a fresh cov2d ack, before any connect. It lists the one replay dir matching replay-20261201T1738*Z
+    (refusing zero or several), prints replay.json and deleted.json if present, stats the public-seed event files the
+    trap deletes, and runs `ps -u josephrb -o pid,etime,args` on the session's node (x3114c0s17b0n0). If the connect
+    lands elsewhere it prints both hostnames and "same-node ps NOT checked", with no hop between nodes. No kill, delete
+    or write. A live run-9 process is a STOP, and any kill needs its own GO. The output is committed before it is read.
+  - (b) For run 10, and neither is a relaunch GO: (1) the driver runs under `caffeinate -dims` and refuses to start
+    unless `pmset -g batt` shows AC power (caffeinate does not stop clamshell sleep without an external display);
+    (2) ServerAliveInterval=60 and ServerAliveCountMax=10 in the launcher's SSH_OPTS, as a reviewed round with tests.
+    That round states what the remote side does when the channel drops (sshd's SIGHUP, the trap, replay.json). If the
+    fetch shows a half-run replay with no record, it proposes that the remote write its result file before the final line.
+- **The state fetch (ruling (a)).** `install/b3-diag/b3-run9-state.sh`, sha256 7fe0be2269b82f45700a28cd52afa1600be36db66527f209e095b65801edf270
+  (5e37f541), approved by the director. It ran once under ACK-COV2D-B3R9STATE-20261201T211017Z (guard rev 5 9989b902,
+  GUARD CLEAR), on AC power under `caffeinate -dims`, 2026-12-01T21:10:30Z to 21:10:34Z, rc 1. Its output
+  `b3-diag/b3-run9-state.out` (sha256 7cd045c634c2687b6307ad86c530f5cc790364354cc9f3321e08e1aaaf885c94, 2cca31f0) was committed
+  before it was read. It landed on login38 (x3116c0s17b0n0) and refused at its first gate: `== matches []`, `refusing: 0
+  dirs match replay-20261201T1738*Z`. No file was read and ps did not run, so the replay dir's state and the remote
+  liveness are still NOT known. The node line reads `same-node ps NOT checked`.
+  - Correction: commit 2cca31f0's message says "(21:11:31-21:11:39Z, rc 0)". That text was typed before the output was
+    read, and it is wrong. The wrapper's own lines are `start 2026-12-01T21:10:30Z`, `fetch rc=1` and `end
+    2026-12-01T21:10:34Z`. The output file is unaffected.
+  - What an empty listing points to. The runner (pg-replay-g2111a.py, 5b510ef9) does these steps before its mkdir,
+    in this order:
+    (0) `python3.11 -I -S -B -` reads the whole runner, ARCHIVE_B64 included, from ssh's stdin before any line runs.
+    (1) replay() takes the stamp (`replay-%Y%m%dT%H%M%SZ`, UTC now) as its first act.
+    (2) identity(): the hostname is login<NN>, and os.path.isdir of /pscratch, /global/common and
+        /cvmfs/larsoft.opensciencegrid.org/products.
+    (3) The embedded commit, sha, blobs and archive are present; base64-decode ARCHIVE_B64; its sha256 equals
+        ARCHIVE_SHA256.
+    (4) The replay dir must not exist; makedirs(REPLAY_PARENT) and mkdir(replay-<stamp>).
+    A Stop at (2) or (3) writes nothing and prints a PG-RESULT line, which run 9's client did not receive. So "no
+    run-9 dir" means the runner stalled in (0), or before the end of (3). Or it means the stamp falls outside 17:38,
+    which can happen only if (0) took more than about a minute.
+  - The second fetch (ruling (a2)): `install/b3-diag/b3-run9-state2.sh`, the first with the director's three changes.
+    ps runs first and unconditionally. Every replay-* name is printed with its lstat mtime. The reads happen only if
+    exactly one replay-* dir has an mtime in [17:38:07Z, 20:38:48Z]. There is no hop between nodes. If it lands off
+    x3114c0s17b0n0, the same-node ps stays NOT checked, and liveness is bounded by WALL_CAP_S 7200 (pg_replay.sh
+    under `timeout`) and the client's disconnect at 20:38:48Z.
+  - The second fetch ran once under ACK-COV2D-B3R9STATE2-20261201T211902Z (guard rev 5 9989b902, GUARD CLEAR), approved
+    at sha256 031823d9e5ec3dc2ff7a1b80bfbd5a021e9db4ecbdcc8ff1992528f788396784 (e54b9e8c), with caffeinate on AC power. The
+    wrapper's lines: `start 2026-12-01T21:19:13Z`, `fetch rc=1`, `end 2026-12-01T21:19:16Z`. Its output
+    `b3-diag/b3-run9-state2.out` (sha256 339ed9b0328f0fd600893089ababc11e7205e76e6a4f462642a5e9305d68f476, fb0e9e01) was
+    committed before it was read.
+    - It ran on login12 (x3114c0s5b0n0). ps found only the fetch's own session; `== ps verdict no run-9 process alive`.
+      Same-node ps was NOT checked, because run 9 was on x3114c0s17b0n0.
+    - The replay-* dirs under covfix-pg are runs 1–8's six, the newest replay-20261201T011944Z (mtime 01:19:45Z). None
+      is in the window: `refusing: 0 replay-* dirs have an mtime in the window; nothing read`.
+    - So run 9's runner never reached its mkdir. It stalled in stage (0), or in (1)–(3), before writing anything; no
+      replay dir, deploy or public-seed file was ever created. A Stop in (2) or (3) would have printed a PG-RESULT
+      before the 18:22Z sleep. The likeliest stall is therefore the stdin read in (0), or an isdir that hung in (2). The
+      laptop cannot tell these apart.
+    - Liveness is bounded by the client's disconnect at 20:38:48Z. pg_replay.sh never started, so WALL_CAP_S did not
+      apply.
