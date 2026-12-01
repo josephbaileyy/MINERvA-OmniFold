@@ -2520,6 +2520,10 @@ pre-removal `main`:
 The exact list is [`../POST_PUBLICATION_REORG_A4_PATHS.txt`](../POST_PUBLICATION_REORG_A4_PATHS.txt).
 - Gate record: [`../POST_PUBLICATION_REORG_PLAN.md`](../POST_PUBLICATION_REORG_PLAN.md), *Family A4, 2026-12-01*.
 - A4d (`final_design/results/{predecessor_posthoc,step2int}`) stays, "not now".
+- Two dated receipts carry role-keyed producer pins on A4b files. They are ungated and their bytes are kept:
+  - `state/RECEIPT-20260824-oi126-c-permutation-ensemble.json` (`producer_sha256` `823efe1e…`);
+  - `state/RECEIPT-20260824-oi126-c-permutation-ensemble-5member.json` (per-member `producer_sha256` `6546e599…`).
+  To check them: `git show evidence/lane-a4-2026-12-01-6717315f:docs/orchestration/state/producers-oi126-r5/<c_perm_ensemble.PRE-5MEMBER.py | c_perm_ensemble.py> | shasum -a 256`.
 - Recover a file with `git show evidence/lane-a4-2026-12-01-6717315f:<old-path>`. Fetch the tags first, as described above.
 
 ## Regenerate
