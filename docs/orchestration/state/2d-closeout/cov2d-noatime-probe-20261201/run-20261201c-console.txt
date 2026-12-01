@@ -1,0 +1,17 @@
+local gates passed; cert 40632 s; utc 2026-12-01T20:42:06Z
+== step 1-guard utc 2026-12-01T20:42:06Z
+== step 2-deploy utc 2026-12-01T20:42:09Z
+== step 3-setup utc 2026-12-01T20:42:50Z
+== step 4-login utc 2026-12-01T20:44:08Z
+== step 5-dtn utc 2026-12-01T20:45:01Z
+== step 6-submit utc 2026-12-01T20:45:41Z
+jobid 62376745
+== step 7-wait utc 2026-12-01T20:45:48Z
+job 62376745 final: 20:47:53 rc=0 62376745|cov2dprobe|COMPLETED|0:0|112 (ok=1)
+== step 8-fetch utc 2026-12-01T20:47:53Z
+== step 9-sweep utc 2026-12-01T20:47:58Z
+== step 10-guard utc 2026-12-01T20:48:01Z
+== step 11-cleanup utc 2026-12-01T20:48:05Z
+job ok 1; guard-post rc 0; cleanup rc 0; classify rc 0; REPRO dtn SAFE REPRO compute SAFE; gates 1; utc-end 2026-12-01T20:48:09Z
+NOATIME-PROBE OK out=/Users/josephbailey/local-research/wt-noatime4/docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201c
+driver rc=0

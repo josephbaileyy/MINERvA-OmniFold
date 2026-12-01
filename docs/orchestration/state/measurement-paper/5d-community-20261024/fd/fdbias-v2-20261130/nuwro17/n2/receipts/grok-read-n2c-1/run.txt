@@ -1,0 +1,5 @@
+grok grok 1.0.92 (b06756fd6256) [stable]
+flags: --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents --disallowed-tools Write,search_replace,image_gen,image_edit,image_to_video,reference_to_video,scheduler_create -p <prompt.txt>, stdin </dev/null
+cwd: a fresh directory holding only copies: git archive of n2/ at commit 44490e03a0f7e4c1b23cfc1378174f0dd3cf4398, and director-rulings.txt (the rulings quoted)
+rc 0; stderr lines: 0; 'sandbox could not be applied' present: 0
+verdict: READY (no defect)

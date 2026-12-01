@@ -1,7 +1,7 @@
-9b6ade86535863c16ce1131a09bf419d26b19aa065ffb4bea339bcfaeab45310  noatime_probe.py
-b87866c22863ff9c30b66d8dd5b7fb16739ae6d3a7bdd50d4460ec3797a539fe  probe-node.sh
+13fc4029204066b237a91aa2ba17af359bef45d27f82d128a34f276daa94e7ad  noatime_probe.py
+406a5bbb4d5a3e5ae9f0dcd3fe141beaa36ed3dcfcccd63369d08b26572bd126  probe-node.sh
 c44d3a38ab9b0b2d60ff68800ffa114440d11f58d2203f3e0027f2b61bbd439c  cov2dprobe.sbatch
-38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729  ibucov_f_remote.py
+697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892  ibucov_f_remote.py
 f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85  ibuchi/nd-unfolding/eavail_pion_mass.py
 9a502665ed7ae4daaf9fc7d7112b0c3cebefeda2d18d91c5829082f2085daf06  ibuchi/nd-unfolding/eavail139_patch.py
 == full (python:3.11-slim + numpy)
@@ -13,8 +13,9 @@ PASS setup refuses an existing probe root (rc 9)
 PASS setup rc 0
 PASS setup made 29 files (24 + 5 big)
 PASS bigr.bin: 8 MiB here, mtime = atime = the CV's old atime (8388608	1792770770214610703	1792770770214610703)
-PASS read-plain refuses SAC file 1 (it is read only by remote.py) (rc 9)
+PASS read-plain refuses a remote SAC file (it is read only by remote.py) (rc 9)
 PASS read-own refuses a SAC file (rc 9)
+PASS read-plain refuses rev 3's spent SAC file (rc 9)
 PASS read-own refuses a path off the closed list (rc 9)
 PASS read-own refuses a non-canonical spelling of a probe path (rc 9)
 PASS login node rc 0
@@ -48,9 +49,12 @@ PASS login cfs ibucov_f_remote.stage 8MiB = SAFE (got SAFE)
 PASS login pscratch ibucov_f_remote.stage 8MiB = SAFE (got SAFE)
 PASS login pscratch eavail139_patch.read_noatime 8MiB = SAFE (got SAFE)
 PASS three big-file rows on login (compute is the non-owner case)
-PASS login cfs plain-control-sac 2483671697B = DETECTED-ALL (got DETECTED-ALL)
-PASS login cfs ibucov_f_remote.stage 2483649794B = SAFE (got SAFE)
-PASS repro.txt: REPRO SAFE (tmpfs honours O_NOATIME, and the control moved)
+PASS no SAC row on login (login x CFS is banned)
+PASS dtn cfs plain-control-sac 2483656348B = DETECTED-ALL (got DETECTED-ALL)
+PASS dtn cfs ibucov_f_remote.stage 2483679629B = UNSAFE (got UNSAFE)
+PASS both dtn SAC rows record the node class, host and CFS mount type (2)
+PASS repro.txt: REPRO dtn UNSAFE (the dtn case runs remote.py without O_NOATIME)
+PASS repro.txt: REPRO compute MISSING (the non-owner node is INVALID)
 PASS the non-owner's own-open is refused before any open
 PASS gate: no post30 section -> INVALID (got INVALID)
 PASS gate: no END marker -> INVALID (got INVALID)
@@ -60,20 +64,20 @@ PASS gate: sweep rows missing -> INVALID (got INVALID)
 PASS gate: a duplicated pre STAT row -> INVALID (got INVALID)
 PASS gate: an own-read digest mismatch -> INVALID (got INVALID)
 PASS gate: own.bin moved only in the sweep -> UNSAFE (got UNSAFE)
-PASS repro gate: SAC file 1 moved in the sweep -> UNSAFE (got UNSAFE, REPRO UNSAFE)
-PASS repro gate: SAC file 2 (the control) did not move -> NOT-BINDING (got NOT-BINDING, REPRO NOT-BINDING)
-PASS repro gate: SAC file 1 pre lstat is not the approved one -> INVALID-FIXTURE (got INVALID-FIXTURE, REPRO INVALID-FIXTURE)
-PASS repro gate: a created file's set atime did not hold: the SAC verdict still stands (ii) -> SAFE (got SAFE, REPRO SAFE)
+PASS repro gate: the remote SAC file did not move -> SAFE (got SAFE, REPRO dtn SAFE)
+PASS repro gate: the SAC control did not move -> NOT-BINDING (got NOT-BINDING, REPRO dtn NOT-BINDING)
+PASS repro gate: the remote SAC pre lstat is not the approved one -> INVALID-FIXTURE (got INVALID-FIXTURE, REPRO dtn INVALID-FIXTURE)
+PASS repro gate: a created file's set atime did not hold: the SAC verdict still stands (ii) -> UNSAFE (got UNSAFE, REPRO dtn UNSAFE)
 PASS (ii) ... while the created-file pair itself is INVALID-FIXTURE (got INVALID-FIXTURE)
 PASS (i) whole-second storage shown by the control: the big files pass the fixture (got SAFE, control says whole-second: 1)
 PASS (i) truncated big-file atimes with a nanosecond control stay INVALID-FIXTURE (got INVALID-FIXTURE)
-PASS repro gate: remote.py did not read SAC file 1 to EOF -> INVALID (got INVALID, REPRO INVALID)
+PASS repro gate: remote.py did not read the remote SAC file to EOF -> INVALID (got INVALID, REPRO dtn INVALID)
 PASS gate: control moved only immediately -> INCONCLUSIVE (got INCONCLUSIVE)
 PASS read-own refuses a probe path that is a symlink (rc 9)
 PASS cleanup follows no symlink: the victim and the symlink target survive, both reported (rc 9)
 PASS cleanup still removed the CFS root and the namespace
 PASS a second cleanup empties the pscratch root (rc 0)
-harness full: 67 passed, 0 failed
+harness full: 71 passed, 0 failed
 == py36 (python:3.6-slim)
 Python 3.6.15
 PASS py36 setup rc 0
@@ -92,11 +96,10 @@ PASS login pscratch eavail139_patch.read_noatime 4MiB = NOT-RUN (got NOT-RUN)
 PASS login cfs ibucov_f_remote.stage 8MiB = SAFE (got SAFE)
 PASS login pscratch ibucov_f_remote.stage 8MiB = SAFE (got SAFE)
 PASS login pscratch eavail139_patch.read_noatime 8MiB = NOT-RUN (got NOT-RUN)
-PASS login cfs plain-control-sac 2483671697B = DETECTED-ALL (got DETECTED-ALL)
-PASS login cfs ibucov_f_remote.stage 2483649794B = SAFE (got SAFE)
-PASS py36 repro.txt says REPRO SAFE
+PASS py36: no SAC row on login (login x CFS is banned)
+PASS py36 repro.txt: both nodes MISSING (not run)
 PASS py36 cleanup rc 0
-PASS py36 cleanup left both SAC files alone
+PASS py36 cleanup left all four SAC files alone
 PASS py36 cleanup removed all three roots
-harness py36: 22 passed, 0 failed
+harness py36: 21 passed, 0 failed
 harness: full rc 0, py36 rc 0

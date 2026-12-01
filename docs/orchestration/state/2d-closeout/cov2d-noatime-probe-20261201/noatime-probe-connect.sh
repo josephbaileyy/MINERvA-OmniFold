@@ -2,12 +2,13 @@
 # cov2d O_NOATIME probe: the local driver (director's GO 2026-12-01). Usage:
 #   noatime-probe-connect.sh <new-out-dir> <code-dir>
 # <code-dir> holds the six files below at their pinned sha256 (the four probe files from this directory, remote.py
-# from IBUCOV-F M ac6d6257, eavail139_patch.py and eavail_pion_mass.py from ibu-chi's commit eadd05eb).
+# from tier3-design's commit 877e85ac (697e3099: rev 4, the DTN-namespace fix; its source side is byte-identical to
+# 38eb4099's), eavail139_patch.py and eavail_pion_mass.py from ibu-chi's commit eadd05eb).
 # Steps, each one ssh session, stopping at the first failure:
 #   1 guard (cov2d_condb_guard.sh rev 5, from origin/main, pinned) must print GUARD CLEAR
 #   2 deploy: the three probe roots must not exist; mkdir; copy the six files (noclobber); re-hash them remotely
 #   3 setup on the login node (every probe file, CFS and pscratch, is created from the login node; times set by
-#     path after close, then a 20 s wait; the two SAC files are only lstat'ed and read, never written)
+#     path after close, then a 20 s wait; the four SAC files are only lstat'ed and read, never written)
 #   4 the login probe; 5 the DTN probe (dtn01); 6 sbatch the compute probe (job cov2dprobe, options on the command
 #     line so no SBATCH_* variable can override them)
 #   7 wait for that exact job to be terminal (sacct, one session, 40 min wall-clock); on timeout scancel it and
@@ -15,7 +16,8 @@
 #   8 fetch its transcript; 9 the login sweep; 10 guard again; 11 cleanup (from the login node)
 # A failure after setup and before the job runs still runs cleanup. The classification is written to table.tsv
 # only when every gate passed (job COMPLETED 0:0, all steps, both guards CLEAR, cleanup left nothing, and the
-# reproduction gate: SAC file 2 moved, so SAC file 1's verdict is UNSAFE or SAFE); otherwise
+# per-node gate: on dtn and on compute the SAC control moved, so that node's remote-SAC verdict is UNSAFE or SAFE);
+# otherwise
 # it goes to table-NOT-BINDING.tsv. Exit 0 only in the first case.
 set -u
 set -o pipefail
@@ -32,10 +34,10 @@ GUARD_SHA=9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab
 FILES="noatime_probe.py probe-node.sh cov2dprobe.sbatch ibucov_f_remote.py ibuchi/nd-unfolding/eavail139_patch.py ibuchi/nd-unfolding/eavail_pion_mass.py"
 pin() {
   case "$1" in
-    noatime_probe.py) echo 9303941e2ca2f019870283a4e576597f1217608c86ff3dba93e9756834fa1158 ;;
-    probe-node.sh) echo b87866c22863ff9c30b66d8dd5b7fb16739ae6d3a7bdd50d4460ec3797a539fe ;;
+    noatime_probe.py) echo 13fc4029204066b237a91aa2ba17af359bef45d27f82d128a34f276daa94e7ad ;;
+    probe-node.sh) echo 406a5bbb4d5a3e5ae9f0dcd3fe141beaa36ed3dcfcccd63369d08b26572bd126 ;;
     cov2dprobe.sbatch) echo c44d3a38ab9b0b2d60ff68800ffa114440d11f58d2203f3e0027f2b61bbd439c ;;
-    ibucov_f_remote.py) echo 38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729 ;;
+    ibucov_f_remote.py) echo 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892 ;;
     ibuchi/nd-unfolding/eavail139_patch.py) echo 9a502665ed7ae4daaf9fc7d7112b0c3cebefeda2d18d91c5829082f2085daf06 ;;
     ibuchi/nd-unfolding/eavail_pion_mass.py) echo f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85 ;;
   esac
@@ -134,13 +136,17 @@ SETUP_DONE=0
 python3 -I -B "$CODE/noatime_probe.py" classify "$OUT" > "$OUT/classify.txt" 2>&1; krc=$?
 GATES=0
 REPRO=$(cat "$OUT/repro.txt" 2>/dev/null)
-# the reproduction gate (director 2026-12-01): the table binds only if SAC file 2 (the same-run control) moved at
-# every observation, so that file 1's verdict is UNSAFE (reproduced) or SAFE (not reproduced, controlled)
-case "$REPRO" in "REPRO UNSAFE"|"REPRO SAFE") ROK=1 ;; *) ROK=0 ;; esac
+# the per-node gate (director 2026-12-01): the table binds only if, on dtn and on compute, the SAC control moved at
+# every observation, so that node's remote-SAC verdict is UNSAFE or SAFE
+ROK=1
+for lab in dtn compute; do
+  case "$(grep "^REPRO $lab " "$OUT/repro.txt" 2>/dev/null)" in "REPRO $lab UNSAFE"|"REPRO $lab SAFE") ;; *) ROK=0 ;; esac
+done
+[ "$(wc -l < "$OUT/repro.txt" 2>/dev/null | tr -d ' ')" = 2 ] || ROK=0
 [ $JOB_OK = 1 ] && [ $grc -eq 0 ] && grep -qx 'GUARD CLEAR' "$OUT/guard-post.txt" && [ $crc -eq 0 ] && [ $krc -eq 0 ] \
   && [ $ROK = 1 ] && GATES=1
 [ $GATES = 1 ] || { [ -f "$OUT/table.tsv" ] && mv "$OUT/table.tsv" "$OUT/table-NOT-BINDING.tsv"; }
-log "job ok $JOB_OK; guard-post rc $grc; cleanup rc $crc; classify rc $krc; ${REPRO:-REPRO none}; gates $GATES; utc-end $(date -u +%FT%TZ)"
+log "job ok $JOB_OK; guard-post rc $grc; cleanup rc $crc; classify rc $krc; $(echo ${REPRO:-REPRO none}); gates $GATES; utc-end $(date -u +%FT%TZ)"
 (cd "$OUT" && shasum -a 256 $(ls | grep -v '^SHA256SUMS$') > SHA256SUMS) || { echo "REFUSED: SHA256SUMS"; exit 8; }
 [ $GATES = 1 ] || exit 8
 echo "NOATIME-PROBE OK out=$OUT"

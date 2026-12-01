@@ -1,0 +1,16 @@
+utc 2026-12-01T21:16:15Z
+node login29
+embedded job script sha256 6d2e3cdcdc5807fd7662b200ccbaed3b0a4442bff4371788bea6d53d7c0988e6 (pin 6d2e3cdcdc5807fd7662b200ccbaed3b0a4442bff4371788bea6d53d7c0988e6)
+sacct rows since 2026-11-30: 8; fdbias_ charged so far 24 node-s; this job reserves 1800 node-s (0.5 node-h); STOP line 2160 node-s (0.6 node-h)
+CVMFS dbconfig sha256 accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950 (pin accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950)
+dbconfig already present in /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/.upsfiles
+products dbconfig sha256 accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950 (pin accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950) mode 444
+== resolver: ups list -aK+ nuwro -z /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products (rc 0, which decides nothing)
+INFORMATIONAL: UPS_SHELL not set using SHELL or default, value = /bin/bash
+"nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof" "" 
+== end resolver listing
+resolver gate passed: 1 line starting "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof", no ERROR
+job script sha256 6d2e3cdcdc5807fd7662b200ccbaed3b0a4442bff4371788bea6d53d7c0988e6 (pin 6d2e3cdcdc5807fd7662b200ccbaed3b0a4442bff4371788bea6d53d7c0988e6)
+sbatch rc 0: 62377628
+SUBMITTED fdbias_n2c job 62377628
+utc-end 2026-12-01T21:16:32Z

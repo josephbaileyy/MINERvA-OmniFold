@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""cov2d's O_NOATIME probe, rev 3 (2026-12-01, the director's GO after INCIDENT-20261201-CV-ATIME.md and the
-ruling on run 1).
+"""cov2d's O_NOATIME probe, rev 4 (2026-12-01, the director's GO after INCIDENT-20261201-CV-ATIME.md and the
+rulings on runs 1 and 3: login x CFS is banned; rev 4 measures CFS from dtn01 and from a compute job).
 
 It measures whether an O_NOATIME read leaves a file's atime unchanged on each pair of node type and filesystem.
 It never touches a cov2d-protected path. It reads only (i) files this script created, from the login node, under
-the probe roots below, and (ii) two approved, archival, unprotected CFS files (SAC), which it never writes. Every
+the probe roots below, and (ii) four approved, archival, unprotected CFS files (SAC), which it never writes. Every
 path it accepts is on an exact, closed list. It runs under Python 3.6 (login /usr/bin/python3), standard library only.
 
   setup LABEL...      (login) create the probe files: 4 MiB {ctrl,own,ibucovf,ibuchi}.bin per pair, atime set to
@@ -14,8 +14,8 @@ path it accepts is on an exact, closed list. It runs under Python 3.6 (login /us
                       waits 20 s and prints one SETUP row per file from a fresh lstat. Writes shas.tsv; creates the
                       remote.py namespace.
   env                 host, uids, python, O_NOATIME, and `findmnt -T` for each probe root.
-  stat PHASE FS LABEL lstat one pair's files (and, for cfs/login, the two SAC files): one STAT row each.
-  read-plain PATH     O_RDONLY|O_NOFOLLOW, the whole file; one READ row. (The pair controls and SAC file 2.)
+  stat PHASE FS LABEL lstat one pair's files (and, for cfs/dtn and cfs/compute, that node's SAC pair).
+  read-plain PATH     O_RDONLY|O_NOFOLLOW, the whole file; one READ row. (The pair controls and each SAC control.)
   read-own PATH       O_RDONLY|O_NOATIME|O_NOFOLLOW, the whole file; one READ row, with the open's errno if refused.
   sha FS LABEL NAME   the sha256 setup recorded (from shas.tsv; the file itself is not read).
   sweep LABEL...      ENV host, then STAT rows (phase sweep) for every file of the given labels.
@@ -44,12 +44,23 @@ LABELS = ("login", "dtn", "compute")
 FSS = ("cfs", "pscratch")
 NAMES = ("ctrl.bin", "own.bin", "ibucovf.bin", "ibuchi.bin")
 BIGR, BIGI = "bigr.bin", "bigi.bin"                    # 2 GiB, 39 days old: read by remote.py / by read_noatime
-_P3F = "/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_"
-# The director approved both on 2026-12-01 (select-sac.sh, login33 13:20:51Z). name: (path, size, atime_ns, mtime_ns)
+_FE = "/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_"
+# Rev 3's pair (BeamAngleX_0_1B, _1_1B) is spent (12-01 atimes) and excluded. Rev 4's four were approved by the
+# director on 2026-12-01 (select-sac.sh c86a0928, login27 14:45:22Z).
+# name: (path, size, atime_ns, mtime_ns, node label, role); role remote = remote.py's stage, plain = the control
 SAC = {
-    "sac1.bin": (_P3F + "0_1B.root", 2483649794, 1787026142579282557, 1787026095455614908),   # remote.py stage
-    "sac2.bin": (_P3F + "1_1B.root", 2483671697, 1787026451400980566, 1787026401860719056),   # plain read (control)
+    "dtnr.bin": (_FE + "BeamAngleY_0_1B.root", 2483679629, 1787026761650618766, 1787026713378964632, "dtn", "remote"),
+    "dtnp.bin": (_FE + "BeamAngleY_1_1B.root", 2483656348, 1787027066793572189, 1787027018955672650, "dtn", "plain"),
+    "cmpr.bin": (_FE + "Muon_Energy_MINERvA_0_1B.root", 2483672293, 1787027373591834936,
+                 1787027325308525121, "compute", "remote"),
+    "cmpp.bin": (_FE + "Muon_Energy_MINERvA_1_1B.root", 2483669147, 1787027682399579097,
+                 1787027635131052508, "compute", "plain"),
 }
+SAC_LABELS = ("dtn", "compute")
+
+
+def sac_names(lab, role=None):
+    return tuple(sorted(n for n, v in SAC.items() if v[4] == lab and (role is None or v[5] == role)))
 SAC_PLACEHOLDER_SHA = "0" * 64                         # remote.py reads to EOF, then refuses on the digest
 CODE_NAMES = ("noatime_probe.py", "probe-node.sh", "ibucov_f_remote.py", "cov2dprobe.sbatch",
               "ibuchi/nd-unfolding/eavail139_patch.py", "ibuchi/nd-unfolding/eavail_pion_mass.py")
@@ -78,7 +89,7 @@ def created_names(fs, lab):
 
 
 def names_for(fs, lab):
-    return created_names(fs, lab) + (tuple(sorted(SAC)) if (fs, lab) == ("cfs", "login") else ())
+    return created_names(fs, lab) + (sac_names(lab) if fs == "cfs" else ())
 
 
 def path_of(fs, lab, n):
@@ -206,7 +217,7 @@ def do_stat(phase, fs, lab):
 
 def do_read(path, own):
     where = probe_files().get(path)
-    if where is None or where[2] == "sac1.bin" or (own and where[2] in SAC):
+    if where is None or (where[2] in SAC and (own or SAC[where[2]][5] != "plain")):
         return refuse("%s is not on the probe's closed list for this read" % path)
     fs, lab, n = where
     mode = "own" if own else "plain"
@@ -326,7 +337,7 @@ def do_cleanup(jobid):
             for fs in FSS:
                 d = os.path.join(NS, lab, fs)
                 if real_dir(d):
-                    for n in ("ibucovf.bin", BIGR, "sac1.bin"):
+                    for n in ("ibucovf.bin", BIGR) + tuple(n for n in SAC if SAC[n][5] == "remote"):
                         rm(os.path.join(d, n))
                 rd(d)
             rd(os.path.join(NS, lab))
@@ -520,59 +531,60 @@ def classify_pair(text, setup, sweep, sweep_host, lab, fs, host, euid, interp, m
     return out
 
 
-def classify_sac(text, sweep, euid, interp, repro):
-    """The reproduction rows (login x CFS): SAC file 2 (plain read, the same-run control) and file 1 (remote.py's
-    stage). (ii): judged on the SAC files' own records, independent of the created files' fixture."""
+def classify_sac(text, sweep, euid, interp, lab, repro, host="?", mount="?"):
+    """One node's SAC rows on CFS: the plain control, then remote.py's stage. (ii): judged on the SAC files' own
+    records, independent of the created files' fixture. Sets repro[lab]."""
+    rn, pn = sac_names(lab, "remote")[0], sac_names(lab, "plain")[0]
+    where = "node class %s, host %s; CFS mount %s" % (lab, host, " ".join(mount.split()[:4]))   # (director 12-01)
     rows = tsv(text.split("== AFTER30")[0])
     post = tsv(text.split("== AFTER30")[1])
 
     def srows(src, phase):
         out = {}
-        for n in SAC:
-            r = one([r for r in src if r[:5] == ["STAT", phase, "cfs", "login", n]], "STAT %s cfs login %s" % (phase, n))
+        for n in (rn, pn):
+            r = one([r for r in src if r[:5] == ["STAT", phase, "cfs", lab, n]], "STAT %s cfs %s %s" % (phase, lab, n))
             if len(r) != 11:
-                raise Invalid("STAT %s cfs login %s: %s" % (phase, n, " ".join(r[5:])))
+                raise Invalid("STAT %s cfs %s %s: %s" % (phase, lab, n, " ".join(r[5:])))
             out[n] = (int(r[5]), int(r[7]), int(r[8]), int(r[10]))
         return out
     pre, p30, swp = srows(rows, "pre"), srows(post, "post30"), srows(sweep, "sweep")
 
     def control(n, sha):
-        c = one([r for r in rows if r[:5] == ["READ", "plain", "cfs", "login", n]], "READ plain %s" % n)
+        c = one([r for r in rows if r[:5] == ["READ", "plain", "cfs", lab, n]], "READ plain %s" % n)
         if len(c) != 10 or c[5] != "ERRNO 0" or int(c[6]) != pre[n][3] or int(c[8]) != expected_size(n):
             raise Invalid("the control read of %s is not a whole, correct read: %s" % (n, " ".join(c[5:])))
         seen = [int(c[7]) != pre[n][3], p30[n][3] != pre[n][3], swp[n][3] != pre[n][3]]
         det = "DETECTED-ALL" if all(seen) else ("PARTIAL" if any(seen) else "NOT-DETECTED")
         return det, "/".join("y" if x else "n" for x in seen), c[9]
-    base = "login\tcfs\t%s\t%s\t%s\t%s\t%s\t%s"
+    base = lab + "\tcfs\t%s\t%s\t%s\t%s\t%s\t%s"
     out = []
-    for n in SAC:
+    for n in (rn, pn):
         if pre[n][3] != SAC[n][2] or pre[n][1] != SAC[n][1] or pre[n][2] != 1 or pre[n][0] != euid:
-            repro["state"] = "INVALID-FIXTURE"
+            repro[lab] = "INVALID-FIXTURE"
             out.append(base % (("sac", interp) + band(n) + ("INVALID-FIXTURE",
                                "%s: lstat is not the approved one (atime %d size %d nlink %d)" % (
                                    n, pre[n][3], pre[n][1], pre[n][2]))))
             return out
-    det2, seen2, sha2 = control("sac2.bin", None)
-    out.append(base % (("plain-control-sac", interp) + band("sac2.bin") + (det2,
-                       "moved immediate/post30/sweep %s; sha256 %s; %s" % (seen2, sha2, SAC["sac2.bin"][0]))))
-    body, rc = block(text, "IBUCOVF", "cfs", "login", "sac1.bin")
+    det2, seen2, sha2 = control(pn, None)
+    out.append(base % (("plain-control-sac", interp) + band(pn) + (det2,
+                       "moved immediate/post30/sweep %s; sha256 %s; %s; %s" % (seen2, sha2, SAC[pn][0], where))))
+    body, rc = block(text, "IBUCOVF", "cfs", lab, rn)
     lines = body.splitlines()
-    m = re.match(r"^REFUSED: %s sha256 ([0-9a-f]{64}) is not %s; .* removed$" % (re.escape(SAC["sac1.bin"][0]),
+    m = re.match(r"^REFUSED: %s sha256 ([0-9a-f]{64}) is not %s; .* removed$" % (re.escape(SAC[rn][0]),
                                                                                 SAC_PLACEHOLDER_SHA),
                  lines[0]) if len(lines) == 1 else None
     whole = rc == "9" and m is not None                # read to EOF, then refused on the placeholder digest
-    moved = p30["sac1.bin"][3] != pre["sac1.bin"][3] or swp["sac1.bin"][3] != pre["sac1.bin"][3]
+    moved = p30[rn][3] != pre[rn][3] or swp[rn][3] != pre[rn][3]
     if not whole:
         v = "INVALID"
     elif det2 != "DETECTED-ALL":
         v = "NOT-BINDING"
     else:
         v = "UNSAFE" if moved else "SAFE"
-    repro["state"] = v
-    out.append(base % (("ibucov_f_remote.stage", interp) + band("sac1.bin") + (v,
-                       "rc %s; sha256 %s; atime pre %d post30 %d sweep %d; %s" % (
-                           rc, m.group(1) if m else "-", pre["sac1.bin"][3], p30["sac1.bin"][3],
-                           swp["sac1.bin"][3], SAC["sac1.bin"][0]))))
+    repro[lab] = v
+    out.append(base % (("ibucov_f_remote.stage", interp) + band(rn) + (v,
+                       "rc %s; sha256 %s; atime pre %d post30 %d sweep %d; %s; %s" % (
+                           rc, m.group(1) if m else "-", pre[rn][3], p30[rn][3], swp[rn][3], SAC[rn][0], where))))
     return out
 
 
@@ -586,7 +598,7 @@ def classify(outdir):
     swh = [r[2] for r in sweep if r[:2] == ["ENV", "host"]]
     lines = ["node\tfs\tpath\tinterpreter\tsize\tage\tverdict\tdetail"]
     interps = []
-    repro = {"state": "MISSING"}
+    repro = {lab: "MISSING" for lab in SAC_LABELS}
     for lab in LABELS:
         try:
             text = read("node-%s.txt" % lab)
@@ -606,24 +618,25 @@ def classify(outdir):
                     lines.append("%s\t%s\t*\t-\t-\t-\tINVALID-FIXTURE\t%s" % (lab, fs, e))
                 except (Invalid, ValueError, IndexError, KeyError) as e:
                     lines.append("%s\t%s\t*\t-\t-\t-\tINVALID\t%s" % (lab, fs, e))
-            if lab == "login":                          # (ii) the reproduction rows stand on their own records
+            if lab in SAC_LABELS:                       # (ii) the SAC rows stand on their own records
                 try:
-                    lines.extend(classify_sac(text, sweep, euid, interp, repro))
+                    lines.extend(classify_sac(text, sweep, euid, interp, lab, repro, host, mnt["cfs"]))
                 except (Invalid, ValueError, IndexError, KeyError) as e:
-                    lines.append("login\tcfs\tsac\t-\t-\t-\tINVALID\t%s" % e)
-                    repro["state"] = "INVALID"
+                    lines.append("%s\tcfs\tsac\t-\t-\t-\tINVALID\t%s" % (lab, e))
+                    repro[lab] = "INVALID"
         except (Invalid, ValueError, IndexError, KeyError) as e:
             for fs in FSS:
                 lines.append("%s\t%s\t*\t-\t-\t-\tINVALID\t%s" % (lab, fs, e))
     lines.insert(0, "# interpreters (/usr/bin/python3 per node): %s" % "; ".join(interps))
-    for name, text in (("table.tsv", "\n".join(lines) + "\n"), ("repro.txt", "REPRO %s\n" % repro["state"])):
+    rtext = "".join("REPRO %s %s\n" % (lab, repro[lab]) for lab in SAC_LABELS)
+    for name, text in (("table.tsv", "\n".join(lines) + "\n"), ("repro.txt", rtext)):
         tmp = os.path.join(outdir, "." + name + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
         with os.fdopen(fd, "w") as f:
             f.write(text)
         os.rename(tmp, os.path.join(outdir, name))
     print("\n".join(lines))
-    print("REPRO %s" % repro["state"])
+    print(rtext, end="")
     return 0
 
 
