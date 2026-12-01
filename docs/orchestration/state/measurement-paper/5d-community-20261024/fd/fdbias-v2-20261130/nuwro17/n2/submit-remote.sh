@@ -1,0 +1,261 @@
+# FDBIAS N2, connect 1 of 2 (SUBMIT): fed to `bash -s` on one Perlmutter login node by connect-n2-submit.sh. It refuses,
+# submitting nothing, unless every gate holds; it writes only $NS/run/ (the job script and Slurm's output) and submits
+# one job, fdbias_n2, to the debug QOS. The job script is embedded below; its sha256 must equal JOB_PIN BEFORE run/ is
+# made, and the file written must hash to JOB_PIN again before sbatch.
+#   gates, in order: N1's namespace exists; $NS/run does not; squeue succeeds and shows no fdbias_ job; sacct succeeds,
+#   returns at least one row of any name since 2026-11-30 (this account has run jobs since then, so an empty answer
+#   means sacct is not answering), and every fdbias_ row has 4 fields with integer ElapsedRaw and NNodes; the cap:
+#   fdbias_ node-h already charged (ended jobs, ElapsedRaw x NNodes) plus this job's reserved 0.5 node-h (1 node x
+#   30 min) must not exceed the STOP line 0.6 node-h.
+set -u
+export LC_ALL=C
+NS=/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
+[ -n "${FDBIAS_N2_TEST_ROOT:-}" ] && NS=$FDBIAS_N2_TEST_ROOT/ns         # the local harness only
+RUN=$NS/run
+JOB_PIN=5be26285dc1c790743c6d01fbbffedf29ebaab769c0af149c7d0b83ebc1597ea
+stop() { echo "STOP $1"; echo "utc-end $(date -u +%FT%TZ)"; exit "${2:-9}"; }
+echo "utc $(date -u +%FT%TZ)"; echo "node $(hostname)"
+JOB=""; IFS= read -r -d '' JOB <<'N2_JOB_EOF'
+#!/bin/bash
+#SBATCH -A m3246
+#SBATCH -q debug
+#SBATCH -C cpu
+#SBATCH -N 1
+#SBATCH -t 00:30:00
+#SBATCH -J fdbias_n2
+#SBATCH --no-requeue
+#SBATCH --export=NONE
+# FDBIAS V3-early, NuWro 17.01 N2 (the director's GO and rulings of 2026-12-01): a RUNNABILITY test only, the first
+# execution of the downloaded binary. 100 events with a fixed seed after the build's 50,000 flux-driven test events.
+# Nothing here is a physics result, and nothing from N2 enters V3-early's comparison.
+#
+# Declared outcomes (outcome.txt; the job's exit code; the next step is the director's):
+#   PASS            exit 0  rc 0 and 100 events in treeout      -> the V3-early config design
+#   PREFLIGHT-FAIL  exit 3  the in-job library pre-flight fails -> the binary does not run; the director rules (N2b?)
+#   PROF-SEGFAULT   exit 4  rc 139; or rc != 0 with "segmentation violation|fault" in the log (ROOT's handler prints
+#                           it and may exit 1 or hang until the timeout) -> N3, an e10:debug probe (separate tarball)
+#   TIMEOUT         exit 5  rc 124 (or 137 after >= 1500 s) with no segmentation text -> reported; no retry
+#   OTHER-FAIL      exit 6  anything else, including a gate, a signal, or an exit before an outcome is declared
+#                           -> STOP; reported verbatim; no retry
+# Writes only under $RUN. Reads N1's namespace, the flux file, /cvmfs, $HOME/.genie_compatlibs (never written).
+set -u
+export LC_ALL=C
+NS=/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
+FLUX=/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root
+SHIM=$HOME/.genie_compatlibs
+UPS=/cvmfs/larsoft.opensciencegrid.org/products
+if [ -n "${FDBIAS_N2_TEST_ROOT:-}" ]; then        # the local harness only
+  NS=$FDBIAS_N2_TEST_ROOT/ns; FLUX=$FDBIAS_N2_TEST_ROOT/flux/flux_mefhc_numu_nuwro.root
+  SHIM=$FDBIAS_N2_TEST_ROOT/home/.genie_compatlibs; UPS=$FDBIAS_N2_TEST_ROOT/cvmfs
+fi
+RUN=$NS/run
+TB_PIN=9e56611524b6e4a253b32ce5e0b4e870fb82ea24d27564b9d9ad375f6e166eb8
+FLUX_PIN=1d016921fcaec190aa70f90199059761dd769bb70252534f69d603d054535e4f
+SHIM_PINS="libcrypto.so.10=e2d490bd55499035af622d53386ea8a45601f4d62747a495a2e657df6ca73c1b libssl.so.10=09014658ec1cf8732017a140682980df6c1b864000d03785d0190b9c159e36b8 libxxhash.so.0=69468b357fe1f45c70c0efe003828e11b9a130cb74307fc542e2068199d32900"
+WHITE='^(libpcreposix\.so\.0(\.0\.0)?|libpcre\.so\.0(\.0\.1)?|libssl\.so\.10|libcrypto\.so\.10)$'
+SYSLIBS="/lib64 /usr/lib64"; [ -n "${FDBIAS_N2_TEST_ROOT:-}" ] && SYSLIBS="$FDBIAS_N2_TEST_ROOT/lib64 $FDBIAS_N2_TEST_ROOT/usr/lib64"
+ulimit -c 0
+export ROOT_HIST=0
+
+DONE=""
+done_with() {  # done_with <OUTCOME> <exit> <message>: the only writer of outcome.txt
+  DONE=1; echo "$1" > "$RUN/outcome.txt"; echo "OUTCOME $1: $3"; date -u +%FT%TZ > "$RUN/end_utc.txt"; exit "$2"
+}
+if ! { [ -d "$RUN" ] && [ ! -e "$RUN/started" ]; }; then
+  # a second start: refuse without touching the first run's outcome; leave a trace if run/ exists
+  [ -d "$RUN" ] && echo "$(date -u +%FT%TZ) job ${SLURM_JOB_ID:-none} refused: run/ already started" >> "$RUN/refused.txt"
+  echo "OUTCOME OTHER-FAIL: $RUN absent or already used (outcome.txt left as it was)"; exit 6
+fi
+date -u +%FT%TZ > "$RUN/started"; cp "$RUN/started" "$RUN/start_utc.txt"
+# from here every exit declares an outcome: an exit or a signal before one is declared becomes OTHER-FAIL
+trap 'rc=$?; [ -n "$DONE" ] || { DONE=1; echo OTHER-FAIL > "$RUN/outcome.txt"; echo "OUTCOME OTHER-FAIL: the job exited (rc $rc) before an outcome was declared"; date -u +%FT%TZ > "$RUN/end_utc.txt"; }' EXIT
+trap 'done_with OTHER-FAIL 6 "terminated by a signal (the Slurm wall or scancel)"' TERM INT
+echo "node $(hostname) job ${SLURM_JOB_ID:-none}" | tee "$RUN/node.txt"
+
+# 1. gates: the tarball and the flux file against their pins; the shim present
+got=$(sha256sum "$NS/dl/nuwro17.tar.bz2" 2>/dev/null | cut -d' ' -f1)
+echo "tarball sha256 ${got:-none} (pin $TB_PIN)" | tee "$RUN/gates.txt"
+[ "$got" = "$TB_PIN" ] || done_with OTHER-FAIL 6 "the tarball is not its pin"
+got=$(sha256sum "$FLUX" 2>/dev/null | cut -d' ' -f1)
+echo "flux sha256 ${got:-none} (pin $FLUX_PIN)" | tee -a "$RUN/gates.txt"
+[ "$got" = "$FLUX_PIN" ] || done_with OTHER-FAIL 6 "the flux file is not its pin"
+[ -d "$SHIM" ] || done_with OTHER-FAIL 6 "the compat shim $SHIM is absent (this job never creates it)"
+
+# 2. the environment, as 3d-unfolding/genie/setup_nuwro.sh:18-21, 31, 36-38 does, with v17_01's flavour and qualifier
+#    (the director's option (a)). setup_nuwro.sh:32-34 (mkdir and the libxxhash link) WRITE into $HOME and are omitted.
+#    UPS's scripts are sourced with nounset off (they are not written for set -u); errexit is cleared after them.
+unset ROOTSYS PYTHONPATH PYTHONHOME
+export LD_LIBRARY_PATH=""
+export PATH=/usr/bin:/bin
+[ -n "${FDBIAS_N2_TEST_BIN:-}" ] && export PATH="$FDBIAS_N2_TEST_BIN:$PATH"   # the local harness only (--export=NONE keeps it off NERSC)
+export GENIE_COMPAT=$SHIM
+set +u
+source "$UPS/setup" 2>/dev/null
+export PRODUCTS="$NS/products${PRODUCTS:+:$PRODUCTS}"
+setup -H Linux64bit+2.6-2.12 nuwro v17_01 -q e10:prof; s=$?
+set +e; set -u
+export LD_LIBRARY_PATH="${GENIE_COMPAT}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+{ echo "ups setup rc $s"; echo "PRODUCTS=$PRODUCTS"; echo "NUWRO_FQ_DIR=${NUWRO_FQ_DIR:-}"; echo "ROOTSYS=${ROOTSYS:-}";
+  echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"; } | tee "$RUN/env.txt"
+[ "$s" = 0 ] && [ -n "${NUWRO_FQ_DIR:-}" ] && [ -f "$NUWRO_FQ_DIR/bin/nuwro" ] || done_with OTHER-FAIL 6 "UPS setup of nuwro v17_01 failed"
+
+# 3. the home: NuWro derives its data dir from its own location (README.md:118-123, gotcha ii). The 21.09 build used a
+#    symlink home (setup_nuwro.sh:43-46). Here the binary is COPIED into $RUN/home/bin, so <bin>/../data is
+#    $RUN/home/data whether NuWro reads argv[0] or /proc/self/exe; the dictionary files beside it are symlinked.
+#    17.01's data dir is nuwro/data (probe-c/out-nuwro-20261130/v17_01/members.txt lists .../e10-prof/nuwro/data/).
+DATA=$NUWRO_FQ_DIR/nuwro/data
+[ -d "$DATA" ] || done_with OTHER-FAIL 6 "no data dir $DATA"
+mkdir -p "$RUN/home/bin" && cp "$NUWRO_FQ_DIR/bin/nuwro" "$RUN/home/bin/nuwro" && chmod u+x "$RUN/home/bin/nuwro" \
+  && ln -s "$DATA" "$RUN/home/data" || done_with OTHER-FAIL 6 "could not make the home in $RUN/home"
+for f in event1.so event1dict_rdict.pcm; do
+  [ -e "$NUWRO_FQ_DIR/bin/$f" ] && { ln -s "$NUWRO_FQ_DIR/bin/$f" "$RUN/home/bin/$f" || done_with OTHER-FAIL 6 "could not link $f"; }
+done
+a=$(sha256sum "$NUWRO_FQ_DIR/bin/nuwro" 2>/dev/null | cut -d' ' -f1); b=$(sha256sum "$RUN/home/bin/nuwro" 2>/dev/null | cut -d' ' -f1)
+echo "binary sha256 ${a:-none} (UPS) ${b:-none} (copy)" | tee -a "$RUN/gates.txt"
+[ -n "$a" ] && [ "$a" = "$b" ] || done_with OTHER-FAIL 6 "the copied binary differs from UPS's"
+BIN=$RUN/home/bin/nuwro
+
+# 4. the pre-flight on the copy (N1c's rules, against the LD_LIBRARY_PATH UPS produced), failing closed on: an empty or
+#    relative LD_LIBRARY_PATH entry (ld.so reads it as the cwd); a Darwin or debug flavour directory; a readelf failure;
+#    a MISSING name; a shim name off the whitelist, or without a pin, or not its pin (3d-unfolding/genie/pg_pins.json);
+#    a non-ELF or non-x86-64 file; an RPATH/RUNPATH entry it cannot expand (anything but absolute or $ORIGIN); and any
+#    closure name that ALSO exists, as a different file, in an RPATH/RUNPATH directory of any closure object (so the
+#    loader could pick another copy; conservative). ld.so.cache is not consulted: a name it alone would supply is MISSING.
+#    The binary does not run.
+DIRS=$(printf '%s\n' "$LD_LIBRARY_PATH" | tr ':' '\n'; for d in $SYSLIBS; do echo "$d"; done)
+dyn_of() { timeout 60 readelf -d "$1" 2>/dev/null; }     # its status is the caller's to check
+real_of() { readlink -f "$1" 2>/dev/null || echo "$1"; }
+{
+  echo "== search order (LD_LIBRARY_PATH as UPS produced it, then the system defaults)"; printf '%s\n' "$DIRS"
+  bad=""; n=0; found=""; rpd=""
+  case ":$LD_LIBRARY_PATH:" in *::*) echo "EMPTY-LD-ENTRY in LD_LIBRARY_PATH"; bad="$bad (EMPTY-LD-ENTRY)";; esac
+  while read -r d; do
+    case "$d" in /*) ;; *) echo "RELATIVE-LD-ENTRY '$d'"; bad="$bad (RELATIVE-LD-ENTRY)";; esac
+    case "$d" in *Darwin*|*-debug*|*-dbg*) echo "FOREIGN-FLAVOUR $d"; bad="$bad (FOREIGN-FLAVOUR)";; esac
+  done <<< "$(printf '%s\n' "$LD_LIBRARY_PATH" | tr ':' '\n' | grep -v '^$')"
+  scan() {  # scan <object> <label>: prints its NEEDED names; records its RPATH/RUNPATH dirs; returns 1 on a readelf failure
+    local o=$1 dy org r
+    dy=$(dyn_of "$o") || return 1
+    org=$(dirname "$(real_of "$o")"); [ "$o" = "$BIN" ] && org=$(dirname "$o")
+    for r in $(printf '%s\n' "$dy" | sed -nE 's/.*\((RPATH|RUNPATH)\).*\[(.*)\].*/\2/p' | tr ':' ' '); do
+      r=${r//\$\{ORIGIN\}/$org}; r=${r//\$ORIGIN/$org}
+      case "$r" in /*) ;; *) echo "RPATH-UNHANDLED '$r' in $2" >&2; echo "!RPATH-UNHANDLED"; continue;; esac
+      case "$r" in *'$'*) echo "RPATH-UNHANDLED '$r' in $2" >&2; echo "!RPATH-UNHANDLED"; continue;; esac
+      echo "RPATH/RUNPATH $r (from $2)" >&2; echo "@$r"
+    done
+    printf '%s\n' "$dy" | sed -nE 's/.*\(NEEDED\).*\[(.*)\].*/\1/p'
+  }
+  queue=""
+  if out=$(scan "$BIN" nuwro 2>>"$RUN/preflight.rpath"); then
+    for x in $out; do case "$x" in @*) rpd="$rpd ${x#@}";; !*) bad="$bad nuwro(${x#!})";; *) queue="$queue $x|nuwro";; esac; done
+  else echo "READELF-FAIL nuwro"; bad="$bad nuwro(READELF-FAIL)"; fi
+  seen=" "
+  while [ -n "$queue" ]; do
+    next=""
+    for item in $queue; do
+      lib=${item%%|*}; par=${item#*|}
+      case "$seen" in *" $lib "*) continue;; esac
+      seen="$seen$lib "; n=$((n + 1)); hit=""; hd=""
+      while read -r d; do [ -n "$d" ] && [ -e "$d/$lib" ] && { hit="$d/$lib"; hd=$d; break; }; done <<< "$DIRS"
+      if [ -z "$hit" ]; then echo "MISSING $lib <- $par"; bad="$bad $lib(MISSING)"; continue; fi
+      if [ "$hd" = "$SHIM" ]; then
+        if ! printf '%s' "$lib" | grep -qE "$WHITE"; then echo "OUT-OF-POLICY $lib <- $par -> $hit"; bad="$bad $lib(OUT-OF-POLICY)"; continue; fi
+        pin=""; for p in $SHIM_PINS; do [ "${p%%=*}" = "$lib" ] && pin=${p#*=}; done
+        sh=$(sha256sum "$hit" 2>/dev/null | cut -d' ' -f1)
+        echo "  SHIM $lib readlink $(readlink "$hit" 2>&1 | head -n 1) sha256 ${sh:-none} pin ${pin:-none}"
+        [ -n "$pin" ] || { echo "SHIM-UNPINNED $lib <- $par -> $hit"; bad="$bad $lib(SHIM-UNPINNED)"; continue; }
+        [ "$sh" = "$pin" ] || { echo "SHIM-PIN $lib <- $par -> $hit"; bad="$bad $lib(SHIM-PIN)"; continue; }
+      fi
+      k=$(timeout 60 file -L "$hit" 2>&1 | head -n 1)
+      printf '%s' "$k" | grep -q 'ELF 64-bit LSB' || { echo "NON-ELF $lib <- $par -> $hit : $k"; bad="$bad $lib(NON-ELF)"; continue; }
+      printf '%s' "$k" | grep -q 'x86-64' || { echo "WRONG-ARCH $lib <- $par -> $hit : $k"; bad="$bad $lib(WRONG-ARCH)"; continue; }
+      echo "FOUND $lib <- $par -> $hit"; found="$found $lib|$hit"
+      if out=$(scan "$hit" "$lib" 2>>"$RUN/preflight.rpath"); then
+        for x in $out; do case "$x" in @*) rpd="$rpd ${x#@}";; !*) bad="$bad $lib(${x#!})";; *) next="$next $x|$lib";; esac; done
+      else echo "READELF-FAIL $lib -> $hit"; bad="$bad $lib(READELF-FAIL)"; fi
+    done
+    queue=$next
+  done
+  [ -f "$RUN/preflight.rpath" ] && cat "$RUN/preflight.rpath"
+  for d in $rpd; do
+    for f in $found; do
+      lib=${f%%|*}; hit=${f#*|}
+      if [ -e "$d/$lib" ] && [ "$(real_of "$d/$lib")" != "$(real_of "$hit")" ]; then
+        echo "RPATH-SHADOW $lib: $d/$lib differs from the pre-flight's $hit"; bad="$bad $lib(RPATH-SHADOW)"
+      fi
+    done
+  done
+  echo "closure names $n"
+  if [ "$n" -eq 0 ]; then echo "PREFLIGHT FAIL (empty closure)"; elif [ -n "$bad" ]; then echo "PREFLIGHT FAIL:$bad"; else echo "PREFLIGHT PASS ($n names)"; fi
+} > "$RUN/preflight.txt" 2>&1
+tail -n 2 "$RUN/preflight.txt"
+grep -q '^PREFLIGHT PASS' "$RUN/preflight.txt" || done_with PREFLIGHT-FAIL 3 "$(tail -n 1 "$RUN/preflight.txt")"
+
+# 5. the run card: 3d-unfolding/genie/run_nuwro.sh:24-40 with N = 100 and a fixed seed; the flux file and histogram as
+#    setup_nuwro.sh sets them (NUWRO_FLUX, NUWRO_FLUX_HIST=flux_numu).
+cat > "$RUN/params.txt" <<EOF
+random_seed = 1
+number_of_events = 100
+number_of_test_events = 50000
+beam_particle = 14
+beam_type = 5
+beam_inputroot = $FLUX
+beam_inputroot_flux = flux_numu
+target_type = 0
+nucleus_p = 6
+nucleus_n = 6
+dyn_qel_cc = 1
+dyn_res_cc = 1
+dyn_dis_cc = 1
+dyn_coh_cc = 1
+dyn_mec_cc = 1
+EOF
+
+# 6. the run (the first execution of the binary), bounded (TERM at 1500 s, KILL 30 s later), in $RUN
+cd "$RUN" || done_with OTHER-FAIL 6 "cd $RUN"
+t0=$(date +%s)
+timeout -k 30 1500 "$BIN" -i params.txt -o nuwro_n2.root > nuwro.log 2>&1; rc=$?
+wall=$(( $(date +%s) - t0 ))
+segv=$(grep -c -i -E 'segmentation (violation|fault)' nuwro.log)
+echo "nuwro rc $rc wall_s $wall segmentation_lines $segv" | tee "$RUN/rc.txt"
+tail -n 80 nuwro.log > "$RUN/nuwro.log.tail"       # the channel summary NuWro prints: runnability only, not physics
+if [ "$rc" = 0 ]; then
+  ent=$(timeout 120 root -l -b -q -e 'TFile f("nuwro_n2.root"); TTree* t=(TTree*)f.Get("treeout"); printf("ENTRIES %lld\n", t ? t->GetEntries() : -1LL);' 2>/dev/null | sed -n 's/^ENTRIES //p')
+  echo "treeout entries ${ent:-none}" | tee -a "$RUN/rc.txt"
+  [ "$segv" = 0 ] || echo "NOTE rc 0 but $segv segmentation line(s) in the log: reported to the director" | tee -a "$RUN/rc.txt"
+  [ "${ent:-}" = 100 ] && done_with PASS 0 "rc 0 and 100 events"
+  done_with OTHER-FAIL 6 "rc 0 but treeout entries '${ent:-none}', not 100"
+fi
+[ "$rc" = 139 ] && done_with PROF-SEGFAULT 4 "nuwro died by SIGSEGV (rc 139)"
+[ "$segv" != 0 ] && done_with PROF-SEGFAULT 4 "rc $rc with $segv segmentation line(s) in the log"
+if [ "$rc" = 124 ] || { [ "$rc" = 137 ] && [ "$wall" -ge 1500 ]; }; then done_with TIMEOUT 5 "nuwro exceeded 1500 s (rc $rc)"; fi
+done_with OTHER-FAIL 6 "nuwro rc $rc after $wall s"
+N2_JOB_EOF
+got=$(printf '%s' "$JOB" | sha256sum | cut -d' ' -f1)
+echo "embedded job script sha256 ${got:-none} (pin $JOB_PIN)"
+[ -n "$got" ] && [ "$got" = "$JOB_PIN" ] || stop "the embedded job script is not its pin" 4
+[ -d "$NS/products" ] || stop "N1's namespace is absent: $NS"
+[ ! -e "$RUN" ] || stop "$RUN exists (N2 is single-use)"
+act=$(squeue -h -u "$USER" -o '%j %T' 2>&1) || stop "squeue failed: $act"
+busy=$(printf '%s\n' "$act" | awk '$1 ~ /^fdbias_/')
+[ -z "$busy" ] || stop "an fdbias_ job is pending or running: $busy"
+rows=$(sacct -X -n -P -u "$USER" -S 2026-11-30 -o JobName,State,ElapsedRaw,NNodes 2>&1) || stop "sacct failed: $rows"
+all=$(printf '%s\n' "$rows" | grep -c '[^[:space:]]')
+[ "$all" -ge 1 ] || stop "sacct returned no rows at all since 2026-11-30 (not answering?)"
+malformed=$(printf '%s\n' "$rows" | awk -F'|' '$1 ~ /^fdbias_/ && (NF != 4 || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/)')
+[ -z "$malformed" ] || stop "a malformed fdbias_ sacct row: $malformed"
+charged=$(printf '%s\n' "$rows" | awk -F'|' '$1 ~ /^fdbias_/ && $2 !~ /^(PENDING|RUNNING|REQUEUED|SUSPENDED)/ {s += $3 * $4} END {printf "%.3f", s / 3600}') \
+  || stop "the charge sum failed"
+printf '%s' "$charged" | grep -qE '^[0-9]+\.[0-9]{3}$' || stop "the charge sum is not a number: '$charged'"
+echo "sacct rows since 2026-11-30: $all; fdbias_ charged so far ${charged} node-h; this job reserves 0.500; STOP line 0.600"
+awk -v c="$charged" 'BEGIN { exit !(c + 0.5 <= 0.6 + 1e-9) }' || stop "the cap: ${charged} + 0.5 > 0.6 node-h"
+mkdir "$RUN" || stop "mkdir $RUN"
+printf '%s' "$JOB" > "$RUN/n2-job.sh" || stop "could not write $RUN/n2-job.sh" 4
+got=$(sha256sum "$RUN/n2-job.sh" | cut -d' ' -f1)
+echo "job script sha256 ${got:-none} (pin $JOB_PIN)"
+[ "$got" = "$JOB_PIN" ] || stop "the job script written is not its pin" 4
+out=$(sbatch --parsable -o "$RUN/slurm-%j.out" -e "$RUN/slurm-%j.out" "$RUN/n2-job.sh" 2>&1); s=$?
+echo "sbatch rc $s: $out"
+[ "$s" = 0 ] || stop "sbatch failed" 4
+echo "SUBMITTED fdbias_n2 job $out"
+echo "utc-end $(date -u +%FT%TZ)"

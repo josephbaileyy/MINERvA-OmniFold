@@ -1,0 +1,17 @@
+MUTANT rc139: harness rc 1 (3 failing checks) KILLED
+MUTANT segvgrep: harness rc 1 (5 failing checks) KILLED
+MUTANT nounset: harness rc 1 (4 failing checks) KILLED
+MUTANT emptyld: harness rc 1 (5 failing checks) KILLED
+MUTANT trailing: harness rc 1 (2 failing checks) KILLED
+MUTANT flavour: harness rc 1 (4 failing checks) KILLED
+MUTANT shadow: harness rc 1 (4 failing checks) KILLED
+MUTANT rpathtok: harness rc 1 (4 failing checks) KILLED
+MUTANT readelf: harness rc 1 (4 failing checks) KILLED
+MUTANT shimpin: harness rc 1 (4 failing checks) KILLED
+MUTANT exittrap: harness rc 1 (3 failing checks) KILLED
+MUTANT keepfirst: harness rc 1 (3 failing checks) KILLED
+MUTANT timeout137: harness rc 1 (3 failing checks) KILLED
+MUTANT liveness: harness rc 1 (4 failing checks) KILLED
+MUTANT malformed: harness rc 1 (4 failing checks) KILLED
+MUTANT embedpin: harness rc 1 (4 failing checks) KILLED
+MUTANT fetchone: harness rc 1 (4 failing checks) KILLED
