@@ -25,8 +25,8 @@ that agents follow, see `AGENTS.md`.
     versions of the note, and a source comment beside each passage names where it came from. Its Part II holds the
     provenance of the records the note cites (`app_provenance.tex`, where the note's record citations resolve) and
     the note's history (`app_history.tex`).
-- **Build:** `bash docs/analysis-note/build_all.sh` builds all four. Its header comments explain what each of its
-  checks guards.
+- **Build:** `bash docs/analysis-note/build_all.sh` builds all four. Its comments, in the header and beside each
+  stage, explain what each of its checks guards.
 
 ## The numbers in the note
 
@@ -50,7 +50,8 @@ that agents follow, see `AGENTS.md`.
   produced the figure and the sha256 of the file it installed.
 - A few figures are made otherwise:
   - drawn by a script in the same folder, for example `plot_fived16_correlations.py`;
-  - copied from a committed study, as the PET figures are (`docs/analysis-note/PET_STUDY_SYNTHESIS.md`).
+  - copied from a committed study, as the two PET-versus-GBDT comparison figures are
+    (`docs/analysis-note/PET_STUDY_SYNTHESIS.md`). The other PET figures are made by `make_figures.sh`.
 
 ## Records and receipts
 
