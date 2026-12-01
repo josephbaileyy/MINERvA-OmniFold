@@ -47,12 +47,22 @@ MUTANTS = [
     ("rm-ns-self-equal", R, '    return os.path.realpath(ns) in [r + "/" + STEM + name for r in ROOTS]', '    return os.path.realpath(ns) == ns'),
     ("rm-roots-dtn-dropped", R, 'ROOTS = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")', 'ROOTS = ("/pscratch/sd/j/josephrb",)'),
     # --- stage guard (the CFS host rule and the 697e3099 check in front of the unchanged helper)
-    ("sg-cfs-off", G, "        if on_cfs(src) and host() not in CFS_READ_HOSTS:", "        if False:"),
-    ("sg-any-host", G, "        if on_cfs(src) and host() not in CFS_READ_HOSTS:", "        if on_cfs(src) and not CFS_READ_HOSTS:"),
+    ("sg-allow-off", G, "        if not src_ok(src):", "        if False:"),
+    ("sg-cfs-any-host", G, "        return host() in CFS_READ_HOSTS and real.startswith(CFS_ROOT)", "        return real.startswith(CFS_ROOT)"),
+    ("sg-cfs-any-root", G, "        return host() in CFS_READ_HOSTS and real.startswith(CFS_ROOT)", "        return host() in CFS_READ_HOSTS"),
+    ("sg-cfs-judged-as-pscratch", G, "    if on_cfs(src):\n        return host()", "    if False:\n        return host()"),
+    ("sg-read-any", G, "    return real.startswith(READ_ROOTS)", "    return True"),
+    ("sg-read-unresolved", G, "    real = os.path.realpath(src)\n    if on_cfs(src):", "    real = src\n    if on_cfs(src):"),
+    ("sg-read-roots-dtn-dropped", G, 'READ_ROOTS = ("/pscratch/sd/j/josephrb/", "/global/pscratch/sd/j/josephrb/")',
+     'READ_ROOTS = ("/pscratch/sd/j/josephrb/",)'),
+    ("sg-read-roots-unslashed", G, 'READ_ROOTS = ("/pscratch/sd/j/josephrb/", "/global/pscratch/sd/j/josephrb/")',
+     'READ_ROOTS = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")'),
+    ("sg-cfs-root-widened", G, 'CFS_ROOT = "/global/cfs/cdirs/m3246/"', 'CFS_ROOT = "/global/cfs/"'),
+    ("sg-guard-line-off", G, '    print(f"GUARD host=', '    0 and print(f"GUARD host='),
+    ("sg-guard-line-python", G, "python={sys.version.split()[0]}", "python=?"),
     ("sg-first-source-only", G, "    for src in args[2::3]:", "    for src in args[2:3]:"),
     ("sg-realpath-off", G, "for q in (p, os.path.realpath(p)) for c in CFS)", "for q in (p,) for c in CFS)"),
     ("sg-spelling-off", G, "for q in (p, os.path.realpath(p)) for c in CFS)", "for q in (os.path.realpath(p),) for c in CFS)"),
-    ("sg-sibling-prefix", G, '    return any(q == c or q.startswith(c + "/") for q', '    return any(q.startswith(c) for q'),
     ("sg-root-narrowed", G, 'CFS = ("/global/cfs",)', 'CFS = ("/global/cfs/cdirs",)'),
     ("sg-login-allowed", G, 'CFS_READ_HOSTS = ("dtn01",)', 'CFS_READ_HOSTS = ("dtn01", "login22")'),
     ("sg-dtn-dropped", G, 'CFS_READ_HOSTS = ("dtn01",)', 'CFS_READ_HOSTS = ()'),
@@ -231,7 +241,7 @@ def digests() -> dict:
 def main() -> int:
     before = digests()
     print("sources: " + "; ".join(f"{f} {h}" for f, h in before.items()))
-    srcs = {f: open(os.path.join(HERE, f)).read() for f in (R, DC, MC, GC, T, J)}
+    srcs = {f: open(os.path.join(HERE, f)).read() for f in sorted({m[1] for m in MUTANTS})}
     for name, f, old, _ in MUTANTS:
         if srcs[f].count(old) != 1:
             print(f"AMBIGUOUS {name}: text occurs {srcs[f].count(old)} times in {f}")

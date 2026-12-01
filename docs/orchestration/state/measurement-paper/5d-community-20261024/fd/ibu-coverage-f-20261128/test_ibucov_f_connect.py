@@ -399,6 +399,8 @@ p = %r
 exec(compile(open(p).read(), p, 'exec'), ns)
 ns['RUN'] = [sys.executable, '-I', '-B', '-c', %r]
 ns['CFS'] = (os.environ['T_CFS'],)
+ns['CFS_ROOT'] = os.environ['T_CFS_ROOT']
+ns['READ_ROOTS'] = tuple(os.environ['T_READ'].split(':'))
 ns['CFS_READ_HOSTS'] = tuple(h for h in os.environ['T_HOSTS'].split(':') if h)
 opened, real = [], os.open
 def op(path, *a, **k):
@@ -412,15 +414,22 @@ sys.exit(rc)
 
 
 class StageGuard(unittest.TestCase):
-    """ibucov_f_stage_guard.py: the CFS host rule and the 697e3099 check, in front of the unchanged helper."""
+    """ibucov_f_stage_guard.py: the resolved-path allowlist and the 697e3099 check, in front of the unchanged helper.
+    The fake tree: READ_ROOTS = root/ps/josephrb/ and root/gps/josephrb/ (the two pscratch spellings), CFS =
+    root/cfs with CFS_ROOT = root/cfs/m3246/, and outside every root root/dvs (another CFS mount) and
+    root/ps/other/ (another user's pscratch)."""
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
         self.root = Path(os.path.realpath(self.td.name))
-        self.src = self.root / "src"
-        self.src.mkdir()
+        self.ps = self.root / "ps" / "josephrb"
+        self.gps = self.root / "gps" / "josephrb"
+        self.src = self.ps / "src"
+        self.src.mkdir(parents=True)
+        self.gps.mkdir(parents=True)
         self.ns = self.root / "ibucov-f-x"
         self.ns.mkdir()
         self.cfs = self.root / "cfs"
+        self.m3246 = self.cfs / "m3246"
 
     def tearDown(self):
         self.td.cleanup()
@@ -433,84 +442,132 @@ class StageGuard(unittest.TestCase):
         return p
 
     def run_guard(self, hosts, remote, *args):
-        env = dict(os.environ, T_PREFIX=f"{self.root}/ibucov-f-", T_CFS=str(self.cfs), T_HOSTS=hosts)
+        env = dict(os.environ, T_PREFIX=f"{self.root}/ibucov-f-", T_CFS=str(self.cfs), T_CFS_ROOT=f"{self.m3246}/",
+                   T_READ=f"{self.ps}/:{self.gps}/", T_HOSTS=hosts)
         r = subprocess.run([sys.executable, "-I", "-B", "-c", GUARD_INJECT, str(remote), *args], env=env,
                            capture_output=True)
         line = [ln for ln in r.stderr.decode().splitlines() if ln.startswith("OPENED ")]
         return r, (json.loads(line[-1][7:]) if line else None)
 
+    def stage1(self, hosts, src, data, name="a", remote=REMOTE):
+        return self.run_guard(hosts, remote, "stage", str(self.ns), str(src), str(self.ns / "stage" / name), sha(data))
+
+    def refused_before_open(self, r, opened):
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"is not an allowed source on ", r.stderr)
+        self.assertEqual(opened, [])
+        self.assertNotIn(b"GUARD host=", r.stderr)
+        self.assertFalse((self.ns / "stage").exists())
+
     def test_production_constants(self):
         ns = {"__name__": "guard"}
         exec(compile(GUARD.read_text(), str(GUARD), "exec"), ns)
         self.assertEqual(ns["CFS"], ("/global/cfs",))
+        self.assertEqual(ns["CFS_ROOT"], "/global/cfs/cdirs/m3246/")
+        self.assertEqual(ns["READ_ROOTS"], ("/pscratch/sd/j/josephrb/", "/global/pscratch/sd/j/josephrb/"))
         self.assertEqual(ns["CFS_READ_HOSTS"], ("dtn01",))
         self.assertEqual(ns["REMOTE_SHA"], REMOTE_697)
         self.assertEqual(sha(REMOTE.read_bytes()), REMOTE_697)                 # the helper beside it is byte-exact
         self.assertEqual(ns["RUN"], ["/usr/bin/python3", "-I", "-B", "-"])
 
-    def test_a_pscratch_stage_runs_the_verified_helper(self):
+    def test_a_pscratch_stage_runs_the_verified_helper_and_says_where(self):
         a = self.mk("a", b"plain")
-        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"))
+        r, opened = self.stage1("", a, b"plain")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(f"STAGED\t{a}\t{self.ns}/stage/a\t".encode(), r.stdout)
         self.assertEqual((self.ns / "stage" / "a").read_bytes(), b"plain")
         self.assertEqual(opened, [str(REMOTE)])                                 # the guard opened the helper alone
+        line = [ln for ln in r.stderr.decode().splitlines() if ln.startswith("GUARD ")]
+        self.assertEqual(line, [f"GUARD host={os.uname().nodename} python={sys.version.split()[0]} remote_sha={REMOTE_697}"])
 
-    def test_a_cfs_source_refuses_before_anything_is_opened(self):
-        a = self.mk("a", b"plain")
-        c = self.mk("c", b"cv", self.cfs / "cdirs")
-        for hosts in ("", "nosuchhost01"):
-            r, opened = self.run_guard(hosts, REMOTE, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"),
-                                       sha(b"plain"), str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
-            self.assertEqual(r.returncode, 9, r.stderr)
-            self.assertIn(f"{c} is on CFS and ".encode(), r.stderr)
-            self.assertEqual(opened, [])
-            self.assertFalse((self.ns / "stage").exists())
+    def test_the_second_pscratch_spelling_is_allowed(self):
+        g = self.mk("g", b"dtn", self.gps / "x")
+        r, _ = self.stage1("", g, b"dtn", "g")
+        self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_a_cfs_source_reached_through_a_link_refuses(self):
-        self.mk("c", b"cv", self.cfs / "cdirs")
-        os.symlink(self.cfs / "cdirs", self.src / "via")
-        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(self.src / "via" / "c"),
-                                   str(self.ns / "stage" / "c"), sha(b"cv"))
-        self.assertEqual(r.returncode, 9, r.stderr)
-        self.assertIn(b"is on CFS and ", r.stderr)
-        self.assertEqual(opened, [])
-
-    def test_a_cfs_spelling_that_resolves_elsewhere_refuses(self):
-        real = self.root / "elsewhere"
-        self.mk("c", b"cv", real)
-        os.symlink(real, self.cfs)
-        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(self.cfs / "c"), str(self.ns / "stage" / "c"),
-                                   sha(b"cv"))
-        self.assertEqual(r.returncode, 9, r.stderr)
-        self.assertIn(b"is on CFS and ", r.stderr)
-        self.assertEqual(opened, [])
-
-    def test_a_listed_host_may_read_cfs_and_a_sibling_prefix_is_not_cfs(self):
-        c = self.mk("c", b"cv", self.cfs / "cdirs")
+    def test_m3246_cfs_only_on_a_listed_host(self):
+        c = self.mk("c", b"cv", self.m3246 / "xr")
         me = os.uname().nodename.split(".")[0]
-        r, _ = self.run_guard(f"other01:{me}", REMOTE, "stage", str(self.ns), str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
+        r, _ = self.stage1(f"other01:{me}", c, b"cv", "c")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual((self.ns / "stage" / "c").read_bytes(), b"cv")
-        x = self.mk("x", b"near", self.root / "cfsx")
-        r, _ = self.run_guard("", REMOTE, "stage", str(self.ns), str(x), str(self.ns / "stage" / "x"), sha(b"near"))
+        (self.ns / "stage" / "c").chmod(0o644)
+        (self.ns / "stage" / "c").unlink()
+        (self.ns / "stage").rmdir()
+        for hosts in ("", "nosuchhost01"):
+            self.refused_before_open(*self.stage1(hosts, c, b"cv", "c"))
+
+    def test_cfs_outside_m3246_refuses_even_on_a_listed_host(self):
+        c = self.mk("c", b"x", self.cfs / "other")
+        me = os.uname().nodename.split(".")[0]
+        self.refused_before_open(*self.stage1(me, c, b"x", "c"))
+
+    def test_another_cfs_mount_refuses_everywhere(self):
+        d = self.mk("c", b"cv", self.root / "dvs" / "cfs" / "m3246")             # /dvs_ro/cfs: no measured row
+        me = os.uname().nodename.split(".")[0]
+        for hosts in ("", me):
+            self.refused_before_open(*self.stage1(hosts, d, b"cv", "c"))
+
+    def test_another_users_pscratch_and_an_unknown_root_refuse_everywhere(self):
+        me = os.uname().nodename.split(".")[0]
+        for p in (self.mk("o", b"o", self.root / "ps" / "other"), self.mk("u", b"u", self.root / "elsewhere"),
+                  self.mk("s", b"s", self.root / "ps" / "josephrbx")):                # a sibling of the root
+            for hosts in ("", me):
+                self.refused_before_open(*self.stage1(hosts, p, p.read_bytes(), "x"))
+
+    def test_a_link_from_pscratch_into_cfs_refuses_off_a_listed_host(self):
+        self.mk("c", b"cv", self.m3246 / "xr")
+        os.symlink(self.m3246 / "xr", self.src / "via")
+        self.refused_before_open(*self.stage1("", self.src / "via" / "c", b"cv", "c"))
+
+    def test_a_link_from_pscratch_into_m3246_is_cfs_on_a_listed_host(self):
+        self.mk("c", b"cv", self.m3246 / "xr")
+        os.symlink(self.m3246 / "xr", self.src / "via")
+        me = os.uname().nodename.split(".")[0]
+        r, _ = self.stage1(me, self.src / "via" / "c", b"cv", "c")
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_link_from_pscratch_into_another_mount_refuses_everywhere(self):
+        self.mk("c", b"cv", self.root / "dvs" / "cfs")
+        os.symlink(self.root / "dvs" / "cfs", self.src / "via")
+        me = os.uname().nodename.split(".")[0]
+        for hosts in ("", me):
+            self.refused_before_open(*self.stage1(hosts, self.src / "via" / "c", b"cv", "c"))
+
+    def test_a_dotdot_escape_from_pscratch_refuses(self):
+        self.mk("u", b"u", self.root / "elsewhere")
+        self.refused_before_open(*self.stage1("", f"{self.src}/../../../elsewhere/u", b"u", "u"))
+
+    def test_a_cfs_spelling_is_held_to_the_cfs_rule_whatever_it_resolves_to(self):
+        a = self.mk("a", b"plain")
+        self.cfs.mkdir()
+        os.symlink(self.src, self.m3246)                                       # cfs/m3246 -> pscratch
+        self.refused_before_open(*self.stage1("", self.m3246 / "a", b"plain"))
+        me = os.uname().nodename.split(".")[0]
+        self.refused_before_open(*self.stage1(me, self.m3246 / "a", b"plain"))  # resolved outside CFS_ROOT
+
+    def test_one_bad_source_refuses_the_whole_call(self):
+        a = self.mk("a", b"plain")
+        d = self.mk("c", b"cv", self.root / "dvs")
+        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"),
+                                   str(d), str(self.ns / "stage" / "c"), sha(b"cv"))
+        self.refused_before_open(r, opened)
 
     def test_a_helper_other_than_697e3099_refuses(self):
         a = self.mk("a", b"plain")
         other = self.root / "remote.py"
         other.write_bytes(REMOTE.read_bytes() + b"\n")
-        r, opened = self.run_guard("", other, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"))
+        r, opened = self.stage1("", a, b"plain", remote=other)
         self.assertEqual(r.returncode, 9, r.stderr)
         self.assertIn(f"is not {REMOTE_697}".encode(), r.stderr)
         self.assertEqual(opened, [str(other)])
+        self.assertNotIn(b"GUARD host=", r.stderr)
         self.assertFalse((self.ns / "stage").exists())
 
     def test_a_linked_helper_refuses(self):
         a = self.mk("a", b"plain")
         os.symlink(REMOTE, self.root / "remote.py")
-        r, _ = self.run_guard("", self.root / "remote.py", "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"),
-                              sha(b"plain"))
+        r, _ = self.stage1("", a, b"plain", remote=self.root / "remote.py")
         self.assertEqual(r.returncode, 9, r.stderr)
         self.assertFalse((self.ns / "stage").exists())
 
