@@ -72,8 +72,9 @@ DELETABLE = {"t0": ("genie_v3.gst.root", "gevgen.status", "input-flux.root"),   
              "coverage_slot1": ("gevgen.log", "gevgen.status", "gntp.ghep.root", "input-flux.root"),
              "coverage_slot2": ("gevgen.log", "gevgen.status", "gntp.ghep.root", "input-flux.root"),
              "merged": ("genie_v3_g21_ALL.gst.root",)}
-PINNED_BY = ("exact pin", "genie manifest", "private members")   # trace_check's own words, and no others
-BOUND_BY = ("genie manifest", "system pin")
+PINNED_BY = ("exact pin", "library pin", "genie manifest", "private members")   # pg_verify.TRACE_PINNED_BY, typed
+BOUND_BY = ("genie manifest", "system pin", "interpreter pin")   # pg_verify.TRACE_BOUND_BY, typed: a source test
+# fails if either tuple differs from pg_verify's, either way (round 14; B3 run 8 STOPped on the missing two)
 
 
 def _schema_ok(s):

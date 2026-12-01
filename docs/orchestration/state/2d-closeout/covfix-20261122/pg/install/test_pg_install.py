@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -216,14 +217,18 @@ class Install(unittest.TestCase):
 
 RP = load("pg_replay", HERE / "pg-replay-g2111a.py")
 EA = load("embed_archive", HERE / "embed_archive.py")
+PV = load("pg_verify", HERE.parents[6] / "3d-unfolding/genie/pg_verify.py")   # the producer of the pin words
 GOOD_REPLAY = dict(RP.IDENTITY, **{
     "pass": True, "checks": {n: True for n in RP.REPLAY_CHECKS}, "spline_opened": {n: True for n in RP.SPLINE_TRACES},
-    "gated": {n: [{"path": f"/p/{b}", "sha256": "0" * 64, "pinned_by": "genie manifest"} for b in RP.GATED[n] or ("x.so",)]
-              for n in RP.TRACES},
+    "gated": {n: [{"path": f"/p/{b}", "sha256": "0" * 64, "pinned_by": PV.PIN_GENIE} for b in RP.GATED[n] or ("x.so",)]
+              + [{"path": f"/p/w{i}.so", "sha256": "0" * 64, "pinned_by": w} for i, w in enumerate(PV.TRACE_PINNED_BY)]
+              for n in RP.TRACES},     # round 14: every pinned_by and bound_by word trace_check writes
     "real_shapes": {k: True for k in RP.SHAPES}, "host": {k: True for k in RP.HOST_CHECKS},
     "coverage_log_sha256": {"coverage_check.json": "1" * 64, "coverage_check_slot2.json": "2" * 64},
     "execs": {n: [{"path": f"/b/{RP.PROGRAM[n]}", "real": f"/b/{RP.PROGRAM[n]}", "sha256": "3" * 64,
-                   "bound_by": "genie manifest"}] for n in RP.TRACES},
+                   "bound_by": PV.BOUND_GENIE}]
+              + [{"path": f"/b/w{i}", "real": f"/b/w{i}", "sha256": "3" * 64, "bound_by": w}
+                 for i, w in enumerate(PV.TRACE_BOUND_BY)] for n in RP.TRACES},
     "revision": {"start": {"revision": "7", "root_hash": "h"}, "end": {"revision": "7", "root_hash": "h"}},
     "gst_schema": {"keys": [["TTree", "gst", "t"]], "streamer_sha256": "4" * 64},
     "gst_merged_schema": {"keys": [["TTree", "gst", "t"]], "streamer_sha256": "5" * 64}})
@@ -704,6 +709,140 @@ class Constants(unittest.TestCase):
         b1 = json.loads(res[0][len("PG-PROBE-RESULT "):])
         self.assertEqual(b1["verdict"], "GO")
         self.assertEqual(b1["xsec"]["dbconfig"], {"path": I.DBCONFIG_SRC, "sha256": DBCONFIG_PIN})
+
+
+RUN8 = HERE / "pg-replay-g2111a.py.run8.out"          # B3 run 8's receipt (#1576): the remote replay passed whole
+RUN8_SHA = "4946f2f853f2540dc0d52323a332cee7825649848d3ce6ecec50236bb710d642"
+RUN8_DEL = HERE / "b3-diag" / "b3-run8-deleted.out"   # its deleted.json, fetched read-only in round 14
+RUN8_DEL_SHA = "7017969d36cbead6adcf290ace3ba5db5223ea10fdcf0c45b900826ae3400834"
+RUN8_DEL_JSON_SHA = "65c9647c34efb8f7fc35fea9257fca94117f6ad83c39f20e86bdbf796644e6c8"   # the remote file's own sha
+OLD_PINNED_BY = ("exact pin", "genie manifest", "private members")    # rounds 5-13: what STOPped run 8
+OLD_BOUND_BY = ("genie manifest", "system pin")
+
+
+def tuple_literal(file, name):
+    """The literal tuple assigned to NAME at FILE's top level (an assignment chain counts), read with ast."""
+    import ast
+    got = []
+    for node in ast.parse(Path(file).read_text()).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            got.append(ast.literal_eval(node.value))
+    if len(got) != 1 or type(got[0]) is not tuple or not all(type(w) is str for w in got[0]):
+        raise AssertionError(f"{file}: {name} is not one literal tuple of strings: {got!r}")
+    return got[0]
+
+
+class Round14Vocabulary(unittest.TestCase):
+    """B3 run 8 STOPped at replay-record: the runner's PINNED_BY and BOUND_BY lacked trace_check's "library pin" and
+    "interpreter pin". The words now come from pg_verify's TRACE_PINNED_BY and TRACE_BOUND_BY, and each consumer's
+    typed copy is checked against them both ways; run 8's real records are the fixtures."""
+
+    GENIE = HERE.parents[6] / "3d-unfolding/genie"
+    CONSUMERS = (HERE / "pg-replay-g2111a.py", HERE / "pg-node-launch.py")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.L = load("pg_node_launch_r14", HERE / "pg-node-launch.py")
+        data = RUN8.read_bytes()
+        assert hashlib.sha256(data).hexdigest() == RUN8_SHA, "run 8's receipt is not the committed one"
+        res = [ln for ln in data.decode().splitlines() if ln.startswith("PG-RESULT ")]
+        assert len(res) == 1
+        cls.rec = json.loads(res[0][len("PG-RESULT "):])
+        raw = RUN8_DEL.read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == RUN8_DEL_SHA, "run 8's deleted.json fetch is not the committed one"
+        lines = raw.split(b"\n")
+        body = b"\n".join(lines[lines.index(b"-- begin") + 1:lines.index(b"-- end")])
+        assert hashlib.sha256(body).hexdigest() == RUN8_DEL_JSON_SHA, "the fetched body is not the remote file whole"
+        cls.deleted = json.loads(body)
+
+    def replay(self):
+        return json.loads(json.dumps(self.rec["replay"]))
+
+    def test_each_consumer_has_exactly_the_producers_words(self):
+        words = {"PINNED_BY": tuple_literal(self.GENIE / "pg_verify.py", "TRACE_PINNED_BY"),
+                 "BOUND_BY": tuple_literal(self.GENIE / "pg_verify.py", "TRACE_BOUND_BY")}
+        self.assertEqual((words["PINNED_BY"], words["BOUND_BY"]), (PV.TRACE_PINNED_BY, PV.TRACE_BOUND_BY))
+        for f in self.CONSUMERS:
+            for name, want in words.items():
+                got = tuple_literal(f, name)
+                self.assertEqual(sorted(set(want) - set(got)), [], f"{f.name} {name} lacks a word pg_verify writes")
+                self.assertEqual(sorted(set(got) - set(want)), [], f"{f.name} {name} has a dead word")
+                self.assertEqual(len(got), len(set(got)), f"{f.name} {name} repeats a word")
+
+    def test_trace_check_writes_the_words_only_from_the_constants(self):
+        import ast
+        tree = ast.parse((self.GENIE / "pg_verify.py").read_text())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_trace_check")   # its body
+        names = {"PIN_EXACT", "PIN_LIBRARY", "PIN_GENIE", "PIN_PRIVATE", "BOUND_GENIE", "BOUND_SYSTEM", "BOUND_INTERP"}
+        vocab = set(PV.TRACE_PINNED_BY) | set(PV.TRACE_BOUND_BY)
+        used = set()
+        for node in ast.walk(tree):     # no word typed anywhere in pg_verify but the two constants' own lines
+            if isinstance(node, ast.Constant) and node.value in vocab:
+                self.assertIn(node.lineno, {n.lineno for n in tree.body if isinstance(n, ast.Assign)
+                                            and any(isinstance(t, ast.Tuple) for t in n.targets)}
+                              | {n.end_lineno for n in tree.body if isinstance(n, ast.Assign)
+                                 and any(isinstance(t, ast.Tuple) for t in n.targets)}, node.value)
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    targets = t.elts if isinstance(t, ast.Tuple) else [t]
+                    values = node.value.elts if isinstance(t, ast.Tuple) and isinstance(node.value, ast.Tuple) \
+                        else [node.value]
+                    for tg, v in zip(targets, values):
+                        if isinstance(tg, ast.Name) and tg.id in ("where", "bound"):
+                            if isinstance(v, ast.Name):
+                                used.add(v.id)
+                            else:
+                                self.assertTrue(isinstance(v, ast.Constant) and v.value in (None, False),
+                                                f"{tg.id} at line {node.lineno} is not a constant's name")
+        self.assertEqual(used, names)    # every constant is written, and only constants are
+
+    def test_run8_holds_every_word(self):
+        r = self.replay()
+        self.assertEqual({x["pinned_by"] for v in r["gated"].values() for x in v}, set(PV.TRACE_PINNED_BY))
+        self.assertEqual({x["bound_by"] for v in r["execs"].values() for x in v}, set(PV.TRACE_BOUND_BY))
+
+    def test_run8_replay_record_passes_both_consumers(self):
+        for f in (RP.replay_problems, self.L._replay_problems):
+            self.assertEqual(f(self.replay()), [], f.__module__)
+
+    def test_run8_replay_record_reproduces_its_stop_with_the_old_words(self):
+        for m, f in ((RP, RP.replay_problems), (self.L, self.L._replay_problems)):
+            with mock.patch.object(m, "PINNED_BY", OLD_PINNED_BY), mock.patch.object(m, "BOUND_BY", OLD_BOUND_BY):
+                self.assertEqual(f(self.replay()), ["gated files", "execs"], f.__module__)
+
+    def test_a_tampered_run8_replay_record_fails(self):
+        for f in (RP.replay_problems, self.L._replay_problems):
+            r = self.replay()
+            r["gated"]["trace_check_gevgen.json"][0]["pinned_by"] = "unpinned"
+            self.assertEqual(f(r), ["gated files"], f.__module__)
+            r = self.replay()
+            r["execs"]["trace_check_coverage.json"][1]["bound_by"] = None
+            self.assertEqual(f(r), ["execs"], f.__module__)
+
+    def test_run8_deleted_record_passes_both_consumers(self):
+        for f in (RP.deleted_problems, self.L._deleted_problems):
+            self.assertEqual(f(json.loads(json.dumps(self.deleted)), self.replay()), [], f.__module__)
+
+    def test_a_tampered_run8_deleted_record_fails(self):
+        for f in (RP.deleted_problems, self.L._deleted_problems):
+            d = json.loads(json.dumps(self.deleted))
+            d["coverage_slot1"]["gntp.ghep.root"]["decoded"]["holds_seed"] = False
+            self.assertEqual(f(d, self.replay()), ["coverage_slot1/gntp.ghep.root: the control's seed was not found decoded"])
+            d = json.loads(json.dumps(self.deleted))
+            del d["merged"]["genie_v3_g21_ALL.gst.root"]
+            self.assertEqual(f(d, self.replay()), ["names"])
+            d = json.loads(json.dumps(self.deleted))
+            d["t0"]["genie_v3.gst.root"]["schema"]["streamer_sha256"] = "0" * 64
+            self.assertEqual(f(d, self.replay()), ["t0/genie_v3.gst.root: schema differs from the record's"])
+
+    def test_the_launcher_takes_run8_as_a_go_with_round_14s_words(self):
+        rec = dict(json.loads(json.dumps(self.rec)), verdict="GO", stops=[], deleted=self.deleted)
+        pins = {"COMMIT": rec["commit"], "ARCHIVE_SHA256": rec["archive_sha256_pin"],
+                "BLOBS_JSON": json.dumps({f"f{i}": "0" * 40 for i in range(rec["n_blobs"])})}
+        self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), [])
+        with mock.patch.object(self.L, "PINNED_BY", OLD_PINNED_BY):
+            self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), ["replay gated files"])
 
 
 class Quiesce7(Quiesce):

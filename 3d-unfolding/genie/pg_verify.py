@@ -232,6 +232,12 @@ ROLE_PROGRAM = {"reduce": "awk", "graphs": "gspl2root", "gevgen": "gevgen", "cov
 # only, in the ROOT programs' roles, each a pinned file (pg_pins.json interpreter_tools) run with one of these shapes.
 # strace's 32-character string limit cuts sh -c's command, so it is matched on that cut.
 ROOT_ROLES = ("graphs", "gevgen", "coverage", "gntpc")
+# trace_check's words for how a gated read was pinned ("pinned_by") and how an exec was bound ("bound_by"). Every
+# record carries only these, and trace_check assigns them only from here. The replay runner and launcher
+# (pg/install) keep their own typed copies, and a source test fails if any copy differs, either way (round 14).
+PIN_EXACT, PIN_LIBRARY, PIN_GENIE, PIN_PRIVATE = TRACE_PINNED_BY = ("exact pin", "library pin", "genie manifest",
+                                                                    "private members")
+BOUND_GENIE, BOUND_SYSTEM, BOUND_INTERP = TRACE_BOUND_BY = ("genie manifest", "system pin", "interpreter pin")
 GCC = "/cvmfs/larsoft.opensciencegrid.org/products/gcc/v9_3_0/Linux64bit+3.10-2.17"
 STRACE_STRLEN = 32
 SH_PREFIXES = ("LD_DEBUG=libs LD_PRELOAD=DOESNOT", "LC_ALL=C g++  -O3  -xc++ -E -v /")     # as the trace shows them
@@ -668,11 +674,11 @@ def _trace_check(text, rc, role, tune, spline, spline_sha, cwd, record, manifest
                 want_real = os.path.join(real_genie, rel[len("genie/v3_04_00/"):]) if rel else None
                 got = sha(real)
                 if want_real == real and m and got == m.get("sha256"):
-                    bound = "genie manifest"
+                    bound = BOUND_GENIE
             elif real in system_pins:
                 got = sha(real)
                 if got == system_pins[real]:
-                    bound = "system pin"
+                    bound = BOUND_SYSTEM
             elif real in interp_pins:
                 got = sha(real)
                 tool = os.path.basename(real)
@@ -689,7 +695,7 @@ def _trace_check(text, rc, role, tune, spline, spline_sha, cwd, record, manifest
                     probs.append(f"interp-shape: {tool} ran with a command line B3 run 3 did not show: "
                                  f"{[t for t, _ in (e.get('argv') or [])][:6]!r}"[:300])
                 else:
-                    bound = "interpreter pin"
+                    bound = BOUND_INTERP
                     if tool == "ld-linux.so.2" and e["argv"][1][0] == "--verify":
                         verify_pids.add(e["pid"])
         except (OSError, Fail):
@@ -742,17 +748,17 @@ def _trace_check(text, rc, role, tune, spline, spline_sha, cwd, record, manifest
         if gated and p not in gated_paths:
             pin, where, want_real = None, None, p
             if p in pins:
-                pin, where = pins[p], "exact pin"
+                pin, where = pins[p], PIN_EXACT
             elif os.path.realpath(p) in lib_pins:                         # a compat-shim library, at its real path
                 want_real = os.path.realpath(p)
-                pin, where = lib_pins[want_real], "library pin"
+                pin, where = lib_pins[want_real], PIN_LIBRARY
             elif _under(p, genie_root):
                 rel, m = _manifest_file(manifest, "genie/v3_04_00/" + os.path.relpath(p, genie_root))
-                pin, where = (m or {}).get("sha256"), "genie manifest"
+                pin, where = (m or {}).get("sha256"), PIN_GENIE
                 want_real = os.path.join(real_genie, rel[len("genie/v3_04_00/"):]) if rel else None
             elif _under(p, private_root):
                 rel, m = _manifest_file(private, os.path.relpath(p, private_root))
-                pin, where = (m or {}).get("sha256"), "private members"
+                pin, where = (m or {}).get("sha256"), PIN_PRIVATE
                 want_real = os.path.join(os.path.realpath(private_root), rel) if rel else None
             try:
                 got = sha(want_real) if want_real and os.path.realpath(p) == want_real else None
@@ -1807,7 +1813,7 @@ def shape_checks(fd, members, mcheck, tcheck, traces, slot2, fd_dir=FD_DIR, geni
     g = [x for x in slot2.get("gated", []) if x.get("path") == SLOT2_SPLINE]
     c["slot2_reduce_real_path"] = (slot2.get("pass") is True and slot2.get("spline") == SLOT2_SPLINE
                                    and slot2.get("initial_opened_spline") is True and len(g) == 1
-                                   and g[0].get("pinned_by") == "exact pin" and g[0].get("match") is True)
+                                   and g[0].get("pinned_by") == PIN_EXACT and g[0].get("match") is True)
     for k, v in c.items():
         if not v and k not in why:
             why[k] = f"shape-{k.replace('_', '-')}: failed"
