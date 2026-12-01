@@ -881,3 +881,5 @@ fetches show it never reached its mkdir.
   skipped; probe OK (skipped=1); install OK. Then 172 of 172 killed; 0 invalid; 0 survived. shasum -c on its 19
   files: all OK after the run. Runner sha256 71c9134ac10563eb58c73885a8b3206b0d27be17efebdf929aca2d721906658a, launcher
   645c7e6605c55ef48e83bd76798d0ad779eacd670e9cfe9e210cfca439413d77; the runner still embeds X9 7fd355f4.
+- Run 9's receipt is renamed `install/pg-replay-g2111a.py.run9.out` (sha256 856eb6c1, unchanged), freeing the name for
+  run 10. The run-9 entries above cite it by its old name.
