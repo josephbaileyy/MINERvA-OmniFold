@@ -19,9 +19,9 @@ background."
 
 - The PDF's sha256 equals journal-editor's gate build at `0174d65d`.
 - **Prompt:** `prompt.txt` asks four questions with no premise:
-  1. the referent of "This convention therefore";
-  2. the referent of "with this counting convention";
-  3. the meaning and definition site of "the production convention";
+  1. the referent of "This convention therefore",
+  2. the referent of "with this counting convention",
+  3. the meaning and definition site of "the production convention",
   4. agreement with the records.
 - **Output:** `codex/out.txt`, verbatim. The prompt, output and rc are byte copies (cmp-equal) of rewrite-helper's
   files. `SHA256SUMS.txt` lists every file.
