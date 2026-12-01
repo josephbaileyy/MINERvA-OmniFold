@@ -1,0 +1,6 @@
+guard host=login14 utc=2026-12-01T20:48:05Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=62317100:ptmc_reps
+sacct -X -n -P -u josephrb -S 2026-11-17T12:48:05 -E now -o JobID,JobName,State 2>&1
+sacct exempt: 62317100|ptmc_reps|COMPLETED
+sacct matching rows: 75
+sacct exempt rows: 1
+GUARD CLEAR
