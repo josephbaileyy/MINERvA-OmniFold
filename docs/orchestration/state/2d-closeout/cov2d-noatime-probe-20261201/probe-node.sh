@@ -7,8 +7,9 @@
 #   ibuchi.bin  eavail139_patch.read_noatime, by its own bytes, as ibu-chi's invocation of 2026-12-01 runs it
 #   bigr.bin    (CFS login; pscratch login and compute) 2 GiB, atime = mtime 39 days old: remote.py's stage
 #   bigi.bin    (pscratch login and compute) 2 GiB, atime = mtime 39 days old: read_noatime
-#   SAC 2, 1    (CFS, login only) the approved archival files: file 2 by a plain read (the same-run control),
-#               then file 1 by remote.py's stage with a placeholder digest (read to EOF, then refused)
+#   SAC pair    (CFS, dtn and compute only; login x CFS is banned) that node's approved archival files: the
+#               plain one first (the same-run control), then the remote one by remote.py's stage with a
+#               placeholder digest (read to EOF, then refused)
 # then waits 30 s (measured) and stats every file again. It writes only remote.py's copies under the namespace.
 # Every failed step prints STEP-FAIL and makes the exit non-zero; the classifier refuses a node with any.
 set -u
@@ -16,8 +17,12 @@ P=/pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201
 CFSR=/global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201
 NS=/pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201
 C=$P/code
-SAC1=/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_0_1B.root
-SAC2=/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_1_1B.root
+FE=/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_
+case "$1" in
+  dtn) SACP=${FE}BeamAngleY_1_1B.root; SACR=${FE}BeamAngleY_0_1B.root; SACRN=dtnr.bin ;;
+  compute) SACP=${FE}Muon_Energy_MINERvA_1_1B.root; SACR=${FE}Muon_Energy_MINERvA_0_1B.root; SACRN=cmpr.bin ;;
+  *) SACP=; SACR=; SACRN= ;;
+esac
 LABEL=${1:?usage: probe-node.sh LABEL}
 case "$LABEL" in login|dtn|compute) ;; *) echo "REFUSED: unknown label $LABEL"; exit 2 ;; esac
 PY=${COV2D_PROBE_PY:-/usr/bin/python3}          # production: /usr/bin/python3 (remote.py's interpreter)
@@ -66,11 +71,11 @@ print(json.dumps({"sha256": d, "read": ep.READS[-1]}, sort_keys=True)); sys.exit
       echo "IBUCHI-RC $fs $LABEL $n unavailable"
     fi
   done
-  if [ "$LABEL/$fs" = login/cfs ]; then   # the reproduction: SAC file 2 plain (control), then file 1 by remote.py
-    step probe read-plain "$SAC2"
-    echo "IBUCOVF-BEGIN cfs login sac1.bin"
-    "$PY" -I -B - stage "$NS" "$SAC1" "$NS/login/cfs/sac1.bin" "$(probe sha cfs login sac1.bin)" < "$C/ibucov_f_remote.py" 2>&1
-    echo "IBUCOVF-RC cfs login sac1.bin $?"
+  if [ "$fs" = cfs ] && [ -n "$SACR" ]; then   # this node's SAC pair: the plain control, then remote.py's stage
+    step probe read-plain "$SACP"
+    echo "IBUCOVF-BEGIN cfs $LABEL $SACRN"
+    "$PY" -I -B - stage "$NS" "$SACR" "$NS/$LABEL/cfs/$SACRN" "$(probe sha cfs "$LABEL" $SACRN)" < "$C/ibucov_f_remote.py" 2>&1
+    echo "IBUCOVF-RC cfs $LABEL $SACRN $?"
   fi
 done
 echo "== WAIT-BEGIN $(date -u +%s)"

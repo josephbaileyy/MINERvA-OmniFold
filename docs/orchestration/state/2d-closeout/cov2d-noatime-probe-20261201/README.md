@@ -270,3 +270,38 @@ The director's rulings (2026-12-01), quoted:
 - Harness: 67 checks plus 22 under py3.6. The new checks cover whole-second storage shown by the control (pass), big
   files truncated while the control shows nanoseconds (INVALID-FIXTURE), and a failed cfs/login fixture beside an
   intact SAC verdict.
+
+## Rev 4: CFS from dtn01 and from a compute job (the director's GO of 2026-12-01)
+
+Login × CFS is banned (rev 3), so rev 4 reads no sacrificial file on login.
+
+**Two new SAC pairs.** They come from the same `select-sac.sh` candidate list. The script now excludes rev 3's spent
+pair by path; the re-run was sha256 c86a0928…, on login27 at 14:45:22Z, with 175 candidates and 0 spent files
+listed. The director approved these four, all under
+`/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_`. Each is owned by
+josephrb, has 1 link, and appears in no atime file at main a482e902:
+
+| node | role | file | size | atime | mtime |
+|---|---|---|---|---|---|
+| dtn01 | remote.py stage | `BeamAngleY_0_1B.root` | 2483679629 | 1787026761650618766 | 1787026713378964632 |
+| dtn01 | plain control | `BeamAngleY_1_1B.root` | 2483656348 | 1787027066793572189 | 1787027018955672650 |
+| compute | remote.py stage | `Muon_Energy_MINERvA_0_1B.root` | 2483672293 | 1787027373591834936 | 1787027325308525121 |
+| compute | plain control | `Muon_Energy_MINERvA_1_1B.root` | 2483669147 | 1787027682399579097 | 1787027635131052508 |
+
+**remote.py is now tier3-design's 697e3099** (commit 877e85ac):
+- It accepts the DTN's `/global/pscratch` spelling of the namespace, so the DTN × pscratch remote.py 4 MiB row is
+  measurable now. The director asked for that row.
+- Its source side is byte-identical to 38eb4099's (`carryover-697e3099.txt`).
+- tier3-design's later d7b7c636 refuses every CFS source by design, so it isn't used here.
+
+**The gate, per node.** `repro.txt` has one line for dtn and one for compute. `table.tsv` binds only if both say
+UNSAFE or SAFE, which means both nodes' plain controls moved at every observation. A node's verdict binds as
+measured: UNSAFE bans that node × CFS for protected reads, and SAFE allows it for the 2.3 GiB band through remote.py
+697e3099.
+
+**Tests.**
+- `harness.txt`: 70 checks plus 21 under py3.6, all PASS. The dtn case runs remote.py without O_NOATIME, so its SAC
+  verdict is UNSAFE as it should be. The non-owner compute node gives MISSING. The checks also cover the
+  SAC-doctoring negatives, the refusal of rev 3's spent file and of the remote SAC file off its path, and cleanup
+  leaving all four SAC files alone.
+- `e2e-stub-run.txt`: driver rc 0, `REPRO dtn SAFE`, `REPRO compute SAFE`, gates 1, all four SAC stand-ins kept.
