@@ -1033,12 +1033,13 @@ PTMC_CLAIMS = (
      "sec3_twod.tex",
      "This value is above the 95th percentile but not above the maximum.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal") and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
-    ("PTMC: B is the production convention in REF-C2C1's separate refits, T at 1 dp, from the same draws with the same N "
-     "and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)",
+    ("PTMC: B is the production convention in the separate refits of the T = c2c1-T (read 2, 382.8) test, T at 1 dp, "
+     "from the same draws with the same N and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)",
      "sec3_twod.tex",
-     "With the production convention and the separate-refit protocol of the test above, the paired test gives $T=129.1$ "
-     "from the same bootstrap draws, with the same numbers of replicas and retained modes.",
+     "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test "
+     "gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ") and _1dp(d["score"]["readings"]["B_K10"]["T"]) == "129.1"
+                   and _1dp(d["c2c1"]["K10"]["C2-R1"]["T"]) == _fv(s, "c2c1-T") == "382.8"
                    and "B's products were made the separate way." in d["decl"]
                    and "REF-C2C1's own products at the same seeds, N and rank" in d["decl"]
                    and "each arm has its own covariance, retained modes and\nbars." in d["decl"])),
@@ -1048,20 +1049,25 @@ PTMC_CLAIMS = (
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
                    and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("q95", "max")] == ["76.9", "97.8"]
                    and "| T_R > max̂ | **differ** |" in d["decl"])),
-    ("PTMC: the test above's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so "
+    ("PTMC: the T = c2c1-T (read 2, 382.8) test's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so "
      "its T is not comparable (DECISION-20261201-ptmc-note-sentence sec. 3)",
      "sec3_twod.tex",
-     "The test above used \\fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable with these "
-     "values.",
+     "The $T=\\fvval{c2c1-T}$ test used \\fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable "
+     "with these values.",
      lambda d, s: (ptmc_row2(d) and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
+                   and _1dp(d["c2c1"]["K10"]["C2-R1"]["T"]) == _fv(s, "c2c1-T") == "382.8"
                    and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
                    and all((d["score"]["readings"][k]["n_replicas"], d["score"]["readings"][k]["rank"]) != (300, 75)
                            for k in ("R_K10", "B_K10")))),
-    ("PTMC: the caveat (decl. sec. 5 row 2): the arms differ in refinement protocol, so the change is not isolated",
+    ("PTMC: the caveat, deliberately narrower than decl. sec. 5 row 2's 'not isolated to the convention' (Amendment 1): "
+     "the arms differ in refinement protocol, so the comparison cannot determine whether the convention changed the "
+     "reading (decl. sec. 5 does not license attributing it to the convention, or the convention as the cause)",
      "sec3_twod.tex",
-     "The two arms also differ in refinement protocol, so the change between these readings is not isolated to the "
-     "counting convention.",
-     lambda d, s: ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]),
+     "The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting "
+     "convention changed the reading.",
+     lambda d, s: (ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]
+                   and '- "all else held fixed", or attributing a change of reading to the convention alone;' in d["decl"]
+                   and "- that the convention is the cause of the IBU-OmniFold difference;" in d["decl"])),
 )
 
 
@@ -2106,9 +2112,13 @@ def self_test() -> int:
                          ("from the same bootstrap draws, with the same numbers of replicas and retained modes",
                           "on the same replicas and modes"),
                          ("used \\fvval{c2c1-nrep} replicas", "used 200 replicas"),
-                         ("and the separate-refit protocol of the test above", "and the shared-refinement protocol of the test above"),
+                         ("and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test",
+                          "and the shared-refinement protocol of the $T=\\fvval{c2c1-T}$ test"),
+                         ("protocol of the $T=\\fvval{c2c1-T}$ test, the paired", "protocol of the $T=128.5$ test, the paired"),
+                         ("The $T=\\fvval{c2c1-T}$ test used", "The $T=128.5$ test used"),
                          ("so its $T$ is not directly comparable", "so its $T$ is directly comparable"),
-                         ("is not isolated to the counting convention.", "is isolated to the counting convention."),
+                         ("cannot determine whether the counting convention changed the reading.",
+                          "shows that the counting convention changed the reading."),
                          ("The two arms also differ in refinement protocol", "The two arms share one refinement protocol")):
         t = text("sec3_twod.tex", base)
         if t.count(old_s) != 1:
@@ -2125,6 +2135,13 @@ def self_test() -> int:
         print("  NOT CAUGHT  PTMC: c2c1-nrep printed 301"); ok = False
     else:
         caught += 1; print("  caught      PTMC: c2c1-nrep printed 301")
+    trial = dict(base)
+    trial["values_fived16.tex"] = base["values_fived16.tex"].replace(r"\@namedef{fv@c2c1-T}{382.8}", r"\@namedef{fv@c2c1-T}{382.9}")
+    assert trial["values_fived16.tex"] != base["values_fived16.tex"], "the c2c1-T plant did not apply"
+    if all(r[1] for r in evaluate(trial)):
+        print("  NOT CAUGHT  PTMC: c2c1-T printed 382.9"); ok = False
+    else:
+        caught += 1; print("  caught      PTMC: c2c1-T printed 382.9")
 
     def plant_pt(what, fn):
         global PTMC_OVERRIDE
@@ -2166,6 +2183,9 @@ def self_test() -> int:
     plant_pt("another scope", lambda d: ps(d)["statement"].__setitem__("scope", "the full 224-cell vector"))
     plant_pt("read 2 at rank 76", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("rank", 76))
     plant_pt("R at the test above's N and rank", lambda d: rd(d, "R_K10").update({"n_replicas": 300, "rank": 75}))
+    plant_pt("read 2's T 383.0", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("T", 383.0))
+    plant_pt("the declaration's no-attribution line", dr('- "all else held fixed", or attributing a change of reading to the convention alone;', '- "all else held fixed";'))
+    plant_pt("the declaration's not-the-cause line", dr("- that the convention is the cause of the IBU-OmniFold difference;", "- that the methods differ;"))
     plant_pt("read 2 at 299 replicas", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("n_replicas", 299))
     plant_pt("the declaration's row 2 another pair", dr("| marginal or agree | formed, differ |", "| marginal or agree | formed, marginal |"))
     plant_pt("the declaration's scope", dr("Every statement concerns **statistical detectability in the retained rank-50 modes, at K = 10.**", "Every statement concerns the methods."))

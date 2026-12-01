@@ -94,3 +94,44 @@ its `n_replicas` is the printed `c2c1-nrep` (300), and neither arm is at (300, 7
 plants (the moved 95th percentile and the "directly comparable" reversal) and one record plant (an arm at the test
 above's N and rank). The convention plant moves to "with this counting convention".
 
+
+### Amendment 1, revision after the two-family read (2026-12-01)
+
+The read is in `state/ptmc-20261127/reads-1601/READS-1601.md`, and the director's rulings are its dispositions. Two
+sentences change, and the rest of the seven-sentence passage is unchanged.
+
+**(a) "The test above" names the test.** Both readers found it ambiguous. Grok: "the T = 382.8 test". Codex: "the
+original benchmark (T = 382.8)".
+- Before (sentence 4): "With the production convention and the separate-refit protocol of the test above, the paired
+  test gives $T=129.1$ …"
+- After: "With the production convention and the separate-refit protocol of the $T=\fvval{c2c1-T}$ test, the paired
+  test gives $T=129.1$ …"
+- Before (sentence 6): "The test above used \fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly
+  comparable with these values."
+- After: "The $T=\fvval{c2c1-T}$ test used \fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly
+  comparable with these values."
+
+**(b) The caveat.**
+- Before: "The two arms also differ in refinement protocol, so the change between these readings is not isolated to
+  the counting convention."
+- After: "The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting
+  convention changed the reading."
+- Both readers found that "not isolated to" presupposes that the convention contributed. Codex proposed the adopted
+  wording. Grok's "cannot be attributed to" is rejected, because it reads as asserting no effect.
+- The new caveat is **deliberately weaker** than the declaration's sec. 5 row 2 wording, "so the change of reading is
+  not isolated to the convention". It serves item 4's "does not say" entry, "that the convention causes the
+  difference", and the declaration's own "Does not license" lines: '"all else held fixed", or attributing a change of
+  reading to the convention alone' and 'that the convention is the cause of the IBU-OmniFold difference'.
+
+**Rejected: (d) "the Toolkit's counting convention" for B.** It is backwards. The declaration says R "follows the
+counting of MINERvA's released 2021 comparison code", so "the production convention" stays.
+
+**Binding.**
+- `PTMC_CLAIMS` rows 4 and 6 bind the new sentences and add read 2's T at 1 dp equal to the printed `c2c1-T` (382.8).
+- Row 7 binds the new caveat. It keeps the declaration's sec. 5 row 2 caveat fact and adds the two does-not-license
+  lines.
+- The self-test adds a sentence plant for each changed sentence:
+  - the 382.8 test named as the 128.5 test (sentences 4 and 6),
+  - "cannot determine whether" becomes "shows that" (sentence 7).
+- The shared-refinement plant moves to the new sentence 4.
+- Record plants: `c2c1-T` printed 382.9, read 2's T 383.0, and each of the two does-not-license lines removed.
