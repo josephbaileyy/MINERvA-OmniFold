@@ -145,7 +145,8 @@ generates 100 events with seed 1 on C12 from the MINERvA ME FHC numu flux, after
 events (`n2/n2-job.sh`). It tests runnability only: no N2 output enters V3-early's comparison. The setup follows
 `3d-unfolding/genie/setup_nuwro.sh` (lines 18-21, 31 and 36-38), with v17_01's flavour and qualifier
 (`-H Linux64bit+2.6-2.12 … -q e10:prof`). Lines 32-34 write into `$HOME` and are omitted. The shim is read and never
-written. UPS's scripts are sourced with nounset off, and errexit is cleared after them.
+written. UPS's scripts are sourced with nounset off, with their stderr kept in `run/ups.err`. Errexit is cleared after them, and
+the traps are reinstalled.
 
 **The home** (README gotcha ii, `setup_nuwro.sh:43-46`): the binary is **copied** into `run/home/bin/` and its sha256
 is checked against UPS's. `run/home/data` is a symlink to 17.01's `nuwro/data`, which is listed in
@@ -160,8 +161,8 @@ used a symlinked binary, invoked from another cwd.)
 | PASS | 0 | nuwro rc 0 and 100 entries in `treeout` (segmentation text in the log, if any, is noted in `rc.txt`) | the V3-early config design |
 | PREFLIGHT-FAIL | 3 | the in-job pre-flight fails (below); the binary does not run | the director rules |
 | PROF-SEGFAULT | 4 | rc 139; or rc ≠ 0 with `segmentation violation\|fault` in the log (ROOT's handler prints it, then exits 1 or hangs until the timeout) | N3, an e10:debug probe |
-| TIMEOUT | 5 | rc 124 (`timeout -k 30 1500`), or 137 after ≥ 1500 s, with no segmentation text | reported; no retry |
-| OTHER-FAIL | 6 | anything else: a gate (tarball pin, flux pin, shim present, data dir, binary copy), UPS failure, a signal (TERM/INT), or any exit before an outcome is declared (EXIT trap) | STOP; reported verbatim |
+| TIMEOUT | 5 | rc 124 (`timeout -k 30 1440`: 1470 s of the 1800 s wall), or 137 after ≥ 1440 s, with no segmentation text | reported; no retry |
+| OTHER-FAIL | 6 | anything else: a gate (tarball pin, flux pin, shim present, data dir, binary copy), UPS failure, an unreadable `nuwro.log`, a signal (TERM/INT), or any exit before an outcome is declared (the EXIT trap writes it and exits 6) | STOP; reported verbatim |
 
 A second start of the job (`run/started` exists) exits 6, appends a line to `run/refused.txt`, and leaves the first
 run's `outcome.txt` as it was. The fetch also refuses unless exactly one `fdbias_n2` job exists.
@@ -177,7 +178,7 @@ closed on any of:
   `make_n2.py` from `3d-unfolding/genie/pg_pins.json` at the same ref: libssl `09014658…`, libcrypto `e2d490bd…`, the
   shas N1c measured;
 - a non-ELF or non-x86-64 file;
-- an RPATH/RUNPATH entry that is neither absolute nor `$ORIGIN`;
+- an RPATH/RUNPATH entry that is neither absolute nor `$ORIGIN`, or an empty field (the cwd to `ld.so`);
 - any closure name that also exists, as a different file, in an RPATH/RUNPATH directory of any closure object (a
   conservative shadow test).
 
@@ -195,7 +196,8 @@ RPATH or RUNPATH on the binary.
    - checks the embedded job script against JOB_PIN **before** making `run/`;
    - gates on: N1's namespace present; `run/` absent; squeue succeeds and shows no `fdbias_` job; sacct succeeds and
      returns at least one row of any name since 2026-11-30 (the liveness check); every `fdbias_` row is well-formed;
-     the cap (`fdbias_` node-h charged since 2026-11-30, plus 0.5, must be ≤ 0.6);
+     the cap, compared exactly in node-seconds (`fdbias_` node-s charged since 2026-11-30, plus 1800, must be ≤ 2160,
+     i.e. 0.6 node-h);
    - then makes `run/`, writes the job script, checks it against JOB_PIN again and runs sbatch.
    - If sbatch fails, `run/` remains and the director rules.
 2. `connect-n2-fetch.sh <GO sha> <new dir>` sends `fetch-remote.sh`, which is read-only. It needs exactly one
@@ -206,7 +208,7 @@ RPATH or RUNPATH on the binary.
 `u2` spellings) against the union of `cov2d_protected_paths` from all 12 READY configs (36 entries), for equal, under or
 above. It also greps the 212 atime-named files (cov2d's 131 are a subset) for 6 path fragments. Any `git show` or JSON
 failure STOPs it.
-- At main b57c0d6d: 0 hits (`n2/receipts/fence-n2.txt`).
+- At main 436baaa0: 0 hits (`n2/receipts/fence-n2.txt`).
 - Negative controls (`n2/receipts/fence-n2-negative.txt`): two protected paths plus the fragment bank_detector gave
   106 hits and rc 1; a failing config reader gave STOP and rc 2; a bad ref gave STOP and rc 2.
 
@@ -218,23 +220,32 @@ named families only, so none refuses or counts `fdbias_n2`, and none of them rea
 - tune-generator: PG reads no job names, and it pins the shim by sha256, not by atime.
 
 **Harness** (`n2/harness-n2.sh`, nothing contacted). Every case states its expected result, and the harness exits
-non-zero on any mismatch. At the current package: **188 checks, 0 fails** (`n2/receipts/harness-n2.txt`). The cases:
+non-zero on any mismatch. At the current package: **194 checks, 0 fails** (`n2/receipts/harness-n2.txt`). The cases:
 - connects: wrong GO; output dir exists; a changed remote copy against BOUND. Each refuses with rc 3 and ssh is not
   called. The good case's stdin is byte-equal to the remote script;
-- submit S1–S11: namespace absent; `run/` exists; an `fdbias_` job pending; the cap; good; the 0.6 boundary; squeue
+- submit S1–S11: namespace absent; `run/` exists; an `fdbias_` job pending; the cap, and its exact edge (361 node-s); good; the 0.6 boundary; squeue
   fails; sacct fails; sacct answers nothing; a malformed row; sbatch fails; the embedded job not its pin;
 - job J1–J22: every outcome, plus the UPS errexit, nounset, empty-LD, empty-entry and Darwin cases, and each
   pre-flight rule above;
 - fetch F1–F5: not terminal; two jobs; no job; sacct fails; good, with 0 files written.
 
-No job case created a path outside `run/`. **Mutants** (`n2/mutants-n2.sh`, `n2/receipts/mutants-n2.txt`): 17 one-line
-mutants of the gates, each applied to a copy. All 17 are KILLED, each by its own case, not only by the pin or BOUND
+No job case created a path outside `run/`. **Mutants** (`n2/mutants-n2.sh`, `n2/receipts/mutants-n2.txt`): 20 one-line
+mutants of the gates, each applied to a copy. All 20 are KILLED, each by its own case, not only by the pin or BOUND
 cross-checks.
 
 What the harness cannot show locally: the real `timeout -k` killing a hung process; ROOT's real entry count (the root
 stub reads a count the stand-in writes); and the real `ld.so` search (what is tested is the pre-flight's model of it).
 
-**Review:** one Grok read (grok 1.0.92, `-m grok-4.7 --reasoning-effort high`, `--sandbox read-only`, run from a
-directory of copied inputs; no sandbox warning on stderr). Verdict: READY AFTER FIXES. The three blockers were nounset
-around UPS, RPATH/RUNPATH and empty `LD_LIBRARY_PATH` entries, and the cap's fail-open sacct parse. The fixes for those
-and for the majors are described above.
+**Review:** two Grok reads (grok 1.0.92, `-m grok-4.7 --reasoning-effort high`, `--sandbox read-only`, each run from a
+directory of copied inputs; no sandbox warning on stderr). Prompts and reports are in `n2/receipts/grok-read-{1,2}/`.
+- **Read 1** (the first draft): READY AFTER FIXES. Its three blockers were nounset around UPS, RPATH/RUNPATH and empty
+  `LD_LIBRARY_PATH` entries, and the cap's fail-open sacct parse. All are fixed as described above.
+- **Read 2** (commit f71d3433a, confirming): **READY**. It confirmed the read-1 fixes and raised one MAJOR (the EXIT
+  trap left exit status 1) and seven MINORs. Fixed since: the trap exits 6, and both traps are reinstalled after UPS;
+  an empty RPATH field is refused; an unreadable log is OTHER-FAIL; the cap is exact in node-seconds; the timeout is
+  1440 s, leaving margin under the wall.
+- **Accepted as documented:**
+  - the data and dictionary symlinks point into N1's own `products/` tree (NuWro reads its data);
+  - a nuwro that itself exits 124 reads as TIMEOUT;
+  - a SIGKILL from the Slurm wall runs no trap (the 1470 s bound leaves 330 s for setup and pre-flight);
+  - ROOT may create files under `/tmp`.

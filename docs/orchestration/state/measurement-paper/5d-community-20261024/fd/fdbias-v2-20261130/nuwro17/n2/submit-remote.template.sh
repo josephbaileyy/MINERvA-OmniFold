@@ -6,7 +6,7 @@
 #   returns at least one row of any name since 2026-11-30 (this account has run jobs since then, so an empty answer
 #   means sacct is not answering), and every fdbias_ row has 4 fields with integer ElapsedRaw and NNodes; the cap:
 #   fdbias_ node-h already charged (ended jobs, ElapsedRaw x NNodes) plus this job's reserved 0.5 node-h (1 node x
-#   30 min) must not exceed the STOP line 0.6 node-h.
+#   30 min) must not exceed the STOP line 0.6 node-h, compared exactly in node-seconds (charged + 1800 <= 2160).
 set -u
 export LC_ALL=C
 NS=/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
@@ -31,11 +31,11 @@ all=$(printf '%s\n' "$rows" | grep -c '[^[:space:]]')
 [ "$all" -ge 1 ] || stop "sacct returned no rows at all since 2026-11-30 (not answering?)"
 malformed=$(printf '%s\n' "$rows" | awk -F'|' '$1 ~ /^fdbias_/ && (NF != 4 || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/)')
 [ -z "$malformed" ] || stop "a malformed fdbias_ sacct row: $malformed"
-charged=$(printf '%s\n' "$rows" | awk -F'|' '$1 ~ /^fdbias_/ && $2 !~ /^(PENDING|RUNNING|REQUEUED|SUSPENDED)/ {s += $3 * $4} END {printf "%.3f", s / 3600}') \
+chs=$(printf '%s\n' "$rows" | awk -F'|' '$1 ~ /^fdbias_/ && $2 !~ /^(PENDING|RUNNING|REQUEUED|SUSPENDED)/ {s += $3 * $4} END {printf "%d", s}') \
   || stop "the charge sum failed"
-printf '%s' "$charged" | grep -qE '^[0-9]+\.[0-9]{3}$' || stop "the charge sum is not a number: '$charged'"
-echo "sacct rows since 2026-11-30: $all; fdbias_ charged so far ${charged} node-h; this job reserves 0.500; STOP line 0.600"
-awk -v c="$charged" 'BEGIN { exit !(c + 0.5 <= 0.6 + 1e-9) }' || stop "the cap: ${charged} + 0.5 > 0.6 node-h"
+printf '%s' "$chs" | grep -qE '^[0-9]+$' || stop "the charge sum is not an integer: '$chs'"
+echo "sacct rows since 2026-11-30: $all; fdbias_ charged so far $chs node-s; this job reserves 1800 node-s (0.5 node-h); STOP line 2160 node-s (0.6 node-h)"
+[ $((chs + 1800)) -le 2160 ] || stop "the cap: $chs + 1800 > 2160 node-s"
 mkdir "$RUN" || stop "mkdir $RUN"
 printf '%s' "$JOB" > "$RUN/n2-job.sh" || stop "could not write $RUN/n2-job.sh" 4
 got=$(sha256sum "$RUN/n2-job.sh" | cut -d' ' -f1)

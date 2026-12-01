@@ -1,5 +1,5 @@
-utc 2026-12-01T06:24:09Z n2-job 5be26285dc1c790743c6d01fbbffedf29ebaab769c0af149c7d0b83ebc1597ea submit-remote d2506d0e9182128b9784c17ce042cfeca0e6830446678593b35f3b346ade653e fetch-remote c884378c5c27769ffff9adf8889bc8b457cf1a24e82ef950298d55e8ba1ca8e5
-connect-n2-submit 65d41469a57d43d1c9f5a4089094730bbf24bfaebf970577072cbd00403b76f2 connect-n2-fetch 03fe44d8edf73bcdc2ca96153f61c0a07331f3523ef2fbb51f8d0685561c1299
+utc 2026-12-01T07:01:24Z n2-job f29190b4559d00745e927835546cab113e0b598ca9904279179f07bc2aa2284e submit-remote 8f769569c5294527adfa581ff317e8e3fa5dcffa8bae9a7b60178f73058a0b23 fetch-remote 615fdbf77cab059b03f05e27d8b6b3952ac18785d8ade4825df8b18870396603
+connect-n2-submit fcf33b4d27a61a0da2b20ec78fddee9fc92ce7241f31cae60dc76bc37d34a415 connect-n2-fetch 924c12aa22f868bb2520e0b91fceb91fa9e21ea6b76d2c5cd907b32f5f36a2d0
 == C-submit-1 wrong GO sha
   ok   rc: 3
   ok   ssh called: no
@@ -37,7 +37,11 @@ connect-n2-submit 65d41469a57d43d1c9f5a4089094730bbf24bfaebf970577072cbd00403b76
   ok   result: match
   ok   run/ exists: no
 == S4 cap: 0.2 charged + 0.5 > 0.6
-  STOP the cap: 0.200 + 0.5 > 0.6 node-h
+  STOP the cap: 720 + 1800 > 2160 node-s
+  ok   result: match
+  ok   run/ exists: no
+== S4b cap, exact: 361 + 1800 > 2160 node-s (0.1003 node-h rounds to 0.100)
+  STOP the cap: 361 + 1800 > 2160 node-s
   ok   result: match
   ok   run/ exists: no
 == S5 good (0.05 charged)
@@ -118,7 +122,7 @@ connect-n2-submit 65d41469a57d43d1c9f5a4089094730bbf24bfaebf970577072cbd00403b76
   ok   J3d NOTE recorded: 1
 == J4 timeout (124)
   PREFLIGHT PASS (3 names)
-  OUTCOME TIMEOUT: nuwro exceeded 1500 s (rc 124)
+  OUTCOME TIMEOUT: nuwro exceeded 1440 s (rc 124)
   ok   outcome.txt: TIMEOUT
   ok   exit: 5
   ok   executions: 0
@@ -150,10 +154,10 @@ connect-n2-submit 65d41469a57d43d1c9f5a4089094730bbf24bfaebf970577072cbd00403b76
   ok   exit: 6
   ok   executions: 0
   ok   new paths outside run/: 
-== J7b UPS setup turns on errexit and fails (the shell exits)
+== J7b UPS setup turns on errexit and fails (the shell exits; the EXIT trap declares it)
   OUTCOME OTHER-FAIL: the job exited (rc 1) before an outcome was declared
   ok   outcome.txt: OTHER-FAIL
-  ok   exit: 1
+  ok   exit: 6
   ok   executions: 0
   ok   new paths outside run/: 
   ok   J7b message: 1
@@ -258,6 +262,13 @@ connect-n2-submit 65d41469a57d43d1c9f5a4089094730bbf24bfaebf970577072cbd00403b76
   ok   exit: 3
   ok   executions: 0
   ok   new paths outside run/: 
+== J19c an RPATH with an empty field (the cwd to ld.so)
+  PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
 == J20 a shim library that is not its pin
   PREFLIGHT FAIL: libssl.so.10(SHIM-PIN)
   OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libssl.so.10(SHIM-PIN)
@@ -315,4 +326,4 @@ connect-n2-submit 65d41469a57d43d1c9f5a4089094730bbf24bfaebf970577072cbd00403b76
   ok   stop: none
   ok   F5 outcome printed: PASS
   ok   F5 files written by fetch: 0
-HARNESS cases 188 fails 0
+HARNESS cases 194 fails 0

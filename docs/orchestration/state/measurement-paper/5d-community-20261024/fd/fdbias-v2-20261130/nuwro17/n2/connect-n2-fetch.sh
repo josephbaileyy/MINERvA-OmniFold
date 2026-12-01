@@ -6,7 +6,7 @@
 #   - the output directory does not exist yet (it is created here, so no earlier run is overwritten).
 # It reads no credential file; ssh authenticates as configured. No ControlMaster is used or closed.
 set -eu
-BOUND=c884378c5c27769ffff9adf8889bc8b457cf1a24e82ef950298d55e8ba1ca8e5
+BOUND=615fdbf77cab059b03f05e27d8b6b3952ac18785d8ade4825df8b18870396603
 HERE=$(cd "$(dirname "$0")" && pwd)
 REMOTE="$HERE/fetch-remote.sh"
 

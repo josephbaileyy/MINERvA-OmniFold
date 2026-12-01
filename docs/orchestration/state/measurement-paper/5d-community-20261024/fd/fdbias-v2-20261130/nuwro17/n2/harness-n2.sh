@@ -143,6 +143,7 @@ mkdir -p "$H/s1"; sub "S1 namespace absent" "$H/s1" "STOP N1's namespace is abse
 world "$H/s2" PASS; mkdir "$H/s2/ns/run"; sub "S2 run/ exists" "$H/s2" "exists (N2 is single-use)" yes
 world "$H/s3" PASS; echo "fdbias_n2 PENDING" > "$H/s3/squeue.txt"; sub "S3 an fdbias_ job pending" "$H/s3" "STOP an fdbias_ job is pending" no
 world "$H/s4" PASS; printf '%s\nfdbias_old|COMPLETED|720|1\n' "$LIVE" > "$H/s4/sacct.txt"; sub "S4 cap: 0.2 charged + 0.5 > 0.6" "$H/s4" "STOP the cap" no
+world "$H/s4b" PASS; printf '%s\nfdbias_old|COMPLETED|361|1\n' "$LIVE" > "$H/s4b/sacct.txt"; sub "S4b cap, exact: 361 + 1800 > 2160 node-s (0.1003 node-h rounds to 0.100)" "$H/s4b" "STOP the cap" no
 world "$H/s5" PASS; printf '%s\nfdbias_old|COMPLETED|180|1\n' "$LIVE" > "$H/s5/sacct.txt"; sub "S5 good (0.05 charged)" "$H/s5" "SUBMITTED fdbias_n2 job 4242" yes
 ok "S5 job script in run/ == n2-job.sh" "$(cmp -s "$H/s5/ns/run/n2-job.sh" "$P/n2-job.sh" && echo yes || echo no)" yes
 ok "S5 sbatch argv" "$(sed "s|$H/||g" "$H/s5/sbatch.argv" 2>/dev/null)" "--parsable -o s5/ns/run/slurm-%j.out -e s5/ns/run/slurm-%j.out s5/ns/run/n2-job.sh"
@@ -173,7 +174,7 @@ jw KILL137 KILL137; testjob "$d"; job "J4b rc 137 after a few seconds (a kill, n
 jw OTHER OTHER; testjob "$d"; job "J5 rc 2" "$d" OTHER-FAIL 6 1
 jw WRONGCOUNT WRONGCOUNT; testjob "$d"; job "J6 rc 0, 99 entries" "$d" OTHER-FAIL 6 1
 jw UPSFAIL UPSFAIL; testjob "$d"; job "J7 UPS setup returns 1" "$d" OTHER-FAIL 6 0
-jw UPSERREXIT UPSERREXIT; testjob "$d"; job "J7b UPS setup turns on errexit and fails (the shell exits)" "$d" OTHER-FAIL 1 0
+jw UPSERREXIT UPSERREXIT; testjob "$d"; job "J7b UPS setup turns on errexit and fails (the shell exits; the EXIT trap declares it)" "$d" OTHER-FAIL 6 0
 ok "J7b message" "$(grep -c 'before an outcome was declared' "$d/job.out")" 1
 jw UPSNOUNSET UPSNOUNSET; testjob "$d"; job "J7c UPS scripts expand unset variables (nounset must not kill the job)" "$d" PASS 0 1
 jw UPSNOLD UPSNOLD; testjob "$d"; job "J7d UPS leaves LD_LIBRARY_PATH empty (no trailing ':' = no cwd entry)" "$d" PREFLIGHT-FAIL 3 0
@@ -192,6 +193,7 @@ ok "J17 reason" "$(grep -c '^RPATH-SHADOW libssl.so.10' "$d/ns/run/preflight.txt
 jw origin PASS; echo '$ORIGIN' > "$d/$RL/libCore.so.rpath"; testjob "$d"; job "J18 RPATH \$ORIGIN (its own dir; nothing shadowed)" "$d" PASS 0 1
 jw rlib PASS; echo '$LIB/x' > "$d/$RL/libCore.so.rpath"; testjob "$d"; job "J19 RPATH with an unhandled token" "$d" PREFLIGHT-FAIL 3 0
 jw rtok PASS; echo '/opt/$PLATFORM/lib' > "$d/$RL/libCore.so.rpath"; testjob "$d"; job "J19b an absolute RPATH holding an unexpanded token" "$d" PREFLIGHT-FAIL 3 0
+jw rempty PASS; echo '/opt/lib:' > "$d/$RL/libCore.so.rpath"; testjob "$d"; job "J19c an RPATH with an empty field (the cwd to ld.so)" "$d" PREFLIGHT-FAIL 3 0
 jw spin PASS; testjob "$d" "libssl.so.10=$(printf '0%.0s' {1..64})"; job "J20 a shim library that is not its pin" "$d" PREFLIGHT-FAIL 3 0
 jw sunp PASS; testjob "$d" "libcrypto.so.10=$(printf '0%.0s' {1..64})"; job "J21 a shim library with no pin" "$d" PREFLIGHT-FAIL 3 0
 jw nodata PASS; rm -r "$d/$FQ/nuwro/data"; testjob "$d"; job "J22 no data dir" "$d" OTHER-FAIL 6 0

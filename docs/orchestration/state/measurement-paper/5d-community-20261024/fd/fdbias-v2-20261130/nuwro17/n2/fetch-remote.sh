@@ -18,7 +18,7 @@ st=$(printf '%s\n' "$rows" | awk -F'|' '$2 == "fdbias_n2" {print $3}' | sed 's/ 
 case "$st" in COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE) ;;
   *) stop "the job is not terminal: $st";; esac
 echo "== run/ files"
-for f in started start_utc.txt node.txt gates.txt env.txt preflight.txt preflight.rpath params.txt rc.txt outcome.txt end_utc.txt refused.txt nuwro.log.tail n2-job.sh; do
+for f in started start_utc.txt node.txt gates.txt env.txt ups.err preflight.txt preflight.rpath params.txt rc.txt outcome.txt end_utc.txt refused.txt nuwro.log.tail n2-job.sh; do
   if [ -f "$RUN/$f" ]; then
     echo "--- $f sha256 $(sha256sum "$RUN/$f" | cut -d' ' -f1)"; head -n 400 "$RUN/$f"
   else

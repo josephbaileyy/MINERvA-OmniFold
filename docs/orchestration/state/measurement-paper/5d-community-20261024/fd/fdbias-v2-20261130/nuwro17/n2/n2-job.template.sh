@@ -16,7 +16,7 @@
 #   PREFLIGHT-FAIL  exit 3  the in-job library pre-flight fails -> the binary does not run; the director rules (N2b?)
 #   PROF-SEGFAULT   exit 4  rc 139; or rc != 0 with "segmentation violation|fault" in the log (ROOT's handler prints
 #                           it and may exit 1 or hang until the timeout) -> N3, an e10:debug probe (separate tarball)
-#   TIMEOUT         exit 5  rc 124 (or 137 after >= 1500 s) with no segmentation text -> reported; no retry
+#   TIMEOUT         exit 5  rc 124 (or 137 after >= 1440 s) with no segmentation text -> reported; no retry
 #   OTHER-FAIL      exit 6  anything else, including a gate, a signal, or an exit before an outcome is declared
 #                           -> STOP; reported verbatim; no retry
 # Writes only under $RUN. Reads N1's namespace, the flux file, /cvmfs, $HOME/.genie_compatlibs (never written).
@@ -49,9 +49,12 @@ if ! { [ -d "$RUN" ] && [ ! -e "$RUN/started" ]; }; then
   echo "OUTCOME OTHER-FAIL: $RUN absent or already used (outcome.txt left as it was)"; exit 6
 fi
 date -u +%FT%TZ > "$RUN/started"; cp "$RUN/started" "$RUN/start_utc.txt"
-# from here every exit declares an outcome: an exit or a signal before one is declared becomes OTHER-FAIL
-trap 'rc=$?; [ -n "$DONE" ] || { DONE=1; echo OTHER-FAIL > "$RUN/outcome.txt"; echo "OUTCOME OTHER-FAIL: the job exited (rc $rc) before an outcome was declared"; date -u +%FT%TZ > "$RUN/end_utc.txt"; }' EXIT
-trap 'done_with OTHER-FAIL 6 "terminated by a signal (the Slurm wall or scancel)"' TERM INT
+# from here every exit declares an outcome: an exit or a signal before one is declared becomes OTHER-FAIL, exit 6
+on_exit() { local rc=$?; [ -n "$DONE" ] && return; DONE=1; echo OTHER-FAIL > "$RUN/outcome.txt"
+  echo "OUTCOME OTHER-FAIL: the job exited (rc $rc) before an outcome was declared"; date -u +%FT%TZ > "$RUN/end_utc.txt"; exit 6; }
+on_signal() { trap '' TERM INT; [ -n "$DONE" ] && exit 6; done_with OTHER-FAIL 6 "terminated by a signal (the Slurm wall or scancel)"; }
+traps() { trap on_exit EXIT; trap on_signal TERM INT; }
+traps
 echo "node $(hostname) job ${SLURM_JOB_ID:-none}" | tee "$RUN/node.txt"
 
 # 1. gates: the tarball and the flux file against their pins; the shim present
@@ -72,10 +75,10 @@ export PATH=/usr/bin:/bin
 [ -n "${FDBIAS_N2_TEST_BIN:-}" ] && export PATH="$FDBIAS_N2_TEST_BIN:$PATH"   # the local harness only (--export=NONE keeps it off NERSC)
 export GENIE_COMPAT=$SHIM
 set +u
-source "$UPS/setup" 2>/dev/null
+source "$UPS/setup" 2>> "$RUN/ups.err"
 export PRODUCTS="$NS/products${PRODUCTS:+:$PRODUCTS}"
-setup -H Linux64bit+2.6-2.12 nuwro v17_01 -q e10:prof; s=$?
-set +e; set -u
+setup -H Linux64bit+2.6-2.12 nuwro v17_01 -q e10:prof 2>> "$RUN/ups.err"; s=$?
+set +e; set -u; traps        # the traps again, in case UPS's scripts replaced them
 export LD_LIBRARY_PATH="${GENIE_COMPAT}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 { echo "ups setup rc $s"; echo "PRODUCTS=$PRODUCTS"; echo "NUWRO_FQ_DIR=${NUWRO_FQ_DIR:-}"; echo "ROOTSYS=${ROOTSYS:-}";
   echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"; } | tee "$RUN/env.txt"
@@ -119,6 +122,9 @@ real_of() { readlink -f "$1" 2>/dev/null || echo "$1"; }
     local o=$1 dy org r
     dy=$(dyn_of "$o") || return 1
     org=$(dirname "$(real_of "$o")"); [ "$o" = "$BIN" ] && org=$(dirname "$o")
+    for r in $(printf '%s\n' "$dy" | sed -nE 's/.*\((RPATH|RUNPATH)\).*\[(.*)\].*/\2/p' | grep -E '^:|::|:$|^$' | head -n 1 | sed 's/.*/EMPTYFIELD/'); do
+      echo "RPATH-UNHANDLED an empty field (ld.so reads it as the cwd) in $2" >&2; echo "!RPATH-UNHANDLED"
+    done
     for r in $(printf '%s\n' "$dy" | sed -nE 's/.*\((RPATH|RUNPATH)\).*\[(.*)\].*/\2/p' | tr ':' ' '); do
       r=${r//\$\{ORIGIN\}/$org}; r=${r//\$ORIGIN/$org}
       case "$r" in /*) ;; *) echo "RPATH-UNHANDLED '$r' in $2" >&2; echo "!RPATH-UNHANDLED"; continue;; esac
@@ -193,12 +199,13 @@ dyn_coh_cc = 1
 dyn_mec_cc = 1
 EOF
 
-# 6. the run (the first execution of the binary), bounded (TERM at 1500 s, KILL 30 s later), in $RUN
+# 6. the run (the first execution of the binary), bounded (TERM at 1440 s, KILL 30 s later: 1470 s of the 1800 s wall), in $RUN
 cd "$RUN" || done_with OTHER-FAIL 6 "cd $RUN"
 t0=$(date +%s)
-timeout -k 30 1500 "$BIN" -i params.txt -o nuwro_n2.root > nuwro.log 2>&1; rc=$?
+timeout -k 30 1440 "$BIN" -i params.txt -o nuwro_n2.root > nuwro.log 2>&1; rc=$?
 wall=$(( $(date +%s) - t0 ))
-segv=$(grep -c -i -E 'segmentation (violation|fault)' nuwro.log)
+segv=$(grep -c -i -E 'segmentation (violation|fault)' nuwro.log 2>/dev/null)
+case "$segv" in ''|*[!0-9]*) done_with OTHER-FAIL 6 "nuwro rc $rc; nuwro.log could not be read";; esac
 echo "nuwro rc $rc wall_s $wall segmentation_lines $segv" | tee "$RUN/rc.txt"
 tail -n 80 nuwro.log > "$RUN/nuwro.log.tail"       # the channel summary NuWro prints: runnability only, not physics
 if [ "$rc" = 0 ]; then
@@ -210,5 +217,5 @@ if [ "$rc" = 0 ]; then
 fi
 [ "$rc" = 139 ] && done_with PROF-SEGFAULT 4 "nuwro died by SIGSEGV (rc 139)"
 [ "$segv" != 0 ] && done_with PROF-SEGFAULT 4 "rc $rc with $segv segmentation line(s) in the log"
-if [ "$rc" = 124 ] || { [ "$rc" = 137 ] && [ "$wall" -ge 1500 ]; }; then done_with TIMEOUT 5 "nuwro exceeded 1500 s (rc $rc)"; fi
+if [ "$rc" = 124 ] || { [ "$rc" = 137 ] && [ "$wall" -ge 1440 ]; }; then done_with TIMEOUT 5 "nuwro exceeded 1440 s (rc $rc)"; fi
 done_with OTHER-FAIL 6 "nuwro rc $rc after $wall s"

@@ -6,7 +6,7 @@
 #   - the output directory does not exist yet (it is created here, so no earlier run is overwritten).
 # It reads no credential file; ssh authenticates as configured. No ControlMaster is used or closed.
 set -eu
-BOUND=d2506d0e9182128b9784c17ce042cfeca0e6830446678593b35f3b346ade653e
+BOUND=8f769569c5294527adfa581ff317e8e3fa5dcffa8bae9a7b60178f73058a0b23
 HERE=$(cd "$(dirname "$0")" && pwd)
 REMOTE="$HERE/submit-remote.sh"
 

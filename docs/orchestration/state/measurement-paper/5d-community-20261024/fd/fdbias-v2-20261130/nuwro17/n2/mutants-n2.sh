@@ -22,9 +22,12 @@ mut shadow n2-job.sh 'bad="$bad $lib(RPATH-SHADOW)"' ':'
 mut rpathtok n2-job.sh "case \"\$r\" in *'\$'*)" "case \"\$r\" in *'@@@'*)"
 mut readelf n2-job.sh 'else echo "READELF-FAIL $lib -> $hit"; bad="$bad $lib(READELF-FAIL)"; fi' 'else :; fi'
 mut shimpin n2-job.sh '[ "$sh" = "$pin" ] ||' 'true ||'
-mut exittrap n2-job.sh "trap 'rc=\$?; [ -n \"\$DONE\" ]" "trap 'rc=\$?; [ -n \"x\" ]"
+mut exittrap n2-job.sh 'trap on_exit EXIT;' 'trap : EXIT;'
 mut keepfirst n2-job.sh '  [ -d "$RUN" ] && echo "$(date -u +%FT%TZ) job ${SLURM_JOB_ID:-none} refused: run/ already started" >> "$RUN/refused.txt"' '  echo PASS2 > "$RUN/outcome.txt"'
-mut timeout137 n2-job.sh '{ [ "$rc" = 137 ] && [ "$wall" -ge 1500 ]; }' '[ "$rc" = 137 ]'
+mut timeout137 n2-job.sh '{ [ "$rc" = 137 ] && [ "$wall" -ge 1440 ]; }' '[ "$rc" = 137 ]'
+mut capexact submit-remote.sh '[ $((chs + 1800)) -le 2160 ]' '[ $((chs + 1800)) -le 2161 ]'
+mut rpathempty n2-job.sh "grep -E '^:|::|:\$|^\$'" "grep -E '^@@@\$'"
+mut trapexit n2-job.sh 'date -u +%FT%TZ > "$RUN/end_utc.txt"; exit 6; }' 'date -u +%FT%TZ > "$RUN/end_utc.txt"; }'
 mut liveness submit-remote.sh '[ "$all" -ge 1 ] ||' 'true ||'
 mut malformed submit-remote.sh '[ -z "$malformed" ] ||' 'true ||'
 mut embedpin submit-remote.sh '[ -n "$got" ] && [ "$got" = "$JOB_PIN" ] || stop "the embedded' 'true || stop "the embedded'
