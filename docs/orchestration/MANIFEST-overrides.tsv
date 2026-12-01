@@ -320,7 +320,9 @@ docs/orchestration/DECISION-20261130-joseph-eavail-139-for-v2.md	LIVE	open	""
 docs/orchestration/DECISION-20261130b-joseph-v2-start-and-compute.md	LIVE	open	""
 docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md	LIVE	open	""
 docs/orchestration/DECISION-20261201-lane-a4-compaction.md	LIVE	open	""
+docs/orchestration/DECISION-20261201-overleaf-v1-baseline.md	LIVE	open	""
 docs/orchestration/DECISION-20261201-ptmc-note-sentence.md	LIVE	open	""
+docs/orchestration/DECISION-20261201-v1-include-ptmc.md	LIVE	open	""
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	ARCHIVAL	terminal	""
@@ -737,10 +739,12 @@ docs/orchestration/probes/probe-20260918-rank3-lineage-footing-completeness.py	L
 docs/orchestration/probes/probe-20260920-central-value-seed-movement.py	MACHINE	open	
 docs/orchestration/probes/probe-20260920-seed-effect-at-matched-N.py	MACHINE	open	
 docs/orchestration/probes/probe-20260920-sproj-resolution-floor.py	MACHINE	open	
+docs/orchestration/receipts/lane-a4-removal-20261201/README.md	ARCHIVAL	terminal	""
 docs/orchestration/receipts/xr-x1-chi2-20261012/README.md	ARCHIVAL	terminal	""
 docs/orchestration/runbooks/RUNBOOK-20260908-pm-root-inspection-staging.md	ARCHIVAL	terminal	
 docs/orchestration/runbooks/RUNBOOK-20260909b-pm-root-inspection-staging.md	ARCHIVAL	terminal	
 docs/orchestration/runbooks/RUNBOOK-20260909c-pm-root-inspection-staging.md	ARCHIVAL	terminal	
+docs/orchestration/runs/REMOVED-LANE-A4.md	LIVE	open	""
 docs/orchestration/state/2d-closeout/IBU-SIGNED-DATA-DECLARATION.md	LIVE	open	""
 docs/orchestration/state/2d-closeout/IBUKT-BINDING-1.md	LIVE	open	""
 docs/orchestration/state/2d-closeout/IBUKT-BINDING-2.md	LIVE	open	""
@@ -1214,6 +1218,7 @@ docs/orchestration/state/RECEIPT-20260830-aa67c426-preservation-remeasurement.js
 docs/orchestration/state/RECEIPT-20260830-k0-7ac0edec-legs-1-5-submission.json	MACHINE	open	
 docs/orchestration/state/RECEIPT-20260830-k0-deployment-and-freeze-bundle-7ac0edec.json	MACHINE	open	
 docs/orchestration/state/RECEIPT-20260830-quarantine-k0-aa67c426-member-namespace.json	MACHINE	open	
+docs/orchestration/state/REMOVED-LANE-A4.md	LIVE	open	""
 docs/orchestration/state/SEED-EFFECT-20260920.json	MACHINE	open	
 docs/orchestration/state/check-consumer-set-20260910.py	MACHINE	open	
 docs/orchestration/state/check-withdrawal-completeness-20260910.py	MACHINE	open	

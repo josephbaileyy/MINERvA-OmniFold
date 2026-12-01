@@ -33,8 +33,17 @@ test_refusals_and_driver_failures (test_pg_install.Replay.test_refusals_and_driv
 test_the_archive_and_the_blobs (test_pg_install.Replay.test_the_archive_and_the_blobs) ... ok
 test_the_kept_records_are_checked_on_every_path (test_pg_install.Replay.test_the_kept_records_are_checked_on_every_path) ... ok
 test_the_runners_own_result_passes_the_launcher (test_pg_install.Replay.test_the_runners_own_result_passes_the_launcher) ... ok
+test_a_tampered_run8_deleted_record_fails (test_pg_install.Round14Vocabulary.test_a_tampered_run8_deleted_record_fails) ... ok
+test_a_tampered_run8_replay_record_fails (test_pg_install.Round14Vocabulary.test_a_tampered_run8_replay_record_fails) ... ok
+test_each_consumer_has_exactly_the_producers_words (test_pg_install.Round14Vocabulary.test_each_consumer_has_exactly_the_producers_words) ... ok
+test_run8_deleted_record_passes_both_consumers (test_pg_install.Round14Vocabulary.test_run8_deleted_record_passes_both_consumers) ... ok
+test_run8_holds_every_word (test_pg_install.Round14Vocabulary.test_run8_holds_every_word) ... ok
+test_run8_replay_record_passes_both_consumers (test_pg_install.Round14Vocabulary.test_run8_replay_record_passes_both_consumers) ... ok
+test_run8_replay_record_reproduces_its_stop_with_the_old_words (test_pg_install.Round14Vocabulary.test_run8_replay_record_reproduces_its_stop_with_the_old_words) ... ok
+test_the_launcher_takes_run8_as_a_go_with_round_14s_words (test_pg_install.Round14Vocabulary.test_the_launcher_takes_run8_as_a_go_with_round_14s_words) ... ok
+test_trace_check_writes_the_words_only_from_the_constants (test_pg_install.Round14Vocabulary.test_trace_check_writes_the_words_only_from_the_constants) ... ok
 
 ----------------------------------------------------------------------
-Ran 35 tests in 32.362s
+Ran 44 tests in 32.938s
 
 OK

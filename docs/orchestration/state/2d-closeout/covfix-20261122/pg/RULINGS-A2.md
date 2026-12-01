@@ -636,3 +636,94 @@ the receipt's kept entry: 78523 records. Both create records are
     (94 ok, pass) and was regenerated.
   - Then the three suites by hand: 452 passed, 2 skipped. X8 was relaunched at 00:16:01Z with the same chain script
     (cf52278d) and chain13.sha refreshed for that one file.
+
+## Round 14: the consumers' pin words come from trace_check (B3 run 8's STOP; the director's rulings, 2026-12-01)
+
+**The STOP.** B3 run 8 is the first run whose remote replay passed whole, and it STOPped after that.
+- Receipt: `install/pg-replay-g2111a.py.run8.out` (`.out` until this round), sha256
+  `4946f2f853f2540dc0d52323a332cee7825649848d3ce6ecec50236bb710d642`, #1576.
+- It ran on login30, 2026-12-01T01:19:41–01:28:24Z, from deploy 0b2ccdb1 (runner 3fa533e9, embedding X8 27dd2f6a),
+  driven by `install/b3-run8/run8-launch.sh` (cba3b3db), under the director's GO and cov2d's
+  ACK-COV2D-B3R8-20261201T011923Z.
+- The driver exited 0; replay.json says `"pass": true`, with every named check, spline open, real shape and host
+  check true. Both slots' coverage passed with no problem (78523 and 76987 records kept). Round 13's create text held.
+- Then the runner, still on the login node, STOPped at `replay-record: ['gated files', 'execs']`.
+
+**The cause.** A consumer's typed vocabulary never taken from its producer: round 13's class, in a second place.
+- replay_problems() accepts a gated read's `pinned_by` only in PINNED_BY = ("exact pin", "genie manifest", "private
+  members"), and an exec's `bound_by` only in BOUND_BY = ("genie manifest", "system pin"). Both were written in round 5
+  as "trace_check's own words".
+- trace_check gained "library pin" in round 8 (the compat shim, 5b53d30e) and "interpreter pin" in round 9 (ROOT's
+  interpreter family, d86a2c06). Neither tuple was updated, in the runner or in the launcher's copy.
+- Runs 1–7 all STOPped before replay.json existed, so run 8's was the first real record the check saw. Every path and
+  sha256 in it was well formed, and nothing else in replay_problems failed.
+
+**The evidence.**
+- Run 8's record holds all four pinned_by words and all three bound_by words.
+- `install/b3-diag/b3-run8-deleted.out` (7017969d): run 8's deleted.json, fetched read-only by `b3-run8-deleted.sh`
+  (7755398a; the approved b3-run5-kept.sh with only its target changed), 06:28:24–06:28:27Z, under the director's GO
+  and ACK-COV2D-R8DEL-20261201T062805Z (cov2d's path check: no overlap with its protected or atime lists). The file is
+  16462 bytes, sha256 65c9647c. With run 8's replay.json, deleted_problems() gives no problem in the runner or the
+  launcher, and the K6 control holds. So the two words were the only post-replay failures on real records.
+- Everything after the replay-record check runs on the login node in the same session; the runner has no check-only
+  mode. Run 9 is a full replay.
+
+**The rulings.**
+1. pg_verify.py exports TRACE_PINNED_BY and TRACE_BOUND_BY, and trace_check assigns the words only from them. The
+   runner's and launcher's tuples stay typed: no runtime import into the two fail-closed files.
+2. An AST source test fails both ways, across the three files: a word pg_verify writes that a consumer lacks, and a
+   dead word in a consumer that pg_verify never writes.
+3. The two typed fixtures (test_pg_install.py's GOOD_REPLAY and test_covfix_pg.py's trace-check stub) cover the whole
+   vocabulary, derived from the constants.
+4. Real-records tests on run 8's replay.json and deleted.json, pinned by sha, in both consumers: no problem with round
+   14's words; exactly `['gated files', 'execs']` with the old ones; a tampered copy fails.
+5. Then the mutants (each direction, each consumer), X9/Y9, CI and the PR. Run 9 on a fresh binding and a fresh ack.
+
+**As built.**
+- pg_verify:
+  - `PIN_EXACT, PIN_LIBRARY, PIN_GENIE, PIN_PRIVATE = TRACE_PINNED_BY = ("exact pin", "library pin", "genie
+    manifest", "private members")` and `BOUND_GENIE, BOUND_SYSTEM, BOUND_INTERP = TRACE_BOUND_BY = ("genie manifest",
+    "system pin", "interpreter pin")`.
+  - _trace_check assigns `where` and `bound` only from these names (or None/False), and the slot-2 shape check compares
+    with PIN_EXACT. No word is typed anywhere else in pg_verify.
+- The runner's and launcher's PINNED_BY and BOUND_BY hold the seven words, typed.
+- Tests:
+  - test_pg_install.py Round14Vocabulary (9 tests): each consumer has exactly the producer's words (both ways, no
+    repeats); _trace_check writes them only from the constants, and every constant is written; run 8's record holds
+    every word; run 8's replay.json passes both consumers, reproduces `['gated files', 'execs']` with the old words, and
+    fails when tampered; run 8's deleted.json passes both consumers and fails when tampered (the K6 control, a missing
+    name, a gst schema); the launcher takes run 8 as a GO with round 14's words, and refuses it with the old ones.
+  - GOOD_REPLAY's gated and exec lists carry every word, from pg_verify's constants. test_covfix_pg.py's trace-check
+    stub writes every bound_by word, and test_the_replay checks each reaches replay.json.
+  - With main's runner and launcher and round 14's pg_verify, 4 of the 9 fail: the two-way word test, run 8 passing,
+    the tampered replay record, and the launcher's GO.
+- Mutants:
+  - tune-support (A2): 12 for round 14. Each of _trace_check's seven word assignments, and the slot-2 compare, typed as a
+    literal; each constant renamed; an interpreter exec bound as a system pin; a shim library pinned as the manifest.
+    M93 and M105 are re-anchored on PIN_EXACT.
+  - install: 18. Each of the seven words dropped from each consumer, and a dead word added to each consumer's tuples.
+  The pre-run of the round's 32 (12 tune-support, 18 install, and the re-anchored M93 and M105) at PG_MUTANT_JOBS=3
+  killed 32 of 32. Anchor recount: 0 off in 543 tune-support and 146 install mutants.
+- X9 (the round's tune-support mutation receipt, `tune-support/mutants.log`): the chain (x9chain.sh, sha256 4dfa1e39)
+  ran 2026-12-01T08:14:16–15:15:13Z at nice 10, PG_MUTANT_JOBS=3 (the log's first line). Its gates first: the three
+  suites 452 passed, 2 skipped; probe OK (skipped=1); install OK. Then 543 of 543 killed; 0 invalid; 0 survived.
+  shasum -c on the chain's 17 files: all OK after the run. Files: pg_verify.py 0579b7b4, tune-support/mutants.py
+  7b8cf1fa, test_pg_install.py aa17db81, test_covfix_pg.py e8931671. The start time reported to the director at launch
+  (~08:06Z) was wrong; 08:14:16Z is the chain's own line.
+- M9 and M91 are the same tune-support mutant (a duplicate already on main). Both stay as they are for this run, by
+  the director's ruling; the duplicate is on the director's tidy-up list.
+- Y9: `install/pg-replay-g2111a.py` embeds X9 (embed_archive.py 7fd355f4affc0638449a3bf2dfd312a65817eb88). Only
+  COMMIT, ARCHIVE_SHA256 (5389228e), BLOBS_JSON and ARCHIVE_B64 change (an AST diff of the top-level names). The
+  decoded archive's 63 members match `git cat-file` at 7fd355f4. Runner sha256
+  5b510ef961be00eaae0ffe46a85c47052ad1b5ea926da8179e41f836155e193d; the launcher a2a33201 is not changed by Y9.
+  - BLOBS_JSON changes in 7 entries. Two are this round's (README-pg.md, pg_verify.py). Five are converters changed on
+    main by #1569 (v2's E_avail at 139.57 MeV; commits 2953727f and 1f4f8920): genie_to_xsec3d.py, gibuu_to_xsec3d.py,
+    gibuu_to_xsec_eavailW.py, nuwro_to_flat.C, nuwro_to_flat_5d.C. They are in the archive only because ARCHIVE_PATHS
+    packs all of 3d-unfolding/genie. A git grep at 7fd355f4 of pg_generate.sh, pg_lib.py, pg_replay.sh, pg_pins.json
+    and pg_verify.py for the converters' names, xsec3d, EAVAIL, 0.135 and 139 finds nothing (rc 1).
+  - The director's ruling (2026-12-01): accepted as is. The archive carries v2-converter bytes that are off PG's
+    generate and replay path; run 9's binding records this. Any later conversion of PG's sealed output pins its
+    converter version in that consumer's own binding.
+  - The y9 chain (y9chain.sh, sha256 3de28a57) ran 2026-12-01T16:11:26–16:45:00Z at nice 10, PG_MUTANT_JOBS=3 (the
+    log's first line). Gates: suites 452 passed, 2 skipped; probe OK (skipped=1); install OK. Then 146 of 146 killed;
+    0 invalid; 0 survived. shasum -c on its 19 files: all OK after the run.

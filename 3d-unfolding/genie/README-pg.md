@@ -83,6 +83,9 @@ Slot 1 is G21_11a_00_000, from a sha-pinned private copy of SciSoft's G2111a0000
    `f(logE) in E` (round 13). An absolute path is kept only if it is `--reduced`; any other stops the keep
    (`keep-path`). The replay runner's `--keep-coverage-records` keeps them on a pass too, for validation;
    production has no such flag.
+   Each traced run's gated reads and execs carry trace_check's pin words, `TRACE_PINNED_BY` and `TRACE_BOUND_BY`
+   in pg_verify. The replay runner and launcher check replay.json against typed copies, which a source test holds
+   equal to pg_verify's, both ways (round 14, after B3 run 8).
 The generation runs in its own session (setsid). GNU timeout gives each task a process group of its own, but the
 session survives that and any reparenting. On any exit, every background step's tree is stopped and reaped, then
 `pg_verify.py drain` KILLs every survivor in that session, again at each poll, until none is left or 30 s (monotonic)

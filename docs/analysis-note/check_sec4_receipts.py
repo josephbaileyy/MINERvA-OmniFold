@@ -918,17 +918,32 @@ OOFVC_CLAIMS = (
     ("OOFVC: the new sentences follow the existing IBU distance sentence (whose 0.54 is D_IBU_0)",
      "sec3_twod.tex",
      "Relative to Ref.~\\cite{MINERvA:2021owq}, ten-iteration IBU gives \\fvval{c2c1-dibu} per bin with the same metric, "
-     "$V_{\\mathrm{pub}}$. The MINERvA Analysis Toolkit counts", lambda d, s: oofvc_before(d, s)),
-    ("OOFVC: MINERvA's code (MAT's Cutter) counts selected nu_mu CC events outside the phase space as signal, and "
-     "non-nu_mu-CC events as background (decl. 1.1)",
+     "$V_{\\mathrm{pub}}$. MINERvA's released comparison code counts", lambda d, s: oofvc_before(d, s)),
+    ("OOFVC: MINERvA's released comparison code (MAT's Cutter, CCInclusiveSignal.h, MINERvA-101) counts selected nu_mu "
+     "CC events outside the phase space as signal, and non-nu_mu-CC events as background; the attribution is decl. "
+     "1.1:47's, with no parity claim for the 2021 publication's histograms (decl. 1.1)",
      "sec3_twod.tex",
-     "The MINERvA Analysis Toolkit counts the selected $\\nu_\\mu$ charged-current events that fall outside the truth "
-     "phase space as signal.",
+     "MINERvA's released comparison code counts the selected $\\nu_\\mu$ charged-current events that fall outside the "
+     "truth phase space as signal.",
      lambda d, s: ("| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
                    "or p∥ outside 1.5–60 GeV/c, or p_T ≥ 4.5 GeV/c) |" in d["decl"]
                    and "| **signal**: it fills the efficiency numerator at its true (p_T, p∥) and the migration |" in d["decl"]
                    and "| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | background |" in d["decl"]
-                   and "1. **`MAT/PlotUtils/Cutter.cxx` @ 0111c79de**" in d["decl"] and oofvc_ok(d))),
+                   and "1. **`MAT/PlotUtils/Cutter.cxx` @ 0111c79de**" in d["decl"]
+                   and "The exploratory README's caution stands: this is the convention of MINERvA's released comparison "
+                   "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"]
+                   and oofvc_ok(d))),
+    ("OOFVC: this analysis's production convention subtracts those events as background, where MINERvA's code counts "
+     "them as signal (decl. 1.1's table, runEventLoopOmniFold.cpp:1453-1456 @ 57792e42); it defines PTMC's 'the "
+     "production convention'",
+     "sec3_twod.tex",
+     "Our production convention instead subtracts these events as background.",
+     lambda d, s: ("| | this analysis (production) | MINERvA's 2021 code |" in d["decl"]
+                   and "| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
+                   "or p∥ outside 1.5–60 GeV/c, or p_T ≥ 4.5 GeV/c) | **background**, subtracted "
+                   "(`runEventLoopOmniFold.cpp:1453-1456` @ 57792e42: `if(isSignal && inPS_bkg) continue;`) | **signal**: "
+                   "it fills the efficiency numerator at its true (p_T, p∥) and the migration |" in d["decl"]
+                   and oofvc_ok(d))),
     ("OOFVC: only those with a true muon in the reported range are counted (decl. 1.3 step 3); the two distances "
      "(operands at K = 10; the 'instead of' macros are the production ones)",
      "sec3_twod.tex",
@@ -939,7 +954,8 @@ OOFVC_CLAIMS = (
                    and "Only rows whose true muon is in the grid are included (step 3)." in d["decl"]
                    and d["score"]["controls"]["C-MOVE"]["pass"] is True)),
     ("OOFVC: so it does not account for the 2D shape difference (r_IBU LOWER, r_ER LITTLE CHANGE; decl. 2.4's statement)",
-     "sec3_twod.tex", "This convention therefore does not account for the 2D shape difference with Ref.~\\cite{MINERvA:2021owq}.",
+     "sec3_twod.tex", "This reclassification therefore does not account for the 2D shape difference with "
+     "Ref.~\\cite{MINERvA:2021owq}.",
      lambda d, s: (oofvc_ok(d) and d["score"]["bands"]["r_IBU"] == "LOWER"
                    and d["score"]["bands"]["r_ER"] == "LITTLE CHANGE"
                    and d["score"]["ratios"]["r_IBU"] <= 0.80 and 0.95 <= d["score"]["ratios"]["r_ER"] <= 1 / 0.95
@@ -947,10 +963,19 @@ OOFVC_CLAIMS = (
                    "this scale it does not move the OmniFold central value's"
                    and "| LOWER | LITTLE CHANGE or INTERMEDIATE | The reclassification moves the binned IBU's distance; at "
                    "this scale it does not move the OmniFold central value's |" in d["decl"])),
-    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE)", "sec6_conclusions.tex",
-     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and MINERvA Analysis Toolkit's "
-     "signal convention does not account for it (Sec.~\\ref{sec:results-benchmarks}).",
-     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
+    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE) names what was tested, Sec. 3.1's reclassification R, which only "
+     "approximates the released code's convention (decl. 1.3 ruling 3, PTMC caveat (i)); no parity claim for the 2021 "
+     "publication's histograms (decl. 1.1:47)", "sec6_conclusions.tex",
+     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and the reclassification "
+     "of Sec.~\\ref{sec:results-benchmarks} does not account for it.",
+     lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)
+                   and "The exploratory README's caution stands: this is the convention of MINERvA's released comparison "
+                   "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"]
+                   and "3. **Moved rows with a true muon outside the grid stay in the background** (the director's ruling 3)."
+                   in d["decl"]
+                   and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
+                   and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
+                   "(OOFVC ruling 3);" in ptmc()["decl"])),
 )
 
 
@@ -1014,38 +1039,60 @@ def ptmc_row2(d: dict) -> bool:
 
 
 PTMC_CLAIMS = (
-    ("PTMC: R (OOFVC's counting, one shared refinement) reads marginal at K = 10: T, q95, max at 1 dp, 200 replicas, "
-     "rank 50 (decl. sec. 0, 2.1, 4)",
+    # Amendment 1 (2026-12-01): the passage is seven sentences. Each row binds one sentence. The old three rows' record
+    # facts are split across rows 1-5 unchanged, the caveat row is unchanged, and row 6 binds the new comparability
+    # clause to the test above's N and rank differing from the arms'.
+    ("PTMC: R is OOFVC's counting with one shared refinement, at K = 10 (decl. sec. 0, 2.1)",
      "sec3_twod.tex",
-     "Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported "
-     "range, and with one shared refinement of both unfoldings, the paired test at ten iterations gives $T=128.5$, against "
-     "74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes: above the 95th "
-     "percentile but not above the maximum.",
+     "We also ran the paired test at ten iterations with this reclassification and with one shared refinement of "
+     "both unfoldings.",
+     lambda d, s: (ptmc_row2(d) and "**R** is OOFVC's reclassification" in d["decl"]
+                   and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"])),
+    ("PTMC: R's T, q95, max at 1 dp, 200 replicas, rank 50 (score.json R_K10)",
+     "sec3_twod.tex",
+     "It gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 "
+     "retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal")
-                   and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"]
-                   and "**R** is OOFVC's reclassification" in d["decl"]
-                   and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"]
-                   and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
-    ("PTMC: B (the production convention, REF-C2C1's separate refits) reads differ, from the same draws with the same N "
-     "and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 5: each arm has its own modes); the test above's 300 "
-     "replicas (c2c1-nrep) and 75 modes (read-2 rank)",
+                   and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"])),
+    ("PTMC: R reads marginal, q95 < T <= max (decl. sec. 4)",
      "sec3_twod.tex",
-     "The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ from the same bootstrap "
-     "draws, with the same numbers of replicas and retained modes (the test above used \\fvval{c2c1-nrep} replicas and 75 "
-     "modes), against 76.9 and 97.8, above the maximum.",
-     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
-                   and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("T", "q95", "max")] == ["129.1", "76.9", "97.8"]
-                   and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
-                   and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
+     "This value is above the 95th percentile but not above the maximum.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal") and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
+    ("PTMC: B is the production convention in the separate refits of the T = c2c1-T (read 2, 382.8) test, T at 1 dp, "
+     "from the same draws with the same N and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)",
+     "sec3_twod.tex",
+     "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test "
+     "gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ") and _1dp(d["score"]["readings"]["B_K10"]["T"]) == "129.1"
+                   and _1dp(d["c2c1"]["K10"]["C2-R1"]["T"]) == _fv(s, "c2c1-T") == "382.8"
                    and "B's products were made the separate way." in d["decl"]
                    and "REF-C2C1's own products at the same seeds, N and rank" in d["decl"]
-                   and "each arm has its own covariance, retained modes and\nbars." in d["decl"]
-                   and "| T_R > max̂ | **differ** |" in d["decl"])),
-    ("PTMC: the caveat (decl. sec. 5 row 2): the arms differ in refinement protocol, so the change is not isolated",
+                   and "each arm has its own covariance, retained modes and\nbars." in d["decl"])),
+    ("PTMC: B's q95 and max at 1 dp, and B reads differ, T > max (decl. sec. 4)",
      "sec3_twod.tex",
-     "The two arms also differ in refinement protocol, so the change between these readings is not isolated to the "
-     "counting convention.",
-     lambda d, s: ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]),
+     "Its 95th percentile is 76.9 and its maximum is 97.8, so this value is above the maximum.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
+                   and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("q95", "max")] == ["76.9", "97.8"]
+                   and "| T_R > max̂ | **differ** |" in d["decl"])),
+    ("PTMC: the T = c2c1-T (read 2, 382.8) test's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so "
+     "its T is not comparable (DECISION-20261201-ptmc-note-sentence sec. 3)",
+     "sec3_twod.tex",
+     "The $T=\\fvval{c2c1-T}$ test used \\fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable "
+     "with these values.",
+     lambda d, s: (ptmc_row2(d) and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
+                   and _1dp(d["c2c1"]["K10"]["C2-R1"]["T"]) == _fv(s, "c2c1-T") == "382.8"
+                   and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
+                   and all((d["score"]["readings"][k]["n_replicas"], d["score"]["readings"][k]["rank"]) != (300, 75)
+                           for k in ("R_K10", "B_K10")))),
+    ("PTMC: the caveat, deliberately narrower than decl. sec. 5 row 2's 'not isolated to the convention' (Amendment 1): "
+     "the arms differ in refinement protocol, so the comparison cannot determine whether the convention changed the "
+     "reading (decl. sec. 5 does not license attributing it to the convention, or the convention as the cause)",
+     "sec3_twod.tex",
+     "The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting "
+     "convention changed the reading.",
+     lambda d, s: (ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]
+                   and '- "all else held fixed", or attributing a change of reading to the convention alone;' in d["decl"]
+                   and "- that the convention is the cause of the IBU-OmniFold difference;" in d["decl"])),
 )
 
 
@@ -2023,11 +2070,17 @@ def self_test() -> int:
                             ("sec3_twod.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
                             ("sec3_twod.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range",
                              "whose true muon is anywhere outside the reported $p_T$--$p_\\parallel$ range"),
-                            ("sec3_twod.tex", "This convention therefore does not account for", "This convention therefore accounts for"),
+                            ("sec3_twod.tex", "This reclassification therefore does not account for", "This reclassification therefore accounts for"),
+                            ("sec3_twod.tex", "This reclassification therefore does not", "This convention therefore does not"),
+                            ("sec3_twod.tex", "MINERvA's released comparison code counts the selected", "The MINERvA Analysis Toolkit counts the selected"),
                             ("sec3_twod.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
-                            ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. The MINERvA",
-                             "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
-                            ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
+                            ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. MINERvA's released",
+                             "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
+                            ("sec3_twod.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
+                            ("sec3_twod.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
+                            ("sec6_conclusions.tex", "results-benchmarks} does not account for it.", "results-benchmarks} accounts for it."),
+                            ("sec6_conclusions.tex", "and the reclassification of Sec.",
+                             "and the signal convention of MINERvA's released comparison code of Sec.")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   OOFVC mutation {old_s!r}"); ok = False; continue
@@ -2074,23 +2127,33 @@ def self_test() -> int:
     plant_of("D_ER_0 off Tier 1", lambda d: sc(d)["controls"]["C-BASE"].__setitem__("D_ER_vs_tier1_rel", 1e-3))
     plant_of("MINERvA's code counts non-CC events as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | background |", "| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | signal |")))
     plant_of("MINERvA's code calls them background", lambda d: d.__setitem__("decl", d["decl"].replace("| **signal**: it fills the efficiency numerator", "| background: it fills the efficiency numerator")))
+    plant_of("production counts them as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| **background**, subtracted (`runEventLoopOmniFold.cpp:1453-1456`", "| **signal** (`runEventLoopOmniFold.cpp:1453-1456`")))
+    plant_of("the declaration's released-code caution", lambda d: d.__setitem__("decl", d["decl"].replace("this is the convention of MINERvA's released comparison code. Parity with", "this is the convention of the 2021 publication. Parity with")))
+    plant_of("the declaration's ruling-3 approximation", lambda d: d.__setitem__("decl", d["decl"].replace("This is an approximation to MINERvA's truth-overflow handling.", "This is MINERvA's truth-overflow handling.")))
     plant_of("the declaration's K not 10", lambda d: d.__setitem__("decl", d["decl"].replace("- D_IBU^0 and D_IBU^R at K = 10;", "- D_IBU^0 and D_IBU^R at K = 5;")))
     plant_of("the moved rows not limited to the grid", lambda d: d.__setitem__("decl", d["decl"].replace("Only rows whose true muon is in the grid are included (step 3).", "All rows are included.")))
     # The PTMC claims: each sentence reworded, and each planted record, must be rejected.
     for old_s, new_s in (("$T=128.5$", "$T=128.6$"), ("against 74.9 at the", "against 75.0 at the"),
                          ("130.7 at the maximum", "131.7 at the maximum"), ("of 200 paired replicas", "of 300 paired replicas"),
                          ("in the 50 retained modes", "in the 75 retained modes"),
-                         ("above the 95th percentile but not above the maximum.", "above the maximum."),
+                         ("This value is above the 95th percentile but not above the maximum.", "This value is above the maximum."),
                          ("with one shared refinement of both unfoldings", "with separate refinements of both unfoldings"),
-                         ("whose true muon is in the reported range, and with", "whose true muon is anywhere, and with"),
-                         ("$T=129.1$", "$T=129.2$"), ("against 76.9 and 97.8", "against 76.9 and 98.8"),
-                         ("76.9 and 97.8, above the maximum.", "76.9 and 97.8, below the maximum."),
-                         ("replicas and 75 modes)", "replicas and 50 modes)"),
+                         ("with this reclassification and", "with the production convention and"),
+                         ("with this reclassification and with one", "with this convention and with one"),
+                         ("$T=129.1$", "$T=129.2$"), ("its maximum is 97.8", "its maximum is 98.8"),
+                         ("Its 95th percentile is 76.9", "Its 95th percentile is 77.9"),
+                         ("so this value is above the maximum.", "so this value is below the maximum."),
+                         ("replicas and 75 modes, so", "replicas and 50 modes, so"),
                          ("from the same bootstrap draws, with the same numbers of replicas and retained modes",
                           "on the same replicas and modes"),
                          ("used \\fvval{c2c1-nrep} replicas", "used 200 replicas"),
-                         ("in the separate-refit protocol of the test above", "in the shared-refinement protocol of the test above"),
-                         ("is not isolated to the counting convention.", "is isolated to the counting convention."),
+                         ("and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test",
+                          "and the shared-refinement protocol of the $T=\\fvval{c2c1-T}$ test"),
+                         ("protocol of the $T=\\fvval{c2c1-T}$ test, the paired", "protocol of the $T=128.5$ test, the paired"),
+                         ("The $T=\\fvval{c2c1-T}$ test used", "The $T=128.5$ test used"),
+                         ("so its $T$ is not directly comparable", "so its $T$ is directly comparable"),
+                         ("cannot determine whether the counting convention changed the reading.",
+                          "shows that the counting convention changed the reading."),
                          ("The two arms also differ in refinement protocol", "The two arms share one refinement protocol")):
         t = text("sec3_twod.tex", base)
         if t.count(old_s) != 1:
@@ -2107,6 +2170,13 @@ def self_test() -> int:
         print("  NOT CAUGHT  PTMC: c2c1-nrep printed 301"); ok = False
     else:
         caught += 1; print("  caught      PTMC: c2c1-nrep printed 301")
+    trial = dict(base)
+    trial["values_fived16.tex"] = base["values_fived16.tex"].replace(r"\@namedef{fv@c2c1-T}{382.8}", r"\@namedef{fv@c2c1-T}{382.9}")
+    assert trial["values_fived16.tex"] != base["values_fived16.tex"], "the c2c1-T plant did not apply"
+    if all(r[1] for r in evaluate(trial)):
+        print("  NOT CAUGHT  PTMC: c2c1-T printed 382.9"); ok = False
+    else:
+        caught += 1; print("  caught      PTMC: c2c1-T printed 382.9")
 
     def plant_pt(what, fn):
         global PTMC_OVERRIDE
@@ -2147,6 +2217,10 @@ def self_test() -> int:
     plant_pt("another statement text", lambda d: ps(d)["statement"].__setitem__("text", "Under R, the paired test reads marginal at N = 200."))
     plant_pt("another scope", lambda d: ps(d)["statement"].__setitem__("scope", "the full 224-cell vector"))
     plant_pt("read 2 at rank 76", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("rank", 76))
+    plant_pt("R at the test above's N and rank", lambda d: rd(d, "R_K10").update({"n_replicas": 300, "rank": 75}))
+    plant_pt("read 2's T 383.0", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("T", 383.0))
+    plant_pt("the declaration's no-attribution line", dr('- "all else held fixed", or attributing a change of reading to the convention alone;', '- "all else held fixed";'))
+    plant_pt("the declaration's not-the-cause line", dr("- that the convention is the cause of the IBU-OmniFold difference;", "- that the methods differ;"))
     plant_pt("read 2 at 299 replicas", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("n_replicas", 299))
     plant_pt("the declaration's row 2 another pair", dr("| marginal or agree | formed, differ |", "| marginal or agree | formed, marginal |"))
     plant_pt("the declaration's scope", dr("Every statement concerns **statistical detectability in the retained rank-50 modes, at K = 10.**", "Every statement concerns the methods."))
@@ -2157,6 +2231,7 @@ def self_test() -> int:
     plant_pt("B not separate refits", dr("B's products were made the separate way.", "B's products were made the same way."))
     plant_pt("B not at the same seeds", dr("REF-C2C1's own products at the same seeds, N and rank", "REF-C2C1's own products"))
     plant_pt("the arms share their modes", dr("each arm has its own covariance, retained modes and\nbars.", "the arms share one covariance"))
+    plant_pt("PTMC caveat (i) not an approximation", dr("- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation (OOFVC ruling 3);", "- (i) νμ CC rows whose true muon is outside the grid stay in the background (OOFVC ruling 3);"))
     plant_pt("R not OOFVC's counting", dr("**R** is OOFVC's reclassification", "**R** is a reclassification"))
     for old_s, new_s in (("rises with visible energy", "falls with visible energy"),
                          ("band from 20 to 80~GeV", "band from 20 to 100~GeV"),

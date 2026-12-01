@@ -1,0 +1,27 @@
+The pending clause is approved and the passage is unchanged. I’ll judge the causal reading as a physicist, then check the two proposed names for “the test above.”
+
+The comparison suggests that the counting convention caused the change of reading. The last sentence does not block that inference. Name the earlier test by its statistic, T = 382.8.
+
+## 1. The causal reading
+
+The two values of T are 128.5 and 129.1. One is above its 95th percentile and not above its maximum (130.7); the other is above its maximum (97.8). The paragraph has been about the counting convention, and those two results are introduced as "with this counting convention" and "With the production convention." A reader treats the opposite sides of the maximum as the effect of switching that convention.
+
+The last sentence does not stop that reading:
+
+> "The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention."
+
+"Not isolated to" means the convention is not the only contributor. It still treats the convention as a cause of the change, shared with the refinement protocol. The record forbids that causal inference.
+
+Smallest fix: replace "is not isolated to" with "cannot be attributed to."
+
+> "The two arms also differ in refinement protocol, so the change between these readings cannot be attributed to the counting convention."
+
+## 2. The name
+
+"The first test in this paragraph" is clear. It can only be the opening test, T = 382.8, not the tests that give 128.5 and 129.1.
+
+"The T = 382.8 test" is a better name. It uses the number already printed in the paragraph, and it stays put if a sentence is added. Use it in both places:
+
+> "the separate-refit protocol of the T = 382.8 test"
+
+> "The T = 382.8 test used 300 replicas and 75 modes, so its T is not directly comparable with these values."

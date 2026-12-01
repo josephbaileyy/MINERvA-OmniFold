@@ -1,0 +1,15 @@
+Read-only. Use only the files in ./inputs; open nothing else on this machine. Write your answer to stdout only.
+
+main_note.pdf is a neutrino cross-section paper. OOFVC-DECLARATION.md (§1.1) and PTMC-DECLARATION.md are the records behind its counting conventions. Read these sentences in context, as a physicist who has not seen the records:
+
+Sec. 3.1, the paragraph that begins "Ten-iteration binned IBU, as used by Ruterbories et al.":
+- "MINERvA's released comparison code counts the selected νµ charged-current events that fall outside the truth phase space as signal."
+- "This reclassification therefore does not account for the 2D shape difference with Ref. [7]."
+- "We also ran the paired test at ten iterations with this reclassification and with one shared refinement of both unfoldings."
+Sec. 6:
+- "The 2D shape difference with Ref. [7] also has no identified cause, and the signal convention of MINERvA's released comparison code does not account for it (Sec. 3.1)."
+
+1. What does each "this reclassification" refer to? Quote the text that tells you.
+2. Does the first or the last sentence say or imply anything about how the 2021 publication itself (Ref. [7]) produced its histograms? Is that consistent with the records?
+3. Is anything in these sentences inconsistent with the records?
+Be concise and quote what you judge. Propose a fix only if one is needed.

@@ -1,0 +1,46 @@
+I'll review only the files in `./inputs` and check the seven new sentences against the receipt, the declaration, and the decision record.
+
+The receipt and the decision are in. Next I’ll pull the Sec. 3.1 paragraph from the note and check the seven sentences against those records.
+
+The seven sentences match the receipt, stay inside §5 row 2 and the record’s exclusion list, and contain nothing that overstates or misstates. “With this counting convention” points at the convention in the sentence before it. Two later pointers are ambiguous.
+
+## 1. Accuracy
+
+The receipt’s K = 10 triples, at one decimal place, are what the passage prints. Full precision does not flip either comparison.
+
+| Arm | Printed | Receipt | Reading |
+|---|---|---|---|
+| R | T = 128.5, 74.9, 130.7; 200 replicas; 50 modes | 128.49044261253778, 74.93286117986655, 130.71617510960698; n = 200; rank 50 | marginal: 74.93 < 128.49 ≤ 130.72 |
+| B | T = 129.1, 76.9, 97.8; same counts | 129.130840845776, 76.89803038939442, 97.75478230299287; n = 200; rank 50 | differ: 129.13 > 97.75 |
+
+“Ten iterations” is the receipt’s primary K = 10. “One shared refinement,” “the production convention,” “the separate-refit protocol,” “the same bootstrap draws,” and “the same numbers of replicas and retained modes” are the receipt’s row-2 wording. “Same numbers” keeps the arms’ separate covariances, modes, and bars.
+
+“300 replicas and 75 modes” are not fields in the receipt. They are the original test’s N and rank in declaration §0 (T = 382.8, q̂₉₅ = 123.6, N = 300, rank 75) and in Amendment 1. That is the T = 382.8 test earlier in the paragraph.
+
+The passage is row 2: R marginal with one shared refinement, B differ under the production convention in the separate-refit protocol, same draws and the same N and rank, plus the protocol caveat. It stays inside the record’s exclusion list. It does not say “all else held fixed,” does not assign the change to the convention, does not call the methods equivalent or choose a correct one, uses no K = 5 number, and does not move E_R, Q_R, or the adopted results.
+
+Nothing in the seven sentences overstates or misstates those facts. Amendment 1 still marks “so its T is not directly comparable with these values” as pending the director’s OK. The clause is accurate: 300 and 75 are a different N and rank from 200 and 50.
+
+## 2. Reference
+
+Yes. The antecedent is the previous sentence’s “This convention,” which is the rule just defined:
+
+> “If we count as signal those of these events whose true muon is in the reported p_T–p_∥ range, … This convention therefore does not account for the 2D shape difference with Ref. [7]. We also ran the paired test at ten iterations with this counting convention…”
+
+“This counting convention” repeats that “This convention.” The Toolkit sentence is a different rule and is not called a convention. A careful reader does not stumble.
+
+## 3. Clarity
+
+1. “We also ran the paired test at ten iterations with this counting convention and with one shared refinement of both unfoldings.” Fine. “Shared refinement” is new jargon; the sentence only needs to name the protocol that sentence 7 contrasts with separate refitting.
+
+2. “It gives T = 128.5, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes.” Fine. It matches the paragraph’s earlier pattern, “at the 95th percentile of paired bootstrap replicas,” and adds the maximum and the rank.
+
+3. “This value is above the 95th percentile but not above the maximum.” Fine. “This value” is T = 128.5.
+
+4. “With the production convention and the separate-refit protocol of the test above, the paired test gives T = 129.1 from the same bootstrap draws, with the same numbers of replicas and retained modes.” Ambiguous. “Production convention” is not used anywhere else in the note; the paragraph’s name for that rule is the Toolkit counting. “The test above” has to skip the test in sentences 1–3 and land on T = 382.8. The shared-versus-separate contrast makes that recoverable, after a pause. Smallest fix: “With the production convention (the Toolkit counting above) and the separate-refit protocol of the T = 382.8 test, the paired test gives T = 129.1 from the same bootstrap draws, with the same numbers of replicas and retained modes.”
+
+5. “Its 95th percentile is 76.9 and its maximum is 97.8, so this value is above the maximum.” Fine. “Its” and “this value” are the T = 129.1 test.
+
+6. “The test above used 300 replicas and 75 modes, so its T is not directly comparable with these values.” The same “test above” pause as sentence 4. “These values” then reads as 128.5 and 129.1. Smallest fix: “The T = 382.8 test used 300 replicas and 75 modes, so its T is not directly comparable with these values.”
+
+7. “The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.” Fine. The two arms are the two tests just reported, and the T values (128.5 and 129.1) show that the change is which threshold is crossed.

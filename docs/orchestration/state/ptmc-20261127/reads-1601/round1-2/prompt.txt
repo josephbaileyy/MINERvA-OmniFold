@@ -1,0 +1,11 @@
+Read-only. Use only the files in ./inputs; open nothing else on this machine. Write your answer to stdout only.
+
+main_note.pdf is a neutrino cross-section paper. Review one passage in Sec. 3.1: the paragraph that begins "Ten-iteration binned IBU, as used by Ruterbories et al.". Its last seven sentences, which start "We also ran the paired test at ten iterations", are new. The other inputs are the facts behind them:
+- score.json.txt is the receipt;
+- PTMC-DECLARATION.md is the pre-registered declaration, and §5 row 2 is the statement it licenses;
+- DECISION-20261201-ptmc-note-sentence.md is the record, which includes what the text must not claim and Amendment 1.
+
+1. Accuracy. Does every number, count and reading in the seven sentences match the receipt? Does the passage stay within §5 row 2 and the record's "does not license" list? Quote anything that overstates or misstates.
+2. Reference. Does "with this counting convention" clearly point back to the convention described in the sentences just before it? Would a careful reader stumble?
+3. Clarity. Is the passage clear to a physicist reading the paper? Flag any sentence that is misleading or ambiguous, and propose the smallest fix. If a sentence is fine, say so briefly.
+Be concise and quote the exact text you are judging.
