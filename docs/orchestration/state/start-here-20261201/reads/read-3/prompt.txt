@@ -1,0 +1,12 @@
+You are an independent MEANING reviewer doing a narrow confirming read. Read-only: write only /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-3/report.md.
+
+Inputs: /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-3/read2-report.md (an earlier read that marked two items PARTLY FIXED and two statements WRONG);
+/Users/josephbailey/codex-reports/lane-a4-20261201/router-read-3/change.diff (the edit made in response); /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-3/START_HERE.md (the guide after the edit); /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-3/repo/ (a read-only
+extract of the repository's main branch at 508492669; /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-3/repo/TREE-LISTING.txt lists every tracked path).
+
+1. For each of read 2's two PARTLY FIXED items and its two WRONG statements, say FIXED or NOT FIXED, quoting the new
+   text and the file and line that confirm or contradict it.
+2. Check every sentence the diff adds against the files: OK, WRONG, UNSUPPORTED or MISLEADING, with quotes for any
+   non-OK verdict.
+Do not flag style. Do not invent problems.
+End with one line exactly: VERDICT: PASS or VERDICT: FAIL (n findings).

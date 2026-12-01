@@ -1,0 +1,47 @@
+local gates passed; cert 69922 s; utc 2026-12-01T12:33:56Z
+== step 1-guard utc 2026-12-01T12:33:56Z
+== step 2-deploy utc 2026-12-01T12:33:56Z
+== step 3-setup utc 2026-12-01T12:33:57Z
+== step 4-login utc 2026-12-01T12:33:57Z
+== step 5-dtn utc 2026-12-01T12:34:28Z
+== step 6-submit utc 2026-12-01T12:34:59Z
+jobid 4242
+== step 7-wait utc 2026-12-01T12:34:59Z
+job 4242 final: 12:35:39 rc=0 4242|cov2dprobe|COMPLETED|0:0|40 (ok=1)
+== step 8-fetch utc 2026-12-01T12:35:40Z
+== step 9-sweep utc 2026-12-01T12:35:40Z
+== step 10-guard utc 2026-12-01T12:35:40Z
+== step 11-cleanup utc 2026-12-01T12:35:40Z
+job ok 1; guard-post rc 0; cleanup rc 0; classify rc 0; gates 1; utc-end 2026-12-01T12:35:40Z
+NOATIME-PROBE OK out=/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a521c516-1aad-4f64-89cb-e3ed26161eec/scratchpad/drv/out-e2e5
+driver rc 0
+entries left under the stand-in parents: 0
+== table.tsv
+node	fs	path	interpreter	size	age	verdict	detail
+login	cfs	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 2edfbe71b6ef uid 0; sweep observer 2edfbe71b6ef; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+login	cfs	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/login/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/cfs/ibucovf.bin 829ff51271b46132c6a5741be4cea; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	8MiB	atime = mtime = 2026-10-23T15:52:50Z	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/login/big.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/cfs/big.bin 96fecb8208d5f2a7cf3e1cd4800677f3afe29; atime pre 1792770770214610703 post30 1792770770214610703 sweep 1792770770214610703
+login	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 2edfbe71b6ef uid 0; sweep observer 2edfbe71b6ef; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+login	pscratch	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/login/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/pscratch/ibucovf.bin 1406367aac303194a3e4ff44a95ea892a; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	cfs	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 2edfbe71b6ef uid 0; sweep observer 2edfbe71b6ef; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+dtn	cfs	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/dtn/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/dtn/cfs/ibucovf.bin 7cadc7e14e606da4fb161d1dc5666a1ed; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 2edfbe71b6ef uid 0; sweep observer 2edfbe71b6ef; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+dtn	pscratch	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/dtn/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/dtn/pscratch/ibucovf.bin 505238c9f98ff854fb03df692cf6a10d4210f; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	cfs	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 2edfbe71b6ef uid 0; sweep observer 2edfbe71b6ef; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+compute	cfs	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/cfs/ibucovf.bin 61c9e036497cecb2d71284a1e; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 2edfbe71b6ef uid 0; sweep observer 2edfbe71b6ef; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+compute	pscratch	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/ibucovf.bin 0d5662ee6b714720a10a4c00aa618; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+== earlier run (e2e4): the local classify expected 2 GiB while the stand-in big.bin was 8 MiB
+login	cfs	*	-	-	-	INVALID	cfs login big.bin: owner, link count or size is not the probe's

@@ -1,0 +1,3 @@
+1. **WRONG** — “on the same replicas and modes” says the two arms reuse the same replica outputs and retained modes. The declaration describes B as “REF-C2C1's own products at the same seeds, N and rank” (§0) and states that “each arm has its own covariance, retained modes and bars” (§5). The arms match bootstrap draws, replica count and rank. The wording could lead readers to compare the two T values as though they were measured in the same retained subspace.
+
+VERDICT: FAIL (1 findings).
