@@ -1,0 +1,71 @@
+utc 2026-12-01T01:46:44Z
+node login38
+== chain (search order; first hit wins; the shim first, as setup_nuwro.sh:38)
+present /global/homes/j/josephrb/.genie_compatlibs
+present /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib
+present /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+2.6-2.12-e10-nu-prof/lib
+present /cvmfs/larsoft.opensciencegrid.org/products/pythia/v6_4_28e/Linux64bit+3.10-2.17-gcc493a-prof/lib
+present /cvmfs/larsoft.opensciencegrid.org/products/pythia/v6_4_28e/Linux64bit+2.6-2.12-gcc493a-prof/lib
+present /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+3.10-2.17/lib64
+present /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+3.10-2.17/lib
+present /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+2.6-2.12/lib64
+present /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+2.6-2.12/lib
+absent /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/lib
+present /lib64
+present /usr/lib64
+== binary RPATH/RUNPATH (reported; not followed)
+no RPATH or RUNPATH
+== closure (name <- parent)
+FOUND libCore.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+FOUND libRIO.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libRIO.so
+FOUND libNet.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libNet.so
+FOUND libHist.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libHist.so
+FOUND libGraf.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libGraf.so
+FOUND libGraf3d.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libGraf3d.so
+FOUND libGpad.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libGpad.so
+FOUND libTree.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libTree.so
+FOUND libRint.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libRint.so
+FOUND libPostscript.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libPostscript.so
+FOUND libMatrix.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libMatrix.so
+FOUND libPhysics.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libPhysics.so
+FOUND libMathCore.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libMathCore.so
+FOUND libThread.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libThread.so
+FOUND libMultiProc.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libMultiProc.so
+FOUND libdl.so.2 <- nuwro -> /lib64/libdl.so.2
+FOUND libPythia6.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/pythia/v6_4_28e/Linux64bit+3.10-2.17-gcc493a-prof/lib/libPythia6.so
+FOUND libEG.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libEG.so
+FOUND libEGPythia6.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libEGPythia6.so
+FOUND libGeom.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libGeom.so
+FOUND libMinuit.so <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libMinuit.so
+FOUND libstdc++.so.6 <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+3.10-2.17/lib64/libstdc++.so.6
+FOUND libm.so.6 <- nuwro -> /lib64/libm.so.6
+FOUND libgcc_s.so.1 <- nuwro -> /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+3.10-2.17/lib64/libgcc_s.so.1
+FOUND libpthread.so.0 <- nuwro -> /lib64/libpthread.so.0
+FOUND libc.so.6 <- nuwro -> /lib64/libc.so.6
+FOUND libpcre.so.1 <- libCore.so -> /usr/lib64/libpcre.so.1
+FOUND liblzma.so.5 <- libCore.so -> /usr/lib64/liblzma.so.5
+FOUND libz.so.1 <- libCore.so -> /usr/lib64/libz.so.1
+FOUND ld-linux-x86-64.so.2 <- libCore.so -> /lib64/ld-linux-x86-64.so.2
+FOUND libssl.so.10 <- libNet.so -> /global/homes/j/josephrb/.genie_compatlibs/libssl.so.10
+  SHIM libssl.so.10 readlink /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libssl.so.10
+  SHIM libssl.so.10 file -L /global/homes/j/josephrb/.genie_compatlibs/libssl.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=5a37d12297a649a37081ab63ac6b520444079986, stripped
+  SHIM libssl.so.10 sha256 09014658ec1cf8732017a140682980df6c1b864000d03785d0190b9c159e36b8
+  SHIM libssl.so.10 needed libgssapi_krb5.so.2 libkrb5.so.3 libcom_err.so.2 libk5crypto.so.3 libcrypto.so.10 libdl.so.2 libz.so.1 libc.so.6 
+FOUND libcrypto.so.10 <- libNet.so -> /global/homes/j/josephrb/.genie_compatlibs/libcrypto.so.10
+  SHIM libcrypto.so.10 readlink /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libcrypto.so.10
+  SHIM libcrypto.so.10 file -L /global/homes/j/josephrb/.genie_compatlibs/libcrypto.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=52822b7475ff2a193c6f51cf962c40e9a6b09a91, stripped
+  SHIM libcrypto.so.10 sha256 e2d490bd55499035af622d53386ea8a45601f4d62747a495a2e657df6ca73c1b
+  SHIM libcrypto.so.10 needed libdl.so.2 libz.so.1 libc.so.6 
+FOUND libcrypt.so.1 <- libNet.so -> /usr/lib64/libcrypt.so.1
+FOUND libfreetype.so.6 <- libGraf.so -> /usr/lib64/libfreetype.so.6
+FOUND libTreePlayer.so <- libMultiProc.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libTreePlayer.so
+FOUND libgfortran.so.3 <- libPythia6.so -> /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+3.10-2.17/lib64/libgfortran.so.3
+FOUND libquadmath.so.0 <- libPythia6.so -> /cvmfs/larsoft.opensciencegrid.org/products/gcc/v4_9_3a/Linux64bit+3.10-2.17/lib64/libquadmath.so.0
+FOUND libVMC.so <- libEGPythia6.so -> /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libVMC.so
+FOUND libgssapi_krb5.so.2 <- libssl.so.10 -> /usr/lib64/libgssapi_krb5.so.2
+FOUND libkrb5.so.3 <- libssl.so.10 -> /usr/lib64/libkrb5.so.3
+FOUND libcom_err.so.2 <- libssl.so.10 -> /lib64/libcom_err.so.2
+FOUND libk5crypto.so.3 <- libssl.so.10 -> /usr/lib64/libk5crypto.so.3
+closure names 42
+VERDICT PASS (42 names, all ELF 64-bit x86-64 in the allowed chain; shim names within the README's four)
+utc-end 2026-12-01T01:46:49Z

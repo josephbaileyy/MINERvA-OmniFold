@@ -1,0 +1,20 @@
+grok grok 1.0.92 (b06756fd6256) [stable]
+flags: --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents --disallowed-tools Write,search_replace,image_gen,image_edit,image_to_video,reference_to_video,scheduler_create
+cwd: a fresh directory holding only copies: inputs/n2/* (the package as of the first draft), inputs/nuwro17-README.md, inputs/reference/{genie-setup_nuwro.sh,genie-run_nuwro.sh,genie-README.md,n1c-remote.sh}
+stderr lines: 0; 'sandbox could not be applied' present: 0
+input shas (first draft):
+95a2fcdaca94bca37d631a32e5af8fbe7e365151b821b7db928c72c2c63cc92b  n2/connect-n2-fetch.sh
+7491bd2add0c8f5690118476b7855b22e2b2da737d162c14551d97e5f5e960c8  n2/connect-n2-submit.sh
+6e53ddc44c367fb29e7979b709a4e626279217e583d27685ed2a240ed70bd544  n2/fence-check-n2.sh
+8e7c0a64b173d549fa81e7fb7f08cea3076bb2c6afe2f190e49a6571235db3b0  n2/fetch-remote.sh
+83ba70e73ac3786994f1cbd6e13649a5635aca757f0476b2d663289874afc98b  n2/harness-n2.sh
+ab0d6bd43a8a4f65d97290e7d7a725683772d27f9652ee44e9ecc71d6261ef2f  n2/make_n2.py
+6f83ab64ded89533e9f2b374792ee32524882d2fb4e18bca408b18a988f72716  n2/n2-job.sh
+ed30d352078b012671100e464cc242100779e45091d169047da8099b4d3d6bd2  n2/n2-job.template.sh
+d27e00288d73b144a411d5d680e82aaf560d3a07fc385a97e7d978558d39bc04  n2/submit-remote.sh
+8f2bfd16c686e42499203d13f69ed5a7707237b25f0203b3229d02dd1bdf0966  n2/submit-remote.template.sh
+8af639b2d971f9f41d01febaf80f618b11b4a68f4b120efe84e3fa1ece5ea688  nuwro17-README.md
+c81c390b5a1bce1904323019fda4acfbc4bce9b9e6f5836ae82c0a537a2feb9a  reference/genie-README.md
+f02dfcc492a50279c4dcf0648b68e94845ddf7bd129be5b904a6dad4cfa644ca  reference/genie-run_nuwro.sh
+15007d6fe339ea055b362fd750e0dbf50fc19708ec2da0794ad8f83f0bfac000  reference/genie-setup_nuwro.sh
+c6ecbc7029a06fc39955b40cc240e4897aa535298ba581b6db2d4b9464f8b394  reference/n1c-remote.sh

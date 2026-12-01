@@ -1,0 +1,6 @@
+== shim sha256 vs 3d-unfolding/genie/pg_pins.json
+libssl.so.10: N1c 09014658ec1cf8732017a140682980df6c1b864000d03785d0190b9c159e36b8 | pg_pins 09014658ec1cf8732017a140682980df6c1b864000d03785d0190b9c159e36b8 | EQUAL
+libcrypto.so.10: N1c e2d490bd55499035af622d53386ea8a45601f4d62747a495a2e657df6ca73c1b | pg_pins e2d490bd55499035af622d53386ea8a45601f4d62747a495a2e657df6ca73c1b | EQUAL
+== rest of the closure vs N1b (names N1b resolved)
+N1b FOUND 36; same path in N1c 36; changed 0
+names new in N1c: 6: libcom_err.so.2 libcrypto.so.10 libgssapi_krb5.so.2 libk5crypto.so.3 libkrb5.so.3 libssl.so.10

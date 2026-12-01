@@ -1,0 +1,115 @@
+I'll review the N2 package read-only against the five declared outcomes, the N1c pre-flight, and the 21.09 setup. First I'll inventory `./inputs` and read the N2 section plus the job, submit, fetch, harness, and fence scripts.
+
+The N2 package is not safe to submit as written. The runnability job can burn its single-use directory without an outcome, the library pre-flight can PASS a different closure than the dynamic linker will load, and the 0.6 node-hour cap can open on a bad `sacct` parse. Fetch itself does not write files.
+
+## 1. Fail-closed
+
+**BLOCKER — `n2-job.sh:21` and `n2-job.sh:41` and `n2-job.sh:60-63` (same lines in `n2-job.template.sh`; embedded in `submit-remote.sh` at +25).** `set -u` is on before `source "$UPS/setup"`, and `LD_LIBRARY_PATH` is expanded with no `:-` (unlike `PRODUCTS` on line 61). The working 21.09 setup does not use `set -u`.
+
+Scenario: the UPS `setup` script expands an unset variable, or it `unset`s `LD_LIBRARY_PATH`, or it turns on `set -e` and `setup` then returns nonzero. Bash exits at once (status 1, or the setup status). `done_with` never runs. `run/started` is already on disk (line 41), so the single-use directory is consumed. Slurm shows a raw exit, `outcome.txt` is absent, and a resubmit hits the line 40 gate. A sourced `set -e` also breaks `setup …; s=$?` and the later `timeout …; rc=$?` captures: the shell dies on the first nonzero status instead of classifying it.
+
+**MAJOR — `submit-remote.template.sh:20-23` (same in `submit-remote.sh`).** `sacct`’s own nonzero status stops the submit. The next pipeline does not. `charged=$(… | awk …)` ignores awk’s status. An empty sum prints `0.000` because an unset awk `s` is 0. Non-numeric `ElapsedRaw` or `NNodes` also add 0. The test `c + 0.5 <= 0.6` treats an empty `c` as 0.
+
+Scenario: `sacct` exits 0 with no rows while the accounting DB is wedged (same bytes as “no prior `fdbias_` jobs”). Or a real `fdbias_old|COMPLETED||` / `fdbias_old|COMPLETED|Unknown|1` row is counted as 0. Prior usage of 0.5 node-h plus this job’s 0.5 still passes, and `sbatch` runs. A truly empty history is supposed to pass; the script cannot tell that apart from a blank or non-numeric result.
+
+**MAJOR — `n2-job.sh:72` and `n2-job.sh:90`.** `needed_of` is `readelf … 2>/dev/null | sed …` with no `pipefail`. A timeout, a missing `readelf`, or a nonzero `readelf` yields an empty list and status 0.
+
+Scenario: the binary’s own NEEDED list is empty because `readelf` failed, `n` stays 0, and the pre-flight correctly FAILs. A later library is FOUND, `file` says ELF x86-64, and `readelf -d` on that file fails. Its children are never queued. If nothing else is bad, the verdict is `PREFLIGHT PASS` and the binary runs.
+
+These gates do fail closed: a missing tarball or flux makes `got` empty, and the pin compare calls `done_with OTHER-FAIL` (`n2-job.sh:45-50`). An empty fetch `sacct` gives `n=0` and `fetch-remote.sh:16` stops. A nonzero `squeue` or `sacct` in the submit script stops (`submit-remote.template.sh:17-20`).
+
+## 2. Outcome classification (`n2-job.sh`)
+
+`done_with` (`n2-job.sh:37-38`) writes `outcome.txt`, then `end_utc.txt`, then exits. It is not the only exit, and a failed redirect does not stop it (`set -e` is off).
+
+**MAJOR — `n2-job.sh:40`.** The fresh-run gate exits 6 without `done_with`. If `run/` is missing, it cannot write a file. If `run/started` already exists, it could write and does not.
+
+Scenario: the job writes `started`, is killed during pre-flight, and is submitted again (`--no-requeue` does not stop a manual `sbatch`). The second process exits 6 and leaves a missing or stale `outcome.txt`. Fetch prints that file. A stale `PASS` is still `PASS` on disk.
+
+**MAJOR — `n2-job.sh:133-134`.** Only status 124 is `TIMEOUT`, and that test is before the log test. `timeout 1500` has no `--kill-after`.
+
+Scenario: the prof-build failure mode in the README is a segfault in the 50,000 test events. ROOT prints `segmentation violation` and keeps running (its handler swallows `SIGTERM`). `timeout` has already fired, waits forever, and Slurm’s 30-minute wall kills the script. `done_with TIMEOUT` never runs. If `timeout` does return 124 and the log contains `segmentation`, the outcome is `TIMEOUT`, so the N3 segfault path is not taken.
+
+Status 137 (external `SIGKILL` / OOM, or `timeout -s KILL`) is not 124 and not 139. With no “segmentation” line it becomes `OTHER-FAIL` (`n2-job.sh:135`). A nuwro exit of 124 is indistinguishable from a real timeout (minor).
+
+**MAJOR — `n2-job.sh:134`.** `grep -q -i 'segmentation'` is an unanchored substring over the whole log, and it runs for every status except 124. The header says PROF-SEGFAULT means the process died by `SIGSEGV`. The README widens that to this grep. The code follows the README.
+
+Scenario: one test event prints `*** Break *** segmentation violation`, the generator still writes 100 events and exits 0. The entry check never runs. Outcome is `PROF-SEGFAULT` and the director starts N3. The same grep steals a parameter error (rc 2) whose log happens to contain that substring.
+
+`PASS` is only the last branch: rc 0 and the sed result exactly `100` (`n2-job.sh:136-139`). Empty root output, `-1`, `99`, or `100\n100` all become `OTHER-FAIL`. A missing pin does not become `PASS`.
+
+## 3. Side effects
+
+The job’s own redirections, `mkdir`, and `ln -s` use `$RUN`. `submit-remote.sh` writes `$RUN/n2-job.sh` and the Slurm `-o/-e` path under `$RUN`, then calls `sbatch`. `fetch-remote.sh` has no output redirection and no `rm`; `sacct`, `sha256sum`, `head`, `tail`, `stat`, and `ls` only read. Fetch does not write.
+
+**MINOR — `n2-job.sh:102-104`.** `run/home/data` points at `$NUWRO_FQ_DIR/nuwro/data`, which is under `$NS/products`, outside `run/`. A NuWro create or truncate in its data directory follows that symlink. The harness “new paths” check does not see a write through a symlink whose target already existed.
+
+**MINOR — `n2-job.sh:136`.** The follow-up `root -l -b -q` can create `$HOME/.root_hist` or `/tmp` files. A `SIGSEGV` can also drop a core wherever `kernel.core_pattern` says, because the job never sets `ulimit -c 0`. Slurm’s own spool copy of the script is outside `run/` as well.
+
+## 4. Environment vs `genie-setup_nuwro.sh`
+
+The scrub of `ROOTSYS`, `PYTHONPATH`, `PYTHONHOME`, `LD_LIBRARY_PATH`, and `PATH` matches lines 19-21. Shim-first `LD_LIBRARY_PATH` matches line 38. `PRODUCTS` prepend of `$NS/products` is the right extra for a private 17.01 tree. Flavor `Linux64bit+2.6-2.12` and `-q e10:prof` match the N2 ruling, not the 21.09 `e20:debug` pair. The run card matches `genie-run_nuwro.sh:24-40` with `N=100` and seed 1, and `beam_inputroot_flux = flux_numu` matches line 49. `ROOT_INCLUDE_PATH` (line 40) is only for the flat-tree macro, which N2 does not run. `conda deactivate` is covered by `--export=NONE` plus the PATH scrub. Leaving out the `libxxhash` link (lines 32-34) matches the README: if the closure NEEDs it from the shim, the whitelist returns `PREFLIGHT-FAIL` and the binary does not run.
+
+**MAJOR — `n2-job.sh:102` vs `genie-setup_nuwro.sh:46`.** 21.09 links `$NUWRO_FQ_DIR/nuwro-nuwro_21.09.1/data`. N2 hardcodes `$NUWRO_FQ_DIR/nuwro/data`. Nothing in this package lists the 17.01 tarball. `harness-n2.sh:49` creates that same `nuwro/data`, so J1 cannot catch a wrong directory.
+
+Scenario: the UPS tree has `nuwro-nuwro_17.01/data` (the 21.09 pattern). `[ -d "$DATA" ]` fails, outcome is `OTHER-FAIL`, and the binary never starts. `PASS` is unreachable. The symlink also only matters if 17.01 derives `data_dir` from `argv[0]` without resolving it. `/proc/self/exe` resolves `run/home/bin/nuwro` to `$NUWRO_FQ_DIR/bin/nuwro` and looks in `$NUWRO_FQ_DIR/data`, so the check can pass while the process reads a different directory.
+
+## 5. Pre-flight vs `n1c-remote.sh`
+
+The whitelist regex matches N1c. Shim-first search, parent names, ELF 64-bit LSB, and `x86-64` are present. An empty closure prints `PREFLIGHT FAIL` (`n2-job.sh:95`). `ldd` is not used.
+
+What does not match:
+
+**BLOCKER — `n2-job.sh:71-90` (N1c does this at `n1c-remote.sh:48-57` and then does not execute).** N2 never reads `DT_RPATH` / `DT_RUNPATH`. glibc searches `DT_RPATH` of the binary before `LD_LIBRARY_PATH` when `DT_RUNPATH` is absent. UPS binaries are usually linked with `$ORIGIN/../lib`. N1c prints those entries and marks out-of-chain paths. N2 drops the report and then runs the binary.
+
+Scenario: pre-flight finds `libCore.so` (or `libssl.so.10`) under the shim or an UPS dir, `file` says ELF x86-64, verdict `PREFLIGHT PASS`. At `n2-job.sh:130` the loader opens the RPATH copy instead. That file was never whitelist- or ELF-checked. `PASS` or `PROF-SEGFAULT` then describes a different closure than `preflight.txt`.
+
+Same block, two related holes:
+
+- An empty `LD_LIBRARY_PATH` field means `.` to `ld.so`. The walker skips it (`[ -n "$d" ]`, line 83). Pre-flight runs before `cd "$RUN"` (line 128), so `.` is `$HOME` during the check and `$RUN` during the run.
+- N1c only recurses into root, pythia, gcc, and the shim (`n1c-remote.sh:83-86`), and only along a fixed Linux prof chain. N2 trusts every directory `setup` put on `LD_LIBRARY_PATH` and recurses into all of them. A debug-flavor directory earlier on that path is accepted if `file` says ELF x86-64. N1b/N1c were written to reject that. There is no `ld.so.cache` consult either: a name missing from `/lib64` and `/usr/lib64` FAILs closed even when the loader would find it; that direction does not become `PASS`.
+
+**MAJOR — `n2-job.sh:85-90` vs `n1c-remote.sh:77-82`.** A shim hit is not fingerprinted. N1c prints one-level `readlink`, `file -L`, `sha256sum`, and NEEDED. Fetch’s file list (`fetch-remote.sh:21`) does not include the shim libraries.
+
+Scenario: `libssl.so.10` in `$HOME/.genie_compatlibs` is a different ELF than `pg_pins.json`, still named on the whitelist, still x86-64. Pre-flight PASSes, nuwro runs, outcome can be `PASS`, and the fetch bundle has no sha of the bytes that were loaded.
+
+## 6. Submit cap, heredoc, connect GO/BOUND
+
+The quoted heredoc (`submit-remote.template.sh:25`, delimiter `N2_JOB_EOF`) does not expand the job. `make_n2.py:28` refuses a job that contains `N2_JOB_EOF`. The pin is checked after the write and before `sbatch` (`submit-remote.template.sh:28-30`). A mismatch stops with status 4. `mkdir "$RUN"` is before that check, so a pin miss leaves `run/` and blocks a retry (fail-closed, operationally stuck).
+
+`squeue` and `sacct` nonzero statuses stop the submit. The busy check refuses a line whose first field matches `^fdbias_`. The cap’s `<= 0.6` matches “must not exceed.” Exactly 0.100 prior node-h is the boundary; IEEE rounding of `0.1+0.5` vs `0.6` can false-stop (safe direction, minor). `%.3f` can also round a true 0.6004 down to a pass (minor, about 0.0005 node-h).
+
+Connect wrappers (`connect-n2-submit.sh:8-17`, `connect-n2-fetch.sh:8-17`): both require `GO == HAVE == BOUND`, then a new output directory, then ssh with `ControlPath=none`, `BatchMode=yes`, and `ConnectTimeout=30`. A wrong or empty GO refuses before ssh. `HAVE=$(shasum | cut)` has no `pipefail`; a failed `shasum` yields an empty `HAVE`, which still fails the `BOUND` compare. `--export=NONE` keeps `FDBIAS_N2_TEST_BIN` out of the batch job. The same variable in `submit-remote.sh:10` and `fetch-remote.sh:8` is live on the login node if that environment is ever present (minor; `bash -s` does not source `~/.bashrc`).
+
+`mkdir` before `sbatch`, plus the squeue/sacct gap, is a TOCTOU (minor): two different `fdbias_` submitters can both pass the cap.
+
+## 7. Harness
+
+The harness prints results and always exits 0 if it does not trip `set -u`. A wrong outcome does not fail the script.
+
+**MAJOR — `harness-n2.sh:30-34` and `harness-n2.sh:39-41`.** `file` defaults to `ELF 64-bit LSB … x86-64` unless a `.kind` file exists. No case creates one. `root` prints `ENTRIES 100` for every scenario except `WRONGCOUNT` and never opens the ROOT file. J1’s nuwro stand-in writes an empty `nuwro_n2.root` (`harness-n2.sh:57`). `PASS` is reached because the stub says 100.
+
+**MAJOR — `harness-n2.sh:13-23`.** `squeue`, `sacct`, and `sbatch` always exit 0. There is no case for squeue failure, sacct failure, empty sacct, sbatch failure, or a `JOB_PIN` miss. Those are the fail-open paths above, and the stubs cannot express them.
+
+**MAJOR — `harness-n2.sh:35-37` and `harness-n2.sh:54-55`.** J3’s stand-in prints `Segmentation fault` and exits 139. Deleting the rc 139 test still yields `PROF-SEGFAULT` via the grep. J4 returns 124 from the timeout stub without running nuwro, so it does not show that a hang is killed.
+
+**MAJOR — `harness-n2.sh:83-86`.** The README says a wrong GO does not call ssh. The harness never checks that `ssh.stdin` / `ssh.argv` stayed absent. It deletes `ssh.stdin` before the good call, so a refused path that also ssh’d is erased. Output-dir-exists and a stale `BOUND` are not separate cases (the good call only works if `BOUND` already equals the file).
+
+No case for: empty NEEDED closure, `NON-ELF`, `WRONG-ARCH`, missing data dir, rc 137, a benign log line that contains `segmentation` with rc 0, or fetch `sacct` failure / zero jobs. The five outcome names do have at least one case: J1 `PASS`, J2/J8 `PREFLIGHT-FAIL`, J3 `PROF-SEGFAULT`, J4 `TIMEOUT`, J5–J7 and J9–J12 `OTHER-FAIL`. S1–S5 and F1–F3 cover the happy and the listed stop paths. J12’s exit 6 leaves `outcome.txt` empty, and the harness still looks successful.
+
+## 8. Fence (`fence-check-n2.sh`)
+
+An empty protected list or an empty atime list stops with exit 2 (`fence-check-n2.sh:15`). That path does not print `CLEAR`.
+
+**MAJOR — `fence-check-n2.sh:12` and `fence-check-n2.sh:34`.** The config loop is `while read | python` piped into `sort`, and `set -e` / `pipefail` are off. A `git show` or `python3` failure drops that file’s paths and `sort` still exits 0. The atime loop uses `git show … 2>/dev/null | grep -qF`, so a failed `git show` is “no hit.”
+
+Scenario: one of the 12 `production-config.ready.json` blobs is invalid, or `cov2d_protected_paths` is not a list of strings (`"\n".join` throws). The other files still make `prot` nonempty, so line 15 passes. A protected path that existed only in the failed file is never compared. Every tested path prints `clear`. Exit 0, `FENCE CLEAR`.
+
+**MINOR — `fence-check-n2.sh:30`.** One trailing slash on a protected path is stripped, and a tested path with a trailing slash still matches as `UNDER`, so the common slash cases hit. A protected path of `/` looks for the prefix `//` and does not match children. Duplicate slashes (`//pscratch/...` vs `/pscratch/...`) are not equal and are not prefixes, so they miss. The compare is lexical: `/global/homes/j/josephrb/.genie_compatlibs` against a cov2d entry spelled `/global/u1/j/josephrb/.genie_compatlibs` is neither equal, under, nor above. Perlmutter home directories are often the former as a symlink to the latter. That pair CLEARs while it is the same directory.
+
+Whitespace-only `prot` passes `[ -s ]`. An empty awk field then matches every absolute tested path as `UNDER` (false HIT, not a false CLEAR).
+
+## Verdict
+
+READY AFTER FIXES (blockers: `set -u` plus sourcing UPS can exit with no `outcome.txt` and burn `run/`; the pre-flight ignores `RPATH`/`RUNPATH` and empty `LD_LIBRARY_PATH` entries, so `PREFLIGHT PASS` can be followed by a different runtime closure; the 0.6 node-h cap treats a failed awk, an empty exit-0 `sacct`, or a non-numeric `ElapsedRaw`/`NNodes` as zero and can submit anyway).
+rc=0

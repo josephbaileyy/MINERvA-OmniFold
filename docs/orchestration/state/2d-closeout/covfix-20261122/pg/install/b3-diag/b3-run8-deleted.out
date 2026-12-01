@@ -1,0 +1,1245 @@
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3114c0s17b0n0:
+
+host login18
+== deleted.json /pscratch/sd/j/josephrb/covfix-pg/replay-20261201T011944Z/run/deleted.json
+   bytes 16462 sha256 65c9647c34efb8f7fc35fea9257fca94117f6ad83c39f20e86bdbf796644e6c8
+-- begin
+{
+ "coverage_slot1": {
+  "gevgen.log": {
+   "bytes": 12534748,
+   "err": {
+    "bytes": 0,
+    "holds_public_seed": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "holds_public_seed": false,
+   "kept": {
+    "bytes": 14993347,
+    "file": "coverage_kept.json",
+    "rc": 0,
+    "sha256": "c8057d4f6d8409e0db0d87aca0dc1700f6a77b4c412dde2c817ed1d281e81c85"
+   },
+   "sha256": "fd57ffc6914fa87f8176b1cfa2430319493006798ae25c2d49048f4f7ea58103"
+  },
+  "gevgen.status": {
+   "bytes": 4837,
+   "holds_public_seed": false,
+   "sha256": "64a64420d2ce31350e231d97ca2e0fe1c80de6a12dff6917bc69ba34f8767188"
+  },
+  "gntp.ghep.root": {
+   "bytes": 55683,
+   "decoded": {
+    "bytes_inflated": 305174,
+    "codecs": {
+     "ZL": 6
+    },
+    "hits": [
+     "bytes",
+     "inflated",
+     "int32-object",
+     "path"
+    ],
+    "holds_seed": true,
+    "int32_count": 2,
+    "name_holds_seed": true,
+    "seed_objects": [
+     {
+      "class": "genie::NtpMCTreeHeader",
+      "inflated": true,
+      "kind": "int32-object"
+     },
+     {
+      "class": "genie::NtpMCTreeHeader",
+      "inflated": true,
+      "kind": "inflated"
+     }
+    ]
+   },
+   "holds_public_seed": true,
+   "sha256": "81ef424b9abbac056affcfba85a8918a27efb0d442e6067f52ed0b4f1a7b6195"
+  },
+  "input-flux.root": {
+   "bytes": 5226,
+   "decoded": {
+    "bytes_inflated": 11981,
+    "codecs": {
+     "ZL": 2
+    },
+    "hits": [],
+    "holds_seed": false,
+    "int32_count": 0,
+    "name_holds_seed": false,
+    "seed_objects": []
+   },
+   "holds_public_seed": false,
+   "sha256": "4c74459f08ed105283325826a76a587a16847a9c3f0b57b6ca5ad3674020552e"
+  }
+ },
+ "coverage_slot2": {
+  "gevgen.log": {
+   "bytes": 12294622,
+   "err": {
+    "bytes": 0,
+    "holds_public_seed": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "holds_public_seed": false,
+   "kept": {
+    "bytes": 14704544,
+    "file": "coverage_kept.json",
+    "rc": 0,
+    "sha256": "36f6d274e8f62b2048655bef722bb7b4ac28176eec38f6f9d1cd86c45a1cbae2"
+   },
+   "sha256": "dd0f4c4e8332dae09e3d53cdc7f99c142be0bb581775dabcec720c03d902279c"
+  },
+  "gevgen.status": {
+   "bytes": 4837,
+   "holds_public_seed": false,
+   "sha256": "5f30ffbee50871df5d249850b711d8feff31542144ed0556687ac397f9744c72"
+  },
+  "gntp.ghep.root": {
+   "bytes": 57050,
+   "decoded": {
+    "bytes_inflated": 319799,
+    "codecs": {
+     "ZL": 6
+    },
+    "hits": [
+     "bytes",
+     "inflated",
+     "int32-object",
+     "path"
+    ],
+    "holds_seed": true,
+    "int32_count": 2,
+    "name_holds_seed": true,
+    "seed_objects": [
+     {
+      "class": "genie::NtpMCTreeHeader",
+      "inflated": true,
+      "kind": "int32-object"
+     },
+     {
+      "class": "genie::NtpMCTreeHeader",
+      "inflated": true,
+      "kind": "inflated"
+     }
+    ]
+   },
+   "holds_public_seed": true,
+   "sha256": "4e4c3ab0f14e083dce07ba1cc5703f18859518ffa72eea8251e6cbb2886c5e3c"
+  },
+  "input-flux.root": {
+   "bytes": 5226,
+   "decoded": {
+    "bytes_inflated": 11981,
+    "codecs": {
+     "ZL": 2
+    },
+    "hits": [],
+    "holds_seed": false,
+    "int32_count": 0,
+    "name_holds_seed": false,
+    "seed_objects": []
+   },
+   "holds_public_seed": false,
+   "sha256": "15b2a73f7b64568f3dfdb20a715d3435c54363b9f29b3a922e0d0fc500b761f5"
+  }
+ },
+ "merged": {
+  "genie_v3_g21_ALL.gst.root": {
+   "bytes": 72185,
+   "decoded": {
+    "bytes_inflated": 125851,
+    "codecs": {
+     "ZL": 78
+    },
+    "hits": [],
+    "holds_seed": false,
+    "int32_count": 0,
+    "name_holds_seed": false,
+    "seed_objects": []
+   },
+   "holds_public_seed": false,
+   "schema": {
+    "keys": [
+     [
+      "TBasket",
+      "A",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "DXSec",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ef",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ei",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "El",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "En",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ev",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "EvRF",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "KPS",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Q2",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Q2s",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "W",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ws",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "XSec",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Z",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "amnugamma",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "calresp0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "cc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "charm",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "coh",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "cthf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "cthl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "dfr",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "dis",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "em",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "fspl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "hitnuc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "hitqrk",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "hnl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "iev",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "imd",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "imdanh",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "mec",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "neu",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "neut_code",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfem",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfk0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfkm",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfkp",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfother",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfp",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfpi0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfpim",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfpip",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "ni",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "niem",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nik0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nikm",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nikp",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nin",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "niother",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nip",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nipi0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nipim",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nipip",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nuance_code",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nuel",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pdgf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pdgi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxv",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyv",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzv",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "qel",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "res",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "resc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "resid",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "sea",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "singlek",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "sumKEf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "t",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "tgt",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "ts",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxt",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxx",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxy",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxz",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "wght",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "x",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "xs",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "y",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "ys",
+      "gst"
+     ],
+     [
+      "TList",
+      "StreamerInfo",
+      "Doubly linked list"
+     ],
+     [
+      "TTree",
+      "gst",
+      "GENIE Summary Event Tree"
+     ]
+    ],
+    "streamer_sha256": "b6e8d2bffb0ed37600b56a2e7825cec82be8704d50867af2d8550e77a560ee71"
+   },
+   "sha256": "5f5b4c41e9724ea0c5b5addab5e28d915fdcd615daf42bafd089e2aa1ed5b798"
+  }
+ },
+ "t0": {
+  "genie_v3.gst.root": {
+   "bytes": 71584,
+   "decoded": {
+    "bytes_inflated": 125618,
+    "codecs": {
+     "ZL": 78
+    },
+    "hits": [],
+    "holds_seed": false,
+    "int32_count": 0,
+    "name_holds_seed": false,
+    "seed_objects": []
+   },
+   "holds_public_seed": false,
+   "schema": {
+    "keys": [
+     [
+      "TBasket",
+      "A",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "DXSec",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ef",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ei",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "El",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "En",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ev",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "EvRF",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "KPS",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Q2",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Q2s",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "W",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Ws",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "XSec",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "Z",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "amnugamma",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "calresp0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "cc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "charm",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "coh",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "cthf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "cthl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "dfr",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "dis",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "em",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "fspl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "hitnuc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "hitqrk",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "hnl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "iev",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "imd",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "imdanh",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "mec",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "neu",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "neut_code",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfem",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfk0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfkm",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfkp",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfother",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfp",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfpi0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfpim",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nfpip",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "ni",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "niem",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nik0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nikm",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nikp",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nin",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "niother",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nip",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nipi0",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nipim",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nipip",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nuance_code",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "nuel",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pdgf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pdgi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pxv",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pyv",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzi",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzl",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzn",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "pzv",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "qel",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "res",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "resc",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "resid",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "sea",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "singlek",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "sumKEf",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "t",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "tgt",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "ts",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxt",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxx",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxy",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "vtxz",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "wght",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "x",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "xs",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "y",
+      "gst"
+     ],
+     [
+      "TBasket",
+      "ys",
+      "gst"
+     ],
+     [
+      "TList",
+      "StreamerInfo",
+      "Doubly linked list"
+     ],
+     [
+      "TTree",
+      "gst",
+      "GENIE Summary Event Tree"
+     ]
+    ],
+    "streamer_sha256": "bf3b640456e7c0c16272730480187a422f66234c68243f1194585d1a12dd40ba"
+   },
+   "sha256": "a70f15f9018975c3a385e5be06fcab19b892352f7b5c67bc021fcef00ba43895"
+  },
+  "gevgen.status": {
+   "bytes": 5916,
+   "holds_public_seed": false,
+   "sha256": "633acb40837cd6432300df3dad83a22ec02e0d0b82cccb30db068746e46b275e"
+  },
+  "input-flux.root": {
+   "bytes": 5226,
+   "decoded": {
+    "bytes_inflated": 11981,
+    "codecs": {
+     "ZL": 2
+    },
+    "hits": [],
+    "holds_seed": false,
+    "int32_count": 0,
+    "name_holds_seed": false,
+    "seed_objects": []
+   },
+   "holds_public_seed": false,
+   "sha256": "c2b54d259c82ef0ce839c590b331227dca8f3a4c2ef33aa4e28c72d36c082b8b"
+  }
+ }
+}
+
+-- end
+== end

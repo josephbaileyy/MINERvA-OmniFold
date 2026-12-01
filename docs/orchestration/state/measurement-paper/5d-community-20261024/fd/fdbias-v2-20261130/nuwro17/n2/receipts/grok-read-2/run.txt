@@ -1,0 +1,5 @@
+grok grok 1.0.92 (b06756fd6256) [stable]
+flags: --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents --disallowed-tools Write,search_replace,image_gen,image_edit,image_to_video,reference_to_video,scheduler_create
+cwd: a fresh directory holding only copies: git archive of n2/ at commit f71d3433a, the nuwro17 README at f71d3433a, and reference/{genie-setup_nuwro.sh,genie-run_nuwro.sh,genie-README.md,n1c-remote.sh}
+stderr lines: 0; 'sandbox could not be applied' present: 0
+verdict: READY (1 MAJOR, 7 MINOR residuals; see the README's Review paragraph for what was fixed after it)
