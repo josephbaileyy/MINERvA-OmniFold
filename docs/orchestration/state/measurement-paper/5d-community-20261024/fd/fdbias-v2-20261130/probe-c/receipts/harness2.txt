@@ -1,0 +1,23 @@
+utc 2026-11-30T21:24:40Z cfg2-remote e6c39d416497303916b6bf727e36c30ea71e88a1ea56ca888e5a7b51fb66fc6e connect-cfg2 9a430c7fa96fd0a8ddf14f4003e8e0045f7cd2374cf629843a248590701a8180
+== C1 wrong GO sha
+REFUSED: GO sha deadbeef != cfg2-remote.sh e6c39d416497303916b6bf727e36c30ea71e88a1ea56ca888e5a7b51fb66fc6e
+rc=3 out=no ssh=no
+== C2 output exists
+REFUSED: H/c2 exists
+rc=3 ssh=no
+== C3 changed remote copy, GO naming it
+REFUSED: BOUND e6c39d416497303916b6bf727e36c30ea71e88a1ea56ca888e5a7b51fb66fc6e != cfg2-remote.sh a050f958b396f37c2369777b57358af7f639c4379d878004b32864428e81a0ad
+rc=3 ssh=no
+== C4 good
+CFG2-EXIT ssh-rc=0 out=H/c4
+rc=0
+ARGV -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov bash -s
+stdin == cfg2-remote.sh
+SHA256SUMS OK lines: 5
+== C5 cfg2-remote.sh locally (no /cvmfs on the Mac)
+bash rc=0
+labels 4 rc-lines 4
+  == revision larsoft
+  == 1 ls /cvmfs/larsoft.opensciencegrid.org/products/genie/v2_12_10c/Linux64bit+2.6-2.12-c2-prof/GENIE_R21210/config
+  == 1 ls /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof/GENIE-Generator/config
+  == 1 ls /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_06_02h/Linux64bit+3.10-2.17-e28-prof/GENIE-Generator/config
