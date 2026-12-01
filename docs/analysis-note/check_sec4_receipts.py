@@ -1026,16 +1026,20 @@ PTMC_CLAIMS = (
                    and "**R** is OOFVC's reclassification" in d["decl"]
                    and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"]
                    and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
-    ("PTMC: B (the production convention, REF-C2C1's separate refits) reads differ on the same replicas and modes; the "
-     "test above's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank)",
+    ("PTMC: B (the production convention, REF-C2C1's separate refits) reads differ, from the same draws with the same N "
+     "and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 5: each arm has its own modes); the test above's 300 "
+     "replicas (c2c1-nrep) and 75 modes (read-2 rank)",
      "sec3_twod.tex",
-     "The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ on the same replicas and "
-     "modes (the test above used \\fvval{c2c1-nrep} replicas and 75 modes), against 76.9 and 97.8, above the maximum.",
+     "The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ from the same bootstrap "
+     "draws, with the same numbers of replicas and retained modes (the test above used \\fvval{c2c1-nrep} replicas and 75 "
+     "modes), against 76.9 and 97.8, above the maximum.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
                    and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("T", "q95", "max")] == ["129.1", "76.9", "97.8"]
                    and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
                    and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
                    and "B's products were made the separate way." in d["decl"]
+                   and "REF-C2C1's own products at the same seeds, N and rank" in d["decl"]
+                   and "each arm has its own covariance, retained modes and\nbars." in d["decl"]
                    and "| T_R > max̂ | **differ** |" in d["decl"])),
     ("PTMC: the caveat (decl. sec. 5 row 2): the arms differ in refinement protocol, so the change is not isolated",
      "sec3_twod.tex",
@@ -2082,6 +2086,8 @@ def self_test() -> int:
                          ("$T=129.1$", "$T=129.2$"), ("against 76.9 and 97.8", "against 76.9 and 98.8"),
                          ("76.9 and 97.8, above the maximum.", "76.9 and 97.8, below the maximum."),
                          ("replicas and 75 modes)", "replicas and 50 modes)"),
+                         ("from the same bootstrap draws, with the same numbers of replicas and retained modes",
+                          "on the same replicas and modes"),
                          ("used \\fvval{c2c1-nrep} replicas", "used 200 replicas"),
                          ("in the separate-refit protocol of the test above", "in the shared-refinement protocol of the test above"),
                          ("is not isolated to the counting convention.", "is isolated to the counting convention."),
@@ -2149,6 +2155,8 @@ def self_test() -> int:
     plant_pt("the declaration's caveat", dr("so the change of reading is not isolated to the convention.", "so the change of reading is due to the convention."))
     plant_pt("no shared refinement", dr("- Here both methods consume one w̃, so δ carries no refit-to-refit noise.", "- Here each method has its own w̃."))
     plant_pt("B not separate refits", dr("B's products were made the separate way.", "B's products were made the same way."))
+    plant_pt("B not at the same seeds", dr("REF-C2C1's own products at the same seeds, N and rank", "REF-C2C1's own products"))
+    plant_pt("the arms share their modes", dr("each arm has its own covariance, retained modes and\nbars.", "the arms share one covariance"))
     plant_pt("R not OOFVC's counting", dr("**R** is OOFVC's reclassification", "**R** is a reclassification"))
     for old_s, new_s in (("rises with visible energy", "falls with visible energy"),
                          ("band from 20 to 80~GeV", "band from 20 to 100~GeV"),

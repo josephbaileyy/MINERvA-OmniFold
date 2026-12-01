@@ -25,7 +25,7 @@ of his reserved acts.
      §1/title/abstract freeze is untouched.
 2. **The text,** verbatim from the source:
 
-   > Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported range, and with one shared refinement of both unfoldings, the paired test at ten iterations gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes: above the 95th percentile but not above the maximum. The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ on the same replicas and modes (the test above used \fvval{c2c1-nrep} replicas and 75 modes), against 76.9 and 97.8, above the maximum. The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.
+   > Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported range, and with one shared refinement of both unfoldings, the paired test at ten iterations gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes: above the 95th percentile but not above the maximum. The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes (the test above used \fvval{c2c1-nrep} replicas and 75 modes), against 76.9 and 97.8, above the maximum. The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.
 
 3. **How it maps to the declaration.**
    - §5 row 2 (marginal or agree / formed, differ), with its scope, "statistical detectability in the retained
@@ -35,6 +35,9 @@ of his reserved acts.
      that protocol (§2.1: "B's products were made the separate way").
    - §5's licence: T, q̂₉₅ and max̂ for each arm.
    - The caveat is kept.
+   - "From the same bootstrap draws, with the same numbers of replicas and retained modes" follows §0 ("at the same
+     seeds, N and rank") and §5 ("each arm has its own covariance, retained modes and bars"). Read 1 (codex-school)
+     found that the first draft's "on the same replicas and modes" overstated what the arms share.
    - The parenthesis, "the test above used 300 replicas and 75 modes", was the director's request. It stops a
      comparison of B's 129.1 with read 2's 382.8, which is a different N and rank.
 4. **What it does not say** (§5's "does not license"):
