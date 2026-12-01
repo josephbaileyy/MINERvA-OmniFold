@@ -12,7 +12,7 @@ T=/Users/josephbailey/cov2d-probe-harness-tmp
 [ ! -e "$T" ] || { echo "REFUSED: $T exists"; exit 3; }
 mkdir -p "$T/code/ibuchi/nd-unfolding" "$T/out"
 cp "$HERE/noatime_probe.py" "$HERE/probe-node.sh" "$HERE/cov2dprobe.sbatch" "$T/code/"
-git -C "${COV2D_REPO:-$HERE}" show ac6d62579211e6ca5141c52ff281b1f13d1e8650:docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_remote.py > "$T/code/ibucov_f_remote.py"
+git -C "${COV2D_REPO:-$HERE}" show 877e85acb:docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_remote.py > "$T/code/ibucov_f_remote.py"
 for f in eavail139_patch.py eavail_pion_mass.py; do
   git -C "${COV2D_REPO:-$HERE}" show eadd05eb7d3cc08714ca1bb8cd63d1fdbbb0ccc8:nd-unfolding/$f > "$T/code/ibuchi/nd-unfolding/$f"
 done
