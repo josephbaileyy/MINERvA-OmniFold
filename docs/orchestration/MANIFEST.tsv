@@ -24554,6 +24554,7 @@ docs/orchestration/state/release-zenodo-20261127/rc11/check-rc11-final.log	track
 docs/orchestration/state/release-zenodo-20261127/rc11/check_rc11_final.py	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/rc11-597976ad-SHA256SUMS.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/rc11-9049fb4c-SHA256SUMS.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
+docs/orchestration/state/release-zenodo-20261127/rc11/rc11-e3f0833f-SHA256SUMS.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/verify-rc11-replay.txt	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/rc11/verify_rc11_replay.sh	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/same-events/PLAN.md	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
