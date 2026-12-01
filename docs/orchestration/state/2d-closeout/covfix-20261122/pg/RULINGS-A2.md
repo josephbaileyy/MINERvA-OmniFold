@@ -811,3 +811,18 @@ the receipt's kept entry: 78523 records. Both create records are
     exactly one replay-* dir has an mtime in [17:38:07Z, 20:38:48Z]. There is no hop between nodes. If it lands off
     x3114c0s17b0n0, the same-node ps stays NOT checked, and liveness is bounded by WALL_CAP_S 7200 (pg_replay.sh
     under `timeout`) and the client's disconnect at 20:38:48Z.
+  - The second fetch ran once under ACK-COV2D-B3R9STATE2-20261201T211902Z (guard rev 5 9989b902, GUARD CLEAR), approved
+    at sha256 031823d9e5ec3dc2ff7a1b80bfbd5a021e9db4ecbdcc8ff1992528f788396784 (e54b9e8c), with caffeinate on AC power. The
+    wrapper's lines: `start 2026-12-01T21:19:13Z`, `fetch rc=1`, `end 2026-12-01T21:19:16Z`. Its output
+    `b3-diag/b3-run9-state2.out` (sha256 339ed9b0328f0fd600893089ababc11e7205e76e6a4f462642a5e9305d68f476, fb0e9e01) was
+    committed before it was read.
+    - It ran on login12 (x3114c0s5b0n0). ps found only the fetch's own session; `== ps verdict no run-9 process alive`.
+      Same-node ps was NOT checked, because run 9 was on x3114c0s17b0n0.
+    - The replay-* dirs under covfix-pg are runs 1–8's six, the newest replay-20261201T011944Z (mtime 01:19:45Z). None
+      is in the window: `refusing: 0 replay-* dirs have an mtime in the window; nothing read`.
+    - So run 9's runner never reached its mkdir. It stalled in stage (0), or in (1)–(3), before writing anything; no
+      replay dir, deploy or public-seed file was ever created. A Stop in (2) or (3) would have printed a PG-RESULT
+      before the 18:22Z sleep. The likeliest stall is therefore the stdin read in (0), or an isdir that hung in (2). The
+      laptop cannot tell these apart.
+    - Liveness is bounded by the client's disconnect at 20:38:48Z. pg_replay.sh never started, so WALL_CAP_S did not
+      apply.
