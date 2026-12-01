@@ -1026,6 +1026,16 @@ docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/node-compute.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/node-dtn.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/node-login.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/classify-rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/classify.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/inputs.sha256	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/node-compute.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/node-dtn.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/node-login.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/repro.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/setup.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/sweep.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/reclassify-3.1/table.tsv	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/remote-sha.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/repro.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/run-20261201b/sacct-wait.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
