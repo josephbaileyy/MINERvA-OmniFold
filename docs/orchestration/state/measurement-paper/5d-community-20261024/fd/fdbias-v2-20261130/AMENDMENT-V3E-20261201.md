@@ -97,6 +97,8 @@ leak the sealed truth's QE/2p2h physics, and the candidates (which I build) aren
    - V3E records this consent, the gate text above, and these mechanics verbatim. The director's ruling stands as
      written: FDBIAS's step 5 waits for the LATER of (a) C_new + V3-CAL frozen and (b) the gate."
 
+**The director's acceptance** (the director, 2026-12-01): "your consent conditions are ACCEPTED as written, and I read nothing differently."
+
 **The director's addition** (the director, 2026-12-01, confirmed at binding): "One addition: the card probe's output stays in a file too. Sessions get pass/fail plus the class-name list only, with no numeric parameters in shared text."
 
 ## 4. What this binds
