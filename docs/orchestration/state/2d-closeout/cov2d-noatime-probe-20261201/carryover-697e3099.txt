@@ -1,0 +1,26 @@
+# remote.py carry-over: 38eb4099 (probed) vs 697e3099 (tier3-design's re-stage revision, commit 877e85acb, supersedes 18fc0dfb)
+== sha256
+38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729  -
+697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892  -
+== source-side lines, 38eb4099
+24:CHUNK = 1 << 22
+37:    return os.O_RDONLY | na | os.O_NOFOLLOW
+68:        before = os.lstat(src)          # a link, or anything but a regular file, refuses at the O_NOFOLLOW open/read
+70:        fd_in = os.open(src, fl)
+74:            os.close(fd_in)
+79:                b = os.read(fd_in, CHUNK)
+88:            os.close(fd_in)
+92:        after = os.lstat(src)
+== source-side lines, 697e3099
+28:CHUNK = 1 << 22
+43:    return os.O_RDONLY | na | os.O_NOFOLLOW
+74:    before = os.lstat(src)              # a link, or anything but a regular file, refuses at the O_NOFOLLOW open/read
+75:    fd_in = os.open(src, fl)
+85:                b = os.read(fd_in, CHUNK)
+92:            os.close(fd_in)
+94:            after = os.lstat(src)
+107:            os.close(fd_in)
+== diff of def flags() (empty = identical)
+diff rc=0
+== diff of the source-side block between 18fc0dfb and 697e3099 (do_stage from 'before = os.lstat(src)' to the atime compare)
+diff rc=0

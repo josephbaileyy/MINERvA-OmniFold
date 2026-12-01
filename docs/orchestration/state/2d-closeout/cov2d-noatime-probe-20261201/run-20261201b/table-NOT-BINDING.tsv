@@ -1,0 +1,11 @@
+# interpreters (/usr/bin/python3 per node): login /usr/bin/python3 3.6.15; dtn /usr/bin/python3 3.9.25; compute /usr/bin/python3 3.6.15
+node	fs	path	interpreter	size	age	verdict	detail
+login	cfs	*	-	-	-	INVALID-FIXTURE	cfs login ctrl.bin: the set atime did not hold (setup 1796134145421550920, reader pre 1796134145421550920, wanted 1790812800000000000)
+login	pscratch	*	-	-	-	INVALID-FIXTURE	pscratch login bigr.bin: the set atime did not hold (setup 1792770770000000000, reader pre 1792770770000000000, wanted 1792770770214610703)
+dtn	cfs	*	-	-	-	INVALID-FIXTURE	cfs dtn ctrl.bin: the set atime did not hold (setup 1796134157802536224, reader pre 1796134157802536224, wanted 1790812800000000000)
+dtn	pscratch	plain-control	/usr/bin/python3 3.9.25	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader dtn01.nersc.gov uid 112498; sweep observer login02; mount /global/pscratch 128.55.120.2@tcp,128.55.120.3@tcp:128.55.120.4@tcp,128.55.120.5@tcp:/scratch lustre rw,nosuid,checksum,rchecksum_force,flock,user_xattr,lruresize,lazystatfs,nouser_fid2path,verbose,encrypt,statfs_project
+dtn	pscratch	own-open	/usr/bin/python3 3.9.25	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.9.25	4MiB	atime 2026-10-01, mtime at setup	REFUSED	rc 9; REFUSED: namespace /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201 is not a real path under /pscratch/sd/j/josephrb/ibucov-f-; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	cfs	*	-	-	-	INVALID-FIXTURE	cfs compute ctrl.bin: the set atime did not hold (setup 1796134158102326498, reader pre 1796134158102326498, wanted 1790812800000000000)
+compute	pscratch	*	-	-	-	INVALID-FIXTURE	pscratch compute bigr.bin: the set atime did not hold (setup 1792770770000000000, reader pre 1792770770000000000, wanted 1792770770214610703)

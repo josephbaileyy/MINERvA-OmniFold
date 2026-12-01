@@ -1,0 +1,55 @@
+== NODE compute utc 2026-12-01T14:12:33Z
+ENV	host	nid006860
+ENV	uid	112498	112498
+ENV	python	/usr/bin/python3	3.6.15
+ENV	o_noatime	262144
+ENV	findmnt	cfs	0	/global/cfs /global/cfs dvs rw,nosuid,nodev,relatime,blksize=16777216,statsfile=/sys/kernel/debug/dvs/mounts/4/stats,attrcache_timeout=1,nocache,nodatasync,noclosesync,retry,failover,userenv,clusterfs,killprocess,noatomic,nodeferopens,no_distribute_create_ops,no_ro_cache,nocreate_neg_dentries,noloadbalance,maxnodes=1,nnodes=48,magic=0x47504653,nohash_on_nid,hash=fnv-1a,nodefile=/sys/kernel/debug/dvs/mounts/4/nodenames,nodename=x3000c0s33b0n0:x3000c0s35b0n0:x3001c0s33b0n0:x3002c0s33b0n0:x3003c0s33b0n0:x3003c0s35b0n0:x3004c0s33b0n0:x3004c0s35b0n0:x3005c0s33b0n0:x3006c0s33b0n0:x3007c0s33b0n0:x3007c0s35b0n0:x3008c0s33b0n0:x3008c0s35b0n0:x3009c0s33b0n0:x3010c0s33b0n0:x3011c0s33b0n0:x3011c0s35b0n0:x3108c0s33b0n0:x3108c0s35b0n0:x3109c0s33b0n0:x3110c0s33b0n0:x3111c0s33b0n0:x3111c0s35b0n0:x3000c0s37b0n0:x3001c0s35b0n0:x3003c0s37b0n0:x3004c0s37b0n0:x3005c0s35b0n0:x3007c0s37b0n0:x3008c0s37b0n0:x3009c0s35b0n0:x3011c0s37b0n0:x3108c0s37b0n0:x3109c0s35b0n0:x3111c0s37b0n0:x3001c0s37b0n0:x3002c0s35b0n0:x3002c0s37b0n0:x3005c0s37b0n0:x3006c0s35b0n0:x3006c0s37b0n0:x3009c0s37b0n0:x3010c0s35b0n0:x3010c0s37b0n0:x3109c0s37b0n0:x3110c0s35b0n0:x3110c0s37b0n0
+ENV	findmnt	pscratch	0	/pscratch 2158@kfi,2091@kfi:2283@kfi,2219@kfi:/scratch lustre rw,nosuid,nodev,checksum,rchecksum_force,flock,user_xattr,lruresize,lazystatfs,nouser_fid2path,verbose,encrypt,statfs_project
+IBUCHI-PYTHON /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14
+== PAIR cfs compute
+STAT	pre	cfs	compute	ctrl.bin	112498	9201832214	4194304	1	1796134157899460490	1796134158102326498
+STAT	pre	cfs	compute	own.bin	112498	9201832215	4194304	1	1796134157936392081	1796134158172923427
+STAT	pre	cfs	compute	ibucovf.bin	112498	9201832216	4194304	1	1796134158001740232	1796134158262367634
+STAT	pre	cfs	compute	ibuchi.bin	112498	9201832217	4194304	1	1796134158072688017	1796134158269530963
+READ	plain	cfs	compute	ctrl.bin	ERRNO 0	1796134158102326498	1796134158102326498	4194304	e47cc088bfc96e08d54bb86fc8e2a38ffda33bc0962ea803d08280a28a30d87a
+READ	own	cfs	compute	own.bin	ERRNO 0	1796134158172923427	1796134158172923427	4194304	1d27bb2213a6e104ce10560f7b5fedccad9c8ec9e6d360bed855898d69dbfc34
+IBUCOVF-BEGIN cfs compute ibucovf.bin
+STAGED	/global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin	/pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/cfs/ibucovf.bin	33739040b91a9d108412e9b516b6ae35029aa28957cbb70f09a34b0d0bcc75bf	4194304
+IBUCOVF-RC cfs compute ibucovf.bin 0
+IBUCHI-BEGIN cfs compute ibuchi.bin
+{"read": {"after": {"atime_ns": 1796134158269530963, "ctime_ns": 1796134158116531457, "dev": 105, "ino": 9201832217, "mtime_ns": 1796134158072688017, "size": 4194304}, "atime_changed": false, "before": {"atime_ns": 1796134158269530963, "ctime_ns": 1796134158116531457, "dev": 105, "ino": 9201832217, "mtime_ns": 1796134158072688017, "size": 4194304}, "opener": "O_NOATIME fd", "path": "/global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/compute/ibuchi.bin"}, "sha256": "968c9f310ab4050fe4b838a26f036d6a329a0ef78b2ce28ff624017ff1d47b8a"}
+IBUCHI-RC cfs compute ibuchi.bin 0
+== PAIR pscratch compute
+STAT	pre	pscratch	compute	ctrl.bin	112498	882727835763010888	4194304	1	1796134188000000000	1790812800000000000
+STAT	pre	pscratch	compute	own.bin	112498	882727835763010889	4194304	1	1796134188000000000	1790812800000000000
+STAT	pre	pscratch	compute	ibucovf.bin	112498	882727835763010890	4194304	1	1796134188000000000	1790812800000000000
+STAT	pre	pscratch	compute	ibuchi.bin	112498	882727835763010891	4194304	1	1796134188000000000	1790812800000000000
+STAT	pre	pscratch	compute	bigr.bin	112498	882727835763010892	2147483648	1	1792770770000000000	1792770770000000000
+STAT	pre	pscratch	compute	bigi.bin	112498	882727835763010893	2147483648	1	1792770770000000000	1792770770000000000
+READ	plain	pscratch	compute	ctrl.bin	ERRNO 0	1790812800000000000	1796134355000000000	4194304	236e5e9290252cc4c8190adfc403a4400412932fb99241881735449662285d49
+READ	own	pscratch	compute	own.bin	ERRNO 0	1790812800000000000	1790812800000000000	4194304	63dbf02e540770c2ab279b3657feb5a5b6c840dcdda24f7b5dbff1deae5b7591
+IBUCOVF-BEGIN pscratch compute ibucovf.bin
+STAGED	/pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin	/pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/ibucovf.bin	6d1ac699b28d6c59612d8fb316e976e75351e4fe1422dac50e5350faee0bb38a	4194304
+IBUCOVF-RC pscratch compute ibucovf.bin 0
+IBUCOVF-BEGIN pscratch compute bigr.bin
+STAGED	/pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/bigr.bin	/pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/bigr.bin	5c0f4227a292896254b7d853acf127b79a5a6cbd90b18ba86cabaef98dcebcd9	2147483648
+IBUCOVF-RC pscratch compute bigr.bin 0
+IBUCHI-BEGIN pscratch compute ibuchi.bin
+{"read": {"after": {"atime_ns": 1790812800000000000, "ctime_ns": 1796134188000000000, "dev": 3592384858, "ino": 882727835763010891, "mtime_ns": 1796134188000000000, "size": 4194304}, "atime_changed": false, "before": {"atime_ns": 1790812800000000000, "ctime_ns": 1796134188000000000, "dev": 3592384858, "ino": 882727835763010891, "mtime_ns": 1796134188000000000, "size": 4194304}, "opener": "O_NOATIME fd", "path": "/pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/ibuchi.bin"}, "sha256": "bef70a225fdc3df89df55ef2b8d6dce82dc2d78143d61b2f7e9dd7bb1142b112"}
+IBUCHI-RC pscratch compute ibuchi.bin 0
+IBUCHI-BEGIN pscratch compute bigi.bin
+{"read": {"after": {"atime_ns": 1792770770000000000, "ctime_ns": 1796134217000000000, "dev": 3592384858, "ino": 882727835763010893, "mtime_ns": 1792770770000000000, "size": 2147483648}, "atime_changed": false, "before": {"atime_ns": 1792770770000000000, "ctime_ns": 1796134217000000000, "dev": 3592384858, "ino": 882727835763010893, "mtime_ns": 1792770770000000000, "size": 2147483648}, "opener": "O_NOATIME fd", "path": "/pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/bigi.bin"}, "sha256": "60df786cb550a7d753b0293906b80f8dce3e4d19fbc1cd2a8fefb2c04f5ec13e"}
+IBUCHI-RC pscratch compute bigi.bin 0
+== WAIT-BEGIN 1796134365
+== AFTER30 1796134395
+STAT	post30	cfs	compute	ctrl.bin	112498	9201832214	4194304	1	1796134157899460490	1796134158102326498
+STAT	post30	cfs	compute	own.bin	112498	9201832215	4194304	1	1796134157936392081	1796134158172923427
+STAT	post30	cfs	compute	ibucovf.bin	112498	9201832216	4194304	1	1796134158001740232	1796134158262367634
+STAT	post30	cfs	compute	ibuchi.bin	112498	9201832217	4194304	1	1796134158072688017	1796134158269530963
+STAT	post30	pscratch	compute	ctrl.bin	112498	882727835763010888	4194304	1	1796134188000000000	1796134355000000000
+STAT	post30	pscratch	compute	own.bin	112498	882727835763010889	4194304	1	1796134188000000000	1790812800000000000
+STAT	post30	pscratch	compute	ibucovf.bin	112498	882727835763010890	4194304	1	1796134188000000000	1790812800000000000
+STAT	post30	pscratch	compute	ibuchi.bin	112498	882727835763010891	4194304	1	1796134188000000000	1790812800000000000
+STAT	post30	pscratch	compute	bigr.bin	112498	882727835763010892	2147483648	1	1792770770000000000	1792770770000000000
+STAT	post30	pscratch	compute	bigi.bin	112498	882727835763010893	2147483648	1	1792770770000000000	1792770770000000000
+== END compute utc 2026-12-01T14:13:15Z fails 0
