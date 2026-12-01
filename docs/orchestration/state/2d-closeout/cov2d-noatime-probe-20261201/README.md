@@ -309,3 +309,61 @@ mount as that job read it; a dtn01 one covers native GPFS.
   SAC-doctoring negatives, the refusal of rev 3's spent file and of the remote SAC file off its path, and cleanup
   leaving all four SAC files alone.
 - `e2e-stub-run.txt`: driver rc 0, `REPRO dtn SAFE`, `REPRO compute SAFE`, gates 1, all four SAC stand-ins kept.
+
+## Rev 4 run (2026-12-01): REPRO dtn SAFE, REPRO compute SAFE
+
+One connect, under the director's GO, after tune-generator's B3 run 9 END:
+- Before launch: a fresh rev-5 guard on login25 at 20:41:52Z, CLEAR (guard sha 9989b902, main 87aaade1).
+- Launched from 4fc00ab3, with the code-dir hashes matching the pins.
+- Driver steps ran 20:42:06–20:48:09Z, driver rc 0, gates 1.
+- Job 62376745 `cov2dprobe`: COMPLETED 0:0, 112 s, on nid005303.
+- guard-pre (login06) and guard-post (login14): both CLEAR. Cleanup left=0.
+- Receipts are in `run-20261201c/` and `run-20261201c-console.txt`, committed at bac9e099 before they were read.
+
+**Verdicts.**
+- CFS × remote.py 697e3099's stage (O_NOATIME): SAFE on dtn01 (native GPFS) and SAFE on a compute node (the DVS
+  mount, attrcache_timeout=1). Each node read one 2.48 GB archival file to EOF. The same-run plain control on that
+  node moved at every observation.
+- The CFS created-file rows are INVALID-FIXTURE on all three nodes, as expected, because GPFS sets atime to now and
+  can't be backdated. So read_noatime and own-open × CFS are not measured on any node.
+<!-- absence-ok: states which rows of this run's own table bind, not a claim that a result does not exist -->
+- The pscratch rows repeat SAFE on login, dtn01 and compute (4 MiB, and 2 GiB/39-day where present), consistent with
+  f82440e2.
+- Login read no SAC file. Login × CFS stays banned on rev 3's REPRO UNSAFE: the CFS result depends on the node class.
+
+**The director's ruling (2026-12-01), in the director's words:**
+
+> rev 4 RULING (2026-12-01). A narrow loosening, through the gate: repro.txt "REPRO dtn SAFE / REPRO compute SAFE"
+> at bac9e099, gates 1. The committed table.tsv is the authority.
+>
+> LIFTED, scoped exactly to the measured rows:
+> - ibucov_f_remote.py 697e3099 `stage` (O_NOATIME, read to EOF), reading CFS:
+>   - on dtn01, node class dtn, CFS mount /global/cfs gpfs;
+>   - inside a compute job, node class compute, CFS mount /global/cfs dvs.
+> - The interpreters are those rows': /usr/bin/python3 3.9.25 on dtn, 3.6.15 on compute.
+> - Every binding that relies on this cites bac9e099, the row, the node class and the mount.
+>
+> Conditions on every protected read under this lift (NOT optional):
+> 1. The reader lstats the protected file's atime immediately before and after, as the helper already does, and
+>    refuses (and the run stops) on any move. One sample per node class shows the mechanism works; it doesn't make
+>    detection unnecessary.
+> 2. A move is a condition-(b) incident: it is reported to you and me at once, and the lift is suspended until we
+>    rule again.
+>
+> NOT lifted:
+> - login × CFS: BANNED, per rev 3's REPRO UNSAFE.
+> - CFS × eavail139_patch.read_noatime, CFS × own-open, and CFS × ROOT/TFile opens in place: unmeasured (GPFS can't
+>   backdate a fixture).
+> - The route for any consumer that needs those is: stage the CFS file to pscratch with remote.py 697e3099 on dtn
+>   or compute, then read the pscratch copy with the already-SAFE code (f82440e2). I'll tell ibu-chi and
+>   tier3-design.
+<!-- absence-ok: the director's ruling, quoted, scoping the lift to this run's measured rows -->
+
+**SAC files spent.** All four rev 4 SAC files are spent. These are the sweep's atimes (20:47:58Z):
+- `…BeamAngleY_1_1B.root` (dtn control): 1796157904258290920.
+- `…Muon_Energy_MINERvA_1_1B.root` (compute control): 1796157975095390017.
+- `…BeamAngleY_0_1B.root` (dtn remote.py stage): unchanged at 1787026761650618766. It has been read, so it's spent anyway.
+- `…Muon_Energy_MINERvA_0_1B.root` (compute remote.py stage): unchanged at 1787027373591834936. Spent for the same reason.
+
+`select-sac.sh` (rev 5) excludes these four by path, along with rev 3's pair, and counts all six in
+"spent files listed".
