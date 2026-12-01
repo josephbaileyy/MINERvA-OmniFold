@@ -18,9 +18,10 @@ Modes:
     values as -9999 rows (KNOWN_ISSUES 76's 2,801 rows in of_inputs_5d.npz).
   - ``--rows current`` is today's collector (unfold_nd_omnifold_unbinned.collect_signal_nd).
 - ``detector``: an ``s5p_input_dumps.py detector`` directory. Each universe's ``{tag}_denom_nd.npy`` is
-  recomputed. The weight files are hard-linked unchanged.
+  recomputed. The weight files are copied unchanged (an O_NOATIME read, re-hashed; never a hard link).
 - ``bank``: a ``sweep_bank_5d.py --dump`` directory. ``cv.npz``'s MCgen E_avail column and ``td_ea`` are
-  recomputed. Every other file is hard-linked unchanged.
+  recomputed. Every other file is copied unchanged, as in detector mode.
+- ``copy``: one protected file copied under cov2d's terms (bkg_dump.npz), checked against its recorded sha256.
 - ``size``: C-SIZE. A patched npz's prior-level change per fine E_avail bin must match #622 sec. 7.2.
 - ``check``: D5's preflight. It refuses any dump that is not at the required constant.
 
@@ -35,6 +36,7 @@ import io
 import json
 import math
 import os
+import stat as stat_mod
 import sys
 import time
 from array import array
@@ -57,6 +59,10 @@ class PatchRefused(RuntimeError):
     """A refusal; nothing has been written."""
 
 
+class CNullRefused(PatchRefused):
+    """A C-NULL miss: the candidate source does not reproduce the dump. Only this refusal moves to the next source."""
+
+
 def noatime_flags() -> int:
     """O_RDONLY | O_NOATIME | O_NOFOLLOW. Without O_NOATIME, refuse: cov2d's terms allow no fallback (2026-12-01)."""
     na = getattr(os, "O_NOATIME", None)
@@ -74,44 +80,70 @@ def open_noatime(path) -> int:
 
 def lstat4(path) -> dict:
     s = os.lstat(path)
-    return {"atime_ns": s.st_atime_ns, "mtime_ns": s.st_mtime_ns, "size": s.st_size, "ino": s.st_ino, "dev": s.st_dev}
+    return {"atime_ns": s.st_atime_ns, "mtime_ns": s.st_mtime_ns, "ctime_ns": s.st_ctime_ns, "size": s.st_size,
+            "ino": s.st_ino, "dev": s.st_dev}
+
+
+GUARDED = ("mtime_ns", "ctime_ns", "size", "ino", "dev")   # a change in any is a refusal; atime is reported only
 
 
 READS = []  # every input read through read_noatime: lstat before and after (cov2d's control (b)3)
 
 
+def _fd_state(st) -> tuple:
+    return (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
 def read_noatime(path, sink=None) -> str:
     """Read a whole input through an O_NOATIME fd, with an lstat before and after.
 
-    A change in mtime, size, inode or device across the read is a refusal; a change in atime is recorded and
-    reported, not refused (Lustre atime is lazy and per-client). Returns the sha256. ``sink(bytes)`` receives each
-    block (a BytesIO, or a copy's output fd)."""
+    A change in mtime, ctime, size, inode or device across the read is a refusal: between the lstat and the open
+    (fstat), during the read (an fstat of the fd before it closes), or by the closing lstat. ctime cannot be set back
+    by utime, so a same-size rewrite with its mtime restored is caught, once the filesystem's timestamp clock has
+    ticked (a limit: a rewrite within one tick of the file's last change, which no legitimate writer of a protected
+    file makes, is not seen; the sha256 against the committed record is the check on content). A change in atime is
+    recorded and reported,
+    not refused (cov2d's term (b)3). Every attempt is recorded in READS, a failed one with its error. Returns the
+    sha256. ``sink(bytes)`` receives each block (a BytesIO, or a copy's output fd)."""
     before = lstat4(path)
-    fd = open_noatime(path)
+    entry = {"path": str(path), "opener": "O_NOATIME fd", "before": before}
+    READS.append(entry)
     h = hashlib.sha256()
     n = 0
     try:
-        s0 = os.fstat(fd)
-        if (s0.st_ino, s0.st_dev, s0.st_size) != (before["ino"], before["dev"], before["size"]):
-            raise PatchRefused(f"{path}: changed between its lstat and its open")
-        while True:
-            b = os.read(fd, 1 << 24)
-            if not b:
-                break
-            h.update(b)
-            n += len(b)
-            if sink is not None:
-                sink(b)
+        fd = open_noatime(path)
+        try:
+            s0 = os.fstat(fd)
+            if (s0.st_ino, s0.st_dev, s0.st_size, s0.st_mtime_ns, s0.st_ctime_ns) != tuple(
+                    before[k] for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns")):
+                raise PatchRefused(f"{path}: changed between its lstat and its open")
+            while True:
+                b = os.read(fd, 1 << 24)
+                if not b:
+                    break
+                h.update(b)
+                n += len(b)
+                if sink is not None:
+                    sink(b)
+            if _fd_state(os.fstat(fd)) != _fd_state(s0):
+                raise PatchRefused(f"{path}: its open file changed during the read")
+        finally:
+            os.close(fd)
+    except BaseException as e:
+        entry["error"] = f"{type(e).__name__}: {e}"
+        raise
     finally:
-        os.close(fd)
-    after = lstat4(path)
-    for k in ("mtime_ns", "size", "ino", "dev"):
-        if before[k] != after[k]:
-            raise PatchRefused(f"{path}: {k} changed during the read ({before[k]} -> {after[k]})")
+        try:
+            entry["after"] = lstat4(path)
+        except OSError as e:
+            entry["after"] = {"error": str(e)}
+        entry["atime_changed"] = entry["after"].get("atime_ns") != before["atime_ns"]
+    after = entry["after"]
+    for k in GUARDED:
+        if before[k] != after.get(k):
+            raise PatchRefused(f"{path}: {k} changed during the read ({before[k]} -> {after.get(k)})")
     if n != before["size"]:
         raise PatchRefused(f"{path}: read {n} bytes of {before['size']}")
-    READS.append({"path": str(path), "before": before, "after": after,
-                  "atime_changed": before["atime_ns"] != after["atime_ns"]})
     return h.hexdigest()
 
 
@@ -144,16 +176,20 @@ def load_npy(path):
     return np.load(buf, allow_pickle=False)
 
 
-def read_text(path) -> str:
+def read_text(path) -> tuple[str, str]:
+    """The text and the sha256 of the bytes that were read."""
     buf = io.BytesIO()
-    read_noatime(path, sink=buf.write)
-    return buf.getvalue().decode()
+    digest = read_noatime(path, sink=buf.write)
+    return buf.getvalue().decode(), digest
 
 
 def copy_noatime(src, dst) -> str:
-    """Copy through an O_NOATIME read into a new file (O_EXCL), then re-hash the copy; refuse unless the two agree.
-    It replaces hard links: a link would share the protected inode (cov2d's terms (b)2)."""
-    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    """Copy through an O_NOATIME read into a new file (O_EXCL), then re-hash the copy through the same fd; refuse
+    unless the two agree and the path still names that one file (one link, a regular file). It replaces hard links:
+    a link would share the protected inode (cov2d's terms (b)2). On any failure the new file is removed."""
+    fd = os.open(dst, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    ino = os.fstat(fd).st_ino
+    done = False
     try:
         def put(b):
             v = memoryview(b)
@@ -161,14 +197,28 @@ def copy_noatime(src, dst) -> str:
                 v = v[os.write(fd, v):]
         digest = read_noatime(src, sink=put)
         os.fsync(fd)
+        os.lseek(fd, 0, os.SEEK_SET)
+        again = hashlib.sha256()
+        while True:
+            b = os.read(fd, 1 << 24)
+            if not b:
+                break
+            again.update(b)
+        mine, there = os.fstat(fd), os.lstat(dst)
+        if ((there.st_ino, there.st_dev) != (mine.st_ino, mine.st_dev) or there.st_nlink != 1
+                or not stat_mod.S_ISREG(there.st_mode)):
+            raise PatchRefused(f"{dst} is no longer the one file this copy wrote")
+        if again.hexdigest() != digest:
+            raise PatchRefused(f"the copy {dst} does not re-hash to its source {src}")
+        done = True
     finally:
         os.close(fd)
-    again = hashlib.sha256()
-    with open(dst, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 24), b""):
-            again.update(block)
-    if again.hexdigest() != digest:
-        raise PatchRefused(f"the copy {dst} does not re-hash to its source {src}")
+        if not done:
+            try:
+                if os.lstat(dst).st_ino == ino:
+                    os.unlink(dst)
+            except OSError:
+                pass
     return digest
 
 
@@ -176,11 +226,13 @@ def same(name, got, ref) -> None:
     """C-NULL: bitwise equality, shape and dtype included."""
     got, ref = np.asarray(got), np.asarray(ref)
     if got.shape != ref.shape:
-        raise PatchRefused(f"C-NULL {name}: shape {got.shape} != the dump's {ref.shape}")
+        raise CNullRefused(f"C-NULL {name}: shape {got.shape} != the dump's {ref.shape}")
     if got.dtype != ref.dtype:
-        raise PatchRefused(f"C-NULL {name}: dtype {got.dtype} != the dump's {ref.dtype}")
+        raise CNullRefused(f"C-NULL {name}: dtype {got.dtype} != the dump's {ref.dtype}")
     if not np.array_equal(got, ref, equal_nan=np.issubdtype(ref.dtype, np.floating)):
-        raise PatchRefused(f"C-NULL {name}: differs from the dump (the reader does not reproduce it)")
+        raise CNullRefused(f"C-NULL {name}: differs from the dump (the reader does not reproduce it)")
+    if ref.dtype != object and np.ascontiguousarray(got).tobytes() != np.ascontiguousarray(ref).tobytes():
+        raise CNullRefused(f"C-NULL {name}: equal in value but not in bytes (a signed zero or NaN payload)")
 
 
 def source_sha(z, name) -> str:
@@ -203,6 +255,51 @@ def require_free(dest_parent, need_bytes, required) -> None:
         raise PatchRefused(f"only {free} bytes free under {dest_parent}; {required} required before copying")
 
 
+def plain_name(name) -> str:
+    """A receipt key or universe tag joined under a directory must be one plain path component."""
+    n = str(name)
+    if not n or n in (".", "..") or "/" in n or "\\" in n or "\x00" in n:
+        raise PatchRefused(f"{n!r} is not a single plain file name")
+    return n
+
+
+def load_protected(path) -> list[str]:
+    """cov2d's protected paths, one absolute path per line ('#' comments allowed). An empty list refuses."""
+    out = []
+    for line in Path(path).read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if not line.startswith("/"):
+            raise PatchRefused(f"--protected-list: {line!r} is not an absolute path")
+        out.append(os.path.normpath(line))
+    if not out:
+        raise PatchRefused("--protected-list is empty: the tool will not run without cov2d's paths")
+    return out
+
+
+def _forms(p) -> set[str]:
+    """A path as given (absolute, normalized) and fully resolved: a symlinked parent cannot hide where a write lands."""
+    return {os.path.normpath(os.path.abspath(str(p))), os.path.realpath(str(p))}
+
+
+def refuse_protected(protected, outputs=(), inputs=()) -> None:
+    """cov2d's term 4: no write equal to, under or above a protected path, nor beside a protected file; and no
+    ROOT-opened input (no O_NOATIME is possible there) equal to or under one. Each side is compared both as given
+    and resolved."""
+    qs = set().union(*(_forms(q) for q in protected))
+    for p in outputs:
+        for ap in _forms(p):
+            for q in qs:
+                if ap == q or ap.startswith(q + "/") or q.startswith(ap + "/") or os.path.dirname(ap) == os.path.dirname(q):
+                    raise PatchRefused(f"{p}: an output at, under, above or beside the protected path {q}")
+    for p in inputs:
+        for ap in _forms(p):
+            for q in qs:
+                if ap == q or ap.startswith(q + "/"):
+                    raise PatchRefused(f"{p}: a ROOT-opened input at or under the protected path {q}")
+
+
 def partial(p) -> Path:
     """Where an output is built. It is renamed to its real path only when complete, so a failure (an exception,
     or an OSError from a hard link on another device) never leaves a partial output at the path a caller reads
@@ -217,16 +314,58 @@ def refuse_existing(*paths) -> None:
             raise PatchRefused(f"refusing to overwrite {p}")
 
 
+ROOT_OPENER = "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)"
+_OPEN_SOURCES = {}
+
+
 def open_source(omnifile):
-    """Open the source omnifile and require that a 135 MeV loop built it (strict D2 rule)."""
+    """Open the source omnifile and require that a 135 MeV loop built it (strict D2 rule).
+
+    ROOT reads through its own fd and cannot open with O_NOATIME, so the omnifile must not be a protected path
+    (refuse_protected checks the inputs). It must not be a symlink, and close_source's lstat after the whole ROOT
+    read must agree with this one (mtime, ctime, size, inode, device); the read is recorded in READS."""
     import ROOT
+    before = lstat4(omnifile)
+    if stat_mod.S_ISLNK(os.lstat(omnifile).st_mode) or not stat_mod.S_ISREG(os.lstat(omnifile).st_mode):
+        raise PatchRefused(f"{omnifile}: the omnifile must be a regular file, not a symlink")
+    entry = {"path": str(omnifile), "opener": ROOT_OPENER, "before": before}
+    READS.append(entry)
     f = ROOT.TFile.Open(str(omnifile), "READ")
     if not f or f.IsZombie():
+        entry["error"] = "cannot open"
         raise PatchRefused(f"cannot open {omnifile}")
-    loop = epm.loop_mass_from_tfile(f, os.stat(omnifile).st_mtime)
+    _OPEN_SOURCES[id(f)] = (f, entry)
+    try:
+        loop = epm.loop_mass_from_tfile(f, before["mtime_ns"] / 1e9)
+    except BaseException:
+        close_source(f, check=False)
+        raise
     if loop != V1:
+        close_source(f, check=False)
         raise PatchRefused(f"{omnifile} was built with {loop} MeV; only a {V1} MeV loop's dump is patched")
     return f
+
+
+def close_source(f, check=True) -> None:
+    """Close a source opened by open_source, take the closing lstat and, with ``check``, refuse a change."""
+    _, entry = _OPEN_SOURCES.pop(id(f))
+    f.Close()
+    try:
+        entry["after"] = lstat4(entry["path"])
+    except OSError as e:
+        entry["after"] = {"error": str(e)}
+    entry["atime_changed"] = entry["after"].get("atime_ns") != entry["before"]["atime_ns"]
+    if check:
+        for k in GUARDED:
+            if entry["before"][k] != entry["after"].get(k):
+                raise PatchRefused(f"{entry['path']}: {k} changed during the ROOT read")
+
+
+def npip_record(npip) -> dict:
+    """The director's ruling (b), 2026-12-01: C-NULL cannot check MC_npip (the v1 dump holds none), so the receipt
+    records the column as read: its sha256 (int64, little-endian) and its count, for a later cross-candidate audit."""
+    a = np.ascontiguousarray(np.asarray(npip, "<i8"))
+    return {"sha256": hashlib.sha256(a.tobytes()).hexdigest(), "n": int(a.size), "dtype": "<i8"}
 
 
 def require_v1_dump(z, name) -> None:
@@ -324,6 +463,8 @@ def patch_npz(a) -> dict:
     import unfold_nd_omnifold_unbinned as und
     out, out_json = Path(a.out), Path(str(a.out) + ".eavail139.json")
     refuse_existing(out, out_json, partial(out), partial(out_json))
+    refuse_protected(load_protected(a.protected_list), outputs=(out, out_json, partial(out), partial(out_json)),
+                     inputs=a.omnifile)
     t0 = time.time()
     z, src_sha = load_npz(a.dump)
     require_v1_dump(z, a.dump)
@@ -347,7 +488,7 @@ def patch_npz(a) -> dict:
             sig = read_signal_current(f.Get("mc_signal_reco"), extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, und)
             sig_raw = sig["eavail_raw"]
         td = read_denom(f.Get("mc_truth_denom"), extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, und)
-        f.Close()
+        close_source(f)
         # C-NULL on everything the reader reproduces
         MCgen = np.column_stack([sig["truth_pt"], sig["truth_pz"], *sig["truth_extras"]]).astype(np.float32)
         same("MCgen", MCgen, z["MCgen"])
@@ -368,7 +509,7 @@ def patch_npz(a) -> dict:
             sig, sig_raw, td, MCgen = attempt(omnifile)
         except PatchRefused as e:
             attempts.append({"omnifile": str(omnifile), "refused": str(e)})
-            if not str(e).startswith("C-NULL"):
+            if not isinstance(e, CNullRefused):
                 raise
             continue
         attempts.append({"omnifile": str(omnifile), "c_null": "pass"})
@@ -391,14 +532,17 @@ def patch_npz(a) -> dict:
         np.savez_compressed(fh, **arrays)
     body = {"mode": "npz", "rows": a.rows, "full_phase_space": bool(a.full_phase_space),
             "source": str(a.dump), "source_sha256": src_sha, "omnifile": str(used), "attempts": attempts,
-            "omnifile_bytes": os.stat(used).st_size, "out": str(out), "out_sha256": sha256_own(partial(out)),
+            "omnifile_bytes": os.lstat(used).st_size, "out": str(out), "out_sha256": sha256_own(partial(out)),
             "c_null": ["MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd"],
             "changed": ["MCgen[:, eavail]", "denom_nd"], "rows_signal": int(MCgen.shape[0]),
             "rows_truth_denom": int(td["pt"].size), "sentinel_signal": n_sent_sig, "sentinel_truth_denom": n_sent_td,
-            "charged_pions_signal": int(np.sum(sig["npip"])), "seconds": round(time.time() - t0, 1)}
+            "charged_pions_signal": int(np.sum(sig["npip"])),
+            "npip_as_read": {"signal": npip_record(sig["npip"]), "truth_denom": npip_record(td["npip"])},
+            "seconds": round(time.time() - t0, 1)}
     write_receipt(partial(out_json), body)
+    refuse_existing(out, out_json)
+    os.rename(partial(out_json), out_json)          # the receipt first: a visible output always has its receipt
     os.rename(partial(out), out)
-    os.rename(partial(out_json), out_json)
     return body
 
 
@@ -408,21 +552,28 @@ def patch_detector(a) -> dict:
     import unfold_nd_omnifold_unbinned as und
     src, out = Path(a.detector_dir), Path(a.out_dir)
     refuse_existing(out, partial(out))
+    refuse_protected(load_protected(a.protected_list), outputs=(out, partial(out)), inputs=(a.omnifile,))
     t0 = time.time()
-    rec = json.loads(read_text(src / "detector-dump.json"))
+    rec_text, rec_sha = read_text(src / "detector-dump.json")
+    rec = json.loads(rec_text)
     if rec.get("schema") != "s5p-detector-dump/1":
         raise PatchRefused(f"{src}: receipt schema {rec.get('schema')!r}")
+    for name in rec["files_sha256"]:
+        plain_name(name)
     for name, digest in rec["files_sha256"].items():
         if sha256(src / name) != digest:
             raise PatchRefused(f"{src / name}: sha256 differs from its receipt")
     if sha256(a.npz_v1) != rec["npz_sha256"]:
         raise PatchRefused(f"{a.npz_v1} is not the npz the detector dump was made against")
-    zv2, _ = load_npz(a.npz_v2)
+    zv2, npz_v2_sha = load_npz(a.npz_v2)
     epm.require_dump_mass(zv2, V2, str(a.npz_v2))
     if source_sha(zv2, a.npz_v2) != rec["npz_sha256"]:
         raise PatchRefused(f"{a.npz_v2} was not patched from {a.npz_v1}")
     san = u2d._sanitize_band_for_branch
     unis = [(b, int(i)) for b, _, i in (u.partition(":") for u in rec["universes"])]
+    for b, i in unis:
+        if f"{plain_name(f'{b}_{i}')}_denom_nd.npy" not in rec["files_sha256"]:
+            raise PatchRefused(f"{src}: the receipt lists no {b}_{i}_denom_nd.npy, so it cannot be recomputed")
     extras = [dict(und.EXTRA_AXES[n], name=n) for n in AXES_5D]
     edges = [u2d.PT_EDGES, u2d.PZ_EDGES] + [ax["edges"] for ax in extras]
     pt_lo, pt_hi, pz_lo, pz_hi = edges[0][0], edges[0][-1], edges[1][0], edges[1][-1]
@@ -432,7 +583,7 @@ def patch_detector(a) -> dict:
     _, _, pot_scale = u2d.get_pot_scales(f)
     td = read_denom(f.Get("mc_truth_denom"), extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, und,
                     extra_wbranches=[f"w_truth_{san(b)}_{i}" for b, i in unis])
-    f.Close()
+    close_source(f)
     k_ea = AXES_5D.index("eavail")
     ea_td, n_sent = shifted32(td["eavail_raw"], td["npip"], "truth_denom")
     td_ex = list(td["extras"]); td_ex[k_ea] = ea_td
@@ -444,7 +595,8 @@ def patch_detector(a) -> dict:
         dn_v2, _ = und.histnd([td["pt"], td["pz"]] + td_ex, td["extra_w"][k], edges)
         new[f"{tag}_denom_nd.npy"] = np.asarray(dn_v2, np.float64)
     work = partial(out)
-    need = sum(os.lstat(src / n).st_size for n in rec["files_sha256"] if n not in new)
+    need = (sum(os.lstat(src / n).st_size for n in rec["files_sha256"] if n not in new)
+            + sum(v.nbytes for v in new.values()))
     require_free(out.parent, need, a.require_free_bytes)
     work.mkdir(parents=True)
     written = {}
@@ -456,13 +608,15 @@ def patch_detector(a) -> dict:
             written[name] = copy_noatime(src / name, work / name)
             if written[name] != rec["files_sha256"][name]:
                 raise PatchRefused(f"the copy of {name} is not its receipt's digest")
-    receipt = dict(rec, npz=str(a.npz_v2), npz_sha256=sha256(a.npz_v2), files_sha256=written,
-                   eavail139={"source_dir": str(src), "source_receipt_sha256": sha256(src / "detector-dump.json"),
+    receipt = dict(rec, npz=str(a.npz_v2), npz_sha256=npz_v2_sha, files_sha256=written,
+                   eavail139={"source_dir": str(src), "source_receipt_sha256": rec_sha,
                               "changed": sorted(new), "copied": sorted(set(written) - set(new)), "copied_bytes": need,
                               epm.DUMP_KEY: V2, "sentinel_truth_denom": n_sent,
+                              "npip_as_read": {"truth_denom": npip_record(td["npip"])},
                               "seconds": round(time.time() - t0, 1)})
     (work / "detector-dump.json").write_text(json.dumps(receipt, indent=1) + "\n")
     write_receipt(work / "detector-dump.json.eavail139.json", {"mode": "detector", **receipt["eavail139"]})
+    refuse_existing(out)
     os.rename(work, out)
     return receipt["eavail139"]
 
@@ -536,12 +690,19 @@ def patch_bank(a) -> dict:
     src, out = Path(a.bankdir), Path(a.out_dir)
     refuse_existing(out, partial(out))
     t0 = time.time()
+    refuse_protected(load_protected(a.protected_list), outputs=(out, partial(out)), inputs=(a.omnifile,))
     cv_path = src / "cv.npz"
     cv, cv_sha = load_npz(cv_path)
     require_v1_dump(cv, cv_path)
+    entries = sorted(src.iterdir())                  # one listing, for validation, sizing and copying
+    for p in entries:
+        if p.name.endswith((".eavail139.json", ".eavail139-partial")):
+            raise PatchRefused(f"{p}: a source name this tool writes itself")
+        if p.name != "cv.npz" and (not p.is_file() or p.is_symlink()):
+            raise PatchRefused(f"{p}: the bank holds only regular files")
     f = open_source(a.omnifile)
     r = read_bank(f, u2d, und)
-    f.Close()
+    close_source(f)
     k, d = r["k"], r["d"]
     col = lambda arr: np.asarray(arr)  # noqa: E731  (array("f") -> float32)
     MCgen = np.column_stack([col(k[n]) for n in ("pt", "pz", "ea", "q3", "w")]).astype(np.float32)
@@ -560,15 +721,12 @@ def patch_bank(a) -> dict:
                   **{epm.DUMP_KEY: np.float64(V2)}, eavail139_source_sha256=np.array(cv_sha))
     same("td_ea dtype/shape (v2 vs v1)", np.zeros_like(arrays["td_ea"]), np.zeros_like(cv["td_ea"]))
     copied = []
-    for p in sorted(src.iterdir()):
-        if p.name != "cv.npz" and (not p.is_file() or p.is_symlink()):
-            raise PatchRefused(f"{p}: the bank holds only regular files")
-    need = sum(os.lstat(p).st_size for p in src.iterdir() if p.name != "cv.npz")
+    need = sum(os.lstat(p).st_size for p in entries if p.name != "cv.npz") + sum(v.nbytes for v in arrays.values())
     require_free(out.parent, need, a.require_free_bytes)
     work = partial(out)
     work.mkdir(parents=True)
     np.savez(work / "cv.npz", **arrays)
-    for p in sorted(src.iterdir()):
+    for p in entries:
         if p.name == "cv.npz":
             continue
         copy_noatime(p, work / p.name)               # cov2d's terms (b)2: a copy, re-hashed; never a hard link
@@ -578,8 +736,11 @@ def patch_bank(a) -> dict:
             "c_null": ["MCgen", "MCreco", "pass_reco", "pass_truth", "td_pt", "td_pz", "td_ea", "td_q3", "td_w"],
             "changed": ["cv.npz MCgen[:, 2]", "cv.npz td_ea"], "rows_signal": int(MCgen.shape[0]),
             "rows_truth_denom": int(r["d_ea64"].size), "sentinel_signal": n_sent_sig,
-            "sentinel_truth_denom": n_sent_td, "seconds": round(time.time() - t0, 1)}
+            "sentinel_truth_denom": n_sent_td,
+            "npip_as_read": {"signal": npip_record(r["k_npip"]), "truth_denom": npip_record(r["d_npip"])},
+            "seconds": round(time.time() - t0, 1)}
     write_receipt(work / "cv.npz.eavail139.json", body)
+    refuse_existing(out)
     os.rename(work, out)
     return body
 
@@ -628,6 +789,7 @@ def copy_one(a) -> dict:
     and after. The reruns' argv then names the copy, never the original."""
     dst, rec = Path(a.dst), Path(str(a.dst) + ".eavail139.json")
     refuse_existing(dst, rec, partial(dst), partial(rec))
+    refuse_protected(load_protected(a.protected_list), outputs=(dst, rec, partial(dst), partial(rec)))
     if not (len(a.sha256) == 64 and all(c in "0123456789abcdef" for c in a.sha256)):
         raise PatchRefused(f"--sha256 {a.sha256!r} is not 64 lowercase hex")
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -637,8 +799,9 @@ def copy_one(a) -> dict:
         raise PatchRefused(f"{a.src} is {digest}, not the recorded {a.sha256}")
     body = {"mode": "copy", "src": str(a.src), "dst": str(dst), "sha256": digest}
     write_receipt(partial(rec), body)
+    refuse_existing(dst, rec)
+    os.rename(partial(rec), rec)                    # the receipt first: a visible copy always has its receipt
     os.rename(partial(dst), dst)
-    os.rename(partial(rec), rec)
     return body
 
 
@@ -660,6 +823,7 @@ def main(argv=None) -> int:
     n.add_argument("--rows", choices=("legacy", "current"), required=True)
     n.add_argument("--full-phase-space", action="store_true")
     n.add_argument("--out", type=Path, required=True)
+    n.add_argument("--protected-list", type=Path, required=True, help="cov2d's protected paths, one per line")
     d = sub.add_parser("detector")
     d.add_argument("--detector-dir", type=Path, required=True)
     d.add_argument("--omnifile", type=Path, required=True)
@@ -667,16 +831,19 @@ def main(argv=None) -> int:
     d.add_argument("--npz-v1", type=Path, required=True)
     d.add_argument("--npz-v2", type=Path, required=True)
     d.add_argument("--out-dir", type=Path, required=True)
-    d.add_argument("--require-free-bytes", type=int, default=None)
+    d.add_argument("--require-free-bytes", type=int, required=True)
+    d.add_argument("--protected-list", type=Path, required=True)
     b = sub.add_parser("bank")
     b.add_argument("--bankdir", type=Path, required=True)
     b.add_argument("--omnifile", type=Path, required=True)
     b.add_argument("--out-dir", type=Path, required=True)
-    b.add_argument("--require-free-bytes", type=int, default=None)
+    b.add_argument("--require-free-bytes", type=int, required=True)
+    b.add_argument("--protected-list", type=Path, required=True)
     k = sub.add_parser("copy", help="one protected file, copied under cov2d's terms (bkg_dump.npz)")
     k.add_argument("--src", type=Path, required=True)
     k.add_argument("--dst", type=Path, required=True)
     k.add_argument("--sha256", required=True, help="the source's recorded sha256 (from a committed record)")
+    k.add_argument("--protected-list", type=Path, required=True)
     z = sub.add_parser("size")
     z.add_argument("--v1", type=Path, required=True)
     z.add_argument("--v2", type=Path, required=True)
@@ -684,6 +851,7 @@ def main(argv=None) -> int:
     c.add_argument("--target-mev", type=float, required=True)
     c.add_argument("dumps", type=Path, nargs="+")
     a = ap.parse_args(argv)
+    READS.clear()                                   # one invocation's reads per receipt
     try:
         body = {"npz": patch_npz, "detector": patch_detector, "bank": patch_bank, "size": size,
                 "check": check, "copy": copy_one}[a.mode](a)
