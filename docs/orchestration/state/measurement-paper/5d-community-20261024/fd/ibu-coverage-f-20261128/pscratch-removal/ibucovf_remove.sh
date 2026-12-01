@@ -37,8 +37,8 @@ JOB=$D/ibucovf_remove_job.py; CHECK=$D/ibucovf_remove_check.py; CONFIG=$D/remova
 LISTGZ=$D/removal-list.tsv.gz
 SUMMARY=$D/../pscratch-manifest/receipts/fetch-20261130T200328Z/out/summary.json
 DECIDE=$D/../ibucov_f_decide.py; JOBS=$D/../ibucov_f_jobs.py
-JOB_SHA=56dc878772f9aa92584109a827edc7d995cb3284e39c85f0fb9a1dcc91fceba7
-CHECK_SHA=c669caeaa87390974a2a2c702d91873b27cfcc8e23f59864ccf818ab2e122325
+JOB_SHA=4496c82bca840879721454a72c9b6524edacb89eaa56c6000d2c8eadd6a08404
+CHECK_SHA=3be46c431cec2398f05b99039f2b2f217ab8302e1809851244a86b12352d8e88
 CONFIG_SHA=8a46f33ebe16c57444472615acd15016b3ad93496a61e1f21a0084ca0d9b56f7
 LISTGZ_SHA=47b397e302a5e41d680e5d86dfc6c6a0b5eb8ae6caf1915695400eb5af3de90b
 SUMMARY_SHA=3eb12432ed5f95c819a8be19cca6a10566a655a2f6c7c46a2660ca9cb7ff5aec
@@ -114,6 +114,9 @@ submit)
       2> "$OUT/squeue.err" || refuse 6 "squeue failed; see squeue.err"
   python3 -I -B "$DECIDE" fence "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" > "$OUT/fence.txt" \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
+  # one removal at a time: a queued or running ibucovf_remove, even a logged one, refuses (the fence allows logged ids)
+  live=$(grep -c "|$NAME|" "$OUT/squeue.txt")
+  [ "$live" = 0 ] || refuse 5 "an $NAME job is already queued or running: $(grep "|$NAME|" "$OUT/squeue.txt" | head -3)"
   echo "fence clear at $(date -u +%T)Z"
   cat > "$OUT/$NAME.sbatch" <<EOF || refuse 3 "the job script"
 #!/bin/bash

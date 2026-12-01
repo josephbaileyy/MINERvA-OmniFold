@@ -108,6 +108,16 @@ def check_run(out: Path, cfg, lst):
                 raise Bad(f"{out}: {item}: RMDIR of {rel!r}, which still holds a kept path")
         if r["closing"] == "ROOT" and r["root"] == "RMDIR" and kept:
             raise Bad(f"{out}: {item}: the root was removed while {len(kept)} paths were kept")
+        # ABSENT means the run found it already gone: nothing below an ABSENT directory (or an ABSENT root) may have
+        # been removed, kept or found unlisted by that run (NOTREACHED is allowed: a stop can follow the ABSENT line)
+        absent_dirs = [rel for rel, a in r["acts"].items() if a == "ABSENT" and lst[item][rel] == "d"]
+        for d in absent_dirs:
+            below = [k for k in list(r["acts"]) + sorted(r["unlisted"]) if k.startswith(d + "/")]
+            if any(k in r["unlisted"] or r["acts"].get(k) not in ("ABSENT", "NOTREACHED") for k in below):
+                raise Bad(f"{out}: {item}: {d!r} is ABSENT, yet the run acted below it")
+        if r["closing"] == "ROOT" and r["root"] == "ABSENT" and (
+                r["unlisted"] or any(a != "ABSENT" for a in r["acts"].values())):
+            raise Bad(f"{out}: {item}: the root is ABSENT, yet the run removed, kept or found something")
         missing = set(lst[item]) - set(r["acts"])
         if missing:
             raise Bad(f"{out}: {item}: {len(missing)} listed keys have no line, e.g. {sorted(missing)[:3]}")

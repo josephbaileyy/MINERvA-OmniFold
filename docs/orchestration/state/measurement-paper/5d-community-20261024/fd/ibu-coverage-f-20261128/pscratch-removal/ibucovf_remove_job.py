@@ -219,21 +219,35 @@ class ItemStop(Exception):
     pass
 
 
+class LogTorn(Exception):
+    """The log can take no more lines; the job stops without writing any."""
+
+
 class Log:
     def __init__(self, out_fd):
         self.fd = os.open("removal.log", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_APPEND | os.O_NOFOLLOW, 0o444,
                           dir_fd=out_fd)
         self.n = 0
+        self.torn = False                         # a line was partly written: no further line may follow it
 
     def line(self, action, item, kind, rel, detail=""):
         if bad_name(detail) or bad_name(rel):
             raise ItemStop("a log field holding a tab, newline, carriage return or backslash")
         b = ("%s\t%s\t%s\t%s\t%s\n" % (action, item, kind, rel, detail)).encode("utf-8", "surrogateescape")
-        while b:
-            n = os.write(self.fd, b)
-            if n <= 0:
-                raise OSError("a log write wrote nothing")
-            b = b[n:]
+        if self.torn:
+            raise LogTorn("the log holds a partly written line")
+        wrote = 0
+        try:
+            while b:
+                n = os.write(self.fd, b)
+                if n <= 0:
+                    raise OSError("a log write wrote nothing")
+                wrote += n
+                b = b[n:]
+        except BaseException:
+            if wrote:
+                self.torn = True
+            raise
         self.n += 1
 
     def tick(self):
@@ -282,9 +296,16 @@ class Item:
             sfd = os.open(base, dflags, dir_fd=pfd)
         except FileNotFoundError:                 # only the item's own directory is gone
             os.close(pfd)
-            for rel in sorted(self.ent):
-                self.record("ABSENT", rel, "the item's root is gone")
-            self.log.line("ROOT", self.name, "d", ".", "ABSENT")
+            try:
+                for rel in sorted(self.ent):
+                    self.record("ABSENT", rel, "the item's root is gone")
+                self.log.line("ROOT", self.name, "d", ".", "ABSENT")
+            except LogTorn:
+                raise
+            except Exception as e:
+                if self.log.torn:
+                    raise
+                return self.not_reached("error: %s %s" % (type(e).__name__, getattr(e, "strerror", None) or ""))
             return "COMPLETE"
         except OSError as e:
             os.close(pfd)
@@ -301,8 +322,12 @@ class Item:
             self.unlisted(sfd, "")
         except ItemStop as e:
             stopped = str(e)
+        except LogTorn:
+            raise
         except Exception as e:                    # an I/O error mid-walk: stop this item, log the rest NOTREACHED
             stopped = "error: %s %s" % (type(e).__name__, getattr(e, "strerror", None) or "")
+        if self.log.torn:                         # a partly written line: nothing more may be logged
+            raise LogTorn("the log holds a partly written line")
         root_st = None
         try:
             root_st = os.fstat(sfd)
@@ -316,7 +341,15 @@ class Item:
                 pass
         if stopped is not None:
             return self.not_reached(stopped)
-        root = self.remove_root(root_st)
+        try:
+            root = self.remove_root(root_st)
+        except LogTorn:
+            raise
+        except Exception as e:                    # the ROOT line could not be written
+            if self.log.torn:
+                raise
+            return self.not_reached("error: the root's line: %s %s" % (type(e).__name__,
+                                                                       getattr(e, "strerror", None) or ""))
         gone = self.c["UNLINK"] + self.c["ABSENT"] + self.c["RMDIR"]
         return "COMPLETE" if root and gone == len(self.ent) else "INCOMPLETE"
 
@@ -325,6 +358,8 @@ class Item:
         for rel in sorted(set(self.ent) - self.done):
             self.log.line("NOTREACHED", self.name, self.ent[rel][0], rel, "")
             self.c["NOTREACHED"] += 1
+            self.done.add(rel)
+            self.log.tick()
         self.log.line("STOP", self.name, "-", ".", why)
         return "STOPPED"
 
@@ -571,7 +606,7 @@ def main(argv):
             item = Item(it, lst[it["name"]], log, flags)
             try:
                 verdict = item.run()
-            except Exception as e:                # the log itself failed: record what is known and stop the job
+            except Exception as e:                # the log failed (or is torn): record what is known, stop the job
                 verdict = "STOPPED"
                 print("ERROR: item %s: %s" % (it["name"], type(e).__name__), flush=True)
                 results.append({"item": it["name"], "result": verdict, "listed": len(item.ent),
@@ -589,28 +624,33 @@ def main(argv):
     for it in cfg["items"][len(results):]:
         results.append({"item": it["name"], "result": "STOPPED", "listed": len(lst[it["name"]]),
                         "removed_bytes": 0, "counts": None})
-    names = ["removal.log"]
-    body = json.dumps({"items": results, "elapsed_s": round(time.time() - t0)}, indent=1, sort_keys=True) + "\n"
-    fd = os.open("summary.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444, dir_fd=out_fd)
-    with os.fdopen(fd, "w") as f:
-        f.write(body)
-    names.append("summary.json")
-    rows = []
-    for n in names:
-        rfd = os.open(n, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=out_fd)
-        h = hashlib.sha256()
-        try:
-            while True:
-                b = os.read(rfd, CHUNK)
-                if not b:
-                    break
-                h.update(b)
-        finally:
-            os.close(rfd)
-        rows.append("%s  %s\n" % (h.hexdigest(), n))
-    fd = os.open("SHA256SUMS", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444, dir_fd=out_fd)
-    with os.fdopen(fd, "w") as f:
-        f.write("".join(rows))
+    try:
+        names = ["removal.log"]
+        body = json.dumps({"items": results, "elapsed_s": round(time.time() - t0)}, indent=1, sort_keys=True) + "\n"
+        fd = os.open("summary.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444, dir_fd=out_fd)
+        with os.fdopen(fd, "w") as f:
+            f.write(body)
+        names.append("summary.json")
+        rows = []
+        for n in names:
+            rfd = os.open(n, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=out_fd)
+            h = hashlib.sha256()
+            try:
+                while True:
+                    b = os.read(rfd, CHUNK)
+                    if not b:
+                        break
+                    h.update(b)
+            finally:
+                os.close(rfd)
+            rows.append("%s  %s\n" % (h.hexdigest(), n))
+        fd = os.open("SHA256SUMS", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444, dir_fd=out_fd)
+        with os.fdopen(fd, "w") as f:
+            f.write("".join(rows))
+    except OSError as e:                          # the log is closed and fetchable: exit 8, never 1
+        print("ERROR: the summary or SHA256SUMS could not be written: %s" % (e.strerror or type(e).__name__),
+              flush=True)
+        closed = False
     os.close(out_fd)
     print("RESULT %s" % " ".join("%s=%s" % (r["item"], r["result"]) for r in results))
     return 0 if closed and all(r["result"] == "COMPLETE" for r in results) else 8

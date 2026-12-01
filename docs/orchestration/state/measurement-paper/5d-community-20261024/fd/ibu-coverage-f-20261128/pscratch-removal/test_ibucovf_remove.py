@@ -527,6 +527,80 @@ class Job(Base):
             rc, out, so = self.remove(cfg, lst, summ)
         self.assertEqual(rc, 8, so)
 
+    def test_an_fsync_error_while_logging_a_missing_root_stops_the_item(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(1100), "pet-b": {"only.dat": b"b"}})
+        shutil.rmtree(src / "pet-a")
+        real = os.fsync
+        calls = []
+
+        def flaky(fd):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OSError(5, "Input/output error")
+            return real(fd)
+        with mock.patch.object(job.os, "fsync", flaky):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertIn("pet-a=STOPPED pet-b=COMPLETE", so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_a_failed_root_line_stops_the_item_with_every_key_logged(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        real = os.write
+        done = []
+
+        def spy(fd, b):
+            if bytes(b).startswith(b"ROOT\tpet-a\t") and not done:
+                done.append(1)
+                raise OSError(5, "Input/output error")
+            return real(fd, b)
+        with mock.patch.object(job.os, "write", spy):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertIn("pet-a=STOPPED pet-b=COMPLETE", so)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
+    def test_a_torn_log_line_is_never_followed_by_another(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        real = os.write
+        state = []
+
+        def spy(fd, b):
+            b = bytes(b)
+            if b.startswith(b"UNLINK\tpet-a\tf\ttwo.txt") and not state:
+                state.append(1)
+                return real(fd, b[:5])                      # a short write ...
+            if state == [1]:
+                state.append(2)
+                raise OSError(5, "Input/output error")      # ... then the rest fails
+            return real(fd, b)
+        with mock.patch.object(job.os, "write", spy):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+        log = (out / "removal.log").read_bytes()
+        self.assertTrue(log.endswith(b"\nUNLIN"), log[-80:])        # the torn line is the last thing in the log
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_a_failed_summary_write_still_exits_8_with_the_log_kept(self):
+        src, cfs, cfg, lst, summ = self.prepare(ITEMS)
+        real = os.open
+
+        def spy(path, flags, *a, **k):
+            if path == "summary.json" and flags & os.O_WRONLY:      # the output, not the manifest's input
+                raise OSError(122, "Disk quota exceeded")
+            return real(path, flags, *a, **k)
+        with mock.patch.object(job.os, "open", spy):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertEqual(rc, 8, so)
+        self.assertIn("ERROR: the summary or SHA256SUMS could not be written", so)
+        self.assertTrue((out / "removal.log").read_bytes().endswith(b"\n"))
+
+    def test_open_anchored_never_follows_a_symlinked_ancestor(self):
+        real = self.root / "real" / "a"
+        real.mkdir(parents=True)
+        (real / "b" / "c").mkdir(parents=True)                 # the whole path exists past the link
+        os.symlink(real, self.root / "lnk")
+        with self.assertRaises(OSError):
+            job.open_anchored(str(self.root / "lnk" / "b" / "c"), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+
     def test_short_log_writes_still_give_whole_lines(self):
         src, cfs, cfg, lst, summ = self.prepare(ITEMS)
         real = os.write
@@ -896,6 +970,40 @@ class Check(Base):
                          UNLISTED=1)
         self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
 
+    def test_a_root_absent_in_a_run_that_removed_things_fails(self):
+        cfg, lst, out = self.run_once()
+        self._tamper_run(out, lambda b: b.replace(b"ROOT\tpet-b\td\t.\tRMDIR", b"ROOT\tpet-b\td\t.\tABSENT"), item="pet-b")
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_an_absent_directory_with_a_removal_below_it_fails(self):
+        cfg, lst, out = self.run_once()
+        self._tamper_run(out, lambda b: b.replace(b"RMDIR\tpet-a\td\tx\t", b"ABSENT\tpet-a\td\tx\t"), RMDIR=-1, ABSENT=1)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_unlisted_naming_a_listed_key_fails_with_the_root_kept(self):
+        cfg, lst, out = self.run_kept_root()
+        self._tamper_run(out, lambda b: b.replace(self.LATE, b"UNLISTED\tpet-a\t-\ttwo.txt\tkept\n" + self.LATE),
+                         UNLISTED=1)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_a_line_after_the_closing_line_fails_with_the_root_kept(self):
+        cfg, lst, out = self.run_kept_root()
+        self._tamper_run(out, lambda b: b.replace(b"ROOT\tpet-a\td\t.\tKEEPDIR rmdir: Directory not empty\n",
+                                                  b"ROOT\tpet-a\td\t.\tKEEPDIR rmdir: Directory not empty\n"
+                                                  b"UNLISTED\tpet-a\t-\tghost\tkept\n"), UNLISTED=1)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 7)
+
+    def test_a_key_removed_twice_with_the_root_kept_both_times_fails(self):
+        cfg, lst, out = self.run_kept_root()
+        out2 = self.root / "copy"
+        shutil.copytree(str(out), str(out2))
+        # run 2 finds pet-b already gone (consistent), and repeats pet-a's removals: only the twice-removed rule sees it
+        self._tamper_run(out2, lambda b: b.replace(b"UNLINK\tpet-b\tf\tonly.dat\t\n", b"ABSENT\tpet-b\tf\tonly.dat\t\n")
+                         .replace(b"ROOT\tpet-b\td\t.\tRMDIR\n", b"ROOT\tpet-b\td\t.\tABSENT\n"),
+                         item="pet-b", UNLINK=-1, ABSENT=1)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out2)]), 8)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out), str(out2)]), 7)
+
     def test_a_torn_line_after_a_complete_log_fails(self):
         cfg, lst, out = self.run_once()
         self._tamper_run(out, lambda b: b + b"UNLISTED\tpet-b")       # only the trailing-newline check sees it
@@ -1100,6 +1208,14 @@ class Driver(unittest.TestCase):
         rc, out = self.run_d("fetch", "4242", str(self.root / "f"), self.M)
         self.assertEqual(rc, 7, out)
         self.assertIn("JOB-RC", out)
+
+    def test_a_live_removal_job_refuses_another_submit(self):
+        self.log.write_text("99 86400 ibucovf_remove\n")         # logged, so the fence itself lets it through
+        (self.fake / "squeue.txt").write_text("99|ibucovf_remove|RUNNING\n")
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("already queued or running", out)
+        self.assertTrue((self.fake / "pscratch" / "pet-x").exists())
 
     def test_check_only_makes_no_connect(self):
         rc, out = self.run_d("submit", str(self.root / "s"), self.M, "--check-only")

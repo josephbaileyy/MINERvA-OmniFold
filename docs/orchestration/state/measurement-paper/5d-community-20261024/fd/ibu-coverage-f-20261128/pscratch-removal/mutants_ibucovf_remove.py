@@ -80,6 +80,13 @@ MUTANTS = [
     ("j-link-relstat-off", J, "if st2 is None or not stat.S_ISLNK(st2.st_mode) or ident(st2) != ident(st):", "if False:"),
     ("j-nocfs-absent-off", J, '                if w == "ABSENT":\n                    self.absent_below(c)', '                if False:\n                    self.absent_below(c)'),
     ("j-close-exit-0", J, "return 0 if closed and all(", "return 0 if all("),
+    ("j-torn-unmarked", J, "            if wrote:\n                self.torn = True\n", "            pass\n"),
+    ("j-absent-loop-unguarded", J, 'except Exception as e:\n                if self.log.torn:\n                    raise\n                return self.not_reached("error: %s %s"',
+     'except ZeroDivisionError as e:\n                if self.log.torn:\n                    raise\n                return self.not_reached("error: %s %s"'),
+    ("j-root-line-unguarded", J, "        except Exception as e:                    # the ROOT line could not be written",
+     "        except ZeroDivisionError as e:  # the ROOT line could not be written"),
+    ("j-summary-unguarded", J, "    except OSError as e:                          # the log is closed and fetchable: exit 8, never 1",
+     "    except ZeroDivisionError as e:  # the log is closed and fetchable: exit 8, never 1"),
     # the builder
     ("b-sums-pin-off", B, "    if receipt != sums_sha:\n", "    if False:\n"),
     ("b-sums-verify-off", B, "if p.is_symlink() or not p.is_file() or sha(p.read_bytes()) != h:", "if False:"),
@@ -105,6 +112,9 @@ MUTANTS = [
     ("c-unlisted-dup-off", C, '            if rel in r["unlisted"]:\n', "            if False:\n"),
     ("c-rmdir-kept-off", C, 'if a == "RMDIR" and any(k.startswith(rel + "/") for k in kept):', "if False:"),
     ("c-root-kept-off", C, 'if r["closing"] == "ROOT" and r["root"] == "RMDIR" and kept:', "if False:"),
+    ("c-root-absent-off", C, 'if r["closing"] == "ROOT" and r["root"] == "ABSENT" and (', "if False and ("),
+    ("c-dir-absent-off", C, '            if any(k in r["unlisted"] or r["acts"].get(k) not in ("ABSENT", "NOTREACHED") for k in below):',
+     "            if False:"),
     ("c-stop-root", C, '            if r["closing"] == "ROOT":\n                if root_removed', '            if True:\n                if root_removed'),
     # the driver template
     ("t-dirty-off", T, '[ -z "$st" ] || refuse 3 "the local checkout is dirty: ${st:0:200}"', ":"),
@@ -121,6 +131,7 @@ MUTANTS = [
     ("t-unlogged-off", T, '|| refuse 3 "job $JID is not a logged $NAME submission"', "|| :"),
     ("t-jobrc-08", T, '[ "\\$rc" = 0 ] || [ "\\$rc" = 8 ]', '[ "\\$rc" = 0 ]'),
     ("t-jobrc-check-off", T, '[ "$jrc" = 1 ] || refuse 7 "the job\'s stdout has no single JOB-RC 0 or 8 line"', ":"),
+    ("t-one-removal-off", T, '[ "$live" = 0 ] || refuse 5', ': || refuse 5'),
     ("t-check-only-off", T, '[ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }', ":"),
 ]
 

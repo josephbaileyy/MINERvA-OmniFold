@@ -114,6 +114,9 @@ submit)
       2> "$OUT/squeue.err" || refuse 6 "squeue failed; see squeue.err"
   python3 -I -B "$DECIDE" fence "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" > "$OUT/fence.txt" \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
+  # one removal at a time: a queued or running ibucovf_remove, even a logged one, refuses (the fence allows logged ids)
+  live=$(grep -c "|$NAME|" "$OUT/squeue.txt")
+  [ "$live" = 0 ] || refuse 5 "an $NAME job is already queued or running: $(grep "|$NAME|" "$OUT/squeue.txt" | head -3)"
   echo "fence clear at $(date -u +%T)Z"
   cat > "$OUT/$NAME.sbatch" <<EOF || refuse 3 "the job script"
 #!/bin/bash
