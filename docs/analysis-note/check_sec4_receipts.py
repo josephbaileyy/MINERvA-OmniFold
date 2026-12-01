@@ -963,6 +963,97 @@ def oofvc_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# PTMC (v2 text; DECISION-20261201-ptmc-note-sentence.md): the paired test under R, OOFVC's counting, bound to the
+# re-score's score.json (receipts/rescore-20261201, #1584) and to the declaration's sec. 0, 2.1, 4 and 5 rows. The
+# test above's 75 modes are read-2's readout.json rank, the same record the c2c1 macros come from.
+PTMC = "ptmc-20261127"
+PTMC_OVERRIDE = None  # the self-test plants altered records here
+
+
+def ptmc() -> dict:
+    if PTMC_OVERRIDE is not None:
+        return PTMC_OVERRIDE
+    return {"score": json.loads((STATE / PTMC / "receipts/rescore-20261201/score.json.txt").read_text()),
+            "decl": (STATE / PTMC / "PTMC-DECLARATION.md").read_text(),
+            "c2c1": receipt("measurement-paper/5d-community-20261024/fd/receipts-ref-c2c1/step2/read-2/readout.json")}
+
+
+def _1dp(x: float) -> str:
+    return f"{x:.1f}"
+
+
+def ptmc_ok(d: dict) -> bool:
+    """Every control passes as the scorer recorded it, the disposition is formed and K = 10 is primary."""
+    sc = d["score"]
+    c = sc["controls"]
+    plain = all(v["pass"] is True for k, v in c.items() if k not in ("disposition", "C-COUPLE", "C-D4"))
+    couple = set(c["C-COUPLE"]) == {"p_off_c", "p_R_c"} and all(v["pass"] is True for v in c["C-COUPLE"].values())
+    d4 = c["C-D4"] == {"absent": [], "mismatch": [], "skipped": []}
+    return (plain and couple and d4 and c["disposition"] == "formed" and sc["disposition"] == "formed"
+            and sc["primary_K"] == 10 and sc["schema"] == "ptmc-score/2")
+
+
+def _arm(d: dict, k: str, reading: str) -> bool:
+    x = d["score"]["readings"][k]
+    rule = {"marginal": x["q95"] < x["T"] <= x["max"], "differ": x["T"] > x["max"]}[reading]
+    return x["reading"] == reading and rule and x["n_replicas"] == 200 and x["rank"] == 50
+
+
+PTMC_ROW2 = ("Under R (one shared refinement), the paired test reads marginal, where under the production convention in "
+             "REF-C2C1's separate-refit protocol, on the same draws, N and rank, it reads differ. The two arms also differ "
+             "in refinement protocol, so the change of reading is not isolated to the convention.")
+
+
+def ptmc_row2(d: dict) -> bool:
+    st = d["score"]["statement"]
+    return (ptmc_ok(d) and d["score"]["PTMC-R1"] == "marginal" and d["score"]["PTMC-B"] == "differ"
+            and st["row"] == 2 and st["text"] == PTMC_ROW2 and st["K"] == 10 and st["rank"] == 50
+            and st["scope"] == "statistical detectability in the retained rank-50 modes, at K = 10"
+            and "| marginal or agree | formed, differ |" in d["decl"]
+            and "Every statement concerns **statistical detectability in the retained rank-50 modes, at K = 10.**" in d["decl"])
+
+
+PTMC_CLAIMS = (
+    ("PTMC: R (OOFVC's counting, one shared refinement) reads marginal at K = 10: T, q95, max at 1 dp, 200 replicas, "
+     "rank 50 (decl. sec. 0, 2.1, 4)",
+     "sec3_twod.tex",
+     "Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported "
+     "range, and with one shared refinement of both unfoldings, the paired test at ten iterations gives $T=128.5$, against "
+     "74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes: above the 95th "
+     "percentile but not above the maximum.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal")
+                   and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"]
+                   and "**R** is OOFVC's reclassification" in d["decl"]
+                   and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"]
+                   and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
+    ("PTMC: B (the production convention, REF-C2C1's separate refits) reads differ on the same replicas and modes; the "
+     "test above's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank)",
+     "sec3_twod.tex",
+     "The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ on the same replicas and "
+     "modes (the test above used \\fvval{c2c1-nrep} replicas and 75 modes), against 76.9 and 97.8, above the maximum.",
+     lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
+                   and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("T", "q95", "max")] == ["129.1", "76.9", "97.8"]
+                   and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
+                   and str(d["c2c1"]["K10"]["C2-R1"]["n_replicas"]) == _fv(s, "c2c1-nrep") == "300"
+                   and "B's products were made the separate way." in d["decl"]
+                   and "| T_R > max̂ | **differ** |" in d["decl"])),
+    ("PTMC: the caveat (decl. sec. 5 row 2): the arms differ in refinement protocol, so the change is not isolated",
+     "sec3_twod.tex",
+     "The two arms also differ in refinement protocol, so the change between these readings is not isolated to the "
+     "counting convention.",
+     lambda d, s: ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]),
+)
+
+
+def ptmc_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = ptmc()
+    out = []
+    for lab, f, sent, fact in PTMC_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    return out
+
+
 def highpz_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     t, d = text("appC_supplementary.tex", sources), highpz()
     return [(lab, t.count(s) == 1 and fact(d), f"sentence found {t.count(s)} time(s) | record {fact(d)}")
@@ -1712,6 +1803,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += c2_claims(sources)
     rows += highpz_claims(sources)
     rows += oofvc_claims(sources)
+    rows += ptmc_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -1925,7 +2017,8 @@ def self_test() -> int:
     for f, old_s, new_s in (("sec3_twod.tex", "charged-current events that fall outside the truth phase space as signal.",
                              "charged-current events that fall outside the truth phase space as background."),
                             ("sec3_twod.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
-                            ("sec3_twod.tex", "whose true muon is in the reported", "whose true muon is anywhere outside the reported"),
+                            ("sec3_twod.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range",
+                             "whose true muon is anywhere outside the reported $p_T$--$p_\\parallel$ range"),
                             ("sec3_twod.tex", "This convention therefore does not account for", "This convention therefore accounts for"),
                             ("sec3_twod.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
                             ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. The MINERvA",
@@ -1979,6 +2072,84 @@ def self_test() -> int:
     plant_of("MINERvA's code calls them background", lambda d: d.__setitem__("decl", d["decl"].replace("| **signal**: it fills the efficiency numerator", "| background: it fills the efficiency numerator")))
     plant_of("the declaration's K not 10", lambda d: d.__setitem__("decl", d["decl"].replace("- D_IBU^0 and D_IBU^R at K = 10;", "- D_IBU^0 and D_IBU^R at K = 5;")))
     plant_of("the moved rows not limited to the grid", lambda d: d.__setitem__("decl", d["decl"].replace("Only rows whose true muon is in the grid are included (step 3).", "All rows are included.")))
+    # The PTMC claims: each sentence reworded, and each planted record, must be rejected.
+    for old_s, new_s in (("$T=128.5$", "$T=128.6$"), ("against 74.9 at the", "against 75.0 at the"),
+                         ("130.7 at the maximum", "131.7 at the maximum"), ("of 200 paired replicas", "of 300 paired replicas"),
+                         ("in the 50 retained modes", "in the 75 retained modes"),
+                         ("above the 95th percentile but not above the maximum.", "above the maximum."),
+                         ("with one shared refinement of both unfoldings", "with separate refinements of both unfoldings"),
+                         ("whose true muon is in the reported range, and with", "whose true muon is anywhere, and with"),
+                         ("$T=129.1$", "$T=129.2$"), ("against 76.9 and 97.8", "against 76.9 and 98.8"),
+                         ("76.9 and 97.8, above the maximum.", "76.9 and 97.8, below the maximum."),
+                         ("replicas and 75 modes)", "replicas and 50 modes)"),
+                         ("used \\fvval{c2c1-nrep} replicas", "used 200 replicas"),
+                         ("in the separate-refit protocol of the test above", "in the shared-refinement protocol of the test above"),
+                         ("is not isolated to the counting convention.", "is isolated to the counting convention."),
+                         ("The two arms also differ in refinement protocol", "The two arms share one refinement protocol")):
+        t = text("sec3_twod.tex", base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   PTMC mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial["sec3_twod.tex"] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  PTMC: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      PTMC: {old_s} -> {new_s}")
+    trial = dict(base)
+    trial["values_fived16.tex"] = base["values_fived16.tex"].replace(r"\@namedef{fv@c2c1-nrep}{300}", r"\@namedef{fv@c2c1-nrep}{301}")
+    if all(r[1] for r in evaluate(trial)):
+        print("  NOT CAUGHT  PTMC: c2c1-nrep printed 301"); ok = False
+    else:
+        caught += 1; print("  caught      PTMC: c2c1-nrep printed 301")
+
+    def plant_pt(what, fn):
+        global PTMC_OVERRIDE
+        nonlocal ok, caught
+        import copy as copy_mod
+        data = copy_mod.deepcopy(ptmc())
+        fn(data)
+        PTMC_OVERRIDE = data
+        try:
+            rows = dict((r[0], r[1]) for r in evaluate(base))
+        except (ValueError, KeyError, TypeError):
+            rows = {"refused": False}
+        finally:
+            PTMC_OVERRIDE = None
+        if all(rows.values()):
+            print(f"  NOT CAUGHT  PTMC planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      PTMC planted: {what}")
+    ps = lambda d: d["score"]
+    rd = lambda d, k: d["score"]["readings"][k]
+    dr = lambda old, new: (lambda d: d.__setitem__("decl", d["decl"].replace(old, new)))
+    plant_pt("a control failing", lambda d: ps(d)["controls"]["C-SHAPE"].__setitem__("pass", False))
+    plant_pt("C-COUPLE failing for R", lambda d: ps(d)["controls"]["C-COUPLE"]["p_R_c"].__setitem__("pass", False))
+    plant_pt("a C-D4 mismatch", lambda d: ps(d)["controls"]["C-D4"].__setitem__("mismatch", ["c2_replica_b1.npz"]))
+    plant_pt("disposition not formed", lambda d: ps(d).__setitem__("disposition", "unavailable"))
+    plant_pt("primary K 5", lambda d: ps(d).__setitem__("primary_K", 5))
+    plant_pt("R reads differ", lambda d: rd(d, "R_K10").__setitem__("reading", "differ"))
+    plant_pt("R's T above its max", lambda d: rd(d, "R_K10").__setitem__("T", 131.0))
+    plant_pt("R at 300 replicas", lambda d: rd(d, "R_K10").__setitem__("n_replicas", 300))
+    plant_pt("R at rank 75", lambda d: rd(d, "R_K10").__setitem__("rank", 75))
+    plant_pt("R's q95 75.0", lambda d: rd(d, "R_K10").__setitem__("q95", 75.0))
+    plant_pt("B reads marginal", lambda d: rd(d, "B_K10").__setitem__("reading", "marginal"))
+    plant_pt("B's T below its max", lambda d: rd(d, "B_K10").__setitem__("max", 130.0))
+    plant_pt("B's T 129.2", lambda d: rd(d, "B_K10").__setitem__("T", 129.2))
+    plant_pt("PTMC-R1 agree", lambda d: ps(d).__setitem__("PTMC-R1", "agree"))
+    plant_pt("PTMC-B marginal", lambda d: ps(d).__setitem__("PTMC-B", "marginal"))
+    plant_pt("statement row 1", lambda d: ps(d)["statement"].__setitem__("row", 1))
+    plant_pt("another statement text", lambda d: ps(d)["statement"].__setitem__("text", "Under R, the paired test reads marginal at N = 200."))
+    plant_pt("another scope", lambda d: ps(d)["statement"].__setitem__("scope", "the full 224-cell vector"))
+    plant_pt("read 2 at rank 76", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("rank", 76))
+    plant_pt("read 2 at 299 replicas", lambda d: d["c2c1"]["K10"]["C2-R1"].__setitem__("n_replicas", 299))
+    plant_pt("the declaration's row 2 another pair", dr("| marginal or agree | formed, differ |", "| marginal or agree | formed, marginal |"))
+    plant_pt("the declaration's scope", dr("Every statement concerns **statistical detectability in the retained rank-50 modes, at K = 10.**", "Every statement concerns the methods."))
+    plant_pt("the declaration's marginal rule", dr("| q̂₉₅ < T_R ≤ max̂ | **marginal** |", "| q̂₉₅ < T_R | **marginal** |"))
+    plant_pt("the declaration's differ rule", dr("| T_R > max̂ | **differ** |", "| T_R > q̂₉₅ | **differ** |"))
+    plant_pt("the declaration's caveat", dr("so the change of reading is not isolated to the convention.", "so the change of reading is due to the convention."))
+    plant_pt("no shared refinement", dr("- Here both methods consume one w̃, so δ carries no refit-to-refit noise.", "- Here each method has its own w̃."))
+    plant_pt("B not separate refits", dr("B's products were made the separate way.", "B's products were made the same way."))
+    plant_pt("R not OOFVC's counting", dr("**R** is OOFVC's reclassification", "**R** is a reclassification"))
     for old_s, new_s in (("rises with visible energy", "falls with visible energy"),
                          ("band from 20 to 80~GeV", "band from 20 to 100~GeV"),
                          ("independent of the muon does not", "depending on the muon does not"),
