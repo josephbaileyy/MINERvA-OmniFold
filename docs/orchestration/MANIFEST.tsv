@@ -24147,6 +24147,25 @@ docs/orchestration/state/ptmc-20261127/receipts/pilot-diag/fetch-out.txt	tracked
 docs/orchestration/state/ptmc-20261127/receipts/pilot-diag/pilot-submit-session-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/pilot-diag/ptmc_logfetch.sh.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/pilot-diag/sacct-20261129T1343Z.txt	tracked	MACHINE	state-artifact	ptmc-20261127	20261129	generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/cert.err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/cert.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/launch-end_utc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/launch-rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/launch-stderr.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/launch-stdout.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/local-sha256.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/scp-err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/scp-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/fetch/tars.sha256.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/cert.err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/cert.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/launch-end_utc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/launch-rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/launch-stderr.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/launch-stdout.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/session-err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/session-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-code/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-code/harness_launch.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-code/harness_remote.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
@@ -25090,6 +25109,9 @@ docs/orchestration/state/uqpaper-median-20261006/paper_median.py	tracked	MACHINE
 docs/orchestration/state/v2-20261130/README.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
+docs/orchestration/state/v2-20261130/eavail139/inventory/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/eavail139_inventory.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/test_eavail139_inventory.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/DISPOSITION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/grok-report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/grok-version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
