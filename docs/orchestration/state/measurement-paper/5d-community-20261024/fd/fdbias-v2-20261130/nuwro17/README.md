@@ -54,3 +54,41 @@ No file was written outside the test namespaces. All 3 curl calls carried `--pro
 
 About 0 node-h: one login-node session. The tarball download is 30.4 MB. It writes only the new pscratch namespace and
 reads /cvmfs. It needs cov2d's ack (guard rev 4) and the director's GO. Nothing reads or writes a protected path.
+
+## N1b: a flavour-correct, read-only re-resolution (the director's GO and conditions of 2026-11-30; NOT RUN)
+
+N1's resolver matched libraries by name in the first directory holding them, and Darwin flavours sorted first
+(`RECEIPT-N1-20261130.md`). N1b redoes the resolution under the director's seven conditions.
+
+| file | what it does |
+|---|---|
+| `n1b-remote.sh` | Fed to `bash -s` on one login node. It reads N1's namespace and /cvmfs, downloads nothing and **writes nothing anywhere**; it never executes the binary or any library, and never uses ldd. Steps: refuse (rc 9) unless the namespace and the binary exist; report the binary's RPATH/RUNPATH and flag out-of-chain entries without following them; resolve each NEEDED name only in the e10:prof chain's Linux directories (listed below); `file -L` each hit, which must say ELF 64-bit LSB and x86-64; take the transitive closure through every root, pythia and gcc hit; print the verdict. |
+| `connect-n1b.sh` | `connect-n1.sh` with only its target, BOUND and labels changed. |
+| `harness-n1b.sh` | The local harness (`receipts/harness-n1b.txt`). |
+
+**The chain,** first hit wins. Debug and Darwin flavours never count, so a name found only there is MISSING.
+1. root v6_06_08: `Linux64bit+3.10-2.17-e10-nu-prof/lib`, then `Linux64bit+2.6-2.12-e10-nu-prof/lib`.
+2. pythia v6_4_28e: `Linux64bit+3.10-2.17-gcc493a-prof/lib`, then `Linux64bit+2.6-2.12-gcc493a-prof/lib`.
+3. gcc v4_9_3a: `Linux64bit+3.10-2.17/lib64` and `/lib`, then `Linux64bit+2.6-2.12/lib64` and `/lib`.
+4. The product's own lib, then `/lib64`, then `/usr/lib64`.
+
+**The verdict:** PASS only if the closure is non-empty and every name resolves to an ELF 64-bit x86-64 file in that
+chain. Anything else is FAIL, with the list.
+
+**Harness** (nothing contacted):
+
+| case | result |
+|---|---|
+| C1–C3 connect: wrong GO; output exists; a changed remote copy against BOUND | REFUSED rc 3; ssh not called |
+| C4 connect, good | stdin byte-equal to `n1b-remote.sh` |
+| T1 good chain (libCore → libstdc++ → libgcc_s) | 6 names FOUND; **VERDICT PASS**; RPATH `/nonexistent/lib` reported OUT-OF-CHAIN and not followed |
+| T2 Darwin-first trap (libCore only in the Darwin flavour) | libCore MISSING; **VERDICT FAIL** |
+| T3 debug-only trap (libCore only in Linux e10-nu-debug) | libCore MISSING; **VERDICT FAIL** |
+| T4 empty NEEDED | closure 0; **VERDICT FAIL (empty)** |
+| T5 transitive missing (libCore needs libZ) | libZ MISSING; **VERDICT FAIL** |
+| T6 non-ELF hit (Mach-O) | NON-ELF; **VERDICT FAIL** |
+| T7 wrong arch (aarch64) | WRONG-ARCH; **VERDICT FAIL** |
+| T8 namespace absent | STOP rc 9 |
+
+The fake binary, which writes a marker if executed, was never executed, and the script wrote no files into the test
+trees.
