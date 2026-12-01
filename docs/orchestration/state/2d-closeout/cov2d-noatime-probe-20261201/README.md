@@ -99,3 +99,56 @@ path, so the compute job needs no guard family.
   code reaches sacct), and asserts that nothing is left. Receipt: `e2e-stub-run.txt`.
 - `reads/codex-1-20261201/` holds an independent codex-school read of the first version and the dispositions of its
   14 findings.
+
+## Run of 2026-12-01 and the director's ruling
+
+The run is in `run-20261201/`, committed before it was read at fc721751, with `run-20261201-console.txt`.
+
+- Job 62360949 cov2dprobe: COMPLETED 0:0, 35 s.
+- Guards CLEAR before and after. Cleanup left nothing. Driver rc 0, gates 1.
+- The probe did **not** reproduce the incident.
+
+**CFS: every pair is INVALID.** On CFS (`/global/cfs gpfs rw,nosuid,nodev,relatime`), the atime that setup set on
+the creation fd did not persist past the writer's close. Setup's own lstat showed 2026-10-01. Each reader, about 10 s
+later, saw the atime at roughly the moment setup set it. big.bin kept its 2026-10-23 mtime, but its atime read
+13:10:33Z. With atime newer than mtime and under 24 h old, relatime suppresses any update. Even the plain control did
+not move, and the classifier refused the pairs.
+
+**pscratch (Lustre): SAFE** for own-open, read_noatime and remote.py's stage on login, DTN and compute. The control
+moved at every observer on every node. The one exception is remote.py on the DTN, which REFUSED: the DTN mounts
+pscratch at `/global/pscratch`, so realpath of the `/pscratch/...` namespace differs from the path (remote.py :58-59).
+That is a production defect, and tier3-design owns it.
+
+**Interpreters.** login and compute use `/usr/bin/python3` 3.6.15. On the DTN `/usr/bin/python3` is 3.9.25.
+read_noatime ran under root_6_28's python 3.11.14 on all three.
+
+`carryover-18fc0dfb.txt` compares remote.py 38eb4099 (probed) with tier3-design's 18fc0dfb (commit 82bf138e). Their
+`def flags()` is identical, and so are CHUNK and the source open, read and close. 18fc0dfb takes the source lstat
+before it closes the destination fd.
+
+The director's ruling (2026-12-01), quoted:
+
+> 1. **pscratch: the SAFE rows bind**, for own-open, ibucov_f_remote.stage and read_noatime on login, DTN and
+>    compute, with these limits:
+>    - Each pair carries its own positive control that moved at every observer. The reproduction rule was written
+>      for a SAFE on login × CFS, and an INVALID doesn't trigger it.
+>    - The SAFE holds for the 4 MiB, fresh-inode band only, until rev 3 extends it. In rev 3, add **one 2 GiB
+>      pscratch file** with atime and mtime both 39 days back, read by read_noatime and by remote.py on compute and
+>      login. EAVAIL139's pscratch inputs are up to 170 GB.
+>    - The production tools keep their own in-run atime checks either way.
+>    - Your suspension for **pscratch** protected reads lifts once rev 3's large-file rows are SAFE. The bindings
+>      will cite this table.
+> 2. **CFS: undecided.** The freeze and your suspension stand.
+> 3. **GO to build rev 3** with (a), (b) and (c):
+>    - (a) set the atime by path after close, with a 20 s wait and a fresh lstat from the reader node, otherwise
+>      INVALID-FIXTURE;
+>    - (b) one sacrificial, genuinely old, unprotected CFS file owned by josephrb, in none of the 213 atime files and
+>      under no protected path. Pick it by command, send me the path, size, atime, mtime and the command that chose
+>      it, before anything reads it;
+>    - (c) the reproduction gate in code.
+>
+>    Script, harness and shas to me first, as before.
+> 4. Your three findings for other lanes are right. tier3-design handles the DTN realpath (/global/pscratch) in its
+>    re-stage revision, and the Python 3.9.25 on the DTN goes in the table header.
+> 5. Open the PR for the probe and this run's receipts now, with this ruling quoted in its README. It's evidence
+>    either way.
