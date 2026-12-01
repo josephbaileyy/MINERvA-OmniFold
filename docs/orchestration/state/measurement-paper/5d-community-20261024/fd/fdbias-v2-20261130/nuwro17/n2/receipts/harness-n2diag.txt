@@ -1,0 +1,61 @@
+utc 2026-12-01T11:40:33Z n2diag-remote e5e131181de7bd24a571ecbf6582e4b9e35f9c451fc57b72f9471e3e277c9869 connect-n2diag 9d6555e2108d2ad53c5db8b8b864c329d578717e5cb57c9a9e6f8a4d098906f6
+== C1 connect: wrong GO sha -> rc 3, no ssh
+  ok   C1.rc: 3
+  ok   C1.ssh: no
+  ok   C1.out-made: no
+== C2 connect: output exists -> rc 3, no ssh
+  ok   C2.rc: 3
+  ok   C2.ssh: no
+== C3 connect: changed remote copy, GO naming it -> rc 3 (BOUND), no ssh
+  ok   C3.rc: 3
+  ok   C3.bound-message: yes
+  ok   C3.ssh: no
+== C4 connect: good -> rc 0, stdin is the remote script byte for byte, BatchMode, no ControlMaster
+  ok   C4.rc: 0
+  ok   C4.stdin: same
+  ok   C4.argv: ARGV -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov bash -s
+  ok   C4.sums: ok
+== T1 no .upsfiles in products (N2's hypothesis) -> rc 0, 1 version file, 0 upsfiles dirs, 3 ups list calls
+  ok   T1.rc: 0
+  ok   T1.versionfiles: yes
+  ok   T1.versionfile-shown: yes
+  ok   T1.table-shown: yes
+  ok   T1.upsfiles: yes
+  ok   T1.cvmfs-dbconfig: yes
+  ok   T1.ups-calls: 3
+  ok   T1.ups-only-list: 0
+  ok   T1.ups-db1: yes
+  ok   T1.ups-db2: yes
+  ok   T1.ups-rc0: 3
+  ok   T1.end: yes
+== T2 products has .upsfiles/dbconfig -> 1 upsfiles dir, its file shown
+  ok   T2.rc: 0
+  ok   T2.upsfiles: yes
+  ok   T2.shown: yes
+== T3 no ups binary on CVMFS -> PROBE-UNAVAILABLE, rc 0
+  ok   T3.rc: 0
+  ok   T3.probe: yes
+== T4 products absent -> STOP rc 9
+  ok   T4.rc: 9
+  ok   T4.stop: yes
+== T5 ups list fails rc 7 -> its rc printed (not the pipe's), 3 times
+  ok   T5.rc: 0
+  ok   T5.rc7: 3
+== T6 CVMFS dbconfig absent -> ABSENT line
+  ok   T6.rc: 0
+  ok   T6.absent: yes
+== T7 no version files -> version files 0, table ABSENT
+  ok   T7.rc: 0
+  ok   T7.zero: yes
+  ok   T7.table: yes
+== W nothing written by the script into any test tree
+  ok   W.t1.writes: 0
+  ok   W.t2.writes: 0
+  ok   W.t3.writes: 0
+  ok   W.t4.writes: 0
+  ok   W.t5.writes: 0
+  ok   W.t6.writes: 0
+  ok   W.t7.writes: 0
+  ok   W.source-setup: 0
+  ok   W.setup-check-live: 1
+checks 47 fails 0

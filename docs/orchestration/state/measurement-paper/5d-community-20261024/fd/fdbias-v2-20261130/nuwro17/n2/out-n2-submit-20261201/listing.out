@@ -1,0 +1,8 @@
+utc 2026-12-01T10:59:12Z
+node login37
+embedded job script sha256 f29190b4559d00745e927835546cab113e0b598ca9904279179f07bc2aa2284e (pin f29190b4559d00745e927835546cab113e0b598ca9904279179f07bc2aa2284e)
+sacct rows since 2026-11-30: 3; fdbias_ charged so far 0 node-s; this job reserves 1800 node-s (0.5 node-h); STOP line 2160 node-s (0.6 node-h)
+job script sha256 f29190b4559d00745e927835546cab113e0b598ca9904279179f07bc2aa2284e (pin f29190b4559d00745e927835546cab113e0b598ca9904279179f07bc2aa2284e)
+sbatch rc 0: 62353489
+SUBMITTED fdbias_n2 job 62353489
+utc-end 2026-12-01T10:59:13Z
