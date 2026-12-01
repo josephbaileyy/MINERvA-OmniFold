@@ -1,0 +1,4 @@
+merge commit 436baaa0ee93cbe3e98960e43637591679c881d7
+OWN_FILES ['ptmc_lib.py', 'ptmc_score.py', 'ptmc_run.py', 'make_tree.sh']; TREE_FILES 8 files; ptmc_remote.sh R=/pscratch/sd/j/josephrb/ptmc-20261128
+checks passed: tree = make_tree's listing (8/8); driver = PTMC_SHA b5c1c9f0; config staging root /pscratch/sd/j/josephrb/ptmc-20261128/stage; roounfold = LIB_SHA 0b34e1e3; rows = CONST = ptmc_run = ptmc_remote; join = ptmc_run = ptmc_remote
+wrote /Users/josephbailey/ptmc-b3bind-out/PINS-B3.json sha256 ce55ce6689536493b33286df02b2ab6751d3be9170064ae9679e276df3d25672
