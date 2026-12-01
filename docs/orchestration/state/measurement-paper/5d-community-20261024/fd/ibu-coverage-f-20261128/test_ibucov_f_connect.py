@@ -15,6 +15,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -407,6 +408,18 @@ def op(path, *a, **k):
     opened.append(str(path))
     return real(path, *a, **k)
 os.open = op
+import builtins, hashlib
+ropen = builtins.open
+def bop(f, *a, **k):
+    opened.append(str(f))
+    return ropen(f, *a, **k)
+builtins.open = bop
+sp = ns['subprocess']
+rrun = sp.run
+def run(cmd, input=None, **k):
+    print('INPUT ' + hashlib.sha256(input or b'').hexdigest(), file=sys.stderr, flush=True)
+    return rrun(cmd, input=input, **k)
+sp.run = run
 rc = ns['main'](['-'] + sys.argv[1:])
 print('OPENED ' + json.dumps(opened), file=sys.stderr)
 sys.exit(rc)
@@ -476,7 +489,8 @@ class StageGuard(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(f"STAGED\t{a}\t{self.ns}/stage/a\t".encode(), r.stdout)
         self.assertEqual((self.ns / "stage" / "a").read_bytes(), b"plain")
-        self.assertEqual(opened, [str(REMOTE)])                                 # the guard opened the helper alone
+        self.assertEqual(opened, [str(REMOTE)])                 # the guard opened the helper alone, once, by any opener
+        self.assertIn(f"INPUT {REMOTE_697}", r.stderr.decode().splitlines())  # the child got exactly the hashed bytes
         line = [ln for ln in r.stderr.decode().splitlines() if ln.startswith("GUARD ")]
         self.assertEqual(line, [f"GUARD host={os.uname().nodename} python={sys.version.split()[0]} remote_sha={REMOTE_697}"])
 
@@ -762,6 +776,34 @@ class Remap(unittest.TestCase):
         patch = ("def w(self, zi, data, *a, **k):\n    zi.compress_type = zipfile.ZIP_DEFLATED\n"
                  "    return real(self, zi, data, *a, **k)\nzipfile.ZipFile.writestr = w")
         self.refused(self.run_faulty(patch), b"not MAP's, in MAP's order and compression")
+
+    def test_a_write_that_fails_part_way_leaves_no_out(self):
+        patch = ("import errno, os\nrw = os.write\nn = [0]\ndef w(fd, b):\n    n[0] += 1\n    if n[0] == 1:\n"
+                 "        return rw(fd, bytes(b)[:100])\n    raise OSError(errno.ENOSPC, 'injected')\nos.write = w")
+        self.refused(self.run_faulty(patch), b"[Errno 28] injected")
+
+    def test_a_close_that_fails_leaves_no_out(self):
+        patch = ("import errno, os\nro, rc = os.open, os.close\nouts = set()\n"
+                 "def o(p, *a, **k):\n    fd = ro(p, *a, **k)\n    if str(p).endswith('uni-staged.npz'):\n        outs.add(fd)\n    return fd\n"
+                 "def c(fd):\n    rc(fd)\n    if fd in outs:\n        raise OSError(errno.EIO, 'injected writeback error')\n"
+                 "os.open, os.close = o, c")
+        self.refused(self.run_faulty(patch), b"injected writeback error")
+
+    def test_a_repeated_member_refuses(self):
+        with zipfile.ZipFile(self.map) as z:
+            extra = z.read("miss_rows.npy")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with zipfile.ZipFile(self.map, "a") as z:
+                z.writestr("miss_rows.npy", extra)
+        self.refused(self.run_remap(*self.args()), b"are not unique names")
+
+    def test_a_staged_uni_that_is_not_a_regular_file_refuses(self):
+        d = self.stage / "udir"
+        d.mkdir()
+        size = os.lstat(d).st_size
+        g2r_map(self.map, size=size)
+        self.refused(self.run_remap(*self.args(new=d, size=str(size))), b"is not a regular file of")
 
     def test_usage(self):
         r = self.run_remap(*self.args()[:-1])
@@ -1284,6 +1326,8 @@ FAKE_KEYGEN = "#!/bin/bash\necho '        Valid: from 2026-01-01T00:00:00 to 209
 
 
 class Wrapper(unittest.TestCase):
+    PATCHES = ()
+
     @classmethod
     def setUpClass(cls):
         cls.td = tempfile.TemporaryDirectory()
@@ -1302,6 +1346,10 @@ class Wrapper(unittest.TestCase):
                   "ibucov_f_core.py", "ibucov_f_connect.template.sh", "gen_connect.py", "ibucov_f_stage_guard.py",
                   "ibucov_f_remap.py"):
             shutil.copy2(HERE / f, cls.d)
+        for f, old, new in cls.PATCHES:
+            text = (cls.d / f).read_text()
+            assert text.count(old) == 1, (f, old)
+            (cls.d / f).write_text(text.replace(old, new))
         write_cfg(cls.d)
         assert subprocess.run([sys.executable, "-I", "-B", str(cls.d / "gen_connect.py"), str(cls.d)]).returncode == 0
         subprocess.run(["git", "init", "-q", str(cls.d)], check=True)
@@ -1610,6 +1658,24 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("check-only: every local gate passed; no connect made", out)
         self.assertFalse((self.d / "o").exists())
+
+
+
+class UnsafePlan(unittest.TestCase):
+    """A planned argument with a shell metacharacter (here a space, from a decide that is patched to emit one) refuses
+    before any stage command, so the remote shell never parses it (Grok's read of 098df643, defect 1)."""
+    PATCHES = (("ibucov_f_decide.py", '        print("\\n".join(t))', '        print("\\n".join(t).replace("/stage/", "/st age/"))'),)
+    setUpClass = classmethod(Wrapper.setUpClass.__func__)
+    tearDownClass = classmethod(Wrapper.tearDownClass.__func__)
+    _ready, run_fake, fake_dir, stage_dir = Wrapper._ready, Wrapper.run_fake, Wrapper.fake_dir, Wrapper.stage_dir
+
+    def test_an_unsafe_planned_argument_refuses_before_any_stage(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = self.stage_dir(Path(td))
+            rc, out, _ = self.run_fake("stage", f, Path(td) / "log.txt", IBUCOVF_STAT=str(f / "stat.tsv"))
+            self.assertEqual(rc, 3, out)
+            self.assertIn("a planned argument holds a character outside", out)
+            self.assertNotIn("stage '", (f / "cmds.txt").read_text())
 
 
 if __name__ == "__main__":
