@@ -24263,6 +24263,9 @@ docs/orchestration/state/ptmc-20261127/reads-1601/round1-2/grok/out2.txt	tracked
 docs/orchestration/state/ptmc-20261127/reads-1601/round1-2/grok/rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/reads-1601/round1-2/prompt.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/reads-1601/round1-2/prompt2.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/reads-1601/round3/grok/err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/reads-1601/round3/grok/out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/reads-1601/round3/prompt.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/reads/r1/DISPOSITION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/reads/r1/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/reads/r1/agy-hydrogen-high-report.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes

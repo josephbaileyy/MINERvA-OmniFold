@@ -42,8 +42,25 @@ without that premise, Grok judged sentence 7 "Fine", and codex called it "Clear 
 adopted on its own merits, not on round 2's finding alone. The confirming round on the changed sentences uses a
 neutral prompt with no premise.
 
-## Confirming round (pending)
+## Round 3: the confirming round (neutral prompt)
 
-Per the director, one Grok round on the changed sentences only, with a neutral prompt and no premise. It checks that
-(a) is unambiguous and that (b) carries no causal reading in either direction. It runs on the PDF built at the commit
-that applies (a) and (b), and its output and disposition are added here in a later commit.
+- **Reader:** grok-4.7, reasoning high, read-only sandbox, a fresh session (no --continue, so round 2's premise does
+  not carry over). Run by rewrite-helper.
+- **Status:** stderr is empty (`round3/grok/err.txt`, 0 bytes). Rewrite-helper reported rc 0. No rc file was written
+  for this round.
+- **Inputs:**
+  - main_note.pdf built at `2772a0b2`, sha256 `c86bc3f883319261fd42e74d3d54f2adec04242c3e959f6d3c5a858ef69b0185`. This
+    equals journal-editor's gate build.
+  - score.json.txt `d8d2c166…`, PTMC-DECLARATION.md `6d0a9a59…`, and the DECISION at `2772a0b2`, `47d8966f…`. Each
+    equals `git show 2772a0b2:` of its file.
+- **Prompt:** `round3/prompt.txt`, sha256 `a984b845…`. It states no premise. It asks whether it is clear which test "the
+  T = 382.8 test" refers to, and what the last sentence leads a reader to conclude about whether the counting convention
+  changed the reading, and whether that is consistent with the facts.
+- **Output:** `round3/grok/out.txt`, sha256 `c0bc256e…`, verbatim.
+- **Findings:**
+  - (1) "Yes. 'The T = 382.8 test' is the ten-iteration IBU–OmniFold comparison that opens the paragraph. That is the
+    only test in the section with that statistic."
+  - (2) "The cause is left open. The last sentence does not say that the counting convention changed the reading, and
+    it does not say that the convention left the reading as it was. That matches the facts. No change to the wording
+    is needed."
+- **Disposition:** round 3 confirms (a) and (b). No further change is needed.
