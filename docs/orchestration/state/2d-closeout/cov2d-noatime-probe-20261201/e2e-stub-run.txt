@@ -1,0 +1,44 @@
+local gates passed; cert 71261 s; utc 2026-12-01T12:11:37Z
+== step 1-guard utc 2026-12-01T12:11:37Z
+== step 2-deploy utc 2026-12-01T12:11:38Z
+== step 3-setup utc 2026-12-01T12:11:39Z
+== step 4-login utc 2026-12-01T12:11:39Z
+== step 5-dtn utc 2026-12-01T12:12:10Z
+== step 6-submit utc 2026-12-01T12:12:41Z
+jobid 4242
+== step 7-wait utc 2026-12-01T12:12:41Z
+== step 8-fetch utc 2026-12-01T12:13:22Z
+== step 9-sweep utc 2026-12-01T12:13:22Z
+== step 10-guard utc 2026-12-01T12:13:22Z
+== step 11-cleanup utc 2026-12-01T12:13:22Z
+guard-post rc 0; cleanup rc 0; utc-end 2026-12-01T12:13:22Z
+NOATIME-PROBE OK out=/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a521c516-1aad-4f64-89cb-e3ed26161eec/scratchpad/drv/out-e2e3
+driver rc 0
+left in /pscratch/sd/j/josephrb: 0
+left in /global/cfs/cdirs/m3246/josephrb: 0
+== table.tsv
+node	fs	path	interpreter	verdict	detail
+login	cfs	plain-control	/usr/bin/python3 3.11.18	DETECTED	atime 1790812800000000000 -> 1796127099904442339,1796127099904442339,1796127099904442339; reader uid 0, owner uid 0; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64 rc=0
+login	cfs	own-open	/usr/bin/python3 3.11.18	SAFE	atime 1790812800000000000 -> 1790812800000000000,1790812800000000000,1790812800000000000
+login	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/login/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/cfs/i; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+login	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	SAFE	rc 0; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+login	pscratch	plain-control	/usr/bin/python3 3.11.18	DETECTED	atime 1790812800000000000 -> 1796127100212447938,1796127100212447938,1796127100212447938; reader uid 0, owner uid 0; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64 rc=0
+login	pscratch	own-open	/usr/bin/python3 3.11.18	SAFE	atime 1790812800000000000 -> 1790812800000000000,1790812800000000000,1790812800000000000
+login	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/login/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/pscratch/ibuco; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+login	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	SAFE	rc 0; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+dtn	cfs	plain-control	/usr/bin/python3 3.11.18	DETECTED	atime 1790812800000000000 -> 1796127130989998979,1796127130989998979,1796127130989998979; reader uid 0, owner uid 0; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64 rc=0
+dtn	cfs	own-open	/usr/bin/python3 3.11.18	SAFE	atime 1790812800000000000 -> 1790812800000000000,1790812800000000000,1790812800000000000
+dtn	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/dtn/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/dtn/cfs/ibuco; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+dtn	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	SAFE	rc 0; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+dtn	pscratch	plain-control	/usr/bin/python3 3.11.18	DETECTED	atime 1790812800000000000 -> 1796127131337005095,1796127131337005095,1796127131337005095; reader uid 0, owner uid 0; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64 rc=0
+dtn	pscratch	own-open	/usr/bin/python3 3.11.18	SAFE	atime 1790812800000000000 -> 1790812800000000000,1790812800000000000,1790812800000000000
+dtn	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/dtn/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/dtn/pscratch/ibucovf.b; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+dtn	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	SAFE	rc 0; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+compute	cfs	plain-control	/usr/bin/python3 3.11.18	DETECTED	atime 1790812800000000000 -> 1796127162145540168,1796127162145540168,1796127162145540168; reader uid 0, owner uid 0; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64 rc=0
+compute	cfs	own-open	/usr/bin/python3 3.11.18	SAFE	atime 1790812800000000000 -> 1790812800000000000,1790812800000000000,1790812800000000000
+compute	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/c; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+compute	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	SAFE	rc 0; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+compute	pscratch	plain-control	/usr/bin/python3 3.11.18	DETECTED	atime 1790812800000000000 -> 1796127162486546001,1796127162486546001,1796127162486546001; reader uid 0, owner uid 0; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64 rc=0
+compute	pscratch	own-open	/usr/bin/python3 3.11.18	SAFE	atime 1790812800000000000 -> 1790812800000000000,1790812800000000000,1790812800000000000
+compute	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/i; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000
+compute	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	SAFE	rc 0; atime 1790812800000000000 -> 1790812800000000000,1790812800000000000

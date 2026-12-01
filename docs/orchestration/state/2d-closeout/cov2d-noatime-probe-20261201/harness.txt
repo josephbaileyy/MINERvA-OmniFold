@@ -1,0 +1,64 @@
+084ec0859842f04e44356784cd204d7258a9c51c95a19dcd600aa4d30142985e  noatime_probe.py
+5356dae505a26e3b1b8fa5bb6bdf5ba335485641b9a175e90dc2f1ae3163e98c  probe-node.sh
+c44d3a38ab9b0b2d60ff68800ffa114440d11f58d2203f3e0027f2b61bbd439c  cov2dprobe.sbatch
+38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729  ibucov_f_remote.py
+f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85  ibuchi/nd-unfolding/eavail_pion_mass.py
+9a502665ed7ae4daaf9fc7d7112b0c3cebefeda2d18d91c5829082f2085daf06  ibuchi/nd-unfolding/eavail139_patch.py
+== full (python:3.11-slim + numpy)
+numpy 2.4.6
+PASS mutant differs: noatime_probe.py
+PASS mutant differs: ibucov_f_remote.py
+PASS mutant differs: ibuchi/nd-unfolding/eavail139_patch.py
+PASS setup refuses an existing probe root (rc 9)
+PASS setup rc 0
+PASS setup made 24 files
+PASS read-own refuses a file outside the probe roots (rc 9)
+PASS classify rc 0
+PASS login cfs plain-control = DETECTED (got DETECTED)
+PASS login cfs own-open = SAFE (got SAFE)
+PASS login cfs ibucov_f_remote.stage = SAFE (got SAFE)
+PASS login cfs eavail139_patch.read_noatime = SAFE (got SAFE)
+PASS dtn cfs plain-control = DETECTED (got DETECTED)
+PASS dtn cfs own-open = UNSAFE (got UNSAFE)
+PASS dtn cfs ibucov_f_remote.stage = UNSAFE (got UNSAFE)
+PASS dtn cfs eavail139_patch.read_noatime = UNSAFE (got UNSAFE)
+PASS compute cfs plain-control = DETECTED (got DETECTED)
+PASS compute cfs own-open = REFUSED (got REFUSED)
+PASS compute cfs ibucov_f_remote.stage = REFUSED (got REFUSED)
+PASS compute cfs eavail139_patch.read_noatime = REFUSED (got REFUSED)
+PASS login pscratch plain-control = DETECTED (got DETECTED)
+PASS login pscratch own-open = SAFE (got SAFE)
+PASS login pscratch ibucov_f_remote.stage = SAFE (got SAFE)
+PASS login pscratch eavail139_patch.read_noatime = SAFE (got SAFE)
+PASS dtn pscratch plain-control = DETECTED (got DETECTED)
+PASS dtn pscratch own-open = UNSAFE (got UNSAFE)
+PASS dtn pscratch ibucov_f_remote.stage = UNSAFE (got UNSAFE)
+PASS dtn pscratch eavail139_patch.read_noatime = UNSAFE (got UNSAFE)
+PASS compute pscratch plain-control = DETECTED (got DETECTED)
+PASS compute pscratch own-open = REFUSED (got REFUSED)
+PASS compute pscratch ibucov_f_remote.stage = REFUSED (got REFUSED)
+PASS compute pscratch eavail139_patch.read_noatime = REFUSED (got REFUSED)
+PASS the EPERM case reports errno 1
+PASS an undetecting control turns own-open SAFE into INCONCLUSIVE (got INCONCLUSIVE)
+PASS the doctored control reads NOT-DETECTED (got NOT-DETECTED)
+PASS cleanup leaves an unknown file in place and exits 9 (rc 9)
+PASS cleanup still removed the CFS root and the namespace
+PASS a second cleanup empties the pscratch root (rc 0)
+harness full: 38 passed, 0 failed
+== py36 (python:3.6-slim)
+Python 3.6.15
+PASS py36 setup rc 0
+PASS py36 setup made 8 files
+PASS py36 classify rc 0
+PASS login cfs plain-control = DETECTED (got DETECTED)
+PASS login cfs own-open = SAFE (got SAFE)
+PASS login cfs ibucov_f_remote.stage = SAFE (got SAFE)
+PASS login cfs eavail139_patch.read_noatime = NOT-RUN (got NOT-RUN)
+PASS login pscratch plain-control = DETECTED (got DETECTED)
+PASS login pscratch own-open = SAFE (got SAFE)
+PASS login pscratch ibucov_f_remote.stage = SAFE (got SAFE)
+PASS login pscratch eavail139_patch.read_noatime = NOT-RUN (got NOT-RUN)
+PASS py36 cleanup rc 0
+PASS py36 cleanup removed all three roots
+harness py36: 13 passed, 0 failed
+harness: full rc 0, py36 rc 0
