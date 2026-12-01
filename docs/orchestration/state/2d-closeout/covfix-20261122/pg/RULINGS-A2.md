@@ -794,3 +794,20 @@ the receipt's kept entry: 78523 records. Both create records are
   - Correction: commit 2cca31f0's message says "(21:11:31-21:11:39Z, rc 0)". That text was typed before the output was
     read, and it is wrong. The wrapper's own lines are `start 2026-12-01T21:10:30Z`, `fetch rc=1` and `end
     2026-12-01T21:10:34Z`. The output file is unaffected.
+  - What an empty listing points to. The runner (pg-replay-g2111a.py, 5b510ef9) does these steps before its mkdir,
+    in this order:
+    (0) `python3.11 -I -S -B -` reads the whole runner, ARCHIVE_B64 included, from ssh's stdin before any line runs.
+    (1) replay() takes the stamp (`replay-%Y%m%dT%H%M%SZ`, UTC now) as its first act.
+    (2) identity(): the hostname is login<NN>, and os.path.isdir of /pscratch, /global/common and
+        /cvmfs/larsoft.opensciencegrid.org/products.
+    (3) The embedded commit, sha, blobs and archive are present; base64-decode ARCHIVE_B64; its sha256 equals
+        ARCHIVE_SHA256.
+    (4) The replay dir must not exist; makedirs(REPLAY_PARENT) and mkdir(replay-<stamp>).
+    A Stop at (2) or (3) writes nothing and prints a PG-RESULT line, which run 9's client did not receive. So "no
+    run-9 dir" means the runner stalled in (0), or before the end of (3). Or it means the stamp falls outside 17:38,
+    which can happen only if (0) took more than about a minute.
+  - The second fetch (ruling (a2)): `install/b3-diag/b3-run9-state2.sh`, the first with the director's three changes.
+    ps runs first and unconditionally. Every replay-* name is printed with its lstat mtime. The reads happen only if
+    exactly one replay-* dir has an mtime in [17:38:07Z, 20:38:48Z]. There is no hop between nodes. If it lands off
+    x3114c0s17b0n0, the same-node ps stays NOT checked, and liveness is bounded by WALL_CAP_S 7200 (pg_replay.sh
+    under `timeout`) and the client's disconnect at 20:38:48Z.
