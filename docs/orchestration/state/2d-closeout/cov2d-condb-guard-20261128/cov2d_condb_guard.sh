@@ -1,14 +1,16 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 4 (2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 5 (2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
 # then would misattribute that job's reads.
 # Families (job-name prefixes, matched case-insensitively at the start of JobName):
-#   rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf
+#   rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf c2dnoise eav139
 # (the director's list of 2026-11-28: geanttw_, oofvc_, ptmc_, precharge_c, ibuchi_, covfix_, center2d, plus rdx_; the
 # prefixes are matched without the trailing "_" or "_c" so a variant spelling refuses rather than slips through;
-# rev 2 adds ibucovf, IBUCOV-F's family, at the director's request of 2026-11-29, before any (F) connect).
+# rev 2 adds ibucovf, IBUCOV-F's family, at the director's request of 2026-11-29, before any (F) connect; rev 5 adds
+# c2dnoise, CENTER2D-NOISE b1's family (released by the director 2026-11-30), and eav139, EAVAIL139 Part 2's family,
+# both before their first connect: each reads cov2d-protected inputs).
 # A new family is added by editing FAMILIES below; the change's sha goes to the director before the guard runs.
 # Reads sacct only (no squeue: standing rule); its parsing is cov2d_fence.sh rev 3's (sha256 in this file's README).
 # CLEAR (exit 0) only if sacct exits 0, every line it writes (stdout and stderr together) is a well-formed
@@ -39,7 +41,7 @@
 # and the pair's id must be non-empty (rev 3's layer, kept per pair). Each pair may match at most one row (the jobs
 # are --no-requeue); a second row matching the same pair refuses. Two different pairs live at once clear. A pair is
 # added only after its job is submitted and its read set is checked; the change goes to the director.
-FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'
+FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139'
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps'
 EXEMPT_PAIRS='62317100:ptmc_reps'
 SELF=$1

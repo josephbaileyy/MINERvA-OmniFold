@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 4 (cov2d, 2026-11-30)
+# cov2d condition-(b) guard, rev 5 (cov2d, 2026-12-01)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -90,6 +90,21 @@ so that the PTMC replicas (`ptmc_reps`, one 5-node job, about 29 h pending and 2
     while PENDING or RUNNING. These refuse: `62317100|ptmc_pilot`, `62317101|ptmc_reps`, `62317100|ibucovf_manifest`,
     and a live `62306686|ibucovf_manifest`. The four committed-list mutants name the new string.
 
+**Rev 5 (2026-12-01)** adds two families, `c2dnoise` and `eav139`. Nothing else in the guard changes. Rev 4 with the
+PTMC pair was guard sha256 6318606d6882fe8752756a0624f18286ae11ee48e98a9e3f2e7fb714b698bc28, merged at main 199fc8f8
+(#1564).
+- **`c2dnoise`**: CENTER2D-NOISE b1 (tier3-design's declaration, #1456), which the director released on 2026-11-30 for
+  m3246_g. Its job family is `c2dnoise_`. It reads cov2d-protected inputs, including
+  `2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root`, `2d-unfolding/baseline_flux` and the staged CV from the
+  protected xr-input path.
+- **`eav139`**: EAVAIL139 Part 2 (ibu-chi), whose patch job is `eav139_patch`. It reads the protected
+  `nd-unfolding/of_inputs_5d.npz` and `nd-unfolding/bank_sweep_5d_bkgaware/`, under the terms ibu-chi accepted on
+  2026-12-01: O_NOATIME, copies and no hard links, lstat controls, and writes outside every protected path.
+- Neither family is exempt. While one of their jobs is queued or running, the guard refuses, so no cov2d ack goes out.
+- The test's per-family cases use `c2dnoise_b1`, `c2dnoise_repro` and `eav139_patch`. No job of either family exists
+  on main yet, so these stand in. Variant spellings (`C2DNoise_x`, `EAV139`) refuse. Names that only contain a family
+  later in the name, and a near miss (`eav13_a`), do not match.
+
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
 
@@ -98,14 +113,14 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 248 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
-| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 77 exact-string mutants of a temporary copy (42 from rev 2, 35 for the exemption list) and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 77 of 77 mutants are killed. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 260 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 79 exact-string mutants of a temporary copy (44 for the families and parsing, 35 for the exemption list) and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 79 of 79 mutants are killed. |
 
 ## What it checks
 
 - **Families.** These job-name prefixes are matched case-insensitively at the start of JobName:
-  `rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf`.
+  `rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf c2dnoise eav139`.
   - They are written without the trailing `_` or `_c`, so a variant spelling refuses rather than slips through.
   - The test uses the job names the lanes' scripts on main actually submit: geanttw_p2_c2pre, geanttw_p3_slim,
     oofvc_units, oofvc_dump, ptmc_reps, ptmc_pilot, precharge_c, ibuchi_t1/rb/evl/ana and covfix_, plus rdx_s1_1A.

@@ -1,0 +1,52 @@
+FILE A1                     $P/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root  4.826GB hashed=True sha=b6d2651cfdbc match=True pol=auto mtime=1780810390
+FILE A1                     $P/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz  1.548GB hashed=False sha= match=None pol=protected mtime=1782610308
+FILE A1                     $P/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full.root  169.974GB hashed=False sha= match=None pol=nohash mtime=1782814719
+DIR  A2                     $P/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware  n=701 files=701 71.58GB hashed=0 pol=protected 
+FILE A2,A3                  $P/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root  171.117GB hashed=False sha= match=None pol=nohash mtime=1784009300
+DIR  A3                     $P/s5p-20260926/bank_detector  n=33 files=33 2.13GB hashed=0 pol=protected 
+FILE A3,A5-A7,A10,A12,O2,O5 $P/s5c-20260924/runs/p2/bkg_dump.npz  0.016GB hashed=False sha= match=None pol=protected mtime=1790319104
+DIR  A4                     $CFS/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged  n=21 files=21 538.45GB hashed=0 pol=nohash 
+DIR  A4 (v1 lateral unfolds) $P/s5p-20260926/runs/s3/latunf  n=12 files=10 0.00GB hashed=10 pol=auto 
+DIR  A4 (inventory/logs only) $P/s5p-20260926/runs/s3/latdump  n=2 files=0 0.00GB hashed=0 pol=auto 
+DIR  A8,A14                 $P/measurement-paper/phase1/mp1/s1/lateral  n=22 files=22 17.34GB hashed=22 pol=auto 
+DIR  A8                     $P/measurement-paper/phase1/mp1/s1/merged  n=11 files=11 53.25GB hashed=11 pol=auto 
+DIR  A11                    $P/measurement-paper/phase1/mp1/s1/evloop/zero  n=12 files=12 4.84GB hashed=12 pol=auto 
+DIR  A11                    $P/fd-ct-5b-20261030/flux  n=4 files=4 0.00GB hashed=4 pol=auto 
+DIR  A11                    $P/fd-ct-5b-20261030/merged  n=8 files=8 9.68GB hashed=8 pol=auto 
+DIR  A11                    $P/fd-ct-5b-20261030/dumps  n=12 files=12 6.25GB hashed=12 pol=auto 
+DIR  A12                    $P/fd-f1-20261027/f1b3/gst  n=2 files=2 1.20GB hashed=2 pol=auto 
+DIR  A12                    $P/fd-f1-20261027/f1b3/gen5d  n=4 files=4 0.00GB hashed=4 pol=auto 
+DIR  A12                    $P/fd-f1-20261027/f1b3/prep  n=4 files=2 0.00GB hashed=0 pol=protected 
+FILE A9                     $P/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root  1.000GB hashed=True sha=bafb698ceae7 match=None pol=auto mtime=1780947474
+FILE A9                     $P/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root  0.998GB hashed=True sha=61463c871812 match=None pol=auto mtime=1780948261
+FILE A9                     $P/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root  0.003GB hashed=True sha=d795d6e09a6d match=None pol=auto mtime=1780488884
+FILE A9                     $P/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root  0.000GB hashed=True sha=91b5b899e467 match=None pol=auto mtime=1780207808
+FILE A9                     $P/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root  0.000GB hashed=True sha=1d016921fcae match=None pol=auto mtime=1780207808
+DIR  A9                     $P/s5p-20260926/gen5d/nuwro_flat5d  n=15 files=15 0.12GB hashed=15 pol=auto 
+DIR  A9 (80 task dirs, listed not descended) $P/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr  n=80 files=0 0.00GB hashed=0 pol=auto 
+DIR  A9,A10                 $P/s5p-20260926/gen5d_fluxfix  n=40 files=38 0.01GB hashed=38 pol=auto 
+DIR  A9                     $P/s5p-20260926/gen5d_fluxfix/supp/genie_cv  n=6 files=6 0.22GB hashed=6 pol=auto 
+DIR  A9                     $P/s5p-20260926/gen5d_fluxfix/supp/genie_mec  n=6 files=6 0.22GB hashed=6 pol=auto 
+DIR  A9                     $P/s5p-20260926/gen5d_fluxfix/supp/nuwro  n=13 files=13 0.21GB hashed=13 pol=auto 
+FILE A9                     $P/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz  0.000GB hashed=True sha=bf7bd2787342 match=None pol=auto mtime=1790445748
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7  n=13 files=13 0.32GB hashed=13 pol=auto 
+DIR  A9 (raw NuWro)         $P/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8  n=13 files=13 0.32GB hashed=13 pol=auto 
+FILE A13                    $P/MINERvA-OmniFold/3d-unfolding/runEventLoopOmniFold_MEFHC_3D.root  2.841GB hashed=True sha=7db0c27c8ba2 match=True pol=auto mtime=1780161343
+FILE A13                    $P/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_4D_MEFHC.root  3.547GB hashed=True sha=5a1a7b9df2bb match=True pol=auto mtime=1780571357
+FILE A13                    $P/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root  0.000GB hashed=False sha= match=None pol=protected mtime=1777003503
+DIR  A13,A10                $P/methods-paper/re1-20261022/out/3d  n=7 files=7 1.14GB hashed=7 pol=auto 
+DIR  A13,A10                $P/methods-paper/re1-20261022/out/4d  n=7 files=7 1.36GB hashed=7 pol=auto 
+DIR  A10                    $P/methods-paper/re1-20261022/out/5d  n=4 files=4 0.00GB hashed=4 pol=auto 
+DIR  A10                    $P/pv-ladder-20261024/prep/ratios  n=4 files=0 0.00GB hashed=0 pol=auto 
+DIR  A14                    $P/w2-recoil-20261006/w2b/lateral  n=6 files=6 4.73GB hashed=6 pol=auto 
+DIR  A14                    $P/w2-recoil-20261006/w2b/merged  n=3 files=3 14.52GB hashed=3 pol=auto 
+FILE O2                     $P/s1-20261024/s1_assembly.npz  0.000GB hashed=True sha=db000707780d match=None pol=auto mtime=1792907143
+FILE O2                     $P/2d-closeout-c04repair-20261012/build/minos_rescaled.npz  0.000GB hashed=True sha=8912376ef2a6 match=True pol=auto mtime=1791820757
+DIR  O2                     $P/fd-f1-20261027/f1c  n=12 files=8 0.00GB hashed=8 pol=auto 
+DIR  O5                     $P/s5p-20260926/runs/s2/num/data  n=73 files=73 0.01GB hashed=73 pol=auto 
