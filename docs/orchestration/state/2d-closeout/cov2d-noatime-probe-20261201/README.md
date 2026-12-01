@@ -271,6 +271,33 @@ The director's rulings (2026-12-01), quoted:
   files truncated while the control shows nanoseconds (INVALID-FIXTURE), and a failed cfs/login fixture beside an
   intact SAC verdict.
 
+## Re-classification (rev 3.1) and the lift
+
+**(a) The gate.** `run-20261201b/reclassify-3.1/repro.txt` reads `REPRO UNSAFE`, and `classify-rc.txt` reads
+`classify rc=0`. Both were committed before reading at f82440e27f8d09b49e001d948ff1e3508046c1f3. The classify was 9b6ade86, and the
+inputs are byte copies of `run-20261201b/` (`reclassify-3.1/inputs.sha256`).
+
+**(b) The rows that lift the suspension**, verbatim from `reclassify-3.1/table.tsv`, with tabs shown as ` | `:
+
+```
+login | pscratch | ibucov_f_remote.stage | /usr/bin/python3 3.6.15 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/login/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/pscratch/bigr.bin 83e9417d69a73d70874aba926dd9e15b0309c37; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+login | pscratch | eavail139_patch.read_noatime | /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; atime_changed False; -; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+compute | pscratch | ibucov_f_remote.stage | /usr/bin/python3 3.6.15 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/bigr.bin 5c0f4227a292896254b7d853acf127b79a5; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+compute | pscratch | eavail139_patch.read_noatime | /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; atime_changed False; -; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+```
+
+The DTN × pscratch remote.py row stays REFUSED, which is the `/global/pscratch` realpath defect in 38eb4099:
+
+```
+dtn | pscratch | ibucov_f_remote.stage | /usr/bin/python3 3.9.25 | 4MiB | atime 2026-10-01, mtime at setup | REFUSED | rc 9; REFUSED: namespace /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201 is not a real path under /pscratch/sd/j/josephrb/ibucov-f-; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+```
+
+**(c) The director's ruling of 2026-12-01**, in the director's words:
+
+> The pscratch SUSPENSION is LIFTED: remote.py stage and read_noatime are SAFE on login and compute × pscratch at
+> 4 MiB and 2 GiB/39-day, and read_noatime on the DTN at 4 MiB. Bindings cite the commit and row, and every connect
+> still needs cov2d's ack. login × CFS stays BANNED for protected reads. DTN and compute × CFS go to rev 4.
+
 ## Rev 4: CFS from dtn01 and from a compute job (the director's GO of 2026-12-01)
 
 Login × CFS is banned (rev 3), so rev 4 reads no sacrificial file on login.
