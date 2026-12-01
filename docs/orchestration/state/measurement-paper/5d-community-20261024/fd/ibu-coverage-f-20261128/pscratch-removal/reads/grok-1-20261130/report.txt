@@ -1,0 +1,70 @@
+I'll review only the files in this tree, starting with the layout and the rulings the deletion job is supposed to follow.
+
+No BLOCKER. The unlink path stays on listed names, uses `O_NOFOLLOW`, and only `rmdir`s a directory after the kernel has seen it empty. There are 4 MAJOR holes in the audit trail and the fetch.
+
+## MAJOR
+
+**1. An error during the walk leaves listed keys with no line, after some unlinks.** `ibucovf_remove_job.py` 271–284 and 504–519.
+
+`Item.run` catches only `ItemStop`. `os.listdir` in `unlisted` (295), `os.fstat` (334), or `os.write` in `Log.line` (218) is not caught. `main` has no `except` around `item.run`, only `finally: log.close()`.
+
+Scenario: the job has unlinked part of `pet-final-design-20260925` and `os.listdir` on a scratch directory raises `ESTALE` or `EIO`. That is a normal multi-hour scratch failure. The exception skips `not_reached`, so the rest of the item never gets `NOTREACHED` or `STOP`. `summary.json` and `SHA256SUMS` are not written. The process dies with a traceback (exit 1). Those listed keys have no decision line.
+
+Fix: catch `Exception` around the walk, call `not_reached` while the log fd is still open, then always write `summary.json` and `SHA256SUMS` from `main`'s `finally`. Exit 8.
+
+**2. `Log.line` ignores a short write, so two decisions can become one line.** `ibucovf_remove_job.py` 216–221.
+
+`os.write` may return a short count. The code does not loop.
+
+Scenario: the first `UNLINK` line is only partly written, and the next `write` appends the next decision to that partial buffer. The file then has one physical line for two keys. One listed key has no intact line. The checker rejects the log, but only after the unlinks.
+
+Fix: loop until every byte is written, or raise. On failure, do not unlink anything further.
+
+**3. An unlisted name containing a newline or tab is written into the log after children are already unlinked.** `ibucovf_remove_job.py` 294–298 and 346–353.
+
+`unlisted` runs only after `walk` has unlinked the listed children. The name is interpolated raw:
+
+```216:218:pscratch-removal/ibucovf_remove_job.py
+    def line(self, action, item, kind, rel, detail=""):
+        s = "%s\t%s\t%s\t%s\t%s\n" % (action, item, kind, rel, detail)
+        os.write(self.fd, s.encode("utf-8", "surrogateescape"))
+```
+
+Scenario: a listed directory also contains an unlisted file named `x\nUNLINK\tpet-final-design-20260925\tf\tsome/listed/file\tinjected`. The listed files are hashed and unlinked first. `unlisted` then writes that name, which splits into a second decision line for `some/listed/file`. That key now has two log lines. The in-memory summary count goes up by one, the checker’s parse by more than one, and the fetch fails closed. The deletions have already happened, and the director does not get a clean KEEP report.
+
+The manifest job refuses tab, newline, and backslash in names. This job does not.
+
+Fix: in each directory, `listdir` before unlinking anything there. If a name contains `\t`, `\n`, `\r`, or `\`, log `STOP` with a fixed reason that does not contain the raw name, mark the rest `NOTREACHED`, and do not `rmdir`.
+
+**4. Fetch refuses the job’s own incomplete exit, so a partial run’s log is never saved.** `ibucovf_remove.template.sh` 183–188 (same lines in `ibucovf_remove.sh`) and `ibucovf_remove_job.py` 538.
+
+The job returns 8 when any item is `INCOMPLETE` or `STOPPED` (the 1% KEEP stop, a CFS-root failure, a changed file). Slurm records that as `ExitCode` `8:0`. Fetch requires `COMPLETED` and `0:0` before it reads stdout or the `out/` tar:
+
+```183:188:pscratch-removal/ibucovf_remove.template.sh
+  python3 -I -B -c '
+import sys
+rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+ok = len(rows) == 1 and len(rows[0]) == 8 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
+    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "xfer" and rows[0][7] == "m3246"
+sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "..."
+```
+
+Scenario: 3 of 338284 files `KEEP`, the item `STOP`s, the job exits 8, and every `KEEP` line is on the namespace. Fetch exits 7 at sacct and does not tar `out/`. Ruling 6 (report every KEEP) and ruling 5 (a later run finishes an `INCOMPLETE` item, using `IBUCOVF_REMOVE_PRIOR`) never run. The exit-8 branch at template lines 226–230 is unreachable for any log this job actually writes. `test_fetch_of_a_failed_job_refuses` covers `FAILED|1:0`, `CANCELLED|0:0`, and `COMPLETED|1:0`, and does not cover `COMPLETED|8:0`.
+
+Fix: treat `COMPLETED` with `0:0` or `8:0` as a finished job. Fetch the tar either way. Let `ibucovf_remove_check.py` return 0 or 8. Keep every other state and exit code as exit 7. Do that only after stdout, stderr, and `out/` have been saved.
+
+## MINOR
+
+- **The scratch inode is not checked again after the CFS hash.** `ibucovf_remove_job.py` 408–432. The post-read `stat` runs, then the CFS file is hashed, then `unlink`. On a large file that CFS read is the whole window the README already accepts. Re-`lstat` scratch immediately before `unlink` and `KEEP` on any identity change.
+- **CFS symlinks are `readlink`’d by name, with no `O_NOATIME` open.** `ibucovf_remove_job.py` 443–445. Every other CFS open uses `noatime_flags()`. There are 106 listed links. Open the CFS link `O_PATH|O_NOFOLLOW|O_NOATIME` and `readlinkat` that fd so the link inode is not the one CFS op that can update atime.
+- **`walk_without_cfs` never lists nested directories.** `ibucovf_remove_job.py` 358–380. If a CFS subdirectory cannot be opened, listed names under it are `KEEP` or `ABSENT` and nothing there is unlinked, but unlisted names below that directory are not logged. Call the same `unlisted` scan used on the normal walk.
+- **A first run that finds the scratch root already gone is `COMPLETE` in the job and not complete in the checker.** The job logs every key `ABSENT` and `ROOT ABSENT` and returns 0 (`ibucovf_remove_job.py` 258–262). `union` only sets `root_gone` on detail `RMDIR` and only counts `UNLINK`/`RMDIR` (`ibucovf_remove_check.py` 128–139), so the same log is exit 8. `test_a_missing_root_is_absent` never calls the checker. Also require `closing == "ROOT"` before treating detail `RMDIR` as the root removal, so a `STOP` line whose detail happens to be `RMDIR` cannot set `root_gone`.
+- **`mutation-run1.txt` is not a result on these sources.** It reports 60 mutants and `c-trunc-off` survived. `mutants_ibucovf_remove.py` now has 59 mutants and the comment at lines 83–84 drops `c-trunc-off`, claiming a truncated last line is always the closing line. That is only true for cutting the final newline (`test_a_truncated_log_fails` uses `b[:-1]`). A torn extra line after a complete log is dropped by `split("\n")[:-1]` and is caught only by the newline check. The current Check and Driver tests are written to kill the other listed survivors (`c-missing-off` through `c-list-sha-off`, `t-sacct-state-off`, `t-prior-count-off`, `t-unlogged-off`). Re-run mutation before treating 46/60 as the coverage of this tree.
+- **Paths are inserted unquoted into the remote shell.** `ibucovf_remove.template.sh` 142–150. The committed paths have no spaces or metacharacters. A later `src_dir` with a space or `;` breaks or extends that `for p in $PATHS` loop. Pass one path per quoted argument. `IBUCOVF_REMOVE_PRIOR` is split the same way (176).
+- **An ssh drop after `sbatch --parsable` is reported as a failed submit.** Template 166–171. Slurm may already have the job, and the id is then not appended to `IBUCOVF_LOG`. Say that explicitly in the refuse text.
+
+No Python 3.6 incompatibility in `ibucovf_remove_job.py`: no f-strings, no 3.7+ APIs; `dir_fd`, `follow_symlinks`, `st_mtime_ns`, and `listdir` on an fd are 3.3.
+
+The deletion checks themselves hold: anchored `O_NOFOLLOW` opens, `O_RDONLY|O_NOATIME|O_NOFOLLOW` on CFS file opens, both digests compared to the list before `unlink`, `rmdir` only through the parent fd, and `bad_rel` / parent checks before any unlink.
+
+No BLOCKER, 4 MAJOR.

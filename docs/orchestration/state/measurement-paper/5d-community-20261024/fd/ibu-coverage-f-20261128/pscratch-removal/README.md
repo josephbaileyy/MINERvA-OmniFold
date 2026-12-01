@@ -127,17 +127,37 @@ request says so, so that cov2d can plan around it. The fetch comes only after co
 
 ## Evidence
 
-- `receipts/tests.txt`: the suite on the final sources.
-- `receipts/mutation.txt`: the mutation run on the final sources.
-- `receipts/mutation-run1-superseded.txt`: run 1, 46/60. Each of its 14 survivors was a check whose test another
-  check also caught, and each test now isolates its check.
-- `reads/`: the Grok reads. Read 1 found no BLOCKER and 4 MAJORs, all fixed:
-  - an error mid-walk left keys unlogged;
-  - short log writes were not handled;
-  - raw unlisted names went into the log;
-  - the fetch refused the job's own exit 8.
+- `receipts/tests.txt`: the suite on the final sources, 107 tests, OK (Builder, Job, Check, Driver).
+- `receipts/mutation.txt`: mutation run 5 on the final sources. 91 of 91 mutants killed, 3 at a time; every source
+  re-hashed after the run, unchanged.
+- Superseded mutation runs:
+  - run 1: 46/60. Each of its 14 survivors was a check whose test another check also caught, and each test now
+    isolates its check.
+  - run 3: 75/79. The new kept-path rules also caught 4 tests' tampered logs, which were then re-isolated.
+  - run 4: 86/86, before read 4's fixes.
+  - Not kept: run 2, stopped with `kill -INT` once read 2 meant source changes (38/38 killed by then); and a first
+    attempt at run 5, which died on ENOSPC (a full shared disk) at its first copy.
+- `reads/grok-{1,2,3,4}-20261130/`: four Grok reads, each from a directory of copied inputs, none with a BLOCKER.
+  Every MAJOR is fixed, with a test and a mutant:
+  - **read 1, 4 MAJORs:**
+    - an error mid-walk left keys unlogged;
+    - short log writes were not handled;
+    - raw unlisted names went into the log;
+    - the fetch refused the job's own exit 8.
+  - **read 2, 3 MAJORs:**
+    - a root fstat error skipped NOTREACHED;
+    - an fsync error gave a key a second line;
+    - a missing ancestor was read as a removed item.
+  - **read 3, 3 MAJORs:**
+    - the missing-root loop and the ROOT line were logged outside the handler;
+    - a torn line could be followed by another;
+    - the checker accepted ABSENT roots or directories with actions below them.
+  - **read 4, 2 MAJORs:**
+    - an fsync error inside the NOTREACHED recovery dropped the rest;
+    - two submits could race past the squeue check.
 
-  It also found 7 MINORs, 6 of them fixed. The CFS readlink is a known limit.
+**Open item, for the director's review.** Read 4 was the review cap (the director, 2026-12-01). Its two MAJORs, and
+its MINORs, are fixed and verified by tests and mutants only; no fifth read checked them.
 
 ## Known limits
 
