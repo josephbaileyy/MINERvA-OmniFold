@@ -39,6 +39,10 @@ REFUSED: /global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEv
   ref-c2c1's stage and preconditions listings, and IBUCOV-F's 11-29 purge `stat.tsv`.
 - **Checks from now on.** Any check that compares this file's atime with 1792770770214610703 must cite this record.
   The new baseline is 1796125705808655907.
+- **IBUCOV-F's own gates.** tier3-design confirmed on 2026-12-01 that no IBUCOV-F gate compares a source atime against
+  a stored one. `ibucov_f_decide.py` purge and quota use path, kind and size, and only print atime. The in-process
+  before/after lstat in `stage` and `fetch` is the only atime gate, and it is what caught this move. A re-stage is not
+  tripped by the new value.
 - **Condition (b).** The guard did what it was built for. No guard family job was live (CLEAR at 11:46:29Z), and the
   only reader in the window is the acked connect, so the change is attributed and nothing is misattributed. What
   failed was one of the ack's own terms: O_NOATIME did not hold on this node and filesystem.
