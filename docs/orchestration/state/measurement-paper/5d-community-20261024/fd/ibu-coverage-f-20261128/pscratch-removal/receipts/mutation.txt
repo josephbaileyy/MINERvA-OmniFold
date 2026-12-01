@@ -1,0 +1,108 @@
+# mutation run 5 (final): OMP_NUM_THREADS=1 nice -n 10 python3 -I -B mutants_ibucovf_remove.py --jobs 3; 2026-12-01T02:03:14Z to 2026-12-01T02:33:33Z; every source re-hashed after the run with shasum -c: 0 mismatches
+# sources (sha256, relative to ibu-coverage-f-20261128/):
+#   ca33c484313848d2a156f2fd4b19f972605def493397d737836c9f7f97267875  pscratch-removal/build_removal_list.py
+#   3be46c431cec2398f05b99039f2b2f217ab8302e1809851244a86b12352d8e88  pscratch-removal/ibucovf_remove_check.py
+#   679b367ddfa814b0bde3006fa5f87e46045fd79d9d2d93f0da18910bc0792245  pscratch-removal/ibucovf_remove_job.py
+#   b9756ff945d08a11f292684952eacfbf423c074ba8a302c69a9dbeef2bd7bb39  pscratch-removal/make_driver.py
+#   94d29550533425d0ae0c5e5460c67557660a42f81180f243c941248a884c002b  pscratch-removal/mutants_ibucovf_remove.py
+#   bcbc4bf6324c4fd58cdf1608a1f8340aa277f2bf874f375978a3d262a23dfda9  pscratch-removal/test_ibucovf_remove.py
+#   562a2d8fc52239b278debd7f09be5dd67f2b9556e5d731b2034bedb85988fdf4  pscratch-removal/ibucovf_remove.sh
+#   eca909b8e743f78315d8ecdc2ac79223871fa89dbc8772eb5384bc4e3497ac8c  pscratch-removal/ibucovf_remove.template.sh
+#   ad368da50b336bfcf9c6764ade7d6f422e59f8b12ffc2c1b3b53ee85a8e05b3f  pscratch-manifest/ibucovf_manifest_job.py
+#   6fa575811262ee96615b76559f07cc8330f67c153005414b2050a8f1d195c32a  pscratch-manifest/ibucovf_manifest_check.py
+#   de76d35372f8f8817ad16fd53df1f1dcae2a64b00637ef202fabb6a5d950e10c  pscratch-manifest/test_ibucovf_manifest.py
+#   b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34  ibucov_f_decide.py
+#   0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327  ibucov_f_jobs.py
+baseline suite passes (Builder, Job, Check, Driver); 91 mutants; 3 at once; start 2026-12-01T02:04:07Z
+j-noatime-off                killed
+j-nofollow-off               killed
+j-noatime-missing-ok         killed
+j-anchored-follows           killed
+j-open-check-off             killed
+j-after-read-off             killed
+j-size-mtime-off             killed
+j-scratch-digest-off         killed
+j-cfs-digest-off             killed
+j-not-regular-ok             killed
+j-link-target-off            killed
+j-link-cfs-off               killed
+j-unlisted-off               killed
+j-root-unlisted-off          killed
+j-keep-stop-off              killed
+j-keep-stop-ge               killed
+j-notreached-off             killed
+j-rmdir-root-off             killed
+j-absent-as-keep             killed
+j-exit-always-0              killed
+j-list-sha-off               killed
+j-summary-sha-off            killed
+j-eligible-off               killed
+j-dirs-match-off             killed
+j-counts-off                 killed
+j-bad-rel-off                killed
+j-parent-off                 killed
+j-out-empty-off              killed
+j-relstat-off                killed
+j-bad-name-off               killed
+j-walk-names-off             killed
+j-error-stop-off             killed
+j-short-write                killed
+j-nocfs-unlisted-off         killed
+j-parent-missing-absent      killed
+j-fstat-unguarded            killed
+j-tick-before-done           killed
+j-rmdir-inode-off            killed
+j-link-relstat-off           killed
+j-nocfs-absent-off           killed
+j-close-exit-0               killed
+j-stop-fsync-unguarded       killed
+j-torn-unmarked              killed
+j-absent-loop-unguarded      killed
+j-root-line-unguarded        killed
+j-summary-unguarded          killed
+b-sums-pin-off               killed
+b-sums-verify-off            killed
+b-eligible-off               killed
+b-cfs-digest-off             killed
+b-link-off                   killed
+b-counts-off                 killed
+b-gz-mtime                   killed
+b-overwrite                  killed
+c-missing-off                killed
+c-dup-off                    killed
+c-kind-act-off               killed
+c-unlisted-listed-off        killed
+c-counts-off                 killed
+c-result-off                 killed
+c-sums-off                   killed
+c-trunc-off                  killed
+c-after-close-off            killed
+c-union-twice-off            killed
+c-list-sha-off               killed
+c-unlisted-dup-off           killed
+c-rmdir-kept-off             killed
+c-root-kept-off              killed
+c-root-absent-off            killed
+c-dir-absent-off             killed
+c-stop-root                  killed
+t-dirty-off                  killed
+t-run-required-off           killed
+t-ns-fresh-off               killed
+t-fence-off                  killed
+t-canonical-off              killed
+t-testonly-off               killed
+t-xfer-off                   killed
+t-requeue                    killed
+t-name                       killed
+t-sacct-state-off            killed
+t-prior-count-off            killed
+t-unlogged-off               killed
+t-jobrc-08                   killed
+t-jobrc-check-off            killed
+t-one-removal-off            killed
+t-lock-off                   killed
+t-lock-never-released        killed
+t-lock-released-after-sbatch killed
+t-lock-kept-on-refusal       killed
+t-check-only-off             killed
+end 2026-12-01T02:33:33Z: 91/91 killed

@@ -1,0 +1,5 @@
+model grok-4.7, --reasoning-effort high, --sandbox read-only, --no-subagents, web search off; run from a directory of copied inputs (tree.sha256)
+start 2026-11-30T21:32:59Z
+end 2026-11-30T21:55:03Z
+rc=0
+sandbox warnings: 0
