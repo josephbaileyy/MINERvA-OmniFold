@@ -25,3 +25,15 @@ Two of the study's development summaries were built from these directories. Both
 
 The rest of the S-N2 values come from `s3n/`, which stays here. The rebuild check and the recovery proofs are in
 [`docs/POST_PUBLICATION_REORG_PLAN.md`](../../../../docs/POST_PUBLICATION_REORG_PLAN.md), *Family A3 executed*.
+
+## Moved off `main` on 2026-12-01 (Lane A round 4, family A4c)
+
+`smokeX/` left `main`. It was removed unchanged and is preserved at the evidence tag
+`evidence/lane-a4-2026-12-01-6717315f`. The exact paths are listed in
+[`docs/POST_PUBLICATION_REORG_A4_PATHS.txt`](../../../../docs/POST_PUBLICATION_REORG_A4_PATHS.txt), and the decision is
+[`DECISION-20261201-lane-a4-compaction.md`](../../../../docs/orchestration/DECISION-20261201-lane-a4-compaction.md).
+
+    git show evidence/lane-a4-2026-12-01-6717315f:nd-unfolding/pet/final_design/results/smokeX/<file>
+
+`dev3N/` and `s3n/` stay. Amendment 1 of that decision kept them because `analysis/run_final.sh`,
+`analysis/run_look1.sh`, the `seed_runs` of `final/evidence_*.json` and `../gbdt_comparison/pgc_*.py` read them.

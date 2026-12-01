@@ -126,7 +126,8 @@ rather than merely asserted: `mnv_guarded_run.py` refuses imports from another c
 ## Which interpreter runs the tests, exactly
 
 **`/Users/josephbailey/miniconda3/bin/python3`, Python 3.12.2, numpy 1.26.4.** Recorded with
-its probe output in `docs/orchestration/state/pm-inspection-test-evidence-20260908/`.
+its probe output in `docs/orchestration/state/pm-inspection-test-evidence-20260908/` (removed from `main` 2026-12-01;
+`git show evidence/lane-a4-2026-12-01-6717315f:<path>`).
 
 `/usr/bin/python3` on this machine is 3.9.6 and **cannot import numpy**, so four tests error
 there rather than fail. That is not a defect in them: `mask_digests` is a numpy algorithm
