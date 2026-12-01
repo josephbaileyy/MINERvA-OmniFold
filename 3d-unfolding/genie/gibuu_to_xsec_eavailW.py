@@ -35,7 +35,7 @@ EAVAIL_EDGES = np.asarray([0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100.0], float)
 W_EDGES = np.asarray([0.0, 1.1, 1.4, 1.8, 2.2, 3.0, 100.0], float)
 PT = np.asarray(u3d.PT_EDGES, float)
 PZ = np.asarray(u3d.PZ_EDGES, float)
-MASS_PI, MASS_P, M_NUCLEON, M_MU = 0.135, 0.93827, 0.939565, 0.105658
+MASS_PI, MASS_P, M_NUCLEON, M_MU = 0.13957, 0.93827, 0.939565, 0.105658  # MASS_PI: charged-pion mass, matches CVUniverse (v2, EAVAIL139; v1 used 0.135)
 MUON_IDS = (901, 902, 903)
 
 
