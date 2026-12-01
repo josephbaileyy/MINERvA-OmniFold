@@ -1,0 +1,9 @@
+I'll review the revised passage against the facts in this directory only, starting with the note text, the source change, and the authority files.
+
+No findings. The revision fixes the read-1 finding, and the three sentences match the facts.
+
+"from the same bootstrap draws, with the same numbers of replicas and retained modes" is the relation in §0, "at the same seeds, N and rank", and in §5, "on the same draws, N and rank". "Numbers of … retained modes" leaves each arm its own modes, as §5 states: "each arm has its own covariance, retained modes and bars."
+
+The one-decimal figures match `score.json.txt`. R is T = 128.5 against 74.9 and 130.7 (128.4904, 74.9329, 130.7162), 200 replicas, rank 50, "above the 95th percentile but not above the maximum" (marginal: q̂₉₅ < T ≤ max̂). B is T = 129.1 against 76.9 and 97.8 (129.1308, 76.8980, 97.7548), "above the maximum" (differ: T > max̂). The parenthesis matches the earlier test: "300 replicas and 75 modes" (`n_replicas` 300, `rank` 75). R is the paragraph's counting "as above" with "one shared refinement"; B is "the production convention, in the separate-refit protocol". The scope is "at ten iterations" and "in the 50 retained modes". The caveat is present, and both triples are present.
+
+VERDICT: PASS

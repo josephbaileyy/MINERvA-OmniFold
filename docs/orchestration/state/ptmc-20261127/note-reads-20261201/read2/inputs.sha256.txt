@@ -1,0 +1,11 @@
+e17a2b76ac2757de15c4280a4209e4ba939d9077778dcab9a63dfa3ccd69ddea  ./facts/DECISION-20261201-ptmc-note-sentence.md
+6d0a9a597fe853c580452e94af659aac1f9aaa1cf6a8eed4ddfea9b25588c3ef  ./facts/PTMC-DECLARATION.md
+2b233599898486f81c3edd5d5f53e0c7e7a3f5f9cb908e83c7fdc62fe08eea40  ./facts/ref-c2c1-read2-C2-R1.json
+86058e47defe67349d6b5fe1b8044cdbb3c67c295642fe4fa3184e13b3f686aa  ./facts/rescore-receipt-README.md
+d8d2c166a0239b82fbb9fd180913377bd72fda315400b76daae7b3aa8ce7140c  ./facts/score.json.txt
+66875ef546926ce1bc62f2751b1129c320d627c1995d21fd70258c1de27b2b61  ./main_note.pdf
+51a90891fd92ec12c9a2255d54b4263d0ac3139317e1144961e753976d6e8a1c  ./main_note.txt
+e9084271cf2f8f56aa4c811a1c2e5ffe2bc269ab057a182a1cfe6a57f5bfe71f  ./read1/codex-read1.md
+e324887cc84e34b61813a1325d91c5c248f936572aaae7847c8bf815c9b3f379  ./read1/grok-read1.txt
+f832fd4b02b943a1c9646db234c83ce3a7d237ef521d7c22722495ec86ad37be  ./sec3_twod.diff
+43cefc86a67a1fac994f6c930e4ccb213c5bb5d6e07b995fc073a9e450483bd6  ./sec3_twod.tex
