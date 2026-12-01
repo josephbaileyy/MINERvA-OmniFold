@@ -57,63 +57,113 @@ class RealPins(unittest.TestCase):
         self.assertIn(B216_CENTRAL_MARKER_SHA, committed(self.S.CENTRAL_MARKER).decode())  # the npz sha it records
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class Preflight(unittest.TestCase):
-    """ptmc_preflight_inputs.py: PASS/FAIL per pin on a temporary d4, with CONST pointed at it."""
+    """ptmc_preflight_inputs.py on the scorer's own fixture (test_ptmc_score.Products): it must PASS where the scorer's
+    input checks pass, and FAIL wherever the scorer STOPs on an input (Grok read 1 on BINDING-3, MAJOR 1 and 2)."""
 
-    def setUp(self):
-        import tempfile
-        from unittest import mock
-        import ptmc_score as S
-        self.t = Path(tempfile.mkdtemp(prefix="ptmc-pf-")).resolve()
-        d4 = self.t / "d4"
-        d4.mkdir()
-        files = {"000_cov_ptpl_minerva_inclusive_6GeV.root": b"pub", "001_xsec.root": b"er", "c2_central.npz": b"c"}
-        for n, b in files.items():
-            (d4 / n).write_bytes(b)
-        (d4 / "manifest.json").write_text(json.dumps({"schema": "x", "ref_root": "/r", "absent": [], "copied": {
-            n: {"src": "/r/" + n, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b)} for n, b in files.items()}}))
-        (self.t / "rows.npz").write_bytes(b"rows")
-        p = {"ROWS_SHA": hashlib.sha256(b"rows").hexdigest(), "PUB_SHA": hashlib.sha256(b"pub").hexdigest(),
-             "E_R_SHA": hashlib.sha256(b"er").hexdigest()}
-        self.patch = mock.patch.dict(S.CONST, p)
-        self.patch.start()
-        self.addCleanup(self.patch.stop)
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        if importlib.util.find_spec("ROOT") is None:
+            raise unittest.SkipTest("needs PyROOT (the scorer's fixture writes ROOT files)")
 
-    def run_pf(self):
+    def run_both(self, p):
         import io
         from contextlib import redirect_stdout
+        from unittest import mock
         import ptmc_preflight_inputs as PF
+        import ptmc_score as S
+        argv = ["--tree", str(p.tree), "--d4", str(p.d4), "--repo", str(p.repo), "--rows", str(p.rows),
+                "--rows-sha256", sha(p.rows), "--pins", str(p.pins)]
+        saved = list(sys.path)
+        for m in ("ref_c2c1_read", "ref_c2c1", "oofvc_lib", "reported_cells"):
+            sys.modules.pop(m, None)
         buf = io.StringIO()
-        with redirect_stdout(buf):
-            rc = PF.main(["--d4", str(self.t / "d4"), "--rows", str(self.t / "rows.npz"), "--repo", str(REPO)])
-        return rc, buf.getvalue()
+        try:
+            with mock.patch.dict(S.CONST, p.K), redirect_stdout(buf):
+                rc = PF.main(argv)
+        finally:
+            sys.path[:] = saved
+        src, rec = p.score()
+        return rc, buf.getvalue(), src, rec
 
-    def test_all_pass(self):
-        rc, out = self.run_pf()
+    def products(self):
+        from test_ptmc_score import Products
+        return Products(delta_scale=0.05)
+
+    def test_a_clean_fixture_passes_and_the_scorer_reads(self):
+        rc, out, src, rec = self.run_both(self.products())
         self.assertEqual(rc, 0, out)
-        self.assertEqual(out.count("PASS"), 7)
         self.assertNotIn("FAIL", out)
+        self.assertEqual(out.count("PASS"), 7)
+        self.assertEqual(src, 0, rec)
+        labels = {"C-PINS/C-IN check_bytes (tree, own, rows, driver edges)", "C-CELLS committed cells.root",
+                  "C-D4 committed central marker", "C-D4 staging manifest (d4_manifest)", "C-IN publication 000",
+                  "C-IN E_R 001", "C-D4 products bound to markers and the readout"}
+        self.assertEqual(out.splitlines(), [f"PASS {x}" for x in sorted(labels, key=out.index)])  # nothing else printed
 
-    def test_a_tampered_product_fails(self):
-        (self.t / "d4" / "001_xsec.root").write_bytes(b"other")
-        rc, out = self.run_pf()
+    def test_a_marker_field_mismatch_fails_where_the_scorer_stops(self):
+        p = self.products()
+        mk = next(p.repo.rglob("c2_replica_b1.done"))
+        d = json.loads(mk.read_text())
+        d["sha256"] = "0" * 64
+        mk.write_text(json.dumps(d))
+        rc, out, src, rec = self.run_both(p)
         self.assertEqual(rc, 1)
-        self.assertIn("FAIL E_R_SHA", out)
-        self.assertIn("FAIL D4_MANIFEST", out)
+        self.assertIn("FAIL C-D4 products", out)
+        self.assertEqual(src, 3, rec)
 
-    def test_a_missing_manifest_refuses(self):
-        (self.t / "d4" / "manifest.json").unlink()
-        rc, out = self.run_pf()
-        self.assertEqual(rc, 2)
+    def test_a_symlinked_or_extra_product_fails_where_the_scorer_stops(self):
+        for how in ("symlink", "extra"):
+            p = self.products()
+            if how == "symlink":
+                t = p.d4 / "c2_replica_b2.npz"
+                real = p.tmp / "real_b2.npz"
+                t.rename(real)
+                t.symlink_to(real)
+            else:
+                (p.d4 / "stray.txt").write_text("x")
+            rc, out, src, rec = self.run_both(p)
+            self.assertEqual(rc, 1, how)
+            self.assertIn("FAIL C-D4 staging manifest", out, how)
+            self.assertEqual(src, 3, (how, rec))
 
-    def test_an_absent_product_fails(self):
-        m = json.loads((self.t / "d4" / "manifest.json").read_text())
-        m["absent"] = ["c2_replica_b1.npz"]
-        (self.t / "d4" / "manifest.json").write_text(json.dumps(m))
-        rc, out = self.run_pf()
+    def test_a_wrong_ref_root_fails_where_the_scorer_stops(self):
+        p = self.products()
+        m = json.loads((p.d4 / "manifest.json").read_text())
+        m["ref_root"] = "/r"
+        (p.d4 / "manifest.json").write_text(json.dumps(m))
+        rc, out, src, rec = self.run_both(p)
         self.assertEqual(rc, 1)
-        self.assertIn("FAIL D4_MANIFEST", out)
+        self.assertIn("FAIL C-D4 staging manifest", out)
+        self.assertEqual(src, 3, rec)
+
+    def test_a_stale_own_pin_fails_where_the_scorer_stops(self):
+        p = self.products()
+        pins = json.loads(p.pins.read_text())
+        pins["own"]["ptmc_score.py"] = "0" * 64
+        p.pins.write_text(json.dumps(pins))
+        rc, out, src, rec = self.run_both(p)
+        self.assertEqual(rc, 1)
+        self.assertIn("FAIL C-PINS/C-IN check_bytes", out)
+        self.assertEqual(src, 3, rec)
+
+    def test_an_unexpected_error_fails_never_passes(self):
+        p = self.products()
+        next(p.repo.rglob("readout.json")).unlink()   # sha256() then raises FileNotFoundError, not Stop
+        rc, out, src, rec = self.run_both(p)
+        self.assertEqual(rc, 1)
+        self.assertIn("FAIL C-D4 products", out)
+        self.assertEqual(src, 3, rec)
+
+    def test_a_clean_absence_passes_as_the_scorer_accepts_it(self):
+        p = self.products()
+        p.mark_absent("c2_replica_b3.npz")
+        rc, out, src, rec = self.run_both(p)
+        self.assertEqual(rc, 0, out)
+        self.assertNotEqual(src, 3, rec)
+
+
+if __name__ == "__main__":
+    unittest.main()
