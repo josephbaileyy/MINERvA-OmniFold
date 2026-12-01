@@ -770,3 +770,17 @@ the receipt's kept entry: 78523 records. Both create records are
 - Not known: the state of the run's replay dir on /pscratch (replay.json, deleted.json, whether the public-seed files
   were deleted), and whether a remote process outlived the session. No NERSC contact has been made to find out; that
   waits for the director's ruling.
+- **The director's rulings on run 9 (2026-12-01).**
+  - (c) Run 9 is a launch with NO VERDICT, not a STOP of the code. The pmset lines are the record: "Clamshell Sleep" at
+    18:22:00Z, the full wake at 18:38:16Z, and the dead channel noticed at 20:38:48Z.
+  - (a) GO to draft a read-only fetch, `b3-run9-state.sh`, modelled on b3-run8-deleted.sh. Its sha goes to the
+    director, then a fresh cov2d ack, before any connect. It lists the one replay dir matching replay-20261201T1738*Z
+    (refusing zero or several), prints replay.json and deleted.json if present, stats the public-seed event files the
+    trap deletes, and runs `ps -u josephrb -o pid,etime,args` on the session's node (x3114c0s17b0n0). If the connect
+    lands elsewhere it prints both hostnames and "same-node ps NOT checked", with no hop between nodes. No kill, delete
+    or write. A live run-9 process is a STOP, and any kill needs its own GO. The output is committed before it is read.
+  - (b) For run 10, and neither is a relaunch GO: (1) the driver runs under `caffeinate -dims` and refuses to start
+    unless `pmset -g batt` shows AC power (caffeinate does not stop clamshell sleep without an external display);
+    (2) ServerAliveInterval=60 and ServerAliveCountMax=10 in the launcher's SSH_OPTS, as a reviewed round with tests.
+    That round states what the remote side does when the channel drops (sshd's SIGHUP, the trap, replay.json). If the
+    fetch shows a half-run replay with no record, it proposes that the remote write its result file before the final line.
