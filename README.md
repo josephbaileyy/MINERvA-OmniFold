@@ -22,6 +22,7 @@ rebuilt. See [Setup](#setup).
 
 | If you want to | Read |
 |---|---|
+| Read the analysis note, trace its text, figures and numbers to their sources, and tell current material from history | `START_HERE.md`, a short reader's guide |
 | Orient on the science, and be routed to the governing evidence | `AGENTS.md` — the front door, and the one file to read first |
 | Quote a number | `VALIDATION_LEDGER.md`, then the product summary or receipt it cites |
 | Know what is being worked on now | `docs/CURRENT_WORK.md`, then the exact row in `docs/OPEN_ITEMS.md` |
