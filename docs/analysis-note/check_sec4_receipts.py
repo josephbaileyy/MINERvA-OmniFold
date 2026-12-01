@@ -929,6 +929,17 @@ OOFVC_CLAIMS = (
                    and "| **signal**: it fills the efficiency numerator at its true (p_T, p∥) and the migration |" in d["decl"]
                    and "| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | background |" in d["decl"]
                    and "1. **`MAT/PlotUtils/Cutter.cxx` @ 0111c79de**" in d["decl"] and oofvc_ok(d))),
+    ("OOFVC: this analysis's production convention subtracts those events as background, where MINERvA's code counts "
+     "them as signal (decl. 1.1's table, runEventLoopOmniFold.cpp:1453-1456 @ 57792e42); it defines PTMC's 'the "
+     "production convention'",
+     "sec3_twod.tex",
+     "Our production convention instead subtracts these events as background.",
+     lambda d, s: ("| | this analysis (production) | MINERvA's 2021 code |" in d["decl"]
+                   and "| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
+                   "or p∥ outside 1.5–60 GeV/c, or p_T ≥ 4.5 GeV/c) | **background**, subtracted "
+                   "(`runEventLoopOmniFold.cpp:1453-1456` @ 57792e42: `if(isSignal && inPS_bkg) continue;`) | **signal**: "
+                   "it fills the efficiency numerator at its true (p_T, p∥) and the migration |" in d["decl"]
+                   and oofvc_ok(d))),
     ("OOFVC: only those with a true muon in the reported range are counted (decl. 1.3 step 3); the two distances "
      "(operands at K = 10; the 'instead of' macros are the production ones)",
      "sec3_twod.tex",
@@ -2049,6 +2060,8 @@ def self_test() -> int:
                             ("sec3_twod.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
                             ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. The MINERvA",
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. The MINERvA"),
+                            ("sec3_twod.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
+                            ("sec3_twod.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
                             ("sec6_conclusions.tex", "signal convention does not account for it", "signal convention accounts for it")):
         t = text(f, base)
         if t.count(old_s) != 1:
@@ -2096,6 +2109,7 @@ def self_test() -> int:
     plant_of("D_ER_0 off Tier 1", lambda d: sc(d)["controls"]["C-BASE"].__setitem__("D_ER_vs_tier1_rel", 1e-3))
     plant_of("MINERvA's code counts non-CC events as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | background |", "| selected event that is not ν_μ CC (NC, ν̄_μ, ν_e) | background | signal |")))
     plant_of("MINERvA's code calls them background", lambda d: d.__setitem__("decl", d["decl"].replace("| **signal**: it fills the efficiency numerator", "| background: it fills the efficiency numerator")))
+    plant_of("production counts them as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| **background**, subtracted (`runEventLoopOmniFold.cpp:1453-1456`", "| **signal** (`runEventLoopOmniFold.cpp:1453-1456`")))
     plant_of("the declaration's K not 10", lambda d: d.__setitem__("decl", d["decl"].replace("- D_IBU^0 and D_IBU^R at K = 10;", "- D_IBU^0 and D_IBU^R at K = 5;")))
     plant_of("the moved rows not limited to the grid", lambda d: d.__setitem__("decl", d["decl"].replace("Only rows whose true muon is in the grid are included (step 3).", "All rows are included.")))
     # The PTMC claims: each sentence reworded, and each planted record, must be rejected.
