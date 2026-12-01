@@ -1,0 +1,82 @@
+I'll review N2b read-only against the director rulings and the N2 sources, starting with the input tree and the new submit path.
+
+The template and generator are in. Next I’ll compare the generated scripts to N2 and read the diag listing the pins come from.
+
+READY. One submit of `fdbias_n2b` is safe on the tree the diag just listed: the new write stays inside `$NS/products/.upsfiles/` and `$NS/run-n2b/`, the resolver refuses unless the v17_01 instance is listed with no `ERROR`, and 7 + 1800 = 1807 ≤ 2160. The dbconfig copy is the right fix for N2's failure. Dependencies of `setup` are an accepted residual, not a second gate.
+
+## A. The new write
+
+On the path the script actually takes, the only creations are `$NS/products/.upsfiles/` (one directory), `$NS/products/.upsfiles/dbconfig` (one new file, mode 444), `$NS/run-n2b/`, and `$NS/run-n2b/n2b-job.sh`. `sbatch -o/-e` point at `$RUN/slurm-%j.out`. There is no `rm`, no truncate of an existing file, and no `chmod` of anything that was already there.
+
+Read-only gates that finish before `mkdir` of `.upsfiles`: embedded job pin (`submit-remote-n2b.sh:264`), `$NS/products` exists (`:265`), `$RUN` absent (`:266`), `squeue` (`:267-269`), `sacct` shape and the cap (`:270-279`), and the CVMFS dbconfig sha (`:282-284`). S4, U6, and U15 lock that order. The copy then happens (`:292-294`), and only after that come the dest sha, `[ ! -w ]`, the ups binary check (`:302`), and the resolver (`:303-312`). A `RESOLVER-REFUSED` leaves the copy in place and does not call `sbatch` (exit 7). That order is the declared one.
+
+Symlinks the script refuses: `.upsfiles` itself (`:286`, U11) and a symlink `dbconfig` (`:289`, U12). `set -C` plus `O_EXCL` refuses an existing final name, including an existing symlink at `$U/dbconfig`. `ls -A` is fail-closed: command substitution keeps a second name, `LC_ALL=C` is set, and `[ "$have" = dbconfig ]` accepts only that one entry. A warning on stderr, or a quoted name, refuses.
+
+1. MINOR. `submit-remote-n2b.sh:265` (`-d` only). `$NS` and `$NS/products` are not required to be plain directories. A symlink there is followed, and both the dbconfig and `run-n2b` land in the target. The diag listing (`out-n2diag-20261201/listing.out:5-7`) shows a real directory (`drwxrwx---`), so this submit does not hit it.
+2. MINOR. `submit-remote-n2b.sh:292-294`. Between `mkdir` and the redirect, a replaced `.upsfiles` symlink is followed. `chmod 444` follows a symlink swapped in for `dbconfig`. noclobber does not cover a directory symlink. The products directory is group-writable (`listing.out:6`). This is a local race on the owner's scratch.
+3. MINOR. `submit-remote-n2b.sh:292-293`. `mkdir` then a failed `cat` leaves an empty `.upsfiles` or a short file. The next run takes the existing branch, refuses, and will not replace it. Cleanup is manual. Nothing outside `.upsfiles` is written.
+
+## B. Resolver gate
+
+`WANT` is `"nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof"` (`:35`). `awk` `index($0, w) == 1` (`:307`) is a prefix match: column 1, the four quoted fields, the closing quote after `e10:prof` included. A longer version (`v17_011`) or a longer qualifier (`e10:prof:…`, `e10:proffoo`) does not match. A leading space does not match. The diag's real success lines (`listing.out:176`) are that prefix plus ` "" ` and a trailing space:
+
+`"nuwro" "v21_09_1" "Linux64bit+3.10-2.17" "e20:prof" "" \n`
+
+So the fifth field is correctly left out of `WANT`. Any other suffix, including a CR, still counts as a hit.
+
+`grep -c 'ERROR'` (`:308`) is fail-closed. It counts lines, so one `ERROR` line refuses even when the instance line is present (U2). A count of 0 makes `grep` exit 1. The script is `set -u` only (`:24`), so that status is ignored and `err` is `0`. The `if` (`:309`) then uses `hit` and `err` only. `urc` is printed and never tested (U5 submits on rc 1; the `rctrust` mutant, which switches the condition to `urc`, is killed by U1). The pattern is the substring `ERROR`, which is stricter than a line that must be `ERROR:`.
+
+`UPSBIN` (`:34`) is `/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups`. That is the binary the diag selected (`listing.out:148`), the last match of its 3.10-then-2.6 loop. `UPS_DIR` is `dirname` twice, same as `n2diag-remote.sh:54`. The invocation is `list -aK+ nuwro -z $NS/products` with `PRODUCTS` set to that same directory.
+
+The gate can pass and the job's `setup` can still fail. The job (`n2b-job.sh:79-81`) sources `$UPS/setup` and then runs `setup -H Linux64bit+2.6-2.12 nuwro v17_01 -q e10:prof` with `PRODUCTS=$NS/products:$L`. That is a different entry point from the pinned `ups` binary. `-H` and the qualifier match the chain file. A miss becomes `OTHER-FAIL` inside the job, which is the declared outcome. This is an accepted residual of the list-only gate, not a defect in the gate.
+
+## C. Will the dbconfig fix N2?
+
+Yes for the failure N2 and the diag actually showed. The chain file (`listing.out:21-36`) has `PROD_DIR = nuwro/v17_01` (relative), flavor `Linux64bit+2.6-2.12`, qualifiers `"e10:prof"`. The table at `$NS/products/nuwro/v17_01/ups/nuwro.table` has `Flavor = ANY` and `Qualifiers = "e10:prof"` (`:48-49`). CVMFS's dbconfig (`:140-145`), sha `accaf71b…` (the director's pin), is five lines: `VERSION_SUBDIR = 1`, `PROD_DIR_PREFIX = ${UPS_THIS_DB}`. That is what makes `v17_01.version/` the chain directory and expands `PROD_DIR` to `$NS/products/nuwro/v17_01`, where the table already is. The bytes are copied, not expanded. The PG precedent is this same file (README-pg.md:32-33, `pg_replay.sh` dbconfig sha check).
+
+`ups list` without that file reported no instance match and rc 0 (`listing.out:160-164`). `setup` reported "has no v17_01 version" (`out-n2-fetch-20261201/listing.out:23`). Those are the two faces of a database with no dbconfig. With this file, the instance line should appear and the corruption `ERROR` should go away.
+
+`setup` then runs the table's `setupRequired` lines (`listing.out:55-57`): `root v6_06_08 -q +nu:+e10:+prof`, `pythia v6_4_28e -q +gcc493a:+prof`, `gcc v4_9_3a`, all under `-H Linux64bit+2.6-2.12`. They are not in the private database (the listing shows only `nuwro`). They have to come from CVMFS. The diag's `$P:$L` probe still listed CVMFS products after a private-database error (`:165-172`), so a miss in the private database does not stop the search. Nothing in the committed outputs shows those three products present. If one is absent, the job's `setup` fails `OTHER-FAIL` after the gate has passed. That is the same accepted residual: the pre-sbatch gate is the listing line, and the job keeps the documented `setup` route. N2's failed setup cost 7 node-seconds (`listing.out` of the fetch: ElapsedRaw 7, NNodes 1).
+
+The flavor directory `Linux64bit+2.6-2.12-e10-prof/bin/nuwro` was not listed. The job checks for the binary and exits `OTHER-FAIL` if it is absent (`n2b-job.sh:86`).
+
+## D. `make_n2b.py`
+
+A replacement cannot silently land in the wrong place. `rep` asserts an exact count, then `str.replace`. Every `fdbias_n2` / `n2-job.sh` / `submit-remote.sh` old string includes the character that follows `n2` (`"`, `|`, space, or newline), so it is not a prefix of the `n2b` text it just wrote. `__JOB_PIN__` and `__DBC_PIN__` are filled before `__JOB__` is inserted. The generator asserts the job contains no NUL and no `N2_JOB_EOF`.
+
+Diffs against the N2 sources are only the intended edits:
+
+- `n2b-job.sh`: `#SBATCH -J fdbias_n2b`, the two-line header, `RUN=$NS/run-n2b`. Pins unchanged. The words `run/` at `n2b-job.sh:48-49` are the refusal message; the path is `$RUN`.
+- `fetch-remote-n2b.sh`: header, `RUN`, `--name`, the `|fdbias_n2b|` count, the awk `$2` test, the echo labels, and `n2b-job.sh`. No leftover `fdbias_n2`.
+- `connect-n2b-submit.sh` / `connect-n2b-fetch.sh`: names, `N2B-*-EXIT`, and BOUND. Submit's BOUND `e77329e1…` is the sha of `submit-remote-n2b.sh`. Fetch's BOUND `2417a375…` is the sha of `fetch-remote-n2b.sh`. The submit comment is the one extra sentence about the dbconfig write.
+
+The heredoc body plus the newline before `N2_JOB_EOF` is byte-identical to `n2b-job.sh`. That sha is `JOB_PIN` `5223c15a…`. `DBC_PIN` is the single sha on the diag's CVMFS dbconfig line. No `__JOB__` / `__DBC_PIN__` / `__JOB_PIN__` remains.
+
+## E. Harness and mutants
+
+The fixtures are derived from the committed listings. `dbconfig.real` is the awk slice between the diag's sha line and its end line. D1 hashes it to `DBC_PIN`. `ups-err.txt` is the private-database block up to `rc `. `setup-err.txt` is the `ups.err` body from the N2 fetch. The pass line is the CVMFS `"e20:prof"` line (block 3 only; the header match is exact, so the `$P:$L` block is not used) with three `sed` substitutions. The trailing ` "" ` and its trailing space come from the file (`listing.out:176`). D4 locks that result. The stub cats those files and exits 0 in every mode, including `ERRFORCE`.
+
+Cases I checked fail for the reason they name. U1 is rc 0 plus the real `ERROR` text and exit 7. U2 is one hit plus `ERROR`. U5 submits on rc 1. U6 writes nothing when the CVMFS sha mismatches. U9 leaves the foreign bytes untouched. U12 stops on the symlink before the writable check. J23 cats N2's derived `ups.err` when `.upsfiles/dbconfig` is absent. G1 regenerates all five files and `cmp`s them.
+
+Mutants are killed by the case the regex names: `dbcsrc` by U6, `dbccopy` by U9, `dbcexact` by U8, `dbcplain` by U11, `dbcreg` by U12, `dbcro` by U10, `dbcchmod` by S5 (the file stays writable, so the create path stops), `resolvhit` by U4, `resolverr` by U2, `rctrust` by U1, `refusedexit` by U1's exit-7 check, `capall` by U15, `runsub` by S2, `jobname` by S5, `runjob` by J1, `fetchname` by F5. Collateral failures are reported and do not count. U12's symlink target is a mode-644 file, so dropping only `! -L` also trips `[ ! -w ]`. The expected message still fails, so the mutant cannot survive.
+
+4. MINOR. `harness-n2b.sh:219`. U1 checks one `ERROR` line and the `0 line(s)` prefix. It does not diff the printed listing against `ups-err.txt`. The stub prints the derived block, so the gap is the assertion, not a retyped fixture.
+5. MINOR. No mutant locks `index($0, w) == 1` (`submit-remote-n2b.sh:307`), `set -C` (`:293`), or the mode value 444 as opposed to "not writable" (`:300`, S5). `chmod 400` would survive. No case uses a symlink `$NS/products`. Fetch's `RUN=` and `--name` replacements have no mutant of their own. F5 on the generated script does exercise them.
+
+The recorded receipts (`harness-n2b.txt` ends `cases 270 fails 0`; `mutants-n2b.txt` ends `MUTANTS not killed by their target: 0`) match this reading. I did not re-execute them.
+
+## F. One submit
+
+Safe. The cap sums every ended `fdbias_` job since 2026-11-30 (`ElapsedRaw * NNodes`) and adds 1800. The only recorded job is `fdbias_n2` `FAILED`, ElapsedRaw 7, NNodes 1. 7 + 1800 = 1807 ≤ 2160. U14 is that row and submits. U15 at 361 stops and writes nothing. Any other `fdbias_` charge is included live and refuses rather than going over. `squeue` blocks any pending or running `fdbias_` name. `run-n2b` is single-use and is created before `sbatch`, so a retry after a successful `sbatch` stops. The job's own `timeout` is 1440 s, under the 1800 s reservation. Margin to 2160 is 353 s.
+
+`RESOLVER-REFUSED` prints the listing and exits 7. `connect-n2b-submit.sh` propagates that status (`:31`). `SUBMITTED` is printed only after `sbatch` returns 0 (`submit-remote-n2b.sh:320-323`). A dependency miss after a passed gate is `OTHER-FAIL` in the job, not a false `PASS` at submit time.
+
+## Defects
+
+1. MINOR. `submit-remote-n2b.sh:265`. A symlink `$NS` or `$NS/products` is followed, so the new directory and `run-n2b` are created in the target. The diag shows a real directory.
+2. MINOR. `submit-remote-n2b.sh:292-294`. A directory symlink swapped in after `mkdir` is followed by the noclobber create, and `chmod` follows a swapped-in file symlink.
+3. MINOR. `submit-remote-n2b.sh:292-293`. A failed copy leaves `.upsfiles` behind and every retry refuses, because the script will not delete or overwrite.
+4. MINOR. `harness-n2b.sh:219`. "Printed verbatim" checks one `ERROR` line, not the whole derived block.
+5. MINOR. `submit-remote-n2b.sh:293`, `:300`, `:307`. No mutant for noclobber, for mode 444 versus any non-writable mode, or for the awk prefix anchor.
+
+READY

@@ -1,0 +1,6 @@
+grok grok 1.0.92 (b06756fd6256) [stable]
+flags: --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents --disallowed-tools Write,search_replace,image_gen,image_edit,image_to_video,reference_to_video,scheduler_create -p <prompt.txt>, stdin </dev/null
+cwd: a fresh directory holding only copies: git archive of n2/ at commit 729445daf8d0c9c2dbe7c678b8ae6f6a026b2259, reference/{README-pg.md, pg_replay.sh lines 1-60 and 200-240} at that commit, director-rulings.txt (the rulings quoted)
+rc 0; stderr lines: 0; 'sandbox could not be applied' present: 0
+verdict: READY (0 BLOCKER, 0 MAJOR, 5 MINOR)
+after the read: MINOR 1 fixed (refuse a symlinked $NS or $NS/products; case U16, mutant prodplain); MINOR 4 fixed (U1 compares the whole printed listing with the derived block); MINOR 5 fixed in part (mode exactly 444 checked in S5, mutant mode400; anchor case U17, mutant anchor; noclobber has no case: only a race reaches it); MINORs 2 and 3 accepted as residuals and written in the template's header
