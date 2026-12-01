@@ -41,7 +41,7 @@ import make_config as mc            # noqa: E402
 
 INJECT = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; p = %r; "
           "exec(compile(open(p).read(), p, 'exec'), ns); "
-          "ns['NS_PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remote'] + sys.argv[2:]))" % str(REMOTE))
+          "ns['NS_PREFIX'] = sys.argv[1]; ns['ROOTS'] = (os.path.dirname(sys.argv[1]),); sys.exit(ns['main'](['remote'] + sys.argv[2:]))" % str(REMOTE))
 
 
 def sha(b):
@@ -135,7 +135,9 @@ class Remote(unittest.TestCase):
         then ..) must refuse before makedirs, so nothing is created outside NS and nothing is copied."""
         a = self.mk("a", b"v")
         pre = str(self.root) + "/ibucov-f-"
-        for dst in (f"{self.ns}/../esc/../ibucov-f-x/g", f"{self.ns}/sub/../g", f"{self.ns}/./g", f"{self.ns}//g"):
+        (self.root / "ibucov-f-xy").mkdir()                 # a sibling namespace whose name extends NS's
+        for dst in (f"{self.ns}/../esc/../ibucov-f-x/g", f"{self.ns}/sub/../g", f"{self.ns}/./g", f"{self.ns}//g",
+                    f"{self.ns}y/g"):
             with self.subTest(dst=dst):
                 r = remote(pre, "stage", str(self.ns), str(a), dst, sha(b"v"))
                 self.assertEqual(r.returncode, 9, r.stderr)
@@ -143,6 +145,7 @@ class Remote(unittest.TestCase):
                 self.assertFalse((self.root / "esc").exists())
                 self.assertFalse((self.ns / "sub").exists())
                 self.assertFalse((self.ns / "g").exists())
+                self.assertFalse((self.root / "ibucov-f-xy" / "g").exists())
 
     def test_stage_dst_through_a_symlinked_dir_refuses(self):
         a = self.mk("a", b"v")
@@ -162,7 +165,7 @@ class Remote(unittest.TestCase):
                  "    fd = ro(path, fl, *a); live.add(fd); return fd\n"
                  "def cl(fd):\n"
                  "    live.discard(fd); return rc(fd)\n"
-                 "os.open = op; os.close = cl; ns['NS_PREFIX'] = sys.argv[1]\n"
+                 "os.open = op; os.close = cl; ns['NS_PREFIX'] = sys.argv[1]; ns['ROOTS'] = (os.path.dirname(sys.argv[1]),)\n"
                  "r = ns['main'](['remote'] + sys.argv[2:]); print('LIVE', len(live)); sys.exit(r)" % str(REMOTE))
         r = subprocess.run([sys.executable, "-I", "-B", "-c", track, str(self.root) + "/ibucov-f-", "stage", str(self.ns),
                             str(a), str(self.ns / "i"), sha(b"v")], capture_output=True)
@@ -170,6 +173,66 @@ class Remote(unittest.TestCase):
         self.assertIn(b"PermissionError", r.stderr)
         self.assertIn(b"LIVE 0", r.stdout)
         self.assertFalse((self.ns / "i").exists())
+
+    def test_production_roots_and_prefix(self):
+        """The bound constants: a namespace is spelled under /pscratch and may resolve under /pscratch (login) or
+        /global/pscratch (dtn01)."""
+        ns = {"__name__": "remote"}
+        exec(compile(REMOTE.read_text(), str(REMOTE), "exec"), ns)
+        self.assertEqual(ns["ROOTS"], ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb"))
+        self.assertEqual(ns["STEM"], "ibucov-f-")
+        self.assertEqual(ns["NS_PREFIX"], "/pscratch/sd/j/josephrb/ibucov-f-")
+
+    def alt_root(self):
+        """A DTN-like layout: the spelling root `ps` is a symlink to the canonical second root `global/ps`."""
+        real = self.root / "global" / "ps"
+        (real / "ibucov-f-x").mkdir(parents=True)
+        os.symlink(real, self.root / "ps")
+        return self.root / "ps", real
+
+    def run_roots(self, spell, roots, *args):
+        inj = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; p = %r; "
+               "exec(compile(open(p).read(), p, 'exec'), ns); ns['NS_PREFIX'] = sys.argv[1]; "
+               "ns['ROOTS'] = tuple(sys.argv[2].split(':')); sys.exit(ns['main'](['remote'] + sys.argv[3:]))" % str(REMOTE))
+        return subprocess.run([sys.executable, "-I", "-B", "-c", inj, f"{spell}/ibucov-f-", ":".join(map(str, roots)),
+                               *args], capture_output=True)
+
+    def test_stage_and_fetch_under_the_second_canonical_root(self):
+        spell, real = self.alt_root()
+        ns = spell / "ibucov-f-x"
+        a = self.mk("a", b"dtn")
+        r = self.run_roots(spell, (spell, real), "stage", str(ns), str(a), str(ns / "stage" / "laterals" / "a"), sha(b"dtn"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((real / "ibucov-f-x" / "stage" / "laterals" / "a").read_bytes(), b"dtn")
+        self.assertIn(f"STAGED\t{a}\t{ns}/stage/laterals/a\t".encode(), r.stdout)    # the spelling given is kept
+        r = self.run_roots(spell, (spell, real), "stage", str(ns), str(a), f"{ns}/../esc/../ibucov-f-x/g", sha(b"dtn"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertFalse((real / "esc").exists())
+        self.mk("o", b"out", real / "ibucov-f-x" / "out")
+        r = self.run_roots(spell, (spell, real), "fetch", str(ns), "out", "o")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_first_root_alone_refuses_a_namespace_resolving_under_the_second(self):
+        spell, real = self.alt_root()
+        a = self.mk("a", b"dtn")
+        ns = spell / "ibucov-f-x"
+        r = self.run_roots(spell, (spell,), "stage", str(ns), str(a), str(ns / "b"), sha(b"dtn"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"is not a real [a-z0-9-]+ directory directly under", r.stderr)
+        self.assertFalse((real / "ibucov-f-x" / "b").exists())
+
+    def test_a_namespace_resolving_outside_every_root_refuses(self):
+        spell, real = self.alt_root()
+        other = self.root / "other"
+        (other / "ibucov-f-x").mkdir(parents=True)
+        os.symlink(other, self.root / "ps2")
+        a = self.mk("a", b"dtn")
+        ns = self.root / "ps2" / "ibucov-f-x"
+        r = self.run_roots(self.root / "ps2", (self.root / "ps2", real), "stage", str(ns), str(a), str(ns / "b"), sha(b"dtn"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertFalse((other / "ibucov-f-x" / "b").exists())
+        r = self.run_roots(self.root / "ps2", (self.root / "ps2", real), "fetch", str(ns), "out", "a")
+        self.assertEqual(r.returncode, 9, r.stderr)
 
     def test_stage_namespace_must_be_one_plain_directory(self):
         a = self.mk("a", b"v")
@@ -205,7 +268,7 @@ class Remote(unittest.TestCase):
                    "exec(compile(open(p).read(), p, 'exec'), ns)\n"
                    "def ch(*a, **k):\n"
                    "    raise PermissionError('chmod refused')\n"
-                   "os.fchmod = ch; ns['NS_PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
+                   "os.fchmod = ch; ns['NS_PREFIX'] = sys.argv[1]; ns['ROOTS'] = (os.path.dirname(sys.argv[1]),); sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
                    % str(REMOTE))
         r = subprocess.run([sys.executable, "-I", "-B", "-c", nochmod, str(self.root) + "/ibucov-f-", "stage", str(self.ns),
                             str(a), str(self.ns / "f"), sha(b"w")], capture_output=True)
@@ -269,7 +332,7 @@ class Remote(unittest.TestCase):
                 "        hit.append(1); st = os.lstat(%r)\n"
                 "        open(%r, 'ab').write(b'more'); os.utime(%r, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))\n"
                 "    return b\n"
-                "os.read = rd; ns['NS_PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
+                "os.read = rd; ns['NS_PREFIX'] = sys.argv[1]; ns['ROOTS'] = (os.path.dirname(sys.argv[1]),); sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
                 % (str(REMOTE), str(a), str(a), str(a)))
         r = subprocess.run([sys.executable, "-I", "-B", "-c", grow, str(self.root) + "/ibucov-f-", "fetch", str(self.ns),
                             "out", "a"], capture_output=True)

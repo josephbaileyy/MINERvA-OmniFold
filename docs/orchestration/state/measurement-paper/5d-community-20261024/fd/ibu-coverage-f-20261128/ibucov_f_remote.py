@@ -13,7 +13,8 @@ under the campaign namespace given to it.
                                        NAME, each read O_RDONLY|O_NOATIME|O_NOFOLLOW with its atime, inode, size and
                                        mtime checked unchanged, plus MANIFEST.tsv (name, size, sha256)
 
-NAMESPACE is one directory directly under the prefix, named [a-z0-9-]+, and must equal its own realpath.
+NAMESPACE is one directory directly under the prefix, named [a-z0-9-]+, whose realpath is that name under one of the
+canonical ROOTS: a login node resolves /pscratch to itself, dtn01 resolves it to /global/pscratch.
 
 Exit 0 on success; 9 on any refusal (the reason on stderr; nothing partial is left behind by `stage`).
 """
@@ -25,7 +26,9 @@ import sys
 import tarfile
 
 CHUNK = 1 << 22
-NS_PREFIX = "/pscratch/sd/j/josephrb/ibucov-f-"
+STEM = "ibucov-f-"
+ROOTS = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")   # where a namespace may resolve
+NS_PREFIX = ROOTS[0] + "/" + STEM                                      # the spelling the drivers pass
 
 
 def refuse(msg: str) -> int:
@@ -53,15 +56,18 @@ def do_stat(paths) -> int:
 
 
 def ns_ok(ns: str) -> bool:
-    """One directory directly under the prefix, named [a-z0-9-]+, equal to its own realpath."""
+    """One directory directly under the prefix, named [a-z0-9-]+, whose realpath is STEM + name under a canonical root."""
     name = ns[len(NS_PREFIX):] if ns.startswith(NS_PREFIX) else ""
-    return bool(name) and all(c in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in name) and os.path.realpath(ns) == ns
+    if not name or not all(c in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in name):
+        return False
+    return os.path.realpath(ns) in [r + "/" + STEM + name for r in ROOTS]
 
 
 def dst_ok(dst: str, ns: str) -> bool:
-    """DST lies strictly under NS and equals its own realpath, so it has no "." or ".." component, no empty component
-    and no symlinked parent; every later use of DST (makedirs, the exclusive open, an unlink) names the path checked."""
-    return dst.startswith(ns + os.sep) and os.path.realpath(dst) == dst
+    """DST lies strictly under NS (already ns_ok) and its realpath is NS's realpath followed by DST's own tail, so the
+    tail has no "." or ".." component, no empty component and no symlinked parent; every later use of DST (makedirs,
+    the exclusive open, an unlink) names the path checked."""
+    return dst.startswith(ns + os.sep) and os.path.realpath(dst) == os.path.realpath(ns) + dst[len(ns):]
 
 
 def stage_one(fl: int, src: str, dst: str, want: str) -> int:
@@ -133,7 +139,7 @@ def do_fetch(ns: str, sub: str, names) -> int:
     if not out_ok(sub):
         return refuse(f"fetch: {sub!r} is not out or out-<[a-z0-9]+>")
     d = os.path.join(ns, sub)
-    if os.path.realpath(d) != d:
+    if os.path.realpath(d) != os.path.realpath(ns) + os.sep + sub:
         return refuse(f"{d} is not a real path")
     rows, blobs = [], []
     for n in names:
