@@ -1,0 +1,137 @@
+utc 2026-12-01T14:25:32Z
+node login10
+== 1 liblzma.so.0* and libpcre.so.0*
+-- /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64
+--- lrwxrwxrwx 1 cvmfs trusted 16 Sep  1  2020 /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0 -> libpcre.so.0.0.1
+    readlink -f /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1
+    sha256 0cb6c08afd6bfe03747eb4c42aae6c1e043fe2c11f686a287ce859d4db8ddba9
+    file -L /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=69de9ffda25823a1d4454d8f6947bc721e0ea39d, stripped
+     0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+    readelf rc 0
+--- -rwxr-xr-x 1 cvmfs trusted 183080 Jul 22  2015 /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1
+    readlink -f /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1
+    sha256 0cb6c08afd6bfe03747eb4c42aae6c1e043fe2c11f686a287ce859d4db8ddba9
+    file -L /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=69de9ffda25823a1d4454d8f6947bc721e0ea39d, stripped
+     0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+    readelf rc 0
+matches 2
+-- /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64
+--- lrwxrwxrwx 1 cvmfs trusted 16 Sep  1  2020 /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0 -> liblzma.so.0.0.0
+    readlink -f /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0.0.0
+    sha256 5add1705a6dee3968794d80ca821849176480b38823f5f58eacf74dce1187151
+    file -L /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=d2dcd20ed6b944a7846f97d3b77326a2265aa5a9, stripped
+     0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+     0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+    readelf rc 0
+--- -rwxr-xr-x 1 cvmfs trusted 134920 Jun 19  2014 /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0.0.0
+    readlink -f /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0.0.0
+    sha256 5add1705a6dee3968794d80ca821849176480b38823f5f58eacf74dce1187151
+    file -L /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0.0.0: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=d2dcd20ed6b944a7846f97d3b77326a2265aa5a9, stripped
+     0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+     0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+    readelf rc 0
+matches 2
+-- /lib64
+matches 0
+-- /usr/lib64
+matches 0
+== 2 libCore.so, both builds
+-- /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+2.6-2.12-e10-nu-prof/lib/libCore.so sha256 7ac3b338f9b6131879a1cf0063099550b39dc75e5beb813624d27c1a2af2c633
+ 0x0000000000000001 (NEEDED)             Shared library: [libpcre.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblzma.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libz.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+readelf rc 0
+-- /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so sha256 02695794b25bc6ee51397b748de8f26fed4e8d5aa360fccb01b02fafd6dfa6d3
+ 0x0000000000000001 (NEEDED)             Shared library: [libpcre.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblzma.so.5]
+ 0x0000000000000001 (NEEDED)             Shared library: [libz.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+readelf rc 0
+== 3 the shim /global/homes/j/josephrb/.genie_compatlibs
+total 79
+drwxrwx---  2 josephrb josephrb  4096 Sep 27 01:51 .
+drwx------ 53 josephrb josephrb 32768 Nov 13 01:33 ..
+lrwxrwxrwx  1 josephrb josephrb    96 Sep 27 01:51 libcrypto.so.10 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libcrypto.so.10
+lrwxrwxrwx  1 josephrb josephrb    89 Sep 27 01:51 libpcre.so.0 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0
+lrwxrwxrwx  1 josephrb josephrb    93 Sep 27 01:51 libpcre.so.0.0.1 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1
+lrwxrwxrwx  1 josephrb josephrb    98 Sep 27 01:51 libpcreposix.so.0 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libpcreposix.so.0
+lrwxrwxrwx  1 josephrb josephrb   102 Sep 27 01:51 libpcreposix.so.0.0.0 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libpcreposix.so.0.0.0
+lrwxrwxrwx  1 josephrb josephrb    93 Sep 27 01:51 libssl.so.10 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libssl.so.10
+lrwxrwxrwx  1 josephrb josephrb    65 May 30  2026 libxxhash.so.0 -> /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libxxhash.so.0
+  libcrypto.so.10 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libcrypto.so.10
+  libpcre.so.0 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0
+  libpcre.so.0.0.1 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1
+  libpcreposix.so.0 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libpcreposix.so.0
+  libpcreposix.so.0.0.0 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libpcreposix.so.0.0.0
+  libssl.so.10 -> /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/libssl.so.10
+  libxxhash.so.0 -> /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libxxhash.so.0
+== 4 N2b's closure names present in the container's lib dirs
+ld-linux-x86-64.so.2 lib64=yes usr/lib64=no
+libCore.so lib64=no usr/lib64=no
+libEG.so lib64=no usr/lib64=no
+libEGPythia6.so lib64=no usr/lib64=no
+libGeom.so lib64=no usr/lib64=no
+libGpad.so lib64=no usr/lib64=no
+libGraf.so lib64=no usr/lib64=no
+libGraf3d.so lib64=no usr/lib64=no
+libHist.so lib64=no usr/lib64=no
+libMathCore.so lib64=no usr/lib64=no
+libMatrix.so lib64=no usr/lib64=no
+libMinuit.so lib64=no usr/lib64=no
+libMultiProc.so lib64=no usr/lib64=no
+libNet.so lib64=no usr/lib64=no
+libPhysics.so lib64=no usr/lib64=no
+libPostscript.so lib64=no usr/lib64=no
+libPythia6.so lib64=no usr/lib64=no
+libRIO.so lib64=no usr/lib64=no
+libRint.so lib64=no usr/lib64=no
+libThread.so lib64=no usr/lib64=no
+libTree.so lib64=no usr/lib64=no
+libTreePlayer.so lib64=no usr/lib64=no
+libVMC.so lib64=no usr/lib64=no
+libbrotlicommon.so.1 lib64=no usr/lib64=no
+libbrotlidec.so.1 lib64=no usr/lib64=no
+libbz2.so.1 lib64=yes usr/lib64=no
+libc.so.6 lib64=yes usr/lib64=no
+libcom_err.so.2 lib64=yes usr/lib64=no
+libcrypt.so.1 lib64=yes usr/lib64=no
+libcrypto.so.10 lib64=no usr/lib64=yes
+libcrypto.so.3 lib64=no usr/lib64=no
+libdl.so.2 lib64=yes usr/lib64=no
+libfreetype.so.6 lib64=no usr/lib64=yes
+libgcc_s.so.1 lib64=yes usr/lib64=no
+libgfortran.so.3 lib64=no usr/lib64=yes
+libgssapi_krb5.so.2 lib64=yes usr/lib64=no
+libjitterentropy.so.3 lib64=no usr/lib64=no
+libk5crypto.so.3 lib64=yes usr/lib64=no
+libkeyutils.so.1 lib64=yes usr/lib64=no
+libkrb5.so.3 lib64=yes usr/lib64=no
+libkrb5support.so.0 lib64=yes usr/lib64=no
+liblzma.so.0 lib64=no usr/lib64=yes
+libm.so.6 lib64=yes usr/lib64=no
+libpcre.so.0 lib64=yes usr/lib64=no
+libpcre2-8.so.0 lib64=no usr/lib64=no
+libpng16.so.16 lib64=no usr/lib64=no
+libpthread.so.0 lib64=yes usr/lib64=no
+libquadmath.so.0 lib64=no usr/lib64=no
+libresolv.so.2 lib64=yes usr/lib64=no
+librt.so.1 lib64=yes usr/lib64=no
+libselinux.so.1 lib64=yes usr/lib64=no
+libssl.so.10 lib64=no usr/lib64=yes
+libstdc++.so.6 lib64=no usr/lib64=yes
+libz.so.1 lib64=yes usr/lib64=no
+names 54
+utc-end 2026-12-01T14:25:33Z
