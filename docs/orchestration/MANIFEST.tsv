@@ -10058,6 +10058,14 @@ docs/orchestration/state/ki98-wbias-test/receipts/unf/logs/ki98_ctl_a_s204000.en
 docs/orchestration/state/ki98-wbias-test/tools/ki98_read.py	tracked	MACHINE	state-artifact	ki98-wbias-test		generated		exact-path-only	yes
 docs/orchestration/state/ki98-wbias-test/tools/mk_bkg_scaled.py	tracked	MACHINE	state-artifact	ki98-wbias-test		generated		exact-path-only	yes
 docs/orchestration/state/ki98-wbias-test/tools/tasks.tsv	tracked	MACHINE	state-artifact	ki98-wbias-test		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/README.md	tracked	LIVE	state-artifact	lane-a4-20261201		open		route-only	no
+docs/orchestration/state/lane-a4-20261201/nersc/checkouts.txt	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/harness-mutants.txt	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/harness-readonly-loop.sh	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/harness-readonly-loop.txt	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/nersc-copy.sh	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/nersc-remote.sh	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
+docs/orchestration/state/lane-a4-20261201/nersc/protected-paths.txt	tracked	MACHINE	state-artifact	lane-a4-20261201		generated		exact-path-only	yes
 docs/orchestration/state/laned-cstat-crosscheck/LANED_CSTAT_CROSSCHECK.npz	tracked	MACHINE	state-artifact	laned-cstat-crosscheck		generated		exact-path-only	yes
 docs/orchestration/state/live-state-last-known.json	tracked	LIVE	state-artifact			open		route-only	no
 docs/orchestration/state/live-state.json	tracked	LIVE	state-artifact			open		route-only	no
