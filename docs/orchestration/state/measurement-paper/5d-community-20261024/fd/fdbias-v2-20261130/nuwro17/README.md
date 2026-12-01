@@ -92,3 +92,48 @@ chain. Anything else is FAIL, with the list.
 
 The fake binary, which writes a marker if executed, was never executed, and the script wrote no files into the test
 trees.
+
+## N1c: N1b with the build's compat shim (the director's GO and conditions of 2026-12-01; NOT RUN)
+
+N1b failed on two names only, `libssl.so.10` and `libcrypto.so.10`. These are two of the four libraries the build's own
+setup links from the MINERvA SL6 container into `$HOME/.genie_compatlibs` (`3d-unfolding/genie/README.md:20-22`,
+`setup_genie.sh:49-57`; NuWro 21.09 ran with it, `README.md:116-120`). cov2d confirmed on 2026-12-01 that reading that
+one directory overlaps nothing it protects.
+
+| file | what it does |
+|---|---|
+| `n1c-remote.sh` | N1b's script, read-only (no download, no write, nothing executed, no ldd), with the changes below |
+| `connect-n1c.sh` | `connect-n1b.sh` with only its target, BOUND and labels changed |
+| `harness-n1c.sh` | the local harness (`receipts/harness-n1c.txt`) |
+
+**Changes from N1b** (the director's conditions):
+1. **The shim directory comes first in the chain,** where the build puts it: `setup_nuwro.sh:38` and `setup_genie.sh:64`
+   do `export LD_LIBRARY_PATH="${GENIE_COMPAT}:${LD_LIBRARY_PATH}"`, ahead of the UPS products.
+2. **A whitelist:** only the README's four libraries may resolve from the shim, as the file names `setup_genie.sh:51-53`
+   links: `libpcreposix.so.0[.0.0.0]`, `libpcre.so.0[.0.0.1]`, `libssl.so.10`, `libcrypto.so.10`. Any other name that
+   resolves there is OUT-OF-POLICY, a FAIL. `setup_nuwro.sh:33-34` also links `libxxhash.so.0` into that directory;
+   it is not on the README's list, so it would be OUT-OF-POLICY if the closure needed it from there.
+3. **Parents:** every closure name prints the library that NEEDs it.
+4. **For each shim hit:** its symlink target (one readlink), `file -L`, sha256 and readelf NEEDED, which joins the
+   transitive closure.
+5. **After the run, locally,** from committed outputs:
+   - the shim shas are compared with the build's record, `3d-unfolding/genie/pg_pins.json`
+     (`compat_libs.libs.libssl.so.10.sha256`, `…libcrypto.so.10.sha256`);
+   - the rest of the closure is diffed against N1b's resolutions.
+
+**Harness** (nothing contacted):
+
+| case | result |
+|---|---|
+| C1–C3 connect: wrong GO; output exists; a changed remote copy against BOUND | REFUSED rc 3; ssh not called |
+| C4 connect, good | stdin byte-equal to `n1c-remote.sh` |
+| T1 shim present | libssl and libcrypto FOUND via the shim, with parent libCore and their sha and NEEDED printed; **VERDICT PASS** |
+| T2 shim directory absent | both MISSING; **VERDICT FAIL** |
+| T3 `libxxhash.so.0` resolving from the shim | **OUT-OF-POLICY**; **VERDICT FAIL** |
+| T4 a shim library that NEEDs a missing library | MISSING one level down; **VERDICT FAIL** |
+| T5 a non-ELF shim target | NON-ELF; **VERDICT FAIL** |
+| T6 Darwin-first trap (from N1b) | MISSING; **VERDICT FAIL** |
+| T7 empty NEEDED | **VERDICT FAIL (empty)** |
+| T8 namespace absent | STOP rc 9 |
+
+The fake binary was never executed, and the script wrote no files.

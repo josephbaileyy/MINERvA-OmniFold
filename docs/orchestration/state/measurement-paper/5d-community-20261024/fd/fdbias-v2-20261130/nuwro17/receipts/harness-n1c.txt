@@ -1,0 +1,99 @@
+utc 2026-12-01T01:28:44Z n1c-remote c6ecbc7029a06fc39955b40cc240e4897aa535298ba581b6db2d4b9464f8b394 connect-n1c 9e37e982cce93a75c90c1379c357ff6604dd656613f4fae5c6751a886ace3c1e
+== C1 connect: wrong GO sha
+REFUSED: GO sha deadbeef != n1c-remote.sh c6ecbc7029a06fc39955b40cc240e4897aa535298ba581b6db2d4b9464f8b394
+rc=3 ssh=no
+== C2 connect: output exists
+REFUSED: H/c2 exists
+rc=3 ssh=no
+== C3 connect: changed remote copy, GO naming it
+REFUSED: BOUND c6ecbc7029a06fc39955b40cc240e4897aa535298ba581b6db2d4b9464f8b394 != n1c-remote.sh 4a908d7d7632f2d6cdb91e01980c3c5161ac4b88549218313fc84930d780c884
+rc=3 ssh=no
+== C4 connect: good
+N1C-EXIT ssh-rc=0 out=H/c4
+rc=0
+stdin == n1c-remote.sh
+== T1 shim present (libssl, libcrypto via the shim; parents printed): PASS expected
+rc=0
+FOUND libCore.so <- nuwro -> t1/cvmfs/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+FOUND libc.so.6 <- nuwro -> t1/lib64/libc.so.6
+FOUND libssl.so.10 <- libCore.so -> t1/home/.genie_compatlibs/libssl.so.10
+  SHIM libssl.so.10 readlink t1/container/usr/lib64/libssl.so.1.0.1e
+  SHIM libssl.so.10 file -L t1/home/.genie_compatlibs/libssl.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libssl.so.10 sha256 866285519e37c1966ab9f8711f567ea3a8bd257a7eb2d66f65c6b5ce907b8ac2
+  SHIM libssl.so.10 needed libcrypto.so.10 libc.so.6 
+FOUND libcrypto.so.10 <- libCore.so -> t1/home/.genie_compatlibs/libcrypto.so.10
+  SHIM libcrypto.so.10 readlink t1/container/usr/lib64/libcrypto.so.1.0.1e
+  SHIM libcrypto.so.10 file -L t1/home/.genie_compatlibs/libcrypto.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libcrypto.so.10 sha256 890ace5209865e25cad35bc9387e093feeb1fb28a9ec920ce0e12c85ebd9f701
+  SHIM libcrypto.so.10 needed 
+closure names 4
+VERDICT PASS (4 names, all ELF 64-bit x86-64 in the allowed chain; shim names within the README's four)
+== T2 shim directory absent: FAIL MISSING expected
+rc=0
+FOUND libCore.so <- nuwro -> t2/cvmfs/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+FOUND libc.so.6 <- nuwro -> t2/lib64/libc.so.6
+MISSING libssl.so.10 <- libCore.so
+MISSING libcrypto.so.10 <- libCore.so
+closure names 4
+VERDICT FAIL: libssl.so.10(MISSING) libcrypto.so.10(MISSING)
+== T3 a non-whitelisted name resolving from the shim (libxxhash.so.0): FAIL OUT-OF-POLICY expected
+rc=0
+FOUND libCore.so <- nuwro -> t3/cvmfs/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+FOUND libc.so.6 <- nuwro -> t3/lib64/libc.so.6
+FOUND libssl.so.10 <- libCore.so -> t3/home/.genie_compatlibs/libssl.so.10
+  SHIM libssl.so.10 readlink t3/container/usr/lib64/libssl.so.1.0.1e
+  SHIM libssl.so.10 file -L t3/home/.genie_compatlibs/libssl.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libssl.so.10 sha256 866285519e37c1966ab9f8711f567ea3a8bd257a7eb2d66f65c6b5ce907b8ac2
+  SHIM libssl.so.10 needed libcrypto.so.10 libc.so.6 
+FOUND libcrypto.so.10 <- libCore.so -> t3/home/.genie_compatlibs/libcrypto.so.10
+  SHIM libcrypto.so.10 readlink t3/container/usr/lib64/libcrypto.so.1.0.1e
+  SHIM libcrypto.so.10 file -L t3/home/.genie_compatlibs/libcrypto.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libcrypto.so.10 sha256 890ace5209865e25cad35bc9387e093feeb1fb28a9ec920ce0e12c85ebd9f701
+  SHIM libcrypto.so.10 needed 
+OUT-OF-POLICY libxxhash.so.0 <- libCore.so -> t3/home/.genie_compatlibs/libxxhash.so.0 (not one of the README's four shim libraries)
+closure names 5
+VERDICT FAIL: libxxhash.so.0(OUT-OF-POLICY)
+== T4 a shim library that NEEDs a missing library: FAIL expected
+rc=0
+FOUND libCore.so <- nuwro -> t4/cvmfs/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+FOUND libc.so.6 <- nuwro -> t4/lib64/libc.so.6
+FOUND libssl.so.10 <- libCore.so -> t4/home/.genie_compatlibs/libssl.so.10
+  SHIM libssl.so.10 readlink t4/container/usr/lib64/libssl.so.1.0.1e
+  SHIM libssl.so.10 file -L t4/home/.genie_compatlibs/libssl.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libssl.so.10 sha256 866285519e37c1966ab9f8711f567ea3a8bd257a7eb2d66f65c6b5ce907b8ac2
+  SHIM libssl.so.10 needed libcrypto.so.10 libc.so.6 libmissing.so.1 
+FOUND libcrypto.so.10 <- libCore.so -> t4/home/.genie_compatlibs/libcrypto.so.10
+  SHIM libcrypto.so.10 readlink t4/container/usr/lib64/libcrypto.so.1.0.1e
+  SHIM libcrypto.so.10 file -L t4/home/.genie_compatlibs/libcrypto.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libcrypto.so.10 sha256 890ace5209865e25cad35bc9387e093feeb1fb28a9ec920ce0e12c85ebd9f701
+  SHIM libcrypto.so.10 needed 
+MISSING libmissing.so.1 <- libssl.so.10
+closure names 5
+VERDICT FAIL: libmissing.so.1(MISSING)
+== T5 a non-ELF shim target: FAIL expected
+rc=0
+FOUND libCore.so <- nuwro -> t5/cvmfs/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+FOUND libc.so.6 <- nuwro -> t5/lib64/libc.so.6
+FOUND libssl.so.10 <- libCore.so -> t5/home/.genie_compatlibs/libssl.so.10
+  SHIM libssl.so.10 readlink t5/container/usr/lib64/libssl.so.1.0.1e
+  SHIM libssl.so.10 file -L t5/home/.genie_compatlibs/libssl.so.10: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)
+  SHIM libssl.so.10 sha256 866285519e37c1966ab9f8711f567ea3a8bd257a7eb2d66f65c6b5ce907b8ac2
+  SHIM libssl.so.10 needed libcrypto.so.10 libc.so.6 
+NON-ELF libcrypto.so.10 <- libCore.so -> t5/home/.genie_compatlibs/libcrypto.so.10 : t5/home/.genie_compatlibs/libcrypto.so.10: Mach-O 64-bit dynamically linked shared library x86_64
+closure names 4
+VERDICT FAIL: libcrypto.so.10(NON-ELF)
+== T6 Darwin-first trap kept from N1b: FAIL expected
+rc=0
+MISSING libCore.so <- nuwro
+FOUND libc.so.6 <- nuwro -> t6/lib64/libc.so.6
+closure names 2
+VERDICT FAIL: libCore.so(MISSING)
+== T7 empty NEEDED: FAIL expected
+rc=0
+closure names 0
+VERDICT FAIL (empty NEEDED closure)
+== T8 namespace absent: STOP rc 9 expected
+rc=9
+STOP N1's namespace or binary is absent: t8/ns/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/bin/nuwro
+binary executed in any case: no
+files written into the test trees by the script: 0
