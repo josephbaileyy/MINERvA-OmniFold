@@ -183,6 +183,69 @@ class Remote(unittest.TestCase):
         self.assertEqual(ns["STEM"], "ibucov-f-")
         self.assertEqual(ns["NS_PREFIX"], "/pscratch/sd/j/josephrb/ibucov-f-")
 
+    def test_production_cfs_constants(self):
+        """The bound CFS rule: /global/cfs is CFS, and no host may read it until cov2d and the director rule."""
+        ns = {"__name__": "remote"}
+        exec(compile(REMOTE.read_text(), str(REMOTE), "exec"), ns)
+        self.assertEqual(ns["CFS"], ("/global/cfs",))
+        self.assertEqual(ns["CFS_READ_HOSTS"], ())
+
+    def run_cfs(self, cfs, hosts, *args):
+        inj = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; p = %r; "
+               "exec(compile(open(p).read(), p, 'exec'), ns); ns['NS_PREFIX'] = sys.argv[1]; "
+               "ns['ROOTS'] = (os.path.dirname(sys.argv[1]),); ns['CFS'] = (sys.argv[2],); "
+               "ns['CFS_READ_HOSTS'] = tuple(h for h in sys.argv[3].split(':') if h); "
+               "sys.exit(ns['main'](['remote'] + sys.argv[4:]))" % str(REMOTE))
+        return subprocess.run([sys.executable, "-I", "-B", "-c", inj, f"{self.root}/ibucov-f-", str(cfs), hosts, *args],
+                              capture_output=True)
+
+    def test_a_cfs_source_refuses_before_anything_is_opened(self):
+        """A plain source first, then one on CFS: the whole stage refuses before the first copy, on every host while
+        CFS_READ_HOSTS is empty, and on a host not in it."""
+        cfs = self.root / "cfs"
+        a = self.mk("a", b"plain")
+        c = self.mk("c", b"cv", cfs / "cdirs")
+        for hosts in ("", "nosuchhost01"):
+            r = self.run_cfs(cfs, hosts, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"),
+                             str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
+            self.assertEqual(r.returncode, 9, r.stderr)
+            self.assertIn(f"{c} is on CFS and ".encode(), r.stderr)
+            self.assertIn(b"nothing was opened", r.stderr)
+            self.assertFalse((self.ns / "stage").exists())
+
+    def test_a_cfs_source_reached_through_a_link_refuses(self):
+        """The source's path is outside CFS but resolves into it (a symlinked directory)."""
+        cfs = self.root / "cfs"
+        c = self.mk("c", b"cv", cfs / "cdirs")
+        os.symlink(cfs / "cdirs", self.src / "via")
+        r = self.run_cfs(cfs, "", "stage", str(self.ns), str(self.src / "via" / "c"), str(self.ns / "stage" / "c"),
+                         sha(b"cv"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"is on CFS and ", r.stderr)
+        self.assertFalse((self.ns / "stage").exists())
+
+    def test_a_cfs_spelling_that_resolves_elsewhere_refuses(self):
+        """The source is spelled under CFS, whose root here is a link to a plain directory."""
+        real = self.root / "elsewhere"
+        c = self.mk("c", b"cv", real)
+        os.symlink(real, self.root / "cfs")
+        r = self.run_cfs(self.root / "cfs", "", "stage", str(self.ns), str(self.root / "cfs" / "c"),
+                         str(self.ns / "stage" / "c"), sha(b"cv"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"is on CFS and ", r.stderr)
+        self.assertFalse((self.ns / "stage").exists())
+
+    def test_a_listed_host_may_read_cfs_and_a_sibling_prefix_is_not_cfs(self):
+        cfs = self.root / "cfs"
+        c = self.mk("c", b"cv", cfs / "cdirs")
+        me = os.uname().nodename.split(".")[0]
+        r = self.run_cfs(cfs, f"other01:{me}", "stage", str(self.ns), str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.ns / "stage" / "c").read_bytes(), b"cv")
+        x = self.mk("x", b"near", self.root / "cfsx")
+        r = self.run_cfs(cfs, "", "stage", str(self.ns), str(x), str(self.ns / "stage" / "x"), sha(b"near"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def alt_root(self):
         """A DTN-like layout: the spelling root `ps` is a symlink to the canonical second root `global/ps`."""
         real = self.root / "global" / "ps"

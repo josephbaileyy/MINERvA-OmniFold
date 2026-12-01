@@ -24,7 +24,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 REMOTE=$D/ibucov_f_remote.py; DECIDE=$D/ibucov_f_decide.py; JOBS=$D/ibucov_f_jobs.py
 READOUT=$D/ibucov_f_readout.py; CONFIG=$D/config.json
-REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892
+REMOTE_SHA=d7b7c636ac5f7ee46403b95170f42856bf05fad8f93d40ef841f607258769951
 DECIDE_SHA=b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34
 JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
 READOUT_SHA=eaadc323098b18f8a93b450186e3ed1daf56a1c8a3ffe40b8737bb36c08acb6c
