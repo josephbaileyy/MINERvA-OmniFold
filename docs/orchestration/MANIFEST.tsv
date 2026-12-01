@@ -25088,6 +25088,16 @@ docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	tracked	
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/inventory/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/inventory/eavail139_inventory.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/cert.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/cert.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/end_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory-err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/script-as-run.py.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/summary.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/inventory/test_eavail139_inventory.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/DISPOSITION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/grok-report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
