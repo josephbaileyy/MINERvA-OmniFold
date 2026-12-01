@@ -1032,6 +1032,12 @@ class TestReadGuard(unittest.TestCase):
         with self.assertRaises(ep.CNullRefused):
             ep.same("s", np.zeros(2), np.zeros(3))
         ep.same("ok", np.array([1.0, np.nan]), np.array([1.0, np.nan]))
+        # a value difference is refused by the value check itself, and typed (run 5's two survivors)
+        with self.assertRaisesRegex(ep.CNullRefused, "differs from the dump"):
+            ep.same("v", np.array([1.0]), np.array([2.0]))
+        # object arrays (no byte comparison) are still compared by value
+        with self.assertRaisesRegex(ep.CNullRefused, "differs from the dump"):
+            ep.same("o", np.array(["a"], dtype=object), np.array(["b"], dtype=object))
 
     def test_a_statvfs_error_propagates(self):
         import eavail139_patch as ep
