@@ -1,0 +1,26 @@
+ref origin/main = 5ea61194862425de4fa8a05b52b1af12af6fa7c8
+configs 12 protected (union) 36 atime-named files 212
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run-n2b
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/.upsfiles
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/.upsfiles/dbconfig
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/dl/nuwro17.tar.bz2
+clear /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root
+clear /global/homes/j/josephrb/.genie_compatlibs
+clear /global/u1/j/josephrb/.genie_compatlibs
+clear /global/u2/j/josephrb/.genie_compatlibs
+clear /cvmfs/larsoft.opensciencegrid.org/products
+clear /cvmfs/larsoft.opensciencegrid.org/products/.upsfiles/dbconfig
+clear /cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups
+clear /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64
+clear /lib64
+clear /usr/lib64
+atime fdbias-nuwro17: 0 file(s)
+atime flux_mefhc_numu_nuwro: 0 file(s)
+atime 3d-unfolding/genie: 0 file(s)
+atime genie_compatlibs: 0 file(s)
+atime sl6_fnal_python3: 0 file(s)
+atime larsoft.opensciencegrid: 0 file(s)
+FENCE CLEAR

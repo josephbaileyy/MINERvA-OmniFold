@@ -1,0 +1,439 @@
+== D fixtures derived from the committed outputs
+  ok   D1 dbconfig.real sha256 == the submit's DBC_PIN: accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950
+  ok   D2 ERROR form: 2 ERROR lines, path is the real products: 2 2
+  ok   D3 one INFORMATIONAL line: 1
+  ok   D4 the v17_01 instance line (the 21.09 format, trailing field kept): "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof" "" 
+  ok   D5 N2's setup error: 1
+utc 2026-12-01T11:54:57Z n2b-job 5223c15ac3ef1830126fd920aceb20d48bb698fcd8c65802faf83cde754f818d submit-remote e77329e122b5663bde12be32ac0336a483fed82bcece38aa2c4ebbb3e86020f6 fetch-remote 2417a37523c44c28aec5ea5255a81a734612e445a5d1322f16bd13b43a5e1fb0
+connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b268985d8 connect-n2b-fetch 3950688700bbfc740d0bf24a921c78d2a3e6ddc085c5aefd36aefe86f99beb75
+== C-submit-1 wrong GO sha
+  ok   rc: 3
+  ok   ssh called: no
+== C-submit-2 output dir exists
+  ok   rc: 3
+  ok   ssh called: no
+== C-submit-3 a changed remote copy, GO naming it (BOUND differs)
+  ok   rc: 3
+  ok   ssh called: no
+== C-submit-4 good
+  ok   rc: 0
+  ok   stdin == submit-remote-n2b.sh: yes
+== C-fetch-1 wrong GO sha
+  ok   rc: 3
+  ok   ssh called: no
+== C-fetch-2 output dir exists
+  ok   rc: 3
+  ok   ssh called: no
+== C-fetch-3 a changed remote copy, GO naming it (BOUND differs)
+  ok   rc: 3
+  ok   ssh called: no
+== C-fetch-4 good
+  ok   rc: 0
+  ok   stdin == fetch-remote-n2b.sh: yes
+== S1 namespace absent
+  STOP N1's namespace is absent: s1/ns
+  ok   result: match
+  ok   run/ exists: no
+== S2 run/ exists
+  STOP s2/ns/run-n2b exists (N2b is single-use)
+  ok   result: match
+  ok   run/ exists: yes
+== S3 an fdbias_ job pending
+  STOP an fdbias_ job is pending or running: fdbias_n2b PENDING
+  ok   result: match
+  ok   run/ exists: no
+== S4 cap: 0.2 charged + 0.5 > 0.6 (nothing written: the cap precedes the dbconfig copy)
+  STOP the cap: 720 + 1800 > 2160 node-s
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: no
+== S4b cap, exact: 361 + 1800 > 2160 node-s (0.1003 node-h rounds to 0.100)
+  STOP the cap: 361 + 1800 > 2160 node-s
+  ok   result: match
+  ok   run/ exists: no
+== S5 good (0.05 charged; no .upsfiles before: the copy is made, then the resolver lists v17_01)
+  SUBMITTED fdbias_n2b job 4242
+  ok   result: match
+  ok   run/ exists: yes
+  ok   .upsfiles/dbconfig present: yes
+  ok   S5 dbconfig: CVMFS's bytes, read-only, alone: same ro dbconfig 
+  ok   S5 ups argv (the diag's probe command, once): list -aK+ nuwro -z s5/ns/products
+  ok   S5 the resolver listing printed verbatim: 1
+  ok   S5 gate line: 1
+  ok   S5 exit 0: 0
+  ok   S5 job name in the script written: 1
+  ok   S5 job script in run/ == n2b-job.sh: yes
+  ok   S5 sbatch argv: --parsable -o s5/ns/run-n2b/slurm-%j.out -e s5/ns/run-n2b/slurm-%j.out s5/ns/run-n2b/n2b-job.sh
+== S5b boundary: 0.1 charged + 0.5 = 0.6
+  SUBMITTED fdbias_n2b job 4242
+  ok   result: match
+  ok   run/ exists: yes
+== S6 squeue fails
+  STOP squeue failed: squeue: error: fake failure
+  ok   result: match
+  ok   run/ exists: no
+== S7 sacct fails
+  STOP sacct failed: sacct: error: fake failure
+  ok   result: match
+  ok   run/ exists: no
+== S8 sacct answers nothing (exit 0, no rows)
+  STOP sacct returned no rows at all since 2026-11-30 (not answering?)
+  ok   result: match
+  ok   run/ exists: no
+== S9 a malformed fdbias_ row
+  STOP a malformed fdbias_ sacct row: fdbias_old|COMPLETED|Unknown|1
+  ok   result: match
+  ok   run/ exists: no
+== S10 sbatch fails (run/ stays, as declared)
+  STOP sbatch failed
+  ok   result: match
+  ok   run/ exists: yes
+  ok   S11 tamper applied: yes
+== S11 the embedded job changed (not its pin)
+  STOP the embedded job script is not its pin
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: no
+== U1 the resolver prints the real ERROR form (rc 0): RESOLVER-REFUSED
+  OUTCOME RESOLVER-REFUSED: 0 line(s) starting "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof", 2 line(s) with ERROR; nothing submitted; N2b ends here
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+  ok   U1 exit 7: 7
+  ok   U1 the ERROR listing printed verbatim: 1
+  ok   U1 sbatch not called: no
+  ok   U1 dbconfig left in place, as declared: same ro dbconfig 
+== U2 the v17_01 line AND an ERROR line: RESOLVER-REFUSED
+  OUTCOME RESOLVER-REFUSED: 1 line(s) starting "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof", 1 line(s) with ERROR; nothing submitted; N2b ends here
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+== U3 no instance line, no ERROR: RESOLVER-REFUSED
+  OUTCOME RESOLVER-REFUSED: 0 line(s) starting "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof", 0 line(s) with ERROR; nothing submitted; N2b ends here
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+== U4 the v17_01 line twice: RESOLVER-REFUSED
+  OUTCOME RESOLVER-REFUSED: 2 line(s) starting "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof", 0 line(s) with ERROR; nothing submitted; N2b ends here
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+== U5 a clean listing with ups rc 1 (the rc decides nothing): SUBMITTED
+  SUBMITTED fdbias_n2b job 4242
+  ok   result: match
+  ok   run/ exists: yes
+  ok   .upsfiles/dbconfig present: yes
+== U6 CVMFS's dbconfig not its pin: nothing written
+  STOP CVMFS's dbconfig is not its pin
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: no
+  ok   U6 no .upsfiles dir made: no
+== U7 .upsfiles already holds exactly the pinned dbconfig: reused, SUBMITTED
+  SUBMITTED fdbias_n2b job 4242
+  ok   result: match
+  ok   run/ exists: yes
+  ok   .upsfiles/dbconfig present: yes
+  ok   U7 reuse reported: 1
+== U8 .upsfiles holds an extra entry
+  STOP u8/ns/products/.upsfiles does not hold exactly one entry, dbconfig: dbconfig other
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+== U9 an existing dbconfig that is not the pin
+  STOP u9/ns/products/.upsfiles/dbconfig is not its pin
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+  ok   U9 the existing file untouched: wrong
+== U10 an existing pinned dbconfig that is writable
+  STOP u10/ns/products/.upsfiles/dbconfig is writable
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+== U11 .upsfiles is a symlink
+  STOP u11/ns/products/.upsfiles exists and is not a plain directory
+  ok   result: match
+  ok   run/ exists: no
+== U12 dbconfig is a symlink to the right bytes
+  STOP u12/ns/products/.upsfiles/dbconfig is not a regular file
+  ok   result: match
+  ok   run/ exists: no
+== U13 no ups binary at the pinned path (after the copy)
+  STOP no ups binary u13/cvmfs/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
+== U14 the cap counts N2's 7 node-s (7 + 1800 <= 2160)
+  SUBMITTED fdbias_n2b job 4242
+  ok   result: match
+  ok   run/ exists: yes
+  ok   .upsfiles/dbconfig present: yes
+  ok   U14 charged line: 1
+== U15 the cap over all fdbias_ (N2 at 361 node-s): STOP
+  STOP the cap: 361 + 1800 > 2160 node-s
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: no
+== J1 PASS
+  PREFLIGHT PASS (3 names)
+  OUTCOME PASS: rc 0 and 100 events
+  ok   outcome.txt: PASS
+  ok   exit: 0
+  ok   executions: 1
+  ok   new paths outside run/: 
+  ok   J1 binary copied (not a link): yes
+  ok   J1 data link: j_PASS/ns/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/data
+  ok   J1 event1.so link: j_PASS/ns/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/bin/event1.so
+  ok   J1 shim pin line: 1
+== J3 rc 139
+  PREFLIGHT PASS (3 names)
+  OUTCOME PROF-SEGFAULT: nuwro died by SIGSEGV (rc 139)
+  ok   outcome.txt: PROF-SEGFAULT
+  ok   exit: 4
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J3b rc 1 with ROOT's segmentation violation text
+  PREFLIGHT PASS (3 names)
+  OUTCOME PROF-SEGFAULT: rc 1 with 1 segmentation line(s) in the log
+  ok   outcome.txt: PROF-SEGFAULT
+  ok   exit: 4
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J3c timeout (124) after segmentation text
+  PREFLIGHT PASS (3 names)
+  OUTCOME PROF-SEGFAULT: rc 124 with 1 segmentation line(s) in the log
+  ok   outcome.txt: PROF-SEGFAULT
+  ok   exit: 4
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J3d rc 0, 100 entries, segmentation text in the log
+  PREFLIGHT PASS (3 names)
+  NOTE rc 0 but 1 segmentation line(s) in the log: reported to the director
+  OUTCOME PASS: rc 0 and 100 events
+  ok   outcome.txt: PASS
+  ok   exit: 0
+  ok   executions: 1
+  ok   new paths outside run/: 
+  ok   J3d NOTE recorded: 1
+== J4 timeout (124)
+  PREFLIGHT PASS (3 names)
+  OUTCOME TIMEOUT: nuwro exceeded 1440 s (rc 124)
+  ok   outcome.txt: TIMEOUT
+  ok   exit: 5
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J4b rc 137 after a few seconds (a kill, not the timeout)
+  PREFLIGHT PASS (3 names)
+  OUTCOME OTHER-FAIL: nuwro rc 137 after 0 s
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J5 rc 2
+  PREFLIGHT PASS (3 names)
+  OUTCOME OTHER-FAIL: nuwro rc 2 after 0 s
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J6 rc 0, 99 entries
+  PREFLIGHT PASS (3 names)
+  OUTCOME OTHER-FAIL: rc 0 but treeout entries '99', not 100
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J7 UPS setup returns 1
+  OUTCOME OTHER-FAIL: UPS setup of nuwro v17_01 failed
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J7b UPS setup turns on errexit and fails (the shell exits; the EXIT trap declares it)
+  OUTCOME OTHER-FAIL: the job exited (rc 1) before an outcome was declared
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+  ok   J7b message: 1
+== J7c UPS scripts expand unset variables (nounset must not kill the job)
+  PREFLIGHT PASS (3 names)
+  OUTCOME PASS: rc 0 and 100 events
+  ok   outcome.txt: PASS
+  ok   exit: 0
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J7d UPS leaves LD_LIBRARY_PATH empty (no trailing ':' = no cwd entry)
+  PREFLIGHT FAIL: libCore.so(MISSING)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(MISSING)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+  ok   J7d no EMPTY-LD-ENTRY: 0
+== J7e an empty LD_LIBRARY_PATH entry
+  PREFLIGHT FAIL: (EMPTY-LD-ENTRY)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: (EMPTY-LD-ENTRY)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+  ok   J7e reason: 1
+== J7f a Darwin directory on LD_LIBRARY_PATH
+  PREFLIGHT FAIL: (FOREIGN-FLAVOUR)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: (FOREIGN-FLAVOUR)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J2 a missing library
+  PREFLIGHT FAIL: libc.so.6(MISSING)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libc.so.6(MISSING)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J8 OUT-OF-POLICY from the shim
+  PREFLIGHT FAIL: libxxhash.so.0(OUT-OF-POLICY)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libxxhash.so.0(OUT-OF-POLICY)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J13 NON-ELF
+  PREFLIGHT FAIL: libCore.so(NON-ELF)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(NON-ELF)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J14 WRONG-ARCH
+  PREFLIGHT FAIL: libCore.so(WRONG-ARCH)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(WRONG-ARCH)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J15 empty NEEDED
+  PREFLIGHT FAIL (empty closure)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL (empty closure)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J16 readelf fails on a library (its children unknown)
+  PREFLIGHT FAIL: libCore.so(READELF-FAIL)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(READELF-FAIL)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J17 RPATH-SHADOW: an RPATH dir holds another libssl.so.10
+  PREFLIGHT FAIL: libssl.so.10(RPATH-SHADOW)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libssl.so.10(RPATH-SHADOW)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+  ok   J17 reason: 1
+== J18 RPATH $ORIGIN (its own dir; nothing shadowed)
+  PREFLIGHT PASS (3 names)
+  OUTCOME PASS: rc 0 and 100 events
+  ok   outcome.txt: PASS
+  ok   exit: 0
+  ok   executions: 1
+  ok   new paths outside run/: 
+== J19 RPATH with an unhandled token
+  PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J19b an absolute RPATH holding an unexpanded token
+  PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J19c an RPATH with an empty field (the cwd to ld.so)
+  PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libCore.so(RPATH-UNHANDLED)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J20 a shim library that is not its pin
+  PREFLIGHT FAIL: libssl.so.10(SHIM-PIN)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libssl.so.10(SHIM-PIN)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J21 a shim library with no pin
+  PREFLIGHT FAIL: libssl.so.10(SHIM-UNPINNED)
+  OUTCOME PREFLIGHT-FAIL: PREFLIGHT FAIL: libssl.so.10(SHIM-UNPINNED)
+  ok   outcome.txt: PREFLIGHT-FAIL
+  ok   exit: 3
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J22 no data dir
+  OUTCOME OTHER-FAIL: no data dir j_nodata/ns/products/nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/data
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J9 tarball not its pin
+  OUTCOME OTHER-FAIL: the tarball is not its pin
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J10 flux not its pin
+  OUTCOME OTHER-FAIL: the flux file is not its pin
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J11 shim absent
+  OUTCOME OTHER-FAIL: the compat shim j_sh/home/.genie_compatlibs is absent (this job never creates it)
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+== J12 run/ already started (the first outcome is kept)
+  OUTCOME OTHER-FAIL: j_re/ns/run-n2b absent or already used (outcome.txt left as it was)
+  ok   outcome.txt: PASS
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+  ok   J12 refused.txt: 1
+== J23 no dbconfig in the products (N2's failure, reproduced)
+  OUTCOME OTHER-FAIL: UPS setup of nuwro v17_01 failed
+  ok   outcome.txt: OTHER-FAIL
+  ok   exit: 6
+  ok   executions: 0
+  ok   new paths outside run/: 
+  ok   J23 ups.err is N2's real text: 1
+== F1 the job not terminal
+  ok   stop: STOP the job is not terminal: RUNNING
+== F2 two fdbias_n2b jobs
+  ok   stop: STOP expected exactly one fdbias_n2b job, found 2
+== F3 no fdbias_n2b job
+  ok   stop: STOP expected exactly one fdbias_n2b job, found 0
+== F4 sacct fails
+  ok   stop: STOP sacct failed: sacct: error: fake failure
+== F5 good
+  ok   stop: none
+  ok   F5 outcome printed: PASS
+  ok   F5 files written by fetch: 0
+== G1 make_n2b.py on a copy reproduces all five launch files
+  ok   G1 make rc: 0
+  ok   G1 n2b-job.sh: same
+  ok   G1 submit-remote-n2b.sh: same
+  ok   G1 fetch-remote-n2b.sh: same
+  ok   G1 connect-n2b-submit.sh: same
+  ok   G1 connect-n2b-fetch.sh: same
+HARNESS cases 270 fails 0
