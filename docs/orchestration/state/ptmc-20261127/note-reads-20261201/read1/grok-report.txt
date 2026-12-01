@@ -1,0 +1,13 @@
+I'll read the note passage, the source change, and the facts files, then check each sentence against those facts only.
+
+The score and declaration are in. Next I’ll pull the built paragraph and the source change so each sentence can be checked in place.
+
+No findings. The passage matches the facts on every checked point.
+
+- The numbers match at one decimal: R is T = 128.5, q95 = 74.9, max = 130.7 (128.4904, 74.9329, 130.7162); B is T = 129.1, q95 = 76.9, max = 97.8 (129.1308, 76.8980, 97.7548); both arms use 200 replicas and rank 50. The parenthesis matches the earlier test: 300 replicas and rank 75.
+- The prose states the §4 rule: “above the 95th percentile but not above the maximum” is q95 < T ≤ max (marginal), and “above the maximum” is T > max (differ).
+- “One shared refinement” and “the production convention, in the separate-refit protocol” match the §0 and §2.1 definitions of R and B. The counting clause, tied by “as above,” is the paragraph’s statement of R. “Ten iterations” and “50 retained modes” are K = 10 and rank 50.
+- The caveat is present: “The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.” The passage does not say “all else held fixed,” does not make the convention the cause, does not call the methods equivalent or say which is right, and does not use K = 5 or change the adopted results.
+- Both triples are in the passage. The parenthesis blocks reading 129.1 as the earlier 382.8. “The test above” is fixed as the 300-replica, 75-mode test. The text is a paired-test reading, not a coverage grade.
+
+VERDICT: PASS

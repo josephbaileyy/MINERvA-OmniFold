@@ -1,0 +1,21 @@
+You are an independent MEANING reviewer doing a confirming read of a revised reader's guide, START_HERE.md, for a physics
+analysis repository. Read-only: write only your report file, /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-2/report.md.
+
+Inputs:
+- /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-2/START_HERE.md: the revised guide (commit 28f3aae8).
+- /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-2/README-row.diff: the one row the same change adds to the repository README.
+- /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-2/read1-report.md: an earlier read of the first draft. It found 7 non-OK statements and named 3 omissions.
+- /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-2/repo/: a read-only extract of the repository's main branch at 508492669, the same extract that read used.
+  /Users/josephbailey/codex-reports/lane-a4-20261201/router-read-2/repo/TREE-LISTING.txt lists EVERY tracked path in the full repository, including paths not extracted.
+
+Do two things:
+1. For each of the earlier read's 10 items (7 findings, 3 omissions), say whether the revised guide fixes it (FIXED,
+   NOT FIXED or PARTLY FIXED), quoting the revised text.
+2. Check EVERY statement in the revised guide and the README row against the files, and give one verdict each: OK,
+   WRONG (the files say otherwise), UNSUPPORTED (nothing in the inputs supports it), MISLEADING (true, but a reader
+   would come away with a wrong idea) or MISSING-PATH (a named path is absent from TREE-LISTING.txt). Quote the
+   sentence and the contradicting file and line for every non-OK verdict.
+
+Do not flag style. Do not invent problems.
+End with one line exactly: VERDICT: PASS or VERDICT: FAIL (n findings), counting NOT FIXED and PARTLY FIXED items and
+non-OK statements.

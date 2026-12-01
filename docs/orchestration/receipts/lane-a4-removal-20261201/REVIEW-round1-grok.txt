@@ -1,0 +1,135 @@
+# Lane A4 removal review
+
+Read-only review of the family removal authorized by `inputs/DECISION.md`. The pre-removal tree is `6717315f` (`inputs/tree-before.txt`, 33,736 paths). The check head in `inputs/checks/after/HEAD.txt:1` is `f765ea97`. The supplied PR-head listing is `inputs/tree-after.txt` (stated as `60a8cee5`, 33,419 paths). The gate record is `inputs/repo-after/docs/POST_PUBLICATION_REORG_PLAN.md:896–1000`. The discovery entry is `inputs/repo-after/docs/orchestration/CATALOG.md:2509–2527`.
+
+## 1. Deleted set
+
+The deleted set is exactly `inputs/A4_PATHS.txt`.
+
+`inputs/name-status.txt` has 388 lines: 369 `D`, 14 `M`, 5 `A`. The 369 deletions equal the 369-line path list (unique, `LC_ALL=C` sorted, trailing newline, 28,536 bytes). sha256 of the list and of `inputs/repo-after/docs/POST_PUBLICATION_REORG_A4_PATHS.txt` is `e32d7d4a9846f6c6dab9ec0317d623164becf023a28d8f25f1669b2250dd2f68`, the digest in `inputs/DECISION.md:30` and the prefix in the gate at `POST_PUBLICATION_REORG_PLAN.md:909–910`.
+
+`tree-before` minus `tree-after` is those 369 paths. Zero A4 paths are missing from `tree-before`. Zero A4 paths remain in `tree-after`. Family counts match the decision table (`DECISION.md:34–36`): A4a 18 `docs/orchestration/runs/` directories, 85 files; A4b 8 `docs/orchestration/state/` directories, 56 files; A4c 228 files under `results/{dev3N,s3n,smokeX}`, `runtime_runs/20260910`, and `source_audit_runs/{20260910,20260910-repaired,20260910-repaired-preservation}`.
+
+`tree-after` has 52 paths that are absent from `tree-before`. Five are the PR additions (the path list and four stubs). The other 47 are present at the stated PR head and are absent from `name-status.txt`, so they are outside this removal diff. Removal-commit arithmetic is 33,736 − 369 + 5 = 33,372, the gate's `f765ea97` file count (`POST_PUBLICATION_REORG_PLAN.md:997`). `inputs/execution-log.txt:2` records the same 33,736-entry pre-removal tree.
+
+## 2. Readers of removed paths
+
+Code and scripts in `repo-after` that still open an A4 path:
+
+Disclosed, and left in place on purpose.
+
+- `docs/orchestration/state/next-preparation-20261009/pet/check_independent.py:169` builds `results/s3n/S3P-H2S1T24K5-DEV{d}{s}.design_scores.json` with `os.path.join` and loads those files at `:207`. `docs/orchestration/MANIFEST.tsv:23115` marks the file MACHINE, `immutable=yes`.
+- `docs/orchestration/state/next-preparation-20261009/pet/reduce_saved.py:195` loads `results/s3n/S3P-{CAND}-DEV{dv}{sfx}.design_scores.json`. The docstring at `:10` names the same directory. `MANIFEST.tsv:23117` marks it MACHINE, `immutable=yes`.
+- `nd-unfolding/pet/final_design/dev/summarize_dev.py:41` still maps `H2S1T24` and `L128S1T24` to `dev3N/dev3N-…` globs under the caller-supplied `--root`, and `:72–74` skips a candidate when the glob is empty. The new docstring note is at `:17–18`.
+- `nd-unfolding/pet/final_design/dev/n2_table.py:11` is a docstring note. The function reads `--scores` (`:28–30`).
+
+The gate records the two immutable scripts at `POST_PUBLICATION_REORG_PLAN.md:954–956` and routes their reads through `CATALOG.md` and `results/README.md`. `DECISION.md:57–62` asked for in-file notes and also required a recheck because the files are not hash-pinned. They were left byte-stable, which matches `immutable=yes`. Recovery text for them is in the catalog and the results README.
+
+Allowed `git show`, not a checkout read.
+
+- `nd-unfolding/pet/direct_token_comparison/reproduce_evidence.py:13` pins `BASE = 57b707b737ce817c1ef8d8bd0f0a39ce4becb7ba`. `:19` runs `git show`. `:27–29` names `nd-unfolding/pet/source_audit_runs/20260910-repaired/audit/`, which is in `tree-before` and in `A4_PATHS.txt`. This is the reader `DECISION.md:80–81` and the gate at `POST_PUBLICATION_REORG_PLAN.md:915–916` already describe.
+
+Dated records that quote removed paths and do not open them. Allowed. Examples: `docs/orchestration/state/next-preparation-20261009/pet/results/operands.tsv:952–959` (s3n score paths and hashes) and the pscratch survey listing under `docs/orchestration/state/measurement-paper/…/pscratch-survey2-20261130T044312Z/raw.tsv` (dev3N, s3n, runtime_runs, source_audit_runs). `docs/orchestration/registry/RESULTS-INDEX.tsv` has no A4 path token from this search, and the CI step "Results index fresh and complete" is PASS at both heads (`checks/before/ci/SUMMARY.txt:8`, `checks/after/ci/SUMMARY.txt:8`).
+
+No `test_*.py` imports `pgc_fetch`, `pgc_dev_paired`, `run_look1`, or `run_final`. `nd-unfolding/tests/test_uq_remediation.py:3782–3785` names the removed launcher directories in a comment. Role-name and pscratch-checkout strings that collide with A4a directory names are not opens of `docs/orchestration/runs/<dir>`.
+
+**Should-fix 1.** Four operational openers of A4c paths are still in the tree, have no tag note, and are absent from the decision's historical-reader list (`DECISION.md:57–60`) and from the gate's surviving-reference list (`POST_PUBLICATION_REORG_PLAN.md:950–956`).
+
+- `nd-unfolding/pet/gbdt_comparison/pgc_fetch.py:40` sets `DEV3N = "nd-unfolding/pet/final_design/results/dev3N"`. `:62–63` reads `pet_source / DEV3N / f"{run}.scores.json"` when `run` starts with `dev3N-`.
+- `nd-unfolding/pet/gbdt_comparison/pgc_dev_paired.py:38` uses the same constant. `:76` reads `(a.pet_source / DEV3N / f"{name}.scores.json")`.
+- `nd-unfolding/pet/final_design/analysis/run_look1.sh:11` sets `SEEDS=results/s3n` and `:12–13` and `:16–17` pass those globs to `build_evidence.py`.
+- `nd-unfolding/pet/final_design/analysis/run_final.sh:14` does the same, used at `:22–23`.
+
+The gate's sentence at `POST_PUBLICATION_REORG_PLAN.md:914` ("No code, test, hash-pin or build reads an A4 path") does not cover these four. They are the same class as the disclosed immutable readers: they open a removed directory when invoked, and the PET pytest log does not show them on the CI path. A tag note, of the kind already added to `summarize_dev.py:18` and `n2_table.py:11`, would put them on the discovery route.
+
+`nd-unfolding/pet/final_design/results/README.md:38–39` says both `summarize_dev.py` and `n2_table.py` now rebuild from the tags. The recovery command that resolves is the `git show` line at `:36`. The scripts still read a directory the caller supplies (`summarize_dev.py:72`, `n2_table.py:28–30`).
+
+## 3. Non-deletion edits
+
+`inputs/diff-non-deletions.patch` touches 19 files. Each edit is in the set the decision allows.
+
+| File | Change | Judgment |
+|---|---|---|
+| `.agents/skills/README.md` | −2 +2, tag pointer at `:96–97` | Allowed pointer. Names `docs/orchestration/state/producers-oi126-r5/`, present at the tag. |
+| `docs/OPEN_ITEMS.md` | −2 +2, OI-170 and OI-162 | Allowed pointers. See check 5. |
+| `docs/POST_PUBLICATION_REORG_A4_PATHS.txt` | +369 | The path list. Byte-identical to `A4_PATHS.txt`. |
+| `docs/POST_PUBLICATION_REORG_PLAN.md` | +106 | Gate section appended at `:896`. |
+| `docs/orchestration/CATALOG.md` | +20 | Family A4 entry at `:2509`. |
+| `docs/orchestration/MANIFEST.tsv` | −141 +2 | Every removed row is an A4 path. The two added rows are the run and state stubs. |
+| `docs/orchestration/MANIFEST-overrides.tsv` | +2 | The same two stubs, class LIVE. |
+| `docs/orchestration/control-plane/source-record-inventory.tsv` | −2 +2 | Hash refresh of the two edited OPEN_ITEMS rows, OI-170 and OI-162. |
+| `runs/REMOVED-LANE-A4.md`, `state/REMOVED-LANE-A4.md` | new stubs | Allowed. |
+| `runtime_runs/README.md`, `source_audit_runs/README.md` | new stubs | Allowed. |
+| `results/README.md` | −1 +13 | A4c section. The rebuild sentence is the wording note in check 2. |
+| `Z_CONSTRUCTION_PLAN.md`, `pm_inspection/README.md` | tag pointers | Allowed. |
+| `summarize_dev.py`, `n2_table.py` | docstring notes | Allowed. Behavior of the collectors is unchanged. |
+| `s1_neither_inventory.tsv` | −10 | Scope change, below. |
+| `test_uq_remediation.py` | −3 +11 | Pins moved with that scope change. |
+
+No edit drops a check, relaxes a hash binding, or changes a pass condition except the inventory pins, which move by the ten removed launchers and still fail if any further launcher appears or disappears (`test_uq_remediation.py:3776–3781`, `:3786–3790`, `:3831–3836`).
+
+**The inventory edit is a genuine scope change.** The ten removed rows are exactly the ten `nd-unfolding/**/*.sh` paths in `A4_PATHS.txt`. All ten are in `tree-before`. None remains in the surviving TSV. They are:
+
+1. `nd-unfolding/pet/runtime_runs/20260910/linux-roundoff/run_allocation.sh`
+2. `nd-unfolding/pet/runtime_runs/20260910/linux-roundoff/run_compute.sh`
+3. `nd-unfolding/pet/runtime_runs/20260910/numerical-launch/run_allocation.sh`
+4. `nd-unfolding/pet/runtime_runs/20260910/numerical-launch/run_compute.sh`
+5. `nd-unfolding/pet/runtime_runs/20260910/run_allocation.sh`
+6. `nd-unfolding/pet/runtime_runs/20260910/run_compute.sh`
+7. `nd-unfolding/pet/source_audit_runs/20260910-repaired/run_allocation.sh`
+8. `nd-unfolding/pet/source_audit_runs/20260910-repaired/run_compute.sh`
+9. `nd-unfolding/pet/source_audit_runs/20260910/preflight/check_runtime.sh`
+10. `nd-unfolding/pet/source_audit_runs/20260910/preflight/run_source_audit.sh`
+
+The other 15 `.sh`/`.sbatch` files in A4 live under `docs/orchestration/` and are outside this launcher inventory. The surviving TSV has 339 lines: 9 comment lines and 330 data rows, 208 `LEGACY-COUNTED` and 122 `OUT-OF-SCOPE`. The test pins that composition at `test_uq_remediation.py:3779–3780` and pins `len(neither) == 330` at `:3786`. `CLASSIFIED_SINCE` stays 132. `REMOVED_WITH_A4C = 10` is subtracted in the sum at `:3829–3832`. The arithmetic is 216 + 12 + 132 − 10 = 350, the same total as rewriting the classified count from 132 to 122. The gate describes this formula at `POST_PUBLICATION_REORG_PLAN.md:958–960`. `DECISION.md:63–66` asked for `CLASSIFIED_SINCE` itself to move 132 → 122. The OUT-OF-SCOPE counter did move 132 → 122. Keeping the historical 132 visible and subtracting 10 is the same gate.
+
+## 4. Gate-record claims against the epoch evidence
+
+Supported by the supplied logs.
+
+- Tag `evidence/lane-a4-2026-12-01-6717315f`, object `e3d20b1749f77692142e90e81b6e215261b55702`, on `6717315f8ccf330a157b564ff0783df6752d2a71`. `execution-log.txt:1`. Pushed before the removal: tag present on origin at `execution-log.txt:4` (`2026-12-01T09:08:41Z`); the after check starts at `checks/after/HEAD.txt:1` (`2026-12-01T10:47:58Z`, head `f765ea97`).
+- Restores of 369 paths, 0 mismatches: `inputs/remote-recovery-proof.txt:4` (fresh GitHub clone), `inputs/bundle-recovery-proof.txt:4` (local bundle, plus anchored cited commits 31 of 31 at `:5`), `inputs/nersc-bundle-recovery-proof.txt:3` and `inputs/nersc-remote-output.txt:3` (NERSC bundle). Tag commit and tag object match on all three proofs.
+- Cited commits. Post-anchor `inputs/cited-commit-reachability.txt:5` and `:136`: 6,102 unique, 5,978 pushed, 124 local-only in the bundle, 0 with no ref. `execution-log.txt:6` is the pre-anchor split (93 local-only, 31 with no ref). `execution-log.txt:13–14` records the anchor of those 31 and the resulting 124 / 0. `execution-log.txt:17–18` records that the bundle carries the 31 anchored refs and that all 31 resolve in the bundle clone. 93 + 31 = 124.
+- Hash bindings, both heads: 181 receipt rows, sha256 `4231194a5802d656fbb9364a89e8868836c6060767842261dba721f22f45f0f9`, `ALL BINDINGS INTACT`. Unpaired role-keyed keys 44,769 → 43,680. `checks/before/ci/step05.log:4,11,26` and `checks/after/ci/step05.log:4,11,26`.
+- CI: both `SUMMARY.txt` files have the same 45 PASS steps, the same 2 `SKIP-uses`, the same 3 `SKIP-local`, and the same step names (`checks/before/ci/SUMMARY.txt:1–51`, `checks/after/ci/SUMMARY.txt:1–51`). `checks/before/ci.out:1` is `failures=0 of 45 run`. `checks/after/ci.out` is an uptime dump; the after summary file is the CI result.
+- PET pytest, identical failure set: `test_pfd_provenance_gate.py::test_committed_evidence_is_bound_end_to_end`, `test_step2_ensemble.py::test_existing_config_hashes_and_bytes_are_unchanged`, `test_step2_ensemble.py::test_prepared_candidates_are_defined_but_not_in_the_table`. 3 failed, 309 passed, 9 skipped. `checks/before/pet-pytest.txt:84–87`, `checks/after/pet-pytest.txt:84–87`.
+- Narrowed `nd-unfolding/tests`: 373 passed at both heads (`checks/before/nd-tests-pytest.txt:16`, `checks/after/nd-tests-pytest.txt:16`). Each log also reports 2 skipped.
+- `RUNS.tsv` / `sessions.json` readers: 75 passed at both heads (`checks/before/runs-sessions-readers.txt:3`, `checks/after/runs-sessions-readers.txt:3`).
+- Whole-directory `docs/orchestration` collection: `INTERNALERROR` at `state/2d-closeout/stageC/production/evidence/smoke/test_launch.py:641`, `SystemExit: 0`, both heads (`checks/before/orchestration-pytest.txt:198`, `checks/after/orchestration-pytest.txt:198–200`).
+- Top-level orchestration pytest: 929 passed at both heads. Before: 26 failed (`checks/before/orchestration-toplevel-pytest.txt:599–625`). After: the same 26 plus one ERROR (`checks/after/orchestration-toplevel-pytest.txt:615–642`). The 26 are `test_wakerctl` 17, `test_deploy_oi135_watcher_swap` 3, `test_verify_receipt_artifacts` 3, `test_watch_slurm_array_resume` 2, `test_usagectl` 1. The only after-only row is `test_whose_row_clean_merge.py::…::test_an_actual_pre_commit_hook_in_a_linked_worktree_leaves_the_caller_alone`.
+- Builds: `rc=0` both (`checks/builds/before-rc.txt:1`, `checks/builds/after-rc.txt:1`). Pages and `pdftotext` prefixes match: `main_note` 70 / `26c612f4a641070f`, `main_primer` 16 / `a59959169e18f747`, `main_records` 146 / `cec6de08437b1c77`, `pet_note` 26 / `ba885b3733926400` (`checks/builds/before-digests.txt:1–4`, `checks/builds/after-digests.txt:1–4`). `checks/builds/digest-diff.txt:1` is `DIGESTS IDENTICAL`.
+- NERSC operations: host `login24`, `2026-12-01T11:39:13Z` to `2026-12-01T11:39:49Z`, `sha256sum -c` 17/17, restore 369/0, `squeue --me` 0 jobs, 24 scratch checkouts checked, 0 with A4-path changes, 3 not a checkout (`inputs/nersc-remote-output.txt:1–6`). `inputs/nersc-scratch-checkouts.txt` is 27 lines. The three unscanned names are `MINERvA-OmniFold-fe`, `MINERvA-OmniFold-s5p`, and `gate5-data-only-frozen-377c713` (`:5`, `:14`, `:23`). The shared `MINERvA-OmniFold` row is `contains-protected=6` and 0 A4-path changes (`:1`). Every checked row has 0 A4-path changes.
+- Producer pin strings in the surviving receipts match the prefixes the gate publishes. `RECEIPT-20260824-oi126-c-permutation-ensemble.json:957` is `823efe1e8cdaa080faae1db212ac2de22ce14ce09ac7eac834cf490bfc3ccffe`. All five `producer_sha256` values in `RECEIPT-20260824-oi126-c-permutation-ensemble-5member.json` (`:1112`, `:1983`, `:2854`, `:3725`, `:4596`) are `6546e599a9e33c33814e2409b199f4ce5722c2473a848d4d84085e536a37930b`. The epoch inputs do not include `family-blobs.tsv`, so this review did not re-hash the blobs at the tag. The `git show … | shasum` commands at `POST_PUBLICATION_REORG_PLAN.md:923` and `:925` name paths that exist in `tree-before`.
+- Tracked-file counts: 33,736 at `execution-log.txt:2` and in `tree-before`; 33,372 by the removal arithmetic above. Markdown file counts: 2,787 `.md` in `tree-before`, 24 of them in A4, four new stubs, so 2,767 at the removal commit. `tree-after` has 2,777 `.md` because 10 of the 47 later paths are markdown.
+
+**Should-fix 2.** Two identifiers in the NERSC paragraph are not in the epoch evidence. `POST_PUBLICATION_REORG_PLAN.md:927` cites cov2d ack `ACK-COV2D-LANEA4-20261201T113738Z`. `:936–937` cites branch `lane/lanea4-nersc-20261201` at `8f0f992a`, in `orchestration/state/lane-a4-20261201/nersc/`. A search of `inputs/` finds those strings only in the gate record (and the same lines in the patch). The path `lane-a4-20261201` is in neither `tree-before` nor `tree-after`. The operational NERSC results the safety argument uses are the lines cited above from `nersc-remote-output.txt` and `nersc-scratch-checkouts.txt`.
+
+**Should-fix 3.** `POST_PUBLICATION_REORG_PLAN.md:986–987` says two reruns of `test_whose_row_clean_merge.py` on both heads, with the config mtime recorded unchanged, gave 55 passed at both heads. `checks/after/whose-row-rerun.txt:19–20` is 55 passed and 1 error, the same test, with the shared `.git/config` assertion at `:10–17`. The clean pair is `checks/after/whose-row-rerun2.txt:2` and `checks/before/whose-row-rerun.txt:2` (55 passed), and `checks/whose-row-rerun2-summary.txt:1–2` (55 passed on both heads, mtime `1796126618` unchanged). The error is the one the same paragraph already attributes to the shared config. The "two reruns … 55 passed" sentence covers a file that still shows the error.
+
+Limits, not defects. The markdown line counts (482,546 and 479,372) and the tracked-byte totals (1,219.29 MB and 1,200.85 MB) at `POST_PUBLICATION_REORG_PLAN.md:996–997` are not in `checks/` or the epoch files, and this review did not recompute them. The file counts that can be recomputed match, and nothing in the logs contradicts the line or byte figures. `POST_PUBLICATION_REORG_PLAN.md:991` is the empty slot `Independent review. READ_RESULT`. It does not assert a verdict.
+
+## 5. Pointers and stubs
+
+The tag string in the surviving pointers is exactly `evidence/lane-a4-2026-12-01-6717315f`. A scan of `.md`, `.py`, `.sh`, `.tsv`, `.txt`, and workflow files in `repo-after` found 26 uses of an `evidence/lane-a4-2026-12-0*` tag and no other spelling.
+
+Concrete paths named beside the tag are in `tree-before`:
+
+- `.agents/skills/README.md:96–97`: `docs/orchestration/state/producers-oi126-r5/c_perm_ensemble.PRE-5MEMBER.py` and that directory.
+- `docs/OPEN_ITEMS.md:114`: `runs/clausec-rerun-20260821/logs/gate_A1.log.txt`, which is `docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A1.log.txt`.
+- `docs/OPEN_ITEMS.md:115`: `runs/agy-f17b-repair-grade/20260828-f17b-repaired-chain-VERDICT.md`.
+- `nd-unfolding/pm_inspection/README.md:129–130`: `docs/orchestration/state/pm-inspection-test-evidence-20260908/`.
+- `nd-unfolding/Z_CONSTRUCTION_PLAN.md:576–577`: `docs/orchestration/state/r5-capture-20260910/`.
+- Gate commands at `POST_PUBLICATION_REORG_PLAN.md:923` and `:925`: both `c_perm_ensemble` producers.
+- `reproduce_evidence.py:27–29`: `source_audit_runs/20260910-repaired/audit/telemetry-summary.json.gz` and `receipt.json.gz`. The companion path `docs/orchestration/runs/pet-typed-semantic-evidence-20260901/fixed-sample-telemetry.json` (`:32–33`) is in `tree-before` and is not an A4 path; it remains in `tree-after`. `DECISION.md:86–87` left that runs directory out of A4a because it is hash-bound.
+
+Stub directory lists equal the removed roots. `docs/orchestration/runs/REMOVED-LANE-A4.md:11–28` is the 18 A4a directories. `docs/orchestration/state/REMOVED-LANE-A4.md:11–18` is the 8 A4b directories. Each of those directories has files in `tree-before`. The `git show` templates use `<dir>/<file>` or `<path>` (`runs/REMOVED-LANE-A4.md:9`, `state/REMOVED-LANE-A4.md:9`, `runtime_runs/README.md:8`, `source_audit_runs/README.md:9`, `results/README.md:36`). The three A4c result directories, `runtime_runs/20260910/`, and the three `source_audit_runs/20260910*` directories are the A4c roots in `tree-before`.
+
+Relative links in the stubs resolve to files in `repo-after`: `DECISION-20261201-lane-a4-compaction.md`, `POST_PUBLICATION_REORG_A4_PATHS.txt`, and, from `source_audit_runs/README.md:12`, `../direct_token_comparison/reproduce_evidence.py`. The catalog links at `CATALOG.md:2511–2521` resolve the same way. `CATALOG.md:2526` names the same tag and the same two producer filenames.
+
+## Should-fix
+
+1. Add a tag note to `pgc_fetch.py:63`, `pgc_dev_paired.py:76`, `run_look1.sh:11`, and `run_final.sh:14`, and qualify `POST_PUBLICATION_REORG_PLAN.md:914` so it names these openers. Same class as the disclosed immutable readers. Not on the recorded CI path.
+2. Attach the evidence for ack `ACK-COV2D-LANEA4-20261201T113738Z` and for branch `lane/lanea4-nersc-20261201` (`8f0f992a`), or take those two identifiers out of `POST_PUBLICATION_REORG_PLAN.md:927` and `:936–937`. The NERSC restore, queue, and scratch scan are already supported.
+3. Correct `POST_PUBLICATION_REORG_PLAN.md:986–987`. `checks/after/whose-row-rerun.txt:20` is 55 passed and 1 error. The mtime-stable 55-passed pair is `checks/whose-row-rerun2-summary.txt:1–2`.
+
+VERDICT: APPROVE WITH CHANGES (3 should-fix)

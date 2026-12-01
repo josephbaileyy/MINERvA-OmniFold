@@ -92,3 +92,196 @@ chain. Anything else is FAIL, with the list.
 
 The fake binary, which writes a marker if executed, was never executed, and the script wrote no files into the test
 trees.
+
+## N1c: N1b with the build's compat shim (the director's GO and conditions of 2026-12-01; NOT RUN)
+
+N1b failed on two names only, `libssl.so.10` and `libcrypto.so.10`. These are two of the four libraries the build's own
+setup links from the MINERvA SL6 container into `$HOME/.genie_compatlibs` (`3d-unfolding/genie/README.md:20-22`,
+`setup_genie.sh:49-57`; NuWro 21.09 ran with it, `README.md:116-120`). cov2d confirmed on 2026-12-01 that reading that
+one directory overlaps nothing it protects.
+
+| file | what it does |
+|---|---|
+| `n1c-remote.sh` | N1b's script, read-only (no download, no write, nothing executed, no ldd), with the changes below |
+| `connect-n1c.sh` | `connect-n1b.sh` with only its target, BOUND and labels changed |
+| `harness-n1c.sh` | the local harness (`receipts/harness-n1c.txt`) |
+
+**Changes from N1b** (the director's conditions):
+1. **The shim directory comes first in the chain,** where the build puts it: `setup_nuwro.sh:38` and `setup_genie.sh:64`
+   do `export LD_LIBRARY_PATH="${GENIE_COMPAT}:${LD_LIBRARY_PATH}"`, ahead of the UPS products.
+2. **A whitelist:** only the README's four libraries may resolve from the shim, as the file names `setup_genie.sh:51-53`
+   links: `libpcreposix.so.0[.0.0.0]`, `libpcre.so.0[.0.0.1]`, `libssl.so.10`, `libcrypto.so.10`. Any other name that
+   resolves there is OUT-OF-POLICY, a FAIL. `setup_nuwro.sh:33-34` also links `libxxhash.so.0` into that directory;
+   it is not on the README's list, so it would be OUT-OF-POLICY if the closure needed it from there.
+3. **Parents:** every closure name prints the library that NEEDs it.
+4. **For each shim hit:** its symlink target (one readlink), `file -L`, sha256 and readelf NEEDED, which joins the
+   transitive closure.
+5. **After the run, locally,** from committed outputs:
+   - the shim shas are compared with the build's record, `3d-unfolding/genie/pg_pins.json`
+     (`compat_libs.libs.libssl.so.10.sha256`, `…libcrypto.so.10.sha256`);
+   - the rest of the closure is diffed against N1b's resolutions.
+
+**Harness** (nothing contacted):
+
+| case | result |
+|---|---|
+| C1–C3 connect: wrong GO; output exists; a changed remote copy against BOUND | REFUSED rc 3; ssh not called |
+| C4 connect, good | stdin byte-equal to `n1c-remote.sh` |
+| T1 shim present | libssl and libcrypto FOUND via the shim, with parent libCore and their sha and NEEDED printed; **VERDICT PASS** |
+| T2 shim directory absent | both MISSING; **VERDICT FAIL** |
+| T3 `libxxhash.so.0` resolving from the shim | **OUT-OF-POLICY**; **VERDICT FAIL** |
+| T4 a shim library that NEEDs a missing library | MISSING one level down; **VERDICT FAIL** |
+| T5 a non-ELF shim target | NON-ELF; **VERDICT FAIL** |
+| T6 Darwin-first trap (from N1b) | MISSING; **VERDICT FAIL** |
+| T7 empty NEEDED | **VERDICT FAIL (empty)** |
+| T8 namespace absent | STOP rc 9 |
+
+The fake binary was never executed, and the script wrote no files.
+
+## N2: the first execution of the 17.01 binary (a runnability test, debug QOS) — package `n2/`; RAN 2026-12-01: OTHER-FAIL (see RECEIPT-N2-N2B-20261201.md)
+
+**What it is:** one Slurm job, `fdbias_n2` (1 CPU node, debug QOS, 30 min wall, `--no-requeue`, `--export=NONE`). It
+generates 100 events with seed 1 on C12 from the MINERvA ME FHC numu flux, after the build's 50,000 flux-driven test
+events (`n2/n2-job.sh`). It tests runnability only: no N2 output enters V3-early's comparison. The setup follows
+`3d-unfolding/genie/setup_nuwro.sh` (lines 18-21, 31 and 36-38), with v17_01's flavour and qualifier
+(`-H Linux64bit+2.6-2.12 … -q e10:prof`). Lines 32-34 write into `$HOME` and are omitted. The shim is read and never
+written. UPS's scripts are sourced with nounset off, with their stderr kept in `run/ups.err`. Errexit is cleared after them, and
+the traps are reinstalled.
+
+**The home** (README gotcha ii, `setup_nuwro.sh:43-46`): the binary is **copied** into `run/home/bin/` and its sha256
+is checked against UPS's. `run/home/data` is a symlink to 17.01's `nuwro/data`, which is listed in
+`probe-c/out-nuwro-20261130/v17_01/members.txt`. `event1.so` and `event1dict_rdict.pcm` are symlinked beside the
+copy. So `<bin>/../data` resolves to the data dir whether NuWro reads argv[0] or `/proc/self/exe`. (The 21.09 build
+used a symlinked binary, invoked from another cwd.)
+
+**Declared outcomes** (each is written to `run/outcome.txt` and is the job's exit code; the director rules the next step):
+
+| outcome | exit | condition | next |
+|---|---|---|---|
+| PASS | 0 | nuwro rc 0 and 100 entries in `treeout` (segmentation text in the log, if any, is noted in `rc.txt`) | the V3-early config design |
+| PREFLIGHT-FAIL | 3 | the in-job pre-flight fails (below); the binary does not run | the director rules |
+| PROF-SEGFAULT | 4 | rc 139; or rc ≠ 0 with `segmentation violation\|fault` in the log (ROOT's handler prints it, then exits 1 or hangs until the timeout) | N3, an e10:debug probe |
+| TIMEOUT | 5 | rc 124 (`timeout -k 30 1440`: 1470 s of the 1800 s wall), or 137 after ≥ 1440 s, with no segmentation text | reported; no retry |
+| OTHER-FAIL | 6 | anything else: a gate (tarball pin, flux pin, shim present, data dir, binary copy), UPS failure, an unreadable `nuwro.log`, a signal (TERM/INT), or any exit before an outcome is declared (the EXIT trap writes it and exits 6) | STOP; reported verbatim |
+
+A second start of the job (`run/started` exists) exits 6, appends a line to `run/refused.txt`, and leaves the first
+run's `outcome.txt` as it was. The fetch also refuses unless exactly one `fdbias_n2` job exists.
+
+**Pre-flight** (on the copy, against the `LD_LIBRARY_PATH` UPS produced, then `/lib64` and `/usr/lib64`). It fails
+closed on any of:
+- an empty or relative `LD_LIBRARY_PATH` entry (`ld.so` reads an empty one as the cwd; the shim is prepended only
+  when UPS's path is non-empty, so no trailing `:`);
+- a Darwin or debug flavour directory;
+- a readelf failure on any closure object;
+- a MISSING name;
+- a shim hit that is off the README whitelist, has no pin, or does not match its pin. The pins are copied by
+  `make_n2.py` from `3d-unfolding/genie/pg_pins.json` at the same ref: libssl `09014658…`, libcrypto `e2d490bd…`, the
+  shas N1c measured;
+- a non-ELF or non-x86-64 file;
+- an RPATH/RUNPATH entry that is neither absolute nor `$ORIGIN`, or an empty field (the cwd to `ld.so`);
+- any closure name that also exists, as a different file, in an RPATH/RUNPATH directory of any closure object (a
+  conservative shadow test).
+
+`ld.so.cache` is not consulted, so a name only the cache would supply counts as MISSING (it fails closed). N1c found no
+RPATH or RUNPATH on the binary.
+
+**Pins** (filled by `n2/make_n2.py <ref>`, never typed; `n2/receipts/make-n2.txt` at #1574's merge commit d1174366):
+- TB_PIN comes from `probe-c/out-nuwro-20261130/v17_01/tarball.sha256`;
+- FLUX_PIN comes from the EAVAIL139 inventory (`inventory.jsonl`) row for `3d-unfolding/genie/flux_mefhc_numu_nuwro.root`;
+- SHIM_PINS comes from `pg_pins.json`;
+- JOB_PIN is the filled job script's sha256.
+
+**Connects** (each takes its own cov2d ack and the director's GO):
+1. `connect-n2-submit.sh <GO sha> <new dir>` sends `submit-remote.sh`. That script:
+   - checks the embedded job script against JOB_PIN **before** making `run/`;
+   - gates on: N1's namespace present; `run/` absent; squeue succeeds and shows no `fdbias_` job; sacct succeeds and
+     returns at least one row of any name since 2026-11-30 (the liveness check); every `fdbias_` row is well-formed;
+     the cap, compared exactly in node-seconds (`fdbias_` node-s charged since 2026-11-30, plus 1800, must be ≤ 2160,
+     i.e. 0.6 node-h);
+   - then makes `run/`, writes the job script, checks it against JOB_PIN again and runs sbatch.
+   - If sbatch fails, `run/` remains and the director rules.
+2. `connect-n2-fetch.sh <GO sha> <new dir>` sends `fetch-remote.sh`, which is read-only. It needs exactly one
+   `fdbias_n2` job, in a terminal state. It prints the fixed `run/` files with their sha256s (`preflight.txt` carries
+   the shim shas), the Slurm out tail and the symlinks.
+
+**Fence (T11):** `n2/fence-check-n2.sh <ref>` tests the 12 NERSC paths (the shim under its `/global/homes`, `u1` and
+`u2` spellings) against the union of `cov2d_protected_paths` from all 12 READY configs (36 entries), for equal, under or
+above. It also greps the 212 atime-named files (cov2d's 131 are a subset) for 6 path fragments. Any `git show` or JSON
+failure STOPs it.
+- At main 436baaa0: 0 hits (`n2/receipts/fence-n2.txt`).
+- Negative controls (`n2/receipts/fence-n2-negative.txt`): two protected paths plus the fragment bank_detector gave
+  106 hits and rc 1; a failing config reader gave STOP and rc 2; a bad ref gave STOP and rc 2.
+
+**Job family `fdbias_n2`** was raised with the fence holders before any ack (2026-12-01). Each fence they hold matches
+named families only, so none refuses or counts `fdbias_n2`, and none of them reads the N2 paths:
+- cov2d: `cov2d_condb_guard.sh` (FAMILIES; rev 5 `9989b902…`) and `cov2d_fence.sh` (`^(cov2d|t2a)`); no entry needed;
+- ibu-chi: the PTMC fence (`^(cov2d|t2a)`, `^ptmc_`); EAVAIL139 Part 2 will be `eav139_`;
+- tier3-design: IBUCOV-F (`ibucov_f_jobs.py:26` FENCED, plus its own `ibucovf_` log) and `center2d_fetch.sh:29`;
+- tune-generator: PG reads no job names, and it pins the shim by sha256, not by atime.
+
+**Harness** (`n2/harness-n2.sh`, nothing contacted). Every case states its expected result, and the harness exits
+non-zero on any mismatch. At the current package: **194 checks, 0 fails** (`n2/receipts/harness-n2.txt`). The cases:
+- connects: wrong GO; output dir exists; a changed remote copy against BOUND. Each refuses with rc 3 and ssh is not
+  called. The good case's stdin is byte-equal to the remote script;
+- submit S1–S11: namespace absent; `run/` exists; an `fdbias_` job pending; the cap, and its exact edge (361 node-s); good; the 0.6 boundary; squeue
+  fails; sacct fails; sacct answers nothing; a malformed row; sbatch fails; the embedded job not its pin;
+- job J1–J22: every outcome, plus the UPS errexit, nounset, empty-LD, empty-entry and Darwin cases, and each
+  pre-flight rule above;
+- fetch F1–F5: not terminal; two jobs; no job; sacct fails; good, with 0 files written.
+
+No job case created a path outside `run/`. **Mutants** (`n2/mutants-n2.sh`, `n2/receipts/mutants-n2.txt`): 20 one-line
+mutants of the gates, each applied to a copy. All 20 are KILLED, each by its own case, not only by the pin or BOUND
+cross-checks.
+
+What the harness cannot show locally: the real `timeout -k` killing a hung process; ROOT's real entry count (the root
+stub reads a count the stand-in writes); and the real `ld.so` search (what is tested is the pre-flight's model of it).
+
+**Review:** two Grok reads (grok 1.0.92, `-m grok-4.7 --reasoning-effort high`, `--sandbox read-only`, each run from a
+directory of copied inputs; no sandbox warning on stderr). Prompts and reports are in `n2/receipts/grok-read-{1,2}/`.
+- **Read 1** (the first draft): READY AFTER FIXES. Its three blockers were nounset around UPS, RPATH/RUNPATH and empty
+  `LD_LIBRARY_PATH` entries, and the cap's fail-open sacct parse. All are fixed as described above.
+- **Read 2** (commit f71d3433a, confirming): **READY**. It confirmed the read-1 fixes and raised one MAJOR (the EXIT
+  trap left exit status 1) and seven MINORs. Fixed since: the trap exits 6, and both traps are reinstalled after UPS;
+  an empty RPATH field is refused; an unreadable log is OTHER-FAIL; the cap is exact in node-seconds; the timeout is
+  1440 s, leaving margin under the wall.
+- **Accepted as documented:**
+  - the data and dictionary symlinks point into N1's own `products/` tree (NuWro reads its data);
+  - a nuwro that itself exits 124 reads as TIMEOUT;
+  - a SIGKILL from the Slurm wall runs no trap (the 1470 s bound leaves 330 s for setup and pre-flight);
+  - ROOT may create files under `/tmp`.
+
+## N2-diag and N2b (2026-12-01; the director's rulings) — RAN: N2b PREFLIGHT-FAIL (RECEIPT-N2-N2B-20261201.md)
+
+**N2-diag** (`n2/n2diag-remote.sh`, read-only; harness `n2/harness-n2diag.sh`, 47 checks, 0 fails). It listed the
+private products and printed the version file, the table, any `.upsfiles` and CVMFS's dbconfig. It also ran UPS's own
+`ups list -aK+ nuwro` against the private db, the private db plus CVMFS, and CVMFS alone: the real-resolver probe of
+the director's reuse rule. **Found:** no `.upsfiles`, so the version file's relative `PROD_DIR` had no
+`PROD_DIR_PREFIX`. ups printed ERROR with rc 0.
+
+**N2b** (generated by `n2/make_n2b.py` from N2's reviewed bytes by counted replacements, every pin by command):
+- `submit-remote-n2b.sh` copies CVMFS's `.upsfiles/dbconfig` into `$NS/products/.upsfiles/`. The copy is pinned at
+  `accaf71b…` (the PG lane's pin too, `pg_pins.json`), noclobber, mode exactly 444. An existing `.upsfiles` is accepted
+  only if it is a plain directory holding exactly that file. A symlinked `$NS` or `$NS/products` is refused.
+- Then the resolver gate runs `ups list -aK+ nuwro -z $NS/products` with the diag's binary. It requires exactly one
+  line starting `"nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof"` and no line containing ERROR. ups's rc is never
+  trusted. Otherwise the outcome is **RESOLVER-REFUSED** (exit 7; the listing is printed verbatim; nothing is
+  submitted).
+- The job is `n2-job.sh` with three changes: `fdbias_n2b`, `RUN=$NS/run-n2b` and the header. The cap counts every
+  `fdbias_` job.
+- Harness `n2/harness-n2b.sh`: 277 checks, 0 fails. Its stub ups output, its fake dbconfig and N2's `ups.err` are
+  derived by command from the committed diag and N2 outputs. G1 checks that the generator reproduces all five files.
+- Mutants `n2/mutants-n2b.sh`: 39 of 39, each killed by its own target case.
+- Fence `n2/fence-check-n2b.sh`: CLEAR, 17 paths.
+- Grok read `n2/receipts/grok-read-n2b-1/`: READY, with 5 MINOR. Three are fixed; two are accepted residuals, written
+  in the template header (a symlink race on the owner's scratch, and a half-failed copy needing manual removal).
+
+**Result:** the resolver gate passed, and in the job `setup` returned 0. The pre-flight, run against the path UPS
+produced (the 2.6-2.12 flavour only), found `libpcre.so.0` from the shim with no pin and `liblzma.so.0` missing, both
+NEEDed by the SL6 `libCore.so`. **PREFLIGHT-FAIL**; the binary did not run. N1c's PASS had used a modelled chain with
+the 3.10-2.17 dirs first (see the correction in RECEIPT-N1C-20261201.md).
+
+**Next (the director's ruling):** N2c is the last attempt, after a read-only N2c-diag. Route (a), with no `$HOME`
+write: pin `libpcre.so.0` from the N2b record, and append the SL6 container's lib dir for `liblzma.so.0`, pinned and
+whitelisted for exactly those two names. Route (b), the SL7 chain, only if (a) cannot resolve. If N2c fails, V3-early
+proceeds with G18_02b alone, labelled weaker, and NuWro 17.01 is recorded as "not shown runnable on Perlmutter within
+the cap".

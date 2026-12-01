@@ -256,6 +256,8 @@ owner. Registration grants no compute, experiment, adoption or claim-scope autho
 | Joseph decision 2026-11-30: v2 switches truth E_avail's charged-pion constant from 135 MeV (the pi-zero mass, an inherited MINERvA 101 copy) to 139.57 MeV at all seven sites of #622 sec. 1, with its own declaration; v1 keeps 135 and sec. 2's disclosure, and UD-002 stands for v1 | [`DECISION-20261130-joseph-eavail-139-for-v2.md`](DECISION-20261130-joseph-eavail-139-for-v2.md) |
 | Joseph decision 2026-11-30 (b): start every v2 item now in the ~2-week window before arXiv; m3246_g GPU hours and Delta may be used as needed (reproduction test per move, account/QOS/cap in each binding); Delta access details from Joseph first; v1/v2 inclusion and the deposit's bias-term sentence decided separately | [`DECISION-20261130b-joseph-v2-start-and-compute.md`](DECISION-20261130b-joseph-v2-start-and-compute.md) |
 | Joseph decision 2026-11-30 (c): only publishing (arXiv, Zenodo publish, journal) and contact with outside people stay reserved to Joseph; everything else (tags, data deletion, spend, Overleaf syncs, claims and scope, definitions, designs, campaigns, rules) is decided by the director and lanes with DECISION records, independent reads and accuracy checks, and Joseph may veto; supersedes the claims/wording, tag and half-balance reservations | [`DECISION-20261130c-joseph-relax-reserved-acts.md`](DECISION-20261130c-joseph-relax-reserved-acts.md) |
+| Director decision 2026-12-01, signed (Lane A, round 4): families A4a (18 early `runs/` dirs), A4b (8 early `state/` dirs) and A4c (PET terminal outputs) leave `main`, 369 paths, under one new annotated evidence tag on the pre-removal commit, pushed on the director's GO; A4d deferred; authority Joseph 2026-11-30 "1. yes" and DECISION-20261130c | [`DECISION-20261201-lane-a4-compaction.md`](DECISION-20261201-lane-a4-compaction.md) |
+| Director decision 2026-12-01 (recorded by ibu-chi): PTMC's statement row 2 (PTMC-R1 marginal, PTMC-B differ) enters the note as v2 text, one new passage in sec3_twod.tex's 2D benchmarks paragraph after the OOFVC sentences, no existing sentence changed; bound by check_sec4_receipts.py PTMC_CLAIMS to receipts/rescore-20261201; v1 tag and rc11 untouched | [`DECISION-20261201-ptmc-note-sentence.md`](DECISION-20261201-ptmc-note-sentence.md) |
 | Agent interaction log (Joseph's request, 2026-11-30): categorized successful and failed interactions with subagents and outside models (Grok, codex, agy, Claude lanes), each with its setup, outcome, evidence path and reuse rule; seed of the autonomous-workflow playbook | [`AGENT-INTERACTION-LOG.md`](AGENT-INTERACTION-LOG.md) |
 | v2 umbrella (2026-11-30): the v2 items started under DECISION-20261130b (FDBIAS, IBUCOV-F, COVFIX, PTMC, EAVAIL139), each item's plan of record, and a draft v2 product list (what each item adds or remakes, and whether it depends on truth E_avail; unfixed plans read TBD by their lane) | [`state/v2-20261130/README.md`](state/v2-20261130/README.md) |
 | EAVAIL139 declaration rev 1 (ibu-chi, 2026-11-30; accepted by the director, authorizes nothing): v2's truth E_avail at 139.57 MeV at the seven sites of #622 sec. 1, re-verified at main aae9cf15; Route A (dump-side shift MC_eavail - 0.00457 x MC_npip, no event-loop rerun) with controls C-EXACT, C-NULL, C-SIZE, C-SITES and offered O4; a pre-binding input inventory, Route B back to the director and Joseph; about 14.9 node-h measured, cap about 35; O1 (207.9), O2, O3, O5 are Joseph's separate lines | [`state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md`](state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md) |
@@ -2503,6 +2505,28 @@ branch's, whose Fig. 1 differs, are at `evidence/short-paper-retired-a54f255e`.
 - The paper's development branch, `origin/draft/methods-short-20261109`, is kept.
 - Recover a file with `git show evidence/short-paper-retired-45402896:docs/analysis-note/<path>`. Fetch the tags first,
   as described above.
+
+### Family A4: 256 terminal paths off `main` since 2026-12-01 (Lane A, round 4)
+
+Three families left `main` under [`DECISION-20261201-lane-a4-compaction.md`](DECISION-20261201-lane-a4-compaction.md) and its
+Amendment 1. The decision was signed by the director on the authority of Joseph's 2026-11-30 "1. yes" and
+DECISION-20261130c. The files are at `evidence/lane-a4-2026-12-01-6717315f`, the pre-removal `main`:
+- A4a: 18 Aug–Sep `runs/` directories ([`runs/REMOVED-LANE-A4.md`](runs/REMOVED-LANE-A4.md));
+- A4b: 8 Aug–Sep `state/` directories ([`state/REMOVED-LANE-A4.md`](state/REMOVED-LANE-A4.md));
+- A4c: the PET outputs `final_design/results/smokeX`, `runtime_runs/20260910` and `source_audit_runs/20260910*`. The
+  stubs are in `nd-unfolding/pet/final_design/results/README.md`, `nd-unfolding/pet/runtime_runs/README.md` and
+  `nd-unfolding/pet/source_audit_runs/README.md`. `results/dev3N` and `results/s3n` were kept by Amendment 1 because
+  they have live readers.
+
+The exact list is [`../POST_PUBLICATION_REORG_A4_PATHS.txt`](../POST_PUBLICATION_REORG_A4_PATHS.txt). The tag holds all
+369 paths of the original list.
+- Gate record: [`../POST_PUBLICATION_REORG_PLAN.md`](../POST_PUBLICATION_REORG_PLAN.md), *Family A4, 2026-12-01*.
+- A4d (`final_design/results/{predecessor_posthoc,step2int}`) stays, "not now".
+- Two dated receipts carry role-keyed producer pins on A4b files. They are ungated and their bytes are kept:
+  - `state/RECEIPT-20260824-oi126-c-permutation-ensemble.json` (`producer_sha256` `823efe1e…`);
+  - `state/RECEIPT-20260824-oi126-c-permutation-ensemble-5member.json` (per-member `producer_sha256` `6546e599…`).
+  To check them: `git show evidence/lane-a4-2026-12-01-6717315f:docs/orchestration/state/producers-oi126-r5/<c_perm_ensemble.PRE-5MEMBER.py | c_perm_ensemble.py> | shasum -a 256`.
+- Recover a file with `git show evidence/lane-a4-2026-12-01-6717315f:<old-path>`. Fetch the tags first, as described above.
 
 ## Regenerate
 
