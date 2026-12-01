@@ -256,6 +256,25 @@ PILOT = ("uni_G18_MaRES_0", "uni_G18_NormDISCC_0", "lat_G18_Muon_Energy_MINOS_0"
          "rep_G18_s45_1")
 
 
+def map_link(meta: dict) -> dict:
+    """A universe unit's C-MAP map_check (ibucov_f_unit.map_check), or {}."""
+    return ((meta.get("controls") or {}).get("C-MAP") or {}).get("map_check") or {}
+
+
+def cmap_ok(meta: dict, universe: str) -> bool:
+    """C-MAP for one universe unit (BINDING-3): its map check passed, the bound map is G2R's (MAP_SHA), the map the
+    driver read is the re-pathed map that check hashed, and the driver ran the unit's universe."""
+    mm, mc = meta.get("miss_map") or {}, map_link(meta)
+    return bool(mc.get("pass") is True and mc.get("bound_sha256") == MAP_SHA
+                and mm.get("sha256") == mc.get("staged_sha256") and mm.get("universe") == universe)
+
+
+def universe_of(name: str) -> str:
+    """uni_<T>_<BAND>_<IDX> -> BAND:IDX."""
+    band, idx = name.split("_", 2)[2].rsplit("_", 1)
+    return f"{band}:{idx}"
+
+
 def pilot_check(units: Path, bound: dict, rep: np.ndarray) -> dict:
     """The pilot's controls (declaration section 5): the six units verified as any unit (C-FETCH, C-COMPLETE with
     their declared controls, C-MAP and C-SEED45 inside them), C-X01 against the central, and C-NULLU: NormDISCC:0's
@@ -272,10 +291,13 @@ def pilot_check(units: Path, bound: dict, rep: np.ndarray) -> dict:
     x01 = float(np.abs(f_m - f_c).max() / np.abs(f_c).max())
     seeds = {n: U[n]["meta"].get("refinement_random_state") for n in ("rep_G18_s42_1", "rep_G18_s45_1")}
     mm = U["uni_G18_MaRES_0"]["meta"].get("miss_map") or {}
+    unis = [n for n in PILOT if n.startswith("uni_")]
+    staged = sorted({str(map_link(U[n]["meta"]).get("staged_sha256")) for n in unis})
     out = {"C-NULLU": {"max_rel": nullu, "tol": TOL_NULLU, "pass": all(v <= TOL_NULLU for v in nullu.values())},
            "C-X01": {"max_rel": x01, "pass": x01 <= X01_TOL},
            "C-SEED45": {"random_state": seeds, "pass": seeds == {"rep_G18_s42_1": 45, "rep_G18_s45_1": 48}},
-           "C-MAP": {"miss_map": mm, "pass": mm.get("sha256") == MAP_SHA and mm.get("universe") == "MaRES:0"},
+           "C-MAP": {"miss_map": mm, "staged_sha256": staged,
+                     "pass": all(cmap_ok(U[n]["meta"], universe_of(n)) for n in unis) and len(staged) == 1},
            "seconds": {n: U[n]["meta"].get("seconds") for n in PILOT}}
     out["pass"] = all(v["pass"] for k, v in out.items() if k.startswith("C-"))
     return out
@@ -290,11 +312,14 @@ def ibu_tune(T: str, units: Path, bound: dict, scale: np.ndarray, C_model: np.nd
     rep = np.asarray(B["rep"], bool)
     U = {n: read_unit(units, n, bound) for n in all_names(names)}
     ctl = {"C-COMPLETE": {"pass": True, "units": len(U)}}
+    staged = set()
     for b, labs in names["universe"].items():                    # C-MAP on every universe unit
         for i, n in enumerate(labs):
-            mm = U[n]["meta"].get("miss_map") or {}
-            if mm.get("sha256") != MAP_SHA or mm.get("universe") != f"{b}:{i}":
-                raise Stop(f"C-MAP failed at {T}: {n} names {mm}")
+            if not cmap_ok(U[n]["meta"], f"{b}:{i}"):
+                raise Stop(f"C-MAP failed at {T}: {n} names {U[n]['meta'].get('miss_map')} with {map_link(U[n]['meta'])}")
+            staged.add(map_link(U[n]["meta"]).get("staged_sha256"))
+    if len(staged) != 1:
+        raise Stop(f"C-MAP failed at {T}: the universe units read {len(staged)} re-pathed maps, not one")
     for n in all_names(names):                                    # --miss-map only on universe units
         if not n.startswith("uni_") and U[n]["meta"].get("miss_map") is not None:
             raise Stop(f"C-MAP failed at {T}: {n} is not a universe unit and carries a miss-map")

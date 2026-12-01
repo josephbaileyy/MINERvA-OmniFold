@@ -1,0 +1,3 @@
+# connect rerun (runner fa43c52d, 7e308d86) kill rc tally
+ 166 rc 1)
+# per-test failure types not recorded (suite output to DEVNULL); no timeout/signal/alarm in the runner or test_ibucov_f_connect.py; a TimeoutExpired would crash the runner, not count a kill

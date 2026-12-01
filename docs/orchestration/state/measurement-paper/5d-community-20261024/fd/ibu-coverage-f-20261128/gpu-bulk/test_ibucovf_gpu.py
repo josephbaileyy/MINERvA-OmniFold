@@ -291,7 +291,7 @@ if [ "$1" = --test-only ]; then
 fi
 cp "$f" "$FAKE/submitted.sbatch" || exit 1
 set -e
-out=$FAKE/pscratch/ibucov-f-run1/out-gpurepro
+out=$FAKE/pscratch/ibucov-f-run2/out-gpurepro
 __PYEXE__ - "$FAKE" "$out" "${FAKE_REPRO:-same}" <<'PY'
 import hashlib, io, json, os, sys
 import numpy as np
@@ -359,13 +359,13 @@ class Driver(unittest.TestCase):
         subprocess.run([*g, "fetch", "-q", "origin"], check=True)
         self.d = pkg / "gpu-bulk"
         self.fake = root / "fake"
-        for sub in ("bin", "state", "ref", "pscratch/ibucov-f-run1/jobs"):
+        for sub in ("bin", "state", "ref", "pscratch/ibucov-f-run2/jobs"):
             (self.fake / sub).mkdir(parents=True)
         for n, t in (("ssh", FAKE_SSH), ("sacct", FAKE_SACCT), ("squeue", FAKE_SQUEUE), ("sbatch", FAKE_SBATCH),
                      ("ssh-keygen", FAKE_KEYGEN), ("sha256sum", FAKE_SHA256SUM)):
             (self.fake / "bin" / n).write_text(t.replace("__PYEXE__", sys.executable))
             (self.fake / "bin" / n).chmod(0o755)
-        subprocess.run(["git", "clone", "-q", str(self.repo), str(self.fake / "pscratch/ibucov-f-run1/deploy")],
+        subprocess.run(["git", "clone", "-q", str(self.repo), str(self.fake / "pscratch/ibucov-f-run2/deploy")],
                        check=True)
         (self.fake / "tamper.py").write_text(TAMPER)
         (self.fake / "ref" / "central_G18.npz").write_bytes(npz(meta={"deploy_head": self.M}))
@@ -373,8 +373,8 @@ class Driver(unittest.TestCase):
         self.log = root / "log.txt"
         self.log.write_text(PILOT)
         (self.fake / "state" / "4000").write_text(PILOT_ROW)
-        (self.fake / "pscratch/ibucov-f-run1/out").mkdir()
-        (self.fake / "pscratch/ibucov-f-run1/out/central_G18.done").write_bytes(done())
+        (self.fake / "pscratch/ibucov-f-run2/out").mkdir()
+        (self.fake / "pscratch/ibucov-f-run2/out/central_G18.done").write_bytes(done())
         self.out = root / "out"
 
     def tearDown(self):
@@ -429,8 +429,8 @@ class Driver(unittest.TestCase):
                       "5151|ibucovf_gpurepro|COMPLETED|1:0|600|regular|m3246_g|billing=128",
                       "5151|ibucovf_gpurepro|COMPLETED|0:0|600|shared|m3246_g|billing=32",
                       "5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|cpu=128"):
-            shutil.rmtree(self.fake / "pscratch/ibucov-f-run1/out-gpurepro", ignore_errors=True)
-            for p in (self.fake / "pscratch/ibucov-f-run1/jobs").iterdir():
+            shutil.rmtree(self.fake / "pscratch/ibucov-f-run2/out-gpurepro", ignore_errors=True)
+            for p in (self.fake / "pscratch/ibucov-f-run2/jobs").iterdir():
                 p.unlink()
             self.log.write_text(PILOT)
             for x in self.out.parent.glob("out-*"):
@@ -440,7 +440,7 @@ class Driver(unittest.TestCase):
 
     def test_fetch_refuses_a_tampered_product(self):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
-        p = self.fake / "pscratch/ibucov-f-run1/out-gpurepro/central_G18.done"
+        p = self.fake / "pscratch/ibucov-f-run2/out-gpurepro/central_G18.done"
         p.write_bytes(done("FAIL"))
         rc, out = self.run_d("fetch-repro", self.o("f"), self.M)
         self.assertEqual(rc, 7, out)
@@ -464,7 +464,7 @@ class Driver(unittest.TestCase):
         rc, out = self.run_d("repro", self.o("r"), self.M)
         self.assertEqual(rc, 5, out)
         self.assertIn("a GPU-family job exists already", out)
-        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
 
     def test_repro_needs_the_completed_cpu_pilot(self):
         cases = (("", None, 3), (PILOT + PILOT, None, 3),
@@ -478,10 +478,10 @@ class Driver(unittest.TestCase):
             (self.fake / "state" / "4000").write_text(row or PILOT_ROW)
             rc, out = self.run_d("repro", self.o("p%d" % i), self.M)
             self.assertEqual(rc, want, (log, row, out))
-            self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+            self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
         self.log.write_text(PILOT)
         (self.fake / "state" / "4000").write_text(PILOT_ROW)
-        d = self.fake / "pscratch/ibucov-f-run1/out/central_G18.done"
+        d = self.fake / "pscratch/ibucov-f-run2/out/central_G18.done"
         d.rename(self.fake / "pilot.done")
         for i, make in enumerate((lambda: None, lambda: os.symlink(self.fake / "pilot.done", d), lambda: d.mkdir())):
             if d.is_symlink():
@@ -490,14 +490,14 @@ class Driver(unittest.TestCase):
             rc, out = self.run_d("repro", self.o("q%d" % i), self.M)
             self.assertEqual(rc, 7, (i, out))
             self.assertIn("central_G18.done is missing", out)
-            self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+            self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
 
     def test_sbatch_runs_in_the_login_environment(self):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
         cmds = (self.fake / "ssh.log").read_text().splitlines()
         plain = [c for c in cmds if not c.startswith("/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash ")]
         self.assertEqual(plain, ["sbatch --test-only",
-                                 "sbatch --parsable /pscratch/sd/j/josephrb/ibucov-f-run1/jobs/ibucovf_gpurepro.sbatch"])
+                                 "sbatch --parsable /pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpurepro.sbatch"])
         self.assertTrue(self.run_d("fetch-repro", self.o("f"), self.M)[0] == 0)
         args = (self.fake / "sacct-args.log").read_text()
         self.assertIn("-X -n -P -j 4000 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
@@ -513,16 +513,16 @@ class Driver(unittest.TestCase):
         (self.fake / "squeue.txt").write_text("88|cov2d_x|RUNNING\n")
         rc, out = self.run_d("repro", self.o("r"), self.M)
         self.assertEqual(rc, 5, out)
-        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
 
     def test_repro_refuses_a_dirty_deploy(self):
-        (self.fake / "pscratch/ibucov-f-run1/deploy/stray").write_text("x")
+        (self.fake / "pscratch/ibucov-f-run2/deploy/stray").write_text("x")
         rc, out = self.run_d("repro", self.o("r"), self.M)
         self.assertEqual(rc, 7, out)
-        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
 
     def test_repro_refuses_an_existing_output_dir(self):
-        (self.fake / "pscratch/ibucov-f-run1/out-gpurepro").mkdir()
+        (self.fake / "pscratch/ibucov-f-run2/out-gpurepro").mkdir()
         rc, out = self.run_d("repro", self.o("r"), self.M)
         self.assertEqual(rc, 6, out)
         self.assertEqual(self.log.read_text(), PILOT)
@@ -530,7 +530,7 @@ class Driver(unittest.TestCase):
     def test_repro_test_only_before_any_write(self):
         rc, out = self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_TESTONLY_FAIL": "1"})
         self.assertEqual(rc, 6, out)
-        self.assertFalse((self.fake / "pscratch/ibucov-f-run1/out-gpurepro").exists())
+        self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
 
     def test_tampered_files_refuse(self):
         for p in (self.d / "ibucovf_gpu.py", self.d.parent / "ibucov_f_jobs.py", self.d.parent / "ibucov_f_decide.py",
@@ -578,8 +578,8 @@ class Driver(unittest.TestCase):
 
     def test_repro_refuses_an_unparsable_reply(self):
         for reply in ("Submitted batch job 5151", "5151 x", "x5151"):
-            shutil.rmtree(self.fake / "pscratch/ibucov-f-run1/out-gpurepro", ignore_errors=True)
-            for p in (self.fake / "pscratch/ibucov-f-run1/jobs").iterdir():
+            shutil.rmtree(self.fake / "pscratch/ibucov-f-run2/out-gpurepro", ignore_errors=True)
+            for p in (self.fake / "pscratch/ibucov-f-run2/jobs").iterdir():
                 p.unlink()
             for x in self.out.parent.glob("out-*"):
                 shutil.rmtree(x)

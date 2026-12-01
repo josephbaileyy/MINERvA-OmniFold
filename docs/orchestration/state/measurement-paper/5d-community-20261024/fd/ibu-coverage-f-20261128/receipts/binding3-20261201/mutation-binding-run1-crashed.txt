@@ -1,0 +1,9 @@
+sources: ibucov_f_remote.py 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892; ibucov_f_decide.py a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833; make_config.py 094f077560dd407cea6bf80454a9566f2f1d44e170d8b4859dcea71394c48f4b; gen_connect.py 8b970d335917b2c10b63e5b5209f2e753bde3b082b219590bed50b37427b500d; ibucov_f_connect.template.sh 39e1ce58480f6e499a595f48f220fba553a9244f3271216375208deabc5d3f4d; ibucov_f_stage_guard.py 906627303baac8cd39ff73ff324a05afd169fea59e456a32ecb176322d2a8f6b; ibucov_f_remap.py 5ac8da55e62bca01ad61d40f4f797dd46c9c394b7e90037dbf431f52d0245eb2; ibucov_f_jobs.py 0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327; ibucov_f_readout.py fa0317ec8705f239ca94c987f832f948cd67064c89323affd5770f011fd78433; ibucov_f_core.py f5534316e02b9b2a3c2cd38576907f73cb866fe4186eb3471f0650067f885f6f; ibucov_f_unit.py a2fbf9632dbd40f738ed787115abdc75b6a39feb1c9c272b90b17eb0c35564c2; test_ibucov_f.py fc5288a05d4166361800c78baae6d76a96358a2fd0c1433ecc4bb1d7fb912549; test_ibucov_f_connect.py d60a7689e928755248343f0462834a03ec6f9e62fc27df0364e59e23c499dff4
+Traceback (most recent call last):
+  File "/Users/josephbailey/ibucovf-restage-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/mutants_ibucov_f_connect.py", line 266, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/Users/josephbailey/ibucovf-restage-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/mutants_ibucov_f_connect.py", line 236, in main
+    if srcs[f].count(old) != 1:
+       ~~~~^^^
+KeyError: 'ibucov_f_stage_guard.py'

@@ -1,0 +1,67 @@
+I'll read every file in this directory and review the guard, remap helper, and tests against the stated invariants.
+
+The helpers are small and careful. I'll check the npy layout, Python 3.6 behavior, and the allowlist against the tests next.
+
+The guard's allowlist holds, and a normal `np.savez` round-trip changes only `omnifile`. Two defects are real: the stage command can skip the guard, and a failed `close` leaves `OUT` behind.
+
+## 1. Guard allowlist, opening `SRC`, or running unverified bytes
+
+The guard itself does not do these. `src_ok` (`ibucov_f_stage_guard.py:47-53`) allows a source only when `os.path.realpath` is under `/pscratch/sd/j/josephrb/` or `/global/pscratch/sd/j/josephrb/`, or, only if the short hostname is `dtn01`, under `/global/cfs/cdirs/m3246/`. A path spelled under `/global/cfs` is held to the CFS rule even when it resolves elsewhere. That check finishes before `os.open`. The only `open` is `REMOTE` with `O_RDONLY|O_NOFOLLOW` (`ibucov_f_stage_guard.py:65`). The sha256 is compared to `697e3099…`, and those same bytes are passed as stdin to `["/usr/bin/python3", "-I", "-B", "-"]` plus the original `stage` arguments (`ibucov_f_stage_guard.py:82`). `realpath` here is `lstat`/`readlink` only. I could not find a deterministic case where it names a path inside the allowlist while `open` reads a different file outside it.
+
+The stage driver can still open an outside path without the guard running.
+
+`ibucov_f_connect.template.sh:122-125` and `:128`:
+
+```bash
+"${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - '$RDEP' stage '$NS' ${LOGIN[*]}" < "$GUARD"
+"${SSH[@]}" "$DTN"  "/usr/bin/python3 -I -B - '$RDEP' stage '$NS' ${DTNP[*]}" < "$GUARD"
+"${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - ${RARGS[*]}" < "$REMAP"
+```
+
+`NS` and `RDEP` are single-quoted. `LOGIN`, `DTNP`, and `RARGS` are not. `ssh` runs that string with the remote shell, so a space, quote, `*`, or `$()` in any planned path is parsed there.
+
+Failing scenario: one login source is `/pscratch/sd/j/josephrb/a'$(/bin/touch /tmp/ibucov-owned)'b.root` (or the same trick on a DTN path, or on `OLD`/`NEW` in the remap args). The remote shell runs `/bin/touch` while it is still building the command. `/usr/bin/python3` of the guard may never start, so the allowlist, `O_NOFOLLOW`, and the `697e3099` pin never apply. The same injection can exec `ibucov_f_remote.py` directly and open a CFS path from a login node.
+
+Minimal fix: build the remote command with `printf %q` around every argument (this script is bash), including each `LOGIN`/`DTNP`/`RARGS` element.
+
+## 2. Remap writes a different map, escapes the namespace, overwrites, leaves a partial file, or accepts a bad map
+
+No path-confinement, overwrite, or array-content bug showed up on the success path. `under` requires `p.startswith(ns + "/")` and `os.path.realpath(p) == p` (`ibucov_f_remap.py:60-61`). `O_EXCL|O_NOFOLLOW` refuses an existing `OUT` (`:80`). The sha256 is checked before the zip is parsed (`:106-109`). `omnifile.npy` / `omnifile_size.npy` must match this file's own `.npy` writer (`:115-118`). Other members are copied and read back before `write_new` (`:119-133`). I compared that writer with `np.save` for many non-empty strings and for `<i8`; they match. An empty string does not (`<U0` versus numpy's `<U1>`), but `NEW` cannot be empty and still pass `under`. A real `np.savez` round-trip kept every array except `omnifile`.
+
+Partial file on a failed `close`:
+
+`ibucov_f_remap.py:86-91`:
+
+```python
+        os.fchmod(fd, 0o444)
+        ok = True
+    finally:
+        os.close(fd)
+        if not ok:
+            os.unlink(p)
+```
+
+`ok` is set before `close`. If `close` raises, `unlink` is skipped. `main` turns that `OSError` into exit 9 (`:144-145`), which is a refusal, but `OUT` is left behind, already mode `0444`.
+
+Failing scenario: the archive is fully written and `fchmod` has succeeded, then `os.close` raises `EIO`/`ENOSPC` (Lustre and NFS do this when a writeback fails at `close`). I forced that `OSError` on Python 3.9: the exception propagated and the file remained, mode `0444`, with whatever bytes had been written. POSIX leaves the file contents unspecified when `close` fails, so those bytes can be short of the buffer just checked. The driver stops (`ibucov_f_connect.template.sh:128-129`), but the namespace now holds that file. The next run hits `O_EXCL` and refuses with "exists" (`tests_guard_and_remap.py:328-332`), so the bad file stays.
+
+A failed `os.write` does unlink. I confirmed a mid-write `ENOSPC` removes the file.
+
+Minimal fix: `fsync`, then `fchmod`, then `close`, and set `ok` only after `close` returns. In `finally`, close a still-open fd and `unlink` whenever `ok` is false, including when `close` itself raised.
+
+## 3. Python 3.6 incompatibilities
+
+None found. Remap is stdlib only: f-strings and annotations (3.6), `re.fullmatch` (3.4), `zipfile.BadZipFile` (3.2), `os.write` on a `memoryview` (3.5). No `capture_output`, walrus, or `list[str]`. The success path and the size / fifo / directory / duplicate-name refusals ran on `/usr/bin/python3` (3.9.6) and returned 0 or 9 as intended. Python 3.6 is not installed here, so that version was not executed.
+
+## 4. Refusal paths that do not fail closed
+
+None that the driver would treat as success. Guard and remap refusals return 9 via `refuse`. `main` in the remap helper maps `OSError`, `ValueError`, and `BadZipFile` to 9. A non-numeric size, a bad zip, and a missing path take that path. The driver treats every non-zero ssh status as failure (`|| refuse 6` at `ibucov_f_connect.template.sh:122-129`), so an uncaught traceback (exit 1) still aborts the connect. The one leftover-file case above is exit 9, not exit 0; the bug is the file that remains, not the status.
+
+## 5. Test gaps
+
+These checks have no test that fails if the check is removed.
+
+- **`write_new` cleanup** (`ibucov_f_remap.py:90-91`). `test_a_writer_fault_in_a_member` and `test_a_writer_fault_in_compression` (`tests_guard_and_remap.py:341-349`) corrupt the in-memory zip and return before `write_new`. `test_an_existing_out_is_never_overwritten` never creates the fd. Deleting the `unlink` does not fail any current test. Add a test that patches `os.write` to raise after a short write and asserts `OUT` is gone.
+- **Duplicate member names** (`ibucov_f_remap.py:113`). `test_a_missing_member` (`:282-284`) only drops `omnifile_size`. A second `miss_rows.npy` is refused today (checked on 3.9), but removing `len(set(names)) != len(names)` would not fail any test. Add a zip with two `miss_rows.npy` entries and expect exit 9 and no `OUT`.
+- **`S_ISREG`** (`ibucov_f_remap.py:104-105`). `test_the_staged_uni_must_be_a_regular_file_of_the_size` (`:286-293`) covers a wrong size and a symlink. The symlink is rejected earlier by `under()` ("plain real path"), so it never evaluates `S_ISREG`. A directory or fifo whose `st_size` equals `SIZE`, with a map whose `omnifile_size` member is that size, is refused only by `S_ISREG` (a directory of size 64 got "not a regular file of 64 B" on 3.9). Removing `S_ISREG` would accept it. Add that case.
+- **Child stdin is the hashed blob** (`ibucov_f_stage_guard.py:82`). `test_a_pscratch_stage_runs_the_verified_helper` and `test_a_helper_other_than_697e3099_refuses` still pass if the guard re-opens `REMOTE` by path after the hash check: a bad file is still refused, and a good file still stages. Nothing captures the bytes on the child's stdin or swaps the file after the read. Inject a `subprocess.run` wrapper and assert `input` equals the hashed buffer, or replace the file after the hash read and assert the child still got the old bytes.
