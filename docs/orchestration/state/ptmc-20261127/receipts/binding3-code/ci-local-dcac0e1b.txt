@@ -1,0 +1,48 @@
+ok   1 python3 docs/orchestration/generate_manifest.py --check --at-sha HEAD
+ok   2 python3 docs/orchestration/verify_hash_bindings.py
+ok   3 python3 tools/registry/check_registry.py
+ok   4 python3 tools/registry/results_index.py --check --base "${BASE:?the base was not resolved}"
+ok   5 python3 tools/registry/absence_claims.py --base "${BASE:?the base was not resolved}"
+ok   6 python3 tools/registry/check_registry.py --self-test
+ok   7 python3 tools/registry/results_index.py --self-test
+ok   8 python3 tools/registry/absence_claims.py --self-test
+ok   9 python3 docs/orchestration/findings_row_lint.py --longform
+ok   10 python3 docs/orchestration/whose_row.py --check-ledger-ids
+ok   11 python3 docs/orchestration/whose_row.py --check-owners
+ok   12 python3 docs/orchestration/whose_row.py --self-test
+ok   13 python3 docs/orchestration/whose_row.py --check-oi-ids
+ok   14 python3 docs/open-items/check_open_items_columns.py --check
+ok   15 python3 docs/open-items/test_open_items_wiring.py
+ok   16 python3 docs/orchestration/verify_receipt_artifacts.py
+ok   17 python3 docs/orchestration/live_doc_indexed.py --check
+ok   18 python3 docs/orchestration/live_doc_indexed.py --self-test
+ok   19 python3 docs/orchestration/live_doc_indexed.py --unrowed
+ok   20 python3 docs/orchestration/state_receipt_names.py --base "${BASE:?the base was not resolved}"
+ok   21 python3 docs/orchestration/state_receipt_names.py --self-test
+ok   22 python3 docs/orchestration/control_plane_lint.py
+ok   23 python3 docs/orchestration/control_plane_lint.py --self-test
+ok   24 python3 docs/orchestration/generate_manifest.py --self-test
+ok   25 python3 nd-unfolding/tests/test_object_identity_checks.py
+ok   26 python3 nd-unfolding/tests/test_oi136_failopen_inventory_ratchet.py
+ok   27 python3 nd-unfolding/tests/test_oi136_rooted_insert_ratchet.py
+ok   28 python3 tools/registry/test_registry.py
+FAIL 29 python3 -m pip install --disable-pip-version-check --no-input "pytest==8.3.4"
+ok   30 python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_sec4_receipts.py
+ok   31 python3 -m pytest -rA -q -p no:cacheprovider docs/analysis-note/test_check_frozen_numbers.py
+ok   32 python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_build_all.py
+ok   33 python3 docs/analysis-note/check_note_records.py --self-test docs/analysis-note/records-inventory-base-20261122.json docs/analysis-note
+ok   34 python3 docs/analysis-note/check_note_records.py --self-test-pin
+ok   35 python3 docs/analysis-note/reflow_tex.py --note --check
+ok   36 python3 docs/analysis-note/check_note_records.py entry-numbers --check docs/analysis-note
+ok   37 python3 docs/analysis-note/check_note_records.py --self-test-entry-numbers
+ok   38 python3 docs/analysis-note/make_values_fived16.py --self-test && python3 docs/analysis-note/make_values_fived16.py --check
+ok   39 python3 docs/analysis-note/make_values_landed.py --check
+ok   40 python3 docs/analysis-note/check_note_records.py pin docs/analysis-note
+FAIL 41 python3 -m pip install --disable-pip-version-check --no-input "numpy==1.26.4" "scipy==1.15.2" "scikit-learn==1.6.1"
+ok   42 cd nd-unfolding && python3 -m pytest -q -p no:cacheprovider tests/test_hash_bindings.py
+ok   43 cd nd-unfolding/tests && python3 test_ll5d.py Seeds
+ok   44 cd nd-unfolding && python3 -m pytest -q -p no:cacheprovider tests/test_mnv_guarded_run.py
+ok   45 cd nd-unfolding && python3 -m pytest -q -p no:cacheprovider tests/test_uq_remediation.py
+ok   checkout clean
+steps 45 fail=2
+ci rc=1

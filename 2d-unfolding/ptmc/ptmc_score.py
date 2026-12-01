@@ -34,6 +34,9 @@ REF_RECEIPTS = "docs/orchestration/state/measurement-paper/5d-community-20261024
 READOUT = f"{REF_RECEIPTS}/read-2/readout.json"
 CELLS = f"{REF_RECEIPTS}/cells/cells.root"
 CENTRAL_MARKER = f"{REF_RECEIPTS}/units-centrals/c2_central.done"
+# PTMC-BINDING-3 (2026-12-01): CENTRAL_MARKER_SHA is the committed c2_central.done's own sha256. It had held
+# the npz sha that the marker records inside itself, and the score of 2026-12-01 STOPped on C-D4. test_ptmc_real_pins.py checks
+# every committed-file pin against the real file.
 # The declared constants (PTMC-DECLARATION.md sections 1-4), in one place. The CLI has no way to change them; the
 # fixture-scale scorer test patches CONST (mock.patch.dict) to a small N and rank and its own pins.
 CONST = {"N": P.N_REPLICAS, "RANK": P.RANK, "N_OFF": 5,
@@ -44,7 +47,7 @@ CONST = {"N": P.N_REPLICAS, "RANK": P.RANK, "N_OFF": 5,
                                 "dropped_outside_weight": 0},
          "SCAN": [1, 2, 3, 4, 5, 10, 15, 20],
          "READOUT_SHA": "0ee21301744cf04df4e1ebf7224692a00fba5188532b31af9d596be8ce69cf5a",
-         "CENTRAL_MARKER_SHA": "929d0e78011ead72e9677a05bad06eec80e914e181c8d02f94bbdea1c43b76f4",
+         "CENTRAL_MARKER_SHA": "ec421654571aa9b883cdc4f18e0b2cec88270b5dbb78a21538b7e5c4c35fc534",
          "ROWS_SHA": "cbf34bd8cad0f4978dc1aea22713eb5057bf521118dc7ce8d10b93b30defcb03",
          "CPUS": 64, "THREADS": {"OMP_NUM_THREADS": "64", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"},
          "RUNTIME_KEYS": ["python", "numpy", "ROOT", "lightgbm", "sklearn"],

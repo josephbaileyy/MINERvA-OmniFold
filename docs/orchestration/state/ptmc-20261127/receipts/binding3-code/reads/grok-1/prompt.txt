@@ -1,0 +1,13 @@
+You are an independent code reviewer. Read ONLY the files under ./inputs in this directory. Do not open any path outside it, do not search the web, and do not write anything. Report defects; do not fix them.
+
+CONTEXT. PTMC's scorer (inputs/2d-unfolding/ptmc/ptmc_score.py) STOPped on its control C-D4, "the committed central marker's sha256" (inputs/docs/orchestration/state/ptmc-20261127/receipts/score-20261201/, README and STOP.json.txt). The diagnosis: CONST["CENTRAL_MARKER_SHA"] held the sha256 of c2_central.npz (which the marker file records inside itself), not the sha256 of the committed marker file inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-c2c1/step2/units-centrals/c2_central.done. The fix (inputs/package.diff) changes that one constant, adds test_ptmc_real_pins.py (every committed-file CONST pin checked against the real file, CONST unpatched, plus an inverse check), adds ptmc_preflight_inputs.py (PASS/FAIL per input pin before the re-score; no statistic), and adds five mutants to ptmc_mutation.py. The declaration is inputs/docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md.
+
+WHAT TO CHECK, in priority order:
+1. Is the diagnosis right? Is the new CENTRAL_MARKER_SHA the sha256 of the committed marker file's bytes as the scorer hashes them (ptmc_score.py's sha256 helper and ref_markers)? Could the fix instead weaken C-D4 (e.g. make it compare something that can no longer fail, or accept a wrong central)? Does any other control rely on the old value's meaning?
+2. Does anything else in CONST, or any other pin the scorer checks, point at a committed file or fetched input with a value that would also fail or mean something different from its name? List each pin and its target.
+3. The real-pins test: does it actually fail on the old value (the inverse), is its completeness check sound, and could it pass while the scorer would still STOP?
+4. The pre-flight: does it check what the scorer checks, the same way (same bytes, same digests)? Could it PASS while the scorer would STOP on an input pin, or print anything beyond PASS/FAIL that amounts to a statistic?
+5. The mutants: is any one equivalent, and is any plausible defect in the changed lines left unmutated?
+6. Anything in the diff that changes behaviour beyond this one constant.
+
+OUTPUT: numbered findings, each with severity BLOCKER / MAJOR / MINOR / NIT, the file and line, the defect, and a concrete failure scenario. Then a short "checked and sound" list. Last line exactly: VERDICT: <n> BLOCKER, <n> MAJOR, <n> MINOR, <n> NIT
