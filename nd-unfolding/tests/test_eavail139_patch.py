@@ -80,6 +80,49 @@ sys.exit(ep.main(sys.argv[1:]))
 """
 
 
+def _sha(p):
+    import hashlib
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def pinned_paths(argv):
+    """The npz paths a tool invocation loads (read 4, R4-5: each needs a pin)."""
+    a = [str(x) for x in argv]
+    val = lambda k: [a[i + 1] for i, x in enumerate(a[:-1]) if x == k]   # noqa: E731
+    mode = a[0]
+    if mode == "npz":
+        return val("--dump")
+    if mode == "detector":
+        return val("--npz-v2") + val("--npz-v1")
+    if mode == "bank":
+        return [str(Path(b) / "cv.npz") for b in val("--bankdir")]
+    if mode == "size":
+        return val("--v1") + val("--v2")
+    if mode == "check":
+        i = a.index("--target-mev")
+        return [x for x in a[i + 2:] if not x.startswith("--")]
+    return []
+
+
+def with_pins(argv, where):
+    """``argv`` plus a --pins file (in ``where``) pinning every existing npz it loads at its current sha256."""
+    a = [str(x) for x in argv]
+    if a[0] not in ("npz", "detector", "bank", "size", "check") or "--pins" in a:
+        return a
+    pins = {os.path.normpath(os.path.abspath(q)): _sha(q) for q in pinned_paths(a) if q != "@OUT" and Path(q).is_file()}
+    pins = pins or {"/nonexistent-eavail139-pin": "0" * 64}
+    f = Path(tempfile.mkstemp(prefix="pins-", suffix=".json", dir=str(where))[1])
+    f.write_text(json.dumps(pins))
+    return a + ["--pins", str(f)]
+
+
+def pin(*paths):
+    """In-process: pin each npz at its current sha256 (read 4, R4-5)."""
+    import eavail139_patch as ep
+    for q in paths:
+        ep.PINS[ep._pin_key(q)] = _sha(q)
+
+
 def ulps(a, b):
     a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
     return np.abs(a.view(np.int32).astype(np.int64) - b.view(np.int32).astype(np.int64))
@@ -116,8 +159,8 @@ class TestPatch(unittest.TestCase):
         run(ND / "nn_dump_inputs.py", "--omnifile", cls.p["v2"], "--mcfile", cls.p["mc"], "--axes", "eavail,q3,W",
             "--eavail-pion-mass-mev", "139.57", "--out", cls.d2)
         cls.p1 = cls.tmp / "p1.npz"
-        run(TESTRUN, "npz", "--dump", cls.d1, "--omnifile", cls.p["v1"], "--rows", "current",
-            "--out", cls.p1, "--protected-list", cls.pl)
+        run(TESTRUN, *with_pins(["npz", "--dump", cls.d1, "--omnifile", cls.p["v1"], "--rows", "current",
+                                 "--out", cls.p1, "--protected-list", cls.pl], cls.tmp))
 
     @classmethod
     def tearDownClass(cls):
@@ -130,7 +173,7 @@ class TestPatch(unittest.TestCase):
             args += ["--protected-list", str(self.pl)]
         if args[0] in ("detector", "bank") and "--require-free-bytes" not in args:
             args += ["--require-free-bytes", str(self.free)]
-        return run(TESTRUN, *args, ok=False)
+        return run(TESTRUN, *with_pins(args, self.tmp), ok=False)
 
     def assertRefused(self, r, pattern):
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
@@ -396,8 +439,9 @@ class TestPatch(unittest.TestCase):
                 "def boom(*a, **k): raise OSError(28, 'No space left on device')\n"
                 "ep.copy_noatime = boom\n"
                 "sys.exit(ep.main(['bank', '--bankdir', sys.argv[2], '--omnifile', sys.argv[3], '--out-dir', sys.argv[4],"
-                " '--protected-list', sys.argv[5], '--require-free-bytes', sys.argv[6]]))")
-        r = run("-c", code, ND, self.tmp / "bank_io", self.p["v1"], out, self.pl, self.free, ok=False)
+                " '--protected-list', sys.argv[5], '--require-free-bytes', sys.argv[6], '--pins', sys.argv[7]]))")
+        pins = with_pins(["bank", "--bankdir", self.tmp / "bank_io"], self.tmp)[-1]
+        r = run("-c", code, ND, self.tmp / "bank_io", self.p["v1"], out, self.pl, self.free, pins, ok=False)
         self.assertRefused(r, "I/O error")
         self.assertFalse(out.exists())
         self.assertTrue((self.tmp / "bank_io_out.eavail139-partial").is_dir())
@@ -503,8 +547,9 @@ class TestPatch(unittest.TestCase):
         w = self.tmp / "wrap_det.py"
         w.write_text(WRAPPER.format(nd=str(ND), nd2=str(ND.parent / "2d-unfolding")))
         out = self.tmp / "det_wt_out"
-        r = run(w, "detector", "--detector-dir", src, "--omnifile", self.p["v1"], "--npz-v1", self.d1, "--npz-v2",
-                self.p1, "--out-dir", out, "--protected-list", self.pl, "--require-free-bytes", str(self.free), ok=False)
+        r = run(w, *with_pins(["detector", "--detector-dir", src, "--omnifile", self.p["v1"], "--npz-v1", self.d1,
+                               "--npz-v2", self.p1, "--out-dir", out, "--protected-list", self.pl,
+                               "--require-free-bytes", str(self.free)], self.tmp), ok=False)
         self.assertRefused(r, "is not its receipt's digest")
         self.assertFalse(out.exists())
 
@@ -586,9 +631,10 @@ class TestPatch(unittest.TestCase):
         work.mkdir(exist_ok=True)
         shutil.copy2(self.p["v2"], work / "C-NULL-first.root")           # a 139.57 MeV source
         env = dict(os.environ, PYTHONPATH=f"{ND}:{ND.parent / '2d-unfolding'}")
-        r = subprocess.run([sys.executable, str(TESTRUN), "npz", "--dump", str(self.d1), "--omnifile",
-                            "C-NULL-first.root", str(self.p["v1"]), "--rows", "current", "--out", str(work / "o.npz"),
-                            "--protected-list", str(self.pl)], capture_output=True, text=True, env=env, cwd=str(work))
+        r = subprocess.run([sys.executable, str(TESTRUN), *with_pins(
+                            ["npz", "--dump", str(self.d1), "--omnifile", "C-NULL-first.root", str(self.p["v1"]),
+                             "--rows", "current", "--out", str(work / "o.npz"), "--protected-list", str(self.pl)],
+                            self.tmp)], capture_output=True, text=True, env=env, cwd=str(work))
         self.assertRefused(r, "C-NULL-first.root was built with 139.57")
         self.assertFalse((work / "o.npz").exists())
 
@@ -610,8 +656,10 @@ class TestPatch(unittest.TestCase):
                 "    return real(*a, **k)\n"
                 "ep.read_denom = touch\n"
                 "sys.exit(ep.main(['npz', '--dump', sys.argv[4], '--omnifile', sys.argv[3], '--rows', 'current',"
-                " '--out', sys.argv[5], '--protected-list', sys.argv[6]]))")
-        r = run("-c", code, ND, ND.parent / "2d-unfolding", omni, self.d1, self.tmp / "touch.npz", self.pl, ok=False)
+                " '--out', sys.argv[5], '--protected-list', sys.argv[6], '--pins', sys.argv[7]]))")
+        pins = with_pins(["npz", "--dump", self.d1], self.tmp)[-1]
+        r = run("-c", code, ND, ND.parent / "2d-unfolding", omni, self.d1, self.tmp / "touch.npz", self.pl, pins,
+                ok=False)
         self.assertRefused(r, "changed during the ROOT read")
         self.assertFalse((self.tmp / "touch.npz").exists())
 
@@ -628,7 +676,7 @@ class TestPatch(unittest.TestCase):
                 + "    return real(*a, **k)\n"
                 f"ep.{name} = hooked\n"
                 "sys.exit(ep.main(json.loads(sys.argv[3])))")
-        return run("-c", code, ND, ND.parent / "2d-unfolding", json.dumps([str(x) for x in argv]), ok=False)
+        return run("-c", code, ND, ND.parent / "2d-unfolding", json.dumps(with_pins(argv, self.tmp)), ok=False)
 
     def detector_argv(self, src, out, npz_v2=None, free=None):
         return ["detector", "--detector-dir", src, "--omnifile", self.p["v1"], "--npz-v1", self.d1, "--npz-v2",
@@ -739,7 +787,7 @@ class TestPatch(unittest.TestCase):
         """R3-F (the director): one run per staged name, with a symlink to a protected file planted at that name
         just before it is created; each must refuse, publish nothing, and leave the protected file byte-identical."""
         before = self.held.read_bytes()
-        cfg = {"names": names, "out": str(self.tmp / f"r3f_{tag}"), "argv": [str(x) for x in argv], "hook": hook,
+        cfg = {"names": names, "out": str(self.tmp / f"r3f_{tag}"), "argv": with_pins(argv, self.tmp), "hook": hook,
                "in_dir": in_dir, "target": str(self.held)}
         r = run("-c", self.PLANT, ND, ND.parent / "2d-unfolding", json.dumps(cfg), ok=False)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-3000:])
@@ -812,7 +860,7 @@ class TestPatch(unittest.TestCase):
                 "    return r\n"
                 "ep.os.rename = rewrite\n"
                 "sys.exit(ep.main(json.loads(sys.argv[3])))")
-        r = run("-c", code, ND, ND.parent / "2d-unfolding", json.dumps([str(x) for x in self.detector_argv(src, out)]),
+        r = run("-c", code, ND, ND.parent / "2d-unfolding", json.dumps(with_pins(self.detector_argv(src, out), self.tmp)),
                 out, ok=False)
         self.assertRefused(r, "no longer the one file this copy wrote")
         self.assertFalse(out.exists())
@@ -873,6 +921,7 @@ class TestSize(unittest.TestCase):
         np.savez(v1, denom_nd=d1, **common)
         np.savez(v2, denom_nd=d2, eavail139_source_sha256=np.array(ep.sha256(v1)),
                  **{epm.DUMP_KEY: np.float64(139.57)}, **common)
+        pin(v1, v2)
         return v1, v2
 
     def test_size_passes_the_measured_change_and_refuses_a_wrong_sign_or_factor(self):
@@ -908,6 +957,7 @@ class TestSizeTotal(unittest.TestCase):
             z = dict(np.load(v2, allow_pickle=True))
             z["denom_nd"] = np.asarray(z["denom_nd"]) * (1.0 + 2e-12)      # far inside SIZE_TOL_PCT per bin
             np.savez(v2, **z)
+            pin(v2)
             with self.assertRaisesRegex(ep.PatchRefused, "total moved"):
                 ep.size(argparse.Namespace(v1=v1, v2=v2))
 
@@ -932,6 +982,10 @@ class TestNoatimeRequired(unittest.TestCase):
 class TestReadGuard(unittest.TestCase):
     def setUp(self):
         stub_noatime(self)
+        import eavail139_patch as ep
+        ep._FENCE.clear()                    # write_new fences every create (read 4, R4-1): a list of its own here
+        ep._FENCE["protected"] = ["/nonexistent-eavail139-protected/held.npz"]
+        ep.PINS.clear()
 
     def test_a_file_changed_during_its_read_refuses(self):
         import eavail139_patch as ep
@@ -1081,6 +1135,7 @@ class TestReadGuard(unittest.TestCase):
             np.savez(z, a=np.arange(2))
             np.save(y, np.arange(2))
             x.write_text("{}")
+            pin(z)
             for path, call in ((z, ep.load_npz), (y, ep.load_npy), (x, ep.read_text), (x, ep.sha256)):
                 n0 = len(ep.READS)
                 call(path)
@@ -1341,8 +1396,9 @@ class TestReadGuard(unittest.TestCase):
             d = Path(t) / "d.npz"
             np.savez(d, a=np.zeros(1))
             for _ in range(2):
-                self.assertEqual(ep.main(["check", "--target-mev", str(ep.V1), str(d)]), 0)
-            self.assertEqual([r["path"] for r in ep.READS], [str(d)])
+                self.assertEqual(ep.main(with_pins(["check", "--target-mev", str(ep.V1), str(d)], t)), 0)
+            self.assertEqual(len(ep.READS), 2)                  # one invocation's reads: its pins file, then d
+            self.assertEqual(ep.READS[1]["path"], str(d))
 
     def test_atime_changes_are_reported_on_stdout(self):
         import eavail139_patch as ep
@@ -1354,15 +1410,15 @@ class TestReadGuard(unittest.TestCase):
             def later(path):
                 calls["n"] += 1
                 r = real(path)
-                return dict(r, atime_ns=r["atime_ns"] + 10**9) if calls["n"] == 2 else r
+                return dict(r, atime_ns=r["atime_ns"] + 10**9) if calls["n"] == 4 else r   # 1, 2: the pins file
             ep.lstat4 = later
             try:
                 with contextlib.redirect_stdout(io.StringIO()) as out:
-                    rc = ep.main(["check", "--target-mev", str(ep.V1), str(d)])
+                    rc = ep.main(with_pins(["check", "--target-mev", str(ep.V1), str(d)], t))
             finally:
                 ep.lstat4 = real
             self.assertEqual(rc, 0)
-            self.assertEqual(json.loads(out.getvalue())["atime_changed"], [str(d)])
+            self.assertIn(str(d), json.loads(out.getvalue())["atime_changed"])   # (macOS moves the pins file's too)
 
     def test_the_npip_record(self):
         import hashlib
@@ -1374,10 +1430,10 @@ class TestReadGuard(unittest.TestCase):
     def test_the_cli_requires_the_protected_list_and_the_free_space(self):
         import contextlib
         import eavail139_patch as ep
-        base = {"npz": ["--dump", "d", "--omnifile", "o", "--rows", "current", "--out", "x"],
+        base = {"npz": ["--dump", "d", "--omnifile", "o", "--rows", "current", "--out", "x", "--pins", "p"],
                 "detector": ["--detector-dir", "d", "--omnifile", "o", "--npz-v1", "a", "--npz-v2", "b", "--out-dir", "x",
-                             "--require-free-bytes", "1"],
-                "bank": ["--bankdir", "d", "--omnifile", "o", "--out-dir", "x", "--require-free-bytes", "1"],
+                             "--require-free-bytes", "1", "--pins", "p"],
+                "bank": ["--bankdir", "d", "--omnifile", "o", "--out-dir", "x", "--require-free-bytes", "1", "--pins", "p"],
                 "copy": ["--src", "s", "--dst", "x", "--sha256", "0" * 64]}
         for mode, args in base.items():
             with self.assertRaises(SystemExit, msg=mode), contextlib.redirect_stderr(io.StringIO()):
@@ -1466,7 +1522,7 @@ class TestReadGuard(unittest.TestCase):
                 return real(fd)
             ep.os.fstat = boom
             try:
-                with self.assertRaisesRegex(OSError, "fstat failed"):
+                with self.assertRaisesRegex(ep.PatchRefused, "fstat failed.*left in place, not removed"):
                     ep.copy_noatime(src, dst)
             finally:
                 ep.os.fstat = real
@@ -1513,6 +1569,7 @@ class TestReadGuard(unittest.TestCase):
             finally:
                 builtins.open, ep.os.fsync = real_open, real_fsync
             self.assertNotIn(str(dst), opened)
+            self.assertTrue(dst.is_symlink())          # cleanup removes only the inode it created (R4-11)
 
     def test_c_null_checks_dtype_even_at_equal_value_and_bytes(self):
         import eavail139_patch as ep
@@ -1572,6 +1629,7 @@ class TestReadGuard(unittest.TestCase):
             self.assertEqual(rc, 3)
             self.assertFalse(dst.exists() or rec.exists())
             self.assertTrue(ep.partial(rec).exists())
+            self.assertNotIn("rollback left", err)          # the payload never moved: nothing to take back (R4-8)
 
     def test_a_staged_copy_substituted_before_publication_refuses(self):
         import eavail139_patch as ep
@@ -1635,11 +1693,11 @@ class TestReadGuard(unittest.TestCase):
             def later(path):
                 calls["n"] += 1
                 r = real(path)
-                return dict(r, atime_ns=r["atime_ns"] + 10**9) if calls["n"] == 2 else r
+                return dict(r, atime_ns=r["atime_ns"] + 10**9) if calls["n"] == 4 else r   # 1, 2: the pins file
             ep.lstat4 = later
             try:
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
-                    rc = ep.main(["check", "--target-mev", str(ep.V2), str(d)])
+                    rc = ep.main(with_pins(["check", "--target-mev", str(ep.V2), str(d)], t))
             finally:
                 ep.lstat4 = real
             self.assertEqual(rc, 3)
@@ -1853,6 +1911,7 @@ class TestReadGuard(unittest.TestCase):
                 ep.write_receipt = real
             self.assertEqual(rc, 3)
             self.assertIn("at, under or above the protected path", err.getvalue())
+            self.assertIn("the staged outputs were left in place", err.getvalue())      # R4-1
             self.assertEqual(os.listdir(f"{t}/vault"), [])
 
     def test_a_new_output_that_grows_after_its_re_hash_reached_eof_refuses(self):
@@ -2073,7 +2132,7 @@ class TestReadGuard(unittest.TestCase):
             ep.lstat4 = later
             try:
                 with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(Exception):
-                    ep.main(["size", "--v1", str(d), "--v2", str(d)])
+                    ep.main(with_pins(["size", "--v1", str(d), "--v2", str(d)], t))
             finally:
                 ep.lstat4 = real
             self.assertIn("[ATIME]", err.getvalue())
@@ -2137,7 +2196,7 @@ class TestReadGuard(unittest.TestCase):
             finally:
                 ep.os.open = real
             self.assertEqual(names, ["a.npz", "b.npz"])
-            self.assertEqual(seen, [(str(d), ep.noatime_flags() | os.O_DIRECTORY)])
+            self.assertEqual(seen, [(str(d), ep.noatime_flags() | os.O_DIRECTORY | os.O_NONBLOCK)])
             self.assertEqual(ep.READS[n0]["opener"], "O_NOATIME directory fd (listing)")
             self.assertIn("ino", ep.READS[n0]["after"])
 
@@ -2245,6 +2304,378 @@ class TestReadGuard(unittest.TestCase):
                     ep.read_noatime(f)
             finally:
                 ep.lstat4 = real
+
+    # ------------------------------------------------------------------ read 4's fixes (the director's rulings)
+    def alias_stat(self, alias, real_dir):
+        """Make os.stat report ``alias`` as the directory ``real_dir`` (a bind mount, by inode), for this test."""
+        import eavail139_patch as ep
+        real = ep.os.stat
+        target = real(real_dir)
+
+        def fake(path, *a, **k):
+            if os.path.normpath(str(path)) == os.path.normpath(str(alias)) and not a and not k:
+                return target
+            return real(path, *a, **k)
+        ep.os.stat = fake
+        self.addCleanup(setattr, ep.os, "stat", real)
+
+    def test_the_inode_fence_sees_a_protected_directory_under_another_name(self):
+        """R4-4: a listed directory, or the directory of a listed file, reached through a mount alias."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            t = os.path.realpath(t)
+            for d in ("vault", "area", "alias", "alias2"):
+                os.makedirs(f"{t}/{d}")
+            Path(f"{t}/area/held.npz").write_bytes(b"h")
+            Path(f"{t}/alias/omni.root").write_bytes(b"r")
+            Path(f"{t}/alias2/omni.root").write_bytes(b"r")
+            pl = [f"{t}/vault", f"{t}/area/held.npz"]
+            ep.refuse_protected(pl, outputs=(f"{t}/alias/new.npz", f"{t}/alias2/new.npz"),
+                                inputs=(f"{t}/alias/omni.root",))          # plain directories: allowed
+            self.alias_stat(f"{t}/alias", f"{t}/vault")
+            self.alias_stat(f"{t}/alias2", f"{t}/area")
+            for out in (f"{t}/alias/new.npz", f"{t}/alias/sub/new.npz", f"{t}/alias2/new.npz"):
+                with self.assertRaisesRegex(ep.PatchRefused, "inside a protected directory, by inode", msg=out):
+                    ep.refuse_protected(pl, outputs=(out,))
+            with self.assertRaisesRegex(ep.PatchRefused, "ROOT-opened input inside a protected directory, by inode"):
+                ep.refuse_protected(pl, inputs=(f"{t}/alias/omni.root",))
+            ep.refuse_protected(pl, inputs=(f"{t}/alias2/omni.root",))      # beside a listed file: an input may be
+            os.rename(f"{t}/vault", f"{t}/vault.moved")        # the listed name is gone; its inode was kept
+            self.alias_stat(f"{t}/alias", f"{t}/vault.moved")
+            with self.assertRaisesRegex(ep.PatchRefused, "by inode"):
+                ep.fence_input(f"{t}/alias/omni.root", None)
+
+    def test_an_unclassifiable_listed_path_refuses(self):
+        """R4-9: an lstat error other than absence is never taken as absent."""
+        import eavail139_patch as ep
+        real = ep.os.lstat
+
+        def eio(path, *a, **k):
+            if str(path) == "/eavail139-test/vault/held.npz":
+                raise OSError(5, "Input/output error")
+            return real(path, *a, **k)
+        ep.os.lstat = eio
+        try:
+            with self.assertRaisesRegex(ep.PatchRefused, "cannot be checked"):
+                ep.refuse_protected(["/eavail139-test/vault/held.npz"], outputs=("/eavail139-test/vault/copy.npz",))
+        finally:
+            ep.os.lstat = real
+
+    def test_the_listing_fd_is_bound_to_its_opening_lstat(self):
+        """R4-2: a directory replaced between the listing's lstat and its open refuses."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            d, other = Path(t) / "bank", Path(t) / "decoy"
+            d.mkdir()
+            other.mkdir()
+            (d / "a.npz").write_bytes(b"a")
+            (d / "b.npz").write_bytes(b"b")
+            (other / "a.npz").write_bytes(b"a")
+            real = ep.os.open
+
+            def swap(path, flags, *rest, **kw):
+                if str(path) == str(d):
+                    os.rename(d, Path(t) / "bank.orig")
+                    os.rename(other, d)
+                return real(path, flags, *rest, **kw)
+            ep.os.open = swap
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "the directory changed between its lstat and its open"):
+                    ep.list_noatime(d)
+            finally:
+                ep.os.open = real
+
+    def test_the_listings_closing_lstat_is_checked(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "bank"
+            d.mkdir()
+            real, calls = ep.lstat4, {"n": 0}
+
+            def later(path):
+                calls["n"] += 1
+                r = real(path)
+                return dict(r, mtime_ns=r["mtime_ns"] + 1) if calls["n"] == 2 else r
+            ep.lstat4 = later
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "mtime_ns changed during the listing"):
+                    ep.list_noatime(d)
+            finally:
+                ep.lstat4 = real
+
+    def test_a_fifo_at_the_listing_path_never_blocks(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "fifo"
+            os.mkfifo(f)
+            with self.assertRaises(OSError):
+                ep.list_noatime(f)
+
+    def test_open_source_refuses_a_file_that_grows_between_its_lstats(self):
+        """R4-3(a): the two lstats are compared in full, not only by inode."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "omni.root"
+            f.write_bytes(b"r" * 8)
+            real = ep.lstat4
+
+            def grow(path):
+                r = real(path)
+                with open(path, "ab") as fh:
+                    fh.write(b"x")
+                return r
+            mod, closed = self.fake_root()
+            ep.lstat4 = grow
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "changed between its lstats"):
+                    self.with_fake_root(mod, lambda: ep.open_source(f))
+            finally:
+                ep.lstat4 = real
+            self.assertEqual(closed, [])
+
+    def test_the_tools_own_code_is_never_read_through_a_link(self):
+        """R4-6."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f, ln, hl = Path(t) / "code.py", Path(t) / "link.py", Path(t) / "hard.py"
+            f.write_bytes(b"x = 1\n")
+            self.assertEqual(ep.sha256_own(f), _sha(f))
+            ln.symlink_to(f)
+            with self.assertRaises(OSError):
+                ep.sha256_own(ln)
+            os.link(f, hl)
+            with self.assertRaisesRegex(ep.PatchRefused, "regular file with one link"):
+                ep.sha256_own(f)
+
+    def test_an_npz_is_loaded_only_at_its_pin(self):
+        """R4-5 (the director): the bytes read must equal the pin before np.load runs at all."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            z = Path(t) / "z.npz"
+            np.savez(z, a=np.arange(3))
+            real, calls = ep.np.load, []
+
+            def spy(*a, **k):
+                calls.append(1)
+                return real(*a, **k)
+            ep.np.load = spy
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "no --pins entry"):
+                    ep.load_npz(z)
+                ep.PINS[ep._pin_key(z)] = "0" * 64
+                with self.assertRaisesRegex(ep.PatchRefused, "is not its pin"):
+                    ep.load_npz(z)
+                self.assertEqual(calls, [])
+                pin(z)
+                arr, digest = ep.load_npz(z)
+                self.assertEqual(digest, _sha(z))
+                self.assertEqual(len(calls), 1)
+            finally:
+                ep.np.load = real
+
+    def test_the_pins_file_is_checked(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "pins.json"
+            for text, msg in (("not json", "not JSON"), ("{}", "non-empty JSON object"),
+                              ('{"rel/x.npz": "%s"}' % ("0" * 64), "absolute path"),
+                              ('{"/x.npz": "ABC"}', "lowercase sha256")):
+                f.write_text(text)
+                with self.assertRaisesRegex(ep.PatchRefused, msg):
+                    ep.load_pins(f)
+            for mode in ("npz", "detector", "bank", "size", "check"):
+                with self.assertRaises(SystemExit, msg=mode), contextlib.redirect_stderr(io.StringIO()) as err:
+                    ep.main({"npz": ["npz", "--dump", "d", "--omnifile", "o", "--rows", "current", "--out", "x",
+                                     "--protected-list", "p"],
+                             "detector": ["detector", "--detector-dir", "d", "--omnifile", "o", "--npz-v1", "a",
+                                          "--npz-v2", "b", "--out-dir", "x", "--require-free-bytes", "1",
+                                          "--protected-list", "p"],
+                             "bank": ["bank", "--bankdir", "d", "--omnifile", "o", "--out-dir", "x",
+                                      "--require-free-bytes", "1", "--protected-list", "p"],
+                             "size": ["size", "--v1", "a", "--v2", "b"],
+                             "check": ["check", "--target-mev", "139.57", "a"]}[mode])
+                self.assertIn("--pins", err.getvalue(), mode)
+
+    def test_a_published_files_fd_keeps_its_full_identity_unless_renamed(self):
+        """R4-7: inside a renamed directory a file is compared with ctime at the open too."""
+        import types
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "x.bin"
+            f.write_bytes(b"x" * 8)
+            ident, digest = ep._ident(os.lstat(f)), _sha(f)
+            ep.verify_published(f, ident, digest, renamed=False)
+            real = ep.os.fstat
+
+            def later_ctime(fd):
+                st = real(fd)
+                fields = {k: getattr(st, k) for k in dir(st) if k.startswith("st_")}
+                fields["st_ctime_ns"] = st.st_ctime_ns + 1
+                return types.SimpleNamespace(**fields)
+            ep.os.fstat = later_ctime
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "no longer the one file"):
+                    ep.verify_published(f, ident, digest, renamed=False)
+                ep.verify_published(f, ident, digest, renamed=True)            # a renamed file: ctime may move
+            finally:
+                ep.os.fstat = real
+
+    def test_a_published_file_substituted_between_its_lstat_and_its_open_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f, g = Path(t) / "x.bin", Path(t) / "x.new"
+            f.write_bytes(b"x" * 8)
+            ident, digest = ep._ident(os.lstat(f)), _sha(f)
+            real = ep.os.open
+
+            def swap(path, flags, *rest, **kw):
+                if str(path) == str(f):
+                    g.write_bytes(b"y" * 8)
+                    os.replace(g, f)
+                return real(path, flags, *rest, **kw)
+            ep.os.open = swap
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "no longer the one file"):
+                    ep.verify_published(f, ident, digest)
+            finally:
+                ep.os.open = real
+
+    def test_a_link_at_a_published_path_is_refused_before_any_open(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f, ln = Path(t) / "x.bin", Path(t) / "ln.bin"
+            f.write_bytes(b"x" * 8)
+            ln.symlink_to(f)
+            with self.assertRaises(Exception) as cm:
+                ep.verify_published(ln, ep._ident(os.lstat(f)), _sha(f))
+            self.assertIsInstance(cm.exception, ep.PatchRefused)
+            self.assertIn("no longer the one file", str(cm.exception))
+
+    def test_a_published_file_changed_during_its_verification_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "x.bin"
+            f.write_bytes(b"x" * 8)
+            ident, digest = ep._ident(os.lstat(f)), _sha(f)
+            time.sleep(0.05)
+            real, hit = ep.os.read, {"n": 0}
+
+            def read(fd, n):
+                b = real(fd, n)
+                if b and not hit["n"]:
+                    hit["n"] = 1
+                    os.chmod(f, os.stat(f).st_mode)              # ctime only: the bytes and the digest stay
+                return b
+            ep.os.read = read
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "changed while it was verified"):
+                    ep.verify_published(f, ident, digest)
+            finally:
+                ep.os.read = real
+
+    def test_an_interrupt_after_the_payload_rename_takes_both_back(self):
+        """R4-8: a rename is recorded before it runs, so an interrupt just after it is still rolled back."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            real, calls = ep.os.rename, {"n": 0}
+
+            def interrupt_after(a, b):
+                calls["n"] += 1
+                r = real(a, b)
+                if calls["n"] == 2:
+                    raise KeyboardInterrupt
+                return r
+            with self.assertRaises(KeyboardInterrupt):
+                self.copy_main(t, rename=interrupt_after)
+            dst = Path(t) / "out" / "c.npz"
+            self.assertFalse(dst.exists() or Path(str(dst) + ".eavail139.json").exists())
+            self.assertTrue(ep.partial(dst).exists())
+
+    def test_a_reader_error_is_the_rows_error(self):
+        """R4-10: the reader's exception is the audit row's "error"; Close's, on that path, only "close_error"."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "omni.root"
+            f.write_bytes(b"r" * 8)
+            for close_raises in (False, True):
+                mod, _ = self.fake_root(close_raises=close_raises)
+
+                def run_block():
+                    with ep.source(f):
+                        raise ValueError("a reader failed")
+                n0 = len(ep.READS)
+                with self.assertRaisesRegex(ValueError, "a reader failed"):
+                    self.with_fake_root(mod, run_block)
+                self.assertEqual(ep.READS[n0].get("error"), "ValueError: a reader failed")
+                self.assertEqual("close_error" in ep.READS[n0], close_raises)
+
+    def test_a_cleanup_that_cannot_unlink_names_what_was_left(self):
+        """R4-11."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            dst = Path(t) / "new.bin"
+            real_fsync, real_unlink = ep.os.fsync, ep.os.unlink
+
+            def corrupt(fd):
+                os.pwrite(fd, b"X", 0)
+                return real_fsync(fd)
+
+            def deny(path, *a, **k):
+                raise PermissionError(1, "Operation not permitted")
+            ep.os.fsync, ep.os.unlink = corrupt, deny
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "was left in place"):
+                    ep.write_new(dst, lambda fd: (os.write(fd, b"abc"), "0" * 64)[1])
+            finally:
+                ep.os.fsync, ep.os.unlink = real_fsync, real_unlink
+
+    def test_write_new_fences_its_own_create(self):
+        """R4-1: a parent retargeted after the payload, before the receipt's create, never writes there."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            t = os.path.realpath(t)
+            os.makedirs(f"{t}/clean")
+            os.makedirs(f"{t}/vault")
+            os.symlink(f"{t}/clean", f"{t}/via")
+            src = Path(t) / "src.npz"
+            np.savez(src, a=np.arange(3))
+            want = _sha(src)
+            lst = Path(t) / "pl.txt"
+            lst.write_text(f"{t}/vault\n")
+            real = ep.copy_noatime
+
+            def retarget(*a, **k):
+                r = real(*a, **k)
+                os.unlink(f"{t}/via")
+                os.symlink(f"{t}/vault", f"{t}/via")
+                return r
+            ep.copy_noatime = retarget
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                    rc = ep.main(["copy", "--src", str(src), "--dst", f"{t}/via/c.npz", "--sha256", want,
+                                  "--protected-list", str(lst)])
+            finally:
+                ep.copy_noatime = real
+            self.assertEqual(rc, 3)
+            self.assertIn("at, under or above the protected path", err.getvalue())
+            self.assertEqual(os.listdir(f"{t}/vault"), [])
+
+    def test_output_arguments_are_checked_as_raw_text(self):
+        """R4-12, and R3-J for --out and --out-dir: before any mode runs (no ROOT needed)."""
+        import eavail139_patch as ep
+        cases = ((["npz", "--dump", "d", "--omnifile", "o", "--rows", "current", "--out", "/safe/./o.npz"], "'.' or '..'"),
+                 (["npz", "--dump", "d", "--omnifile", "o", "--rows", "current", "--out", "/safe/o.npz/"], "may not end in '/'"),
+                 (["detector", "--detector-dir", "d", "--omnifile", "o", "--npz-v1", "a", "--npz-v2", "b",
+                   "--out-dir", "/safe/./o", "--require-free-bytes", "1"], "'.' or '..'"),
+                 (["bank", "--bankdir", "d", "--omnifile", "o", "--out-dir", "/safe/../o", "--require-free-bytes", "1"],
+                  "'.' or '..'"),
+                 (["copy", "--src", "s", "--dst", "/safe/c.npz/", "--sha256", "0" * 64], "may not end in '/'"))
+        for argv, msg in cases:
+            extra = ["--protected-list", "/nonexistent-eavail139/pl.txt"] + (["--pins", "/nonexistent"] if argv[0] != "copy" else [])
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                rc = ep.main(argv + extra)
+            self.assertEqual(rc, 3, argv)
+            self.assertIn(msg, err.getvalue(), argv)
 
 if __name__ == "__main__":
     unittest.main()
