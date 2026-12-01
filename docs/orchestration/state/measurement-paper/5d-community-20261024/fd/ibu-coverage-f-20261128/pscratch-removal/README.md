@@ -28,6 +28,9 @@ Two more:
 - Before the submit, the director sends Joseph a one-line FYI with the item list and sizes. Since
   DECISION-20261130c, data deletion is the director's call, so the FYI is not a hold.
 
+**Binding:** `PSCRATCH-REMOVAL-BINDING.md`, M = `de6d541d` (the merge of #1580), with the T11 check, the authority and
+the accepted open item.
+
 ## Files
 
 | file | what |
