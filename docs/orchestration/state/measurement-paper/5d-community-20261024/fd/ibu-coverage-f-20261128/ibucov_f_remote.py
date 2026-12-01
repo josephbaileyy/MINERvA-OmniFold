@@ -4,13 +4,16 @@
 under the campaign namespace given to it.
 
   stat PATH ...                        lstat each path (no open, no read): TSV path, kind, size, mtime_ns, atime_ns, ino
-  stage NAMESPACE SRC DST SHA [...]    copy each SRC to DST (DST under NAMESPACE, created exclusively, never over a file)
-                                       through O_RDONLY|O_NOATIME|O_NOFOLLOW, hashing on the way; a digest mismatch or
-                                       a moved source atime (checked in this process) deletes DST and fails; DST is
-                                       left read-only
-  fetch DIR NAME ...                   DIR a real path under the namespace prefix; a tar on stdout of DIR/NAME for each
+  stage NAMESPACE SRC DST SHA [...]    copy each SRC to DST (DST a real path under NAMESPACE with no "." or ".."
+                                       component, created exclusively, never over a file) through
+                                       O_RDONLY|O_NOATIME|O_NOFOLLOW, hashing on the way; a digest mismatch or a moved
+                                       source atime (checked in this process) deletes DST and fails; DST is left
+                                       read-only (fchmod on its own descriptor)
+  fetch NAMESPACE OUT NAME ...         OUT is "out" or "out-<[a-z0-9]+>"; a tar on stdout of NAMESPACE/OUT/NAME for each
                                        NAME, each read O_RDONLY|O_NOATIME|O_NOFOLLOW with its atime, inode, size and
                                        mtime checked unchanged, plus MANIFEST.tsv (name, size, sha256)
+
+NAMESPACE is one directory directly under the prefix, named [a-z0-9-]+, and must equal its own realpath.
 
 Exit 0 on success; 9 on any refusal (the reason on stderr; nothing partial is left behind by `stage`).
 """
@@ -49,32 +52,29 @@ def do_stat(paths) -> int:
     return 0
 
 
-def under(path: str, root: str) -> bool:
-    rp, rr = os.path.realpath(os.path.dirname(path)), os.path.realpath(root)
-    return rp == rr or rp.startswith(rr + os.sep)
+def ns_ok(ns: str) -> bool:
+    """One directory directly under the prefix, named [a-z0-9-]+, equal to its own realpath."""
+    name = ns[len(NS_PREFIX):] if ns.startswith(NS_PREFIX) else ""
+    return bool(name) and all(c in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in name) and os.path.realpath(ns) == ns
 
 
-def do_stage(ns: str, triples) -> int:
-    if not ns.startswith(NS_PREFIX) or os.path.realpath(ns) != ns:
-        return refuse(f"namespace {ns} is not a real path under {NS_PREFIX}")
-    if len(triples) % 3:
-        return refuse("stage takes SRC DST SHA triples")
-    fl = flags()
-    for i in range(0, len(triples), 3):
-        src, dst, want = triples[i:i + 3]
-        if not under(dst, ns):
-            return refuse(f"{dst} is not under {ns}")
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        before = os.lstat(src)          # a link, or anything but a regular file, refuses at the O_NOFOLLOW open/read
-        h = hashlib.sha256()
-        fd_in = os.open(src, fl)
+def dst_ok(dst: str, ns: str) -> bool:
+    """DST lies strictly under NS and equals its own realpath, so it has no "." or ".." component, no empty component
+    and no symlinked parent; every later use of DST (makedirs, the exclusive open, an unlink) names the path checked."""
+    return dst.startswith(ns + os.sep) and os.path.realpath(dst) == dst
+
+
+def stage_one(fl: int, src: str, dst: str, want: str) -> int:
+    before = os.lstat(src)              # a link, or anything but a regular file, refuses at the O_NOFOLLOW open/read
+    fd_in = os.open(src, fl)
+    try:
         try:
             fd_out = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         except FileExistsError:
-            os.close(fd_in)
             return refuse(f"{dst} exists; nothing is overwritten")
         ok = False
         try:
+            h = hashlib.sha256()
             while True:
                 b = os.read(fd_in, CHUNK)
                 if not b:
@@ -83,32 +83,58 @@ def do_stage(ns: str, triples) -> int:
                 view = memoryview(b)
                 while view:
                     view = view[os.write(fd_out, view):]
+            os.close(fd_in)
+            fd_in = -1
+            after = os.lstat(src)
+            if h.hexdigest() != want:
+                return refuse(f"{src} sha256 {h.hexdigest()} is not {want}; {dst} removed")
+            if after.st_atime_ns != before.st_atime_ns:
+                return refuse(f"{src} atime moved ({before.st_atime_ns} -> {after.st_atime_ns}); {dst} removed")
+            os.fchmod(fd_out, 0o444)
             ok = True
         finally:
-            os.close(fd_in)
             os.close(fd_out)
             if not ok:
                 os.unlink(dst)
-        after = os.lstat(src)
-        if h.hexdigest() != want:
-            os.unlink(dst)
-            return refuse(f"{src} sha256 {h.hexdigest()} is not {want}; {dst} removed")
-        if after.st_atime_ns != before.st_atime_ns:
-            os.unlink(dst)
-            return refuse(f"{src} atime moved ({before.st_atime_ns} -> {after.st_atime_ns}); {dst} removed")
-        try:
-            os.chmod(dst, 0o444)
-        except OSError:
-            os.unlink(dst)
-            raise
-        print(f"STAGED\t{src}\t{dst}\t{want}\t{after.st_size}")
+    finally:
+        if fd_in >= 0:
+            os.close(fd_in)
+    print(f"STAGED\t{src}\t{dst}\t{want}\t{after.st_size}")
     return 0
 
 
-def do_fetch(d: str, names) -> int:
+def do_stage(ns: str, triples) -> int:
+    if not ns_ok(ns):
+        return refuse(f"namespace {ns} is not a real [a-z0-9-]+ directory directly under {NS_PREFIX}")
+    if len(triples) % 3:
+        return refuse("stage takes SRC DST SHA triples")
     fl = flags()
-    if not d.startswith(NS_PREFIX) or os.path.realpath(d) != d:
-        return refuse(f"{d} is not a real path under {NS_PREFIX}")
+    for i in range(0, len(triples), 3):
+        src, dst, want = triples[i:i + 3]
+        if not dst_ok(dst, ns):
+            return refuse(f"{dst} is not a plain real path under {ns}")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        rc = stage_one(fl, src, dst, want)
+        if rc:
+            return rc
+    return 0
+
+
+def out_ok(sub: str) -> bool:
+    """An output directory name: "out", or "out-" then one or more of [a-z0-9]."""
+    tail = sub[4:] if sub.startswith("out-") else None
+    return sub == "out" or (bool(tail) and all(c in "abcdefghijklmnopqrstuvwxyz0123456789" for c in tail))
+
+
+def do_fetch(ns: str, sub: str, names) -> int:
+    fl = flags()
+    if not ns_ok(ns):
+        return refuse(f"fetch: {ns} is not a real [a-z0-9-]+ namespace directly under {NS_PREFIX}")
+    if not out_ok(sub):
+        return refuse(f"fetch: {sub!r} is not out or out-<[a-z0-9]+>")
+    d = os.path.join(ns, sub)
+    if os.path.realpath(d) != d:
+        return refuse(f"{d} is not a real path")
     rows, blobs = [], []
     for n in names:
         if "/" in n or n in ("", ".", ".."):
@@ -154,8 +180,8 @@ def main(argv) -> int:
             return do_stat(args)
         if mode == "stage" and len(args) >= 4:
             return do_stage(args[0], args[1:])
-        if mode == "fetch" and len(args) >= 2:
-            return do_fetch(args[0], args[1:])
+        if mode == "fetch" and len(args) >= 3:
+            return do_fetch(args[0], args[1], args[2:])
     except (OSError, RuntimeError) as e:
         return refuse(f"{type(e).__name__}: {e}")
     return refuse(f"unknown mode or arguments: {mode}")

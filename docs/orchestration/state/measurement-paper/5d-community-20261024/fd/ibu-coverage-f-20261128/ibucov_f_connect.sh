@@ -24,7 +24,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 REMOTE=$D/ibucov_f_remote.py; DECIDE=$D/ibucov_f_decide.py; JOBS=$D/ibucov_f_jobs.py
 READOUT=$D/ibucov_f_readout.py; CONFIG=$D/config.json
-REMOTE_SHA=38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729
+REMOTE_SHA=18fc0dfb652ce748ffbfb23d251f41c2a1850599f69259ddfa553ccd6b470059
 DECIDE_SHA=b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34
 JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
 READOUT_SHA=eaadc323098b18f8a93b450186e3ed1daf56a1c8a3ffe40b8737bb36c08acb6c
@@ -154,7 +154,7 @@ for n in r.PILOT:
 print(f"SHA256SUMS-{sys.argv[2]}")' "$D" "$jid" > "$OUT/names.txt" || refuse 3 "pilot names"
   NAMES=(); while IFS= read -r x; do NAMES+=("$x"); done < "$OUT/names.txt"
   [ "${#NAMES[@]}" = 19 ] || refuse 3 "pilot names: ${#NAMES[@]}, not 19"
-  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - fetch '$NS/out' ${NAMES[*]}" < "$REMOTE" > "$OUT/pilot.tar" \
+  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - fetch '$NS' out ${NAMES[*]}" < "$REMOTE" > "$OUT/pilot.tar" \
       2> "$OUT/fetch.err" || refuse 6 "the fetch failed; see fetch.err"
   [ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE ${#NAMES[@]} files" ] || refuse 7 "the fetch did not finish"
   python3 -I -B "$DECIDE" pilot-verdict "$CONFIG" "$OUT/pilot.tar" "$OUT/sacct-pilot.txt" "$jid" "$M" "$OUT/pilot" \

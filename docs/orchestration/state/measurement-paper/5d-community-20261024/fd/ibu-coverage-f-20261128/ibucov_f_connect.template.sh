@@ -154,7 +154,7 @@ for n in r.PILOT:
 print(f"SHA256SUMS-{sys.argv[2]}")' "$D" "$jid" > "$OUT/names.txt" || refuse 3 "pilot names"
   NAMES=(); while IFS= read -r x; do NAMES+=("$x"); done < "$OUT/names.txt"
   [ "${#NAMES[@]}" = 19 ] || refuse 3 "pilot names: ${#NAMES[@]}, not 19"
-  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - fetch '$NS/out' ${NAMES[*]}" < "$REMOTE" > "$OUT/pilot.tar" \
+  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - fetch '$NS' out ${NAMES[*]}" < "$REMOTE" > "$OUT/pilot.tar" \
       2> "$OUT/fetch.err" || refuse 6 "the fetch failed; see fetch.err"
   [ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE ${#NAMES[@]} files" ] || refuse 7 "the fetch did not finish"
   python3 -I -B "$DECIDE" pilot-verdict "$CONFIG" "$OUT/pilot.tar" "$OUT/sacct-pilot.txt" "$jid" "$M" "$OUT/pilot" \

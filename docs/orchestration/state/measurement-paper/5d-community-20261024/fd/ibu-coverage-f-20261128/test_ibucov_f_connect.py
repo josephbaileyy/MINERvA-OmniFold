@@ -69,14 +69,19 @@ class Remote(unittest.TestCase):
     def tearDown(self):
         self.td.cleanup()
 
-    def mk(self, name, data=b"payload"):
-        p = self.src / name
+    def mk(self, name, data=b"payload", where=None):
+        p = (where or self.src) / name
+        p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
         freeze_atime(p)
         return p
 
+    def out(self, name, data):
+        """A product in the namespace's out/, where fetch reads."""
+        return self.mk(name, data, self.ns / "out")
+
     def test_no_o_noatime_refuses(self):
-        r = subprocess.run([sys.executable, "-I", "-B", str(REMOTE), "fetch", str(self.src), "a"], capture_output=True)
+        r = subprocess.run([sys.executable, "-I", "-B", str(REMOTE), "fetch", str(self.src), "out", "a"], capture_output=True)
         self.assertEqual(r.returncode, 9)
         self.assertIn(b"O_NOATIME", r.stderr)
 
@@ -118,12 +123,66 @@ class Remote(unittest.TestCase):
         self.assertEqual(r.returncode, 9)
 
     def test_fetch_catches_a_moved_atime(self):
-        a = self.mk("a", b"q")
+        a = self.out("a", b"q")
         s = os.lstat(a)
         os.utime(a, ns=(s.st_mtime_ns - 10 ** 9, s.st_mtime_ns))
-        r = remote(str(self.root) + "/", "fetch", str(self.src), "a")
+        r = remote(str(self.root) + "/ibucov-f-", "fetch", str(self.ns), "out", "a")
         self.assertEqual(r.returncode, 9)
         self.assertIn(b"atime moved", r.stderr)
+
+    def test_stage_dst_dotdot_cannot_escape_the_namespace(self):
+        """A raw DST whose resolved parent is inside NS but whose components walk out and back (a missing component,
+        then ..) must refuse before makedirs, so nothing is created outside NS and nothing is copied."""
+        a = self.mk("a", b"v")
+        pre = str(self.root) + "/ibucov-f-"
+        for dst in (f"{self.ns}/../esc/../ibucov-f-x/g", f"{self.ns}/sub/../g", f"{self.ns}/./g", f"{self.ns}//g"):
+            with self.subTest(dst=dst):
+                r = remote(pre, "stage", str(self.ns), str(a), dst, sha(b"v"))
+                self.assertEqual(r.returncode, 9, r.stderr)
+                self.assertIn(b"is not a plain real path under", r.stderr)
+                self.assertFalse((self.root / "esc").exists())
+                self.assertFalse((self.ns / "sub").exists())
+                self.assertFalse((self.ns / "g").exists())
+
+    def test_stage_dst_through_a_symlinked_dir_refuses(self):
+        a = self.mk("a", b"v")
+        os.symlink(self.src, self.ns / "lnkdir")
+        r = remote(str(self.root) + "/ibucov-f-", "stage", str(self.ns), str(a), str(self.ns / "lnkdir" / "h"), sha(b"v"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertFalse((self.src / "h").exists())
+
+    def test_stage_closes_the_source_when_the_dst_open_fails(self):
+        """A destination-open error other than EEXIST refuses (exit 9) with every descriptor it opened closed."""
+        a = self.mk("a", b"v")
+        track = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; p = %r; "
+                 "exec(compile(open(p).read(), p, 'exec'), ns); ro, rc = os.open, os.close; live = set()\n"
+                 "def op(path, fl, *a):\n"
+                 "    if fl & os.O_CREAT:\n"
+                 "        raise PermissionError('dst open refused')\n"
+                 "    fd = ro(path, fl, *a); live.add(fd); return fd\n"
+                 "def cl(fd):\n"
+                 "    live.discard(fd); return rc(fd)\n"
+                 "os.open = op; os.close = cl; ns['NS_PREFIX'] = sys.argv[1]\n"
+                 "r = ns['main'](['remote'] + sys.argv[2:]); print('LIVE', len(live)); sys.exit(r)" % str(REMOTE))
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", track, str(self.root) + "/ibucov-f-", "stage", str(self.ns),
+                            str(a), str(self.ns / "i"), sha(b"v")], capture_output=True)
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"PermissionError", r.stderr)
+        self.assertIn(b"LIVE 0", r.stdout)
+        self.assertFalse((self.ns / "i").exists())
+
+    def test_stage_namespace_must_be_one_plain_directory(self):
+        a = self.mk("a", b"v")
+        pre = str(self.root) + "/ibucov-f-"
+        nested = self.ns / "deeper"
+        nested.mkdir()
+        os.symlink(self.ns, self.root / "ibucov-f-lnk")      # refused as a namespace, before any DST check
+        for bad in (nested, self.root / "ibucov-f-X", self.root / "ibucov-f-", self.root / "ibucov-f-lnk"):
+            with self.subTest(ns=str(bad)):
+                r = remote(pre, "stage", str(bad), str(a), str(bad / "j"), sha(b"v"))
+                self.assertEqual(r.returncode, 9, r.stderr)
+                self.assertIn(b"is not a real [a-z0-9-]+ directory directly under", r.stderr)
+                self.assertFalse((bad / "j").exists())
 
     def test_stage_a_directory_refuses(self):
         os.mkdir(self.src / "d")
@@ -146,7 +205,7 @@ class Remote(unittest.TestCase):
                    "exec(compile(open(p).read(), p, 'exec'), ns)\n"
                    "def ch(*a, **k):\n"
                    "    raise PermissionError('chmod refused')\n"
-                   "os.chmod = ch; ns['NS_PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
+                   "os.fchmod = ch; ns['NS_PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
                    % str(REMOTE))
         r = subprocess.run([sys.executable, "-I", "-B", "-c", nochmod, str(self.root) + "/ibucov-f-", "stage", str(self.ns),
                             str(a), str(self.ns / "f"), sha(b"w")], capture_output=True)
@@ -154,16 +213,54 @@ class Remote(unittest.TestCase):
         self.assertFalse((self.ns / "f").exists())
 
     def test_fetch_outside_the_namespace_refuses(self):
-        self.mk("a", b"q")
-        r = remote(str(self.root) + "/ibucov-f-", "fetch", str(self.src), "a")
+        pre = str(self.root) + "/ibucov-f-"
+        self.mk("a", b"q", self.src / "out")
+        r = remote(pre, "fetch", str(self.src), "out", "a")
         self.assertEqual(r.returncode, 9)
-        self.assertIn(b"not a real path under", r.stderr)
+        self.assertIn(b"is not a real [a-z0-9-]+ namespace", r.stderr)
         os.symlink(self.src, self.root / "ibucov-f-link")
-        r = remote(str(self.root) + "/ibucov-f-", "fetch", str(self.root / "ibucov-f-link"), "a")
+        r = remote(pre, "fetch", str(self.root / "ibucov-f-link"), "out", "a")
         self.assertEqual(r.returncode, 9)
+        deep = self.ns / "deploy"                       # a real directory below a namespace is not a namespace
+        self.mk("a", b"q", deep / "out")
+        r = remote(pre, "fetch", str(deep), "out", "a")
+        self.assertEqual(r.returncode, 9)
+        self.assertIn(b"is not a real [a-z0-9-]+ namespace", r.stderr)
+
+    def test_fetch_reads_only_an_out_dir_of_the_namespace(self):
+        """fetch NS OUT NAME reads NS/OUT/NAME for OUT = out or out-<[a-z0-9]+> only, never NS/NAME or another
+        directory of NS, and refuses when NS/OUT is a symlink."""
+        pre = str(self.root) + "/ibucov-f-"
+        for sub in ("deploy", "out-", "out-X", "out-a/b", "..", "jobs"):
+            with self.subTest(sub=sub):
+                if "/" not in sub and sub != "..":
+                    self.mk("a", b"q", self.ns / sub)
+                r = remote(pre, "fetch", str(self.ns), sub, "a")
+                self.assertEqual(r.returncode, 9, r.stderr)
+                self.assertIn(b"is not out or out-", r.stderr)
+        self.mk("a", b"g", self.ns / "out-gpurepro")
+        r = remote(pre, "fetch", str(self.ns), "out-gpurepro", "a")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_fetch_reads_only_the_namespace_out_dir(self):
+        """fetch NS out NAME reads NS/out/NAME, never NS/NAME, and refuses when NS/out is a symlink."""
+        pre = str(self.root) + "/ibucov-f-"
+        self.mk("top", b"t", self.ns)
+        r = remote(pre, "fetch", str(self.ns), "out", "top")
+        self.assertEqual(r.returncode, 9)
+        self.out("a", b"q")
+        r = remote(pre, "fetch", str(self.ns), "out", "a")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        other = self.root / "ibucov-f-y"
+        other.mkdir()
+        os.symlink(self.src, other / "out")
+        self.mk("a", b"q")
+        r = remote(pre, "fetch", str(other), "out", "a")
+        self.assertEqual(r.returncode, 9)
+        self.assertIn(b"out is not a real path", r.stderr)
 
     def test_fetch_catches_a_file_that_changes_while_read(self):
-        a = self.mk("a", b"q" * 100)
+        a = self.out("a", b"q" * 100)
         grow = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; p = %r; "
                 "exec(compile(open(p).read(), p, 'exec'), ns); real = os.read; hit = []\n"
                 "def rd(fd, n):\n"
@@ -174,30 +271,29 @@ class Remote(unittest.TestCase):
                 "    return b\n"
                 "os.read = rd; ns['NS_PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remote'] + sys.argv[2:]))"
                 % (str(REMOTE), str(a), str(a), str(a)))
-        r = subprocess.run([sys.executable, "-I", "-B", "-c", grow, str(self.root) + "/", "fetch", str(self.src), "a"],
-                           capture_output=True)
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", grow, str(self.root) + "/ibucov-f-", "fetch", str(self.ns),
+                            "out", "a"], capture_output=True)
         self.assertEqual(r.returncode, 9, r.stderr)
         self.assertIn(b"changed while it was read", r.stderr)
 
     def test_fetch(self):
-        self.mk("a", b"1")
-        self.mk("b", b"22")
-        pre = str(self.root) + "/"
-        r = remote(pre, "fetch", str(self.src), "a", "b")
+        self.out("a", b"1")
+        self.out("b", b"22")
+        pre = str(self.root) + "/ibucov-f-"
+        r = remote(pre, "fetch", str(self.ns), "out", "a", "b")
         self.assertEqual(r.returncode, 0, r.stderr)
         with tarfile.open(fileobj=io.BytesIO(r.stdout)) as t:
             names = t.getnames()
             man = t.extractfile("MANIFEST.tsv").read().decode()
         self.assertEqual(names, ["a", "b", "MANIFEST.tsv"])
         self.assertIn(f"b\t2\t{sha(b'22')}", man)
-        (self.root / "outside").write_bytes(b"secret")
-        freeze_atime(self.root / "outside")
-        self.assertEqual(remote(pre, "fetch", str(self.src), "../outside").returncode, 9)
-        os.symlink(self.root / "outside", self.src / "lnk")
-        self.assertEqual(remote(pre, "fetch", str(self.src), "lnk").returncode, 9)
-        os.mkdir(self.src / "adir")
-        self.assertEqual(remote(pre, "fetch", str(self.src), "adir").returncode, 9)
-        self.assertEqual(remote(pre, "fetch", str(self.src), "missing").returncode, 9)
+        outside = self.mk("outside", b"secret", self.ns)
+        self.assertEqual(remote(pre, "fetch", str(self.ns), "out", "../outside").returncode, 9)
+        os.symlink(outside, self.ns / "out" / "lnk")
+        self.assertEqual(remote(pre, "fetch", str(self.ns), "out", "lnk").returncode, 9)
+        os.mkdir(self.ns / "out" / "adir")
+        self.assertEqual(remote(pre, "fetch", str(self.ns), "out", "adir").returncode, 9)
+        self.assertEqual(remote(pre, "fetch", str(self.ns), "out", "missing").returncode, 9)
         self.assertEqual(remote("/x", "nomode", "a").returncode, 9)
 
 
@@ -888,6 +984,8 @@ class Wrapper(unittest.TestCase):
                 cmds = (fake / "cmds.txt").read_text()
                 self.assertIn(" SHA256SUMS-777", cmds)
                 self.assertIn("MaxRSS,NodeList,AllocTRES", cmds)
+                ns = json.loads((self.d / "config.json").read_text())["namespace"]
+                self.assertIn(f"/usr/bin/python3 -I -B - fetch '{ns}' out ", cmds)     # the namespace, never a dir below it
                 if want == 0:
                     self.assertIn("GO: pilot passes", (o / "pilot-verdict.txt").read_text())
 

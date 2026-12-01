@@ -34,7 +34,7 @@ CONFIG=$P/config.json
 GPU_SHA=__GPU_SHA__
 DECIDE_SHA=b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34
 JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
-REMOTE_SHA=38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729
+REMOTE_SHA=18fc0dfb652ce748ffbfb23d251f41c2a1850599f69259ddfa553ccd6b470059
 CONFIG_SHA=aabae6a4e94cceb227a2c85853955079de3f63f6920f10dfa3f136d3bf141c1d
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
@@ -159,7 +159,7 @@ fetch-repro)
   python3 -I -B "$GPU" billing "$OUT/sacct-repro.txt" "$jid" > "$OUT/gpu-node-billing.txt" \
       || refuse 7 "the GPU node's billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"
   echo "GPU node billing value: $(cat "$OUT/gpu-node-billing.txt")"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"/usr/bin/python3 -I -B - fetch $NS/out-gpurepro $UNIT.npz $UNIT.done SHA256SUMS-$jid\"" \
+  "${SSH[@]}" "$HOST" "${RB[*]} \"/usr/bin/python3 -I -B - fetch $NS out-gpurepro $UNIT.npz $UNIT.done SHA256SUMS-$jid\"" \
       < "$REMOTE" > "$OUT/repro.tar" 2> "$OUT/fetch.err" || refuse 6 "the fetch failed; see fetch.err"
   [ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE 3 files" ] || refuse 7 "the fetch did not finish"
   mkdir -m 700 "$OUT/gpu" || refuse 3 "OUT/gpu"
