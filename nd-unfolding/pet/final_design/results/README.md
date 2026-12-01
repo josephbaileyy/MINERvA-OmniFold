@@ -23,17 +23,17 @@ Two of the study's development summaries were built from these directories. Both
 - `../dev/DEV_TABLES-20260927.json`, built with `../dev/summarize_dev.py`;
 - the S-N2 values in `../dev/SCREENS-20260927.json` for H2S1 and L128S1, built with `../dev/n2_table.py` from `s3p/`.
 
-The rest of the S-N2 values come from `s3n/`. The rebuild check and the recovery proofs are in
+The rest of the S-N2 values come from `s3n/`, which stays here. The rebuild check and the recovery proofs are in
 [`docs/POST_PUBLICATION_REORG_PLAN.md`](../../../../docs/POST_PUBLICATION_REORG_PLAN.md), *Family A3 executed*.
 
 ## Moved off `main` on 2026-12-01 (Lane A round 4, family A4c)
 
-Three more directories left `main`: `dev3N`, `s3n` and `smokeX`. They were removed unchanged and are preserved at
-the evidence tag `evidence/lane-a4-2026-12-01-6717315f`. The exact paths are listed in
+`smokeX/` left `main`. It was removed unchanged and is preserved at the evidence tag
+`evidence/lane-a4-2026-12-01-6717315f`. The exact paths are listed in
 [`docs/POST_PUBLICATION_REORG_A4_PATHS.txt`](../../../../docs/POST_PUBLICATION_REORG_A4_PATHS.txt), and the decision is
 [`DECISION-20261201-lane-a4-compaction.md`](../../../../docs/orchestration/DECISION-20261201-lane-a4-compaction.md).
 
-    git show evidence/lane-a4-2026-12-01-6717315f:nd-unfolding/pet/final_design/results/<dir>/<file>
+    git show evidence/lane-a4-2026-12-01-6717315f:nd-unfolding/pet/final_design/results/smokeX/<file>
 
-`../dev/summarize_dev.py` read `dev3N/`, and `../dev/n2_table.py` read `s3n/` for the remaining S-N2 values. Both
-now rebuild from the tags: `s3p/` from the A3 tag and `s3n/` from this one.
+`dev3N/` and `s3n/` stay. Amendment 1 of that decision kept them because `analysis/run_final.sh`,
+`analysis/run_look1.sh`, the `seed_runs` of `final/evidence_*.json` and `../gbdt_comparison/pgc_*.py` read them.
