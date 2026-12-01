@@ -155,7 +155,7 @@ doctor_sac() {   # name, expected sac1-row verdict (and repro state), python bod
   rm -rf /d; cp -r /out /d; rm -f /d/table.tsv /d/repro.txt
   python3 /dsac.py "$3"
   $PY -I -B /code/noatime_probe.py classify /d > /dev/null 2>&1
-  v=$(awk -F'\t' '$1=="login" && $2=="cfs" && (($3=="ibucov_f_remote.stage" && $5=="2483649794B") || $3=="*" || $3=="sac") {print $7}' /d/table.tsv | head -1)
+  v=$(awk -F'\t' '$1=="login" && $2=="cfs" && (($3=="ibucov_f_remote.stage" && $5=="2483649794B") || $3=="sac") {print $7}' /d/table.tsv | head -1)
   r=$(cat /d/repro.txt)
   [ "$v" = "$2" ] && [ "$r" = "REPRO $2" ]; chk "repro gate: $1 -> $2 (got ${v:-none}, $r)" $?
 }
@@ -166,7 +166,47 @@ t = re.sub(r"(?m)^(STAT\tpost30\tcfs\tlogin\tsac2.bin\t(?:[^\t]*\t){5})\d+$", k,
 w = re.sub(r"(?m)^(STAT\tsweep\tcfs\tlogin\tsac2.bin\t(?:[^\t]*\t){5})\d+$", k, w)
 t = re.sub(r"(?m)^(READ\tplain\tcfs\tlogin\tsac2.bin\tERRNO 0\t\d+\t)\d+", k, t)'
 doctor_sac "SAC file 1 pre lstat is not the approved one" INVALID-FIXTURE 'import re; t = re.sub(r"(?m)^(STAT\tpre\tcfs\tlogin\tsac1.bin\t(?:[^\t]*\t){5})\d+$", lambda m: m.group(1) + "1790000000000000000", t)'
-doctor_sac "a set atime that did not hold (setup row)" INVALID-FIXTURE 'import re; s = re.sub(r"(?m)^(SETUP\tcfs\tlogin\tctrl.bin\t(?:[^\t]*\t){6})\d+$", lambda m: m.group(1) + "1796000000000000000", s)'
+doctor_sac "a created file's set atime did not hold: the SAC verdict still stands (ii)" SAFE 'import re; s = re.sub(r"(?m)^(SETUP\tcfs\tlogin\tctrl.bin\t(?:[^\t]*\t){6})\d+$", lambda m: m.group(1) + "1796000000000000000", s)'
+v=$(awk -F'\t' '$1=="login" && $2=="cfs" && $3=="*" {print $7}' /d/table.tsv); [ "$v" = INVALID-FIXTURE ]
+chk "(ii) ... while the created-file pair itself is INVALID-FIXTURE (got ${v:-none})" $?
+# (i) whole-second storage: accepted only when the pair's own control shows it in the same run
+cat > /dws.py <<'DWSEOF'
+import re, sys
+mode = sys.argv[1]
+s = open("/d/setup.txt").read(); t = open("/d/node-login.txt").read(); w = open("/d/sweep.txt").read()
+def trunc(m):  # a STAT/SETUP row of pscratch login: truncate its mtime and atime to whole seconds
+    f = m.group(0).split("\t")
+    f[-2] = str(int(f[-2]) // 10**9 * 10**9); f[-1] = str(int(f[-1]) // 10**9 * 10**9)
+    return "\t".join(f)
+if mode == "lustre-like":   # everything on pscratch/login stored to whole seconds, the control included
+    s = re.sub(r"(?m)^SETUP\tpscratch\tlogin\t.*$", trunc, s)
+    t = re.sub(r"(?m)^STAT\t(pre|post30)\tpscratch\tlogin\t.*$", trunc, t)
+    w = re.sub(r"(?m)^STAT\tsweep\tpscratch\tlogin\t.*$", trunc, w)
+    def rtr(m):
+        f = m.group(0).split("\t"); f[6] = str(int(f[6]) // 10**9 * 10**9); f[7] = str(int(f[7]) // 10**9 * 10**9)
+        return "\t".join(f)
+    t = re.sub(r"(?m)^READ\t\w+\tpscratch\tlogin\t.*$", rtr, t)
+    # the probe's own reads (pscratch) and remote/ibuchi before-atimes must follow the truncated pre values
+    t = re.sub(r'("atime_ns": )(\d+)', lambda m: m.group(1) + str(int(m.group(2)) // 10**9 * 10**9), t)
+elif mode == "big-only":    # only the big files' atimes truncated; the control still shows nanoseconds
+    def bt(m):
+        f = m.group(0).split("\t"); f[-1] = str(int(f[-1]) // 10**9 * 10**9); return "\t".join(f)
+    s = re.sub(r"(?m)^SETUP\tpscratch\tlogin\tbig[ri].bin\t.*$", bt, s)
+    t = re.sub(r"(?m)^STAT\t(pre|post30)\tpscratch\tlogin\tbig[ri].bin\t.*$", bt, t)
+    w = re.sub(r"(?m)^STAT\tsweep\tpscratch\tlogin\tbig[ri].bin\t.*$", bt, w)
+open("/d/setup.txt", "w").write(s); open("/d/node-login.txt", "w").write(t); open("/d/sweep.txt", "w").write(w)
+DWSEOF
+for mode in lustre-like big-only; do
+  rm -rf /d; cp -r /out /d; rm -f /d/table.tsv /d/repro.txt; python3 /dws.py $mode
+  $PY -I -B /code/noatime_probe.py classify /d > /dev/null 2>&1
+  v=$(awk -F'\t' '$1=="login" && $2=="pscratch" && ($3=="*" || ($3=="eavail139_patch.read_noatime" && $5=="8MiB")) {print $7}' /d/table.tsv | head -1)
+  if [ $mode = lustre-like ]; then
+    want=SAFE; m=$(awk -F'\t' '$1=="login" && $2=="pscratch" && $3=="plain-control" {print $8}' /d/table.tsv | grep -c 'whole-second timestamps')
+    [ "$v" = SAFE ] && [ "$m" = 1 ]; chk "(i) whole-second storage shown by the control: the big files pass the fixture (got ${v:-none}, control says whole-second: $m)" $?
+  else
+    [ "$v" = INVALID-FIXTURE ]; chk "(i) truncated big-file atimes with a nanosecond control stay INVALID-FIXTURE (got ${v:-none})" $?
+  fi
+done
 doctor_sac "remote.py did not read SAC file 1 to EOF" INVALID 'import re; t = re.sub(r"(?m)^REFUSED: \S+BeamAngleX_0_1B.root sha256 .*$", "REFUSED: something else", t)'
 doctor "control moved only immediately" INCONCLUSIVE 'import re
 def keep(m): return m.group(1) + "1790812800000000000"

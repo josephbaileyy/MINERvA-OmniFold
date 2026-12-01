@@ -1,4 +1,4 @@
-9303941e2ca2f019870283a4e576597f1217608c86ff3dba93e9756834fa1158  noatime_probe.py
+9b6ade86535863c16ce1131a09bf419d26b19aa065ffb4bea339bcfaeab45310  noatime_probe.py
 b87866c22863ff9c30b66d8dd5b7fb16739ae6d3a7bdd50d4460ec3797a539fe  probe-node.sh
 c44d3a38ab9b0b2d60ff68800ffa114440d11f58d2203f3e0027f2b61bbd439c  cov2dprobe.sbatch
 38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729  ibucov_f_remote.py
@@ -63,14 +63,17 @@ PASS gate: own.bin moved only in the sweep -> UNSAFE (got UNSAFE)
 PASS repro gate: SAC file 1 moved in the sweep -> UNSAFE (got UNSAFE, REPRO UNSAFE)
 PASS repro gate: SAC file 2 (the control) did not move -> NOT-BINDING (got NOT-BINDING, REPRO NOT-BINDING)
 PASS repro gate: SAC file 1 pre lstat is not the approved one -> INVALID-FIXTURE (got INVALID-FIXTURE, REPRO INVALID-FIXTURE)
-PASS repro gate: a set atime that did not hold (setup row) -> INVALID-FIXTURE (got INVALID-FIXTURE, REPRO INVALID-FIXTURE)
+PASS repro gate: a created file's set atime did not hold: the SAC verdict still stands (ii) -> SAFE (got SAFE, REPRO SAFE)
+PASS (ii) ... while the created-file pair itself is INVALID-FIXTURE (got INVALID-FIXTURE)
+PASS (i) whole-second storage shown by the control: the big files pass the fixture (got SAFE, control says whole-second: 1)
+PASS (i) truncated big-file atimes with a nanosecond control stay INVALID-FIXTURE (got INVALID-FIXTURE)
 PASS repro gate: remote.py did not read SAC file 1 to EOF -> INVALID (got INVALID, REPRO INVALID)
 PASS gate: control moved only immediately -> INCONCLUSIVE (got INCONCLUSIVE)
 PASS read-own refuses a probe path that is a symlink (rc 9)
 PASS cleanup follows no symlink: the victim and the symlink target survive, both reported (rc 9)
 PASS cleanup still removed the CFS root and the namespace
 PASS a second cleanup empties the pscratch root (rc 0)
-harness full: 64 passed, 0 failed
+harness full: 67 passed, 0 failed
 == py36 (python:3.6-slim)
 Python 3.6.15
 PASS py36 setup rc 0

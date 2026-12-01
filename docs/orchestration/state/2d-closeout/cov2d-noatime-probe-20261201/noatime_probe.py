@@ -420,23 +420,34 @@ def band(n):
     return ("4MiB", "atime 2026-10-01, mtime at setup")
 
 
-def classify_pair(text, setup, sweep, sweep_host, lab, fs, host, euid, interp, mnt, repro):
+def classify_pair(text, setup, sweep, sweep_host, lab, fs, host, euid, interp, mnt):
     rows = tsv(text.split("== AFTER30")[0])
     post = tsv(text.split("== AFTER30")[1])
     made = created_names(fs, lab)
     s0 = {}
     for n in made:
         r = one([r for r in setup if r[:4] == ["SETUP", fs, lab, n]], "SETUP %s %s %s" % (fs, lab, n))
-        s0[n] = (r[4], int(r[7]), int(r[10]))                       # sha, size, atime (20 s after setup set it)
+        s0[n] = (r[4], int(r[7]), int(r[10]), int(r[9]))            # sha, size, atime (20 s after setup), mtime
     pre = stat_rows(rows, "pre", fs, lab)
     p30 = stat_rows(post, "post30", fs, lab)
     swp = stat_rows(sweep, "sweep", fs, lab)
+    # (i) whole-second storage, shown by this pair's own control file in this run (the director's 2026-12-01 rule):
+    # its setup mtime and its plain read's new atime both have zero nanoseconds. Only then may a set atime be
+    # matched truncated to whole seconds.
+    cr = [r for r in rows if r[:5] == ["READ", "plain", fs, lab, "ctrl.bin"]]
+    whole_sec = len(cr) == 1 and len(cr[0]) == 10 and cr[0][5] == "ERRNO 0" and cr[0][7].isdigit() and \
+        int(cr[0][7]) % 10 ** 9 == 0 and s0["ctrl.bin"][3] % 10 ** 9 == 0
+
+    def atime_ok(n, observed):
+        want = expected_atime(n)
+        return observed == want or (whole_sec and observed == want - want % 10 ** 9)
+
     for n in made:
         if pre[n][0] != euid or pre[n][2] != 1 or pre[n][1] != expected_size(n) or s0[n][1] != expected_size(n):
             raise Invalid("%s %s %s: owner, link count or size is not the probe's" % (fs, lab, n))
-        if s0[n][2] != expected_atime(n) or pre[n][3] != expected_atime(n):
-            raise Fixture("%s %s %s: the set atime did not hold (setup %d, reader pre %d, wanted %d)" % (
-                fs, lab, n, s0[n][2], pre[n][3], expected_atime(n)))
+        if not atime_ok(n, s0[n][2]) or not atime_ok(n, pre[n][3]):
+            raise Fixture("%s %s %s: the set atime did not hold (setup %d, reader pre %d, wanted %d%s)" % (
+                fs, lab, n, s0[n][2], pre[n][3], expected_atime(n), "; whole-second storage" if whole_sec else ""))
 
     def later_moved(n):
         return p30[n][3] != pre[n][3] or swp[n][3] != pre[n][3]
@@ -460,8 +471,9 @@ def classify_pair(text, setup, sweep, sweep_host, lab, fs, host, euid, interp, m
     base = "%s\t%s\t%%s\t%%s\t%%s\t%%s\t%%s\t%%s" % (lab, fs)
     detect, seen, _ = control("ctrl.bin", s0["ctrl.bin"][0])
     out.append(base % (("plain-control", interp) + band("ctrl.bin") + (detect,
-                       "moved immediate/post30/sweep %s; reader %s uid %d; sweep observer %s; mount %s" % (
-                           seen, host, euid, sweep_host, mnt[fs]),)))
+                       "moved immediate/post30/sweep %s; reader %s uid %d; sweep observer %s; %s; mount %s" % (
+                           seen, host, euid, sweep_host,
+                           "whole-second timestamps" if whole_sec else "nanosecond timestamps", mnt[fs]),)))
     o = read_row("own", "own.bin")
     if o[5] == "ERRNO 0":
         ok = int(o[6]) == pre["own.bin"][3] and int(o[8]) == SIZE and o[9] == s0["own.bin"][0]
@@ -505,13 +517,33 @@ def classify_pair(text, setup, sweep, sweep_host, lab, fs, host, euid, interp, m
                 det = "rc %s; atime_changed %s; %s; atime pre %d post30 %d sweep %d" % (
                     rc, rd.get("atime_changed"), rd.get("error", "-"), pre[n][3], p30[n][3], swp[n][3])
         out.append(base % (("eavail139_patch.read_noatime", ci) + band(n) + (v, det)))
-    if (fs, lab) == ("cfs", "login"):
-        out.extend(classify_sac(text, rows, pre, p30, swp, base, interp, euid, control, repro))
     return out
 
 
-def classify_sac(text, rows, pre, p30, swp, base, interp, euid, control, repro):
-    """The reproduction rows: SAC file 2 (plain read, the same-run control) and file 1 (remote.py's stage)."""
+def classify_sac(text, sweep, euid, interp, repro):
+    """The reproduction rows (login x CFS): SAC file 2 (plain read, the same-run control) and file 1 (remote.py's
+    stage). (ii): judged on the SAC files' own records, independent of the created files' fixture."""
+    rows = tsv(text.split("== AFTER30")[0])
+    post = tsv(text.split("== AFTER30")[1])
+
+    def srows(src, phase):
+        out = {}
+        for n in SAC:
+            r = one([r for r in src if r[:5] == ["STAT", phase, "cfs", "login", n]], "STAT %s cfs login %s" % (phase, n))
+            if len(r) != 11:
+                raise Invalid("STAT %s cfs login %s: %s" % (phase, n, " ".join(r[5:])))
+            out[n] = (int(r[5]), int(r[7]), int(r[8]), int(r[10]))
+        return out
+    pre, p30, swp = srows(rows, "pre"), srows(post, "post30"), srows(sweep, "sweep")
+
+    def control(n, sha):
+        c = one([r for r in rows if r[:5] == ["READ", "plain", "cfs", "login", n]], "READ plain %s" % n)
+        if len(c) != 10 or c[5] != "ERRNO 0" or int(c[6]) != pre[n][3] or int(c[8]) != expected_size(n):
+            raise Invalid("the control read of %s is not a whole, correct read: %s" % (n, " ".join(c[5:])))
+        seen = [int(c[7]) != pre[n][3], p30[n][3] != pre[n][3], swp[n][3] != pre[n][3]]
+        det = "DETECTED-ALL" if all(seen) else ("PARTIAL" if any(seen) else "NOT-DETECTED")
+        return det, "/".join("y" if x else "n" for x in seen), c[9]
+    base = "login\tcfs\t%s\t%s\t%s\t%s\t%s\t%s"
     out = []
     for n in SAC:
         if pre[n][3] != SAC[n][2] or pre[n][1] != SAC[n][1] or pre[n][2] != 1 or pre[n][0] != euid:
@@ -569,15 +601,17 @@ def classify(outdir):
             interps.append("%s %s" % (lab, interp))
             for fs in FSS:
                 try:
-                    lines.extend(classify_pair(text, setup, sweep, swh[0], lab, fs, host, euid, interp, mnt, repro))
+                    lines.extend(classify_pair(text, setup, sweep, swh[0], lab, fs, host, euid, interp, mnt))
                 except Fixture as e:
                     lines.append("%s\t%s\t*\t-\t-\t-\tINVALID-FIXTURE\t%s" % (lab, fs, e))
-                    if (fs, lab) == ("cfs", "login"):
-                        repro["state"] = "INVALID-FIXTURE"
                 except (Invalid, ValueError, IndexError, KeyError) as e:
                     lines.append("%s\t%s\t*\t-\t-\t-\tINVALID\t%s" % (lab, fs, e))
-                    if (fs, lab) == ("cfs", "login"):
-                        repro["state"] = "INVALID"
+            if lab == "login":                          # (ii) the reproduction rows stand on their own records
+                try:
+                    lines.extend(classify_sac(text, sweep, euid, interp, repro))
+                except (Invalid, ValueError, IndexError, KeyError) as e:
+                    lines.append("login\tcfs\tsac\t-\t-\t-\tINVALID\t%s" % e)
+                    repro["state"] = "INVALID"
         except (Invalid, ValueError, IndexError, KeyError) as e:
             for fs in FSS:
                 lines.append("%s\t%s\t*\t-\t-\t-\tINVALID\t%s" % (lab, fs, e))

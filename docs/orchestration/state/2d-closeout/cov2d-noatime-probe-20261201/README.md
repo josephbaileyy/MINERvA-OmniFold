@@ -201,3 +201,72 @@ inferred, not recorded.
   unmoved → NOT-BINDING; SAC lstat changed → INVALID-FIXTURE; set atime not held → INVALID-FIXTURE; remote.py not
   read to EOF → INVALID. They also show cleanup leaving the SAC files alone.
 - `e2e-stub-run.txt`: driver rc 0, `REPRO SAFE`, gates 1, both SAC stand-ins still present, nothing else left.
+
+## Rev 3 run of 2026-12-01 (`run-20261201b/`) and the director's rulings
+
+The run was committed before reading at 7b027124, with `run-20261201b-console.txt` and `carryover-697e3099.txt`.
+
+- Job 62363884 cov2dprobe: COMPLETED 0:0, 49 s.
+- Guards CLEAR before and after. Cleanup left nothing.
+- The gate returned `REPRO INVALID-FIXTURE`, so the table is `table-NOT-BINDING.tsv` and the driver exit was 8.
+
+The gate's result had two causes:
+1. **A classifier defect.** pscratch (Lustre) stores timestamps to whole seconds, so the 2 GiB files' set atime
+   1792770770214610703 reads back as 1792770770000000000. The exact-nanosecond fixture check rejected fixtures that
+   had held.
+2. **GPFS.** Setting atime by path after close also lands at the current time on `/global/cfs`, so no backdated
+   CFS fixture can be built. The SAC rows were classified inside the failed cfs/login pair, which kept them from the
+   gate.
+
+The raw records, verbatim fields from `node-login.txt` and `sweep.txt`:
+- **SAC file 2, plain read (the control).** atime 1787026451400980566 → 1796134246642340539 immediately, at post30
+  (login22) and in the sweep (login02).
+- **SAC file 1, remote.py 38eb4099's O_NOATIME stage on login22.** atime 1787026142579282557 → 1796134249145569236 at
+  post30 and in the sweep. remote.py read it to EOF and refused on the placeholder digest (sha256 75aa3d2b…). Owner
+  uid 112498 = the reader, nlink 1, no EPERM.
+- **pscratch bigr.bin and bigi.bin on login and compute.** atime 1792770770000000000 unchanged at every observation,
+  while each pair's control moved.
+
+`carryover-697e3099.txt` covers tier3-design's newest helper. Its `def flags()` and its source block are byte-identical
+to 18fc0dfb's, whose flags matched 38eb4099's.
+
+**SAC files 1 and 2 are spent.** By design, both now carry 2026-12-01 atimes:
+- file 1 (`…BeamAngleX_0_1B.root`): 1796134249145569236;
+- file 2 (`…BeamAngleX_1_1B.root`): 1796134246642340539.
+
+They must not be chosen again, and a rev 4 `select-sac.sh` excludes them.
+
+The director's rulings (2026-12-01), quoted:
+
+> The asymmetry I'll apply is that **evidence can tighten a rule immediately, but loosening goes only through a
+> reviewed classifier.** Rulings:
+>
+> 1. **Now, from the raw lines:** **login × CFS is banned** for any protected read, by any code path. The SAC pair
+>    reproduced the incident: file 2's plain read moved, and file 1 moved under remote.py's O_NOATIME, as owner with
+>    nlink 1 and no EPERM. This only tightens, so it doesn't wait for the classifier fix.
+> 2. **Classifier fix (i) and (ii): GO**, with code and shas to me first. Re-run on the committed receipts only, no
+>    NERSC, with the new repro.txt and table committed beside the NOT-BINDING ones. **The pscratch suspension lifts
+>    only when that re-classified table shows the 2 GiB pscratch rows SAFE.** I expect it will, from your raw lines,
+>    but loosening goes through the gate.
+>    - For (i): accept whole-second truncation only when the filesystem's own control file shows whole-second storage
+>      in the same run, not as a blanket tolerance.
+> 3. **DTN × CFS and compute × CFS:** still undecided, and they matter. The CV is the only protected CFS path, and
+>    IBUCOV-F must read it from somewhere. The 11-28 PTMC DTN copy of the CV left a more-than-24-h atime unchanged,
+>    which is suggestive, not measured. So, **after the classifier fix, rev 4:** two more sacrificial pairs from the
+>    same select-sac.sh candidate list:
+>    - one plain plus one remote.py pair, read **from dtn01**;
+>    - one plain plus one read_noatime or remote.py pair, read **in the compute job**;
+>    - all josephrb-owned, old, archival, unprotected and in no atime file.
+>
+>    Send me the four paths before the run, with the same gate logic per node.
+> 4. Record in the README that SAC file 1 (BeamAngleX_0_1B) and file 2 now carry 12-01 atimes by design. They're spent
+>    as sacrificial files, so select-sac.sh must exclude them in rev 4.
+
+**The classifier fix (rev 3.1).**
+- (i) A set atime matches its expected value truncated to whole seconds only when that pair's own `ctrl.bin` shows
+  whole-second storage in the same run: its setup mtime and its plain read's new atime both have zero nanoseconds.
+  The control row records which applies.
+- (ii) The SAC rows are classified on their own records, so a failed created-file fixture no longer hides them.
+- Harness: 67 checks plus 22 under py3.6. The new checks cover whole-second storage shown by the control (pass), big
+  files truncated while the control shows nanoseconds (INVALID-FIXTURE), and a failed cfs/login fixture beside an
+  intact SAC verdict.
