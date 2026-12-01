@@ -9,6 +9,15 @@ committed config). Every subcommand fails closed: rc 0 means "go", 9 means "refu
                                          each input's last atime and the end of an 8-week window from it
   quota CONFIG STAT_TSV SHOWQUOTA        pscratch use after staging (the staged sources' sizes) <= 90 %
   staged CONFIG STAGE_OUT                every declared staging copy STAGED at its declared digest, nothing else
+  plan CONFIG login|dtn                  one side of the stage plan, SRC DST SHA one per line: every /global/cfs source
+                                         and $UNI on dtn01 (bac9e099; the director's lifts), every other source on the
+                                         login node (f82440e2); refuses a source of the wrong kind on either side
+  remap-args CONFIG                      ibucov_f_remap.py's arguments, one per line (the staged map, its bound digest,
+                                         the re-pathed map, the original and staged $UNI, $UNI's size)
+  remapped CONFIG REMAP_OUT              the single REMAPPED line names exactly those paths, digest and size
+  run1-tree TREE                         `find RUN1 -xdev -printf '%y\t%P\n'` shows exactly the 2026-12-01 stage STOP's
+                                         leftovers: the namespace, deploy/ (a clone: deploy/.git) and everything under
+                                         it, and empty out/, jobs/ and stage/; nothing else
   submit SACCT SQUEUE LOG NEXT_LIMIT_S   ibucov_f_jobs.submit_ok (the fence, then the gate against the cap)
   pilot-verdict CONFIG TAR SACCT JOBID DEPLOY_HEAD DIR
                                          extract the fetched tar (plain names, MANIFEST digests, every product at the
@@ -35,6 +44,7 @@ import ibucov_f_jobs as jobs  # noqa: E402
 
 HERE_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128"
 QUOTA_MAX = 0.90                      # part B's B9 rule
+CFS_PREFIX = "/global/cfs/"
 WINDOW = dt.timedelta(weeks=8)
 UNITS = {"KiB": 2 ** 10, "MiB": 2 ** 20, "GiB": 2 ** 30, "TiB": 2 ** 40, "PiB": 2 ** 50}
 
@@ -74,7 +84,8 @@ def inputs(cfg: dict) -> dict:
 
 
 def stage_plan(cfg: dict) -> list:
-    """(src, dst, sha) of every staging copy (section 11): the laterals (DTN) and seven login-node copies."""
+    """(src, dst, sha) of every staging copy (section 11; BINDING-3): the laterals, the CV, the MC, FLUXU, the map, the
+    library, the two realizations and $UNI (the universe units read the staged copy, never the original)."""
     st, i = cfg["staging"], cfg["inputs"]
     root = st["root"]
     plan = [(v["source"], f"{st['laterals_dir']}/{n}", v["sha256"]) for n, v in sorted(i["laterals"].items())]
@@ -84,7 +95,24 @@ def stage_plan(cfg: dict) -> list:
              (i["MAP"]["source"], f"{root}/{st['map']}", i["MAP"]["sha256"]),
              (i["lib"]["source"], f"{root}/{st['lib']}", i["lib"]["sha256"])]
     plan += [(i["data"][T]["source"], f"{root}/{st['data'][T]}", i["data"][T]["sha256"]) for T in sorted(i["data"])]
+    plan += [(i["UNI"]["path"], f"{root}/{st['UNI']}", i["UNI"]["sha256"])]
     return plan
+
+
+def on_dtn(cfg: dict, src: str) -> bool:
+    """dtn01 stages every CFS source (login x CFS is banned) and $UNI (171 GB; dtn01 x pscratch lifted on bac9e099)."""
+    return src.startswith(CFS_PREFIX) or src == cfg["inputs"]["UNI"]["path"]
+
+
+def stage_side(cfg: dict, side: str) -> list:
+    return [t for t in stage_plan(cfg) if on_dtn(cfg, t[0]) == (side == "dtn")]
+
+
+def remap_args(cfg: dict) -> list:
+    st, i = cfg["staging"], cfg["inputs"]
+    root = st["root"]
+    return [cfg["namespace"], f"{root}/{st['map']}", i["MAP"]["sha256"], st["map_uni"], i["UNI"]["path"],
+            f"{root}/{st['UNI']}", str(i["UNI"]["size"])]
 
 
 def parse_stat(p) -> dict:
@@ -137,6 +165,50 @@ def cmd_staged(cfg, out_p) -> int:
             return no(f"unexpected line {ln!r}")
         got.add((f[2], f[3]))
     return go(f"{len(want)} copies staged at their digests") if got == want else no(f"staged set differs: {sorted(got ^ want)[:4]}")
+
+
+def cmd_plan(cfg, side) -> int:
+    if side not in ("login", "dtn"):
+        return no(f"side {side!r} is not login or dtn")
+    plan = stage_side(cfg, side)
+    uni = cfg["inputs"]["UNI"]["path"]
+    wrong = [s for s, _t, _h in plan if (s.startswith(CFS_PREFIX) or s == uni) != (side == "dtn")]
+    if wrong or not plan:
+        return no(f"the {side} plan is empty or holds a source of the other side: {wrong}")
+    for t in plan:
+        print("\n".join(t))
+    return 0
+
+
+def cmd_remap_args(cfg) -> int:
+    print("\n".join(remap_args(cfg)))
+    return 0
+
+
+def cmd_remapped(cfg, out_p) -> int:
+    rows = lines(out_p)
+    a = remap_args(cfg)
+    if len(rows) != 1:
+        return no(f"{len(rows)} lines, not one REMAPPED line")
+    f = rows[0].split("\t")
+    if len(f) != 7 or f[0] != "REMAPPED" or [f[1], f[2], f[3], f[5], f[6]] != [a[1], a[2], a[3], a[5], a[6]] \
+            or not re.fullmatch(r"[0-9a-f]{64}", f[4]):
+        return no(f"the REMAPPED line {rows[0]!r} is not the declared re-path")
+    return go(f"the re-pathed map {f[3]} is {f[4]}")
+
+
+def cmd_run1_tree(tree_p) -> int:
+    rows = [ln.split("\t") for ln in Path(tree_p).read_text().splitlines()]
+    if any(len(r) != 2 for r in rows):
+        return no("a listing row is not TYPE<TAB>PATH")
+    kinds = dict((p, y) for y, p in rows)
+    must = {"": "d", "deploy": "d", "deploy/.git": "d", "out": "d", "jobs": "d", "stage": "d"}
+    if len(kinds) != len(rows) or any(kinds.get(p) != y for p, y in must.items()):
+        return no("the namespace, deploy/, deploy/.git, out/, jobs/ or stage/ is missing or not a directory")
+    extra = sorted(p for p in kinds if p not in must and not p.startswith("deploy/"))
+    if extra:
+        return no(f"run1 holds more than the stage STOP left: {extra[:5]}")
+    return go(f"run1 is the stage STOP's leftovers ({len(rows)} entries, all but five under deploy/)")
 
 
 def families() -> tuple:
@@ -288,6 +360,8 @@ def main(argv) -> int:
             return cmd_fence(*a)
         if m == "submit" and len(a) == 4:
             return cmd_submit(*a)
+        if m == "run1-tree" and len(a) == 1:
+            return cmd_run1_tree(a[0])
         cfg = json.loads(Path(a[0]).read_text()) if a else None
         if m == "purge" and len(a) == 2:
             return cmd_purge(cfg, a[1])
@@ -295,6 +369,12 @@ def main(argv) -> int:
             return cmd_quota(cfg, a[1], a[2])
         if m == "staged" and len(a) == 2:
             return cmd_staged(cfg, a[1])
+        if m == "plan" and len(a) == 2:
+            return cmd_plan(cfg, a[1])
+        if m == "remap-args" and len(a) == 1:
+            return cmd_remap_args(cfg)
+        if m == "remapped" and len(a) == 2:
+            return cmd_remapped(cfg, a[1])
         if m == "pilot-verdict" and len(a) == 6:
             return cmd_pilot_verdict(cfg, *a[1:])
         if m == "pilot-sbatch" and len(a) == 2:

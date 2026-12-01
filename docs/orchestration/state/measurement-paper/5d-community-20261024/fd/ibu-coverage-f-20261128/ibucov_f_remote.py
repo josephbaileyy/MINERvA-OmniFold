@@ -8,18 +8,13 @@ under the campaign namespace given to it.
                                        component, created exclusively, never over a file) through
                                        O_RDONLY|O_NOATIME|O_NOFOLLOW, hashing on the way; a digest mismatch or a moved
                                        source atime (checked in this process) deletes DST and fails; DST is left
-                                       read-only (fchmod on its own descriptor); a SRC on CFS (its path or realpath)
-                                       refuses, before anything is opened, unless this host is in CFS_READ_HOSTS
+                                       read-only (fchmod on its own descriptor)
   fetch NAMESPACE OUT NAME ...         OUT is "out" or "out-<[a-z0-9]+>"; a tar on stdout of NAMESPACE/OUT/NAME for each
                                        NAME, each read O_RDONLY|O_NOATIME|O_NOFOLLOW with its atime, inode, size and
                                        mtime checked unchanged, plus MANIFEST.tsv (name, size, sha256)
 
 NAMESPACE is one directory directly under the prefix, named [a-z0-9-]+, whose realpath is that name under one of the
 canonical ROOTS: a login node resolves /pscratch to itself, dtn01 resolves it to /global/pscratch.
-
-CFS is GPFS. On 2026-12-01 an O_RDONLY|O_NOATIME read from a login node moved a protected CFS file's atime, and the
-director banned login x CFS for any protected read; DTN x CFS and compute x CFS await cov2d's measurement. Until that
-ruling CFS_READ_HOSTS is empty, so `stage` reads nothing on CFS from any host.
 
 Exit 0 on success; 9 on any refusal (the reason on stderr; nothing partial is left behind by `stage`).
 """
@@ -34,8 +29,6 @@ CHUNK = 1 << 22
 STEM = "ibucov-f-"
 ROOTS = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")   # where a namespace may resolve
 NS_PREFIX = ROOTS[0] + "/" + STEM                                      # the spelling the drivers pass
-CFS = ("/global/cfs",)                                                 # GPFS, where O_NOATIME is not trusted
-CFS_READ_HOSTS = ()                                                    # short hostnames that may read CFS: none yet
 
 
 def refuse(msg: str) -> int:
@@ -68,15 +61,6 @@ def ns_ok(ns: str) -> bool:
     if not name or not all(c in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in name):
         return False
     return os.path.realpath(ns) in [r + "/" + STEM + name for r in ROOTS]
-
-
-def on_cfs(p: str) -> bool:
-    """P, as given or as resolved, is a CFS root or lies under one."""
-    return any(q == c or q.startswith(c + "/") for q in (p, os.path.realpath(p)) for c in CFS)
-
-
-def host() -> str:
-    return os.uname().nodename.split(".")[0]
 
 
 def dst_ok(dst: str, ns: str) -> bool:
@@ -130,9 +114,6 @@ def do_stage(ns: str, triples) -> int:
         return refuse(f"namespace {ns} is not a real [a-z0-9-]+ directory directly under {NS_PREFIX}")
     if len(triples) % 3:
         return refuse("stage takes SRC DST SHA triples")
-    for src in triples[0::3]:
-        if on_cfs(src) and host() not in CFS_READ_HOSTS:
-            return refuse(f"{src} is on CFS and {host()} is not in CFS_READ_HOSTS; nothing was opened")
     fl = flags()
     for i in range(0, len(triples), 3):
         src, dst, want = triples[i:i + 3]

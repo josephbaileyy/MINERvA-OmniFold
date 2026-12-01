@@ -230,6 +230,9 @@ def write_sums(tmp: Path):
                                             for n in names))
 
 
+STAGED_MAP = "5" * 64          # the re-pathed map's digest, as a universe unit's map_check records it
+
+
 def unit_meta(n, tune, flux):
     kind = KIND[n.split("_", 1)[0]]
     ctl = {k: {"pass": True} for k in ro.UNIT_CONTROLS[kind]}
@@ -238,7 +241,8 @@ def unit_meta(n, tune, flux):
             "job": "1", "deploy_head": "D", "seconds": 1.0}
     if kind == "universe":
         b, i = n[len(f"uni_{tune}_"):].rsplit("_", 1)
-        meta["miss_map"] = {"sha256": ro.MAP_SHA, "universe": f"{b}:{i}"}
+        meta["miss_map"] = {"sha256": STAGED_MAP, "universe": f"{b}:{i}"}
+        ctl["C-MAP"] = {"pass": True, "map_check": {"pass": True, "bound_sha256": ro.MAP_SHA, "staged_sha256": STAGED_MAP}}
     m = re.fullmatch(rf"rep_{tune}_s(\d+)_\d+", n)
     if m:
         meta["refinement_random_state"] = int(m[1]) + 3
@@ -341,6 +345,37 @@ class Readout(unittest.TestCase):
         def t(n, meta, xs):
             if n == f"uni_{T}_MaRES_0":
                 meta["miss_map"]["sha256"] = "x" * 64
+        self.assertIn("C-MAP", self._tampered(t))
+
+    def test_a_failed_map_check_fails_C_MAP(self):
+        def t(n, meta, xs):
+            if n == f"uni_{T}_MaRES_1":
+                meta["controls"]["C-MAP"]["map_check"]["pass"] = False
+        self.assertIn("C-MAP", self._tampered(t))
+
+    def test_a_bound_map_other_than_g2rs_fails_C_MAP(self):
+        def t(n, meta, xs):
+            if n == f"uni_{T}_MaRES_1":
+                meta["controls"]["C-MAP"]["map_check"]["bound_sha256"] = "b" * 64
+        self.assertIn("C-MAP", self._tampered(t))
+
+    def test_a_driver_map_other_than_the_checked_one_fails_C_MAP(self):
+        def t(n, meta, xs):
+            if n == f"uni_{T}_NormDISCC_0":
+                meta["controls"]["C-MAP"]["map_check"]["staged_sha256"] = "6" * 64
+        self.assertIn("C-MAP", self._tampered(t))
+
+    def test_two_re_pathed_maps_fail_C_MAP(self):
+        def t(n, meta, xs):
+            if n == f"uni_{T}_NormDISCC_0":
+                meta["controls"]["C-MAP"]["map_check"]["staged_sha256"] = "6" * 64
+                meta["miss_map"]["sha256"] = "6" * 64
+        self.assertIn("re-pathed maps, not one", self._tampered(t))
+
+    def test_a_wrong_universe_fails_C_MAP(self):
+        def t(n, meta, xs):
+            if n == f"uni_{T}_MaRES_1":
+                meta["miss_map"]["universe"] = "MaRES:0"
         self.assertIn("C-MAP", self._tampered(t))
 
     def test_map_on_a_replica_fails_C_MAP(self):
@@ -522,6 +557,18 @@ class Readout(unittest.TestCase):
             r = ro.pilot_check(Path(d), BOUND, self.rep)
             self.assertTrue(r["pass"], r)
 
+        for name, change in (("check", lambda m: m["controls"]["C-MAP"]["map_check"].update({"pass": False})),
+                             ("bound", lambda m: m["controls"]["C-MAP"]["map_check"].update({"bound_sha256": "b" * 64})),
+                             ("two maps", lambda m: (m["controls"]["C-MAP"]["map_check"].update({"staged_sha256": "6" * 64}),
+                                                     m["miss_map"].update({"sha256": "6" * 64})))):
+            def cm(n, meta, xs, change=change):
+                if n == "uni_G18_NormDISCC_0":
+                    change(meta)
+            with self.subTest(name), pilot_dir(cm) as d:
+                r = ro.pilot_check(Path(d), BOUND, self.rep)
+                self.assertFalse(r["C-MAP"]["pass"])
+                self.assertFalse(r["pass"])
+
         def off(n, meta, xs):
             if n == "uni_G18_NormDISCC_0":
                 xs *= 1 + 1e-6
@@ -575,8 +622,8 @@ class Readout(unittest.TestCase):
 # ------------------------------------------------------------------------------------------------- unit runner
 CFG = {"staging": {"root": "/stage", "data": {"G18": "data_5721000.root", "AR23": "data_5731000.root"},
                    "map": "g2r_map.npz", "CV": "cv.root", "MC": "mc.root", "FLUXU": "fluxu.root", "lib": "lib.so",
-                   "laterals_dir": "/stage/laterals"},
-       "inputs": {"UNI": {"path": "/pscratch/uni.root"}, "MAP": {"sha256": "m" * 64},
+                   "laterals_dir": "/stage/laterals", "map_uni": "/stage/g2r_map_uni-staged.npz", "UNI": "uni-staged.root"},
+       "inputs": {"UNI": {"path": "/pscratch/uni.root", "sha256": "u" * 64, "size": 10}, "MAP": {"sha256": "m" * 64},
                   "data": {"G18": {"sha256": "d" * 64}, "AR23": {"sha256": "e" * 64}}},
        "c2": {"primary": 10, "c_fill_rtol": 1e-9, "c_roo_rtol": 1e-9, "c_sim_rtol": 1e-9, "scan": [5, 10]}}
 
@@ -604,8 +651,9 @@ class Unit(unittest.TestCase):
     def test_argv(self):
         a = un.build_argv(self.cj, CFG, self.parse("uni_G18_MaRES_0"))
         self.assertEqual(a.count("--miss-map"), 1)
-        self.assertEqual(a[a.index("--miss-map") + 1], "/stage/g2r_map.npz")
-        self.assertEqual(a[a.index("--omnifile") + 1], "/pscratch/uni.root")
+        self.assertEqual(a[a.index("--miss-map") + 1], "/stage/g2r_map_uni-staged.npz")
+        self.assertEqual(a[a.index("--omnifile") + 1], "/stage/uni-staged.root")
+        self.assertFalse(any("/pscratch/uni.root" in x for x in a))
         self.assertEqual(a[a.index("--data-file") + 1], "/stage/data_5721000.root")
         self.assertEqual(a[a.index("--universe") + 1], "MaRES:0")
         r = un.build_argv(self.cj, CFG, self.parse("rep_AR23_s48_3"))
@@ -633,8 +681,7 @@ class Unit(unittest.TestCase):
         un.g2r_check(self.parse("uni_G18_MaRES_0"), ["--miss-map", "a"])
 
     def test_readable(self):
-        self.assertEqual(un.readable(CFG, self.parse("uni_G18_MaRES_0")), (Path("/stage"), Path("/pscratch/uni.root")))
-        for n in ("central_G18", "lat_G18_BeamAngleX_0", "rep_G18_s42_1"):
+        for n in ("uni_G18_MaRES_0", "central_G18", "lat_G18_BeamAngleX_0", "rep_G18_s42_1"):
             self.assertEqual(un.readable(CFG, self.parse(n)), (Path("/stage"),))
 
     def _controls(self, name, prov, argv=("a",), root=Path("/o/x.root")):
@@ -651,15 +698,68 @@ class Unit(unittest.TestCase):
         self.assertTrue(rep["C-SEED"]["pass"])
         rep = self._controls("rep_G18_s45_1", {**base, "re2Refinement": json.dumps({"params": {"random_state": 45}})})
         self.assertFalse(rep["C-SEED"]["pass"])
-        uni = self._controls("uni_G18_MaRES_0", {**base, "g2rMissMap": json.dumps({"sha256": "m" * 64,
-                                                                                     "universe": "MaRES:0"})})
-        self.assertTrue(uni["C-MAP"]["pass"])
-        uni = self._controls("uni_G18_MaRES_0", {**base, "g2rMissMap": json.dumps({"sha256": "m" * 64,
-                                                                                     "universe": "MaRES:1"})})
-        self.assertFalse(uni["C-MAP"]["pass"])
+        good = {"pass": True, "staged_sha256": "s" * 64, "bound_sha256": "m" * 64}
+        saved = un.map_check
+        try:
+            for mc, sha_, universe, want in ((good, "s", "MaRES:0", True), (good, "s", "MaRES:1", False),
+                                             (good, "m", "MaRES:0", False), ({**good, "pass": False}, "s", "MaRES:0", False)):
+                un.map_check = lambda cfg, mc=mc: dict(mc)
+                uni = self._controls("uni_G18_MaRES_0", {**base, "g2rMissMap": json.dumps({"sha256": sha_ * 64,
+                                                                                             "universe": universe})})
+                self.assertEqual(uni["C-MAP"]["pass"], want, (mc, sha_, universe))
+                self.assertEqual(uni["C-MAP"]["map_check"], mc)
+        finally:
+            un.map_check = saved
         bad = self._controls("central_G18", {**base, "dataFileSha256": "e" * 64})
         self.assertFalse(bad["C-DATA"]["pass"])
         self.assertEqual(un.max_rel([1.0, np.nan], [1.0, 1.0]), float("inf"))
+
+    def _maps(self, d: Path, bound_change=None, staged_change=None, uni_path="/pscratch/uni.root"):
+        """A bound map as g2r_prepare writes it, and its re-pathed copy, in a staging root D; a CFG for D."""
+        base = {"miss_rows": np.arange(7, dtype=np.int64), "truth_rows": np.arange(7, 14, dtype=np.int64),
+                "n_signal": np.array(20), "n_truth": np.array(30), "omnifile": np.array(uni_path),
+                "omnifile_size": np.array(10)}
+        b = {**base, **(bound_change or {})}
+        st_ = {**base, "omnifile": np.array(str(d / "uni-staged.root")), **(staged_change or {})}
+        np.savez(d / "g2r_map.npz", **b)
+        np.savez(d / "g2r_map_uni-staged.npz", **st_)
+        cfg = json.loads(json.dumps(CFG))
+        cfg["staging"]["root"] = str(d)
+        cfg["staging"]["map_uni"] = str(d / "g2r_map_uni-staged.npz")
+        cfg["inputs"]["MAP"]["sha256"] = hashlib.sha256((d / "g2r_map.npz").read_bytes()).hexdigest()
+        un._MAP_CHECK.clear()
+        return cfg
+
+    def test_map_check(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            cfg = self._maps(d)
+            r = un.map_check(cfg)
+            self.assertTrue(r["pass"], r)
+            self.assertEqual(r["bound_sha256"], cfg["inputs"]["MAP"]["sha256"])
+            self.assertEqual(r["staged_sha256"], hashlib.sha256((d / "g2r_map_uni-staged.npz").read_bytes()).hexdigest())
+            self.assertEqual(r["uni_sha256"], "u" * 64)
+            self.assertEqual((r["omnifile_was"], r["omnifile"]), ("/pscratch/uni.root", str(d / "uni-staged.root")))
+        changes = {
+            "an array changed": (None, {"miss_rows": np.array([0, 1, 2, 3, 4, 5, 9], dtype=np.int64)}),
+            "a dtype changed": (None, {"truth_rows": np.arange(7, 14, dtype=np.int32)}),
+            "a dtype changed, same bytes": (None, {"truth_rows": np.arange(7, 14, dtype=np.uint64)}),
+            "a shape changed": (None, {"n_signal": np.array([20])}),
+            "the size changed": (None, {"omnifile_size": np.array(11)}),
+            "an extra member": (None, {"extra": np.array(1)}),
+            "omnifile not the staged copy": (None, {"omnifile": np.array("/elsewhere/uni.root")}),
+            "the bound map not of the original": ({"omnifile": np.array("/pscratch/other.root")}, None),
+        }
+        for name, (bc, sc) in changes.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as td:
+                d = Path(td)
+                cfg = self._maps(d, bc, sc)
+                r = un.map_check(cfg)
+                self.assertFalse(r["pass"], r)
+        with tempfile.TemporaryDirectory() as td:
+            cfg = self._maps(Path(td))
+            cfg["inputs"]["MAP"]["sha256"] = "b" * 64
+            self.assertFalse(un.map_check(cfg)["pass"])
 
     def test_out_must_be_under_the_namespace(self):
         with tempfile.TemporaryDirectory() as td:

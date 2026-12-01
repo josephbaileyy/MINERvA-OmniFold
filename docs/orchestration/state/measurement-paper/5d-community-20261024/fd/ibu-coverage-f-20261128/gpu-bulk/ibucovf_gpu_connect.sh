@@ -32,10 +32,10 @@ P=$(cd "$D/.." && pwd -P) || { echo "REFUSED: cannot resolve the package directo
 GPU=$D/ibucovf_gpu.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py; REMOTE=$P/ibucov_f_remote.py
 CONFIG=$P/config.json
 GPU_SHA=894f3e351d403a4b76fff72628a9495cd166c5b8a75fce0bc2fcc0727a70eb52
-DECIDE_SHA=b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34
+DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
 JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
-REMOTE_SHA=d7b7c636ac5f7ee46403b95170f42856bf05fad8f93d40ef841f607258769951
-CONFIG_SHA=aabae6a4e94cceb227a2c85853955079de3f63f6920f10dfa3f136d3bf141c1d
+REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892
+CONFIG_SHA=b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 RB=(/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c)

@@ -3,17 +3,21 @@
 E_R's driver seam), run at COV2D's realization d~_T in four kinds, with ``cov2d_jobs.argv`` for every argv:
 
   central_<T>                      argv("central", d~_T)
-  uni_<T>_<BAND>_<IDX>             argv("universe", d~_T, "BAND:IDX") + --miss-map <staged map>   (G2R's C_T')
+  uni_<T>_<BAND>_<IDX>             argv("universe", d~_T, "BAND:IDX") + --miss-map <re-pathed map>  (G2R's C_T')
   lat_<T>_<LATERAL>_<U>            argv("lateral", d~_T, <lateral basename>), $ACT = this campaign's staged copies
   rep_<T>_s<SEED>_<N>              argv("replica", d~_T, N), with --seed SEED (42 for the statistical block; 45, 48,
                                    51, 54 for C08's columns)
 
 Every IBU mechanism is ``2d-unfolding/ref_c2c1/ref_c2c1.py``'s, imported unchanged (run_driver, roounfold_bayes,
 dagostini, xsec_at_every_k, c_sim, own_hxsec, tfile_guard, sha256). What differs from IBUB's unit (ibub_unit.py):
-- the readable set is the staging root plus the ORIGINAL $UNI (the miss-map refuses another realpath or size,
-  re2_driver.py:1429-1432), applied as ref_c2c1.tfile_guard around run_driver (run_driver's own guard takes one root);
+- the readable set is the staging root alone, applied as ref_c2c1.tfile_guard around run_driver (run_driver's own
+  guard takes one root): $UNI is the staged copy (BINDING-3: a ROOT open is not O_NOATIME, so the protected original
+  is never opened), and --miss-map is G2R's map re-pathed to that copy by ibucov_f_remap.py (re2_driver's
+  g2r_miss_override refuses a map naming another realpath or size);
 - --miss-map is admitted on universe units only, and refused on every other unit (C-G2R);
-- each unit records hFlux_pt (C-X01), the refinement's random_state (C-SEED45) and the miss-map provenance (C-MAP).
+- each unit records hFlux_pt (C-X01), the refinement's random_state (C-SEED45) and the miss-map provenance (C-MAP);
+  a universe unit's C-MAP also carries map_check: the staged bound map at G2R's digest, the re-pathed map equal to it
+  in every array but omnifile, omnifile the staged $UNI, and the three digests (bound map, re-pathed map, $UNI).
 
 Writes <name>.root (the driver's output), <name>.npz (ks, xsec at every K on the full grid, meta) and <name>.done.
 
@@ -78,12 +82,12 @@ def build_argv(cj, cfg: dict, unit: dict) -> list:
     data = stage / cfg["staging"]["data"][unit["tune"]]
     a = list(cj.argv(unit["kind"], str(data), unit["extra"] or ""))
     if unit["kind"] == "universe":
-        a += ["--miss-map", str(stage / cfg["staging"]["map"])]
+        a += ["--miss-map", cfg["staging"]["map_uni"]]
     if a.count("--seed") != 1:
         raise GateFailure(f"{unit['name']}: argv has {a.count('--seed')} --seed options")
     a[a.index("--seed") + 1] = str(unit["seed"])
     subs = {"$CV": str(stage / cfg["staging"]["CV"]), "$MC": str(stage / cfg["staging"]["MC"]),
-            "$FLUXU": str(stage / cfg["staging"]["FLUXU"]), "$UNI": cfg["inputs"]["UNI"]["path"]}
+            "$FLUXU": str(stage / cfg["staging"]["FLUXU"]), "$UNI": str(stage / cfg["staging"]["UNI"])}
     out = []
     for x in a:
         if x.startswith("$ACT/"):
@@ -105,11 +109,44 @@ def g2r_check(unit: dict, argv: list) -> None:
 
 
 def readable(cfg: dict, unit: dict) -> tuple:
-    """The roots a unit's ROOT reads may fall under: the staging root, and for universe units the original $UNI."""
-    roots = [Path(cfg["staging"]["root"])]
-    if unit["kind"] == "universe":
-        roots.append(Path(cfg["inputs"]["UNI"]["path"]))
-    return tuple(roots)
+    """The roots a unit's ROOT reads may fall under: the staging root alone, for every kind of unit."""
+    return (Path(cfg["staging"]["root"]),)
+
+
+def file_sha256(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+_MAP_CHECK: dict = {}
+
+
+def map_check(cfg: dict) -> dict:
+    """C-MAP's link from G2R's bound map to the re-pathed one the driver reads (once per process): the staged bound map
+    is at G2R's digest; the two have the same members, and every array but omnifile is equal in dtype, shape and
+    bytes; the bound map's omnifile is the original $UNI and the re-pathed one's the staged copy, which the stage proved
+    byte-identical at uni_sha256."""
+    st, i = cfg["staging"], cfg["inputs"]
+    root = Path(st["root"])
+    bound, staged = root / st["map"], Path(st["map_uni"])
+    key = (str(bound), str(staged))
+    if key not in _MAP_CHECK:
+        with np.load(bound, allow_pickle=False) as zb, np.load(staged, allow_pickle=False) as zu:
+            keys = set(zb.files)
+            shaped = keys == set(zu.files) and {"omnifile", "omnifile_size"} <= keys
+            equal = shaped and all(zb[k].dtype == zu[k].dtype and zb[k].shape == zu[k].shape
+                                   and zb[k].tobytes() == zu[k].tobytes() for k in sorted(keys - {"omnifile"}))
+            was = str(zb["omnifile"]) if shaped else None
+            now = str(zu["omnifile"]) if shaped else None
+        rec = {"bound_sha256": file_sha256(bound), "staged_sha256": file_sha256(staged),
+               "uni_sha256": i["UNI"]["sha256"], "arrays_equal": bool(equal), "omnifile_was": was, "omnifile": now}
+        rec["pass"] = bool(rec["bound_sha256"] == i["MAP"]["sha256"] and equal and was == i["UNI"]["path"]
+                           and now == str(root / st["UNI"]))
+        _MAP_CHECK[key] = rec
+    return dict(_MAP_CHECK[key])
 
 
 def provenance(path: Path) -> dict:
@@ -162,8 +199,9 @@ def unit_controls(unit: dict, cfg: dict, prov: dict, argv: list, root: Path, own
     controls["C-DATA"]["pass"] = bool(controls["C-DATA"]["argv_equal"] and prov.get("dataFileSha256") == want_data)
     if unit["kind"] == "universe":
         mm = json.loads(prov["g2rMissMap"]) if "g2rMissMap" in prov else {}
-        ok = mm.get("sha256") == cfg["inputs"]["MAP"]["sha256"] and mm.get("universe") == unit["extra"]
-        controls["C-MAP"] = {"miss_map": mm, "pass": bool(ok)}
+        mc = map_check(cfg)
+        ok = mc["pass"] and mm.get("sha256") == mc["staged_sha256"] and mm.get("universe") == unit["extra"]
+        controls["C-MAP"] = {"miss_map": mm, "map_check": mc, "pass": bool(ok)}
     if unit["kind"] == "replica":
         rs = (json.loads(prov.get("re2Refinement", "{}")).get("params") or {}).get("random_state")
         controls["C-SEED"] = {"random_state": rs, "want": unit["seed"] + 3, "pass": rs == unit["seed"] + 3}

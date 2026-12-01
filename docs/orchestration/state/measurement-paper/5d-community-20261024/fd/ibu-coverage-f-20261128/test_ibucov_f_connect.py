@@ -3,6 +3,7 @@ CENTER2D's fetch tests do, since macOS has none), the local decisions, make_conf
 local gates in --check-only mode. Nothing here connects anywhere.
 run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python3 -I -B test_ibucov_f_connect.py
 """
+import contextlib
 import copy
 import hashlib
 import io
@@ -14,6 +15,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -182,69 +184,6 @@ class Remote(unittest.TestCase):
         self.assertEqual(ns["ROOTS"], ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb"))
         self.assertEqual(ns["STEM"], "ibucov-f-")
         self.assertEqual(ns["NS_PREFIX"], "/pscratch/sd/j/josephrb/ibucov-f-")
-
-    def test_production_cfs_constants(self):
-        """The bound CFS rule: /global/cfs is CFS, and no host may read it until cov2d and the director rule."""
-        ns = {"__name__": "remote"}
-        exec(compile(REMOTE.read_text(), str(REMOTE), "exec"), ns)
-        self.assertEqual(ns["CFS"], ("/global/cfs",))
-        self.assertEqual(ns["CFS_READ_HOSTS"], ())
-
-    def run_cfs(self, cfs, hosts, *args):
-        inj = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; p = %r; "
-               "exec(compile(open(p).read(), p, 'exec'), ns); ns['NS_PREFIX'] = sys.argv[1]; "
-               "ns['ROOTS'] = (os.path.dirname(sys.argv[1]),); ns['CFS'] = (sys.argv[2],); "
-               "ns['CFS_READ_HOSTS'] = tuple(h for h in sys.argv[3].split(':') if h); "
-               "sys.exit(ns['main'](['remote'] + sys.argv[4:]))" % str(REMOTE))
-        return subprocess.run([sys.executable, "-I", "-B", "-c", inj, f"{self.root}/ibucov-f-", str(cfs), hosts, *args],
-                              capture_output=True)
-
-    def test_a_cfs_source_refuses_before_anything_is_opened(self):
-        """A plain source first, then one on CFS: the whole stage refuses before the first copy, on every host while
-        CFS_READ_HOSTS is empty, and on a host not in it."""
-        cfs = self.root / "cfs"
-        a = self.mk("a", b"plain")
-        c = self.mk("c", b"cv", cfs / "cdirs")
-        for hosts in ("", "nosuchhost01"):
-            r = self.run_cfs(cfs, hosts, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"),
-                             str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
-            self.assertEqual(r.returncode, 9, r.stderr)
-            self.assertIn(f"{c} is on CFS and ".encode(), r.stderr)
-            self.assertIn(b"nothing was opened", r.stderr)
-            self.assertFalse((self.ns / "stage").exists())
-
-    def test_a_cfs_source_reached_through_a_link_refuses(self):
-        """The source's path is outside CFS but resolves into it (a symlinked directory)."""
-        cfs = self.root / "cfs"
-        c = self.mk("c", b"cv", cfs / "cdirs")
-        os.symlink(cfs / "cdirs", self.src / "via")
-        r = self.run_cfs(cfs, "", "stage", str(self.ns), str(self.src / "via" / "c"), str(self.ns / "stage" / "c"),
-                         sha(b"cv"))
-        self.assertEqual(r.returncode, 9, r.stderr)
-        self.assertIn(b"is on CFS and ", r.stderr)
-        self.assertFalse((self.ns / "stage").exists())
-
-    def test_a_cfs_spelling_that_resolves_elsewhere_refuses(self):
-        """The source is spelled under CFS, whose root here is a link to a plain directory."""
-        real = self.root / "elsewhere"
-        c = self.mk("c", b"cv", real)
-        os.symlink(real, self.root / "cfs")
-        r = self.run_cfs(self.root / "cfs", "", "stage", str(self.ns), str(self.root / "cfs" / "c"),
-                         str(self.ns / "stage" / "c"), sha(b"cv"))
-        self.assertEqual(r.returncode, 9, r.stderr)
-        self.assertIn(b"is on CFS and ", r.stderr)
-        self.assertFalse((self.ns / "stage").exists())
-
-    def test_a_listed_host_may_read_cfs_and_a_sibling_prefix_is_not_cfs(self):
-        cfs = self.root / "cfs"
-        c = self.mk("c", b"cv", cfs / "cdirs")
-        me = os.uname().nodename.split(".")[0]
-        r = self.run_cfs(cfs, f"other01:{me}", "stage", str(self.ns), str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual((self.ns / "stage" / "c").read_bytes(), b"cv")
-        x = self.mk("x", b"near", self.root / "cfsx")
-        r = self.run_cfs(cfs, "", "stage", str(self.ns), str(x), str(self.ns / "stage" / "x"), sha(b"near"))
-        self.assertEqual(r.returncode, 0, r.stderr)
 
     def alt_root(self):
         """A DTN-like layout: the spelling root `ps` is a symlink to the canonical second root `global/ps`."""
@@ -448,6 +387,331 @@ SQ = """+------+
 """
 
 
+GUARD = HERE / "ibucov_f_stage_guard.py"
+REMAP = HERE / "ibucov_f_remap.py"
+REMOTE_697 = "697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892"     # rev 4's measured helper (bac9e099)
+REMOTE_SHIM = ("import os, sys; os.O_NOATIME = 0; ns = {'__name__': 'remote'}; "
+               "exec(compile(sys.stdin.read(), 'remote', 'exec'), ns); p = os.environ['T_PREFIX']; "
+               "ns['NS_PREFIX'] = p; ns['ROOTS'] = (os.path.dirname(p),); sys.exit(ns['main'](['remote'] + sys.argv[1:]))")
+GUARD_INJECT = """import json, os, sys
+ns = {'__name__': 'guard'}
+p = %r
+exec(compile(open(p).read(), p, 'exec'), ns)
+ns['RUN'] = [sys.executable, '-I', '-B', '-c', %r]
+ns['CFS'] = (os.environ['T_CFS'],)
+ns['CFS_READ_HOSTS'] = tuple(h for h in os.environ['T_HOSTS'].split(':') if h)
+opened, real = [], os.open
+def op(path, *a, **k):
+    opened.append(str(path))
+    return real(path, *a, **k)
+os.open = op
+rc = ns['main'](['-'] + sys.argv[1:])
+print('OPENED ' + json.dumps(opened), file=sys.stderr)
+sys.exit(rc)
+""" % (str(GUARD), REMOTE_SHIM)
+
+
+class StageGuard(unittest.TestCase):
+    """ibucov_f_stage_guard.py: the CFS host rule and the 697e3099 check, in front of the unchanged helper."""
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.root = Path(os.path.realpath(self.td.name))
+        self.src = self.root / "src"
+        self.src.mkdir()
+        self.ns = self.root / "ibucov-f-x"
+        self.ns.mkdir()
+        self.cfs = self.root / "cfs"
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def mk(self, name, data=b"payload", where=None):
+        p = (where or self.src) / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        freeze_atime(p)
+        return p
+
+    def run_guard(self, hosts, remote, *args):
+        env = dict(os.environ, T_PREFIX=f"{self.root}/ibucov-f-", T_CFS=str(self.cfs), T_HOSTS=hosts)
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", GUARD_INJECT, str(remote), *args], env=env,
+                           capture_output=True)
+        line = [ln for ln in r.stderr.decode().splitlines() if ln.startswith("OPENED ")]
+        return r, (json.loads(line[-1][7:]) if line else None)
+
+    def test_production_constants(self):
+        ns = {"__name__": "guard"}
+        exec(compile(GUARD.read_text(), str(GUARD), "exec"), ns)
+        self.assertEqual(ns["CFS"], ("/global/cfs",))
+        self.assertEqual(ns["CFS_READ_HOSTS"], ("dtn01",))
+        self.assertEqual(ns["REMOTE_SHA"], REMOTE_697)
+        self.assertEqual(sha(REMOTE.read_bytes()), REMOTE_697)                 # the helper beside it is byte-exact
+        self.assertEqual(ns["RUN"], ["/usr/bin/python3", "-I", "-B", "-"])
+
+    def test_a_pscratch_stage_runs_the_verified_helper(self):
+        a = self.mk("a", b"plain")
+        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"STAGED\t{a}\t{self.ns}/stage/a\t".encode(), r.stdout)
+        self.assertEqual((self.ns / "stage" / "a").read_bytes(), b"plain")
+        self.assertEqual(opened, [str(REMOTE)])                                 # the guard opened the helper alone
+
+    def test_a_cfs_source_refuses_before_anything_is_opened(self):
+        a = self.mk("a", b"plain")
+        c = self.mk("c", b"cv", self.cfs / "cdirs")
+        for hosts in ("", "nosuchhost01"):
+            r, opened = self.run_guard(hosts, REMOTE, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"),
+                                       sha(b"plain"), str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
+            self.assertEqual(r.returncode, 9, r.stderr)
+            self.assertIn(f"{c} is on CFS and ".encode(), r.stderr)
+            self.assertEqual(opened, [])
+            self.assertFalse((self.ns / "stage").exists())
+
+    def test_a_cfs_source_reached_through_a_link_refuses(self):
+        self.mk("c", b"cv", self.cfs / "cdirs")
+        os.symlink(self.cfs / "cdirs", self.src / "via")
+        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(self.src / "via" / "c"),
+                                   str(self.ns / "stage" / "c"), sha(b"cv"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"is on CFS and ", r.stderr)
+        self.assertEqual(opened, [])
+
+    def test_a_cfs_spelling_that_resolves_elsewhere_refuses(self):
+        real = self.root / "elsewhere"
+        self.mk("c", b"cv", real)
+        os.symlink(real, self.cfs)
+        r, opened = self.run_guard("", REMOTE, "stage", str(self.ns), str(self.cfs / "c"), str(self.ns / "stage" / "c"),
+                                   sha(b"cv"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(b"is on CFS and ", r.stderr)
+        self.assertEqual(opened, [])
+
+    def test_a_listed_host_may_read_cfs_and_a_sibling_prefix_is_not_cfs(self):
+        c = self.mk("c", b"cv", self.cfs / "cdirs")
+        me = os.uname().nodename.split(".")[0]
+        r, _ = self.run_guard(f"other01:{me}", REMOTE, "stage", str(self.ns), str(c), str(self.ns / "stage" / "c"), sha(b"cv"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.ns / "stage" / "c").read_bytes(), b"cv")
+        x = self.mk("x", b"near", self.root / "cfsx")
+        r, _ = self.run_guard("", REMOTE, "stage", str(self.ns), str(x), str(self.ns / "stage" / "x"), sha(b"near"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_helper_other_than_697e3099_refuses(self):
+        a = self.mk("a", b"plain")
+        other = self.root / "remote.py"
+        other.write_bytes(REMOTE.read_bytes() + b"\n")
+        r, opened = self.run_guard("", other, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), sha(b"plain"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(f"is not {REMOTE_697}".encode(), r.stderr)
+        self.assertEqual(opened, [str(other)])
+        self.assertFalse((self.ns / "stage").exists())
+
+    def test_a_linked_helper_refuses(self):
+        a = self.mk("a", b"plain")
+        os.symlink(REMOTE, self.root / "remote.py")
+        r, _ = self.run_guard("", self.root / "remote.py", "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"),
+                              sha(b"plain"))
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertFalse((self.ns / "stage").exists())
+
+    def test_usage_refuses_before_anything_is_opened(self):
+        a = str(self.mk("a", b"plain"))
+        for args in (("fetch", str(self.ns), "out", "a"), ("stage", str(self.ns), a, str(self.ns / "stage" / "a")),
+                     ("stage", str(self.ns)), ("stat", a, a, a, a),
+                     ("stage", str(self.ns), a, str(self.ns / "stage" / "a"), sha(b"plain"), a)):
+            r, opened = self.run_guard("", REMOTE, *args)
+            self.assertEqual(r.returncode, 9, (args, r.stderr))
+            self.assertIn(b"usage", r.stderr)
+            self.assertEqual(opened, [])
+
+    def test_the_helpers_own_refusal_passes_through(self):
+        a = self.mk("a", b"plain")
+        r, _ = self.run_guard("", REMOTE, "stage", str(self.ns), str(a), str(self.ns / "stage" / "a"), "0" * 64)
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(f"{a} sha256 ".encode(), r.stderr)                   # the helper's message, not the guard's
+        self.assertNotIn(b"STAGED", r.stdout)
+
+
+REMAP_INJECT = ("import sys; ns = {'__name__': 'remap'}; p = %r; exec(compile(open(p).read(), p, 'exec'), ns); "
+                "ns['PREFIX'] = sys.argv[1]; sys.exit(ns['main'](['remap'] + sys.argv[2:]))" % str(REMAP))
+OLD_UNI = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root"
+
+
+def g2r_map(path: Path, omnifile=OLD_UNI, size=1234, **change):
+    """A miss map as g2r_prepare.py:103 writes it (np.savez; omnifile a str realpath, omnifile_size an int)."""
+    arrays = {"miss_rows": np.array([3, 5, 8, 13], dtype=np.int64), "truth_rows": np.array([21, 34, 55, 89], dtype=np.int64),
+              "n_signal": np.array(100), "n_truth": np.array(130), "omnifile": np.array(omnifile),
+              "omnifile_size": np.array(size)}
+    arrays.update(change)
+    np.savez(path, **{k: v for k, v in arrays.items() if v is not None})
+    return path
+
+
+class Remap(unittest.TestCase):
+    """ibucov_f_remap.py: G2R's map re-pathed to the staged $UNI (cov2d's conditions 1-3 and 5)."""
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.root = Path(os.path.realpath(self.td.name))
+        self.ns = self.root / "ibucov-f-run2"
+        self.stage = self.ns / "stage"
+        self.stage.mkdir(parents=True)
+        self.uni = self.stage / "uni.root"
+        self.uni.write_bytes(b"u" * 1234)
+        self.map = g2r_map(self.stage / "g2r_map.npz")
+        self.out = self.stage / "g2r_map_uni-staged.npz"
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def args(self, **kw):
+        a = {"ns": self.ns, "map": self.map, "sha": sha(self.map.read_bytes()), "out": self.out, "old": OLD_UNI,
+             "new": self.uni, "size": "1234"}
+        a.update(kw)
+        return [str(a[k]) for k in ("ns", "map", "sha", "out", "old", "new", "size")]
+
+    def run_remap(self, *args, prefix=None):
+        return subprocess.run([sys.executable, "-I", "-B", "-c", REMAP_INJECT, prefix or f"{self.root}/ibucov-f-", *args],
+                              capture_output=True)
+
+    def test_production_prefix(self):
+        ns = {"__name__": "remap"}
+        exec(compile(REMAP.read_text(), str(REMAP), "exec"), ns)
+        self.assertEqual(ns["PREFIX"], "/pscratch/sd/j/josephrb/ibucov-f-")
+
+    def test_the_writer_is_numpys_byte_for_byte(self):
+        ns = {"__name__": "remap"}
+        exec(compile(REMAP.read_text(), str(REMAP), "exec"), ns)
+        for s_ in (OLD_UNI, "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/runEventLoopOmniFold_MEFHC_universes_full.root",
+                   "a", "x" * 61, "y" * 200):
+            b = io.BytesIO()
+            np.save(b, np.array(s_))
+            self.assertEqual(ns["npy_str"](s_), b.getvalue(), len(s_))
+        for n in (0, 1234, 171117087867):
+            b = io.BytesIO()
+            np.save(b, np.array(n))
+            self.assertEqual(ns["npy_i8"](n), b.getvalue())
+
+    def test_remap_keeps_every_array_and_moves_only_omnifile(self):
+        r = self.run_remap(*self.args())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = r.stdout.decode().rstrip("\n").split("\t")
+        self.assertEqual(f, ["REMAPPED", str(self.map), sha(self.map.read_bytes()), str(self.out),
+                             sha(self.out.read_bytes()), str(self.uni), "1234"])
+        self.assertEqual(self.out.stat().st_mode & 0o777, 0o444)
+        with np.load(self.map, allow_pickle=False) as zb, np.load(self.out, allow_pickle=False) as zu:
+            self.assertEqual(zb.files, zu.files)
+            self.assertEqual(str(zu["omnifile"]), str(self.uni))
+            self.assertEqual(int(zu["omnifile_size"]), 1234)
+            self.assertEqual(zu["omnifile"].shape, ())
+            for k in ("miss_rows", "truth_rows", "n_signal", "n_truth", "omnifile_size"):
+                self.assertEqual((zu[k].dtype, zu[k].shape, zu[k].tobytes()), (zb[k].dtype, zb[k].shape, zb[k].tobytes()), k)
+        with zipfile.ZipFile(self.map) as a, zipfile.ZipFile(self.out) as b:
+            self.assertEqual([(i.filename, i.compress_type, i.date_time) for i in a.infolist()],
+                             [(i.filename, i.compress_type, i.date_time) for i in b.infolist()])
+            for n in a.namelist():
+                if n != "omnifile.npy":
+                    self.assertEqual(a.read(n), b.read(n), n)
+
+    def refused(self, r, why=b""):
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertIn(why, r.stderr)
+        self.assertFalse(self.out.exists())
+
+    def test_the_bound_digest_is_checked_first(self):
+        self.refused(self.run_remap(*self.args(sha="0" * 64)), b"is not " + b"0" * 64)
+
+    def test_omnifile_must_be_the_original_uni_in_numpys_layout(self):
+        self.refused(self.run_remap(*self.args(old="/pscratch/sd/j/josephrb/other.root")), b"omnifile.npy is not")
+        for name, change in (("padded", {"omnifile": np.array(OLD_UNI, dtype="<U200")}),
+                             ("1-d", {"omnifile": np.array([OLD_UNI])}),
+                             ("bytes", {"omnifile": np.array(OLD_UNI.encode())})):
+            with self.subTest(name):
+                g2r_map(self.map, **change)
+                self.refused(self.run_remap(*self.args()), b"omnifile.npy is not")
+
+    def test_omnifile_size_must_be_an_i8_of_the_size(self):
+        g2r_map(self.map, omnifile_size=np.array(1234, dtype=np.int32))
+        self.refused(self.run_remap(*self.args()), b"omnifile_size.npy is not")
+        g2r_map(self.map, omnifile_size=np.array([1234]))
+        self.refused(self.run_remap(*self.args()), b"omnifile_size.npy is not")
+        g2r_map(self.map, size=1235)
+        self.refused(self.run_remap(*self.args()), b"omnifile_size.npy is not")
+
+    def test_a_missing_member_refuses(self):
+        g2r_map(self.map, omnifile_size=None)
+        self.refused(self.run_remap(*self.args()), b"are not unique names")
+
+    def test_the_staged_uni_must_be_a_regular_file_of_the_size(self):
+        self.refused(self.run_remap(*self.args(size="1235")), b"is not a regular file of 1235 B")
+        self.uni.write_bytes(b"u" * 1233)
+        self.refused(self.run_remap(*self.args()), b"is not a regular file of 1234 B")
+        self.uni.unlink()
+        (self.stage / "real.root").write_bytes(b"u" * 1234)
+        os.symlink(self.stage / "real.root", self.uni)
+        self.refused(self.run_remap(*self.args()), b"is not a plain real path")
+
+    def test_every_path_must_lie_under_the_namespace(self):
+        (self.root / "elsewhere").mkdir()
+        self.refused(self.run_remap(*self.args(out=self.root / "elsewhere" / "m.npz")), b"is not a plain real path")
+        self.assertFalse((self.root / "elsewhere" / "m.npz").exists())
+        self.refused(self.run_remap(*self.args(out=f"{self.stage}/../stage/m.npz")), b"is not a plain real path")
+        self.refused(self.run_remap(*self.args(out=f"{self.ns}x/m.npz")), b"is not a plain real path")
+        other = self.root / "ibucov-f-run3"
+        other.mkdir()
+        (other / "uni.root").write_bytes(b"u" * 1234)
+        self.refused(self.run_remap(*self.args(new=other / "uni.root")), b"is not a plain real path")
+        shutil.copy2(self.map, other / "g2r_map.npz")
+        self.refused(self.run_remap(*self.args(map=other / "g2r_map.npz")), b"is not a plain real path")
+
+    def test_the_namespace_must_be_one_real_directory_under_the_prefix(self):
+        for ns in (self.root / "IBUCOV-F-X", self.root / "other", self.root / "ibucov-f-"):
+            self.refused(self.run_remap(*self.args(ns=ns)), b"its own realpath")
+        os.symlink(self.ns, self.root / "ibucov-f-link")
+        self.refused(self.run_remap(*self.args(ns=self.root / "ibucov-f-link")), b"its own realpath")
+
+    def test_member_dates_are_carried(self):
+        """np.savez stamps 1980-01-01 (zipfile's default); a map whose members carry other dates keeps them."""
+        with zipfile.ZipFile(self.map) as z:
+            members = [(i.filename, z.read(i.filename)) for i in z.infolist()]
+        self.map.unlink()
+        with zipfile.ZipFile(self.map, "w") as z:
+            for k, (n, data) in enumerate(members):
+                z.writestr(zipfile.ZipInfo(n, date_time=(2026, 11, 13, 11, 21, 2 * k)), data)
+        r = self.run_remap(*self.args())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with zipfile.ZipFile(self.map) as a, zipfile.ZipFile(self.out) as b:
+            self.assertEqual([i.date_time for i in a.infolist()], [i.date_time for i in b.infolist()])
+            self.assertEqual(b.infolist()[1].date_time, (2026, 11, 13, 11, 21, 2))
+
+    def test_an_existing_out_is_never_overwritten(self):
+        self.out.write_bytes(b"keep")
+        r = self.run_remap(*self.args())
+        self.assertEqual(r.returncode, 9, r.stderr)
+        self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def run_faulty(self, patch):
+        inj = ("import sys, zipfile; ns = {'__name__': 'remap'}; p = %r; exec(compile(open(p).read(), p, 'exec'), ns); "
+               "ns['PREFIX'] = sys.argv[1]; real = zipfile.ZipFile.writestr\n%s\n"
+               "sys.exit(ns['main'](['remap'] + sys.argv[2:]))" % (str(REMAP), patch))
+        return subprocess.run([sys.executable, "-I", "-B", "-c", inj, f"{self.root}/ibucov-f-", *self.args()],
+                              capture_output=True)
+
+    def test_a_writer_fault_in_a_member_is_caught_before_out_exists(self):
+        patch = ("def w(self, zi, data, *a, **k):\n    return real(self, zi, data[:-1] if zi.filename == 'truth_rows.npy' "
+                 "else data, *a, **k)\nzipfile.ZipFile.writestr = w")
+        self.refused(self.run_faulty(patch), b"truth_rows.npy differs after writing")
+
+    def test_a_writer_fault_in_compression_is_caught_before_out_exists(self):
+        patch = ("def w(self, zi, data, *a, **k):\n    zi.compress_type = zipfile.ZIP_DEFLATED\n"
+                 "    return real(self, zi, data, *a, **k)\nzipfile.ZipFile.writestr = w")
+        self.refused(self.run_faulty(patch), b"not MAP's, in MAP's order and compression")
+
+    def test_usage(self):
+        r = self.run_remap(*self.args()[:-1])
+        self.assertEqual(r.returncode, 9)
+        self.assertIn(b"usage", r.stderr)
+
+
 class Decide(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -469,10 +733,66 @@ class Decide(unittest.TestCase):
         ins = dec.inputs(self.cfg)
         self.assertEqual(len(ins), 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 10)
         plan = dec.stage_plan(self.cfg)
-        self.assertEqual(len(plan), 10 + 5 + 2)
+        self.assertEqual(len(plan), 10 + 5 + 2 + 1)
         self.assertEqual(sum("/laterals/" in t for _, t, _ in plan), 10)
         self.assertTrue(all(t.startswith(self.cfg["namespace"] + "/stage/") for _, t, _ in plan))
-        self.assertNotIn(self.cfg["inputs"]["UNI"]["path"], [s for s, _, _ in plan])     # $UNI is never copied
+        uni = self.cfg["inputs"]["UNI"]
+        self.assertIn((uni["path"], f"{self.cfg['namespace']}/stage/{self.cfg['staging']['UNI']}", uni["sha256"]), plan)
+
+    def test_plan_sides(self):
+        cfs = [s for s, _, _ in dec.stage_plan(self.cfg) if s.startswith("/global/cfs/")]
+        self.assertEqual(len(cfs), 12)                                           # the laterals, the CV and the MC
+        uni = self.cfg["inputs"]["UNI"]["path"]
+        login, dtn = dec.stage_side(self.cfg, "login"), dec.stage_side(self.cfg, "dtn")
+        self.assertEqual(sorted(s for s, _, _ in dtn), sorted(cfs + [uni]))
+        self.assertEqual(len(login), 5)
+        self.assertTrue(all(s.startswith("/pscratch/") and s != uni for s, _, _ in login))
+        self.assertEqual(sorted(login + dtn), sorted(dec.stage_plan(self.cfg)))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(dec.main(["d", "plan", str(self.cfg_p), "dtn"]), 0)
+        self.assertEqual(out.getvalue().splitlines(), [x for t in dtn for x in t])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dec.main(["d", "plan", str(self.cfg_p), "login"]), 0)
+            self.assertEqual(dec.main(["d", "plan", str(self.cfg_p), "both"]), 9)
+
+    def test_plan_refuses_a_source_on_the_wrong_side(self):
+        saved = dec.on_dtn
+        try:
+            for wrong, sides in ((lambda cfg, s: s.startswith("/global/cfs/"), ("login",)),          # $UNI on login
+                                 (lambda cfg, s: s.startswith("/pscratch/"), ("login", "dtn"))):     # every side wrong
+                dec.on_dtn = wrong
+                for side in sides:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(dec.main(["d", "plan", str(self.cfg_p), side]), 9, side)
+        finally:
+            dec.on_dtn = saved
+
+    def test_remap_args_and_remapped(self):
+        a = dec.remap_args(self.cfg)
+        st, i, ns = self.cfg["staging"], self.cfg["inputs"], self.cfg["namespace"]
+        self.assertEqual(a, [ns, f"{ns}/stage/g2r_map.npz", i["MAP"]["sha256"], f"{ns}/stage/g2r_map_uni-staged.npz",
+                             i["UNI"]["path"], f"{ns}/stage/{st['UNI']}", str(i["UNI"]["size"])])
+        good = f"REMAPPED\t{a[1]}\t{a[2]}\t{a[3]}\t{'7' * 64}\t{a[5]}\t{a[6]}\n"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dec.main(["d", "remapped", str(self.cfg_p), self.f("r1", good)]), 0)
+            for name, bad in (("two lines", good + good), ("empty", ""), ("other out", good.replace(a[3], a[3] + "x")),
+                              ("other map digest", good.replace(a[2], "0" * 64)), ("not hex", good.replace("7" * 64, "z" * 64)),
+                              ("other size", good.replace(f"\t{a[6]}\n", "\t1\n")), ("other new", good.replace(a[5], a[4])),
+                              ("other map", good.replace(f"\t{a[1]}\t", "\t/x\t")), ("not REMAPPED", good.replace("REMAPPED", "STAGED"))):
+                self.assertEqual(dec.main(["d", "remapped", str(self.cfg_p), self.f("r2", bad)]), 9, name)
+
+    def test_run1_tree(self):
+        good = "d\t\nd\tdeploy\nd\tdeploy/.git\nf\tdeploy/.git/HEAD\nl\tdeploy/x/link\nd\tout\nd\tjobs\nd\tstage\n"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dec.main(["d", "run1-tree", self.f("t1", good)]), 0)
+            for name, bad in (("a file in stage", good + "f\tstage/x\n"), ("a file in out", good + "f\tout/u.npz\n"),
+                              ("a top-level file", good + "f\tnote\n"), ("out missing", good.replace("d\tout\n", "")),
+                              ("no clone", good.replace("d\tdeploy/.git\n", "").replace("f\tdeploy/.git/HEAD\n", "")),
+                              ("the namespace a link", "l\t\n"), ("jobs a file", good.replace("d\tjobs", "f\tjobs")),
+                              ("a malformed row", good + "x\n"), ("a repeated path", good + "f\tdeploy/.git/HEAD\n"),
+                              ("empty", "")):
+                self.assertEqual(dec.main(["d", "run1-tree", self.f("t2", bad)]), 9, name)
 
     def test_purge(self):
         self.assertEqual(dec.main(["d", "purge", str(self.cfg_p), self.f("s1", stat_rows(self.cfg))]), 0)
@@ -490,6 +810,12 @@ class Decide(unittest.TestCase):
         self.assertEqual(dec.main(["d", "quota", str(self.cfg_p), st, self.f("sq3", "no table\n")]), 9)
         spaced = SQ.format(used="16.00 TiB").replace("20.00TiB", "20.00 TiB")
         self.assertEqual(dec.main(["d", "quota", str(self.cfg_p), st, self.f("sq4", spaced)]), 0)
+        rows = dec.parse_stat(st)
+        need = sum(rows[s]["size"] for s, _, _ in dec.stage_plan(self.cfg)) / 2 ** 40
+        uni = self.cfg["inputs"]["UNI"]["size"] / 2 ** 40
+        used = round(18.0 - need + uni / 2, 2)            # over 90 % with $UNI, under it without
+        self.assertLess(used + need - uni, 18.0)
+        self.assertEqual(dec.main(["d", "quota", str(self.cfg_p), st, self.f("sq5", SQ.format(used=f"{used:.2f}TiB"))]), 9)
 
     def test_staged(self):
         good = "".join(f"STAGED\t{s}\t{t}\t{h}\t1\n" for s, t, h in dec.stage_plan(self.cfg))
@@ -805,8 +1131,12 @@ class PilotVerdict(unittest.TestCase):
 
 class MakeConfig(unittest.TestCase):
     def test_build(self):
-        cfg = mc.build(REPO, "/pscratch/sd/j/josephrb/ibucov-f-run1")
+        cfg = mc.build(REPO, "/pscratch/sd/j/josephrb/ibucov-f-run2")
         self.assertNotIn("deploy_head", cfg)
+        self.assertEqual(cfg["staging"]["UNI"], "runEventLoopOmniFold_MEFHC_universes_full.root")
+        self.assertEqual(cfg["staging"]["map_uni"], "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz")
+        self.assertEqual(cfg["inputs"]["UNI"]["sha256"], "220c479efa9751116fd396ea32398de5631f8b755e6b16a94ce090975f011418")
+        self.assertEqual(cfg["inputs"]["UNI"]["size"], 171117087867)
         self.assertEqual(cfg["inputs"]["MAP"]["sha256"], ro.MAP_SHA)
         self.assertEqual({T: v["sha256"] for T, v in cfg["inputs"]["data"].items()}, ro.DATA_SHA)
         self.assertEqual(len(cfg["inputs"]["laterals"]), 10)
@@ -880,6 +1210,14 @@ case "$cmd" in
   *"sbatch --parsable"*) cat > "$FAKE_DIR/submitted.sbatch"; [ -z "$FAKE_BREAK_LOG" ] || chmod 444 "$IBUCOVF_LOG"
                          echo "$FAKE_JID" ;;
   *"sacct -j"*) cat "$FAKE_DIR/sacct-pilot.txt" ;;
+  *showquota*) cat "$FAKE_DIR/showquota.txt" ;;
+  *"rm -rf -- "*) echo "${FAKE_GONE-GONE}" ;;
+  *"test ! -e"*) cat "$FAKE_DIR/deploy-stage.txt" ;;
+  *"ibucov_f_remote.py' stage "*) printf '%s\t%s\n' "${@: -2:1}" "$(shasum -a 256 | cut -c1-64)" >> "$FAKE_DIR/stdin.txt"
+                                  cat "$FAKE_DIR/staged-${@: -2:1}.txt" ;;
+  *"g2r_map_uni-staged.npz"*) printf '%s\t%s\n' "${@: -2:1}" "$(shasum -a 256 | cut -c1-64)" >> "$FAKE_DIR/stdin.txt"
+                              cat "$FAKE_DIR/remap.txt" ;;
+  *"find '"*) cat "$FAKE_DIR/run1-tree.txt" ;;
   *"rev-parse HEAD"*) cat "$FAKE_DIR/deploy.txt" ;;
   *" - fetch "*) cat "$FAKE_DIR/pilot.tar"; echo "FETCH-DONE 19 files" >&2 ;;
   *) echo "unexpected: $cmd" >&2; exit 99 ;;
@@ -904,7 +1242,8 @@ class Wrapper(unittest.TestCase):
         for f in ("ssh", "ssh-keygen"):
             (cls.bin / f).chmod(0o755)
         for f in ("ibucov_f_remote.py", "ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_readout.py",
-                  "ibucov_f_core.py", "ibucov_f_connect.template.sh", "gen_connect.py"):
+                  "ibucov_f_core.py", "ibucov_f_connect.template.sh", "gen_connect.py", "ibucov_f_stage_guard.py",
+                  "ibucov_f_remap.py"):
             shutil.copy2(HERE / f, cls.d)
         write_cfg(cls.d)
         assert subprocess.run([sys.executable, "-I", "-B", str(cls.d / "gen_connect.py"), str(cls.d)]).returncode == 0
@@ -931,12 +1270,12 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(self.run_w("purge", "/x/o", self.M, "--check-only", "extra")[0], 2)
 
     def test_gen_refuses_a_bad_template(self):
-        all_once = "@@REMOTE_SHA@@ @@DECIDE_SHA@@ @@JOBS_SHA@@ @@READOUT_SHA@@ @@CONFIG_SHA@@\n"
+        all_once = "@@REMOTE_SHA@@ @@DECIDE_SHA@@ @@JOBS_SHA@@ @@READOUT_SHA@@ @@CONFIG_SHA@@ @@GUARD_SHA@@ @@REMAP_SHA@@\n"
         for bad in (all_once + "@@REMOTE_SHA@@\n", all_once + "@@EXTRA@@\n", "@@REMOTE_SHA@@\n"):
             with tempfile.TemporaryDirectory() as td:
                 td = Path(td)
                 for f in ("ibucov_f_remote.py", "ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_readout.py",
-                          "config.json"):
+                          "config.json", "ibucov_f_stage_guard.py", "ibucov_f_remap.py"):
                     shutil.copy2(self.d / f, td)
                 (td / "ibucov_f_connect.template.sh").write_text(bad)
                 r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "gen_connect.py"), str(td)],
@@ -945,7 +1284,7 @@ class Wrapper(unittest.TestCase):
 
     def test_tampered_helper_or_config_refuses(self):
         for name in ("ibucov_f_remote.py", "ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_readout.py",
-                     "config.json"):
+                     "config.json", "ibucov_f_stage_guard.py", "ibucov_f_remap.py"):
             p = self.d / name
             saved = p.read_bytes()
             p.write_bytes(saved + b"\n")
@@ -1010,6 +1349,94 @@ class Wrapper(unittest.TestCase):
         good = f"{self.M}\n0\n{unit}  {dd}/ibucov_f_unit.py\n{sha((self.d / 'config.json').read_bytes())}  {dd}/config.json\n"
         (f / "deploy.txt").write_text(deploy(good) if deploy else good)
         return f
+
+    def stage_dir(self, td: Path, used="16.00TiB", remote_sha=None, remap=None) -> Path:
+        f = self.fake_dir(td)
+        cfg = json.loads((self.d / "config.json").read_text())
+        dd = f"{cfg['namespace']}/deploy/{dec.HERE_REL}"
+        (f / "showquota.txt").write_text(SQ.format(used=used))
+        (f / "deploy-stage.txt").write_text(f"{sha((self.d / 'config.json').read_bytes())}  {dd}/config.json\n"
+                                            f"{remote_sha or sha((self.d / 'ibucov_f_remote.py').read_bytes())}  {dd}/ibucov_f_remote.py\n")
+        for side, host in (("login", "saul.nersc.gov"), ("dtn", "dtn01.nersc.gov")):
+            (f / f"staged-{host}.txt").write_text("".join(f"STAGED\t{s}\t{t}\t{h}\t1\n" for s, t, h in dec.stage_side(cfg, side)))
+        a = dec.remap_args(cfg)
+        line = f"REMAPPED\t{a[1]}\t{a[2]}\t{a[3]}\t{'7' * 64}\t{a[5]}\t{a[6]}\n"
+        (f / "remap.txt").write_text(remap(line) if remap else line)
+        (f / "stat.tsv").write_text(stat_rows(cfg))
+        return f
+
+    def test_stage_routes_each_source_and_re_paths_the_map(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = self.stage_dir(Path(td))
+            rc, out, o = self.run_fake("stage", f, Path(td) / "log.txt", IBUCOVF_STAT=str(f / "stat.tsv"))
+            self.assertEqual(rc, 0, out)
+            self.assertIn("IBUCOV-F stage OK", out)
+            cfg = json.loads((self.d / "config.json").read_text())
+            guard, remap = sha((self.d / "ibucov_f_stage_guard.py").read_bytes()), sha((self.d / "ibucov_f_remap.py").read_bytes())
+            self.assertEqual((f / "stdin.txt").read_text().splitlines(),
+                             [f"saul.nersc.gov\t{guard}", f"dtn01.nersc.gov\t{guard}", f"saul.nersc.gov\t{remap}"])
+            cmds = (f / "cmds.txt").read_text().splitlines()
+            stages = [c for c in cmds if "ibucov_f_remote.py' stage " in c]
+            self.assertEqual(len(stages), 2)
+            rdep = f"'{cfg['namespace']}/deploy/{dec.HERE_REL}/ibucov_f_remote.py' stage '{cfg['namespace']}' "
+            for c, side in zip(stages, ("login", "dtn")):
+                self.assertTrue(c.startswith("/usr/bin/python3 -I -B - " + rdep), c)
+                self.assertEqual(c[len("/usr/bin/python3 -I -B - " + rdep):].split(" "),
+                                 [x for t in dec.stage_side(cfg, side) for x in t])
+            self.assertNotIn("/global/cfs/", stages[0])
+            self.assertNotIn(cfg["inputs"]["UNI"]["path"], stages[0])
+            self.assertIn(cfg["inputs"]["UNI"]["path"], stages[1])
+            self.assertIn("/usr/bin/python3 -I -B - " + " ".join(dec.remap_args(cfg)), cmds)
+            self.assertIn("GO: the re-pathed map", (o / "remap-check.txt").read_text())
+
+    def test_stage_refuses_a_deploy_helper_other_than_the_pinned_one(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = self.stage_dir(Path(td), remote_sha="0" * 64)
+            rc, out, _ = self.run_fake("stage", f, Path(td) / "log.txt", IBUCOVF_STAT=str(f / "stat.tsv"))
+            self.assertEqual(rc, 7, out)
+            self.assertIn("ibucov_f_remote.py is not", out)
+            self.assertNotIn("stage '", (f / "cmds.txt").read_text())
+
+    def test_stage_refuses_a_remap_that_is_not_the_declared_one(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = self.stage_dir(Path(td), remap=lambda line: line.replace("\t1", "\t2", 1) + line)
+            rc, out, _ = self.run_fake("stage", f, Path(td) / "log.txt", IBUCOVF_STAT=str(f / "stat.tsv"))
+            self.assertEqual(rc, 7, out)
+            self.assertIn("remap:", out)
+
+    def test_stage_refuses_over_the_quota_before_the_deploy(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = self.stage_dir(Path(td), used="19.00TiB")
+            rc, out, _ = self.run_fake("stage", f, Path(td) / "log.txt", IBUCOVF_STAT=str(f / "stat.tsv"))
+            self.assertEqual(rc, 7, out)
+            self.assertIn("quota:", out)
+            self.assertNotIn("test ! -e", (f / "cmds.txt").read_text())
+
+    def run1_dir(self, td: Path, tree: str) -> Path:
+        f = self.fake_dir(td)
+        (f / "run1-tree.txt").write_text(tree)
+        return f
+
+    def test_drop_run1_removes_exactly_the_stop_leftovers(self):
+        good = "d\t\nd\tdeploy\nd\tdeploy/.git\nf\tdeploy/.git/HEAD\nd\tout\nd\tjobs\nd\tstage\n"
+        with tempfile.TemporaryDirectory() as td:
+            f = self.run1_dir(Path(td), good)
+            rc, out, o = self.run_fake("drop-run1", f, Path(td) / "log.txt")
+            self.assertEqual(rc, 0, out)
+            cmds = (f / "cmds.txt").read_text().splitlines()
+            self.assertIn("find '/pscratch/sd/j/josephrb/ibucov-f-run1' -xdev -printf '%y\\t%P\\n'", cmds)
+            self.assertIn("rm -rf -- '/pscratch/sd/j/josephrb/ibucov-f-run1' && test ! -e "
+                          "'/pscratch/sd/j/josephrb/ibucov-f-run1' && echo GONE", cmds)
+        with tempfile.TemporaryDirectory() as td:
+            f = self.run1_dir(Path(td), good + "f\tstage/x.root\n")
+            rc, out, _ = self.run_fake("drop-run1", f, Path(td) / "log.txt")
+            self.assertEqual(rc, 7, out)
+            self.assertNotIn("rm -rf", (f / "cmds.txt").read_text())
+        with tempfile.TemporaryDirectory() as td:
+            f = self.run1_dir(Path(td), good)
+            rc, out, _ = self.run_fake("drop-run1", f, Path(td) / "log.txt", FAKE_GONE="still here")
+            self.assertEqual(rc, 7, out)
+            self.assertIn("run1 is not gone", out)
 
     def test_pilot_submits_and_logs_the_cluster_form(self):
         with tempfile.TemporaryDirectory() as td:
