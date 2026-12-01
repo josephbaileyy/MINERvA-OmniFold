@@ -1,0 +1,26 @@
+# remote.py carry-over: 38eb4099 (probed) vs 18fc0dfb (tier3-design's re-stage revision, commit 82bf138ea2fe9255754abb9743b978679d4876fe, not pushed)
+# commands: git show <commit>:docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_remote.py | shasum -a 256; grep -n of the flag/open/read/close/lstat lines; diff of def flags()
+== sha256
+38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729  -
+18fc0dfb652ce748ffbfb23d251f41c2a1850599f69259ddfa553ccd6b470059  -
+== 38eb4099
+24:CHUNK = 1 << 22
+37:    return os.O_RDONLY | na | os.O_NOFOLLOW
+68:        before = os.lstat(src)          # a link, or anything but a regular file, refuses at the O_NOFOLLOW open/read
+70:        fd_in = os.open(src, fl)
+74:            os.close(fd_in)
+79:                b = os.read(fd_in, CHUNK)
+88:            os.close(fd_in)
+92:        after = os.lstat(src)
+== 18fc0dfb
+27:CHUNK = 1 << 22
+40:    return os.O_RDONLY | na | os.O_NOFOLLOW
+68:    before = os.lstat(src)              # a link, or anything but a regular file, refuses at the O_NOFOLLOW open/read
+69:    fd_in = os.open(src, fl)
+79:                b = os.read(fd_in, CHUNK)
+86:            os.close(fd_in)
+88:            after = os.lstat(src)
+101:            os.close(fd_in)
+== diff of def flags() (empty = identical)
+diff rc=0
+== note: in 18fc0dfb the source lstat-after comes before the destination fd closes (the old order closed fd_out first); the source open, flags, 4 MiB reads and close are identical

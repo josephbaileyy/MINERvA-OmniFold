@@ -1,0 +1,22 @@
+You are an adversarial reviewer. Read every file in this directory (in/). Do not run anything that contacts a network.
+
+Context: on a NERSC cluster, an O_RDONLY|O_NOATIME|O_NOFOLLOW read from a login node moved the atime of a protected
+file (in/INCIDENT-20261201-CV-ATIME.md). The 36 protected paths are cov2d_protected_paths in
+in/production-config.ready.json. The package in in/ is a diagnostic probe meant to learn, per node type (login, DTN,
+compute job) x filesystem (CFS = GPFS/DVS, pscratch = Lustre) x code path (the probe's own open,
+helpers/ibucov_f_remote.py `stage`, helpers/eavail139_patch.py `read_noatime`), whether an O_NOATIME read leaves atime
+unchanged. Bindings will rely on its SAFE verdicts to resume reading protected files.
+
+Find defects, ranked by severity, in these categories:
+1. Any way the probe could open, read, stat, list, write or delete a protected path, or anything outside its three
+   roots (noatime_probe.py ROOTS and NS). Include cleanup and setup.
+2. Any way table.tsv could say SAFE when production reads on that pair would move a protected file's atime (false
+   SAFE): e.g. relatime/lazy atime semantics, Lustre/GPFS client caching, same-client vs cross-client visibility,
+   file size or age differences from real inputs (real inputs are GB-scale and months old), ownership, mount options,
+   the 30 s wait, the sweep, the control design, parse errors that drop rows, classify logic (noatime_probe.py
+   classify). Be concrete about which code lines.
+3. Fail-open behaviour in noatime-probe-connect.sh (bash 3.2 on macOS), probe-node.sh, cov2dprobe.sbatch: a step
+   that fails silently, a status read through a pipe, a job left running, cleanup skipped or over-broad.
+4. Python 3.6 compatibility of noatime_probe.py and helpers/ibucov_f_remote.py.
+5. Anything the harness (harness.sh, harness-inner.sh, receipt harness.txt) does not actually prove.
+For each finding give: file:line, the failure scenario, and a concrete fix. Say explicitly if a category has none.
