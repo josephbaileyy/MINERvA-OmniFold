@@ -23,6 +23,9 @@ sys.path.insert(1, str(ND))
 sys.path.insert(1, str(ND.parent / "2d-unfolding"))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
 import eavail_pion_mass as epm  # noqa: E402
+import eavail139_patch as _ep  # noqa: E402
+
+REAL_NOATIME_FLAGS = _ep.noatime_flags  # saved before any stub_noatime replaces it
 
 def _have_root() -> bool:
     """Real PyROOT, probed in a fresh process: an in-process stand-in ROOT module (test_rdx installs one) must
@@ -410,6 +413,26 @@ class TestPatch(unittest.TestCase):
         self.assertRefused(r, "required before copying")
         self.assertFalse(out.exists() or (self.tmp / "bank_fs_out.eavail139-partial").exists())
 
+    def test_the_detector_free_space_gate_refuses_before_any_copy(self):
+        uni = ",".join(f"{b}:{i}" for b, i in self.stub.UNIVERSES)
+        run(ND / "s5c_dump_bkg.py", "--omnifile", self.p["v1"], "--npz", self.d1, "--out", self.tmp / "bkg_fs.npz")
+        run(ND / "s5p_input_dumps.py", "detector", "--omnifile", self.p["v1"], "--npz", self.d1, "--bkg",
+            self.tmp / "bkg_fs.npz", "--universes", uni, "--out", self.tmp / "det_fs")
+        out = self.tmp / "det_fs_out"
+        r = self.patch("detector", "--detector-dir", self.tmp / "det_fs", "--omnifile", self.p["v1"],
+                       "--npz-v1", self.d1, "--npz-v2", self.p1, "--out-dir", out, "--require-free-bytes", str(1 << 62))
+        self.assertRefused(r, "required before copying")
+        self.assertFalse(out.exists() or (self.tmp / "det_fs_out.eavail139-partial").exists())
+
+    def test_copy_mode_refuses_a_malformed_sha(self):
+        src = self.tmp / "protected_hex.npz"
+        np.savez(src, a=np.arange(4))
+        want = __import__("hashlib").sha256(src.read_bytes()).hexdigest()
+        dst = self.tmp / "copies_hex" / "p.npz"
+        self.assertRefused(self.patch("copy", "--src", src, "--dst", dst, "--sha256", want.upper()),
+                           "is not 64 lowercase hex")
+        self.assertFalse(dst.exists())
+
     # ---------------------------------------------------------------------------------- C-SIZE, check
     def test_check_mode_is_the_D5_preflight(self):
         self.assertEqual(self.patch("check", "--target-mev", "139.57", self.p1).returncode, 0)
@@ -550,6 +573,160 @@ class TestReadGuard(unittest.TestCase):
             self.assertEqual(r["path"], str(f))
             self.assertEqual(r["before"]["size"], 10)
             self.assertEqual(r["before"]["ino"], r["after"]["ino"])
+
+
+    def test_the_flags_carry_o_noatime(self):
+        """With O_NOATIME present (a stand-in bit where the platform lacks it), the input flags carry it."""
+        from unittest import mock
+        bit = getattr(os, "O_NOATIME", 0x40000000)
+        with mock.patch.object(os, "O_NOATIME", bit, create=True):
+            flags = REAL_NOATIME_FLAGS()
+        self.assertEqual(flags, os.O_RDONLY | bit | os.O_NOFOLLOW)
+
+    def test_eperm_refuses_with_no_fallback(self):
+        import eavail139_patch as ep
+        real = ep.os.open
+        def deny(*a, **k):
+            raise PermissionError(1, "Operation not permitted")
+        ep.os.open = deny
+        try:
+            with self.assertRaisesRegex(ep.PatchRefused, "O_NOATIME open was refused"):
+                ep.open_noatime("/nonexistent/any")
+        finally:
+            ep.os.open = real
+
+    def test_an_mtime_only_change_during_the_read_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "m.bin"
+            f.write_bytes(b"c" * 50)
+            real = ep.os.read
+            hit = {"n": 0}
+
+            def read(fd, n):
+                b = real(fd, n)
+                if b and not hit["n"]:
+                    hit["n"] = 1
+                    os.utime(f, ns=(os.stat(f).st_atime_ns, os.stat(f).st_mtime_ns + 10**9))
+                return b
+            ep.os.read = read
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "mtime_ns changed during the read"):
+                    ep.read_noatime(f)
+            finally:
+                ep.os.read = real
+
+
+    def test_a_file_replaced_between_its_lstat_and_its_open_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "r.bin"
+            f.write_bytes(b"d" * 40)
+            real = ep.os.open
+            hit = {"n": 0}
+
+            def swap_then_open(path, flags, *rest):
+                if not hit["n"] and str(path) == str(f):
+                    hit["n"] = 1
+                    (Path(t) / "r.new").write_bytes(b"e" * 40)      # same size, another inode
+                    os.replace(Path(t) / "r.new", f)
+                return real(path, flags, *rest)
+            ep.os.open = swap_then_open
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "changed between its lstat and its open"):
+                    ep.read_noatime(f)
+            finally:
+                ep.os.open = real
+
+    def test_a_short_read_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "s.bin"
+            f.write_bytes(b"f" * 50)
+            real = ep.os.read
+            hit = {"n": 0}
+
+            def half(fd, n):
+                hit["n"] += 1
+                return real(fd, 25) if hit["n"] == 1 else b""
+            ep.os.read = half
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "read 25 bytes of 50"):
+                    ep.read_noatime(f)
+            finally:
+                ep.os.read = real
+
+    def test_an_atime_change_is_reported_not_refused(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "a.bin"
+            f.write_bytes(b"g" * 30)
+            real = ep.os.read
+            hit = {"n": 0}
+
+            def read(fd, n):
+                b = real(fd, n)
+                if b and not hit["n"]:
+                    hit["n"] = 1
+                    st = os.stat(f)
+                    os.utime(f, ns=(st.st_atime_ns + 10**9, st.st_mtime_ns))
+                return b
+            ep.os.read = read
+            n0 = len(ep.READS)
+            try:
+                ep.read_noatime(f)
+            finally:
+                ep.os.read = real
+            self.assertTrue(ep.READS[n0]["atime_changed"])
+
+    def test_every_input_reader_goes_through_the_guard(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            z, y, x = Path(t) / "z.npz", Path(t) / "y.npy", Path(t) / "x.txt"
+            np.savez(z, a=np.arange(2))
+            np.save(y, np.arange(2))
+            x.write_text("{}")
+            for path, call in ((z, ep.load_npz), (y, ep.load_npy), (x, ep.read_text), (x, ep.sha256)):
+                n0 = len(ep.READS)
+                call(path)
+                self.assertEqual([r["path"] for r in ep.READS[n0:]], [str(path)], call.__name__)
+
+    def test_a_copy_that_does_not_rehash_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            src, dst = Path(t) / "src.bin", Path(t) / "dst.bin"
+            src.write_bytes(b"h" * 64)
+            real = ep.os.fsync
+
+            def corrupt(fd):
+                os.pwrite(fd, b"X", 0)
+                return real(fd)
+            ep.os.fsync = corrupt
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "does not re-hash to its source"):
+                    ep.copy_noatime(src, dst)
+            finally:
+                ep.os.fsync = real
+
+    def test_a_copy_never_overwrites(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            src, dst = Path(t) / "src.bin", Path(t) / "dst.bin"
+            src.write_bytes(b"i" * 8)
+            dst.write_bytes(b"keep")
+            with self.assertRaises(FileExistsError):
+                ep.copy_noatime(src, dst)
+            self.assertEqual(dst.read_bytes(), b"keep")
+
+    def test_the_free_space_gate(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            ep.require_free(t, 1, None)
+            ep.require_free(t, 1, 1)
+            with self.assertRaisesRegex(ep.PatchRefused, "is less than the 100 bytes this copies"):
+                ep.require_free(t, 100, 50)
+            with self.assertRaisesRegex(ep.PatchRefused, "required before copying"):
+                ep.require_free(t, 1, 1 << 62)
 
 
 if __name__ == "__main__":

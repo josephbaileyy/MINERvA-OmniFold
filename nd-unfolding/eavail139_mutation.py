@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""EAVAIL139 mutation campaign (run 3 adds six mutants for Grok read 1's fixes). Each mutant is one exact edit to one file, run against the tests named for it, and
+"""EAVAIL139 mutation campaign (run 3 added six mutants for Grok read 1's fixes; run 4 adds Part 2's: the O_NOATIME
+read guard, copies instead of links, the source fallback, the free-space gate and copy mode). Each mutant is one exact edit to one file, run against the tests named for it, and
 is killed if any of those tests fails.
 
 It runs in a dedicated, clean, detached worktree WORK (never the development checkout):
@@ -16,6 +17,10 @@ Not mutated, with the reason:
 - the bank's float32 rounding helper: numpy's float64 -> float32 cast and array("f") round alike, so the mutant
   would be equivalent;
 - _eavail_index's pair validation: shift_eavail_gev refuses the same pairs, so the mutant would be equivalent.
+- patch_detector's per-copy digest check against the receipt: the run has already checked every source file
+  against the receipt, and copy_noatime refuses a copy that does not re-hash to the bytes read, so under the local
+  harness the mutant would be equivalent (it guards a source that changes between the two reads, which the read
+  guard's mtime/size/ino check also catches).
 """
 from __future__ import annotations
 
@@ -86,7 +91,7 @@ MUTANTS = [
      '    denom_v2, _ = und.histnd([td["pt"], td["pz"]] + td["extras"], td["w"], edges)', [P]),
     ("P_NPZ_WRONG_COLUMN", PT, "    MCgen_v2[:, 2 + k_ea] = ea_sig.astype(np.float32)", "    MCgen_v2[:, 3 + k_ea] = ea_sig.astype(np.float32)", [P]),
     ("P_DET_NULL_SKIPPED", PT,
-     '        same(f"{tag}_denom_nd", np.asarray(dn_v1, np.float64), np.load(src / f"{tag}_denom_nd.npy"))', "        pass", [P]),
+     '        same(f"{tag}_denom_nd", np.asarray(dn_v1, np.float64), load_npy(src / f"{tag}_denom_nd.npy"))', "        pass", [P]),
     ("P_DET_SOURCE_UNCHECKED", PT, '    if source_sha(zv2, a.npz_v2) != rec["npz_sha256"]:', "    if False:", [P]),
     ("P_BANK_TD_UNSHIFTED", PT, "arrays.update(MCgen=mc, td_ea=f32_like_array_f(ea_td),", 'arrays.update(MCgen=mc, td_ea=cv["td_ea"],', [P]),
     ("P_BANK_TD_NULL_SKIPPED", PT, '        same(f"cv td_{n}", col(d[n]), cv[f"td_{n}"])', "        pass", [P]),
@@ -103,6 +108,50 @@ MUTANTS = [
     ("P_BANK_BUILDS_IN_PLACE", PT, "    work = partial(out)\n    work.mkdir(parents=True)\n    np.savez(",
      "    work = out\n    work.mkdir(parents=True)\n    np.savez(", [P]),
     ("P_OSERROR_UNCAUGHT", PT, "    except OSError as e:", "    except ZeroDivisionError as e:", [P]),
+    # ---- Part 2 (cov2d's terms, 2026-12-01): the O_NOATIME read guard
+    ("P_NOATIME_FLAG_DROPPED", PT, "    return os.O_RDONLY | na | os.O_NOFOLLOW", "    return os.O_RDONLY | os.O_NOFOLLOW", [P]),
+    ("P_NOATIME_FALLBACK", PT, '    if na is None:\n        raise PatchRefused("O_NOATIME is not available',
+     '    if na is None:\n        return os.O_RDONLY\n        raise PatchRefused("O_NOATIME is not available', [P]),
+    ("P_EPERM_FALLBACK", PT, '        raise PatchRefused(f"{path}: the O_NOATIME open was refused',
+     '        return os.open(path, os.O_RDONLY)\n        raise PatchRefused(f"{path}: the O_NOATIME open was refused', [P]),
+    ("P_READ_FSTAT_UNCHECKED", PT,
+     '        if (s0.st_ino, s0.st_dev, s0.st_size) != (before["ino"], before["dev"], before["size"]):', "        if False:", [P]),
+    ("P_READ_NO_AFTER_GUARD", PT, "        if before[k] != after[k]:\n            raise PatchRefused",
+     "        if False:\n            raise PatchRefused", [P]),
+    ("P_READ_NO_MTIME_GUARD", PT, '    for k in ("mtime_ns", "size", "ino", "dev"):', '    for k in ("size", "ino", "dev"):', [P]),
+    ("P_READ_ATIME_REFUSES", PT, '    for k in ("mtime_ns", "size", "ino", "dev"):',
+     '    for k in ("atime_ns", "mtime_ns", "size", "ino", "dev"):', [P]),
+    ("P_READ_SHORT_OK", PT, '    if n != before["size"]:', "    if False:", [P]),
+    ("P_READS_NOT_RECORDED", PT, '    READS.append({"path": str(path),', '    ({"path": str(path),', [P]),
+    ("P_ATIME_NOT_REPORTED", PT, '"atime_changed": before["atime_ns"] != after["atime_ns"]', '"atime_changed": False', [P]),
+    ("P_SHA_PLAIN", PT, "lstat record.\"\"\"\n    return read_noatime(path)\n", "lstat record.\"\"\"\n    return sha256_own(path)\n", [P]),
+    ("P_LOAD_NPZ_PLAIN", PT, "    digest = read_noatime(path, sink=buf.write)\n    buf.seek(0)\n    return np.load(buf, allow_pickle=True), digest",
+     "    return np.load(path, allow_pickle=True), sha256_own(path)", [P]),
+    # ---- copies, never links
+    ("P_COPY_NO_REHASH", PT, "    if again.hexdigest() != digest:", "    if False:", [P]),
+    ("P_COPY_NOT_EXCL", PT, "os.O_WRONLY | os.O_CREAT | os.O_EXCL |", "os.O_WRONLY | os.O_CREAT | os.O_TRUNC |", [P]),
+    ("P_DET_LINKS", PT, "            written[name] = copy_noatime(src / name, work / name)",
+     "            os.link(src / name, work / name); written[name] = sha256_own(work / name)", [P]),
+    ("P_BANK_LINKS", PT, "        copy_noatime(p, work / p.name)               #", "        os.link(p, work / p.name)               #", [P]),
+    ("P_COPY_ONE_LINKS", PT, "    digest = copy_noatime(a.src, partial(dst))",
+     "    os.link(a.src, partial(dst)); digest = sha256_own(partial(dst))", [P]),
+    # ---- the source fallback (the director's order, 2026-12-01)
+    ("P_FALLBACK_ANY_REFUSAL", PT, '            if not str(e).startswith("C-NULL"):\n                raise',
+     "            if False:\n                raise", [P]),
+    ("P_FALLBACK_NONE", PT, '            continue\n        attempts.append({"omnifile": str(omnifile), "c_null": "pass"})',
+     '            raise\n        attempts.append({"omnifile": str(omnifile), "c_null": "pass"})', [P]),
+    # ---- the free-space gate
+    ("P_FREE_NO_CHECK", PT, "    if free < required:", "    if False:", [P]),
+    ("P_FREE_UNDER_NEED", PT, "    if required < need_bytes:", "    if False:", [P]),
+    ("P_DET_FREE_SKIPPED", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work.mkdir(parents=True)\n    written = {}",
+     "    work.mkdir(parents=True)\n    written = {}", [P]),
+    ("P_BANK_FREE_SKIPPED", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work = partial(out)",
+     "    work = partial(out)", [P]),
+    # ---- copy mode (bkg_dump.npz)
+    ("P_COPY_SHA_UNCHECKED", PT, "    if digest != a.sha256:", "    if False:", [P]),
+    ("P_COPY_HEX_UNCHECKED", PT, '    if not (len(a.sha256) == 64 and all(c in "0123456789abcdef" for c in a.sha256)):',
+     "    if False:", [P]),
+    ("P_COPY_REFUSAL_LEAVES_PARTIAL", PT, "        os.unlink(partial(dst))\n", "", [P]),
     ("S_DOCSTRING_REVERT", "3d-unfolding/genie/genie_to_xsec3d.py", "pi+-: +E-0.13957 (v2, EAVAIL139; v1 used 0.135);",
      "pi+-: +E-0.135;", [S]),
     ("S_READERS_NARROW", S, '    lit = re.compile(r"MC_eavail|collect_(signal|truth_denom)_nd\\(")',
