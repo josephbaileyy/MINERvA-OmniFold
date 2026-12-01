@@ -26,3 +26,36 @@ re-checked immediately before the run. `script-as-run.py.txt` holds the same byt
 
 The detailed reading (which inputs exist, recorded shas against the measured ones, and sizes for Part 2) follows in a
 separate commit.
+
+## The reading (a separate commit, after the raw output above)
+
+`summary.txt` has one line per entry: the size, the entry count, how many files were hashed, the policy, and any
+recorded-sha comparison. It was derived from `inventory.jsonl` by a short script; the jsonl is the record.
+
+- **Every one of the 52 entries exists**, and none failed.
+- **Recorded shas checked in the script, all matching:**
+  - `runEventLoopOmniFold_5D_MEFHC.root` (`b6d2651c…`);
+  - RE-1's 3D and 4D omnifiles (`7db0c27c…`, `5a1a7b9d…`);
+  - `minos_rescaled.npz` (`8912376e…`).
+- **Against committed manifests.** 386 files were hashed in all. 78 of them are named in a committed sha manifest:
+  - `receipts-ct/preserve/INVENTORY.sha256` and its 5B and F1 counterparts;
+  - sf1's `inputs-sha256.txt`;
+  - RE-1's `SHA256SUMS.inputs`.
+
+  All 78 match, with 0 mismatches.
+- **Sizes for Part 2** (lstat; not hashed where the policy says so):
+
+  | input | size |
+  |---|---:|
+  | `…_universes_full.root` (the npz's producer) | 169.97 GB |
+  | `…_universes_full_bkgaware.root` (the bank's and the detector's source) | 171.12 GB |
+  | `bank_sweep_5d_bkgaware/` (protected; 701 files) | **71.58 GB**, the copy under cov2d's terms |
+  | `bank_detector/` (protected; 33 files) | 2.13 GB |
+  | CFS laterals (21 entries: the 10 omnifiles and their logs and sums) | 538.45 GB |
+  | MP-1 lateral npz (22) / merged (11) | 17.34 / 53.25 GB |
+  | 5B merged / dumps | 9.68 / 6.25 GB |
+  | W2b lateral / merged | 4.73 / 14.52 GB |
+
+- **The protected entries.** All six were handled lstat-only, and none was hashed. `f1b3/prep/` has 4 entries, 2 of
+  them files; `2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root` exists.
+- **Rate.** The first file hashed at about 1.07 GB/s on dtn01, and the whole run took 2 min 25 s.

@@ -25076,6 +25076,7 @@ docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.
 docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/script-as-run.py.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/summary.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/DISPOSITION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/grok-report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/reads/grok-1/grok-version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
