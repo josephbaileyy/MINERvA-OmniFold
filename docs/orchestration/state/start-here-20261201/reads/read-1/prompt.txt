@@ -1,0 +1,19 @@
+You are an independent MEANING reviewer of a short new reader's guide, START_HERE.md, for a physics analysis repository.
+Read-only: write only your report file, /Users/josephbailey/codex-reports/lane-a4-20261201/router-read/report.md.
+
+Inputs: /Users/josephbailey/codex-reports/lane-a4-20261201/router-read/START_HERE.md (the guide) and /Users/josephbailey/codex-reports/lane-a4-20261201/router-read/repo/ (a read-only extract of the repository's main branch at 508492669). /Users/josephbailey/codex-reports/lane-a4-20261201/router-read/repo/TREE-LISTING.txt lists EVERY tracked path in the full repository, including paths not extracted.
+
+For EVERY statement in the guide, check it against the files and give one verdict:
+- OK;
+- WRONG: the files say otherwise;
+- UNSUPPORTED: nothing in the inputs supports it;
+- MISLEADING: true, but a reader would come away with a wrong idea;
+- MISSING-PATH: a named path is absent from TREE-LISTING.txt.
+For every non-OK verdict, quote the guide's sentence and the file and line that contradicts it or is missing.
+
+Also say whether the guide omits something a physicist reading the note would need in order to find where its text,
+figures and numbers come from, or to tell current material from history. Name at most three such omissions, each with
+a supporting path.
+
+Do not flag style. Do not invent problems.
+End with one line exactly: VERDICT: PASS or VERDICT: FAIL (n findings).

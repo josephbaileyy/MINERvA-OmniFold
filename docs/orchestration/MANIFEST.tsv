@@ -25206,6 +25206,18 @@ docs/orchestration/state/s5p/transition-r6/runner_r6.sh	tracked	MACHINE	state-ar
 docs/orchestration/state/s5p/transition-r6/validate_deploy_r6.py	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/sessions.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/ssplit5d-cpu36-20261030/sacct-session.txt	tracked	MACHINE	state-artifact	ssplit5d-cpu36-20261030		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/README.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-1/input-START_HERE.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-1/prompt.txt	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-1/report.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-2/README-row.diff	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-2/input-START_HERE.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-2/prompt.txt	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-2/report.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-3/change.diff	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-3/input-START_HERE.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-3/prompt.txt	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
+docs/orchestration/state/start-here-20261201/reads/read-3/report.md	tracked	MACHINE	state-artifact	start-here-20261201		generated		exact-path-only	yes
 docs/orchestration/state/step1-dynamics-submit-56531057.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/step1-ihedge-launch-56525829.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/step1-traj-ihedge-56525829.salloc.log	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
