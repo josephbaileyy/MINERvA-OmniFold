@@ -1,0 +1,5 @@
+scp tars.sha256 rc=0
+scp post.tar.gz rc=0
+scp d4.tar.gz rc=0
+7485cf69bb424287be778ced390801d151738c4b59cf364f232cfe14dab4f79a  post.tar.gz (equal to the remote digest)
+38cecfaf503a53ff37c66a868e36d8cc517ee709133a7015a0f8aa02fee9d604  d4.tar.gz (equal to the remote digest)
