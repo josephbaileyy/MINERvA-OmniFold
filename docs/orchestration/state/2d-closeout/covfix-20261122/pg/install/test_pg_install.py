@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -270,7 +271,8 @@ class NodeLaunch(unittest.TestCase):
         s.chmod(0o755)
         import contextlib
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            return self.L.main([str(script or self.script), sha_ or self.sha], ssh=str(s))
+            return self.L.main([str(script or self.script), sha_ or self.sha], ssh=str(s),
+                               awake=lambda: ([], "test"))          # round 15: never the host's own power state
 
     def emit(self, rec, rc):
         f = self.tmp / f"r{len(list(self.tmp.iterdir()))}.txt"
@@ -423,7 +425,9 @@ class NodeLaunch(unittest.TestCase):
         Path(str(self.script) + ".out").write_text("old")
         self.assertEqual(self.launch("exit 0"), 5)
         PL = load("pg_probe_launch", HERE.parent / "probe" / "pg-probe-launch.py")
-        self.assertEqual((self.L.SSH_OPTS, self.L.REMOTE, self.L.HOST), (PL.SSH_OPTS, PL.REMOTE, PL.HOST))
+        self.assertEqual((self.L.SSH_OPTS, self.L.REMOTE, self.L.HOST),   # round 15: the probe's, plus the keepalive
+                         (PL.SSH_OPTS + ["-o", "ServerAliveInterval=60", "-o", "ServerAliveCountMax=10"], PL.REMOTE,
+                          PL.HOST))
 
 
 DRIVER = """#!/bin/bash
@@ -473,10 +477,11 @@ class Replay(unittest.TestCase):
             return RP._run(argv[5:], **k)                 # without nice and timeout, which macOS lacks; the pid kept
         import datetime as dt
         self.calls = getattr(self, "calls", 0) + 1                # a distinct replay directory per call
+        self.said = []                                            # round 15: the stage markers, in order
         args = dict(now=dt.datetime(2026, 11, 25, 0, 0, self.calls, tzinfo=dt.timezone.utc),
                     parent=str(self.tmp / "scratch"), archive_b64=base64.b64encode(data or self.data).decode(),
                     archive_sha=sha(self.data), blobs=self.blobs if blobs is None else blobs, commit=self.commit,
-                    ident=lambda: {"pass": True}, run=run, home=str(self.tmp))
+                    ident=lambda: {"pass": True}, run=run, home=str(self.tmp), say=self.said.append)
         args.update(kw)
         return RP.replay(**args)
 
@@ -495,6 +500,14 @@ class Replay(unittest.TestCase):
         self.assertEqual(self.seen[0][-1], "--keep-coverage-records")             # round 10: the runner's flag
         self.assertEqual({k: v["sha256"] for k, v in r["kept"].items()},
                          {"coverage_slot1": KEPT["sha256"], "coverage_slot2": KEPT["sha256"]})
+
+    def test_the_stage_markers_in_order(self):                                 # round 15
+        self.run_replay()
+        self.assertEqual(self.said, ["identity pass", "archive-sha ok"])
+        self.run_replay(ident=lambda: {"pass": False})
+        self.assertEqual(self.said, ["identity fail"])
+        self.run_replay(archive_sha="0" * 64)
+        self.assertEqual(self.said, ["identity pass"])                 # no archive-sha mark on a wrong archive
 
     def test_the_kept_records_are_checked_on_every_path(self):                 # round 10: D3′(ii) §3, §4
         no_kept = dict(GOOD_DELETED, coverage_slot1=dict(COV, **{"gevgen.log": REC}))
@@ -843,6 +856,211 @@ class Round14Vocabulary(unittest.TestCase):
         self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), [])
         with mock.patch.object(self.L, "PINNED_BY", OLD_PINNED_BY):
             self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), ["replay gated files"])
+
+
+class Round15Diagnosability(unittest.TestCase):
+    """B3 run 9's session died with no line from the runner: the laptop slept with the lid closed, and nothing showed
+    which stage the runner had reached. Round 15: flushed stage markers, a 60 s cap on identity()'s isdir checks, an
+    ssh keepalive, a host kept awake (fail closed), and the last marker named in the receipt."""
+
+    def setUp(self):
+        self.L = load("pg_node_launch_r15", HERE / "pg-node-launch.py")
+        self.tmp = Path(tempfile.mkdtemp(prefix="pg-r15-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    # the runner's markers
+    def test_a_marker_is_one_flushed_line(self):
+        class Out:
+            def __init__(self):
+                self.text, self.flushes = "", 0
+
+            def write(self, s):
+                self.text += s
+
+            def flush(self):
+                self.flushes += 1
+        o = Out()
+        RP.mark("identity pass", out=o)
+        self.assertRegex(o.text, r"\APG-MARK identity pass t=\d+\.\d{3} utc=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\n\Z")
+        self.assertEqual(o.flushes, 1)
+
+    def test_main_marks_the_stdin_read_first_and_the_result_stays_last(self):
+        import contextlib
+        out = io.StringIO()
+        rec = {"schema": RP.SCHEMA, "verdict": "STOP", "stops": ["x"]}
+        with mock.patch.object(RP, "replay", lambda: rec), contextlib.redirect_stdout(out):
+            self.assertEqual(RP.main(), 3)
+        lines = out.getvalue().splitlines()
+        self.assertTrue(lines[0].startswith("PG-MARK stdin-read t="), lines)
+        self.assertTrue(lines[-1].startswith("PG-RESULT "), lines)
+        self.assertEqual(self.L.validate(out.getvalue(), 3, RP.SCHEMA), (True, "verdict STOP"))   # markers are allowed
+
+    # identity()'s capped isdir checks
+    def test_isdirs_answers_from_a_child(self):
+        found, pid = RP.isdirs([str(self.tmp), str(self.tmp / "absent")])
+        self.assertEqual(found, [True, False])
+        self.assertIsInstance(pid, int)
+
+    def test_isdirs_kills_a_child_that_does_not_answer(self):
+        import time
+        t = time.monotonic()
+        found, pid = RP.isdirs(["/x"], cap=1, argv=[sys.executable, "-c", "import time; time.sleep(60)"])
+        self.assertIsNone(found)
+        self.assertLess(time.monotonic() - t, 20)
+        end = time.monotonic() + 10                         # killed: gone (Popen's finalizer reaps without blocking)
+        while True:
+            try:
+                os.kill(pid, 0)
+                if os.waitpid(pid, os.WNOHANG)[0] == pid:
+                    break
+            except (ProcessLookupError, ChildProcessError):
+                break
+            self.assertLess(time.monotonic(), end, f"child {pid} is still alive")
+            time.sleep(0.1)
+
+    def test_isdirs_does_not_wait_for_a_killed_child(self):
+        seen = []
+
+        class Child:
+            pid = 4321
+
+            def __init__(self, *a, **k):
+                pass
+
+            def communicate(self, timeout=None):
+                seen.append(("communicate", timeout))
+                raise subprocess.TimeoutExpired("x", timeout)
+
+            def kill(self):
+                seen.append("kill")
+
+            def wait(self, *a, **k):
+                raise AssertionError("a child stuck in a hung mount cannot be reaped: never wait for it")
+        with mock.patch.object(RP.subprocess, "Popen", Child):
+            self.assertEqual(RP.isdirs(["/x"]), (None, 4321))
+        self.assertEqual(seen, [("communicate", RP.ISDIR_CAP_S), "kill"])
+        self.assertEqual(RP.ISDIR_CAP_S, 60)
+
+    def test_identity_asks_the_three_paths_and_names_a_timeout(self):
+        asked = []
+        r = RP.identity(ask=lambda paths: (asked.append(paths), ([True, True, True], 7))[1])
+        self.assertEqual(asked, [["/pscratch", "/global/common", "/cvmfs/larsoft.opensciencegrid.org/products"]])
+        self.assertEqual(sorted(r["checks"]), ["/global/common", "/pscratch", "CVMFS products", "hostname login<NN>"])
+        self.assertNotIn("timeout", r)
+        r = RP.identity(ask=lambda paths: (None, 4242))
+        self.assertEqual((r["pass"], r["timeout"], r["child_pid"]), (False, 60, 4242))
+
+    def test_a_timed_out_identity_stops_naming_the_stage_and_the_child(self):
+        said = []
+        parent = self.tmp / "parent"
+        r = RP.replay(parent=str(parent), ident=lambda: RP.identity(ask=lambda paths: (None, 4242)), say=said.append)
+        self.assertEqual(r["verdict"], "STOP")
+        self.assertEqual(len(r["stops"]), 1, r["stops"])
+        for text in ("did not answer in 60 s", "stage 2", "child pid 4242 was SIGKILLed and not reaped",
+                     "nothing was written"):
+            self.assertIn(text, r["stops"][0])
+        self.assertFalse(parent.exists())
+        self.assertEqual(said, ["identity fail"])
+
+    # the launcher: the keepalive, the awake check, the last marker
+    def test_the_keepalive_pair(self):
+        o = self.L.SSH_OPTS
+        self.assertEqual(o[-4:], ["-o", "ServerAliveInterval=60", "-o", "ServerAliveCountMax=10"])
+
+    def fake(self, answers):
+        calls = []
+
+        def run(argv, **k):
+            calls.append(argv)
+            rc, out = answers[argv[0]]
+            if isinstance(rc, type) and issubclass(rc, BaseException):
+                raise rc()
+            return subprocess.CompletedProcess(argv, rc, out, None)
+        return run, calls
+
+    def test_awake_on_macos_needs_ac_power(self):
+        ac = "Now drawing from 'AC Power'\n -InternalBattery-0 100%; charged\n"
+        run, calls = self.fake({self.L.PMSET: (0, ac)})
+        self.assertEqual(self.L.awake("Darwin", run), (["/usr/bin/caffeinate", "-dims"],
+                                                       "macOS on AC power, under caffeinate -dims"))
+        self.assertEqual(calls, [["/usr/bin/pmset", "-g", "batt"]])
+        for answer in ((0, "Now drawing from 'Battery Power'\n"), (1, ac), (0, ""), (OSError, "")):
+            with self.subTest(answer):
+                run, _ = self.fake({self.L.PMSET: answer})
+                prefix, why = self.L.awake("Darwin", run)
+                self.assertIsNone(prefix, why)
+
+    def test_awake_on_linux_masked_sleep_targets(self):
+        run, calls = self.fake({self.L.SYSTEMCTL: (1, "masked\nmasked\nmasked\nmasked\n")})   # is-enabled: rc 1 when masked
+        self.assertEqual(self.L.awake("Linux", run), ([], "sleep targets masked"))
+        self.assertEqual(calls, [["/usr/bin/systemctl", "is-enabled", "sleep.target", "suspend.target",
+                                  "hibernate.target", "hybrid-sleep.target"]])
+
+    def test_awake_on_linux_a_working_inhibitor(self):
+        run, calls = self.fake({self.L.SYSTEMCTL: (1, "masked\nstatic\nmasked\nmasked\n"),
+                                self.L.INHIBIT: (0, "")})
+        prefix, how = self.L.awake("Linux", run)
+        self.assertEqual(prefix, ["/usr/bin/systemd-inhibit", "--what=sleep:idle:handle-lid-switch", "--mode=block"])
+        self.assertEqual(how, "Linux, under systemd-inhibit")
+        self.assertEqual(calls[1], prefix + ["true"])          # the probe takes the lock around `true`
+
+    def test_awake_on_linux_refuses_with_neither(self):
+        for sc, inh in (((0, "enabled\nenabled\nenabled\nenabled\n"), (1, "Access denied")),
+                        ((1, "masked\nmasked\nmasked\n"), (OSError, "")), ((OSError, ""), (1, ""))):
+            with self.subTest(sc=sc, inh=inh):
+                run, _ = self.fake({self.L.SYSTEMCTL: sc, self.L.INHIBIT: inh})
+                prefix, why = self.L.awake("Linux", run)
+                self.assertIsNone(prefix, why)
+
+    def test_awake_refuses_another_system(self):
+        run, calls = self.fake({})
+        self.assertIsNone(self.L.awake("FreeBSD", run)[0])
+        self.assertEqual(calls, [])
+
+    def launch(self, ssh_body, awake):
+        script = self.tmp / "pg-replay-g2111a.py"
+        script.write_bytes((HERE / "pg-replay-g2111a.py").read_bytes())
+        s = self.tmp / "ssh"
+        s.write_text(f"#!/bin/sh\necho ran > {self.tmp}/ssh-ran\ncat > /dev/null\n{ssh_body}\n")
+        s.chmod(0o755)
+        import contextlib
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = self.L.main([str(script), sha(script.read_bytes())], ssh=str(s), awake=awake)
+        receipt = Path(str(script) + ".out")
+        return rc, out.getvalue() + err.getvalue(), receipt.read_text() if receipt.exists() else None
+
+    def test_a_host_that_may_sleep_is_refused_before_anything(self):
+        rc, said, receipt = self.launch("exit 0", lambda: (None, "not on AC power"))
+        self.assertEqual(rc, 5)
+        self.assertIn("not on AC power", said)
+        self.assertIsNone(receipt)                               # nothing reserved
+        self.assertFalse((self.tmp / "ssh-ran").exists())          # and ssh never ran
+
+    def test_ssh_runs_under_the_awake_prefix(self):
+        w = self.tmp / "keep"
+        w.write_text(f"#!/bin/sh\necho \"$@\" > {self.tmp}/keep-args\nshift\nexec \"$@\"\n")
+        w.chmod(0o755)
+        rc, said, receipt = self.launch("exit 0", lambda: ([str(w), "-x"], "a test inhibitor"))
+        self.assertTrue((self.tmp / "ssh-ran").exists())
+        self.assertTrue((self.tmp / "keep-args").read_text().startswith(f"-x {self.tmp}/ssh -F /dev/null"))
+        self.assertIn("# awake: a test inhibitor\n", receipt)
+
+    def test_a_dropped_channel_names_the_last_marker(self):
+        body = ("echo 'PG-MARK stdin-read t=0.001 utc=2026-12-01T00:00:00Z'; "
+                "echo 'PG-MARK identity pass t=0.050 utc=2026-12-01T00:00:00Z'; exit 255")
+        rc, said, receipt = self.launch(body, lambda: ([], "test"))
+        self.assertEqual(rc, 4)
+        self.assertIn("# last marker: PG-MARK identity pass t=0.050 utc=2026-12-01T00:00:00Z\n", receipt)
+        self.assertIn("last marker: PG-MARK identity pass t=0.050", said)
+        Path(str(self.tmp / "pg-replay-g2111a.py") + ".out").unlink()
+        rc, said, receipt = self.launch("exit 255", lambda: ([], "test"))
+        self.assertIn("# last marker: none\n", receipt)
+        self.assertIn("last marker: none", said)
+
+    def test_the_last_marker_is_the_last_one_sent(self):
+        self.assertEqual(self.L.last_mark("a\nPG-MARK x t=1\nb\nPG-MARK y t=2\nPG-RESULT {}\n"), "PG-MARK y t=2")
+        self.assertEqual(self.L.last_mark("PG-RESULT {}\n"), "none")
 
 
 class Quiesce7(Quiesce):
