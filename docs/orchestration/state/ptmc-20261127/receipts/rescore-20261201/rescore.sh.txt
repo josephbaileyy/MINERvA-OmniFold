@@ -1,0 +1,49 @@
+#!/bin/bash
+# PTMC re-score under PTMC-BINDING-3 (run only on the director's GO). Usage: bash rescore.sh <the binding PR's merge sha>
+# Every pin is read from PINS-B3.json, or from tars.sha256, by command. Everything is rebuilt in a new empty directory
+# from the fetched tars. Whichever rc the scorer gives is taken, with no retry.
+set -u -o pipefail
+BIND=${1:?the binding merge sha}
+case "$BIND" in *[!0-9a-f]*|'') echo "STOP: '$BIND' is not a sha"; exit 9;; esac
+[ ${#BIND} = 40 ] || { echo "STOP: '$BIND' is not a full sha"; exit 9; }
+REPO=$HOME/local-research/MINERvA-OmniFold
+B=$HOME/ptmc-rescore-repo-20261201
+S=$HOME/ptmc-rescore-20261201
+Q=$HOME/ptmc-sessions/q-rows
+F=$HOME/ptmc-sessions/p-fetch
+PY=$HOME/ptmc-pyroot-venv/bin/python3
+stop() { echo "STOP: $*"; exit 9; }
+sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+
+[ ! -e "$B" ] && [ ! -e "$S" ] || stop "$B or $S exists"
+git -C "$REPO" fetch -q origin || stop "git fetch"
+git -C "$REPO" merge-base --is-ancestor "$BIND" origin/main || stop "$BIND is not on origin/main"
+git -C "$REPO" worktree add --detach "$B" "$BIND" > /dev/null 2>&1 || stop "worktree add"
+[ "$(git -C "$B" rev-parse HEAD)" = "$BIND" ] && [ -z "$(git -C "$B" status --porcelain)" ] || stop "checkout not clean at $BIND"
+PINS=$B/2d-unfolding/ptmc/launch/bound/PINS-B3.json
+[ -f "$PINS" ] || stop "no PINS-B3.json at $BIND"
+pin() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))
+for k in sys.argv[2:]: v=v[k]
+print(v)' "$PINS" "$@"; }
+ROWS=$(pin rows) && OWN_SCORE=$(pin own ptmc_score.py) && OWN_TREE=$(pin own make_tree.sh) || stop "reading PINS-B3.json"
+for v in "$ROWS" "$OWN_SCORE" "$OWN_TREE"; do [ ${#v} = 64 ] || stop "a pin is not 64 hex: '$v'"; done
+[ "$(sha "$B/2d-unfolding/ptmc/ptmc_score.py")" = "$OWN_SCORE" ] || stop "ptmc_score.py is not PINS-B3's own pin"
+[ "$(sha "$B/2d-unfolding/ptmc/make_tree.sh")" = "$OWN_TREE" ] || stop "make_tree.sh is not its pin"
+[ "$(sha "$Q/oofvc_rows.npz")" = "$ROWS" ] || stop "the rows file is not PINS-B3's rows"
+for t in post.tar.gz d4.tar.gz; do
+  want=$(awk -v f="$t" '$2 == f {print $1}' "$F/tars.sha256"); [ ${#want} = 64 ] || stop "tars.sha256 has no $t"
+  [ "$(sha "$F/$t")" = "$want" ] || stop "$t is not tars.sha256's"
+done
+echo "pins and inputs verified: scorer=$OWN_SCORE rows=$ROWS"
+mkdir "$S" "$S/post" || stop "mkdir"
+tar -xzf "$F/post.tar.gz" -C "$S/post" && tar -xzf "$F/d4.tar.gz" -C "$S" || stop "untar"
+n=$(ls "$S/post/units" | grep -c '\.done$'); [ "$n" = 207 ] || stop "$n .done units, not 207"
+bash "$B/2d-unfolding/ptmc/make_tree.sh" "$S/tree" archive "$B" /pscratch/sd/j/josephrb/ptmc-20261128/stage \
+  > "$S/make_tree.txt" 2>&1 || { cat "$S/make_tree.txt"; stop "make_tree"; }
+echo "rebuilt: 207 units, d4, tree"
+"$PY" "$B/2d-unfolding/ptmc/ptmc_score.py" --tree "$S/tree" --units "$S/post/units" --d4 "$S/d4" --repo "$B" \
+  --rows "$Q/oofvc_rows.npz" --rows-sha256 "$ROWS" --pins "$PINS" --out "$S/score.json" \
+  > "$S/score-stdout.txt" 2> "$S/score-stderr.txt"
+rc=$?; echo "$rc" > "$S/score-rc.txt"
+echo "ptmc_score.py rc=$rc"
+exit 0
