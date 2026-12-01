@@ -8,8 +8,11 @@ from its output.
 **The script.** `eavail139_inventory.py`. It uses only the standard library, and its embedded path list (52 entries)
 is part of the file, so one sha256 pins both. The policy is applied in code (see its docstring):
 - The never-path (cov2d's NuE constraint file directory) is refused.
-- cov2d's three protected inputs are lstat-only: `of_inputs_5d.npz`, `bank_sweep_5d_bkgaware/`, and
-  `s5c-20260924/runs/p2/bkg_dump.npz`. cov2d agreed (2026-12-01) to a readdir and per-entry lstat of the bank.
+- cov2d's protected inputs are lstat-only, never opened:
+  - `of_inputs_5d.npz`, `bank_sweep_5d_bkgaware/` and `s5c-20260924/runs/p2/bkg_dump.npz`;
+  - added after cov2d's check of 2026-12-01: `s5p-20260926/bank_detector/` and `fd-f1-20261027/f1b3/prep/` (exact
+    protected entries), and `2d-unfolding/baseline_flux/` (a protected directory);
+  - for each protected directory, a readdir and a per-entry lstat (cov2d agreed).
 - `NO_HASH` is lstat-only:
   - the two 170 GB omnifiles, which the Part 2 job hashes as it reads them (the director, 12-01);
   - the CFS laterals, which #1561 verified against `73775251…` on 11-30.

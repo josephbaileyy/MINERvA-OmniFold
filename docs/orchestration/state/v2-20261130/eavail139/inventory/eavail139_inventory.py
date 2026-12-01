@@ -36,6 +36,10 @@ PROTECTED = (  # cov2d 2026-11-30/12-01: lstat only, never opened
     "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
     "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
     "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+    # cov2d's check of 2026-12-01 against the 36 protected paths and 131 atime files at a11e0da4:
+    "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",             # an exact protected entry; 49 atime files
+    "/pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/prep",               # an exact protected entry; 39 atime files
+    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux",  # a protected directory
 )
 NO_HASH = (  # hashed by the Part 2 job as it reads them (the director, 12-01), or verified by #1561
     "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full.root",

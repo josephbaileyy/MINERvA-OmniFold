@@ -171,12 +171,19 @@ class Tree(unittest.TestCase):
         m = load()
         m.check_entries(m.ENTRIES)
         pols = {e["path"]: m.policy(e["path"]) for e in m.ENTRIES}
-        for q in m.PROTECTED:
-            self.assertEqual(pols.get(q), "protected", q)
+        for q in m.PROTECTED:   # each protected path is an entry, or has entries under it, all of them protected
+            under = [p for p in pols if m.under(p, q)]
+            self.assertTrue(under, q)
+            self.assertEqual({pols[p] for p in under}, {"protected"}, q)
         for q in m.NO_HASH:
             self.assertEqual(pols.get(q), "nohash", q)
         self.assertNotIn("never", pols.values())
         self.assertTrue(any("bkg_dump.npz" in q for q in m.PROTECTED))
+        for frag in ("s5p-20260926/bank_detector", "fd-f1-20261027/f1b3/prep", "2d-unfolding/baseline_flux"):
+            hits = [e["path"] for e in m.ENTRIES if frag in e["path"]]
+            self.assertTrue(hits, frag)
+            for h in hits:
+                self.assertEqual(m.policy(h), "protected", h)   # cov2d 12-01: these are never opened
 
 
 if __name__ == "__main__":
