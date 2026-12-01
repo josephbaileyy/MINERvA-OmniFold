@@ -1,0 +1,2 @@
+pscratch 17.12 TiB of 20.00 TiB; staging 0.492 TiB; after 88.1%
+GO: after staging 88.1% <= 90%
