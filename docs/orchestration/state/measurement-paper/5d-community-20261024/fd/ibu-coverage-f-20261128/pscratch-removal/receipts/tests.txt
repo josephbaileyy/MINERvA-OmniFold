@@ -1,0 +1,261 @@
+# OMP_NUM_THREADS=1 python3 -I -B test_ibucovf_remove.py Builder Job Check Driver -v (Python 3.12.2, 2026-12-01T02:33:51Z, under nossh stubs)
+# sources:
+#   679b367ddfa814b0bde3006fa5f87e46045fd79d9d2d93f0da18910bc0792245  ibucovf_remove_job.py
+#   3be46c431cec2398f05b99039f2b2f217ab8302e1809851244a86b12352d8e88  ibucovf_remove_check.py
+#   ca33c484313848d2a156f2fd4b19f972605def493397d737836c9f7f97267875  build_removal_list.py
+#   eca909b8e743f78315d8ecdc2ac79223871fa89dbc8772eb5384bc4e3497ac8c  ibucovf_remove.template.sh
+#   562a2d8fc52239b278debd7f09be5dd67f2b9556e5d731b2034bedb85988fdf4  ibucovf_remove.sh
+#   b9756ff945d08a11f292684952eacfbf423c074ba8a302c69a9dbeef2bd7bb39  make_driver.py
+#   bcbc4bf6324c4fd58cdf1608a1f8340aa277f2bf874f375978a3d262a23dfda9  test_ibucovf_remove.py
+test_a_file_not_matching_sha256sums_refuses (__main__.Builder.test_a_file_not_matching_sha256sums_refuses) ... ok
+test_a_file_whose_cfs_digest_differs_refuses (__main__.Builder.test_a_file_whose_cfs_digest_differs_refuses) ... ok
+test_a_link_whose_cfs_target_differs_refuses (__main__.Builder.test_a_link_whose_cfs_target_differs_refuses) ... ok
+test_an_ineligible_item_is_excluded_with_its_verdict (__main__.Builder.test_an_ineligible_item_is_excluded_with_its_verdict) ... ok
+test_an_other_kind_entry_refuses (__main__.Builder.test_an_other_kind_entry_refuses) ... ok
+test_counts_must_equal_the_summary (__main__.Builder.test_counts_must_equal_the_summary) ... ok
+test_lists_every_scratch_entry_of_each_eligible_item (__main__.Builder.test_lists_every_scratch_entry_of_each_eligible_item) ... ok
+test_outputs_are_never_overwritten (__main__.Builder.test_outputs_are_never_overwritten) ... ok
+test_the_gzip_is_deterministic (__main__.Builder.test_the_gzip_is_deterministic) ... ok
+test_the_receipts_sums_must_be_the_committed_ones (__main__.Builder.test_the_receipts_sums_must_be_the_committed_ones) ... ok
+test_usage (__main__.Builder.test_usage) ... ok
+test_a_cfs_copy_that_differs_keeps_the_scratch_file (__main__.Job.test_a_cfs_copy_that_differs_keeps_the_scratch_file) ... ok
+test_a_cfs_link_with_another_target_keeps_the_scratch_link (__main__.Job.test_a_cfs_link_with_another_target_keeps_the_scratch_link) ... ok
+test_a_directory_replaced_by_a_link_is_never_followed (__main__.Job.test_a_directory_replaced_by_a_link_is_never_followed) ... ok
+test_a_directory_replaced_during_the_walk_is_kept (__main__.Job.test_a_directory_replaced_during_the_walk_is_kept) ... ok
+test_a_failed_log_close_never_exits_0 (__main__.Job.test_a_failed_log_close_never_exits_0) ... ok
+test_a_failed_root_line_stops_the_item_with_every_key_logged (__main__.Job.test_a_failed_root_line_stops_the_item_with_every_key_logged) ... ok
+test_a_failed_summary_write_still_exits_8_with_the_log_kept (__main__.Job.test_a_failed_summary_write_still_exits_8_with_the_log_kept) ... ok
+test_a_file_changed_between_the_lstat_and_the_open_is_kept (__main__.Job.test_a_file_changed_between_the_lstat_and_the_open_is_kept) ... ok
+test_a_file_changed_during_the_cfs_read_is_kept (__main__.Job.test_a_file_changed_during_the_cfs_read_is_kept) ... ok
+test_a_file_changed_during_the_read_is_kept (__main__.Job.test_a_file_changed_during_the_read_is_kept) ... ok
+test_a_file_replaced_by_a_link_is_kept_and_its_target_untouched (__main__.Job.test_a_file_replaced_by_a_link_is_kept_and_its_target_untouched) ... ok
+test_a_link_replaced_after_its_readlink_is_kept (__main__.Job.test_a_link_replaced_after_its_readlink_is_kept) ... ok
+test_a_link_with_another_target_is_kept (__main__.Job.test_a_link_with_another_target_is_kept) ... ok
+test_a_list_not_at_the_configs_digest_refuses (__main__.Job.test_a_list_not_at_the_configs_digest_refuses) ... ok
+test_a_missing_cfs_copy_keeps_the_scratch_file (__main__.Job.test_a_missing_cfs_copy_keeps_the_scratch_file) ... ok
+test_a_missing_cfs_root_stops_the_item_untouched (__main__.Job.test_a_missing_cfs_root_stops_the_item_untouched) ... ok
+test_a_missing_parent_is_not_a_removed_item (__main__.Job.test_a_missing_parent_is_not_a_removed_item) ... ok
+test_a_missing_root_is_absent (__main__.Job.test_a_missing_root_is_absent) ... ok
+test_a_name_holding_a_newline_stops_the_item_before_its_directory_is_touched (__main__.Job.test_a_name_holding_a_newline_stops_the_item_before_its_directory_is_touched) ... ok
+test_a_path_escaping_the_item_refuses (__main__.Job.test_a_path_escaping_the_item_refuses) ... ok
+test_a_removed_link_does_not_touch_its_target (__main__.Job.test_a_removed_link_does_not_touch_its_target) ... ok
+test_a_rerun_finds_everything_absent_and_completes (__main__.Job.test_a_rerun_finds_everything_absent_and_completes) ... ok
+test_a_scratch_file_whose_content_changed_is_kept (__main__.Job.test_a_scratch_file_whose_content_changed_is_kept) ... ok
+test_a_second_run_finishes_an_incomplete_item (__main__.Job.test_a_second_run_finishes_an_incomplete_item) ... ok
+test_a_size_or_mtime_change_is_kept_before_any_read (__main__.Job.test_a_size_or_mtime_change_is_kept_before_any_read) ... ok
+test_a_src_dir_other_than_the_summarys_refuses (__main__.Job.test_a_src_dir_other_than_the_summarys_refuses) ... ok
+test_a_summary_not_at_the_configs_digest_refuses (__main__.Job.test_a_summary_not_at_the_configs_digest_refuses) ... ok
+test_a_symlinked_ancestor_stops_the_item_untouched (__main__.Job.test_a_symlinked_ancestor_stops_the_item_untouched) ... ok
+test_a_torn_log_line_is_never_followed_by_another (__main__.Job.test_a_torn_log_line_is_never_followed_by_another) ... ok
+test_an_entry_whose_parent_is_not_listed_refuses (__main__.Job.test_an_entry_whose_parent_is_not_listed_refuses) ... ok
+test_an_fsync_error_inside_the_stop_still_logs_every_key (__main__.Job.test_an_fsync_error_inside_the_stop_still_logs_every_key) ... ok
+test_an_fsync_error_never_gives_a_key_a_second_line (__main__.Job.test_an_fsync_error_never_gives_a_key_a_second_line) ... ok
+test_an_fsync_error_while_logging_a_missing_root_stops_the_item (__main__.Job.test_an_fsync_error_while_logging_a_missing_root_stops_the_item) ... ok
+test_an_io_error_mid_walk_stops_the_item_and_the_outputs_are_still_sealed (__main__.Job.test_an_io_error_mid_walk_stops_the_item_and_the_outputs_are_still_sealed) ... ok
+test_an_io_error_whose_root_fstat_also_fails_still_logs_every_key (__main__.Job.test_an_io_error_whose_root_fstat_also_fails_still_logs_every_key) ... ok
+test_an_item_missing_from_the_summary_refuses (__main__.Job.test_an_item_missing_from_the_summary_refuses) ... ok
+test_an_item_not_eligible_in_the_summary_refuses (__main__.Job.test_an_item_not_eligible_in_the_summary_refuses) ... ok
+test_an_unlisted_entry_at_the_items_top_is_kept (__main__.Job.test_an_unlisted_entry_at_the_items_top_is_kept) ... ok
+test_an_unlisted_entry_is_kept_with_its_parents (__main__.Job.test_an_unlisted_entry_is_kept_with_its_parents) ... ok
+test_counts_other_than_the_summarys_refuse (__main__.Job.test_counts_other_than_the_summarys_refuse) ... ok
+test_every_listed_key_has_exactly_one_line (__main__.Job.test_every_listed_key_has_exactly_one_line) ... ok
+test_files_are_opened_with_o_noatime_and_o_nofollow (__main__.Job.test_files_are_opened_with_o_noatime_and_o_nofollow) ... ok
+test_no_o_noatime_refuses (__main__.Job.test_no_o_noatime_refuses) ... ok
+test_open_anchored_never_follows_a_symlinked_ancestor (__main__.Job.test_open_anchored_never_follows_a_symlinked_ancestor) ... ok
+test_out_must_be_empty (__main__.Job.test_out_must_be_empty) ... ok
+test_outputs_are_sealed (__main__.Job.test_outputs_are_sealed) ... ok
+test_over_one_percent_keep_stops_the_item_and_touches_nothing_more (__main__.Job.test_over_one_percent_keep_stops_the_item_and_touches_nothing_more) ... ok
+test_removes_every_listed_entry_and_the_roots_and_leaves_cfs_alone (__main__.Job.test_removes_every_listed_entry_and_the_roots_and_leaves_cfs_alone) ... ok
+test_short_log_writes_still_give_whole_lines (__main__.Job.test_short_log_writes_still_give_whole_lines) ... ok
+test_two_keeps_in_two_hundred_do_not_stop (__main__.Job.test_two_keeps_in_two_hundred_do_not_stop) ... ok
+test_without_a_cfs_directory_an_absent_directory_is_absent (__main__.Job.test_without_a_cfs_directory_an_absent_directory_is_absent) ... ok
+test_without_a_cfs_directory_unlisted_names_below_are_logged (__main__.Job.test_without_a_cfs_directory_unlisted_names_below_are_logged) ... ok
+test_a_clean_run_passes (__main__.Check.test_a_clean_run_passes) ... ok
+test_a_dropped_line_fails (__main__.Check.test_a_dropped_line_fails) ... ok
+test_a_file_not_matching_sha256sums_fails (__main__.Check.test_a_file_not_matching_sha256sums_fails) ... ok
+test_a_key_removed_twice_over_the_runs_fails (__main__.Check.test_a_key_removed_twice_over_the_runs_fails) ... ok
+test_a_key_removed_twice_with_the_root_kept_both_times_fails (__main__.Check.test_a_key_removed_twice_with_the_root_kept_both_times_fails) ... ok
+test_a_line_after_the_closing_line_fails (__main__.Check.test_a_line_after_the_closing_line_fails) ... run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=STOP error: the root's line: OSError Input/output error
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=0 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=7 closing=STOP the scratch root's parent cannot be opened: No such file or directory
+run 1 pet-b: UNLINK=0 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=1 closing=STOP the scratch root's parent cannot be opened: No such file or directory
+OVER THE RUNS pet-a: NOT COMPLETE (0 of 7 gone, root kept)
+OVER THE RUNS pet-b: NOT COMPLETE (0 of 1 gone, root kept)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 1 pet-b: UNLINK=0 ABSENT=1 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT ABSENT
+OVER THE RUNS pet-a: COMPLETE (7 of 7 gone, root gone)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=3 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=4 closing=STOP a name holding a tab, newline, carriage return or backslash in x
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (3 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 2 pet-a: UNLINK=0 ABSENT=7 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT ABSENT
+run 2 pet-b: UNLINK=0 ABSENT=1 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT ABSENT
+OVER THE RUNS pet-a: COMPLETE (7 of 7 gone, root gone)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=299 ABSENT=0 KEEP=1 RMDIR=3 KEEPDIR=1 UNLISTED=0 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  KEEP	pet-a	f	d1/f001.bin	scratch digest e46da90ad53e83588c4d0fecc4a48559d3a0a5e4162f6f383b1ad82de0b2e5e0
+  KEEPDIR	pet-a	d	d1	rmdir: Directory not empty
+run 2 pet-a: UNLINK=1 ABSENT=302 KEEP=0 RMDIR=1 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: COMPLETE (304 of 304 gone, root gone)
+run 1 pet-a: UNLINK=299 ABSENT=0 KEEP=1 RMDIR=3 KEEPDIR=1 UNLISTED=0 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  KEEP	pet-a	f	d1/f001.bin	scratch digest e46da90ad53e83588c4d0fecc4a48559d3a0a5e4162f6f383b1ad82de0b2e5e0
+  KEEPDIR	pet-a	d	d1	rmdir: Directory not empty
+OVER THE RUNS pet-a: NOT COMPLETE (302 of 304 gone, root kept)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm_zmggdk/rout: removal.log does not end with a newline (a truncated log)
+run 1 pet-a: UNLINK=0 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=1104 closing=STOP the scratch root's parent cannot be opened: No such file or directory
+run 1 pet-b: UNLINK=0 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=1 closing=STOP the scratch root's parent cannot be opened: No such file or directory
+OVER THE RUNS pet-a: NOT COMPLETE (0 of 1104 gone, root kept)
+OVER THE RUNS pet-b: NOT COMPLETE (0 of 1 gone, root kept)
+run 1 pet-a: UNLINK=997 ABSENT=0 KEEP=0 RMDIR=3 KEEPDIR=0 UNLISTED=0 NOTREACHED=104 closing=STOP error: OSError Input/output error
+OVER THE RUNS pet-a: NOT COMPLETE (1000 of 1104 gone, root kept)
+run 1 pet-a: UNLINK=0 ABSENT=1000 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=104 closing=STOP error: OSError Input/output error
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (1000 of 1104 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=10 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=34 closing=STOP error: OSError Stale file handle
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (10 of 44 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=10 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=34 closing=STOP error: OSError Stale file handle
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (10 of 44 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=2 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	x/y/new.txt	kept
+  KEEPDIR	pet-a	d	x/y	rmdir: Directory not empty
+  KEEPDIR	pet-a	d	x	rmdir: Directory not empty
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (5 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=98 ABSENT=0 KEEP=3 RMDIR=0 KEEPDIR=2 UNLISTED=0 NOTREACHED=101 closing=STOP 3 KEEP of 200 files and links (over 1 %)
+  KEEP	pet-a	f	d0/f000.bin	scratch digest 287ac86d5d3149345f0a280316c18a50106d5204a5bd237c91e325c001de808b
+  KEEPDIR	pet-a	d	d0	rmdir: Directory not empty
+  KEEP	pet-a	f	d1/f001.bin	scratch digest e46da90ad53e83588c4d0fecc4a48559d3a0a5e4162f6f383b1ad82de0b2e5e0
+  KEEPDIR	pet-a	d	d1	rmdir: Directory not empty
+  KEEP	pet-a	f	d2/f002.bin	scratch digest add73df4a2a17a0f9d359c1d2ad93bc40965e44d508fa353e25e5ecea0b77126
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (98 of 204 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 1 merged-x: UNLINK=2 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: COMPLETE (7 of 7 gone, root gone)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+OVER THE RUNS merged-x: COMPLETE (2 of 2 gone, root gone)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: COMPLETE (7 of 7 gone, root gone)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: COMPLETE (7 of 7 gone, root gone)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuysh3q5j/rout: pet-a: 1 listed keys have no line, e.g. ['two.txt']
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpo8n37mz1/rout: summary.json does not match SHA256SUMS
+CHECK FAILED: pet-a: 'abs' removed in run 1 and again in run 2
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	late.txt	kept
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	late.txt	kept
+run 1 pet-b: UNLINK=0 ABSENT=1 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT ABSENT
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+CHECK FAILED: pet-a: 'abs' removed in run 1 and again in run 2
+ok
+test_a_line_after_the_closing_line_fails_with_the_root_kept (__main__.Check.test_a_line_after_the_closing_line_fails_with_the_root_kept) ... ok
+test_a_list_not_at_the_configs_digest_fails (__main__.Check.test_a_list_not_at_the_configs_digest_fails) ... ok
+test_a_repeated_line_fails (__main__.Check.test_a_repeated_line_fails) ... ok
+test_a_repeated_unlisted_path_fails (__main__.Check.test_a_repeated_unlisted_path_fails) ... ok
+test_a_result_the_log_does_not_imply_fails (__main__.Check.test_a_result_the_log_does_not_imply_fails) ... ok
+test_a_root_absent_in_a_run_that_removed_things_fails (__main__.Check.test_a_root_absent_in_a_run_that_removed_things_fails) ... ok
+test_a_root_removed_while_a_path_was_kept_fails (__main__.Check.test_a_root_removed_while_a_path_was_kept_fails) ... ok
+test_a_stop_line_cannot_count_as_the_roots_removal (__main__.Check.test_a_stop_line_cannot_count_as_the_roots_removal)
+Run 1 STOPs (its STOP line's detail edited to read RMDIR); run 2 finishes and removes the root. Only a ROOT ... ok
+test_a_summary_count_that_disagrees_fails (__main__.Check.test_a_summary_count_that_disagrees_fails) ... ok
+test_a_torn_line_after_a_complete_log_fails (__main__.Check.test_a_torn_line_after_a_complete_log_fails) ... ok
+test_a_truncated_log_fails (__main__.Check.test_a_truncated_log_fails) ... ok
+test_an_absent_directory_with_a_removal_below_it_fails (__main__.Check.test_an_absent_directory_with_a_removal_below_it_fails) ... ok
+test_an_action_wrong_for_its_kind_fails (__main__.Check.test_an_action_wrong_for_its_kind_fails) ... ok
+test_an_rmdir_of_a_directory_holding_a_kept_path_fails (__main__.Check.test_an_rmdir_of_a_directory_holding_a_kept_path_fails) ... ok
+test_unlisted_naming_a_listed_key_fails (__main__.Check.test_unlisted_naming_a_listed_key_fails) ... ok
+test_unlisted_naming_a_listed_key_fails_with_the_root_kept (__main__.Check.test_unlisted_naming_a_listed_key_fails_with_the_root_kept) ... ok
+test_usage (__main__.Check.test_usage) ... ok
+test_a_changed_list_gz_refuses_before_any_connect (__main__.Driver.test_a_changed_list_gz_refuses_before_any_connect) ... ok
+test_a_changed_summary_refuses_before_any_connect (__main__.Driver.test_a_changed_summary_refuses_before_any_connect) ... ok
+test_a_dirty_checkout_refuses (__main__.Driver.test_a_dirty_checkout_refuses) ... ok
+test_a_held_submit_lock_refuses_before_any_connect (__main__.Driver.test_a_held_submit_lock_refuses_before_any_connect) ... ok
+test_a_job_stdout_without_its_jobrc_line_refuses (__main__.Driver.test_a_job_stdout_without_its_jobrc_line_refuses) ... ok
+test_a_live_fenced_job_refuses_the_submit (__main__.Driver.test_a_live_fenced_job_refuses_the_submit) ... ok
+test_a_live_removal_job_refuses_another_submit (__main__.Driver.test_a_live_removal_job_refuses_another_submit) ... ok
+test_a_non_canonical_path_refuses_the_submit (__main__.Driver.test_a_non_canonical_path_refuses_the_submit) ... ok
+test_a_refusal_after_sbatch_keeps_the_lock (__main__.Driver.test_a_refusal_after_sbatch_keeps_the_lock) ... ok
+test_a_refusal_before_sbatch_releases_the_lock (__main__.Driver.test_a_refusal_before_sbatch_releases_the_lock) ... ok
+test_a_refused_test_only_writes_nothing (__main__.Driver.test_a_refused_test_only_writes_nothing) ... ok
+test_an_existing_namespace_refuses_the_submit (__main__.Driver.test_an_existing_namespace_refuses_the_submit) ... ok
+test_an_incomplete_run_is_still_fetched_and_checked (__main__.Driver.test_an_incomplete_run_is_still_fetched_and_checked) ... ok
+test_check_only_makes_no_connect (__main__.Driver.test_check_only_makes_no_connect) ... ok
+test_fetch_of_a_failed_job_refuses (__main__.Driver.test_fetch_of_a_failed_job_refuses) ... ok
+test_fetch_of_an_unlogged_job_refuses (__main__.Driver.test_fetch_of_an_unlogged_job_refuses) ... ok
+test_run_two_needs_run_ones_out (__main__.Driver.test_run_two_needs_run_ones_out) ... ok
+test_submit_then_fetch_removes_the_item (__main__.Driver.test_submit_then_fetch_removes_the_item) ... ok
+test_the_run_number_is_required (__main__.Driver.test_the_run_number_is_required) ... ok
+test_the_submit_lock_is_released_after_a_logged_submit (__main__.Driver.test_the_submit_lock_is_released_after_a_logged_submit) ... ok
+test_usage (__main__.Driver.test_usage) ... ok
+
+----------------------------------------------------------------------
+Ran 107 tests in 38.546s
+
+OK
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprkq8esw5/rout: pet-b has a line after its closing line: 'UNLISTED\tpet-b\t-\tlate\tkept'
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	late.txt	kept
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpj59igkb8/rout: pet-a has a line after its closing line: 'UNLISTED\tpet-a\t-\tghost\tkept'
+CHECK FAILED: the list's sha256 is not the config's list_sha256
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpgs5p89u6/rout: pet-a: 'two.txt' has two decision lines
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	late.txt	kept
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp48_d3zho/rout: pet-a: UNLISTED names 'late.txt' twice
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt5kipiee/rout: pet-a: summary.json says INCOMPLETE, the log implies COMPLETE
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3imbv62w/rout: pet-b: the root is ABSENT, yet the run removed, kept or found something
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpdjhd9f4u/rout: pet-a: the root was removed while 1 paths were kept
+run 1 pet-a: UNLINK=98 ABSENT=0 KEEP=3 RMDIR=0 KEEPDIR=2 UNLISTED=0 NOTREACHED=101 closing=STOP RMDIR
+  KEEP	pet-a	f	d0/f000.bin	scratch digest 287ac86d5d3149345f0a280316c18a50106d5204a5bd237c91e325c001de808b
+  KEEPDIR	pet-a	d	d0	rmdir: Directory not empty
+  KEEP	pet-a	f	d1/f001.bin	scratch digest e46da90ad53e83588c4d0fecc4a48559d3a0a5e4162f6f383b1ad82de0b2e5e0
+  KEEPDIR	pet-a	d	d1	rmdir: Directory not empty
+  KEEP	pet-a	f	d2/f002.bin	scratch digest add73df4a2a17a0f9d359c1d2ad93bc40965e44d508fa353e25e5ecea0b77126
+run 2 pet-a: UNLINK=102 ABSENT=98 KEEP=0 RMDIR=4 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: COMPLETE (204 of 204 gone, root gone)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpk_p17p3t/rout: pet-a: summary.json's counts differ from the log's
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4pk1ime5/rout: removal.log does not end with a newline (a truncated log)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpyl7w1imx/rout: removal.log does not end with a newline (a truncated log)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphv8hxqzr/rout: pet-a: 'x' is ABSENT, yet the run acted below it
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplhkbg4zr/rout: pet-a: RMDIR for kind f ('two.txt')
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	late.txt	kept
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpl75pxkxz/rout: pet-a: RMDIR of 'x', which still holds a kept path
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb61lotvr/rout: pet-a: UNLISTED names the listed key 'two.txt'
+run 1 pet-a: UNLINK=5 ABSENT=0 KEEP=0 RMDIR=2 KEEPDIR=0 UNLISTED=1 NOTREACHED=0 closing=ROOT KEEPDIR rmdir: Directory not empty
+  UNLISTED	pet-a	-	late.txt	kept
+run 1 pet-b: UNLINK=1 ABSENT=0 KEEP=0 RMDIR=0 KEEPDIR=0 UNLISTED=0 NOTREACHED=0 closing=ROOT RMDIR
+OVER THE RUNS pet-a: NOT COMPLETE (7 of 7 gone, root kept)
+OVER THE RUNS pet-b: COMPLETE (1 of 1 gone, root gone)
+CHECK FAILED: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp0ufgv7f7/rout: pet-a: UNLISTED names the listed key 'two.txt'
+# rc=0
