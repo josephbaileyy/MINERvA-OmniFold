@@ -4,8 +4,8 @@
   ok   D3 one INFORMATIONAL line: 1
   ok   D4 the v17_01 instance line (the 21.09 format, trailing field kept): "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof" "" 
   ok   D5 N2's setup error: 1
-utc 2026-12-01T11:54:57Z n2b-job 5223c15ac3ef1830126fd920aceb20d48bb698fcd8c65802faf83cde754f818d submit-remote e77329e122b5663bde12be32ac0336a483fed82bcece38aa2c4ebbb3e86020f6 fetch-remote 2417a37523c44c28aec5ea5255a81a734612e445a5d1322f16bd13b43a5e1fb0
-connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b268985d8 connect-n2b-fetch 3950688700bbfc740d0bf24a921c78d2a3e6ddc085c5aefd36aefe86f99beb75
+utc 2026-12-01T12:44:19Z n2b-job 5223c15ac3ef1830126fd920aceb20d48bb698fcd8c65802faf83cde754f818d submit-remote 1cdc57fe65bae05e8cb655543af134444ac46820f34d399cf6d5eaad27d66ac3 fetch-remote 2417a37523c44c28aec5ea5255a81a734612e445a5d1322f16bd13b43a5e1fb0
+connect-n2b-submit d9e7ca28ffb4b464f31db830950853e89018ace089061e9007a26c1eb429a169 connect-n2b-fetch 3950688700bbfc740d0bf24a921c78d2a3e6ddc085c5aefd36aefe86f99beb75
 == C-submit-1 wrong GO sha
   ok   rc: 3
   ok   ssh called: no
@@ -57,6 +57,7 @@ connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b26898
   ok   run/ exists: yes
   ok   .upsfiles/dbconfig present: yes
   ok   S5 dbconfig: CVMFS's bytes, read-only, alone: same ro dbconfig 
+  ok   S5 dbconfig mode exactly 444: 0o444
   ok   S5 ups argv (the diag's probe command, once): list -aK+ nuwro -z s5/ns/products
   ok   S5 the resolver listing printed verbatim: 1
   ok   S5 gate line: 1
@@ -100,7 +101,7 @@ connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b26898
   ok   run/ exists: no
   ok   .upsfiles/dbconfig present: yes
   ok   U1 exit 7: 7
-  ok   U1 the ERROR listing printed verbatim: 1
+  ok   U1 the whole listing printed verbatim (== the derived ERROR block): same
   ok   U1 sbatch not called: no
   ok   U1 dbconfig left in place, as declared: same ro dbconfig 
 == U2 the v17_01 line AND an ERROR line: RESOLVER-REFUSED
@@ -170,6 +171,16 @@ connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b26898
   ok   run/ exists: yes
   ok   .upsfiles/dbconfig present: yes
   ok   U14 charged line: 1
+== U16 $NS/products is a symlink: nothing written
+  STOP u16/ns or u16/ns/products is a symlink (the writes below must land in N1's own directory)
+  ok   result: match
+  ok   run/ exists: no
+  ok   U16 no .upsfiles in the link's target: no
+== U17 the instance line with a leading space: RESOLVER-REFUSED (the prefix is anchored)
+  OUTCOME RESOLVER-REFUSED: 0 line(s) starting "nuwro" "v17_01" "Linux64bit+2.6-2.12" "e10:prof", 0 line(s) with ERROR; nothing submitted; N2b ends here
+  ok   result: match
+  ok   run/ exists: no
+  ok   .upsfiles/dbconfig present: yes
 == U15 the cap over all fdbias_ (N2 at 361 node-s): STOP
   STOP the cap: 361 + 1800 > 2160 node-s
   ok   result: match
@@ -225,14 +236,14 @@ connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b26898
   ok   new paths outside run/: 
 == J4b rc 137 after a few seconds (a kill, not the timeout)
   PREFLIGHT PASS (3 names)
-  OUTCOME OTHER-FAIL: nuwro rc 137 after 0 s
+  OUTCOME OTHER-FAIL: nuwro rc 137 after 1 s
   ok   outcome.txt: OTHER-FAIL
   ok   exit: 6
   ok   executions: 1
   ok   new paths outside run/: 
 == J5 rc 2
   PREFLIGHT PASS (3 names)
-  OUTCOME OTHER-FAIL: nuwro rc 2 after 0 s
+  OUTCOME OTHER-FAIL: nuwro rc 2 after 1 s
   ok   outcome.txt: OTHER-FAIL
   ok   exit: 6
   ok   executions: 1
@@ -436,4 +447,4 @@ connect-n2b-submit 7127b2e42b2067b1689b478a5e871de886338aa5611355b5a61dc98b26898
   ok   G1 fetch-remote-n2b.sh: same
   ok   G1 connect-n2b-submit.sh: same
   ok   G1 connect-n2b-fetch.sh: same
-HARNESS cases 270 fails 0
+HARNESS cases 277 fails 0

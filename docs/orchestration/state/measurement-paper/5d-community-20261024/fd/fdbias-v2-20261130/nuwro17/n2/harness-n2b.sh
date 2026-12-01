@@ -96,6 +96,7 @@ case "\$mode" in
   NOLINE) exit 0;;
   TWO) cat "$H/ups-pass.txt" "$H/ups-pass.txt"; exit 0;;
   RC1PASS) cat "$H/ups-pass.txt"; exit 1;;
+  PREFIXED) sed 's/^/ /' "$H/ups-pass.txt"; exit 0;;
 esac
 if [ -f "\$db/.upsfiles/dbconfig" ]; then cat "$H/ups-pass.txt"; else errform; fi
 exit 0
@@ -195,6 +196,7 @@ world "$H/s4" PASS; printf '%s\nfdbias_old|COMPLETED|720|1\n' "$LIVE" > "$H/s4/s
 world "$H/s4b" PASS; printf '%s\nfdbias_old|COMPLETED|361|1\n' "$LIVE" > "$H/s4b/sacct.txt"; sub "S4b cap, exact: 361 + 1800 > 2160 node-s (0.1003 node-h rounds to 0.100)" "$H/s4b" "STOP the cap" no
 world "$H/s5" PASS; printf '%s\nfdbias_old|COMPLETED|180|1\n' "$LIVE" > "$H/s5/sacct.txt"; sub "S5 good (0.05 charged; no .upsfiles before: the copy is made, then the resolver lists v17_01)" "$H/s5" "SUBMITTED fdbias_n2b job 4242" yes "" yes
 ok "S5 dbconfig: CVMFS's bytes, read-only, alone" "$(dbc_ok "$H/s5")" "same ro dbconfig "
+ok "S5 dbconfig mode exactly 444" "$(python3 -I -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777))' "$H/s5/ns/products/.upsfiles/dbconfig")" 0o444
 ok "S5 ups argv (the diag's probe command, once)" "$(sed "s|$H/||g" "$H/s5/ups.argv")" "list -aK+ nuwro -z s5/ns/products"
 ok "S5 the resolver listing printed verbatim" "$(grep -cxF "$(cat "$H/ups-pass.txt")" "$H/s5.sub")" 1
 ok "S5 gate line" "$(grep -c '^resolver gate passed' "$H/s5.sub")" 1
@@ -216,7 +218,9 @@ ns() { world "$1" PASS; echo "$LIVE" > "$1/sacct.txt"; }   # ns <root>: a world 
 mku() { mkdir "$1/ns/products/.upsfiles"; cp "$H/dbconfig.real" "$1/ns/products/.upsfiles/dbconfig"; chmod 444 "$1/ns/products/.upsfiles/dbconfig"; }
 ns "$H/u1"; echo ERRFORCE > "$H/u1/upsmode"; sub "U1 the resolver prints the real ERROR form (rc 0): RESOLVER-REFUSED" "$H/u1" "OUTCOME RESOLVER-REFUSED: 0 line(s)" no "" yes
 ok "U1 exit 7" "$(cat "$H/u1.rc")" 7
-ok "U1 the ERROR listing printed verbatim" "$(grep -c '^ERROR: No instance matches were made between the $' "$H/u1.sub")" 1
+{ cat "$H/ups-info.txt"; sed "s|$REALNS/products|$H/u1/ns/products|g" "$H/ups-err.txt"; } > "$H/u1.want"
+awk '/^== end resolver listing$/{f = 0} f; /^== resolver: /{f = 1}' "$H/u1.sub" > "$H/u1.got"
+ok "U1 the whole listing printed verbatim (== the derived ERROR block)" "$(cmp -s "$H/u1.want" "$H/u1.got" && echo same || echo differs)" same
 ok "U1 sbatch not called" "$([ -e "$H/u1/sbatch.argv" ] && echo yes || echo no)" no
 ok "U1 dbconfig left in place, as declared" "$(dbc_ok "$H/u1")" "same ro dbconfig "
 ns "$H/u2"; echo ERRPLUS > "$H/u2/upsmode"; sub "U2 the v17_01 line AND an ERROR line: RESOLVER-REFUSED" "$H/u2" "OUTCOME RESOLVER-REFUSED: 1 line(s)" no "" yes
@@ -236,6 +240,9 @@ ns "$H/u12"; mkdir "$H/u12/ns/products/.upsfiles"; ln -s "$H/dbconfig.real" "$H/
 ns "$H/u13"; rm "$H/u13/cvmfs/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups"; sub "U13 no ups binary at the pinned path (after the copy)" "$H/u13" "STOP no ups binary" no "" yes
 ns "$H/u14"; echo "fdbias_n2|FAILED|7|1" >> "$H/u14/sacct.txt"; sub "U14 the cap counts N2's 7 node-s (7 + 1800 <= 2160)" "$H/u14" "SUBMITTED" yes "" yes
 ok "U14 charged line" "$(grep -c 'fdbias_ charged so far 7 node-s' "$H/u14.sub")" 1
+ns "$H/u16"; mv "$H/u16/ns/products" "$H/u16/elsewhere"; ln -s "$H/u16/elsewhere" "$H/u16/ns/products"; sub "U16 \$NS/products is a symlink: nothing written" "$H/u16" "is a symlink" no
+ok "U16 no .upsfiles in the link's target" "$([ -e "$H/u16/elsewhere/.upsfiles" ] && echo yes || echo no)" no
+ns "$H/u17"; echo PREFIXED > "$H/u17/upsmode"; sub "U17 the instance line with a leading space: RESOLVER-REFUSED (the prefix is anchored)" "$H/u17" "OUTCOME RESOLVER-REFUSED: 0 line(s)" no "" yes
 ns "$H/u15"; echo "fdbias_n2|FAILED|361|1" >> "$H/u15/sacct.txt"; sub "U15 the cap over all fdbias_ (N2 at 361 node-s): STOP" "$H/u15" "STOP the cap: 361 + 1800 > 2160" no "" no
 
 # ---- the job

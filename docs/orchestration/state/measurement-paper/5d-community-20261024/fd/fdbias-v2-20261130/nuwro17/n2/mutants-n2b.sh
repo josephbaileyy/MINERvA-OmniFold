@@ -35,6 +35,9 @@ mut resolverr $T '^U2 ' ' || [ "$err" != 0 ]; then' '; then'
 mut rctrust $T '^U1 ' 'if [ "$hit" != 1 ] || [ "$err" != 0 ]; then' 'if [ "$urc" != 0 ]; then'
 mut refusedexit $T '^U1 ' 'echo "utc-end $(date -u +%FT%TZ)"; exit 7' 'echo "utc-end $(date -u +%FT%TZ)"; exit 0'
 mut capall $T '^U15 ' "\$1 ~ /^fdbias_/ && \$2 !~" "\$1 ~ /^fdbias_n2b/ && \$2 !~"
+mut prodplain $T '^U16 ' '[ ! -L "$NS" ] && [ ! -L "$NS/products" ] ||' 'true ||'
+mut anchor $T '^U17 ' "'index(\$0, w) == 1'" "'index(\$0, w) > 0'"
+mut mode400 $T '^S5 ' 'chmod 444 "$U/dbconfig"' 'chmod 400 "$U/dbconfig"'
 mut runsub $T '^S2 ' 'RUN=$NS/run-n2b' 'RUN=$NS/run'
 mut jobname $M '^S5 ' '("#SBATCH -J fdbias_n2\n", "#SBATCH -J fdbias_n2b\n", 1),' '("#SBATCH -J fdbias_n2\n", "#SBATCH -J fdbias_n2\n", 1),'
 mut runjob $M '^J1 ' '    ("RUN=$NS/run\n", "RUN=$NS/run-n2b\n", 1),

@@ -16,6 +16,8 @@
 #   equal DBC_PIN (taken by make_n2b.py from the diag's listing). If $NS/products/.upsfiles is absent, it is created
 #   holding a copy (noclobber), chmod 444. If it exists, it must be a plain directory holding exactly one regular file,
 #   dbconfig. Either way the copy must equal DBC_PIN and not be writable. Nothing here deletes or overwrites a file.
+#   Accepted residuals (Grok read 1): a symlink swapped in between mkdir and the copy on the owner's own scratch is not
+#   defended; a copy that fails half-way leaves .upsfiles behind and every retry refuses until it is removed by hand.
 # The resolver gate (the director's reuse rule; N2's harness stubbed UPS): UPS's own read-only `ups list -aK+ nuwro
 #   -z $NS/products`, the command and binary of the diag's probe. ups exits 0 even when it prints ERROR (the diag shows
 #   it), so its rc decides nothing. It passes only if exactly one line starts with WANT and no line contains ERROR.
@@ -42,6 +44,7 @@ got=$(printf '%s' "$JOB" | sha256sum | cut -d' ' -f1)
 echo "embedded job script sha256 ${got:-none} (pin $JOB_PIN)"
 [ -n "$got" ] && [ "$got" = "$JOB_PIN" ] || stop "the embedded job script is not its pin" 4
 [ -d "$NS/products" ] || stop "N1's namespace is absent: $NS"
+[ ! -L "$NS" ] && [ ! -L "$NS/products" ] || stop "$NS or $NS/products is a symlink (the writes below must land in N1's own directory)"
 [ ! -e "$RUN" ] || stop "$RUN exists (N2b is single-use)"
 act=$(squeue -h -u "$USER" -o '%j %T' 2>&1) || stop "squeue failed: $act"
 busy=$(printf '%s\n' "$act" | awk '$1 ~ /^fdbias_/')
