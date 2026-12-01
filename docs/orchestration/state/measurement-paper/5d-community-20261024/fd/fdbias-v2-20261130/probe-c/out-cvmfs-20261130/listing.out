@@ -1,0 +1,1013 @@
+utc 2026-11-30T21:20:41Z
+node login39
+== revision larsoft.opensciencegrid.org
+getfattr: Removing leading '/' from absolute path names
+# file: cvmfs/larsoft.opensciencegrid.org
+user.revision="1250"
+
+rc=0
+== revision nova.opensciencegrid.org
+getfattr: Removing leading '/' from absolute path names
+# file: cvmfs/nova.opensciencegrid.org
+user.revision="3198"
+
+rc=0
+== 1 ls genie/v2_12_10c
+Darwin64bit+16-c2-debug
+Darwin64bit+16-c2-prof
+Darwin64bit+17-c2-debug
+Darwin64bit+17-c2-prof
+Linux64bit+2.6-2.12-c2-debug
+Linux64bit+2.6-2.12-c2-prof
+Linux64bit+2.6-2.12-e15-debug
+Linux64bit+2.6-2.12-e15-prof
+Linux64bit+2.6-2.12-e17-debug
+Linux64bit+2.6-2.12-e17-prof
+Linux64bit+3.10-2.17-c2-debug
+Linux64bit+3.10-2.17-c2-prof
+Linux64bit+3.10-2.17-e15-debug
+Linux64bit+3.10-2.17-e15-prof
+Linux64bit+3.10-2.17-e17-debug
+Linux64bit+3.10-2.17-e17-prof
+ups
+rc=0
+== 1 table genie/v2_12_10c
+File    = table
+Product = genie
+
+# ---------------------------------------
+Group:
+
+  Flavor     = ANY
+  Qualifiers = "c2:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c2-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +c2:+prof )
+    setupRequired(pythia v6_4_28k -q +c2:+prof )
+    setupRequired(lhapdf v5_9_1k -q +c2:+prof )
+    setupRequired(libxml2 v2_9_5 -q +prof )
+    setupRequired(log4cpp v1_1_3a -q +c2:+prof )
+    setupRequired( clang v5_0_1 )
+    setupRequired( gcc v6_4_0 )
+
+  Flavor     = ANY
+  Qualifiers = "c2:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c2-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +c2:+debug )
+    setupRequired(pythia v6_4_28k -q +c2:+debug )
+    setupRequired(lhapdf v5_9_1k -q +c2:+debug )
+    setupRequired(libxml2 v2_9_5 -q +debug )
+    setupRequired(log4cpp v1_1_3a -q +c2:+debug )
+    setupRequired( clang v5_0_1 )
+    setupRequired( gcc v6_4_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e17:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e17-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +e17:+prof )
+    setupRequired(pythia v6_4_28k -q +gcc730:+prof )
+    setupRequired(lhapdf v5_9_1k -q +e17:+prof )
+    setupRequired(libxml2 v2_9_5 -q +prof )
+    setupRequired(log4cpp v1_1_3a -q +e17:+prof )
+    setupRequired( gcc v7_3_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e17:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e17-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +e17:+debug )
+    setupRequired(pythia v6_4_28k -q +gcc730:+debug )
+    setupRequired(lhapdf v5_9_1k -q +e17:+debug )
+    setupRequired(libxml2 v2_9_5 -q +debug )
+    setupRequired(log4cpp v1_1_3a -q +e17:+debug )
+    setupRequired( gcc v7_3_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e15:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e15-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +e15:+prof )
+    setupRequired(pythia v6_4_28k -q +gcc640:+prof )
+    setupRequired(lhapdf v5_9_1k -q +e15:+prof )
+    setupRequired(libxml2 v2_9_5 -q +prof )
+    setupRequired(log4cpp v1_1_3a -q +e15:+prof )
+    setupRequired( gcc v6_4_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e15:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e15-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +e15:+debug )
+    setupRequired(pythia v6_4_28k -q +gcc640:+debug )
+    setupRequired(lhapdf v5_9_1k -q +e15:+debug )
+    setupRequired(libxml2 v2_9_5 -q +debug )
+    setupRequired(log4cpp v1_1_3a -q +e15:+debug )
+    setupRequired( gcc v6_4_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e14:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e14-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +e14:+prof )
+    setupRequired(pythia v6_4_28k -q +gcc630:+prof )
+    setupRequired(lhapdf v5_9_1k -q +e14:+prof )
+    setupRequired(libxml2 v2_9_5 -q +prof )
+    setupRequired(log4cpp v1_1_3a -q +e14:+prof )
+    setupRequired( gcc v6_3_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e14:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e14-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_12_06a -q +e14:+debug )
+    setupRequired(pythia v6_4_28k -q +gcc630:+debug )
+    setupRequired(lhapdf v5_9_1k -q +e14:+debug )
+    setupRequired(libxml2 v2_9_5 -q +debug )
+    setupRequired(log4cpp v1_1_3a -q +e14:+debug )
+    setupRequired( gcc v6_3_0 )
+
+Common:
+  Action = setup
+    setupEnv()
+    prodDir()
+    exeActionRequired(defineFQ)
+    envSet(GENIE, ${GENIE_FQ_DIR}/GENIE_R21210)
+    envSet(GENIE_VERSION, ${UPS_PROD_VERSION})
+    # look for the include subdirectory
+    envSet(GENIE_INC, ${GENIE_FQ_DIR}/include)
+    # look for the lib subdirectory
+    envSet(GENIE_LIB, ${GENIE_FQ_DIR}/lib)
+    if ( test `uname` = "Darwin" )
+      envPrepend(DYLD_LIBRARY_PATH, ${GENIE_FQ_DIR}/lib)
+    else()
+      envPrepend(LD_LIBRARY_PATH, ${GENIE_FQ_DIR}/lib)
+    endif ( test `uname` = "Darwin" )
+    # add the bin directory to the path
+    pathPrepend(PATH, ${GENIE_FQ_DIR}/bin )
+    exeActionRequired(ExtraSetup)
+    # useful variables
+    envPrepend(ROOT_INCLUDE_PATH, ${GENIE_INC} )
+    envPrepend(ROOT_INCLUDE_PATH, ${GENIE_INC}/GENIE )
+    envPrepend(CMAKE_PREFIX_PATH, ${GENIE_FQ_DIR} )
+    envPrepend(PKG_CONFIG_PATH, ${GENIE_FQ_DIR} )
+End:
+rc=0
+== 1 ls /cvmfs/larsoft.opensciencegrid.org/products/genie/v2_12_10c/Linux64bit+2.6-2.12-c2-prof
+GENIE_R21210
+bin
+include
+lib
+rc=0
+== 1 ls genie/v3_04_00
+Linux64bit+3.10-2.17-c7-debug
+Linux64bit+3.10-2.17-c7-prof
+Linux64bit+3.10-2.17-e20-debug
+Linux64bit+3.10-2.17-e20-prof
+ups
+rc=0
+== 1 table genie/v3_04_00
+File    = table
+Product = genie
+
+# ---------------------------------------
+Group:
+
+  Flavor     = ANY
+  Qualifiers = "c7:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c7-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +c7:+p392:+prof)
+    setupRequired(lhapdf v6_3_0 -q +c7:+p392:+prof)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +c7:+prof)
+    setupRequired(clang v7_0_0)
+    setupRequired(gcc v8_2_0)
+
+  Flavor     = ANY
+  Qualifiers = "c7:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c7-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +c7:+p392:+debug)
+    setupRequired(lhapdf v6_3_0 -q +c7:+p392:+debug)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +c7:+debug)
+    setupRequired(clang v7_0_0)
+    setupRequired(gcc v8_2_0)
+
+  Flavor     = ANY
+  Qualifiers = "e19:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e19-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +e19:+p392:+prof)
+    setupRequired(lhapdf v6_3_0 -q +e19:+p392:+prof)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e19:+prof)
+    setupRequired(gcc v8_2_0)
+
+  Flavor     = ANY
+  Qualifiers = "e19:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e19-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +e19:+p392:+debug)
+    setupRequired(lhapdf v6_3_0 -q +e19:+p392:+debug)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e19:+debug)
+    setupRequired(gcc v8_2_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +e20:+p392:+prof)
+    setupRequired(lhapdf v6_3_0 -q +e20:+p392:+prof)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e20:+prof)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:geant4:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-geant4-prof)
+
+  Action = ExtraSetup
+    setupRequired(geant4 v4_10_6_p01e -q +e20:+prof)
+    setupRequired(root v6_22_08d -q +e20:+p392:+prof)
+    setupRequired(lhapdf v6_3_0 -q +e20:+p392:+prof)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e20:+prof)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:inclxx:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-inclxx-prof)
+
+  Action = ExtraSetup
+    setupRequired(inclxx v5_2_9_5a -q +e20:+prof)
+    setupRequired(boost v1_75_0 -q +e20:+prof)
+    setupRequired(root v6_22_08d -q +e20:+p392:+prof)
+    setupRequired(lhapdf v6_3_0 -q +e20:+p392:+prof)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e20:+prof)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +e20:+p392:+debug)
+    setupRequired(lhapdf v6_3_0 -q +e20:+p392:+debug)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e20:+debug)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:geant4:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-geant4-debug)
+
+  Action = ExtraSetup
+    setupRequired(geant4 v4_10_6_p01e -q +e20:+debug)
+    setupRequired(root v6_22_08d -q +e20:+p392:+debug)
+    setupRequired(lhapdf v6_3_0 -q +e20:+p392:+debug)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e20:+debug)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:inclxx:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-inclxx-debug)
+
+  Action = ExtraSetup
+    setupRequired(inclxx v5_2_9_5a -q +e20:+debug)
+    setupRequired(boost v1_75_0 -q +e20:+debug)
+    setupRequired(root v6_22_08d -q +e20:+p392:+debug)
+    setupRequired(lhapdf v6_3_0 -q +e20:+p392:+debug)
+    setupRequired(libxml2 v2_9_10a)
+    setupRequired(log4cpp v1_1_3c -q +e20:+debug)
+    setupRequired(gcc v9_3_0)
+
+Common:
+  Action = setup
+    setupEnv()
+    prodDir()
+    exeActionRequired(defineFQ)
+    envSet(GENIE, ${GENIE_FQ_DIR}/GENIE-Generator)
+    envSet(GENIE_REWEIGHT, ${GENIE_FQ_DIR}/GENIE-Reweight)
+    envSet(GENIE_VERSION, ${UPS_PROD_VERSION})
+    # look for the include subdirectory
+    envSet(GENIE_INC, ${GENIE_FQ_DIR}/include)
+    # look for the lib subdirectory
+    envSet(GENIE_LIB, ${GENIE_FQ_DIR}/lib)
+    if ( test `uname` = "Darwin" )
+      envPrepend(DYLD_LIBRARY_PATH, ${GENIE_FQ_DIR}/lib)
+    else()
+      envPrepend(LD_LIBRARY_PATH, ${GENIE_FQ_DIR}/lib)
+    endif ( test `uname` = "Darwin" )
+    # add the bin directory to the path
+    pathPrepend(PATH, ${GENIE_FQ_DIR}/bin )
+    exeActionRequired(ExtraSetup)
+    # useful variables
+    envPrepend(ROOT_INCLUDE_PATH, ${GENIE_INC} )
+    envPrepend(ROOT_INCLUDE_PATH, ${GENIE_INC}/GENIE )
+    envPrepend(CMAKE_PREFIX_PATH, ${GENIE_FQ_DIR} )
+    envPrepend(PKG_CONFIG_PATH, ${GENIE_FQ_DIR} )
+End:
+rc=0
+== 1 ls /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof
+GENIE-Generator
+GENIE-Reweight
+bin
+include
+lib
+rc=0
+== 1 ls genie/v3_06_02h
+Linux64bit+3.10-2.17-e28-debug
+Linux64bit+3.10-2.17-e28-prof
+ups
+rc=0
+== 1 table genie/v3_06_02h
+File    = table
+Product = genie
+
+# ---------------------------------------
+Group:
+
+  Flavor     = ANY
+  Qualifiers = "c14:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c14-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_30_06 -q +c14:+p3915:+prof)
+    setupRequired(lhapdf v6_5_5 -q +c14:+p3915:+prof)
+    setupRequired(pythia8 v8_3_15 -q +c14:+p3915:+prof)
+    setupRequired(libxml2 v2_9_12)
+    setupRequired(log4cpp v1_1_3e -q +c14:+prof)
+   setupRequired(clang v14_0_6c)
+
+  Flavor     = ANY
+  Qualifiers = "c14:geant4:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c14-geant4-prof)
+
+  Action = ExtraSetup
+    setupRequired(geant4 v4_11_2_p02a -q +c14:+prof)
+    setupRequired(root v6_30_06 -q +c14:+p3915:+prof)
+    setupRequired(lhapdf v6_5_5 -q +c14:+p3915:+prof)
+    setupRequired(pythia8 v8_3_15 -q +c14:+p3915:+prof)
+    setupRequired(libxml2 v2_9_12)
+    setupRequired(log4cpp v1_1_3e -q +c14:+prof)
+    setupRequired(clang v14_0_6c)
+
+ Flavor     = ANY
+ Qualifiers = "c14:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c14-debug)
+
+ Action = ExtraSetup
+   setupRequired(root v6_30_06 -q +c14:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +c14:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +c14:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +c14:+debug)
+   setupRequired(clang v14_0_6c)
+
+ Flavor     = ANY
+ Qualifiers = "c14:geant4:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-c14-geant4-debug)
+
+ Action = ExtraSetup
+   setupRequired(geant4 v4_11_2_p02a -q +c14:+debug)
+   setupRequired(root v6_30_06 -q +c14:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +c14:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +c14:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +c14:+debug)
+   setupRequired(clang v14_0_6c)
+
+ Flavor     = ANY
+ Qualifiers = "e28:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e28-prof)
+
+ Action = ExtraSetup
+   setupRequired(root v6_30_06 -q +e28:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e28:+p3915:+prof)
+   setupRequired(pythia8 v8_3_15 -q +e28:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e28:+prof)
+   setupRequired(gcc v13_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e28:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e28-debug)
+
+ Action = ExtraSetup
+   setupRequired(root v6_30_06 -q +e28:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +e28:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +e28:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e28:+debug)
+   setupRequired(gcc v13_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e28:geant4:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e28-geant4-prof)
+
+ Action = ExtraSetup
+   setupRequired(geant4 v4_11_2_p02a -q +e28:+prof)
+   setupRequired(root v6_30_06 -q +e28:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e28:+p3915:+prof)
+   setupRequired(pythia8 v8_3_15 -q +e28:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e28:+prof)
+   setupRequired(gcc v13_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e28:geant4:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e28-geant4-debug)
+
+ Action = ExtraSetup
+   setupRequired(geant4 v4_11_2_p02a -q +e28:+debug)
+   setupRequired(root v6_30_06 -q +e28:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +e28:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +e28:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e28:+debug)
+   setupRequired(gcc v13_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e28:inclxx:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e28-inclxx-prof)
+
+ Action = ExtraSetup
+   setupRequired(inclxx v5_2_9_5h -q +e28:+prof)
+   setupRequired(boost v1_82_0 -q +e28:+prof)
+   setupRequired(root v6_30_06 -q +e28:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e28:+p3915:+prof)
+   setupRequired(pythia8 v8_3_15 -q +e28:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e28:+prof)
+   setupRequired(gcc v13_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e28:inclxx:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e28-inclxx-debug)
+
+ Action = ExtraSetup
+   setupRequired(inclxx v5_2_9_5h -q +e28:+debug)
+   setupRequired(boost v1_82_0 -q +e28:+debug)
+   setupRequired(root v6_30_06 -q +e28:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +e28:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +e28:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e28:+debug)
+   setupRequired(gcc v13_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e26:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e26-prof)
+
+ Action = ExtraSetup
+   setupRequired(root v6_30_06 -q +e26:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e26:+p3915:+prof)
+   setupRequired(pythia8 v8_3_15 -q +e26:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e26:+prof)
+   setupRequired(gcc v12_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e26:geant4:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e26-geant4-prof)
+
+ Action = ExtraSetup
+   setupRequired(geant4 v4_11_2_p02a -q +e26:+prof)
+   setupRequired(root v6_30_06 -q +e26:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e26:+p3915:+prof)
+   setupRequired(pythia8 v8_3_15 -q +e26:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e26:+prof)
+   setupRequired(gcc v12_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e26:inclxx:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e26-inclxx-prof)
+
+ Action = ExtraSetup
+   setupRequired(inclxx v5_2_9_5h -q +e26:+prof)
+   setupRequired(boost v1_82_0 -q +e26:+prof)
+   setupRequired(root v6_30_06 -q +e26:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e26:+p3915:+prof)
+   setupRequired(pythia8 v8_3_15 -q +e26:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e26:+prof)
+   setupRequired(gcc v12_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e26:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e26-debug)
+
+ Action = ExtraSetup
+   setupRequired(root v6_30_06 -q +e26:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +e26:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +e26:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e26:+debug)
+   setupRequired(gcc v12_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e26:geant4:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e26-geant4-debug)
+
+ Action = ExtraSetup
+   setupRequired(geant4 v4_11_2_p02a -q +e26:+debug)
+   setupRequired(root v6_30_06 -q +e26:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +e26:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +e26:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e26:+debug)
+   setupRequired(gcc v12_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e26:inclxx:debug"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e26-inclxx-debug)
+
+ Action = ExtraSetup
+   setupRequired(inclxx v5_2_9_5h -q +e26:+debug)
+   setupRequired(boost v1_82_0 -q +e26:+debug)
+   setupRequired(root v6_30_06 -q +e26:+p3915:+debug)
+   setupRequired(lhapdf v6_5_5 -q +e26:+p3915:+debug)
+   setupRequired(pythia8 v8_3_15 -q +e26:+p3915:+debug)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e26:+debug)
+   setupRequired(gcc v12_1_0)
+
+ Flavor     = ANY
+ Qualifiers = "e20:prof"
+
+ Action = defineFQ
+   envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-prof)
+
+ Action = ExtraSetup
+   setupRequired(root v6_30_06 -q +e20:+p3915:+prof)
+   setupRequired(lhapdf v6_5_5 -q +e20:+p3915:+prof)
+   setupRequired(libxml2 v2_9_12)
+   setupRequired(log4cpp v1_1_3e -q +e20:+prof)
+   setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:geant4:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-geant4-prof)
+
+  Action = ExtraSetup
+    setupRequired(geant4 v4_11_2_p02a -q +e20:+prof)
+    setupRequired(root v6_30_06 -q +e20:+p3915:+prof)
+    setupRequired(lhapdf v6_5_5 -q +e20:+p3915:+prof)
+    setupRequired(pythia8 v8_3_15 -q +e20:+p3915:+prof)
+    setupRequired(libxml2 v2_9_12)
+    setupRequired(log4cpp v1_1_3e -q +e20:+prof)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:inclxx:prof"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-inclxx-prof)
+
+  Action = ExtraSetup
+    setupRequired(inclxx v5_2_9_5h -q +e20:+prof)
+    setupRequired(boost v1_82_0 -q +e20:+prof)
+    setupRequired(root v6_30_06 -q +e20:+p3915:+prof)
+    setupRequired(lhapdf v6_5_5 -q +e20:+p3915:+prof)
+    setupRequired(pythia8 v8_3_15 -q +e20:+p3915:+prof)
+    setupRequired(libxml2 v2_9_12)
+    setupRequired(log4cpp v1_1_3e -q +e20:+prof)
+    setupRequired(gcc v9_3_0)
+
+  Flavor     = ANY
+  Qualifiers = "e20:debug"
+
+  Action = defineFQ
+    envSet(GENIE_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_30_06 -q +e20:+p3915:+debug)
+    setupRequired(lhapdf v6_5_5 -q +e20:+p3915:+debug)
+    setupRequired(pythia8 v8_3_15 -q +e20:+p3915:+debug)
+    setupRequired(libxml2 v2_9_12)
+    setupRequired(log4cpp v1_1_3e -q +e20:+debug)
+rc=0
+== 1 ls /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_06_02h/Linux64bit+3.10-2.17-e28-prof
+GENIE-Generator
+GENIE-Reweight
+bin
+include
+lib
+rc=0
+== 4 ls genie_phyopt
+R-2_8_0
+R-2_8_0.version
+v2_10_2
+v2_10_2.version
+v2_10_6
+v2_10_6.version
+v2_12_0
+v2_12_0.version
+v2_12_10
+v2_12_10.version
+v2_12_8
+v2_12_8.version
+v3_00_00
+v3_00_00.version
+v3_00_04
+v3_00_04.version
+v3_00_06
+v3_00_06.version
+v3_02_00
+v3_02_00.version
+v3_04_00
+v3_04_00.version
+v3_04_00a
+v3_04_00a.version
+v3_06_00
+v3_06_00.version
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_10_2
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_10_2.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_10_6
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_10_6.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_12_0
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_12_0.version
+NULL_
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_12_10
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_12_10.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_12_8
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v2_12_8.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_00_00
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_00_00.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_00_04
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_00_04.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_00_06
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_00_06.version
+NULL_dkcharm-resfixfix
+NULL_dkcharmtau-resfixfix
+NULL_dkstandard-resfixfix
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_02_00
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_02_00.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_04_00
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_04_00.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_04_00a
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_04_00a.version
+NULL_dkcharm
+NULL_dkcharmtau
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_06_00
+NULL
+rc=0
+== 4 ls /cvmfs/larsoft.opensciencegrid.org/products/genie_phyopt/v3_06_00.version
+NULL_dkcharm
+NULL_dkcharm_pythia8
+NULL_dkcharmtau
+NULL_dkcharmtau_pythia8
+NULL_prodmsg
+NULL_pythia8
+rc=0
+== 5 ls gibuu/v2016
+Linux64bit+2.6-2.12-e10
+Linux64bit+2.6-2.12-e9
+Linux64bit+3.10-2.17-e10
+Linux64bit+3.10-2.17-e9
+autobuild.sh
+build_gibuu.sh
+tar
+ups
+rc=0
+== 5 table gibuu/v2016
+FILE=TABLE
+PRODUCT=gibuu
+#
+#------------------------
+Group:
+
+Flavor=ANY
+Qualifiers=e9
+
+Action=DefineFQ
+envSet (GIBUUHOME, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9/GiBUU)
+
+Action = ExtraSetup
+setupRequired( gcc v4_9_3 )
+
+Flavor=ANY
+Qualifiers=e10
+
+Action=DefineFQ
+envSet (GIBUUHOME, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10/GiBUU)
+
+Action = ExtraSetup
+setupRequired( gcc v4_9_3a )
+
+Common:
+
+Action=setup
+  setupenv()
+  proddir()
+  ExeActionRequired(DefineFQ)
+  envSet(GIBUU_VERSION, ${UPS_PROD_VERSION})
+  # add the lib directory to LD_LIBRARY_PATH
+  envSet(GIBUU_LIB, ${GIBUUHOME}/lib)
+  if ( test `uname` = "Darwin" )
+    envPrepend(DYLD_LIBRARY_PATH, ${GIBUUHOME}/lib)
+  else()
+    envPrepend(LD_LIBRARY_PATH, ${GIBUUHOME}/lib)
+  endif ( test `uname` = "Darwin" )
+  # add the bin directory to the path
+  pathPrepend(PATH, ${GIBUUHOME}/bin )
+  # requirements
+  exeActionRequired(ExtraSetup)
+
+End:
+#*************************************
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2016/Linux64bit+2.6-2.12-e10
+GiBUU
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2016/Linux64bit+2.6-2.12-e9
+GiBUU
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2016/Linux64bit+3.10-2.17-e10
+GiBUU
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2016/Linux64bit+3.10-2.17-e9
+GiBUU
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2016/tar
+gibuu-2016.tar.bz2
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2016/ups
+gibuu.table
+rc=0
+== 5 ls gibuu/v2019
+Linux64bit+2.6-2.12-e15
+autobuild.sh
+build_gibuu.sh
+fakedb
+tar
+ups
+rc=0
+== 5 table gibuu/v2019
+FILE=TABLE
+PRODUCT=gibuu
+#
+#------------------------
+Group:
+
+Flavor=ANY
+Qualifiers=e9
+
+Action=DefineFQ
+envSet (GIBUUHOME, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9/GiBUU)
+
+Action = ExtraSetup
+setupRequired( root v6_12_06a -q e15:prof )
+
+Flavor=ANY
+Qualifiers=e10
+
+Action=DefineFQ
+envSet (GIBUUHOME, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10/GiBUU)
+
+Action = ExtraSetup
+setupRequired( root v6_12_06a -q e15:prof )
+
+Flavor=ANY
+Qualifiers=e15
+
+Action=DefineFQ
+envSet (GIBUUHOME, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e15/GiBUU)
+
+Action = ExtraSetup
+setupRequired( root v6_12_06a -q e15:prof )
+
+Common:
+
+Action=setup
+  setupenv()
+  proddir()
+  ExeActionRequired(DefineFQ)
+  envSet(GIBUU_VERSION, ${UPS_PROD_VERSION})
+  # add the lib directory to LD_LIBRARY_PATH
+  envSet(GIBUU_LIB, ${GIBUUHOME}/lib)
+  if ( test `uname` = "Darwin" )
+    envPrepend(DYLD_LIBRARY_PATH, ${GIBUUHOME}/lib)
+  else()
+    envPrepend(LD_LIBRARY_PATH, ${GIBUUHOME}/lib)
+  endif ( test `uname` = "Darwin" )
+  # add the bin directory to the path
+  pathPrepend(PATH, ${GIBUUHOME}/bin )
+  # requirements
+  exeActionRequired(ExtraSetup)
+
+End:
+#*************************************
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15
+GiBUU
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/fakedb
+gibuu
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/tar
+gibuu-2019.tar.bz2
+rc=0
+== 5 ls /cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/ups
+gibuu.table
+rc=0
+== 6 table nuwro/v21_09_1
+File    = table
+Product = nuwro
+
+# ---------------------------------------
+Group:
+
+  Flavor     = ANY
+  Qualifiers = "e20:prof"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +e20:+p392:+prof )
+    setupRequired(pythia v6_4_28r -q +gcc930:+prof )
+    setupRequired( gcc v9_3_0 )
+
+  Flavor     = ANY
+  Qualifiers = "e20:debug"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e20-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_22_08d -q +e20:+p392:+debug )
+    setupRequired(pythia v6_4_28r -q +gcc930:+debug )
+    setupRequired( gcc v9_3_0 )
+
+
+Common:
+  Action = setup
+    setupEnv()
+    prodDir()
+    exeActionRequired(defineFQ)
+    envSet(NUWRO_VERSION, ${UPS_PROD_VERSION})
+    # look for the include subdirectory
+    envSet(NUWRO_INC, ${NUWRO_FQ_DIR}/include)
+    envPrepend(ROOT_INCLUDE_PATH, ${NUWRO_INC} )
+    # look for the lib subdirectory
+    envSet(NUWRO_LIB, ${NUWRO_FQ_DIR}/lib)
+    envPrepend(LD_LIBRARY_PATH, ${NUWRO_FQ_DIR}/lib)
+    # add the bin directory to the path
+    pathPrepend(PATH, ${NUWRO_FQ_DIR}/bin )
+    exeActionRequired(ExtraSetup)
+End:
+rc=0
+== 6 ls /cvmfs/larsoft.opensciencegrid.org/products/nuwro/v21_09_1/Linux64bit+3.10-2.17-e20-debug
+bin
+nuwro-nuwro_21.09.1
+nuwro-nuwro_21.09.1.stamp
+patch-00.stamp
+rc=0
+== 6 ls /cvmfs/larsoft.opensciencegrid.org/products/nuwro/v21_09_1/Linux64bit+3.10-2.17-e20-prof
+bin
+nuwro-nuwro_21.09.1
+nuwro-nuwro_21.09.1.stamp
+patch-00.stamp
+rc=0
+utc-end 2026-11-30T21:20:43Z

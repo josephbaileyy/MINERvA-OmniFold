@@ -230,9 +230,14 @@ class PB2ProducingClosureResume(ReceiptGateIntegration):
         (`import seed_offset_policy` -> `est_seed_offset[_declared]`) made `seed_offset_policy.py`
         a real dependency of the unfold, so the closure covering it is correct, not drift. The
         commit named this pin as another lane's to re-measure; it was not re-measured until
-        2026-09-23."""
+        2026-09-23.
+
+        EIGHT since EAVAIL139 (2026-11-30, the director's approval): `import eavail_pion_mass` (the
+        collectors' charged-pion option, D4) made `eavail_pion_mass.py` a real dependency of the unfold, as
+        seed_offset_policy was."""
         self.assertEqual(set(launcher_surface_json()), {
             "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+            "nd-unfolding/eavail_pion_mass.py",
             "nd-unfolding/flux_universe.py",
             "nd-unfolding/omnifold_nn_core.py",
             "nd-unfolding/seed_offset_policy.py",

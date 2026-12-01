@@ -1,5 +1,6 @@
 path	class	event_status	canonical_successor
 docs/orchestration/ACCEPTANCE-20260905-wave1-review-pass-and-closeout.md	ARCHIVAL	terminal	
+docs/orchestration/AGENT-INTERACTION-LOG.md	LIVE	open	""
 docs/orchestration/AGENT-NOTIFICATIONS.md	LIVE	open	
 docs/orchestration/AMENDMENT-20260831-oi177-per-arm-ceilings.md	LIVE	open	
 docs/orchestration/AMENDMENT-20260911-cause3-conditional-scope-and-kappa.md	LIVE	open	
@@ -317,6 +318,7 @@ docs/orchestration/DECISION-20261127-joseph-note-symbols-records-rename-orphans.
 docs/orchestration/DECISION-20261128-joseph-handwritten-notes-batch1.md	LIVE	open	""
 docs/orchestration/DECISION-20261130-joseph-eavail-139-for-v2.md	LIVE	open	""
 docs/orchestration/DECISION-20261130b-joseph-v2-start-and-compute.md	LIVE	open	""
+docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md	LIVE	open	""
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	LIVE	open	
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	ARCHIVAL	terminal	""
@@ -1805,6 +1807,7 @@ docs/orchestration/state/s5p/stage7/joint/missing-sensitivity.json	MACHINE	open
 docs/orchestration/state/s5p/stage7/joint/robust-labels.json	MACHINE	open	
 docs/orchestration/state/s5p/stage7/joint/seed-states.abs-log-paths.json	MACHINE	open	
 docs/orchestration/state/v2-20261130/README.md	LIVE	open	""
+docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	LIVE	open	""
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	LIVE	open	""
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	MACHINE	open	""
 docs/orchestration/state/valencia-feasibility-20261011/REPAIR.md	MACHINE	open	""

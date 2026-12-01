@@ -50,7 +50,7 @@ from xsec_3d import project_eavail_marginal, project_axis
 PT = np.asarray(u3d.PT_EDGES, float)
 PZ = np.asarray(u3d.PZ_EDGES, float)
 EA = np.asarray(u3d.EAVAIL_EDGES, float)
-MASS_PI, MASS_P = 0.135, 0.93827
+MASS_PI, MASS_P = 0.13957, 0.93827  # GeV; charged-pion mass, matches CVUniverse (v2, EAVAIL139; v1 used 0.135)
 MUON_IDS = (901, 902, 903)
 
 

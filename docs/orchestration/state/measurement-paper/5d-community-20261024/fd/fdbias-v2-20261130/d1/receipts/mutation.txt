@@ -1,0 +1,20 @@
+utc 2026-11-30T20:08:39Z code 748ee5b59063a2b9e34abb89d92519713753c48717e9dc2ff3317a7f5f0235f0 mutants fad1e6d5272f53d1b0b534cd74006f89c0a8b8f0383022bf71b368f4777817bf
+baseline  passes
+killed    c_L: not carried by sigma
+killed    b_L: not relative
+killed    c_F: b_F in its place
+killed    draw term sign
+killed    cons term: F1 Poisson in place of closure
+killed    V: S not over n
+killed    V: N not carried by X
+killed    classify: reversed
+killed    classify: tie to draws
+killed    decide: any draws is A
+killed    decide: no MIXED
+killed    decide: accept missing
+killed    C-BLIND off
+killed    C-PIN code off
+killed    pinned: no check
+killed    main: overwrite
+MUTANTS 16/16 killed; survived: []
+rc=0

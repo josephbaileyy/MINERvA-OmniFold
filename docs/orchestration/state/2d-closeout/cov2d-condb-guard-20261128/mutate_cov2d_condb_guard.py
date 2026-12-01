@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 4.
+"""Mutation driver for cov2d_condb_guard.sh rev 5.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -14,7 +14,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUARD = os.path.join(HERE, "cov2d_condb_guard.sh")
 TEST = os.path.join(HERE, "test_cov2d_condb_guard.sh")
-FAM = "FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf'"
+FAM = "FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139'"
 REF = 'echo "GUARD REFUSED: a family job is queued or running, or a row is unclassifiable or malformed"; fin 3; }'
 
 
@@ -24,7 +24,7 @@ def drop_family(f):
 
 
 MUTANTS = [(f"drop family {f}", FAM, drop_family(f)) for f in
-           ("rdx", "geanttw", "oofvc", "ptmc", "precharge", "ibuchi", "covfix", "center2d", "ibucovf")]
+           ("rdx", "geanttw", "oofvc", "ptmc", "precharge", "ibuchi", "covfix", "center2d", "ibucovf", "c2dnoise", "eav139")]
 MUTANTS += [
     ("family needs trailing _", "-v fam=\"^(${FAMILIES})\"", "-v fam=\"^(${FAMILIES})_\""),
     ("unanchored family", "-v fam=\"^(${FAMILIES})\"", "-v fam=\"(${FAMILIES})\""),
@@ -98,11 +98,11 @@ MUTANTS += [
      "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
     ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_pilot'"),
     ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest'"),
-    ("committed pair changed", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS='62306687:ibucovf_manifest'"),
-    ("committed list emptied", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS=''"),
-    ("committed pair set to the test id", "EXEMPT_PAIRS='62306686:ibucovf_manifest'", "EXEMPT_PAIRS='99999:ibucovf_manifest'"),
-    ("committed list gains a pair", "EXEMPT_PAIRS='62306686:ibucovf_manifest'",
-     "EXEMPT_PAIRS='62306686:ibucovf_manifest 88888:ptmc_reps'"),
+    ("committed pair changed", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS='62317101:ptmc_reps'"),
+    ("committed list emptied", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS=''"),
+    ("committed pair set to the test id", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS='88888:ptmc_reps'"),
+    ("committed list gains a pair", "EXEMPT_PAIRS='62317100:ptmc_reps'",
+     "EXEMPT_PAIRS='62317100:ptmc_reps 62306686:ibucovf_manifest'"),
 ]
 
 

@@ -48,7 +48,12 @@ GBDT5D = f"{_REPO}/nd-unfolding/products/5d/xsec_5d_MEFHC_5iter_lgbm.root"
 OUTDIR = os.environ.get("PCPROJ_OUTDIR", f"{_REPO}/nd-unfolding/products/pet")
 
 # GetEAvailableTrue() constants (CVUniverse.h:330-343), MeV
-M_PION_EAVAIL = 135.0
+# M_PION_EAVAIL is E_avail's charged-pion constant; M_PI below is the multiplicity threshold. v2 (EAVAIL139) sets
+# both to the charged-pion mass, but they stay two names so a later change to the E_avail definition stays local
+# (docs/EAVAIL_DEFINITION.md sec. 3). v1 used 135.0 here. On an omnifile built with 135 MeV (every file before the
+# v2 marker), the truncation VALIDATION below differs from the stored MC_eavail by about 4.57 MeV per charged pion:
+# 4.5700073 MeV, because the contribution is built in float32 and np.float32(139.57) is 139.57000732421875.
+M_PION_EAVAIL = 139.57
 M_PROTON_EAVAIL = 938.27
 # multiplicity thresholds (CVUniverse.h GetNProtonsTrue / GetNChargedPionsTrue)
 M_P = 938.272

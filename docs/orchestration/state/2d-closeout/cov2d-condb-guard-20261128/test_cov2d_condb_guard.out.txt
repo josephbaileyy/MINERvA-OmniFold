@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-11-30T17:57:40Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 0fb862c8fd77ed5ba6d7777f3780c15cafb2eef41cf1af8506548d30b3895147  cov2d_condb_guard.sh
-# sha256 7d5299ba4f035f75bd784c6ded9d733df1c98e65238e9998cc4309cf48a19fde  test_cov2d_condb_guard.sh
-# sha256 193baa1f8de3e292add39ae448ce47b117dfe0588663a6e1989235d310f323e5  mutate_cov2d_condb_guard.py
+# run: 2026-12-01T01:03:43Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab  cov2d_condb_guard.sh
+# sha256 eaa79e079e0018b204e50f2101e231701370c155f05bbcd86ee501fe2e1e5ec7  test_cov2d_condb_guard.sh
+# sha256 fc4b9ce3d6e843df433fbda0065b61f969ef0b9fe88984479ac90e033fbb5bd5  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -54,12 +54,24 @@ ok   completed_ibucovf_G18_1 (exit 0)
 ok   running_ibucovf_G18_2 (exit 3)
 ok   pending_ibucovf_G18_2 (exit 3)
 ok   completed_ibucovf_G18_2 (exit 0)
+ok   running_c2dnoise_b1 (exit 3)
+ok   pending_c2dnoise_b1 (exit 3)
+ok   completed_c2dnoise_b1 (exit 0)
+ok   running_c2dnoise_repro (exit 3)
+ok   pending_c2dnoise_repro (exit 3)
+ok   completed_c2dnoise_repro (exit 0)
+ok   running_eav139_patch (exit 3)
+ok   pending_eav139_patch (exit 3)
+ok   completed_eav139_patch (exit 0)
 ok   variant_dash (exit 3)
 ok   variant_upper (exit 3)
 ok   variant_mixed_case (exit 3)
 ok   variant_no_suffix (exit 3)
 ok   variant_center2d (exit 3)
 ok   variant_ibucovf (exit 3)
+ok   variant_c2dnoise (exit 3)
+ok   variant_eav139 (exit 3)
+ok   new_families_not_inside (exit 0)
 ok   other_names_running (exit 0)
 ok   empty (exit 0)
 ok   completed_mix (exit 0)
@@ -95,13 +107,17 @@ ok   manifest_unpinned_ended (exit 0)
 ok   manifest_empty_jobid (exit 3)
 ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
 ok   empty_jobid_ended (exit 3)
+ok   committed_exempt_pending (exit 0)
+ok   committed_exempt_pending prints 'sacct exempt: 62317100|ptmc_reps|PENDING'
+ok   committed_exempt_pending prints 'sacct exempt rows: 1'
 ok   committed_exempt_running (exit 0)
-ok   committed_exempt_running prints 'sacct exempt: 62306686|ibucovf_manifest|RUNNING'
-ok   committed_exempt_running prints 'sacct exempt rows: 1'
 ok   committed_id_other_name (exit 3)
 ok   committed_name_other_id (exit 3)
-ok   committed_id_ptmc_name (exit 3)
-ok   EXEMPT_PAIRS is one line, value '62306686:ibucovf_manifest'
+ok   committed_id_manifest_name (exit 3)
+ok   spent_pair_refuses (exit 3)
+ok   spent_pair_refuses prints 'sacct exempt rows: 0'
+ok   spent_ended_plus_committed (exit 0)
+ok   EXEMPT_PAIRS is one line, value '62317100:ptmc_reps'
 ok   EXEMPT_NAMES is the closed set
 ok   copy with '99999:ibucovf_manifest' made
 ok   exempt_running (exit 0)
@@ -225,9 +241,9 @@ ok   pins '1:ptmc_reps 1:ibucovf_manifest': sacct not run
 ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
-ok   FAMILIES is the nine prefixes
-ok   start 2026-11-16T09:57:54 is 1209600s back (>= 172800)
-ok   start 2026-11-16T09:57:54 is at most 14 days back
+ok   FAMILIES is the eleven prefixes
+ok   start 2026-11-16T17:04:00 is 1209600s back (>= 172800)
+ok   start 2026-11-16T17:04:00 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n

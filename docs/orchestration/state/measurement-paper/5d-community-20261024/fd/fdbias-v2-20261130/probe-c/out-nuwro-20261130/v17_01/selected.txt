@@ -1,0 +1,7 @@
+nuwro/v17_01/example/params.txt
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/data/beam/params.txt
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/data/target/params.txt
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/data/params.txt
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/doc/examples/params-example.txt
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/doc/examples/params-PRD.txt
+nuwro/v17_01/Linux64bit+2.6-2.12-e10-prof/nuwro/doc/examples/params-leitner.txt

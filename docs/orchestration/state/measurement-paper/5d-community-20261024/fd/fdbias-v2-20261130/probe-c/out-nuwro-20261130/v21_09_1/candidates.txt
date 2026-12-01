@@ -1,0 +1,2 @@
+nuwro-21.09.1-sl7-x86_64-e20-debug.tar.bz2
+nuwro-21.09.1-sl7-x86_64-e20-prof.tar.bz2

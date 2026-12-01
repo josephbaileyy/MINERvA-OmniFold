@@ -1,0 +1,9 @@
+# head 574e137b01f61e3647801c44e674055055546c22 (receipts + main merged); venv ~/ptmc-pyroot-venv (ROOT 6.36)
+# cmd: cd nd-unfolding && python -m pytest -q -rs -p no:cacheprovider rdx/test_rdx.py tests/test_eavail139_sites.py tests/test_eavail139_patch.py tests/test_eavail_pion_mass.py tests/test_p4_resume_integration.py
+# the one skip (test_rdx.py:881) also skips on main 796c1d6b+ (main's own test_rdx stand-in work, 3a94b306/aaceab19)
+.........................................s.......... [ 39%]
+................................................................ [ 87%]
+................                                                     [100%]
+=========================== short test summary info ============================
+SKIPPED [1] rdx/test_rdx.py:881: PyROOT is not importable here
+131 passed, 1 skipped, 32 subtests passed in 82.35s (0:01:22)
