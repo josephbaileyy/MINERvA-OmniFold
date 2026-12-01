@@ -386,6 +386,11 @@ One connect, under the director's GO, after tune-generator's B3 run 9 END:
 >   tier3-design.
 <!-- absence-ok: the director's ruling, quoted, scoping the lift to this run's measured rows -->
 
+**The director's addition (2026-12-01), in the director's words:** "LIFTED also: dtn01 × pscratch for remote.py
+697e3099 stage, citing bac9e099's 4 MiB dtn pscratch row, with the same conditions." The director's reasons: the
+fixture's atime was old (2026-10-01, beyond relatime), its same-run control moved, and the read path does not depend
+on size. The dtn × CFS gpfs row is cited only for CFS sources.
+
 **SAC files spent.** All four rev 4 SAC files are spent. These are the sweep's atimes (20:47:58Z):
 - `…BeamAngleY_1_1B.root` (dtn control): 1796157904258290920.
 - `…Muon_Energy_MINERvA_1_1B.root` (compute control): 1796157975095390017.
