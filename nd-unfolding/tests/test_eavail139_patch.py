@@ -6,6 +6,7 @@ truth column may differ by at most one float32 ulp (D6), and the truth histogram
 array must be identical. The refusals are tested on the same files.
 """
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -32,6 +33,7 @@ def _have_root() -> bool:
 
 HAVE_ROOT = _have_root()
 STUB = Path(__file__).resolve().parent / "eavail139_stub.py"
+TESTRUN = Path(__file__).resolve().parent / "eavail139_patch_testrun.py"
 
 
 def make_pair(tmp, *extra):
@@ -82,7 +84,7 @@ class TestPatch(unittest.TestCase):
         run(ND / "nn_dump_inputs.py", "--omnifile", cls.p["v2"], "--mcfile", cls.p["mc"], "--axes", "eavail,q3,W",
             "--eavail-pion-mass-mev", "139.57", "--out", cls.d2)
         cls.p1 = cls.tmp / "p1.npz"
-        run(ND / "eavail139_patch.py", "npz", "--dump", cls.d1, "--omnifile", cls.p["v1"], "--rows", "current",
+        run(TESTRUN, "npz", "--dump", cls.d1, "--omnifile", cls.p["v1"], "--rows", "current",
             "--out", cls.p1)
 
     @classmethod
@@ -90,7 +92,7 @@ class TestPatch(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def patch(self, *args):
-        return run(ND / "eavail139_patch.py", *args, ok=False)
+        return run(TESTRUN, *args, ok=False)
 
     def assertRefused(self, r, pattern):
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
@@ -271,8 +273,10 @@ class TestPatch(unittest.TestCase):
             self.assertTrue(np.allclose(got, want, rtol=1e-12, atol=0.0))
             self.assertFalse(np.array_equal(got, np.load(self.tmp / "det_v1" / f"{tag}_denom_nd.npy")))
             for k in ("wt", "wr", "bkgw"):
-                self.assertEqual(os.stat(out / f"{tag}_{k}.npy").st_ino,
-                                 os.stat(self.tmp / "det_v1" / f"{tag}_{k}.npy").st_ino)
+                # a copy, never a hard link (cov2d's terms (b)2): equal bytes, another inode
+                self.assertNotEqual(os.stat(out / f"{tag}_{k}.npy").st_ino,
+                                    os.stat(self.tmp / "det_v1" / f"{tag}_{k}.npy").st_ino)
+                self.assertEqual((out / f"{tag}_{k}.npy").read_bytes(), (self.tmp / "det_v1" / f"{tag}_{k}.npy").read_bytes())
                 self.assertTrue(np.array_equal(np.load(out / f"{tag}_{k}.npy"),
                                                np.load(self.tmp / "det_v2" / f"{tag}_{k}.npy")))
         import json
@@ -320,7 +324,8 @@ class TestPatch(unittest.TestCase):
         self.assertEqual(got["td_ea"].dtype, want["td_ea"].dtype)
         for f in (self.tmp / "bank_v1").iterdir():
             if f.name != "cv.npz":
-                self.assertEqual(os.stat(out / f.name).st_ino, f.stat().st_ino)
+                self.assertNotEqual(os.stat(out / f.name).st_ino, f.stat().st_ino)   # a copy, not a link
+                self.assertEqual((out / f.name).read_bytes(), f.read_bytes())
         self.assertRefused(self.patch("bank", "--bankdir", out, "--omnifile", self.p["v1"],
                                       "--out-dir", self.tmp / "bank_pp"), "already at 139.57")
         for key in ("td_q3", "td_ea", "MCreco"):             # C-NULL is the bank's only check: no receipt sha
@@ -343,8 +348,9 @@ class TestPatch(unittest.TestCase):
             "--bankdir", self.tmp / "bank_io", "--vlist", vl)
         out = self.tmp / "bank_io_out"
         code = ("import os, sys; sys.path[:0] = [sys.argv[1]]; import eavail139_patch as ep\n"
-                "def boom(*a, **k): raise OSError(18, 'Invalid cross-device link')\n"
-                "os.link = boom\n"
+                "if getattr(os, 'O_NOATIME', None) is None: ep.noatime_flags = lambda: os.O_RDONLY | os.O_NOFOLLOW\n"
+                "def boom(*a, **k): raise OSError(28, 'No space left on device')\n"
+                "ep.copy_noatime = boom\n"
                 "sys.exit(ep.main(['bank', '--bankdir', sys.argv[2], '--omnifile', sys.argv[3], '--out-dir', sys.argv[4]]))")
         r = run("-c", code, ND, self.tmp / "bank_io", self.p["v1"], out, ok=False)
         self.assertRefused(r, "I/O error")
@@ -353,13 +359,76 @@ class TestPatch(unittest.TestCase):
         r2 = self.patch("bank", "--bankdir", self.tmp / "bank_io", "--omnifile", self.p["v1"], "--out-dir", out)
         self.assertRefused(r2, "refusing to overwrite")     # a leftover partial is looked at, not overwritten
 
+    # ------------------------------------------------------------- Part 2: fallback, copy, free space, reads
+    def test_the_first_source_that_passes_C_NULL_is_used(self):
+        """MEFHC first, the dump's recorded producer after it (the director, 12-01): only a C-NULL refusal moves on."""
+        other = self.tmp / "fb_other"
+        other.mkdir(exist_ok=True)
+        run(STUB, "make_pair", other, "--seed", "13")
+        os.utime(other / "omni_v1.root", (OLD, OLD))
+        out = self.tmp / "fb.npz"
+        r = self.patch("npz", "--dump", self.d1, "--omnifile", other / "omni_v1.root", self.p["v1"], "--rows",
+                       "current", "--out", out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = json.loads((self.tmp / "fb.npz.eavail139.json").read_text())
+        self.assertEqual(rec["omnifile"], str(self.p["v1"]))
+        self.assertEqual([("refused" in x, "c_null" in x) for x in rec["attempts"]], [(True, False), (False, True)])
+        self.assertTrue(rec["attempts"][0]["refused"].startswith("C-NULL"))
+        self.assertTrue(np.array_equal(npz(out)["MCgen"], npz(self.p1)["MCgen"]))
+
+    def test_a_non_C_NULL_refusal_does_not_fall_through(self):
+        r = self.patch("npz", "--dump", self.d1, "--omnifile", self.p["v2"], self.p["v1"], "--rows", "current",
+                       "--out", self.tmp / "fb2.npz")
+        self.assertRefused(r, "was built with 139.57 MeV")
+        self.assertFalse((self.tmp / "fb2.npz").exists())
+
+    def test_copy_mode_checks_the_recorded_sha(self):
+        src = self.tmp / "protected.npz"
+        np.savez(src, a=np.arange(3))
+        want = __import__("hashlib").sha256(src.read_bytes()).hexdigest()
+        dst = self.tmp / "copies" / "protected.npz"
+        r = self.patch("copy", "--src", src, "--dst", dst, "--sha256", want)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(dst.read_bytes(), src.read_bytes())
+        self.assertNotEqual(os.stat(dst).st_ino, os.stat(src).st_ino)
+        rec = json.loads((self.tmp / "copies" / "protected.npz.eavail139.json").read_text())
+        self.assertEqual(rec["sha256"], want)
+        self.assertEqual([x["path"] for x in rec["reads"]], [str(src)])
+        self.assertEqual(set(rec["reads"][0]["before"]), {"atime_ns", "mtime_ns", "size", "ino", "dev"})
+        bad = self.tmp / "copies" / "bad.npz"
+        self.assertRefused(self.patch("copy", "--src", src, "--dst", bad, "--sha256", "0" * 64), "not the recorded")
+        self.assertFalse(bad.exists() or (self.tmp / "copies" / "bad.npz.eavail139-partial").exists())
+
+    def test_the_free_space_gate_refuses_before_any_copy(self):
+        vl = self.tmp / "vlist_fs.txt"
+        vl.write_text("".join(f"{b}:{i}\n" for b, i in self.stub.UNIVERSES))
+        run(ND / "sweep_bank_5d.py", "--dump", "--omnifile", self.p["v1"], "--mcfile", self.p["mc"],
+            "--bankdir", self.tmp / "bank_fs", "--vlist", vl)
+        out = self.tmp / "bank_fs_out"
+        r = self.patch("bank", "--bankdir", self.tmp / "bank_fs", "--omnifile", self.p["v1"], "--out-dir", out,
+                       "--require-free-bytes", str(1 << 62))
+        self.assertRefused(r, "required before copying")
+        self.assertFalse(out.exists() or (self.tmp / "bank_fs_out.eavail139-partial").exists())
+
     # ---------------------------------------------------------------------------------- C-SIZE, check
     def test_check_mode_is_the_D5_preflight(self):
         self.assertEqual(self.patch("check", "--target-mev", "139.57", self.p1).returncode, 0)
         self.assertRefused(self.patch("check", "--target-mev", "139.57", self.p1, self.d1), "135.0 MeV")
 
 
+def stub_noatime(test):
+    """In-process tests on a platform without O_NOATIME (macOS): stand in the flag, as eavail139_patch_testrun does."""
+    import eavail139_patch as ep
+    if getattr(os, "O_NOATIME", None) is None:
+        real = ep.noatime_flags
+        ep.noatime_flags = lambda: os.O_RDONLY | os.O_NOFOLLOW
+        test.addCleanup(setattr, ep, "noatime_flags", real)
+
+
 class TestSize(unittest.TestCase):
+    def setUp(self):
+        stub_noatime(self)
+
     def test_expected_values_equal_the_committed_622_table(self):
         import eavail139_patch as ep
         text = ASSESSMENT.read_text()
@@ -408,6 +477,9 @@ class TestSize(unittest.TestCase):
 
 
 class TestSizeTotal(unittest.TestCase):
+    def setUp(self):
+        stub_noatime(self)
+
     def test_size_refuses_a_change_that_moves_the_total(self):
         """A charged-pion shift only relabels events across E_avail bins; a moved total is a defect even when
         every bin's change is within tolerance of #622."""
@@ -421,6 +493,63 @@ class TestSizeTotal(unittest.TestCase):
             np.savez(v2, **z)
             with self.assertRaisesRegex(ep.PatchRefused, "total moved"):
                 ep.size(argparse.Namespace(v1=v1, v2=v2))
+
+
+
+class TestNoatimeRequired(unittest.TestCase):
+    def test_the_tool_refuses_without_o_noatime(self):
+        """No bypass in the production code: without O_NOATIME every input read refuses (cov2d's terms)."""
+        import eavail139_patch as ep
+        if getattr(os, "O_NOATIME", None) is not None:
+            real = os.O_NOATIME
+            del os.O_NOATIME
+            self.addCleanup(setattr, os, "O_NOATIME", real)
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "x.npz"
+            np.savez(f, a=np.zeros(1))
+            with self.assertRaisesRegex(ep.PatchRefused, "O_NOATIME is not available"):
+                ep.load_npz(f)
+
+
+
+class TestReadGuard(unittest.TestCase):
+    def setUp(self):
+        stub_noatime(self)
+
+    def test_a_file_changed_during_its_read_refuses(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "x.bin"
+            f.write_bytes(b"a" * 100)
+            real = ep.os.read
+            hit = {"n": 0}
+
+            def read(fd, n):
+                b = real(fd, n)
+                if b and not hit["n"]:
+                    hit["n"] = 1
+                    with open(f, "ab") as fh:
+                        fh.write(b"!")
+                return b
+            ep.os.read = read
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "changed during the read|read \\d+ bytes"):
+                    ep.read_noatime(f)
+            finally:
+                ep.os.read = real
+
+    def test_reads_are_recorded_with_lstat_before_and_after(self):
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "y.bin"
+            f.write_bytes(b"b" * 10)
+            n0 = len(ep.READS)
+            d = ep.read_noatime(f)
+            self.assertEqual(d, __import__("hashlib").sha256(b"b" * 10).hexdigest())
+            r = ep.READS[n0]
+            self.assertEqual(r["path"], str(f))
+            self.assertEqual(r["before"]["size"], 10)
+            self.assertEqual(r["before"]["ino"], r["after"]["ino"])
 
 
 if __name__ == "__main__":
