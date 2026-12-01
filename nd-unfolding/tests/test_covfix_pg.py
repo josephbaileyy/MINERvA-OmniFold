@@ -30,6 +30,7 @@ for p in (str(ND), str(ND / "pv-ladder"), str(GENIE)):
 import fd_f1_prep as PREP  # noqa: E402
 import gen5d_v3 as V3  # noqa: E402
 import pg_lib  # noqa: E402
+import pg_verify as PV  # noqa: E402
 
 RECORD = json.loads((RECORD_DIR / "PG-RECORD.json").read_text())
 BASE = 1_234_567_890
@@ -368,7 +369,7 @@ elif a[0] == "convert":
     open(arg("--out"), "w").write("npz")
     if not os.environ.get("PG_STUB_NO_META"): open(arg("--out")[:-4] + ".meta.json", "w").write("{}")
 ''' + "PG_SPLINE_PINS = " + repr({"G21_11a_00_000": ("a" * 64, "b" * 64, "v"), "G18_02a_00_000": ("c" * 64, "d" * 64, "v")}) + "\n"
-STUB_VERIFY = r'''import sys, os
+STUB_VERIFY = "BOUND = %r   # pg_verify.TRACE_BOUND_BY: every bound_by word (round 14)\n" % (PV.TRACE_BOUND_BY,) + r'''import json, sys, os
 log = open(os.environ["PG_STUB_LOG"], "a"); log.write("pg_verify " + " ".join(sys.argv[1:]) + "\n"); log.flush()
 a = sys.argv[1:]
 if a[0] in ("drain", "coverage-keep"):                 # the real scan and drain, and the real keep: the code under test
@@ -376,7 +377,9 @@ if a[0] in ("drain", "coverage-keep"):                 # the real scan and drain
 if a[0] == "trace-check":
     opened = "false" if os.environ.get("PG_STUB_NO_SPLINE") else "true"
     prog = {"reduce": "awk", "graphs": "gspl2root", "gntpc": "gntpc"}.get(a[a.index("--role") + 1], "gevgen")
-    ex = '[{"path": "/b/%s", "real": "/b/%s", "sha256": "%s", "bound_by": "genie manifest"}]' % (prog, prog, "3" * 64)
+    ex = json.dumps([{"path": "/b/" + prog, "real": "/b/" + prog, "sha256": "3" * 64, "bound_by": BOUND[0]}]
+                    + [{"path": "/b/x%d" % i, "real": "/b/x%d" % i, "sha256": "3" * 64, "bound_by": w}
+                       for i, w in enumerate(BOUND)])
     open(a[a.index("--out") + 1], "w").write('{"pass": true, "initial_opened_spline": %s, "gated": [], "execs": %s}'
                                              % (opened, ex))
 fail = os.environ.get("PG_STUB_VERIFY_FAIL")
@@ -1238,6 +1241,8 @@ class Replay(unittest.TestCase):
         self.assertEqual(rec["gst_schema"], pg_lib.root_schema(str(self.gst_tpl)))        # the schema every gst must match
         self.assertEqual(sorted(rec["revision"]), ["end", "start"])
         self.assertEqual(rec["execs"]["trace_check_gntpc.json"][0]["path"], "/b/gntpc")
+        for n, ex in rec["execs"].items():            # round 14: every bound_by word reaches replay.json unchanged
+            self.assertEqual([x["bound_by"] for x in ex], [PV.BOUND_GENIE] + list(PV.TRACE_BOUND_BY), n)
         self.assertEqual((len(rec["real_shapes"]), len(rec["host"])), (4, 3))
         self.assertEqual(len(rec["spline_opened"]), 6)
         gone = json.loads((self.R / "deleted.json").read_text())

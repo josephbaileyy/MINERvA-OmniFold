@@ -150,7 +150,7 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '    rec["initial_opened_spline"] = any(e["pid"] == first and e["abs"] == spl for e in reads)', '    rec["initial_opened_spline"] = any(e["abs"] == spl for e in reads)', "any process's spline open", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '        if got != spline_sha:', '        if False:', "the spline's bytes", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            probs.append(f"other-spline: {e[\'abs\']}")', '            pass', 'another spline', 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '            if p in pins:\n                pin, where = pins[p], "exact pin"', '            if False:\n                pin, where = pins[p], "exact pin"', 'exact pins', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if p in pins:\n                pin, where = pins[p], PIN_EXACT', '            if False:\n                pin, where = pins[p], PIN_EXACT', 'exact pins', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '                got = sha(want_real) if want_real and os.path.realpath(p) == want_real else None', '                got = sha(want_real) if want_real else None', 'a link retargeted on disk', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '        gated = p.endswith((".xml", ".xml.gz")) or "genie" in name.lower() or os.path.basename(p) in libnames', '        gated = p.endswith((".xml", ".xml.gz")) or "genie" in name.lower()', 'genie libraries by name', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if not (any(_under(real, r) for r in (repo,) + SYSTEM_LIBS) or gated_paths.get(p, {}).get("match")\n                    or pinned_lib):', '            if False:', 'a library from outside the roots', 'verify'),
@@ -162,7 +162,7 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '            ok = (want_real is not None and os.path.realpath(p) == want_real\n', '            ok = (want_real is not None\n', 'a program link leaving the product', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '                probs.append(f"ld-library-path: {entry} -> {real} is outside CVMFS and the system library directories")', '                pass', 'an LD_LIBRARY_PATH entry outside the roots', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    if a.cmd == "tool-check" and a.fd is not None and a.fd < 3:', '    if False:', 'a stdio descriptor as the tool', 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '                                   and g[0].get("pinned_by") == "exact pin" and g[0].get("match") is True)', '                                   and g[0].get("match") is True)', 'shape: slot 2 pinned by the manifest', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '                                   and g[0].get("pinned_by") == PIN_EXACT and g[0].get("match") is True)', '                                   and g[0].get("match") is True)', 'shape: slot 2 pinned by the manifest', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 'slot2.get("spline") == SLOT2_SPLINE', 'True', "shape: slot 2's spline elsewhere", 'verify'),
     ('3d-unfolding/genie/run_gevgen_v3.sh', "''|*[!0-9]*|0*|1|2) echo", "''|*[!0-9]*) echo", 'a stdio PG_STRACE_FD', 'verify'),
     ('3d-unfolding/genie/pg_generate.sh', '  [ -z "${!v:-}" ] || refuse "$v is set"', '  true', 'a loader or shell hook', 'generate'),
@@ -597,6 +597,19 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s`\'\\"=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after a bracket', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s`\'\\"(\\[,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after = or :', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:,]))/[^\\s`\'\\"()\\[\\],;]*"', 'r"(?:^|(?<=[\\s`\'\\"(\\[=:]))/[^\\s`\'\\"()\\[\\],;]*"', 'r13: a path after a comma', 'verify'),
+    # round 14 (B3 run 8): trace_check's pin words come only from TRACE_PINNED_BY and TRACE_BOUND_BY
+    ('3d-unfolding/genie/pg_verify.py', '                    bound = BOUND_GENIE\n', '                    bound = "genie manifest"\n', "r14: trace_check types 'genie manifest' (bound)", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', '                    bound = BOUND_SYSTEM\n', '                    bound = "system pin"\n', "r14: trace_check types 'system pin'", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', '                    bound = BOUND_INTERP\n', '                    bound = "interpreter pin"\n', "r14: trace_check types 'interpreter pin'", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', 'pin, where = pins[p], PIN_EXACT\n', 'pin, where = pins[p], "exact pin"\n', "r14: trace_check types 'exact pin'", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', 'pin, where = lib_pins[want_real], PIN_LIBRARY\n', 'pin, where = lib_pins[want_real], "library pin"\n', "r14: trace_check types 'library pin'", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', 'pin, where = (m or {}).get("sha256"), PIN_GENIE\n', 'pin, where = (m or {}).get("sha256"), "genie manifest"\n', "r14: trace_check types 'genie manifest' (where)", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', 'pin, where = (m or {}).get("sha256"), PIN_PRIVATE\n', 'pin, where = (m or {}).get("sha256"), "private members"\n', "r14: trace_check types 'private members'", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', 'g[0].get("pinned_by") == PIN_EXACT and', 'g[0].get("pinned_by") == "exact pin" and', "r14: the slot-2 shape check types 'exact pin'", 'install'),
+    ('3d-unfolding/genie/pg_verify.py', '"library pin", "genie manifest",\n', '"library pins", "genie manifest",\n', 'r14: the producer renames a pinned_by word', 'install'),
+    ('3d-unfolding/genie/pg_verify.py', '("genie manifest", "system pin", "interpreter pin")\n', '("genie manifest", "system pin", "interp pin")\n', 'r14: the producer renames a bound_by word', 'install'),
+    ('3d-unfolding/genie/pg_verify.py', '                    bound = BOUND_INTERP\n', '                    bound = BOUND_SYSTEM\n', 'r14: an interpreter exec bound as a system pin', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'pin, where = lib_pins[want_real], PIN_LIBRARY\n', 'pin, where = lib_pins[want_real], PIN_GENIE\n', 'r14: a shim library pinned as the genie manifest', 'verify'),
 ]
 
 if __name__ == "__main__":
