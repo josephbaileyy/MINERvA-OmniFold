@@ -19,13 +19,19 @@ mkdir -p /pscratch/sd/j/josephrb /global/cfs/cdirs/m3246/josephrb /global/homes/
 ln -s /usr/local/bin/python3 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python
 cat > /usr/local/bin/sbatch <<"EOF"
 #!/bin/bash
-s=${@: -1}; o=$(grep "^#SBATCH -o " "$s" | cut -d" " -f3 | sed "s/%j/4242/")
-( bash "$s" > "$o" 2>&1; touch /tmp/job-4242-done ) < /dev/null > /dev/null 2>&1 &
+o=; while [ $# -gt 1 ]; do [ "$1" = -o ] && o=${2//%j/4242}; shift; done
+[ -n "$o" ] || { echo "stub sbatch: no -o" >&2; exit 1; }
+( bash "$1" > "$o" 2>&1; echo $? > /tmp/job-4242-rc ) < /dev/null > /dev/null 2>&1 &
 echo 4242
 EOF
 cat > /usr/local/bin/sacct <<"EOF"
 #!/bin/bash
-case "$*" in *"-j 4242"*) if [ -e /tmp/job-4242-done ]; then echo "4242|cov2dprobe|COMPLETED|40|1"; else echo "4242|cov2dprobe|RUNNING|5|1"; fi ;; *) : ;; esac
+case "$*" in
+  *"-j 4242"*) if [ -e /tmp/job-4242-rc ]; then r=$(cat /tmp/job-4242-rc)
+                 if [ "$r" = 0 ]; then echo "4242|cov2dprobe|COMPLETED|0:0|40"; else echo "4242|cov2dprobe|FAILED|$r:0|40"; fi
+               else echo "4242|cov2dprobe|RUNNING|0:0|5"; fi ;;
+  *) : ;;
+esac
 EOF
 chmod +x /usr/local/bin/sbatch /usr/local/bin/sacct' || { docker rm -f $C > /dev/null; exit 3; }
 mkdir -p "$STUB"
@@ -33,12 +39,14 @@ cat > "$STUB/ssh" <<'EOF'
 #!/bin/bash
 while [ $# -gt 0 ]; do case "$1" in -o) shift 2 ;; -*) shift ;; *) break ;; esac; done
 shift   # the host
-exec docker exec -i cov2dprobe-e2e bash -c "$*"
+exec docker exec -i -e COV2D_PROBE_BIG_MIB=8 cov2dprobe-e2e bash -c "$*"
 EOF
 chmod +x "$STUB/ssh"
-PATH="$STUB:$PATH" bash "$HERE/noatime-probe-connect.sh" "$OUT" "$CODE"; rc=$?
+COV2D_PROBE_BIG_MIB=8 PATH="$STUB:$PATH" bash "$HERE/noatime-probe-connect.sh" "$OUT" "$CODE"; rc=$?   # the local classify must expect 8 MiB too
 echo "driver rc $rc"
-docker exec $C bash -c 'echo "left in /pscratch/sd/j/josephrb: $(ls -A /pscratch/sd/j/josephrb | wc -l)"; echo "left in /global/cfs/cdirs/m3246/josephrb: $(ls -A /global/cfs/cdirs/m3246/josephrb | wc -l)"'
+n=$(docker exec $C bash -c 'ls -A /pscratch/sd/j/josephrb /global/cfs/cdirs/m3246/josephrb | grep -v -e "^/" -e "^$" | wc -l')
+echo "entries left under the stand-in parents: $n"
+[ "$n" = 0 ] || rc=9
 docker rm -f $C > /dev/null
 rm -rf /Users/josephbailey/cov2d-probe-e2e-stub
 exit $rc
