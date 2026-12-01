@@ -963,13 +963,19 @@ OOFVC_CLAIMS = (
                    "this scale it does not move the OmniFold central value's"
                    and "| LOWER | LITTLE CHANGE or INTERMEDIATE | The reclassification moves the binned IBU's distance; at "
                    "this scale it does not move the OmniFold central value's |" in d["decl"])),
-    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE); the code attribution is decl. 1.1:47's, with no parity claim for "
-     "the 2021 publication's histograms", "sec6_conclusions.tex",
-     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and the signal convention "
-     "of MINERvA's released comparison code does not account for it (Sec.~\\ref{sec:results-benchmarks}).",
+    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE) names what was tested, Sec. 3.1's reclassification R, which only "
+     "approximates the released code's convention (decl. 1.3 ruling 3, PTMC caveat (i)); no parity claim for the 2021 "
+     "publication's histograms (decl. 1.1:47)", "sec6_conclusions.tex",
+     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and the reclassification "
+     "of Sec.~\\ref{sec:results-benchmarks} does not account for it.",
      lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)
                    and "The exploratory README's caution stands: this is the convention of MINERvA's released comparison "
-                   "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"])),
+                   "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"]
+                   and "3. **Moved rows with a true muon outside the grid stay in the background** (the director's ruling 3)."
+                   in d["decl"]
+                   and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
+                   and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
+                   "(OOFVC ruling 3);" in ptmc()["decl"])),
 )
 
 
@@ -2072,9 +2078,9 @@ def self_test() -> int:
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("sec3_twod.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("sec3_twod.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "released comparison code does not account for it", "released comparison code accounts for it"),
-                            ("sec6_conclusions.tex", "and the signal convention of MINERvA's released comparison code does not",
-                             "and MINERvA Analysis Toolkit's signal convention does not")):
+                            ("sec6_conclusions.tex", "results-benchmarks} does not account for it.", "results-benchmarks} accounts for it."),
+                            ("sec6_conclusions.tex", "and the reclassification of Sec.",
+                             "and the signal convention of MINERvA's released comparison code of Sec.")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   OOFVC mutation {old_s!r}"); ok = False; continue
@@ -2123,6 +2129,7 @@ def self_test() -> int:
     plant_of("MINERvA's code calls them background", lambda d: d.__setitem__("decl", d["decl"].replace("| **signal**: it fills the efficiency numerator", "| background: it fills the efficiency numerator")))
     plant_of("production counts them as signal", lambda d: d.__setitem__("decl", d["decl"].replace("| **background**, subtracted (`runEventLoopOmniFold.cpp:1453-1456`", "| **signal** (`runEventLoopOmniFold.cpp:1453-1456`")))
     plant_of("the declaration's released-code caution", lambda d: d.__setitem__("decl", d["decl"].replace("this is the convention of MINERvA's released comparison code. Parity with", "this is the convention of the 2021 publication. Parity with")))
+    plant_of("the declaration's ruling-3 approximation", lambda d: d.__setitem__("decl", d["decl"].replace("This is an approximation to MINERvA's truth-overflow handling.", "This is MINERvA's truth-overflow handling.")))
     plant_of("the declaration's K not 10", lambda d: d.__setitem__("decl", d["decl"].replace("- D_IBU^0 and D_IBU^R at K = 10;", "- D_IBU^0 and D_IBU^R at K = 5;")))
     plant_of("the moved rows not limited to the grid", lambda d: d.__setitem__("decl", d["decl"].replace("Only rows whose true muon is in the grid are included (step 3).", "All rows are included.")))
     # The PTMC claims: each sentence reworded, and each planted record, must be rejected.
@@ -2224,6 +2231,7 @@ def self_test() -> int:
     plant_pt("B not separate refits", dr("B's products were made the separate way.", "B's products were made the same way."))
     plant_pt("B not at the same seeds", dr("REF-C2C1's own products at the same seeds, N and rank", "REF-C2C1's own products"))
     plant_pt("the arms share their modes", dr("each arm has its own covariance, retained modes and\nbars.", "the arms share one covariance"))
+    plant_pt("PTMC caveat (i) not an approximation", dr("- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation (OOFVC ruling 3);", "- (i) νμ CC rows whose true muon is outside the grid stay in the background (OOFVC ruling 3);"))
     plant_pt("R not OOFVC's counting", dr("**R** is OOFVC's reclassification", "**R** is a reclassification"))
     for old_s, new_s in (("rises with visible energy", "falls with visible energy"),
                          ("band from 20 to 80~GeV", "band from 20 to 100~GeV"),
