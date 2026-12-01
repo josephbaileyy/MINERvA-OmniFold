@@ -158,7 +158,7 @@ def sha256(path) -> str:
 
 
 def sha256_own(path) -> str:
-    """The sha256 of this tool's own code or of an output it has just written: not an input, so not recorded."""
+    """The sha256 of this tool's own code (not an input, so not recorded). Outputs are hashed by write_new."""
     h = hashlib.sha256()
     with open(path, "rb") as fh:
         for block in iter(lambda: fh.read(1 << 24), b""):
@@ -189,68 +189,160 @@ def read_text(path) -> tuple[str, str]:
     return buf.getvalue().decode(), digest
 
 
-def copy_noatime(src, dst) -> tuple[str, tuple]:
-    """Copy through an O_NOATIME read into a new file (O_EXCL), then re-hash the copy through the same fd; refuse
-    unless the two agree and the path still names that one file (one link, a regular file). It replaces hard links:
-    a link would share the protected inode (cov2d's terms (b)2). On any failure the new file is removed. Returns the
-    digest and the copy's (dev, ino), which is_my_file checks again before and after the copy is published."""
-    fd = os.open(dst, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
-    base = None
-    done = False
+def _rehash_fd(fd, path) -> tuple[str, tuple]:
+    """A new output's sha256, re-read through the fd that wrote it, and its identity. The identity is taken by fstat
+    BEFORE the re-read and must be unchanged after it (read 3, R3-C), and the path must still name that one file."""
+    st = os.fstat(fd)
+    ident = _ident(st)
+    os.lseek(fd, 0, os.SEEK_SET)
+    h, n = hashlib.sha256(), 0
+    while True:
+        b = os.read(fd, 1 << 24)
+        if not b:
+            break
+        h.update(b)
+        n += len(b)
+    if _ident(os.fstat(fd)) != ident or n != st.st_size:
+        raise PatchRefused(f"{path} changed while it was re-hashed")
+    is_my_file(path, ident)
+    return h.hexdigest(), ident
+
+
+def write_new(path, fill) -> tuple[str, tuple]:
+    """Every output this tool writes is created here: O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW, so an existing name, or a
+    symlink planted at it, refuses and nothing is ever written through a link (read 3, R3-F). ``fill(fd)`` writes
+    the bytes and returns the digest they must have (or None); then fsync, and a re-hash through the same fd. On any
+    failure, a close() that raises included, the new file is removed, but only while the name is still the inode
+    this call created (if its first fstat failed, nothing is removed: the name cannot be tied to the fd). Returns
+    (digest, identity)."""
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    base, ok = None, False
     try:
         st0 = os.fstat(fd)
         base = (st0.st_dev, st0.st_ino)
+        want = fill(fd)
+        os.fsync(fd)
+        digest, ident = _rehash_fd(fd, path)
+        if want is not None and digest != want:
+            raise PatchRefused(f"the copy {path} does not re-hash to its source")
+        ok = True
+    finally:
+        try:
+            os.close(fd)
+        except BaseException:
+            ok = False
+            raise
+        finally:
+            if not ok and base is not None:
+                _unlink_mine(path, base)
+    return digest, ident
 
+
+def _unlink_mine(path, base) -> None:
+    """Remove a file this tool created, only while the name is still that inode ((dev, ino))."""
+    try:
+        st = os.lstat(path)
+        if (st.st_dev, st.st_ino) == tuple(base)[:2]:
+            os.unlink(path)
+    except OSError:
+        pass
+
+
+def _writer(write):
+    """A ``fill`` for write_new: ``write(fh)`` writes through a file object on a duplicate of the new fd."""
+    def fill(fd):
+        with os.fdopen(os.dup(fd), "wb") as fh:
+            write(fh)
+        return None
+    return fill
+
+
+def list_noatime(path) -> list[str]:
+    """A directory's names, listed through an O_RDONLY|O_DIRECTORY|O_NOATIME|O_NOFOLLOW fd, with an lstat before and
+    after recorded in READS (read 3, R3-L). cov2d, 2026-12-01: a directory's own atime is not one of its terms, so
+    this is extra care. EPERM stops with no fallback; a change in the directory during the listing refuses."""
+    before = lstat4(path)
+    entry = {"path": str(path), "opener": "O_NOATIME directory fd (listing)", "before": before}
+    READS.append(entry)
+    try:
+        try:
+            fd = os.open(path, noatime_flags() | os.O_DIRECTORY)
+        except PermissionError as e:
+            raise PatchRefused(f"{path}: the O_NOATIME directory open was refused ({e}); no fallback") from None
+        try:
+            names = os.listdir(fd)
+        finally:
+            os.close(fd)
+    except BaseException as e:
+        entry["error"] = f"listing: {type(e).__name__}: {e}"
+        raise
+    finally:
+        _close_bracket(entry)
+    for k in GUARDED:
+        if before[k] != entry["after"].get(k):
+            entry["error"] = f"{k} changed during the listing"
+            raise PatchRefused(f"{path}: {k} changed during the listing")
+    return sorted(names)
+
+
+def copy_noatime(src, dst, expected_size=None) -> tuple[str, tuple]:
+    """Copy through an O_NOATIME read into a new file (write_new), re-hashed through the same fd; refuse unless the
+    two agree and the path still names that one file (one link, a regular file). It replaces hard links: a link
+    would share the protected inode (cov2d's terms (b)2). With ``expected_size``, the guarded read's own opening
+    lstat must show that size (read 3, R3-K: the size the free-space need was computed from). Returns the digest
+    and the copy's identity, which publish checks again before and after the copy is published."""
+    def fill(fd):
         def put(b):
             v = memoryview(b)
             while v:
                 v = v[os.write(fd, v):]
         digest = read_noatime(src, sink=put)
-        os.fsync(fd)
-        os.lseek(fd, 0, os.SEEK_SET)
-        again = hashlib.sha256()
+        entry = READS[-1]
+        if expected_size is not None and (entry["path"] != str(src) or entry["before"]["size"] != expected_size):
+            raise PatchRefused(f"{src}: its size changed since it was sized for the free-space check")
+        return digest
+    return write_new(dst, fill)
+
+
+def _ident(st) -> tuple:
+    """A written file's identity: (dev, ino, size, mtime_ns, ctime_ns). The inode alone is not enough (a freed inode
+    number is reused at once on Linux), and ctime catches a rewrite whose mtime was set back (read 3, R3-C). A rename
+    may move ctime, so after a rename only the first four are compared, and the bytes are re-hashed
+    (verify_published)."""
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+def is_my_file(path, ident, renamed=False) -> None:
+    """The path must still be the one regular file this tool wrote: that identity (without ctime once renamed), with
+    one link."""
+    st = os.lstat(path)
+    n = 4 if renamed else 5
+    if _ident(st)[:n] != tuple(ident)[:n] or st.st_nlink != 1 or not stat_mod.S_ISREG(st.st_mode):
+        raise PatchRefused(f"{path} is no longer the one file this copy wrote")
+
+
+def verify_published(path, ident, digest, renamed=True) -> None:
+    """After publication (read 3, R3-C): the path is still that file (checked by lstat before it is opened; without
+    ctime if it was itself renamed), and its bytes, re-read through an O_NOFOLLOW fd whose fstat is the same file and
+    does not change during the read, hash to the receipt's digest."""
+    is_my_file(path, ident, renamed=renamed)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NOATIME", 0))
+    try:
+        st = os.fstat(fd)
+        if _ident(st)[:4] != tuple(ident)[:4] or st.st_nlink != 1:
+            raise PatchRefused(f"{path} is no longer the one file this copy wrote")
+        h = hashlib.sha256()
         while True:
             b = os.read(fd, 1 << 24)
             if not b:
                 break
-            again.update(b)
-        ident = _ident(os.fstat(fd))
-        is_my_file(dst, ident)
-        if again.hexdigest() != digest:
-            raise PatchRefused(f"the copy {dst} does not re-hash to its source {src}")
-        done = True
+            h.update(b)
+        if _ident(os.fstat(fd)) != _ident(st):
+            raise PatchRefused(f"{path} changed while it was verified")
     finally:
-        try:
-            os.close(fd)
-        finally:
-            if not done:
-                try:
-                    st = os.lstat(dst)
-                    if base is None or (st.st_dev, st.st_ino) == base:
-                        os.unlink(dst)
-                except OSError:
-                    pass
-    return digest, ident
-
-
-def _ident(st) -> tuple:
-    """A written file's identity: (dev, ino, size, mtime_ns). The inode alone is not enough: a freed inode number is
-    reused at once on Linux. A rename does not change mtime; ctime is left out because a rename may change it."""
-    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
-
-
-def is_my_file(path, ident) -> None:
-    """The path must still be the one regular file this tool wrote: that identity, with one link."""
-    st = os.lstat(path)
-    if _ident(st) != tuple(ident) or st.st_nlink != 1 or not stat_mod.S_ISREG(st.st_mode):
-        raise PatchRefused(f"{path} is no longer the one file this copy wrote")
-
-
-def own_ident(path) -> tuple:
-    st = os.lstat(path)
-    if st.st_nlink != 1 or not stat_mod.S_ISREG(st.st_mode):
-        raise PatchRefused(f"{path}: an output this tool just wrote must be a regular file with one link")
-    return _ident(st)
+        os.close(fd)
+    if h.hexdigest() != digest:
+        raise PatchRefused(f"{path}: the published bytes are not the receipt's")
 
 
 def same(name, got, ref) -> None:
@@ -324,51 +416,97 @@ def _forms(p) -> set[str]:
 
 
 def _is_file(q) -> bool:
-    """A listed path that lstats as a regular file (lstat changes no atime). A directory or an absent path is not."""
+    """A listed form that lstats as a regular file, or as a symlink (a listed link fails closed as a file; its
+    resolved form is classified by its own lstat, i.e. the target's), changes no atime. A directory or an absent
+    path is not a file."""
     try:
-        return stat_mod.S_ISREG(os.lstat(q).st_mode)
+        m = os.lstat(q).st_mode
     except OSError:
         return False
+    return stat_mod.S_ISREG(m) or stat_mod.S_ISLNK(m)
+
+
+def _under(a, q) -> bool:
+    """``a`` is ``q`` or lies under it ("/" holds every absolute path)."""
+    return a == q or a.startswith(q if q.endswith("/") else q + "/")
+
+
+def _no_dots(p) -> None:
+    if any(c in (".", "..") for c in str(p).split("/")):
+        raise PatchRefused(f"{p}: an output path may not contain '.' or '..' components")
+
+
+_FENCE = {}   # this invocation's protected list: set by refuse_protected, checked again before each write and ROOT open
+
+
+def _rules(protected) -> tuple[list, set]:
+    """Each listed path's forms, each classified by its own lstat (read 3, R3-E), and the inodes of the regular
+    files the list names: by lstat and by stat (a listed symlink's target is held too; stat changes no atime)."""
+    rules, held = [], set()
+    for q in protected:
+        for qf in _forms(q):
+            rules.append((qf, _is_file(qf)))
+        for get in (os.lstat, os.stat):
+            try:
+                st = get(q)
+            except OSError:
+                continue
+            if stat_mod.S_ISREG(st.st_mode):
+                held.add((st.st_dev, st.st_ino))
+    return rules, held
+
+
+def _fence_input(p, inode, rules, held) -> None:
+    for ap in _forms(p):
+        for q, _ in rules:
+            if _under(ap, q):
+                raise PatchRefused(f"{p}: a ROOT-opened input at or under the protected path {q}")
+    if inode is not None and tuple(inode) in held:
+        raise PatchRefused(f"{p}: a ROOT-opened input that is the same file as a protected path")
 
 
 def refuse_protected(protected, outputs=(), inputs=()) -> None:
     """cov2d's term 4 for outputs: none equal to, under or above a listed path, none under the directory that holds a
     listed file (at any depth), and none with a '.' or '..' component (mkdir could create through it). For
     ROOT-opened inputs (no O_NOATIME is possible there): none equal to or under a listed path, and none the same inode
-    as a listed file. Each side is compared both as given and resolved."""
-    rules = []
-    for q in protected:
-        f = _is_file(q)
-        for qf in _forms(q):
-            rules.append((qf, f))
+    as a listed file. Each side is compared both as given and resolved. The list is kept for this invocation, so the
+    fence is checked again immediately before each write and in open_source (read 3, R3-A, R3-B)."""
+    _FENCE["protected"] = list(protected)
+    rules, held = _rules(protected)
+    _FENCE["held"] = _FENCE.get("held", set()) | held     # kept: a listed file mv'd away later is still held
     for p in outputs:
-        if any(c in (".", "..") for c in str(p).split("/")):
-            raise PatchRefused(f"{p}: an output path may not contain '.' or '..' components")
+        _no_dots(p)
         for ap in _forms(p):
             for q, is_file in rules:
-                if ap == q or ap.startswith(q + "/") or q.startswith(ap + "/"):
+                if _under(ap, q) or _under(q, ap):
                     raise PatchRefused(f"{p}: an output at, under or above the protected path {q}")
-                if is_file and ap.startswith(os.path.dirname(q) + "/"):
+                if is_file and _under(ap, os.path.dirname(q)):
                     raise PatchRefused(f"{p}: an output in the directory that holds the protected file {q}")
-    held = set()
-    for q in protected:
-        try:
-            st = os.lstat(q)
-            if stat_mod.S_ISREG(st.st_mode):
-                held.add((st.st_dev, st.st_ino))
-        except OSError:
-            pass
     for p in inputs:
-        for ap in _forms(p):
-            for q, _ in rules:
-                if ap == q or ap.startswith(q + "/"):
-                    raise PatchRefused(f"{p}: a ROOT-opened input at or under the protected path {q}")
         try:
             st = os.lstat(p)
+            inode = (st.st_dev, st.st_ino)
         except OSError:
-            continue
-        if (st.st_dev, st.st_ino) in held:
-            raise PatchRefused(f"{p}: a ROOT-opened input that is the same file as a protected path")
+            inode = None
+        _fence_input(p, inode, rules, held)
+
+
+def _fenced() -> list:
+    if "protected" not in _FENCE:
+        raise PatchRefused("no protected list is loaded: nothing is written or ROOT-opened without cov2d's paths")
+    return _FENCE["protected"]
+
+
+def fence_outputs(*paths) -> None:
+    """The output fence again, immediately before a create, a mkdir or the renames (read 3, R3-B)."""
+    refuse_protected(_fenced(), outputs=paths)
+
+
+def fence_input(p, inode) -> None:
+    """The ROOT input fence again, at open_source's own lstat (read 3, R3-A): the list's paths and inodes now, and
+    every inode the list named when it was first checked (a listed file mv'd onto the omnifile's path)."""
+    rules, held = _rules(_fenced())
+    _fence_input(p, inode, rules, held | _FENCE.get("held", set()))
 
 
 def partial(p) -> Path:
@@ -405,9 +543,9 @@ def open_source(omnifile):
     ROOT reads through its own fd and cannot open with O_NOATIME, so the omnifile must not be a protected path or
     the same inode as one (refuse_protected checks the inputs). It must be a regular file with one link (a hard
     link elsewhere could be a protected file's), not a symlink, and the closing lstat after the whole ROOT read must
-    agree with this one (mtime, ctime, size, inode, device); the read is recorded in READS. A symlink substituted
-    between this lstat and TFile.Open needs a concurrent writer: it is recorded by the closing lstat (an accepted
-    residual, stated in the binding)."""
+    agree with this one (mtime, ctime, size, inode, device); the read is recorded in READS. The protected-list fence
+    is checked again at this lstat (read 3, R3-A). A symlink substituted between this lstat and TFile.Open needs a
+    concurrent writer: it is recorded by the closing lstat (the director's residual class, stated in the binding)."""
     import ROOT
     before = lstat4(omnifile)
     st = os.lstat(omnifile)
@@ -415,6 +553,9 @@ def open_source(omnifile):
         raise PatchRefused(f"{omnifile}: the omnifile must be a regular file, not a symlink")
     if st.st_nlink != 1:
         raise PatchRefused(f"{omnifile}: the omnifile has {st.st_nlink} links; ROOT may open only a one-link file")
+    if (st.st_dev, st.st_ino) != (before["dev"], before["ino"]):
+        raise PatchRefused(f"{omnifile}: changed between its lstats")
+    fence_input(omnifile, (st.st_dev, st.st_ino))     # at this lstat, not only before the dump read (read 3, R3-A)
     entry = {"path": str(omnifile), "opener": ROOT_OPENER, "before": before}
     READS.append(entry)
     f = None
@@ -432,6 +573,8 @@ def open_source(omnifile):
         try:
             if f:
                 f.Close()
+        except BaseException as ce:      # the first error is the one raised (read 3, R3-H)
+            entry["close_error"] = f"{type(ce).__name__}: {ce}"
         finally:
             _close_bracket(entry)
         raise
@@ -444,6 +587,11 @@ def close_source(f, check=True) -> None:
     _, entry = _OPEN_SOURCES.pop(id(f))
     try:
         f.Close()
+    except BaseException as e:
+        entry.setdefault("error", f"Close() raised {type(e).__name__}: {e}")
+        if check:
+            raise
+        entry["close_error"] = f"{type(e).__name__}: {e}"   # the block's own exception is the one raised
     finally:
         _close_bracket(entry)
     if check:
@@ -567,33 +715,51 @@ def with_margin(n) -> int:
 
 
 def publish(pairs) -> None:
-    """Rename staged outputs to their real paths, receipt first. ``pairs`` is a list of (staged, final, ident).
-    Each staged path must still be the one file (or, for a directory, the directory) the tool wrote, before and after
-    its rename. A failed rename, or a failed check after it, renames everything already published back to its
-    staged name and refuses, so a caller never sees an output without its receipt."""
-    refuse_existing(*[final for _, final, _ in pairs])
-    for staged, _, ident in pairs:
-        _check_ident(staged, ident)
+    """Rename staged outputs to their real paths, receipt first. ``pairs``: (staged, final, ident, want). For a file,
+    ``ident`` is its identity and ``want`` its digest; for a directory, its (dev, ino) and {name: (digest, identity)}
+    of every file in it. Before the renames: the output fence again (read 3, R3-B), no final path exists, and each
+    staged output is still what the tool wrote. After the LAST rename, every output is checked again and re-hashed
+    against its digest (R3-C, R3-D). Any failure renames everything published back to its staged name (never onto a
+    name that is taken) and refuses; a rollback that cannot complete is named in the refusal (R3-G)."""
+    fence_outputs(*[x for staged, final, _, _ in pairs for x in (staged, final)])
+    refuse_existing(*[final for _, final, _, _ in pairs])
+    for staged, _, ident, want in pairs:
+        _check_output(staged, ident, want, after=False)
     done = []
     try:
-        for staged, final, ident in pairs:
+        for staged, final, _, _ in pairs:
             os.rename(staged, final)
             done.append((staged, final))
-            _check_ident(final, ident)
-    except BaseException:
-        for staged, final in reversed(done):
-            try:
-                os.rename(final, staged)
-            except OSError:
-                pass
+        for _, final, ident, want in pairs:
+            _check_output(final, ident, want, after=True)
+    except BaseException as e:
+        left = _roll_back(done)
+        if left:
+            raise PatchRefused(f"{e}; AND the rollback left these at their final paths: {left}") from e
         raise
 
 
-def _check_ident(path, ident) -> None:
-    st = os.lstat(path)
-    if stat_mod.S_ISDIR(st.st_mode):
-        if (st.st_dev, st.st_ino) != tuple(ident):
+def _roll_back(done) -> list:
+    left = []
+    for staged, final in reversed(done):
+        if os.path.lexists(staged):
+            left.append(f"{final} (its staged name is taken)")
+            continue
+        try:
+            os.rename(final, staged)
+        except OSError as e:
+            left.append(f"{final} ({e})")
+    return left
+
+
+def _check_output(path, ident, want, after) -> None:
+    if len(ident) == 2:                                   # a directory this tool built
+        st = os.lstat(path)
+        if not stat_mod.S_ISDIR(st.st_mode) or (st.st_dev, st.st_ino) != tuple(ident):
             raise PatchRefused(f"{path} is no longer the directory this tool built")
+        check_dir_files(path, want, verify=after)
+    elif after:
+        verify_published(path, ident, want)
     else:
         is_my_file(path, ident)
 
@@ -605,22 +771,28 @@ def dir_ident(path) -> tuple:
     return (st.st_dev, st.st_ino)
 
 
-def check_dir_files(work, idents) -> None:
-    """Every file in a built directory is one this tool wrote, and nothing else is there."""
+def check_dir_files(work, members, verify=False) -> None:
+    """Every file in a built directory is one this tool wrote, and nothing else is there: by identity before
+    publication, and after it (``verify``) by identity and a re-hash against its digest."""
     names = sorted(x.name for x in Path(work).iterdir())
-    if names != sorted(idents):
+    if names != sorted(members):
         raise PatchRefused(f"{work}: holds {names}, not the files this tool wrote")
-    for n, ident in idents.items():
-        is_my_file(Path(work) / n, ident)
+    for n, (digest, ident) in members.items():
+        if verify:
+            verify_published(Path(work) / n, ident, digest, renamed=False)   # a file in a renamed directory
+        else:
+            is_my_file(Path(work) / n, ident)
 
 
-def write_receipt(out_json, body) -> None:
+def write_receipt(out_json, body) -> tuple[str, tuple]:
+    """The receipt, through write_new (never through a link; read 3, R3-F). Returns its (digest, identity)."""
     body = dict(body, schema=SCHEMA, reads=READS, protected_list=dict(PROTECTED_LIST),
                 atime_changed=[r["path"] for r in READS if r.get("atime_changed")], code_sha256={
         "eavail139_patch.py": sha256_own(Path(__file__).resolve()),
         "eavail_pion_mass.py": sha256_own(Path(epm.__file__).resolve()),
         "unfold_nd_omnifold_unbinned.py": sha256_own(_ND / "unfold_nd_omnifold_unbinned.py")})
-    Path(out_json).write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
+    data = (json.dumps(body, indent=1, sort_keys=True) + "\n").encode()
+    return write_new(out_json, _writer(lambda fh: fh.write(data)))
 
 
 # ------------------------------------------------------------------------------------------------------ npz
@@ -692,21 +864,20 @@ def patch_npz(a) -> dict:
     arrays = {k: z[k] for k in z.files}
     arrays.update(MCgen=MCgen_v2, denom_nd=denom_v2, **{epm.DUMP_KEY: np.float64(V2)},
                   eavail139_source_sha256=np.array(src_sha))
+    fence_outputs(out, out_json, partial(out), partial(out_json))   # again, just before the writes (R3-B)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(partial(out), "xb") as fh:                 # a file object: np.savez adds no ".npz" to the name
-        np.savez_compressed(fh, **arrays)
-    out_ident = own_ident(partial(out))
+    out_sha, out_ident = write_new(partial(out), _writer(lambda fh: np.savez_compressed(fh, **arrays)))
     body = {"mode": "npz", "rows": a.rows, "full_phase_space": bool(a.full_phase_space),
             "source": str(a.dump), "source_sha256": src_sha, "omnifile": str(used), "attempts": attempts,
-            "omnifile_bytes": source_bytes(used), "out": str(out), "out_sha256": sha256_own(partial(out)),
+            "omnifile_bytes": source_bytes(used), "out": str(out), "out_sha256": out_sha,
             "c_null": ["MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd"],
             "changed": ["MCgen[:, eavail]", "denom_nd"], "rows_signal": int(MCgen.shape[0]),
             "rows_truth_denom": int(td["pt"].size), "sentinel_signal": n_sent_sig, "sentinel_truth_denom": n_sent_td,
             "charged_pions_signal": int(np.sum(sig["npip"])),
             "npip_as_read": {"signal": npip_record(sig["npip"]), "truth_denom": npip_record(td["npip"])},
             "seconds": round(time.time() - t0, 1)}
-    write_receipt(partial(out_json), body)
-    publish([(partial(out_json), out_json, own_ident(partial(out_json))), (partial(out), out, out_ident)])
+    rec_sha, rec_ident = write_receipt(partial(out_json), body)
+    publish([(partial(out_json), out_json, rec_ident, rec_sha), (partial(out), out, out_ident, out_sha)])
     return body
 
 
@@ -770,34 +941,32 @@ def patch_detector(a) -> dict:
     need = with_margin(sum(listed[n] for n in rec["files_sha256"] if n not in new)
                        + sum(v.nbytes for v in new.values()))
     require_free(out.parent, need, a.require_free_bytes)
+    fence_outputs(out, work)                                     # again, just before the mkdir (R3-B)
     work.mkdir(parents=True)
     work_ident = dir_ident(work)
-    written, idents = {}, {}
+    written, members = {}, {}
     for name in sorted(rec["files_sha256"]):
         if name in new:
-            np.save(work / name, new[name])
-            written[name] = sha256_own(work / name)
-            idents[name] = own_ident(work / name)
+            arr = new[name]
+            members[name] = write_new(work / name, _writer(lambda fh, arr=arr: np.save(fh, arr)))
         else:   # cov2d's terms (b)2: a copy through O_NOATIME, re-hashed; never a hard link to the protected inode
-            if os.lstat(src / name).st_size != listed[name]:
-                raise PatchRefused(f"{src / name}: its size changed since it was sized for the free-space check")
-            written[name], idents[name] = copy_noatime(src / name, work / name)
-            if written[name] != rec["files_sha256"][name]:
+            members[name] = copy_noatime(src / name, work / name, expected_size=listed[name])
+            if members[name][0] != rec["files_sha256"][name]:
                 raise PatchRefused(f"the copy of {name} is not its receipt's digest")
+        written[name] = members[name][0]
+    copied = sorted(set(written) - set(new))
     receipt = dict(rec, npz=str(a.npz_v2), npz_sha256=npz_v2_sha, files_sha256=written,
                    eavail139={"source_dir": str(src), "source_receipt_sha256": rec_sha,
-                              "changed": sorted(new), "copied": sorted(set(written) - set(new)), "copied_bytes": need,
+                              "changed": sorted(new), "copied": copied, "free_bytes_needed": need,
+                              "copied_bytes": sum(listed[n] for n in copied),
                               epm.DUMP_KEY: V2, "sentinel_truth_denom": n_sent,
                               "npip_as_read": {"truth_denom": npip_record(td["npip"])},
                               "seconds": round(time.time() - t0, 1)})
-    with open(work / "detector-dump.json", "x") as fh:
-        fh.write(json.dumps(receipt, indent=1) + "\n")
-    idents["detector-dump.json"] = own_ident(work / "detector-dump.json")
-    write_receipt(work / "detector-dump.json.eavail139.json", {"mode": "detector", **receipt["eavail139"]})
-    idents["detector-dump.json.eavail139.json"] = own_ident(work / "detector-dump.json.eavail139.json")
-    check_dir_files(work, idents)
-    publish([(work, out, work_ident)])
-    check_dir_files(out, idents)
+    data = (json.dumps(receipt, indent=1) + "\n").encode()
+    members["detector-dump.json"] = write_new(work / "detector-dump.json", _writer(lambda fh: fh.write(data)))
+    members["detector-dump.json.eavail139.json"] = write_receipt(work / "detector-dump.json.eavail139.json",
+                                                                 {"mode": "detector", **receipt["eavail139"]})
+    publish([(work, out, work_ident, members)])
     return receipt["eavail139"]
 
 
@@ -874,7 +1043,7 @@ def patch_bank(a) -> dict:
     cv_path = src / "cv.npz"
     cv, cv_sha = load_npz(cv_path)
     require_v1_dump(cv, cv_path)
-    entries = sorted(src.iterdir())                  # one listing, for validation, sizing and copying
+    entries = [src / n for n in list_noatime(src)]    # one listing, for validation, sizing and copying (R3-L)
     for p in entries:
         if p.name.endswith((".eavail139.json", ".eavail139-partial")):
             raise PatchRefused(f"{p}: a source name this tool writes itself")
@@ -905,30 +1074,27 @@ def patch_bank(a) -> dict:
                        + sum(v.nbytes for v in arrays.values()))
     require_free(out.parent, need, a.require_free_bytes)
     work = partial(out)
+    fence_outputs(out, work)                                     # again, just before the mkdir (R3-B)
     work.mkdir(parents=True)
     work_ident = dir_ident(work)
-    np.savez(work / "cv.npz", **arrays)
-    idents = {"cv.npz": own_ident(work / "cv.npz")}
+    members = {"cv.npz": write_new(work / "cv.npz", _writer(lambda fh: np.savez(fh, **arrays)))}
     for p in entries:
         if p.name == "cv.npz":
             continue
-        if os.lstat(p).st_size != listed[p.name]:
-            raise PatchRefused(f"{p}: its size changed since it was sized for the free-space check")
-        _, idents[p.name] = copy_noatime(p, work / p.name)   # cov2d's terms (b)2: a copy, re-hashed; never a link
+        # cov2d's terms (b)2: a copy, re-hashed; never a link
+        members[p.name] = copy_noatime(p, work / p.name, expected_size=listed[p.name])
         copied.append(p.name)
     body = {"mode": "bank", "source_dir": str(src), "source_cv_sha256": cv_sha, "omnifile": str(a.omnifile),
-            "out_dir": str(out), "cv_sha256": sha256_own(work / "cv.npz"), "copied": len(copied), "copied_bytes": need,
+            "out_dir": str(out), "cv_sha256": members["cv.npz"][0], "copied": len(copied),
+            "free_bytes_needed": need, "copied_bytes": sum(listed[n] for n in copied),
             "c_null": ["MCgen", "MCreco", "pass_reco", "pass_truth", "td_pt", "td_pz", "td_ea", "td_q3", "td_w"],
             "changed": ["cv.npz MCgen[:, 2]", "cv.npz td_ea"], "rows_signal": int(MCgen.shape[0]),
             "rows_truth_denom": int(r["d_ea64"].size), "sentinel_signal": n_sent_sig,
             "sentinel_truth_denom": n_sent_td,
             "npip_as_read": {"signal": npip_record(r["k_npip"]), "truth_denom": npip_record(r["d_npip"])},
             "seconds": round(time.time() - t0, 1)}
-    write_receipt(work / "cv.npz.eavail139.json", body)
-    idents["cv.npz.eavail139.json"] = own_ident(work / "cv.npz.eavail139.json")
-    check_dir_files(work, idents)
-    publish([(work, out, work_ident)])
-    check_dir_files(out, idents)
+    members["cv.npz.eavail139.json"] = write_receipt(work / "cv.npz.eavail139.json", body)
+    publish([(work, out, work_ident, members)])
     return body
 
 
@@ -979,14 +1145,15 @@ def copy_one(a) -> dict:
     refuse_protected(load_protected(a.protected_list), outputs=(dst, rec, partial(dst), partial(rec)))
     if not (len(a.sha256) == 64 and all(c in "0123456789abcdef" for c in a.sha256)):
         raise PatchRefused(f"--sha256 {a.sha256!r} is not 64 lowercase hex")
+    fence_outputs(dst, rec, partial(dst), partial(rec))          # again, just before the writes (R3-B)
     dst.parent.mkdir(parents=True, exist_ok=True)
     digest, ident = copy_noatime(a.src, partial(dst))
     if digest != a.sha256:
-        os.unlink(partial(dst))
+        _unlink_mine(partial(dst), ident)
         raise PatchRefused(f"{a.src} is {digest}, not the recorded {a.sha256}")
     body = {"mode": "copy", "src": str(a.src), "dst": str(dst), "sha256": digest}
-    write_receipt(partial(rec), body)
-    publish([(partial(rec), rec, own_ident(partial(rec))), (partial(dst), dst, ident)])   # the receipt first
+    rec_sha, rec_ident = write_receipt(partial(rec), body)
+    publish([(partial(rec), rec, rec_ident, rec_sha), (partial(dst), dst, ident, digest)])   # the receipt first
     return body
 
 
@@ -1007,7 +1174,7 @@ def main(argv=None) -> int:
     n.add_argument("--omnifile", type=Path, nargs="+", required=True, help="candidate sources, tried in order")
     n.add_argument("--rows", choices=("legacy", "current"), required=True)
     n.add_argument("--full-phase-space", action="store_true")
-    n.add_argument("--out", type=Path, required=True)
+    n.add_argument("--out", required=True)
     n.add_argument("--protected-list", type=Path, required=True, help="cov2d's protected paths, one per line")
     d = sub.add_parser("detector")
     d.add_argument("--detector-dir", type=Path, required=True)
@@ -1015,18 +1182,18 @@ def main(argv=None) -> int:
     d.add_argument("--omnifile-moved", action="store_true")
     d.add_argument("--npz-v1", type=Path, required=True)
     d.add_argument("--npz-v2", type=Path, required=True)
-    d.add_argument("--out-dir", type=Path, required=True)
+    d.add_argument("--out-dir", required=True)
     d.add_argument("--require-free-bytes", type=int, required=True)
     d.add_argument("--protected-list", type=Path, required=True)
     b = sub.add_parser("bank")
     b.add_argument("--bankdir", type=Path, required=True)
     b.add_argument("--omnifile", type=Path, required=True)
-    b.add_argument("--out-dir", type=Path, required=True)
+    b.add_argument("--out-dir", required=True)
     b.add_argument("--require-free-bytes", type=int, required=True)
     b.add_argument("--protected-list", type=Path, required=True)
     k = sub.add_parser("copy", help="one protected file, copied under cov2d's terms (bkg_dump.npz)")
     k.add_argument("--src", type=Path, required=True)
-    k.add_argument("--dst", type=Path, required=True)
+    k.add_argument("--dst", required=True)
     k.add_argument("--sha256", required=True, help="the source's recorded sha256 (from a committed record)")
     k.add_argument("--protected-list", type=Path, required=True)
     z = sub.add_parser("size")
@@ -1037,7 +1204,11 @@ def main(argv=None) -> int:
     c.add_argument("dumps", type=Path, nargs="+")
     a = ap.parse_args(argv)
     READS.clear()                                   # one invocation's reads per receipt
+    _FENCE.clear()
     try:
+        for k in ("out", "out_dir", "dst"):         # the raw text: Path() would drop a "." (read 3, R3-J)
+            if getattr(a, k, None) is not None:
+                _no_dots(getattr(a, k))
         body = {"npz": patch_npz, "detector": patch_detector, "bank": patch_bank, "size": size,
                 "check": check, "copy": copy_one}[a.mode](a)
     except (PatchRefused, epm.EavailMassError) as e:
@@ -1049,6 +1220,9 @@ def main(argv=None) -> int:
               f"*.eavail139-partial name): {e}", file=sys.stderr)
         report_atime()
         return 3
+    except BaseException:
+        report_atime()                              # every exit reports the atime rows (read 3, R3-H)
+        raise
     body = dict(body, atime_changed=[r["path"] for r in READS if r.get("atime_changed")])   # every mode reports it
     print(json.dumps(body, sort_keys=True))
     return 0
