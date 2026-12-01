@@ -53,7 +53,9 @@ LIMIT_S=86400
 RB=(/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c)   # no login PATH or function survives
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-refuse() { echo "REFUSED: $2"; exit "$1"; }
+LOCKED=; SBATCHED=
+# a refusal before sbatch releases the submit lock; after sbatch was attempted the lock stays (the job may exist)
+refuse() { echo "REFUSED: $2"; [ -n "$LOCKED" ] && [ -z "$SBATCHED" ] && rmdir "$LOCK"; exit "$1"; }
 pin() { local s; s=$(shasum -a 256 "$1") && [ "${s%% *}" = "$2" ] || refuse 3 "$(basename "$1") is not $2 (${s%% *})"; }
 
 # --- local gates
@@ -108,6 +110,10 @@ case "$MODE" in
 submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
+  # one submit at a time, from the fence's squeue snapshot to the logged job id: an atomic mkdir beside the log
+  LOCK=$(dirname "$LOG")/ibucovf-remove-submit.lock
+  mkdir "$LOCK" 2>/dev/null || refuse 3 "another removal submit holds $LOCK (if none is running, check squeue and sacct, then rmdir it)"
+  LOCKED=1
   "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State,ElapsedRaw,AllocTRES\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue.txt" \
@@ -174,6 +180,7 @@ print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list (a configured path ou
   want=$(printf '%s  %s\n%s  %s\n%s  %s\n%s  %s\n%s  %s' "$JOB_SHA" ibucovf_remove_job.py "$CONFIG_SHA" \
       removal-config.json "$LIST_SHA" removal-list.tsv "$SUMMARY_SHA" summary.json "$SB_SHA" "$NAME.sbatch")
   [ "$(cat "$OUT/remote-sha.txt")" = "$want" ] || refuse 7 "the remote files are not at their digests"
+  SBATCHED=1
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $NS/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed or its reply was lost; see submit.err. The job may exist: check squeue and sacct, and do not resubmit"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw'. The job may exist: check squeue and sacct, log its id before any connect, and do not resubmit"
@@ -181,6 +188,7 @@ print(" ".join(ps))' "$CONFIG") || refuse 3 "the path list (a configured path ou
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
   echo "$jid" > "$OUT/jobid.txt"
+  rmdir "$LOCK" || refuse 7 "job $jid is submitted and logged, but the submit lock $LOCK could not be removed"
   ;;
 fetch)
   PRIOR=()

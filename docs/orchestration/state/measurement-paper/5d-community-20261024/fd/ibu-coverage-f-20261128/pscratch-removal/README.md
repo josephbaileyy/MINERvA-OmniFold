@@ -62,7 +62,9 @@ Two more:
   NOTREACHED, and nothing more is touched.
 - **An error mid-walk.** An I/O error such as ESTALE also STOPs the item, with the reason "error: <type> <strerror>",
   and the job goes on to the next item. If the log itself cannot be written, the job stops. Either way
-  `summary.json` and `SHA256SUMS` are still written. Each log line is written whole, with no short writes.
+  `summary.json` and `SHA256SUMS` are still written. A short write is retried until the line is whole. If a write
+  fails after part of a line is out, the log is torn: nothing more is written to it (no NOTREACHED, no STOP), the job
+  stops, and the checker rejects the run (exit 7) because of the torn last line.
 - **The item's root** is removed from its parent's descriptor, only if it is empty and is the directory that was
   walked (the same device and inode).
 - **The log.** `out/removal.log`, created O_EXCL and fsync'd every 1000 lines, has one line per decision: UNLINK,
@@ -98,6 +100,12 @@ Two more:
 
 Over the runs, a key is gone when one run removed it (UNLINK or RMDIR, at most once) or found it ABSENT. Once removed,
 it may only be ABSENT later. The root is gone on a ROOT line saying RMDIR or ABSENT; a STOP line never counts.
+
+One submit at a time: the submit takes an atomic local lock, `ibucovf-remove-submit.lock`, a directory beside
+`IBUCOVF_LOG`. It holds the lock from the fence's squeue snapshot to the logged job id, and refuses while any
+`ibucovf_remove` job is queued or running. A refusal before `sbatch` releases the lock. After `sbatch` was attempted,
+the lock stays, because the job may exist. A held lock refuses every later submit until someone checks squeue and
+sacct and removes it by hand.
 
 The driver refuses a configured path, or an `IBUCOVF_REMOVE_PRIOR` path, outside `[A-Za-z0-9._/-]`, since the remote
 loop splits on spaces. A lost `sbatch --parsable` reply refuses with the instruction to check squeue and sacct and
@@ -137,7 +145,7 @@ request says so, so that cov2d can plan around it. The fetch comes only after co
   have its new file removed. Nothing writes these trees: both the scratch copies and the CFS copies are closed
   preservations.
 - If a log write fails before any byte of a file's UNLINK line is written, that key is logged NOTREACHED although it
-  is gone. The checker accepts that line (the run is not COMPLETE, exit 8), and a re-run logs the key ABSENT. A key
+  is gone. (A write that fails after some bytes tears the log instead; see above.) The checker accepts that line (the run is not COMPLETE, exit 8), and a re-run logs the key ABSENT. A key
   whose line was fully written is never logged a second time: it counts as logged before the periodic fsync.
 - CFS symlinks are read with `readlink` on the name. Linux's O_PATH ignores O_NOATIME, so these 106 link inodes are the
   one CFS operation that may update an atime (relatime permitting). No cov2d atime list names them. The manifest job

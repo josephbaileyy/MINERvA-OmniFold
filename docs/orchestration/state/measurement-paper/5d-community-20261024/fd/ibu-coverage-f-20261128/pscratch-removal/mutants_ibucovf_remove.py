@@ -80,6 +80,8 @@ MUTANTS = [
     ("j-link-relstat-off", J, "if st2 is None or not stat.S_ISLNK(st2.st_mode) or ident(st2) != ident(st):", "if False:"),
     ("j-nocfs-absent-off", J, '                if w == "ABSENT":\n                    self.absent_below(c)', '                if False:\n                    self.absent_below(c)'),
     ("j-close-exit-0", J, "return 0 if closed and all(", "return 0 if all("),
+    ("j-stop-fsync-unguarded", J, "            try:\n                self.log.tick()\n            except OSError:                       # the key has its one line; keep logging the rest\n                pass\n",
+     "            self.log.tick()\n"),
     ("j-torn-unmarked", J, "            if wrote:\n                self.torn = True\n", "            pass\n"),
     ("j-absent-loop-unguarded", J, 'except Exception as e:\n                if self.log.torn:\n                    raise\n                return self.not_reached("error: %s %s"',
      'except ZeroDivisionError as e:\n                if self.log.torn:\n                    raise\n                return self.not_reached("error: %s %s"'),
@@ -132,6 +134,10 @@ MUTANTS = [
     ("t-jobrc-08", T, '[ "\\$rc" = 0 ] || [ "\\$rc" = 8 ]', '[ "\\$rc" = 0 ]'),
     ("t-jobrc-check-off", T, '[ "$jrc" = 1 ] || refuse 7 "the job\'s stdout has no single JOB-RC 0 or 8 line"', ":"),
     ("t-one-removal-off", T, '[ "$live" = 0 ] || refuse 5', ': || refuse 5'),
+    ("t-lock-off", T, 'mkdir "$LOCK" 2>/dev/null || refuse 3', ': || refuse 3'),
+    ("t-lock-never-released", T, '  rmdir "$LOCK" || refuse 7 "job $jid is submitted and logged', '  : || refuse 7 "job $jid is submitted and logged'),
+    ("t-lock-released-after-sbatch", T, '[ -n "$LOCKED" ] && [ -z "$SBATCHED" ] && rmdir "$LOCK"', '[ -n "$LOCKED" ] && rmdir "$LOCK"'),
+    ("t-lock-kept-on-refusal", T, '[ -n "$LOCKED" ] && [ -z "$SBATCHED" ] && rmdir "$LOCK"', ':'),
     ("t-check-only-off", T, '[ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }', ":"),
 ]
 

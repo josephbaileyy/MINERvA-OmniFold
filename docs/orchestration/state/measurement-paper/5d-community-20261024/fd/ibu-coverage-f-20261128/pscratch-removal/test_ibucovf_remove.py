@@ -543,6 +543,23 @@ class Job(Base):
         self.assertIn("pet-a=STOPPED pet-b=COMPLETE", so)
         self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
 
+    def test_an_fsync_error_inside_the_stop_still_logs_every_key(self):
+        src, cfs, cfg, lst, summ = self.prepare({"pet-a": many(1100), "pet-b": {"only.dat": b"b"}})
+        shutil.move(str(src), str(self.root / "scratch-moved"))        # the parent is gone: all NOTREACHED
+        real = os.fsync
+        calls = []
+
+        def flaky(fd):
+            calls.append(1)
+            if len(calls) == 1:                              # the fsync after NOTREACHED line 1000
+                raise OSError(5, "Input/output error")
+            return real(fd)
+        with mock.patch.object(job.os, "fsync", flaky):
+            rc, out, so = self.remove(cfg, lst, summ)
+        self.assertIn("pet-a=STOPPED pet-b=STOPPED", so)
+        self.assertEqual(len(calls) >= 1, True)
+        self.assertEqual(chk.main([str(cfg), str(lst), str(out)]), 8)
+
     def test_a_failed_root_line_stops_the_item_with_every_key_logged(self):
         src, cfs, cfg, lst, summ = self.prepare(ITEMS)
         real = os.write
@@ -590,7 +607,7 @@ class Job(Base):
         with mock.patch.object(job.os, "open", spy):
             rc, out, so = self.remove(cfg, lst, summ)
         self.assertEqual(rc, 8, so)
-        self.assertIn("ERROR: the summary or SHA256SUMS could not be written", so)
+        self.assertIn("ERROR: the summary, SHA256SUMS or OUT could not be written or closed", so)
         self.assertTrue((out / "removal.log").read_bytes().endswith(b"\n"))
 
     def test_open_anchored_never_follows_a_symlinked_ancestor(self):
@@ -1216,6 +1233,30 @@ class Driver(unittest.TestCase):
         self.assertEqual(rc, 5, out)
         self.assertIn("already queued or running", out)
         self.assertTrue((self.fake / "pscratch" / "pet-x").exists())
+
+    def test_a_held_submit_lock_refuses_before_any_connect(self):
+        (self.root / "ibucovf-remove-submit.lock").mkdir()
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("holds", out)
+        self.assertFalse((self.fake / "ssh.log").exists())
+        self.assertTrue((self.root / "ibucovf-remove-submit.lock").is_dir())     # not ours to remove
+
+    def test_the_submit_lock_is_released_after_a_logged_submit(self):
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M)
+        self.assertEqual(rc, 0, out)
+        self.assertFalse((self.root / "ibucovf-remove-submit.lock").exists())
+
+    def test_a_refusal_before_sbatch_releases_the_lock(self):
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M, env_extra={"FAKE_TESTONLY_FAIL": "1"})
+        self.assertEqual(rc, 6, out)
+        self.assertFalse((self.root / "ibucovf-remove-submit.lock").exists())
+
+    def test_a_refusal_after_sbatch_keeps_the_lock(self):
+        rc, out = self.run_d("submit", str(self.root / "s"), self.M, env_extra={"FAKE_SBATCH_OUT": "garbled"})
+        self.assertEqual(rc, 6, out)
+        self.assertIn("do not resubmit", out)
+        self.assertTrue((self.root / "ibucovf-remove-submit.lock").is_dir())
 
     def test_check_only_makes_no_connect(self):
         rc, out = self.run_d("submit", str(self.root / "s"), self.M, "--check-only")

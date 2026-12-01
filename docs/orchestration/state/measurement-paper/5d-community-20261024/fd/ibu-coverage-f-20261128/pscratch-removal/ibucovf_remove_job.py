@@ -359,7 +359,10 @@ class Item:
             self.log.line("NOTREACHED", self.name, self.ent[rel][0], rel, "")
             self.c["NOTREACHED"] += 1
             self.done.add(rel)
-            self.log.tick()
+            try:
+                self.log.tick()
+            except OSError:                       # the key has its one line; keep logging the rest
+                pass
         self.log.line("STOP", self.name, "-", ".", why)
         return "STOPPED"
 
@@ -647,11 +650,11 @@ def main(argv):
         fd = os.open("SHA256SUMS", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444, dir_fd=out_fd)
         with os.fdopen(fd, "w") as f:
             f.write("".join(rows))
+        os.close(out_fd)
     except OSError as e:                          # the log is closed and fetchable: exit 8, never 1
-        print("ERROR: the summary or SHA256SUMS could not be written: %s" % (e.strerror or type(e).__name__),
-              flush=True)
+        print("ERROR: the summary, SHA256SUMS or OUT could not be written or closed: %s"
+              % (e.strerror or type(e).__name__), flush=True)
         closed = False
-    os.close(out_fd)
     print("RESULT %s" % " ".join("%s=%s" % (r["item"], r["result"]) for r in results))
     return 0 if closed and all(r["result"] == "COMPLETE" for r in results) else 8
 
