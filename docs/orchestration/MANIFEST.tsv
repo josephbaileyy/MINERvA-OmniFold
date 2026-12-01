@@ -24225,6 +24225,10 @@ docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/launch-
 docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/launch-stdout.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/session-err.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/post-fetch-20261201/post/session-out.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/preflight-20261201/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/preflight-20261201/preflight-output.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/preflight-20261201/preflight-rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/preflight-20261201/preflight-stderr.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-code/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-code/harness_launch.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/repilot-code/harness_remote.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes

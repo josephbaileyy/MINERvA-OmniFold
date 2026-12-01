@@ -1,0 +1,7 @@
+PASS C-PINS/C-IN check_bytes (tree, own, rows, driver edges)
+PASS C-CELLS committed cells.root
+PASS C-D4 committed central marker
+PASS C-D4 staging manifest (d4_manifest)
+PASS C-IN publication 000
+PASS C-IN E_R 001
+PASS C-D4 products bound to markers and the readout
