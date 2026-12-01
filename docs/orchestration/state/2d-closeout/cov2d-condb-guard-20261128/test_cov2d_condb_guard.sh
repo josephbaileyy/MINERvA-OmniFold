@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stub test for cov2d_condb_guard.sh rev 4: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
+# Stub test for cov2d_condb_guard.sh rev 5: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
 # run. Every case checks the exit code AND the verdict line (exit 0 <=> last line "GUARD CLEAR"; exit 3 <=>
 # "GUARD REFUSED" printed and no "GUARD CLEAR"). Usage: bash test_cov2d_condb_guard.sh   (exit 0 iff every check passes)
 # GUARD may name another file (the mutation driver points it at a mutant).
@@ -63,7 +63,8 @@ has_() {
 # Each family the director named, by job names its lanes' scripts on main submit with (center2d has none on main;
 # center2d_v2 stands in): RUNNING and PENDING refuse, COMPLETED clears.
 for name in rdx_s1_1A geanttw_p2_c2pre geanttw_p3_slim oofvc_units oofvc_dump ptmc_reps ptmc_pilot precharge_c \
-            ibuchi_t1 ibuchi_rb ibuchi_evl ibuchi_ana covfix_ center2d_v2 ibucovf_pilot ibucovf_G18_1 ibucovf_G18_2; do
+            ibuchi_t1 ibuchi_rb ibuchi_evl ibuchi_ana covfix_ center2d_v2 ibucovf_pilot ibucovf_G18_1 ibucovf_G18_2 \
+            c2dnoise_b1 c2dnoise_repro eav139_patch; do
   SACCT_OUT="1|$name|RUNNING\n"   case_ "running_$name"   3
   SACCT_OUT="1|$name|PENDING\n"   case_ "pending_$name"   3
   SACCT_OUT="1|$name|COMPLETED\n" case_ "completed_$name" 0
@@ -75,6 +76,9 @@ SACCT_OUT='1|PtMc|PENDING\n'                                        case_ varian
 SACCT_OUT='1|precharge|RUNNING\n'                                   case_ variant_no_suffix    3
 SACCT_OUT='1|Center2D_x|RUNNING\n'                                  case_ variant_center2d     3
 SACCT_OUT='1|IbuCovF_x|PENDING\n'                                   case_ variant_ibucovf      3
+SACCT_OUT='1|C2DNoise_x|RUNNING\n'                                  case_ variant_c2dnoise     3
+SACCT_OUT='1|EAV139|PENDING\n'                                      case_ variant_eav139       3
+SACCT_OUT='1|x_c2dnoise|RUNNING\n2|my_eav139_a|PENDING\n3|eav13_a|RUNNING\n' case_ new_families_not_inside 0
 # Names that only contain a family later in the name, and other lanes' families, do not match.
 SACCT_OUT='1|xgeanttw_a|RUNNING\n2|my_ptmc|PENDING\n3|t3p_floor|RUNNING\n4|cov2d_a|RUNNING\n5|t2a_b|PENDING\n' case_ other_names_running 0
 SACCT_OUT=''                                                        case_ empty                0
@@ -195,10 +199,10 @@ for bad in abc 62306686 '62306686:' ':ibucovf_manifest' 'x1:ptmc_reps' '1x:ptmc_
   G=$B SACCT_OUT='' case_ "pins_malformed_'$bad'" 3
   if [ -s "$T_LOG" ]; then echo "FAIL pins '$bad': sacct ran"; fail=1; else echo "ok   pins '$bad': sacct not run"; fi
 done
-# The family list itself: exactly the nine prefixes, on one FAMILIES line.
+# The family list itself: exactly the eleven prefixes, on one FAMILIES line.
 fl=$(/usr/bin/grep -c '^FAMILIES=' "$F")
 fv=$(sed -n "s/^FAMILIES='\(.*\)'$/\1/p" "$F")
-if [ "$fl" = 1 ] && [ "$fv" = 'rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf' ]; then echo "ok   FAMILIES is the nine prefixes"; else echo "FAIL FAMILIES line count $fl value '$fv'"; fail=1; fi
+if [ "$fl" = 1 ] && [ "$fv" = 'rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139' ]; then echo "ok   FAMILIES is the eleven prefixes"; else echo "FAIL FAMILIES line count $fl value '$fv'"; fail=1; fi
 # sacct's argv: explicit -S at least 48 h back; -X -n -P -u <user> -E now -o JobID,JobName,State; never -s/--state.
 : > "$T_LOG"; SACCT_OUT='' bash "$F" >/dev/null 2>&1
 args=$(cat "$T_LOG")
