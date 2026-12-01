@@ -1,0 +1,2 @@
+[paper TH2D] xaxis='p_{||} (gev/c)' (nbinsX=16)  yaxis='p_{t} (gev/c)' (nbinsY=14)
+{"PTMC-R1": "marginal", "PTMC-B": "differ", "disposition": "formed"}
