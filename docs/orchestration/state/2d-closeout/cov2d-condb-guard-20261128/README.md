@@ -149,6 +149,9 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 
 ## Known gaps
 
+- **O_NOATIME is not proven on every node type and filesystem.** On 2026-12-01 an O_NOATIME read from a login node
+  moved a protected CV file's atime. `INCIDENT-20261201-CV-ATIME.md` attributes it. Until the O_NOATIME probe's table
+  shows a node type and filesystem pair is SAFE, cov2d gives no ack for an O_NOATIME read of a protected path on it.
 - **Held jobs.** sacct's default listing omits a pending job with no EligibleTime (`sbatch --hold`, `scontrol hold`,
   array tasks held by a `%limit`), and it can lag slurmdbd briefly.
   - Running the guard after the snapshot as well as before narrows this window.
