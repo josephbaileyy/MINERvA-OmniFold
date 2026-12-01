@@ -21,5 +21,5 @@ one connect. It runs in cov2d's connection queue on cov2d's ack token, and the o
   - The scan runs `git --no-optional-locks status --porcelain --untracked-files=no` over the 14 A4 pathspecs, with
     `GIT_OPTIONAL_LOCKS=0`.
 - `harness-readonly-loop.sh`: runs the script's own loop under a stand-in root. Its result, 13/13, is in
-  `harness-readonly-loop.out`. `harness-mutants.out` shows that each of the three safeguards is load-bearing:
+  `harness-readonly-loop.txt`. `harness-mutants.txt` shows that each of the three safeguards is load-bearing:
   removing `--untracked-files=no`, removing the no-locks settings, or removing the protected skip each fails its checks.

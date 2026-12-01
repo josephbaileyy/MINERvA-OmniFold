@@ -1,0 +1,11 @@
+== mutant: no untracked
+FAIL shared checkout checked, 0 changes, contains 6 protected (checked	2ae1ad5b9693	1	contains-protected=6)
+FAIL positive control: a tracked A4-path change is counted
+harness: 11 passed, 2 failed
+== mutant: no locks
+FAIL shared checkout's .git/index untouched
+harness: 12 passed, 1 failed
+== mutant: no protected skip
+FAIL protected root holding a .git is skipped before any stat
+FAIL a checkout under a protected root is skipped
+harness: 11 passed, 2 failed

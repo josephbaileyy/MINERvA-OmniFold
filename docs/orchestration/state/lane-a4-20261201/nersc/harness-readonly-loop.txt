@@ -1,0 +1,14 @@
+PASS loop exits 0 (0)
+PASS shared checkout's .git/index untouched
+PASS no index.lock
+PASS shared checkout checked, 0 changes, contains 6 protected (checked	0b0e3cff8207	0	contains-protected=6)
+PASS frozen gate5 stand-in checked, 0 changes
+PASS protected root holding a .git is skipped before any stat
+PASS a checkout under a protected root is skipped
+PASS listed paths absent from the stand-in are reported, not scanned (25)
+PASS negative control: plain status lists the untracked directory (1)
+PASS negative control: plain status rewrites the index
+PASS positive control: a tracked A4-path change is counted
+PASS index untouched with a dirty tree
+PASS refusal control: an overlapping pathspec refuses (rc 16)
+harness: 13 passed, 0 failed
