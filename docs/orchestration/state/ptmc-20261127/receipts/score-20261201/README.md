@@ -25,3 +25,30 @@ level as its own argument, and the second run (`score-run.txt`) went through:
 
 The rule: whichever rc comes is taken, with no retry and no edit. The STOP is read in a separate commit, after this
 one.
+
+## The reading (a separate commit, after the outputs above)
+
+**The STOP** is `C-D4: the committed central marker's sha256` (`STOP.json.txt`, with no traceback). It comes from
+`ptmc_score.py:356`:
+`need(sha256(repo / CENTRAL_MARKER) == CONST["CENTRAL_MARKER_SHA"], ...)`.
+
+**Why it fired. It is a defect in the scorer's constant, not in the data.**
+- `CENTRAL_MARKER` is the committed `fd/receipts-ref-c2c1/step2/units-centrals/c2_central.done`. Its own bytes hash
+  to `ec421654571aa9b883cdc4f18e0b2cec88270b5dbb78a21538b7e5c4c35fc534`:
+  - in this checkout, as the git object at `b216af90`, at M `ace6e555`, and at its only commit `ae416a1f0`;
+  - c2-efficiency's fetch manifest records the same value for `c2_central.done`.
+- `CONST["CENTRAL_MARKER_SHA"]` is `929d0e78…43b76f4`. That is the sha256 of `c2_central.npz`, which the marker
+  *records inside itself* under its `"sha256"` key. It is what IBUB, IBUKT and c2-efficiency pin for the npz.
+- The intended meaning is the marker file's own bytes. The scorer's fixture test sets `CENTRAL_MARKER_SHA` to
+  `sha(marker_dir / "units-centrals" / "c2_central.done")` (`test_ptmc_score.py:255`). Because that test patches
+  `CONST`, the real value was never exercised against the real marker. The binding's self-checks covered
+  `check_bytes`, not `ref_markers`.
+- **The data are intact.** The staged `d4/c2_central.npz` hashes to `929d0e78…`, exactly the value the marker records.
+
+**What follows.**
+- The scorer failed closed as designed: no reading, nothing classified.
+- A fix sets `CENTRAL_MARKER_SHA` to `ec421654…`. That changes `ptmc_score.py`'s bytes and so its PINS `own` value,
+  which needs a new binding with its own review before any re-score. That is the director's decision.
+- Nothing else in the run is in question:
+  - S0's checks, the tars and the 207 units passed;
+  - the scorer stops at its first failed control, so it is not known whether a later control would also fail.
