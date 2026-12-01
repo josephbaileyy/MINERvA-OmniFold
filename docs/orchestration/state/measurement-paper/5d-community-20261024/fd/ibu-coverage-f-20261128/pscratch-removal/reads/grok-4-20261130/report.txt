@@ -1,0 +1,61 @@
+I'll review this deletion package from the current tree only: first re-check every read3 finding against the code, then look for new blockers and majors.
+
+Read 3 named three majors and four minors. I'll check those against the current job, checker, and driver before a fresh pass.
+
+The three read3 majors look patched in the job and checker. I'll read the tests and the rest of the package to see whether those fixes hold and whether they added new holes.
+
+The read3 patches are in the job and the tests. Next I’ll check the rendered driver and the recovery paths those patches added.
+
+No BLOCKER. Read 3's three MAJORs and four MINORs are fixed. Two new MAJORs remain, both on paths the fixes added or left open.
+
+## Read 3
+
+**MAJOR 1 — FIXED.** The missing-root loop is inside the handler at `ibucovf_remove_job.py` 297–309. `record` (276–282) adds the key to `done` before `tick`, and a failed `fsync` calls `not_reached` unless the line was torn. `remove_root` is wrapped the same way at 344–352. `test_an_fsync_error_while_logging_a_missing_root_stops_the_item` and `test_a_failed_root_line_stops_the_item_with_every_key_logged` cover both.
+
+**MAJOR 2 — FIXED.** `line` (239–250) sets `torn` once any byte has been written and does not return. A later `line` refuses at 237–238. The missing-root handler (303–307), the walk (329–330), and the root-line handler (346–350) re-raise instead of calling `not_reached`. `test_a_torn_log_line_is_never_followed_by_another` expects the torn `UNLINK` text to be the last bytes and the checker to return 7.
+
+**MAJOR 3 — FIXED.** `ibucovf_remove_check.py` 111–120 rejects `ROOT`/`ABSENT` unless every listed action is `ABSENT` and there is no `UNLISTED` line, and rejects anything under an `ABSENT` directory except `ABSENT` and `NOTREACHED`. The `NOTREACHED` allowance is the stop during the sorted `ABSENT` sweep (parents sort before children); a removal or a keep under that directory still fails. `test_a_root_absent_in_a_run_that_removed_things_fails` and `test_an_absent_directory_with_a_removal_below_it_fails` cover the two read-3 forgeries.
+
+**MINOR 1 — FIXED.** Summary and `SHA256SUMS` failures are caught at `ibucovf_remove_job.py` 650–653, `closed` is cleared, and the return at 656 is 8. The template (141–145) still turns 8 into Slurm `COMPLETED 0:0`, so fetch tars `out/` before the re-check. `test_a_failed_summary_write_still_exits_8_with_the_log_kept`.
+
+**MINOR 2 — FIXED.** `not_reached` (358–362) adds the key to `done` and then calls `tick()`. A failed `fsync` cannot write a second line for that key. The new hole is below: that same `fsync` aborts the rest of the item.
+
+**MINOR 3 — FIXED.** The template (117–119) refuses when `squeue` already shows `ibucovf_remove`, logged or not. `test_a_live_removal_job_refuses_another_submit`. The manifest README's accepted note is that `%j` with no width is not padded, so the full name is in the row.
+
+**MINOR 4 — FIXED.** The three paths now have tests: missing-root `fsync` (530), a short `os.write` then `OSError` (561), and `summary.json` `EDQUOT` (582).
+
+No Python 3.6 break in `ibucovf_remove_job.py`: no f-strings and no 3.7-only calls. `dir_fd`, `follow_symlinks`, `st_mtime_ns`, `listdir` on an fd, and `os.fsync` are 3.3 or older.
+
+## Fresh review
+
+### BLOCKER
+
+None. Unlink and `rmdir` go through a directory fd and one listed component. Opens use `O_NOFOLLOW`. CFS opens are `O_RDONLY|O_NOATIME|O_NOFOLLOW`. A regular file is unlinked only after both digests match the list and the scratch inode is unchanged. `rmdir` is the kernel's empty-directory check, so a name that is still present keeps the directory.
+
+### MAJOR
+
+**1. `not_reached` still drops every later key when its own `fsync` fails.** `ibucovf_remove_job.py` 356–364, and the callers at 293–294, 308, 343, and 351, which do not catch that exception. `main` then breaks at 609–614.
+
+`tick` was added so a `SIGTERM` cannot lose the whole `NOTREACHED` tail, and the key is recorded before the `fsync`, so it is not logged twice. The `OSError` from `tick` is not caught. `record`'s `fsync` during the walk is caught and recovered by `not_reached`. The recovery path has no recovery of its own. Before this fix, `not_reached` did not `fsync`, so this abort did not exist.
+
+Scenario: `pet-final-design-20260925` (367,109 listed keys) hits the 1% stop, or its parent cannot be opened. `not_reached` writes `NOTREACHED` lines. Line 1000 is complete and the key is in `done`, then `fsync` returns `EIO` and the next write would have worked. Keys 1001 onward have no line, there is no `STOP` line, and the other two items are never started (`counts: null`, no lines). The job exits 8, Slurm is `COMPLETED 0:0`, and fetch saves a log the checker rejects. Nothing further is deleted.
+
+Fix: in `not_reached`, catch `OSError` from `tick` and continue. That key already has its one line. Write every remaining `NOTREACHED` line and the `STOP` line. If `line()` set `torn`, re-raise and write nothing more. Return `STOPPED` only after those lines are written. Add a test that fails the second `fsync`, during `not_reached`, and checks that every key still has one line.
+
+**2. The one-removal check is not atomic with `sbatch`, so two runs can be submitted.** `ibucovf_remove.template.sh` 111–119 and 177 (the rendered `ibucovf_remove.sh` matches).
+
+The `squeue` snapshot is taken, then canonical-path checks, `sbatch --test-only`, and five uploads run, and only then `sbatch --parsable`. The fence still allows a logged `ibucovf_` id. A second submit with a different `IBUCOVF_REMOVE_RUN` uses a different namespace, so the `mkdir` guard does not stop it. `unlink` of a name the other job already removed raises `ENOENT` and is logged `KEEP` (520–523), which counts toward the 1% stop.
+
+Scenario: submit run 1. While its uploads are still going and it is not in `squeue` yet, submit run 2. Both snapshots are empty, both `sbatch`, and two jobs unlink the same trees. The loser logs `KEEP` on `ENOENT`. On `active_universe_5d_standard_merged` (20 files) a single `KEEP` is over 1%, so that job stops and leaves the rest `NOTREACHED` while the other job keeps deleting.
+
+Fix: take a global lock with an atomic `mkdir` of one lock directory (not per run) after the `squeue` check and before the uploads, re-check `squeue` in that same critical section, and release the lock only after `sbatch` has returned an id (the job is then visible to the check). Refuse if the lock exists.
+
+### MINOR
+
+**`os.close(out_fd)` is outside the handler that was just added for the summary.** `ibucovf_remove_job.py` 654, next to the catch at 650–653. After a finished `removal.log`, `os.close` raising `EIO` kills the interpreter with exit 1. The shell records `JOB-RC 1`, Slurm is not `COMPLETED 0:0`, and fetch never tars `out/`. Close the fd inside that `try`, or treat `OSError` from it as exit 8.
+
+**A partial write is not what the README describes.** `pscratch-removal/README.md` 65 and 139–141. Those lines say each log line is written whole, and that a write which fails before any byte becomes `NOTREACHED` (checker exit 8). A short write that then raises leaves a truncated file and the checker returns 7 (`ibucovf_remove_job.py` 247–250). Say that a torn line is not followed by `NOTREACHED`, and that the checker rejects the run.
+
+**The new `not_reached` `fsync` failure has no test.** `test_ibucovf_remove.py` 461 and 530 fail only the first `fsync`, which is `record`'s, and then let `not_reached` finish. Nothing fails `os.fsync` on a later call inside `not_reached`.
+
+No BLOCKER, 2 MAJOR.

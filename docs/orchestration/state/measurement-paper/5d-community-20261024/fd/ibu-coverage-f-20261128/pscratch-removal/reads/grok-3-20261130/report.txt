@@ -1,0 +1,73 @@
+I'll review only the files in this tree: first check each read2 finding against the current code, then read the package again for blockers, majors, and minors.
+
+The job and checker are in. Next I’ll read the driver, tests, and builder against the three majors and seven minors from the second read.
+
+No BLOCKER. Read 2's three MAJORs are fixed. Six of its seven MINORs are fixed. Three MAJOR holes remain, two of them on the new logging paths.
+
+## Read 2
+
+**MAJOR 1 — FIXED.** `ibucovf_remove_job.py` 306–318 guards the root `fstat` and both `close` calls, then always calls `not_reached` while the log fd is open. A child fd's `close` still runs inside the `try` at 299–305, so that error is caught there too. `test_an_io_error_whose_root_fstat_also_fails_still_logs_every_key` checks the root `fstat` path.
+
+**MAJOR 2 — FIXED.** `record` at 262–268 adds the key to `done` only after `line()` has written every byte, and only then calls `tick()` (239–243). An `fsync` error cannot add a second line for that key.
+
+**MAJOR 3 — FIXED.** A failure to open any ancestor calls `not_reached` at 278–280 and returns `STOPPED`. `COMPLETE` plus all-`ABSENT` is only the `FileNotFoundError` on the leaf directory after the parent fd is open (283–288). `test_a_missing_parent_is_not_a_removed_item` checks the ancestor path.
+
+**MINOR 1 — FIXED.** A child directory is `lstat`'d again at 397–402, and `rmdir` runs only when the device and inode still match the fd that was walked.
+
+**MINOR 2 — FIXED.** A link is `lstat`'d again at 511–516 and must still be the same symlink inode before `unlink`.
+
+**MINOR 3 — FIXED.** `walk_without_cfs` at 413–415 and 434 records `ABSENT` when `lstat` says the child is gone.
+
+**MINOR 4 — FIXED.** README 138–141 matches the code: `done` is updated only after a full write, the checker accepts the resulting `NOTREACHED` line, and a later run logs that key `ABSENT`.
+
+**MINOR 5 — FIXED** for the two cases it named. A repeated `UNLISTED` rel is rejected at `ibucovf_remove_check.py` 84–85. `RMDIR` of an ancestor of an `UNLISTED`, `KEEP`, `KEEPDIR`, or `NOTREACHED` path is rejected at 104–110, including a removed root.
+
+**MINOR 6 — FIXED.** Template 176 uses the same "the job may exist, do not resubmit" refuse when `sbatch --parsable` exits 0 but the text is not a job id.
+
+**MINOR 7 — NOT FIXED.** A failed final `fsync` no longer returns success: `closed` is set at `ibucovf_remove_job.py` 582–587, and the return at 616 requires it. The `summary.json` and `SHA256SUMS` writes at 593–613 are still outside that handler. `summary.json` raising `EDQUOT` still kills the interpreter with exit 1. The shell prints `JOB-RC 1` and fails the `0 || 8` test (`ibucovf_remove.template.sh` 139–142). Fetch refuses at the sacct check (197) before it tars `out/` (205), so a finished `removal.log` stays on the namespace.
+
+`ibucovf_remove_job.py` has no Python 3.6 break: no f-strings and no 3.7-only calls. `dir_fd`, `follow_symlinks`, `st_mtime_ns`, `listdir` on an fd, and `os.fsync` are 3.3 or older.
+
+## Fresh review
+
+### BLOCKER
+
+None. Unlink and `rmdir` go through a directory fd and a single listed component. Opens use `O_NOFOLLOW`. CFS opens are `O_RDONLY|O_NOATIME|O_NOFOLLOW`. A regular file is unlinked only after both digests match the list and the scratch inode is unchanged. `rmdir` is the kernel's empty-directory check, so a name that is still present keeps the directory.
+
+### MAJOR
+
+**1. The missing-root path logs through `record()` outside the handler, so an `fsync` error leaves the rest of the item with no line.** `ibucovf_remove_job.py` 283–288, 262–268, and 572–579.
+
+The leaf-`ENOENT` loop calls `record()`, and `record()` `fsync`s every 1000th line. That loop sits above the `try` that calls `not_reached` (the `try` starts at 299). `main` then catches the exception, marks this item `STOPPED`, and `break`s. Later items are written into `summary.json` with `counts: null` and no log lines.
+
+Scenario: a re-run finds `pet-final-design-20260925` already gone (367,109 listed keys). The 1000th `ABSENT` line is written, `fsync` returns `EIO`, and the next write would have worked. Keys 1001 onward have no line, there is no `ROOT` or `STOP` line, and the other two items have no lines either. The job still exits 8, Slurm is `COMPLETED 0:0`, and fetch saves a log the checker rejects. Nothing was deleted.
+
+Fix: run that loop inside the same handler as the walk. On `fsync` or write failure, call `not_reached` (keys already in `done` keep their one `ABSENT` line), write `STOP`, and return `STOPPED`. Return `COMPLETE` only after every `ABSENT` line and the `ROOT` line have been written. Do the same for a `ROOT` line failure in `remove_root` (522–541), which is also outside the `try`: a failed `ROOT` write currently skips every later item the same way.
+
+**2. A short write that then raises is glued to the next decision.** `ibucovf_remove_job.py` 232–236 and 323–328.
+
+`line()` loops until every byte is written. If `os.write` returns a short count and the next `os.write` raises, the key is not in `done`, because `line()` did not return. The walk handler then calls `not_reached`. The newline is the last byte of the line, so the partial write has no newline, and the `NOTREACHED` bytes are appended to it.
+
+Scenario: file 500 of `pet-final-design-20260925` has been unlinked. The `UNLINK` line is partly written, the next write returns `EIO`, and `not_reached` starts. The log has one physical line with the torn `UNLINK` text and the next decision in the same line. That key has no intact line. The checker rejects the run after the unlink.
+
+Fix: remember whether `line()` wrote any byte. If it did, do not call `not_reached` (another line would glue). Leave the truncated file, which already fails the checker's trailing-newline test (`ibucovf_remove_check.py` 66–67). If no byte was written, `not_reached` is the right recovery, as the README says.
+
+**3. The checker accepts a run whose root is `ABSENT` while the same run kept or removed something.** `ibucovf_remove_check.py` 104–122.
+
+The kept-path checks fire only for action `RMDIR`. `ROOT`/`ABSENT` does not. `implied` is `COMPLETE` whenever the root detail is `ABSENT` or `RMDIR` and every listed key is `UNLINK`, `ABSENT`, or `RMDIR`. A directory logged `ABSENT` does not require its descendants to be `ABSENT`.
+
+Scenario: a log has every listed key `ABSENT`, one `UNLISTED` line, and `ROOT`/`ABSENT`, and `summary.json` says `COMPLETE`. `check_run` returns that run, `union` treats the root as gone, and the checker exits 0. Fetch prints OK. The same exit 0 happens if the keys are `UNLINK`/`RMDIR` and the closing line says `ABSENT`: the empty item directory can still be there, and the director is told the removal is finished. A `KEEP` plus `ROOT`/`ABSENT` is accepted as a consistent incomplete run (exit 8) rather than rejected.
+
+Fix: if the closing line is `ROOT`/`ABSENT`, require every listed action to be `ABSENT` and require no `UNLISTED` line. If a listed directory's action is `ABSENT`, require every descendant to be `ABSENT` and reject an `UNLISTED` path under it. Otherwise raise `Bad`.
+
+### MINOR
+
+**The summary writes can still drop a finished log.** `ibucovf_remove_job.py` 593–613 and `ibucovf_remove.template.sh` 139–142, 197. This is read 2's MINOR 7, still open. After `removal.log` is closed, `summary.json` raising `EDQUOT` exits 1, the shell records `JOB-RC 1`, and fetch never tars `out/`. Catch those writes, print `ERROR`, and exit 8 so Slurm stays `COMPLETED 0:0` and fetch saves the log.
+
+**`not_reached` never fsyncs.** `ibucovf_remove_job.py` 323–328. A 1% stop on `pet-final-design-20260925` writes on the order of 10⁵ `NOTREACHED` lines, and they are fsynced only in `close`. A time-limit `SIGTERM` in that window leaves the tail off disk, those keys have no durable line, and there is no `JOB-RC 0` or `8`, so fetch will not collect the log. Call `tick()` after each `NOTREACHED` line, and add the key to `done` before the `fsync` so a failed `fsync` does not write a second line.
+
+**A logged running removal does not block another submit.** `ibucov_f_decide.py` 5 and 150–156 describe the fence as foreign fenced families and unlogged `ibucovf_` ids. `ibucov_f_jobs.py` is not in this tree, so this is that contract. Submit run 1, then submit run 2 while job 1 is still `RUNNING` and already in `IBUCOVF_LOG`: the namespace names differ, the fence allows it, and two jobs unlink the same tree. Have the fence refuse a `RUNNING` or `PENDING` `ibucovf_remove` before `sbatch`.
+
+**Three recovery paths have no test.** `test_an_fsync_error_never_gives_a_key_a_second_line` covers `fsync` during a walk that is deleting. Nothing fails `fsync` inside the leaf-`ENOENT` loop, nothing makes `os.write` raise after a short count, and nothing makes the `summary.json` write raise. Those are the three paths above.
+
+No BLOCKER, 3 MAJOR.
