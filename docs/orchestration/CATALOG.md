@@ -2506,6 +2506,22 @@ branch's, whose Fig. 1 differs, are at `evidence/short-paper-retired-a54f255e`.
 - Recover a file with `git show evidence/short-paper-retired-45402896:docs/analysis-note/<path>`. Fetch the tags first,
   as described above.
 
+### Family A4: 369 terminal paths off `main` since 2026-12-01 (Lane A, round 4)
+
+Three families left `main` under [`DECISION-20261201-lane-a4-compaction.md`](DECISION-20261201-lane-a4-compaction.md), signed by
+the director on the authority of Joseph's 2026-11-30 "1. yes" and DECISION-20261130c. The files are at `evidence/lane-a4-2026-12-01-6717315f`, the
+pre-removal `main`:
+- A4a: 18 Aug–Sep `runs/` directories ([`runs/REMOVED-LANE-A4.md`](runs/REMOVED-LANE-A4.md));
+- A4b: 8 Aug–Sep `state/` directories ([`state/REMOVED-LANE-A4.md`](state/REMOVED-LANE-A4.md));
+- A4c: the PET outputs `final_design/results/{dev3N,s3n,smokeX}`, `runtime_runs/20260910` and
+  `source_audit_runs/20260910*` (stubs in `nd-unfolding/pet/final_design/results/README.md`,
+  `nd-unfolding/pet/runtime_runs/README.md` and `nd-unfolding/pet/source_audit_runs/README.md`).
+
+The exact list is [`../POST_PUBLICATION_REORG_A4_PATHS.txt`](../POST_PUBLICATION_REORG_A4_PATHS.txt).
+- Gate record: [`../POST_PUBLICATION_REORG_PLAN.md`](../POST_PUBLICATION_REORG_PLAN.md), *Family A4, 2026-12-01*.
+- A4d (`final_design/results/{predecessor_posthoc,step2int}`) stays, "not now".
+- Recover a file with `git show evidence/lane-a4-2026-12-01-6717315f:<old-path>`. Fetch the tags first, as described above.
+
 ## Regenerate
 
 ```bash

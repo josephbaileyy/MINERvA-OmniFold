@@ -26,8 +26,8 @@ OI-174	deferred	-	declared	97c41862794d99745520e3c4d831feaadd16be4d02b8a1d094fe3
 OI-175	retired	-	migration-carried-forward	e3b41798dbfa4cf5f0af233713b444758bbdd7bde5c13e092e1af23f95f73f8c	DISCHARGED
 OI-172	active	NOW	declared	34cbc55a78add5553db6137c4e9e78bf15cc3ee2d3e688754d41296a2b364242	KEPT 2026-10-28 by the director, owner the paper rewrite lane after n4 and r21 — the question was answered by Joseph's 2
 OI-171	retired	-	migration-carried-forward	fa3fffb13b0ba23bf4534d00733e5d26e522090b93bcd13a864f5478701da097	DISCHARGED
-OI-170	retired	-	migration-carried-forward	ec9a5a3a9e5401064563a01babd43ae69a6d85c51ec5f0f45978f6355707d010	DISCHARGED
-OI-162	retired	-	declared	9be1fcd1cf5e555e47885478b580441d457149b8048e727feee4c96196690608	RETIRED 2026-10-28 on the director's ruling — Joseph took the preferred option (DECISION-20260830-joseph-accept-forward-
+OI-170	retired	-	migration-carried-forward	276af9f00f2e5783989db539df6a05a8147a4c4e1df04bd50d72ff136d2fd184	DISCHARGED
+OI-162	retired	-	declared	03a15522ec93b279ce21e3de263391f89b0758db520a3323bb8ea83c479cad76	RETIRED 2026-10-28 on the director's ruling — Joseph took the preferred option (DECISION-20260830-joseph-accept-forward-
 OI-160	retired	-	declared	212ff206b51ea71b66c25069bbaad1e3588a3edec4a21e4e6f06285007a021da	CPU COUNT EXPLAINED 2026-10-30 (read-only, sacct metadata): the 5D replica arrays requested --cpus-per-task=16 as commit
 OI-161	retired	-	declared	913cace9e6bdf56cf4faa2cde151673b5a8d549092f6cfe78770c36732adb117	RETIRED 2026-10-28 by its owner, the close-items session — both hold comments now state the discharge (P2 at 2e8c214a, A
 OI-152	retired	-	declared	001d9ad6cf2e4b6941b91ef73d2d5b3e0d037fb61d4aa4fad6c84407da8b8a0b	RETIRED 2026-10-28 — the practice is written in docs/LOCAL_CHECKOUTS_AND_STORAGE.md (#471). See [RECORD-20261028-close-i

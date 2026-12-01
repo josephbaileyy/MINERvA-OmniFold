@@ -15,7 +15,8 @@ selections (F0-F11 development tilt; T0-T1 stress cases), and reports per iterat
         --json out.json --markdown out.md
 
 The dev1/ and dev2*/ inputs left main on 2026-10-07 (family A3); they are at evidence/simplification-2026-10-07-fc97eaf9
-under results/. posthoc2/ is results/predecessor_posthoc/. See results/README.md.
+under results/. dev3N/ left main on 2026-12-01 (family A4c) and is at evidence/lane-a4-2026-12-01-6717315f.
+posthoc2/ is results/predecessor_posthoc/. See results/README.md.
 """
 from __future__ import annotations
 

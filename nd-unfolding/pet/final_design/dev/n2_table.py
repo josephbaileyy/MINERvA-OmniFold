@@ -8,7 +8,7 @@ implementation). Development evidence only.
 Run names: S3P-<CID>K<run K>-DEV<r>[-s<t>]; each score file must contain the requested k.
 
 results/s3p/ left main on 2026-10-07 (family A3) and is at evidence/simplification-2026-10-07-fc97eaf9;
-results/s3n/ stays. See results/README.md.
+results/s3n/ left main on 2026-12-01 (family A4c) and is at evidence/lane-a4-2026-12-01-6717315f. See results/README.md.
 """
 from __future__ import annotations
 

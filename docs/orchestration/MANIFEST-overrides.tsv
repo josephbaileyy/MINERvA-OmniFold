@@ -741,6 +741,7 @@ docs/orchestration/receipts/xr-x1-chi2-20261012/README.md	ARCHIVAL	terminal	""
 docs/orchestration/runbooks/RUNBOOK-20260908-pm-root-inspection-staging.md	ARCHIVAL	terminal	
 docs/orchestration/runbooks/RUNBOOK-20260909b-pm-root-inspection-staging.md	ARCHIVAL	terminal	
 docs/orchestration/runbooks/RUNBOOK-20260909c-pm-root-inspection-staging.md	ARCHIVAL	terminal	
+docs/orchestration/runs/REMOVED-LANE-A4.md	LIVE	open	""
 docs/orchestration/state/2d-closeout/IBU-SIGNED-DATA-DECLARATION.md	LIVE	open	""
 docs/orchestration/state/2d-closeout/IBUKT-BINDING-1.md	LIVE	open	""
 docs/orchestration/state/2d-closeout/IBUKT-BINDING-2.md	LIVE	open	""
@@ -1214,6 +1215,7 @@ docs/orchestration/state/RECEIPT-20260830-aa67c426-preservation-remeasurement.js
 docs/orchestration/state/RECEIPT-20260830-k0-7ac0edec-legs-1-5-submission.json	MACHINE	open	
 docs/orchestration/state/RECEIPT-20260830-k0-deployment-and-freeze-bundle-7ac0edec.json	MACHINE	open	
 docs/orchestration/state/RECEIPT-20260830-quarantine-k0-aa67c426-member-namespace.json	MACHINE	open	
+docs/orchestration/state/REMOVED-LANE-A4.md	LIVE	open	""
 docs/orchestration/state/SEED-EFFECT-20260920.json	MACHINE	open	
 docs/orchestration/state/check-consumer-set-20260910.py	MACHINE	open	
 docs/orchestration/state/check-withdrawal-completeness-20260910.py	MACHINE	open	
