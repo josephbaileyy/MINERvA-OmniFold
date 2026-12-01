@@ -24102,8 +24102,11 @@ docs/orchestration/state/ptmc-20261127/reads/repilot-grok-20261129/prompt.txt	tr
 docs/orchestration/state/ptmc-20261127/reads/repilot-grok-20261129/rc.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/binding3-code/README.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/binding3-code/ci-local-135ddff8.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
-docs/orchestration/state/ptmc-20261127/receipts/binding3-code/mutation-b3-log.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
-docs/orchestration/state/ptmc-20261127/receipts/binding3-code/mutation-b3.json.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/binding3-code/ci-local-dcac0e1b.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/binding3-code/mutation-b3-run1-superseded-log.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/binding3-code/mutation-b3-run1-superseded.json.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/binding3-code/mutation-b3-run2-log.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
+docs/orchestration/state/ptmc-20261127/receipts/binding3-code/mutation-b3-run2.json.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/binding3-code/reads/grok-1/DISPOSITION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/binding3-code/reads/grok-1/grok-report.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/receipts/binding3-code/reads/grok-1/grok-version.txt	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
