@@ -727,3 +727,46 @@ the receipt's kept entry: 78523 records. Both create records are
   - The y9 chain (y9chain.sh, sha256 3de28a57) ran 2026-12-01T16:11:26–16:45:00Z at nice 10, PG_MUTANT_JOBS=3 (the
     log's first line). Gates: suites 452 passed, 2 skipped; probe OK (skipped=1); install OK. Then 146 of 146 killed;
     0 invalid; 0 survived. shasum -c on its 19 files: all OK after the run.
+
+### Round 14, B3 run 9 (the director's binding and GO, 2026-12-01)
+
+**The binding**, quoted from the director's message:
+- Deploy: d0e485b95a466859c3a9fa9cceedaa7c6e104374 (#1597's merge).
+- Driver: install/b3-run9/run9-launch.sh, sha256 51d0fa81ec4fc4e0d9d74b78aa88f99d94ea2ee60ab8d1902ad7fd475b91b985, added at
+  536e9223dd2396313c9fd8c4cdf2754b0f15f22d. Its diff from run8-launch.sh is the 6 lines listed, nothing else.
+- Dry run: run9-dry.out, sha256 196bf637d75a1ddb230e11113dac46bee75a5ade8705fea766ff23a47428651d, rc 0.
+- Code: runner pg-replay-g2111a.py 5b510ef961be00eaae0ffe46a85c47052ad1b5ea926da8179e41f836155e193d, launcher
+  pg-node-launch.py a2a332018843a9824230d7b5f575f5f814b3b62e3d98944919c7df56f1b3e41d, embed
+  7fd355f4affc0638449a3bf2dfd312a65817eb88.
+- Read set: run 8's. cov2d checked it on 12-01 against main a482e902, production-config blob 44e92534 (36 protected
+  paths) and every atime file on main. It is equal to, under and above no protected path except the metadata-only
+  stat of /pscratch, and it names no /global/cfs path.
+- Writes: only the new /pscratch/sd/j/josephrb/covfix-pg/replay-<utc>/ (must not exist beforehand) and the local
+  install/pg-replay-g2111a.py.out.
+- Converter ruling: the archive at 7fd355f4 carries the v2 E_avail-139 converter bytes (genie_to_xsec3d.py,
+  gibuu_to_xsec3d.py, gibuu_to_xsec_eavailW.py, nuwro_to_flat.C, nuwro_to_flat_5d.C), off PG's generate and replay
+  path. Any later conversion of PG's sealed output pins its converter version in that consumer's own binding.
+- GO conditions: steps 1–7 in order; cov2d's ack fresh, immediately before the launch, citing guard rev 5 9989b902
+  (any other sha or a refusal: STOP, no retry loop); one launch, gated by the driver's NEED_S (9000 s); any rc other
+  than 0 or a NOT LAUNCHING means no relaunch and no edit; afterwards push the driver, dry run, launch output and
+  receipt, quote the binding here, regenerate MANIFEST, run CI, open the PR.
+
+**The run.**
+- Cert check by command at 17:37:09Z (valid 2026-12-01T07:58:00 to 2026-12-02T07:59:19); the driver's sha re-checked;
+  HEAD 0a1a998f, clean, no receipt present.
+- ACK-COV2D-B3R9-20261201T173749Z: guard rev 5 sha256 9989b902…, `GUARD CLEAR`, rc=0, on login02 at 17:37:49Z.
+- One launch, 2026-12-01T17:38:07Z to 20:38:48Z. Driver rc 4. Its outcome line: `pg-replay-g2111a.py rc=255; receipt
+  INVALID (0 result lines, or not last); 856eb6c1…  pg-replay-g2111a.py.out`, then `launcher rc=4`.
+- The receipt (`install/pg-replay-g2111a.py.out`, sha256
+  856eb6c1bf1daa9d96949f4229d8c8555880b48a37c6d93826010b448fd64a1e) holds the ssh command, the login banner, `Login
+  connection to host x3114c0s17b0n0:`, then `Read from remote host saul.nersc.gov: Operation timed out` and
+  `client_loop: send disconnect: Broken pipe`. It has no PG-RESULT line, so there is no verdict.
+- `run9-launch.out` sha256 f2b2a15e993b7e054b70f9624ffc646164b27033a6b5def396430d2373c49a76. Both were committed
+  (5ecc9fbe) before they were read. END went to cov2d.
+- Local evidence (`pmset -g log`): the laptop entered "Clamshell Sleep" at 18:22:00Z, 44 min into the session, and
+  returned to full wake at 18:38:16Z. The client found the connection dead at 20:38:48Z. The runner writes nothing until
+  its last line, so the channel was idle throughout; the launcher's ssh has ConnectTimeout=30 and no
+  ServerAliveInterval. Why the session was still open at 18:22Z (run 8 took 8m43s) is not known from the laptop.
+- Not known: the state of the run's replay dir on /pscratch (replay.json, deleted.json, whether the public-seed files
+  were deleted), and whether a remote process outlived the session. No NERSC contact has been made to find out; that
+  waits for the director's ruling.
