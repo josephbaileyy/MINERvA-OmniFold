@@ -26,8 +26,8 @@ OI-174	deferred	-	declared	97c41862794d99745520e3c4d831feaadd16be4d02b8a1d094fe3
 OI-175	retired	-	migration-carried-forward	e3b41798dbfa4cf5f0af233713b444758bbdd7bde5c13e092e1af23f95f73f8c	DISCHARGED
 OI-172	active	NOW	declared	34cbc55a78add5553db6137c4e9e78bf15cc3ee2d3e688754d41296a2b364242	KEPT 2026-10-28 by the director, owner the paper rewrite lane after n4 and r21 — the question was answered by Joseph's 2
 OI-171	retired	-	migration-carried-forward	fa3fffb13b0ba23bf4534d00733e5d26e522090b93bcd13a864f5478701da097	DISCHARGED
-OI-170	retired	-	migration-carried-forward	ec9a5a3a9e5401064563a01babd43ae69a6d85c51ec5f0f45978f6355707d010	DISCHARGED
-OI-162	retired	-	declared	9be1fcd1cf5e555e47885478b580441d457149b8048e727feee4c96196690608	RETIRED 2026-10-28 on the director's ruling — Joseph took the preferred option (DECISION-20260830-joseph-accept-forward-
+OI-170	retired	-	migration-carried-forward	276af9f00f2e5783989db539df6a05a8147a4c4e1df04bd50d72ff136d2fd184	DISCHARGED
+OI-162	retired	-	declared	03a15522ec93b279ce21e3de263391f89b0758db520a3323bb8ea83c479cad76	RETIRED 2026-10-28 on the director's ruling — Joseph took the preferred option (DECISION-20260830-joseph-accept-forward-
 OI-160	retired	-	declared	212ff206b51ea71b66c25069bbaad1e3588a3edec4a21e4e6f06285007a021da	CPU COUNT EXPLAINED 2026-10-30 (read-only, sacct metadata): the 5D replica arrays requested --cpus-per-task=16 as commit
 OI-161	retired	-	declared	913cace9e6bdf56cf4faa2cde151673b5a8d549092f6cfe78770c36732adb117	RETIRED 2026-10-28 by its owner, the close-items session — both hold comments now state the discharge (P2 at 2e8c214a, A
 OI-152	retired	-	declared	001d9ad6cf2e4b6941b91ef73d2d5b3e0d037fb61d4aa4fad6c84407da8b8a0b	RETIRED 2026-10-28 — the practice is written in docs/LOCAL_CHECKOUTS_AND_STORAGE.md (#471). See [RECORD-20261028-close-i
@@ -136,7 +136,7 @@ OI-127	retired	-	declared	0d27002073acbb91f0c85e4580c55689e83f03d4b4ab361cc48cfb
 OI-128	deferred	-	declared	be387549bac5a8f6ea6878e57f1897cfb34068d5bcb8b6ef5de3bb9d27d916a2	DEFERRED 2026-10-28 by the close-items session, until p4_adopt_standard.py is invoked by a driver or a standard-P4 adopt
 OI-129	deferred	-	declared	8ddd7fd320c3ab7da0dde5b605c0a478991d3ac0480bceedae8cfad16d23804d	DEFERRED 2026-10-28 by the close-items session, until the next run of p4_project_4d.py or the next authorized edit to th
 OI-130	active	NOW	declared	d4b8054efe337e382b4defcfc52eb2e259b37253ac967bef9aabbe979eb0dbef	KEPT 2026-10-28 by the director's ruling, owner the paper rewrite lane after its n4 and r21 work; measured partial cover
-OI-131	retired	-	declared	7c3c3b4211416f4f4fc9b1f4394c72d8792f040f921c08d3f31668b9b1cef61c	RETIRED WHOLE 2026-10-31 by the close-items session, on Joseph's decision ("Yes, single copy") — the 240 P3F objects sta
+OI-131	retired	-	declared	bfeea17c9f72488c44d40c0dd226abfc7187673e4e2e9b6d5a0ae0a7e21aa6bf	RETIRED WHOLE 2026-10-31 by the close-items session, on Joseph's decision ("Yes, single copy") — the 240 P3F objects sta
 OI-132	deferred	-	declared	ae7d87d987d0f2002205da3a97db2b32dc31150271eab0a977b4f5c26be67d74	DEFERRED 2026-10-29 on the director's ruling, until anyone needing to quote the OI-132 split, or to grade a data-only C_
 OI-133	deferred	-	declared	da56c4bbebc2b11cfc4095118461e18eaf0b73f406de246060a258dd3254018f	DEFERRED 2026-10-29 by the close-items session, until the next data-only launch, or a ruling on the artifact-schema chan
 OI-134	retired	-	migration-carried-forward	9f3018a7e1255cef48a068da6d14de467b7d7f6b2c18dded8c0b4fb3adf29d0f	BOTH ACTIONS EXECUTED 2026-08-19T12:40Z — and the authorised one FAILED, so the second was reached by a different route.

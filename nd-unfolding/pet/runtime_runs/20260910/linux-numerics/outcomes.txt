@@ -1,2 +1,0 @@
-onednn=1 exit=1
-onednn=0 exit=1

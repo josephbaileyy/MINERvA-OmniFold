@@ -833,6 +833,15 @@ docs/orchestration/receipts/RECEIPT-20260825-terminal-watch-f17b-durability.json
 docs/orchestration/receipts/RECEIPT-2d-agreement-windows-20260821.json	tracked	MACHINE	machine-data		20260821	generated		exact-path-only	no
 docs/orchestration/receipts/RECEIPT-negweight-toy-20260821.json	tracked	MACHINE	machine-data		20260821	generated		exact-path-only	no
 docs/orchestration/receipts/RECEIPT-open-items-archive-repin-20260821.json	tracked	MACHINE	machine-data	20260806-campaign	20260821	generated		exact-path-only	no
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round1-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round1-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round2-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round2-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/README.md	tracked	ARCHIVAL	document			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round1-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round1-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round2-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round2-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/receipts/short-paper-removal-20261121/BLOBS-AT-d4b3a32a8.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/receipts/short-paper-removal-20261121/BUILDS.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/receipts/short-paper-removal-20261121/COUNTS.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
@@ -866,7 +875,7 @@ docs/orchestration/run_gate2_r4_detached.sh	tracked	MACHINE	shell-tool			generat
 docs/orchestration/runbooks/RUNBOOK-20260908-pm-root-inspection-staging.md	tracked	ARCHIVAL	runbook		20260908	terminal		exact-path-only	yes
 docs/orchestration/runbooks/RUNBOOK-20260909b-pm-root-inspection-staging.md	tracked	ARCHIVAL	runbook		20260909	terminal		exact-path-only	yes
 docs/orchestration/runbooks/RUNBOOK-20260909c-pm-root-inspection-staging.md	tracked	ARCHIVAL	runbook		20260909	terminal		exact-path-only	yes
-docs/orchestration/runs/agent-A-standard/20260826T141501Z-send-4585f665.json	tracked	MACHINE	run-artifact	agent-A-standard	20260826	generated		exact-path-only	yes
+docs/orchestration/runs/REMOVED-LANE-A4.md	tracked	LIVE	run-artifact			open		route-only	no
 docs/orchestration/runs/agy-capacity-probe/20260826-f8b-VERDICT.md	tracked	MACHINE	run-artifact	agy-capacity-probe	20260826	generated		exact-path-only	yes
 docs/orchestration/runs/agy-capacity-probe/20260826-stackgrade-VERDICT-P6-P7-anchor.md	tracked	MACHINE	run-artifact	agy-capacity-probe	20260826	generated		exact-path-only	yes
 docs/orchestration/runs/agy-capacity-probe/20260826T221529Z-send-77d15e71.txt	tracked	MACHINE	run-artifact	agy-capacity-probe	20260826	generated		exact-path-only	yes
@@ -874,88 +883,6 @@ docs/orchestration/runs/agy-capacity-probe/20260826T225527Z-send-1bf7ecac.txt	tr
 docs/orchestration/runs/agy-capacity-probe/20260827-f17b-mechanism-VERDICT.md	tracked	MACHINE	run-artifact	agy-capacity-probe	20260827	generated		exact-path-only	yes
 docs/orchestration/runs/agy-capacity-probe/20260827T074043Z-send-bbc0de4b.txt	tracked	MACHINE	run-artifact	agy-capacity-probe	20260827	generated		exact-path-only	yes
 docs/orchestration/runs/agy-capacity-probe/20260827T074807Z-send-40761927.txt	tracked	MACHINE	run-artifact	agy-capacity-probe	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f17b-repair-grade/20260828-f17b-repaired-chain-VERDICT.md	tracked	MACHINE	run-artifact	agy-f17b-repair-grade	20260828	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f17b-rgamma2/20260827T211446Z-start-89f47646.txt	tracked	MACHINE	run-artifact	agy-f17b-rgamma2	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f17b-rgamma2/20260828T004220Z-send-f2e73b38.txt	tracked	MACHINE	run-artifact	agy-f17b-rgamma2	20260828	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f17b-rgamma2/20260828T010450Z-send-1373569f.txt	tracked	MACHINE	run-artifact	agy-f17b-rgamma2	20260828	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f17b-rgamma2/20260828T012817Z-send-20e5b315.txt	tracked	MACHINE	run-artifact	agy-f17b-rgamma2	20260828	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-final-tip/20260827-f8b-final-tip-VERDICT.md	tracked	MACHINE	run-artifact	agy-f8b-final-tip	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-final-tip/20260827T063610Z-start-a53ad368.txt	tracked	MACHINE	run-artifact	agy-f8b-final-tip	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-final-tip/20260827T064138Z-send-052ca8a6.txt	tracked	MACHINE	run-artifact	agy-f8b-final-tip	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-impl-grade/20260826-f8b-redesign-2-VERDICT.md	tracked	MACHINE	run-artifact	agy-f8b-impl-grade	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-impl-grade/20260826-f8b-redesign-VERDICT.md	tracked	MACHINE	run-artifact	agy-f8b-impl-grade	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-impl-grade/20260826T232931Z-start-d5cd13b5.txt	tracked	MACHINE	run-artifact	agy-f8b-impl-grade	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-impl-grade/20260826T233942Z-send-e98628fe.txt	tracked	MACHINE	run-artifact	agy-f8b-impl-grade	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-soundness/20260826-f8b-soundness-VERDICT.md	tracked	MACHINE	run-artifact	agy-f8b-soundness	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-f8b-soundness/20260827T000237Z-start-0fb88cfd.txt	tracked	MACHINE	run-artifact	agy-f8b-soundness	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826-readiness-10-1-VERDICT.md	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826-stackgrade-VERDICT-ATTEST.md	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826-stackgrade-VERDICT-P1-P8.md	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826-stackgrade-VERDICT-P8-probe.md	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826T141845Z-send-c3a948fb.agy.log.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826T144936Z-send-1dbf4872.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826T221112Z-send-1bcde503.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826T222529Z-send-b09e20f1.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/20260826T230617Z-send-803ddb42.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/baseline.unittest.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier		generated		exact-path-only	yes
-docs/orchestration/runs/agy-g2-gate-verifier/candidate.unittest.txt	tracked	MACHINE	run-artifact	agy-g2-gate-verifier		generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260826-stackgrade-VERDICT-P9.md	tracked	MACHINE	run-artifact	agy-publication-redteam	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260826T090631Z-send-4d7f1e43.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260826T134152Z-send-31c9ce39.agy.log.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260826T221117Z-send-0a8544d8.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260826T223745Z-send-cb7b238d.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260826T224550Z-send-ea58c09f.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260827-readiness-10-1-successor-VERDICT.md	tracked	MACHINE	run-artifact	agy-publication-redteam	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260827T071357Z-send-e50a935a.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-publication-redteam/20260827T072417Z-send-b00cb031.txt	tracked	MACHINE	run-artifact	agy-publication-redteam	20260827	generated		exact-path-only	yes
-docs/orchestration/runs/agy-readiness-rerun/20260826-readiness-10-1-confirm-VERDICT.md	tracked	MACHINE	run-artifact	agy-readiness-rerun	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-readiness-rerun/20260826-readiness-10-1-rerun-VERDICT.md	tracked	MACHINE	run-artifact	agy-readiness-rerun	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-readiness-rerun/20260826T234745Z-start-508c7e8d.txt	tracked	MACHINE	run-artifact	agy-readiness-rerun	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/agy-readiness-rerun/20260826T235602Z-send-7786bc49.txt	tracked	MACHINE	run-artifact	agy-readiness-rerun	20260826	generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/build_base.py	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/extract_segment.sh	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/inspect_diag.py	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/make_archive.py	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/make_variant.py	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/mutate.py	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/probe_fix.sh	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/run_arms.sh	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/selftest_segment.sh	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/harness/submit_clausec.sh	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate2_read.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A1.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A1C.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A1R.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A3a.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A3b.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A3c.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A3d.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A3e.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A4.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A5a.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A5b.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A6.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_C1.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_C2.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_D1.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_D2.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/gate_E.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/probe_A.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/probe_B.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/probe_B_on_good.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/logs/probe_base.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/probe_remedy.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/production.log.txt	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/clausec-rerun-20260821/results.tsv	tracked	MACHINE	run-artifact	clausec-rerun-20260821		generated		exact-path-only	yes
-docs/orchestration/runs/codex-school2-step3-independent-grader/20260830-f17b-step3-independent-full-chain-VERDICT.md	tracked	MACHINE	run-artifact	codex-school2-step3-independent-grader	20260830	generated		exact-path-only	yes
-docs/orchestration/runs/gate5-data-only-frozen-377c713/PROVENANCE.md	tracked	MACHINE	run-artifact	gate5-data-only-frozen-377c713		generated		exact-path-only	yes
-docs/orchestration/runs/gate5-data-only-frozen-377c713/logs/log_fe_nominal_nominal.txt	tracked	MACHINE	run-artifact	gate5-data-only-frozen-377c713		generated		exact-path-only	yes
-docs/orchestration/runs/gate5-data-only-frozen-abbf7e0/logs/log_fe_nominal_nominal.txt	tracked	MACHINE	run-artifact	gate5-data-only-frozen-abbf7e0		generated		exact-path-only	yes
-docs/orchestration/runs/gate5-rereview.hywFA5/gate5_diff.txt	tracked	MACHINE	run-artifact	gate5-rereview.hywFA5		generated		exact-path-only	yes
-docs/orchestration/runs/gate5-review.atToYF/PROVENANCE.md	tracked	MACHINE	run-artifact	gate5-review.atToYF		generated		exact-path-only	yes
-docs/orchestration/runs/gate5-review.atToYF/repair.py	tracked	MACHINE	run-artifact	gate5-review.atToYF		generated		exact-path-only	yes
-docs/orchestration/runs/gate6-reconcile-56834281/agent-B-p5b/20260813T082207Z-send-f98547f3.json	tracked	MACHINE	run-artifact	gate6-reconcile-56834281	20260813	generated		exact-path-only	yes
-docs/orchestration/runs/gate6traj-reconcile-56847059/logs/log_fe_nominal_nominal.txt	tracked	MACHINE	run-artifact	gate6traj-reconcile-56847059		generated		exact-path-only	yes
 docs/orchestration/runs/pet-typed-semantic-evidence-20260901/PROVENANCE.md	tracked	MACHINE	run-artifact	pet-typed-semantic-evidence-20260901		generated		exact-path-only	yes
 docs/orchestration/runs/pet-typed-semantic-evidence-20260901/fixed-sample-telemetry.json	tracked	MACHINE	run-artifact	pet-typed-semantic-evidence-20260901		generated		exact-path-only	yes
 docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/ARTIFACTS.tsv	tracked	MACHINE	run-artifact	pet-typed-semantic-evidence-20260901		generated		exact-path-only	yes
@@ -984,8 +911,6 @@ docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/scripts/mad_pro
 docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/scripts/mad_probe6.py	tracked	MACHINE	run-artifact	pet-typed-semantic-evidence-20260901		generated		exact-path-only	yes
 docs/orchestration/runs/pet-typed-semantic-evidence-20260901/m60/scripts/mad_semantics_probe.py	tracked	MACHINE	run-artifact	pet-typed-semantic-evidence-20260901		generated		exact-path-only	yes
 docs/orchestration/runs/pet-typed-semantic-evidence-20260901/probe_fixed_sample.py	tracked	MACHINE	run-artifact	pet-typed-semantic-evidence-20260901		generated		exact-path-only	yes
-docs/orchestration/runs/retired-worktree-archive-20260824/PROVENANCE.md	tracked	MACHINE	run-artifact	retired-worktree-archive-20260824		generated		exact-path-only	yes
-docs/orchestration/runs/retired-worktree-archive-20260824/README.md	tracked	MACHINE	run-artifact	retired-worktree-archive-20260824		generated		exact-path-only	yes
 docs/orchestration/runs/stamp-reconcile-56695424/PROVENANCE.md	tracked	MACHINE	run-artifact	stamp-reconcile-56695424		generated		exact-path-only	yes
 docs/orchestration/runs/stamp-reconcile-56695424/ben106-stamp-verify-complete-56695424.SUPERSEDED-DRAFT-NOT-CITABLE.json	tracked	MACHINE	run-artifact	stamp-reconcile-56695424		generated		exact-path-only	yes
 docs/orchestration/runs/stamp-reconcile-56695424/uncommitted-tracked.diff	tracked	MACHINE	run-artifact	stamp-reconcile-56695424		generated		exact-path-only	yes
@@ -8941,6 +8866,7 @@ docs/orchestration/state/RECEIPT-20260901-cause4-jitter-floor-recovered.json	tra
 docs/orchestration/state/RECEIPT-foldforward-instrumented-closure-20260815.json	tracked	MACHINE	state-artifact		20260815	generated		exact-path-only	yes
 docs/orchestration/state/RECEIPT-vl100-shape-corrected-foldforward-20260815.json	tracked	MACHINE	state-artifact		20260815	generated		exact-path-only	yes
 docs/orchestration/state/RECOVERY-MANIFEST-20260924-trunk-external-artifacts.json	tracked	MACHINE	state-artifact		20260924	generated		exact-path-only	yes
+docs/orchestration/state/REMOVED-LANE-A4.md	tracked	LIVE	state-artifact			open		route-only	no
 docs/orchestration/state/SEED-EFFECT-20260920.json	tracked	MACHINE	state-artifact		20260920	open		exact-path-only	no
 docs/orchestration/state/ai-disclosure-reconciliation-20261121/RECONCILIATION.md	tracked	MACHINE	state-artifact	ai-disclosure-reconciliation-20261121		generated		exact-path-only	yes
 docs/orchestration/state/ai-disclosure-reconciliation-20261121/raw/scan.json	tracked	MACHINE	state-artifact	ai-disclosure-reconciliation-20261121		generated		exact-path-only	yes
@@ -23946,13 +23872,6 @@ docs/orchestration/state/oofv-convention-20261126/sources/MINERvA-101-bb6c1634-r
 docs/orchestration/state/oofv-convention-20261126/sources/SHA256SUMS.txt	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/opendata-input-integrity-20260813.json	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
 docs/orchestration/state/opendata-input-integrity-fullcoverage-20260813.json	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/delete_57214668.log.txt	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/move_57199158.log.txt	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/p3f_delete.sh	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/p3f_files.txt	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/p3f_md5.txt	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/p3f_move.sh	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
-docs/orchestration/state/p3f-hpss-to-cfs-20260818/reverify.txt	tracked	MACHINE	state-artifact	p3f-hpss-to-cfs-20260818		generated		exact-path-only	yes
 docs/orchestration/state/p3f-pet-gate3-launch-code-gate-20260720.json	tracked	MACHINE	state-artifact		20260720	generated		exact-path-only	yes
 docs/orchestration/state/p3f-pet-gate3-promotion-56169838.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/p3f-pet-gate3-source-manifest-56169838.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
@@ -23976,7 +23895,6 @@ docs/orchestration/state/p4-stages456-20260816-run.out	tracked	MACHINE	state-art
 docs/orchestration/state/p4-sweep-snapshots.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/p5a-nominal-vs-cstat-family-percell-20260815.json	tracked	MACHINE	state-artifact		20260815	generated		exact-path-only	yes
 docs/orchestration/state/pet-typed-descriptor-fixed-source-smoke-20260901.json	tracked	MACHINE	state-artifact		20260901	generated		exact-path-only	yes
-docs/orchestration/state/pm-inspection-test-evidence-20260908/interpreter-and-tests.txt	tracked	MACHINE	state-artifact	pm-inspection-test-evidence-20260908		generated		exact-path-only	yes
 docs/orchestration/state/pm-root-inspection-20260909c-report-58127048.json	tracked	MACHINE	state-artifact		20260909	generated		exact-path-only	yes
 docs/orchestration/state/pm-root-inspection-20260909c-verdict-58127048.json	tracked	MACHINE	state-artifact		20260909	generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/HANDOFF.md	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
@@ -24222,19 +24140,6 @@ docs/orchestration/state/precharge-20261125/validation-quality.csv	tracked	MACHI
 docs/orchestration/state/precharge-20261125/verify.py	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/width.py	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
 docs/orchestration/state/precharge-20261125/width.txt	tracked	MACHINE	state-artifact	precharge-20261125		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/DIGESTS.txt	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/R5-PREFLIGHT-EVIDENCE.md	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/README.md	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/r5-meter-receipt-INCOMPLETE-fromfile.json	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/r5-meter-receipt-INCOMPLETE-live.json	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/sacct-arrays-duplicates-8field.psv	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/sacct-hist-alloc-20260701-to-20260906.psv	tracked	MACHINE	state-artifact	preflight-20260906-r5	20260701	generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/sacct-r5-t0-to-now.psv	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/sacct-r5-window-ALL-duplicates-8field.psv	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260906-r5/sacct-waker-duplicates-8field.psv	tracked	MACHINE	state-artifact	preflight-20260906-r5		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260907-r5-followup/README.md	tracked	MACHINE	state-artifact	preflight-20260907-r5-followup		generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260907-r5-followup/r5-accounting-snapshot-20260907.json	tracked	MACHINE	state-artifact	preflight-20260907-r5-followup	20260907	generated		exact-path-only	yes
-docs/orchestration/state/preflight-20260907-r5-followup/r5-window-preserved.psv	tracked	MACHINE	state-artifact	preflight-20260907-r5-followup		generated		exact-path-only	yes
 docs/orchestration/state/probe-gate5-verified-input-sha-20260813.py	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
 docs/orchestration/state/probe-gate6-floor-mutation-20260813.py	tracked	MACHINE	state-artifact		20260813	generated		exact-path-only	yes
 docs/orchestration/state/probe-oi120c-loader-purity-perturbation-20260814.py	tracked	MACHINE	state-artifact		20260814	generated		exact-path-only	yes
@@ -24262,17 +24167,6 @@ docs/orchestration/state/probe-z-criteria-acceptance-mathematics-20260910.py	tra
 docs/orchestration/state/probe-z-endpointA-projected-diagonal-20260910.py	tracked	MACHINE	state-artifact		20260910	generated		exact-path-only	yes
 docs/orchestration/state/probe-z-projected-stability-20260910.py	tracked	MACHINE	state-artifact		20260910	open		exact-path-only	no
 docs/orchestration/state/probe-z-rho-bound-pinv-subspace-20260910.py	tracked	MACHINE	state-artifact		20260910	generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/INDEX.json	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/c_perm_ensemble.PRE-5MEMBER.py	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/c_perm_ensemble.py	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/r5_c2_discriminator.py	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/r5_sweep.py	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/run_c2.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/run_ep.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/run_r5_26.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/run_recip.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/sbatch_c_perm_ens.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
-docs/orchestration/state/producers-oi126-r5/sbatch_c_perm_ens5.sh	tracked	MACHINE	state-artifact	producers-oi126-r5		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
@@ -24570,7 +24464,6 @@ docs/orchestration/state/q0-study-20261124/test_q0_analyze.py	tracked	MACHINE	st
 docs/orchestration/state/q0-study-20261124/test_q0_extract.out.txt	tracked	MACHINE	state-artifact	q0-study-20261124		generated		exact-path-only	yes
 docs/orchestration/state/q0-study-20261124/test_q0_extract.py	tracked	MACHINE	state-artifact	q0-study-20261124		generated		exact-path-only	yes
 docs/orchestration/state/quoted-products-digests-56760314.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
-docs/orchestration/state/r5-capture-20260910/sacct-r5-t0-to-20260910T065750Z.psv	tracked	MACHINE	state-artifact	r5-capture-20260910	20260910	generated		exact-path-only	yes
 docs/orchestration/state/r5-meter-receipt.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/RE1F-BINDING-1.md	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
 docs/orchestration/state/re1-3d4d-fetch-20261129/README.md	tracked	MACHINE	state-artifact	re1-3d4d-fetch-20261129		generated		exact-path-only	yes
@@ -24627,24 +24520,6 @@ docs/orchestration/state/release-zenodo-20261127/same-events/run_same_events.sh	
 docs/orchestration/state/release-zenodo-20261127/same-events/same_events.out	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/same-events/same_events.py	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/same-events/test_same_events.py	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/compare_3d.console.txt	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/compare_3d.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/compare_5d.console.txt	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/compare_5d.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c3_ctrl.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c3_k100.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c3_m10.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c3_p10.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c3_pow.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c3_rep.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c5_ctrl.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c5_k100.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c5_m10.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c5_p10.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c5_pow.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/scale-logs/NONQUOTABLE-DIAGNOSTIC.eavscale.c5_rep.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/strip_ratio_receipt.console.txt	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
-docs/orchestration/state/result-20260923-issue26-issue5/strip_ratio_receipt.json	tracked	MACHINE	state-artifact	result-20260923-issue26-issue5		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/DECLARATION.md	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/README.md	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/DISPOSITION.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
@@ -25332,11 +25207,6 @@ docs/orchestration/state/step1-traj-ihedge-56525829.salloc.log	tracked	MACHINE	s
 docs/orchestration/state/step1-traj-ihedge-56525829.tmux.log	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/step1-trajectory-complete-56525829.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/step1-trajectory-submit-56525829.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
-docs/orchestration/state/transport-probe-20260908/README.md	tracked	MACHINE	state-artifact	transport-probe-20260908		generated		exact-path-only	yes
-docs/orchestration/state/transport-probe-20260908/ls-remote-under-git-environment.log	tracked	MACHINE	state-artifact	transport-probe-20260908		generated		exact-path-only	yes
-docs/orchestration/state/transport-probe-20260908/positive-control-probe.sh	tracked	MACHINE	state-artifact	transport-probe-20260908		generated		exact-path-only	yes
-docs/orchestration/state/transport-probe-20260908/positive-control.log	tracked	MACHINE	state-artifact	transport-probe-20260908		generated		exact-path-only	yes
-docs/orchestration/state/transport-probe-20260908/probe.sh	tracked	MACHINE	state-artifact	transport-probe-20260908		generated		exact-path-only	yes
 docs/orchestration/state/uncertainty-preparation-20261008/a/logs/base_test_flux_universe_fix.txt	tracked	MACHINE	state-artifact	uncertainty-preparation-20261008		generated		exact-path-only	yes
 docs/orchestration/state/uncertainty-preparation-20261008/a/logs/base_test_k0_5ab_separated_roots.txt	tracked	MACHINE	state-artifact	uncertainty-preparation-20261008		generated		exact-path-only	yes
 docs/orchestration/state/uncertainty-preparation-20261008/a/logs/base_test_oi136_failopen_inventory_ratchet.txt	tracked	MACHINE	state-artifact	uncertainty-preparation-20261008		generated		exact-path-only	yes
