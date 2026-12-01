@@ -1,0 +1,13 @@
+**Accuracy.** The ten-iteration results match the receipt to one decimal place. Both arms use 200 paired replicas and retain 50 modes. The stated threshold comparisons correctly give “marginal” for the reclassification and “differ” for the production convention. The 300 replicas and 75 modes belong to the original benchmark and are confirmed by the declaration and decision record. The passage stays within §5 row 2 and the record’s limits. Amendment 1 still marks “so its \(T\) is not directly comparable with these values” as pending the director’s approval.
+
+**Reference.** “With this counting convention” clearly points to “If we count as signal those of these events whose true muon is in the reported \(p_T\)–\(p_\parallel\) range,” reinforced by the immediately preceding “This convention therefore”. A careful reader is more likely to stumble over “the test above,” which appears twice after several test results.
+
+**Sentence-level edits**
+
+1. “with one shared refinement of both unfoldings” is accurate. “With one refinement fit shared by both unfoldings within each pair” makes the scope of the sharing explicit.
+2. “against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes” leaves the quantity being ranked implicit. Use “In the 50 retained modes, \(T = 128.5\), against a 95th percentile of 74.9 and a maximum of 130.7 in the null distribution from 200 paired replicas.”
+3. “This value is above the 95th percentile but not above the maximum.” Clear and correct.
+4. “the separate-refit protocol of the test above” is ambiguous. Use “the separate-refit protocol of the original benchmark.” Keep “with the same numbers of replicas and retained modes,” which correctly specifies what the arms share.
+5. “Its 95th percentile is 76.9 and its maximum is 97.8” has a loose pronoun. Use “The production-convention null distribution has a 95th percentile of 76.9 and a maximum of 97.8.”
+6. “The test above used 300 replicas and 75 modes” has the same reference problem. Use “The original benchmark (\(T = 382.8\)) used 300 replicas and 75 modes.”
+7. “The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.” Clear and faithful to row 2.

@@ -1,0 +1,58 @@
+local gates passed; cert 52032 s; utc 2026-12-01T17:32:06Z
+== step 1-guard utc 2026-12-01T17:32:06Z
+== step 2-deploy utc 2026-12-01T17:32:08Z
+== step 3-setup utc 2026-12-01T17:32:09Z
+== step 4-login utc 2026-12-01T17:32:32Z
+== step 5-dtn utc 2026-12-01T17:33:06Z
+== step 6-submit utc 2026-12-01T17:33:52Z
+jobid 4242
+== step 7-wait utc 2026-12-01T17:33:52Z
+job 4242 final: 17:34:32 rc=0 4242|cov2dprobe|COMPLETED|0:0|40 (ok=1)
+== step 8-fetch utc 2026-12-01T17:34:32Z
+== step 9-sweep utc 2026-12-01T17:34:33Z
+== step 10-guard utc 2026-12-01T17:34:33Z
+== step 11-cleanup utc 2026-12-01T17:34:33Z
+job ok 1; guard-post rc 0; cleanup rc 0; classify rc 0; REPRO dtn SAFE REPRO compute SAFE; gates 1; utc-end 2026-12-01T17:34:33Z
+NOATIME-PROBE OK out=/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a521c516-1aad-4f64-89cb-e3ed26161eec/scratchpad/drv4/out2
+driver rc 0
+SAC stand-ins still present: 4
+entries left under the stand-in parents: 0
+== table.tsv
+# interpreters (/usr/bin/python3 per node): login /usr/bin/python3 3.11.18; dtn /usr/bin/python3 3.11.18; compute /usr/bin/python3 3.11.18
+node	fs	path	interpreter	size	age	verdict	detail
+login	cfs	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 89b19fd3a18d uid 0; sweep observer 89b19fd3a18d; nanosecond timestamps; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+login	cfs	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/login/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/cfs/ibucovf.bin 3ba508e4315e06bdce904d8841871; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	8MiB	atime = mtime = 2026-10-23T15:52:50Z	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/login/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/cfs/bigr.bin ab3d37beeae641a42cc50592bd9ad88cece; atime pre 1792770770214610703 post30 1792770770214610703 sweep 1792770770214610703
+login	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 89b19fd3a18d uid 0; sweep observer 89b19fd3a18d; nanosecond timestamps; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+login	pscratch	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/login/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/pscratch/ibucovf.bin 968ca445c9bf6ba62957131222957ca19; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	8MiB	atime = mtime = 2026-10-23T15:52:50Z	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/login/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/pscratch/bigr.bin 878bb9e9ec57ca9a8ba53c2bc5bf192cf3e76c2; atime pre 1792770770214610703 post30 1792770770214610703 sweep 1792770770214610703
+login	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+login	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	8MiB	atime = mtime = 2026-10-23T15:52:50Z	SAFE	rc 0; atime_changed False; -; atime pre 1792770770214610703 post30 1792770770214610703 sweep 1792770770214610703
+dtn	cfs	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 89b19fd3a18d uid 0; sweep observer 89b19fd3a18d; nanosecond timestamps; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+dtn	cfs	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/dtn/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/dtn/cfs/ibucovf.bin 3400c4156ba21ca2dd01d665cca0f1566; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 89b19fd3a18d uid 0; sweep observer 89b19fd3a18d; nanosecond timestamps; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+dtn	pscratch	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/dtn/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/dtn/pscratch/ibucovf.bin e508d107cf3108a98e2e75401a1a3421d673e; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+dtn	cfs	plain-control-sac	/usr/bin/python3 3.11.18	2483656348B	atime 2026-08-18 (archival, sacrificial)	DETECTED-ALL	moved immediate/post30/sweep y/y/y; sha256 0093e4da99b3da587054217e314044f571c7bfab34fd11100245ed7a2a5095a3; /global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_BeamAngleY_1_1B.root; node class dtn, host 89b19fd3a18d; CFS mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+dtn	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	2483679629B	atime 2026-08-18 (archival, sacrificial)	SAFE	rc 9; sha256 2a94480301f621ebbc5814c5e4a6d533f7e75777ad530894546db48c389a98dc; atime pre 1787026761650618766 post30 1787026761650618766 sweep 1787026761650618766; /global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_BeamAngleY_0_1B.root; node class dtn, host 89b19fd3a18d; CFS mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+compute	cfs	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 89b19fd3a18d uid 0; sweep observer 89b19fd3a18d; nanosecond timestamps; mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+compute	cfs	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/cfs/ibucovf.bin 070e41cba280b7d9f94413502; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	cfs	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	plain-control	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	DETECTED-ALL	moved immediate/post30/sweep y/y/y; reader 89b19fd3a18d uid 0; sweep observer 89b19fd3a18d; nanosecond timestamps; mount /pscratch tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+compute	pscratch	own-open	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	ERRNO 0; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/ibucovf.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/ibucovf.bin a2739aaba6a80c11b283939ad54cc; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	8MiB	atime = mtime = 2026-10-23T15:52:50Z	SAFE	rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/bigr.bin 34157462f07cf79d3c09956d5361eb6d3f0; atime pre 1792770770214610703 post30 1792770770214610703 sweep 1792770770214610703
+compute	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	4MiB	atime 2026-10-01, mtime at setup	SAFE	rc 0; atime_changed False; -; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+compute	pscratch	eavail139_patch.read_noatime	/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.18	8MiB	atime = mtime = 2026-10-23T15:52:50Z	SAFE	rc 0; atime_changed False; -; atime pre 1792770770214610703 post30 1792770770214610703 sweep 1792770770214610703
+compute	cfs	plain-control-sac	/usr/bin/python3 3.11.18	2483669147B	atime 2026-08-18 (archival, sacrificial)	DETECTED-ALL	moved immediate/post30/sweep y/y/y; sha256 7449787141dbfe883a9673839b52038b4c7754e7531b55a6dfde945b8b72fedb; /global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_Muon_Energy_MINERvA_1_1B.root; node class compute, host 89b19fd3a18d; CFS mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+compute	cfs	ibucov_f_remote.stage	/usr/bin/python3 3.11.18	2483672293B	atime 2026-08-18 (archival, sacrificial)	SAFE	rc 9; sha256 352a1ea41899d69eea5d4a8d519fc996eab309624ff0cfb96ac4c81b4115edf4; atime pre 1787027373591834936 post30 1787027373591834936 sweep 1787027373591834936; /global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/runEventLoopOmniFold_P3F_PET_FE_Muon_Energy_MINERvA_0_1B.root; node class compute, host 89b19fd3a18d; CFS mount /global tmpfs tmpfs rw,nosuid,nodev,noexec,relatime,inode64
+== repro.txt
+REPRO dtn SAFE
+REPRO compute SAFE

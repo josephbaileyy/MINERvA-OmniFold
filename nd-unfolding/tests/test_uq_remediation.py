@@ -3777,9 +3777,13 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 132}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 122}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
-        self.assertEqual(len(neither), 340,
+        # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
+        # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
+        # evidence tag evidence/lane-a4-2026-12-01-6717315f. A scope change, not a reclassification: their rows left
+        # tests/s1_neither_inventory.tsv with them, and OUT-OF-SCOPE went 132 -> 122.
+        self.assertEqual(len(neither), 330,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3817,11 +3821,15 @@ class SubstitutionFenceS1(unittest.TestCase):
         #     = 228
         #     + 132          = classified OUT-OF-SCOPE on 2026-11-30, one by one, in tests/s1_neither_inventory.tsv
         #     = 360
+        #     - 10           = OUT-OF-SCOPE launchers removed 2026-12-01 with family A4c, to the evidence tag
+        #                      evidence/lane-a4-2026-12-01-6717315f (DECISION-20261201-lane-a4-compaction.md)
+        #     = 350
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
+        REMOVED_WITH_A4C = 10
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
-                         REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE,
+                         REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C,
                          "216 LAUNCHERS = the pre-compaction 263 minus the reviewed 47-path "
                          "unreferenced-launcher family, plus a 12-file excess that is MEASURED AND "
                          "UNEXPLAINED. If this moved, either the excess changed -- which needs "

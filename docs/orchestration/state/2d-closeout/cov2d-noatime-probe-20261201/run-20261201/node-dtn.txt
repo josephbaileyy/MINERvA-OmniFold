@@ -1,0 +1,45 @@
+== NODE dtn utc 2026-12-01T13:11:15Z
+ENV	host	dtn01.nersc.gov
+ENV	uid	112498	112498
+ENV	python	/usr/bin/python3	3.9.25
+ENV	o_noatime	262144
+ENV	findmnt	cfs	0	/global/cfs cfs gpfs rw,nosuid,nodev,relatime
+ENV	findmnt	pscratch	0	/global/pscratch 128.55.120.2@tcp,128.55.120.3@tcp:128.55.120.4@tcp,128.55.120.5@tcp:/scratch lustre rw,nosuid,checksum,rchecksum_force,flock,user_xattr,lruresize,lazystatfs,nouser_fid2path,verbose,encrypt,statfs_project
+IBUCHI-PYTHON /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14
+== PAIR cfs dtn
+STAT	pre	cfs	dtn	ctrl.bin	112498	9195674887	4194304	1	1796130632945841287	1796130633081066941
+STAT	pre	cfs	dtn	own.bin	112498	9195148867	4194304	1	1796130632977059354	1796130633163058363
+STAT	pre	cfs	dtn	ibucovf.bin	112498	9195675091	4194304	1	1796130633045409202	1796130633217423498
+STAT	pre	cfs	dtn	ibuchi.bin	112498	9195675068	4194304	1	1796130633101130921	1796130633320661958
+READ	plain	cfs	dtn	ctrl.bin	ERRNO 0	1796130633081066941	1796130633081066941	4194304	60653d9c27a8a8712bc858185e2a025fdfbc4a82c4bfd6d688cbe9f0ade117d0
+READ	own	cfs	dtn	own.bin	ERRNO 0	1796130633163058363	1796130633163058363	4194304	455b127d08943a68f6261228768bdbf0055cda998d5e2e2fa95227aab650c51e
+IBUCOVF-BEGIN cfs dtn ibucovf.bin
+REFUSED: namespace /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201 is not a real path under /pscratch/sd/j/josephrb/ibucov-f-
+IBUCOVF-RC cfs dtn ibucovf.bin 9
+IBUCHI-BEGIN cfs dtn ibuchi.bin
+{"read": {"after": {"atime_ns": 1796130633320661958, "ctime_ns": 1796130633172053185, "dev": 54, "ino": 9195675068, "mtime_ns": 1796130633101130921, "size": 4194304}, "atime_changed": false, "before": {"atime_ns": 1796130633320661958, "ctime_ns": 1796130633172053185, "dev": 54, "ino": 9195675068, "mtime_ns": 1796130633101130921, "size": 4194304}, "opener": "O_NOATIME fd", "path": "/global/cfs/cdirs/m3246/josephrb/cov2d-noatime-probe-20261201/dtn/ibuchi.bin"}, "sha256": "f114d696969e881164eee4223a9440cbc4559e7d9e7aafb1175f189f25034b3a"}
+IBUCHI-RC cfs dtn ibuchi.bin 0
+== PAIR pscratch dtn
+STAT	pre	pscratch	dtn	ctrl.bin	112498	882727836316709806	4194304	1	1796130633000000000	1790812800000000000
+STAT	pre	pscratch	dtn	own.bin	112498	882727836316709807	4194304	1	1796130633000000000	1790812800000000000
+STAT	pre	pscratch	dtn	ibucovf.bin	112498	882727836316709808	4194304	1	1796130633000000000	1790812800000000000
+STAT	pre	pscratch	dtn	ibuchi.bin	112498	882727836316709809	4194304	1	1796130633000000000	1790812800000000000
+READ	plain	pscratch	dtn	ctrl.bin	ERRNO 0	1790812800000000000	1796130676000000000	4194304	c6ffc90601e42ebc12911c90153ef36a11652ced79bb9eb94a81eda406e9d3c4
+READ	own	pscratch	dtn	own.bin	ERRNO 0	1790812800000000000	1790812800000000000	4194304	c3a9530b307483e17480ef1ae5efde56801db8125c0f22e2595d652a316e9d47
+IBUCOVF-BEGIN pscratch dtn ibucovf.bin
+REFUSED: namespace /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201 is not a real path under /pscratch/sd/j/josephrb/ibucov-f-
+IBUCOVF-RC pscratch dtn ibucovf.bin 9
+IBUCHI-BEGIN pscratch dtn ibuchi.bin
+{"read": {"after": {"atime_ns": 1790812800000000000, "ctime_ns": 1796130633000000000, "dev": 3592384858, "ino": 882727836316709809, "mtime_ns": 1796130633000000000, "size": 4194304}, "atime_changed": false, "before": {"atime_ns": 1790812800000000000, "ctime_ns": 1796130633000000000, "dev": 3592384858, "ino": 882727836316709809, "mtime_ns": 1796130633000000000, "size": 4194304}, "opener": "O_NOATIME fd", "path": "/pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/dtn/ibuchi.bin"}, "sha256": "88e3adb0d3b75deec19e74d61714571991b7fbab81fdbeaea8771dc05845b104"}
+IBUCHI-RC pscratch dtn ibuchi.bin 0
+== WAIT-BEGIN 1796130677
+== AFTER30 1796130707
+STAT	post30	cfs	dtn	ctrl.bin	112498	9195674887	4194304	1	1796130632945841287	1796130633081066941
+STAT	post30	cfs	dtn	own.bin	112498	9195148867	4194304	1	1796130632977059354	1796130633163058363
+STAT	post30	cfs	dtn	ibucovf.bin	112498	9195675091	4194304	1	1796130633045409202	1796130633217423498
+STAT	post30	cfs	dtn	ibuchi.bin	112498	9195675068	4194304	1	1796130633101130921	1796130633320661958
+STAT	post30	pscratch	dtn	ctrl.bin	112498	882727836316709806	4194304	1	1796130633000000000	1796130676000000000
+STAT	post30	pscratch	dtn	own.bin	112498	882727836316709807	4194304	1	1796130633000000000	1790812800000000000
+STAT	post30	pscratch	dtn	ibucovf.bin	112498	882727836316709808	4194304	1	1796130633000000000	1790812800000000000
+STAT	post30	pscratch	dtn	ibuchi.bin	112498	882727836316709809	4194304	1	1796130633000000000	1790812800000000000
+== END dtn utc 2026-12-01T13:11:47Z fails 0

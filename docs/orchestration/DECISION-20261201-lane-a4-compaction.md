@@ -148,3 +148,30 @@ here" guide is the larger help.
 - No Lane C move.
 - Nothing about A4d beyond "not now".
 - Nothing about any family not named above.
+
+## Amendment 1 (2026-12-01)
+
+Signed: director, 2026-12-01
+
+The text above stands as written. This amendment reduces A4c.
+
+- **A4c is reduced.** `nd-unfolding/pet/final_design/results/dev3N` (65 files) and `results/s3n` (48 files) are kept
+  on `main`. A4c is now `results/smokeX`, `runtime_runs/20260910` and `source_audit_runs/20260910*`, 115 files. The
+  families total 256 paths: A4a 85, A4b 56 and A4c 115.
+- **The new path list** is `docs/POST_PUBLICATION_REORG_A4_PATHS.txt`, sha256
+  `ade9713258950251ed5c87fc68695eb754b7e55986d29c07e2c709e387ad6ab0`. It replaces the 369-path list named above. The tag
+  `evidence/lane-a4-2026-12-01-6717315f` is unchanged. It holds every path of both lists.
+- **The readers that keep them:**
+  - `s3n`: `nd-unfolding/pet/final_design/analysis/run_final.sh:14` and `run_look1.sh:11` (`SEEDS=results/s3n`, passed
+    to `build_evidence.py`; without it, N2 is silently INCOMPLETE); the `seed_runs` of `results/final/evidence_look1.json`,
+    `evidence_look1_provisional.json` and `coverage_dev/evidence_final.json`, read by `analysis/decide.py` and
+    `analysis/test_pfd_provenance_gate.py`; and the immutable `state/next-preparation-20261009/pet/check_independent.py`
+    and `reduce_saved.py`, which `test_pet_q.py` runs.
+  - `dev3N`: `nd-unfolding/pet/gbdt_comparison/pgc_fetch.py:40,62` and `pgc_dev_paired.py:38,76`.
+  - Measured with `dev3N` and `s3n` removed: `test_pfd_provenance_gate.py`, run from `final_design/`, gave 3 passed and 1
+    failed (4 passed before); `test_pet_q.py` gave 12 passed and 2 failed (14 passed before).
+- **The miss and its cause.** The step-2 bare-token code search for these leaf names was piped through `head -12`, which
+  hid `run_final.sh` and `run_look1.sh`. The A3 record had already kept `s3n` for that reason, and the proposal did not
+  reread it. Both step-9 readers found the readers: Gemini as BLOCK, Grok as should-fix. The whole step-2 scan was then
+  rerun untruncated, with each search's hit count recorded and every hit read. It found no other reader of the 256
+  paths.

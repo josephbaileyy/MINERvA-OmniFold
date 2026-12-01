@@ -1,0 +1,48 @@
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3114c0s5b0n0:
+
+host login12
+== ps -u josephrb -o pid,etime,args
+    PID     ELAPSED COMMAND
+ 480229       00:01 /usr/lib/systemd/systemd --user
+ 480367       00:01 (sd-pam)
+ 480916       00:01 sshd: josephrb@notty
+ 480948       00:01 /usr/bin/python3.11 -I -S -B -
+ 482852       00:00 /usr/bin/ps -u josephrb -o pid,etime,args
+   ps rc 0
+== ps verdict no run-9 process alive
+== replay-* names under /pscratch/sd/j/josephrb/covfix-pg (lstat mtime)
+   dir   2026-11-27T05:05:08Z replay-20261127T050508Z
+   dir   2026-11-27T19:48:05Z replay-20261127T194805Z
+   dir   2026-11-28T14:49:33Z replay-20261128T144933Z
+   dir   2026-11-29T13:45:14Z replay-20261129T134514Z
+   dir   2026-11-29T21:23:17Z replay-20261129T212316Z
+   dir   2026-12-01T01:19:45Z replay-20261201T011944Z
+== in window [2026-12-01T17:38:07Z, 2026-12-01T20:38:48Z]: []
+refusing: 0 replay-* dirs have an mtime in the window; nothing read
+# ssh rc 1
+# this session's node: x3114c0s5b0n0; run 9's node: x3114c0s17b0n0; same-node ps NOT checked

@@ -1,0 +1,12 @@
+Read-only. Use only the files in ./inputs; open nothing else on this machine. Write your answer to stdout only.
+
+main_note.pdf is a neutrino cross-section paper. In Sec. 3.1, the paragraph that begins "Ten-iteration binned IBU, as used by Ruterbories et al." ends with a passage starting "We also ran the paired test at ten iterations". The other files are the facts behind that passage: the receipt (score.json.txt), the declaration (PTMC-DECLARATION.md) and the decision record.
+
+Read the passage as a physicist who has not seen those files, and answer two questions about these sentences:
+- "With the production convention and the separate-refit protocol of the T = 382.8 test, the paired test gives T = 129.1 from the same bootstrap draws, with the same numbers of replicas and retained modes."
+- "The T = 382.8 test used 300 replicas and 75 modes, so its T is not directly comparable with these values."
+- "The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting convention changed the reading."
+
+1. Is it clear which test "the T = 382.8 test" refers to?
+2. What does the last sentence lead a reader to conclude about whether the counting convention changed the reading? Is that consistent with the facts files?
+Quote the text you judge, keep it short, and propose a fix only if one is needed.
