@@ -833,6 +833,15 @@ docs/orchestration/receipts/RECEIPT-20260825-terminal-watch-f17b-durability.json
 docs/orchestration/receipts/RECEIPT-2d-agreement-windows-20260821.json	tracked	MACHINE	machine-data		20260821	generated		exact-path-only	no
 docs/orchestration/receipts/RECEIPT-negweight-toy-20260821.json	tracked	MACHINE	machine-data		20260821	generated		exact-path-only	no
 docs/orchestration/receipts/RECEIPT-open-items-archive-repin-20260821.json	tracked	MACHINE	machine-data	20260806-campaign	20260821	generated		exact-path-only	no
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round1-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round1-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round2-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/PROMPT-round2-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/README.md	tracked	ARCHIVAL	document			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round1-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round1-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round2-gemini.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/receipts/lane-a4-removal-20261201/REVIEW-round2-grok.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/receipts/short-paper-removal-20261121/BLOBS-AT-d4b3a32a8.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/receipts/short-paper-removal-20261121/BUILDS.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/receipts/short-paper-removal-20261121/COUNTS.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
