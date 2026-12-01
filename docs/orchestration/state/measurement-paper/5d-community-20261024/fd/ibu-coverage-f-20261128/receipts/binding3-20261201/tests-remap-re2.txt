@@ -1,0 +1,12 @@
+test_numpy_reads_the_written_file_unchanged (__main__.RemapAgainstRe2.test_numpy_reads_the_written_file_unchanged) ... ok
+test_re2_accepts_the_re_pathed_map_at_the_copy_with_the_same_override (__main__.RemapAgainstRe2.test_re2_accepts_the_re_pathed_map_at_the_copy_with_the_same_override) ... ok
+test_re2_refuses_the_original_map_at_the_copy (__main__.RemapAgainstRe2.test_re2_refuses_the_original_map_at_the_copy) ... ok
+test_re2_refuses_the_re_pathed_map_at_the_original_path (__main__.RemapAgainstRe2.test_re2_refuses_the_re_pathed_map_at_the_original_path) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.813s
+
+OK
+[INFO] G2R: miss-row weights from w_truth_MaRES_0 via /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpct5wd5e5/ibucov-f-run2/stage/g2r_map_uni-staged.npz (sha256 f7e2dd0aea3c419f4df7b49f6cce7f28686f4c5c0b9c8ff93ec7f9eaabb91d21), 33 miss rows
+[INFO] G2R: miss-row weights from w_truth_MaRES_0 via /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpct5wd5e5/ibucov-f-run2/stage/g2r_map.npz (sha256 6b6287fb043b0f636410efda6181b8a6dd71403fc08e4681a2717e7010deaa2d), 33 miss rows
+rc=0

@@ -1,0 +1,108 @@
+test_a_nan_payload_differs (__main__.Compare.test_a_nan_payload_differs) ... ok
+test_cli (__main__.Compare.test_cli) ... ok
+test_done_units (__main__.Compare.test_done_units) ... ok
+test_done_verdicts (__main__.Compare.test_done_verdicts) ... ok
+test_dtype_shape_and_ks (__main__.Compare.test_dtype_shape_and_ks) ... ok
+test_dtype_with_equal_bytes (__main__.Compare.test_dtype_with_equal_bytes) ... ok
+test_every_science_field_is_compared (__main__.Compare.test_every_science_field_is_compared) ... ok
+test_identical_science_with_different_job_fields (__main__.Compare.test_identical_science_with_different_job_fields) ... ok
+test_meta_keys_must_be_exact (__main__.Compare.test_meta_keys_must_be_exact) ... ok
+test_npz_shape_refusals (__main__.Compare.test_npz_shape_refusals) ... ok
+test_one_bit_of_xsec (__main__.Compare.test_one_bit_of_xsec) ... ok
+test_science_meta_fields (__main__.Compare.test_science_meta_fields) ... ok
+test_the_unit_must_be_central_g18 (__main__.Compare.test_the_unit_must_be_central_g18) ... ok
+test_a_cluster_suffixed_reply_is_logged_by_its_id (__main__.Driver.test_a_cluster_suffixed_reply_is_logged_by_its_id) ... ok
+test_a_committed_change_to_a_pinned_file_refuses (__main__.Driver.test_a_committed_change_to_a_pinned_file_refuses) ... ok
+test_a_dirty_local_checkout_refuses (__main__.Driver.test_a_dirty_local_checkout_refuses) ... ok
+test_check_only_and_usage (__main__.Driver.test_check_only_and_usage) ... ok
+test_driver_is_current (__main__.Driver.test_driver_is_current) ... ok
+test_estimate_refusal (__main__.Driver.test_estimate_refusal) ... ok
+test_estimate_writes_nothing_on_nersc (__main__.Driver.test_estimate_writes_nothing_on_nersc) ... ok
+test_fetch_checks_the_node_sums_against_the_manifest (__main__.Driver.test_fetch_checks_the_node_sums_against_the_manifest) ... ok
+test_fetch_needs_the_cpu_reference_and_one_logged_repro (__main__.Driver.test_fetch_needs_the_cpu_reference_and_one_logged_repro) ... ok
+test_fetch_needs_the_helpers_done_line (__main__.Driver.test_fetch_needs_the_helpers_done_line) ... ok
+test_fetch_refuses_a_linked_or_missing_reference (__main__.Driver.test_fetch_refuses_a_linked_or_missing_reference) ... ok
+test_fetch_refuses_a_tampered_product (__main__.Driver.test_fetch_refuses_a_tampered_product) ... ok
+test_fetch_reports_a_difference (__main__.Driver.test_fetch_reports_a_difference) ... ok
+test_fetch_requires_regular_m3246_g_completed (__main__.Driver.test_fetch_requires_regular_m3246_g_completed) ... ok
+test_repro_fence (__main__.Driver.test_repro_fence) ... ok
+test_repro_needs_the_completed_cpu_pilot (__main__.Driver.test_repro_needs_the_completed_cpu_pilot) ... ok
+test_repro_refuses_a_dirty_deploy (__main__.Driver.test_repro_refuses_a_dirty_deploy) ... ok
+test_repro_refuses_a_gpu_job_older_than_the_fence_window (__main__.Driver.test_repro_refuses_a_gpu_job_older_than_the_fence_window) ... ok
+test_repro_refuses_a_second_gpu_job (__main__.Driver.test_repro_refuses_a_second_gpu_job) ... ok
+test_repro_refuses_an_existing_output_dir (__main__.Driver.test_repro_refuses_an_existing_output_dir) ... ok
+test_repro_refuses_an_unparsable_reply (__main__.Driver.test_repro_refuses_an_unparsable_reply) ... ok
+test_repro_test_only_before_any_write (__main__.Driver.test_repro_test_only_before_any_write) ... ok
+test_repro_then_fetch_identical (__main__.Driver.test_repro_then_fetch_identical) ... ok
+test_sbatch_runs_in_the_login_environment (__main__.Driver.test_sbatch_runs_in_the_login_environment) ... ok
+test_tampered_files_refuse (__main__.Driver.test_tampered_files_refuse) ... ok
+test_the_cert (__main__.Driver.test_the_cert) ... /Users/josephbailey/ibucovf-restage-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_gpu.py:573: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  soon = (datetime.datetime.utcnow() + datetime.timedelta(seconds=600)).strftime("%Y-%m-%dT%H:%M:%S")
+ok
+test_billing_from_the_job_row (__main__.Gate.test_billing_from_the_job_row) ... ok
+test_gate_counts_logged_jobs_missing_from_sacct_and_the_cap (__main__.Gate.test_gate_counts_logged_jobs_missing_from_sacct_and_the_cap) ... ok
+test_gate_prices_terminal_at_elapsed_and_live_at_limit (__main__.Gate.test_gate_prices_terminal_at_elapsed_and_live_at_limit) ... ok
+test_gate_refusals (__main__.Gate.test_gate_refusals) ... ok
+test_a_changed_bound_script_refuses (__main__.Layout.test_a_changed_bound_script_refuses) ... ok
+test_estimate_script_is_bulk_shaped (__main__.Layout.test_estimate_script_is_bulk_shaped) ... ok
+test_gpu_header_and_bound_body (__main__.Layout.test_gpu_header_and_bound_body) ... ok
+test_lane_limits_and_family (__main__.Layout.test_lane_limits_and_family) ... ok
+test_lanes_allowed_at_256_gb (__main__.Layout.test_lanes_allowed_at_256_gb) ... ok
+test_namespace_must_be_ibucov_f (__main__.Layout.test_namespace_must_be_ibucov_f) ... ok
+test_repro_script (__main__.Layout.test_repro_script) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 106.726s
+
+OK
+{
+ "diffs": [],
+ "excluded": {
+  "env": {
+   "cpu": {
+    "OMP_NUM_THREADS": "64"
+   },
+   "gpu": {
+    "OMP_NUM_THREADS": "64"
+   }
+  },
+  "job": {
+   "cpu": "111",
+   "gpu": "9"
+  },
+  "seconds": {
+   "cpu": 10.0,
+   "gpu": 10.0
+  }
+ },
+ "identical": true
+}
+REPRO IDENTICAL
+{
+ "diffs": [
+  "meta seed differs"
+ ],
+ "excluded": {
+  "env": {
+   "cpu": {
+    "OMP_NUM_THREADS": "64"
+   },
+   "gpu": {
+    "OMP_NUM_THREADS": "64"
+   }
+  },
+  "job": {
+   "cpu": "111",
+   "gpu": "111"
+  },
+  "seconds": {
+   "cpu": 10.0,
+   "gpu": 10.0
+  }
+ },
+ "identical": false
+}
+REPRO DIFFERS
+REFUSED: ValueError: npz keys ['ks', 'meta', 'x', 'xsec']
+REFUSED: usage: see the module docstring
+rc=0

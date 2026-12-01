@@ -1,0 +1,19 @@
+gen_connect.py: OK
+ibucov_f_core.py: OK
+ibucov_f_decide.py: OK
+ibucov_f_jobs.py: OK
+ibucov_f_readout.py: OK
+ibucov_f_remap.py: OK
+ibucov_f_remote.py: OK
+ibucov_f_stage_guard.py: OK
+ibucov_f_unit.py: OK
+make_config.py: OK
+mutants_ibucov_f_connect.py: OK
+mutants_ibucov_f.py: OK
+test_ibucov_f_connect.py: OK
+test_ibucov_f_remap_re2.py: OK
+test_ibucov_f.py: OK
+ibucov_f_connect.sh: OK
+ibucov_f_connect.template.sh: OK
+config.json: OK
+srccheck=0

@@ -39,8 +39,10 @@ commit: the local checkout's HEAD, clean, and on origin/main.
 O_NOATIME read of the protected CFS CV moved its atime; `receipts/connects-20261201/stage-20261201T114703Z/`).
 BINDING-3 (in preparation, at a new M) carries:
 - `ibucov_f_remote.py` byte-exact `697e3099`, the helper cov2d's rev 4 (bac9e099) measured;
-- `ibucov_f_stage_guard.py`, the on-node wrapper every stage call goes through: it refuses a `/global/cfs` source
-  unless the host is dtn01 (realpath/lstat only), checks the deploy's helper is `697e3099` and runs those bytes;
+- `ibucov_f_stage_guard.py`, the on-node wrapper every stage call goes through: an allowlist on each source's
+  resolved path (josephrb's pscratch on any host; `/global/cfs/cdirs/m3246/` only on dtn01; anything else refuses,
+  realpath/lstat only), then it checks the deploy's helper is `697e3099`, prints a `GUARD host= python= remote_sha=`
+  line and runs those bytes;
 - the plan split: every CFS source and `$UNI` on dtn01 (bac9e099's dtn rows), every other source on the login node
   (f82440e2);
 - `$UNI` staged (171,117,087,867 B): the universe units read the copy, never the protected original;
@@ -69,7 +71,9 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | `test_ibucov_f_remap_re2.py` | the re-pathed map against the real `re2_driver.g2r_miss_override` (needs PyROOT: `/opt/homebrew/bin/python3.13`) |
 | `ibucov_f_decide.py` | the local decisions: fence, purge, quota, staged, plan, remap-args, remapped, run1-tree, submit, pilot-sbatch, pilot-verdict |
 | `make_config.py`, `config.json` | the config built from committed records, each cross-checked; pins the code by digest |
-| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 96 tests (the wrapper under `/bin/bash` with a fake ssh); 151 mutants |
+| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 109 tests (the wrapper under `/bin/bash` with a fake ssh); 166 mutants |
+| `receipts/binding3-20261201/` | BINDING-3's tests, its three mutation campaigns (core 117/117, GPU 62/62, connect 166/166), pmset windows, the superseded connect attempts, the reviews (`RECEIPT.md`) |
+| `reads/grok-bind3-20261201/` | Grok's read of the stage guard and the map re-path (two defects and four test gaps, fixed) |
 | `receipts/binding-20261129/` | tests, both mutation runs (the binding's and the core's on the final sources), the frozen OmniFold grade-R record (`freeze/`), the package's sha256 list, `POSTREAD-CHANGES.md` |
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
 | `receipts/connects-20261129/` | the first connects at M: purge (rc 0, 19 inputs present) and stage (rc 7, a STOP at the pscratch quota gate before any NERSC write); `RECEIPT.md` and the submission log |
