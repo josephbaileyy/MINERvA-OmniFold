@@ -202,6 +202,13 @@ package; if it's still true, they stay on 135 and are labelled.
 
 ## 8. v1's pinned commit (the code design's D8, as fixed by the director, 2026-11-30)
 
-There is no v1 tag; tags and releases are Joseph's. v1 reproduces from **v1's last main commit**: the first parent of
-the merge that lands site 1. It is recorded here, computed from that merge by command, in the follow-up after the
-code package merges. `62969d33b87590c81b0223107fba62d6c78b7d6b` was main, and still v1, when this section was written.
+There is no v1 tag; tags and releases are not created for this. v1 reproduces from **v1's last main commit**, which is
+the first parent of the merge that landed site 1:
+
+- **v1's last main commit: `dbf6dcb218a09c0548c40f540aa35ad0dcac376a`**, from `git rev-parse 5ec43840a952c47080d4bd738fa61e4044c2aafb^1`.
+- **The merge that landed site 1:** `5ec43840a952c47080d4bd738fa61e4044c2aafb` (#1569, code head `b57e2a57`). From it on, main's event loop and
+  generator converters are v2's (139.57 MeV).
+- **Checked at `dbf6dcb2`:**
+  - `CVUniverse.h:364` reads `double mass_pion = 135;`.
+  - The two v1-provenance pins (`runEventLoopOmniFold.cpp` `57792e42…`, `mp2_s1_dump.py` `22129d9a…`) hold the same
+    bytes there as at `aae9cf15`, the commit `test_eavail139_sites.TestV1ProvenancePins` checks them against.
