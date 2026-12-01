@@ -25374,6 +25374,7 @@ docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/read1/g
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/read1/grok-start.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/read1/grok-version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/read1/inputs.sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/read2/DISPOSITIONS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/.gitignore	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
 docs/orchestration/state/valencia-feasibility-20261011/REPAIR.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no

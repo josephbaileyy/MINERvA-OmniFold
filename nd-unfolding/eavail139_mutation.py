@@ -2,7 +2,10 @@
 """EAVAIL139 mutation campaign (run 3 added six mutants for Grok read 1's fixes; run 4 added Part 2's: the O_NOATIME
 read guard, copies instead of links, the source fallback, the free-space gate and copy mode; run 5 adds Part 2 read
 1's fixes: ctime and the fd re-check, the same-fd copy re-hash, typed C-NULL, path rules, the protected list, the ROOT
-read bracket, the npip record and the detector's receipt rules). Each mutant is one exact edit to one file, run against the tests named for it, and
+read bracket, the npip record and the detector's receipt rules; run 7 adds read 2's: the denominator digest bound to
+the receipt, the guarded list read, raw-form resolution, no '.'/'..' outputs, the ROOT one-link and inode checks, the
+detector's exact file set, publish (identity before and after, rollback), sizes at copy time, ROOT cleanup on every
+path, and atime reported on stdout and on refusals). Each mutant is one exact edit to one file, run against the tests named for it, and
 is killed if any of those tests fails.
 
 It runs in a dedicated, clean, detached worktree WORK (never the development checkout):
@@ -19,15 +22,12 @@ Not mutated, with the reason:
 - the bank's float32 rounding helper: numpy's float64 -> float32 cast and array("f") round alike, so the mutant
   would be equivalent;
 - _eavail_index's pair validation: shift_eavail_gev refuses the same pairs, so the mutant would be equivalent.
-- the receipt-before-payload rename order (npz and copy modes): a fault would have to land between the two renames;
-- patch_detector's npz_sha256 taken from the validated read rather than a second read: without a concurrent swap of
-  the file the two digests are equal, so the mutant would be equivalent;
-- the bank's cv.npz term in the free-space need: it changes the outcome only on a filesystem whose free space lies
-  between the two needs;
-- the closing lstat's mtime and ctime keys: any in-place change is caught first by the fd re-check, and a replaced
-  path by the inode key (P_READ_NO_AFTER_GUARD), so dropping either key alone is equivalent.
-(Run 4's "not mutated" entry for patch_detector's per-copy digest check is withdrawn: both read-1 readers showed a
-test that kills it, P_DET_COPY_DIGEST_UNCHECKED.)
+- the closing lstat's mtime key, and the open-time check's size key: neither can change without ctime except within
+  one filesystem clock tick (the accepted ctime-tick limit), and ctime is guarded at both places;
+- the size of with_margin's allowance: a stated allowance, not a check (P_BANK_NEED_NO_CV and the *_NEED_ZERO mutants
+  test that the need reaches the gate).
+(Run 4's "not mutated" entry for patch_detector's per-copy digest check was withdrawn after read 1, and run 5's
+entries for the rename order, the npz digest and the bank cv.npz term after read 2: each now has a test and a mutant.)
 """
 from __future__ import annotations
 
@@ -90,16 +90,15 @@ MUTANTS = [
     ("P_SAME_NOOP", PT, "    if not np.array_equal(got, ref, equal_nan=np.issubdtype(ref.dtype, np.floating)):", "    if False:", [P]),
     ("P_LEGACY_NO_SENTINEL", PT, "            tex[k].append(tv if math.isfinite(tv) else -9999.0)", "            tex[k].append(tv)", [P]),
     ("P_SENTINEL_PIONS_OK", PT, "    if np.any(npip[sent] > 0):", "    if False:", [P]),
-    ("P_ACCEPTS_V2_LOOP", PT, "    if loop != V1:\n        close_source(f, check=False)\n        raise PatchRefused",
-     "    if False:\n        close_source(f, check=False)\n        raise PatchRefused", [P]),
+    ("P_ACCEPTS_V2_LOOP", PT, '        if loop != V1:\n            entry["error"] = f"built with',
+     '        if False:\n            entry["error"] = f"built with', [P]),
     ("P_ACCEPTS_V2_DUMP", PT, "    if epm.dump_mass(z) != V1:", "    if False:", [P]),
     ("P_OVERWRITES", PT, "        if Path(p).exists() or Path(p).is_symlink():", "        if False:", [P]),
     ("P_NPZ_DENOM_NULL_SKIPPED", PT, '    same("denom_nd", denom_v1, z["denom_nd"])', "    pass", [P]),
     ("P_NPZ_DENOM_UNSHIFTED", PT, '    denom_v2, _ = und.histnd([td["pt"], td["pz"]] + td_ex, td["w"], edges)',
      '    denom_v2, _ = und.histnd([td["pt"], td["pz"]] + td["extras"], td["w"], edges)', [P]),
     ("P_NPZ_WRONG_COLUMN", PT, "    MCgen_v2[:, 2 + k_ea] = ea_sig.astype(np.float32)", "    MCgen_v2[:, 3 + k_ea] = ea_sig.astype(np.float32)", [P]),
-    ("P_DET_NULL_SKIPPED", PT,
-     '        same(f"{tag}_denom_nd", np.asarray(dn_v1, np.float64), load_npy(src / f"{tag}_denom_nd.npy"))', "        pass", [P]),
+    ("P_DET_NULL_SKIPPED", PT, '        same(f"{tag}_denom_nd", np.asarray(dn_v1, np.float64), stored)', "        pass", [P]),
     ("P_DET_SOURCE_UNCHECKED", PT, '    if source_sha(zv2, a.npz_v2) != rec["npz_sha256"]:', "    if False:", [P]),
     ("P_BANK_TD_UNSHIFTED", PT, "arrays.update(MCgen=mc, td_ea=f32_like_array_f(ea_td),", 'arrays.update(MCgen=mc, td_ea=cv["td_ea"],', [P]),
     ("P_BANK_TD_NULL_SKIPPED", PT, '        same(f"cv td_{n}", col(d[n]), cv[f"td_{n}"])', "        pass", [P]),
@@ -113,8 +112,8 @@ MUTANTS = [
     ("P_BANK_NO_WEIGHT_GATE", PT,
      "            continue\n        tru = u2d.in_truth_phase_space(a_pt, a_pz, pt_lo, pt_hi, pz_lo, pz_hi)\n        rec = (",
      "            pass\n        tru = u2d.in_truth_phase_space(a_pt, a_pz, pt_lo, pt_hi, pz_lo, pz_hi)\n        rec = (", [P]),
-    ("P_BANK_BUILDS_IN_PLACE", PT, "    work = partial(out)\n    work.mkdir(parents=True)\n    np.savez(",
-     "    work = out\n    work.mkdir(parents=True)\n    np.savez(", [P]),
+    ("P_BANK_BUILDS_IN_PLACE", PT, "    work = partial(out)\n    work.mkdir(parents=True)\n    work_ident = dir_ident(work)\n    np.savez(",
+     "    work = out\n    work.mkdir(parents=True)\n    work_ident = dir_ident(work)\n    np.savez(", [P]),
     ("P_OSERROR_UNCAUGHT", PT, '    except OSError as e:\n        print(f"[REFUSED] I/O error',
      '    except ZeroDivisionError as e:\n        print(f"[REFUSED] I/O error', [P]),
     # ---- Part 2 (cov2d's terms, 2026-12-01): the O_NOATIME read guard
@@ -135,8 +134,10 @@ MUTANTS = [
     ("P_READ_SHORT_OK", PT, '    if n != before["size"]:', "    if False:", [P]),
     ("P_READS_NOT_RECORDED", PT, "    READS.append(entry)\n    h = hashlib.sha256()", "    h = hashlib.sha256()", [P]),
     ("P_READ_FAIL_UNRECORDED", PT, '        entry["error"] = f"{type(e).__name__}: {e}"', "        pass", [P]),
-    ("P_ATIME_NOT_REPORTED", PT, '        entry["atime_changed"] = entry["after"].get("atime_ns") != before["atime_ns"]',
+    ("P_ATIME_NOT_REPORTED", PT, '        entry["atime_changed"] = (None if "atime_ns" not in entry["after"]\n                                  else entry["after"]["atime_ns"] != before["atime_ns"])',
      '        entry["atime_changed"] = False', [P]),
+    ("P_ATIME_UNOBSERVED_TRUE", PT, '        entry["atime_changed"] = (None if "atime_ns" not in entry["after"]\n                                  else entry["after"]["atime_ns"] != before["atime_ns"])',
+     '        entry["atime_changed"] = (True if "atime_ns" not in entry["after"]\n                                  else entry["after"]["atime_ns"] != before["atime_ns"])', [P]),
     ("P_READS_NOT_CLEARED", PT, "    READS.clear()  ", "    pass  ", [P]),
     ("P_SHA_PLAIN", PT, "lstat record.\"\"\"\n    return read_noatime(path)\n", "lstat record.\"\"\"\n    return sha256_own(path)\n", [P]),
     ("P_LOAD_NPZ_PLAIN", PT, "    digest = read_noatime(path, sink=buf.write)\n    buf.seek(0)\n    return np.load(buf, allow_pickle=True), digest",
@@ -144,14 +145,22 @@ MUTANTS = [
     # ---- copies, never links
     ("P_COPY_NO_REHASH", PT, "    if again.hexdigest() != digest:", "    if False:", [P]),
     ("P_COPY_NOT_EXCL", PT, "os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW", "os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW", [P]),
-    ("P_COPY_INODE_UNCHECKED", PT, '            raise PatchRefused(f"{dst} is no longer the one file this copy wrote")',
-     "            pass", [P]),
+    ("P_COPY_INODE_UNCHECKED", PT, "        is_my_file(dst, ident)\n        if again.hexdigest() != digest:",
+     "        if again.hexdigest() != digest:", [P]),
+    ("P_IS_MY_FILE_NO_NLINK", PT, "    if _ident(st) != tuple(ident) or st.st_nlink != 1 or not stat_mod.S_ISREG(st.st_mode):",
+     "    if _ident(st) != tuple(ident) or not stat_mod.S_ISREG(st.st_mode):", [P]),
+    ("P_IDENT_INODE_ONLY", PT, "    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)", "    return (st.st_dev, st.st_ino)", [P]),
+    ("P_COPY_REHASH_BY_PATH", PT, "        os.lseek(fd, 0, os.SEEK_SET)\n        again = hashlib.sha256()\n        while True:\n            b = os.read(fd, 1 << 24)",
+     '        again = hashlib.sha256()\n        rh = open(dst, "rb")\n        while True:\n            b = rh.read(1 << 24)', [P]),
+    ("P_COPY_CLEANUP_NEEDS_IDENT", PT, "                    if base is None or (st.st_dev, st.st_ino) == base:",
+     "                    if base is not None and (st.st_dev, st.st_ino) == base:", [P]),
     ("P_COPY_FAIL_LEAVES_DST", PT, "                    os.unlink(dst)\n", "                    pass\n", [P]),
-    ("P_DET_LINKS", PT, "            written[name] = copy_noatime(src / name, work / name)",
-     "            os.link(src / name, work / name); written[name] = sha256_own(work / name)", [P]),
-    ("P_BANK_LINKS", PT, "        copy_noatime(p, work / p.name)               #", "        os.link(p, work / p.name)               #", [P]),
-    ("P_COPY_ONE_LINKS", PT, "    digest = copy_noatime(a.src, partial(dst))",
-     "    os.link(a.src, partial(dst)); digest = sha256_own(partial(dst))", [P]),
+    ("P_DET_LINKS", PT, "            written[name], idents[name] = copy_noatime(src / name, work / name)",
+     "            os.link(src / name, work / name); written[name] = sha256_own(work / name); idents[name] = own_ident(work / name)", [P]),
+    ("P_BANK_LINKS", PT, "        _, idents[p.name] = copy_noatime(p, work / p.name)   #",
+     "        os.link(p, work / p.name); idents[p.name] = own_ident(work / p.name)   #", [P]),
+    ("P_COPY_ONE_LINKS", PT, "    digest, ident = copy_noatime(a.src, partial(dst))",
+     "    os.link(a.src, partial(dst)); digest, ident = sha256_own(partial(dst)), own_ident(partial(dst))", [P]),
     # ---- the source fallback (the director's order, 2026-12-01)
     ("P_FALLBACK_ANY_REFUSAL", PT, "            if not isinstance(e, CNullRefused):\n                raise",
      "            if False:\n                raise", [P]),
@@ -167,27 +176,41 @@ MUTANTS = [
     # ---- the free-space gate
     ("P_FREE_NO_CHECK", PT, "    if free < required:", "    if False:", [P]),
     ("P_FREE_UNDER_NEED", PT, "    if required < need_bytes:", "    if False:", [P]),
-    ("P_DET_FREE_SKIPPED", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work.mkdir(parents=True)\n    written = {}",
-     "    work.mkdir(parents=True)\n    written = {}", [P]),
+    ("P_DET_FREE_SKIPPED", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work.mkdir(parents=True)\n    work_ident",
+     "    work.mkdir(parents=True)\n    work_ident", [P]),
+    ("P_DET_NEED_ZERO", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work.mkdir(parents=True)",
+     "    require_free(out.parent, 0, a.require_free_bytes)\n    work.mkdir(parents=True)", [P]),
+    ("P_BANK_NEED_ZERO", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work = partial(out)",
+     "    require_free(out.parent, 0, a.require_free_bytes)\n    work = partial(out)", [P]),
+    ("P_BANK_NEED_NO_CV", PT, "                       + sum(v.nbytes for v in arrays.values()))",
+     "                       + 0)", [P]),
     ("P_BANK_FREE_SKIPPED", PT, "    require_free(out.parent, need, a.require_free_bytes)\n    work = partial(out)",
      "    work = partial(out)", [P]),
     # ---- path rules, the protected list, the ROOT bracket, the detector's receipt rules, npip (read 1)
     ("P_NAME_UNCHECKED", PT, '    for name in rec["files_sha256"]:\n        plain_name(name)',
      '    for name in rec["files_sha256"]:\n        pass', [P]),
-    ("P_DENOM_KEY_UNCHECKED", PT, """        if f"{plain_name(f'{b}_{i}')}_denom_nd.npy" not in rec["files_sha256"]:""",
-     "        if False:", [P]),
+    ("P_DET_FILESET_UNCHECKED", PT, '    if set(rec["files_sha256"]) != expected:', "    if False:", [P]),
+    ("P_DENOM_DIGEST_UNBOUND", PT, '        if digest != rec["files_sha256"][f"{tag}_denom_nd.npy"]:', "        if False:", [P]),
+    ("P_DET_SIZE_UNCHECKED", PT, "            if os.lstat(src / name).st_size != listed[name]:", "            if False:", [P]),
+    ("P_BANK_SIZE_UNCHECKED", PT, "        if os.lstat(p).st_size != listed[p.name]:", "        if False:", [P]),
+    ("P_DET_NPZ_REHASHED", PT, "npz_sha256=npz_v2_sha,", "npz_sha256=sha256(a.npz_v2),", [P]),
+    ("P_DIRFILES_UNCHECKED", PT, "    if names != sorted(idents):", "    if False:", [P]),
     ("P_DET_COPY_DIGEST_UNCHECKED", PT, '            if written[name] != rec["files_sha256"][name]:', "            if False:", [P]),
     ("P_BANK_RECEIPT_NAME_OK", PT, '        if p.name.endswith((".eavail139.json", ".eavail139-partial")):', "        if False:", [P]),
     ("P_PROTECTED_OUTPUT_UNCHECKED", PT,
-     '                if ap == q or ap.startswith(q + "/") or q.startswith(ap + "/") or os.path.dirname(ap) == os.path.dirname(q):',
-     "                if False:", [P]),
-    ("P_PROTECTED_NO_BESIDE", PT, ' or q.startswith(ap + "/") or os.path.dirname(ap) == os.path.dirname(q):',
-     ' or q.startswith(ap + "/"):', [P]),
+     '                if ap == q or ap.startswith(q + "/") or q.startswith(ap + "/"):\n                    raise PatchRefused(f"{p}: an output at',
+     '                if False:\n                    raise PatchRefused(f"{p}: an output at', [P]),
+    ("P_DOTS_OK", PT, '        if any(c in (".", "..") for c in str(p).split("/")):', "        if False:", [P]),
+    ("P_PROTECTED_NO_BESIDE", PT, '                if is_file and ap.startswith(os.path.dirname(q) + "/"):', "                if False:", [P]),
     ("P_PROTECTED_INPUT_UNCHECKED", PT,
      '                if ap == q or ap.startswith(q + "/"):\n                    raise PatchRefused(f"{p}: a ROOT-opened input',
      '                if False:\n                    raise PatchRefused(f"{p}: a ROOT-opened input', [P]),
-    ("P_PROTECTED_UNRESOLVED", PT, "    return {os.path.normpath(os.path.abspath(str(p))), os.path.realpath(str(p))}",
-     "    return {os.path.normpath(os.path.abspath(str(p)))}", [P]),
+    ("P_PROTECTED_UNRESOLVED", PT, "    return {os.path.normpath(os.path.abspath(raw)), os.path.realpath(raw)}",
+     "    return {os.path.normpath(os.path.abspath(raw))}", [P]),
+    ("P_LIST_NORMALIZED", PT, "        out.append(line)\n    if not out:", "        out.append(os.path.normpath(line))\n    if not out:", [P]),
+    ("P_LIST_PLAIN_READ", PT, "    text, digest = read_text(path)\n    PROTECTED_LIST",
+     '    text, digest = Path(path).read_text(), ""\n    PROTECTED_LIST', [P]),
+    ("P_ROOT_INODE_OK", PT, "        if (st.st_dev, st.st_ino) in held:", "        if False:", [P]),
     ("P_PROTECTED_EMPTY_OK", PT, '    if not out:\n        raise PatchRefused("--protected-list is empty',
      '    if False:\n        raise PatchRefused("--protected-list is empty', [P]),
     ("P_NPZ_PROTECTED_SKIPPED", PT, "    refuse_protected(load_protected(a.protected_list), outputs=(out, out_json, partial(out), partial(out_json)),\n                     inputs=a.omnifile)\n",
@@ -201,11 +224,29 @@ MUTANTS = [
     ("P_COPY_PROTECTED_SKIPPED", PT,
      "    refuse_protected(load_protected(a.protected_list), outputs=(dst, rec, partial(dst), partial(rec)))\n", "", [P]),
     ("P_ROOT_SYMLINK_OK", PT,
-     "    if stat_mod.S_ISLNK(os.lstat(omnifile).st_mode) or not stat_mod.S_ISREG(os.lstat(omnifile).st_mode):",
-     "    if False:", [P]),
+     '    if not stat_mod.S_ISREG(st.st_mode):\n        raise PatchRefused(f"{omnifile}: the omnifile must be a regular file',
+     '    if False:\n        raise PatchRefused(f"{omnifile}: the omnifile must be a regular file', [P]),
+    ("P_ROOT_NLINK_OK", PT, '    if st.st_nlink != 1:\n        raise PatchRefused(f"{omnifile}: the omnifile has',
+     '    if False:\n        raise PatchRefused(f"{omnifile}: the omnifile has', [P]),
+    ("P_ROOT_ZOMBIE_NOT_CLOSED", PT, "            if f:\n                f.Close()", "            if False:\n                f.Close()", [P]),
+    ("P_SOURCE_NOT_CLOSED_ON_ERROR", PT, "        yield f\n        ok = True\n    finally:\n        close_source(f, check=ok)",
+     "        yield f\n        ok = True\n    except BaseException:\n        raise\n    close_source(f, check=ok)", [P]),
+    ("P_CLOSE_SKIPS_BRACKET", PT, "    try:\n        f.Close()\n    finally:\n        _close_bracket(entry)\n    if check:",
+     "    f.Close()\n    _close_bracket(entry)\n    if check:", [P]),
     ("P_ROOT_UNBRACKETED", PT, """                raise PatchRefused(f"{entry['path']}: {k} changed during the ROOT read")""",
      "                pass", [P]),
-    ("P_ROOT_NOT_RECORDED", PT, "    READS.append(entry)\n    f = ROOT.TFile.Open", "    f = ROOT.TFile.Open", [P]),
+    ("P_ROOT_NOT_RECORDED", PT, "    READS.append(entry)\n    f = None", "    f = None", [P]),
+    ("P_PUBLISH_PRECHECK_OFF", PT, "    for staged, _, ident in pairs:\n        _check_ident(staged, ident)",
+     "    for staged, _, ident in pairs:\n        pass", [P]),
+    ("P_PUBLISH_POSTCHECK_OFF", PT, "            done.append((staged, final))\n            _check_ident(final, ident)",
+     "            done.append((staged, final))", [P]),
+    ("P_PUBLISH_NO_ROLLBACK", PT, "            try:\n                os.rename(final, staged)", "            try:\n                pass", [P]),
+    ("P_ERROR_ON_GUARD_OFF", PT, '            entry["error"] = f"{k} changed during the read"', "            pass", [P]),
+    ("P_REPORT_ATIME_OFF", PT, "        report_atime()\n        return 3\n    except OSError", "        return 3\n    except OSError", [P]),
+    ("P_STDOUT_ATIME_OFF", PT, '    body = dict(body, atime_changed=[r["path"] for r in READS if r.get("atime_changed")])',
+     "    body = dict(body)", [P]),
+    ("P_CLOSING_CTIME_DROPPED", PT, 'GUARDED = ("mtime_ns", "ctime_ns", "size", "ino", "dev")',
+     'GUARDED = ("mtime_ns", "size", "ino", "dev")', [P]),
     ("P_NPIP_NOT_RECORDED", PT,
      '            "npip_as_read": {"signal": npip_record(sig["npip"]), "truth_denom": npip_record(td["npip"])},\n', "", [P]),
     ("P_PL_OPTIONAL", PT, '    n.add_argument("--protected-list", type=Path, required=True,',
