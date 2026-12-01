@@ -1024,7 +1024,48 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
      `nd-unfolding/pet/runtime_runs/README.md`, `nd-unfolding/pet/source_audit_runs/README.md`, and the *A4c* section
      of `nd-unfolding/pet/final_design/results/README.md`;
    - this section.
-7. **Checks.** STEP7_RESULTS
-8. **Products unchanged.** STEP8_RESULTS
+7. **Checks.** These are from clean detached worktrees: before is the pre-removal `6717315f`; after is the amended
+   head `0e96d98b`, merged with main `12b29b02`. The logs are in `~/codex-reports/lane-a4-20261201/checks/`, under
+   `before/` and `after2/`.
+   - **CI:** every run step of `record-checks.yml`: 45/45 PASS at both heads.
+   - **Hash bindings:** 181 rows, `4231194a…`, ALL BINDINGS INTACT at both heads.
+   - **PET pytest** (`final_design`, `gbdt_comparison`, `generator_diagnosis`, `test_hash_bindings.py`, run from
+     `nd-unfolding/pet/`): 309 passed, 3 failed, 9 skipped at both heads, with an identical failure set. The
+     failures are `test_pfd_provenance_gate::test_committed_evidence_is_bound_end_to_end`, which fails from this
+     directory on a `runs` path, and two in `test_step2_ensemble`.
+   - **Run from their own directories:** `final_design/analysis/test_pfd_provenance_gate.py` gave 4 passed at both
+     heads, and `state/next-preparation-20261009/pet/test_pet_q.py` gave 14 passed at both heads. On the 369-path
+     head they gave 3/1 and 12/2, which is why Amendment 1 exists.
+   - **Narrowed `nd-unfolding/tests`:** `test_typed_descriptor_source_audit`, `test_typed_token_comparison`,
+     `test_token_packing_preflight`, `test_eavail139_sites`, `test_hash_bindings` and `test_uq_remediation` gave 373
+     passed and 2 skipped at both heads.
+     - The full suite was stopped at 24% after an hour on the before head; a full run on both heads would have taken
+       several hours each. It was narrowed, as agreed with the director, to the files that read A4 paths or launchers.
+     - The receipt readers from step 2 (`test_cstat_data_only_predicates`, `test_b1_normalization_fix`,
+       `test_pet_nominal_gate4_validator`) gave 369 passed and 1 failed at both heads, with the same failure.
+   - **The readers of `RUNS.tsv` and `sessions.json`** (`test_generate_live_state*.py` ×3, `test_agentctl.py`): 75
+     passed at both heads.
+   - **`docs/orchestration`:**
+     - Collecting the whole directory fails with the same pre-existing INTERNALERROR at both heads
+       (`state/2d-closeout/stageC/production/evidence/smoke/test_launch.py:641`).
+     - The top-level `test_*.py` files gave 929 passed and 26 failed at both heads, with an identical failure set:
+       `test_wakerctl` (17), `test_deploy_oi135_watcher_swap` (3), `test_verify_receipt_artifacts` (3),
+       `test_watch_slurm_array_resume` (2) and `test_usagectl` (1).
+     - On the 369-path head, one run also showed an ERROR in `test_whose_row_clean_merge.py`. Its guard saw the
+       shared `.git/config` change mid-run, because other lanes were adding branch sections. In the first isolated
+       rerun of that file, the config's mtime moved again (12:03:38Z) and the ERROR recurred. In the second rerun,
+       with the mtime recorded unchanged, the file gave 55 passed at both heads. The amended head's run showed no
+       ERROR.
+   - **The checkout was left clean** at both heads.
+8. **Products unchanged.** `build_all.sh` returns rc 0 at both heads. `main_note` is 70 pages, `main_primer` 16,
+   `main_records` 146 and `pet_note` 26. All four `pdftotext` digests are identical to the before head's.
 9. **Independent review.** READ_RESULTS
-10. **Counts.** COUNT_RESULTS
+10. **Counts.**
+
+| | tracked files | Markdown files | Markdown lines | tracked bytes |
+|---|---:|---:|---:|---:|
+| before, merge base `12b29b02` | 33,801 | 2,798 | 483,442 | 1,219.44 MB |
+| after, `0e96d98b` | 33,550 | 2,778 | 480,439 | 1,211.83 MB |
+
+The change is −256 removed and +5 added (the path list and four stubs), so −251 tracked files. Markdown is −24 removed
+and +4 stubs. These counts are before the step-9 record commit.
