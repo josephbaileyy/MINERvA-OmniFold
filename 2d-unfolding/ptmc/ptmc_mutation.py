@@ -33,6 +33,7 @@ PURE = "Draws or Completeness or Coupling or Gates or Readings"
 T = "test_ptmc.py"
 S = "test_ptmc_score.py"
 LT = "launch/test_launch.py"
+RP = "test_ptmc_real_pins.py"  # PTMC-BINDING-3
 HR, HS = "HARNESS:harness_remote.sh", "HARNESS:harness_sbatch.sh"
 HL = "LOCAL:harness_launch.sh"  # the Mac launcher's own harness (stubs on PATH; macOS shasum)
 # RP_REPS_CLAIM_FIRST: the recheck claim back before the activation (claim-then-activate spent the claim at M)
@@ -489,6 +490,12 @@ MUTANTS = [
     ("RP_READLINK_REPS", "launch/replicas.sbatch", 'want=$(readlink -f "$HOME/.conda/envs/root_6_28")',
      'want="$HOME/.conda/envs/root_6_28"', HS, None),
     ("RP_SUBSHELL_PARENT", "launch/ptmc_remote.sh", "  out=$(activate && {", "  activate\n  out=$(activate && {", HR, None),
+    # PTMC-BINDING-3 (2026-12-01): the central-marker constant and the fetched-inputs pre-flight
+    ("B3_MARKER_REVERT", "ptmc_score.py", '"CENTRAL_MARKER_SHA": "ec421654571aa9b883cdc4f18e0b2cec88270b5dbb78a21538b7e5c4c35fc534",', '"CENTRAL_MARKER_SHA": "929d0e78011ead72e9677a05bad06eec80e914e181c8d02f94bbdea1c43b76f4",', RP, None),
+    ("B3_PF_PIN_SKIP", "ptmc_preflight_inputs.py", "        ok = path.is_file() and sha(path) == want", "        ok = path.is_file()", RP, None),
+    ("B3_PF_MANIFEST_SKIP", "ptmc_preflight_inputs.py", '    ok = bool(copied) and bad == 0 and not m.get("absent")', "    ok = True", RP, None),
+    ("B3_PF_ABSENT_IGNORED", "ptmc_preflight_inputs.py", '    ok = bool(copied) and bad == 0 and not m.get("absent")', "    ok = bool(copied) and bad == 0", RP, None),
+    ("B3_PF_RC", "ptmc_preflight_inputs.py", "    return 0 if fails == 0 else 1", "    return 0", RP, None),
 ]
 
 
@@ -580,7 +587,7 @@ def main(argv=None) -> int:
     files = sorted(p for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     rec = {"schema": "ptmc-mutation/1", "python": PY,
            "files": {str(p.relative_to(HERE)): sha(p) for p in files}, "results": []}
-    ctl = one("CONTROL", None, "", "", [T, S, LT, HR, HS, HL], None)
+    ctl = one("CONTROL", None, "", "", [T, S, LT, RP, HR, HS, HL], None)  # RP: PTMC-BINDING-3
     rec["results"].append(ctl)
     out.write_text(json.dumps(rec, indent=1) + "\n")
     if ctl["verdict"] != "PASS":
