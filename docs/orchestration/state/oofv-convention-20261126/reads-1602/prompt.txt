@@ -1,0 +1,10 @@
+Read-only. Use only the files in ./inputs; open nothing else on this machine. Write your answer to stdout only.
+
+main_note.pdf is a neutrino cross-section paper. In Sec. 3.1, the paragraph that begins "Ten-iteration binned IBU, as used by Ruterbories et al." discusses counting conventions for selected events outside the truth phase space. OOFVC-DECLARATION.md (§1.1) and PTMC-DECLARATION.md are the records that define those conventions.
+
+Read that paragraph as a physicist who has not seen the records, and answer:
+1. Which convention does "This convention therefore does not account for the 2D shape difference" refer to?
+2. Which convention does "with this counting convention" (in "We also ran the paired test at ten iterations with this counting convention …") refer to?
+3. In "With the production convention and the separate-refit protocol of the T = 382.8 test …", what does "the production convention" mean, and where in the paragraph is it defined?
+4. Do the paragraph's descriptions of the conventions agree with the records? Quote any mismatch.
+For each answer, quote the text that tells you. Say whether a careful reader could misread it, and propose a fix only if one is needed. Be concise.

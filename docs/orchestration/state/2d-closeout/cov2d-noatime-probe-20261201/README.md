@@ -152,3 +152,148 @@ The director's ruling (2026-12-01), quoted:
 >    re-stage revision, and the Python 3.9.25 on the DTN goes in the table header.
 > 5. Open the PR for the probe and this run's receipts now, with this ruling quoted in its README. It's evidence
 >    either way.
+
+## Rev 3 (the director's GO of 2026-12-01)
+
+Rev 3 answers run 1's CFS failure and the ruling's additions.
+
+**(a) Times set by path, after close.** Setup closes each file, sets its times by path, waits 20 s, and only then
+prints its SETUP rows from a fresh lstat. A pair whose setup row or reader `pre` lstat doesn't show the set atime is
+**INVALID-FIXTURE**: the fixture failed, and the reader isn't tested.
+
+**Large, aged files.** Each of these is 2 GiB, with atime = mtime = 2026-10-23T15:52:50.214610703Z (the CV's
+pre-incident atime):
+- `bigr.bin` on CFS login and on pscratch login and compute, read by remote.py's stage;
+- `bigi.bin` on pscratch login and compute, read by read_noatime.
+
+**(b) The approved sacrificial CFS files.** The director approved both on 2026-12-01. `select-sac.sh` (sha256
+159958e7…, login33 13:20:51Z, 177 candidates) chose them. They are archival P3F PET outputs, equal to, under and above
+no protected path, and named in no atime file. The probe never writes or cleans them:
+
+| | path (under `/global/cfs/cdirs/m3246/josephrb/mnv-p3f-pet-fullevent-final/`) | size | atime | mtime | read by |
+|---|---|---|---|---|---|
+| file 1 | `runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_0_1B.root` | 2483649794 | 1787026142579282557 (2026-08-18T04:09:02Z) | 1787026095455614908 | remote.py's stage, placeholder digest: it reads to EOF, then refuses |
+| file 2 | `runEventLoopOmniFold_P3F_PET_FE_BeamAngleX_1_1B.root` | 2483671697 | 1787026451400980566 (2026-08-18T04:14:11Z) | 1787026401860719056 | plain O_RDONLY: the same-run control, read immediately before file 1 |
+
+**(c) The reproduction gate, in code.** classify writes `repro.txt`, and the driver writes `table.tsv` only when it
+says `REPRO UNSAFE` or `REPRO SAFE`:
+- **UNSAFE**: file 2 moved at every observation, and so did file 1. The incident is reproduced on login × CFS ×
+  remote.py.
+- **SAFE**: file 2 moved at every observation and file 1 didn't. login × CFS × remote.py is SAFE for the 2.3 GiB
+  band, and the incident needs another explanation.
+- **NOT-BINDING**: file 2 didn't move at every observation, so file 1 decides nothing.
+- **INVALID-FIXTURE**: a SAC lstat isn't the approved one, or setup's times didn't hold.
+- **INVALID**: remote.py didn't read file 1 to EOF.
+
+**The CV at the incident, for comparison.** This is the 11:34Z IBUCOV-F purge `stat.tsv` (sha256 7e3f93a6…), taken
+14 minutes before the stage:
+- kind file, size 2144008221, ino 6874571285;
+- mtime 1779094334000000000 (2026-05-18), atime 1792770770214610703 (2026-10-23).
+
+Its atime was older than 24 h, so relatime would update it on a plain read, the same condition as both SAC files.
+Not recorded anywhere: its owner uid, link count, mode, and the reader's euid at the open. remote.py's `stat` prints
+only kind, size, mtime, atime and ino. Its owner is presumably josephrb, since no EPERM was raised, but that is
+inferred, not recorded.
+
+**Tests.**
+- `harness.txt`: 64 checks plus 22 under py3.6, all PASS. They cover the SAC reads refused off their one path, the
+  same-run control DETECTED-ALL, `REPRO SAFE` on tmpfs, and five repro-gate negatives: file 1 moved → UNSAFE; control
+  unmoved → NOT-BINDING; SAC lstat changed → INVALID-FIXTURE; set atime not held → INVALID-FIXTURE; remote.py not
+  read to EOF → INVALID. They also show cleanup leaving the SAC files alone.
+- `e2e-stub-run.txt`: driver rc 0, `REPRO SAFE`, gates 1, both SAC stand-ins still present, nothing else left.
+
+## Rev 3 run of 2026-12-01 (`run-20261201b/`) and the director's rulings
+
+The run was committed before reading at 7b027124, with `run-20261201b-console.txt` and `carryover-697e3099.txt`.
+
+- Job 62363884 cov2dprobe: COMPLETED 0:0, 49 s.
+- Guards CLEAR before and after. Cleanup left nothing.
+- The gate returned `REPRO INVALID-FIXTURE`, so the table is `table-NOT-BINDING.tsv` and the driver exit was 8.
+
+The gate's result had two causes:
+1. **A classifier defect.** pscratch (Lustre) stores timestamps to whole seconds, so the 2 GiB files' set atime
+   1792770770214610703 reads back as 1792770770000000000. The exact-nanosecond fixture check rejected fixtures that
+   had held.
+2. **GPFS.** Setting atime by path after close also lands at the current time on `/global/cfs`, so no backdated
+   CFS fixture can be built. The SAC rows were classified inside the failed cfs/login pair, which kept them from the
+   gate.
+
+The raw records, verbatim fields from `node-login.txt` and `sweep.txt`:
+- **SAC file 2, plain read (the control).** atime 1787026451400980566 → 1796134246642340539 immediately, at post30
+  (login22) and in the sweep (login02).
+- **SAC file 1, remote.py 38eb4099's O_NOATIME stage on login22.** atime 1787026142579282557 → 1796134249145569236 at
+  post30 and in the sweep. remote.py read it to EOF and refused on the placeholder digest (sha256 75aa3d2b…). Owner
+  uid 112498 = the reader, nlink 1, no EPERM.
+- **pscratch bigr.bin and bigi.bin on login and compute.** atime 1792770770000000000 unchanged at every observation,
+  while each pair's control moved.
+
+`carryover-697e3099.txt` covers tier3-design's newest helper. Its `def flags()` and its source block are byte-identical
+to 18fc0dfb's, whose flags matched 38eb4099's.
+
+**SAC files 1 and 2 are spent.** By design, both now carry 2026-12-01 atimes:
+- file 1 (`…BeamAngleX_0_1B.root`): 1796134249145569236;
+- file 2 (`…BeamAngleX_1_1B.root`): 1796134246642340539.
+
+They must not be chosen again, and a rev 4 `select-sac.sh` excludes them.
+
+The director's rulings (2026-12-01), quoted:
+
+> The asymmetry I'll apply is that **evidence can tighten a rule immediately, but loosening goes only through a
+> reviewed classifier.** Rulings:
+>
+> 1. **Now, from the raw lines:** **login × CFS is banned** for any protected read, by any code path. The SAC pair
+>    reproduced the incident: file 2's plain read moved, and file 1 moved under remote.py's O_NOATIME, as owner with
+>    nlink 1 and no EPERM. This only tightens, so it doesn't wait for the classifier fix.
+> 2. **Classifier fix (i) and (ii): GO**, with code and shas to me first. Re-run on the committed receipts only, no
+>    NERSC, with the new repro.txt and table committed beside the NOT-BINDING ones. **The pscratch suspension lifts
+>    only when that re-classified table shows the 2 GiB pscratch rows SAFE.** I expect it will, from your raw lines,
+>    but loosening goes through the gate.
+>    - For (i): accept whole-second truncation only when the filesystem's own control file shows whole-second storage
+>      in the same run, not as a blanket tolerance.
+> 3. **DTN × CFS and compute × CFS:** still undecided, and they matter. The CV is the only protected CFS path, and
+>    IBUCOV-F must read it from somewhere. The 11-28 PTMC DTN copy of the CV left a more-than-24-h atime unchanged,
+>    which is suggestive, not measured. So, **after the classifier fix, rev 4:** two more sacrificial pairs from the
+>    same select-sac.sh candidate list:
+>    - one plain plus one remote.py pair, read **from dtn01**;
+>    - one plain plus one read_noatime or remote.py pair, read **in the compute job**;
+>    - all josephrb-owned, old, archival, unprotected and in no atime file.
+>
+>    Send me the four paths before the run, with the same gate logic per node.
+> 4. Record in the README that SAC file 1 (BeamAngleX_0_1B) and file 2 now carry 12-01 atimes by design. They're spent
+>    as sacrificial files, so select-sac.sh must exclude them in rev 4.
+
+**The classifier fix (rev 3.1).**
+- (i) A set atime matches its expected value truncated to whole seconds only when that pair's own `ctrl.bin` shows
+  whole-second storage in the same run: its setup mtime and its plain read's new atime both have zero nanoseconds.
+  The control row records which applies.
+- (ii) The SAC rows are classified on their own records, so a failed created-file fixture no longer hides them.
+- Harness: 67 checks plus 22 under py3.6. The new checks cover whole-second storage shown by the control (pass), big
+  files truncated while the control shows nanoseconds (INVALID-FIXTURE), and a failed cfs/login fixture beside an
+  intact SAC verdict.
+
+## Re-classification (rev 3.1) and the lift
+
+**(a) The gate.** `run-20261201b/reclassify-3.1/repro.txt` reads `REPRO UNSAFE`, and `classify-rc.txt` reads
+`classify rc=0`. Both were committed before reading at f82440e27f8d09b49e001d948ff1e3508046c1f3. The classify was 9b6ade86, and the
+inputs are byte copies of `run-20261201b/` (`reclassify-3.1/inputs.sha256`).
+
+**(b) The rows that lift the suspension**, verbatim from `reclassify-3.1/table.tsv`, with tabs shown as ` | `:
+
+```
+login | pscratch | ibucov_f_remote.stage | /usr/bin/python3 3.6.15 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/login/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/login/pscratch/bigr.bin 83e9417d69a73d70874aba926dd9e15b0309c37; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+login | pscratch | eavail139_patch.read_noatime | /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; atime_changed False; -; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+compute | pscratch | ibucov_f_remote.stage | /usr/bin/python3 3.6.15 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; STAGED /pscratch/sd/j/josephrb/cov2d-noatime-probe-20261201/compute/bigr.bin /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201/compute/pscratch/bigr.bin 5c0f4227a292896254b7d853acf127b79a5; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+compute | pscratch | eavail139_patch.read_noatime | /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python 3.11.14 | 2048MiB | atime = mtime = 2026-10-23T15:52:50Z | SAFE | rc 0; atime_changed False; -; atime pre 1792770770000000000 post30 1792770770000000000 sweep 1792770770000000000
+```
+
+The DTN × pscratch remote.py row stays REFUSED, which is the `/global/pscratch` realpath defect in 38eb4099:
+
+```
+dtn | pscratch | ibucov_f_remote.stage | /usr/bin/python3 3.9.25 | 4MiB | atime 2026-10-01, mtime at setup | REFUSED | rc 9; REFUSED: namespace /pscratch/sd/j/josephrb/ibucov-f-noatime-probe-cov2d-20261201 is not a real path under /pscratch/sd/j/josephrb/ibucov-f-; atime pre 1790812800000000000 post30 1790812800000000000 sweep 1790812800000000000
+```
+
+**(c) The director's ruling of 2026-12-01**, in the director's words:
+
+> The pscratch SUSPENSION is LIFTED: remote.py stage and read_noatime are SAFE on login and compute × pscratch at
+> 4 MiB and 2 GiB/39-day, and read_noatime on the DTN at 4 MiB. Bindings cite the commit and row, and every connect
+> still needs cov2d's ack. login × CFS stays BANNED for protected reads. DTN and compute × CFS go to rev 4.

@@ -41,6 +41,7 @@ wrapped and the drawn-bins sentence added), `597976ad` (the Python requirement, 
 differences from this build are README.md and the replay pair; from `9049fb4c`, only the replay pair.
 `check_rc11_final.py` checks that against `9049fb4c`'s `SHA256SUMS`, kept here. `597976ad`'s copy is kept for the
 earlier version of the check, in #1519.
+`rc11-e3f0833f-SHA256SUMS.txt` is a byte copy of this final build's `SHA256SUMS`, the list that `check-rc11-final.log`'s [1] names (replay tarball `77b63784`), committed 2026-12-01 from the deposit copy, which was read only.
 
 **Build-log paths.** `build_rc11.py` refuses an existing output directory, so each build was written to
 `package-rc11.new` and then renamed to `package-rc11`. `build-rc11.log` and `check-rc11-final.log` print the

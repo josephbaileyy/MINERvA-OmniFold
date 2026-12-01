@@ -1,0 +1,21 @@
+I'll read only the files in `./inputs` and judge those three sentences against the receipt, declaration, and decision record.
+
+The PDF did not search as text, so I am extracting Sec. 3.1 and the sentences around that passage.
+
+**1. Yes.** "The T = 382.8 test" is the ten-iteration IBU–OmniFold comparison that opens the paragraph. That is the only test in the section with that statistic.
+
+**2. The cause is left open.** The last sentence does not say that the counting convention changed the reading, and it does not say that the convention left the reading as it was. That matches the facts. No change to the wording is needed.
+
+Judged text, Sec. 3.1:
+
+> With the production convention and the separate-refit protocol of the T = 382.8 test, the paired test gives T = 129.1 from the same bootstrap draws, with the same numbers of replicas and retained modes. […] The T = 382.8 test used 300 replicas and 75 modes, so its T is not directly comparable with these values. The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting convention changed the reading.
+
+Its antecedent, earlier in the same paragraph:
+
+> The test statistic is T = 382.8, against 123.6 at the 95th percentile of paired bootstrap replicas.
+
+Table 6 repeats that benchmark: "Null from 300 paired replicas. T = 382.8 exceeds the null 95th percentile of 123.6." The T = 128.5 and T = 129.1 results are different numbers, so neither can be the referent.
+
+The two arms in the last sentence are the two results just given. T = 128.5, with the in-range counting convention and one shared refinement, lies above its 95th percentile and not above its maximum. T = 129.1, with the production convention and separate refits, lies above its maximum. Because the refinement protocol differs as well, the reader cannot assign that change of classification to the counting convention.
+
+The receipt and declaration §5 row 2 record the same pair: marginal for the shared-refinement arm (T = 128.490, q̂₉₅ = 74.933, max̂ = 130.716) and differ for the production, separate-refit arm (T = 129.131, q̂₉₅ = 76.898, max̂ = 97.755), both at 200 replicas and rank 50. Both say the change of reading is not isolated to the convention, and both withhold the claim that the convention is the cause. The on-record T = 382.8 test is the other setup, N = 300 at rank 75. The decision record adopts the printed sentence as the approved weaker form of that caveat, so the note does not treat the convention as a contributing cause and does not treat it as having no effect.
