@@ -1,0 +1,67 @@
+# DECISION 2026-12-01 — PTMC's statement row 2 enters the note as v2 text, in the 2D benchmarks paragraph
+
+**Recorded by** ibu-chi, for the director. Under DECISION-20261130c, this is a changed claim. The director decides it,
+it is recorded here, and Joseph may veto it at any time. It is neither publishing nor outside contact, so it is not one
+of his reserved acts.
+
+**Context.**
+- PTMC asks whether binned IBU and 2D OmniFold stay distinguishable by REF-C2C1's paired test once the MC counting
+  convention is OOFVC's R (`state/ptmc-20261127/PTMC-DECLARATION.md` §0).
+- The re-score under PTMC-BINDING-3 (#1582, merge `c89809f6`) returned rc 0. Its receipt is
+  `state/ptmc-20261127/receipts/rescore-20261201/` (#1584), with `score.json.txt` sha256 `d8d2c166…`. It records:
+  - disposition formed;
+  - PTMC-R1 = marginal and PTMC-B = differ;
+  - the declaration's §5 row 2.
+- The director verified the receipt and its reading on 2026-12-01.
+
+## What is decided
+
+1. **Placement.** One new passage in `docs/analysis-note/sec3_twod.tex`, `\label{sec:results-benchmarks}`, right
+   after the OOFVC sentences ("This convention therefore does not account for the 2D shape difference …"). No
+   existing sentence changes.
+   - The paragraph's first sentence is the production reading (REF-C2C1 read 2, N = 300, rank 75, differ). PTMC's B
+     reproduces differ, so that sentence stands.
+   - No other note text states the 2D IBU-vs-OmniFold paired test. The abstract and §1 do not, so Ben's
+     §1/title/abstract freeze is untouched.
+2. **The text,** verbatim from the source:
+
+   > Counting as signal, as above, the selected events outside the truth phase space whose true muon is in the reported range, and with one shared refinement of both unfoldings, the paired test at ten iterations gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 retained modes: above the 95th percentile but not above the maximum. The production convention, in the separate-refit protocol of the test above, gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes (the test above used \fvval{c2c1-nrep} replicas and 75 modes), against 76.9 and 97.8, above the maximum. The two arms also differ in refinement protocol, so the change between these readings is not isolated to the counting convention.
+
+3. **How it maps to the declaration.**
+   - §5 row 2 (marginal or agree / formed, differ), with its scope, "statistical detectability in the retained
+     rank-50 modes, at K = 10", given as "at ten iterations … in the 50 retained modes".
+   - §4's rule in prose: marginal is q̂₉₅ < T ≤ max̂, and differ is T > max̂.
+   - B is named as "the production convention, in REF-C2C1's separate-refit protocol". "Of the test above" refers to
+     that protocol (§2.1: "B's products were made the separate way").
+   - §5's licence: T, q̂₉₅ and max̂ for each arm.
+   - The caveat is kept.
+   - "From the same bootstrap draws, with the same numbers of replicas and retained modes" follows §0 ("at the same
+     seeds, N and rank") and §5 ("each arm has its own covariance, retained modes and bars"). Read 1 (codex-school)
+     found that the first draft's "on the same replicas and modes" overstated what the arms share.
+   - The parenthesis, "the test above used 300 replicas and 75 modes", was the director's request. It stops a
+     comparison of B's 129.1 with read 2's 382.8, which is a different N and rank.
+4. **What it does not say** (§5's "does not license"):
+   - "all else held fixed";
+   - that the convention causes the difference;
+   - that the methods are equivalent, or which is right;
+   - anything from K = 5;
+   - any change to E_R, Q_R or the adopted results.
+5. **Binding.** `check_sec4_receipts.py` `PTMC_CLAIMS` binds each sentence to the records:
+   - `score.json.txt`: every control, the disposition, K = 10, each arm's 1-dp T/q95/max, 200 replicas, rank 50, the
+     reading and the rule, row 2's text and scope;
+   - the declaration's §0, §2.1, §4 and §5 rows;
+   - read 2's `readout.json`: rank 75, with `n_replicas` equal to the printed `c2c1-nrep`.
+   - The self-test rejects 45 PTMC perturbations.
+6. **Calendar: v2 text.** v1 is closed: its last commit is `dbf6dcb2` (DECISION-20261130b, #1571's D8 anchor), and rc11
+   is the deposit. Per the declaration's line 484, this is v2 text on main. Nothing touches the v1 tag or rc11.
+   DECISION-20261130b item 4 (a v2 result before posting goes to a v1-inclusion decision) is not settled here.
+7. **cov2d's condition 3.** The text carries no IBU-coverage grade, count, label or "APPROXIMATE" word. It is a
+   paired-test reading.
+
+## Gates before merge
+
+- the note checks: `build_all.sh`, `limitations_export.py --check`, `check_body_pointers.py`,
+  `check_sec4_receipts.py` (plus `--self-test`), and `test_check_sec4_receipts.py`;
+- a two-family meaning read of the built PDF (Grok plus codex-school). Its facts file is the receipt, the
+  declaration and this record. The reads and their dispositions are committed;
+- the director's merge.
