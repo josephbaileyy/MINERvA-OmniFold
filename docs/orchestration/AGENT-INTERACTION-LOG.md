@@ -23,6 +23,7 @@ too; they are as useful as successes.
 | T7 | 2026-11-30 | literature | Grok | the model asked for citations with web search | Citations plausible but unverified; one existed, its quoted table numbers unchecked. | Model citations are leads, not sources. Verify each against the paper before it enters any text. |
 | T8 | 2026-11-30 | code-read | mutation testing, several lanes | Mutants on temp copies; a receipt only at all-killed | Weak tests found: EAVAIL139 42/43 (wrong refusal exercised); removal package 46/60 (overlapping checks). | Treat a surviving mutant as a test defect first, and isolate each check's test. |
 | T9 | 2026-11-30 | process | LR | two sha256 pins typed into a draft download script | Caught by the lane before anything ran; the first 16 hex matched what had been seen, the rest were invented. The script refuses any tarball whose sha differs, so it would have failed closed; the pins were replaced from the recorded files by command and disclosed. The second typed-sha near-miss of the day (after T6). | A pin in a script is copied by command from the file that records it (here `tarball.sha256`), never typed; a fail-closed sha check is the backstop, not the method. |
+| T11 | 2026-12-01 | diagnosis | LR, NuWro 17.01 N1 then N1b | a library resolver that matched each NEEDED name in the first directory holding it, across every UPS flavour directory | N1 printed "26 found, 0 missing", but alphabetical globbing put the Darwin (macOS) flavour first, so 19 ROOT libraries "resolved" to macOS builds. Caught on reading the paths and reported plainly. N1b, restricted to the Linux e10:prof chain with a transitive closure and a fail-closed verdict, found the real gap: libssl.so.10 and libcrypto.so.10 missing. | A name match is not loadability. Restrict resolution to the target flavour chain, take the transitive closure, check each hit with `file`, fail closed on an empty closure, and put a Darwin-first and a debug-only trap in the harness. Do not run ldd on an untrusted binary. |
 
 ## Evidence
 
@@ -35,3 +36,4 @@ too; they are as useful as successes.
 - **T5–T8:** the director's memory notes, the lanes' run-invalid records (`step0/run-invalid-2/`), and the mutation
   receipts in each package.
 - **T9:** `fd/fdbias-v2-20261130/probe-c/nuwro-defaults.sh` (the corrected pins) and the director's note of 2026-11-30.
+- **T11:** `fd/fdbias-v2-20261130/nuwro17/RECEIPT-N1-20261130.md` (the flaw) and `RECEIPT-N1B-20261201.md` (the corrected verdict).
