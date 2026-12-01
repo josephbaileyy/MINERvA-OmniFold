@@ -299,8 +299,12 @@ UNSAFE or SAFE, which means both nodes' plain controls moved at every observatio
 measured: UNSAFE bans that node × CFS for protected reads, and SAFE allows it for the 2.3 GiB band through remote.py
 697e3099.
 
+Only the remote.py rows on dtn01 and compute can bind for CFS (the director, 2026-12-01). Each SAC row records its
+node class, host and CFS mount (the findmnt TARGET, SOURCE, FSTYPE and OPTIONS). A compute × CFS SAFE covers the DVS
+mount as that job read it; a dtn01 one covers native GPFS.
+
 **Tests.**
-- `harness.txt`: 70 checks plus 21 under py3.6, all PASS. The dtn case runs remote.py without O_NOATIME, so its SAC
+- `harness.txt`: 71 checks plus 21 under py3.6, all PASS. The dtn case runs remote.py without O_NOATIME, so its SAC
   verdict is UNSAFE as it should be. The non-owner compute node gives MISSING. The checks also cover the
   SAC-doctoring negatives, the refusal of rev 3's spent file and of the remote SAC file off its path, and cleanup
   leaving all four SAC files alone.

@@ -531,10 +531,11 @@ def classify_pair(text, setup, sweep, sweep_host, lab, fs, host, euid, interp, m
     return out
 
 
-def classify_sac(text, sweep, euid, interp, lab, repro):
+def classify_sac(text, sweep, euid, interp, lab, repro, host="?", mount="?"):
     """One node's SAC rows on CFS: the plain control, then remote.py's stage. (ii): judged on the SAC files' own
     records, independent of the created files' fixture. Sets repro[lab]."""
     rn, pn = sac_names(lab, "remote")[0], sac_names(lab, "plain")[0]
+    where = "node class %s, host %s; CFS mount %s" % (lab, host, " ".join(mount.split()[:4]))   # (director 12-01)
     rows = tsv(text.split("== AFTER30")[0])
     post = tsv(text.split("== AFTER30")[1])
 
@@ -566,7 +567,7 @@ def classify_sac(text, sweep, euid, interp, lab, repro):
             return out
     det2, seen2, sha2 = control(pn, None)
     out.append(base % (("plain-control-sac", interp) + band(pn) + (det2,
-                       "moved immediate/post30/sweep %s; sha256 %s; %s" % (seen2, sha2, SAC[pn][0]))))
+                       "moved immediate/post30/sweep %s; sha256 %s; %s; %s" % (seen2, sha2, SAC[pn][0], where))))
     body, rc = block(text, "IBUCOVF", "cfs", lab, rn)
     lines = body.splitlines()
     m = re.match(r"^REFUSED: %s sha256 ([0-9a-f]{64}) is not %s; .* removed$" % (re.escape(SAC[rn][0]),
@@ -582,8 +583,8 @@ def classify_sac(text, sweep, euid, interp, lab, repro):
         v = "UNSAFE" if moved else "SAFE"
     repro[lab] = v
     out.append(base % (("ibucov_f_remote.stage", interp) + band(rn) + (v,
-                       "rc %s; sha256 %s; atime pre %d post30 %d sweep %d; %s" % (
-                           rc, m.group(1) if m else "-", pre[rn][3], p30[rn][3], swp[rn][3], SAC[rn][0]))))
+                       "rc %s; sha256 %s; atime pre %d post30 %d sweep %d; %s; %s" % (
+                           rc, m.group(1) if m else "-", pre[rn][3], p30[rn][3], swp[rn][3], SAC[rn][0], where))))
     return out
 
 
@@ -619,7 +620,7 @@ def classify(outdir):
                     lines.append("%s\t%s\t*\t-\t-\t-\tINVALID\t%s" % (lab, fs, e))
             if lab in SAC_LABELS:                       # (ii) the SAC rows stand on their own records
                 try:
-                    lines.extend(classify_sac(text, sweep, euid, interp, lab, repro))
+                    lines.extend(classify_sac(text, sweep, euid, interp, lab, repro, host, mnt["cfs"]))
                 except (Invalid, ValueError, IndexError, KeyError) as e:
                     lines.append("%s\tcfs\tsac\t-\t-\t-\tINVALID\t%s" % (lab, e))
                     repro[lab] = "INVALID"

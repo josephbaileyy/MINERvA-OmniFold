@@ -1,4 +1,4 @@
-d5c8b8a6d30d867ed9c498d64d78cb83a5900e1516a8f40240309406253e55e0  noatime_probe.py
+13fc4029204066b237a91aa2ba17af359bef45d27f82d128a34f276daa94e7ad  noatime_probe.py
 406a5bbb4d5a3e5ae9f0dcd3fe141beaa36ed3dcfcccd63369d08b26572bd126  probe-node.sh
 c44d3a38ab9b0b2d60ff68800ffa114440d11f58d2203f3e0027f2b61bbd439c  cov2dprobe.sbatch
 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892  ibucov_f_remote.py
@@ -52,6 +52,7 @@ PASS three big-file rows on login (compute is the non-owner case)
 PASS no SAC row on login (login x CFS is banned)
 PASS dtn cfs plain-control-sac 2483656348B = DETECTED-ALL (got DETECTED-ALL)
 PASS dtn cfs ibucov_f_remote.stage 2483679629B = UNSAFE (got UNSAFE)
+PASS both dtn SAC rows record the node class, host and CFS mount type (2)
 PASS repro.txt: REPRO dtn UNSAFE (the dtn case runs remote.py without O_NOATIME)
 PASS repro.txt: REPRO compute MISSING (the non-owner node is INVALID)
 PASS the non-owner's own-open is refused before any open
@@ -76,7 +77,7 @@ PASS read-own refuses a probe path that is a symlink (rc 9)
 PASS cleanup follows no symlink: the victim and the symlink target survive, both reported (rc 9)
 PASS cleanup still removed the CFS root and the namespace
 PASS a second cleanup empties the pscratch root (rc 0)
-harness full: 70 passed, 0 failed
+harness full: 71 passed, 0 failed
 == py36 (python:3.6-slim)
 Python 3.6.15
 PASS py36 setup rc 0

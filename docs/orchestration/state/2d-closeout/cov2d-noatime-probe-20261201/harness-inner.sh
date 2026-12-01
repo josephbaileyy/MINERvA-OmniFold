@@ -124,6 +124,8 @@ expect login pscratch ibucov_f_remote.stage SAFE 8MiB; expect login pscratch eav
 [ "$(awk -F'\t' '$1=="login" && $5 ~ /^[0-9]+B$/' /out/table.tsv | wc -l)" = 0 ]; chk "no SAC row on login (login x CFS is banned)" $?
 expect dtn cfs plain-control-sac DETECTED-ALL 2483656348B
 expect dtn cfs ibucov_f_remote.stage UNSAFE 2483679629B
+n=$(awk -F'\t' '$1=="dtn" && $2=="cfs" && $5 ~ /^[0-9]+B$/ && $8 ~ /node class dtn, host [^;]+; CFS mount [^ ]+ [^ ]+ [^ ]+/' /out/table.tsv | wc -l)
+[ "$n" = 2 ]; chk "both dtn SAC rows record the node class, host and CFS mount type ($n)" $?
 grep -qx 'REPRO dtn UNSAFE' /out/repro.txt; chk "repro.txt: REPRO dtn UNSAFE (the dtn case runs remote.py without O_NOATIME)" $?
 grep -qx 'REPRO compute MISSING' /out/repro.txt; chk "repro.txt: REPRO compute MISSING (the non-owner node is INVALID)" $?
 grep -q '^STEP-FAIL probe read-own' /out/node-compute.txt; chk "the non-owner's own-open is refused before any open" $?

@@ -34,7 +34,7 @@ GUARD_SHA=9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab
 FILES="noatime_probe.py probe-node.sh cov2dprobe.sbatch ibucov_f_remote.py ibuchi/nd-unfolding/eavail139_patch.py ibuchi/nd-unfolding/eavail_pion_mass.py"
 pin() {
   case "$1" in
-    noatime_probe.py) echo d5c8b8a6d30d867ed9c498d64d78cb83a5900e1516a8f40240309406253e55e0 ;;
+    noatime_probe.py) echo 13fc4029204066b237a91aa2ba17af359bef45d27f82d128a34f276daa94e7ad ;;
     probe-node.sh) echo 406a5bbb4d5a3e5ae9f0dcd3fe141beaa36ed3dcfcccd63369d08b26572bd126 ;;
     cov2dprobe.sbatch) echo c44d3a38ab9b0b2d60ff68800ffa114440d11f58d2203f3e0027f2b61bbd439c ;;
     ibucov_f_remote.py) echo 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892 ;;
