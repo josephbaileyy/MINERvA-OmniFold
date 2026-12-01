@@ -1,0 +1,33 @@
+You are an independent, adversarial, read-only REVIEWER of a family-scoped repository removal. Write ONLY your report
+file, /Users/josephbailey/codex-reports/lane-a4-20261201/removal-reads/gemini/report.md. Do not edit, move or create anything else.
+
+Inputs, all under /Users/josephbailey/codex-reports/lane-a4-20261201/removal-reads/gemini/inputs/:
+- DECISION.md: the signed decision that authorizes the removal and states its conditions.
+- A4_PATHS.txt: the 369 paths that must be removed, exactly.
+- name-status.txt: the PR's change list against its base (A/M/D per path).
+- diff-non-deletions.patch: the full diff of every non-deleted file (the edits and additions).
+- tree-before.txt and tree-after.txt: every tracked path at the pre-removal commit 6717315f and at the PR head 60a8cee5.
+- repo-after/: a read-only extract of the PR head. Search it for any surviving reader of a removed path.
+- checks/: the before/after check logs (CI steps, pytest, builds). Also RECOVERY.md and the epoch proofs
+  (execution-log.txt, remote-/bundle-/nersc-bundle-recovery-proof.txt, nersc-remote-output.txt, nersc-scratch-checkouts.txt,
+  cited-commit-reachability.txt).
+- The gate record is repo-after/docs/POST_PUBLICATION_REORG_PLAN.md, section "Family A4, 2026-12-01". The discovery
+  entry is repo-after/docs/orchestration/CATALOG.md, "Family A4".
+
+Check, and cite file:line for every finding:
+1. The deleted set equals A4_PATHS.txt exactly. Nothing else is deleted, and no A4 path survives in tree-after.
+2. No code, test, build script, CI workflow or hash-binding source in repo-after reads an A4 path, including paths
+   built with os.path.join, Path / or string formatting. Name any reader you find. Prose and dated records citing
+   history are allowed.
+3. Each edit in diff-non-deletions.patch is what the decision allows: pointers naming the tag, docstring notes, stubs,
+   index regeneration, the CATALOG and gate-record text, and the launcher-inventory scope change. Flag any edit that
+   changes behavior, weakens a test or gate, or removes a check. For the test_uq_remediation.py and
+   s1_neither_inventory.tsv change, say whether it is a genuine scope change (the 10 removed rows' files are exactly
+   the removed launchers) or a weakening.
+4. The gate record's factual claims match the evidence in checks/ and the epoch files: counts, pass/fail sets, digests,
+   restore results, and the NERSC summary. Flag any claim the evidence does not support.
+5. Every surviving-reference pointer and stub resolves: the tag name is exact, and the paths it names exist at the
+   tag (use tree-before.txt).
+
+Do not flag style. Do not invent problems. Most edits should be fine.
+End with exactly one line: VERDICT: APPROVE, VERDICT: APPROVE WITH CHANGES (n should-fix), or VERDICT: BLOCK (n blocking).

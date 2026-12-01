@@ -958,7 +958,8 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
    - **Code hits.** 11 code files hit. Each is a comment, a docstring, a name that a test asserts is absent, or a
      NERSC `/pscratch` path:
      - `verify_f8b_attestation.py` and its test only compare the attestation path they are given;
-     - the gate5 and gate6 launchers and their tests;
+     - four gate6 launchers (NERSC `/pscratch` defaults) and two launcher tests that assert a gate6 directory name is
+     absent from their sources;
      - `gate2_queue_hedge_controller.sh` (a UUID name);
      - `reproduce_evidence.py` (`git show` at a pinned commit);
      - `test_uq_remediation.py`.
@@ -992,7 +993,7 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
        touched it.
      - That scan's pathspecs covered the first list, a superset of this one.
      - The bound scripts are on branch `lane/lanea4-nersc-20261201` at `8f0f992a`, in
-       `orchestration/state/lane-a4-20261201/nersc/`. The returned outputs and their sums (`NERSC-OUTPUTS.SHA256`) are
+       `orchestration/state/lane-a4-20261201/nersc/` (`checks/nersc-branch-ls-remote.txt`). The returned outputs and their sums (`NERSC-OUTPUTS.SHA256`) are
        in the epoch directory.
 3. **Internal references.** Family members cite one another (the agy VERDICT chain in A4a, the r5 preflight and
    follow-up in A4b, the source-audit manifests in A4c). Those references leave with the family.
@@ -1003,8 +1004,8 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
    - **Restores:** all 369 paths of the first list, a superset of the 256, were restored with matching sha256 three
      ways: from a fresh GitHub clone, from the bundle alone locally, and from the bundle alone on NERSC (`sha256sum -c`
      17/17).
-   - **The two kept directories:** the 113 files of `dev3N` and `s3n` were put back from the tag byte-identical,
-     checked by blob id.
+   - **The two kept directories:** the 113 files of `dev3N` and `s3n` were put back from the tag byte-identical. Their
+     blob ids at the PR head equal the tag's: 113 of 113 (`checks/kept-113-blob-check.txt`).
    - **Cited-commit audit:** the tagged tree cites 6,102 commits. 5,978 are reachable from pushed refs and 124 only
      from local refs, all in the bundle. 31 resolved to commits that no ref reached. They are anchored at local refs
      `refs/preserved/lane-a4-20261201/cited-*`, which were not pushed, and the bundle carries them.
@@ -1026,23 +1027,25 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
    - this section.
 7. **Checks.** These are from clean detached worktrees: before is the pre-removal `6717315f`; after is the amended
    head `0e96d98b`, merged with main `12b29b02`. The logs are in `~/codex-reports/lane-a4-20261201/checks/`, under
-   `before/` and `after2/`.
+   `before/` and `after2/`, with the 369-path head's in-place runs in `head369/` and its other runs in `after/`.
    - **CI:** every run step of `record-checks.yml`: 45/45 PASS at both heads.
    - **Hash bindings:** 181 rows, `4231194a…`, ALL BINDINGS INTACT at both heads.
    - **PET pytest** (`final_design`, `gbdt_comparison`, `generator_diagnosis`, `test_hash_bindings.py`, run from
      `nd-unfolding/pet/`): 309 passed, 3 failed, 9 skipped at both heads, with an identical failure set. The
      failures are `test_pfd_provenance_gate::test_committed_evidence_is_bound_end_to_end`, which fails from this
-     directory on a `runs` path, and two in `test_step2_ensemble`.
+     directory on a `results/final/scored_fb/` path, and two in `test_step2_ensemble`.
    - **Run from their own directories:** `final_design/analysis/test_pfd_provenance_gate.py` gave 4 passed at both
-     heads, and `state/next-preparation-20261009/pet/test_pet_q.py` gave 14 passed at both heads. On the 369-path
-     head they gave 3/1 and 12/2, which is why Amendment 1 exists.
+     heads, and `state/next-preparation-20261009/pet/test_pet_q.py` gave 14 passed at both heads
+     (`{before,after2}/pfd-provenance-inplace.txt`, `test_pet_q-inplace.txt`). On the 369-path head `60a8cee5` they gave
+     3 passed / 1 failed and 12 passed / 2 failed (`head369/`), which is why Amendment 1 exists.
    - **Narrowed `nd-unfolding/tests`:** `test_typed_descriptor_source_audit`, `test_typed_token_comparison`,
      `test_token_packing_preflight`, `test_eavail139_sites`, `test_hash_bindings` and `test_uq_remediation` gave 373
      passed and 2 skipped at both heads.
      - The full suite was stopped at 24% after an hour on the before head; a full run on both heads would have taken
-       several hours each. It was narrowed, as agreed with the director, to the files that read A4 paths or launchers.
+       several hours each. That partial log was overwritten by the narrowed run and is not retained. It was narrowed, as agreed with the director, to the files that read A4 paths or launchers.
      - The receipt readers from step 2 (`test_cstat_data_only_predicates`, `test_b1_normalization_fix`,
-       `test_pet_nominal_gate4_validator`) gave 369 passed and 1 failed at both heads, with the same failure.
+       `test_pet_nominal_gate4_validator`) gave 369 passed and 1 failed at both heads, with the same failure,
+       `MainGuardPosition::test_every_test_module_has_its_main_guard_last` (`{before,after2}/receipt-readers-pytest.txt`).
    - **The readers of `RUNS.tsv` and `sessions.json`** (`test_generate_live_state*.py` ×3, `test_agentctl.py`): 75
      passed at both heads.
    - **`docs/orchestration`:**
@@ -1051,20 +1054,46 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
      - The top-level `test_*.py` files gave 929 passed and 26 failed at both heads, with an identical failure set:
        `test_wakerctl` (17), `test_deploy_oi135_watcher_swap` (3), `test_verify_receipt_artifacts` (3),
        `test_watch_slurm_array_resume` (2) and `test_usagectl` (1).
-     - On the 369-path head, one run also showed an ERROR in `test_whose_row_clean_merge.py`. Its guard saw the
-       shared `.git/config` change mid-run, because other lanes were adding branch sections. In the first isolated
-       rerun of that file, the config's mtime moved again (12:03:38Z) and the ERROR recurred. In the second rerun,
-       with the mtime recorded unchanged, the file gave 55 passed at both heads. The amended head's run showed no
-       ERROR.
+     - On the 369-path head, one run also showed an ERROR in `test_whose_row_clean_merge.py`
+       (`after/orchestration-toplevel-pytest.txt`). Its guard reports the shared `.git/config` sha changing mid-run;
+       other lanes were adding branch sections. A first isolated rerun repeated the ERROR, with the guard again
+       reporting a config change (`after/whose-row-rerun.txt`). A second rerun, with the config's mtime recorded
+       unchanged around each run, gave 55 passed at both heads (`whose-row-rerun2-summary.txt`,
+       `{before,after}/whose-row-rerun2.txt`). The amended head's top-level run showed no ERROR.
    - **The checkout was left clean** at both heads.
 8. **Products unchanged.** `build_all.sh` returns rc 0 at both heads. `main_note` is 70 pages, `main_primer` 16,
    `main_records` 146 and `pet_note` 26. All four `pdftotext` digests are identical to the before head's.
-9. **Independent review.** READ_RESULTS
+9. **Independent review.** There were two rounds, each read by Gemini (`gemini-4-hydrogen-xhigh`) and Grok
+   (`grok-4.7`) on separate read-only copies, with input hashes unchanged after each read. All four reports and their
+   prompts are kept verbatim in
+   [`orchestration/receipts/lane-a4-removal-20261201/`](orchestration/receipts/lane-a4-removal-20261201/README.md).
+   - **Round 1, on the 369-path head `60a8cee5`.** Gemini gave BLOCK (2 blocking) and Grok gave APPROVE WITH CHANGES
+     (3 should-fix).
+     - Both found live readers of `results/s3n` and `results/dev3N` (step 2). The response was Amendment 1, which
+       restored both directories and reran the whole step-2 scan untruncated.
+     - The other findings were corrected in this record: the narrowed suite's 2 skipped, the wording of the
+       `whose_row` reruns, the evidence for the NERSC identifiers, the placeholder, and the counts at the final head.
+   - **Round 2, on the amended head `8acbc8c9`.** Gemini gave APPROVE WITH CHANGES (3 should-fix) and Grok gave
+     APPROVE WITH CHANGES (7 should-fix).
+     - Neither found a reader, a wrong deletion or a weakened gate. Both confirmed that the deleted set equals the
+       256-path list, that the tag and pointers resolve, and that the CI, PET, nd, readers, orchestration and build
+       results match at both heads.
+     - Their should-fixes were claims that the supplied logs did not witness. Each was either witnessed by a log
+       produced by command or reworded:
+       - the receipt-reader result (`{before,after2}/receipt-readers-pytest.txt`);
+       - the before and 369-head in-place runs (`before/` and `head369/`);
+       - the counts (`checks/counts.txt`);
+       - the kept-directory blob check (`checks/kept-113-blob-check.txt`);
+       - the NERSC branch (`checks/nersc-branch-ls-remote.txt`);
+       - the `whose_row` narrative, now cited to its logs without the unlogged time;
+       - the full-suite stop, now stated as not retained;
+       - the `results/` path of the provenance failure;
+       - the launcher wording in step 2.
 10. **Counts.**
 
 | | tracked files | Markdown files | Markdown lines | tracked bytes |
 |---|---:|---:|---:|---:|
-| before, merge base `12b29b02` | 33,801 | 2,798 | 483,442 | 1,219.44 MB |
+| before, merge base `12b29b02` (`checks/counts.txt`) | 33,801 | 2,798 | 483,442 | 1,219.44 MB |
 | after, `0e96d98b` | 33,550 | 2,778 | 480,439 | 1,211.83 MB |
 
 The change is −256 removed and +5 added (the path list and four stubs), so −251 tracked files. Markdown is −24 removed

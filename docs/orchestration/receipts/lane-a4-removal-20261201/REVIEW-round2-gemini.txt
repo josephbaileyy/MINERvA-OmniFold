@@ -1,0 +1,91 @@
+# Independent Read-Only Review: Lane A Round 4 (Family A4) Removal
+
+Reviewed extract at PR head `8acbc8c9` (`inputs/repo-after/`, `inputs/tree-after.txt`), pre-removal commit `6717315f` (`inputs/tree-before.txt`), PR diff (`inputs/name-status.txt`, `inputs/diff-non-deletions.patch`), signed decision (`inputs/DECISION.md`), check logs (`inputs/checks/`), untruncated rescan (`inputs/rescan/`), and epoch/NERSC proofs (`inputs/RECOVERY.md`, `inputs/*.txt`, `inputs/NERSC-OUTPUTS.SHA256`).
+
+---
+
+## Check 1 — Deleted Set Exactness (PASS)
+
+- `inputs/A4_PATHS.txt:1-256` contains 256 unique, `LC_ALL=C`-sorted paths (A4a: 85, A4b: 56, A4c: 115), byte-identical to `repo-after/docs/POST_PUBLICATION_REORG_A4_PATHS.txt` (SHA-256 `ade9713258950251ed5c87fc68695eb754b7e55986d29c07e2c709e387ad6ab0`, matching `DECISION.md:161-162`).
+- `inputs/name-status.txt:1-275` lists 256 `D`, 5 `A`, and 14 `M` entries. The `D` set equals `A4_PATHS.txt` exactly (0 missing, 0 extra).
+- Comparing `inputs/tree-before.txt` (33,736 entries at `6717315f`) and `inputs/tree-after.txt` (33,551 entries at `8acbc8c9`):
+  - `tree-before \ tree-after` equals `A4_PATHS.txt` exactly (all 256 A4 paths deleted; 0 non-A4 deletions).
+  - `tree-after ∩ A4_PATHS.txt = ∅` and 0 A4 paths exist on disk under `inputs/repo-after/`.
+  - Amendment 1's kept A4c directories (`nd-unfolding/pet/final_design/results/dev3N/`, 65 files; `nd-unfolding/pet/final_design/results/s3n/`, 48 files) survive intact (113 files) in `tree-after.txt`.
+
+---
+
+## Check 2 — Surviving Readers in `repo-after/` (PASS)
+
+Independent whole-tree scans across all code, test, build, CI, LaTeX, and hash-binding sources in `inputs/repo-after/` (covering all 31 A4 directory tokens, `"20260910"`, unique A4 file basenames, and `os.path.join` / `Path /` / string-format constructions on A4 parent directories), cross-checked with `inputs/rescan/` (`files-hit.txt` = 130 files: 11 code + 46 non-markdown records + 73 markdown), found **zero readers** of any of the 256 removed paths in the working tree:
+
+- **Code/test/launcher hits (`rescan/files-hit.txt`, 11 `.py`/`.sh` files):**
+  - `nd-unfolding/pet/direct_token_comparison/reproduce_evidence.py:27-29` names `nd-unfolding/pet/source_audit_runs/20260910-repaired/audit/{telemetry-summary.json.gz,receipt.json.gz}`, but reads them via `git show 57b707b737ce817c1ef8d8bd0f0a39ce4becb7ba:<path>` (`reproduce_evidence.py:13,17-22`), not from the working tree.
+  - `docs/orchestration/verify_f8b_attestation.py:34,59,62,165,178,324` and `docs/orchestration/test_verify_f8b_attestation.py:70,301,329,463,533,554` only mention A4 `runs/` role names in docstrings, comments, and synthetic test payloads (`path_role_conflict` at `verify_f8b_attestation.py:175-199` checks only the `--attestation` CLI path string).
+  - `docs/orchestration/gate2_queue_hedge_controller.sh:318` mentions `agy-g2-gate-verifier UUID` inside a prompt string and reads `docs/orchestration/state/${run_id}-wakeup.json`.
+  - `nd-unfolding/pet/sbatch_gate6_leg0_tier_calibration_array.sh:45,47,64,101`, `nd-unfolding/pet/sbatch_gate6_member_trajectory_array.sh:28`, `nd-unfolding/pet/sbatch_pet_fullevent_floor_replicate_array.sh:53`, and `nd-unfolding/pet/sbatch_pet_fullevent_legx_2x2_array.sh:78` reference NERSC cluster checkout paths `/pscratch/sd/j/josephrb/gate6-reconcile-56834281` and `gate6traj-reconcile-56847059` (not repo paths); `nd-unfolding/tests/test_floor_replicate_launcher.py:164-166` and `nd-unfolding/tests/test_legx_2x2_launcher.py:219` assert `gate6traj-reconcile-56847059` is absent from launcher source.
+  - `nd-unfolding/tests/test_uq_remediation.py:3783` is a comment.
+- **Record/index/CI consumers:**
+  - `docs/orchestration/generate_live_state.py` (`RUNS.tsv`) and `docs/orchestration/agentctl.py` (`sessions.json`; `agentctl.py:732` only constructs new worker run-log paths under `HERE / "runs" / role`) never read or resolve any removed A4 path (`checks/after2/runs-sessions-readers.txt`: 75 passed).
+  - `.github/workflows/record-checks.yml` passes 45/45 executed steps (`checks/after2/ci.out:1`), including `verify_hash_bindings.py` (`checks/after2/ci/step05.log:11,26`: 181 tracked receipt bindings, `ALL BINDINGS INTACT`), `verify_receipt_artifacts.py` (`checks/after2/ci/step19.log:3-5`: 0 missing), `generate_manifest.py --check --at-sha HEAD` (`checks/after2/ci/step04.log:3-4`), `results_index.py --check --base` (`checks/after2/ci/step07.log:5`: `index fresh and complete`), and `test_hash_bindings.py` (`checks/after2/ci/step45.log:2-3`).
+  - `build_all.sh` passes (`checks/builds/after2-rc.txt:1`: `rc=0`) with `pdftotext` digests identical to `before` (`checks/builds/digest-diff.txt:1`).
+
+---
+
+## Check 3 — Scope and Compliance of `diff-non-deletions.patch` (PASS)
+
+Every edit across the 19 non-deleted files (`5 A`, `14 M`) in `inputs/diff-non-deletions.patch` aligns with `DECISION.md` (as amended by Amendment 1), introduces no behavior change, weakens no test or gate, and removes no check:
+
+- **Path list & Amendment 1 (`DECISION.md:152-177`):** `docs/POST_PUBLICATION_REORG_A4_PATHS.txt` (`diff-non-deletions.patch:40-301`) and Amendment 1 in `docs/orchestration/DECISION-20261201-lane-a4-compaction.md` (`diff-non-deletions.patch:537-571`).
+- **Live-doc tag pointers (`DECISION.md:52-56`):** `.agents/skills/README.md` (`diff-non-deletions.patch:9-12`), `docs/OPEN_ITEMS.md` (`diff-non-deletions.patch:26-27,36`), `nd-unfolding/Z_CONSTRUCTION_PLAN.md` (`diff-non-deletions.patch:906-908`), and `nd-unfolding/pm_inspection/README.md` (`diff-non-deletions.patch:973-975`).
+- **Stubs, CATALOG, gate record, and interaction log (`DECISION.md:69-72`):** `docs/orchestration/runs/REMOVED-LANE-A4.md` (`diff-non-deletions.patch:840-873`), `docs/orchestration/state/REMOVED-LANE-A4.md` (`diff-non-deletions.patch:874-897`), `nd-unfolding/pet/final_design/results/README.md` (`diff-non-deletions.patch:912-931`), `nd-unfolding/pet/runtime_runs/README.md` (`diff-non-deletions.patch:932-945`), `nd-unfolding/pet/source_audit_runs/README.md` (`diff-non-deletions.patch:946-964`), `docs/orchestration/CATALOG.md` (`diff-non-deletions.patch:504-536`), `docs/POST_PUBLICATION_REORG_PLAN.md` (`diff-non-deletions.patch:302-486`), and the additive `T16` lesson in `docs/orchestration/AGENT-INTERACTION-LOG.md` (`diff-non-deletions.patch:487-503`).
+- **Index regeneration (`DECISION.md:68`):** `docs/orchestration/MANIFEST.tsv` (`diff-non-deletions.patch:592-815`) removes exactly the 141 deleted `docs/orchestration/` paths in `A4_PATHS.txt` and adds the 2 new `REMOVED-LANE-A4.md` stubs; `docs/orchestration/MANIFEST-overrides.tsv` (`diff-non-deletions.patch:572-591`) adds `LIVE` override rows for those 2 stubs; `docs/orchestration/control-plane/source-record-inventory.tsv` (`diff-non-deletions.patch:816-839`) updates only the row SHA-256 digests of `OI-170`, `OI-162`, and `OI-131` to match `docs/OPEN_ITEMS.md`. (`RESULTS-INDEX.tsv` required no update because zero A4 paths were indexed, as verified by `checks/after2/ci/step07.log:5`.)
+- **`nd-unfolding/tests/s1_neither_inventory.tsv` and `nd-unfolding/tests/test_uq_remediation.py` — GENUINE SCOPE CHANGE (not a weakening):**
+  - The 10 rows deleted from `nd-unfolding/tests/s1_neither_inventory.tsv` (`diff-non-deletions.patch:987-992,996-999`) are all `OUT-OF-SCOPE` and their file paths are **exact** matches for the 10 `.sh` launchers under `nd-unfolding/` in `A4_PATHS.txt` (6 in `nd-unfolding/pet/runtime_runs/20260910/`, 4 in `nd-unfolding/pet/source_audit_runs/20260910*`), leaving 330 rows (`208 LEGACY-COUNTED`, `122 OUT-OF-SCOPE`).
+  - `nd-unfolding/tests/test_uq_remediation.py:3780-3786,3830-3832` (`diff-non-deletions.patch:1010-1039`) retains the bidirectional inventory-equality assertions (`set(neither) == set(inventory)`), retains `LEGACY-COUNTED: 208`, updates `OUT-OF-SCOPE` `132 -> 122` and `len(neither)` `340 -> 330`, and records `REMOVED_WITH_A4C = 10` (`216 + 12 + 132 - 10 = 350`).
+
+---
+
+## Check 4 — Gate Record Factual Claims vs `checks/` and Epoch Evidence (3 should-fix findings)
+
+Most claims in `repo-after/docs/POST_PUBLICATION_REORG_PLAN.md:896-1071` match the evidence in `inputs/`:
+- All 32 rows of the rescan table (`:923-956`) match `rescan/counts.tsv`, and the `11 code / 46 record / 73 Markdown` breakdown (`:958,965,970`) matches `rescan/files-hit.txt` (run prior to writing the table in `POST_PUBLICATION_REORG_PLAN.md`).
+- Disclosed producer SHA-256 prefixes (`:978-981`) match `RECEIPT-20260824-oi126-c-permutation-ensemble.json` (`823efe1e…cffe`) and `RECEIPT-20260824-oi126-c-permutation-ensemble-5member.json` (`6546e599…930b`).
+- NERSC summary (`:983-996`) matches `nersc-ack.txt:1`, `nersc-remote-output.txt:1-6`, `nersc-bundle-recovery-proof.txt:1-3`, and `nersc-scratch-checkouts.txt:1-27`; the 4 NERSC output files present in `inputs/` match `NERSC-OUTPUTS.SHA256:1-2,4,6`. (`nersc-sha256sum-c.txt`, `nersc-squeue.txt`, `family-blobs.tsv`, `repository-all.bundle`, and branch `lane/lanea4-nersc-20261201` at `8f0f992a` are not included in `inputs/`.)
+- Tag/epoch/restore/cited-commit claims (`:1000-1010`) match `RECOVERY.md:3-4,18-27`, `execution-log.txt:1-20`, `remote-recovery-proof.txt:1-4`, `bundle-recovery-proof.txt:1-5`, `nersc-bundle-recovery-proof.txt:1-3`, and `cited-commit-reachability.txt:1-11,136`.
+- CI 45/45 (`ci.out`, `ci/SUMMARY.txt`), hash bindings (`ci/step05.log`), `verify_receipt_artifacts` (`ci/step19.log`), `PET pytest` 309/3/9 (`pet-pytest.txt`), `nd-tests-pytest` 373/2 (`nd-tests-pytest.txt`), `RUNS`/`sessions` 75/75 (`runs-sessions-readers.txt`), `docs/orchestration` INTERNALERROR (`orchestration-pytest.txt`), `docs/orchestration` top-level 929/26 with identical failure set (`orchestration-toplevel-pytest.txt`), clean checkouts (`status-*.txt`), `build_all.sh` rc 0 and identical `pdftotext` digests (`builds/*`), and `0e96d98b` tracked bytes `1,211.83 MB` (`lstat` sum `1,211,834,392` B at `8acbc8c9`) match. (`12b29b02` before-counts are not separately included in `inputs/`, and the +1 tracked/Markdown file difference between `0e96d98b` at `:1068` and `8acbc8c9` reflects the forward-merge noted in the review prompt. `:1062` still contains the pre-step-9 placeholder `READ_RESULTS`, as noted by `:1071`.)
+
+However, three factual claims in the gate record are **unsupported by or inconsistent with `inputs/checks/`**:
+
+1. **[should-fix] Missing check logs for the 369-passed / 1-failed receipt-reader run (`POST_PUBLICATION_REORG_PLAN.md:967-969,1044-1045`).**
+   - The gate record states at `:967-969` and `:1044-1045` that `test_cstat_data_only_predicates`, `test_b1_normalization_fix`, and `test_pet_nominal_gate4_validator` gave `369 passed and 1 failed at both heads, with the same failure` (under `:1028-1029`, which places all check logs in `checks/before/` and `checks/after2/`).
+   - Neither `inputs/checks/before/` nor `inputs/checks/after2/` contains any log file for these three tests, so the pass/fail counts and the "same pre-existing failure" claim are unwitnessed in `checks/`. (Add the before/after2 logs to `checks/` or revise the text.)
+2. **[should-fix] Incorrect failure path cited for `test_pfd_provenance_gate` (`POST_PUBLICATION_REORG_PLAN.md:1034-1035`).**
+   - `:1034-1035` states that `test_pfd_provenance_gate::test_committed_evidence_is_bound_end_to_end` "fails from this directory on a `runs` path".
+   - Both `inputs/checks/before/pet-pytest.txt:37` and `inputs/checks/after2/pet-pytest.txt:37` show it fails with `FileNotFoundError: [Errno 2] No such file or directory: 'results/final/scored_fb/S4F-H2S1T24K5-FB0-D1_m0.350.design_scores.json'` — a `results/` path, not a `runs` path.
+3. **[should-fix] Missing `before/` logs for in-place `test_pfd_provenance_gate.py` / `test_pet_q.py` and mismatched `test_whose_row_clean_merge.py` rerun log description (`POST_PUBLICATION_REORG_PLAN.md:1036-1037,1054-1057`).**
+   - `:1036-1037` claims `final_design/analysis/test_pfd_provenance_gate.py` (4 passed) and `state/next-preparation-20261009/pet/test_pet_q.py` (14 passed) ran at both heads, and `:1055-1057` states that the first isolated rerun of `test_whose_row_clean_merge.py` saw the `.git/config` mtime move at `12:03:38Z` and recurred the `ERROR`, while the second rerun gave 55 passed at both heads.
+   - In `inputs/checks/`: `checks/before/` has no `pfd-provenance-inplace.txt` or `test_pet_q-inplace.txt` (only `checks/after2/` has them); both `checks/before/whose-row-rerun.txt` (`55 passed in 94.68s`) and `checks/before/whose-row-rerun2.txt` (`55 passed in 91.47s`) record `55 passed` rather than the `12:03:38Z` ERROR; and `checks/after2/` has no `whose-row-rerun*.txt` (though `test_whose_row_clean_merge.py` passes inside `checks/after2/orchestration-toplevel-pytest.txt`). (Include the missing `before/` / `after` logs or align the description with the retained logs.)
+
+*(Minor wording note, non-blocking: `POST_PUBLICATION_REORG_PLAN.md:961` refers to "the gate5 and gate6 launchers and their tests", whereas the code hits in `rescan/files-hit.txt` are 4 gate6 launchers and 2 gate6 launcher tests checking `GATE5_CODE_ROOT` via `test_gate5_code_root_is_never_referenced`.)*
+
+---
+
+## Check 5 — Pointer and Stub Resolution (PASS)
+
+Every tag pointer, commit SHA, relative link, and stub path in `diff-non-deletions.patch` uses the exact tag `evidence/lane-a4-2026-12-01-6717315f` (tag object `e3d20b1749f77692142e90e81b6e215261b55702`, commit `6717315f8ccf330a157b564ff0783df6752d2a71`), and every referenced removed path/directory exists in `inputs/tree-before.txt`:
+
+- `.agents/skills/README.md:96-97` -> `docs/orchestration/state/producers-oi126-r5/c_perm_ensemble.PRE-5MEMBER.py` and `INDEX.json` (in `tree-before.txt`).
+- `docs/OPEN_ITEMS.md:114` (`OI-170`) -> `docs/orchestration/runs/clausec-rerun-20260821/logs/gate_A1.log.txt` (in `tree-before.txt`).
+- `docs/OPEN_ITEMS.md:115` (`OI-162`) -> `docs/orchestration/runs/agy-f17b-repair-grade/20260828-f17b-repaired-chain-VERDICT.md` (in `tree-before.txt`).
+- `docs/OPEN_ITEMS.md:224` (`OI-131`) -> GitHub `tree/6717315f8ccf330a157b564ff0783df6752d2a71/docs/orchestration/state/p3f-hpss-to-cfs-20260818` titled `"evidence/lane-a4-2026-12-01-6717315f:docs/orchestration/state/p3f-hpss-to-cfs-20260818/"` (commit matches `RECOVERY.md:4`; directory in `tree-before.txt`).
+- `nd-unfolding/Z_CONSTRUCTION_PLAN.md:576-577` -> `docs/orchestration/state/r5-capture-20260910/` (in `tree-before.txt`).
+- `nd-unfolding/pm_inspection/README.md:129-130` -> `docs/orchestration/state/pm-inspection-test-evidence-20260908/` (in `tree-before.txt`).
+- `docs/orchestration/runs/REMOVED-LANE-A4.md:1-28` -> all 18 `runs/` directories exist in `tree-before.txt`; relative links to `DECISION-20261201-lane-a4-compaction.md` and `POST_PUBLICATION_REORG_A4_PATHS.txt` resolve in `tree-after.txt`.
+- `docs/orchestration/state/REMOVED-LANE-A4.md:1-18` -> all 8 `state/` directories exist in `tree-before.txt`; relative links resolve in `tree-after.txt`.
+- `nd-unfolding/pet/final_design/results/README.md:28-38` -> `smokeX/` exists in `tree-before.txt`; kept siblings `dev3N/` and `s3n/` and relative links resolve in `tree-after.txt`.
+- `nd-unfolding/pet/runtime_runs/README.md:1-8` -> `20260910/` exists in `tree-before.txt`; relative links resolve in `tree-after.txt`.
+- `nd-unfolding/pet/source_audit_runs/README.md:1-13` -> `20260910/`, `20260910-repaired/`, `20260910-repaired-preservation/` exist in `tree-before.txt`; relative links and `reproduce_evidence.py` resolve in `tree-after.txt`.
+- `docs/orchestration/CATALOG.md:2509-2529` -> all named stubs, decision/plan/path-list links, kept `results/{dev3N,s3n}`, A4d dirs, and `c_perm_ensemble*.py` paths under `producers-oi126-r5/` resolve against `tree-before.txt` and `tree-after.txt`.
+
+VERDICT: APPROVE WITH CHANGES (3 should-fix)
