@@ -6,6 +6,8 @@
 #                the deploy's ibucov_f_remote.py (697e3099): every pscratch source but $UNI on the login node
 #                (f82440e2), every /global/cfs source and $UNI on dtn01 (bac9e099); then ibucov_f_remap.py on
 #                the login node re-paths G2R's miss map to the staged $UNI                               (0 node-h)
+#   redeploy     the fence and no live ibucovf_ job; the existing deploy clone fetched and checked out at M (detached);
+#                then HEAD = M, clean, and its config, remote and unit at the bound digests; writes only in deploy/ (0 node-h)
 #   pilot        the fence and the gate (submit_ok); the deploy at M, clean, its unit and config at the bound digests;
 #                the pilot job (ibucovf_pilot, 00:30:00) submitted                                       (0.5 node-h held)
 #   fetch-pilot  sacct of the pilot (COMPLETED), its MaxRSS/elapsed steps and billing, and an O_NOATIME tar of the six
@@ -21,7 +23,7 @@
 umask 077
 set -C
 MODE=${1:-}; OUT=${2:-}; M=${3:-}; FLAG=${4:-}
-case "$MODE" in purge|stage|pilot|fetch-pilot|drop-run1) ;; *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;; esac
+case "$MODE" in purge|stage|redeploy|pilot|fetch-pilot|drop-run1) ;; *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;; esac
 [ -n "$OUT" ] && [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: usage: MODE OUT_DIR M [--check-only]"; exit 2; }
 case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exit 2 ;; esac
 [ "$#" -le 4 ] || { echo "REFUSED: too many arguments"; exit 2; }
@@ -34,7 +36,7 @@ REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892
 GUARD_SHA=b5533122a29cda8ef45ea36c6754d92bdf44852a27cc8144ebd9893f2ede90c8
 REMAP_SHA=2f5ed13a487ec51c4bdb52ce07b6273290fe33c6c23f8bc2f726f6dda18984e9
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
-JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
+JOBS_SHA=2ab9db705b5d4ebde189ef52a630b172eb19a4e2bd8b355d66c363b0b42e38f2
 READOUT_SHA=fa0317ec8705f239ca94c987f832f948cd67064c89323affd5770f011fd78433
 CONFIG_SHA=b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38
 HOST=saul.nersc.gov
@@ -139,6 +141,20 @@ drop-run1)
   "${SSH[@]}" "$HOST" "rm -rf -- '$RUN1' && test ! -e '$RUN1' && echo GONE" < /dev/null > "$OUT/drop.txt" 2> "$OUT/drop.err" \
       || refuse 6 "the run1 removal failed; see drop.err"
   [ "$(cat "$OUT/drop.txt")" = GONE ] || refuse 7 "run1 is not gone"
+  ;;
+redeploy)
+  live=$(awk -F'|' 'tolower($2) ~ /^ibucovf_/ {print $1}' "$OUT/squeue.txt") || refuse 3 "reading squeue.txt"
+  [ -z "$live" ] || refuse 5 "ibucovf_ job(s) $live are live: the deploy is never moved under a queued or running job"
+  UNIT_SHA=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["code_sha256"][sys.argv[2] + "/ibucov_f_unit.py"])' \
+      "$CONFIG" "$HERE_REL") || refuse 3 "the config has no unit digest"
+  "${SSH[@]}" "$HOST" "set -e; test -d '$NS/deploy' && test ! -L '$NS/deploy'; git -C '$NS/deploy' fetch -q origin; \
+      git -C '$NS/deploy' -c advice.detachedHead=false checkout -q --detach '$M'; \
+      git -C '$NS/deploy' rev-parse HEAD; s=\$(git -C '$NS/deploy' status --porcelain) || exit 1; echo \${#s}; \
+      sha256sum '$NS/deploy/$HERE_REL/config.json' '$NS/deploy/$HERE_REL/ibucov_f_remote.py' '$NS/deploy/$HERE_REL/ibucov_f_unit.py'" \
+      < /dev/null > "$OUT/redeploy.txt" 2> "$OUT/redeploy.err" || refuse 6 "the redeploy failed; see redeploy.txt and redeploy.err"
+  want=$(printf '%s\n0\n%s  %s\n%s  %s\n%s  %s' "$M" "$CONFIG_SHA" "$NS/deploy/$HERE_REL/config.json" \
+      "$REMOTE_SHA" "$NS/deploy/$HERE_REL/ibucov_f_remote.py" "$UNIT_SHA" "$NS/deploy/$HERE_REL/ibucov_f_unit.py")
+  [ "$(cat "$OUT/redeploy.txt")" = "$want" ] || refuse 7 "the deploy is not M, clean, with the bound config, remote and unit"
   ;;
 pilot)
   python3 -I -B "$DECIDE" submit "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" "$PILOT_LIMIT_S" > "$OUT/gate.txt" \

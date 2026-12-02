@@ -12008,6 +12008,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/genie-xsec-l
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/genie-xsec-listing-20261124/ssh-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/IBUCOV-F-BINDING-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/IBUCOV-F-BINDING-2.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/IBUCOV-F-BINDING-3-AMENDMENT-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/IBUCOV-F-BINDING-3.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/IBUCOV-F-DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -12241,6 +12242,9 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-removal/removal-config.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-removal/removal-list.tsv.gz	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/pscratch-removal/test_ibucovf_remove.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/reads/conda-scan-20261202/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/reads/conda-scan-20261202/scan-root628-out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/reads/conda-scan-20261202/scan_root628.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/reads/grok-20261128/grok_version.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/reads/grok-20261128/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/reads/grok-20261128/report.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -12307,6 +12311,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/binding3-20261201/tests-core.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/binding3-20261201/tests-gpu.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/binding3-20261201/tests-remap-re2.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/binding3-amend1-20261202/mutation-connect.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/connects-20261129/RECEIPT.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/connects-20261129/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/connects-20261129/ibucovf-submissions.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

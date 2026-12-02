@@ -980,6 +980,93 @@ class Decide(unittest.TestCase):
         self.assertLess(s.index('[ "$rc" = 0 ] || exit 1'), s.index("SHA256SUMS-"))
         self.assertIn('st=$(git status --porcelain) || { echo "[ibucovf] git status failed"; exit 3; }', s)
 
+    # --- the root_6_28 activation (pilot 62426583 died at `import ROOT`: the job never activated the environment)
+    BULK_LANES = [["uni_G18_MaRES_0", "uni_G18_MaRES_1"], ["lat_G18_Muon_Energy_MINOS_0"], ["central_G18"],
+                  ["rep_G18_s42_1", "rep_G18_s45_1"]]
+
+    def _job_scripts(self):
+        """The generated pilot script (decide's pilot-sbatch) and a bulk-shaped one (jobs.sbatch plus the same
+        IBUCOVF_PYTHON line after 'set -eo pipefail')."""
+        out, saved = io.StringIO(), sys.stdout
+        sys.stdout = out
+        try:
+            self.assertEqual(dec.main(["d", "pilot-sbatch", str(self.cfg_p), "a" * 40]), 0)
+        finally:
+            sys.stdout = saved
+        bulk = jobs.sbatch("ibucovf_G18_001", self.BULK_LANES, "02:00:00", "/x/config.json", "a" * 40, "/o")
+        self.assertEqual(bulk.count("set -eo pipefail\n"), 1)
+        bulk = bulk.replace("set -eo pipefail\n", f"set -eo pipefail\nexport IBUCOVF_PYTHON={dec.PYTHON}\n")
+        return {"pilot": out.getvalue(), "bulk": bulk}
+
+    def test_job_scripts_activate_the_environment_before_any_python(self):
+        self.assertEqual(dec.PYTHON, jobs.CONDA_ENV + "/bin/python3")
+        for kind, s in self._job_scripts().items():
+            lines = s.splitlines()
+            want = [f"hook=$({jobs.CONDA} shell.bash hook) || ", 'eval "$hook" || ', f"conda activate {jobs.CONDA_ENV} || ",
+                    'test -n "$IBUCOVF_PYTHON" && test "$(command -v python3)" = "$IBUCOVF_PYTHON" || ', "set -C"]
+            at = []
+            for w in want:
+                hits = [i for i, ln in enumerate(lines) if ln.startswith(w)]
+                self.assertEqual(len(hits), 1, (kind, w))
+                at.append(hits[0])
+            self.assertEqual(at, sorted(at), kind)
+            self.assertEqual(at, list(range(at[0], at[0] + len(want))), kind)        # contiguous, in this order
+            for i in at[:4]:
+                self.assertTrue(lines[i].endswith("exit 3; }"), (kind, lines[i]))
+            self.assertEqual(lines[at[0] - 1], f"export IBUCOVF_PYTHON={dec.PYTHON}", kind)
+            self.assertEqual(lines[at[0] - 2], "set -eo pipefail", kind)
+            self.assertNotIn("set -u", s)
+            first_srun = min(i for i, ln in enumerate(lines) if ln.startswith("srun "))
+            self.assertGreater(first_srun, at[3], kind)
+
+    def test_no_ibucovf_python_call_before_the_activate_line(self):
+        for kind, s in self._job_scripts().items():
+            act = s.index(f"\nconda activate {jobs.CONDA_ENV} || ")
+            head = s[:act]
+            self.assertNotIn('"$IBUCOVF_PYTHON"', head, kind)
+            self.assertNotIn("srun", head, kind)
+            py = [ln for ln in head.splitlines() if "python" in ln]
+            self.assertEqual(py, [f"export IBUCOVF_PYTHON={dec.PYTHON}"], kind)
+            uses = [i for i in range(len(s)) if s.startswith('"$IBUCOVF_PYTHON"', i)]
+            self.assertGreaterEqual(len(uses), 2, kind)
+            self.assertTrue(all(i > act for i in uses), kind)
+
+    def test_the_activation_prologue_fails_closed_under_bash(self):
+        s = jobs.sbatch("ibucovf_pilot", jobs.pilot_lanes(), jobs.PILOT_LIMIT, "/x/config.json", "a" * 40, "/o")
+        pro = s[s.index("set -eo pipefail\n"):s.index("\nset -C\n") + len("\nset -C\n")] + "echo PROLOGUE-OK\n"
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(os.path.realpath(td))
+            env_dir = td / "env"
+            (env_dir / "bin").mkdir(parents=True)
+            (env_dir / "bin" / "python3").write_text("#!/bin/sh\nexit 0\n")
+            (env_dir / "bin" / "python3").chmod(0o755)
+            conda = td / "conda"
+            conda.write_text('#!/bin/bash\n[ "$1 $2" = "shell.bash hook" ] || exit 2\n[ -z "$FAKE_HOOK_FAIL" ] || exit 1\n'
+                             '[ -z "$FAKE_HOOK_BAD" ] || { echo false; exit 0; }\n'
+                             'echo \'conda() { [ "$1" = activate ] || return 2; [ -z "$FAKE_ACT_FAIL" ] || return 1; '
+                             'export PATH="$2/bin:$PATH"; }\'\n')
+            conda.chmod(0o755)
+            body = pro.replace(jobs.CONDA, str(conda)).replace(jobs.CONDA_ENV, str(env_dir))
+            good = f"export IBUCOVF_PYTHON={env_dir}/bin/python3\n"
+
+            def run(extra=None, export=good):
+                e = {"PATH": "/usr/bin:/bin", "HOME": str(td)}
+                e.update(extra or {})
+                script = body.replace("set -eo pipefail\n", "set -eo pipefail\n" + export, 1)
+                return subprocess.run(["/bin/bash", "-c", script], env=e, capture_output=True, text=True)
+
+            r = run()
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, "PROLOGUE-OK"), r.stderr)
+            for extra, export, msg in (({"FAKE_HOOK_FAIL": "1"}, good, "conda hook failed"),
+                                       ({"FAKE_HOOK_BAD": "1"}, good, "conda hook eval failed"),
+                                       ({"FAKE_ACT_FAIL": "1"}, good, "conda activate failed"),
+                                       ({}, "export IBUCOVF_PYTHON=/elsewhere/bin/python3\n", "not /elsewhere/bin/python3"),
+                                       ({}, "", "python3 is")):
+                r = run(extra, export)
+                self.assertEqual(r.returncode, 3, (extra, export, r.stdout, r.stderr))
+                self.assertIn(msg, r.stdout)
+                self.assertNotIn("PROLOGUE-OK", r.stdout)
+
     def test_the_job_scripts_sums_line_runs_under_bash(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(os.path.realpath(td))
@@ -1305,7 +1392,7 @@ cmd="${@: -1}"
 printf '%s\n' "$cmd" >> "$FAKE_DIR/cmds.txt"
 case "$cmd" in
   *"sacct -X"*) cat "$FAKE_DIR/sacct.txt" ;;
-  *squeue*) : ;;
+  *squeue*) if [ -f "$FAKE_DIR/squeue.txt" ]; then cat "$FAKE_DIR/squeue.txt"; fi ;;
   *"sbatch --parsable"*) cat > "$FAKE_DIR/submitted.sbatch"; [ -z "$FAKE_BREAK_LOG" ] || chmod 444 "$IBUCOVF_LOG"
                          echo "$FAKE_JID" ;;
   *"sacct -j"*) cat "$FAKE_DIR/sacct-pilot.txt" ;;
@@ -1317,6 +1404,7 @@ case "$cmd" in
   *"g2r_map_uni-staged.npz"*) printf '%s\t%s\n' "${@: -2:1}" "$(shasum -a 256 | cut -c1-64)" >> "$FAKE_DIR/stdin.txt"
                               cat "$FAKE_DIR/remap.txt" ;;
   *"find '"*) cat "$FAKE_DIR/run1-tree.txt" ;;
+  *"checkout -q --detach"*) cat "$FAKE_DIR/redeploy.txt"; [ -z "$FAKE_REDEPLOY_RC" ] || exit "$FAKE_REDEPLOY_RC" ;;
   *"rev-parse HEAD"*) cat "$FAKE_DIR/deploy.txt" ;;
   *" - fetch "*) cat "$FAKE_DIR/pilot.tar"; echo "FETCH-DONE 19 files" >&2 ;;
   *) echo "unexpected: $cmd" >&2; exit 99 ;;
@@ -1594,6 +1682,67 @@ class Wrapper(unittest.TestCase):
                 self.assertIn("the deploy is not M", out)
                 self.assertFalse((fake / "submitted.sbatch").exists())
                 self.assertEqual(log.read_text(), "")
+
+    def redeploy_dir(self, td: Path, edit=None) -> Path:
+        f = self.fake_dir(td)
+        cfg = json.loads((self.d / "config.json").read_text())
+        dd = f"{cfg['namespace']}/deploy/{dec.HERE_REL}"
+        unit = cfg["code_sha256"][f"{dec.HERE_REL}/ibucov_f_unit.py"]
+        good = (f"{self.M}\n0\n{sha((self.d / 'config.json').read_bytes())}  {dd}/config.json\n"
+                f"{sha((self.d / 'ibucov_f_remote.py').read_bytes())}  {dd}/ibucov_f_remote.py\n{unit}  {dd}/ibucov_f_unit.py\n")
+        (f / "redeploy.txt").write_text(edit(good) if edit else good)
+        return f
+
+    def test_redeploy_moves_only_the_deploy_and_verifies_it(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.redeploy_dir(td), td / "log.txt"
+            rc, out, o = self.run_fake("redeploy", fake, log)
+            self.assertEqual(rc, 0, out)
+            self.assertIn("IBUCOV-F redeploy OK", out)
+            cmds = (fake / "cmds.txt").read_text().splitlines()
+            rd = [c for c in cmds if "checkout -q --detach" in c]
+            self.assertEqual(len(rd), 1, cmds)
+            ns = json.loads((self.d / "config.json").read_text())["namespace"]
+            self.assertIn(f"test -d '{ns}/deploy' && test ! -L '{ns}/deploy'; git -C '{ns}/deploy' fetch -q origin;", rd[0])
+            self.assertIn(f"checkout -q --detach '{self.M}';", rd[0])
+            self.assertIn("status --porcelain) || exit 1; echo", rd[0])
+            for word in ("rm ", "mkdir", "/stage", "/out", "/jobs", "clone", "reset", "clean", "sbatch", "remote.py' stage"):
+                self.assertNotIn(word, rd[0])
+            self.assertEqual(log.read_text(), "")
+            self.assertEqual((o / "redeploy.txt").read_text(), (fake / "redeploy.txt").read_text())
+
+    def test_redeploy_refuses_a_deploy_that_is_not_the_bound_one(self):
+        def digest(i):
+            return lambda g: g.replace(g.split("\n")[i][:64], "0" * 64)
+        for bad in (lambda g: g.replace(self.M, "b" * 40), lambda g: g.replace("\n0\n", "\n3\n"), digest(2), digest(3),
+                    digest(4), lambda g: g + "extra\n", lambda g: "\n".join(g.split("\n")[:4]) + "\n"):
+            with tempfile.TemporaryDirectory() as td:
+                td = Path(td)
+                fake, log = self.redeploy_dir(td, bad), td / "log.txt"
+                rc, out, _ = self.run_fake("redeploy", fake, log)
+                self.assertEqual(rc, 7, out)
+                self.assertIn("the deploy is not M, clean, with the bound config, remote and unit", out)
+                self.assertNotIn("OK:", out)
+
+    def test_redeploy_never_moves_the_deploy_under_a_live_job(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.redeploy_dir(td), td / "log.txt"
+            log.write_text("777 1800 ibucovf_pilot\n")
+            (fake / "squeue.txt").write_text("777|IBUCOVF_pilot|RUNNING\n")
+            rc, out, _ = self.run_fake("redeploy", fake, log)
+            self.assertEqual(rc, 5, out)
+            self.assertIn("are live", out)
+            self.assertNotIn("checkout", (fake / "cmds.txt").read_text())
+
+    def test_redeploy_connect_failure_refuses(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.redeploy_dir(td), td / "log.txt"
+            rc, out, _ = self.run_fake("redeploy", fake, log, FAKE_REDEPLOY_RC="1")
+            self.assertEqual(rc, 6, out)
+            self.assertIn("the redeploy failed", out)
 
     def test_a_log_that_is_not_a_writable_file_refuses(self):
         with tempfile.TemporaryDirectory() as td:
