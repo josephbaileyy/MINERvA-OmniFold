@@ -120,9 +120,17 @@ strace -f --seccomp-bpf -e trace=%file -o TRACE \
 python3 reproduction/s5p/repro_s5p.py scan-trace --trace TRACE --expect-prefix STAGE
 ```
 
-`scan-trace` exits 1 if the run touched any path under a recorded root. It exits 2 if the trace shows no access
-under `STAGE`, meaning it could not have looked. If the run reports `INPUT_MISSING`, the declared inventory is
-incomplete.
+`scan-trace` exits 1 if the run touched any path under a recorded root or under an original route
+(`scope.ORIGINAL_ROUTES`: the original locations of inputs the config names explicitly, outside every recorded
+root). It exits 2 if the trace shows no access under `STAGE`, meaning it could not have looked. If the run reports
+`INPUT_MISSING`, the declared inventory is incomplete.
+
+**Requirement for a relocated run (since 2026-12-02).** `joint.independent_compare` is not part of the declared
+inventory, so `stage` does not copy it. Copy the report into the staging tree yourself, check its sha256 against
+`scope.JOINT["independent_compare_sha256"]`, and point the relocated config's `joint.independent_compare` at the
+copy. Otherwise `scan-trace` exits 1 on the original route. `reloc-3a80aa74` predates this rule and read the
+original route; see the correction in `HANDOFF-20261006-s5p-reproduction-tier-d.md`. On NERSC the copy is a
+scratch write, made under the replay's own binding.
 
 ## Required artifacts and their identities
 
