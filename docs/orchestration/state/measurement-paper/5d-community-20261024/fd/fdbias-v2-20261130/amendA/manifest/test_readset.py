@@ -71,6 +71,49 @@ class Outside(unittest.TestCase):
                 self.assertEqual(rs.log, [])
 
 
+class Canonical(unittest.TestCase):
+    def test_noncanonical_spellings_are_refused(self):
+        rel = readset.MANIFEST_REL
+        for p in ("./" + rel, rel.replace("/", "//", 1), rel + "/", rel.replace("/manifest/", "/manifest/./")):
+            with self.subTest(path=p):
+                self.assertRegex(readset.denied(p) or "", "not a canonical repository path")
+                with self.assertRaisesRegex(readset.Refusal, "not a canonical repository path"):
+                    readset.ReadSet(REPO, EMPTY_TREE, {p})
+
+
+class NoGitBeforeRefusal(unittest.TestCase):
+    """A refused read must not invoke git at all (the check precedes the subprocess)."""
+
+    def test_refusals_never_call_git(self):
+        calls = []
+        real = readset.subprocess.run
+
+        def counting(*a, **k):
+            calls.append(a[0] if a else k.get("args"))
+            return real(*a, **k)
+
+        readset.subprocess.run = counting
+        try:
+            for p in [FAMILIES["ibu-coverage-p-"], "~/ibucov-data/x", "AGENTS.md"]:
+                rs = readset.ReadSet(REPO, EMPTY_TREE, set())
+                rs.allow = frozenset({p}) if p != "AGENTS.md" else frozenset()
+                with self.assertRaises(readset.Refusal):
+                    rs.read(p)
+        finally:
+            readset.subprocess.run = real
+        self.assertEqual(calls, [], f"git ran before a refusal: {calls}")
+
+
+class FixedCommit(unittest.TestCase):
+    """Reads come from the commit given, not HEAD: amendA/a0l/a0l.py at b00fac6e is v1 (7f7e1c48), not HEAD's v2."""
+
+    def test_reads_use_the_given_commit(self):
+        rel = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0l/a0l.py"
+        rs = readset.ReadSet(REPO, "b00fac6efe524f026fb4c1b973dca60f46d3b59a", {rel})
+        got = readset.sha256(rs.read(rel))
+        self.assertEqual(got, "7f7e1c48ceb24cd10cf7ea79135db31865801db71cb1a8e0dc01d36d277f85ad")
+
+
 class Allow(unittest.TestCase):
     def test_unlisted_path_is_refused(self):
         rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})

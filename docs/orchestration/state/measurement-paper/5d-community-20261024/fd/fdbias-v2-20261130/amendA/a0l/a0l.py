@@ -1,7 +1,8 @@
 """FDBIAS Amendment A rev 2 (bound 105d826a), step A0-L v2: the local truth-adapter schema check (read-only).
 
 For each of the amendment's 11 build truths (section 2):
-  - the truth's weight model and ratio pin, from fd_f0_regrade.TRUTHS / RATIO / HYP (the F0 regrade's own record);
+  - the truth's weight model and ratio pin, from fd_f0_regrade's TRUTHS / RATIO / HYP, evaluated by a fail-closed AST
+    evaluator from the bytes C-PIN hashed (fd_f0_regrade is never imported, so none of its imports run);
   - the ratio file named for it in the pinned ratio manifest (amendA/manifest/ratio_manifest.tsv), read with
     ``git show <HEAD>:<path>``, whose sha256 must equal the pin; its "schema" is parsed from those same bytes;
   - a verdict against what fd_1b_toys runs (A1 rule) under its native install (s5e_candidate.install ->
@@ -23,6 +24,7 @@ Usage: python3 -I a0l.py --out <record.json>     (run from anywhere inside the r
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import subprocess
@@ -41,6 +43,7 @@ AMENDMENT = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd
 AMENDMENT_SHA256 = "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab"
 MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
 SUMS = "nd-unfolding/pv-ladder/prep-SHA256SUMS"
+REGRADE = "nd-unfolding/fd_f0_regrade.py"
 CODE_PINS = {
     "nd-unfolding/fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
     "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
@@ -48,7 +51,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     SUMS: "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
-    f"{AMENDA}/manifest/readset.py": "c82a173a5f5a5b8fd24d445a2cba9c540eed3a840932032fddf7c0017fdac5e2",
+    f"{AMENDA}/manifest/readset.py": "7312bf5e5465e70262583eeda9d300c00937fb2e4c4c102669ccf8b5a6458a59",
 }
 # the capability facts the verdicts rest on, checked in the pinned bytes (C-CAP)
 CAPABILITY = {
@@ -92,16 +95,52 @@ def controls(rs: readset.ReadSet) -> dict:
             if n not in text[rel]:
                 raise Refusal(f"C-CAP: {rel} lacks {n!r}")
     return {"amendment_sha256": AMENDMENT_SHA256, "code_pins": CODE_PINS, "manifest_sha256": MANIFEST_SHA256,
-            "head": rs.commit, "sums_text": text[SUMS]}
+            "head": rs.commit, "sums_text": text[SUMS], "regrade_text": text[REGRADE]}
 
 
-def load_regrade():
-    sys.path.insert(0, str(REPO / "nd-unfolding"))
-    try:
-        import fd_f0_regrade
-    finally:
-        sys.path.pop(0)
-    return fd_f0_regrade
+class Regrade:
+    """fd_f0_regrade's TRUTHS, RATIO and HYP, evaluated from its verified bytes (never imported)."""
+
+    def __init__(self, truths, ratio, hyp):
+        self.TRUTHS, self.RATIO, self.HYP = truths, ratio, hyp
+
+
+def _ast_value(n, env: dict, where: str):
+    """A fail-closed evaluator for exactly the node kinds fd_f0_regrade's three constants use (measured 2026-12-02):
+    Constant, Tuple, Dict, dict(...) with keyword literals only, and RATIO[<str constant>]. Anything else refuses."""
+    if isinstance(n, ast.Constant) and isinstance(n.value, (str, int, float, bool, type(None))):
+        return n.value
+    if isinstance(n, ast.Tuple):
+        return tuple(_ast_value(e, env, where) for e in n.elts)
+    if isinstance(n, ast.Dict):
+        if any(k is None for k in n.keys):
+            raise Refusal(f"regrade AST ({where}): dict unpacking at line {n.lineno} is outside the allowlist")
+        return {_ast_value(k, env, where): _ast_value(v, env, where) for k, v in zip(n.keys, n.values)}
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "dict" and not n.args \
+            and all(kw.arg is not None for kw in n.keywords):
+        return {kw.arg: _ast_value(kw.value, env, where) for kw in n.keywords}
+    if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id == "RATIO" and "RATIO" in env \
+            and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+        return env["RATIO"][n.slice.value]
+    raise Refusal(f"regrade AST ({where}): {type(n).__name__} at line {getattr(n, 'lineno', '?')} is outside the allowlist")
+
+
+def regrade_values(src: str) -> Regrade:
+    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade's source text without executing it."""
+    found = {}
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
+                and node.targets[0].id in ("HYP", "RATIO", "TRUTHS"):
+            if node.targets[0].id in found:
+                raise Refusal(f"regrade AST: {node.targets[0].id} is assigned twice")
+            found[node.targets[0].id] = node.value
+    missing = {"HYP", "RATIO", "TRUTHS"} - set(found)
+    if missing:
+        raise Refusal(f"regrade AST: {sorted(missing)} not found")
+    hyp = _ast_value(found["HYP"], {}, "HYP")
+    ratio = _ast_value(found["RATIO"], {}, "RATIO")
+    truths = _ast_value(found["TRUTHS"], {"RATIO": ratio}, "TRUTHS")
+    return Regrade(truths, ratio, hyp)
 
 
 def spec_of(entry: dict, ratio: dict, hyp: dict) -> tuple[str, str | None]:
@@ -123,9 +162,10 @@ def sums_name(pin: str, sums_text: str) -> str | None:
     return None
 
 
-def classify(model: str, schema: str | None, found: bool, pinned: bool = False) -> str:
-    if model == "nominal":
-        return "REJECTED" if pinned or found else "NATIVE"
+def classify(name: str, model: str, schema: str | None, found: bool, pinned: bool = False) -> str:
+    if name == "nominal" or model == "nominal":
+        ok = name == "nominal" and model == "nominal" and not pinned and not found
+        return "NATIVE" if ok else "REJECTED"
     if not found:
         return "UNKNOWN-NOT-COMMITTED"
     if model == "ratio_nd" and schema == NATIVE_SCHEMA:
@@ -154,7 +194,9 @@ def survey(regrade, rs: readset.ReadSet, manifest: dict, sums_text: str) -> dict
         for name in members:
             model, pin = spec_of(by_name[name], regrade.RATIO, regrade.HYP)
             paths, schema = [], None
-            if pin is not None and name in manifest:
+            if name == "nominal" or model == "nominal":
+                pass  # judged by label, model and pin together in classify(); never read
+            elif pin is not None and name in manifest:
                 rel, msha = manifest[name]
                 if msha != pin:
                     raise Refusal(f"{name}: the manifest's sha256 {msha} is not fd_f0_regrade's pin {pin}")
@@ -162,7 +204,9 @@ def survey(regrade, rs: readset.ReadSet, manifest: dict, sums_text: str) -> dict
                 paths = [rel]
             elif pin is None and manifest.get(name, (None, None)) != (None, None):
                 raise Refusal(f"{name}: no pin in fd_f0_regrade, but a ratio in the manifest")
-            verdict = classify(model, schema, bool(paths), pin is not None)
+            if name == "nominal" and manifest.get(name, (None, None)) != (None, None):
+                pin = pin or manifest[name][1]
+            verdict = classify(name, model, schema, bool(paths), pin is not None)
             truths[name] = {"family": fam, "model": model, "pin_sha256": pin, "committed_paths": paths,
                             "schema": schema, "sums_name": sums_name(pin, sums_text) if pin and not paths else None,
                             "verdict": verdict}
@@ -176,8 +220,9 @@ def run() -> dict:
     rs = readset.ReadSet(REPO, readset.head(REPO), STATIC_ALLOW)
     ctl = controls(rs)
     sums_text = ctl.pop("sums_text")
+    regrade = regrade_values(ctl.pop("regrade_text"))
     manifest = rs.load_manifest(MANIFEST_SHA256)
-    rec = survey(load_regrade(), rs, manifest, sums_text)
+    rec = survey(regrade, rs, manifest, sums_text)
     if set(rs.log) != rs.allow or len(rs.log) != len(set(rs.log)):
         raise Refusal(f"the read set {sorted(rs.log)} is not the allowlist {sorted(rs.allow)}, each read once")
     if not readset.clean(REPO) or readset.head(REPO) != rs.commit:

@@ -44,6 +44,8 @@ def denied(rel: str) -> str | None:
     """The reason a path may never be read, or None."""
     if not rel or rel.startswith(("/", "~", "..")) or ".." in PurePosixPath(rel).parts or "\\" in rel:
         return f"{rel!r} is not a plain path inside the repository"
+    if str(PurePosixPath(rel)) != rel or "/./" in f"/{rel}/" or "//" in rel:
+        return f"{rel!r} is not a canonical repository path"
     for p in DENY_PREFIXES:
         if rel.startswith(p):
             return f"{rel!r} is under the denylisted prefix {p!r} ({DENY_SOURCE})"

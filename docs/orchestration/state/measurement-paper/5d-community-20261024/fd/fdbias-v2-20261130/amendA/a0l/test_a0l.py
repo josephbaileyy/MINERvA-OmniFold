@@ -1,11 +1,13 @@
-"""Tests for a0l.py v2 (FDBIAS Amendment A step A0-L). Each case has an expected value. Run: python3 -I test_a0l.py
+"""Tests for a0l.py v2.1 (FDBIAS Amendment A step A0-L). Each case has an expected value. Run: python3 -I test_a0l.py
 Set A0L_MODULE to test another copy of a0l.py (the mutant runner). The tests need a clean tree at a commit that holds
-the manifest and readset.py (they read with git show at HEAD)."""
+the manifest and readset.py (they read with git show at HEAD). A test that expects a refusal turns any OTHER exception
+into a test FAILURE (refusal_of), so a mutant can only be killed by an assertion, never by a masking error."""
 import builtins
 import importlib.util
 import io
 import os
 import site
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -17,69 +19,124 @@ a0l = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a0l)
 REPO = a0l.REPO
 readset = a0l.readset
+REGRADE_SRC = (REPO / "nd-unfolding/fd_f0_regrade.py").read_text()
 
-# the expected survey (A0-L v1 record b5d82620, whose verdicts the director ruled stand; both read families agreed)
+# The expected survey: A0-L v1 record b5d82620 (the director ruled its verdicts stand), written out independently.
+WANT = {  # name: (model, schema, pin)
+    "nominal": ("nominal", None, None),
+    "A7_mnvtune": ("f4", "s5p-coarse-ratio/1", "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"),
+    "W2": ("ratio_nd", "s5e-shape-ratio/1", "80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b"),
+    "A7_genie_mec": ("f4", "s5p-fine-ratio/1", "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563"),
+    "A7_genie_cv": ("f4", "s5p-fine-ratio/1", "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"),
+    "W1": ("eavail_shape", "s5n-eavail-ratio/1", "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767"),
+    "W3": ("ratio_nd", "s5e-shape-ratio/1", "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb"),
+    "A7_nuwro": ("f4", "s5p-fine-ratio/1", "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601"),
+    "closure_nuwro": ("closure", None, "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e"),
+    "stage0c_gibuu": ("eavail_shape", "s5n-eavail-ratio/1", "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b"),
+    "A7_gibuu": ("f4", "s5p-fine-ratio/1", "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77"),
+}
 WANT_VERDICT = {"nominal": "NATIVE", "A7_mnvtune": "ADAPTER-II", "W2": "NATIVE", "A7_genie_mec": "ADAPTER-II",
                 "A7_genie_cv": "ADAPTER-II", "W1": "ADAPTER-I", "W3": "NATIVE", "A7_nuwro": "ADAPTER-II",
                 "closure_nuwro": "UNKNOWN-NOT-COMMITTED", "stage0c_gibuu": "ADAPTER-I", "A7_gibuu": "ADAPTER-II"}
 WANT_FAMILY = {"GENIE": "HAS-NATIVE-MEMBER", "NuWro": "HAS-NATIVE-MEMBER", "GiBUU": "EMPTY-WITHOUT-ADAPTERS"}
 WANT_FAMILY_MEMBERS = {"GENIE": ["nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv"],
                        "NuWro": ["W1", "W3", "A7_nuwro", "closure_nuwro"], "GiBUU": ["stage0c_gibuu", "A7_gibuu"]}
+AMENDA_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
+WANT_STATIC_ALLOW = {  # the amendment, the manifest, and the 7 pinned files
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md",
+    f"{AMENDA_REL}/manifest/ratio_manifest.tsv",
+    "nd-unfolding/fd_1b_toys.py", "nd-unfolding/s5n_pseudo.py", "nd-unfolding/fd_f0_regrade.py",
+    "nd-unfolding/s5e_candidate.py", "nd-unfolding/s5e_deform.py", "nd-unfolding/pv-ladder/prep-SHA256SUMS",
+    f"{AMENDA_REL}/manifest/readset.py",
+}
 SAFE_ROOTS = tuple(str(Path(p).resolve()) for p in {sys.prefix, sys.base_prefix, *site.getsitepackages()})
+GIT_OK = ("show", "rev-parse", "status")
 
 
-class NoDirectReads:
-    """During the block, any read-mode open() outside the interpreter's own trees raises (and is recorded) before the
-    filesystem is touched. Imports use io.open_code and are unaffected."""
+def refusal_of(test, fn, *a, **k) -> str:
+    """The Refusal message from fn(...). Any other exception, or no exception, FAILS the test (never an ERROR)."""
+    try:
+        fn(*a, **k)
+    except a0l.Refusal as e:
+        return str(e)
+    except Exception as e:  # noqa: BLE001
+        test.fail(f"expected a Refusal, got {type(e).__name__}: {e}")
+    test.fail("expected a Refusal, got none")
+
+
+class Guard:
+    """During the block: any read-mode open()/os.open() outside the interpreter's own trees, any subprocess other than
+    `git -C <repo> show|rev-parse|status`, and os.system all raise (and are recorded) before acting. Imports use
+    io.open_code and are unaffected."""
 
     def __enter__(self):
-        self.hits, self.saved = [], (builtins.open, io.open)
-        real = builtins.open
+        self.hits = []
+        self.saved = (builtins.open, io.open, os.open, subprocess.Popen, os.system)
+        real_open, real_os_open, RealPopen = builtins.open, os.open, subprocess.Popen
+        hits = self.hits
 
-        def guarded(file, mode="r", *a, **k):
-            p = str(file)
-            if isinstance(file, int):  # a file descriptor (subprocess pipes), not a path
-                return real(file, mode, *a, **k)
-            if not any(m in str(mode) for m in "wax") and not str(Path(os.path.abspath(os.path.expanduser(p)))).startswith(SAFE_ROOTS):
-                self.hits.append(p)
-                raise PermissionError(f"direct read of {p} outside readset")
-            return real(file, mode, *a, **k)
+        def outside(p) -> bool:
+            return not str(Path(os.path.abspath(os.path.expanduser(str(p))))).startswith(SAFE_ROOTS)
 
-        builtins.open = io.open = guarded
+        def g_open(file, mode="r", *a, **k):
+            if not isinstance(file, int) and not any(m in str(mode) for m in "wax") and outside(file):
+                hits.append(f"open {file}")
+                raise PermissionError(f"direct read of {file}")
+            return real_open(file, mode, *a, **k)
+
+        def g_os_open(path, flags, *a, **k):
+            if not (flags & (os.O_WRONLY | os.O_RDWR)) and outside(path):
+                hits.append(f"os.open {path}")
+                raise PermissionError(f"direct read of {path}")
+            return real_os_open(path, flags, *a, **k)
+
+        class GPopen(RealPopen):
+            def __init__(self, args, *a, **k):
+                argv = list(args) if not isinstance(args, str) else [args]
+                ok = len(argv) >= 4 and argv[0] == "git" and argv[1] == "-C" and argv[3] in GIT_OK
+                if not ok:
+                    hits.append(f"subprocess {argv}")
+                    raise PermissionError(f"subprocess {argv}")
+                super().__init__(args, *a, **k)
+
+        def g_system(cmd):
+            hits.append(f"os.system {cmd}")
+            raise PermissionError("os.system")
+
+        builtins.open = io.open = g_open
+        os.open, subprocess.Popen, os.system = g_os_open, GPopen, g_system
         return self
 
     def __exit__(self, *exc):
-        builtins.open, io.open = self.saved
+        builtins.open, io.open, os.open, subprocess.Popen, os.system = self.saved
         return False
 
 
 def run_guarded():
-    refusal = None
-    with NoDirectReads() as g:
+    with Guard() as g:
         try:
-            rec = a0l.run()
-        except PermissionError:
-            rec = None
-        except a0l.Refusal as e:
-            rec, refusal = None, str(e)
-    return rec, g.hits, refusal
+            return a0l.run(), g.hits, None
+        except Exception as e:  # noqa: BLE001 (recorded; test_run_completes fails on it)
+            return None, g.hits, f"{type(e).__name__}: {e}"
 
 
 class Classify(unittest.TestCase):
     def test_table(self):
-        cases = [(("nominal", None, False, False), "NATIVE"),
-                 (("nominal", None, False, True), "REJECTED"),
-                 (("nominal", "s5e-shape-ratio/1", True, True), "REJECTED"),
-                 (("ratio_nd", "s5e-shape-ratio/1", True), "NATIVE"),
-                 (("ratio_nd", "s5n-eavail-ratio/1", True), "REJECTED"),
-                 (("eavail_shape", "s5n-eavail-ratio/1", True), "ADAPTER-I"),
-                 (("eavail_shape", "s5e-shape-ratio/1", True), "REJECTED"),
-                 (("f4", "s5p-fine-ratio/1", True), "ADAPTER-II"),
-                 (("f4", "s5p-coarse-ratio/1", True), "ADAPTER-II"),
-                 (("f4", "s5e-shape-ratio/1", True), "REJECTED"),
-                 (("closure", None, False), "UNKNOWN-NOT-COMMITTED"),
-                 (("ratio_nd", None, False), "UNKNOWN-NOT-COMMITTED"),
-                 (("closure", "s5e-shape-ratio/1", True), "REJECTED")]
+        cases = [(("nominal", "nominal", None, False, False), "NATIVE"),
+                 (("nominal", "nominal", None, False, True), "REJECTED"),
+                 (("nominal", "nominal", "s5e-shape-ratio/1", True, True), "REJECTED"),
+                 (("W1", "nominal", None, False, False), "REJECTED"),        # model nominal under another label
+                 (("nominal", "ratio_nd", "s5e-shape-ratio/1", True, True), "REJECTED"),  # the nominal label, another model
+                 (("W2", "ratio_nd", "s5e-shape-ratio/1", True), "NATIVE"),
+                 (("W2", "ratio_nd", "s5n-eavail-ratio/1", True), "REJECTED"),
+                 (("W1", "eavail_shape", "s5n-eavail-ratio/1", True), "ADAPTER-I"),
+                 (("W1", "eavail_shape", "s5e-shape-ratio/1", True), "REJECTED"),
+                 (("A7_x", "f4", "s5p-fine-ratio/1", True), "ADAPTER-II"),
+                 (("A7_x", "f4", "s5p-coarse-ratio/1", True), "ADAPTER-II"),
+                 (("A7_x", "f4", "s5e-shape-ratio/1", True), "REJECTED"),
+                 (("closure_nuwro", "closure", None, False), "UNKNOWN-NOT-COMMITTED"),
+                 (("W2", "ratio_nd", None, False), "UNKNOWN-NOT-COMMITTED"),
+                 (("closure_nuwro", "closure", "s5e-shape-ratio/1", True), "REJECTED")]
         for args, want in cases:
             with self.subTest(args=args):
                 self.assertEqual(a0l.classify(*args), want)
@@ -98,6 +155,64 @@ class Family(unittest.TestCase):
         self.assertEqual({f: list(m) for f, m in a0l.BUILD.items()}, WANT_FAMILY_MEMBERS)
 
 
+class Regrade(unittest.TestCase):
+    """fd_f0_regrade's values come from a fail-closed AST evaluation of its verified bytes, never from an import."""
+
+    def test_values_equal_the_production_import(self):
+        r = a0l.regrade_values(REGRADE_SRC)
+        out = subprocess.run([sys.executable, "-I", "-c",
+                              "import sys, json; sys.path.insert(0, sys.argv[1]); import fd_f0_regrade as f; "
+                              "print(json.dumps([list(f.TRUTHS), f.RATIO, f.HYP], sort_keys=True))",
+                              str(REPO / "nd-unfolding")], capture_output=True, text=True, check=True).stdout
+        import json
+        self.assertEqual(json.dumps([list(r.TRUTHS), r.RATIO, r.HYP], sort_keys=True), out.strip())
+
+    def test_a0l_never_imports_regrade(self):
+        code = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('a', sys.argv[1]); "
+                "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.regrade_values(open(sys.argv[2]).read()); "
+                "print('fd_f0_regrade' in sys.modules)")
+        out = subprocess.run([sys.executable, "-I", "-c", code, str(SRC), str(REPO / "nd-unfolding/fd_f0_regrade.py")],
+                             capture_output=True, text=True, env={**os.environ, "A0L_REPO": str(REPO)}).stdout.strip()
+        self.assertEqual(out, "False")
+        self.assertNotIn("import fd_f0_regrade", SRC.read_text())
+
+    def _refuses(self, truths_expr: str, kind: str):
+        src = f'HYP = {{"h": "x"}}\nRATIO = {{"W1": "r"}}\nTRUTHS = ({truths_expr},)\n'
+        msg = refusal_of(self, a0l.regrade_values, src)
+        self.assertRegex(msg, rf"^regrade AST \(TRUTHS\): {kind} at line 3 is outside the allowlist$")
+
+    def test_refuses_call_other_than_dict(self):
+        self._refuses("list()", "Call")
+
+    def test_refuses_dict_with_positional_args(self):
+        self._refuses('dict({"a": 1})', "Call")
+
+    def test_refuses_dict_with_kwargs_unpack(self):
+        self._refuses("dict(**RATIO)", "Call")
+
+    def test_refuses_bare_name(self):
+        self._refuses("FOO", "Name")
+
+    def test_refuses_subscript_of_other_name(self):
+        self._refuses('HYP["h"]', "Subscript")
+
+    def test_refuses_subscript_with_nonconstant_key(self):
+        self._refuses("RATIO[k]", "Subscript")
+
+    def test_refuses_attribute(self):
+        self._refuses("os.environ", "Attribute")
+
+    def test_refuses_lambda(self):
+        self._refuses("lambda: 1", "Lambda")
+
+    def test_refuses_comprehension(self):
+        self._refuses("[x for x in ()]", "ListComp")
+
+    def test_refuses_dict_unpacking(self):
+        msg = refusal_of(self, a0l.regrade_values, 'HYP = {}\nRATIO = {}\nTRUTHS = ({**RATIO},)\n')
+        self.assertRegex(msg, r"^regrade AST \(TRUTHS\): dict unpacking at line 3 is outside the allowlist$")
+
+
 class Spec(unittest.TestCase):
     def test_three_kinds(self):
         ratio, hyp = {"closure_nuwro": "c" * 64}, {"genie_cv": "h" * 64}
@@ -105,27 +220,66 @@ class Spec(unittest.TestCase):
                                      ratio, hyp), ("eavail_shape", "w"))
         self.assertEqual(a0l.spec_of({"name": "closure_nuwro", "product": "x"}, ratio, hyp), ("closure", "c" * 64))
         self.assertEqual(a0l.spec_of({"name": "A7_genie_cv", "d16": "genie_cv"}, ratio, hyp), ("f4", "h" * 64))
-        with self.assertRaisesRegex(a0l.Refusal, "^no model for z$"):
-            a0l.spec_of({"name": "z"}, ratio, hyp)
+        self.assertEqual(refusal_of(self, a0l.spec_of, {"name": "z"}, ratio, hyp), "no model for z")
 
     def test_real_regrade_mapping(self):
-        r = a0l.load_regrade()
+        r = a0l.regrade_values(REGRADE_SRC)
         by = {t["name"]: t for t in r.TRUTHS}
-        self.assertEqual(a0l.spec_of(by["W2"], r.RATIO, r.HYP), ("ratio_nd", r.RATIO["W2"]))
-        self.assertEqual(a0l.spec_of(by["stage0c_gibuu"], r.RATIO, r.HYP), ("eavail_shape", r.RATIO["gibuu"]))
-        self.assertEqual(a0l.spec_of(by["closure_nuwro"], r.RATIO, r.HYP), ("closure", r.RATIO["closure_nuwro"]))
-        self.assertEqual(a0l.spec_of(by["A7_gibuu"], r.RATIO, r.HYP), ("f4", r.HYP["gibuu_cv"]))
-        self.assertEqual(a0l.spec_of(by["nominal"], r.RATIO, r.HYP), ("nominal", None))
+        for name, (model, _, pin) in WANT.items():
+            with self.subTest(truth=name):
+                self.assertEqual(a0l.spec_of(by[name], r.RATIO, r.HYP), (model, pin))
 
 
 class Lookup(unittest.TestCase):
     def test_sums_name_resolves_closure_and_floor(self):
-        r = a0l.load_regrade()
+        r = a0l.regrade_values(REGRADE_SRC)
         rs = readset.ReadSet(REPO, readset.head(REPO), {a0l.SUMS})
         text = rs.read_pinned(a0l.SUMS, a0l.CODE_PINS[a0l.SUMS]).decode()
         self.assertEqual(a0l.sums_name(r.RATIO["closure_nuwro"], text), "ratios/L-5D-PV/nuwro.json")
         self.assertEqual(a0l.sums_name(r.RATIO["floor"], text), "ratios/L-5D-PV/tune_v1.json")
         self.assertIsNone(a0l.sums_name("0" * 64, text))
+
+
+def _survey_inputs():
+    rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL, a0l.SUMS})
+    sums_text = rs.read_pinned(a0l.SUMS, a0l.CODE_PINS[a0l.SUMS]).decode()
+    return rs, rs.load_manifest(a0l.MANIFEST_SHA256), sums_text
+
+
+def _regrade_with(change):
+    r = a0l.regrade_values(REGRADE_SRC)
+    truths = [dict(t, ident=dict(t["ident"])) if "ident" in t else dict(t) for t in r.TRUTHS]
+    change(truths)
+    return a0l.Regrade(tuple(truths), dict(r.RATIO), dict(r.HYP))
+
+
+class Nominal(unittest.TestCase):
+    """Nominal is judged by its label, model and pin together, through survey(), with a per-truth verdict."""
+
+    def setUp(self):
+        if not readset.clean(REPO):
+            self.skipTest("tracked changes present")
+
+    def test_pinned_nominal_is_rejected_via_survey(self):
+        def pin_nominal(ts):
+            next(t for t in ts if t["name"] == "nominal")["ident"]["eavail_ratio_sha256"] = "a" * 64
+        rs, m, sums = _survey_inputs()
+        try:
+            rec = a0l.survey(_regrade_with(pin_nominal), rs, m, sums)
+        except Exception as e:  # noqa: BLE001
+            self.fail(f"survey raised instead of a per-truth verdict: {type(e).__name__}: {e}")
+        self.assertEqual(rec["truths"]["nominal"]["verdict"], "REJECTED")
+
+    def test_nominal_model_under_another_label_is_rejected(self):
+        def w1_as_nominal(ts):
+            w1 = next(t for t in ts if t["name"] == "W1")
+            w1["ident"]["truth"], w1["ident"]["eavail_ratio_sha256"] = "nominal", None
+        rs, m, sums = _survey_inputs()
+        try:
+            rec = a0l.survey(_regrade_with(w1_as_nominal), rs, m, sums)
+        except Exception as e:  # noqa: BLE001
+            self.fail(f"survey raised instead of a per-truth verdict: {type(e).__name__}: {e}")
+        self.assertEqual(rec["truths"]["W1"]["verdict"], "REJECTED")
 
 
 class Controls(unittest.TestCase):
@@ -142,8 +296,7 @@ class Controls(unittest.TestCase):
         setattr(a0l, attr, value)
         try:
             rs = readset.ReadSet(REPO, readset.head(REPO), a0l.STATIC_ALLOW | set(getattr(a0l, "CODE_PINS")))
-            with self.assertRaisesRegex(a0l.Refusal, pattern):
-                a0l.controls(rs)
+            self.assertRegex(refusal_of(self, a0l.controls, rs), pattern)
         finally:
             setattr(a0l, attr, old)
 
@@ -171,27 +324,56 @@ class Controls(unittest.TestCase):
         old = readset.clean
         readset.clean = lambda repo: False
         try:
-            with self.assertRaisesRegex(a0l.Refusal, "^C-CLEAN: "):
-                a0l.controls(readset.ReadSet(REPO, readset.head(REPO), a0l.STATIC_ALLOW))
+            self.assertRegex(refusal_of(self, a0l.controls, readset.ReadSet(REPO, readset.head(REPO), a0l.STATIC_ALLOW)),
+                             "^C-CLEAN: ")
         finally:
             readset.clean = old
 
+    def _run_with(self, name, fake):
+        old = getattr(readset, name)
+        setattr(readset, name, fake)
+        try:
+            return refusal_of(self, a0l.run)
+        finally:
+            setattr(readset, name, old)
 
-AMENDA_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
-# the expected static allowlist, written out independently of a0l.py: the amendment, the manifest, and the 7 pinned files
-WANT_STATIC_ALLOW = {
-    "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md",
-    f"{AMENDA_REL}/manifest/ratio_manifest.tsv",
-    "nd-unfolding/fd_1b_toys.py", "nd-unfolding/s5n_pseudo.py", "nd-unfolding/fd_f0_regrade.py",
-    "nd-unfolding/s5e_candidate.py", "nd-unfolding/s5e_deform.py", "nd-unfolding/pv-ladder/prep-SHA256SUMS",
-    f"{AMENDA_REL}/manifest/readset.py",
-}
+    def test_end_clean_refuses_a_tree_dirtied_during_the_run(self):
+        calls = []
+
+        def clean(repo):
+            calls.append(1)
+            return len(calls) == 1      # clean at the start, dirty at the end
+        self.assertEqual(self._run_with("clean", clean), "C-CLEAN: the tree or HEAD changed during the run")
+
+    def test_end_head_check_refuses_a_moved_head(self):
+        real = readset.head
+        calls = []
+
+        def head(repo):
+            calls.append(1)
+            return real(repo) if len(calls) == 1 else "0" * 40
+        self.assertEqual(self._run_with("head", head), "C-CLEAN: the tree or HEAD changed during the run")
+
+    def test_run_refuses_an_unread_allowlisted_path(self):
+        old = a0l.STATIC_ALLOW
+        a0l.STATIC_ALLOW = old | {"AGENTS.md"}
+        try:
+            self.assertRegex(refusal_of(self, a0l.run), r"^the read set .* is not the allowlist")
+        finally:
+            a0l.STATIC_ALLOW = old
+
+    def test_manifest_pin_must_agree_with_regrade(self):
+        def w2_pin(ts):
+            next(t for t in ts if t["name"] == "W2")["ident"]["eavail_ratio_sha256"] = "b" * 64
+        rs, m, sums = _survey_inputs()
+        msg = refusal_of(self, a0l.survey, _regrade_with(w2_pin), rs, m, sums)
+        self.assertRegex(msg, "^W2: the manifest's sha256 [0-9a-f]{64} is not fd_f0_regrade's pin b{64}$")
 
 
 class Boundary(unittest.TestCase):
     """The read boundary, asserted directly (not through run()): the static allowlist is exactly the pinned set, every
-    entry is a plain in-repo path, no entry is under any denylist family, and survey() reads only the manifest's ratio
-    paths. Each denylist family has its own test."""
+    entry is a canonical in-repo path, no entry is under any denylist family, and survey() reads only the manifest's
+    ratio paths. Each denylist family has its own test."""
 
     def test_static_allowlist_is_exactly_the_pinned_set(self):
         self.assertEqual(set(a0l.STATIC_ALLOW), WANT_STATIC_ALLOW)
@@ -204,11 +386,12 @@ class Boundary(unittest.TestCase):
     def test_survey_reads_only_manifest_paths(self):
         if not readset.clean(REPO):
             self.skipTest("tracked changes present")
-        rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL, a0l.SUMS})
-        sums_text = rs.read_pinned(a0l.SUMS, a0l.CODE_PINS[a0l.SUMS]).decode()
-        m = rs.load_manifest(a0l.MANIFEST_SHA256)
+        rs, m, sums = _survey_inputs()
         before = len(rs.log)
-        a0l.survey(a0l.load_regrade(), rs, m, sums_text)
+        try:
+            a0l.survey(a0l.regrade_values(REGRADE_SRC), rs, m, sums)
+        except Exception as e:  # noqa: BLE001
+            self.fail(f"survey read outside its manifest paths: {type(e).__name__}: {e}")
         self.assertEqual(sorted(rs.log[before:]), sorted(r for r, _ in m.values() if r))
 
 
@@ -224,7 +407,7 @@ for _k, _p in enumerate(readset.DENY_PREFIXES):
 
 
 class Survey(unittest.TestCase):
-    """The full run, under the direct-read guard: the whole per-truth and family result, and the exact read set."""
+    """The full run under the guard: the whole per-truth record, the family result, and the exact read set."""
 
     @classmethod
     def setUpClass(cls):
@@ -232,21 +415,25 @@ class Survey(unittest.TestCase):
             raise unittest.SkipTest("tracked changes present")
         if os.environ.get("A0L_NO_SURVEY"):  # the mutant runner's second pass: kills must not depend on run()
             raise unittest.SkipTest("A0L_NO_SURVEY set")
-        cls.rec, cls.hits, cls.refusal = run_guarded()
+        cls.rec, cls.hits, cls.error = run_guarded()
 
     def setUp(self):
         if self._testMethodName not in ("test_run_completes", "test_no_read_bypasses_readset") and self.rec is None:
-            self.fail(f"the run did not complete (refusal: {self.refusal}; direct reads: {self.hits})")
+            self.fail(f"the run did not complete ({self.error}; guard hits: {self.hits})")
 
     def test_run_completes(self):
-        self.assertIsNone(self.refusal)
+        self.assertIsNone(self.error)
         self.assertIsNotNone(self.rec)
 
     def test_no_read_bypasses_readset(self):
         self.assertEqual(self.hits, [])
 
-    def test_full_result(self):
-        self.assertEqual({n: t["verdict"] for n, t in self.rec["truths"].items()}, WANT_VERDICT)
+    def test_full_record(self):
+        for name, (model, schema, pin) in WANT.items():
+            with self.subTest(truth=name):
+                t = self.rec["truths"][name]
+                self.assertEqual((t["model"], t["schema"], t["pin_sha256"], t["verdict"]),
+                                 (model, schema, pin, WANT_VERDICT[name]))
         self.assertEqual({f: s["status"] for f, s in self.rec["families"].items()}, WANT_FAMILY)
         self.assertEqual({f: list(s["members"]) for f, s in self.rec["families"].items()}, WANT_FAMILY_MEMBERS)
         self.assertEqual(self.rec["families_without_native_member"], ["GiBUU"])
@@ -260,8 +447,8 @@ class Survey(unittest.TestCase):
 
     def test_read_set_is_exactly_the_allowlist(self):
         rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL})
-        want = set(a0l.STATIC_ALLOW) | set(readset.manifest_paths(rs.read(readset.MANIFEST_REL)))
-        self.assertEqual(len(want), 9 + 9)  # amendment, manifest, 7 pinned code/sums files; 9 ratio files
+        want = set(WANT_STATIC_ALLOW) | set(readset.manifest_paths(rs.read(readset.MANIFEST_REL)))
+        self.assertEqual(len(want), 9 + 9)
         self.assertEqual(sorted(self.rec["read_set"]), sorted(want))
         self.assertEqual(len(self.rec["read_set"]), len(set(self.rec["read_set"])))
 

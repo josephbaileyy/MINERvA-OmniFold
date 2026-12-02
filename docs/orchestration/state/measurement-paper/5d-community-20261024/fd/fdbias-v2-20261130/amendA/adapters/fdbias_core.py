@@ -57,7 +57,7 @@ CODE_PINS = {
     "nd-unfolding/fd_f0_regrade.py": "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2",
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
-    f"{AMENDA}/manifest/readset.py": "c82a173a5f5a5b8fd24d445a2cba9c540eed3a840932032fddf7c0017fdac5e2",
+    f"{AMENDA}/manifest/readset.py": "7312bf5e5465e70262583eeda9d300c00937fb2e4c4c102669ccf8b5a6458a59",
 }
 PATCHES = ("fd_1b_toys.truth_model", "fd_1b_toys.experiment", "fd_1b_toys.half_truth", "s5n_pseudo.truth_weight",
            "s5n_pseudo.TRUTHS")
