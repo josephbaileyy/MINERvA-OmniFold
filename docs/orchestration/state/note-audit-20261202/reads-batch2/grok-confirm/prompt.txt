@@ -1,0 +1,6 @@
+Read-only. Use only the files under ./inputs; open nothing else on this machine and do not use the web. Write your answer to stdout only.
+
+inputs/FINAL-PAIR.md gives two edits to a paper's Section 5 (inputs/sec5_multidim.tex). Code and records are under inputs/records/.
+1. For each new sentence in Edits A and B, is it supported by the code and records? Quote path:line. Flag anything that claims more or less than they show.
+2. Apply both edits, then read sec5 line 49, sec5 line 122 and sec3_twod.tex near line 120. Do the three use "draw" (and the surrogates) consistently for the same pseudo-experiments?
+3. Give a verdict per edit: ACCEPT, ACCEPT-WITH-FIX (give the minimal fix), or REJECT. Be concise.

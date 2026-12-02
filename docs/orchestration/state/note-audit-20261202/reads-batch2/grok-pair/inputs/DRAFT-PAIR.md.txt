@@ -1,0 +1,11 @@
+# Two proposed edits to sec5_multidim.tex (a neutrino cross-section paper). Line numbers refer to inputs/sec5_multidim.tex.
+
+## Edit A, line 122 (coverage at held-out tunes)
+BEFORE: Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and the muon cross-section ensemble also draws the shifts of the reconstructed muon variables and the normalization. Neither draws the run-period variations, and the sixteen-cell ensemble also omits the shifts of reconstructed observables, the normalization, and the recoil energy-response variations, so a complete coverage test would need all of these.
+AFTER: Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and both apply surrogates for the shifts of the reconstructed observables and for the normalization to their unfolded outputs. Neither draws the run-period variations, and the sixteen-cell ensemble also omits the recoil energy-response variations, so a complete coverage test would need these.
+
+## Edit B, line 49 (the inflation factors), last sentence
+BEFORE: The scaling also enlarges sources the pseudo-experiments do not draw, such as shifts to reconstructed observables and the normalization, so it does not establish coverage.
+AFTER: The scaling also enlarges sources absent from the pseudo-experiment errors used to set the factors, such as shifts to reconstructed observables and the normalization, so it does not establish coverage.
+
+## Unchanged, for consistency: sec3_twod.tex around line 120, where the 2D pseudo-experiments "draw ... the shifts of the reconstructed muon variables, and the normalization".
