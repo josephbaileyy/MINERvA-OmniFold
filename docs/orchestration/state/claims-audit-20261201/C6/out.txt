@@ -1,0 +1,130 @@
+I'll audit Section 2 against only the files under `./inputs`, starting by listing those inputs and reading the section source, value macros, and checker.
+
+The inputs are in place. Next I’ll read the Section 2 source, the value macros, and the printed pages.
+
+Section 2 runs from page 4 through the cutoff on page 8. I’ll resolve the number macros and match each claim to the records named in the source.
+
+Several numbers already point at method records. I’ll read those definitions and check the ones that look like mismatches.
+
+The printed Section 2 is already mapped. I am checking the remaining open claims against the records under `./inputs` only, then I will write the table.
+
+The source continues past the printed cutoff. I am checking the last page and the records that still decide a few table claims.
+
+Audited only the printed Section 2 on pages 4–8. Section 1.2 on page 4 is out of scope. The section stops mid-sentence at the bottom of page 8 (“…205 reported muon bins, with the edges specified in”). Later source sentences are not included. Bare “see Appendix …” pointers that state no measurement are omitted.
+
+| # | printed text (short quote) | page | type (number / comparison / factual) | supporting record (path:line, or macro and its source) | status | note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | “fine-grained scintillator detector … immediately upstream of the MINOS near detector” | 4 | factual | M4-DEFINITIONS.md:32 states the target is the tracker fiducial volume, polystyrene scintillator, CH | UNSUPPORTED | No input states “fine-grained,” the MINOS location, or the ECAL and MINOS measurement roles. |
+| 2 | “hydrocarbon target” in the central tracker | 4 | factual | M4-DEFINITIONS.md:32 | SUPPORTED | Polystyrene scintillator, CH. |
+| 3 | “The exposure was taken with forward horn current.” | 4 | factual | stageA/REPORT.md:123 (“12 ME-FHC playlists”); README-gen5d-fluxfix.md:48 (“12 ME FHC playlists”) | UNSUPPORTED | Records use the token FHC. None expands it to “forward horn current.” |
+| 4 | flux “distributed with MINERvA’s public data release” | 4 | factual | sec2_method.tex:11 comment; stageA/REPORT.md:153–174 | UNSUPPORTED | The flux used is MAT `pTmu_reweightedflux_integrated`. No input says that histogram is the public-release file. Stage A says the flux model was not compared with the cited paper. |
+| 5 | flux “includes the PPFX hadron-production reweighting” | 4 | factual | VALIDATION_LEDGER.md:154 (“analysis PPFX CV flux”); M4-DEFINITIONS.md:184–186 | SUPPORTED | Stage A left the PPFX universe-index identity out of scope (REPORT.md:173). |
+| 6 | flux includes “the neutrino–electron scattering constraint” | 4 | factual | M4-DEFINITIONS.md:185–186 | SUPPORTED | Integral of νμ `flux_E_cvweighted` after the ν-e constraint. |
+| 7 | “twelve run periods” | 4 | number | stageA/REPORT.md:123; ISSUES.md:1264 | SUPPORTED | The count is the 12 ME-FHC playlists. ISSUES states the background range per playlist. A later decision groups those playlists into three period groups (CATALOG.md:362); that is a different claim. |
+| 8 | “1.0574×10^21” POT | 4 | number | stageA/REPORT.md:123 (`1.057394261158926e21`) | SUPPORTED | Rounds to the printed figure. |
+| 9 | “compared with 1.061×10^21 POT in Ref. [7]” | 4 | comparison | stageA/REPORT.md:129 (“10.61e20 POT, 0.34 % above”); DETERMINATION.md:22 | SUPPORTED | Records state the cited exposure as 10.61×10^20 POT. |
+| 10 | “4 119 797 reconstructed data events” | 4 | number | stageA/REPORT.md:200; VALIDATION_LEDGER.md:1571 | SUPPORTED | Omnifile `data` count. Distinct from 4,091,707 inside the reconstructed window (REPORT.md:178). |
+| 11 | “GENIE 2.12.6” reference sample | 4 | factual | M4-DEFINITIONS.md:240 | SUPPORTED | MnvTune v1 is GENIE 2.12.6 with Tune v1 weights. |
+| 12 | “MINERvA Tune v1” as an event weight via the Analysis Toolkit | 4 | factual | M4-DEFINITIONS.md:240 | SUPPORTED | |
+| 13 | “Geant4-based MINERvA detector simulation” | 4 | factual | — | UNSUPPORTED | No input names Geant4. The citation key in sec2_method.tex:5 is not a record. |
+| 14 | same reconstruction and selection for simulation and data | 5 | factual | M4-DEFINITIONS.md:49–56 | SUPPORTED | One reconstructed-selection list for the event loop. |
+| 15 | simulated weights “include the scaling to the data exposure” | 5 | factual | stageA/REPORT.md:128 (`potScale = dataPOT/mcPOT`) | SUPPORTED | |
+| 16 | signal “follows the inclusive CC νμ definition on hydrocarbon of Ref. [7]” | 5 | factual | M4-DEFINITIONS.md:16–18, 32, 42–43 | OVERREACH | The code cuts are recorded. No input checks those cuts against the text of Ref. [7]. M4 notes the MAT headers are not in the repository. |
+| 17 | true vertex `5980 < z < 8422` mm, apothem 850 mm | 5 | number | M4-DEFINITIONS.md:19; stageA/REPORT.md:140–145 | SUPPORTED | |
+| 18 | “3.2353×10^30 nucleons” | 5 | number | M4-DEFINITIONS.md:33 (`3.2352943296224835e30`); stageA/REPORT.md:138 | SUPPORTED | Rounds to the printed figure. |
+| 19 | `θμ < 20°` | 5 | number | M4-DEFINITIONS.md:21 | SUPPORTED | |
+| 20 | `1.5 < p∥ < 60` GeV/c | 5 | number | M4-DEFINITIONS.md:22–23 | SUPPORTED | Event loop uses strict bounds. The Python mirror uses closed bounds (M4:27). |
+| 21 | `pT < 4.5` GeV/c | 5 | number | M4-DEFINITIONS.md:24 | MISMATCH | Event loop is `pT ≤ 4.5` (`MaxPtMu`, `<=`). The Python gate is also `0 ≤ pT ≤ 4.5` (M4:27). |
+| 22 | reconstructed vertex in the same fiducial volume and `θμ < 20°` | 5 | factual | M4-DEFINITIONS.md:49–51 | SUPPORTED | |
+| 23 | muon “matched to a successfully fitted MINOS track” | 5 | factual | M4-DEFINITIONS.md:52 | SUPPORTED | `isMinosMatchTrack==1` and a passing MINOS fit. |
+| 24 | “reject antineutrino candidates” | 5 | factual | M4-DEFINITIONS.md:55 | SUPPORTED | μ− from `minos_trk_qp < 0`. |
+| 25 | “reject … events overlapping detector dead time” | 5 | factual | M4-DEFINITIONS.md:53–54 | OVERREACH | The cut is `phys_n_dead_discr_pair_upstream_prim_track_proj ≤ 1`, so one dead pair is kept. |
+| 26 | background: NC, other flavor, wrong sign, out of fiducial, and CC νμ from outside the true muon phase space | 5 | factual | M4-DEFINITIONS.md:37–39 | SUPPORTED | Reco-selected MC that is not signal-and-in-phase-space; “fakes” are the last class. |
+| 27 | “2.91% of the selected data yield” on the 2D reconstructed grid | 5 | number | stageA/REPORT.md:178–179; ISSUES.md:1264 | SUPPORTED | `119,132.37 / 4,091,707 = 2.91%` inside the reco window. |
+| 28 | “ranging from 2.72% to 3.23% across run periods” | 5 | comparison | ISSUES.md:1264 | SUPPORTED | Stated per playlist. `l_rows.json` is not in inputs; ISSUES states the range. |
+| 29 | Figure 1 compares data and simulation at reconstruction level for `pT`, `p∥`, `E_avail`, `q3`, and `W` before unfolding | 5–6 | factual | VALIDATION_LEDGER.md:1601–1605 | SUPPORTED | Control plots on those five reconstructed axes. |
+| 30 | `pT = pμ sin θμ`, `p∥ = pμ cos θμ`, θ from the beam axis | 5 | factual | M4-DEFINITIONS.md:25, 71–73 | SUPPORTED | `p sin θ` and `p cos θ`. Which axis truth θ uses is unverified in M4:81–82; the definitions themselves are recorded. |
+| 31 | reconstructed muon is the MINERvA–MINOS match | 5 | factual | M4-DEFINITIONS.md:79 | SUPPORTED | Reco momentum and angle from the MINOS-matched muon. |
+| 32 | truth `E_avail`: protons `(E − 938.27 MeV)`, π± `(E − 135 MeV)`, full π0 and photon energy | 5 | number | M4-DEFINITIONS.md:84–89 | SUPPORTED | |
+| 33 | “135 MeV, the neutral-pion mass” | 5 | factual | M4-DEFINITIONS.md:91; EAVAIL_DEFINITION.md:100 | SUPPORTED | |
+| 34 | “The charged-pion mass is 139.57 MeV.” | 5 | number | M4-DEFINITIONS.md:91; ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:555–558 | SUPPORTED | Toolkit `mpi = 139.57` MeV. |
+| 35 | using 139.57 MeV “shifts the sixteen-cell cross section … by at most 0.17 standard deviations in any cell” | 5 | number | `\fvval{eav-cellmax}` → values_fived16.tex:705 (`0.17`); ASSESSMENT §7.3, lines 484 and 522–526; EAVAIL_DEFINITION.md:125; DECISION-20261101-joseph-eavail-keep-135.md:16, 38–39 | MISMATCH | Largest unfolded per-cell shift is 0.209σ on `C_total+C_resp` (R06) and 0.188σ with `C_PL,5D`. EAVAIL_DEFINITION states 0.19σ and 0.21σ. The decision requires at most 0.21σ per cell and 0.42σ coherent. `ΔᵀC⁻¹Δ = 0.174` is not a per-cell standard deviation. The same macro file sets `eav-cellmax-nopl` to 0.19 and `eav-coherent` to 0.32 (lines 706–707). |
+| 36 | neutrons and other species omitted, so `E_avail` is only part of the hadronic energy transfer | 5 | factual | M4-DEFINITIONS.md:89 | SUPPORTED | n, e±, K, p̄, hyperons, and μ count zero. |
+| 37 | reco `E_avail = 1.17 ×` (tracker + ECAL deposits minus muon) | 5 | number | M4-DEFINITIONS.md:102 | SUPPORTED | |
+| 38 | “The reconstruction retains negative values” | 5 | factual | M4-DEFINITIONS.md:104 | SUPPORTED | No clamp at zero. |
+| 39 | `q3^true = sqrt(Q² + (Eν − Eμ)²)` with exact generator `Q² = −(k−k′)²` | 5 | factual | M4-DEFINITIONS.md:107–110 | SUPPORTED | `mc_Q2` matched `−(k−k′)²` to 2.2×10⁻¹⁰ in the cited check. |
+| 40 | truth `W` from lepton kinematics as if on a free nucleon at rest; `M` is the struck nucleon or `M̄ = (1.5 Mn + Mp)/2.5` | 5 | factual | M4-DEFINITIONS.md:112–118 | SUPPORTED | Masses recorded: Mn 939.56536, Mp 938.272013, otherwise 939.048 MeV. |
+| 41 | “The last term is Q² with the muon mass neglected, unlike the exact Q² in q3^true.” | 6 | comparison | M4-DEFINITIONS.md:113 | SUPPORTED | `Q²_exp = 4 Eν Eμ sin²(θ/2)` is massless and is not `mc_Q2`. |
+| 42 | “This W^true depends only on the lepton kinematics.” | 6 | factual | M4-DEFINITIONS.md:114–118, 147 | OVERREACH | `M` depends on the struck-nucleon code. M4 lists that choice as something that breaks a lepton-only relation. |
+| 43 | produced-hadron invariant mass also changes with nuclear motion, binding, and final-state interactions | 6 | factual | M4-DEFINITIONS.md:151–152 | SUPPORTED | Experimenters’ `W` assumes a free nucleon at rest and differs from the true hadronic mass. |
+| 44 | negative radicand is “4.9×10⁻⁵ of the simulated signal weight” | 6 | number | M4-DEFINITIONS.md:119–120; ISSUES.md:277 | UNSUPPORTED | Non-finite truth `W` is dropped. No input measures this weight fraction. ISSUES quotes the note. A different condition, `q3² − pT² < 0`, is 8.65×10⁻⁴ weighted (ISSUES.md:1306–1308). |
+| 45 | those events “are excluded from the five-observable truth sample and its normalization” | 6 | factual | M4-DEFINITIONS.md:30–31, 119–120 | SUPPORTED | Dropped from the truth denominator and the signal truth. |
+| 46 | four reconstructed inputs are `pT`, `p∥`, `E_avail`, and calorimetric `q0`, and `q0` is a separate energy-transfer estimate | 6 | factual | M4-DEFINITIONS.md:102–105, 122–123 | SUPPORTED | Reco `q3` and `W` use `recoil_E`, not reco `E_avail`. |
+| 47 | reco formulas: `Eν = Eμ + q0`, `Q²` clamped at 0 with `mμ²`, `q3 = sqrt(Q² + q0²)`, `W` clamped at 0 with `M̄` | 7 | factual | M4-DEFINITIONS.md:124–128 | SUPPORTED | |
+| 48 | `(pT, p∥, q3^reco)` fix `W^reco`, so `W` adds no independent detector input | 7 | factual | M4-DEFINITIONS.md:137 | SUPPORTED | Exact function of those three, apart from the two clamps. |
+| 49 | `W^reco` set to zero for “1.5% of simulated events” | 7 | number | M4-DEFINITIONS.md:128, 134 | UNSUPPORTED | The clamp is recorded. No input states 1.5% or 0.015 as its rate. |
+| 50 | OmniFold uses iterative classifier reweighting: two classifier steps and a regressor | 7 | factual | stageA/REPORT.md:210 (step-1 and step-2 classifiers, plus a regressor) | SUPPORTED | |
+| 51 | odds `p/(1−p)` estimate the weighted density ratio, and the second step’s ratio replaces the weights | 7 | factual | — | UNSUPPORTED | No input states that identity. |
+| 52 | truth events with no selected partner enter the efficiency correction; denominator is “32 849 103” generated signal events, including reconstruction and selection failures | 7 | number | stageA/REPORT.md:199–200; M4-DEFINITIONS.md:177–179 | SUPPORTED | `mc_truth_denom = mc_signal_reco = 32,849,103`. Misses are corrected inside the miss regression. |
+| 53 | regressor “trained with uniform weights” on matched events | 7 | factual | — | UNSUPPORTED | A regressor is recorded (stageA/REPORT.md:210). Uniform training weights are not. |
+| 54 | “assumes that the weights transfer from matched to missed events at the same truth inputs” | 7 | factual | — | UNSUPPORTED | |
+| 55 | “At very low simulated efficiency the regressor extrapolates from matched events.” | 7 | factual | — | UNSUPPORTED | |
+| 56 | “five OmniFold iterations, with gradient-boosted-tree classifiers and regressor” | 7 | number | stageA/REPORT.md:236; evw2d/config.json:26–28; evw2d-run-62022231.log:23–27 | SUPPORTED | Adopted 2D argv is `--iters 5 --estimator lgbm`. |
+| 57 | classifiers “train and evaluate on the full samples without a held-out split” | 7 | factual | — | UNSUPPORTED | |
+| 58 | “without … cross-fitting” | 7 | factual | VALIDATION_LEDGER.md:1855 | SUPPORTED | Stored weights used in that diagnostic “were not cross-fitted.” |
+| 59 | “without … early stopping” | 7 | factual | — | UNSUPPORTED | T3-PIPELINE-TESTS-DECLARATION.md:375 uses “early stopping” only as a hypothetical about K=5. |
+| 60 | “The iteration count and learner capacity regularize the weights.” | 7 | factual | — | UNSUPPORTED | |
+| 61 | “The final weights can be integrated on any reporting grid.” | 7 | factual | M4-DEFINITIONS.md:175; CATALOG.md:283 | OVERREACH | Yields are histogrammed on declared grids. Full-row binning is recorded for the deterministic 5D learner. No input states an arbitrary reporting grid. |
+| 62 | principal results: unit data weight and background appended with the negative of its exposure-scaled weights | 7 | factual | evw2d-run-62022231.log:18–22; evw2d/config.json:26–28 (`negweight-refined`) | SUPPORTED | Data-side weight +1; signed background refined to nonnegative weights. |
+| 63 | signed class targets `[D−B]/S` where the net density is positive | 7 | factual | — | UNSUPPORTED | The mode is recorded. That population identity is not. |
+| 64 | refinement replaces `w` by `|w|(2g−1)` and clips at zero | 7 | factual | evw2d-run-62022231.log:21–22 | SUPPORTED | Log records `clipped(2g−1<0)` and `Stay Positive`. |
+| 65 | “in the population limit `g = D/(D+B)`,” so the clip is the positive part of `D−B` | 7 | factual | — | UNSUPPORTED | |
+| 66 | “Where the background exceeds the data, the target is therefore zero.” | 7 | factual | — | UNSUPPORTED | |
+| 67 | in the 2D data unfolding, the sign score “is at least 0.53” and “no weight is clipped” | 7 | number | evw2d-run-62022231.log:21–22 | SUPPORTED | `g` in `[0.533, 0.991]`; clipped events 0; clipped fraction 0. 3D–5D products in RE1-REPORT-2.md:124–130 have nonzero clip fractions; the sentence is limited to 2D. |
+| 68 | some checks subtract background with binned purity | 7 | factual | stageA/REPORT.md:180–186; DECISION-20261011-joseph-2d-central-lightgbm-seed42.md:20 | SUPPORTED | Purity mode is a per-bin `max(0, (N_data−N_bkg)/N_data)` weight. |
+| 69 | configurations use five iterations; nominal learners use 100 trees, at most eight leaves, and learning rate 0.1 | 8 | number | DECISION-20261011-joseph-2d-central-lightgbm-seed42.md:20; stageA/REPORT.md:236; KNOWN_ISSUES.md row 75 | SUPPORTED | Recorded nominal LightGBM is 100 trees, 8 leaves, learning rate 0.1. `num_leaves = 8` is an upper leaf count. The 5D F2 setting is also 100/8; its learning rate is not restated separately. |
+| 70 | “Both reported refined estimators use a 400-tree, 31-leaf background refinement classifier.” | 8 | number | evw2d/config.json:26–28; OOFVC-DECLARATION.md:129–131; RE1-REPORT-2.md:124 | SUPPORTED | 2D `E_R` argv and the 3D, 4D, and 5D RE-1 products. Refinement `random_state` 45 in RE1 is the classifier seed; the OmniFold seed on the 2D row is 42. |
+| 71 | “Deterministic LightGBM builds histograms from all training rows.” | 8 | factual | VALIDATION_LEDGER.md:220 (VL147); CATALOG.md:283 | SUPPORTED | Deterministic full binning uses every training row. Seeded production LightGBM draws a 200,000-row bin sample (VL147). |
+| 72 | 2D covariance `V^(2D)` “is accompanied by the separate prior-shape term `V_prior`” | 8 | factual | DECISION-20261024-joseph-adopt-re2-2d-refined.md:30–32; DECISION-20261024-joseph-2d-model-dependence-component.md:39–45; UPLOAD-MANIFEST.md:32 | SUPPORTED | `C_model` is reported beside `Q_R`, from the prior-shape envelope. The package calls `C_rep^(2D)` `Q_R`. |
+| 73 | sixteen-cell `V^(5D)` “includes `V_prior`” | 8 | factual | UPLOAD-MANIFEST.md:20 | SUPPORTED | `V^(5D) = V_stat+syst^infl + V_prior + V_resp + V_run`, mapped onto `C_e^infl + C_model + C_resp + C_PL,5D`. |
+| 74 | muon benchmark: seeded LightGBM, central seed 42, refined negative weights | 8 | factual | evw2d/config.json:26–28; DECISION-20261024-joseph-adopt-re2-2d-refined.md:30 | SUPPORTED | Adopted 2D result is `E_R`. |
+| 75 | “Our grid supplies the 205-bin `V^(2D)` (three `pT` edges differ by 0.005 GeV/c)” | 8 | number | `\lrval{q-ncells}` → values_landed.tex:129; values.tex:48 (our edges 0.07/0.33/0.47); evw2d/config.json:36 (paper edges 0.075/0.325/0.475); stageA/REPORT.md:245 | SUPPORTED | The three differences are each 0.005 GeV/c. 205 reported cells of the 14×16 layout. |
+| 76 | recoil extensions: deterministic LightGBM, refined negative weights; 3D and 4D central values; sixteen-cell result with `V^(5D)` | 8 | factual | DECISION-20261020-joseph-refined-estimator-shorten-delta.md:5–7, 22–25; RE1-REPORT-2.md:124; ISSUES.md:988; DECISION-20261024-joseph-adopt-re2-2d-refined.md:54–56 | SUPPORTED | 3D–5D central values use the refined configuration. ISSUES says 3D and 4D central values are not citable with a covariance. Full-row binning is recorded for the 5D deterministic learner (CATALOG.md:283). |
+| 77 | coarse-grid tests are “a variant of” the multidimensional refined estimator | 8 | factual | M4-DEFINITIONS.md:206–220 | OVERREACH | The 109-cell tests are the coarse joint partition of the 5D result. No input calls that estimator a variant. |
+| 78 | “Shrinkage-based quadratic distances” | 8 | factual | CATALOG.md:977 | SUPPORTED | Ledoit–Wolf shrinkage of the joint covariance `V` (trace 47 vs 109), stated as power only. `M2-ARCHIVE-CHECKS.md` is not in inputs; the catalog states the shrinkage. |
+| 79 | “109 supported coarse cells (72 for GiBUU)” | 8 | number | values_inference.tex:8–9; M4-DEFINITIONS.md:217–220 | SUPPORTED | 109 supported J cells; GiBUU domain is `p∥ < 6` GeV/c, 72 cells. |
+| 80 | purity baseline: seeded nominal LightGBM in 2D–5D, seed 42 in 2D, binned purity | 8 | factual | DECISION-20261011-joseph-2d-central-lightgbm-seed42.md:20; stageA/REPORT.md:236 | SUPPORTED | That sentence is the 2D purity estimator `E_U`. VL176 records a 5D LightGBM, five-iteration, seed-42 unfold. |
+| 81 | that baseline is used for injected-feature closures, the classifier-family cross-check, and the five-axis purity diagnostic | 8 | factual | ISSUES.md:1058 | OVERREACH | Injected-`E_avail` closure is recorded as configuration (a). No input assigns the classifier-family cross-check or the five-axis diagnostic to this row. |
+| 82 | `V_Z` “was not validated for statistical tests” | 8 | factual | ISSUES.md:989; DECISION-20260920-joseph-adopts-z-cv-under-the-6.4-exception.md:26–27, 39–40, 57–62 | OVERREACH | `C_Z` is non-passing, not a yardstick, and not an uncertainty product; the §6.4 null bound was not met (`s_proj` 6.145% against 5%). The appendix file named in sec2_method.tex:132 is not in inputs. |
+| 83 | deterministic purity control is used for background-subtraction bias and 5D statistical coverage | 8 | factual | — | UNSUPPORTED | No input assigns those two diagnostics to this control. |
+| 84 | low-capacity refinement uses 100 trees and eight leaves | 8 | number | KNOWN_ISSUES.md row 75 | SUPPORTED | F2 Stay-Positive setting. |
+| 85 | that control is used for background-subtraction bias and a generator-sized `E_avail` change | 8 | factual | KNOWN_ISSUES.md row 75 | OVERREACH | Row 75 measures the background-bias underfit at 100/8. It does not assign a generator-sized `E_avail` change to this control. |
+| 86 | “Scikit-learn gradient-boosted trees with exact splits” | 8 | factual | DECISION-20261011-joseph-2d-central-lightgbm-seed42.md:5, 92; values.tex:49 | UNSUPPORTED | Records name an exact-split cross-check `E_C`. None states that it is scikit-learn or that its splits are exact. stageA/REPORT.md:243 lists scikit-learn in the LightGBM L0 environment. |
+| 87 | exact-split row is a 2D cross-check with binned purity on the 14×16 layout, three `pT` edges shifted by 0.005 GeV/c | 8 | comparison | DECISION-20261011-joseph-2d-central-lightgbm-seed42.md:92; stageA/REPORT.md:179–181; values.tex:48; evw2d/config.json:36 | SUPPORTED | Exact-split is the cross-check. Its saved reco histograms match the purity inputs. Edge shift as in row 75. |
+| 88 | `σ_i = U_i / (Φ N_nuc N_POT)`; density divides by the bin widths | 8 | factual | M4-DEFINITIONS.md:169–173 | SUPPORTED | With completeness `c ≡ 1`, this is the recorded bin-integrated cross section. The density form includes the widths. |
+| 89 | same constrained flux integral for every bin, `0 < Eν < 100` GeV, `6.243×10⁻⁸ cm⁻²` per POT | 8 | number | M4-DEFINITIONS.md:184–186 (`6.243343e-4 m⁻²/POT`); stageA/REPORT.md:158–159 | SUPPORTED | `1 m⁻² = 10⁴ cm⁻²` gives `6.243×10⁻⁸ cm⁻²` per POT, equal in every `pT` bin, over 0–100 GeV. |
+| 90 | `U_i` includes reweighted signal events missed by the selection | 8 | factual | M4-DEFINITIONS.md:177–179 | SUPPORTED | |
+| 91 | “The truth-sample completeness factor is unity for the 2D extraction.” | 8 | factual | M4-DEFINITIONS.md:177–178; stageA/REPORT.md:196 | SUPPORTED | `c ≡ 1` by construction; max `|c−1| = 1.58×10⁻¹⁴` on the 205 cells. |
+| 92 | “The 2D result follows the 14×16 layout of 205 reported muon bins” | 8 | number | stageA/REPORT.md:245; M4-DEFINITIONS.md:200 | SUPPORTED | Printed sentence ends here. |
+| 93 | data yield “about 12% higher” than signal plus background at the data exposure | 6 | comparison | VALIDATION_LEDGER.md:1604 | SUPPORTED | Reco data/MC(signal+background) = 1.1203 on all five axes. |
+| 94 | `pT` data-to-simulation ratio “rises from 0.88 in the lowest bin to about 1.2” | 6 | comparison | VALIDATION_LEDGER.md:1604–1605 | SUPPORTED | |
+| 95 | that rise reaches about 1.2 “above 1 GeV/c” | 6 | comparison | VALIDATION_LEDGER.md:1604–1605 | OVERREACH | The ledger says the ratio rises with `pT` from 0.88 to ~1.2. It does not give a 1 GeV/c threshold. |
+| 96 | figure legend: MC signal is MINERvA Tune v1; wide final bins are compressed | 6 | factual | M4-DEFINITIONS.md:240; M4-DEFINITIONS.md:201 | SUPPORTED | Reference sample is Tune v1. `E_avail`, `q3`, and `W` fine edges end at 100. |
+| 97 | compressed final bins of `E_avail`, `q3`, and `W` each have upper edge 100 | 6 | number | M4-DEFINITIONS.md:201 | SUPPORTED | Edges end at 100 for those three axes. |
+
+Non-SUPPORTED rows, most important first:
+
+- **35 — MISMATCH.** “At most 0.17 standard deviations in any cell” does not match the assessment: the largest unfolded cell is 0.209σ (`C_total+C_resp`, R06) and 0.188σ with the run-period block. The decision requires at most 0.21σ per cell and 0.42σ coherent. The printed macro is 0.17.
+- **44 — UNSUPPORTED.** `4.9×10⁻⁵` of simulated signal weight has no measurement in the inputs. Dropping non-finite truth `W` is recorded; this fraction is not.
+- **49 — UNSUPPORTED.** `1.5%` of simulated events assigned `W^reco = 0` is not in any input. The clamp itself is recorded.
+- **21 — MISMATCH.** Printed `pT < 4.5` GeV/c; the event loop is `pT ≤ 4.5`.
+- **25 — OVERREACH.** Dead time is a cut at `≤ 1` dead pair, which keeps events with one overlap.
+- **42 — OVERREACH.** `W^true` still depends on the struck-nucleon mass choice.
+- **82 — OVERREACH.** `V_Z` is recorded as non-passing, not a yardstick, and short of its null bound. “Not validated for statistical tests” is stronger than that record.
+- **61 — OVERREACH.** Final weights are recorded on declared grids, not on any reporting grid.
+- **16 — OVERREACH.** The cuts are documented in code. Identity with the definition in Ref. [7] is not checked in the inputs.
+- **95 — OVERREACH.** The `pT` ratio from 0.88 to about 1.2 is recorded. “Above 1 GeV/c” is not.
+- **4, 13, 1, 3 — UNSUPPORTED.** Public-release flux distribution, Geant4, the MINOS/ECAL location sentences, and the words “forward horn current” are not stated in the inputs.
+- **57, 59, 60, 53, 54, 55, 51, 63, 65, 66 — UNSUPPORTED.** No held-out split, no early stopping, capacity-as-regularizer, uniform-weight regression, the transfer and extrapolation claims, the odds-ratio identity, the `[D−B]/S` identity, `g = D/(D+B)`, and a zero target where background exceeds data.
+- **86, 83 — UNSUPPORTED.** Scikit-learn exact splits, and the diagnostic assignment of the deterministic purity control.
+- **77, 81, 85 — OVERREACH.** “Variant” for the joint estimator; the purity baseline’s full diagnostic list; the low-capacity control’s generator-sized `E_avail` use. The 100-tree, 8-leaf setting and the background-bias measurement at that setting are recorded.
