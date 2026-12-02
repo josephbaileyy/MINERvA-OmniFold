@@ -1691,18 +1691,27 @@ def capgap_gibuu() -> tuple[float, float]:
     return (100 * (r[0] - 1), 100 * (r[1] - 1))
 
 
-def capgap_shares() -> tuple[float, float]:
-    """"About" over three generators: the mean of their E_nu >= 20 GeV shares, corner and total (percent)."""
-    d = capgap()
+CAPGAP_ABOUT15 = (14.0, 15.5)  # "about 15%" of the corner, by range (the director's ruling, 2026-12-01)
+
+
+def capgap_shares_ok(d: dict) -> bool:
+    """The E_nu >= 20 GeV shares of the three generators (14.30, 14.46, 14.82% of the corner; 6.96, 6.79, 7.43% of the
+    total). "About 15%" of the corner binds by range: every corner share in [14.0, 15.5]. The mean's rounding (14.52)
+    is not the bind. "7%" of everything binds each share at the printed precision."""
     if not capgap_ok(d):
-        return (-1.0, -1.0)
+        return False
     g = [d["cap"]["generators"][k] for k in CAPGAP_GENS.values()]
-    return (100 * sum(x["share_ge20_corner"] for x in g) / 3, 100 * sum(x["share_ge20_total"] for x in g) / 3)
+    lo, hi = CAPGAP_ABOUT15
+    return (all(lo <= 100 * x["share_ge20_corner"] <= hi for x in g)
+            and all(abs(100 * x["share_ge20_total"] - 7) <= half_ulp("7") for x in g))
 
 
 def capgap_supplied(d: dict) -> bool:
     """GiBUU with each other generator's E_nu >= 20 GeV shares: its corner/total contrast lies in the others' range at the
-    README's two decimals ("a contrast of 1.06–1.07, inside the others' 1.01–1.07"), and the README reads it so."""
+    README's two decimals ("a contrast of 1.06–1.07, inside the others' 1.01–1.07"), and the README reads it so.
+    Accepted at 2 dp (the director's ruling, 2026-12-01). At full precision the supplied contrasts are 1.0681 (GENIE
+    CV's shares), 1.0641 (GENIE+MEC's) and 1.0669 (NuWro's), against the others' 1.0062-1.0665. The GENIE CV case is
+    0.0016 above GENIE+MEC's 1.0665, so it is "inside" only at the README's two decimals."""
     if not capgap_ok(d):
         return False
     r = capgap_ratios(d)
@@ -1744,6 +1753,10 @@ def capgap_macros(s: dict[str, str]) -> bool:
 
 
 PRIMER_CORNER_CLAIMS = (
+    ("primer corner: E_nu >= 20 GeV share, 'about 15%' of the corner (every share in [14.0, 15.5]) and '7%' of "
+     "everything (each share) (VL161, cap_share.json)", "primer_body.tex",
+     "which in the other simulations make up about \\SI{15}{\\percent} of the corner and \\SI{7}{\\percent} of everything.",
+     lambda d, s: capgap_shares_ok(d)),
     ("primer corner: with GiBUU supplied the others' E_nu >= 20 GeV shares, its corner contrast is theirs (VL161, "
      "cap_share.json and README)", "primer_body.tex",
      "With them supplied, GiBUU too falls short in the corner by about as much as overall.",
@@ -2062,10 +2075,6 @@ CHECKS = [
      "primer_body.tex", PRIMER_THREE, capgap_three, "round"),
     ("primer corner: data above GiBUU, corner and overall (VL156, VL157)", "primer_body.tex", PRIMER_GIBUU,
      capgap_gibuu, "round"),
-    ("primer corner: E_nu >= 20 GeV share of the corner and of the total, mean of the three generators (VL161)",
-     "primer_body.tex",
-     r"which in the other simulations make up about \\SI\{([0-9]+)\}\{\\percent\} of the corner and "
-     r"\\SI\{([0-9]+)\}\{\\percent\} of everything\.", capgap_shares, "round"),
 ]
 VERBAL = [("about half of those cells (VL154: 20 of 42)", "primer_body.tex",
            r"smaller than the quoted uncertainty in about half of the \$\(\\Eavail,W\)\$ cells", half_of_cells, 0.40, 0.60)]
@@ -3282,8 +3291,10 @@ def self_test() -> int:
             ("GiBUU's total and log 2.26e-38 (overall 36%)", lambda d: (
                 d["cap"]["gibuu_fluxfix"].__setitem__("total", 2.26e-38),
                 d.__setitem__("log", d["log"].replace("total=2.2152e-38", "total=2.2600e-38")))),
-            ("a corner share 16.5% (mean above 15.5)", _gen("nuwro", "share_ge20_corner", 0.165)),
-            ("a total share 9% (mean above 7.5)", _gen("nuwro", "share_ge20_total", 0.09)),
+            ("a corner share 13.9% (below 'about 15%''s 14.0)", _gen("genie_cv", "share_ge20_corner", 0.139)),
+            ("a corner share 15.6% (above 'about 15%''s 15.5)", _gen("nuwro", "share_ge20_corner", 0.156)),
+            ("a total share 7.6% (not '7%')", _gen("nuwro", "share_ge20_total", 0.076)),
+            ("a total share 6.4% (not '7%')", _gen("genie_mec", "share_ge20_total", 0.064)),
             ("a supplied contrast outside the others' (corner share 20%)", lambda d: (
                 d["cap"]["generators"]["genie_cv"].__setitem__("share_ge20_corner", 0.20),
                 d["cap"]["generators"]["genie_mec"].__setitem__("share_ge20_corner", 0.20),
@@ -3318,7 +3329,11 @@ def self_test() -> int:
              "With them supplied, GiBUU still falls much further short in the corner than overall."),
             ("primer_body.tex", "above them in the corner and \\SIrange", "above them in the catch cell and \\SIrange"),
             ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything.", "of the corner and \\SI{7}{\\percent} of the corner."),
-            ("primer_body.tex", "\\SI{39}{\\percent} overall)", "\\SI{39}{\\percent} at low $W$)")):
+            ("primer_body.tex", "\\SI{39}{\\percent} overall)", "\\SI{39}{\\percent} at low $W$)"),
+            ("primer_body.tex", "make up about \\SI{15}{\\percent} of the corner", "make up about \\SI{16}{\\percent} of the corner"),
+            ("primer_body.tex", "make up about \\SI{15}{\\percent} of the corner", "make up about \\SI{14}{\\percent} of the corner"),
+            ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything", "of the corner and \\SI{8}{\\percent} of everything"),
+            ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything", "of the corner and \\SI{6}{\\percent} of everything")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   3D/primer mutation {old_s!r}"); ok = False; continue
@@ -3333,7 +3348,7 @@ def self_test() -> int:
         trial = dict(base)
         trial["values.tex"], n = re.subn(r"(\\newcommand\{\\" + name + r"\}\{)[0-9.]+(\})", lambda m: m[1] + new + m[2],
                                          base["values.tex"])
-        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[PRIMER_CORNER_CLAIMS[1][0]]:
+        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[PRIMER_CORNER_CLAIMS[2][0]]:
             print(f"  NOT CAUGHT  primer corner macro: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      primer corner macro: {what}")
