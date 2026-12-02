@@ -1,0 +1,31 @@
+#!/bin/bash
+#SBATCH -J eav139_b1
+#SBATCH -A m3246
+#SBATCH -q regular
+#SBATCH -C cpu
+#SBATCH -N 1
+#SBATCH --exclusive
+#SBATCH -t 06:00:00
+#SBATCH --licenses=scratch
+#SBATCH --no-requeue
+#SBATCH -o /pscratch/sd/j/josephrb/eav139-b1-run1/job-%j.out
+#SBATCH -e /pscratch/sd/j/josephrb/eav139-b1-run1/job-%j.err
+# EAVAIL139 binding 1 (EAVAIL139-BINDING-1.md). The conda setup is OOFVC's units.sbatch form: no `set -e` or
+# `set -u` before the hook and activate (set -u breaks activate), and activate's failure stops the job.
+set -o pipefail
+set -C
+eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook)"
+conda activate /global/homes/j/josephrb/.conda/envs/root_6_28 || { echo "[b1] conda activate failed"; exit 2; }
+set -eu
+export TMPDIR=/pscratch/sd/j/josephrb/eav139-b1-run1/tmp PYTHONUNBUFFERED=1
+mkdir -m 700 "$TMPDIR"
+test -d /pscratch/sd/j/josephrb/eav139-b1-run1 && test ! -L /pscratch/sd/j/josephrb/eav139-b1-run1 || { echo "[b1] the namespace is not a directory"; exit 3; }
+cd /pscratch/sd/j/josephrb/eav139-b1-run1/deploy || exit 3
+test "$(git rev-parse HEAD)" = "70b63bc6b0864a6f66fcde61ffcfa506032920e3" || { echo "[b1] deploy is not 70b63bc6b0864a6f66fcde61ffcfa506032920e3"; exit 3; }
+st=$(git status --porcelain) || { echo "[b1] git status failed"; exit 3; }
+test -z "$st" || { echo "[b1] deploy is dirty"; exit 3; }
+printf '%s  %s\n%s  %s\n%s  %s\n' 9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68 docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_job.py da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea docs/orchestration/state/v2-20261130/eavail139/binding1/config.json \
+    8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt | sha256sum -c --strict --quiet || { echo "[b1] a binding file is not at its sha"; exit 3; }
+test "$(command -v python3)" = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3" || { echo "[b1] python3 is $(command -v python3), not /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"; exit 3; }
+python3 -c 'import sys; print("[b1] python", sys.version.split()[0])'
+exec python3 -I -B /pscratch/sd/j/josephrb/eav139-b1-run1/deploy/docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_job.py /pscratch/sd/j/josephrb/eav139-b1-run1/deploy/docs/orchestration/state/v2-20261130/eavail139/binding1/config.json

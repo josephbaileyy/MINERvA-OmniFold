@@ -1,0 +1,2 @@
+OUT=/Users/josephbailey/ibucov-data/connects/diag-pilot-20261202T181853Z
+IBUCOV-F diag-pilot OK: 2026-12-02T18:18:53Z to 2026-12-02T18:19:43Z; fetched: lane1-62426583.log lane2-62426583.log lane3-62426583.log lane4-62426583.log

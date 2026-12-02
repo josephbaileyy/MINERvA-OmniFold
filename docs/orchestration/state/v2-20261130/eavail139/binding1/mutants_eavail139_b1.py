@@ -96,12 +96,49 @@ MUTANTS = [
 ]
 
 
+# Mutants of the connect script and of fill_connect.py (the director, 12-02, after the refused submit). Each runs on a
+# copy pointed at by $EAVAIL139_B1_CONNECT or $EAVAIL139_B1_FILL, with the job copy unmutated. It is killed only if the
+# named test is among the failures: (c) must kill the :122 revert, (b) the extra rewritten line.
+CONNECT = HERE / "eavail139_b1_connect.sh"
+FILL = HERE / "fill_connect.py"
+TARGETS = {"connect": (CONNECT, "EAVAIL139_B1_CONNECT"), "fill": (FILL, "EAVAIL139_B1_FILL")}
+RUNTIME_122 = '-e "s|__JOB_SHA__|$JOB_SHA|g" -e "s|__CONFIG_SHA__|$CONFIG_SHA|g" -e "s|__PL_SHA__|$PL_SHA|g"'
+
+
+def sha_form_122(connect_text):
+    """Line 122 as the 02:05Z fill left it: each runtime pattern replaced by the connect's own pinned value."""
+    v = {k: re.findall(rf"^{k}_SHA=([0-9a-f]{{64}})$", connect_text, re.M) for k in ("JOB", "CONFIG", "PL")}
+    assert all(len(x) == 1 for x in v.values()), v
+    return " ".join(f'-e "s|{v[k][0]}|${k}_SHA|g"' for k in ("JOB", "CONFIG", "PL"))
+
+
+def other_mutants():
+    c = CONNECT.read_text()
+    return [
+        ("connect", "CONNECT_122_SHA_FORM", RUNTIME_122, sha_form_122(c),
+         "test_the_runtime_sed_fills_the_real_bound_template_completely"),
+        ("connect", "FILL_REWROTE_ANOTHER_LINE", "# cert check and a fresh cov2d ack.\n",
+         "# cert check and a fresh cov2d ack. " + re.findall(r"^JOB_SHA=([0-9a-f]{64})$", c, re.M)[0] + "\n",
+         "test_the_connect_is_its_template_plus_exactly_the_four_pins"),
+        ("fill", "FILL_GLOBAL_REPLACE", '        lines[i] = f"{k}_SHA={values[k]}"',
+         '        lines = [ln.replace(f"__{k}_SHA__", values[k]) for ln in lines]',
+         "test_the_fill_tool_rewrites_only_the_four_assignment_lines"),
+        ("fill", "CHECK_IGNORES_OTHER_LINES", "        elif a != b:", "        elif False:",
+         "test_the_check_rejects_the_old_global_fill"),
+        ("fill", "SLOTS_ALLOW_EXTRA_PLACEHOLDERS", "        if total != allowed:", "        if False:",
+         "test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines"),
+    ]
+
+
+FAILED_NAME = re.compile(r"^(?:FAIL|ERROR): (test_\w+)", re.M)
+
+
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def run(copy):
-    env = dict(os.environ, EAVAIL139_B1_JOB=str(copy), PYTHONDONTWRITEBYTECODE="1")
+def run(copy, extra=None):
+    env = dict(os.environ, EAVAIL139_B1_JOB=str(copy), PYTHONDONTWRITEBYTECODE="1", **(extra or {}))
     r = subprocess.run([sys.executable, str(TESTS)], capture_output=True, text=True, env=env, cwd=str(copy.parent))
     return r.returncode, r.stdout + r.stderr
 
@@ -150,6 +187,43 @@ def main(argv=None):
             killed += v == "killed"
             rec["mutants"].append({"name": name, "verdict": v, "why": why})
             print(f"{name}: {v} ({why})", flush=True)
+        copy.write_text(text)
+        others = other_mutants()
+        killed_other = 0
+        for target, name, old, new, need in others:
+            src, var = TARGETS[target]
+            ttext = src.read_text()
+            n = ttext.count(old)
+            if n != 1:
+                v, why, failed = "INVALID", f"anchor occurs {n} times", []
+            else:
+                mcopy = Path(td) / src.name
+                mcopy.write_text(ttext.replace(old, new, 1))
+                if target == "fill":
+                    try:
+                        compile(mcopy.read_text(), str(mcopy), "exec")
+                    except SyntaxError as e:
+                        v, why, failed = "INVALID", f"does not compile: {e}", []
+                        rec["mutants"].append({"name": name, "target": target, "verdict": v, "why": why})
+                        print(f"{name}: {v} ({why})", flush=True)
+                        continue
+                rc, output = run(copy, {var: str(mcopy)})
+                failed = sorted(set(FAILED_NAME.findall(output)))
+                b = BROKEN.search(output)
+                if rc == 0:
+                    v, why = "SURVIVED", "every test passed"
+                elif b:
+                    v, why = "INVALID", f"the output names {b.group(0)}"
+                elif need not in failed:
+                    v, why = "SURVIVED", f"{need} did not fail (failed: {failed})"
+                else:
+                    v, why = "killed", f"by {need}; failed: {failed}"
+                mcopy.unlink()
+            killed_other += v == "killed"
+            rec["mutants"].append({"name": name, "target": target, "verdict": v, "why": why, "required": need,
+                                   "failed": failed})
+            print(f"{name} [{target}]: {v} ({why})", flush=True)
+        killed += killed_other
         pold = '    if "//" in p:'
         assert text.count(pold) == 1
         copy.write_text(text.replace(pold, "    if undefined_name_probe:", 1))
@@ -158,10 +232,10 @@ def main(argv=None):
         print(f"broken probe: rc {prc}, NameError detected {rec['broken_probe']['detected']}")
     if sha(SRC) != src_sha:
         rec["source_changed"] = True
-    rec.update(killed=killed, total=len(MUTANTS))
+    rec.update(killed=killed, total=len(MUTANTS) + len(others), connect_sha256=sha(CONNECT), fill_sha256=sha(FILL))
     out.write_text(json.dumps(rec, indent=1) + "\n")
-    print(f"{killed}/{len(MUTANTS)} killed; control rc {rec['control']['rc']}")
-    return 0 if (killed == len(MUTANTS) and rec["broken_probe"]["detected"] and not rec.get("source_changed")) else 1
+    print(f"{killed}/{rec['total']} killed; control rc {rec['control']['rc']}")
+    return 0 if (killed == rec["total"] and rec["broken_probe"]["detected"] and not rec.get("source_changed")) else 1
 
 
 if __name__ == "__main__":

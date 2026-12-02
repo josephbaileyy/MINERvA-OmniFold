@@ -12,6 +12,9 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 | purge | `purge-20261202T011311Z/` | 01:13:12 to 01:13:56 | 0 | fence clear at 01:13:52Z; `GO: 19 inputs present at their recorded sizes` (lstat only) |
 | purge | `purge-20261202T130229Z/` | 13:02:30 to 13:02:44 | 0 | fence clear at 13:02:39Z; byte-identical to the 01:13Z purge |
 | stage | `stage-20261202T130521Z/` | 13:05:22 to 13:28:22 | 0 | `GO: 18 copies staged at their digests`; GUARD lines pass; no `atime moved` |
+| pilot | `pilot-20261202T154515Z/` | 15:45:17 to 15:45:43 | 0 | fence clear at 15:45:27Z; gate pass; job `62426583` submitted |
+| fetch-pilot | `fetch-pilot-20261202T180501Z/` | 18:05:01 (pre-step only) | 7 | sacct pre-step: `62426583` FAILED `1:0`; the connect never ran |
+| diag-pilot | `diag-pilot-20261202T181853Z/` | 18:18:53 to 18:19:43 | 0 | step sacct + 4 lane logs fetched; cause: no conda activation, so `import ROOT` segfaults |
 
 ## purge
 
@@ -81,3 +84,69 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
   it in `inputs()`, and `stage_plan()` omits it).
 - **Timing.** The login leg returned by 13:06:45Z. The DTN leg wrote nothing between 13:06:48Z and its end at
   13:28:22Z.
+
+## pilot, 15:45Z
+
+- **Authority.**
+  - The director's pilot GO for this window. The ruling's condition was "after eav139_b1's END", and it was met
+    because that submit was refused locally at 15:32:13Z and no job exists.
+  - The director's approval of `launchers/launch-pilot.sh` (sha256 `4b273954…`). It is launch-stage3.sh with MODE
+    fixed to `pilot`, no arguments, and an AC-power gate that fails closed. The director sent both to cov2d directly.
+  - cov2d's `ACK-COV2D-IBUCOVFPILOT-20261202T154452Z`, from a fresh rev-5 guard: login08 at 15:44:52Z printed
+    `GUARD CLEAR`, with 75 matching rows and the one exempt row. Before the ack, cov2d checked from git objects that
+    the unit reads only `ibucov-f-run2/stage`, and that the fence had 0 hits.
+  - The launch-by was 16:30Z. No fresh purge was needed: the 13:02Z purge was the same day.
+- **Command.** `launchers/launch-pilot.sh`, launched at 15:45:15Z. Before it, at 15:44:29Z:
+  - `ibucov_f_connect.sh pilot … --check-only` gave rc 0;
+  - the cert had 41827 s left;
+  - the laptop was on AC.
+- **Committed before it was read** (4658343b). `launchers/` keeps both director-approved local launchers, because
+  the scratchpad is wiped after three days.
+- **Gate.** `gate.txt`: pass, used 5.31 node-h of the 56.4 cap.
+- **Deploy check.** `deploy-check.txt`: HEAD `558d9543…`, porcelain length 0, `ibucov_f_unit.py` `a2fbf963…`, and
+  `config.json` `b0a70cc3…`. That equals the connect's expected text, which it compares exactly.
+- **Job.** `ibucovf_pilot.sbatch`: one exclusive CPU node, regular QOS, `-t 00:30:00`, `--no-requeue`, and the deploy
+  re-checked at M and clean inside the job.
+  - It was submitted as job `62426583` (`jobid.txt`).
+  - The local log row is `62426583 1800 ibucovf_pilot`.
+  - `submit.err`, `sacct.err` and `squeue.err` are empty.
+- **What follows.**
+  - The job holds cov2d's guard until it is terminal.
+  - `fetch-pilot` is a separate connect, on its own ack and GO, and its receipt carries the pilot verdict.
+
+## fetch-pilot, 18:05Z
+
+- **Authority.**
+  - The director's GO, and approval of `launchers/launch-fetch-pilot.sh` (`b9d07b9a…`). Its first remote step is
+    `sacct -X -n -P -j 62426583 -o JobID,JobName,State,ExitCode`, and only `COMPLETED` goes on to the connect.
+  - cov2d's `ACK-COV2D-IBUCOVFFETCHPILOT-20261202T180413Z`. Its guard on login29 at 18:04:13Z printed `GUARD CLEAR`
+    and a health probe passed, after two guards at 17:47Z and 17:49Z had hung (ssh rc 255, no output).
+- **What happened.** The pre-step printed `62426583|ibucovf_pilot|FAILED|1:0` (`sacct-pre.txt`; `sacct-pre.err`
+  empty). The launcher refused with exit 7 (`launcher-stdout.txt`). There was no fence, no fetch and no OUT directory.
+  The sacct line went to the director first, as ruled.
+
+## diag-pilot, 18:19Z (read-only)
+
+- **Authority.**
+  - The director's approval of `launchers/launch-diag-pilot.sh` (`96cd690f…`), with these limits:
+    - the step sacct, plus the four lane logs, by name, through `ibucov_f_remote.py` (`697e3099`);
+    - `slurm-62426583.out` deliberately omitted, because it sits in `/global/homes`, outside remote.py's namespace;
+    - nothing written remotely.
+  - cov2d's `ACK-COV2D-IBUCOVFDIAGPILOT-20261202T181830Z`, with a fence of 0 hits on the four paths.
+- **Remote commands.** Three, all on saul:
+  - `sacct -n -P -j 62426583 -o JobID,JobName,State,ExitCode,ElapsedRaw,MaxRSS` (`sacct-steps.txt`);
+  - remote.py `stat`, which is lstat only, of `ibucov-f-run2/out/lane{1..4}-62426583.log`: all four are files
+    (`stat-logs.tsv`);
+  - remote.py `fetch` of the four (`logs.tar`, which contains `MANIFEST.tsv`). `fetch.err` reads `FETCH-DONE 4 files`.
+- **Committed before it was read** (981d0682).
+- **Steps.** The batch step is `FAILED 1:0` after 20 s. The four `python3` srun steps are `CANCELLED 0:11` (SIGSEGV)
+  after 11 s.
+- **Cause.** The first 9 lines of all four lane logs are byte-identical:
+  - `ERROR in cling::CIFactory::createCI(): cannot extract standard library include paths!`, then
+    `Error in modulemap.overlay!` and `*** Break *** segmentation violation`;
+  - the stack runs `OverlayFileSystem::pushOverlay ← collectModuleMaps ← cling::CIFactory::createCI ←
+    TROOT::InitInterpreter ← libcppyy_backend` static init, during the Python import, i.e. `import ROOT`.
+  - The job calls root_6_28's `python3` directly (`ibucov_f_decide.py:240`, `:349`; `ibucov_f_jobs.py:243`, `:248`)
+    and never runs the conda hook or `conda activate`. IBUB's job, which the PYTHON line was copied from, runs both
+    (`2d-unfolding/ibub/jobs/ibub_job.sbatch:126-127`).
+  - No unit code ran, so no products and no SHA256SUMS were written. The fix needs a new M and the director's ruling.

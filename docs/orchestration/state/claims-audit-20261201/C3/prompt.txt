@@ -1,0 +1,18 @@
+Read-only. Use only the files under ./inputs; open nothing else on this machine and do not use the web. Write your answer to stdout only.
+
+You are auditing the claims in one section of a neutrino cross-section paper, Section 5 (Five-observable cross section).
+- inputs/pages_19-25.pdf holds that section's printed pages. Neighbouring sections may also appear on the first and last page; audit only Section 5 (Five-observable cross section).
+- inputs/sec5_multidim.tex is its LaTeX source. Its comments often name the record behind a sentence.
+- inputs/values*.tex define the number macros (\fvval{...}, \lrval{...} and \newcommand values). Their comments name the source records.
+- inputs/check_sec4_receipts.py is the project's checker, which binds some sentences to records.
+- inputs/records/ holds the project's records at their repository paths.
+
+Task: list every printed number and every factual or comparative claim in Section 5 (Five-observable cross section), and check each one against the inputs. Use one table row per item, with these columns:
+| # | printed text (short quote) | page | type (number / comparison / factual) | supporting record (path:line, or macro and its source) | status | note |
+Status must be one of:
+- SUPPORTED: a record states it.
+- MISMATCH: a record gives a different value or meaning.
+- UNSUPPORTED: no input states it.
+- OVERREACH: the record supports a weaker statement than the printed one.
+If a record you need is referenced but missing from inputs/records, write MISSING-RECORD and give its exact path.
+Do not speculate beyond the inputs. Do not assess style. After the table, list only the non-SUPPORTED rows again, briefly, most important first.

@@ -1,0 +1,10 @@
+ok   completed: rc 6, ssh calls 2
+ok   failed: rc 9, ssh calls 1
+ok   running: rc 9, ssh calls 1
+ok   timeout: rc 9, ssh calls 1
+ok   two_rows: rc 9, ssh calls 1
+ok   wrong_job: rc 9, ssh calls 1
+ok   empty: rc 9, ssh calls 1
+ok   dirty: rc 3, ssh calls 0
+ok   not_a_repo: rc 3, ssh calls 0
+launch_fetch harness: 9 passed, 0 failed
