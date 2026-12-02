@@ -13,6 +13,8 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 | purge | `purge-20261202T130229Z/` | 13:02:30 to 13:02:44 | 0 | fence clear at 13:02:39Z; byte-identical to the 01:13Z purge |
 | stage | `stage-20261202T130521Z/` | 13:05:22 to 13:28:22 | 0 | `GO: 18 copies staged at their digests`; GUARD lines pass; no `atime moved` |
 | pilot | `pilot-20261202T154515Z/` | 15:45:17 to 15:45:43 | 0 | fence clear at 15:45:27Z; gate pass; job `62426583` submitted |
+| fetch-pilot | `fetch-pilot-20261202T180501Z/` | 18:05:01 (pre-step only) | 7 | sacct pre-step: `62426583` FAILED `1:0`; the connect never ran |
+| diag-pilot | `diag-pilot-20261202T181853Z/` | 18:18:53 to 18:19:43 | 0 | step sacct + 4 lane logs fetched; cause: no conda activation, so `import ROOT` segfaults |
 
 ## purge
 
@@ -111,3 +113,40 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 - **What follows.**
   - The job holds cov2d's guard until it is terminal.
   - `fetch-pilot` is a separate connect, on its own ack and GO, and its receipt carries the pilot verdict.
+
+## fetch-pilot, 18:05Z
+
+- **Authority.**
+  - The director's GO, and approval of `launchers/launch-fetch-pilot.sh` (`b9d07b9a…`). Its first remote step is
+    `sacct -X -n -P -j 62426583 -o JobID,JobName,State,ExitCode`, and only `COMPLETED` goes on to the connect.
+  - cov2d's `ACK-COV2D-IBUCOVFFETCHPILOT-20261202T180413Z`. Its guard on login29 at 18:04:13Z printed `GUARD CLEAR`
+    and a health probe passed, after two guards at 17:47Z and 17:49Z had hung (ssh rc 255, no output).
+- **What happened.** The pre-step printed `62426583|ibucovf_pilot|FAILED|1:0` (`sacct-pre.txt`; `sacct-pre.err`
+  empty). The launcher refused with exit 7 (`launcher-stdout.txt`). There was no fence, no fetch and no OUT directory.
+  The sacct line went to the director first, as ruled.
+
+## diag-pilot, 18:19Z (read-only)
+
+- **Authority.**
+  - The director's approval of `launchers/launch-diag-pilot.sh` (`96cd690f…`), with these limits:
+    - the step sacct, plus the four lane logs, by name, through `ibucov_f_remote.py` (`697e3099`);
+    - `slurm-62426583.out` deliberately omitted, because it sits in `/global/homes`, outside remote.py's namespace;
+    - nothing written remotely.
+  - cov2d's `ACK-COV2D-IBUCOVFDIAGPILOT-20261202T181830Z`, with a fence of 0 hits on the four paths.
+- **Remote commands.** Three, all on saul:
+  - `sacct -n -P -j 62426583 -o JobID,JobName,State,ExitCode,ElapsedRaw,MaxRSS` (`sacct-steps.txt`);
+  - remote.py `stat`, which is lstat only, of `ibucov-f-run2/out/lane{1..4}-62426583.log`: all four are files
+    (`stat-logs.tsv`);
+  - remote.py `fetch` of the four (`logs.tar`, which contains `MANIFEST.tsv`). `fetch.err` reads `FETCH-DONE 4 files`.
+- **Committed before it was read** (981d0682).
+- **Steps.** The batch step is `FAILED 1:0` after 20 s. The four `python3` srun steps are `CANCELLED 0:11` (SIGSEGV)
+  after 11 s.
+- **Cause.** The first 9 lines of all four lane logs are byte-identical:
+  - `ERROR in cling::CIFactory::createCI(): cannot extract standard library include paths!`, then
+    `Error in modulemap.overlay!` and `*** Break *** segmentation violation`;
+  - the stack runs `OverlayFileSystem::pushOverlay ← collectModuleMaps ← cling::CIFactory::createCI ←
+    TROOT::InitInterpreter ← libcppyy_backend` static init, during the Python import, i.e. `import ROOT`.
+  - The job calls root_6_28's `python3` directly (`ibucov_f_decide.py:240`, `:349`; `ibucov_f_jobs.py:243`, `:248`)
+    and never runs the conda hook or `conda activate`. IBUB's job, which the PYTHON line was copied from, runs both
+    (`2d-unfolding/ibub/jobs/ibub_job.sbatch:126-127`).
+  - No unit code ran, so no products and no SHA256SUMS were written. The fix needs a new M and the director's ruling.
