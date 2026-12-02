@@ -9209,6 +9209,11 @@ docs/orchestration/state/f17a-k0-7ac0edec-20260830T000215Z-canonical.json	tracke
 docs/orchestration/state/f17a-k0-7ac0edec-20260830T000215Z-deploy-recapture.json	tracked	MACHINE	state-artifact		20260830	generated		exact-path-only	yes
 docs/orchestration/state/f17a-k0-7ac0edec-20260830T000215Z-deploy.json	tracked	MACHINE	state-artifact		20260830	generated		exact-path-only	yes
 docs/orchestration/state/f17b-k0-aa67c426-20260824T145751Z.json	tracked	MACHINE	state-artifact		20260824	generated		exact-path-only	yes
+docs/orchestration/state/fluxwgt-audit-20261202/SHA256SUMS	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/fluxwgt-audit-20261202/codex-school-model.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/fluxwgt-audit-20261202/codex-school-prompt.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/fluxwgt-audit-20261202/codex-school-report.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/fluxwgt-audit-20261202/minerva-lib-audit.txt	tracked	MACHINE	state-artifact	fluxwgt-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/g2-dump-submit-20260719.json	tracked	MACHINE	state-artifact		20260719	generated		exact-path-only	yes
 docs/orchestration/state/g2-gate1-all12-validation-20260719.json	tracked	MACHINE	state-artifact		20260719	generated		exact-path-only	yes
 docs/orchestration/state/g2-gate1b-npz-validation-20260719.json	tracked	MACHINE	state-artifact		20260719	generated		exact-path-only	yes
