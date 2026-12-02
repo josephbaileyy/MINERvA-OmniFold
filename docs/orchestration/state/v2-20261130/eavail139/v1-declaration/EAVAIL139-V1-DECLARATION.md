@@ -1,0 +1,323 @@
+# EAVAIL139-V1 DECLARATION (draft r2, 2026-12-02): v1's truth E_avail at 139.57 MeV, Option R
+
+**By** ibu-chi, on the director's GO (2026-12-02, ruling 3). **It authorizes nothing.** Each run needs its own
+binding, the director's GO and cov2d's ack.
+
+**r2 history.** r2 answers the two-family read of r1b (`bca16b27…`):
+- Grok 1.0.92 (grok-4.7, high): NOT READY, 9 MAJOR;
+- codex-school (gpt-6.2-sol, high): NOT READY, 12 MAJOR.
+Every finding is accommodated. `reads-r1b/DISPOSITIONS.txt` (beside this file) maps each one to its section here.
+
+**Authority:**
+- **Joseph, 2026-12-02,** verbatim through the director: "yes nothing should be v2 only especially not if it lands
+  before Ben and I put out the paper".
+  - This supersedes item 2 of `DECISION-20261130-joseph-eavail-139-for-v2.md` ("v1 is unchanged").
+  - The decision record is the director's to write, not this declaration's.
+- **The director's rulings on PR #1629's memo 1 (2026-12-02):**
+  - (1) Option R first. Option F after it, only on a healthy NERSC.
+  - (2) The labelled-as-135 list, and the add-ins after the core, in a fixed order.
+  - (5) The NERSC order.
+  - Also the C-SIZE rule in §4.
+- **Carried by citation:**
+  - #622 (`ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md`);
+  - `v2-20261130/eavail139/EAVAIL139-DECLARATION.md` §1-§3;
+  - `EAVAIL139-BINDING-1.md`;
+  - memo 1 (`scoping-20261202/MEMO-1-EAVAIL139-INTO-V1.md`), whose cost table is corrected in §2 below.
+
+**Two definitions used throughout:**
+- **The freeze instant** is the UTC time the director records as the v1 numbers freeze, which is Joseph's date.
+  Until it is recorded, no swap, add-in or late product may replace a frozen one.
+- **"Printed truth-E_avail item"** means any number, figure, table cell, caption or sentence in the note whose value
+  depends on truth E_avail, directly or through a generator prediction converted with the E_avail constant.
+
+## 1. What changes for v1
+
+- **v1's printed measurement on truth E_avail becomes 139.57 MeV.** The definition is main's since #1569
+  (`CVUniverse.h:364`).
+- **Each printed truth-E_avail item gets exactly one disposition in §5's table:** REBUILD, LABEL-135, or WITHHOLD.
+  - **The fail-closed default:** an item that isn't in the table blocks the build, until the director assigns it
+    (§4, C-PUBLISH).
+- **Unchanged:** reco E_avail, the data, the weights and the 2D result (#622 §2).
+- **The pinned commit `dbf6dcb2`** (the v2 declaration's §8) becomes the 135 MeV **pre-switch reference**. O5 and
+  C-SIZE measure against it.
+
+## 2. The Option R chain, with its barriers
+
+The inputs are binding 1's outputs (A1-A3) and binding 2's (A4).
+- **Launchers:** each step reuses its existing launcher with new input paths and shas. Any changed byte goes to the
+  director before it runs.
+- **Costs:** **M** is measured and **D** is derived. Where the scope of a figure needs saying, it is stated.
+- **Account:** every step is CPU, on m3246.
+
+<!-- absence-ok: the table names unmeasured costs (the tenth A4 dump and the CFS stage); memo 1 §7 carries their search -->
+| order | step | product | needs (barrier) | node-h (cap) | wall (scope) |
+|---|---|---|---|---:|---|
+| 0 | binding 1, as bound | A1-A3 | — | 2.3 expected (6) | 1.7-2.3 h; 4.6 h at half rate |
+| 1 | binding 2 | A4: all **10** lateral endpoints, re-dumped at 135 to reproduce their recorded shas (C-NULL), then patched | the CFS stage, by the route cov2d's table allows (remote.py on DTN or compute; binding 2 fixes it) | M 0.430 for 9 historical dumps; the tenth and the stage unmeasured (cap 2.18, #622 A4) | 710 s mean per dump (D) |
+| 2a | the downstream binding | the S1 pilot | 0 | M 0.201 | 722 s |
+| 2b | ″ | S1 P1, P2 and seed | **the 2a pilot admitted** (its G3/G4 rules, `s1/LEDGER.tsv:2`) | M 5.841 (15.0) | 7,232, 7,226 and 6,570 s, concurrent |
+| 2c | ″ | Set A and the (e) CV: 50 replicas, plus **O5's seed-matched CV, made once and reused** | 0 | M ≤ 2.593 (whole historical allocation, including other work) (4.0) | 638-667 s per unfold |
+| 2d | ″ | A7: 10 lateral unfolds | 1 | M 0.336 (1.25) | 967 s mean (D) |
+| 2e | ″ | MP-1: dumps at 139.57 (jobs `60045768-70`) and unfolds (`60046417`, `60046419`, `60046421`) | MP-1 loops fenced by cov2d | M 0.894 (2.0) | ≤ 369 s, then ≤ 722 s |
+| 2f | ″ | 5B job A | 5B merges fenced | M 0.577 (1.0) | 2,078 s |
+| 2g | ″ | **the pooled ALL-vs-MP-1-zero control** (`fd/LEDGER.tsv:49-53`) | 2e, 2f | 0 | login |
+| 2h | ″ | 5B job B | **2g passes** | M 0.319 (1.5) | 1,149 s |
+| 2i | ″ | RE-1: 3D P3, 4D P4 and the figure operands | own dumps; **3 done** | M 0.534 (6.0) | 428 + 913 + 205 + 375 s |
+| 2j | ″ | EVW5D | 2c | M 0.216 (0.5) | 776 s |
+| 3 | login | A9 generator grids, including NuWro re-flattened and the GENCMP arms | raw samples fenced | 0 | 15-140 s per build |
+| 2k | the downstream binding | PV: prep, J1, J5 | **3 done** | M 0.553 (1.0) | 318 + 861 + 811 s |
+| 4 | login, local | S1 assembly; C_e; V_F by §3; C_resp; C_model; the 5B readers and C_PL,5D; the data product; Stage G and its diagnostics; the flux bootstrap; H2's support, purity and stability readout (§5 row H2) | every step above | 0 | hours |
+| 5 | local | the values macros under C-PUBLISH; supplemental CSVs; figures; check_sec4 rebinding; EVW5D checks | 4 | 0 | hours |
+
+<!-- absence-ok: scoping statement of what the core total includes; memo 1 §7 carries the stage search -->
+**The core total is ≈ 14.8 node-h measured or expected,** with a cap of ≈ 41 (the sum of the per-step caps).
+- It is 2.3 + 0.430 + 0.201 + 5.841 + 2.593 + 0.336 + 0.894 + 0.896 + 0.534 + 0.216 + 0.553.
+- It excludes the tenth A4 dump and the stage, which are unmeasured.
+- Set A's 2.593 is a whole historical allocation, so the true charge is at most that.
+
+**F1 has left the core.** F1's ratios (F1a, F1b′, F1c; M 1.024) feed only LL5D and the F1 grade. Under Option R the
+grade is LABEL-135 (§5), so F1 is a precondition of Option F instead.
+
+## 3. The φ rule (Option R)
+
+- **The pinned trigger record** is `docs/orchestration/state/ben-b-20261124/blocks5d-20261124/record/blocks5d.json`,
+  sha256 `c465768b490acc96515c5340585b8ff1f14735254f269af605ffaf182ae521f9`, field `fluctuation.trigger`:
+  - R1 ACTIVE, φ = 1.0912132646494956;
+  - R2 ACTIVE, φ = 1.29239214321498;
+  - R3 ACTIVE, φ = 2.977418559678081.
+  These are used at full precision. The note prints them to two decimals: 1.09, 1.29, 2.98.
+- **The construction:**
+  - The bands are the descending eigenvalue ranks 1-4, 5-8 and 9-16 **of the 139.57 C_e**.
+  - V_F is built by `b5d_build.py`'s `fluctuation_block(C_e, trigger)`, with this record's trigger dictionary.
+  - The output, the full inflated block L C_e Lᵀ, **replaces C_e** in the reported sum
+    (`sec5_multidim.tex:46`).
+- **The Option R path is its own invocation.** It does not run the stock B5D build, which re-derives the trigger
+  from the LL5D toys (`b5d_build.py:444-451`).
+- **C-PHI checks it:**
+  - the record's sha;
+  - the three states;
+  - the band ranks;
+  - that the block equals fluctuation_block(C_e_139.57, record trigger) bit for bit, when it is recomputed
+    independently in the check.
+- **The note's wording:**
+  - The note says the factors come from the pseudo-experiment study on the 135 MeV definition, applied to the
+    139.57 MeV covariance.
+  - The values generator's assert of the two-decimal triple (`make_values_fived16.py:779`) stays as it is for
+    Option R.
+- **Option F** (an LL5D rebuild: F1, then LL5D, ≈ 73.4 + 1.0 node-h D) runs only after the core, only on a healthy
+  NERSC. Its φ replaces the record's only if **every** one of these holds **before the freeze instant**:
+  1. **PASS records** for each LL5D stage the November run declared:
+     - vi, calibration, the AR23 and G18 gates, pilot, bulk, null and readout;
+     - for both tunes and both transport readings;
+     - with complete toy and null manifests, whose shas are in the receipt.
+  2. **Any job that ended non-zero** is covered by a director ruling recorded **before** the swap, as November's rc-8
+     and rc-129 lanes were (`receipts-ll5d/bulk/README.md:49-99`). An unruled non-zero exit leaves Option R in force.
+  <!-- absence-ok: UNRESOLVED and UNMEASURED name b5d_build.py's band states, not a missing study -->
+  3. **The B5D build's C-PSD and C-FIN pass.** The trigger states and band treatment, including any INACTIVE,
+     UNRESOLVED or UNMEASURED band, follow `b5d_build.py`'s declared rules unchanged.
+  4. **After the swap:**
+     - order 4 re-runs **in full** (V_F, the data product, Stage G and every covariance consumer), then order 5;
+     - the attribution sentence is rewritten to the rebuilt study;
+     - the triple assert is changed by a reviewed commit, with its sha sent to the director.
+
+  **Missing or unruled evidence leaves the complete Option R set in force.**
+
+## 4. Controls, fixed before any number is read
+
+**Every control is fail-closed.** A failure is a STOP, reported to the director, never corrected silently. A control
+whose operands are missing has failed; it hasn't passed.
+
+### C-NULL
+
+- **The manifest.** Before binding, a manifest lists every 135 MeV reference **independently recorded** by an
+  earlier run, by file sha256:
+  - `of_inputs_5d.npz` `07fccc1a…`;
+  - the bank's `cv.npz` `072643e1…`;
+  - the detector dump's recorded shas;
+  - the lateral dump shas in `s5p/s3-latunfold-tasks.tsv`;
+  - MP-1's and 5B's recorded dump shas from their receipts.
+- **The test.** With the shift set to zero, the new path's output equals each reference **byte for byte**. There is
+  no tolerance, which tightens the v2 declaration's "or its declared tolerance".
+- **What fails it:**
+  - a reference with no independent record;
+  - two outputs of the same new path agreeing with each other, which does not count;
+  - binding 1's target-mass `check` mode, which is a different test and does not satisfy C-NULL.
+
+### C-EXACT
+
+- **Applies to:** every file whose dump applies the scalar patch `MC_eavail − 0.00457 × MC_npip`. That covers binding
+  1's inputs, binding 2's laterals, MP-1's loops, 5B's merges, RE-1's 3D/4D inputs and any add-in input.
+- **It must establish event identity with the joined CV population.** The 7-tuple (`MC`, `MC_pz`, `MC_eavail`,
+  `MC_q3`, `MC_W`, `MC_npip`, `w_truth`) of each truth tree, `mc_signal_reco` and `mc_truth_denom`:
+  - **equals** the CV omnifile's multiset, NaN-aware, for the laterals and MP-1;
+  - **is a sub-multiset** of it for the 5B period loops, and the four periods partition ALL.
+- **That carries MP-2's count to the file:** 0 of 34,858,834 π± with stored E ≤ 139.57 MeV (#622 §7.5).
+- **Each of these is a STOP:**
+  - a file whose identity fails;
+  - a missing branch;
+  - an empty scan;
+  - any π± with stored E ≤ 139.57 MeV found anywhere.
+- **No bound-and-continue path exists.** The recovery is a direct 139.57 event-loop re-dump from main's code, bound
+  separately, with its own identity check.
+
+### C-SIZE
+
+**The references are pinned:**
+- `step0.json` `c284a6b3092610f297e0e511cdfd0dc1ba59b19183eea5ab26df959b6897895e` (prior);
+- `step0b.json` `d0ea2797fc1f8db4757acb0dab543e4df1a4f0a52586329493fa7bfbd3253877` (first order);
+- the 135 central product `data_b-_j-.npz` `fb5cc679…`;
+- the 135 matrix C_total + C_resp of `fd_data_product.json`, as #622 used.
+
+All 16 cells R00-R15 are evaluated, in the committed cell order. The operands must be finite and the σ positive. A
+missing cell is a breach.
+
+**Prior level.** For each cell, r_c = (P139_c − P135_c)/P135_c, where P135_c > 0 is the 135 prior-level cell
+integral. The test is |r_c − r0_c| ≤ 1e-12, with r0_c from `step0.json`. This is an absolute test on the relative
+shift, so the five cells with r0 = 0 are tested at zero, not skipped.
+
+**Unfolded.** The terms:
+- Δ_first,c is the signed first-order relative change, from `step0b.json`'s unfolded column, as a fraction.
+- Δ_exact,c = (f139_c − f135_c)/f135_c, where:
+  - f135 is the pinned 135 central;
+  - f139 is O5's seed-matched CV: seed 42, the same estimator settings and the same H2 map (§5 row H2).
+- s_c = √((C_total + C_resp)_cc) / f135_c, from the pinned 135 matrix.
+
+The rules:
+- **If |Δ_first,c| > 0.05 s_c:** sign(Δ_exact,c) = sign(Δ_first,c), and |Δ_exact,c − Δ_first,c| ≤
+  max(0.5 |Δ_first,c|, 0.05 s_c).
+- **Otherwise:** |Δ_exact,c| ≤ 0.1 s_c.
+
+**Who runs it, and when:** a committed checker, run locally on the fetched products, with its output committed.
+- The prior part runs on binding 1's outputs.
+- The unfolded part runs on O5's CV, before any order-5 step.
+- O5's CV is mandatory. If it is missing at order 5, that is a breach.
+
+**What a breach does:**
+- **It is a STOP and a report, not a gate on 139.57,** which stays Joseph's decision.
+- **It BLOCKS v1 inclusion** of the 139.57 numbers until the director has ruled on its cause (the director,
+  2026-12-02).
+
+**The printed `\fvval{eav-cellmax}`** uses the reported 139.57 covariance. That is a separate scale from s_c, and it
+is stated in the values generator.
+
+### C-ZERO-SEED
+
+- **The roster** is the recorded seeds 45, 48, 51 and 54 × b 1-20 (`s1/LEDGER.tsv:5`). All 80 outputs must be present.
+- **The test** is the recorded G5 criterion (4 × 20/20). The zero seed term is printed only if it passes.
+
+### C-PHI
+
+Defined in §3.
+
+### C-PUBLISH, which replaces r1's C-LINK
+
+- **The disposition manifest.** A committed manifest maps every pin key of `make_values_fived16.py` (`:30-192`) and
+  `make_values_landed.py`, and every hand-typed truth-E_avail literal and caption in the note, to §5's disposition.
+- **The rules for each disposition:**
+  - **REBUILD:** the key points to a committed 139.57 receipt.
+  - **LABEL-135:** the key keeps its 135 pin byte for byte. Changing it needs that add-in's GO.
+  - **WITHHOLD:** the sentence and its macros leave the build.
+- **What a generator run must not do:** write a REBUILD key from a 135 receipt, or a LABEL-135 key from a 139.57
+  receipt. The manifest check fails the build if it does.
+- **The generators' hard asserts encode historical outcomes:** the 19 % response increase (`:758`), the quadrant
+  verdicts, the H2 stability range and cells (`:1028-1033`), and the φ triple (`:779`). A trip is a **claim review**:
+  a STOP to the director, with the claim's text reviewed before any edit. Asserts are never edited to pass.
+- **The hand-typed literals** are each re-derived from a named REBUILD receipt, and their check is added to
+  `check_sec4_receipts.py`. They include the 3D spectrum numbers, the 0.141 % and 3.7 % anchors, the MEC gap and FSI
+  numbers (`sec4_higherdim.tex:17-27`), and the Ascencio 9.2 % and 6.0 % (`:41`).
+
+## 5. Dispositions of every printed truth-E_avail item
+
+- **REBUILD** items come from §2's chain.
+- **LABEL-135** items keep their 135 operands and print with a qualifier, worded by Joseph through rewrite-helper,
+  that names both definitions.
+- **WITHHOLD** items leave the note until their matched rebuild exists.
+
+**The mixed-evidence rule.** A sentence whose evidence would mix the two definitions is **WITHHELD**. That covers a
+139.57 operand beside a 135 one, unless the director rules a qualifier in. An example is a verdict resting on a
+rebuilt difference and a 135 scan.
+
+| item | note sites | disposition |
+|---|---|---|
+| the 16-cell result f, the reported covariance and its blocks (C_e, V_F by §3, C_model, C_resp, C_PL,5D), per-cell σ, correlations, groups | `sec5_multidim.tex:9-51`; `appC_supplementary.tex:105-179` | REBUILD (2a-2h, 2k, 4) |
+| **H2** support, merge and omitted-box counts, regions, purity and stability | `sec4_higherdim.tex:65-102`; `appA_methods.tex:189`; `make_values_fived16.py:997-1033` | REBUILD. **The 135 physical boxes and cell order are kept as bound.** Support, purity and stability are re-measured at 139.57 by the H2 readout (order 4: `s5p_stage1_inspect.py`, `h2_definition_describe.py`). O5 and C-SIZE use the same boxes. A change in the stability range is a C-PUBLISH claim review |
+| Stage G comparisons, G-DIAG and follow-ups, the flux bootstrap, generator residuals, quadrant **differences** | `sec5_multidim.tex:57-61,130-143`; `appC_supplementary.tex:183-218` | REBUILD (3, 4) |
+| the quadrant **verdict** sentence ("All four differences meet … and the scan over cross-covariances") | `sec5_multidim.tex:59` | WITHHOLD until add-in 4 (GENCMP X) is rebuilt; then REBUILD |
+| 3D P3, 4D P4: the spectrum numbers, the 2D anchor (0.141 %, 3.7 %), the mode decomposition, MEC/FSI numbers and figures | `sec4_higherdim.tex:14-30`; `appC_supplementary.tex:82-101` | REBUILD (2i, 3, 5), with the literals under C-PUBLISH |
+| the 4D-vs-Ascencio central values (9.2 %, 6.0 %) | `sec4_higherdim.tex:41` | REBUILD from P4 with the historical super-cell recipe (`compare_ascencio_fullcov.py`'s central part), until the Ascencio declaration's result replaces it |
+| EVW5D unbinned release | `main_note.tex:64`; `appD_reproducibility.tex:25-28` | REBUILD (2j) |
+| `eav-cellmax` and the definition sentence | `sec2_method.tex:54-64` | REBUILD from O5 and C-SIZE; wording per §6 |
+| purity maps, the (E_avail, W) excess map and q3 projection; V_Z and its seed and projected-covariance companions | `sec4_higherdim.tex:32-38,43-63`; `appC_supplementary.tex:64-69`; `appA_methods.tex:193-203,319`; `values.tex:182-222` | LABEL-135 |
+| deterministic-purity coverage (51 of 153, `paper_fig_coverage`) | `appA_methods.tex:170-181,314` | LABEL-135 |
+| signal-only closure and injection (3D, 4D, 5D) | `sec5_multidim.tex:79-88`; `appA_methods.tex:301-302` | LABEL-135 |
+| GBDT model dependence, background residual, prior response | `appB_negweight.tex:98-107`; `appC_supplementary.tex:224-226,264-282` | LABEL-135 |
+| rounding, ENS1, paired rounding and bootstrap containment, A3 R16, valid-region rescoring | `sec5_multidim.tex:113-116`; `appA_methods.tex:203,317-318`; `appC_supplementary.tex:286-290,368` | LABEL-135 |
+| PRR, Tier 3, the noise-free IBU, GBDT model-dependence diagnostics | `sec5_multidim.tex:95-105`; `appC_supplementary.tex:233-253` | LABEL-135 |
+| the 3D classifier-family result (0.7 %-1.4 %) | `sec5_multidim.tex:110-111`; `appA_methods.tex:311` | LABEL-135 |
+| reporting-resolution study (two joint grids, the E_avail-W plane) | `appA_methods.tex:308` | LABEL-135 |
+| truth-migration prose beside the control-corner figure | `sec2_method.tex:30-37`; `appC_supplementary.tex:73-78` | LABEL-135 (the figure is reco-only and is kept) |
+| supplementary purity projections | `appC_supplementary.tex:255-260` | LABEL-135 |
+| the joint test, power, coarse and target/shift checks; F0/F0b grade (O1) | `sec5_multidim.tex:93,145-148`; `appA_methods.tex:205-259,309,321-323`; `values_inference.tex` | LABEL-135 |
+| F1 held-out bias grades (Poisson and noise-free) | `appA_methods.tex:135,159,309`; `values_fived16.tex` `f1-*` | LABEL-135 (F1 is rebuilt only for Option F) |
+| LL5D coverage counts, the headline "too small at both tunes", REGRADE and REGRADE-VF conclusions (the bias-versus-scatter split; the about-two-thirds and about-half reductions) | `sec5_multidim.tex:9-16,119-127`; `appA_methods.tex:159,316` | LABEL-135. The qualifier names **the 135 MeV draws and the covariance vintage that scored them**, so the matrix in those sentences can't be read as the 139.57 reported covariance |
+| 1B: the first entry-gate stop and the staged stop | `appA_methods.tex:315`; `make_values_fived16.py:73-75` | LABEL-135. O2 (1B stage 2 at 139.57) replaces the first only if it lands before the freeze instant |
+| **add-in 1:** CT-3b species and W2b closure scores | `appA_methods.tex:307` | LABEL-135, then REBUILD if it lands before the freeze |
+| **add-in 2:** REF-G1, five-iteration IBU vs OmniFold on data | `sec5_multidim.tex:72,107-108`; `appA_methods.tex:312` | LABEL-135, then REBUILD if it lands before the freeze |
+| **add-in 3:** RPD and Fig. 5's unfolded right-panel points | `sec5_multidim.tex:65`; `sec3_twod.tex:90-97` | LABEL-135, then REBUILD if it lands before the freeze |
+| **add-in 4:** GENCMP X's matched cross-covariance scan | `sec5_multidim.tex:59` | WITHHOLD (see the verdict row), then REBUILD if it lands before the freeze |
+
+**The add-ins' order** (ruling 2) is 1 → 4. Each runs on its own GO, after the core.
+
+**Add-in walls,** correcting memo 1's "each under an hour":
+- RPD's job B ran 1:38:11;
+- GENCMP X's BOOT ran 2:55:23.
+
+**O2's slot** in the order is the director's.
+
+**Coverage of this table.** The binding author runs a final sweep of the built note for truth-E_avail items not in
+this table. Anything it finds goes to the director under C-PUBLISH's fail-closed default.
+
+## 6. Note text and records
+
+**The definition:**
+- Eq. (1) (`sec2_method.tex:54`) moves to 139.57.
+- The sentence at `:60` states 139.57, with the v1 → 139.57 size from O5.
+- `\fvval{eav-cellmax}` changes producer and meaning.
+- The comment lines at `:63-64` are rewritten.
+- All of this is Joseph's wording, through rewrite-helper.
+
+**Other note sites:**
+- `appD_reproducibility.tex:133`;
+- `primer_body.tex:164-167`;
+- the records `records_r02_method.tex:85-86` and `records_r04_higherdim.tex:59,69`, kept as history with a pointer;
+- every LABEL-135 qualifier in §5.
+
+**Records:**
+- `docs/EAVAIL_DEFINITION.md` §1 and §3;
+- UD-002 and `DECISION-20261101-joseph-eavail-keep-135.md`, marked superseded by the director's record;
+- OI-30;
+- the claim-to-evidence and fact ledgers;
+- the data product and deposit, which stay HELD under Joseph's 12-01 decision.
+
+## 7. Sequence and NERSC order (ruling 5)
+
+1. r2 goes to the director, then is committed by sha. Whether r2 gets a scoped verification read is the director's
+   call.
+2. Binding 1's submit, LAST in tonight's queue.
+3. Binding 2.
+4. The downstream binding (§2 order 2), bound after cov2d's fences. Its jobs run concurrently within the barriers in
+   §2's table.
+5. Login and local orders 3-5, then the note text, then the reads and build gates.
+6. The add-ins 1-4, then O2 if the director slots it, then Option F. Each runs only on a healthy NERSC, and each
+   replaces a disposition only before the freeze instant.
+
+The Ascencio pre-pass and unified throw come after step 4. IBUCOV-F's pilot slots in by cov2d's sequencing.
+
+## 8. CANNOT AUTHORIZE
+
+- any run, connect or note edit;
+- the freeze instant, or the note's wording (Joseph's);
+- the decision record superseding v1's 135 (the director's);
+- Option F's φ swap, except under §3;
+- assigning a disposition not in §5 (the director's);
+- O1, or rebuilding any LABEL-135 study other than the add-ins on their own GO.

@@ -1,0 +1,88 @@
+I'll referee the declaration against the note, ledgers, and the earlier v2 text, reading only files under `inputs`. I'll start with the draft, the memo, and the product map.
+
+The draft, memo, and product map are in. Next I’ll check the note sources and the ledgers the costs are supposed to match.
+
+**NOT READY.** Nine findings are MAJOR and have to be fixed before this draft can bind.
+
+The Option R sentence itself is clear, and the C-SIZE block-on-inclusion sentence does what the ruling asked. The chain still misses printed truth-E_avail products, the unfolded tolerance is not a closed predicate, and the φ swap is not fail-closed.
+
+## 1. Products on a truth-E_avail axis
+
+Section 2 rebuilds the sixteen-cell chain (A1–A4, F1 ratios, S1, Set A /(e) CV, A7, MP-1, PV, 5B, RE-1, EVW5D, A9, then C_e, V_F, C_resp, C_model, C_PL,5D, Stage G, the flux bootstrap, values, CSVs, figures). Section 5 labels the joint test, closure and injection, GBDT and background residuals, rounding, PRR and Tier 3, V_Z and the purity maps, and the LL5D coverage counts. These four printed products are in neither place.
+
+**MAJOR.** The H2 support, purity, and stability numbers are outside both lists. `sec4_higherdim.tex:70-76` prints `h2-nboxes`, `h2-nsupported`, `h2-nmerge`, `h2-lowstab-min/max`, `h2-stab-rest-min/max`, and `h2-lowstab-cells`. Purity is the fraction whose truth is in the box, and stability is the fraction of reconstruction-weighted signal that originates in the cell. `appA_methods.tex:189` prints `h2-nsupported` again. Section 2 only names H2 as an input S1 needs (`EAVAIL139-V1-DECLARATION.md:46`). Section 5 does not label these sentences (`:99-108`). The product map says to recompute support and migration (`codex-products-report.txt:25`). `make_values_fived16.py:1028-1033` also locks the printed stability range to `0.16`–`0.25` and the cell list to R02, R06, R10, R15, so a real change in those fractions stops the values generator, and leaving the old H2 file in place lets the 135 MeV fractions print as the current regions.
+
+**MAJOR.** The 4D central-value comparison is classified both ways. `sec4_higherdim.tex:41` prints the measurement "9.2% and 6.0% above" Ref. MINERvA:2022incl for E_avail < 0.4 GeV. That line sits inside the span section 5 labels as not rebuilt, "V_Z and the purity maps" at `sec4_higherdim.tex:32-60` (`EAVAIL139-V1-DECLARATION.md:107`). The same product is in the rebuild: RE-1 is "3D P3, 4D P4, figure operands" (`:52`). Lines 32–38 and 44–63 of that span are the purity maps. Line 41 is not. A binding author can leave 9.2% and 6.0% under a 135 MeV purity label, or rebuild them as 139.57 central values.
+
+**MAJOR.** The deterministic 5D purity-control coverage study is outside both lists. `appA_methods.tex:170-181` prints it, including the E_avail-sloped rate reduction, "51 of 153", lowest coverage 0.060, and `paper_fig_coverage`. The inventory repeats it at `appA_methods.tex:314`. The closure cite is `sec5_multidim.tex:79-88` (`EAVAIL139-V1-DECLARATION.md:103-104`), which is the signal-only bump test. The purity-map cite is `sec4_higherdim.tex:32-60` and `appC_supplementary.tex:64-69` (`:107`). This coverage test is a different estimator (`sec2_method.tex:133`, EstDetPurity).
+
+**MAJOR.** The 1B entry and staged-stop results are outside both lists. `appA_methods.tex:315` prints "The first stopped at an entry gate before any coverage pseudo-experiment ran; the staged redesign stopped at its first stage." The values generator still pins those readouts (`make_values_fived16.py:73-75`, keys `gated` and `diag1b`). Section 5 puts O2 outside the core and leaves its slot to the director (`EAVAIL139-V1-DECLARATION.md:121-122`). It does not label the printed 135 MeV sentences while that slot is open.
+
+**MINOR.** The add-ins are labelled only by "removes its label" (`EAVAIL139-V1-DECLARATION.md:113-119`), with no note sites. The printed sites in this bundle are RPD at `sec5_multidim.tex:65` (`rpd-s0`), REF-G1 at `sec5_multidim.tex:72` and `:107-108`, CT-3b at `appA_methods.tex:307`, and the cross-covariance scan named at `sec5_multidim.tex:59`.
+
+**MINOR.** `appA_methods.tex:159` reprints the LL5D regrade (`ll5d-kjoint-all`, `rg-16-orig`, `rg-16-full`) outside the coverage cite `sec5_multidim.tex:119-127`. The validation inventory at `appA_methods.tex:301-323` reprints closure, PRR, rounding, and LL5D outcomes outside every section 5 cite. The 3D classifier-family result at `sec5_multidim.tex:110-111` and `appA_methods.tex:311` (0.7%–1.4%) is outside those cites too.
+
+**NOTE.** `appB_negweight.tex`, `appC_supplementary.tex`, `appD_reproducibility.tex`, and `values_inference.tex` are cited and are not in this bundle, so those label spans were not checked against the note text. `values_fived16.tex:1750-1911` defines `f1-*` grade keys, and no bundled `.tex` expands `\fvval{f1-...}`. Section 2 rebuilds the F1 ratios (`EAVAIL139-V1-DECLARATION.md:45`). Section 5 names F0/F0b and does not name F1 grades.
+
+## 2. Costs, job ids, and walls
+
+Section 2–3 do not print job ids. `EAVAIL139-V1-DECLARATION.md:38` adopts memo 1’s costs. The node-h that can be checked against the ledgers in this bundle match.
+
+| Step | Declaration | Ledger |
+|---|---|---|
+| S1 | M 6.042, cap 15.5 (`:46`) | 0.20056+2.00889+2.00722+1.82500 = 6.04167; caps 0.5+5.25+5.25+4.5 = 15.5 (`s1/LEDGER.tsv:2-5`). Memo walls 722 / 7,232 / 7,226 / 6,570 s match. |
+| F1 | M 1.024, cap 2.5 (`:45`) | 0.104722+0.310000+0.609167 = 1.023889; jobs `60415571`, `60436278`, `60439400`; walls 377, 1,116, 2,193 s (`fd/LEDGER.tsv:20,29,31`). Cap 2.5 is #622 A12 (`ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:184`). |
+| MP-1 | M 0.894, cap 2.0 (`:49`) | dumps 0.30139 + unfolds 0.59306 = 0.89445 (`phase1/LEDGER.tsv:31-36`). Cap 2.0 is the "about twice" rule; #622 left A8's cap uncommitted (`:180`). |
+| PV prep, J1, J5 | M 0.553, cap 1.0 (`:50`) | 0.0883+0.2392+0.2253 = 0.5528 (`pv-ladder/LEDGER.tsv:2,4,8`). |
+| 5B A+B | M 0.896, cap 2.5 (`:51`) | 0.577+0.319 (`fd/LEDGER.tsv:50,52`); #622 caps 1.0+1.5 (`:183`). |
+| RE-1 | M 0.534, cap 6.0 (`:52`) | 0.1189+0.2536+0.0569+0.1042 = 0.5336 (`re1/run2/ledger.tsv:2-5`). This correctly leaves out the 2D job 0.9067 and the timed-out figure job 0.1867 (`:3,6`). Cap 6.0 is #622 A13 (`:185`). |
+| Binding 1 | 2.3 expected, cap 6 (`:43`) | `EAVAIL139-BINDING-1.md:189-192`. |
+| Core total | ≈ 15.8 (`:58`) | 2.3+0.430+1.024+6.042+2.593+0.336+0.894+0.553+0.896+0.534+0.216 = 15.8, as the memo sums (`MEMO-1-EAVAIL139-INTO-V1.md:86-87`). |
+
+**MINOR.** Two memo walls drop jobs that are inside the node-h. PV is "318 + 861 s" (`MEMO-1-EAVAIL139-INTO-V1.md:77`) and omits J5’s 811 s (`pv-ladder/LEDGER.tsv:8`). RE-1 is "428 + 913 s" (`MEMO-1:79`) and omits the figure jobs at 205 s and 375 s (`re1/run2/ledger.tsv:4-5`), whose charges are inside the 0.534. The memo’s own spot-check lists those four RE-1 charges (`MEMO-1:175-176`).
+
+**MINOR.** The memo’s unfold ids `60046417-21` (`MEMO-1:76`) read as a contiguous range. The ledger’s unfold jobs are `60046417`, `60046419`, and `60046421` only (`phase1/LEDGER.tsv:34-36`). The node-h 0.894 matches those three jobs.
+
+**NOTE.** Binding 2’s parenthetical cap is 2.2 (`EAVAIL139-V1-DECLARATION.md:44`). #622 A4’s cap is 2.18 (`ASSESSMENT:176`), and the CFS stage is unmeasured (`MEMO-1:190-192`). EVW5D is printed as M 0.216 (`EAVAIL139-V1-DECLARATION.md:53`); the memo’s spot-check is 0.2156 node-h and 776 s for job `62000819` (`MEMO-1:177`). That receipt is not in this bundle. A4’s 0.430, A7’s 0.336, and Set A’s ≤ 2.593 match #622 (`ASSESSMENT:176-179`); their meter files are not in this bundle either. Option F’s ≈ 73.4 node-h matches the product map’s derived 73.438 for the producing chain (`codex-products-report.txt:83`). The ≈ 18 h chain (`EAVAIL139-V1-DECLARATION.md:70`) is the map’s derived 18:04:48 without F1 preparation, or a coarse rounding of 18:29:41 with it (`codex-products-report.txt:145-152`). Section 3 does not say that queue wait is outside the 18 h. The AR23 gate pended from 2026-11-10T07:51Z to 2026-11-11T23:40:34Z (`gate-2-ar23/README.md:57-71`).
+
+## 3. The φ rule
+
+The Option R statement can be read only one way. V_F is built by `fluctuation_block` from the 139.57 C_e with φ fixed at the 135 MeV LL5D values 1.09, 1.29, and 2.98, and the trigger state is LL5D’s as recorded (`EAVAIL139-V1-DECLARATION.md:66-67`, `values_fived16.tex:3936-3938`). The note is required to say the factors come from the 135 MeV pseudo-experiment study (`:68-69`). In the code, φ multiplies C_e only through the trigger dict (`b5d_build.py:223-232`).
+
+**MAJOR.** The swap condition is not fail-closed.
+
+- "Before the freeze" (`EAVAIL139-V1-DECLARATION.md:71`) has no instant. The freeze date is Joseph’s and is still being asked; this draft assumes about 12/11 (`:23`). A binder can treat 12/11 as the cutoff or treat the predicate as unset.
+- "Full checks" is "LL5D’s declared gates as run in November" (`:73`). There is no pass/fail list. Nine of the ten bulk jobs are FAILED in `sacct-bulk-utc.txt:1-9`. The rc-8 products were accepted by a separate director ruling (`bulk/README.md:49-75`), and the rc-129 lane was graded from the originals after a rerun (`:80-99`). A binder can count that FAILED pattern as "as run in November," or can refuse any non-zero exit.
+- The swap re-runs the V_F step and order 5 (`:71-72`) and does not withdraw the sentence that the factors come from the 135 MeV study (`:68-69`). A rebuilt φ can be printed under that attribution. `make_values_fived16.py:777-779` also refuses any printed triple other than 1.09, 1.29, 2.98, and section 3 does not say to edit that assert, so order 5 as written cannot absorb a new φ either.
+
+**NOTE.** Section 2 says each step reuses its existing launcher (`EAVAIL139-V1-DECLARATION.md:37-38`). The stock build recomputes the trigger from the LL5D toys and then calls `fluctuation_block` (`b5d_build.py:444-451`). Option R stays on the recorded factors only if that launcher’s LL5D input stays the November record.
+
+## 4. Controls, and C-SIZE
+
+The inclusion rule is explicit and matches the ruling. A breach is a STOP and a report, it is not a gate on 139.57, and that choice stays Joseph’s (`EAVAIL139-V1-DECLARATION.md:92`). A breach blocks v1 inclusion of the 139.57 numbers until the director has ruled on its cause (`:93-94`).
+
+**MAJOR.** The unfolded tolerance is not well-defined, and two branches can pass without a test.
+
+- Δ_first is never defined. The sign bullet points at "#622 §7.2’s first-order column" (`EAVAIL139-V1-DECLARATION.md:88-89`). The inequality then uses Δ_first (`:90`). That column is the percent "unfolded, first order" (`ASSESSMENT:478-490`). The next column, "unfolded / σ", is a different quantity. The declaration does not say which one, or whether the shift is a percent, a fraction, or already in units of σ.
+- The threshold writes σ (`:87`) and the bounds write σ_c (`:90-91`). Nothing says they are the same, or which matrix. #622’s σ is "σ (C_total + C_resp)" (`ASSESSMENT:478`). The v1 reported matrix is the inflated sum in `sec5_multidim.tex:46`. R12 is the boundary case: its printed unfolded/σ is +0.056 (`ASSESSMENT:489`). A larger reported σ moves it across `|Δ_first| > 0.05 σ`.
+- The 135 MeV reference for Δ_exact is the pinned commit `dbf6dcb2` (`EAVAIL139-V1-DECLARATION.md:31-32,88`). The algebra, (f_139 − f_135) over which denominator, is not stated.
+- Vacuous prior branch: the prior test is "1e-12 relative" on every cell (`:85-86`). #622 prints R01, R05, R09, R13, and R14 as not moving, to float precision (`ASSESSMENT:492`). A relative ratio has a zero denominator there. Skipping those five cells passes the prior clause with no comparison.
+- Vacuous unfolded branch: Δ_exact exists only once O5’s seed-matched CV exists (`EAVAIL139-V1-DECLARATION.md:88`). Nothing says a missing Δ_exact is a breach. The unfolded clauses can be left unevaluated while the prior clause, which the text says is the same arithmetic on the same events (`:86`), passes by construction.
+
+**MINOR.** C-NULL is "byte for byte" (`EAVAIL139-V1-DECLARATION.md:78-79`) and is also cited as v2 declaration §3 (`:78`). That section allows "byte for byte (or to its declared tolerance)" (`v2-20261130/eavail139/EAVAIL139-DECLARATION.md:74-75`).
+
+**MINOR.** C-EXACT’s non-zero branch is "the bound count × (E − 135) is declared" (`EAVAIL139-V1-DECLARATION.md:80-83`). The section header says a failure is a STOP (`:77`). The bullet does not call a non-zero count a failure, and it does not say which energy E is. A binder can stop, or declare a bound and continue. Continuing lets a dump that is not the 139.57 event loop into the measurement.
+
+## 5. Paths that put a mixed definition in the note
+
+**MAJOR.** The values generator has one pin table and no stay/move list. C-LINK says the pins at `make_values_fived16.py:30-192` "are rebound only to products whose receipts are committed" (`EAVAIL139-V1-DECLARATION.md:96-97`). The 135 MeV receipts are already committed, so this allows a measurement key to stay on 135, and it allows a section 5 study key (`f0b`, `prr`, `ll5d*`, `ens1`, `t3`, `refg1`, `ct3b`, `rpd`, `xk`, `gated`) to be pointed at a new 139.57 receipt. Order 5 regenerates the whole macro file (`:56`). One run then writes measurement numbers and labelled-study numbers into the same `values_fived16.tex`.
+
+**MAJOR.** The 3D and mode-decomposition measurements are literals, and section 6 does not list them. `sec4_higherdim.tex:17-18` prints 2.18×10⁻³⁸, 6.7×10⁻⁴¹, 41%, 21%, 3.07×10⁻³⁸, 0.141%, and 3.7%. Lines 21 and 27 print 8% to 36%, 52%, and the 0.10–0.20 GeV gap. Section 6’s edit list is Eq. (1), the sentence at `sec2_method.tex:60`, `eav-cellmax`, two comments, `appD_reproducibility.tex:133`, `primer_body.tex:164-167`, and two record files (`EAVAIL139-V1-DECLARATION.md:126-140`). Order 5’s "values macros" and "figures" (`:56`) do not rewrite these sentences. RE-1 can be rebuilt while the 135 MeV prose stays beside the new figure.
+
+**MAJOR.** The quadrant agreement verdict can mix a new sum with the old scan. `sec5_multidim.tex:57-59` prints the `cr-*-dpct` differences and then "All four differences meet the agreement rule … and the scan over cross-covariances." The differences are Stage G, which is in the core (`EAVAIL139-V1-DECLARATION.md:55`). The scan is GENCMP X, add-in 4 (`:117`). Nothing blocks that verdict sentence until the scan is rebuilt, and nothing requires the qualifier to name both definitions while the add-in is still labelled.
+
+**NOTE.** The product map lists a data-CV job `58911473` on a shared 3.385 node-h allocation, with the standalone charge unmeasured (`codex-products-report.txt:26`). The memo prices "Set A and the (e) CV" as job `58904837` only, ≤ 2.593 (`MEMO-1:74`), which is #622 A6 (`ASSESSMENT:178`). Neither id is in the ledgers in this bundle.
+
+## Verdict
+
+NOT READY, 9 MAJOR.
