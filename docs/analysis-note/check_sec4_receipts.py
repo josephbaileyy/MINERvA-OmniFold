@@ -762,7 +762,7 @@ def c2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 def t2a_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     """The printed macros equal the record's e-bar' C+ e-bar / ndf at one decimal, every control passed, and the
     mean-error term alone is far above 1 per ndf at both tunes (AR23 first, G18 second, as in the paragraph)."""
-    t, d = text("sec5_multidim.tex", sources), t2a_g2r()
+    t, d = text("sec3_twod.tex", sources), t2a_g2r()
     v = dict(re.findall(r"\\@namedef\{fv@(t2a-bias-ndf-(?:ar23|g18))\}\{([0-9.]+)\}", sources["values_fived16.tex"]))
     def fact(x, k):
         sp = x["split"]
@@ -3226,10 +3226,10 @@ def self_test() -> int:
     plant4("a G18 control failed", lambda d: next(iter(d["g18"]["controls"].values())).__setitem__("pass", False))
     for old_s, new_s in (("at the first tune and \\fvval{t2a-bias-ndf-g18} at the second", "at the second tune and \\fvval{t2a-bias-ndf-g18} at the first"),
                          ("does not describe the estimator's bias", "describes the estimator's bias")):
-        t5 = base["sec5_multidim.tex"]
+        t5 = base["sec3_twod.tex"]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   T2A mutation {old_s!r}"); ok = False; continue
-        trial = dict(base); trial["sec5_multidim.tex"] = t5.replace(old_s, new_s)
+        trial = dict(base); trial["sec3_twod.tex"] = t5.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  T2A: {old_s} -> {new_s}"); ok = False
         else:
