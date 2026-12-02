@@ -330,6 +330,13 @@ PREPARE_SHA = "d72facde6b73e854620bce58780928307fcb1fa9b3e921e94f03cbe6ec9ac1dc"
 PREPARE_TOKENS = tuple(f"runEventLoopOmniFold_{pl}_universes_full.root"
                        for pl in ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P"))
 PREPARE_PINS = frozenset((PREPARE_PATH, PREPARE_SHA, t) for t in PREPARE_TOKENS)
+# The director's two later rulings, recorded beside EXEMPT_BARE in verify_receipt_artifacts.py: EVW2D's run.json names its
+# deliberately untracked 1.18 GB product (2026-11-26, cc7c35d4); CENTER2D's run/center2d.json names a fetched input kept
+# off the repository by the retention rule (2026-11-28, be7aef6e). Each product's digest is pinned in a committed SHA256SUMS.
+EVW2D_PIN = ('docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/run-20261126/post/out/run.json',
+             '445482fe642a36b1330214bd019deb6938047d932009cc2c3110aa5b192f4ade', 'weights.npz')
+CENTER2D_PIN = ('docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json',
+                'b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344', 'cov2d_Q_205.npz')
 
 
 def _read(path):
@@ -348,19 +355,20 @@ def _findings_without(pins):
 
 
 class PinnedExemptionInventory(unittest.TestCase):
-    """EXEMPT_BARE holds exactly the director's two rulings of 2026-11-13: #1139's one envtest pin and the
-    prepare receipt's 12. Any other triple, or a missing one, fails here."""
+    """EXEMPT_BARE holds exactly the director's four rulings: 2026-11-13's two (#1139's one envtest pin and the
+    prepare receipt's 12), 2026-11-26's EVW2D product and 2026-11-28's CENTER2D input. Any other triple, or a
+    missing one, fails here."""
 
-    def test_exactly_thirteen_pins(self):
-        self.assertEqual(13, len(V.EXEMPT_BARE))
+    def test_exactly_fifteen_pins(self):
+        self.assertEqual(15, len(V.EXEMPT_BARE))
 
-    def test_the_pins_are_exactly_the_two_rulings(self):
-        self.assertEqual({ENVTEST_PIN} | PREPARE_PINS, set(V.EXEMPT_BARE))
+    def test_the_pins_are_exactly_the_four_rulings(self):
+        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN} | PREPARE_PINS, set(V.EXEMPT_BARE))
 
-    def test_the_real_corpus_counts_thirteen_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_fifteen_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(13, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(15, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):
@@ -412,6 +420,21 @@ class PinnedExemption(unittest.TestCase):
         self.assertEqual(1, len([x for x in hits if x["receipt"] == self.PATH]), hits)
         self.assertEqual(1, len(hits), hits)
 
+
+class PinnedLaterExemptions(unittest.TestCase):
+    """The 2026-11-26 (EVW2D) and 2026-11-28 (CENTER2D) pins each exempt exactly one token in one receipt: without
+    either one, the scan reports exactly one finding, in that receipt."""
+
+    def test_negative_control_without_each_pin_its_receipt_is_MISSING(self):
+        for pin in (EVW2D_PIN, CENTER2D_PIN):
+            hits = _findings_without({pin})
+            self.assertEqual(1, len(hits), (pin[2], hits))
+            self.assertEqual(pin[0], hits[0]["receipt"], hits)
+
+    def test_each_pin_is_bound_to_its_receipt_bytes(self):
+        for pin in (EVW2D_PIN, CENTER2D_PIN):
+            self.assertTrue(V.is_exempt(pin[0], pin[2], _read(pin[0])))
+            self.assertFalse(V.is_exempt(pin[0], pin[2], _read(pin[0]) + " "))
 
 class PinnedPrepareExemption(unittest.TestCase):
     """The director's ruling on the G2R prepare receipt (2026-11-13): 12 P5 per-playlist input file names,
