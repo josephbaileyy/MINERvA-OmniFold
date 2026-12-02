@@ -1,336 +1,432 @@
-# FDBIAS Amendment A (DRAFT 2, 2026-12-02; for confirming reads and then the director's binding; a plan, before any run)
+# FDBIAS Amendment A (DRAFT 3, 2026-12-02; for the director's binding; a plan, before any run)
 
 **By** limitation-resolver, at the director's GO of 2026-12-02 ("local draft only"). It amends FDBIAS-DECLARATION rev 1
-(`1c59e3ca…`) in three places: §2 (step 1), §4.2's bias definition, and §5's adoption inputs. It follows the bound
-check (d′), which returned **PERSISTS** (`o4/`, record 6ebf8cfec), and D1, which returned **A** (`d1/`, record
-aeaa6bc32). It changes no threshold of §1, §4.2 or §5. Every number below is computed from committed records. Every
-script it names is bound by sha before it runs.
+(`1c59e3ca…`) in three places: §2 (step 1), §4.2's bias definition and grading units, and §5's adoption inputs.
+- It follows the bound check (d′), which returned **PERSISTS** (`o4/`, record 6ebf8cfec).
+- It follows D1, which returned **A** (`d1/`, record aeaa6bc32).
+- It changes no threshold of §1, §4.2 or §5.
+- Numbers quoted from records are computed from committed records. The tolerances in §7 are **prospective choices made
+  here**, each stated with its reason.
+- Every script named here is bound by sha before it runs.
 
-**Draft 2 answers draft 1's two reads** (`reads/amendA-1/`): Grok 4.7 high and codex-school gpt-6.2-sol high. Both
-returned READY AFTER FIXES. §12 maps each of their findings to the section that answers it.
+**Reads.** Draft 1 had two reads (`reads/amendA-1/`) and draft 2 two confirming reads (`reads/amendA-2/`): Grok 4.7 high
+and codex-school gpt-6.2-sol high. All four returned READY AFTER FIXES. §12 maps every finding to its answer.
 
 ## 1. Why step 1 changes, and what D1 does and does not license
 
 - **(d′) PERSISTS.** At both held-out tunes and both readings, LL5D's nuisance-drawn mean error and F1's mean bias
   disagree far beyond their noise.
-  - The (d′) statistic used F1's truth integrals and the **sum** of the two lanes' mean covariances, with F1's full
+  - The statistic used F1's truth integrals and the **sum** of the two lanes' mean covariances, including F1's full
     contribution.
   - χ² was 396–610, against a null 99th percentile of 37–40.
   - p_boot was at its floor, 1/20,001, at all four evaluations.
 - **D1 selects A.** In D1's exact three-term split, carried by LL5D's truth X_T, the draws term is the largest at all
-  four evaluations: χ²(T_draw) is 443–737, against χ²(T_cons) 18–86.
-  - The three terms are correlated, so this compares magnitudes; it is not a test.
+  four evaluations: χ²(T_draw) 443–737 against χ²(T_cons) 18–86.
+  - The terms are correlated, so this is a comparison of magnitudes, not a test.
   - T_draw includes LL5D's own Poisson component.
   - D1 also records a separate effect of F1's Poisson mean at G18.
-- **What the draws move** (D1's `rel` field): LL5D's mean error moves away from its own noise-free point by:
-  - R13: 1.9–2.0 percentage points;
-  - R15 at G18: 1.2;
-  - R11: 0.9–1.0;
-  - R08: 0.5 (AR23) and 0.9 (G18).
-- **What this licenses:** changing the draw law of the build residuals, so the term is built on the same kind of
-  random variable that V3 grades (LL5D's nuisance-drawn error, §4.2). It does not show that the build term
-  generalizes. That is still V3's test.
+  - D1 read the held-out F1 table's closure rows at both tunes and the Poisson rows (mean r_F1), and pinned the whole
+    F1 table. O-4 read only the held-out rows.
+- **What the draws move** (D1's `rel` field), as the shift of LL5D's mean error from its own noise-free point:
+
+  | cell | shift (percentage points) |
+  |---|---|
+  | R13 | 1.9–2.0 |
+  | R15 (G18) | 1.2 |
+  | R11 | 0.9–1.0 |
+  | R08 | 0.5 (AR23), 0.9 (G18) |
+
+- **What this licenses:** changing the draw law of the build residuals, so the term is built on the kind of random
+  variable that V3 grades (LL5D's nuisance-drawn error, §4.2). It does not show that the build term generalizes. That
+  is still V3's test.
 - **V2 stays as declared.**
-  - Its F1 arm grades F1's Poisson-only biases, a different construction. It remains a labelled, non-gating diagnostic.
+  - Its F1 arm grades F1's Poisson-only biases, a different construction. It is a labelled, non-gating diagnostic.
   - Its LL5D arm's scatter reading stays circular (REGRADE-VF §5).
   - Its bias reading is descriptive, because those two tunes informed this amendment.
-- **What is replaced is not one construction.** F0b's legacy residuals (FD-F0-DECLARATION §4 and its control 2) are:
+- **What is replaced is not one construction.** F0b's legacy residuals are (FD-F0-DECLARATION §4, control 2):
   - rows 1–2: Poisson pseudo-seed unfolds;
   - row 3: one deterministic closure (b = r, N = 0);
-  - row 4: expectation-mode generator samples (B = 16, no nuisance draw).
+  - row 4: expectation-mode generator samples (B = 16, seeds 970000–970015, no nuisance draw).
 
-## 2. The build residual (binds the estimand)
+## 2. The build residual and its map to V3's units (binds)
 
-**The build set and families are unchanged** (§2.1, O-6). There are 11 members:
+**The build set and families are unchanged** (§2.1, O-6). The 11 members:
 - GENIE: nominal, A7_mnvtune, W2, A7_genie_mec, A7_genie_cv;
 - NuWro: W1, W3, A7_nuwro, closure_nuwro;
 - GiBUU: stage0c_gibuu, A7_gibuu.
 
-**The toys.** At each build truth k, LL5D's nature-drawn toys run with LL5D's composition:
-- each toy is drawn by `fd_1b_toys.draw_for_seed`;
-- each nature has its own clipped truth T_t (LL5D §3.4);
-- there is one S1 unfold per toy and reading (LL5D §3.5);
-- the error is taken after LL5D's lateral surrogate and normalization draw (LL5D §3.5). The lateral surrogate needs
-  truth k's central unfold x̂_T, which is one unfold per truth.
+**The toys** follow LL5D's composition at each build truth k:
+- each toy is drawn by `fd_1b_toys.draw_for_seed`, with one S1 unfold per toy and reading (LL5D §3.2–§3.5);
+- each nature and reading has its own clipped truth **T_{t,g}**. The readings differ in composition: minus2 drops
+  GEANT_Neutron and GEANT_Proton, and detector contributions enter `wt`, so T_{t,g} is indexed by reading (LL5D §3.2,
+  §3.4);
+- the error is taken after LL5D's lateral surrogate and normalization draw (LL5D §3.5);
+- the lateral surrogate uses truth k's central unfold x̂_T;
+- there are N natures per truth, each unfolded in both readings, with seeds shared across the readings (LL5D §3.6).
 
-There are N natures per truth, each unfolded in both readings, with seeds shared across the readings as in LL5D §3.6.
-
-**Omitted by design:** LL5D's 227 rebuilt blocks, its receipt and its large-sample gate. The build truths are
-not graded against their own C_T, so "exactly as LL5D" does not apply to these parts. LL5D's clipcheck is kept (§7 A3).
+Of LL5D's 227 per-truth unfolds (LL5D §4), the central unfold and the seed-45 check are kept. The other 225, the
+rebuilt blocks, are omitted, as are LL5D's receipt and large-sample gate: the build truths are not graded against their
+own C_T. LL5D's clipcheck and the receipt's composite-weight STOP are kept as gates (§7 A3).
 
 **The estimand** (one definition, D1's):
-- e_{t,g} = U x̂_{t,g} − U T_t, the stored LL5D error, for toy t and reading g;
-- **r_{t,g} = e_{t,g} / X_{T,k}**, with X_{T,k} = U T_k the truth's noise-free central integrals, a fixed denominator;
+- e_{t,g} = U x̂_{t,g} − U T_{t,g}, the stored LL5D error;
+- **r_{t,g} = e_{t,g} / X_{T,k}**, with X_{T,k} = U T_k the noise-free central integrals of truth k. The divisor is
+  fixed, the same in both readings, and must be finite and positive in all 16 cells (A0);
 - **b_{k,g} = mean_t r_{t,g}**;
-- **N_{k,g} = cov_t(r_{t,g}) / N**, the sample covariance at **ddof = 1**, so that E[b bᵀ − N] = μμᵀ.
-
-The fixed denominator avoids the per-toy ratio's tail at small truths (Grok M6). It is exactly D1's b_L = mean(E)/X_T.
+- **N_{k,g} = cov_t(r_{t,g}) / N**, sample covariance at **ddof = 1**, so that E[b bᵀ − N] = μμᵀ.
 
 **One adoption candidate.**
-- C_bias is built from the reading **all**, the published form.
-- C_new(g) = C_rep(g) − V_prior + C_bias. Both readings grade it at V3 (§4.2, unchanged).
-- The minus2-built term, S-M2, is a printed sensitivity on §5's prohibition list. No reading gets its own fitted
-  candidate.
+- C_bias is built from the reading **all**, in the build's relative units, which are relative to each truth's own X_T.
+- The minus2-built term is S-M2, a printed sensitivity on §5's prohibition list.
 
-**closure_nuwro** is now LL5D's estimator at the closure ratio, with N_k > 0 and equal member weight. F0's original
-signal-only closure (row 3, `pvl-unfold/1`) stays as a **deterministic control** (C-CLOSE, §7). Its residual vector
-never substitutes for the toy member.
+**The map to V3's units (binds the §4.2 gate).**
+- §4.2's statistics are computed in LL5D's absolute units, on the capture's E, C_T and C_model_abs.
+- At a V3 truth T and reading g:
+  - **C_bias(T) = diag(X_T) · C_bias · diag(X_T)**, with X_T = U T, that truth's noise-free central integrals. This is
+    the exact inverse of the build's divisor (r = e/X_T, so cov(e) = diag(X_T) cov(r) diag(X_T)).
+  - **C_new(T, g) = C_rep(T, g) − C_model_abs(T) + C_bias(T)**. Here C_model_abs(T) = diag(x̂_T) C_model diag(x̂_T) is
+    V_prior in LL5D's own scaling (LL5D §4), removed as LL5D builds it.
+  - The gating bias is **b̂ = mean(E)** (absolute; ERRATA-2), and G1, z_c and V3-CAL use C_new(T, g).
+- Both readings grade this one C_bias(T). The all gate matches its build; the minus2 gate is a deliberately stricter
+  test, and a composition mismatch can only make minus2 fail. Adoption needs both to pass, as rev 1 §5 says.
+
+**closure_nuwro** is LL5D's estimator at the closure ratio, with N_k > 0 and equal member weight. F0's signal-only
+closure row stays a control, C-CLOSE. C-CLOSE runs only after the primary freeze (§7 A4). Its residual never substitutes
+for the toy member.
 
 **Everything after the residual is rev 1's:**
 - M_f^raw = (1/n_f) Σ_k (b_k b_kᵀ − N_k);
 - the per-family PSD clip and the clipped-fraction gate (0.20);
 - C_bias = Σ_f M_f;
-- the replacement C_rep − V_prior + C_bias;
-- the printed member shares and overlaps.
+- the printed shares and overlaps.
 
-**The degenerate cases are bound now:**
-- If tr(C_bias) = 0, there is no term: step 1 stops and nothing is adopted.
-- If a member-share denominator tr M_f^raw is ≤ 0, the share prints "undefined", and that family's shares are not used
-  to judge dominance.
+**Degenerate cases, bound now:**
+- tr(C_bias) = 0 means there is no term: step 1 stops and nothing is adopted;
+- if a member-share denominator tr M_f^raw ≤ 1e-12 · tr(C_rep(all)), the share prints "undefined" and is not used to
+  judge dominance.
 
 ## 3. What replacement does and does not guarantee (replaces §2.2's "already contains the prior shift")
 
-- **On one fixed pseudo-dataset** unfolded with Tune v1's prior, 1 + b = (1 + ρ)/(1 + σ) is exact (§2.2).
-- **Under nuisance draws the identity holds per toy, not on average.**
-  - The averaged residual equals (1 + ρ̄)/(1 + σ̄) − 1 only to first order.
-  - The outer product of the mean differs from the mean of the per-draw outer products. So b_k b_kᵀ carries the mean
-    prior shift squared and its cross terms, which can cancel.
-  - It does not carry the variance of draw-dependent prior shifts, and it does not equal the data-derived s_j s_jᵀ.
+- **The exact per-toy identity, with the fixed divisor** (ρ taken against the toy's own truth):
+  r_{t,g} = (U T_{t,g} / X_{T,k}) · [(1 + ρ_{t,g}) / (1 + σ_{t,g}) − 1], cell by cell. Here:
+  - σ_{t,g} = X̂(d_{t,g}; π_k) / X̂(d_{t,g}; π_0) − 1;
+  - ρ_{t,g} = X̂(d_{t,g}; π_k) / U T_{t,g} − 1.
+- **Averaged, it holds only to first order.** The outer product of the mean also differs from the mean of the per-draw
+  outer products. So b_k b_kᵀ carries the mean prior shift squared and its cross terms, which can cancel. It does not
+  carry the variance of draw-dependent prior shifts, and it is not the data-derived s_j s_jᵀ.
 - **The accounting statement this amendment makes, and no more:** removing V_prior avoids adding the old prior term
-  alongside an end-to-end mean-error moment that already includes the mean prior shift. It does **not** guarantee that
+  beside an end-to-end mean-error moment that already includes the mean prior shift. It does **not** guarantee that
   C_new covers span(s_j).
-- **New printed diagnostic, S-SPAN (non-gating):** for each j, the variance of C_new and of C_rep along s_j in the
-  C_rep⁻¹ metric, and their ratio.
-  - It is printed beside rev 1's cos θ_j and overlap fractions.
-  - A ratio below 0.80 is flagged in the record.
-  - V3 remains the test.
-- **C-SIGN** (rev 1 §6) is restated as the per-toy identity, on 10 toys at one truth, to 1e-12.
+- **R-add** (rev 1 §2.3) is re-described the same way: it counts the mean prior shift twice to first order.
+- **S-SPAN (printed, non-gating):** for each j, the variance of C_new and of C_rep along s_j in the C_rep⁻¹ metric, and
+  their ratio. A ratio below 0.80 is flagged.
+- **C-SIGN, restated:** at one non-GENIE build truth, 10 toys in both readings are also unfolded with that generator's
+  prior π_k. That costs 20 extra unfolds, 0.63 node-h. The truth is the first of W1, A7_nuwro and stage0c_gibuu that
+  A0 passes. The check is that the identity above holds per toy and cell to 1e-12. These extra unfolds are on seeds
+  4,816,000–4,816,009 (§9) and feed no estimate.
 
-## 4. The common mode (new printed split, S-COMMON)
+## 4. The common mode (printed split, S-COMMON)
 
-If the draws add a common shift o to all 11 build residuals, each family's M_f carries o oᵀ, and C_bias carries about
-three copies. D1 saw the same cells move at both GENIE tunes.
+D1 saw the same cells move at both GENIE tunes. If the draws add a shift o common to all 11 build residuals, each
+family's M_f carries o oᵀ, and the primary's sum carries about three copies, by design (rev 1's sum convention).
+S-COMMON shows how much that matters.
 
-**S-COMMON is pre-registered:**
-- ô is the equal-family-weight mean of the 11 b_k.
-- C_bias^common = Σ_f M_f(b_k − ô) + PSD(ô ôᵀ − N_ô), so o is counted once.
-- It is printed beside the primary, with tr and the 16 per-cell widths of both.
-- It is on §5's prohibition list, so it never substitutes for the primary after V3.
-
-The primary keeps rev 1's sum convention.
+**S-COMMON:**
+- **Weights:** w_k = 1/(3 n_f) for member k of family f, so each family carries weight 1/3.
+  - ô = Σ_k w_k b_k;
+  - N_ô = Σ_k w_k² N_k.
+- **Centred members:** c_k = b_k − ô, with N_{c_k} = N_k + N_ô − 2 w_k N_k.
+- **The split term:** M_f^c = PSD((1/n_f) Σ_{k∈f} (c_k c_kᵀ − N_{c_k})) and C_bias^common = Σ_f M_f^c + PSD(ô ôᵀ − N_ô).
+- **What it measures:** sensitivity to centring. ô also holds generator and construction effects common to the
+  families, not only a draw shift.
+- **How it is reported:** printed beside the primary with tr and the 16 widths of both. It is on §5's prohibition list.
 
 ## 5. §5's inputs and the prohibition list (rebinds)
 
 - **§5's condition** "N_k is the full ensemble covariance (§2.4)" now reads **"N_k is this amendment's §2 N_{k,all}"**.
-  §2.4's F0b-table covariance is no longer a legal primary input.
 - **The prohibition list gains S-POIS, S-M2 and S-COMMON**, beside R-add, S-mean, S-6, S-Q, S-P, S-N and S-CLIP. No
   sensitivity substitutes for the primary, and none is adopted after V3 is seen.
 - **S-POIS** is the **legacy comparator**: rev 1's residuals from the committed F0b table, each row with its own legacy
   estimator.
-  - Estimators: rows 1–2, mean and cov/B; row 3, b = r and N = 0; row 4, mean and cov/16, of rank at most 15.
-  - It is not a bracket, and it mixes three constructions.
-  - It is computed **only after** the primary C_bias is frozen and committed. A4's code opens the F0b build rows
-    through a separate, later entry point (C-ALLOW, §7).
-  - If A3 runs on 139.57 inputs, S-POIS (135 MeV) is labelled cross-version.
-- **S-N is restated:** N_k = D_k^{1/2} ρ_e D_k^{1/2}, with D_k the toy diagonals and ρ_e the correlation of C_e
-  (`with-vf/block/vf_block.npz`). It stays on the list.
-- **S-6, S-Q and S-P** need truths A3 does not run: q3 and the six P-truths.
-  - They are bound as **legacy diagnostics on the F0b table**, with their scope stated.
-  - They are computed together with S-POIS, after the primary is frozen.
-  - Running them on the nuisance scale would need 7 more truths, priced in §8 only as an option.
+  - rows 1–2: mean and cov/B at ddof 1;
+  - row 3: b = r, N = 0;
+  - row 4: mean and cov/16 at ddof 1, rank at most 15.
+
+  It is not a bracket, and it mixes three constructions. It is computed only after the primary C_bias is frozen and
+  committed, through C-ALLOW's second entry point (§7). Against 139.57 toys it is labelled cross-version.
+- **S-N:** N_k = D_k^{1/2} ρ_e D_k^{1/2}, with **D_k = diag(N_{k,all})** (the mean's variance, matching rev 1's
+  noise_sigma² role). **ρ_e is the correlation matrix of C_e^infl** in `with-vf/block/vf_block.npz`, as rev 1 §1 pins it.
+- **S-6, S-Q and S-P** need q3 and the six P-truths, which A3 does not run. They are bound as **legacy diagnostics on
+  the F0b table**, computed with S-POIS after the freeze. Running them on the nuisance scale is priced in §8 as an option.
 
 ## 6. ERRATA, folded in
 
 - **ERRATA-1:** §1(b) reads "b̄ = mean(E)".
-- **ERRATA-2 (new):** §4.2's gating bias, "b̂ = mean(E) − X_T", reads **"b̂ = mean(E)"**. The capture's E already holds
-  error vectors, as ERRATA-1 explains. V3's bias statistic uses mean(E), in relative form where §4.2 is relative.
+- **ERRATA-2 (new):** §4.2's gating bias "b̂ = mean(E) − X_T" reads **"b̂ = mean(E)"**, in LL5D's absolute units. §2's
+  map supplies C_bias(T) in the same units. The capture's E already holds error vectors (ERRATA-1's reason).
 - **O-4's change of source:** the extraction connect is dropped. The committed tables (`7384c651…`, `997c7dae…`) feed
   only S-POIS and the legacy diagnostics.
-- **Record precision:**
-  - O-4 read only F1's held-out rows.
-  - D1 read F1's closure rows at both tunes and pinned the whole F1 table.
-  - No build-truth row of either table has been read by this lane. C-ALLOW (§7) makes that hold in A4's code.
+- **Build rows:** no build-truth row of either table has been read by this lane. C-ALLOW makes that hold in A4's code.
 
 ## 7. Steps and controls (each by sha to the director first; NERSC steps under a cov2d ack)
 
-**A0, the truth adapter, decides feasibility and reads truth arrays only.** The committed tables hold only relative
-residuals, with no absolute integrals (FD-F0 ruling 6), so A0 cannot be purely local. It has two parts.
+**What may run before the director's written release (§10):** only A0-L, A0-N (truth arrays only), A1's code and its
+C-REPLAY on LL5D's held-out G18/AR23 captures, which this lane has already read. A2 reads build-truth toys, so it comes
+after the release, as do the pilot, A3 and A4.
 
-**A0-L (local):** a schema check of each pinned ratio artifact against `fd_1b_toys.truth_ratio`'s loader:
-- the W1–W3 ratio pins;
-- nominal: r = 1, a defined file;
+**A0, the truth adapter (decides feasibility).** The committed tables hold relative residuals only (FD-F0 ruling 6).
+
+*A0-L (local).* A schema check of each pinned ratio artifact against `fd_1b_toys.truth_ratio`'s loader:
+- W1–W3;
+- nominal (r = 1, a defined file);
 - Stage 0c (`c001dce8`);
 - the closure (`38e47eb6`, `13bb1eae`);
-- the five A7 hypothesis files under `ratios/null{sJ,sF}/`.
+- the five A7 hypothesis files under `state/s5p/ratios/null{sJ,sF}/`.
 
-For each truth it reports accepted or rejected, with the reason. No residual is opened.
+It reports accepted or rejected, with the reason, and opens no residual.
 
-**A0-N (NERSC, read-only, truth arrays only):** a key allow-list reads only `xtrue_flat` and the truth-side arrays of
-each truth's F0 product. It never reads `xsec_flat` or any `r_*`; a harness case covers each. For each truth it checks:
-- a pinned truth/adapter manifest, with bank and coordinates matching LL5D's;
-- finite, strictly positive ratios on every required reco-passing signal row;
-- support and normalization;
-- agreement of the adapted truth with F0's truth at **fine-bin resolution** (all 65,856 bins of `xtrue_flat`) and on
-  the 16 cells. The relative tolerance is 1e-9 per bin where both values are above 1e-12 of the maximum; elsewhere the
-  zeros must match exactly.
-- the no-draw path (every Poisson at its mean) reproduces the central truth;
-- one paired nature draw passes through the denominator, flux, clipping and lateral-surrogate paths and ends with
-  finite, positive reporting truths.
+*A0-N (NERSC, read-only, truth arrays only).* A key allow-list reads only `xtrue_flat` and the truth-side arrays. It
+never reads `xsec_flat` or any `r_*`, and the harness has a case for each.
+- **The reference per truth:**
+  - Rows 1–3 have one product each, and that product is the reference.
+  - Row 4 has 16 split products (seeds 970000–970015). A0-N first requires all 16 `xtrue_flat` to agree under the
+    comparison rule below. If they agree, product 970000 is the reference. **If they do not, that truth FAILS.** A0-N
+    makes no choice among them.
+- **The comparison rule**, per bin i of the 65,856:
+  - |a_i − ref_i| ≤ 1e-9 · |ref_i| + 1e-15 · max_i |ref_i|, with the maximum over the reference's own `xtrue_flat`;
+  - this applies to every bin, small and zero bins included;
+  - **support:** every bin with ref_i > 1e-15 · max is strictly positive in a;
+  - **normalization:** |Σa − Σref| ≤ 1e-9 · Σref;
+  - the same rule applies to the 16 integrals, and X_{T,k} must be finite and positive in all 16 cells.
+- **Why these tolerances (prospective):** 1e-9 relative is far below the smallest physics shift in play (D1's 0.5
+  percentage points, 5e-3) and above the reduction noise of double precision summed over 65,856 bins. The 1e-15 floor
+  makes zero and near-zero bins comparable.
+- **Ratio coverage:** finite, strictly positive ratios on every required reco-passing **and** truth-passing row.
+- **No-draw path:** with every Poisson at its mean, the path reproduces the central truth under the comparison rule.
+- **One paired draw** (seed 4,814,000) runs through the denominator, flux weight, clip mask and lateral surrogate. Each
+  is checked against an independent recomputation with LL5D's own functions on the same seed, to 1e-12 relative, and
+  the run ends with finite, positive reporting truths.
+- **139.57 references:**
+  - the production A0-N run compares against the same-convention 139.57 products pinned in A3's package;
+  - where no same-convention 139.57 product exists, a bound mapping from the legacy F0 product is required;
+  - otherwise that truth fails.
 
-If F0's 16 split products give different central truths, the product named in F0's control 2 is authoritative.
-
-**The failure rule** is bound now and applied before any build residual exists:
-- A failing truth is reported, never approximated.
-- **If any family loses every member, the amendment stops**, because that V_prior row would have nothing to replace it.
-- If a family loses some members:
-  - the survivors take equal shares (rev 1's within-family rule) and the loss is recorded;
+*The failure rule* (bound now, applied before any build residual exists):
+- a failing truth is reported, never approximated;
+- **if a family loses every member, the amendment stops**;
+- if a family loses some members:
+  - the survivors take equal shares;
+  - the loss is recorded;
   - **the director rules before A3** on whether the reduced family still stands for its V_prior row;
-  - surviving reweights do not automatically stand in for a generator-prior row.
-- A per-truth adapter is a separately priced package.
+  - surviving reweights do not stand in for a generator-prior row automatically;
+- a per-truth adapter is a separately priced package;
+- the inventory and price (§8) scale to the truths retained.
 
-**A1, the toy driver (local code).** It reuses LL5D's toy path, importing `fd_1b_toys` and `ll5d_b` unchanged, and adds
-a truth list, the seed ledger (§9) and an output capture. Its controls:
-- **C-REPLAY:** at THREADS = 1 (LL5D §9's pin), the driver reproduces LL5D's committed G18 and AR23 captures bit for bit
-  for the first 20 toys: toy truth, error, reading and seed.
-- C-NODRAW: no-draw equality.
-- Paired band removal between the readings.
-- The denominator identities.
-- Finite, positive reporting truths.
-- Clipping order.
-- LL5D's U·T ≤ 0 STOP, per toy and reading.
-- Exact inventory.
-- Covariance rank.
-- **C-CLOSE:** F0's deterministic closure reproduces its committed residual.
-- **C-ALLOW:** the primary path cannot open F0b's build rows.
-- C-BLIND on this amendment's bound sha.
+**A1, the toy driver (local code).** LL5D's toy path, with `fd_1b_toys` and `ll5d_b` imported unchanged. It adds a
+truth list, the seed ledger (§9) and a capture.
 
-The harness gives every case an expected value, and each mutant must be killed by its own target case.
+Its controls:
+- **C-REPLAY:** at THREADS = 1 (LL5D §9), it reproduces LL5D's committed G18 and AR23 captures bit for bit for the first
+  20 toys (toy truth, error, reading and seed);
+- C-NODRAW;
+- paired band removal between readings;
+- denominator identities;
+- finite, positive reporting truths;
+- clipping order;
+- LL5D's U·T ≤ 0 STOP per toy and reading;
+- exact inventory;
+- covariance rank;
+- **C-ALLOW:** the primary path cannot open F0b's build rows; the second entry point opens only after the freeze commit
+  exists;
+- C-BLIND on this amendment's bound sha;
+- C-SIGN (§3).
 
-**A2, the GPU repro test (m3246_g).**
-- **The pass rule, bound now as numbers:**
-  - (i) per unfold, on all 16 reported integrals in both readings:
-    |x_GPU − x_CPU| ≤ 1e-6 · |x_CPU| + 1e-12 · max_c|x_CPU|;
-  - (ii) the clip masks and finite-value masks agree exactly;
-  - (iii) per truth and reading, the impact on the mean: |b_GPU − b_CPU|_c ≤ 1e-3 · √(N_k)_cc in every cell.
-- **The cases:** 20 paired toys at each of three truths, one per available truth form (nominal, Stage 0c and one A7
-  truth, as A0 allows), on the production environment and the 139.57 inputs.
-- **All cases must pass.**
-- Seed-42/45 agreement tests estimator-seed sensitivity on CPU, not CPU against GPU, so it is not used here.
-- If A2 fails, A3 runs on CPU only if the CPU balance covers §8's price. Otherwise the term stays pending.
+Its harness gives every case an expected value, and every mutant must be killed by its own target case.
 
-**A3, the toys (NERSC):**
-- 11 truths × N natures, both readings;
-- per truth, also the central unfold, one estimator-seed check and 2 clipmeans (LL5D's clipcheck), with the clip offsets
-  reported, not gated;
-- run in whole blocks of 20 natures, on the seeds of §9;
-- output committed before any number is read;
-- retries rerun the same seeds under a frozen rule.
+**A2, the GPU repro test (m3246_g), after the release.**
+- **The CPU reference** is the production environment at THREADS = 1.
+- **The cases:**
+  - one truth per available truth form among the A0 passes (row 1, row 2, row 4), choosing within a form the truth with
+    the smallest minimum reporting-cell X_T;
+  - if a form is absent, the next-smallest truth from any form;
+  - 20 paired natures each, seeds 4,813,000 onward;
+  - so 60 paired natures, which is 120 unfolds per backend and 240 in all, on the 139.57 inputs.
+- **The pass rule (prospective numbers), every case:**
+  - (i) per unfold, on the 16 integrals in both readings and on each truth's central unfold:
+    |x_GPU − x_CPU| ≤ 1e-6 · |x_CPU| + 1e-12 · max_c |x_CPU|;
+  - (ii) the clip and finite-value masks are equal;
+  - (iii) the mean: |b_GPU − b_CPU|_c ≤ 1e-3 · √(S_CPU/20)_cc, with S_CPU the CPU arm's own 20-toy sample covariance;
+  - (iv) the covariance: ‖S_GPU − S_CPU‖_F ≤ 1e-3 · ‖S_CPU‖_F;
+  - (v) the moment: |tr(B_GPU − B_CPU)| ≤ 1e-3 · |tr B_CPU|, with B = b bᵀ − S/20 for the 20 toys.
+- **Why these numbers:** 1e-6 relative is about 5,000 times below D1's smallest shift. The 1e-3 rules keep a
+  backend difference under a thousandth of the statistical error it would hide in.
+- Seed-42/45 agreement is an estimator-seed check on CPU, not CPU against GPU, so it is not used.
+- **Sealing:** A2 prints only pass/fail and, per rule, the maximum ratio of a difference to its tolerance. The
+  residual values are written to a sealed file, not printed and not read, until A3's N is bound.
+- If A2 fails, A3 can run on CPU only if the CPU balance covers §8's price. Otherwise the term stays pending.
 
-**A4, step 1 (local):**
-1. Rev 1's estimator on b_{k,all}, N_{k,all}: the primary.
+**A3, the toys (NERSC), after the release.**
+- **The pilot comes first**, at 3 items per truth (one paired toy and the central unfold). It also computes each truth's
+  2 clipmeans and the receipt's composite-weight check. Pilot residuals are sealed like A2's.
+- **Gates before the bulk, inherited from LL5D:**
+  - **clipcheck** (LL5D §5.3): |o_c| ≥ 0.667 in any cell, in either reading, stops A3 and goes to the director. Here o_c
+    is scaled by LL5D's own pre-bulk proxy, S1's reported σ at the data (`fd_1b_score.reported_matrix`, LL5D §5.3).
+    A3 does not rebuild C_T, so there is no final recomputation with C_T, and the record says the proxy is final here.
+  - **the composite-weight STOP** (LL5D §5.1's N1: any per-row composite above 10 × the largest single-universe
+    magnitude on that row), with §5.1's T ≤ 0 STOP, on the composites of A3's declared draws.
+- **The bulk:**
+  - 11 truths × N natures, both readings, plus the per-truth seed-45 check;
+  - run in whole blocks of 20, on §9's seeds;
+  - output committed before any number is read;
+  - retries rerun the same seeds under a frozen rule, capped at 5% of items.
+
+**A4, step 1 (local), after the release:**
+1. The primary: rev 1's estimator on b_{k,all} and N_{k,all}.
 2. S-M2, S-COMMON, S-SPAN and S-CLIP.
-3. Freeze and commit.
-4. Only then S-POIS and the legacy S-6, S-Q and S-P, through C-ALLOW's second entry point.
-5. Then the first V3-CAL (§4.2, unchanged rules), on 139.57.
-6. A **seed-resampling stability print:** the clipped fraction and the 16 widths over 20 bootstrap resamples of each
-   truth's toys. It is printed only, and never used to choose anything.
+3. **Freeze and commit.**
+4. Only then, through C-ALLOW's second entry point:
+   - S-POIS, and the legacy S-6, S-Q and S-P;
+   - C-CLOSE: F0's signal-only closure reproduces its committed residual, and F0 control 6's floor
+     (3.218 × 10⁻⁵) is checked.
+5. The first V3-CAL (§4.2, unchanged rules) on 139.57 inputs, for G18 and AR23, pinned in A4's package.
+6. A seed-resampling print: the clipped fraction and the 16 widths over 20 bootstrap resamples of each truth's toys.
+   It is printed only and chooses nothing.
+7. **C-EINFL:** from REGRADE-VF's record, A4's package cites whether C_e^infl was fitted to centred draws, with the
+   mean removed.
+   - If it was, the term and C_e^infl do not overlap in the mean.
+   - If C_e^infl absorbs a mean-error part, the package reports it to the director before any adoption reading.
+
+**F-CLIP, a pre-spend forecast** (local, before A3's binding, descriptive only):
+- From LL5D's committed G18 and AR23 captures, already read by this lane, it computes the ratio tr(N)/(b·b) per tune
+  and reading at N = 300 and N = 100. Here b and N are the capture's mean error and its covariance/N, in relative form.
+- That ratio is the proxy for how much of b bᵀ − N is negative off b. It shows the director whether §5's 0.20 clip gate
+  is likely to bind before 207 node-h are spent.
+- It changes no threshold.
 
 ## 8. Price, and the account
 
-The rate is LL5D's measured 0.031298 node-h per item (§4.3). Items per truth are 2N toys plus 4: the central unfold,
-the seed check and 2 clipmeans.
+LL5D's measured rate is 0.031298 node-h per item (§4.3). Items per truth are 2N toys plus 4: the central unfold, the
+seed-45 check, and 2 clipmeans.
 
 | N per reading | items per truth | node-h per truth | 11 truths | CPU (m3246) | GPU (m3246_g) |
 |---:|---:|---:|---:|---:|---|
 | 300 (primary) | 604 | 18.904 | 6,644 items | **207.94 node-h** | 6,644 × A2's measured GPU cost per item |
 | 100 (fallback) | 204 | 6.385 | 2,244 items | **70.23 node-h** | 2,244 × A2's GPU cost per item |
 
-- **The A3 pilot:** 3 items per truth (one paired toy and the central unfold), so 33 items and **1.03 node-h** on CPU,
-  or the GPU equivalent.
-- **A0-N and A2** are priced in their own packages. A0-N is a login or DTN read. A2 is 120 paired toys plus the CPU arm.
-- **Not included:** LL5D's large-sample gate at 11 truths (10.68 node-h each, 117.48 in total). It is not inherited, by
-  design (§2).
-- **The 7 extra truths** for nuisance-scale S-6, S-Q and S-P, if ever wanted: 7 × 18.904 = 132.33 node-h at N = 300.
-- **The account: A3 runs on m3246_g.**
-  - The last m3246 CPU balance read was about 141.6 node-h, below 207.94.
-  - The m3246_g balance was about 23,032 at the last read.
-  - The GPU run is gated on A2 (Joseph, 2026-11-29 and 2026-11-30: GPU and Delta with a repro test).
-  - Both balances are re-read by the bound balance package before A3's binding.
-  - A3's GPU price is filled in from A2's record before that binding.
-- **The fallback, bound now:**
-  - N = 100 is used only on the director's ruling;
-  - only if V3 (two families at 300 draws, about 77 node-h) is still fundable;
-  - with N fixed in A3's binding, before any residual exists.
-
-  If neither the build nor V3 fits, the term stays pending.
+- **Pilot:** 33 items, 1.03 node-h on CPU (or the GPU equivalent).
+- **C-SIGN:** 20 items, 0.63 node-h.
+- **Reserved cap at A3's binding:** the expected cost × 1.25, plus retries capped at 5% of items.
+- **A0-N and A2 are priced in their own packages.**
+- **Not included:**
+  - LL5D's large-sample gate at 11 truths, 117.48 node-h, omitted by design;
+  - the 7 extra truths for nuisance-scale S-6, S-Q and S-P, 132.33 node-h at N = 300, an option only.
+- **The account: A3 runs on m3246_g**, gated on A2. Joseph approved GPU and Delta use with a repro test on 2026-11-29,
+  as FDBIAS records, and the director reports a further ruling on 2026-11-30.
+  - The director last reported the m3246 CPU balance at about 141.6 node-h, below 207.94.
+  - CPU also cannot carry the fallback plus V3: 70.23 + 77 = 147.23 node-h.
+  - The director last reported the m3246_g balance at about 23,032.
+  - Neither balance figure is in these records. Both are re-read by the bound balance package (`balance-20261202/`)
+    before A3's binding, and A3's GPU price is filled in from A2's record.
+- **The fallback, bound now:** N = 100 only for funding, only on the director's ruling, only if V3 (two families at 300
+  draws, about 77 node-h) is still fundable, and fixed in A3's binding before any residual is read. If neither the build
+  nor V3 fits, the term stays pending.
 
 ## 9. Seeds (bound now)
 
-- **LL5D's occupied ranges:**
-  - G18: 4,751,000–4,759,999;
-  - AR23: 4,761,000–4,769,999;
-  - 4,770,100–4,770,600.
-- **Amendment A:**
-  - truth k (k = 1…11, in §2's order) uses 4,800,000 + 1,000·k + t, for t = 0…N−1, with the same seed in both readings;
-  - the pilot uses 4,812,000–4,812,099;
-  - A2 uses 4,813,000–4,813,999.
-- **Reserved now for V3/V3c:** 4,820,000–4,829,999.
-- A3's package carries the exact seed manifest, and a control checks it for collisions with every range above. LL5D's
-  salts and streams stay as `fd_1b_toys` defines them.
+**LL5D's occupied integers:**
+- G18: 4,751,000–4,759,999;
+- AR23: 4,761,000–4,769,999;
+- 4,770,100–4,770,600;
+- the calibration replicates that LL5D §3.6 starts "from 4,770,500" and "from 4,770,600", to the extent recorded in
+  LL5D's committed calibration receipts.
+
+**Amendment A:**
+
+| purpose | seeds |
+|---|---|
+| truth k (k = 1…11, §2's order) | 4,800,000 + 1,000·k + t, for t = 0…N−1; the same seed in both readings |
+| pilot | 4,812,000–4,812,099 |
+| A2 | 4,813,000–4,813,999 |
+| A0-N paired draw | 4,814,000–4,814,099 |
+| V3-CAL calibration streams | 4,815,000–4,815,999 |
+| C-SIGN | 4,816,000–4,816,099 |
+
+**Reserved now for V3 and V3c:** 4,900,000–4,999,999. Each family gets its own 20,000-integer block: the 300 declared
+draws plus a gate sample of up to 9,000 per reading, with headroom.
+
+A3's package carries the exact manifest. A control checks it against every range above and against LL5D's recorded
+calibration seeds. LL5D's salts and streams are unchanged.
 
 ## 10. Ordering: the 139.57 transition and the release from STOP (bound)
 
 **The 139.57 transition:**
 - A3 runs **only on 139.57 inputs**, after EAVAIL139's code lands. Its package pins the 139.57 products, adapters, cell
   map and covariance inputs by sha.
-- A0-N's truth checks and A2 are **repeated on those production inputs** before A3's binding, or a bound check shows
-  their equivalence to the 135 MeV runs. A0-L and A1 may proceed now.
-- This makes A3 one spend, on the release V3 uses.
-- O-1's 207.9 node-h is a separate job, the F0b/A7 rebuild. Under this amendment the adopted term needs that rebuild
-  only if S-POIS is to be same-version, and it is not priced here.
-- In the record, V2's existing 135 MeV LL5D captures and S-POIS are labelled legacy-convention descriptive readouts.
-  They are never pooled with 139.57 results.
+- **A0-N and A2 are repeated on the production inputs** before A3's binding, for the exact set of truths retained.
+- So A3 is one spend, on the release V3 uses.
+- O-1's 207.9 node-h is the separate F0b/A7 rebuild. Under this amendment it is needed only for a same-version S-POIS,
+  and it is not priced here.
+- V2's 135 MeV LL5D captures and S-POIS are labelled as legacy-convention descriptive readouts, never pooled with
+  139.57 results.
 
-**Release from STOP.** (d′) PERSISTS stopped step 1. Only the director's **written release** restarts it, and the
-release must cite all three of:
+**The release from STOP.** Step 1 was stopped by (d′) PERSISTS. It is released only by the director's **written
+release**, citing:
 - (a) this amendment's bound sha;
-- (b) step 0's recorded GO under its D50 STOP rule: record d473df563, Σβ > 0 and D50 bias-dominated at all four
+- (b) step 0's recorded GO under its D50 STOP rule: record d473df563, Σβ > 0, and D50 bias-dominated at all four
   evaluations;
-- (c) A0's pass under §7's failure rule.
+- (c) the **production** A0-N pass (139.57) for the exact retained set, under §7's failure rule.
 
-No A3 binding precedes that release.
+Before that release only §7's pre-release steps run. No A2, pilot, A3 or A4 runs.
 
-**V3-early is independent.** Its draws stay sealed under V3E, and it needs C_new only at its own step 5.
+**V3-early** is Amendment V3E's G18_02b family (bound `c2d4e9b0`, on main). Its draws stay sealed. C_new and V3-CAL
+are frozen before its reading.
 
 ## 11. Reads
 
-- Draft 2 gets a short confirming read by both families before 2026-12-05:
-  - Grok, sandboxed, from copied inputs, with stderr checked;
-  - codex-school.
-
-  Each confirms that every finding in §12 is answered.
+- Draft 3 goes to the director for binding.
+- If the director wants a further confirming read, it goes to both families before 2026-12-05.
 - A0-N, A1, A2 and A3 each get their own code read before binding.
 
 **CANNOT AUTHORIZE:** any run, a bias term, a change to the reported covariance, or note wording.
 
-## 12. Draft 1's findings, and where draft 2 answers them
+## 12. Findings and where draft 3 answers them
+
+**Draft 1** (`reads/amendA-1/`; codex finding numbers, Grok B/M):
 
 | finding | where |
 |---|---|
-| codex B1 / Grok B1: the estimand, the readings, and §4.2's second subtraction | §2, §6 (ERRATA-2) |
-| codex M3 / Grok B2: the prior-shift claim | §3 |
-| Grok B3: S-POIS and §5's N_k | §5 |
-| codex B6: sensitivities need inputs; S-N | §5 |
-| codex B7 / Grok B4 / Grok M7: A0 not executable locally; fine-bin check; no-draw and paired paths | §7 A0 |
-| Grok M8: what stays a legal primary after A0 failures | §7 failure rule |
-| codex B8 / Grok M9: price scope (central unfold, seed check, clipmeans, gate) and the 11-truth pilot | §2, §7 A3, §8 |
-| codex B10 / Grok M12: the 139.57 transition and the release from STOP | §10 |
-| codex M2 / Grok M1: D1's inference; V2's status | §1 |
-| codex M4 / Grok M2, M3: ddof, the clip, zero denominators, stability | §2, §7 A4 |
-| Grok M4: the common mode | §4 |
-| codex M5 / Grok M5: the closure as a deterministic control | §2, §7 C-CLOSE |
-| Grok M6: the per-toy ratio's tail | §2 (fixed denominator) |
-| codex M9 / Grok M10, M11: N fixed before residuals; seeds; THREADS = 1; the U·T ≤ 0 STOP | §8, §9, §7 A1 |
-| codex M11: blinding of build rows; the GPU tolerance as numbers | §5 C-ALLOW, §7 A1, A2 |
+| codex 1 / Grok B1: estimand, readings, §4.2's second subtraction | §2, §6 |
+| codex 3 / Grok B2: prior-shift claim | §3 |
+| Grok B3: S-POIS, §5's N_k | §5 |
+| codex 6: sensitivities need inputs; S-N | §5 |
+| codex 7 / Grok B4, M7: A0 executable; fine bins; no-draw and paired paths | §7 A0 |
+| Grok M8: legal primary after A0 failures | §7 failure rule |
+| codex 8 / Grok M9: price scope, pilot | §2, §7 A3, §8 |
+| codex 10 / Grok M12: 139.57, STOP release | §10 |
+| codex 2 / Grok M1: D1's inference, V2 | §1 |
+| codex 4 / Grok M2, M3: ddof, clip, zero denominators, stability, pre-spend clip check | §2, §7 A4, F-CLIP |
+| Grok M4: common mode | §4 |
+| codex 5 (MINOR) / Grok M5: closure as a control | §2, §7 A4 C-CLOSE |
+| Grok M6: per-toy ratio tail | §2 |
+| codex 9 / Grok M10, M11: N fixed first; seeds; THREADS; U·T ≤ 0 | §7, §8, §9 |
+| codex 11: blinding; GPU numbers | §7 |
 | Grok M13: "Poisson-only" | §1 |
-| codex m12 / Grok m1, m2, m3: record precision; S-N | §1, §5, §6 |
+| codex 12 / Grok m1–m3 | §1, §5, §6 |
+
+**Draft 2** (`reads/amendA-2/`):
+
+| finding | where |
+|---|---|
+| codex B / Grok A: the V3 grading map and divisor; reading-indexed toy truth | §2 (map), §6 |
+| codex B: the scaled prior-shift identity and C-SIGN's operands; R-add | §3 |
+| codex B / Grok B: A0's authoritative product; 139.57 references; acceptance rule | §7 A0-N |
+| Grok C: tolerance at small and zero bins; paired-draw agreement; support and normalization numbers | §7 A0-N |
+| codex M / Grok D: S-COMMON's weights and corrections; S-N's exact operands | §4, §5 |
+| codex M / Grok E: A2's CPU reference, the N_k in rule (iii), central, covariance and moment checks, count, case choice, prospective numbers | §7 A2 |
+| codex M / Grok F: build-row exposure before the release (A2, C-CLOSE) | §7 (pre-release list; C-CLOSE after freeze; A2 sealed) |
+| Grok G / codex M: clipcheck STOP and its σ proxy; the composite-weight STOP | §7 A3 |
+| codex M / Grok H: seed ledger (A0, calibration, V3/V3c), LL5D calibration extent | §9 |
+| codex M: pilot and retry cap; inventory after A0; CPU fallback + V3 > balance; balance provenance | §8 |
+| codex M / Grok J: D1's reads; production A0 in the release; 139.57 V3-CAL inputs; C_e^infl check | §1, §7 A4, §10 |
+| Grok I: S-N's D_k; ddof in S-POIS | §5 |
+| Grok J: "227 omitted"; the V3E reference | §2, §10 |

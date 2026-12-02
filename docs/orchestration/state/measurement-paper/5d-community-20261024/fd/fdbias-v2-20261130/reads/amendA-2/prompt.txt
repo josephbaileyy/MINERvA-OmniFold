@@ -1,0 +1,16 @@
+You are doing a short CONFIRMING read of a revised statistical design amendment. READ-ONLY: read files only inside
+./inputs; write nothing; run nothing; no network. Your whole report goes to standard output.
+
+./inputs/AMENDMENT-A-DRAFT-20261202.md is DRAFT 2. Draft 1 was reviewed by two readers whose reports are
+./inputs/READ1-grok.txt and ./inputs/READ1-codex.txt (both READY AFTER FIXES). Draft 2's §12 maps each of their findings
+to the section that answers it. The other inputs are the bound declaration it amends (FDBIAS-DECLARATION.md), ERRATA-1,
+the bound O-4 and D1 records, step 0's record (STEP0-README.md), and the LL5D and FD-F0 declarations.
+
+Tasks:
+1. For every BLOCKER and MAJOR in both draft-1 reports: ANSWERED / PARTLY / NOT ANSWERED, with the draft-2 section.
+2. New defects that draft 2 introduces (e.g., the single 'all'-built candidate, S-COMMON's formula, the A0-N tolerance
+   and fine-bin check, the GPU pass numbers, the seed ledger, the price of 2N+4 items per truth, the STOP-release
+   conditions, the ERRATA-2 edit to §4.2). Check numbers and citations against the inputs.
+3. Anything still contradicting the bound declaration or the O-4 / D1 / step-0 records.
+For each issue: location, scenario, severity (BLOCKER / MAJOR / MINOR). Keep it short. End with one line:
+READY FOR BINDING / READY AFTER FIXES (list blockers) / NOT READY.
