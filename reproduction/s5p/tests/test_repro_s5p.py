@@ -445,9 +445,33 @@ class HarnessTests(unittest.TestCase):
 
 class ScopeTests(unittest.TestCase):
     def test_the_checkout_carries_the_pinned_receipts(self):
-        """Fires when a committed receipt changes under the harness (then scope.py must be re-pinned by review)."""
+        """Fires when a committed receipt changes under the harness (then scope.py must be re-pinned by review). A
+        receipt whose checkout copy a later record superseded (scope.SUPERSEDED_IN_CHECKOUT) is checked at its recorded
+        git blob instead."""
         for rel, want in S.RECEIPTS.items():
-            self.assertEqual(R.sha256(R.REPO / rel), want, rel)
+            if rel in S.SUPERSEDED_IN_CHECKOUT:
+                self.assertEqual(R.git_blob_sha256(S.SUPERSEDED_IN_CHECKOUT[rel][0], rel), want, rel)
+            else:
+                self.assertEqual(R.sha256(R.REPO / rel), want, rel)
+
+    def test_superseded_receipts_are_pinned_receipts_read_from_history(self):
+        for rel, (commit, why) in S.SUPERSEDED_IN_CHECKOUT.items():
+            self.assertIn(rel, S.RECEIPTS)
+            self.assertTrue(why)
+            v = R.receipt_pin_status(rel, S.RECEIPTS[rel])
+            self.assertEqual((v["status"], v["basis"]), (R.REPRODUCED, R.BASIS_RECORDED_GIT), v)
+            self.assertEqual(hashlib.sha256(R.committed_receipt_bytes(rel)).hexdigest(), S.RECEIPTS[rel])
+
+    def test_negative_control_a_wrong_history_blob_is_a_mismatch(self):
+        """The superseded figure read at a commit that holds a DIFFERENT blob (the note's later redraw) must MISMATCH."""
+        rel = "docs/analysis-note/figures/eavailW_band.pdf"
+        later = R.git("log", "--format=%H", "-1", "--", rel).stdout.strip()   # the newest commit touching it
+        self.assertNotEqual(R.git_blob_sha256(later, rel), S.RECEIPTS[rel])
+        with mock.patch.dict(S.SUPERSEDED_IN_CHECKOUT, {rel: (later, "negative control")}):
+            v = R.receipt_pin_status(rel, S.RECEIPTS[rel])
+        self.assertEqual(v["status"], R.MISMATCH, v)
+        with mock.patch.dict(S.SUPERSEDED_IN_CHECKOUT, {rel: ("0" * 40, "negative control")}):
+            self.assertEqual(R.receipt_pin_status(rel, S.RECEIPTS[rel])["status"], R.INPUT_MISSING)
 
     def test_the_joint_pin_groups_are_the_frozen_designs_inputs_and_exclude_the_recovery(self):
         design = json.loads((R.REPO / S.JOINT["design"]).read_text())
