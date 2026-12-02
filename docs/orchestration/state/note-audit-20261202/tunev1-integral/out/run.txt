@@ -1,0 +1,18 @@
+reported cells: 205
+Tune v1 / published, area-weighted, published edges: 0.8946 (rounding extremes 0.8919-0.8973)
+Tune v1 / published, area-weighted, bin_mapping edges: 0.8945
+Tune v1 / published, unweighted: 0.9125 (model_comp_report.txt 0.9124)
+published integral from the tables: 3.0388e-38 (sigTwoDpaper 3.039e-38)
+regenA4 MEFHC_5iter_xsec_proj_pt: prior/published 0.8904 width-weighted, 0.9143 unweighted; OmniFold/published 1.0098
+regenA4 MEFHC_5iter_xsec_proj_pz: prior/published 0.8904 width-weighted, 0.8937 unweighted; OmniFold/published 1.0098
+  ok  inputs_pinned
+  ok  n_reported_205
+  ok  tune_nonzero_on_every_reported_cell
+  ok  tables_on_the_same_224_cells
+  ok  release_readme_says_densities
+  ok  pz_edges_agree
+  ok  pt_edges_differ_only_at_0.075_0.325_0.475
+  ok  data_integral_reproduces_sigTwoDpaper
+  ok  unweighted_reproduces_model_comp_report
+  ok  projections_agree_with_each_other
+TUNEV1-INTEGRAL :: PASS

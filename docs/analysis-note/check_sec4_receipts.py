@@ -214,6 +214,28 @@ def regen_a_ratio_tot() -> float:  # P7: integral ratio ours/published over the 
     return regen_a_windows()["headline_totals_oi130"]["values"]["ratio_integrals_reported"]
 
 
+TUNEV1_JSON = "note-audit-20261202/tunev1-integral/out/tunev1_integral.json"
+TUNEV1_SHA = "ef0ee6e54424711dc63f37629d946ede4b040087b512c03599646010bc564b93"
+
+
+def tunev1_ratio() -> float:
+    """Tune v1 / published, area-weighted over the 205 reported cells on the published pT edges (audit C1 #9).
+
+    The receipt (state/note-audit-20261202/tunev1-integral/) reads Ref. [7]'s released Tune v1 and data tables. Its
+    JSON is pinned here, and every input it names must still hash to the sha256 it records. The unweighted bin sum
+    that compare_to_models.py prints as 0.9124 is a different quantity.
+    """
+    raw = (STATE / TUNEV1_JSON).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != TUNEV1_SHA:
+        return -1.0
+    r = json.loads(raw)
+    shas_ok = all(hashlib.sha256((HERE.parents[1] / v["path"]).read_bytes()).hexdigest() == v["sha256"]
+                  for v in r["inputs"].values())
+    if r["reading"] != "PASS" or r["n_reported"] != 205 or not shas_ok:
+        return -1.0
+    return r["tune_over_published"]["published_pt_edges"]["area_weighted"]
+
+
 def regen_a2_ratios() -> dict:
     """A2 (#1323): the 1D projection ratios ours/published on the paper's pT edges, compare_to_models.project()."""
     r = receipt("ibu-chi2-20261123/regenA2/out/e_projratio.json")
@@ -2196,6 +2218,8 @@ CHECKS = [
      lambda: regen_a_within(20), "round"),
     ("integral ratio, reported cells (regenA P7)", "values.tex", r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}",
      regen_a_ratio_tot, "round"),
+    ("Tune v1 / published integral, area-weighted, 205 cells, published pT edges (tunev1-integral receipt)",
+     "values.tex", r"\\newcommand\{\\tuneVoneTot\}\{([0-9.]+)\}", tunev1_ratio, "round"),
     ("pull mean vs published TotalCovariance (regenA P1a)", "values.tex",
      r"\\newcommand\{\\pullMean\}\{([0-9.]+)\}", lambda: regen_a_pull("mean"), "round"),
     ("pull RMS vs published TotalCovariance (regenA P1a)", "values.tex",

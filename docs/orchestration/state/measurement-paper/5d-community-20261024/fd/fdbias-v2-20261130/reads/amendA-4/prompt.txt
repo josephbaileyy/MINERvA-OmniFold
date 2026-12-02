@@ -1,0 +1,16 @@
+You are doing the round-4 (FINAL) CONFIRMING read of a statistical design amendment. READ-ONLY: read files only inside
+./inputs; write nothing; run nothing; no network. Your whole report goes to standard output.
+
+./inputs/AMENDMENT-A-DRAFT-20261202.md is DRAFT 4. Rounds 1-3 reviewed drafts 1-3 (READ{1,2,3}-{grok,codex}.txt); all
+returned READY AFTER FIXES. Draft 4's §12 maps every finding to its answer. Other inputs: the bound declaration it amends
+(FDBIAS-DECLARATION.md), ERRATA-1, the bound O-4, D1 and step-0 records, and the LL5D and FD-F0 declarations.
+
+Tasks, briefly:
+1. For each round-3 BLOCKER and MAJOR (both readers): ANSWERED / PARTLY / NOT ANSWERED, with the draft-4 section.
+2. Check the text changed since draft 3 (the §2 grading map and gating statistics, §3 identity and C-SIGN, §7 A0-N
+   products/references/row alignment/paired draw, §7 A2 rule (v), §7 A3 prepass and its price, §7 A4 C-CLOSE, §8, §9)
+   against the inputs. Distinguish a defect that could change a verdict or let a wrong term be adopted (BLOCKER) from
+   specification detail that a later code package and its own read can settle (MAJOR/MINOR).
+3. Any remaining contradiction with the bound records.
+Be concise. End with one line:
+READY FOR BINDING / READY FOR BINDING WITH MINORS (list) / READY AFTER FIXES (list blockers) / NOT READY.

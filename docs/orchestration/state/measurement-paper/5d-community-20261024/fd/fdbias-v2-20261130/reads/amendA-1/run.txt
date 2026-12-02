@@ -1,0 +1,4 @@
+Reads of AMENDMENT-A-DRAFT-20261202.md draft 1 (sha256 a5ee1498, commit 7d41ede2), 2026-12-02, one directory of copied
+inputs: the draft, FDBIAS-DECLARATION.md, ERRATA-1.md, O4-README.md, D1-README.md, LL5D-DECLARATION.md, FD-F0-DECLARATION.md.
+grok: grok 1.0.92 (b06756fd6256) [stable]; --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents; rc 0; stderr bytes 0; 'sandbox could not be applied' 0. Verdict: READY AFTER FIXES (B1-B4).
+codex-school: OpenAI Codex v0.172.0, model gpt-6.2-sol, model_reasoning_effort=high, --sandbox read-only, CODEX_HOME=~/.codex-school; rc 0. Verdict: READY AFTER FIXES (5 blockers).

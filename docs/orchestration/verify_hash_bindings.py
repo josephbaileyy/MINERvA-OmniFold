@@ -549,8 +549,21 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: So a later edit to Fig. 19's tick source surfaces here. Power-tested: one flipped hex digit in the pin gives MISMATCH
 #: on that path, rc 1. Delta and controls: docs/orchestration/state/2d-closeout/stageF/methods/note-fig2bars-20261129/
 #: runs/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 181
-RECEIPT_BINDING_SHA256 = "4231194a5802d656fbb9364a89e8868836c6060767842261dba721f22f45f0f9"
+#: 181 -> 186, digest 4231194a -> 6df115a1 (2026-12-02, the Tune v1 integral receipt for audit C1 #9; the director's
+#: ruling (a) of 2026-12-02, as in PRs #1008/#1009). Its record
+#: (state/note-audit-20261202/tunev1-integral/out/tunev1_integral.json, tunev1_integral.py's output) pins every input
+#: it read. Enumerated before the constant moved (receipt_inventory() rows with and without that record on the
+#: branch): five ADDED, nothing removed or repointed, all OK. Its other two inputs, bin_mapping.txt and the data table,
+#: were already bound (144 above):
+#:   ADDED   2d-unfolding/minerva_paper_anc/README                                               715fd56e
+#:   ADDED   2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt 22231752
+#:   ADDED   2d-unfolding/model_comp_report.txt                                                  8e3a0bc3
+#:   ADDED   docs/orchestration/state/ibu-chi2-20261123/edges/root_axis.out                      8e74fe14
+#:   ADDED   docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json bc7cd7ce
+#: Power-tested after the bump: one appended byte in each of the five inputs gives MISMATCH on that path, rc 1.
+#: Delta and controls: docs/orchestration/state/note-audit-20261202/tunev1-integral/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 186
+RECEIPT_BINDING_SHA256 = "6df115a18246c390a1ec7ec88c97edddc51727d727dd71fd3a38115d12f6b321"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

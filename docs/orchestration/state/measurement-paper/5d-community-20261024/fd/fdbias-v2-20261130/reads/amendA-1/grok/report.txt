@@ -1,0 +1,147 @@
+I'll review the amendment against the bound declaration and the (d') and D1 records, reading only the files in `./inputs`.
+
+The switch matches D1's pre-registered decision A, and it is the right build object for V3's nuisance-drawn grade. The draft is not bindable: the residual is three different statistics, the prior-shift identity is stated as exact where the algebra no longer is, the gating formula in §4.2 still has the pre-erratum subtraction, and §5 still canonizes the Poisson N_k while S-POIS sits outside the prohibition list.
+
+## 1. Response to (d') and D1
+
+D1 returned **A** at all four evaluations (χ²(T_draw) 443.4–736.8 against χ²(T_cons) 18.4–86.2; noise-free biases within 0.9 percentage points per cell). O-4 returned **PERSISTS** (primary χ² 396.2–609.9, null 99th percentile 37.2–40.0, p_boot at the floor 1/20,001). Building M_f from nuisance-drawn residuals at the 11 build truths is the decision that rule already selected.
+
+REGRADE-VF §5, as carried in FDBIAS §1, is about the **spread** of the G18 and AR23 draws that C_e^infl was fitted to: the scatter side φ on those same draws is partly fixed, and the bias side is fair. A3's toys are new seeds at the build truths, which §4.1 already excludes from V3. The second moment that enters M_f is a mean residual with N_k = cov/N removed, so the toy-to-toy scatter stays in C_e. That is not a second fit of C_e^infl. V2's fluctuation reading on the original LL5D draws stays circular exactly as FDBIAS §3 says. The draft never says that, and §1 claims V2 grades nuisance-drawn errors.
+
+**B1. The build residual is not one random variable.**
+Location: amendment §2 (the b_k paragraph) against D1's b_L = mean(E)/X_T, ERRATA-1, F0's r = X̂/X − 1, and LL5D §3.4–§3.5.
+Scenario: the sentence defines b_k as the mean of per-toy (estimate/truth − 1), then equates that to D1's mean(E)/X_T. Those agree when the truth is fixed, which is F0's Poisson and expectation rows. They disagree under LL5D, because each nature has its own clipped truth T_t (LL5D §3.4) and the stored error is e = Ux̂ − UT_D (LL5D §3.5):
+
+mean(X̂_t − T_t)/X_T = mean[(T_t/X_T)(X̂_t/T_t − 1)] + mean(T_t/X_T − 1).
+
+The second term is a truth displacement. It is not a prior shift. O-4's post hoc already showed one named un-centred offset does not explain PERSISTS, so this is an identification error, not a cause claim. The same paragraph runs both readings and then defines b_k and N_k on "N toys." LL5D's readings share seeds and differ in composition (§3.2), and FDBIAS §4.2 gates both. A single C_bias has no assigned reading. Building on `minus2` and grading `all`, or pooling them, recreates a build/grade split of the kind (d') stopped step 1 for.
+Severity: **BLOCKER**.
+
+**B2. The §2.2 identity does not survive unchanged.**
+Location: amendment §2, "The prior-shift identity of §2.2 still holds," against FDBIAS §2.2.
+Scenario: for one fixed pseudo-dataset unfolded under Tune v1's prior, 1 + b = (1+ρ)/(1+σ) is exact, so bbᵀ contains σσᵀ and replacement does not stack V_prior on the same shift. Under nuisance draws the identity is per toy. The averaged residual is mean[(1+ρ_t)/(1+σ_t) − 1], which equals (1+ρ̄)/(1+σ̄) − 1 only to first order, and D1's mean(E)/X_T adds the truth-displacement term above, which does not contain σ_k. Replacement still removes V_prior, so it does not double-count. The other half of the claim — that the new second moment still carries the prior shift, so dropping V_prior is safe — is unproved. C_new can lose a generator direction and keep a draw offset. The §4.2 width floors limit a quiet shrink to 0.80; they do not keep span(s_j) covered. C-SIGN (§6) still tests the single-dataset identity.
+Severity: **BLOCKER**.
+
+**M1. V2 is not moved onto the nuisance-drawn residual.**
+Location: amendment §1, last bullet, citing FDBIAS §4.2; actual V2 text is FDBIAS §3.
+Scenario: V3's gating bias is the 300 nuisance draws. V2 still grades F1's Poisson-only G18 and AR23 biases, and separately reruns REGRADE-VF on LL5D's draws. After this switch, V2's F1 arm grades a Poisson mean against a nuisance-built C_new. That arm does not gate. The motivation sentence is false, and a later read can treat V2's F1 χ² as confirmation of the new term.
+Severity: **MAJOR**.
+
+## 2. Statistics
+
+N_k = (sample covariance of the same N vectors that form b_k) / N is the right debiasing term for μμᵀ when the sample covariance is unbiased: E[bbᵀ − S/N] = μμᵀ. The PSD clip then biases the result high, which is why the 0.20 gate exists. At N = 300 this subtraction is smaller than rev 1's cov/B on row 4 (B = 16), so the new primary is the more stable of the two estimators. The draft leaves the parts that decide the sign of that statement unspecified.
+
+**M2. ddof and the clip denominator are unspecified.**
+Location: amendment §2, N_k; FDBIAS §2.2 clip fraction; FD-F0 §4, which uses ddof 1.
+Scenario: NumPy's default covariance divides by N. Then E[bbᵀ − S/N] = μμᵀ + Σ/N². Small beside Σ/N, and enough to move eigenvalues near the clip boundary. The clipped fraction divides by tr(C_bias) after the clip. A fully clipped family makes that denominator 0 and the §5 comparison undefined.
+Severity: **MAJOR**.
+
+**M3. The 0.20 gate is structural for the small families, and N = 100 makes it worse with no bound.**
+Location: amendment §2 and §6; FDBIAS §2.1–§2.2.
+Scenario: bbᵀ is rank 1 and N_k is full 16×16, so bbᵀ − N_k is negative in every direction orthogonal to b_k. GiBUU has two members, GENIE five, NuWro four. Clipping removes that floor. The clipped fraction is on the order of tr(Σ)/(N |b|²), which this draft never computes. The text warns that N = 100 (N_k three times larger) "may bind sooner" and will not be tuned. It does not say the same floor is present at N = 300, and it gives the director no check on whether 206.57 node-h is likely to die at §5's existing gate. Failure is non-adoption, which is safe; surprise is the hole.
+Severity: **MAJOR**.
+
+**M4. A draw shift shared across truths is summed once per family.**
+Location: amendment §2, "Everything after the residual is unchanged," freezing FDBIAS §2.3's sum.
+Scenario: D1's draw movement has the same cell pattern at both GENIE tunes (R11 and R13 more negative at both). If that pattern is common across the 11, each family's M_f contains ooᵀ and C_bias contains about three copies. The sum convention was justified because the three V_prior rows are different generator shifts. A common additive piece is the part decision A added, and it is the part the sum triple-counts. Width caps can catch a large inflation. A 1–2 percentage-point ooᵀ, tripled, can sit inside the caps and still overstate the (d') effect. No printed common-mode split is pre-registered.
+Severity: **MAJOR**.
+
+**M5. closure_nuwro stops being the F0 closure, not only "no longer noise-free."**
+Location: amendment §2; FD-F0 §4 row 3 (b = r, N = 0) and control 2 (`pvl-unfold/1`, signal-only, no negative weights).
+Scenario: equal member weight is the right call once N_k > 0, and the share print still shows dominance. The new member is LL5D's estimator at the closure ratio, including background, flux, detector, Poisson, and the two readings. F0's closure is a different producer. A0 matching truth integrals does not keep the residual. Using the old closure vector as b_k would undo decision A; nothing in the draft forbids a later "consistency" tweak that does so. The closure floor (3.22×10⁻⁵) is negligible and unmentioned.
+Severity: **MAJOR**.
+
+**B3. S-POIS can walk back into the adopted term.**
+Location: amendment §2 (S-POIS "never adopted") and §6 ("§5's adoption rule is unchanged"); FDBIAS §5 prohibition list and the sentence "N_k is the full ensemble covariance (§2.4)."
+Scenario: §5 adopts only if N_k is §2.4's covariance, and it forbids R-add, S-mean, S-6, S-Q, S-P, S-N, and S-CLIP. S-POIS is the old primary, and it is not on that list. Freezing §5 leaves two adoptable readings of "full ensemble covariance": the toy cov/N, and the F0b table the old §2.4 named. S-POIS is a single contrast, not a bracket. It does not enclose the nuisance-drawn moment. Row 4's table covariance is rank at most 15 (FD-F0 §7 item 11, 16 seeds). Row 3 contributes N = 0. Rows 1–2 are pseudo-seed unfolds. One sensitivity mixes three populations. Printed beside the primary, with the prohibition list unchanged, it is available as a repair after V3 is seen, which is the move §5 was written to forbid.
+Severity: **BLOCKER**.
+
+**M6. Per-toy ratios need not have a finite variance.**
+Location: amendment §2, F0 convention applied to LL5D toys; LL5D §5.1 stops only at U·T ≤ 0.
+Scenario: one toy with a barely positive reporting-cell truth dominates that cell's mean and covariance. Debiasing then subtracts a covariance set by the outlier. D1's mean(E)/X_T uses a fixed central denominator and does not have this tail. The draft's F0-style mean does.
+Severity: **MAJOR**.
+
+## 3. Feasibility (A0)
+
+A0's two checks — `fd_1b_toys.truth_ratio` accepts a ratio, and the noise-free point matches X_k — are necessary and not sufficient. The tolerance is deferred to "A0's package," so this draft does not yet contain the test it says decides feasibility.
+
+**B4. The check, as specified, has no local X_k to hit.**
+Location: amendment §5 A0 ("local", "committed inputs only", reproduce F0b's X_k) and §3 (only the experiments npz files); FD-F0 §5.2 and §7 item 2 (relative residuals only; absolute integrals stay out of the table and the readout).
+Scenario: the named local tables are `fd_f0b_experiments.npz` and `fd_f1_experiments.npz`. Ruling 6 removed X from both. The xtrue arrays live in the pscratch products. A local A0 either cannot run, or it opens estimates beside the truths and the build residuals are readable before the toy term exists. O-4's truth integrals were F1 closure npz files (`198205b6…`, `532a6ac0…`), not the 11 build truths.
+Severity: **BLOCKER**.
+
+**M7. A 16-cell integral match can hide the disagreement O-4 already measured.**
+Location: amendment §5 A0; O-4 post hoc (sums agree to 0.9999 and 1.0000, per-cell shape up to +9.2% at G18 R11).
+Scenario: F0's X is U·x on 16 cells. Totals matched in O-4 while shapes did not. D1 then found the noise-free biases still within 0.9 percentage points, so a shape miss is not automatically a bias miss. Passing A0 on 16 integrals does not identify the fine-bin ratio (`xtrue_flat` length 65,856). The test also compares truths, not unfolds. Row 3 can match X_k and still be a different unfold.
+Severity: **MAJOR**.
+
+**Which forms fail, from these inputs only.** All four forms have some ratio artifact pinned in FD-F0 (W1–W3, Stage 0c `c001dce8`, closure `38e47eb6` and `13bb1eae`, and s5p hypothesis files under `ratios/null{sJ,sF}/`). LL5D §3.1 shows `truth_ratio` applying two F1 bridged ratios and checking `f1-prep-SHA256SUMS`. Nothing here shows that loader accepting an F0 pin.
+
+- Row 1 (nominal, W1, W2, W3): the plausible pass. Control 2 stores an `eavail_ratio_sha256` for rows 1–2. Nominal is the r = 1 case and still needs a defined file. Failure mode is schema (`eavail` ratio versus `ratio_nd`), not absence.
+- Row 2 (stage0c_gibuu): a ratio pin exists, grouped with row 1. Same schema risk. This is the whole of GiBUU if row 4 fails.
+- Row 3 (closure_nuwro): a ratio pin exists, so a hard "no ratio" fail is not the likely outcome. The likely miss is semantic and A0 will not see it: `pvl-unfold/1`, signal-only, no background.
+- Row 4 (A7_mnvtune, A7_genie_mec, A7_genie_cv, A7_nuwro, A7_gibuu): the form most likely to fail the loader. F0 control 2 calls these expectation-mode generator samples, separate `f4` products, "no nuisance draw." The draft itself separates them from reweights. Five of the 11 members are in this row, including one of GiBUU's two.
+
+**M8. "Return to the director" does not say what is still a legal primary.**
+Location: amendment §5 A0, last sentence; FDBIAS §2.1 and §2.3.
+Scenario: if row 4 fails, GENIE keeps nominal and W2, NuWro keeps W1, W3, and closure, and GiBUU keeps only stage 0c. If row 2 also fails, the GiBUU family is empty and s_gibuu has nothing to be replaced by. A smaller set chosen after the names fail is still pre-residual, so it can be legitimate, but only under a rule written now. An adapter is correctly given its own price. Approximating a ratio is correctly forbidden. What is missing is: an empty family stops the amendment; surviving reweights do not automatically stand in for a generator-prior row of V_prior; the subset is not chosen by looking at residuals.
+Severity: **MAJOR**.
+
+## 4. Price and ordering
+
+The toy arithmetic matches the bound rate 0.031298 node-h/item. 600 × 0.031298 = 18.7788, printed 18.779; ×11 = 206.57. 200 × 0.031298 = 6.2596, printed 6.260; ×11 = 68.86. 227 × 0.031298 = 7.105 and ×11 = 78.2 for the excluded blocks. 2N unfolds for two readings matches LL5D §9 (600 toys from 300 shared seeds). Excluding the 227 block rebuilds is right for an error vector: grading against C_T is what needs them, and these truths are not graded.
+
+**M9. "Exactly as LL5D" and the price table describe different jobs.**
+Location: amendment §2 versus §6; LL5D §3.5 and §9.
+Scenario: §2 says one S1 unfold per toy, exactly as LL5D runs at G18 and AR23. That campaign also rebuilds 227 blocks, runs the receipt, the clipping gate, and clipcheck. §6 correctly drops the blocks and prices 2N toys. An implementer who follows §2 adds 78.2 node-h. An implementer who follows the table and also drops the lateral and normalization surrogates (LL5D §3.5: the error is taken after both; the lateral needs the central x̂_T, one unfold per truth, about 0.34 node-h) builds a mean that is not the capture D1 split. The "pilot (LL5D's: about 0.4 expected, 1.0 reserved)" is LL5D's 13-item G18/AR23 pilot, not a pilot of 11 truths.
+Severity: **MAJOR**.
+
+**M10. The N = 100 rule can buy a term §5 will not adopt.**
+Location: amendment §6 fallback; FDBIAS §4.3 (V3 only at 300; otherwise V3 was not evaluated) and §5.
+Scenario: fallback applies only if 206.57 CPU node-h, or A2's GPU price, cannot be bought before the arXiv window. V3 is still two families at 300 draws, about 77 node-h, and the fallback does not relax it. If the window is why 206 is refused, 69 node-h builds a C_bias that §5 will not adopt once V3 also misses the window. The record stating N, and the clip gate not being retuned, are the right constraints on the cases where V3 is still funded.
+Severity: **MAJOR**.
+
+**M11. Controls the reused design already treats as load-bearing are absent.**
+Location: amendment §5 A1–A2, against LL5D §3.6, §5.1, §9–§10 and §12.
+Scenario, each one concrete:
+
+- Seeds are "disjoint from LL5D's and V3's," and V3 has no reserved integers. LL5D's occupied ranges are G18 4,751,000–4,759,999 (gate N ≤ 9,000), AR23 4,761,000–4,769,999, and the 4,770,100–4,770,600 block. Pairing is unstated. Independent seeds per reading break §4.2's paired grade and double the seed demand to 6,600.
+- The bit-for-bit capture check has no THREADS = 1 pin. LL5D §9: the same product's bits move between 1, 8, and 64 BLAS threads. Without the pin the control fails on a faithful port, or it is loosened until it no longer checks.
+- r_T > 0 is required. LL5D's T ≤ 0 STOP on the 16 reporting cells, per toy and per reading, is not. That is the fail-closed check for a new truth.
+- A2's pass rule is "max relative difference per cell ≤ a tolerance" taken from a seed-45 bitwise check and "shifts of about 1e-8," the number to be cited in A2's package. This draft does not fix the number, the vector being compared, or the thread count. The 1e-8 figure is not in these inputs. A GPU pass on one truth at today's release does not license A3.
+- No control refuses the primary estimator access to the F0b build-truth rows. S-POIS is a separate, later entry point or it is not a blind contrast. A0 needs an allow-list of truth-integral keys so xsec and r_* stay closed.
+
+Severity: **MAJOR**.
+
+**M12. Waiting for EAVAIL139 is the right spend, and the draft ties it to the wrong redo.**
+Location: amendment §7; FDBIAS §0 and O-1.
+Scenario: rev 1 lets steps 0–2 use 135 MeV products and holds V3 for 139.57. A3 at 69–207 node-h should run once, on the release V3 will use. O-1's 207.9 node-h is an F0b/A7 rebuild, a different job from 11 × 2N unfolds. "O-1 would repeat it" merges those costs. Under this amendment the adopted term no longer needs that F0b rebuild except for S-POIS. Consequences the draft leaves open: A0 and A2 on 135 MeV do not clear 139.57; V2's existing LL5D captures are 135 MeV, so a 139.57 C_new graded on them mixes the version shift (O-1's 0.21σ carry bound) into a non-gating readout; S-POIS from the committed 135 MeV table against 139.57 toys does not measure the residual change alone. An F0b rebuild so S-POIS matches is unpriced.
+Severity: **MAJOR**.
+
+## 5. Contradictions with the bound records
+
+Blockers B1–B4 and M1, M5, M9, and M12 are also contradictions. These are the remaining ones.
+
+**M13. "Poisson-only" does not describe the 11.**
+Location: amendment §1 and the S-POIS sentence; FD-F0 control 2 and §4.
+Scenario: row 4 is expectation mode, no nuisance draw, B = 16. Row 3 is one closure, N = 0. Rows 1–2 are `s5n-unfold` pseudo-seed products. FDBIAS uses "Poisson-only" for F1's 20 pseudo-experiments and for the V3 diagnostic, not as the name of every build member. The switch is still a move onto nuisance draws. The object being replaced is not the object (d') compared.
+Severity: **MAJOR**.
+
+**m1. The 1–2 point summary is tighter than D1's table.**
+Location: amendment §1; D1 "What the record shows."
+Scenario: R13 moves 1.9–2.0 points, R15 at G18 moves 1.2, R11 moves 0.9–1.0, R08 moves 0.5 at AR23 and 0.9 at G18. The cell list matches D1. The range does not. D1's χ² ranges in the draft do match the record.
+Severity: **MINOR**.
+
+**m2. The unread-rows sentence is stronger than D1's record.**
+Location: amendment §3; O-4 (held-out F1 rows only; the F1 table also contains every build-truth row); D1 (uses r_F1 and the F1 closure row, pins the whole F1 table).
+Scenario: O-4 states the build rows were not read. D1 does not. A key allow-list is what makes the amendment's sentence true. The inputs do not show one.
+Severity: **MINOR**.
+
+**m3. S-N disappears from the named sensitivity list.**
+Location: amendment §2, "Weights … and the sensitivities S-6, S-Q, S-P are as rev 1."
+Scenario: S-N remains in §5's prohibition and is no longer the stand-in for a missing table. Leaving it unnamed in the amendment, while S-POIS is added and also left out of §5, is how an old fallback stays live.
+Severity: **MINOR**.
+
+The direction of amendment A should be kept. The text cannot be bound while B1–B4 are open.
+
+READY AFTER FIXES (B1 estimand of b_k: per-toy ratio vs mean(E)/X_T, and which reading; B2 prior-shift identity stated as exact; B3 §5 still adopts §2.4's N_k and omits S-POIS; B4 A0's X_k check is not executable on the local blinded tables)
