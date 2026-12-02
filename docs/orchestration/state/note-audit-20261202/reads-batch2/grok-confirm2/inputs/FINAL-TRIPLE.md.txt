@@ -1,0 +1,12 @@
+# Three edits to a neutrino cross-section paper. They use one convention: "draw" means a variation sampled before or during the unfolding, and "apply ... as surrogates" means a shift applied to the unfolded output afterwards. Line numbers refer to the files in inputs/.
+
+## Edit S3. sec3_twod.tex line 120. Replace the sentence "The \lrval{cov2d-ntoys} pseudo-experiments at each tune draw the data statistics, the flux, interaction-model, GEANT hadron-interaction, and MINOS-efficiency event-weight variations, the shifts of the reconstructed muon variables, and the normalization." with:
+The \lrval{cov2d-ntoys} pseudo-experiments at each tune draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, and MINOS-efficiency event-weight variations. They apply the shifts of the reconstructed muon variables and the normalization as surrogates on the unfolded result.
+
+## Edit A. sec5_multidim.tex line 122. Replace the two sentences "Both ensembles draw ... would need all of these." with:
+Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations. Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs. For the muon cross section these are the reconstructed muon variables. For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts in relative form without testing them. Neither ensemble draws the run-period variations, and the sixteen-cell ensemble also omits the recoil energy-response variations. A fuller coverage test would need these variations and tested shifts for the sixteen cells.
+
+## Edit B. sec5_multidim.tex line 49. Replace "The reference is rebuilt at each tune from the variations the pseudo-experiments draw." with:
+The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments draw, before any surrogate is applied.
+and replace the last sentence ("The scaling also enlarges sources the pseudo-experiments do not draw, ...") with:
+The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed observables and for the normalization. The scaling also enlarges those sources, so it does not establish coverage.

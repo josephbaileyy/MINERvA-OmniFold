@@ -1,0 +1,9 @@
+# Two edits to sec5_multidim.tex (a neutrino cross-section paper). Line numbers refer to inputs/sec5_multidim.tex, which holds the current text.
+
+## Edit A. Line 122: replace "Both ensembles draw ... would need all of these." (two sentences) with:
+Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations. Both also draw the shifts of the reconstructed observables and the normalization, as surrogates applied to their unfolded outputs. For the sixteen cells, the shift surrogate carries the data result's shifts in relative form and does not test them. Neither ensemble draws the run-period variations, and the sixteen-cell ensemble also omits the recoil energy-response variations, so a complete coverage test would need these variations and tested shifts for the sixteen cells.
+
+## Edit B. Line 49: replace its last sentence ("The scaling also enlarges sources the pseudo-experiments do not draw, ...") with:
+The factors are set from the raw pseudo-experiment errors, before the surrogates for shifts to reconstructed observables and for the normalization are applied. The scaling also enlarges those sources, so it does not establish coverage.
+
+## Unchanged: sec3_twod.tex, near line 120.

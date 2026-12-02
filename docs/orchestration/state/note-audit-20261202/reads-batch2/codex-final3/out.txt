@@ -1,0 +1,21 @@
+**S3 — ACCEPT** (`inputs/sec3_twod.tex:120`)
+
+- The first changed sentence is supported. The 2D toys sample Poisson pseudo-data counts and flux, interaction-model, GEANT hadron-interaction, and MINOS-efficiency event-weight universes. `inputs/records/2d-unfolding/cov2d/cov2d.py:31–40,102–109`; `COV2D-DECLARATION.md:126–149`.
+- The second is supported. Each toy samples lateral signs and a normalization deviate, then uses them to shift and scale the unfolded result. The wording correctly places the effects after unfolding. `cov2d.py:95–109`; `COV2D-DECLARATION.md:135–136,170–171`.
+
+**B — ACCEPT-WITH-FIX** (`inputs/sec5_multidim.tex:49`)
+
+- The reference sentence is supported at the level of source categories. The reference sums single-band event-weight covariances for the selected reading and a statistical bootstrap covariance. It excludes the surrogates throughout. Its resampling differs from the toys’, as the next sentence acknowledges. `inputs/records/nd-unfolding/b5d/b5d_build.py:280–288`; `B5D-AMENDMENT-A1.md:56–66`.
+- The raw-error sentence is supported. The build subtracts each toy’s own truth from its raw unfolded result and uses the primary `minus2` ensembles to set the factors. `b5d_build.py:291–300,426–428,444–451`.
+- The last sentence is true about the two named sources, but it understates the gap. An exhaustive list is unnecessary. Here, “those sources” leaves out `GEANT_Neutron` and `GEANT_Proton`, which the primary toys omit and the same scaling acts on. The secondary `all` reading includes both. The prior-shape, response, and run-period terms sit outside the scaled block. `B5D-AMENDMENT-A1.md:41–45`; `LL5D-DECLARATION.md:89–94`; `inputs/records/nd-unfolding/fd_vf_addition.py:2–8`.
+
+  **Minimal fix:** “The scaling also enlarges those sources and the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.”
+
+**A — ACCEPT-WITH-FIX** (`inputs/sec5_multidim.tex:122`)
+
+- The shared-draw sentence is supported as a summary. Both ensembles draw data counts and the listed classes of event weights, with the detector exception stated later in the paragraph. The sixteen-cell toys also resample MC and template statistics, an extra step the summary leaves implicit. `COV2D-DECLARATION.md:132–137,173–180`; `LL5D-DECLARATION.md:150–171`.
+- The three surrogate sentences are supported. Both apply lateral shifts and normalization to unfolded outputs. In 2D the laterals concern reconstructed muon variables. For the sixteen cells the lateral shifts are transferred from the data result in relative form, leaving their validity at the tunes untested. The 2D declaration allows a relative-transfer fallback too, and the supplied records do not establish which 2D route ran. `cov2d.py:42,102–109`; `COV2D-DECLARATION.md:135–136,228–232`; `LL5D-DECLARATION.md:274–280`; `inputs/records/nd-unfolding/ll5d_b.py:604–614`.
+- The two omission sentences and the “fuller coverage” sentence are supported. Both omit run-period variations. The sixteen-cell test also omits the separate energy-response variations, and its primary reading drops the two transport bands from the toy composition and the graded covariance. Testing those variations and the carried shifts would address the gaps named here. `COV2D-DECLARATION.md:173–174`; `LL5D-DECLARATION.md:89–94,169–171,268–279,305–307,758–764`.
+- The inflation sentence names the wrong quantity. The build measures the spread of **raw unfolded-minus-truth errors**, using each toy’s own truth. Replace “spread of the raw unfolded results” with **“spread of the primary pseudo-experiments’ raw errors relative to their own truths.”** `b5d_build.py:169–176,291–300,426–428`.
+
+**Reading the three lines together:** “Draw” has the same intended sense in all three when it refers to the statistical and event-weight variations that enter the pseudo-experiment. In the code, random sampling also supplies the signs and normalization deviates used by the surrogates. “Apply as surrogates” consistently means using those draws on the unfolded output. S3 and A describe the scored outputs, while B describes the raw errors used to set the scale factors. Those are different stages of the same workflow, so no two lines conflict on that point. `cov2d.py:102–109`; `ll5d_b.py:604–614`; `b5d_build.py:291–300`.
