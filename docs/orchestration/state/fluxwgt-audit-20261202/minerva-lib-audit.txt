@@ -1,0 +1,66 @@
+Flux-constraint universe weights audit (read-only), minerva-lib, 2026-12-02. Reported to the director the same day.
+Question (tier3-design's observation, relayed by the director): unified_throw_cov.py draws the flux universe
+uniformly per joint throw. Are the nu-e + IMD constraint universe weights (C04) applied anywhere behind the adopted
+5D covariances and the 3D/4D products? The second family is codex-school (codex-school-report.txt, on a clean extract
+of main 7620c4ac). Its verdict agrees.
+
+1. WHERE THE WEIGHTS ENTER
+APPLIED, in the adopted sixteen-cell chain:
+- C_e: nd-unfolding/s1_assemble.py:13-14 says "Flux carries the nu-e + IMD constraint weights (C04, KI 95) and is
+  centred on the weighted mean". mat_cov (:125-130) is MAT's weighted CalcCovMx. flux_weights (:133-144) takes the
+  first 100 Flux entries of the sha-pinned constraint file (CONSTRAINT_SHA256 e38ad7d2, :46).
+- V_F: nd-unfolding/b5d/b5d_build.py:362 (w_flux = sa.flux_weights(...)) and :286 (mat_cov(X, w_flux if band == FLUX)).
+NOT APPLIED, in the fine-grid scalar-5D V_Z family and its projections:
+- nd-unfolding/unified_throw_cov.py:719 draws `u = int(rng.integers(n_flux))` uniformly for the joint throws.
+- :1047 builds the flux block as C_flux = uq_math.mat_covariance(...), and uq_math.py:96-104 is plain mean-centred
+  1/N.
+- The adopted digest's chain was traced in codex-school-report.txt section 1: z-cv.npz 3d7465f6, job 58454524,
+  sbatch_z_pilot_5d.sh -> z_pilot.py -> z_build.py.
+- The J28 "fluxfix" repaired the per-universe flux DENOMINATOR (KI 36), not the likelihood weights.
+3D and 4D:
+- 3d-unfolding/uq_3d/analyze_universes_3d.py:186-187 is 1/N for every band. The historical 4D came from the
+  unified-throw family, and analyze_universes_nd.py is 1/N too.
+- No current 3D or 4D covariance is adopted or printed. The RE-1 P3/P4 results are central values, and v1 sec4 says
+  "no reported uncertainty".
+- The E_avail pull figure uses only the paper's covariance: make_figures.sh:128 passes no --omnifold-cov.
+- No GetUnivWgts or constraint-weight code exists under nd-unfolding/ apart from s1_assemble/b5d and the fd_1b_*
+  sixteen-cell scripts.
+
+2. WHAT v1 PRINTS THAT DEPENDS ON IT (values.tex on note/v1)
+- \pinnedBandsSqrtTr = 26.0 (:208, "percent of sqrt(Tr C_Z)"), used in appC_supplementary.tex;
+- \sprojMeasured = 6.145 (:187), used in appA_methods.tex, appC_supplementary.tex and primer_body.tex;
+- \cvMoveOverSigmaMax = 6.02 (:212), used in primer_body.tex;
+- \cvMoveOverSigmaMed 1.06 and \cvMoveBinOverSigmaMax 49.8 are defined but unused in v1's TeX;
+- the internal records document (not posted) prints sqrt(Tr V_Z), sqrt(Tr V_EW) and the spectrum statistics.
+Deposit: rc11's result-products-5d/covariance_eavailW.npz is V_EW = P V_Z P^T (UPLOAD-MANIFEST.md:95).
+Wording: appD_reproducibility.tex sends V_Z and V_EW to app:covariance-construction. appA_methods.tex says the 100 flux
+universes "incorporate the neutrino-electron scattering and inverse-muon-decay constraints". That is true for 2D and the
+sixteen cells, and not for V_Z or V_EW.
+Not affected: the 2D and sixteen-cell headline uncertainties. V_Z is described as a scale only ("did not meet the
+requirements for inference", appC).
+
+3. SIZE: committed records only. No matched 5D reroll exists.
+- 2D, the same 100 universe vectors (KI 95 / VL175): flux per-cell median 4.993% -> 3.655% weighted; integral
+  4.893% -> 3.557%; universe mean/CV 0.9565 -> 1.0015; n_eff 19.1. Not every cell shrinks: in the May sweep one cell's
+  maximum rose 12.81% -> 13.40%.
+- Input flux integral (2d-closeout/stageB/verify-c04-x01/VERIFICATION.md:55-82): 3.526% weighted against 5.157%
+  unweighted and mean-centred.
+- In S1's own unfolds (S1-REPORT.md:253-288): flux_ratio_mean is 1.0489 uniform and 0.9997 weighted.
+- So the unweighted V_Z flux term is very likely larger, by about 1.4x, which is the conservative direction for a
+  scale-only covariance. The shares and ratios printed from V_Z would move by an unmeasured amount.
+
+4. KNOWN BEFORE? Only for 2D.
+- An untruncated search of KNOWN_ISSUES.md, VALIDATION_LEDGER.md, docs/OPEN_ITEMS.md and all
+  docs/orchestration/{OUTCOME,FINDING,DECISION}-* files for GetUnivWgts, constraint weight, nue constraint and IMD
+  found 3 hits:
+  - KI 95 (KNOWN_ISSUES.md:85) is the 2D defect and repair. It says "the producers are not repaired", with no ND or 5D
+    mention.
+  - OUTCOME-20261106-1b-stage1-receipt-stop.md:60 is an input-file read.
+  - DECISION-20261105-joseph-ar23-stop-external-and-765-phrases.md:11 is an atime-guarded file move.
+- codex-school adds that PROVENANCE-20260822-declaration-v-scalar5d-blocks.md:116-137 documents the 1/N Flux block
+  without dispositioning the missing weights, and that the 09-20 Z adoption (DECISION-20260920) does not address it.
+
+THE DIRECTOR'S RULINGS (2026-12-02), recorded in KNOWN_ISSUES row 104:
+- the v1 text qualification goes to rewrite-helper as an audit-batch item (two-family read);
+- the deposit's covariance_eavailW.npz goes on Joseph's combined deposit-update list;
+- a weighted V_Z rebuild goes on the follow-up list, priced, after EAVAIL139 Option R; it is not for v1.

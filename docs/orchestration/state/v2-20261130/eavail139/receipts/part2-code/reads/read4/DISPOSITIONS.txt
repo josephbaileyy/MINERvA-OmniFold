@@ -1,0 +1,173 @@
+EAVAIL139 Part 2, read 4 (the LAST of the 4-read cap): open items for the director (DRAFT, before any code edit)
+Inputs: ~/eavail139-read4-p2-20261201/in at pushed head 6dfa41b8. Files: patch 72840d46, tests 62168afa, runner 0bd585b1.
+read3-fixes.diff = git diff 7f6af572 a57f3262 -- nd-unfolding.
+codex-school gpt-6.2-sol high, 129,583 tokens, 18:13:52Z-18:18:42Z: NOT READY (6 MAJOR, 12 MINOR).
+Grok grok-4.7 high, 18:13:48Z-18:51:28Z: NOT READY (2 MAJOR, 3 MINOR coverage gaps, 2 wrong not-mutated reasons).
+"C" = codex, "G" = Grok. Every MAJOR was checked against the cited lines. Neither reader asks for a change to
+read_noatime, open_noatime, noatime_flags, lstat4, _fd_state, GUARDED or PatchRefused.
+
+A finding of my own, from checking C's last point: mutation run 8's P_COPY_ONE_LINKS was "killed" by a NameError (its
+new text calls own_ident, which read 3's fixes removed), not by a test. Run 8 is therefore 172 valid kills of 173, and
+this mutant's kill does not count. My compile check caught syntax errors only, not undefined names.
+
+MAJOR (each: what, whether it needs a concurrent writer and where, and the recommendation)
+R4-1  The output fence is not re-checked immediately before each create. npz and copy fence once, then write the
+      payload, then create the receipt. A parent of the output retargeted during the payload write puts the receipt
+      inside a listed directory. publish's fence then refuses outside the rollback, and the file is left there.
+      Writer: an ancestor of the named output (the ruled location), but the window is the whole payload write, longer
+      than appendix instance 2.                                                    C R3-B MAJOR, G 1 MAJOR
+      RECOMMEND FIX: write_new calls fence_outputs(path) immediately before its os.open; every mkdir is fenced just
+      before it runs; staged files are removed when publish's fence refuses.
+R4-2  list_noatime does not bind its directory fd to the opening lstat (no fstat compare). A bank parent symlink
+      retargeted between the lstat and the open, then restored, lists a decoy directory while the bracket matches;
+      the bank publishes with files missing, exit 0. Writer: an ancestor of the bank INPUT, outside the ruled paths.
+                                                                                   C R3-L MAJOR, G 2 MAJOR
+      RECOMMEND FIX: fstat the fd against the opening lstat (ino, dev, size, mtime, ctime) before listing, and fstat
+      again after listing, as read_noatime does (read_noatime itself unchanged).
+R4-3  open_source: (a) its two lstats are compared on (dev, ino) only; (b) a LISTED symlink retargeted onto the
+      omnifile between fence_input and TFile.Open is not seen. Writer: (a) the omnifile path (ruled); (b) at a path in
+      cov2d's protected list, outside the ruled paths.                              C R3-A MAJOR
+      RECOMMEND: FIX (a), with a full compare. For (b), the binding's pre-flight lstats all 36 listed paths and records
+      that none is a symlink; if none is, (b) cannot arise. If any is, (b) goes to you as a residual, with cov2d's guard
+      on its own namespace as the mitigation.
+R4-4  The fence compares paths, not mounts. A listed directory that is already bind-mounted at another path is not
+      seen, for outputs or ROOT inputs. No writer is needed. On NERSC this is real: the DTN mounts /global/pscratch
+      (its realpath differs), and CFS is also mounted at /dvs_ro.                   C 3 MAJOR
+      RECOMMEND FIX: an inode fence. Record the (dev, ino) of every listed directory and of every listed file's parent
+      directory. For each output and ROOT input, stat the path and each ancestor, and refuse on a match. stat changes
+      no atime.
+R4-5  load_npz reads through the guard, then np.load(allow_pickle=True) un-pickles object members. A crafted npz could
+      run code during load, including a plain open of a listed file. The dumps need object arrays (axes=dtype=object,
+      nn_dump_inputs.py:101, s5p_input_dumps.py:171). No writer is needed, but a crafted pre-existing input is.
+                                                                                   C 3 MAJOR
+      RECOMMEND FIX: before np.load, scan each object member's pickle from memory with pickletools.genops, which only
+      parses and runs nothing. Numpy writes these at protocol 3. Allow only GLOBALs numpy(.core|._core).multiarray._reconstruct,
+      numpy.ndarray and numpy.dtype; refuse STACK_GLOBAL, INST, OBJ, EXT* and any other global.
+R4-6  sha256_own hashes this tool's sibling code files with a plain open, which follows a symlink. A symlink planted in
+      the deploy tree at unfold_nd_omnifold_unbinned.py would have a listed file hashed without O_NOATIME. No writer
+      is needed during the run, but a pre-existing link in our own deploy clone is.  C 3 MAJOR
+      RECOMMEND FIX: open with O_RDONLY|O_NOFOLLOW (and O_NOATIME where present), and require a regular file with one
+      link.
+
+MINOR (all RECOMMEND FIX; each is small, and none touches the probed helpers)
+R4-7  verify_published drops ctime at its fstat even with renamed=False (C R3-C). FIX: full identity at the fstat too.
+R4-8  An interrupt between a rename and done.append leaves that rename untracked (C R3-D/G). FIX: record before the
+      rename; the rollback skips a pair whose final name does not exist.
+R4-9  _is_file treats every lstat error as absent (EIO opens the sibling fence) (C R3-E). FIX: only ENOENT/ENOTDIR
+      count as absent; any other error refuses. The same applies to _rules' held lookups.
+R4-10 Audit rows: the reader's error should be "error", Close's only "close_error", chained (C R3-H). FIX.
+R4-11 write_new cleanup: the leftover name is not named in the refusal, an unlink error is swallowed, and the check
+      runs after the fd is closed, so a reused inode can be unlinked (C R3-I). FIX: check (dev, ino) against fstat(fd)
+      while the fd is still open, unlink, then close; name any leftover; report an unlink error.
+R4-12 A trailing "/" on --dst/--out stages the payload and the receipt in different places (C 2). FIX: refuse a file
+      output argument that ends in "/".
+R4-13 Tests and mutants (C 4, G 4):
+      - verify_published's fstat before the read, and its fstat after;
+      - the directory digest isolated;
+      - _unlink_mine's inode match (assert that a planted link survives);
+      - --out and --out-dir raw-text cases;
+      - copy mode's pre-mkdir fence;
+      - the directory-inode compare, by a stubbed lstat;
+      - verify_published's pre-open lstat, which IS separable (G).
+      FIX: a test and a mutant for each, and P_COPY_ONE_LINKS repaired. The runner gets an undefined-name check:
+      each mutant's new names must resolve.
+R4-14 Not-mutated reasons. Two are wrong (G): verify's pre-open lstat, and the dir-inode compare; both become
+      mutants. Dropping O_DIRECTORY or the pre-open lstat could block on a FIFO (C). FIX: both opens add O_NONBLOCK,
+      so a FIFO cannot block (a no-op on regular files and directories), and the reasons are restated.
+
+Process (the director decides):
+- One last fix round, R4-1 to R4-14, with read_noatime's call path byte-unchanged and proved again for cov2d.
+- Then mutation run 9 (about 4-5 h), the Linux guard, ci_local and the push.
+- The cap allows no read 5. Your call: binding on run 9 alone, or a scoped verification read of only the R4 diff.
+- Residual for you: R4-3(b), only if the pre-flight finds a listed symlink.
+
+The director's rulings (12-01, on this draft):
+1. GO for ONE last fix round, with this scope:
+   - R4-4 FIX (the most important item);
+   - R4-2 FIX, mirroring read_noatime's fstat before and after;
+   - R4-1 FIX, in minimal form;
+   - R4-3(a) FIX;
+   - R4-6 FIX;
+   - R4-5: close it with a PIN, not with pickletools;
+   - R4-7 to R4-14: the code items FIX; tests and mutants only for code this round changes, the rest to the
+     follow-up list; the two wrong not-mutated reasons corrected in text.
+   Invariants: read_noatime's call path is byte-unchanged and proved again for cov2d. The runner gains an
+   undefined-name check and requires every kill to come from the named target case failing an assertion, not from
+   an import or name error; P_COPY_ONE_LINKS is repaired. Run 9 needs its own GO.
+2. No read 5. After run 9, ONE scoped verification: codex-school on the R4 diff only. Findings outside the diff go
+   to the follow-up list; a MAJOR inside it goes to the director. Grok's share of the two-family check is met by read 4.
+3. R4-3(b) is ACCEPTED as closed by an in-job pre-flight. It runs on the compute node immediately before the first
+   open: an lstat (never an open) of all 36 paths, recording type, dev, ino and mtime, and refusing on any symlink.
+   The residual is recorded in the binding: a writer in cov2d's namespace between the pre-flight and the open.
+
+Fixes as made:
+- R4-4: _rules also holds the (dev, ino) of every listed directory and of every listed file's directory, kept for
+  the invocation like the held inodes. An output refuses if it, or any ancestor, has one of those inodes (by stat,
+  through any alias). A ROOT input refuses if any of its ancestor directories is a listed directory's inode; beside a
+  listed file it may still be.
+- R4-2: list_noatime's fd fstat must equal the opening lstat (ino, dev, size, mtime, ctime) before listdir, and must
+  not change across it, as in read_noatime; the closing lstat check stays. O_NONBLOCK is added (R4-14).
+- R4-1: write_new calls fence_outputs(path) immediately before its O_EXCL create; the mkdirs were already fenced
+  just before. DEVIATION, for the director: on a publish-fence refusal the staged outputs are NAMED in the refusal,
+  not removed. A staged name that now resolves under a protected path is not ours to unlink there: an unlink is
+  itself a write in that directory. Everything else is under its *.eavail139-partial name, as for any refusal.
+- R4-3(a): open_source compares its two lstats on (ino, dev, size, mtime, ctime).
+- R4-5: --pins FILE (JSON {absolute path: sha256}) is required for npz, detector, bank, size and check. It is read
+  through the guard and recorded in each receipt. load_npz hashes the bytes it read, from the same fd and in the same
+  buffer that np.load is given, and refuses before np.load on a missing or different pin. No parser code.
+  For the director: three loaded npz files cannot be pinned IN ADVANCE, because they are this job's own outputs:
+  detector --npz-v2, and size --v2 and check's dumps (the patched npz). The proposal is to pin them at run time from
+  the tool's own npz receipt (its out_sha256, a JSON field). The tool wrote those bytes from pinned inputs, and the pin
+  catches any substitution. pickletools is not used unless you rule otherwise.
+- R4-6: sha256_own opens O_RDONLY|O_NOFOLLOW|O_NOATIME, and requires a regular file with one link.
+- R4-7: verify_published's fstat compares the full identity unless the file was renamed; O_NONBLOCK.
+- R4-8: each rename is recorded before it runs; the rollback skips a pair whose final name does not exist.
+- R4-9: _stat_or_none: only ENOENT and ENOTDIR count as absent; any other lstat or stat error on a listed path
+  refuses.
+- R4-10: source() records the reader's exception as the row's "error". On that path Close's error goes only to
+  "close_error"; on the success path a raising Close is the "error" and refuses. Python's exception chaining is not
+  used, because the reader's exception is the one raised.
+- R4-11: write_new removes a failed new file while its fd is still open, and only if the name is still that inode.
+  A failed first fstat, a name that now holds another file, or a failed unlink is named in the refusal ("left in
+  place").
+- R4-12: --out and --dst may not end in "/".
+- R4-13, for code changed this round only: tests for the inode fence (outputs, inputs, kept inodes), an unclassifiable
+  listed path, the listing's fd bound and its closing lstat, a FIFO listing, the lstat pair, own-code links, pins (no
+  pin, wrong pin, np.load never called, the file's format, the CLI), verify's fstat (full identity, a substitution
+  before the open, a change during the read, a link refused before any open), an interrupt after a rename, the
+  audit-row errors, a cleanup that cannot unlink, write_new's own fence, and output arguments as raw text (--out,
+  --out-dir, trailing "/"). Read 3's planted-link test now asserts that the link survives.
+- Runner: 200 mutants (15 re-anchored, the three link mutants among them, now hashing with hashlib, since
+  sha256_own now refuses a second link itself; 1 replaced; 28 added). --check now runs pyflakes on every mutant, and
+  any new undefined name is a bad mutant (it caught P_LOAD_NPZ_PLAIN's unreachable `digest`, fixed). Kills are
+  classified from pytest's junit file: a <failure> in a named test file, with no NameError, ImportError, SyntaxError
+  or "AttributeError: module" in the output; with KILL_RULE "assert", an AssertionError. Anything else is INVALID
+  and never counted. --self-test runs 12 cases and runs before every campaign. The not-mutated reasons are corrected.
+- Tests: 160 pass on macOS and 90 guard tests pass on Linux, with the real O_NOATIME.
+
+The director's second rulings (12-01, on the GO request), and what was done:
+1. KILL_RULE = "failure": the class to exclude is a BROKEN mutant, not a detection by another exception. Every kill's
+   exception type is recorded from the junit message, so it is never lost to a truncated tail. Converting tests to
+   explicit assertions is on the follow-up list. DONE: the runner's KILL_RULE, its docstring and its self-test.
+2. "Named target" = a failing case in the mutant's named test files: ACCEPTED. Per-mutant target cases are on the
+   follow-up list.
+3. Run-time pins for the job's own npz outputs: ACCEPTED, with three conditions. DONE:
+   - A --pins value may be {"receipt": path}.
+   - The receipt is read through read_text, the same O_NOATIME|O_NOFOLLOW guard as any input, with its lstat
+     bracket in READS.
+   - It must be this tool's npz receipt (schema, mode "npz") for exactly that path.
+   - Its out_sha256 is write_new's digest, taken from the writing fd. A test spies every open of the staged npz in a
+     real npz run and finds only the create; mutant P_OUT_SHA_BY_PATH re-reads it by path.
+   - The reload's digest, from the load fd, must equal the pin (load_npz).
+   - Tests: the pin through the guard; the reload after a change refuses; a receipt reached by a link (ELOOP), for
+     another path, or of another mode refuses; the detector loads the patched npz at its receipt's pin
+     (the binding's flow).
+   - Mutants: P_PIN_RECEIPT_PLAIN_READ, P_PIN_RECEIPT_OUT_UNCHECKED, P_PIN_RECEIPT_MODE_UNCHECKED, P_PINS_PATH_OFF.
+4. The R4-1 deviation (name, never unlink): ACCEPTED. It must be loud. DONE:
+   - a LeftUnderProtected refusal that exits with code 5;
+   - "[LEFT-IN-PLACE] <path>" printed for each staged output;
+   - "[COV2D] a possible condition-(b) event ... report this to cov2d and the director now". The binding's driver
+     routes exit 5 to both at once.
+   - Tested. Mutants: P_LEFT_RC_GENERIC, P_LEFT_UNNAMED, P_LEFT_NOT_ROUTED.
+Totals: 208 mutants, with no bad anchors, no new undefined names, and all compiling. Self-test: 12 cases pass. Tests:
+164 on macOS, 92 guard tests on Linux. read_noatime's call path is still ALL EQUAL to 9a502665.

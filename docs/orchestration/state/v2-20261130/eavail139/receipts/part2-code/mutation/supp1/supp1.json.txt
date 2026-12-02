@@ -1,0 +1,124 @@
+{
+ "schema": "eavail139-mutation/2",
+ "kill_rule": "failure",
+ "work": "/Users/josephbailey/eavail139-supp-wt",
+ "head": "8baec1b104636497e1620562c22d9974de0c808a",
+ "python": "/Users/josephbailey/ptmc-pyroot-venv/bin/python3",
+ "runner_sha256": "ba2735e1833298085307f28ba8419b5c8d5358b24a4e5111f49a14d3625f9ff8",
+ "mutants": [
+  {
+   "name": "P_FENCE_NPZ_OFF",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestPatch::test_an_npz_output_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir AssertionError",
+   "failures": [
+    {
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestPatch",
+     "case": "test_an_npz_output_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir",
+     "kind": "failure",
+     "type": "AssertionError"
+    }
+   ],
+   "seconds": 44.6,
+   "tail": "olding/tests/test_eavail139_patch.py:853: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_an_npz_output_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 20 passed in 44.40s\n"
+  },
+  {
+   "name": "P_FENCE_COPY_OFF",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_copy_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir AssertionError",
+   "failures": [
+    {
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard",
+     "case": "test_a_copy_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir",
+     "kind": "failure",
+     "type": "AssertionError"
+    }
+   ],
+   "seconds": 106.5,
+   "tail": "sts/test_eavail139_patch.py:1689: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_copy_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 57 passed in 106.31s (0:01:46)\n"
+  },
+  {
+   "name": "P_LIST_FD_AFTER_OFF",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_the_listing_fd_changed_with_the_closing_lstat_unchanged_refuses AssertionError",
+   "failures": [
+    {
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard",
+     "case": "test_the_listing_fd_changed_with_the_closing_lstat_unchanged_refuses",
+     "kind": "failure",
+     "type": "AssertionError"
+    }
+   ],
+   "seconds": 107.8,
+   "tail": "unfolding/tests/test_eavail139_patch.py:2337: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_listing_fd_changed_with_the_closing_lstat_unchanged_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 136 passed in 107.59s (0:01:47)\n"
+  },
+  {
+   "name": "P_PIN_RECEIPT_OUT_UNCHECKED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_receipt_pin_for_another_path_refuses AssertionError",
+   "failures": [
+    {
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard",
+     "case": "test_a_receipt_pin_for_another_path_refuses",
+     "kind": "failure",
+     "type": "AssertionError"
+    }
+   ],
+   "seconds": 106.8,
+   "tail": "tchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:2873: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_receipt_pin_for_another_path_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 84 passed in 106.61s (0:01:46)\n"
+  },
+  {
+   "name": "P_PIN_RECEIPT_MODE_UNCHECKED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_receipt_pin_from_a_receipt_of_another_mode_refuses AssertionError",
+   "failures": [
+    {
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestReadGuard",
+     "case": "test_a_receipt_pin_from_a_receipt_of_another_mode_refuses",
+     "kind": "failure",
+     "type": "AssertionError"
+    }
+   ],
+   "seconds": 106.6,
+   "tail": " raised\n\nnd-unfolding/tests/test_eavail139_patch.py:2855: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_receipt_pin_from_a_receipt_of_another_mode_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 85 passed in 106.37s (0:01:46)\n"
+  }
+ ],
+ "started": "2026-12-02T00:17:03Z",
+ "control": {
+  "rc": 0,
+  "tests": [
+   "nd-unfolding/tests/test_eavail139_patch.py",
+   "nd-unfolding/tests/test_eavail139_sites.py",
+   "nd-unfolding/tests/test_eavail_pion_mass.py"
+  ],
+  "tail": "........................................................................ [ 42%]\n........................................................................ [ 85%]\n.........................                                                [100%]\n169 passed in 108.73s (0:01:48)\n"
+ },
+ "killed": 5,
+ "total": 5,
+ "ended": "2026-12-02T00:26:44Z",
+ "work_clean_after": true
+}

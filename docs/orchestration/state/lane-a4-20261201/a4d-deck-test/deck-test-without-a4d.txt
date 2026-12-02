@@ -1,0 +1,86 @@
+F.F.                                                                     [100%]
+=================================== FAILURES ===================================
+_______ test_every_number_recomputes_from_its_source[deck_numbers.json] ________
+
+record = PosixPath('/Users/josephbailey/local-research/wt-ratchet-check/nd-unfolding/pet/final_design/slides/deck_numbers.json')
+
+    @pytest.mark.parametrize("record", RECORDS, ids=lambda p: p.name)
+    def test_every_number_recomputes_from_its_source(record):
+        if not record.exists():
+            pytest.skip("deck not generated")
+        rec = json.loads(record.read_text())
+        entries = {e["id"]: e for e in rec["numbers"]}
+        docs: dict = {}
+    
+        def value(inp):
+            if isinstance(inp, str):
+                return entries[inp]["value"]
+            f = inp["file"]
+            if f not in docs:
+                docs[f] = json.loads((STUDY / f).read_text())
+            return base.fetch(docs[f], inp["path"])
+    
+        for e in rec["numbers"]:
+>           v = base.OPS[e["op"]]([value(i) for i in e["inputs"]])
+
+slides/test_final_deck_numbers.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+slides/test_final_deck_numbers.py:31: in value
+    docs[f] = json.loads((STUDY / f).read_text())
+../../../../../miniconda3/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/Users/josephbailey/local-research/wt-ratchet-check/nd-unfolding/pet/final_design/results/predecessor_posthoc/stress-B-T0-D4c_p_up.posthoc.json')
+mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+E       FileNotFoundError: [Errno 2] No such file or directory: '/Users/josephbailey/local-research/wt-ratchet-check/nd-unfolding/pet/final_design/results/predecessor_posthoc/stress-B-T0-D4c_p_up.posthoc.json'
+
+../../../../../miniconda3/lib/python3.12/pathlib.py:1013: FileNotFoundError
+__________ test_sources_unchanged_since_generation[deck_numbers.json] __________
+
+record = PosixPath('/Users/josephbailey/local-research/wt-ratchet-check/nd-unfolding/pet/final_design/slides/deck_numbers.json')
+
+    @pytest.mark.parametrize("record", RECORDS, ids=lambda p: p.name)
+    def test_sources_unchanged_since_generation(record):
+        import hashlib
+        if not record.exists():
+            pytest.skip("deck not generated")
+        rec = json.loads(record.read_text())
+        for rel, sha in rec["sources"].items():
+>           assert hashlib.sha256((STUDY / rel).read_bytes()).hexdigest() == sha, rel
+
+slides/test_final_deck_numbers.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../miniconda3/lib/python3.12/pathlib.py:1019: in read_bytes
+    with self.open(mode='rb') as f:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/Users/josephbailey/local-research/wt-ratchet-check/nd-unfolding/pet/final_design/results/predecessor_posthoc/final-C-F0.posthoc.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+E       FileNotFoundError: [Errno 2] No such file or directory: '/Users/josephbailey/local-research/wt-ratchet-check/nd-unfolding/pet/final_design/results/predecessor_posthoc/final-C-F0.posthoc.json'
+
+../../../../../miniconda3/lib/python3.12/pathlib.py:1013: FileNotFoundError
+=========================== short test summary info ============================
+FAILED slides/test_final_deck_numbers.py::test_every_number_recomputes_from_its_source[deck_numbers.json]
+FAILED slides/test_final_deck_numbers.py::test_sources_unchanged_since_generation[deck_numbers.json]
+2 failed, 2 passed in 0.10s

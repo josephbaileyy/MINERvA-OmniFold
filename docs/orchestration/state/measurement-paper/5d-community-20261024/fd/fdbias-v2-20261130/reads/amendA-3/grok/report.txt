@@ -1,0 +1,50 @@
+I'll read only the files in `./inputs` and check draft 3 against the round-2 findings and the bound records.
+
+Round-2 findings are in. Next I’ll check draft 3’s new formulas against the bound declarations and the cited sections.
+
+Draft 3 closes every round-2 blocker and major except the grading-map units, which are only partly closed. One new blocker is in A0-N. The stated §8 products match the 0.031298 rate.
+
+## 1. Round-2 blockers and majors
+
+| Finding | Verdict | Draft 3 |
+|---|---|---|
+| Grok A / codex grading map, divisor, \(T_{t,g}\) | **PARTLY** | §2, §6 |
+| Codex scaled identity, C-SIGN, R-add | **ANSWERED** | §3 |
+| Grok B / codex A0 reference, 139.57, acceptance | **ANSWERED** | §7 A0-N |
+| Grok C small-bin tolerance, paired draw, support, normalization | **ANSWERED** | §7 A0-N |
+| Grok D / codex S-COMMON weights and \(N_{\hat o}\), \(N_{c_k}\) | **ANSWERED** | §4 |
+| Codex S-N diagonals and correlation; near-zero share; pre-spend clip | **ANSWERED** | §5, §2, F-CLIP |
+| Grok E / codex A2 reference, \(N_k\), checks (i)–(v), 240 unfolds, case choice, prospective limits | **ANSWERED** | §7 A2 |
+| Codex seal residuals before \(N\); seed ledger; calibration extent | **ANSWERED** | §7 A2, §8, §9 |
+| Grok F build-row exposure, C-CLOSE, A2 during the stop | **ANSWERED** | §7, §10 |
+| Grok G / codex clipcheck proxy and N1 | **ANSWERED** | §7 A3 |
+| Codex price, retry cap, reduced inventory, balance provenance | **ANSWERED** | §8 |
+| Codex D1's reads, production A0, 139.57 V3-CAL, freeze before V3-early, \(C_e^{\rm infl}\) | **ANSWERED** | §1, §7 A4, §10 |
+
+The §4 weights \(w_k=1/(3n_f)\) give each family weight \(1/3\), and \(N_{\hat o}=\sum w_k^2 N_k\), \(N_{c_k}=N_k+N_{\hat o}-2w_k N_k\) are the independent-ensemble variances. A2's (iii) now uses the CPU arm's own 20-toy covariance. A2 is after the release and sealed. C-CLOSE is after the freeze and includes control 6. Clipcheck stops at \(|o_c|\ge 0.667\) on LL5D's reported-\(\sigma\) proxy. §1's ranges match O-4 (396.2–609.9, null 99th 37.2–40.0, \(p_{\rm boot}=1/20{,}001\)) and D1 (443.4–736.8 against 18.4–86.2; cell moves 1.9–2.0, 1.2, 0.9–1.0, 0.5 and 0.9). Step 0 at `d473df563` is a GO under the D50 rule.
+
+## 2. New text
+
+**BLOCKER. §7 A0-N, "Rows 1–3 have one product each."** FD-F0 control 3 and §1: row 1 is 40/20/20/20/20 products (nominal, W1, W2, W3, q3), row 2 is 20, and row 3 is two files, `L-5D-PV_e_closure_{nuwro,tune_v1}.npz`, with two ratio digests (`38e47eb6`, `13bb1eae`). Each product carries an `xtrue_flat`. There is no agree-or-fail rule for those copies, and `closure_nuwro` is not chosen between the two closure files. Row 4's 970000-or-fail rule does not cover these truths.
+
+**MAJOR. §2 grading map.** \(C_{\rm bias}(T)=\mathrm{diag}(X_T)C_{\rm bias}\mathrm{diag}(X_T)\) with \(X_T=UT\) is the right congruence for a residual defined by \(r=e/X_T\), and \(\hat b=\mathrm{mean}(E)\) matches ERRATA-1 and the capture (LL5D §3.5: \(e=U\hat x-UT_D\)). The subtracted term is a different convention: \(C_{\rm model\_abs}=\mathrm{diag}(\hat x_T)C_{\rm model}\mathrm{diag}(\hat x_T)\) (LL5D §4), and rev 1 §2.2 keeps the matrices in \(C/(ff^\top)\). D1's noise-free points reach about 10% in R11, so \((\hat x/X)^2\) differs from 1 by about 20% in that cell. The width caps are 0.80 and 1.25. The parenthetical "exact inverse" holds for one member's \(r\)-space matrix; the graded \(C_{\rm bias}\) is a pooled, clipped moment transferred to another truth's \(X_T\).
+
+**MAJOR. §3 C-SIGN operands.** The displayed cellwise identity is exact when \(\hat X(\pi_0)\) is the estimate inside \(e\): \((UT/X)[(1+\rho)/(1+\sigma)-1]=( \hat X(\pi_0)-UT)/X\). LL5D §3.5 puts the lateral and normalization surrogates inside \(e\). The \(\pi_k\) unfolds are not required to carry those surrogates, so the \(10^{-12}\) check can fail on a correct prior swap. The 20 priced unfolds are the \(\pi_k\) half only. Seeds 4,816,000–4,816,009 are outside the A3 ledger, so the nominal unfolds on those seeds are a second 20 items (0.63 node-h). The sentence that the identity "averaged, holds only to first order" is false of the displayed expression; its average is exact. The first-order step is the further collapse to \(\bar\rho-\bar\sigma\).
+
+**MINOR. §2, minus2.** "A composition mismatch can only make minus2 fail" is stronger than the rule. An `all`-built \(C_{\rm bias}\) that is wide relative to minus2's errors makes containment easier. Adoption still requires both readings, and S-M2 stays off the primary.
+
+**MINOR. §7 A0-N tolerance.** The band \(|a-\mathrm{ref}|\le 10^{-9}|\mathrm{ref}|+10^{-15}\max|\mathrm{ref}|\) depends on which array is ref. Product 970000 is named only after the 16 agree. The paired-draw line applies "\(10^{-12}\) relative" to the clip mask as well as to the weights.
+
+**MINOR. §7 A2.** \(S_{\rm CPU}\) has no ddof. Rule (v) has no additive floor when \(\mathrm{tr}\,B_{\rm CPU}\) is near 0. The three central unfolds sit outside the stated 120 unfolds per backend. The CPU fallback bulk does not pin THREADS = 1.
+
+**MINOR. §7 A4 control 6.** The check cites \(3.218\times 10^{-5}\). FD-F0 control 6's recorded value is \(3.2179640496732276\times 10^{-5}\), and that declaration says a rounded bound fails the \(10^{-12}\) equality.
+
+**MINOR. §8.** The printed products match 0.031298: \(604\times 0.031298=18.904\), 11 truths 207.94 and 6,644 items; \(N=100\) gives 6.385, 70.23, and 2,244; pilot \(33\times 0.031298=1.03\); C-SIGN 0.63; gate \(11\times 10.68=117.48\); seven truths 132.33; \(70.23+77=147.23\). The pilot's 2 clipmeans are 22 further items, 0.69 node-h, outside the 33. The §5.1 receipt over all declared draws is not a priced line.
+
+**MINOR. §9.** No amendment seed hits LL5D §3.6's listed integers. Truth \(k=11\) at \(N=300\) ends at 4,811,299; the pilot starts at 4,812,000. §3 uses C-SIGN seeds 4,816,000–4,816,009; the table reserves through 4,816,099. "9,000 per reading" overstates LL5D's shared gate sample; a 20,000-integer family block still holds it. The calibration end is correctly left to the receipts.
+
+## 3. Bound records
+
+O-4, D1, STEP0, ERRATA-1's \(\mathrm{mean}(E)\), and LL5D's clip threshold 0.667, N1 factor 10, and \(U\cdot T\le 0\) STOP agree with the draft where the draft cites them. The A0-N product count does not agree with FD-F0. The §2 sum puts \(X_T\)-scaled and \(\hat x_T\)-scaled absolute matrices in one \(C_{\rm new}\). S-COMMON's sampling corrections agree with an independent weighted mean. No allocated seed collides with a listed LL5D integer.
+
+READY AFTER FIXES (A0-N: rows 1–3 are not one product; pin each truth's `xtrue_flat` and which closure file is `closure_nuwro`)

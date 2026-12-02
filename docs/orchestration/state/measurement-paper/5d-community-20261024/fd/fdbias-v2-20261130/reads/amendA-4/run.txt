@@ -1,0 +1,5 @@
+Round-4 (final) confirming reads of AMENDMENT-A-DRAFT-20261202.md draft 4 (sha256 bdbc9571, commit e22a94a2), 2026-12-02,
+one directory of copied inputs: draft 4, FDBIAS-DECLARATION.md, ERRATA-1.md, O4-, D1-, STEP0-README.md, LL5D-DECLARATION.md,
+FD-F0-DECLARATION.md, READ{1,2,3}-{grok,codex}.txt.
+grok: grok 1.0.92 (b06756fd6256) [stable]; --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents; rc 0; stderr bytes 0; 'sandbox could not be applied' 0. Verdict: READY FOR BINDING WITH MINORS (3).
+codex-school: model gpt-6.2-sol, model_reasoning_effort=high, --sandbox read-only, CODEX_HOME=~/.codex-school; rc 0. Verdict: READY AFTER FIXES (§2 V3-CAL scatter law and null-match matrix).

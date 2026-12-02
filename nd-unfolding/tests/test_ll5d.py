@@ -77,6 +77,22 @@ REVIEWED_SEED_RANGE_HITS = {
         "/usr/bin/time -v output, `File system inputs: 4763978`",
     f"{_FD}ibu-coverage-f-20261128/receipts/pscratch-survey-20261130/pscratch-survey-20261129T232535Z/raw.tsv:119:"
     "4767244": "a file's size in bytes, column 3 of a pscratch survey row",
+    # FDBIAS Amendment A (#1634; the director's ruling of 2026-12-02, case (b)): the bound amendment's section 9 lists
+    # LL5D's occupied seed ranges as integers its own ledger must AVOID (that ledger is entirely >= 4,800,000), and the
+    # amendment's reads quote the same ranges verbatim. Citations, not uses. Exact lines, so a later move re-flags.
+    **{f"{_FD}fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md:{n}:{t}": "Amendment A section 9 cites LL5D's occupied "
+       "seed ranges as integers to avoid; its own ledger is >= 4,800,000 (a citation, not a use)"
+       for n, t in ((410, "4,751,000"), (410, "4,759,999"), (411, "4,761,000"), (411, "4,769,999"),
+                    (412, "4,770,100"), (412, "4,770,600"), (413, "4,770,500"), (413, "4,770,600"))},
+    **{f"{_FD}fdbias-v2-20261130/reads/{r}:{n}:{t}": "a reviewer's verbatim report quoting LL5D's seed ranges (Amendment "
+       "A's reads; a citation, not a use)"
+       for r, n, t in (("amendA-1/grok/report.txt", 108, "4,751,000"), ("amendA-1/grok/report.txt", 108, "4,759,999"),
+                       ("amendA-1/grok/report.txt", 108, "4,761,000"), ("amendA-1/grok/report.txt", 108, "4,769,999"),
+                       ("amendA-1/grok/report.txt", 108, "4,770,100"), ("amendA-1/grok/report.txt", 108, "4,770,600"),
+                       ("amendA-2/codex/report.txt", 20, "4,770,600"),
+                       ("amendA-2/grok/report.txt", 49, "4,751,000"), ("amendA-2/grok/report.txt", 49, "4,770,999"),
+                       ("amendA-2/grok/report.txt", 49, "4,770,100"), ("amendA-2/grok/report.txt", 49, "4,770,600"),
+                       ("amendA-2/grok/report.txt", 49, "4,770,500"))},
 }
 
 

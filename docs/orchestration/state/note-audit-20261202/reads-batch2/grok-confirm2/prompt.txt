@@ -1,0 +1,6 @@
+Read-only. Use only the files under ./inputs; open nothing else on this machine and do not use the web. Write your answer to stdout only.
+
+inputs/FINAL-TRIPLE.md gives three edits to a paper (inputs/sec3_twod.tex and inputs/sec5_multidim.tex). Code and records are under inputs/records/.
+1. Is each new sentence supported by the code and records? Quote path:line. Flag anything that claims more or less than they show.
+2. Apply all three edits, then read sec3 line 120, sec5 line 49 and sec5 line 122 together. Do they use "draw" and "surrogate" consistently, as the stated convention says? Would a careful reader find a contradiction?
+3. Give a verdict per edit: ACCEPT, ACCEPT-WITH-FIX (give the minimal fix), or REJECT. Be concise.

@@ -1,0 +1,76 @@
+EAVAIL139 Part 2, read 2: dispositions (codex-school gpt-6.2-sol high, 106,818 tokens; Grok grok-4.7 high)
+Inputs: ~/eavail139-read2-p2-20261201/in (patch f6446839, tests 023c6162, runner db586515). Both: NOT READY.
+codex: 8 MAJOR + 9 MINOR. Grok: 1 MAJOR + 6 MINOR + 3 NIT. "C" = codex number, "G" = Grok number.
+
+R2-A  The detector's denominator C-NULL re-reads each npy and discards that digest, so a file swapped after the
+      receipt hash check is the one C-NULL validates.                                     C7 MAJOR, G1 MAJOR
+      FIX: load_npy returns its digest; it must equal the receipt's entry for that name.
+R2-B  load_protected reads --protected-list with Path.read_text (no O_NOATIME, follows a symlink).
+                                                                                          C1 MAJOR, G4
+      FIX: read it through read_noatime (recorded in READS; EPERM stops).
+R2-C  A list entry is normalized before it is resolved, so ".." after a symlinked component points elsewhere.
+                                                                                          C2 MAJOR
+      FIX: _forms of each entry from its raw text (realpath of the raw form, plus the normalized form).
+R2-D  An output path with ".." through a missing protected subdirectory passes the checks, and mkdir(parents=True)
+      then creates under the protected path.                                              C3 MAJOR
+      FIX: refuse any output path with a "." or ".." component.
+R2-E  A hard link to a protected file at an unlisted path reaches ROOT (which has no O_NOATIME).
+                                                                                          C4 MAJOR, G5
+      FIX: the omnifile must have st_nlink == 1, and its (dev, ino) must not equal any listed file's lstat (dev, ino);
+      lstat changes no atime. A symlink substituted between the lstat check and TFile.Open is a residual race
+      (a concurrent writer). It is recorded by the closing lstat and ACCEPTED, stated in the binding.
+R2-F  Detector receipt keys "detector-dump.json" or "*.eavail139.json" are copied, then overwritten by the tool's own
+      receipt.                                                                            C5 MAJOR, G6
+      FIX: refuse those names (as the bank already does).
+R2-G  A universe missing a weight key (_wt/_wr/_bkgw) publishes without that file.        C6 MAJOR
+      FIX: for each universe, require the full file set s5p_input_dumps writes (checked against its code).
+R2-H  The staged payload can be substituted after copy_noatime verifies it and before the rename.
+                                                                                          C8 MAJOR
+      FIX: copy_noatime returns (dev, ino); before and after each rename the path must be that inode, one link, a
+      regular file (copy mode, npz, and each copied file of the detector and bank directories).
+R2-I  ROOT handles not closed on every exception path (detector --omnifile check after the open; reader exceptions;
+      zombie handle; Close() raising); omnifile_bytes from a later lstat.                 C9, G2
+      FIX: a context manager around every source read; the omnifile-moved check before the open; the size from the
+      bracket's before-lstat.
+R2-J  Refusals raised after the except block leave a READS row without "error"; atime_changed true when the closing
+      lstat failed; atime rows lost on a refusal before any receipt and in size/check.    C10, G8
+      FIX: "error" on every refusal; atime_changed None when unobserved; size/check output and every refusal's
+      stderr carry the atime_changed paths.
+R2-K  copy_noatime cleanup: fstat before the try; close raising skips the unlink; inode-only compare.
+                                                                                          C11
+      FIX: everything after the O_EXCL open inside the try; close in its own try; compare (dev, ino).
+R2-L  The "beside" rule is wrong both ways: it refuses a sibling of a listed directory (C12, G3), and misses
+      /data/sub/out.npz when /data holds a protected file (G3).
+      FIX: for a listed file, refuse any output under its parent directory (any depth); for a listed directory,
+      refuse equal, under or above only. A listed path that does not exist is treated as a file (fails closed).
+R2-M  If the payload rename fails after the receipt rename, the receipt is stranded and the message says nothing is
+      at the output path.                                                                 C13, G7
+      FIX: on a failed payload rename, rename the receipt back to its partial name, then refuse.
+R2-N  The bank's need can be stale if an entry grows after the listing, and nbytes omits NPZ headers.
+                                                                                          C14
+      FIX: each entry's lstat size at copy time must equal its listed size; the cv.npz term gets a stated margin
+      (1% + 1 MiB).
+R2-O  Test and mutant gaps, and wrong "not mutated" reasons.                               C15-C17, G9-G10
+      FIX:
+      - tests: a size-only change between lstat and open; --require-free-bytes 1 refusing "less than" in the
+        detector and the bank (kills need=0); an extra hard link at the copy (nlink); int64(0) vs float64(0) (dtype);
+        a pickled npy (allow_pickle); a rename-order spy; a ctime-only change after the last fstat (chmod in the
+        close wrapper); an npz swap after its validated read; --require-free-bytes between the two bank needs; a
+        symlink to the source planted at fsync (same-fd re-hash);
+      - a mutant for each;
+      - the docstring corrected: the closing ctime key is NOT equivalent (Grok 10, codex 17); the rename order, the
+        npz digest and the bank cv.npz term ARE testable, so they get mutants. Still not mutated: the closing mtime
+        key (mtime cannot change without ctime except within one clock tick: the accepted ctime-tick limit).
+NOT A FINDING  C's closing note: candidate order and named outputs are the binding's, not the tool's (they go to
+      the binding, checked against cov2d's lists).
+
+Found while testing the R2-H fix, on Linux (docker, real O_NOATIME): a freed inode number is reused at once, so
+(dev, ino) alone did not tell a substituted staged file from the original. The written-file identity is now (dev,
+ino, size, mtime_ns), checked with one link and a regular file. ctime is left out because a rename may change it.
+Residual: a same-size substitute written onto a reused inode within one clock tick, which needs a concurrent writer.
+It is accepted with the other concurrent-writer residuals (the director, 12-01, ruling 3) and stated in the binding.
+
+The director's rulings (12-01): GO for R2-A to R2-O; the residual symlink swap between open_source's lstat and
+TFile.Open is accepted and stated in the binding beside the ctime-tick limit and the npip gap; only the closing
+mtime key stays unmutated (the runner also lists the open-time size key and the margin's size, with reasons); a
+read 3 by both families, of a 4-read cap.

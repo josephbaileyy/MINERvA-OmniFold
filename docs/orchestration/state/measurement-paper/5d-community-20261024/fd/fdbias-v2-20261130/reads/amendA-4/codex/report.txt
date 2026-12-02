@@ -1,0 +1,19 @@
+Draft 4 closes the A0 and pre-bulk STOP blockers. One V3-CAL ambiguity remains that can change a verdict.
+
+| Round-3 finding | Status | Draft 4 |
+|---|---|---|
+| Codex BLOCKER — V3 grading and calibration | **PARTLY** | §§2, 6, 7 A4 fix the absolute units, `mean(E)`, G1 and \(z_c\) using \(C_{\rm bias}(T)+\hat S\), the paired rule-(i) baseline, and the two-reading gate. The calibration law is still described inconsistently. |
+| Grok MAJOR — \(X_T\) versus \(\hat x_T\) scaling | **ANSWERED** | §2 uses \(X_T\) for the transferred bias moment and \(\hat x_T\) for the removed LL5D model block. It states the transfer assumption and lets `minus2` move either way. |
+| Codex BLOCKER / Grok MAJOR — C-SIGN and R-add | **ANSWERED** | §3 uses post-surrogate estimates, defines invalid operands, orders all eligible non-GENIE truths, and reuses the nominal A3 unfolds. The average is exact and R-add remains a bracket. |
+| Codex and Grok BLOCKER — A0 references and acceptance | **ANSWERED** | §§2, 7 A0-N match FD-F0’s primary product counts, select the NuWro closure, and bind the reference, agree-or-fail rule, all-bin tolerance, exact masks, independent row check, and truth-only paired draw. The build lateral check follows release. |
+| Codex BLOCKER — full pre-bulk STOP pass | **ANSWERED** | §§7 A3, 8 bind the float64 pass over every declared nature in both readings, D1–D3, N1, the nonfinite or nonpositive truth STOP, and routing `TO_JOSEPH` through the director before bulk. |
+| Codex MAJOR — A2 and costs | **PARTLY** | §§3, 7 A2, 8 fix the matrix test, ddof, 246-unfold count, CPU thread count, and 20 extra C-SIGN unfolds. A zero CPU covariance and moment still leave the sealed ratio undefined. |
+| Codex MAJOR — seed ledger | **PARTLY** | §9 binds the A3 truth slots, calibration streams with at least 20,000 ensembles, shared gate samples, and COVFIX seed reuse. Exact auxiliary assignments and the full LL5D receipt collision check remain for the packages. The listed integers are disjoint. |
+
+**BLOCKER — §2, V3-CAL.** Rev 1 §4.2 specifies LL5D’s scatter law with the per-draw prior Gaussian removed. Draft 4 also calls that law “the same baseline after prior removal.” LL5D §§4 and 6 match their law to LL5D’s rebuilt \(C_T\), while the rule-(i) grading matrix comes from REGRADE-VF and uses different components. Bind the rev-1 scatter law explicitly as the simulation law and \(C_{\rm new}\) as the grading matrix. State which matrix the null-match control checks. Forcing the simulated scatter to match \(C_{\rm rep}-C_{\rm model,abs}\) could change the critical values and the verdict.
+
+**Package details.** A2 can fix zero-tolerance reporting without changing its inequality. A0-N can spell out the common reference threshold for both support masks and pin the ordered row IDs and production references. A4’s C-CLOSE matches FD-F0 controls 5–6, including the exact floor `3.2179640496732276e-05`. The prepass prices of 13.17 and 7.11 node-h check for 11 truths. The cost package should state whether the pilot central unfolds are reused in the \(2N+4\) inventory. §2’s statement that the receipt is omitted is stale given the explicit §7 A3 requirement.
+
+O-4’s PERSISTS, D1’s A, step 0’s GO, and ERRATA-1 agree with the draft. The written release still requires the production A0 pass for the retained set, and rev 1 still requires two qualifying V3 families. The supplied records do not establish the V3E pin, current balances, or whether the \(C_e^{\rm infl}\) fit removed the mean.
+
+READY AFTER FIXES (§2 V3-CAL scatter law and null-match matrix)

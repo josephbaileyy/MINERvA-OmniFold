@@ -1,0 +1,38 @@
+I'll review the two proposed Section 5 edits against only the files in `./inputs`, then check whether the revised sentences agree with the unchanged two-dimensional text.
+
+The draft and both section files are in. Next I’ll check the records and code for what each ensemble actually draws versus what it applies after unfolding.
+
+Edit A is right that both coverage ensembles put shift and normalization surrogates on the unfolded outputs, and wrong that this finishes the test. Edit B is right about the factor-setting residuals. Read together with Section 3, the two AFTER sentences contradict each other.
+
+**Edit A (Section 5, line 122).** The AFTER draw list matches the records. Both ensembles draw data statistics, flux, interaction-model weights, and detector event weights: `COV2D-DECLARATION.md:132-137` and `LL5D-DECLARATION.md:156-162`. Neither draws run period: `COV2D-DECLARATION.md:173` (`C_PL_R`) and `LL5D-DECLARATION.md:272` (`C_PL,5D`). Only the sixteen-cell test drops the recoil energy response: `LL5D-DECLARATION.md:271` and `records_r06_limitations.tex:73` (`C_resp` left out of the graded covariance).
+
+The surrogate clause is also right for the coverage errors. The muon error is formed “after the lateral and normalization surrogates” (`COV2D-DECLARATION.md:170-171`), with `x̂ += Σ s_b Δ_b/2` and `x̂ × (1 + 0.014 z)` (`COV2D-DECLARATION.md:135-136`). The sixteen-cell scorer does the same on the cell integrals:
+
+```594:613:inputs/records/nd-unfolding/ll5d_b.py
+def toy_errors(...):
+    """... x_hat the surrogate of the laterals and the normalization on the cell integrals ..."""
+    X_hat = fs.surrogate(np.array(X_raw), draws, rm["deltas"], f, rm["X_T"])
+    return X_hat - np.array(X_true), ...
+```
+
+`LL5D-DECLARATION.md:248` grades that error. So the BEFORE text is inaccurate where it says the sixteen-cell ensemble omits those shifts and the normalization. They are in the errors behind the counts in this paragraph.
+
+The AFTER closing is inaccurate. For the sixteen-cell test the shift sizes are carried from the data result, `Δ_b(T) = Δ_b ∘ (x̂_T / f)`, and “the lateral block is carried at each truth, not tested” (`LL5D-DECLARATION.md:276-279`; same statement at `records_r06_limitations.tex:73`). A complete test still needs those carried shifts. The muon phrase is also wider than Section 3: the 2D record’s lateral is the reconstructed-muon surrogate (`COV2D-DECLARATION.md:135`, `Muon_Energy_MINOS`), which `sec3_twod.tex:120` calls “the shifts of the reconstructed muon variables.”
+
+**Edit B (Section 5, line 49).** The AFTER sentence matches the code that sets the scale factors. Those residuals are raw unfolded differences, with no surrogate:
+
+```291:299:inputs/records/nd-unfolding/b5d/b5d_build.py
+E.append(cells(ll5d_dir, U, n) - cells(ll5d_dir, U, n, "xtrue_flat"))
+```
+
+`B5D-DECLARATION.md:78-79` says `fd_1b_score.surrogate` is not used, and `:119` says the errors “are raw, with no surrogate.” The reference `D` likewise excludes laterals, normalization, and the prior-shape term (`B5D-DECLARATION.md:113-117`). The scaled matrix is the full `C_e`, “the stat and universe part plus the laterals and normalization” (`B5D-DECLARATION.md:141-144`). `B5D-AMENDMENT-A1.md:41-45` states that an active `L` rescales those untested parts. `fd_vf_addition.py:8` and `:79-84` apply that `L` to `C_e` only. Shifts of reconstructed observables and the normalization are the right examples. The BEFORE wording, “sources the pseudo-experiments do not draw,” is the record’s own term at `B5D-DECLARATION.md:117` and `LL5D-DECLARATION.md:128-130`. It is accurate for this factor fit. It becomes misleading only if “do not draw” is read as “absent from the coverage-test errors,” which is the opposite of `ll5d_b.py:613`.
+
+**Lines 49, 122, and Section 3.** They do not describe one error. Section 3 and the muon half of line 122 are the 2D coverage ensemble. Line 122’s sixteen-cell half is the LL5D coverage error, surrogate included. Line 49 is the B5D factor fit on the same sixteen-cell toys, surrogate excluded. A careful reader would still see two contradictions:
+
+- `sec3_twod.tex:120` puts the muon shifts and the normalization under “draw,” in the same series as the event weights. AFTER line 122 uses “draw” for the weights and “apply surrogates … to their unfolded outputs” for the shifts and the normalization.
+- AFTER line 122 says those surrogates are on the sixteen-cell outputs, and the same paragraph says the inflation “is estimated from the spread of the draws at these same tunes” (`sec5_multidim.tex:122`). AFTER line 49 says those sources are absent from the pseudo-experiment errors used to set the factors. Nothing in the AFTER text says the factor residuals are taken before the surrogate.
+
+**Verdicts**
+
+- Edit A: **ACCEPT-WITH-FIX.** Replace the AFTER sentence with: “Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and both apply surrogates for the normalization and for shifts of reconstructed variables to their unfolded outputs; that surrogate is how the muon ensemble draws the shifts of the reconstructed muon variables and the normalization. For the sixteen cells the shift surrogate carries the data result’s shifts in relative form and does not test them. Neither draws the run-period variations, and the sixteen-cell ensemble also omits the recoil energy-response variations, so a complete coverage test would still need the carried shifts, the run-period variations, and the recoil energy-response variations.”
+- Edit B: **ACCEPT-WITH-FIX.** The claim is true of `b5d_build.py:291-299`, and it collides with line 122 until it names the pre-surrogate residual. Use: “The scaling also enlarges sources absent from the raw residuals used to set the factors, before the surrogates for shifts to reconstructed observables and for the normalization, so it does not establish coverage.”

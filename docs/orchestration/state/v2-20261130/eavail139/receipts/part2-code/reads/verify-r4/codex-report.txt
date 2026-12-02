@@ -1,0 +1,63 @@
+1. **Disposition check**
+
+   | Item | Status | Verification |
+   |---|---|---|
+   | R4-1 | DONE | `write_new` fences immediately before creation. The existing pre-mkdir fences remain. A publish-fence refusal names the staged outputs and unlinks none. |
+   | R4-2 | DONE | The directory fd is checked against the opening `lstat` before listing and checked again afterward. The closing path check remains. |
+   | R4-3 | DONE | The two `lstat` results are compared on device, inode, size, mtime and ctime. The director assigned R4-3(b) to the in-job preflight. |
+   | R4-4 | INCOMPLETE | The inode fence misses a pre-existing alias and can forget a directory observed during an input check. See 2(a–b). |
+   | R4-5 | DONE | All five modes require `--pins`. `load_npz` checks the digest of the same guarded buffer it passes to NumPy. Written receipts record the pins file. Receipt-derived pin defects are under second ruling 3. |
+   | R4-6 | INCOMPLETE | Two receipt call sites resolve symlinks before the guarded open. See 2(c). |
+   | R4-7 | DONE | The fd comparison includes ctime when the file itself was not renamed. |
+   | R4-8 | INCOMPLETE | Renames are recorded before the syscall. Rollback can mistake an I/O error for an absent final name. See 2(d). |
+   | R4-9 | DONE | `_stat_or_none` treats only `ENOENT` and `ENOTDIR` as absence for the listed-path lookups. |
+   | R4-10 | DONE | The reader’s exception stays primary and is recorded as `error`. A secondary Close exception goes to `close_error`. On the success path a raising Close becomes `error`. |
+   | R4-11 | INCOMPLETE | Cleanup after a failed `close()` can run after the fd has been released. See 2(e). |
+   | R4-12 | DONE | The CLI rejects trailing slashes on raw `--out` and `--dst` arguments. |
+   | R4-13 | DONE | The listed tests and mutants are present, `P_COPY_ONE_LINKS` uses existing names, and `--check` runs pyflakes. See 2(k) for a limitation of the comparison. |
+   | R4-14 | DONE | Both opens add `O_NONBLOCK`. The runner adds the pre-open `lstat` mutant and corrects the directory-inode explanation. |
+   | Second ruling 1 | INCOMPLETE | `KILL_RULE` is `"failure"`, but the JUnit parser can record assertion text as the exception type. See 2(h). |
+   | Second ruling 2 | INCOMPLETE | The classifier checks a basename token and can accept a failure from a different file. See 2(i). |
+   | Second ruling 3 | INCOMPLETE | The guarded receipt read and both fd-derived digests are present. Receipt provenance and exact-path binding can fail. See 2(f–g). |
+   | Second ruling 4 | DONE | The tool prints each staged path and the cov2d/director notice, reports atime changes, and returns 5. |
+
+2. **Defects and failing cases**
+
+   a. **MAJOR — The inode walk misses resolved ancestors.** `_ancestors` walks lexical prefixes. If `/alias` bind-mounts listed directory `/vault` and `/jump` points to `/alias/sub`, `/jump/new.npz` passes the output fence and `/jump/omni.root` passes the ROOT fence. The string checks see `/alias/sub`, while the inode walk reaches the inode of `sub` and never stats `/alias`. A pre-existing bind mount and symlink suffice. No concurrent writer is needed. [eavail139_patch.py:592](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:592)
+
+   b. **MAJOR — A directory observed at a ROOT-open check can be forgotten.** `fence_input` uses newly discovered directory inodes for that call and does not retain them. Suppose the initial check records directory A at `/vault`. The first ROOT check sees replacement directory B there, and the first candidate later fails C-NULL. If B is moved away before the fallback, the fallback can ROOT-open a file inside B through an existing bind alias. This needs a concurrent writer at the listed `/vault` entry. The output and omnifile paths can stay untouched throughout. [eavail139_patch.py:655](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:655)
+
+   c. **MAJOR — Receipt hashing bypasses `O_NOFOLLOW` for two code paths.** The tool and pion-mass module paths are passed through `.resolve()` before `sha256_own`. A deployment with a pre-existing pion-mass module symlink to a regular one-link file can therefore get that target hashed and accepted. The test calls `sha256_own` directly with the unresolved link. No concurrent writer is needed. [eavail139_patch.py:947](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:947) · [test_eavail139_patch.py:2556](/Users/josephbailey/eavail139-verify-r4-20261202/in/test_eavail139_patch.py:2556)
+
+   d. **MAJOR — Rollback can silently leave a final output.** `lexists` returns false on `EIO`. If a payload rename succeeds and its final-path `lstat` then returns `EIO` during both verification and rollback, rollback skips the payload. The payload remains at its final name, and the CLI’s I/O refusal says nothing is at the output path. No concurrent writer is needed. [eavail139_patch.py:900](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:900) · [eavail139_patch.py:1397](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:1397)
+
+   e. **MAJOR — The close-error cleanup lacks a live fd.** A Linux `close()` can release the fd and still report `EIO`. The handler then calls `_remove_new` with only the saved device and inode. The existing close-error test explicitly closes the real fd before throwing and expects an unlink. No concurrent writer is needed to violate the required cleanup ordering. [eavail139_patch.py:316](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:316) · [test_eavail139_patch.py:2228](/Users/josephbailey/eavail139-verify-r4-20261202/in/test_eavail139_patch.py:2228)
+
+   f. **MAJOR — Receipt fields do not establish who produced the pinned bytes.** With the pins manifest unchanged, a pre-existing replacement NPZ and a matching four-field JSON receipt at the nominated paths pass the schema, mode, path and digest checks. A replacement carrying the expected mass can pass `check` despite having never been emitted by this tool. The guarded read establishes which receipt bytes were read. No concurrent writer is needed. [eavail139_patch.py:220](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:220)
+
+   g. **MAJOR — A genuine relative receipt can bind to a different path.** A producer in `/a` can write a receipt with `out` equal to `p.npz`. A consumer in `/b` interprets that field as `/b/p.npz` and accepts a byte-identical copy there as the output named by the receipt. The genuine `/a/p.npz` pin is rejected from that same working directory. No concurrent writer is needed. [eavail139_patch.py:195](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:195) · [eavail139_patch.py:226](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:226)
+
+   h. **MAJOR — The mutation record can lose the exception type before truncation.** A pytest assertion failure whose JUnit message is `assert 1 == 2` is recorded with type `assert 1 == 2`. The runner still counts the kill under `"failure"`. The self-test supplies pre-parsed rows and misses this parser case. No concurrent writer is needed. [eavail139_mutation.py:523](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_mutation.py:523)
+
+   i. **MAJOR — The named-target filter can count a failure from another file.** With `nd-unfolding/tests/test_eavail139_patch.py` as the named target, a JUnit failure with classname `other.test_eavail139_patch.TestOther` passes the basename-token check and counts as a kill. No concurrent writer is needed. [eavail139_mutation.py:544](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_mutation.py:544)
+
+   j. **MINOR — A double-leading-slash path can hang the inode walk.** An otherwise permitted `//safe/out.npz` reaches `//`. POSIX `normpath` preserves that prefix, `dirname("//")` returns `//`, and the loop terminates only at `/`. No concurrent writer is needed. [eavail139_patch.py:595](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:595)
+
+   k. **MINOR — The pyflakes comparison loses the location and count of undefined references.** If the baseline already reports one undefined `helper` in a dormant branch, a mutant adding a call to that same undefined name on a live path passes `--check`. The two sets of names are identical. The runtime classifier can still reject a surfaced `NameError`. No concurrent writer is needed. [eavail139_mutation.py:486](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_mutation.py:486)
+
+   l. **MINOR — The pins fixture leaks a descriptor per call.** `with_pins` discards the open fd returned by `mkstemp`, then reopens the name with `write_text`. Repeated calls in a test process with a low fd limit can fail with `EMFILE`. No concurrent writer is needed. [test_eavail139_patch.py:114](/Users/josephbailey/eavail139-verify-r4-20261202/in/test_eavail139_patch.py:114)
+
+   No added defect found in `run9-tests.diff`. The new cases isolate the pre-mkdir fences, the second directory `fstat`, and the receipt path and mode checks.
+
+3. **New guards with neither a detecting test nor a mutant**
+
+   - **MINOR — `sha256_own`’s `O_NOATIME` flag.** Removing only that flag still gives the same digest for the ordinary code file and the same refusals for the links in the test. No concurrent writer is needed. [eavail139_patch.py:175](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:175)
+   - **MINOR — Receipt schema and absolute receipt filename.** The new cases isolate mode and output path. A wrong-schema receipt or a valid receipt named by a relative filename would detect removal of the respective check. No concurrent writer is needed. [eavail139_patch.py:220](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139139_patch.py:220)
+   - **MINOR — Retaining the inode of a listed file’s parent for output checks.** The retention test covers a listed directory used in a later ROOT check. Dropping only parent-inode retention would pass it. A case that moves a previously recorded parent to an alias between fence calls would detect the omission. The test can make the move synchronously. [eavail139_patch.py:625](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:625)
+   - **MINOR — `verify_published`’s `O_NONBLOCK` flag.** Removing only this flag leaves the supplied tests and mutants unaffected. An open-flag assertion could detect the omission without a concurrent writer. [eavail139_patch.py:445](/Users/josephbailey/eavail139-verify-r4-20261202/in/eavail139_patch.py:445)
+
+4. **Outside the diff**
+
+   The supplied diffs do not contain the 36-path preflight or the driver’s exit-5 routing. This was a text-only verification.
+
+VERDICT: NOT VERIFIED (9 BLOCKER/MAJOR)

@@ -1,0 +1,100 @@
+# Confirming read of PLAN-lanes-B-C.md, revision 4
+
+Read-only check of r4 against the two r3 reads and the `5c489f3cd` extract. Plan citations are `PLAN-lanes-B-C.md`. Repo citations are under `repo/`.
+
+## 1. Third-round findings
+
+### Grok should-fix
+
+1. **`slides/` count. RESOLVED.** r4 states the total and separates the shared files from the deck-specific ones:
+
+   > `slides/` has 11 tracked files in total: each deck has its own TeX, PDF, claim index and number record, and the generator `make_final_deck.py` and the parameterized test module are shared and must stay available to the summary deck. (`PLAN-lanes-B-C.md:288`)
+
+   `TREE-LISTING.txt:32151-32161` is those 11 paths. Eight are per deck (TeX, PDF, claim index, number record). `make_final_deck.py` and `test_final_deck_numbers.py` are the shared pair. The eleventh file, `figures/dev_screen.pdf`, is written by `make_final_deck.py:360` and included only from `final_design_deck.tex:163`.
+
+2. **A4d agreement. RESOLVED.** The unsourced message is gone. Keep is now the recorded amendment:
+
+   > **Keep.** Recorded by DECISION-20261201-lane-a4-compaction, Amendment 2 (director, 2026-12-02; #1621), with its deck-test receipts in `state/lane-a4-20261201/a4d-deck-test/`. (`PLAN-lanes-B-C.md:288`)
+
+   Amendment 2 is signed by the director on 2026-12-02 and says "A4d is kept" (`DECISION-20261201-lane-a4-compaction.md:179-186`). It replaces "not now" (`:45`, `:149`, `:183`). The receipts match the measurement: `deck-test-with-a4d.txt:2` is "4 passed"; `deck-test-without-a4d.txt:86` is "2 failed, 2 passed". The token `#1621` is not in that decision. See section 2.
+
+3. **Packet P7 and adoption. RESOLVED.** Readiness is no longer a printed-note test:
+
+   > Readiness is bound to the governing requirements, not to a printed-note test:
+   > - **Packet P7** … the note, primer, figures, tables and release manifests updated only from committed summaries and the validation ledger.
+   > - **The runbook's independent final audit:** an independent verifier confirms its list, including that explicit final 5D, 4D, FPS and PET adoption packets exist, and that every scientific claim is committed with its canonical evidence. The audit is recorded, or a governing disposition of its scope is recorded instead.
+   >
+   > B1.5's links from printed values to records are necessary, but not sufficient. (`PLAN-lanes-B-C.md:53-60`)
+
+   P7's first bullet is that update rule, and it names figures, tables, and release manifests (`PUBLICATION_COMPLETION_RUNBOOK.md:257-265`). The audit list includes the four adoption packets and the claim-evidence bullet (`:277-290`). Lane B's gate is product summaries, canonical records, preservation, reproduction, and a clean build (`POST_PUBLICATION_REORG_PLAN.md:70-72`); B1 and B2 still carry the last three, and this paragraph binds the summaries and the audit.
+
+4. **gen5d README and CATALOG. RESOLVED.** They are off the move commit:
+
+   > `scope.py`, `repro_s5p.py` and `test_repro_s5p.py` updated in the same commit, with producer bytes unchanged; the README layout line and the CATALOG and plan discovery rows follow as the design's later step (`PLAN-lanes-B-C.md:290`)
+
+   The design's step 2 moves the five files and updates those three, and says "Change no other bytes." Step 3 adds the discovery row in the plan and in `CATALOG.md` and updates `README.md`'s layout line (`POST_PUBLICATION_REORG_PLAN.md:530-534`). The live importer lines in the same cell still match: the `sys.path` insert is `gen5d_v3.py:45-46`, and the imports are `:113`, `:130`, and `:227`.
+
+5. **Three `seed_runs` files. RESOLVED.** C2.8 names them:
+
+   > the `seed_runs` of `results/final/evidence_look1.json`, `evidence_look1_provisional.json` and `coverage_dev/evidence_final.json` (`PLAN-lanes-B-C.md:344-345`)
+
+   That is Amendment 1's series (`DECISION-20261201-lane-a4-compaction.md:166-167`). All three are tracked under `nd-unfolding/pet/final_design/results/final/`, the third at `coverage_dev/evidence_final.json` (`TREE-LISTING.txt:30213,30216-30217`). Each file has a `seed_runs` entry.
+
+### Codex blocking
+
+1. **Release gate and adoption evidence. RESOLVED.** Same text as Grok 3. The milestone is still both verified acts (`PLAN-lanes-B-C.md:24-27`). Until Joseph selects the deposit, B1 stays a dry run and not a ready verdict (`:51-53`, `:363-364`). Journal submission does not gate B3 (`:28-29`). The printed-note tie is B1.5, necessary and not sufficient (`:60`, `:119-121`).
+
+2. **Release-byte identity. RESOLVED.** Overleaf's untransformed closure and the transformed payload are separate operands:
+
+   > **The synced Overleaf source against `V`.** The untransformed `.fls` closure of `main_note`, every figure and both bibliographies, as they stand on Overleaf, compared byte for byte with `V`.
+   >
+   > **The transformed submission payload, frozen separately.** `build_all.sh --export-deposit` flattens the TeX, strips bibliography comments and builds inside the export directory, so it cannot equal Git by design. Freeze a file inventory (sorted per-file sha256, plus its digest) of the exact payload Joseph will submit, after its build cleanup. This inventory, not Git, is what B3.1 compares his submission against. (`PLAN-lanes-B-C.md:75-82`)
+
+   The baseline check is the `.fls` closure plus `technote.bib` and `publication.bib` (`DECISION-20261201-overleaf-v1-baseline.md:34-37`). The exporter flattens with `latexpand --empty-comments`, drops bibliography comment lines, builds inside the export directory, and then runs `latexmk -c` (`build_all.sh:332-336`, `:356-370`). B3.1 compares the submitted source with that inventory (`PLAN-lanes-B-C.md:194-195`).
+
+3. **Merge gate. RESOLVED.** Green CI and an independent read are required on the merged head, and a new commit invalidates both:
+
+   > **The merge gate.** Green CI and an independent read are required on the exact head being merged. Any new commit, whether a rebase, a merge of main or a fix, invalidates both, and the affected checks and the read are run again. (`PLAN-lanes-B-C.md:333-335`)
+
+   That matches the delegated merge rule, reviewed heads with CI green (`DECISION-20261130c-joseph-relax-reserved-acts.md:39`). The per-family main epoch is unchanged (`PLAN-lanes-B-C.md:297-302`).
+
+4. **Trace of the independent report. RESOLVED.** The proof no longer trusts the four-root scan:
+
+   > It checks only `scope.py`'s four `RECORDED_ROOTS`. The independent report sits under a fifth scratch prefix, `/pscratch/sd/j/josephrb/s5p-parallel-recompute/`. The committed relocated report (`reproduction/s5p/reports/reloc-3a80aa74/`) read that original route while its `trace-scan.json` showed 0 recorded-root touches.
+   >
+   > So the proof must show an observed read from the preserved independent-report route, and reject any read under the original report prefix as well as the four roots. The scanner is extended to do this, in its own reviewed change, before the proof counts. (`PLAN-lanes-B-C.md:173-179`)
+
+   `RECORDED_ROOTS` is those four prefixes (`scope.py:20-25`). `cmd_scan_trace` tests only that set (`repro_s5p.py:1491-1509`). The relocated report records a read of `/pscratch/sd/j/josephrb/s5p-parallel-recompute/final-ext/compare.json` with a matching digest (`reports/reloc-3a80aa74/report.md:95`). Its `trace-scan.json:5` is `"recorded_root_paths_touched": 0`. The same scratch path is the configured independent report (`reproduction/s5p/README.md:106-110`). The four roots do not contain it.
+
+### Codex should-fix
+
+- **December 2 A4d message. RESOLVED.** Same text as Grok 2. The message sentence is gone. Amendment 2 records the keep.
+- **Eleven slide files. RESOLVED.** Same text as Grok 1.
+
+### Other r3 corrections that §7 row 9 says r4 closes
+
+- **RC11 `exit 9`. RESOLVED.** "Its only early exit is `exit 9` when it cannot enter the extracted directory" (`PLAN-lanes-B-C.md:114`). The script is `cd "$D/run/$NM" || exit 9` (`verify_rc11_replay.sh:18`). There is no `set -e`.
+- **Remote tag equality. RESOLVED.** The tag object and the peeled target from `git ls-remote` with `^{}` "are compared for equality with the approved local annotated tag object and with `V`. Capturing them is not enough" (`PLAN-lanes-B-C.md:205-207`).
+- **Row drop. RESOLVED.** "A row drops from the inventory when the receipt's recorded path no longer localizes to a tracked file, so moving a bound target with no file left at the old path drops its row. The design checks both outcomes: a move with the old path surviving, and one without" (`PLAN-lanes-B-C.md:242-244`). `localize` returns a path only when that path is a file (`verify_hash_bindings.py:856-860`). `receipt_inventory` keeps the row only when that path is tracked (`:937-945`).
+- **Model metadata. NOT.** See section 2.
+
+## 2. New or changed claims
+
+These r4 claims match the extract: the P7 update rule and the audit's four adoption packets; the Overleaf `.fls` closure plus both bibliographies, kept separate from the flattened export; the exporter's flatten, comment-line drop, in-directory build, and cleanup; the merge-head CI and read rule; the four `RECORDED_ROOTS`, the fifth scratch prefix, the relocated report's read, and the zero recorded-root count; Amendment 2's signer, date, and "A4d is kept," and the deck-test pass counts; the gen5d step split; the three `seed_runs` paths; the `exit 9` condition; the tag-object comparison; and the localize-and-tracked row drop. The field-pin sentence beside that row is still "44 in the current snapshot; the enforced floor is 30" (`PLAN-lanes-B-C.md:249`), which is `verify_hash_bindings.py:566-568`.
+
+Wrong or unsupported:
+
+1. **`#1621` is not in the A4d record.** r4 cites "Amendment 2 (director, 2026-12-02; #1621)" (`PLAN-lanes-B-C.md:288`). The amendment and `CATALOG.md:2527-2528` name the director and the date, and neither contains `#1621`. No `#1621` appears in `DECISION-20261201-lane-a4-compaction.md`, `CATALOG.md`, or `ISSUES.md`. `DECISION-20261130c:35-36` requires every citation to match its source.
+
+2. **The new model-id source is not in the records, and "high" is still unsourced.** r4 still says codex-school `gpt-6.2-sol` high (`PLAN-lanes-B-C.md:3-4`), then adds:
+
+   > The reads' model ids come from the run commands and logs (`grok -m grok-4.7`; `codex exec -m gpt-6.2-sol`, whose log prints `model: gpt-6.2-sol`). (`PLAN-lanes-B-C.md:11-12`)
+
+   `READ1-grok.md` and `READ1-codex.md` support the verdicts and the counts (12 and 11). They do not contain those commands, that log line, or an effort value. The extract has no log of these reads either. The new sentence does not source "high".
+
+## Should-fix
+
+1. Drop `#1621`, or cite a record that actually contains it (`PLAN-lanes-B-C.md:288`).
+2. Drop the unsourced effort word and the command/log sentence, or point at a repository record of these reads that contains them (`PLAN-lanes-B-C.md:3-4`, `:11-12`).
+
+VERDICT: APPROVE WITH CHANGES (2 should-fix)

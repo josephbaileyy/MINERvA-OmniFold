@@ -754,7 +754,13 @@ REVIEWED_REVISION_PINNED = frozenset({
 #: file that has since moved on -- the case this narrowing exists for.
 #: Re-measured 2026-11-30 with the 29 RPD-RECO strace pairs reviewed: still 24, because excluding them removes no
 #: tracked binding.
-REVIEWED_NARROWING_COST = 24
+#: Re-measured 2026-12-02 with the Tune v1 integral receipt (state/note-audit-20261202/tunev1-integral/; the
+#: director's ruling of 2026-12-02 on PR #1627): 23. Enumerated with and without that receipt: with_pins 205 -> 209,
+#: without 181 -> 186, and the receipt's five inputs are the only rows added to either. One of them,
+#: 2d-unfolding/minerva_paper_anc/README 715fd56e, was already bound only through the reviewed revision-pinned pair
+#: (two_d_uncertainty.json at _REV_901F). It is now also bound unpinned, so excluding the pinned pairs no longer
+#: loses it, and it leaves the cost set. No other row joins or leaves it. Delta: tunev1-integral/binding-delta.txt.
+REVIEWED_NARROWING_COST = 23
 
 
 def _live_receipts(m, root):
