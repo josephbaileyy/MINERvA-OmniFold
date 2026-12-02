@@ -1,0 +1,25 @@
+files changed by 58d26834 or 47bd42140: 15
+  docs/orchestration/MANIFEST.tsv: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1.md: 4 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/config.json: 1 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1.sbatch.template: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_connect.sh: 7 pinned-sha lines; in a sed pattern position: 3
+    docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_connect.sh:122 [JOB] -e "s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" -e "s|da7ed231b77061957f237e95f4439037108c1f83697bd3f5567
+    docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_connect.sh:122 [CONFIG] -e "s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" -e "s|da7ed231b77061957f237e95f4439037108c1f83697bd3f5567
+    docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_connect.sh:122 [PL] -e "s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" -e "s|da7ed231b77061957f237e95f4439037108c1f83697bd3f5567
+  docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_connect.template.sh: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1_job.py: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/make_config.py: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/mutants_eavail139_b1.py: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/harness-run.txt: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/make-config-stdout.txt: 2 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/mutants-run-stdout.txt: 0 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/mutants-run.json.txt: 1 pinned-sha lines; in a sed pattern position: 0
+  docs/orchestration/state/v2-20261130/eavail139/binding1/test_eavail139_b1_job.py: 0 pinned-sha lines; in a sed pattern position: 0
+connect.sh vs template at 47bd42140: 212 vs 212 lines
+  line 31: assignment (intended): template 'JOB_SHA=__JOB_SHA__'
+  line 32: assignment (intended): template 'CONFIG_SHA=__CONFIG_SHA__'
+  line 33: assignment (intended): template 'PL_SHA=__PL_SHA__'
+  line 34: assignment (intended): template 'SBT_SHA=__SBT_SHA__'
+  line 122: REWRITE: template '-e "s|__JOB_SHA__|$JOB_SHA|g" -e "s|__CONFIG_SHA__|$CONFIG_SHA|g" -e "s|__PL_SHA__|$PL_SHA'

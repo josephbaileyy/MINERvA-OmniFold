@@ -1,0 +1,30 @@
+"""Scan for the 02:05Z/02:42Z fill defect: a pinned sha landing where a template placeholder NAME should survive.
+For each file changed by 58d26834 or 47bd4214 (at 47bd4214), list every line holding any of the pinned shas, and for
+the connect script diff it against its template: any differing line that is not one of the four X_SHA= assignments
+is a rewrite."""
+import re, subprocess, sys
+REPO, C = sys.argv[1], "47bd42140"
+B = "docs/orchestration/state/v2-20261130/eavail139/binding1"
+def git(*a): return subprocess.run(["git", "-C", REPO, *a], capture_output=True, text=True, check=True).stdout
+files = sorted(set(git("show", "--name-only", "--format=", "58d268344").split() + git("show", "--name-only", "--format=", C).split()))
+shas = {"JOB": ("4b5060224c8a4f4a8513cc3e3098aed1cbbf9c587609d1033263ca4861e3f553", "9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68"),
+        "CONFIG": ("7687dfd2f607466aac6fc7c4d5f38ff412274cbcce8feab2809071fefdfd31e5", "da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea"),
+        "PL": ("8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79",),
+        "SBT": ("7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef",)}
+allsha = {s: k for k, v in shas.items() for s in v}
+print(f"files changed by 58d26834 or {C}: {len(files)}")
+for f in files:
+    try: text = git("show", f"{C}:{f}")
+    except subprocess.CalledProcessError: print(f"  {f}: absent at {C}"); continue
+    hits = [(i, k, ln) for i, ln in enumerate(text.splitlines(), 1) for s, k in allsha.items() if s in ln]
+    ctx = [(i, k, ln) for i, k, ln in hits if re.search(r"s\|[0-9a-f]{64}\||s/[0-9a-f]{64}/", ln)]
+    print(f"  {f}: {len(hits)} pinned-sha lines; in a sed pattern position: {len(ctx)}")
+    for i, k, ln in ctx: print(f"    {f}:{i} [{k}] {ln.strip()[:140]}")
+tpl = git("show", f"{C}:{B}/eavail139_b1_connect.template.sh").splitlines()
+out = git("show", f"{C}:{B}/eavail139_b1_connect.sh").splitlines()
+print(f"connect.sh vs template at {C}: {len(out)} vs {len(tpl)} lines")
+for i, (a, b) in enumerate(zip(tpl, out), 1):
+    if a != b:
+        ok = re.fullmatch(r"(JOB|CONFIG|PL|SBT)_SHA=__\1_SHA__", a) is not None
+        print(f"  line {i}: {'assignment (intended)' if ok else 'REWRITE'}: template {a.strip()[:90]!r}")
+if len(out) != len(tpl): print(f"  connect.sh has {len(out) - len(tpl)} lines the template lacks (tail)")
