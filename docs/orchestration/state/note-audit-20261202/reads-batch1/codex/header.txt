@@ -1,0 +1,11 @@
+OpenAI Codex v0.172.0
+--------
+workdir: /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/153f6614-94a2-4db8-9d9c-a80f7e42e5c3/scratchpad/fix1/read/codex
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a234d9-b574-7130-b7d9-89eb2e80ba9c
+--------
