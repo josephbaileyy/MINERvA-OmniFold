@@ -37,7 +37,7 @@ commit: the local checkout's HEAD, clean, and on origin/main.
 
 **BINDING-2's M `ac6d6257` is superseded from the re-stage on.** Its stage STOPped on 2026-12-01 (a login-node
 O_NOATIME read of the protected CFS CV moved its atime; `receipts/connects-20261201/stage-20261201T114703Z/`).
-BINDING-3 (in preparation, at a new M) carries:
+**BINDING-3** (`IBUCOV-F-BINDING-3.md`, M = `558d9543`, the merge of #1612) carries:
 - `ibucov_f_remote.py` byte-exact `697e3099`, the helper cov2d's rev 4 (bac9e099) measured;
 - `ibucov_f_stage_guard.py`, the on-node wrapper every stage call goes through: an allowlist on each source's
   resolved path (josephrb's pscratch on any host; `/global/cfs/cdirs/m3246/` only on dtn01; anything else refuses,
@@ -78,6 +78,7 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
 | `receipts/connects-20261129/` | the first connects at M: purge (rc 0, 19 inputs present) and stage (rc 7, a STOP at the pscratch quota gate before any NERSC write); `RECEIPT.md` and the submission log |
 | `receipts/pscratch-survey2-20261130/` | survey version 2 (rc 0): the shared checkout's nd-unfolding and 2d-unfolding to depth 4, with cov2d's protected entries excluded; its code at the approved shas |
+| `IBUCOV-F-BINDING-3.md` | the director's binding of M `558d9543` for the re-stage: the read routes and cited rows, the guard's exact criteria, the incident trigger, the connect order (purge, stage; drop-run1 struck), the 2.3 h worst case, the residuals |
 | `IBUCOV-F-BINDING-2.md` | the director's binding of one M (`ac6d6257`) for the CPU pilot package and the GPU reproduction (`gpu-bulk/`), terms as BINDING-1 plus amendment 5 |
 | `receipts/pscratch-survey-20261130/` | the read-only pscratch size survey (lstat only, rc 0) behind freeing space for the re-stage; its two scripts at their approved shas |
 
