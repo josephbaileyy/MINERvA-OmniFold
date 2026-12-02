@@ -229,10 +229,12 @@ Every component is computed directly on the §4 grid's cell vector:
 
 - **The background template** stays at CV weights in every component, labelled. The precedent is KNOWN_ISSUES #13:
   background-CV is under 0.3% in 5D, and P6-4D did the same.
-- **The mass version:** every component uses the bank whose truth E_avail matches the central product being compared.
-  - v1 (135 MeV) means RE-1 P4.
-  - v2 (139.57 MeV) means EAVAIL139's A13 4D product, with the bank patched by Route A.
-  - Only one version runs. The binding names it before the pilot.
+- **The mass version is 139.57** (§4, EAVAIL139-V1).
+  - Every component uses the 4D bank whose truth E_avail is patched to 139.57 by EAVAIL139's Route A
+    (`eavail139_patch.py`, bank mode).
+  - The central product is RE-1's P4 rebuilt at 139.57 (EAVAIL139-V1's row 2i), named with its sha in the binding
+    before the pilot.
+  - No 135 MeV component runs.
 
 ### 5.2 Flux universes (frozen)
 
@@ -255,9 +257,11 @@ job (`RE1-REPORT-2.md:116`; declared bitwise, `RE1-AMENDMENT-DECLARATION.md`, D5
 - **C-CV.** The CV leg is run through the new driver.
   - It reproduces the reference's stored `xsec_flat`, all 10,976 4D bins including unreported ones, bit for bit
     (`tobytes` equal).
-  - The reference is RE-1 P4 (`4d/p4.npz`, sha256 2a18599f…) for v1, or the A13 product for v2, named in the binding.
+  - The reference is RE-1's P4 rebuilt at 139.57 (EAVAIL139-V1 row 2i): its stored `xsec_flat`, named with its sha in
+    the binding.
   - The conditions are:
-    - the reference's input digests (v1: `of_inputs_4d.npz` a15cc690…, `bkg_4d.npz` 2c3cc1a8…);
+    - that rebuild's input digests: its patched `of_inputs_4d` and `bkg_4d`, named in the binding, not RE-1's
+      135 MeV `a15cc690…` and `2c3cc1a8…`;
     - the same estimator seed, the same `num_threads` (P4: 32) and the same LightGBM version;
     - uncomposed arrays on the CV leg.
   - A unit test shows that the composition at every g_b = 0 with every flux ratio exactly 1.0 returns the weight arrays
@@ -402,7 +406,8 @@ For S1 and every S2 point, the full 88×88 joint covariance [[C_ours, K], [Kᵀ,
 
 ## 7. Timeline and order
 
-- **Order (the director's ruling 5):** after binding 2 and the Option R chain.
+- **Order (the director's ruling 5):** after binding 2 and the Option R chain. Its row 2i (RE-1 P4 at 139.57) must exist
+  before the covariance pilot (C-CV).
 - **The axis:**
   - the declaration and its reads, 12-02 – 12-03;
   - binding 3's code cycle, 12-03 – 12-05;
@@ -413,8 +418,10 @@ For S1 and every S2 point, the full 88×88 joint covariance [[C_ours, K], [Kᵀ,
   disclosure, and this result carries to the next update.
 - **§5.4's fallback** (trigger: a control STOP, or the bulk not complete by 2026-12-10T23:59Z) is descriptive only.
   It is printed only if the director rules it in, labelled "not a covariance of the refined product".
-- **The covariance cost after r2** drops family B: about 302 unfolds, ≈ 13-39 CPU node-h (tier3-design's 0.042-0.13
-  per unfold), cap 60.
+- **The covariance cost after r2** drops family B: ≈ 14-41 CPU node-h, cap 60.
+  - That is 302 unfolds at 0.042-0.13 node-h each, plus about 1-2 node-h for the dumps.
+  - A bank re-dump, if the June/July banks were purged, adds 2-5 within the cap.
+- **A dependency:** C-CV needs EAVAIL139-V1's row 2i (RE-1 P4 at 139.57) to exist before the covariance pilot.
 
 ## 8. CANNOT AUTHORIZE
 
