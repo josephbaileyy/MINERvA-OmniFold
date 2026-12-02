@@ -219,6 +219,7 @@ class AdapterII(unittest.TestCase):
         want = s5p.hypothesis_weight(INPUTS["MCgen"], INPUTS["edges"], INPUTS["w_truth"], b["A7_mnvtune"].data, 1.0)
         with core.adapted(b, (adapter_ii,)) as s:
             self.assertEqual(toys.truth_model("A7_mnvtune"), ("coarse_ratio", 1.0))
+            self.assertIn("coarse_ratio", s5n.TRUTHS, "adapter (ii) did not install s5p's dispatch")
             got = s.truth_weight("A7_mnvtune", INPUTS)
         self.assertTrue(np.array_equal(got, want))
         self.assertTrue(np.array_equal(got, np.ones_like(got)))  # rho = 1 in all 243 cells (finding A)
@@ -328,7 +329,10 @@ class Binding(unittest.TestCase):
             for k in list(r):
                 if k != "schema":
                     r[k] = None                        # the caller's copy is vandalised
-            got = s.truth_weight("W1", INPUTS)
+            try:
+                got = s.truth_weight("W1", INPUTS)
+            except Exception as e:  # noqa: BLE001
+                self.fail(f"the caller's edit reached the driver's payload: {type(e).__name__}: {e}")
         self.assertTrue(np.array_equal(got, want))
 
     def test_truth_weight_rechecks_the_snapshot(self):
