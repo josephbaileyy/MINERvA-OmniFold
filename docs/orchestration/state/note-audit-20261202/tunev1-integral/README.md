@@ -75,6 +75,12 @@ director ruled (a) on 2026-12-02, as in PRs #1008/#1009: bump the constant, beca
 Each perturbed input gives MISMATCH on its own path, rc 1. [`binding_delta.py`](binding_delta.py) enumerates the
 delta.
 
+The same five rows also move a second reviewed constant, `REVIEWED_NARROWING_COST` in
+`nd-unfolding/tests/test_hash_bindings.py`, from 24 to 23 (the director's ruling of 2026-12-02, after hosted CI run
+46831886917). The README above was already bound, but only through a reviewed revision-pinned pair. This record also
+binds it unpinned, so excluding the pinned pairs no longer loses it. [`narrowing_delta.py`](narrowing_delta.py) shows
+that the five inputs are the only rows that change, and its output is at the end of `binding-delta.txt`.
+
 ## Reproduce
 
     python3 docs/orchestration/state/note-audit-20261202/tunev1-integral/tunev1_integral.py   # exit 0 = PASS

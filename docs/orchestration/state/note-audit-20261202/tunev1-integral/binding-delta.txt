@@ -34,3 +34,24 @@ restored from a saved copy and cmp-verified:
   perturbed docs/orchestration/state/ibu-chi2-20261123/edges/root_axis.out: rc 1, MISMATCH docs/orchestration/state/ibu-chi2-20261123/edges/root_axis.out ; restored cmp OK
   perturbed docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json: rc 1, MISMATCH docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json ; restored cmp OK
   after restore: rc 0 ALL BINDINGS INTACT
+
+The second reviewed constant: REVIEWED_NARROWING_COST in nd-unfolding/tests/test_hash_bindings.py, 24 -> 23
+(hosted CI run 46831886917 failed test_the_narrowing_costs_only_the_reviewed_bindings: "costs 23 ..., reviewed at 24".
+The director's ruling of 2026-12-02: update it only if the delta is this receipt's five inputs and nothing else).
+narrowing_delta.py, the test's own collect() split into plain and revision-pinned pairs, with and without the record:
+  without the receipt: with_pins 205, without 181, cost 24
+  with the receipt:    with_pins 209, without 186, cost 23
+    with_pins ADDED 2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt 22231752
+    with_pins ADDED 2d-unfolding/model_comp_report.txt 8e3a0bc3
+    with_pins ADDED docs/orchestration/state/ibu-chi2-20261123/edges/root_axis.out 8e74fe14
+    with_pins ADDED docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json bc7cd7ce
+    without   ADDED 2d-unfolding/minerva_paper_anc/README 715fd56e
+    without   ADDED 2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt 22231752
+    without   ADDED 2d-unfolding/model_comp_report.txt 8e3a0bc3
+    without   ADDED docs/orchestration/state/ibu-chi2-20261123/edges/root_axis.out 8e74fe14
+    without   ADDED docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json bc7cd7ce
+    LEFT the cost set (now bound unpinned too): 2d-unfolding/minerva_paper_anc/README 715fd56e
+The five ADDED rows are this receipt's inputs and nothing else. 2d-unfolding/minerva_paper_anc/README 715fd56e was
+already bound, but only through a reviewed revision-pinned pair (talk two_d_uncertainty.json at _REV_901F), so it
+counted in the narrowing's cost. This record binds it unpinned too, so excluding the pinned pairs no longer loses it.
+The cost falls by exactly that one row.
