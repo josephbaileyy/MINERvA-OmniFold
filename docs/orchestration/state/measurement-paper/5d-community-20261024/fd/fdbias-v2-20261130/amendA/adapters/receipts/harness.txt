@@ -1,0 +1,20 @@
+test_w1_experiment_truth_is_build_full_at_that_weight (__main__.AdapterI.test_w1_experiment_truth_is_build_full_at_that_weight) ... ok
+test_w1_weight_is_s5n_eavail_weight (__main__.AdapterI.test_w1_weight_is_s5n_eavail_weight) ... ok
+test_coarse_dispatch_on_a_nontrivial_synthetic_ratio (__main__.AdapterII.test_coarse_dispatch_on_a_nontrivial_synthetic_ratio)
+The coarse_ratio path on a synthetic ratio with the committed file's structure and a non-trivial rho ... ok
+test_fine_truths_map_to_fine_ratio (__main__.AdapterII.test_fine_truths_map_to_fine_ratio) ... ok
+test_mnvtune_weight_is_s5p_hypothesis_weight (__main__.AdapterII.test_mnvtune_weight_is_s5p_hypothesis_weight) ... ok
+test_native_truth_model_answer_unchanged (__main__.Identity.test_native_truth_model_answer_unchanged) ... ok
+test_native_truths_unchanged (__main__.Identity.test_native_truths_unchanged) ... ok
+test_adapter_ii_disabled_refuses_its_truths (__main__.Pins.test_adapter_ii_disabled_refuses_its_truths) ... ok
+test_find_by_sha_returns_the_pinned_file (__main__.Pins.test_find_by_sha_returns_the_pinned_file) ... ok
+test_loads_by_pin (__main__.Pins.test_loads_by_pin) ... ok
+test_refusals (__main__.Pins.test_refusals) ... ok
+test_nothing_persists_into_a_fresh_import (__main__.Undo.test_nothing_persists_into_a_fresh_import) ... ok
+test_restored_after_an_exception (__main__.Undo.test_restored_after_an_exception) ... ok
+test_restored_after_exit (__main__.Undo.test_restored_after_exit) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.236s
+
+OK
