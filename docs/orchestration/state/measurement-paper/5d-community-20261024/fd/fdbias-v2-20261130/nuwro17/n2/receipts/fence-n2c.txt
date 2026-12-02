@@ -1,0 +1,33 @@
+ref origin/main = 73a5f1b2da97df62b35b0f547f82a15606559032
+configs 12 protected (union) 36 atime-named files 247
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run-n2b
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run-n2c
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/run-n2c/compat
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/.upsfiles
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/.upsfiles/dbconfig
+clear /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/dl/nuwro17.tar.bz2
+clear /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root
+clear /global/homes/j/josephrb/.genie_compatlibs
+clear /global/u1/j/josephrb/.genie_compatlibs
+clear /global/u2/j/josephrb/.genie_compatlibs
+clear /cvmfs/larsoft.opensciencegrid.org/products
+clear /cvmfs/larsoft.opensciencegrid.org/products/.upsfiles/dbconfig
+clear /cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups
+clear /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64
+clear /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64
+clear /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/usr/lib64/liblzma.so.0.0.0
+clear /cvmfs/minerva.opensciencegrid.org/minerva/containers/sl6_fnal_python3/lib64/libpcre.so.0.0.1
+clear /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+2.6-2.12-e10-nu-prof/lib/libCore.so
+clear /cvmfs/larsoft.opensciencegrid.org/products/root/v6_06_08/Linux64bit+3.10-2.17-e10-nu-prof/lib/libCore.so
+clear /lib64
+clear /usr/lib64
+atime fdbias-nuwro17: 0 file(s)
+atime flux_mefhc_numu_nuwro: 0 file(s)
+atime 3d-unfolding/genie: 0 file(s)
+atime genie_compatlibs: 0 file(s)
+atime sl6_fnal_python3: 0 file(s)
+atime larsoft.opensciencegrid: 0 file(s)
+FENCE CLEAR

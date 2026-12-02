@@ -33,8 +33,41 @@ test_refusals_and_driver_failures (test_pg_install.Replay.test_refusals_and_driv
 test_the_archive_and_the_blobs (test_pg_install.Replay.test_the_archive_and_the_blobs) ... ok
 test_the_kept_records_are_checked_on_every_path (test_pg_install.Replay.test_the_kept_records_are_checked_on_every_path) ... ok
 test_the_runners_own_result_passes_the_launcher (test_pg_install.Replay.test_the_runners_own_result_passes_the_launcher) ... ok
+test_the_stage_markers_in_order (test_pg_install.Replay.test_the_stage_markers_in_order) ... ok
+test_a_tampered_run8_deleted_record_fails (test_pg_install.Round14Vocabulary.test_a_tampered_run8_deleted_record_fails) ... ok
+test_a_tampered_run8_replay_record_fails (test_pg_install.Round14Vocabulary.test_a_tampered_run8_replay_record_fails) ... ok
+test_each_consumer_has_exactly_the_producers_words (test_pg_install.Round14Vocabulary.test_each_consumer_has_exactly_the_producers_words) ... ok
+test_run8_deleted_record_passes_both_consumers (test_pg_install.Round14Vocabulary.test_run8_deleted_record_passes_both_consumers) ... ok
+test_run8_holds_every_word (test_pg_install.Round14Vocabulary.test_run8_holds_every_word) ... ok
+test_run8_replay_record_passes_both_consumers (test_pg_install.Round14Vocabulary.test_run8_replay_record_passes_both_consumers) ... ok
+test_run8_replay_record_reproduces_its_stop_with_the_old_words (test_pg_install.Round14Vocabulary.test_run8_replay_record_reproduces_its_stop_with_the_old_words) ... ok
+test_the_launcher_takes_run8_as_a_go_with_round_14s_words (test_pg_install.Round14Vocabulary.test_the_launcher_takes_run8_as_a_go_with_round_14s_words) ... ok
+test_trace_check_writes_the_words_only_from_the_constants (test_pg_install.Round14Vocabulary.test_trace_check_writes_the_words_only_from_the_constants) ... ok
+test_a_dropped_channel_names_the_last_marker (test_pg_install.Round15Diagnosability.test_a_dropped_channel_names_the_last_marker) ... ok
+test_a_host_that_may_sleep_is_refused_before_anything (test_pg_install.Round15Diagnosability.test_a_host_that_may_sleep_is_refused_before_anything) ... ok
+test_a_marker_is_one_flushed_line (test_pg_install.Round15Diagnosability.test_a_marker_is_one_flushed_line) ... ok
+test_a_timed_out_identity_stops_naming_the_stage_and_the_child (test_pg_install.Round15Diagnosability.test_a_timed_out_identity_stops_naming_the_stage_and_the_child) ... ok
+test_awake_on_linux_a_working_inhibitor (test_pg_install.Round15Diagnosability.test_awake_on_linux_a_working_inhibitor) ... ok
+test_awake_on_linux_masked_sleep_targets (test_pg_install.Round15Diagnosability.test_awake_on_linux_masked_sleep_targets) ... ok
+test_awake_on_linux_refuses_with_neither (test_pg_install.Round15Diagnosability.test_awake_on_linux_refuses_with_neither) ... ok
+test_awake_on_macos_needs_ac_power (test_pg_install.Round15Diagnosability.test_awake_on_macos_needs_ac_power) ... ok
+test_awake_refuses_another_system (test_pg_install.Round15Diagnosability.test_awake_refuses_another_system) ... ok
+test_identity_asks_the_three_paths_and_names_a_timeout (test_pg_install.Round15Diagnosability.test_identity_asks_the_three_paths_and_names_a_timeout) ... ok
+test_isdirs_answers_from_a_child (test_pg_install.Round15Diagnosability.test_isdirs_answers_from_a_child) ... ok
+test_isdirs_does_not_wait_for_a_killed_child (test_pg_install.Round15Diagnosability.test_isdirs_does_not_wait_for_a_killed_child) ... ok
+test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 99198 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/tunegen-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:907: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  found, pid = RP.isdirs(["/x"], cap=1, argv=[sys.executable, "-c", "import time; time.sleep(60)"])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_main_marks_the_stdin_read_first_and_the_result_stays_last (test_pg_install.Round15Diagnosability.test_main_marks_the_stdin_read_first_and_the_result_stays_last) ... ok
+test_ssh_runs_under_the_awake_prefix (test_pg_install.Round15Diagnosability.test_ssh_runs_under_the_awake_prefix) ... ok
+test_the_keepalive_pair (test_pg_install.Round15Diagnosability.test_the_keepalive_pair) ... ok
+test_the_last_marker_is_the_last_one_sent (test_pg_install.Round15Diagnosability.test_the_last_marker_is_the_last_one_sent) ... ok
 
 ----------------------------------------------------------------------
-Ran 35 tests in 32.362s
+Ran 62 tests in 37.867s
 
 OK

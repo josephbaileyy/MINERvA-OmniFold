@@ -93,8 +93,8 @@ reviewer's name, a Slack or thread reference, an agent session id.
 ### 4. Provenance snapshots are evidence, not dead code
 
 A file that looks like a pre-change copy may be a hash-bound producer.
-`docs/orchestration/state/producers-oi126-r5/c_perm_ensemble.PRE-5MEMBER.py` is registered in
-`docs/orchestration/MANIFEST.tsv`, described in that directory's `INDEX.json`, and its sha256 is the
+`docs/orchestration/state/producers-oi126-r5/c_perm_ensemble.PRE-5MEMBER.py` was registered in
+`docs/orchestration/MANIFEST.tsv` (the directory left `main` on 2026-12-01 and is at `evidence/lane-a4-2026-12-01-6717315f`), described in that directory's `INDEX.json`, and its sha256 is the
 `run_provenance.producer_sha256` of a receipt. `unbinned_unfolding/python/omnifold_old.py` is un-ignored
 by name in `.gitignore:76` and documented in `README.md` as a pre-edit snapshot kept for diff.
 

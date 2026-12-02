@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 PINS = {"@@REMOTE_SHA@@": "ibucov_f_remote.py", "@@DECIDE_SHA@@": "ibucov_f_decide.py", "@@JOBS_SHA@@": "ibucov_f_jobs.py",
-        "@@READOUT_SHA@@": "ibucov_f_readout.py", "@@CONFIG_SHA@@": "config.json"}
+        "@@READOUT_SHA@@": "ibucov_f_readout.py", "@@CONFIG_SHA@@": "config.json",
+        "@@GUARD_SHA@@": "ibucov_f_stage_guard.py", "@@REMAP_SHA@@": "ibucov_f_remap.py"}
 
 
 def main(argv) -> int:

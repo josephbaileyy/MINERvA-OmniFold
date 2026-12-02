@@ -1,0 +1,46 @@
+You are an adversarial code reviewer. READ-ONLY: read files only inside this directory (./inputs); write nothing
+anywhere; do not run any script; no network. Your whole report goes to standard output.
+
+Context. ./inputs/n2 is a NERSC Slurm runnability package for a 2016-era NuWro 17.01 binary on Perlmutter (SLES15).
+N2 failed at UPS setup (no .upsfiles/dbconfig). N2b fixed that (reviewed READY in receipts/grok-read-n2b-1) and then
+stopped at the in-job library pre-flight: out-n2b-fetch-20261201/listing.out shows
+  SHIM-UNPINNED libpcre.so.0 <- libCore.so -> $HOME/.genie_compatlibs/libpcre.so.0   (sha256 0cb6c08a…)
+  MISSING liblzma.so.0 <- libCore.so
+because UPS's real `setup -H Linux64bit+2.6-2.12` path gives the SL6 build of ROOT's libCore.so. A read-only
+diagnostic (out-n2cdiag-20261201/listing.out) found liblzma.so.0 only in the SL6 container's usr/lib64 (sha256
+5add1705…), libpcre.so.0 already in the shim, and 25 of the 54 closure names (libc.so.6, ld-linux, libm, libpthread,
+libz, libstdc++, …) present in the container's lib dirs, so appending a whole container dir would shadow system libs.
+
+N2c is the LAST attempt the director allows. It is what you review. NEW bytes:
+  - make_n2c.py: generates n2c-job.sh, submit-remote-n2c.sh, fetch-remote-n2c.sh, connect-n2c-{submit,fetch}.sh from
+    N2b's reviewed files (n2b-job.sh, submit-remote-n2b.template.sh, fetch-remote-n2b.sh, connect-n2b-*.sh) by
+    counted replacements; pins from the two committed listings. Diff each generated file against its N2b source.
+  - In n2c-job.sh: SHIM_PINS gains libpcre.so.0; the job makes $RUN/compat/ holding exactly one symlink
+    liblzma.so.0 -> the container's liblzma.so.0.0.0 (target sha must equal LZMA_PIN), appends compat LAST to
+    LD_LIBRARY_PATH, and the pre-flight accepts from compat exactly liblzma.so.0 at its pin; any other name resolving
+    there is OUT-OF-POLICY.
+  - harness-n2c.sh (N2b's harness renamed plus cases J1 additions, J24, J24b, J25-J29b, P1-P4) and mutants-n2c.sh.
+    receipts/harness-n2c.txt and receipts/mutants-n2c.txt are their outputs.
+./inputs/director-rulings.txt quotes the rulings.
+
+Tasks:
+A. ld.so semantics. With LD_LIBRARY_PATH = shim : (14 UPS dirs) : compat, then RUNPATH/cache/defaults: can the real
+   loader pick a different file than the pre-flight models for any closure name? Consider: compat holding only
+   liblzma.so.0; the symlink target's own NEEDED (libpthread.so.0, libc.so.6); ld.so.cache; hwcap/tls subdirectories
+   of LD_LIBRARY_PATH entries; DT_RUNPATH vs DT_RPATH precedence (an RPATH on the binary would be searched BEFORE
+   LD_LIBRARY_PATH; N1c found none on the binary, and a library's RPATH applies to its own NEEDs); SONAME vs file name.
+   Does loading the SL6 liblzma (built against SL6 glibc) under SLES15's glibc risk anything the job would misreport
+   (symbol versioning: an SL6 library needs OLDER glibc symbol versions, which newer glibc provides)?
+B. The compat step: order relative to the gates and the pre-flight; mkdir (not -p) refusing an existing dir; the
+   `ls -A` exact-contents check; the target pin check before the link is made; what is written and where (only under
+   $RUN?); can any failure leave a misleading outcome?
+C. The pre-flight change: is the compat branch reached in the right place (after the shim branch; before file -L)?
+   Can a name resolving in compat skip the policy? Is COMPAT compared as the same string as the DIRS entry?
+D. make_n2c.py: can a replacement silently produce a wrong file? Are the pins taken from the right lines (the libpcre
+   sha from N2b's SHIM line; the liblzma sha from the diag's liblzma.so.0.0.0 entry, not the link's)?
+E. Harness and mutants: can any case pass, or mutant be killed, for the wrong reason? Is J24b a faithful model of the
+   threat (the plant hidden from the gate by a stub `ls`)? Any important gate without a case or mutant?
+F. Is it safe to submit once? Writes only under $NS/run-n2c (the dbconfig already present is only checked)? Cap:
+   charged 24 + 1800 <= 2160?
+For each defect: file:line, scenario, severity (BLOCKER / MAJOR / MINOR). End with one line:
+READY / READY AFTER FIXES (list blockers) / NOT READY.

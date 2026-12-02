@@ -573,7 +573,8 @@ artifact of the key.**
 never the latest — **`14.9756` CPU task-h, `0.0` GPU, headroom `≤ 485.02` CPU`. A re-query returning
 a lower number does not release budget, and captures are never summed. The raw rows of the 09-09
 capture were not retained (digest only); today's are preserved at
-`docs/orchestration/state/r5-capture-20260910/`.
+`docs/orchestration/state/r5-capture-20260910/` (removed from `main` 2026-12-01; `git show
+evidence/lane-a4-2026-12-01-6717315f:<path>`).
 
 **The original observations, kept because they are the evidence:**
 

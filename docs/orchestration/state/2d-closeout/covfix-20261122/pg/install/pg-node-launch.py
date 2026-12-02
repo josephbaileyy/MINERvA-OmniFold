@@ -5,14 +5,19 @@ Run as `python3 -I -S -B pg-node-launch.py <script> <sha256>`, only on the direc
 script. The rules are pg-probe-launch.py's:
 - the script is read once, hashed, and exactly those bytes are sent on ssh's stdin;
 - <script>.out beside it is reserved exclusively (O_CREAT | O_EXCL | O_NOFOLLOW);
-- ssh runs with no user configuration and pg-probe-launch.py's SSH_OPTS and REMOTE (a test keeps them equal);
+- ssh runs with no user configuration and pg-probe-launch.py's SSH_OPTS and REMOTE, plus (round 15) a keepalive of
+  ServerAliveInterval=60 and ServerAliveCountMax=10, so a dead channel ends the session in minutes, not hours (a test
+  keeps them so);
+- round 15: the host must be kept awake for the session (awake()), or nothing is reserved and ssh does not run;
 - the receipt is valid only with exactly one `PG-RESULT <json>` line, last, whose schema is the script's, whose
   verdict matches the exit code (GO 0, STOP 3), with no stops for a GO and at least one for a STOP;
 - and whose payload matches the pins parsed from the sent bytes (payload_problems): B2's root, tarball pin, members
   count and dbconfig pin, and for a GO the hashes and empty problem lists; B3's commit, archive pin and blob count,
   and for a GO the driver's rc 0 and a complete replay record (nine named checks, four spline opens, four real
   shapes, all true) and a deleted-file record;
-- the footer's sha256 is read back through the reserved descriptor.
+- the footer's sha256 is read back through the reserved descriptor;
+- round 15: the receipt's last lines name the way the host was kept awake and the last `PG-MARK` line the script
+  sent (or none), and the summary repeats the marker, so a dropped channel names the stage it reached.
 Exit: the script's rc when the receipt is valid; 4 for an invalid receipt; 5 for a refusal before ssh.
 """
 import ast
@@ -31,10 +36,51 @@ SSH_OPTS = ["-F", "/dev/null", "-o", "BatchMode=yes", "-o", "User=josephrb", "-o
             "-o", "StrictHostKeyChecking=yes", "-o", f"UserKnownHostsFile={HOME}/.ssh/known_hosts",
             "-o", "ForwardAgent=no", "-o", "ForwardX11=no", "-o", "ClearAllForwardings=yes",
             "-o", "PermitLocalCommand=no", "-o", "ControlMaster=no", "-o", "ControlPath=none",
-            "-o", "ConnectTimeout=30"]
+            "-o", "ConnectTimeout=30", "-o", "ServerAliveInterval=60", "-o", "ServerAliveCountMax=10"]
 REMOTE = "env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3.11 -I -S -B -"
 RC_FOR = {"GO": 0, "STOP": 3}
 SCHEMAS = {"pg-install-g2111a.py": "covfix-pg-install/1", "pg-replay-g2111a.py": "covfix-pg-replay/1"}
+
+
+PMSET, CAFFEINATE = "/usr/bin/pmset", "/usr/bin/caffeinate"
+SYSTEMCTL, INHIBIT = "/usr/bin/systemctl", "/usr/bin/systemd-inhibit"
+SLEEP_TARGETS = ("sleep.target", "suspend.target", "hibernate.target", "hybrid-sleep.target")
+INHIBIT_ARGS = ["--what=sleep:idle:handle-lid-switch", "--mode=block"]
+
+
+def awake(system=None, run=subprocess.run):
+    """(argv prefix, how) that keeps this host awake for the session, or (None, why) to refuse (round 15: B3 run 9
+    lost its session to a lid-closed sleep). Fails closed.
+    - macOS: on AC power only (pmset -g batt), and under caffeinate -dims, which holds off idle and system sleep but
+      not a closed lid;
+    - Linux: either every sleep target is masked (systemctl is-enabled prints "masked" for each), or systemd-inhibit
+      can actually take the lock (a probe of it around `true` exits 0), and then the session runs under it;
+    - any other system is refused."""
+    system = system or os.uname().sysname
+
+    def ask(argv):
+        try:
+            r = run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                    timeout=30)
+            return r.returncode, r.stdout or ""
+        except (OSError, subprocess.SubprocessError) as e:
+            return None, type(e).__name__
+    if system == "Darwin":
+        rc, out = ask([PMSET, "-g", "batt"])
+        first = (out.splitlines() or [""])[0].strip()
+        if rc != 0 or "'AC Power'" not in first:
+            return None, f"not on AC power (pmset rc {rc}: {first or 'no output'})"
+        return [CAFFEINATE, "-dims"], "macOS on AC power, under caffeinate -dims"
+    if system == "Linux":
+        rc, out = ask([SYSTEMCTL, "is-enabled", *SLEEP_TARGETS])
+        if out.split() == ["masked"] * len(SLEEP_TARGETS):
+            return [], "sleep targets masked"
+        rc2, out2 = ask([INHIBIT, *INHIBIT_ARGS, "true"])
+        if rc2 == 0:
+            return [INHIBIT, *INHIBIT_ARGS], "Linux, under systemd-inhibit"
+        return None, (f"sleep targets not all masked ({' '.join(out.split()) or 'no output'}) and systemd-inhibit "
+                      f"refused (rc {rc2})")
+    return None, f"{system}: no way to keep the host awake is known"
 
 
 def write_all(fd, data):
@@ -72,8 +118,9 @@ DELETABLE = {"t0": ("genie_v3.gst.root", "gevgen.status", "input-flux.root"),   
              "coverage_slot1": ("gevgen.log", "gevgen.status", "gntp.ghep.root", "input-flux.root"),
              "coverage_slot2": ("gevgen.log", "gevgen.status", "gntp.ghep.root", "input-flux.root"),
              "merged": ("genie_v3_g21_ALL.gst.root",)}
-PINNED_BY = ("exact pin", "genie manifest", "private members")   # trace_check's own words, and no others
-BOUND_BY = ("genie manifest", "system pin")
+PINNED_BY = ("exact pin", "library pin", "genie manifest", "private members")   # pg_verify.TRACE_PINNED_BY, typed
+BOUND_BY = ("genie manifest", "system pin", "interpreter pin")   # pg_verify.TRACE_BOUND_BY, typed: a source test
+# fails if either tuple differs from pg_verify's, either way (round 14; B3 run 8 STOPped on the missing two)
 
 
 def _schema_ok(s):
@@ -234,7 +281,13 @@ def validate(text, rc, schema, pins=None):
     return True, f"verdict {v}"
 
 
-def main(argv=None, ssh=SSH):
+def last_mark(text):
+    """The last `PG-MARK` line the script sent, or "none" (round 15)."""
+    marks = [ln.strip() for ln in text.splitlines() if ln.startswith("PG-MARK ")]
+    return marks[-1] if marks else "none"
+
+
+def main(argv=None, ssh=SSH, awake=awake):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2:
         print("usage: pg-node-launch.py <script> <sha256 of script>", file=sys.stderr)
@@ -255,6 +308,10 @@ def main(argv=None, ssh=SSH):
     except (SyntaxError, UnicodeDecodeError, ValueError) as e:
         print(f"STOP: {script}'s pins cannot be read: {type(e).__name__}", file=sys.stderr)
         return 5
+    prefix, how = awake()
+    if prefix is None:
+        print(f"STOP: the host could sleep during the session: {how}", file=sys.stderr)
+        return 5
     out = script + ".out"
     try:
         fd = os.open(out, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
@@ -263,11 +320,15 @@ def main(argv=None, ssh=SSH):
         return 5
     try:
         write_all(fd, f"# {os.path.basename(script)} sha256 {got}\n# ssh {' '.join(SSH_OPTS)} {HOST} {REMOTE!r}\n".encode())
-        p = subprocess.run([ssh] + SSH_OPTS + [HOST, REMOTE], input=body, stdout=subprocess.PIPE,
+        write_all(fd, f"# awake: {how}\n".encode())
+        p = subprocess.run(prefix + [ssh] + SSH_OPTS + [HOST, REMOTE], input=body, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, env={"PATH": "/usr/bin:/bin", "HOME": HOME, "LC_ALL": "C"})
         write_all(fd, p.stdout)
-        ok, why = validate(p.stdout.decode(errors="replace"), p.returncode, schema, pins)
+        text = p.stdout.decode(errors="replace")
+        ok, why = validate(text, p.returncode, schema, pins)
+        last = last_mark(text)
         write_all(fd, f"\n# rc {p.returncode}; receipt {'valid' if ok else 'INVALID'}: {why}\n".encode())
+        write_all(fd, f"# last marker: {last}\n".encode())
         os.fsync(fd)
         os.lseek(fd, 0, os.SEEK_SET)
         h = hashlib.sha256()
@@ -276,7 +337,7 @@ def main(argv=None, ssh=SSH):
     finally:
         os.close(fd)
     print(f"{os.path.basename(script)} rc={p.returncode}; receipt {'valid' if ok else 'INVALID'} ({why}); "
-          f"{h.hexdigest()}  {out}")
+          f"{h.hexdigest()}  {out}; last marker: {last}")
     return p.returncode if ok else 4
 
 

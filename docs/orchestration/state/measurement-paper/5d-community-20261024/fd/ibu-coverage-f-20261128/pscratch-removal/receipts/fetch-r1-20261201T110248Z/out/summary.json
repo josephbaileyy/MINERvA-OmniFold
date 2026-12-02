@@ -1,0 +1,50 @@
+{
+ "elapsed_s": 9062,
+ "items": [
+  {
+   "counts": {
+    "ABSENT": 0,
+    "KEEP": 0,
+    "KEEPDIR": 0,
+    "NOTREACHED": 0,
+    "RMDIR": 28763,
+    "UNLINK": 338346,
+    "UNLISTED": 0
+   },
+   "item": "pet-final-design-20260925",
+   "listed": 367109,
+   "removed_bytes": 348916031687,
+   "result": "COMPLETE"
+  },
+  {
+   "counts": {
+    "ABSENT": 0,
+    "KEEP": 0,
+    "KEEPDIR": 0,
+    "NOTREACHED": 0,
+    "RMDIR": 13815,
+    "UNLINK": 131292,
+    "UNLISTED": 0
+   },
+   "item": "pet-improvement-20260922",
+   "listed": 145107,
+   "removed_bytes": 40457232097,
+   "result": "COMPLETE"
+  },
+  {
+   "counts": {
+    "ABSENT": 0,
+    "KEEP": 0,
+    "KEEPDIR": 0,
+    "NOTREACHED": 0,
+    "RMDIR": 0,
+    "UNLINK": 20,
+    "UNLISTED": 0
+   },
+   "item": "active_universe_5d_standard_merged",
+   "listed": 20,
+   "removed_bytes": 538449139091,
+   "result": "COMPLETE"
+  }
+ ]
+}

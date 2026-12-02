@@ -1,0 +1,179 @@
+utc 2026-12-01T11:44:21Z
+node login26
+== 1 listings
+-- ls -la /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products
+total 12
+drwxrwx--- 3 josephrb josephrb 4096 Nov 30 14:17 .
+drwxrwx--- 6 josephrb josephrb 4096 Dec  1 02:59 ..
+drwxrwx--- 4 josephrb josephrb 4096 Nov 30 14:17 nuwro
+-- ls -la /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro
+total 16
+drwxrwx--- 4 josephrb josephrb 4096 Nov 30 14:17 .
+drwxrwx--- 3 josephrb josephrb 4096 Nov 30 14:17 ..
+drwxrwx--- 5 josephrb josephrb 4096 Nov 30 14:17 v17_01
+drwxrwx--- 2 josephrb josephrb 4096 Nov 30 14:17 v17_01.version
+-- ls -la /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01.version
+total 12
+drwxrwx--- 2 josephrb josephrb 4096 Nov 30 14:17 .
+drwxrwx--- 4 josephrb josephrb 4096 Nov 30 14:17 ..
+-rw-r----- 1 josephrb josephrb  338 Feb  2  2017 Linux64bit+2.6-2.12_e10_prof
+== 2 version files and the table
+--- /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01.version/Linux64bit+2.6-2.12_e10_prof sha256 52f207051ca1909463b000d8a5aa9c47a9543b062b3f982dce6dcde46824c3bd
+FILE = version
+PRODUCT = nuwro
+VERSION = v17_01
+
+#*************************************************
+#
+FLAVOR = Linux64bit+2.6-2.12
+QUALIFIERS = "e10:prof"
+  DECLARER = garren
+  DECLARED = 2017-02-03 00.58.04 GMT
+  MODIFIER = garren
+  MODIFIED = 2017-02-03 00.58.04 GMT
+  PROD_DIR = nuwro/v17_01
+  UPS_DIR = ups
+  TABLE_FILE = nuwro.table
+--- end /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01.version/Linux64bit+2.6-2.12_e10_prof
+version files 1
+--- /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01/ups/nuwro.table sha256 1a4f7ef4f27ef8988ca5827c5a8d970f68e2010bcea746b1f0a358c8d61952aa
+File    = table
+Product = nuwro
+
+# ---------------------------------------
+# The e9:r5 product set is for NOvA
+Group:
+
+
+  Flavor     = ANY
+  Qualifiers = "e10:prof"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e10:+prof )
+    setupRequired(pythia v6_4_28e -q +gcc493a:+prof )
+    setupRequired( gcc v4_9_3a )
+
+  Flavor     = ANY
+  Qualifiers = "e10:opt"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10-opt)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e10:+opt )
+    setupRequired(pythia v6_4_28e -q +gcc493a:+opt )
+    setupRequired( gcc v4_9_3a )
+
+  Flavor     = ANY
+  Qualifiers = "e10:debug"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e10-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e10:+debug )
+    setupRequired(pythia v6_4_28e -q +gcc493a:+debug )
+    setupRequired( gcc v4_9_3a )
+
+
+  Flavor     = ANY
+  Qualifiers = "e9:prof"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9-prof)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e9:+prof )
+    setupRequired(pythia v6_4_28e -q +gcc493:+prof )
+    setupRequired( gcc v4_9_3 )
+
+  Flavor     = ANY
+  Qualifiers = "e9:opt"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9-opt)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e9:+opt )
+    setupRequired(pythia v6_4_28e -q +gcc493:+opt )
+    setupRequired( gcc v4_9_3 )
+
+  Flavor     = ANY
+  Qualifiers = "e9:debug"
+
+  Action = defineFQ
+    envSet(NUWRO_FQ_DIR, ${UPS_PROD_DIR}/${UPS_PROD_FLAVOR}-e9-debug)
+
+  Action = ExtraSetup
+    setupRequired(root v6_06_08 -q +nu:+e9:+debug )
+    setupRequired(pythia v6_4_28e -q +gcc493:+debug )
+    setupRequired( gcc v4_9_3 )
+
+
+Common:
+  Action = setup
+    setupEnv()
+    prodDir()
+    exeActionRequired(defineFQ)
+    envSet(NUWRO_VERSION, ${UPS_PROD_VERSION})
+    # look for the include subdirectory
+    envSet(NUWRO_INC, ${NUWRO_FQ_DIR}/include)
+    envPrepend(ROOT_INCLUDE_PATH, ${NUWRO_INC} )
+    # look for the lib subdirectory
+    envSet(NUWRO_LIB, ${NUWRO_FQ_DIR}/lib)
+    if ( test `uname` = "Darwin" )
+      envPrepend(DYLD_LIBRARY_PATH, ${NUWRO_FQ_DIR}/lib)
+    else()
+      envPrepend(LD_LIBRARY_PATH, ${NUWRO_FQ_DIR}/lib)
+    endif ( test `uname` = "Darwin" )
+    # add the bin directory to the path
+    pathPrepend(PATH, ${NUWRO_FQ_DIR}/bin )
+    exeActionRequired(ExtraSetup)
+End:
+--- end /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01/ups/nuwro.table
+== 3 .upsfiles under /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products (depth <= 3)
+upsfiles dirs 0
+== 4 CVMFS dbconfig
+--- /cvmfs/larsoft.opensciencegrid.org/products/.upsfiles/dbconfig sha256 accaf71bb0ae10ddd1df30c2b3af8099312e0f5e59ab66d1f42cbab1f00b2950
+FILE = DBCONFIG
+AUTHORIZED_NODES = *
+VERSION_SUBDIR = 1
+PROD_DIR_PREFIX = ${UPS_THIS_DB}
+UPD_USERCODE_DIR = ${UPS_THIS_DB}/.updfiles
+--- end /cvmfs/larsoft.opensciencegrid.org/products/.upsfiles/dbconfig
+== 5 real-resolver probe: ups list -aK+ nuwro (UPS's own read-only listing)
+ups binary /cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups (the last match; candidates follow)
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v5_1_3/Linux64bit+2.6-2.12/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v5_2_0/Linux64bit+2.6-2.12/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v5_2_0/Linux64bit+3.10-2.17/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_7/Linux64bit+2.6-2.12/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_7/Linux64bit+3.10-2.17/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_8/Linux64bit+2.6-2.12/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_0_8/Linux64bit+3.10-2.17/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_1_0/Linux64bit+3.10-2.17/bin/ups
+/cvmfs/larsoft.opensciencegrid.org/products/ups/v6_1_1/Linux64bit+3.10-2.17/bin/ups
+-- ups list -aK+ nuwro -z /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products
+INFORMATIONAL: UPS_SHELL not set using SHELL or default, value = /bin/bash
+ERROR: No instance matches were made between the 
+version file (/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01.version) and the 
+table file (nuwro.table) for flavor (Linux64bit+2.6-2.12) and qualifiers (e10:prof)
+ERROR: Possible UPS database (/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products) corruption in product 'nuwro'.
+rc 0
+-- ups list -aK+ nuwro -z /pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products:/cvmfs/larsoft.opensciencegrid.org/products
+INFORMATIONAL: UPS_SHELL not set using SHELL or default, value = /bin/bash
+ERROR: No instance matches were made between the 
+version file (/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products/nuwro/v17_01.version) and the 
+table file (nuwro.table) for flavor (Linux64bit+2.6-2.12) and qualifiers (e10:prof)
+ERROR: Possible UPS database (/pscratch/sd/j/josephrb/fdbias-nuwro17-20261130/products) corruption in product 'nuwro'.
+"nuwro" "v21_09_1" "Linux64bit+3.10-2.17" "e20:prof" "" 
+"nuwro" "v21_09_1" "Linux64bit+3.10-2.17" "debug:e20" "" 
+rc 0
+-- ups list -aK+ nuwro -z /cvmfs/larsoft.opensciencegrid.org/products
+INFORMATIONAL: UPS_SHELL not set using SHELL or default, value = /bin/bash
+"nuwro" "v21_09_1" "Linux64bit+3.10-2.17" "e20:prof" "" 
+"nuwro" "v21_09_1" "Linux64bit+3.10-2.17" "debug:e20" "" 
+rc 0
+utc-end 2026-12-01T11:44:21Z

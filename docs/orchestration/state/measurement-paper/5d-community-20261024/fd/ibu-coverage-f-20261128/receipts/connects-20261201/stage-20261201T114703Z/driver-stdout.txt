@@ -1,0 +1,4 @@
+local gates passed: remote 38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729, decide b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34, jobs 0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327, readout eaadc323098b18f8a93b450186e3ed1daf56a1c8a3ffe40b8737bb36c08acb6c, config aabae6a4e94cceb227a2c85853955079de3f63f6920f10dfa3f136d3bf141c1d, M ac6d62579211e6ca5141c52ff281b1f13d1e8650
+cert: 72733 s left
+fence clear at 11:47:12Z
+REFUSED: the login staging failed; see stage-login.err
