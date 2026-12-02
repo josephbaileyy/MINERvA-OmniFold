@@ -1,7 +1,9 @@
-"""Mutants for a0l.py v2: each mutates a copy outside the repository, runs test_a0l.py on it (A0L_MODULE, A0L_REPO), and
-is KILLED only if its named target test (Class.method) fails. Exact-count anchors; exit 0 only if every mutant is killed.
-Banned or outside paths in mutants are never read: readset refuses them before git or the filesystem is touched, and
-the direct-read guard raises before open() runs. Needs a clean tree."""
+"""Mutants for a0l.py v2.1: each mutates a copy outside the repository, runs test_a0l.py on it (A0L_MODULE, A0L_REPO), and
+is KILLED only if its named target test (Class.method) FAILS: an assertion failure. An ERROR is never credited (the
+tests turn unexpected exceptions into failures where a refusal is expected). The read-boundary mutants run a second
+time with the Survey class skipped (A0L_NO_SURVEY=1), and their target must still fail. Banned or outside paths in
+mutants are never read: readset refuses them before git or the filesystem is touched, and the test guard raises before
+open()/os.open()/a subprocess acts. Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree."""
 import os
 import re
 import subprocess
@@ -18,26 +20,55 @@ import readset  # noqa: E402  (only for the denylist families below)
 ALLOW = "STATIC_ALLOW = frozenset({AMENDMENT, readset.MANIFEST_REL, *CODE_PINS})"
 SURVEY_TOP = "    by_name = {t[\"name\"]: t for t in regrade.TRUTHS}\n"
 RUN_TOP = "    rs = readset.ReadSet(REPO, readset.head(REPO), STATIC_ALLOW)\n"
+NOMINAL_OK = 'ok = name == "nominal" and model == "nominal" and not pinned and not found'
+FALLBACK = "    raise Refusal(f\"regrade AST ({where}): {type(n).__name__} at line {getattr(n, 'lineno', '?')} is outside the allowlist\")\n"
 MUTANTS = [
+    # classification
     ("native-any-schema", "Classify.test_table", 'if model == "ratio_nd" and schema == NATIVE_SCHEMA:', 'if model == "ratio_nd":'),
     ("eavail-native", "Classify.test_table", 'if (model, schema) == ADAPTER_I:\n        return "ADAPTER-I"',
      'if (model, schema) == ADAPTER_I:\n        return "NATIVE"'),
     ("unknown-as-native", "Classify.test_table", 'if not found:\n        return "UNKNOWN-NOT-COMMITTED"',
      'if not found:\n        return "NATIVE"'),
     ("adapter2-any", "Classify.test_table", 'if model == "f4" and schema in ADAPTER_II_SCHEMAS:', 'if model == "f4":'),
-    ("nominal-with-pin-native", "Classify.test_table", 'return "REJECTED" if pinned or found else "NATIVE"', 'return "NATIVE"'),
+    ("nominal-label-ignored", "Nominal.test_nominal_model_under_another_label_is_rejected", NOMINAL_OK,
+     'ok = model == "nominal" and not pinned and not found'),
+    ("nominal-pin-ignored", "Nominal.test_pinned_nominal_is_rejected_via_survey", NOMINAL_OK,
+     'ok = name == "nominal" and model == "nominal" and not found'),
     ("family-unknown-counts", "Family.test_status",
      'if "UNKNOWN-NOT-COMMITTED" in v:\n        return "NO-NATIVE-MEMBER-UNLESS-UNKNOWN-RESOLVES"',
      'if "UNKNOWN-NOT-COMMITTED" in v:\n        return "HAS-NATIVE-MEMBER"'),
     ("build-drops-gibuu-a7", "Family.test_build_set_is_the_amendments", '"GiBUU": ("stage0c_gibuu", "A7_gibuu")',
      '"GiBUU": ("stage0c_gibuu",)'),
-    ("family-swap-w1-w2", "Survey.test_full_result",
+    ("family-swap-w1-w2", "Survey.test_full_record",
      '"GENIE": ("nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv"),\n         "NuWro": ("W1", "W3",',
      '"GENIE": ("nominal", "A7_mnvtune", "W1", "A7_genie_mec", "A7_genie_cv"),\n         "NuWro": ("W2", "W3",'),
     ("closure-pin-floor", "Spec.test_real_regrade_mapping", 'return "closure", ratio[entry["name"]]',
      'return "closure", ratio.get("floor", "x")'),
     ("sums-first-line", "Lookup.test_sums_name_resolves_closure_and_floor",
      "        if sha == pin:\n            return name.removeprefix(\"./\")", "        return name.removeprefix(\"./\")"),
+    # the regrade AST evaluator (each guard), the import ban, and drift
+    ("ast-call-any", "Regrade.test_refuses_call_other_than_dict", 'n.func.id == "dict" and not n.args', 'not n.args'),
+    ("ast-positional-args", "Regrade.test_refuses_dict_with_positional_args",
+     'n.func.id == "dict" and not n.args \\\n', 'n.func.id == "dict" \\\n'),
+    ("ast-kwargs-unpack", "Regrade.test_refuses_dict_with_kwargs_unpack",
+     "            and all(kw.arg is not None for kw in n.keywords):\n", "            and True:\n"),
+    ("ast-bare-name", "Regrade.test_refuses_bare_name", FALLBACK,
+     "    if isinstance(n, ast.Name):\n        return env.get(n.id)\n" + FALLBACK),
+    ("ast-subscript-any-name", "Regrade.test_refuses_subscript_of_other_name",
+     'isinstance(n.value, ast.Name) and n.value.id == "RATIO" and "RATIO" in env', 'isinstance(n.value, ast.Name) and "RATIO" in env'),
+    ("ast-subscript-nonconstant", "Regrade.test_refuses_subscript_with_nonconstant_key",
+     "            and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):\n",
+     "            and True:\n"),
+    ("ast-fallback-none", "Regrade.test_refuses_attribute", FALLBACK, "    return None\n"),
+    ("ast-dict-unpacking", "Regrade.test_refuses_dict_unpacking", "        if any(k is None for k in n.keys):\n",
+     "        if False:\n"),
+    ("ast-swaps-ratio-hyp", "Regrade.test_values_equal_the_production_import", "    return Regrade(truths, ratio, hyp)\n",
+     "    return Regrade(truths, hyp, ratio)\n"),
+    ("imports-regrade", "Regrade.test_a0l_never_imports_regrade",
+     '    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade\'s source text without executing it."""\n',
+     '    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade\'s source text without executing it."""\n'
+     '    sys.path.insert(0, str(REPO / "nd-unfolding"))\n    import fd_f0_regrade  # noqa: F401\n'),
+    # the controls, at the start and at the end
     ("no-clean", "Controls.test_clean_refuses_a_dirty_tree",
      '    if not readset.clean(REPO):\n        raise Refusal("C-CLEAN: the tree has', '    if False:\n        raise Refusal("C-CLEAN: the tree has'),
     ("no-blind", "Controls.test_blind_refuses_another_amendment", 'raise Refusal(f"C-BLIND: {e}") from None', 'pass'),
@@ -49,10 +80,21 @@ MUTANTS = [
      "                                   '        if name == \"ratio_nd\":',\n"
      "                                   'if r is None or r.get(\"schema\") != \"s5e-shape-ratio/1\":'),",
      "                                   '        if name == \"ratio_nd\":'),"),
+    ("end-clean-gone", "Controls.test_end_clean_refuses_a_tree_dirtied_during_the_run",
+     "    if not readset.clean(REPO) or readset.head(REPO) != rs.commit:\n", "    if readset.head(REPO) != rs.commit:\n"),
+    ("end-head-gone", "Controls.test_end_head_check_refuses_a_moved_head",
+     "    if not readset.clean(REPO) or readset.head(REPO) != rs.commit:\n", "    if not readset.clean(REPO):\n"),
+    ("log-allow-gone", "Controls.test_run_refuses_an_unread_allowlisted_path",
+     "    if set(rs.log) != rs.allow or len(rs.log) != len(set(rs.log)):\n", "    if False:\n"),
+    ("pin-agreement-gone", "Controls.test_manifest_pin_must_agree_with_regrade", "                if msha != pin:\n",
+     "                if False:\n"),
     # the read set: allowlist, bypass and outside-repo
     ("allowlist-extra-scan", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("AGENTS.md")\n'),
     ("allowlist-grows", "Boundary.test_static_allowlist_is_exactly_the_pinned_set", ALLOW, ALLOW[:-2] + ', "AGENTS.md"})'),
     ("bypass-direct-read", "Survey.test_no_read_bypasses_readset", RUN_TOP, RUN_TOP + '    (REPO / "AGENTS.md").read_bytes()\n'),
+    ("bypass-os-open", "Survey.test_no_read_bypasses_readset", RUN_TOP, RUN_TOP + '    os.open(str(REPO / "AGENTS.md"), os.O_RDONLY)\n'),
+    ("bypass-subprocess", "Survey.test_no_read_bypasses_readset", RUN_TOP,
+     RUN_TOP + '    subprocess.run(["cat", str(REPO / "AGENTS.md")], capture_output=True)\n'),
     ("outside-direct-ibucov-data", "Survey.test_no_read_bypasses_readset", RUN_TOP,
      RUN_TOP + '    open(os.path.expanduser("~/ibucov-data/mutant-probe"))\n'),
     ("outside-via-readset", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("~/ibucov-data/mutant-probe")\n'),
@@ -61,12 +103,10 @@ MUTANTS = [
 ]
 # one mutant per denylist family: the path is added to the allowlist; readset refuses it at construction, unread
 for i, p in enumerate(readset.DENY_PREFIXES):
-    probe = p if p.endswith(".md") else p + ("mutant-probe.json" if p.endswith("/") else "mutant-probe.json")
+    probe = p if p.endswith(".md") else p + "mutant-probe.json"
     MUTANTS.append((f"deny-family-{i}:{p.rstrip('/').rsplit('/', 1)[-1]}", f"Boundary.test_allowlist_excludes_deny_family_{i}", ALLOW,
                     ALLOW[:-2] + f', "{probe}"}})'))
-
-# the director (2026-12-02): these kills must come from a test of the boundary itself, not from run() completing. Each is
-# run twice: normally, and with the Survey class skipped (A0L_NO_SURVEY=1); the target must fail in both.
+# the director (2026-12-02): these kills must come from a test of the boundary itself, not from run() completing.
 NO_SURVEY_PASS = {m[0] for m in MUTANTS if m[1].startswith("Boundary.")}
 src = (HERE / "a0l.py").read_text()
 surv = err = 0
@@ -80,7 +120,7 @@ with tempfile.TemporaryDirectory() as td:
             r = subprocess.run([sys.executable, "-I", str(HERE / "test_a0l.py")], capture_output=True, text=True,
                                env={**os.environ, "A0L_MODULE": str(m), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
                                     "OMP_NUM_THREADS": "1", **extra})
-            failed = [f"{c}.{t}" for t, c in re.findall(r"^(?:FAIL|ERROR): (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
+            failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
             if target in failed:
                 print(f"MUTANT {name}{label}: KILLED by {target} ({len(failed) - 1} other failing tests)")
             else:

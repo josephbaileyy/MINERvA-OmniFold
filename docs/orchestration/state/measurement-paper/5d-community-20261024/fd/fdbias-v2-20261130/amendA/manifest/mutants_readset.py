@@ -31,6 +31,12 @@ MUTANTS += [
     ("manifest-dup-ok", "Manifest.test_malformed_rows_are_refused", "if len(f) != 3 or f[0] in out:", "if len(f) != 3:"),
     ("manifest-denied-ok", "Manifest.test_malformed_rows_are_refused", "if rel != \"-\" and (denied(rel) or len(pin) != 64):",
      "if rel != \"-\" and len(pin) != 64:"),
+    ("canonical-gone", "Canonical.test_noncanonical_spellings_are_refused",
+     '    if str(PurePosixPath(rel)) != rel or "/./" in f"/{rel}/" or "//" in rel:\n', '    if False:\n'),
+    ("git-before-check", "NoGitBeforeRefusal.test_refusals_never_call_git",
+     "    def read(self, rel: str) -> bytes:\n",
+     "    def read(self, rel: str) -> bytes:\n        subprocess.run([\"git\", \"-C\", str(self.repo), \"rev-parse\", \"HEAD\"], capture_output=True)\n"),
+    ("head-not-commit", "FixedCommit.test_reads_use_the_given_commit", 'f"{self.commit}:{rel}"', 'f"HEAD:{rel}"'),
 ]
 surv = err = 0
 with tempfile.TemporaryDirectory() as td:
@@ -40,7 +46,8 @@ with tempfile.TemporaryDirectory() as td:
         m = Path(td) / "readset.py"; m.write_text(src.replace(old, new))
         r = subprocess.run([sys.executable, "-I", str(HERE / "test_readset.py")], capture_output=True, text=True,
                            env={**os.environ, "READSET_MODULE": str(m)})
-        failed = [f"{c}.{t}" for t, c in re.findall(r"^(?:FAIL|ERROR): (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
+        # only an assertion FAILURE of the target counts; an ERROR (an exception) is never credited as a kill
+        failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
         if target in failed:
             print(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
         else:
