@@ -1,0 +1,73 @@
+I'll verify round-4 of the declaration against the round-3 open items and the sources, read-only. First I'm loading the r3 reports, dispositions, and the r4 text.
+
+Round-3 left a set of open and partial items plus new defects. I'll read the r4 declaration and check those claims against the sources.
+
+The off-box source is the main open control. I'll check the G2 trees, the merge matrix, and the other cited lines in the sources.
+
+**NOT READY.** r4 closes the off-box source, the two-cell merge, the consumer representation, the Jacobian and covariance-control holes, and the S0-only labels. Two round-3 residues remain, and the new overlap fraction is undefined on an empty cell.
+
+Judged from `ASCENCIO-AXIS-DECLARATION.md` (r4) against both round-3 reports and the supplied sources. No files written, no code run, nothing computed on data files. Line numbers are r4. The same residue in both reports is one item.
+
+## Round-3 items that were not CLOSED
+
+**Off-box fraction — CLOSED.** Grok: C4, the f_c major, the box boundary, codex C4, major 5. Codex: C4, the overlap major, the box minor, C4 again, major 5. §4 lines 250–277 and §3 lines 193–194. The fraction uses the G2 FPS files `runEventLoopOmniFold_G2_FPS_<pl>.root`, whose receipt rows have `g2_signal_entries` above `g2_in_kinematic_ps` on all 12 playlists (`s1_receipt.json`). `f_c = W_off/(W_off+W_in)` with POT-scaled `w_truth` on the tree's `MC_eavail`. Those trees stay out of C-PERM. An unreadable tree yields no χ².
+
+**Two-cell map — CLOSED.** Both reports, OPEN. §4 lines 226–233 and §5.1 line 304. `A` is the explicit 2×44 width-weighted merge, applied as `A x`, `A C Aᵀ`, `A K Aᵀ`, in place of `T` and `O` (`compare_ascencio_fullcov.py:153–174`). Table II cells with an `E_avail` upper edge ≤ 0.4 in q₃ `[0.4, 0.6)`, `[0.6, 0.9)` and `[0.9, 1.2)` tile the two super-cells, so each row of `A` is fixed.
+
+**G3 muon total-energy variant — PARTLY.** Both reports. §2 lines 105–110. The ruling drops (v6), and the C-MU stop is no longer the reason. The inclusion is still not a reported variant.
+
+**G5, C7, and codex major 3 (C-ROW) — CLOSED.** Both reports. §3 lines 151–171. The anchor reruns MP-2's C1 in A1's own representation: non-finite values become −9999, then float32, then `np.array_equal(..., equal_nan=True)` (`mp2_s1_dump.py:209–216`), and `w_truth` is the bitwise product at `:237–238`. Each consumer is compared with its own pre-patch file, so there is no cross-representation map.
+
+**Fragment predicate, Grok — PARTLY.** §2 lines 78–80. The unknown-code pre-check runs before any row, and the histogram is only a report. The PDG Monte Carlo table is still unnamed: no path, edition, or sha, only a later pin “with binding 3's code.”
+
+**Fragment predicate, Codex — CLOSED.** §2 lines 78–84. An absent code stops before first-match, so a code that would hit row 5 or 6 cannot bypass row 8. The histogram does not decide the stop.
+
+**C5 and the zero-column Jacobian — CLOSED.** Grok C5; Codex C5 and the population major. §5.3 lines 399–420. The test is `|a−b| ≤ 1e-12·max(|a|,|b|)`, two exact zeros pass, and a column whose total over our `E_avail` is 0 has its cells unsupported. Both sums are total weight, taken on per-event unfolded truth weights before the completeness correction.
+
+**C9 lateral denominator — CLOSED.** Grok. §3 lines 210–215. Signal rows stay bit-for-bit. The denominator is the histogram `denom_nd` (`s5p_input_dumps.py:170`), checked by an independent re-histogram of the mapped rows.
+
+**Dispositions path — CLOSED.** Grok PARTLY; Codex OPEN. Lines 7–15. `reads-r1b/DISPOSITIONS.txt`, `reads-r2/DISPOSITIONS.txt`, and `reads-r3/DISPOSITIONS.txt` are the round maps and sit beside this file in the committed tree.
+
+**Title says r2 — CLOSED.** Grok new minor. Line 1 says draft r4.
+
+**S0-only words — CLOSED.** Grok new minor; Codex G7, C14, and major 9. §6.6 lines 583–606. Step 4 requires S1 to pass both §6.3 and §6.4. Table B defines the two S0-only headlines.
+
+**Claims and fallback caveats — CLOSED.** Codex. §1 lines 49–51. The excerpt list now carries the single modelled cross term, S2 as a sensitivity, the estimator and simulation dependence of the paired 139.57-axis movement, and the omission of the truth denominator's finite-MC statistics from `C_S`.
+
+**C-PSD on a zero diagonal — CLOSED.** Codex new major. §5.3 lines 389–398. Component diagonals are `≥ 0`. Strictly positive diagonals are required only of `C_ours,H` and of S0's `V` on H.
+
+**C-JAC blind to hidden-axis binning — CLOSED.** Codex new major. §5.3 lines 411–420. An independent re-histogram, using `numpy.searchsorted` on Table II's left-closed edges and sharing no binning routine with the driver, must match the driver's 44-cell vector. §7 lines 641–642 add the CV leg's per-event dump.
+
+**Bootstrap truth denominator — CLOSED.** Codex new major. §5.1 lines 328–342 and §1 line 51. `bootstrap_replica` copies the experiment and replaces only `obs_counts`, `w_truth`, `w_reco`, and `tmpl_w` (`s5n_pseudo.py:213–218`). `denom_nd` stays the CV histogram (`s5c_unfold.py:140–143`, `bootstrap_nd.py:51–52` and `:59`). The 44-cell denominator is built once and held fixed. The omission is labelled.
+
+**Containment threshold — CLOSED.** Codex new major. §6.3 lines 528–534 and §6.5 line 571. Both containments use `λ_min(M) ≥ −1e-12·λ_max(M)`, with `λ_max` taken on `M` itself. §6.5's per-draw checks use that rule.
+
+**False reason for dropping (v6) — CLOSED.** Codex new minor. §2 lines 109–110. (v6) would add the muon energy on every admitted row. The C-MU stop is stated to be unrelated.
+
+**C-MU receipt citation — CLOSED.** Codex new minor. §3 lines 186–189. C3 is described as an energy match only (`mp2_s1_dump.py:328–329`); the four-vector, exactly-one match is new.
+
+**All-supported-cell statistic — CLOSED.** Codex new minor. §6.1 lines 483–487. S0 only, on the supported set, under §6.4, with no S1, S2, or C-ROUND, labelled descriptive.
+
+**Fallback trigger summary — CLOSED.** Codex new minor. §7 lines 636–637 repeats §5.4's six triggers (lines 449–455), including `|H| < 10` and an invalid S0.
+
+**Header and the r2 dispositions' muon line — CLOSED.** Codex new minor. Line 1 says r4. §2 lines 105–110 is the rule that drops (v6). The r2 dispositions file remains the historical map of that round.
+
+## New defects in r4
+
+**MAJOR.** `f_c` has no value when a cell's proxy weight is zero. `ASCENCIO-AXIS-DECLARATION.md:265–269`. The definition is `W_off(c)/(W_off(c)+W_in(c))`. The only zero branch is global: if the G2 trees hold no off-box entries in the gate, every cell is set to 0. A supported cell is defined on `E_avail^Asc` (§4 lines 278–280, §5.1 lines 335–336), while `W_in` and `W_off` are filled on stored `MC_eavail`. A cell can be supported and still have both proxy sums zero. Setting that cell to 0, dropping it from H, or withholding the χ² are different headlines.
+
+**MINOR.** The lateral denominator tolerance has no zero-bin rule. `ASCENCIO-AXIS-DECLARATION.md:213–215`. The check is `≤ 1e-12` relative per bin. §4 already allows a cell with zero truth-denominator weight, and C-JAC's zero rule (line 403) is not applied here.
+
+## FOLLOW-UP
+
+- The 1% membership test still uses the 135 MeV `MC_eavail` proxy, so cells near the cut can move when the axis is `E_avail^Asc`. That effect is a later study.
+- A held-out closure is a separate question from C-BUMP.
+- Fiducial nucleon counts and the flux-weight file are still named in the binding. `Analysis.tex:520` states their count as `3.115×10³⁰`.
+- §2 line 96 cites `EAVAIL_DEFINITION.md:64` for p̄ at `E + m_p`. Line 64 is the K± bullet. The p̄ bullet is line 65.
+- Line 22's Table II span `:134–184` includes the Table III title. The cell rows are `:138–181`.
+- Row 1 cites `mp2_s1_dump.py:317–329` for the four-vector match. That span is the energy check and the beam rotation. C-MU (lines 186–189) is the statement that the four-vector test is new.
+- §4 names the G2 files and `MC_eavail`, and does not write the tree name `mc_signal_reco` that `mp2_s1_dump.py:89` opens.
+- `combine_cov_nd.py` is not in this packet, so the `1/(N−1)` citation at `:48` was not re-checked.
+- `s5n_pseudo.py:180–183`, cited beside the replica denominator, is `true_xsec`, which uses the same fixed `denom_nd`. The replica division is `s5c_unfold.py:140–143`.
+
+NOT READY. OPEN 0, PARTLY 2, NEW MAJOR 1.

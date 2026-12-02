@@ -1,0 +1,4 @@
+local gates passed: job 9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68, config da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea, list 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79, sbatch template 7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef, M bc4d70236e2acc74b40f4cc7eeca6d367c754b33, ack ACK-COV2D-EAVAIL139-20261202T153130Z
+cert: 42581 s left
+fence clear at 15:32:06Z
+REFUSED: an unfilled placeholder in the job script

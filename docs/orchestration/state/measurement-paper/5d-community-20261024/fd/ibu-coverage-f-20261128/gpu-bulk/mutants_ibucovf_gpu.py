@@ -92,6 +92,7 @@ MUTANTS = [
     ("t-pilot-link-off", T, "test -f $NS/out/$UNIT.done && test ! -L $NS/out/$UNIT.done", "test -f $NS/out/$UNIT.done"),
     ("t-repro-account", T, 'row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" m3246_g', 'row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" m3246'),
     ("t-billing-off", T, '|| refuse 7 "the GPU node\'s billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"', "|| true"),
+    ("t-fetch-out-dir-joined", T, "fetch $NS out-gpurepro $UNIT.npz", "fetch $NS/out-gpurepro $UNIT.npz"),
     ("t-fetch-done-off", T, '[ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE 3 files" ] || refuse 7', "true || refuse 7"),
     ("t-digest-off", T, '    if man.get(n) != h or node.get(n) != h:', "    if False:"),
     ("t-compare-off", T, '[ "$crc" = 0 ] || refuse 7 "the GPU reproduction differs from the CPU pilot: the bulk stays on CPU"',

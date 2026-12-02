@@ -1,0 +1,89 @@
+I will read only the files in `./inputs` and check each r1b finding against the r2 text, not against the disposition claims.
+
+The r2 text and both r1b reports are in. Next I will check each finding against the cited note, code, and ledger lines.
+
+r2 closes the r1b product-list holes, the φ admission rule, and the C-SIZE algebra. It is not ready to bind: one new control is unsatisfiable, and four findings are only partly closed.
+
+## Grok MAJOR
+
+**G1. H2 support, purity, and stability — CLOSED.** §5 row H2 at line 254, produced at order 4 (line 69); a move in the `:1028–1033` stability assert is a C-PUBLISH claim review (lines 233–235). The 135 boxes and cell order stay, and support, purity, and stability are remeasured on those boxes.
+
+**G2. 4D Ascencio line classified both ways — CLOSED.** §5 line 258 rebuilds `sec4_higherdim.tex:41` (the 9.2% and 6.0% sentence). The purity-map row (line 261) cites `:32–38,43–63` only.
+
+**G3. Deterministic purity coverage — CLOSED.** §5 line 262, LABEL-135, sites `appA_methods.tex:170–181,314`, which are that study (51 of 153, lowest coverage 0.060, `paper_fig_coverage`).
+
+**G4. 1B entry and staged stops — CLOSED.** §5 line 274 labels both printed stops LABEL-135, and O2 replaces the entry-gate stop only if it lands before the freeze instant (lines 27–29).
+
+**G5. φ swap not fail-closed — CLOSED.** The freeze instant is the UTC time the director records (lines 27–29). Admission is conditions 1–4 (lines 119–134): PASS records, a prior ruling for any non-zero exit, C-PSD and C-FIN, then a full order-4 rerun, a rewritten attribution, and a reviewed change of the triple assert. Missing evidence leaves Option R in force (line 134).
+
+**G6. C-SIZE ill-defined or vacuous — CLOSED.** §4 lines 174–212. `Δ_first,c` is the signed first-order relative change from `step0b.json` as a fraction (`a_unfolded_cells_rel_change` is that 16-cell fraction; R00 is 0.00254, the §7.2 +0.254%). `Δ_exact,c = (f139−f135)/f135` and `s_c = √((C_total+C_resp)_cc)/f135`, so the 0.05 test is one ratio. The five near-zero shifts are tested, not skipped (lines 186–187). A missing O5 CV is a breach (line 204). The recorded `step0.json` and `step0b.json` hashes match `step0/cluster-outputs-sha256.txt`.
+
+**G7. One pin table, no stay/move list — CLOSED.** C-PUBLISH (lines 223–235): each pin is REBUILD, LABEL-135, or WITHHOLD, and a generator that crosses those receipts fails the build.
+
+**G8. 3D and mode-decomposition literals — CLOSED.** §5 line 257 rebuilds `sec4_higherdim.tex:14–30`. Lines 236–238 require those literals, including 0.141%, 3.7%, the MEC gap, and FSI, to be re-derived and checked in `check_sec4_receipts.py`.
+
+**G9. Quadrant verdict mixes definitions — CLOSED.** The mixed-evidence rule (lines 247–249) withholds a mixed sentence, and line 256 withholds the verdict at `sec5_multidim.tex:59` until add-in 4 is rebuilt.
+
+## Grok MINOR
+
+**Add-in sites — CLOSED.** Lines 275–278 name CT-3b (`appA:307`), REF-G1 (`sec5:72,107–108`, `appA:312`), RPD (`sec5:65`), and GENCMP X (`sec5:59`), each LABEL-135 or WITHHOLD until a pre-freeze rebuild.
+
+**`appA:159`, inventory `:301–323`, and the 3D classifier — PARTLY.** The LL5D regrade (`:159`), classifier (`sec5:110–111`, `appA:311`), rounding (`:317–318`), and LL5D inventory (`:316`) now have rows (lines 263, 265, 267, 273). The PRR reprint at `appA_methods.tex:310` is still not a site on the PRR row (line 266 cites `sec5:95–105` only). Lines 37–39 and 288–289 block an unlisted item at the sweep, so the gap is not silent.
+
+**PV and RE-1 walls — CLOSED.** Line 68 is `318 + 861 + 811` s, including J5. Line 65 is `428 + 913 + 205 + 375` s, including both figure jobs and leaving out the timeout and the 2D job. Both match the ledgers.
+
+**MP-1 unfold ids — CLOSED.** Line 61 lists unfolds `60046417`, `60046419`, and `60046421`. The dump span `60045768-70` is the three consecutive dump jobs in `phase1/LEDGER.tsv:31–33`.
+
+**C-NULL tolerance — CLOSED.** Lines 150–151 require byte-for-byte equality and withdraw the v2 tolerance.
+
+**C-EXACT continue branch — CLOSED.** Lines 166–172 enumerate the STOPs and say no bound-and-continue path exists. Recovery is a separate direct re-dump.
+
+## Codex MAJOR
+
+**C1. H2 producer and map — CLOSED.** Same text as G1 (lines 69 and 254): boxes fixed before the runs, one readout, same boxes for O5 and C-SIZE.
+
+**C2. Add-in freeze fallback, unlabeled REF-G1 / RPD / CT-3b / X, both 1B stops — CLOSED.** Lines 275–278 and 323: the default is LABEL-135, or WITHHOLD for X, and a rebuild replaces that disposition only before the freeze. Line 256 keeps the old X scan from supporting the new verdict. Line 274 labels both 1B stops.
+
+**C3. F1 bias grade — CLOSED.** Line 272 keeps the printed F1 grade LABEL-135, pins and all. Lines 89–90 move the F1 ratios out of the core and into Option F. F0b stays its own LABEL-135 row (line 271).
+
+**C4. LL5D conclusions and REGRADE(-VF) — CLOSED.** Line 273 labels the counts, the “too small at both tunes” headline, and the REGRADE and REGRADE-VF conclusions, and the qualifier names the 135 MeV draws and the covariance vintage that scored them. The bias-term sentence is inside the cited `sec5:119–127`.
+
+**C5. Remaining diagnostics — CLOSED.** Each has a row: reporting resolution (line 268), deterministic purity (262), paired rounding and bootstrap containment (265), `V_Z` companions (261), control-corner prose (269), valid-region rescoring (265), and purity projections (270). LABEL-135 plus lines 231–232 stop an A9 regeneration from rewriting only one side of a pinned comparison.
+
+**C6. φ numerical prescription — CLOSED.** Lines 94–112 pin `blocks5d.json` by hash, quote the full-precision ACTIVE factors (they match the record at lines 769–782), assign ranks 1–4, 5–8, and 9–16 of the new `C_e` (the code’s `BANDS`), replace `C_e` with `L C_e Lᵀ`, forbid the stock build, and check the result in C-PHI.
+
+**C7. Option F swap — CLOSED.** Same admission rule as G5, and line 130 reruns order 4 in full, including the data product, Stage G, and every covariance consumer, then order 5.
+
+**C8. C-SIZE executable — CLOSED.** Same block as G6. Lines 201–204 say a committed checker runs locally, the prior part on binding 1’s outputs and the unfolded part on O5’s CV before any order-5 step, with O5 mandatory. `eav-cellmax` is a separate 139.57 reported-covariance scale (lines 211–212).
+
+**C9. C-EXACT bound and admission — CLOSED.** Lines 157–172 use the §7.5 7-tuple on `mc_signal_reco` and `mc_truth_denom`, cover laterals, MP-1, 5B, RE-1, and add-in inputs, list the STOPs, and bind a direct re-dump separately. The 34,858,834 count matches `step0.json` and #622 §7.5. The new period-count sentence is a separate defect below.
+
+**C10. C-NULL and C-ZERO-SEED — PARTLY.** C-NULL (lines 141–155) has an independent manifest, byte scope, a STOP for a missing record, and an explicit exclusion of binding 1’s target-mass `check`. C-ZERO-SEED (lines 214–217) names seeds 45, 48, 51, and 54 × b 1–20 and requires all 80 outputs. The equality test is only the name “G5” at `s1/LEDGER.tsv:5`. That line records a historical PASS and does not define the cell-vector comparison.
+
+**C11. Execution order — PARTLY.** The table closes the three barriers codex named: 2b waits for the 2a pilot (line 58), 2i and 2k wait for order 3 (lines 65 and 68), and 2g sits between 2f and 2h (lines 62–64). Line 56 leaves the A4 route to binding 2 inside cov2d’s table. Option F is “F1, then LL5D” (line 118) and never says F1 waits for a matched nominal grid.
+
+**C12. C-LINK is not fitness for publication — CLOSED.** C-PUBLISH (lines 223–238) maps every printed claim to an admitted disposition, lists the 3D, MEC/FSI, and Ascencio literals, and turns the historical asserts (the 19% response increase, quadrant verdicts, H2 stability, φ) into claim reviews.
+
+## Codex MINOR
+
+**Core subtotal scope — CLOSED.** Line 56 prices nine historical A4 dumps at 0.430 node-h with cap 2.18, and leaves the tenth dump and the CFS stage unmeasured. Line 59 makes O5’s seed-matched CV once and reuses it. Lines 73–76 state the ≈ 14.8 total with Set A’s 2.593 as a whole-allocation ceiling. The sum 2.3+0.430+0.201+5.841+2.593+0.336+0.894+0.896+0.534+0.216+0.553 is 14.794.
+
+**Wall scopes — PARTLY.** PV, RE-1, and the add-in walls are stated (lines 65, 68, 282–284), and the pilot is a prior step (line 57). Line 58 calls the P1, P2, and seed walls concurrent. In `s1/LEDGER.tsv:3–5` the seed starts at 20:26 and ends at 22:16, after P1 and P2 end at 21:26.
+
+**LL5D wall and charge — CLOSED.** The unqualified ≈ 18 h wall is gone. Line 118 keeps ≈ 73.4 + 1.0 node-h and line 49 marks it derived. 73.4 is the producing chain and 1.0 is F1’s node-h, which had been outside that chain.
+
+## New defects
+
+**MAJOR.** `EAVAIL139-V1-DECLARATION-r2.md:164` says the four 5B periods partition ALL. `fd/LEDGER.tsv:50` names the dumps ALL, PA, PB, and PC, and line 52 records 33 period unfolds. ALL is the union, and 33 is not a multiple of 4, so a check that demands four periods partitioning ALL cannot pass on the recorded 5B layout.
+
+**MINOR.** `EAVAIL139-V1-DECLARATION-r2.md:128` names a band state INACTIVE. `b5d_build.py:210–219` uses RESOLVED-INACTIVE, UNRESOLVED, and UNMEASURED. There is no INACTIVE state.
+
+**MINOR.** `EAVAIL139-V1-DECLARATION-r2.md:58` says the three S1 production walls are concurrent. The ledger shows the seed finishing after P1 and P2, as cited above.
+
+**MINOR.** `EAVAIL139-V1-DECLARATION-r2.md:269` cites `sec2_method.tex:30–37` as the truth-migration prose. Those lines are the reconstructed control-plot caption. They do not mention truth migration.
+
+## Follow-up
+
+These were not graded. `appA_methods.tex:303–306` and `:320` are not sites on any §5 row, so the sweep at lines 288–289 will block until the director assigns them. `make_values_fived16.py:659–662` still requires GENCMP X to agree with C-R, so a withheld X stops the whole values build until that assert is claim-reviewed. `sec5_multidim.tex:44` says five training seeds agree; C-ZERO-SEED’s roster is four. The H2 producer is named `h2_definition_describe.py`; the generator cites `h2_definition.py`, and the describe script is not in this bundle. `appB`, `appC`, `appD`, and `sec3_twod.tex` are cited and were not in the bundle, so those line ranges were not checked. The Grok notes on the 18 h wall are answered by dropping it. The text does not say queue wait is outside the Option F estimate. Many `READOUTS` keys are not §5 rows and will block under the fail-closed default until assigned.
+
+NOT READY. OPEN 0, PARTLY 4, NEW MAJOR 1.

@@ -5,7 +5,7 @@ amendments:
 1. the block arithmetic is reimplemented in numpy, tied by C-RECON-OF at 1e-12;
 2. the freeze and the readout run with no thread variable set;
 3. rule 1's rate is the lane-share rate (§5's formula printed beside it), and the gate charges actual billing;
-4. the binding's details: the laterals' copier, the namespace `ibucov-f-run1`, flat `out/` with `SHA256SUMS-<job>`.
+4. the binding's details: the laterals' copier, the namespace (`ibucov-f-run1` to BINDING-2; `ibucov-f-run2` from BINDING-3), flat `out/` with `SHA256SUMS-<job>`.
 
 **This directory holds code and the binding package for the pilot.**
 - Nothing has connected or run on the cluster.
@@ -35,15 +35,28 @@ amendments:
 `ibucov_f_connect.sh MODE OUT_DIR M [--check-only]` is one connect per mode, each on its own GO. M is the bound
 commit: the local checkout's HEAD, clean, and on origin/main.
 
-**M is now `ac6d6257`** (`IBUCOV-F-BINDING-2.md`, 2026-11-30): one M for the CPU stage, pilot and fetch-pilot and the
-GPU connects in `gpu-bulk/`, replacing BINDING-1's `199c524a`. Every helper and config pin is unchanged.
+**BINDING-2's M `ac6d6257` is superseded from the re-stage on.** Its stage STOPped on 2026-12-01 (a login-node
+O_NOATIME read of the protected CFS CV moved its atime; `receipts/connects-20261201/stage-20261201T114703Z/`).
+**BINDING-3** (`IBUCOV-F-BINDING-3.md`, M = `558d9543`, the merge of #1612) carries:
+- `ibucov_f_remote.py` byte-exact `697e3099`, the helper cov2d's rev 4 (bac9e099) measured;
+- `ibucov_f_stage_guard.py`, the on-node wrapper every stage call goes through: an allowlist on each source's
+  resolved path (josephrb's pscratch on any host; `/global/cfs/cdirs/m3246/` only on dtn01; anything else refuses,
+  realpath/lstat only), then it checks the deploy's helper is `697e3099`, prints a `GUARD host= python= remote_sha=`
+  line and runs those bytes;
+- the plan split: every CFS source and `$UNI` on dtn01 (bac9e099's dtn rows), every other source on the login node
+  (f82440e2);
+- `$UNI` staged (171,117,087,867 B): the universe units read the copy, never the protected original;
+- `ibucov_f_remap.py` (login, stdlib): G2R's miss map `956531e3` re-pathed to the staged `$UNI`, only `omnifile`
+  changed (cov2d's consent and conditions); a universe unit's C-MAP carries the bound, re-pathed and `$UNI` digests;
+- the namespace `ibucov-f-run2`, and `drop-run1` to remove the STOP's `ibucov-f-run1` on its own GO.
 
 | mode | what it does | node-h at its limit |
 |---|---|---|
 | `purge` | the fence; `lstat` (no open) of every declared input; sizes as recorded; each input's last atime and 8-week window | 0 |
-| `stage` | the fence; `showquota` (≤ 90 % after staging); the deploy clone at M (config sha checked); the login-node and DTN copies, O_NOATIME, each at its digest | 0 |
+| `stage` | the fence; `showquota` (≤ 90 % after staging, `$UNI` included); the deploy clone at M (config and helper sha checked); the copies through the stage guard, O_NOATIME, each at its digest (login: pscratch sources; dtn01: CFS sources and `$UNI`); the map re-path on login | 0 |
 | `pilot` | the fence and the gate (`submit_ok` against 56.4, billed); the deploy at M, clean, with the bound unit and config digests; `ibucovf_pilot` (six G18 units, one kind per lane, 00:30:00) submitted and logged | 0.5 held |
 | `fetch-pilot` | sacct (COMPLETED, steps, billing); an O_NOATIME tar of the 18 products and the node's `SHA256SUMS-<job>`; the verdict (rules 1–3) | 0 |
+| `drop-run1` | the fence; a listing of `ibucov-f-run1`, refused unless it is exactly the STOP's leftovers (`deploy/`, empty `out/`, `jobs/`, `stage/`); `rm -rf` of that one path; `test ! -e` | 0 |
 
 Every gate refuses rather than passes: the helper and config pins, M, a clean tree, the cert (> 30 min), a new
 OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Exit codes: 2 usage, 3 a local gate,
@@ -52,14 +65,20 @@ OUT_DIR, the log, the fence on every mode, and each remote step's own checks. Ex
 | file | what |
 |---|---|
 | `ibucov_f_connect.template.sh`, `gen_connect.py` | the driver's source; `gen_connect` fills in the helpers' and config's sha256 to make `ibucov_f_connect.sh` |
-| `ibucov_f_remote.py` | runs on NERSC from ssh stdin: `stat`, `stage`, `fetch` |
-| `ibucov_f_decide.py` | the local decisions: fence, purge, quota, staged, submit, pilot-sbatch, pilot-verdict |
+| `ibucov_f_remote.py` | runs on NERSC: `stat` and `fetch` from ssh stdin, `stage` from the deploy through the guard; byte-exact `697e3099` |
+| `ibucov_f_stage_guard.py` | the stage wrapper (ssh stdin): the dtn01-only CFS rule, the `697e3099` check, then the helper's bytes |
+| `ibucov_f_remap.py` | the miss-map re-path (ssh stdin, login) |
+| `test_ibucov_f_remap_re2.py` | the re-pathed map against the real `re2_driver.g2r_miss_override` (needs PyROOT: `/opt/homebrew/bin/python3.13`) |
+| `ibucov_f_decide.py` | the local decisions: fence, purge, quota, staged, plan, remap-args, remapped, run1-tree, submit, pilot-sbatch, pilot-verdict |
 | `make_config.py`, `config.json` | the config built from committed records, each cross-checked; pins the code by digest |
-| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 53 tests (the wrapper under `/bin/bash` with a fake ssh); 75 mutants |
+| `test_ibucov_f_connect.py`, `mutants_ibucov_f_connect.py` | 109 tests (the wrapper under `/bin/bash` with a fake ssh); 166 mutants |
+| `receipts/binding3-20261201/` | BINDING-3's tests, its three mutation campaigns (core 117/117, GPU 62/62, connect 166/166), pmset windows, the superseded connect attempts, the reviews (`RECEIPT.md`) |
+| `reads/grok-bind3-20261201/` | Grok's read of the stage guard and the map re-path (two defects and four test gaps, fixed) |
 | `receipts/binding-20261129/` | tests, both mutation runs (the binding's and the core's on the final sources), the frozen OmniFold grade-R record (`freeze/`), the package's sha256 list, `POSTREAD-CHANGES.md` |
 | `reads/grok-bind-20261129/`, `reads/grok-bind-delta-20261129/` | the read of the package and the re-read of its fixes |
 | `receipts/connects-20261129/` | the first connects at M: purge (rc 0, 19 inputs present) and stage (rc 7, a STOP at the pscratch quota gate before any NERSC write); `RECEIPT.md` and the submission log |
 | `receipts/pscratch-survey2-20261130/` | survey version 2 (rc 0): the shared checkout's nd-unfolding and 2d-unfolding to depth 4, with cov2d's protected entries excluded; its code at the approved shas |
+| `IBUCOV-F-BINDING-3.md` | the director's binding of M `558d9543` for the re-stage: the read routes and cited rows, the guard's exact criteria, the incident trigger, the connect order (purge, stage; drop-run1 struck), the 2.3 h worst case, the residuals |
 | `IBUCOV-F-BINDING-2.md` | the director's binding of one M (`ac6d6257`) for the CPU pilot package and the GPU reproduction (`gpu-bulk/`), terms as BINDING-1 plus amendment 5 |
 | `receipts/pscratch-survey-20261130/` | the read-only pscratch size survey (lstat only, rc 0) behind freeing space for the re-stage; its two scripts at their approved shas |
 

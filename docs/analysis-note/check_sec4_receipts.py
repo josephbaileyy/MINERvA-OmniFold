@@ -214,6 +214,28 @@ def regen_a_ratio_tot() -> float:  # P7: integral ratio ours/published over the 
     return regen_a_windows()["headline_totals_oi130"]["values"]["ratio_integrals_reported"]
 
 
+TUNEV1_JSON = "note-audit-20261202/tunev1-integral/out/tunev1_integral.json"
+TUNEV1_SHA = "ef0ee6e54424711dc63f37629d946ede4b040087b512c03599646010bc564b93"
+
+
+def tunev1_ratio() -> float:
+    """Tune v1 / published, area-weighted over the 205 reported cells on the published pT edges (audit C1 #9).
+
+    The receipt (state/note-audit-20261202/tunev1-integral/) reads Ref. [7]'s released Tune v1 and data tables. Its
+    JSON is pinned here, and every input it names must still hash to the sha256 it records. The unweighted bin sum
+    that compare_to_models.py prints as 0.9124 is a different quantity.
+    """
+    raw = (STATE / TUNEV1_JSON).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != TUNEV1_SHA:
+        return -1.0
+    r = json.loads(raw)
+    shas_ok = all(hashlib.sha256((HERE.parents[1] / v["path"]).read_bytes()).hexdigest() == v["sha256"]
+                  for v in r["inputs"].values())
+    if r["reading"] != "PASS" or r["n_reported"] != 205 or not shas_ok:
+        return -1.0
+    return r["tune_over_published"]["published_pt_edges"]["area_weighted"]
+
+
 def regen_a2_ratios() -> dict:
     """A2 (#1323): the 1D projection ratios ours/published on the paper's pT edges, compare_to_models.project()."""
     r = receipt("ibu-chi2-20261123/regenA2/out/e_projratio.json")
@@ -1526,6 +1548,570 @@ def _fig5_caption(s: dict[str, str]) -> bool:
     return same and similar and largest
 
 
+# The 3D spectrum and anchor (sec4_higherdim.tex sec:3d-spectrum and sec:3d-anchor; the director's tidy-up list,
+# 2026-12-01). The 3D product is RE-1's P3, xsec_3d_p3.root (RE1-REPORT-2.md, rows 328, 329 and 343 of its printed-
+# numbers table, with run2/f/numbers.json, run2/readouts/report2_extras.json and the modedecomp table of
+# run2/f/new/f_redraw3d.log). The comparison with the 2D result is RE-2 part C's refined arm (values_table.tsv rows 30
+# and 32, refined_value): the same P3 against E_R, the 2D result the note reports (values.tex's \sigTwoD is E_R's).
+# purity_value is the same P3 against E_U and is not the printed comparison.
+RE1_DIR = "2d-closeout/stageF/methods/re1"
+RE2C_DIR = "2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2"
+P3_SHA = "c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63"
+E_R_SHA = "a5c13fc38d64242bc9ee459fac87568a2f97fddf7a3ac97cc6f91eb4c2a31cef"
+THREED_OVERRIDE = None  # the self-test plants altered records here
+
+
+def threed() -> dict:
+    if THREED_OVERRIDE is not None:
+        return THREED_OVERRIDE
+    vt = json.loads((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
+    return {"numbers": json.loads((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
+            "extras": json.loads((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
+            "report": (STATE / RE1_DIR / "RE1-REPORT-2.md").read_text(),
+            "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_text(),
+            "vt": {r["id"]: r for r in vt},
+            "partc": json.loads((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
+
+
+def _report_row(d: dict, head: str) -> str:
+    rows = [x for x in d["report"].splitlines() if x.startswith(head)]
+    return rows[0] if len(rows) == 1 else ""
+
+
+def threed_table(d: dict) -> list[tuple[float, float, float]]:
+    """The modedecomp table's (low edge, high edge, data) rows, data from the P3 product (its [input] line)."""
+    sec = d["log"].split("===== modedecomp =====", 1)[1].split("[integrated", 1)[0]
+    return [(float(a), float(b), float(x)) for a, b, x in
+            re.findall(r"^\s*\d+\s+\[([0-9.]+),([0-9.]+)\)\s+([0-9.]+e[-+][0-9]+)\s", sec, re.M)]
+
+
+def threed_ok(d: dict) -> bool:
+    """One product throughout: the P3 numbers agree with the report's P3 column, the table, and RE-2's refined arm."""
+    p3 = d["numbers"]["p3"]
+    t = threed_table(d)
+    pc = d["partc"]["threeD_p3_vs_central"]
+    return (len(t) == 7 and f"[input] {P3_SHA[:12]}  " in d["log"]
+            and _report_row(d, "| 2.19e-38, first E_avail bin").endswith(f"| {p3['eavail_first']:.4e} | **2.18e-38** |")
+            and _report_row(d, "| 6.8e-41, catch bin").endswith(f"| {p3['eavail_catch']:.3e} | **6.7e-41** |")
+            and _report_row(d, "| data total 3.08e-38").endswith(f"| {d['extras']['total3d']['p3']:.4e} | **3.07e-38** |")
+            and d["extras"]["inputs_sha256"]["p3"] == P3_SHA
+            and f"{t[0][2]:.3e}" == f"{p3['eavail_first']:.3e}" and f"{t[-1][2]:.3e}" == f"{p3['eavail_catch']:.3e}"
+            and d["partc"]["arm"] == "refined" and d["partc"]["inputs"]["p3"]["sha256"] == P3_SHA
+            and d["partc"]["inputs"]["central"]["sha256"] == E_R_SHA and pc["n_cells"] == 205
+            and d["vt"]["lit-3d-total-change"]["refined_value"] == pc["total_change_percent"]
+            and d["vt"]["lit-3d-scatter"]["refined_value"] == pc["sd_ratio"])
+
+
+def threed_value(key: str) -> float:
+    d = threed()
+    if not threed_ok(d):
+        return -1.0
+    return {"first": 1e38 * d["numbers"]["p3"]["eavail_first"], "catch": 1e41 * d["numbers"]["p3"]["eavail_catch"],
+            "total": 1e38 * d["extras"]["total3d"]["p3"],
+            "change": d["vt"]["lit-3d-total-change"]["refined_value"],
+            "scatter": 100 * d["vt"]["lit-3d-scatter"]["refined_value"]}[key]
+
+
+def threed_shares() -> tuple[float, float]:
+    """Percent of the E_avail-integrated cross section below 0.8 GeV and in the [3,100] GeV bin (table content x width)."""
+    d = threed()
+    if not threed_ok(d):
+        return (-1.0, -1.0)
+    t = threed_table(d)
+    tot = sum((b - a) * x for a, b, x in t)
+    return (100 * sum((b - a) * x for a, b, x in t if b <= 0.8) / tot, 100 * (t[-1][1] - t[-1][0]) * t[-1][2] / tot)
+
+
+THREED_CLAIMS = (
+    ("3D spectrum: it falls monotonically, from the lowest bin [0, 0.1) (f_redraw3d.log modedecomp, P3)",
+     "sec4_higherdim.tex", "The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $",
+     lambda d, s: (threed_ok(d) and threed_table(d)[0][:2] == (0.0, 0.1)
+                   and all(a[2] > b[2] for a, b in zip(threed_table(d), threed_table(d)[1:])))),
+    ("3D spectrum: the last bin is the wide [3, 100] GeV catch bin (f_redraw3d.log modedecomp, P3)",
+     "sec4_higherdim.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.",
+     lambda d, s: (threed_ok(d) and threed_table(d)[-1][:2] == (3.0, 100.0)
+                   and re.search(r"^\s*6\s+\[3\.00,100\.00\).*<-- catch bin$", d["log"], re.M) is not None)),
+)
+
+
+def threed_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = threed()
+    out = []
+    for lab, f, sent, fact in THREED_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    return out
+
+
+# The primer's corner paragraph (primer_body.tex, "Where the best estimates differ from the tuned simulation"; the
+# director's tidy-up list, 2026-12-01). Corner = E_avail >= 0.8 GeV and W >= 1.8 GeV. The data/generator ratios are
+# VL156 and VL157 (state/s5p/stage7/generator-context/eavailW_band_s5p_repaired-log.txt: the data's corner and total,
+# printed to 5 significant figures). The E_nu >= 20 GeV shares and the GiBUU-supplied contrast are VL161
+# (state/note-capgap-20261003/cap_share.json 1e4f3f66..., with its README), whose generator corners and totals the log
+# reproduces. The six ratio literals are also values.tex's generator-context macros (checked by fig_numbers.py against
+# the released figure arrays), so a macro that moves without the primer fails here.
+CAPGAP_DIR = "note-capgap-20261003"
+CAPGAP_SHA = "1e4f3f6626ebc171a14165790c3e6c763534b9189f4ccbc2d35a06888301933e"
+GENCTX_LOG = "s5p/stage7/generator-context/eavailW_band_s5p_repaired-log.txt"
+CAPGAP_GENS = {"GENIE-CV": "genie_cv", "GENIE+MEC": "genie_mec", "NuWro": "nuwro"}
+CAPGAP_OVERRIDE = None  # the self-test plants altered records here
+
+
+def capgap() -> dict:
+    if CAPGAP_OVERRIDE is not None:
+        return CAPGAP_OVERRIDE
+    raw = (STATE / CAPGAP_DIR / "cap_share.json").read_bytes()
+    return {"sha_ok": hashlib.sha256(raw).hexdigest() == CAPGAP_SHA, "cap": json.loads(raw),
+            "readme": (STATE / CAPGAP_DIR / "README.md").read_text(), "log": (STATE / GENCTX_LOG).read_text()}
+
+
+def capgap_band(d: dict) -> dict[str, tuple[float, float, float, float]]:
+    """The log's [band] lines: name -> (generator total, data total, generator corner, data corner)."""
+    return {n: tuple(float(v) for v in (t, dt, c, dc)) for n, t, dt, c, dc in re.findall(
+        r"^\[band\] ([A-Za-z+-]+): total=([0-9.e+-]+) \(data ([0-9.e+-]+), ratio [0-9.]+\); hiE-hiW corner=([0-9.e+-]+) "
+        r"\(data ([0-9.e+-]+), data/gen=[0-9.]+\)$", d["log"], re.M)}
+
+
+def capgap_ok(d: dict) -> bool:
+    """The pinned record, the corner's definition, and the log's generator values equal to cap_share.json's."""
+    b = capgap_band(d)
+    gens = d["cap"]["generators"]
+    pairs = [(b[n], gens[k]["total_full"], gens[k]["corner_full"]) for n, k in CAPGAP_GENS.items() if n in b]
+    pairs += [(b["GiBUU"], d["cap"]["gibuu_fluxfix"]["total"], d["cap"]["gibuu_fluxfix"]["corner"])] if "GiBUU" in b else []
+    return (d["sha_ok"] and len(b) == 4 and len(pairs) == 4
+            and "Corner = E_avail ≥ 0.8 GeV and W ≥ 1.8 GeV" in d["readme"]
+            and d["cap"]["eavail_edges"][4] == 0.8 and d["cap"]["W_edges"][3] == 1.8 and d["cap"]["Ecut_GeV"] == 20.0
+            and len({v[1] for v in b.values()}) == 1 and len({v[3] for v in b.values()}) == 1
+            and all(f"{t:.4e}" == f"{bt[0]:.4e}" and f"{c:.4e}" == f"{bt[2]:.4e}" for bt, t, c in pairs))
+
+
+def capgap_ratios(d: dict) -> dict[str, tuple[float, float]]:
+    """Data/generator in the corner and in total, data from the log, generators from cap_share.json."""
+    b = capgap_band(d)
+    dt, dc = b["GiBUU"][1], b["GiBUU"][3]
+    gens = d["cap"]["generators"]
+    out = {k: (dc / gens[k]["corner_full"], dt / gens[k]["total_full"]) for k in CAPGAP_GENS.values()}
+    out["gibuu"] = (dc / d["cap"]["gibuu_fluxfix"]["corner"], dt / d["cap"]["gibuu_fluxfix"]["total"])
+    return out
+
+
+def capgap_three() -> tuple[float, float, float, float]:
+    d = capgap()
+    if not capgap_ok(d):
+        return (-1.0, -1.0, -1.0, -1.0)
+    r = capgap_ratios(d)
+    c = [100 * (r[k][0] - 1) for k in CAPGAP_GENS.values()]
+    t = [100 * (r[k][1] - 1) for k in CAPGAP_GENS.values()]
+    return (min(c), max(c), min(t), max(t))
+
+
+def capgap_gibuu() -> tuple[float, float]:
+    d = capgap()
+    if not capgap_ok(d):
+        return (-1.0, -1.0)
+    r = capgap_ratios(d)["gibuu"]
+    return (100 * (r[0] - 1), 100 * (r[1] - 1))
+
+
+CAPGAP_ABOUT15 = (14.0, 15.5)  # "about 15%" of the corner, by range (the director's ruling, 2026-12-01)
+
+
+def capgap_shares_ok(d: dict) -> bool:
+    """The E_nu >= 20 GeV shares of the three generators (14.30, 14.46, 14.82% of the corner; 6.96, 6.79, 7.43% of the
+    total). "About 15%" of the corner binds by range: every corner share in [14.0, 15.5]. The mean's rounding (14.52)
+    is not the bind. "7%" of everything binds each share at the printed precision."""
+    if not capgap_ok(d):
+        return False
+    g = [d["cap"]["generators"][k] for k in CAPGAP_GENS.values()]
+    lo, hi = CAPGAP_ABOUT15
+    return (all(lo <= 100 * x["share_ge20_corner"] <= hi for x in g)
+            and all(abs(100 * x["share_ge20_total"] - 7) <= half_ulp("7") for x in g))
+
+
+def capgap_supplied(d: dict) -> bool:
+    """GiBUU with each other generator's E_nu >= 20 GeV shares: its corner/total contrast lies in the others' range at the
+    README's two decimals ("a contrast of 1.06–1.07, inside the others' 1.01–1.07"), and the README reads it so.
+    Accepted at 2 dp (the director's ruling, 2026-12-01). At full precision the supplied contrasts are 1.0681 (GENIE
+    CV's shares), 1.0641 (GENIE+MEC's) and 1.0669 (NuWro's), against the others' 1.0062-1.0665. The GENIE CV case is
+    0.0016 above GENIE+MEC's 1.0665, so it is "inside" only at the README's two decimals."""
+    if not capgap_ok(d):
+        return False
+    r = capgap_ratios(d)
+    gib = d["cap"]["gibuu_fluxfix"]
+    b = capgap_band(d)
+    dt, dc = b["GiBUU"][1], b["GiBUU"][3]
+    sup = [(dc * (1 - g["share_ge20_corner"]) / gib["corner"]) / (dt * (1 - g["share_ge20_total"]) / gib["total"])
+           for g in (d["cap"]["generators"][k] for k in CAPGAP_GENS.values())]
+    others = [r[k][0] / r[k][1] for k in CAPGAP_GENS.values()]
+    two = [round(x, 2) for x in sup]
+    return (min(two) >= round(min(others), 2) and max(two) <= round(max(others), 2)
+            and (f"{min(two):.2f}–{max(two):.2f}", f"{round(min(others), 2):.2f}–{round(max(others), 2):.2f}")
+            == ("1.06–1.07", "1.01–1.07")
+            and "a contrast of 1.06–1.07, inside the others' 1.01–1.07" in d["readme"]
+            and "**Reading:** GiBUU's extra corner shortfall is its E_ν cap, not a corner-specific generator difference."
+            in d["readme"])
+
+
+def _macro(s: dict[str, str], name: str) -> float:
+    m = re.findall(r"\\newcommand\{\\" + name + r"\}\{([0-9.]+)\}", s["values.tex"])
+    return float(m[0]) if len(m) == 1 else float("nan")
+
+
+PRIMER_THREE = (r"the data are \\SIrange\{([0-9]+)\}\{([0-9]+)\}\{\\percent\} above them in the corner and "
+                r"\\SIrange\{([0-9]+)\}\{([0-9]+)\}\{\\percent\} above them overall")
+PRIMER_GIBUU = (r"the data are \\SI\{([0-9]+)\}\{\\percent\} above it in the corner, \\SI\{([0-9]+)\}\{\\percent\} "
+                r"overall")
+
+
+def capgap_macros(s: dict[str, str]) -> bool:
+    """The primer's six ratio literals equal values.tex's generator-context macros, as percent above 1."""
+    a = re.findall(PRIMER_THREE, text("primer_body.tex", s))
+    g = re.findall(PRIMER_GIBUU, text("primer_body.tex", s))
+    if len(a) != 1 or len(g) != 1:
+        return False
+    want = [_macro(s, n) for n in ("genRatioCornerLo", "genRatioCornerHi", "genRatioTotGNLo", "genRatioTotGNHi",
+                                   "gibuuCorner", "gibuuTotal")]
+    return all(int(p) == round(100 * (w - 1)) for p, w in zip(a[0] + g[0], want))
+
+
+PRIMER_CORNER_CLAIMS = (
+    ("primer corner: E_nu >= 20 GeV share, 'about 15%' of the corner (every share in [14.0, 15.5]) and '7%' of "
+     "everything (each share) (VL161, cap_share.json)", "primer_body.tex",
+     "which in the other simulations make up about \\SI{15}{\\percent} of the corner and \\SI{7}{\\percent} of everything.",
+     lambda d, s: capgap_shares_ok(d)),
+    ("primer corner: with GiBUU supplied the others' E_nu >= 20 GeV shares, its corner contrast is theirs (VL161, "
+     "cap_share.json and README)", "primer_body.tex",
+     "With them supplied, GiBUU too falls short in the corner by about as much as overall.",
+     lambda d, s: capgap_supplied(d)),
+    ("primer corner: the six ratio literals equal values.tex's genRatioCorner*, genRatioTotGN*, gibuuCorner, gibuuTotal",
+     "primer_body.tex", "so for them the corner is not a special place. GiBUU falls much further behind there",
+     lambda d, s: capgap_macros(s)),
+)
+
+
+# Audit fix batch 1 (DECISION-20261202-note-stays-open-during-bens-read.md; the director's rulings, 2026-12-02; the
+# read is state/note-audit-20261202/reads-batch1/). Each new sentence binds the record it rests on.
+AUDIT1_OVERRIDE = None  # the self-test plants altered records here
+AUDIT1_FILES = {"manifest": "docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md",
+                "nuwro": "docs/orchestration/DECISION-20261020-joseph-nuwro-ch-claim.md",
+                "h2code": "nd-unfolding/pv-ladder/h2_definition.py",
+                "h2decl": "docs/orchestration/state/measurement-scoping/pv-ladder/H2-DEFINITION-DECLARATION.md",
+                "genie": "3d-unfolding/genie/setup_genie.sh"}
+RC11_3D = "package-rc11/result-products-3d-projections/"
+
+
+def audit1() -> dict:
+    if AUDIT1_OVERRIDE is not None:
+        return AUDIT1_OVERRIDE
+    return {k: (STATE.parents[2] / v).read_text() for k, v in AUDIT1_FILES.items()}
+
+
+def _a1_release(d: dict) -> bool:
+    """Table 5's Released cell: the RC11 package holds the three 1D projections of the refined 3D result and no other
+    3D or 4D product, the three-axis grid is not deposited, and nothing has been uploaded ("release package")."""
+    m = d["manifest"]
+    rows = re.findall(r"^\| `" + re.escape(RC11_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
+    paths = re.findall(r"`(package-rc11/[^`]+)`", m)
+    return (sorted(rows) == ["dsigma_dEavail.csv", "dsigma_dpT.csv", "dsigma_dppar.csv", "projections_3d.npz"]
+            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC11_3D))
+            and "the three-axis grid is not deposited" in m and "Local only: nothing was uploaded" in m)
+
+
+def _a1_rpd(d: dict) -> bool:
+    """R2 CLUSTERED with N0's SIZE_BIAS_g false, and the declaration's licensed sentence (FD-RPD-DECLARATION.md:633;
+    fd_rpd.json:336, :170)."""
+    r = rpd_record()
+    return (r is not None and r["rec"]["R2"]["outcome"] == "CLUSTERED" and r["rec"]["N0"]["SIZE_BIAS_g"] is False
+            and "| **CLUSTERED** | the clause stays. One may be added: \"The offsets of the twelve playlists differ between "
+            "the three period groups by more than their playlist-to-playlist scatter would give.\"" in r["decl"])
+
+
+def _a1_nuwro(d: dict) -> bool:
+    """Only NuWro's total-rate decision rests on the hydrocarbon correction (DECISION-20261020:7-10)."""
+    return ("- **NuWro total:** stays rejected only through the Holm re-sort. At its frozen position it would be "
+            "undetermined," in d["nuwro"] and "- **NuWro shape, and both GiBUU tests:** stay rejected." in d["nuwro"])
+
+
+def _a1_stability(d: dict, s: dict[str, str]) -> bool:
+    """Stability = same / tr: reconstruction weight of rows passing both selections, by truth cell, reconstructed in the
+    same cell (h2_definition.py:72, :83, :86); the four cells' range is the declaration's 0.16-0.25 (:168)."""
+    c = d["h2code"]
+    return ('"stability": same / tr if tr > 0 else 0.0' in c and "both = pr & pt & (ct >= 0) & (cr >= 0)" in c
+            and "M = np.bincount(ct[both] * n + cr[both], weights=wr[both], minlength=n * n)" in c
+            and "s1.sums(cmap, n, ft, wr, pt & pr)" in c
+            and "- **Low stability remains** in R02, R06, R10 and R15 (0.16–0.25)." in d["h2decl"]
+            and (_fv(s, "h2-lowstab-min"), _fv(s, "h2-lowstab-max")) == ("0.16", "0.25"))
+
+
+def _a1_genie(d: dict) -> bool:
+    g = d["genie"]
+    return ("export GENIE_VER=v2_12_10c                            # closest CVMFS ver to MINERvA 2.12.6" in g
+            and "export GENIE_XSEC_VER=v2_12_10\n" in g and "export GENIE_TUNE=DefaultPlusValenciaMEC" in g)
+
+
+AUDIT1_CLAIMS = (
+    ("audit 1 item 1: Table 5, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
+     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec6_conclusions.tex",
+     "3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional "
+     "projections of the 3D result. The full 3D and 4D results are not included. &", lambda d, s: _a1_release(d)),
+    ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "sec5_multidim.tex",
+     "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
+     "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
+    ("audit 1 item 4: Table 5, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
+     "sec6_conclusions.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
+    ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
+     "sec4_higherdim.tex",
+     "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
+     "originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, "
+     "against \\fvval{h2-stab-rest-min}--\\fvval{h2-stab-rest-max} in the other twelve.", _a1_stability),
+    ("audit 1 item 7b: Table 3's caption, the same stability population", "sec4_higherdim.tex",
+     "have a low fraction of their reconstruction-weighted signal reconstructed in the same cell.", _a1_stability),
+    ("audit 1 item 5: the GENIE 2.12.10c build with 2.12.10 cross-section tables (setup_genie.sh:25, :27)",
+     "sec4_higherdim.tex",
+     "use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the "
+     "2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC)",
+     lambda d, s: _a1_genie(d)),
+    ("audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_method.tex's definition)",
+     "sec4_higherdim.tex", "estimates the visible recoil energy carried by protons, pions, and photons (Sec.",
+     lambda d, s: "The true available energy is a sum over final-state protons, charged and neutral pions, and photons"
+     in text("sec2_method.tex", s)),
+)
+
+
+# The two sentences batch 1 deleted as unsupported must stay out of the built text.
+AUDIT1_ABSENT = (
+    ("audit 1 item 6: the deleted 'particularly sensitive to the simulated response' sentence stays out (no record)",
+     "sec4_higherdim.tex", "particularly sensitive to the simulated response"),
+    ("audit 1 item 2: the deleted bootstrap-replica comparison stays out (R2 compares playlist-to-playlist scatter)",
+     "sec5_multidim.tex", "by more than the variation among bootstrap replicas"),
+)
+
+
+def audit1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = audit1()
+    out = []
+    for lab, f, sent, fact in AUDIT1_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    for lab, f, phrase in AUDIT1_ABSENT:
+        n = text(f, sources).count(phrase)
+        out.append((lab, n == 0, f"phrase found {n} time(s) (expected 0)"))
+    return out
+
+
+# Audit fix batch 2, the "draw" convention (the director's rulings, 2026-12-02; reads in
+# state/note-audit-20261202/reads-batch2/). "Draw" is sampled per pseudo-experiment; "apply ... as surrogates" is a
+# change to the unfolded output. Each new sentence binds the declaration rows it rests on. Records are compared with
+# whitespace collapsed, so a re-wrap does not matter and a changed word does.
+AUDIT2_OVERRIDE = None  # the self-test plants altered records here
+AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md",
+                "ll5d": "docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md",
+                "b5d": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md",
+                "b5da1": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md",
+                "b5dpy": "nd-unfolding/b5d/b5d_build.py",
+                "cov2dpy": "2d-unfolding/cov2d/cov2d.py"}
+
+
+def audit2() -> dict:
+    if AUDIT2_OVERRIDE is not None:
+        return AUDIT2_OVERRIDE
+    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+
+
+def _a2_has(d: dict, key: str, *phrases: str) -> bool:
+    return all(d[key].count(p) == 1 for p in phrases)
+
+
+def _a2_cov2d_draws(d: dict) -> bool:
+    """COV2D:132-134, 137: Flux, 2p2h and the 36 interaction, GEANT and MINOS-efficiency weight bands, and Poisson data."""
+    return _a2_has(d, "cov2d", "| **Flux** | one of the 100 universes with probability w_u / Σw",
+                   "| **2p2h** | one of its 3 universes",
+                   "| **the 36 other bands** (interaction, GEANT and MINOS efficiency weight bands) | one endpoint, ½ each",
+                   "| **statistical** | Poisson pseudo-data at data size")
+
+
+def _a2_cov2d_surrogates(d: dict) -> bool:
+    """COV2D:135-136, 170-171: the laterals and the normalization act on x-hat, and the error is taken after them; the
+    five lateral bands are the muon-variable shifts (cov2d.py:42)."""
+    return (_a2_has(d, "cov2d", "| **lateral** (5 bands) | the declared surrogate: x̂ += Σ_b s_b Δ_b(T)/2",
+                    "| **normalization** | x̂ × (1 + 0.014 z), z ~ N(0, 1)",
+                    "**The error** is e = x̂ − x_true on E_R's 205 reported cells (`hXSec2D > 0`, `re2c_rollup.py:169`), "
+                    "after the lateral and normalization surrogates.")
+            and _a2_has(d, "cov2dpy", 'LATERAL_BANDS = ("BeamAngleX", "BeamAngleY", "MuonResolution", '
+                        '"Muon_Energy_MINERvA", "Muon_Energy_MINOS")'))
+
+
+def _a2_ll5d_draws(d: dict) -> bool:
+    """LL5D:156-158, 161: flux, interaction and detector universes, and Poisson data."""
+    return _a2_has(d, "ll5d", "| **flux** | one of the 100 universes", "| **interaction** | each of the 33 bands at one of its universes",
+                   "| **detector** | each of the 4 bands at either universe", "| **statistical** | Poisson pseudo-data at data size")
+
+
+def _a2_ll5d_surrogates(d: dict) -> bool:
+    """LL5D:159-160, 248: the laterals and the normalization act on x-hat, and the error is taken after them."""
+    return _a2_has(d, "ll5d", "| **lateral** | the surrogate: x̂ += Σ_b s_b Δ_b(T)/2",
+                   "| **normalization** | x̂ × (1 + 0.014 z), z ~ N(0, 1)",
+                   "**The error** is e = U x̂ − U T_D on the 16 reporting cells, after the lateral and normalization surrogates.")
+
+
+def _a2_ll5d_carried(d: dict) -> bool:
+    """LL5D:277-279: the data result's (S1's) lateral blocks, carried in relative form and not tested."""
+    return _a2_has(d, "ll5d", "at T, S1's lateral blocks are transferred in relative form,",
+                   "the lateral block is carried at each truth, not tested.")
+
+
+def _a2_not_drawn(d: dict) -> bool:
+    """COV2D:173 and LL5D:272: neither draws the run-period term."""
+    return (_a2_has(d, "cov2d", "**Not drawn:** C_PL_R, which comes from the data's run-period groups")
+            and _a2_has(d, "ll5d", "**C_PL,5D:** it is built from the data's run-period groups."))
+
+
+def _a2_resp_geant(d: dict) -> bool:
+    """LL5D:271: C_resp not drawn; LL5D:116, 169-170: GEANT_Neutron and GEANT_Proton out of the primary (minus2) reading."""
+    return _a2_has(d, "ll5d", "**C_resp:** the nominal-response scope.", "| **GEANT_Neutron, GEANT_Proton** |",
+                   "**excluded from the primary reading** on both sides; drawn in the `all` reading",
+                   "GEANT_Neutron's and GEANT_Proton's universes are dropped from the composition")
+
+
+def _a2_b5d_reference(d: dict) -> bool:
+    """B5D:113-117 and b5d_build.py:280-288: D = the reading's band covariances + the stat replicas, no laterals or
+    normalization."""
+    return (_a2_has(d, "b5d", "D = Σ_{band ∈ reading} C_band + C_stat:",
+                    "The laterals, the normalization and C_model are **not** in D, because the toys do not draw them.")
+            and _a2_has(d, "b5dpy", "return D + np.cov(R, rowvar=False, ddof=1)"))
+
+
+def _a2_b5d_raw(d: dict) -> bool:
+    """B5D:119 and b5d_build.py:291-299: the factors use the raw toy errors, with no surrogate."""
+    return (_a2_has(d, "b5d", "**The errors:** e_s = U·xsec_flat_s − U·xtrue_flat_s per toy s. These are raw, with no surrogate.")
+            and _a2_has(d, "b5dpy", 'E.append(cells(ll5d_dir, U, n) - cells(ll5d_dir, U, n, "xtrue_flat"))'))
+
+
+def _a2_b5d_enlarges(d: dict) -> bool:
+    """B5D:141, 144 and A1:41-42: V_F scales all of C_e, which holds the laterals and the normalization."""
+    return (_a2_has(d, "b5d", "F_A^5D = the reported C_e (§2), the stat and universe part plus the laterals and normalization at the data.",
+                    "V_F^5D = L F_A^5D Lᵀ.")
+            and _a2_has(d, "b5da1", "**An active L acts on all of C_e in band R's modes.** That includes parts the toys do not "
+                        "test: - the laterals and the normalization;"))
+
+
+def _a2_b5d_primary(d: dict) -> bool:
+    """B5D:106, 133 and b5d_build.py:33, 426-427: the factors are set from the primary (minus2) toys only."""
+    return (_a2_has(d, "b5d", "**Primary:** LL5D's `minus2` toys at G18 and at AR23, N = 300 each.",
+                    "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**")
+            and _a2_has(d, "b5dpy", 'PRIMARY, SECONDARY = "minus2", "all"',
+                        "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}", "f = fhat(prim, bands)"))
+
+
+def _a2_b5d_enlarges_np(d: dict) -> bool:
+    """A1:43-45: the scaling also rescales GEANT_Neutron and GEANT_Proton, which the primary toys omit."""
+    return _a2_has(d, "b5da1", "- GEANT_Neutron and GEANT_Proton, absent from the primary `minus2` toys. "
+                   "An inflation of V_F therefore rescales these too.")
+
+
+def _a2_b5d_eigen(d: dict) -> bool:
+    """B5D:142 and b5d_build.py:224-233: L scales C_e's own eigenmodes, so it rescales each source's share, not its size."""
+    return (_a2_has(d, "b5d", "with P_R the projector onto band R's ranks of **C_e's** own eigenbasis")
+            and _a2_has(d, "b5dpy", "w, V = eig_sorted(C_e)",
+                        'P = V[:, idx] @ V[:, idx].T L = L + (np.sqrt(trig[r]["phi"]) - 1.0) * P',
+                        "return L @ C_e @ L.T, L"))
+
+
+AUDIT2_CLAIMS = (
+    ("audit 2 S3a: the muon ensemble draws data statistics and the flux, interaction, GEANT and MINOS weight variations "
+     "(COV2D:132-134, 137)", "sec3_twod.tex",
+     "pseudo-experiments at each tune draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, "
+     "and MINOS-efficiency event-weight variations.", lambda d: _a2_cov2d_draws(d)),
+    ("audit 2 S3b: it applies the muon-variable shifts and the normalization as surrogates on the unfolded result "
+     "(COV2D:135-136, 170-171; cov2d.py:42)", "sec3_twod.tex",
+     "They apply the shifts of the reconstructed muon variables and the normalization as surrogates on the unfolded result.",
+     lambda d: _a2_cov2d_surrogates(d)),
+    ("audit 2 A1: both ensembles draw data statistics and the flux, interaction and detector weight variations "
+     "(COV2D:132-137; LL5D:156-161)", "sec5_multidim.tex",
+     "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations.",
+     lambda d: _a2_cov2d_draws(d) and _a2_ll5d_draws(d)),
+    ("audit 2 A2: both apply the normalization and shifts as surrogates on their unfolded outputs (COV2D:135-136, "
+     "170-171; LL5D:159-160, 248)", "sec5_multidim.tex",
+     "Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs.",
+     lambda d: _a2_cov2d_surrogates(d) and _a2_ll5d_surrogates(d)),
+    ("audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)", "sec5_multidim.tex",
+     "For the muon cross section these are the reconstructed muon variables.", lambda d: _a2_cov2d_surrogates(d)),
+    ("audit 2 A4: for the sixteen cells the surrogate carries the data result's shifts, relative, untested "
+     "(LL5D:277-279)", "sec5_multidim.tex",
+     "For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts "
+     "in relative form without testing them.", lambda d: _a2_ll5d_surrogates(d) and _a2_ll5d_carried(d)),
+    ("audit 2 A5: neither ensemble draws the run-period variations (COV2D:173; LL5D:272)", "sec5_multidim.tex",
+     "Neither ensemble draws the run-period variations.", lambda d: _a2_not_drawn(d)),
+    ("audit 2 A6: the sixteen-cell ensemble omits C_resp, and its primary reading the GEANT neutron and proton bands "
+     "(LL5D:116, 169-171, 271)", "sec5_multidim.tex",
+     "The sixteen-cell ensemble also omits the energy-response variations, and its primary reading omits the neutron "
+     "and proton transport bands.", lambda d: _a2_resp_geant(d)),
+    ("audit 2 A7: a fuller test would need those variations and tested shifts (LL5D:116, 271-272, 279)",
+     "sec5_multidim.tex", "A fuller coverage test would need these variations and tested shifts for the sixteen cells.",
+     lambda d: _a2_not_drawn(d) and _a2_resp_geant(d) and _a2_ll5d_carried(d)),
+    ("audit 2 A8: the inflation is from the primary toys' raw errors against their own truths, before the surrogates "
+     "(B5D:106, 119, 133; b5d_build.py:33, 291-299, 426-427)", "sec5_multidim.tex",
+     "is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these "
+     "same tunes, before those surrogates.", lambda d: _a2_b5d_raw(d) and _a2_b5d_primary(d)),
+    ("audit 2 B1: the reference is the drawn event-weight and statistical variations, no surrogate (B5D:113-117; "
+     "b5d_build.py:280-288)", "sec5_multidim.tex",
+     "The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments "
+     "draw, before any surrogate is applied.", lambda d: _a2_b5d_reference(d)),
+    ("audit 2 B2: the factors are set from the raw errors, without the surrogates (B5D:119; b5d_build.py:291-299)",
+     "sec5_multidim.tex",
+     "The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed "
+     "observables and for the normalization.", lambda d: _a2_b5d_raw(d)),
+    ("audit 2 B3: the scaling also rescales the covariance from those sources and from the GEANT neutron and proton "
+     "bands the primary toys omit (B5D:141-144; A1:41-45; LL5D:89-90; b5d_build.py:224-233)", "sec5_multidim.tex",
+     "The scaling also rescales the covariance contributions from those sources and from the neutron and proton "
+     "transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.",
+     lambda d: _a2_b5d_enlarges(d) and _a2_b5d_enlarges_np(d) and _a2_resp_geant(d) and _a2_b5d_eigen(d)),
+)
+
+# The replaced wording, which called the surrogates draws, must stay out of the built text.
+AUDIT2_ABSENT = (
+    ("audit 2: sec3's old list of the surrogates as draws stays out", "sec3_twod.tex",
+     "event-weight variations, the shifts of the reconstructed muon variables, and the normalization."),
+    ("audit 2: 'the muon cross-section ensemble also draws the shifts' stays out", "sec5_multidim.tex",
+     "ensemble also draws the shifts"),
+    ("audit 2: 'a complete coverage test would need all of these' stays out", "sec5_multidim.tex",
+     "a complete coverage test would need all of these"),
+    ("audit 2: 'the spread of the draws at these same tunes' stays out", "sec5_multidim.tex",
+     "spread of the draws at these same tunes"),
+    ("audit 2: 'sources the pseudo-experiments do not draw, such as' stays out", "sec5_multidim.tex",
+     "sources the pseudo-experiments do not draw, such as"),
+    ("audit 2: 'recoil energy-response variations' stays out (C_resp is the whole response term)", "sec5_multidim.tex",
+     "recoil energy-response variations"),
+    ("audit 2: 'the spread of the raw unfolded results' stays out (the factors use errors against each toy's truth)",
+     "sec5_multidim.tex", "spread of the raw unfolded results"),
+    ("audit 2: 'enlarges those sources, so' stays out (the scaling also enlarges the transport bands)",
+     "sec5_multidim.tex", "enlarges those sources, so"),
+    ("audit 2: 'also enlarges those sources and' stays out (L rescales C_e's modes, not each source)",
+     "sec5_multidim.tex", "also enlarges those sources and"),
+)
+
+
+def audit2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = audit2()
+    out = []
+    for lab, f, sent, fact in AUDIT2_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d), f"sentence found {n} time(s) | record {fact(d)}"))
+    for lab, f, phrase in AUDIT2_ABSENT:
+        n = text(f, sources).count(phrase)
+        out.append((lab, n == 0, f"phrase found {n} time(s) (expected 0)"))
+    return out
+
+
+def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = capgap()
+    out = []
+    for lab, f, sent, fact in PRIMER_CORNER_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    return out
+
+
 READABILITY_CLAIMS = [
     ("cells: R00 and R01 hold most of the low-pT, low-p_par quadrant, about equally (f-R00..R03, Table 3 boxes)",
      "sec5_multidim.tex", "At low $p_T$ and low $p_\\parallel$, it divides about equally between the low-recoil cell (R00) and "
@@ -1663,6 +2249,8 @@ CHECKS = [
      lambda: regen_a_within(20), "round"),
     ("integral ratio, reported cells (regenA P7)", "values.tex", r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}",
      regen_a_ratio_tot, "round"),
+    ("Tune v1 / published integral, area-weighted, 205 cells, published pT edges (tunev1-integral receipt)",
+     "values.tex", r"\\newcommand\{\\tuneVoneTot\}\{([0-9.]+)\}", tunev1_ratio, "round"),
     ("pull mean vs published TotalCovariance (regenA P1a)", "values.tex",
      r"\\newcommand\{\\pullMean\}\{([0-9.]+)\}", lambda: regen_a_pull("mean"), "round"),
     ("pull RMS vs published TotalCovariance (regenA P1a)", "values.tex",
@@ -1798,6 +2386,33 @@ CHECKS = [
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
      r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: 1e6 * evw5d()["c1"],
      "round"),
+    # The 3D spectrum and anchor (RE-1 P3; RE-2 part C refined arm against E_R). The exponents are fixed in the patterns.
+    ("3D spectrum: lowest bin and [3, 100] GeV bin (RE1-REPORT-2.md:328-329, run2/f/numbers.json p3)",
+     "sec4_higherdim.tex",
+     r"It falls monotonically from \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{cm\}\^2/\(\\mathrm\{GeV\}\\,\\text\{nucleon\}\)\$ "
+     r"in the lowest bin to \$([0-9.]+)\\times10\^\{-41\}\\,\\mathrm\{cm\}\^2/\(\\mathrm\{GeV\}\\,\\text\{nucleon\}\)\$ in "
+     r"the wide \$\[3,100\]~\\mathrm\{GeV\}\$ bin\.",
+     lambda: (threed_value("first"), threed_value("catch")), "round"),
+    ("3D spectrum: shares below 0.8 GeV and in the [3, 100] GeV bin (f_redraw3d.log modedecomp, content x width)",
+     "sec4_higherdim.tex",
+     r"Of the integrated cross section, ([0-9]+)\\% lies below \$0\.8~\\mathrm\{GeV\}\$ and ([0-9]+)\\% lies in the "
+     r"\$\[3,100\]~\\mathrm\{GeV\}\$ bin\.", threed_shares, "round"),
+    ("3D spectrum: Fig. modedecomp caption, the [3, 100] GeV bin's share (f_redraw3d.log modedecomp)", "sec4_higherdim.tex",
+     r"The \$\[3,100\]~\\mathrm\{GeV\}\$ bin, which holds ([0-9]+)\\% of the refined 3D cross section",
+     lambda: threed_shares()[1], "round"),
+    ("3D anchor: the integral (RE1-REPORT-2.md:343, report2_extras.json total3d.p3) and its change against E_R on the "
+     "205 cells (values_table.tsv row 30, lit-3d-total-change refined_value)", "sec4_higherdim.tex",
+     r"gives an integral of about \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{cm\}\^2\$ per nucleon, within \$([0-9.]+)\\%\$ "
+     r"of the 2D result over the 205 reported muon bins\.",
+     lambda: (threed_value("total"), threed_value("change")), "round"),
+    ("3D anchor: per-bin SD of the marginal/E_R ratio (values_table.tsv row 32, lit-3d-scatter refined_value)",
+     "sec4_higherdim.tex", r"has a standard deviation of about \$([0-9.]+)\\%\$ over the 205 bins\.",
+     lambda: threed_value("scatter"), "round"),
+    # The primer's corner paragraph (VL156, VL157, VL161)
+    ("primer corner: data above GENIE CV, GENIE+MEC and NuWro, corner and overall (VL156, VL157; min and max)",
+     "primer_body.tex", PRIMER_THREE, capgap_three, "round"),
+    ("primer corner: data above GiBUU, corner and overall (VL156, VL157)", "primer_body.tex", PRIMER_GIBUU,
+     capgap_gibuu, "round"),
 ]
 VERBAL = [("about half of those cells (VL154: 20 of 42)", "primer_body.tex",
            r"smaller than the quoted uncertainty in about half of the \$\(\\Eavail,W\)\$ cells", half_of_cells, 0.40, 0.60)]
@@ -1855,6 +2470,10 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += highpz_claims(sources)
     rows += oofvc_claims(sources)
     rows += ptmc_claims(sources)
+    rows += threed_claims(sources)
+    rows += primer_corner_claims(sources)
+    rows += audit1_claims(sources)
+    rows += audit2_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -2935,7 +3554,369 @@ def self_test() -> int:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
         caught += 1; print("  caught      readability phrase changed")
-    print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
+    # The 3D spectrum and anchor, and the primer's corner paragraph: each planted record, and each sentence reworded,
+    # must be rejected (the printed values' one-unit perturbations are in the CHECKS loop above).
+    import copy as copy_3d
+    global THREED_OVERRIDE, CAPGAP_OVERRIDE
+
+    def _log_row(d, old, new):
+        d["log"] = d["log"].replace(old, new)
+
+    def _rep_row(d, old, new):
+        d["report"] = d["report"].replace(old, new)
+    t3 = threed()
+    for what, edit in (
+            ("P3 lowest bin 2.19e-38", lambda d: d["numbers"]["p3"].__setitem__("eavail_first", 2.19e-38)),
+            ("P3 catch bin 6.8e-41", lambda d: d["numbers"]["p3"].__setitem__("eavail_catch", 6.8e-41)),
+            ("P3 integral 3.08e-38", lambda d: d["extras"]["total3d"].__setitem__("p3", 3.08e-38)),
+            ("the refined change 0.142", lambda d: d["vt"]["lit-3d-total-change"].__setitem__("refined_value", 0.142)),
+            ("the refined scatter 3.8%", lambda d: d["vt"]["lit-3d-scatter"].__setitem__("refined_value", 0.038)),
+            ("the change and scatter against E_U (purity_value)",
+             lambda d: (d["vt"]["lit-3d-total-change"].__setitem__("refined_value", d["vt"]["lit-3d-total-change"]["purity_value"]),
+                        d["vt"]["lit-3d-scatter"].__setitem__("refined_value", d["vt"]["lit-3d-scatter"]["purity_value"]))),
+            ("part C's arm purity", lambda d: d["partc"].__setitem__("arm", "purity")),
+            ("part C's central E_U", lambda d: d["partc"]["inputs"]["central"].__setitem__(
+                "sha256", "4f5a1b6d44b9e7212b233650bb00bfb626ae65461e3bf8033cd67866dbd7eb2c")),
+            ("part C on another 3D product", lambda d: d["partc"]["inputs"]["p3"].__setitem__("sha256", "00" + P3_SHA[2:])),
+            ("part C on 204 cells", lambda d: d["partc"]["threeD_p3_vs_central"].__setitem__("n_cells", 204)),
+            ("report2_extras on another 3D product", lambda d: d["extras"]["inputs_sha256"].__setitem__("p3", "00" + P3_SHA[2:])),
+            ("the redraw log on another 3D product", lambda d: _log_row(d, f"[input] {P3_SHA[:12]}  ", "[input] 000000000000  ")),
+            ("the report's P3 lowest bin 2.1910e-38", lambda d: _rep_row(d, "| 2.1810e-38 | **2.18e-38** |", "| 2.1910e-38 | **2.18e-38** |")),
+            ("the report's P3 catch bin 6.842e-41", lambda d: _rep_row(d, "| 6.742e-41 | **6.7e-41** |", "| 6.842e-41 | **6.7e-41** |")),
+            ("the report's P3 integral 3.0831e-38", lambda d: _rep_row(d, "| 3.0731e-38 | **3.07e-38** |", "| 3.0831e-38 | **3.07e-38** |")),
+            ("the spectrum not monotonic (bin 3 above bin 2)",
+             lambda d: _log_row(d, "  3  [0.40,0.80)  1.205e-38", "  3  [0.40,0.80)  1.905e-38")),
+            ("the last bin [3, 50)", lambda d: _log_row(d, "  6  [3.00,100.00)  6.742e-41", "  6  [3.00,50.00)  6.742e-41")),
+            ("the lowest bin [0.05, 0.1)", lambda d: _log_row(d, "  0  [0.00,0.10)  2.181e-38", "  0  [0.05,0.10)  2.181e-38")),
+            ("the table's lowest bin not numbers.json's", lambda d: _log_row(d, "  0  [0.00,0.10)  2.181e-38", "  0  [0.00,0.10)  2.191e-38")),
+            ("a bin's content moving the shares", lambda d: _log_row(d, "  5  [1.50,3.00)  4.173e-39", "  5  [1.50,3.00)  8.173e-39")),
+            ("a bin missing from the table", lambda d: _log_row(d, "  4  [0.80,1.50)  7.438e-39", "  4 x[0.80,1.50)  7.438e-39"))):
+        d = copy_3d.deepcopy(t3)
+        edit(d)
+        THREED_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            THREED_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  3D planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      3D planted: {what}")
+    cg = capgap()
+
+    def _gen(k, key, v):
+        return lambda d: d["cap"]["generators"][k].__setitem__(key, v)
+
+    def _band(old, new):
+        return lambda d: d.__setitem__("log", d["log"].replace(old, new))
+    for what, edit in (
+            ("cap_share.json not the pinned record", lambda d: d.__setitem__("sha_ok", False)),
+            ("the corner defined at W >= 2.2", lambda d: d.__setitem__("readme", d["readme"].replace(
+                "Corner = E_avail ≥ 0.8 GeV and W ≥ 1.8 GeV", "Corner = E_avail ≥ 0.8 GeV and W ≥ 2.2 GeV"))),
+            ("a 30 GeV cut", lambda d: d["cap"].__setitem__("Ecut_GeV", 30.0)),
+            ("the data corner 1.3797e-38", _band("(data 1.3497e-38, data/gen=1.142)", "(data 1.3797e-38, data/gen=1.142)")),
+            ("the data total 3.1699e-38 for GiBUU", _band("total=2.2152e-38 (data 3.0699e-38", "total=2.2152e-38 (data 3.1699e-38")),
+            ("the data total 3.1699e-38 everywhere", lambda d: d.__setitem__("log", d["log"].replace("(data 3.0699e-38", "(data 3.1699e-38"))),
+            ("the data corner 1.3797e-38 everywhere", lambda d: d.__setitem__("log", d["log"].replace("(data 1.3497e-38", "(data 1.3797e-38"))),
+            ("GENIE CV's corner 1.20e-38 in cap_share.json", _gen("genie_cv", "corner_full", 1.20e-38)),
+            ("NuWro's corner and log 1.14e-38 (corner 18%)", lambda d: (
+                d["cap"]["generators"]["nuwro"].__setitem__("corner_full", 1.14e-38),
+                d.__setitem__("log", d["log"].replace("hiE-hiW corner=1.1635e-38", "hiE-hiW corner=1.1400e-38")))),
+            ("GENIE+MEC's total and log 2.95e-38 (overall 4%)", lambda d: (
+                d["cap"]["generators"]["genie_mec"].__setitem__("total_full", 2.95e-38),
+                d.__setitem__("log", d["log"].replace("total=2.8756e-38", "total=2.9500e-38")))),
+            ("GiBUU's corner and log 8.2e-39 (corner 65%)", lambda d: (
+                d["cap"]["gibuu_fluxfix"].__setitem__("corner", 8.2e-39),
+                d.__setitem__("log", d["log"].replace("hiE-hiW corner=8.3993e-39", "hiE-hiW corner=8.2000e-39")))),
+            ("GiBUU's total and log 2.26e-38 (overall 36%)", lambda d: (
+                d["cap"]["gibuu_fluxfix"].__setitem__("total", 2.26e-38),
+                d.__setitem__("log", d["log"].replace("total=2.2152e-38", "total=2.2600e-38")))),
+            ("a corner share 13.9% (below 'about 15%''s 14.0)", _gen("genie_cv", "share_ge20_corner", 0.139)),
+            ("a corner share 15.6% (above 'about 15%''s 15.5)", _gen("nuwro", "share_ge20_corner", 0.156)),
+            ("a total share 7.6% (not '7%')", _gen("nuwro", "share_ge20_total", 0.076)),
+            ("a total share 6.4% (not '7%')", _gen("genie_mec", "share_ge20_total", 0.064)),
+            ("a supplied contrast outside the others' (corner share 20%)", lambda d: (
+                d["cap"]["generators"]["genie_cv"].__setitem__("share_ge20_corner", 0.20),
+                d["cap"]["generators"]["genie_mec"].__setitem__("share_ge20_corner", 0.20),
+                d["cap"]["generators"]["nuwro"].__setitem__("share_ge20_corner", 0.20))),
+            ("the README's contrast sentence", lambda d: d.__setitem__("readme", d["readme"].replace(
+                "a contrast of 1.06–1.07, inside the others' 1.01–1.07", "a contrast of 1.06–1.07, above the others' 1.01–1.07"))),
+            ("the README's reading", lambda d: d.__setitem__("readme", d["readme"].replace(
+                "GiBUU's extra corner shortfall is its E_ν cap, not", "GiBUU's extra corner shortfall is partly its E_ν cap, not"))),
+            ("a [band] line missing", _band("[band] NuWro:", "[band]  NuWro:"))):
+        d = copy_3d.deepcopy(cg)
+        edit(d)
+        CAPGAP_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            CAPGAP_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  primer corner planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      primer corner planted: {what}")
+    for f, old_s, new_s in (
+            ("sec4_higherdim.tex", "It falls monotonically from $", "It falls from $"),
+            ("sec4_higherdim.tex", "peaks at low recoil. It falls", "peaks at low recoil. It mostly falls"),
+            ("sec4_higherdim.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.", "in the wide $[3,50]~\\mathrm{GeV}$ bin."),
+            ("sec4_higherdim.tex", "in the lowest bin to $", "in the second bin to $"),
+            ("sec4_higherdim.tex", "lies in the $[3,100]~\\mathrm{GeV}$ bin.", "lies in the $[1.5,100]~\\mathrm{GeV}$ bin."),
+            ("sec4_higherdim.tex", "lies below $0.8~\\mathrm{GeV}$", "lies below $0.4~\\mathrm{GeV}$"),
+            ("sec4_higherdim.tex", "of the 2D result over the 205 reported muon bins.", "of the 2D result over the 224 muon bins."),
+            ("sec4_higherdim.tex", "\\times10^{-38}\\,\\mathrm{cm}^2$ per nucleon", "\\times10^{-37}\\,\\mathrm{cm}^2$ per nucleon"),
+            ("sec4_higherdim.tex", "of about $3.7\\%$ over the 205 bins.", "of about $3.7\\%$ over the 224 bins."),
+            ("primer_body.tex", "With them supplied, GiBUU too falls short in the corner by about as much as overall.",
+             "With them supplied, GiBUU still falls much further short in the corner than overall."),
+            ("primer_body.tex", "above them in the corner and \\SIrange", "above them in the catch cell and \\SIrange"),
+            ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything.", "of the corner and \\SI{7}{\\percent} of the corner."),
+            ("primer_body.tex", "\\SI{39}{\\percent} overall)", "\\SI{39}{\\percent} at low $W$)"),
+            ("primer_body.tex", "make up about \\SI{15}{\\percent} of the corner", "make up about \\SI{16}{\\percent} of the corner"),
+            ("primer_body.tex", "make up about \\SI{15}{\\percent} of the corner", "make up about \\SI{14}{\\percent} of the corner"),
+            ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything", "of the corner and \\SI{8}{\\percent} of everything"),
+            ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything", "of the corner and \\SI{6}{\\percent} of everything")):
+        t = text(f, base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   3D/primer mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial[f] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  3D/primer: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      3D/primer: {old_s} -> {new_s}")
+    for what, name, new in (("genRatioCornerHi 1.17", "genRatioCornerHi", "1.17"), ("gibuuTotal 1.40", "gibuuTotal", "1.40"),
+                            ("genRatioTotGNLo 1.06", "genRatioTotGNLo", "1.06")):
+        trial = dict(base)
+        trial["values.tex"], n = re.subn(r"(\\newcommand\{\\" + name + r"\}\{)[0-9.]+(\})", lambda m: m[1] + new + m[2],
+                                         base["values.tex"])
+        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[PRIMER_CORNER_CLAIMS[2][0]]:
+            print(f"  NOT CAUGHT  primer corner macro: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      primer corner macro: {what}")
+    # Audit fix batch 1: each new sentence reworded (often back to its old text), and each planted record, must be rejected.
+    for f, old_s, new_s in (
+            ("sec6_conclusions.tex", "The release package includes the three one-dimensional projections of the 3D result.",
+             "The release package includes the 3D result."),
+            ("sec6_conclusions.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
+            ("sec6_conclusions.tex", "Central values shown in figures. The release package includes",
+             "Central values shown in figures; not deposited. The release package includes"),
+            ("sec5_multidim.tex", "by more than their playlist-to-playlist scatter would give.",
+             "by more than the variation among bootstrap replicas."),
+            ("sec5_multidim.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
+             "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
+            ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
+            ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
+            ("sec4_higherdim.tex", "and passes both the truth and reconstruction selections is reconstructed",
+             "and passes the truth selection is reconstructed"),
+            ("sec4_higherdim.tex", "of the reconstruction-weighted signal that originates in the cell",
+             "of the selected truth events that originate in the cell"),
+            ("sec4_higherdim.tex", "in the other twelve. We report", "in the other twelve. Migrations make their truth "
+             "integrals particularly sensitive to the simulated response. We report"),
+            ("sec4_higherdim.tex", "have a low fraction of their reconstruction-weighted signal reconstructed",
+             "have a low fraction of selected truth events reconstructed"),
+            ("sec4_higherdim.tex", "use the GENIE 2.12.10c build,", "use GENIE 2.12.6,"),
+            ("sec4_higherdim.tex", "with the 2.12.10 cross-section tables of the Valencia", "with the 2.12.6 cross-section tables of the Valencia"),
+            ("sec4_higherdim.tex", "carried by protons, pions, and photons (Sec.", "carried by protons, neutrons, pions, and photons (Sec.")):
+        t = text(f, base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   audit 1 mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial[f] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  audit 1: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1: {old_s} -> {new_s}")
+    global AUDIT1_OVERRIDE  # RPD_OVERRIDE is declared global above
+    a1 = audit1()
+
+    def _a1(key, old, new):
+        return lambda d: d.__setitem__(key, d[key].replace(old, new))
+    for what, edit in (
+            ("a 4D product in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
+                                                  "| `package-rc11/result-products-4d/xsec_4d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
+            ("the full 3D grid in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
+                                                     "| `package-rc11/result-products-3d/xsec_3d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
+            ("a projection missing", _a1("manifest", "| `package-rc11/result-products-3d-projections/dsigma_dpT.csv` |",
+                                         "| `package-rc11/result-products-3d-projections-old/dsigma_dpT.csv` |")),
+            ("the projections from another 3D product",
+             lambda d: d.__setitem__("manifest", re.sub(r"(dsigma_dppar\.csv` \|[^\n]*?)`xsec_3d_p3\.root` `c16b622b`",
+                                                        r"\1`xsec_3d_p3.root` `00000000`", d["manifest"]))),
+            ("the grid deposited", _a1("manifest", "the three-axis grid is not deposited", "the three-axis grid is deposited")),
+            ("the package uploaded", _a1("manifest", "Local only: nothing was uploaded", "Uploaded")),
+            ("NuWro total robust", _a1("nuwro", "stays rejected only through the Holm re-sort. At its frozen position it would be undetermined,",
+                                       "stays rejected at its frozen position,")),
+            ("NuWro shape not robust", _a1("nuwro", "- **NuWro shape, and both GiBUU tests:** stay rejected.",
+                                           "- **NuWro shape, and both GiBUU tests:** stay rejected only through the Holm re-sort.")),
+            ("stability over pass-reco only", _a1("h2code", "s1.sums(cmap, n, ft, wr, pt & pr)", "s1.sums(cmap, n, ft, wr, pr)")),
+            ("stability = same / ts", _a1("h2code", '"stability": same / tr if tr > 0 else 0.0', '"stability": same / ts if ts > 0 else 0.0')),
+            ("migration weighted by w_truth", _a1("h2code", "weights=wr[both], minlength=n * n", "weights=wt[both], minlength=n * n")),
+            ("the declaration's range 0.16-0.30", _a1("h2decl", "R02, R06, R10 and R15 (0.16–0.25).", "R02, R06, R10 and R15 (0.16–0.30).")),
+            ("GENIE 2.12.10 without c", _a1("genie", "export GENIE_VER=v2_12_10c ", "export GENIE_VER=v2_12_10  ")),
+            ("2.12.10c cross-section tables", _a1("genie", "export GENIE_XSEC_VER=v2_12_10\n", "export GENIE_XSEC_VER=v2_12_10c\n")),
+            ("another base tune", _a1("genie", "export GENIE_TUNE=DefaultPlusValenciaMEC", "export GENIE_TUNE=Default"))):
+        d = dict(a1)
+        edit(d)
+        AUDIT1_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            AUDIT1_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  audit 1 planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1 planted: {what}")
+    r0 = rpd_record()
+    for what, edit in (("R2 EXCHANGEABLE-COMPATIBLE", lambda d: d["rec"]["R2"].__setitem__("outcome", "EXCHANGEABLE-COMPATIBLE")),
+                       ("N0 SIZE_BIAS_g true", lambda d: d["rec"]["N0"].__setitem__("SIZE_BIAS_g", True)),
+                       ("the licensed sentence changed", lambda d: d.__setitem__("decl", d["decl"].replace(
+                           "by more than their playlist-to-playlist scatter would give.\"", "by more than bootstrap scatter.\"")))):
+        d = copy_3d.deepcopy(r0)
+        edit(d)
+        RPD_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[AUDIT1_CLAIMS[1][0]]
+        finally:
+            RPD_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  audit 1 planted (run-period record): {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1 planted (run-period record): {what}")
+    trial = dict(base)
+    trial["values_fived16.tex"], n = re.subn(r"(\\@namedef\{fv@h2-lowstab-max\}\{)[^}]*(\})", lambda m: m[1] + "0.30" + m[2],
+                                             base["values_fived16.tex"])
+    if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[3][0]]:
+        print("  NOT CAUGHT  audit 1: h2-lowstab-max printed 0.30"); ok = False
+    else:
+        caught += 1; print("  caught      audit 1: h2-lowstab-max printed 0.30")
+    for lab, f, phrase in AUDIT1_ABSENT:  # each deleted sentence put back, anywhere in its file, must fail its row
+        trial = dict(base)
+        trial[f] = base[f] + "\n" + phrase + ".\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  audit 1: deleted sentence back in {f}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1: deleted sentence back in {f}")
+    trial = dict(base)
+    trial["sec2_method.tex"] = base["sec2_method.tex"].replace("a sum over final-state protons, charged and neutral pions, and photons",
+                                                               "a sum over final-state protons, neutrons, charged and neutral pions, and photons")
+    if trial["sec2_method.tex"] == base["sec2_method.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[6][0]]:
+        print("  NOT CAUGHT  audit 1: sec2's definition changed"); ok = False
+    else:
+        caught += 1; print("  caught      audit 1: sec2's definition changed")
+    for f, old_s, new_s in (  # audit 2: each new sentence, altered in meaning, must fail
+            ("sec3_twod.tex", "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction,",
+             "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, prior-shape,"),
+            ("sec3_twod.tex", "They apply the shifts of the reconstructed muon variables and the normalization as surrogates",
+             "They draw the shifts of the reconstructed muon variables and the normalization as surrogates"),
+            ("sec3_twod.tex", "as surrogates on the unfolded result.", "as surrogates on the pseudo-data."),
+            ("sec5_multidim.tex", "and detector event-weight variations. Both apply",
+             "and detector event-weight variations and the shifts. Both apply"),
+            ("sec5_multidim.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
+            ("sec5_multidim.tex", "For the muon cross section these are the reconstructed muon variables.",
+             "For the muon cross section these are the reconstructed hadron variables."),
+            ("sec5_multidim.tex", "carries the data result's shifts in relative form without testing them.",
+             "remakes the shifts at each tune and tests them."),
+            ("sec5_multidim.tex", "Neither ensemble draws the run-period variations.",
+             "Both ensembles draw the run-period variations."),
+            ("sec5_multidim.tex", "also omits the energy-response variations,", "also omits the flux variations,"),
+            ("sec5_multidim.tex", "its primary reading omits the neutron and proton transport bands.",
+             "its primary reading includes the neutron and proton transport bands."),
+            ("sec5_multidim.tex", "would need these variations and tested shifts for the sixteen cells.",
+             "would need nothing further for the sixteen cells."),
+            ("sec5_multidim.tex", "their own truths at these same tunes, before those surrogates.",
+             "their own truths at these same tunes, after those surrogates."),
+            ("sec5_multidim.tex", "spread of the primary pseudo-experiments' raw errors",
+             "spread of the secondary pseudo-experiments' raw errors"),
+            ("sec5_multidim.tex", "raw errors relative to their own truths", "raw errors relative to the data result"),
+            ("sec5_multidim.tex", "from the event-weight and statistical variations the pseudo-experiments draw, before any "
+             "surrogate is applied.", "from the event-weight and statistical variations the pseudo-experiments draw, with the "
+             "surrogates applied."),
+            ("sec5_multidim.tex", "set from the raw pseudo-experiment errors, without the surrogates",
+             "set from the pseudo-experiment errors, with the surrogates"),
+            ("sec5_multidim.tex", "The scaling also rescales the covariance contributions from those sources and",
+             "The scaling leaves the covariance contributions from those sources unchanged and"),
+            ("sec5_multidim.tex", "transport bands omitted from the primary pseudo-experiments,",
+             "transport bands drawn by the primary pseudo-experiments,"),
+            ("sec5_multidim.tex", "from those sources and from the neutron and proton transport bands",
+             "from those sources and from the muon transport bands")):
+        t = text(f, base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   audit 2 mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial[f] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  audit 2: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 2: {old_s} -> {new_s}")
+    global AUDIT2_OVERRIDE
+    a2 = audit2()
+
+    def _a2(key, old, new):
+        return lambda d: d.__setitem__(key, d[key].replace(old, new))
+    for what, edit in (
+            ("COV2D: the 36 bands not drawn", _a2("cov2d", "(interaction, GEANT and MINOS efficiency weight bands) | one endpoint",
+                                                  "(interaction, GEANT and MINOS efficiency weight bands) | not drawn")),
+            ("COV2D: the lateral drawn as universes", _a2("cov2d", "| **lateral** (5 bands) | the declared surrogate:",
+                                                          "| **lateral** (5 bands) | drawn universes:")),
+            ("COV2D: the error taken before the surrogates", _a2("cov2d", "after the lateral and normalization surrogates.",
+                                                                 "before the lateral and normalization surrogates.")),
+            ("cov2d.py: a non-muon lateral band", _a2("cov2dpy", '"MuonResolution", "Muon_Energy_MINERvA"',
+                                                      '"HadronResolution", "Muon_Energy_MINERvA"')),
+            ("COV2D: the run-period term drawn", _a2("cov2d", "**Not drawn:** C_PL_R,", "**Drawn:** C_PL_R,")),
+            ("LL5D: detector bands not drawn", _a2("ll5d", "| **detector** | each of the 4 bands at either universe",
+                                                   "| **detector** | none of the 4 bands")),
+            ("LL5D: the normalization drawn before unfolding", _a2("ll5d", "| **normalization** | x̂ × (1 + 0.014 z)",
+                                                                   "| **normalization** | pseudo-data × (1 + 0.014 z)")),
+            ("LL5D: the lateral remade and tested", _a2("ll5d", "the lateral block is carried at each truth, not tested.",
+                                                        "the lateral block is remade at each truth and tested.")),
+            ("LL5D: C_resp drawn", _a2("ll5d", "**C_resp:** the nominal-response scope.", "**C_resp:** drawn.")),
+            ("LL5D: the run-period term drawn", _a2("ll5d", "**C_PL,5D:** it is built from the data's run-period groups.",
+                                                    "**C_PL,5D:** drawn.")),
+            ("LL5D: GEANT n/p in the primary reading", _a2("ll5d", "**excluded from the primary reading** on both sides",
+                                                           "**included in the primary reading** on both sides")),
+            ("B5D: the laterals in D", _a2("b5d", "The laterals, the normalization and C_model are **not** in D,",
+                                           "The laterals, the normalization and C_model are in D,")),
+            ("b5d_build.py: D without the stat replicas", _a2("b5dpy", "return D + np.cov(R, rowvar=False, ddof=1)", "return D")),
+            ("B5D: the errors with the surrogate", _a2("b5d", "These are raw, with no surrogate.", "These include the surrogate.")),
+            ("b5d_build.py: the errors from surrogated outputs",
+             _a2("b5dpy", 'E.append(cells(ll5d_dir, U, n) - cells(ll5d_dir, U, n, "xtrue_flat"))',
+                 'E.append(cells(ll5d_dir, U, n, "xsec_surrogated") - cells(ll5d_dir, U, n, "xtrue_flat"))')),
+            ("B5D: F_A without the laterals", _a2("b5d", "the stat and universe part plus the laterals and normalization at the data.",
+                                                  "the stat and universe part only.")),
+            ("A1: L acts on part of C_e", _a2("b5da1", "**An active L acts on all of C_e in band R's modes.**",
+                                              "**An active L acts on the drawn part of C_e only.**")),
+            ("A1: GEANT n/p in the primary toys", _a2("b5da1", "absent from the primary `minus2` toys.",
+                                                      "drawn by the primary `minus2` toys.")),
+            ("A1: V_F leaves GEANT n/p", _a2("b5da1", "An inflation of V_F therefore rescales these too.",
+                                             "An inflation of V_F leaves these unchanged.")),
+            ("b5d_build.py: the factors from the all reading",
+             _a2("b5dpy", "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}",
+                 "prim = {k: v for k, v in ens.items() if k[1] == SECONDARY}")),
+            ("B5D: f-hat from the all toys", _a2("b5d", "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**",
+                                                  "**f̂_R = (1/2)(F̃_R(G18, all) + F̃_R(AR23, all))**")),
+            ("b5d_build.py: L scales one source's block, not C_e",
+             _a2("b5dpy", "return L @ C_e @ L.T, L", "return C_e + L @ C_lat @ L.T - C_lat, L")),
+            ("B5D: P_R from a source's eigenbasis", _a2("b5d", "ranks of **C_e's** own eigenbasis",
+                                                        "ranks of **the laterals'** own eigenbasis"))):
+        d = dict(a2)
+        edit(d)
+        if d == a2:
+            print(f"  NOT FOUND   audit 2 plant {what}"); ok = False; continue
+        AUDIT2_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            AUDIT2_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  audit 2 planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 2 planted: {what}")
+    for lab, f, phrase in AUDIT2_ABSENT:  # each replaced phrase put back, anywhere in its file, must fail its row
+        trial = dict(base)
+        trial[f] = base[f] + "\n" + phrase + "\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  audit 2: replaced phrase back in {f}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 2: replaced phrase back in {f}")
+    print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
 

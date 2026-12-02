@@ -1,0 +1,55 @@
+ASCENCIO-AXIS: dispositions of the round-2 scoped verification of r2 (sha f63b4f80...). All items ACCOMMODATED in r3.
+Section numbers are r3's. Items in §5-§6 are tier3-design's r3 text (T3).
+
+Grok 1.0.92 (grok-4.7 high): 0 OPEN, 8 PARTLY, 5 NEW MAJOR
+PARTLY G1 the strange predicate's coverage -> §2 row 5: n = |pdg| mod 10000 with n//1000 = 3 and (n//100) mod 10 ≥ 1
+       (covers 13122 and 3224); row 6 applies it to |pdg|.
+PARTLY G7 two headline cell sets -> §4 H = the supported cells with f_c ≤ 1 %, fixed before reading; §6.6 governs on H (T3).
+PARTLY C-REPRO units -> §3 C-REPRO: the MeV sum /1000.0, as mp2_s1_dump.py:324-326; 1e-9 GeV.
+PARTLY C4 the f_c operand -> §4: a proxy cell assignment on our closed-list E_avail at 139.57 for off-box rows,
+       labelled; it only sets H.
+PARTLY C5 C-JAC on the Ascencio grid -> §5.3 C-JAC (T3): both marginals include each column's out-of-cell events.
+PARTLY C6 -> as C-REPRO.
+PARTLY C14 -> as G7.
+PARTLY the strange-baryon list -> as G1.
+NEW MAJOR two cell sets -> as G7.
+NEW MAJOR GeV/MeV -> as C-REPRO.
+NEW MAJOR S1 invalid: a STOP and a reading at once -> §5.3 C-PSD scope and §6.3 precedence (T3).
+NEW MAJOR C-JAC can't pass -> as C5.
+NEW MAJOR f_c has no operand -> as C4.
+NEW MINORs: "PPFX" (§6.2, T3); the negative-PDG predicate (§2 row 6); the excited-state claim (§2 row 5); the muon
+       literal reading (§2 row 1: I by context, (v6) the literal variant, the director asked to confirm); the quote
+       "in full" (§2 now quotes all of :379); the two-cell map citation (§4/§6, T3).
+FOLLOW-UPs: the 294/302 count (§7, T3); K1-ND basis (T3); C_N within the flux universes (T3); the fiducial counts
+       pinned in the binding; zero diagonal in D (T3, §6.4); the weights' file (in the binding).
+
+codex-school2 (gpt-6.2-sol high): 0 OPEN, 21 PARTLY, 10 NEW MAJOR
+PARTLY G1, C-strange -> §2 rows 5-6.
+PARTLY G3/C1 muon sensitivity and the four-vector -> §2 row 1: the four-vector match; variant (v6).
+PARTLY G5/C7 the consumer payload -> §3 C-ROW: a retained signature (pT, p∥, q3, W), the declared sentinel
+       transforms, the patched E_avail identity, and the payload equal to the source row.
+PARTLY G7/C14/C15 -> §6 (T3).
+PARTLY fragments' predicate -> §2 row 8: ≥ 1e9 plus any code outside the committed PDG table; marked I; the pdg
+       histogram is reported.
+PARTLY the box boundary -> §4 the corners reworded (inclusive edges; p_μ near 1.5 or θ near 20°).
+PARTLY C-REPRO -> §3.
+PARTLY C2 v2 -> §2: (v2) and (v4) retired, because STOPs pre-empt them.
+PARTLY C4 -> §4 f_c proxy.
+PARTLY C5 -> C-JAC (T3); the 2-cell map (T3).
+PARTLY C8 payload in bank order -> §3 C-PERM downstream payload check.
+PARTLY C9 lateral consumers -> §3 C-LAT: carried through the dump's filtering and casts, with the payload checked at
+       each consumer.
+PARTLY C10 template/bootstrap -> §5.1 (T3).
+PARTLY C11 C-BUMP masks -> §5.3 (T3).
+PARTLY claims caveats -> §1 "Caveats travel with the headline".
+NEW MAJOR 1 the strange predicates -> §2 rows 5-6.
+NEW MAJOR 2 the v2 payload -> §2 (v2) retired.
+NEW MAJOR 3 C-ROW representations -> §3 C-ROW.
+NEW MAJOR 4 GeV/MeV -> §3 C-REPRO.
+NEW MAJOR 5 off-box operand -> §4 f_c proxy.
+NEW MAJOR 6 cell exclusions and matrix construction -> §4 H; §6 (T3): slice after building on 44; f_max on H;
+       a super-cell with an excluded constituent is not reported.
+NEW MAJOR 7-10 the template, C-BUMP masks, scenario precedence, C-ROUND S1 -> §5-§6 (T3).
+NEW MINORs: the DISPOSITIONS path (committed beside the declaration); the quote (§2); (v4) identical (retired); the
+       corner wording (§4); the parser symmetry (§6.1, T3); the receipt percentiles (§6.2, T3); the floor inequality
+       (§6.4, T3).

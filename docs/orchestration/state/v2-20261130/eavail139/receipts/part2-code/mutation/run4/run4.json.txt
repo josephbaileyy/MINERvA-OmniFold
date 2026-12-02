@@ -1,0 +1,851 @@
+{
+ "schema": "eavail139-mutation/1",
+ "work": "/Users/josephbailey/eavail139-mut4-wt",
+ "head": "ab08435c973adc440a1b47fdfc388227991974fa",
+ "python": "/Users/josephbailey/ptmc-pyroot-venv/bin/python3",
+ "runner_sha256": "455a90af8e82a7e22505d7ba6839591f72ab2d779fd06e91e8d295e6b57d66d9",
+ "mutants": [
+  {
+   "name": "H_SIGN",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "ertionError: -0.004569999999999993 != 0.004569999999999993\n\nnd-unfolding/tests/test_eavail_pion_mass.py:51: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestShift::test_constants_and_per_pion_shift\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.10s\n"
+  },
+  {
+   "name": "H_UNSHIFT",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "ertionError: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:57: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestShift::test_refuses_unshift_and_unknown_constants\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed in 0.13s\n"
+  },
+  {
+   "name": "H_SENTINEL_SHIFTED",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "or: np.float64(-9999.00914) != -9999.0\n\nnd-unfolding/tests/test_eavail_pion_mass.py:84: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestShift::test_sentinels_pass_through_and_are_counted\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 5 passed in 0.13s\n"
+  },
+  {
+   "name": "H_CUTOFF_BOUNDARY",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "rror: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:114: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestMarker::test_unmarked_old_file_is_135_new_file_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 10 passed in 0.13s\n"
+  },
+  {
+   "name": "H_NO_CUTOFF",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py",
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 1.3,
+   "tail": "^^^^^^^^\nE       AssertionError: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:135: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestMarker::test_eavail_pion_for\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 7 passed in 1.09s\n"
+  },
+  {
+   "name": "H_V1_STRICT",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "0T00:00:00Z; a missing marker cannot be read as 135 MeV on a new file\n\nnd-unfolding/eavail_pion_mass.py:102: EavailMassError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestMarker::test_eavail_pion_for\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 7 passed in 0.13s\n"
+  },
+  {
+   "name": "H_V2_LENIENT",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py",
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 1.0,
+   "tail": "^^^^^^^^\nE       AssertionError: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:135: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestMarker::test_eavail_pion_for\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 7 passed in 0.76s\n"
+  },
+  {
+   "name": "H_ZERO_SHIFT_READS_NPIP",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "35, ax))\nE       AssertionError: (135.0, 135.0) is not None\n\nnd-unfolding/tests/test_eavail_pion_mass.py:129: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestMarker::test_eavail_pion_for\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 7 passed in 0.13s\n"
+  },
+  {
+   "name": "H_DUMP_DEFAULT_V2",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "135.0)\nE       AssertionError: 139.57 != 135.0\n\nnd-unfolding/tests/test_eavail_pion_mass.py:141: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestDumpKey::test_dump_mass_and_preflight_D5\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 11 passed in 0.13s\n"
+  },
+  {
+   "name": "H_PREFLIGHT_NOOP",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py",
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 1.0,
+   "tail": "    AssertionError: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:144: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestDumpKey::test_dump_mass_and_preflight_D5\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 11 passed in 0.81s\n"
+  },
+  {
+   "name": "H_NPIP_NEGATIVE",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "^^^^^^\nE           AssertionError: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:91: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestShift::test_npip_validation\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.13s\n"
+  },
+  {
+   "name": "H_ANY_MASS",
+   "path": "nd-unfolding/eavail_pion_mass.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail_pion_mass.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "ertionError: EavailMassError not raised\n\nnd-unfolding/tests/test_eavail_pion_mass.py:60: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail_pion_mass.py::TestShift::test_refuses_unshift_and_unknown_constants\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed in 0.13s\n"
+  },
+  {
+   "name": "C_SIGNAL_UNSHIFTED",
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 54.7,
+   "tail": "alse is not true\n\nnd-unfolding/tests/test_eavail139_patch.py:163: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_unfold_nd_v2_target_on_a_135_loop_equals_the_native_v2_loop\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 19 passed in 54.51s\n"
+  },
+  {
+   "name": "C_DENOM_UNSHIFTED",
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 63.3,
+   "tail": "t true\n\nnd-unfolding/tests/test_eavail139_patch.py:163: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_unfold_nd_v2_target_on_a_135_loop_equals_the_native_v2_loop\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 19 passed in 63.05s (0:01:03)\n"
+  },
+  {
+   "name": "C_SIGNAL_NPIP_MISALIGNED",
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 28.2,
+   "tail": "lps(g[:, ea_col], w[:, ea_col]).max()), 1)\nE   AssertionError: 1147813904 not less than or equal to 1\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_patch_current_equals_the_native_v2_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 9 passed in 27.91s\n"
+  },
+  {
+   "name": "C_NPIP_AS_DOUBLE",
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 5.0,
+   "tail": "h); refusing to read a buffer ROOT did not bind.\n\nnd-unfolding/tests/test_eavail139_patch.py:57: AssertionError\n=========================== short test summary info ============================\nERROR nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_a_non_C_NULL_refusal_does_not_fall_through\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 error in 4.66s\n"
+  },
+  {
+   "name": "N_KEY_ALWAYS",
+   "path": "nd-unfolding/nn_dump_inputs.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 16.6,
+   "tail": "pion_mass_mev': array(135.)}\n\nnd-unfolding/tests/test_eavail139_patch.py:124: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_default_dump_records_no_key_and_never_reads_npip\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 6 passed in 16.39s\n"
+  },
+  {
+   "name": "N_DENOM_NOT_PASSED",
+   "path": "nd-unfolding/nn_dump_inputs.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 61.0,
+   "tail": "(got[hist], want[hist], rtol=1e-12, atol=0.0))\nE   AssertionError: False is not true\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_v2_dump_of_a_135_loop_shifts_in_the_collector\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed in 60.79s (0:01:00)\n"
+  },
+  {
+   "name": "U_KEY_ALWAYS",
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 54.0,
+   "tail": "            ^^^^\n\nnd-unfolding/tests/test_eavail139_patch.py:162: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_unfold_nd_v2_target_on_a_135_loop_equals_the_native_v2_loop\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 19 passed in 53.74s\n"
+  },
+  {
+   "name": "U_SIGNAL_NOT_PASSED",
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 53.5,
+   "tail": "alse is not true\n\nnd-unfolding/tests/test_eavail139_patch.py:163: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_unfold_nd_v2_target_on_a_135_loop_equals_the_native_v2_loop\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 19 passed in 53.18s\n"
+  },
+  {
+   "name": "P_SAME_NOOP",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 11.3,
+   "tail": "35\", \"source_dir\": \"/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-kuc2r99o/bank_bad_td_q3\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_bank_patch_equals_the_native_v2_bank\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 11.12s\n"
+  },
+  {
+   "name": "P_LEGACY_NO_SENTINEL",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 27.9,
+   "tail": "ader does not reproduce it)'}]\n\nnd-unfolding/tests/test_eavail139_patch.py:191: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_patch_legacy_equals_the_native_v2_legacy_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 10 passed in 27.70s\n"
+  },
+  {
+   "name": "P_SENTINEL_PIONS_OK",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 33.8,
+   "tail": "/sent/l.npz\", \"source_sha256\": \"24faac8f131a83c26e1a5b080e908c375cc73f3a66ab9383ac0dae1132be3d06\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_refuses_a_sentinel_row_with_charged_pions\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 12 passed in 33.48s\n"
+  },
+  {
+   "name": "P_ACCEPTS_V2_LOOP",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 5.3,
+   "tail": "ail139-d22wosc5/d1.npz\", \"source_sha256\": \"08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_a_non_C_NULL_refusal_does_not_fall_through\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 5.02s\n"
+  },
+  {
+   "name": "P_ACCEPTS_V2_DUMP",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 11.0,
+   "tail": "57' not found in '[REFUSED] C-NULL cv MCgen: differs from the dump (the reader does not reproduce it)\\n'\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_bank_patch_equals_the_native_v2_bank\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 10.72s\n"
+  },
+  {
+   "name": "P_OVERWRITES",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 8.0,
+   "tail": "folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-tnz8lamp/bank_io_out.eavail139-partial'\\n\"\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_an_io_error_leaves_nothing_at_the_output_path\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 7.72s\n"
+  },
+  {
+   "name": "P_NPZ_DENOM_NULL_SKIPPED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 36.3,
+   "tail": "ae2mnd/tamper_denom_nd.npz\", \"source_sha256\": \"4a79e9de4ca90e9347c1684db7da8521cea4d530d73ae2a4b7b7e97888ae5115\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_tampered_dump_fails_C_NULL\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 15 passed in 35.98s\n"
+  },
+  {
+   "name": "P_NPZ_DENOM_UNSHIFTED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 25.0,
+   "tail": "tTrue(np.allclose(got[hist], want[hist], rtol=1e-12, atol=0.0))\nE   AssertionError: False is not true\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_patch_current_equals_the_native_v2_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 9 passed in 24.78s\n"
+  },
+  {
+   "name": "P_NPZ_WRONG_COLUMN",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 25.8,
+   "tail": "    AssertionError: True is not false\n\nnd-unfolding/tests/test_eavail139_patch.py:173: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_patch_current_equals_the_native_v2_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 9 passed in 25.57s\n"
+  },
+  {
+   "name": "P_DET_NULL_SKIPPED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 20.1,
+   "tail": "det_c\", \"source_receipt_sha256\": \"eb551b7062a3fa189bb0090f48eb24f4b6f41eec018a043678ab82af1b4f7fd2\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_detector_C_NULL_refuses_another_omnifile\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 7 passed in 19.90s\n"
+  },
+  {
+   "name": "P_DET_SOURCE_UNCHECKED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 25.3,
+   "tail": "source_receipt_sha256\": \"dc36c0cff04701c906e7a4a17c80d2a8049f724905592a169bd06a82d7f813ca\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_detector_patch_equals_the_native_v2_detector_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 8 passed in 25.11s\n"
+  },
+  {
+   "name": "P_BANK_TD_UNSHIFTED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 9.7,
+   "tail": "rror: 1226750 not less than or equal to 1\n\nnd-unfolding/tests/test_eavail139_patch.py:326: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_bank_patch_equals_the_native_v2_bank\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 9.47s\n"
+  },
+  {
+   "name": "P_BANK_TD_NULL_SKIPPED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 11.6,
+   "tail": "35\", \"source_dir\": \"/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-26truhce/bank_bad_td_q3\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_bank_patch_equals_the_native_v2_bank\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 11.36s\n"
+  },
+  {
+   "name": "P_SIZE_NO_TOLERANCE",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 59.0,
+   "tail": "not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:498: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestSize::test_size_passes_the_measured_change_and_refuses_a_wrong_sign_or_factor\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 24 passed in 58.80s\n"
+  },
+  {
+   "name": "P_SIZE_NO_TOTAL",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 59.5,
+   "tail": "rror: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:517: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestSizeTotal::test_size_refuses_a_change_that_moves_the_total\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 25 passed in 59.29s\n"
+  },
+  {
+   "name": "P_CHECK_NOOP",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 12.7,
+   "tail": "olders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-k4bjpep1/d1.npz\"], \"mode\": \"check\", \"target_mev\": 139.57}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_check_mode_is_the_D5_preflight\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed in 12.43s\n"
+  },
+  {
+   "name": "P_LEGACY_NO_WEIGHT_GATE",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 25.7,
+   "tail": ", 5) != the dump's (310, 5)\"}]\n\nnd-unfolding/tests/test_eavail139_patch.py:191: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_patch_legacy_equals_the_native_v2_legacy_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 10 passed in 25.43s\n"
+  },
+  {
+   "name": "P_BANK_NO_WEIGHT_GATE",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 6.6,
+   "tail": "] .*I/O error' not found in \"[REFUSED] C-NULL cv MCgen: shape (312, 5) != the dump's (310, 5)\\n\"\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_an_io_error_leaves_nothing_at_the_output_path\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 6.35s\n"
+  },
+  {
+   "name": "P_BANK_BUILDS_IN_PLACE",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 6.8,
+   "tail": "ssertionError: True is not false\n\nnd-unfolding/tests/test_eavail139_patch.py:360: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_an_io_error_leaves_nothing_at_the_output_path\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 6.58s\n"
+  },
+  {
+   "name": "P_OSERROR_UNCAUGHT",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 6.7,
+   "tail": "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   OSError: [Errno 28] No space left on device\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_an_io_error_leaves_nothing_at_the_output_path\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 6.47s\n"
+  },
+  {
+   "name": "P_NOATIME_FLAG_DROPPED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 55.9,
+   "tail": "LOW)\nE       AssertionError: 256 != 1073742080\n\nnd-unfolding/tests/test_eavail139_patch.py:584: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_flags_carry_o_noatime\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 37 passed in 55.64s\n"
+  },
+  {
+   "name": "P_NOATIME_FALLBACK",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 56.5,
+   "tail": "nError: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:533: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestNoatimeRequired::test_the_tool_refuses_without_o_noatime\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 26 passed in 56.23s\n"
+  },
+  {
+   "name": "P_EPERM_FALLBACK",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 56.1,
+   "tail": "Error: [Errno 1] Operation not permitted\n\nnd-unfolding/tests/test_eavail139_patch.py:590: PermissionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_eperm_refuses_with_no_fallback\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 34 passed in 55.84s\n"
+  },
+  {
+   "name": "P_READ_FSTAT_UNCHECKED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 56.4,
+   "tail": "110515349823911)\"\n\nnd-unfolding/tests/test_eavail139_patch.py:636: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_file_replaced_between_its_lstat_and_its_open_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 30 passed in 56.16s\n"
+  },
+  {
+   "name": "P_READ_NO_AFTER_GUARD",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 57.0,
+   "tail": "or: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:614: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_an_mtime_only_change_during_the_read_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 33 passed in 56.80s\n"
+  },
+  {
+   "name": "P_READ_NO_MTIME_GUARD",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 56.0,
+   "tail": "or: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:614: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_an_mtime_only_change_during_the_read_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 33 passed in 55.73s\n"
+  },
+  {
+   "name": "P_READ_ATIME_REFUSES",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 4.1,
+   "tail": "ead (1796110630948855185 -> 1796110632376438987)\n\nnd-unfolding/tests/test_eavail139_patch.py:57: AssertionError\n=========================== short test summary info ============================\nERROR nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_a_non_C_NULL_refusal_does_not_fall_through\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 error in 3.83s\n"
+  },
+  {
+   "name": "P_READ_SHORT_OK",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 57.3,
+   "tail": "            AssertionError: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:654: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_short_read_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 31 passed in 57.11s\n"
+  },
+  {
+   "name": "P_READS_NOT_RECORDED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 13.2,
+   "tail": "0000gn/T/eavail139-4rjlujgw/protected.npz']\n\nnd-unfolding/tests/test_eavail139_patch.py:399: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_copy_mode_checks_the_recorded_sha\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 4 passed in 12.98s\n"
+  },
+  {
+   "name": "P_ATIME_NOT_REPORTED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 57.7,
+   "tail": "ssertionError: False is not true\n\nnd-unfolding/tests/test_eavail139_patch.py:680: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_an_atime_change_is_reported_not_refused\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 32 passed in 57.50s\n"
+  },
+  {
+   "name": "P_SHA_PLAIN",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 59.6,
+   "tail": "T/tmpxsf__6c3/x.txt'] : sha256\n\nnd-unfolding/tests/test_eavail139_patch.py:692: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_every_input_reader_goes_through_the_guard\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 35 passed in 59.42s\n"
+  },
+  {
+   "name": "P_LOAD_NPZ_PLAIN",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 55.7,
+   "tail": "nError: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:533: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestNoatimeRequired::test_the_tool_refuses_without_o_noatime\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 26 passed in 55.45s\n"
+  },
+  {
+   "name": "P_COPY_NO_REHASH",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 55.1,
+   "tail": "ertionError: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:706: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_copy_that_does_not_rehash_refuses\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 28 passed in 54.92s\n"
+  },
+  {
+   "name": "P_COPY_NOT_EXCL",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 55.8,
+   "tail": "      AssertionError: FileExistsError not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:717: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_copy_never_overwrites\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 27 passed in 55.52s\n"
+  },
+  {
+   "name": "P_DET_LINKS",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 22.4,
+   "tail": "ror: 855247804 == 855247804\n\nnd-unfolding/tests/test_eavail139_patch.py:280: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_detector_patch_equals_the_native_v2_detector_dump\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 8 passed in 22.19s\n"
+  },
+  {
+   "name": "P_BANK_LINKS",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 7.9,
+   "tail": "a\", \"source_dir\": \"/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-yd3mds9j/bank_io\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_an_io_error_leaves_nothing_at_the_output_path\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 7.70s\n"
+  },
+  {
+   "name": "P_COPY_ONE_LINKS",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 15.6,
+   "tail": "     AssertionError: 855248170 == 855248170\n\nnd-unfolding/tests/test_eavail139_patch.py:396: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_copy_mode_checks_the_recorded_sha\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 4 passed in 15.34s\n"
+  },
+  {
+   "name": "P_FALLBACK_ANY_REFUSAL",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 6.8,
+   "tail": "ail139-86c348kp/d1.npz\", \"source_sha256\": \"08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_a_non_C_NULL_refusal_does_not_fall_through\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 6.45s\n"
+  },
+  {
+   "name": "P_FALLBACK_NONE",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 44.8,
+   "tail": " (305, 5) != the dump's (309, 5)\n\nnd-unfolding/tests/test_eavail139_patch.py:375: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_the_first_source_that_passes_C_NULL_is_used\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 17 passed in 44.48s\n"
+  },
+  {
+   "name": "P_FREE_NO_CHECK",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 41.2,
+   "tail": "ce_receipt_sha256\": \"2de091c0beeb138445e273e3745155877fc492d5847ebc5b3467988ba2457fc9\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_the_detector_free_space_gate_refuses_before_any_copy\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 16 passed in 41.00s\n"
+  },
+  {
+   "name": "P_FREE_UNDER_NEED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 67.6,
+   "tail": "   AssertionError: PatchRefused not raised\n\nnd-unfolding/tests/test_eavail139_patch.py:726: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_free_space_gate\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 38 passed in 67.31s (0:01:07)\n"
+  },
+  {
+   "name": "P_DET_FREE_SKIPPED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 41.4,
+   "tail": "ce_receipt_sha256\": \"6ac26682c40605236b6b07985a28379373dc499dca8b190c2fd264956a6f5fde\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_the_detector_free_space_gate_refuses_before_any_copy\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 16 passed in 41.13s\n"
+  },
+  {
+   "name": "P_BANK_FREE_SKIPPED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 51.4,
+   "tail": "a\", \"source_dir\": \"/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-78qtr95b/bank_fs\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_the_free_space_gate_refuses_before_any_copy\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 18 passed in 51.03s\n"
+  },
+  {
+   "name": "P_COPY_SHA_UNCHECKED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 17.8,
+   "tail": "9aeb37d6b4aee\", \"src\": \"/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavail139-etpuj_t0/protected.npz\"}\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_copy_mode_checks_the_recorded_sha\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 4 passed in 17.36s\n"
+  },
+  {
+   "name": "P_COPY_HEX_UNCHECKED",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 17.1,
+   "tail": "e1020001e12b26bf6802f, not the recorded E2D45DFCAEA4495BFC6EC3C5292463A95CEFD6070A7E1020001E12B26BF6802F\\n'\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_copy_mode_refuses_a_malformed_sha\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 5 passed in 16.37s\n"
+  },
+  {
+   "name": "P_COPY_REFUSAL_LEAVES_PARTIAL",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 17.5,
+   "tail": ")\nE       AssertionError: True is not false\n\nnd-unfolding/tests/test_eavail139_patch.py:403: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_copy_mode_checks_the_recorded_sha\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 4 passed in 17.22s\n"
+  },
+  {
+   "name": "S_DOCSTRING_REVERT",
+   "path": "3d-unfolding/genie/genie_to_xsec3d.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.5,
+   "tail": "ain()\\n' : 3d-unfolding/genie/genie_to_xsec3d.py\n\nnd-unfolding/tests/test_eavail139_sites.py:117: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestSites::test_each_site_carries_the_charged_pion_mass\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.13s\n"
+  },
+  {
+   "name": "S_READERS_NARROW",
+   "path": "nd-unfolding/tests/test_eavail139_sites.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.9,
+   "tail": "ger read MC_eavail\n\nnd-unfolding/tests/test_eavail139_sites.py:172: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestReaders::test_every_reader_is_classified_and_every_class_names_a_reader\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 6 passed in 0.72s\n"
+  },
+  {
+   "name": "S_MARKER_LITERAL",
+   "path": "MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "   AssertionError: 135.0 != 139.57\n\nnd-unfolding/tests/test_eavail139_sites.py:128: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestSites::test_marker_literal_equals_site_1_and_the_helper\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.11s\n"
+  },
+  {
+   "name": "S_SITE1_REVERT",
+   "path": "MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.4,
+   "tail": "101/MINERvA-101-Cross-Section/event/CVUniverse.h\n\nnd-unfolding/tests/test_eavail139_sites.py:116: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestSites::test_each_site_carries_the_charged_pion_mass\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.15s\n"
+  },
+  {
+   "name": "S_SITE2_REVERT",
+   "path": "3d-unfolding/genie/genie_to_xsec3d.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.5,
+   "tail": "ain()\\n' : 3d-unfolding/genie/genie_to_xsec3d.py\n\nnd-unfolding/tests/test_eavail139_sites.py:116: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestSites::test_each_site_carries_the_charged_pion_mass\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.12s\n"
+  },
+  {
+   "name": "S_SITE4_REVERT",
+   "path": "3d-unfolding/genie/nuwro_to_flat.C",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.4,
+   "tail": ", N);\\n}\\n' : 3d-unfolding/genie/nuwro_to_flat.C\n\nnd-unfolding/tests/test_eavail139_sites.py:116: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestSites::test_each_site_carries_the_charged_pion_mass\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.15s\n"
+  },
+  {
+   "name": "S_FOLLOWER_LITERAL",
+   "path": "measurement-paper/phase1/mp2/mp2_s1_dump.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.3,
+   "tail": "n' : measurement-paper/phase1/mp2/mp2_s1_dump.py\n\nnd-unfolding/tests/test_eavail139_sites.py:121: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestSites::test_followers_carry_no_v1_literal\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 0.13s\n"
+  },
+  {
+   "name": "S_PIN_SHA_TYPO",
+   "path": "docs/orchestration/verify_hash_bindings.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.4,
+   "tail": "pOmniFold.cpp\n\nnd-unfolding/tests/test_eavail139_sites.py:163: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestV1ProvenancePins::test_each_entry_equals_the_v1_bytes_at_the_recorded_v1_sha\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 4 passed in 0.20s\n"
+  },
+  {
+   "name": "S_NEW_READER",
+   "path": "nd-unfolding/s5p_universe.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_sites.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "seconds": 0.9,
+   "tail": " MC_eavail readers\n\nnd-unfolding/tests/test_eavail139_sites.py:171: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_sites.py::TestReaders::test_every_reader_is_classified_and_every_class_names_a_reader\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 6 passed in 0.71s\n"
+  }
+ ],
+ "started": "2026-12-01T07:17:34Z",
+ "control": {
+  "rc": 0,
+  "tests": [
+   "nd-unfolding/tests/test_eavail139_patch.py",
+   "nd-unfolding/tests/test_eavail139_sites.py",
+   "nd-unfolding/tests/test_eavail_pion_mass.py"
+  ],
+  "tail": "...........................................................              [100%]\n59 passed in 65.41s (0:01:05)\n"
+ },
+ "killed": 75,
+ "total": 75,
+ "ended": "2026-12-01T07:49:03Z",
+ "work_clean_after": true
+}

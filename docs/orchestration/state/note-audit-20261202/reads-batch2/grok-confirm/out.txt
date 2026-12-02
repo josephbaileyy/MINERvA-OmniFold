@@ -1,0 +1,61 @@
+I'll read only the files under `./inputs` and check each new sentence in Edits A and B against the code and records.
+
+The pair and both section files are in. Next I’ll match the new sentences against the unfolding code and the coverage records.
+
+The declarations split “drawn” universes from post-unfold surrogates. I’ll read those sections and the code that builds the scale factors.
+
+**Verdicts: Edit A — ACCEPT-WITH-FIX. Edit B — ACCEPT-WITH-FIX.** The coverage scoring does apply both surrogates after the unfold. The scale factors use the raw errors, and the inflation still rescales the surrogate pieces inside \(C_e\).
+
+## 1. Sentence by sentence
+
+**Edit A, sentence 1.** “Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations.”
+
+Supported for both ensembles. The muon toys draw flux, the interaction bands (including 2p2h), the GEANT and MINOS efficiency weights, and Poisson data counts (`inputs/records/docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md:132-137`). The sixteen-cell toys draw flux, interaction, detector weights, and Poisson data counts (`inputs/records/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md:156-161`; `inputs/records/docs/analysis-note/records_r06_limitations.tex:73`).
+
+Flags: the primary sixteen-cell reading drops GEANT neutron and proton after the draw (`LL5D-DECLARATION.md:116`, `:169-171`). The muon errors leave out the simulation-statistics part of the statistical term (`COV2D-DECLARATION.md:176-180`). The sixteen-cell statistical draw also includes the MC and template Poisson streams (`LL5D-DECLARATION.md:161`).
+
+**Edit A, sentence 2.** “Both also draw the shifts of the reconstructed observables and the normalization, as surrogates applied to their unfolded outputs.”
+
+The surrogate mechanism is supported. Muon: \(\hat x += \sum s_b\Delta_b(T)/2\) and \(\hat x\times(1+0.014z)\), and the error is taken after those surrogates (`COV2D-DECLARATION.md:135-136`, `:170-171`). Sixteen-cell: the same two operations (`LL5D-DECLARATION.md:159-160`, `:248`), applied in the grade to the cell integrals \(U\cdot\)`xsec_flat` (`inputs/records/nd-unfolding/ll5d_b.py:594-613`).
+
+Flags: “reconstructed observables” covers the muon ensemble with a broader name than that ensemble’s own shifts. Those are five lateral bands, with the MINOS muon-energy exception (`COV2D-DECLARATION.md:135`, `:209`), which Section 3 calls “shifts of the reconstructed muon variables” (`inputs/sec3_twod.tex:120`). The sixteen-cell like-for-like preamble still says the lateral block and the normalization surrogate are not drawn (`LL5D-DECLARATION.md:128-131`). The scale-factor build says the same of the raw toys (`inputs/records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md:117`). The muon \(\Delta_b(T)\) is an endpoint difference remade at the tune (`COV2D-DECLARATION.md:135`, `:209`). The sixteen-cell \(\Delta_b\) is not.
+
+**Edit A, sentence 3.** “For the sixteen cells, the shift surrogate carries the data result’s shifts in relative form and does not test them.”
+
+Supported. \(\Delta_b(T)=\Delta_b\circ(\hat x_T/f)\), “the surrogate draws the same \(\Delta_b(T)\),” and “the lateral block is carried at each truth, not tested” (`LL5D-DECLARATION.md:276-280`; `records_r06_limitations.tex:73`). In code, \(g=X_T/f\) from S1’s \(f\), and the lateral block at the tune is the data shift scaled by \(g\) (`ll5d_b.py:443-450`). The grade passes those data-side deltas with \(f\) and \(X_T\) into `fd_1b_score.surrogate` (`ll5d_b.py:613`). That function’s body is not in this tree.
+
+The normalization is a separate \(1.4\%\) factor on the tune’s own \(X_T\) (`ll5d_b.py:452`). The sentence correctly leaves it out of the “carries” and “does not test” claims. The like-for-like preamble still groups that surrogate with the untested lateral (`LL5D-DECLARATION.md:128-131`).
+
+**Edit A, sentence 4.** “Neither ensemble draws the run-period variations, and the sixteen-cell ensemble also omits the recoil energy-response variations, so a complete coverage test would need these variations and tested shifts for the sixteen cells.”
+
+The two omissions are supported. Run period is outside both draws (`COV2D-DECLARATION.md:173-174`; `LL5D-DECLARATION.md:272`; `B5D-DECLARATION.md:162`). Recoil response \(C_{\mathrm{resp}}\) is outside the sixteen-cell draw and outside the graded covariance (`LL5D-DECLARATION.md:271`; `records_r06_limitations.tex:73`). “Tested shifts” matches the carried lateral (`LL5D-DECLARATION.md:279`).
+
+“Complete” claims less than the records. The graded matrices still contain an undrawn model term (`LL5D-DECLARATION.md:270`; `COV2D-DECLARATION.md:173-174`). The muon covariance also contains an undrawn seed term and the simulation-statistics part of the statistical term (`inputs/sec3_twod.tex:120`; `COV2D-DECLARATION.md:138`, `:176-180`). The primary sixteen-cell reading also omits two GEANT bands (`LL5D-DECLARATION.md:116`).
+
+**Edit B, sentence 1.** “The factors are set from the raw pseudo-experiment errors, before the surrogates for shifts to reconstructed observables and for the normalization are applied.”
+
+Supported. \(e_s=U\cdot\)`xsec_flat`\({}_s-U\cdot\)`xtrue_flat`\({}_s\), “raw, with no surrogate” (`B5D-DECLARATION.md:119`; `inputs/records/nd-unfolding/b5d/b5d_build.py:291-300`). That build does not use `fd_1b_score.surrogate` or S1’s lateral and normalization blocks (`B5D-DECLARATION.md:78-79`). The coverage grade applies those surrogates later, to the same stored unfolds (`ll5d_b.py:613`).
+
+The reference beside those errors is the same pre-surrogate set: universe blocks plus the stat replicas (`b5d_build.py:280-288`; `B5D-DECLARATION.md:113-117`). The new sentence states that only for the errors.
+
+**Edit B, sentence 2.** “The scaling also enlarges those sources, so it does not establish coverage.”
+
+Supported. \(V_F=LF_AL^{\mathsf T}\) with \(F_A\) the full \(C_e\), “stat and universe part plus the laterals and normalization” (`B5D-DECLARATION.md:140-144`; `b5d_build.py:223-233`). An active \(L\) “acts on all of \(C_e\)” in that band, “includ[ing] parts the toys do not test: the laterals and the normalization,” so “an inflation of \(V_F\) therefore rescales these too” (`inputs/records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md:41-45`). The adoption code says this inflation is not citable for a coverage statement (`inputs/records/nd-unfolding/fd_vf_addition.py:22-25`, `:79-86`).
+
+Flag: the same active \(L\) also rescales GEANT neutron and proton, which the primary toys omit (`B5D-AMENDMENT-A1.md:41-43`). The enlargement is of all of \(C_e\) in an active band, not a separate factor on the lateral block alone.
+
+## 2. “Draw” after both edits
+
+No. The three passages do not use “draw,” or the surrogates, for the same pseudo-experiments in the same way.
+
+- **Section 3, line 120** (unchanged), the muon toys: one “draw” covers data statistics, flux, interaction-model, GEANT hadron-interaction, and MINOS-efficiency weights, “the shifts of the reconstructed muon variables, and the normalization.” It never says surrogate. It then says those toys do not draw the training-seed term, the prior-shape term, or the simulation-statistics part of the statistical term. Run period “stay[s] outside these draws.”
+- **Section 5, line 122** after Edit A, both ensembles, including those same muon toys: “draw” the event-weight variations, and “also draw” “the shifts of the reconstructed observables and the normalization, as surrogates applied to their unfolded outputs.” The omission sentence names run period, sixteen-cell recoil response, and tested sixteen-cell shifts.
+- **Section 5, line 49** after Edit B, the sixteen-cell toys that set the factors (LL5D’s toys: `B5D-DECLARATION.md:106`). The unchanged clause still says the reference “is rebuilt at each tune from the variations the pseudo-experiments draw.” In the code that reference has no lateral and no normalization (`b5d_build.py:280-288`). The new sentence says the factors use raw errors “before the surrogates … are applied.”
+
+So for the muon toys, line 120 draws “reconstructed muon variables” with no surrogate, and line 122 draws “reconstructed observables” as output surrogates. For the sixteen-cell toys, line 122’s “draw” includes those surrogates, and line 49’s reference “draw” is the pre-surrogate universe-plus-stat block.
+
+## 3. Minimal fixes
+
+**Edit A.** In sentence 2, name the two shifts separately: the muon ensemble’s surrogates are the reconstructed muon variables and the normalization; the sixteen-cell surrogates are the reconstructed observables and the normalization. In sentence 4, drop “complete,” so the sentence does not say that this list finishes either test.
+
+**Edit B.** Say the reference is rebuilt from the event-weight and statistical blocks only, before those surrogates. Sentence 2 can stand.

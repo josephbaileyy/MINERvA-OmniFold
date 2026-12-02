@@ -1,0 +1,99 @@
+I'll verify the round-3 declaration against both round-2 reports and the dispositions, reading only the files in `./inputs`.
+
+The round-2 findings are listed. Next I will read the r3 declaration and check each open item against the text and the cited sources.
+
+The r3 text is in. I am checking each round-2 finding against the cited lines in the declaration and the sources.
+
+r3 is not ready to bind. One round-2 locator is still open, three round-2 holes are only partly closed, and the new figure check contradicts the LABEL-135 rows.
+
+Judged against `inputs/draft/EAVAIL139-V1-DECLARATION-r3.md` and the sources under `inputs/`. No files written, no code run, no data-file computation. The same hole in both round-2 reports is graded once. C11 is that shared hole.
+
+## Grok round-2 PARTLY items
+
+**Appendix sites (`appA:310`, `:301–306`) — CLOSED.** §5 lines 316 and 319. The closure row cites `appA_methods.tex:301–306`, which are the bump, background-inclusive closure, generator-sized change, withheld shapes, and hidden-q3 rows. The PRR row cites `:310`, the prior-retention row.
+
+**C10, C-ZERO-SEED predicate — CLOSED.** §4 lines 251–259. Equality is no longer the ledger’s “G5 PASS”: for every b, each of seeds 45, 48, 51, and 54 must match the seed-42 16-cell vector bit for bit, and G5’s checks are cited at `S1-DECLARATION.md:184`. With seed 42 that is the five seeds in `sec5_multidim.tex:44`.
+
+**C11, execution order — PARTLY.** §2 lines 59 and 98–100. F1 is closed: it runs only after order 3 because it needs A9’s GENIE v3 grid at 139.57. The A4 route is not: row 1 still allows `remote.py` on DTN or compute, with binding 2 to name one. Binding 1 lines 24–25 already name bac9e099’s compute × CFS row.
+
+**Wall scopes — CLOSED.** §2 line 61. P1 and P2 are concurrent (7,232 s and 7,226 s). The seed is 6,570 s, started about an hour later and ended after them. That matches `s1/LEDGER.tsv:3–5` (19:25–21:26, 19:25–21:26, 20:26–22:16).
+
+## Grok round-2 NEW defects
+
+**MAJOR, four 5B periods partition ALL — CLOSED.** §4 line 195. ALL equals the CV multiset, and PA, PB, and PC partition it. That matches the four dump products in `fd/LEDGER.tsv:50` and #622 §7.7. The 33 unfolds stay on job B (`fd/LEDGER.tsv:52`) and are not called a fourth period.
+
+**MINOR, band state INACTIVE — CLOSED.** §3 lines 146–151. The states are ACTIVE, RESOLVED-INACTIVE, UNRESOLVED, and UNMEASURED, which are `b5d_build.py:209–219`. There is no bare INACTIVE.
+
+**MINOR, three S1 walls concurrent — CLOSED.** Same sentence as the wall-scope item, §2 line 61.
+
+**MINOR, control-corner cite — CLOSED.** §5 line 322. The truth-migration sentences are cited at `appC_supplementary.tex:73`, not `sec2_method.tex:30–37`. Those sec2 lines are the reconstructed control-plot caption.
+
+## Codex round-2 PARTLY items
+
+**G5, Option F criteria and sequence — CLOSED.** §3 lines 136–161. F-a is a candidate in a separate namespace: November’s stage list, both tunes, both transport readings, criteria and code pinned by the LL5D binding commits, then a full order-4 and order-5 candidate. F-b is one activation decision. The candidate replaces Option R only if that decision is recorded before the freeze; otherwise Option R stays.
+
+**G7, NOPL_READOUTS — CLOSED.** §4 lines 267–268. The manifest covers `READOUTS` at `:30–192` and `NOPL_READOUTS` at `:196`. Those are the two dicts in `make_values_fived16.py`.
+
+**G9, qualifier exception — CLOSED.** §5 lines 294–296 and 309. A mixed sentence is withheld with no qualifier exception, and a change needs an amendment. The worked example is still the rebuilt difference plus a 135 scan.
+
+**MINOR, appendix repeats — CLOSED.** Same cites as Grok’s appendix item, §5 lines 316 and 319.
+
+**C2, X and `appA:320` — CLOSED.** §5 line 309 cites `sec5_multidim.tex:59` and `appA_methods.tex:320`. Line 320 is the muon-quadrant scan row. The qualifier exception G9 named is gone.
+
+**C4, F0b and PRR covariance vintage — CLOSED.** §5 lines 319 and 324. The PRR qualifier names the covariance vintage that scored them. The F0b qualifier names the vintage that scored F0b. `sec5_multidim.tex:93` and `appA_methods.tex:310` are the covariance-using sites.
+
+**C7, Option F admission and absent V_F — CLOSED.** §3 lines 146–161. Criteria and the pre-activation rerun are the G5 text. Condition 3 refuses `V_F = None` and requires at least one ACTIVE band. `b5d_build.py:446–451` returns `V_F = None` when every band is UNRESOLVED or UNMEASURED.
+
+**C8, C-SIZE pins — CLOSED.** §4 lines 215–217, 223, and 227. The matrix pin is `fd_data_product_C_total_plus_C_resp.csv` `20a4b9d8…` and `fd_data_product.json` `b79556f0…` (the ledger’s readout prefix). H2 is `b6790761…` (`make_values_fived16.py:31`) and `fine_map` `930326a3…` (`step0.json:6`, #622 §7). The prior field is `truth_denom.cells_rel_change`; the first-order field is `a_unfolded_cells_rel_change`.
+
+**C9, per-file populations — CLOSED.** §4 lines 193–200. Laterals match the CV omnifile. Each of MP-1’s 12 loops matches that playlist’s sub-multiset, and the 12 together match the CV. ALL equals the CV, and PA, PB, and PC partition it. RE-1 and add-in inputs use the producer’s recorded population, or the CV, and an unstated population is a STOP. Tuple identity is tied to MP-2’s join (C2, C3) and to 0 of 34,858,834, which is `step0.json` `pi_pm` and #622 §7.5.
+
+**C10 — CLOSED.** Same text as Grok’s C10, §4 lines 251–259.
+
+**C11 — PARTLY.** Same residual as Grok’s C11. F1’s grid barrier is at lines 98–100. Row 1, line 59, still leaves DTN and compute both open.
+
+**C12, figures and Ascencio — CLOSED.** §4 lines 278–279 require the committed H2 cell order and covariance identity against the reported matrix’s sha for every figure sidecar and released array. §5 line 311 names Ascencio’s published values on their open-list definition, the historical super-cell recipe, and CLAIMS L7. The sidecar rule’s scope is a new defect below.
+
+**MINOR, core subtotal — CLOSED.** §2 lines 63 and 77–78. Row 2c′ is O5 alone, D 0.25–0.5, cap 1.0, which is #622 §7.8, including the 692.9 s unfold. The stated sum 2.3 + 0.430 + 0.201 + 5.841 + 2.593 + (0.25–0.5) + 0.336 + 0.894 + 0.896 + 0.534 + 0.216 + 0.553 is 15.044–15.294, the printed ≈ 15.0–15.3. Set A’s 2.593 stays a ceiling on that historical allocation.
+
+**MINOR, LL5D qualifiers — CLOSED.** §3 lines 132–135. 73.4 is the derived producing chain. It excludes queue wait and the 1.25 node-h crash-check rerun. The AR23 gate was pending from 2026-11-10 07:51Z to 2026-11-11 23:40Z (`gate-2-ar23/README.md:57–71`), about 40 h. The rc-129 rerun is 05:57:32–07:12:46Z, 1:15:14 (`bulk/README.md:89`).
+
+## Codex round-2 NEW MAJOR
+
+**1. C-EXACT populations — CLOSED.** §4 lines 193–200, the same per-file rule as C9. The four-periods sentence is gone.
+
+**2. Mixed caption `sec5:9–16` — PARTLY.** §5 lines 298–302 split `sec5_multidim.tex:16`: the error-bar clause is REBUILD and the undercoverage clause is LABEL-135, and an inseparable mix is withheld. §1 lines 33–34 and 40–41 still say a caption is one item and gets exactly one disposition. The table still puts `:9–51` on the REBUILD row (line 306) and `:9–16` on the LL5D row (line 326). The clause rule and the exactly-one rule both apply to that caption.
+
+**3. Generator depends on X — CLOSED.** §4 lines 280–282. Order 5 adds a reviewed WITHHOLD switch, sha sent to the director, that skips `xk` and the verdict macros while add-in 4 is pending. `make_values_fived16.py:626` and `:659–662` do load `xk` and assert it against `cr`, and `:916` always calls that function. The declaration now requires a core path that does not.
+
+**4. Circular Option F — CLOSED.** §3 lines 136–161, the F-a then F-b split under G5. The rerun, attribution, and assert change are inside the candidate, before the single activation decision.
+
+**5. V_F = None, and C-PHI only knows Option R — CLOSED.** §3 lines 126 and 146–153. C-PHI is Option R only. C-PHI-F checks F’s own trigger against `fluctuation_block` bit for bit. A build with no usable block, or with no ACTIVE band, is not admissible.
+
+**6. Trigger keys — CLOSED.** §3 lines 112–115. `trig = {0: R1, 1: R2, 2: R3}`, and V_F is the first return of `fluctuation_block` (`b5d_build.py:223–233` returns `(L C_e Lᵀ, L)` and indexes integer keys). The recorded φ values match `blocks5d.json:769–782`.
+
+**7. C-FLUXW — CLOSED.** §2 lines 82–94. Option R’s C_e is the `s1_assemble.py` assembly with constraint `e38ad7d2…`. The check is an independent weighted covariance of the bank cell vectors with the pinned normalized weights, compared with the assembled block, with universe index u tied to weight index u. The uniform draw stays on the V_Z/V_EW driver (`unified_throw_cov.py:16`, `:719`, and the unweighted flux block at `:1047`). `b5d_build.py:286` applies `w_flux` inside `mat_cov`.
+
+## Codex round-2 NEW MINOR
+
+**Five prior entries called zero — PARTLY.** §4 lines 223–224. The operative test is `|r_c − r0_c| ≤ 1e-12` with `r0_c` from `truth_denom.cells_rel_change`, so the ~1e-15 residuals in five slots of `step0.json:64–80` sit inside the tolerance. The same sentence still says those five r0 values are 0 and are tested at zero.
+
+**Control-corner cite — CLOSED.** Same as Grok’s minor, §5 line 322.
+
+**Pilot cap — CLOSED.** §2 line 60. Order 2a is M 0.201 (0.5), wall 722 s. `s1/LEDGER.tsv:2` is 722 s, charge 0.20056, cap 0.5.
+
+**DISPOSITIONS path — OPEN.** Lines 7 and 12. r3 still cites `reads-r2/DISPOSITIONS.txt` and `reads-r1b/DISPOSITIONS.txt` (beside this file). In this packet the files are `inputs/draft/DISPOSITIONS-r2.txt` and `inputs/round2-packet/DISPOSITIONS.txt`.
+
+## New defects in r3
+
+**MAJOR.** §4 lines 278–279 require every figure sidecar to match the reported matrix’s sha. §5 keeps LABEL-135 figures and covariance companions, including purity maps and V_Z at line 314 and the reco-only control corner at line 322. One sha cannot be both the new reported matrix and the 135 matrix those rows keep.
+
+**MINOR.** §2 line 77 says the cap ≈ 42.4 is the sum of the per-step caps. The caps printed in the table are 6 + 2.18 + 0.5 + 15.0 + 4.0 + 1.0 + 1.25 + 2.0 + 1.0 + 1.5 + 6.0 + 0.5 + 1.0 = 41.93.
+
+**MINOR.** Line 1 titles this file “draft r2”, and §7 lines 368–369 still send r2 to the director and ask whether r2 gets a scoped read. The history at lines 5–7 is the r3 revision of that read.
+
+## Follow-up
+
+These were not graded. `S1-DECLARATION.md:184`, `s1_assemble.py`, `appB`, `appC`, `appD`, `sec3_twod.tex`, CLAIMS L7, and `compare_ascencio_fullcov.py` are cited and are not in this packet, so those pins were not read. The csv digest `20a4b9d8` appears only in r3; `b79556f0` matches the ledger. The seed-42 vector for each b is not given a file, while row 2c′ names one seed-42 unfold. `NOPL_READOUTS` reuses key names (`f0b`, `f1`, `g`, and others), so a manifest keyed only by name would collapse the two arms. `h2_definition_describe.py` is still the only H2 producer named in §5; the generator comment cites `h2_definition.py`. `appA_methods.tex:159` and `:309` remain on both the F1 row and the LL5D or F0b row. The clause-rule example names line 16; line 9 is the same mix of result text and “uncertainties are too small.” The weighted-covariance check does not cite `appA_methods.tex:39–47`, so the MAT sum and a sample weighted covariance are not distinguished on the page. Many `READOUTS` keys are still not §5 rows and block under the fail-closed default.
+
+NOT READY. OPEN 1, PARTLY 3, NEW MAJOR 1.

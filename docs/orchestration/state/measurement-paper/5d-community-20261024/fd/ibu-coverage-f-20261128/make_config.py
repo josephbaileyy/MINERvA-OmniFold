@@ -4,7 +4,7 @@
 Every digest is taken from a committed record and cross-checked where two records name it; nothing is typed from
 memory except the record paths and the declared names. Refuses (rc 2) on any disagreement.
 
-    python3 -I -B make_config.py --repo REPO --namespace /pscratch/sd/j/josephrb/ibucov-f-run1 --out config.json
+    python3 -I -B make_config.py --repo REPO --namespace /pscratch/sd/j/josephrb/ibucov-f-run2 --out config.json
 The config names no commit: it is committed in the binding commit, and the units take their deploy from the deploy's
 own `git rev-parse HEAD` (with IBUCOVF_DEPLOY required to equal it and the tree clean).
 """
@@ -97,7 +97,8 @@ def build(repo: Path, namespace: str) -> dict:
         "namespace": namespace,
         "staging": {"root": stage, "laterals_dir": f"{stage}/laterals", "CV": "runEventLoopOmniFold_MEFHC.root",
                     "MC": "runEventLoopMC_MEFHC.root", "FLUXU": "flux_integral_universes_MEFHC.root",
-                    "map": "g2r_map.npz", "lib": "libRooUnfold.so",
+                    "map": "g2r_map.npz", "map_uni": f"{stage}/g2r_map_uni-staged.npz", "lib": "libRooUnfold.so",
+                    "UNI": "runEventLoopOmniFold_MEFHC_universes_full.root",
                     "data": {T: f"data_{REALIZATION[T]}.root" for T in data}},
         "inputs": {"UNI": {"path": UNI, "sha256": stat[UNI][0], "size": stat[UNI][1]},
                    "CV": {"source": ibub["inputs"]["CV_source"], "sha256": cv[0], "size": cv[1]},

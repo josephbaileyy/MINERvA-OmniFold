@@ -1,0 +1,3 @@
+# connect campaign (runner e869bc00, guard b5533122) kill rc tally: grep -o 'rc N)' | sort | uniq -c
+ 159 rc 1)
+# per-test failure types not recorded (the runner sends suite output to DEVNULL); the timeout exclusion rests on: no 'timeout', 'signal' (as a module/call) or 'alarm' in test_ibucov_f_connect.py or mutants_ibucov_f_connect.py, and a TimeoutExpired would crash the runner, not count a kill

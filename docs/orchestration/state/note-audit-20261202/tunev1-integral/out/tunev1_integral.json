@@ -1,0 +1,115 @@
+{
+ "inputs": {
+  "data": {
+   "path": "2d-unfolding/minerva_paper_anc/data_result_ptpl_2D_minerva_inclusive_6GeV.txt",
+   "sha256": "02153e7af054a98254ddfc42cce65fc7520f95032c544dbc33555ac60376c2f3"
+  },
+  "tune": {
+   "path": "2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt",
+   "sha256": "222317522662b7001e8d4fcc155c1ec0b28b85f2cd868ab10206a7e7f6bf8240"
+  },
+  "bin_mapping": {
+   "path": "2d-unfolding/minerva_paper_anc/bin_mapping.txt",
+   "sha256": "d21a41eb746fea64e5c37a69b87bff93318e7997252686b8880e10b35bf4e12a"
+  },
+  "release_readme": {
+   "path": "2d-unfolding/minerva_paper_anc/README",
+   "sha256": "715fd56e53d61bf07565dac4195b1f7d71d2f6453ea014f19144d1965a6ffe2a"
+  },
+  "root_axis": {
+   "path": "docs/orchestration/state/ibu-chi2-20261123/edges/root_axis.out",
+   "sha256": "8e74fe14d5878fda64a77db5f315505fedbd8015c263d5c054802d608874dd77"
+  },
+  "regenA4_projections": {
+   "path": "docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json",
+   "sha256": "bc7cd7ce80b9945312073b2a8a820b71c72838772a42a6a15fccbe0c32a67d40"
+  },
+  "model_comp_report": {
+   "path": "2d-unfolding/model_comp_report.txt",
+   "sha256": "8e3a0bc3fbd58e5ae4aa4990278daf96acec3ffb3c43af12f52d579c767d0afc"
+  }
+ },
+ "n_reported": 205,
+ "published_edges": {
+  "pz": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "pt": [
+   0.0,
+   0.075,
+   0.15,
+   0.25,
+   0.325,
+   0.4,
+   0.475,
+   0.55,
+   0.7,
+   0.85,
+   1.0,
+   1.25,
+   1.5,
+   2.5,
+   4.5
+  ]
+ },
+ "tune_over_published": {
+  "published_pt_edges": {
+   "area_weighted": 0.8946210582478196,
+   "area_weighted_rounding_low": 0.8919241508432267,
+   "area_weighted_rounding_high": 0.8973259695431876,
+   "unweighted": 0.9125418819002973,
+   "data_integral": 3.038790575e-38,
+   "tune_integral": 2.71856604e-38
+  },
+  "bin_mapping_two_decimal_edges": {
+   "area_weighted": 0.8945252883013992,
+   "area_weighted_rounding_low": 0.8918292763805586,
+   "area_weighted_rounding_high": 0.8972292980625185,
+   "unweighted": 0.9125418819002973,
+   "data_integral": 3.03950051e-38,
+   "tune_integral": 2.71891007e-38
+  }
+ },
+ "model_comp_report_unweighted": 0.9124,
+ "regenA4_projections": {
+  "MEFHC_5iter_xsec_proj_pt": {
+   "prior_over_published_width_weighted": 0.8904153826253042,
+   "omnifold_over_published_width_weighted": 1.0097817245422194,
+   "prior_over_published_unweighted": 0.9142844725771184
+  },
+  "MEFHC_5iter_xsec_proj_pz": {
+   "prior_over_published_width_weighted": 0.8904153826253042,
+   "omnifold_over_published_width_weighted": 1.0097817245422194,
+   "prior_over_published_unweighted": 0.8937395650186849
+  }
+ },
+ "controls": {
+  "inputs_pinned": true,
+  "n_reported_205": true,
+  "tune_nonzero_on_every_reported_cell": true,
+  "tables_on_the_same_224_cells": true,
+  "release_readme_says_densities": true,
+  "pz_edges_agree": true,
+  "pt_edges_differ_only_at_0.075_0.325_0.475": true,
+  "data_integral_reproduces_sigTwoDpaper": true,
+  "unweighted_reproduces_model_comp_report": true,
+  "projections_agree_with_each_other": true
+ },
+ "reading": "PASS"
+}

@@ -1,0 +1,9 @@
+Read-only. Read only the files inside this directory (./inputs and below). Open nothing else on this machine, do not use the web, and compute nothing on data files. Write your answer to stdout only.
+
+inputs/CHANGES.md gives two changed sentences in a neutrino cross-section paper, each before and after. inputs/sec5_multidim.tex is the edited file (the sentences are on lines 49 and 122). The declarations and code the sentences describe are under inputs/records/. Judge only the two AFTER sentences.
+
+1. Is each AFTER sentence supported by the records and code? Quote path:line for each point, and say plainly where it claims more or less than the records show.
+2. Change 1: are the neutron and proton transport bands omitted from the primary pseudo-experiments, and does the scaling enlarge them?
+3. Change 2: is the inflation set from the spread of the primary pseudo-experiments' raw errors relative to their own truths, before the surrogates? Is "primary" right?
+4. Does either AFTER sentence now conflict with the rest of its own line, or with the other line?
+5. Give a verdict per change: ACCEPT, ACCEPT-WITH-FIX (give the minimal fix), or REJECT (say why). Be concise.

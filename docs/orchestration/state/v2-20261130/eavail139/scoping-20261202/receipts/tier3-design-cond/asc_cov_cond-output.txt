@@ -1,0 +1,12 @@
+input 3d-unfolding/genie/ascencio_2110.13372_supplemental.txt sha256 748afa9235f7e06b6415f213109106011ea6afa70ba8738d30e90c78a2fbde5a
+cells 44; table asymmetry 0.0e+00
+C_Asc eigenvalues: min 2.0643e-83 max 4.3401e-77; non-positive 0; cond 2.1025e+06
+5 smallest / largest: 4.756e-07 1.337e-06 3.929e-06 4.406e-06 7.225e-06
+correlation matrix: min eig 2.6414e-04 max eig 1.5285e+01 cond 5.7866e+04; max |off-diagonal| 0.9893
+Ascencio relative sigma: median 0.0939 min 0.0549 max 0.6135
+stand-in V = C_Asc + diag((0.05 x)^2): cond 3.1791e+05
+stand-in V = C_Asc + diag((0.10 x)^2): cond 1.1848e+05
+median relative half-last-digit 1.823e-06
+rounding draws 500 (seed 1): lambda_min min 1.5683e-83 median 2.0264e-83 max 2.5515e-83; draws with lambda_min <= 0: 0
+relative change of the 5 smallest eigenvalues, p95: 0.225 0.018 0.031 0.012 0.164
+relative change of the 5 smallest eigenvalues, max: 0.240 0.024 0.049 0.019 0.192

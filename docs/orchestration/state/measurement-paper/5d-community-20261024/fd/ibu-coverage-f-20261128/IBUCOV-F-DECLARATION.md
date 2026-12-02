@@ -519,3 +519,46 @@ MINORs, all applied:
   - Any difference keeps the bulk on CPU. There is no tolerance.
 - **The first GPU connect** includes `sbatch --test-only` start estimates for the reproduction job and for a 1-node
   bulk-shaped job. If GPU starts later than CPU for these shapes, the director decides.
+
+**Amendment 6: the re-stage under BINDING-3 (the director's rulings of 2026-12-01; before the re-stage). Where §5,
+§8 row 3 and §11 conflict with it, they are superseded. They describe a plan that is ruled out: `$UNI` read in place
+("too large to copy"), seven login-node copies including the CFS CV and MC, and the laterals copied on a DTN alone.**
+- **Why.** BINDING-2's stage stopped on 2026-12-01: an O_RDONLY|O_NOATIME read of the protected CFS CV from a login
+  node moved its atime (`receipts/connects-20261201/stage-20261201T114703Z/`). cov2d's probes then fixed the read
+  routes:
+  - rev 3: login × CFS is unsafe; the director banned it for every protected read.
+  - f82440e2: login and compute × pscratch are safe for `ibucov_f_remote.py`'s stage.
+  - rev 4, bac9e099 (merged at b0727136): dtn01 × CFS (gpfs, `/usr/bin/python3` 3.9.25) and dtn01 × pscratch are
+    safe for that stage.
+  - A ROOT open is not O_NOATIME, so no route covers opening `$UNI` in place.
+- **The helper (§11).** `ibucov_f_remote.py` stays byte-exact at the bytes rev 4 measured (`697e3099…`). Every stage
+  call goes through `ibucov_f_stage_guard.py`, which checks four things before the helper runs:
+  - each source's resolved path is on an allowlist (realpath and lstat only, never an open): josephrb's pscratch on
+    any host, and `/global/cfs/cdirs/m3246/` only on dtn01. Anything else refuses before any open.
+  - the deploy's helper is `697e3099…`; the guard then runs exactly those bytes.
+  - it prints `GUARD host=<nodename> python=<version> remote_sha=<sha>` on stderr, which the binding reads as evidence
+    of the node and interpreter.
+  - every planned argument matches `^[A-Za-z0-9._/+=-]+$`; the driver checks this before any ssh.
+- **The routes (§8, §11).**
+  - The login node copies FLUXU, the map, the two realizations and the library (f82440e2).
+  - dtn01 copies every CFS input (the 10 laterals, the CV and the MC) and `$UNI` (bac9e099's dtn rows).
+  - No input is read on a login node from CFS, none from CFS on compute, and `$UNI` is never opened in place.
+  - Every protected read keeps the before/after atime check in the reading process; a move stops the run and is
+    reported to cov2d and the director as an incident.
+- **`$UNI` (§5, §8 row 3).** It is copied (171,117,087,867 B) into the staging root, at its digest `220c479e…`.
+  - The universe units read the copy, and every unit's ROOT readable set is the staging root alone.
+  - The quota rule (≤ 90 % after staging) counts `$UNI`, checked live, with no override; space is freed first.
+- **The miss map (§5; cov2d's consent and conditions).** re2_driver's G2R override refuses a map whose omnifile is
+  not the realpath and size of `--omnifile`. So after staging, `ibucov_f_remap.py` (stdlib, login) re-paths G2R's map
+  (`956531e3…`, checked first) to the staged `$UNI`.
+  - Only `omnifile` changes; every other member is proven byte-identical.
+  - The result is written exclusively, synced, read-only, and removed on any failure.
+  - Each universe unit's C-MAP records the bound map's, the re-pathed map's and `$UNI`'s digests, and checks the two
+    maps equal but for omnifile.
+  - The readout requires four things: that check passed; the bound map is G2R's; the driver's map is the re-pathed
+    one; and one re-pathed map across all universe units.
+- **The namespace (§6, amendment 4).** It is `/pscratch/sd/j/josephrb/ibucov-f-run2`. The stage STOP's
+  `ibucov-f-run1` is removed by the driver's `drop-run1`, on its own GO. That step lists the tree and refuses unless
+  it is exactly the STOP's leftovers, then runs `rm -rf` on that one path and `test ! -e`.
+- **Unchanged.** The estimator, the units' science, the pilot's size and price, the caps, the fence, the readout's
+  grades and labels, and the disclosure rule (§12).

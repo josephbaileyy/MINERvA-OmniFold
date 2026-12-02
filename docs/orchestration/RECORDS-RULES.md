@@ -69,6 +69,8 @@ the merge. Each check is its own named step, and every step runs even when an ea
   numerical suite, one of whose preconditions is platform-dependent), `tests/test_mnv_guarded_run.py`
   and `tests/test_uq_remediation.py`. Each holds a closed set of the tree exact, and five of them sat red on main
   because nothing ran them. One step installs `numpy==1.26.4`, `scipy==1.15.2` and `scikit-learn==1.6.1` for them;
+- `docs/orchestration/test_verify_receipt_artifacts.py` (since 2026-12-02): its pinned-exemption tests hold
+  `EXEMPT_BARE` equal to the director's rulings, so a new pin needs its test row in the same change;
 - a last step that fails if any check modified the checkout.
 
 **Why `--base`.** In CI nothing is staged and HEAD already contains the change, so the two checks that compare a

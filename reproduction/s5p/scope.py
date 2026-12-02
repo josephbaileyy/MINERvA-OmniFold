@@ -24,6 +24,15 @@ RECORDED_ROOTS = {
     "cvmfs": "/cvmfs",
 }
 
+# Original routes of inputs the config names explicitly, outside every recorded root. A relocated run must not read
+# them either: scan-trace checks these prefixes as well as RECORDED_ROOTS. Added 2026-12-02 after reloc-3a80aa74 read
+# joint.independent_compare at its original route while its trace scan, which then checked only the recorded roots,
+# reported 0 touches (an INFO row, digest-checked and ungraded, so no verdict could change). A relocated run must point
+# joint.independent_compare at a staged copy; staging it is a NERSC act for the next tier-D replay's own binding.
+ORIGINAL_ROUTES = {
+    "joint.independent_compare": "/pscratch/sd/j/josephrb/s5p-parallel-recompute",
+}
+
 # Committed receipts, logs, designs and figures in scope, with their sha256 at SOURCE_COMMIT.
 S5P = "docs/orchestration/state/s5p"
 GC = f"{S5P}/stage7/generator-context"
@@ -93,6 +102,17 @@ RECEIPTS = {
 # seed-states copy, which cites 1462 Slurm task logs that are inputs of nothing here; and the missing-seed
 # sensitivity, whose recorded inputs (the meter ledger, the original seed-states file) are not replayed (tier C).
 # The design/V/evaluate digests those two record are compared by tier D's `joint:receipt-identities` row.
+# Receipts whose CHECKOUT copy a later record superseded. s5p reads them from git history at the given commit (its
+# own committed output) instead of from the working tree, through BASIS_RECORDED_GIT, in tier A and in tier B's figure
+# comparison. The pin in RECEIPTS is unchanged. Added 2026-12-02 on the director's ruling (option c).
+SUPERSEDED_IN_CHECKOUT = {
+    "docs/analysis-note/figures/eavailW_band.pdf": (
+        "f5ed4704cf5fd5697e9fc8ce1699c5c1496b364c",
+        "s5p's own stage-7 figure (2026-09-27, the flux-repaired predictions). The note's current fig:eavailWband is a "
+        "later drawing of the same four repaired predictions with ratio panels: note-figfix-20261120 "
+        "(make_fig_eavailW_ratio.py, 337be2a3) then note-figround-20261121 (strip_stamp.py, 9e71e493)."),
+}
+
 NOT_DIGEST_SOURCES = (f"{S5P}/stage1/stage1_inspect.json", "docs/orchestration/state/s5c/contract.json",
                       f"{S5P}/stage7/joint/seed-states.abs-log-paths.json", f"{S5P}/stage7/joint/missing-sensitivity.json")
 DIGEST_SOURCES = [p for p in RECEIPTS if p.endswith(".json") and p not in NOT_DIGEST_SOURCES]

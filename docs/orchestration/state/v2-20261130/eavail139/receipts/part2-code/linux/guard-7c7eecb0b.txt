@@ -1,0 +1,36 @@
+O_NOATIME 0x40000 numpy 2.5.5
+...........................                                              [100%]
+==================================== PASSES ====================================
+_________________ TestReadGuard.test_reads_are_per_invocation __________________
+----------------------------- Captured stdout call -----------------------------
+{"dumps": ["/tmp/tmpw0grra_w/d.npz"], "mode": "check", "target_mev": 135.0}
+{"dumps": ["/tmp/tmpw0grra_w/d.npz"], "mode": "check", "target_mev": 135.0}
+=========================== short test summary info ============================
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestNoatimeRequired::test_the_tool_refuses_without_o_noatime
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_copy_never_overwrites
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_copy_that_does_not_rehash_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_copy_whose_path_was_swapped_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_failed_read_is_recorded_with_its_closing_lstat
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_file_changed_during_its_read_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_file_replaced_between_its_lstat_and_its_open_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_path_replaced_after_the_last_fstat_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_same_size_rewrite_with_its_mtime_restored_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_short_read_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_statvfs_error_propagates
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_symlink_input_is_not_followed
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_an_atime_change_is_reported_not_refused
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_an_mtime_only_change_during_the_read_refuses
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_c_null_is_bytewise_and_typed
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_eperm_opens_once
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_eperm_refuses_with_no_fallback
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_every_input_reader_goes_through_the_guard
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_plain_names
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_reads_are_per_invocation
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_reads_are_recorded_with_lstat_before_and_after
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_cli_requires_the_protected_list_and_the_free_space
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_flags_carry_o_noatime
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_free_space_gate
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_npip_record
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_open_carries_the_noatime_flags
+PASSED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_the_protected_list_rules
+27 passed, 36 deselected in 0.56s

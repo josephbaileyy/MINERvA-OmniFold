@@ -32,10 +32,10 @@ P=$(cd "$D/.." && pwd -P) || { echo "REFUSED: cannot resolve the package directo
 GPU=$D/ibucovf_gpu.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py; REMOTE=$P/ibucov_f_remote.py
 CONFIG=$P/config.json
 GPU_SHA=__GPU_SHA__
-DECIDE_SHA=b1f2a8dcd57cac3d52691ebd9fc63cb5fff9733e3db5617574beb562bb295f34
+DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
 JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
-REMOTE_SHA=38eb409945a03f1d807d3e6502ea4e39caf1605ed065b68d9dd30e1675e8e729
-CONFIG_SHA=aabae6a4e94cceb227a2c85853955079de3f63f6920f10dfa3f136d3bf141c1d
+REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892
+CONFIG_SHA=b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 RB=(/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c)
@@ -159,7 +159,7 @@ fetch-repro)
   python3 -I -B "$GPU" billing "$OUT/sacct-repro.txt" "$jid" > "$OUT/gpu-node-billing.txt" \
       || refuse 7 "the GPU node's billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"
   echo "GPU node billing value: $(cat "$OUT/gpu-node-billing.txt")"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"/usr/bin/python3 -I -B - fetch $NS/out-gpurepro $UNIT.npz $UNIT.done SHA256SUMS-$jid\"" \
+  "${SSH[@]}" "$HOST" "${RB[*]} \"/usr/bin/python3 -I -B - fetch $NS out-gpurepro $UNIT.npz $UNIT.done SHA256SUMS-$jid\"" \
       < "$REMOTE" > "$OUT/repro.tar" 2> "$OUT/fetch.err" || refuse 6 "the fetch failed; see fetch.err"
   [ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE 3 files" ] || refuse 7 "the fetch did not finish"
   mkdir -m 700 "$OUT/gpu" || refuse 3 "OUT/gpu"

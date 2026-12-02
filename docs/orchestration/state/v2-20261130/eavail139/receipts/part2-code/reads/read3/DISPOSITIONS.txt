@@ -1,0 +1,136 @@
+EAVAIL139 Part 2, read 3 of a 4-read cap: dispositions (DRAFT, for the director's ruling before any code edit)
+Inputs: ~/eavail139-read3-p2-20261201/in (patch 9a502665, tests b1055abf, runner c47ca580, read2-fixes.diff = git diff
+6e11cbc2d eadd05eb7 -- nd-unfolding). Head eadd05eb7 (pushed as 7f6af572, which adds receipts only).
+codex-school gpt-6.2-sol high, 99,838 tokens, 14:04:47Z-14:10:14Z: NOT READY (5 MAJOR, 8 MINOR).
+Grok grok-4.7 high, 14:04:42Z-14:25:44Z: NOT READY (2 MAJOR, 3 MINOR, 2 NIT).
+"C" = codex number, "G" = Grok number. Every finding below was checked against the code at the cited lines.
+
+Constraint on every fix: read_noatime, lstat4 and open_noatime keep their bytes (cov2d's probe covers read_noatime's
+bytes at 9a502665; a change needs a new sha to cov2d first). Fixes go in callers and new helpers only.
+
+R3-A  ROOT's input fence is checked once, before the long dump read; open_source's own lstat never compares the
+      inode or the path's forms to the protected list. A listed file mv'd onto the omnifile path (one link, same
+      fs), or a parent symlink retargeted into a listed directory, before open_source's lstat, is opened by ROOT
+      without O_NOATIME, and the bracket agrees.                                  G1 MAJOR, C4 MAJOR (input half)
+      FIX: open_source re-runs the input fence at its own lstat: the path's forms (as given and realpath) against
+      the list, and the lstat inode, and the stat-followed inode, against the held set. What remains is the stated
+      residual (a swap between that lstat and TFile.Open).
+R3-B  The output fence is checked before the inputs are read; a parent of an output retargeted in that time puts
+      the later mkdir and writes under a listed directory.                        C4 MAJOR (output half)
+      FIX: re-run refuse_protected on every output (staged and final) immediately before each create/mkdir and
+      again inside publish before the renames.
+R3-C  Published bytes can differ from the receipt:
+      (i) copy_noatime takes the copy's identity AFTER its re-hash (append after EOF, before fstat: the new size is
+      saved as the identity);                                                     C2 MAJOR
+      (ii) the identity (dev, ino, size, mtime_ns) omits ctime, so a same-size rewrite with mtime restored by utime
+      passes publish and check_dir_files at any time, not only in one tick;      G2 MAJOR
+      (iii) detector denominators and the bank's cv.npz: sha256_own then own_ident (the same gap as (i)).  C2
+      FIX: identity taken by fstat BEFORE the re-hash and compared AFTER it on the same fd; ctime_ns joins the
+      identity for every check before a rename; after the renames, each published file is re-hashed through an
+      O_RDONLY|O_NOFOLLOW fd whose fstat is that inode (dev, ino, size, mtime_ns; rename may move ctime), and the
+      digest must equal the receipt's. Cost: one more read of each output (the bank: ~1x its bytes at 1.07 GB/s);
+      for the director to approve.
+R3-D  A failed child check after a directory is published leaves the wrong directory at its final path (the
+      check runs after publish returns); in copy/npz the final receipt is never checked after the payload rename.
+                                                                                  C3 MAJOR, G3 MINOR
+      FIX: publish takes the post-rename check for each pair (directory children, the R3-C re-hash), runs every
+      check after the LAST rename, and rolls everything back on any failure.
+R3-E  A listed symlink to a regular file is classified by its lstat (not a file), and that flag is copied to its
+      realpath form, so outputs beside the target pass; held uses lstat, so the target's inode is never held. The
+      prefix tests append "/" unconditionally, so a listed "/" or a listed file in "/" blocks nothing.
+                                                                                  C5 MAJOR, G5 MINOR, G6 NIT
+      FIX: classify each form by its own lstat (the realpath form is the target); held adds both the lstat and
+      the stat-followed inode (stat changes no atime); one helper _under(a, q) that handles q == "/".
+R3-F  Generated outputs are written by path: write_receipt (Path.write_text), np.save(work / name), np.savez(work /
+      "cv.npz") follow a symlink planted at the staged path and would truncate its target (a listed file) before
+      own_ident refuses; sha256_own(staged) follows a symlink and reads its target without O_NOATIME.
+                                                                                  C6 MAJOR
+      FIX: every generated output is created with O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW and written through that fd
+      (np.save/np.savez take the file object); its identity and digest come from that fd. sha256_own keeps its
+      use for the tool's own code only.
+R3-G  publish's rollback can rename onto a name another writer refilled, and swallows a failed rollback rename;
+      main then says everything written is under a partial name.                 C7 MINOR
+      FIX: rollback refuses to rename onto an existing staged name; every failed rollback is listed in the refusal
+      and on stderr, and main's message names what is at a final path.
+R3-H  If the ROOT reader raises and Close() raises too, the Close error replaces the reader's and the entry has no
+      "error"; invalid detector JSON after an atime change exits with no atime report.          C8 MINOR
+      FIX: keep the first exception (Close's is chained and noted in the entry); main reports atime on every
+      exception, not only PatchRefused/OSError.
+R3-I  copy_noatime: a close() that raises after verification leaves the staged file (done is already true); a
+      failed first fstat (base None) authorizes unlinking whatever is at the name.              C9 MINOR
+      FIX: a raising close() is a failure (the staged file is removed); with base None nothing is unlinked and
+      the refusal says the staged name was left.
+R3-J  argparse type=Path drops literal "." components before refuse_protected sees them.        C10 MINOR
+      FIX: path arguments are parsed as str; the raw text is checked, then converted.
+R3-K  The bank's size check is separate from the guarded read: an entry that grows in between is copied whole on
+      the old free-space need.                                                    C11 MINOR
+      FIX: after each copy, the READS entry's before-size (the guarded read's own lstat) must equal the listed
+      size (read_noatime unchanged).
+R3-L  The bank directory is listed with iterdir(): no O_NOATIME, no bracket.      C12 MINOR
+      FIX: list it through an O_RDONLY|O_DIRECTORY|O_NOATIME|O_NOFOLLOW fd (os.listdir(fd)) with an lstat
+      bracket recorded in READS (a new helper; EPERM stops). To cov2d: is a protected directory's atime in scope?
+R3-M  Test and mutant gaps:                                                       C13 MINOR, G4 MINOR, G Q4
+      - no mutant for allow_pickle=False, the dtype check in same(), or the receipt-then-payload rename order;
+        the runner's docstring wrongly says the rename-order mutant exists (R2-O claimed it; not done);
+      - untested/unmutated: the final existence recheck inside publish; check_dir_files's per-file identity loop;
+        the post-rename directory checks; _check_ident's directory branch; report_atime on the OSError path; the
+        short read's entry["error"];
+      - the "size-only" fixture appends a byte (moves mtime/ctime too): it does not isolate size.
+      FIX: a test and a mutant for each; the size-only case stubs lstat4/fstat (a size-only change cannot be made
+      from userspace); the docstring corrected.
+R3-N  The receipt key copied_bytes holds the padded free-space need, not the bytes copied.       G7 NIT
+      FIX: free_bytes_needed for the need, copied_bytes for the sum of copied sizes.
+
+Asked of the director:
+1. The class ruling. After R3-A/B/C/F the remaining windows are each between a check and the next syscall, and
+   each needs a concurrent writer under the tool's own named output directories or in the omnifile's path. Rule
+   it ONE stated residual class, named in the binding with the eav139_ quiet window, rather than per instance?
+2. R3-C's post-publication re-hash: approve its cost (one more read of every output, the bank included)?
+3. GO for this fix round, then (on its own GO) mutation run 8, the Linux guard, ci_local, and read 4: the LAST read
+   of the cap. If read 4 is not READY, the open items come to you.
+
+The director's rulings (12-01, after this draft):
+1. ONE stated residual class: after R3-A/B/C/F, the remaining windows are races between a check and the next syscall,
+   each needing a concurrent writer under our own named output dirs or in the omnifile's path. Named once in the
+   binding with its mitigations (the eav139_ quiet window: no other lane connects or job of ours runs; cov2d's guard;
+   the in-run identity checks that record any change); the instances listed in an appendix; the ruling is on the class.
+2. R3-C's cost APPROVED: one more O_NOFOLLOW read of every published output (~1.07 GB/s); the measured time goes into
+   the binding's runtime estimate.
+3. GO for the fix round A-N, with read_noatime, lstat4 and open_noatime byte-unchanged. R3-F matters most: its test
+   plants a symlink at EACH staged name and shows the target byte-identical afterwards. R3-L: ask cov2d; if directory
+   atime is out of its scope, list with the bracket anyway.
+Then, each on its own GO: mutation run 8, the Linux guard, ci_local, read 4. Read 4 is the LAST; if not READY the open
+items go to the director, who decides which are accepted residuals and which block.
+
+Fixes as made (after the rulings), where they differ from or add to the draft:
+- R3-A: the held inodes from the first check are kept for the invocation (_FENCE["held"]) and joined with the fresh
+  ones at open_source, so a listed file mv'd onto the omnifile path (its listed name then gone) is still held.
+  open_source also refuses when its two lstats disagree, and refuses with no protected list loaded.
+- R3-B: the fence is re-checked by path just before each create/mkdir and in publish. Files inside a built directory
+  are created by path, not through a directory fd: a parent retargeted after the last fence check falls in the
+  ruled residual class (instance 3 below).
+- R3-C: files inside a renamed directory are verified with their full identity (ctime included; they are not
+  themselves renamed); renamed files with (dev, ino, size, mtime) and the re-hash.
+- R3-E: a listed symlink is classified as a file (fails closed: it also blocks outputs under its own parent
+  directory); its resolved form is classified by the target's lstat.
+- R3-I: with a failed first fstat, the staged name is left in place (the read-2 test that expected removal now
+  expects the name to remain).
+- R3-L: cov2d (12-01): a directory's own atime is not one of its terms; the bracketed O_NOATIME listing is kept as
+  extra care, with STOP on EPERM.
+- read_noatime, open_noatime, noatime_flags, lstat4, _fd_state, GUARDED and PatchRefused are byte-unchanged
+  (inspect-level sha256 equal to 9a502665), per cov2d's proof terms; the proof goes in the binding's record.
+- Tests: 142 pass on macOS (the runner's three control files). Mutants: 173 (23 re-anchored, 3 replaced, 46 added);
+  --check shows no bad anchors and every Python mutant compiles. The runner's not-mutated list is corrected.
+
+Appendix for the binding: instances of the ruled residual class (a concurrent writer under our own named output
+dirs or in the omnifile's path, between a check and the next syscall):
+1. open_source: a symlink or file substituted between its lstat (with the fence) and TFile.Open.
+2. The output fence: a parent of an output retargeted between fence_outputs and the following mkdir/create.
+3. Inside a built directory: a parent retargeted between the work-dir mkdir and a file's create (files by path).
+4. publish: a final path created between refuse_existing and its rename (rename would replace it); a staged name
+   refilled between the rollback's lexists check and its rename.
+5. verify_published / is_my_file: a substitute placed between the lstat and the open (the fstat after refuses it).
+6. write_new: a name refilled between a failed write's identity check and its unlink.
+7. (stated before) a same-size substitute on a reused inode within one clock tick; the ctime-tick limit itself.
+Mitigations (the director's ruling): the eav139_ quiet window (no other lane connects, no other job of ours runs),
+cov2d's guard, and the in-run identity checks, which record any change they see.

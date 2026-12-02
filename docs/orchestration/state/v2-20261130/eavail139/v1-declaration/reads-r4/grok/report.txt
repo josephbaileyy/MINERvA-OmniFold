@@ -1,0 +1,53 @@
+I'll verify round-4 of the declaration against the round-3 reports and the sources, read-only. First I'll inventory the inputs and pull every item the round-3 reports left open.
+
+Round-3 left several items open. I'll read the r4 declaration and check each one against the text and the sources.
+
+The open items are identified. Next I check the r4 wording against the binding, the B5D build, and the cited numbers.
+
+r4 is not ready to bind. One round-3 major is only partly closed: the Option F build still cannot admit F’s toys and null receipts if the diff stays inside the sites r4 names. Judged against `EAVAIL139-V1-DECLARATION.md` and the sources under `inputs/`. No files written, no code run, no data-file computation. The same hole in both round-3 reports is graded once.
+
+## Round-3 items left unclosed
+
+**C11, the A4 route — CLOSED.** §2 row 1, line 63. The CFS stage is `remote.py` `697e3099` on compute only, on bac9e099’s compute × CFS row, which is what `EAVAIL139-BINDING-1.md:23-26` records, and login × CFS is banned.
+
+**G5, November stage-to-commit map — CLOSED.** §3 F-a condition 1, lines 144–156. The table matches the bindings: design at `LL5D-BINDING-1.md` M `1acdee66` / declaration `6748d418`; vi, calibration and the gates under A1a with A1a.1 and A1a.2 at `LL5D-BINDING-2.md` M_A1a `e92e9467`; pilot, bulk, walls, clipcheck, null and readout under A1b with A1b.1 at `LL5D-BINDING-3.md` M_A1b `585ccb84`. A stage with no recorded binding commit is a STOP.
+
+**C7, Option F admission — CLOSED.** §3 lines 144–156 and 169–177. The November commits are the G5 table, and C-PHI-F now takes the first return value. The B5D route is graded on its own item below.
+
+**C9 and Codex new major 1, population transfer — CLOSED.** §4 C-EXACT, lines 215–233. The one reference is the CV population MP-2 scanned (32,849,103 rows of `07fccc1a…`, 0 of 34,858,834, which is `step0.json` `pi_pm` / `E_le_139p57` and #622 §7.5). A1 is that population by the C1 re-run; A2, A3, the laterals, the 12 MP-1 loops (`s1_receipt.json` `playlists`, with `mcgen_row0`) and 5B are containment rules; a producer’s record is an extra check.
+
+**Codex r3 new major 1, two outcomes for an undocumented population — CLOSED.** §4 lines 229–233. A file that is not a sub-multiset of the CV population is a STOP, whatever its producer recorded.
+
+**C12, Codex r3 new major 5, and Grok’s new major, one figure sha — CLOSED.** §4 lines 312–322. Each sidecar is checked on its own binning; covariance is checked only where the product carries one, REBUILD against the 139.57 matrix or that product’s 139.57 operand and LABEL-135 against the pinned 135 sha; `sec4_higherdim.tex:14` states that the 3D and 4D results are central values only; a retained LABEL-135 figure keeps its bytes.
+
+**Grok’s partly, mixed caption `sec5:9-16` — CLOSED.** §1 lines 43–44 and §5 lines 344–349, 353 and 373. Each item or separable clause gets one disposition. The REBUILD row is `sec5_multidim.tex:9-51` except the sentence of `:9`, whose quoted words match the source, and the undercoverage clause of `:16`. Those two clauses and `:119-127` are the LL5D row.
+
+**Codex new major 5 and r3 new major 3, C-PHI-F’s operand — CLOSED.** §3 lines 175–177. The check compares V_F with the first return of `fluctuation_block`, and `b5d_build.py:223-233` returns `(L C_e Lᵀ, L)`.
+
+**Codex new major 7, C-FLUXW pass predicate — CLOSED.** §2 lines 99–100. The pass is max_ij |C_recomputed − C_assembled| ≤ 1e-12 × max_ij |C_assembled| over the whole flux block, and anything else or a missing operand is a STOP.
+
+**r3 new major 2, no route around B5D’s historical pins — PARTLY.** §3 F-a condition 3, lines 161–168. The variant, the director sha and the C_e read at `b5d_build.py:447` are specified, and `check_ll5d_pins` is defined at `:258` and called at `:360`. The diff is limited to the COMMITTED pins (`:43-53`), `check_ll5d_pins`, and that C_e read. The toy-list path that actually pins the 1,654 products is `manifest_pins` at `:249`, and the null-receipt product digest is compared at `:370-372`. Both stay on the November files, so a diff inside the named sites still refuses F’s toys and null receipts.
+
+**r3 new major 4, activation value — CLOSED.** §3 lines 183–186. Only a recorded affirmative activation timestamped before the freeze instant replaces Option R. “Not activate”, or no record, leaves Option R.
+
+**r3 new major 6, generator switch tied to a pending job — CLOSED.** §4 lines 323–328. The switch skips `xk` and the verdict macros whenever the manifest’s disposition of X is WITHHOLD, whatever add-in 4’s state, and it turns off only when the manifest records X as REBUILD before the freeze instant. `make_values_fived16.py:916` always calls `quadrant_values`.
+
+**Five prior entries called zero (Grok PARTLY, Codex OPEN) — CLOSED.** §4 lines 256–258. R01, R05, R09, R13 and R14 of `step0.json` `truth_denom.cells_rel_change` are the five small residuals, |r0| from 1.67×10⁻¹⁶ to 1.28×10⁻¹⁵, and the test is |r_c − r0_c| ≤ 1e-12 against those stored values. The file sha `c284a6b3…` matches `cluster-outputs-sha256.txt`.
+
+**DISPOSITIONS paths (Grok OPEN; Codex r1b OPEN and r2 minor) — CLOSED.** Lines 7–8, 10 and 15. `reads-r1b/DISPOSITIONS.txt`, `reads-r2/DISPOSITIONS.txt` and `reads-r3/DISPOSITIONS.txt` sit beside this declaration in the packet.
+
+**Cap 42.4 — CLOSED.** §2 line 81. The printed sum 6 + 2.18 + 0.5 + 15.0 + 4.0 + 1.0 + 1.25 + 2.0 + 1.0 + 1.5 + 6.0 + 0.5 + 1.0 equals 41.93, and those are the parenthetical caps in the table.
+
+**Title and §7 say r2 — CLOSED.** Line 1 titles the file draft r4. §7 lines 415–416 send r4 to round 4, the last read.
+
+**Ascencio disclosure “already present” — CLOSED.** §5 line 358. `sec4_higherdim.tex:41` gives the 9.2% and 6.0% central values and no definition qualifier. The different-definition disclosure is the CLAIMS row “L7 / Ascencio” and is printed in the note at `records_r04_higherdim.tex:356`. The sentence gains one.
+
+## New defects in r4
+
+**MINOR.** §5 line 358 says the Ascencio disposition names rewrite-helper’s relay message and its UTC time. The row has the director’s date 2026-12-02 and does not name a message or a clock time, so that approval pin cannot be checked.
+
+## Follow-up
+
+Ungraded. The `:16` undercoverage clause is not quoted, and that caption sentence also states the pseudo-experiment inflation and that the covariance includes no bias term. `sec5_multidim.tex:59` remains inside the Stage G range `:57-61` and on the WITHHOLD verdict and add-in 4 rows; `appA_methods.tex:159` is on the F1 and LL5D rows, and `:309` on the F1 and F0b rows, all LABEL-135, with different qualifier instructions. The H2 row names `h2_definition_describe.py` for the 139.57 remeasurement; that script prints stored purity and stability, and `make_values_fived16.py:1026-1027` cites `h2_definition.py`. The COMMITTED parenthetical at §3 lines 162–164 omits the three B5D declaration and amendment pins that are also in `b5d_build.py:43-53`. C-PHI-F says “F’s converted trigger” and the integer-key map is stated for Option R at lines 120–121. The operative LL5D deploy pins in the bindings are M_A1a.2 `639ef907` and M_A1b.1 `4231b14d`; r4 defers addendum commits to the Option F binding’s receipts. The csv digest `20a4b9d8` is not in the packet sources. `compare_ascencio_fullcov.py`, `appB`, `appD`, `sec3_twod.tex`, `main_note.tex`, `values.tex`, the flux-audit directory and `runEventLoopOmniFold.cpp` are cited and are not in this packet. The xk locators §4 line 324 (`:623`, `:659`) fall on the function definition and the comment; the read is `:626` and the assert is `:660`. The freeze instant and the per-arm manifest remain binding-time records.
+
+NOT READY. OPEN 0, PARTLY 1, NEW MAJOR 0.

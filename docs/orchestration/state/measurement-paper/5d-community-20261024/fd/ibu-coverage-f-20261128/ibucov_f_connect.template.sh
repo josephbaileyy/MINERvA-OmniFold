@@ -1,12 +1,17 @@
 #!/bin/bash
 # IBUCOV-F connect driver (IBUCOV-F-DECLARATION.md sections 5, 8, 10, 11). Each mode is ONE connect, on its own GO.
 #   purge        stat only (no open) of every declared input, plus the fence; before cov2d's ack        (0 node-h)
-#   stage        the fence; showquota and the projected use (<= 90 %); the deploy clone at M; the login-node
-#                O_NOATIME copies and the DTN lateral copies into the namespace, each at its digest      (0 node-h)
+#   stage        the fence; showquota and the projected use (<= 90 %, $UNI included); the deploy clone at M; the
+#                O_NOATIME copies into the namespace, each at its digest, through ibucov_f_stage_guard.py running
+#                the deploy's ibucov_f_remote.py (697e3099): every pscratch source but $UNI on the login node
+#                (f82440e2), every /global/cfs source and $UNI on dtn01 (bac9e099); then ibucov_f_remap.py on
+#                the login node re-paths G2R's miss map to the staged $UNI                               (0 node-h)
 #   pilot        the fence and the gate (submit_ok); the deploy at M, clean, its unit and config at the bound digests;
 #                the pilot job (ibucovf_pilot, 00:30:00) submitted                                       (0.5 node-h held)
 #   fetch-pilot  sacct of the pilot (COMPLETED), its MaxRSS/elapsed steps and billing, and an O_NOATIME tar of the six
 #                units' products plus the node's SHA256SUMS-<job>; then the pilot verdict                  (0 node-h)
+#   drop-run1    lists RUN1 (the 2026-12-01 stage STOP's namespace), refuses unless it is exactly the STOP's
+#                leftovers (deploy/ and empty out/, jobs/, stage/), then rm -rf of that one path and test ! -e (0 node-h)
 # usage: ibucov_f_connect.sh MODE OUT_DIR M [--check-only]
 #   OUT_DIR must not exist (claimed with plain mkdir). M is the bound commit: the local checkout's HEAD and origin's.
 #   --check-only runs every local gate and exits before any ssh.
@@ -16,7 +21,7 @@
 umask 077
 set -C
 MODE=${1:-}; OUT=${2:-}; M=${3:-}; FLAG=${4:-}
-case "$MODE" in purge|stage|pilot|fetch-pilot) ;; *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;; esac
+case "$MODE" in purge|stage|pilot|fetch-pilot|drop-run1) ;; *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;; esac
 [ -n "$OUT" ] && [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: usage: MODE OUT_DIR M [--check-only]"; exit 2; }
 case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exit 2 ;; esac
 [ "$#" -le 4 ] || { echo "REFUSED: too many arguments"; exit 2; }
@@ -24,12 +29,16 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 REMOTE=$D/ibucov_f_remote.py; DECIDE=$D/ibucov_f_decide.py; JOBS=$D/ibucov_f_jobs.py
 READOUT=$D/ibucov_f_readout.py; CONFIG=$D/config.json
+GUARD=$D/ibucov_f_stage_guard.py; REMAP=$D/ibucov_f_remap.py
 REMOTE_SHA=@@REMOTE_SHA@@
+GUARD_SHA=@@GUARD_SHA@@
+REMAP_SHA=@@REMAP_SHA@@
 DECIDE_SHA=@@DECIDE_SHA@@
 JOBS_SHA=@@JOBS_SHA@@
 READOUT_SHA=@@READOUT_SHA@@
 CONFIG_SHA=@@CONFIG_SHA@@
 HOST=saul.nersc.gov
+RUN1=/pscratch/sd/j/josephrb/ibucov-f-run1
 DTN=dtn01.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PILOT_LIMIT_S=1800
@@ -41,7 +50,7 @@ pin() { local s; s=$(shasum -a 256 "$1") && [ "${s%% *}" = "$2" ] || refuse 3 "$
 
 # --- local gates: the helpers and the config by sha256; the checkout at M, clean, and M on origin
 pin "$REMOTE" "$REMOTE_SHA"; pin "$DECIDE" "$DECIDE_SHA"; pin "$JOBS" "$JOBS_SHA"; pin "$READOUT" "$READOUT_SHA"
-pin "$CONFIG" "$CONFIG_SHA"
+pin "$CONFIG" "$CONFIG_SHA"; pin "$GUARD" "$GUARD_SHA"; pin "$REMAP" "$REMAP_SHA"
 [ "$(git -C "$D" rev-parse HEAD)" = "$M" ] || refuse 3 "the local checkout is not at M"
 st=$(git -C "$D" status --porcelain) || refuse 3 "git status failed"
 [ -z "$st" ] || refuse 3 "the local checkout is dirty: ${st:0:200}"
@@ -52,7 +61,8 @@ LOG=${IBUCOVF_LOG:?IBUCOVF_LOG (the submission log) is required}
 if [ "$MODE" = stage ]; then STAT=${IBUCOVF_STAT:?IBUCOVF_STAT is required for stage}; [ -f "$STAT" ] || refuse 3 "no stat.tsv"; fi
 NS=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["namespace"])' "$CONFIG") || refuse 3 "config"
 [[ "$NS" =~ ^/pscratch/sd/j/josephrb/ibucov-f-[a-z0-9-]+$ ]] || refuse 3 "namespace $NS"
-echo "local gates passed: remote $REMOTE_SHA, decide $DECIDE_SHA, jobs $JOBS_SHA, readout $READOUT_SHA, config $CONFIG_SHA, M $M"
+[ "$NS" != "$RUN1" ] || refuse 3 "the namespace is RUN1, which only drop-run1 touches"
+echo "local gates passed: remote $REMOTE_SHA, guard $GUARD_SHA, remap $REMAP_SHA, decide $DECIDE_SHA, jobs $JOBS_SHA, readout $READOUT_SHA, config $CONFIG_SHA, M $M"
 
 left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
 import re, sys, calendar, time
@@ -64,7 +74,7 @@ echo "cert: ${left} s left"
 
 mkdir "$OUT" || refuse 3 "OUT_DIR $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
-{ echo "remote $REMOTE_SHA"; echo "decide $DECIDE_SHA"; echo "jobs $JOBS_SHA"; echo "readout $READOUT_SHA";
+{ echo "remote $REMOTE_SHA"; echo "guard $GUARD_SHA"; echo "remap $REMAP_SHA"; echo "decide $DECIDE_SHA"; echo "jobs $JOBS_SHA"; echo "readout $READOUT_SHA";
   echo "config $CONFIG_SHA"; echo "M $M"; echo "wrapper $(shasum -a 256 "$0" | cut -d' ' -f1)";
   echo "extra_families ${IBUCOVF_EXTRA_FAMILIES:-}"; } > "$OUT/code.txt" || refuse 3 "code.txt"
 [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
@@ -97,28 +107,38 @@ stage)
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git '$NS/deploy'; \
       git -C '$NS/deploy' -c advice.detachedHead=false checkout -q '$M'; \
       test \"\$(git -C '$NS/deploy' rev-parse HEAD)\" = '$M'; test -z \"\$(git -C '$NS/deploy' status --porcelain)\"; \
-      sha256sum '$NS/deploy/$HERE_REL/config.json'" \
+      sha256sum '$NS/deploy/$HERE_REL/config.json' '$NS/deploy/$HERE_REL/ibucov_f_remote.py'" \
       < /dev/null > "$OUT/deploy.txt" 2>&1 || refuse 6 "the deploy failed; see deploy.txt"
   grep -q "^$CONFIG_SHA " "$OUT/deploy.txt" || refuse 7 "the deploy's config.json is not $CONFIG_SHA"
-  python3 -I -B -c '
-import json, sys
-sys.path.insert(0, sys.argv[2]); import ibucov_f_decide as d
-for s, t, h in d.stage_plan(json.load(open(sys.argv[1]))):
-    if "/laterals/" not in t: print(s); print(t); print(h)' "$CONFIG" "$D" > "$OUT/plan-login.txt" || refuse 3 "login stage plan"
-  python3 -I -B -c '
-import json, sys
-sys.path.insert(0, sys.argv[2]); import ibucov_f_decide as d
-for s, t, h in d.stage_plan(json.load(open(sys.argv[1]))):
-    if "/laterals/" in t: print(s); print(t); print(h)' "$CONFIG" "$D" > "$OUT/plan-dtn.txt" || refuse 3 "dtn stage plan"
+  grep -q "^$REMOTE_SHA " "$OUT/deploy.txt" || refuse 7 "the deploy's ibucov_f_remote.py is not $REMOTE_SHA"
+  python3 -I -B "$DECIDE" plan "$CONFIG" login > "$OUT/plan-login.txt" || refuse 3 "login stage plan: $(tail -1 "$OUT/plan-login.txt")"
+  python3 -I -B "$DECIDE" plan "$CONFIG" dtn > "$OUT/plan-dtn.txt" || refuse 3 "dtn stage plan: $(tail -1 "$OUT/plan-dtn.txt")"
+  python3 -I -B "$DECIDE" remap-args "$CONFIG" > "$OUT/remap-args.txt" || refuse 3 "remap arguments"
   LOGIN=(); while IFS= read -r x; do LOGIN+=("$x"); done < "$OUT/plan-login.txt"
   DTNP=(); while IFS= read -r x; do DTNP+=("$x"); done < "$OUT/plan-dtn.txt"
-  [ "${#LOGIN[@]}" -gt 0 ] && [ "${#DTNP[@]}" -gt 0 ] || refuse 3 "an empty stage plan"
-  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - stage '$NS' ${LOGIN[*]}" < "$REMOTE" > "$OUT/stage-login.txt" \
+  RARGS=(); while IFS= read -r x; do RARGS+=("$x"); done < "$OUT/remap-args.txt"
+  [ "${#LOGIN[@]}" -gt 0 ] && [ "${#DTNP[@]}" -gt 0 ] && [ "${#RARGS[@]}" = 7 ] || refuse 3 "an empty stage plan or remap"
+  for x in "${LOGIN[@]}" "${DTNP[@]}" "${RARGS[@]}"; do     # each goes unquoted into a remote shell's command line
+    [[ "$x" =~ ^[A-Za-z0-9._/+=-]+$ ]] || refuse 3 "a planned argument holds a character outside [A-Za-z0-9._/+=-]: $x"
+  done
+  RDEP="$NS/deploy/$HERE_REL/ibucov_f_remote.py"
+  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - '$RDEP' stage '$NS' ${LOGIN[*]}" < "$GUARD" > "$OUT/stage-login.txt" \
       2> "$OUT/stage-login.err" || refuse 6 "the login staging failed; see stage-login.err"
-  "${SSH[@]}" "$DTN" "/usr/bin/python3 -I -B - stage '$NS' ${DTNP[*]}" < "$REMOTE" > "$OUT/stage-dtn.txt" \
+  "${SSH[@]}" "$DTN" "/usr/bin/python3 -I -B - '$RDEP' stage '$NS' ${DTNP[*]}" < "$GUARD" > "$OUT/stage-dtn.txt" \
       2> "$OUT/stage-dtn.err" || refuse 6 "the DTN staging failed; see stage-dtn.err"
   cat "$OUT/stage-login.txt" "$OUT/stage-dtn.txt" > "$OUT/staged.txt" || refuse 7 "staged.txt"
   python3 -I -B "$DECIDE" staged "$CONFIG" "$OUT/staged.txt" > "$OUT/staged-check.txt" || refuse 7 "staged: $(tail -1 "$OUT/staged-check.txt")"
+  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - ${RARGS[*]}" < "$REMAP" > "$OUT/remap.txt" 2> "$OUT/remap.err" \
+      || refuse 6 "the map re-path failed; see remap.err"
+  python3 -I -B "$DECIDE" remapped "$CONFIG" "$OUT/remap.txt" > "$OUT/remap-check.txt" || refuse 7 "remap: $(tail -1 "$OUT/remap-check.txt")"
+  ;;
+drop-run1)
+  "${SSH[@]}" "$HOST" "find '$RUN1' -xdev -printf '%y\t%P\n'" < /dev/null > "$OUT/run1-tree.txt" 2> "$OUT/run1-tree.err" \
+      || refuse 6 "the run1 listing failed; see run1-tree.err"
+  python3 -I -B "$DECIDE" run1-tree "$OUT/run1-tree.txt" > "$OUT/run1-check.txt" || refuse 7 "run1: $(tail -1 "$OUT/run1-check.txt")"
+  "${SSH[@]}" "$HOST" "rm -rf -- '$RUN1' && test ! -e '$RUN1' && echo GONE" < /dev/null > "$OUT/drop.txt" 2> "$OUT/drop.err" \
+      || refuse 6 "the run1 removal failed; see drop.err"
+  [ "$(cat "$OUT/drop.txt")" = GONE ] || refuse 7 "run1 is not gone"
   ;;
 pilot)
   python3 -I -B "$DECIDE" submit "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" "$PILOT_LIMIT_S" > "$OUT/gate.txt" \
@@ -154,7 +174,7 @@ for n in r.PILOT:
 print(f"SHA256SUMS-{sys.argv[2]}")' "$D" "$jid" > "$OUT/names.txt" || refuse 3 "pilot names"
   NAMES=(); while IFS= read -r x; do NAMES+=("$x"); done < "$OUT/names.txt"
   [ "${#NAMES[@]}" = 19 ] || refuse 3 "pilot names: ${#NAMES[@]}, not 19"
-  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - fetch '$NS/out' ${NAMES[*]}" < "$REMOTE" > "$OUT/pilot.tar" \
+  "${SSH[@]}" "$HOST" "/usr/bin/python3 -I -B - fetch '$NS' out ${NAMES[*]}" < "$REMOTE" > "$OUT/pilot.tar" \
       2> "$OUT/fetch.err" || refuse 6 "the fetch failed; see fetch.err"
   [ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE ${#NAMES[@]} files" ] || refuse 7 "the fetch did not finish"
   python3 -I -B "$DECIDE" pilot-verdict "$CONFIG" "$OUT/pilot.tar" "$OUT/sacct-pilot.txt" "$jid" "$M" "$OUT/pilot" \

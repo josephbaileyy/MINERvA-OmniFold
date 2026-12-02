@@ -1,0 +1,8 @@
+Read-only. Read only the files inside this directory (./inputs and below). Open nothing else on this machine, do not use the web, and compute nothing on data files. Write your answer to stdout only.
+
+inputs/EDITS.md gives three edits (S3, B, A) to a neutrino cross-section paper, with each edited line before and after. inputs/sec3_twod.tex and inputs/sec5_multidim.tex are the edited files. The declarations and code the sentences describe are under inputs/records/.
+
+1. For each AFTER sentence that changed, is it supported by the records and code? Quote path:line for each point, and say plainly where a sentence claims more or less than the records show.
+2. Read sec3_twod.tex line 120, sec5_multidim.tex line 49 and sec5_multidim.tex line 122 together. Does "draw" mean the same thing in all three, and does "apply ... as surrogates" mean the same thing in all three? Would a careful reader find any two of them in conflict?
+3. In Edit B, the last sentence says "The scaling also enlarges those sources, so it does not establish coverage." Does this mislead by not naming every source the scaling enlarges that the pseudo-experiments do not draw? In particular, consider GEANT_Neutron and GEANT_Proton (inputs/records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md around line 43). If it misleads, give the smallest change that fixes it.
+4. Give a verdict per edit: ACCEPT, ACCEPT-WITH-FIX (give the minimal fix), or REJECT (say why). Be concise.

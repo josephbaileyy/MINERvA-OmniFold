@@ -1,0 +1,17 @@
+be7349e74105bacdd8bb3db7a379c2aa74bf84cd9f76cc210168243c51bf396f  ./PLAN-lanes-B-C.md
+b61d7555ad43c374b41a940ec6471ba5a375b8c4280611e104d67911fd4a32b9  ./reads/r1/codex-prompt.txt
+9138f64080fee0440974c9771eb843f532e2f15440ad9cf68710c3cc5eb83cc2  ./reads/r1/codex-report.txt
+9f67e15e97bd64944cf7a01e285b18793c5e900e1eefbfa8eee4ae0be2a22896  ./reads/r1/grok-prompt.txt
+3f35db607ea794a652d0814f90ad1a9d995b78a4cb4d2a9ac715ebea566fdfcb  ./reads/r1/grok-report.txt
+996456fd3f31597a4941588c22f106b660a1a6d81f46c667528f836b5a985ffd  ./reads/r2/codex-prompt.txt
+ca968f19a0de82807573b75344e9da5adf91f6443c567d1f9113d409cb4172b8  ./reads/r2/codex-report.txt
+922488d22e92da87bf3203ae17aba640e61c7dd412b211d963e3b11ad33ecf58  ./reads/r2/grok-prompt.txt
+1e6524f84c771f43e460be3f9e27ea7227f36cd2f9e00fa9da8968340f3fb2aa  ./reads/r2/grok-report.txt
+a74b27f1186e1357ab185a721545c6b6fea34f592c68d2384b225b38a58bb58b  ./reads/r3/codex-prompt.txt
+63122c308c9a2295fa91eae77dac15af0d454f0db735517f8eb3db0c80626a50  ./reads/r3/codex-report.txt
+6d0fd53b48576fbd5b43faa6dd2bf69096feadab1870d312dda1024f80d3d34c  ./reads/r3/grok-prompt.txt
+c0e54fff34479ccab916ce470c51ebf80a307607f729dd96bb1d2cbc3a86f675  ./reads/r3/grok-report.txt
+05878eaa143059764bb20267ccef4ed735de549447cfe9a99c0c5a9cb16066d5  ./reads/r4/codex-prompt.txt
+c09f9bd95c55876c98d65237b6c3bca3c74f11ac2ced2271239bb487f872a733  ./reads/r4/codex-report.txt
+a863a5139578268c45448d7de348f69e1a3d976ab153da1f70d90b8ae6e7be48  ./reads/r4/grok-prompt.txt
+149ab4397d770b07a349e1e9b332cdd954da31bb0cb08459b2a96a464c4b6892  ./reads/r4/grok-report.txt
