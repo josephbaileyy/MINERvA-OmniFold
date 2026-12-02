@@ -70,8 +70,8 @@ director's four-round cap.
 - there are N natures per truth, each unfolded in both readings, with seeds shared across the readings (LL5D §3.6).
 
 Of LL5D's 227 per-truth unfolds (LL5D §4), the central unfold and the seed-45 check are kept. The other 225, the
-rebuilt blocks, are omitted, as are LL5D's receipt and large-sample gate: the build truths are not graded against their
-own C_T. LL5D's clipcheck and the receipt's composite-weight STOP are kept as gates (§7 A3).
+rebuilt blocks, are omitted, as is LL5D's large-sample gate: the build truths are not graded against their own C_T.
+LL5D's receipt (run as A3's pre-bulk prepass), its composite-weight STOP and LL5D's clipcheck are kept as gates (§7 A3).
 
 **The estimand** (one definition, D1's):
 - e_{t,g} = U x̂_{t,g} − U T_{t,g}, the stored LL5D error;
@@ -105,8 +105,11 @@ capture's E.
   - **z_c** uses b̂_c / √(C_bias(T) + Ŝ)_cc;
   - **β̂** uses C_new(T, g);
   - G3–G7, the projections and the width rules use C_new(T, g), with C_rep(T, g) paired.
-- **V3-CAL's null** uses the family bias b ~ N(0, C_bias(T)) and LL5D's scatter laws at T with C_model_abs's per-draw
-  Gaussian removed (rev 1 §4.2). This is the same baseline after prior removal.
+- V3-CAL is rev 1 §4.2's, unchanged. The simulation law is b ~ N(0, C_bias(T)) shared by the 300 draws, plus LL5D's
+  scatter vectors from `fd_1b_null.null_contents` at T (the reading's bands' centred discrete laws plus one Gaussian for
+  stat and normalization), with C_model_abs's per-draw Gaussian removed. The grading matrix is C_new(T, g), via LL5D's
+  readout code unchanged. The simulated scatter is NOT forced to equal C_rep(T, g) − C_model_abs(T). The only
+  calibration control is rev 1's C-CAL, which checks LL5D's own law (its k_J under LL5D's independent-draw null).
 - **Both readings grade this one C_bias(T),** and adoption needs both to pass (rev 1 §5).
   - The minus2 toys drop two bands, so an all-built term may be wider or narrower than minus2's errors and can move
     minus2's statistics either way.
