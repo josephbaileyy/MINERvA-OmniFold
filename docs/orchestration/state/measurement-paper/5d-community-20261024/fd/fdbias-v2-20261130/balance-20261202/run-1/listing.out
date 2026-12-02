@@ -1,0 +1,9 @@
+utc 2026-12-02T15:37:23Z
+node login33
+iris rc 0
+HDR Project      Charged(user)    Allocated(user)     Charged    Allocated
+ROW m3246               2630.5            10000.0     19891.8      20000.0
+ROW m3246_g             1296.2            90000.0    157986.3     180000.0
+rows m3246 1 m3246_g 1
+BALANCE-READ PASS
+utc-end 2026-12-02T15:37:24Z
