@@ -1,0 +1,22 @@
+# head aa230dd483d9e04fbe55ea7d0c8678fc4b5c291a; python3 -I mutants_readset.py; 2026-12-02T16:03:03Z
+MUTANT deny-drop-0:receipts-cov2d: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-1:t2a: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-2:regrade-: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-3:COV2D-: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-4:ibu-coverage-p-: KILLED by Deny.test_each_family_is_refused (2 other failing tests)
+MUTANT deny-drop-5:ibu-coverage-f-: KILLED by Deny.test_each_family_is_refused (2 other failing tests)
+MUTANT deny-drop-6:COVFIX-DECLARATION.md: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-7:reads: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-8:cov2d: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT deny-drop-9:g2r-integration: KILLED by Deny.test_each_family_is_refused (1 other failing tests)
+MUTANT outside-check-gone: KILLED by Outside.test_outside_paths_are_refused_unread (5 other failing tests)
+MUTANT outside-allows-tilde: KILLED by Outside.test_outside_paths_are_refused_unread (1 other failing tests)
+MUTANT allowlist-gone: KILLED by Allow.test_unlisted_path_is_refused (0 other failing tests)
+MUTANT allowlist-ctor-unchecked: KILLED by Allow.test_allowlist_naming_a_denied_path_is_refused (0 other failing tests)
+MUTANT pin-unchecked: KILLED by Allow.test_pin_mismatch_is_refused (0 other failing tests)
+MUTANT read-unlogged: KILLED by Allow.test_reads_come_from_the_fixed_commit_and_are_logged (0 other failing tests)
+MUTANT manifest-allows-all: KILLED by Manifest.test_load_extends_the_allowlist_by_exactly_the_ratio_paths (0 other failing tests)
+MUTANT manifest-dup-ok: KILLED by Manifest.test_malformed_rows_are_refused (0 other failing tests)
+MUTANT manifest-denied-ok: KILLED by Manifest.test_malformed_rows_are_refused (0 other failing tests)
+MUTANTS 19; not killed by their target: 0; anchor errors: 0
+RC=0

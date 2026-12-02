@@ -1,0 +1,27 @@
+# head aa230dd483d9e04fbe55ea7d0c8678fc4b5c291a; python3 -I test_a0l.py; 2026-12-02T16:03:07Z
+test_table (__main__.Classify.test_table) ... ok
+test_blind_refuses_another_amendment (__main__.Controls.test_blind_refuses_another_amendment) ... ok
+test_cap_names_install_ratio_truth_schema_check (__main__.Controls.test_cap_names_install_ratio_truth_schema_check) ... ok
+test_cap_refuses_a_missing_capability (__main__.Controls.test_cap_refuses_a_missing_capability) ... ok
+test_clean_refuses_a_dirty_tree (__main__.Controls.test_clean_refuses_a_dirty_tree) ... ok
+test_pass_on_the_bound_inputs (__main__.Controls.test_pass_on_the_bound_inputs) ... ok
+test_pin_covers_the_native_install (__main__.Controls.test_pin_covers_the_native_install) ... ok
+test_pin_refuses_a_changed_input (__main__.Controls.test_pin_refuses_a_changed_input) ... ok
+test_build_set_is_the_amendments (__main__.Family.test_build_set_is_the_amendments) ... ok
+test_status (__main__.Family.test_status) ... ok
+test_sums_name_resolves_closure_and_floor (__main__.Lookup.test_sums_name_resolves_closure_and_floor) ... ok
+test_real_regrade_mapping (__main__.Spec.test_real_regrade_mapping) ... ok
+test_three_kinds (__main__.Spec.test_three_kinds) ... ok
+test_full_result (__main__.Survey.test_full_result) ... ok
+test_no_read_bypasses_readset (__main__.Survey.test_no_read_bypasses_readset) ... ok
+test_paths_are_the_manifests (__main__.Survey.test_paths_are_the_manifests) ... ok
+test_read_set_avoids_every_denied_prefix (__main__.Survey.test_read_set_avoids_every_denied_prefix) ... ok
+test_read_set_is_exactly_the_allowlist (__main__.Survey.test_read_set_is_exactly_the_allowlist) ... ok
+test_record_commit_is_head (__main__.Survey.test_record_commit_is_head) ... ok
+test_run_completes (__main__.Survey.test_run_completes) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 2.764s
+
+OK
+RC=0
