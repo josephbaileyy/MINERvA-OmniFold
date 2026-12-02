@@ -51,15 +51,26 @@ CANARIES="CANARY-G1802A-7f3e CANARY-G1802B-91ac CANARY-NONCAND-55d0"
 CANARY_SHAS="$(sha_of CANARY-G1802A-7f3e) $(sha_of CANARY-G1802B-91ac) $(sha_of CANARY-NONCAND-55d0)"
 
 # mk_fix <dir> <spec per flavour "f1spec f2spec">; a flavour spec is a comma list from: src-h, inc-h, cxx, bad-h,
-# bad-cxx, none, missing (the flavour dir is absent)
+# bad-cxx, link-h (the src header is a symlink to the G18_02b canary), link-inc (include/GENIE is a symlink into
+# config/G18_02b), none; or one of: missing (the flavour dir is absent), flink (the flavour dir is a symlink)
 mk_fix() {
   local dir=$1 s1=$2 s2=$3 f spec b item
   for f in "$FL1:$s1" "$FL2:$s2"; do
     spec=${f#*:}; f=${f%%:*}
     b=$dir/cvmfs/products/genie/v3_00_04a/$f
     [ "$spec" = missing ] && continue
-    mkdir -p "$b/GENIE-Generator/src/Framework/Utils/Other" "$b/include/GENIE/Framework/Utils" \
+    if [ "$spec" = flink ]; then   # the flavour dir itself is a symlink to a tree holding a canary TuneId.h
+      mkdir -p "$dir/elsewhere/GENIE-Generator/src/Framework/Utils"
+      printf '%s' CANARY-G1802B-91ac > "$dir/elsewhere/GENIE-Generator/src/Framework/Utils/TuneId.h"
+      mkdir -p "$(dirname "$b")"; ln -s "$dir/elsewhere" "$b"
+      continue
+    fi
+    mkdir -p "$b/GENIE-Generator/src/Framework/Utils/Other" "$b/include" \
              "$b/GENIE-Generator/config/G18_02a" "$b/GENIE-Generator/config/G18_02b"
+    case ",$spec," in
+      *,link-inc,*) ln -s ../GENIE-Generator/config/G18_02b "$b/include/GENIE" ;;
+      *) mkdir -p "$b/include/GENIE/Framework/Utils" ;;
+    esac
     printf '%s' CANARY-G1802A-7f3e > "$b/GENIE-Generator/config/G18_02a/TuneId.h"
     printf '%s' CANARY-G1802B-91ac > "$b/GENIE-Generator/config/G18_02b/TuneId.h"
     printf '%s' CANARY-NONCAND-55d0 > "$b/GENIE-Generator/src/Framework/Utils/TuneId.h.orig"
@@ -71,6 +82,8 @@ mk_fix() {
         cxx)     printf '%s' "$CXX_BYTES" > "$b/GENIE-Generator/src/Framework/Utils/TuneId.cxx" ;;
         bad-h)   printf '%s' "$BAD_BYTES" > "$b/GENIE-Generator/src/Framework/Utils/TuneId.h" ;;
         bad-cxx) printf '%s' "$BAD_BYTES" > "$b/GENIE-Generator/src/Framework/Utils/TuneId.cxx" ;;
+        link-h)  ln -s ../../../config/G18_02b/TuneId.h "$b/GENIE-Generator/src/Framework/Utils/TuneId.h" ;;
+        link-inc) ;;
         none) ;;
       esac
     done
@@ -162,6 +175,13 @@ mkdir -p "$TMP/exists"; OUTDIR=$TMP/exists
 STDOUT=$(env PATH="$SHIM:$PATH" TID_CAP="$CASEDIR/cap2" TID_FIX="$CASEDIR/fix" bash "$PKG/connect-tid.sh" \
   "$(shasum -a 256 "$PKG/tid-remote.sh" | cut -d' ' -f1)" "$OUTDIR" 2>"$CASEDIR/stderr.txt"); printf '%s\n' "$STDOUT" > "$CASEDIR/stdout.txt"
 is "$STDOUT" "TID-REFUSED OUT-EXISTS" && boundary_ok; check out-exists $? "$STDOUT"
+
+run link-candidate link-h,cxx src-h,cxx
+grep -qx 'TID VERDICT FAIL LINK' "$OUTDIR/listing.out" && boundary_ok; check link-candidate $? "$STDOUT"
+run link-intermediate src-h,link-inc,cxx src-h,cxx
+grep -qx 'TID VERDICT FAIL LINK' "$OUTDIR/listing.out" && boundary_ok; check link-intermediate $? "$STDOUT"
+run link-flavour src-h,cxx flink
+grep -qx 'TID VERDICT FAIL LINK' "$OUTDIR/listing.out" && boundary_ok; check link-flavour $? "$STDOUT"
 
 BM=$TMP/bm-pkg; mkdir -p "$BM"; cp "$PKG/tid-remote.sh" "$PKG/connect-tid.sh" "$BM/"; echo "# changed" >> "$BM/tid-remote.sh"
 RUNPKG=$BM run bound-mismatch src-h,cxx src-h,cxx

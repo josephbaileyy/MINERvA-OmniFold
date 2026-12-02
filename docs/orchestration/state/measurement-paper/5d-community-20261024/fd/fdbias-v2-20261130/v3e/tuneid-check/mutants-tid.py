@@ -44,6 +44,12 @@ MUTANTS = [
      'echo "TID-EXIT rc=$RC end=$END closed-list=$CL verdict=$V err-bytes=$EB"',
      'echo "TID-EXIT rc=$RC end=$END closed-list=$CL verdict=$V err-bytes=$EB"; echo "utc $(date -u +%FT%TZ)"'),
     ("bound-unchecked", C, "bound-mismatch", '[ "$BOUND" = "$HAVE" ] || refuse BOUND-MISMATCH\n', ''),
+    ("flavour-link-unchecked", R, "link-flavour", '  nolink "$G/$f"\n', ''),
+    ("component-link-unchecked", R, "link-candidate",
+     '      nolink "$d"                                   # test -L first: it never follows the link\n', ''),
+    ("only-candidate-link-checked", R, "link-intermediate",
+     '      nolink "$d"                                   # test -L first: it never follows the link\n',
+     '      [ "$d" = "$p" ] && nolink "$d"\n'),
 ]
 src = {f: (HERE / f).read_text() for f in (R, C, "harness-tid.sh")}
 surv = err = 0

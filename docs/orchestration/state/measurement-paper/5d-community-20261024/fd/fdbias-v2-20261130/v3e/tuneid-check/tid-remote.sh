@@ -6,6 +6,8 @@
 # only the closed list below (the connector checks it):
 #   TID HDR v1 | TID FLAVOUR <f> | TID FILE <f> <relpath> <sha256> | TID MATCH <f> h|cxx yes|no|absent |
 #   TID VERDICT PASS - | TID VERDICT HEADER-ONLY - | TID VERDICT FAIL <reason> | TID END
+# Symlinks: the flavour dir and every component of every candidate path are checked with test -L first; a link is
+# FAIL LINK and is never followed (test -f, test -d and sha256sum would follow it).
 set -u
 set -o pipefail
 export LC_ALL=C
@@ -26,9 +28,17 @@ CANDIDATES="GENIE-Generator/src/Framework/Utils/TuneId.h include/GENIE/Framework
 
 say() { printf 'TID %s\n' "$*"; }
 verdict() { say "VERDICT $1 $2"; say "END"; exit 0; }
+# nolink <path>: FAIL LINK if the path is a symlink (test -f, test -d and sha256sum all follow links); reads nothing
+nolink() {
+  timeout "$T" test -L "$1" 2>/dev/null; r=$?
+  [ "$r" -eq 1 ] && return 0
+  [ "$r" -eq 0 ] && verdict FAIL LINK
+  verdict FAIL TEST-ERROR
+}
 
 say "HDR v1"
 for f in $FLAVOURS; do
+  nolink "$G/$f"
   timeout "$T" test -d "$G/$f" 2>/dev/null || verdict FAIL FLAVOURS
   say "FLAVOUR $f"
 done
@@ -38,6 +48,12 @@ for f in $FLAVOURS; do
   hn=0; hbad=0; cn=0; cbad=0
   for rel in $CANDIDATES; do
     p=$G/$f/$rel
+    d=$G/$f
+    for c in $(printf '%s' "$rel" | tr '/' ' '); do   # every component under the flavour, the candidate itself last
+      d=$d/$c
+      nolink "$d"                                   # test -L first: it never follows the link
+      timeout "$T" test -e "$d" 2>/dev/null || break  # absent: the rest of this path cannot exist
+    done
     timeout "$T" test -f "$p" 2>/dev/null; r=$?
     [ "$r" -eq 1 ] && continue
     [ "$r" -eq 0 ] || verdict FAIL TEST-ERROR

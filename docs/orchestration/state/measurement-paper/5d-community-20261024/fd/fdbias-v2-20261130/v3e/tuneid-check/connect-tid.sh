@@ -8,7 +8,7 @@
 # Timestamps and the remote host go only to connect.log. It reads no credential file and uses no ControlMaster.
 # macOS /bin/bash 3.2 compatible.
 set -eu
-BOUND=81eb5e1cdab355a966300b3e28568056773802117a38021974ff7ff792efa5be
+BOUND=87723101706ede42f09e3b528986ff3d58df47ea5fff95e6cd71a1ff78116721
 HERE=$(cd "$(dirname "$0")" && pwd)
 REMOTE="$HERE/tid-remote.sh"
 refuse() { echo "TID-REFUSED $1"; exit 3; }
@@ -57,7 +57,7 @@ echo "local-utc-end $(date -u +%FT%TZ) ssh-rc $RC" >> "$OUT/connect.log"
 
 F='(Linux64bit\+3\.10-2\.17-c2-prof|Linux64bit\+3\.10-2\.17-e17-prof)'
 P='(GENIE-Generator/src/Framework/Utils/TuneId\.(h|cxx)|include/GENIE/Framework/Utils/TuneId\.h)'
-CLOSED="^(TID HDR v1|TID FLAVOUR $F|TID FILE $F $P [0-9a-f]{64}|TID MATCH $F (h|cxx) (yes|no|absent)|TID VERDICT (PASS -|HEADER-ONLY -|FAIL (FLAVOURS|NO-CANDIDATE|MISMATCH|CXX-PARTIAL|TEST-ERROR|HASH-ERROR))|TID END)\$"
+CLOSED="^(TID HDR v1|TID FLAVOUR $F|TID FILE $F $P [0-9a-f]{64}|TID MATCH $F (h|cxx) (yes|no|absent)|TID VERDICT (PASS -|HEADER-ONLY -|FAIL (FLAVOURS|NO-CANDIDATE|MISMATCH|CXX-PARTIAL|TEST-ERROR|HASH-ERROR|LINK))|TID END)\$"
 off=$(grep -c -v -E "$CLOSED" "$OUT/listing.out" || true)
 if [ "$off" -eq 0 ]; then CL=PASS; else CL=FAIL; fi
 if [ "$(tail -n 1 "$OUT/listing.out" 2>/dev/null)" = "TID END" ]; then END=yes; else END=no; fi
