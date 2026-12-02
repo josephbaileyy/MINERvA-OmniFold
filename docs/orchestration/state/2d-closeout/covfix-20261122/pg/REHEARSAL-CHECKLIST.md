@@ -99,6 +99,9 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   died. Two read-only fetches (b3-run9-state.out, b3-run9-state2.out) show the runner never reached its mkdir, so
   nothing of run 9 is on /pscratch. Round 15 adds stage markers, a 60 s cap on identity()'s isdir checks, an ssh
   keepalive and a fail-closed awake check. The validation moves to run 10.
+- B3 run 10 (receipt c20cc3ef, 2026-12-02) passed: verdict GO, stops [], the replay's 24 checks true, and both slots'
+  kept coverage records with no problem (slot 1: 78523 records, a6d441a2; slot 2: 76987, fffd1136). Left on the gate:
+  the director's read of the kept records.
 - Record from coverage_check.json and coverage_check_slot2.json, and from both coverage_kept.json files (kept on
   every exit under the runner's flag). The rule gates the sealed G only after run 10 has passed on both tunes and the
   director has read the kept records.

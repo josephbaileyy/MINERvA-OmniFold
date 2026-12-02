@@ -883,3 +883,57 @@ fetches show it never reached its mkdir.
   645c7e6605c55ef48e83bd76798d0ad779eacd670e9cfe9e210cfca439413d77; the runner still embeds X9 7fd355f4.
 - Run 9's receipt is renamed `install/pg-replay-g2111a.py.run9.out` (sha256 856eb6c1, unchanged), freeing the name for
   run 10. The run-9 entries above cite it by its old name.
+
+### Round 15, B3 run 10 (the director's binding and GO, 2026-12-02)
+
+**The binding**, quoted from the director's message: "deploy 9e5268ad; driver run10-launch.sh fba4bf19 at commit
+efade7d3; runner 71c9134a, launcher 645c7e66, embed X9 7fd355f4; read set = run 8's/9's." The terms carried over from
+run 9: cov2d's ack fresh on guard rev 5 9989b902; one launch; any non-zero rc or NOT LAUNCHING means no relaunch and
+no edit; commit before reading; END to cov2d; the outcome line and the last PG-MARK verbatim to the director. New for
+run 10: the launcher's awake() line in the receipt; the slot avoids any blackout and leaves 9000 s before the cert's
+end; Joseph keeps the laptop open and on AC for the window.
+- Full shas: deploy 9e5268ad1e57716458f16eebdb58f3e0fd5cda05 (#1613's merge); driver install/b3-run10/run10-launch.sh
+  sha256 fba4bf1973f02f3b39d171f47887b0b9c7d3edc370cc0e85d380ac926aff4871 (efade7d3; its diff from run9-launch.sh is the
+  comment line and the DEPLOY, LAUNCHER_SHA and RUNNER_SHA pins); runner
+  71c9134ac10563eb58c73885a8b3206b0d27be17efebdf929aca2d721906658a; launcher
+  645c7e6605c55ef48e83bd76798d0ad779eacd670e9cfe9e210cfca439413d77; embed 7fd355f4affc0638449a3bf2dfd312a65817eb88.
+- Read set: cov2d's pre-check passed it. Run 8's/9's, plus the identity step's isdir child on /pscratch, /global/common
+  and /cvmfs/larsoft.opensciencegrid.org/products: stat only, on top-level dirs, none in or under the 36 protected
+  paths, and none of the six protected files the IBUCOV-F stage reads. So it may run concurrently with that stage.
+- The dry runs (the driver up to its shasum line, then `CHECKS PASS (dry: no launch)`), each rc 0:
+  - `run10-dry.out` (282f56d4, e4693015), on the cert to 2026-12-02T07:59:19.
+  - `run10-dry2.out` (79688b8f, 63defe5e), the same cert. The director withdrew the night's first GO after three
+    silent NERSC hangs, then revised it pending cov2d's pscratch health probe.
+  - `run10-dry3.out` (459c6db4, cb349799), still the old cert: the renewed cert file was not yet in place. Superseded.
+  - `run10-dry4.out` sha256 ee4e8b88753a9571dedf5d2ab863518258c94abda09fd511d64991e8161e6034 (ebaa47e6), on the renewed
+    cert "Valid: from 2026-12-02T03:20:00 to 2026-12-03T03:21:39", 86261 s left. The director accepted it and no
+    later dry run was needed: the driver re-checks the cert and the shas at launch.
+- The slot: cov2d's health probe FAILED at 03:23Z and at 05:30Z (the connect hung silently), and PASSED at 12:58Z.
+  The director's GO: launch + worst case 2.5 h ≤ about 16:30Z (laptop open to 17:00Z), so launch by 14:00Z; on a
+  run-9-style hang, record the stall's timestamps and stop cleanly, with no retry in the window.
+
+**The run.**
+- Cert check by command at 13:06:12Z (valid 2026-12-02T03:20:00 to 2026-12-03T03:21:39); the driver re-shasum'd
+  fba4bf19; pmset "Now drawing from 'AC Power'"; no receipt present.
+- ACK-COV2D-B3RUN10-20261202T130555Z: guard rev 5 sha256 9989b902…, `GUARD CLEAR`, rc=0, on login22 at 13:05:55Z.
+- One launch, `wrapper start 2026-12-02T13:06:18Z` to `wrapper end 2026-12-02T13:14:48Z`, `driver rc=0`. During it,
+  `pmset -g assertions` showed caffeinate (pid 31075) holding PreventSystemSleep, PreventUserIdleSystemSleep and
+  PreventDiskIdle "on behalf of '/usr/bin/ssh' (pid 31074)".
+- The outcome line, verbatim: `pg-replay-g2111a.py rc=0; receipt valid (verdict GO);
+  c20cc3efd45d07f0221a2c4f7dad19e649d3090f458c49371086d89565edeb2c  pg-replay-g2111a.py.out; last marker: PG-MARK
+  archive-sha ok t=0.151 utc=2026-12-02T13:06:22Z`, then `launcher rc=0`.
+- The receipt (`install/pg-replay-g2111a.py.out`, sha256 c20cc3ef…): `# awake: macOS on AC power, under caffeinate
+  -dims`; `Login connection to host x3116c0s13b0n0:`; `PG-MARK stdin-read t=0.000`, `PG-MARK identity pass t=0.149`,
+  `PG-MARK archive-sha ok t=0.151` (all utc=2026-12-02T13:06:22Z); `verdict GO stops []`; the PG-RESULT line; `# rc 0;
+  receipt valid: verdict GO`. `run10-launch.out` sha256 40f1a040b9136d24c06dfa75321176ce819d0a5586741363993619352ee27618.
+  Both were committed (b604c483) before they were read. END went to cov2d.
+- The PG-RESULT: verdict GO, stops [], left 0, quiesced 0. The archive is 5389228e, equal to its pin, with 63 of 63
+  blobs checked. Identity host login36 passed. The replay (schema covfix-pg-replay-run/4, tune G21_11a_00_000, slot 2
+  G18_02a_00_000, seed 123456789, 100 events) passed, with all 24 checks true and driver_rc 0, in replay dir
+  replay-20261202T130622Z. Its [replay] lines run from `start 2026-12-02T13:06:22Z host=login36` to `done
+  2026-12-02T13:14:46Z`, every stage `pass`.
+- Kept coverage records: slot 1 has 78523 records and problems [], sha256
+  a6d441a25697b2dde495a939ff55465e4bdf3702a2df3cdb28bb526e289e7639 (14993347 bytes). Slot 2 has 76987 records and
+  problems [], sha256 fffd1136c0720afaf0bdbed56693568a2dd64314c743ceabc6f598fe75deb3c6 (14704544 bytes). Per the
+  checklist, the sealed G stays gated until the director has read these kept records. They are on /pscratch in the
+  replay dir, and any fetch of them is its own GO.
