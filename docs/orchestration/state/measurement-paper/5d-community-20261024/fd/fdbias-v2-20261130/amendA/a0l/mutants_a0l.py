@@ -86,9 +86,9 @@ MUTANTS = [
     ("ast-missing-ok", "Regrade.test_refuses_a_missing_name", "    if missing:\n        raise Refusal(f\"regrade AST: {sorted(missing)} not found\")\n",
      "    for k in missing:\n        found[k] = ast.parse(\"\\n\" * 99999 + \"()\").body[0].value\n"),
     ("ast-ratio-key-default", "Regrade.test_refuses_an_undefined_ratio_key",
-     '        if not isinstance(env["RATIO"], dict) or n.slice.value not in env["RATIO"]:\n'
-     '            raise Refusal(f"regrade AST ({where}): RATIO[{n.slice.value!r}] at line {n.lineno} is not defined")\n'
-     '        return env["RATIO"][n.slice.value]\n', '        return env["RATIO"].get(n.slice.value)\n'),
+     '        if not isinstance(env["RATIO"], dict) or key not in env["RATIO"]:\n'
+     '            raise Refusal(f"regrade AST ({where}): RATIO[{key!r}] at line {n.lineno} is not defined")\n'
+     '        return env["RATIO"][key]\n', '        return env["RATIO"].get(key)\n'),
     ("ast-constant-any", "Regrade.test_refuses_bytes_ellipsis_and_list",
      "    if isinstance(n, ast.Constant) and isinstance(n.value, (str, int, float, bool, type(None))):\n",
      "    if isinstance(n, ast.Constant):\n"),

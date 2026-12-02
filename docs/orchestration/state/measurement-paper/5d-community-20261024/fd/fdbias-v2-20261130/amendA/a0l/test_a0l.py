@@ -255,7 +255,11 @@ class Regrade(unittest.TestCase):
     def test_function_bodies_may_read(self):
         src = ('HYP = {"h": "x"}\nRATIO = {"W1": "r"}\nTRUTHS = (RATIO["W1"],)\n'
                'def f():\n    return RATIO["W1"], HYP, TRUTHS\n')
-        self.assertEqual(a0l.regrade_values(src).TRUTHS, ("r",))
+        try:
+            got = a0l.regrade_values(src).TRUTHS
+        except a0l.Refusal as e:
+            self.fail(f"a function that only reads the names was refused: {e}")
+        self.assertEqual(got, ("r",))
 
     def test_refuses_truths_before_ratio(self):
         src = 'HYP = {}\nTRUTHS = ()\nRATIO = {}\n'
