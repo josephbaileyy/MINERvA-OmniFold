@@ -1,7 +1,49 @@
 \section{Five-observable cross section}
 \label{sec:part-illustrative-multidimensional}
 
-\subsection{Sixteen-cell cross section and uncertainty budget}
+\subsection{Reporting regions}
+\label{sec:five-dimensional-reporting}
+
+The sixteen reporting regions retain muon and recoil information while merging boxes that the detector poorly separates. We start from the existing coarse grid. Its four muon quadrants separate lower and higher $p_T$ and $p_\parallel$ at $\fvval{h2-mid-pt}$ and $\fvval{h2-mid-pz}~\mathrm{GeV}/c$, within $[0,4.5]$ and $[1.5,60]~\mathrm{GeV}/c$, respectively. Within each quadrant the edges $(\fvval{h2-edges-eavail})~\mathrm{GeV}$, $(\fvval{h2-edges-q3})~\mathrm{GeV}/c$, and $(\fvval{h2-edges-W})~\mathrm{GeV}$ separate the lower and higher available energy, momentum transfer, and mass regions.
+
+The initial grid has \fvval{h2-nboxes} boxes, of which \fvval{h2-nsupported} are supported: each has expected reconstructed signal yield and selected truth weight of at least 1000 at the data exposure. In simulation, the bin purity is the fraction of the signal reconstructed in a box whose truth is also in that box. We repeatedly take the least pure supported box below $\tau=0.1$ and join it to the neighbor that gives the highest purity among rectangular unions. The rule was committed before its single application. It used only simulation, although earlier data unfolds and uncertainty diagnostics had already been examined. After \fvval{h2-nmerge} merges, the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions (R00--R15), all meeting the bin-purity threshold. The sixteen cells cover only part of the five-observable phase space. The other four unsupported boxes are omitted and unreported.
+
+The bin-purity cut acts on reconstructed events. Events can still migrate between cells. Three cells select high available energy, low momentum transfer, and low hadronic mass. At high $p_T$ and high $p_\parallel$, a fourth selects high available energy and low momentum transfer at any mass (Table~\ref{tab:five-dimensional-regions}). In these four cells, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted signal that originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve. We report the integrated cross section per nucleon in each retained region.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Definitions of the sixteen reporting regions. The $p_T$, $p_\parallel$, and $q_3$ intervals are in $\mathrm{GeV}/c$, and the $E_{\mathrm{avail}}$ and $W$ intervals are in $\mathrm{GeV}$. The rows are grouped by muon quadrant. Four cells (\fvval{h2-lowstab-cells}) have a low fraction of their reconstruction-weighted signal reconstructed in the same cell. All four select high available energy and low momentum transfer. The first three also select low mass, and R15 spans the full mass interval.}
+  \label{tab:five-dimensional-regions}
+  \label{tab:fived16-cells-def}
+
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Cell & $p_T$ & $p_\parallel$ & $E_{\mathrm{avail}}$ & $q_3$ & $W$ \\
+    \midrule
+    R00 & \fvval{box-R00-pt} & \fvval{box-R00-pz} & \fvval{box-R00-eavail} & \fvval{box-R00-q3} & \fvval{box-R00-W} \\
+    R01 & \fvval{box-R01-pt} & \fvval{box-R01-pz} & \fvval{box-R01-eavail} & \fvval{box-R01-q3} & \fvval{box-R01-W} \\
+    R02 & \fvval{box-R02-pt} & \fvval{box-R02-pz} & \fvval{box-R02-eavail} & \fvval{box-R02-q3} & \fvval{box-R02-W} \\
+    R03 & \fvval{box-R03-pt} & \fvval{box-R03-pz} & \fvval{box-R03-eavail} & \fvval{box-R03-q3} & \fvval{box-R03-W} \\
+    \addlinespace[2pt]
+    R04 & \fvval{box-R04-pt} & \fvval{box-R04-pz} & \fvval{box-R04-eavail} & \fvval{box-R04-q3} & \fvval{box-R04-W} \\
+    R05 & \fvval{box-R05-pt} & \fvval{box-R05-pz} & \fvval{box-R05-eavail} & \fvval{box-R05-q3} & \fvval{box-R05-W} \\
+    R06 & \fvval{box-R06-pt} & \fvval{box-R06-pz} & \fvval{box-R06-eavail} & \fvval{box-R06-q3} & \fvval{box-R06-W} \\
+    R07 & \fvval{box-R07-pt} & \fvval{box-R07-pz} & \fvval{box-R07-eavail} & \fvval{box-R07-q3} & \fvval{box-R07-W} \\
+    \addlinespace[2pt]
+    R08 & \fvval{box-R08-pt} & \fvval{box-R08-pz} & \fvval{box-R08-eavail} & \fvval{box-R08-q3} & \fvval{box-R08-W} \\
+    R09 & \fvval{box-R09-pt} & \fvval{box-R09-pz} & \fvval{box-R09-eavail} & \fvval{box-R09-q3} & \fvval{box-R09-W} \\
+    R10 & \fvval{box-R10-pt} & \fvval{box-R10-pz} & \fvval{box-R10-eavail} & \fvval{box-R10-q3} & \fvval{box-R10-W} \\
+    R11 & \fvval{box-R11-pt} & \fvval{box-R11-pz} & \fvval{box-R11-eavail} & \fvval{box-R11-q3} & \fvval{box-R11-W} \\
+    \addlinespace[2pt]
+    R12 & \fvval{box-R12-pt} & \fvval{box-R12-pz} & \fvval{box-R12-eavail} & \fvval{box-R12-q3} & \fvval{box-R12-W} \\
+    R13 & \fvval{box-R13-pt} & \fvval{box-R13-pz} & \fvval{box-R13-eavail} & \fvval{box-R13-q3} & \fvval{box-R13-W} \\
+    R14 & \fvval{box-R14-pt} & \fvval{box-R14-pz} & \fvval{box-R14-eavail} & \fvval{box-R14-q3} & \fvval{box-R14-W} \\
+    R15 & \fvval{box-R15-pt} & \fvval{box-R15-pz} & \fvval{box-R15-eavail} & \fvval{box-R15-q3} & \fvval{box-R15-W} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Sixteen-cell cross section}
 \label{sec:sixteen-cell-results}
 \label{sec:fived16}
 \label{sec:fived16-result}
@@ -39,6 +81,9 @@ How the cross section divides among the hadronic cells depends on the muon kinem
   \end{tabular}
 \end{table}
 
+\subsection{Uncertainty budget}
+\label{sec:fived16-budget}
+
 \phantomsection
 \label{sec:fived16-cov}
 The covariance $\CrepFiveD$ follows the 2D construction (Sec.~\ref{sec:muon-cross-section-covariance}), with four changes. It includes the prior-shape term $V_{\mathrm{prior}}$, which the 2D result reports separately. It adds a term $V_{\mathrm{resp}}$ that varies the reconstructed energy separately for proton, meson, electromagnetic, and other deposits. Its seed term is zero, because training uses all training rows with no random subsampling, so the five training seeds give identical results. Finally, its combined statistical and systematic term is scaled up to match the spread seen in pseudo-experiments:
@@ -48,7 +93,7 @@ The covariance $\CrepFiveD$ follows the 2D construction (Sec.~\ref{sec:muon-cros
 \end{equation}
 The scale factors are \fvval{vf-phi-1}, \fvval{vf-phi-2}, and \fvval{vf-phi-3} for eigenvalue ranks 1--4, 5--8, and 9--16. Each one is the ratio, averaged over the two held-out tunes, of the pseudo-experiment variance to the reference variance in that band. The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments draw, before any surrogate is applied. Joint clipping and differences in statistical resampling can contribute to those ratios. The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed observables and for the normalization. The scaling also rescales the covariance contributions from those sources and from the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.
 
-The reported covariance in Eq.~\eqref{eq:sixteen-cell-covariance} gives a median per-cell uncertainty of $\fvval{sigmed-reported}\%$. Flux and prior-shape variations give the largest median contributions. Shifts to reconstructed observables and the spread across run periods also contribute appreciably. Prior-shape sensitivity gives fractional standard deviations above $\fpeval{floor(min(\fvval{sig-C_model-R02},\fvval{sig-C_model-R03},\fvval{sig-C_model-R11}))}\%$ in three high-available-energy cells at low $p_\parallel$ (R02, R03, and R11). Before adding the run-period term, adding the energy-response covariance to $V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}$ increases the per-cell standard deviation by up to about \fvval{sigratio-infl-maxpct}\%. Appendix~\ref{app:higher-dimensional-projections} gives the cell-by-cell decomposition and the correlation matrix.
+The reported covariance in Eq.~\eqref{eq:sixteen-cell-covariance} gives a median per-cell uncertainty of $\fvval{sigmed-reported}\%$. Flux and prior-shape variations give the largest median contributions. Shifts to reconstructed observables and the spread across run periods also contribute appreciably. Prior-shape sensitivity gives fractional standard deviations above $\fpeval{floor(min(\fvval{sig-C_model-R02},\fvval{sig-C_model-R03},\fvval{sig-C_model-R11}))}\%$ in three high-available-energy cells at low $p_\parallel$ (R02, R03, and R11). Before adding the run-period term, adding the energy-response covariance to $V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}$ increases the per-cell standard deviation by up to about \fvval{sigratio-infl-maxpct}\%. Appendix~\ref{app:sixteen-cell-uncertainties} gives the cell-by-cell decomposition and the correlation matrix.
 
 \phantomsection
 \label{sec:fived16-pl}
@@ -63,7 +108,7 @@ The run-period covariance represents the spread of the three groups across the s
 
 Summing the sixteen-cell result over the hadronic coordinates gives four coarse muon integrals within $\fpeval{round(abs(\fvval{cr-QC-dpct}),1)}\%$ of the 2D OmniFold result. In the order of Table~\ref{tab:five-dimensional-regions}, the differences from 2D are $+\fpeval{round(\fvval{cr-QA-dpct},2)}\%$, $\fpeval{round(\fvval{cr-QB-dpct},2)}\%$, $\fpeval{round(\fvval{cr-QC-dpct},2)}\%$, and $+\fpeval{round(\fvval{cr-QD-dpct},2)}\%$. The largest fractional difference is in the high-$p_T$, low-$p_\parallel$ quadrant. The sum over all four quadrants is $\fpeval{round(100*(1-(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16})/(\fvval{cr-QA-s2}+\fvval{cr-QB-s2}+\fvval{cr-QC-s2}+\fvval{cr-QD-s2})),2)}\%$ below the 2D integral.
 
-All four differences meet the agreement rule in Appendix~\ref{app:higher-dimensional-projections}, which gives the assumed-correlation thresholds and the scan over cross-covariances. These sums are insensitive to redistributions among hadronic cells within a muon quadrant.
+All four differences meet the agreement rule in Appendix~\ref{app:sixteen-cell-uncertainties}, which gives the assumed-correlation thresholds and the scan over cross-covariances. These sums are insensitive to redistributions among hadronic cells within a muon quadrant.
 
 Appendix~\ref{app:higher-dimensional-projections} also compares the quadrant sums with the 3D central values, descriptively, since no 3D covariance is reported. That comparison was declared for the 2D and 3D results only.
 
@@ -71,7 +116,7 @@ Appendix~\ref{app:higher-dimensional-projections} also compares the quadrant sum
 
 Closure recovers the tested marginal features, with residuals in joint cells and bias at alternative truths. On data, the binned IBU and OmniFold difference statistic is $T=\lrval{rg1-T}$, above the \fpeval{100*\lrval{rg1-lev2}}th null percentile of \lrval{rg1-bar2} (Sec.~\ref{sec:fived16-ibu}), and rounding-level input changes exceed the stability tolerances. The held-out joint intervals fall short (Sec.~\ref{sec:sixteen-cell-closure-tunes}). The central values support comparisons with generator predictions. A model fit that relies on the reported covariance would need that covariance to cover the joint deviations and the dependence on the unfolding algorithm, which remains to be shown. Appendix~\ref{app:bias-prior-stability} gives the bias, prior-dependence, algorithm, and stability studies behind this section.
 
-\subsubsection{Truth recovery}
+\subsubsection{Truth recovery and prior dependence}
 \label{sec:higher-dimensional-closure}
 \label{sec:closure-map}
 \label{sec:val-fiveaxis}
@@ -100,7 +145,7 @@ To find where the shift is lost, we replace one part of the procedure at a time 
 \label{sec:gbdt-model-dependence}
 Coarsening leaves substantial prior dependence. The prior-shape terms for the sixteen cells and the 2D result measure shifts under the tested priors and give no calibrated bound on bias.
 
-\subsubsection{Estimator robustness}
+\subsubsection{Algorithm comparison and numerical stability}
 
 Binned IBU behaves differently at these truths. Where OmniFold retains part of the prior, IBU overshoots the prior-to-truth shift at both truths. This clears the momentum-transfer tilt while the GiBUU hybrid stays flagged, and IBU exceeds the bias criteria at other truths that OmniFold passes. The better method changes with the tested truth, so the difference between them depends on the truth. One possible cause is that the methods regularize differently: IBU works on a fixed grid of response bins, while OmniFold's classifiers learn a smooth reweighting that stays nearer the prior where the inputs constrain it weakly. Raising the classifiers' capacity lowers the retention by less than the test threshold, so this explanation is at most partial. The comparison also includes the effect of IBU's chosen response grid.
 
@@ -119,7 +164,7 @@ The sixteen-cell estimator fails both rounding-stability tolerances set before t
 \subsubsection{Coverage at held-out tunes}
 \label{sec:closure-interval-diagnostics}
 
-This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune and the prior stays MINERvA Tune v1. It tests the intervals under alternative interaction models. Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations. Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs. For the muon cross section these are the reconstructed muon variables. For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts in relative form without testing them. Neither ensemble draws the run-period variations. The sixteen-cell ensemble also omits the energy-response variations, and its primary reading omits the neutron and proton transport bands. A fuller coverage test would need these variations and tested shifts for the sixteen cells. Section~\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section. Both $\CrepTwoD$ and $\CrepFiveD$ omit a bias term estimated from these closures. The inflation of $V_{\mathrm{stat+syst}}$ in $\CrepFiveD$ is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these same tunes, before those surrogates. It enlarges that whole term by different factors in different eigenvalue bands, so it also changes the correlations (Sec.~\ref{sec:fived16-cov}).
+This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune and the prior stays MINERvA Tune v1. It tests the intervals under alternative interaction models. Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs, as Appendix~\ref{app:closure-interval-diagnostics} describes. Neither ensemble draws the run-period variations. The sixteen-cell ensemble also omits the energy-response variations, and its primary reading omits the neutron and proton transport bands. A fuller coverage test would need these variations and tested shifts for the sixteen cells. Section~\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section. Both $\CrepTwoD$ and $\CrepFiveD$ omit a bias term estimated from these closures. The inflation of $V_{\mathrm{stat+syst}}$ in $\CrepFiveD$ is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these same tunes, before those surrogates. It enlarges that whole term by different factors in different eigenvalue bands, so it also changes the correlations (Sec.~\ref{sec:fived16-cov}).
 
 \phantomsection\label{sec:sixteen-cell-closure-tunes} For the sixteen-cell cross section, the joint regions contain the truth in \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} draws across both tunes and band variants. The initial score uses $\Csub$, with unscaled $V_{\mathrm{stat+syst}}$ and without the response and run-period terms. These counts document an interval shortfall without calibrating coverage (Appendix~\ref{app:choices-after-results}).
 
@@ -129,6 +174,9 @@ The regions can be too small for two reasons: the uninflated $V_{\mathrm{stat+sy
 \subsection{Comparison with generator predictions}
 \label{sec:sixteen-cell-generator-comparison}
 \label{sec:fived16-gen}
+
+\subsubsection{Descriptive comparisons of the cell integrals}
+\label{sec:fived16-gen-descriptive}
 
 Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals with three hydrocarbon predictions: GENIE 2.12.10~\cite{Andreopoulos:2009rq} without and with the Valencia meson-exchange current (MEC) contribution~\cite{Nieves:2011pp}, and MINERvA Tune v1~\cite{MINERvA:2021owq}, the unfolding prior. All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much smaller than the reported uncertainty. We also compare with NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} on carbon. All predictions use the analysis definitions of $W$ and the muon angle. The generated GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$, so the sixteen-cell comparison with GiBUU uses the eight cells with $p_\parallel<\fvval{h2-mid-pz}~\mathrm{GeV}/c$, which contain about $\fpeval{round(100*(\fvval{cr-QA-s16}+\fvval{cr-QC-s16})/(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16}),0)}\%$ of the reported cross section. The data are normalized per nucleon of hydrocarbon (CH), so the carbon comparisons also differ in target. The GiBUU prior-shape variation instead extends to $p_\parallel<\fvval{cmodel-gibuu-pz-max}~\mathrm{GeV}/c$, and the calibrated joint test uses its own domain (Sec.~\ref{sec:joint5d}).
 
@@ -140,9 +188,9 @@ Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals
   \label{fig:sixteen-cell-generator-residuals}
 \end{figure}
 
-Adding Valencia MEC improves agreement in several cells and increases the excess in the two low-$p_T$ cells with high available energy and low mass (R02 and R06). Appendix~\ref{app:higher-dimensional-projections} gives the cell-level comparisons and the quadratic distance to each prediction (Table~\ref{tab:sixteen-cell-model-distances}), including its sensitivity to the covariance.
+Adding Valencia MEC improves agreement in several cells and increases the excess in the two low-$p_T$ cells with high available energy and low mass (R02 and R06). Appendix~\ref{app:cell-generator-comparisons} gives the cell-level comparisons and the quadratic distance to each prediction (Table~\ref{tab:sixteen-cell-model-distances}), including its sensitivity to the covariance.
 
-\subsubsection{Calibrated joint tests}
+\subsubsection{Simulation-calibrated tests of hybrid hypotheses}
 \label{sec:joint5d}
 
 \phantomsection\label{sec:joint5d-results}\label{sec:joint5d-reading} In each calibrated joint test, a generator supplies the truth integral in each fine cell, and MINERvA Tune v1 supplies the event mixture inside each cell and the detector response. Under their simulation calibration, the \resJoint{} reject all \jtNtests{} of these hybrid hypotheses at familywise level $\jtAlpha$, using Holm's step-down procedure~\cite{Holm:1979}. Under that calibration's stated assumptions, this bounds at $\jtAlpha$ the probability of falsely rejecting any true hypothesis among them. The rejection rate for null pseudo-data processed like the data has not been measured. A rejection can come from any ingredient of the hybrid, so it applies to the combined hypothesis as a whole. For NuWro and GiBUU the target is also carbon, and GiBUU covers a limited neutrino-energy range. In a post hoc check at the single-test threshold $p<0.05$, every joint rejection is also obtained in at least one matched coarse projection. Under the calibration, the joint tests therefore find each hypothesis inconsistent with the data, but for these hypotheses they add no rejection beyond the projections. Whether the joint information helps to distinguish more similar models remains open. Appendix~\ref{app:joint-generator-tests} gives their construction, calibration, and conditions.
