@@ -355,6 +355,36 @@ def git_commit_with_blob(rel: str, want: str) -> str | None:
     return None
 
 
+def committed_receipt_bytes(rel: str) -> bytes | None:
+    """The committed bytes s5p compares against: the working-tree file, or, for a receipt whose checkout copy a later
+    record superseded (scope.SUPERSEDED_IN_CHECKOUT), its blob at the recorded commit. None if absent."""
+    if rel in S.SUPERSEDED_IN_CHECKOUT:
+        r = git("show", f"{S.SUPERSEDED_IN_CHECKOUT[rel][0]}:{rel}", text=False)
+        return r.stdout if r.returncode == 0 else None
+    p = REPO / rel
+    return p.read_bytes() if p.exists() else None
+
+
+def receipt_pin_status(rel: str, want: str) -> dict:
+    """Tier A's verdict on one pinned receipt: the checkout file against its pin, or, for a superseded checkout copy,
+    the git blob at the recorded commit (BASIS_RECORDED_GIT)."""
+    if rel in S.SUPERSEDED_IN_CHECKOUT:
+        commit, why = S.SUPERSEDED_IN_CHECKOUT[rel]
+        if not git_has_commit(commit):
+            return {"status": INPUT_MISSING, "basis": BASIS_RECORDED_GIT, "why": f"commit {commit[:8]} absent from the "
+                    "checkout's history (a full clone is required)"}
+        got = git_blob_sha256(commit, rel)
+        return {"status": REPRODUCED if got == want else MISMATCH, "basis": BASIS_RECORDED_GIT, "expected": want,
+                "observed": got, "mode": f"git blob at {commit[:8]}; the checkout copy is superseded: {why}"}
+    p = REPO / rel
+    if not p.exists():
+        return {"status": INPUT_MISSING, "basis": BASIS_RECEIPT_PIN, "why": "committed receipt absent from the checkout"}
+    got = sha256(p)
+    return {"status": REPRODUCED if got == want else MISMATCH, "basis": BASIS_RECEIPT_PIN, "expected": want,
+            "observed": got, "why": None if got == want else
+            f"the checkout's receipt is not the one scope.py was written against ({S.SOURCE_COMMIT[:8]})"}
+
+
 def export_of(recorded: str) -> tuple[str, str] | None:
     """(commit, relative path) of a recorded copy inside a scratch code export (scope.CODE_EXPORTS)."""
     for prefix, commit in S.CODE_EXPORTS.items():
@@ -456,13 +486,9 @@ class Harness:
 
     def a_receipt_pins(self):
         for rel, want in S.RECEIPTS.items():
-            p = REPO / rel
-            if not p.exists():
-                self.add(f"receipt:{rel}", A, INPUT_MISSING, BASIS_RECEIPT_PIN, why="committed receipt absent from the checkout")
-                continue
-            got = self.digest(p)
-            self.add(f"receipt:{rel}", A, REPRODUCED if got == want else MISMATCH, BASIS_RECEIPT_PIN, expected=want, observed=got,
-                     why=None if got == want else f"the checkout's receipt is not the one scope.py was written against ({S.SOURCE_COMMIT[:8]})")
+            v = receipt_pin_status(rel, want)
+            st, basis = v.pop("status"), v.pop("basis")
+            self.add(f"receipt:{rel}", A, st, basis, **{k: x for k, x in v.items() if x is not None})
 
     def a_digests(self):
         seen = {}
@@ -765,7 +791,15 @@ class Harness:
             figs = {}
             for produced, committed in run["figures"].items():
                 pf = run_dir / produced
-                figs[produced] = compare_pdf(REPO / committed, pf) if pf.exists() else {"status": MISMATCH, "why": "not produced"}
+                cb = committed_receipt_bytes(committed)
+                if cb is None:
+                    figs[produced] = {"status": INPUT_MISSING, "why": f"committed figure {committed} unavailable"}
+                    continue
+                ref = run_dir / f"committed-{produced}"
+                ref.write_bytes(cb)
+                figs[produced] = compare_pdf(ref, pf) if pf.exists() else {"status": MISMATCH, "why": "not produced"}
+                if committed in S.SUPERSEDED_IN_CHECKOUT:
+                    figs[produced]["against"] = f"git blob at {S.SUPERSEDED_IN_CHECKOUT[committed][0][:8]}"
             st = worst_of(REPRODUCED if rc == 0 else MISMATCH, text_status, *[v["status"] for v in figs.values()])
             self.add(check, B, st, BASIS_REGENERATED, returncode=rc, log_compare=text_status, log_lines_compared=len(want),
                      log_first_diff=text_diff, figures=figs, log=str(log), committed_log=run["log"], note=run.get("note"))

@@ -1,0 +1,113 @@
+# Confirming read of PLAN-lanes-B-C.md, revision 3
+
+Read-only check of r3 against the two r2 reads and the `efdc6178` extract. Plan citations are `PLAN-lanes-B-C.md`. Repo citations are under `repo/`.
+
+## 1. Second-round findings
+
+### Grok should-fix
+
+1. **EVW5D path. RESOLVED.** r3 separates the two sets and binds each to its own receipt:
+
+   > EVW2D at `~/evw2d-deposit-20261126/out/` (UPLOAD-MANIFEST §G, 2D); EVW5D at `~/evw5d-deposit-20261125-r2/evw5d/` (§G, 5D). Each holds its own `weights.npz`, with different sizes and digests. EVW5D's is not the `EXEMPT_BARE` `weights.npz`, which is EVW2D's run receipt. (`PLAN-lanes-B-C.md:124-128`)
+
+   `UPLOAD-MANIFEST.md:117-128` is the 2D directory and `weights.npz` `bf452352…`, 1,182,583,158 bytes. `:130-138` is the 5D directory and a different `weights.npz`, `0fceefcd…`, 1,741,008,257 bytes. `verify_receipt_artifacts.py:181-192` pins the exempt `weights.npz` token to the EVW2D run receipt.
+
+2. **A4d authority. PARTLY.** The false ruling citation is gone. Keep is this plan's proposal, and the recorded decision is quoted correctly:
+
+   > **Default: keep.** This is this plan's proposal. The recorded decision is "A4d is not now" (DECISION-20261201-lane-a4-compaction, item 3, and "Not decided here"); Amendment 1 does not decide A4d. (`PLAN-lanes-B-C.md:267`)
+
+   That matches `DECISION-20261201-lane-a4-compaction.md:45` and `:149`. Amendment 1 (`:152-160`) reduces A4c and does not decide A4d. The same cell then asserts an agreement the extract does not contain: "The director's 2026-12-02 message agreeing to keep A4d is to be recorded before it is cited." No such message is in `docs/`. See should-fix 2.
+
+3. **IBUB citations. RESOLVED.** The C1 cell names both removal records:
+
+   > the IBUB removal records `receipts-ibub/rm-ibub-20261123/inventory.txt:252,387` and `session.out.txt:258,393`, all records whose bytes stay historical. (`PLAN-lanes-B-C.md:266`)
+
+   `inventory.txt:252` is `sbatch_analyze_MEFHC_final.sh` and `:387` is `sbatch_analyze_MEFHC_universes.sh`. `session.out.txt:258` and `:393` are the same two paths.
+
+4. **Enumerating consumers. RESOLVED.** C2.2 puts them in the ledger and runs them:
+
+   > **consumers that enumerate rather than name.** … Examples: `test_uq_remediation.py`'s S1 discovery and composition pins (`:3576–3580`, `:3779–3790`, `:3927–3930`), and the flat-root `sbatch_*.sh` marker scan. Each enumerator is run with the change (and the wrappers) in place, and its exact-set result recorded. (`PLAN-lanes-B-C.md:287-290`)
+
+   `:3576-3580` is `git ls-files nd-unfolding/*.sh`. `:3779-3790` is the composition pins (`OUT-OF-SCOPE` 122, `len(neither) == 330`). `:3927-3930` is the `sbatch_*.sh` marker scan. C2.7 still requires the reader tests to pass, so a moved launcher has to satisfy those pins, not only be logged.
+
+### Codex blocking
+
+1. **Determinate release gate. PARTLY.** The acts are now fixed, and the deposit choice gates a ready verdict:
+
+   > The publication milestone is the point at which **both** of these are done and verified: Joseph's arXiv v1 posting; Joseph's Zenodo publish of the deposit version he chose. Journal submission is a later act of his and does not gate B3. Journal acceptance is an outside outcome and gates nothing here. (`PLAN-lanes-B-C.md:20-25`)
+
+   > either point to the repository records for the §3.1 test receipts, as v1 does, or respin one combined deposit carrying C2C1, OOFVC and PTMC. … No lane respins, builds or uploads before he says so. … Until he selects one, B1 is a dry run, and its result is a readiness report, not a ready verdict. (`PLAN-lanes-B-C.md:44-49`)
+
+   The choice, the verbatim deferral, and the withhold match `DECISION-20261201-v1-include-ptmc.md:96-104`. §3 repeats that the dry run is not a ready verdict (`PLAN-lanes-B-C.md:337-339`). §4 leaves the choice open (`:347-348`). B1.5 is "necessary for that, but not sufficient" (`:50-51`).
+
+   The unfixed part is the adoption sentence attached to Packet P7. See should-fix 3.
+
+2. **Posted bytes. RESOLVED.** The transformed export, the staged deposit, and the live deposit are separate checks.
+
+   > `--export-deposit` flattens the TeX and strips comments, so hash the exact export tree … Joseph's arXiv upload is bound to that digest. (`PLAN-lanes-B-C.md:69-70`)
+
+   > hash the complete staged file set of the package Joseph selected, the weights included, against a frozen upload inventory. (`:111-113`)
+
+   > The source Joseph submitted to arXiv hashes to B1.1's export digest. … The published Zenodo version's file set and hashes equal B1.6's frozen upload inventory. (`:175-179`)
+
+   `build_all.sh:60-63` and `:330-332` flatten with `latexpand --empty-comments` and drop bibliography comment lines. `make_upload_manifest.py --check` is still disqualified (`PLAN-lanes-B-C.md:104-106`), which matches `UPLOAD-MANIFEST.md:3-5` (ref name `origin/main`; Joseph's copies not read). Receipts in Git but not in RC11 are recorded as repository paths (`PLAN-lanes-B-C.md:115-116`; `DECISION-20261201-v1-include-ptmc.md:90-97`). The deposit README's fixed commit must name a commit on origin (`PLAN-lanes-B-C.md:113-114`; `UPLOAD-MANIFEST.md:28`).
+
+3. **EVW5D inventory. RESOLVED.** Same text as Grok 1. The operand, the distinct `weights.npz` digests, and the receipt tie are in B2.1.
+
+4. **Lane C epoch on main. RESOLVED.** The B3 tag is no longer the recovery epoch, and a mismatch holds the family:
+
+   > The family decision … names the exact scope and **its own pushed epoch**. The B3 tag cannot serve: it fixes the `note/v1` tree, and main differs from `note/v1` by design … Each family therefore gets an annotated evidence tag on the actual pre-change main commit, with the A4 epoch set. It is pushed before any change. Before mutation, each candidate's blob id and sha256 at that base are compared with the epoch, and the family is held if the comparison fails. The B3 publication identity stays separate and is never moved. (`PLAN-lanes-B-C.md:275-281`)
+
+   C1's removal is "to its own family epoch on the actual main base (C2.1)" (`:266`), not to the B3 tag. C2.7 attaches checks to the reviewed head and reruns them after a rebase (`:309`). That matches the baseline split (`DECISION-20261201-overleaf-v1-baseline.md:20-27`) and the selective `note/v1` copies (`DECISION-20261201-v1-include-ptmc.md:115-120`).
+
+### Codex corrections
+
+- **Credentials. RESOLVED.** "Credentials that need Joseph's password, MFA or Duo, the NERSC cert renewal and the named Keychain items need his hands (DECISION-20261130c §4). Other credential operations are not reserved to him." (`PLAN-lanes-B-C.md:17-18`.) `DECISION-20261130c-joseph-relax-reserved-acts.md:42-43` is that split, and `:25-31` reserves publishing and outside contact only.
+
+- **Records macro and v1 sync. RESOLVED.** `\recentry` calls are in the note closure; `records_entry_numbers.tex` defines the macro and the numbers; `app_provenance.tex` supplies the tags (`PLAN-lanes-B-C.md:82-83`). `records_entry_numbers.tex:1-9` is that definition. `pin` checks a full commit that is an ancestor of the canonical checkout, then the tags, numbers, and headings (`PLAN-lanes-B-C.md:77-78`; `check_note_records.py:130-139` and `:1185-1222`). Freshness is `entry-numbers --check`; `--check-aux` is after the build (`PLAN-lanes-B-C.md:79-80`; `build_all.sh:153` and `:272`). A new Ben edit returns as two PRs, and Git-to-Overleaf is the three-way sync from `note/v1` (`PLAN-lanes-B-C.md:55-56`; `DECISION-20261201-overleaf-v1-baseline.md:26-32`). The v1-inclusion decision's own checks, including `limitations_export --check` and its receipt test, are named (`PLAN-lanes-B-C.md:57-58`; `DECISION-20261201-v1-include-ptmc.md:125-126`).
+
+- **RC11 exit. RESOLVED.** "logs a failed stage and can still exit 0 when control reaches its final `cd`. It exits 9 only if the extracted directory is absent. Require … both `SHA256SUMS` exit codes 0; the verifier's exit code 0; and `VERIFY: PASS`." (`PLAN-lanes-B-C.md:101-103`.) `verify_rc11_replay.sh:18` is `cd … || exit 9`; `:19` and `:25` are the two checksums; `:22-24` is the verifier rc; `:27` is the final `cd`. There is no `set -e`.
+
+- **Tag object, Zenodo identity, bundle internals. RESOLVED.** B3.1 records the version-specific arXiv and Zenodo identifiers (`PLAN-lanes-B-C.md:180`). B3.2 captures the tag object and target from `git ls-remote` and `git cat-file` (`:186-187`). B3.3 checks that the bundle carries every internal recovery object and keeps those distinct from public citations, including A4's unpushed anchors (`:194-196`). The anchors are `POST_PUBLICATION_REORG_PLAN.md:1009-1011`: 31 commits anchored at `refs/preserved/lane-a4-20261201/cited-*`, not pushed, carried by the bundle.
+
+- **Inventory and preservation qualifications. RESOLVED.** The independent report is a separate config operand and is inventoried and re-rooted (`PLAN-lanes-B-C.md:97-98`; `reproduction/s5p/README.md:106-110`). No-fallback is a trace plus a check that no recorded root was touched (`PLAN-lanes-B-C.md:157-160`; `README.md:112-123`). The preservation record is "the retention rule and the recorded copy, not current custody" (`PLAN-lanes-B-C.md:152-153`; `README-prd-release-preservation-20261008.md:60` and `:73-74`, the 10.5 TB simulation set kept by checksum only). CENTER2D stays the 16-file director-controlled rule (`PLAN-lanes-B-C.md:137-138`; `center2d-v2-20261128/README.md:231-245`).
+
+- **Binding-count qualifications. RESOLVED.** "44 in the current snapshot; the enforced floor is 30" (`PLAN-lanes-B-C.md:228`; `verify_hash_bindings.py:566-568`). "unpaired role-keyed code digests, which are reported but not compared" (`PLAN-lanes-B-C.md:234`; `verify_hash_bindings.py:1057-1070`). A moved target drops its inventory row because `localize` requires the file (`PLAN-lanes-B-C.md:222-223`; `verify_hash_bindings.py:856-860` and `:937-945`).
+
+- **C1's two IBUB records. RESOLVED.** Same lines as Grok 3. Codex's `session.out.txt:258,393` is included.
+
+- **A4d scope and the C7 exception. PARTLY.** The test split is right: "without A4d, 2 of the 4 `test_final_deck_numbers.py` cases fail. These are the full deck's two cases; the summary deck's two still pass." (`PLAN-lanes-B-C.md:267`.) The test is two functions over two records (`test_final_deck_numbers.py:15-47`). `deck_numbers.json` hashes `results/predecessor_posthoc/` and `results/step2int/`. `summary_deck_numbers.json` names neither. The C7 conflict is closed: "except a C2 retirement made by its own exact family decision" (`PLAN-lanes-B-C.md:272`), and the C2 row calls that retirement the one named exception (`:267`). The file-count sentence is wrong. See should-fix 1.
+
+- **Reader coverage. RESOLVED.** C2.2 adds enumerators, indirect machine-readable records, compressed records, and symlinks (`PLAN-lanes-B-C.md:287-291`). C2.7 keeps test IDs, skips, and failures, in the normal suite and at the producer cwd (`:312-315`). C2.8 is the disposable `results/s3n` and `results/dev3N` demonstration and names `run_final.sh`, `run_look1.sh`, `pgc_fetch.py`, `pgc_dev_paired.py`, `test_pfd_provenance_gate.py` from `final_design/`, and `test_pet_q.py` (`:318-321`). Those are Amendment 1's readers (`DECISION-20261201-lane-a4-compaction.md:164-172`). The `seed_runs` phrase collapses three files. See should-fix 5.
+
+- **gen5d conditional migration. PARTLY.** The no-move default remains. The route, the line numbers, the destination, and the test are right:
+
+   > the live `gen5d_v3.py` inserts its own directory (`:45–46`) and imports `gen5d_flux_reweight` (`:113`, `:130`, `:227`); … the destination `nd-unfolding/gen5d/` with the five basenames kept; no wrapper; `scope.py`, `repro_s5p.py` and `test_repro_s5p.py` updated in the same commit, with the README and CATALOG discovery rows (`PLAN-lanes-B-C.md:269`)
+
+   `gen5d_v3.py:44-46` is the insert. The imports are at `:113`, `:130`, and `:227`. The destination and the five basenames are `POST_PUBLICATION_REORG_PLAN.md:511-512`. The same-commit claim for README and CATALOG is not. See should-fix 4.
+
+## 2. New or changed claims
+
+These r3 claims match the extract: the two-act milestone and the deposit-choice quote; the credential split; the Ben-edit PRs and the three-way sync; the export's flatten-and-strip; `pin` and the two `entry-numbers` commands; the RC11 exit path; the two weight directories, their different receipt digests, and the EVW2D exempt token; the IBUB line numbers; "A4d is not now" and Amendment 1; the 2-of-4 deck-test split; the field-pin floor of 30 against 44 resolved; unpaired role digests reported and not compared; the per-family main epoch; A4's unpushed `cited-*` anchors; the s5p trace; and the 10.5 TB checksum-only set.
+
+Wrong or unsupported:
+
+1. **`slides/` does not have 11 shared files.** r3 says "`slides/` has 11 files shared between the two decks, including `make_final_deck.py` and the test module" (`PLAN-lanes-B-C.md:267`). `TREE-LISTING.txt:32123-32133` is 11 tracked paths total. Shared machinery is `make_final_deck.py` and `test_final_deck_numbers.py`. The other nine are deck-specific: separate claim indexes, number records, tex, and pdfs, plus `figures/dev_screen.pdf`.
+
+2. **No recorded 2026-12-02 message agrees to keep A4d.** The sentence at `PLAN-lanes-B-C.md:267` asserts that message. A search of `docs/` finds no such agreement. The recorded text is still "A4d is not now" and "Nothing about A4d beyond 'not now'" (`DECISION-20261201-lane-a4-compaction.md:45`, `:149`). `DECISION-20261130c:33-36` requires a recorded decision whose citations match the source. The plan says the message is not to be cited until recorded, and then states the agreement anyway.
+
+3. **Packet P7 does not require an adoption record for every printed result.** r3 says readiness requires "the committed product summaries and adoption records for every result the posted note prints (`docs/PUBLICATION_COMPLETION_RUNBOOK.md`, Packet P7)" (`PLAN-lanes-B-C.md:49-50`). P7 says to update the documents "only from committed summaries and the validation ledger" and to tag once every cited artifact is reachable (`PUBLICATION_COMPLETION_RUNBOOK.md:259-265`). The adoption packets are the independent final audit, and they are "explicit final 5D, 4D, FPS, and PET adoption packets" (`:287`), not one record per printed result. Lane B's own gate is "required product summaries and canonical records" (`POST_PUBLICATION_REORG_PLAN.md:70-72`).
+
+4. **The gen5d README and CATALOG rows are not in the move commit.** The design's step 2 moves the five files and updates `scope.py`, `repro_s5p.py`, and its test, and "Change no other bytes." Step 3 adds the CATALOG discovery row and the README layout line (`POST_PUBLICATION_REORG_PLAN.md:530-534`). r3 puts "the README and CATALOG discovery rows" in that same commit (`PLAN-lanes-B-C.md:269`).
+
+5. **`seed_runs` is three JSON files.** C2.8 says the scan must find "the evidence JSON's `seed_runs`" (`PLAN-lanes-B-C.md:319-320`). Amendment 1 names `results/final/evidence_look1.json`, `evidence_look1_provisional.json`, and `coverage_dev/evidence_final.json` (`DECISION-20261201-lane-a4-compaction.md:166-167`). All three are tracked (`TREE-LISTING.txt:30185`, `:30188`, `:30189`).
+
+## Should-fix
+
+1. Say `slides/` has 11 tracked files in total, and distinguish the shared generator and test from the deck-specific records (`PLAN-lanes-B-C.md:267`).
+2. Remove the 2026-12-02 A4d agreement until a DECISION records it (`PLAN-lanes-B-C.md:267`).
+3. Cite P7 for committed summaries, and cite the audit's 5D, 4D, FPS, and PET adoption packets for adoption evidence (`PLAN-lanes-B-C.md:49-50`).
+4. Keep the gen5d README and CATALOG edits on the design's later step (`PLAN-lanes-B-C.md:269`).
+5. Name all three `seed_runs` JSON files in C2.8 (`PLAN-lanes-B-C.md:319-320`).
+
+VERDICT: APPROVE WITH CHANGES (5 should-fix)

@@ -28,6 +28,14 @@ document and the PET note: not the posted analysis note or the primer. The recor
 document is built last, because its references into the note resolve through `main_note.aux`. The PDFs are generated outputs; the tracked sources and figures in this
 directory are the publication inputs.
 
+**Manual checks (not run by CI or `build_all.sh`).** Run these by hand when you touch the figure or file named,
+because they need an environment CI does not have:
+- **fig:eavailWband** (`figures/eavailW_band.pdf`):
+  `bash docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.sh <figenv/rootmpl3108 python> <figenv/pdfedit python>`.
+  It regenerates the figure from its committed inputs through both recorded producers and must print `CHECK PASS`. A
+  deliberate redraw changes the expected digests: re-install through `make_figures.sh` and update the check's record
+  in the same change.
+
 ## Scope of this plan
 
 This page is navigation, not evidence or authorization. It records publication
