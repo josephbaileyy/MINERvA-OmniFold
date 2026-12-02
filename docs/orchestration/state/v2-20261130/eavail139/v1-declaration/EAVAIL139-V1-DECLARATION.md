@@ -75,6 +75,17 @@ The inputs are binding 1's outputs (A1-A3) and binding 2's (A4).
 - It excludes the tenth A4 dump and the stage, which are unmeasured.
 - Set A's 2.593 is a whole historical allocation, so the true charge is at most that.
 
+**C-FLUXW, the flux-universe weights (the director, 2026-12-02).**
+- **The finding:** tier3-design found that the unified-throw driver draws flux universes uniformly
+  (`unified_throw_cov.py:16,719`), ignoring our ν-e (FHC+RHC) + IMD constraint weights. minerva-lib is now auditing
+  the adopted products read-only.
+- **The requirement:** Option R's C_e rebuild (order 2b's bank universes, and order 4's assembly) **must use the
+  constraint-weighted flux universes**. The alternative is to cite minerva-lib's audit, committed by sha, showing
+  that the adopted construction already applies them upstream. One of the two must be in the downstream binding
+  before it is bound. Neither is assumed.
+- **The weight source:** if it is `SetNuEConstraint` (`runEventLoopOmniFold.cpp:1698`), its read of cov2d's NuE file
+  is under cov2d's terms and fence, named in the binding.
+
 **F1 has left the core.** F1's ratios (F1a, F1b′, F1c; M 1.024) feed only LL5D and the F1 grade. Under Option R the
 grade is LABEL-135 (§5), so F1 is a precondition of Option F instead.
 
