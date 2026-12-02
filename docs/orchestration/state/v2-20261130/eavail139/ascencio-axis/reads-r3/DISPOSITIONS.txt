@@ -1,0 +1,68 @@
+ASCENCIO-AXIS: dispositions of the round-3 scoped verification of r3 (sha a2995dae...). All items ACCOMMODATED in r4,
+except where marked "no text change". Section numbers are r4's. §5-§6 changes are tier3-design's blocks R4-1..R4-6
+(file sha256 29a311f0b2215ba16fb4d1f90587a9ddd5ee0381b1bbe8313e9e6401a4a129d8), pasted verbatim except one
+cross-reference: R4-3 (a) keeps r3's column-total definition inline, since the rule is not in §4 (tier3-design asked
+for that fix).
+
+Grok 1.0.92 (grok-4.7 high): NOT READY, OPEN 1, PARTLY 13, NEW MAJOR 0
+PARTLY C4, NEW MAJOR f_c operand, box boundary, codex C4 (all one gap: the named tree has no off-box rows) -> §4
+       "The missing support": the off-box entries come from the G2 FPS per-playlist signal trees (g2_signal_entries >
+       g2_in_kinematic_ps), pinned by sha, under cov2d's CLEAR fence and its conditions (exact literal paths, no
+       listing above final/, output to a fresh top-level namespace). The proxy axis is the G2 tree's stored
+       MC_eavail; f_c = W_off/(W_off + W_in) with POT-scaled w_truth. If the trees can't be read, no chi2.
+OPEN   the two-cell map -> §4: an explicit 2 x 44 width-weighted merge A of Table II cells, applied as A x, A C A^T,
+       A K A^T. It replaces the historical T and O (compare_ascencio_fullcov.py:153-174). §5.1's bullet now says the
+       same.
+PARTLY G3 the muon sensitivity -> no text change: (v6) is dropped by the director's ruling (2026-12-02). §2 states why.
+PARTLY G5, C7, codex NEW MAJOR 3 the C-ROW representation map -> §3 C-ROW: the anchor re-runs MP-2's C1 in A1's
+       representation, exactly as coded (cast :209-213, then np.array_equal(equal_nan=True) :215-216; w_truth as
+       :237-238). The consumer check compares each consumer with its OWN pre-patch file bytewise, so there is no map.
+PARTLY the fragments predicate (the PDG table not fixed) -> §2: the PDG table is committed with binding 3's code by sha.
+PARTLY C5 (x undefined; zero column) -> §5.3 C-JAC (R4-3): the tolerance is |a-b| <= 1e-12 max(|a|,|b|); a
+       zero-total column is unsupported.
+PARTLY C9 the lateral denominator is a histogram -> §3 C-LAT: the rebuilt denom_nd must equal an independent
+       re-histogram of the mapped denominator rows (<= 1e-12 relative per bin).
+PARTLY the DISPOSITIONS path -> no text change: correct in the committed tree (reads-r1b/, reads-r2/, reads-r3/ beside
+       this file); round 4's packet keeps the committed paths.
+NEW MINOR the title says r2 -> the title says r4.
+NEW MINOR the S0-only words undefined -> §6.6 (R4-6) table B.
+
+codex-school (gpt-6.2-sol high; codex-school2 NOT used): NOT READY, OPEN 2, PARTLY 17, NEW MAJOR 4
+PARTLY C4, the box minor, NEW MAJOR 5 (the pre-box population; C-PERM restricted to admitted rows) -> §4 as Grok's C4,
+       plus §3 C-PERM "Its domain": the CV omnifile's mc_truth_denom (in-box). The G2 trees never enter C-PERM, the
+       column or any product.
+PARTLY C5 and NEW MAJOR C-JAC zero column -> as Grok's C5.
+OPEN   the two-cell map citation -> as Grok's OPEN.
+PARTLY G3 the primary-muon sensitivity -> as Grok's G3 (no text change; the director's ruling).
+PARTLY G5, C7, NEW MAJOR 3 the C-ROW cast -> as Grok's G5.
+PARTLY G7, C14, NEW MAJOR 9 (S0-only labels; a §6.4-invalid S1) -> §6.6 (R4-6): step 4 is "S1 valid under BOTH §6.3
+       and §6.4"; table A (three rows) and table B (S0 only, two rows).
+PARTLY the fragment predicate (first-match lets an unknown code bypass row 8; a histogram imposes no STOP) -> §2: an
+       unknown-code pre-check runs on every entry BEFORE any row. A code absent from the committed PDG table is a
+       STOP (C-FRAG), whatever row it would match. The histogram is a report, not the check.
+PARTLY the claims and fallback caveats -> §1: three caveats added. Only the flux-normalization cross term is
+       modelled (S1), and S2 is a sensitivity only. The paired 139.57-axis movement depends on the estimator and the
+       simulation. C_S omits the truth denominator's finite-MC statistics.
+OPEN   the r1b DISPOSITIONS path -> as Grok's (no text change).
+r3 NEW MAJOR C-PSD on zero-variance components -> §5.3 C-PSD (R4-2): components need diagonals >= 0; only C_ours,H and
+       S0's V on H need diagonals > 0.
+r3 NEW MAJOR C-JAC blind to hidden-axis binning -> §5.3 C-JAC (R4-3) part (b): an independent re-histogram
+       (standalone, numpy.searchsorted, sharing no binning routine) must equal the driver's 44-cell vector. One
+       binning path for every leg. The stage is the per-event unfolded truth weights, before the completeness
+       correction. §7 adds the CV leg's per-event dump.
+r3 NEW MAJOR the bootstrap's truth denominator -> §5.1 (R4-1): it stays at CV in every replica, as the code does
+       (s5n_pseudo.py:213-218; s5c_unfold.py:140-143; bootstrap_nd.py:51-52,59). The omission is labelled; §1
+       caveat.
+r3 NEW MAJOR the containment threshold -> §6.3 (R4-4): lambda_min(M) >= -1e-12 lambda_max(M) for both containments;
+       §6.5's per-draw checks use the same rules.
+r3 NEW MINOR the v6 explanation false -> §2: (v6) is dropped by the director's ruling; the C-MU STOP is unrelated.
+r3 NEW MINOR the C-MU citation -> §3 C-MU: C3 records only an ENERGY match (mp2_s1_dump.py:328-329); the four-vector,
+       exactly-one match is new.
+r3 NEW MINOR the all-supported-cell statistic -> §6.1 (R4-5): S0 only, §6.4's rules, labelled descriptive; §4 points
+       to it.
+r3 NEW MINOR the fallback trigger summary -> §7 lists §5.4's full trigger list.
+r3 NEW MINOR the header and the r2 dispositions' muon entry -> the title says r4. The r2 dispositions' promise of (v6)
+       was superseded by the director's ruling; r3 and r4 drop (v6).
+FOLLOW-UP (ungraded): the proxy's effect on H near 1 % is a later study. A held-out closure is a separate question.
+       The fiducial counts, flux-weight source and denominator carrier go in binding 3; C-CV establishes the 139.57
+       4D reference.

@@ -1,7 +1,10 @@
-# EAVAIL139-V1 DECLARATION (draft r2, 2026-12-02): v1's truth E_avail at 139.57 MeV, Option R
+# EAVAIL139-V1 DECLARATION (draft r4, 2026-12-02): v1's truth E_avail at 139.57 MeV, Option R
 
 **By** ibu-chi, on the director's GO (2026-12-02, ruling 3). **It authorizes nothing.** Each run needs its own
 binding, the director's GO and cov2d's ack.
+
+**r4 history.** r4 answers round 3 of the scoped verification of r3 (`591c14fb…`), both families.
+`reads-r3/DISPOSITIONS.txt` maps each item. Every DISPOSITIONS path here is in the committed tree, beside this file.
 
 **r3 history.** r3 answers the round-2 scoped verification of r2 (`256a9e26…`): Grok, 0 OPEN, 4 PARTLY, 1 new MAJOR;
 codex-school2, 0 OPEN, 14 PARTLY, 7 new MAJOR. `reads-r2/DISPOSITIONS.txt` maps each item to its section here.
@@ -37,7 +40,8 @@ Every finding is accommodated. `reads-r1b/DISPOSITIONS.txt` (beside this file) m
 
 - **v1's printed measurement on truth E_avail becomes 139.57 MeV.** The definition is main's since #1569
   (`CVUniverse.h:364`).
-- **Each printed truth-E_avail item gets exactly one disposition in §5's table:** REBUILD, LABEL-135, or WITHHOLD.
+- **Each printed truth-E_avail item, or each separable clause of one (§5's clause rule), gets exactly one disposition
+  in §5's table:** REBUILD, LABEL-135, or WITHHOLD.
   - **The fail-closed default:** an item that isn't in the table blocks the build, until the director assigns it
     (§4, C-PUBLISH).
 - **Unchanged:** reco E_avail, the data, the weights and the 2D result (#622 §2).
@@ -56,7 +60,7 @@ The inputs are binding 1's outputs (A1-A3) and binding 2's (A4).
 | order | step | product | needs (barrier) | node-h (cap) | wall (scope) |
 |---|---|---|---|---:|---|
 | 0 | binding 1, as bound | A1-A3 | — | 2.3 expected (6) | 1.7-2.3 h; 4.6 h at half rate |
-| 1 | binding 2 | A4: all **10** lateral endpoints, re-dumped at 135 to reproduce their recorded shas (C-NULL), then patched | the CFS stage through `remote.py` (697e3099). cov2d's table (bac9e099) allows it on DTN or compute; binding 2 names one, and login × CFS is banned | M 0.430 for 9 historical dumps; the tenth and the stage unmeasured (cap 2.18, #622 A4) | 710 s mean per dump (D) |
+| 1 | binding 2 | A4: all **10** lateral endpoints, re-dumped at 135 to reproduce their recorded shas (C-NULL), then patched | the CFS stage through `remote.py` (697e3099), **on compute only** (not DTN): the compute × CFS row of cov2d's table (bac9e099), as binding 1 records (`EAVAIL139-BINDING-1.md:23-26`). login × CFS is banned | M 0.430 for 9 historical dumps; the tenth and the stage unmeasured (cap 2.18, #622 A4) | 710 s mean per dump (D) |
 | 2a | the downstream binding | the S1 pilot | 0 | M 0.201 (0.5) | 722 s |
 | 2b | ″ | S1 P1, P2 and seed | **the 2a pilot admitted** (its G3/G4 rules, `s1/LEDGER.tsv:2`) | M 5.841 (15.0) | 7,232 and 7,226 s for P1 and P2, concurrently; 6,570 s for the seed job, which started an hour later and ended after them (`s1/LEDGER.tsv:3-5`) |
 | 2c | ″ | Set A and the (e) CV: 50 replicas | 0 | M ≤ 2.593 (whole historical allocation, including other work) (4.0) | 638-667 s per unfold |
@@ -74,7 +78,7 @@ The inputs are binding 1's outputs (A1-A3) and binding 2's (A4).
 | 5 | local | the values macros under C-PUBLISH; supplemental CSVs; figures; check_sec4 rebinding; EVW5D checks | 4 | 0 | hours |
 
 <!-- absence-ok: scoping statement of what the core total includes; memo 1 §7 carries the stage search -->
-**The core total is ≈ 15.0-15.3 node-h measured or expected,** with a cap of ≈ 42.4 (the sum of the per-step caps).
+**The core total is ≈ 15.0-15.3 node-h measured or expected,** with a cap of 41.93 (the sum of the per-step caps in the table: 6 + 2.18 + 0.5 + 15.0 + 4.0 + 1.0 + 1.25 + 2.0 + 1.0 + 1.5 + 6.0 + 0.5 + 1.0).
 - It is 2.3 + 0.430 + 0.201 + 5.841 + 2.593 + (0.25-0.5) + 0.336 + 0.894 + 0.896 + 0.534 + 0.216 + 0.553.
 - It excludes the tenth A4 dump and the stage, which are unmeasured.
 - Set A's 2.593 is a whole historical allocation, so the true charge is at most that.
@@ -92,6 +96,8 @@ The inputs are binding 1's outputs (A1-A3) and binding 2's (A4).
   - The check recomputes the C_e flux block independently, as the weighted covariance of the bank universes'
     cell vectors with the pinned normalized weights, and compares it with the assembled one.
   - Universe index u ↔ weight index u is pinned by the bank's universe list.
+  - **The pass predicate:** max_ij |C_recomputed − C_assembled|_ij ≤ 1e-12 · max_ij |C_assembled|_ij, over the whole
+    flux block. Anything else, or a missing operand, is a STOP.
 - **The weight source:** if it is `SetNuEConstraint` (`runEventLoopOmniFold.cpp:1698`), its read of cov2d's NuE file
   is under cov2d's terms and fence, named in the binding.
 
@@ -138,26 +144,45 @@ matched nominal grid: A9's GENIE v3 conversion at 139.57.
     1. **PASS records** for each LL5D stage the November run declared:
        - vi, calibration, the AR23 and G18 gates, pilot, bulk, null and readout;
        - for both tunes and both transport readings;
-       - under the November declaration's own criteria and code, pinned by their LL5D binding commits;
+       - under the November declaration's own criteria and code, at the commit of the binding that bound each stage:
+
+         | stages | governing text | bound by, at |
+         |---|---|---|
+         | the design | `LL5D-DECLARATION.md` (sha256 `6748d418…`) | `LL5D-BINDING-1.md`, M `1acdee66…` |
+         | vi, calibration, the clipping gate, the AR23 and G18 gates | amendment A1a, with addenda A1a.1 and A1a.2 | `LL5D-BINDING-2.md`, M_A1a `e92e9467…`, and its addenda |
+         | pilot, bulk, walls, clipcheck, null and readout | amendment A1b, with addendum A1b.1 | `LL5D-BINDING-3.md`, M_A1b `585ccb84…`, and its addendum |
+
+         The Option F binding pins each addendum's binding commit, from its receipt. A stage with no recorded binding
+         commit is a STOP before any F job;
        - with complete toy and null manifests, whose shas are in the receipt.
     2. **Any job that ended non-zero** is covered by a director ruling recorded before F-b, as November's rc-8 and
        rc-129 lanes were (`receipts-ll5d/bulk/README.md:49-99`).
     <!-- absence-ok: UNRESOLVED and UNMEASURED name b5d_build.py's band states (:209-219), not a missing study -->
-    3. **The B5D build passes C-PSD and C-FIN, and returns a usable block:**
+    3. **The candidate B5D build.** The stock `b5d_build.py` refuses the candidate's inputs: it checks its
+       `COMMITTED` pin table (`:43-53`: the 135 `fd_data_product_cpl_C_e.csv`, the S1 assembly record, the HPSS
+       toy list and the November null receipts), runs `check_ll5d_pins` (`:258`, called at `:360`), and reads the pinned
+       135 C_e (`:447`).
+       - So F-a uses a reviewed variant whose diff from `b5d_build.py` at its pinned sha changes **only** those pin
+         values and input paths: to the 139.57 `C_e`, F's null receipts and F's toy manifest.
+       - Every check stays.
+       - Its sha goes to the director before it runs, and a committed diff check confirms the diff's scope.
+    4. **The B5D build passes C-PSD and C-FIN, and returns a usable block:**
        - V_F is not None and is finite;
        - at least one band is ACTIVE;
        - every band's state is one of `b5d_build.py`'s ACTIVE, RESOLVED-INACTIVE, UNRESOLVED or UNMEASURED
          (`:209-219`), handled by its declared rules unchanged.
        If every band is UNRESOLVED or UNMEASURED, B5D returns V_F = None, and Option F is not admissible.
-    4. **C-PHI-F:** the F trigger record's sha is pinned, and V_F equals fluctuation_block(C_e_139.57, F's converted
-       trigger) bit for bit, recomputed independently.
-    5. **A full candidate re-run:** order 4 in full (V_F, the data product, Stage G and every covariance consumer),
+    5. **C-PHI-F:** the F trigger record's sha is pinned, and V_F equals the **first return value** of
+       fluctuation_block(C_e_139.57, F's converted trigger), which returns (V_F, L), bit for bit, recomputed
+       independently.
+    6. **A full candidate re-run:** order 4 in full (V_F, the data product, Stage G and every covariance consumer),
        then order 5, including:
        - the rewritten attribution sentence;
        - the values generator's triple assert changed by a reviewed commit, with its sha sent to the director;
        - every C-PUBLISH and claim-review check passing on the candidate build.
   - **F-b, the activation.** Only after F-a is complete does the director record one decision: activate, or not.
-    - The candidate replaces the Option R set only if that decision is recorded **before the freeze instant**.
+    - The candidate replaces the Option R set only on a recorded **affirmative activation**, timestamped **before the
+      freeze instant**. A recorded "not activate", or no record, leaves Option R.
     - If F-a is incomplete at the freeze instant, or any condition fails, Option R stays.
 
 **Missing or unruled evidence leaves the complete Option R set in force.**
@@ -187,17 +212,25 @@ whose operands are missing has failed; it hasn't passed.
 
 - **Applies to:** every file whose dump applies the scalar patch `MC_eavail − 0.00457 × MC_npip`. That covers binding
   1's inputs, binding 2's laterals, MP-1's loops, 5B's merges, RE-1's 3D/4D inputs and any add-in input.
-- **It must establish event identity with the joined CV population.** The 7-tuple (`MC`, `MC_pz`, `MC_eavail`,
-  `MC_q3`, `MC_W`, `MC_npip`, `w_truth`) of each truth tree, `mc_signal_reco` and `mc_truth_denom`:
-  - **The laterals:** each endpoint's multiset equals the CV omnifile's, NaN-aware.
+- **The one reference is the CV population MP-2 scanned:** the 32,849,103 MCgen rows of A1's pre-patch
+  `of_inputs_5d.npz` `07fccc1a…`, each joined to its MAT particle list (C1-C3). MP-2's count covers exactly those lists:
+  0 of 34,858,834 π± with stored E ≤ 139.57 MeV (#622 §7.5).
+- **The count transfers to a file only by containment in that population.** The test uses the 7-tuple (`MC`, `MC_pz`,
+  `MC_eavail`, `MC_q3`, `MC_W`, `MC_npip`, `w_truth`) of each truth tree, `mc_signal_reco` and `mc_truth_denom`,
+  NaN-aware:
+  - **Binding 1's A1** (`of_inputs_5d_v2.npz`): row-for-row the population itself, by MP-2's C1 re-run on its
+    untouched columns;
+  - **A2** (the bank's `cv.npz`) and **A3** (each of the 33 detector-bank files): each truth multiset equals the CV
+    omnifile's `mc_signal_reco` and `mc_truth_denom` multisets. Detector shifts act on reco quantities;
+  - **the laterals:** each endpoint's multiset equals the CV omnifile's;
   - **MP-1:** each of the 12 per-playlist loops equals the CV population's sub-multiset for that playlist, as
-    MP-2's per-playlist offsets define it (`s1_receipt.json` `playlists`). The 12 together equal the CV.
-  - **5B:** ALL equals the CV multiset, and the three period products PA, PB and PC partition it.
-  - **RE-1's 3D/4D inputs and the add-in inputs:** each is compared with the population its producer recorded, or
-    with the CV if none is recorded. An input with no stated population is a STOP.
-- **That carries MP-2's count to the file:** 0 of 34,858,834 π± with stored E ≤ 139.57 MeV (#622 §7.5). Tuple
-  identity establishes the same events, and so the same MAT particle lists, because MP-2's join matched every MCgen
-  row to its MAT record (C2, C3).
+    MP-2's per-playlist offsets define it (`s1_receipt.json` `playlists`). The 12 together equal the CV;
+  - **5B:** ALL equals the CV multiset, and the three period products PA, PB and PC partition it;
+  - **RE-1's 3D/4D inputs and the add-in inputs:** each multiset is a sub-multiset of the CV population. Where the
+    producer recorded its population, the file must also equal that record. That is an extra check, never a
+    substitute.
+- **There is one outcome.** A file that is not contained in the CV population is a STOP, whatever its producer
+  recorded. Matching another producer's population doesn't establish that MP-2 scanned its lists.
 - **Each of these is a STOP:**
   - a file whose identity fails;
   - a missing branch;
@@ -221,7 +254,8 @@ missing cell is a breach.
 
 **Prior level.** For each cell, r_c = (P139_c − P135_c)/P135_c, where P135_c > 0 is the 135 prior-level cell
 integral. The test is |r_c − r0_c| ≤ 1e-12, with r0_c from `step0.json`'s `truth_denom.cells_rel_change`. This is an absolute test on the relative
-shift, so the five cells with r0 = 0 are tested at zero, not skipped.
+shift. Five cells (R01, R05, R09, R13 and R14) store small non-zero residuals, |r0| from 1.7e-16 to 1.3e-15. They
+are tested against those stored values like every other cell, not skipped.
 
 **Unfolded.** The terms:
 - Δ_first,c is the signed first-order relative change, `step0b.json`'s `a_unfolded_cells_rel_change`, as a fraction.
@@ -265,7 +299,7 @@ Defined in §3.
 ### C-PUBLISH, which replaces r1's C-LINK
 
 - **The disposition manifest.** A committed manifest maps every pin key of `make_values_fived16.py` (both arms:
-  `READOUTS` at `:30-192` and `NOPL_READOUTS` at `:196`) and of `make_values_landed.py`, and every hand-typed truth-E_avail literal and caption in the note, to §5's disposition.
+  `READOUTS` at `:30-192` and `NOPL_READOUTS` at `:196`, keyed by (arm, key), since the two arms reuse key names) and of `make_values_landed.py`, and every hand-typed truth-E_avail literal and caption in the note, to §5's disposition.
 - **The rules for each disposition:**
   - **REBUILD:** the key points to a committed 139.57 receipt.
   - **LABEL-135:** the key keeps its 135 pin byte for byte. Changing it needs that add-in's GO.
@@ -275,11 +309,23 @@ Defined in §3.
 - **The generators' hard asserts encode historical outcomes:** the 19 % response increase (`:758`), the quadrant
   verdicts, the H2 stability range and cells (`:1028-1033`), and the φ triple (`:779`). A trip is a **claim review**:
   a STOP to the director, with the claim's text reviewed before any edit. Asserts are never edited to pass.
-- **Figures and released arrays:** every figure sidecar and released array (supplemental CSVs, the data product,
-  EVW5D) is checked for the committed H2 cell order and for covariance identity against the reported matrix's sha.
+- **Figures and released arrays:** each figure sidecar and released array is checked against **its own** binning and
+  operands, by its disposition:
+  - **Binning:** a product on the 16-cell H2 binning (the supplemental CSVs, the data product) is checked for the
+    committed H2 cell order. Any other product (EVW5D's unbinned events, 3D P3, 4D P4, the Ascencio super-cells) is
+    checked against the binning its own producer records.
+  - **Covariance**, only where the product carries one. For REBUILD, it is checked against the 139.57 reported
+    matrix's sha, or that product's own 139.57 covariance operand. For LABEL-135, it is checked against the pinned 135
+    matrix or operand sha it was made from.
+  - **A central-value-only product** (the 3D and 4D figures, `sec4_higherdim.tex:14`) has no covariance check. Its
+    central operand's sha is checked by its disposition.
+  - **A retained historical figure** (LABEL-135) keeps its bytes, checked by its sha.
 - **The WITHHOLD path in the generator:** the values generator reads `xk` and checks it against `cr`
   (`make_values_fived16.py:623,659,916`). Order 5 adds a reviewed WITHHOLD switch, with its sha sent to the director,
-  that skips `xk` and the verdict macros while add-in 4 is pending. The core build doesn't depend on X.
+  that skips `xk` and the verdict macros **whenever the manifest's disposition of X is WITHHOLD**.
+  - That holds whatever add-in 4's state is: pending, failed, declined, or finished after the freeze.
+  - The switch turns off only when the manifest records X as REBUILD, before the freeze instant.
+  - The core build doesn't depend on X.
 - **The hand-typed literals** are each re-derived from a named REBUILD receipt, and their check is added to
   `check_sec4_receipts.py`. They include the 3D spectrum numbers, the 0.141 % and 3.7 % anchors, the MEC gap and FSI
   numbers (`sec4_higherdim.tex:17-27`), and the Ascencio 9.2 % and 6.0 % (`:41`).
@@ -296,19 +342,20 @@ qualifier exception. Changing that needs an amendment of this declaration. An ex
 rebuilt difference and a 135 scan.
 
 **The clause rule.** A caption or sentence holding separable clauses takes each clause's own disposition, with the
-LABEL-135 qualifier placed in its clause. The headline caption `sec5_multidim.tex:16` is split this way:
-- its error-bar clause is REBUILD;
-- its undercoverage clause is LABEL-135, under the LL5D row.
+LABEL-135 qualifier placed in its clause. The paragraph `sec5_multidim.tex:9` and the headline caption `:16` are split this way:
+- the cell values and the caption's error-bar clause are REBUILD;
+- the "too small at both held-out tunes" sentence of `:9` and the caption's undercoverage clause are LABEL-135,
+  under the LL5D row.
 If the clauses can't be separated, the item is WITHHELD.
 
 | item | note sites | disposition |
 |---|---|---|
-| the 16-cell result f, the reported covariance and its blocks (C_e, V_F by §3, C_model, C_resp, C_PL,5D), per-cell σ, correlations, groups | `sec5_multidim.tex:9-51`; `appC_supplementary.tex:105-179` | REBUILD (2a-2h, 2k, 4) |
+| the 16-cell result f, the reported covariance and its blocks (C_e, V_F by §3, C_model, C_resp, C_PL,5D), per-cell σ, correlations, groups | `sec5_multidim.tex:9-51`, except two LL5D clauses: the sentence of `:9` "The reported uncertainties are too small for the deviations seen at both held-out tunes …", and the undercoverage clause of `:16`; `appC_supplementary.tex:105-179` | REBUILD (2a-2h, 2k, 4) |
 | **H2** support, merge and omitted-box counts, regions, purity and stability | `sec4_higherdim.tex:65-102`; `appA_methods.tex:189`; `make_values_fived16.py:997-1033` | REBUILD. **The 135 physical boxes and cell order are kept as bound.** Support, purity and stability are re-measured at 139.57 by the H2 readout (order 4: `s5p_stage1_inspect.py`, `h2_definition_describe.py`). O5 and C-SIZE use the same boxes. A change in the stability range is a C-PUBLISH claim review |
 | Stage G comparisons, G-DIAG and follow-ups, the flux bootstrap, generator residuals, quadrant **differences** | `sec5_multidim.tex:57-61,130-143`; `appC_supplementary.tex:183-218` | REBUILD (3, 4) |
 | the quadrant **verdict** sentence ("All four differences meet … and the scan over cross-covariances") | `sec5_multidim.tex:59`; `appA_methods.tex:320` | WITHHOLD until add-in 4 (GENCMP X) is rebuilt; then REBUILD |
 | 3D P3, 4D P4: the spectrum numbers, the 2D anchor (0.141 %, 3.7 %), the mode decomposition, MEC/FSI numbers and figures | `sec4_higherdim.tex:14-30`; `appC_supplementary.tex:82-101` | REBUILD (2i, 3, 5), with the literals under C-PUBLISH |
-| the 4D-vs-Ascencio central values (9.2 %, 6.0 %) | `sec4_higherdim.tex:41` | REBUILD from P4 at 139.57 with the historical super-cell recipe (`compare_ascencio_fullcov.py`'s central part), against Ascencio's published values on THEIR open-list definition. The sentence keeps its definitional disclosure (CLAIMS L7) until the Ascencio declaration's result replaces it |
+| the 4D-vs-Ascencio central values (9.2 %, 6.0 %) | `sec4_higherdim.tex:41` | REBUILD from P4 at 139.57 with the historical super-cell recipe (`compare_ascencio_fullcov.py`'s central part), against Ascencio's published values on THEIR open-list definition. The printed sentence has **no** definition qualifier today: the disclosure (CLAIMS row "L7 / Ascencio") is printed only in the records, `records_r04_higherdim.tex:356`. So the sentence **gains** one, in Joseph's wording through rewrite-helper, stating that the two analyses define true E_avail differently. It stays until the Ascencio declaration's result replaces it |
 | EVW5D unbinned release | `main_note.tex:64`; `appD_reproducibility.tex:25-28` | REBUILD (2j) |
 | `eav-cellmax` and the definition sentence | `sec2_method.tex:54-64` | REBUILD from O5 and C-SIZE; wording per §6 |
 | purity maps, the (E_avail, W) excess map and q3 projection; V_Z and its seed and projected-covariance companions | `sec4_higherdim.tex:32-38,43-63`; `appC_supplementary.tex:64-69`; `appA_methods.tex:193-203,319`; `values.tex:182-222` | LABEL-135 |
@@ -323,7 +370,7 @@ If the clauses can't be separated, the item is WITHHELD.
 | supplementary purity projections | `appC_supplementary.tex:255-260` | LABEL-135 |
 | the joint test, power, coarse and target/shift checks; F0/F0b grade (O1) | `sec5_multidim.tex:93,145-148`; `appA_methods.tex:205-259,309,321-323`; `values_inference.tex` | LABEL-135. The F0b qualifier names the covariance vintage that scored it |
 | F1 held-out bias grades (Poisson and noise-free) | `appA_methods.tex:135,159,309`; `values_fived16.tex` `f1-*` | LABEL-135 (F1 is rebuilt only for Option F) |
-| LL5D coverage counts, the headline "too small at both tunes", REGRADE and REGRADE-VF conclusions (the bias-versus-scatter split; the about-two-thirds and about-half reductions) | `sec5_multidim.tex:9-16,119-127`; `appA_methods.tex:159,316` | LABEL-135. The qualifier names **the 135 MeV draws and the covariance vintage that scored them**, so the matrix in those sentences can't be read as the 139.57 reported covariance |
+| LL5D coverage counts, the headline "too small at both tunes", REGRADE and REGRADE-VF conclusions (the bias-versus-scatter split; the about-two-thirds and about-half reductions) | `sec5_multidim.tex`: the "too small … at both held-out tunes" sentence of `:9`, the undercoverage clause of `:16`, and `:119-127`; `appA_methods.tex:159,316` | LABEL-135. The qualifier names **the 135 MeV draws and the covariance vintage that scored them**, so the matrix in those sentences can't be read as the 139.57 reported covariance |
 | 1B: the first entry-gate stop and the staged stop | `appA_methods.tex:315`; `make_values_fived16.py:73-75` | LABEL-135. O2 (1B stage 2 at 139.57) replaces the first only if it lands before the freeze instant |
 | **add-in 1:** CT-3b species and W2b closure scores | `appA_methods.tex:307` | LABEL-135, then REBUILD if it lands before the freeze |
 | **add-in 2:** REF-G1, five-iteration IBU vs OmniFold on data | `sec5_multidim.tex:72,107-108`; `appA_methods.tex:312` | LABEL-135, then REBUILD if it lands before the freeze |
@@ -365,8 +412,8 @@ this table. Anything it finds goes to the director under C-PUBLISH's fail-closed
 
 ## 7. Sequence and NERSC order (ruling 5)
 
-1. r2 goes to the director, then is committed by sha. Whether r2 gets a scoped verification read is the director's
-   call.
+1. r4 goes to the director, committed by sha. Then round 4, the LAST verification read (the director, 2026-12-02). A real
+   blocker left after round 4 goes to the director to rule. There is no round 5.
 2. Binding 1's submit, LAST in tonight's queue.
 3. Binding 2.
 4. The downstream binding (§2 order 2), bound after cov2d's fences. Its jobs run concurrently within the barriers in
