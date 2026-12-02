@@ -1,0 +1,1 @@
+{"config_sha256": "7687dfd2f607466aac6fc7c4d5f38ff412274cbcce8feab2809071fefdfd31e5", "protected_list_sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79", "steps": ["copy", "A1", "A2", "A3", "size", "check"]}
