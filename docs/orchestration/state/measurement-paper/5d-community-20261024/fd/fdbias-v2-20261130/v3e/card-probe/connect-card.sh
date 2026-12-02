@@ -9,7 +9,7 @@
 # The remote shell is `env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s`: no rc or BASH_ENV file of the inner bash runs, and
 # the harness-only test root cannot move the probe off its fenced paths.
 set -eu
-BOUND=eedd2b0beb6b8935574d507a2d7750569cf4ae20eefff7366d62ab91b8ca77c9
+BOUND=fb10395c26a9990f33c3b69892de3769aad88fb51ba9b9f58eb86bf2db6a4fea
 HERE=$(cd "$(dirname "$0")" && pwd)
 REMOTE="$HERE/card-remote.sh"
 

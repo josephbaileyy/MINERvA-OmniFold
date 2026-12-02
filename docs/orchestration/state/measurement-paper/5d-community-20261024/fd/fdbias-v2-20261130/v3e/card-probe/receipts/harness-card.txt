@@ -15,6 +15,8 @@
   ok   H1 sealed copy keeps the text sentinel
   ok   H1 sealed raw log holds both canary lines
   ok   H1 sealed SHA256SUMS lists the cards and verifies
+  ok   H1 no size reaches the session
+  ok   H1 sizes are in the sealed sizes.txt (3 cards, 2 spline files, each matching wc -c)
   ok   H1 spline not copied into the sealed dir
   ok   H1 writes only under the sealed path
   ok   H1: stderr empty
@@ -171,4 +173,4 @@
   ok   H10: stderr empty
   ok   H10: every session line is an allowed format
   ok   H10: no sentinel reached the session
-HARNESS cases 156 fails 0
+HARNESS cases 158 fails 0

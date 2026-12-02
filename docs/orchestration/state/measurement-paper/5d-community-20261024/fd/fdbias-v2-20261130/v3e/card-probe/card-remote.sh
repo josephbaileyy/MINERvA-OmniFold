@@ -3,9 +3,10 @@
 # It reads CONFIGURATION ONLY:
 #   - GENIE v3_00_04a's G18_02b tune cards (every XML file under config/G18_02b, which must contain G18_02b_00_000/),
 #     copied whole into the SEALED dir;
-#   - the names, sizes and sha256 of the published G1802b00000 spline files (hashed, never decoded or decompressed).
+#   - the names and sha256 of the published G1802b00000 spline files (hashed, never decoded or decompressed); their
+#     sizes go only to the sealed sizes.txt (the director, 2026-12-02).
 # G-V3E-2 (the seal): everything commands print goes to $OUT/raw.log, in the sealed path; a canary line proves it.
-# The session sees only lines written by say(): step pass/fail, counts, sizes, sha256, and names. Every name field
+# The session sees only lines written by say(): step pass/fail, counts, sha256, and names (no sizes). Every name field
 # passes sn() first: a name with any word token starting with a digit (0.99, 1e-38, x/1) is replaced by WITHHELD.
 # A class line is printed only if its value is a strict class token AND passes sn(); otherwise NON-CLASS-VALUE with
 # no value. No numeric parameter, spline value, cross section or rate is printed.
@@ -82,7 +83,7 @@ say "1 genie $REL linux prof flavours: $n"
 [ "$n" -ge 1 ] || stop "no Linux64bit+3.10-2.17 prof flavour"
 for f in $FLAVS; do say "1 flavour $f"; done
 
-# 2. the tune cards, per flavour: copied whole into the sealed dir; names, sizes, sha256 to the session
+# 2. the tune cards, per flavour: copied whole into the sealed dir; names and sha256 to the session, sizes to sizes.txt
 first=""; differ=0
 for f in $FLAVS; do
   C=$G/$f/GENIE-Generator/config
@@ -102,7 +103,8 @@ for f in $FLAVS; do
     [ "$s" = "$(hsh "$OUT/cards/$f/$x")" ] || stop "card copy differs from its source"
     z=$(wc -c < "$C/$TUNE/$x" | tr -d ' ')
     printf '%s  %s\n' "$s" "$x" >> "$OUT/sums.$f"
-    say "2 card $f $TUNE/$(sn "$x") size $z sha256 $s"
+    printf '%s  %s  card %s/%s\n' "$z" "$s" "$f" "$x" >> "$OUT/sizes.txt"
+    say "2 card $f $TUNE/$(sn "$x") sha256 $s"
   done < "$OUT/list.$f"
   if [ -z "$first" ]; then first=$f; elif ! cmp -s "$OUT/sums.$first" "$OUT/sums.$f"; then differ=1; say "2 CARD-DIFFER $f vs $first"; fi
 done
@@ -137,7 +139,7 @@ done < "$OUT/classes.txt"
 say "3 class parameters: $k"
 [ "$k" -ge 1 ] || stop "no class parameter found"
 
-# 4. the published splines: names, sizes and sha256 only (never decompressed or parsed)
+# 4. the published splines: names and sha256 to the session, sizes to sizes.txt (never decompressed or parsed)
 X=$L/genie_xsec/$REL/NULL/$XSEC
 [ -d "$X" ] || stop "no genie_xsec spline dir"
 ( cd "$X" && find . -type f | sort ) > "$OUT/xsec.list" || stop "cannot list the spline dir"
@@ -149,7 +151,8 @@ while read -r x; do
   s=$(hsh "$X/$x") || stop "spline sha256 failed"
   [ -n "$s" ] || stop "spline sha256 failed"
   z=$(wc -c < "$X/$x" | tr -d ' ')
-  say "4 xsec $XSEC/$(sn "$x") size $z sha256 $s"
+  printf '%s  %s  xsec %s\n' "$z" "$s" "$x" >> "$OUT/sizes.txt"
+  say "4 xsec $XSEC/$(sn "$x") sha256 $s"
 done < "$OUT/xsec.list"
 say "4 splines PASS"
 
