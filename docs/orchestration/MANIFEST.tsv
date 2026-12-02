@@ -25340,6 +25340,7 @@ docs/orchestration/state/v2-20261130/eavail139/receipts/code/mutation-3.json.txt
 docs/orchestration/state/v2-20261130/eavail139/receipts/code/tests.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/linux/guard-7c7eecb0b.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/linux/guard-8baec1b1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/linux/guard-a57f3262.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/linux/guard-ab08435c9.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/linux/guard-d80da04cf.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
