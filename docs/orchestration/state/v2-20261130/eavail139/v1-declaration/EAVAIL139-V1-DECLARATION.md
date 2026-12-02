@@ -5,6 +5,8 @@ binding, the director's GO and cov2d's ack.
 
 **r4 history.** r4 answers round 3 of the scoped verification of r3 (`591c14fb…`), both families.
 `reads-r3/DISPOSITIONS.txt` maps each item. Every DISPOSITIONS path here is in the committed tree, beside this file.
+**Round 4, the last read** (both families, on 55dac041), is answered here too. `reads-r4/DISPOSITIONS.txt` maps every
+item and lists what is left open for the director's ruling. There is no round 5.
 
 **r3 history.** r3 answers the round-2 scoped verification of r2 (`256a9e26…`): Grok, 0 OPEN, 4 PARTLY, 1 new MAJOR;
 codex-school2, 0 OPEN, 14 PARTLY, 7 new MAJOR. `reads-r2/DISPOSITIONS.txt` maps each item to its section here.
@@ -160,10 +162,13 @@ matched nominal grid: A9's GENIE v3 conversion at 139.57.
     <!-- absence-ok: UNRESOLVED and UNMEASURED name b5d_build.py's band states (:209-219), not a missing study -->
     3. **The candidate B5D build.** The stock `b5d_build.py` refuses the candidate's inputs: it checks its
        `COMMITTED` pin table (`:43-53`: the 135 `fd_data_product_cpl_C_e.csv`, the S1 assembly record, the HPSS
-       toy list and the November null receipts), runs `check_ll5d_pins` (`:258`, called at `:360`), and reads the pinned
+       toy list and the November null receipts, plus the B5D declaration and its amendments A1 and A2), runs
+       `check_ll5d_pins` (`:258`, called at `:360`), pins the 1,654 toy products through `manifest_pins`, which reads the
+       HPSS toy list (`:245-251`), compares each null receipt's `products_sha256` (`:369-371`), and reads the pinned
        135 C_e (`:447`).
        - So F-a uses a reviewed variant whose diff from `b5d_build.py` at its pinned sha changes **only** those pin
-         values and input paths: to the 139.57 `C_e`, F's null receipts and F's toy manifest.
+         values and input paths, at exactly these sites (`:43-53`, `:245-251`, `:369-371`, `:447`): to the 139.57 `C_e`,
+         F's null receipts and F's toy manifest.
        - Every check stays.
        - Its sha goes to the director before it runs, and a committed diff check confirms the diff's scope.
     4. **The B5D build passes C-PSD and C-FIN, and returns a usable block:**
@@ -217,11 +222,35 @@ whose operands are missing has failed; it hasn't passed.
   0 of 34,858,834 π± with stored E ≤ 139.57 MeV (#622 §7.5).
 - **The count transfers to a file only by containment in that population.** The test uses the 7-tuple (`MC`, `MC_pz`,
   `MC_eavail`, `MC_q3`, `MC_W`, `MC_npip`, `w_truth`) of each truth tree, `mc_signal_reco` and `mc_truth_denom`,
-  NaN-aware:
-  - **Binding 1's A1** (`of_inputs_5d_v2.npz`): row-for-row the population itself, by MP-2's C1 re-run on its
-    untouched columns;
-  - **A2** (the bank's `cv.npz`) and **A3** (each of the 33 detector-bank files): each truth multiset equals the CV
-    omnifile's `mc_signal_reco` and `mc_truth_denom` multisets. Detector shifts act on reco quantities;
+  NaN-aware.
+  - **The event key:** where a tree carries (`mc_run`, `mc_subrun`, `mc_nthEvtInFile`), MP-2's join key
+    (`eid.pack_identity`, `mp2_s1_dump.py:261`) is added to the tuple, per playlist, and matched against S1's
+    stored keys. A tree without those branches is matched on the 7-tuple alone, and its receipt says "tuple
+    identity". Which branches each tree carries is fixed in the binding, before any run.
+  - **Binding 1's A1** (`of_inputs_5d_v2.npz`). Its pre-patch file `07fccc1a…` is the population itself, row for row
+    (MP-2's C1, `s1_receipt.json` `controls.C1_admission`). C1 is **not** replayed on the patched file, because its
+    E_avail column has changed. The patched file is tied to the pre-patch one row by row instead:
+    - every array other than the truth E_avail column, and MCgen's other four columns, equals pre-patch A1's byte for
+      byte;
+    - **the pion count of each row** is recovered from the file pair: n̂(i) = round((E_pre(i) − E_post(i)) / 0.00457).
+      Then `shifted32(E_pre, n̂)` (`eavail139_patch.py:790`) must equal E_post bitwise. And the sha256 of n̂ as
+      little-endian int64 must equal the receipt's `npip_as_read.signal` sha (`npip_record`, `:778-781`): the MC_npip
+      column the patch tool read from the source omnifile, row-aligned by its own C-NULL (`:8-10`).
+  - **A2** (the bank's `cv.npz`, which carries no pion count, #622 §7.7):
+    - its MCgen is tied to A1's row for row: through MP-2's `cast`, it equals A1's MCgen bitwise on all 32,849,103
+      rows, sentinel rows included, with MCreco, pass_reco, pass_truth and measured equal
+      (`s5p_universe.check_alignment`'s fields, `:64-80`). This runs on the pre-patch pair and on the patched pair;
+    - its MCgen E_avail column and `td_ea` take the same n̂ test against their pre-patch values, each recomputed with
+      the patch tool's own shift for that array's dtype (`shifted32`, or `eavail_pion_mass.shift_eavail_gev`). The n̂ shas must equal
+      the receipt's `npip_as_read` signal and truth_denom shas;
+    - the `td_*` rows are the source omnifile's `mc_truth_denom` rows, reproduced bitwise at 135 by the patch tool's
+      C-NULL. That tree's 7-tuple multiset equals `mc_signal_reco`'s (#622 §7.5, `step0b.json`), so MP-2's count
+      covers them.
+  - **A3** (the 33 detector-bank files). The weight files are copied unchanged and checked by sha. Each
+    `{tag}_denom_nd` is a histogram, so it is tested at histogram level, not per row. Its identity is the patch tool's C-NULL, which
+    reproduced every stored 135 histogram bitwise from the source tree, plus one more check: A3's receipt
+    `npip_as_read.truth_denom` sha and count must equal A2's. That is labelled a histogram-level identity.
+  - **A missing receipt field is a STOP.**
   - **the laterals:** each endpoint's multiset equals the CV omnifile's;
   - **MP-1:** each of the 12 per-playlist loops equals the CV population's sub-multiset for that playlist, as
     MP-2's per-playlist offsets define it (`s1_receipt.json` `playlists`). The 12 together equal the CV;
@@ -312,16 +341,21 @@ Defined in §3.
 - **Figures and released arrays:** each figure sidecar and released array is checked against **its own** binning and
   operands, by its disposition:
   - **Binning:** a product on the 16-cell H2 binning (the supplemental CSVs, the data product) is checked for the
-    committed H2 cell order. Any other product (EVW5D's unbinned events, 3D P3, 4D P4, the Ascencio super-cells) is
-    checked against the binning its own producer records.
-  - **Covariance**, only where the product carries one. For REBUILD, it is checked against the 139.57 reported
+    committed H2 cell order. 3D P3, 4D P4 and the Ascencio super-cells are checked against the binning their own producers
+    record. **EVW5D's release is unbinned,** so it has no binning check. Its event arrays are checked by sha against
+    EVW5D's 139.57 receipt (2j).
+  - **Error bars:** a product carries a covariance when it prints or plots **any** uncertainty. Its σ (sidecar or
+    array) must equal √diag of the matrix its caption or text attributes them to, to |Δσ| ≤ 1e-12·σ. For example, the
+    headline figure's bars (`sec5_multidim.tex:16`, "the reported covariance") must equal the 139.57 reported matrix,
+    by its sha. A product's "own operand" is admissible only where its caption names that operand.
+  - **Covariance**, by disposition. For REBUILD, it is checked against the 139.57 reported
     matrix's sha, or that product's own 139.57 covariance operand. For LABEL-135, it is checked against the pinned 135
     matrix or operand sha it was made from.
   - **A central-value-only product** (the 3D and 4D figures, `sec4_higherdim.tex:14`) has no covariance check. Its
     central operand's sha is checked by its disposition.
   - **A retained historical figure** (LABEL-135) keeps its bytes, checked by its sha.
 - **The WITHHOLD path in the generator:** the values generator reads `xk` and checks it against `cr`
-  (`make_values_fived16.py:623,659,916`). Order 5 adds a reviewed WITHHOLD switch, with its sha sent to the director,
+  (`make_values_fived16.py:626,660,916`). Order 5 adds a reviewed WITHHOLD switch, with its sha sent to the director,
   that skips `xk` and the verdict macros **whenever the manifest's disposition of X is WITHHOLD**.
   - That holds whatever add-in 4's state is: pending, failed, declined, or finished after the freeze.
   - The switch turns off only when the manifest records X as REBUILD, before the freeze instant.
@@ -355,7 +389,7 @@ If the clauses can't be separated, the item is WITHHELD.
 | Stage G comparisons, G-DIAG and follow-ups, the flux bootstrap, generator residuals, quadrant **differences** | `sec5_multidim.tex:57-61,130-143`; `appC_supplementary.tex:183-218` | REBUILD (3, 4) |
 | the quadrant **verdict** sentence ("All four differences meet … and the scan over cross-covariances") | `sec5_multidim.tex:59`; `appA_methods.tex:320` | WITHHOLD until add-in 4 (GENCMP X) is rebuilt; then REBUILD |
 | 3D P3, 4D P4: the spectrum numbers, the 2D anchor (0.141 %, 3.7 %), the mode decomposition, MEC/FSI numbers and figures | `sec4_higherdim.tex:14-30`; `appC_supplementary.tex:82-101` | REBUILD (2i, 3, 5), with the literals under C-PUBLISH |
-| the 4D-vs-Ascencio central values (9.2 %, 6.0 %) | `sec4_higherdim.tex:41` | REBUILD from P4 at 139.57 with the historical super-cell recipe (`compare_ascencio_fullcov.py`'s central part), against Ascencio's published values on THEIR open-list definition. The printed sentence has **no** definition qualifier today: the disclosure (CLAIMS row "L7 / Ascencio") is printed only in the records, `records_r04_higherdim.tex:356`. So the sentence **gains** one, in Joseph's wording through rewrite-helper, stating that the two analyses define true E_avail differently. Rewrite-helper's relay of that wording counts as Joseph's approval (the director, 2026-12-02), and the disposition names the relay message with its UTC time. It stays until the Ascencio declaration's result replaces it |
+| the 4D-vs-Ascencio central values (9.2 %, 6.0 %) | `sec4_higherdim.tex:41` | REBUILD from P4 at 139.57 with the historical super-cell recipe (`compare_ascencio_fullcov.py`'s central part), against Ascencio's published values on THEIR open-list definition. The printed sentence has **no** definition qualifier today: the disclosure (CLAIMS row "L7 / Ascencio") is printed only in the records, `records_r04_higherdim.tex:356`. So the sentence **gains** one, in Joseph's wording through rewrite-helper, stating that the two analyses define true E_avail differently. Rewrite-helper's relay of that wording counts as Joseph's approval (the director, 2026-12-02), and the disposition names the relay message with its UTC time when it arrives. Until a relay is recorded, the sentence is WITHHELD; if none exists by the freeze instant, it stays WITHHELD. It stays until the Ascencio declaration's result replaces it |
 | EVW5D unbinned release | `main_note.tex:64`; `appD_reproducibility.tex:25-28` | REBUILD (2j) |
 | `eav-cellmax` and the definition sentence | `sec2_method.tex:54-64` | REBUILD from O5 and C-SIZE; wording per §6 |
 | purity maps, the (E_avail, W) excess map and q3 projection; V_Z and its seed and projected-covariance companions | `sec4_higherdim.tex:32-38,43-63`; `appC_supplementary.tex:64-69`; `appA_methods.tex:193-203,319`; `values.tex:182-222` | LABEL-135 |

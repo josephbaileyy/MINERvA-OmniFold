@@ -6,6 +6,8 @@ and cov2d's ack.
 
 **r4 history.** r4 answers round 3 of the scoped verification of r3 (`a2995dae…`), both families.
 `reads-r3/DISPOSITIONS.txt` maps each item. Every DISPOSITIONS path here is in the committed tree, beside this file.
+**Round 4, the last read** (both families, on 55dac041), is answered here too. `reads-r4/DISPOSITIONS.txt` maps every
+item and lists what is left open for the director's ruling. There is no round 5.
 
 **r3 history.** r3 answers the round-2 scoped verification of r2 (`f63b4f80…`): Grok, 0 OPEN, 8 PARTLY, 5 new MAJOR;
 codex-school2, 0 OPEN, 21 PARTLY, 10 new MAJOR. `reads-r2/DISPOSITIONS.txt` maps each item.
@@ -19,8 +21,8 @@ Every finding is accommodated, and `reads-r1b/DISPOSITIONS.txt` (beside this fil
 - Ascencio et al., arXiv:2110.13372 (PRD 106, 032001). The e-print was fetched on 2026-12-02. tier3-design records
   its tarball sha as `7b5d4638…` and Analysis.tex as `3d6696bb…`.
 - Its supplemental file is byte-identical to ours, `3d-unfolding/genie/ascencio_2110.13372_supplemental.txt`:
-  - the 44 cells are Table II, at `:134-184`;
-  - the total 44 × 44 covariance is Table III, with its matrix rows from `:187`.
+  - the 44 cells are Table II: its header at `:134`, the 44 entries at `:138-181`;
+  - the total 44 × 44 covariance is Table III, from `:184`, with its matrix rows at `:187-230`.
 - tier3-design's numerical checks are in PR #1631 (`scoping-20261202/receipts/tier3-design-cond/`):
   - `asc_cov_cond.py` `f3366469…`, with output `7ef382f6…`;
   - `asc_flux_k.py` `0ea0b46e…`, with output `769a353b…`.
@@ -75,7 +77,9 @@ Line 313 calls available energy "the energy that would be visible in the detecto
 **The director's rule (2026-12-02):** where the paper doesn't say, the primary takes the paper's literal wording, and
 the interpretive choice is a reported variant.
 
-**An unknown-code pre-check runs first, on every entry, before any row.** A code absent from the PDG Monte Carlo
+**An unknown-code pre-check runs first, on every entry, before any row.** (Binding 3 names the table's Review of
+Particle Physics edition, its committed path and its sha256, and the pre-pass refuses a table at any other sha.) A
+code absent from the PDG Monte Carlo
 numbering-scheme table, committed with binding 3's code by sha, is a STOP (C-FRAG), whatever row it would match. That
 fixes the STOP set before the pre-pass runs. The pdg histogram (below) is a report. It is not the check.
 
@@ -84,7 +88,7 @@ PDG code in MP-2's S1 `fs_pdg`, and E is its `fs_E` in MeV.
 
 | # | entries | primary contribution | basis |
 |---|---|---|---|
-| 1 | **the primary CC muon:** exactly one entry per row with pdg = 13 whose four-vector (fs_E, fs_px, fs_py, fs_pz) equals `mc_primFSLepton`'s (E, px, py, pz), bit for bit, in the list's detector frame, before the beam rotation (`mp2_s1_dump.py:317-329`) | 0 | **I (interpreted, basis :379)**, confirmed by the director (2026-12-02). Zero or more than one match in any row is a STOP (C-MU) |
+| 1 | **the primary CC muon:** exactly one entry per row with pdg = 13 whose four-vector (fs_E, fs_px, fs_py, fs_pz) equals `mc_primFSLepton`'s (E, px, py, pz), bit for bit, in the list's detector frame, before the beam rotation (that frame: `mp2_s1_dump.py:317-322`, where S1 rotates `mc_primFSLepton` only for its C2 comparison; the four-vector test is new, C-MU) | 0 | **I (interpreted, basis :379)**, confirmed by the director (2026-12-02). Zero or more than one match in any row is a STOP (C-MU) |
 | 2 | p (2212) | E − 938.27 | **Q** "proton kinetic energy". The mass is **I** (the paper states none; ours is `CVUniverse.h:365,371`) |
 | 3 | π± (±211) | E − 139.57 | **Q** "charged pion kinetic energy". The mass is **I** (the PDG charged-pion mass; the paper states none) |
 | 4 | n (2112) | 0 | **Q** "except neutrons"; "does not account for neutron kinetic energy" |
@@ -93,7 +97,7 @@ PDG code in MP-2's S1 `fs_pdg`, and E is its `fs_E` in MeV.
 | 7 | n̄ (−2112) | E (total) | **O**: an antineutron isn't a "neutron" literally. Variant (v5) gives 0 |
 | 8 | nuclear fragments, remnants and generator pseudo-particles: \|pdg\| ≥ 10⁹ (PDG nuclear codes and GENIE's 2000000xxx) | E (total) | **O** for fragments. The predicate is **I**. A non-zero count is a STOP (C-FRAG) |
 | 9 | neutrinos (±12, ±14, ±16) | E (total) | **O**. A non-zero count is a STOP (C-NU) |
-| 10 | residual: every other entry, including γ, π0, e±, μ± other than row 1, K±, K0, K0_L, K0_S, η and p̄ | E (total) | **O**. p̄ is treated as an "other" particle. Variant (v1) puts p̄ at E + m_p, as `kEAvail` does (`docs/EAVAIL_DEFINITION.md:64`; not in the paper) |
+| 10 | residual: every other entry, including γ, π0, e±, μ± other than row 1, K±, K0, K0_L, K0_S, η and p̄ | E (total) | **O**. p̄ is treated as an "other" particle. Variant (v1) puts p̄ at E + m_p, as `kEAvail` does (`docs/EAVAIL_DEFINITION.md:65`; not in the paper) |
 
 **Why the primary muon is excluded.** This is the director's ruling of 2026-12-02, an exception to the literal-primary
 rule. `Analysis.tex:379` describes E_avail as a hadronic quantity: "The reconstructed quantity input for E_avail comes only
@@ -168,6 +172,13 @@ shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.06
     - the attached payload (the primary and every variant) at row i equals the pre-pass vector's row i, bit for bit.
     - The S1 → A1 row identity itself is C1's (the anchor above). The consumer check adds only that no row moved after
       it.
+  - **The S1 → A2 row link** is checked directly, not through A2's own bytes:
+    - pre-patch `cv.npz` `072643e1…`'s MCgen, through MP-2's `cast` (non-finite → −9999.0, then float32), equals
+      pre-patch A1's MCgen bitwise on **all** 32,849,103 rows, the 2,801 sentinel rows included;
+    - its MCreco, pass_reco, pass_truth and measured equal A1's, the fields of `s5p_universe.check_alignment`
+      (`:64-80`). That function alone allows truth-coordinate differences on the sentinel rows, so it isn't
+      enough by itself;
+    - so A2 row i is A1 row i, which C1 makes S1 row i. Any miss is a STOP.
   - Denominator-ordered arrays are checked the same way through C-PERM's π.
 - **C-REPRO,** whether the lists are the ones MAT summed:
   - **At 135:** the closed list is summed sequentially in list order, in float64 MeV, as `CVUniverse.h:361-374` does.
@@ -212,7 +223,8 @@ shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.06
   - At each consumer, the signal rows' payload equals the mapped source, bit for bit.
   - The endpoint's denominator is stored as a histogram (`denom_nd`, `s5p_input_dumps.py:170`). Its rebuilt Ascencio-grid
     histogram must equal an independent re-histogram of the mapped denominator rows with the same weights, to
-    floating-point summation order (≤ 1e-12 relative per bin).
+    floating-point summation order: |a − b| ≤ 1e-12·max(|a|, |b|) per bin, where two exact zeros pass and a one-sided
+    zero fails.
 - **The carrier** is binding 3, an amendment to the `eavail139_patch.py` family, with its own review, mutant and
   Linux-guard cycle. It adds the column to A1's npz, A2's `cv.npz`, A3's denominators and A4's laterals. Binding 1's
   bytes don't change.
@@ -227,8 +239,12 @@ shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.06
   - **Each super-cell is a width-weighted merge of Table II cells.** It is S = Σ_{c ∈ S} x_c ΔE_c Δq3_c / (ΔE_S Δq3_S),
     taken over the Table II cells whose E_avail upper edge is ≤ 0.4 GeV in the q3 columns that tile [0.4, 0.6) and
     [0.6, 1.2).
-  - With A the 2 × 44 matrix of these weights, the same A is applied to both central values, to every covariance block
-    and to K (A x, A C Aᵀ, A K Aᵀ).
+  - With A the 2 × 44 matrix of these weights, a super-cell is formed only if all its constituents are in H (§6.1).
+    - A_H is A's rows for the formed super-cells, with its columns restricted to H. It is applied as A_H x_H,
+      A_H C_H A_Hᵀ and A_H K A_Hᵀ, since K exists only on H.
+    - Because every constituent is in H, those rows of A are zero outside H, so A_H x_H equals the same rows of
+      A x on all 44 cells exactly.
+    - A super-cell with a constituent outside H has no row.
   - This replaces the historical T and O operators of `compare_ascencio_fullcov.py:153-174`. Those were needed only
     while our E_avail axis wasn't bin-identical to theirs.
   - **They are reported, but no reading is made on them.** The historical 1.68/2 used another definition, gate and
@@ -249,7 +265,7 @@ shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.06
     - pT above our top edge at p_μ < 20.
   - **The missing support.** The CV omnifile's `mc_truth_denom` is the in-box sample: 32,849,103 rows, the same
     multiset as MCgen (#622 §7.5). So off-box events come from the **G2 FPS per-playlist signal trees**,
-    `nd-unfolding/g2_fullevent/final/runEventLoopOmniFold_G2_FPS_<pl>.root`, pinned by the shas in `s1_receipt.json`.
+    `nd-unfolding/g2_fullevent/final/runEventLoopOmniFold_G2_FPS_<pl>.root`, tree `mc_signal_reco` (`mp2_s1_dump.py:89`), pinned by the shas in `s1_receipt.json`.
     - These hold the signal entries beyond our kinematic box: per playlist, `g2_signal_entries` exceeds
       `g2_in_kinematic_ps`.
     - **cov2d's fence check is CLEAR** (2026-12-02): the 12 files and `final/` are neither protected nor atime-listed.
@@ -267,6 +283,9 @@ shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.06
     - f_c is labelled "proxy assignment". It is used only to set H, and corrects no value.
     - A counts-only check first establishes that the G2 trees hold off-box entries in Ascencio's gate. If they hold
       none, f_c = 0 for every cell, which is a measured zero, and is stated.
+    - **A cell with W_off(c) + W_in(c) = 0** has an undefined f_c, whatever its support on the other binnings. It is
+      **excluded from H** and listed as "overlap unmeasured in this cell". This is decided with the rest of H, before
+      any unfold output.
     - The coordinates are float64, and the comparisons are exactly as written.
   - **The rules:**
     - **The headline cell set H** = the supported cells with f_c ≤ 1 % that pass C-BUMP's MC mask in both binnings
@@ -278,6 +297,8 @@ shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.06
 - **Support:**
   - A cell with zero truth-denominator weight, or no estimator support (no training events in the cell), is
     excluded and listed. ndf is reduced by one per excluded cell.
+  - **A zero q3 column:** a column whose gated CV signal-MC truth weight Σ w_truth over our E_avail is 0 has all its
+    cells unsupported. This is a pre-unfold MC operand. C-JAC (§5.3) never changes H.
   - This is decided from counts alone, **before** any cross-section value is read.
 - **The normalization:**
   - per nucleon, with both fiducial nucleon counts and both fiducial-volume definitions stated;
@@ -328,15 +349,18 @@ Every component is computed directly on the §4 grid's cell vector:
 - **The truth denominator in a C_S replica stays at CV.**
   - `bootstrap_replica` copies the experiment dict (`s5n_pseudo.py:213`, `rep = dict(exp)`) and then replaces only
     `obs_counts`, `w_truth`, `w_reco` and `tmpl_w` (`:214-218`).
-  - `denom_nd` is a pre-binned CV histogram, not a per-event array, so it carries no multiplicity. Every replica divides
-    by the same CV denominator (`s5c_unfold.py:140-143`; the same in `s5n_pseudo.py:180-183`).
+  - `denom_nd` is a pre-binned CV histogram, not a per-event array, so it carries no multiplicity. The replica path
+    passes it into the unfold unchanged (`s5n_pseudo.py:324-325`, then `:330` calls `s5c_unfold.unfold`). There every
+    replica divides by the same CV denominator (`s5c_unfold.py:140-143`) before the cross-section normalization
+    (`:144-145`). The pseudo-truth reference uses the same fixed denominator (`s5n_pseudo.py:180-183`).
   - The adopted 4D bootstrap does the same: its multiplicity scales `w_truth`/`w_reco` (`bootstrap_nd.py:51-52`) and
     `denom_nd` stays fixed (`:59`).
 - **This declaration does the same for the 44-cell truth denominator (§4):** it is built once from the CV weights, and
   every C_S replica uses it unchanged. No denominator event inherits a multiplicity.
 - **Consequence (labelled):**
-  - Per cell, the replica's completeness numerator and its unfolded count carry the same multiplicity m, so the cross
-    section is (Σ m·ν·w)/(Σ m·w) × the CV denominator, where ν is the unfolded per-event weight.
+  - Per cell, the replica's completeness numerator and its unfolded count carry the same multiplicity m. So the
+    completeness-corrected yield is (Σ m·ν·w)/(Σ m·w) × the CV denominator, which is then normalized (bin width, flux,
+    nucleons, POT) exactly as the CV is. Here ν is the unfolded per-event weight and w the CV w_truth.
   - C_S's MC term therefore measures the response's finite-MC statistics through the unfold and the refinement. The
     truth denominator's finite-MC statistics are **not** in C_S.
   - This is the adopted bootstrap's convention, labelled as a known omission. It is not corrected here.
@@ -406,8 +430,11 @@ on this product directly, and the controls below are exact.
       lies outside the column's cells, §4);
     - the same column summed over our E_avail on the same q3 edges, including underflow and overflow.
     - Both are the column's total weight from the same events, so (a) tests conservation, not physics.
-    - Every column is tested, a zero-total one included (two exact zeros pass). A column whose total over our
-      E_avail is 0 has its cells unsupported (excluded from H).
+    - Every column is tested, a zero-total one included (two exact zeros pass). A one-sided zero is a C-JAC failure
+      (§5.4). C-JAC never changes H: a zero column's support is set before the unfold, from Σ w_truth (§4).
+      OmniFold's ν is a positive reweighting factor, so ν·w_truth sums to zero in a column exactly when Σ w_truth
+      does, barring signed weights that cancel. So the two agree in normal running, and a one-sided zero signals a
+      binning or code fault.
   - **(b) Independent re-histogram:**
     - Separate code bins the same per-event weights on Table II's (E_avail, q3) edges, using the E_avail^Asc column.
     - Its result must equal the driver's 44-cell vector entry by entry.
@@ -479,7 +506,7 @@ on this product directly, and the controls below are exact.
 - **Slicing:** every vector and matrix is built on all 44 cells and then restricted to H by principal submatrices. x_H,
   C_ours,H, C_A,H, and so on, and d_H = x_ours,H − x_Asc,H. ndf = |H| unless §6.4 drops modes.
 - **Super-cells:** a 2-super-cell continuity value is reported only if every constituent of that super-cell is in H.
-  It stays descriptive.
+  It uses §4's A_H: A_H x_H, A_H C_H A_Hᵀ, and A_H K A_Hᵀ for the cross term. It stays descriptive.
 - **The all-supported-cell statistic** is computed only when the supported set differs from H.
   - It uses S0 only: V = C_ours + C_A, principal submatrices on the supported set.
   - §6.4's rules apply (diagonal, standardize, indefinite, floor, ndf).
@@ -638,8 +665,8 @@ For S1 and every S2 point, the full 2|H|×2|H| joint covariance [[C_ours,H, K], 
   It is printed only if the director rules it in, labelled "not a covariance of the refined product".
 - **The covariance cost after r2** drops family B: ≈ 14-41 CPU node-h, cap 60.
   - That is 298 unfolds (294 component + 4 control; §5.1) at 0.042-0.13 node-h each, plus about 1-2 node-h for the dumps.
-  - The CV leg also writes its per-event ν·w_truth and the E_avail^Asc column, for C-JAC (b). That is one array per
-    leg in the CV unfold's own job, inside the cap.
+  - The CV leg also writes its per-event ν·w_truth and the E_avail^Asc column, for C-JAC (b): the CV event payload
+    only, in the CV unfold's own job, inside the cap. No other leg writes one.
   - A bank re-dump, if the June/July banks were purged, adds 2-5 within the cap.
 - **A dependency:** C-CV needs EAVAIL139-V1's row 2i (RE-1 P4 at 139.57) to exist before the covariance pilot.
 
