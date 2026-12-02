@@ -191,6 +191,45 @@ class LogPdfTraceTests(unittest.TestCase):
                          '1 openat(AT_FDCWD, "/stage/x", O_RDONLY) = 3\n')
             self.assertEqual(quiet(R.cmd_scan_trace, t, "/stage"), 0)  # a sibling prefix is not the recorded root
 
+    def test_scan_trace_fires_on_an_original_route_outside_the_recorded_roots(self):
+        """Negative control for the reloc-3a80aa74 gap: a relocated run that reads joint.independent_compare at its
+        original route (outside every recorded root) must exit 1, even with no recorded-root access."""
+        route = S.ORIGINAL_ROUTES["joint.independent_compare"]
+        self.assertFalse(any(R.under(route + "/x", r) for r in S.RECORDED_ROOTS.values()))
+        with tempfile.TemporaryDirectory() as d:
+            t = Path(d, "t.txt")
+            t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = 3\n'
+                         f'1 openat(AT_FDCWD, "{route}/final-ext/compare.json", O_RDONLY) = 4\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = R.cmd_scan_trace(t, "/stage")
+            self.assertEqual(code, 1)
+            rep = json.loads(out.getvalue())
+            self.assertEqual((rep["recorded_root_paths_touched"], rep["original_route_paths_touched"]), (0, 1))
+            t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = 3\n'
+                         f'1 openat(AT_FDCWD, "{route}-other/compare.json", O_RDONLY) = 4\n')
+            self.assertEqual(quiet(R.cmd_scan_trace, t, "/stage"), 0)  # a sibling prefix is not the route
+
+    def test_every_absolute_input_route_in_the_example_config_is_scanned(self):
+        """Every absolute input path the example config names (not out_dir) lies under a recorded root or an original
+        route, so scan-trace can see a relocated run reading it. A new explicit input route fails here until it is
+        added to scope.ORIGINAL_ROUTES."""
+        cfg = json.loads((HERE / "config.example.json").read_text())
+        def walk(o, key=""):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    yield from walk(v, f"{key}.{k}" if key else k)
+            elif isinstance(o, list):
+                for i, v in enumerate(o):
+                    yield from walk(v, f"{key}[{i}]")
+            elif isinstance(o, str) and o.startswith("/"):
+                yield key, o
+        prefixes = list(S.RECORDED_ROOTS.values()) + list(S.ORIGINAL_ROUTES.values())
+        routes = [(k, v) for k, v in walk(cfg) if k != "out_dir" and not k.startswith("roots.")]
+        self.assertTrue(routes)
+        for k, v in routes:
+            self.assertTrue(any(R.under(v, p) for p in prefixes), (k, v))
+
 
 class HarnessTests(unittest.TestCase):
     def setUp(self):
@@ -445,9 +484,33 @@ class HarnessTests(unittest.TestCase):
 
 class ScopeTests(unittest.TestCase):
     def test_the_checkout_carries_the_pinned_receipts(self):
-        """Fires when a committed receipt changes under the harness (then scope.py must be re-pinned by review)."""
+        """Fires when a committed receipt changes under the harness (then scope.py must be re-pinned by review). A
+        receipt whose checkout copy a later record superseded (scope.SUPERSEDED_IN_CHECKOUT) is checked at its recorded
+        git blob instead."""
         for rel, want in S.RECEIPTS.items():
-            self.assertEqual(R.sha256(R.REPO / rel), want, rel)
+            if rel in S.SUPERSEDED_IN_CHECKOUT:
+                self.assertEqual(R.git_blob_sha256(S.SUPERSEDED_IN_CHECKOUT[rel][0], rel), want, rel)
+            else:
+                self.assertEqual(R.sha256(R.REPO / rel), want, rel)
+
+    def test_superseded_receipts_are_pinned_receipts_read_from_history(self):
+        for rel, (commit, why) in S.SUPERSEDED_IN_CHECKOUT.items():
+            self.assertIn(rel, S.RECEIPTS)
+            self.assertTrue(why)
+            v = R.receipt_pin_status(rel, S.RECEIPTS[rel])
+            self.assertEqual((v["status"], v["basis"]), (R.REPRODUCED, R.BASIS_RECORDED_GIT), v)
+            self.assertEqual(hashlib.sha256(R.committed_receipt_bytes(rel)).hexdigest(), S.RECEIPTS[rel])
+
+    def test_negative_control_a_wrong_history_blob_is_a_mismatch(self):
+        """The superseded figure read at a commit that holds a DIFFERENT blob (the note's later redraw) must MISMATCH."""
+        rel = "docs/analysis-note/figures/eavailW_band.pdf"
+        later = R.git("log", "--format=%H", "-1", "--", rel).stdout.strip()   # the newest commit touching it
+        self.assertNotEqual(R.git_blob_sha256(later, rel), S.RECEIPTS[rel])
+        with mock.patch.dict(S.SUPERSEDED_IN_CHECKOUT, {rel: (later, "negative control")}):
+            v = R.receipt_pin_status(rel, S.RECEIPTS[rel])
+        self.assertEqual(v["status"], R.MISMATCH, v)
+        with mock.patch.dict(S.SUPERSEDED_IN_CHECKOUT, {rel: ("0" * 40, "negative control")}):
+            self.assertEqual(R.receipt_pin_status(rel, S.RECEIPTS[rel])["status"], R.INPUT_MISSING)
 
     def test_the_joint_pin_groups_are_the_frozen_designs_inputs_and_exclude_the_recovery(self):
         design = json.loads((R.REPO / S.JOINT["design"]).read_text())

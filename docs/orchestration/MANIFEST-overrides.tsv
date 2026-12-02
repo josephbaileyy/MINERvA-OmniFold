@@ -1785,6 +1785,7 @@ docs/orchestration/state/oi74-canonical-ff-20261030/REPORT.md	ARCHIVAL	terminal	
 docs/orchestration/state/probe-z-consumer-inversion-20260910.py	MACHINE	open	
 docs/orchestration/state/probe-z-criteria-acceptance-mathematics-20260910.py	MACHINE	open	
 docs/orchestration/state/probe-z-projected-stability-20260910.py	MACHINE	open	
+docs/orchestration/state/reorg-bc-20261202/PLAN-lanes-B-C.md	LIVE	open	""
 docs/orchestration/state/s5c/budget.json	MACHINE	open	
 docs/orchestration/state/s5c/campaign-state.json	MACHINE	open	
 docs/orchestration/state/s5c/pilot-contract.json	MACHINE	open	
@@ -1798,6 +1799,7 @@ docs/orchestration/state/s5e/contract.json	MACHINE	open
 docs/orchestration/state/s5n/budget.json	MACHINE	open	
 docs/orchestration/state/s5n/campaign-state.json	MACHINE	open	
 docs/orchestration/state/s5n/contract.json	MACHINE	open	
+docs/orchestration/state/s5p-eavailw-pin-20261202/README.md	LIVE	open	""
 docs/orchestration/state/s5p/budget.json	MACHINE	open	
 docs/orchestration/state/s5p/campaign-state.json	MACHINE	open	
 docs/orchestration/state/s5p/contract-amendment-1-use-case-and-targets.json	MACHINE	open	
