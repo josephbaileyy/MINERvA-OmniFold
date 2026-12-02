@@ -1,0 +1,138 @@
+EAVAIL139 Part 2: scoped codex-school verification of read 4's fixes. Dispositions DRAFT, for the director's ruling
+(12-02). This is not a fifth read. Under the ruling, a MAJOR inside the diff goes to the director, not into a fix loop.
+
+Inputs: ~/eavail139-verify-r4-20261202/in (sha list in inputs.sha256.txt):
+- r4-fixes.diff = git diff 6dfa41b8 bec0fa92 -- nd-unfolding;
+- run9-tests.diff = bec0fa92..8baec1b1;
+- read 4's DISPOSITIONS.txt;
+- patch 52a5eda1, tests 18df3917, runner ba2735e1, testrun f3f46404.
+codex-school gpt-6.2-sol high (model line checked in codex-err), 117,777 tokens, 00:51:14Z-00:55:05Z.
+Verdict: NOT VERIFIED (9 MAJOR, 3 MINOR in section 2, 4 MINOR coverage gaps in section 3).
+Every finding was checked against the cited lines.
+"Writer" = whether the failing case needs a concurrent writer, and where.
+
+CONFIRMED, no writer needed
+V-a  (MAJOR, R4-4) _ancestors walks the LEXICAL dirnames of abspath(p), never realpath(p)'s. Line 592.
+     Failing case: an output or ROOT input reached through a symlink whose target lies under a bind-mount alias of a
+     listed directory. Example: /jump -> /alias/sub, where /alias is a mount of listed /vault.
+     - The string forms never match: realpath gives /alias/..., not /vault/....
+     - The inode walk stats /jump (= sub's inode) and /, but never /alias.
+     Pre-existing links and mounts only.
+     RECOMMEND FIX: walk the ancestors of every form _forms(p) gives (as given AND realpath), not only the lexical one.
+V-c  (MAJOR as stated; I rate it MINOR, see below; R4-6) write_receipt passes Path(__file__).resolve(),
+     Path(epm.__file__).resolve() and _ND (= Path(__file__).resolve().parent) to sha256_own. resolve() follows a
+     planted symlink before the O_NOFOLLOW open, so the R4-6 "never follow a link" intent is defeated for the final
+     component. The target is still opened with O_NOATIME, and must be a regular file with nlink 1. Lines 947-950, 49.
+     A symlinked module would also be read plainly by Python's own import before this hash, so the real defense is
+     the deploy clone: a fresh git checkout holds regular files only, and the binding's pre-flight can lstat the
+     clone's code files.
+     RECOMMEND FIX: hash Path(__file__).absolute() and so on, without resolving the last component. Add a binding
+     pre-flight lstat of the clone's code files (regular, nlink 1).
+V-d  (MAJOR as stated; I rate it MINOR) _roll_back uses os.path.lexists, which returns False on EIO. A payload whose
+     final-path lstat raises EIO in both the post-rename check and the rollback is skipped. The CLI's OSError message
+     then says "nothing is at the output path". Line 900, 1397. It needs a fault on the final path (EIO), with no
+     writer.
+     RECOMMEND FIX: _roll_back uses lstat with the errno split (only ENOENT means absent; anything else is named as
+     left). main's OSError text stops asserting that nothing is at the output path.
+V-g  (MAJOR as stated; I rate it MINOR) An npz receipt records "out" as the raw CLI string (Path(a.out)), which may be
+     relative. load_pins resolves it against the CONSUMER's cwd (_pin_key), so a relative receipt binds to a different
+     absolute path in another cwd. Lines 195, 226, 1031. The bytes are still the pinned digest, so no wrong bytes are
+     loaded; only the path binding is wrong.
+     RECOMMEND FIX: load_pins requires rec["out"] to be absolute. The binding gives every output as an absolute path.
+V-j  (MINOR) "//x/out.npz": normpath keeps the "//" prefix, dirname("//") == "//", and the _ancestors loop never
+     reaches "/". The tool hangs. Checked: normpath('//safe/out.npz') -> '//safe' -> '//' -> '//' ...
+     RECOMMEND FIX: stop when dirname(a) == a. The binding gives no such path.
+
+CONFIRMED, needs a writer, or a ruled design
+V-b  (MAJOR as stated) fence_input does not add the dirs it discovers to _FENCE, so a directory first seen at a ROOT
+     check is forgotten by the next one. Line 655. Writer: one at cov2d's LISTED path, which replaces /vault with
+     directory B and then moves B away, plus a pre-existing bind alias. That is outside the ruled paths, so it is
+     reported as such. Mitigated by cov2d's guard on its own namespace and by the in-job pre-flight's 36-path lstat.
+     RECOMMEND FIX (cheap): fence_input unions its fresh dirs and held into _FENCE, as refuse_protected does.
+V-e  (MAJOR as stated) When os.close fails after the re-hash, _remove_new runs with no live fd. Linux releases the fd
+     even when close reports EIO. Line 316. Harm needs the inode reused at that name, which means a writer in our own
+     output dir: the ruled residual class, appendix instance 6. R4-11's "remove while the fd is open" cannot hold once
+     close itself has failed. RECOMMEND: an accepted residual, added to the appendix. No code change.
+V-f  (MAJOR as stated) The receipt's fields establish what the receipt says, not who produced it. A forged npz plus a
+     four-field receipt at the nominated paths passes. Line 220. This is the director's second ruling 3 by design.
+     - A forger needs to write at our own job's output paths. The producing step's refuse_existing refuses if they
+       pre-exist, so the files would have to appear between the steps: a writer in our named output dirs, the ruled
+       class.
+     RECOMMEND: an accepted residual of ruling 3. Optionally, the driver also checks that each receipt's sha equals
+     the one recorded in the producing step's own stdout.
+
+CONFIRMED, records and runner only (the counted kills are unaffected)
+V-h  (MAJOR as stated; I rate it MINOR) failures() takes the junit message's prefix as the exception type. For a bare
+     pytest `assert`, that prefix is "assert 1 == 2". Under KILL_RULE "failure" the type is recorded and never used to
+     count. Every committed kill record shows a real type (AssertionError, KeyError, ...).
+     RECOMMEND FIX (in the live classifier's separate work): take the junit element's `type` attribute.
+V-i  (MAJOR as stated; I rate it MINOR) The named-file test matches a stem token in the classname. The runner hands
+     pytest ONLY the named files, so a failure from another file with the same stem cannot occur in a run. The same
+     stem logic is in eavail139_reclassify.py (accepted as "the runner's own stem test").
+     RECOMMEND FIX (live classifier work): match the classname's module path to the named file's dotted path.
+V-k  (MINOR) The pyflakes baseline compares sets of names, not counts or locations. FOLLOW-UP.
+V-l  (MINOR) with_pins leaks the mkstemp fd. FOLLOW-UP (test hygiene).
+
+Section 3 coverage gaps (MINOR, FOLLOW-UP, each a test plus a mutant):
+- sha256_own's O_NOATIME flag;
+- the receipt schema check and the absolute receipt filename;
+- retention of a listed file's parent inode;
+- verify_published's O_NONBLOCK.
+
+Asked of the director:
+1. V-a, V-b, V-c, V-d, V-g and V-j are small fixes in the tool, outside the probed helpers (read_noatime's call path is
+   untouched). Do they go in a fix round now, before binding 1? That would mean a new patch sha, cov2d's carryover proof
+   again, the Linux guard, and a mutation run for the touched code. Or do some become binding-level mitigations? V-a
+   and V-g in particular are covered if the binding uses only absolute, symlink-free paths, with no output under a
+   bind alias.
+2. V-e and V-f: accept them as residuals (V-e into the appendix as instance 6; V-f under ruling 3)?
+3. V-h and V-i go to the live classifier's separate work; V-k, V-l and section 3 go to the follow-up list?
+
+The director's rulings (12-02):
+NO code fix round: the patch stays 52a5eda1. The findings are covered at the binding and driver level, which keeps the
+measured call path and all 209 kills intact.
+1. V-a, V-c, V-g and V-j are covered by a binding PRE-FLIGHT in the job, on the compute node, before the first open. It
+   refuses unless EVERY path the plan names (outputs, ROOT inputs, npz inputs and receipts, and the clone's code files)
+   meets all of these:
+   - os.path.isabs;
+   - no '//' anywhere;
+   - os.path.realpath(p) == p (no symlink in any component, and lexical ancestors equal real ones: this closes V-a
+     and V-j);
+   - for the clone's code files, also an lstat showing a regular file with nlink 1 (this closes V-c);
+   - every receipt's "out" equals the absolute planned path (this closes V-g).
+   It also refuses unless every output dir is under the fresh namespace and on /pscratch. There is one harness case
+   and one mutant per condition, all in the driver, not the patch.
+   V-d is an accepted residual: it needs an I/O fault, and the harm is misleading text, not wrong bytes. The binding
+   says that on any OSError exit the outputs are treated as unknown, and the namespace is listed before anything
+   else is done.
+   V-b is an accepted residual: it needs a writer at cov2d's listed path. cov2d's guard and the 36-path pre-flight
+   mitigate it.
+2. V-e is an accepted residual (appendix instance 6). V-f is an accepted residual under ruling 3, with the optional
+   check made REQUIRED: the driver compares each receipt's sha with the sha the producing step printed on its own
+   stdout, and refuses on a mismatch. This is at driver level, with a harness case.
+3. V-h and V-i go to the live-classifier work. V-k, V-l and section 3 go on the follow-up list. Every code fix named
+   here (V-a to V-j) also goes on the follow-up list for the next patch revision.
+
+Follow-up list (from this verification), for the next patch revision:
+- V-a: ancestors of every form;
+- V-b: fence_input keeps the dirs it discovers;
+- V-c: .absolute(), not .resolve();
+- V-d: the lstat errno split in _roll_back, and main's OSError text;
+- V-e: none (residual);
+- V-f: none (residual);
+- V-g: require rec["out"] to be absolute;
+- V-j: the dirname fixpoint.
+Live-classifier work: V-h (junit `type`), V-i (match by module path).
+Tests and records: V-k (pyflakes counts and locations); V-l (the with_pins fd).
+Section 3: tests and mutants for:
+- sha256_own's O_NOATIME;
+- the receipt schema and an absolute receipt name;
+- parent-inode retention;
+- verify_published's O_NONBLOCK.
+Carried over:
+- the pin fixture of test_a_receipt_pin_* (done in 8baec1b1);
+- exception kills turned into explicit assertions;
+- per-mutant target cases;
+- the dir-inode compare by stubbed lstat;
+- ci_local skip-if-pinned;
+- the pre-existing unused import importlib.util in test_eavail139_patch.py.

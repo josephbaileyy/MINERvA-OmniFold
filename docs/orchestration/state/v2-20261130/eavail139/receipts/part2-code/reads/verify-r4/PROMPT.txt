@@ -1,0 +1,56 @@
+# Scoped verification: EAVAIL139 Part 2, read 4's fixes (NOT a fifth read)
+
+You are a reviewer. The 4-read cap is spent; this is a scoped check of one fix round, ruled by the director. Judge
+ONLY the changes in the two diffs below against what `DISPOSITIONS.txt` says was done. A finding outside the diffs is
+noted in one line, under "Outside the diff", and is not argued further.
+
+Read-only: read only inside this directory and never open a path outside it (paths in the code such as /pscratch/...
+belong to other lanes). Run nothing, compute nothing on data files, write nothing (answer on standard output), and use
+no network.
+
+## Inputs (all in `in/`)
+
+- `r4-fixes.diff`: exactly the changes made after read 4 (`git diff 6dfa41b8 bec0fa92 -- nd-unfolding`): the tool, its
+  tests and the mutation runner.
+- `run9-tests.diff`: the changes after mutation run 9 (`git diff bec0fa92 8baec1b1`): tests and one runner mutant
+  only. The tool is byte-unchanged.
+- `DISPOSITIONS.txt`: read 4's items R4-1 to R4-14, the director's rulings, "Fixes as made", and the director's
+  second rulings 1-4 (KILL_RULE, the named target, run-time pins from the tool's own npz receipt, exit 5).
+- The touched files at the current head 8baec1b1: `eavail139_patch.py`, `test_eavail139_patch.py`,
+  `eavail139_mutation.py`, `eavail139_patch_testrun.py` (the macOS-only test wrapper that stands in the O_NOATIME bit).
+
+## Fixed terms (do not re-argue)
+
+- `read_noatime`, `open_noatime`, `noatime_flags`, `lstat4`, `_fd_state`, `GUARDED` and `PatchRefused` are
+  byte-unchanged; cov2d's O_NOATIME probe measured them. If you would change one, say so; do not propose it as a fix.
+- The ruled residual class: a race between a check and the next syscall that needs a concurrent writer under the
+  tool's own named output directories or in the omnifile's path. Do not raise a new instance of it. DO raise any window
+  that needs no concurrent writer, or one that needs a writer outside those paths.
+- An atime change is reported, not refused (the job's driver stops on it). The R4-1 deviation (a fence refusal in
+  publish names the staged outputs and unlinks none, exit 5) is ruled.
+
+## Questions
+
+1. For each item R4-1 to R4-14, and each of the second rulings 1-4: does the diff do what "Fixes as made" and the
+   ruling say? Answer DONE, or INCOMPLETE with the file and line and what is missing.
+2. Does either diff ADD a defect? Look especially at:
+   - write_new's fence and cleanup, and `_remove_new`;
+   - the inode fence (`_ancestors`, `_rules`, `_stat_or_none`);
+   - list_noatime's fd binding;
+   - open_source's full lstat compare and the `source()` error rows;
+   - `load_pins`/`load_npz` (pins from a receipt);
+   - `LeftUnderProtected` and exit 5;
+   - `sha256_own`;
+   - the runner's junit classification and its pyflakes check.
+3. Is any guard the diffs add caught by no test and no mutant?
+
+## How to answer
+
+Give a numbered list. Label each finding BLOCKER, MAJOR, MINOR or NIT. A MAJOR is one of these:
+- a protected file read without O_NOATIME, linked, written, or accepted after a change;
+- a wrong output trusted;
+- a fix that does not do what its disposition says.
+
+For each finding give the file and line, the defect, and a concrete failing case. Say whether the case needs a
+concurrent writer, and where. Say plainly when a question has no findings. End with this line, exactly:
+VERDICT: VERIFIED or VERDICT: NOT VERIFIED (n BLOCKER/MAJOR).
