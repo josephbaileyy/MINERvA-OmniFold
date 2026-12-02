@@ -28,8 +28,8 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding1
 JOB=$D/eavail139_b1_job.py; CONFIG=$D/config.json; PL=$D/protected-list.txt; SBT=$D/eavail139_b1.sbatch.template
-JOB_SHA=4b5060224c8a4f4a8513cc3e3098aed1cbbf9c587609d1033263ca4861e3f553
-CONFIG_SHA=7687dfd2f607466aac6fc7c4d5f38ff412274cbcce8feab2809071fefdfd31e5
+JOB_SHA=9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68
+CONFIG_SHA=da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea
 PL_SHA=8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79
 SBT_SHA=7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef
 HOST=saul.nersc.gov
@@ -119,7 +119,7 @@ print(" ".join(sorted(ps)))' "$CONFIG") || refuse 3 "the path list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do test \\\$(realpath -e \\\$p) = \\\$p || { echo NOT-CANONICAL \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
   sed -e "s|__LIMIT__|$LIMIT|g" -e "s|__NS__|$NS|g" -e "s|__DEPLOY__|$NS/deploy|g" -e "s|__M__|$M|g" \
-      -e "s|4b5060224c8a4f4a8513cc3e3098aed1cbbf9c587609d1033263ca4861e3f553|$JOB_SHA|g" -e "s|7687dfd2f607466aac6fc7c4d5f38ff412274cbcce8feab2809071fefdfd31e5|$CONFIG_SHA|g" -e "s|8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79|$PL_SHA|g" -e "s|__B__|$B|g" \
+      -e "s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" -e "s|da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea|$CONFIG_SHA|g" -e "s|8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79|$PL_SHA|g" -e "s|__B__|$B|g" \
       -e "s|__PYTHON__|$PYTHON|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
   ! grep -q '__[A-Z_]*__' "$OUT/$NAME.sbatch" || refuse 3 "an unfilled placeholder in the job script"
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"; SB_SHA=${SB_SHA%% *}

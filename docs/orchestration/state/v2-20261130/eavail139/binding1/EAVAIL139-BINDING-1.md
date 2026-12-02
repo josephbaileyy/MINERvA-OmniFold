@@ -33,9 +33,9 @@ Binding 1 is **pscratch-only**. One compute job in a fresh namespace runs `eavai
 | file | sha256 | evidence |
 |---|---|---|
 | `nd-unfolding/eavail139_patch.py` | `52a5eda1…` | reads 1–4 and the scoped verification (`receipts/part2-code/reads/`); mutation: 204 re-classified run-9 kills at test sha `daecf97b`, plus supplementary run 1's 5 at `18df3917`, making 209 of 209 (`receipts/part2-code/mutation/`); Linux guard: 96 tests at 8baec1b1 |
-| `eavail139_b1_job.py` (the driver) | `4b5060224c8a4f4a8513cc3e3098aed1cbbf9c587609d1033263ca4861e3f553` | harness `test_eavail139_b1_job.py`: 44 tests; mutants `mutants_eavail139_b1.py`: 43/43 killed, with a clean control and the NameError probe detected |
-| `config.json` / `protected-list.txt` | `7687dfd2f607466aac6fc7c4d5f38ff412274cbcce8feab2809071fefdfd31e5` / `8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79` | written by `make_config.py` from committed records (§3) |
-| `eavail139_b1.sbatch.template` / `eavail139_b1_connect.sh` | `7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef` / `574f5880e32db09b6f60d3e1e2e91f938b17a7e5e7096a8d73639bccde5a6e73` | the template is filled at submit; the job script's sha is recorded in `remote-sha.txt` |
+| `eavail139_b1_job.py` (the driver) | `9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68` | harness `test_eavail139_b1_job.py`: 50 tests; mutants `mutants_eavail139_b1.py`: 49/49 killed, with a clean control and the NameError probe detected |
+| `config.json` / `protected-list.txt` | `da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea` / `8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79` | written by `make_config.py` from committed records (§3) |
+| `eavail139_b1.sbatch.template` / `eavail139_b1_connect.sh` | `7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef` / `3196cfd84dc252d546977de32393e3fb9a0c2d156adf62733e1e0436f83dc9d8` | the template is filled at submit; the job script's sha is recorded in `remote-sha.txt` |
 
 **The probe carryover:** `read_noatime` and its call path are `open_noatime`, `noatime_flags`, `lstat4`, `_fd_state`,
 `GUARDED` and `PatchRefused`. Their inspect-level sha256s are equal at 9a502665 and 52a5eda1 (proof.py). cov2d's own

@@ -1,4 +1,4 @@
-............................................                             [100%]
+..................................................                       [100%]
 ==================================== PASSES ====================================
 =========================== short test summary info ============================
 PASSED test_eavail139_b1_job.py::TestClean::test_a_clean_run_runs_every_step_in_order_and_prints_result
@@ -22,7 +22,10 @@ PASSED test_eavail139_b1_job.py::TestPreflight::test_p5_outside_a_slurm_job
 PASSED test_eavail139_b1_job.py::TestPreflight::test_p6_the_list_file_at_another_sha
 PASSED test_eavail139_b1_job.py::TestPreflight::test_p6_the_list_file_naming_other_paths
 PASSED test_eavail139_b1_job.py::TestPreflight::test_p7_the_namespace_under_the_directory_of_a_listed_file
+PASSED test_eavail139_b1_job.py::TestPreflight::test_p8_another_interpreter
+PASSED test_eavail139_b1_job.py::TestPreflight::test_p8_another_python_version
 PASSED test_eavail139_b1_job.py::TestStops::test_a_consumer_whose_producer_did_not_run_clean_stops
+PASSED test_eavail139_b1_job.py::TestStops::test_a_handed_off_pin_needs_its_step_consumed
 PASSED test_eavail139_b1_job.py::TestStops::test_a_missing_receipt_stops
 PASSED test_eavail139_b1_job.py::TestStops::test_a_read_whose_atime_is_unobserved_stops
 PASSED test_eavail139_b1_job.py::TestStops::test_a_read_whose_atime_moved_stops
@@ -39,10 +42,13 @@ PASSED test_eavail139_b1_job.py::TestStops::test_exit_5_writes_the_cov2d_lines_v
 PASSED test_eavail139_b1_job.py::TestStops::test_stdout_atime_changed_not_empty_stops
 PASSED test_eavail139_b1_job.py::TestStops::test_stdout_that_is_not_json_stops
 PASSED test_eavail139_b1_job.py::TestStops::test_stdout_without_atime_changed_stops
+PASSED test_eavail139_b1_job.py::TestStops::test_the_bank_pin_handed_off_must_be_a_sha256
 PASSED test_eavail139_b1_job.py::TestStops::test_v_f_a_receipt_changed_before_it_is_consumed
+PASSED test_eavail139_b1_job.py::TestStops::test_v_f_the_bank_receipt_changed_before_check_consumes_it
 PASSED test_eavail139_b1_job.py::TestStops::test_v_f_the_printed_digest_missing
 PASSED test_eavail139_b1_job.py::TestStops::test_v_f_the_receipt_digest_differs_from_the_printed_one
 PASSED test_eavail139_b1_job.py::TestStops::test_v_g_a_receipt_out_that_is_not_the_planned_path
+PASSED test_eavail139_b1_job.py::TestStops::test_v_g_the_bank_receipt_out_dir_that_is_not_the_planned_path
 PASSED test_eavail139_b1_job.py::TestWrites::test_the_driver_never_writes_through_a_link_or_over_a_file
 PASSED test_eavail139_b1_job.py::TestConfig::test_a_config_of_another_schema_refuses
-44 passed in 2.30s
+50 passed in 2.69s

@@ -1,9 +1,19 @@
 {
  "schema": "eavail139-b1-mutation/1",
- "job_sha256": "4b5060224c8a4f4a8513cc3e3098aed1cbbf9c587609d1033263ca4861e3f553",
- "tests_sha256": "27478dfa04fdd1c1634b0c9b7260d00997b8b6292e95a878c431215644b94243",
- "harness_sha256": "2ca6be76aac40662073645c75d7804e8feb2702c49f57742586bce8d78be2742",
+ "job_sha256": "9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68",
+ "tests_sha256": "bc19ff6676cc4e3eea9f7b36dfb9d464ff738717ff2cd80f376a9dd1e09ab166",
+ "harness_sha256": "304dede6554e1d12bc384c5fe7c3a559b935f8488674d4d5b8cdb069aa1e072a",
  "mutants": [
+  {
+   "name": "P8_VERSION_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P8_INTERPRETER_OFF",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
   {
    "name": "P5_SLURM_OFF",
    "verdict": "killed",
@@ -102,7 +112,7 @@
   {
    "name": "PREFLIGHT_SKIPPED",
    "verdict": "killed",
-   "why": "FAILED (failures=20)"
+   "why": "FAILED (failures=21, errors=1)"
   },
   {
    "name": "EXIT5_NOT_ROUTED",
@@ -182,12 +192,12 @@
   {
    "name": "VF_CONSUMER_SHA_OFF",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "FAILED (failures=2)"
   },
   {
    "name": "VG_OUT_OFF",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "FAILED (failures=2)"
   },
   {
    "name": "PRODUCER_MISSING_OK",
@@ -195,9 +205,29 @@
    "why": "FAILED (failures=1)"
   },
   {
+   "name": "PIN_FROM_STEP_NOT_SHA_CHECKED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "PIN_FROM_STEP_NOT_CONSUMED_OK",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "PIN_FROM_STEP_LEFT_UNRESOLVED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "VG_FIELD_IGNORED",
+   "verdict": "killed",
+   "why": "FAILED (failures=5)"
+  },
+  {
    "name": "NOT_STOPPED_AFTER_STEP",
    "verdict": "killed",
-   "why": "FAILED (failures=21)"
+   "why": "FAILED (failures=25)"
   },
   {
    "name": "PINS_NOT_WRITTEN",
@@ -212,7 +242,7 @@
   {
    "name": "RESULT_ON_STOP",
    "verdict": "killed",
-   "why": "FAILED (failures=39)"
+   "why": "FAILED (failures=45)"
   },
   {
    "name": "OPENS_A_PROTECTED_PATH",
@@ -222,12 +252,12 @@
  ],
  "control": {
   "rc": 0,
-  "tail": "............................................\n----------------------------------------------------------------------\nRan 44 tests in 2.070s\n\nOK\n"
+  "tail": "..................................................\n----------------------------------------------------------------------\nRan 50 tests in 2.417s\n\nOK\n"
  },
  "broken_probe": {
   "rc": 1,
   "detected": true
  },
- "killed": 43,
- "total": 43
+ "killed": 49,
+ "total": 49
 }

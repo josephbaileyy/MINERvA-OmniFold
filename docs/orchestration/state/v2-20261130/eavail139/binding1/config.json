@@ -6,6 +6,7 @@
  "pscratch_root": "/pscratch/sd/j/josephrb",
  "compute_host_prefix": "nid",
  "python": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "python_version": "3.11.14",
  "tool": "/pscratch/sd/j/josephrb/eav139-b1-run1/deploy/nd-unfolding/eavail139_patch.py",
  "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b1-run1/deploy/nd-unfolding",
  "env": {
@@ -257,10 +258,12 @@
     "139.57",
     "--pins",
     "/pscratch/sd/j/josephrb/eav139-b1-run1/out/pins-check.json",
-    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/bank_v2/cv.npz"
    ],
    "inputs": [
-    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/bank_v2/cv.npz"
    ],
    "outputs": [
     "/pscratch/sd/j/josephrb/eav139-b1-run1/out/pins-check.json"
@@ -269,11 +272,20 @@
     {
      "step": "A1",
      "out": "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz"
+    },
+    {
+     "step": "A2",
+     "field": "out_dir",
+     "out": "/pscratch/sd/j/josephrb/eav139-b1-run1/out/bank_v2"
     }
    ],
    "pins": {
     "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz": {
      "receipt": "/pscratch/sd/j/josephrb/eav139-b1-run1/out/of_inputs_5d_v2.npz.eavail139.json"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b1-run1/out/bank_v2/cv.npz": {
+     "from_step": "A2",
+     "field": "cv_sha256"
     }
    },
    "pins_file": "/pscratch/sd/j/josephrb/eav139-b1-run1/out/pins-check.json",
