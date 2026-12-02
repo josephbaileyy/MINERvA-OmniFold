@@ -59,14 +59,31 @@ applies it first, as the native baseline.
 
 ## Findings for the director
 
-1. **A7_mnvtune is nominal under this construction.** Its committed hypothesis (`null-mnvtune_v1-J.json`, `ceea00e7`)
-   is MnvTune v1 over itself, with ρ = 1 in all 243 cells. Its weight is therefore exactly 1, and it gives the same
-   truth as nominal. F0 made it as an expectation-mode sample, so it differed there only by construction. As a build
-   member here, it would give the GENIE family a second, identical copy of the nominal prior. Whether to keep it,
-   given its equal share, is a ruling under §7.
-2. **The four fine A7 truths need pscratch files.** Their ρ arrays are in `ratio["rho_npz"]`, pinned pscratch npz files
-   (for example `/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz`, `124e7261…`). They can be
-   weighted, and their positive case run, only where those files exist (NERSC).
+1. **A7_mnvtune is nominal under this construction (KEPT, as bound; the director, 2026-12-02).**
+   - Its committed hypothesis (`null-mnvtune_v1-J.json`, sha256 `ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76`)
+     is MnvTune v1 over itself, with ρ = 1 in all 243 cells. Its weight is exactly 1, the same truth as nominal.
+   - **The degeneracy is inherited from F0.** F0 used the same pin:
+     - `fd_f0_regrade.py:135`, `dict(name="A7_mnvtune", row=4, group="prior", own=None, f4="mnvtune", d16="mnvtune_v1", cal="MnvTune_v1")`;
+     - `:103`, `HYP = {"mnvtune_v1": "ceea00e7…"`, the file's computed sha256;
+     - `:611`, `spec_of[t["name"]] = ("f4", {"hyp": HYP[t["d16"]]})`.
+
+     In F0 the member differed from nominal only by construction (expectation-mode f4 products, against nominal's
+     Poisson row-1 products).
+   - Under Amendment A both members are nuisance-drawn toys at r = 1, on different seed slots. They are two
+     independent ensembles of the same truth, so they have the same expectation.
+   - The amendment's build set is bound (§2, "The build set and families are unchanged (§2.1, O-6)"), so this package
+     cannot change it.
+   - Whether a ρ = 1 member double-weights nominal in the GENIE family's statistic is put to the readers. The lines
+     that combine members are amendment §2 line 125, `M_f^raw = (1/n_f) Σ_k (b_k b_kᵀ − N_k)`, and rev 1 §2.1–2.3
+     (`FDBIAS-DECLARATION.md:142`, "each member gets an equal share"; `:171`; `:183`, C_bias = Σ_f M_f).
+   - Any fix would be a separate, read amendment to the build set, ruled by the director.
+2. **The four fine A7 truths need pscratch files.**
+   - Their ρ arrays are in `ratio["rho_npz"]`, pinned pscratch npz files (for example
+     `/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz`, `124e7261…`).
+   - **This local package is bound on its synthetic and coarse checks only.** Adapter (ii)'s fine path is
+     "synthetic-verified only" until the real-ρ positive cases run.
+   - Those cases go into A0-N's connect as named items (read-only, the 4 rho_npz paths listed), under a fresh cov2d
+     ack on guard rev 5 and the director's GO. They are checked against cov2d's protected-path list first.
 
 ## Price
 
