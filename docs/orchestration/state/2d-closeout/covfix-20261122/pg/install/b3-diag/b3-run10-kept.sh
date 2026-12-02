@@ -6,11 +6,14 @@
 # script as b3-run10-kept.out. b3-run5-kept.out already holds run 6's, so the output gets a new name.
 # Gates, each failing closed (exit 9) before anything connects: no arguments; the output name is free; the laptop
 # is on AC power; the cert has at least 600 s left; the copy's sha is 5aec8845. The fetch runs under caffeinate -dims.
-# Nothing is written on NERSC.
+# b3-run5-kept.sh has no ssh keepalive and no wall clock, so the wrapper adds a watchdog: if the fetch has not exited
+# after CAP_S seconds (a silent hang; run 7's took 3 s), it prints the time, TERMs the fetch and its children by pid,
+# and KILLs them 5 s later if they are still alive. Nothing is written on NERSC.
 set -u
 REPLAY=replay-20261202T130622Z
 KEPT_SHA=5aec8845301529193151befd0bc2e51067e162fa91d23a6f133b13631ea41a13
 NEED_S=600
+CAP_S=180
 D="$(cd "$(dirname "$0")" && pwd)" || exit 9
 OUT="$D/b3-run10-kept.out"
 die() { echo "NOT FETCHING: $*"; exit 9; }
@@ -31,7 +34,20 @@ T=$(mktemp -d) || die "no temporary dir"
 cp "$D/b3-run5-kept.sh" "$T/b3-run5-kept.sh" || die "cannot copy b3-run5-kept.sh"
 [ "$(shasum -a 256 "$T/b3-run5-kept.sh" | cut -c1-64)" = "$KEPT_SHA" ] || die "the copy of b3-run5-kept.sh is not $KEPT_SHA"
 date -u '+start %FT%TZ'
-/usr/bin/caffeinate -dims /bin/bash "$T/b3-run5-kept.sh" "$REPLAY"
+/usr/bin/caffeinate -dims /bin/bash "$T/b3-run5-kept.sh" "$REPLAY" &
+pid=$!
+waited=0
+while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$CAP_S" ]; do sleep 1; waited=$((waited + 1)); done
+if kill -0 "$pid" 2>/dev/null; then
+  kids=$(pgrep -P "$pid" | tr "\n" " ")
+  date -u "+WATCHDOG: no exit in ${CAP_S} s; TERM to pid $pid and its children ${kids:-none} at %FT%TZ"
+  kill -TERM "$pid" $kids 2>/dev/null
+  sleep 5
+  for p in "$pid" $kids; do
+    kill -0 "$p" 2>/dev/null && { echo "WATCHDOG: pid $p alive 5 s after TERM; KILL"; kill -KILL "$p" 2>/dev/null; }
+  done
+fi
+wait "$pid"
 rc=$?
 date -u '+end %FT%TZ'
 echo "fetch rc=$rc"
