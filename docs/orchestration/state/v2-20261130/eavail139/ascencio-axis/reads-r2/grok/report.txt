@@ -1,0 +1,120 @@
+I'll verify the r2 declaration against every r1b finding by reading only the inputs, and I'll judge each fix from the r2 text itself.
+
+The two r1b reports and the disposition map are in. Next I’ll read the r2 text and check each claimed fix against it.
+
+The r2 text is in. I’ll check its citations and the controls that the findings said could pass for the wrong reason.
+
+NOT READY. The r2 text answers every r1b finding, but eight are only partly closed and the revision adds five new major defects. The blocking ones are a headline that can be computed on two cell sets, a join check whose units cannot pass, and an overlap fraction with no operand on the tree it names.
+
+## 1. Findings
+
+### Grok, MAJOR
+
+**G1. Strange baryons — PARTLY.** §2 row 5, line 70. The subtraction is Q and the operand, the 938.27 MeV value, and the PDG test are I, and the rule applies only to list entries. The test `pdg // 1000 = 3` and `pdg < 10000` is only the codes 3000–3999, while the row says it covers excited states, so any other strange baryon still falls through to row 10 at total E.
+
+**G2. Antiproton — CLOSED.** §2 row 10, line 75. p̄ is in the residual row at total E, basis O, with variant (v1) at E + m_p.
+
+**G3. Primary muon — CLOSED.** §2 row 1, line 66, and §3 C-MU, lines 136–137. Exactly one detector-frame pdg-13 entry whose `fs_E` equals `mc_primFSLepton`'s E bitwise; zero or more than one is a STOP.
+
+**G4. Neutrinos — CLOSED.** §2 row 9, line 74, and lines 79–80. Basis O, variant (v4) is 0, and a non-zero count stops the readout under this declaration.
+
+**G5. Join controls can pass on a wrong attachment — CLOSED.** §3, lines 112–155. Shard shas, a re-run of MP-2 C1, a consumer-side index check, a full bijection with a NaN rule, and a per-endpoint lateral bijection are all required before the column is kept.
+
+**G6. Flux sentence — CLOSED.** §6.2, lines 333–338. Their constraint is cited as thin-target hadron production plus ν-e scattering (`Analysis.tex:358`, `:406`, `:544`), and the text says their silence on IMD is not evidence.
+
+**G7. Bracket and readings — PARTLY.** §6.2–§6.6, lines 322–405. S0 and S1 are the only governing scenarios, S2 does not govern, the floor and the seed are fixed, and family B is frozen out. The headline cell set is still defined twice: §4 line 190 says the headline is the f_c ≤ 1% subset, and §6.6 line 394 says the reading is the 44-cell grid.
+
+### Grok, MINOR
+
+**Fragments marked Q — CLOSED.** §2 row 8, line 73, and lines 79–80. Basis O, and a non-zero count is a frozen STOP.
+
+**Proton-mass citation — CLOSED.** §2 row 2, line 67. The mass is cited at `CVUniverse.h:365,371`, which are the assignment and the use. Line 369 is the charged-pion line.
+
+**Truth cut on a reconstructed selection — CLOSED.** §4, lines 171–177. The gate is θ_μ = atan2(pT, p∥), the paper's reconstructed selection is cited at `:367` and `:520`, and the result is required to say the truth application is ours.
+
+**Box inequalities and corners — CLOSED.** §4, lines 179–184. The box is the inclusive S1 edges, and the two regions their gate admits outside it are named. f_c is a truth cross-section fraction.
+
+**C-REPRO 139.57 leg — PARTLY.** §3, lines 126–128. n_list is counted from the lists, the shift is 4.57 in MeV, and the soft-pion premise is checked. The same sentence still subtracts that MeV shift from stored `MC_eavail`, which the S1 control compares in GeV after dividing the MeV sum by 1000 (`mp2_s1_dump.py:324–326`).
+
+**PASS, "consistent", and L7 — CLOSED.** §1 line 35, §6.6 lines 404–405, §7 lines 417–418, and §8 line 430. PASS is limited to named controls, the comparison words are scenario-conditional, and a missed freeze keeps the existing L7 disclosure. This declaration does not authorize note wording.
+
+### Codex, MAJOR
+
+**C1. Primary-muon uniqueness — CLOSED.** Same place as G3, §2 line 66 and §3 lines 136–137.
+
+**C2. Fragments and neutrinos — CLOSED.** §2 rows 8–9, lines 73–74 and 79–80. Both are O, both STOPs are frozen now, and a changed convention needs a new declaration.
+
+**C3. Eq. (1) versus the 25 MeV tune — CLOSED.** §2, lines 82–88. The primary is bare Eq. (1) with no clamp. The MnvTune-v3 25 MeV subtraction (`Analysis.tex:502–509`) and the GENIE v2 QE treatment (`:597`) are disclosed, and no tune-matching variant is declared.
+
+**C4. One-sided phase-space exclusion — PARTLY.** §4, lines 179–192. The masks, the two corner regions, the 1% flag, the f_c ≤ 1% headline, and the "no χ² if the overlap cannot be measured" rule are written. f_c is a fraction in Ascencio's (q3, E_avail^Asc) cells, but the named input is `mc_truth_denom` before the box cut, and the only pinned final-state lists are the post-box S1 dumps (`mp2_s1_dump.py:10–11, 74–80`).
+
+**C5. Grid contract — PARTLY.** §4, lines 162–196, and §5.3 C-JAC, lines 278–280. Table II order, density units, half-open bins, out-of-grid events, support cuts before the values are read, and the historical status of 1.68/2 are fixed. C-JAC then equates a q3 marginal that drops events outside each column's E_avail^Asc range (§4 line 165) to a marginal summed over our E_avail.
+
+**C6. C-REPRO tolerance and swapped species — PARTLY.** §3, lines 123–135. Operation order, float64, n_list, and C-RULE are specified, and C-RULE's six identical species match `GetEAvailableTrue` (`CVUniverse.h:361–373`). The 135 and 139.57 legs are not executable against the stored GeV column, as in the grok 139.57 minor.
+
+**C7. C-ROW anchor — CLOSED.** §3 C-SHARD and C-ROW, lines 112–122. All 12 receipt shas, the ragged totals, a re-run of C1 on the five 135 coordinates with the 2,801 sentinels (receipt: 1,327 in q3 and 1,474 in W), and a consumer-side check that row i matches S1 row i.
+
+**C8. C-PERM bijection — CLOSED.** §3, lines 140–148. The tuple, float64 equality with NaN equal only to NaN, full coverage, and identical attached values inside a collision group are all required before the copy.
+
+**C9. C-LAT and C-FRAG coverage — CLOSED.** §3, lines 138–139 and 151–155. Each of the ten endpoints must match the CV truth multiset and then pass its own bijection, or STOP, and the fragment and neutrino counts must cover all 178,060,474 particles.
+
+**C10. Covariance estimator — CLOSED.** §5.1–§5.2, lines 210–249. C_ours is the sum of five named pieces, each once, with centring and divisors fixed, family B excluded, and each throw divided by that universe's own flux integral.
+
+**C11. Executable controls — CLOSED.** §5.3–§5.4, lines 251–308. C-CV names the 139.57 reference, C-NULL is two processes with no tolerance, the inert clamp at `unified_throw_cov.py:1089–1138` is disclaimed, and a failed V2 blocks the 44-cell reading. The conflict with §6.3 is a new defect below.
+
+**C12. Flux statement and K_flux — CLOSED.** §5.2 lines 241–249 and §6.2 lines 324–338. K_flux is a frozen normalization-only formula, universe ids are 0..99, no match of the two flux predictions is required, and the response is labelled as modelled over 0–100 GeV.
+
+**C13. Ordering and joint PSD — CLOSED.** §6.2 lines 341–351 and §6.3 lines 353–361. No scenario is called lenient, S1 and S2 are separate, and the 88×88 block is checked. The failure action conflicts with C-PSD, listed below.
+
+**C14. Outcome selection — PARTLY.** §6.6, lines 394–405. The three labels are defined from S0 and S1 only, S2 and the two super-cells do not govern, and crossings of ρ are descriptive. Which cells get those labels is still both "the f_c ≤ 1% subset" (§4 line 190) and "the 44-cell grid" (§6.6 line 394).
+
+**C15. Floor and C-ROUND — CLOSED.** §6.4–§6.5, lines 363–392. The floor is 1e-12·λ_max, dropped modes reduce ndf, an indefinite scenario is invalid with no repair, and the 500 draws use `default_rng(1)` on S0 and S1 only. The 2.10×10⁶ condition and the 22.5% p95 movement match `asc_cov_cond-output.txt`.
+
+### Codex, MINOR
+
+**Neutron and antineutron share one Q — CLOSED.** §2 rows 4 and 7, lines 69 and 72. The neutron is Q at 0. The antineutron is O at total E, with variant (v5) at 0.
+
+**Strange-baryon list — CLOSED.** §2 row 5, line 70. The seven codes are replaced by a stated predicate, and a non-match falls through to the residual row. Whether that predicate covers excited states is G1 and a new minor below.
+
+**Antiproton and the residual row — CLOSED.** §2 lines 61 and 75. First match wins, the last row is the residual, and the row says p̄ is treated as an "other" particle.
+
+**Claims wording and the config-(a) fallback — CLOSED.** §1 lines 30–35, §5.4 lines 300–308, §6.6 lines 404–405, and §7 lines 417–420. The fallback trigger is frozen, its status is descriptive, and it is not a reading of the refined product.
+
+## 2. New defects
+
+**MAJOR. Two headline cell sets.** `ASCENCIO-AXIS-DECLARATION-r2.md:190` and `:394`. χ² is reported on all supported cells and on the f_c ≤ 1% cells, and line 190 makes the second the headline. §6.6 defines Consistent, Tension, and undecided from S0 and S1 on the 44-cell grid. Dropping a cell with f_c > 1% can move p across 0.05, and both choices satisfy the text.
+
+**MAJOR. C-REPRO compares a MeV sum with a GeV column.** `ASCENCIO-AXIS-DECLARATION-r2.md:124–127`. The 135 leg says the float64 MeV sum equals stored `MC_eavail` bitwise. S1's own check divides that sum by 1000 before the comparison (`mp2_s1_dump.py:324–326`), and the pass quantity is `eavail_maxabs_GeV`. The 139.57 leg then subtracts 4.57, in MeV, from that same `MC_eavail`.
+
+**MAJOR. An invalid S1 both stops the run and still produces a reading.** `ASCENCIO-AXIS-DECLARATION-r2.md:276–277`, `:302–308`, and `:360–361`. C-PSD requires the joint block of every §6 scenario, and a C-PSD failure is a §5.4 STOP with no reading. §6.3 says a failed S1 containment is reported invalid and the reading uses S0 alone.
+
+**MAJOR. C-JAC cannot pass on the grid §4 defines.** `ASCENCIO-AXIS-DECLARATION-r2.md:278–280` with `:165`. One marginal sums only events that land in an E_avail^Asc cell. The other sums our E_avail on the same q3 edges. Ascencio's upper E_avail edge depends on the q3 column, so an event can be in our marginal and out of every Ascencio cell. The rule demands |Δ|/x ≤ 1e-12, and a failed C-JAC is not one of the §5.4 STOPs.
+
+**MAJOR. f_c has no E_avail^Asc operand.** `ASCENCIO-AXIS-DECLARATION-r2.md:185–192`. The fraction is per Ascencio cell, whose axes are q3 and E_avail^Asc, and the input is the CV `mc_truth_denom` before the box cut. The declaration never names a final-state list or an Ascencio column on that tree. The S1 lists, which are the lists §2 sums, are filled only after the box cut.
+
+**MINOR. "On PPFX" is not in the cited sentences.** `ASCENCIO-AXIS-DECLARATION-r2.md:334`. `Analysis.tex:358` constrains a GEANT4 beam with thin-target hadron production and an in-situ ν-e constraint. `:406` is the 12% reduction. `:544` is the 4.7% from NA49, focusing, and ν-e. None of those lines says PPFX.
+
+**MINOR. The strange-antibaryon predicate does not match negative PDG codes if read as written.** `ASCENCIO-AXIS-DECLARATION-r2.md:71`. Row 5's predicate includes `pdg // 1000 = 3`. For a negative code, floor division never yields 3, so "pdg < 0 with the same predicate" matches nothing. The primary is still total E on the residual row. Variant (v3), which subtracts 938.27, then has no entries.
+
+**MINOR. Row 5 asserts excited-state coverage the predicate does not have.** `ASCENCIO-AXIS-DECLARATION-r2.md:70`. `pdg // 1000 = 3` and `pdg < 10000` selects 3000–3999 only. The supplied inputs have no PDG list showing that excited strange baryons lie in that range.
+
+**MINOR. The director's rule and row 1 assign the literal reading differently.** `ASCENCIO-AXIS-DECLARATION-r2.md:58–59` and `:66`. The rule says the primary takes the paper's literal wording and the interpretation is a variant. Row 1's primary is the interpretive 0, and there is no variant at the muon's total energy.
+
+**MINOR. The definition quote is not the full sentence it introduces.** `ASCENCIO-AXIS-DECLARATION-r2.md:39–48`. The block is introduced as the text "in full" and ends in an ellipsis. The omitted sentence is the last one of `Analysis.tex:379`.
+
+**MINOR. The two-cell map is not the code range cited for it.** `ASCENCIO-AXIS-DECLARATION-r2.md:167–168`. Lines 153–174 of `compare_ascencio_fullcov.py` build a common super-grid from both binnings and also a 4D map restricted to p∥ ≤ 20. The declaration names two fixed cells and says that map is applied identically to vectors, covariance blocks, and K. No reading uses this grid.
+
+## 3. Follow-up
+
+These are outside the dispositions and are not graded.
+
+- §7 line 421 says 302 unfolds. The executions named in §5.1 are 160 + 10 + 100 + 24 = 294.
+- §5.3 lines 253–255 treat RE-1's K1-ND bitwise match to P5's 5D `xsec_flat` as making every later control exact. That rerun is a different product from the 139.57 4D rebuild C-CV compares against.
+- §5.1's C_N uses the 0.014 normalization from P6's budget, and C_J also throws flux universes. The supplied P6 text does not say whether 0.014 is inside those universes.
+- §2 line 77 says the variants are reported, and lines 79–80 say a fragment or neutrino STOP reads nothing out.
+- The header's Table II span `:134–184` includes the Table III title on line 184. §6.1's `:138–181` and `:187–230` match the cell rows and the 44 matrix rows.
+- §4 line 198 requires both fiducial nucleon counts to be stated and does not pin the values.
+- §6.4 forms D from diag(V) before saying what happens if a diagonal entry is zero or negative.
+- §5.2 line 246 leaves the file that supplies the ν-e + IMD weights to the binding.
+
+NOT READY. OPEN 0, PARTLY 8, NEW MAJOR 5.

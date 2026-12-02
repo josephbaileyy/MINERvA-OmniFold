@@ -1,0 +1,66 @@
+## Round 3 referee report
+
+I checked 33 findings from the two round-2 reports against r3. The counts treat the reports separately, including findings they share. Line references in the tables are to [EAVAIL139-V1-DECLARATION-r3.md](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md). I read only the supplied packet and made no file changes or data computations.
+
+### Grok round-2 findings
+
+| Finding | Status | r3 location and reason |
+|---|---|---|
+| PARTLY · Appendix repeats and classifier-family result | **CLOSED** | §5, lines 316–320 and 326. The rows cover the closure and deformation repeats, PRR, the classifier-family result, and the LL5D repeats. |
+| PARTLY · C10, zero-seed equality | **CLOSED** | §4, lines 251–259. Each of the 80 alternate-seed vectors is compared bit for bit with the seed-42 vector for the same replica. |
+| PARTLY · C11, execution order | **PARTLY** | §2, lines 59 and 98–100. F1 now waits for the matched grid, but A4 still allows DTN or compute. The carried Binding 1 specifies compute staging for A4. |
+| PARTLY · S1 wall scope | **CLOSED** | §2, line 61. P1 and P2 overlap, and the seed job starts about an hour later and finishes after them, as recorded. |
+| NEW MAJOR · Four 5B periods partition ALL | **CLOSED** | §4, line 195. PA, PB and PC are the three partition members, and ALL is the pooled product. |
+| NEW MINOR · `INACTIVE` band state | **CLOSED** | §3, lines 146–151. The four state names match `b5d_build.py`, including `RESOLVED-INACTIVE`. |
+| NEW MINOR · S1 concurrency wording | **CLOSED** | §2, line 61. The production and seed job timings are distinguished. |
+| NEW MINOR · Control-corner citation | **CLOSED** | §5, line 322. The row removes the reco-only citation and identifies the two truth-migration claims. The replacement appendix line is outside the packet. |
+
+### Codex round-2 findings
+
+| Finding | Status | r3 location and reason |
+|---|---|---|
+| PARTLY · G5, fail-closed φ swap | **PARTLY** | §3, lines 137–161. Candidate validation now precedes activation, but the declaration still gives no stage-to-commit mapping for the governing November gates and criteria. |
+| PARTLY · G7, both pin tables | **CLOSED** | §4, lines 267–274. The manifest explicitly covers `READOUTS` and `NOPL_READOUTS` under the stay/move rules. |
+| PARTLY · G9, quadrant verdict | **CLOSED** | §5, lines 294–296 and 308–309. The qualifier exception is gone, and the differences and scan-dependent verdict have separate dispositions. |
+| PARTLY · Appendix repeats and classifier-family result | **CLOSED** | §5, lines 316–320. The closure row covers `appA_methods.tex:303–306`, and the PRR row covers line 310. |
+| PARTLY · C2, optional products and freeze fallback | **CLOSED** | §5, lines 294–296, 309 and 327–331. The appendix full-scan verdict is withheld with the main-text verdict, and the optional products have explicit defaults. |
+| PARTLY · C4, covariance vintage | **CLOSED** | §5, lines 319, 324 and 326. PRR and F0b now name the covariance vintage used to score them, as LL5D already did. |
+| PARTLY · C7, Option F admission and swap | **PARTLY** | §3, lines 137–161. The candidate requires a finite block, an active band and a completed rebuild, but the controlling November versions remain unenumerated and C-PHI-F is defective as written. |
+| PARTLY · C8, C-SIZE operands | **CLOSED** | §4, lines 211–231. r3 identifies the historical matrix and H2 references by digest prefix and names both JSON fields. |
+| PARTLY · C9, C-EXACT coverage and recovery | **PARTLY** | §4, lines 188–207. The playlist and period scopes improve, but the seven-field match cannot by itself transfer particle-list coverage to a distinct population, and the Binding 1 sources still lack explicit per-file comparisons. |
+| PARTLY · C10, C-NULL and C-ZERO-SEED | **CLOSED** | §4, lines 172–184 and 251–259. C-NULL retains independent byte references, and C-ZERO-SEED now supplies the matched seed-42 comparison. |
+| PARTLY · C11, execution barriers | **PARTLY** | §2, lines 59–72 and 98–100. The F1 barrier is explicit, but naming `remote.py` and deferring the route to Binding 2 leaves the DTN/compute choice unresolved. |
+| PARTLY · C12, fitness for publication | **PARTLY** | §4, lines 278–285, and §5, line 311. The Ascencio comparator definition is stated, but the new figure and array check is inapplicable to several required products. |
+| PARTLY · Core subtotal scope | **CLOSED** | §2, lines 62–63 and 77–80. O5 has a separate estimate and cap and is counted once. The new total-cap error is listed below. |
+| PARTLY · LL5D wall and charge qualifiers | **CLOSED** | §3, lines 132–135. The producing-chain estimate explicitly excludes queue wait and the crash-check rerun, with F1 priced separately. |
+| NEW MAJOR 1 · Wrong C-EXACT population comparison | **PARTLY** | §4, lines 190–200. The MP-1 and 5B comparisons are corrected, but matching another producer’s recorded population does not establish that MP-2 scanned its particle lists. |
+| NEW MAJOR 2 · Overlapping headline and caption dispositions | **CLOSED** | §5, lines 298–306 and 326. The clause rule separates the rebuilt error bars from the historical undercoverage claim. |
+| NEW MAJOR 3 · Core generator depends on deferred X | **CLOSED** | §4, lines 280–282. Order 5 explicitly requires a reviewed path that skips `xk` and the verdict macros. Its lifetime is a new issue below. |
+| NEW MAJOR 4 · Circular Option F cutoff | **CLOSED** | §3, lines 137 and 154–161. The full candidate rebuild and review precede the activation decision. |
+| NEW MAJOR 5 · Missing \(V_F\) and no F-specific C-PHI | **PARTLY** | §3, lines 146–153. A missing block fails and F has its own trigger pin, but the prescribed equality compares a matrix with a two-value return. |
+| NEW MAJOR 6 · Option R trigger interface | **CLOSED** | §3, lines 110–125. The record keys map to integer bands, and the checked \(V_F\) is the first return value. |
+| NEW MAJOR 7 · C-FLUXW weighting ambiguity | **PARTLY** | §2, lines 86–94. r3 specifies normalized covariance weights, the index pairing and an independent recomputation, but leaves the comparison’s pass predicate unspecified. |
+| NEW MINOR · Five exactly zero prior shifts | **OPEN** | §4, lines 222–224. The five entries remain described as exact zeros. `truth_denom.cells_rel_change` stores five small nonzero residuals. |
+| NEW MINOR · Control-corner citation | **CLOSED** | §5, line 322. The reco-only citation is removed. The replacement appendix line could not be verified from the packet. |
+| NEW MINOR · Missing S1 pilot cap | **CLOSED** | §2, line 60. The pilot cap is 0.5 node-h, as recorded in the S1 ledger. |
+| NEW MINOR · r1b dispositions locator | **OPEN** | Preamble, line 12. The supplied r1b dispositions are at `inputs/round2-packet/DISPOSITIONS.txt`. The cited path does not resolve in the packet. |
+
+### New defects in r3
+
+1. **MAJOR · C-EXACT gives two outcomes for an undocumented population.** For RE-1 and add-in inputs, the same condition calls for a comparison against CV and a STOP. A file could pass the fallback comparison or be refused before comparison. [r3:196–197](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:196)
+2. **MAJOR · The Option F candidate build has no specified route around B5D’s historical pins.** The supplied B5D build checks the historical toy manifest and null receipts and reads the pinned historical \(C_e\). A separate namespace alone cannot make it admit rebuilt toys and the candidate \(C_e\). [r3:137–154](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:137) · [b5d_build.py:43](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/nd-unfolding/b5d/b5d_build.py:43) · [b5d_build.py:354](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/nd-unfolding/b5d/b5d_build.py:354) · [b5d_build.py:447](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/nd-unfolding/b5d/b5d_build.py:447)
+3. **MAJOR · C-PHI-F compares operands of different types.** Its left side is the \(V_F\) matrix, while `fluctuation_block` returns `(V_F, L)`. The F control must select the first return value, as the R control does. [r3:152–153](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:152) · [b5d_build.py:223–233](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/nd-unfolding/b5d/b5d_build.py:223)
+4. **MAJOR · The activation predicate specifies a timely record without specifying its required value.** F-b permits the director to record either outcome. The replacement rule checks when “that decision” was recorded. It should require a recorded affirmative activation before the freeze. [r3:159–163](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:159)
+5. **MAJOR · C-PUBLISH requires H2 ordering and the reported covariance for incompatible products.** Its universal rule includes unbinned EVW5D, 3D and 4D figures whose source reports central values only, and retained historical figures. Those products need checks against their own applicable binning and operands. [r3:278–279](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:278) · [r3:310–315](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:310) · [sec4_higherdim.tex:14](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/docs/analysis-note/sec4_higherdim.tex:14)
+6. **MAJOR · The generator switch is tied to a pending job instead of the publication disposition.** An add-in that fails, is declined, or finishes after the freeze may cease to be pending while X remains WITHHOLD. The switch must still suppress the X dependency in those cases. [r3:280–282](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:280) · [r3:331](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:331)
+7. **MINOR · The core cap is misstated.** The declared per-step caps sum to **41.93 node-h**, rather than the printed approximation of 42.4. [r3:58–77](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:77)
+8. **MINOR · The new round-2 dispositions locator does not resolve in the packet.** The supplied file is `inputs/draft/DISPOSITIONS-r2.txt`. [r3:7](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:7) · [DISPOSITIONS-r2.txt](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/DISPOSITIONS-r2.txt)
+9. **MINOR · The revised document still identifies r2 as the version being bound.** The title says “draft r2,” and the first sequence step sends r2 for review and commitment. [r3:1](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:1) · [r3:368–369](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:368)
+10. **MINOR · The Ascencio row describes a disclosure as already present.** The supplied sentence gives the phase-space cuts and compares central values, but contains no definition qualifier to retain. [r3:311](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/draft/EAVAIL139-V1-DECLARATION-r3.md:311) · [sec4_higherdim.tex:41](/Users/josephbailey/eavail139-draft/decl/reads/r3-v1-codex/inputs/docs/analysis-note/sec4_higherdim.tex:41)
+
+### FOLLOW-UP · ungraded
+
+- Record the director’s UTC freeze instant when set and complete the per-arm pin manifest and final note sweep required by C-PUBLISH.
+- Verify the control-corner line in Appendix C, the Ascencio definition against CLAIMS L7, and the referenced H2, S1 and flux-audit artifacts when those sources are in the packet. The replacement citations and abbreviated pins had limited independent verification in this read.
+
+**NOT READY (OPEN 2, PARTLY 9, NEW MAJOR 6)**

@@ -1,0 +1,19 @@
+You are an independent referee doing a SCOPED VERIFICATION of a revised physics-analysis DECLARATION (a
+pre-registration written before any run). READ ONLY. Read only files inside this directory (./inputs). Never write
+any file; never run code; compute nothing on data files. Put your whole report in your final answer.
+
+Inputs:
+- inputs/draft/ASCENCIO-AXIS-DECLARATION-r1b.md (the draft that was read), inputs/draft/r1b-reads/grok-report.txt and
+  inputs/draft/r1b-reads/codex-report.txt (the two r1b reports, each with numbered MAJOR/MINOR findings);
+- inputs/draft/DISPOSITIONS.txt (the author's mapping of each finding to its fix);
+- inputs/draft/ASCENCIO-AXIS-DECLARATION-r2.md (the revision under verification);
+- the same source files the r1b readers had (inputs/docs, inputs/nd-unfolding, ...), plus a few added ones.
+
+Task:
+1. For EVERY finding in both r1b reports (MAJOR and MINOR; list them by report and number or heading), say whether
+   r2 has it CLOSED, PARTLY closed or OPEN, with the r2 section and line that closes it, and one line of reason.
+   Check the disposition against the r2 TEXT, not against DISPOSITIONS.txt's claim.
+2. List any NEW defect that the r2 text introduces (a contradiction, a vacuous or unexecutable control, a wrong
+   citation or number, a rule that can be satisfied two ways), classified MAJOR or MINOR, with file:line.
+3. Anything outside the dispositions that is not a factual error: list it briefly as FOLLOW-UP, do not grade it.
+End with one line: READY TO BIND or NOT READY, with the counts of OPEN, PARTLY and NEW MAJOR.

@@ -1,0 +1,20 @@
+You are an independent referee doing ROUND 4, the LAST round, of a scoped verification of a physics-analysis
+DECLARATION (a pre-registration written before any run). READ ONLY. Read only files inside this directory (./inputs).
+Never write any file; never run code; compute nothing on data files. Put your whole report in your final answer.
+
+Inputs:
+- inputs/docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md: the revision r4 under verification, at its committed path;
+- inputs/docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r3/: the round-3 verification reports (grok/report.txt and codex/report.txt) and the author's
+  DISPOSITIONS.txt; reads-r2/ and reads-r1b/ beside it are the earlier rounds, for context;
+- inputs/draft/EAVAIL139-V1-DECLARATION-r3.md: the r3 text the round-3 reports read (their line numbers refer to it);
+- the source files under inputs/ at their repository paths (docs/, nd-unfolding/, measurement-paper/, ...).
+
+Task:
+1. For EVERY item that either round-3 report did not grade CLOSED (OPEN, PARTLY, and every NEW defect, MAJOR and
+   MINOR), say whether r4 has it CLOSED, PARTLY closed or OPEN, with the r4 section and line, and one line of reason.
+   Judge against the r4 TEXT and the sources, not the dispositions' claim.
+2. List any NEW defect the r4 text introduces (a contradiction, a vacuous or unexecutable control, a wrong citation or
+   number, a rule satisfiable two ways), with file:line. Grade each MAJOR only if it would make a declared control
+   wrong or unexecutable, or let a result be read two ways; otherwise MINOR.
+3. Anything else that is not a factual error: list briefly as FOLLOW-UP, ungraded.
+End with one line: READY TO BIND or NOT READY, with the counts of OPEN, PARTLY and NEW MAJOR.
