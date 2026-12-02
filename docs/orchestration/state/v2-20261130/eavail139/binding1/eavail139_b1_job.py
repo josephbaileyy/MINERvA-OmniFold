@@ -19,6 +19,8 @@ PRE-FLIGHT (on the compute node, before the first tool step):
   P6 the protected-list file has its configured sha256 and names exactly the configured paths.
   P7 no listed path that lstats as a file has the namespace under its directory (the tool's output fence would
      refuse every output there).
+  P8 the interpreter is python 3.11.14 (cov2d, 12-02: f82440e2's measured interpreter) and is the configured python,
+     which the tool steps also run under.
 
 AFTER EACH STEP, a STOP (fail-closed) if any of these hold (cov2d, 12-01; the director, 12-02):
   - the tool exited non-zero. Exit 5 writes STOP-COV2D.txt with every [LEFT-IN-PLACE] and [COV2D] line verbatim and
@@ -30,7 +32,9 @@ AFTER EACH STEP, a STOP (fail-closed) if any of these hold (cov2d, 12-01; the di
     list, or any of its reads has an atime_changed that is not exactly false;
   - the receipt's out_sha256 (or sha256) differs from the one the step printed on its own stdout (V-f).
 Before a step consumes an earlier step's receipt: the receipt's sha256 now must equal the sha256 the driver took right
-after the producing step (V-f), and its "out" must equal the planned absolute path (V-g).
+after the producing step (V-f), and its "out" (or "out_dir") must equal the planned absolute path (V-g). A pin given as
+{"from_step", "field"} is that consumed receipt's recorded digest, which the driver writes into the pins file only after
+those checks (the bank's v2 cv.npz, from A2's cv_sha256).
 
 Every STOP line is printed as "[STOP] ..." on stdout and written to NS/out/STOP.txt. They go to cov2d and the
 director verbatim at the fetch. A clean run prints one "RESULT ok" line and writes SHA256SUMS of NS/out.
@@ -41,6 +45,7 @@ Exit codes: 0 every step clean; 10 pre-flight refused; 11 a STOP after a step; 1
 import hashlib
 import json
 import os
+import platform
 import socket
 import stat as stat_mod
 import subprocess
@@ -110,6 +115,12 @@ def under(p, d):
 
 def preflight(cfg, env, host):
     rows = []
+    # P8 the interpreter (cov2d, 12-02): f82440e2 measured read_noatime under root_6_28's python 3.11.14; any other
+    # version STOPs before step 1, and the tool runs under this same interpreter
+    if platform.python_version() != cfg["python_version"]:
+        raise Refused(PREFLIGHT, f"P8 python {platform.python_version()} is not {cfg['python_version']}")
+    if os.path.realpath(sys.executable) != os.path.realpath(cfg["python"]):
+        raise Refused(PREFLIGHT, f"P8 the driver runs under {sys.executable}, not {cfg['python']}")
     # P5 the node
     if not env.get("SLURM_JOB_ID"):
         raise Refused(PREFLIGHT, "P5 not inside a Slurm job (SLURM_JOB_ID unset)")
@@ -225,12 +236,26 @@ def run_step(cfg, s, produced, log):
             raise Refused(STOP, f"{s['name']}: needs {dep['step']}'s receipt, which no clean step produced")
         if sha256_nofollow(prev["receipt"]) != prev["receipt_sha256"]:
             raise Refused(STOP, f"{s['name']}: {prev['receipt']} changed since {dep['step']} wrote it")
-        if prev["record"].get("out") != dep["out"]:
-            raise Refused(STOP, f"{s['name']}: {prev['receipt']}'s out {prev['record'].get('out')!r} is not the "
+        field = dep.get("field", "out")
+        if prev["record"].get(field) != dep["out"]:
+            raise Refused(STOP, f"{s['name']}: {prev['receipt']}'s {field} {prev['record'].get(field)!r} is not the "
                                 f"planned {dep['out']}")
-    # the pins file: the configured shas, and {"receipt": path} for this job's own npz outputs
+    # the pins file: the configured shas; {"receipt": path} for this job's own npz outputs; and a literal sha the driver
+    # takes from an earlier step's checked receipt ({"from_step": name, "field": key}; the director, 12-02: the bank's
+    # v2 cv.npz, from A2's cv_sha256)
     if s.get("pins") is not None:
-        write_new(s["pins_file"], json.dumps(s["pins"], indent=1, sort_keys=True) + "\n")
+        pins = {}
+        for k, v in s["pins"].items():
+            if isinstance(v, dict) and set(v) == {"from_step", "field"}:
+                prev = produced.get(v["from_step"])
+                if prev is None or v["from_step"] not in [d["step"] for d in s.get("consumes", [])]:
+                    raise Refused(STOP, f"{s['name']}: the pin for {k} needs {v['from_step']}'s checked receipt")
+                got = prev["record"].get(v["field"])
+                if not (isinstance(got, str) and len(got) == 64 and all(c in "0123456789abcdef" for c in got)):
+                    raise Refused(STOP, f"{s['name']}: {v['from_step']}'s {v['field']} {got!r} is not a sha256")
+                v = got
+            pins[k] = v
+        write_new(s["pins_file"], json.dumps(pins, indent=1, sort_keys=True) + "\n")
     argv = [cfg["python"], "-B", cfg["tool"]] + s["argv"]
     so, se = os.path.join(out, f"{s['name']}.stdout.txt"), os.path.join(out, f"{s['name']}.stderr.txt")
     t0 = time.time()

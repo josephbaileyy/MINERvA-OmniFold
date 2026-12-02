@@ -76,6 +76,7 @@ def main(argv):
     rec = recorded(repo)
     a1_out = f"{OUT}/of_inputs_5d_v2.npz"
     a1_rec = a1_out + ".eavail139.json"
+    bank_cv = f"{OUT}/bank_v2/cv.npz"
     pl = f"{DEPLOY}/{BINDING}/protected-list.txt"
     pins = lambda n: f"{OUT}/pins-{n}.json"   # noqa: E731
     steps = [
@@ -104,12 +105,15 @@ def main(argv):
         {"name": "size", "argv": ["size", "--v1", OFI, "--v2", a1_out, "--pins", pins("size")],
          "inputs": [OFI, a1_out], "outputs": [pins("size")], "consumes": [{"step": "A1", "out": a1_out}],
          "pins": {OFI: rec[OFI], a1_out: {"receipt": a1_rec}}, "pins_file": pins("size"), "protected_reads": [OFI]},
-        {"name": "check", "argv": ["check", "--target-mev", "139.57", "--pins", pins("check"), a1_out],
-         "inputs": [a1_out], "outputs": [pins("check")], "consumes": [{"step": "A1", "out": a1_out}],
-         "pins": {a1_out: {"receipt": a1_rec}}, "pins_file": pins("check"), "protected_reads": []},
+        # the bank's v2 cv.npz too (the director, 12-02): its pin is A2's checked cv_sha256, taken by the driver
+        {"name": "check", "argv": ["check", "--target-mev", "139.57", "--pins", pins("check"), a1_out, bank_cv],
+         "inputs": [a1_out, bank_cv], "outputs": [pins("check")],
+         "consumes": [{"step": "A1", "out": a1_out}, {"step": "A2", "field": "out_dir", "out": f"{OUT}/bank_v2"}],
+         "pins": {a1_out: {"receipt": a1_rec}, bank_cv: {"from_step": "A2", "field": "cv_sha256"}},
+         "pins_file": pins("check"), "protected_reads": []},
     ]
     cfg = {"schema": "eavail139-b1/1", "ns": NS, "out": OUT, "deploy": DEPLOY, "pscratch_root": P,
-           "compute_host_prefix": "nid", "python": PYTHON, "tool": f"{DEPLOY}/nd-unfolding/eavail139_patch.py",
+           "compute_host_prefix": "nid", "python": PYTHON, "python_version": "3.11.14", "tool": f"{DEPLOY}/nd-unfolding/eavail139_patch.py",
            "tool_cwd": f"{DEPLOY}/nd-unfolding",
            "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
                    "PYTHONDONTWRITEBYTECODE": "1"},

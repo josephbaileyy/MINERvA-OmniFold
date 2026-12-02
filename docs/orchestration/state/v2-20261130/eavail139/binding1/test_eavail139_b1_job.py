@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import platform
 import shutil
 import sys
 import tempfile
@@ -115,13 +116,17 @@ class Case(unittest.TestCase):
              "pins_file": f"{o}/pins-A3.json"},
             {"name": "size", "argv": ["size"], "inputs": [a1], "outputs": [], "consumes": [{"step": "A1", "out": a1}],
              "pins": None},
-            {"name": "check", "argv": ["check"], "inputs": [a1], "outputs": [], "consumes": [{"step": "A1", "out": a1}],
-             "pins": None},
+            {"name": "check", "argv": ["check"], "inputs": [a1, f"{o}/bank_v2/cv.npz"], "outputs": [f"{o}/pins-check.json"],
+             "consumes": [{"step": "A1", "out": a1}, {"step": "A2", "field": "out_dir", "out": f"{o}/bank_v2"}],
+             "pins": {a1: {"receipt": a1 + ".eavail139.json"},
+                      f"{o}/bank_v2/cv.npz": {"from_step": "A2", "field": "cv_sha256"}},
+             "pins_file": f"{o}/pins-check.json"},
         ]
         self.plan_path = t / "plan.json"
         self.log_path = t / "stub.log"
         self.cfg = {"schema": "eavail139-b1/1", "ns": str(self.ns), "out": o, "deploy": str(code),
                     "pscratch_root": str(self.root), "compute_host_prefix": "nid", "python": sys.executable,
+                    "python_version": platform.python_version(),
                     "tool": str(code / "tool.py"), "tool_cwd": str(code),
                     "env": {"B1_STUB_PLAN": str(self.plan_path), "B1_STUB_LOG": str(self.log_path)},
                     "protected": self.prot, "protected_list_file": str(self.pl),
@@ -174,6 +179,9 @@ class TestClean(Case):
         self.assertIn("A1.stdout.txt", sums)
         self.assertEqual(json.loads((self.out / "pins-A3.json").read_text()),
                          {str(self.out / "v2.npz"): {"receipt": str(self.out / "v2.npz.eavail139.json")}})
+        self.assertEqual(json.loads((self.out / "pins-check.json").read_text()),
+                         {str(self.out / "v2.npz"): {"receipt": str(self.out / "v2.npz.eavail139.json")},
+                          str(self.out / "bank_v2" / "cv.npz"): "c" * 64})
         pf = json.loads((self.out / "preflight.json").read_text())
         self.assertEqual([r["path"] for r in pf["protected_lstat"]], self.prot)
         self.assertFalse(pf["protected_lstat"][2]["exists"])
@@ -198,6 +206,14 @@ class TestPreflight(Case):
     def refused(self, pattern):
         rc = self.run_job()
         self.assertStop(rc, job.PREFLIGHT, pattern, ran=[])
+
+    def test_p8_another_python_version(self):
+        self.cfg["python_version"] = "3.11.14" if platform.python_version() != "3.11.14" else "3.11.13"
+        self.refused("P8 python .* is not 3.11")
+
+    def test_p8_another_interpreter(self):
+        self.cfg["python"] = "/nonexistent/bin/python3"
+        self.refused("P8 the driver runs under .*, not /nonexistent/bin/python3")
 
     def test_p5_outside_a_slurm_job(self):
         self.env = {}
@@ -397,6 +413,27 @@ class TestStops(Case):
     def test_v_g_a_receipt_out_that_is_not_the_planned_path(self):
         self.plan = {"A1": {"receipt_over": {"out": "v2.npz"}}}
         self.assertStop(self.run_job(), job.STOP, "A3: .*'s out 'v2.npz' is not the planned", ran=["copy", "A1", "A2"])
+
+    def test_the_bank_pin_handed_off_must_be_a_sha256(self):
+        self.plan = {"A2": {"receipt_over": {"cv_sha256": "not-a-sha"}, "body_over": {"cv_sha256": "not-a-sha"}}}
+        self.assertStop(self.run_job(), job.STOP, "check: A2's cv_sha256 'not-a-sha' is not a sha256",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+        self.assertFalse((self.out / "pins-check.json").exists())
+
+    def test_a_handed_off_pin_needs_its_step_consumed(self):
+        self.cfg["steps"][5]["consumes"] = [{"step": "A1", "out": str(self.out / "v2.npz")}]
+        self.assertStop(self.run_job(), job.STOP, "check: the pin for .*cv.npz needs A2's checked receipt",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_v_g_the_bank_receipt_out_dir_that_is_not_the_planned_path(self):
+        self.plan = {"A2": {"receipt_over": {"out_dir": "/elsewhere"}}}
+        self.assertStop(self.run_job(), job.STOP, "check: .*'s out_dir '/elsewhere' is not the planned",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_v_f_the_bank_receipt_changed_before_check_consumes_it(self):
+        self.plan = {"size": {"tamper": str(self.out / "bank_v2" / "cv.npz.eavail139.json")}}
+        self.assertStop(self.run_job(), job.STOP, "check: .*cv.npz.eavail139.json changed since A2 wrote it",
+                        ran=["copy", "A1", "A2", "A3", "size"])
 
     def test_a_consumer_whose_producer_did_not_run_clean_stops(self):
         self.cfg["steps"][3]["consumes"] = [{"step": "never", "out": "/x"}]

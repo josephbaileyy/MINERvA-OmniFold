@@ -29,6 +29,8 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
 
 MUTANTS = [
     # pre-flight
+    ("P8_VERSION_OFF", 'if platform.python_version() != cfg["python_version"]:', "if False:"),
+    ("P8_INTERPRETER_OFF", 'if os.path.realpath(sys.executable) != os.path.realpath(cfg["python"]):', "if False:"),
     ("P5_SLURM_OFF", 'if not env.get("SLURM_JOB_ID"):', "if False:"),
     ("P5_HOST_OFF", 'if not host.startswith(cfg["compute_host_prefix"]):', "if False:"),
     ("P1_SYMLINK_OFF", 'if r.get("type") == "link":', "if False:"),
@@ -78,6 +80,12 @@ MUTANTS = [
     ("VG_OUT_OFF", 'if prev["record"].get("out") != dep["out"]:', "if False:"),
     ("PRODUCER_MISSING_OK", '            raise Refused(STOP, f"{s[\'name\']}: needs {dep[\'step\']}\'s receipt, which no clean step produced")',
      "            continue"),
+    ("PIN_FROM_STEP_NOT_SHA_CHECKED", 'if not (isinstance(got, str) and len(got) == 64 and all(c in "0123456789abcdef" for c in got)):',
+     "if False:"),
+    ("PIN_FROM_STEP_NOT_CONSUMED_OK", 'if prev is None or v["from_step"] not in [d["step"] for d in s.get("consumes", [])]:',
+     "if prev is None:"),
+    ("PIN_FROM_STEP_LEFT_UNRESOLVED", "                v = got\n", ""),
+    ("VG_FIELD_IGNORED", '        field = dep.get("field", "out")', '        field = "out"'),
     ("NOT_STOPPED_AFTER_STEP", "            run_step(cfg, s, produced, log)",
      "            try:\n                run_step(cfg, s, produced, log)\n            except Refused:\n                pass"),
     ("PINS_NOT_WRITTEN", '        write_new(s["pins_file"], json.dumps(s["pins"], indent=1, sort_keys=True) + "\\n")', "        pass"),

@@ -61,11 +61,13 @@ The recorded sha256s are from `docs/orchestration/state/2d-closeout/stageF/metho
 | A2 | `bank --bankdir …/bank_sweep_5d_bkgaware --omnifile …_universes_full_bkgaware.root --out-dir NS/out/bank_v2 --require-free-bytes 100000000000` | `cv.npz` at `072643e1…` | the bank directory's listing, plus all **701** files in it: `cv.npz` loaded, the other 700 copied and re-hashed |
 | A3 | `detector --detector-dir $P/s5p-20260926/bank_detector --omnifile …_bkgaware.root --npz-v1 …/of_inputs_5d.npz --npz-v2 NS/out/of_inputs_5d_v2.npz --out-dir NS/out/bank_detector_v2 --require-free-bytes 10000000000` | A1's output, by `{"receipt": …}` | all **33** files in `bank_detector/` (each hashed, then copied or reloaded), plus `of_inputs_5d.npz` (1) |
 | size | `size --v1 …/of_inputs_5d.npz --v2 NS/out/of_inputs_5d_v2.npz` | `07fccc1a…`; A1's output by its receipt | `of_inputs_5d.npz` (1) |
-| check | `check --target-mev 139.57 NS/out/of_inputs_5d_v2.npz` | A1's output by its receipt | none |
+| check | `check --target-mev 139.57 NS/out/of_inputs_5d_v2.npz NS/out/bank_v2/cv.npz` | A1's output by its receipt; the bank's v2 `cv.npz` at A2's checked `cv_sha256`, a literal pin the driver takes from A2's receipt (the director, 12-02) | none |
 
 **The ROOT-opened omnifiles** (`…_5D_MEFHC.root`, `…_universes_full.root` and `…_universes_full_bkgaware.root`) are
-not protected (cov2d, 12-01, at origin/main 50849266). ROOT opens them by path, without O_NOATIME. The tool's input
-fence refuses a listed path or inode.
+not protected (cov2d, 12-01, at origin/main 50849266; re-checked 12-02 against the 297 atime-named files). ROOT opens
+them by path, without O_NOATIME. The tool's input fence refuses a listed path or inode. **The 36 include a different
+file of the same name, `2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root`. This binding never opens it:** A1's
+`--omnifile` is the `nd-unfolding/…_5D_MEFHC_universes_full.root`, and the tool's fence would refuse the 2D one.
 
 **A1's `--rows legacy`, with its sources:**
 - The tool's docstring says the legacy rows are those that "kept non-finite truth values as -9999 rows (KNOWN_ISSUES 76's
@@ -87,6 +89,9 @@ STOPs only after that invocation exits. cov2d accepts this, because pscratch is 
 show it.
 
 **The pre-flight**, on the compute node, before the first tool step. It refuses (exit 10) unless:
+- **P8:** the interpreter is python **3.11.14**, the interpreter f82440e2 measured (cov2d, 12-02), and it is the
+  configured root_6_28 python that the tool steps run under. Any other version STOPs before step 1, and the job's
+  stdout records the version line.
 - **P5:** the job is inside Slurm, on a `nid*` host.
 - **P1:** each of the 36 protected paths lstats without error (ENOENT is recorded as absent), and none is a symlink.
   This closes R4-3(b).
@@ -114,9 +119,15 @@ show it.
 - **V-f:** the receipt's digest field differs from the one the step printed on stdout (`sha256`, `out_sha256`,
   `cv_sha256`, `source_receipt_sha256`).
 
-**Before a step consumes A1's receipt** (A3, size and check):
-- **V-f:** the receipt's sha256 must equal the sha256 the driver took right after A1 ran.
-- **V-g:** its `out` must equal the planned absolute path.
+**Before a step consumes an earlier receipt** (A1's by A3, size and check; A2's by check):
+- **V-f:** the receipt's sha256 must equal the sha256 the driver took right after the producing step ran.
+- **V-g:** its `out` (A2: `out_dir`) must equal the planned absolute path.
+- **The bank's pin:** only then does the driver write A2's recorded `cv_sha256` into check's pins file, as a literal
+  pin. It must be 64 lowercase hex, and the step must consume A2.
+
+**V-f, in the director's words (12-02):** the tool prints no receipt sha. So the receipt's recorded digest equal to the
+step's printed digest, PLUS the driver's own hash of the receipt taken right after the step and re-checked just before
+consumption, meets "the sha the producing step printed".
 
 **A clean run** prints `RESULT ok copy A1 A2 A3 size check` and writes `SHA256SUMS` of `NS/out`'s top-level files.
 
@@ -127,7 +138,10 @@ show it.
   with ≥ 2 h left.
 - **The fence:** no job of ours pending or running, and no unlogged `eav139_` job in 14 days. This is the eav139_ quiet
   window; no other lane connects during it, by the director's announcement.
-- **`showquota`:** ≤ 90 % after 80 GB more. It was 85.6 % on 12-01.
+- **`showquota`:** ≤ 90 % after 80 GB more. It was 85.6 % on 12-01. The check is live, against whatever is there at
+  submit, with **no override** (the director, 12-02). IBUCOV-F's stage adds about 0.156 TiB, and its projection was
+  88.8 % alone. If the two together would exceed 90 %, whichever submits second refuses, and space is freed rather than
+  the cap raised.
 - **Inputs:** every input is canonical on login (`realpath -e`).
 - **`sbatch --test-only`.**
 - **`mkdir` NS and `NS/out`**, and the deploy clone at M.
@@ -142,6 +156,14 @@ show it.
 - then, on a clean run: COMPLETED 0:0, regular, m3246, a single `RESULT ok` line, and `SHA256SUMS` verified locally.
 
 **END:** rc and UTC times go to cov2d after each connect. Nothing outside NS is written on NERSC.
+
+**cov2d's ack conditions (12-02):**
+- each ack is for one specific connect, on a guard run at that time; there is no provisional ack;
+- the request gives the wall limit, `-t 06:00:00`;
+- while `eav139_b1` is queued or running, cov2d's guard refuses every other ack;
+- the connect is timed outside any announced wifi gap, with a fresh guard;
+- exit 5's `STOP-COV2D.txt` goes to cov2d and the director verbatim at the fetch, and the files are left in place
+  until cov2d records them.
 
 ## 6. Wall, cap and charge
 
