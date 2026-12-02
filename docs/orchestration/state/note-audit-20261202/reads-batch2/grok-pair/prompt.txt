@@ -1,0 +1,6 @@
+Read-only. Use only the files under ./inputs; open nothing else on this machine and do not use the web. Write your answer to stdout only.
+
+inputs/DRAFT-PAIR.md proposes two edits to a paper's Section 5 (inputs/sec5_multidim.tex). The code and records are under inputs/records/.
+1. For Edit A and Edit B, is the AFTER text accurate against the code and records? Quote path:line. Is the BEFORE text inaccurate or misleading?
+2. Read lines 49 and 122 together as AFTER, together with the unchanged sec3_twod.tex sentence near line 120. Do the three describe the same pseudo-experiments consistently? Would a careful reader see a contradiction?
+3. Give a verdict per edit: ACCEPT, ACCEPT-WITH-FIX (give the minimal fix), or REJECT (say why). Be concise.

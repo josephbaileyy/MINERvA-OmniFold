@@ -1,0 +1,19 @@
+# Two changed sentences in sec5_multidim.tex
+
+A previous read asked for one fix to each sentence below. Each BEFORE is the sentence as it was. Each AFTER is the sentence now. The rest of each line is unchanged.
+
+## Change 1 (line 49, last sentence)
+
+BEFORE:
+The scaling also enlarges those sources, so it does not establish coverage.
+
+AFTER:
+The scaling also enlarges those sources and the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.
+
+## Change 2 (line 122, second-to-last sentence)
+
+BEFORE:
+The inflation of $V_{\mathrm{stat+syst}}$ in $\CrepFiveD$ is estimated from the spread of the raw unfolded results at these same tunes, before those surrogates.
+
+AFTER:
+The inflation of $V_{\mathrm{stat+syst}}$ in $\CrepFiveD$ is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these same tunes, before those surrogates.
