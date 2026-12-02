@@ -12,6 +12,7 @@ byte for byte (cmp-verified) and pinned each new sentence in `docs/analysis-note
 | [`grok-confirm/`](grok-confirm/) | Grok | the revised pair ([`inputs/FINAL-PAIR.md.txt`](grok-confirm/inputs/FINAL-PAIR.md.txt)) | 0 | A ACCEPT-WITH-FIX, B ACCEPT |
 | [`grok-confirm2/`](grok-confirm2/) | Grok | the final three together ([`inputs/FINAL-TRIPLE.md.txt`](grok-confirm2/inputs/FINAL-TRIPLE.md.txt)) | 0 | S3 ACCEPT, A ACCEPT-WITH-FIX, B ACCEPT |
 | [`codex-final3/`](codex-final3/) | Codex (gpt-6.2-sol on codex-school, read-only, `header.txt`) | the three edits as they stood at bc8bc9d0 ([`inputs/EDITS.md.txt`](codex-final3/inputs/EDITS.md.txt)) | 0 | S3 ACCEPT, B ACCEPT-WITH-FIX, A ACCEPT-WITH-FIX |
+| [`codex-reread2l/`](codex-reread2l/) | Codex (gpt-6.2-sol on codex-school, read-only, `header.txt`) | the two sentences changed after codex-final3, as they stood at d2a958d9 ([`inputs/CHANGES.md.txt`](codex-reread2l/inputs/CHANGES.md.txt)) | 0 | sec5:49 ACCEPT-WITH-FIX, sec5:122 ACCEPT |
 
 The record and note files each Grok read saw are listed in [`INPUTS-SHA256.txt`](INPUTS-SHA256.txt). Every one equals
 its blob at main 5c489f3c, except the first two reads' `sec5_multidim.tex`, which is the blob at f845dbb5f, before
@@ -49,6 +50,20 @@ each against the records and bound it in AUDIT2.
 | A: the sixteen-cell toys also resample MC and template statistics | not changed. Codex marked it as left implicit, not as a fix, and the director ruled that no change is needed |
 | A: the supplied records do not establish which 2D lateral route ran | not changed, for the same reason. S3 makes no claim about the route |
 | Reading the three lines together: no two conflict | no change |
+| B: the fixed sentence in the first row of this table ("enlarges those sources and ...") | superseded by [`codex-reread2l/`](codex-reread2l/) (out.txt d8ee5380), in the next section |
+
+## What the Codex re-read of the two changed sentences asked for, and what landed
+
+Codex read only the two sentences that changed after codex-final3, as they stood at d2a958d9. Every input equals its
+blob at d2a958d9 ([`INPUTS-SHA256.txt`](INPUTS-SHA256.txt)). It accepted sec5:122 and found that "primary" is right.
+It gave sec5:49 one fix, which landed as Codex worded it, and the director approved it on 2026-12-02. The director
+ruled that no further read follows, because the text is the reader's own replacement and the code confirms it.
+
+| Codex re-read's point | disposition |
+|---|---|
+| sec5:49: "enlarges those sources" overstates what is shown for each source, because the inflation acts on the whole covariance along its active eigenmodes | fixed: "The scaling also rescales the covariance contributions from those sources and from the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage." L is built from C_e's own eigenvectors (b5d_build.py:224-233, B5D-DECLARATION.md:142), so it rescales each source's share, not a size the record shows for each source |
+| sec5:122: supported, and "primary" is right | no change |
+| neither line conflicts with the rest of its line or with the other line | no change. Line 122's "It enlarges that whole term" stays true, because every applied multiplier is at least 1 (b5d_build.py:217-219, B5D-DECLARATION.md:137-138) |
 
 ## Coverage of the two families
 
@@ -58,3 +73,6 @@ A or B. This is reported to the director with the PR.
 
 Codex has since read the edited text of all three ([`codex-final3/`](codex-final3/)). The two lines that changed after
 that read get a further Codex read of those lines only.
+
+That re-read is [`codex-reread2l/`](codex-reread2l/). The one sentence it changed gets no further read, by the
+director's ruling.

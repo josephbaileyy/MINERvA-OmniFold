@@ -23856,6 +23856,11 @@ docs/orchestration/state/note-audit-20261202/reads-batch2/codex-final3/inputs/ED
 docs/orchestration/state/note-audit-20261202/reads-batch2/codex-final3/out.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/reads-batch2/codex-final3/prompt.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/reads-batch2/codex-final3/rc.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch2/codex-reread2l/header.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch2/codex-reread2l/inputs/CHANGES.md.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch2/codex-reread2l/out.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch2/codex-reread2l/prompt.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch2/codex-reread2l/rc.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/reads-batch2/codex-sec549/header.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/reads-batch2/codex-sec549/out.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/reads-batch2/codex-sec549/prompt.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes

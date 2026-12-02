@@ -45,3 +45,11 @@ codex-final3 3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487 re
 codex-final3 24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb records/nd-unfolding/ll5d_b.py = bc8bc9d0:nd-unfolding/ll5d_b.py
 codex-final3 56dab78ee16a8d1935a6e03ae6c63a83187d3dc7686161e0b67f6fff466c4e53 sec3_twod.tex = bc8bc9d0:docs/analysis-note/sec3_twod.tex
 codex-final3 9d39edf140fb490f39672adf6b8ce9db7afec44811076780866d740a468b5dc9 sec5_multidim.tex = bc8bc9d0:docs/analysis-note/sec5_multidim.tex
+Inputs the Codex read codex-reread2l saw (inputs/ under its read dir), sha256, against the repo blobs at the PR head it read, d2a958d9. Only the changes file is copied here.
+codex-reread2l bffdfea8a8f5de5bce8e94a803987377c26eff6bef29828658217d041d478ba4 CHANGES.md the two changed sentences as read, copied as codex-reread2l/inputs/CHANGES.md.txt
+codex-reread2l 3d6a497d2d876c8b0141f8adba2a2a38fb474271a6f64421aef03d0408a55105 records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md = d2a958d9:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md
+codex-reread2l 676c17fc5982a01c21f4c7feae2f6c8cd32b0b8ecdc69ec93882e5e30c0f0b1b records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md = d2a958d9:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md
+codex-reread2l 6748d41891eff7bbbc65a2e6a89009d3df6541ab0c7146bc8cd56e6f9c1db6ba records/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md = d2a958d9:docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md
+codex-reread2l 60745a0e28f2c06c8f2d1b06385076e1ed8251cb21c0fb3fe18f9229d6e54fab records/nd-unfolding/b5d/b5d_build.py = d2a958d9:nd-unfolding/b5d/b5d_build.py
+codex-reread2l 3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487 records/nd-unfolding/fd_vf_addition.py = d2a958d9:nd-unfolding/fd_vf_addition.py
+codex-reread2l 96e63f1c162fa021317a9857bfb8e0ae56cb2f232a0e83bae31a23add7bfc8ba sec5_multidim.tex = d2a958d9:docs/analysis-note/sec5_multidim.tex

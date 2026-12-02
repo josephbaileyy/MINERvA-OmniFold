@@ -2009,6 +2009,14 @@ def _a2_b5d_enlarges_np(d: dict) -> bool:
                    "An inflation of V_F therefore rescales these too.")
 
 
+def _a2_b5d_eigen(d: dict) -> bool:
+    """B5D:142 and b5d_build.py:224-233: L scales C_e's own eigenmodes, so it rescales each source's share, not its size."""
+    return (_a2_has(d, "b5d", "with P_R the projector onto band R's ranks of **C_e's** own eigenbasis")
+            and _a2_has(d, "b5dpy", "w, V = eig_sorted(C_e)",
+                        'P = V[:, idx] @ V[:, idx].T L = L + (np.sqrt(trig[r]["phi"]) - 1.0) * P',
+                        "return L @ C_e @ L.T, L"))
+
+
 AUDIT2_CLAIMS = (
     ("audit 2 S3a: the muon ensemble draws data statistics and the flux, interaction, GEANT and MINOS weight variations "
      "(COV2D:132-134, 137)", "sec3_twod.tex",
@@ -2053,11 +2061,11 @@ AUDIT2_CLAIMS = (
      "sec5_multidim.tex",
      "The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed "
      "observables and for the normalization.", lambda d: _a2_b5d_raw(d)),
-    ("audit 2 B3: the scaling also enlarges those sources and the GEANT neutron and proton bands the primary toys omit "
-     "(B5D:141, 144; A1:41-45; LL5D:89-90)", "sec5_multidim.tex",
-     "The scaling also enlarges those sources and the neutron and proton transport bands omitted from the primary "
-     "pseudo-experiments, so it does not establish coverage.",
-     lambda d: _a2_b5d_enlarges(d) and _a2_b5d_enlarges_np(d) and _a2_resp_geant(d)),
+    ("audit 2 B3: the scaling also rescales the covariance from those sources and from the GEANT neutron and proton "
+     "bands the primary toys omit (B5D:141-144; A1:41-45; LL5D:89-90; b5d_build.py:224-233)", "sec5_multidim.tex",
+     "The scaling also rescales the covariance contributions from those sources and from the neutron and proton "
+     "transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.",
+     lambda d: _a2_b5d_enlarges(d) and _a2_b5d_enlarges_np(d) and _a2_resp_geant(d) and _a2_b5d_eigen(d)),
 )
 
 # The replaced wording, which called the surrogates draws, must stay out of the built text.
@@ -2078,6 +2086,8 @@ AUDIT2_ABSENT = (
      "sec5_multidim.tex", "spread of the raw unfolded results"),
     ("audit 2: 'enlarges those sources, so' stays out (the scaling also enlarges the transport bands)",
      "sec5_multidim.tex", "enlarges those sources, so"),
+    ("audit 2: 'also enlarges those sources and' stays out (L rescales C_e's modes, not each source)",
+     "sec5_multidim.tex", "also enlarges those sources and"),
 )
 
 
@@ -3821,11 +3831,12 @@ def self_test() -> int:
              "surrogates applied."),
             ("sec5_multidim.tex", "set from the raw pseudo-experiment errors, without the surrogates",
              "set from the pseudo-experiment errors, with the surrogates"),
-            ("sec5_multidim.tex", "The scaling also enlarges those sources and", "The scaling leaves those sources unchanged and"),
+            ("sec5_multidim.tex", "The scaling also rescales the covariance contributions from those sources and",
+             "The scaling leaves the covariance contributions from those sources unchanged and"),
             ("sec5_multidim.tex", "transport bands omitted from the primary pseudo-experiments,",
              "transport bands drawn by the primary pseudo-experiments,"),
-            ("sec5_multidim.tex", "enlarges those sources and the neutron and proton transport bands",
-             "enlarges those sources and the muon transport bands")):
+            ("sec5_multidim.tex", "from those sources and from the neutron and proton transport bands",
+             "from those sources and from the muon transport bands")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   audit 2 mutation {old_s!r}"); ok = False; continue
@@ -3880,7 +3891,11 @@ def self_test() -> int:
              _a2("b5dpy", "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}",
                  "prim = {k: v for k, v in ens.items() if k[1] == SECONDARY}")),
             ("B5D: f-hat from the all toys", _a2("b5d", "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**",
-                                                  "**f̂_R = (1/2)(F̃_R(G18, all) + F̃_R(AR23, all))**"))):
+                                                  "**f̂_R = (1/2)(F̃_R(G18, all) + F̃_R(AR23, all))**")),
+            ("b5d_build.py: L scales one source's block, not C_e",
+             _a2("b5dpy", "return L @ C_e @ L.T, L", "return C_e + L @ C_lat @ L.T - C_lat, L")),
+            ("B5D: P_R from a source's eigenbasis", _a2("b5d", "ranks of **C_e's** own eigenbasis",
+                                                        "ranks of **the laterals'** own eigenbasis"))):
         d = dict(a2)
         edit(d)
         if d == a2:
