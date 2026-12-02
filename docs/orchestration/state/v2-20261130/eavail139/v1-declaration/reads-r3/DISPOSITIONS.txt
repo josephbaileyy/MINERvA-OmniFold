@@ -1,0 +1,60 @@
+EAVAIL139-V1: dispositions of the round-3 scoped verification of r3 (sha 591c14fb...). All items ACCOMMODATED in r4,
+except the two packet-locator items (no text change; see below). Section numbers are r4's.
+
+Grok 1.0.92 (grok-4.7 high): NOT READY, OPEN 1, PARTLY 3, NEW MAJOR 1
+PARTLY C11 the A4 route -> §2 row 1: the CFS stage through remote.py on compute only (not DTN), on bac9e099's
+       compute x CFS row, as EAVAIL139-BINDING-1.md:23-26 records.
+PARTLY NEW MAJOR 2 the mixed caption sec5:9-16 -> §1 says each item OR each separable clause gets one disposition; §5's
+       clause rule splits sec5:9 and :16. The REBUILD row is sec5:9-51 except the sentence of :9 ("The reported
+       uncertainties are too small for the deviations seen at both held-out tunes ...") and the undercoverage clause
+       of :16. Those two clauses, and :119-127, are the LL5D row's (LABEL-135). No line is on two rows.
+PARTLY the five "zero" prior entries -> §4 C-SIZE: R01, R05, R09, R13 and R14 store non-zero residuals, |r0| from
+       1.7e-16 to 1.3e-15 (step0.json c284a6b3, measured). They are tested against those stored values.
+OPEN   the DISPOSITIONS paths -> no text change. The paths are correct in the committed tree:
+       reads-r1b/, reads-r2/ and reads-r3/ sit beside the declaration. The packet copied them to other names. The
+       r4 history says so, and round 4's packet keeps the committed paths.
+NEW MAJOR one figure sha for both REBUILD and LABEL-135 products -> §4 C-PUBLISH "Figures and released arrays": each
+       product is checked against its own binning and its own covariance operand, by disposition (REBUILD: the
+       139.57 matrix or its own 139.57 operand; LABEL-135: the pinned 135 sha). A central-value-only product has no
+       covariance check. A retained historical figure keeps its bytes.
+NEW MINOR the cap 42.4 -> §2: 41.93, with the sum printed.
+NEW MINOR the title and §7 say r2 -> the title says r4; §7 step 1 sends r4, then round 4, the last.
+
+codex-school (gpt-6.2-sol high; codex-school2 NOT used): NOT READY, OPEN 2, PARTLY 9, NEW MAJOR 6
+PARTLY C11 (Grok's and codex's) the A4 DTN/compute choice -> as Grok's C11.
+PARTLY G5 the stage-to-commit mapping for the November gates -> §3 F-a condition 1: a table maps each LL5D stage to
+       its governing text and the binding commit (LL5D-BINDING-1 M 1acdee66; BINDING-2 M_A1a e92e9467 with A1a.1 and
+       A1a.2; BINDING-3 M_A1b 585ccb84 with A1b.1). The Option F binding pins each addendum's binding commit from its
+       receipt. A stage with no recorded commit is a STOP.
+PARTLY C7 Option F admission -> as G5, plus the C-PHI-F and B5D-route fixes below.
+PARTLY C9 and NEW MAJOR 1 the C-EXACT population transfer -> §4 C-EXACT: the one reference is the CV population
+       MP-2 scanned (A1's 32,849,103 MCgen rows, joined to their MAT lists). The count transfers only by containment
+       in it. Binding 1's A1 is the population itself (C1 re-run); A2 and each A3 file equal the CV omnifile's
+       multisets. RE-1 and add-in inputs must be sub-multisets of the CV; a producer's recorded population is an
+       extra check, never a substitute.
+PARTLY C12 and r3 NEW MAJOR 5 the figure check on incompatible products -> as Grok's NEW MAJOR.
+PARTLY NEW MAJOR 5 and r3 NEW MAJOR 3 C-PHI-F's operand -> §3 F-a condition 5: V_F is the FIRST return value of
+       fluctuation_block, which returns (V_F, L).
+PARTLY NEW MAJOR 7 the C-FLUXW pass predicate -> §2 C-FLUXW: max_ij |C_recomputed - C_assembled| <= 1e-12 x
+       max_ij |C_assembled| over the whole flux block; otherwise a STOP.
+OPEN   the five zero prior shifts -> as Grok's PARTLY.
+OPEN   the r1b DISPOSITIONS locator -> as Grok's OPEN (no text change).
+r3 NEW MAJOR 1 C-EXACT has two outcomes for an undocumented population -> §4 C-EXACT: "There is one outcome." A file
+       not contained in the CV population is a STOP, whatever its producer recorded.
+r3 NEW MAJOR 2 no route around B5D's historical pins -> §3 F-a condition 3: a reviewed variant of b5d_build.py whose
+       diff changes ONLY the COMMITTED pin values (:43-53) and the input paths, check_ll5d_pins (:258, called at :360)
+       and the C_e read (:447). They go to the 139.57 C_e, F's null receipts and F's toy manifest. Every check stays;
+       its sha goes to the director; a committed diff check confirms the diff's scope.
+r3 NEW MAJOR 4 the activation predicate's value -> §3 F-b: only a recorded AFFIRMATIVE activation, timestamped before
+       the freeze instant, replaces Option R. "Not activate", or no record, leaves Option R.
+r3 NEW MAJOR 6 the generator switch tied to a pending job -> §4 C-PUBLISH: the switch skips xk and the verdict macros
+       whenever the manifest's disposition of X is WITHHOLD, whatever add-in 4's state. It turns off only when the
+       manifest records X as REBUILD before the freeze instant.
+r3 NEW MINOR the core cap -> as Grok's.
+r3 NEW MINOR the r2 DISPOSITIONS locator -> as Grok's OPEN (no text change).
+r3 NEW MINOR the title says r2 -> as Grok's.
+r3 NEW MINOR the Ascencio row's disclosure "already present" -> §5 Ascencio row: the printed sentence
+       (sec4_higherdim.tex:41) has no definition qualifier; the disclosure (CLAIMS row "L7 / Ascencio") is printed
+       only at records_r04_higherdim.tex:356. So the sentence GAINS one, in Joseph's wording through rewrite-helper.
+FOLLOW-UP (ungraded): the freeze instant and the per-arm manifest are binding-time records (C-PUBLISH, §7). The
+       control-corner line, CLAIMS L7 and the H2, S1 and flux-audit artifacts go in round 4's packet.

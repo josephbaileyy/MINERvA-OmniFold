@@ -1,0 +1,1 @@
+inputs: git archive of origin/main b69d6163eb561cff9c7a4769ce751a2feab8a9db (listed paths) plus draft/ (r1b bca16b273bfc67623ac5ca57a5a9932bfe644b2a967e85569195b2fa4751c8b4, MEMO-1, codex-products-report); identical for both readers

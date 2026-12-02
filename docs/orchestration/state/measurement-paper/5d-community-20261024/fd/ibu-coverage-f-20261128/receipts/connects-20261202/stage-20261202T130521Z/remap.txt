@@ -1,0 +1,1 @@
+REMAPPED	/pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map.npz	956531e3b761aaf08d40c6ab8d917ba5f19dab5947b72607e6a34d0d3f7f83ae	/pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz	bb3c80ed8ad4b1ae09f11e7991d8111f685315b23985a6dcfb83b3bc5deab2b3	/pscratch/sd/j/josephrb/ibucov-f-run2/stage/runEventLoopOmniFold_MEFHC_universes_full.root	171117087867

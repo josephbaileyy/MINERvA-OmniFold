@@ -1,0 +1,20 @@
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root	atime 2026-10-23	window-end 2026-12-18
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root	atime 2026-10-24	window-end 2026-12-19
+/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root	atime 2026-07-21	window-end 2026-09-15
+/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root	atime 2026-12-01	window-end 2027-01-26
+/pscratch/sd/j/josephrb/2d-closeout-c04repair-20261012/build/minos_rescaled.npz	atime 2026-11-16	window-end 2027-01-11
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root	atime 2026-12-01	window-end 2027-01-26
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/libRooUnfold.so	atime 2026-11-30	window-end 2027-01-25
+/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/g2r_map.npz	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/AR23-a2/b/data_5731000.root	atime 2026-11-13	window-end 2027-01-08
+/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/G18/b/data_5721000.root	atime 2026-11-13	window-end 2027-01-08
+GO: 19 inputs present at their recorded sizes

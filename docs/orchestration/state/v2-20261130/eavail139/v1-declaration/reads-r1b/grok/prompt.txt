@@ -1,0 +1,26 @@
+You are an independent referee of a physics-analysis DECLARATION (a pre-registration written before any run).
+READ ONLY. Read only files inside this directory (./inputs). Never write any file; never run code; compute nothing on
+data files. Put your whole report in your final answer.
+
+The draft under review: inputs/draft/EAVAIL139-V1-DECLARATION.md. Its supporting memo is
+inputs/draft/MEMO-1-EAVAIL139-INTO-V1.md, and the product map it rests on is inputs/draft/codex-products-report.txt.
+Context: truth E_avail's charged-pion term moves from 135 MeV to 139.57 MeV (an exact per-event shift of
+-4.57 MeV x n_pi+-), and this declaration moves the analysis note's v1 printed numbers onto it ("Option R": rebuild
+the measurement chain, reuse the 135 MeV LL5D inflation factors phi on the new covariance, label estimator studies as
+on 135 MeV). The pricing record is inputs/docs/orchestration/ASSESSMENT-20261031-...md (#622); the earlier v2
+declaration is inputs/docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md.
+
+Check, citing file:line for every finding:
+1. Is every product the note prints on a truth-E_avail axis either rebuilt in section 2 or labelled in section 5?
+   Name anything missed (use the note sources in inputs/docs/analysis-note/).
+2. Are the costs, job ids and walls in sections 2-3 faithful to the ledgers in inputs/ (s1/LEDGER.tsv, fd/LEDGER.tsv,
+   phase1/LEDGER.tsv, pv-ladder/LEDGER.tsv, re1/run2/ledger.tsv, the LL5D receipts)?
+3. The phi rule (section 3): is reusing 135 MeV phi on a 139.57 C_e stated so that a reader cannot mistake it, and is
+   the condition for swapping in a rebuilt phi fail-closed?
+4. The controls (section 4), especially C-SIZE: are the tolerances well-defined (what are Delta_first, sigma_c, and
+   which reference), can any control pass vacuously, and is it explicit that a C-SIZE breach is a STOP and BLOCKS v1
+   inclusion until the director rules on its cause (it must never be a gate on keeping 139.57)?
+5. Anything that would let a wrong or mixed-definition number reach the note, or any ambiguity a binding author
+   could resolve two ways.
+Classify each finding MAJOR (must fix before binding), MINOR, or NOTE. End with a one-line verdict: READY or
+NOT READY, with the MAJOR count.

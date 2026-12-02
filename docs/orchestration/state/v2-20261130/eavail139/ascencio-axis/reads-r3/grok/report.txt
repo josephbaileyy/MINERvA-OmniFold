@@ -1,0 +1,100 @@
+I'll verify the round-3 declaration against both round-2 reports and the dispositions, judging only the r3 text. First I'll read the reports, the dispositions, and the revised declaration.
+
+The r3 text is in. I’ll check each round-2 finding against that text and the cited sources, starting with the definition, the join controls, and the grid.
+
+NOT READY. The r3 text closes the unit mismatch, the two headline grids, the S1 stop-versus-reading clash, and the strange-baryon predicate. One round-2 minor is untouched, and the overlap fraction still has no off-box events in the tree it names.
+
+Judged from `ASCENCIO-AXIS-DECLARATION-r3.md` against the two round-2 reports and the supplied sources. No files written, no code run, nothing computed on data files. Line numbers are r3 unless noted.
+
+## Grok round-2 PARTLY
+
+- **G1 strange baryons — CLOSED.** §2 row 5, line 81. `n = pdg mod 10000`, `n // 1000 = 3`, and `(n // 100) mod 10 ≥ 1` matches Σ(1385) 3224 and Λ(1405) 13122, with `pdg < 10⁷`.
+- **G7 two headline cell sets — CLOSED.** §4 lines 228–231 and §6.6 lines 489–502. The reading is S0 and S1 on one set H. The χ² on all supported cells is descriptive.
+- **C-REPRO units — CLOSED.** §3 lines 155–159. The MeV sum is divided by 1000.0 before the bitwise GeV compare, and the 139.57 leg uses `0.00457` GeV, as `mp2_s1_dump.py:324–326`.
+- **C4 f_c operand — PARTLY.** §4 lines 220–226. The proxy `MC_eavail − 0.00457 × MC_npip` is written and labelled, and it only sets H. The named input is still the CV omnifile `mc_truth_denom`, which the assessment shows is the in-box sample (32,849,103 rows, same multiset as MCgen; `ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:576–584`). Off-box rows are the G2 excess (`s1_receipt.json`, `g2_signal_entries` above `g2_in_kinematic_ps`). The fraction’s weight and denominator are still not a formula, and lines 232–233 then forbid a χ² when that tree has no out-of-box events.
+- **C5 C-JAC — CLOSED.** §5.3 lines 333–338. Each q3 column’s Ascencio sum now adds the out-of-cell remainder, and the other sum includes underflow and overflow. Both are that column’s total weight.
+- **C6 — CLOSED.** Same place as C-REPRO, §3 lines 155–159.
+- **C14 — CLOSED.** Same place as G7, §6.6 lines 489–506.
+- **Strange-baryon list** (the report’s closing count of 8; the body had marked the list closed and left coverage to G1) **— CLOSED.** §2 row 5, line 81. The predicate covers the excited-state examples that caveat named.
+
+## Grok round-2 NEW
+
+- **MAJOR, two cell sets — CLOSED.** §4 lines 228–231, §6.1 lines 391–398, §6.6 line 489.
+- **MAJOR, GeV/MeV — CLOSED.** §3 lines 155–159.
+- **MAJOR, invalid S1 is both a stop and a reading — CLOSED.** §5.3 lines 328–332, §5.4 lines 367–374, §6.3 lines 444–446, §6.6 lines 491–496. C-PSD omits S1 and S2. An invalid S1 is not a §5.4 trigger. The reading uses S0 alone.
+- **MAJOR, C-JAC cannot pass — CLOSED.** §5.3 lines 333–338, with §4 line 200.
+- **MAJOR, f_c has no operand — PARTLY.** §4 lines 220–233. Same residue as C4: the proxy is real, and the named tree does not hold the off-box rows.
+- **MINOR, “PPFX” — CLOSED.** §6.2 lines 417–421. The sentences are the GEANT4 thin-target constraint, the 12% ν-e reduction, and the 4.7% NA49/focusing/ν-e split (`Analysis.tex:358`, `:406`, `:544`).
+- **MINOR, negative-PDG predicate — CLOSED.** §2 row 6, line 82. The test is on `|pdg|`.
+- **MINOR, excited-state claim — CLOSED.** §2 row 5, line 81. 3224 and 13122 satisfy the predicate.
+- **MINOR, muon literal versus the director’s rule — CLOSED.** §2 lines 69–70 and 88–99. Row 1 is an explicit exception, and (v6) is dropped on that ruling.
+- **MINOR, quote “in full” — CLOSED.** §2 lines 49–59. The block is the whole of `Analysis.tex:379`, including the last sentence.
+- **MINOR, two-cell map — OPEN.** §4 lines 201–203 and §5.1 line 260. `compare_ascencio_fullcov.py:153–174` builds two different merge matrices onto a variable common super-grid. `T` (lines 155–160) area-weights Ascencio’s 44 cells. `O` (lines 163–169) area-weights native 4D bins with `pz ≤ 20`. Neither matrix is the two fixed cells `E_avail^Asc < 0.4` at q3 `[0.4, 0.6)` and `[0.6, 1.2)`.
+
+## Codex round-2 PARTLY
+
+- **G1 — CLOSED.** §2 rows 5–6, lines 81–82.
+- **G3 muon sensitivity — PARTLY.** §2 line 77 and lines 88–99. The four-vector match is required. The inclusion effect is still not a reported variant: (v6) is dropped.
+- **G5 consumer payload — PARTLY.** §3 lines 145–152 and 181–182. The payload is compared to the pre-pass row, including through π(i). The four-coordinate check says the consumer is “mapped” by A1’s float32 `−9999` or the bank’s NaN onto one float64 signature, and it never writes the map. A float32 round-trip does not equal a full-precision signature (`mp2_s1_dump.py:208–216`, `s5p_universe.py:71–76`).
+- **G7 — CLOSED.** §4 lines 228–230, §6.3 lines 444–446, §6.5 lines 470–485, §6.6 lines 491–506. H is fixed before the reading. S1 failure is an S0-only reading. C-ROUND rebuilds S1 per draw and only adds the qualifier “rounding-limited”.
+- **Fragments predicate — PARTLY.** §2 row 8, line 84, and lines 100–101. Codes outside a PDG table are included, the predicate is marked I, and the histogram is reported. The table is “shipped with the pre-pass” with no path or sha, so the STOP set is not fixed in this declaration.
+- **Box boundary — PARTLY.** §4 lines 217–219 fix the corner (p∥ strictly below our lower edge; p_μ near 1.5 or θ near 20°). The off-box cell assignment is the C4 proxy, on a tree that does not contain those events.
+- **C-REPRO — CLOSED.** §3 lines 155–159.
+- **C1 four-vector — CLOSED.** §2 row 1, line 77, and §3 lines 168–169. The match is `(fs_E, fs_px, fs_py, fs_pz)` against `mc_primFSLepton` in the detector frame, before the beam rotation. Zero or several matches still stop.
+- **C2 v2 — CLOSED.** §2 lines 95–99. (v2) and (v4) are retired because a STOP fires on every event where they could differ. The computed variants are (v1), (v3), and (v5). The fragment predicate is marked I.
+- **C4 — PARTLY.** §4 lines 208–226. The gate formulas and float64 comparisons are written. The hidden-axis operand for off-box rows is the same C4 gap.
+- **C5 — PARTLY.** §5.3 lines 333–338. Coverage is closed: both sums include events outside the column’s E_avail cells, and both are total weight, so this is not a width-weighted density. `|Δ|/x ≤ 1e-12` still does not name x, and a column whose total weight is 0 has no branch. The continuity citation at §4 lines 201–203 is still the two-operator map above.
+- **C6 — CLOSED.** §3 lines 155–159. Divide by 1000.0, then compare.
+- **C7 consumer anchor — PARTLY.** §3 lines 141–152. The retained signature and the patched-E_avail check (`pre-patch − 0.00457 × n_list`) are written. The sentinel and float32 transforms are named and not specified, same gap as G5.
+- **C8 bank-order payload — CLOSED.** §3 lines 178–182. (v2) is retired. Each denominator-order consumer row equals the source at π(i).
+- **C9 lateral consumers — PARTLY.** §3 lines 183–190. The sentence sends the bijection through `s5p_input_dumps.py:154–185`. That function stores signal rows and stores the denominator as the histogram `denom_nd` (line 170). A bit-for-bit row payload has no denominator array there.
+- **C10 template — CLOSED.** §5.1 lines 268–283. Base template weights stay at the CV `bkg_4d` weights. Only C_S multiplies each base weight by an independent Poisson(1) draw. Data uses Poisson(k_i) with k_i = 1.
+- **C11 C-BUMP masks — CLOSED.** §5.3 lines 350–363. One mask, both binnings, `n_eff = (Σw)²/Σw²` on unbumped CV `w_truth`, threshold 100. V1 and V2 share H. `|H| < 10` means no C-BUMP decision and no headline.
+- **C14 — CLOSED.** §6.1 lines 391–400 and §6.6 lines 489–506. Matrices are built on 44 cells and sliced to H. An invalid S1 is not a stop.
+- **C15 — CLOSED.** §6.4 lines 450–454 and §6.5 lines 470–479. A diagonal entry ≤ 0 makes the scenario invalid before D is formed. Each S1 draw rebuilds `f_max,H`, `c_A`, and `K_flux` from the perturbed tables, and the invalid-draw test includes the §6.3 joint and containment checks.
+- **Strange-baryon category — CLOSED.** §2 row 5, line 81.
+- **Claims caveats — CLOSED.** §1 lines 39–46. Any excerpt, including CLAIMS L7 or a talk, carries indicative, the truth gate, f_c and H, the particle convention, the governing scenario, and that the shared ME FHC correlation is not modelled.
+
+## Codex round-2 NEW
+
+- **MAJOR 1, strange predicates — CLOSED.** §2 lines 81–82.
+- **MAJOR 2, v2 payload undefined — CLOSED.** §2 lines 95–99. (v2) is not computed.
+- **MAJOR 3, C-ROW representations — PARTLY.** §3 lines 141–152. The five patched coordinates are no longer required to match bitwise. The float32/−9999/NaN map onto the float64 signature is still not an operation. Same gap as C7.
+- **MAJOR 4, GeV/MeV — CLOSED.** §3 lines 155–159.
+- **MAJOR 5, off-box operand — PARTLY.** §4 lines 220–233. Same gap as C4.
+- **MAJOR 6, cell exclusions and the matrix — CLOSED.** §6.1 lines 397–400 and §6.2 lines 407–428. Build on 44, then take principal submatrices. `f_max,H` is recomputed on H. Square roots are of the sliced matrices. A super-cell is reported only when every constituent is in H, and it stays descriptive.
+- **MAJOR 7, template — CLOSED.** §5.1 lines 268–283.
+- **MAJOR 8, C-BUMP masks — CLOSED.** §5.3 lines 350–363.
+- **MAJOR 9, scenario precedence — CLOSED.** §5.3 lines 328–332, §5.4 lines 367–374, §6.3 lines 444–446, §6.4 line 450, §6.6 lines 491–496. C-PSD stops on S0. An invalid S1 or S2 does not stop. An invalid S0 is a §5.4 trigger.
+- **MAJOR 10, C-ROUND S1 — CLOSED.** §6.5 lines 470–479.
+- **MINOR, disposition path — PARTLY.** Lines 8 and 13. Line 13 adds “beside this file” to `reads-r1b/DISPOSITIONS.txt`. The r3 map is `reads-r2/DISPOSITIONS.txt`. The file supplied beside the draft is `DISPOSITIONS-r2.txt`.
+- **MINOR, quote — CLOSED.** §2 lines 49–59.
+- **MINOR, (v4) identical to the primary — CLOSED.** §2 lines 97–99. (v4) is retired.
+- **MINOR, corner wording — CLOSED.** §4 lines 217–219.
+- **MINOR, parser symmetry — CLOSED.** §6.1 lines 386–389. `parse_supplemental` prints the asymmetry (`compare_ascencio_fullcov.py:76–77`). The declaration adds the rule that it must be exactly 0. The receipt measured `0.0e+00`.
+- **MINOR, receipt percentiles — CLOSED.** §6.2 lines 410–412. `0.04608–0.04612` is labelled as the covariance-only 2.5–97.5% band in `asc_flux_k-output.txt`, and the text says that is not C-ROUND’s range.
+- **MINOR, floor inequality — CLOSED.** §6.4 lines 453–454. Drop if and only if `λ_k ≤ 1e-12·λ_max`. Keep if `λ_k` is greater.
+
+## New defects in r3
+
+**MINOR.** The title identifies this file as “draft r2” (line 1). The history at line 7 says it is the r3 revision of `f63b4f80…`.
+
+**MINOR.** When S1 is invalid, §6.3 lines 445–446 and §6.6 line 506 say S0 alone decides. Consistent, Tension, and undecided are defined only from both scenarios (lines 500–502). The S0-only headline word is not defined.
+
+No new MAJOR.
+
+## Follow-up
+
+- §5.3 lines 305–307 still treat RE-1’s K1-ND bitwise match to P5’s 5D `xsec_flat` as making every later control exact. That rerun is a different product from the 139.57 4D rebuild C-CV compares (`RE1-REPORT-2.md:116`).
+- §4 line 239 still requires both fiducial nucleon counts to be stated and does not pin them. `Analysis.tex:520` gives their count as `3.115×10³⁰`.
+- §5.2 line 298 still leaves the ν-e + IMD weight file to the binding.
+- The header’s Table II span `:134–184` (line 19) includes the Table III title on line 184 of the supplement. §6.1’s `:138–181` and `:187–230` match the 44 cell rows and the 44 matrix rows.
+- §2 line 86 cites `EAVAIL_DEFINITION.md:64` for p̄ at `E + m_p`. Line 64 is the K± bullet. The p̄ bullet is line 65. Inherited from r2.
+- `s5n_pseudo.py` and `combine_cov_nd.py` are not in this packet, so “exactly `bootstrap_replica` at `:207–219`” and the `1/(N−1)` citation at `combine_cov_nd.py:48` were not re-checked. The C_S rules in §5.1 are internally consistent.
+- C-PSD includes S0’s V on H (lines 328–329) and is step 1 of §6.6, before the `|H| ≥ 10` branch. An empty H has no matrix. Both outcomes are the §5.4 descriptive fallback, with no headline.
+- The 302-versus-294 unfold count is fixed: 294 component unfolds plus 4 control unfolds, stated as 298 (§5.1 lines 274–278, §7 lines 525–526).
+- §5.1 lines 271–273 state that the 0.014 normalization is not inside the flux universes. P6 step 3 lists `norm 0.014` beside the sweep and does not say whether that 0.014 already sat inside those universes (`P6_4D_CORRECTED_STATUS.md:40`).
+
+Distinct residues still open: the off-box fraction, the consumer float map, the unpinned fragment table, the dropped muon-inclusion variant, C-JAC at zero weight, the lateral denominator payload, the dispositions path, and the two-cell citation.
+
+NOT READY. OPEN 1, PARTLY 13, NEW MAJOR 0.

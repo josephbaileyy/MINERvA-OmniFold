@@ -1,0 +1,46 @@
+EAVAIL139-V1 DECLARATION: the dispositions of the r1b two-family read (r1b sha bca16b27...). Every finding is
+ACCOMMODATED in r2. The section numbers are r2's.
+
+Grok 1.0.92 (grok-4.7, high), 9 MAJOR
+G1 H2 support, purity and stability in neither list -> §5 row H2 (REBUILD; the 135 boxes are kept; re-measured;
+   C-PUBLISH claim review on the hard asserts at :1028-1033); §2 order 4.
+G2 the 4D Ascencio line 41 classified both ways -> §5 row "4D-vs-Ascencio central values": REBUILD. The purity-map
+   row cites :32-38,43-63 only.
+G3 deterministic purity coverage in neither list -> §5 row: LABEL-135.
+G4 the 1B entry and staged stops -> §5 row: LABEL-135; O2 replaces the first only before the freeze instant.
+G5 the φ swap is not fail-closed (the freeze instant; "full checks"; the attribution; the assert) -> §0 definition
+   of the freeze instant; §3 conditions 1-4; the attribution rewritten; the triple assert changed by a reviewed
+   commit.
+G6 C-SIZE is ill-defined or vacuous (Δ_first, σ vs σ_c, the reference algebra, the zero cells, a missing O5) ->
+   §4 C-SIZE: pinned step0/step0b, f135 and matrix; explicit formulas; an absolute test on the relative shift; all
+   16 cells; O5 mandatory.
+G7 one pin table with no stay/move list -> §4 C-PUBLISH, a disposition manifest per key, a fail-closed check.
+G8 the 3D and mode-decomposition literals -> §5 row 3D/4D (REBUILD); C-PUBLISH literals bound to receipts in
+   check_sec4.
+G9 the quadrant verdict mixes definitions -> the §5 mixed-evidence rule; the verdict row WITHHELD until add-in 4.
+Grok MINORs: the add-ins' sites -> the §5 add-in rows; appA:159/301-323, the 3D classifier -> their own §5 rows;
+   the walls (PV J5, RE-1 figures) -> §2 wall column; the MP-1 ids -> §2 2e; C-NULL's tolerance -> §4 C-NULL, none;
+   C-EXACT's continue branch -> §4 C-EXACT, a STOP with no bound-and-continue.
+Grok NOTEs: F1 grades -> the §5 F1 row; the 18 h scope -> §3 (D, queue outside); Set A's scope -> §2 note.
+
+codex-school (gpt-6.2-sol, high), 12 MAJOR
+C1 H2 has no producer or map policy -> as G1.
+C2 the optional list has no freeze fallback; REF-G1, RPD, CT-3b and X are unlabelled; both 1B stops -> the §5 add-in
+   rows (LABEL-135 by default, or WITHHOLD); the 1B row; the verdict row.
+C3 the F1 bias grade -> the §5 F1 row LABEL-135; F1 moved to Option F's preconditions (§2 note).
+C4 the LL5D conclusions and REGRADE(-VF) -> the §5 LL5D row; the qualifier names the draws and the covariance vintage.
+C5 the reporting-resolution, deterministic-purity, rounding-containment, V_Z companions, control-corner prose, valid
+   region and purity projections -> each has its own §5 row.
+C6 φ's numerical prescription -> §3: the full-precision record pinned by sha; ranks of the new C_e; L C_e Lᵀ
+   replaces C_e; a separate invocation; C-PHI.
+C7 the Option F swap -> as G5; order 4 re-runs in full.
+C8 C-SIZE executable -> as G6; who runs it and when.
+C9 C-EXACT -> §4 C-EXACT: event identity by the 7-tuple multiset on both trees; every patched file, including
+   add-ins and RE-1; STOP cases enumerated; recovery by a direct re-dump, bound separately.
+C10 C-NULL and C-ZERO-SEED -> §4: an independent reference manifest, byte scope, a STOP on missing; the seed roster
+   and the G5 criterion.
+C11 execution order and barriers -> the §2 table: 2a before 2b; 3 before 2i and 2k; 2g between 2f and 2h; the A4
+   route fixed by binding 2 within cov2d's table.
+C12 C-LINK is not fitness for publication -> §4 C-PUBLISH (as G7 and G8), hard asserts as claim reviews.
+codex MINORs: the core subtotal's scope (the tenth dump, Set A, the O5 CV made once) -> §2 notes; the wall scopes
+   and the add-in walls -> §2 and §5; the LL5D wall and charge qualifiers -> §3 Option F (D; queue outside).

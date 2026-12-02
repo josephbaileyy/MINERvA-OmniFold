@@ -1,0 +1,40 @@
+ASCENCIO-AXIS DECLARATION: the dispositions of the r1b two-family read (r1b sha b8992ef2...). Every finding is
+ACCOMMODATED in r2. Section numbers are r2's. Findings on §5 and §6's statistics are tier3-design's, and are folded
+in from its r2 text (marked T3).
+
+Grok 1.0.92 (grok-4.7, high), 7 MAJOR
+G1 strange baryons marked Q for an unstated formula; closed PDG list; parent vs daughters -> §2 row 5: the
+   subtraction is Q; the operand, the value and the predicate (pdg//1000 = 3, any excited state) are I; the rule
+   applies to the entries the list holds.
+G2 p̄ marked Q -> §2 row 10: O (open clause); variant (v1) E+m_p.
+G3 the primary muon has no match rule -> §2 row 1: exactly one pdg 13 with fs_E == mc_primFSLepton E, in the list's
+   frame; C-MU STOP on 0 or >1.
+G4 neutrinos marked Q with no stop -> §2 row 9: O; C-NU STOP; variant (v4) 0.
+G5 the join controls can pass on a wrong attachment -> §3 C-SHARD (pinned shard shas), C-ROW (MP-2 C1 re-run
+   against A1's MCgen, consumer check), C-REPRO (operation order and units; n_list from the lists), C-RULE (an
+   independent identity and fixture, per-species tallies), C-PERM (a full bijection, NaN rule, collision-group
+   values), C-LAT (per endpoint, independently).
+G6 the flux sentence ("ν-e only") is wrong -> §5 (T3): hadron production + FHC ν-e (Analysis.tex:358,406,544); ours
+   adds RHC ν-e + IMD (PR #1631).
+G7 the bracket and readings aren't fixed -> §6 (T3).
+Grok MINORs: fragments marked Q -> §2 row 8: O, STOP; the CVUniverse cite -> :365,371; the truth vs reco gate -> §4
+   says so; the box inequalities and corners -> §4 overlap; C-REPRO 139.57's leg -> §3 (n_list, MeV); the PASS,
+   "consistent" and L7 wording -> §1 words, §6 (T3), §8.
+Grok NOTEs: n̄ and strange antibaryons -> §2 rows 6-7 at total E (O), variants (v3) and (v5); the 25 MeV tune ->
+   §2 disclosure; no C-RULE -> §3 C-RULE; K=0 lenient only for a coherent offset -> §6 (T3).
+
+codex-school (gpt-6.2-sol, high), 15 MAJOR
+C1 the primary muon's uniqueness -> as G3.
+C2 fragments and neutrinos -> §2 rows 8-9: O; STOPs frozen now; a changed convention needs a new declaration.
+C3 Eq. (1) vs the extraction tune -> §2 disclosure; the primary is bare Eq. (1) with no clamp.
+C4 the one-sided phase-space exclusion -> §4 overlap: f_c from mc_truth_denom before the box cut; the 1 % flag; the
+   headline on f_c ≤ 1 %; no χ² if unmeasurable.
+C5 the grid contract -> §4: Table II order, density units, half-open bins, out-of-grid, support from counts before
+   reading, C-MARG operands; the 2-cell map applied to everything; 1.68/2 historical only.
+C6 C-REPRO's tolerance -> §3 C-REPRO, and C-RULE for the swapped-contribution blind spot.
+C7 C-ROW needs an independent anchor -> §3 C-SHARD and C-ROW (consumer-side).
+C8 C-PERM as a bijection with variant values -> §3 C-PERM.
+C9 C-LAT's mapping proof; C-FRAG's coverage -> §3 C-LAT, C-FRAG/C-NU over all 178,060,474 particles.
+C10-C15 the covariance estimator, executable controls, the flux and K_flux admission, joint PSD and K's ordering,
+   outcome selection, regularization and C-ROUND -> §5-§6 (T3).
+codex MINOR: claims wording -> §1 words, §6 (T3), §8; the fallback trigger -> §5/§7 (T3).
