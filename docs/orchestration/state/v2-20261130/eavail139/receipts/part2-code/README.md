@@ -79,3 +79,16 @@ Read 4, the last of the cap, is `reads/read4/`.
 The last read of the cap: codex-school and Grok read a57f3262 (patch 72840d46, `inputs.sha256.txt`). `DISPOSITIONS.txt` records R4-1 to R4-14,
 the director's two sets of rulings, and the fixes as made (7cff9d3e, bec0fa92). By the director's ruling there is no
 read 5. A scoped codex-school verification of the R4 diff follows before the binding.
+
+## Scoped verification of read 4's fixes (`reads/verify-r4/`)
+
+This is not a fifth read. codex-school (gpt-6.2-sol, high) checked only the R4 diff (6dfa41b8..bec0fa92) and the run-9
+test diff (bec0fa92..8baec1b1), and returned NOT VERIFIED (9 MAJOR as labelled). `DISPOSITIONS.txt` records each
+finding as checked against the code, and the director's rulings (12-02):
+- no code fix round: the patch stays 52a5eda1;
+- V-a, V-c, V-g and V-j are covered by binding 1's in-job pre-flight on every planned path (absolute, no '//',
+  realpath equal, code files regular with nlink 1, receipt "out" equal to the planned path), with harness cases and
+  mutants in the driver;
+- V-b, V-d, V-e and V-f are accepted residuals; V-f adds a required driver check of each receipt's sha against the
+  producing step's stdout;
+- the code fixes, V-h/V-i, V-k/V-l and the section 3 gaps are on the follow-up list.
