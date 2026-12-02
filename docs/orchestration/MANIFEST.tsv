@@ -23378,6 +23378,16 @@ docs/orchestration/state/next-preparation-20261009/xr-sb1-integration/recovered/
 docs/orchestration/state/next-preparation-20261009/xr-sb1-integration/recovered/xr-two-d-followup-20261010/admission.json	tracked	MACHINE	state-artifact	next-preparation-20261009		generated		exact-path-only	yes
 docs/orchestration/state/next-preparation-20261009/xr-sb1-integration/review/rereview-bebffb8d.md	tracked	MACHINE	state-artifact	next-preparation-20261009		generated		exact-path-only	yes
 docs/orchestration/state/next-preparation-20261009/xr-sb1-integration/review/review-b80c328a.md	tracked	MACHINE	state-artifact	next-preparation-20261009		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/READS-batch1.md	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/codex/header.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/codex/out.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/codex/rc.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/grok/out.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/grok/rc.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/grok/stderr.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/inputs/DRAFT-EDITS.md.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/reads-batch1/prompt.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-boot-20261003/README.md	tracked	MACHINE	state-artifact	note-boot-20261003		generated		exact-path-only	yes
 docs/orchestration/state/note-boot-20261003/boot_spreads.json	tracked	MACHINE	state-artifact	note-boot-20261003		generated		exact-path-only	yes
 docs/orchestration/state/note-boot-20261003/boot_spreads.py	tracked	MACHINE	state-artifact	note-boot-20261003		generated		exact-path-only	yes
