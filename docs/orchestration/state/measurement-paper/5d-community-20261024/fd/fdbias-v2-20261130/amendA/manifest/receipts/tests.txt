@@ -1,17 +1,20 @@
-# head aa230dd483d9e04fbe55ea7d0c8678fc4b5c291a; python3 -I test_readset.py; 2026-12-02T16:03:02Z
+# head 80ac487e7f6d9b3abd3818099817aa76e7fae18f; python3 -I test_readset.py; 2026-12-02T20:01:22Z
 test_allowlist_naming_a_denied_path_is_refused (__main__.Allow.test_allowlist_naming_a_denied_path_is_refused) ... ok
 test_pin_mismatch_is_refused (__main__.Allow.test_pin_mismatch_is_refused) ... ok
 test_reads_come_from_the_fixed_commit_and_are_logged (__main__.Allow.test_reads_come_from_the_fixed_commit_and_are_logged) ... ok
 test_unlisted_path_is_refused (__main__.Allow.test_unlisted_path_is_refused) ... ok
+test_noncanonical_spellings_are_refused (__main__.Canonical.test_noncanonical_spellings_are_refused) ... ok
 test_allowed_inputs_are_not_denied (__main__.Deny.test_allowed_inputs_are_not_denied) ... ok
 test_each_family_is_refused (__main__.Deny.test_each_family_is_refused) ... ok
 test_ten_families (__main__.Deny.test_ten_families) ... ok
+test_reads_use_the_given_commit (__main__.FixedCommit.test_reads_use_the_given_commit) ... ok
 test_load_extends_the_allowlist_by_exactly_the_ratio_paths (__main__.Manifest.test_load_extends_the_allowlist_by_exactly_the_ratio_paths) ... ok
 test_malformed_rows_are_refused (__main__.Manifest.test_malformed_rows_are_refused) ... ok
+test_refusals_never_call_git (__main__.NoGitBeforeRefusal.test_refusals_never_call_git) ... ok
 test_outside_paths_are_refused_unread (__main__.Outside.test_outside_paths_are_refused_unread) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.116s
+Ran 13 tests in 0.150s
 
 OK
 RC=0

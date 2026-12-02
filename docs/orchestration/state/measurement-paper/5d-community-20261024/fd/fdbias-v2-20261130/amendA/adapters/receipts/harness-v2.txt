@@ -1,40 +1,55 @@
-# head aa230dd483d9e04fbe55ea7d0c8678fc4b5c291a; python3 -I test_adapters.py; 2026-12-02T16:04:20Z
+# head 80ac487e7f6d9b3abd3818099817aa76e7fae18f; python3 -I test_adapters.py; 2026-12-02T20:06:41Z
 test_eavail_truths_weight_is_s5n_eavail_weight (__main__.AdapterI.test_eavail_truths_weight_is_s5n_eavail_weight) ... ok
 test_w1_experiment_truth_is_build_full_at_that_weight (__main__.AdapterI.test_w1_experiment_truth_is_build_full_at_that_weight) ... ok
 test_fine_truths_map_to_fine_ratio (__main__.AdapterII.test_fine_truths_map_to_fine_ratio) ... ok
 test_mnvtune_weight_is_s5p_hypothesis_weight (__main__.AdapterII.test_mnvtune_weight_is_s5p_hypothesis_weight) ... ok
+test_real_fine_ratio_needs_external_npz (__main__.AdapterII.test_real_fine_ratio_needs_external_npz) ... ok
 test_synthetic_coarse_ratio (__main__.AdapterII.test_synthetic_coarse_ratio) ... ok
 test_synthetic_fine_npz (__main__.AdapterII.test_synthetic_fine_npz)
-The fine_ratio path on a synthetic rho npz: dispatch, per-row weights against an independent cell lookup, ... ok
+fine_ratio on a synthetic rho npz: dispatch, per-row weights against an independent cell lookup, and the npz ... ok
+test_forged_ratio_with_recomputed_canon_refused (__main__.Binding.test_forged_ratio_with_recomputed_canon_refused) ... ok
+test_half_truth_wrapper_refuses_wrong_payload (__main__.Binding.test_half_truth_wrapper_refuses_wrong_payload) ... ok
 test_nominal_with_ratio_refused (__main__.Binding.test_nominal_with_ratio_refused) ... ok
+test_payload_edits_do_not_reach_the_driver (__main__.Binding.test_payload_edits_do_not_reach_the_driver) ... ok
+test_post_entry_mapping_change_has_no_effect (__main__.Binding.test_post_entry_mapping_change_has_no_effect) ... ok
 test_ratio_for_another_truth_refused (__main__.Binding.test_ratio_for_another_truth_refused) ... ok
 test_synthetic_refused_outside_harness (__main__.Binding.test_synthetic_refused_outside_harness) ... ok
-test_tampered_content_refused (__main__.Binding.test_tampered_content_refused) ... ok
+test_truth_weight_rechecks_the_snapshot (__main__.Binding.test_truth_weight_rechecks_the_snapshot) ... ok
+test_unbound_nominal_refused (__main__.Binding.test_unbound_nominal_refused) ... ok
 test_unbound_truth_refused (__main__.Binding.test_unbound_truth_refused) ... ok
 test_wrong_payload_refused (__main__.Binding.test_wrong_payload_refused) ... ok
-test_lock_released_after_exit_and_error (__main__.Guard.test_lock_released_after_exit_and_error) ... ok
-test_nesting_refused (__main__.Guard.test_nesting_refused) ... ok
-test_other_thread_refused (__main__.Guard.test_other_thread_refused) ... ok
+test_lock_released_after_exit_and_error (__main__.GuardFresh.test_lock_released_after_exit_and_error) ... ok
+test_nesting_refused (__main__.GuardFresh.test_nesting_refused) ... ok
+test_other_thread_refused (__main__.GuardFresh.test_other_thread_refused) ... ok
+test_stale_session_refused (__main__.GuardFresh.test_stale_session_refused) ... ok
+test_lock_released (__main__.GuardInner.test_lock_released) ... skipped "runs only in GuardFresh's subprocess"
+test_nesting (__main__.GuardInner.test_nesting) ... skipped "runs only in GuardFresh's subprocess"
+test_other_thread (__main__.GuardInner.test_other_thread) ... skipped "runs only in GuardFresh's subprocess"
+test_stale_session (__main__.GuardInner.test_stale_session) ... skipped "runs only in GuardFresh's subprocess"
 test_native_truth_model_answer_unchanged (__main__.Identity.test_native_truth_model_answer_unchanged) ... ok
 test_native_truths_unchanged (__main__.Identity.test_native_truths_unchanged) ... ok
 test_bytes_not_matching_pin_refused (__main__.Pins.test_bytes_not_matching_pin_refused) ... ok
 test_closure_refused (__main__.Pins.test_closure_refused) ... ok
 test_code_pin_mismatch_refused (__main__.Pins.test_code_pin_mismatch_refused) ... ok
+test_module_from_wrong_path_refused (__main__.Pins.test_module_from_wrong_path_refused) ... ok
 test_tampered_pin_refused (__main__.Pins.test_tampered_pin_refused) ... ok
 test_wrong_schema_refused (__main__.Pins.test_wrong_schema_refused) ... ok
 test_no_direct_reads (__main__.Reads.test_no_direct_reads) ... ok
 test_open_bound_read_set_is_exact (__main__.Reads.test_open_bound_read_set_is_exact) ... ok
 test_adapter_i_never_imports_or_installs_s5p (__main__.Separate.test_adapter_i_never_imports_or_installs_s5p)
-fd_1b_toys itself loads s5p_truths at import (fd_1b_toys.py:69 imports s5p_nullexp, whose line 61 imports ... ok
+fd_1b_toys itself loads s5p_truths at import (fd_1b_toys.py:69 -> s5p_nullexp.py:61). What adapter (i) must ... ok
 test_distinct_files_and_shas (__main__.Separate.test_distinct_files_and_shas) ... ok
 test_i_only_scope_installs_nothing_of_ii (__main__.Separate.test_i_only_scope_installs_nothing_of_ii) ... ok
 test_ii_truth_refused_without_ii (__main__.Separate.test_ii_truth_refused_without_ii) ... ok
+test_unknown_adapter_refused (__main__.Separate.test_unknown_adapter_refused) ... ok
+test_widened_adapter_pins_refused (__main__.Separate.test_widened_adapter_pins_refused) ... ok
+test_exit_clean_check (__main__.Undo.test_exit_clean_check) ... ok
 test_nothing_persists_into_a_fresh_import (__main__.Undo.test_nothing_persists_into_a_fresh_import) ... ok
 test_restored_after_an_exception (__main__.Undo.test_restored_after_an_exception) ... ok
 test_restored_after_exit (__main__.Undo.test_restored_after_exit) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 2.240s
+Ran 46 tests in 9.696s
 
-OK
+OK (skipped=4)
 RC=0
