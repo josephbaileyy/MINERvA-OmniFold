@@ -103,6 +103,8 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   kept coverage records with no problem (slot 1: 78523 records, a6d441a2; slot 2: 76987, fffd1136). Left on the gate:
   the director's read of the kept records. They were fetched once on 2026-12-02 (b3-run10-kept.out, a27ea5d1,
   commit 89f3ced2); both bodies match a6d441a2 and fffd1136 by computed sha and length.
+  The director's read of the kept records: done 2026-12-02 (SATISFIED; RULINGS-A2 round 15). The IntLst lines stay
+  an open diagnostic, captured the next time a PG log is fetched for its own reasons. Sealing stays Joseph's act.
 - Record from coverage_check.json and coverage_check_slot2.json, and from both coverage_kept.json files (kept on
   every exit under the runner's flag). The rule gates the sealed G only after run 10 has passed on both tunes and the
   director has read the kept records.

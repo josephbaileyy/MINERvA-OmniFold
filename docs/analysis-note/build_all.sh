@@ -280,10 +280,11 @@ python3 check_sec4_receipts.py --self-test
 python3 check_sec4_receipts.py
 
 echo
-echo "=== frozen section numbers (cited by the published rc11 READMEs) ==="
-# The rc11 deposit and replay READMEs (Zenodo, frozen) cite the note's Secs. 3.3 and 5.3.3. check_frozen_numbers.py
-# reads main_note.aux, built above, and fails closed if a pinned label moves, vanishes, repeats or the aux is stale
-# (director, 2026-11-29). Its self-test first proves each failure case is caught.
+echo "=== cited sections resolve by label (cited by the published rc11 READMEs; numbers not pinned) ==="
+# The rc11 deposit and replay READMEs (Zenodo) cite the note's Secs. 3.3 and 5.3.3. check_frozen_numbers.py reads
+# main_note.aux, built above, and fails closed if a cited label vanishes, repeats, loses its number or leaves its
+# section, or if the aux is stale (director, 2026-11-29). Since Joseph's decision of 2026-12-02 (item 7), a renumber
+# passes: no section number is a hard pin. Its self-test first proves each failure case is caught.
 python3 check_frozen_numbers.py --self-test
 python3 check_frozen_numbers.py
 
