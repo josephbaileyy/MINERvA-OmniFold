@@ -1,0 +1,7 @@
+{"self_test": "pass", "cases": 12, "failed": []}
+P_FENCE_NPZ_OFF: killed (44.6 s) nd-unfolding.tests.test_eavail139_patch.TestPatch::test_an_npz_output_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir AssertionError
+P_FENCE_COPY_OFF: killed (106.5 s) nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_copy_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir AssertionError
+P_LIST_FD_AFTER_OFF: killed (107.8 s) nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_the_listing_fd_changed_with_the_closing_lstat_unchanged_refuses AssertionError
+P_PIN_RECEIPT_OUT_UNCHECKED: killed (106.8 s) nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_receipt_pin_for_another_path_refuses AssertionError
+P_PIN_RECEIPT_MODE_UNCHECKED: killed (106.6 s) nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_receipt_pin_from_a_receipt_of_another_mode_refuses AssertionError
+5/5 killed; work clean after: True
