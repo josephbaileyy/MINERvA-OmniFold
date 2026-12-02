@@ -1767,6 +1767,116 @@ PRIMER_CORNER_CLAIMS = (
 )
 
 
+# Audit fix batch 1 (DECISION-20261202-note-stays-open-during-bens-read.md; the director's rulings, 2026-12-02; the
+# read is state/note-audit-20261202/reads-batch1/). Each new sentence binds the record it rests on.
+AUDIT1_OVERRIDE = None  # the self-test plants altered records here
+AUDIT1_FILES = {"manifest": "docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md",
+                "nuwro": "docs/orchestration/DECISION-20261020-joseph-nuwro-ch-claim.md",
+                "h2code": "nd-unfolding/pv-ladder/h2_definition.py",
+                "h2decl": "docs/orchestration/state/measurement-scoping/pv-ladder/H2-DEFINITION-DECLARATION.md",
+                "genie": "3d-unfolding/genie/setup_genie.sh"}
+RC11_3D = "package-rc11/result-products-3d-projections/"
+
+
+def audit1() -> dict:
+    if AUDIT1_OVERRIDE is not None:
+        return AUDIT1_OVERRIDE
+    return {k: (STATE.parents[2] / v).read_text() for k, v in AUDIT1_FILES.items()}
+
+
+def _a1_release(d: dict) -> bool:
+    """Table 5's Released cell: the RC11 package holds the three 1D projections of the refined 3D result and no other
+    3D or 4D product, the three-axis grid is not deposited, and nothing has been uploaded ("release package")."""
+    m = d["manifest"]
+    rows = re.findall(r"^\| `" + re.escape(RC11_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
+    paths = re.findall(r"`(package-rc11/[^`]+)`", m)
+    return (sorted(rows) == ["dsigma_dEavail.csv", "dsigma_dpT.csv", "dsigma_dppar.csv", "projections_3d.npz"]
+            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC11_3D))
+            and "the three-axis grid is not deposited" in m and "Local only: nothing was uploaded" in m)
+
+
+def _a1_rpd(d: dict) -> bool:
+    """R2 CLUSTERED with N0's SIZE_BIAS_g false, and the declaration's licensed sentence (FD-RPD-DECLARATION.md:633;
+    fd_rpd.json:336, :170)."""
+    r = rpd_record()
+    return (r is not None and r["rec"]["R2"]["outcome"] == "CLUSTERED" and r["rec"]["N0"]["SIZE_BIAS_g"] is False
+            and "| **CLUSTERED** | the clause stays. One may be added: \"The offsets of the twelve playlists differ between "
+            "the three period groups by more than their playlist-to-playlist scatter would give.\"" in r["decl"])
+
+
+def _a1_nuwro(d: dict) -> bool:
+    """Only NuWro's total-rate decision rests on the hydrocarbon correction (DECISION-20261020:7-10)."""
+    return ("- **NuWro total:** stays rejected only through the Holm re-sort. At its frozen position it would be "
+            "undetermined," in d["nuwro"] and "- **NuWro shape, and both GiBUU tests:** stay rejected." in d["nuwro"])
+
+
+def _a1_stability(d: dict, s: dict[str, str]) -> bool:
+    """Stability = same / tr: reconstruction weight of rows passing both selections, by truth cell, reconstructed in the
+    same cell (h2_definition.py:72, :83, :86); the four cells' range is the declaration's 0.16-0.25 (:168)."""
+    c = d["h2code"]
+    return ('"stability": same / tr if tr > 0 else 0.0' in c and "both = pr & pt & (ct >= 0) & (cr >= 0)" in c
+            and "M = np.bincount(ct[both] * n + cr[both], weights=wr[both], minlength=n * n)" in c
+            and "s1.sums(cmap, n, ft, wr, pt & pr)" in c
+            and "- **Low stability remains** in R02, R06, R10 and R15 (0.16–0.25)." in d["h2decl"]
+            and (_fv(s, "h2-lowstab-min"), _fv(s, "h2-lowstab-max")) == ("0.16", "0.25"))
+
+
+def _a1_genie(d: dict) -> bool:
+    g = d["genie"]
+    return ("export GENIE_VER=v2_12_10c                            # closest CVMFS ver to MINERvA 2.12.6" in g
+            and "export GENIE_XSEC_VER=v2_12_10\n" in g and "export GENIE_TUNE=DefaultPlusValenciaMEC" in g)
+
+
+AUDIT1_CLAIMS = (
+    ("audit 1 item 1: Table 5, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
+     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec6_conclusions.tex",
+     "3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional "
+     "projections of the 3D result. The full 3D and 4D results are not included. &", lambda d, s: _a1_release(d)),
+    ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "sec5_multidim.tex",
+     "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
+     "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
+    ("audit 1 item 4: Table 5, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
+     "sec6_conclusions.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
+    ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
+     "sec4_higherdim.tex",
+     "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
+     "originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, "
+     "against \\fvval{h2-stab-rest-min}--\\fvval{h2-stab-rest-max} in the other twelve.", _a1_stability),
+    ("audit 1 item 7b: Table 3's caption, the same stability population", "sec4_higherdim.tex",
+     "have a low fraction of their reconstruction-weighted signal reconstructed in the same cell.", _a1_stability),
+    ("audit 1 item 5: the GENIE 2.12.10c build with 2.12.10 cross-section tables (setup_genie.sh:25, :27)",
+     "sec4_higherdim.tex",
+     "use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the "
+     "2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC)",
+     lambda d, s: _a1_genie(d)),
+    ("audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_method.tex's definition)",
+     "sec4_higherdim.tex", "estimates the visible recoil energy carried by protons, pions, and photons (Sec.",
+     lambda d, s: "The true available energy is a sum over final-state protons, charged and neutral pions, and photons"
+     in text("sec2_method.tex", s)),
+)
+
+
+# The two sentences batch 1 deleted as unsupported must stay out of the built text.
+AUDIT1_ABSENT = (
+    ("audit 1 item 6: the deleted 'particularly sensitive to the simulated response' sentence stays out (no record)",
+     "sec4_higherdim.tex", "particularly sensitive to the simulated response"),
+    ("audit 1 item 2: the deleted bootstrap-replica comparison stays out (R2 compares playlist-to-playlist scatter)",
+     "sec5_multidim.tex", "by more than the variation among bootstrap replicas"),
+)
+
+
+def audit1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = audit1()
+    out = []
+    for lab, f, sent, fact in AUDIT1_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    for lab, f, phrase in AUDIT1_ABSENT:
+        n = text(f, sources).count(phrase)
+        out.append((lab, n == 0, f"phrase found {n} time(s) (expected 0)"))
+    return out
+
+
 def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = capgap()
     out = []
@@ -2134,6 +2244,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += ptmc_claims(sources)
     rows += threed_claims(sources)
     rows += primer_corner_claims(sources)
+    rows += audit1_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -3352,6 +3463,115 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  primer corner macro: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      primer corner macro: {what}")
+    # Audit fix batch 1: each new sentence reworded (often back to its old text), and each planted record, must be rejected.
+    for f, old_s, new_s in (
+            ("sec6_conclusions.tex", "The release package includes the three one-dimensional projections of the 3D result.",
+             "The release package includes the 3D result."),
+            ("sec6_conclusions.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
+            ("sec6_conclusions.tex", "Central values shown in figures. The release package includes",
+             "Central values shown in figures; not deposited. The release package includes"),
+            ("sec5_multidim.tex", "by more than their playlist-to-playlist scatter would give.",
+             "by more than the variation among bootstrap replicas."),
+            ("sec5_multidim.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
+             "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
+            ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
+            ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
+            ("sec4_higherdim.tex", "and passes both the truth and reconstruction selections is reconstructed",
+             "and passes the truth selection is reconstructed"),
+            ("sec4_higherdim.tex", "of the reconstruction-weighted signal that originates in the cell",
+             "of the selected truth events that originate in the cell"),
+            ("sec4_higherdim.tex", "in the other twelve. We report", "in the other twelve. Migrations make their truth "
+             "integrals particularly sensitive to the simulated response. We report"),
+            ("sec4_higherdim.tex", "have a low fraction of their reconstruction-weighted signal reconstructed",
+             "have a low fraction of selected truth events reconstructed"),
+            ("sec4_higherdim.tex", "use the GENIE 2.12.10c build,", "use GENIE 2.12.6,"),
+            ("sec4_higherdim.tex", "with the 2.12.10 cross-section tables of the Valencia", "with the 2.12.6 cross-section tables of the Valencia"),
+            ("sec4_higherdim.tex", "carried by protons, pions, and photons (Sec.", "carried by protons, neutrons, pions, and photons (Sec.")):
+        t = text(f, base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   audit 1 mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial[f] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  audit 1: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1: {old_s} -> {new_s}")
+    global AUDIT1_OVERRIDE  # RPD_OVERRIDE is declared global above
+    a1 = audit1()
+
+    def _a1(key, old, new):
+        return lambda d: d.__setitem__(key, d[key].replace(old, new))
+    for what, edit in (
+            ("a 4D product in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
+                                                  "| `package-rc11/result-products-4d/xsec_4d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
+            ("the full 3D grid in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
+                                                     "| `package-rc11/result-products-3d/xsec_3d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
+            ("a projection missing", _a1("manifest", "| `package-rc11/result-products-3d-projections/dsigma_dpT.csv` |",
+                                         "| `package-rc11/result-products-3d-projections-old/dsigma_dpT.csv` |")),
+            ("the projections from another 3D product",
+             lambda d: d.__setitem__("manifest", re.sub(r"(dsigma_dppar\.csv` \|[^\n]*?)`xsec_3d_p3\.root` `c16b622b`",
+                                                        r"\1`xsec_3d_p3.root` `00000000`", d["manifest"]))),
+            ("the grid deposited", _a1("manifest", "the three-axis grid is not deposited", "the three-axis grid is deposited")),
+            ("the package uploaded", _a1("manifest", "Local only: nothing was uploaded", "Uploaded")),
+            ("NuWro total robust", _a1("nuwro", "stays rejected only through the Holm re-sort. At its frozen position it would be undetermined,",
+                                       "stays rejected at its frozen position,")),
+            ("NuWro shape not robust", _a1("nuwro", "- **NuWro shape, and both GiBUU tests:** stay rejected.",
+                                           "- **NuWro shape, and both GiBUU tests:** stay rejected only through the Holm re-sort.")),
+            ("stability over pass-reco only", _a1("h2code", "s1.sums(cmap, n, ft, wr, pt & pr)", "s1.sums(cmap, n, ft, wr, pr)")),
+            ("stability = same / ts", _a1("h2code", '"stability": same / tr if tr > 0 else 0.0', '"stability": same / ts if ts > 0 else 0.0')),
+            ("migration weighted by w_truth", _a1("h2code", "weights=wr[both], minlength=n * n", "weights=wt[both], minlength=n * n")),
+            ("the declaration's range 0.16-0.30", _a1("h2decl", "R02, R06, R10 and R15 (0.16–0.25).", "R02, R06, R10 and R15 (0.16–0.30).")),
+            ("GENIE 2.12.10 without c", _a1("genie", "export GENIE_VER=v2_12_10c ", "export GENIE_VER=v2_12_10  ")),
+            ("2.12.10c cross-section tables", _a1("genie", "export GENIE_XSEC_VER=v2_12_10\n", "export GENIE_XSEC_VER=v2_12_10c\n")),
+            ("another base tune", _a1("genie", "export GENIE_TUNE=DefaultPlusValenciaMEC", "export GENIE_TUNE=Default"))):
+        d = dict(a1)
+        edit(d)
+        AUDIT1_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            AUDIT1_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  audit 1 planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1 planted: {what}")
+    r0 = rpd_record()
+    for what, edit in (("R2 EXCHANGEABLE-COMPATIBLE", lambda d: d["rec"]["R2"].__setitem__("outcome", "EXCHANGEABLE-COMPATIBLE")),
+                       ("N0 SIZE_BIAS_g true", lambda d: d["rec"]["N0"].__setitem__("SIZE_BIAS_g", True)),
+                       ("the licensed sentence changed", lambda d: d.__setitem__("decl", d["decl"].replace(
+                           "by more than their playlist-to-playlist scatter would give.\"", "by more than bootstrap scatter.\"")))):
+        d = copy_3d.deepcopy(r0)
+        edit(d)
+        RPD_OVERRIDE = d
+        try:
+            got = dict((r[0], r[1]) for r in evaluate(dict(base)))[AUDIT1_CLAIMS[1][0]]
+        finally:
+            RPD_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  audit 1 planted (run-period record): {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1 planted (run-period record): {what}")
+    trial = dict(base)
+    trial["values_fived16.tex"], n = re.subn(r"(\\@namedef\{fv@h2-lowstab-max\}\{)[^}]*(\})", lambda m: m[1] + "0.30" + m[2],
+                                             base["values_fived16.tex"])
+    if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[3][0]]:
+        print("  NOT CAUGHT  audit 1: h2-lowstab-max printed 0.30"); ok = False
+    else:
+        caught += 1; print("  caught      audit 1: h2-lowstab-max printed 0.30")
+    for lab, f, phrase in AUDIT1_ABSENT:  # each deleted sentence put back, anywhere in its file, must fail its row
+        trial = dict(base)
+        trial[f] = base[f] + "\n" + phrase + ".\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  audit 1: deleted sentence back in {f}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 1: deleted sentence back in {f}")
+    trial = dict(base)
+    trial["sec2_method.tex"] = base["sec2_method.tex"].replace("a sum over final-state protons, charged and neutral pions, and photons",
+                                                               "a sum over final-state protons, neutrons, charged and neutral pions, and photons")
+    if trial["sec2_method.tex"] == base["sec2_method.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[6][0]]:
+        print("  NOT CAUGHT  audit 1: sec2's definition changed"); ok = False
+    else:
+        caught += 1; print("  caught      audit 1: sec2's definition changed")
     print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
