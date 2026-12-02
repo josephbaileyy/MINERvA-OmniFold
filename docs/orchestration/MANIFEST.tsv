@@ -25670,6 +25670,7 @@ docs/orchestration/state/uqpaper-median-20261006/paper_median.py	tracked	MACHINE
 docs/orchestration/state/v2-20261130/README.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
+docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1-AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/config.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1.sbatch.template	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
