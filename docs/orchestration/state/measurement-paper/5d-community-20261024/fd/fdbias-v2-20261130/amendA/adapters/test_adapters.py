@@ -375,7 +375,9 @@ class Separate(unittest.TestCase):
             self.assertIs(s5n.truth_weight, NATIVE_STATE[3])
 
     def test_unknown_adapter_refused(self):
-        fake = types.SimpleNamespace(NAME="III", TRUTHS=("W1",), SCHEMAS=("s5n-eavail-ratio/1",), CODE_PINS={})
+        # identical to adapter I in every field but NAME, so only the name check can refuse it
+        fake = types.SimpleNamespace(NAME="III", TRUTHS=adapter_i.TRUTHS, SCHEMAS=adapter_i.SCHEMAS, CODE_PINS={},
+                                     model_for=adapter_i.model_for, install=adapter_i.install)
         self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (fake,)), "^adapter 'III' does not match")
 
     def test_widened_adapter_pins_refused(self):
