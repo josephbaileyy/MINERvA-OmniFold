@@ -1,0 +1,49 @@
+"""Mutants for readset.py: each mutates a copy outside the repository, runs test_readset.py on it (READSET_MODULE), and is
+KILLED only if its named target test (Class.method) fails. One mutant per denylist family (its prefix deleted), plus the
+allowlist, outside-repo and manifest checks. Exact-count anchors; exit 0 only if every mutant is killed."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+src = (HERE / "readset.py").read_text()
+start = src.index("DENY_PREFIXES = (\n") + len("DENY_PREFIXES = (\n")
+prefix_lines = src[start:src.index(")\n", start)].splitlines(keepends=True)
+MUTANTS = [(f"deny-drop-{i}:{ln.strip().strip(',').strip(chr(34)).rstrip('/').rsplit('/', 1)[-1]}",
+            "Deny.test_each_family_is_refused", ln, "") for i, ln in enumerate(prefix_lines)]
+MUTANTS += [
+    ("outside-check-gone", "Outside.test_outside_paths_are_refused_unread",
+     'if not rel or rel.startswith(("/", "~", "..")) or ".." in PurePosixPath(rel).parts or "\\\\" in rel:',
+     'if not rel:'),
+    ("outside-allows-tilde", "Outside.test_outside_paths_are_refused_unread", 'rel.startswith(("/", "~", ".."))',
+     'rel.startswith(("/", ".."))'),
+    ("allowlist-gone", "Allow.test_unlisted_path_is_refused", "        if rel not in self.allow:\n", "        if False:\n"),
+    ("allowlist-ctor-unchecked", "Allow.test_allowlist_naming_a_denied_path_is_refused", "        if bad:\n",
+     "        if False:\n"),
+    ("pin-unchecked", "Allow.test_pin_mismatch_is_refused", "        if got != pin:\n", "        if False:\n"),
+    ("read-unlogged", "Allow.test_reads_come_from_the_fixed_commit_and_are_logged", "        self.log.append(rel)\n", ""),
+    ("manifest-allows-all", "Manifest.test_load_extends_the_allowlist_by_exactly_the_ratio_paths",
+     "        self.allow = self.allow | {r for r, _ in m.values() if r}\n",
+     "        self.allow = self.allow | {r for r, _ in m.values() if r} | {\"AGENTS.md\"}\n"),
+    ("manifest-dup-ok", "Manifest.test_malformed_rows_are_refused", "if len(f) != 3 or f[0] in out:", "if len(f) != 3:"),
+    ("manifest-denied-ok", "Manifest.test_malformed_rows_are_refused", "if rel != \"-\" and (denied(rel) or len(pin) != 64):",
+     "if rel != \"-\" and len(pin) != 64:"),
+]
+surv = err = 0
+with tempfile.TemporaryDirectory() as td:
+    for name, target, old, new in MUTANTS:
+        if src.count(old) != 1:
+            print(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
+        m = Path(td) / "readset.py"; m.write_text(src.replace(old, new))
+        r = subprocess.run([sys.executable, "-I", str(HERE / "test_readset.py")], capture_output=True, text=True,
+                           env={**os.environ, "READSET_MODULE": str(m)})
+        failed = [f"{c}.{t}" for t, c in re.findall(r"^(?:FAIL|ERROR): (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
+        if target in failed:
+            print(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
+        else:
+            print(f"MUTANT {name}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
+print(f"MUTANTS {len(MUTANTS)}; not killed by their target: {surv}; anchor errors: {err}")
+sys.exit(1 if surv or err else 0)

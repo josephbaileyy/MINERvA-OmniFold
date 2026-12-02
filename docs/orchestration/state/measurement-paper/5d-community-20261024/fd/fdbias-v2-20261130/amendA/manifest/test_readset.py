@@ -1,0 +1,127 @@
+"""Tests for readset.py (the A0-L v2 / adapter v2 read layer). Each case has an expected value. Run: python3 -I test_readset.py
+Set READSET_MODULE to test another copy (the mutant runner). Denied and outside paths here are never read: readset
+must refuse them before git runs, and a test fails if git ever ran for one (the log stays empty)."""
+import importlib.util
+import os
+import subprocess
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SRC = Path(os.environ.get("READSET_MODULE", HERE / "readset.py"))
+spec = importlib.util.spec_from_file_location("readset_under_test", SRC)
+readset = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(readset)
+REPO = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                           check=True).stdout.strip())
+HEAD = readset.head(REPO)
+# Deny and Outside cases read against git's empty tree: if a mutant lets a refused path through, git finds nothing,
+# so no banned or outside bytes are ever read, and the test still fails on the missing refusal.
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
+# the director's denylist of 2026-12-02, as an independent expected value: one probe per family
+FD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/"
+FAMILIES = {
+    "receipts-cov2d": FD + "receipts-cov2d/x.json",
+    "t2a": FD + "tier2-20261110/t2a/x.json",
+    "regrade-": FD + "regrade-x/x.json",
+    "COV2D-": "docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-X.md",
+    "ibu-coverage-p-": FD + "ibu-coverage-p-20261128/x.json",
+    "ibu-coverage-f-": FD + "ibu-coverage-f-20261128/x.json",
+    "COVFIX-DECLARATION": "docs/orchestration/state/2d-closeout/covfix-20261122/COVFIX-DECLARATION.md",
+    "covfix-reads": "docs/orchestration/state/2d-closeout/covfix-20261122/reads/x.md",
+    "2d-unfolding-cov2d": "2d-unfolding/cov2d/x.py",
+    "g2r-integration": "docs/orchestration/state/2d-closeout/stageF/methods/g2r-integration/x.json",
+}
+OUTSIDE = ("/Users/josephbailey/ibucov-data/x", "~/ibucov-data/x", "../ibucov-data/x", "nd-unfolding/../../x",
+           "/etc/hosts", "")
+
+
+class Deny(unittest.TestCase):
+    def test_each_family_is_refused(self):
+        for fam, probe in FAMILIES.items():
+            with self.subTest(family=fam):
+                self.assertRegex(readset.denied(probe) or "", "denylisted prefix")
+                rs = readset.ReadSet(REPO, EMPTY_TREE, set())
+                rs.allow = frozenset({probe})  # even when allowlisted, a denied path is refused before git runs
+                with self.assertRaisesRegex(readset.Refusal, "denylisted prefix"):
+                    rs.read(probe)
+                self.assertEqual(rs.log, [])
+
+    def test_ten_families(self):
+        self.assertEqual(len(readset.DENY_PREFIXES), 10)
+        self.assertRegex(readset.DENY_SOURCE, "^the director, 2026-12-02")
+
+    def test_allowed_inputs_are_not_denied(self):
+        for rel in ("nd-unfolding/fd_f0_regrade.py", "nd-unfolding/fd_1b_toys.py", readset.MANIFEST_REL,
+                    "docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json"):
+            with self.subTest(rel=rel):
+                self.assertIsNone(readset.denied(rel))
+
+
+class Outside(unittest.TestCase):
+    def test_outside_paths_are_refused_unread(self):
+        for p in OUTSIDE:
+            with self.subTest(path=p):
+                self.assertRegex(readset.denied(p) or "", "not a plain path inside the repository")
+                rs = readset.ReadSet(REPO, EMPTY_TREE, set())
+                rs.allow = frozenset({p})
+                with self.assertRaisesRegex(readset.Refusal, "not a plain path inside the repository"):
+                    rs.read(p)
+                self.assertEqual(rs.log, [])
+
+
+class Allow(unittest.TestCase):
+    def test_unlisted_path_is_refused(self):
+        rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+        with self.assertRaisesRegex(readset.Refusal, "is not in the allowlist"):
+            rs.read("AGENTS.md")
+        self.assertEqual(rs.log, [])
+
+    def test_allowlist_naming_a_denied_path_is_refused(self):
+        with self.assertRaisesRegex(readset.Refusal, "^the allowlist itself names refused paths"):
+            readset.ReadSet(REPO, HEAD, {FAMILIES["ibu-coverage-p-"]})
+        with self.assertRaisesRegex(readset.Refusal, "^the allowlist itself names refused paths"):
+            readset.ReadSet(REPO, HEAD, {"~/ibucov-data/x"})
+
+    def test_reads_come_from_the_fixed_commit_and_are_logged(self):
+        rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+        data = rs.read(readset.MANIFEST_REL)
+        want = subprocess.run(["git", "-C", str(REPO), "show", f"{HEAD}:{readset.MANIFEST_REL}"], capture_output=True,
+                              check=True).stdout
+        self.assertEqual(data, want)
+        self.assertEqual(rs.log, [readset.MANIFEST_REL])
+
+    def test_pin_mismatch_is_refused(self):
+        rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+        with self.assertRaisesRegex(readset.Refusal, "is not the pin"):
+            rs.read_pinned(readset.MANIFEST_REL, "0" * 64)
+
+
+class Manifest(unittest.TestCase):
+    def test_load_extends_the_allowlist_by_exactly_the_ratio_paths(self):
+        rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+        m = rs.load_manifest(MANIFEST_SHA256)
+        self.assertEqual(sorted(m), sorted(["nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv", "W1", "W3",
+                                            "A7_nuwro", "stage0c_gibuu", "A7_gibuu"]))
+        self.assertEqual(m["nominal"], (None, None))
+        self.assertNotIn("closure_nuwro", m)
+        self.assertEqual(len(rs.allow), 1 + 9)
+        self.assertEqual(rs.allow - {readset.MANIFEST_REL}, {r for r, _ in m.values() if r})
+
+    def test_malformed_rows_are_refused(self):
+        h = "truth\tpath\tsha256\n"
+        cases = {"bad header": "truth\tpath\n",
+                 "duplicate": h + "W1\ta.json\t" + "1" * 64 + "\nW1\tb.json\t" + "1" * 64 + "\n",
+                 "non-nominal without ratio": h + "W1\t-\t-\n",
+                 "nominal with ratio": h + "nominal\ta.json\t" + "1" * 64 + "\n",
+                 "denied path": h + "W1\t" + FAMILIES["ibu-coverage-f-"] + "\t" + "1" * 64 + "\n",
+                 "short pin": h + "W1\ta.json\tabc\n"}
+        for why, text in cases.items():
+            with self.subTest(case=why):
+                with self.assertRaisesRegex(readset.Refusal, "^ratio manifest: "):
+                    readset.parse_manifest(text.encode())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
