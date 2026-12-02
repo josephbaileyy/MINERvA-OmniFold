@@ -1,0 +1,31 @@
+#!/bin/bash
+#SBATCH -J eav139_b1
+#SBATCH -A m3246
+#SBATCH -q regular
+#SBATCH -C cpu
+#SBATCH -N 1
+#SBATCH --exclusive
+#SBATCH -t __LIMIT__
+#SBATCH --licenses=scratch
+#SBATCH --no-requeue
+#SBATCH -o __NS__/job-%j.out
+#SBATCH -e __NS__/job-%j.err
+# EAVAIL139 binding 1 (EAVAIL139-BINDING-1.md). The conda setup is OOFVC's units.sbatch form: no `set -e` or
+# `set -u` before the hook and activate (set -u breaks activate), and activate's failure stops the job.
+set -o pipefail
+set -C
+eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook)"
+conda activate /global/homes/j/josephrb/.conda/envs/root_6_28 || { echo "[b1] conda activate failed"; exit 2; }
+set -eu
+export TMPDIR=__NS__/tmp PYTHONUNBUFFERED=1
+mkdir -m 700 "$TMPDIR"
+test -d __NS__ && test ! -L __NS__ || { echo "[b1] the namespace is not a directory"; exit 3; }
+cd __DEPLOY__ || exit 3
+test "$(git rev-parse HEAD)" = "__M__" || { echo "[b1] deploy is not __M__"; exit 3; }
+st=$(git status --porcelain) || { echo "[b1] git status failed"; exit 3; }
+test -z "$st" || { echo "[b1] deploy is dirty"; exit 3; }
+printf '%s  %s\n%s  %s\n%s  %s\n' __JOB_SHA__ __B__/eavail139_b1_job.py __CONFIG_SHA__ __B__/config.json \
+    __PL_SHA__ __B__/protected-list.txt | sha256sum -c --strict --quiet || { echo "[b1] a binding file is not at its sha"; exit 3; }
+test "$(command -v python3)" = "__PYTHON__" || { echo "[b1] python3 is $(command -v python3), not __PYTHON__"; exit 3; }
+python3 -c 'import sys; print("[b1] python", sys.version.split()[0])'
+exec python3 -I -B __DEPLOY__/__B__/eavail139_b1_job.py __DEPLOY__/__B__/config.json

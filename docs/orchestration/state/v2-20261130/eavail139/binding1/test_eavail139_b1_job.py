@@ -1,0 +1,472 @@
+"""Harness for eavail139_b1_job.py: one case per pre-flight condition and per STOP trigger (the director, 12-01/12-02;
+cov2d, 12-01). A stub stands in for eavail139_patch.py: each step's behaviour comes from a JSON file the test writes.
+
+The module under test is $EAVAIL139_B1_JOB if set (the mutant harness points it at a mutated copy), else the
+eavail139_b1_job.py beside this file.
+"""
+import hashlib
+import importlib.util
+import json
+import os
+import platform
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MOD = Path(os.environ.get("EAVAIL139_B1_JOB") or HERE / "eavail139_b1_job.py")
+_spec = importlib.util.spec_from_file_location("eavail139_b1_job_under_test", MOD)
+job = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(job)
+
+STUB = r'''
+import json, os, sys
+plan = json.load(open(os.environ["B1_STUB_PLAN"]))
+mode = sys.argv[1]
+argv = sys.argv[2:]
+name = {"copy": "copy", "npz": "A1", "bank": "A2", "detector": "A3", "size": "size", "check": "check"}[mode]
+b = plan.get(name, {})
+with open(os.environ["B1_STUB_LOG"], "a") as f:
+    f.write(name + "\n")
+def arg(k):
+    return argv[argv.index(k) + 1]
+body = {"mode": mode, "atime_changed": []}
+reads = [{"path": "/x", "atime_changed": False}]
+if mode == "copy":
+    out = arg("--dst"); open(out, "w").write("payload"); body.update(dst=out, sha256="a" * 64)
+    rec_path = out + ".eavail139.json"
+elif mode == "npz":
+    out = arg("--out"); open(out, "w").write("npz"); body.update(out=out, out_sha256="b" * 64)
+    rec_path = out + ".eavail139.json"
+elif mode in ("bank", "detector"):
+    d = arg("--out-dir"); os.mkdir(d)
+    key = "cv_sha256" if mode == "bank" else "source_receipt_sha256"
+    body.update(out_dir=d, **{key: "c" * 64})
+    rec_path = os.path.join(d, "cv.npz.eavail139.json" if mode == "bank" else "detector-dump.json.eavail139.json")
+else:
+    rec_path = None
+rec = dict(body, reads=reads)
+rec.update(b.get("receipt_over", {}))
+for k in b.get("receipt_drop", []):
+    rec.pop(k, None)
+if "read_atime" in b:
+    rec["reads"] = [{"path": "/x", "atime_changed": b["read_atime"]}] if b["read_atime"] != "MISSING" else [{"path": "/x"}]
+if rec_path and not b.get("no_receipt"):
+    if b.get("receipt_link"):
+        os.symlink("/nonexistent", rec_path)
+    else:
+        open(rec_path, "w").write(b.get("receipt_text") or json.dumps(rec))
+body.update(b.get("body_over", {}))
+for k in b.get("body_drop", []):
+    body.pop(k, None)
+if b.get("tamper"):
+    t = b["tamper"]; open(t, "a").write(" ")
+sys.stderr.write(b.get("stderr", ""))
+sys.stdout.write(b.get("stdout") if "stdout" in b else json.dumps(body, sort_keys=True))
+sys.exit(b.get("rc", 0))
+'''
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.t = Path(os.path.realpath(tempfile.mkdtemp(prefix="b1-")))
+        self.addCleanup(shutil.rmtree, self.t, True)
+        t = self.t
+        self.root = t / "pscratch"
+        self.ns = self.root / "ns"
+        self.out = self.ns / "out"
+        self.out.mkdir(parents=True)
+        prot_dir = t / "cov2d"
+        prot_dir.mkdir()
+        self.prot = [str(prot_dir / "a.npz"), str(prot_dir / "b_dir"), str(prot_dir / "absent.npz")]
+        Path(self.prot[0]).write_bytes(b"PROTECTED")
+        Path(self.prot[1]).mkdir()
+        self.pl = t / "protected-list.txt"
+        self.pl.write_text("# list\n" + "".join(p + "\n" for p in self.prot))
+        code = t / "code"
+        code.mkdir()
+        (code / "tool.py").write_text(STUB)
+        (code / "lib.py").write_text("x = 1\n")
+        self.inp = t / "inputs"
+        self.inp.mkdir()
+        for n in ("bkg.npz", "ofi.npz", "omni.root"):
+            (self.inp / n).write_text(n)
+        o, i = str(self.out), str(self.inp)
+        a1 = f"{o}/v2.npz"
+        steps = [
+            {"name": "copy", "argv": ["copy", "--dst", f"{o}/bkg.npz"], "inputs": [f"{i}/bkg.npz"],
+             "outputs": [f"{o}/bkg.npz"], "receipt": f"{o}/bkg.npz.eavail139.json", "out_field": "sha256",
+             "pins": None},
+            {"name": "A1", "argv": ["npz", "--out", a1], "inputs": [f"{i}/ofi.npz", f"{i}/omni.root"],
+             "outputs": [a1, f"{o}/pins-A1.json"], "receipt": a1 + ".eavail139.json", "out_field": "out_sha256",
+             "pins": {f"{i}/ofi.npz": "0" * 64}, "pins_file": f"{o}/pins-A1.json"},
+            {"name": "A2", "argv": ["bank", "--out-dir", f"{o}/bank_v2"], "inputs": [f"{i}/omni.root"],
+             "outputs": [f"{o}/bank_v2"], "receipt": f"{o}/bank_v2/cv.npz.eavail139.json",
+             "out_field": "cv_sha256", "pins": None},
+            {"name": "A3", "argv": ["detector", "--out-dir", f"{o}/det_v2"], "inputs": [a1],
+             "outputs": [f"{o}/det_v2", f"{o}/pins-A3.json"],
+             "receipt": f"{o}/det_v2/detector-dump.json.eavail139.json", "out_field": "source_receipt_sha256",
+             "consumes": [{"step": "A1", "out": a1}], "pins": {a1: {"receipt": a1 + ".eavail139.json"}},
+             "pins_file": f"{o}/pins-A3.json"},
+            {"name": "size", "argv": ["size"], "inputs": [a1], "outputs": [], "consumes": [{"step": "A1", "out": a1}],
+             "pins": None},
+            {"name": "check", "argv": ["check"], "inputs": [a1, f"{o}/bank_v2/cv.npz"], "outputs": [f"{o}/pins-check.json"],
+             "consumes": [{"step": "A1", "out": a1}, {"step": "A2", "field": "out_dir", "out": f"{o}/bank_v2"}],
+             "pins": {a1: {"receipt": a1 + ".eavail139.json"},
+                      f"{o}/bank_v2/cv.npz": {"from_step": "A2", "field": "cv_sha256"}},
+             "pins_file": f"{o}/pins-check.json"},
+        ]
+        self.plan_path = t / "plan.json"
+        self.log_path = t / "stub.log"
+        self.cfg = {"schema": "eavail139-b1/1", "ns": str(self.ns), "out": o, "deploy": str(code),
+                    "pscratch_root": str(self.root), "compute_host_prefix": "nid", "python": sys.executable,
+                    "python_version": platform.python_version(),
+                    "tool": str(code / "tool.py"), "tool_cwd": str(code),
+                    "env": {"B1_STUB_PLAN": str(self.plan_path), "B1_STUB_LOG": str(self.log_path)},
+                    "protected": self.prot, "protected_list_file": str(self.pl),
+                    "protected_list_sha256": sha(self.pl),
+                    "code": {str(code / "tool.py"): sha(code / "tool.py"), str(code / "lib.py"): sha(code / "lib.py")},
+                    "steps": steps}
+        self.plan = {}
+        self.env = {"SLURM_JOB_ID": "123"}
+        self.host = "nid001234"
+
+    def run_job(self):
+        self.plan_path.write_text(json.dumps(self.plan))
+        cp = self.t / "config.json"
+        if cp.exists():
+            cp.unlink()
+        cp.write_text(json.dumps(self.cfg))
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = job.main([str(cp)], env=self.env, host=self.host)
+        self.stdout = buf.getvalue()
+        return rc
+
+    def ran(self):
+        return self.log_path.read_text().split() if self.log_path.exists() else []
+
+    def stop_text(self):
+        p = Path(self.cfg["out"]) / "STOP.txt"
+        return p.read_text() if p.exists() else ""
+
+    def assertStop(self, rc, code, pattern, ran=None):
+        self.assertEqual(rc, code, self.stdout)
+        self.assertRegex(self.stop_text(), pattern)
+        self.assertIn("[STOP]", self.stdout)
+        self.assertNotIn("RESULT ok", self.stdout)
+        self.assertFalse((self.out / "SHA256SUMS").exists())
+        if ran is not None:
+            self.assertEqual(self.ran(), ran)
+
+
+class TestClean(Case):
+    def test_a_clean_run_runs_every_step_in_order_and_prints_result(self):
+        rc = self.run_job()
+        self.assertEqual(rc, 0, self.stdout)
+        self.assertEqual(self.ran(), ["copy", "A1", "A2", "A3", "size", "check"])
+        self.assertIn("RESULT ok copy A1 A2 A3 size check", self.stdout)
+        sums = (self.out / "SHA256SUMS").read_text()
+        self.assertIn("preflight.json", sums)
+        self.assertIn("A1.stdout.txt", sums)
+        self.assertEqual(json.loads((self.out / "pins-A3.json").read_text()),
+                         {str(self.out / "v2.npz"): {"receipt": str(self.out / "v2.npz.eavail139.json")}})
+        self.assertEqual(json.loads((self.out / "pins-check.json").read_text()),
+                         {str(self.out / "v2.npz"): {"receipt": str(self.out / "v2.npz.eavail139.json")},
+                          str(self.out / "bank_v2" / "cv.npz"): "c" * 64})
+        pf = json.loads((self.out / "preflight.json").read_text())
+        self.assertEqual([r["path"] for r in pf["protected_lstat"]], self.prot)
+        self.assertFalse(pf["protected_lstat"][2]["exists"])
+
+    def test_the_driver_never_opens_a_protected_path(self):
+        real, seen = os.open, []
+
+        def spy(p, *a, **k):
+            seen.append(os.fspath(p))
+            return real(p, *a, **k)
+        job.os.open = spy
+        try:
+            self.assertEqual(self.run_job(), 0, self.stdout)
+        finally:
+            job.os.open = real
+        self.assertTrue(seen)
+        for p in self.prot:
+            self.assertFalse(any(s == p or s.startswith(p + "/") for s in seen), p)
+
+
+class TestPreflight(Case):
+    def refused(self, pattern):
+        rc = self.run_job()
+        self.assertStop(rc, job.PREFLIGHT, pattern, ran=[])
+
+    def test_p8_another_python_version(self):
+        self.cfg["python_version"] = "3.11.14" if platform.python_version() != "3.11.14" else "3.11.13"
+        self.refused("P8 python .* is not 3.11")
+
+    def test_p8_another_interpreter(self):
+        self.cfg["python"] = "/nonexistent/bin/python3"
+        self.refused("P8 the driver runs under .*, not /nonexistent/bin/python3")
+
+    def test_p5_outside_a_slurm_job(self):
+        self.env = {}
+        self.refused("P5 not inside a Slurm job")
+
+    def test_p5_on_a_login_node(self):
+        self.host = "login31"
+        self.refused("P5 host 'login31' is not a compute node")
+
+    def test_p1_a_protected_symlink(self):
+        os.symlink(self.prot[0], self.prot[2])
+        self.refused("P1 protected .*absent.npz is a symlink")
+
+    def test_p1_an_lstat_error_other_than_enoent(self):
+        real = job.os.lstat
+
+        def eacces(p, *a, **k):
+            if os.fspath(p) == self.prot[1]:
+                raise PermissionError(13, "denied")
+            return real(p, *a, **k)
+        job.os.lstat = eacces
+        try:
+            self.refused("P1 protected .*b_dir: lstat failed")
+        finally:
+            job.os.lstat = real
+
+    def test_p7_the_namespace_under_the_directory_of_a_listed_file(self):
+        held = self.root / "held.npz"
+        held.write_bytes(b"P")
+        self.prot.append(str(held))
+        self.pl.write_text("".join(p + "\n" for p in self.prot))
+        self.cfg.update(protected=self.prot, protected_list_sha256=sha(self.pl))
+        self.refused("P7 the namespace .* is under the directory that holds the listed file .*held.npz")
+
+    def test_p6_the_list_file_at_another_sha(self):
+        self.cfg["protected_list_sha256"] = "0" * 64
+        self.refused("P6 .* is not at its configured sha256")
+
+    def test_p6_the_list_file_naming_other_paths(self):
+        self.pl.write_text("".join(p + "\n" for p in self.prot[:2]))
+        self.cfg["protected_list_sha256"] = sha(self.pl)
+        self.refused("P6 the protected-list file does not name exactly")
+
+    def test_p3_a_code_file_that_is_a_symlink(self):
+        code = Path(self.cfg["deploy"])
+        (code / "lib.py").unlink()
+        os.symlink(code / "tool.py", code / "lib.py")
+        self.refused("P2 code file .*lib.py: is not its realpath")
+
+    def test_p3_a_code_file_with_two_links(self):
+        code = Path(self.cfg["deploy"])
+        os.link(code / "lib.py", self.t / "second-link")
+        self.refused("P3 code file .*lib.py: not a regular file with one link")
+
+    def test_p3_a_code_file_at_another_sha(self):
+        code = Path(self.cfg["deploy"])
+        (code / "lib.py").write_text("x = 2\n")
+        self.refused("P3 code file .*lib.py: not at its configured sha256")
+
+    def test_p2_a_relative_path(self):
+        self.cfg["steps"][1]["inputs"][0] = "inputs/ofi.npz"
+        self.refused("P2 A1 input 'inputs/ofi.npz': not an absolute path")
+
+    def test_p2_a_double_slash(self):
+        self.cfg["steps"][1]["inputs"][0] = str(self.inp) + "//ofi.npz"
+        self.refused("P2 A1 input .*: contains '//'")
+
+    def test_p2_a_symlink_in_a_component(self):
+        os.symlink(self.inp, self.t / "alias")
+        self.cfg["steps"][1]["inputs"][1] = str(self.t / "alias" / "omni.root")
+        self.refused("P2 A1 input .*alias/omni.root: is not its realpath")
+
+    def test_p4_the_namespace_off_pscratch(self):
+        self.cfg["pscratch_root"] = str(self.t / "elsewhere")
+        self.refused("P4 the namespace .* is not under")
+
+    def test_p4_the_output_dir_outside_the_namespace(self):
+        other = self.t / "other_out"
+        other.mkdir()
+        self.cfg["out"] = str(other)
+        self.refused("P4 the output dir .* is not under the namespace")
+
+    def test_p4_a_non_empty_output_dir(self):
+        (self.out / "stale").write_text("x")
+        self.assertEqual(self.run_job(), job.PREFLIGHT, self.stdout)
+        self.assertIn("P4 the output dir", self.stdout)
+        self.assertEqual(self.ran(), [])
+
+    def test_p4_an_output_outside_the_output_dir(self):
+        self.cfg["steps"][0]["outputs"] = [str(self.ns / "bkg.npz")]
+        self.refused("P4 copy output .* is not under")
+
+    def test_p4_a_planned_output_already_present(self):
+        target = self.ns / "pre"
+        target.mkdir()
+        self.cfg["out"] = str(target)
+        self.cfg["steps"][0]["outputs"] = [str(target / "bkg.npz")]
+        self.cfg["steps"][0]["receipt"] = str(target / "bkg.npz.eavail139.json")
+        real = job.os.path.lexists
+        job.os.path.lexists = lambda p: True if os.fspath(p) == str(target / "bkg.npz") else real(p)
+        try:
+            self.refused("P4 copy output .*bkg.npz already exists")
+        finally:
+            job.os.path.lexists = real
+
+    def test_p4_a_receipt_outside_the_output_dir(self):
+        self.cfg["steps"][0]["receipt"] = str(self.ns / "r.json")
+        self.refused("P4 copy receipt .* is not under")
+
+
+class TestStops(Case):
+    def test_exit_5_writes_the_cov2d_lines_verbatim_and_stops(self):
+        lines = "[REFUSED] x\n[LEFT-IN-PLACE] /p/a.partial\n[LEFT-IN-PLACE] /p/b.partial\n[COV2D] a possible event\n"
+        self.plan = {"A1": {"rc": 5, "stderr": lines}}
+        rc = self.run_job()
+        self.assertStop(rc, job.COV2D, "exit 5", ran=["copy", "A1"])
+        self.assertEqual((self.out / "STOP-COV2D.txt").read_text(),
+                         "[LEFT-IN-PLACE] /p/a.partial\n[LEFT-IN-PLACE] /p/b.partial\n[COV2D] a possible event\n")
+
+    def test_exit_1_lists_the_namespace_first_and_stops(self):
+        self.plan = {"A2": {"rc": 1, "stderr": "Traceback\nOSError: EIO\n"}}
+        rc = self.run_job()
+        self.assertStop(rc, job.OSERR, "outputs are unknown", ran=["copy", "A1", "A2"])
+        listing = json.loads((self.out / "NS-LISTING.json").read_text())
+        self.assertIn(str(self.out / "bank_v2"), [r["path"] for r in listing])
+
+    def test_an_atime_line_stops_even_with_a_clean_receipt(self):
+        self.plan = {"A1": {"stderr": "[ATIME] atime changed during these reads (report to cov2d): ['/x']\n"}}
+        rc = self.run_job()
+        self.assertStop(rc, job.STOP, r"A1: \[ATIME\]", ran=["copy", "A1"])
+
+    def test_a_refusal_exit_stops(self):
+        self.plan = {"copy": {"rc": 3, "stderr": "[REFUSED] something\n"}}
+        self.assertStop(self.run_job(), job.STOP, "copy: the tool exited 3", ran=["copy"])
+
+    def test_stdout_that_is_not_json_stops(self):
+        self.plan = {"A2": {"stdout": "not json"}}
+        self.assertStop(self.run_job(), job.STOP, "A2: stdout is not one JSON object", ran=["copy", "A1", "A2"])
+
+    def test_stdout_atime_changed_not_empty_stops(self):
+        self.plan = {"size": {"body_over": {"atime_changed": ["/x"]}}}
+        self.assertStop(self.run_job(), job.STOP, "size: stdout's atime_changed is", ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_stdout_without_atime_changed_stops(self):
+        self.plan = {"check": {"body_drop": ["atime_changed"]}}
+        self.assertStop(self.run_job(), job.STOP, "check: stdout's atime_changed is None")
+
+    def test_a_missing_receipt_stops(self):
+        self.plan = {"copy": {"no_receipt": True}}
+        self.assertStop(self.run_job(), job.STOP, "the receipt .* is missing", ran=["copy"])
+
+    def test_a_receipt_that_is_a_symlink_stops(self):
+        self.plan = {"copy": {"receipt_link": True}}
+        self.assertStop(self.run_job(), job.STOP, "is not a regular file", ran=["copy"])
+
+    def test_a_receipt_that_is_not_json_stops(self):
+        self.plan = {"A1": {"receipt_text": "{oops"}}
+        self.assertStop(self.run_job(), job.STOP, "is not JSON", ran=["copy", "A1"])
+
+    def test_a_receipt_atime_changed_list_not_empty_stops(self):
+        self.plan = {"A2": {"receipt_over": {"atime_changed": ["/x"]}}}
+        self.assertStop(self.run_job(), job.STOP, r"atime_changed is \['/x'\], not \[\]")
+
+    def test_a_receipt_without_atime_changed_stops(self):
+        self.plan = {"A2": {"receipt_drop": ["atime_changed"]}}
+        self.assertStop(self.run_job(), job.STOP, "atime_changed is None, not")
+
+    def test_a_read_whose_atime_moved_stops(self):
+        self.plan = {"A3": {"read_atime": True}}
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1", "A2", "A3"])
+
+    def test_a_read_whose_atime_is_unobserved_stops(self):
+        self.plan = {"A3": {"read_atime": None}}
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is None")
+
+    def test_a_read_without_atime_changed_stops(self):
+        self.plan = {"A1": {"read_atime": "MISSING"}}
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is None")
+
+    def test_a_receipt_with_no_reads_stops(self):
+        self.plan = {"copy": {"receipt_over": {"reads": []}}}
+        self.assertStop(self.run_job(), job.STOP, "has no reads")
+
+    def test_v_f_the_receipt_digest_differs_from_the_printed_one(self):
+        self.plan = {"A1": {"receipt_over": {"out_sha256": "e" * 64}}}
+        self.assertStop(self.run_job(), job.STOP, "out_sha256 .* is not the step's printed", ran=["copy", "A1"])
+
+    def test_v_f_the_printed_digest_missing(self):
+        self.plan = {"A2": {"body_drop": ["cv_sha256"]}}
+        self.assertStop(self.run_job(), job.STOP, "cv_sha256 .* is not the step's printed")
+
+    def test_v_f_a_receipt_changed_before_it_is_consumed(self):
+        self.plan = {"A2": {"tamper": str(self.out / "v2.npz.eavail139.json")}}
+        self.assertStop(self.run_job(), job.STOP, "A3: .*v2.npz.eavail139.json changed since A1 wrote it",
+                        ran=["copy", "A1", "A2"])
+
+    def test_v_g_a_receipt_out_that_is_not_the_planned_path(self):
+        self.plan = {"A1": {"receipt_over": {"out": "v2.npz"}}}
+        self.assertStop(self.run_job(), job.STOP, "A3: .*'s out 'v2.npz' is not the planned", ran=["copy", "A1", "A2"])
+
+    def test_the_bank_pin_handed_off_must_be_a_sha256(self):
+        self.plan = {"A2": {"receipt_over": {"cv_sha256": "not-a-sha"}, "body_over": {"cv_sha256": "not-a-sha"}}}
+        self.assertStop(self.run_job(), job.STOP, "check: A2's cv_sha256 'not-a-sha' is not a sha256",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+        self.assertFalse((self.out / "pins-check.json").exists())
+
+    def test_a_handed_off_pin_needs_its_step_consumed(self):
+        self.cfg["steps"][5]["consumes"] = [{"step": "A1", "out": str(self.out / "v2.npz")}]
+        self.assertStop(self.run_job(), job.STOP, "check: the pin for .*cv.npz needs A2's checked receipt",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_v_g_the_bank_receipt_out_dir_that_is_not_the_planned_path(self):
+        self.plan = {"A2": {"receipt_over": {"out_dir": "/elsewhere"}}}
+        self.assertStop(self.run_job(), job.STOP, "check: .*'s out_dir '/elsewhere' is not the planned",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_v_f_the_bank_receipt_changed_before_check_consumes_it(self):
+        self.plan = {"size": {"tamper": str(self.out / "bank_v2" / "cv.npz.eavail139.json")}}
+        self.assertStop(self.run_job(), job.STOP, "check: .*cv.npz.eavail139.json changed since A2 wrote it",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_a_consumer_whose_producer_did_not_run_clean_stops(self):
+        self.cfg["steps"][3]["consumes"] = [{"step": "never", "out": "/x"}]
+        self.assertStop(self.run_job(), job.STOP, "A3: needs never's receipt", ran=["copy", "A1", "A2"])
+
+
+class TestWrites(unittest.TestCase):
+    def test_the_driver_never_writes_through_a_link_or_over_a_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            target = Path(t) / "protected.npz"
+            target.write_bytes(b"PROTECTED")
+            link = Path(t) / "STOP.txt"
+            link.symlink_to(target)
+            with self.assertRaises(OSError):
+                job.write_new(str(link), "x")
+            self.assertEqual(target.read_bytes(), b"PROTECTED")
+            plain = Path(t) / "steps.json"
+            plain.write_text("old")
+            with self.assertRaises(FileExistsError):
+                job.write_new(str(plain), "new")
+            self.assertEqual(plain.read_text(), "old")
+
+
+class TestConfig(unittest.TestCase):
+    def test_a_config_of_another_schema_refuses(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "c.json"
+            p.write_text(json.dumps({"schema": "other"}))
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(job.main([str(p)], env={"SLURM_JOB_ID": "1"}, host="nid1"), job.USAGE)
+
+
+if __name__ == "__main__":
+    unittest.main()
