@@ -219,6 +219,9 @@ class LogPdfTraceTests(unittest.TestCase):
             if isinstance(o, dict):
                 for k, v in o.items():
                     yield from walk(v, f"{key}.{k}" if key else k)
+            elif isinstance(o, list):
+                for i, v in enumerate(o):
+                    yield from walk(v, f"{key}[{i}]")
             elif isinstance(o, str) and o.startswith("/"):
                 yield key, o
         prefixes = list(S.RECORDED_ROOTS.values()) + list(S.ORIGINAL_ROUTES.values())

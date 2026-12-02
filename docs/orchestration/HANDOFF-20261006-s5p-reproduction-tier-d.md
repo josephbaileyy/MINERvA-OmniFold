@@ -150,7 +150,7 @@ unchanged. The three within-tolerance rows are the same `_full` integrated-σ ro
   **0 paths under any recorded root were touched** (`trace-scan.json` `bd9e5aa1b172cea0…`).
 - The trace stays on scratch: `/pscratch/sd/j/josephrb/s5p-parallel-reproduction/reloc-3a80aa74.strace`, sha256
   `1637ce356a97bd5a…`, 129,112,039 B.
-- No input was missing, so the inventory is complete for tier D too.
+- No input was missing, so the inventory is complete for tier D too. (Except `joint.independent_compare`, which is not in the staged inventory and was read at its original route; see the 2026-12-02 correction above.)
 
 **Negative control (tier D).** `run --tiers D` with `joint.independent_compare` pointed at the earlier
 `final/compare.json` (`4cd73439…`, INCOMPLETE) exits **1**: `joint:independent-verification` is a `MISMATCH`, "not the
