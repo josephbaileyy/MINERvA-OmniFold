@@ -16,7 +16,17 @@ def test_case(case):
     assert ok, msg
 
 
-def test_pins_carry_reasons():
-    assert cfn.PINS, "the pin table is empty"
-    for label, (number, reason) in cfn.PINS.items():
-        assert label.startswith("sec:") and number and "rc11" in reason, (label, number, reason)
+def test_labels_carry_reasons():
+    assert cfn.LABELS, "the label table is empty"
+    for label, (cited, reason) in cfn.LABELS.items():
+        assert label.startswith("sec:") and cited and "rc11" in reason, (label, cited, reason)
+
+
+def test_no_number_is_pinned():
+    """Joseph, 2026-12-02 (item 7): any renumbering of a cited section must pass, for every cited label."""
+    for label in cfn.LABELS:
+        aux = "".join(l + "\n" for l in cfn.GOOD_AUX.split("\n")
+                      if l and (not l.startswith("\\newlabel{" + label + "}")))
+        aux += "\\newlabel{" + label + "}{{9.8.7}{99}{Moved}{subsubsection.9.8.7}{}}\n"
+        ok, msg = cfn.run_case(("renumbered " + label, aux, False, cfn.LABELS, False, ""))
+        assert ok, msg

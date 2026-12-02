@@ -1,0 +1,21 @@
+I'll read the outline and the note, then judge whether the section structure helps a neutrino or unfolding reader follow the argument.
+
+The outline is a short main text plus four long appendices. I'll read the section openings and the two coverage-test passages next.
+
+The main sequence should stay. The path for a neutrino reader is context, the published-muon check, the recoil case, the sixteen-cell result, and what each product can support. An unfolding reader gets the estimator before those claims and the validation before the generator plots, so Fig. 10 comes only after Sec. 5.3 has said the covariance does not cover the joint deviations. Appendices A–D are the right split: covariance and test definitions, the negative-weight estimator, supplementary figures, and the reproducibility and post-hoc audit. Table 5 is the right close. Section 4.2 should stay. The sixteen regions are the bridge from the recoil migration to the measurement.
+
+Retitle Sec. 1.2 “Scope and principal results.” It previews findings: the 1% integral agreement, the 52% low-recoil gap, the high-pT deficit, and the limits on model fits. Keep that preview. Delete the stray line “Left off here –bpn” under the heading.
+
+Move the AI-assistance paragraph out of Sec. 2.4. The full disclosure already follows the acknowledgments, and the paragraph now sits between the cross-section formula and the benchmark.
+
+Move the paired iterative Bayesian unfolding (IBU) write-up in Sec. 3.1 to Appendix C.1. It runs through three statistics (T = 382.8, 128.5, and 129.1), changing replica and mode counts, and a reclassification of events outside the truth phase space. Leave two sentences in Sec. 3.1: ten-iteration IBU disagrees with this OmniFold result beyond the paired-test threshold, and counting those events as signal does not account for the shape difference with Ref. [7].
+
+Retitle Sec. 3.3 “Closure and interval coverage,” with the coverage verdict as its own closing block. The section mixes signal-only recovery, a response check, a background comparison, and the result that limits V^(2D). The contents entry “Closure tests” hides that limit.
+
+Keep a held-out-tune verdict next to each covariance, and give the explanation one home. In Sec. 3, state that the joint regions contained the truth in 0 of 300 pseudo-experiments at both tunes. In Sec. 5.3.3, state the sixteen-cell shortfall of 1 to 14 of 300 draws, and that the inflation of the statistical-plus-systematic term was set on these same tunes. As written, one campaign is split. Section 3.3 reports a mean χ²/ndf of 16.41 and 25.03. Section 5.3.3 repeats the 0-of-300 counts and then quotes an offset-only χ²/ndf of 13.5 and 21.8, which is why a small per-bin bias fails the joint test. Those figures are easy to take as two different results, and Sec. 3.2 cites both sections before either test is defined. Leave the two-dimensional counts and per-bin flags in Sec. 3.3, and point to Sec. 5.3.3 for the shared design and the offset-versus-scatter split. Leave the quantile and the pass thresholds in Appendix A.4.1.
+
+Move the unfolded run-period step from Sec. 5.2 into Sec. 5.1. The quadrant sums are a projection check. The (6.28 ± 0.60)% middle-to-early step is a term in V^(5D), and the right panel of Fig. 5 already shows it in Sec. 3.2, before the sixteen-cell result exists. Keep the reconstructed step in Sec. 3.2.
+
+Retitle Sec. 5.3.1 “Truth recovery and prior dependence” and Sec. 5.3.2 “Algorithm comparison and numerical stability.” The GiBUU and q3-tilt prior dependence, and the rounding failure, are limits Table 5 treats as central. Each block is about a page, so a further subsection is unnecessary.
+
+Split Appendix C.2 into “Higher-dimensional projections” and “Cell-level generator comparisons,” so Sec. 4 and Sec. 5.4 land on the migration plots and the quadratic distances separately. Retitle Appendix D.3 “Symbol glossary.” It maps deposit names (QR, Crep, CZ) onto V^(2D), V^(5D), and V_Z.

@@ -1,0 +1,40 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/153f6614-94a2-4db8-9d9c-a80f7e42e5c3/scratchpad/v1ro
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a23562-aa3b-77a1-96de-0fb5dabd8b69
+--------
+user
+Read-only. Work in this repository checkout (note/v1 at 8bacc547). Do not open any path containing "ibu-coverage" or "ibucov". Write your answer to stdout only.
+
+A first reviewer (another model) audited the claims in Appendix A (Statistical methods and validation protocols) of the analysis note (docs/analysis-note/appA_methods.tex, built as main_note.pdf). It saw only a subset of the records, so some UNSUPPORTED or MISSING-RECORD flags may just be records it never got. Its non-SUPPORTED findings follow verbatim, then its full table.
+
+For each finding, check the printed sentence in docs/analysis-note/appA_methods.tex (macros resolve in docs/analysis-note/values*.tex) against the repository's records under docs/ and the analysis code. Classify it:
+- CONFIRMED: the printed text is wrong, or claims more than the records support. Give the record path:line and say what the text should be limited to.
+- REFUTED: a record supports the printed text. Give path:line.
+- INCONCLUSIVE: say what is missing.
+Be concise. Give one table: finding # | printed text | verdict | evidence path:line | note. Then list the CONFIRMED rows, most consequential first.
+
+=== FIRST REVIEWER OUTPUT ===
+I'll audit Appendix A only from the files under `./inputs`, starting with the printed pages, the LaTeX source, and the value macros.
+
+The printed appendix runs from manuscript page 28 through the inventory table on page 40. Next I’ll bind each number to the value macros and the records those macros cite.
+
+The text extract scrambled two-column pages. I’ll check the printed pages as images where a number could have been misread.
+
+The remaining statuses that would otherwise be guessed are the quoted-block coverage sentence, the s5c coverage numbers, and a few inventory literals. I will check those records under `./inputs`, then write the table.
+
+Appendix A only (manuscript pages 28–40). Acknowledgments and the AI Use Disclosure on page 28 are omitted. The inventory rows after the page-40 header “Higher-dimensional coverage, stability, and generator tests” are not printed and are omitted. Paths are under `inputs/`.
+
+| # | printed text (short quote) | page | type | supporting record | status | note |
+|---|---|---|---|---|---|---|
+| 1 | Bootstrap sample size \(N=300\) | 29 | number | `records/2d-unfolding/re2/partc/re2c_values_spec.tsv:154` (divisor \(\sqrt{300}\)); VL170 “300 rebuilt pure-Poisson replicas” | SUPPORTED | Same \(N\) as the centring denominator. |
+| 2 | “median of 0.25 statistical standard deviations across bins” | 29 | number | `re2c_values_spec.tsv:154` key `s1-centring-sigma`; `RE2-PARTC-REPORT.md:564`; partc values_table source \(4.36768/\sqrt{300}\) | SUPPORTED | Newer source rounds to 0.25. Older 4.43 source rounds to 0.26. |
+| 3 | “relation to truth bias remains undetermined” | 29 | factual | — | UNSUPPORTED | No input states that this offset’s relation to truth bias is undetermined. |
+| 4 | Five seed settings; first 20 replicas; \(N=5\); rank at most four; \(1/20\) variance scale | 29 | number | — | UNSUPPORTED | PASS2 lists these as literals with no source macro. No record states this seed-covariance design. |
