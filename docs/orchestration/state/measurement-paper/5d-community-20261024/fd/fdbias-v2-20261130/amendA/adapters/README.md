@@ -1,96 +1,92 @@
-# FDBIAS Amendment A: the per-truth adapter package (2026-12-02; for the two-family read and the director's binding)
+# FDBIAS Amendment A: the per-truth adapter package v2 (2026-12-02; for round-2 reads and the director's binding)
 
-**By** limitation-resolver, under the director's ruling (b) of 2026-12-02 and its conditions on monkeypatching. A0-L
-(record b5d82620, `run/a0l.json` 1e32b96a) found three native build truths (nominal, W2, W3), two needing adapter (i)
-(W1, stage0c_gibuu), five needing adapter (ii) (the A7 truths), and closure_nuwro UNKNOWN. The GiBUU family is empty
-without adapters. Nothing in this package changes A0-L's HELD verdict. The director binds the adapters, (i) and (ii)
-separately.
+**By** limitation-resolver, under the director's ruling (b) of 2026-12-02 and the v2 GO of the same day, which followed
+the round-1 reads (Grok 1477c69d; codex-school 425e72a8). A0-L (record b5d82620) found:
+- three native build truths: nominal, W2, W3;
+- two needing adapter (i): W1, stage0c_gibuu;
+- five needing adapter (ii): the A7 truths;
+- closure_nuwro UNKNOWN.
+
+The GiBUU family is empty without adapters. Nothing in this package changes A0-L's HELD verdict. **The director binds
+(i) and (ii) separately, by their own files and shas.**
+
+**v1 stays in place, SUPERSEDED-BY v2.** It is evidence: `../a0l/run/ERRATUM.md` cites `fdbias_truths.py` b48cd039.
+| v1 file (unchanged) | sha256 | SUPERSEDED-BY |
+|---|---|---|
+| `fdbias_truths.py` | `b48cd039c3d7a20ffb438fc12a7aab4531d3fb0ba09ded14d2822b215323315d` | `fdbias_core.py` + `adapter_i.py` + `adapter_ii.py` |
+| `test_fdbias_truths.py` | `8e4f022450cc1c2d0ebdf56332623424908f482f9fe936f0cae6f97285dbd8e9` | `test_adapters.py` |
+| `mutants_fdbias_truths.py` | `34a6f5f283ebcee29236538a959f3eb54845c8d40b8b30d3f651baf239927c51` | `mutants_adapters.py` |
+| `receipts/harness.txt`, `receipts/mutants.txt` | (v1 receipts) | `receipts/harness-v2.txt`, `receipts/mutants-v2.txt` |
+
+v1 is not to be run or bound.
 
 | file | sha256 | role |
 |---|---|---|
-| `fdbias_truths.py` | `b48cd039c3d7a20ffb438fc12a7aab4531d3fb0ba09ded14d2822b215323315d` | the wrapper: `load_ratio` (by pin, hash re-checked, schema per class), `model_for`, `adapted()` (installs, then restores) |
-| `test_fdbias_truths.py` | `8e4f022450cc1c2d0ebdf56332623424908f482f9fe936f0cae6f97285dbd8e9` | the harness: 14 cases, each with an expected value (`receipts/harness.txt`) |
-| `mutants_fdbias_truths.py` | `34a6f5f283ebcee29236538a959f3eb54845c8d40b8b30d3f651baf239927c51` | 8 mutants, each killed by its own target class (`receipts/mutants.txt`) |
+| `fdbias_core.py` | `4ff601a7013b73bad0ea0d7abadd2f4e5076b808f261805a43e91a33812ed668` | The common core. `open_bound` loads ratios by pin through `../manifest/readset.py`. `adapted()` is the checked call path. It imports neither adapter, and never `s5p_truths`. |
+| `adapter_i.py` | `7b6aa3756ace8d7e1fb56ef0f4e47bff64930caf571122daa8a178a50dc91ad3` | Adapter (i): W1 and stage0c_gibuu, model `eavail_shape`, schema `s5n-eavail-ratio/1`. It installs nothing. |
+| `adapter_ii.py` | `02eeff6af29259854b625df2b4e6a598cfca26c4d1fdec4d26391a48dbfc1f15` | Adapter (ii): the five A7 truths, `coarse_ratio` or `fine_ratio` through `s5p_truths.install`. Only it imports `s5p_truths`, pinned at `40b6506d…`. |
+| `test_adapters.py` | `156d8dec550e5a985afe695d873a99aefa2a7891719b917e9ef6a76ccf03b5bd` | The harness: 31 cases, each with an expected value (`receipts/harness-v2.txt`) |
+| `mutants_adapters.py` | `304507a01fdb8414a836f2516708fdc057a07cf2d050bd2f6e78beb3d1fd64bc` | 25 mutants, each killed by its named target test (`receipts/mutants-v2.txt`). One more is listed, not run: **unbound-ok** (drop `Session.ratio`'s unbound-truth refusal) is *equivalent by design*, because the patched `experiment()` behind it refuses the same truth with the same message. |
 
-**Imported unchanged (sha256 at this commit):**
+## The checked call path, and its limits
 
-| file | sha256 | note |
-|---|---|---|
-| `fd_1b_toys.py` | `869a65c3…` | byte-unchanged (A1) |
-| `s5n_pseudo.py` | `8981f97b…` | |
-| `s5p_truths.py` | `40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913` | last changed in `b1e6e3b91` ("[s5p] Review round 2 recorded", 2026-09-27). It is the reviewed s5p code behind the joint-5D result (OI-193, recorded 2026-10-05), whose `install` this package reuses as written |
-| `s5e_deform.py` | `6726ff99…` | |
-| `s5e_candidate.py` | `bda8c48c…` | |
-| `fd_f0_regrade.py` | `0dfa722c…` | the source of every pin |
+- `open_bound(truths, adapters)` checks:
+  - a clean tree;
+  - every pinned code file (core: `fd_1b_toys` 869a65c3, `s5n_pseudo` 8981f97b, `fd_f0_regrade` 0dfa722c, `s5e_candidate`
+    bda8c48c, `s5e_deform` 6726ff99, `readset.py`; plus `s5p_truths` 40b6506d when (ii) is enabled);
+  - the manifest `c44a1d75…`.
 
-## Every attribute patched (condition 1)
+  It then loads each truth's ratio from the manifest by fd_f0_regrade's own pin, parsed from the hashed bytes, and
+  checks the schema per class. Its read set is exactly those files.
+- `adapted(bound, adapters)` yields a `Session` whose `experiment`, `half_truth` and `truth_weight` supply the bound ratio
+  themselves. While the scope is open, `fd_1b_toys.experiment` and `fd_1b_toys.half_truth` also refuse any (truth, ratio)
+  pair that is not the bound one, compared by canonical sha256. So a caller who loads W1 and passes the GiBUU ratio
+  under W1's label is refused. Nominal must come with None, and a truth not bound in the scope is refused.
+- **Single-threaded use only.** The patches are process-global:
+  - re-entry and nesting are refused from any thread;
+  - calls from a thread other than the opener's are refused;
+  - a `from fd_1b_toys import experiment` (or `truth_model`) taken inside a scope keeps the patched object after the
+    scope ends. Import modules, never their attributes.
 
-Patches made by `adapted()`, in this process only, and restored on exit, whether normal or not:
-- **`fd_1b_toys.truth_model`:** replaced by a lookup. It answers the adapted truths and delegates every other truth to
-  the original function unchanged. `experiment()` and `half_truth()` read it at call time.
-- **`s5n_pseudo.truth_weight`:** wrapped by `s5p_truths.install`, adapter (ii) only. That adds `coarse_ratio` and
-  `fine_ratio` and delegates every other name to the function it wraps.
-- **`s5n_pseudo.TRUTHS`:** extended by `s5p_truths.install`, adapter (ii) only.
+  For parallel work, use separate processes.
+- **Patched, and restored on exit whether normal or not:**
+  - `fd_1b_toys.truth_model`, `.experiment` and `.half_truth`;
+  - `s5n_pseudo.truth_weight` and `.TRUTHS`, only if (ii) is enabled.
 
-Not this package's: `fd_1b_toys.run`'s native `s5e_candidate.install(CONFIG)`. It patches `s5n_pseudo.truth_weight`
-(adding `ratio_nd`), `TRUTHS`, `refine_params` and `code_digests`, exactly as every LL5D run already does. The harness
-applies it first, as the native baseline.
+  `fd_1b_toys.run`'s native `s5e_candidate.install` is not this package's. The harness applies it first.
+- **Separation.** `fd_1b_toys` itself loads `s5p_truths` at import: `fd_1b_toys.py:69` imports `s5p_nullexp`, whose line 61
+  imports `s5p_truths`. So it is in `sys.modules` for any driver. Adapter (i) never imports it (checked on its AST),
+  never imports adapter (ii), and never installs it.
 
-## What the harness shows (conditions 2–4)
+## What the harness shows
 
-- **Identity:** with both adapters installed, nominal, W2 and W3 give **exactly** (array_equal) the outputs of
-  `fd_1b_toys.experiment` without them, in toy mode (seed 4,801,000) and in derivation mode. `truth_model` still
-  answers nominal ("nominal", 0.0) and W2/W3 ("ratio_nd", 1.0). Synthetic inputs on the real 5D grid; the committed
-  ratios are loaded by pin.
-- **Adapter (i):** W1's weight equals `s5n_pseudo.eavail_ratio_weight` on the same ratio exactly, and is non-trivial.
-  W1's derivation-mode truth equals `fd_1b_toys.build_full` at that weight.
+- **Identity:** with both adapters, nominal, W2 and W3 give exactly fd_1b_toys's unpatched outputs, in toy and
+  derivation mode, and `truth_model` still answers them as before. This uses synthetic inputs on the real 5D grid.
+- **Adapter (i):** the W1 and stage0c_gibuu weights both equal `s5n_pseudo.eavail_ratio_weight` and are non-trivial. W1's
+  derivation-mode truth equals `build_full` at that weight.
 - **Adapter (ii):**
-  - A7_mnvtune's weight equals `s5p_truths.hypothesis_weight` exactly.
-  - A synthetic coarse ratio with the committed file's structure and a non-trivial ρ exercises the `coarse_ratio`
-    path. It is labelled synthetic.
-  - The four fine truths map to `fine_ratio`.
-- **Pins:** each ratio loads by its fd_f0_regrade pin and its hash is re-checked. These are refused:
-  - a tampered pin;
-  - the wrong schema;
-  - closure_nuwro, which is not committed;
-  - an adapter (ii) truth with only (i) enabled. With only (i) enabled, s5p's truths are not installed.
-- **Undo:** after exit, and after an exception inside the context, all three attributes are the exact original
-  objects. A fresh process importing the modules sees no patch.
+  - A7_mnvtune's weight equals `s5p_truths.hypothesis_weight`, and it is exactly 1 (finding A).
+  - A synthetic coarse ratio exercises `coarse_ratio`.
+  - **A synthetic fine npz** exercises `fine_ratio`: the dispatch, every row's weight against an independent cell
+    lookup, and the npz digest refusal.
+  - **The real fine ρ arrays are untested locally**, because they are on pscratch. <!-- absence-ok: scope of this local harness; the real-rho cases are named A0-N items -->
+- **Binding, guard, pins, reads, undo:** see `receipts/harness-v2.txt`. Each refusal is checked by its message.
 
-## Findings for the director
+## Findings and A0-N items
 
-1. **A7_mnvtune is nominal under this construction (KEPT, as bound; the director, 2026-12-02).**
-   - Its committed hypothesis (`null-mnvtune_v1-J.json`, sha256 `ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76`)
-     is MnvTune v1 over itself, with ρ = 1 in all 243 cells. Its weight is exactly 1, the same truth as nominal.
-   - **The degeneracy is inherited from F0.** F0 used the same pin:
-     - `fd_f0_regrade.py:135`, `dict(name="A7_mnvtune", row=4, group="prior", own=None, f4="mnvtune", d16="mnvtune_v1", cal="MnvTune_v1")`;
-     - `:103`, `HYP = {"mnvtune_v1": "ceea00e7…"`, the file's computed sha256;
-     - `:611`, `spec_of[t["name"]] = ("f4", {"hyp": HYP[t["d16"]]})`.
-
-     In F0 the member differed from nominal only by construction (expectation-mode f4 products, against nominal's
-     Poisson row-1 products).
-   - Under Amendment A both members are nuisance-drawn toys at r = 1, on different seed slots. They are two
-     independent ensembles of the same truth, so they have the same expectation.
-   - The amendment's build set is bound (§2, "The build set and families are unchanged (§2.1, O-6)"), so this package
-     cannot change it.
-   - Whether a ρ = 1 member double-weights nominal in the GENIE family's statistic is put to the readers. The lines
-     that combine members are amendment §2 line 125, `M_f^raw = (1/n_f) Σ_k (b_k b_kᵀ − N_k)`, and rev 1 §2.1–2.3
-     (`FDBIAS-DECLARATION.md:142`, "each member gets an equal share"; `:171`; `:183`, C_bias = Σ_f M_f).
-   - Any fix would be a separate, read amendment to the build set, ruled by the director.
-2. **The four fine A7 truths need pscratch files.**
-   - Their ρ arrays are in `ratio["rho_npz"]`, pinned pscratch npz files (for example
-     `/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz`, `124e7261…`).
-   - **This local package is bound on its synthetic and coarse checks only.** Adapter (ii)'s fine path is
-     "synthetic-verified only" until the real-ρ positive cases run.
-   - Those cases go into A0-N's connect as named items (read-only, the 4 rho_npz paths listed), under a fresh cov2d
-     ack on guard rev 5 and the director's GO. They are checked against cov2d's protected-path list first.
+1. **A7_mnvtune is nominal under this construction (ρ = 1 in all 243 cells; pin `ceea00e7…`).** Kept as bound and
+   inherited from F0 (`fd_f0_regrade.py:103,135,611`). Both round-1 reads said it DOUBLE-WEIGHTS nominal in the GENIE
+   family (2/5 against 1/5). The build-set amendment is drafted separately, for its own read and the director's ruling.
+2. **A0-N items (NERSC, read-only, under a fresh cov2d ack and the director's GO):**
+   - the 4 fine A7 truths' real-ρ positive cases. Their `rho_npz` paths are listed in each committed fine ratio's
+     `rho_npz.path`, and are checked against cov2d's protected-path list first;
+   - `s5p_truths.load_fine_rho` hashes the npz and then reopens it (TOCTOU), and `s5p_truths` stays unedited. A0-N reads
+     the npz bytes once and checks them;
+   - NuWro's fine null allows zero ρ (`s5p_truths.py:256-258`). A0-N checks whether any zero cell meets a required row.
 
 ## Price
 
-| adapter | truths | local | NERSC |
-|---|---|---|---|
-| **(i)** `eavail_shape` | W1, stage0c_gibuu | code, harness and mutants done | none extra; the real-input check rides A3's pilot: 2 truths × 3 items = 6 items, **0.19 node-h** |
-| **(ii)** s5p coarse/fine | A7_mnvtune (coarse); A7_genie_cv, A7_genie_mec, A7_nuwro, A7_gibuu (fine) | code, harness and mutants done; the coarse positive case is local | a read-only truth-side read of the 4 pinned `rho_npz` files (it could join A0-N's connect), then positive cases and the pilot: 5 truths × 3 items = 15 items, **0.47 node-h** |
-
-Neither adapter changes A3's inventory (2N + 4 items per retained truth) or §8's price per truth. Enabling (i) without
-(ii) leaves the GiBUU family as stage0c_gibuu alone, and GENIE and NuWro without their A7 members.
+Unchanged from v1. (i) rides A3's pilot: 2 truths × 3 items, **0.19 node-h**. (ii): 5 truths × 3 items, **0.47 node-h**,
+plus A0-N's read-only truth-side read. Both are shares of the 33-item pilot. **CPU budget (the director, 2026-12-02):
+price against the m3246 project remainder, 108.2 node-h at 15:37Z (receipt 4efbced1), shared by every lane. Put bulk
+work on m3246_g or Delta.**
