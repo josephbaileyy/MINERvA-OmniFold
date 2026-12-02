@@ -11451,7 +11451,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/step0/run/stderr.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/step0/run/stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/step0/test_fdbias_step0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
-docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/ADDENDUM-1-DRAFT-20261202.md	intended	MACHINE	state-artifact	measurement-paper	20261202	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/ADDENDUM-1-DRAFT-20261202.md	tracked	MACHINE	state-artifact	measurement-paper	20261202	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-probe/R3-DESIGN-20261202.md	tracked	MACHINE	state-artifact	measurement-paper	20261202	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-probe/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-probe/TUNE-RESOLUTION-20261202.md	tracked	MACHINE	state-artifact	measurement-paper	20261202	generated		exact-path-only	yes
@@ -11488,6 +11488,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-probe/receipts/grok-read-card-2/run.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-probe/receipts/harness-card.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/card-probe/receipts/mutants-card.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/v3e/tuneid-check/DESIGN-20261202.md	intended	MACHINE	state-artifact	measurement-paper	20261202	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-scoping-20261127/SCOPING.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-scoping-20261127/reads/codex2-pricing-prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-scoping-20261127/reads/codex2-pricing-read.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
