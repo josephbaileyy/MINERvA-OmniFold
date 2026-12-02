@@ -207,8 +207,9 @@ jobs:
         run: python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_sec4_receipts.py
 
       # The frozen-numbers check needs a built aux, so it runs in build_all.sh; its self-test cases need no LaTeX and
-      # run here, one pytest test per case (director, 2026-11-29).
-      - name: "note: frozen section numbers self-test (test_check_frozen_numbers.py)"
+      # run here, one pytest test per case (director, 2026-11-29). Since 2026-12-02 it checks that the cited sections
+      # resolve by label, and a renumber passes (Joseph, item 7).
+      - name: "note: cited sections resolve by label, self-test (test_check_frozen_numbers.py)"
         if: ${{ !cancelled() }}
         run: python3 -m pytest -rA -q -p no:cacheprovider docs/analysis-note/test_check_frozen_numbers.py
 
