@@ -1,0 +1,49 @@
+You are mapping a physics analysis repository (MINERvA-OmniFold), READ-ONLY. Do not modify any file. Work from the
+current directory (a clean checkout of main at 277d9d5e). Cite every claim as `path:line`. Mark each cost as MEASURED
+(a ledger/sacct/report figure, cite it), DERIVED (arithmetic on measured figures; show it) or UNMEASURED. For every
+"no record exists" claim, give the exact search you ran (pattern and paths).
+
+## Background
+Truth E_avail (available energy) is being switched from a 135 MeV to a 139.57 MeV charged-pion mass subtraction. For
+every simulated event truth E_avail falls by 4.57 MeV x (number of final-state charged pions). Reco E_avail, data and
+weights do NOT change; the 2D (pT, p||) result does not use truth E_avail. Read first:
+- docs/orchestration/ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md (PR #622): sections 2, 3.1, 5.
+  Its rows A1-A16 map the products AS OF 2026-10-31 (commit c7c3ab21).
+- docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md (sections 4-6) and
+  docs/orchestration/state/v2-20261130/README.md.
+- docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1.md: "binding 1" re-makes, on NERSC
+  pscratch, the patched of_inputs_5d npz (MCgen + truth denominator), the universe bank copy with patched truth
+  coordinates (bank_v2/cv.npz etc.) and the detector dump. "Binding 2" (not yet written) re-makes the 9-10 lateral
+  dumps (row A4) from CFS lateral omnifiles.
+
+The analysis NOTE (docs/analysis-note/main_note.tex and the files it \input's, values*.tex, make_values_*.py,
+make_supplemental.py, check_sec4_receipts.py) has changed a lot since 2026-10-31. The question: AFTER binding 1 and
+binding 2 produce 139.57 MeV dumps, what DOWNSTREAM products must be regenerated so that EVERY printed number and figure
+in the note that depends on truth E_avail moves to 139.57?
+
+## Task
+1. Enumerate the note's CURRENT printed products that depend on truth E_avail (directly or through a generator
+   prediction converted with the E_avail constant). At least: the 16-cell 5D result and every covariance block on it
+   (C_stat, C_seed, universe bands, laterals, C_resp, C_model, C_PL,5D, and the newer ones: V_F / the inflated 5D
+   covariance, C_e / C_e^infl, the "sixteen-cell" total), the 3D and 4D central values, the (E_avail, W) results, the
+   Stage G generator comparisons and grids, fake-data/closure/coverage studies printed on an E_avail axis (F0b, F1, 1B,
+   CT-3b, LL5D, the joint test, PRR, IBU 5D, GBDT model dependence, closure-interval diagnostics), values tables
+   (values_fived16.tex, values_landed.tex, values_inference.tex, values.tex), figures, supplemental CSVs, and the
+   receipts/bindings that check_sec4_receipts.py checks. For each: the note site(s) (file:line or macro prefix), the
+   producer script(s), and the upstream product chain back to a dump (A1-A4) or a generator grid (A9).
+2. For each product that must be regenerated, give: the job(s) that last made it, MEASURED node-h and wall per job
+   (cite ledgers: LEDGER.tsv files, FD-* reports, meter records, sacct receipts), the account/QOS it ran on (m3246 CPU
+   or m3246_g GPU), whether it needs NERSC compute or only a login node / the local laptop, and its direct dependencies
+   (which other products must exist first). Note any product whose producer is NOT tracked in the repo (so it cannot be
+   regenerated), and any product built from inputs that no longer exist.
+3. Products added since 2026-10-31 that #622 does not list: identify them explicitly (V_F, C_e^infl, LL5D, PRR, IBU 5D,
+   the 5D unbinned release, etc.) and how each was built (commit/PR, ledger row, cost).
+4. Which products could be labelled "on the 135 MeV definition" rather than regenerated, because they test the
+   estimator rather than report the measurement; cite where the note prints them.
+5. A dependency DAG in text (product -> needs), and the longest path in measured wall-clock (ignoring queue wait).
+
+Output: one markdown report. Sections: (A) product table [product | note sites | producer | upstream | last job(s) |
+node-h MEASURED/DERIVED/UNMEASURED with cite | wall | account | NERSC compute? | depends on]; (B) products new since
+#622; (C) not regenerable / input gone; (D) label-instead candidates; (E) DAG and longest path; (F) totals: node-h
+CPU, node-h GPU, and the sum of the measured walls along the longest path; (G) the searches behind any absence claim.
+Be exhaustive on the note's printed products; be terse in prose.
