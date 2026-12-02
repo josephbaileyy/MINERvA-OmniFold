@@ -175,3 +175,21 @@ The text above stands as written. This amendment reduces A4c.
   reread it. Both step-9 readers found the readers: Gemini as BLOCK, Grok as should-fix. The whole step-2 scan was then
   rerun untruncated, with each search's hit count recorded and every hit read. It found no other reader of the 256
   paths.
+
+## Amendment 2 (2026-12-02)
+
+Signed: director, 2026-12-02
+
+The text above stands as written. This amendment replaces A4d's "not now" with a decision.
+
+- **A4d is kept.** It is `nd-unfolding/pet/final_design/results/{predecessor_posthoc,step2int}`: 121 files, 10.14 MB.
+  The director decided this on 2026-12-02.
+- **The measured reason.** `nd-unfolding/pet/final_design/slides/test_final_deck_numbers.py` was run in a clean
+  worktree of main `efdc6178`. It gives 4 passed with A4d present, and 2 failed and 2 passed with A4d moved aside.
+  The failing cases are `test_every_number_recomputes_from_its_source` and `test_sources_unchanged_since_generation`,
+  both on the full deck's `deck_numbers.json`, which recomputes its numbers from these files. The summary deck's two
+  cases still passed. The logs are in `~/codex-reports/lane-a4d-20261202/` (`deck-test-with-a4d.txt`,
+  `deck-test-without-a4d.txt`). The worktree was restored clean afterwards.
+- **Where it goes.** If A4d is ever retired, that happens in Lane C's post-publication deck retirement
+  (`docs/POST_PUBLICATION_REORG_PLAN.md`, *Lane C*), under its own exact family decision. The summary deck's two tests
+  must keep passing.
