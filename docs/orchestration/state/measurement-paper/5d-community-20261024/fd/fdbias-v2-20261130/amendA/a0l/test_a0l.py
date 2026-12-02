@@ -38,6 +38,8 @@ class NoDirectReads:
 
         def guarded(file, mode="r", *a, **k):
             p = str(file)
+            if isinstance(file, int):  # a file descriptor (subprocess pipes), not a path
+                return real(file, mode, *a, **k)
             if not any(m in str(mode) for m in "wax") and not str(Path(os.path.abspath(os.path.expanduser(p)))).startswith(SAFE_ROOTS):
                 self.hits.append(p)
                 raise PermissionError(f"direct read of {p} outside readset")
