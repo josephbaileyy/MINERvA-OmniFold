@@ -33,8 +33,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # A0L_REPO (mutant runner only) points a copy of this file, kept outside the repository, back at the repository.
-REPO = Path(os.environ.get("A0L_REPO") or subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"],
-                                                         capture_output=True, text=True, check=True).stdout.strip())
+REPO = Path(os.environ.get("A0L_REPO") or subprocess.run(
+    ["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
+    env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")}).stdout.strip())
 AMENDA = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
 sys.path.insert(0, str(REPO / AMENDA / "manifest"))
 import readset  # noqa: E402
@@ -51,7 +52,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     SUMS: "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
-    f"{AMENDA}/manifest/readset.py": "7312bf5e5465e70262583eeda9d300c00937fb2e4c4c102669ccf8b5a6458a59",
+    f"{AMENDA}/manifest/readset.py": "6586e7c85dda6cd8e1eabc8e2e7b9c2eaf7dc0595781913c9944e7a26bd4f27d",
 }
 # the capability facts the verdicts rest on, checked in the pinned bytes (C-CAP)
 CAPABILITY = {
@@ -98,11 +99,41 @@ def controls(rs: readset.ReadSet) -> dict:
             "head": rs.commit, "sums_text": text[SUMS], "regrade_text": text[REGRADE]}
 
 
+# The evaluator below (REGRADE_NAMES, Regrade, _changes, _ast_value, regrade_values) is self-contained: it uses only
+# `ast` and `Refusal`. The adapter core compiles exactly these definitions from a0l.py's verified bytes (EVALUATOR).
+REGRADE_NAMES = ("HYP", "RATIO", "TRUTHS")
+EVALUATOR = ("REGRADE_NAMES", "Regrade", "_changes", "_ast_value", "regrade_values")
+
+
 class Regrade:
     """fd_f0_regrade's TRUTHS, RATIO and HYP, evaluated from its verified bytes (never imported)."""
 
     def __init__(self, truths, ratio, hyp):
         self.TRUTHS, self.RATIO, self.HYP = truths, ratio, hyp
+
+
+def _changes(stmt) -> str | None:
+    """The name in REGRADE_NAMES that a top-level statement (other than that name's one plain assignment) rebinds,
+    deletes, item- or attribute-assigns, declares global, or calls a method on at module level; None if it touches none.
+    A function's body may read the names (and call their methods) freely: it does not run when the module is evaluated."""
+    def walk(n, in_function: bool):
+        if isinstance(n, ast.Name) and n.id in REGRADE_NAMES and isinstance(n.ctx, (ast.Store, ast.Del)):
+            return n.id
+        if isinstance(n, (ast.Subscript, ast.Attribute)) and isinstance(n.ctx, (ast.Store, ast.Del)) \
+                and isinstance(n.value, ast.Name) and n.value.id in REGRADE_NAMES:
+            return n.value.id
+        if isinstance(n, (ast.Global, ast.Nonlocal)) and set(n.names) & set(REGRADE_NAMES):
+            return sorted(set(n.names) & set(REGRADE_NAMES))[0]
+        if not in_function and isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+                and isinstance(n.func.value, ast.Name) and n.func.value.id in REGRADE_NAMES:
+            return n.func.value.id
+        inner = in_function or isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
+        for c in ast.iter_child_nodes(n):
+            hit = walk(c, inner)
+            if hit:
+                return hit
+        return None
+    return walk(stmt, False)
 
 
 def _ast_value(n, env: dict, where: str):
@@ -115,28 +146,46 @@ def _ast_value(n, env: dict, where: str):
     if isinstance(n, ast.Dict):
         if any(k is None for k in n.keys):
             raise Refusal(f"regrade AST ({where}): dict unpacking at line {n.lineno} is outside the allowlist")
-        return {_ast_value(k, env, where): _ast_value(v, env, where) for k, v in zip(n.keys, n.values)}
+        out = {}
+        for k, v in zip(n.keys, n.values):
+            key = _ast_value(k, env, where)
+            try:
+                hash(key)
+            except TypeError:
+                raise Refusal(f"regrade AST ({where}): an unhashable dict key at line {n.lineno}") from None
+            out[key] = _ast_value(v, env, where)
+        return out
     if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "dict" and not n.args \
             and all(kw.arg is not None for kw in n.keywords):
         return {kw.arg: _ast_value(kw.value, env, where) for kw in n.keywords}
     if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id == "RATIO" and "RATIO" in env \
             and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+        if not isinstance(env["RATIO"], dict) or n.slice.value not in env["RATIO"]:
+            raise Refusal(f"regrade AST ({where}): RATIO[{n.slice.value!r}] at line {n.lineno} is not defined")
         return env["RATIO"][n.slice.value]
     raise Refusal(f"regrade AST ({where}): {type(n).__name__} at line {getattr(n, 'lineno', '?')} is outside the allowlist")
 
 
 def regrade_values(src: str) -> Regrade:
-    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade's source text without executing it."""
+    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade's source text without executing it. Each must have exactly one
+    plain top-level assignment, RATIO's before TRUTHS's, and no other top-level statement may change it."""
     found = {}
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
-                and node.targets[0].id in ("HYP", "RATIO", "TRUTHS"):
+                and node.targets[0].id in REGRADE_NAMES:
             if node.targets[0].id in found:
                 raise Refusal(f"regrade AST: {node.targets[0].id} is assigned twice")
             found[node.targets[0].id] = node.value
-    missing = {"HYP", "RATIO", "TRUTHS"} - set(found)
+            who = _changes(node.value)
+        else:
+            who = _changes(node)
+        if who:
+            raise Refusal(f"regrade AST: {who} is changed at line {node.lineno}, outside its one plain assignment")
+    missing = set(REGRADE_NAMES) - set(found)
     if missing:
         raise Refusal(f"regrade AST: {sorted(missing)} not found")
+    if found["RATIO"].lineno > found["TRUTHS"].lineno:
+        raise Refusal("regrade AST: TRUTHS is assigned before RATIO, which it reads")
     hyp = _ast_value(found["HYP"], {}, "HYP")
     ratio = _ast_value(found["RATIO"], {}, "RATIO")
     truths = _ast_value(found["TRUTHS"], {"RATIO": ratio}, "TRUTHS")

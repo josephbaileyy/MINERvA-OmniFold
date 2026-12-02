@@ -1,6 +1,6 @@
 """Mutants for a0l.py v2.1: each mutates a copy outside the repository, runs test_a0l.py on it (A0L_MODULE, A0L_REPO), and
-is KILLED only if its named target test (Class.method) FAILS: an assertion failure. An ERROR is never credited (the
-tests turn unexpected exceptions into failures where a refusal is expected). The read-boundary mutants run a second
+is KILLED only if its named target test (Class.method) FAILS: an assertion failure. An ERROR is never credited, and the
+tests let an unexpected exception propagate as an ERROR, so each mutant breaks its property silently. The read-boundary mutants run a second
 time with the Survey class skipped (A0L_NO_SURVEY=1), and their target must still fail. Banned or outside paths in
 mutants are never read: readset refuses them before git or the filesystem is touched, and the test guard raises before
 open()/os.open()/a subprocess acts. Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree."""
@@ -64,15 +64,43 @@ MUTANTS = [
      "        if False:\n"),
     ("ast-swaps-ratio-hyp", "Regrade.test_values_equal_the_production_import", "    return Regrade(truths, ratio, hyp)\n",
      "    return Regrade(truths, hyp, ratio)\n"),
+    ("ast-change-unchecked", "Regrade.test_refuses_augmented_assignment",
+     "        if who:\n            raise Refusal(f\"regrade AST: {who} is changed", "        if False:\n            raise Refusal(f\"regrade AST: {who} is changed"),
+    ("ast-item-store-ok", "Regrade.test_refuses_item_assignment",
+     "        if isinstance(n, (ast.Subscript, ast.Attribute)) and isinstance(n.ctx, (ast.Store, ast.Del)) \\\n",
+     "        if False and isinstance(n, (ast.Subscript, ast.Attribute)) and isinstance(n.ctx, (ast.Store, ast.Del)) \\\n"),
+    ("ast-method-call-ok", "Regrade.test_refuses_module_level_method_call",
+     "        if not in_function and isinstance(n, ast.Call)", "        if False and isinstance(n, ast.Call)"),
+    ("ast-global-ok", "Regrade.test_refuses_global_in_a_function",
+     "        if isinstance(n, (ast.Global, ast.Nonlocal))", "        if False and isinstance(n, (ast.Global, ast.Nonlocal))"),
+    ("ast-functions-scanned", "Regrade.test_function_bodies_may_read_and_call_methods",
+     "        if not in_function and isinstance(n, ast.Call)", "        if isinstance(n, ast.Call)"),
+    ("ast-walrus-unscanned", "Regrade.test_refuses_walrus_inside_the_assignment", "            who = _changes(node.value)\n",
+     "            who = None\n"),
+    ("ast-order-unchecked", "Regrade.test_refuses_truths_before_ratio",
+     '    if found["RATIO"].lineno > found["TRUTHS"].lineno:\n', "    if False:\n"),
+    ("ast-twice-ok", "Regrade.test_refuses_a_second_assignment", "            if node.targets[0].id in found:\n", "            if False:\n"),
+    ("ast-missing-ok", "Regrade.test_refuses_a_missing_name", "    if missing:\n        raise Refusal(f\"regrade AST: {sorted(missing)} not found\")\n",
+     "    for k in missing:\n        found[k] = ast.Tuple(elts=[], ctx=ast.Load())\n"),
+    ("ast-ratio-key-default", "Regrade.test_refuses_an_undefined_ratio_key",
+     '        if not isinstance(env["RATIO"], dict) or n.slice.value not in env["RATIO"]:\n'
+     '            raise Refusal(f"regrade AST ({where}): RATIO[{n.slice.value!r}] at line {n.lineno} is not defined")\n'
+     '        return env["RATIO"][n.slice.value]\n', '        return env["RATIO"].get(n.slice.value)\n'),
+    ("ast-constant-any", "Regrade.test_refuses_bytes_ellipsis_and_list",
+     "    if isinstance(n, ast.Constant) and isinstance(n.value, (str, int, float, bool, type(None))):\n",
+     "    if isinstance(n, ast.Constant):\n"),
     ("imports-regrade", "Regrade.test_a0l_never_imports_regrade",
-     '    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade\'s source text without executing it."""\n',
-     '    """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade\'s source text without executing it."""\n'
+     '    plain top-level assignment, RATIO\'s before TRUTHS\'s, and no other top-level statement may change it."""\n',
+     '    plain top-level assignment, RATIO\'s before TRUTHS\'s, and no other top-level statement may change it."""\n'
      '    sys.path.insert(0, str(REPO / "nd-unfolding"))\n    import fd_f0_regrade  # noqa: F401\n'),
     # the controls, at the start and at the end
     ("no-clean", "Controls.test_clean_refuses_a_dirty_tree",
      '    if not readset.clean(REPO):\n        raise Refusal("C-CLEAN: the tree has', '    if False:\n        raise Refusal("C-CLEAN: the tree has'),
     ("no-blind", "Controls.test_blind_refuses_another_amendment", 'raise Refusal(f"C-BLIND: {e}") from None', 'pass'),
-    ("no-pin", "Controls.test_pin_refuses_a_changed_input", 'raise Refusal(f"C-PIN: {e}") from None', 'continue'),
+    ("no-pin", "Controls.test_pin_refuses_a_changed_input", 'raise Refusal(f"C-PIN: {e}") from None',
+     'text[rel] = rs.read(rel).decode()'),
+    ("pin-drops-s5e-candidate", "Controls.test_pin_covers_the_native_install",
+     '    "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",\n', ''),
     ("pin-drops-s5e-deform", "Controls.test_pin_covers_the_native_install",
      '    "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",\n', ''),
     ("no-cap", "Controls.test_cap_refuses_a_missing_capability", "            if n not in text[rel]:", "            if False:"),
@@ -88,6 +116,10 @@ MUTANTS = [
      "    if set(rs.log) != rs.allow or len(rs.log) != len(set(rs.log)):\n", "    if False:\n"),
     ("pin-agreement-gone", "Controls.test_manifest_pin_must_agree_with_regrade", "                if msha != pin:\n",
      "                if False:\n"),
+    ("unpinned-with-ratio-ok", "Controls.test_unpinned_truth_with_a_manifest_ratio_is_refused",
+     '            elif pin is None and manifest.get(name, (None, None)) != (None, None):\n', "            elif False:\n"),
+    ("classify-default-native", "Classify.test_table", '        return "ADAPTER-II"\n    return "REJECTED"\n',
+     '        return "ADAPTER-II"\n    return "NATIVE"\n'),
     # the read set: allowlist, bypass and outside-repo
     ("allowlist-extra-scan", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("AGENTS.md")\n'),
     ("allowlist-grows", "Boundary.test_static_allowlist_is_exactly_the_pinned_set", ALLOW, ALLOW[:-2] + ', "AGENTS.md"})'),
@@ -97,7 +129,6 @@ MUTANTS = [
      RUN_TOP + '    subprocess.run(["cat", str(REPO / "AGENTS.md")], capture_output=True)\n'),
     ("outside-direct-ibucov-data", "Survey.test_no_read_bypasses_readset", RUN_TOP,
      RUN_TOP + '    open(os.path.expanduser("~/ibucov-data/mutant-probe"))\n'),
-    ("outside-via-readset", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("~/ibucov-data/mutant-probe")\n'),
     ("outside-dotdot-allow", "Boundary.test_static_allowlist_paths_are_inside_repo", ALLOW, ALLOW[:-2] + ', "../mutant-probe"})'),
     ("outside-absolute-allow", "Boundary.test_static_allowlist_paths_are_inside_repo", ALLOW, ALLOW[:-2] + ', "/etc/hosts"})'),
 ]

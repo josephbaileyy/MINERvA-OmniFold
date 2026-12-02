@@ -4,6 +4,7 @@ must refuse them before git runs, and a test fails if git ever ran for one (the 
 import importlib.util
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -34,7 +35,7 @@ FAMILIES = {
     "g2r-integration": "docs/orchestration/state/2d-closeout/stageF/methods/g2r-integration/x.json",
 }
 OUTSIDE = ("/Users/josephbailey/ibucov-data/x", "~/ibucov-data/x", "../ibucov-data/x", "nd-unfolding/../../x",
-           "/etc/hosts", "")
+           "/etc/hosts", "", "nd-unfolding\\fd_1b_toys.py")
 
 
 class Deny(unittest.TestCase):
@@ -74,7 +75,8 @@ class Outside(unittest.TestCase):
 class Canonical(unittest.TestCase):
     def test_noncanonical_spellings_are_refused(self):
         rel = readset.MANIFEST_REL
-        for p in ("./" + rel, rel.replace("/", "//", 1), rel + "/", rel.replace("/manifest/", "/manifest/./")):
+        for p in ("./" + rel, rel.replace("/", "//", 1), rel + "/", rel.replace("/manifest/", "/manifest/./"), ".",
+                  "nd-unfolding/."):
             with self.subTest(path=p):
                 self.assertRegex(readset.denied(p) or "", "not a canonical repository path")
                 with self.assertRaisesRegex(readset.Refusal, "not a canonical repository path"):
@@ -114,6 +116,56 @@ class FixedCommit(unittest.TestCase):
         self.assertEqual(got, "7f7e1c48ceb24cd10cf7ea79135db31865801db71cb1a8e0dc01d36d277f85ad")
 
 
+class GitHygiene(unittest.TestCase):
+    """The commit is a full object id; git ignores replacement objects and inherited GIT_* variables."""
+
+    def test_commit_must_be_a_full_object_id(self):
+        for bad in ("HEAD", HEAD[:12], "-p", HEAD + "\n", HEAD.upper(), None):
+            with self.subTest(commit=bad):
+                with self.assertRaisesRegex(readset.Refusal, "^the commit must be a full 40-hex object id"):
+                    readset.ReadSet(REPO, bad, {readset.MANIFEST_REL})
+
+    def test_inherited_git_variables_are_ignored(self):
+        saved = {k: os.environ.get(k) for k in ("GIT_DIR", "GIT_OBJECT_DIRECTORY")}
+        os.environ["GIT_DIR"] = "/nonexistent-git-dir"
+        os.environ["GIT_OBJECT_DIRECTORY"] = "/nonexistent-objects"
+        try:
+            rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+            try:
+                got = readset.sha256(rs.read(readset.MANIFEST_REL))
+            except readset.Refusal as e:
+                self.fail(f"an inherited GIT_* variable redirected the read: {e}")
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.assertEqual(got, MANIFEST_SHA256)
+
+    def test_replacement_objects_are_ignored(self):
+        """In a throwaway repository, `git replace` swaps a committed blob for another; the read returns the original."""
+        with tempfile.TemporaryDirectory() as td:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env.update({"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t.invalid", "GIT_COMMITTER_NAME": "t",
+                        "GIT_COMMITTER_EMAIL": "t@t.invalid"})
+
+            def g(*a):
+                return subprocess.run(["git", "-C", td, *a], capture_output=True, text=True, check=True, env=env).stdout.strip()
+            g("init", "-q")
+            Path(td, "x.txt").write_text("original\n")
+            g("add", "x.txt")
+            g("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "x")
+            commit = g("rev-parse", "HEAD")
+            old = g("rev-parse", "HEAD:x.txt")
+            Path(td, "y.txt").write_text("replaced\n")
+            new = g("hash-object", "-w", "y.txt")
+            g("replace", old, new)
+            self.assertEqual(g("show", f"{commit}:x.txt"), "replaced")   # the fixture works: plain git sees the swap
+            got = readset.ReadSet(Path(td), commit, {"x.txt"}).read("x.txt")
+        self.assertEqual(got, b"original\n")
+
+
 class Allow(unittest.TestCase):
     def test_unlisted_path_is_refused(self):
         rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
@@ -134,6 +186,12 @@ class Allow(unittest.TestCase):
                               check=True).stdout
         self.assertEqual(data, want)
         self.assertEqual(rs.log, [readset.MANIFEST_REL])
+
+    def test_read_pinned_returns_the_buffer_it_hashed(self):
+        rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+        data = rs.read_pinned(readset.MANIFEST_REL, MANIFEST_SHA256)
+        self.assertEqual(readset.sha256(data), MANIFEST_SHA256)
+        self.assertEqual(rs.log, [readset.MANIFEST_REL], "read_pinned must read once and return the bytes it hashed")
 
     def test_pin_mismatch_is_refused(self):
         rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})

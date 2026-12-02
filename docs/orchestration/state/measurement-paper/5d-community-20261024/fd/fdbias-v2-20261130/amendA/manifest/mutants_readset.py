@@ -37,6 +37,23 @@ MUTANTS += [
      "    def read(self, rel: str) -> bytes:\n",
      "    def read(self, rel: str) -> bytes:\n        subprocess.run([\"git\", \"-C\", str(self.repo), \"rev-parse\", \"HEAD\"], capture_output=True)\n"),
     ("head-not-commit", "FixedCommit.test_reads_use_the_given_commit", 'f"{self.commit}:{rel}"', 'f"HEAD:{rel}"'),
+    ("backslash-ok", "Outside.test_outside_paths_are_refused_unread", ' or "\\\\" in rel:', ':'),
+    ("lone-dot-ok", "Canonical.test_noncanonical_spellings_are_refused", ' or "/./" in f"/{rel}/"', ''),
+    ("commit-unchecked", "GitHygiene.test_commit_must_be_a_full_object_id",
+     "        if not isinstance(commit, str) or not _HEX40.fullmatch(commit):\n", "        if False:\n"),
+    ("git-env-inherited", "GitHygiene.test_inherited_git_variables_are_ignored",
+     '    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}\n', "    env = dict(os.environ)\n"),
+    ("replace-objects-honoured", "GitHygiene.test_replacement_objects_are_ignored", '["git", "--no-replace-objects", "-C"',
+     '["git", "-C"'),
+    ("pinned-reads-twice", "Allow.test_read_pinned_returns_the_buffer_it_hashed",
+     "            raise Refusal(f\"{rel}: sha256 {got} is not the pin {pin}\")\n        return data\n",
+     "            raise Refusal(f\"{rel}: sha256 {got} is not the pin {pin}\")\n        return self.read(rel)\n"),
+    ("manifest-header-ok", "Manifest.test_malformed_rows_are_refused", 'if not lines or lines[0] != "truth\\tpath\\tsha256":',
+     'if not lines:'),
+    ("manifest-nominal-ok", "Manifest.test_malformed_rows_are_refused",
+     'if (rel == "-") != (pin == "-") or (rel == "-") != (name == "nominal"):', 'if (rel == "-") != (pin == "-"):'),
+    ("manifest-short-pin-ok", "Manifest.test_malformed_rows_are_refused", "if rel != \"-\" and (denied(rel) or len(pin) != 64):",
+     "if rel != \"-\" and denied(rel):"),
 ]
 surv = err = 0
 with tempfile.TemporaryDirectory() as td:

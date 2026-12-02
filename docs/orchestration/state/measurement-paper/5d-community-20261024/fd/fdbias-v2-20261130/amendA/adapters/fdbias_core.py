@@ -1,40 +1,52 @@
-"""FDBIAS Amendment A adapter package v2.1: the common core (adapter_i.py and adapter_ii.py plug into it; it imports
+"""FDBIAS Amendment A adapter package v2.2: the common core (adapter_i.py and adapter_ii.py plug into it; it imports
 neither, and never s5p_truths). Nothing it imports is edited.
 
+Threat model: honest mistakes and drift in a single cooperating process, not an in-process adversary (README, Limits).
+
 - Reads: every input goes through amendA/manifest/readset.py (one fixed commit, allowlist + denylist, a read log). The
-  ratio files are the manifest's. Each is loaded by fd_f0_regrade's own pin (taken from fd_f0_regrade's verified bytes
-  by A0-L's fail-closed AST evaluator, never from an import) and parsed from the bytes that were hashed.
-- Adapters: only the two known adapters, by NAME, with the core's own table of their truths, schemas and code pins (an
-  adapter module cannot widen the allowlist).
-- Provenance: open_bound() seals each Ratio it creates. adapted() accepts only sealed Ratios (or, with
-  allow_synthetic=True, ratios sealed by synthetic(), for the harness). A Ratio built by hand is refused.
-- Snapshot: at entry, adapted() takes an immutable snapshot (canonical JSON bytes) of the bound set. Every call parses a
-  fresh payload from it and re-checks its canonical sha256, so no caller object or later edit reaches the driver.
+  ratio files are the manifest's. Each is loaded by fd_f0_regrade's own pin and parsed from the bytes that were hashed.
+  The pins are taken from fd_f0_regrade's verified bytes by A0-L's fail-closed AST evaluator, which is itself compiled
+  from a0l.py's verified bytes (only its EVALUATOR definitions; nothing else of a0l.py runs, and nothing is imported).
+- Adapters: only the two known adapters. Each must be the very module object adapter_i / adapter_ii, loaded from the
+  core's own directory, with model_for and install defined in that module, and its file is read by pin from the commit
+  (KNOWN_ADAPTERS). The core's table, not the adapter, names its truths, schemas and code pins.
+- Provenance: open_bound() seals each Ratio it creates, recording its truth, canonical bytes and the commit it was read
+  from. A Ratio cannot be re-initialised. adapted() accepts only sealed Ratios (or, with allow_synthetic=True, ratios
+  sealed by synthetic(), for the harness) whose attributes still equal their seal record; it takes every byte from the
+  record, never from the object.
+- Snapshot: adapted() reads the caller's mapping once, validates that copy, and builds a read-only snapshot of the seal
+  records' canonical bytes. Every call parses a fresh payload from it and re-checks its canonical sha256.
 - Checked call path: inside the scope, fd_1b_toys.experiment and fd_1b_toys.half_truth refuse any (truth, ratio) pair
   that is not the bound one: nominal must be bound and come with None, and every other truth with exactly its bound
-  ratio (by canonical sha256). They then pass the snapshot's fresh payload on, never the caller's object. Session
-  supplies the ratio itself.
+  ratio (by canonical sha256). They pass the snapshot's fresh payload on, never the caller's object. truth_model refuses
+  an unbound truth. If adapter II installed s5p's dispatch, s5n_pseudo.truth_weight is wrapped too: it refuses a ratio
+  that is not one of the scope's bound ratios. Session supplies the ratio itself.
 - SINGLE-THREADED USE ONLY: the patches are process-global.
   - adapted() refuses re-entry and nesting from any thread.
-  - The wrappers, the replacement truth_model and every Session method refuse calls from a thread other than the
-    opener's, and refuse calls from a Session whose scope has ended.
+  - The wrappers, the replacement truth_model and truth_weight, and every Session method refuse calls from a thread other
+    than the opener's, and calls from a Session or wrapper whose scope has ended. Leaving the scope from another thread
+    restores everything and then refuses.
   - A `from fd_1b_toys import experiment` (or truth_model) taken BEFORE entry keeps the unchecked original. One taken
     INSIDE the scope keeps the wrapper after exit, where it refuses. Import modules, never their attributes. For
     parallel work, use separate processes.
-- Executable code: fd_1b_toys, s5n_pseudo (and, for adapter II, s5p_truths) must be imported from their pinned repository
-  paths, and the tracked tree must be clean at open_bound, at scope entry and at scope exit. That is the limit of the
-  guarantee for code that runs: the running code is the worktree's, which equals the pinned blobs while clean.
+- Executable code: fd_1b_toys, s5n_pseudo, readset (and, for adapter II, s5p_truths, the same module object adapter II
+  installs) must be imported from their pinned repository paths; every loaded module whose file lies in the repository
+  must be a tracked file; the tracked tree must be clean, and HEAD must be the commit open_bound read, at open_bound's end,
+  at scope entry and at scope exit (normal or not). That is the limit of the guarantee for code that runs: the running
+  code is the worktree's, which equals the committed blobs while clean.
 - Fine ratios: their rho arrays are pscratch npz files that s5p_truths.load_fine_rho reads directly (hash, then reopen),
   outside readset. adapted() refuses a real (non-synthetic) fine ratio unless external_npz="A0-N", which states that the
   caller is leaving readset's guarantee (NERSC, under A0-N).
 
 Patches made by adapted(), in this process only, and restored on exit whether normal or not (PATCHES):
   fd_1b_toys.truth_model, fd_1b_toys.experiment, fd_1b_toys.half_truth; s5n_pseudo.truth_weight and s5n_pseudo.TRUTHS
-  (by s5p_truths.install, only if adapter II is enabled). fd_1b_toys.run's native install (s5e_candidate.install) is
-  not this package's.
+  (by s5p_truths.install, only if adapter II is enabled; truth_weight is then wrapped by the core). fd_1b_toys.run's
+  native install (s5e_candidate.install) is not this package's.
 """
 from __future__ import annotations
 
+import __future__
+import ast
 import contextlib
 import hashlib
 import json
@@ -42,12 +54,15 @@ import os
 import subprocess
 import sys
 import threading
+import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # FDBIAS_TRUTHS_REPO (mutant runner only) points copies of these files, kept outside the repository, at the repository.
+TEST_COPY = bool(os.environ.get("FDBIAS_TRUTHS_REPO"))
 REPO = Path(os.environ.get("FDBIAS_TRUTHS_REPO") or subprocess.run(
-    ["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
+    ["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
+    env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")}).stdout.strip())
 AMENDA = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
 ND = REPO / "nd-unfolding"
 for p in (str(ND), str(REPO / AMENDA / "manifest")):
@@ -64,19 +79,26 @@ NATIVE_SCHEMAS = ("s5e-shape-ratio/1",)
 FINE_SCHEMA = "s5p-fine-ratio/1"
 MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
 REGRADE = "nd-unfolding/fd_f0_regrade.py"
+A0L = f"{AMENDA}/a0l/a0l.py"
+READSET = f"{AMENDA}/manifest/readset.py"
 CODE_PINS = {
     "nd-unfolding/fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
     "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
     REGRADE: "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2",
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
-    f"{AMENDA}/manifest/readset.py": "7312bf5e5465e70262583eeda9d300c00937fb2e4c4c102669ccf8b5a6458a59",
-    f"{AMENDA}/a0l/a0l.py": "62987578d20e485a8bb4c9d5b44acfe74ef70736254c6f0d510138072fa80f47",
+    READSET: "6586e7c85dda6cd8e1eabc8e2e7b9c2eaf7dc0595781913c9944e7a26bd4f27d",
+    A0L: "4a4b3288593afb4360d43a3cf946ead7f6d734e1c8db73e9ebd92b2d8d9ffeed",
 }
-# the only adapters, by NAME (an adapter module must match this table exactly)
+# the only adapters, by NAME: the module each must be, its file and pin, and the core's table of its truths, schemas and
+# code pins (an adapter module must match this table exactly)
 KNOWN_ADAPTERS = {
-    "I": {"truths": ("W1", "stage0c_gibuu"), "schemas": ("s5n-eavail-ratio/1",), "pins": {}},
-    "II": {"truths": ("A7_mnvtune", "A7_genie_cv", "A7_genie_mec", "A7_nuwro", "A7_gibuu"),
+    "I": {"module": "adapter_i", "file": f"{AMENDA}/adapters/adapter_i.py",
+          "sha256": "7b6aa3756ace8d7e1fb56ef0f4e47bff64930caf571122daa8a178a50dc91ad3",
+          "truths": ("W1", "stage0c_gibuu"), "schemas": ("s5n-eavail-ratio/1",), "pins": {}},
+    "II": {"module": "adapter_ii", "file": f"{AMENDA}/adapters/adapter_ii.py",
+           "sha256": "02eeff6af29259854b625df2b4e6a598cfca26c4d1fdec4d26391a48dbfc1f15",
+           "truths": ("A7_mnvtune", "A7_genie_cv", "A7_genie_mec", "A7_nuwro", "A7_gibuu"),
            "schemas": ("s5p-coarse-ratio/1", "s5p-fine-ratio/1"),
            "pins": {"nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913"}},
 }
@@ -95,10 +117,16 @@ def canon(ratio: dict | None) -> str | None:
 
 class Ratio:
     """A bound ratio: its truth, canonical bytes, file sha256 (fd_f0_regrade's pin, or "synthetic") and manifest path.
-    Immutable: `data` is a fresh parse of the canonical bytes on every access."""
+    Immutable and initialised once: `data` is a fresh parse of the canonical bytes on every access."""
     __slots__ = ("truth", "blob", "sha256", "path", "canon")
 
     def __init__(self, truth: str, blob: bytes, sha256: str, path: str | None):
+        try:
+            object.__getattribute__(self, "truth")
+        except AttributeError:
+            pass
+        else:
+            raise Refusal("Ratio is immutable: an initialised Ratio cannot be re-initialised")
         object.__setattr__(self, "truth", truth)
         object.__setattr__(self, "blob", bytes(blob))
         object.__setattr__(self, "sha256", sha256)
@@ -117,24 +145,50 @@ class Ratio:
         return self.path is None
 
 
-_SEALED: dict[int, Ratio] = {}       # id -> Ratio, for every Ratio open_bound() created
-_SYNTHETIC: dict[int, Ratio] = {}    # id -> Ratio, for every Ratio synthetic() created (harness only)
+class _Seal:
+    """What open_bound() or synthetic() recorded for a Ratio when it made it: the authority adapted() uses."""
+    __slots__ = ("ratio", "truth", "blob", "canon", "path", "commit", "schema")
+
+    def __init__(self, ratio: Ratio, commit: str | None):
+        for k, v in (("ratio", ratio), ("truth", ratio.truth), ("blob", ratio.blob), ("canon", ratio.canon),
+                     ("path", ratio.path), ("commit", commit), ("schema", json.loads(ratio.blob).get("schema"))):
+            object.__setattr__(self, k, v)
+
+    def __setattr__(self, *a):
+        raise AttributeError("a seal record is immutable")
+
+
+_SEALED: dict[int, _Seal] = {}       # id -> seal record, for every Ratio open_bound() created
+_SYNTHETIC: dict[int, _Seal] = {}    # id -> seal record, for every Ratio synthetic() created (harness only)
 
 
 def synthetic(truth: str, data: dict) -> Ratio:
     """A labelled synthetic ratio (harness only); adapted() refuses it unless allow_synthetic=True."""
     r = Ratio(truth, canon_bytes(data), "synthetic", None)
-    _SYNTHETIC[id(r)] = r
+    _SYNTHETIC[id(r)] = _Seal(r, None)
     return r
 
 
-def _regrade_values(src: str):
-    """fd_f0_regrade's TRUTHS/RATIO/HYP from its verified source, by A0-L's fail-closed AST evaluator (no import)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("a0l_for_core", REPO / AMENDA / "a0l" / "a0l.py")
-    a0l = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(a0l)
-    return a0l.regrade_values(src)
+def _regrade_values(a0l_src: bytes, regrade_src: str):
+    """fd_f0_regrade's TRUTHS/RATIO/HYP from its verified source, by A0-L's fail-closed AST evaluator compiled from
+    a0l.py's verified bytes: only the definitions a0l.EVALUATOR names are compiled (no other line of a0l.py runs)."""
+    names = ("REGRADE_NAMES", "Regrade", "_changes", "_ast_value", "regrade_values")
+    picked = {}
+    for node in ast.parse(a0l_src).body:
+        name = node.name if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else (
+            node.targets[0].id if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name) else None)
+        if name in names:
+            if name in picked:
+                raise Refusal(f"a0l.py defines the evaluator's {name} twice")
+            picked[name] = node
+    if set(picked) != set(names):
+        raise Refusal(f"a0l.py's verified bytes lack the evaluator's {sorted(set(names) - set(picked))}")
+    module = ast.Module(body=[picked[n] for n in names], type_ignores=[])
+    ns = {"__name__": "a0l_evaluator", "ast": ast, "Refusal": Refusal}
+    exec(compile(module, "a0l.py (verified bytes)", "exec", flags=__future__.annotations.compiler_flag,
+                 dont_inherit=True), ns)
+    return ns["regrade_values"](regrade_src)
 
 
 def pin_of(truth: str, regrade) -> str | None:
@@ -147,7 +201,9 @@ def pin_of(truth: str, regrade) -> str | None:
     raise Refusal(f"{truth}: no committed ratio pin (closure_nuwro's ratio is read by A0-N)")
 
 
-def check_adapters(adapters) -> None:
+def check_adapters(adapters) -> tuple:
+    """The adapters, materialised once, each refused unless it is the known adapter module itself."""
+    adapters = tuple(adapters)
     names = [getattr(a, "NAME", None) for a in adapters]
     if len(set(names)) != len(names):
         raise Refusal(f"an adapter is enabled twice: {names}")
@@ -155,36 +211,63 @@ def check_adapters(adapters) -> None:
         k = KNOWN_ADAPTERS.get(getattr(a, "NAME", None))
         if k is None or tuple(a.TRUTHS) != k["truths"] or tuple(a.SCHEMAS) != k["schemas"] or dict(a.CODE_PINS) != k["pins"]:
             raise Refusal(f"adapter {getattr(a, 'NAME', None)!r} does not match the core's table of known adapters")
+        mod = k["module"]
+        if not isinstance(a, types.ModuleType) or sys.modules.get(mod) is not a \
+                or Path(a.__file__).resolve() != HERE / f"{mod}.py":
+            raise Refusal(f"adapter {a.NAME!r} is not the module {mod} loaded from {HERE / (mod + '.py')}")
+        for fn in ("model_for", "install"):
+            f = getattr(a, fn, None)
+            if not isinstance(f, types.FunctionType) or f.__module__ != mod \
+                    or Path(f.__code__.co_filename).resolve() != HERE / f"{mod}.py":
+                raise Refusal(f"adapter {a.NAME!r}: {fn} is not {mod}'s own function")
+    return adapters
 
 
 def check_modules(adapters) -> None:
-    """Executable code must come from its pinned repository path (not another sys.path entry or a stale copy)."""
-    mods = {"nd-unfolding/fd_1b_toys.py": fd_1b_toys, "nd-unfolding/s5n_pseudo.py": s5n_pseudo}
+    """Executable code must come from its pinned repository path, and every loaded module whose file lies in the
+    repository must be tracked (an untracked file escapes C-CLEAN)."""
+    mods = {"nd-unfolding/fd_1b_toys.py": fd_1b_toys, "nd-unfolding/s5n_pseudo.py": s5n_pseudo, READSET: readset}
     if any(a.NAME == "II" for a in adapters):
-        import s5p_truths
-        mods["nd-unfolding/s5p_truths.py"] = s5p_truths
+        ii = next(a for a in adapters if a.NAME == "II")
+        if ii.s5p_truths is not sys.modules.get("s5p_truths"):
+            raise Refusal("adapter II's s5p_truths is not the loaded s5p_truths module")
+        mods["nd-unfolding/s5p_truths.py"] = ii.s5p_truths
     for rel, mod in mods.items():
         if Path(mod.__file__).resolve() != (REPO / rel).resolve():
             raise Refusal(f"{mod.__name__} was imported from {mod.__file__}, not its pinned path {rel}")
+    if not TEST_COPY and HERE != (REPO / AMENDA / "adapters").resolve():
+        raise Refusal(f"the adapter core runs from {HERE}, not the repository's amendA/adapters")
+    root, inside = REPO.resolve(), {}
+    for m in list(sys.modules.values()):
+        f = getattr(m, "__file__", None)
+        if f:
+            p = Path(f).resolve()
+            if p.is_relative_to(root):
+                inside[p.relative_to(root).as_posix()] = m.__name__
+    untracked = sorted(set(inside) - readset.tracked(REPO, inside))
+    if untracked:
+        raise Refusal(f"loaded from untracked repository files: {untracked}")
 
 
 class BoundSet(dict):
-    """truth -> Ratio (None for nominal), with the read log of the ReadSet that loaded them."""
+    """truth -> Ratio (None for nominal), with the read log and the commit of the ReadSet that loaded them."""
     read_set: list
+    commit: str
 
 
 def open_bound(truths, adapters=()) -> BoundSet:
     """Load the named truths' ratios by pin from the manifest at HEAD, after checking every pinned code file."""
-    check_adapters(adapters)
+    adapters = check_adapters(adapters)
     if not readset.clean(REPO):
         raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files")
     check_modules(adapters)
     pins = dict(CODE_PINS)
     for a in adapters:
         pins.update(KNOWN_ADAPTERS[a.NAME]["pins"])
+        pins[KNOWN_ADAPTERS[a.NAME]["file"]] = KNOWN_ADAPTERS[a.NAME]["sha256"]
     rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL, *pins})
     text = {rel: rs.read_pinned(rel, want) for rel, want in pins.items()}
-    regrade = _regrade_values(text[REGRADE].decode())
+    regrade = _regrade_values(text[A0L], text[REGRADE].decode())
     manifest = rs.load_manifest(MANIFEST_SHA256)
     schemas = {t: NATIVE_SCHEMAS for t in NATIVE}
     for a in adapters:
@@ -206,9 +289,11 @@ def open_bound(truths, adapters=()) -> BoundSet:
         if data.get("schema") not in schemas[t]:
             raise Refusal(f"{t}: schema {data.get('schema')} is not {schemas[t]}")
         r = Ratio(t, canon_bytes(data), pin, rel)
-        _SEALED[id(r)] = r
+        _SEALED[id(r)] = _Seal(r, rs.commit)
         out[t] = r
-    out.read_set = list(rs.log)
+    if not readset.clean(REPO) or readset.head(REPO) != rs.commit:
+        raise Refusal("C-CLEAN: the tree or HEAD changed during open_bound")
+    out.read_set, out.commit = list(rs.log), rs.commit
     return out
 
 
@@ -225,14 +310,30 @@ def _check_live(token) -> None:
 
 
 class _Snapshot:
-    """The bound set at entry, as canonical bytes; each read is a fresh parse whose canonical sha256 is re-checked."""
+    """The bound set at entry, as the seal records' canonical bytes in a read-only store; each read is a fresh parse
+    whose canonical sha256 is re-checked."""
+    __slots__ = ("_nominal", "_store")
 
-    def __init__(self, bound: dict):
-        self.nominal = "nominal" in bound
-        self.store = {t: (r.canon, r.blob) for t, r in bound.items() if r is not None}
+    def __init__(self, entries: dict, nominal: bool):
+        object.__setattr__(self, "_nominal", nominal)
+        object.__setattr__(self, "_store", types.MappingProxyType(dict(entries)))
+
+    def __setattr__(self, *a):
+        raise AttributeError("the snapshot is read-only")
+
+    def truths(self) -> tuple:
+        return tuple(self._store)
+
+    def canons(self) -> frozenset:
+        return frozenset(c for c, _ in self._store.values())
+
+    def _entry(self, truth: str) -> tuple:
+        if truth not in self._store:
+            raise Refusal(f"{truth} is not bound in this scope")
+        return self._store[truth]
 
     def payload(self, truth: str) -> dict:
-        want, blob = self.store[truth]
+        want, blob = self._entry(truth)
         data = json.loads(blob)
         if canon(data) != want:
             raise Refusal(f"{truth}: the snapshot's payload no longer matches its canonical sha256")
@@ -241,14 +342,12 @@ class _Snapshot:
     def check_pair(self, truth: str, ratio) -> dict | None:
         """Refuse an unbound (truth, ratio) pair; return the snapshot's fresh payload to pass on."""
         if truth == "nominal":
-            if not self.nominal:
+            if not self._nominal:
                 raise Refusal("nominal is not bound in this scope")
             if ratio is not None:
                 raise Refusal("nominal takes no ratio")
             return None
-        if truth not in self.store:
-            raise Refusal(f"{truth} is not bound in this scope")
-        if canon(ratio) != self.store[truth][0]:
+        if canon(ratio) != self._entry(truth)[0]:
             raise Refusal(f"{truth}: the ratio passed is not its bound ratio")
         return self.payload(truth)
 
@@ -263,8 +362,6 @@ class Session:
         _check_live(self._token)
         if truth == "nominal":
             return self._snap.check_pair("nominal", None)
-        if truth not in self._snap.store:
-            raise Refusal(f"{truth} is not bound in this scope")
         return self._snap.payload(truth)
 
     def experiment(self, mode, d, seed, inputs, bkg, truth, bank, det_dir, cache):
@@ -279,38 +376,60 @@ class Session:
         return s5n_pseudo.truth_weight(name, inputs, amplitude, r)
 
 
+def _seal_of(t: str, r, allow_synthetic: bool) -> _Seal:
+    """The seal record of a bound Ratio, refused unless it is sealed, for this truth, and unchanged since sealing."""
+    if not isinstance(r, Ratio):
+        raise Refusal(f"{t}: not a Ratio bound to {t}")
+    rec = _SYNTHETIC.get(id(r)) if r.path is None else _SEALED.get(id(r))
+    if r.path is None:
+        if not allow_synthetic:
+            raise Refusal(f"{t}: a synthetic ratio outside the harness")
+        if rec is None or rec.ratio is not r:
+            raise Refusal(f"{t}: a synthetic Ratio not made by synthetic()")
+    elif rec is None or rec.ratio is not r:
+        raise Refusal(f"{t}: a Ratio not sealed by open_bound()")
+    if (r.truth, r.blob, r.canon, r.path) != (rec.truth, rec.blob, rec.canon, rec.path):
+        raise Refusal(f"{t}: the Ratio has changed since it was sealed")
+    if rec.truth != t:
+        raise Refusal(f"{t}: not a Ratio bound to {t}")
+    return rec
+
+
 @contextlib.contextmanager
 def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_npz: str | None = None):
     """Install the enabled adapters for the bound truths and yield a Session; restore every patched attribute on exit,
-    normal or not. SINGLE-THREADED USE ONLY: re-entry and nesting are refused, as are calls from another thread or from
-    a Session whose scope has ended."""
-    check_adapters(adapters)
+    normal or not, then check C-CLEAN and HEAD (on an exception too). SINGLE-THREADED USE ONLY: re-entry and nesting are
+    refused, as are calls from another thread or from a Session whose scope has ended."""
+    adapters = check_adapters(adapters)
+    entries = tuple(bound.items())        # the caller's mapping is read exactly once
     route = {t: None for t in NATIVE}
     for a in adapters:
         route.update({t: a for t in KNOWN_ADAPTERS[a.NAME]["truths"]})
-    for t, r in bound.items():
+    seals, nominal = {}, False
+    for t, r in entries:
         if t not in route:
             raise Refusal(f"{t} needs an adapter that is not enabled ({[a.NAME for a in adapters]})")
         if t == "nominal":
             if r is not None:
                 raise Refusal("nominal takes no ratio")
+            nominal = True
             continue
-        if not isinstance(r, Ratio) or r.truth != t:
-            raise Refusal(f"{t}: not a Ratio bound to {t}")
-        if r.synthetic:
-            if not allow_synthetic:
-                raise Refusal(f"{t}: a synthetic ratio outside the harness")
-            if _SYNTHETIC.get(id(r)) is not r:
-                raise Refusal(f"{t}: a synthetic Ratio not made by synthetic()")
-        elif _SEALED.get(id(r)) is not r:
-            raise Refusal(f"{t}: a Ratio not sealed by open_bound()")
-        if not r.synthetic and r.data.get("schema") == FINE_SCHEMA and external_npz != "A0-N":
+        rec = _seal_of(t, r, allow_synthetic)
+        if rec.path is not None and rec.schema == FINE_SCHEMA and external_npz != "A0-N":
             raise Refusal(f"{t}: a real fine ratio reads a pscratch npz outside readset; pass external_npz='A0-N'")
+        seals[t] = rec
+    commits = {rec.commit for rec in seals.values() if rec.commit is not None}
+    if len(commits) > 1:
+        raise Refusal(f"the bound ratios were read from different commits: {sorted(commits)}")
     if not readset.clean(REPO):
         raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files (scope entry)")
+    entry_head = readset.head(REPO)
+    if commits and entry_head not in commits:
+        raise Refusal("C-HEAD: HEAD is not the commit open_bound read (scope entry)")
     check_modules(adapters)
-    snap = _Snapshot(bound)
-    table = {t: route[t].model_for(snap.payload(t)) for t in snap.store if route.get(t) is not None}
+    snap = _Snapshot({t: (rec.canon, rec.blob) for t, rec in seals.items()}, nominal)
+    table = {t: route[t].model_for(snap.payload(t)) for t in snap.truths() if route.get(t) is not None}
+    bound_truths = frozenset(snap.truths()) | ({"nominal"} if nominal else frozenset())
     if not _LOCK.acquire(blocking=False):
         raise Refusal("adapted(): a scope is already open (re-entry and nesting are refused; single-threaded use only)")
     token = object()
@@ -318,13 +437,15 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
              s5n_pseudo.TRUTHS)
     orig_model, orig_exp, orig_half = saved[0], saved[1], saved[2]
     _OWNER[0], _ACTIVE[0] = threading.get_ident(), token
-    ok = False
+    failure = None
     try:
         for a in adapters:
             a.install()
 
         def truth_model(truth: str) -> tuple[str, float]:
             _check_live(token)
+            if truth not in bound_truths:
+                raise Refusal(f"truth_model: {truth} is not bound in this scope")
             return table[truth] if truth in table else orig_model(truth)
 
         def experiment(mode, d, seed, inputs, bkg, truth, ratio, bank, det_dir, cache):
@@ -335,10 +456,25 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
             _check_live(token)
             return orig_half(seed, inputs, truth, snap.check_pair(truth, ratio))
 
+        installed = s5n_pseudo.truth_weight
+        if installed is not saved[3]:        # adapter II installed s5p's dispatch: check its callers too
+            canons = snap.canons()
+
+            def truth_weight(name, inputs, amplitude, ratio):
+                _check_live(token)
+                if ratio is not None and canon(ratio) not in canons:
+                    raise Refusal("truth_weight: the ratio passed is not one of this scope's bound ratios")
+                return installed(name, inputs, amplitude, ratio)
+            truth_weight._s5p_truths = getattr(installed, "_s5p_truths", False)
+            s5n_pseudo.truth_weight = truth_weight
+
         fd_1b_toys.truth_model, fd_1b_toys.experiment, fd_1b_toys.half_truth = truth_model, experiment, half_truth
         yield Session(token, snap)
-        ok = True
+    except BaseException as e:
+        failure = e
+        raise
     finally:
+        other_thread = threading.get_ident() != _OWNER[0]
         fd_1b_toys.truth_model = saved[0]
         fd_1b_toys.experiment = saved[1]
         fd_1b_toys.half_truth = saved[2]
@@ -346,5 +482,10 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
         s5n_pseudo.TRUTHS = saved[4]
         _OWNER[0], _ACTIVE[0] = None, None
         _LOCK.release()
-    if ok and not readset.clean(REPO):
-        raise Refusal("C-CLEAN: the tree changed during the scope (scope exit)")
+        if other_thread:
+            raise Refusal("adapted(): the scope was exited from a thread other than the one that opened it "
+                          "(restored; single-threaded use only)") from failure
+        if not readset.clean(REPO):
+            raise Refusal("C-CLEAN: the tree changed during the scope (scope exit)") from failure
+        if readset.head(REPO) != entry_head:
+            raise Refusal("C-HEAD: HEAD moved during the scope (scope exit)") from failure

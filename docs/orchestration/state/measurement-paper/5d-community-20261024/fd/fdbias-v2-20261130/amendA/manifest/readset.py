@@ -7,12 +7,18 @@
 - SECONDARY (denylist): a read is also refused if its path is absolute, starts with ``~`` or ``..``, contains a ``..``
   component, or starts with a prefix in DENY_PREFIXES.
 - Every successful read is logged in order (``ReadSet.log``); the record and the tests compare it with the allowlist.
+- Git hygiene: the commit must be a full 40-hex object id; every git call runs with ``--no-replace-objects`` and with
+  every ``GIT_*`` variable removed from its environment, so neither replacement objects nor an inherited GIT_DIR,
+  GIT_WORK_TREE or GIT_OBJECT_DIRECTORY can change what a read returns. (Grafts, alternates and other tampering with
+  .git on disk are outside this layer's threat model: see the adapter README's limits.)
 
 This replaces the tree-wide hash scan of A0-L v1 (run b5d82620; see a0l/run/ERRATUM.md).
 """
 from __future__ import annotations
 
 import hashlib
+import os
+import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
@@ -40,6 +46,16 @@ class Refusal(Exception):
     pass
 
 
+_HEX40 = re.compile(r"[0-9a-f]{40}")
+
+
+def git(repo: Path, *args: str, text: bool = False) -> subprocess.CompletedProcess:
+    """``git --no-replace-objects -C <repo> <args>``, with every GIT_* variable removed from the environment."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    return subprocess.run(["git", "--no-replace-objects", "-C", str(repo), *args], capture_output=True, text=text,
+                          env=env)
+
+
 def denied(rel: str) -> str | None:
     """The reason a path may never be read, or None."""
     if not rel or rel.startswith(("/", "~", "..")) or ".." in PurePosixPath(rel).parts or "\\" in rel:
@@ -60,6 +76,8 @@ class ReadSet:
     """Reads from one fixed commit, allowlisted paths only, with a log of every read."""
 
     def __init__(self, repo: Path, commit: str, allow) -> None:
+        if not isinstance(commit, str) or not _HEX40.fullmatch(commit):
+            raise Refusal(f"the commit must be a full 40-hex object id, not {commit!r}")
         self.repo, self.commit, self.allow, self.log = Path(repo), commit, frozenset(allow), []
         bad = sorted(r for r in self.allow if denied(r))
         if bad:
@@ -71,7 +89,7 @@ class ReadSet:
             raise Refusal(why)
         if rel not in self.allow:
             raise Refusal(f"{rel!r} is not in the allowlist")
-        out = subprocess.run(["git", "-C", str(self.repo), "show", f"{self.commit}:{rel}"], capture_output=True)
+        out = git(self.repo, "show", f"{self.commit}:{rel}")
         if out.returncode != 0:
             raise Refusal(f"{rel!r} is not in commit {self.commit}")
         self.log.append(rel)
@@ -115,10 +133,26 @@ def manifest_paths(data: bytes) -> frozenset[str]:
 
 
 def head(repo: Path) -> str:
-    return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
-                          check=True).stdout.strip()
+    out = git(repo, "rev-parse", "HEAD", text=True)
+    sha = out.stdout.strip()
+    if out.returncode != 0 or not _HEX40.fullmatch(sha):
+        raise Refusal("git rev-parse HEAD failed")
+    return sha
 
 
 def clean(repo: Path) -> bool:
-    return not subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"],
-                              capture_output=True, text=True, check=True).stdout.strip()
+    out = git(repo, "status", "--porcelain", "--untracked-files=no", text=True)
+    if out.returncode != 0:
+        raise Refusal("git status failed")
+    return not out.stdout.strip()
+
+
+def tracked(repo: Path, rels) -> frozenset[str]:
+    """The subset of the repository-relative paths ``rels`` that git tracks (an untracked file is outside C-CLEAN)."""
+    rels = sorted(set(rels))
+    if not rels:
+        return frozenset()
+    out = git(repo, "ls-files", "-z", "--", *rels, text=True)
+    if out.returncode != 0:
+        raise Refusal("git ls-files failed")
+    return frozenset(p for p in out.stdout.split("\0") if p)
