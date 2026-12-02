@@ -937,3 +937,44 @@ end; Joseph keeps the laptop open and on AC for the window.
   problems [], sha256 fffd1136c0720afaf0bdbed56693568a2dd64314c743ceabc6f598fe75deb3c6 (14704544 bytes). Per the
   checklist, the sealed G stays gated until the director has read these kept records. They are on /pscratch in the
   replay dir, and any fetch of them is its own GO.
+
+### Round 15, B3 run 10's kept-records fetch (the director's approval, 2026-12-02)
+
+**The approval**, quoted from the director's message: "Run it once, in the first NERSC window after eav139_b1's END, on
+a fresh cov2d ack … Commit the output before you read it … Match the two printed shas to a6d441a2 (14993347 bytes) and
+fffd1136 (14704544 bytes), each computed." (The window opened early, on the director's GO, after EAVAIL139 was refused
+locally; the queue put this fetch after limitation-resolver's two connects, to START by 16:30Z and be terminal by
+16:50Z.)
+- The wrapper: `install/b3-diag/b3-run10-kept.sh` sha256 0f8f162104f30cd1e6758ddcd810a26c2132db1f6d9792ca9df965ba02b05cba
+  (e1f546f1). It runs the fetch script `b3-run5-kept.sh` unchanged (sha256
+  5aec8845301529193151befd0bc2e51067e162fa91d23a6f133b13631ea41a13) from a temporary copy whose sha it checks, under
+  caffeinate -dims, after fail-closed gates (no arguments, output name free, AC power, cert with at least 600 s left).
+  A watchdog (CAP_S=180) snapshots the fetch's pid and every descendant, TERMs them leaves first, KILLs any alive 5 s
+  later, re-checks each snapshot pid, and exits 9 on a survivor; a fetch it stopped never exits 0. Voided before any
+  run: v1 679fcaf2 (9818163f; no watchdog, cov2d's flag) and v2 243d77ec (6416fde3; its watchdog missed grandchildren,
+  the director's flag).
+- The harness: `install/b3-diag/b3-run10-kept-harness.sh` sha256
+  077d9c0277198a94472383feae7016c0188339b63aa489b082f3cf434db198f1, 12 offline cases on copies with decoy fetch
+  scripts (none can connect). On 0f8f1621: `pass=12 fail=0` (b3-run10-kept-harness.out, 5d3c9662). On the voided
+  243d77ec: `pass=10 fail=2`, cases K (a great-grandchild left running) and S (b3-run10-kept-harness.old-243d77ec.out,
+  901e295d), which reproduces the gap the director found.
+- Two limits the director accepted: a child spawned after the watchdog's snapshot is not caught, and `kill -0` can in
+  theory hit a reused pid.
+
+**The run.**
+- The local gates at 15:42:25Z: HEAD d2aa7be3 (a merge of main 44a96aef onto e1f546f1; cov2d checked the shas from git
+  objects), both shas as above, no b3-run10-kept.out, pmset "Now drawing from 'AC Power'", the cert "Valid: from
+  2026-12-02T03:20:00 to 2026-12-03T03:21:39".
+- ACK-COV2D-R10KEPT-20261202T154327Z: guard rev 5 sha256 9989b902…, `GUARD CLEAR`, on login16 at 15:43:27Z. cov2d's
+  fence at main 44a96aef: `protected 36 atime files 297 total hits 0`.
+- The cert check by command and the sha re-check at 15:43:46Z, then one launch. The wrapper's console
+  (`b3-run10-kept-launch.out`, sha256 e0b1a516e222efa6b32d2be7b01a0e4656fc3478fb2ed7a4679d920aa6e9d042): `cert ends
+  2026-12-03T03:21:39Z; 41869 s left; need 600 s`, `start 2026-12-02T15:43:50Z`, `end 2026-12-02T15:43:55Z`, `fetch
+  rc=0`, no WATCHDOG line; wrapper rc=0.
+- The output, `b3-run10-kept.out`, sha256 a27ea5d12b02b9483b219938bca0b8e2217b723295d6a267a6a24c5682a5f18d (29699744
+  bytes), from host login25 (x3115c0s11b0n0). Both files were committed (89f3ced2) before either was read. END went to
+  cov2d.
+- The match, computed (the printed header against the expected values, and the sha and length recomputed from the bytes
+  between `-- begin` and `-- end`): G21_11a_00_000 14993347 bytes a6d441a25697b2dde495a939ff55465e4bdf3702a2df3cdb28bb526e289e7639,
+  G18_02a_00_000 14704544 bytes fffd1136c0720afaf0bdbed56693568a2dd64314c743ceabc6f598fe75deb3c6, `ALL MATCH`. These are
+  the kept records run 10's PG-RESULT reported. The sealed G stays gated until the director has read them.
