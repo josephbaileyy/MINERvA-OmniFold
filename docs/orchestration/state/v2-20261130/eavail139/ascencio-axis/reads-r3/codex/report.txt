@@ -1,0 +1,98 @@
+# Round 3 referee report
+
+**NOT READY.** r3 fixes the competing headline cell sets, the C-REPRO units, and the original conflict between an S1 failure and a mandatory STOP. The overlap mask and the consumer checks still leave choices that can change the result. Four new major defects also affect the controls or covariance.
+
+I reviewed the supplied text, source listings, and receipts without running analysis code, computing on data files, or writing files. Section and line references below are to the [r3 declaration](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/draft/ASCENCIO-AXIS-DECLARATION-r3.md). The final tally counts each explicitly graded round-2 report entry once, including findings made independently by both reviewers. Grok’s summary says eight PARTLY, but its body labels seven. Its strange-baryon-list minor is marked CLOSED in the report and PARTLY in the dispositions. I checked it as well.
+
+## Grok round-2 findings
+
+| Round-2 item | Verdict | r3 text and reason |
+|---|---|---|
+| PARTLY G1 — strange baryons | **CLOSED** | §2, 81–82. The last-four-digit predicate admits the cited excited states and expressly sends heavier-quark cases to the residual row. |
+| PARTLY G7 — bracket and readings | **CLOSED** | §§4, 6.1, 6.6, 228–231, 391–398, 489–507. Only H governs the headline. The all-supported-cell statistic is descriptive. |
+| PARTLY minor — C-REPRO at 139.57 | **CLOSED** | §3, 154–160. The completed sum is converted to GeV, the shift is 0.00457 GeV per counted pion, and the tolerance is in GeV. |
+| PARTLY C4 — one-sided phase space | **PARTLY** | §§3–4, 172–177, 214–233. r3 gives off-box rows a labelled proxy, but leaves the C-PERM denominator population unqualified and provides no separately identified pre-box source. |
+| PARTLY C5 — grid contract | **PARTLY** | §§4, 5.3, 197–203, 333–338. The marginal sums now cover the same events, but the relative test is undefined for a zero-weight column. |
+| PARTLY C6 — C-REPRO and species check | **CLOSED** | §3, 154–167. Both replay legs use a common unit and a fixed operation order, with the independent species check retained. |
+| PARTLY C14 — headline selection | **CLOSED** | §§6.1, 6.6, 391–398, 489–507. The headline mask conflict identified by Grok is resolved. |
+| NEW MAJOR — two headline cell sets | **CLOSED** | §§4, 6.6, 228–231, 489–507. Only H can produce a headline. |
+| NEW MAJOR — C-REPRO unit mismatch | **CLOSED** | §3, 154–160. Both comparisons are now in GeV. |
+| NEW MAJOR — invalid S1 both stops and permits a reading | **CLOSED** | §§5.3–5.4, 328–332, 367–374, and §6.3, 439–446. S1 and S2 are outside the C-PSD STOP and their invalidity does not trigger fallback. |
+| NEW MAJOR — C-JAC compares different populations | **PARTLY** | §§5.3–5.4, 333–338, 367–370. The population mismatch and failure action are fixed. The rule still has no outcome for \(x=0\). |
+| NEW MAJOR — overlap fraction lacks an axis operand | **PARTLY** | §§3–4, 172–177, 220–233. The proxy has named operands, but the text leaves unresolved how the pre-box population is obtained and kept separate from the bijection onto box-filtered S1 rows. |
+| NEW MINOR — unsupported PPFX attribution | **CLOSED** | §6.2, 417–423. The PPFX attribution is gone and the replacement matches the cited beam and flux passages. |
+| NEW MINOR — negative PDG predicate | **CLOSED** | §2, 81–82. Row 6 tests the absolute code. |
+| NEW MINOR — excited-state coverage | **CLOSED** | §2, 81. The rule extends beyond four-digit codes and covers the stated examples. |
+| NEW MINOR — literal-primary rule versus muon row | **CLOSED** | §2, 69–77, 88–93. The director’s explicit exception establishes the muon primary. The separate request for a muon sensitivity remains below. |
+| NEW MINOR — incomplete quotation | **CLOSED** | §2, 49–59. The quotation includes the last sentence of `Analysis.tex:379`. |
+| NEW MINOR — two-cell map citation | **OPEN** | §§4, 5.1, 201–205, 258–261. The cited code still uses separate operators for Ascencio’s cells and the historical native 4D bins. §6.1’s constituent rule does not correct that attribution. |
+| Strange-baryon list — disposition-only PARTLY | **CLOSED** | §2, 72–86. The predicate and residual behavior are explicit. |
+
+For the overlap findings, the supplied assessment records that the examined denominator and signal trees contain the same analysis rows. S1 admits its rows only after the box cut. The no-overlap branch is therefore consequential, and the packet does not establish an independent pre-box source. For the merge finding, the cited code builds the grid at lines 126–147, then uses `T` for Ascencio and `O` for the historical 4D result. [Assessment](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/docs/orchestration/ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:576), [S1 producer](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/measurement-paper/phase1/mp2/mp2_s1_dump.py:199), [merge code](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/nd-unfolding/compare_ascencio_fullcov.py:126).
+
+## Codex round-2 findings
+
+| Round-2 item | Verdict | r3 text and reason |
+|---|---|---|
+| PARTLY G1 — strange baryons | **CLOSED** | §2, 81–82. The explicit predicate covers the excited-state examples missed in r2. |
+| PARTLY G3 — primary-muon sensitivity | **PARTLY** | §2, 77, 88–99. The match and the primary convention are fixed. r3 expressly drops the requested total-energy sensitivity. |
+| PARTLY G5 — wrong row attachment | **PARTLY** | §3, 140–153, 181–190. The payload is checked at the consumers, but C-ROW still lacks an exact common representation for its finite coordinates and patched energy. |
+| PARTLY G7 — bracket and readings | **PARTLY** | §§6.1, 6.3–6.6, 391–398, 439–480, 491–506. H and the per-draw S1 formula are fixed. The S0-only branch still lacks an explicit single-scenario label rule. |
+| PARTLY minor — fragment predicate | **PARTLY** | §2, 72–85, 97–104. r3 labels the predicate I and adds unknown-code detection, but first-match ordering lets an unknown code matching row 5 or 6 bypass row 8. A histogram alone imposes no STOP. |
+| PARTLY minor — box and missing support | **PARTLY** | §4, 214–233. The inclusive boundary is fixed and a proxy is named. Its required pre-box population is still unresolved. |
+| PARTLY minor — C-REPRO at 139.57 | **CLOSED** | §3, 154–160. The list replay and the stored-column expression are both in GeV. |
+| PARTLY C1 — unique primary-muon match | **CLOSED** | §§2–3, 77, 168–169. r3 requires exactly one detector-frame, pre-rotation four-vector match and a STOP otherwise. |
+| PARTLY C2 — fragments, neutrinos and variants | **CLOSED** | §2, 84–85, 95–104. The fragment predicate is marked I, the STOPs are frozen, and the unreachable v2 and v4 payloads are retired. The broader unknown-code coverage concern remains under the fragment minor. |
+| PARTLY C4 — one-sided phase space | **PARTLY** | §§3–4, 172–177, 206–233. Float64 and the proxy are specified, but r3 does not explicitly separate the pre-box diagnostic population from the filtered denominator join. |
+| PARTLY C5 — grid, support and readout | **PARTLY** | §§4, 5.1, 5.3, 197–205, 234–237, 258–261, 333–338. Summing event weights resolves the coverage and density-width ambiguity for C-JAC, but zero handling, the stage relative to completeness correction, and the old merge citation remain unresolved. |
+| PARTLY C6 — C-REPRO arithmetic | **CLOSED** | §3, 154–167. The post-sum conversion, comparison order, and independent species check are specified. |
+| PARTLY C7 — ordered consumer anchor | **PARTLY** | §3, 140–153. The signature and payload check are added, but naming the sentinel encodings does not fix the finite-value cast, canonical NaN comparison, or patched-energy comparison precision. |
+| PARTLY C8 — bijection and variant payloads | **CLOSED** | §§2–3, 95–99, 172–182. The undefined variant is retired and the denominator consumer must verify the mapped payload bit for bit. |
+| PARTLY C9 — endpoint consumers and scan coverage | **CLOSED** | §3, 170–171, 183–190. The scan covers the full particle count, and each endpoint’s mapping must survive filtering and casts and be verified at both consumers. |
+| PARTLY C10 — covariance estimator and template | **CLOSED** | §5.1, 254–255, 263–283. r3 fixes the template’s CV base weights, the replica multiplicities, and the real-data Poisson parameter. |
+| PARTLY C11 — executable C-BUMP controls | **CLOSED** | §5.3, 339–363. The variants share H, effective counts use CV truth weights, and a small H has an explicit no-decision branch. |
+| PARTLY C14 — outcome selection | **PARTLY** | §§5.4, 6.1, 6.4, 6.6, 367–374, 391–398, 450–460, 491–506. The dimensions and S0 fallback are fixed, but step 4 cites only §6.3 for S1 validity and the labels still use two-p-value predicates. |
+| PARTLY C15 — floor and C-ROUND | **CLOSED** | §§6.4–6.5, 450–458, 465–480. The pre-standardization diagonal check, per-draw S1 rebuild, and per-draw containment and joint checks are present. |
+| PARTLY minor — strange-baryon category | **CLOSED** | §2, 72–86. The stated predicate and residual rule define the implemented category, including the cited excitations. |
+| PARTLY minor — claims and fallback caveats | **PARTLY** | §§1, 5.4, 6.6–8, 39–45, 367–379, 503–509, 521–535. Shared-data and convention caveats now travel, but the list does not require the limits of the partial cross-covariance or the estimator and simulation dependence of an updated L7’s paired movement. |
+| NEW MAJOR 1 — strange predicates | **CLOSED** | §2, 81–82. Last-four-digit matching and absolute-code matching resolve the two defects. |
+| NEW MAJOR 2 — undefined v2 payload | **CLOSED** | §§2–3, 95–99, 132–133. v2 is retired and no longer part of the attached payload. |
+| NEW MAJOR 3 — incompatible C-ROW representations | **PARTLY** | §3, 140–153. The pre-patch signature avoids testing patched coordinates against the old energy, but the amended consumers still lack a specified finite-value cast and comparison convention. |
+| NEW MAJOR 4 — C-REPRO units | **CLOSED** | §3, 154–160. The 135 and 139.57 legs have explicit common-unit formulas. |
+| NEW MAJOR 5 — off-box operand | **PARTLY** | §§3–4, 172–177, 220–233. A usable proxy formula is present. If the named raw tree contains off-box rows, C-PERM needs an explicit restriction to the admitted rows. |
+| NEW MAJOR 6 — matrix construction after masking | **CLOSED** | §§6.1–6.3, 391–400, 405–409, 426–440. Both cross terms are expressly constructed on H, the joint check uses \(2|H|\), and continuity values require all constituents. |
+| NEW MAJOR 7 — conflicting template/bootstrap instructions | **CLOSED** | §5.1, 268, 279–283. The CV base weight and Poisson multiplicity are separate, and \(k_i=1\) is explicit. |
+| NEW MAJOR 8 — different C-BUMP populations | **CLOSED** | §5.3, 350–363. Both variants use the same intersection, with stated effective-count weights and a minimum size. |
+| NEW MAJOR 9 — invalid-scenario precedence | **PARTLY** | §§5.3–5.4, 328–332, 367–374, and §§6.3–6.6, 439–460, 491–506. The STOP conflict is fixed, but §6.6 should route a §6.4-invalid S1 explicitly and define the S0-only labels. |
+| NEW MAJOR 10 — two S1 rounding implementations | **CLOSED** | §6.5, 465–480. Each draw rebuilds \(K\) from the perturbed tables and checks both containments and the joint block. |
+| NEW MINOR — r1b disposition path | **OPEN** | Front matter, 10–13. The stale `reads-r1b/DISPOSITIONS.txt` reference remains. The supplied earlier map is `inputs/round2-packet/DISPOSITIONS.txt`. |
+| NEW MINOR — incomplete quotation | **CLOSED** | §2, 49–59. The missing sentence is restored. |
+| NEW MINOR — vacuous v4 | **CLOSED** | §2, 95–104. v4 is retired before any payload is produced. |
+| NEW MINOR — low-\(p_\parallel\) corner | **CLOSED** | §4, 215–219. The corner uses a strict below-edge condition and no longer limits it to angles near 20°. |
+| NEW MINOR — parser symmetry attribution | **CLOSED** | §6.1, 385–389. r3 distinguishes the parser’s diagnostic from the declaration’s exact-symmetry requirement. |
+| NEW MINOR — rounding receipt percentiles | **CLOSED** | §6.2, 410–412. r3 identifies the numbers as percentiles of a covariance-only reference perturbation. |
+| NEW MINOR — floor threshold and tail wording | **CLOSED** | §6.4, 453–460. One inclusive drop inequality governs, and \(p\) is defined as a Gaussian-model chi-square upper tail. |
+
+For C-ROW, the S1 producer casts finite coordinates to float32 as well as translating the sentinels. Promoting the stored float32 values to float64 does not restore the raw values. The bank alignment check separately recognizes NaNs in sentinel rows. [S1 producer](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/measurement-paper/phase1/mp2/mp2_s1_dump.py:208), [bank consumer](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/nd-unfolding/s5p_universe.py:64).
+
+## New r3 defects
+
+All `r3:line` references below identify the declaration linked above.
+
+- **MAJOR — C-PSD can STOP on a valid zero-variance component.** `r3:234–237, 267, 328–332`. A zero diagonal is legal in a positive-semidefinite component. In particular, \(C_N\) has zero variance wherever the CV central value is zero. Requiring positive diagonals in **each** component across all 44 cells can defeat the support mask before the valid retained cells are considered.
+- **MAJOR — C-JAC can pass with wrong hidden-axis binning.** `r3:333–338`. Moving weight between energy cells in the same \(q_3\) column leaves its check unchanged. The newly added remainder also makes the total insensitive to moving weight between an energy cell and the remainder. The check establishes column-total conservation while allowing the cell vector entering \(\chi^2\) to be wrong.
+- **MAJOR — The bootstrap leaves the truth denominator’s replica treatment undecided.** `r3:258–259, 268, 279–283`. The new prescription explicitly resamples signal truth, signal reco, and the template, but does not say whether mapped denominator events inherit the signal multiplicity or keep their CV weights. Those choices generally give different completeness corrections and \(C_S\). The supplied unfold code computes completeness from the signal-truth histogram and a separate denominator. [Unfold code](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/nd-unfolding/s5c_unfold.py:135).
+- **MAJOR — The new per-draw containment test has no numerical boundary rule.** `r3:407–409, 439–443, 470–485`. When the cap binds, \(C_{A,H}-c_{A,H}c_{A,H}^{T}\) is singular in exact arithmetic. r3 now requires that containment to be checked in every S1 draw, but gives no floating-point acceptance threshold for it. A strict eigenvalue-sign check and a scale-relative check can classify the same near-zero mode differently, changing the draw exclusions and potentially the rounding qualifier. [Flux receipt](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/asc_flux_k-output.txt:5).
+- **MINOR — The explanation for dropping v6 is false.** `r3:77, 95–99`. On an admitted row with exactly one muon match, adding that muon’s energy would change the primary value. The C-MU STOP applies to missing or ambiguous matches.
+- **MINOR — The C-MU receipt citation overstates the prior match.** `r3:168`. C3 records at least one PDG-13 **energy** match per row. It does not establish a four-vector match. [S1 producer](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/measurement-paper/phase1/mp2/mp2_s1_dump.py:327).
+- **MINOR — The descriptive all-supported-cell statistic has no frozen construction.** `r3:228–233, 397–398, 405–432`. The deliverable survives in §4, but the revised statistic defines \(K\), \(V\), and the degrees of freedom only on H. When the sets differ, the text does not say which scenarios to run or how to construct their cross terms for the descriptive set.
+- **MINOR — The fallback trigger summary is incomplete.** `r3:367–374, 523–524`. The §7 parenthetical omits the explicit small-H and invalid-S0 branches in §5.4.
+- **MINOR — The revision header and new disposition reference are stale.** `r3:1, 7–8`. The title still says draft r2 and the new pointer names `reads-r2/DISPOSITIONS.txt`. The supplied map is `inputs/draft/DISPOSITIONS-r2.txt`, and its muon entry still promises v6 after the declaration drops it. [Round-2 dispositions](/Users/josephbailey/eavail139-draft/decl/reads/r3-asc-codex/inputs/draft/DISPOSITIONS-r2.txt:28).
+
+## FOLLOW-UP — ungraded
+
+- If a pre-box source becomes available, study how the proxy assignment and the truth model affect membership in H near the 1% threshold.
+- A held-out closure would answer a separate question from the same-sample C-BUMP test.
+- Carry the exact fiducial counts, flux-weight source, and denominator carrier into the binding. Treat the historical K1-ND rerun as precedent and use the declared C-CV check to establish reproducibility for the actual 139.57 4D reference.
+
+**NOT READY — OPEN 2, PARTLY 17, NEW MAJOR 4.**

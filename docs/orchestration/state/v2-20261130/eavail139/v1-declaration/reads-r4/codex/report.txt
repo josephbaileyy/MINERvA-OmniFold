@@ -1,0 +1,40 @@
+# Round 4 referee report
+
+I reviewed the committed-path [r4 declaration](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md) against both round-3 reports and the supplied sources. I used only `inputs/` and made no file changes or data computations. The counts group duplicate findings.
+
+## Round-3 findings
+
+| Finding | Grade | r4 location and reason |
+|---|---|---|
+| C11, A4 route and execution order, both reports | **CLOSED** | §2, lines 63 and 104–106. A4 staging is compute-only under Binding 1, lines 23–26, and F1 waits for the matched A9 grid. |
+| Mixed headline and caption dispositions, Grok | **CLOSED** | §1, lines 43–44, and §5, lines 344–353 and 373. The one-disposition rule applies to separable clauses, and the REBUILD row explicitly excludes the two historical undercoverage claims. |
+| Five prior shifts described as exactly zero, both reports | **CLOSED** | §4, lines 255–258. The five named cells use the stored nonzero residuals in `step0.json:64–80`. |
+| Round-1b dispositions locator, both reports | **CLOSED** | Preamble, lines 7 and 15. `reads-r1b/DISPOSITIONS.txt` resolves beside the declaration and identifies itself as the r1b dispositions. |
+| Round-2 dispositions locator, both reports | **CLOSED** | Preamble, lines 7 and 10. `reads-r2/DISPOSITIONS.txt` resolves beside the declaration and identifies itself as the round-2 dispositions. |
+| One matrix digest for rebuilt and historical figures, Grok | **CLOSED** | §4, lines 317–322. Retained figures keep their bytes and use the pinned historical covariance operand where applicable. |
+| Core cap, both reports | **CLOSED** | §2, line 81. The cap is 41.93 node-h, matching the caps in the table. |
+| Title and sequence identify r2, both reports | **CLOSED** | Title, line 1, and §7, lines 415–416. Both identify r4, and the sequence names round 4 as the final read. |
+| G5, November stage-to-commit mapping, Codex | **CLOSED** | §3, lines 144–157. The table maps the stages to their bindings and requires addendum pins before jobs. Binding 2, lines 114–117, and Binding 3, lines 63–66, identify the superseding deploy commits. |
+| C7, Option F admission and swap, Codex | **CLOSED** | §3, lines 144–186. The governing bindings are identified, C-PHI-F selects the matrix, and the candidate must pass before an affirmative activation recorded before the freeze. |
+| C9 and carried population-comparison major, Codex | **PARTLY** | §4, lines 213–240. The CV scope and recovery are explicit, but matching seven scalar fields does not establish event identity for a distinct source. MP-2’s particle-list join uses run, subrun and event number within playlist (`mp2_s1_dump.py:258–264`). |
+| C12 and r3 new major 5, publication checks for incompatible products, Codex | **PARTLY** | §4, lines 312–322, and §5, lines 357–359. The revised checks accommodate historical and central-value-only products, but still require a producer-recorded binning for the explicitly unbinned EVW5D release. |
+| C-PHI-F matrix versus tuple, Codex, both entries | **CLOSED** | §3, lines 175–177. The equality now selects the first return value of `fluctuation_block`, as defined at `b5d_build.py:223–233`. |
+| C-FLUXW pass predicate, Codex | **CLOSED** | §2, lines 94–100. The maximum-entry test fixes the tolerance and scale for the whole block, and the cited S1 recipe fixes the covariance weighting convention. |
+| Two outcomes for undocumented C-EXACT populations, Codex | **CLOSED** | §4, lines 229–238. CV containment is mandatory, and a producer’s population record adds a check without changing the STOP rule. |
+| Candidate B5D route around historical pins, Codex | **CLOSED** | §3, lines 161–168. The reviewed variant can rebind the required input paths and digests while keeping the checks in `b5d_build.py:247–269,354–375,447–453`. |
+| Activation record could be negative, Codex | **CLOSED** | §3, lines 183–186. Only a timely affirmative record activates Option F. |
+| Generator switch tied to a pending job, Codex | **CLOSED** | §4, lines 323–328. The switch follows X’s manifest disposition through failure, decline and late completion. |
+| Ascencio disclosure described as already printed, Codex | **CLOSED** | §5, line 358. The row requires adding the qualifier to `sec4_higherdim.tex:41`. The definition difference is documented in `records_r04_higherdim.tex:356` and CLAIMS L7. |
+
+## New defects in r4
+
+1. **MAJOR — A1’s stated C-EXACT replay changes the admission test.** `EAVAIL139-V1-DECLARATION.md:221–222` calls for MP-2 C1 on the untouched columns of the patched NPZ. C1 admits rows by comparing all five `MCgen` coordinates, including the changed `MC_eavail`, along with weights and the truth mask. Replaying C1 uses the changed coordinate. Dropping it gives a weaker test, and r4 gives no rowwise predicate tying that coordinate back to the matched source row and its pion count. [Declaration](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md:221) · [MP-2 C1](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/measurement-paper/phase1/mp2/mp2_s1_dump.py:208)
+2. **MAJOR — A2 and A3’s named files cannot supply the declared truth multisets.** `EAVAIL139-V1-DECLARATION.md:218–224` calls for both seven-field truth-tree multisets from the bank `cv.npz` and each of 33 detector-bank files. The bank NPZ lacks `MC_npip`, and the detector bank contains weight and denominator arrays plus a JSON receipt. Binding 1 identifies upstream ROOT inputs, but r4 gives no per-file link from those trees to the arrays that would make this comparison executable. Under the declared missing-branch rule, reading the named files stops the control. [Declaration](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md:218) · [Pricing assessment](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/orchestration/ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:611) · [Binding 1](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1.md:57)
+3. **MAJOR — C-PUBLISH can accept error bars without verifying the matrix they claim to use.** `EAVAIL139-V1-DECLARATION.md:317–319` checks covariance only when a product “carries one” and permits a rebuilt product’s own 139.57 operand. The headline figure carries plotted standard deviations and expressly attributes them to the reported covariance. The rule lets its sidecar skip the matrix check or validate a different 139.57 matrix described as its own operand. Either reading can pass a figure whose bars disagree with its caption. [Declaration](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md:317) · [Headline caption](/Users/josephbailey/eavail139-draft/decl/reads/r4-v1-codex/inputs/docs/analysis-note/sec5_multidim.tex:16)
+
+## FOLLOW-UP · ungraded
+
+- Record the UTC freeze instant and complete the per-arm manifest and final note sweep when binding.
+- The historical covariance CSV and `compare_ascencio_fullcov.py` were outside the packet. Their digest and implementation remain unverified in this read.
+
+**NOT READY (OPEN 0, PARTLY 2, NEW MAJOR 3)**
