@@ -1,4 +1,4 @@
-# FDBIAS Amendment A (DRAFT 4, 2026-12-02; for the round-4 confirming read, then the director's binding; a plan, before any run)
+# FDBIAS: rev 2 of Amendment A (bound 2026-12-02 by the director)
 
 **By** limitation-resolver, at the director's GO of 2026-12-02 ("local draft only"). It amends FDBIAS-DECLARATION rev 1
 (`1c59e3ca…`) in three places: §2 (step 1), §4.2's bias definition and grading units, and §5's adoption inputs.
