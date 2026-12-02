@@ -1,0 +1,61 @@
+I'll read the draft, the two prior reviews, and the bound records inside `./inputs` only, then check each blocker and major against draft 2.
+
+Draft 2 and both first reads are in. Next I’ll check the bound declaration, ERRATA-1, and the O-4, D1, and step-0 records against the numbers draft 2 cites.
+
+Draft 2 closes most of the draft-1 list. Two blockers are still open: the gating units, and A0’s rule when row 4’s truths disagree. Arithmetic that is in the bound records checks out.
+
+## 1. Draft-1 blockers and majors
+
+Grok is `READ1-grok.txt` (B/M labels). Codex is `READ1-codex.txt` (finding numbers). Same verdict on a shared point is one line.
+
+| Finding | Verdict | Where |
+|---|---|---|
+| Grok B1 / codex 1 (estimand, one candidate, §4.2’s extra subtraction) | **PARTLY** | §2 defines \(e=U\hat x-UT_t\), \(r=e/X_{T,k}\), \(b=\mathrm{mean}\,r\), \(N=\mathrm{cov}/N\) at ddof 1, and one `all` candidate with S-M2 forbidden. §6 removes the second subtraction. The map into the §4.2 gate is still not a formula (defect A). |
+| Grok B2 / codex 3 (prior shift) | **ANSWERED** | §3. Identity is per toy; the average is first order; \(bb^\top\) is not \(s_js_j^\top\); dropping \(V_{\rm prior}\) is only the accounting claim. |
+| Grok B3 / codex 6 (S-POIS, §5’s \(N_k\), S-6/S-Q/S-P, S-N) | **ANSWERED** | §5. Primary \(N_k\) is §2’s \(N_{k,\mathrm{all}}\). S-POIS, S-M2, S-COMMON join the prohibition list. S-6/S-Q/S-P stay legacy, after the freeze. |
+| Grok B4 / codex 7 (A0 not executable; fine bins; no-draw and a paired draw) | **PARTLY** | §7 A0-L/A0-N. Truth-only allow-list, 65,856-bin compare, no-draw path, one paired draw. Conflict rule and tolerance do not yet decide (defects B, C). |
+| Grok M1 / codex 2 (what D1 licenses; V2) | **ANSWERED** | §1. Draw law only; V2’s F1 arm is a non-gating Poisson diagnostic; LL5D scatter stays circular. |
+| Grok M2 / codex 4 (ddof, clip denominator, stability) | **ANSWERED** | §2 (ddof 1; stop if \(\mathrm{tr}(C_{\rm bias})=0\); share “undefined” if \(\mathrm{tr}\,M_f^{\rm raw}\le 0\)); §7 A4 prints 20 resamples and does not choose. |
+| Grok M3 (0.20 gate is structural at \(n_f=2,4,5\)) | **PARTLY** | §2 keeps 0.20 and S-CLIP. No pre-spend statement that \(bb^\top-N_k\) is negative off \(b_k\) at \(N=300\) as well as \(N=100\). |
+| Grok M4 (common mode counted once per family) | **PARTLY** | §4 prints S-COMMON and bars adoption. The formula does not count \(o\) once (defect D). |
+| Grok M5 (closure is a different producer) | **ANSWERED** | §2 and §7 C-CLOSE. Toy member has \(N_k>0\); F0’s signal-only row stays a control and does not substitute. |
+| Grok M6 (per-toy ratio tail) | **ANSWERED** | §2, fixed \(X_{T,k}\). |
+| Grok M7 (16-cell match hides a fine-bin miss) | **PARTLY** | §7 requires all 65,856 bins. The floor leaves small bins untested (defect C). |
+| Grok M8 (what is still a legal primary) | **ANSWERED** | §7 failure rule: empty family stops; partial loss is equal shares plus a director ruling before A3; reweights do not stand in for a generator-prior row. |
+| Grok M9 / codex 8 (price scope) | **ANSWERED** | §2, §7 A3, §8. Central unfold, seed-45 check, and 2 clipmeans are in the \(2N+4\) count; the large-sample gate is omitted and priced at 117.48 node-h. The \(2N+4\) products match 0.031298: 207.94, 70.23, pilot 1.03, seven truths 132.33. |
+| Grok M10 / codex 9 (do not pick \(N\) from residuals) | **ANSWERED** | §8: \(N=100\) only by a director ruling, and only if V3 at 300 draws (~77 node-h, FDBIAS §4.3) is still fundable, fixed before residuals. |
+| Grok M11 / codex 11 (seeds, THREADS, \(U\cdot T\le 0\), blind rows, GPU numbers) | **PARTLY** | §9 reserves integers and pairs readings; §7 pins THREADS = 1 on C-REPLAY, the \(U\cdot T\le 0\) STOP, and C-ALLOW. GPU rule and A2/C-CLOSE exposure are still open (defects E, F). |
+| Grok M12 / codex 10 (139.57 and the release from STOP) | **ANSWERED** | §10. A3 is one spend on 139.57; O-1’s 207.9 node-h stays the F0b/A7 rebuild; V2 and S-POIS stay legacy. Release cites the amendment sha, step 0 `d473df563` (Σβ > 0 and D50 bias-dominated at all four, which matches STEP0), and A0’s pass. |
+| Grok M13 (“Poisson-only” for all 11) | **ANSWERED** | §1: rows 1–2 Poisson, row 3 one closure, row 4 expectation mode, \(B=16\). |
+
+O-4’s 396.2–609.9, null 99th 37.2–40.0, and \(p_{\rm boot}=1/20{,}001\), and D1’s 443.4–736.8 against 18.4–86.2, match §1’s rounded ranges. D1’s cell moves match too: R13 1.9–2.0, R15 at G18 1.2, R11 0.9–1.0, R08 0.5 (AR23) and 0.9 (G18).
+
+## 2. New defects
+
+**A. BLOCKER. §2 versus §6 ERRATA-2.** The build moment is the outer product of \(r=e/X_{T,k}\). ERRATA-2 sets the gating bias to \(\hat b=\mathrm{mean}(E)\), “in relative form where §4.2 is relative.” D1’s own \(b_L\) is \(\mathrm{mean}(E)/X_T\), and rev 1 §2.2 puts the matrices in \(C/(ff^\top)\), not in units of \(X_T\). No divisor (\(X_T\) or \(f\)) is written for \(\hat b\), for \(\hat S\), or for the \(C_{\rm bias}(T)\) that G1 and \(z_c\) use. Removing \(-X_T\) matches ERRATA-1’s reason for §1(b). It does not bind the grading map codex finding 1 asked for.
+
+**B. BLOCKER. §7 A0-N, “the product named in F0’s control 2.”** Row 4 is 16 products per truth (FD-F0 §4, seeds 970000–970015). Control 2 checks every product’s meta and names no authoritative `xtrue_flat`. If those 16 central truths differ, A0 has no rule. That is the case Grok B4 required the draft to decide.
+
+**C. MAJOR. §7 A0-N tolerance, and the paired draw.** Relative \(10^{-9}\) applies only where both values exceed \(10^{-12}\) of the maximum. Below that, only exact zeros are constrained, so two unequal nonzero bins pass, as does one bin above the floor and one below it. The paired draw checks finite positive reporting truths only. It does not check agreement on the denominator, flux, clip, or surrogate. “Support and normalization” have no pass number.
+
+**D. MAJOR. §4 S-COMMON.** Family sizes are 5, 4, and 2. An equal-family mean is \((\mu_G+\mu_N+\mu_{Gi})/3\). The unweighted mean of the 11 \(b_k\) is a different vector, and \(\sum_f(\mu_f-\hat o)\ne 0\), so the cross terms do not drop and one \(\hat o\hat o^\top\) does not leave \(o\) counted once. \(N_{\hat o}\) is never defined. \(M_f(b_k-\hat o)\) does not say whether \(N_k\) is still subtracted or the clip is reapplied. The primary still sums three family copies, which §4 keeps on purpose; this print is what was supposed to show that.
+
+**E. MAJOR. §7 A2 and §8.** The pass numbers \(10^{-6}\), \(10^{-12}\), and \(10^{-3}\) are not in the bound records; the header says every number is. (iii) uses \(\sqrt{(N_k)_{cc}}\), and §2’s \(N_k\) is the A3 mean covariance, not a 20-toy GPU sample. §7 specifies 20 paired toys at 3 truths (60 paired toys, 120 unfolds). §8 prices “120 paired toys plus the CPU arm.” The CPU arm has no THREADS = 1 pin (LL5D §9: the same product’s bits move with thread count). Seed 42/45 is correctly kept off this test.
+
+**F. MAJOR. §7 A1 C-CLOSE, §7 A2, §8, §10.** §10 lets A1 proceed now, during the (d′) stop, and C-CLOSE reads the F0 closure build row. A2’s mean comparison reads 20-toy residuals at 3 build truths before A3’s binding. §8 says \(N\) is fixed “before any residual exists.” O-4 stopped step 1 before those rows are used. C-ALLOW seals the primary path only.
+
+**G. MAJOR. §2 versus §7 A3, against LL5D §5.3.** §2 says clipcheck is kept. §7 reports the clip offsets and does not gate them. LL5D’s rule is \(|o_c|\ge 0.667\) → `TO_JOSEPH` before the bulk. The \(2\) clipmeans are priced; the stop rule is not.
+
+**H. MINOR. §9 against LL5D §3.6.** Allocated seeds start at 4,801,000 and do not hit 4,751,000–4,770,999, and \(N\le 300\) fits the 1,000-wide blocks (11th truth ends at 4,811,299; pilot starts at 4,812,000). The cited occupied block 4,770,100–4,770,600 stops at the start of the calibration replicates, which §3.6 only says run “from 4,770,500” and “from 4,770,600.” The collision control checks the incomplete list. The V3 reserve is 10,000 integers; one LL5D gate sample is allowed up to \(N=9{,}000\).
+
+**I. MINOR. §5 S-N.** Rev 1’s \(D_k\) is \(\mathrm{diag}(\mathrm{noise\_sigma}^2)\), the mean’s variance. “Toy diagonals” can be read as \(\mathrm{diag}(\mathrm{cov})\) or \(\mathrm{diag}(\mathrm{cov})/N\), a factor \(N\). The pinned file `vf_block.npz` is FDBIAS’s \(C_e^{\rm infl}\), while the formula names \(C_e\). S-N stays non-adopting. Legacy S-POIS “cov/\(B\)” also omits F0’s ddof 1.
+
+**J. MINOR. §6 and §10.** D1 reads the closure rows and the Poisson rows \(\mathrm{mean}(r_{F1})\); “closure rows” is short of that. §10’s 141.6 and 23,032 node-h, and a 2026-11-30 GPU ruling, are not in these inputs (FDBIAS has Joseph 11-29 only). §10 says they are re-read before binding. `V3E` is not defined here. §2’s “227 rebuilt blocks omitted” includes the central unfold and the seed-45 check, which are 2 of those 227 (LL5D §4); §7 and §8 correctly count both.
+
+The single `all` candidate is the rev 1 shape: one published moment, both readings grade \(C_{\rm new}(g)=C_{\rm rep}(g)-V_{\rm prior}+C_{\rm bias}(\mathrm{all})\), S-M2 forbidden. The `all` gate matches its build. The `minus2` gate does not: those toys drop GEANT_Neutron and GEANT_Proton (LL5D §3.2). That is a real composition split, and it fails closed only if a mismatch makes `minus2` fail. It is not a second blocker beside defect A, because adoption still requires the published reading to pass and S-M2 cannot replace it.
+
+## 3. Bound records
+
+Step 0’s GO line in §10 matches `STEP0-README.md`. O-4 and D1 ranges in §1 match those records, including F1’s full mean covariance and D1’s separate G18 Poisson term. ERRATA-1 is still §1(b) only; folding it into §4.2 is disclosed and does not by itself fix defect A. No allocated seed collides with LL5D §3.6’s listed integers. Defects A, B, F, and G are also contradictions with D1’s divisor, FD-F0 control 2, O-4’s stop on the build rows, and LL5D’s clipcheck rule.
+
+READY AFTER FIXES (A: divisor and \(C_{\rm bias}(T)\) map for the §4.2 gate; B: which row-4 `xtrue_flat` is authoritative)
