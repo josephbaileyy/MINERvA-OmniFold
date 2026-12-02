@@ -54,12 +54,15 @@ class NoDirectReads:
 
 
 def run_guarded():
+    refusal = None
     with NoDirectReads() as g:
         try:
             rec = a0l.run()
         except PermissionError:
             rec = None
-    return rec, g.hits
+        except a0l.Refusal as e:
+            rec, refusal = None, str(e)
+    return rec, g.hits, refusal
 
 
 class Classify(unittest.TestCase):
@@ -181,11 +184,18 @@ class Survey(unittest.TestCase):
     def setUpClass(cls):
         if not readset.clean(REPO):
             raise unittest.SkipTest("tracked changes present")
-        cls.rec, cls.hits = run_guarded()
+        cls.rec, cls.hits, cls.refusal = run_guarded()
+
+    def setUp(self):
+        if self._testMethodName not in ("test_run_completes", "test_no_read_bypasses_readset") and self.rec is None:
+            self.fail(f"the run did not complete (refusal: {self.refusal}; direct reads: {self.hits})")
+
+    def test_run_completes(self):
+        self.assertIsNone(self.refusal)
+        self.assertIsNotNone(self.rec)
 
     def test_no_read_bypasses_readset(self):
         self.assertEqual(self.hits, [])
-        self.assertIsNotNone(self.rec)
 
     def test_full_result(self):
         self.assertEqual({n: t["verdict"] for n, t in self.rec["truths"].items()}, WANT_VERDICT)
