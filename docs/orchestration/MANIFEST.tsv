@@ -25734,6 +25734,15 @@ docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/verify-
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/verify-r4/inputs.sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/verify-r4/r4-fixes.diff.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/receipts/part2-code/reads/verify-r4/run9-tests.diff.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/MEMO-1-EAVAIL139-INTO-V1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/MEMO-2-ASCENCIO-AXIS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/codex-ascencio-model.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/codex-ascencio-prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/codex-ascencio-report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/codex-products-model.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/codex-products-prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/codex-products-report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-covariance-message.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/.gitignore	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
 docs/orchestration/state/valencia-feasibility-20261011/REPAIR.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
