@@ -1,0 +1,5 @@
+launch-fetch local gates passed: M 70b63bc6b0864a6f66fcde61ffcfa506032920e3, connect 6d834f11e9f734c5d8f4376bb5d6c375096be97df8e1bab33b04f86c92257015, job 62433042, ack ACK-COV2D-EAVAIL139FETCH-20261202T220450Z, cert 18990 s left
+=== sacct -X -n -P -j 62433042 (verbatim) ===
+62433042|eav139_b1|FAILED|11:0|2026-12-02T19:09:23|2026-12-02T19:15:05|00:05:42
+=== end ===
+REFUSED: job 62433042 is not one COMPLETED 0:0 eav139_b1 row; send the row above to the director and stop
