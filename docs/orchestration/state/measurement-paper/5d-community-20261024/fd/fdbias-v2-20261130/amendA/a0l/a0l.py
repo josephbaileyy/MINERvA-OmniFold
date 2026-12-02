@@ -1,27 +1,28 @@
-"""FDBIAS Amendment A rev 2 (bound 105d826a), step A0-L: the local truth-adapter schema check (read-only).
+"""FDBIAS Amendment A rev 2 (bound 105d826a), step A0-L v2: the local truth-adapter schema check (read-only).
 
-For each of the amendment's 11 build truths (section 2), from committed inputs only:
-  - the truth's weight model and ratio pin, read from fd_f0_regrade.TRUTHS / RATIO / HYP (the F0 regrade's own record);
-  - the committed file whose sha256 equals the pin, found by hashing tracked JSON files (none is assumed by name);
-  - that file's "schema" field;
-  - a verdict against what fd_1b_toys runs unchanged (A1 rule) at its pinned sha:
-      NATIVE                 nominal (r = 1), or model ratio_nd with schema s5e-shape-ratio/1
-                             (fd_1b_toys.py: TRUTHS, truth_ratio's schema check, truth_model's ("ratio_nd", 1.0));
+For each of the amendment's 11 build truths (section 2):
+  - the truth's weight model and ratio pin, from fd_f0_regrade.TRUTHS / RATIO / HYP (the F0 regrade's own record);
+  - the ratio file named for it in the pinned ratio manifest (amendA/manifest/ratio_manifest.tsv), read with
+    ``git show <HEAD>:<path>``, whose sha256 must equal the pin; its "schema" is parsed from those same bytes;
+  - a verdict against what fd_1b_toys runs (A1 rule) under its native install (s5e_candidate.install ->
+    s5e_deform.install_ratio_truth, which adds ratio_nd for schema s5e-shape-ratio/1), all at pinned shas:
+      NATIVE                 nominal with no ratio pin, or model ratio_nd with schema s5e-shape-ratio/1;
       ADAPTER-I              model eavail_shape with schema s5n-eavail-ratio/1 (s5n_pseudo.truth_weight's branch;
                              fd_1b_toys's truth_model does not route it);
       ADAPTER-II             an A7 truth (row 4) whose hypothesis file has schema s5p-coarse-ratio/1 or s5p-fine-ratio/1;
-      UNKNOWN-NOT-COMMITTED  no tracked file carries the pin (its name is resolved from a committed sums file if listed);
-      REJECTED               anything else.
-It opens no residual, no xsec array and no NERSC path. Per the director's ruling of 2026-12-02 (option b), A0-L binds no
-retained set: it reports per family what survives without adapters, and the verdict is HELD until the adapter package
-returns to the director.
+      UNKNOWN-NOT-COMMITTED  the truth is not in the manifest (its name is resolved from the pinned prep sums file);
+      REJECTED               anything else, including a nominal entry that carries a ratio pin.
+Every file it reads goes through amendA/manifest/readset.py: one fixed commit, an allowlist (the pinned files below,
+the manifest and the manifest's ratio paths) and a denylist. The record lists the read set. It opens no other file:
+no residual, no xsec array, no NERSC path. v1 (run b5d82620) hashed every tracked JSON under two roots instead; see
+run/ERRATUM.md. Per the director's ruling of 2026-12-02 (option b), A0-L binds no retained set: it reports per family
+what survives without adapters, and the verdict is HELD until the adapter package returns to the director.
 
 Usage: python3 -I a0l.py --out <record.json>     (run from anywhere inside the repository, on a clean tree)
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import subprocess
@@ -32,60 +33,66 @@ HERE = Path(__file__).resolve().parent
 # A0L_REPO (mutant runner only) points a copy of this file, kept outside the repository, back at the repository.
 REPO = Path(os.environ.get("A0L_REPO") or subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"],
                                                          capture_output=True, text=True, check=True).stdout.strip())
+AMENDA = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
+sys.path.insert(0, str(REPO / AMENDA / "manifest"))
+import readset  # noqa: E402
+
 AMENDMENT = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md"
 AMENDMENT_SHA256 = "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab"
+MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
+SUMS = "nd-unfolding/pv-ladder/prep-SHA256SUMS"
 CODE_PINS = {
     "nd-unfolding/fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
     "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
     "nd-unfolding/fd_f0_regrade.py": "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2",
-    "nd-unfolding/pv-ladder/prep-SHA256SUMS": "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
+    "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    SUMS: "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
+    f"{AMENDA}/manifest/readset.py": "c82a173a5f5a5b8fd24d445a2cba9c540eed3a840932032fddf7c0017fdac5e2",
 }
-# the capability facts the verdicts rest on, checked in the pinned sources (C-CAP)
+# the capability facts the verdicts rest on, checked in the pinned bytes (C-CAP)
 CAPABILITY = {
     "nd-unfolding/fd_1b_toys.py": ('TRUTHS = {"nominal": None, "genie_v3_g18": "bridged/genie_v3_g18.json", '
                                    '"genie_v3_ar23": "bridged/genie_v3_ar23.json"}',
                                    'if ratio.get("schema") != "s5e-shape-ratio/1":',
-                                   'return ("nominal", 0.0) if truth == "nominal" else ("ratio_nd", 1.0)'),
+                                   'return ("nominal", 0.0) if truth == "nominal" else ("ratio_nd", 1.0)',
+                                   '    s5e_candidate.install(CONFIG)'),
     "nd-unfolding/s5n_pseudo.py": ('if name == "eavail_shape":',),
+    "nd-unfolding/s5e_candidate.py": ('    s5e_deform.install_ratio_truth(s5n_pseudo)',),
+    "nd-unfolding/s5e_deform.py": ('def install_ratio_truth(s5n_pseudo) -> None:',
+                                   '        if name == "ratio_nd":',
+                                   'if r is None or r.get("schema") != "s5e-shape-ratio/1":'),
 }
+STATIC_ALLOW = frozenset({AMENDMENT, readset.MANIFEST_REL, *CODE_PINS})
 BUILD = {"GENIE": ("nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv"),
          "NuWro": ("W1", "W3", "A7_nuwro", "closure_nuwro"),
          "GiBUU": ("stage0c_gibuu", "A7_gibuu")}
 NATIVE_SCHEMA = "s5e-shape-ratio/1"
 ADAPTER_I = ("eavail_shape", "s5n-eavail-ratio/1")
 ADAPTER_II_SCHEMAS = ("s5p-coarse-ratio/1", "s5p-fine-ratio/1")
-SEARCH_ROOTS = ("docs/orchestration/state", "nd-unfolding")
+Refusal = readset.Refusal
 
 
-class Refusal(Exception):
-    pass
-
-
-def sha256_bytes(b: bytes) -> str:
-    return hashlib.sha256(b).hexdigest()
-
-
-def git(*args: str) -> str:
-    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=True).stdout
-
-
-def controls() -> dict:
-    """C-CLEAN, C-BLIND, C-PIN and C-CAP: refuse unless every pinned input is the bound one."""
-    if git("status", "--porcelain", "--untracked-files=no").strip():
-        raise Refusal("the tree has uncommitted changes to tracked files")
-    got = sha256_bytes((REPO / AMENDMENT).read_bytes())
-    if got != AMENDMENT_SHA256:
-        raise Refusal(f"C-BLIND: {AMENDMENT} is {got}, not the bound {AMENDMENT_SHA256}")
+def controls(rs: readset.ReadSet) -> dict:
+    """C-CLEAN, C-BLIND, C-PIN and C-CAP, all on bytes read from rs's one commit. Refuse unless each is the bound one."""
+    if not readset.clean(REPO):
+        raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files")
+    try:
+        rs.read_pinned(AMENDMENT, AMENDMENT_SHA256)
+    except Refusal as e:
+        raise Refusal(f"C-BLIND: {e}") from None
+    text = {}
     for rel, want in CODE_PINS.items():
-        got = sha256_bytes((REPO / rel).read_bytes())
-        if got != want:
-            raise Refusal(f"C-PIN: {rel} is {got}, not {want}")
+        try:
+            text[rel] = rs.read_pinned(rel, want).decode()
+        except Refusal as e:
+            raise Refusal(f"C-PIN: {e}") from None
     for rel, needles in CAPABILITY.items():
-        text = (REPO / rel).read_text()
         for n in needles:
-            if n not in text:
+            if n not in text[rel]:
                 raise Refusal(f"C-CAP: {rel} lacks {n!r}")
-    return {"amendment_sha256": AMENDMENT_SHA256, "code_pins": CODE_PINS, "head": git("rev-parse", "HEAD").strip()}
+    return {"amendment_sha256": AMENDMENT_SHA256, "code_pins": CODE_PINS, "manifest_sha256": MANIFEST_SHA256,
+            "head": rs.commit, "sums_text": text[SUMS]}
 
 
 def load_regrade():
@@ -108,26 +115,17 @@ def spec_of(entry: dict, ratio: dict, hyp: dict) -> tuple[str, str | None]:
     raise Refusal(f"no model for {entry.get('name')}")
 
 
-def committed_index(roots=SEARCH_ROOTS) -> dict[str, list[str]]:
-    """sha256 -> tracked JSON paths, over every tracked *.json under the roots (read from the clean tree)."""
-    idx: dict[str, list[str]] = {}
-    for rel in git("ls-files", "-z", "--", *[f"{r}/*.json" for r in roots]).split("\0"):
-        if rel:
-            idx.setdefault(sha256_bytes((REPO / rel).read_bytes()), []).append(rel)
-    return idx
-
-
-def sums_name(pin: str, sums_rel: str = "nd-unfolding/pv-ladder/prep-SHA256SUMS") -> str | None:
-    for line in (REPO / sums_rel).read_text().splitlines():
+def sums_name(pin: str, sums_text: str) -> str | None:
+    for line in sums_text.splitlines():
         sha, _, name = line.partition("  ")
         if sha == pin:
             return name.removeprefix("./")
     return None
 
 
-def classify(model: str, schema: str | None, found: bool) -> str:
+def classify(model: str, schema: str | None, found: bool, pinned: bool = False) -> str:
     if model == "nominal":
-        return "NATIVE"
+        return "REJECTED" if pinned or found else "NATIVE"
     if not found:
         return "UNKNOWN-NOT-COMMITTED"
     if model == "ratio_nd" and schema == NATIVE_SCHEMA:
@@ -148,24 +146,47 @@ def family_status(verdicts: dict[str, str]) -> str:
     return "EMPTY-WITHOUT-ADAPTERS"
 
 
-def survey(regrade, index: dict[str, list[str]]) -> dict:
+def survey(regrade, rs: readset.ReadSet, manifest: dict, sums_text: str) -> dict:
     by_name = {t["name"]: t for t in regrade.TRUTHS}
     truths, families = {}, {}
     for fam, members in BUILD.items():
         fv = {}
         for name in members:
             model, pin = spec_of(by_name[name], regrade.RATIO, regrade.HYP)
-            paths = sorted(index.get(pin, [])) if pin else []
-            schema = None
-            if paths:
-                schema = json.loads((REPO / paths[0]).read_text()).get("schema")
-            verdict = classify(model, schema, bool(paths))
+            paths, schema = [], None
+            if pin is not None and name in manifest:
+                rel, msha = manifest[name]
+                if msha != pin:
+                    raise Refusal(f"{name}: the manifest's sha256 {msha} is not fd_f0_regrade's pin {pin}")
+                schema = json.loads(rs.read_pinned(rel, pin)).get("schema")
+                paths = [rel]
+            elif pin is None and manifest.get(name, (None, None)) != (None, None):
+                raise Refusal(f"{name}: no pin in fd_f0_regrade, but a ratio in the manifest")
+            verdict = classify(model, schema, bool(paths), pin is not None)
             truths[name] = {"family": fam, "model": model, "pin_sha256": pin, "committed_paths": paths,
-                            "schema": schema, "sums_name": sums_name(pin) if pin and not paths else None,
+                            "schema": schema, "sums_name": sums_name(pin, sums_text) if pin and not paths else None,
                             "verdict": verdict}
             fv[name] = verdict
         families[fam] = {"members": fv, "status": family_status(fv)}
     return {"truths": truths, "families": families}
+
+
+def run() -> dict:
+    """The whole check; the read set must be exactly the allowlist, and the tree must not change during the run."""
+    rs = readset.ReadSet(REPO, readset.head(REPO), STATIC_ALLOW)
+    ctl = controls(rs)
+    sums_text = ctl.pop("sums_text")
+    manifest = rs.load_manifest(MANIFEST_SHA256)
+    rec = survey(load_regrade(), rs, manifest, sums_text)
+    if set(rs.log) != rs.allow or len(rs.log) != len(set(rs.log)):
+        raise Refusal(f"the read set {sorted(rs.log)} is not the allowlist {sorted(rs.allow)}, each read once")
+    if not readset.clean(REPO) or readset.head(REPO) != rs.commit:
+        raise Refusal("C-CLEAN: the tree or HEAD changed during the run")
+    empty = [f for f, s in rec["families"].items() if s["status"] != "HAS-NATIVE-MEMBER"]
+    rec.update({"schema": "fdbias-a0l/2", "controls": ctl, "read_set": list(rs.log),
+                "deny_source": readset.DENY_SOURCE, "families_without_native_member": empty,
+                "verdict": "HELD: no retained set is bound (the director's ruling of 2026-12-02, option b)"})
+    return rec
 
 
 def main(argv=None) -> int:
@@ -173,20 +194,17 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
-        ctl = controls()
-        rec = survey(load_regrade(), committed_index())
+        rec = run()
     except Refusal as e:
         print(f"A0-L REFUSED: {e}")
         return 2
-    empty = [f for f, s in rec["families"].items() if s["status"] != "HAS-NATIVE-MEMBER"]
-    rec.update({"schema": "fdbias-a0l/1", "controls": ctl, "families_without_native_member": empty,
-                "verdict": "HELD: no retained set is bound (the director's ruling of 2026-12-02, option b)"})
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
     for name, t in rec["truths"].items():
         print(f"{t['family']:6s} {name:14s} {t['model']:13s} {t['schema'] or '-':20s} {t['verdict']}")
     for f, s in rec["families"].items():
         print(f"family {f}: {s['status']}")
+    print(f"A0-L read {len(rec['read_set'])} files, all allowlisted, from {rec['controls']['head']}")
     print(f"A0-L {rec['verdict']}")
     return 0
 
