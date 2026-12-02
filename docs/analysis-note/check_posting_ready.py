@@ -10,7 +10,8 @@ prints PASS or FAIL, and any FAIL exits 1:
   3. no "draft for co-author" on the title page;
   4. no "[funding statement pending]" in the printed note;
   5. no undefined citation or reference in main_note.log;
-  6. FROZEN-NUMBERS passes (check_frozen_numbers.py's pins against main_note.aux).
+  6. FROZEN-NUMBERS passes: each section the rc11 READMEs cite still resolves by its label in main_note.aux
+     (check_frozen_numbers.py). Its number may change (Joseph, 2026-12-02).
 Before reading the PDF and the log, it checks that main_note.pdf is newer than every .tex in main_note.tex's input
 closure. A stale build fails closed.
 
@@ -70,7 +71,7 @@ def checks(d: Path) -> list[tuple[str, bool, str]]:
     bad = [l.strip() for l in log.read_text(errors="replace").split("\n") if UNRESOLVED_RE.search(l)]
     rows.append(("5. no undefined citation or reference", not bad, f"{len(bad)} line(s), first: {bad[0][:100]!r}" if bad else "none"))
     fails = check_frozen_numbers.check(d, quiet=True)
-    rows.append(("6. FROZEN-NUMBERS passes", not fails, "; ".join(fails) if fails else "both pins hold"))
+    rows.append(("6. FROZEN-NUMBERS passes", not fails, "; ".join(fails) if fails else "the cited labels resolve to sections"))
     return rows
 
 
@@ -83,7 +84,8 @@ def report(rows) -> bool:
 
 
 # ---- self-test: a clean synthetic tree passes; each planted condition fails its own row --------------------------
-CLEAN_TEX = r"""\documentclass{article}\begin{document}\title{A note}\author{X}\maketitle
+# The tree loads hyperref, as main_note does, so its \newlabel lines carry the section anchor FROZEN-NUMBERS reads.
+CLEAN_TEX = r"""\documentclass{article}\usepackage{hyperref}\begin{document}\title{A note}\author{X}\maketitle
 \section{Intro}Text cites a paper~\cite{a}.\label{sec:coverage-tunes}
 \section{Other}\label{sec:closure-interval-diagnostics}
 \begin{thebibliography}{1}\bibitem{a} A.\end{thebibliography}\end{document}
@@ -97,14 +99,10 @@ def _tree(tmp: Path) -> Path:
     return tmp
 
 
-def _build(tmp: Path, aux_patch: bool = True) -> None:
+def _build(tmp: Path) -> None:
+    # the synthetic sections print as 1 and 2, not the cited 3.3 and 5.3.3: numbers are not pinned (2026-12-02)
     for _ in range(2):
         subprocess.run(["pdflatex", "-interaction=nonstopmode", "main_note.tex"], cwd=tmp, capture_output=True)
-    if aux_patch:  # the synthetic sections are 1 and 2; give them the pinned numbers
-        a = (tmp / "main_note.aux").read_text()
-        a = re.sub(r"(\\newlabel\{sec:coverage-tunes\}\{\{)[^}]*", r"\g<1>3.3", a)
-        a = re.sub(r"(\\newlabel\{sec:closure-interval-diagnostics\}\{\{)[^}]*", r"\g<1>5.3.3", a)
-        (tmp / "main_note.aux").write_text(a)
 
 
 def self_test() -> int:
@@ -119,18 +117,15 @@ def self_test() -> int:
         ("3. draft for co-author", "main_note.tex", lambda t: t.replace(r"\title{A note}", r"\title{A note\\ Version 1.1 (draft for co-author)}")),
         ("4. funding statement pending", "main_note.tex", lambda t: t.replace("Text cites", "[funding statement pending] Text cites")),
         ("5. undefined citation", "main_note.tex", lambda t: t.replace(r"~\cite{a}", r"~\cite{a,missing}")),
-        ("6. frozen number moved", "aux", None),
+        ("6. cited label gone", "main_note.tex", lambda t: t.replace(r"\label{sec:coverage-tunes}", "")),
     ]
     bad = 0
     for name, f, edit in plants:
         with tempfile.TemporaryDirectory() as d:
             tmp = _tree(Path(d))
-            if f and f != "aux":
+            if f:
                 (tmp / f).write_text(edit((tmp / f).read_text()))
             _build(tmp)
-            if f == "aux":
-                a = (tmp / "main_note.aux").read_text().replace("{{3.3}", "{{3.4}")
-                (tmp / "main_note.aux").write_text(a)
             rows = checks(tmp)
         failed = [r[0] for r in rows if not r[1]]
         if f is None:

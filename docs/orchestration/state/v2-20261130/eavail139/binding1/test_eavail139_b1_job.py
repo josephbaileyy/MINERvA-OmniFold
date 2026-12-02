@@ -2,7 +2,8 @@
 cov2d, 12-01). A stub stands in for eavail139_patch.py: each step's behaviour comes from a JSON file the test writes.
 
 The module under test is $EAVAIL139_B1_JOB if set (the mutant harness points it at a mutated copy), else the
-eavail139_b1_job.py beside this file.
+eavail139_b1_job.py beside this file. Likewise $EAVAIL139_B1_CONNECT (the connect script) and $EAVAIL139_B1_FILL
+(fill_connect.py) for the TestConnectFill cases.
 """
 import hashlib
 import importlib.util
@@ -466,6 +467,81 @@ class TestConfig(unittest.TestCase):
             import io
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(job.main([str(p)], env={"SLURM_JOB_ID": "1"}, host="nid1"), job.USAGE)
+
+
+CONNECT = Path(os.environ.get("EAVAIL139_B1_CONNECT") or HERE / "eavail139_b1_connect.sh")
+SBT_REAL = HERE / "eavail139_b1.sbatch.template"
+_fspec = importlib.util.spec_from_file_location(
+    "fill_connect_under_test", Path(os.environ.get("EAVAIL139_B1_FILL") or HERE / "fill_connect.py"))
+fill_connect = importlib.util.module_from_spec(_fspec)
+_fspec.loader.exec_module(fill_connect)
+fill_connect.HERE, fill_connect.TEMPLATE = HERE, HERE / "eavail139_b1_connect.template.sh"  # a mutant copy runs elsewhere
+
+
+def connect_value(text, name):
+    """The value of a top-level NAME=value line in the connect script; exactly one such line must exist."""
+    import re
+    hits = re.findall(rf"^{name}=(\S+)$", text, re.M)
+    if len(hits) != 1:
+        raise AssertionError(f"{name}= occurs {len(hits)} times in {CONNECT.name}")
+    return hits[0]
+
+
+class TestConnectFill(unittest.TestCase):
+    """The 2026-12-02 refusal: connect :122 substituted pinned sha VALUES, so the job template kept __JOB_SHA__."""
+
+    def test_the_runtime_sed_fills_the_real_bound_template_completely(self):
+        # (c): the connect's own sed block at :121-123, run through bash on the REAL sbatch template
+        import re
+        import subprocess
+        text = CONNECT.read_text()
+        lines = text.split("\n")
+        start = [i for i, ln in enumerate(lines) if ln.startswith('  sed -e "s|__LIMIT__|')]
+        self.assertEqual(len(start), 1, "the runtime sed block's first line")
+        end = [i for i in range(start[0], len(lines)) if '"$SBT" > "$OUT/$NAME.sbatch"' in lines[i]]
+        self.assertTrue(end, "the runtime sed block's last line")
+        block = "\n".join(lines[start[0]:end[0] + 1])
+        v = {k: connect_value(text, k) for k in ("JOB_SHA", "CONFIG_SHA", "PL_SHA", "LIMIT", "NS", "PYTHON", "B", "NAME")}
+        with tempfile.TemporaryDirectory() as t:
+            script = "\n".join([f"{k}={v[k]}" for k in v] + [
+                f"SBT={SBT_REAL}", f"OUT={t}", "M=" + "ab" * 20,
+                'refuse() { echo "REFUSED: $2"; exit "$1"; }', block, "exit 0"])
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            filled = (Path(t) / f"{v['NAME']}.sbatch").read_text()
+        left = sorted(set(re.findall(r"__[A-Z_]*__", filled)))
+        self.assertEqual(left, [], f"unfilled placeholders: {left}")
+        for k, f in (("JOB_SHA", "eavail139_b1_job.py"), ("CONFIG_SHA", "config.json"),
+                     ("PL_SHA", "protected-list.txt")):
+            self.assertIn(f"{v[k]} {v['B']}/{f}", filled.replace("  ", " "), f"{k} is not filled into the sha256sum -c line")
+
+    def test_the_connect_is_its_template_plus_exactly_the_four_pins(self):
+        # (b): a positive diff against the template, not an absence grep
+        errors = fill_connect.check(CONNECT.read_text(), fill_connect.TEMPLATE.read_text(), fill_connect.shas())
+        self.assertEqual(errors, [])
+
+    def test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines(self):
+        t = fill_connect.TEMPLATE.read_text()
+        with self.assertRaises(fill_connect.Refused):
+            fill_connect.fill(t + "\necho __JOB_SHA__\n", fill_connect.shas())
+        with self.assertRaises(fill_connect.Refused):
+            fill_connect.fill(t.replace("SBT_SHA=__SBT_SHA__", "SBT_SHA=__SBT_SHA__ "), fill_connect.shas())
+
+    def test_the_fill_tool_rewrites_only_the_four_assignment_lines(self):
+        t = fill_connect.TEMPLATE.read_text()
+        f = fill_connect.fill(t, fill_connect.shas())
+        changed = [i for i, (a, b) in enumerate(zip(t.split("\n"), f.split("\n"))) if a != b]
+        self.assertEqual(len(changed), 4)
+        self.assertEqual(fill_connect.check(f, t, fill_connect.shas()), [])
+
+    def test_the_check_rejects_the_old_global_fill(self):
+        # the 02:05Z defect itself: every occurrence replaced, runtime sed patterns included
+        t, v = fill_connect.TEMPLATE.read_text(), fill_connect.shas()
+        bad = t
+        for k in fill_connect.FILES:
+            bad = bad.replace(f"__{k}_SHA__", v[k])
+        self.assertNotIn("__JOB_SHA__", bad)
+        self.assertNotEqual(fill_connect.check(bad, t, v), [])
 
 
 if __name__ == "__main__":

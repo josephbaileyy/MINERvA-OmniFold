@@ -1,0 +1,46 @@
+PASS A-arg
+PASS B-out-exists
+PASS C-wrong-sha
+PASS D-missing
+    E mid-run: decoy pid 52773, its parent 52753, its children 52775 :
+      52753 52751 bash
+      52773 52753 /bin/sleep
+      52775 52773 /usr/bin/caffeinate
+PASS E-exec-hang-termed
+    H mid-run: decoy pid 52863, its parent 52843, its children 52865 52868 :
+      52843 52841 bash
+      52863 52843 /bin/bash
+      52865 52863 /usr/bin/caffeinate
+      52868 52863 /bin/sleep
+PASS H-decoy-ignores-term-killed
+    I mid-run: decoy pid 52948, its parent 52928, its children 52950 52951 :
+      52928 52926 bash
+      52948 52928 /bin/bash
+      52950 52948 /usr/bin/caffeinate
+      52951 52948 /bin/sleep
+PASS I-grandchild-hang
+    K mid-run: decoy pid 53050, its parent 53030, its children 53052 53053 :
+      53030 53028 bash
+      53050 53030 /bin/bash
+      53052 53050 /usr/bin/caffeinate
+      53053 53050 /bin/bash
+    K mid-run: grandchildren 53054 
+PASS K-deep-grandchild-hang
+    J mid-run: decoy pid 53140, its parent 53120, its children 53142 53143 :
+      53120 53118 bash
+      53140 53120 /bin/bash
+      53142 53140 /usr/bin/caffeinate
+      53143 53140 /bin/bash
+    J mid-run: grandchildren 53145 
+PASS J-descendant-ignores-term-killed
+    S mid-run: decoy pid 53237, its parent 53215, its children 53239 53240 :
+      53215 53213 bash
+      53237 53215 /bin/bash
+      53239 53237 /usr/bin/caffeinate
+      53240 53237 /bin/bash
+    S mid-run: grandchildren 53249 
+PASS S-survivor-exit9
+    S: killing its survivor, pid 53240
+PASS F-clean-moved
+PASS G-rc3-passed-through
+pass=12 fail=0
