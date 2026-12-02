@@ -1,8 +1,9 @@
-# FDBIAS Amendment A, build-set amendment: the same-law slot (draft 3, 2026-12-02; for the round-4 read, the last)
+# FDBIAS Amendment A, build-set amendment: the same-law slot (draft 4, 2026-12-02; for the delta-only closure check)
 
 **By** limitation-resolver. **The director chose option (b1) on 2026-12-02** (memo `a0d9c97b…`). This draft develops
-(b1) only, in normative text, applying `reads/buildset-3/DISPOSITIONS.md` (the round-3 reads `9fc84c57…` and
-`1154c5f6…`). Both round-3 reads found the intact (b1) estimator correct. It amends only Amendment A rev 2's build-set
+(b1) only, in normative text. Draft 4 folds codex-school's round-4 blockers B1–B5 and both MINORs (`a0f6df0c…`) into
+draft 3 (`5901f998…`); `reads/buildset-4/CLOSURE.md` maps each to its lines. Grok's round 4 found draft 3 READY TO
+BIND (`83db4803…`). Both round-3 reads found the intact (b1) estimator correct. It amends only Amendment A rev 2's build-set
 weighting (bound `105d826a`, file `AMENDMENT-A-DRAFT-20261202.md`, "rev 2"). **§7 carries the director's ruling on the
 s_genie_mec substitution (option (ii), 2026-12-02), written in before this text is hashed (§5).** No residual, toy or grade
 has been opened.
@@ -11,7 +12,8 @@ has been opened.
 
 - A7_mnvtune's hypothesis `null-mnvtune_v1-J.json` (sha256 `ceea00e7…`) is MnvTune v1 over itself. Its `rho` has 243
   entries, all 1.0 (lines 158–400). F0 pins it at `fd_f0_regrade.py:103,135,611`. That is the artifact, not the
-  production fact, which §3 checks.
+  production fact. **The same-law premise holds for production only once §3's check passes; until then nothing below
+  treats the pair as one slot.**
 - Under rev 2, nominal and A7_mnvtune are i.i.d. nuisance-drawn ensembles of one truth law at r = 1, on disjoint seed
   blocks (rev 2 §9). Rev 1's equal-member average gives that law 2/5 of the GENIE family's assigned pre-clip
   coefficient. This double weight is Amendment A's. F0 graded the two rows separately, with different estimators.
@@ -51,14 +53,20 @@ losses in any family (rev 2 §7's survivor rule, applied to slots).
   coefficients enter the other folds' C_new. Any printed family mean of grades uses the a_k.
 - **The A4 seed-resampling print** (rev 2 §7 A4) uses the frozen a_k in every replicate.
 - **The sensitivities:**
-  - S-N, S-M2, S-CLIP, S-mean and R-add use the a_k for GENIE. S-mean's outside factor 1/3 is unchanged.
-  - S-6's "prior" family is the pair alone, so one slot with weights 1/2, 1/2.
-  - S-Q adds q3 as a separate fourth family (`FDBIAS-DECLARATION.md:144`), and GENIE keeps its 4 slots and the a_k.
-  - S-P adds P3r and P3g to GENIE (`FDBIAS-DECLARATION.md:148`), giving 7 members in 6 slots: the pair members get 1/12
-    each, and each other slot gets 1/6.
-- **Not applied to S-POIS.** S-POIS is rev 1's legacy comparator: the F0b rows, each with its own historical estimator
-  (rev 2 §5). §3's production check does not cover those legacy laws, so S-POIS keeps rev 1's equal-member weighting,
-  labelled as such.
+  - The production sensitivities S-N, S-M2, S-CLIP, S-mean and R-add use the retained a_k for GENIE (from the slot
+    manifest). S-mean's outside factor 1/3 is unchanged.
+- **The legacy F0b diagnostics are NOT slot-weighted (binds).** S-POIS, S-6, S-Q and S-P are bound by rev 2 as legacy
+  diagnostics on the committed F0b table, computed with S-POIS after the freeze (rev 2 lines 187–198). Their rows are
+  F0b's, each with its own historical estimator, and they include q3 and the P-truths, which A3 does not run. §3's
+  production check says nothing about those legacy estimators, so:
+  - **row set:** rev 1's F0b rows for each diagnostic (`FDBIAS-DECLARATION.md:143–148`). Production A0 exclusions do
+    NOT carry over: the F0b table is fixed and every row is present;
+  - **estimator:** each row's own legacy estimator (rev 2 §5);
+  - **weights:** rev 1's equal-member weighting within each family (S-6: six full families; S-Q: GENIE's five F0b
+    members plus q3 as a fourth family; S-P: GENIE's seven F0b members incl. P3r, P3g), labelled "rev 1 weighting, legacy
+    F0b rows (not slot-weighted)";
+  - **input:** these entry points read the committed **legacy weight table** (row ids and weights, by sha, committed
+    with the slot manifest), never the production slot manifest.
 
 **§5's inputs (normative):** rev 2 §5's "N_k is this amendment's §2 N_{k,all}" applies to every member, including
 each member of a same-law group, unchanged. The slot rule changes coefficients only, never N_k.
@@ -69,8 +77,10 @@ from the same draws (the prepass, clipcheck) and before the clip. For one ensemb
 Var tr(A·T) = 4L/n + 2Q/[n(n−1)], where L = μ₀ᵀAΣAμ₀ and Q = tr(AΣAΣ) for a fixed symmetric A. In the intact
 M_G^raw the multipliers are 1/32 (this slot), 2/25 (the bound set) and 1/16 (one member at 1/4).
 
-## 3. The same-law check (binds; fail-closed; complete before anything is bound)
+## 3. The same-law check (binds; fail-closed; after A0-L and A0-N's alignment, before any attrition decision)
 
+- **Inputs bound before the comparison:** the production bank (sha), its ordered row ids, masks, base weights, the cell
+  map and the dispatch code (shas).
 - **Operands:** each truth's applied truth-side multiplier from the bound production dispatch (the multiplier the driver
   applies to w_truth; nominal ≡ 1). These are compared on the non-empty union of truth-passing and reco-passing rows
   of the production bank after A0-N's alignment, with pinned row ids, masks, base weights and dtype.
@@ -80,12 +90,20 @@ M_G^raw the multipliers are 1/32 (this slot), 2/25 (the bound set) and 1/16 (one
   production vector materialised by A0-N before the partition is signed. A missing or invalid vector for any truth
   stops.
 - **The only passing partition:** {nominal, A7_mnvtune} plus nine singletons. Anything else stops for a ruling:
-  another match (in any family), a split pair, or any stop above. The signed partition is committed as a record, by
-  sha. Rev 2's production A0-N repeat for the retained set verifies against that record and its recorded exclusions.
+  another match (in any family), a split pair, or any stop above. **The partition record** is committed by sha. It holds the signed partition, each truth's applied-vector sha256
+  (canonical float64 little-endian bytes in row order), the pair's two central divisors, the pre-release parity evidence
+  and the shas of the bound inputs.
+- **Later exclusions** (A0 feasibility failures after the partition) are committed separately, as an exclusion
+  record. Rev 2's production A0-N pass for the retained set must reproduce the bound inputs and each retained truth's
+  recorded applied-vector sha exactly. The written release cites that pass, the partition record, the exclusion record
+  and the slot manifest, by sha.
 - **Downstream parity, before release (A0-N/A1):** exact equality of the pair's central divisors, and identical
   likelihood, nuisance and lateral dispatch.
-- **Downstream parity, after release (A3's pilot):** for the intact pair, a common-input, same-seed comparison in both
-  readings on the production backend, with exact acceptance for every quantity claimed identical. A mismatch stops
+- **Downstream parity, after release (A3's pilot):** for the intact pair, nominal and A7_mnvtune each run
+  independently through their own native path on the selected production backend, in both readings, with identical
+  effective RNG inputs: the predeclared pilot seed 4,812,099 (rev 2 §9's pilot range) and any salts. Compared exactly:
+  their independently produced central unfolds, clipped truths and masks, lateral outputs, and final normalised errors.
+  This comparison is outside the bulk ensembles. Missing evidence counts as a mismatch. A mismatch stops
   bulk and blocks A4, with only two outcomes:
   - the amendment stops;
   - a fresh amendment, binding and calibration.
@@ -103,7 +121,8 @@ M_G^raw the multipliers are 1/32 (this slot), 2/25 (the bound set) and 1/16 (one
 5. **The slot manifest** (the retained truths, their slots, a_k, w_k and seed indices) is committed by sha before the
    release and before any residual or residual-derived summary exists (A2 pass/fail and maxima, pilot gates). Seeds
    are rev 2 §9's, unchanged. A failed truth's block is left unused.
-6. **Every primary, S-COMMON, print and sensitivity entry point reads the committed slot manifest, and refuses if it is
+6. **Every production entry point (primary, S-COMMON, the production sensitivities, the prints) reads the committed slot
+   manifest, and every legacy F0b entry point reads the committed legacy weight table (§2). Each refuses if its input is
    missing or does not match its sha.** No code path falls back to 1/n_f.
 
 ## 5. The freeze, the binding, and the one print
@@ -111,19 +130,23 @@ M_G^raw the multipliers are 1/32 (this slot), 2/25 (the bound set) and 1/16 (one
 - **What is hashed:** this amendment's text, which carries the director's §7 ruling. That sha joins C-BLIND's bound
   set with rev 2's, and the release also pins the signed partition record and the slot manifest by sha.
 - **The only added print is the nominal-law influence.** It is on rev 2 §5's prohibition list. Its entry point refuses
-  unless A4's freeze-and-commit record (rev 2 line 355) exists.
+  unless A4's freeze-and-commit record (rev 2 line 355) exists **and records this amendment's sha, the slot manifest's
+  sha and the shas of the frozen inputs that form R and P**. A stale or non-matching record refuses.
   - **Definition:** Δ_G = PSD(R) − PSD(R − P), with R = Σ_retained a_k T_k (GENIE) and P = Σ a_k T_k over the retained
     nominal-law slot's members. The sign is with minus without. The other coefficients stay fixed (they sum to 1 − 1/S),
     so this is deletion influence.
   - **Printed:** tr(Δ_G); tr(C_rel⁻¹ Δ_G); and ûᵀ Δ_G û for û = s_j/‖s_j‖, j ∈ {genie_mec, nuwro, gibuu}. C_rel =
     C_rep/(f fᵀ) at reading `all`, with C_rep and f pinned by sha and cell order.
-  - **Guards:** "singular" if C_rel has an eigenvalue ≤ 1e-12 × its largest; "invalid-f" if any f is non-finite or ≤ 0;
-    "zero-norm" if ‖s_j‖ = 0; "nonfinite" for any non-finite result. The print cannot change any adoption rule.
+  - **Guards, applied before any normalisation, eigendecomposition or inversion:** "invalid-f" if any f is non-finite
+    or ≤ 0 (then tr(C_rel⁻¹Δ_G) prints "invalid-f"); "singular" if C_rel has an eigenvalue ≤ 1e-12 × its largest (then
+    tr(C_rel⁻¹Δ_G) prints "singular"); "zero-norm" if ‖s_j‖ = 0 (then only that ûᵀΔ_Gû prints "zero-norm"); "nonfinite"
+    for any non-finite operand or result (that field only). Fields whose inputs pass still print. A diagnostic failure
+    never touches the adoption path.
 - **The 0.20 gate:** rev 1's three-family fraction Σ_f tr(M_f − M_f^raw)/tr(C_bias) on the frozen primary. If
   tr(C_bias) = 0, step 1 stops (rev 2 §2). Otherwise the gate passes iff the fraction ≤ 0.20 (equality passes). A failure
   is the amendment's failure, never a reason to re-weight.
-- **V3-CAL** is recomputed and frozen for this C_bias(T) and C_new(T, g) (critical values, power against 1.25² = 1.5625,
-  the width rules) before V3 is unsealed.
+- **V3-CAL:** its critical values and power (against 1.25² = 1.5625) are recomputed and frozen for this C_bias(T) and
+  C_new(T, g) before V3 is unsealed, and the widths are checked against rev 1 §4.2's fixed rules.
 
 ## 6. Unchanged, and one booking note
 
@@ -181,6 +204,18 @@ confined to the s_genie_mec direction, and the clip and the x̂_T-versus-X_T tra
   intact family only, and the shift is not confined to s_genie_mec.
 - C-BLIND's sha binds this post-ruling text together with the signed production partition, the slot manifest and this
   ruling (§5).
+
+**Executing the ruling (binds; it adds no new choice):**
+- **Sealing:** rev 2's A4 step 2 computes S-SPAN. Its value and flag for j = genie_mec are written to a sealed file
+  and not disclosed until A4's freeze-and-commit record exists. Only then are they unsealed for the hold check.
+- **Operands:** the build reference C_rep and the frozen replacement C_new at reading `all`, in relative units, and the
+  prior row s = s_genie_mec in the same units and cell order, all pinned by sha.
+- **The statistic:** v = C_rep⁻¹ s, ratio = vᵀ C_new v / (vᵀ C_rep v). The reference must be full rank (smallest
+  eigenvalue > 1e-12 × largest).
+- **HOLD** if the ratio is valid and < 0.80, or if the reference is rank-deficient, the metric unavailable, or the
+  denominator non-positive or non-finite. A valid ratio of exactly 0.80 proceeds under the existing gates.
+- **"Resume unchanged"** does not override the 0.20 clip gate or any other adoption condition. **"Pending"** ends this
+  bound run. Any later amendment informed by the observed ratio records that it was made after seeing it.
 
 ## 8. Options considered and why they were not chosen (memo `a0d9c97b…`)
 
