@@ -24,6 +24,15 @@ RECORDED_ROOTS = {
     "cvmfs": "/cvmfs",
 }
 
+# Original routes of inputs the config names explicitly, outside every recorded root. A relocated run must not read
+# them either: scan-trace checks these prefixes as well as RECORDED_ROOTS. Added 2026-12-02 after reloc-3a80aa74 read
+# joint.independent_compare at its original route while its trace scan, which then checked only the recorded roots,
+# reported 0 touches (an INFO row, digest-checked and ungraded, so no verdict could change). A relocated run must point
+# joint.independent_compare at a staged copy; staging it is a NERSC act for the next tier-D replay's own binding.
+ORIGINAL_ROUTES = {
+    "joint.independent_compare": "/pscratch/sd/j/josephrb/s5p-parallel-recompute",
+}
+
 # Committed receipts, logs, designs and figures in scope, with their sha256 at SOURCE_COMMIT.
 S5P = "docs/orchestration/state/s5p"
 GC = f"{S5P}/stage7/generator-context"

@@ -1489,23 +1489,31 @@ _QUOTED = re.compile(r'"(/[^"]*)"')
 
 
 def cmd_scan_trace(trace: Path, expect_prefix: str) -> int:
-    """Every path an strace %file trace touched under a RECORDED root (a relocated run must touch none). Exit 0 if
-    none and the trace demonstrably saw the run (it touched ``expect_prefix``); 1 on any recorded-root access; 2 if
-    the trace saw nothing under ``expect_prefix`` (it could not have looked)."""
-    prefixes = [v for k, v in S.RECORDED_ROOTS.items()]
-    hits, seen, n_lines = {}, 0, 0
+    """Every path an strace %file trace touched under a RECORDED root or an ORIGINAL route (a relocated run must touch
+    none). Exit 0 if none and the trace demonstrably saw the run (it touched ``expect_prefix``); 1 on any access under
+    a recorded root or an original route; 2 if the trace saw nothing under ``expect_prefix`` (it could not have
+    looked). Original routes (scope.ORIGINAL_ROUTES) are the original locations of inputs the config names explicitly,
+    outside every recorded root, such as joint.independent_compare."""
+    roots = list(S.RECORDED_ROOTS.values())
+    routes = list(S.ORIGINAL_ROUTES.values())
+    hits, route_hits, seen, n_lines = {}, {}, 0, 0
     with open(trace, errors="replace") as fh:
         for line in fh:
             n_lines += 1
             for p in _QUOTED.findall(line):
                 if under(p, expect_prefix):
                     seen += 1
-                for pre in prefixes:
+                for pre in roots:
                     if under(p, pre):
                         hits.setdefault(p, line.strip()[:300])
-    code = 1 if hits else (2 if seen == 0 else 0)
+                for pre in routes:
+                    if under(p, pre):
+                        route_hits.setdefault(p, line.strip()[:300])
+    code = 1 if (hits or route_hits) else (2 if seen == 0 else 0)
     print(json.dumps({"trace": str(trace), "lines": n_lines, "accesses_under_expected_prefix": seen,
                       "recorded_root_paths_touched": len(hits), "examples": dict(list(hits.items())[:20]),
+                      "original_route_paths_touched": len(route_hits),
+                      "original_route_examples": dict(list(route_hits.items())[:20]),
                       "exit_code": code}, indent=1))
     return code
 
