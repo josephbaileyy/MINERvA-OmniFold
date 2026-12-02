@@ -11,6 +11,7 @@ byte for byte (cmp-verified) and pinned each new sentence in `docs/analysis-note
 | [`grok-pair/`](grok-pair/) | Grok | the first draft of A and B ([`inputs/DRAFT-PAIR.md.txt`](grok-pair/inputs/DRAFT-PAIR.md.txt)) | 0 | A ACCEPT-WITH-FIX, B ACCEPT-WITH-FIX |
 | [`grok-confirm/`](grok-confirm/) | Grok | the revised pair ([`inputs/FINAL-PAIR.md.txt`](grok-confirm/inputs/FINAL-PAIR.md.txt)) | 0 | A ACCEPT-WITH-FIX, B ACCEPT |
 | [`grok-confirm2/`](grok-confirm2/) | Grok | the final three together ([`inputs/FINAL-TRIPLE.md.txt`](grok-confirm2/inputs/FINAL-TRIPLE.md.txt)) | 0 | S3 ACCEPT, A ACCEPT-WITH-FIX, B ACCEPT |
+| [`codex-final3/`](codex-final3/) | Codex (gpt-6.2-sol on codex-school, read-only, `header.txt`) | the three edits as they stood at bc8bc9d0 ([`inputs/EDITS.md.txt`](codex-final3/inputs/EDITS.md.txt)) | 0 | S3 ACCEPT, B ACCEPT-WITH-FIX, A ACCEPT-WITH-FIX |
 
 The record and note files each Grok read saw are listed in [`INPUTS-SHA256.txt`](INPUTS-SHA256.txt). Every one equals
 its blob at main 5c489f3c, except the first two reads' `sec5_multidim.tex`, which is the blob at f845dbb5f, before
@@ -32,9 +33,28 @@ same lines and bound them.
 | B: "before any surrogate is applied" is an exclusion, not a pipeline step, and D is built on fixed mean pseudo-data | not changed. The next sentence on sec5:49 already says joint clipping and statistical resampling can move the ratios |
 | B: the scaling also rescales GEANT_Neutron and GEANT_Proton (B5D-AMENDMENT-A1.md:43), which "those sources" does not name | not changed. The read gave B ACCEPT, and the sentence does not say the shifts and the normalization are the only enlarged parts |
 | B: the errors are centered after they are formed (b5d_build.py:169-172) | not changed. "Raw" is the declaration's word (B5D-DECLARATION.md:119) |
+| B: GEANT_Neutron and GEANT_Proton (the row above that reads "not changed") | superseded by [`codex-final3/`](codex-final3/) (out.txt 6ca371d7), which asked for the fix in the next section |
+
+## What the Codex read of the final three asked for, and what landed
+
+Codex read the three edits as they stood at the PR head bc8bc9d0, with the records and code they describe. Every
+input equals its blob at bc8bc9d0 ([`INPUTS-SHA256.txt`](INPUTS-SHA256.txt)). It accepted S3 and gave B and A one fix
+each. Both fixes landed as Codex worded them, and the director approved them on 2026-12-02. journal-editor checked
+each against the records and bound it in AUDIT2.
+
+| Codex read's point | disposition |
+|---|---|
+| B: "those sources" leaves out GEANT_Neutron and GEANT_Proton, which the primary toys omit and the same scaling acts on | fixed: "The scaling also enlarges those sources and the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage." (B5D-AMENDMENT-A1.md:42-45, LL5D-DECLARATION.md:89-90) |
+| A: the inflation clause names the wrong quantity, because the build measures raw unfolded-minus-truth errors against each toy's own truth | fixed: "the spread of the primary pseudo-experiments' raw errors relative to their own truths" (b5d_build.py:299). "Primary" holds because the factors use only the `minus2` toys (b5d_build.py:33, :426-427, B5D-DECLARATION.md:106, :133) |
+| A: the sixteen-cell toys also resample MC and template statistics | not changed. Codex marked it as left implicit, not as a fix, and the director ruled that no change is needed |
+| A: the supplied records do not establish which 2D lateral route ran | not changed, for the same reason. S3 makes no claim about the route |
+| Reading the three lines together: no two conflict | no change |
 
 ## Coverage of the two families
 
 Grok read all three final edits together. Codex read the substance of sec5:49 (raw errors, the reference without the
 laterals or normalization, the scaling over all of C_e), which B now states, but it did not read the edited text of S3,
 A or B. This is reported to the director with the PR.
+
+Codex has since read the edited text of all three ([`codex-final3/`](codex-final3/)). The two lines that changed after
+that read get a further Codex read of those lines only.

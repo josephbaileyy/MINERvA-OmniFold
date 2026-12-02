@@ -1995,6 +1995,20 @@ def _a2_b5d_enlarges(d: dict) -> bool:
                         "test: - the laterals and the normalization;"))
 
 
+def _a2_b5d_primary(d: dict) -> bool:
+    """B5D:106, 133 and b5d_build.py:33, 426-427: the factors are set from the primary (minus2) toys only."""
+    return (_a2_has(d, "b5d", "**Primary:** LL5D's `minus2` toys at G18 and at AR23, N = 300 each.",
+                    "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**")
+            and _a2_has(d, "b5dpy", 'PRIMARY, SECONDARY = "minus2", "all"',
+                        "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}", "f = fhat(prim, bands)"))
+
+
+def _a2_b5d_enlarges_np(d: dict) -> bool:
+    """A1:43-45: the scaling also rescales GEANT_Neutron and GEANT_Proton, which the primary toys omit."""
+    return _a2_has(d, "b5da1", "- GEANT_Neutron and GEANT_Proton, absent from the primary `minus2` toys. "
+                   "An inflation of V_F therefore rescales these too.")
+
+
 AUDIT2_CLAIMS = (
     ("audit 2 S3a: the muon ensemble draws data statistics and the flux, interaction, GEANT and MINOS weight variations "
      "(COV2D:132-134, 137)", "sec3_twod.tex",
@@ -2027,10 +2041,10 @@ AUDIT2_CLAIMS = (
     ("audit 2 A7: a fuller test would need those variations and tested shifts (LL5D:116, 271-272, 279)",
      "sec5_multidim.tex", "A fuller coverage test would need these variations and tested shifts for the sixteen cells.",
      lambda d: _a2_not_drawn(d) and _a2_resp_geant(d) and _a2_ll5d_carried(d)),
-    ("audit 2 A8: the inflation is from the raw unfolded results, before the surrogates (B5D:119; b5d_build.py:291-299)",
-     "sec5_multidim.tex",
-     "is estimated from the spread of the raw unfolded results at these same tunes, before those surrogates.",
-     lambda d: _a2_b5d_raw(d)),
+    ("audit 2 A8: the inflation is from the primary toys' raw errors against their own truths, before the surrogates "
+     "(B5D:106, 119, 133; b5d_build.py:33, 291-299, 426-427)", "sec5_multidim.tex",
+     "is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these "
+     "same tunes, before those surrogates.", lambda d: _a2_b5d_raw(d) and _a2_b5d_primary(d)),
     ("audit 2 B1: the reference is the drawn event-weight and statistical variations, no surrogate (B5D:113-117; "
      "b5d_build.py:280-288)", "sec5_multidim.tex",
      "The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments "
@@ -2039,8 +2053,11 @@ AUDIT2_CLAIMS = (
      "sec5_multidim.tex",
      "The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed "
      "observables and for the normalization.", lambda d: _a2_b5d_raw(d)),
-    ("audit 2 B3: the scaling also enlarges those sources (B5D:141, 144; A1:41-42)", "sec5_multidim.tex",
-     "The scaling also enlarges those sources, so it does not establish coverage.", lambda d: _a2_b5d_enlarges(d)),
+    ("audit 2 B3: the scaling also enlarges those sources and the GEANT neutron and proton bands the primary toys omit "
+     "(B5D:141, 144; A1:41-45; LL5D:89-90)", "sec5_multidim.tex",
+     "The scaling also enlarges those sources and the neutron and proton transport bands omitted from the primary "
+     "pseudo-experiments, so it does not establish coverage.",
+     lambda d: _a2_b5d_enlarges(d) and _a2_b5d_enlarges_np(d) and _a2_resp_geant(d)),
 )
 
 # The replaced wording, which called the surrogates draws, must stay out of the built text.
@@ -2057,6 +2074,10 @@ AUDIT2_ABSENT = (
      "sources the pseudo-experiments do not draw, such as"),
     ("audit 2: 'recoil energy-response variations' stays out (C_resp is the whole response term)", "sec5_multidim.tex",
      "recoil energy-response variations"),
+    ("audit 2: 'the spread of the raw unfolded results' stays out (the factors use errors against each toy's truth)",
+     "sec5_multidim.tex", "spread of the raw unfolded results"),
+    ("audit 2: 'enlarges those sources, so' stays out (the scaling also enlarges the transport bands)",
+     "sec5_multidim.tex", "enlarges those sources, so"),
 )
 
 
@@ -3790,14 +3811,21 @@ def self_test() -> int:
              "its primary reading includes the neutron and proton transport bands."),
             ("sec5_multidim.tex", "would need these variations and tested shifts for the sixteen cells.",
              "would need nothing further for the sixteen cells."),
-            ("sec5_multidim.tex", "spread of the raw unfolded results at these same tunes, before those surrogates.",
-             "spread of the raw unfolded results at these same tunes, after those surrogates."),
+            ("sec5_multidim.tex", "their own truths at these same tunes, before those surrogates.",
+             "their own truths at these same tunes, after those surrogates."),
+            ("sec5_multidim.tex", "spread of the primary pseudo-experiments' raw errors",
+             "spread of the secondary pseudo-experiments' raw errors"),
+            ("sec5_multidim.tex", "raw errors relative to their own truths", "raw errors relative to the data result"),
             ("sec5_multidim.tex", "from the event-weight and statistical variations the pseudo-experiments draw, before any "
              "surrogate is applied.", "from the event-weight and statistical variations the pseudo-experiments draw, with the "
              "surrogates applied."),
             ("sec5_multidim.tex", "set from the raw pseudo-experiment errors, without the surrogates",
              "set from the pseudo-experiment errors, with the surrogates"),
-            ("sec5_multidim.tex", "The scaling also enlarges those sources,", "The scaling leaves those sources unchanged,")):
+            ("sec5_multidim.tex", "The scaling also enlarges those sources and", "The scaling leaves those sources unchanged and"),
+            ("sec5_multidim.tex", "transport bands omitted from the primary pseudo-experiments,",
+             "transport bands drawn by the primary pseudo-experiments,"),
+            ("sec5_multidim.tex", "enlarges those sources and the neutron and proton transport bands",
+             "enlarges those sources and the muon transport bands")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   audit 2 mutation {old_s!r}"); ok = False; continue
@@ -3843,7 +3871,16 @@ def self_test() -> int:
             ("B5D: F_A without the laterals", _a2("b5d", "the stat and universe part plus the laterals and normalization at the data.",
                                                   "the stat and universe part only.")),
             ("A1: L acts on part of C_e", _a2("b5da1", "**An active L acts on all of C_e in band R's modes.**",
-                                              "**An active L acts on the drawn part of C_e only.**"))):
+                                              "**An active L acts on the drawn part of C_e only.**")),
+            ("A1: GEANT n/p in the primary toys", _a2("b5da1", "absent from the primary `minus2` toys.",
+                                                      "drawn by the primary `minus2` toys.")),
+            ("A1: V_F leaves GEANT n/p", _a2("b5da1", "An inflation of V_F therefore rescales these too.",
+                                             "An inflation of V_F leaves these unchanged.")),
+            ("b5d_build.py: the factors from the all reading",
+             _a2("b5dpy", "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}",
+                 "prim = {k: v for k, v in ens.items() if k[1] == SECONDARY}")),
+            ("B5D: f-hat from the all toys", _a2("b5d", "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**",
+                                                  "**f̂_R = (1/2)(F̃_R(G18, all) + F̃_R(AR23, all))**"))):
         d = dict(a2)
         edit(d)
         if d == a2:
