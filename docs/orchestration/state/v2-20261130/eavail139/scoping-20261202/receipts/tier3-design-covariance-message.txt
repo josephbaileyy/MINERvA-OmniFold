@@ -1,0 +1,55 @@
+tier3-design -> ibu-chi, 2026-12-02 (received about 07:10Z), the covariance section for MEMO-2: its content as sent, with some bullet lists re-joined onto one line (read-only, main 277d9d5e). MEMO-2 sections 4-6 fold it in.
+
+0. CORRECTION. RE-1 J2 60129318 (913 s, 0.2536 node-h) was SIX config-(e) data unfolds at once on one node, 42 CPUs each: K1-ND, P5c, P3, P3c, P4, P4c (RE1-AMENDMENT-DECLARATION.md:171).
+- Measured rate: <= 0.042 node-h per 4D (e) unfold.
+- Upper rate: about 0.13 node-h per unfold. P6-4D's July batch throws ran about 40 min per task at 3-5 per node, memory-bandwidth bound (uq_4d/corrected/P6_4D_CORRECTED_STATUS.md:144).
+
+1. WHAT EXISTS.
+- RE-1 P4 is (pT 14, pz 16, E_avail 7, q3 7), 4,830 reported bins, with NO covariance (RE1-REPORT-2.md:36).
+- The corrected 4D unified-throw recipe (P6-4D): 160 joint throws, seed 1000; 124 block units (24 knob + 100 flux); C_stat from 100 bootstraps, C_ML from 24 splits; a lateral block; adopted by inflation (adopt_unified_4d.py). Per throw: g_b ~ N(0,1) for each knob band and one of the 100 PPFX universes, composed per event on w_truth, w_reco and td_*, then a re-unfold (unified_throw_cov.py:10-26).
+- The 11-30 pscratch survey (IBUCOV-F receipts/pscratch-survey2-20261130/raw.tsv) still saw bank_uthrow_5d (27.4 GB), bank_uthrow_5d_bkgaware and uq_4d/corrected/bank_uthrow_4d. All are v1 and purge-exposed (atimes June/July). An inventory connect must re-check them. bank_sweep_5d_bkgaware is cov2d-protected. The uthrow banks are not on the list I checked; cov2d should confirm.
+
+2. IBUCOV-F / GPU PACKAGE: NOT THE PRODUCER.
+- It runs binned 2D (pT, p||) IBU units through ref_c2c1, with no OmniFold, no E_avail or q3, and no per-event composition.
+- Reusable from it: the connect/guard/quota pattern, the dtn01 x CFS route for the same 10 lateral omnifiles, and the GPU builder, billing read and repro comparator. IBUCOV-F's stage holds copies of those 10 laterals. 4D lateral dumps could read them, on a director ruling.
+- NEW CODE: (a) A config-(e) throw driver: unified_throw_cov's per-event composition, unfolding through s5n_pseudo/s5e_candidate R with the refinement refit per throw. The background template stays at CV with a label, per the KNOWN_ISSUES #13 precedent (P6-4D did the same). Alternatively, the bkgaware bank is read under cov2d's terms. s5n_pseudo already has the bootstrap mode for C_stat. (b) A hidden truth column E_avail^Asc on MCgen and td_* (your MP-2 S1 join). The unfold's gen features stay (pT, pz, E_avail, q3) and only the binning changes. That is the FPS hidden-variable precedent, job 54326695, which PASSED. So their 44 edges become bin-identical. (c) For v2: the bank's E_avail is patched by EAVAIL139 Route A (eavail139_patch.py bank mode). (d) Reused: --combine, project_cov_nd.py, compare_ascencio_fullcov.py plus K.
+
+3. FAMILIES / COUNTS / CPU NODE-H (at 0.042 | at 0.13):
+- J: 160 joint throws + CV + null = 162 -> 6.8 | 21.1
+- S: 100 bootstraps -> 4.2 | 13.0
+- M: 24 ML splits -> 1.0 | 3.1
+- L: 10 lateral endpoint unfolds -> 0.4 | 1.3
+- V: about 6 controls -> 0.3 | 0.8
+- CORE: 302 unfolds -> 12.7 | 39.3
+- B (optional; also feeds the K_flux route): 124 block units -> 5.2 | 16.1
+- Dumps: bank 4D-from-5D, the Route-A patch, the E_avail^Asc attach, 10 lateral 4D dumps -> about 1 | 2.
+- EXPECTED about 14 core, about 19 with B. UPPER about 41 / 57. I'd declare a cap of 60.
+- A purged bank means a re-dump from the 170 GB 5D universes omnifile, which the 12-01 EAVAIL139 inventory found present: +2-5 node-h, +1 day.
+- Wall: compute about 2-3 h on 8-10 nodes. With queue, 0.5-1 day.
+- m3246_g: overflow only. LightGBM uses the host cores and the A100s sit idle, as P6-4D's _gpu.sh launchers did. It needs one bitwise repro unfold at the same num_threads, and the billing is read from sacct.
+- Delta: not by 12/15. It needs bank and lateral-dump staging, a new environment with LightGBM parity, its own repro test, and Delta's nvme was full. All for about 15-20 node-h.
+
+4. K (SHARED SYSTEMATICS): PARTIAL ONLY, so the comparison is INDICATIVE.
+- Sign matters: V = C_ours + C_Asc - K - K^T. Positive K RAISES chi2 for a coherent offset, so K = 0 (the 2026-06 convention) is the LENIENT end.
+- Flux (partial, computable): our per-universe responses (family B, or a regression on J); against their response modelled as normalization only, sigma_Asc * Phi_CV / Phi_u, with Phi_u from $FLUXU (2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root) over THEIR integration range. K_flux = mean_u of dOurs_u * dAsc_u. Valid only if both use the same ME FHC PPFX prediction with the same nu-e/IMD constraint. That must be checked in 2110.13372's flux section; I have not checked it. Their flux-shape response is missed.
+- GENIE knobs: no route. Their CV is MnvTune-v3, absent from the repo, and their per-knob responses are not public.
+- Detector: no route. Their reco estimators respond differently.
+- Stat: overlapping ME FHC data means positive, unmodelled correlation; the supplement gives only the total.
+- Bracket: chi2 at K = 0; at K = K_flux,norm; chi2(rho) for a uniform rho on the remaining shared total at 0, 0.5 and 0.9; and the rho* where the reading flips.
+
+5. DECLARATION MINIMUM (covariance side; the grid choice is yours).
+- Grid: primary on Ascencio's 44 cells, now bin-identical. The 2 super-cells were forced only by our old E_avail axis; keep them as the continuity statistic beside 1.68/2.
+- Their muon gate at truth. Phase space outside ours (pT < 4.5, 1.5 < pz < 60) is named and excluded, not extrapolated.
+- chi2 = d^T V^-1 d, with ndf = cells. Direct inverse; an eigenvalue floor is declared only if V is ill-conditioned. Check per-nucleon normalization, since the fiducial nucleon counts differ.
+- Controls with pass rules first: CV through the throw driver reproduces P4 (tolerance declared); the null throw is zero; V and C_ours are symmetric and PSD; Jacobian: the q3 marginal equals across the two E_avail axes exactly; hidden-axis bump closure within a declared bar (FPS: median 0.17%, max 2.93%).
+- N and seed fixed (160 at seed 1000).
+- Readings first: p >= 0.05 at both K ends: "consistent (indicative)"; p < 0.05 at both: "tension (indicative)"; flips between ends: "correlation-dependent; undecided". No PASS or GoF wording.
+
+6. TIMELINE (my part; assumes your axis spec by 12-03 and a GO).
+- 12-02: declaration draft. 12-03 to 12-04: code, tests, mutants, Grok read (Grok ends 12-05). 12-05: binding, inventory connect, pilot (CV + 2 throws, plus a GPU repro if used). 12-06: bulk. 12-07: combine and readout, then to you/JE.
+- NOMINAL 12-07; a 1-day NERSC slip gives 12-08; a 3-day slip gives 12-10.
+- Compounding risks: pscratch hangs (both of today's slots failed); a purged bank (+1 day); EAVAIL139 Part 2's order if v2 is required; my IBUCOV-F queue uses the same NERSC slots (the director sequences); the cert expires 2026-12-03T03:21:39Z.
+
+FALLBACK at about 0 node-h, INDICATIVE only: the adopted config-(a) 5D covariance marginalised to 4D (project_cov_nd.py); plus a truth-level MC migration E_avail -> E_avail^Asc per q3 bin; with the (e) - (a) movement labelled (RE-1 movement_4d.tsv). It is not a covariance OF the refined product.
+
+I am copying this to the director, since the request came to both of us.
