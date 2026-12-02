@@ -25067,6 +25067,9 @@ docs/orchestration/state/s5n/stage1/review1/r7_cells.txt	tracked	MACHINE	state-a
 docs/orchestration/state/s5n/stage1/review1/r8_fulln.json	tracked	MACHINE	state-artifact	s5n		generated		exact-path-only	yes
 docs/orchestration/state/s5n/stage1/review1/r8_fulln.py	tracked	MACHINE	state-artifact	s5n		generated		exact-path-only	yes
 docs/orchestration/state/s5n/stage1/truth_check.json	tracked	MACHINE	state-artifact	s5n		generated		exact-path-only	yes
+docs/orchestration/state/s5p-eavailw-pin-20261202/README.md	tracked	LIVE	state-artifact	s5p-eavailw-pin-20261202		open		route-only	no
+docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.sh	tracked	MACHINE	state-artifact	s5p-eavailw-pin-20261202		generated		exact-path-only	yes
+docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.txt	tracked	MACHINE	state-artifact	s5p-eavailw-pin-20261202		generated		exact-path-only	yes
 docs/orchestration/state/s5p/allocation-measurement-20260926T1604Z.txt	tracked	MACHINE	state-artifact	s5p	20260926	generated		exact-path-only	yes
 docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt	tracked	MACHINE	state-artifact	s5p	20261006	generated		exact-path-only	yes
 docs/orchestration/state/s5p/budget.json	tracked	MACHINE	state-artifact	s5p		open		exact-path-only	no
