@@ -1,0 +1,9 @@
+Read-only. Use only the files under ./inputs; open nothing else on this machine and do not use the web. Write your answer to stdout only.
+
+inputs/DRAFT-EDITS.md proposes edits to a neutrino cross-section paper. The current source is in the .tex files, and the built paper is main_note.pdf. Records are under inputs/records/.
+
+For each of Items 1, 2, 3, 4 and 6, answer:
+(a) Is the AFTER text supported by the records cited, without claiming more than they state? Quote the record line you rely on.
+(b) Is the BEFORE text actually wrong or unsupported, so that the change is needed?
+(c) Does the AFTER text read clearly in its paragraph? Propose a minimal fix only if needed.
+Give a verdict per item: ACCEPT, ACCEPT-WITH-FIX (give the fix), or REJECT (say why). Be concise.
