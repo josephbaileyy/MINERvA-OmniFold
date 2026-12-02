@@ -1098,3 +1098,18 @@ signed by the director (#1587), and its Amendment 1, signed in #1592.
 
 The change is −256 removed and +5 added (the path list and four stubs), so −251 tracked files. Markdown is −24 removed
 and +4 stubs. These counts are before the step-9 record commit.
+
+## Lanes B and C: the execution plan (2026-12-02; a plan only, no removals)
+
+The execution plan for Lane B (the publication-results freeze) and Lane C (layout moves and removals) is
+[`orchestration/state/reorg-bc-20261202/PLAN-lanes-B-C.md`](orchestration/state/reorg-bc-20261202/PLAN-lanes-B-C.md).
+- **The target.** Lane B targets `note/v1`'s reviewed head, not `main`.
+- **The order.** Readiness and preservation (B1, B2) run before publication. The `publication-results` tag (B3) comes
+  only after Joseph's arXiv v1 posting and Zenodo publish are both done and verified, the director's ruling of
+  2026-12-02. Journal submission does not gate B3.
+- **Lane C.** Every Lane C family needs its own exact family decision and its own pushed evidence epoch on the actual
+  `main` base, under this plan's 10-step gate.
+- **The reads.** Four rounds of independent reads (Grok and codex-school; the fourth was the last under the director's
+  cap) ended APPROVE WITH CHANGES from both, with no blocking item. Their prompts and reports are committed in
+  `reads/r1/` to `reads/r4/`.
+- **Nothing is moved, removed or tagged by it.**
