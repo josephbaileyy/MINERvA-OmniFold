@@ -1,0 +1,27 @@
+You are an adversarial code reviewer. READ-ONLY: read files only inside ./inputs; write nothing anywhere; run no script;
+no network. Your whole report goes to standard output.
+
+Context. ./inputs/AMENDMENT-V3E-20261201.md is a BOUND amendment. Its §3 and §4 (G-V3E-2, G-V3E-3) set a SEAL: a
+Perlmutter step for GENIE tune G18_02b may show the operator's session only pass/fail, names, file counts, sizes,
+sha256 and (for this card probe only) model CLASS names; no numeric parameter, spline value, cross section or rate may
+reach the session; everything else stays in files under the sealed path. ./inputs/card-probe/ is the step-2 package:
+card-remote.sh (fed to `bash -s` on a login node by connect-card.sh, whose listing.out and listing.err ARE the session),
+harness-card.sh, mutants-card.sh, fence-check-card.sh, README.md and receipts/.
+
+Tasks:
+A. Seal. Can ANY byte other than say() lines reach stdout or stderr of the remote, in any path (before and after the
+   `exec 1>>raw.log 2>&1`, inside the python heredoc, from set -u errors, from a failing command substitution, from
+   `stop`, from bash itself)? Can a say() line carry a numeric parameter or physics value (file names, flavour names,
+   param names, NON-CLASS-VALUE, FAIL reasons)? Is the class-token regex tight enough that a number cannot pass as a
+   class? Does ElementTree really drop XML comments, and could a CDATA, entity, or processing instruction smuggle text?
+B. Scope. Does the script read anything beyond configuration (any spline/data decode, zcat, xml read of splines)? Does
+   it write anything outside $SEAL/card-probe? Single use and the symlink refusal: any race or gap that matters?
+C. Correctness. Flavour selection, the CARD-DIFFER rule, the file-count bounds, sha of the copy vs the source, the
+   SHA256SUMS step (xargs with odd file names?), behaviour on a GENIE v3_00_04a layout that differs from the assumed
+   <flavour>/GENIE-Generator/config/G18_02b. Would a wrong layout fail closed with a clear reason?
+D. Harness and mutants: can a case pass or a mutant be killed for the wrong reason? Is the allowed-format whitelist
+   faithful to what say() can print? Any seal path without a case? The harness maps sha256sum/timeout onto macOS tools;
+   could that hide a Linux-only failure?
+E. connect-card.sh: refusal logic, BOUND equals card-remote.sh's sha (compute it from the file as given), output dir.
+For each defect: file:line, scenario, severity (BLOCKER / MAJOR / MINOR). End with one line:
+READY / READY AFTER FIXES (list blockers) / NOT READY.

@@ -5,8 +5,11 @@
 #   - the sha256 given equals card-remote.sh's own, and both equal BOUND below;
 #   - the output directory does not exist yet (it is created here, so no earlier run is overwritten).
 # It reads no credential file; ssh authenticates as configured. No ControlMaster is used or closed.
+# The bytes sent are the saved copy remote-command.txt, re-hashed against BOUND just before ssh (one read is what runs).
+# The remote shell is `env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s`: no rc file of the inner bash runs, and
+# the harness-only test root cannot move the probe off its fenced paths.
 set -eu
-BOUND=262e44632491107e4c3bb20c6de4551cff297892ec14f60f80652baa15a6934f
+BOUND=3ac919d958248fcfc0d7e83e6d147b0d364504844bc045b26a5ae65bf2888217
 HERE=$(cd "$(dirname "$0")" && pwd)
 REMOTE="$HERE/card-remote.sh"
 
@@ -19,10 +22,12 @@ HAVE=$(shasum -a 256 "$REMOTE" | cut -d' ' -f1)
 mkdir -p "$OUT"
 
 cp -p "$REMOTE" "$OUT/remote-command.txt"
+SENT=$(shasum -a 256 "$OUT/remote-command.txt" | cut -d' ' -f1)
+[ "$SENT" = "$BOUND" ] || { echo "REFUSED: the saved copy $SENT != BOUND" >&2; exit 3; }
 echo "local-utc-start $(date -u +%FT%TZ) remote-sha256 $HAVE" > "$OUT/connect.log"
 set +e
-ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov 'bash -s' \
-  < "$REMOTE" > "$OUT/listing.out" 2> "$OUT/listing.err"
+ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov 'env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s' \
+  < "$OUT/remote-command.txt" > "$OUT/listing.out" 2> "$OUT/listing.err"
 RC=$?
 set -e
 echo "$RC" > "$OUT/ssh-rc.txt"

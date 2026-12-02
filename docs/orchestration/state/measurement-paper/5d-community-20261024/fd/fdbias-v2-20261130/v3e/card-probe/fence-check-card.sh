@@ -16,6 +16,7 @@ while read -r c; do
   python3 -I -c 'import json,re,sys; p=json.load(open(sys.argv[1]))["cov2d_protected_paths"]; assert isinstance(p,list) and all(isinstance(x,str) and x.startswith("/") for x in p), p; print("\n".join(re.sub("/+","/",x) for x in p))' "$W/cfg.json" >> "$W/prot.raw" \
     || { echo "STOP cov2d_protected_paths unreadable in $c"; exit 2; }
 done < "$W/cfgs"
+[ -s "$W/cfgs" ] && [ -s "$W/prot.raw" ] || { echo "STOP no production-config or no cov2d_protected_paths at $REF"; exit 2; }
 echo /pscratch/sd/j/josephrb/covfix-pg >> "$W/prot.raw"
 sort -u "$W/prot.raw" > "$W/prot"
 git ls-tree -r --name-only "$REF" | grep -i atime > "$W/atime"
