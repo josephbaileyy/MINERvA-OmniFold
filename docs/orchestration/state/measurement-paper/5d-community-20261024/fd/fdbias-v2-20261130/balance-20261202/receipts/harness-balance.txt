@@ -1,0 +1,43 @@
+== B1 both rows
+  ok   B1 rc 0 and PASS
+  ok   B1 m3246 row verbatim
+  ok   B1 m3246_g row verbatim
+  ok   B1 header printed once
+  ok   B1 row counts
+  ok   B1 iris rc 0 line
+  ok   B1: stderr empty
+  ok   B1: no file written
+  ok   B1: no other project printed
+== B2 a row missing
+  ok   B2 rc 1, exact reason
+  ok   B2: stderr empty
+  ok   B2: no file written
+  ok   B2: no other project printed
+== B3 iris fails
+  ok   B3 rc 1, iris rc 3, no rows
+  ok   B3: stderr empty
+  ok   B3: no file written
+  ok   B3: no other project printed
+== B4 iris hangs
+  ok   B4 rc 1, timeout reason
+  ok   B4: stderr empty
+  ok   B4: no file written
+  ok   B4: no other project printed
+== B5 no iris
+  ok   B5 rc 1, iris rc 127
+  ok   B5: stderr empty
+  ok   B5: no file written
+  ok   B5: no other project printed
+== B8 connect-balance.sh (ssh stubbed)
+  ok   B8 wrong GO sha refused, exit 3, no ssh, no out dir
+  ok   B8 existing out dir refused, exit 3, no ssh
+  ok   B8 right sha: rc 0 and the six output files
+  ok   B8 the remote command skips rc and BASH_ENV
+  ok   B8 keepalives set
+  ok   B8 the bytes sent are the bound remote
+  ok   B8 BOUND equals the remote sha
+  ok   B8 default local wall is 120 s
+  ok   B8 a wall override above 120 s is ignored
+  ok   B8 a hung ssh is killed at the local wall
+  ok   B8 after a wall kill the connect still writes ssh-rc.txt and SHA256SUMS
+HARNESS cases 36 fails 0
