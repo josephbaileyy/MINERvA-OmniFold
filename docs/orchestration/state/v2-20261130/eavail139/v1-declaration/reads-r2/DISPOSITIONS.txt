@@ -1,0 +1,46 @@
+EAVAIL139-V1: dispositions of the round-2 scoped verification of r2 (sha 256a9e26...). All items ACCOMMODATED in r3.
+Section numbers are r3's.
+
+Grok 1.0.92 (grok-4.7 high): 0 OPEN, 4 PARTLY, 1 NEW MAJOR
+PARTLY appA:310 PRR and appA:303-306 sites -> §5 PRR row and closure row now cite them.
+PARTLY C10 the zero-seed equality predicate -> §4 C-ZERO-SEED: G5's declared checks (S1-DECLARATION.md:184) plus
+       bitwise equality to the seed-42 vector for every b (five seeds, as sec5:44 prints).
+PARTLY C11 F1's matched nominal grid -> §2 note: F1 runs after order 3.
+PARTLY the wall scopes (concurrency) -> §2 row 2b: P1 and P2 ran concurrently; the seed job ran later.
+NEW MAJOR the 5B "four periods partition ALL" -> §4 C-EXACT: ALL = CV, and PA, PB and PC partition it.
+NEW MINOR INACTIVE -> §3 F-a condition 3 uses b5d_build.py's four states.
+NEW MINOR the concurrency wording -> as above.
+NEW MINOR the control-corner site -> §5 row: appC_supplementary.tex:73 (the migration sentences).
+FOLLOW-UPs taken: appA:303-306 and :320 sites (§5); the X assert (§4 C-PUBLISH WITHHOLD switch); five seeds (§4);
+       queue excluded from Option F (§3). Not taken (follow-up list): the H2 producer's name (both scripts exist:
+       nd-unfolding/pv-ladder/h2_definition.py and h2_definition_describe.py; the binding names both); the READOUTS
+       keys assigned in the manifest (C-PUBLISH fails closed until each is assigned).
+
+codex-school2 (gpt-6.2-sol high): 0 OPEN, 14 PARTLY, 7 NEW MAJOR
+PARTLY G5/C7 Option F criteria and sequence -> §3 F-a (criteria pinned to November's declaration and code) and F-b
+       (a single activation decision before the freeze instant).
+PARTLY G7 NOPL_READOUTS -> §4 C-PUBLISH covers both arms.
+PARTLY G9/C2 the qualifier exception; appA:320 -> §5: the mixed-evidence rule has no exception; the verdict row
+       cites appA:320.
+PARTLY C4 the F0b and PRR covariance vintage -> §5 F0b and PRR rows.
+PARTLY C8 the C-SIZE pins -> §4 C-SIZE: the matrix csv 20a4b9d8 and fd_data_product.json b79556f0; H2 b6790761 and
+       930326a3; the fields truth_denom.cells_rel_change and a_unfolded_cells_rel_change.
+PARTLY C9 the per-file populations -> §4 C-EXACT: per-playlist MP-1, the 5B partition, RE-1 and add-ins by recorded
+       population; tuple identity carries MP-2's join (C2, C3).
+PARTLY C10 -> as Grok's C10.
+PARTLY C11 the A4 route and F1 -> §2 row 1: remote.py on DTN or compute under bac9e099, named by binding 2;
+       F1 after order 3.
+PARTLY C12 matched cell order and covariance for figures and arrays; the Ascencio reference definition -> §4
+       C-PUBLISH figure/array check; §5 4D-vs-Ascencio row.
+PARTLY the core subtotal (O5) -> §2 row 2c′ is separate, D 0.25-0.5 (cap 1.0); the core is 15.0-15.3.
+PARTLY the LL5D qualifiers -> §3 the cost scope.
+NEW MAJOR 1 C-EXACT populations -> as above.
+NEW MAJOR 2 the mixed caption sec5:9-16 -> §5 the clause rule, with sec5:16 split explicitly.
+NEW MAJOR 3 the generator's X dependency -> §4 C-PUBLISH: a reviewed WITHHOLD switch skips xk while add-in 4 is pending.
+NEW MAJOR 4 the circular Option F -> §3 F-a, then F-b.
+NEW MAJOR 5 V_F = None and C-PHI for F -> §3 F-a condition 3 (a usable block, at least one ACTIVE band) and C-PHI-F.
+NEW MAJOR 6 the trigger key conversion -> §3: trig = {0: R1, 1: R2, 2: R3}; V_F is the first return value.
+NEW MAJOR 7 C-FLUXW ambiguity -> §2 C-FLUXW: the audit (the adopted C_e weights by covariance weights in
+       s1_assemble.py; S1 draws no universes); the pinned weights; an independent recomputation; the index map.
+NEW MINORs: the zero cells (no change; the tolerance covers them); the control-corner site (§5); the pilot cap 0.5
+       (§2 2a); the DISPOSITIONS path (it is the committed path beside the declaration; the read packet flattened it).
