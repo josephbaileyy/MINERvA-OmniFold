@@ -1,163 +1,203 @@
-# FDBIAS Amendment A, build-set amendment: the same-law slot (draft 2, 2026-12-02; for the round-3 read)
+# FDBIAS Amendment A, build-set amendment: the same-law slot (draft 3, 2026-12-02; for the round-4 read, the last)
 
-**By** limitation-resolver. **The director chose option (b1) on 2026-12-02** (`BUILDSET-OPTION-MEMO-20261202.md`,
-`a0d9c97b…`). This draft develops (b1) only, in normative text. It applies `reads/buildset-2/DISPOSITIONS.md` (the
-round-2 reads `3e5911bf…` and `53af0f68…`). It amends only Amendment A rev 2's build-set weighting (bound `105d826a`,
-file `AMENDMENT-A-DRAFT-20261202.md`, referred to below as "rev 2"). **The s_genie_mec substitution (§7) is a separate
-question for the director, ruled before A3.** No residual, toy or grade has been opened.
+**By** limitation-resolver. **The director chose option (b1) on 2026-12-02** (memo `a0d9c97b…`). This draft develops
+(b1) only, in normative text, applying `reads/buildset-3/DISPOSITIONS.md` (the round-3 reads `9fc84c57…` and
+`1154c5f6…`). Both round-3 reads found the intact (b1) estimator correct. It amends only Amendment A rev 2's build-set
+weighting (bound `105d826a`, file `AMENDMENT-A-DRAFT-20261202.md`, "rev 2"). **§7 carries the director's ruling on the
+s_genie_mec substitution (option (ii), 2026-12-02), written in before this text is hashed (§5).** No residual, toy or grade
+has been opened.
 
-## 1. The finding (unchanged in substance)
+## 1. The finding
 
-- A7_mnvtune's hypothesis `docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json` (sha256 `ceea00e7…`) is
-  MnvTune v1 over itself. Checked by command: its `rho` has length 243, every entry 1.0. F0 pins it at
-  `fd_f0_regrade.py:103,135,611`.
-- Under rev 2, nominal and A7_mnvtune are i.i.d. nuisance-drawn ensembles of the same truth law at r = 1, on disjoint
-  seed blocks (rev 2 §9). Rev 1's equal-member average therefore gives that law 2/5 of the GENIE family's assigned
-  pre-clip coefficient. This i.i.d. double weight is Amendment A's. In F0 the two rows were different estimators,
-  graded separately.
+- A7_mnvtune's hypothesis `null-mnvtune_v1-J.json` (sha256 `ceea00e7…`) is MnvTune v1 over itself. Its `rho` has 243
+  entries, all 1.0 (lines 158–400). F0 pins it at `fd_f0_regrade.py:103,135,611`. That is the artifact, not the
+  production fact, which §3 checks.
+- Under rev 2, nominal and A7_mnvtune are i.i.d. nuisance-drawn ensembles of one truth law at r = 1, on disjoint seed
+  blocks (rev 2 §9). Rev 1's equal-member average gives that law 2/5 of the GENIE family's assigned pre-clip
+  coefficient. This double weight is Amendment A's. F0 graded the two rows separately, with different estimators.
 
 ## 2. The same-law slot (binds)
 
-**Notation.** T_k = b_k b_kᵀ − N_k, with N_k as rev 2 §2's N_{k,all}. A **same-law group** is a set of build members
-that the same-law check (§3) verifies to have identical applied weights. A group counts as **one slot**: its members
-share the slot's coefficient equally. Every other member is its own slot.
+**Definitions.** T_k = b_k b_kᵀ − N_k, with N_k = rev 2 §2's N_{k,all}. A **same-law group** is a set of build members
+that §3 verifies to have identical applied weights. A group is **one slot**. Every other retained member is its own
+slot.
 
-**The GENIE family statistic (intact family):**
-- M_G^raw = (1/4)[½(T_nom + T_mnv) + T_W2 + T_mec + T_cv], so the member coefficients are a = (1/8, 1/8, 1/4, 1/4, 1/4).
-- M_G = PSD(M_G^raw), with rev 1's clip unchanged. C_bias = Σ_f M_f, unchanged.
-- Under linearity this is unbiased for the slot-weighted raw expectation. No pooled covariance enters, and the
-  equal-toy-count condition does not arise.
+**The general rule.** In a family with S retained slots, a member of a slot with m retained members gets:
+- coefficient a_k = 1/(S·m);
+- S-COMMON weight w_k = a_k/3 = 1/(3·S·m);
+- an N_ô contribution N_k/(3·S·m)².
 
-**S-COMMON (rev 2 §4), with the slot rule:**
-- **Weights:** w_k = (1/3)·(slot coefficient). That is 1/24, 1/24 for the pair and 1/12 for each other GENIE member;
-  NuWro 1/12 each and GiBUU 1/6 each are unchanged. The GENIE total is 1/3, and the nominal law totals 1/12.
-- **ô and its noise:** ô = Σ_k w_k b_k and N_ô = Σ_k w_k² N_k. So the pair contributes (N_nom + N_mnv)/576, each other
-  GENIE or NuWro member N_k/144, and each GiBUU member N_k/36.
-- **The centred term:** c_k = b_k − ô, with N_{c_k} = N_k + N_ô − 2 w_k N_k (rev 2 §4's formula, with these w_k).
-  M_G^c = PSD((1/4)[½((c_nom c_nomᵀ − N_{c_nom}) + (c_mnv c_mnvᵀ − N_{c_mnv})) + Σ_{k∈{W2,mec,cv}} (c_k c_kᵀ − N_{c_k})]),
-  clipped once per family. C_bias^common = Σ_f M_f^c + PSD(ô ôᵀ − N_ô).
+| retained GENIE | pair members | other GENIE members |
+|---|---|---|
+| intact (S = 4, the pair m = 2) | a = 1/8, w = 1/24, N/576 | a = 1/4, w = 1/12, N/144 |
+| one pair member lost (S = 4, m = 1) | survivor a = 1/4, w = 1/12, N/144 | 1/4, 1/12, N/144 |
+| one pair member and one other lost (S = 3) | survivor 1/3, 1/9, N/81 | 1/3, 1/9, N/81 |
+| the pair intact, one other lost (S = 3) | 1/6, 1/18, N/324 each | 1/3, 1/9, N/81 |
 
-**The member-share print (rev 1):** five shares a_k · tr(T_k)/tr(M_G^raw), with a_k as above, summing to 1. The
-pair's two shares are also printed summed, as the nominal law's realised raw trace share. The assigned coefficient is
-1/4, and the realised raw trace share can differ from it. The clipped matrix has no fixed share. Rev 2 §2's
-denominator guard applies unchanged.
+NuWro and GiBUU members are single-member slots (intact: a = 1/4 and 1/2; w = 1/12 and 1/6). The same rule applies to
+losses in any family (rev 2 §7's survivor rule, applied to slots).
 
-**Every other place that averages GENIE members uses the slot rule:**
-- the descriptive family mean b̄_G behind cos θ_j and ‖b̄_j‖/‖s_j‖ (`FDBIAS-DECLARATION.md:186–187`), so
-  b̄_G = Σ a_k b_k;
-- the overlap summary (`FDBIAS-DECLARATION.md:190–191`);
-- V1's leave-GENIE-out grading (`FDBIAS-DECLARATION.md:217–220`);
-- the sensitivities S-N, S-Q, S-P, S-CLIP, S-M2, S-mean, S-POIS, R-add and S-6. Under S-6, nominal and A7_mnvtune form
-  the "prior" family on their own, and as one same-law group that family is one slot. Under S-Q/S-P's seven-member
-  GENIE, the pair is one slot of six.
+**Where the rule applies, for the retained set:**
+- M_f^raw = Σ_k a_k T_k; M_f = PSD(M_f^raw) (rev 1's clip); C_bias = Σ_f M_f.
+- **The member-share print:** a_k · tr(T_k)/tr(M_f^raw) per member, plus the summed share of each multi-member slot
+  (the pair's realised raw trace share can differ from its assigned coefficient). Rev 2 §2's denominator guard applies
+  to each share and to the sum.
+- **S-COMMON:** ô = Σ w_k b_k, N_ô = Σ w_k² N_k, c_k = b_k − ô, and N_{c_k} = N_k + N_ô − 2 w_k N_k (rev 2 §4). Then
+  M_f^c = PSD(Σ_k a_k (c_k c_kᵀ − N_{c_k})), clipped once per family, and C_bias^common = Σ_f M_f^c + PSD(ô ôᵀ − N_ô).
+- **The descriptive family mean:** b̄_f = Σ a_k b_k, behind cos θ_j and ‖b̄_j‖/‖s_j‖ (`FDBIAS-DECLARATION.md:186–187`).
+- **The overlap summary** (`FDBIAS-DECLARATION.md:188–192`): each member's overlap is printed as before. If an aggregate
+  over nominal, A7_mnvtune and A7_genie_cv is printed, its weights are their a_k renormalised (intact: 1/4, 1/4, 1/2).
+- **V1** (`FDBIAS-DECLARATION.md:217–220`): the left-out family's truths are graded one by one, as before. The slot
+  coefficients enter the other folds' C_new. Any printed family mean of grades uses the a_k.
+- **The A4 seed-resampling print** (rev 2 §7 A4) uses the frozen a_k in every replicate.
+- **The sensitivities:**
+  - S-N, S-M2, S-CLIP, S-mean and R-add use the a_k for GENIE. S-mean's outside factor 1/3 is unchanged.
+  - S-6's "prior" family is the pair alone, so one slot with weights 1/2, 1/2.
+  - S-Q adds q3 as a separate fourth family (`FDBIAS-DECLARATION.md:144`), and GENIE keeps its 4 slots and the a_k.
+  - S-P adds P3r and P3g to GENIE (`FDBIAS-DECLARATION.md:148`), giving 7 members in 6 slots: the pair members get 1/12
+    each, and each other slot gets 1/6.
+- **Not applied to S-POIS.** S-POIS is rev 1's legacy comparator: the F0b rows, each with its own historical estimator
+  (rev 2 §5). §3's production check does not cover those legacy laws, so S-POIS keeps rev 1's equal-member weighting,
+  labelled as such.
 
-**§5's inputs (normative text):** rev 2 §5's condition "N_k is this amendment's §2 N_{k,all}" applies to every member,
-including each member of a same-law group, unchanged. The slot rule changes coefficients only, never N_k.
+**§5's inputs (normative):** rev 2 §5's "N_k is this amendment's §2 N_{k,all}" applies to every member, including
+each member of a same-law group, unchanged. The slot rule changes coefficients only, never N_k.
 
-**Variance of the nominal-law raw piece (a print-free statement, for the record).** Under i.i.d. toys with finite
-covariance, independent ensembles, the bound ddof-1 correction and n ≥ 2, for a fixed production setup: before
-conditioning on acceptance screens computed from the same draws (the pre-bulk prepass, clipcheck) and before the PSD
-clip, Var tr(A·T) for one ensemble is 4L/n + 2Q/[n(n−1)], with L = μ₀ᵀAΣAμ₀ and Q = tr(AΣAΣ) for a fixed symmetric
-16×16 A. In M_G^raw the nominal-law piece carries variance multipliers 1/32 (this slot), 2/25 (the bound set) and 1/16
-(a single member at 1/4). This is no guarantee about the clipped term.
+**Variance of the nominal-law raw piece (a record-only statement).** It holds under i.i.d. toys with finite
+covariance, independent ensembles, ddof 1, n ≥ 2 and a fixed production setup, before conditioning on screens computed
+from the same draws (the prepass, clipcheck) and before the clip. For one ensemble,
+Var tr(A·T) = 4L/n + 2Q/[n(n−1)], where L = μ₀ᵀAΣAμ₀ and Q = tr(AΣAΣ) for a fixed symmetric A. In the intact
+M_G^raw the multipliers are 1/32 (this slot), 2/25 (the bound set) and 1/16 (one member at 1/4).
 
-## 3. The same-law check (binds; fail-closed; before any build residual)
+## 3. The same-law check (binds; fail-closed; complete before anything is bound)
 
-- **What is compared:** the applied truth-side weight of each truth on the production bank after A0-N's row
-  alignment. That is the per-row multiplier the driver applies to w_truth (nominal: identically 1), on the union of
-  truth-passing and reco-passing rows, with pinned row ids, masks, base weights and dtype.
-- **The test:** exact array equality. A0-N's within-truth replay tolerance is not used. The check also stops on any
-  ±Inf, NaN, non-positive multiplier, shape or dtype mismatch, or a comparison that cannot be completed.
-- **Scope:** the 10 truths that have truth-side vectors at A0-N. closure_nuwro's ratio is A0-N's to resolve, and it
-  joins the comparison once resolved.
-- **The required result:** exactly one group of size 2, {nominal, A7_mnvtune}, and every other truth a singleton.
-  Anything else stops for the director's ruling: another match (including across families), a split pair, or a
-  missing or invalid vector.
-- **The same downstream construction:** the pair must share the central divisor and the likelihood, nuisance and
-  lateral construction. The truth-side and code-path parts are checked at A0-N/A1. The central-unfold and lateral-path
-  parity exists only after release, so it is checked in A3's pilot (rev 2 §7), and a mismatch there stops A3 for a
-  ruling.
+- **Operands:** each truth's applied truth-side multiplier from the bound production dispatch (the multiplier the driver
+  applies to w_truth; nominal ≡ 1). These are compared on the non-empty union of truth-passing and reco-passing rows
+  of the production bank after A0-N's alignment, with pinned row ids, masks, base weights and dtype.
+- **The test:** exact array equality. A0-N's replay tolerance is not used. The check stops on ±Inf, NaN, a non-positive
+  multiplier, a shape or dtype mismatch, or an incomplete comparison.
+- **Completeness:** the check covers **all 11 build truths**. closure_nuwro's artifact is resolved at A0-L and its
+  production vector materialised by A0-N before the partition is signed. A missing or invalid vector for any truth
+  stops.
+- **The only passing partition:** {nominal, A7_mnvtune} plus nine singletons. Anything else stops for a ruling:
+  another match (in any family), a split pair, or any stop above. The signed partition is committed as a record, by
+  sha. Rev 2's production A0-N repeat for the retained set verifies against that record and its recorded exclusions.
+- **Downstream parity, before release (A0-N/A1):** exact equality of the pair's central divisors, and identical
+  likelihood, nuisance and lateral dispatch.
+- **Downstream parity, after release (A3's pilot):** for the intact pair, a common-input, same-seed comparison in both
+  readings on the production backend, with exact acceptance for every quantity claimed identical. A mismatch stops
+  bulk and blocks A4, with only two outcomes:
+  - the amendment stops;
+  - a fresh amendment, binding and calibration.
+
+  The slot rule is never re-weighted under the bound sha. For a lone survivor, the pre-release evidence must stand
+  without the lost member. If it does not, stop.
 
 ## 4. A0 failures and the slot (binds; sequenced)
 
-1. The same-law check (§3) runs first, on the truth-side vectors.
-2. **If it cannot be completed** (a pair member's vector is missing or invalid): stop for a ruling. No slot rule
-   applies to an unverified pair.
-3. **If it passes and exactly one pair member later fails another A0 feasibility check:** the verified survivor takes
-   the whole slot (coefficient 1/4; S-COMMON weight 1/12; N_ô contribution N/144). Rev 2 §7's ruling for a family
-   that loses members ("the director rules before A3 …"; "surviving reweights do not stand in for a generator-prior
-   row automatically") still applies. In particular, if nominal fails and A7_mnvtune survives, the director rules on
-   whether that reweight carries the GENIE row.
-4. **If both pair members fail:** stop. The amendment does not proceed without the nominal law.
-5. **If another GENIE member fails while the pair survives:** the slot rule holds (the pair is one slot), rev 2 §7's
-   survivor rule applies to the slots, and the director rules before A3.
-6. **The retained set, its slots and the seed map** are bound and committed before the release and before any
-   residual or residual-derived summary (A2 pass/fail and maxima, pilot gates) exists. Seeds are rev 2 §9's, unchanged.
-   A failed truth's block is left unused.
+1. §3's check runs first, on all 11 truths.
+2. If it cannot be completed, stop. No slot rule applies to an unverified pair.
+3. If it passes, later A0 feasibility failures follow §2's general rule. Rev 2 §7's ruling on a family that loses members
+   applies, including whether a surviving A7_mnvtune (if nominal fails) carries the GENIE row.
+4. If both pair members fail, the amendment stops.
+5. **The slot manifest** (the retained truths, their slots, a_k, w_k and seed indices) is committed by sha before the
+   release and before any residual or residual-derived summary exists (A2 pass/fail and maxima, pilot gates). Seeds
+   are rev 2 §9's, unchanged. A failed truth's block is left unused.
+6. **Every primary, S-COMMON, print and sensitivity entry point reads the committed slot manifest, and refuses if it is
+   missing or does not match its sha.** No code path falls back to 1/n_f.
 
-## 5. The freeze, and the one print
+## 5. The freeze, the binding, and the one print
 
-- **This amendment's sha is added to C-BLIND's bound set** with rev 2's, so the slot rule cannot change after binding.
-- **Nothing option-comparing is computed.** The only added print is the nominal-law influence. It is on rev 2 §5's
-  prohibition list, and it runs after A4's freeze and commit (rev 2 §7 A4 step 3):
-  - **Definition:** Δ_G = PSD(R) − PSD(R − P), where R = M_G^raw (§2) and P = (1/8)(T_nom + T_mnv), the slot's whole
-    contribution. The sign is with minus without. The other coefficients stay fixed (they sum to 3/4), so this measures
-    deletion influence, not reweighting.
-  - **Printed:** tr(Δ_G); the whitened trace tr(C_rel⁻¹ Δ_G), with C_rel = C_rep/(f fᵀ) at reading `all` (rev 2 §2's
-    relative units); and ûᵀ Δ_G û for û = s_j/‖s_j‖ (the relative-unit prior rows) for j ∈ {genie_mec, nuwro, gibuu}.
-  - **Non-finite operands** print "nonfinite". The print cannot change any adoption rule.
-- **The 0.20 gate** is rev 1's three-family fraction Σ_f tr(M_f − M_f^raw)/tr(C_bias) on the frozen (b1) primary. If
-  tr(C_bias) = 0, step 1 stops (rev 2 §2). Otherwise the fraction is evaluated for every positive tr(C_bias). A gate
-  failure is the amendment's failure, never a reason to change the weighting.
-- **V3-CAL** is recomputed and frozen for this C_bias(T) and C_new(T, g) before V3 is unsealed (critical values, power
-  against 1.25², the width rules). The transfer formula keeps its form.
+- **What is hashed:** this amendment's text, which carries the director's §7 ruling. That sha joins C-BLIND's bound
+  set with rev 2's, and the release also pins the signed partition record and the slot manifest by sha.
+- **The only added print is the nominal-law influence.** It is on rev 2 §5's prohibition list. Its entry point refuses
+  unless A4's freeze-and-commit record (rev 2 line 355) exists.
+  - **Definition:** Δ_G = PSD(R) − PSD(R − P), with R = Σ_retained a_k T_k (GENIE) and P = Σ a_k T_k over the retained
+    nominal-law slot's members. The sign is with minus without. The other coefficients stay fixed (they sum to 1 − 1/S),
+    so this is deletion influence.
+  - **Printed:** tr(Δ_G); tr(C_rel⁻¹ Δ_G); and ûᵀ Δ_G û for û = s_j/‖s_j‖, j ∈ {genie_mec, nuwro, gibuu}. C_rel =
+    C_rep/(f fᵀ) at reading `all`, with C_rep and f pinned by sha and cell order.
+  - **Guards:** "singular" if C_rel has an eigenvalue ≤ 1e-12 × its largest; "invalid-f" if any f is non-finite or ≤ 0;
+    "zero-norm" if ‖s_j‖ = 0; "nonfinite" for any non-finite result. The print cannot change any adoption rule.
+- **The 0.20 gate:** rev 1's three-family fraction Σ_f tr(M_f − M_f^raw)/tr(C_bias) on the frozen primary. If
+  tr(C_bias) = 0, step 1 stops (rev 2 §2). Otherwise the gate passes iff the fraction ≤ 0.20 (equality passes). A failure
+  is the amendment's failure, never a reason to re-weight.
+- **V3-CAL** is recomputed and frozen for this C_bias(T) and C_new(T, g) (critical values, power against 1.25² = 1.5625,
+  the width rules) before V3 is unsealed.
 
-## 6. Unchanged
+## 6. Unchanged, and one booking note
 
-- The build set (11 truths), §9's seeds, A2's case selection, C-SIGN, the inventory and price (rev 2 §8; A3 on
-  m3246_g or Delta per A-P1).
-- What no weighting fixes: the common shift o oᵀ carried through three families (S-COMMON measures centring only);
-  C-EINFL; R-add's prior-shift bracket (`FDBIAS-DECLARATION.md:194`).
+- Unchanged: the build set (11 truths, intact), §9's seeds, A2's case selection, C-SIGN, the inventory and price (rev 2
+  §8; A3 on m3246_g or Delta per A-P1). Losses scale the inventory per rev 2 §7.
+- **The booking note (shared with rev 2):** rev 2 counts each truth's central unfold both in the pilot's 3 items and in
+  2N + 4. If A3's binding reuses the pilot's unfold, the booking falls by 11 items (0.344 node-h at the CPU rate). A3's
+  binding states which.
+- What no weighting fixes: the common shift o oᵀ through three families; C-EINFL; R-add's prior-shift bracket.
 
-## 7. QUESTION FOR THE DIRECTOR (ruled before A3, not by this draft): the s_genie_mec substitution
+## 7. The s_genie_mec substitution: the question and the DIRECTOR'S RULING
 
-**What changes.** The GENIE family stands in for V_prior's `s_genie_mec` row (`FDBIAS-DECLARATION.md:135`). Under
-(b1) its raw expectation weights are nominal law 1/4 (was 2/5), MEC members W2 + A7_genie_mec 1/2 (was 2/5),
-A7_genie_cv 1/4 (was 1/5). This change, (O_W2 + O_mec + O_cv − 3O₀)/20 with O_k = μ_kμ_kᵀ, is nonzero whenever μ₀μ₀ᵀ
-differs from the other three's mean. The clipped replacement's expectation is not given by this identity.
+**What changes (intact family only; §2's attrition coefficients differ).** The GENIE family stands in for V_prior's
+`s_genie_mec` row (`FDBIAS-DECLARATION.md:135, 183–184`). Its raw expectation weights move: nominal law 2/5 → 1/4, MEC
+members 2/5 → 1/2, A7_genie_cv 1/5 → 1/4. The difference is (O_W2 + O_mec + O_cv − 3O₀)/20, a full matrix that is zero
+exactly when O₀ is the mean of the other three. It gives no sign or size for the clipped replacement. It is not
+confined to the s_genie_mec direction, and the clip and the x̂_T-versus-X_T transfer can shrink other directions too.
 
-**The guard that exists.** Rev 1 §4.2's width rules are aggregate: median cell-width ratio ≥ 0.80, max ≤ 2, the whitened
-trace. A single correlated direction can shrink while they pass. S-SPAN's directional ratio < 0.80 is only a flag.
+**The existing guards (rev 1 §4.2, `FDBIAS-DECLARATION.md:358–365`).**
+- The median cell-width ratio must lie in [0.80, 1.25]. Its floor is the only anti-shrink rule.
+- At most four cells above 1.5, none above 2; the whitened mean tr(C_rep⁻¹C_new)/16 ≤ 1.5625; and the muon-quadrant
+  and E_avail projection caps. These are all ceilings. V3's G7 mean-χ²/ndf floor also applies at validation.
+- Rev 2's S-SPAN directional ratio (< 0.80 is a flag; a variance ratio, width √0.8 ≈ 0.894) is computed at A4 step 2,
+  before the freeze. Rev 1 also prints non-gating directional ratios along undercoverage eigenvectors
+  (`FDBIAS-DECLARATION.md:369–372`).
 
 **Alternatives:**
 - (i) accept the (b1) family as the stand-in, with the existing guards;
-- (ii) accept it, and make S-SPAN's directional ratio along s_genie_mec a **stop for a ruling** (not a gate) when it
-  is < 0.80;
-- (iii) keep V_prior's s_genie_mec row unreplaced (no GENIE replacement) if that ratio is < 0.80.
+- (ii) as (i), plus a pre-registered hold. **After A4's freeze and commit and before V3 is unsealed**, evaluate rev 2's
+  S-SPAN ratio for j = genie_mec on the frozen candidate (reading `all`). A valid ratio **strictly below 0.80** holds
+  the candidate for a recorded ruling, with a closed menu: (1) resume with the frozen candidate unchanged, or
+  (2) withhold adoption and report the flag (the term stays pending). A non-finite ratio or an invalid denominator
+  also holds. The flag does not attribute the shrink to the slot rule. Any change to the stand-in needs a fresh
+  amendment, binding and V3-CAL before validation;
+- (iii) restore the unreplaced s_genie_mec row when the ratio is < 0.80. Not offered as written: rev 2's formulas remove
+  the whole prior and use a three-family bias term. This branch would first need its own binding: which rows are
+  removed, how the kept GENIE prior enters the simulated scatter, which bias matrix feeds G1/G2, the clip gate, the
+  widths and V3-CAL.
 
-**Recommendation: (ii).** It costs nothing extra (S-SPAN is already computed). It targets exactly the direction this
-reweight can shrink, and it leaves the choice with the director rather than a fixed rule. (iii) would pre-commit a
-structural change on one statistic.
+**Recommendation: (ii).**
+- It computes nothing new.
+- It sits after the freeze, so the realised value cannot steer the stand-in.
+- Its menu cannot introduce a third coefficient vector.
+- It targets the direction the reweight is most likely to shrink, without claiming that direction is the only one.
 
-## 8. Options considered and why they were not chosen (from the memo, `a0d9c97b…`)
+**THE DIRECTOR'S RULING (2026-12-02): option (ii), in this form, binding.**
+- Rev 2's S-SPAN directional ratio along s_genie_mec is evaluated on the FROZEN full-replacement candidate, after A4's
+  freeze and commit and before V3 is unsealed. It is a variance ratio: 0.80 as a variance is a width ratio of
+  √0.80 ≈ 0.894.
+- A valid ratio strictly below 0.80 HOLDS the run for a recorded director ruling. A non-finite ratio or an invalid
+  denominator also holds.
+- The only outcomes are "resume unchanged" and "pending". Any change to V_prior or the stand-in after a hold needs a
+  fresh binding and a fresh calibration.
+- Nothing steers the stand-in before the freeze. The guard list above is the corrected set. The table above is the
+  intact family only, and the shift is not confined to s_genie_mec.
+- C-BLIND's sha binds this post-ruling text together with the signed production partition, the slot manifest and this
+  ruling (§5).
 
-- **(a), collapse A7_mnvtune.**
-  - It would save 604 items (18.904 node-h-equivalent) at N = 300 (about 20.2 node-h with the prepass and pilot).
-  - It would rebind §9's seeds and every "11" (rev 2 lines 168, 347, 382–385, 394, 420), may change A2's selection, and
-    makes the nominal law a single A0 point of failure.
-  - It has the same V_prior change, with a noisier nominal-law piece (multiplier 1/16 against 1/32).
-- **(b2), the pooled residual.**
-  - It would lower only the pair term, by Q(2n+1)/[4n²(n−1)], and halve the subtracted covariance on that slot.
-  - It would need a normative pooled-N̄ clause in §5, give up member shares, and add the independence condition.
-- **(c), the bound set with a caveat.**
-  - It changes nothing, but keeps the nominal law at 2/5 (pre-clip) in M_G^raw and M_f^{c,raw}, 2/15 in ô, and in
-    b̄_G, the overlap summary, V1 and the sensitivities.
-  - It would have relied on a caveat whose inventory both round-2 reads found incomplete.
+## 8. Options considered and why they were not chosen (memo `a0d9c97b…`)
+
+- **(a), collapse A7_mnvtune.** It would save about 20.2 node-h at N = 300: 604 items plus the prepass and pilot
+  share, or 20.16 with central-unfold reuse. But it would rebind §9 and every "11", may change A2's selection, makes the
+  nominal law a single A0 point of failure, and gives a noisier nominal-law piece (1/16 against 1/32).
+- **(b2), the pooled residual.** It would lower the pair term by Q(2n+1)/[4n²(n−1)] at unit slot scale (÷16 at family
+  scale), and halve the subtracted covariance on that slot. It needs a pooled-N̄ §5 clause and the independence
+  condition, and it gives up member shares.
+- **(c), the bound set with a caveat.** It would keep the nominal law at 2/5 (pre-clip) in M_G^raw and M_f^{c,raw}, at
+  2/15 in ô, and in b̄_G, the overlap aggregate, V1's means and the sensitivities.
 
 ## 9. Inputs cited
 
-- Rev 2 (`AMENDMENT-A-DRAFT-20261202.md`, `105d826a`): §2 lines 124–133; §4 lines 166–180; §5 lines 182–199; §7
-  lines 209–375 (A3 pilot and prepass at 324–336, A4 at 352–375, the failure rule at 266–275); §8; §9 lines 407–438.
-- `FDBIAS-DECLARATION.md:135, 142, 170–179, 186–187, 190–191, 194, 217–220, 358–372`.
-- `fd_f0_regrade.py:103, 135, 611`; `null-mnvtune_v1-J.json`.
-- The memo `a0d9c97b…`, the dispositions, and the round-1 and round-2 reports.
+- Rev 2 (`AMENDMENT-A-DRAFT-20261202.md`, `105d826a`): §2 lines 124–133; §4 lines 166–180; §5 lines 182–199; §7 lines
+  209–375 (the A0 failure rule 266–275, the A3 pilot 324–338, A4 352–375 with the freeze at 355); §8 377–405; §9
+  407–438; the release 440–462.
+- `FDBIAS-DECLARATION.md:135, 142–148, 170–197, 217–220, 358–372, 406–431`.
+- `fd_f0_regrade.py:103, 122, 135, 611`; `null-mnvtune_v1-J.json:158–400`.
+- The memo, dispositions 1–3, and the round 1–3 reports.
