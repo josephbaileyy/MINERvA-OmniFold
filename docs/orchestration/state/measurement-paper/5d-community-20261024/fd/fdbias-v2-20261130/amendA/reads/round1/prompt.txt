@@ -1,0 +1,30 @@
+You are an adversarial code and design reviewer. READ-ONLY: read files only inside ./inputs; write nothing; run nothing;
+no network. Your whole report goes to standard output.
+
+Inputs: ./inputs/amendA/a0l/ (A0-L: a0l.py, test_a0l.py, mutants_a0l.py, receipts/, run/ = its one committed run record,
+README.md); ./inputs/amendA/adapters/ (the adapter package: fdbias_truths.py, test_fdbias_truths.py,
+mutants_fdbias_truths.py, receipts/, README.md); ./inputs/nd-unfolding/ (the imported modules, unchanged:
+fd_1b_toys.py, s5n_pseudo.py, s5p_truths.py, s5e_deform.py, s5e_candidate.py, s5c_pseudo.py, fd_f0_regrade.py);
+./inputs/AMENDMENT-A-rev2.md (the bound amendment; §2, §7); ./inputs/FDBIAS-DECLARATION.md (rev 1; §2.1-2.3);
+./inputs/director-rulings.txt.
+
+Item 1, A0-L (code and its committed record): are the verdicts right for each of the 11 build truths given the
+imported sources (fd_1b_toys TRUTHS/truth_ratio/truth_model; s5n_pseudo.truth_weight; s5e_deform/s5e_candidate's
+ratio_nd install)? Is any verdict wrong or fail-open (e.g., NATIVE for W2/W3 ignores that ratio_nd is itself an
+install)? Are the controls (C-CLEAN, C-BLIND, C-PIN, C-CAP) sound? Do the tests/mutants test the right things?
+Item 2, the adapter package:
+ a) Is every patched attribute named? Does anything experiment(), half_truth(), build_pseudo() or build_full() call
+    resolve differently under adapted() for a NATIVE truth? Is the identity harness a faithful test of that (synthetic
+    inputs; toy and derivation modes; exact equality)? What does it NOT cover (e.g., half mode, source_factors with a
+    drawn universe, refine/unfold)?
+ b) Adapter (i)/(ii) positive cases: faithful? Pin/hash/schema loading sound? Is "(i) without (ii)" really separable?
+ c) Undo and persistence: sound, including exceptions and threads?
+ d) Mutants: killed for the right reasons? Gaps?
+ e) Prices and the NERSC remainder (fine A7 rho on pscratch): correctly scoped?
+Item 3, EXPLICIT QUESTION (finding A): A7_mnvtune's hypothesis has rho = 1 everywhere, so under the toy construction it
+is the same truth as nominal (independent seeds). Given how members are combined (amendment §2 line 125
+"M_f^raw = (1/n_f) Σ_k (b_k b_kᵀ − N_k)", rev 1 FDBIAS-DECLARATION.md:142 "each member gets an equal share", :171, :183
+"C_bias = Σ_f M_f"), does this double-weight nominal in the GENIE family's statistic? State yes/no with the reasoning,
+and whether F0 had the same degeneracy (fd_f0_regrade.py:103,135,611).
+For each defect: file:line, scenario, severity (BLOCKER / MAJOR / MINOR). End with one line per item:
+ITEM 1: READY / READY AFTER FIXES (list) / NOT READY; ITEM 2: same; ITEM 3: DOUBLE-WEIGHTS / DOES NOT.
