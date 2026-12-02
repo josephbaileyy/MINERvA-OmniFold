@@ -1,0 +1,21 @@
+2026-12-02T13:27:05Z
+30824   21:44 /bin/bash /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a2dcbe62-b017-4025-a124-a6659ca362f5/scratchpad/launch-stage3.sh stage /Users/josephbailey/ibucov-data/connects/purge-20261202T130229Z/stat.tsv
+total 128
+-rw-------@ 1 josephbailey  staff   633 Dec  2 13:05:22 2026 code.txt
+-rw-------@ 1 josephbailey  staff   437 Dec  2 13:06:42 2026 deploy.txt
+-rw-------@ 1 josephbailey  staff   114 Dec  2 13:05:30 2026 fence.txt
+-rw-------@ 1 josephbailey  staff  4143 Dec  2 13:06:42 2026 plan-dtn.txt
+-rw-------@ 1 josephbailey  staff  1044 Dec  2 13:06:42 2026 plan-login.txt
+-rw-------@ 1 josephbailey  staff    95 Dec  2 13:05:35 2026 quota.txt
+-rw-------@ 1 josephbailey  staff   431 Dec  2 13:06:42 2026 remap-args.txt
+-rw-------@ 1 josephbailey  staff     0 Dec  2 13:05:22 2026 sacct.err
+-rw-------@ 1 josephbailey  staff  8965 Dec  2 13:05:26 2026 sacct.txt
+-rw-------@ 1 josephbailey  staff   624 Dec  2 13:05:35 2026 showquota.txt
+-rw-------@ 1 josephbailey  staff     0 Dec  2 13:05:26 2026 squeue.err
+-rw-------@ 1 josephbailey  staff     0 Dec  2 13:05:26 2026 squeue.txt
+-rw-------@ 1 josephbailey  staff   117 Dec  2 13:06:48 2026 stage-dtn.err
+-rw-------@ 1 josephbailey  staff     0 Dec  2 13:06:45 2026 stage-dtn.txt
+-rw-------@ 1 josephbailey  staff   109 Dec  2 13:06:45 2026 stage-login.err
+-rw-------@ 1 josephbailey  staff  1121 Dec  2 13:06:45 2026 stage-login.txt
+-rw-------@ 1 josephbailey  staff    21 Dec  2 13:05:22 2026 start_utc.txt
+NOTE (director, 13:27:25Z): the local backup job local.minerva.agentic-archive did NOT run in this window (launchctl: not running, runs=53 unchanged since 12:34am PT, last exit 1). This listing says nothing about the homes hypothesis.
