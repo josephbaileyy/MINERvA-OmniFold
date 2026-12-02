@@ -1,0 +1,7 @@
+guard host=login14 utc=2026-11-30T20:01:46Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf exempt=62306686:ibucovf_manifest
+sacct -X -n -P -u josephrb -S 2026-11-16T12:01:46 -E now -o JobID,JobName,State 2>&1
+sacct exempt: 62306686|ibucovf_manifest|COMPLETED
+sacct matching rows: 87
+sacct exempt rows: 1
+GUARD CLEAR
+rc=0

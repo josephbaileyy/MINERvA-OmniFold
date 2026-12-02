@@ -1,0 +1,30 @@
+local start 2026-12-02T12:58:19Z
+health host=login32 utc=2026-12-02T12:58:24Z
+  | drwx------ 464 josephrb josephrb 73728 Dec  1 12:48 /pscratch/sd/j/josephrb
+TIMING rc=0 secs=0.036 cmd=ls -ld /pscratch/sd/j/josephrb
+  |   File: /pscratch/sd/j/josephrb
+  |   Size: 73728     	Blocks: 152        IO Block: 4096   directory
+  | Device: d61f715ah/3592384858d	Inode: 882722316042108952  Links: 464
+  | Access: (0700/drwx------)  Uid: (112498/josephrb)   Gid: (112498/josephrb)
+  | Access: 2026-11-30 15:09:52.000000000 -0800
+  | Modify: 2026-12-01 12:48:09.000000000 -0800
+  | Change: 2026-12-01 12:48:09.000000000 -0800
+  |  Birth: 2025-12-01 23:35:08.000000000 -0800
+TIMING rc=0 secs=0.033 cmd=stat /pscratch/sd/j/josephrb
+  | drwxrwx--- 9 josephrb josephrb 4096 Nov 30 17:19 /pscratch/sd/j/josephrb/covfix-pg
+TIMING rc=0 secs=0.032 cmd=ls -ld /pscratch/sd/j/josephrb/covfix-pg
+  |   File: /pscratch/sd/j/josephrb/covfix-pg
+  |   Size: 4096      	Blocks: 8          IO Block: 4096   directory
+  | Device: d61f715ah/3592384858d	Inode: 882727770700924982  Links: 9
+  | Access: (0770/drwxrwx---)  Uid: (112498/josephrb)   Gid: (112498/josephrb)
+  | Access: 2026-12-01 13:19:16.000000000 -0800
+  | Modify: 2026-11-30 17:19:44.000000000 -0800
+  | Change: 2026-11-30 17:19:44.000000000 -0800
+  |  Birth: 2026-11-26 12:24:36.000000000 -0800
+TIMING rc=0 secs=0.035 cmd=stat /pscratch/sd/j/josephrb/covfix-pg
+  | Filesystem                                    Size  Used Avail Use% Mounted on
+  | 2158@kfi,2091@kfi:2283@kfi,2219@kfi:/scratch   44P   30P   14P  70% /pscratch
+TIMING rc=0 secs=0.026 cmd=df -h /pscratch
+health end utc=2026-12-02T12:58:24Z
+ssh rc 0; local end 2026-12-02T12:58:24Z
+HEALTH PASS

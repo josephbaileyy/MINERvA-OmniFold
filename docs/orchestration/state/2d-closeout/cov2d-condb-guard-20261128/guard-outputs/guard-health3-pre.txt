@@ -1,0 +1,2 @@
+LOCAL WALL: killed guard ssh after 120 s
+rc=255

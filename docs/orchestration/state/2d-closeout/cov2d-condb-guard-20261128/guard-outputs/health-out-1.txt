@@ -1,0 +1,4 @@
+local start 2026-12-02T03:23:35Z
+LOCAL WALL: killed ssh after 60 s
+ssh rc 255; local end 2026-12-02T03:24:35Z
+HEALTH FAIL (rc 255, timing lines 0, bad 0)

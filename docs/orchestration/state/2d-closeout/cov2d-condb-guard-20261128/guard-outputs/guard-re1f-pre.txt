@@ -1,0 +1,5 @@
+guard host=login34 utc=2026-11-29T20:33:19Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf
+sacct -X -n -P -u josephrb -S 2026-11-15T12:33:19 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 85
+GUARD CLEAR
+rc=0
