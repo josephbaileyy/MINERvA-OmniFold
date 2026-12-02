@@ -1,0 +1,61 @@
+F..F                                                                     [100%]
+=================================== FAILURES ===================================
+_ TestConnectFill.test_the_connect_is_its_template_plus_exactly_the_four_pins __
+
+self = <test_eavail139_b1_job.TestConnectFill testMethod=test_the_connect_is_its_template_plus_exactly_the_four_pins>
+
+    def test_the_connect_is_its_template_plus_exactly_the_four_pins(self):
+        # (b): a positive diff against the template, not an absence grep
+        errors = fill_connect.check(CONNECT.read_text(), fill_connect.TEMPLATE.read_text(), fill_connect.shas())
+>       self.assertEqual(errors, [])
+E       AssertionError: Lists differ: ['line 122 differs from the template: \'  [97 chars]d\''] != []
+E       
+E       First list contains 1 additional elements.
+E       First extra element 0:
+E       'line 122 differs from the template: \'      -e "s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" -e "s|da7ed\''
+E       
+E       + []
+E       - ["line 122 differs from the template: '      -e "
+E       -  '"s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" '
+E       -  '-e "s|da7ed\'']
+
+test_eavail139_b1_job.py:518: AssertionError
+_ TestConnectFill.test_the_runtime_sed_fills_the_real_bound_template_completely _
+
+self = <test_eavail139_b1_job.TestConnectFill testMethod=test_the_runtime_sed_fills_the_real_bound_template_completely>
+
+    def test_the_runtime_sed_fills_the_real_bound_template_completely(self):
+        # (c): the connect's own sed block at :121-123, run through bash on the REAL sbatch template
+        import re
+        import subprocess
+        text = CONNECT.read_text()
+        lines = text.split("\n")
+        start = [i for i, ln in enumerate(lines) if ln.startswith('  sed -e "s|__LIMIT__|')]
+        self.assertEqual(len(start), 1, "the runtime sed block's first line")
+        end = [i for i in range(start[0], len(lines)) if '"$SBT" > "$OUT/$NAME.sbatch"' in lines[i]]
+        self.assertTrue(end, "the runtime sed block's last line")
+        block = "\n".join(lines[start[0]:end[0] + 1])
+        v = {k: connect_value(text, k) for k in ("JOB_SHA", "CONFIG_SHA", "PL_SHA", "LIMIT", "NS", "PYTHON", "B", "NAME")}
+        with tempfile.TemporaryDirectory() as t:
+            script = "\n".join([f"{k}={v[k]}" for k in v] + [
+                f"SBT={SBT_REAL}", f"OUT={t}", "M=" + "ab" * 20,
+                'refuse() { echo "REFUSED: $2"; exit "$1"; }', block, "exit 0"])
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            filled = (Path(t) / f"{v['NAME']}.sbatch").read_text()
+        left = sorted(set(re.findall(r"__[A-Z_]*__", filled)))
+>       self.assertEqual(left, [], f"unfilled placeholders: {left}")
+E       AssertionError: Lists differ: ['__CONFIG_SHA__', '__JOB_SHA__', '__PL_SHA__'] != []
+E       
+E       First list contains 3 additional elements.
+E       First extra element 0:
+E       '__CONFIG_SHA__'
+E       
+E       - ['__CONFIG_SHA__', '__JOB_SHA__', '__PL_SHA__']
+E       + [] : unfilled placeholders: ['__CONFIG_SHA__', '__JOB_SHA__', '__PL_SHA__']
+
+test_eavail139_b1_job.py:510: AssertionError
+=========================== short test summary info ============================
+FAILED test_eavail139_b1_job.py::TestConnectFill::test_the_connect_is_its_template_plus_exactly_the_four_pins
+FAILED test_eavail139_b1_job.py::TestConnectFill::test_the_runtime_sed_fills_the_real_bound_template_completely
+2 failed, 2 passed, 50 deselected in 0.06s
