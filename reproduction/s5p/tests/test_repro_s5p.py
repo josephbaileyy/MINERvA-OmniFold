@@ -191,6 +191,42 @@ class LogPdfTraceTests(unittest.TestCase):
                          '1 openat(AT_FDCWD, "/stage/x", O_RDONLY) = 3\n')
             self.assertEqual(quiet(R.cmd_scan_trace, t, "/stage"), 0)  # a sibling prefix is not the recorded root
 
+    def test_scan_trace_fires_on_an_original_route_outside_the_recorded_roots(self):
+        """Negative control for the reloc-3a80aa74 gap: a relocated run that reads joint.independent_compare at its
+        original route (outside every recorded root) must exit 1, even with no recorded-root access."""
+        route = S.ORIGINAL_ROUTES["joint.independent_compare"]
+        self.assertFalse(any(R.under(route + "/x", r) for r in S.RECORDED_ROOTS.values()))
+        with tempfile.TemporaryDirectory() as d:
+            t = Path(d, "t.txt")
+            t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = 3\n'
+                         f'1 openat(AT_FDCWD, "{route}/final-ext/compare.json", O_RDONLY) = 4\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = R.cmd_scan_trace(t, "/stage")
+            self.assertEqual(code, 1)
+            rep = json.loads(out.getvalue())
+            self.assertEqual((rep["recorded_root_paths_touched"], rep["original_route_paths_touched"]), (0, 1))
+            t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = 3\n'
+                         f'1 openat(AT_FDCWD, "{route}-other/compare.json", O_RDONLY) = 4\n')
+            self.assertEqual(quiet(R.cmd_scan_trace, t, "/stage"), 0)  # a sibling prefix is not the route
+
+    def test_every_absolute_input_route_in_the_example_config_is_scanned(self):
+        """Every absolute input path the example config names (not out_dir) lies under a recorded root or an original
+        route, so scan-trace can see a relocated run reading it. A new explicit input route fails here until it is
+        added to scope.ORIGINAL_ROUTES."""
+        cfg = json.loads((HERE / "config.example.json").read_text())
+        def walk(o, key=""):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    yield from walk(v, f"{key}.{k}" if key else k)
+            elif isinstance(o, str) and o.startswith("/"):
+                yield key, o
+        prefixes = list(S.RECORDED_ROOTS.values()) + list(S.ORIGINAL_ROUTES.values())
+        routes = [(k, v) for k, v in walk(cfg) if k != "out_dir" and not k.startswith("roots.")]
+        self.assertTrue(routes)
+        for k, v in routes:
+            self.assertTrue(any(R.under(v, p) for p in prefixes), (k, v))
+
 
 class HarnessTests(unittest.TestCase):
     def setUp(self):

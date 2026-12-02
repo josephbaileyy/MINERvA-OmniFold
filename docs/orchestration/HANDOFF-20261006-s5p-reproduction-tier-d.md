@@ -9,6 +9,13 @@ its "Steps to incorporate the final joint result" and `reproduction/s5p/README.m
   calibration and power products **bitwise** reproduces the committed `joint-evaluate.json` (`b9604502…`) at the
   recorded roots, and reproduces every leaf (relative tolerance 1e-12; observed: no difference) on a relocated,
   traced copy of the inputs;
+  > **Correction (2026-12-02).** Not every input was relocated. `joint.independent_compare` was not staged. The
+  > relocated config pointed it at its original route, `/pscratch/sd/j/josephrb/s5p-parallel-recompute/…`, and the
+  > run read it there. `scan-trace` then checked only the four recorded roots, so its "0 paths under any recorded
+  > root" is true but did not cover that route. The row is INFO, digest-checked against `97e1666a…` and ungraded, so
+  > no verdict could change. No printed note or deposit text relies on the relocation claim (checked on `main` and
+  > `note/v1`). `scan-trace` now also checks `scope.ORIGINAL_ROUTES`. Staging the report is required for the next
+  > relocated tier-D replay (`reproduction/s5p/README.md`, *Relocation*).
 - that the label step (`s5p_robust_labels.py`) run on that replay reproduces the committed `robust-labels.json`;
 - the exact commands, the outcomes per tier, and the digests below.
 
