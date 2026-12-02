@@ -980,6 +980,93 @@ class Decide(unittest.TestCase):
         self.assertLess(s.index('[ "$rc" = 0 ] || exit 1'), s.index("SHA256SUMS-"))
         self.assertIn('st=$(git status --porcelain) || { echo "[ibucovf] git status failed"; exit 3; }', s)
 
+    # --- the root_6_28 activation (pilot 62426583 died at `import ROOT`: the job never activated the environment)
+    BULK_LANES = [["uni_G18_MaRES_0", "uni_G18_MaRES_1"], ["lat_G18_Muon_Energy_MINOS_0"], ["central_G18"],
+                  ["rep_G18_s42_1", "rep_G18_s45_1"]]
+
+    def _job_scripts(self):
+        """The generated pilot script (decide's pilot-sbatch) and a bulk-shaped one (jobs.sbatch plus the same
+        IBUCOVF_PYTHON line after 'set -eo pipefail')."""
+        out, saved = io.StringIO(), sys.stdout
+        sys.stdout = out
+        try:
+            self.assertEqual(dec.main(["d", "pilot-sbatch", str(self.cfg_p), "a" * 40]), 0)
+        finally:
+            sys.stdout = saved
+        bulk = jobs.sbatch("ibucovf_G18_001", self.BULK_LANES, "02:00:00", "/x/config.json", "a" * 40, "/o")
+        self.assertEqual(bulk.count("set -eo pipefail\n"), 1)
+        bulk = bulk.replace("set -eo pipefail\n", f"set -eo pipefail\nexport IBUCOVF_PYTHON={dec.PYTHON}\n")
+        return {"pilot": out.getvalue(), "bulk": bulk}
+
+    def test_job_scripts_activate_the_environment_before_any_python(self):
+        self.assertEqual(dec.PYTHON, jobs.CONDA_ENV + "/bin/python3")
+        for kind, s in self._job_scripts().items():
+            lines = s.splitlines()
+            want = [f"hook=$({jobs.CONDA} shell.bash hook) || ", 'eval "$hook" || ', f"conda activate {jobs.CONDA_ENV} || ",
+                    'test -n "$IBUCOVF_PYTHON" && test "$(command -v python3)" = "$IBUCOVF_PYTHON" || ', "set -C"]
+            at = []
+            for w in want:
+                hits = [i for i, ln in enumerate(lines) if ln.startswith(w)]
+                self.assertEqual(len(hits), 1, (kind, w))
+                at.append(hits[0])
+            self.assertEqual(at, sorted(at), kind)
+            self.assertEqual(at, list(range(at[0], at[0] + len(want))), kind)        # contiguous, in this order
+            for i in at[:4]:
+                self.assertTrue(lines[i].endswith("exit 3; }"), (kind, lines[i]))
+            self.assertEqual(lines[at[0] - 1], f"export IBUCOVF_PYTHON={dec.PYTHON}", kind)
+            self.assertEqual(lines[at[0] - 2], "set -eo pipefail", kind)
+            self.assertNotIn("set -u", s)
+            first_srun = min(i for i, ln in enumerate(lines) if ln.startswith("srun "))
+            self.assertGreater(first_srun, at[3], kind)
+
+    def test_no_ibucovf_python_call_before_the_activate_line(self):
+        for kind, s in self._job_scripts().items():
+            act = s.index(f"\nconda activate {jobs.CONDA_ENV} || ")
+            head = s[:act]
+            self.assertNotIn('"$IBUCOVF_PYTHON"', head, kind)
+            self.assertNotIn("srun", head, kind)
+            py = [ln for ln in head.splitlines() if "python" in ln]
+            self.assertEqual(py, [f"export IBUCOVF_PYTHON={dec.PYTHON}"], kind)
+            uses = [i for i in range(len(s)) if s.startswith('"$IBUCOVF_PYTHON"', i)]
+            self.assertGreaterEqual(len(uses), 2, kind)
+            self.assertTrue(all(i > act for i in uses), kind)
+
+    def test_the_activation_prologue_fails_closed_under_bash(self):
+        s = jobs.sbatch("ibucovf_pilot", jobs.pilot_lanes(), jobs.PILOT_LIMIT, "/x/config.json", "a" * 40, "/o")
+        pro = s[s.index("set -eo pipefail\n"):s.index("\nset -C\n") + len("\nset -C\n")] + "echo PROLOGUE-OK\n"
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(os.path.realpath(td))
+            env_dir = td / "env"
+            (env_dir / "bin").mkdir(parents=True)
+            (env_dir / "bin" / "python3").write_text("#!/bin/sh\nexit 0\n")
+            (env_dir / "bin" / "python3").chmod(0o755)
+            conda = td / "conda"
+            conda.write_text('#!/bin/bash\n[ "$1 $2" = "shell.bash hook" ] || exit 2\n[ -z "$FAKE_HOOK_FAIL" ] || exit 1\n'
+                             '[ -z "$FAKE_HOOK_BAD" ] || { echo false; exit 0; }\n'
+                             'echo \'conda() { [ "$1" = activate ] || return 2; [ -z "$FAKE_ACT_FAIL" ] || return 1; '
+                             'export PATH="$2/bin:$PATH"; }\'\n')
+            conda.chmod(0o755)
+            body = pro.replace(jobs.CONDA, str(conda)).replace(jobs.CONDA_ENV, str(env_dir))
+            good = f"export IBUCOVF_PYTHON={env_dir}/bin/python3\n"
+
+            def run(extra=None, export=good):
+                e = {"PATH": "/usr/bin:/bin", "HOME": str(td)}
+                e.update(extra or {})
+                script = body.replace("set -eo pipefail\n", "set -eo pipefail\n" + export, 1)
+                return subprocess.run(["/bin/bash", "-c", script], env=e, capture_output=True, text=True)
+
+            r = run()
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, "PROLOGUE-OK"), r.stderr)
+            for extra, export, msg in (({"FAKE_HOOK_FAIL": "1"}, good, "conda hook failed"),
+                                       ({"FAKE_HOOK_BAD": "1"}, good, "conda hook eval failed"),
+                                       ({"FAKE_ACT_FAIL": "1"}, good, "conda activate failed"),
+                                       ({}, "export IBUCOVF_PYTHON=/elsewhere/bin/python3\n", "not /elsewhere/bin/python3"),
+                                       ({}, "", "python3 is")):
+                r = run(extra, export)
+                self.assertEqual(r.returncode, 3, (extra, export, r.stdout, r.stderr))
+                self.assertIn(msg, r.stdout)
+                self.assertNotIn("PROLOGUE-OK", r.stdout)
+
     def test_the_job_scripts_sums_line_runs_under_bash(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(os.path.realpath(td))

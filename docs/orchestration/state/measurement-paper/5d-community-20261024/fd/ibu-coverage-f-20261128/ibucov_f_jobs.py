@@ -21,6 +21,10 @@ CPUS = 64
 PREFLIGHT_S = 300                      # cov2d_jobs.PREFLIGHT_S
 CAP_NODE_H = 56.4                      # declaration section 9: the freed b1 room, pilot included
 PILOT_LIMIT = "00:30:00"
+# The root_6_28 environment must be ACTIVATED before its python imports ROOT: called bare, cling finds no include
+# paths and `import ROOT` segfaults (pilot 62426583, 2026-12-02). IBUB's job activates it (ibub_job.sbatch:126-127).
+CONDA = "/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda"
+CONDA_ENV = "/global/homes/j/josephrb/.conda/envs/root_6_28"
 UPPER = {"central": 0.0151, "replica": 0.0151, "universe": 0.06, "lateral": 0.09}   # node-h per unit (section 9)
 REPRICE_FACTOR = 1.25
 FENCED = ("cov2d", "t2a", "rpd", "precharge_c", "geanttw_", "oofvc_", "covfix_", "ibuchi_", "ptmc_", "rdx_",
@@ -223,13 +227,21 @@ SUMS_PY = ("import hashlib, os, sys; d, j, names = sys.argv[1], sys.argv[2], sys
 
 
 def sbatch(job_name: str, lanes: list, limit: str, cfg_path: str, deploy: str, out: str) -> str:
-    """One job's script: one srun step per lane, 64 CPUs each, the lane's units in order (IBUB's layout)."""
+    """One job's script: one srun step per lane, 64 CPUs each, the lane's units in order (IBUB's layout). The caller
+    exports IBUCOVF_PYTHON right after 'set -eo pipefail'; the script then activates CONDA_ENV (before `set -C`, each
+    step failing closed with exit 3) and refuses unless python3 resolves to IBUCOVF_PYTHON."""
     if not job_name.startswith(FAMILY):
         raise ValueError(f"job name {job_name} is not in the {FAMILY} family")
     runner = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_unit.py"
     lines = ["#!/bin/bash", f"#SBATCH -J {job_name}", "#SBATCH -A m3246", "#SBATCH -q regular", "#SBATCH -C cpu",
              "#SBATCH -N 1", "#SBATCH --exclusive", f"#SBATCH -t {limit}", "#SBATCH --no-requeue",
-             "set -eo pipefail", "set -C", f"export IBUCOVF_DEPLOY={deploy}",
+             "set -eo pipefail",
+             f'hook=$({CONDA} shell.bash hook) || {{ echo "[ibucovf] conda hook failed"; exit 3; }}',
+             'eval "$hook" || { echo "[ibucovf] conda hook eval failed"; exit 3; }',
+             f'conda activate {CONDA_ENV} || {{ echo "[ibucovf] conda activate failed"; exit 3; }}',
+             'test -n "$IBUCOVF_PYTHON" && test "$(command -v python3)" = "$IBUCOVF_PYTHON" '
+             '|| { echo "[ibucovf] python3 is $(command -v python3), not $IBUCOVF_PYTHON"; exit 3; }',
+             "set -C", f"export IBUCOVF_DEPLOY={deploy}",
              "export OMP_NUM_THREADS=64 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1",
              f'cd "$(git -C {Path(cfg_path).parent} rev-parse --show-toplevel)"',
              f'test "$(git rev-parse HEAD)" = "{deploy}" || {{ echo "[ibucovf] deploy is not {deploy}"; exit 3; }}',
