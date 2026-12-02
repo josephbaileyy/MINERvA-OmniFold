@@ -1392,7 +1392,7 @@ cmd="${@: -1}"
 printf '%s\n' "$cmd" >> "$FAKE_DIR/cmds.txt"
 case "$cmd" in
   *"sacct -X"*) cat "$FAKE_DIR/sacct.txt" ;;
-  *squeue*) : ;;
+  *squeue*) if [ -f "$FAKE_DIR/squeue.txt" ]; then cat "$FAKE_DIR/squeue.txt"; fi ;;
   *"sbatch --parsable"*) cat > "$FAKE_DIR/submitted.sbatch"; [ -z "$FAKE_BREAK_LOG" ] || chmod 444 "$IBUCOVF_LOG"
                          echo "$FAKE_JID" ;;
   *"sacct -j"*) cat "$FAKE_DIR/sacct-pilot.txt" ;;
@@ -1404,6 +1404,7 @@ case "$cmd" in
   *"g2r_map_uni-staged.npz"*) printf '%s\t%s\n' "${@: -2:1}" "$(shasum -a 256 | cut -c1-64)" >> "$FAKE_DIR/stdin.txt"
                               cat "$FAKE_DIR/remap.txt" ;;
   *"find '"*) cat "$FAKE_DIR/run1-tree.txt" ;;
+  *"checkout -q --detach"*) cat "$FAKE_DIR/redeploy.txt"; [ -z "$FAKE_REDEPLOY_RC" ] || exit "$FAKE_REDEPLOY_RC" ;;
   *"rev-parse HEAD"*) cat "$FAKE_DIR/deploy.txt" ;;
   *" - fetch "*) cat "$FAKE_DIR/pilot.tar"; echo "FETCH-DONE 19 files" >&2 ;;
   *) echo "unexpected: $cmd" >&2; exit 99 ;;
@@ -1681,6 +1682,67 @@ class Wrapper(unittest.TestCase):
                 self.assertIn("the deploy is not M", out)
                 self.assertFalse((fake / "submitted.sbatch").exists())
                 self.assertEqual(log.read_text(), "")
+
+    def redeploy_dir(self, td: Path, edit=None) -> Path:
+        f = self.fake_dir(td)
+        cfg = json.loads((self.d / "config.json").read_text())
+        dd = f"{cfg['namespace']}/deploy/{dec.HERE_REL}"
+        unit = cfg["code_sha256"][f"{dec.HERE_REL}/ibucov_f_unit.py"]
+        good = (f"{self.M}\n0\n{sha((self.d / 'config.json').read_bytes())}  {dd}/config.json\n"
+                f"{sha((self.d / 'ibucov_f_remote.py').read_bytes())}  {dd}/ibucov_f_remote.py\n{unit}  {dd}/ibucov_f_unit.py\n")
+        (f / "redeploy.txt").write_text(edit(good) if edit else good)
+        return f
+
+    def test_redeploy_moves_only_the_deploy_and_verifies_it(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.redeploy_dir(td), td / "log.txt"
+            rc, out, o = self.run_fake("redeploy", fake, log)
+            self.assertEqual(rc, 0, out)
+            self.assertIn("IBUCOV-F redeploy OK", out)
+            cmds = (fake / "cmds.txt").read_text().splitlines()
+            rd = [c for c in cmds if "checkout -q --detach" in c]
+            self.assertEqual(len(rd), 1, cmds)
+            ns = json.loads((self.d / "config.json").read_text())["namespace"]
+            self.assertIn(f"test -d '{ns}/deploy' && test ! -L '{ns}/deploy'; git -C '{ns}/deploy' fetch -q origin;", rd[0])
+            self.assertIn(f"checkout -q --detach '{self.M}';", rd[0])
+            self.assertIn("status --porcelain) || exit 1; echo", rd[0])
+            for word in ("rm ", "mkdir", "/stage", "/out", "/jobs", "clone", "reset", "clean", "sbatch", "remote.py' stage"):
+                self.assertNotIn(word, rd[0])
+            self.assertEqual(log.read_text(), "")
+            self.assertEqual((o / "redeploy.txt").read_text(), (fake / "redeploy.txt").read_text())
+
+    def test_redeploy_refuses_a_deploy_that_is_not_the_bound_one(self):
+        def digest(i):
+            return lambda g: g.replace(g.split("\n")[i][:64], "0" * 64)
+        for bad in (lambda g: g.replace(self.M, "b" * 40), lambda g: g.replace("\n0\n", "\n3\n"), digest(2), digest(3),
+                    digest(4), lambda g: g + "extra\n", lambda g: "\n".join(g.split("\n")[:4]) + "\n"):
+            with tempfile.TemporaryDirectory() as td:
+                td = Path(td)
+                fake, log = self.redeploy_dir(td, bad), td / "log.txt"
+                rc, out, _ = self.run_fake("redeploy", fake, log)
+                self.assertEqual(rc, 7, out)
+                self.assertIn("the deploy is not M, clean, with the bound config, remote and unit", out)
+                self.assertNotIn("OK:", out)
+
+    def test_redeploy_never_moves_the_deploy_under_a_live_job(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.redeploy_dir(td), td / "log.txt"
+            log.write_text("777 1800 ibucovf_pilot\n")
+            (fake / "squeue.txt").write_text("777|IBUCOVF_pilot|RUNNING\n")
+            rc, out, _ = self.run_fake("redeploy", fake, log)
+            self.assertEqual(rc, 5, out)
+            self.assertIn("are live", out)
+            self.assertNotIn("checkout", (fake / "cmds.txt").read_text())
+
+    def test_redeploy_connect_failure_refuses(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.redeploy_dir(td), td / "log.txt"
+            rc, out, _ = self.run_fake("redeploy", fake, log, FAKE_REDEPLOY_RC="1")
+            self.assertEqual(rc, 6, out)
+            self.assertIn("the redeploy failed", out)
 
     def test_a_log_that_is_not_a_writable_file_refuses(self):
         with tempfile.TemporaryDirectory() as td:
