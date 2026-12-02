@@ -1,0 +1,106 @@
+I'll review the r3 design against the V3E seal, reading only the files under `./inputs`.
+
+r3 does not stay inside the V3E seal as written. Step 2a's `2 SUBDIR` lines are a new session class, and `sn()` will print tuned-version labels. The mention bit can be a pass/fail line only after "mentioned" is defined and a failed scan stops the run. The probe cannot decide whether `config/G18_02b` is the bound tune.
+
+## ITEM 1. Session lines
+
+The session is the connect's `listing.out`, which receives only `say()` (`inputs/card-probe/README.md:17-18`). r3 keeps every r2 `say()` line (`inputs/card-probe/R3-DESIGN-20261202.md:23`) and adds the lines in `R3-DESIGN-20261202.md:29-33` and `:34-42`. The closed set is pass/fail, file counts, plaintext file hashes, card-probe model class names (`inputs/AMENDMENT-V3E-20261201.md:113-116`, director's addition at `:102`), plus card and spline file paths and shas (`:122-124`).
+
+Inherited success-path lines, from `inputs/card-probe/card-remote.sh`:
+
+| Line | Verdict |
+|---|---|
+| `utc <time>` (`:42`) and `utc-end <time>` (`:169`, and `:40` on failure) | Outside the closed list. A clock reading. r2 already printed both (`inputs/out-card-r2/listing.out:1`, `:8`). |
+| `node <sn(hostname)>` (`:43`) | Outside the closed list. The login name only. r2 printed `node login34` (`listing.out:2`). |
+| `0 sealed dir created PASS` (`:74`) | Allowed. Pass/fail. |
+| `1 genie v3_00_04a linux prof flavours: <n>` (`:82`) | Allowed as a file count. The release string is the bound release (`AMENDMENT:14`), a script constant (`card-remote.sh:23`). |
+| `1 flavour <FLAVRE match>` (`:84`), once per flavour | Outside the closed list. A CVMFS directory name constrained by `FLAVRE` (`card-remote.sh:28`). r2 printed both prof flavours (`listing.out:4-5`). No tune parameter. |
+| `2 <flavour> G18_02b xml files: <m>` (`:94`) | Allowed. File count. `G18_02b` is the script constant `TUNE` (`card-remote.sh:24`). |
+| `2 card <flavour> G18_02b/<sn(relpath)> sha256 <64 hex>` (`:107`) | Allowed. Card file path and plaintext sha, Addendum 1 (`AMENDMENT:122-124`). The relative path includes any directory components of that XML file. `sn()` does not redact underscore-joined digits (`card-remote.sh:34`). |
+| `2 CARD-DIFFER <flavour> vs <first>` (`:109`), only if sums differ | Allowed as a fail result. Fixed flavour names, then `stop` (`:111`). |
+| `2 cards PASS` (`:112`) | Allowed. Pass/fail. |
+| `3 CLASS <sn(file)> <param-name> <class>` (`:134`) | The class token is allowed (`AMENDMENT:102`, `:115`, `:123`). The file field is a card path. The parameter name is outside the cited list. The value is printed only when it matches `CLSRE` and `sn()` (`card-remote.sh:29`, `:133-134`), so this line carries a class token. Inherited r2 behavior (`README.md:22-26`). |
+| `3 NON-CLASS-VALUE <sn(file)> <sn(param)>` (`:136`) | Allowed as a withholding result. The non-class value stays off the line (`card-remote.sh:11-12`, `:136`). |
+| `3 class parameters: <k>` (`:139`) | Allowed. Count. |
+| `4 genie_xsec v3_00_04a G1802b00000-k250-e1000 files: <m>` (`:147`) | Allowed as a file count. The spline-set directory is the script constant `XSEC` (`card-remote.sh:26`), the published set named in `AMENDMENT:16` plus that constant's suffix. |
+| `4 xsec G1802b00000-k250-e1000/<sn(name)> sha256 <hash>` (`:155`) | Allowed. Spline file path and sha (`AMENDMENT:122-124`). Sizes stay out of this line (`card-remote.sh:153-155`, `R3-DESIGN:44-45`). |
+| `4 splines PASS` (`:157`), `5 sealed files: <n>` (`:167`), `CARD-PROBE PASS` (`:168`) | Allowed. Pass/fail, then a file count, then pass/fail. |
+
+Failure line, any step: `CARD-PROBE FAIL: <reason>` (`card-remote.sh:40`). Allowed when `<reason>` is one of the fixed sentences already in the script. r3 does not specify the new reasons. A reason that interpolates a path, a byte excerpt, or a subdirectory name would be outside the seal (`R3-DESIGN:33` puts the match text in the sealed log only).
+
+New lines r3 would add:
+
+| Line | Verdict |
+|---|---|
+| `2 SUBDIR <sn(name)>` (`R3-DESIGN:29-31`, `:39`) | Not allowed. See item 2. |
+| A subdirectory count, format unspecified (`R3-DESIGN:30`) | Not in the closed list. A bare integer count of immediate child directories is layout, and it is a new field. `ls`-style size or mode text on this line would violate `R3-DESIGN:44-45`. |
+| `2 TUNEID-MENTIONED yes\|no` (`R3-DESIGN:32-33`, `:40`) | Not in the closed list as specified. The shape can be pass/fail. The predicate is not defined. See item 3. |
+
+Operator-local lines do not leave NERSC. `connect-card.sh` prints `V3E-CARD-EXIT ssh-rc=<rc> out=<local-dir>` (`inputs/card-probe/connect-card.sh:55`). `connect.log` holds timestamps, the script sha, the wall, and `ssh-rc` (`:27`, `:34`, `:53`). Those are probe-script mechanics. `listing.err` is client ssh diagnostics (`README.md:53`).
+
+`R3-DESIGN:54-56` calls the new lines the same class as card paths and says they carry no parameter value. That is the claim under review. It is not enforced by `sn()`.
+
+## ITEM 2. `2 SUBDIR <name>`
+
+**NOT-ALLOWED.** These lines are a new class of session output.
+
+Addendum 1 allows "the card and spline file paths and shas" (`AMENDMENT:122-124`). A card path in this probe is the relative path of an XML file (`card-remote.sh:92`, `:107`). An immediate child directory name of `config/G18_02b` (`R3-DESIGN:29-31`) is a directory record. The design leaves this open (`R3-DESIGN:58-59`) and offers to drop step 2a if it is ruled out.
+
+A name on that line can carry a tuned-version label or a parameter-like token. `sn()` prints the name when every character is in `[A-Za-z0-9_@:./+-]` and no digit is at the start of a word (`card-remote.sh:34`). A digit after a letter, a digit, or `_` passes. So `G18_02b_02_11b`, `_02_11b`, and `Ma_0_99` are printed in full. The design's own example of a tuned variant is `_02_11b` (`R3-DESIGN:16-18`). `README.md:55` already records that `A_0_99` passes `sn()`. The new harness case, "a numeric value in a subdir name refused by `sn()`" (`R3-DESIGN:65`), covers the digit-initial form and misses the underscore form used by these labels.
+
+That label is configuration of G18_02b, which V3E binds as the FSI twin of sealed G18_02a: same G18_02 construction, shared QE and 2p2h (`AMENDMENT:26-29`, `:61-64`). The director's addition and Addendum 1 keep numeric parameters out of shared text (`AMENDMENT:102`, `:123-124`). A directory name that encodes a parameter-set id is that kind of text. It is not a spline value, a cross section, or a rate (`AMENDMENT:92-93`). The prediction seal is a separate rule, and this line breaks the shared-text rule first.
+
+Where a child directory contains an XML card, that directory name is already a component of the allowed `2 card` path (`card-remote.sh:107`, `AMENDMENT:122-124`). The `2 SUBDIR` line is then a second copy. Where the child contains no XML card, the name reaches the session with no Addendum 1 basis. r3's step 2 lists every regular file into the sealed `list.<flavour>` and copies only XML (`R3-DESIGN:26-28`), so card-less children are exactly the names that would be new.
+
+## ITEM 3. `2 TUNEID-MENTIONED yes|no`
+
+The shape of one bit is acceptable. The check is not well-defined, and it does not fail closed.
+
+The session line, as written, is only `yes` or `no` (`R3-DESIGN:33`). It does not include the tune id, the path, or the matching bytes. Those stay in the sealed log (`R3-DESIGN:33`). `G18_02b_00_000` is already public as the bound tune (`AMENDMENT:15`, `:55-57`, `:61`). A boolean about that public string is not a numeric parameter, an event rate, or a spline value (`AMENDMENT:85-87`, `:92-93`, `:102`). Read as pass/fail of a mechanics check, it can sit in G-V3E-2's pass/fail class (`AMENDMENT:113-116`). The sealed-side read of tune XML is within the card probe's read permission (`AMENDMENT:92-93`).
+
+"Mentioned" is not an operational predicate. The design equates it with "the string `G18_02b_00_000` occurs in any card's path or bytes" (`R3-DESIGN:32`) and also calls it "mentioned" (`:32`, `:40`). These are unset:
+
+- Substring versus a whole token. A longer token that merely contains those characters counts under "occurs".
+- Raw bytes versus parsed XML. Step 3 uses ElementTree, which drops comments and processing instructions (`card-remote.sh:114-115`). A byte scan counts a comment. A parsed scan can miss a character reference. "Bytes" and "mentioned" pick opposite sides.
+- Which path string: the relative XML path, the `G18_02b/<rel>` session form, or the CVMFS path.
+- Which files: XML cards only, or every regular file now listed (`R3-DESIGN:26-27`). The amendment's card probe reads tune XML (`AMENDMENT:92`).
+- Across flavours, and whether the bit is printed before the identical-sha stop (`card-remote.sh:109-111`).
+- Scanner error. No rule says a failed read stops the run. Emitting `no` on error is fail-open.
+
+A `yes` from a comment or a cross-reference does not mean this directory is the bound tune. The design never says `no` stops the run (`R3-DESIGN:32-33`). The run can still reach `CARD-PROBE PASS` (`card-remote.sh:168`).
+
+## ITEM 4. Does r3 identify the bound tune?
+
+**CANNOT-ANSWER.** r3 does not establish that v3_00_04a's `config/G18_02b`, with no `G18_02b_00_000` child, is the tune V3E bound.
+
+The bound name is the consent phrase "G18_02b (v3_00_04a, G18_02b_00_000)" (`AMENDMENT:61`), the §1 tune field `G18_02b_00_000` (`:15`), and the F2 ruling (`:55-57`). The cards field is separate: "v3_00_04a's G18_02b ModelConfiguration and CommonParam" (`:17`). That sentence names card roles. It does not name a `G18_02b_00_000` directory. The spline field is a third thing, the published `G1802b00000` set (`:16`). r2 required the child directory (`card-remote.sh:4`, `:25`, `:91`, `:96`). That check failed: `config/G18_02b` exists and `config/G18_02b/G18_02b_00_000/` does not (`listing.out:6`, `inputs/out-card-r2/NOTE.md:7-9`).
+
+r3 would show XML names, hashes, class names, immediate child directory names, and one occurrence bit (`R3-DESIGN:26-33`). The design states the limit itself: those names do not settle what a name means (`R3-DESIGN:18-19`). A `yes` bit can come from a comment or a cross-reference. A `no` bit means the exact string was absent from whatever set was scanned. Class names corroborate L1's model classes (`AMENDMENT:23-25`) and still say nothing about whether `00_000` means "no tuned parameter set". Step 4's spline directory (`card-remote.sh:26`, `:143-147`) was not reached in r2 (`NOTE.md:9`). Its existence would confirm the spline field of §1, which is not the card-directory question.
+
+The hypothesis is reasonable as a hypothesis and is correctly labelled unverified. It says `<CMC>_<PP>_<xxx>` with `00_000` meaning the comprehensive model configuration and no tuned parameter set, so `G18_02b_00_000` would be `config/G18_02b/` itself (`R3-DESIGN:16-18`). Nothing in `./inputs` defines that grammar. The design says "not verified" and that GENIE's documentation or COVFIX's owner settles it, and that r3 does not run if the answer is no (`R3-DESIGN:16`, `:19`). That label is right. The hypothesis is not a finding.
+
+## ITEM 5. Other safety and waste
+
+1. Identity fails open. r3 removes the two checks that stopped the run (`card-remote.sh:91`, `:96`; `R3-DESIGN:23`) and does not replace them with a stop. `TUNEID-MENTIONED no`, or a scan that errors, can still copy every XML under `config/G18_02b`, print class names and card paths, and finish `CARD-PROBE PASS` (`card-remote.sh:107`, `:134`, `:168`). That would fill Addendum 1 (`AMENDMENT:122-124`) from a tree the probe never tied to `G18_02b_00_000`.
+
+2. The new reads sit outside the hang fences. The 120 s timeouts apply to step-0 pscratch calls (`card-remote.sh:44-46`, and the `pt` uses at `:47-69`). `R3-DESIGN:24` keeps them unchanged. The new work is a recursive listing of every regular file and a byte scan (`R3-DESIGN:26-27`, `:32`). `find` at `card-remote.sh:92` has no timeout. `hsh` allows 600 s per file (`:37`). The 300 s local wall (`connect-card.sh:28-47`) still kills ssh. Step 0 has already created the single-use directory (`card-remote.sh:61-68`), so a kill spends `$SEAL/card-probe-r3` and can leave a partial `cards/` tree there.
+
+3. `$SEAL/card-probe-r2` is not specified as never opened. The director said to leave it (`R3-DESIGN:4`, `NOTE.md:11-19`). Abandoned `$SEAL/card-probe` is explicitly never opened (`card-remote.sh:13-14`). r3 needs the same sentence for `card-probe-r2`. By script order, that directory's `raw.log` received the canaries and step-1 command output before the line-91 stop (`card-remote.sh:69-84`, `:91`; `NOTE.md:14-16`, derived, not listed). Reading it into the session would pull that log out.
+
+4. The fence re-run is necessary and underspecified. G-V3E-3 requires every opened path to be checked against the 36 protected paths and `covfix-pg` (`AMENDMENT:117-119`). `R3-DESIGN:67` says to re-run with the new OUT dir. It does not say the checked set adds `$SEAL/card-probe-r3` and still forbids writes to `$SEAL/card-probe` and `$SEAL/card-probe-r2`. The r2 fence was for `card-probe-r2` (`README.md:60`).
+
+5. `sn()` does not implement the new harness claim (`R3-DESIGN:65`), as in item 2. Expanding the harness allowlist so `2 SUBDIR` and `2 TUNEID-MENTIONED` pass means the package no longer shows the G-V3E-2 limit (`AMENDMENT:113-116`). r2's harness rejected any other session shape (`README.md:28-31`).
+
+6. cov2d still has only a procedural filter. Mechanics messages to cov2d are pass/fail and file counts (`AMENDMENT:94-96`). `R3-DESIGN:57` repeats that. `listing.out` on a successful r3 also holds class names, card paths, spline paths, and any new lines. Forwarding that file is the leak. The new lines make it larger.
+
+7. Steps 2a and 2b are wasted once the wording question is answered, and they are the risky output if the probe is run in order to answer it. `R3-DESIGN:19` and `:61-68` correctly put the owner's answer, the shas, a fresh cov2d ack, and GO before any run. After a yes, Addendum 1 needs card paths, shas, and class names (`AMENDMENT:122-124`), which the unchanged steps 2, 3, and 4 already produce. The new session lines do not settle the name (`R3-DESIGN:18-19`).
+
+8. Non-XML names and hashes must stay in the sealed `list.<flavour>` and sums (`R3-DESIGN:26-28`, `:37-38`). The design's "what leaves" list does not include them. A `say()` of every listed regular file would add another class. The 1-to-20 bound is on XML files (`card-remote.sh:95`). `R3-DESIGN:23` keeps it. Pointing that bound at every regular file would fail a full tree and spend the single-use directory.
+
+The product-gate argument is sound. Gate 2(a) and 2(b) govern generated products (`AMENDMENT:67-78`, `:88-91`). r3 reads CVMFS configuration, and no product exists (`R3-DESIGN:49-50`, `NOTE.md:9`). That does not enlarge what the session may print.
+
+ITEM 1: NEEDS-CHANGE (drop the 2 SUBDIR lines; the mention bit is outside the closed list until it is a defined pass/fail)
+ITEM 2: NOT-ALLOWED (new class, not a card file path; sn() prints tuned-version labels)
+ITEM 3: NEEDS-CHANGE (one bit can be pass/fail, but "mentioned" is undefined and a no does not stop)
+ITEM 4: CANNOT-ANSWER (layout and one string bit do not establish the bound tune; the hypothesis stays unverified)
+ITEM 5: ISSUES (identity fails open; new walks outside the 120s timeouts; r2 seal dir not marked unopened; sn() hole; 2a/2b unused after a yes)
