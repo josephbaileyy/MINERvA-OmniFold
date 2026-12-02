@@ -234,7 +234,7 @@ mkdir "$T/c2"; PATH=$T/sshstub:$PATH bash "$C8" "$RSHA" "$T/c2" > "$T/c.out" 2>&
 chk "H8 existing out dir refused, exit 3, no ssh" '[ "$CRC" = 3 ] && [ ! -e "$T/ssh.args" ]'
 PATH=$T/sshstub:$PATH bash "$C8" "$RSHA" "$T/c3" > "$T/c.out" 2>&1; CRC=$?
 chk "H8 right sha: rc 0 and the six output files" '[ "$CRC" = 0 ] && [ "$(ls "$T/c3" | LC_ALL=C sort | tr "\n" " ")" = "SHA256SUMS connect.log listing.err listing.out remote-command.txt ssh-rc.txt " ]'
-chk "H8 the remote command unsets the test root and skips rc files" 'grep -qx "env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s" "$T/ssh.args"'
+chk "H8 the remote command unsets the test root and BASH_ENV and skips rc files" 'grep -qx "env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s" "$T/ssh.args"'
 chk "H8 the bytes sent are the bound remote" '[ "$(shasum -a 256 "$T/ssh.stdin" | cut -d" " -f1)" = "$RSHA" ] && cmp -s "$T/ssh.stdin" "$T/c3/remote-command.txt"'
 chk "H8 BOUND equals the remote sha" 'grep -qx "BOUND=$RSHA" "$C8"'
 

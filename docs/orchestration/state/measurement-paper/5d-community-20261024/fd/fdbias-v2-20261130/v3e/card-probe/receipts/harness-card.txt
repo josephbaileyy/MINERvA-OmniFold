@@ -128,7 +128,7 @@
   ok   H8 wrong GO sha refused, exit 3, no ssh, no out dir
   ok   H8 existing out dir refused, exit 3, no ssh
   ok   H8 right sha: rc 0 and the six output files
-  ok   H8 the remote command unsets the test root and skips rc files
+  ok   H8 the remote command unsets the test root and BASH_ENV and skips rc files
   ok   H8 the bytes sent are the bound remote
   ok   H8 BOUND equals the remote sha
 HARNESS cases 118 fails 0

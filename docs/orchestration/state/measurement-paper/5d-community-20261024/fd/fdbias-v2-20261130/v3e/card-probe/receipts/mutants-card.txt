@@ -21,6 +21,7 @@ MUTANT noxsecdir: KILLED by its target (1 target case(s) failing; 0 other)
 MUTANT notunedir: KILLED by its target (1 target case(s) failing; 0 other)
 MUTANT pyfailok: KILLED by its target (2 target case(s) failing; 0 other)
 MUTANT noenvu: KILLED by its target (1 target case(s) failing; 0 other)
+MUTANT nobashenv: KILLED by its target (1 target case(s) failing; 0 other)
 MUTANT nogocheck: KILLED by its target (2 target case(s) failing; 0 other)
 MUTANT nooutcheck: KILLED by its target (1 target case(s) failing; 0 other)
-MUTANTS 25; not killed by their target: 0; anchor errors: 0
+MUTANTS 26; not killed by their target: 0; anchor errors: 0

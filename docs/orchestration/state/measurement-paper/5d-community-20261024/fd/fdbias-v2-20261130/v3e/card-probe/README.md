@@ -7,11 +7,11 @@ any generation.
 
 | file | what it does |
 |---|---|
-| `card-remote.sh` | fed to `env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s` on one login node. It creates the sealed `/pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201/card-probe/` (mkdir, not -p; a second run is refused). It copies every G18_02b card there whole; `G18_02b_00_000/` must exist and hold a card. It hashes the spline files without decoding them, and extracts `type="alg"` values with Python's ElementTree, which drops comments and processing instructions |
+| `card-remote.sh` | fed to `env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s` on one login node. It creates the sealed `/pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201/card-probe/` (mkdir, not -p; a second run is refused). It copies every G18_02b card there whole; `G18_02b_00_000/` must exist and hold a card. It hashes the spline files without decoding them, and extracts `type="alg"` values with Python's ElementTree, which drops comments and processing instructions |
 | `connect-card.sh` | the local connect (N2c's reviewed connect, adapted). It refuses unless the GO sha equals the remote's sha and `BOUND`, and the output dir is new. It sends the saved copy `remote-command.txt`, re-hashed against `BOUND` |
 | `fence-check-card.sh` | N2c's fence method with the probe's paths. The protected list is the 36 cov2d paths plus `covfix-pg`. It STOPs (rc 2) when a ref has no production config or no protected paths |
 | `harness-card.sh` | 118 local checks on fake trees, with a stubbed ssh for the connect (`receipts/harness-card.txt`) |
-| `mutants-card.sh` | 25 mutants of the remote and the connect, each killed by its own target case (`receipts/mutants-card.txt`) |
+| `mutants-card.sh` | 26 mutants of the remote and the connect, each killed by its own target case (`receipts/mutants-card.txt`) |
 
 **The seal (G-V3E-2).** After the sealed dir and its `raw.log` exist, all stdout and stderr go to `raw.log`. A canary
 line written there proves the redirect works. The session (the connect's `listing.out`) receives only the lines
@@ -44,11 +44,19 @@ H1 checks that the sealed copies keep the sentinels and that `raw.log` holds the
 - an existing `card-probe/`;
 - a symlinked sealed path.
 
-**Review:** Grok read 1 (`receipts/grok-read-card-1/`) returned READY AFTER FIXES (1 BLOCKER, the class regex). Every
-BLOCKER, MAJOR and most MINOR items are fixed in this revision (see the commit message). Two minors are accepted:
-- the outer login shell's own rc files run before the inner bash, as for every earlier connect;
-- client ssh diagnostics share `listing.err`.
+**Review:**
+- Grok read 1 (`receipts/grok-read-card-1/`, on 456a28cc): READY AFTER FIXES, with 1 BLOCKER (the class regex). Fixed in 0e8e31dd.
+- Grok read 2 (`receipts/grok-read-card-2/`, on 0e8e31dd): READY, with 9 MINORs.
+- The director then asked for `-u BASH_ENV` on the connect (one token, no new read). Harness 118/0 and mutants 26/26 were re-run at those bytes.
 
-**Fence** (`receipts/fence-card.txt`, origin/main `9e5268ad`): CLEAR. 5 paths, 0 of 37 protected, 0 of 297 atime-named files.
+**Accepted residuals** (the director, 2026-12-02):
+- The outer login shell's own rc files run before `env … bash --norc`, as for every earlier connect, and client ssh diagnostics share `listing.err`. Neither reads a card.
+- Two same-user races: the saved copy is hashed and then read again by ssh, and `raw.log` could be replaced between its pre-open and the `exec`.
+- Letter-prefixed tokens such as `genie::X/e38` or `A_0_99` pass `CLSRE` and `sn()` and could print as CLASS. Real cards use the rejected forms (`1.5e-38`, `/1`, `e-38`) for numeric values.
+- The `wc -c` size is unchecked. A failed `wc` would print an empty size, and the size is not file contents.
+- A card or spline name containing a tab, or with leading or trailing spaces, can split a record or fail on the wrong path. Printed fields still pass `sn()`.
+- Five mutants (`notuneid`, `notunedir`, `nouse`, `nopycheck`, `noxsecdir`) are killed only because the FAIL sentence changes; the run still stops.
+
+**Fence** (`receipts/fence-card.txt`, origin/main `85d96fc9`): CLEAR. 5 paths, 0 of 37 protected, 0 of 297 atime-named files.
 
 **Cost:** one login-node ssh session of seconds to minutes (the spline hashes). No Slurm job.

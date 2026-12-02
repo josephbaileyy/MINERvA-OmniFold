@@ -59,7 +59,8 @@ mut remote noclasscheck 'H3 noclass' '[("[ \"$k\" -ge 1 ] || stop \"no class par
 mut remote noxsecdir 'H3 noxsec' '[("[ -d \"$X\" ] || stop \"no genie_xsec spline dir\"", "mkdir -p \"$X\"")]'
 mut remote notunedir 'H3 notune' '[("[ -d \"$C/$TUNE\" ] || stop \"no G18_02b config dir under a flavour\"", ":")]'
 mut remote pyfailok 'H3 badxml' '[("[ $? = 0 ] || stop \"class extraction failed (details in the sealed raw log)\"", ":")]'
-mut connect noenvu 'H8' '[("\x27env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s\x27", "\x27bash -s\x27")]'
+mut connect noenvu 'H8' '[("\x27env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s\x27", "\x27bash -s\x27")]'
+mut connect nobashenv 'H8' '[(" -u BASH_ENV bash --norc --noprofile -s\x27", " bash --norc --noprofile -s\x27")]'
 mut connect nogocheck 'H8' '[("[ \"$GO\" = \"$HAVE\" ] || { echo \"REFUSED: GO sha $GO != card-remote.sh $HAVE\" >&2; exit 3; }", ":")]'
 mut connect nooutcheck 'H8' '[("[ ! -e \"$OUT\" ] || { echo \"REFUSED: $OUT exists\" >&2; exit 3; }", ":")]'
 echo "MUTANTS $N; not killed by their target: $SURV; anchor errors: $ERR"

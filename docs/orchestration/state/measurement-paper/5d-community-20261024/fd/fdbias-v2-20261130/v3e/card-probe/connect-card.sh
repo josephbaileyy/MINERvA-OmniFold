@@ -6,7 +6,7 @@
 #   - the output directory does not exist yet (it is created here, so no earlier run is overwritten).
 # It reads no credential file; ssh authenticates as configured. No ControlMaster is used or closed.
 # The bytes sent are the saved copy remote-command.txt, re-hashed against BOUND just before ssh (one read is what runs).
-# The remote shell is `env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s`: no rc file of the inner bash runs, and
+# The remote shell is `env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s`: no rc or BASH_ENV file of the inner bash runs, and
 # the harness-only test root cannot move the probe off its fenced paths.
 set -eu
 BOUND=3ac919d958248fcfc0d7e83e6d147b0d364504844bc045b26a5ae65bf2888217
@@ -26,7 +26,7 @@ SENT=$(shasum -a 256 "$OUT/remote-command.txt" | cut -d' ' -f1)
 [ "$SENT" = "$BOUND" ] || { echo "REFUSED: the saved copy $SENT != BOUND" >&2; exit 3; }
 echo "local-utc-start $(date -u +%FT%TZ) remote-sha256 $HAVE" > "$OUT/connect.log"
 set +e
-ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov 'env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s' \
+ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=30 saul.nersc.gov 'env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s' \
   < "$OUT/remote-command.txt" > "$OUT/listing.out" 2> "$OUT/listing.err"
 RC=$?
 set -e
