@@ -24,7 +24,10 @@ for f in "$@"; do shasum -a 256 "$f" || exit 1; done
 S
 cat > "$STUB/timeout" <<'S'
 #!/bin/bash
-shift; exec "$@"
+# simulate a hang: when HANG_ON equals the whole command, behave as coreutils timeout does on expiry (rc 124)
+shift
+[ -n "${HANG_ON:-}" ] && [ "$*" = "$HANG_ON" ] && exit 124
+exec "$@"
 S
 mkdir "$STUB/emptysha"; printf '#!/bin/bash\nexit 0\n' > "$STUB/emptysha/sha256sum"
 chmod +x "$STUB/sha256sum" "$STUB/timeout" "$STUB/emptysha/sha256sum"
@@ -101,7 +104,8 @@ X
     differ)    cp -R "$P/genie/v3_00_04a/$FL" "$P/genie/v3_00_04a/Linux64bit+3.10-2.17-c2-prof"
                echo "<!-- x -->" >> "$P/genie/v3_00_04a/Linux64bit+3.10-2.17-c2-prof/GENIE-Generator/config/G18_02b/TuneGeneratorList.xml" ;;
     badxml)    echo "<unclosed $SENT_TXT" > "$C/G18_02b_00_000/CommonParam.xml" ;;
-    outexists) mkdir -p "$T/pscratch/fdbias-v3e-g1802b-20261201/card-probe" ;;
+    outexists) mkdir -p "$T/pscratch/fdbias-v3e-g1802b-20261201/card-probe-r2" ;;
+    abandoned) mkdir -p "$T/pscratch/fdbias-v3e-g1802b-20261201/card-probe" && echo "$SENT_NUM" > "$T/pscratch/fdbias-v3e-g1802b-20261201/card-probe/raw.log" ;;
     sealsym)   mkdir "$T/elsewhere"; ln -s "$T/elsewhere" "$T/pscratch/fdbias-v3e-g1802b-20261201" ;;
     noclass)   sed -i '' 's|type="alg"|type="string"|' "$M" ;;
   esac
@@ -110,12 +114,12 @@ run() {  # run [PATH prefix]: session stdout -> $T/s.out, stderr -> $T/s.err, rc
   local p=${1:-$STUB}
   touch "$T/.mark"; sleep 1
   PATH=$p:$STUB:$PATH FDBIAS_V3E_TEST_ROOT=$T bash --norc --noprofile -s < "$R" > "$T/s.out" 2> "$T/s.err"; RC=$?
-  SEALD=$T/pscratch/fdbias-v3e-g1802b-20261201/card-probe
+  SEALD=$T/pscratch/fdbias-v3e-g1802b-20261201/card-probe-r2
 }
 TOK='[A-Za-z_][A-Za-z0-9_]*'; SEP='[@:./+-]+'; NM="(WITHHELD|-|$TOK($SEP$TOK)*)"
 CLV="genie::$TOK(/$TOK(-$TOK)*)?"
 FLV='Linux64bit\+3\.10-2\.17-[a-z0-9]+-prof'; HEX='[0-9a-f]{64}'
-REASONS='sealed path is a symlink|sealed path exists but is not my directory|cannot create sealed path|card-probe dir exists \(single use\)|cannot create card-probe dir|cannot create the sealed raw log|python3 not found|no genie release dir|no Linux64bit\+3\.10-2\.17 prof flavour|no G18_02b config dir under a flavour|no G18_02b_00_000 tune dir under a flavour|cannot list the cards|xml file count outside 1 to 20|no xml file under G18_02b_00_000|card copy failed|card sha256 failed|card copy differs from its source|the flavours have different G18_02b cards|class extraction failed \(details in the sealed raw log\)|no class parameter found|no genie_xsec spline dir|cannot list the spline dir|spline file count outside 1 to 50|spline sha256 failed|cannot list the sealed dir|sealed sha256 failed'
+REASONS='pscratch timeout at the sealed path check|pscratch timeout creating the sealed path|pscratch timeout at the card-probe dir check|pscratch timeout creating the card-probe dir|pscratch timeout creating the sealed raw log|sealed path is a symlink|sealed path exists but is not my directory|cannot create sealed path|card-probe dir exists \(single use\)|cannot create card-probe dir|cannot create the sealed raw log|python3 not found|no genie release dir|no Linux64bit\+3\.10-2\.17 prof flavour|no G18_02b config dir under a flavour|no G18_02b_00_000 tune dir under a flavour|cannot list the cards|xml file count outside 1 to 20|no xml file under G18_02b_00_000|card copy failed|card sha256 failed|card copy differs from its source|the flavours have different G18_02b cards|class extraction failed \(details in the sealed raw log\)|no class parameter found|no genie_xsec spline dir|cannot list the spline dir|spline file count outside 1 to 50|spline sha256 failed|cannot list the sealed dir|sealed sha256 failed'
 ALLOWED="^(utc [0-9TZ:-]*|node $NM|utc-end [0-9TZ:-]*|0 sealed dir created PASS|1 genie v3_00_04a linux prof flavours: [0-9]+|1 flavour $FLV|2 $FLV G18_02b xml files: [0-9]+|2 card $FLV G18_02b/$NM size [0-9]+ sha256 $HEX|2 CARD-DIFFER $FLV vs $FLV|2 cards PASS|3 CLASS $NM $NM $CLV|3 NON-CLASS-VALUE $NM $NM|3 class parameters: [0-9]+|4 genie_xsec v3_00_04a G1802b00000-k250-e1000 files: [0-9]+|4 xsec G1802b00000-k250-e1000/$NM size [0-9]+ sha256 $HEX|4 splines PASS|5 sealed files: [0-9]+|CARD-PROBE PASS|CARD-PROBE FAIL: ($REASONS))\$"
 seal_checks() {  # seal_checks <case>: G-V3E-2 on whatever the session saw
   local c=$1 s
@@ -210,7 +214,7 @@ chk "H5 nothing written through the symlink" '[ -z "$(ls -A "$T/elsewhere")" ]'
 seal_checks H5s
 
 echo "== H6 tools"
-build; mkdir "$T/nopy"; for b in bash ls grep find sort cut tr wc cp cmp mkdir date hostname dirname printf cat gzip shasum env; do w=$(command -v $b) && ln -s "$w" "$T/nopy/$b"; done
+build; mkdir "$T/nopy"; for b in bash ls grep find sort cut tr wc cp cmp mkdir date hostname dirname printf cat gzip shasum env test touch; do w=$(command -v $b) && ln -s "$w" "$T/nopy/$b"; done
 ln -s "$STUB/sha256sum" "$T/nopy/sha256sum"; ln -s "$STUB/timeout" "$T/nopy/timeout"
 touch "$T/.mark"; PATH=$T/nopy FDBIAS_V3E_TEST_ROOT=$T "$T/nopy/bash" --norc --noprofile -s < "$R" > "$T/s.out" 2> "$T/s.err"; RC=$?
 chk "H6 rc 1, python3 not found" '[ "$RC" = 1 ] && reason "python3 not found"'
@@ -237,6 +241,34 @@ chk "H8 right sha: rc 0 and the six output files" '[ "$CRC" = 0 ] && [ "$(ls "$T
 chk "H8 the remote command unsets the test root and BASH_ENV and skips rc files" 'grep -qx "env -u FDBIAS_V3E_TEST_ROOT -u BASH_ENV bash --norc --noprofile -s" "$T/ssh.args"'
 chk "H8 the bytes sent are the bound remote" '[ "$(shasum -a 256 "$T/ssh.stdin" | cut -d" " -f1)" = "$RSHA" ] && cmp -s "$T/ssh.stdin" "$T/c3/remote-command.txt"'
 chk "H8 BOUND equals the remote sha" 'grep -qx "BOUND=$RSHA" "$C8"'
+chk "H8 ssh keepalives set" 'grep -qx "ServerAliveInterval=10" "$T/ssh.args" && grep -qx "ServerAliveCountMax=3" "$T/ssh.args"'
+chk "H8 default local wall is 300 s" 'grep -qx "local-wall 300s" "$T/c3/connect.log" && ! grep -q "local-wall-kill" "$T/c3/connect.log"'
+rm -f "$T/ssh.args"; CARD_CONNECT_WALL=999 PATH=$T/sshstub:$PATH bash "$C8" "$RSHA" "$T/c4" > "$T/c.out" 2>&1
+chk "H8 a wall override above 300 s is ignored" 'grep -qx "local-wall 300s" "$T/c4/connect.log"'
+cat > "$T/sshstub/ssh" <<S
+#!/bin/bash
+cat > /dev/null; echo "utc x"; exec sleep 60
+S
+chmod +x "$T/sshstub/ssh"
+t0=$(date +%s); CARD_CONNECT_WALL=2 PATH=$T/sshstub:$PATH bash "$C8" "$RSHA" "$T/c5" > "$T/c.out" 2>&1; CRC=$?; t1=$(date +%s)
+chk "H8 a hung ssh is killed at the local wall" '[ "$CRC" != 0 ] && grep -q "^local-wall-kill .* after 2s$" "$T/c5/connect.log" && [ $((t1 - t0)) -le 15 ]'
+chk "H8 after a wall kill the connect still writes ssh-rc.txt and SHA256SUMS" '[ -s "$T/c5/ssh-rc.txt" ] && (cd "$T/c5" && shasum -a 256 -c SHA256SUMS >/dev/null)'
+
+echo "== H9 step-0 pscratch timeouts (each stops with its named reason; nothing else runs)"
+SD=fdbias-v3e-g1802b-20261201
+for hc in "test -L|pscratch timeout at the sealed path check|" "test -e|pscratch timeout at the sealed path check|" "mkdir|pscratch timeout creating the sealed path|" "test -e|pscratch timeout at the card-probe dir check|/card-probe-r2" "mkdir|pscratch timeout creating the card-probe dir|/card-probe-r2" "mkdir|pscratch timeout creating the card-probe dir|/card-probe-r2/cards" "touch|pscratch timeout creating the sealed raw log|/card-probe-r2/raw.log"; do
+  cmd=${hc%%|*}; rest=${hc#*|}; want=${rest%%|*}; suf=${rest#*|}
+  build
+  HANG_ON="$cmd $T/pscratch/$SD$suf" run
+  chk "H9 hang at '$cmd …$SD$suf': rc 1, exact reason, no PASS" '[ "$RC" = 1 ] && reason "$want" && ! grep -qx "0 sealed dir created PASS" "$T/s.out"'
+  seal_checks "H9 $cmd$suf"
+done
+
+echo "== H10 the stopped run's card-probe/ is ABANDONED: never opened, unchanged"
+build abandoned; before=$(cd "$T/pscratch/$SD/card-probe" && ls -lA | shasum -a 256 && shasum -a 256 raw.log); run
+chk "H10 PASS into card-probe-r2" '[ "$RC" = 0 ] && grep -qx "CARD-PROBE PASS" "$T/s.out" && [ -f "$SEALD/raw.log" ]'
+chk "H10 the old card-probe/ is unchanged" '[ "$before" = "$(cd "$T/pscratch/$SD/card-probe" && ls -lA | shasum -a 256 && shasum -a 256 raw.log)" ]'
+seal_checks H10
 
 echo "HARNESS cases $CASES fails $FAILS"
 [ "$FAILS" = 0 ]

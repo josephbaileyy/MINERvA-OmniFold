@@ -25,6 +25,7 @@ echo "configs $(wc -l < "$W/cfgs" | tr -d ' ') protected (union) $(wc -l < "$W/p
 cat > "$W/paths" <<'P'
 /pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201
 /pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201/card-probe
+/pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201/card-probe-r2
 /cvmfs/larsoft.opensciencegrid.org
 /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a
 /cvmfs/larsoft.opensciencegrid.org/products/genie_xsec/v3_00_04a/NULL/G1802b00000-k250-e1000

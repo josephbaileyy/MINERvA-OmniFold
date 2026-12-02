@@ -131,4 +131,44 @@
   ok   H8 the remote command unsets the test root and BASH_ENV and skips rc files
   ok   H8 the bytes sent are the bound remote
   ok   H8 BOUND equals the remote sha
-HARNESS cases 118 fails 0
+  ok   H8 ssh keepalives set
+  ok   H8 default local wall is 300 s
+  ok   H8 a wall override above 300 s is ignored
+  ok   H8 a hung ssh is killed at the local wall
+  ok   H8 after a wall kill the connect still writes ssh-rc.txt and SHA256SUMS
+== H9 step-0 pscratch timeouts (each stops with its named reason; nothing else runs)
+  ok   H9 hang at 'test -L …fdbias-v3e-g1802b-20261201': rc 1, exact reason, no PASS
+  ok   H9 test -L: stderr empty
+  ok   H9 test -L: every session line is an allowed format
+  ok   H9 test -L: no sentinel reached the session
+  ok   H9 hang at 'test -e …fdbias-v3e-g1802b-20261201': rc 1, exact reason, no PASS
+  ok   H9 test -e: stderr empty
+  ok   H9 test -e: every session line is an allowed format
+  ok   H9 test -e: no sentinel reached the session
+  ok   H9 hang at 'mkdir …fdbias-v3e-g1802b-20261201': rc 1, exact reason, no PASS
+  ok   H9 mkdir: stderr empty
+  ok   H9 mkdir: every session line is an allowed format
+  ok   H9 mkdir: no sentinel reached the session
+  ok   H9 hang at 'test -e …fdbias-v3e-g1802b-20261201/card-probe-r2': rc 1, exact reason, no PASS
+  ok   H9 test -e/card-probe-r2: stderr empty
+  ok   H9 test -e/card-probe-r2: every session line is an allowed format
+  ok   H9 test -e/card-probe-r2: no sentinel reached the session
+  ok   H9 hang at 'mkdir …fdbias-v3e-g1802b-20261201/card-probe-r2': rc 1, exact reason, no PASS
+  ok   H9 mkdir/card-probe-r2: stderr empty
+  ok   H9 mkdir/card-probe-r2: every session line is an allowed format
+  ok   H9 mkdir/card-probe-r2: no sentinel reached the session
+  ok   H9 hang at 'mkdir …fdbias-v3e-g1802b-20261201/card-probe-r2/cards': rc 1, exact reason, no PASS
+  ok   H9 mkdir/card-probe-r2/cards: stderr empty
+  ok   H9 mkdir/card-probe-r2/cards: every session line is an allowed format
+  ok   H9 mkdir/card-probe-r2/cards: no sentinel reached the session
+  ok   H9 hang at 'touch …fdbias-v3e-g1802b-20261201/card-probe-r2/raw.log': rc 1, exact reason, no PASS
+  ok   H9 touch/card-probe-r2/raw.log: stderr empty
+  ok   H9 touch/card-probe-r2/raw.log: every session line is an allowed format
+  ok   H9 touch/card-probe-r2/raw.log: no sentinel reached the session
+== H10 the stopped run's card-probe/ is ABANDONED: never opened, unchanged
+  ok   H10 PASS into card-probe-r2
+  ok   H10 the old card-probe/ is unchanged
+  ok   H10: stderr empty
+  ok   H10: every session line is an allowed format
+  ok   H10: no sentinel reached the session
+HARNESS cases 156 fails 0

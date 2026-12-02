@@ -9,7 +9,8 @@
 # passes sn() first: a name with any word token starting with a digit (0.99, 1e-38, x/1) is replaced by WITHHELD.
 # A class line is printed only if its value is a strict class token AND passes sn(); otherwise NON-CLASS-VALUE with
 # no value. No numeric parameter, spline value, cross section or rate is printed.
-# G-V3E-3: the only write is $SEAL/card-probe/ (mkdir, not -p: a second run is refused).
+# G-V3E-3: the only write is $SEAL/card-probe-r2/ (mkdir, not -p: a second run is refused). The stopped run's
+# $SEAL/card-probe/ is ABANDONED: this script never opens it.
 # Test override: FDBIAS_V3E_TEST_ROOT replaces the /cvmfs and /pscratch roots (harness only; the connect unsets it).
 set -u
 set -o pipefail
@@ -22,7 +23,7 @@ REL=v3_00_04a
 TUNE=G18_02b
 TUNEID=G18_02b_00_000
 XSEC=G1802b00000-k250-e1000
-OUT=$SEAL/card-probe
+OUT=$SEAL/card-probe-r2   # retry dir (the director, 2026-12-02); $SEAL/card-probe/ from the stopped run is ABANDONED, never opened
 FLAVRE='^Linux64bit\+3\.10-2\.17-[a-z0-9]+-prof$'
 CLSRE='^genie::[A-Za-z][A-Za-z0-9_]*(/[A-Za-z][A-Za-z0-9_-]*)?$'
 
@@ -39,12 +40,34 @@ stop() { say "CARD-PROBE FAIL: $1"; say "utc-end $(date -u +%FT%TZ 2>/dev/null)"
 
 say "utc $(date -u +%FT%TZ 2>/dev/null)"
 say "node $(sn "$(hostname 2>/dev/null)")"
-# 0. the sealed dir: refuse a symlinked or foreign $SEAL; refuse an existing $OUT (single use)
-[ ! -L "$SEAL" ] || stop "sealed path is a symlink"
-if [ -e "$SEAL" ]; then [ -d "$SEAL" ] && [ -O "$SEAL" ] || stop "sealed path exists but is not my directory"; else mkdir "$SEAL" 2>/dev/null || stop "cannot create sealed path"; fi
-[ ! -e "$OUT" ] || stop "card-probe dir exists (single use)"
-mkdir "$OUT" 2>/dev/null && mkdir "$OUT/cards" 2>/dev/null || stop "cannot create card-probe dir"
-: 2>/dev/null > "$OUT/raw.log" || stop "cannot create the sealed raw log"
+# 0. the sealed dir: refuse a symlinked or foreign $SEAL; refuse an existing $OUT (single use). Every pscratch call
+#    here runs under `timeout 120` (the director's hardening after the 2026-12-02 hang): rc 124 stops with a named reason.
+pt() { timeout 120 "$@" 2>/dev/null; }
+pt test -L "$SEAL"; r=$?
+[ "$r" = 124 ] && stop "pscratch timeout at the sealed path check"
+[ "$r" = 0 ] && stop "sealed path is a symlink"
+pt test -e "$SEAL"; r=$?
+[ "$r" = 124 ] && stop "pscratch timeout at the sealed path check"
+if [ "$r" = 0 ]; then
+  pt test -d "$SEAL"; r1=$?; pt test -O "$SEAL"; r2=$?
+  { [ "$r1" = 124 ] || [ "$r2" = 124 ]; } && stop "pscratch timeout at the sealed path check"
+  { [ "$r1" = 0 ] && [ "$r2" = 0 ]; } || stop "sealed path exists but is not my directory"
+else
+  pt mkdir "$SEAL"; r=$?
+  [ "$r" = 124 ] && stop "pscratch timeout creating the sealed path"
+  [ "$r" = 0 ] || stop "cannot create sealed path"
+fi
+pt test -e "$OUT"; r=$?
+[ "$r" = 124 ] && stop "pscratch timeout at the card-probe dir check"
+[ "$r" = 0 ] && stop "card-probe dir exists (single use)"
+for d in "$OUT" "$OUT/cards"; do
+  pt mkdir "$d"; r=$?
+  [ "$r" = 124 ] && stop "pscratch timeout creating the card-probe dir"
+  [ "$r" = 0 ] || stop "cannot create card-probe dir"
+done
+pt touch "$OUT/raw.log"; r=$?
+[ "$r" = 124 ] && stop "pscratch timeout creating the sealed raw log"
+[ "$r" = 0 ] || stop "cannot create the sealed raw log"
 exec 1>>"$OUT/raw.log" 2>&1
 echo "SEAL-CANARY stdout"; echo "SEAL-CANARY stderr" >&2
 say "0 sealed dir created PASS"

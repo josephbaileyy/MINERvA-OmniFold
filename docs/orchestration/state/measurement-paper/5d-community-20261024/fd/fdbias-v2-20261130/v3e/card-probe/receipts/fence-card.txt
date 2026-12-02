@@ -1,7 +1,8 @@
-ref origin/main = 85d96fc9d24b681966af5577494b1d3cc54caf2e
+ref origin/main = d5c611730ebd0c70e4529befb446b84b3a74033a
 configs 12 protected (union) 37 atime-named files 297
 clear /pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201
 clear /pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201/card-probe
+clear /pscratch/sd/j/josephrb/fdbias-v3e-g1802b-20261201/card-probe-r2
 clear /cvmfs/larsoft.opensciencegrid.org
 clear /cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a
 clear /cvmfs/larsoft.opensciencegrid.org/products/genie_xsec/v3_00_04a/NULL/G1802b00000-k250-e1000
