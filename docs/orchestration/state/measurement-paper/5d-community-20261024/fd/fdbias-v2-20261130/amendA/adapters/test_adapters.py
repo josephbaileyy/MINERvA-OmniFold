@@ -268,12 +268,21 @@ class Binding(unittest.TestCase):
 
 
 class Separate(unittest.TestCase):
-    def test_adapter_i_import_leaves_s5p_out(self):
-        code = (f"import sys; sys.path.insert(0, {str(MOD_DIR)!r}); import adapter_i; "
-                "print('s5p_truths' in sys.modules, 'adapter_ii' in sys.modules)")
-        out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True,
-                             env={**os.environ}).stdout.strip()
-        self.assertEqual(out, "False False")
+    def test_adapter_i_never_imports_or_installs_s5p(self):
+        """fd_1b_toys itself loads s5p_truths at import (fd_1b_toys.py:69 imports s5p_nullexp, whose line 61 imports
+        s5p_truths), so s5p_truths is in sys.modules for any driver. What adapter (i) must not do is import it itself,
+        import adapter_ii, or install it: s5n_pseudo.truth_weight stays unwrapped and TRUTHS lacks coarse_ratio."""
+        import ast
+        names = {a.name for n in ast.walk(ast.parse((MOD_DIR / "adapter_i.py").read_text()))
+                 if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+        names |= {n.module for n in ast.walk(ast.parse((MOD_DIR / "adapter_i.py").read_text()))
+                  if isinstance(n, ast.ImportFrom) and n.module}
+        self.assertFalse(names & {"s5p_truths", "adapter_ii", "s5p_nullexp", "s5p_universe"}, names)
+        code = (f"import sys; sys.path.insert(0, {str(core.ND)!r}); import fd_1b_toys; a = 's5p_truths' in sys.modules; "
+                f"sys.path.insert(0, {str(MOD_DIR)!r}); import adapter_i, s5n_pseudo as s; "
+                "print(a, 'adapter_ii' in sys.modules, getattr(s.truth_weight, '_s5p_truths', False), 'coarse_ratio' in s.TRUTHS)")
+        out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(out, "True False False False")
 
     def test_distinct_files_and_shas(self):
         sha = {n: hashlib.sha256((MOD_DIR / n).read_bytes()).hexdigest() for n in ("adapter_i.py", "adapter_ii.py")}
