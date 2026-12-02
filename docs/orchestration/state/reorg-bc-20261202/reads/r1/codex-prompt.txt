@@ -1,0 +1,22 @@
+You are an independent, adversarial, read-only REVIEWER of a draft execution plan for a research repository's
+post-publication reorganization. Write ONLY your report file, /Users/josephbailey/codex-reports/reorg-bc-20261202/reads/codex/report.md. Do not edit anything else.
+
+Inputs, under /Users/josephbailey/codex-reports/reorg-bc-20261202/reads/codex/inputs/:
+- PLAN-lanes-B-C.md: the draft under review.
+- repo/: a read-only extract of the repository's main branch at efdc6178. TREE-LISTING.txt lists every tracked path.
+- The governing texts are in repo/: docs/POST_PUBLICATION_REORG_PLAN.md (Lanes A, B and C, the 10-step gate, and the
+  deferred move designs), docs/orchestration/DECISION-20261201-lane-a4-compaction.md (with Amendment 1: a removal that
+  missed live readers), docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md (who authorizes what), and
+  docs/orchestration/verify_hash_bindings.py.
+
+Check, citing file:line for every finding:
+1. Every factual claim in the plan (paths, counts, readers, constraints) against repo/. Name each wrong or unsupported
+   one.
+2. Lane B: are the entry conditions, the fingerprint and preservation method, and the tag and epoch steps sufficient
+   and safe? What is missing? Respect that publishing and outside contact are Joseph's alone.
+3. Lane C: is any family missing, mis-scoped or wrongly ordered? Is any constraint missing (a reader class, a pin type,
+   a byte-scope, a test that reads paths)? Is any proposed move or removal unsafe under the repo's own rules?
+4. Is the per-family method enough to catch what Lane A4 missed (readers built from shell variables, evidence JSON
+   consumed by tests, tests that only fail when run from their own directory)?
+Do not flag style. Do not invent problems.
+End with exactly one line: VERDICT: APPROVE, VERDICT: APPROVE WITH CHANGES (n should-fix), or VERDICT: BLOCK (n blocking).
