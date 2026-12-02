@@ -27,9 +27,17 @@ AFTER EACH STEP, a STOP (fail-closed) if any of these hold (cov2d, 12-01; the di
     touches nothing. Exit 1 (an OSError or an uncaught error) lists the namespace (lstat only) before anything else
     and treats the outputs as unknown (V-d);
   - any [ATIME] line on stderr, whatever the receipt says;
-  - stdout is not one JSON object whose atime_changed is an empty list;
-  - a step with a receipt: the receipt is missing, not a regular file, not JSON, its atime_changed is not an empty
-    list, or any of its reads has an atime_changed that is not exactly false;
+  - stdout is not one JSON object whose atime_changed is a list; a non-empty one on a step without a receipt; or one
+    that is not exactly the receipt's atime_changed;
+  - a step with a receipt: the receipt is missing, not a regular file, not JSON, or has no reads; any read whose
+    atime_changed is neither exactly false nor an exempt ROOT read (below); or its atime_changed list is not exactly
+    the paths of its exempt ROOT reads, in order;
+  - an EXEMPT ROOT read (amendment 2; the director, 12-02, after job 62433042 STOPped on one): atime_changed exactly
+    true; its path EXACTLY one of the config's root_unprotected_inputs (binding 1's three declared ROOT-opened
+    omnifiles, EAVAIL139-BINDING-1.md:66-68) and not one of the protected paths; its opener exactly the config's
+    root_opener (the patch tool's ROOT_OPENER); and every GUARDED field (mtime_ns, ctime_ns, size, ino, dev) present
+    and equal before and after. Its move is RECORDED: the step's entry in steps.json carries root_atime_moved, and a
+    "[b1] <step>: ROOT input atime moved (recorded)" line is printed. Anything else whose atime moved is a STOP;
   - the receipt's out_sha256 (or sha256) differs from the one the step printed on its own stdout (V-f).
 Before a step consumes an earlier step's receipt: the receipt's sha256 now must equal the sha256 the driver took right
 after the producing step (V-f), and its "out" (or "out_dir") must equal the planned absolute path (V-g). A pin given as
@@ -38,6 +46,9 @@ those checks (the bank's v2 cv.npz, from A2's cv_sha256).
 
 Every STOP line is printed as "[STOP] ..." on stdout and written to NS/out/STOP.txt. They go to cov2d and the
 director verbatim at the fetch. A clean run prints one "RESULT ok" line and writes SHA256SUMS of NS/out.
+
+Config schema eavail139-b1/2 (amendment 2), which requires root_unprotected_inputs (a list of absolute paths) and
+root_opener (a string).
 
 Exit codes: 0 every step clean; 10 pre-flight refused; 11 a STOP after a step; 15 exit 5 (STOP-COV2D);
 13 an OSError exit (namespace listed); 2 usage or config.
@@ -53,6 +64,7 @@ import sys
 import time
 
 OK, USAGE, PREFLIGHT, STOP, OSERR, COV2D = 0, 2, 10, 11, 13, 15
+GUARDED = ("mtime_ns", "ctime_ns", "size", "ino", "dev")   # as eavail139_patch.py:100; atime is the one field allowed to move
 
 
 class Refused(Exception):
@@ -194,7 +206,23 @@ def ns_listing(ns):
     return rows
 
 
-def receipt_checks(path, body, out_field):
+def exempt_root_read(cfg, r):
+    """Amendment 2: a ROOT read of one of binding 1's declared unprotected omnifiles may move atime, and nothing else may.
+    All must hold: the exact declared path, not a protected path, the exact ROOT opener, every GUARDED field unchanged."""
+    p = r.get("path")
+    if not isinstance(p, str) or p not in cfg["root_unprotected_inputs"]:
+        return False
+    if p in cfg["protected"]:
+        return False
+    if r.get("opener") != cfg["root_opener"]:
+        return False
+    b, a = r.get("before"), r.get("after")
+    if not (isinstance(b, dict) and isinstance(a, dict)):
+        return False
+    return all(k in b and k in a and b[k] == a[k] for k in GUARDED)
+
+
+def receipt_checks(cfg, path, body, out_field):
     """The step's receipt: present, a regular file, JSON, no atime moved in any read, and the digest it records equal
     to the one the step printed on stdout (V-f). Returns its sha256, taken here (the producer's own record of it)."""
     try:
@@ -210,20 +238,29 @@ def receipt_checks(path, body, out_field):
             rec = json.load(f)
         except ValueError:
             raise Refused(STOP, f"the receipt {path} is not JSON") from None
-    if not isinstance(rec, dict) or rec.get("atime_changed") != []:
-        raise Refused(STOP, f"the receipt {path}: atime_changed is {rec.get('atime_changed') if isinstance(rec, dict) else None!r}, not []")
+    if not isinstance(rec, dict):
+        raise Refused(STOP, f"the receipt {path} is not a JSON object")
     reads = rec.get("reads")
     if not isinstance(reads, list) or not reads:
         raise Refused(STOP, f"the receipt {path} has no reads")
+    moved = []
     for r in reads:
-        if not isinstance(r, dict) or r.get("atime_changed") is not False:
-            raise Refused(STOP, f"the receipt {path}: a read's atime_changed is "
-                                f"{r.get('atime_changed') if isinstance(r, dict) else None!r} ({r.get('path') if isinstance(r, dict) else r!r})")
+        if isinstance(r, dict) and r.get("atime_changed") is False:
+            continue
+        if isinstance(r, dict) and r.get("atime_changed") is True and exempt_root_read(cfg, r):
+            moved.append({"path": r["path"], "opener": r["opener"], "atime_ns_before": r["before"].get("atime_ns"),
+                          "atime_ns_after": r["after"].get("atime_ns")})
+            continue
+        raise Refused(STOP, f"the receipt {path}: a read's atime_changed is "
+                            f"{r.get('atime_changed') if isinstance(r, dict) else None!r} ({r.get('path') if isinstance(r, dict) else r!r})")
+    if rec.get("atime_changed") != [m["path"] for m in moved]:
+        raise Refused(STOP, f"the receipt {path}: atime_changed is {rec.get('atime_changed')!r}, not its exempt ROOT "
+                            f"reads {[m['path'] for m in moved]!r}")
     if out_field:
         if not isinstance(body.get(out_field), str) or rec.get(out_field) != body.get(out_field):
             raise Refused(STOP, f"the receipt {path}: {out_field} {rec.get(out_field)!r} is not the step's printed "
                                 f"{body.get(out_field)!r}")
-    return digest, rec
+    return digest, rec, moved
 
 
 def run_step(cfg, s, produced, log):
@@ -285,12 +322,23 @@ def run_step(cfg, s, produced, log):
         body = json.loads(sout)
     except ValueError:
         raise Refused(STOP, f"{s['name']}: stdout is not one JSON object") from None
-    if not isinstance(body, dict) or body.get("atime_changed") != []:
+    if not isinstance(body, dict) or not isinstance(body.get("atime_changed"), list):
         raise Refused(STOP, f"{s['name']}: stdout's atime_changed is "
-                            f"{body.get('atime_changed') if isinstance(body, dict) else None!r}, not []")
+                            f"{body.get('atime_changed') if isinstance(body, dict) else None!r}, not a list")
+    if body["atime_changed"] and not s.get("receipt"):
+        raise Refused(STOP, f"{s['name']}: stdout's atime_changed is {body['atime_changed']!r}, not [], and the step "
+                            f"has no receipt to check it against")
     if s.get("receipt"):
-        digest, rec = receipt_checks(s["receipt"], body, s.get("out_field"))
+        digest, rec, moved = receipt_checks(cfg, s["receipt"], body, s.get("out_field"))
+        if body["atime_changed"] != rec["atime_changed"]:
+            raise Refused(STOP, f"{s['name']}: stdout's atime_changed {body['atime_changed']!r} is not the receipt's "
+                                f"{rec['atime_changed']!r}")
         produced[s["name"]] = {"receipt": s["receipt"], "receipt_sha256": digest, "record": rec}
+        if moved:
+            log[-1]["root_atime_moved"] = moved
+            for m in moved:
+                print(f"[b1] {s['name']}: ROOT input atime moved (recorded; declared unprotected): {m['path']} "
+                      f"{m['atime_ns_before']} -> {m['atime_ns_after']}", flush=True)
     return body
 
 
@@ -310,8 +358,13 @@ def main(argv=None, env=None, host=None):
     try:
         with open(argv[0]) as f:
             cfg = json.load(f)
-        if cfg.get("schema") != "eavail139-b1/1":
+        if cfg.get("schema") != "eavail139-b1/2":
             raise ValueError("schema")
+        roots = cfg.get("root_unprotected_inputs")
+        if not (isinstance(roots, list) and all(isinstance(x, str) and os.path.isabs(x) for x in roots)):
+            raise ValueError("root_unprotected_inputs is not a list of absolute paths")
+        if not (isinstance(cfg.get("root_opener"), str) and cfg["root_opener"]):
+            raise ValueError("root_opener is not a non-empty string")
     except (OSError, ValueError) as e:
         print(f"[STOP] the config: {e}")
         return USAGE

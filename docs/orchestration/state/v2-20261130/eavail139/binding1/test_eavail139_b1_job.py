@@ -52,6 +52,8 @@ rec = dict(body, reads=reads)
 rec.update(b.get("receipt_over", {}))
 for k in b.get("receipt_drop", []):
     rec.pop(k, None)
+if "reads" in b:
+    rec["reads"] = b["reads"]
 if "read_atime" in b:
     rec["reads"] = [{"path": "/x", "atime_changed": b["read_atime"]}] if b["read_atime"] != "MISSING" else [{"path": "/x"}]
 if rec_path and not b.get("no_receipt"):
@@ -72,6 +74,9 @@ sys.exit(b.get("rc", 0))
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+ROOT_OPENER_T = "ROOT TFile.Open (test opener)"
 
 
 class Case(unittest.TestCase):
@@ -125,7 +130,8 @@ class Case(unittest.TestCase):
         ]
         self.plan_path = t / "plan.json"
         self.log_path = t / "stub.log"
-        self.cfg = {"schema": "eavail139-b1/1", "ns": str(self.ns), "out": o, "deploy": str(code),
+        self.root_in = str(self.inp / "omni.root")
+        self.cfg = {"schema": "eavail139-b1/2", "ns": str(self.ns), "out": o, "deploy": str(code),
                     "pscratch_root": str(self.root), "compute_host_prefix": "nid", "python": sys.executable,
                     "python_version": platform.python_version(),
                     "tool": str(code / "tool.py"), "tool_cwd": str(code),
@@ -133,7 +139,7 @@ class Case(unittest.TestCase):
                     "protected": self.prot, "protected_list_file": str(self.pl),
                     "protected_list_sha256": sha(self.pl),
                     "code": {str(code / "tool.py"): sha(code / "tool.py"), str(code / "lib.py"): sha(code / "lib.py")},
-                    "steps": steps}
+                    "steps": steps, "root_unprotected_inputs": [self.root_in], "root_opener": ROOT_OPENER_T}
         self.plan = {}
         self.env = {"SLURM_JOB_ID": "123"}
         self.host = "nid001234"
@@ -376,7 +382,7 @@ class TestStops(Case):
 
     def test_a_receipt_atime_changed_list_not_empty_stops(self):
         self.plan = {"A2": {"receipt_over": {"atime_changed": ["/x"]}}}
-        self.assertStop(self.run_job(), job.STOP, r"atime_changed is \['/x'\], not \[\]")
+        self.assertStop(self.run_job(), job.STOP, r"atime_changed is \['/x'\], not its exempt ROOT reads \[\]")
 
     def test_a_receipt_without_atime_changed_stops(self):
         self.plan = {"A2": {"receipt_drop": ["atime_changed"]}}
@@ -467,6 +473,98 @@ class TestConfig(unittest.TestCase):
             import io
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(job.main([str(p)], env={"SLURM_JOB_ID": "1"}, host="nid1"), job.USAGE)
+
+
+def st4(atime, **over):
+    d = {"atime_ns": atime, "ctime_ns": 2, "dev": 3, "ino": 4, "mtime_ns": 5, "size": 6}
+    d.update(over)
+    return d
+
+
+class TestRootAtime(Case):
+    """Amendment 2 (the director, 12-02): a ROOT read of a DECLARED unprotected omnifile may move atime, recorded; nothing
+    else may. Each case below is the one a named mutant must fail."""
+
+    def root_read(self, path=None, opener=None, after_over=None, moved=True):
+        return {"path": path or self.root_in, "opener": opener or ROOT_OPENER_T, "atime_changed": moved,
+                "before": st4(100), "after": st4(200 if moved else 100, **(after_over or {}))}
+
+    def plan_a1(self, read, receipt_list=None, stdout_list=None):
+        noat = {"path": str(self.inp / "ofi.npz"), "opener": "O_NOATIME fd", "atime_changed": False,
+                "before": st4(1), "after": st4(1)}
+        lst = [read["path"]] if read["atime_changed"] else []
+        self.plan = {"A1": {"reads": [noat, read],
+                            "receipt_over": {"atime_changed": lst if receipt_list is None else receipt_list},
+                            "body_over": {"atime_changed": lst if stdout_list is None else stdout_list}}}
+
+    def test_a_declared_root_input_whose_atime_moved_passes_and_is_recorded(self):
+        self.plan_a1(self.root_read())
+        rc = self.run_job()
+        self.assertEqual(rc, 0, self.stdout)
+        self.assertIn("RESULT ok copy A1 A2 A3 size check", self.stdout)
+        steps = json.loads((self.out / "steps.json").read_text())
+        a1 = [s for s in steps if s["step"] == "A1"][0]
+        self.assertEqual(a1["root_atime_moved"], [{"path": self.root_in, "opener": ROOT_OPENER_T,
+                                                   "atime_ns_before": 100, "atime_ns_after": 200}])
+        self.assertIn(f"[b1] A1: ROOT input atime moved (recorded; declared unprotected): {self.root_in} 100 -> 200",
+                      self.stdout)
+        self.assertNotIn("root_atime_moved", json.dumps([s for s in steps if s["step"] != "A1"]))
+
+    def test_a_declared_root_input_whose_atime_did_not_move_records_nothing(self):
+        self.plan_a1(self.root_read(moved=False))
+        self.assertEqual(self.run_job(), 0, self.stdout)
+        self.assertNotIn("root_atime_moved", (self.out / "steps.json").read_text())
+
+    def test_a_protected_path_is_never_exempt_even_if_declared(self):
+        self.cfg["root_unprotected_inputs"] = [self.root_in, self.prot[0]]
+        self.plan_a1(self.root_read(path=self.prot[0]))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_the_same_basename_in_another_directory_is_not_exempt(self):
+        other = self.t / "elsewhere"
+        other.mkdir()
+        self.plan_a1(self.root_read(path=str(other / "omni.root")))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_path_that_only_starts_with_a_declared_one_is_not_exempt(self):
+        self.plan_a1(self.root_read(path=self.root_in + ".old"))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_guarded_field_change_stops_even_on_a_declared_root_input(self):
+        for k in ("mtime_ns", "ctime_ns", "size", "ino", "dev"):
+            with self.subTest(field=k):
+                for f in self.out.iterdir():
+                    shutil.rmtree(f) if f.is_dir() else f.unlink()
+                if self.log_path.exists():
+                    self.log_path.unlink()
+                self.plan_a1(self.root_read(after_over={k: 999}))
+                self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_another_opener_is_not_exempt(self):
+        self.plan_a1(self.root_read(opener="O_NOATIME fd"))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_the_receipt_list_must_name_exactly_the_exempt_reads(self):
+        self.plan_a1(self.root_read(), receipt_list=[])
+        self.assertStop(self.run_job(), job.STOP, "not its exempt ROOT reads", ran=["copy", "A1"])
+
+    def test_stdout_must_agree_with_the_receipt(self):
+        self.plan_a1(self.root_read(), stdout_list=[])
+        self.assertStop(self.run_job(), job.STOP, "is not the receipt's", ran=["copy", "A1"])
+
+    def test_a_step_without_a_receipt_may_not_report_a_move(self):
+        self.plan = {"size": {"body_over": {"atime_changed": [self.root_in]}}}
+        self.assertStop(self.run_job(), job.STOP, "has no receipt to check it against",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_a_config_without_the_root_keys_refuses(self):
+        for drop in ("root_unprotected_inputs", "root_opener"):
+            with self.subTest(drop=drop):
+                cfg = dict(self.cfg)
+                cfg.pop(drop)
+                self.cfg = cfg
+                self.assertEqual(self.run_job(), job.USAGE, self.stdout)
+                self.setUp()
 
 
 CONNECT = Path(os.environ.get("EAVAIL139_B1_CONNECT") or HERE / "eavail139_b1_connect.sh")

@@ -34,7 +34,7 @@ PL_SHA=__PL_SHA__
 SBT_SHA=__SBT_SHA__
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
-NS=/pscratch/sd/j/josephrb/eav139-b1-run1
+NS=/pscratch/sd/j/josephrb/eav139-b1-run2
 NAME=eav139_b1
 LIMIT=06:00:00
 LIMIT_S=21600
