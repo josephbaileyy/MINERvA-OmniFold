@@ -1,0 +1,37 @@
+Draft 3 fixes the conversion to absolute units, but its instructions still allow different implementations to produce different V3 verdicts. A0’s reference selection and A3’s pre-bulk STOP procedure also need fixes before binding.
+
+### Round‑2 closeout
+
+Codex findings are numbered below in the order they appear within each severity in READ2-codex.
+
+| Round‑2 finding | Verdict | Draft 3 |
+|---|---|---|
+| Grok A / Codex B1 — V3 units and reading-specific truth | **PARTLY** | §§2, 6 fix the conversion and truth subtraction. §2 gives G1 and \(z_c\) the wrong covariance. |
+| Codex B2 — scaled identity, C-SIGN, R-add | **PARTLY** | §3 gives the correct algebra. The tested outputs and the R-add interpretation remain underspecified. |
+| Grok B / Codex B3 — A0 references and acceptance | **PARTLY** | §7 A0-N resolves row 4 disagreement and requires 139.57 references or a bound mapping. Rows 1–2 have multiple products per truth. |
+| Grok C — small bins, support, normalization, paired draw | **PARTLY** | §7 A0-N supplies numerical limits. The paired check leaves mask equality, row alignment and the pre-release lateral check ambiguous. |
+| Grok D / Codex M1 — S-COMMON, S-N, clip forecast, near-zero shares | **PARTLY** | §§4–5 and §7 F-CLIP supply the estimators and forecast. §2’s share cutoff leaves the reference units open. |
+| Grok E / Codex M2 — A2 repro, sealing and seeds | **PARTLY** | §§7–9 fix the CPU reference, toy count and sealing. A2’s trace test and §9’s V3c assignment remain open. |
+| Grok F — build-row exposure | **ANSWERED** | §§7, 10 move A2 and the pilot after release, seal their residuals until \(N\) is bound, and defer C-CLOSE until freeze. |
+| Grok G / Codex M3 — inherited STOPs and pricing | **PARTLY** | §§7–8 restore the thresholds, explain the proxy and disclose the balance provenance. They omit the full pre-bulk pass from the inventory. |
+| Codex M4 — D1 reads, production release, V3-CAL, \(C_e^{\rm infl}\) | **ANSWERED** | §§1, 7, 10 fix the read scope and ordering and require C-EINFL in A4. The supplied records describe a fit to spread but do not establish whether it was centered. |
+
+### Findings before binding
+
+- **BLOCKER — §§2, 6 and 7 A4, V3 grading.** \(X_T=UT\), \(C_{\rm bias}(T)=\operatorname{diag}(X_T)C_{\rm bias}\operatorname{diag}(X_T)\), and \(\hat b=\operatorname{mean}(E)\) are correct. LL5D §4 scales the removed model block by the central **unfold** \(\hat x_T\). Rev 1 §4.2 gives G1 and \(z_c\) the covariance \(C_{\rm bias}(T)+\hat S\), with \(\hat S=\operatorname{cov}(E)/300\). Using \(C_{\rm new}\) there could let per-draw scatter hide a failed bias gate. Bind the exact paired \(C_{\rm rep}(T,g)\) as well. LL5D’s \(C_T(g)\) and rev 1’s reported covariance have different components. The V3-CAL scatter law must match the chosen baseline after prior removal. Both readings still gate. A composition change can raise or lower the `minus2` statistics.
+
+- **BLOCKER — §3, C-SIGN.** The scaled identity is exact when \(\rho\) and \(\sigma\) use the same estimator outputs as \(r\), including the Tune v1 output after lateral and normalization adjustments. Raw unfolds can satisfy the identity while failing to reproduce the stored error. Bind the adjusted operands, the zero-divisor behavior and the fallback if all three named C-SIGN truths fail A0 while other non-GENIE truths survive. At first order the mean prior contribution is \(-\operatorname{mean}_t[(UT_{t,g}/X_{T,k})\sigma_{t,g}]\). R-add can overlap with it. Counting it twice requires a correspondence to the data-derived \(s_j\) that the draft has not established.
+
+- **BLOCKER — §7 A0-N, truth references.** FD-F0 §§1 and 3 list 40 nominal products, 20 per W truth and 20 Stage‑0c products. The claim of one product per truth in rows 1–2 leaves the release test without an authoritative reference. Pin a truth-only reference and a disagreement rule for each affected truth. Row 4’s fail-on-disagreement rule is sound. Make the comparison anchor explicit, apply the mixed tolerance to every bin, and require exact mask equality. A same-seed replay on the same misaligned rows can pass, so check the adapter’s row alignment independently. Keep the pre-release lateral check on a fixture or move the actual toy-output check after release.
+
+- **BLOCKER — §7 A3, inherited STOPs.** LL5D §§5.1 and 5.3 require the receipt and clipmean inputs from **every declared nature in both readings** before bulk unfolds. One pilot pair per truth cannot supply them. Specify and price the full float64 prepass on the bound \(N\) and seeds, with the denominator controls, N1, and nonfinite or nonpositive \(UT\) STOPs. The stated \(0.667\) threshold and S1 proxy match LL5D’s pre-bulk rule. Route `TO_JOSEPH` to Joseph through the director before bulk, as LL5D requires.
+
+- **MAJOR — §§7–8, A2 and costs.** Rules (i)–(iv) now identify the unfold comparisons, masks, CPU mean SE and covariance. Rule (v) can miss a change in direction at constant trace, and a zero CPU trace leaves the sealed ratio undefined. Bind a matrix comparison with a scale floor and defined zero-tolerance reporting. The 240 count covers toy unfolds. The A2 package also needs to count or document reuse of the central unfolds. C-SIGN’s 0.63 node-h covers the 20 alternate-prior unfolds. Its dedicated seeds also need 20 Tune v1 counterparts unless those are already priced. The quoted 207.94, 70.23, 1.03, 117.48 and 132.33 node-h figures and the 147.23 CPU fallback comparison check for their stated scopes.
+
+- **MAJOR — §9, seed ledger.** The explicit A3 and auxiliary ranges are disjoint and clear the LL5D integers in the supplied records. Check the full calibration receipts before binding since LL5D lists start seeds. Assign exact stream IDs and truth slots, and state that V3-CAL uses the reserved integers as stream seeds for rev 1’s 20,000 or more ensembles per evaluation. Rev 1 §4.1 reuses COVFIX’s samples for V3c after its blind read. Preserve those seeds and reserve fresh integers only for additional streams.
+
+- **MINOR — §§2, 4 and 7 A4, diagnostics.** S-COMMON’s equal-family weights and both sampling corrections are correct for independent truth ensembles using the retained family counts. Define the relative \(C_{\rm rep}\) reference for the share cutoff so its trace has the same units as \(M_f^{\rm raw}\). C-CLOSE should use FD-F0’s pinned closure and floor products and the exact recorded floor for the \(10^{-12}\) reproduction check.
+
+O‑4’s PERSISTS, D1’s A, and step 0’s GO match the bound records. §10 correctly requires written release citing the production A0 pass for the retained set. The supplied records do not verify the V3E pin. Rev 1’s two-family adoption rule still applies.
+
+READY AFTER FIXES (bind the V3 grading operands and covariance baseline, complete C-SIGN, pin A0 truth references, and specify and price the full pre-bulk STOP pass)

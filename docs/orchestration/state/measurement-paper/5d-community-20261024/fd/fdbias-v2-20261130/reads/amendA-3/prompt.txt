@@ -1,0 +1,17 @@
+You are doing the round-3 CONFIRMING read of a statistical design amendment (the main study of its version). READ-ONLY:
+read files only inside ./inputs; write nothing; run nothing; no network. Your whole report goes to standard output.
+
+./inputs/AMENDMENT-A-DRAFT-20261202.md is DRAFT 3. Round 1 reviewed draft 1 (READ1-grok.txt, READ1-codex.txt) and round 2
+reviewed draft 2 (READ2-grok.txt, READ2-codex.txt); all four returned READY AFTER FIXES. Draft 3's §12 maps every finding
+to the section that answers it. The other inputs are the bound declaration it amends (FDBIAS-DECLARATION.md), ERRATA-1,
+the bound O-4, D1 and step-0 records, and the LL5D and FD-F0 declarations.
+
+Tasks, briefly:
+1. For each round-2 BLOCKER and MAJOR (both readers): ANSWERED / PARTLY / NOT ANSWERED, with the draft-3 section.
+2. Check the NEW text with care: the §2 grading map (C_bias(T) = diag(X_T) C_bias diag(X_T); C_new(T,g) = C_rep(T,g) -
+   C_model_abs(T) + C_bias(T); b-hat = mean(E) absolute) against LL5D's units and rev 1 §4.2; the §3 scaled per-toy
+   identity and C-SIGN; §4 S-COMMON's weights and sampling corrections; §7 A0-N's row-4 rule and tolerance; §7 A2's
+   rules (i)-(v); the inherited LL5D STOPs; §9's seed ledger; §8's arithmetic.
+3. Any remaining contradiction with the bound records.
+For each issue: location, scenario, severity (BLOCKER / MAJOR / MINOR). Be concise. End with one line:
+READY FOR BINDING / READY FOR BINDING WITH MINORS (list) / READY AFTER FIXES (list blockers) / NOT READY.
