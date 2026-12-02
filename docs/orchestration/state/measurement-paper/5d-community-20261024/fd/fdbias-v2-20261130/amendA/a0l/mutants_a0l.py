@@ -50,21 +50,24 @@ MUTANTS = [
      "                                   'if r is None or r.get(\"schema\") != \"s5e-shape-ratio/1\":'),",
      "                                   '        if name == \"ratio_nd\":'),"),
     # the read set: allowlist, bypass and outside-repo
-    ("allowlist-extra-scan", "Survey.test_run_completes", SURVEY_TOP, SURVEY_TOP + '    rs.read("AGENTS.md")\n'),
-    ("allowlist-grows", "Survey.test_run_completes", ALLOW, ALLOW[:-2] + ', "AGENTS.md"})'),
+    ("allowlist-extra-scan", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("AGENTS.md")\n'),
+    ("allowlist-grows", "Boundary.test_static_allowlist_is_exactly_the_pinned_set", ALLOW, ALLOW[:-2] + ', "AGENTS.md"})'),
     ("bypass-direct-read", "Survey.test_no_read_bypasses_readset", RUN_TOP, RUN_TOP + '    (REPO / "AGENTS.md").read_bytes()\n'),
     ("outside-direct-ibucov-data", "Survey.test_no_read_bypasses_readset", RUN_TOP,
      RUN_TOP + '    open(os.path.expanduser("~/ibucov-data/mutant-probe"))\n'),
-    ("outside-via-readset", "Survey.test_run_completes", SURVEY_TOP, SURVEY_TOP + '    rs.read("~/ibucov-data/mutant-probe")\n'),
-    ("outside-dotdot-allow", "Survey.test_run_completes", ALLOW, ALLOW[:-2] + ', "../mutant-probe"})'),
-    ("outside-absolute-allow", "Survey.test_run_completes", ALLOW, ALLOW[:-2] + ', "/etc/hosts"})'),
+    ("outside-via-readset", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("~/ibucov-data/mutant-probe")\n'),
+    ("outside-dotdot-allow", "Boundary.test_static_allowlist_paths_are_inside_repo", ALLOW, ALLOW[:-2] + ', "../mutant-probe"})'),
+    ("outside-absolute-allow", "Boundary.test_static_allowlist_paths_are_inside_repo", ALLOW, ALLOW[:-2] + ', "/etc/hosts"})'),
 ]
 # one mutant per denylist family: the path is added to the allowlist; readset refuses it at construction, unread
 for i, p in enumerate(readset.DENY_PREFIXES):
     probe = p if p.endswith(".md") else p + ("mutant-probe.json" if p.endswith("/") else "mutant-probe.json")
-    MUTANTS.append((f"deny-family-{i}:{p.rstrip('/').rsplit('/', 1)[-1]}", "Survey.test_run_completes", ALLOW,
+    MUTANTS.append((f"deny-family-{i}:{p.rstrip('/').rsplit('/', 1)[-1]}", f"Boundary.test_allowlist_excludes_deny_family_{i}", ALLOW,
                     ALLOW[:-2] + f', "{probe}"}})'))
 
+# the director (2026-12-02): these kills must come from a test of the boundary itself, not from run() completing. Each is
+# run twice: normally, and with the Survey class skipped (A0L_NO_SURVEY=1); the target must fail in both.
+NO_SURVEY_PASS = {m[0] for m in MUTANTS if m[1].startswith("Boundary.")}
 src = (HERE / "a0l.py").read_text()
 surv = err = 0
 with tempfile.TemporaryDirectory() as td:
@@ -72,13 +75,15 @@ with tempfile.TemporaryDirectory() as td:
         if src.count(old) != 1:
             print(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
         m = Path(td) / "a0l.py"; m.write_text(src.replace(old, new))
-        r = subprocess.run([sys.executable, "-I", str(HERE / "test_a0l.py")], capture_output=True, text=True,
-                           env={**os.environ, "A0L_MODULE": str(m), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
-                                "OMP_NUM_THREADS": "1"})
-        failed = [f"{c}.{t}" for t, c in re.findall(r"^(?:FAIL|ERROR): (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
-        if target in failed:
-            print(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
-        else:
-            print(f"MUTANT {name}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
+        passes = [("", {})] + ([(" [Survey skipped]", {"A0L_NO_SURVEY": "1"})] if name in NO_SURVEY_PASS else [])
+        for label, extra in passes:
+            r = subprocess.run([sys.executable, "-I", str(HERE / "test_a0l.py")], capture_output=True, text=True,
+                               env={**os.environ, "A0L_MODULE": str(m), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
+                                    "OMP_NUM_THREADS": "1", **extra})
+            failed = [f"{c}.{t}" for t, c in re.findall(r"^(?:FAIL|ERROR): (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
+            if target in failed:
+                print(f"MUTANT {name}{label}: KILLED by {target} ({len(failed) - 1} other failing tests)")
+            else:
+                print(f"MUTANT {name}{label}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
 print(f"MUTANTS {len(MUTANTS)}; not killed by their target: {surv}; anchor errors: {err}")
 sys.exit(1 if surv or err else 0)

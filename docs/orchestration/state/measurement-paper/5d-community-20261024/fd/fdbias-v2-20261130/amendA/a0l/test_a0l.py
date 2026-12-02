@@ -177,6 +177,52 @@ class Controls(unittest.TestCase):
             readset.clean = old
 
 
+AMENDA_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
+# the expected static allowlist, written out independently of a0l.py: the amendment, the manifest, and the 7 pinned files
+WANT_STATIC_ALLOW = {
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md",
+    f"{AMENDA_REL}/manifest/ratio_manifest.tsv",
+    "nd-unfolding/fd_1b_toys.py", "nd-unfolding/s5n_pseudo.py", "nd-unfolding/fd_f0_regrade.py",
+    "nd-unfolding/s5e_candidate.py", "nd-unfolding/s5e_deform.py", "nd-unfolding/pv-ladder/prep-SHA256SUMS",
+    f"{AMENDA_REL}/manifest/readset.py",
+}
+
+
+class Boundary(unittest.TestCase):
+    """The read boundary, asserted directly (not through run()): the static allowlist is exactly the pinned set, every
+    entry is a plain in-repo path, no entry is under any denylist family, and survey() reads only the manifest's ratio
+    paths. Each denylist family has its own test."""
+
+    def test_static_allowlist_is_exactly_the_pinned_set(self):
+        self.assertEqual(set(a0l.STATIC_ALLOW), WANT_STATIC_ALLOW)
+
+    def test_static_allowlist_paths_are_inside_repo(self):
+        for p in a0l.STATIC_ALLOW:
+            with self.subTest(path=p):
+                self.assertFalse(p.startswith(("/", "~", "..")) or ".." in Path(p).parts, f"{p!r} is not a plain in-repo path")
+
+    def test_survey_reads_only_manifest_paths(self):
+        if not readset.clean(REPO):
+            self.skipTest("tracked changes present")
+        rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL, a0l.SUMS})
+        sums_text = rs.read_pinned(a0l.SUMS, a0l.CODE_PINS[a0l.SUMS]).decode()
+        m = rs.load_manifest(a0l.MANIFEST_SHA256)
+        before = len(rs.log)
+        a0l.survey(a0l.load_regrade(), rs, m, sums_text)
+        self.assertEqual(sorted(rs.log[before:]), sorted(r for r, _ in m.values() if r))
+
+
+def _family_test(k: int, prefix: str):
+    def test(self):
+        hits = [p for p in a0l.STATIC_ALLOW if p.startswith(prefix)]
+        self.assertEqual(hits, [], f"the static allowlist names a path under denylist family {k} ({prefix})")
+    return test
+
+
+for _k, _p in enumerate(readset.DENY_PREFIXES):
+    setattr(Boundary, f"test_allowlist_excludes_deny_family_{_k}", _family_test(_k, _p))
+
+
 class Survey(unittest.TestCase):
     """The full run, under the direct-read guard: the whole per-truth and family result, and the exact read set."""
 
@@ -184,6 +230,8 @@ class Survey(unittest.TestCase):
     def setUpClass(cls):
         if not readset.clean(REPO):
             raise unittest.SkipTest("tracked changes present")
+        if os.environ.get("A0L_NO_SURVEY"):  # the mutant runner's second pass: kills must not depend on run()
+            raise unittest.SkipTest("A0L_NO_SURVEY set")
         cls.rec, cls.hits, cls.refusal = run_guarded()
 
     def setUp(self):
