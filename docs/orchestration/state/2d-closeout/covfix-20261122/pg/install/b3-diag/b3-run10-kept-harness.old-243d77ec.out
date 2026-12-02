@@ -1,0 +1,63 @@
+PASS A-arg
+PASS B-out-exists
+PASS C-wrong-sha
+PASS D-missing
+    E mid-run: decoy pid 53507, its parent 53486, its children 53509 :
+      53486 53484 bash
+      53507 53486 /bin/sleep
+      53509 53507 /usr/bin/caffeinate
+PASS E-exec-hang-termed
+    H mid-run: decoy pid 53585, its parent 53565, its children 53587 53596 :
+      53565 53563 bash
+      53585 53565 /bin/bash
+      53587 53585 /usr/bin/caffeinate
+      53596 53585 /bin/sleep
+PASS H-decoy-ignores-term-killed
+    I mid-run: decoy pid 53674, its parent 53654, its children 53676 53677 :
+      53654 53652 bash
+      53674 53654 /bin/bash
+      53676 53674 /usr/bin/caffeinate
+      53677 53674 /bin/sleep
+PASS I-grandchild-hang
+    K mid-run: decoy pid 53751, its parent 53731, its children 53753 53754 :
+      53731 53729 bash
+      53751 53731 /bin/bash
+      53753 53751 /usr/bin/caffeinate
+      53754 53751 /bin/bash
+    K mid-run: grandchildren 53755 
+FAIL K-deep-grandchild-hang
+    cert         Valid: from 2026-12-02T03:20:00 to 2026-12-03T03:21:39
+    cert ends 2026-12-03T03:21:39Z; 47936 s left; need 600 s
+    start 2026-12-02T14:02:43Z
+    WATCHDOG: no exit in 3 s; TERM to pid 53751 and its children 53753 53754  at 2026-12-02T14:02:46Z
+    K/b3-run10-kept.sh: line 49: 53751 Terminated: 15          /usr/bin/caffeinate -dims /bin/bash "$T/b3-run5-kept.sh" "$REPLAY"
+    end 2026-12-02T14:02:51Z
+    fetch rc=143
+    no output written
+    J mid-run: decoy pid 53847, its parent 53827, its children 53849 53850 :
+      53827 53825 bash
+      53847 53827 /bin/bash
+      53849 53847 /usr/bin/caffeinate
+      53850 53847 /bin/bash
+    J mid-run: grandchildren 53853 
+PASS J-descendant-ignores-term-killed
+    S mid-run: decoy pid 53927, its parent 53907, its children 53929 53930 :
+      53907 53905 bash
+      53927 53907 /bin/bash
+      53929 53927 /usr/bin/caffeinate
+      53930 53927 /bin/bash
+    S mid-run: grandchildren 53933 
+FAIL S-survivor-exit9
+    cert         Valid: from 2026-12-02T03:20:00 to 2026-12-03T03:21:39
+    cert ends 2026-12-03T03:21:39Z; 47920 s left; need 600 s
+    start 2026-12-02T14:02:59Z
+    WATCHDOG: no exit in 3 s; TERM to pid 53927 and its children 53929 53930  at 2026-12-02T14:03:02Z
+    S/b3-run10-kept.sh: line 49: 53927 Terminated: 15          /usr/bin/caffeinate -dims /bin/bash "$T/b3-run5-kept.sh" "$REPLAY"
+    WATCHDOG: pid 53930 alive 5 s after TERM; KILL
+    end 2026-12-02T14:03:07Z
+    fetch rc=143
+    no output written
+    S: killing its survivor, pid 53930
+PASS F-clean-moved
+PASS G-rc3-passed-through
+pass=10 fail=2

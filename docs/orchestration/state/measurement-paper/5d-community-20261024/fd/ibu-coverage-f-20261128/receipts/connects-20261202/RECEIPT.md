@@ -12,6 +12,7 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 | purge | `purge-20261202T011311Z/` | 01:13:12 to 01:13:56 | 0 | fence clear at 01:13:52Z; `GO: 19 inputs present at their recorded sizes` (lstat only) |
 | purge | `purge-20261202T130229Z/` | 13:02:30 to 13:02:44 | 0 | fence clear at 13:02:39Z; byte-identical to the 01:13Z purge |
 | stage | `stage-20261202T130521Z/` | 13:05:22 to 13:28:22 | 0 | `GO: 18 copies staged at their digests`; GUARD lines pass; no `atime moved` |
+| pilot | `pilot-20261202T154515Z/` | 15:45:17 to 15:45:43 | 0 | fence clear at 15:45:27Z; gate pass; job `62426583` submitted |
 
 ## purge
 
@@ -81,3 +82,32 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
   it in `inputs()`, and `stage_plan()` omits it).
 - **Timing.** The login leg returned by 13:06:45Z. The DTN leg wrote nothing between 13:06:48Z and its end at
   13:28:22Z.
+
+## pilot, 15:45Z
+
+- **Authority.**
+  - The director's pilot GO for this window. The ruling's condition was "after eav139_b1's END", and it was met
+    because that submit was refused locally at 15:32:13Z and no job exists.
+  - The director's approval of `launchers/launch-pilot.sh` (sha256 `4b273954…`). It is launch-stage3.sh with MODE
+    fixed to `pilot`, no arguments, and an AC-power gate that fails closed. The director sent both to cov2d directly.
+  - cov2d's `ACK-COV2D-IBUCOVFPILOT-20261202T154452Z`, from a fresh rev-5 guard: login08 at 15:44:52Z printed
+    `GUARD CLEAR`, with 75 matching rows and the one exempt row. Before the ack, cov2d checked from git objects that
+    the unit reads only `ibucov-f-run2/stage`, and that the fence had 0 hits.
+  - The launch-by was 16:30Z. No fresh purge was needed: the 13:02Z purge was the same day.
+- **Command.** `launchers/launch-pilot.sh`, launched at 15:45:15Z. Before it, at 15:44:29Z:
+  - `ibucov_f_connect.sh pilot … --check-only` gave rc 0;
+  - the cert had 41827 s left;
+  - the laptop was on AC.
+- **Committed before it was read** (4658343b). `launchers/` keeps both director-approved local launchers, because
+  the scratchpad is wiped after three days.
+- **Gate.** `gate.txt`: pass, used 5.31 node-h of the 56.4 cap.
+- **Deploy check.** `deploy-check.txt`: HEAD `558d9543…`, porcelain length 0, `ibucov_f_unit.py` `a2fbf963…`, and
+  `config.json` `b0a70cc3…`. That equals the connect's expected text, which it compares exactly.
+- **Job.** `ibucovf_pilot.sbatch`: one exclusive CPU node, regular QOS, `-t 00:30:00`, `--no-requeue`, and the deploy
+  re-checked at M and clean inside the job.
+  - It was submitted as job `62426583` (`jobid.txt`).
+  - The local log row is `62426583 1800 ibucovf_pilot`.
+  - `submit.err`, `sacct.err` and `squeue.err` are empty.
+- **What follows.**
+  - The job holds cov2d's guard until it is terminal.
+  - `fetch-pilot` is a separate connect, on its own ack and GO, and its receipt carries the pilot verdict.
