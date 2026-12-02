@@ -841,6 +841,18 @@ class TestPatch(unittest.TestCase):
         self.assertRefused(r, "at, under or above the protected path|in the directory that holds")
         self.assertEqual(sorted(os.listdir(prot)), before)
 
+    def test_an_npz_output_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir(self):
+        """Run 9's P_FENCE_NPZ_OFF (the director, 12-01): npz mode's out.parent.mkdir(parents=True) is not a
+        write_new, so only the fence just before it stops a directory being created under a protected path when an
+        output parent is retargeted during the reads."""
+        via, prot, before, body = self.retarget_case("npz_mkdir")
+        r = self.hook_run("load_npz", body, ["npz", "--dump", self.d1, "--omnifile", self.p["v1"], "--rows",
+                                             "current", "--out", via / "new_sub" / "o.npz", "--protected-list",
+                                             self.pl])
+        self.assertRefused(r, "at, under or above the protected path|in the directory that holds")
+        self.assertEqual(sorted(os.listdir(prot)), before)
+        self.assertFalse((prot / "new_sub").exists())
+
     def test_a_file_rewritten_in_a_published_directory_is_taken_back(self):
         """R3-D (codex 3, Grok 3): the directory's files are checked after its rename, inside publish, and a failure
         renames it back."""
@@ -1637,6 +1649,46 @@ class TestReadGuard(unittest.TestCase):
                 setattr(ep if hasattr(ep, k) else ep.os, k, v)
         return rc, dst, Path(str(dst) + ".eavail139.json"), err.getvalue()
 
+    def test_a_copy_in_a_new_directory_under_a_retargeted_parent_refuses_before_the_mkdir(self):
+        """Run 9 (the director, 12-01): copy mode's dst.parent.mkdir(parents=True) is not a write_new, so only the
+        fence just before it stops a directory being created under a protected path when a parent of --dst is
+        retargeted after the first check."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            src = Path(t) / "src.npz"
+            np.savez(src, a=np.arange(3))
+            want = __import__("hashlib").sha256(src.read_bytes()).hexdigest()
+            prot = Path(t) / "listed_dir"
+            prot.mkdir()
+            (prot / "held.npz").write_bytes(b"PROTECTED BYTES")
+            lst = Path(t) / "pl_dir.txt"
+            lst.write_text(f"{prot}\n")
+            clean, via = Path(t) / "clean", Path(t) / "via"
+            clean.mkdir()
+            via.symlink_to(clean)
+            dst = via / "new_sub" / "c.npz"
+            real, st = ep.refuse_protected, {"n": 0}
+
+            def retarget_after_the_first_check(*a, real=real, st=st, **k):
+                r = real(*a, **k)
+                if not st["n"]:
+                    st["n"] = 1
+                    os.unlink(via)
+                    os.symlink(prot, via)
+                return r
+            ep.refuse_protected = retarget_after_the_first_check
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as so, contextlib.redirect_stderr(io.StringIO()) as err:
+                    rc = ep.main(["copy", "--src", str(src), "--dst", str(dst), "--sha256", want,
+                                  "--protected-list", str(lst)])
+            finally:
+                ep.refuse_protected = real
+            self.assertEqual(st["n"], 1)
+            self.assertEqual(rc, 3, so.getvalue() + err.getvalue())
+            self.assertRegex(so.getvalue() + err.getvalue(), "at, under or above the protected path|in the directory that holds")
+            self.assertEqual(sorted(os.listdir(prot)), ["held.npz"])
+            self.assertEqual((prot / "held.npz").read_bytes(), b"PROTECTED BYTES")
+
     def test_the_receipt_is_renamed_before_the_payload(self):
         import eavail139_patch as ep
         with tempfile.TemporaryDirectory() as t:
@@ -2256,6 +2308,38 @@ class TestReadGuard(unittest.TestCase):
             finally:
                 ep.os.listdir = real
 
+    def test_the_listing_fd_changed_with_the_closing_lstat_unchanged_refuses(self):
+        """Run 9's P_LIST_FD_AFTER_OFF (12-01): the fd's own fstat after the listing is checked independently of the
+        closing lstat. The closing lstat is stubbed to report the opening state, so only the fd check can see the
+        change."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "bank"
+            d.mkdir()
+            (d / "a.npz").write_bytes(b"a")
+            time.sleep(0.05)
+            real_ls, real_l4, calls = ep.os.listdir, ep.lstat4, {"n": 0}
+            first = {}
+
+            def add(fd):
+                r = real_ls(fd)
+                (d / "late.npz").write_bytes(b"l")
+                return r
+
+            def same_as_before(path):
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    first.update(real_l4(path))
+                    return dict(first)
+                return dict(first)
+            ep.os.listdir, ep.lstat4 = add, same_as_before
+            try:
+                with self.assertRaisesRegex(ep.PatchRefused, "changed during the listing \\(its open directory\\)"):
+                    ep.list_noatime(d)
+            finally:
+                ep.os.listdir, ep.lstat4 = real_ls, real_l4
+            self.assertGreaterEqual(calls["n"], 1)
+
     def test_a_refused_directory_open_stops(self):
         import eavail139_patch as ep
         real = ep.os.open
@@ -2742,13 +2826,12 @@ class TestReadGuard(unittest.TestCase):
             with self.assertRaisesRegex(ep.PatchRefused, "is not its pin"):
                 ep.load_npz(out)
 
-    def test_a_receipt_pin_is_never_read_through_a_link_or_for_another_path(self):
+    def test_a_receipt_pin_is_never_read_through_a_link(self):
         import errno
         import eavail139_patch as ep
         with tempfile.TemporaryDirectory() as t:
-            out, other = Path(t) / "p.npz", Path(t) / "q.npz"
+            out = Path(t) / "p.npz"
             np.savez(out, a=np.arange(3))
-            np.savez(other, a=np.arange(4))
             rec = self.npz_receipt(t, out)
             ln = Path(t) / "link.json"
             ln.symlink_to(rec)
@@ -2757,12 +2840,40 @@ class TestReadGuard(unittest.TestCase):
             with self.assertRaises(OSError) as cm:
                 ep.load_pins(pins)
             self.assertEqual(cm.exception.errno, errno.ELOOP)
-            for body, msg in (({str(other): {"receipt": str(rec)}}, "not this tool's npz receipt"),
-                              ({str(out): {"receipt": str(self.npz_receipt(t, out, mode="copy"))}},
-                               "not this tool's npz receipt")):
-                pins.write_text(json.dumps(body))
-                with self.assertRaisesRegex(ep.PatchRefused, msg):
-                    ep.load_pins(pins)
+
+    def test_a_receipt_pin_from_a_receipt_of_another_mode_refuses(self):
+        """The mode case, split from the link test (the director, 12-02): its own receipt file, which says mode copy
+        and is otherwise this tool's receipt for exactly the pinned path, so only the mode check can refuse it."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "p.npz"
+            np.savez(out, a=np.arange(3))
+            rec = Path(t) / "copy-mode.eavail139.json"
+            rec.write_text(json.dumps(dict(schema=ep.SCHEMA, mode="copy", out=str(out), out_sha256=_sha(out))))
+            pins = Path(t) / "pins.json"
+            pins.write_text(json.dumps({str(out): {"receipt": str(rec)}}))
+            with self.assertRaisesRegex(ep.PatchRefused, re.escape(f"{rec} is not this tool's npz receipt for {out}")):
+                ep.load_pins(pins)
+            self.assertEqual(json.loads(rec.read_text())["mode"], "copy")
+
+    def test_a_receipt_pin_for_another_path_refuses(self):
+        """Run 9's P_PIN_RECEIPT_OUT_UNCHECKED (12-01): a genuine npz receipt for one output, pinned for another path,
+        refuses on the path alone (its own receipt file, so no other case can overwrite it)."""
+        import eavail139_patch as ep
+        with tempfile.TemporaryDirectory() as t:
+            out, other = Path(t) / "p.npz", Path(t) / "q.npz"
+            np.savez(out, a=np.arange(3))
+            np.savez(other, a=np.arange(4))
+            rec = self.npz_receipt(t, out)
+            self.assertEqual(json.loads(rec.read_text())["mode"], "npz")
+            pins = Path(t) / "pins.json"
+            pins.write_text(json.dumps({str(out): {"receipt": str(rec)}}))
+            ep.load_pins(pins)                                  # the same receipt for its own path is accepted
+            pins.write_text(json.dumps({str(other): {"receipt": str(rec)}}))
+            with self.assertRaisesRegex(ep.PatchRefused, re.escape(f"{rec} is not this tool's npz receipt for {other}")):
+                ep.load_pins(pins)
+            self.assertEqual(json.loads(rec.read_text())["mode"], "npz")
+
 
 if __name__ == "__main__":
     unittest.main()

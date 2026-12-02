@@ -307,6 +307,8 @@ MUTANTS = [
      '    work.mkdir(parents=True)\n    work_ident = dir_ident(work)\n    written,', [P]),
     ('P_FENCE_BANK_OFF', PT, '    fence_outputs(out, work)                                     # again, just before the mkdir (R3-B)\n    work.mkdir(parents=True)\n    work_ident = dir_ident(work)\n    members =',
      '    work.mkdir(parents=True)\n    work_ident = dir_ident(work)\n    members =', [P]),
+    ('P_FENCE_COPY_OFF', PT, '    fence_outputs(dst, rec, partial(dst), partial(rec))          # again, just before the writes (R3-B)\n    dst.parent.mkdir(parents=True, exist_ok=True)',
+     '    pass          # again, just before the writes (R3-B)\n    dst.parent.mkdir(parents=True, exist_ok=True)', [P]),
     ('P_PUBLISH_FENCE_OFF', PT, '    fence_outputs(*[x for staged, final, _, _ in pairs for x in (staged, final)])',
      '    pass', [P]),
     ('P_IDENT_NO_CTIME', PT, '    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)',
