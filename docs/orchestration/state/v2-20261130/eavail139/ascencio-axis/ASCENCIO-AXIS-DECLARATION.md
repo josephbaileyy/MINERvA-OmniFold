@@ -74,7 +74,7 @@ PDG code in MP-2's S1 `fs_pdg`, and E is its `fs_E` in MeV.
 
 | # | entries | primary contribution | basis |
 |---|---|---|---|
-| 1 | **the primary CC muon:** exactly one entry per row with pdg = 13 whose four-vector (fs_E, fs_px, fs_py, fs_pz) equals `mc_primFSLepton`'s (E, px, py, pz), bit for bit, in the list's detector frame, before the beam rotation (`mp2_s1_dump.py:317-329`) | 0 | **I, by context**: the literal "any other" doesn't exclude it. The same paragraph's "hadronic system activity" and "the same as energy transfer" (`:379`) do. Variant (v6), the literal reading, adds its total E. Zero or more than one match in any row is a STOP (C-MU). The director is asked to confirm this exception to the literal-primary rule |
+| 1 | **the primary CC muon:** exactly one entry per row with pdg = 13 whose four-vector (fs_E, fs_px, fs_py, fs_pz) equals `mc_primFSLepton`'s (E, px, py, pz), bit for bit, in the list's detector frame, before the beam rotation (`mp2_s1_dump.py:317-329`) | 0 | **I (interpreted, basis :379)**, confirmed by the director (2026-12-02). Zero or more than one match in any row is a STOP (C-MU) |
 | 2 | p (2212) | E − 938.27 | **Q** "proton kinetic energy". The mass is **I** (the paper states none; ours is `CVUniverse.h:365,371`) |
 | 3 | π± (±211) | E − 139.57 | **Q** "charged pion kinetic energy". The mass is **I** (the PDG charged-pion mass; the paper states none) |
 | 4 | n (2112) | 0 | **Q** "except neutrons"; "does not account for neutron kinetic energy" |
@@ -85,9 +85,17 @@ PDG code in MP-2's S1 `fs_pdg`, and E is its `fs_E` in MeV.
 | 9 | neutrinos (±12, ±14, ±16) | E (total) | **O**. A non-zero count is a STOP (C-NU) |
 | 10 | residual: every other entry, including γ, π0, e±, μ± other than row 1, K±, K0, K0_L, K0_S, η and p̄ | E (total) | **O**. p̄ is treated as an "other" particle. Variant (v1) puts p̄ at E + m_p, as `kEAvail` does (`docs/EAVAIL_DEFINITION.md:64`; not in the paper) |
 
-**The variants:** (v1), (v3), (v5) and (v6) are computed in the same pass and reported beside the primary. They never
-replace it.
-- (v2), fragments at their kinetic energy, and (v4), neutrinos at 0, are **retired**. Each could differ from the
+**Why the primary muon is excluded.** This is the director's ruling of 2026-12-02, an exception to the literal-primary
+rule. `Analysis.tex:379` describes E_avail as a hadronic quantity: "The reconstructed quantity input for E_avail comes only
+from hadronic system activity", and "The choice for E_avail is the same as energy transfer", apart from the stated
+exclusions. The primary lepton isn't part of the hadronic system. A literal reading that added the muon's total energy
+would contradict that sentence and add several GeV per event, which is meaningless as a comparison. So it is not
+carried as a variant.
+
+**The variants:** (v1), (v3) and (v5) are computed in the same pass and reported beside the primary. They never replace
+it.
+- (v2), fragments at their kinetic energy, and (v4), neutrinos at 0, are **retired**, and (v6), the muon's total energy,
+  is dropped (above). Each could differ from the
   primary only on an event that triggers its STOP, so no admitted sample carries a difference.
 - The pre-pass also reports the complete histogram of pdg codes over all 178,060,474 particles, as counts only,
   before any readout.
@@ -121,7 +129,7 @@ nothing is read out. Any change of convention needs a new declaration, frozen be
 recorded. Binding 3 carries both branches. An O_NOATIME read leaves the 10-24 atime in place, so only a copy protects
 the content past the purge eligibility around 12-19.
 
-**The pre-pass** writes one row-aligned vector of E_avail^Asc and the variants (v1), (v3), (v5) and (v6), float64 in MeV, with their
+**The pre-pass** writes one row-aligned vector of E_avail^Asc and the variants (v1), (v3) and (v5), float64 in MeV, with their
 shas, plus the per-species tallies below. Analogue: MP-2 S1 job `60045652`, 0.064 node-h.
 
 **The controls.** Each is fail-closed, and a missing operand is a failure:
