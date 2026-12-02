@@ -24782,6 +24782,24 @@ docs/orchestration/state/release-zenodo-20261127/same-events/run_same_events.sh	
 docs/orchestration/state/release-zenodo-20261127/same-events/same_events.out	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/same-events/same_events.py	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
 docs/orchestration/state/release-zenodo-20261127/same-events/test_same_events.py	tracked	MACHINE	state-artifact	release-zenodo-20261127		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/PLAN-lanes-B-C.md	tracked	LIVE	state-artifact	reorg-bc-20261202		open		route-only	no
+docs/orchestration/state/reorg-bc-20261202/SHA256SUMS	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r1/codex-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r1/codex-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r1/grok-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r1/grok-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r2/codex-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r2/codex-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r2/grok-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r2/grok-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r3/codex-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r3/codex-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r3/grok-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r3/grok-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r4/codex-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r4/codex-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r4/grok-prompt.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
+docs/orchestration/state/reorg-bc-20261202/reads/r4/grok-report.txt	tracked	MACHINE	state-artifact	reorg-bc-20261202		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/DECLARATION.md	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/README.md	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
 docs/orchestration/state/rp-readout-20261128/reads/grok-20261128/DISPOSITION.txt	tracked	MACHINE	state-artifact	rp-readout-20261128		generated		exact-path-only	yes
@@ -25071,6 +25089,9 @@ docs/orchestration/state/s5n/stage1/review1/r7_cells.txt	tracked	MACHINE	state-a
 docs/orchestration/state/s5n/stage1/review1/r8_fulln.json	tracked	MACHINE	state-artifact	s5n		generated		exact-path-only	yes
 docs/orchestration/state/s5n/stage1/review1/r8_fulln.py	tracked	MACHINE	state-artifact	s5n		generated		exact-path-only	yes
 docs/orchestration/state/s5n/stage1/truth_check.json	tracked	MACHINE	state-artifact	s5n		generated		exact-path-only	yes
+docs/orchestration/state/s5p-eavailw-pin-20261202/README.md	tracked	LIVE	state-artifact	s5p-eavailw-pin-20261202		open		route-only	no
+docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.sh	tracked	MACHINE	state-artifact	s5p-eavailw-pin-20261202		generated		exact-path-only	yes
+docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.txt	tracked	MACHINE	state-artifact	s5p-eavailw-pin-20261202		generated		exact-path-only	yes
 docs/orchestration/state/s5p/allocation-measurement-20260926T1604Z.txt	tracked	MACHINE	state-artifact	s5p	20260926	generated		exact-path-only	yes
 docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt	tracked	MACHINE	state-artifact	s5p	20261006	generated		exact-path-only	yes
 docs/orchestration/state/s5p/budget.json	tracked	MACHINE	state-artifact	s5p		open		exact-path-only	no

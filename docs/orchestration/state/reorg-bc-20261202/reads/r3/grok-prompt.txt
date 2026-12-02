@@ -1,0 +1,18 @@
+You are an independent, adversarial, read-only REVIEWER doing a CONFIRMING read of revision 3 of an execution plan.
+Write ONLY your report file, /Users/josephbailey/codex-reports/reorg-bc-20261202/reads/grok/report.md. Do not edit anything else.
+
+Inputs, under /Users/josephbailey/codex-reports/reorg-bc-20261202/reads/grok/inputs/:
+- PLAN-lanes-B-C.md: revision 3, under review. §5 maps the first reads (of r1) and §6 maps the second reads (of r2) to their fixes.
+- READ1-*.md: the reads of r1 (Grok APPROVE WITH CHANGES (12); codex BLOCK (11)). READ2-*.md: the reads of r2 (Grok APPROVE WITH CHANGES (4); codex BLOCK (4)). Focus on READ2;
+  READ1 is background.
+- repo/: a read-only extract of main at efdc6178. TREE-LISTING.txt lists every tracked path. The governing texts are
+  docs/POST_PUBLICATION_REORG_PLAN.md, docs/orchestration/DECISION-20261201-lane-a4-compaction.md,
+  docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md and
+  docs/orchestration/DECISION-20261201-overleaf-v1-baseline.md.
+
+Do two things, citing file:line:
+1. For each finding in READ2-grok.md and READ2-codex.md (blocking and should-fix), say whether r3 resolves it: RESOLVED, PARTLY, or NOT, quoting r3's text.
+2. Check every NEW or changed factual claim in r3 (compare with the r2 text quoted in READ2) against repo/. Name any that is wrong, unsupported, or unsafe under
+   the repo's rules.
+Do not flag style. Do not invent problems.
+End with exactly one line: VERDICT: APPROVE, VERDICT: APPROVE WITH CHANGES (n should-fix), or VERDICT: BLOCK (n blocking).

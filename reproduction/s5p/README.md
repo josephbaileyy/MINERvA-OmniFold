@@ -109,6 +109,15 @@ One JSON file ([`config.example.json`](config.example.json)):
   `s5p-parallel-recompute-20260928` at `docs/orchestration/state/s5p/recompute/final-ext/compare.json`). The
   older `final/compare.json` was the earlier, incomplete run; tier D reports any other digest as a `MISMATCH`.
 
+**A superseded checkout copy (since 2026-12-02).** `docs/analysis-note/figures/eavailW_band.pdf` in the checkout is no
+longer s5p's output. s5p's own stage-7 figure (2026-09-27, pin `555c5f1e…`) is read from its git blob at `f5ed4704`
+(`scope.SUPERSEDED_IN_CHECKOUT`, BASIS_RECORDED_GIT) in tier A and in tier B's figure comparison, so a full clone is
+required. The note's current fig:eavailWband (`9e71e493…`) is a later drawing of the same four s5p repaired
+predictions, with ratio panels: `note-figfix-20261120`'s `make_fig_eavailW_ratio.py`, then
+`note-figround-20261121`'s `strip_stamp.py`. Its own regeneration check is
+`docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.sh`. s5p's 2026-10-06 reproduction covered the
+09-27 version.
+
 **Relocation.** `stage` copies exactly the declared inventory into a new tree, `<to>/<root>/<relative path>`,
 and checks each copy's digest. The declared inventory is every receipt-recorded file plus every lane-pinned
 file. Point `roots` at `<to>/{s5p,analysis,s5e,cvmfs}` and trace the run:
