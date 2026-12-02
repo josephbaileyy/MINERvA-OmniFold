@@ -1,27 +1,34 @@
-# head aa230dd483d9e04fbe55ea7d0c8678fc4b5c291a; python3 -I test_a0l.py; 2026-12-02T16:03:07Z
+# head e85fd74400d62067fa7754d1023ba6b7a6a72e4c; python3 -I test_a0l.py; 2026-12-02T17:44:55Z
+test_allowlist_excludes_deny_family_0 (__main__.Boundary.test_allowlist_excludes_deny_family_0) ... ok
+test_allowlist_excludes_deny_family_1 (__main__.Boundary.test_allowlist_excludes_deny_family_1) ... ok
+test_allowlist_excludes_deny_family_2 (__main__.Boundary.test_allowlist_excludes_deny_family_2) ... ok
+test_allowlist_excludes_deny_family_3 (__main__.Boundary.test_allowlist_excludes_deny_family_3) ... ok
+test_allowlist_excludes_deny_family_4 (__main__.Boundary.test_allowlist_excludes_deny_family_4) ... ok
+test_allowlist_excludes_deny_family_5 (__main__.Boundary.test_allowlist_excludes_deny_family_5) ... ok
+test_allowlist_excludes_deny_family_6 (__main__.Boundary.test_allowlist_excludes_deny_family_6) ... ok
+test_allowlist_excludes_deny_family_7 (__main__.Boundary.test_allowlist_excludes_deny_family_7) ... ok
+test_allowlist_excludes_deny_family_8 (__main__.Boundary.test_allowlist_excludes_deny_family_8) ... ok
+test_allowlist_excludes_deny_family_9 (__main__.Boundary.test_allowlist_excludes_deny_family_9) ... ok
+test_static_allowlist_is_exactly_the_pinned_set (__main__.Boundary.test_static_allowlist_is_exactly_the_pinned_set) ... ok
+test_static_allowlist_paths_are_inside_repo (__main__.Boundary.test_static_allowlist_paths_are_inside_repo) ... ok
+test_survey_reads_only_manifest_paths (__main__.Boundary.test_survey_reads_only_manifest_paths) ... skipped 'tracked changes present'
 test_table (__main__.Classify.test_table) ... ok
-test_blind_refuses_another_amendment (__main__.Controls.test_blind_refuses_another_amendment) ... ok
-test_cap_names_install_ratio_truth_schema_check (__main__.Controls.test_cap_names_install_ratio_truth_schema_check) ... ok
-test_cap_refuses_a_missing_capability (__main__.Controls.test_cap_refuses_a_missing_capability) ... ok
-test_clean_refuses_a_dirty_tree (__main__.Controls.test_clean_refuses_a_dirty_tree) ... ok
-test_pass_on_the_bound_inputs (__main__.Controls.test_pass_on_the_bound_inputs) ... ok
-test_pin_covers_the_native_install (__main__.Controls.test_pin_covers_the_native_install) ... ok
-test_pin_refuses_a_changed_input (__main__.Controls.test_pin_refuses_a_changed_input) ... ok
+test_blind_refuses_another_amendment (__main__.Controls.test_blind_refuses_another_amendment) ... skipped 'tracked changes present'
+test_cap_names_install_ratio_truth_schema_check (__main__.Controls.test_cap_names_install_ratio_truth_schema_check) ... skipped 'tracked changes present'
+test_cap_refuses_a_missing_capability (__main__.Controls.test_cap_refuses_a_missing_capability) ... skipped 'tracked changes present'
+test_clean_refuses_a_dirty_tree (__main__.Controls.test_clean_refuses_a_dirty_tree) ... skipped 'tracked changes present'
+test_pass_on_the_bound_inputs (__main__.Controls.test_pass_on_the_bound_inputs) ... skipped 'tracked changes present'
+test_pin_covers_the_native_install (__main__.Controls.test_pin_covers_the_native_install) ... skipped 'tracked changes present'
+test_pin_refuses_a_changed_input (__main__.Controls.test_pin_refuses_a_changed_input) ... skipped 'tracked changes present'
 test_build_set_is_the_amendments (__main__.Family.test_build_set_is_the_amendments) ... ok
 test_status (__main__.Family.test_status) ... ok
 test_sums_name_resolves_closure_and_floor (__main__.Lookup.test_sums_name_resolves_closure_and_floor) ... ok
 test_real_regrade_mapping (__main__.Spec.test_real_regrade_mapping) ... ok
 test_three_kinds (__main__.Spec.test_three_kinds) ... ok
-test_full_result (__main__.Survey.test_full_result) ... ok
-test_no_read_bypasses_readset (__main__.Survey.test_no_read_bypasses_readset) ... ok
-test_paths_are_the_manifests (__main__.Survey.test_paths_are_the_manifests) ... ok
-test_read_set_avoids_every_denied_prefix (__main__.Survey.test_read_set_avoids_every_denied_prefix) ... ok
-test_read_set_is_exactly_the_allowlist (__main__.Survey.test_read_set_is_exactly_the_allowlist) ... ok
-test_record_commit_is_head (__main__.Survey.test_record_commit_is_head) ... ok
-test_run_completes (__main__.Survey.test_run_completes) ... ok
+setUpClass (__main__.Survey) ... skipped 'tracked changes present'
 
 ----------------------------------------------------------------------
-Ran 20 tests in 2.764s
+Ran 26 tests in 1.047s
 
-OK
+OK (skipped=9)
 RC=0
