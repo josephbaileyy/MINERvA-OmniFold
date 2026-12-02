@@ -242,16 +242,19 @@ class Regrade(unittest.TestCase):
         self._changed('RATIO.update(W1="z")', "RATIO", 4)
 
     def test_refuses_global_in_a_function(self):
-        self._changed("def f():\n    global HYP\n    HYP = {}", "HYP", 4)
+        self._changed("def f():\n    global HYP\n    return HYP", "HYP", 4)
+
+    def test_refuses_a_method_call_in_a_function(self):
+        self._changed('def f():\n    return RATIO.update(W1="z")', "RATIO", 4)
 
     def test_refuses_walrus_inside_the_assignment(self):
         src = 'HYP = {"h": (RATIO := 1)}\nRATIO = {"W1": "r"}\nTRUTHS = (RATIO["W1"],)\n'
         self.assertEqual(refusal_of(self, a0l.regrade_values, src),
                          "regrade AST: RATIO is changed at line 1, outside its one plain assignment")
 
-    def test_function_bodies_may_read_and_call_methods(self):
+    def test_function_bodies_may_read(self):
         src = ('HYP = {"h": "x"}\nRATIO = {"W1": "r"}\nTRUTHS = (RATIO["W1"],)\n'
-               'def f():\n    return RATIO.get("W1"), list(HYP.items())\n')
+               'def f():\n    return RATIO["W1"], HYP, TRUTHS\n')
         self.assertEqual(a0l.regrade_values(src).TRUTHS, ("r",))
 
     def test_refuses_truths_before_ratio(self):

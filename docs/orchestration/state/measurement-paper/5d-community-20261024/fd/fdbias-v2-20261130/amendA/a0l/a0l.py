@@ -113,10 +113,10 @@ class Regrade:
 
 
 def _changes(stmt) -> str | None:
-    """The name in REGRADE_NAMES that a top-level statement (other than that name's one plain assignment) rebinds,
-    deletes, item- or attribute-assigns, declares global, or calls a method on at module level; None if it touches none.
-    A function's body may read the names (and call their methods) freely: it does not run when the module is evaluated."""
-    def walk(n, in_function: bool):
+    """The name in REGRADE_NAMES that a statement (other than that name's one plain assignment) rebinds, deletes,
+    item- or attribute-assigns, declares global or nonlocal, or calls a method on, anywhere in it (function bodies
+    included: a function may read the names, by subscript or name, but not call their methods); None if none."""
+    for n in ast.walk(stmt):
         if isinstance(n, ast.Name) and n.id in REGRADE_NAMES and isinstance(n.ctx, (ast.Store, ast.Del)):
             return n.id
         if isinstance(n, (ast.Subscript, ast.Attribute)) and isinstance(n.ctx, (ast.Store, ast.Del)) \
@@ -124,16 +124,10 @@ def _changes(stmt) -> str | None:
             return n.value.id
         if isinstance(n, (ast.Global, ast.Nonlocal)) and set(n.names) & set(REGRADE_NAMES):
             return sorted(set(n.names) & set(REGRADE_NAMES))[0]
-        if not in_function and isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
                 and isinstance(n.func.value, ast.Name) and n.func.value.id in REGRADE_NAMES:
             return n.func.value.id
-        inner = in_function or isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
-        for c in ast.iter_child_nodes(n):
-            hit = walk(c, inner)
-            if hit:
-                return hit
-        return None
-    return walk(stmt, False)
+    return None
 
 
 def _ast_value(n, env: dict, where: str):
@@ -160,9 +154,10 @@ def _ast_value(n, env: dict, where: str):
         return {kw.arg: _ast_value(kw.value, env, where) for kw in n.keywords}
     if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id == "RATIO" and "RATIO" in env \
             and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
-        if not isinstance(env["RATIO"], dict) or n.slice.value not in env["RATIO"]:
-            raise Refusal(f"regrade AST ({where}): RATIO[{n.slice.value!r}] at line {n.lineno} is not defined")
-        return env["RATIO"][n.slice.value]
+        key = _ast_value(n.slice, env, where)
+        if not isinstance(env["RATIO"], dict) or key not in env["RATIO"]:
+            raise Refusal(f"regrade AST ({where}): RATIO[{key!r}] at line {n.lineno} is not defined")
+        return env["RATIO"][key]
     raise Refusal(f"regrade AST ({where}): {type(n).__name__} at line {getattr(n, 'lineno', '?')} is outside the allowlist")
 
 

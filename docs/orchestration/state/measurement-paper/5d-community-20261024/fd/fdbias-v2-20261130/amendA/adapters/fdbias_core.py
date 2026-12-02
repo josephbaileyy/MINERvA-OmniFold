@@ -88,7 +88,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     READSET: "6586e7c85dda6cd8e1eabc8e2e7b9c2eaf7dc0595781913c9944e7a26bd4f27d",
-    A0L: "4a4b3288593afb4360d43a3cf946ead7f6d734e1c8db73e9ebd92b2d8d9ffeed",
+    A0L: "cef456468c489f3fbe5a0d11e37c46aa63d74a2ccfdc6f96cecaac4bc04f5898",
 }
 # the only adapters, by NAME: the module each must be, its file and pin, and the core's table of its truths, schemas and
 # code pins (an adapter module must match this table exactly)

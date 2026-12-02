@@ -309,8 +309,10 @@ class AdapterII(unittest.TestCase):
                     self.assertEqual(toys.truth_model(t), ("fine_ratio", 1.0))
 
     def test_truth_weight_refuses_unbound_ratio(self):
-        b = bound("A7_mnvtune", "W1")
-        other = b["W1"].data
+        """A valid coarse ratio that is not the bound one (so s5p itself would weight it) is refused by the wrapper."""
+        b = bound("A7_mnvtune")
+        other = b["A7_mnvtune"].data
+        other["rho"] = list(0.6 + 0.8 * (np.arange(len(other["rho"])) % 7) / 6.0)
         with core.adapted({"A7_mnvtune": b["A7_mnvtune"]}, (adapter_ii,)) as s:
             self.assertEqual(refusal_of(self, s5n.truth_weight, "coarse_ratio", INPUTS, 1.0, other),
                              "truth_weight: the ratio passed is not one of this scope's bound ratios")
@@ -597,8 +599,13 @@ class Pins(unittest.TestCase):
         self.assertEqual(refusal_of(self, core._regrade_values, fake, ""), "a0l.py's verified bytes lack the evaluator's ['_changes']")
 
     def test_ii_s5p_truths_must_be_the_loaded_module(self):
+        """A second module object loaded from the same pinned file (path check passes) is still refused."""
+        import importlib.util
         real = adapter_ii.s5p_truths
-        adapter_ii.s5p_truths = types.ModuleType("s5p_truths")
+        spec = importlib.util.spec_from_file_location("s5p_truths_second_copy", real.__file__)
+        second = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(second)
+        adapter_ii.s5p_truths = second
         try:
             self.assertEqual(scope_refusal(self, bound("A7_mnvtune"), (adapter_ii,)),
                              "adapter II's s5p_truths is not the loaded s5p_truths module")
