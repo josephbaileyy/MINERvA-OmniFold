@@ -1,0 +1,51 @@
+I'll read only the files under `./inputs` and check each proposed sentence against the code and records.
+
+The three edits turn on what the pseudo-experiments draw versus what they apply afterward. I'll check that against the records and the unfolding code.
+
+The three edits use "draw" and "surrogate" consistently with the stated convention. A careful reader can still hit one real tension on sec5 line 122, so Edit A should not go in unchanged.
+
+**1. Support**
+
+**Edit S3 is supported.** The 2D pseudo-experiments draw data statistics and event weights, then apply the muon shifts and the 1.4% normalization after unfolding.
+
+- `inputs/records/docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md:132-137` draws Flux, 2p2h, and the other weight bands (interaction, GEANT, MINOS efficiency), and defines the lateral as `x̂ += Σ s_b Δ_b(T)/2` and the normalization as `x̂ × (1 + 0.014 z)`.
+- Same file, `:170-171`: the error is taken after those two surrogates.
+- Same file, `:173-180`: run period, the prior-shape term, and the simulation-statistics piece are not drawn. S3 does not call those surrogates. The next sentence on sec3 line 120 still lists them as not drawn.
+
+Flag: the record says "lateral (5 bands)" and names only `Muon_Energy_MINOS` (`:135`, `:209`). It never lists five reconstructed-muon shifts. S3 keeps the paper's name for that lateral. It also does not say the shifts were remeasured at the tune. The declared path does remeasure them (`:209`); a dated fallback carries them in relative form (`:228-232`). Nothing under `inputs/` says which path ran.
+
+**Edit A is supported on the surrogate split, and it claims more than the primary 16-cell reading.**
+
+- Muon half: same COV2D lines as S3.
+- `inputs/records/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md:155-161`: flux, interaction, and detector are drawn; lateral and normalization are `x̂ += …` and `x̂ × (1 + 0.014 z)`.
+- Same file, `:248`: the coverage error is after those surrogates. `inputs/records/nd-unfolding/ll5d_b.py:594-613` applies `fs.surrogate` to the stored unfolded vector.
+- `LL5D-DECLARATION.md:275-280` and `ll5d_b.py:443-450`: the 16-cell shifts are the data result's lateral, rescaled by `X_T / f`, and are not tested. `inputs/records/docs/analysis-note/records_r06_limitations.tex:73` says the same.
+- `LL5D-DECLARATION.md:269-272`: run period and `C_resp` are not drawn. `C_resp` is the response term, not a surrogate.
+
+Flags:
+- "Detector event-weight variations" over-claims for the primary 16-cell reading. `minus2` drops `GEANT_Neutron` and `GEANT_Proton` (`LL5D-DECLARATION.md:90-91`, `ll5d_b.py:429-430`). The `all` reading draws them.
+- "Recoil energy-response" is narrower than the record. sec5 line 44 defines `V_resp` as reconstructed energy for proton, meson, electromagnetic, and other deposits. The record calls it `C_resp`.
+- "A fuller coverage test would need these variations and tested shifts" is fair, and weaker than the old "complete." It does not say the normalization surrogate, or the muon lateral, was propagated through the unfolding. Both are still post-unfold multiplications.
+
+**Edit B is supported.** The scale factors use a different reduction from the coverage score.
+
+- `inputs/records/nd-unfolding/b5d/b5d_build.py:280-288`: the reference `D` is the sum of the reading's event-weight band covariances plus the stat-replica covariance. No lateral and no normalization.
+- `b5d_build.py:291-300` and `B5D-DECLARATION.md:113-119`: the toy error is `xsec_flat − xtrue_flat`, "raw, with no surrogate." `B5D-DECLARATION.md:78-79` says the surrogate is not used.
+- `B5D-AMENDMENT-A1.md:41-45` and `b5d_build.py:223-233`: an active factor rescales all of `C_e` in that eigenband, and `C_e` contains the laterals and the normalization (`B5D-DECLARATION.md:140-141`). `inputs/records/nd-unfolding/fd_vf_addition.py:5` and `:136-137`: `C_resp` and the run-period term are added after inflation, so they are not what the scaling enlarges.
+
+Flags:
+- "Before any surrogate is applied" is exclusion, not a step in the toy pipeline. `B5D-AMENDMENT-A1.md:57-66`: `D` is single-band universe unfolds on fixed mean pseudo-data, not the toys' own pre-surrogate sample. The next sentence on sec5 line 49 already says joint clipping and the stat resampling can move the ratios.
+- "Enlarges those sources" names only the shifts and the normalization. A1 also rescales `GEANT_Neutron` and `GEANT_Proton`, which the primary toys do not draw (`B5D-AMENDMENT-A1.md:41-44`). The scaling is per active eigenband of `C_e`, not a separate multiplier on each source.
+- "Raw" matches the declaration's "no surrogate." The code then centers those errors (`b5d_build.py:169-172`).
+
+**2. The three lines after the edits**
+
+"Draw" is only the data statistics and the event-weight variations. "Apply as surrogates" is only the reconstructed-variable shifts and the normalization, on the unfolded output. sec3 line 120 and sec5 line 122 use that split for the muon ensemble. sec5 line 122 then narrows the 16-cell shifts to carried, untested, relative shifts, and sec5 line 49 keeps those same shifts and the normalization out of the factor fit. Run period is "not drawn" in both sections. Nothing in the three edited sentences calls one operation both a draw and a surrogate.
+
+A careful reader would still find a contradiction with the unedited clause later on sec5 line 122: the inflation "is estimated from the spread of the draws at these same tunes," in a paragraph that now says those ensembles apply the surrogates. sec5 line 49 says the factors are set without the surrogates. The code makes both true of different reductions (`ll5d_b.py:613` includes the surrogate; `b5d_build.py:299` does not). The edited sentences do not say that, so the two lines read as disagreeing about the inflation.
+
+**3. Verdicts**
+
+- **S3: ACCEPT.**
+- **A: ACCEPT-WITH-FIX.** Keep the new sentences, and change the later inflation clause on the same line to: "The inflation of \(V_{\mathrm{stat+syst}}\) is estimated from the spread of the raw unfolded results at these same tunes, before those surrogates." Also say "energy-response," not "recoil energy-response," and that the primary 16-cell reading omits the GEANT neutron and proton bands.
+- **B: ACCEPT.** The GEANT-neutron/proton rescaling is a real omission, and the sentence does not say the shifts and the normalization are the only enlarged pieces.

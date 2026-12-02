@@ -1,0 +1,49 @@
+You are mapping a physics analysis repository (MINERvA-OmniFold), READ-ONLY. Do not modify any file. Work from the
+current directory (a clean checkout of main at 277d9d5e). Cite every claim as `path:line`. For every "no record
+exists" claim, give the exact search you ran (pattern and paths).
+
+## Background
+Our truth E_avail is `GetEAvailableTrue()` in MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h (now 139.57 MeV
+for charged pions on main; v1 used 135): a CLOSED list (photons total E, pi+- E - m_pi, pi0 total E, protons E - m_p).
+MINERvA's low-recoil paper by Ascencio et al. (arXiv:2110.13372) defines E_avail as the kinetic energy of protons and
+charged pions plus "the total energy of any other final state particles except neutrons" (an OPEN list). A proposal:
+add Ascencio-definition truth E_avail as an ADDED truth axis that rides on the 139.57 MeV reprocessing (re-dumps of
+the 5D unfolding inputs: the MCgen truth array and truth denominator in of_inputs_5d.npz, the universe bank's truth
+coordinates, the detector and lateral dumps), and then compare our unfolded result with Ascencio's published cross
+section on their binning.
+
+Read: 3d-unfolding/genie/compare_ascencio_eavail.py, any compare_ascencio_fullcov.py (search the tree),
+3d-unfolding/genie/ascencio_2110.13372_supplemental.txt, VALIDATION_LEDGER.md (around lines 1290-1310 and 1650-1725),
+docs/OPEN_ITEMS.md rows OI-30, OI-56 and OI-59, docs/EAVAIL_DEFINITION.md, docs/publication/CLAIMS-*claim-to-evidence*
+(the row or claim labelled L7), the note's Ascencio text (grep -rn -i ascencio docs/analysis-note/*.tex), the
+ADVISORY on published E_avail conventions if present, docs/orchestration/state/v2-20261130/eavail139/ (declaration
+and binding 1), docs/orchestration/ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md sections 2, 3.1, 7.5
+and 7.7, and the MP-2 particle-level dump code (search mp2_s1_dump.py and its receipts under
+docs/orchestration/state/measurement-paper/phase1/mp2/).
+
+## Questions
+1. Definitions: state exactly how Ascencio's E_avail differs from ours (species, mass terms, neutrons, nuclear
+   fragments, kaons, hyperons, electrons/muons, binding/removal energy), citing the repo's records of their
+   definition. What has the repo measured about the size of the difference (OI-56's -10.99 %, OI-30(c), any other)?
+   On which sample and binning?
+2. Inputs: which existing files carry the per-particle truth needed to compute Ascencio's E_avail per event for the
+   rows of the 5D unfolding (MCgen rows, truth-denominator rows, universe bank, laterals)? Candidates: the MP-2 S1
+   per-playlist dumps (s1_<pl>.npz), G2_FPS_MEFHC_P12.npz part_gen, the MAT anatuples (mc_FSPartPDG, mc_FSPartE),
+   the omnifiles' branches (MC_eavail, MC_npip only?). For each: path, size, whether it covers every row, how rows are
+   joined (MP-2's admission / join controls), where it lives (pscratch / CFS / HPSS) and whether it is on a protected or
+   purge-exposed list if recorded. Is a join needed for the universe bank and laterals, or are their truth rows the
+   same events as MCgen?
+3. Cost: could the added axis be computed in the SAME dump pass as the 139.57 patch (binding 1/2) at no extra
+   node-h, or does it need a separate pass (MP-2-style particle join, or an event-loop rerun with a new branch)? Give
+   the measured cost of the most similar past job (MP-2's S1 dump: ledger and receipts), with citations.
+4. The comparison itself today: what does compare_ascencio_eavail.py / the full-cov comparison compute, on which
+   binning (their q3 x E_avail grid), with what covariance (theirs + ours, shared MINERvA systematics treated how),
+   what it reported (ratios 1.092/1.063, chi2 1.68/2, p=0.432 or later), and what OI-59/CLAIMS L7 say it may claim.
+   Which of our products would it need on the added axis (the refined 4D? the 3D? a q3-E_avail projection?) and
+   with which covariance (universe throws, laterals, C_model, C_resp)?
+5. Shared MINERvA systematics: what does the repo record about the systematic universes we share with Ascencio
+   (flux, GENIE, detector) and whether the published Ascencio covariance can be decomposed, so that shared systematics
+   could be propagated rather than treated as independent.
+
+Output: one markdown report with sections (1)-(5) answering each question with citations, then (6) the list of files
+and branches that would carry the added axis, and (7) the searches behind any absence claim. Be terse.

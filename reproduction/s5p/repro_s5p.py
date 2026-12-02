@@ -355,6 +355,36 @@ def git_commit_with_blob(rel: str, want: str) -> str | None:
     return None
 
 
+def committed_receipt_bytes(rel: str) -> bytes | None:
+    """The committed bytes s5p compares against: the working-tree file, or, for a receipt whose checkout copy a later
+    record superseded (scope.SUPERSEDED_IN_CHECKOUT), its blob at the recorded commit. None if absent."""
+    if rel in S.SUPERSEDED_IN_CHECKOUT:
+        r = git("show", f"{S.SUPERSEDED_IN_CHECKOUT[rel][0]}:{rel}", text=False)
+        return r.stdout if r.returncode == 0 else None
+    p = REPO / rel
+    return p.read_bytes() if p.exists() else None
+
+
+def receipt_pin_status(rel: str, want: str) -> dict:
+    """Tier A's verdict on one pinned receipt: the checkout file against its pin, or, for a superseded checkout copy,
+    the git blob at the recorded commit (BASIS_RECORDED_GIT)."""
+    if rel in S.SUPERSEDED_IN_CHECKOUT:
+        commit, why = S.SUPERSEDED_IN_CHECKOUT[rel]
+        if not git_has_commit(commit):
+            return {"status": INPUT_MISSING, "basis": BASIS_RECORDED_GIT, "why": f"commit {commit[:8]} absent from the "
+                    "checkout's history (a full clone is required)"}
+        got = git_blob_sha256(commit, rel)
+        return {"status": REPRODUCED if got == want else MISMATCH, "basis": BASIS_RECORDED_GIT, "expected": want,
+                "observed": got, "mode": f"git blob at {commit[:8]}; the checkout copy is superseded: {why}"}
+    p = REPO / rel
+    if not p.exists():
+        return {"status": INPUT_MISSING, "basis": BASIS_RECEIPT_PIN, "why": "committed receipt absent from the checkout"}
+    got = sha256(p)
+    return {"status": REPRODUCED if got == want else MISMATCH, "basis": BASIS_RECEIPT_PIN, "expected": want,
+            "observed": got, "why": None if got == want else
+            f"the checkout's receipt is not the one scope.py was written against ({S.SOURCE_COMMIT[:8]})"}
+
+
 def export_of(recorded: str) -> tuple[str, str] | None:
     """(commit, relative path) of a recorded copy inside a scratch code export (scope.CODE_EXPORTS)."""
     for prefix, commit in S.CODE_EXPORTS.items():
@@ -456,13 +486,9 @@ class Harness:
 
     def a_receipt_pins(self):
         for rel, want in S.RECEIPTS.items():
-            p = REPO / rel
-            if not p.exists():
-                self.add(f"receipt:{rel}", A, INPUT_MISSING, BASIS_RECEIPT_PIN, why="committed receipt absent from the checkout")
-                continue
-            got = self.digest(p)
-            self.add(f"receipt:{rel}", A, REPRODUCED if got == want else MISMATCH, BASIS_RECEIPT_PIN, expected=want, observed=got,
-                     why=None if got == want else f"the checkout's receipt is not the one scope.py was written against ({S.SOURCE_COMMIT[:8]})")
+            v = receipt_pin_status(rel, want)
+            st, basis = v.pop("status"), v.pop("basis")
+            self.add(f"receipt:{rel}", A, st, basis, **{k: x for k, x in v.items() if x is not None})
 
     def a_digests(self):
         seen = {}
@@ -765,7 +791,15 @@ class Harness:
             figs = {}
             for produced, committed in run["figures"].items():
                 pf = run_dir / produced
-                figs[produced] = compare_pdf(REPO / committed, pf) if pf.exists() else {"status": MISMATCH, "why": "not produced"}
+                cb = committed_receipt_bytes(committed)
+                if cb is None:
+                    figs[produced] = {"status": INPUT_MISSING, "why": f"committed figure {committed} unavailable"}
+                    continue
+                ref = run_dir / f"committed-{produced}"
+                ref.write_bytes(cb)
+                figs[produced] = compare_pdf(ref, pf) if pf.exists() else {"status": MISMATCH, "why": "not produced"}
+                if committed in S.SUPERSEDED_IN_CHECKOUT:
+                    figs[produced]["against"] = f"git blob at {S.SUPERSEDED_IN_CHECKOUT[committed][0][:8]}"
             st = worst_of(REPRODUCED if rc == 0 else MISMATCH, text_status, *[v["status"] for v in figs.values()])
             self.add(check, B, st, BASIS_REGENERATED, returncode=rc, log_compare=text_status, log_lines_compared=len(want),
                      log_first_diff=text_diff, figures=figs, log=str(log), committed_log=run["log"], note=run.get("note"))
@@ -1489,23 +1523,31 @@ _QUOTED = re.compile(r'"(/[^"]*)"')
 
 
 def cmd_scan_trace(trace: Path, expect_prefix: str) -> int:
-    """Every path an strace %file trace touched under a RECORDED root (a relocated run must touch none). Exit 0 if
-    none and the trace demonstrably saw the run (it touched ``expect_prefix``); 1 on any recorded-root access; 2 if
-    the trace saw nothing under ``expect_prefix`` (it could not have looked)."""
-    prefixes = [v for k, v in S.RECORDED_ROOTS.items()]
-    hits, seen, n_lines = {}, 0, 0
+    """Every path an strace %file trace touched under a RECORDED root or an ORIGINAL route (a relocated run must touch
+    none). Exit 0 if none and the trace demonstrably saw the run (it touched ``expect_prefix``); 1 on any access under
+    a recorded root or an original route; 2 if the trace saw nothing under ``expect_prefix`` (it could not have
+    looked). Original routes (scope.ORIGINAL_ROUTES) are the original locations of inputs the config names explicitly,
+    outside every recorded root, such as joint.independent_compare."""
+    roots = list(S.RECORDED_ROOTS.values())
+    routes = list(S.ORIGINAL_ROUTES.values())
+    hits, route_hits, seen, n_lines = {}, {}, 0, 0
     with open(trace, errors="replace") as fh:
         for line in fh:
             n_lines += 1
             for p in _QUOTED.findall(line):
                 if under(p, expect_prefix):
                     seen += 1
-                for pre in prefixes:
+                for pre in roots:
                     if under(p, pre):
                         hits.setdefault(p, line.strip()[:300])
-    code = 1 if hits else (2 if seen == 0 else 0)
+                for pre in routes:
+                    if under(p, pre):
+                        route_hits.setdefault(p, line.strip()[:300])
+    code = 1 if (hits or route_hits) else (2 if seen == 0 else 0)
     print(json.dumps({"trace": str(trace), "lines": n_lines, "accesses_under_expected_prefix": seen,
                       "recorded_root_paths_touched": len(hits), "examples": dict(list(hits.items())[:20]),
+                      "original_route_paths_touched": len(route_hits),
+                      "original_route_examples": dict(list(route_hits.items())[:20]),
                       "exit_code": code}, indent=1))
     return code
 

@@ -1,0 +1,49 @@
+I'll review only the files under `./inputs` and check each proposed edit against the cited records and the current paper text.
+
+The draft and the source text are in. Next I’ll check each cited record at the lines the edits name.
+
+The records disagree with some of the proposed wording in the details. I’ll read the cited sections before judging each item.
+
+**Item 1 — ACCEPT.**
+
+(a) Yes. The RC11 package contains the refined 3D result’s one-dimensional projections, and the three-axis grid is not in the deposit. Quote: “The refined 3D result’s one-dimensional projections dσ/dp_T, dσ/dp_∥ and dσ/dE_avail … central values only” (`UPLOAD-MANIFEST.md:24`), and “the three-axis grid is not deposited” (`:151`). The same inventory lists no 4D product; the only addition to the package is those 3D projections (`:10`).
+
+(b) Yes. “Not deposited” covers the whole 3D and 4D row. The three 1D projections are in the release package.
+
+(c) Clear in the Released cell. “Central values shown in figures” still covers the 4D result and the undeposted 3D grid, and the next sentence says what was deposited.
+
+**Item 2 — ACCEPT.**
+
+(a) Yes, under the readout’s R2 outcome. Quote: “The offsets of the twelve playlists differ between the three period groups by more than their playlist-to-playlist scatter would give” (`FD-RPD-DECLARATION.md:633`, the CLUSTERED row). `fd_rpd.json:336` has `"outcome": "CLUSTERED"`, and `:170` has `"SIZE_BIAS_g": false`, so the §6.3 bar on that sentence does not apply. §6.3 (`:640`) states that R2 is about the 16-cell offsets, which is what “On the sixteen cells” adds.
+
+(b) Yes. The current sentence compares the three groups’ ratios with bootstrap-replica variation. The licensed result is the twelve playlist offsets against playlist-to-playlist scatter.
+
+(c) Clear. It names a different quantity from the double-ratio step in the sentence before it, so “this step” in the following sentence still points at that step.
+
+**Item 3 — ACCEPT.**
+
+(a) Yes. Both tests apply the lateral and normalization shifts to the unfolded result, and neither draws them inside the unfold. Quote, muon ensemble: “lateral (5 bands) | the declared surrogate: x̂ += Σ_b s_b Δ_b(T)/2” and “normalization | x̂ × (1 + 0.014 z)” (`COV2D-DECLARATION.md:135–136`), with the error taken “after the lateral and normalization surrogates” (`:171`). Quote, sixteen-cell ensemble: “lateral | the surrogate: x̂ += Σ_b s_b Δ_b(T)/2” (`LL5D-DECLARATION.md:159`) and “with the lateral and normalization ones as surrogates” (`records_r06_limitations.tex:73`). Run period is not drawn (`COV2D-DECLARATION.md:173`; `LL5D-DECLARATION.md:272`). Recoil response is the sixteen-cell omission: “C_resp: the nominal-response scope” under “Not drawn” (`LL5D-DECLARATION.md:271`).
+
+(b) Yes. The muon ensemble does not draw those shifts; it applies them as surrogates. The sixteen-cell ensemble does not omit them; it applies the same surrogates. It does omit recoil response.
+
+(c) Clear. “These” refers to the run-period variations and the recoil energy-response variations.
+
+**Item 4 — ACCEPT.**
+
+(a) Yes. Only the total-rate decision is sensitive to the hydrocarbon correction. Quote: “NuWro total: stays rejected only through the Holm re-sort … NuWro shape, and both GiBUU tests: stay rejected” (`DECISION-20261020-joseph-nuwro-ch-claim.md:7–9`). “Depends on” stays inside that record: the total-rate rejection is not robust, and the shape rejection stays.
+
+(b) Yes. “The NuWro decision” covers the shape test, which stays rejected after the correction.
+
+(c) Clear in the key-limit cell.
+
+**Item 6 — ACCEPT-WITH-FIX.**
+
+(a) The fractions match the declaration. Quote: “Low stability remains in R02, R06, R10 and R15 (0.16–0.25)” (`H2-DEFINITION-DECLARATION.md:168`); the other twelve in the same table run from 0.260 to 0.814 (`:114–129`). The ratio is `stability = same / tr` (`h2_definition.py:72`), with `tr` the reconstruction weight of events that pass both selections and originate in the cell (`:86`). “Signal” is a different sum, `expected_reco_signal`, pass-reconstruction only (`:73`). “Most of these events therefore migrate to other cells” is not stated: the ratio only says they are not reconstructed in the same cell, and “these” can be read as including the other twelve, where stability reaches 0.81. `FD-CT-3B-REPORT.md` lists all sixteen cells under response shifts (`:122–139`) and says it cannot authorize printed wording (`:13`).
+
+(b) Yes. “Selected truth events” is the support sum, `truth_selected` (`h2_definition.py:73`), not the stability denominator. “Particularly sensitive to the simulated response” is not a result in the cited records.
+
+(c) Replace the two new sentences with:
+
+“In these four cells, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted events that originate in the cell and pass both the truth and reconstruction selections are reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve. Most of that weight in these four cells is therefore not reconstructed in the same cell.”
+
+The table caption (`sec4_higherdim.tex:76`) still says “selected truth events” and should use the same population.

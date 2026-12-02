@@ -9,6 +9,13 @@ its "Steps to incorporate the final joint result" and `reproduction/s5p/README.m
   calibration and power products **bitwise** reproduces the committed `joint-evaluate.json` (`b9604502…`) at the
   recorded roots, and reproduces every leaf (relative tolerance 1e-12; observed: no difference) on a relocated,
   traced copy of the inputs;
+  > **Correction (2026-12-02).** Not every input was relocated. `joint.independent_compare` was not staged. The
+  > relocated config pointed it at its original route, `/pscratch/sd/j/josephrb/s5p-parallel-recompute/…`, and the
+  > run read it there. `scan-trace` then checked only the four recorded roots, so its "0 paths under any recorded
+  > root" is true but did not cover that route. The row is INFO, digest-checked against `97e1666a…` and ungraded, so
+  > no verdict could change. No printed note or deposit text relies on the relocation claim (checked on `main` and
+  > `note/v1`). `scan-trace` now also checks `scope.ORIGINAL_ROUTES`. Staging the report is required for the next
+  > relocated tier-D replay (`reproduction/s5p/README.md`, *Relocation*).
 - that the label step (`s5p_robust_labels.py`) run on that replay reproduces the committed `robust-labels.json`;
 - the exact commands, the outcomes per tier, and the digests below.
 
@@ -143,7 +150,7 @@ unchanged. The three within-tolerance rows are the same `_full` integrated-σ ro
   **0 paths under any recorded root were touched** (`trace-scan.json` `bd9e5aa1b172cea0…`).
 - The trace stays on scratch: `/pscratch/sd/j/josephrb/s5p-parallel-reproduction/reloc-3a80aa74.strace`, sha256
   `1637ce356a97bd5a…`, 129,112,039 B.
-- No input was missing, so the inventory is complete for tier D too.
+- No input was missing, so the inventory is complete for tier D too. (Except `joint.independent_compare`, which is not in the staged inventory and was read at its original route; see the 2026-12-02 correction above.)
 
 **Negative control (tier D).** `run --tiers D` with `joint.independent_compare` pointed at the earlier
 `final/compare.json` (`4cd73439…`, INCOMPLETE) exits **1**: `joint:independent-verification` is a `MISMATCH`, "not the

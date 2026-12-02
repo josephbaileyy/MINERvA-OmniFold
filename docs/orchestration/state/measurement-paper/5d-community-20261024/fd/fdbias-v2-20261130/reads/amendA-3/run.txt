@@ -1,0 +1,5 @@
+Round-3 confirming reads of AMENDMENT-A-DRAFT-20261202.md draft 3 (sha256 0657d1d7, commit 6485db76), 2026-12-02, one
+directory of copied inputs: draft 3, FDBIAS-DECLARATION.md, ERRATA-1.md, O4-, D1-, STEP0-README.md, LL5D-DECLARATION.md,
+FD-F0-DECLARATION.md, READ1-{grok,codex}.txt, READ2-{grok,codex}.txt.
+grok: grok 1.0.92 (b06756fd6256) [stable]; --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents; rc 0; stderr bytes 0; 'sandbox could not be applied' 0. Verdict: READY AFTER FIXES (A0-N rows 1-3 product references; closure_nuwro file).
+codex-school: model gpt-6.2-sol, model_reasoning_effort=high, --sandbox read-only, CODEX_HOME=~/.codex-school; rc 0. Verdict: READY AFTER FIXES (V3 grading operands and baseline; C-SIGN; A0 references; pre-bulk STOP pass priced).

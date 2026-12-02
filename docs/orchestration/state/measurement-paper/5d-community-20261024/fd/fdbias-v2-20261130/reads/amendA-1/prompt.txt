@@ -1,0 +1,29 @@
+You are an adversarial reviewer of a statistical DESIGN amendment. READ-ONLY: read files only inside ./inputs; write
+nothing anywhere; run nothing; no network. Your whole report goes to standard output.
+
+Inputs (all copies): AMENDMENT-A-DRAFT-20261202.md (the draft under review); FDBIAS-DECLARATION.md (the bound rev 1 it
+amends; §1-§5); ERRATA-1.md; O4-README.md (the bound check (d') and its PERSISTS result); D1-README.md (the bound
+draws-vs-construction split and its A result); LL5D-DECLARATION.md (the nuisance-drawn construction the draft reuses);
+FD-F0-DECLARATION.md (how the 11 build truths and their Poisson residuals are defined).
+
+Context: FDBIAS builds a second-moment bias term C_bias from per-family residual moments M_f and replaces V_prior with
+it. Rev 1 built M_f from F0b's Poisson-only residuals. (d') found Poisson-only means disagree with LL5D's nuisance-drawn
+means at the held-out tunes; D1 attributes that to the draws. The draft switches the build residuals to nuisance-drawn
+toys at the 11 build truths, keeping everything else.
+
+Tasks:
+1. Is the switch the right response to (d') and D1? Does it fix the mismatch between what the term is built on and what
+   V2/V3 grade, or does it import a new circularity (C_e^infl was fitted to LL5D's draw spread; REGRADE-VF §5)? Does the
+   §2.2 prior-shift identity (b_k contains sigma_k, so replacing V_prior does not double count) still hold under nuisance
+   draws?
+2. Statistics: N_k = cov/N at N = 300 and 100; the PSD clip and its 0.20 gate; S-POIS as a bracket; closure_nuwro losing
+   its noise-free status; anything that makes M_f biased or unstable.
+3. Feasibility: step A0 (each build truth must have a truth-ratio form usable by LL5D's toys). Is the stated test enough?
+   Which of the four truth forms (row 1 reweights, row 2 GiBUU stage 0c, row 3 closure, row 4 A7 samples) look likely to
+   fail, from the inputs? What should happen if some fail?
+4. Price and ordering: the 2N-items-per-truth arithmetic against LL5D's item table; the N=100 fallback rule; the proposal
+   to run A3 after EAVAIL139 lands. Anything missing (controls, seeds, blinding of the build rows, GPU repro test pass
+   rule)?
+5. Anything in the draft that contradicts the bound declaration or the bound (d')/D1 records.
+For each issue: location, scenario, severity (BLOCKER / MAJOR / MINOR). End with one line:
+READY FOR BINDING / READY AFTER FIXES (list blockers) / NOT READY.

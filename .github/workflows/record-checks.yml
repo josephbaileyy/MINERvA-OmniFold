@@ -301,6 +301,13 @@ jobs:
         working-directory: nd-unfolding
         run: python3 -m pytest -q -p no:cacheprovider tests/test_uq_remediation.py
 
+      # The receipt-artifact exemption inventory: EXEMPT_BARE must equal exactly the director's rulings (15 pins at
+      # 2026-12-02). The script above runs the scan; this runs its tests, so an added or removed pin reddens here. About 4.5
+      # min locally; with it the job ran about 25 of its 30 minutes at the slowest recent run (20 min before).
+      - name: "ratchets: receipt-artifact exemptions pinned to the rulings (test_verify_receipt_artifacts.py)"
+        if: ${{ !cancelled() }}
+        run: python3 -m pytest -q -p no:cacheprovider docs/orchestration/test_verify_receipt_artifacts.py
+
       - name: The checks left the checkout clean
         if: ${{ !cancelled() }}
         run: |
