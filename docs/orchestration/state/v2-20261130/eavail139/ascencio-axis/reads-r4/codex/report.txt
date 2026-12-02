@@ -1,0 +1,53 @@
+# Round 4 referee report
+
+r4 supplies the pre-box event source, fixes the historical merge citation, and defines the S0-only reading. Four new major defects affect the row-identity check, the overlap mask, or the execution of a control.
+
+I reviewed the declaration, source listings, and receipts under `inputs/` read-only. I ran no analysis code and computed nothing on data files. Section and line references below are to the [committed-path r4 declaration](/Users/josephbailey/eavail139-draft/decl/reads/r4-asc-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/ASCENCIO-AXIS-DECLARATION.md). The tally counts each graded entry in each round 3 report once. Entries with the same finding share a row below. The counts cover 44 entries.
+
+## Round 3 findings carried forward
+
+| Round 3 entries | r4 verdict | r4 location and reason |
+|---|---|---|
+| Grok 14, 26, 45, 64 and Codex 14, 22, 46, 62 — C4 and the missing off-box operand | **CLOSED** | §3, 192–196 and §4, 250–267. The pinned G2 `mc_signal_reco` trees supply the pre-box population, both sides use the same stored proxy with POT-scaled weights, and C-PERM stays on the in-box CV sample. `mp2_s1_dump.py:87–91,199–204` confirms the source and the pre-filter counts. |
+| Grok 41 and Codex 42 — box boundary and missing support | **CLOSED** | §4, 236–270. The inclusive box and strict truth gate are specified, and off-box rows now have a source and a cell-assignment rule. |
+| Grok 32 and Codex 28 — two-cell map citation | **CLOSED** | §§4 and 5.1, 226–235 and 302–305. The new area-weighted merge uses the actual Table II constituents and identifies the historical `T` and `O` as different operators. |
+| Grok 37 and Codex 38 — G3 muon-inclusion sensitivity | **PARTLY** | §2, 87 and 98–110. The unique four-vector match and the director’s choice are explicit. The requested inclusion sensitivity remains omitted by that choice. |
+| Grok 38, 48 and Codex 39, 49 — G5 and C7 consumer identity | **PARTLY** | §3, 151–171. The A1 anchor and same-format checks are executable. The A2 check still lacks an independent link from its pre-patch row order to the S1 order. |
+| Grok 62 and Codex 60 — new major 3, incompatible C-ROW representations | **CLOSED** | §3, 152–168. The S1-to-A1 comparison specifies MP-2’s sentinel substitution and float32 cast. The amended-file comparisons use each file’s native representation. The identity gap created by the replacement is listed below. |
+| Grok 40 — fragment table identity | **PARTLY** | §2, 78–80. Binding 3 must pin the table by SHA before the pre-pass. The declaration still gives no edition, path, or digest that fixes which table defines the STOP set. |
+| Codex 41 — unknown fragments bypass first-match ordering | **CLOSED** | §2, 78–82 and §3, 190–191. Every entry is checked before classification, and an unknown code triggers C-FRAG regardless of which row it would match. |
+| Grok 46 and Codex 15, 21, 47 — C5 and C-JAC population, zero case, stage, and merge | **CLOSED** | §§4 and 5.3, 226–235 and 399–410. Both totals cover the same population before completeness and normalization, the comparison has a symmetric tolerance with an exact-zero rule, and the merge citation is fixed. The new use of that total to set support is defective, as detailed below. |
+| Grok 50 — C9 lateral denominator consumer | **PARTLY** | §3, 205–215. The control now compares histograms at the denominator consumer, consistent with `s5p_input_dumps.py:160–175`. Its new relative tolerance leaves empty-bin behavior open. |
+| Grok 70 and Codex 68 — r1b disposition path | **CLOSED** | Front matter, 7–16. The three relative disposition paths resolve beside r4 at the supplied committed location. |
+| Grok 80 and Codex 90 — revision header, disposition reference, and archived v6 promise | **CLOSED** | Front matter, 1 and 7–16, and §2, 109–110. The title says r4, the disposition references resolve, and the current text explicitly supersedes the archived v6 promise. |
+| Grok 82 and Codex 40, 54, 66 — G7, C14, new major 9, and S0-only labels | **CLOSED** | §6.6, 583–611. Step 4 requires S1 validity under both sections, table B defines both S0-only outcomes, and qualifiers follow the governing scenario. |
+| Codex 57 — claims and fallback caveats | **CLOSED** | §1, 42–51 and §5.4, 447–461. Excerpts carry the partial cross-covariance and estimator/simulation caveats, and fallback remains descriptive with its own provenance. |
+| Codex 82 — new major, zero-variance covariance components | **CLOSED** | §5.3, 389–398. Components may have zero diagonals. C-PSD requires strictly positive diagonals for the two named matrices on H. |
+| Codex 83 — new major, C-JAC blind to within-column binning errors | **CLOSED** | §5.3, 399–420. The independent re-histogram checks the pre-correction numerator cell by cell, so a weight transfer that preserves a column sum can still fail. |
+| Codex 84 — new major, bootstrap denominator treatment | **CLOSED** | §5.1, 328–342. Every C_S replica uses the same CV denominator, as the shallow-copy and replacement logic in `s5n_pseudo.py:207–219` supports. |
+| Codex 85 — new major, per-draw containment threshold | **CLOSED** | §§6.3 and 6.5, 524–538 and 567–572. Both containment checks now use the stated tolerance relative to each residual matrix’s own largest eigenvalue, including in each S1 draw. |
+| Codex 86 — new minor, false explanation for dropping v6 | **CLOSED** | §2, 98–110. r4 attributes the omission to the director’s decision and states that including the muon would change admitted rows. |
+| Codex 87 — new minor, C-MU receipt overclaim | **CLOSED** | §3, 186–189. The receipt is now correctly described as evidence of an energy match. The unique four-vector check is new. |
+| Codex 88 — new minor, all-supported statistic construction | **CLOSED** | §§4 and 6.1, 275 and 483–487. The descriptive statistic uses S0 on the supported principal submatrices with §6.4’s rules. |
+| Codex 89 — new minor, incomplete fallback trigger summary | **CLOSED** | §§5.4 and 7, 449–455 and 636–638. The timeline lists every fallback trigger, including small H and invalid S0. |
+
+The numbers following “Grok” and “Codex” identify lines in the [Grok round 3 report](/Users/josephbailey/eavail139-draft/decl/reads/r4-asc-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r3/grok/report.txt) and the [Codex round 3 report](/Users/josephbailey/eavail139-draft/decl/reads/r4-asc-codex/inputs/docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r3/codex/report.txt).
+
+## New defects introduced in r4
+
+- **MAJOR — C-ROW can accept a wrong A2 attachment.** `ASCENCIO-AXIS-DECLARATION.md:151–171`. r4 removes the common source signature. The amended A2 coordinates are checked against A2’s own pre-patch file, then the payload is checked against S1 row `i`. Both tests can pass if the original A2 order differs from S1 on rows with the same pion count. The supplied bank alignment check compares ordinary rows and permits truth-coordinate differences on the sentinel rows. It supplies no exact S1-to-A2 identity check for those rows. [Bank alignment source](/Users/josephbailey/eavail139-draft/decl/reads/r4-asc-codex/inputs/nd-unfolding/s5p_universe.py:64)
+- **MAJOR — A cell can have an undefined overlap fraction.** `ASCENCIO-AXIS-DECLARATION.md:263–280`. The zero rule covers a sample with no gated off-box entries anywhere. When some exist, a particular proxy cell can still have \(W_{\rm off}+W_{\rm in}=0\), even if the cell has support on the actual 139.57 and Ascencio binnings. Treating that cell as zero overlap or excluding it can change H and the headline.
+- **MAJOR — C-JAC can change H using an unfold output.** `ASCENCIO-AXIS-DECLARATION.md:272–281,400–410,473–478`. The new zero-column exclusion uses the column total of \(\nu w_{\rm truth}\), which depends on the fitted CV unfold. H is expressly fixed from MC inputs before any unfold output is read. The declaration must identify a pre-unfold support operand or route the unfolded zero through a control outcome without modifying H.
+- **MAJOR — C-LAT leaves the empty-bin comparison undefined.** `ASCENCIO-AXIS-DECLARATION.md:213–215`. The new rule gives a relative tolerance per bin with no scale or zero branch. Two identical empty bins pass a zero-absolute-tolerance comparison and produce an undefined quotient in a relative-error comparison. The choice can change the fail-closed control’s verdict.
+- **MINOR — The continuity operator has the wrong shape for the cross term as written.** `ASCENCIO-AXIS-DECLARATION.md:230–231,481–482,493–495,513–515`. \(A\) has 44 columns and \(K\) is constructed on H. For the retained super-cells, the product requires the corresponding columns of \(A\), as well as its retained rows.
+- **MINOR — The bootstrap consequence mislabels a corrected yield as a cross section.** `ASCENCIO-AXIS-DECLARATION.md:331–339`. The displayed ratio times the CV denominator is the completeness-corrected yield. It still needs the cross-section normalization. The `s5n_pseudo.py:180–183` citation is the pseudo-truth reference calculation. The replica extraction goes through the unfold at `:311–330`. [Extraction source](/Users/josephbailey/eavail139-draft/decl/reads/r4-asc-codex/inputs/nd-unfolding/s5c_unfold.py:135)
+- **MINOR — The new C-JAC dump has conflicting output scope.** `ASCENCIO-AXIS-DECLARATION.md:400–420,641–642`. §5.3 specifies a CV-only check. §7 first assigns the dump to the CV leg, then specifies an array per leg in the CV job. The diagnostic needs the CV event payload.
+
+Two inherited citation errors remain outside the new-defect count. The Table II entry rows are `138–181`, and line 184 starts Table III (`r4:22`). The \(E+m_p\) antiproton rule is at `EAVAIL_DEFINITION.md:65` (`r4:96`).
+
+## FOLLOW-UP — ungraded
+
+- Carry the exact fiducial counts, flux-weight source, and denominator carrier into binding 3. Ascencio’s quoted count is \(3.115\times10^{30}\) nucleons. [Ascencio source](/Users/josephbailey/eavail139-draft/decl/reads/r4-asc-codex/inputs/arxiv-2110.13372/Analysis.tex:520)
+- A later study can quantify proxy-driven migration near the 1% threshold and test C-BUMP on held-out simulation.
+
+NOT READY — OPEN 0, PARTLY 8, NEW MAJOR 4.

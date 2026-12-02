@@ -1,0 +1,39 @@
+EAVAIL139-V1: dispositions of round 4, the LAST verification read, of r4 (sha 5e1c3120...). No round 5 (the director,
+2026-12-02): every MAJOR is fixed here, and the items left open are listed at the end for the director's ruling.
+
+codex-school (gpt-6.2-sol high; codex-school2 NOT used): NOT READY, OPEN 0, PARTLY 2, NEW MAJOR 3
+NEW MAJOR 1 A1's C-EXACT replays C1 on a changed coordinate -> §4 C-EXACT A1: C1 is NOT replayed on the patched file.
+       Every other array and MCgen column equals pre-patch A1 byte for byte. Each row's pion count n-hat is recovered
+       from the file pair, shifted32(E_pre, n-hat) (eavail139_patch.py:790) must equal E_post bitwise, and sha256(n-hat
+       as <i8) must equal the receipt's npip_as_read.signal sha (npip_record, :778-781). That ties the row to the
+       MC_npip the patch tool read, row-aligned by its own C-NULL (:8-10).
+NEW MAJOR 2 A2 and A3 can't supply the 7-tuples -> §4 C-EXACT A2: cv.npz carries no pion count (#622 §7.7). Its MCgen
+       is tied to A1 row for row through MP-2's cast on all 32,849,103 rows, sentinels included, plus
+       check_alignment's fields (s5p_universe.py:64-80). Its MCgen E_avail and td_ea take the n-hat test against the
+       receipt's npip_as_read signal and truth_denom shas. td_* rows are the mc_truth_denom rows (C-NULL), whose
+       multiset equals mc_signal_reco's (#622 §7.5). A3: weight files by sha. denom_nd is a histogram, so its identity
+       is the patch tool's C-NULL plus A3's truth_denom npip sha and count equal to A2's, labelled a histogram-level
+       identity. A missing receipt field is a STOP.
+NEW MAJOR 3 error bars not tied to their matrix -> §4 C-PUBLISH "Error bars": a product carries a covariance when it
+       prints or plots any uncertainty. Its sigma must equal sqrt(diag) of the matrix its caption or text names, to
+       1e-12 relative (the headline figure: the 139.57 reported matrix, by sha). Its "own operand" is admissible only
+       where the caption names it.
+PARTLY C9 tuple identity for a distinct source -> §4 C-EXACT "The event key": where a tree carries (mc_run,
+       mc_subrun, mc_nthEvtInFile), MP-2's join key (mp2_s1_dump.py:261) is added, per playlist, against S1's stored
+       keys. Otherwise the 7-tuple alone, labelled "tuple identity". Branch presence is fixed in the binding.
+PARTLY C12 EVW5D's producer binning -> §4 C-PUBLISH: EVW5D's release is unbinned, so it has no binning check; its event
+       arrays are checked by sha against EVW5D's 139.57 receipt (2j).
+
+Grok 1.0.92 (grok-4.7 high): NOT READY, OPEN 0, PARTLY 1, NEW MAJOR 0
+PARTLY the B5D variant's sites miss manifest_pins and the null digest -> §3 F-a condition 3: the variant's diff is
+       confined to exactly :43-53 (COMMITTED), :245-251 (manifest_pins, which reads the HPSS toy list), :369-371 (each
+       null receipt's products_sha256) and :447 (the C_e read). Every check stays; its sha goes to the director first.
+NEW MINOR the relay message not named -> §5 Ascencio row: the disposition names the relay message and UTC time when it
+       arrives. Until then the sentence is WITHHELD, and it stays WITHHELD if no relay exists by the freeze instant.
+FOLLOW-UP taken: the xk locators are make_values_fived16.py:626,660,916 (the read and the assert).
+FOLLOW-UP not taken (binding-time or ungraded): the H2 producer naming (both scripts named in the binding); the
+       operative LL5D deploy pins M_A1a.2 639ef907 and M_A1b.1 4231b14d (the Option F binding pins addendum commits from
+       their receipts, as §3 says); packet-scope citations (compare_ascencio_fullcov.py, appB, appD and others).
+
+LEFT OPEN for the director's ruling: none graded MAJOR. Codex's C9 residue (tuple identity where a tree lacks the
+       event key) is now labelled, not removed.

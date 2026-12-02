@@ -1,0 +1,77 @@
+# Scoped verification of ASCENCIO-AXIS-DECLARATION r2
+
+I checked all 32 MAJOR and MINOR findings against the revision and the supplied source text, code listings, and receipts. I ran no analysis, computed nothing on data files, and wrote no files. `r2` below refers to [ASCENCIO-AXIS-DECLARATION-r2.md](/Users/josephbailey/eavail139-draft/decl/reads/asc-ver-codex/inputs/draft/ASCENCIO-AXIS-DECLARATION-r2.md).
+
+## Grok r1b report
+
+| Finding | Status | r2 location and reason |
+|---|---|---|
+| G1 MAJOR — strange baryons | **PARTLY** | §2, lines 61–71. Only the subtraction is Q, and the stored-entry policy resolves parent versus daughters. The four-digit predicate fails to cover the claimed excited-state category. |
+| G2 MAJOR — antiproton | **CLOSED** | §2, lines 52–56, 75. The residual row explicitly treats the antiproton as an O case and retains the \(E+m_p\) variant. The proxy citation should point to `EAVAIL_DEFINITION.md:65`. |
+| G3 MAJOR — primary muon | **PARTLY** | §2, line 66 and §3, lines 136–137. Detector-frame energy matching and a STOP for zero or multiple matches resolve the original attachment ambiguity. The report’s requested sensitivity to including the primary muon remains absent. |
+| G4 MAJOR — outgoing neutrinos | **CLOSED** | §2, lines 61–62, 74, 79–80 and §3, lines 138–139. The rule is scoped to the stored final-state list, uses O, and stops on any hit in a complete scan. |
+| G5 MAJOR — wrong row attachment can pass | **PARTLY** | §3, lines 111–155. Shard pins, an independent admission anchor, an independent species check, and full tuple bijections are improvements. The consumer check still tests neighboring coordinates without comparing the attached payload to its mapped source, and the endpoint proof stops before the consumer arrays. |
+| G6 MAJOR — flux constraint and admission | **CLOSED** | §6.2, lines 323–338. Thin-target hadron production and the in-situ \(\nu\)-e constraint replace the “only” claim, and S1 is a modeled normalization scenario with a defined formula. |
+| G7 MAJOR — bracket and readings | **PARTLY** | §§5.1, 6.2–6.6, lines 213–215, 323–405. Family B, the governing scenarios, the floor and the seed are fixed. Masking, scenario-failure precedence, and S1 under rounding can still change the headline or its qualifiers. |
+| MINOR — fragments marked Q | **PARTLY** | §2, lines 73, 79–80 and §3, lines 138–139. The O label and frozen STOP remove the count-triggered choice. Codes below the cutoff still reach the residual row, and r2 does not say whether the predicate is exhaustive for generator remnants. |
+| MINOR — proton-mass citation | **CLOSED** | §2, line 67. `CVUniverse.h:365,371` identifies the actual constant and proton branch. |
+| MINOR — truth versus reconstructed gate | **CLOSED** | §4, lines 171–177. The text distinguishes reconstructed selection from the truth comparison choice and gives the angle, momentum, and finite \(q_3\) rules. |
+| MINOR — own box and missing support | **PARTLY** | §4, lines 179–192. Inclusive edges and a truth-weighted fraction replace the old cuts and unspecified count. The boundary description still conflicts with the inclusive mask, and the declared input cannot assign off-box events to the hidden-axis cells. |
+| MINOR — C-REPRO at 139.57 | **PARTLY** | §3, lines 123–128. The lists supply the pion count, the threshold premise is tested, and the tolerance has units. The formula still mixes a stored GeV operand with a MeV sum unless an unstated conversion is applied. |
+| MINOR — PASS, “consistent,” and L7 wording | **CLOSED** | §1, lines 27–35, §5.3, lines 295–298, §6.6, lines 394–405 and §8, line 430. PASS is confined to controls, V2 failure suppresses the headline, and r2 removes the automatic L7 replacement and the claim of consistency on a shared definition. |
+
+## Codex r1b report
+
+| Finding | Status | r2 location and reason |
+|---|---|---|
+| C1 MAJOR — unique primary muon | **PARTLY** | §2, line 66 and §3, lines 136–137. The detector frame and uniqueness STOP are explicit. The requested four-vector check is reduced to energy alone. |
+| C2 MAJOR — fragments and neutrinos | **PARTLY** | §2, lines 52–62, 73–80 and §3, lines 138–139. Both STOPs are frozen and complete coverage is required, but the fragment/remnant predicate is not identified as an implementation interpretation and the old fragment variant has no rule in r2. |
+| C3 MAJOR — Eq. (1) versus extraction tune | **CLOSED** | §2, lines 82–88. The primary uses the stored particles with no clamp, and the separate resonance and QE treatments are disclosed. |
+| C4 MAJOR — one-sided phase space | **PARTLY** | §4, lines 171–201. r2 defines the masks, intended fraction, threshold, no-measurement branch, and normalization disclosures. It lacks the hidden-axis operand for the off-box part and leaves the coordinate representation at the new momentum cut unspecified. |
+| C5 MAJOR — grid, support, and readout | **PARTLY** | §4, lines 162–175, 193–206, §5.1, lines 217–220 and §5.3, lines 278–280. The index, bins, exclusions, and historical role are fixed. C-JAC leaves coverage, width weighting, zero denominators, and the stage of completeness correction unspecified. The cited old merge code uses different operators for Ascencio’s cells and our native 4D bins. |
+| C6 MAJOR — C-REPRO arithmetic and blind spot | **PARTLY** | §3, lines 123–135. Sequential float64 summation, the checked pion premise, a second species calculation, and fixtures are specified. The stored-unit conversion and its position relative to the bitwise comparison remain unfixed. |
+| C7 MAJOR — independent ordered row anchor | **PARTLY** | §3, lines 111–122, 156–158. The shard and admission checks are concrete. The consumer test lacks an ordered key or equivalent payload comparison and does not carry the sentinel and precision transforms through both consumers. |
+| C8 MAJOR — bijection and variant payloads | **PARTLY** | §3, lines 140–150. The tuple, raw weights, equality, multiplicities, and source collision checks are explicit. One required variant is undefined, and the text does not verify the copied payload in bank denominator order. |
+| C9 MAJOR — lateral mappings and scan coverage | **PARTLY** | §3, lines 138–155 and §5.1, line 225. The full scan and separate signal and denominator bijections for all ten endpoints are specified. The proof does not follow the rows through the endpoint dump’s filtering and casts into the signal and denominator consumers. |
+| C10 MAJOR — covariance estimator | **PARTLY** | §§5.1–5.2, lines 213–249. The sum, reference, mass, divisors, lateral and normalization terms, and no-B choice are fixed. The bootstrap and across-component background rules admit different template treatments. |
+| C11 MAJOR — executable controls | **PARTLY** | §5.3, lines 253–298. C-CV and the separate-process null are concrete, and V2 failure bars a headline. C-BUMP still leaves the paired mask, effective-count weights, and empty-mask outcome unresolved. |
+| C12 MAJOR — flux model and matching evidence | **CLOSED** | §5.2, lines 239–249 and §6.2, lines 323–338. The declaration replaces same-release admission with a labeled rank-one scenario and fixes the weighted moment, universe IDs, averaging, and modeled energy range. |
+| C13 MAJOR — sign, ordering, and residual bracket | **CLOSED** | §§6.2–6.3, lines 341–359. The sign is correct, the universal ordering is removed, the two correlation models run separately, and the full joint block is checked. The action on failure is a separate defect below. |
+| C14 MAJOR — outcome selection | **PARTLY** | §§6.2–6.6, lines 323–405. S0/S1 govern, S2 is descriptive, and multiple crossings are allowed. The headline mask conflicts with the fixed matrix dimensions, and the invalid-scenario branches do not cover every governing failure. |
+| C15 MAJOR — regularization and C-ROUND | **PARTLY** | §§6.4–6.5, lines 365–392. Scaling, threshold, rank-based ndf, perturbation, seed, and the nominal \(\chi^2\) denominator are fixed. S1’s per-draw reconstruction and containment checks are unspecified, and standardization has no branch for a zero diagonal. |
+| MINOR — neutron and antineutron | **CLOSED** | §2, lines 69, 72. The rows are separate, with explicit Q for neutron zero, O for antineutron total energy, and a zero variant for the latter. |
+| MINOR — strange-baryon category | **PARTLY** | §2, lines 61–75. The implementation is a predicate rather than a seven-code list, and nonmatches fall through. Its claimed excited-state coverage is broader than the predicate. |
+| MINOR — residual species and antiproton | **CLOSED** | §2, lines 61–62, 75. First-match order is explicit and the final O row identifies the antiproton as an “other” particle. |
+| MINOR — claims wording and fallback | **PARTLY** | §1, lines 27–35, §4, lines 202–205, §5.4, lines 300–308 and §§6–8, lines 394–405, 417–432. The fallback trigger and descriptive label are fixed. r2 does not require the shared-data, partial-\(K\), phase-space, and particle-convention caveats to travel with excerpted headlines or an updated L7. |
+
+## New defects introduced by r2
+
+### MAJOR
+
+1. **The strange-particle predicates contradict their stated coverage.** The four-digit range excludes excited strange-baryon codes such as 13122. Applying “the same predicate” to a negative PDG code also makes row 6 unreachable under a literal reading. Applying it to the absolute code instead changes which entries receive v3. `r2:70–71`
+2. **The required v2 payload is undefined.** r2 deletes r1b’s fragment kinetic-energy prescription, then requires v1–v5 to be computed, reported, hashed, attached, and compared on collision groups. A conforming producer has no v2 formula. `r2:73–80,108–109,146–148`
+3. **C-ROW’s new consumer rule conflicts with the stored representations.** It requires five bitwise 135-MeV coordinates in the amended consumers. A1 and A2 carry patched \(E_\text{avail}\), and A1’s legacy float32 `−9999` encoding differs from the bank’s NaNs. The rule does not identify a retained prepatch signature or fix the transforms for the consumer check. `r2:117–122,143,232–234` · `mp2_s1_dump.py:208–216` · `s5p_universe.py:64–76`
+4. **C-REPRO’s new 135-MeV rule compares unlike units.** The specified float64 sum is in MeV, while the stored branch is in GeV. S1 divided the completed sequential sum by 1000 before the comparison. That operation is essential to the bitwise test, and the 139.57 leg likewise needs an explicit common-unit formula. `r2:123–128` · `mp2_s1_dump.py:324–326`
+5. **The off-box fraction has no hidden-axis input.** If the CV denominator has off-box rows, the declaration supplies no final-state lists or \(E_\text{avail}^{\rm Asc}\) values for them. S1 is already box-filtered, and C-PERM demands a bijection onto those rows. Finding off-box events therefore does not make the per-cell fraction executable. `r2:140–145,179–192` · `mp2_s1_dump.py:199–204` · `ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:576–584`
+6. **Cell exclusions leave the governing matrix construction ambiguous.** The headline uses supported cells with \(f_c\leq1\%\), yet the joint check is fixed at \(88\times88\) and the headline is described as 44-cell. Forming \(K\) on the full grid and then slicing it can differ from rebuilding it after masking, for both the normalization cap and the square-root construction. The continuity merge also lacks a rule for excluded constituent cells. `r2:166–170,188–196,317–318,325–326,342,355–356,394`
+7. **The bootstrap gives conflicting instructions for the template.** \(C_S\) calls for template Poisson(1) resampling, while the next paragraph keeps the template at CV weights in every component. The rules need to distinguish the base template weights from replica multiplicities and define the data Poisson parameter \(k\). `r2:227–231`
+8. **C-BUMP can use different comparison populations.** The effective-count weights are unspecified and the two axis-specific references can give different masks. Separate masks and a common intersection can yield different medians, maxima, and V2 decisions. An empty retained mask has no decision rule. `r2:288–298`
+9. **A failed scenario can trigger incompatible outcomes.** C-PSD covers every joint block, and its failure triggers descriptive fallback. S1 containment failure instead permits an S0-only headline, while S2 is said never to affect the reading. The text gives no precedence when these rules overlap or when S0 itself is invalid under §6.4. `r2:276–277,300–308,341,353–366,394–403`
+10. **C-ROUND has two materially different S1 implementations.** A draw can hold nominal \(K_\text{flux}\) fixed or rebuild \(c_A\) and the containment cap from the perturbed tables. The invalid-draw test checks \(C_A\) and \(V\) but omits the S1 joint containment check. This matters because the nominal model puts the Ascencio term at its containment boundary. `r2:325–328,355–361,377–390`
+
+### MINOR
+
+- The disposition path at `r2:10` points to `reads-r1b/DISPOSITIONS.txt`. The supplied file is `inputs/draft/DISPOSITIONS.txt`.
+- The quotation introduced as “in full” at `r2:40` ends with an ellipsis and omits the last sentence of `Analysis.tex:379`.
+- The v4 neutrino variant is identical to the primary on every admitted sample. The only events on which it could differ trigger a STOP before readout. `r2:74,77–80`
+- The low-\(p_\parallel\) example includes equality even though the box is inclusive. It also says the corner exists only near \(20^\circ\), although it can occur at smaller nonzero angles when \(p_\mu\) is sufficiently close to its lower limit. `r2:180–184`
+- The supplement parser reports asymmetry and checks dimensions. The exact-symmetry requirement is an extra r2 rule, not a check performed by the parser cited there. `r2:314–315` · `compare_ascencio_fullcov.py:71–78`
+- The receipt’s 0.04608–0.04612 values are the 2.5th and 97.5th percentiles of a covariance-only perturbation, rather than the extrema of the new C-ROUND procedure. `r2:327–328` · `asc_flux_k-output.txt:9` · `asc_flux_k.py:82–90`
+- The inclusive mode-drop threshold triggers at a positive condition number of exactly \(10^{12}\), while the following line says strictly greater. The reported \(p\) is a chi-square upper tail under the Gaussian residual model. `r2:367–374`
+
+## FOLLOW-UP
+
+- After the overlap fraction is executable, the sensitivity of the \(1\%\) mask to the choice of truth model can be studied separately.
+- The same-sample C-BUMP test and a held-out closure answer different validation questions. A held-out study can remain separate from this binding.
+
+**NOT READY — 0 OPEN, 21 PARTLY, 10 NEW MAJOR.**

@@ -1,0 +1,21 @@
+You are an independent referee doing ROUND 3 of a scoped verification of a physics-analysis DECLARATION (a
+pre-registration written before any run). READ ONLY. Read only files inside this directory (./inputs). Never write any
+file; never run code; compute nothing on data files. Put your whole report in your final answer.
+
+Inputs:
+- inputs/draft/EAVAIL139-V1-DECLARATION-r2.md (the text verified in round 2) and inputs/draft/r2-reads/grok-report.txt and
+  inputs/draft/r2-reads/codex-report.txt (the two round-2 verification reports: each lists PARTLY items and NEW
+  defects);
+- inputs/draft/DISPOSITIONS-r2.txt (the author's mapping of each round-2 item to its fix);
+- inputs/draft/EAVAIL139-V1-DECLARATION-r3.md (the revision under verification);
+- inputs/round2-packet/ (the earlier r1b text, its reports and dispositions, for context only);
+- the source files (inputs/docs, inputs/nd-unfolding, inputs/measurement-paper, ...).
+
+Task:
+1. For EVERY PARTLY item and EVERY NEW defect (MAJOR and MINOR) in both round-2 reports, say whether r3 has it CLOSED,
+   PARTLY closed or OPEN, with the r3 section and line, and one line of reason. Judge against the r3 TEXT, not the
+   dispositions' claim.
+2. List any NEW defect the r3 text introduces (contradiction, vacuous or unexecutable control, wrong citation or
+   number, a rule satisfiable two ways), MAJOR or MINOR, with file:line.
+3. Anything else that is not a factual error: list briefly as FOLLOW-UP, ungraded.
+End with one line: READY TO BIND or NOT READY, with the counts of OPEN, PARTLY and NEW MAJOR.

@@ -1,0 +1,45 @@
+ASCENCIO-AXIS: dispositions of round 4, the LAST verification read, of r4 (sha 3660b6d8...). No round 5 (the
+director, 2026-12-02): every MAJOR is fixed here, and the items left open are listed at the end. The §5-§6 changes
+below are tier3-design's: (A) and (C) are its OKs of my shapes, and (B) is its replacement text, verbatim.
+
+codex-school (gpt-6.2-sol high; codex-school2 NOT used): NOT READY, OPEN 0, PARTLY 8, NEW MAJOR 4
+NEW MAJOR C-ROW can accept a wrong A2 attachment -> §3 "The S1 -> A2 row link": pre-patch cv.npz 072643e1's MCgen,
+       through MP-2's cast, equals pre-patch A1's MCgen bitwise on ALL 32,849,103 rows, the 2,801 sentinels included,
+       plus check_alignment's fields. That function alone allows sentinel differences, so it isn't enough by itself.
+       Any miss is a STOP.
+NEW MAJOR an undefined f_c cell -> §4: a cell with W_off + W_in = 0 is EXCLUDED from H and listed "overlap unmeasured
+       in this cell", decided with H before any unfold output.
+NEW MAJOR C-JAC changes H from an unfold output -> §4 Support: a zero q3 column's support is set pre-unfold, from the
+       gated CV signal-MC Sigma w_truth over our E_avail. §5.3 C-JAC (a) tests every column; a one-sided zero is a
+       C-JAC failure (§5.4); C-JAC never changes H. (tier3-design: nu is a positive reweighting factor, so the two
+       zeros agree in normal running.)
+NEW MAJOR C-LAT empty bins -> §3 C-LAT: |a - b| <= 1e-12 max(|a|, |b|) per bin; two exact zeros pass; a one-sided zero
+       fails.
+NEW MINOR A's shape for the cross term -> §4 and §6.1: A_H (the formed super-cells' rows, columns restricted to H):
+       A_H x_H, A_H C_H A_H^T, A_H K A_H^T. A super-cell with a constituent outside H has no row.
+NEW MINOR the bootstrap consequence called a cross section -> §5.1 R4-1, tier3-design's text: the completeness-
+       corrected yield, then normalized as the CV is. It cites s5n_pseudo.py:324-325,330; s5c_unfold.py:140-145; and
+       s5n_pseudo.py:180-183 as the pseudo-truth reference.
+NEW MINOR the C-JAC dump scope -> §7: the CV event payload only, in the CV unfold's job.
+Inherited citations -> §0: Table II entries :138-181 (header :134); Table III from :184, rows :187-230. §2 row 10:
+       EAVAIL_DEFINITION.md:65.
+PARTLY C9 the C-LAT empty-bin rule -> as the NEW MAJOR above.
+PARTLY G3 the muon-inclusion sensitivity -> no change: dropped by the director's ruling (2026-12-02), as §2 states.
+PARTLY the fragment table's identity -> §2: binding 3 names the table's Review of Particle Physics edition, its
+       committed path and its sha256, and the pre-pass refuses any other sha. The table itself is a binding-3
+       artifact.
+PARTLY G5/C7 the A2 link -> as the first NEW MAJOR.
+
+Grok 1.0.92 (grok-4.7 high): NOT READY, OPEN 0, PARTLY 2, NEW MAJOR 1
+NEW MAJOR f_c undefined on an empty cell -> as codex's.
+NEW MINOR the C-LAT zero bin -> as codex's.
+PARTLY G3 -> as codex's (the director's ruling).
+PARTLY the fragment table unnamed -> as codex's (binding 3).
+FOLLOW-UP taken: row 1's citation is now :317-322, the frame, with the four-vector test marked new (C-MU); the G2
+       tree is named mc_signal_reco (mp2_s1_dump.py:89); EAVAIL_DEFINITION.md:65; Table II :138-181.
+FOLLOW-UP not taken (binding-time or ungraded): fiducial counts (Ascencio's 3.115e30, Analysis.tex:520) and the
+       flux-weight file are binding-3 records; the proxy's effect near 1 % and a held-out closure are later studies;
+       combine_cov_nd.py:48 is outside the packet.
+
+LEFT OPEN for the director's ruling: G3 (the muon variant) stays dropped by his ruling. The PDG table's identity is
+       fixed at binding 3. Neither is graded MAJOR.
