@@ -1526,6 +1526,243 @@ def _fig5_caption(s: dict[str, str]) -> bool:
     return same and similar and largest
 
 
+# The 3D spectrum and anchor (sec4_higherdim.tex sec:3d-spectrum and sec:3d-anchor; the director's tidy-up list,
+# 2026-12-01). The 3D product is RE-1's P3, xsec_3d_p3.root (RE1-REPORT-2.md, rows 328, 329 and 343 of its printed-
+# numbers table, with run2/f/numbers.json, run2/readouts/report2_extras.json and the modedecomp table of
+# run2/f/new/f_redraw3d.log). The comparison with the 2D result is RE-2 part C's refined arm (values_table.tsv rows 30
+# and 32, refined_value): the same P3 against E_R, the 2D result the note reports (values.tex's \sigTwoD is E_R's).
+# purity_value is the same P3 against E_U and is not the printed comparison.
+RE1_DIR = "2d-closeout/stageF/methods/re1"
+RE2C_DIR = "2d-closeout/stageF/methods/re2/run/partc_r2/partc-r2"
+P3_SHA = "c16b622b4970800121b1d92dad91407878e0f4546375bfe27cdd3257d46d8c63"
+E_R_SHA = "a5c13fc38d64242bc9ee459fac87568a2f97fddf7a3ac97cc6f91eb4c2a31cef"
+THREED_OVERRIDE = None  # the self-test plants altered records here
+
+
+def threed() -> dict:
+    if THREED_OVERRIDE is not None:
+        return THREED_OVERRIDE
+    vt = json.loads((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
+    return {"numbers": json.loads((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
+            "extras": json.loads((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
+            "report": (STATE / RE1_DIR / "RE1-REPORT-2.md").read_text(),
+            "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_text(),
+            "vt": {r["id"]: r for r in vt},
+            "partc": json.loads((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
+
+
+def _report_row(d: dict, head: str) -> str:
+    rows = [x for x in d["report"].splitlines() if x.startswith(head)]
+    return rows[0] if len(rows) == 1 else ""
+
+
+def threed_table(d: dict) -> list[tuple[float, float, float]]:
+    """The modedecomp table's (low edge, high edge, data) rows, data from the P3 product (its [input] line)."""
+    sec = d["log"].split("===== modedecomp =====", 1)[1].split("[integrated", 1)[0]
+    return [(float(a), float(b), float(x)) for a, b, x in
+            re.findall(r"^\s*\d+\s+\[([0-9.]+),([0-9.]+)\)\s+([0-9.]+e[-+][0-9]+)\s", sec, re.M)]
+
+
+def threed_ok(d: dict) -> bool:
+    """One product throughout: the P3 numbers agree with the report's P3 column, the table, and RE-2's refined arm."""
+    p3 = d["numbers"]["p3"]
+    t = threed_table(d)
+    pc = d["partc"]["threeD_p3_vs_central"]
+    return (len(t) == 7 and f"[input] {P3_SHA[:12]}  " in d["log"]
+            and _report_row(d, "| 2.19e-38, first E_avail bin").endswith(f"| {p3['eavail_first']:.4e} | **2.18e-38** |")
+            and _report_row(d, "| 6.8e-41, catch bin").endswith(f"| {p3['eavail_catch']:.3e} | **6.7e-41** |")
+            and _report_row(d, "| data total 3.08e-38").endswith(f"| {d['extras']['total3d']['p3']:.4e} | **3.07e-38** |")
+            and d["extras"]["inputs_sha256"]["p3"] == P3_SHA
+            and f"{t[0][2]:.3e}" == f"{p3['eavail_first']:.3e}" and f"{t[-1][2]:.3e}" == f"{p3['eavail_catch']:.3e}"
+            and d["partc"]["arm"] == "refined" and d["partc"]["inputs"]["p3"]["sha256"] == P3_SHA
+            and d["partc"]["inputs"]["central"]["sha256"] == E_R_SHA and pc["n_cells"] == 205
+            and d["vt"]["lit-3d-total-change"]["refined_value"] == pc["total_change_percent"]
+            and d["vt"]["lit-3d-scatter"]["refined_value"] == pc["sd_ratio"])
+
+
+def threed_value(key: str) -> float:
+    d = threed()
+    if not threed_ok(d):
+        return -1.0
+    return {"first": 1e38 * d["numbers"]["p3"]["eavail_first"], "catch": 1e41 * d["numbers"]["p3"]["eavail_catch"],
+            "total": 1e38 * d["extras"]["total3d"]["p3"],
+            "change": d["vt"]["lit-3d-total-change"]["refined_value"],
+            "scatter": 100 * d["vt"]["lit-3d-scatter"]["refined_value"]}[key]
+
+
+def threed_shares() -> tuple[float, float]:
+    """Percent of the E_avail-integrated cross section below 0.8 GeV and in the [3,100] GeV bin (table content x width)."""
+    d = threed()
+    if not threed_ok(d):
+        return (-1.0, -1.0)
+    t = threed_table(d)
+    tot = sum((b - a) * x for a, b, x in t)
+    return (100 * sum((b - a) * x for a, b, x in t if b <= 0.8) / tot, 100 * (t[-1][1] - t[-1][0]) * t[-1][2] / tot)
+
+
+THREED_CLAIMS = (
+    ("3D spectrum: it falls monotonically, from the lowest bin [0, 0.1) (f_redraw3d.log modedecomp, P3)",
+     "sec4_higherdim.tex", "The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $",
+     lambda d, s: (threed_ok(d) and threed_table(d)[0][:2] == (0.0, 0.1)
+                   and all(a[2] > b[2] for a, b in zip(threed_table(d), threed_table(d)[1:])))),
+    ("3D spectrum: the last bin is the wide [3, 100] GeV catch bin (f_redraw3d.log modedecomp, P3)",
+     "sec4_higherdim.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.",
+     lambda d, s: (threed_ok(d) and threed_table(d)[-1][:2] == (3.0, 100.0)
+                   and re.search(r"^\s*6\s+\[3\.00,100\.00\).*<-- catch bin$", d["log"], re.M) is not None)),
+)
+
+
+def threed_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = threed()
+    out = []
+    for lab, f, sent, fact in THREED_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    return out
+
+
+# The primer's corner paragraph (primer_body.tex, "Where the best estimates differ from the tuned simulation"; the
+# director's tidy-up list, 2026-12-01). Corner = E_avail >= 0.8 GeV and W >= 1.8 GeV. The data/generator ratios are
+# VL156 and VL157 (state/s5p/stage7/generator-context/eavailW_band_s5p_repaired-log.txt: the data's corner and total,
+# printed to 5 significant figures). The E_nu >= 20 GeV shares and the GiBUU-supplied contrast are VL161
+# (state/note-capgap-20261003/cap_share.json 1e4f3f66..., with its README), whose generator corners and totals the log
+# reproduces. The six ratio literals are also values.tex's generator-context macros (checked by fig_numbers.py against
+# the released figure arrays), so a macro that moves without the primer fails here.
+CAPGAP_DIR = "note-capgap-20261003"
+CAPGAP_SHA = "1e4f3f6626ebc171a14165790c3e6c763534b9189f4ccbc2d35a06888301933e"
+GENCTX_LOG = "s5p/stage7/generator-context/eavailW_band_s5p_repaired-log.txt"
+CAPGAP_GENS = {"GENIE-CV": "genie_cv", "GENIE+MEC": "genie_mec", "NuWro": "nuwro"}
+CAPGAP_OVERRIDE = None  # the self-test plants altered records here
+
+
+def capgap() -> dict:
+    if CAPGAP_OVERRIDE is not None:
+        return CAPGAP_OVERRIDE
+    raw = (STATE / CAPGAP_DIR / "cap_share.json").read_bytes()
+    return {"sha_ok": hashlib.sha256(raw).hexdigest() == CAPGAP_SHA, "cap": json.loads(raw),
+            "readme": (STATE / CAPGAP_DIR / "README.md").read_text(), "log": (STATE / GENCTX_LOG).read_text()}
+
+
+def capgap_band(d: dict) -> dict[str, tuple[float, float, float, float]]:
+    """The log's [band] lines: name -> (generator total, data total, generator corner, data corner)."""
+    return {n: tuple(float(v) for v in (t, dt, c, dc)) for n, t, dt, c, dc in re.findall(
+        r"^\[band\] ([A-Za-z+-]+): total=([0-9.e+-]+) \(data ([0-9.e+-]+), ratio [0-9.]+\); hiE-hiW corner=([0-9.e+-]+) "
+        r"\(data ([0-9.e+-]+), data/gen=[0-9.]+\)$", d["log"], re.M)}
+
+
+def capgap_ok(d: dict) -> bool:
+    """The pinned record, the corner's definition, and the log's generator values equal to cap_share.json's."""
+    b = capgap_band(d)
+    gens = d["cap"]["generators"]
+    pairs = [(b[n], gens[k]["total_full"], gens[k]["corner_full"]) for n, k in CAPGAP_GENS.items() if n in b]
+    pairs += [(b["GiBUU"], d["cap"]["gibuu_fluxfix"]["total"], d["cap"]["gibuu_fluxfix"]["corner"])] if "GiBUU" in b else []
+    return (d["sha_ok"] and len(b) == 4 and len(pairs) == 4
+            and "Corner = E_avail ≥ 0.8 GeV and W ≥ 1.8 GeV" in d["readme"]
+            and d["cap"]["eavail_edges"][4] == 0.8 and d["cap"]["W_edges"][3] == 1.8 and d["cap"]["Ecut_GeV"] == 20.0
+            and len({v[1] for v in b.values()}) == 1 and len({v[3] for v in b.values()}) == 1
+            and all(f"{t:.4e}" == f"{bt[0]:.4e}" and f"{c:.4e}" == f"{bt[2]:.4e}" for bt, t, c in pairs))
+
+
+def capgap_ratios(d: dict) -> dict[str, tuple[float, float]]:
+    """Data/generator in the corner and in total, data from the log, generators from cap_share.json."""
+    b = capgap_band(d)
+    dt, dc = b["GiBUU"][1], b["GiBUU"][3]
+    gens = d["cap"]["generators"]
+    out = {k: (dc / gens[k]["corner_full"], dt / gens[k]["total_full"]) for k in CAPGAP_GENS.values()}
+    out["gibuu"] = (dc / d["cap"]["gibuu_fluxfix"]["corner"], dt / d["cap"]["gibuu_fluxfix"]["total"])
+    return out
+
+
+def capgap_three() -> tuple[float, float, float, float]:
+    d = capgap()
+    if not capgap_ok(d):
+        return (-1.0, -1.0, -1.0, -1.0)
+    r = capgap_ratios(d)
+    c = [100 * (r[k][0] - 1) for k in CAPGAP_GENS.values()]
+    t = [100 * (r[k][1] - 1) for k in CAPGAP_GENS.values()]
+    return (min(c), max(c), min(t), max(t))
+
+
+def capgap_gibuu() -> tuple[float, float]:
+    d = capgap()
+    if not capgap_ok(d):
+        return (-1.0, -1.0)
+    r = capgap_ratios(d)["gibuu"]
+    return (100 * (r[0] - 1), 100 * (r[1] - 1))
+
+
+def capgap_shares() -> tuple[float, float]:
+    """"About" over three generators: the mean of their E_nu >= 20 GeV shares, corner and total (percent)."""
+    d = capgap()
+    if not capgap_ok(d):
+        return (-1.0, -1.0)
+    g = [d["cap"]["generators"][k] for k in CAPGAP_GENS.values()]
+    return (100 * sum(x["share_ge20_corner"] for x in g) / 3, 100 * sum(x["share_ge20_total"] for x in g) / 3)
+
+
+def capgap_supplied(d: dict) -> bool:
+    """GiBUU with each other generator's E_nu >= 20 GeV shares: its corner/total contrast lies in the others' range at the
+    README's two decimals ("a contrast of 1.06–1.07, inside the others' 1.01–1.07"), and the README reads it so."""
+    if not capgap_ok(d):
+        return False
+    r = capgap_ratios(d)
+    gib = d["cap"]["gibuu_fluxfix"]
+    b = capgap_band(d)
+    dt, dc = b["GiBUU"][1], b["GiBUU"][3]
+    sup = [(dc * (1 - g["share_ge20_corner"]) / gib["corner"]) / (dt * (1 - g["share_ge20_total"]) / gib["total"])
+           for g in (d["cap"]["generators"][k] for k in CAPGAP_GENS.values())]
+    others = [r[k][0] / r[k][1] for k in CAPGAP_GENS.values()]
+    two = [round(x, 2) for x in sup]
+    return (min(two) >= round(min(others), 2) and max(two) <= round(max(others), 2)
+            and (f"{min(two):.2f}–{max(two):.2f}", f"{round(min(others), 2):.2f}–{round(max(others), 2):.2f}")
+            == ("1.06–1.07", "1.01–1.07")
+            and "a contrast of 1.06–1.07, inside the others' 1.01–1.07" in d["readme"]
+            and "**Reading:** GiBUU's extra corner shortfall is its E_ν cap, not a corner-specific generator difference."
+            in d["readme"])
+
+
+def _macro(s: dict[str, str], name: str) -> float:
+    m = re.findall(r"\\newcommand\{\\" + name + r"\}\{([0-9.]+)\}", s["values.tex"])
+    return float(m[0]) if len(m) == 1 else float("nan")
+
+
+PRIMER_THREE = (r"the data are \\SIrange\{([0-9]+)\}\{([0-9]+)\}\{\\percent\} above them in the corner and "
+                r"\\SIrange\{([0-9]+)\}\{([0-9]+)\}\{\\percent\} above them overall")
+PRIMER_GIBUU = (r"the data are \\SI\{([0-9]+)\}\{\\percent\} above it in the corner, \\SI\{([0-9]+)\}\{\\percent\} "
+                r"overall")
+
+
+def capgap_macros(s: dict[str, str]) -> bool:
+    """The primer's six ratio literals equal values.tex's generator-context macros, as percent above 1."""
+    a = re.findall(PRIMER_THREE, text("primer_body.tex", s))
+    g = re.findall(PRIMER_GIBUU, text("primer_body.tex", s))
+    if len(a) != 1 or len(g) != 1:
+        return False
+    want = [_macro(s, n) for n in ("genRatioCornerLo", "genRatioCornerHi", "genRatioTotGNLo", "genRatioTotGNHi",
+                                   "gibuuCorner", "gibuuTotal")]
+    return all(int(p) == round(100 * (w - 1)) for p, w in zip(a[0] + g[0], want))
+
+
+PRIMER_CORNER_CLAIMS = (
+    ("primer corner: with GiBUU supplied the others' E_nu >= 20 GeV shares, its corner contrast is theirs (VL161, "
+     "cap_share.json and README)", "primer_body.tex",
+     "With them supplied, GiBUU too falls short in the corner by about as much as overall.",
+     lambda d, s: capgap_supplied(d)),
+    ("primer corner: the six ratio literals equal values.tex's genRatioCorner*, genRatioTotGN*, gibuuCorner, gibuuTotal",
+     "primer_body.tex", "so for them the corner is not a special place. GiBUU falls much further behind there",
+     lambda d, s: capgap_macros(s)),
+)
+
+
+def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = capgap()
+    out = []
+    for lab, f, sent, fact in PRIMER_CORNER_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
+    return out
+
+
 READABILITY_CLAIMS = [
     ("cells: R00 and R01 hold most of the low-pT, low-p_par quadrant, about equally (f-R00..R03, Table 3 boxes)",
      "sec5_multidim.tex", "At low $p_T$ and low $p_\\parallel$, it divides about equally between the low-recoil cell (R00) and "
@@ -1798,6 +2035,37 @@ CHECKS = [
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
      r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: 1e6 * evw5d()["c1"],
      "round"),
+    # The 3D spectrum and anchor (RE-1 P3; RE-2 part C refined arm against E_R). The exponents are fixed in the patterns.
+    ("3D spectrum: lowest bin and [3, 100] GeV bin (RE1-REPORT-2.md:328-329, run2/f/numbers.json p3)",
+     "sec4_higherdim.tex",
+     r"It falls monotonically from \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{cm\}\^2/\(\\mathrm\{GeV\}\\,\\text\{nucleon\}\)\$ "
+     r"in the lowest bin to \$([0-9.]+)\\times10\^\{-41\}\\,\\mathrm\{cm\}\^2/\(\\mathrm\{GeV\}\\,\\text\{nucleon\}\)\$ in "
+     r"the wide \$\[3,100\]~\\mathrm\{GeV\}\$ bin\.",
+     lambda: (threed_value("first"), threed_value("catch")), "round"),
+    ("3D spectrum: shares below 0.8 GeV and in the [3, 100] GeV bin (f_redraw3d.log modedecomp, content x width)",
+     "sec4_higherdim.tex",
+     r"Of the integrated cross section, ([0-9]+)\\% lies below \$0\.8~\\mathrm\{GeV\}\$ and ([0-9]+)\\% lies in the "
+     r"\$\[3,100\]~\\mathrm\{GeV\}\$ bin\.", threed_shares, "round"),
+    ("3D spectrum: Fig. modedecomp caption, the [3, 100] GeV bin's share (f_redraw3d.log modedecomp)", "sec4_higherdim.tex",
+     r"The \$\[3,100\]~\\mathrm\{GeV\}\$ bin, which holds ([0-9]+)\\% of the refined 3D cross section",
+     lambda: threed_shares()[1], "round"),
+    ("3D anchor: the integral (RE1-REPORT-2.md:343, report2_extras.json total3d.p3) and its change against E_R on the "
+     "205 cells (values_table.tsv row 30, lit-3d-total-change refined_value)", "sec4_higherdim.tex",
+     r"gives an integral of about \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{cm\}\^2\$ per nucleon, within \$([0-9.]+)\\%\$ "
+     r"of the 2D result over the 205 reported muon bins\.",
+     lambda: (threed_value("total"), threed_value("change")), "round"),
+    ("3D anchor: per-bin SD of the marginal/E_R ratio (values_table.tsv row 32, lit-3d-scatter refined_value)",
+     "sec4_higherdim.tex", r"has a standard deviation of about \$([0-9.]+)\\%\$ over the 205 bins\.",
+     lambda: threed_value("scatter"), "round"),
+    # The primer's corner paragraph (VL156, VL157, VL161)
+    ("primer corner: data above GENIE CV, GENIE+MEC and NuWro, corner and overall (VL156, VL157; min and max)",
+     "primer_body.tex", PRIMER_THREE, capgap_three, "round"),
+    ("primer corner: data above GiBUU, corner and overall (VL156, VL157)", "primer_body.tex", PRIMER_GIBUU,
+     capgap_gibuu, "round"),
+    ("primer corner: E_nu >= 20 GeV share of the corner and of the total, mean of the three generators (VL161)",
+     "primer_body.tex",
+     r"which in the other simulations make up about \\SI\{([0-9]+)\}\{\\percent\} of the corner and "
+     r"\\SI\{([0-9]+)\}\{\\percent\} of everything\.", capgap_shares, "round"),
 ]
 VERBAL = [("about half of those cells (VL154: 20 of 42)", "primer_body.tex",
            r"smaller than the quoted uncertainty in about half of the \$\(\\Eavail,W\)\$ cells", half_of_cells, 0.40, 0.60)]
@@ -1855,6 +2123,8 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += highpz_claims(sources)
     rows += oofvc_claims(sources)
     rows += ptmc_claims(sources)
+    rows += threed_claims(sources)
+    rows += primer_corner_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -2935,6 +3205,138 @@ def self_test() -> int:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
         caught += 1; print("  caught      readability phrase changed")
+    # The 3D spectrum and anchor, and the primer's corner paragraph: each planted record, and each sentence reworded,
+    # must be rejected (the printed values' one-unit perturbations are in the CHECKS loop above).
+    import copy as copy_3d
+    global THREED_OVERRIDE, CAPGAP_OVERRIDE
+
+    def _log_row(d, old, new):
+        d["log"] = d["log"].replace(old, new)
+
+    def _rep_row(d, old, new):
+        d["report"] = d["report"].replace(old, new)
+    t3 = threed()
+    for what, edit in (
+            ("P3 lowest bin 2.19e-38", lambda d: d["numbers"]["p3"].__setitem__("eavail_first", 2.19e-38)),
+            ("P3 catch bin 6.8e-41", lambda d: d["numbers"]["p3"].__setitem__("eavail_catch", 6.8e-41)),
+            ("P3 integral 3.08e-38", lambda d: d["extras"]["total3d"].__setitem__("p3", 3.08e-38)),
+            ("the refined change 0.142", lambda d: d["vt"]["lit-3d-total-change"].__setitem__("refined_value", 0.142)),
+            ("the refined scatter 3.8%", lambda d: d["vt"]["lit-3d-scatter"].__setitem__("refined_value", 0.038)),
+            ("the change and scatter against E_U (purity_value)",
+             lambda d: (d["vt"]["lit-3d-total-change"].__setitem__("refined_value", d["vt"]["lit-3d-total-change"]["purity_value"]),
+                        d["vt"]["lit-3d-scatter"].__setitem__("refined_value", d["vt"]["lit-3d-scatter"]["purity_value"]))),
+            ("part C's arm purity", lambda d: d["partc"].__setitem__("arm", "purity")),
+            ("part C's central E_U", lambda d: d["partc"]["inputs"]["central"].__setitem__(
+                "sha256", "4f5a1b6d44b9e7212b233650bb00bfb626ae65461e3bf8033cd67866dbd7eb2c")),
+            ("part C on another 3D product", lambda d: d["partc"]["inputs"]["p3"].__setitem__("sha256", "00" + P3_SHA[2:])),
+            ("part C on 204 cells", lambda d: d["partc"]["threeD_p3_vs_central"].__setitem__("n_cells", 204)),
+            ("report2_extras on another 3D product", lambda d: d["extras"]["inputs_sha256"].__setitem__("p3", "00" + P3_SHA[2:])),
+            ("the redraw log on another 3D product", lambda d: _log_row(d, f"[input] {P3_SHA[:12]}  ", "[input] 000000000000  ")),
+            ("the report's P3 lowest bin 2.1910e-38", lambda d: _rep_row(d, "| 2.1810e-38 | **2.18e-38** |", "| 2.1910e-38 | **2.18e-38** |")),
+            ("the report's P3 catch bin 6.842e-41", lambda d: _rep_row(d, "| 6.742e-41 | **6.7e-41** |", "| 6.842e-41 | **6.7e-41** |")),
+            ("the report's P3 integral 3.0831e-38", lambda d: _rep_row(d, "| 3.0731e-38 | **3.07e-38** |", "| 3.0831e-38 | **3.07e-38** |")),
+            ("the spectrum not monotonic (bin 3 above bin 2)",
+             lambda d: _log_row(d, "  3  [0.40,0.80)  1.205e-38", "  3  [0.40,0.80)  1.905e-38")),
+            ("the last bin [3, 50)", lambda d: _log_row(d, "  6  [3.00,100.00)  6.742e-41", "  6  [3.00,50.00)  6.742e-41")),
+            ("the lowest bin [0.05, 0.1)", lambda d: _log_row(d, "  0  [0.00,0.10)  2.181e-38", "  0  [0.05,0.10)  2.181e-38")),
+            ("the table's lowest bin not numbers.json's", lambda d: _log_row(d, "  0  [0.00,0.10)  2.181e-38", "  0  [0.00,0.10)  2.191e-38")),
+            ("a bin's content moving the shares", lambda d: _log_row(d, "  5  [1.50,3.00)  4.173e-39", "  5  [1.50,3.00)  8.173e-39")),
+            ("a bin missing from the table", lambda d: _log_row(d, "  4  [0.80,1.50)  7.438e-39", "  4 x[0.80,1.50)  7.438e-39"))):
+        d = copy_3d.deepcopy(t3)
+        edit(d)
+        THREED_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            THREED_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  3D planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      3D planted: {what}")
+    cg = capgap()
+
+    def _gen(k, key, v):
+        return lambda d: d["cap"]["generators"][k].__setitem__(key, v)
+
+    def _band(old, new):
+        return lambda d: d.__setitem__("log", d["log"].replace(old, new))
+    for what, edit in (
+            ("cap_share.json not the pinned record", lambda d: d.__setitem__("sha_ok", False)),
+            ("the corner defined at W >= 2.2", lambda d: d.__setitem__("readme", d["readme"].replace(
+                "Corner = E_avail ≥ 0.8 GeV and W ≥ 1.8 GeV", "Corner = E_avail ≥ 0.8 GeV and W ≥ 2.2 GeV"))),
+            ("a 30 GeV cut", lambda d: d["cap"].__setitem__("Ecut_GeV", 30.0)),
+            ("the data corner 1.3797e-38", _band("(data 1.3497e-38, data/gen=1.142)", "(data 1.3797e-38, data/gen=1.142)")),
+            ("the data total 3.1699e-38 for GiBUU", _band("total=2.2152e-38 (data 3.0699e-38", "total=2.2152e-38 (data 3.1699e-38")),
+            ("the data total 3.1699e-38 everywhere", lambda d: d.__setitem__("log", d["log"].replace("(data 3.0699e-38", "(data 3.1699e-38"))),
+            ("the data corner 1.3797e-38 everywhere", lambda d: d.__setitem__("log", d["log"].replace("(data 1.3497e-38", "(data 1.3797e-38"))),
+            ("GENIE CV's corner 1.20e-38 in cap_share.json", _gen("genie_cv", "corner_full", 1.20e-38)),
+            ("NuWro's corner and log 1.14e-38 (corner 18%)", lambda d: (
+                d["cap"]["generators"]["nuwro"].__setitem__("corner_full", 1.14e-38),
+                d.__setitem__("log", d["log"].replace("hiE-hiW corner=1.1635e-38", "hiE-hiW corner=1.1400e-38")))),
+            ("GENIE+MEC's total and log 2.95e-38 (overall 4%)", lambda d: (
+                d["cap"]["generators"]["genie_mec"].__setitem__("total_full", 2.95e-38),
+                d.__setitem__("log", d["log"].replace("total=2.8756e-38", "total=2.9500e-38")))),
+            ("GiBUU's corner and log 8.2e-39 (corner 65%)", lambda d: (
+                d["cap"]["gibuu_fluxfix"].__setitem__("corner", 8.2e-39),
+                d.__setitem__("log", d["log"].replace("hiE-hiW corner=8.3993e-39", "hiE-hiW corner=8.2000e-39")))),
+            ("GiBUU's total and log 2.26e-38 (overall 36%)", lambda d: (
+                d["cap"]["gibuu_fluxfix"].__setitem__("total", 2.26e-38),
+                d.__setitem__("log", d["log"].replace("total=2.2152e-38", "total=2.2600e-38")))),
+            ("a corner share 16.5% (mean above 15.5)", _gen("nuwro", "share_ge20_corner", 0.165)),
+            ("a total share 9% (mean above 7.5)", _gen("nuwro", "share_ge20_total", 0.09)),
+            ("a supplied contrast outside the others' (corner share 20%)", lambda d: (
+                d["cap"]["generators"]["genie_cv"].__setitem__("share_ge20_corner", 0.20),
+                d["cap"]["generators"]["genie_mec"].__setitem__("share_ge20_corner", 0.20),
+                d["cap"]["generators"]["nuwro"].__setitem__("share_ge20_corner", 0.20))),
+            ("the README's contrast sentence", lambda d: d.__setitem__("readme", d["readme"].replace(
+                "a contrast of 1.06–1.07, inside the others' 1.01–1.07", "a contrast of 1.06–1.07, above the others' 1.01–1.07"))),
+            ("the README's reading", lambda d: d.__setitem__("readme", d["readme"].replace(
+                "GiBUU's extra corner shortfall is its E_ν cap, not", "GiBUU's extra corner shortfall is partly its E_ν cap, not"))),
+            ("a [band] line missing", _band("[band] NuWro:", "[band]  NuWro:"))):
+        d = copy_3d.deepcopy(cg)
+        edit(d)
+        CAPGAP_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            CAPGAP_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  primer corner planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      primer corner planted: {what}")
+    for f, old_s, new_s in (
+            ("sec4_higherdim.tex", "It falls monotonically from $", "It falls from $"),
+            ("sec4_higherdim.tex", "peaks at low recoil. It falls", "peaks at low recoil. It mostly falls"),
+            ("sec4_higherdim.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.", "in the wide $[3,50]~\\mathrm{GeV}$ bin."),
+            ("sec4_higherdim.tex", "in the lowest bin to $", "in the second bin to $"),
+            ("sec4_higherdim.tex", "lies in the $[3,100]~\\mathrm{GeV}$ bin.", "lies in the $[1.5,100]~\\mathrm{GeV}$ bin."),
+            ("sec4_higherdim.tex", "lies below $0.8~\\mathrm{GeV}$", "lies below $0.4~\\mathrm{GeV}$"),
+            ("sec4_higherdim.tex", "of the 2D result over the 205 reported muon bins.", "of the 2D result over the 224 muon bins."),
+            ("sec4_higherdim.tex", "\\times10^{-38}\\,\\mathrm{cm}^2$ per nucleon", "\\times10^{-37}\\,\\mathrm{cm}^2$ per nucleon"),
+            ("sec4_higherdim.tex", "of about $3.7\\%$ over the 205 bins.", "of about $3.7\\%$ over the 224 bins."),
+            ("primer_body.tex", "With them supplied, GiBUU too falls short in the corner by about as much as overall.",
+             "With them supplied, GiBUU still falls much further short in the corner than overall."),
+            ("primer_body.tex", "above them in the corner and \\SIrange", "above them in the catch cell and \\SIrange"),
+            ("primer_body.tex", "of the corner and \\SI{7}{\\percent} of everything.", "of the corner and \\SI{7}{\\percent} of the corner."),
+            ("primer_body.tex", "\\SI{39}{\\percent} overall)", "\\SI{39}{\\percent} at low $W$)")):
+        t = text(f, base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   3D/primer mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial[f] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  3D/primer: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      3D/primer: {old_s} -> {new_s}")
+    for what, name, new in (("genRatioCornerHi 1.17", "genRatioCornerHi", "1.17"), ("gibuuTotal 1.40", "gibuuTotal", "1.40"),
+                            ("genRatioTotGNLo 1.06", "genRatioTotGNLo", "1.06")):
+        trial = dict(base)
+        trial["values.tex"], n = re.subn(r"(\\newcommand\{\\" + name + r"\}\{)[0-9.]+(\})", lambda m: m[1] + new + m[2],
+                                         base["values.tex"])
+        if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[PRIMER_CORNER_CLAIMS[1][0]]:
+            print(f"  NOT CAUGHT  primer corner macro: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      primer corner macro: {what}")
     print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
