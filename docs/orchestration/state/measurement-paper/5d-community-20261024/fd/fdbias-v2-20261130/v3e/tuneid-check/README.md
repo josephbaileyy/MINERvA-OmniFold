@@ -5,10 +5,10 @@ The director made one change: a FIXED candidate-path list, with no `find`.
 
 | file | sha256 | role |
 |---|---|---|
-| `tid-remote.sh` | `81eb5e1cdab355a966300b3e28568056773802117a38021974ff7ff792efa5be` | the remote side: fixed lists only (2 flavours, 3 candidate paths each); `test -d`/`test -f`/`sha256sum` under `timeout 60`; it writes nothing |
-| `connect-tid.sh` | `626e5c1e237d0a3b6152c0fa1f865417484ed8ce01491b1b74baf17316086ac2` | the connector: GO, BOUND and sent-copy sha checks, the AC gate, a new OUT dir, `timeout 120` remote, a 180 s wall with TERM then KILL, the closed-list check; it prints one fixed line |
-| `harness-tid.sh` | `cac57f1e2026a440368b95fda46aed645e12a64ff92985e37319b915343230f5` | the connector-boundary capture test: 22 cases (`receipts/harness.txt`) |
-| `mutants-tid.py` | `edefd4a676ded8406a3fc348e21feda5a668b90978de29b2b75f655a8589dd42` | 18 mutants, each killed by its named case; BOUND is rebound per mutant (`receipts/mutants.txt`) |
+| `tid-remote.sh` | `87723101706ede42f09e3b528986ff3d58df47ea5fff95e6cd71a1ff78116721` | the remote side: fixed lists only (2 flavours, 3 candidate paths each); `test -d`/`test -f`/`sha256sum` under `timeout 60`; it writes nothing |
+| `connect-tid.sh` | `c891317616f6902f1b8bc0ae088637c3f09148a96e64a436a00c9795d0bbdca9` | the connector: GO, BOUND and sent-copy sha checks, the AC gate, a new OUT dir, `timeout 120` remote, a 180 s wall with TERM then KILL, the closed-list check; it prints one fixed line |
+| `harness-tid.sh` | `d2a5531ecdb6b26d70f4d0470f01aa758e3583be0c788afbba33c81fa2662773` | the connector-boundary capture test: 25 cases (`receipts/harness.txt`) |
+| `mutants-tid.py` | `d72f61c8f421b4563d838c6e5f11ed3e881086b19760949b1cd2cbd079a7fbbd` | 21 mutants, each killed by its named case; BOUND is rebound per mutant (`receipts/mutants.txt`) |
 
 ## What it reads
 
@@ -26,6 +26,10 @@ The release is `/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a`.
   `envSet(GENIE_INC, ${GENIE_FQ_DIR}/include)` and prepends `${GENIE_INC}/GENIE` to ROOT_INCLUDE_PATH
   (`fdbias-v2-20261130/probe-c/out-cvmfs-20261130/listing.out:348,361`). v3_00_04a's own table was not read, so its
   layout is inferred from the same product family. "No candidate exists" is its own FAIL verdict.
+- **Symlinks (the director, 2026-12-02):** the flavour dir and every component of every candidate path are checked with
+  `test -L` before any `test -d`/`test -f`/`sha256sum`, all of which would follow a link. A link is `FAIL LINK` and is
+  never followed. Harness cases: link-candidate (into the G18_02b canary), link-intermediate (`include/GENIE` into
+  `config/G18_02b`) and link-flavour, each with no canary hash in any capture.
 - **Never touched:** any path not on the lists, including every `config/`, splines, xsec and plots, `/pscratch` and
   `$SEAL`.
 
@@ -44,7 +48,8 @@ The release is `/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a`.
   - MISMATCH;
   - CXX-PARTIAL;
   - TEST-ERROR;
-  - HASH-ERROR (this includes a timeout).
+  - HASH-ERROR (this includes a timeout);
+  - LINK.
 
 A run without `TID END`, or with any line off the closed list, is not a verdict: `verdict=NONE`. **FAIL or NONE stops the
 card step and goes to cov2d and the director.**

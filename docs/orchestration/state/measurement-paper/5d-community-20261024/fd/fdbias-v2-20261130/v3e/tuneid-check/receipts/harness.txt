@@ -1,4 +1,4 @@
-# head 7f58a3913d61b187ca229455c00b89ef39959a68; /bin/bash harness-tid.sh; 2026-12-02T18:33:42Z
+# head 769c8ab215b41f7628660cddb063d763d31786c9; /bin/bash harness-tid.sh; 2026-12-02T19:00:54Z
 CASE pass: PASS
 CASE canary-absent: PASS
 CASE pass-files: PASS
@@ -20,6 +20,9 @@ CASE off-list-line: PASS
 CASE no-ac: PASS
 CASE go-mismatch: PASS
 CASE out-exists: PASS
+CASE link-candidate: PASS
+CASE link-intermediate: PASS
+CASE link-flavour: PASS
 CASE bound-mismatch: PASS
-CASES 22 PASS 22 FAIL 0
+CASES 25 PASS 25 FAIL 0
 RC=0

@@ -1,5 +1,5 @@
-# head 7f58a3913d61b187ca229455c00b89ef39959a68; python3 -I mutants-tid.py; 2026-12-02T18:34:52Z
-MUTANT cand-wander: KILLED by canary-absent (14 other failing cases)
+# head 769c8ab215b41f7628660cddb063d763d31786c9; python3 -I mutants-tid.py (run at 769c8ab2)
+MUTANT cand-wander: KILLED by canary-absent (17 other failing cases)
 MUTANT no-hpin-check: KILLED by mismatch-h (0 other failing cases)
 MUTANT no-cpin-check: KILLED by mismatch-cxx (0 other failing cases)
 MUTANT partial-ok: KILLED by cxx-partial (0 other failing cases)
@@ -15,7 +15,10 @@ MUTANT no-ac: KILLED by no-ac (0 other failing cases)
 MUTANT env-unset-gone: KILLED by remote-command-unsets-test-env (0 other failing cases)
 MUTANT out-exists-ok: KILLED by out-exists (0 other failing cases)
 MUTANT wait-notice: KILLED by stuck-remote (1 other failing cases)
-MUTANT timestamp-to-stdout: KILLED by timestamps-host-local-only (13 other failing cases)
+MUTANT timestamp-to-stdout: KILLED by timestamps-host-local-only (16 other failing cases)
 MUTANT bound-unchecked: KILLED by bound-mismatch (0 other failing cases)
-MUTANTS 18; not killed by their target: 0; anchor errors: 0
+MUTANT flavour-link-unchecked: KILLED by link-flavour (0 other failing cases)
+MUTANT component-link-unchecked: KILLED by link-candidate (1 other failing cases)
+MUTANT only-candidate-link-checked: KILLED by link-intermediate (0 other failing cases)
+MUTANTS 21; not killed by their target: 0; anchor errors: 0
 RC=0
