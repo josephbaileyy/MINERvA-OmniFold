@@ -1,0 +1,23 @@
+sentences: old 507, new 506
+
+REMOVED (6):
+  - The held-out-tune closures show a mean offset that the covariance does not describe (Sec.~\ref{sec:closure-interval-diagnostics}).
+  - \subsection{Closure tests}
+  - The per-bin biases are small but coherent across bins, so their joint distance is large (Sec.~\ref{sec:closure-interval-diagnostics}).
+  - For the muon cross section, the per-bin test flags \lrval{cov2d-ar23-nflagged} of the \lrval{q-ncells} bins at the first tune and \lrval{cov2d-g18-nflagged} at the second.
+  - The joint regions, however, contain the truth in \lrval{cov2d-ar23-joint} and \lrval{cov2d-g18-joint} of \lrval{cov2d-ntoys} pseudo-experiments (Sec.~\ref{sec:coverage-tunes}).
+  - A bias that is small in every bin can still give a large joint distance when it is coherent across many bins.
+
+ADDED (5):
+  + The held-out-tune closures show a mean offset that the covariance does not describe (Sec.~\ref{sec:coverage-tunes}).
+  + \subsection{Closure and interval coverage}
+  + \paragraph{Coverage at held-out tunes.}
+  + The per-bin biases are small but coherent across bins, so their joint distance is large.
+  + Section~\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.
+
+MOVED UNITS (file:line old -> new; byte-identical line check):
+  S13 (t2a offset): [('sec5_multidim.tex', 122)] -> [('sec3_twod.tex', 120)]  identical=True
+  run-period step: [('sec5_multidim.tex', 65)] -> [('sec5_multidim.tex', 55)]  identical=True
+  run-period covariance: [('sec5_multidim.tex', 67)] -> [('sec5_multidim.tex', 57)]  identical=True
+  label sec:fived16-pl: [('sec5_multidim.tex', 64)] -> [('sec5_multidim.tex', 54)]  identical=True
+  run-period search comment: [('sec5_multidim.tex', 68)] -> [('sec5_multidim.tex', 58)]  identical=True

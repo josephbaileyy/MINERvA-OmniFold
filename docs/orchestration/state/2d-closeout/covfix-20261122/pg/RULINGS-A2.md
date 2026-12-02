@@ -978,3 +978,41 @@ locally; the queue put this fetch after limitation-resolver's two connects, to S
   between `-- begin` and `-- end`): G21_11a_00_000 14993347 bytes a6d441a25697b2dde495a939ff55465e4bdf3702a2df3cdb28bb526e289e7639,
   G18_02a_00_000 14704544 bytes fffd1136c0720afaf0bdbed56693568a2dd64314c743ceabc6f598fe75deb3c6, `ALL MATCH`. These are
   the kept records run 10's PG-RESULT reported. The sealed G stays gated until the director has read them.
+
+### Round 15, the director's read of B3 run 10's kept records (the director's ruling, 2026-12-02)
+
+**The read** (the director's, structural only: counts by stream, type, method and level, and the top-level fields; no
+x text printed). From the committed `install/b3-diag/b3-run10-kept.out` (a27ea5d1), both bodies matching a6d441a2 and
+fffd1136. Both slots: problems [], err empty, n_records 78523 and 76987 (each equal to len(records)), every PATTERNS
+type present, check == found (15559 / 15254), sum == sumxsec == 200, and 2 CreateXSecSumSpline records typed `create`.
+The director asked two questions, which tune-generator answered from the committed file and pg_verify.py (main
+9ea5e4c5), by count only.
+
+**(1) IntLst ERROR 2 / WARN 4 (slot 1) and 6 (slot 2).** Not settled from the file. pg_verify.py:1165-1173 keeps a
+record only if it is typed, "damaged" (a GEVGDriver or XSecSplLst record no type reads) or a marker's lines; every
+other record is a count in `other`, keyed `"<stream> <priority>"`, with no text. `records` holds only XSecSplLst and
+GEVGDriver records, with 0 IntLst and 0 marker records. By count: slot 1's IntLst profile (ERROR 2, WARN 4) and its
+other non-damaged counts are identical in B3 runs 6, 7 and 10 (b3-run5-kept.out, b3-run7-kept.out, b3-run10-kept.out);
+slot 2 has no earlier kept record. From the GENIE R-3_04_00 tag (read in memory, sha256 equal to check_sources.py's
+TAG_SHA256): 10 `LOG("IntLst", pERROR)` sites, eight of them "Returning NULL InteractionList for init-state" in list
+generators; MECInteractionListGenerator.cxx prints its flags at pWARN on every list build. **Hypothesis, not a
+reading:** ERROR 2 is one NULL-list return per driver (each slot has 2 `configure` records), and the WARNs are MEC's
+unconditional prints.
+
+**(2) "damaged" in `other` against "unrecognized" in `records`.** Equal key for key, by (stream, priority), in both
+slots. Slot 1: GEVGDriver DEBUG 3, INFO 14, NOTICE 6; XSecSplLst DEBUG 1, INFO 1, NOTICE 970 (995 in all). Slot 2: the
+same with XSecSplLst NOTICE 946 (971). That is 23 GEVGDriver records per slot (the director's 21 was a miscount). By
+method: DEBUG BuildInteractionGeneratorMap 2 and GenerateEvent 1; INFO BuildGeneratorList, BuildInitialState,
+BuildInteractionGeneratorMap, BuildInteractionSelector and Configure 2 each and GenerateEvent 4; NOTICE GenerateEvent 1,
+Init 2, SetEventGeneratorList 2 and SetUnphysEventMask 1. Every XSecSplLst one is LoadFromXml. No unrecognized
+record's (stream, priority, method) is one COVERAGE_TYPES reads, so none is a wrong-shape typed record: "damaged" here
+means a method no type reads. Each is kept whole (pg_verify.py:1167-1168 keeps the full x list; no unrecognized record
+has an empty x; 1 to 111 lines); the round-12 mutants pin that path.
+
+**The ruling**, quoted: "the director's kept-records read is SATISFIED." (2) is clean. (1) needs no new NERSC fetch:
+IntLst messages come from interaction-list building, not spline coverage; problems is empty on both slots; slot 1's
+profile is identical across runs 6, 7 and 10. The source reading is recorded as a hypothesis, not a reading.
+- **Open diagnostic:** the next time a PG log is fetched for its own reasons, its IntLst lines are captured too
+  (template only, numbers masked). No fetch just for this.
+- This satisfies the sealed G's precondition only. COVFIX sealing stays a non-automated act, done by Joseph's hands.
+  Nothing is sealed by this ruling or by any lane.

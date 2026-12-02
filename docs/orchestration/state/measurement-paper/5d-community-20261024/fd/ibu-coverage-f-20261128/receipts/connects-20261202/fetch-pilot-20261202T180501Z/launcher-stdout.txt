@@ -1,0 +1,7 @@
+OUT=/Users/josephbailey/ibucov-data/connects/fetch-pilot-20261202T180501Z
+sacct_pre_rc=0
+--- sacct -X -n -P -j 62426583 -o JobID,JobName,State,ExitCode
+62426583|ibucovf_pilot|FAILED|1:0
+REFUSED: job 62426583 is 'FAILED', not COMPLETED; send the sacct line above to the director first
+
+[exited with code 7]
