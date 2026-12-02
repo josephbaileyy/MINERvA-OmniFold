@@ -1,0 +1,126 @@
+Read-only. Work in this repository checkout (note/v1 at 8bacc547). Do not open any path containing "ibu-coverage" or "ibucov". Write your answer to stdout only.
+
+A first reviewer (another model) audited the claims in Section 4 (Hadronic observables) of the analysis note (docs/analysis-note/sec4_higherdim.tex, built as main_note.pdf). It saw only a subset of the records, so some UNSUPPORTED or MISSING-RECORD flags may just be records it never got. Its non-SUPPORTED findings follow verbatim, then its full table.
+
+For each finding, check the printed sentence in docs/analysis-note/sec4_higherdim.tex (macros resolve in docs/analysis-note/values*.tex) against the repository's records under docs/ and the analysis code. Classify it:
+- CONFIRMED: the printed text is wrong, or claims more than the records support. Give the record path:line and say what the text should be limited to.
+- REFUTED: a record supports the printed text. Give path:line.
+- INCONCLUSIVE: say what is missing.
+Be concise. Give one table: finding # | printed text | verdict | evidence path:line | note. Then list the CONFIRMED rows, most consequential first.
+
+=== FIRST REVIEWER OUTPUT ===
+I'll audit Section 4 only from the files under `./inputs`, starting with the printed pages, the LaTeX source, and the value macros.
+
+The section source, value macros, and checker are in `./inputs`. I'll read those next, then match each printed claim to a record.
+
+The source ends at the reporting-region table. I'll extract the printed pages and the macros those sentences expand, then match each claim to a record.
+
+The 3D totals sit in the RE-1 and RE-2 reports. I'll read those records and the figure and region sources next.
+
+The audit is still open. I will finish the remaining checks inside `./inputs` only, then print the table.
+
+The section source is in hand. Next I will read the printed pages and the records those sentences name.
+
+Section 4 is the text from “4 Hadronic observables” through the bottom of page 18. The coverage paragraph above it is the previous section. Table 3 is in `sec4_higherdim.tex` and is not on pages 15–18, so its interval labels are not rows. Axis and color-scale ticks are not rows. Heatmap annotations are.
+
+| # | printed text (short quote) | page | type | supporting record | status | note |
+|---|---|---|---|---|---|---|
+| 1 | “E_avail estimates the energy carried by visible hadronic particles” | 15 | factual | `records/docs/EAVAIL_DEFINITION.md:16-18` | OVERREACH | Record: proton and charged-pion kinetic energy plus neutral-pion total energy; four species, e± excluded. |
+| 2 | “combine … q0^reco with the muon momentum to estimate q3” | 15 | factual | none | UNSUPPORTED | M4:257 defines generator truth q3, `sqrt(\|k−k′\|^2)`. No input states this reconstruction. |
+| 3 | “These same inputs fix reconstructed W” | 15 | factual | none | UNSUPPORTED | No input states this reconstruction. |
+| 4 | “recovery can depend strongly on the simulated response and the starting distribution” | 15 | factual | none | UNSUPPORTED | No input states this, including the degree “strongly”. |
+| 5 | “3D and 4D unfoldings add E_avail and q3 in turn” | 15 | factual | none | UNSUPPORTED | No input states that sequence. |
+| 6 | “We report only central values for these refined unfoldings” | 15 | factual | `records/ISSUES.md:442-445` (S1-CLM-7) | SUPPORTED | Higher-dimensional results lack a valid covariance and are central values. |
+| 7 | “purity-subtracted maps below are separate checks” | 15 | factual | none | UNSUPPORTED | No input uses that procedure label. |
+| 8 | “normalization and agreement with the lower-dimensional results … provide consistency checks” | 15 | factual | none | UNSUPPORTED | The comparison numbers are rows 16 and 18. No input calls them consistency checks. |
+| 9 | “peaks at low recoil” | 16 | comparison | `records/.../re1/run2/f/new/f_redraw3d.log:36-42` | SUPPORTED | Differential data: 2.181, 2.041, 1.841, 1.205, 0.7438, 0.4173, 0.06742 ×10^−38. The first bin is the maximum. |
+| 10 | “falls monotonically” | 16 | comparison | same log:36-42 | SUPPORTED | Those seven values decrease at every step. |
+| 11 | “2.18×10^−38 … in the lowest bin” | 16 | number | `records/.../re1/RE1-REPORT-2.md:328`; log:36 | SUPPORTED | P3/P4 2.1810×10^−38 prints as 2.18×10^−38. Log bin [0.00, 0.10) is 2.181×10^−38. |
+| 12 | “6.7×10^−41 … [3, 100] GeV” | 16 | number | `RE1-REPORT-2.md:329`; log:42 | SUPPORTED | P3/P4 6.742×10^−41 prints as 6.7×10^−41. Log catch bin [3.00, 100). |
+| 13 | “41% lies below 0.8 GeV” | 16 | number | log:36-42, width integrals | SUPPORTED | Bins [0, 0.8) integrate to 1.2724×10^−38. Full width integral 3.073×10^−38. Share 41.4%, which prints as 41%. The log does not print “41%”. |
+| 14 | “21% lies in the [3, 100] GeV bin” | 16 | number | log:42 | SUPPORTED | 6.742×10^−41 × 97 GeV = 6.540×10^−39, 21.3% of the same integral, printed as 21%. Repeated in the Fig. 6 caption. |
+| 15 | “integral of about 3.07×10^−38 cm^2 per nucleon” | 16 | number | `RE1-REPORT-2.md:343` | SUPPORTED | `hXSec3D.Integral("width")` P3/P4 is 3.0731×10^−38, printed 3.07×10^−38. This is the 3D integral. `\sigTwoD` was later regenerated as 3.069×10^−38 (`RE2-PARTC-REPORT.md:184`) and is a different total. |
+| 16 | “within 0.141% of the 2D result” | 16 | number | `records/.../re2/RE2-PARTC-REPORT.md:199`; `.../partc_r2/partc-r2/values_table.tsv:30` | SUPPORTED | Adopted E_R comparison: area-weighted total change 0.14104386693529758% over 205 cells. `DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md:19-20` says this is not `\fvval{cr-QA-dpct}`. |
+| 17 | “205 reported muon bins” | 16 | number | `RE1-REPORT-2.md:331`; `values_table.tsv:203` | SUPPORTED | Both records count 205 cells of the 2D result. |
+| 18 | “standard deviation of about 3.7%” | 16 | number | `values_table.tsv:32`; `RE2-PARTC-REPORT.md:199` | SUPPORTED | SD of the per-cell ratio, ddof 0, is 0.03718581582845556, printed 3.7. The previous E_U figure was 3.5%. |
+| 19 | “GENIE 2.12.10” | 16 | number | `records/.../M4-DEFINITIONS.md:241-242` | MISMATCH | M4’s version for GENIE CV and GENIE+MEC is 2.12.10c. |
+| 20 | “packaged release closest to the 2.12.6 of the analysis simulation” | 16 | comparison | tex comment cites `3d-unfolding/genie/setup_genie.sh:24-28` | MISSING-RECORD | That file is not under `inputs/records`. M4:240 says Tune v1 is GENIE 2.12.6 with Tune v1 weights, and does not say 2.12.10c is the closest packaged release. |
+| 21 | “DefaultPlusValenciaMEC” | 16 | factual | same missing `setup_genie.sh:24-28` | MISSING-RECORD | M4:242 names the MEC sample `Default+CCMEC` (Valencia), not DefaultPlusValenciaMEC. |
+| 22 | “tables … on which MINERvA Tune v1 is built” | 16 | factual | `M4-DEFINITIONS.md:240-242` | OVERREACH | M4: Tune v1 is GENIE 2.12.6 with Tune v1 weights on the analysis MC. Valencia MEC is a separate 2.12.10c sample. |
+| 23 | “default channel list, which excludes MEC” | 16 | factual | comment cites `3d-unfolding/genie/run_gevgen.sh:37-46` | MISSING-RECORD | “Excludes MEC” is in M4:241 (“no MEC”). “Default channel list” is only in the missing script. |
+| 24 | “+MEC prediction adds the Valencia MEC channel” | 16 | factual | `M4-DEFINITIONS.md:242` | SUPPORTED | GENIE+MEC is 2.12.10c `Default+CCMEC` (Valencia). |
+| 25 | “exceeds the GENIE 2.12.10 central prediction by 8% to 36%” below 0.4 GeV | 16 | number | `RE1-REPORT-2.md:338`; log:36-38 | SUPPORTED | P3/P4 (data−CV)/CV in the three bins is 8.0–35.5%. Printed precision unchanged. Log ratios 8.0%, 35.5%, 17.8%. |
+| 26 | “raises the prediction in all three low-energy bins” | 16 | comparison | log:53-55 | SUPPORTED | CV to CV+MEC: 2.02→2.20, 1.51→1.68, 1.56→1.73 ×10^−38 in [0, 0.1), [0.1, 0.2), [0.2, 0.4). |
+| 27 | “Valencia MEC … supplies 2p2h strength” | 16 | factual | `records/VALIDATION_LEDGER.md:169` (VL160) | SUPPORTED | VL160 is titled “GENIE Valencia 2p2h” against this deficit. |
+| 28 | “closes 52% of the integrated gap below 0.4 GeV” | 16 | number | log:64; `RE1-REPORT-2.md:339`; VL160 | SUPPORTED | Log: “MEC fills 52% of the data-CV gap” for E_avail≤0.4. Repeated in the Fig. 6 caption. The 63% figure in the same records is the share of the full integrated deficit and is not printed here. |
+| 29 | “largest remaining gap is in 0.10≤E_avail<0.20 GeV” | 16 | comparison | log:53-55 | SUPPORTED | After MEC, bin 0 is above the data. Remaining positive differential gap is 0.36×10^−38 in [0.10, 0.20) and 0.11×10^−38 in [0.20, 0.40). The log does not print this sentence. |
+| 30 | “pion final-state interaction variations shift this part … by less than 1%” | 16 | number | `records/ISSUES.md:457-460` cites `docs/analysis-note/sec_3d.tex:160` | MISSING-RECORD | That note file is not under `inputs/records`. No present input states “<1%”. S1-CLM-10 says the claim is limited to two dials; the printed sentence does not name them. |
+| 31 | “Adding 2p2h strength brings the prediction closer” | 16 | comparison | log:62-64 | SUPPORTED | Catch-dropped deficit goes from −7.2% (CV) to −2.7% (CV+MEC). Absolute residual falls in each of the three bins below 0.4 GeV. |
+| 32 | “The origin of the remaining gap is undetermined” | 16 | factual | none | UNSUPPORTED | No input states this. |
+| 33 | stacked QE, resonant, coherent, and deep-inelastic contributions | 16 | factual | log:34-42 | SUPPORTED | Mode-decomposition columns are QE, RES, DIS, COH. |
+| 34 | “[3, 100] GeV bin … lies beyond the plotted range” | 16 | factual | page 16 figure axis | SUPPORTED | Fig. 6’s E_avail axis ends at 3.0 GeV. |
+| 35 | “lowest E_avail bin is 1.21 times the MINERvA Tune v1 prior” | 16–17 | number | `RE1-REPORT-2.md:344` | UNSUPPORTED | Listed there as a previously printed q3-marginal ratio. Measurement columns are blank: not regenerated. Producer needs `hUnfoldND_flat` (`RE1-REPORT-2.md:319`). |
+| 36 | “approaches unity” in the QE–Δ transition | 17 | comparison | `RE1-REPORT-2.md:344` | UNSUPPORTED | The unreproduced list includes 1.01. No current input states “approaches unity”, and Fig. 7’s marginals have no numeric point labels. |
+| 37 | “rises to 1.16–1.23 at high E_avail” | 17 | number | `RE1-REPORT-2.md:344` | UNSUPPORTED | Same unreproduced list. Fig. 7 does print 1.16 and 1.23 in high-E_avail cells (rows 70–71 below). |
+| 38 | “ratios as low as 0.66” at intermediate E_avail and low q3 | 17 | number | `RE1-REPORT-2.md:344` | UNSUPPORTED | Same unreproduced list. Fig. 7 prints 0.66 twice (rows 75 and 81). |
+| 39 | “rising toward larger q3 in the same available-energy range” | 17 | comparison | none | UNSUPPORTED | Fig. 7’s [0.4, 0.8) and [0.8, 1.5) rows increase toward high q3. No record states it. |
+| 40 | “9.2% and 6.0% above” Ref. in q3 [0.4, 0.6) and [0.6, 1.2), E_avail<0.4, p∥<20 | 17 | number | `RE1-REPORT-2.md:342`; `VALIDATION_LEDGER.md:1718-1722` | SUPPORTED | P3/P4 prints 9.2 and 6.0 (the earlier ledger ratio was 1.092 and 1.063). Cuts match the ledger’s two super-cells. Ledger:1726-1740 says the two E_avail truth definitions differ and leaves that as an unexcluded account of the offset; it does not retract the ratio. |
+| 41 | “integral 1.0011 times” the corresponding 4D | 17 | number | `VALIDATION_LEDGER.md:1774` | SUPPORTED | `check_5d_anchors.py` 5D/4D total is 1.0011, with “W marginal PASS”. The ledger does not say “fine-grid purity-subtracted”. Line 1711’s 1.0011 is a different closure median. |
+| 42 | “median differences … 0.3% to 1.5%” in four shared projections | 17 | number | `VALIDATION_LEDGER.md:1773-1774` | UNSUPPORTED | No input states 0.3% to 1.5%. The adjacent medians, 0.38%, 0.64%, and 1.68%, are the 4D-versus-3D check, and 1.68% lies outside that range. |
+| 43 | “W projection is finite and nonnegative in all six bins” | 17 | factual | `VALIDATION_LEDGER.md:1774` | UNSUPPORTED | The ledger says only “W marginal PASS”. M4:201 does define six W bins. |
+| 44 | excess “mainly at W<1.1 GeV” | 17 | comparison | none | UNSUPPORTED | Fig. 8’s W<1.1 column is the high-ratio column. No record states it. |
+| 45 | “ratios there range from 1.23 to 1.26” below E_avail=0.4 | 17 | number | none | UNSUPPORTED | Fig. 8, W<1.1 and E_avail<0.4, reads 1.24, 1.23, 1.26. No record states the range. |
+| 46 | yield “falls below the prior” at 0.2≤E_avail<0.8 and 1.4≤W<1.8 | 17 | comparison | none | UNSUPPORTED | Fig. 8 ratios in that rectangle are 0.92 and 0.89; differences −0.3 and −1.9. No record states it. |
+| 47 | “largest ratio is 1.30 at W<1.1” for 1.5≤E_avail<3 | 17 | number | none | UNSUPPORTED | Fig. 8 row [1.5, 3) is 1.30, 1.25, 1.21, 1.19, 1.15, 1.16. No record states 1.30. |
+| 48 | “largest cell-integrated excess is 4.1×10^−40” at 1.8≤W<2.2 | 17 | number | none | UNSUPPORTED | Fig. 8 difference row [1.5, 3) is 0.1, 0.2, 1.2, 4.1, 3.3, 0.3 in units of 10^−40. No record states 4.1×10^−40. |
+| 49 | Fig. 7 and Fig. 8 bin edges | 17–18 | number | `M4-DEFINITIONS.md:201` | SUPPORTED | E_avail [0, 0.1, 0.2, 0.4, 0.8, 1.5, 3, 100], q3 [0, 0.2, 0.4, 0.6, 0.8, 1.2, 2, 100], W [0, 1.1, 1.4, 1.8, 2.2, 3, 100]. |
+| 50 | “exploratory projection with no reported uncertainty … cannot test a model” | 18 | factual | `records/ISSUES.md:442-445` | OVERREACH | S1-CLM-7 supports central values without a valid covariance. It does not say the projection cannot test a model. |
+| 51 | printed label “fine-grid purity diagnostic” | 18 | factual | none in `inputs/` | UNSUPPORTED | `\resFiveAxis` is not defined in any file under `inputs`. |
+| 52 | “sixteen reporting regions” | 18 | number | `\fvval{h2-nboxes}` and related macros, `values_fived16.tex:2580-2584`; checker `check_sec4_receipts.py:1173-1178` | MISSING-RECORD | Header of `values_fived16.tex` names `docs/analysis-note/make_values_fived16.py`, which is not under `inputs`. Checker identity only: 27+1−12=16 and 32−27−1=4. |
+| 53 | quadrant splits “0.7 and 4.5 GeV/c” | 18 | number | `values_fived16.tex:2577-2578` | MISSING-RECORD | Same missing generator. M4:207-212 gives different J edges (pT 0.55 and 0.85; p∥ 3.5 and 6). |
+| 54 | “within [0, 4.5] and [1.5, 60] GeV/c” | 18 | number | `M4-DEFINITIONS.md:266` | SUPPORTED | Signal gate `0≤pT≤4.5`, `1.5≤p∥≤60`. |
+| 55 | edges “(0, 0.8, 100) GeV, (0, 2, 100) GeV/c, and (0, 1.8, 100) GeV” | 18 | number | `values_fived16.tex:2567-2571` | MISSING-RECORD | Same missing generator. These are not the M4 J edges. |
+| 56 | “32 boxes, of which 27 are supported” | 18 | number | `M4-DEFINITIONS.md:225-226` | SUPPORTED | “H2 has 27 of 32 cells … by the same rule.” The cited `docs/orchestration/state/s5p/stage1/stage1_inspect.json` is not under `inputs`; M4 itself states the count. |
+| 57 | “at least 1000” reconstructed signal and truth weight | 18 | number | `M4-DEFINITIONS.md:215-216` and `:225` | SUPPORTED | Support rule for J, applied to H2 by “the same rule”. |
+| 58 | “least pure supported box below τ=0.1” joined to the highest-purity rectangular neighbor | 18 | number | `values_fived16.tex:2587` (`h2-tau` 0.1) | MISSING-RECORD | The threshold is only the macro. No input states the merge rule. |
+| 59 | “committed before its single application” and “used only simulation, although earlier data unfolds … had already been examined” | 18 | factual | none | UNSUPPORTED | No input states this. |
+| 60 | “After 12 merges … one unsupported box, absorbed into R09 … other four unsupported boxes are omitted” | 18 | number | `values_fived16.tex:2580-2584` | MISSING-RECORD | Macros: nmerge 12, nabsorbed 1, nunreported 4. No measurement record names R09 or the merge. |
+| 61 | “0.16–0.25 … against 0.26–0.81 in the other twelve” | 18 | number | `values_fived16.tex:2573-2574`, `:2585-2586` | MISSING-RECORD | Macros only. No measurement record states these stability fractions. |
+| 62 | “Three cells select high available energy, low momentum transfer, and low hadronic mass. At high pT and high p∥, a fourth … at any mass” | 18 | factual | `values_fived16.tex:27-31`, `:47-51`, `:67-71`, `:92-96`, `:2572`; `check_sec4_receipts.py:1164-1170` | SUPPORTED | Named low-stability cells are R02, R06, R10, R15. Three have W 0–1.8; R15 has W 0–100 at high pT and high p∥. All four have E_avail 0.8–100 and q3 0–2. This checks the macros against the sentence. |
+| 63 | “Migrations make their truth integrals particularly sensitive to the simulated response” | 18 | factual | none | UNSUPPORTED | No input states this. |
+| 64 | Fig. 7 [0.0, 0.1) × q3 [0.0, 0.2), [0.2, 0.4), [0.4, 0.6), [0.6, 0.8), [0.8, 1.2), [1.2, 2.0), [2.0, 100): 1.13, 1.23, 1.24, 1.26, 1.25, 1.17, 1.11 | 17 | number | `RE1-REPORT-2.md:344` | UNSUPPORTED | Not regenerated. |
+| 65 | Fig. 7 [0.1, 0.2): 1.01, 1.07, 1.14, 1.22, 1.22, 1.22, 1.20 | 17 | number | same | UNSUPPORTED | Same q3 order. |
+| 66 | Fig. 7 [0.2, 0.4): 0.86, 0.86, 0.93, 1.08, 1.16, 1.18, 1.17 | 17 | number | same | UNSUPPORTED | |
+| 67 | Fig. 7 [0.4, 0.8): blank, 0.66, 0.71, 0.81, 0.98, 1.12, 1.13 | 17 | number | same | UNSUPPORTED | First q3 cell is blank. |
+| 68 | Fig. 7 [0.8, 1.5): blank, blank, blank, 0.66, 0.84, 1.12, 1.16 | 17 | number | same | UNSUPPORTED | |
+| 69 | Fig. 7 [1.5, 3.0): 1.21 at q3 [1.2, 2.0), 1.16 at [2.0, 100) | 17 | number | same | UNSUPPORTED | Other cells in the row are blank. |
+| 70 | Fig. 7 [3.0, 100): 1.23 at q3 [2.0, 100) | 17 | number | same | UNSUPPORTED | Other cells in the row are blank. |
+| 71 | Fig. 8 ratios, E_avail [3, 100), W bins in M4 order: 1.31, 1.26, 1.23, 1.20, 1.12, 1.30 | 18 | number | none | UNSUPPORTED | |
+| 72 | Fig. 8 ratios [1.5, 3): 1.30, 1.25, 1.21, 1.19, 1.15, 1.16 | 18 | number | none | UNSUPPORTED | |
+| 73 | Fig. 8 ratios [0.8, 1.5): 1.29, 1.22, 1.05, 1.16, 1.12, 1.14 | 18 | number | none | UNSUPPORTED | |
+| 74 | Fig. 8 ratios [0.4, 0.8): 1.27, 1.08, 0.89, 1.10, 1.07, 1.10 | 18 | number | none | UNSUPPORTED | |
+| 75 | Fig. 8 ratios [0.2, 0.4): 1.26, 1.03, 0.92, 1.11, 1.08, 1.10 | 18 | number | none | UNSUPPORTED | |
+| 76 | Fig. 8 ratios [0.1, 0.2): 1.23, 1.07, 0.96, 1.11, 1.08, 1.10 | 18 | number | none | UNSUPPORTED | |
+| 77 | Fig. 8 ratios [0.0, 0.1): 1.24, 1.12, 1.00, 1.07, 1.03, 1.08 | 18 | number | none | UNSUPPORTED | The same two low rows are repeated in a sliver at the top of the page image. |
+| 78 | Fig. 8 differences ×10^−40, [3, 100): 0.0, 0.0, 0.0, 0.3, 2.7, 8.5 | 18 | number | none | UNSUPPORTED | |
+| 79 | Fig. 8 differences [1.5, 3): 0.1, 0.2, 1.2, 4.1, 3.3, 0.3 | 18 | number | none | UNSUPPORTED | 4.1 is the cell in row 48. |
+| 80 | Fig. 8 differences [0.8, 1.5): 0.4, 1.1, 1.4, 1.8, 0.5, 0.1 | 18 | number | none | UNSUPPORTED | |
+| 81 | Fig. 8 differences [0.4, 0.8): 1.4, 1.5, −1.9, 0.3, 0.2, 0.0 | 18 | number | none | UNSUPPORTED | |
+| 82 | Fig. 8 differences [0.2, 0.4): 2.6, 0.5, −0.3, 0.1, 0.1, 0.0 | 18 | number | none | UNSUPPORTED | |
+| 83 | Fig. 8 differences [0.1, 0.2): 2.2, 0.4, 0.0, 0.1, 0.0, 0.0 | 18 | number | none | UNSUPPORTED | |
+| 84 | Fig. 8 differences [0.0, 0.1): 2.8, 0.3, 0.0, 0.1, 0.0, 0.0 | 18 | number | none | UNSUPPORTED | |
+
+The five literals on lines 17–18 of the source are rows 11, 12, 15, 16, and 18. All five are SUPPORTED.
+
+Non-SUPPORTED rows, most important first:
+
+- Rows 35–39 and 64–70: the 4D data/Tune ratios, including 1.21, “approaches unity”, 1.16–1.23, and 0.66. `RE1-REPORT-2.md:344` says these were not regenerated because `hUnfoldND_flat` is missing.
+- Rows 44–48 and 71–84: the (E_avail, W) map, including 1.23–1.26, 1.30, and 4.1×10^−40. No record states them. They match the printed Fig. 8 labels only.
+- Rows 42–43: “0.3% to 1.5%” and “finite and nonnegative in all six bins” have no record. The 1.0011 in row 41 is the 5D/4D total. The 0.38/0.64/1.68% medians are a different, 4D-versus-3D check.
+- Row 30: pion-FSI shift “less than 1%”. The cited evidence file `docs/analysis-note/sec_3d.tex:160` is absent. The printed sentence also does not name the two dials required by S1-CLM-10.
+- Rows 19–23: GENIE is printed as 2.12.10 and as the closest release to 2.12.6, with Tune v1 built on DefaultPlusValenciaMEC tables. M4 states 2.12.10c, Tune v1 as 2.12.6 weights, and a separate `Default+CCMEC` sample. The scripts named in the tex comment are absent.
+- Rows 52–53, 55, 58, 60–61: the H2 split edges, τ=0.1, 12 merges, absorption into R09, four omitted boxes, and stability 0.16–0.25 versus 0.26–0.81 exist only as `values_fived16.tex` macros. The generator named in that file’s header is absent. The 27-of-32 count and the ≥1000 rule are supported by M4.
+- Row 32: “origin of the remaining gap is undetermined” has no record.
+- Row 1: “visible hadronic particles” is broader than the four-species E_avail list.
+- Rows 2–5, 7–8, 51, 59, 63: the q3 and W reconstruction sentences, “strongly”, the “consistency check” and “purity-subtracted” labels, the printed macro name, and the migration-sensitivity sentence have no record.
+- Row 50: “cannot test a model” is stronger than S1-CLM-7’s central-value statement.
