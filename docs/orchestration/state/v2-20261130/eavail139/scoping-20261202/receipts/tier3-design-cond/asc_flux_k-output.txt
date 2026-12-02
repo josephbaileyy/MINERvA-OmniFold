@@ -1,0 +1,9 @@
+input 3d-unfolding/genie/ascencio_2110.13372_supplemental.txt sha256 748afa9235f7e06b6415f213109106011ea6afa70ba8738d30e90c78a2fbde5a
+input docs/orchestration/state/s5p/gen5d/README-gen5d-fluxfix.md sha256 a6bc969000eee671d7df7e8df02bd989d4cde8891727e47b98f8bac0cd7d7076
+Table I: 128 bins, 0-100 GeV; integral 62.6500 (table units x GeV); worst-case rounding bound +-0.500 (0.80%)
+Phi_Asc = 6.26500e-08 /cm^2/POT; Phi_ours = 6.24334e-08 /cm^2/POT; ours/theirs = 0.99654
+f_max (largest coherent normalization C_Asc can contain) = 0.04611
+  f = 0.04000: min eig(C_Asc - (f x)(f x)^T) = 2.044e-83 (PSD)
+  f = 0.04611: min eig(C_Asc - (f x)(f x)^T) = 5.821e-94 (PSD)
+  f = 0.04700: min eig(C_Asc - (f x)(f x)^T) = -1.971e-80 (NOT PSD)
+f_max under rounding (500 draws, seed 1): p2.5 0.04608 p50 0.04610 p97.5 0.04612

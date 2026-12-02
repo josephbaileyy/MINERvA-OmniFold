@@ -1,0 +1,23 @@
+You are an independent, read-only auditor. Read only; write ONLY ~/codex-reports/fluxwgt-audit-20261202/codex/report.md. Do not run analysis code.
+Repository: ~/codex-reports/fluxwgt-audit-20261202/codex/repo/ (a clean extract of main at 7620c4acc).
+
+Concern: nd-unfolding/unified_throw_cov.py draws the flux universe uniformly per joint throw (docstring ~:16
+"u ~ U{0..Nflux-1}", code ~:719 "u = int(rng.integers(n_flux))") and appears not to use the nu-e + IMD flux-constraint
+universe weights. The 2D flux covariance was repaired to use them (C04 / VL175; MAT CalcCovMx with GetUnivWgts;
+2d-unfolding/re2/partc/re2c_rollup.py:29). This may be a non-issue if the weights are applied elsewhere.
+
+Answer each with path:line evidence:
+1. Are the constraint universe weights applied ANYWHERE in the chain behind the ADOPTED 5D covariance (C_e, V_F, the
+   sixteen-cell products) and the 4D and 3D products: the banked flux-weight arrays, flux_universe.py (or whatever builds
+   the flux universes), the dump step, the throw/covariance step, or the rollup? Follow the actual call chain of the
+   ADOPTED builds by their recorded commands (receipts, launchers, run logs), not by name.
+2. If not, which PRINTED numbers depend on it (docs/analysis-note sections, values*.tex macros, tables)?
+3. Is there a committed record giving constrained versus unconstrained flux spreads (for example the 2D repair's
+   before/after, VL175), that bounds the size? Quote it.
+4. Was this known and dispositioned before? Search KNOWN_ISSUES.md, VALIDATION_LEDGER.md, docs/orchestration OUTCOME,
+   FINDING, DECISION records for GetUnivWgts, "constraint weight", "nue constraint", "IMD" with the flux covariance.
+   Read every hit; do not truncate searches.
+Be adversarial: if the weights are applied somewhere, show exactly where in the adopted chain. Do not invent.
+End with one line: VERDICT: NOT-APPLIED (real), APPLIED (non-issue), or UNDETERMINED, with one sentence.
+
+[Receipt note: the home-directory prefix is redacted to ~ in this copy; the text is otherwise as sent.]
