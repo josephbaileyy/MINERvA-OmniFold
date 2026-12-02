@@ -1153,6 +1153,12 @@ docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-inter
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-interp-pins.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-libs.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-libs.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run10-kept-harness.old-243d77ec.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run10-kept-harness.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run10-kept-harness.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run10-kept-launch.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run10-kept.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run10-kept.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run3-diag.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run3-diag.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run3-diag2.out	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
