@@ -1,0 +1,34 @@
+Inputs the three Grok reads saw (inputs/ under each read dir), sha256, against the repo blobs. Only the drafts are copied here.
+grok-pair 4250a531af7a60caff88e4cae0109c43b99e13c269d5b4b42fe2241bbb227530 DRAFT-PAIR.md the draft, copied as grok-pair/inputs/DRAFT-PAIR.md.txt
+grok-pair 81014122472a2328435945408827998708fc8ee08bc9874f8bc560cb673ac6b3 records/docs/analysis-note/records_r06_limitations.tex = 5c489f3c:docs/analysis-note/records_r06_limitations.tex
+grok-pair 3d6a497d2d876c8b0141f8adba2a2a38fb474271a6f64421aef03d0408a55105 records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md = 5c489f3c:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md
+grok-pair 676c17fc5982a01c21f4c7feae2f6c8cd32b0b8ecdc69ec93882e5e30c0f0b1b records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md = 5c489f3c:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md
+grok-pair 0328c916d2c763c4529d3541fe05f430f7b2e6e4937f7749660cb3da06c6fbb6 records/docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md = 5c489f3c:docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md
+grok-pair 6748d41891eff7bbbc65a2e6a89009d3df6541ab0c7146bc8cd56e6f9c1db6ba records/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md = 5c489f3c:docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md
+grok-pair 60745a0e28f2c06c8f2d1b06385076e1ed8251cb21c0fb3fe18f9229d6e54fab records/nd-unfolding/b5d/b5d_build.py = 5c489f3c:nd-unfolding/b5d/b5d_build.py
+grok-pair 3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487 records/nd-unfolding/fd_vf_addition.py = 5c489f3c:nd-unfolding/fd_vf_addition.py
+grok-pair 24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb records/nd-unfolding/ll5d_b.py = 5c489f3c:nd-unfolding/ll5d_b.py
+grok-pair c54dff125126ce53fadd498108cd21c430c70cc9c8753b1c65c4ceb34ffbe781 sec3_twod.tex = 5c489f3c:docs/analysis-note/sec3_twod.tex
+grok-pair f0376380a4e3f078a674a69bc4e285d52774b5e63e6e70ece2885d4c9cc6dc7f sec5_multidim.tex = f845dbb5f:docs/analysis-note/sec5_multidim.tex (before batch 1, which changed only sec5:65)
+grok-confirm 6aad3b796465fbe79c77130f54affe62d7be6185172ddd0a5b81a70c519fc151 FINAL-PAIR.md the draft, copied as grok-confirm/inputs/FINAL-PAIR.md.txt
+grok-confirm 81014122472a2328435945408827998708fc8ee08bc9874f8bc560cb673ac6b3 records/docs/analysis-note/records_r06_limitations.tex = 5c489f3c:docs/analysis-note/records_r06_limitations.tex
+grok-confirm 3d6a497d2d876c8b0141f8adba2a2a38fb474271a6f64421aef03d0408a55105 records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md = 5c489f3c:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md
+grok-confirm 676c17fc5982a01c21f4c7feae2f6c8cd32b0b8ecdc69ec93882e5e30c0f0b1b records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md = 5c489f3c:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md
+grok-confirm 0328c916d2c763c4529d3541fe05f430f7b2e6e4937f7749660cb3da06c6fbb6 records/docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md = 5c489f3c:docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md
+grok-confirm 6748d41891eff7bbbc65a2e6a89009d3df6541ab0c7146bc8cd56e6f9c1db6ba records/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md = 5c489f3c:docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md
+grok-confirm 60745a0e28f2c06c8f2d1b06385076e1ed8251cb21c0fb3fe18f9229d6e54fab records/nd-unfolding/b5d/b5d_build.py = 5c489f3c:nd-unfolding/b5d/b5d_build.py
+grok-confirm 3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487 records/nd-unfolding/fd_vf_addition.py = 5c489f3c:nd-unfolding/fd_vf_addition.py
+grok-confirm 24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb records/nd-unfolding/ll5d_b.py = 5c489f3c:nd-unfolding/ll5d_b.py
+grok-confirm c54dff125126ce53fadd498108cd21c430c70cc9c8753b1c65c4ceb34ffbe781 sec3_twod.tex = 5c489f3c:docs/analysis-note/sec3_twod.tex
+grok-confirm f0376380a4e3f078a674a69bc4e285d52774b5e63e6e70ece2885d4c9cc6dc7f sec5_multidim.tex = f845dbb5f:docs/analysis-note/sec5_multidim.tex (before batch 1, which changed only sec5:65)
+grok-confirm2 561cd3af1eeb0882d5f6c827284e796586487b7890a6c5b64f35f0f3ed5d1be8 FINAL-TRIPLE.md the draft, copied as grok-confirm2/inputs/FINAL-TRIPLE.md.txt
+grok-confirm2 81014122472a2328435945408827998708fc8ee08bc9874f8bc560cb673ac6b3 records/docs/analysis-note/records_r06_limitations.tex = 5c489f3c:docs/analysis-note/records_r06_limitations.tex
+grok-confirm2 3d6a497d2d876c8b0141f8adba2a2a38fb474271a6f64421aef03d0408a55105 records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md = 5c489f3c:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md
+grok-confirm2 676c17fc5982a01c21f4c7feae2f6c8cd32b0b8ecdc69ec93882e5e30c0f0b1b records/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md = 5c489f3c:docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md
+grok-confirm2 0328c916d2c763c4529d3541fe05f430f7b2e6e4937f7749660cb3da06c6fbb6 records/docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md = 5c489f3c:docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md
+grok-confirm2 6748d41891eff7bbbc65a2e6a89009d3df6541ab0c7146bc8cd56e6f9c1db6ba records/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md = 5c489f3c:docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md
+grok-confirm2 60745a0e28f2c06c8f2d1b06385076e1ed8251cb21c0fb3fe18f9229d6e54fab records/nd-unfolding/b5d/b5d_build.py = 5c489f3c:nd-unfolding/b5d/b5d_build.py
+grok-confirm2 3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487 records/nd-unfolding/fd_vf_addition.py = 5c489f3c:nd-unfolding/fd_vf_addition.py
+grok-confirm2 24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb records/nd-unfolding/ll5d_b.py = 5c489f3c:nd-unfolding/ll5d_b.py
+grok-confirm2 c54dff125126ce53fadd498108cd21c430c70cc9c8753b1c65c4ceb34ffbe781 sec3_twod.tex = 5c489f3c:docs/analysis-note/sec3_twod.tex
+grok-confirm2 f669196e5c143cddcbef733f55e5e12a95cad5386396870c2e6a0288c3754259 sec5_multidim.tex = 5c489f3c:docs/analysis-note/sec5_multidim.tex
