@@ -11414,8 +11414,8 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/codex-header.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/codex-report.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
-docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/grok-report.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
-docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/grok-version.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/grok-report.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/grok-version.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/buildset-1/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/codex2-v3-20261130/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/reads/codex2-v3-20261130/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

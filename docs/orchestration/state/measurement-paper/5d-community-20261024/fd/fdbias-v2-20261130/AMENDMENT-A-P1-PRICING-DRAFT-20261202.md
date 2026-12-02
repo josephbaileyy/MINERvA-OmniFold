@@ -1,4 +1,4 @@
-# FDBIAS Amendment A-P1: pricing addendum (draft 0, 2026-12-02; for its own read before the director binds it)
+# FDBIAS Amendment A-P1: pricing addendum (draft 1, 2026-12-02; for its own read before the director binds it)
 
 **By** limitation-resolver, on the director's ruling of 2026-12-02. **It does not reopen Amendment A rev 2** (bound
 `105d826a`). §8's rate (0.031298 node-h per item), items per truth (2N + 4), cap rule, fallback rule and account
@@ -44,24 +44,28 @@ columns. 33.4 node-h of project CPU was charged between the two reads.
 - New CPU jobs are priced against it.
 - Bulk work goes on m3246_g (Joseph, 2026-11-29, with a repro test per move) or on Delta.
 - Nothing is priced off the user column.
+- **Joseph, 2026-12-02 (relayed by the director): "yes let's use delta or gpu for now".** No request is made to NERSC
+  for more CPU.
 
 ## 4. Amendment A re-priced against that budget (computed; §8's numbers unchanged)
 
 | item (§8) | node-h | share of 108.2 | fits on m3246 CPU? | where |
 |---|---:|---:|---|---|
-| A3 primary, N = 300 | 207.94 | 192.2% | **no** | **m3246_g** (§8's account), priced from A2's GPU cost per item; or Delta |
-| A3 primary cap (× 1.25, before retries) | 259.93 | 240.2% | **no** | m3246_g or Delta |
-| A3 fallback, N = 100 | 70.23 | 64.9% | arithmetically yes, but most of a shared budget | m3246_g or Delta; CPU only on the director's ruling |
-| fallback + V3 (≈ 77) | 147.23 | 136.1% | **no** | m3246_g or Delta |
+| A3 primary, N = 300 | 207.94 | 192.2% | **no** | **PLAN: m3246_g or Delta**, each with a reproduction test; priced from A2's GPU cost per item |
+| A3 primary cap (× 1.25, before retries) | 259.93 | 240.2% | **no** | PLAN: m3246_g or Delta (as above) |
+| A3 fallback, N = 100 | 70.23 | 64.9% | arithmetically yes, but most of a shared budget | PLAN: m3246_g or Delta, with a reproduction test; not CPU |
+| fallback + V3 (≈ 77) | 147.23 | 136.1% | **no** | **PLAN: m3246_g or Delta**, each with a reproduction test |
 | pre-bulk prepass, N = 300 (§7 A3, compute node) | 13.17 | 12.2% | yes | CPU as bound, or m3246_g/Delta if the director prefers to keep the CPU remainder for other lanes |
 | pre-bulk prepass, N = 100 | 7.11 | 6.6% | yes | as above |
 | pilot (33 items; adapter (i) 0.19 and (ii) 0.47 are shares of it) | 1.03 | 1.0% | yes | CPU or GPU equivalent |
 | C-SIGN (20 items) | 0.63 | 0.6% | yes | CPU |
 
 - **Pilot + C-SIGN + prepass (N = 300): 14.83 node-h (13.7% of 108.2).**
-- The bulk (A3) cannot run on m3246 CPU at either N without the director's ruling, and at N = 300 not at all. §8
-  already put it on m3246_g. Its GPU price is still filled in from A2's record (§8), and A2 is priced in its own
-  package.
+- **The plan (Joseph, 2026-12-02):** A3's primary (207.94) and the fallback plus V3 run on m3246_g or Delta, never on
+  m3246 CPU. Each move to a backend carries a reproduction test against the CPU reference before any bulk item counts
+  (Joseph, 2026-11-29). §8 already put A3 on m3246_g. Its GPU price is still filled in from A2's record (§8), and A2 is
+  priced in its own package. Whether a given piece goes to m3246_g or Delta is decided at A3's binding, from A2's
+  measured cost and Delta's read balance.
 - m3246_g's 22013.7 is the project remainder. No GPU figure here is a price until A2's measured GPU cost per item exists.
 - Delta needs a repro test per move (Joseph, 2026-11-29). Its accounts and balances are not read or cited here. A Delta
   binding would read them through its own package.
