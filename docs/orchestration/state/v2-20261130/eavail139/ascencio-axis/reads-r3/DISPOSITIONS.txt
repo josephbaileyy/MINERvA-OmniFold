@@ -2,7 +2,8 @@ ASCENCIO-AXIS: dispositions of the round-3 scoped verification of r3 (sha a2995d
 except where marked "no text change". Section numbers are r4's. §5-§6 changes are tier3-design's blocks R4-1..R4-6
 (file sha256 29a311f0b2215ba16fb4d1f90587a9ddd5ee0381b1bbe8313e9e6401a4a129d8), pasted verbatim except one
 cross-reference: R4-3 (a) keeps r3's column-total definition inline, since the rule is not in §4 (tier3-design asked
-for that fix).
+for that fix). After tier3-design's check of dfba85ed, (a)'s zero line reads: every column is tested, a zero-total
+one included (two exact zeros pass); a zero total over our E_avail makes its cells unsupported.
 
 Grok 1.0.92 (grok-4.7 high): NOT READY, OPEN 1, PARTLY 13, NEW MAJOR 0
 PARTLY C4, NEW MAJOR f_c operand, box boundary, codex C4 (all one gap: the named tree has no off-box rows) -> §4

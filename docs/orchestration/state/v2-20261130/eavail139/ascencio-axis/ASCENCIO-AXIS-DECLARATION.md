@@ -406,7 +406,8 @@ on this product directly, and the controls below are exact.
       lies outside the column's cells, §4);
     - the same column summed over our E_avail on the same q3 edges, including underflow and overflow.
     - Both are the column's total weight from the same events, so (a) tests conservation, not physics.
-    - A zero-total column isn't tested, and its cells are unsupported (excluded from H).
+    - Every column is tested, a zero-total one included (two exact zeros pass). A column whose total over our
+      E_avail is 0 has its cells unsupported (excluded from H).
   - **(b) Independent re-histogram:**
     - Separate code bins the same per-event weights on Table II's (E_avail, q3) edges, using the E_avail^Asc column.
     - Its result must equal the driver's 44-cell vector entry by entry.
