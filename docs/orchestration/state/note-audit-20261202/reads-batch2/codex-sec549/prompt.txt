@@ -1,0 +1,10 @@
+Read-only. Work in this repository checkout (note/v1 at 8bacc547). Do not open any path containing "ibu-coverage" or "ibucov". Write your answer to stdout only.
+
+docs/analysis-note/sec5_multidim.tex line 49 says of the inflation factors of the sixteen-cell covariance (V_F, phi for three eigenvalue bands): "The reference is rebuilt at each tune from the variations the pseudo-experiments draw. ... The scaling also enlarges sources the pseudo-experiments do not draw, such as shifts to reconstructed observables and the normalization, so it does not establish coverage."
+
+Answer from the code and records, with path:line for each point:
+1. When the band factors were fitted (blocks5d / V_F; see docs/orchestration/state/ben-b-20261124/blocks5d-20261124/ and the code it names), did the pseudo-experiment errors include the lateral (reconstructed-observable shift) and normalization surrogate variations, or were they the raw errors without them?
+2. Did the reference block the toy variance was compared against include the lateral and normalization blocks?
+3. Which blocks of the reported covariance does the scaling multiply? Does it include the lateral and normalization blocks?
+4. Given 1–3, is the sentence on line 49 accurate? If not, give the smallest accurate replacement for its last sentence. Do not claim more than the records show.
+Be concise.

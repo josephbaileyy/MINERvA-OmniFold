@@ -1,0 +1,12 @@
+2026-12-02T13:05:16Z
+user josephrb
+hostname dtn01.nersc.gov
+serveralivecountmax 5
+serveraliveinterval 60
+loglevel QUIET
+identityfile ~/.ssh/nersc
+userknownhostsfile /Users/josephbailey/.ssh/known_hosts /Users/josephbailey/.ssh/known_hosts2
+connecttimeout none
+hostname saul.nersc.gov
+serveralivecountmax 5
+serveraliveinterval 60

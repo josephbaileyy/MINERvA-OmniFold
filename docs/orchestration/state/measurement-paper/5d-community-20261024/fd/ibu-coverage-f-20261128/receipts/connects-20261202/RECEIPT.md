@@ -4,11 +4,14 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 `558d9543949906d7e0444f15b546be2e8dcef566`, under `../../IBUCOV-F-BINDING-3.md` (sha256 `72a66e38…`). At M:
 - `ibucov_f_connect.sh` is `26d25959…` and `ibucov_f_remote.py` `697e3099…`;
 - `IBUCOVF_EXTRA_FAMILIES` was not set;
-- the cert was valid to 2026-12-02T07:59:19.
+- the cert was valid to 2026-12-02T07:59:19 for the 01:13Z purge, and to 2026-12-03T03:21:39Z for the 13:02Z purge and
+  the 13:05Z stage.
 
 | Connect | OUT (copied here) | Window (UTC) | rc | Outcome |
 |---|---|---|---|---|
 | purge | `purge-20261202T011311Z/` | 01:13:12 to 01:13:56 | 0 | fence clear at 01:13:52Z; `GO: 19 inputs present at their recorded sizes` (lstat only) |
+| purge | `purge-20261202T130229Z/` | 13:02:30 to 13:02:44 | 0 | fence clear at 13:02:39Z; byte-identical to the 01:13Z purge |
+| stage | `stage-20261202T130521Z/` | 13:05:22 to 13:28:22 | 0 | `GO: 18 copies staged at their digests`; GUARD lines pass; no `atime moved` |
 
 ## purge
 
@@ -35,3 +38,46 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
   (`../connects-20261201/stage-20261201T114703Z/RECEIPT.md`), cov2d's incident. The other 18 atimes are equal to
   12-01's.
 - **The fence** listed BINDING-3's families, and `squeue` was empty (`fence.txt`, `squeue.txt`).
+
+## purge, 13:02Z
+
+- **Authority.** The director's GO for a fresh purge and then the stage, each on its own ack, after cov2d's 12:58:24Z
+  HEALTH PASS. cov2d's `ACK-COV2D-IBUCOVFPURGE4-20261202T130204Z` came from a fresh rev-5 guard: login11 at 13:02:04Z
+  printed `GUARD CLEAR`, with 75 matching rows and the one exempt row `62317100|ptmc_reps|COMPLETED`. START and END went
+  to cov2d, LR and the director.
+- **Command.** `launch-stage3.sh purge` (sha256 `8c15cb5d…`, verified by the director). It runs the command above
+  under `caffeinate -i`, from `/tmp`, with `/usr/bin/ssh`, on AC power, with OUT
+  `/Users/josephbailey/ibucov-data/connects/purge-20261202T130229Z`.
+- **Committed before it was read** (995ca047).
+- **Against the 01:13Z purge:** `code.txt`, `paths.txt`, `purge.txt`, `stat.tsv` and `fence.txt` are byte-identical
+  (`cmp` rc 0 for each). So all 19 inputs, their atimes included, are unchanged since 01:13Z, and `stat.tsv` is again
+  `22757aed…`. The `.err` files and `squeue.txt` are empty.
+
+## stage, 13:05Z
+
+- **Authority.** cov2d's `ACK-COV2D-IBUCOVFSTAGE-20261202T130457Z`, issued after END of the purge, from a fresh rev-5
+  guard: login31 at 13:04:57Z printed `GUARD CLEAR`, with 75 matching rows and the same one exempt row. The launch-by
+  was 14:04:57Z. The director approved a TERM by PID at 16:30Z; it was not needed.
+- **Command.** `launch-stage3.sh stage /Users/josephbailey/ibucov-data/connects/purge-20261202T130229Z/stat.tsv`, which
+  sets `IBUCOVF_STAT` to that `22757aed…` file. Launched at 13:05:21Z.
+- **Keepalive.** Before the stage, the director added a `Host dtn*.nersc.gov` block with `ServerAliveInterval 60` and
+  `ServerAliveCountMax 5` to `~/.ssh/config`, because dtn01 had none. `ssh-G-prelaunch.txt` is `ssh -G` (no
+  connection) at 13:05:16Z: dtn01 and saul both resolve to 60/5.
+- **Committed before it was read** (ce1ccc80). `mtimes-1327Z.txt` is a local `ls` of OUT at 13:27Z. The local backup
+  job did not run in that window (director, launchctl at 13:27:25Z), so it bears on nothing.
+- **GUARD lines** (BINDING-3), each `.err` holding exactly one line, checked by hand and by an anchored regex:
+  - `stage-login.err`: `GUARD host=login24 python=3.6.15 remote_sha=697e3099…`
+  - `stage-dtn.err`: `GUARD host=dtn01.nersc.gov python=3.9.25 remote_sha=697e3099…`
+- **No `atime moved`.** `grep -rn "atime moved"` over the whole directory finds no match. `remap.err`, `sacct.err`
+  and `squeue.err` are empty.
+- **What was staged** into `/pscratch/sd/j/josephrb/ibucov-f-run2/stage`:
+  - the login leg (`stage-login.txt`): 5 copies, namely FLUXU, the map, the library and the 2 realizations;
+  - the DTN leg (`stage-dtn.txt`): 13 copies, namely the 10 laterals, the CV, the MC and $UNI (171117087867 bytes).
+  - `staged-check.txt` reads `GO: 18 copies staged at their digests`.
+  - `quota.txt` reads `pscratch 17.12 TiB of 20.00 TiB; staging 0.648 TiB; after 88.8%`, which is under the 90% gate.
+- **The remap.** `remap-check.txt` reads `GO: the re-pathed map /pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz is bb3c80ed…`.
+- **Why 18 copies against the purge's 19 inputs.** Input 10, `minos_rescaled.npz`, is read by the readout fetch
+  with O_NOATIME and is never staged (`../../IBUCOV-F-DECLARATION.md` §8, table row 10; `ibucov_f_decide.py:80` lists
+  it in `inputs()`, and `stage_plan()` omits it).
+- **Timing.** The login leg returned by 13:06:45Z. The DTN leg wrote nothing between 13:06:48Z and its end at
+  13:28:22Z.

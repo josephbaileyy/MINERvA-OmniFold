@@ -214,6 +214,28 @@ def regen_a_ratio_tot() -> float:  # P7: integral ratio ours/published over the 
     return regen_a_windows()["headline_totals_oi130"]["values"]["ratio_integrals_reported"]
 
 
+TUNEV1_JSON = "note-audit-20261202/tunev1-integral/out/tunev1_integral.json"
+TUNEV1_SHA = "ef0ee6e54424711dc63f37629d946ede4b040087b512c03599646010bc564b93"
+
+
+def tunev1_ratio() -> float:
+    """Tune v1 / published, area-weighted over the 205 reported cells on the published pT edges (audit C1 #9).
+
+    The receipt (state/note-audit-20261202/tunev1-integral/) reads Ref. [7]'s released Tune v1 and data tables. Its
+    JSON is pinned here, and every input it names must still hash to the sha256 it records. The unweighted bin sum
+    that compare_to_models.py prints as 0.9124 is a different quantity.
+    """
+    raw = (STATE / TUNEV1_JSON).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != TUNEV1_SHA:
+        return -1.0
+    r = json.loads(raw)
+    shas_ok = all(hashlib.sha256((HERE.parents[1] / v["path"]).read_bytes()).hexdigest() == v["sha256"]
+                  for v in r["inputs"].values())
+    if r["reading"] != "PASS" or r["n_reported"] != 205 or not shas_ok:
+        return -1.0
+    return r["tune_over_published"]["published_pt_edges"]["area_weighted"]
+
+
 def regen_a2_ratios() -> dict:
     """A2 (#1323): the 1D projection ratios ours/published on the paper's pT edges, compare_to_models.project()."""
     r = receipt("ibu-chi2-20261123/regenA2/out/e_projratio.json")
@@ -1877,6 +1899,210 @@ def audit1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# Audit fix batch 2, the "draw" convention (the director's rulings, 2026-12-02; reads in
+# state/note-audit-20261202/reads-batch2/). "Draw" is sampled per pseudo-experiment; "apply ... as surrogates" is a
+# change to the unfolded output. Each new sentence binds the declaration rows it rests on. Records are compared with
+# whitespace collapsed, so a re-wrap does not matter and a changed word does.
+AUDIT2_OVERRIDE = None  # the self-test plants altered records here
+AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-community-20261024/COV2D-DECLARATION.md",
+                "ll5d": "docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md",
+                "b5d": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-DECLARATION.md",
+                "b5da1": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/B5D-AMENDMENT-A1.md",
+                "b5dpy": "nd-unfolding/b5d/b5d_build.py",
+                "cov2dpy": "2d-unfolding/cov2d/cov2d.py"}
+
+
+def audit2() -> dict:
+    if AUDIT2_OVERRIDE is not None:
+        return AUDIT2_OVERRIDE
+    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+
+
+def _a2_has(d: dict, key: str, *phrases: str) -> bool:
+    return all(d[key].count(p) == 1 for p in phrases)
+
+
+def _a2_cov2d_draws(d: dict) -> bool:
+    """COV2D:132-134, 137: Flux, 2p2h and the 36 interaction, GEANT and MINOS-efficiency weight bands, and Poisson data."""
+    return _a2_has(d, "cov2d", "| **Flux** | one of the 100 universes with probability w_u / Σw",
+                   "| **2p2h** | one of its 3 universes",
+                   "| **the 36 other bands** (interaction, GEANT and MINOS efficiency weight bands) | one endpoint, ½ each",
+                   "| **statistical** | Poisson pseudo-data at data size")
+
+
+def _a2_cov2d_surrogates(d: dict) -> bool:
+    """COV2D:135-136, 170-171: the laterals and the normalization act on x-hat, and the error is taken after them; the
+    five lateral bands are the muon-variable shifts (cov2d.py:42)."""
+    return (_a2_has(d, "cov2d", "| **lateral** (5 bands) | the declared surrogate: x̂ += Σ_b s_b Δ_b(T)/2",
+                    "| **normalization** | x̂ × (1 + 0.014 z), z ~ N(0, 1)",
+                    "**The error** is e = x̂ − x_true on E_R's 205 reported cells (`hXSec2D > 0`, `re2c_rollup.py:169`), "
+                    "after the lateral and normalization surrogates.")
+            and _a2_has(d, "cov2dpy", 'LATERAL_BANDS = ("BeamAngleX", "BeamAngleY", "MuonResolution", '
+                        '"Muon_Energy_MINERvA", "Muon_Energy_MINOS")'))
+
+
+def _a2_ll5d_draws(d: dict) -> bool:
+    """LL5D:156-158, 161: flux, interaction and detector universes, and Poisson data."""
+    return _a2_has(d, "ll5d", "| **flux** | one of the 100 universes", "| **interaction** | each of the 33 bands at one of its universes",
+                   "| **detector** | each of the 4 bands at either universe", "| **statistical** | Poisson pseudo-data at data size")
+
+
+def _a2_ll5d_surrogates(d: dict) -> bool:
+    """LL5D:159-160, 248: the laterals and the normalization act on x-hat, and the error is taken after them."""
+    return _a2_has(d, "ll5d", "| **lateral** | the surrogate: x̂ += Σ_b s_b Δ_b(T)/2",
+                   "| **normalization** | x̂ × (1 + 0.014 z), z ~ N(0, 1)",
+                   "**The error** is e = U x̂ − U T_D on the 16 reporting cells, after the lateral and normalization surrogates.")
+
+
+def _a2_ll5d_carried(d: dict) -> bool:
+    """LL5D:277-279: the data result's (S1's) lateral blocks, carried in relative form and not tested."""
+    return _a2_has(d, "ll5d", "at T, S1's lateral blocks are transferred in relative form,",
+                   "the lateral block is carried at each truth, not tested.")
+
+
+def _a2_not_drawn(d: dict) -> bool:
+    """COV2D:173 and LL5D:272: neither draws the run-period term."""
+    return (_a2_has(d, "cov2d", "**Not drawn:** C_PL_R, which comes from the data's run-period groups")
+            and _a2_has(d, "ll5d", "**C_PL,5D:** it is built from the data's run-period groups."))
+
+
+def _a2_resp_geant(d: dict) -> bool:
+    """LL5D:271: C_resp not drawn; LL5D:116, 169-170: GEANT_Neutron and GEANT_Proton out of the primary (minus2) reading."""
+    return _a2_has(d, "ll5d", "**C_resp:** the nominal-response scope.", "| **GEANT_Neutron, GEANT_Proton** |",
+                   "**excluded from the primary reading** on both sides; drawn in the `all` reading",
+                   "GEANT_Neutron's and GEANT_Proton's universes are dropped from the composition")
+
+
+def _a2_b5d_reference(d: dict) -> bool:
+    """B5D:113-117 and b5d_build.py:280-288: D = the reading's band covariances + the stat replicas, no laterals or
+    normalization."""
+    return (_a2_has(d, "b5d", "D = Σ_{band ∈ reading} C_band + C_stat:",
+                    "The laterals, the normalization and C_model are **not** in D, because the toys do not draw them.")
+            and _a2_has(d, "b5dpy", "return D + np.cov(R, rowvar=False, ddof=1)"))
+
+
+def _a2_b5d_raw(d: dict) -> bool:
+    """B5D:119 and b5d_build.py:291-299: the factors use the raw toy errors, with no surrogate."""
+    return (_a2_has(d, "b5d", "**The errors:** e_s = U·xsec_flat_s − U·xtrue_flat_s per toy s. These are raw, with no surrogate.")
+            and _a2_has(d, "b5dpy", 'E.append(cells(ll5d_dir, U, n) - cells(ll5d_dir, U, n, "xtrue_flat"))'))
+
+
+def _a2_b5d_enlarges(d: dict) -> bool:
+    """B5D:141, 144 and A1:41-42: V_F scales all of C_e, which holds the laterals and the normalization."""
+    return (_a2_has(d, "b5d", "F_A^5D = the reported C_e (§2), the stat and universe part plus the laterals and normalization at the data.",
+                    "V_F^5D = L F_A^5D Lᵀ.")
+            and _a2_has(d, "b5da1", "**An active L acts on all of C_e in band R's modes.** That includes parts the toys do not "
+                        "test: - the laterals and the normalization;"))
+
+
+def _a2_b5d_primary(d: dict) -> bool:
+    """B5D:106, 133 and b5d_build.py:33, 426-427: the factors are set from the primary (minus2) toys only."""
+    return (_a2_has(d, "b5d", "**Primary:** LL5D's `minus2` toys at G18 and at AR23, N = 300 each.",
+                    "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**")
+            and _a2_has(d, "b5dpy", 'PRIMARY, SECONDARY = "minus2", "all"',
+                        "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}", "f = fhat(prim, bands)"))
+
+
+def _a2_b5d_enlarges_np(d: dict) -> bool:
+    """A1:43-45: the scaling also rescales GEANT_Neutron and GEANT_Proton, which the primary toys omit."""
+    return _a2_has(d, "b5da1", "- GEANT_Neutron and GEANT_Proton, absent from the primary `minus2` toys. "
+                   "An inflation of V_F therefore rescales these too.")
+
+
+def _a2_b5d_eigen(d: dict) -> bool:
+    """B5D:142 and b5d_build.py:224-233: L scales C_e's own eigenmodes, so it rescales each source's share, not its size."""
+    return (_a2_has(d, "b5d", "with P_R the projector onto band R's ranks of **C_e's** own eigenbasis")
+            and _a2_has(d, "b5dpy", "w, V = eig_sorted(C_e)",
+                        'P = V[:, idx] @ V[:, idx].T L = L + (np.sqrt(trig[r]["phi"]) - 1.0) * P',
+                        "return L @ C_e @ L.T, L"))
+
+
+AUDIT2_CLAIMS = (
+    ("audit 2 S3a: the muon ensemble draws data statistics and the flux, interaction, GEANT and MINOS weight variations "
+     "(COV2D:132-134, 137)", "sec3_twod.tex",
+     "pseudo-experiments at each tune draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, "
+     "and MINOS-efficiency event-weight variations.", lambda d: _a2_cov2d_draws(d)),
+    ("audit 2 S3b: it applies the muon-variable shifts and the normalization as surrogates on the unfolded result "
+     "(COV2D:135-136, 170-171; cov2d.py:42)", "sec3_twod.tex",
+     "They apply the shifts of the reconstructed muon variables and the normalization as surrogates on the unfolded result.",
+     lambda d: _a2_cov2d_surrogates(d)),
+    ("audit 2 A1: both ensembles draw data statistics and the flux, interaction and detector weight variations "
+     "(COV2D:132-137; LL5D:156-161)", "sec5_multidim.tex",
+     "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations.",
+     lambda d: _a2_cov2d_draws(d) and _a2_ll5d_draws(d)),
+    ("audit 2 A2: both apply the normalization and shifts as surrogates on their unfolded outputs (COV2D:135-136, "
+     "170-171; LL5D:159-160, 248)", "sec5_multidim.tex",
+     "Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs.",
+     lambda d: _a2_cov2d_surrogates(d) and _a2_ll5d_surrogates(d)),
+    ("audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)", "sec5_multidim.tex",
+     "For the muon cross section these are the reconstructed muon variables.", lambda d: _a2_cov2d_surrogates(d)),
+    ("audit 2 A4: for the sixteen cells the surrogate carries the data result's shifts, relative, untested "
+     "(LL5D:277-279)", "sec5_multidim.tex",
+     "For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts "
+     "in relative form without testing them.", lambda d: _a2_ll5d_surrogates(d) and _a2_ll5d_carried(d)),
+    ("audit 2 A5: neither ensemble draws the run-period variations (COV2D:173; LL5D:272)", "sec5_multidim.tex",
+     "Neither ensemble draws the run-period variations.", lambda d: _a2_not_drawn(d)),
+    ("audit 2 A6: the sixteen-cell ensemble omits C_resp, and its primary reading the GEANT neutron and proton bands "
+     "(LL5D:116, 169-171, 271)", "sec5_multidim.tex",
+     "The sixteen-cell ensemble also omits the energy-response variations, and its primary reading omits the neutron "
+     "and proton transport bands.", lambda d: _a2_resp_geant(d)),
+    ("audit 2 A7: a fuller test would need those variations and tested shifts (LL5D:116, 271-272, 279)",
+     "sec5_multidim.tex", "A fuller coverage test would need these variations and tested shifts for the sixteen cells.",
+     lambda d: _a2_not_drawn(d) and _a2_resp_geant(d) and _a2_ll5d_carried(d)),
+    ("audit 2 A8: the inflation is from the primary toys' raw errors against their own truths, before the surrogates "
+     "(B5D:106, 119, 133; b5d_build.py:33, 291-299, 426-427)", "sec5_multidim.tex",
+     "is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these "
+     "same tunes, before those surrogates.", lambda d: _a2_b5d_raw(d) and _a2_b5d_primary(d)),
+    ("audit 2 B1: the reference is the drawn event-weight and statistical variations, no surrogate (B5D:113-117; "
+     "b5d_build.py:280-288)", "sec5_multidim.tex",
+     "The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments "
+     "draw, before any surrogate is applied.", lambda d: _a2_b5d_reference(d)),
+    ("audit 2 B2: the factors are set from the raw errors, without the surrogates (B5D:119; b5d_build.py:291-299)",
+     "sec5_multidim.tex",
+     "The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed "
+     "observables and for the normalization.", lambda d: _a2_b5d_raw(d)),
+    ("audit 2 B3: the scaling also rescales the covariance from those sources and from the GEANT neutron and proton "
+     "bands the primary toys omit (B5D:141-144; A1:41-45; LL5D:89-90; b5d_build.py:224-233)", "sec5_multidim.tex",
+     "The scaling also rescales the covariance contributions from those sources and from the neutron and proton "
+     "transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.",
+     lambda d: _a2_b5d_enlarges(d) and _a2_b5d_enlarges_np(d) and _a2_resp_geant(d) and _a2_b5d_eigen(d)),
+)
+
+# The replaced wording, which called the surrogates draws, must stay out of the built text.
+AUDIT2_ABSENT = (
+    ("audit 2: sec3's old list of the surrogates as draws stays out", "sec3_twod.tex",
+     "event-weight variations, the shifts of the reconstructed muon variables, and the normalization."),
+    ("audit 2: 'the muon cross-section ensemble also draws the shifts' stays out", "sec5_multidim.tex",
+     "ensemble also draws the shifts"),
+    ("audit 2: 'a complete coverage test would need all of these' stays out", "sec5_multidim.tex",
+     "a complete coverage test would need all of these"),
+    ("audit 2: 'the spread of the draws at these same tunes' stays out", "sec5_multidim.tex",
+     "spread of the draws at these same tunes"),
+    ("audit 2: 'sources the pseudo-experiments do not draw, such as' stays out", "sec5_multidim.tex",
+     "sources the pseudo-experiments do not draw, such as"),
+    ("audit 2: 'recoil energy-response variations' stays out (C_resp is the whole response term)", "sec5_multidim.tex",
+     "recoil energy-response variations"),
+    ("audit 2: 'the spread of the raw unfolded results' stays out (the factors use errors against each toy's truth)",
+     "sec5_multidim.tex", "spread of the raw unfolded results"),
+    ("audit 2: 'enlarges those sources, so' stays out (the scaling also enlarges the transport bands)",
+     "sec5_multidim.tex", "enlarges those sources, so"),
+    ("audit 2: 'also enlarges those sources and' stays out (L rescales C_e's modes, not each source)",
+     "sec5_multidim.tex", "also enlarges those sources and"),
+)
+
+
+def audit2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = audit2()
+    out = []
+    for lab, f, sent, fact in AUDIT2_CLAIMS:
+        n = text(f, sources).count(sent)
+        out.append((lab, n == 1 and fact(d), f"sentence found {n} time(s) | record {fact(d)}"))
+    for lab, f, phrase in AUDIT2_ABSENT:
+        n = text(f, sources).count(phrase)
+        out.append((lab, n == 0, f"phrase found {n} time(s) (expected 0)"))
+    return out
+
+
 def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = capgap()
     out = []
@@ -2023,6 +2249,8 @@ CHECKS = [
      lambda: regen_a_within(20), "round"),
     ("integral ratio, reported cells (regenA P7)", "values.tex", r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}",
      regen_a_ratio_tot, "round"),
+    ("Tune v1 / published integral, area-weighted, 205 cells, published pT edges (tunev1-integral receipt)",
+     "values.tex", r"\\newcommand\{\\tuneVoneTot\}\{([0-9.]+)\}", tunev1_ratio, "round"),
     ("pull mean vs published TotalCovariance (regenA P1a)", "values.tex",
      r"\\newcommand\{\\pullMean\}\{([0-9.]+)\}", lambda: regen_a_pull("mean"), "round"),
     ("pull RMS vs published TotalCovariance (regenA P1a)", "values.tex",
@@ -2245,6 +2473,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += threed_claims(sources)
     rows += primer_corner_claims(sources)
     rows += audit1_claims(sources)
+    rows += audit2_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -3572,7 +3801,122 @@ def self_test() -> int:
         print("  NOT CAUGHT  audit 1: sec2's definition changed"); ok = False
     else:
         caught += 1; print("  caught      audit 1: sec2's definition changed")
-    print(f"SELF-TEST :: {'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
+    for f, old_s, new_s in (  # audit 2: each new sentence, altered in meaning, must fail
+            ("sec3_twod.tex", "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction,",
+             "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, prior-shape,"),
+            ("sec3_twod.tex", "They apply the shifts of the reconstructed muon variables and the normalization as surrogates",
+             "They draw the shifts of the reconstructed muon variables and the normalization as surrogates"),
+            ("sec3_twod.tex", "as surrogates on the unfolded result.", "as surrogates on the pseudo-data."),
+            ("sec5_multidim.tex", "and detector event-weight variations. Both apply",
+             "and detector event-weight variations and the shifts. Both apply"),
+            ("sec5_multidim.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
+            ("sec5_multidim.tex", "For the muon cross section these are the reconstructed muon variables.",
+             "For the muon cross section these are the reconstructed hadron variables."),
+            ("sec5_multidim.tex", "carries the data result's shifts in relative form without testing them.",
+             "remakes the shifts at each tune and tests them."),
+            ("sec5_multidim.tex", "Neither ensemble draws the run-period variations.",
+             "Both ensembles draw the run-period variations."),
+            ("sec5_multidim.tex", "also omits the energy-response variations,", "also omits the flux variations,"),
+            ("sec5_multidim.tex", "its primary reading omits the neutron and proton transport bands.",
+             "its primary reading includes the neutron and proton transport bands."),
+            ("sec5_multidim.tex", "would need these variations and tested shifts for the sixteen cells.",
+             "would need nothing further for the sixteen cells."),
+            ("sec5_multidim.tex", "their own truths at these same tunes, before those surrogates.",
+             "their own truths at these same tunes, after those surrogates."),
+            ("sec5_multidim.tex", "spread of the primary pseudo-experiments' raw errors",
+             "spread of the secondary pseudo-experiments' raw errors"),
+            ("sec5_multidim.tex", "raw errors relative to their own truths", "raw errors relative to the data result"),
+            ("sec5_multidim.tex", "from the event-weight and statistical variations the pseudo-experiments draw, before any "
+             "surrogate is applied.", "from the event-weight and statistical variations the pseudo-experiments draw, with the "
+             "surrogates applied."),
+            ("sec5_multidim.tex", "set from the raw pseudo-experiment errors, without the surrogates",
+             "set from the pseudo-experiment errors, with the surrogates"),
+            ("sec5_multidim.tex", "The scaling also rescales the covariance contributions from those sources and",
+             "The scaling leaves the covariance contributions from those sources unchanged and"),
+            ("sec5_multidim.tex", "transport bands omitted from the primary pseudo-experiments,",
+             "transport bands drawn by the primary pseudo-experiments,"),
+            ("sec5_multidim.tex", "from those sources and from the neutron and proton transport bands",
+             "from those sources and from the muon transport bands")):
+        t = text(f, base)
+        if t.count(old_s) != 1:
+            print(f"  NOT FOUND   audit 2 mutation {old_s!r}"); ok = False; continue
+        trial = dict(base)
+        trial[f] = t.replace(old_s, new_s)
+        if all(r[1] for r in evaluate(trial)):
+            print(f"  NOT CAUGHT  audit 2: {old_s} -> {new_s}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 2: {old_s} -> {new_s}")
+    global AUDIT2_OVERRIDE
+    a2 = audit2()
+
+    def _a2(key, old, new):
+        return lambda d: d.__setitem__(key, d[key].replace(old, new))
+    for what, edit in (
+            ("COV2D: the 36 bands not drawn", _a2("cov2d", "(interaction, GEANT and MINOS efficiency weight bands) | one endpoint",
+                                                  "(interaction, GEANT and MINOS efficiency weight bands) | not drawn")),
+            ("COV2D: the lateral drawn as universes", _a2("cov2d", "| **lateral** (5 bands) | the declared surrogate:",
+                                                          "| **lateral** (5 bands) | drawn universes:")),
+            ("COV2D: the error taken before the surrogates", _a2("cov2d", "after the lateral and normalization surrogates.",
+                                                                 "before the lateral and normalization surrogates.")),
+            ("cov2d.py: a non-muon lateral band", _a2("cov2dpy", '"MuonResolution", "Muon_Energy_MINERvA"',
+                                                      '"HadronResolution", "Muon_Energy_MINERvA"')),
+            ("COV2D: the run-period term drawn", _a2("cov2d", "**Not drawn:** C_PL_R,", "**Drawn:** C_PL_R,")),
+            ("LL5D: detector bands not drawn", _a2("ll5d", "| **detector** | each of the 4 bands at either universe",
+                                                   "| **detector** | none of the 4 bands")),
+            ("LL5D: the normalization drawn before unfolding", _a2("ll5d", "| **normalization** | x̂ × (1 + 0.014 z)",
+                                                                   "| **normalization** | pseudo-data × (1 + 0.014 z)")),
+            ("LL5D: the lateral remade and tested", _a2("ll5d", "the lateral block is carried at each truth, not tested.",
+                                                        "the lateral block is remade at each truth and tested.")),
+            ("LL5D: C_resp drawn", _a2("ll5d", "**C_resp:** the nominal-response scope.", "**C_resp:** drawn.")),
+            ("LL5D: the run-period term drawn", _a2("ll5d", "**C_PL,5D:** it is built from the data's run-period groups.",
+                                                    "**C_PL,5D:** drawn.")),
+            ("LL5D: GEANT n/p in the primary reading", _a2("ll5d", "**excluded from the primary reading** on both sides",
+                                                           "**included in the primary reading** on both sides")),
+            ("B5D: the laterals in D", _a2("b5d", "The laterals, the normalization and C_model are **not** in D,",
+                                           "The laterals, the normalization and C_model are in D,")),
+            ("b5d_build.py: D without the stat replicas", _a2("b5dpy", "return D + np.cov(R, rowvar=False, ddof=1)", "return D")),
+            ("B5D: the errors with the surrogate", _a2("b5d", "These are raw, with no surrogate.", "These include the surrogate.")),
+            ("b5d_build.py: the errors from surrogated outputs",
+             _a2("b5dpy", 'E.append(cells(ll5d_dir, U, n) - cells(ll5d_dir, U, n, "xtrue_flat"))',
+                 'E.append(cells(ll5d_dir, U, n, "xsec_surrogated") - cells(ll5d_dir, U, n, "xtrue_flat"))')),
+            ("B5D: F_A without the laterals", _a2("b5d", "the stat and universe part plus the laterals and normalization at the data.",
+                                                  "the stat and universe part only.")),
+            ("A1: L acts on part of C_e", _a2("b5da1", "**An active L acts on all of C_e in band R's modes.**",
+                                              "**An active L acts on the drawn part of C_e only.**")),
+            ("A1: GEANT n/p in the primary toys", _a2("b5da1", "absent from the primary `minus2` toys.",
+                                                      "drawn by the primary `minus2` toys.")),
+            ("A1: V_F leaves GEANT n/p", _a2("b5da1", "An inflation of V_F therefore rescales these too.",
+                                             "An inflation of V_F leaves these unchanged.")),
+            ("b5d_build.py: the factors from the all reading",
+             _a2("b5dpy", "prim = {k: v for k, v in ens.items() if k[1] == PRIMARY}",
+                 "prim = {k: v for k, v in ens.items() if k[1] == SECONDARY}")),
+            ("B5D: f-hat from the all toys", _a2("b5d", "**f̂_R = (1/2)(F̃_R(G18, minus2) + F̃_R(AR23, minus2))**",
+                                                  "**f̂_R = (1/2)(F̃_R(G18, all) + F̃_R(AR23, all))**")),
+            ("b5d_build.py: L scales one source's block, not C_e",
+             _a2("b5dpy", "return L @ C_e @ L.T, L", "return C_e + L @ C_lat @ L.T - C_lat, L")),
+            ("B5D: P_R from a source's eigenbasis", _a2("b5d", "ranks of **C_e's** own eigenbasis",
+                                                        "ranks of **the laterals'** own eigenbasis"))):
+        d = dict(a2)
+        edit(d)
+        if d == a2:
+            print(f"  NOT FOUND   audit 2 plant {what}"); ok = False; continue
+        AUDIT2_OVERRIDE = d
+        try:
+            got = all(r[1] for r in evaluate(dict(base)))
+        finally:
+            AUDIT2_OVERRIDE = None
+        if got:
+            print(f"  NOT CAUGHT  audit 2 planted: {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 2 planted: {what}")
+    for lab, f, phrase in AUDIT2_ABSENT:  # each replaced phrase put back, anywhere in its file, must fail its row
+        trial = dict(base)
+        trial[f] = base[f] + "\n" + phrase + "\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  audit 2: replaced phrase back in {f}"); ok = False
+        else:
+            caught += 1; print(f"  caught      audit 2: replaced phrase back in {f}")
+    print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
 

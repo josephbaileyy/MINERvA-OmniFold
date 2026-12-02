@@ -1,0 +1,46 @@
+I'll do a read-only confirming pass on draft 4: first the round-3 findings and the draft's §12 map, then the changed sections against the bound records.
+
+Round-3 blockers are identified. Next I’ll check draft 4’s answers against the bound declarations, not only against §12.
+
+Draft 4 answers every round-3 blocker and major. The changed sections match the bound records. What remains is code-package detail.
+
+## 1. Round-3 blockers and majors
+
+| Finding | Verdict | Draft 4 |
+|---|---|---|
+| Codex blocker — V3 grading: G1 and \(z_c\) on \(C_{\rm bias}(T)+\hat S\), paired \(C_{\rm rep}(T,g)\), V3-CAL after the same prior removal, minus2 free to move either way | **ANSWERED** | §2 |
+| Codex blocker — C-SIGN: post-adjustment operands, \(1+\sigma\le 0\), fallback if every named truth fails, first-order mean prior term, R-add not a proved double count | **ANSWERED** | §3 |
+| Codex blocker and Grok blocker — A0-N: many products per truth, one reference, agree-or-fail, anchored mixed tolerance on every bin, exact masks, row alignment independent of replay, lateral check on the G18 fixture before release | **ANSWERED** | §2, §7 A0-N |
+| Codex blocker — full float64 prepass over every declared nature in both readings, D1–D3, N1, \(UT\le 0\), price, `TO_JOSEPH` through the director | **ANSWERED** | §7 A3, §8 |
+| Grok major — \(\hat x_T\) scaling of the removed block versus \(X_T\) scaling of \(C_{\rm bias}(T)\); transfer is not an exact inverse | **ANSWERED** | §2 |
+| Grok major — C-SIGN on the surrogate-adjusted estimates; \(\pi_0\) already in A3 so only 20 \(\pi_k\) unfolds; the mean of the displayed identity is exact | **ANSWERED** | §3, §8 |
+| Codex major — A2 (v) as a matrix comparison with a floor; central unfolds counted; quoted node-h | **ANSWERED** | §7 A2, §8 |
+| Codex major — V3-CAL stream seeds, V3c keeps COVFIX’s seeds, shared gate sample, calibration lists checked before use | **ANSWERED** | §9 |
+
+G1 is \(\hat b^\top(C_{\rm bias}(T)+\hat S)^{-1}\hat b\) and \(z_c=\hat b_c/\sqrt{(C_{\rm bias}(T)+\hat S)_{cc}}\), with \(\hat b=\mathrm{mean}(E)\) and \(\hat S=\mathrm{cov}(E)/300\) at ddof 1. That is rev 1 §4.2 plus ERRATA-2. \(C_{\rm new}(T,g)=C_{\rm rep}(T,g)-C_{\rm model\_abs}(T)+C_{\rm bias}(T)\), \(C_{\rm rep}\) is REGRADE-VF rule (i), and \(C_{\rm model\_abs}=\mathrm{diag}(\hat x_T)\,C_{\rm model}\,\mathrm{diag}(\hat x_T)\) as in LL5D §4. V3-CAL is rev 1’s null: \(b\sim N(0,C_{\rm bias}(T))\) and LL5D’s scatter with that Gaussian removed. Both readings gate; S-M2 stays off the primary.
+
+The identity \((UT/X)[(1+\rho)/(1+\sigma)-1]=(\hat X(\pi_0)-UT)/X\) is exact when \(\hat X(\pi_0)\) is the estimate inside \(e\). The mean of that expression is \(b\); the first-order prior piece is \(-\mathrm{mean}_t[(UT/X)\sigma]\). R-add is left as a bracket. C-SIGN takes the first A0-passing non-GENIE truth in the stated order, on that truth’s first 10 A3 natures, and stops with the amendment if no non-GENIE truth survives.
+
+FD-F0 §1 and control 3 give nominal 40, W1/W2/W3 20, Stage 0c 20, row 4 at 16 per truth (seeds 970000–970015), and row 3 as `L-5D-PV_e_closure_{nuwro,tune_v1}.npz` (`fff9030e`, `eb3e2188`). The draft assigns `fff9030e` to `closure_nuwro` and `eb3e2188` to the floor, and leaves `38e47eb6` / `13bb1eae` to A0-L by filename. q3’s 20 products are outside the build set.
+
+The prepass price matches LL5D §9’s 1,333.9 s one-off and 99.23 s blocks: at \(N=300\), 4,310.8 s = 1.197 node-h per truth, 13.17 for 11; at \(N=100\), 0.646 and 7.11. The 0.667 proxy and N1 factor of 10 match LL5D §§5.1 and 5.3.
+
+A2 (v) is a Frobenius comparison of \(B=bb^\top-S/20\), so a direction change at constant trace fails. The count is 120 toy unfolds plus 3 shared centrals = 123 per backend, 246 in all (LL5D §4: both readings share the central). §8’s 18.904, 207.94, 6,644, 6.385, 70.23, 2,244, 1.03, 0.63, 117.48, 132.33 and 147.23 match 0.031298 and rev 1 §4.3, including the gate mean \((10.90+10.46)/2=10.68\) and the “about 77”.
+
+§9’s A3 and auxiliary ranges sit above LL5D §3.6’s listed integers. V3-CAL uses `default_rng([s,j])` for rev 1’s \(\ge 20{,}000\) ensembles. V3c reuses COVFIX’s samples after the blind read (rev 1 §4.1). The gate sample is shared and at most 9,000.
+
+## 2. Changed text
+
+C-CLOSE uses `fff9030e` and `eb3e2188`, control 5’s closure bias to \(10^{-12}\), and control 6’s \(3.2179640496732276\times 10^{-5}\). §1’s ranges match O-4 (396.2–609.9, null 99th 37.2–40.0, \(p_{\rm boot}=1/20{,}001\)), D1 (443.4–736.8 against 18.4–86.2; cell moves 1.9–2.0, 1.2, 0.9–1.0, 0.5 and 0.9), and step 0’s GO at `d473df563`.
+
+Three leftovers are for the later code reads, not for this binding:
+
+- **MINOR, §7 A2 (v).** If \(\|B_{\rm CPU}\|_F=\mathrm{tr}(S_{\rm CPU})=0\), the sealed ratio’s denominator is 0. Pass/fail is already exact equality.
+- **MINOR, §7 A3.** The 99.23 s rate is LL5D’s 1-thread rate, and LL5D §9 says those bits move with thread count, but the prepass line does not say `THREADS = 1`. “\(T\le 0\)” also does not repeat LL5D’s “or non-finite”; a NaN fails a \(\le 0\) test.
+- **MINOR, §3.** A \(10^{-12}\) miss of the identity is not given the INVALID disposition that \(1+\sigma\le 0\) has. C-SIGN’s unfolds feed no estimate.
+
+## 3. Bound records
+
+No remaining contradiction with O-4’s PERSISTS (`6ebf8cfec`), D1’s A (`aeaa6bc32`), step 0’s GO, ERRATA-1’s \(\mathrm{mean}(E)\), LL5D’s clip threshold, N1, receipt scope, or \(C_{\rm model\_abs}\) scaling, or FD-F0’s build-truth product counts and closure pins. §10’s release still requires the production A0-N pass for the retained set. The V3E sha `c2d4e9b0` is not in these inputs. Rev 1’s two-family adoption rule is unchanged. The calibration receipts are still only start seeds here; §9 requires the full lists to be checked before A3’s binding, and no allocated seed hits a listed LL5D integer.
+
+READY FOR BINDING WITH MINORS (A2 zero-denominator ratio print; A3 prepass THREADS = 1 and non-finite \(UT\); C-SIGN \(10^{-12}\) miss has no INVALID rule)
