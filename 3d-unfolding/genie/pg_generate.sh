@@ -6,8 +6,9 @@
 # /dev/null, stdout and stderr captured by the parent, a scrubbed environment (README-pg.md lists what it needs).
 # It is F1's pipeline with only the tune names and the seeds changed, and F1b''s layout (FD-F1-DECLARATION-AMENDMENT-2
 # section 4): per tune, run_gevgen_v3.sh reduce, gen5d_v3.py spline-check, run_gevgen_v3.sh graphs; once,
-# gen5d_v3.py make-flux; 14 gevgen tasks of 160,000 events (7 per tune) at once, each under /usr/bin/time -v and
-# timeout; the NOWIDTH flux-check on all 14; hadd; gen5d_v3.py convert (sampling test included); fd_f1_prep.py
+# gen5d_v3.py make-flux (traced, its reads held against record/PG-READS.tsv: round 16); 14 gevgen tasks of 160,000
+# events (7 per tune) at once, each under /usr/bin/time -v and timeout; the NOWIDTH flux-check on all 14; hadd;
+# gen5d_v3.py convert (sampling test included); fd_f1_prep.py
 # --truth-set pg. Then W/PRODUCTS.json (pg_lib.py products), W/out/PG-SHA256SUMS (every file; it stays in W, being
 # seed-bearing) and W/out/PG-PUBLISH-SHA256SUMS (pg_lib.py publish: the files that may leave W, leak-scanned for the
 # seeds). Round 3 (RULINGS-A2.md) adds, before generation: the CVMFS revision, the reduce's completeness for F1's argv,
@@ -274,14 +275,16 @@ for T in $TUNES; do   # D3' (i): for every (probe, target) pair in F1's argv the
 done
 V argv-check --script "$G/run_gevgen_v3.sh" > "$O/argv_check.json" 2>> "$O/logs/reduce_check.log" || need 1 "the coverage argv"
 pass "reduce completeness and the coverage argv"
-( anaenv a1
-  python3 -B "$G/gen5d_v3.py" make-flux --phi-t-dir "$PHIT" --out "$O/flux_phi_t_0_100.root" || exit 1
+( anaenv a1   # round 16: make-flux under the open trace; it opens no hFluxCV file (RULINGS-A2.md)
+  PG_TRACE_DIR="$O/traces" bash "$G/run_gevgen_v3.sh" flux "$PHIT" "$O/flux_phi_t_0_100.root" || exit 1
   for T in $TUNES; do
     Q=$(echo "$T" | tr -d '_')-k250-e1000; XT=$(xroot "$T")
     python3 -B "$G/gen5d_v3.py" spline-check --tune "$T" --source "$XT/$Q/data/gxspl-NUsmall.xml" \
       --reduced "$O/splines/${T}_CH.xml.gz" --readme "$XT/$Q/data/README" --out "$O/spline_check_$T.json" || exit 1
   done ) > "$O/logs/flux_and_splines.log" 2>&1
 need $? "flux file or spline check"
+V reads-check --trace "$O/traces/makeflux.trace" --rc 0 --reads "$REC/PG-READS.tsv" --w-root "$W" --cwd "$W" \
+  --out "$O/reads_check_makeflux.json" >> "$O/logs/reads_check.log" 2>&1 || need 1 "make-flux's reads (the read list)"
 pass "flux file and spline check"
 pids=(); for T in $TUNES; do PG_TRACE_DIR="$O/traces" bash "$G/run_gevgen_v3.sh" graphs "$T" "$O/splines" "$O/graphs_$T.root" > "$O/logs/graphs_$T.log" 2>&1 & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; need $? "gspl2root"; done

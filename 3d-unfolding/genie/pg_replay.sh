@@ -6,10 +6,11 @@
 # strace prefix and checks (README-pg.md lists them), in this order:
 #   strace (pinned sha through fd 9, self-test); CVMFS's revision; slot 1's private product and its UPS file; both
 #   slots' setups (programs, awk, LD_LIBRARY_PATH, GXMLPATH); slot 1's reduce, its completeness, the argv check, the
-#   flux and spline check, gspl2root; slot 1's one-event coverage run (public seed, GEVGDriver at DEBUG); one
-#   100-event gevgen and its gntpc at seed 123456789 (public, below the sealed range; F1's flux, target and energy
-#   range); slot 2's reduce at its real CVMFS path, its completeness and its coverage run (nothing generated for slot
-#   2); the four real-shape checks and the three host checks; CVMFS's revision again.
+#   flux (make-flux traced, its reads held against record/REPLAY-READS.tsv) and spline check, gspl2root; slot 1's
+#   one-event coverage run (public seed, GEVGDriver at DEBUG); one 100-event gevgen and its gntpc at seed 123456789
+#   (public, below the sealed range; F1's flux, target and energy range); slot 2's reduce at its real CVMFS path, its
+#   completeness and its coverage run (nothing generated for slot 2); the four real-shape checks and the three host
+#   checks; CVMFS's revision again.
 # All of it must pass here before slot 2 is generated. A trap deletes every event and status file of the public-seed
 # runs on any exit, STOP included; their sha256, size and whether they hold the public seed are kept in R/deleted.json.
 # R/replay.json holds every check's pass, the spline opens, the gated files, the programs run, the revision values and
@@ -236,11 +237,13 @@ need $? "spline reduce"
 V reduce-check --source "$X1/gxspl-NUsmall.xml" --reduced "$R/splines/${T}_CH.xml.gz" --script "$HERE/run_gevgen_v3.sh" \
   > "$R/reduce_check.json" 2>> "$R/logs/reduce_check.log" || need 1 "reduce completeness"
 V argv-check --script "$HERE/run_gevgen_v3.sh" > "$R/argv_check.json" 2>> "$R/logs/reduce_check.log" || need 1 "the coverage argv"
-( anaenv a || exit 1
-  python3 -B "$HERE/gen5d_v3.py" make-flux --phi-t-dir "$PHIT" --out "$R/flux_phi_t_0_100.root" || exit 1
+( anaenv a || exit 1   # round 16: make-flux under the open trace; it opens no hFluxCV file (RULINGS-A2.md)
+  PG_TRACE_DIR="$R/traces" bash "$HERE/run_gevgen_v3.sh" flux "$PHIT" "$R/flux_phi_t_0_100.root" || exit 1
   python3 -B "$HERE/gen5d_v3.py" spline-check --tune "$T" --source "$X1/gxspl-NUsmall.xml" \
     --reduced "$R/splines/${T}_CH.xml.gz" --readme "$X1/README" --out "$R/spline_check.json" ) > "$R/logs/flux_and_spline.log" 2>&1
 need $? "flux file or spline check"
+V reads-check --trace "$R/traces/makeflux.trace" --rc 0 --reads "$REC/REPLAY-READS.tsv" --w-root "$R" --cwd "$R" \
+  --out "$R/reads_check_makeflux.json" >> "$R/logs/reads_check.log" 2>&1 || need 1 "make-flux's reads (the read list)"
 PG_TRACE_DIR="$R/traces" bash "$HERE/run_gevgen_v3.sh" graphs "$T" "$R/splines" "$R/graphs_$T.root" > "$R/logs/graphs.log" 2>&1
 need $? "gspl2root"
 RED=$("$PY" -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["reduced"]["sha256"])' "$R/spline_check.json")
@@ -341,7 +344,8 @@ names = ("tool_check_strace.json", "revision_start.json", "members_check.json", 
          "messenger_check.json", "trace_check_coverage.json", "coverage_check.json", "trace_check_gevgen.json",
          "trace_check_gntpc.json", "trace_check_reduce_slot2.json", "reduce_check_slot2.json",
          "trace_check_coverage_slot2.json", "coverage_check_slot2.json", "shape_check.json", "host_check.json",
-         "revision_end.json", "revision_compare.json", "pin_hash_start.json", "pin_hash_end.json")
+         "revision_end.json", "revision_compare.json", "pin_hash_start.json", "pin_hash_end.json",
+         "reads_check_makeflux.json")
 checks = {n: load(n) for n in names}
 traces = [n for n in names if n.startswith("trace_check")]
 deleted = json.load(open(os.path.join(r, "deleted.json")))

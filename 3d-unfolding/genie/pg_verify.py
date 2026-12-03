@@ -1554,6 +1554,164 @@ def cmd_trace(a):
     return 0 if rec["pass"] else 1
 
 
+# ------------------------------------------------------------------------------------------------ reads-check (r16)
+# Round 16 (RULINGS-A2.md, after the FLUXU incident): every path a traced step opens or stats must be in the committed
+# read list (pg/record/REPLAY-READS.tsv for the replay, PG-READS.tsv for pg_generate.sh) or under the run's own
+# directory. A row is "path<TAB>scope<TAB>mode<TAB>by<TAB>note": scope "exact" (the path itself) or "tree" (it and
+# everything under it); mode "read" (opened read-only, executed, or looked at), "stat" (looked at only: stat, access,
+# readlink, chdir, an O_PATH open) or "named" (named by the code, never touched: no traced call may match it).
+READS_HEADER = ("path", "scope", "mode", "by", "note")
+READS_SCOPES = ("exact", "tree")
+READS_MODES = ("read", "stat", "named")
+READS_PSEUDO = ("/proc", "/dev", "/sys")       # held lexically: their links name the checker's own process
+READS_WRITE_OK = ("/dev/null",)
+READS_CAP = 100
+
+
+def load_reads(text):
+    """[(path, scope, mode)] of a read list's rows; Fail on a header, row, path, scope or mode not as specified."""
+    rows, seen = [], set()
+    lines = [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
+    if not lines or tuple(lines[0].split("\t")) != READS_HEADER:
+        raise Fail("reads-header: the read list's first row is not its header")
+    for ln in lines[1:]:
+        f = ln.split("\t")
+        if len(f) != len(READS_HEADER) or not all(x and x.strip() == x for x in f[:4]):
+            raise Fail(f"reads-row: {ln[:120]!r}")
+        path, scope, mode = f[:3]
+        if not path.startswith("/") or os.path.normpath(path) != path or path.startswith("//"):
+            raise Fail(f"reads-path: {path!r} is not an absolute normal path")
+        if scope not in READS_SCOPES or mode not in READS_MODES:
+            raise Fail(f"reads-kind: {path!r} has scope {scope!r} and mode {mode!r}")
+        if path in seen:
+            raise Fail(f"reads-duplicate: {path!r}")
+        seen.add(path)
+        rows.append((path, scope, mode))
+    return rows
+
+
+def reads_allowed(rows, p, kind):
+    """True if a row allows a call of this kind ("read" or "stat") on path p. A "named" row allows nothing; a stat of
+    a directory above a row that is not "named" is allowed (resolving that row's path looks at each directory on it)."""
+    for path, scope, mode in rows:
+        if mode == "named":
+            continue
+        if (p == path or (scope == "tree" and _under(p, path))) and (kind == "stat" or mode == "read"):
+            return True
+        if kind == "stat" and _under(path, p):
+            return True
+    return False
+
+
+def _reads_kind(e):
+    if e.get("mut") or (e["call"].startswith("open") and (e["write_only"] or e["rdwr"] or e["creat"] or e["trunc"])):
+        return "write"
+    if e["call"].startswith("open"):
+        return "stat" if e["opath"] else "read"
+    return "read" if e["call"] in EXECS else "stat"     # probes, readlink and chdir look at a name only
+
+
+def _reads_real(p):
+    """The path with every link resolved, or its directory's if it is gone; None if neither resolves."""
+    try:
+        return os.path.realpath(p, strict=True)
+    except OSError:
+        try:
+            d, b = os.path.split(p)
+            return os.path.join(os.path.realpath(d, strict=True), b)
+        except OSError:
+            return None
+
+
+def reads_check(text, rc, cwd, w_root, rows, program="python3", real=_reads_real):
+    """The check's record: pass, problems, and every traced call's path held against the rows or W. A call that
+    succeeded must be allowed both by its path as named and by that path with links resolved; a write must stay in W.
+    A failed call touched nothing: those outside the rows are counted, not stopped on."""
+    try:
+        return _reads_check(text, rc, cwd, w_root, rows, program, real)
+    except Exception as e:                                  # fail closed, with a reason no other test expects
+        return {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}
+
+
+def _reads_check(text, rc, cwd, w_root, rows, program, real):
+    probs = trace_problems(text, rc)
+    events, pprobs = parse_trace(text)
+    probs += pprobs
+    w_root = os.path.normpath(w_root)
+    w_real = real(w_root) or w_root
+    cwd = os.path.normpath(cwd)
+    bad, failed, chdir_seen, first_exec = set(), set(), False, None
+
+    def ok_path(p, kind):
+        if _under(p, w_root) or _under(p, w_real):
+            return True
+        if kind == "write":
+            return p in READS_WRITE_OK
+        return reads_allowed(rows, p, kind)
+
+    for e in events:
+        if e["call"] == "fchdir":
+            if e["ok"]:
+                probs.append("fchdir: a traced process changed directory by descriptor")
+                chdir_seen = True
+            continue
+        raw = e["path"]
+        if raw.startswith("/"):
+            p = os.path.normpath(raw)
+        elif raw and e["dirfd"] == "AT_FDCWD" and not chdir_seen:
+            p = os.path.normpath(os.path.join(cwd, raw))
+        else:
+            p = None
+        if e["call"] == "chdir" and e["ok"] and p != cwd:
+            chdir_seen = True
+        if e["call"] in EXECS and e["ok"] and first_exec is None:
+            first_exec = p
+        kind = _reads_kind(e)
+        if not e["ok"]:
+            if p is None or not ok_path(p, "stat"):
+                failed.add(p or raw)
+            continue
+        if p is None:
+            probs.append(f"unresolved: {e['call']} of {raw!r}")
+            continue
+        names = [p]
+        if not any(_under(p, x) for x in READS_PSEUDO):
+            r = real(raw if raw.startswith("/") else os.path.join(cwd, raw))     # '..' resolved on the node
+            if r is None:
+                probs.append(f"resolve-failed: {e['call']} of {p}")
+                continue
+            names.append(r)
+        for n in names:
+            if not ok_path(n, kind):
+                bad.add(f"{kind} {n}")
+    if first_exec is None or not os.path.basename(first_exec).startswith(program):
+        probs.append(f"reads-program: the trace's first program is not {program} ({first_exec})")
+    probs += [f"unlisted: {x}" for x in sorted(bad)[:READS_CAP]]
+    if len(bad) > READS_CAP:
+        probs.append(f"unlisted-more: {len(bad) - READS_CAP} more")
+    return {"pass": not probs, "problems": probs, "n_events": len(events), "n_rows": len(rows), "n_unlisted": len(bad),
+            "failed_outside": len(failed), "failed_outside_sample": sorted(failed)[:50]}
+
+
+def cmd_reads(a):
+    try:
+        text = open(a.trace).read() if os.path.exists(a.trace) else ""
+        with open(a.reads, "rb") as f:
+            data = f.read()
+        rec = reads_check(text, a.rc, a.cwd, a.w_root, load_reads(data.decode()))
+        rec["reads_sha256"] = hashlib.sha256(data).hexdigest()
+    except Exception as e:
+        rec = {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}
+    if os.path.exists(a.out):
+        print(f"refusing to overwrite {a.out}", file=sys.stderr)
+        return 2
+    with open(a.out, "w") as f:
+        json.dump(rec, f, indent=1, sort_keys=True)
+        f.write("\n")
+    print(json.dumps({"check": "reads", "pass": rec["pass"], "n_problems": len(rec["problems"])}))
+    return 0 if rec["pass"] else 1
+
+
 def cmd_exe(a):
     try:
         probs = exe_problems(a.path or [], json.load(open(a.manifest))["members"], ld_library_path=a.ld_library_path,
@@ -2042,6 +2200,10 @@ def main(argv=None):
     r.add_argument("--output", action="append")
     r.add_argument("--ghep-from-trace")
     r.add_argument("--compat-pins")
+    rd = sub.add_parser("reads-check")
+    for k in ("trace", "reads", "w-root", "cwd", "out"):
+        rd.add_argument("--" + k, required=True)
+    rd.add_argument("--rc", type=int, required=True)
     e = sub.add_parser("exe-check")
     e.add_argument("--manifest", required=True)
     e.add_argument("--path", action="append")
@@ -2098,7 +2260,7 @@ def main(argv=None):
             "messenger": cmd_messenger, "coverage-log": cmd_coverage, "coverage-keep": cmd_coverage_keep,
             "argv-check": cmd_argv,
             "host-check": cmd_host, "revision-compare": cmd_revision_compare, "node-record": cmd_node,
-            "pin-hash": cmd_pin_hash, "drain": cmd_drain}[a.cmd](a)
+            "pin-hash": cmd_pin_hash, "drain": cmd_drain, "reads-check": cmd_reads}[a.cmd](a)
 
 
 if __name__ == "__main__":

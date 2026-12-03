@@ -11,7 +11,9 @@ the gen5d/v1 5D density of one GENIE v3 tune, from events generated on phi_t dir
              Controls (the director's flux ruling): phi_t.npz is the pinned file and phi_t.json's own record of it;
              phi_t is the nu-e-constrained CV flux the data normalisation uses (phi_t.json's definition names the
              constrainer); and the file's integral, sum of its contents, equals the data normalisation's hFluxCV
-             (baseline_flux/flux_integral_universes_MEFHC.root, pinned, bin 1) to 1e-12 relative.
+             (its bin 1, of the pinned file 5eecae84) to 1e-12 relative. Round 16 (COVFIX PG, RULINGS-A2.md): by
+             default make-flux opens no hFluxCV file. Bin 1 is HFLUXCV_BIN1, the value F1's own make-flux read from
+             that file (HFLUXCV_BIN1_FROM names its receipt). --hfluxcv PATH re-reads a file instead, as F1 did.
   flux-check --flux F --work W [W ...]
              each gevgen work directory's input-flux.root histogram "spectrum", the one gevgen actually samples, must
              equal F's contents and edges bit for bit (the NOWIDTH control).
@@ -72,8 +74,17 @@ PG_SPLINE_PINS = {
                        "version v3_04_00 qualifier G1802a00000:k250:e1000")}
 E_LO, E_HI = 0.0, 100.0
 PHI_T_SHA256 = "bbcbade310d90e1ae487dde9d982e85cfe16fae35bba09dbde7db2dc99274ec5"   # gen5d_fluxfix/phi_t.npz
-HFLUXCV = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"
 HFLUXCV_SHA256 = "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb"
+# Round 16: hFluxCV's bin 1, copied by program from F1's committed make-flux receipt (read there from the file whose
+# sha256 is HFLUXCV_SHA256), so the default make-flux opens no protected file. A test pins the receipt's sha256 and
+# this value's repr against its "hFluxCV_bin1".
+HFLUXCV_BIN1 = 0.0006243343376851217
+HFLUXCV_BIN1_FROM = {
+    "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1a/"
+               "flux_phi_t_0_100.json",
+    "receipt_sha256": "79757adc2c825fe48bf9b6b2e1aa3362d7f0853d0ec44906f548cf1e7f07d40c",
+    "commit": "183b31e44f1750a4ec9d4e1dca265b53dda5048a",
+    "file_sha256": HFLUXCV_SHA256, "file_bytes": 6396, "read_utc": "2026-10-28T01:13:31.425226+00:00"}
 INTEGRAL_TOL = 1e-12
 
 
@@ -132,17 +143,22 @@ def cmd_make_flux(a):
         raise SystemExit(f"refusing to overwrite {a.out}")
     z, meta, p = gfr.load_phi_t(a.phi_t_dir)
     check_phi_t(gfr.sha256(p), meta)
-    if gfr.sha256(a.hfluxcv) != HFLUXCV_SHA256:
-        raise SystemExit(f"{a.hfluxcv} is not the pinned hFluxCV file")
     edges = np.asarray(z["edges"], float)
     c = flux_contents(edges, z["phi_t_density"])
     ROOT = gfr.import_root()
-    fh = ROOT.TFile.Open(a.hfluxcv)
-    h = fh.Get("hFluxCV") if fh else None
-    if not h:
-        raise SystemExit(f"no hFluxCV in {a.hfluxcv}")
-    hcv = float(h.GetBinContent(1))
-    fh.Close()
+    if a.hfluxcv is None:                   # round 16: the pinned value; no hFluxCV file is opened
+        hcv = HFLUXCV_BIN1
+        source = dict(HFLUXCV_BIN1_FROM, pinned_bin1=HFLUXCV_BIN1, opened=False)
+    else:
+        if gfr.sha256(a.hfluxcv) != HFLUXCV_SHA256:
+            raise SystemExit(f"{a.hfluxcv} is not the pinned hFluxCV file")
+        fh = ROOT.TFile.Open(a.hfluxcv)
+        h = fh.Get("hFluxCV") if fh else None
+        if not h:
+            raise SystemExit(f"no hFluxCV in {a.hfluxcv}")
+        hcv = float(h.GetBinContent(1))
+        fh.Close()
+        source = gfr.file_record(a.hfluxcv, "the data normalisation's flux integral")
     rel = check_integral(c, hcv)
     f = ROOT.TFile.Open(a.out, "RECREATE")
     h = ROOT.TH1D("flux_numu", "phi_t x width on [0,100] GeV;E_{#nu} (GeV);per-bin flux", c.size,
@@ -157,7 +173,7 @@ def cmd_make_flux(a):
         raise SystemExit("the written flux does not read back as phi_t x width")
     gfr.dump_json({"created_utc": now(), "file": gfr.file_record(a.out, "F1 flux (content = phi_t x width, 0-100 GeV)"),
                    "definition": "content_i = phi_t_i * w_i on every phi_t bin", "phi_t_npz": gfr.file_record(p, "phi_t"),
-                   "control": {"hFluxCV": gfr.file_record(a.hfluxcv, "the data normalisation's flux integral"),
+                   "control": {"hFluxCV": source,
                                "hFluxCV_bin1": hcv, "sum_contents": float(c.sum()), "rel_diff": rel,
                                "tolerance": INTEGRAL_TOL, "phi_t_definition": meta["definition"]},
                    "code": {"path": str(Path(__file__).resolve()), "sha256": gfr.sha256(Path(__file__).resolve())}},
@@ -275,7 +291,7 @@ def main(argv=None):
     m = sub.add_parser("make-flux")
     m.add_argument("--phi-t-dir", required=True)
     m.add_argument("--out", required=True)
-    m.add_argument("--hfluxcv", default=HFLUXCV)
+    m.add_argument("--hfluxcv", default=None)   # round 16: no default file; the pinned HFLUXCV_BIN1
     fc = sub.add_parser("flux-check")
     fc.add_argument("--flux", required=True)
     fc.add_argument("--work", nargs="+", required=True)

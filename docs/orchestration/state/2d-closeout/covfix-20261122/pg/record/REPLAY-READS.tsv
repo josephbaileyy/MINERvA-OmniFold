@@ -1,0 +1,53 @@
+# REPLAY-READS.tsv: every path B3's replay (pg-replay-g2111a.py, pg_replay.sh, all they run) opens,
+# executes or looks at outside the run's own directory (round 16, RULINGS-A2.md). Its writes stay in that
+# directory (W for pg_generate.sh, the new replay dir for the replay). scope: exact = the path itself,
+# tree = it and everything under it. mode: read = opened read-only, executed or looked at; stat = looked
+# at only (stat, access, readlink, chdir, an O_PATH open); named = named by the code, never touched. A
+# stat of a directory above a read or stat row is allowed too (resolving a path looks at each directory
+# on it); nothing else above or beside a row is. by: the code that names it (file:line; genie/ =
+# 3d-unfolding/genie/, pg/ = this lane), or trace: a path only the runtime trace shows. Checked
+# statically by test_replay_read_list (record/read_list.py) and, for make-flux, at run time by
+# pg_verify.py reads-check.
+path	scope	mode	by	note
+/pscratch	exact	stat	pg/install/pg-replay-g2111a.py:1 pg/install/pg-replay-g2111a.py:121 pg/record/REPLAY-READS.tsv:11	the runner's identity check (isdir)
+/global/common	exact	stat	pg/install/pg-replay-g2111a.py:1 pg/install/pg-replay-g2111a.py:121 pg/record/REPLAY-READS.tsv:12	the runner's identity check (isdir)
+/pscratch/sd/j/josephrb/covfix-pg	exact	stat	pg/install/pg-replay-g2111a.py:41 pg/record/REPLAY-READS.tsv:13	REPLAY_PARENT: the replay dir is made under it (the only writes)
+/tmp	exact	stat	pg/install/pg-replay-g2111a.py:1 pg/record/REPLAY-READS.tsv:14	named only as <replay>/tmp in the runner's docstring; TMPDIR is under the replay dir
+/pscratch/sd/j/josephrb/covfix-pg/products	tree	read	genie/pg_replay.sh:219 genie/pg_replay.sh:221 genie/pg_replay.sh:27 (+7)	slot 1's private genie_xsec and its UPS files (members-pinned)
+/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix	exact	stat	genie/gen5d_flux_reweight.py:57 genie/pg_replay.sh:241 genie/pg_replay.sh:26 (+1)	$PHIT, make-flux's --phi-t-dir: the directory itself
+/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/phi_t.npz	exact	read	trace: genie/gen5d_flux_reweight.py:346 (joined to $PHIT)	make-flux's phi_t (load_phi_t; pinned PHI_T_SHA256 bbcbade3)
+/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/phi_t.json	exact	read	trace: genie/gen5d_flux_reweight.py:348 (joined to $PHIT)	make-flux's phi_t record (load_phi_t)
+/pscratch/sd/j/josephrb/s5p-20260926	exact	named	genie/gen5d_flux_reweight.py:54 pg/record/REPLAY-READS.tsv:19	gen5d_flux_reweight.py DEFAULTS (its own CLI only; not used on import)
+/pscratch/sd/j/josephrb/s5p-20260926/gen5d	exact	named	genie/gen5d_flux_reweight.py:58 pg/record/REPLAY-READS.tsv:20	gen5d_flux_reweight.py DEFAULTS (its own CLI only)
+/pscratch/sd/j/josephrb/s5p-20260926/gen5d/code/tree	exact	named	genie/gen5d_flux_reweight.py:59 pg/record/REPLAY-READS.tsv:21	gen5d_flux_reweight.py DEFAULTS (its own CLI only)
+/pscratch/sd/j/josephrb/MINERvA-OmniFold	exact	named	genie/gen5d_flux_reweight.py:55 pg/record/REPLAY-READS.tsv:22	gen5d_flux_reweight.py DEFAULTS REPO (its own CLI only)
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux	exact	named	genie/gen5d_flux_reweight.py:61 pg/record/REPLAY-READS.tsv:23	gen5d_flux_reweight.py DEFAULTS (its own CLI only); FLUXU's directory: never opened (round 16)
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie	exact	named	genie/gen5d_flux_reweight.py:60 pg/record/REPLAY-READS.tsv:24	gen5d_flux_reweight.py DEFAULTS (its own CLI only)
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job	exact	named	genie/gen5d_flux_reweight.py:67 pg/record/REPLAY-READS.tsv:25	gen5d_flux_reweight.py DEFAULTS (its own CLI only)
+/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib	exact	named	genie/gen5d_flux_reweight.py:62 pg/record/REPLAY-READS.tsv:26	gen5d_flux_reweight.py DEFAULTS (its own CLI only)
+/cvmfs/larsoft.opensciencegrid.org	tree	read	genie/pg_pins.json:32 genie/pg_pins.json:33 genie/pg_replay.sh:208 (+22)	GENIE, genie_xsec, gcc and the UPS setup (manifest- and pin-checked)
+/cvmfs/minerva.opensciencegrid.org	tree	read	genie/gen5d_flux_reweight.py:63 genie/pg_pins.json:13 genie/pg_pins.json:17 (+6)	the compat shim's libssl/libcrypto targets (pinned); the revision check
+/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019/neutrino/MINERvA_MEflux.dat	exact	named	genie/gen5d_flux_reweight.py:65 pg/record/REPLAY-READS.tsv:29	gen5d_flux_reweight.py DEFAULTS (its own CLI only)
+/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0	tree	read	pg/record/REPLAY-READS.tsv:30 setup_salloc_env.sh:11 setup_salloc_env.sh:12 (+1)	the conda that activates root_6_28 (setup_salloc_env.sh)
+/global/homes/j/josephrb/.conda/envs/root_6_28	tree	read	pg/record/REPLAY-READS.tsv:31	the analysis environment, as $HOME names it (setup_salloc_env.sh)
+/global/u2/j/josephrb/.conda/envs/root_6_28	tree	read	genie/pg_pins.json:21 pg/record/REPLAY-READS.tsv:32	the analysis environment, at its real path
+/global/homes/j/josephrb/.genie_compatlibs	tree	read	pg/record/REPLAY-READS.tsv:33	the GENIE compat shim, as $HOME names it (setup_genie_v3.sh)
+/global/u2/j/josephrb/.genie_compatlibs	tree	read	genie/pg_pins.json:10 pg/record/REPLAY-READS.tsv:34	the GENIE compat shim, at its real path (pg_pins.json)
+/global/homes/j/josephrb/.rootrc	exact	read	pg/record/REPLAY-READS.tsv:35	ROOT's user resource file, if present
+/global/u2/j/josephrb/.rootrc	exact	read	pg/record/REPLAY-READS.tsv:36	ROOT's user resource file, at its real path
+/global/homes/j/josephrb/.rootmap	exact	read	pg/record/REPLAY-READS.tsv:37	ROOT's user rootmap probe (seen in the GENIE traces)
+/global/u2/j/josephrb/.rootmap	exact	read	pg/record/REPLAY-READS.tsv:38	ROOT's user rootmap probe, at its real path
+/global/homes/j/josephrb/.local	tree	read	pg/record/REPLAY-READS.tsv:39	python's user site (make-flux runs python3 -B, not -s)
+/global/u2/j/josephrb/.local	tree	read	pg/record/REPLAY-READS.tsv:40	python's user site, at its real path
+/usr	tree	read	genie/pg_pins.json:36 genie/pg_pins.json:37 genie/pg_pins.json:38 (+31)	system programs and libraries
+/bin	tree	read	genie/pg_verify.py:1465 genie/pg_verify.py:2 genie/pg_verify.py:2007 (+9)	system programs
+/sbin	tree	read	pg/record/REPLAY-READS.tsv:43	system programs
+/lib	tree	read	genie/pg_pins.json:34 genie/pg_verify.py:106 genie/pg_verify.py:459 (+1)	system libraries
+/lib64	tree	read	genie/pg_pins.json:35 genie/pg_verify.py:106 genie/pg_verify.py:462 (+1)	system libraries and the loader
+/etc	tree	read	genie/pg_verify.py:480 genie/pg_verify.py:551 pg/record/REPLAY-READS.tsv:46	system configuration (ld.so.cache, nsswitch, localtime)
+/opt	tree	read	pg/record/REPLAY-READS.tsv:47	the node's system software (Cray PE on Perlmutter)
+/var/lib/sss	tree	read	pg/record/REPLAY-READS.tsv:48	the passwd lookup's cache (getpwuid)
+/run	tree	stat	pg/record/REPLAY-READS.tsv:49	runtime sockets and state, looked at only
+/proc	tree	read	genie/pg_verify.py:1566 genie/pg_verify.py:1958 genie/pg_verify.py:1959 (+15)	the kernel's process view (held lexically)
+/sys	tree	read	genie/pg_verify.py:1566 pg/record/REPLAY-READS.tsv:51	the kernel's device view (held lexically)
+/dev	tree	read	genie/pg_replay.sh:224 genie/pg_replay.sh:283 genie/pg_replay.sh:284 (+17)	devices: null, urandom, the descriptors (held lexically)

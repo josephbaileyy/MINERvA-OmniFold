@@ -145,11 +145,11 @@ class Seeds(unittest.TestCase):
                                                               for k in range(7) for n in ("trace_check", "trace_check_gntpc")] + [
             f"out/{c}_{t}.json" for c in ("exe_check", "reduce_check", "coverage_check") for t in PG_TUNES] + [
             "out/argv_check.json", "out/messenger_check.json", "out/revision_start.json", "out/revision_end.json",
-            "out/revision_compare.json"]
+            "out/revision_compare.json", "out/reads_check_makeflux.json"]
         for c in checks:
             (self.tmp / c).parent.mkdir(parents=True, exist_ok=True)
             (self.tmp / c).write_text('{"check": "x", "pass": true}\n' if "trace" not in c else '{\n "pass": true\n}\n')
-        self.assertEqual(len(checks), 3 + 2 * (6 + 14) + 5)
+        self.assertEqual(len(checks), 3 + 2 * (6 + 14) + 6)
         for broken in ('{"pass": false}\n', "not json\n"):          # a failed or unreadable check refuses
             (self.tmp / checks[5]).write_text(broken)
             self.assertEqual(quiet(pg_lib.main, argv)[0], 2)
@@ -158,7 +158,13 @@ class Seeds(unittest.TestCase):
         (self.tmp / checks[5]).write_text('{\n "pass": true\n}\n')
         self.assertEqual(quiet(pg_lib.main, argv)[0], 0)
         rec = json.loads((self.tmp / "PRODUCTS.json").read_text())
-        self.assertEqual(len(rec["checks"]), 48)
+        self.assertEqual(len(rec["checks"]), 49)
+        (self.tmp / "PRODUCTS.json").unlink()                         # round 16: make-flux's reads are one of them
+        (self.tmp / "out/reads_check_makeflux.json").write_text('{"pass": false}\n')
+        self.assertEqual(quiet(pg_lib.main, argv)[0], 2)
+        (self.tmp / "out/reads_check_makeflux.json").write_text('{"pass": true}\n')
+        self.assertEqual(quiet(pg_lib.main, argv)[0], 0)
+        rec = json.loads((self.tmp / "PRODUCTS.json").read_text())
         self.assertTrue(all(rec["checks"].values()))
         self.assertEqual([(p["u"], p["truth"], p["bridged"]) for p in rec["products"]],
                          [(0, "genie_v3_g21", "out/prep/bridged/genie_v3_g21.json"),
@@ -348,6 +354,7 @@ case "$1" in
          cp "$PG_STUB_ROOT" input-flux.root
          [ -z "$PG_STUB_UNLISTABLE" ] || chmod a-r .
          [ "$5" != "${PG_STUB_LOCK_SEED:-none}" ] || chmod 0555 . ;;
+  flux) cp "$PG_STUB_ROOT" "$3"; echo '{}' > "${3%.root}.json"; echo t > "$PG_TRACE_DIR/makeflux.trace" ;;   # r16
   coverage) mkdir -p "$4"; cd "$4"; echo st > genie-mcjob-123456789.status   # a GENIE record, and one not to keep
          echo "Warning in <TDirectoryFile::Append>: Replacing existing TH1: mec_cc (Potential memory leak)." > gevgen.err
          printf '1764271685 NOTICE GEVGDriver : [n] <GEVGDriver.cxx::Configure (154)> : \n* Configuring event generation driver for initial state: \x60nu-pdg:14;tgt-pdg:1000060120;\x27 using x.\n1764271685 NOTICE gevgen : [n] <gEvGen.cxx::Main (1)> : GHEP-RECORD\n' > gevgen.log
@@ -387,6 +394,8 @@ if fail and fail in " ".join(a):
     print('{"pass": false}'); sys.exit(1)
 if a[0] == "messenger":
     open(a[a.index("--out") + 1], "x").write("messenger")
+if a[0] == "reads-check":                              # round 16: its record goes to --out
+    open(a[a.index("--out") + 1], "x").write('{"pass": true}')
 if a[0] == "revision":
     n = sum(1 for ln in open(os.environ["PG_STUB_LOG"]) if ln.startswith("pg_verify revision"))
     rev = "2" if os.environ.get("PG_STUB_REVISION_CHANGE") and n >= 2 else "1"
@@ -552,11 +561,23 @@ class Generate(unittest.TestCase):
         self.assertIn("[pg] the deploy unchanged: pass", out)
         self.assertIn("[pg] the required inventory: pass", out)
         tenv = [ln for ln in self.log.read_text().splitlines() if ln.startswith("trace-env ")]
-        self.assertEqual(len(tenv), 2 + 2 + 2 + 14)                 # reduce, graphs, coverage, tasks: all on fd 9
+        self.assertEqual(len(tenv), 2 + 2 + 2 + 14 + 1)             # reduce, graphs, coverage, tasks, flux: fd 9
+        self.assertIn("trace-env flux fd=9 dir=set", tenv)           # round 16: make-flux traced
+        lg = self.log.read_text().splitlines()
+        fl = [ln for ln in lg if ln.startswith("run_gevgen_v3 flux")]
+        self.assertEqual(fl, [f"run_gevgen_v3 flux /pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix "
+                              f"{self.W}/out/flux_phi_t_0_100.root"])
+        rc = [ln for ln in lg if ln.startswith("pg_verify reads-check")]
+        self.assertEqual(rc, [f"pg_verify reads-check --trace {self.W}/out/traces/makeflux.trace --rc 0 --reads "
+                              f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/PG-READS.tsv --w-root {self.W} --cwd {self.W} "
+                              f"--out {self.W}/out/reads_check_makeflux.json"])
+        self.assertLess(lg.index(fl[0]), lg.index(rc[0]))
+        self.assertFalse(any(ln.startswith("gen5d_v3 make-flux") for ln in lg))   # only through the traced mode
         self.assertTrue(all(ln.endswith(" fd=9 dir=set") for ln in tenv), tenv)
         self.assertEqual(pg_lib.inventory_problems(str(self.W), pg_lib.inventory()), [])
         checks = json.loads((self.W / "PRODUCTS.json").read_text())["checks"]
-        self.assertEqual(len(checks), 3 + 2 * (6 + 2 * 7) + 5)
+        self.assertEqual(len(checks), 3 + 2 * (6 + 2 * 7) + 6)          # round 16: make-flux's reads
+        self.assertIn("out/reads_check_makeflux.json", checks)
         self.assertTrue(all(checks.values()))
         self.assertIn("[pg] generation: pass (14 gst)", out)
         log = self.log.read_text().splitlines()
@@ -1156,6 +1177,13 @@ class Generate(unittest.TestCase):
         self.assertFalse((self.W / "out/coverage").exists())
         self.assertNotIn("coverage-keep", self.log.read_text())
 
+    def test_round16_a_failed_reads_check_stops(self):
+        p = self.run_gen(PG_STUB_VERIFY_FAIL="reads-check")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("[pg] STOP: make-flux's reads (the read list) rc=1", p.stdout)
+        self.assertNotIn("[pg] flux file and spline check: pass", p.stdout)
+        self.assertNotIn("run_gevgen_v3 graphs", self.log.read_text())     # nothing after it runs
+
 
 class Replay(unittest.TestCase):
     """pg_replay.sh (B3's driver) against the same stubbed deploy (Generate's setUp, none of its tests)."""
@@ -1176,6 +1204,12 @@ class Replay(unittest.TestCase):
         return subprocess.run(["bash", str(self.dep / "3d-unfolding/genie/pg_replay.sh"), "--workdir", str(self.R),
                                *args], cwd=self.R, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
+    def test_round16_a_failed_reads_check_stops(self):
+        p = self.run_replay(PG_STUB_VERIFY_FAIL="reads-check")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("[replay] STOP: make-flux's reads (the read list) rc=1", p.stdout)
+        self.assertNotIn("run_gevgen_v3 graphs", self.log.read_text())
+
     def test_the_replay(self):
         import resource
         old = resource.getrlimit(resource.RLIMIT_CORE)
@@ -1189,7 +1223,17 @@ class Replay(unittest.TestCase):
         self.assertEqual(len(gen), 1)
         self.assertEqual(gen[0][2:6], ["G21_11a_00_000", str(self.R / "splines"), "100", "123456789"])
         tenv = [ln for ln in log if ln.startswith("trace-env ")]
-        self.assertEqual(len(tenv), 6)                        # reduce x2, graphs, coverage x2, genie: all on fd 9
+        self.assertEqual(len(tenv), 7)                        # reduce x2, graphs, coverage x2, genie, flux: fd 9
+        self.assertIn("trace-env flux fd=9 dir=set", tenv)     # round 16: make-flux traced
+        fl = [ln for ln in log if ln.startswith("run_gevgen_v3 flux")]
+        self.assertEqual(fl, [f"run_gevgen_v3 flux /pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix "
+                              f"{self.R}/flux_phi_t_0_100.root"])
+        rc = [ln for ln in log if ln.startswith("pg_verify reads-check")]
+        self.assertEqual(rc, [f"pg_verify reads-check --trace {self.R}/traces/makeflux.trace --rc 0 --reads "
+                              f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv --w-root {self.R} --cwd {self.R} "
+                              f"--out {self.R}/reads_check_makeflux.json"])
+        self.assertLess(log.index(fl[0]), log.index(rc[0]))
+        self.assertFalse(any(ln.startswith("gen5d_v3 make-flux") for ln in log))   # only through the traced mode
         self.assertTrue(all(ln.endswith(" fd=9 dir=set") for ln in tenv))
         roles = [ln.split("--role ")[1].split()[0] for ln in log if ln.startswith("pg_verify trace-check")]
         self.assertEqual(sorted(roles), ["coverage", "coverage", "gevgen", "gntpc", "graphs", "reduce", "reduce"])
@@ -1221,7 +1265,8 @@ class Replay(unittest.TestCase):
                          [str(self.R / f"coverage/{t}/gevgen.err") for t in ("G21_11a_00_000", "G18_02a_00_000")])
         rec = json.loads((self.R / "replay.json").read_text())
         self.assertTrue(rec["pass"])
-        self.assertEqual(len(rec["checks"]), 24)
+        self.assertEqual(len(rec["checks"]), 25)                     # round 16: make-flux's reads
+        self.assertIs(rec["checks"]["reads_check_makeflux.json"], True)
         self.assertEqual(rec["schema"], "covfix-pg-replay-run/4")
         self.assertEqual(rec["gst_merged_schema"], pg_lib.root_schema(str(self.gst_tpl)))   # hadd's (B6)
         gone = json.loads((self.R / "deleted.json").read_text())
@@ -2009,3 +2054,191 @@ class Leak7(Leak6):
                         if err is not None:
                             self.fail(f"a candidate without ROOT's method byte STOPped: {err}")
                         self.assertEqual(got, [])
+
+
+# ------------------------------------------------------------------- round 16: the read lists and make-flux's pin
+
+_rl = importlib.util.spec_from_file_location("read_list", RECORD_DIR / "read_list.py")
+RL = importlib.util.module_from_spec(_rl)
+_rl.loader.exec_module(RL)
+FLUXU = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"
+PHIT = "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix"
+LISTS = (("pg_replay.sh", "REPLAY-READS.tsv"), ("pg_generate.sh", "PG-READS.tsv"))
+F1_RECEIPT_SHA = "79757adc2c825fe48bf9b6b2e1aa3362d7f0853d0ec44906f548cf1e7f07d40c"   # f1a/flux_phi_t_0_100.json
+
+
+class ReadLists(unittest.TestCase):
+    """Round 16 (RULINGS-A2.md, the FLUXU incident): each driver's committed read list covers every absolute path
+    its code names (read_list.py's closure scan), holds no row the code does not reach, and allows nothing of FLUXU."""
+
+    def rows(self, tsv):
+        text = (RECORD_DIR / tsv).read_text()
+        PV.load_reads(text)                                             # the runtime check's own reading of it
+        return RL.load_rows(text)
+
+    def test_replay_read_list(self):
+        for driver, tsv in LISTS:
+            with self.subTest(driver):
+                rows = self.rows(tsv)
+                found = RL.literals(driver)
+                self.assertGreater(len(found), 40)
+                self.assertEqual(RL.check(rows, found), ([], []))
+                for r in rows:                                          # every row cites code or the trace
+                    self.assertTrue(r[3].startswith("trace:") or re.match(r"(genie|pg|setup_salloc_env\.sh)", r[3]), r)
+
+    def test_the_closures(self):
+        rep, gen = RL.closure("pg_replay.sh"), RL.closure("pg_generate.sh")
+        for rel in ("3d-unfolding/genie/pg_replay.sh", "3d-unfolding/genie/run_gevgen_v3.sh",
+                    "3d-unfolding/genie/gen5d_v3.py", "3d-unfolding/genie/gen5d_flux_reweight.py",
+                    "3d-unfolding/genie/pg_verify.py", "3d-unfolding/genie/pg_lib.py", "setup_salloc_env.sh",
+                    "3d-unfolding/genie/setup_genie_v3.sh", "3d-unfolding/genie/pg_pins.json", RL.RUNNER):
+            self.assertIn(rel, rep)
+        for rel in ("3d-unfolding/genie/pg_generate.sh", "nd-unfolding/fd_f1_prep.py", "nd-unfolding/pv-ladder/pvl_lib.py",
+                    "3d-unfolding/genie/gen5d_v3.py", "3d-unfolding/genie/gen5d_flux_reweight.py"):
+            self.assertIn(rel, gen)
+        self.assertNotIn(RL.RUNNER, gen)
+
+    def test_fluxu_is_allowed_nothing(self):
+        for driver, tsv in LISTS:
+            with self.subTest(driver):
+                rows = PV.load_reads((RECORD_DIR / tsv).read_text())
+                for p in (FLUXU, os.path.dirname(FLUXU)):
+                    self.assertFalse(PV.reads_allowed(rows, p, "read") or PV.reads_allowed(rows, p, "stat"), p)
+                self.assertIn((os.path.dirname(FLUXU), "exact", "named"), rows)
+                self.assertNotIn(FLUXU, RL.literals(driver))            # no code names it any more
+                self.assertIn((PHIT, "exact", "stat"), rows)
+                self.assertIn((PHIT + "/phi_t.npz", "exact", "read"), rows)
+                self.assertIn((PHIT + "/phi_t.json", "exact", "read"), rows)
+                self.assertFalse(PV.reads_allowed(rows, PHIT + "/phi_t.other", "read"))
+
+    def test_the_scan_sees_composed_names(self):
+        py = 'R = "/pscratch/sd/x"\nS = f"{R}/base"\nD = {"b": f"{S}/flux.root", "c": R + "/c", "u": f"{Q}/n"}\n'
+        got = {p for _, p in RL._py_literals(py)}
+        self.assertTrue({"/pscratch/sd/x", "/pscratch/sd/x/base", "/pscratch/sd/x/base/flux.root",
+                         "/pscratch/sd/x/c"} <= got, got)
+        self.assertNotIn("/n", got)                                     # after a value known only at run time: nothing
+        sh = 'P=/pscratch/a\nX="${Y:-/global/b/c}"\nW=""\ncase "$1" in --w) W=$2 ;; esac\nls "$P/q" "$W/tmp" "$Z/r"\n'
+        env = RL._sh_vars(sh)
+        toks = {t for ln in sh.splitlines() for t in RL._tokens(RL._sh_sub(ln, env))}
+        self.assertTrue({"/pscratch/a", "/pscratch/a/q", "/global/b/c"} <= toks, toks)
+        self.assertFalse({"/tmp", "/r"} & toks, toks)                   # W is set at run time, Z nowhere
+        self.assertEqual(RL._tokens('awk "/tgt:1/ { print }" 2>/dev/null s/^/--p /'), ["/dev/null"])
+
+    def test_a_restored_fluxu_default_and_a_stale_row_are_caught(self):
+        tmp = Path(tempfile.mkdtemp(prefix="pg-rl-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for rel in RL.closure("pg_replay.sh"):
+            (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / rel, tmp / rel)
+        v3 = tmp / "3d-unfolding/genie/gen5d_v3.py"
+        v3.write_text(v3.read_text().replace('HFLUXCV_SHA256 = "', f'HFLUXCV = "{FLUXU}"\nHFLUXCV_SHA256 = "', 1))
+        rows = self.rows("REPLAY-READS.tsv")
+        self.assertEqual(RL.check(rows, RL.literals("pg_replay.sh", repo=tmp)), ([FLUXU], []))
+        self.assertEqual(RL.check(rows + [("/cvmfs/other.org", "tree", "read", "genie/x.py:1")],
+                                  RL.literals("pg_replay.sh")), ([], ["/cvmfs/other.org"]))
+
+
+class MakeFluxPin(unittest.TestCase):
+    """Round 16: make-flux opens no hFluxCV file by default; bin 1 is F1's own reading of the pinned file, copied
+    from its committed receipt."""
+
+    def test_the_pinned_value_is_f1s_receipt(self):
+        src = V3.HFLUXCV_BIN1_FROM
+        f = REPO / src["receipt"]
+        self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), F1_RECEIPT_SHA)
+        self.assertEqual(src["receipt_sha256"], F1_RECEIPT_SHA)
+        d = json.loads(f.read_text())
+        self.assertEqual(repr(d["control"]["hFluxCV_bin1"]), repr(V3.HFLUXCV_BIN1))
+        self.assertEqual(d["control"]["hFluxCV_bin1"], V3.HFLUXCV_BIN1)
+        self.assertEqual((d["control"]["hFluxCV"]["sha256"], d["control"]["hFluxCV"]["bytes"], d["created_utc"]),
+                         (V3.HFLUXCV_SHA256, src["file_bytes"], src["read_utc"]))
+        self.assertEqual(src["file_sha256"], V3.HFLUXCV_SHA256)
+        self.assertEqual(d["control"]["hFluxCV"]["path"], FLUXU)          # the file it was read from, named only here
+        git = subprocess.run(["git", "-C", os.environ.get("PG_GIT_ROOT") or str(REPO), "log", "--format=%H",
+                              "--diff-filter=A", "--", src["receipt"]], capture_output=True, text=True)
+        if git.returncode == 0 and git.stdout.strip():                   # a sandbox copy has no history
+            self.assertEqual(git.stdout.split()[-1], src["commit"])
+        self.assertFalse(hasattr(V3, "HFLUXCV"))
+
+    def test_no_default_file(self):
+        got = {}
+        with mock.patch.object(V3, "cmd_make_flux", lambda a: got.setdefault("a", a) and 0):
+            V3.main(["make-flux", "--phi-t-dir", "/p", "--out", "/o.root"])
+        self.assertIsNone(got["a"].hfluxcv)
+
+    def make(self, hfluxcv=None):
+        """Run cmd_make_flux on a fake phi_t, with ROOT faked, recording every path opened."""
+        import numpy as np
+        tmp = Path(tempfile.mkdtemp(prefix="pg-mf-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        phit = tmp / "phit"
+        phit.mkdir()
+        np.savez(phit / "phi_t.npz", edges=np.array([0.0, 100.0]), phi_t_density=np.array([V3.HFLUXCV_BIN1 / 100.0]))
+        (phit / "phi_t.json").write_text(json.dumps({"definition": "nuE constraint true", "npz_sha256": hashlib.sha256(
+            (phit / "phi_t.npz").read_bytes()).hexdigest()}))
+        hist = {}
+
+        class H:
+            def __init__(self, *a):
+                self.c = {}
+            def SetBinContent(self, i, v):                               # noqa: E306
+                self.c[i] = v
+            def SetDirectory(self, f):
+                f.h = self
+            def Write(self):
+                pass
+
+        class F:
+            def __init__(self, path, mode):
+                self.path = path
+                open(path, "wb").write(b"root")                         # through the hooked open: it is recorded
+            def Close(self):
+                hist[self.path] = self.h
+
+        class ROOT:
+            class TFile:
+                Open = staticmethod(lambda p, m="READ": F(p, m))
+            TH1D = H
+        opened = []
+        real_open, real_os_open = open, os.open
+
+        def rec_open(p, *a, **k):
+            opened.append(os.fspath(p) if not isinstance(p, int) else p)
+            return real_open(p, *a, **k)
+
+        def rec_os_open(p, *a, **k):
+            opened.append(os.fspath(p))
+            return real_os_open(p, *a, **k)
+        out = tmp / "w" / "flux.root"
+        out.parent.mkdir()
+        gfr = V3.__dict__.get("gfr") or importlib.import_module("gen5d_flux_reweight")
+        a = mock.Mock(phi_t_dir=str(phit), out=str(out), hfluxcv=hfluxcv)
+        with mock.patch.object(gfr, "import_root", lambda: ROOT), \
+                mock.patch.object(gfr, "read_th1", lambda R, p, n: (np.array([0.0, 100.0]),
+                                                                     np.array([hist[p].c[1]]))), \
+                mock.patch.object(V3, "check_phi_t", lambda s, m: None), \
+                mock.patch("builtins.open", rec_open), mock.patch("os.open", rec_os_open), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc = V3.cmd_make_flux(a)
+        return rc, opened, tmp, out
+
+    def test_make_flux_opens_no_hfluxcv_file(self):
+        rc, opened, tmp, out = self.make()
+        self.assertEqual(rc, 0)
+        allowed = {str(tmp / "phit/phi_t.npz"), str(tmp / "phit/phi_t.json"), str(out), str(out)[:-5] + ".json",
+                   str(Path(V3.__file__).resolve())}
+        self.assertEqual({p for p in opened if isinstance(p, str)} - allowed, set(), opened)
+        self.assertFalse(any("baseline_flux" in str(p) or "MEFHC" in str(p) for p in opened))
+        ctl = json.loads(Path(str(out)[:-5] + ".json").read_text())["control"]
+        self.assertEqual((ctl["hFluxCV"]["opened"], ctl["hFluxCV"]["pinned_bin1"], ctl["hFluxCV_bin1"]),
+                         (False, V3.HFLUXCV_BIN1, V3.HFLUXCV_BIN1))
+        self.assertEqual(ctl["hFluxCV"]["receipt_sha256"], F1_RECEIPT_SHA)
+        self.assertLessEqual(ctl["rel_diff"], 1e-12)
+
+    def test_an_explicit_file_is_still_held_to_its_pin(self):
+        tmp = Path(tempfile.mkdtemp(prefix="pg-mf2-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "other.root").write_bytes(b"not the pinned file")
+        with self.assertRaises(SystemExit) as e:
+            self.make(hfluxcv=str(tmp / "other.root"))
+        self.assertIn("is not the pinned hFluxCV file", str(e.exception))
