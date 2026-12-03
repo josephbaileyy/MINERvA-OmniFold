@@ -3167,6 +3167,116 @@ def audit4_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# Claims-audit batch 5 (FINAL-B5.md sha256 d17ce1b5, delta read agy gemini-4-hydrogen-xhigh + codex-school
+# gpt-6.2-sol, reads-20261202/b5-read/): the s5e criteria were frozen (K1 before any candidate run; A1-A3,
+# amendment 3), the assessment is A_FAIL on A3, and RE-1's sigma_stat sets the flag rule's per-bin threshold.
+# The pins join A4_PINS, so a4() loads them; the s5e receipts are read here.
+A4_PINS.update({
+    "B5-1": (
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 57, "`R`'s development exit required K1 to pass and the departures not to worsen."),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 58, 'frozen before any candidate run.'),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 67, '| K1 nominal closure, 20 background-inclusive | **PASS**: max \\|t\\| 2.18, none beyond 3.6. B0 on the same seeds FAILS'),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 77, '| criterion (frozen, amendment 3) | result | verdict |'),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 79, '| A1: C3 on 40 fresh nominal background-inclusive experiments | max \\|t\\| 2.69, none beyond 3.6;'),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 87, '**Verdict: A_FAIL** (A3).'),
+    ),
+    "B5-2": (
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 77, '| criterion (frozen, amendment 3) | result | verdict |'),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 81, 'A3: stability'),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 87, '**Verdict: A_FAIL** (A3).'),
+        ("KNOWN_ISSUES.md", 65, "`R` is not adopted: its assessment failed on the estimator's numerical floor"),
+    ),
+    "B5-3": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 141, 'σ_stat: `sqrt(diag(stat))` of the S5 production covariance `6689d2fc'),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 149, "The rule is: FLAG if any cell's mean arm difference exceeds 1 σ_stat, or the integrated difference exceeds 0.5 %."),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 176, 'The FLAG rule uses σ_stat as declared.'),
+    ),
+})
+A4_PINS["B5-1b"] = A4_PINS["B5-1"]
+A5_RECEIPTS = ("docs/orchestration/state/s5e/cand/assess_receipt.json", "docs/orchestration/state/s5e/cand/dev_receipt.json")
+
+
+def _a5_json(d: dict, i: int) -> dict:
+    p = A5_RECEIPTS[i]
+    if p not in d:
+        d[p] = json.loads((HERE.parents[1] / p).read_text())
+    return d[p]
+
+
+def _a5_assess(d: dict) -> bool:
+    """s5e: the fresh assessment is A_FAIL with 40 nominal experiments, and K1's B0 reference fails on the same seeds."""
+    a, k = _a5_json(d, 0), _a5_json(d, 1)
+    return a["verdict"] == "A_FAIL" and a["points"]["nominal"]["n"] == 40 and k["K1"]["B0_criterion"]["pass"] is False
+
+
+def _a5_pull(d: dict) -> bool:
+    """B5-1b: the printed pooled pull width 1.02 is assess_receipt.json A2.pooled_pull_sd at .2f."""
+    return f"{_a5_json(d, 0)['A2']['pooled_pull_sd']:.2f}" == "1.02"
+
+
+AUDIT5_CLAIMS = (
+    ("B5-1 appB_negweight: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:67; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87",
+     "appB_negweight.tex",
+     "The nominal closure criterion was set in advance for the paired development check of both "
+     "refinements and for the fresh assessment of the sixteen-cell estimator. The overall assessment "
+     "failed on numerical stability on data (Table~\\ref{tab:validation-inventory}).",
+     lambda d, s: _a4_pins(d, "B5-1") and _a5_assess(d)),
+    ("B5-1b appA_methods: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:67; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87",
+     "appA_methods.tex",
+     "Prespecified nominal closure criterion for both refinements in paired development and for the "
+     "sixteen-cell estimator in its fresh assessment & Negative weights reduce the high-$W$ bias. The "
+     "sixteen-cell estimator passes nominal closure with a pooled pull width of 1.02. The overall "
+     "assessment fails on numerical stability on data.",
+     lambda d, s: _a4_pins(d, "B5-1b") and _a5_assess(d) and _a5_pull(d)),
+    ("B5-2 appD_reproducibility: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:81; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87; KNOWN_ISSUES.md:65",
+     "appD_reproducibility.tex",
+     "The refined estimator passed its prespecified nominal closure criterion and failed its "
+     "prespecified numerical-stability criterion on data. No prespecified criterion governed the "
+     "choices in this row, so they are descriptive.",
+     lambda d, s: _a4_pins(d, "B5-2") and _a5_assess(d)),
+    ("B5-3 appB_negweight: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176",
+     "appB_negweight.tex",
+     "Here $\\sigma_{\\mathrm{stat}}$ is from the purity-based statistical covariance and sets the "
+     "per-bin threshold of the flag rule set in advance.",
+     lambda d, s: _a4_pins(d, "B5-3")),
+)
+AUDIT5_ABSENT = (
+    ("B5-1: the withdrawn form stays out: The comparison is descriptive because no common criterion "
+     "was set in advance", "appB_negweight.tex", "The comparison is descriptive because no common criterion was set in advance"),
+    ("B5-1b: the withdrawn form stays out: Descriptive, with no common prespecified criterion", "appA_methods.tex", "Descriptive, with no common prespecified criterion"),
+    ("B5-2: the withdrawn form stays out: Descriptive because no common criterion was set in advance.", "appD_reproducibility.tex", "Descriptive because no common criterion was set in advance."),
+    ("B5-3: the withdrawn form stays out: serves as a common reference scale for the descriptive "
+     "comparison", "appB_negweight.tex", "serves as a common reference scale for the descriptive comparison"),
+)
+
+
+def audit5_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = a4()
+    out = []
+    for lab, f, sent, fact in AUDIT5_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, IndexError, OSError) as e:
+            good = False
+            print(f"  audit 5 record error in {lab!r}: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in AUDIT5_ABSENT]
+    return out
+
+
 def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = capgap()
     out = []
@@ -3549,6 +3659,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += batch3w_claims(sources)
     rows += n12_claims(sources)
     rows += audit4_claims(sources)
+    rows += audit5_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -4098,6 +4209,64 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
         finally:
             A4_OVERRIDE = None
     c, o = _absent_self_test(base, AUDIT4_ABSENT, "audit 4")
+    return caught + c, ok and o
+
+
+_A5_MUT = (  # (row index in AUDIT5_CLAIMS, old, new)
+    (0, "The overall assessment failed on numerical stability on data", "The overall assessment passed on numerical stability on data"),
+    (1, "The overall assessment fails on numerical stability on data.", "The overall assessment passes on numerical stability on data."),
+    (1, "passes nominal closure with a pooled pull width of 1.02.", "passes nominal closure with a pooled pull width of 1.20."),
+    (2, "and failed its prespecified numerical-stability criterion on data.", "and passed its prespecified numerical-stability criterion on data."),
+    (3, "sets the per-bin threshold of the flag rule set in advance.", "sets both thresholds of the flag rule set in advance."),
+)
+
+
+def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Claims-audit batch 5: each sentence's meaning change, each item's first record pin removed, and the s5e
+    verdict, pull width and B0 reference altered must fail the row(s) named; each withdrawn form re-inserted must fail.
+    Returns (caught, ok)."""
+    import copy
+    global A4_OVERRIDE
+    caught, ok = 0, True
+    labs = [r[0] for r in AUDIT5_CLAIMS]
+
+    def expect(what: str, trial, idx) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]}
+        if {labs[i] for i in idx} <= got:
+            caught += 1; print(f"  caught      audit 5: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  audit 5: {what}")
+
+    for i, old, new in _A5_MUT:
+        f = AUDIT5_CLAIMS[i][1]
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   audit 5 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{labs[i].split()[0]}: {old} -> {new}", trial, (i,))
+    rec = a4()
+    for i in range(2):
+        _a5_json(rec, i)
+    A, K = A5_RECEIPTS
+    plants = [(f"{k}: pinned record text removed ({Path(A4_PINS[k][0][0]).name}:{A4_PINS[k][0][1]})",
+               (lambda k: lambda d: d.__setitem__(A4_PINS[k][0][0], d[A4_PINS[k][0][0]].replace(
+                   re.sub(r"\s+", " ", A4_PINS[k][0][2]), "")))(k),
+               tuple(j for j, r in enumerate(AUDIT5_CLAIMS) if r[0].startswith(k + " ")))
+              for k in ("B5-1", "B5-2", "B5-3")]
+    plants += [("s5e: the assessment verdict A_PASS", lambda d: d[A].__setitem__("verdict", "A_PASS"), (0, 1, 2)),
+               ("s5e: the pooled pull width 1.03", lambda d: d[A]["A2"].__setitem__("pooled_pull_sd", 1.03), (1,)),
+               ("s5e: B0 passes K1 on the same seeds", lambda d: d[K]["K1"]["B0_criterion"].__setitem__("pass", True), (0, 1, 2))]
+    for what, plant, idx in plants:
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   audit 5 record plant {what}"); continue
+        try:
+            A4_OVERRIDE = d
+            expect(f"record: {what}", dict(base), idx)
+        finally:
+            A4_OVERRIDE = None
+    c, o = _absent_self_test(base, AUDIT5_ABSENT, "audit 5")
     return caught + c, ok and o
 
 
@@ -5481,6 +5650,8 @@ def self_test() -> int:
     c, o = _n12_self_test(base)
     caught += c; ok = ok and o
     c, o = _audit4_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _audit5_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
