@@ -1,12 +1,14 @@
-# FDBIAS Amendment A, step A0-L v2.2: the local truth-adapter schema check (2026-12-03; final delta after round 4; NOT RUN)
+# FDBIAS Amendment A, step A0-L v2.2: the local truth-adapter schema check (2026-12-03; RUN once, as run-2)
 
 **By** limitation-resolver, under Amendment A rev 2 (bound `105d826a`, on main by #1634) and the director's rulings of
 2026-12-02. **A0-L binds no retained set.** Its verdict is HELD until the adapter package returns to the director.
 
 **v1 and why v2.** v1 (`a0l.py` 7f7e1c48) ran once, as record b5d82620 (`run/`). Its verdicts stand. Its lookup hashed
 the bytes of every tracked JSON under two roots, so its "opens no residual" was false as written (see `run/ERRATUM.md`).
-v2 reads only an allowlist through `../manifest/readset.py`. Its one re-run waits for the director's fresh GO, and goes
-in a new run directory, superseding b5d82620. v1's code was replaced at the same paths. Its bytes are in git at
+v2 reads only an allowlist through `../manifest/readset.py`. Its one re-run is **run-2** (`run-2/`, record b179fb3f; the
+director's GO of 2026-12-03; launcher `launch-a0l-run2.sh` e36871ba; head f486d006; rc 0). **b5d82620 is SUPERSEDED-BY
+run-2** (`run/SUPERSEDED-BY.md`). run-2's read set is exactly the 18 allowlisted git objects, each read once. Every
+truth's verdict and every family's status equal v1's. v1's code was replaced at the same paths. Its bytes are in git at
 b00fac6e (`a0l.py` 7f7e1c48, `test_a0l.py` f1500c7e, `mutants_a0l.py` 33944bf6). Its receipts stay unchanged as
 `receipts/tests.txt` and `receipts/mutants.txt`, SUPERSEDED-BY the v2 receipts (`receipts/tests-v2.txt`, `receipts/mutants-v2.txt`),
 which are in turn SUPERSEDED-BY the v2.2 receipts (`receipts/*-v2.2.txt`, round 4's inputs) and then by the final
@@ -35,5 +37,6 @@ receipts (`receipts/*-v2.2-final.txt`), all recording one head with the adapter 
 
 **The verdicts:** as v1, except that a nominal entry carrying a ratio pin is REJECTED.
 
-**Run (only on the director's fresh GO):** `python3 -I a0l.py --out run-2/a0l.json`, once, on the clean committed tree,
-with the record committed before it is read.
+**Run (done, once):** `python3 -I a0l.py --out run-2/a0l.json` on the clean committed tree at f486d006, through
+`run-2/launch-a0l-run2.sh` (e36871ba: fail-closed gates on the GO head, a clean tree and the a0l.py and readset.py shas;
+`env -i`; `nice -n 10`). The record was committed (b179fb3f) before it was read.

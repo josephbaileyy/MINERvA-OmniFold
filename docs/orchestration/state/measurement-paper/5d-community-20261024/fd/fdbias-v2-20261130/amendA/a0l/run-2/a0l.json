@@ -1,0 +1,189 @@
+{
+ "controls": {
+  "amendment_sha256": "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab",
+  "code_pins": {
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/manifest/readset.py": "0f80af67c14f222d253058ac0688609a05fe783a420e1a0b15333291cd50dedd",
+   "nd-unfolding/fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+   "nd-unfolding/fd_f0_regrade.py": "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2",
+   "nd-unfolding/pv-ladder/prep-SHA256SUMS": "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
+   "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+   "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+   "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c"
+  },
+  "head": "f486d006c78cbc8bffae93e70e7585e940872481",
+  "manifest_sha256": "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
+ },
+ "deny_source": "the director, 2026-12-02, message to limitation-resolver (denylist for the A0-L/adapter read-set test)",
+ "families": {
+  "GENIE": {
+   "members": {
+    "A7_genie_cv": "ADAPTER-II",
+    "A7_genie_mec": "ADAPTER-II",
+    "A7_mnvtune": "ADAPTER-II",
+    "W2": "NATIVE",
+    "nominal": "NATIVE"
+   },
+   "status": "HAS-NATIVE-MEMBER"
+  },
+  "GiBUU": {
+   "members": {
+    "A7_gibuu": "ADAPTER-II",
+    "stage0c_gibuu": "ADAPTER-I"
+   },
+   "status": "EMPTY-WITHOUT-ADAPTERS"
+  },
+  "NuWro": {
+   "members": {
+    "A7_nuwro": "ADAPTER-II",
+    "W1": "ADAPTER-I",
+    "W3": "NATIVE",
+    "closure_nuwro": "UNKNOWN-NOT-COMMITTED"
+   },
+   "status": "HAS-NATIVE-MEMBER"
+  }
+ },
+ "families_without_native_member": [
+  "GiBUU"
+ ],
+ "read_set": [
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md",
+  "nd-unfolding/fd_1b_toys.py",
+  "nd-unfolding/s5n_pseudo.py",
+  "nd-unfolding/fd_f0_regrade.py",
+  "nd-unfolding/s5e_candidate.py",
+  "nd-unfolding/s5e_deform.py",
+  "nd-unfolding/pv-ladder/prep-SHA256SUMS",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/manifest/readset.py",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/manifest/ratio_manifest.tsv",
+  "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+  "docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json",
+  "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json",
+  "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+  "docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json",
+  "docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json",
+  "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json",
+  "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json",
+  "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json"
+ ],
+ "schema": "fdbias-a0l/2",
+ "truths": {
+  "A7_genie_cv": {
+   "committed_paths": [
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+   ],
+   "family": "GENIE",
+   "model": "f4",
+   "pin_sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0",
+   "schema": "s5p-fine-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-II"
+  },
+  "A7_genie_mec": {
+   "committed_paths": [
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json"
+   ],
+   "family": "GENIE",
+   "model": "f4",
+   "pin_sha256": "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563",
+   "schema": "s5p-fine-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-II"
+  },
+  "A7_gibuu": {
+   "committed_paths": [
+    "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json"
+   ],
+   "family": "GiBUU",
+   "model": "f4",
+   "pin_sha256": "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77",
+   "schema": "s5p-fine-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-II"
+  },
+  "A7_mnvtune": {
+   "committed_paths": [
+    "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+   ],
+   "family": "GENIE",
+   "model": "f4",
+   "pin_sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76",
+   "schema": "s5p-coarse-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-II"
+  },
+  "A7_nuwro": {
+   "committed_paths": [
+    "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json"
+   ],
+   "family": "NuWro",
+   "model": "f4",
+   "pin_sha256": "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601",
+   "schema": "s5p-fine-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-II"
+  },
+  "W1": {
+   "committed_paths": [
+    "docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json"
+   ],
+   "family": "NuWro",
+   "model": "eavail_shape",
+   "pin_sha256": "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767",
+   "schema": "s5n-eavail-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-I"
+  },
+  "W2": {
+   "committed_paths": [
+    "docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json"
+   ],
+   "family": "GENIE",
+   "model": "ratio_nd",
+   "pin_sha256": "80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b",
+   "schema": "s5e-shape-ratio/1",
+   "sums_name": null,
+   "verdict": "NATIVE"
+  },
+  "W3": {
+   "committed_paths": [
+    "docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json"
+   ],
+   "family": "NuWro",
+   "model": "ratio_nd",
+   "pin_sha256": "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb",
+   "schema": "s5e-shape-ratio/1",
+   "sums_name": null,
+   "verdict": "NATIVE"
+  },
+  "closure_nuwro": {
+   "committed_paths": [],
+   "family": "NuWro",
+   "model": "closure",
+   "pin_sha256": "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+   "schema": null,
+   "sums_name": "ratios/L-5D-PV/nuwro.json",
+   "verdict": "UNKNOWN-NOT-COMMITTED"
+  },
+  "nominal": {
+   "committed_paths": [],
+   "family": "GENIE",
+   "model": "nominal",
+   "pin_sha256": null,
+   "schema": null,
+   "sums_name": null,
+   "verdict": "NATIVE"
+  },
+  "stage0c_gibuu": {
+   "committed_paths": [
+    "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json"
+   ],
+   "family": "GiBUU",
+   "model": "eavail_shape",
+   "pin_sha256": "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b",
+   "schema": "s5n-eavail-ratio/1",
+   "sums_name": null,
+   "verdict": "ADAPTER-I"
+  }
+ },
+ "verdict": "HELD: no retained set is bound (the director's ruling of 2026-12-02, option b)"
+}
