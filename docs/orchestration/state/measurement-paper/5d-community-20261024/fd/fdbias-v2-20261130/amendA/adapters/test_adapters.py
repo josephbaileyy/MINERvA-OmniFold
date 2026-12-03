@@ -386,15 +386,15 @@ class Binding(unittest.TestCase):
     def test_two_reads_are_independent(self):
         b = bound("W1")
         want = s5n.eavail_ratio_weight(INPUTS["MCgen"], INPUTS["edges"], INPUTS["w_truth"], b["W1"].data, 1.0)
-        with core.adapted(b, (adapter_i,)) as s:
-            first = s.ratio("W1")
-            key = next(k for k, v in first.items() if isinstance(v, list))
-            first[key] = list(reversed(first[key]))       # a valid-looking edit of the caller's copy
-            try:
+        try:
+            with core.adapted(b, (adapter_i,)) as s:
+                first = s.ratio("W1")
+                key = next(k for k, v in first.items() if isinstance(v, list))
+                first[key] = list(reversed(first[key]))       # a valid-looking edit of the caller's copy
                 second = s.ratio("W1")
                 got = s.truth_weight("W1", INPUTS)
-            except core.Refusal as e:
-                self.fail(f"an edit of a returned payload reached the snapshot: {e}")
+        except core.Refusal as e:
+            self.fail(f"an edit of a returned payload reached the snapshot (in this scope or an earlier one): {e}")
         self.assertEqual(second, b["W1"].data)
         self.assertTrue(np.array_equal(got, want))
 
