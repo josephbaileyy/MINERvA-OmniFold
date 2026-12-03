@@ -2665,11 +2665,15 @@ def n12() -> dict:
     return d
 
 
-_N1_CODE = (  # w_redundancy.py:173-183: Enu on the beam axis, the CVU form with M_bar, q3 < pT left undefined
+_N1_CODE = (  # w_redundancy.py:173-183, :192, :196 and :203: Enu on the beam axis, the CVU form with M_bar, q3 < pT left undefined
     "    rad = q3 * q3 - pT * pT\n    ok_rad = rad >= 0\n    enu = pz + np.sqrt(np.where(ok_rad, rad, np.nan))\n",
     "    q2exp = 2.0 * enu * emu * (1.0 - cos)\n    w2_cvu = M_BAR ** 2 + 2.0 * M_BAR * nu - q2exp\n",
     '    s1 = {"n": int(len(W)), "q3_lt_pT_fraction": float(1 - ok_rad.mean())}\n',
     "        same_fine = bin_index(wp[g], FINE[\"W\"]) == bin_index(Wg, FINE[\"W\"])\n",
+    # the bases N1 names (the director's ruling (b)): the RMS and the same-bin fraction are w_truth-weighted (:196,
+    # :203), and the q3 < pT fraction is an unweighted event count (:183)
+    '            "rms_dW_GeV": float(np.sqrt(np.average(dd ** 2, weights=ww))),\n',
+    '            "same_fine_W_bin_fraction": float(np.average(same_fine, weights=ww)),\n',
 )
 _N1_README = (  # README.txt:25 and :47-49
     "(q3 < pT in 0.157%: the beam-axis vs generator-direction break)",
@@ -2730,7 +2734,11 @@ def _n2_ratio(d: dict, s: dict) -> bool:
 
 
 N12_CLAIMS = (
-    ("N1 Sec. 2.2: W from (pT, p_par, q3) alone matches to 6 MeV RMS, 99.5% in the same fine W bin, 0.16% undefined "
+    # N1's "The differences come from the per-event nucleon mass and from the small angle ..." is a derivation (the
+    # director's ruling (a), 2026-12-03): W_pred's CVU form uses the truth definition's Q2exp (w_redundancy.py:180
+    # against :12), so with M = M_bar and the neutrino on the beam axis the two are identical by algebra.
+    ("N1 Sec. 2.2: W from (pT, p_par, q3) alone matches to 6 MeV RMS, 99.5% of the weight in the same fine W bin, 0.16% "
+     "of the events (unweighted) undefined "
      "(w-redundancy README.txt:23-28, :47-49; result-seed20261203/4 S1, both seeds; w_redundancy.py:173-192)", "sec2_method.tex",
      
      "For a neutrino along the beam axis, $q_3^2=p_T^2+(E_\\nu-p_\\parallel)^2$. Taking the root with "
@@ -2739,9 +2747,10 @@ N12_CLAIMS = (
      "per-event nucleon mass and from the small angle between the generator neutrino direction and the "
      "beam axis. In simulation, $W$ recomputed from those three with $\\bar M$ matches $W^{\\mathrm{true}}$ "
      "to 6~MeV RMS. It falls in the same fine $W$ bin (Table~\\ref{tab:reproducibility-bin-edges}) for "
-     "99.5\\% of the events where it is defined. The recomputed value is undefined for the 0.16\\% of events"
-     " with $q_3^{\\mathrm{true}}<p_T$, which occur because the neutrino direction differs from the beam "
-     "axis. At truth level, $W$ is therefore not an independent variable.", lambda d, s: _n1_w(d)),
+     "99.5\\% of the simulated signal weight where it is defined. The recomputed value is undefined for "
+     "0.16\\% of the simulated events, those with $q_3^{\\mathrm{true}}<p_T$, which occur because the "
+     "neutrino direction differs from the beam axis. At truth level, $W$ is therefore not an independent "
+     "variable.", lambda d, s: _n1_w(d)),
     ("N2 Sec. 3.1: our flux 1.2% below Ref. [7]'s; COMPUTED ratio at a common flux ratioTot x 6.2433/6.32 = 0.99753 -> "
      "0.998 (regenA receipt e ratio_integrals_reported, READINGS.md:29; stageA/REPORT.md:158; DETERMINATION.md:23; "
      "appD_reproducibility.tex:28-29)", "sec3_twod.tex", 
@@ -3532,8 +3541,12 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
     s2, s3, aD = "sec2_method.tex", "sec3_twod.tex", "appD_reproducibility.tex"
     for k, f, old, new in (  # the sentences, and the printed inputs N2 recomputes from
             ("N1", s2, "matches $W^{\\mathrm{true}}$ to 6~MeV RMS", "matches $W^{\\mathrm{true}}$ to 9~MeV RMS"),
-            ("N1", s2, "for 99.5\\% of the events where it is defined", "for 95.5\\% of the events where it is defined"),
-            ("N1", s2, "undefined for the 0.16\\% of events", "undefined for the 1.6\\% of events"),
+            ("N1", s2, "for 99.5\\% of the simulated signal weight", "for 95.5\\% of the simulated signal weight"),
+            ("N1", s2, "undefined for 0.16\\% of the simulated events", "undefined for 1.6\\% of the simulated events"),
+            ("N1", s2, "for 99.5\\% of the simulated signal weight where it is defined. The recomputed value is undefined for "
+             "0.16\\% of the simulated events,", "for 99.5\\% of the simulated events where it is defined. The recomputed "
+             "value is undefined for 0.16\\% of the simulated signal weight,"),  # the two bases swapped
+            ("N1", s2, "for 99.5\\% of the simulated signal weight where", "for 99.5\\% of the events where"),
             ("N1", s2, "is nearly a function of $p_T$", "is exactly a function of $p_T$"),
             ("N1", s2, "$W$ is therefore not an independent variable.", "$W$ is therefore an independent variable."),
             ("N2", s3, "Our flux integral is $1.2\\%$ below", "Our flux integral is $2.1\\%$ below"),
@@ -3562,6 +3575,9 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("a seed-20261204 result with another sha", lambda d: d.__setitem__("w04", None), "N1"),
             ("w_redundancy.py's Enu off the beam axis",
              lambda d: d.__setitem__("w_py", d["w_py"].replace("    enu = pz + np.sqrt(", "    enu = p + np.sqrt(")), "N1"),
+            ("w_redundancy.py's same-bin fraction unweighted",
+             lambda d: d.__setitem__("w_py", d["w_py"].replace("float(np.average(same_fine, weights=ww))", "float(same_fine.mean())")),
+             "N1"),
             ("README: the breaks not expected",
              lambda d: d.__setitem__("w_readme", d["w_readme"].replace("expected per-event-M", "unexplained per-event-M")), "N1"),
             ("regenA ratioTot 1.0110", lambda d: d["regenA_e"]["headline_totals_oi130"]["values"].__setitem__(
