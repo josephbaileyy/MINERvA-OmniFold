@@ -2976,6 +2976,8 @@ class Round16Reads(Tmp):
         self.assertFalse(al("/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux", "stat"))   # named
         self.assertFalse(al("/pscratch/sd/j/josephrb/MINERvA-OmniFold", "stat"))   # above only a named row
         self.assertFalse(al("/usrx", "read") or al("/us", "read"))                 # no prefix match
+        r = self.check(t16(f'100 execve("{PHIT16}", ["x"], 0x1 /* 9 vars */) = 0'))
+        self.assertIn(f"unlisted: read {PHIT16}", r["problems"])  # an exec reads its file: a stat row never allows it
 
     def test_writes_stay_in_w(self):
         for line in ('100 openat(AT_FDCWD, "/env/x", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3',
@@ -3018,8 +3020,9 @@ class Round16Reads(Tmp):
         self.assertTrue(r["pass"], r)                                     # a file since removed: its directory resolves
         r = self.check(t16('100 openat(AT_FDCWD, "/env/x", O_RDONLY) = 3'), real=lambda p: None)
         self.assertIn("resolve-failed: openat of /env/x", r["problems"])
-        r = self.check(t16('100 openat(AT_FDCWD, "/proc/self/fd/3", O_RDONLY) = 3'), real=lambda p: "/secret")
-        self.assertTrue(r["pass"], r)                                     # /proc, /dev, /sys: held as named
+        r = self.check(t16('100 openat(AT_FDCWD, "/proc/self/fd/3", O_RDONLY) = 3'),
+                       real=lambda p: "/secret" if p.startswith("/proc/") else os.path.normpath(p))
+        self.assertTrue(r["pass"], r)                  # /proc, /dev, /sys: held as named, never resolved by the checker
 
     def test_the_trace_itself(self):
         r = self.check(t16(exit0=False))
