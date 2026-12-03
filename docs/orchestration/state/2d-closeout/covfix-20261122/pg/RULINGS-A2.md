@@ -1173,3 +1173,52 @@ until that fence passes and the director binds run 11.
   4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45, launcher
   1f216aaea763ea27c3f6a45781232236e976894a99c96e9b215ee63b3dbd3faf. REPLAY-READS.tsv sha256 600abb83, PG-READS.tsv
   fdefb9d1.
+
+### Round 16, B3 run 11 (the director's binding and GO, 2026-12-03)
+
+**The binding** (the director's message): "RUN 11 is BOUND at binding commit b3cc9711, with driver run11-launch.sh
+sha256 c795f5c8e4c938a671a2fe925628e6c80db737724e905dcff79d70962cc15aaa", after a dry run; GO for one launch, deploy
+85e5eb9a and driver c795f5c8, once the dry run is clean and cov2d's ack is in; launch by 23:00Z; one launch, no
+relaunch or edit on a non-zero rc; commit before reading; END to cov2d; the outcome line and the last PG-MARK verbatim
+to the director.
+- Full shas: deploy 85e5eb9ac5f5223c9c7ede6f6622bb853484a808 (#1678's merge, 2026-12-03T15:14:33Z); driver
+  install/b3-run11/run11-launch.sh c795f5c8 (b3cc9711; its diff from run10-launch.sh is the two comment lines and the
+  DEPLOY, LAUNCHER_SHA, RUNNER_SHA and EMBED pins); runner
+  4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45; launcher
+  1f216aaea763ea27c3f6a45781232236e976894a99c96e9b215ee63b3dbd3faf; embed 785f52b4 (archive ac49e033). The same commit
+  renames run 10's receipt `install/pg-replay-g2111a.py.run10.out` (c20cc3ef, unchanged); the run-10 entries above
+  cite it by its old name.
+- Read set: round 16's REPLAY-READS.tsv (600abb83). cov2d's round-16 fence passed these exact bytes; its only
+  protected match was baseline_flux, mode "named", never opened on the executed path.
+- The dry run: `run11-dry.out` sha256 9c38c26cc6dbe971f2a240735bf755e3afe9bc95a9ddc9aab149f27dd0660c4e (ccd7a5ae), rc 0,
+  on the cert "Valid: from 2026-12-03T04:20:00 to 2026-12-04T04:21:35", 47010 s left.
+
+**The run.**
+- ACK-COV2D-B3RUN11-20261203T151956Z: `GUARD CLEAR` on login20 at 15:19:59Z, launch by 16:19:59Z.
+- Cert check by command at 15:20:18Z; the driver, launcher and runner re-shasum'd (c795f5c8, 1f216aae, 4adc00d1);
+  head ccd7a5ae, clean; pmset "Now drawing from 'AC Power'"; no receipt present.
+- One launch: driver `launch 2026-12-03T15:20:25Z` to `end 2026-12-03T15:24:22Z`, `launcher rc=3`. The watchdog stayed
+  quiet.
+- The outcome line, verbatim: `pg-replay-g2111a.py rc=3; receipt valid (verdict STOP);
+  1c369ee77179a2b8950934433b148ac928dbada80d0177c7e78b8725d6cf4075  pg-replay-g2111a.py.out; last marker: PG-MARK
+  archive-sha ok t=0.032 utc=2026-12-03T15:20:28Z`.
+- The receipt (`install/pg-replay-g2111a.py.out`, sha256 1c369ee7…; `run11-launch.out` sha256 5e262b7c…), both
+  committed (3ce68c28) before they were read. END went to cov2d.
+- The PG-RESULT: verdict STOP, stops ["Stop: the replay driver exited 1"], left 0, quiesced 0. The archive is
+  ac49e033, equal to its pin, 64 of 64 blobs; identity login36 passed. driver_lines: `[replay] start
+  2026-12-03T15:20:29Z host=login36`, `[replay] strace, the private product, the programs: pass`, `[replay] STOP:
+  make-flux's reads (the read list) rc=1`. Replay dir replay-20261203T152028Z.
+- So pg_verify.py reads-check (round 16) returned 1 on the traced make-flux: an unlisted path, or a trace or parse
+  problem. The receipt does not carry which; reads_check_makeflux.json, logs/reads_check.log and traces/makeflux.trace
+  are in the replay dir on /pscratch, not fetched. The check runs after make-flux, so whatever it flagged was already
+  touched; cov2d was asked for its atime check of the protected paths for the window.
+
+**The director's ruling on the STOP** (2026-12-03): "a finding, not a failure of the process".
+1. Nothing happens until cov2d's atime verdict on the 36 protected paths and their ancestors for
+   15:20:25–15:24:22Z, FLUXU especially. A move means the incident procedure, and the director rules again.
+2. If that verdict is clean: a GO in principle for a count-and-name-only fetch of reads_check_makeflux.json only (not
+   the trace, not the log), on the run-10 kept fetch's design (a27ea5d1). The filter runs before anything is written
+   where this lane can read it: each problem path that is protected, under a protected path, or banned for this lane
+   becomes a redaction token, with a count. The launcher's sha goes to the director, then cov2d's full fence and a
+   fresh ack.
+3. Round 17, the list or code fix, follows from that result, with a fresh fence. No run 12 before that.
