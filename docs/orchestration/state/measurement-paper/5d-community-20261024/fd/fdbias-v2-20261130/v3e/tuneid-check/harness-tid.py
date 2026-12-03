@@ -75,19 +75,24 @@ mode=${TID_STUB_MODE:-normal}
 case "$mode" in
   stuck) cat > /dev/null; sleep 60; exit 0 ;;
   termignore) cat > /dev/null; trap '' TERM; sleep 60; exit 0 ;;
-  transcript) cat > /dev/null; cat "$TID_STUB_TRANSCRIPT"; exit 0 ;;
+  transcript) cat > /dev/null; tee "$TID_CAP/sent.out" < "$TID_STUB_TRANSCRIPT"; exit 0 ;;
 esac
 sh -c "$last \"\$0\" \"\$1\"" "$TID_FIX" "${TID_STUB_T:-5}" > "$TID_CAP/remote.out"
 r=$?
 case "$mode" in
   orphan)   # a complete valid transcript, then the leader exits 0 on TERM while a TERM-ignoring child survives
-    cat "$TID_CAP/remote.out"; ( trap '' TERM; sleep 60 ) & trap 'exit 0' TERM; sleep 60 & wait $!; exit 0 ;;
-  stderr) cat "$TID_CAP/remote.out"; echo "remote noise" >&2; exit $r ;;
-  rc7) cat "$TID_CAP/remote.out"; exit 7 ;;
-  mutate) cat "$TID_CAP/remote.out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/remote-command.txt"; done; exit $r ;;
-  mutatev) cat "$TID_CAP/remote.out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/validator.py"; done; exit $r ;;
-  normal) cat "$TID_CAP/remote.out"; exit $r ;;
-  *) /usr/bin/python3 -I -B -S "$TID_TRANSFORM" "$mode" < "$TID_CAP/remote.out"; exit $r ;;
+    tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; ( trap '' TERM; sleep 60 ) & trap 'exit 0' TERM; sleep 60 & wait $!; exit 0 ;;
+  survivor)   # a complete valid transcript and rc 0, but a TERM-ignoring child of ssh lives on after ssh exits
+    tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; ( trap '' TERM HUP; exec sleep 30 ) > /dev/null 2>&1 & exit 0 ;;
+  blockq)   # stderr noise makes the run INVALID; a file where the quarantine directory goes makes the quarantine fail
+    tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; echo "remote noise" >&2
+    for d in "$TID_PARENT"/out-tid.*; do : > "$d/quarantine-do-not-read"; done; exit $r ;;
+  stderr) tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; echo "remote noise" >&2; exit $r ;;
+  rc7) tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; exit 7 ;;
+  mutate) tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/remote-command.txt"; done; exit $r ;;
+  mutatev) tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/validator.py"; done; exit $r ;;
+  normal) tee "$TID_CAP/sent.out" < "$TID_CAP/remote.out"; exit $r ;;
+  *) /usr/bin/python3 -I -B -S "$TID_TRANSFORM" "$mode" < "$TID_CAP/remote.out" | tee "$TID_CAP/sent.out"; exit $r ;;
 esac
 ''')
 TRANSFORM = TMP / "transform.py"
@@ -238,6 +243,30 @@ def mk_fix(root, specs):
 RESULTS = []
 
 
+class Interrupted:
+    """The connector with a stuck ssh, sent SIGTERM after 2 s: its trap must kill ssh's group and refuse."""
+
+    def __init__(self, name, specs):
+        self.name, self.dir = name, TMP / "cases" / name
+        self.cap = self.dir / "cap"
+        self.cap.mkdir(parents=True)
+        mk_fix(self.dir / "fix", specs)
+        parent = self.dir / "outs"
+        parent.mkdir()
+        e = {"PATH": f"{SHIM}:/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"), "TID_CAP": str(self.cap),
+             "TID_FIX": str(self.dir / "fix"), "TID_PARENT": str(parent), "TID_STUB_MODE": "stuck",
+             "TID_CONNECT_WALL": "30", "TID_TRANSFORM": str(TRANSFORM)}
+        pr = subprocess.Popen(["/bin/bash", str(PKG / "connect-tid.sh"), sha(PKG / "tid-remote.py"), str(parent)],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e)
+        time.sleep(2)
+        pr.send_signal(15)
+        out, err = pr.communicate(timeout=60)
+        self.rc, self.stdout, self.stderr = pr.returncode, out.decode(), err.decode()
+
+    def group_alive(self):
+        return Run.group_alive(self)
+
+
 class Run:
     def __init__(self, name, specs, args=None, env=None, pkg=None, go=None, parent=None, transcript=None):
         self.name = name
@@ -265,10 +294,9 @@ class Run:
         self.out = outs[0] if len(outs) == 1 else None
 
     def listing(self):
-        for p in (self.out / "listing.out", self.out / "quarantine-do-not-read" / "listing.out") if self.out else ():
-            if p.exists():
-                return p.read_text("utf-8", "replace")
-        return ""
+        """What the ssh shim sent (its own copy): the harness never reads an INVALID run's quarantine."""
+        p = self.cap / "sent.out"
+        return p.read_text("utf-8", "replace") if p.exists() else ""
 
     def log(self):
         return (self.out / "connect.log").read_text() if self.out and (self.out / "connect.log").exists() else ""
@@ -286,18 +314,22 @@ class Run:
         on an INVALID run no listing.* outside the quarantine (T6)."""
         if not (EXIT_RE.fullmatch(self.stdout) or REFUSED_RE.fullmatch(self.stdout)) or self.stderr:
             return f"boundary: stdout={self.stdout!r} stderr={self.stderr[-300:]!r}"
-        if "transcript=INVALID" in self.stdout and self.out:
+        if "transcript=INVALID" in self.stdout:
+            if not self.out:
+                return "T6: an INVALID run without a unique OUT"
             top = sorted(p.name for p in self.out.iterdir())
-            sums = (self.out / "SHA256SUMS").read_text() if (self.out / "SHA256SUMS").exists() else ""
-            if "listing.out" in top or "listing.err" in top or "listing" in sums or "INVALID-DO-NOT-READ" not in top:
-                return f"T6: an INVALID run left raw bytes outside the quarantine: {top} / {sums!r}"
+            q = self.out / "quarantine-do-not-read"
+            sums = (self.out / "SHA256SUMS").read_text() if (self.out / "SHA256SUMS").exists() else None
+            if "listing.out" in top or "listing.err" in top or "INVALID-DO-NOT-READ" not in top or sums is None \
+                    or "listing" in sums or not q.is_dir() or sorted(x.name for x in q.iterdir()) != ["listing.err", "listing.out"]:
+                return f"T6: an INVALID run's raw bytes are not all in the quarantine: {top} / {sums!r}"
         return canary_free(self)
 
 
 def canary_free(run):
-    blobs = [run.stdout, run.stderr]
+    blobs = [run.stdout, run.stderr, run.listing()]
     if run.out:
-        for p in run.out.rglob("*"):
+        for p in run.out.iterdir():          # top-level files only: the quarantine is never read
             if p.is_file():
                 blobs.append(p.read_bytes().decode("latin-1"))
     for tok in CANARY_TOKENS:
@@ -338,6 +370,7 @@ def transcript(*lines):
 
 V = r"TID-EXIT rc=0 transcript=VALID verdict={} err-bytes=0 out=[A-Za-z0-9]{{6}}"
 INV = r"TID-EXIT rc=\d+ transcript=INVALID verdict=NONE err-bytes=\d+ out=[A-Za-z0-9]{6}"
+INV0 = r"TID-EXIT rc=0 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}"
 ALL = "src-h,inc-h,cxx"
 PY = "%d.%d" % tuple(map(int, subprocess.run(["/usr/bin/python3", "-c", "import sys; print(*sys.version_info[:2])"],
                                              capture_output=True, text=True).stdout.split()))
@@ -404,24 +437,33 @@ try:
     expect(r, r"TID-EXIT rc=137 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1, log_re=r"^wall-kill kill ",
            extra=(not r.group_alive(), "a member of ssh's process group survived"))
     r = Run("wall-orphan", [ALL, ALL], env={"TID_STUB_MODE": "orphan", "TID_CONNECT_WALL": "3"})
-    expect(r, INV, 1, log_re=r"^wall-kill kill ",
+    expect(r, INV0, 1, log_re=r"^wall-kill kill ",
            extra=(not r.group_alive() and "wall-expired" in r.log(),
                   "a complete transcript after expiry, or a surviving group member, was accepted"))
+    r = Run("group-survivor", [ALL, ALL], env={"TID_STUB_MODE": "survivor"})
+    expect(r, INV0, 1, log_re=r"^group-survivor ",
+           extra=(not r.group_alive(), "a member of ssh's group outlived the run"))
+    r = Interrupted("interrupted", [ALL, ALL])
+    check("interrupted", r.stdout == "TID-REFUSED INTERNAL\n" and r.stderr == "" and r.rc == 4 and not r.group_alive(),
+          f"{r.stdout!r} {r.stderr!r} rc {r.rc} alive {r.group_alive()}")
+    r = Run("quarantine-blocked", [ALL, ALL], env={"TID_STUB_MODE": "blockq"})
+    check("quarantine-blocked", r.stdout == "TID-REFUSED INTERNAL\n" and r.stderr == "" and r.out is not None
+          and (r.out / "INVALID-DO-NOT-READ").exists(), f"{r.stdout!r} marker {(r.out / 'INVALID-DO-NOT-READ').exists() if r.out else None}")
     # ---- forged, lying or damaged transcripts ----
-    expect(Run("forged-pass", [ALL, ALL], transcript=b"TID VERDICT PASS -\nTID END\n"), INV, 1)
-    expect(Run("lie-recomputed", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "lie"}), INV, 1, r"^TID VERDICT PASS -$")
-    expect(Run("match-lie-only", [ALL, ALL], env={"TID_STUB_MODE": "matchlie"}), INV, 1, r"^TID MATCH \S+ cxx absent$")
-    expect(Run("verdict-lie-only", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "verdictlie"}), INV, 1,
+    expect(Run("forged-pass", [ALL, ALL], transcript=b"TID VERDICT PASS -\nTID END\n"), INV0, 1)
+    expect(Run("lie-recomputed", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "lie"}), INV0, 1, r"^TID VERDICT PASS -$")
+    expect(Run("match-lie-only", [ALL, ALL], env={"TID_STUB_MODE": "matchlie"}), INV0, 1, r"^TID MATCH \S+ cxx absent$")
+    expect(Run("verdict-lie-only", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "verdictlie"}), INV0, 1,
            r"^TID MATCH \S+ h no$\n(?:.*\n)*TID VERDICT PASS -$")
-    expect(Run("old-python", [ALL, ALL], env={"TID_STUB_MODE": "oldpy"}), INV, 1, r"^TID HDR v2 3\.5$",
+    expect(Run("old-python", [ALL, ALL], env={"TID_STUB_MODE": "oldpy"}), INV0, 1, r"^TID HDR v2 3\.5$",
            log_re=r"^judged transcript=INVALID verdict=NONE remote-python NONE ")
-    expect(Run("noncanonical-python", [ALL, ALL], env={"TID_STUB_MODE": "zeropy"}), INV, 1, r"^TID HDR v2 03\.06$")
+    expect(Run("noncanonical-python", [ALL, ALL], env={"TID_STUB_MODE": "zeropy"}), INV0, 1, r"^TID HDR v2 03\.06$")
     expect(Run("python-3-10", [ALL, ALL], env={"TID_STUB_MODE": "py310"}), V.format("PASS"), 0,
            log_re=r"^judged transcript=VALID verdict=PASS remote-python 3\.10 ")
     expect(Run("stderr-with-valid-stdout", [ALL, ALL], env={"TID_STUB_MODE": "stderr"}),
            r"TID-EXIT rc=0 transcript=INVALID verdict=NONE err-bytes=13 out=[A-Za-z0-9]{6}", 1)
     for mode in ("unterminated", "nul", "nonascii", "blank", "leak", "dupend", "unknownline"):
-        expect(Run(f"damaged-{mode}", [ALL, ALL], env={"TID_STUB_MODE": mode}), INV, 1)
+        expect(Run(f"damaged-{mode}", [ALL, ALL], env={"TID_STUB_MODE": mode}), INV0, 1)
     expect(Run("ssh-rc-nonzero", [ALL, ALL], env={"TID_STUB_MODE": "rc7"}),
            r"TID-EXIT rc=7 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1)
     expect(Run("sent-changed", [ALL, ALL], env={"TID_STUB_MODE": "mutate"}), INV, 1, log_re=r"^sent-copy-changed$")
@@ -437,9 +479,9 @@ try:
            "cut-candidates-no-candidate": ([HDRL, F1, F2, C6[0], "TID VERDICT FAIL NO-CANDIDATE"], False),
            "cut-match-internal": ([HDRL, F1, F2, *C6, M4[0], "TID VERDICT FAIL INTERNAL"], True),
            "cut-match-link": ([HDRL, F1, F2, *C6, M4[0], "TID VERDICT FAIL LINK"], False),
-           "cut-after-match-internal": ([HDRL, F1, F2, *C6, *M4, "TID VERDICT FAIL INTERNAL"], False)}
+           "cut-after-match-internal": ([HDRL, F1, F2, *C6, *M4, "TID VERDICT FAIL INTERNAL"], True)}
     for name, (lines, ok) in cut.items():
-        expect(Run(name, [ALL, ALL], transcript=transcript(*lines, "TID END")), V.format("FAIL") if ok else INV, 1)
+        expect(Run(name, [ALL, ALL], transcript=transcript(*lines, "TID END")), V.format("FAIL") if ok else INV0, 1)
     # ---- refusals (no ssh) ----
     for name, kw, want in (
             ("usage-args", {"args": ["x"]}, "USAGE"),
@@ -479,6 +521,67 @@ try:
     r = Run("validator-bound-mismatch", [ALL, ALL], pkg=vm)
     check("validator-bound-mismatch", r.stdout == "TID-REFUSED BOUND-MISMATCH\n" and
           not (r.cap / "ssh-count.txt").exists() and not r.boundary(), r.stdout)
+    ro = TMP / "pkg-readonly"
+    shutil.copytree(PKG, ro, ignore=shutil.ignore_patterns("receipts", "reads", "fixtures"))
+    (ro / "tid-remote.py").chmod(0o400)
+    (ro / "validate-tid.py").chmod(0o400)
+    r = Run("copies-0600-from-0400", [ALL, ALL], pkg=ro)
+    check("copies-0600-from-0400", r.out is not None and r.rc == 0 and
+          all(stat.S_IMODE((r.out / f).stat().st_mode) == 0o600 for f in ("remote-command.txt", "validator.py")),
+          r.stdout)
+    ur = TMP / "pkg-unreadable"
+    shutil.copytree(PKG, ur, ignore=shutil.ignore_patterns("receipts", "reads", "fixtures"))
+    go = sha(ur / "tid-remote.py")
+    (ur / "tid-remote.py").chmod(0)
+    LOCKED.append(ur / "tid-remote.py")
+    r = Run("unreadable-remote", [ALL, ALL], pkg=ur, go=go)
+    check("unreadable-remote", r.stdout == "TID-REFUSED INTERNAL\n" and r.stderr == "" and
+          not (r.cap / "ssh-count.txt").exists(), f"{r.stdout!r} {r.stderr!r}")
+    # the validator judges an INVALID run without reading it: listing.out is a FIFO no one writes
+    vd = TMP / "validator-out"
+    vd.mkdir()
+    (vd / "ssh-rc.txt").write_text("7\n")
+    (vd / "listing.err").write_bytes(b"")
+    os.mkfifo(vd / "listing.out")
+    shutil.copy(PKG / "tid-remote.py", vd / "remote-command.txt")
+    try:
+        vr = subprocess.run(["/usr/bin/python3", "-I", "-B", "-S", str(PKG / "validate-tid.py"), str(vd)],
+                            capture_output=True, text=True, timeout=10)
+        vout = vr.stdout
+    except subprocess.TimeoutExpired:
+        vout = "TIMEOUT (it opened the raw capture)"
+    check("validator-skips-raw-on-bad-rc", vout == "transcript=INVALID verdict=NONE remote-python=NONE\n", vout)
+    # fault injection on the remote's own functions: an errno from fstat, read or close is ACCESS-ERROR
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tid_remote_under_test", PKG / "tid-remote.py")
+    tr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tr)
+    ud = TMP / "unit"
+    (ud / "sub").mkdir(parents=True)
+    (ud / "leaf").write_bytes(HDR)
+    dfd = os.open(ud, os.O_RDONLY | os.O_DIRECTORY)
+
+    def fault(name, attr, call):
+        real = getattr(os, attr)
+
+        def eio(*a, **k):
+            raise OSError(5, "Input/output error")
+        setattr(os, attr, eio)
+        try:
+            call()
+            got = "no error"
+        except tr.Stop as e:
+            got = f"Stop {e}"
+        except BaseException as e:  # noqa: BLE001  (anything else is a failure of the mapping)
+            got = f"{type(e).__name__} {e}"
+        finally:
+            setattr(os, attr, real)
+        check(name, got == "Stop ACCESS-ERROR", got)
+    fault("unit-fstat-leaf-eio", "fstat", lambda: tr.hash_leaf(dfd, "leaf", 5))
+    fault("unit-fstat-dir-eio", "fstat", lambda: tr.open_dir(dfd, "sub", 5, "ABSENT"))
+    fault("unit-read-eio", "read", lambda: tr.hash_leaf(dfd, "leaf", 5))
+    fault("unit-close-eio", "close", lambda: tr.close(os.open(ud / "leaf", os.O_RDONLY)))
+    os.close(dfd)
     # ---- the production package itself ----
     prod_remote = (PKG / "tid-remote.py").read_text()
     prod_conn = (PKG / "connect-tid.sh").read_text()

@@ -5,14 +5,16 @@ fixtures). The unmutated copy runs first: its case inventory is the BASELINE. A 
 exits nonzero, prints exactly the baseline inventory, and fails the mutant's named case. Exact-count anchors; exit 0
 only if the baseline passes and every mutant is killed. Run: python3 -I mutants-tid.py
 
+Before anything, the runner checks the PRODUCTION BOUND and VBOUND against the production files' sha256; every kill must
+also reconcile the harness's CASES tally with its per-case results.
+
 Not mutated (stated): the validator's NUL/non-ASCII byte checks (equivalent: the exact line schema rejects such lines);
 the pre-ssh SENT-MISMATCH (ruling (d): a race); O_NOFOLLOW and O_NONBLOCK and the post-open fstat type checks in open_dir and
-hash_leaf (each backed by the lstat type checks before open, so only a race between lstat and open could tell them apart); the
-OSError-to-ACCESS-ERROR mapping of fstat/read/close (no fault injection on a local filesystem); the digest helper's
-status checks and the copies' chmod 0600 (shasum at an absolute path cannot be made to fail, and umask 077 already
-yields 0600); the connector's own ssh-rc condition for exit 0 (the validator already requires ssh rc 0); the redirect of stderr
-to the log once OUT exists (stderr is already /dev/null from the first line, which pre-log-stderr mutates; the redirect
-only adds diagnostics)."""
+hash_leaf (each backed by the lstat type checks before open, so only a race between lstat and open could tell them apart);
+the connector's own ssh-rc condition for exit 0 (the validator already requires ssh rc 0); the redirect of stderr to the
+log once OUT exists (stderr is already /dev/null from the first line, which pre-log-stderr mutates); group_ok's pgid check
+(a process-group leader cannot be moved to another group, EPERM, so no local case can make it differ); the validator's
+alarm (the bound validator reads only regular files the connector wrote); the elapsed-time source (bash SECONDS)."""
 import hashlib
 import re
 import shutil
@@ -106,14 +108,44 @@ MUTANTS = [
     ("pre-log-stderr", C, "unwritable-parent", 'exec 2>/dev/null   # nothing local reaches', ':                  # nothing local reaches'),
     ("sent-recheck-gone", C, "sent-changed", '[ "$R2" = "$BOUND" ] && [ "$V2" = "$VBOUND" ]', '[ "$V2" = "$VBOUND" ]'),
     ("validator-recheck-gone", C, "validator-copy-changed", '[ "$R2" = "$BOUND" ] && [ "$V2" = "$VBOUND" ]', '[ "$R2" = "$BOUND" ]'),
-    ("no-wall", C, "wall-term", '  if [ "$i" -ge "$WALL" ]; then\n', '  if [ "$i" -ge 100000 ]; then\n'),
+    ("no-wall", C, "wall-term", '  if [ $((SECONDS - START)) -ge "$WALL" ]; then\n', '  if [ $((SECONDS - START)) -ge 100000 ]; then\n'),
     ("no-setpgrp", C, "wall-term", "'setpgrp(0, 0) or exit 126; exec @ARGV or exit 127'", "'exec @ARGV or exit 127'"),
-    ("no-kill-escalation", C, "wall-kill", '      kill -KILL -- "-$SPID" 2>/dev/null || true\n', '      true\n'),
-    ("kill-polls-leader", C, "wall-orphan", '    if kill -0 -- "-$SPID" 2>/dev/null; then       # any member', '    if kill -0 "$SPID" 2>/dev/null; then       # any member'),
+    ("no-kill-escalation", C, "wall-kill", '      signal_group KILL\n      echo "wall-kill kill', '      true\n      echo "wall-kill kill'),
+    ("kill-polls-leader", C, "wall-orphan", '    if kill -0 -- "-$PG" 2>/dev/null; then       # any member', '    if kill -0 "$SPID" 2>/dev/null; then       # any member'),
     ("expiry-ignored", C, "wall-orphan", '    EXPIRED=1\n', ''),
-    ("verdict-trusted", C, "forged-pass", '  J=$(/usr/bin/python3 -I -B -S "$OUT/validator.py" "$OUT" 2>>"$LOG") || J="transcript=INVALID verdict=NONE remote-python=NONE"\n',
+    ("verdict-trusted", C, "forged-pass", '  J=$(/usr/bin/perl -e \'alarm 60; exec @ARGV or exit 127\' /usr/bin/python3 -I -B -S "$OUT/validator.py" "$OUT" 2>>"$LOG") \\\n    || J="transcript=INVALID verdict=NONE remote-python=NONE"\n',
      '  J="transcript=VALID verdict=$(grep "^TID VERDICT" "$OUT/listing.out" | cut -d" " -f3) remote-python=3.6"\n'),
-    ("no-quarantine", C, "forged-pass", '  /bin/mv "$OUT/listing.out" "$OUT/listing.err" "$OUT/quarantine-do-not-read/"\n', ''),
+    ("no-quarantine", C, "forged-pass", '    if [ -e "$OUT/$f" ]; then /bin/mv "$OUT/$f" "$OUT/quarantine-do-not-read/"; fi\n', '    true\n'),
+    ("marker-after-move", C, "quarantine-blocked",
+     '  echo "INVALID transcript: quarantine-do-not-read/ is never read or committed; escalate to cov2d and the director" > "$OUT/INVALID-DO-NOT-READ"\n'
+     '  [ -d "$OUT/quarantine-do-not-read" ] || /bin/mkdir -m 0700 "$OUT/quarantine-do-not-read"\n',
+     '  [ -d "$OUT/quarantine-do-not-read" ] || /bin/mkdir -m 0700 "$OUT/quarantine-do-not-read"\n'
+     '  echo "INVALID transcript: quarantine-do-not-read/ is never read or committed; escalate to cov2d and the director" > "$OUT/INVALID-DO-NOT-READ"\n'),
+    ("errtrace-gone", C, "quarantine-blocked", "set -Eeuo pipefail", "set -euo pipefail"),
+    ("survivor-unchecked", C, "group-survivor", 'if [ "$EXPIRED" -eq 0 ] && kill -0 -- "-$PG" 2>/dev/null; then   # ssh exited', 'if false; then   # ssh exited'),
+    ("no-interrupt-trap", C, "interrupted", "trap cleanup_refuse ERR INT TERM HUP\n", "trap cleanup_refuse ERR\n"),
+    ("copies-chmod-gone", C, "copies-0600-from-0400", '/bin/chmod 0600 "$OUT/remote-command.txt" "$OUT/validator.py"\n', ''),
+    ("sha-status-gone", C, "unreadable-remote",
+     "  local out\n  out=$(/usr/bin/shasum -a 256 \"$1\") || return 1\n  out=${out%% *}\n  [[ $out =~ ^[0-9a-f]{64}$ ]] || return 1\n  printf '%s' \"$out\"\n",
+     "  printf '%s' \"$(/usr/bin/shasum -a 256 \"$1\" | /usr/bin/cut -c1-64)\"\n"),
+    ("val-after-match-internal-refused", V, "cut-after-match-internal",
+     '    if body[i:] == ["TID VERDICT FAIL INTERNAL"] and want_verdict != "TID VERDICT FAIL INTERNAL":\n        return f"transcript=VALID verdict=FAIL remote-python={py}"\n', ''),
+    ("val-reads-before-rc", V, "validator-skips-raw-on-bad-rc",
+     '        if rc.strip() != "0" or os.stat(f"{out}/listing.err").st_size != 0:\n            print(INVALID)                    # judged without reading either raw capture\n            return 0\n'
+     '        with open(f"{out}/listing.out", "rb") as fh:\n            o = fh.read()\n',
+     '        with open(f"{out}/listing.out", "rb") as fh:\n            o = fh.read()\n'
+     '        if rc.strip() != "0" or os.stat(f"{out}/listing.err").st_size != 0:\n            print(INVALID)\n            return 0\n'),
+    ("unit-leaf-fstat-unmapped", R, "unit-fstat-leaf-eio",
+     '            regular = stat.S_ISREG(timed(t, os.fstat, fd).st_mode)\n        except OSError:\n            raise Stop("ACCESS-ERROR")\n',
+     '            regular = stat.S_ISREG(timed(t, os.fstat, fd).st_mode)\n        except OSError:\n            raise\n'),
+    ("unit-dir-fstat-unmapped", R, "unit-fstat-dir-eio", '    except OSError:\n        close(fd)\n        raise Stop("ACCESS-ERROR")\n',
+     '    except OSError:\n        close(fd)\n        raise\n'),
+    ("unit-read-unmapped", R, "unit-read-eio", '        except OSError as e:\n            raise Stop(reason_of(e, "ACCESS-ERROR"))\n',
+     '        except OSError as e:\n            raise\n'),
+    ("unit-close-unmapped", R, "unit-close-eio", '    except OSError:\n        raise Stop("ACCESS-ERROR")\n\n\ndef reason_of',
+     '    except OSError:\n        raise\n\n\ndef reason_of'),
+    ("cand-extra", R, "pass", '"GENIE-Generator/src/Framework/Utils/TuneId.cxx")',
+     '"GENIE-Generator/src/Framework/Utils/TuneId.cxx", "GENIE-Generator/config/G18_02a/TuneId.h")'),
     ("invalid-sums-include-listing", C, "damaged-leak",
      "remote-command.txt validator.py ssh-rc.txt connect.log INVALID-DO-NOT-READ > SHA256SUMS)",
      "remote-command.txt validator.py quarantine-do-not-read/listing.out ssh-rc.txt connect.log INVALID-DO-NOT-READ > SHA256SUMS)"),
@@ -143,9 +175,21 @@ def harness(d: Path):
                        env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "TID_PKG": str(d),
                             "TID_FIXTURES": str(FIXTURES)}, timeout=3600)
     inv = re.search(r"^INVENTORY (.*)$", r.stdout, re.M)
-    return r, (inv.group(1).split() if inv else None), re.findall(r"^CASE (\S+): FAIL", r.stdout, re.M)
+    failed = re.findall(r"^CASE (\S+): FAIL", r.stdout, re.M)
+    passed = re.findall(r"^CASE (\S+): PASS$", r.stdout, re.M)
+    tally = re.search(r"^CASES (\d+) PASS (\d+) FAIL (\d+)$", r.stdout, re.M)
+    names = inv.group(1).split() if inv else None
+    if not (tally and names and int(tally.group(1)) == len(names) == len(passed) + len(failed)
+            and int(tally.group(2)) == len(passed) and int(tally.group(3)) == len(failed)):
+        names = None                     # an unreconciled tally never counts as the baseline inventory
+    return r, names, failed
 
 
+for var, g in (("BOUND", R), ("VBOUND", V)):
+    want = hashlib.sha256((HERE / g).read_bytes()).hexdigest()
+    if not re.search(rf"^{var}={want} ", src[C], re.M):
+        print(f"PRODUCTION {var}: does not bind {g} ({want}); refusing to run")
+        sys.exit(2)
 surv = err = 0
 with tempfile.TemporaryDirectory() as td:
     package(Path(td) / "baseline")

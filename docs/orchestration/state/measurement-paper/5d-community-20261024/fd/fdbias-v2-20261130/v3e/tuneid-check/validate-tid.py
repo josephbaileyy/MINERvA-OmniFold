@@ -13,8 +13,11 @@ A FAIL may cut the sequence short only with a reason that can arise at that poin
 - before the first FLAVOUR line: MISSING-RELEASE, FLAVOURS, LINK, NOT-DIR, ACCESS-ERROR, TIMEOUT, INTERNAL;
 - before the second FLAVOUR line: FLAVOURS, LINK, NOT-DIR, ACCESS-ERROR, TIMEOUT, INTERNAL;
 - among the candidate lines: LINK, NOT-DIR, NOT-REGULAR, ACCESS-ERROR, TIMEOUT, INTERNAL;
-- among the MATCH lines (none of which can be wrong): INTERNAL."""
+- among the MATCH lines (none of which can be wrong), or in place of the verdict after all four: INTERNAL (the remote's
+  exception handler covers the verdict write).
+It reads the raw stdout only after the ssh rc is 0 and stderr is empty (by size): an INVALID run's bytes are not read."""
 import ast
+import os
 import re
 import sys
 
@@ -117,6 +120,8 @@ def judge(out_bytes, err_bytes, rc_text, remote_src):
             return fail_here(PHASE_REASONS["match"])
         if take() != m:
             return INVALID
+    if body[i:] == ["TID VERDICT FAIL INTERNAL"] and want_verdict != "TID VERDICT FAIL INTERNAL":
+        return f"transcript=VALID verdict=FAIL remote-python={py}"
     if body[i:] != [want_verdict]:
         return INVALID
     return f"transcript=VALID verdict={want_verdict.split()[2]} remote-python={py}"
@@ -125,15 +130,16 @@ def judge(out_bytes, err_bytes, rc_text, remote_src):
 def main(argv):
     try:
         out = argv[1]
-        with open(f"{out}/listing.out", "rb") as fh:
-            o = fh.read()
-        with open(f"{out}/listing.err", "rb") as fh:
-            e = fh.read()
         with open(f"{out}/ssh-rc.txt") as fh:
             rc = fh.read()
+        if rc.strip() != "0" or os.stat(f"{out}/listing.err").st_size != 0:
+            print(INVALID)                    # judged without reading either raw capture
+            return 0
+        with open(f"{out}/listing.out", "rb") as fh:
+            o = fh.read()
         with open(f"{out}/remote-command.txt") as fh:
             src = fh.read()
-        print(judge(o, e, rc, src))
+        print(judge(o, b"", rc, src))
     except Exception:  # noqa: BLE001  (any failure to judge is INVALID)
         print(INVALID)
     return 0
