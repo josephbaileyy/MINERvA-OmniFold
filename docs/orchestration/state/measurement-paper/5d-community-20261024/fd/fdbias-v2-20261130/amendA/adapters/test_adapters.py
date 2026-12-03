@@ -390,8 +390,11 @@ class Binding(unittest.TestCase):
             first = s.ratio("W1")
             key = next(k for k, v in first.items() if isinstance(v, list))
             first[key] = list(reversed(first[key]))       # a valid-looking edit of the caller's copy
-            second = s.ratio("W1")
-            got = s.truth_weight("W1", INPUTS)
+            try:
+                second = s.ratio("W1")
+                got = s.truth_weight("W1", INPUTS)
+            except core.Refusal as e:
+                self.fail(f"an edit of a returned payload reached the snapshot: {e}")
         self.assertEqual(second, b["W1"].data)
         self.assertTrue(np.array_equal(got, want))
 
@@ -784,9 +787,13 @@ class Undo(unittest.TestCase):
                 self.assertIs(got, want, f"{core.PATCHES[i]} was not restored")
 
     def test_restored_after_exit(self):
-        with core.adapted(bound("W1", "A7_mnvtune"), BOTH):
-            self.assertIsNot(toys.truth_model, NATIVE_STATE[0])
-            self.assertIn("coarse_ratio", s5n.TRUTHS)
+        self._all_restored()            # also catches a leftover from an earlier scope in this process
+        try:
+            with core.adapted(bound("W1", "A7_mnvtune"), BOTH):
+                self.assertIsNot(toys.truth_model, NATIVE_STATE[0])
+                self.assertIn("coarse_ratio", s5n.TRUTHS)
+        except core.Refusal as e:
+            self.fail(f"a previous scope left an attribute unrestored (entry refused): {e}")
         self._all_restored()
 
     def test_restored_after_an_exception(self):
@@ -795,6 +802,8 @@ class Undo(unittest.TestCase):
                 raise RuntimeError("inside")
         except RuntimeError:
             pass
+        except core.Refusal as e:
+            self.fail(f"a previous scope left an attribute unrestored (entry refused): {e}")
         self._all_restored()
 
     def test_exit_clean_check(self):

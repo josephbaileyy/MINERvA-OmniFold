@@ -135,7 +135,7 @@ MUTANTS = [
      "    import importlib.util\n    spec = importlib.util.spec_from_file_location(\"a0l_disk\", REPO / A0L)\n"
      "    m = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(m)\n    return m.regrade_values(regrade_src)\n"),
     ("open-bound-end-gone", C, "Pins.test_open_bound_end_head_check",
-     "    if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:\n", "    if readset.head(REPO) != rs.commit:\n"),
+     "    if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:\n", "    if not readset.clean(REPO, CLEAN_PATHSPECS):\n"),
     ("open-bound-end-clean-gone", C, "Pins.test_open_bound_start_and_end_clean",
      "    if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:\n", "    if readset.head(REPO) != rs.commit:\n"),
     ("open-bound-start-clean-gone", C, "Pins.test_open_bound_start_and_end_clean",
@@ -174,9 +174,8 @@ MUTANTS = [
     ("known-adapter-pins-unchecked", C, "Separate.test_widened_adapter_pins_refused",
      '        if k is None or tuple(a.TRUTHS) != k["truths"] or tuple(a.SCHEMAS) != k["schemas"] or dict(a.CODE_PINS) != k["pins"]:\n',
      '        if k is None:\n'),
-    ("unknown-adapter-ok", C, "Separate.test_unknown_adapter_refused",
-     '        k = KNOWN_ADAPTERS.get(getattr(a, "NAME", None))\n',
-     '        k = KNOWN_ADAPTERS.get(getattr(a, "NAME", None), KNOWN_ADAPTERS["I"])\n'),
+    # unknown-adapter-ok is retired as EQUIVALENT (round 4): without the name check, every later KNOWN_ADAPTERS[a.NAME]
+    # lookup (scope_pins, the routes, the schemas) raises KeyError for an unknown NAME, so no input is ever accepted.
     ("adapter-identity-unchecked", C, "Separate.test_impostor_adapter_refused",
      "        if not isinstance(a, types.ModuleType) or sys.modules.get(mod) is not a \\\n"
      "                or Path(a.__file__).resolve() != HERE / f\"{mod}.py\":\n"
