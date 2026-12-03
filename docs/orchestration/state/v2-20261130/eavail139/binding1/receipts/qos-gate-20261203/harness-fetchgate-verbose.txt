@@ -1,0 +1,10 @@
+test_the_fetch_gate_accepts_regular (__main__.TestFetchGate.test_the_fetch_gate_accepts_regular) ... ok
+test_the_fetch_gate_accepts_the_recorded_regular_1_row (__main__.TestFetchGate.test_the_fetch_gate_accepts_the_recorded_regular_1_row) ... ok
+test_the_fetch_gate_refuses_regular_2 (__main__.TestFetchGate.test_the_fetch_gate_refuses_regular_2) ... ok
+test_the_fetch_gate_refuses_regular_x (__main__.TestFetchGate.test_the_fetch_gate_refuses_regular_x) ... ok
+test_the_fetch_gate_still_refuses_a_wrong_account_or_state (__main__.TestFetchGate.test_the_fetch_gate_still_refuses_a_wrong_account_or_state) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.175s
+
+OK
