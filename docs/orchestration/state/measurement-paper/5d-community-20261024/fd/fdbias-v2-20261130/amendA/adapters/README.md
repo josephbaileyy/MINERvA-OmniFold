@@ -1,8 +1,10 @@
-# FDBIAS Amendment A: the per-truth adapter package v2.2 (2026-12-02; for the round-4 read and the director's binding)
+# FDBIAS Amendment A: the per-truth adapter package v2.2, final delta (2026-12-03; for the closure checks and the director's binding)
 
 **By** limitation-resolver, under the director's ruling (b) of 2026-12-02. v2.2 applies the round-3 fixes F1–F11 that
 the director put in scope on 2026-12-02 (`../reads/round3/`: codex-school `12af4f9d…`, agy `becfc26c…`; dispositions
-in `../reads/round3/DISPOSITIONS.md`). Round 4 is the last read. A0-L (record b5d82620) found:
+in `../reads/round3/DISPOSITIONS.md`), and the final delta G1–G9 after round 4, the last read (`../reads/round4/`:
+codex-school `98f2173c…`, agy `8edc3117…`; dispositions in `../reads/round4/DISPOSITIONS.md`). Closure: a delta-only
+check by each raising family on its own items, plus the director's read. A0-L (record b5d82620) found:
 - native: nominal, W2, W3;
 - adapter (i): W1, stage0c_gibuu;
 - adapter (ii): the five A7 truths;
@@ -13,15 +15,15 @@ shas.** The build-set weighting for nominal and A7_mnvtune is a separate amendme
 
 | file | sha256 | role |
 |---|---|---|
-| `fdbias_core.py` | `23728804d9b58caca5b7c2cc1fc0552a95e05a8140b49118e3f517695f93219d` | The common core. It imports neither adapter, and never `s5p_truths` at module level. It pins both adapter files (`KNOWN_ADAPTERS`). |
+| `fdbias_core.py` | `dc3807a68fe83c974097de869015889eb14680197bc6f0e989d90e9d23570077` | The common core. It imports neither adapter, and never `s5p_truths` at module level. It pins both adapter files (`KNOWN_ADAPTERS`). |
 | `adapter_i.py` | `7b6aa3756ace8d7e1fb56ef0f4e47bff64930caf571122daa8a178a50dc91ad3` | Adapter (i): W1 and stage0c_gibuu, model `eavail_shape`. It installs nothing. Unchanged since v2. |
 | `adapter_ii.py` | `02eeff6af29259854b625df2b4e6a598cfca26c4d1fdec4d26391a48dbfc1f15` | Adapter (ii): the five A7 truths, `coarse_ratio` or `fine_ratio` through `s5p_truths.install` (`40b6506d…`). Unchanged since v2. |
-| `test_adapters.py` | `48eda90199b8dfb822c735a48af079fe5d61b54576069b52e08bfe0e45dc3397` | The harness: 72 cases, each with an expected value (`receipts/harness-v2.2.txt`). A refusal test lets any other exception propagate as an ERROR. The guard cases run each in a fresh subprocess, and a child ERROR is re-raised as an ERROR. |
-| `mutants_adapters.py` | `343c739f6b2bf1adb4e1db3a0dfc7a3d67d9a62ae733166bf4d8d8cd746523fc` | 68 mutants, each killed by an assertion failure of its named target, never by an error (`receipts/mutants-v2.2.txt`). |
+| `test_adapters.py` | `e4cb38edc78c7480caa931e53abe39aeb1f519efbe422ba428967565e13e7c1a` | The harness: 92 cases, each with an expected value (`receipts/harness-v2.2-final.txt`). A refusal test lets any other exception propagate as an ERROR. The guard cases run each in a fresh subprocess, and a child ERROR is re-raised as an ERROR. |
+| `mutants_adapters.py` | `c4cc6dde776c10778f961feb7d99d908781bf7701da8eeba8225128227ebf1f7` | 88 mutants, each killed by an assertion failure of its named target, never by an error (`receipts/mutants-v2.2-final.txt`). Retired as equivalent, with the reasons in `../reads/round4/DISPOSITIONS.md`: `unknown-adapter-ok` and the conditional-wrap variant. |
 
-The v2.1 receipts (`receipts/harness-v2.txt`, `receipts/mutants-v2.txt`) stay unchanged, SUPERSEDED-BY the v2.2
-receipts. Every v2.2 receipt (here, `../a0l/receipts/*-v2.2.txt` and `../manifest/receipts/*-v2.2.txt`) records the same
-head.
+The v2.1 receipts (`receipts/*-v2.txt`) and the round-4 input receipts (`receipts/*-v2.2.txt`) stay unchanged,
+SUPERSEDED-BY the final receipts (`receipts/*-v2.2-final.txt`). Every final receipt (here, `../a0l/receipts/` and
+`../manifest/receipts/`) records the same head.
 
 **v1 stays in place, SUPERSEDED-BY v2.** It is evidence: `../a0l/run/ERRATUM.md` cites `fdbias_truths.py` b48cd039,
 which is at fed34b33 per `../a0l/run/CODE-AT-COMMIT.md`.
@@ -81,7 +83,21 @@ v1 is not to be run or bound.
 - **Patched, and restored one attribute at a time on any exit:** `fd_1b_toys.truth_model`, `.experiment`, `.half_truth`;
   `s5n_pseudo.truth_weight` and `.TRUTHS` (only if (ii) is enabled).
 
-## Limits (the director's ruling of 2026-12-02)
+- **Round 4's final delta (G1–G9):**
+  - C-CLEAN runs `git status` limited to the running code (`CLEAN_PATHSPECS = ("nd-unfolding", amendA)`), so git
+    re-hashes no denylisted file.
+  - ReadSet accepts only a commit object, and its commit and allowlist are read-only.
+  - `adapted()` re-verifies, by pin at the entry HEAD, the code of the adapters it enables. A scope with no sealed
+    ratio needs the BoundSet, whose commit must be the entry HEAD. The module scan re-runs at exit, so lazily imported
+    modules are checked.
+  - The scope refuses entry if s5p's dispatch is already installed. With II enabled, the truth_weight wrapper always
+    applies and refuses `None` unless nominal is bound. A synthetic fine ratio naming one of the four real ρ files
+    needs `external_npz="A0-N"`.
+  - Every exit, including one from another thread, restores the patches, then checks C-CLEAN, HEAD and the module scan.
+  - Test-copy mode needs both `FDBIAS_TRUTHS_REPO` and `FDBIAS_TEST_COPY_DIR`, the latter equal to the copy's own
+    directory.
+
+## Limits (the director's rulings of 2026-12-02 and 2026-12-03)
 
 **Threat model: honest mistakes and drift in a single cooperating process, not an in-process adversary.** A round-4
 finding on O1–O6 needs a failure that a non-adversarial caller could cause.
@@ -98,6 +114,10 @@ finding on O1–O6 needs a failure that a non-adversarial caller could cause.
 - **O4 The fine ρ npz hash-then-reopen** in `s5p_truths.load_fine_rho`. Deferred to A0-N (below).
 - **O5 The test guards' reach.** Imports (`io.open_code`), loader- or cache-driven code reads, and interpreter-path
   aliases are not intercepted. The guards treat every `os.open` as a read and compare paths by realpath.
+- **O7 Stale code in a long-lived process.** Code cached after an edit and revert is not detected. **Every binding
+  scope runs in a fresh process**; the A3 runner states and tests that it spawns one.
+- **O8 Direct dispatcher calls.** `Session.truth_weight` is the checked path. A direct `s5n_pseudo.truth_weight` call is
+  checked only for bound-ratio membership, not for which truth the ratio belongs to.
 - **O6 Transitive imports.** These are covered only as far as "every loaded module whose file lies in the repository is
   tracked" and clean+HEAD; anything further is O1.
 
