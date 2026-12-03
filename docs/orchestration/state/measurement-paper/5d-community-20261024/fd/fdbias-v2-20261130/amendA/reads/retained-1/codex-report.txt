@@ -1,0 +1,42 @@
+## Item 1. Facts and arithmetic
+
+All 11 classifications and their model/schema labels match run-2. GENIE has two NATIVE and three ADAPTER-II truths. NuWro has one each of NATIVE, ADAPTER-I, ADAPTER-II and UNKNOWN-NOT-COMMITTED. GiBUU has one ADAPTER-I and one ADAPTER-II. The family statuses are also correct, and A0-L is HELD with no retained set bound. (RETAINED-SET-MEMO-20261203.md:10–26, a0l-run2-stdout.txt:1–16, a0l-run2.json:17–43)
+
+The closure ratio name and pin are correct. `ratios/L-5D-PV/nuwro.json` is pinned at `38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e`. `tune_v1.json` at `13bb1eae…` is the floor. The closure’s single A0-N comparison product is `L-5D-PV_e_closure_nuwro.npz` at `fff9030e…`. The adapter statement is also correct. The v2.2 decision binds the core at `d8d32027…`, which pins adapter (i) at `7b6aa375…` and adapter (ii) at `02eeff6a…`. Each adapter still needs its own enabling binding. (pv-ladder-prep-SHA256SUMS.txt:25–28, a0l-run2.json:158–165, AMENDMENT-A-rev2.md:228–233, DECISION-a0l-package-v22-bound.md:11–19, adapters-README.md:13–20)
+
+The inventory and price arithmetic checks out. Bulk uses `(2N + 4) × 0.031298` node-h per truth. Prepass uses `[1,333.9 + 2 × (N/20) × 99.23] / 3,600` node-h per truth. Those give the quoted per-truth figures of 18.904 and 6.385 for bulk and 1.197 and 0.646 for prepass. R2’s 18.90 and R3’s 94.5 are correctly rounded **bulk** savings at N = 300. The prepass and pilot also scale with the retained count. The reduced-set product counts below are subtotals for those members. The partition still requires all 11 vectors and the preceding production alignment. (AMENDMENT-A-rev2.md:228–247, 274–275, 324–335, 377–392, AMENDMENT-A-BUILDSET-b1.md:81–96, RETAINED-SET-MEMO-20261203.md:56–73, 85–94)
+
+| Option | A0-N products by row | Bulk CPU-equivalent node-h, N = 300 / 100 | Prepass CPU node-h, N = 300 / 100 |
+|---|---:|---:|---:|
+| R1 | 100 + 20 + 1 + 80 = **201** | 207.94 / 70.23 | 13.17 / 7.11 |
+| R2 | 100 + 20 + 0 + 80 = **200** | 189.04 / 63.85 | 11.97 / 6.46 |
+| R3 | 100 + 20 + 1 + 0 = **121** | 113.42 / 38.31 | 7.18 / 3.88 |
+| R4 | Stops | — | — |
+
+The quoted stop and sequencing rules, passing partition and intact slot coefficients are accurate. The memo needs these corrections. (AMENDMENT-A-rev2.md:266–275, AMENDMENT-A-BUILDSET-b1.md:28–41, 90–96, 112–124, RETAINED-SET-MEMO-20261203.md:35–47)
+
+- **Artifact availability.** Run-2 found no committed manifest path at the checked head and recorded no schema. That supports a narrower statement than “its bytes are not in git.” The inputs establish the filename and digest, while the source, transfer size and loader compatibility remain open. Describe `closure_nuwro` as the truth sourced from the legacy deterministic closure. The amended production member uses nuisance-drawn LL5D toys with \(N_k>0\). (RETAINED-SET-MEMO-20261203.md:27–29, 77–82, 85–88, a0l-run2.json:13–14, 158–165, a0l-README.md:8–11, 17–20, AMENDMENT-A-rev2.md:51–54, 63–81, 118–122)
+- **Reduced families and timing.** R3 reduces NuWro as well as GENIE and GiBUU. All three would need a ruling before A3 if those reductions arose from genuine later failures. The memo’s “families after A0-L” column describes hypothetical retained slots, which can be recorded only after the partition passes. R1’s row also overstates what committing the closure achieves. A usable closure dispatch and a passing all-11 comparison are still required. (RETAINED-SET-MEMO-20261203.md:68–73, 89–95, a0l-run2-stdout.txt:16, AMENDMENT-A-rev2.md:58–61, 266–275, AMENDMENT-A-BUILDSET-b1.md:81–102, 115–124)
+- **Funding.** Rev 2 quotes historical balances of about 141.6 CPU node-h and 23,032 GPU node-h. The adapters README also reports 108.2 CPU node-h shared across lanes. Comparing GPU balance with CPU-equivalent bulk figures cannot establish affordability, and CPU funding still matters for the prepass and any CPU fallback. A2 supplies the actual GPU unit price. The bound balance read and A3 booking must also account for separate package costs, the reserve and retry cap, and the pilot central-unfold reuse decision. (RETAINED-SET-MEMO-20261203.md:104–106, adapters-README.md:147–151, AMENDMENT-A-rev2.md:319–332, 377–405, AMENDMENT-A-BUILDSET-b1.md:156–162, AMENDMENT-A-FOLLOWUPS.md:14, 19)
+
+## Item 2. The constraint
+
+Yes. Section 3 requires all 11 **applied** vectors from the bound production dispatch after A0-N alignment and before any attrition decision. This requires both adapters for the classified truths and a usable, pinned closure artifact. The vectors must pass an exact comparison on the prescribed production rows. The only passing partition is `{nominal, A7_mnvtune}` plus nine singletons. Section 4 stops the amendment if that check cannot be completed. R4 also independently triggers rev 2’s empty-family stop because neither GiBUU member is native. (AMENDMENT-A-BUILDSET-b1.md:81–96, 115–124, a0l-run2-stdout.txt:2–14, AMENDMENT-A-rev2.md:266–275)
+
+## Item 3. The options
+
+No additional fixed retained set is lawful under the current bindings. R1 is the only affirmative option as defined. R2 and R3 can get through the partition stage only by supplying the same all-11 inputs as R1. Excluding members by choice after A0-L or after signing the partition has no authority under the failure rule. A reduced set can proceed if genuine feasibility failures occur **after** a successful partition, the affected-family rulings support proceeding, and the slot and replay checks pass. Losing both members of the nominal-law pair stops the amendment. The memo should state this contingency explicitly and present stop or defer as the disposition if R1’s prerequisites cannot be met. (RETAINED-SET-MEMO-20261203.md:68–73, 85–103, AMENDMENT-A-rev2.md:58–61, 266–275, AMENDMENT-A-BUILDSET-b1.md:97–124, 156–159)
+
+## Item 4. The recommendation
+
+Recommend R1 as the conditional path through the bound amendment. Before ruling, revise the memo to make three dependencies explicit. (AMENDMENT-A-rev2.md:58–61, 266–275, AMENDMENT-A-BUILDSET-b1.md:81–124, 156–159)
+
+- **Establish the closure dispatch and fence the fine-ratio reads.** Commit and hash-check the closure bytes, update and bind the manifest and affected pins, and obtain a supported schema and production-dispatch verdict through an authorized check. The two existing adapters explicitly cover other truths. A repeat A0-L run needs a director GO naming the launcher SHA. The production A0-N package must also cover the four pinned fine-\(\rho\) arrays, the read-once check and the NuWro zero-\(\rho\) coverage check under the NERSC fence and fresh cov2d acknowledgment. A closure that cannot produce a valid vector stops §3. (a0l-README.md:17–20, 23–36, adapters-README.md:18–20, 43–53, 130–145, DECISION-a0l-package-v22-bound.md:42–45, AMENDMENT-A-BUILDSET-b1.md:85–96, 115–118)
+- **Correct the order before release.** Align the 139.57 inputs and complete and sign the all-11 comparison, including the pair’s pre-release parity evidence. Then resolve any feasibility losses, produce the exclusion record and slot manifest, and complete the retained-set A0-N replay of the pinned vectors and surviving pair divisors. The written release must cite those records and rev 2’s bound SHA and step-0 GO. The legacy weight table is committed with the slot manifest. (RETAINED-SET-MEMO-20261203.md:110–117, AMENDMENT-A-BUILDSET-b1.md:63–70, 81–102, 112–127, AMENDMENT-A-rev2.md:261–264, 440–459)
+- **Keep the decision conditional through spending and validation.** After written release, A2 gates and prices the GPU run. The intact pair must then pass exact pilot parity before bulk. Confirm funding with the bound balance read. N = 100 requires the director’s funding ruling and a fundable V3. Later, the frozen candidate still faces the binding GENIE directional hold before V3 can be unsealed. (AMENDMENT-A-rev2.md:297–322, 391–405, 452–459, AMENDMENT-A-BUILDSET-b1.md:103–110, 200–207, 213–225)
+
+ITEM 1: ERRORS (artifact availability and closure description, R3 family accounting, premature slot and partition claims, funding comparison and cost scope)
+ITEM 2: CORRECT
+ITEM 3: COMPLETE
+ITEM 4: SUPPORTED (conditional on a usable closure dispatch, the all-11 partition, release and funding gates)
+VERDICT: NEEDS CHANGES (correct the facts and cost scope, state the lawful attrition contingency, and fix the prerequisite and release sequence)
