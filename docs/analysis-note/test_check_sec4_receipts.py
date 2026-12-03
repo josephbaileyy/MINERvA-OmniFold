@@ -187,3 +187,19 @@ def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatc
     (tmp_path / "b.tex").unlink()  # a file of the closure removed re-walks too
     assert "b.tex" not in chk.absent_scope()
     chk._SCOPE_CACHE.clear()
+
+
+@needs_receipts
+def test_the_sec1_exemption_is_live_and_reported_stale_once_the_phrase_is_gone():
+    """The director's ruling (b): Sec. 1's 52% form stands in sec_intro.tex only; once it is gone, the run says so."""
+    phrase = "closes 52\\% of the integrated gap"
+    lab = [r for r in chk.BATCH3W_ABSENT if r[2] == phrase][0]
+    src = chk.load()
+    assert chk.text("sec_intro.tex", src).count(phrase) == 1
+    row = chk.absent_row(lab[0], lab[1], phrase, src)
+    assert row[1] and "exempt" in row[2] and "STALE" not in row[2]
+    src["sec_intro.tex"] = src["sec_intro.tex"].replace("closes 52\\% of the integrated gap", "closes about half of the gap")
+    row = chk.absent_row(lab[0], lab[1], phrase, src)
+    assert row[1] and "STALE exemption" in row[2] and "sec_intro.tex" in row[2]
+    src["sec5_multidim.tex"] = src["sec5_multidim.tex"] + "\n" + phrase + ".\n"  # the exemption covers no other file
+    assert not chk.absent_row(lab[0], lab[1], phrase, src)[1]
