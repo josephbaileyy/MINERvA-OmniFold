@@ -1,0 +1,41 @@
+You are an adversarial code and design reviewer, round 4 of 4 (THE LAST ROUND). READ-ONLY: read files only inside ./inputs
+(all at the top level; names are prefixed by their package directory: manifest--, a0l--, adapters--, receipt-*,
+nd-unfolding--); write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for
+every claim.
+
+Context. This is FDBIAS Amendment A's A0-L step and per-truth adapter package, v2.2. round3-codex-report.txt and
+round3-agy-report.txt are the round-3 reports; DISPOSITIONS-round3.md is the author's disposition of every finding, under
+the director's scope ruling: F1-F11 in scope (fixed), O1-O6 out of scope as README limits. THE THREAT MODEL (the
+director, binding): "honest mistakes and drift in a single cooperating process, not an in-process adversary". A finding
+on O1-O6 (pre-entry aliases, cached modules from other bytes, object.__setattr__, monkeypatching the core's globals,
+.git tampering on disk, the driver's own delegated reads, the fine npz under A0-N, the guards' reach over imports, and
+transitive imports beyond "tracked + clean + HEAD") counts only if you name a concrete failure that a NON-ADVERSARIAL
+caller could cause. nd-unfolding--*.py are the pinned imported sources (unchanged). The receipt-*-v2.2.txt files are the
+six receipts, all of which should record one head.
+
+ITEM 1. Closure: for every in-scope round-3 finding (F1-F11), is it FIXED in v2.2 as DISPOSITIONS-round3.md says, with
+the regression test and mutant it names? Name any that is not.
+ITEM 2. The read boundary (manifest--readset.py; a0l--a0l.py; adapters--fdbias_core.py): within the threat model, any
+remaining way to read a non-allowlisted, denylisted, non-canonical or out-of-repository path, to parse bytes other than
+those hashed, to read from a commit other than the fixed one, to run an evaluator other than the one compiled from
+a0l.py's verified bytes, or to take fd_f0_regrade's values from anything but its verified bytes? Is the AST evaluator
+and its module scanner fail-closed for every node kind and statement form it does not list?
+ITEM 3. The adapter checked call path: seal records and re-initialisation, read-once mapping and read-only snapshot,
+adapter identity (module object, own functions, pinned file), s5p_truths identity, HEAD/clean at open_bound's end, entry
+and exit (also on exceptions and other-thread exit), truth_model's refusal of unbound truths, the truth_weight wrapper,
+the external_npz gate, per-attribute restore. Within the threat model, any bypass, or any way to get the wrong weights
+under a truth's label?
+ITEM 4. Tests and mutants: is every mutant killed by an assertion FAILURE of the specific property it breaks (refusal_of
+lets other exceptions ERROR; runners credit only FAIL; a GuardFresh child ERROR is re-raised as an ERROR)? Do all six
+receipts record one head, with every mutant killed? Name any incidental kill, equivalent mutant claimed as a kill, or
+untested in-scope property.
+ITEM 5. Is the package ready for the director to bind adapters (i) and (ii)? This is the last round: after it, only a
+delta-only check of your findings by your own family plus the director's read. List only what must change before
+binding.
+
+End with exactly these lines:
+ITEM 1: ALL-FIXED | GAPS (list)
+ITEM 2: SOUND | GAPS (list)
+ITEM 3: SOUND | GAPS (list)
+ITEM 4: SOUND | GAPS (list)
+ITEM 5: READY TO BIND | READY AFTER FIXES (list) | NOT READY (blockers)
