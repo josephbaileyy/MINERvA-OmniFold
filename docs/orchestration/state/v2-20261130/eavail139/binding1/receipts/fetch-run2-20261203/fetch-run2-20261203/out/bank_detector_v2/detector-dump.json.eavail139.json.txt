@@ -1,0 +1,1569 @@
+{
+ "atime_changed": [
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root"
+ ],
+ "changed": [
+  "GEANT_Neutron_0_denom_nd.npy",
+  "GEANT_Neutron_1_denom_nd.npy",
+  "GEANT_Pion_0_denom_nd.npy",
+  "GEANT_Pion_1_denom_nd.npy",
+  "GEANT_Proton_0_denom_nd.npy",
+  "GEANT_Proton_1_denom_nd.npy",
+  "MinosEfficiency_0_denom_nd.npy",
+  "MinosEfficiency_1_denom_nd.npy"
+ ],
+ "code_sha256": {
+  "eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "copied": [
+  "GEANT_Neutron_0_bkgw.npy",
+  "GEANT_Neutron_0_wr.npy",
+  "GEANT_Neutron_0_wt.npy",
+  "GEANT_Neutron_1_bkgw.npy",
+  "GEANT_Neutron_1_wr.npy",
+  "GEANT_Neutron_1_wt.npy",
+  "GEANT_Pion_0_bkgw.npy",
+  "GEANT_Pion_0_wr.npy",
+  "GEANT_Pion_0_wt.npy",
+  "GEANT_Pion_1_bkgw.npy",
+  "GEANT_Pion_1_wr.npy",
+  "GEANT_Pion_1_wt.npy",
+  "GEANT_Proton_0_bkgw.npy",
+  "GEANT_Proton_0_wr.npy",
+  "GEANT_Proton_0_wt.npy",
+  "GEANT_Proton_1_bkgw.npy",
+  "GEANT_Proton_1_wr.npy",
+  "GEANT_Proton_1_wt.npy",
+  "MinosEfficiency_0_bkgw.npy",
+  "MinosEfficiency_0_wr.npy",
+  "MinosEfficiency_0_wt.npy",
+  "MinosEfficiency_1_bkgw.npy",
+  "MinosEfficiency_1_wr.npy",
+  "MinosEfficiency_1_wt.npy"
+ ],
+ "copied_bytes": 2122235168,
+ "eavail_pion_mass_mev": 139.57,
+ "free_bytes_needed": 2148763027,
+ "mode": "detector",
+ "npip_as_read": {
+  "truth_denom": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "553fc116f20d8f147a6143c8183583090cb5ea08c487fd0548c0cecfda5b60c4"
+  }
+ },
+ "pins": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/pins-A3.json",
+  "receipts": {
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz": {
+    "receipt": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz.eavail139.json",
+    "sha256": "78f0924b03f027b7c203d8c65fccfec4599067955f3f01c343bff933ff177ebd"
+   }
+  },
+  "sha256": "89b3f929dd93bf44cc69f26f9f8f3608daa1b76f39407da6b6f475da59818049"
+ },
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796294400000000000,
+    "ctime_ns": 1796294400000000000,
+    "dev": 3592384858,
+    "ino": 882727717013816399,
+    "mtime_ns": 1796294400000000000,
+    "size": 169
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796294400000000000,
+    "ctime_ns": 1796294400000000000,
+    "dev": 3592384858,
+    "ino": 882727717013816399,
+    "mtime_ns": 1796294400000000000,
+    "size": 169
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/pins-A3.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1796294400000000000,
+    "ctime_ns": 1796292205000000000,
+    "dev": 3592384858,
+    "ino": 882727717013815692,
+    "mtime_ns": 1796292205000000000,
+    "size": 4565
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796294400000000000,
+    "ctime_ns": 1796292205000000000,
+    "dev": 3592384858,
+    "ino": 882727717013815692,
+    "mtime_ns": 1796292205000000000,
+    "size": 4565
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz.eavail139.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1796291873000000000,
+    "ctime_ns": 1796289764000000000,
+    "dev": 3592384858,
+    "ino": 882727856466097528,
+    "mtime_ns": 1796289764000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796291873000000000,
+    "ctime_ns": 1796289764000000000,
+    "dev": 3592384858,
+    "ino": 882727856466097528,
+    "mtime_ns": 1796289764000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1793473279000000000,
+    "ctime_ns": 1790522868000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294729,
+    "mtime_ns": 1790522868000000000,
+    "size": 4134
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793473279000000000,
+    "ctime_ns": 1790522868000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294729,
+    "mtime_ns": 1790522868000000000,
+    "size": 4134
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/detector-dump.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294697,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294697,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294698,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294698,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294699,
+    "mtime_ns": 1790522781000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294699,
+    "mtime_ns": 1790522781000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294700,
+    "mtime_ns": 1790522781000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294700,
+    "mtime_ns": 1790522781000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890145000000000,
+    "ctime_ns": 1790522792000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294701,
+    "mtime_ns": 1790522792000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890145000000000,
+    "ctime_ns": 1790522792000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294701,
+    "mtime_ns": 1790522792000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294702,
+    "mtime_ns": 1790522793000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294702,
+    "mtime_ns": 1790522793000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294703,
+    "mtime_ns": 1790522793000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294703,
+    "mtime_ns": 1790522793000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294704,
+    "mtime_ns": 1790522793000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294704,
+    "mtime_ns": 1790522793000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522804000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294705,
+    "mtime_ns": 1790522804000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522804000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294705,
+    "mtime_ns": 1790522804000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294706,
+    "mtime_ns": 1790522805000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294706,
+    "mtime_ns": 1790522805000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294707,
+    "mtime_ns": 1790522805000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294707,
+    "mtime_ns": 1790522805000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294708,
+    "mtime_ns": 1790522805000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294708,
+    "mtime_ns": 1790522805000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294709,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294709,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294710,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294710,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294711,
+    "mtime_ns": 1790522817000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294711,
+    "mtime_ns": 1790522817000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294712,
+    "mtime_ns": 1790522817000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294712,
+    "mtime_ns": 1790522817000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294713,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294713,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294714,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294714,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294715,
+    "mtime_ns": 1790522828000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294715,
+    "mtime_ns": 1790522828000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294716,
+    "mtime_ns": 1790522828000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294716,
+    "mtime_ns": 1790522828000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890136000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294717,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890136000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294717,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294718,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294718,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294719,
+    "mtime_ns": 1790522840000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294719,
+    "mtime_ns": 1790522840000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294720,
+    "mtime_ns": 1790522840000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294720,
+    "mtime_ns": 1790522840000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294721,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294721,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294722,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294722,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294723,
+    "mtime_ns": 1790522852000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294723,
+    "mtime_ns": 1790522852000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294724,
+    "mtime_ns": 1790522852000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294724,
+    "mtime_ns": 1790522852000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890132000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294725,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890132000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294725,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294726,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294726,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294727,
+    "mtime_ns": 1790522864000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294727,
+    "mtime_ns": 1790522864000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294728,
+    "mtime_ns": 1790522864000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294728,
+    "mtime_ns": 1790522864000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1794546256000000000,
+    "ctime_ns": 1782610308000000000,
+    "dev": 3592384858,
+    "ino": 882725251803251539,
+    "mtime_ns": 1782610308000000000,
+    "size": 1548438020
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1794546256000000000,
+    "ctime_ns": 1782610308000000000,
+    "dev": 3592384858,
+    "ino": 882725251803251539,
+    "mtime_ns": 1782610308000000000,
+    "size": 1548438020
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1796292204000000000,
+    "ctime_ns": 1796292205000000000,
+    "dev": 3592384858,
+    "ino": 882727717013815691,
+    "mtime_ns": 1796292203000000000,
+    "size": 1548458731
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796292204000000000,
+    "ctime_ns": 1796292205000000000,
+    "dev": 3592384858,
+    "ino": 882727717013815691,
+    "mtime_ns": 1796292203000000000,
+    "size": 1548458731
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1796295020000000000,
+    "ctime_ns": 1784009300000000000,
+    "dev": 3592384858,
+    "ino": 882725590854009015,
+    "mtime_ns": 1784009300000000000,
+    "size": 171117093365
+   },
+   "atime_changed": true,
+   "before": {
+    "atime_ns": 1796294039000000000,
+    "ctime_ns": 1784009300000000000,
+    "dev": 3592384858,
+    "ino": 882725590854009015,
+    "mtime_ns": 1784009300000000000,
+    "size": 171117093365
+   },
+   "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294700,
+    "mtime_ns": 1790522781000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294700,
+    "mtime_ns": 1790522781000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294704,
+    "mtime_ns": 1790522793000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294704,
+    "mtime_ns": 1790522793000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294708,
+    "mtime_ns": 1790522805000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294708,
+    "mtime_ns": 1790522805000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294712,
+    "mtime_ns": 1790522817000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294712,
+    "mtime_ns": 1790522817000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294716,
+    "mtime_ns": 1790522828000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294716,
+    "mtime_ns": 1790522828000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294720,
+    "mtime_ns": 1790522840000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294720,
+    "mtime_ns": 1790522840000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294724,
+    "mtime_ns": 1790522852000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294724,
+    "mtime_ns": 1790522852000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294728,
+    "mtime_ns": 1790522864000000000,
+    "size": 526976
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294728,
+    "mtime_ns": 1790522864000000000,
+    "size": 526976
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_denom_nd.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294707,
+    "mtime_ns": 1790522805000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294707,
+    "mtime_ns": 1790522805000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294706,
+    "mtime_ns": 1790522805000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522805000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294706,
+    "mtime_ns": 1790522805000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522804000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294705,
+    "mtime_ns": 1790522804000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522804000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294705,
+    "mtime_ns": 1790522804000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294711,
+    "mtime_ns": 1790522817000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522817000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294711,
+    "mtime_ns": 1790522817000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294710,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294710,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294709,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890109000000000,
+    "ctime_ns": 1790522816000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294709,
+    "mtime_ns": 1790522816000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Neutron_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294715,
+    "mtime_ns": 1790522828000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294715,
+    "mtime_ns": 1790522828000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294714,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294714,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294713,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522828000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294713,
+    "mtime_ns": 1790522828000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294719,
+    "mtime_ns": 1790522840000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294719,
+    "mtime_ns": 1790522840000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294718,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890137000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294718,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890136000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294717,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890136000000000,
+    "ctime_ns": 1790522840000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294717,
+    "mtime_ns": 1790522840000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Pion_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294723,
+    "mtime_ns": 1790522852000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890147000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294723,
+    "mtime_ns": 1790522852000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294722,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294722,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294721,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522852000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294721,
+    "mtime_ns": 1790522852000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294727,
+    "mtime_ns": 1790522864000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294727,
+    "mtime_ns": 1790522864000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294726,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890133000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294726,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890132000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294725,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890132000000000,
+    "ctime_ns": 1790522864000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294725,
+    "mtime_ns": 1790522864000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/GEANT_Proton_1_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294699,
+    "mtime_ns": 1790522781000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294699,
+    "mtime_ns": 1790522781000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294698,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294698,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294697,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890160000000000,
+    "ctime_ns": 1790522781000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294697,
+    "mtime_ns": 1790522781000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_0_wt.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294703,
+    "mtime_ns": 1790522793000000000,
+    "size": 2486316
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294703,
+    "mtime_ns": 1790522793000000000,
+    "size": 2486316
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_bkgw.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294702,
+    "mtime_ns": 1790522793000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890146000000000,
+    "ctime_ns": 1790522793000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294702,
+    "mtime_ns": 1790522793000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_wr.npy"
+  },
+  {
+   "after": {
+    "atime_ns": 1793890145000000000,
+    "ctime_ns": 1790522792000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294701,
+    "mtime_ns": 1790522792000000000,
+    "size": 131396540
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793890145000000000,
+    "ctime_ns": 1790522792000000000,
+    "dev": 3592384858,
+    "ino": 882726727141294701,
+    "mtime_ns": 1790522792000000000,
+    "size": 131396540
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector/MinosEfficiency_1_wt.npy"
+  }
+ ],
+ "schema": "eavail139-patch/1",
+ "seconds": 775.7,
+ "sentinel_truth_denom": 0,
+ "source_dir": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+ "source_receipt_sha256": "c52dca58d6eab1494c217fd3dc55296a20f09ca6c02db23307dd11cac55c562e"
+}

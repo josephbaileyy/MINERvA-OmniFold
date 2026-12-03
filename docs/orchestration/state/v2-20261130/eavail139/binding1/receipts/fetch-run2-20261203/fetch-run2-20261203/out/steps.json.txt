@@ -1,0 +1,62 @@
+[
+ {
+  "step": "copy",
+  "rc": 0,
+  "seconds": 1.8,
+  "end": "2026-12-03T09:57:54Z"
+ },
+ {
+  "step": "A1",
+  "rc": 0,
+  "seconds": 331.6,
+  "end": "2026-12-03T10:03:26Z",
+  "root_atime_moved": [
+   {
+    "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+    "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+    "atime_ns_before": 1796238791000000000,
+    "atime_ns_after": 1796292092000000000
+   }
+  ]
+ },
+ {
+  "step": "A2",
+  "rc": 0,
+  "seconds": 2193.4,
+  "end": "2026-12-03T10:40:00Z",
+  "root_atime_moved": [
+   {
+    "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root",
+    "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+    "atime_ns_before": 1795590031000000000,
+    "atime_ns_after": 1796294039000000000
+   }
+  ]
+ },
+ {
+  "step": "A3",
+  "rc": 0,
+  "seconds": 785.0,
+  "end": "2026-12-03T10:53:04Z",
+  "root_atime_moved": [
+   {
+    "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root",
+    "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+    "atime_ns_before": 1796294039000000000,
+    "atime_ns_after": 1796295020000000000
+   }
+  ]
+ },
+ {
+  "step": "size",
+  "rc": 0,
+  "seconds": 5.5,
+  "end": "2026-12-03T10:53:10Z"
+ },
+ {
+  "step": "check",
+  "rc": 0,
+  "seconds": 5.2,
+  "end": "2026-12-03T10:53:15Z"
+ }
+]

@@ -1,0 +1,16 @@
+/Users/josephbailey/.ssh/nersc-cert.pub:
+        Type: ssh-rsa-cert-v01@openssh.com user certificate
+        Public key: RSA-CERT SHA256:81yH3RjjyByx99RCt0HbdLJS0N6Ttc55+OQvQAQwfcI
+        Signing CA: RSA SHA256:VglL5FVNxwi0EhkMkXmrWQppzNJS3ixOXy9CMksQz4s (using ssh-rsa)
+        Key ID: "user_josephrb"
+        Serial: 17962716950551746
+        Valid: from 2026-12-03T04:20:00 to 2026-12-04T04:21:35
+        Principals: 
+                josephrb
+        Critical Options: (none)
+        Extensions: 
+                permit-X11-forwarding
+                permit-agent-forwarding
+                permit-port-forwarding
+                permit-pty
+                permit-user-rc
