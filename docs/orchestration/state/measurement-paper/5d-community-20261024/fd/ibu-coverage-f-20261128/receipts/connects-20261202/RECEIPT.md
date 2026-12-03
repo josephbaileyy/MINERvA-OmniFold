@@ -20,6 +20,8 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 | pilot (M′) | `pilot-20261202T223536Z/` | 22:35:36 to 22:35:59 | 6 | refused before any write: the first pilot's job script still held the fixed name |
 | rename | `rename-pilot-sbatch-20261202T224132Z/` | 22:41:32 to 22:41:36 | 0 | the old job script (edacce1c) moved to `.62426583`; nothing deleted |
 | pilot retry (M′) | `pilot-20261202T224414Z/` | 22:44:14 to 23:15:1x | 6 | the submit ssh hung 30 min; TERM to the ssh at 23:15:10Z (director) |
+| job-file state | `jobfile-state-20261203T030635Z/` | 03:06:35 to 03:06:39 (12-03) | 0 | `ABSENT`: the hang came before the job script was written |
+| pilot (M′), third try | `pilot-20261203T030932Z/` | 03:09:34 to 03:09:59 (12-03) | 0 | job `62468058` submitted |
 
 ## purge
 
@@ -190,6 +192,15 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
   - The director ruled the careful path, because Joseph renewed the cert to 2026-12-03T23:17:35Z: a read-only state step
     on that one path (`launch-jobfile-state.sh` cac8710c, helper `jobfile_state.py` 8f9153dd), then a decision.
 
+- **The job-file state step (2026-12-03, 03:06Z, `…JOBSTATE…`, `launchers/launch-jobfile-state.sh` cac8710c with
+  `launchers/jobfile_state.py` 8f9153dd).**
+  - It is read-only, with a remote `timeout 120` and a local wall of 180 s.
+  - The state line was `ABSENT`. So the 22:44Z submit ssh stalled before `cat >` created the file, and no rename was
+    needed.
+- **The pilot, third try (03:09Z, `…PILOTM2R2…`, df864721).** rc 0, a 25 s connect. **Job `62468058`** was submitted
+  (`jobid.txt`; log row `62468058 1800 ibucovf_pilot`). The job script `c7e947ad` carries the conda hook, the activate
+  and the python3 check. fetch-pilot follows on cov2d's CLEAR, on its own ack and the director's GO.
+
 ## Follow-ups for the next binding change
 
 Logged here rather than in `IBUCOV-F-BINDING-3-AMENDMENT-1.md`, because that file is bound by sha (`91272425`):
@@ -201,5 +212,6 @@ Logged here rather than in `IBUCOV-F-BINDING-3-AMENDMENT-1.md`, because that fil
   whole or partial file; submitted or not).
 - **The state of the job file after the hang is unknown.** Before any further pilot, run a read-only `stat` and sha
   step on `run2/jobs/ibucovf_pilot.sbatch`, then a rename or a removal design.
+- **A local wall for the pilot connect** (the director): the same pattern as `launch-jobfile-state.sh`.
 - **Rename hardening (cov2d, optional):** `test ! -L` on the rename target, so a dangling link refuses with a clear
   reason.
