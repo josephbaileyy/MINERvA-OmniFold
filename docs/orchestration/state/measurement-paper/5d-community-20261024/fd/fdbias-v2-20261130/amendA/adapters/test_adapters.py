@@ -13,6 +13,7 @@ import os
 import re
 import site
 import subprocess
+import shutil
 import sys
 import tempfile
 import threading
@@ -73,18 +74,23 @@ def scope_refusal(test, bound, adapters, **kw) -> str:
     return refusal_of(test, enter)
 
 
-def git_ok(argv) -> bool:
-    """readset's own git calls only: this repository; show of a 40-hex commit's non-denied path, rev-parse HEAD,
-    status --porcelain --untracked-files=no, or ls-files -z -- <paths>."""
+EXPECT_HEAD = readset.head(core.REPO)
+
+
+def git_ok(argv, extra=frozenset()) -> bool:
+    """readset's own git calls only, with their actual operands: this repository; show of EXPECT_HEAD:<a path of the
+    expected read set>; cat-file -t EXPECT_HEAD; rev-parse HEAD; status limited to the core's C-CLEAN pathspecs; or
+    ls-files -z -- <paths>."""
     if argv[:3] != ["git", "--no-replace-objects", "-C"] or len(argv) < 5 or argv[3] != str(core.REPO):
         return False
     verb, rest = argv[4], argv[5:]
     if verb == "show":
-        m = re.fullmatch(r"[0-9a-f]{40}:(.+)", rest[0]) if len(rest) == 1 else None
-        return bool(m) and readset.denied(m.group(1)) is None
+        m = re.fullmatch(r"([0-9a-f]{40}):(.+)", rest[0]) if len(rest) == 1 else None
+        return bool(m) and m.group(1) == EXPECT_HEAD and m.group(2) in WANT_READ_SET | set(extra)
     if verb == "ls-files":
-        return rest[:2] == ["-z", "--"]
-    return (verb, rest) in (("rev-parse", ["HEAD"]), ("status", ["--porcelain", "--untracked-files=no"]))
+        return rest[:2] == ["-z", "--"] and all(readset.denied(r) is None for r in rest[2:])
+    return (verb, rest) in (("rev-parse", ["HEAD"]), ("cat-file", ["-t", EXPECT_HEAD]),
+                            ("status", ["--porcelain", "--untracked-files=no", "--", *core.CLEAN_PATHSPECS]))
 
 
 class NoDirectReads:
@@ -92,7 +98,11 @@ class NoDirectReads:
     trees (by realpath), any subprocess other than readset's own git calls, and os.system raise (and are recorded)
     first. Imports use io.open_code and are unaffected (a stated limit)."""
 
+    def __init__(self, extra=frozenset()):
+        self.extra = frozenset(extra)
+
     def __enter__(self):
+        extra = self.extra
         self.hits, self.saved = [], (builtins.open, io.open, os.open, subprocess.Popen, os.system)
         real, real_os, RealPopen = builtins.open, os.open, subprocess.Popen
         hits = self.hits
@@ -115,7 +125,7 @@ class NoDirectReads:
         class GPopen(RealPopen):
             def __init__(self, args, *a, **k):
                 argv = [str(x) for x in args] if not isinstance(args, str) else [args]
-                if not git_ok(argv):
+                if not git_ok(argv, extra):
                     hits.append(f"subprocess {argv}")
                     raise PermissionError(f"subprocess {argv}")
                 super().__init__(args, *a, **k)
@@ -134,7 +144,7 @@ class NoDirectReads:
 
 
 def _load():
-    g = NoDirectReads()
+    g = NoDirectReads(extra={"AGENTS.md"})   # an extra read through the ReadSet is left to the read-set test
     with g:
         try:
             return core.open_bound(LOADED, BOTH), g.hits, None
@@ -318,6 +328,21 @@ class AdapterII(unittest.TestCase):
                              "truth_weight: the ratio passed is not one of this scope's bound ratios")
             s5n.truth_weight("coarse_ratio", INPUTS, 1.0, s.ratio("A7_mnvtune"))
 
+    def test_truth_weight_refuses_none_without_nominal(self):
+        with core.adapted(bound("A7_mnvtune"), (adapter_ii,)):
+            self.assertEqual(refusal_of(self, s5n.truth_weight, "nominal", INPUTS, 0.0, None),
+                             "truth_weight: nominal is not bound in this scope")
+
+    def test_synthetic_fine_naming_real_rho_refused(self):
+        real = bound("A7_genie_cv")["A7_genie_cv"].data
+        rho = real["rho_npz"]
+        for label, npz in (("path", {"path": rho["path"], "sha256": "0" * 64}),
+                           ("sha", {"path": "/tmp/elsewhere.npz", "sha256": rho["sha256"]})):
+            with self.subTest(by=label):
+                syn = core.synthetic("A7_genie_cv", dict(real, rho_npz=npz))
+                self.assertEqual(scope_refusal(self, {"A7_genie_cv": syn}, (adapter_ii,), allow_synthetic=True),
+                                 "A7_genie_cv: a synthetic fine ratio names a real pscratch rho file; pass external_npz='A0-N'")
+
     def test_real_fine_ratio_needs_external_npz(self):
         msg = scope_refusal(self, bound("A7_genie_cv"), (adapter_ii,))
         self.assertRegex(msg, "^A7_genie_cv: a real fine ratio reads a pscratch npz outside readset")
@@ -352,6 +377,23 @@ class Binding(unittest.TestCase):
         with core.adapted(bound("W1"), (adapter_i,)) as s:
             self.assertRegex(refusal_of(self, s.experiment, "derivation", None, SEED, INPUTS, BKG, "W2", None, None, None),
                              "^W2 is not bound in this scope")
+
+    def test_session_ratio_refuses_unbound(self):
+        with core.adapted(bound("W1"), (adapter_i,)) as s:
+            self.assertEqual(refusal_of(self, s.ratio, "W2"), "W2 is not bound in this scope")
+            self.assertEqual(refusal_of(self, s.ratio, "nominal"), "nominal is not bound in this scope")
+
+    def test_two_reads_are_independent(self):
+        b = bound("W1")
+        want = s5n.eavail_ratio_weight(INPUTS["MCgen"], INPUTS["edges"], INPUTS["w_truth"], b["W1"].data, 1.0)
+        with core.adapted(b, (adapter_i,)) as s:
+            first = s.ratio("W1")
+            key = next(k for k, v in first.items() if isinstance(v, list))
+            first[key] = list(reversed(first[key]))       # a valid-looking edit of the caller's copy
+            second = s.ratio("W1")
+            got = s.truth_weight("W1", INPUTS)
+        self.assertEqual(second, b["W1"].data)
+        self.assertTrue(np.array_equal(got, want))
 
     def test_forged_ratio_with_recomputed_canon_refused(self):
         b = bound("W1", "stage0c_gibuu")
@@ -477,10 +519,30 @@ class Separate(unittest.TestCase):
             self.assertIs(s5n.truth_weight, NATIVE_STATE[3])
 
     def test_unknown_adapter_refused(self):
-        # identical to adapter I in every field but NAME, so only the name check can refuse it
-        fake = types.SimpleNamespace(NAME="III", TRUTHS=adapter_i.TRUTHS, SCHEMAS=adapter_i.SCHEMAS, CODE_PINS={},
-                                     model_for=adapter_i.model_for, install=adapter_i.install)
-        self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (fake,)), "^adapter 'III' does not match")
+        """The real adapter_i module under another NAME: identity and every other field pass, so only the name refuses."""
+        adapter_i.NAME = "III"
+        try:
+            self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (adapter_i,)), "^adapter 'III' does not match")
+        finally:
+            adapter_i.NAME = "I"
+
+    def test_each_table_field_is_checked(self):
+        for attr, value in (("TRUTHS", ("W1",)), ("SCHEMAS", ("s5e-shape-ratio/1",))):
+            with self.subTest(field=attr):
+                old = getattr(adapter_i, attr)
+                setattr(adapter_i, attr, value)
+                try:
+                    self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (adapter_i,)), "^adapter 'I' does not match")
+                finally:
+                    setattr(adapter_i, attr, old)
+
+    def test_replaced_install_refused(self):
+        real = adapter_i.install
+        adapter_i.install = lambda: None
+        try:
+            self.assertEqual(scope_refusal(self, bound("W1"), (adapter_i,)), "adapter 'I': install is not adapter_i's own function")
+        finally:
+            adapter_i.install = real
 
     def test_impostor_adapter_refused(self):
         """An object matching adapter I's table in every field, with a model_for that would give W1 nominal weights."""
@@ -587,16 +649,85 @@ class Pins(unittest.TestCase):
 
     def test_evaluator_runs_from_the_given_bytes(self):
         fake = (b'REGRADE_NAMES = ()\nclass Regrade: pass\ndef _changes(s): pass\ndef _ast_value(n, e, w): pass\n'
-                b'def regrade_values(src):\n    return "from the verified bytes"\nimport os\nos.system("false")\n')
+                b'def regrade_values(src):\n    return "from the verified bytes"\n'
+                b'import builtins\nbuiltins.FDBIAS_EVALUATOR_SENTINEL = "other top-level code ran"\n')
         try:
             got = core._regrade_values(fake, "")
         except core.Refusal as e:          # what an evaluator other than the given bytes' would say
             got = f"Refusal: {e}"
         self.assertEqual(got, "from the verified bytes")
+        import builtins
+        self.assertFalse(hasattr(builtins, "FDBIAS_EVALUATOR_SENTINEL"), "top-level code outside EVALUATOR ran")
 
     def test_evaluator_needs_every_definition(self):
         fake = b'REGRADE_NAMES = ()\nclass Regrade: pass\ndef _ast_value(n, e, w): pass\ndef regrade_values(src): pass\n'
         self.assertEqual(refusal_of(self, core._regrade_values, fake, ""), "a0l.py's verified bytes lack the evaluator's ['_changes']")
+
+    def test_evaluator_definition_twice_refused(self):
+        fake = (b'REGRADE_NAMES = ()\nclass Regrade: pass\ndef _changes(s): pass\ndef _ast_value(n, e, w): pass\n'
+                b'def regrade_values(src):\n    return 1\ndef regrade_values(src):\n    return 2\n')
+        self.assertEqual(refusal_of(self, core._regrade_values, fake, ""), "a0l.py defines the evaluator's regrade_values twice")
+
+    def test_core_outside_its_directory_refused(self):
+        old = (core.HERE, core.TEST_COPY)
+        core.HERE, core.TEST_COPY = Path("/nonexistent/adapters"), False
+        try:
+            self.assertEqual(refusal_of(self, core.check_modules, ()),
+                             "the adapter core runs from /nonexistent/adapters, not the repository's amendA/adapters")
+        finally:
+            core.HERE, core.TEST_COPY = old
+
+    def test_open_bound_start_and_end_clean(self):
+        real = readset.clean
+        for name, answers, want in (("start", [False], "C-CLEAN: the tree has uncommitted changes to tracked files"),
+                                    ("end", [True, False], "C-CLEAN: the tree or HEAD changed during open_bound")):
+            with self.subTest(at=name):
+                it = iter(answers)
+                readset.clean = lambda repo, pathspecs: next(it)
+                try:
+                    self.assertEqual(refusal_of(self, core.open_bound, ["W1"], (adapter_i,)), want)
+                finally:
+                    readset.clean = real
+
+    def test_scope_reverifies_its_enabled_pins(self):
+        """A nominal-only open_bound checks the base pins only; adapted(..., (II,)) must verify II's pins itself."""
+        b0 = core.open_bound(["nominal"])
+        old = core.KNOWN_ADAPTERS["II"]["sha256"]
+        core.KNOWN_ADAPTERS["II"]["sha256"] = "0" * 64
+        try:
+            self.assertRegex(scope_refusal(self, b0, (adapter_ii,)),
+                             f"^{AMENDA_REL}/adapters/adapter_ii.py: sha256 .* is not the pin 0{{64}}$")
+        finally:
+            core.KNOWN_ADAPTERS["II"]["sha256"] = old
+
+    def test_nominal_only_scope_needs_the_boundset(self):
+        self.assertEqual(scope_refusal(self, {"nominal": None}, ()),
+                         "C-HEAD: a scope with no sealed ratio needs the BoundSet open_bound returned, at the entry HEAD")
+        with core.adapted(core.open_bound(["nominal"]), ()) as s:
+            self.assertIsNone(s.ratio("nominal"))
+
+    def test_ratios_from_different_commits_refused(self):
+        b = bound("W1", "stage0c_gibuu")
+        rec = core._SEALED[id(b["stage0c_gibuu"])]
+        old = rec.commit
+        object.__setattr__(rec, "commit", "0" * 40)
+        try:
+            self.assertRegex(scope_refusal(self, b, (adapter_i,)), r"^the bound ratios were read from different commits")
+        finally:
+            object.__setattr__(rec, "commit", old)
+
+    def test_test_copy_needs_both_variables(self):
+        """A leftover FDBIAS_TRUTHS_REPO alone does not put a stray copy of the core into test-copy mode."""
+        with tempfile.TemporaryDirectory() as td:
+            shutil.copy(MOD_DIR / "fdbias_core.py", Path(td) / "fdbias_core.py")
+            code = f"import sys; sys.path.insert(0, {td!r}); import fdbias_core as c; print(c.TEST_COPY)"
+            env = {k: v for k, v in os.environ.items() if k not in ("FDBIAS_TEST_COPY_DIR",)}
+            env["FDBIAS_TRUTHS_REPO"] = str(core.REPO)
+            alone = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, env=env, cwd=td)
+            env["FDBIAS_TEST_COPY_DIR"] = str(Path(td).resolve())
+            both = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, env=env, cwd=td)
+        self.assertNotEqual(alone.returncode, 0, f"a stray copy imported in test-copy mode: {alone.stdout!r}")
+        self.assertEqual((both.returncode, both.stdout.strip()), (0, "True"), both.stderr[-500:])
 
     def test_ii_s5p_truths_must_be_the_loaded_module(self):
         """A second module object loaded from the same pinned file (path check passes) is still refused."""
@@ -670,7 +801,7 @@ class Undo(unittest.TestCase):
         real = readset.clean
         calls = []
 
-        def clean(repo):
+        def clean(repo, pathspecs):
             calls.append(1)
             return len(calls) == 1       # clean at entry, dirty at exit
         b = bound("W1")
@@ -685,7 +816,7 @@ class Undo(unittest.TestCase):
         real = readset.clean
         calls = []
 
-        def clean(repo):
+        def clean(repo, pathspecs):
             calls.append(1)
             return len(calls) == 1       # clean at entry, dirty at exit
         b = bound("W1")
@@ -718,6 +849,52 @@ class Undo(unittest.TestCase):
             self.assertEqual(scope_refusal(self, b, (adapter_i,)), "C-HEAD: HEAD moved during the scope (scope exit)")
         finally:
             readset.head = real
+        self._all_restored()
+
+    def test_entry_clean_check(self):
+        real = readset.clean
+        b = bound("W1")
+        readset.clean = lambda repo, pathspecs: False
+        try:
+            self.assertEqual(scope_refusal(self, b, (adapter_i,)), "C-CLEAN: the tree has uncommitted changes to tracked files (scope entry)")
+        finally:
+            readset.clean = real
+
+    def test_exit_head_check_on_exception(self):
+        real = readset.head
+        calls = []
+
+        def head(repo):
+            calls.append(1)
+            return real(repo) if len(calls) == 1 else "0" * 40
+        b = bound("W1")
+        readset.head = head
+        try:
+            try:
+                with core.adapted(b, (adapter_i,)):
+                    raise RuntimeError("inside")
+            except core.Refusal as e:
+                got = e
+            except RuntimeError:
+                got = None
+        finally:
+            readset.head = real
+        self.assertIsNotNone(got, "an exception inside the scope skipped the exit HEAD check")
+        self.assertEqual(str(got), "C-HEAD: HEAD moved during the scope (scope exit)")
+        self.assertIsInstance(got.__cause__, RuntimeError)
+        self._all_restored()
+
+    def test_exit_rechecks_loaded_modules(self):
+        probe = types.ModuleType("untracked_probe_exit")
+        probe.__file__ = str(core.REPO / "nd-unfolding" / "untracked_probe_exit_for_the_adapter_harness.py")
+        try:
+            def body():
+                with core.adapted(bound("W1"), (adapter_i,)):
+                    sys.modules["untracked_probe_exit"] = probe      # a module imported inside the scope
+            self.assertEqual(refusal_of(self, body),
+                             "loaded from untracked repository files: ['nd-unfolding/untracked_probe_exit_for_the_adapter_harness.py']")
+        finally:
+            sys.modules.pop("untracked_probe_exit", None)
         self._all_restored()
 
     def test_entry_head_must_be_open_bound_commit(self):
@@ -785,14 +962,17 @@ class GuardInner(unittest.TestCase):
                         call(); got.append("ran")
                     except core.Refusal as e:
                         got.append(str(e))
+                    except BaseException as e:  # noqa: BLE001  (re-raised on the test thread: an ERROR, never a pass)
+                        got.append(e)
             th = threading.Thread(target=worker); th.start(); th.join()
+        for g in got:
+            if isinstance(g, BaseException):
+                raise g
         self.assertEqual(len(got), 8)
         for g in got:
             self.assertRegex(g, "thread other than the one that opened the scope")
 
-    def test_exit_from_other_thread(self):
-        cm = core.adapted(bound("W1"), (adapter_i,))
-        cm.__enter__()
+    def _exit_on_other_thread(self, cm):
         got = []
 
         def worker():
@@ -800,10 +980,43 @@ class GuardInner(unittest.TestCase):
                 cm.__exit__(None, None, None); got.append("exited")
             except core.Refusal as e:
                 got.append(str(e))
+            except BaseException as e:  # noqa: BLE001  (re-raised on the test thread)
+                got.append(e)
         th = threading.Thread(target=worker); th.start(); th.join()
-        self.assertEqual(got, ["adapted(): the scope was exited from a thread other than the one that opened it "
-                               "(restored; single-threaded use only)"])
+        for g in got:
+            if isinstance(g, BaseException):
+                raise g
+        return got
+
+    def test_exit_from_other_thread(self):
+        cm = core.adapted(bound("W1"), (adapter_i,))
+        cm.__enter__()
+        self.assertEqual(self._exit_on_other_thread(cm),
+                         ["adapted(): the scope was exited from a thread other than the one that opened it "
+                          "(restored and checked; single-threaded use only)"])
         self.assertEqual((toys.truth_model, toys.experiment, toys.half_truth, s5n.truth_weight, s5n.TRUTHS), NATIVE_STATE)
+
+    def test_exit_from_other_thread_still_checks_the_tree(self):
+        real = readset.clean
+        b = bound("W1")
+        answers = iter([True, False])
+        readset.clean = lambda repo, pathspecs: next(answers)      # clean at entry, dirty at exit
+        try:
+            cm = core.adapted(b, (adapter_i,))
+            cm.__enter__()
+            got = self._exit_on_other_thread(cm)
+        finally:
+            readset.clean = real
+        self.assertEqual(got, ["C-CLEAN: the tree changed during the scope (scope exit)"])
+        self.assertEqual((toys.truth_model, toys.experiment, toys.half_truth, s5n.truth_weight, s5n.TRUTHS), NATIVE_STATE)
+
+    def test_preinstalled_s5p_refused(self):
+        s5p.install(s5n)                     # a caller installed s5p's dispatch before the scope (this process only)
+        try:
+            self.assertEqual(scope_refusal(self, bound("A7_mnvtune"), (adapter_ii,)),
+                             "adapted(): s5p_truths' dispatch is already installed before the scope (run each scope in a fresh process)")
+        finally:
+            s5n.truth_weight, s5n.TRUTHS = NATIVE_STATE[3], NATIVE_STATE[4]
 
     def test_lock_released(self):
         try:
@@ -867,6 +1080,12 @@ class GuardFresh(unittest.TestCase):
 
     def test_exit_from_other_thread_refused(self):
         self._inner("test_exit_from_other_thread")
+
+    def test_exit_from_other_thread_still_checks_the_tree_refused(self):
+        self._inner("test_exit_from_other_thread_still_checks_the_tree")
+
+    def test_preinstalled_s5p_refused_fresh(self):
+        self._inner("test_preinstalled_s5p_refused")
 
 
 if __name__ == "__main__":

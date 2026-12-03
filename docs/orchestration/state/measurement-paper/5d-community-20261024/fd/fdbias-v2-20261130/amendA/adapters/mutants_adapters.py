@@ -1,5 +1,5 @@
 """Mutants for the adapter package v2.2: each copies fdbias_core.py, adapter_i.py and adapter_ii.py outside the repository,
-mutates one, runs test_adapters.py on the copies (FDBIAS_ADAPTERS_DIR, FDBIAS_TRUTHS_REPO), and is KILLED only if its
+mutates one, runs test_adapters.py on the copies (FDBIAS_ADAPTERS_DIR, FDBIAS_TRUTHS_REPO, FDBIAS_TEST_COPY_DIR), and is KILLED only if its
 named target test (Class.method) FAILS: an assertion failure, never an ERROR. The guard tests run each in a fresh
 subprocess (GuardFresh). Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree."""
 import os
@@ -176,6 +176,7 @@ with tempfile.TemporaryDirectory() as td:
             (d / g).write_text(src[g].replace(old, new) if g == f else src[g])
         r = subprocess.run([sys.executable, "-I", str(HERE / "test_adapters.py")], capture_output=True, text=True,
                            env={**os.environ, "FDBIAS_ADAPTERS_DIR": str(d), "FDBIAS_TRUTHS_REPO": REPO,
+                                "FDBIAS_TEST_COPY_DIR": str(d.resolve()),
                                 "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
         failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
         if target in failed:

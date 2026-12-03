@@ -16,9 +16,26 @@ spec.loader.exec_module(readset)
 REPO = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                            check=True).stdout.strip())
 HEAD = readset.head(REPO)
-# Deny and Outside cases read against git's empty tree: if a mutant lets a refused path through, git finds nothing,
-# so no banned or outside bytes are ever read, and the test still fails on the missing refusal.
+AMENDA = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+# Deny and Outside cases read against an EMPTY COMMIT in a throwaway repository: if a mutant lets a refused path
+# through, git finds nothing, so no banned or outside bytes are ever read, and the test still fails on the refusal.
+_EMPTY_DIR = tempfile.mkdtemp(prefix="readset-empty.")
+_GENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+_GENV.update({"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t.invalid", "GIT_COMMITTER_NAME": "t",
+              "GIT_COMMITTER_EMAIL": "t@t.invalid"})
+subprocess.run(["git", "-C", _EMPTY_DIR, "init", "-q"], check=True, env=_GENV)
+subprocess.run(["git", "-C", _EMPTY_DIR, "-c", "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", "e"],
+               check=True, env=_GENV)
+EMPTY_REPO = Path(_EMPTY_DIR)
+EMPTY_COMMIT = subprocess.run(["git", "-C", _EMPTY_DIR, "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+                              env=_GENV).stdout.strip()
+
+
+def allowlisted(rs, paths):
+    """Force paths into a ReadSet's allowlist (the tests' only bypass of the read-only attribute)."""
+    object.__setattr__(rs, "_allow", frozenset(paths))
+    return rs
 MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
 # the director's denylist of 2026-12-02, as an independent expected value: one probe per family
 FD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/"
@@ -43,8 +60,7 @@ class Deny(unittest.TestCase):
         for fam, probe in FAMILIES.items():
             with self.subTest(family=fam):
                 self.assertRegex(readset.denied(probe) or "", "denylisted prefix")
-                rs = readset.ReadSet(REPO, EMPTY_TREE, set())
-                rs.allow = frozenset({probe})  # even when allowlisted, a denied path is refused before git runs
+                rs = allowlisted(readset.ReadSet(EMPTY_REPO, EMPTY_COMMIT, set()), {probe})  # refused even when allowlisted
                 with self.assertRaisesRegex(readset.Refusal, "denylisted prefix"):
                     rs.read(probe)
                 self.assertEqual(rs.log, [])
@@ -65,8 +81,7 @@ class Outside(unittest.TestCase):
         for p in OUTSIDE:
             with self.subTest(path=p):
                 self.assertRegex(readset.denied(p) or "", "not a plain path inside the repository")
-                rs = readset.ReadSet(REPO, EMPTY_TREE, set())
-                rs.allow = frozenset({p})
+                rs = allowlisted(readset.ReadSet(EMPTY_REPO, EMPTY_COMMIT, set()), {p})
                 with self.assertRaisesRegex(readset.Refusal, "not a plain path inside the repository"):
                     rs.read(p)
                 self.assertEqual(rs.log, [])
@@ -80,7 +95,7 @@ class Canonical(unittest.TestCase):
             with self.subTest(path=p):
                 self.assertRegex(readset.denied(p) or "", "not a canonical repository path")
                 with self.assertRaisesRegex(readset.Refusal, "not a canonical repository path"):
-                    readset.ReadSet(REPO, EMPTY_TREE, {p})
+                    readset.ReadSet(EMPTY_REPO, EMPTY_COMMIT, {p})
 
 
 class NoGitBeforeRefusal(unittest.TestCase):
@@ -89,6 +104,8 @@ class NoGitBeforeRefusal(unittest.TestCase):
     def test_refusals_never_call_git(self):
         calls = []
         real = readset.subprocess.run
+        sets = [allowlisted(readset.ReadSet(EMPTY_REPO, EMPTY_COMMIT, set()), {p} if p != "AGENTS.md" else set())
+                for p in [FAMILIES["ibu-coverage-p-"], "~/ibucov-data/x", "AGENTS.md"]]
 
         def counting(*a, **k):
             calls.append(a[0] if a else k.get("args"))
@@ -96,9 +113,7 @@ class NoGitBeforeRefusal(unittest.TestCase):
 
         readset.subprocess.run = counting
         try:
-            for p in [FAMILIES["ibu-coverage-p-"], "~/ibucov-data/x", "AGENTS.md"]:
-                rs = readset.ReadSet(REPO, EMPTY_TREE, set())
-                rs.allow = frozenset({p}) if p != "AGENTS.md" else frozenset()
+            for rs, p in zip(sets, [FAMILIES["ibu-coverage-p-"], "~/ibucov-data/x", "AGENTS.md"]):
                 with self.assertRaises(readset.Refusal):
                     rs.read(p)
         finally:
@@ -130,8 +145,8 @@ class GitHygiene(unittest.TestCase):
         os.environ["GIT_DIR"] = "/nonexistent-git-dir"
         os.environ["GIT_OBJECT_DIRECTORY"] = "/nonexistent-objects"
         try:
-            rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
             try:
+                rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
                 got = readset.sha256(rs.read(readset.MANIFEST_REL))
             except readset.Refusal as e:
                 self.fail(f"an inherited GIT_* variable redirected the read: {e}")
@@ -164,6 +179,71 @@ class GitHygiene(unittest.TestCase):
             self.assertEqual(g("show", f"{commit}:x.txt"), "replaced")   # the fixture works: plain git sees the swap
             got = readset.ReadSet(Path(td), commit, {"x.txt"}).read("x.txt")
         self.assertEqual(got, b"original\n")
+
+
+class CommitIdentity(unittest.TestCase):
+    def test_tree_object_refused(self):
+        with self.assertRaisesRegex(readset.Refusal, f"^{EMPTY_TREE} is not a commit object"):
+            readset.ReadSet(REPO, EMPTY_TREE, {readset.MANIFEST_REL})
+
+    def test_commit_and_allow_are_read_only(self):
+        rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
+        for attr in ("commit", "allow", "_commit", "_allow", "repo"):
+            with self.subTest(attr=attr):
+                with self.assertRaises(AttributeError):
+                    setattr(rs, attr, "0" * 40)
+        self.assertEqual((rs.commit, rs.allow), (HEAD, frozenset({readset.MANIFEST_REL})))
+
+
+class Clean(unittest.TestCase):
+    """C-CLEAN runs git status limited to its pathspecs, and refuses a pathspec that holds denylisted paths."""
+
+    def test_clean_is_limited_to_its_pathspecs(self):
+        calls = []
+        real = readset.subprocess.run
+
+        def recording(*a, **k):
+            calls.append(list(a[0] if a else k.get("args")))
+            return real(*a, **k)
+        readset.subprocess.run = recording
+        try:
+            readset.clean(REPO, ("nd-unfolding", AMENDA))
+        finally:
+            readset.subprocess.run = real
+        self.assertEqual(calls, [["git", "--no-replace-objects", "-C", str(REPO), "status", "--porcelain",
+                                  "--untracked-files=no", "--", "nd-unfolding", AMENDA]])
+
+    def test_clean_refuses_a_pathspec_holding_denylisted_paths(self):
+        for ps in ("docs/orchestration", "docs/orchestration/state/2d-closeout/covfix-20261122/reads", "2d-unfolding"):
+            with self.subTest(pathspec=ps):
+                with self.assertRaisesRegex(readset.Refusal, "contains a denylisted prefix"):
+                    readset.clean(REPO, (ps,))
+
+    def test_clean_refuses_denied_or_empty_pathspecs(self):
+        with self.assertRaisesRegex(readset.Refusal, "^C-CLEAN needs at least one pathspec$"):
+            readset.clean(REPO, ())
+        with self.assertRaisesRegex(readset.Refusal, "not a plain path inside the repository"):
+            readset.clean(REPO, ("~/ibucov-data",))
+
+
+class GitFailures(unittest.TestCase):
+    """Every git failure is a refusal, never an empty answer."""
+
+    def test_head_clean_tracked_refuse_on_git_failure(self):
+        nowhere = Path(tempfile.mkdtemp(prefix="readset-nogit."))
+        for name, call in (("head", lambda: readset.head(nowhere)),
+                           ("clean", lambda: readset.clean(nowhere, ("nd-unfolding",))),
+                           ("tracked", lambda: readset.tracked(nowhere, ["nd-unfolding/x.py"])),
+                           ("ReadSet", lambda: readset.ReadSet(nowhere, HEAD, set()))):
+            with self.subTest(call=name):
+                with self.assertRaises(readset.Refusal):
+                    call()
+
+    def test_missing_in_commit_refused(self):
+        rs = allowlisted(readset.ReadSet(EMPTY_REPO, EMPTY_COMMIT, set()), {"nd-unfolding/fd_1b_toys.py"})
+        with self.assertRaisesRegex(readset.Refusal, "is not in commit"):
+            rs.read("nd-unfolding/fd_1b_toys.py")
+        self.assertEqual(rs.log, [])
 
 
 class Allow(unittest.TestCase):

@@ -58,9 +58,10 @@ import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# FDBIAS_TRUTHS_REPO (mutant runner only) points copies of these files, kept outside the repository, at the repository.
-TEST_COPY = bool(os.environ.get("FDBIAS_TRUTHS_REPO"))
-REPO = Path(os.environ.get("FDBIAS_TRUTHS_REPO") or subprocess.run(
+# The mutant runner's test copies (kept outside the repository) set BOTH FDBIAS_TRUTHS_REPO (the repository) and
+# FDBIAS_TEST_COPY_DIR (this copy's own directory); a leftover FDBIAS_TRUTHS_REPO alone changes nothing.
+TEST_COPY = bool(os.environ.get("FDBIAS_TRUTHS_REPO")) and os.environ.get("FDBIAS_TEST_COPY_DIR") == str(HERE)
+REPO = Path(TEST_COPY and os.environ["FDBIAS_TRUTHS_REPO"] or subprocess.run(
     ["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
     env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")}).stdout.strip())
 AMENDA = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
@@ -87,8 +88,8 @@ CODE_PINS = {
     REGRADE: "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2",
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
-    READSET: "6586e7c85dda6cd8e1eabc8e2e7b9c2eaf7dc0595781913c9944e7a26bd4f27d",
-    A0L: "cef456468c489f3fbe5a0d11e37c46aa63d74a2ccfdc6f96cecaac4bc04f5898",
+    READSET: "fcdb33531bf87788851cbe7606cccf82c23652df7c7dabe193d3041c6be2eb2c",
+    A0L: "5226a99c9c45bea97a9daa58b37e8993271ed422cf60dacdf947b68e5d750d66",
 }
 # the only adapters, by NAME: the module each must be, its file and pin, and the core's table of its truths, schemas and
 # code pins (an adapter module must match this table exactly)
@@ -101,6 +102,15 @@ KNOWN_ADAPTERS = {
            "truths": ("A7_mnvtune", "A7_genie_cv", "A7_genie_mec", "A7_nuwro", "A7_gibuu"),
            "schemas": ("s5p-coarse-ratio/1", "s5p-fine-ratio/1"),
            "pins": {"nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913"}},
+}
+# C-CLEAN covers the code that runs and nothing else, so git refreshes (re-hashes) no denylisted file.
+CLEAN_PATHSPECS = ("nd-unfolding", AMENDA)
+# the four real fine-ratio rho files (README, A0-N items): a synthetic fine ratio naming one is refused like a real one
+REAL_RHO = {
+    "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b",
+    "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3",
+    "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd",
+    "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b",
 }
 PATCHES = ("fd_1b_toys.truth_model", "fd_1b_toys.experiment", "fd_1b_toys.half_truth", "s5n_pseudo.truth_weight",
            "s5n_pseudo.TRUTHS")
@@ -255,16 +265,22 @@ class BoundSet(dict):
     commit: str
 
 
-def open_bound(truths, adapters=()) -> BoundSet:
-    """Load the named truths' ratios by pin from the manifest at HEAD, after checking every pinned code file."""
-    adapters = check_adapters(adapters)
-    if not readset.clean(REPO):
-        raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files")
-    check_modules(adapters)
+def scope_pins(adapters) -> dict:
+    """The code pins for these enabled adapters: the core's own, each adapter's code pins, and each adapter's file."""
     pins = dict(CODE_PINS)
     for a in adapters:
         pins.update(KNOWN_ADAPTERS[a.NAME]["pins"])
         pins[KNOWN_ADAPTERS[a.NAME]["file"]] = KNOWN_ADAPTERS[a.NAME]["sha256"]
+    return pins
+
+
+def open_bound(truths, adapters=()) -> BoundSet:
+    """Load the named truths' ratios by pin from the manifest at HEAD, after checking every pinned code file."""
+    adapters = check_adapters(adapters)
+    if not readset.clean(REPO, CLEAN_PATHSPECS):
+        raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files")
+    check_modules(adapters)
+    pins = scope_pins(adapters)
     rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL, *pins})
     text = {rel: rs.read_pinned(rel, want) for rel, want in pins.items()}
     regrade = _regrade_values(text[A0L], text[REGRADE].decode())
@@ -291,7 +307,7 @@ def open_bound(truths, adapters=()) -> BoundSet:
         r = Ratio(t, canon_bytes(data), pin, rel)
         _SEALED[id(r)] = _Seal(r, rs.commit)
         out[t] = r
-    if not readset.clean(REPO) or readset.head(REPO) != rs.commit:
+    if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:
         raise Refusal("C-CLEAN: the tree or HEAD changed during open_bound")
     out.read_set, out.commit = list(rs.log), rs.commit
     return out
@@ -415,18 +431,30 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
             nominal = True
             continue
         rec = _seal_of(t, r, allow_synthetic)
-        if rec.path is not None and rec.schema == FINE_SCHEMA and external_npz != "A0-N":
-            raise Refusal(f"{t}: a real fine ratio reads a pscratch npz outside readset; pass external_npz='A0-N'")
+        if rec.schema == FINE_SCHEMA and external_npz != "A0-N":
+            if rec.path is not None:
+                raise Refusal(f"{t}: a real fine ratio reads a pscratch npz outside readset; pass external_npz='A0-N'")
+            npz = json.loads(rec.blob).get("rho_npz") or {}
+            if npz.get("path") in REAL_RHO or npz.get("sha256") in REAL_RHO.values():
+                raise Refusal(f"{t}: a synthetic fine ratio names a real pscratch rho file; pass external_npz='A0-N'")
         seals[t] = rec
     commits = {rec.commit for rec in seals.values() if rec.commit is not None}
     if len(commits) > 1:
         raise Refusal(f"the bound ratios were read from different commits: {sorted(commits)}")
-    if not readset.clean(REPO):
+    if not readset.clean(REPO, CLEAN_PATHSPECS):
         raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files (scope entry)")
     entry_head = readset.head(REPO)
     if commits and entry_head not in commits:
         raise Refusal("C-HEAD: HEAD is not the commit open_bound read (scope entry)")
+    if not commits and getattr(bound, "commit", None) != entry_head:
+        raise Refusal("C-HEAD: a scope with no sealed ratio needs the BoundSet open_bound returned, at the entry HEAD")
     check_modules(adapters)
+    rs = readset.ReadSet(REPO, entry_head, scope_pins(adapters))
+    for rel, want in scope_pins(adapters).items():       # this scope's enabled code, verified at the entry HEAD
+        rs.read_pinned(rel, want)
+    if any(a.NAME == "II" for a in adapters) and getattr(s5n_pseudo.truth_weight, "_s5p_truths", False):
+        raise Refusal("adapted(): s5p_truths' dispatch is already installed before the scope (run each scope in a "
+                      "fresh process)")
     snap = _Snapshot({t: (rec.canon, rec.blob) for t, rec in seals.items()}, nominal)
     table = {t: route[t].model_for(snap.payload(t)) for t in snap.truths() if route.get(t) is not None}
     bound_truths = frozenset(snap.truths()) | ({"nominal"} if nominal else frozenset())
@@ -457,11 +485,13 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
             return orig_half(seed, inputs, truth, snap.check_pair(truth, ratio))
 
         installed = s5n_pseudo.truth_weight
-        if installed is not saved[3]:        # adapter II installed s5p's dispatch: check its callers too
+        if any(a.NAME == "II" for a in adapters):       # adapter II's dispatch: check its direct callers too
             canons = snap.canons()
 
             def truth_weight(name, inputs, amplitude, ratio):
                 _check_live(token)
+                if ratio is None and not nominal:
+                    raise Refusal("truth_weight: nominal is not bound in this scope")
                 if ratio is not None and canon(ratio) not in canons:
                     raise Refusal("truth_weight: the ratio passed is not one of this scope's bound ratios")
                 return installed(name, inputs, amplitude, ratio)
@@ -482,10 +512,11 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
         s5n_pseudo.TRUTHS = saved[4]
         _OWNER[0], _ACTIVE[0] = None, None
         _LOCK.release()
-        if other_thread:
-            raise Refusal("adapted(): the scope was exited from a thread other than the one that opened it "
-                          "(restored; single-threaded use only)") from failure
-        if not readset.clean(REPO):
+        if not readset.clean(REPO, CLEAN_PATHSPECS):
             raise Refusal("C-CLEAN: the tree changed during the scope (scope exit)") from failure
         if readset.head(REPO) != entry_head:
             raise Refusal("C-HEAD: HEAD moved during the scope (scope exit)") from failure
+        check_modules(adapters)            # modules imported lazily inside the scope are checked too
+        if other_thread:
+            raise Refusal("adapted(): the scope was exited from a thread other than the one that opened it "
+                          "(restored and checked; single-threaded use only)") from failure

@@ -7,7 +7,11 @@
 - SECONDARY (denylist): a read is also refused if its path is absolute, starts with ``~`` or ``..``, contains a ``..``
   component, or starts with a prefix in DENY_PREFIXES.
 - Every successful read is logged in order (``ReadSet.log``); the record and the tests compare it with the allowlist.
-- Git hygiene: the commit must be a full 40-hex object id; every git call runs with ``--no-replace-objects`` and with
+- C-CLEAN reads no file outside its pathspecs: ``clean(repo, pathspecs)`` runs ``git status`` limited to the caller's
+  running-code directories, each refused if it is or contains a denylisted path, so git never refreshes (re-hashes) a
+  denylisted tracked file (v2.2 round 4, G2).
+- Git hygiene: the commit must be a full 40-hex id of a commit object (``git cat-file -t``); ``commit`` and ``allow``
+  are read-only (the allowlist widens only through ``load_manifest``). Every git call runs with ``--no-replace-objects`` and with
   every ``GIT_*`` variable removed from its environment, so neither replacement objects nor an inherited GIT_DIR,
   GIT_WORK_TREE or GIT_OBJECT_DIRECTORY can change what a read returns. (Grafts, alternates and other tampering with
   .git on disk are outside this layer's threat model: see the adapter README's limits.)
@@ -73,15 +77,32 @@ def sha256(b: bytes) -> str:
 
 
 class ReadSet:
-    """Reads from one fixed commit, allowlisted paths only, with a log of every read."""
+    """Reads from one fixed commit, allowlisted paths only, with a log of every read. `commit` and `allow` are read-only."""
+    __slots__ = ("repo", "_commit", "_allow", "log")
 
     def __init__(self, repo: Path, commit: str, allow) -> None:
         if not isinstance(commit, str) or not _HEX40.fullmatch(commit):
             raise Refusal(f"the commit must be a full 40-hex object id, not {commit!r}")
-        self.repo, self.commit, self.allow, self.log = Path(repo), commit, frozenset(allow), []
-        bad = sorted(r for r in self.allow if denied(r))
+        allow = frozenset(allow)
+        bad = sorted(r for r in allow if denied(r))
         if bad:
             raise Refusal(f"the allowlist itself names refused paths: {[denied(r) for r in bad]}")
+        kind = git(Path(repo), "cat-file", "-t", commit, text=True)
+        if kind.returncode != 0 or kind.stdout.strip() != "commit":
+            raise Refusal(f"{commit} is not a commit object in {repo}")
+        for k, v in (("repo", Path(repo)), ("_commit", commit), ("_allow", allow), ("log", [])):
+            object.__setattr__(self, k, v)
+
+    def __setattr__(self, *a):
+        raise AttributeError("a ReadSet's repository, commit and allowlist are read-only")
+
+    @property
+    def commit(self) -> str:
+        return self._commit
+
+    @property
+    def allow(self) -> frozenset:
+        return self._allow
 
     def read(self, rel: str) -> bytes:
         why = denied(rel)
@@ -105,7 +126,7 @@ class ReadSet:
     def load_manifest(self, pin: str) -> dict[str, tuple[str | None, str | None]]:
         """Read ratio_manifest.tsv by its pin (it must be in the static allowlist), then allow its ratio paths."""
         m = parse_manifest(self.read_pinned(MANIFEST_REL, pin))
-        self.allow = self.allow | {r for r, _ in m.values() if r}
+        object.__setattr__(self, "_allow", self._allow | {r for r, _ in m.values() if r})
         return m
 
 
@@ -140,8 +161,28 @@ def head(repo: Path) -> str:
     return sha
 
 
-def clean(repo: Path) -> bool:
-    out = git(repo, "status", "--porcelain", "--untracked-files=no", text=True)
+def clean_pathspecs_ok(pathspecs) -> str | None:
+    """The reason a C-CLEAN pathspec list is refused, or None: each must be a plain canonical repository path that is
+    neither denylisted nor a directory containing a denylisted prefix."""
+    pathspecs = tuple(pathspecs)
+    if not pathspecs:
+        return "C-CLEAN needs at least one pathspec"
+    for ps in pathspecs:
+        why = denied(ps)
+        if why:
+            return why
+        if any(p.startswith(ps + "/") for p in DENY_PREFIXES):
+            return f"the C-CLEAN pathspec {ps!r} contains a denylisted prefix"
+    return None
+
+
+def clean(repo: Path, pathspecs) -> bool:
+    """No uncommitted change to a tracked file under the pathspecs (git status limited to them, so git refreshes and
+    re-hashes nothing outside them)."""
+    why = clean_pathspecs_ok(pathspecs)
+    if why:
+        raise Refusal(why)
+    out = git(repo, "status", "--porcelain", "--untracked-files=no", "--", *pathspecs, text=True)
     if out.returncode != 0:
         raise Refusal("git status failed")
     return not out.stdout.strip()

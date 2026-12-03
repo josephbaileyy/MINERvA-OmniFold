@@ -63,16 +63,22 @@ def refusal_of(test, fn, *a, **k) -> str:
     test.fail("expected a Refusal, got none")
 
 
-def git_ok(argv) -> bool:
-    """readset's own git calls only: this repository, and show of a 40-hex commit's non-denied path, rev-parse HEAD, or
-    status --porcelain --untracked-files=no."""
+EXPECT_HEAD = readset.head(REPO)
+_m = readset.ReadSet(REPO, EXPECT_HEAD, {readset.MANIFEST_REL})
+ALLOWED_READS = frozenset(a0l.STATIC_ALLOW) | readset.manifest_paths(_m.read(readset.MANIFEST_REL))
+
+
+def git_ok(argv, extra=frozenset()) -> bool:
+    """readset's own git calls only, with their actual operands: this repository; show of EXPECT_HEAD:<a path A0-L may
+    read>; cat-file -t EXPECT_HEAD; rev-parse HEAD; status limited to A0-L's C-CLEAN pathspecs."""
     if argv[:3] != ["git", "--no-replace-objects", "-C"] or len(argv) < 5 or argv[3] != str(REPO):
         return False
     verb, rest = argv[4], argv[5:]
     if verb == "show":
-        m = re.fullmatch(r"[0-9a-f]{40}:(.+)", rest[0]) if len(rest) == 1 else None
-        return bool(m) and readset.denied(m.group(1)) is None
-    return (verb, rest) in (("rev-parse", ["HEAD"]), ("status", ["--porcelain", "--untracked-files=no"]))
+        m = re.fullmatch(r"([0-9a-f]{40}):(.+)", rest[0]) if len(rest) == 1 else None
+        return bool(m) and m.group(1) == EXPECT_HEAD and m.group(2) in ALLOWED_READS | set(extra)
+    return (verb, rest) in (("rev-parse", ["HEAD"]), ("cat-file", ["-t", EXPECT_HEAD]),
+                            ("status", ["--porcelain", "--untracked-files=no", "--", *a0l.CLEAN_PATHSPECS]))
 
 
 class Guard:
@@ -80,8 +86,12 @@ class Guard:
     own trees (compared by realpath), any subprocess other than readset's own git calls (git_ok), and os.system all
     raise (and are recorded) before acting. Imports use io.open_code and are unaffected (a stated limit)."""
 
+    def __init__(self, extra=frozenset()):
+        self.extra = frozenset(extra)
+
     def __enter__(self):
         self.hits = []
+        extra = self.extra
         self.saved = (builtins.open, io.open, os.open, subprocess.Popen, os.system)
         real_open, real_os_open, RealPopen = builtins.open, os.open, subprocess.Popen
         hits = self.hits
@@ -104,7 +114,7 @@ class Guard:
         class GPopen(RealPopen):
             def __init__(self, args, *a, **k):
                 argv = [str(x) for x in args] if not isinstance(args, str) else [args]
-                if not git_ok(argv):
+                if not git_ok(argv, extra):
                     hits.append(f"subprocess {argv}")
                     raise PermissionError(f"subprocess {argv}")
                 super().__init__(args, *a, **k)
@@ -198,16 +208,17 @@ class Regrade(unittest.TestCase):
         self._refuses('dict({"a": 1})', "Call")
 
     def test_refuses_dict_with_kwargs_unpack(self):
-        self._refuses("dict(**RATIO)", "Call")
+        self._refuses('dict(**{"a": 1})', "Call")
 
     def test_refuses_bare_name(self):
         self._refuses("FOO", "Name")
 
     def test_refuses_subscript_of_other_name(self):
-        self._refuses('HYP["h"]', "Subscript")
+        self._refuses('HYP["W1"]', "Subscript")
 
     def test_refuses_subscript_with_nonconstant_key(self):
-        self._refuses("RATIO[k]", "Subscript")
+        src = 'HYP = {}\nRATIO = {("W", "1"): "r"}\nTRUTHS = (RATIO["W", "1"],)\n'
+        self.assertRegex(refusal_of(self, a0l.regrade_values, src), r"^regrade AST \(TRUTHS\): Subscript at line 3 is outside the allowlist$")
 
     def test_refuses_attribute(self):
         self._refuses("os.environ", "Attribute")
@@ -218,48 +229,84 @@ class Regrade(unittest.TestCase):
     def test_refuses_comprehension(self):
         self._refuses("[x for x in ()]", "ListComp")
 
-    def _changed(self, extra: str, who: str, line: int):
-        src = f'HYP = {{"h": "x"}}\nRATIO = {{"W1": "r"}}\nTRUTHS = (RATIO["W1"],)\n{extra}\n'
-        self.assertEqual(refusal_of(self, a0l.regrade_values, src),
-                         f"regrade AST: {who} is changed at line {line}, outside its one plain assignment")
+    BASE = 'HYP = {"h": "x"}\nRATIO = {"W1": "r"}\nTRUTHS = (RATIO["W1"],)\n'
 
+    def _changed(self, extra: str, why: str, line: int):
+        """BASE plus `extra` must refuse with exactly this reason. Each fixture fires one rule only."""
+        self.assertEqual(refusal_of(self, a0l.regrade_values, self.BASE + extra + "\n"), f"regrade AST: line {line}: {why}")
+
+    def _accepted(self, src: str):
+        try:
+            return a0l.regrade_values(src)
+        except a0l.Refusal as e:
+            self.fail(f"refused source that only reads the names where allowed: {e}")
+
+    # stores, deletes and method calls at the ROOT of any chain, anywhere (function bodies included)
     def test_refuses_augmented_assignment(self):
-        self._changed("TRUTHS += ()", "TRUTHS", 4)
+        self._changed("TRUTHS += ()", "TRUTHS is changed", 4)
 
     def test_refuses_item_assignment(self):
-        self._changed('RATIO["W1"] = "z"', "RATIO", 4)
+        self._changed('RATIO["W1"] = "z"', "RATIO is changed", 4)
 
     def test_refuses_annotated_rebinding(self):
-        self._changed("HYP: dict = {}", "HYP", 4)
+        self._changed("HYP: dict = {}", "HYP is changed", 4)
 
     def test_refuses_tuple_target(self):
-        self._changed("HYP, X = {}, 1", "HYP", 4)
+        self._changed("HYP, X = {}, 1", "HYP is changed", 4)
 
     def test_refuses_delete(self):
-        self._changed("del HYP", "HYP", 4)
+        self._changed("del HYP", "HYP is changed", 4)
+
+    def test_refuses_a_nested_store_in_a_function(self):
+        self._changed('def f():\n    TRUTHS[0]["ident"]["truth"] = "nominal"', "TRUTHS is changed", 4)
+
+    def test_refuses_a_nested_method_call_in_a_function(self):
+        self._changed("def f():\n    TRUTHS[0].update(name=1)", "TRUTHS is changed by a method call", 4)
 
     def test_refuses_module_level_method_call(self):
-        self._changed('RATIO.update(W1="z")', "RATIO", 4)
-
-    def test_refuses_global_in_a_function(self):
-        self._changed("def f():\n    global HYP\n    return HYP", "HYP", 4)
+        self._changed('RATIO.update(W1="z")', "RATIO is changed by a method call", 4)
 
     def test_refuses_a_method_call_in_a_function(self):
-        self._changed('def f():\n    return RATIO.update(W1="z")', "RATIO", 4)
+        self._changed('def f():\n    return RATIO.update(W1="z")', "RATIO is changed by a method call", 4)
 
     def test_refuses_walrus_inside_the_assignment(self):
         src = 'HYP = {"h": (RATIO := 1)}\nRATIO = {"W1": "r"}\nTRUTHS = (RATIO["W1"],)\n'
-        self.assertEqual(refusal_of(self, a0l.regrade_values, src),
-                         "regrade AST: RATIO is changed at line 1, outside its one plain assignment")
+        self.assertEqual(refusal_of(self, a0l.regrade_values, src), "regrade AST: line 1: RATIO is changed")
+
+    # other bindings of the names
+    def test_refuses_global_in_a_function(self):
+        self._changed("def f():\n    global HYP\n    return HYP", "HYP is rebound", 4)
+
+    def test_refuses_an_import_rebinding(self):
+        self._changed("def f():\n    from helpers import HYP", "HYP is rebound", 4)
+
+    def test_refuses_a_def_named_like_one(self):
+        self._changed("def RATIO():\n    return 1", "RATIO is rebound", 4)
+
+    # module level: reads (aliasing) and calls
+    def test_refuses_an_alias_read_at_module_level(self):
+        self._changed('hyp = HYP', "HYP is read outside its allowed positions", 4)
+
+    def test_refuses_globals_at_module_level(self):
+        self._changed("g = globals()", "globals() is called at module level", 4)
+
+    def test_refuses_calling_a_local_function_at_module_level(self):
+        self._changed("def f():\n    return 1\nx = f()", "f() is called at module level", 6)
 
     def test_function_bodies_may_read(self):
-        src = ('HYP = {"h": "x"}\nRATIO = {"W1": "r"}\nTRUTHS = (RATIO["W1"],)\n'
-               'def f():\n    return RATIO["W1"], HYP, TRUTHS\n')
-        try:
-            got = a0l.regrade_values(src).TRUTHS
-        except a0l.Refusal as e:
-            self.fail(f"a function that only reads the names was refused: {e}")
-        self.assertEqual(got, ("r",))
+        got = self._accepted(self.BASE + 'def f():\n    return RATIO["W1"], HYP, TRUTHS\n')
+        self.assertEqual(got.TRUTHS, ("r",))
+
+    def test_main_block_is_not_scanned(self):
+        got = self._accepted(self.BASE + 'def main():\n    return HYP\nif __name__ == "__main__":\n    main()\n')
+        self.assertEqual(got.TRUTHS, ("r",))
+
+    def test_assignment_values_may_read_ratio(self):
+        self.assertEqual(self._accepted(self.BASE).TRUTHS, ("r",))
+
+    def test_refuses_same_line_reversal(self):
+        src = 'HYP = {}\nTRUTHS = (RATIO["W1"],); RATIO = {"W1": "r"}\n'
+        self.assertEqual(refusal_of(self, a0l.regrade_values, src), "regrade AST: TRUTHS is assigned before RATIO, which it reads")
 
     def test_refuses_truths_before_ratio(self):
         src = 'HYP = {}\nTRUTHS = ()\nRATIO = {}\n'
@@ -334,7 +381,7 @@ class Nominal(unittest.TestCase):
     """Nominal is judged by its label, model and pin together, through survey(), with a per-truth verdict."""
 
     def setUp(self):
-        if not readset.clean(REPO):
+        if not readset.clean(REPO, a0l.CLEAN_PATHSPECS):
             self.skipTest("tracked changes present")
 
     def test_pinned_nominal_is_rejected_via_survey(self):
@@ -361,7 +408,7 @@ class Nominal(unittest.TestCase):
 
 class Controls(unittest.TestCase):
     def setUp(self):
-        if not readset.clean(REPO):
+        if not readset.clean(REPO, a0l.CLEAN_PATHSPECS):
             self.skipTest("tracked changes present")
 
     def test_pass_on_the_bound_inputs(self):
@@ -397,9 +444,12 @@ class Controls(unittest.TestCase):
                       a0l.CAPABILITY["nd-unfolding/s5e_deform.py"])
         self.assertIn('    s5e_deform.install_ratio_truth(s5n_pseudo)', a0l.CAPABILITY["nd-unfolding/s5e_candidate.py"])
 
+    def test_clean_pathspecs_are_the_running_code(self):
+        self.assertEqual(a0l.CLEAN_PATHSPECS, ("nd-unfolding", AMENDA_REL))
+
     def test_clean_refuses_a_dirty_tree(self):
         old = readset.clean
-        readset.clean = lambda repo: False
+        readset.clean = lambda repo, pathspecs: False
         try:
             self.assertRegex(refusal_of(self, a0l.controls, readset.ReadSet(REPO, readset.head(REPO), a0l.STATIC_ALLOW)),
                              "^C-CLEAN: ")
@@ -417,7 +467,7 @@ class Controls(unittest.TestCase):
     def test_end_clean_refuses_a_tree_dirtied_during_the_run(self):
         calls = []
 
-        def clean(repo):
+        def clean(repo, pathspecs):
             calls.append(1)
             return len(calls) == 1      # clean at the start, dirty at the end
         self.assertEqual(self._run_with("clean", clean), "C-CLEAN: the tree or HEAD changed during the run")
@@ -446,6 +496,12 @@ class Controls(unittest.TestCase):
         self.assertEqual(refusal_of(self, a0l.survey, _regrade_with(w2_unpinned), rs, m, sums),
                          "W2: no pin in fd_f0_regrade, but a ratio in the manifest")
 
+    def test_nominal_with_a_manifest_ratio_is_rejected(self):
+        rs, m, sums = _survey_inputs()
+        m = dict(m, nominal=("docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json", "a" * 64))
+        rec = a0l.survey(a0l.regrade_values(REGRADE_SRC), rs, m, sums)
+        self.assertEqual(rec["truths"]["nominal"]["verdict"], "REJECTED")
+
     def test_manifest_pin_must_agree_with_regrade(self):
         def w2_pin(ts):
             next(t for t in ts if t["name"] == "W2")["ident"]["eavail_ratio_sha256"] = "b" * 64
@@ -459,6 +515,18 @@ class Boundary(unittest.TestCase):
     entry is a canonical in-repo path, no entry is under any denylist family, and survey() reads only the manifest's
     ratio paths. Each denylist family has its own test."""
 
+    def test_guard_refuses_git_operands_outside_the_contract(self):
+        cases = {"another commit": ["show", "0" * 40 + ":" + readset.MANIFEST_REL],
+                 "an unallowlisted path": ["show", EXPECT_HEAD + ":AGENTS.md"],
+                 "a repository-wide status": ["status", "--porcelain", "--untracked-files=no"],
+                 "another repository": None}
+        for why, rest in cases.items():
+            with self.subTest(case=why):
+                argv = (["git", "--no-replace-objects", "-C", str(REPO), *rest] if rest else
+                        ["git", "--no-replace-objects", "-C", "/tmp", "rev-parse", "HEAD"])
+                self.assertFalse(git_ok(argv))
+        self.assertTrue(git_ok(["git", "--no-replace-objects", "-C", str(REPO), "show", EXPECT_HEAD + ":" + readset.MANIFEST_REL]))
+
     def test_static_allowlist_is_exactly_the_pinned_set(self):
         self.assertEqual(set(a0l.STATIC_ALLOW), WANT_STATIC_ALLOW)
 
@@ -471,12 +539,12 @@ class Boundary(unittest.TestCase):
     def test_survey_reads_only_manifest_paths(self):
         """survey() under the guard, with a ReadSet whose allowlist also admits AGENTS.md: an extra read through the
         ReadSet succeeds, so only this test's comparison of the read log can catch it."""
-        if not readset.clean(REPO):
+        if not readset.clean(REPO, a0l.CLEAN_PATHSPECS):
             self.skipTest("tracked changes present")
         rs, m, sums = _survey_inputs(extra={"AGENTS.md"})
         before = len(rs.log)
         regrade = a0l.regrade_values(REGRADE_SRC)
-        with Guard() as g:
+        with Guard(extra={"AGENTS.md"}) as g:
             a0l.survey(regrade, rs, m, sums)
         self.assertEqual(g.hits, [])
         self.assertEqual(sorted(rs.log[before:]), sorted(r for r, _ in m.values() if r))
@@ -498,7 +566,7 @@ class Survey(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        if not readset.clean(REPO):
+        if not readset.clean(REPO, a0l.CLEAN_PATHSPECS):
             raise unittest.SkipTest("tracked changes present")
         if os.environ.get("A0L_NO_SURVEY"):  # the mutant runner's second pass: kills must not depend on run()
             raise unittest.SkipTest("A0L_NO_SURVEY set")

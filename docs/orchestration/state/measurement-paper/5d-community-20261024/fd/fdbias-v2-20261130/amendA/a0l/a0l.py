@@ -44,6 +44,8 @@ AMENDMENT = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd
 AMENDMENT_SHA256 = "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab"
 MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
 SUMS = "nd-unfolding/pv-ladder/prep-SHA256SUMS"
+# C-CLEAN covers the code that runs (nd-unfolding, amendA) and nothing else: git refreshes no file outside them.
+CLEAN_PATHSPECS = ("nd-unfolding", AMENDA)
 REGRADE = "nd-unfolding/fd_f0_regrade.py"
 CODE_PINS = {
     "nd-unfolding/fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
@@ -52,7 +54,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     SUMS: "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
-    f"{AMENDA}/manifest/readset.py": "6586e7c85dda6cd8e1eabc8e2e7b9c2eaf7dc0595781913c9944e7a26bd4f27d",
+    f"{AMENDA}/manifest/readset.py": "fcdb33531bf87788851cbe7606cccf82c23652df7c7dabe193d3041c6be2eb2c",
 }
 # the capability facts the verdicts rest on, checked in the pinned bytes (C-CAP)
 CAPABILITY = {
@@ -79,7 +81,7 @@ Refusal = readset.Refusal
 
 def controls(rs: readset.ReadSet) -> dict:
     """C-CLEAN, C-BLIND, C-PIN and C-CAP, all on bytes read from rs's one commit. Refuse unless each is the bound one."""
-    if not readset.clean(REPO):
+    if not readset.clean(REPO, CLEAN_PATHSPECS):
         raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files")
     try:
         rs.read_pinned(AMENDMENT, AMENDMENT_SHA256)
@@ -112,22 +114,62 @@ class Regrade:
         self.TRUTHS, self.RATIO, self.HYP = truths, ratio, hyp
 
 
-def _changes(stmt) -> str | None:
-    """The name in REGRADE_NAMES that a statement (other than that name's one plain assignment) rebinds, deletes,
-    item- or attribute-assigns, declares global or nonlocal, or calls a method on, anywhere in it (function bodies
-    included: a function may read the names, by subscript or name, but not call their methods); None if none."""
-    for n in ast.walk(stmt):
-        if isinstance(n, ast.Name) and n.id in REGRADE_NAMES and isinstance(n.ctx, (ast.Store, ast.Del)):
-            return n.id
-        if isinstance(n, (ast.Subscript, ast.Attribute)) and isinstance(n.ctx, (ast.Store, ast.Del)) \
-                and isinstance(n.value, ast.Name) and n.value.id in REGRADE_NAMES:
-            return n.value.id
-        if isinstance(n, (ast.Global, ast.Nonlocal)) and set(n.names) & set(REGRADE_NAMES):
-            return sorted(set(n.names) & set(REGRADE_NAMES))[0]
-        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
-                and isinstance(n.func.value, ast.Name) and n.func.value.id in REGRADE_NAMES:
-            return n.func.value.id
-    return None
+def _changes(stmt, local_defs=frozenset(), value_only: bool = False) -> str | None:
+    """Why a statement could change HYP, RATIO or TRUTHS (REGRADE_NAMES), or None. Fail-closed rules:
+    - anywhere (function and class bodies included): a store or delete whose ROOT name (through any chain of
+      subscripts and attributes) is one of the names; any binding of the names other than their plain assignment
+      (import alias, def or class name, except/match name, global or nonlocal); a method call on any chain rooted at
+      one of them;
+    - at module level (outside function and lambda bodies, which do not run on import): any other READ of the names
+      (aliasing), and any call of globals/vars/locals/exec/eval/compile/setattr/delattr/__import__ or of a function or
+      class defined in the module.
+    The plain assignments' values (value_only=True) are checked for the first group only: _ast_value evaluates them and
+    refuses every read except RATIO[<str>] in TRUTHS. An `if __name__ == "__main__":` block does not run on import."""
+    names, forbidden = set(REGRADE_NAMES), {"globals", "vars", "locals", "exec", "eval", "compile", "setattr",
+                                             "delattr", "__import__"}
+
+    def root(n):
+        while isinstance(n, (ast.Subscript, ast.Attribute, ast.Starred)):
+            n = n.value
+        return n.id if isinstance(n, ast.Name) else None
+
+    def bound(n):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            return [n.name]
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            return [(a.asname or a.name).split(".")[0] for a in n.names]
+        if isinstance(n, (ast.Global, ast.Nonlocal)):
+            return list(n.names)
+        return [getattr(n, k) for k in ("name", "rest") if isinstance(getattr(n, k, None), str)
+                and type(n).__name__ in ("ExceptHandler", "MatchAs", "MatchStar", "MatchMapping")]
+
+    def walk(n, in_function: bool):
+        if isinstance(n, (ast.Name, ast.Subscript, ast.Attribute, ast.Starred)) \
+                and isinstance(getattr(n, "ctx", None), (ast.Store, ast.Del)) and root(n) in names:
+            return f"{root(n)} is changed"
+        hit = sorted(set(bound(n)) & names)
+        if hit:
+            return f"{hit[0]} is rebound"
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and root(n.func) in names:
+            return f"{root(n.func)} is changed by a method call"
+        if not in_function and not value_only:
+            if isinstance(n, ast.Name) and n.id in names and isinstance(n.ctx, ast.Load):
+                return f"{n.id} is read outside its allowed positions"
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in forbidden | set(local_defs):
+                return f"{n.func.id}() is called at module level"
+        inner = in_function or isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
+        for c in ast.iter_child_nodes(n):
+            why = walk(c, inner)
+            if why:
+                return why
+        return None
+
+    if not value_only and isinstance(stmt, ast.If) and isinstance(stmt.test, ast.Compare) \
+            and isinstance(stmt.test.left, ast.Name) and stmt.test.left.id == "__name__" \
+            and len(stmt.test.comparators) == 1 and isinstance(stmt.test.comparators[0], ast.Constant) \
+            and stmt.test.comparators[0].value == "__main__" and not stmt.orelse:
+        return None
+    return walk(stmt, False)
 
 
 def _ast_value(n, env: dict, where: str):
@@ -164,22 +206,24 @@ def _ast_value(n, env: dict, where: str):
 def regrade_values(src: str) -> Regrade:
     """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade's source text without executing it. Each must have exactly one
     plain top-level assignment, RATIO's before TRUTHS's, and no other top-level statement may change it."""
-    found = {}
-    for node in ast.parse(src).body:
+    body = ast.parse(src).body
+    local_defs = frozenset(n.name for n in body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
+    found, position = {}, {}
+    for i, node in enumerate(body):
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
                 and node.targets[0].id in REGRADE_NAMES:
             if node.targets[0].id in found:
                 raise Refusal(f"regrade AST: {node.targets[0].id} is assigned twice")
-            found[node.targets[0].id] = node.value
-            who = _changes(node.value)
+            found[node.targets[0].id], position[node.targets[0].id] = node.value, i
+            why = _changes(node.value, local_defs, value_only=True)
         else:
-            who = _changes(node)
-        if who:
-            raise Refusal(f"regrade AST: {who} is changed at line {node.lineno}, outside its one plain assignment")
+            why = _changes(node, local_defs)
+        if why:
+            raise Refusal(f"regrade AST: line {node.lineno}: {why}")
     missing = set(REGRADE_NAMES) - set(found)
     if missing:
         raise Refusal(f"regrade AST: {sorted(missing)} not found")
-    if found["RATIO"].lineno > found["TRUTHS"].lineno:
+    if position["RATIO"] > position["TRUTHS"]:
         raise Refusal("regrade AST: TRUTHS is assigned before RATIO, which it reads")
     hyp = _ast_value(found["HYP"], {}, "HYP")
     ratio = _ast_value(found["RATIO"], {}, "RATIO")
@@ -269,7 +313,7 @@ def run() -> dict:
     rec = survey(regrade, rs, manifest, sums_text)
     if set(rs.log) != rs.allow or len(rs.log) != len(set(rs.log)):
         raise Refusal(f"the read set {sorted(rs.log)} is not the allowlist {sorted(rs.allow)}, each read once")
-    if not readset.clean(REPO) or readset.head(REPO) != rs.commit:
+    if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:
         raise Refusal("C-CLEAN: the tree or HEAD changed during the run")
     empty = [f for f, s in rec["families"].items() if s["status"] != "HAS-NATIVE-MEMBER"]
     rec.update({"schema": "fdbias-a0l/2", "controls": ctl, "read_set": list(rs.log),
