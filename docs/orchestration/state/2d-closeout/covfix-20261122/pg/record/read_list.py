@@ -6,6 +6,8 @@ pg_replay.sh, record/PG-READS.tsv for pg_generate.sh. This scans the driver and 
     directory), and the local python modules a heredoc imports;
   - in python, the local modules imported (3d-unfolding/genie/<name>.py);
   - the JSON files named (pg_pins.json and the record files), read as text.
+The read lists are in the closure (the drivers read them) but are not scanned: they are what is checked, so their
+own rows would otherwise reach themselves and no row could be stale.
 In each file it finds every absolute path under a filesystem root (ROOTS). Shell variables assigned in the same file
 are substituted, and in python so are module-level string constants and f-strings built from them. A path cut short
 by a value known only at run time stands as its known prefix. The runtime trace (pg_verify.py reads-check) holds
@@ -172,6 +174,8 @@ def literals(driver, repo=REPO):
     """{path: [file:line]}: every absolute path the closure names."""
     found = {}
     for rel in closure(driver, repo):
+        if rel.endswith("-READS.tsv"):              # a read list: what is checked, not code that reads
+            continue
         text = (repo / rel).read_text()
         if rel.endswith(".py"):
             hits = _py_literals(text)

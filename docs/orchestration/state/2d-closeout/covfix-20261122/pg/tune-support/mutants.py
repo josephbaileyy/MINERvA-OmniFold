@@ -669,6 +669,7 @@ M = [
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/read_list.py', 'not any(p == r[0] or (r[1] == "tree" and _under(p, r[0])) for r in rows))', 'not any(_under(p, r[0]) for r in rows))', 'r16: an exact row covers its subtree', 'generate'),
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/read_list.py', 'ROOTS = ("pscratch", "global",', 'ROOTS = ("global",', 'r16: /pscratch paths not scanned', 'generate'),
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/read_list.py', 'STARTS = {"pg_replay.sh": [RUNNER, f"{GENIE}/pg_replay.sh"]', 'STARTS = {"pg_replay.sh": [f"{GENIE}/pg_replay.sh"]', 'r16: the runner not scanned', 'generate'),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/read_list.py', '        if rel.endswith("-READS.tsv"):              # a read list', '        if False:              # a read list', 'r16: the read list scanned as code', 'generate'),
 ]
 
 if __name__ == "__main__":

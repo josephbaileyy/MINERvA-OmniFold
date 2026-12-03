@@ -2085,6 +2085,7 @@ class ReadLists(unittest.TestCase):
                 self.assertEqual(RL.check(rows, found), ([], []))
                 for r in rows:                                          # every row cites code or the trace
                     self.assertTrue(r[3].startswith("trace:") or re.match(r"(genie|pg|setup_salloc_env\.sh)", r[3]), r)
+                    self.assertNotIn("-READS.tsv", r[3])                 # never the list itself
 
     def test_the_closures(self):
         rep, gen = RL.closure("pg_replay.sh"), RL.closure("pg_generate.sh")
@@ -2136,6 +2137,10 @@ class ReadLists(unittest.TestCase):
         self.assertEqual(RL.check(rows, RL.literals("pg_replay.sh", repo=tmp)), ([FLUXU], []))
         self.assertEqual(RL.check(rows + [("/cvmfs/other.org", "tree", "read", "genie/x.py:1")],
                                   RL.literals("pg_replay.sh")), ([], ["/cvmfs/other.org"]))
+        lst = tmp / RL.REC / "REPLAY-READS.tsv"                         # a stale row in the list itself: the
+        lst.write_text(lst.read_text() + "/cvmfs/other.org\ttree\tread\tgenie/x.py:1\tstale\n")    # list is not code
+        self.assertEqual(RL.check(RL.load_rows(lst.read_text()), RL.literals("pg_replay.sh", repo=tmp))[1],
+                         ["/cvmfs/other.org"])
 
 
 class MakeFluxPin(unittest.TestCase):
