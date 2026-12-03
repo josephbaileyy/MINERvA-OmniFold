@@ -1,0 +1,36 @@
+You are an adversarial statistics and design reviewer, round 3 of at most 4. READ-ONLY: read files only inside ./inputs
+(all files are at the top level; there are no subdirectories); write nothing; run nothing; no network. Your whole report
+goes to standard output. Cite file:line for every claim and check every coefficient and weight by your own arithmetic.
+
+Context. The director chose option (b1), the same-law slot, for a degeneracy in FDBIAS Amendment A rev 2's GENIE family
+(nominal and A7_mnvtune have the same truth law; null-mnvtune_v1-J.json is rho = 1). AMENDMENT-A-BUILDSET-DRAFT-20261202.md
+is draft 2: (b1) only, in normative text, plus a separately marked question (section 7) on the s_genie_mec substitution
+that the director will rule on after this read. AMENDMENT-A-DRAFT-20261202.md is the bound rev 2; FDBIAS-DECLARATION.md
+is rev 1. BUILDSET-OPTION-MEMO-20261202.md is the memo the director ruled on. round1-*/round2-* are the earlier reports
+and DISPOSITIONS-round1/2.md the author's dispositions (accepted by the director). fd_f0_regrade.py and the json are cited
+sources.
+
+ITEM 1. Closure: for every round-2 finding that concerns (b1) or the shared machinery, is it FIXED in draft 2, as
+DISPOSITIONS-round2.md says? Are the items closed as "moot: option not chosen" truly only about (a), (b2) or (c)?
+
+ITEM 2. The slot rule (section 2): is it applied correctly and consistently everywhere GENIE members are averaged
+(M_G^raw, the member shares, S-COMMON's o-hat, N_o-hat, M_G^c, b-bar_G, the overlap summary, V1, and each named
+sensitivity including S-6 and S-Q/S-P)? Is the normative section 5 clause right? Check each formula.
+
+ITEM 3. The same-law check and the A0 sequence (sections 3 and 4): well-defined on production inputs, exact,
+fail-closed, and free of contradictions? Is anything left that could silently reinstate the 2/5 weight or let an
+unverified pair be treated as one slot?
+
+ITEM 4. The freeze and the one print (section 5): is the influence print well-defined (matrix, sign, units, directions),
+unable to influence any choice, correctly sequenced after A4's freeze and on the prohibition list? Is the C-BLIND binding
+right? Is the 0.20 gate statement correct?
+
+ITEM 5. Section 7 (the s_genie_mec question): is the description of what changes, of the existing guards, and of the
+three alternatives accurate? Is the recommendation (ii) sound, and what would you add?
+
+End with exactly these lines:
+ITEM 1: ALL-FIXED | GAPS (list)
+ITEM 2: CORRECT | ERRORS (list)
+ITEM 3: SOUND | GAPS (list)
+ITEM 4: SOUND | GAPS (list)
+ITEM 5: SOUND | ISSUES (list)

@@ -1,0 +1,51 @@
+**Ready after fixes.** The balance and the displayed percentages check out. Before binding, reconcile the central unfolds and the reserve, and revise the backend language so the addendum records Joseph’s preference while preserving rev 2’s account and fallback rules. (`balance-run1-listing.out:4–8`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:50–71`, `AMENDMENT-A-DRAFT-20261202.md:321–335`, `AMENDMENT-A-DRAFT-20261202.md:377–405`)
+
+### 1. Balance and provenance
+
+Both `ROW` lines and the `HDR` line match the receipt verbatim. The receipt records the remote reading at 15:37:23Z, within the quoted 15:37:20Z–15:37:24Z connection window, with Iris and SSH both returning 0. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:9–17`, `balance-run1-listing.out:1–9`, `balance-run1-connect.log:1–3`)
+
+| Account | Project remainder | User remainder |
+|---|---:|---:|
+| `m3246` | 20,000.0 − 19,891.8 = **108.2** | 10,000.0 − 2,630.5 = **7,369.5** |
+| `m3246_g` | 180,000.0 − 157,986.3 = **22,013.7** | 90,000.0 − 1,296.2 = **88,703.8** |
+
+All four subtractions match the draft. The earlier citation points to the correct line in the supplied README copy. The 17:51Z reading gives 20,000.0 − 19,858.4 = **141.6**, and the project charge rose by 19,891.8 − 19,858.4 = **33.4**, equal to the decrease in the remainder. The addendum applies the director’s project-remainder ruling in the pricing table. (`balance-run1-listing.out:4–6`, `ptmc-replicas-hold-README.md:50–74`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:19–24`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:40–63`)
+
+### 2. Units
+
+The job-policy excerpt identifies Perlmutter’s accounting unit and states the charge factor. The Iris excerpt describes user quotas in CPU/GPU node-hours. The troubleshooting excerpt illustrates the project columns and a negative project balance. The draft expressly labels the mapping of the two CLI rows to CPU and GPU node-hours as an inference. The October record corroborates the type of allocation and distinguishes it from Joseph’s HPSS reading. It supplies no independent account-to-unit mapping. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:26–38`, `RECORD-20261031-close-items-waiting-joseph-triage.md:40–48`)
+
+### 3. Pricing and reserve
+
+The individual prices below check out at **0.031298 node-h per unfold**. Each percentage is independently recomputed as the displayed price divided by 108.2, rounded to one decimal. The V3 amount is the approximate 77 node-h premise carried from rev 2. (`AMENDMENT-A-DRAFT-20261202.md:154–159`, `AMENDMENT-A-DRAFT-20261202.md:325–335`, `AMENDMENT-A-DRAFT-20261202.md:377–405`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:50–63`)
+
+| Entry | Independent calculation | Share of 108.2 |
+|---|---|---:|
+| Primary inventory | 11 × 604 = 6,644 items × 0.031298 = 207.943912 → **207.94** | **192.2%** |
+| Primary inventory reserve, before retries | 207.943912 × 1.25 = 259.92989 → **259.93** | **240.2%** |
+| Fallback inventory | 11 × 204 = 2,244 items × 0.031298 = 70.232712 → **70.23** | **64.9%** |
+| Fallback inventory plus V3 | 70.23 + ≈77 = **≈147.23** | **136.1%** |
+| Primary prepass | 11 × (1,333.9 + 30 × 99.23) ÷ 3,600 = 13.17189… → **13.17** | **12.2%** |
+| Fallback prepass | 11 × (1,333.9 + 10 × 99.23) ÷ 3,600 = 7.10783… → **7.11** | **6.6%** |
+| Pilot | 11 × (2 paired-toy unfolds + 1 central unfold) × 0.031298 = 1.032834 → **1.03** | **1.0%** |
+| C-SIGN | 10 × 2 new unfolds × 0.031298 = 0.62596 → **0.63** | **0.6%** |
+| Primary prepass, pilot and C-SIGN subtotal | 13.17 + 1.03 + 0.63 = **14.83** | **13.7%** |
+
+- **Count each central unfold once in the combined estimate.** The pilot contains 11 central unfolds already present in `2N + 4`. The overlap costs 11 × 0.031298 = **0.344278** CPU node-h. The two clipmeans per truth already sit in `2N + 4`, and the pilot’s paired toys use separate seeds. The 14.83 subtotal is correct on its own. Adding it to 207.94 would count the central unfolds twice. At full inventory, counting the central unfolds once gives CPU-equivalent A3 estimates of **221.80** primary and **78.03** fallback before reserve and retries. Including A4’s C-SIGN gives **222.43** and **78.66**, respectively, or **about 155.66** for fallback plus C-SIGN and V3. (`AMENDMENT-A-DRAFT-20261202.md:154–159`, `AMENDMENT-A-DRAFT-20261202.md:331–350`, `AMENDMENT-A-DRAFT-20261202.md:352–361`, `AMENDMENT-A-DRAFT-20261202.md:377–389`, `AMENDMENT-A-DRAFT-20261202.md:418–423`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:54–64`)
+- **Show the reserve’s scope and the retry allowance.** The **259.93** row covers only the primary `2N + 4` inventory. The corresponding fallback figure is 70.232712 × 1.25 = **87.79**. Applying ×1.25 to the full A3 expected costs above gives **277.26** and **97.54** CPU-equivalent node-h before retries. Carry the separate **5% item** limit into the breakdown and state the eligible inventory at A3 binding. The examples assume all 11 truths survive A0. C-SIGN runs in A4, so show its cost separately and identify any actual `m3246` charge before booking it against the shared balance. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:54–63`, `AMENDMENT-A-DRAFT-20261202.md:266–275`, `AMENDMENT-A-DRAFT-20261202.md:346–361`, `AMENDMENT-A-DRAFT-20261202.md:377–392`)
+- **Source or remove the adapter split.** The **0.19** and **0.47** figures have no item breakdown in the cited pilot definition. The lateral-path check is part of the pilot, and rev 2 separately prices a per-truth adapter package. A0-N and A2 are also separately priced. A2’s stated inventory checks as 3 × (20 × 2 + 1) × 2 = **246** unfolds. The large-sample gate and the seven extra truths are explicit exclusions. The seven-truth estimate checks as 7 × 604 × 0.031298 = **132.33**. The large-sample gate’s **117.48** is a quoted estimate with no derivation in §8. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:60`, `AMENDMENT-A-DRAFT-20261202.md:259–275`, `AMENDMENT-A-DRAFT-20261202.md:297–305`, `AMENDMENT-A-DRAFT-20261202.md:333–336`, `AMENDMENT-A-DRAFT-20261202.md:379–395`)
+
+### 4. Bound execution rules
+
+- **Keep `m3246_g` as the bound A3 account, gated on production A2.** The draft makes Delta a selectable backend at A3 binding and extends that choice to the CPU prepass. Rev 2 names `m3246_g` for A3 and CPU for the prepass. Record Delta as a contingency requiring its own authorization, reproduction test, balance and measured Delta cost. A2’s `m3246_g` rate prices the NERSC GPU case. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:3–7`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:45–47`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:54–71`, `AMENDMENT-A-DRAFT-20261202.md:387–405`, `AMENDMENT-A-DRAFT-20261202.md:442–445`)
+- **Preserve both fallback rules.** Replace “never on m3246 CPU” with the arithmetic result for the current full-inventory balance. Rev 2 allows CPU at `THREADS = 1` after A2 failure if the applicable price fits. Separately, `N = 100` is funding-only, requires the director’s ruling and fundable V3, and is fixed before any residual is read. The combined fallback-plus-V3 row demonstrates a funding shortfall if both charge `m3246`. It supplies no authority to move V3. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:56–57`, `AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:64–76`, `AMENDMENT-A-DRAFT-20261202.md:319–322`, `AMENDMENT-A-DRAFT-20261202.md:398–405`)
+
+### 5. Before binding
+
+Add direct receipt citations for the table and connection window. The supplied extracts corroborate the rows, timestamps and return codes. The PR number, run commit, ACK and rev 2 SHA are recorded in the draft and cannot be independently authenticated from those extracts. Actual GPU pricing remains a dependency for A3 binding because §8 calls for A2’s measured cost. (`AMENDMENT-A-P1-PRICING-DRAFT-20261202.md:3–16`, `balance-run1-listing.out:1–9`, `balance-run1-connect.log:1–3`, `balance-run1-SHA256SUMS:1–5`, `AMENDMENT-A-DRAFT-20261202.md:396–405`)
+
+ITEM 1: CORRECT
+ITEM 2: SOUND
+ITEM 3: ERRORS (central unfolds overlap, reserve and retries incomplete, adapter split unsupported)
+ITEM 4: ISSUES (Delta treated as selectable under rev 2, CPU prepass made movable, CPU fallback foreclosed, V3 routed without a binding)
+VERDICT: READY AFTER FIXES (reconcile the pricing and reserve, restore rev 2’s execution rules, add direct receipt citations)

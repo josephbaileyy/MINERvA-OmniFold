@@ -1,0 +1,37 @@
+You are an adversarial statistics and design reviewer. READ-ONLY: read files only inside ./inputs; write nothing; run
+nothing; no network. Your whole report goes to standard output.
+
+Context. inputs/AMENDMENT-A-BUILDSET-DRAFT-20261202.md (draft 0) offers the director three options for a degeneracy in
+FDBIAS Amendment A rev 2's build set (inputs/AMENDMENT-A-rev2.md, bound): the GENIE family has five members, and two of
+them (nominal and A7_mnvtune, whose committed hypothesis is MnvTune v1 over itself, rho = 1) have the same truth law.
+Under rev 1's equal-member average (inputs/FDBIAS-DECLARATION.md) the nominal law gets 2/5 of the GENIE family's
+pre-clip weight. Round-1 reads (inputs/round1/) both said DOUBLE-WEIGHTS. inputs/nd-unfolding/fd_f0_regrade.py and
+inputs/test_adapters.py are cited sources. The director rules among the options; the draft makes no recommendation.
+
+Review the draft. Cite file:line for every claim. Check every coefficient and weight by your own arithmetic.
+
+ITEM 1. Option (a), collapse: are the stated coefficients (1/4 each), S-COMMON weights (1/12 per GENIE member), noise
+statement, F0 differences and price consequences (one truth fewer: 2N+4 items; adapter (ii) pilot 15 -> 12 items)
+correct? Does collapsing raise a V_prior-row problem that the draft understates?
+
+ITEM 2. Option (b), same-law slot: are (b1) average-of-moments and (b2) pooled-residual both unbiased for the stated
+expectation, given independent seeds? Is N-bar = (N_nom + N_mnv)/4 right for b-bar = (b_nom + b_mnv)/2? Which form has
+lower variance, if either? Is the proposed same-law rule (array_equal truth-side weight vectors on production inputs,
+checked before any residual exists) well-defined, blind-safe and fail-closed? S-COMMON weights 1/24, 1/24, 1/12 x3?
+
+ITEM 3. Option (c), caveat: are the numbers (2/5 pre-clip; S-COMMON 2/15 for the nominal law) right, and is the
+proposed caveat wording accurate and not misleading?
+
+ITEM 4. The post-clip share s_k = a_k tr(P+ T_k P+) / tr(M_G): is it well-defined, do the shares sum to 1 as claimed,
+and is it a sound diagnostic for "how much the nominal law weighs after the clip"? If not, propose a better one.
+
+ITEM 5. Anything the draft gets wrong or omits that the director needs before ruling: interactions with the 0.20
+clipped-fraction gate, the transfer assumption, the failure rule, V3-CAL, seeds, or whether any option leaves a
+residual double count.
+
+End with exactly these lines:
+ITEM 1: CORRECT | ERRORS (short list)
+ITEM 2: CORRECT | ERRORS (short list)
+ITEM 3: CORRECT | ERRORS (short list)
+ITEM 4: SOUND | UNSOUND (short reason)
+ITEM 5: NONE | ISSUES (short list)

@@ -15,6 +15,14 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 | pilot | `pilot-20261202T154515Z/` | 15:45:17 to 15:45:43 | 0 | fence clear at 15:45:27Z; gate pass; job `62426583` submitted |
 | fetch-pilot | `fetch-pilot-20261202T180501Z/` | 18:05:01 (pre-step only) | 7 | sacct pre-step: `62426583` FAILED `1:0`; the connect never ran |
 | diag-pilot | `diag-pilot-20261202T181853Z/` | 18:18:53 to 18:19:43 | 0 | step sacct + 4 lane logs fetched; cause: no conda activation, so `import ROOT` segfaults |
+| purge (M′) | `purge-20261202T222301Z/` | 22:23:03 to 22:23:15 | 0 | 19 present; FLUXU atime moved to 13:07:16Z (cov2d: another lane's reader, not ours) |
+| redeploy (M′) | `redeploy-20261202T223008Z/` | 22:30:10 to 22:30:30 | 0 | deploy at M′, clean, config/remote/unit at their bound digests |
+| pilot (M′) | `pilot-20261202T223536Z/` | 22:35:36 to 22:35:59 | 6 | refused before any write: the first pilot's job script still held the fixed name |
+| rename | `rename-pilot-sbatch-20261202T224132Z/` | 22:41:32 to 22:41:36 | 0 | the old job script (edacce1c) moved to `.62426583`; nothing deleted |
+| pilot retry (M′) | `pilot-20261202T224414Z/` | 22:44:14 to 23:15:1x | 6 | the submit ssh hung 30 min; TERM to the ssh at 23:15:10Z (director) |
+| job-file state | `jobfile-state-20261203T030635Z/` | 03:06:35 to 03:06:39 (12-03) | 0 | `ABSENT`: the hang came before the job script was written |
+| pilot (M′), third try | `pilot-20261203T030932Z/` | 03:09:34 to 03:09:59 (12-03) | 0 | job `62468058` submitted |
+| fetch-pilot (M′) | `fetch-pilot-20261203T041251Z/` | 04:12:57 to 04:13:13 (12-03) | 0 | `62468058` COMPLETED 0:0; 19 files fetched; verdict GO |
 
 ## purge
 
@@ -150,3 +158,71 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
     and never runs the conda hook or `conda activate`. IBUB's job, which the PYTHON line was copied from, runs both
     (`2d-unfolding/ibub/jobs/ibub_job.sbatch:126-127`).
   - No unit code ran, so no products and no SHA256SUMS were written. The fix needs a new M and the director's ruling.
+
+## Re-pilot at M′ (BINDING-3 amendment 1, M′ `d73a9c0a`), 22:23–23:15Z
+
+- **Step 0.** The director forwarded EAVAIL139 b1 62433042's outcome: FAILED with exit 11 after 5 m 42 s. That is past
+  its `:29` `command -v python3` check, so the identical check in our activation works on NERSC: conda activate keeps
+  the `/global/homes` path.
+- **The purge (22:23Z, `ACK-COV2D-IBUCOVFPURGEM2-20261202T222244Z`, `launchers/launch-purge-m2.sh` 209b6c2c).**
+  - rc 0, with the 19 inputs present at their recorded sizes.
+  - Against the 13:02Z purge, one atime moved, on the protected FLUXU: `1796088039000000000 -> 1796216836000000000`
+    (12-01T01:20:39Z → 12-02T13:07:16Z).
+  - cov2d ruled that **our stage was not the reader**: another lane's login-node process plain-opens that file about
+    54 s into a step that ran from 13:06:22Z. Our single O_NOATIME read on login24 (before == after at close) stands,
+    the f82440e2 lift stands, and the staged copy (5eecae84) is valid.
+- **The redeploy (22:30Z, `…REDEPLOYM2…`, `launch-redeploy-m2.sh` 84c160ae).** rc 0. `redeploy.txt` shows HEAD
+  `d73a9c0a…`, porcelain 0, and config `b0a70cc3…`, remote `697e3099…` and unit `a2fbf963…`.
+- **The pilot (22:35Z, `…PILOTM2…`, `launch-pilot-m2.sh` df864721).** rc 6, "the submission failed", with an empty
+  `submit.err`.
+  - The submit ssh (connect :171) runs `test ! -e "$NS/jobs/ibucovf_pilot.sbatch"` under `set -e`, and the first
+    pilot's script still held that name.
+  - So nothing was written and nothing was submitted.
+- **The rename (22:41Z, `…RENAME…`, `launchers/launch-rename-pilot-sbatch.sh` d700df3d).** rc 0. A sha-checked
+  `mv -n` moved the old script to `ibucovf_pilot.sbatch.62426583` (`rename.txt`: `edacce1c…  …/ibucovf_pilot.sbatch.62426583`).
+- **The pilot retry (22:44Z, `…PILOTM2R…`, df864721).**
+  - The fence, gate and deploy check passed by 22:44:34Z.
+  - The submit ssh then stayed open and silent for 30 minutes. ServerAlive was 60/5, so the session was alive and the
+    remote command was blocking.
+  - Per the director, `kill -TERM` went to the ssh PID only, at 23:15:10Z. The connect refused through its own path
+    (rc 6, empty `submit.err`, no `jobid.txt`, no log row), and the connect and launcher exited by 23:15:14Z
+    (`hang-and-term.txt`).
+  - cov2d's guards at 22:55:16Z and, after the TERM, at 23:21:45Z (login29) both showed 77 family rows, CLEAR, the
+    same as 22:43:53Z. So **the hung retry submitted no job.** Whether it wrote `jobs/ibucovf_pilot.sbatch` before the
+    hang is unknown.
+  - The director ruled the careful path, because Joseph renewed the cert to 2026-12-03T23:17:35Z: a read-only state step
+    on that one path (`launch-jobfile-state.sh` cac8710c, helper `jobfile_state.py` 8f9153dd), then a decision.
+
+- **The job-file state step (2026-12-03, 03:06Z, `…JOBSTATE…`, `launchers/launch-jobfile-state.sh` cac8710c with
+  `launchers/jobfile_state.py` 8f9153dd).**
+  - It is read-only, with a remote `timeout 120` and a local wall of 180 s.
+  - The state line was `ABSENT`. So the 22:44Z submit ssh stalled before `cat >` created the file, and no rename was
+    needed.
+- **The pilot, third try (03:09Z, `…PILOTM2R2…`, df864721).** rc 0, a 25 s connect. **Job `62468058`** was submitted
+  (`jobid.txt`; log row `62468058 1800 ibucovf_pilot`). The job script `c7e947ad` carries the conda hook, the activate
+  and the python3 check. fetch-pilot follows on cov2d's CLEAR, on its own ack and the director's GO.
+
+- **fetch-pilot (04:12Z, `…FETCHPILOTM2…`, `launchers/launch-fetch-pilot-m2.sh 62468058`, ebd5b94e).**
+  - cov2d's 03:45Z poll REFUSED (the job was PENDING). Its 04:11:25Z poll was CLEAR.
+  - The sacct pre-step printed `62468058|ibucovf_pilot|COMPLETED|0:0` (it went to the director first). The connect
+    returned rc 0, with `FETCH-DONE 19 files`.
+  - `sacct-pilot.txt` shows the batch and all four `python3` steps COMPLETED 0:0 on one node.
+  - `pilot-verdict.txt` ends `GO: pilot passes; bulk held 22.08 <= cap 56.4`. Its pilot controls (C-NULLU, C-X01,
+    C-SEED45, C-MAP) pass, and the reprice rule does not stop it.
+  - The whole OUT is 1.0 MB, committed as is.
+  - **The activation fix is confirmed on NERSC.**
+
+## Follow-ups for the next binding change
+
+Logged here rather than in `IBUCOV-F-BINDING-3-AMENDMENT-1.md`, because that file is bound by sha (`91272425`):
+- **A per-submit job-file name.** The pilot mode writes the fixed `jobs/ibucovf_pilot.sbatch` and refuses if it
+  exists, so it can run only once per namespace. Use a per-M or per-submit name, with a test that runs the pilot twice
+  in one fake namespace.
+- **The hang risk.** The 22:44Z submit ssh hung 30 min on run2/jobs (the write, before sbatch). A connect step that
+  writes on pscratch needs a remote timeout, plus a recovery that is safe against an unknown remote state (absent,
+  whole or partial file; submitted or not).
+- **The state of the job file after the hang is unknown.** Before any further pilot, run a read-only `stat` and sha
+  step on `run2/jobs/ibucovf_pilot.sbatch`, then a rename or a removal design.
+- **A local wall for the pilot connect** (the director): the same pattern as `launch-jobfile-state.sh`.
+- **Rename hardening (cov2d, optional):** `test ! -L` on the rename target, so a dangling link refuses with a clear
+  reason.

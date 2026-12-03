@@ -1,0 +1,87 @@
+{
+ "pilot_check": {
+  "C-NULLU": {
+   "max_rel": {
+    "10": 5.01721492747542e-11,
+    "5": 2.8093363144128437e-11
+   },
+   "tol": 1e-08,
+   "pass": true
+  },
+  "C-X01": {
+   "max_rel": 0.0,
+   "pass": true
+  },
+  "C-SEED45": {
+   "random_state": {
+    "rep_G18_s42_1": 45,
+    "rep_G18_s45_1": 48
+   },
+   "pass": true
+  },
+  "C-MAP": {
+   "miss_map": {
+    "branch": "w_truth_MaRES_0",
+    "n_finite": 8999007,
+    "n_miss": 8999007,
+    "path": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz",
+    "sha256": "bb3c80ed8ad4b1ae09f11e7991d8111f685315b23985a6dcfb83b3bc5deab2b3",
+    "universe": "MaRES:0"
+   },
+   "staged_sha256": [
+    "bb3c80ed8ad4b1ae09f11e7991d8111f685315b23985a6dcfb83b3bc5deab2b3"
+   ],
+   "pass": true
+  },
+  "seconds": {
+   "uni_G18_MaRES_0": 291.872,
+   "uni_G18_NormDISCC_0": 293.125,
+   "lat_G18_Muon_Energy_MINOS_0": 488.273,
+   "central_G18": 186.956,
+   "rep_G18_s42_1": 179.931,
+   "rep_G18_s45_1": 176.832
+  },
+  "pass": true
+ },
+ "node_h_per_unit_lane_share": {
+  "universe": 0.02035590277777778,
+  "lateral": 0.033907847222222225,
+  "central": 0.012983055555555555,
+  "replica": 0.012495208333333334
+ },
+ "node_h_per_unit_declared_formula": {
+  "universe": 0.029093276917777425,
+  "lateral": 0.04856592974143094,
+  "central": 0.018595523325555502,
+  "replica": 0.017742663215396023
+ },
+ "upper_x_1.25": {
+  "central": 0.018875,
+  "replica": 0.018875,
+  "universe": 0.075,
+  "lateral": 0.11249999999999999
+ },
+ "wall_s": {
+  "universe": 293.125,
+  "lateral": 488.273,
+  "central": 186.956,
+  "replica": 179.931
+ },
+ "maxrss_kb": {
+  "step0": 11564068.0,
+  "step1": 12043928.0,
+  "step2": 54284392.0,
+  "step3": 11476660.0
+ },
+ "lanes_allowed": 4,
+ "pilot_charge_node_h": 0.16083333333333333,
+ "reprice": {
+  "rule1_over": {},
+  "bulk_jobs": 2,
+  "held_node_h": 22.0775,
+  "cap": 56.4,
+  "rule3_pilot_controls_pass": true,
+  "stop": false
+ }
+}
+GO: pilot passes; bulk held 22.08 <= cap 56.4
