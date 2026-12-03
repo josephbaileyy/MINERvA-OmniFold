@@ -10,7 +10,7 @@
 - DECISION-20261202-note-stays-open-during-bens-read item 2: a new result needs its own v1-inclusion DECISION.
 
 **Source.** The text comes from main through PR #1671 (head `af33a3dd094972cd0bfd4b20b647ba0267ff2433`). It reaches
-`note/v1` as byte copies from #1671's merge commit. Nothing is retyped.
+`note/v1` as byte copies from #1671's merge commit `c2bf645017aedacfcc3a2c4cdbffd051e9ea734a`. Nothing is retyped.
 
 ## Why: accuracy
 
