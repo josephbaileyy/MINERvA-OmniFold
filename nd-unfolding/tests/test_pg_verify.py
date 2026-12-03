@@ -2997,7 +2997,7 @@ class Round16Reads(Tmp):
         r = self.check(t16('100 openat(3, "a", O_RDONLY) = 4'))
         self.assertIn("unresolved: openat of 'a'", r["problems"])        # relative to a descriptor
         r = self.check(t16('100 fchdir(3) = 0', '100 openat(AT_FDCWD, "a", O_RDONLY) = 3'))
-        self.assertIn("fchdir: a traced process changed directory by descriptor", r["problems"])
+        self.assertIn("fchdir: a traced process changed its directory by descriptor", r["problems"])
         r = self.check(t16('100 openat(AT_FDCWD, "/usr/../pscratch/x", O_RDONLY) = 3'))
         self.assertFalse(r["pass"])                                          # '..' climbs out of a row
 
@@ -3028,7 +3028,8 @@ class Round16Reads(Tmp):
         self.assertTrue(any(x.startswith("reads-program:") for x in r["problems"]))
         self.assertFalse(self.check("")["pass"])
         self.assertFalse(V.reads_check(t16(), 1, "/w", "/w", ROWS16, real=real16)["pass"])      # strace's rc
-        self.assertIn("internal-error: TypeError", V.reads_check(t16(), 0, "/w", "/w", None)["problems"])
+        r = V.reads_check(t16(), 0, "/w", "/w", None)
+        self.assertEqual((r["pass"], r["problems"]), (False, ["internal-error: TypeError"]))
 
     def test_the_list_is_read_strictly(self):
         good = HDR16 + "/usr\ttree\tread\tpg_verify.py:106\tsystem\n"
@@ -3069,6 +3070,32 @@ class Round16Reads(Tmp):
         with unittest.mock.patch("sys.stdout", io.StringIO()):
             self.assertEqual(V.main(argv), 1)                            # an unreadable list fails closed
         self.assertEqual(json.loads((d / "out.json").read_text())["problems"], ["internal-error: Fail"])
+
+    def test_the_flux_mode_refuses_and_runs(self):
+        d = self.tmp
+        (d / "bin").mkdir()
+        (d / "bin" / "python3").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$PG_ARGV_LOG"\n: > "$7"\n')
+        (d / "bin" / "python3").chmod(0o755)
+        env = {"PATH": f"{d}/bin:/usr/bin:/bin", "PG_ARGV_LOG": str(d / "argv"), "HOME": str(d)}
+
+        def run(*args, **extra):
+            return subprocess.run(["bash", str(GENIE / "run_gevgen_v3.sh"), "flux", *args], env=dict(env, **extra),
+                                  capture_output=True, text=True)
+        out = d / "w" / "flux.root"
+        out.parent.mkdir()
+        for args, msg in (((("phit", str(out)), "refusing: the phi_t directory is not absolute")),
+                          ((str(d), "w/flux.root"), "refusing: the flux file is not absolute")):
+            p = run(*args)
+            self.assertEqual((p.returncode, p.stderr.strip()), (2, msg))
+        p = run(str(d), str(out), PG_TRACE_DIR=str(d))                   # the mode asks pg_trace for its prefix
+        self.assertEqual((p.returncode, p.stderr.strip()), (2, "refusing: PG_STRACE_FD is not a descriptor above 2"))
+        self.assertFalse((d / "argv").exists())
+        p = run(str(d), str(out))                                       # untraced only with neither input given
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual((d / "argv").read_text().split("\n")[:-1],
+                         ["-B", str(GENIE / "gen5d_v3.py"), "make-flux", "--phi-t-dir", str(d), "--out", str(out)])
+        p = run(str(d), str(out))
+        self.assertEqual((p.returncode, p.stderr.strip()), (2, f"refusing to overwrite {out}"))
 
     def test_the_wrapper_traces_make_flux_with_the_pinned_set(self):
         text = (GENIE / "run_gevgen_v3.sh").read_text()

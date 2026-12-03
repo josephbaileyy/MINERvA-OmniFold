@@ -1604,7 +1604,7 @@ def reads_allowed(rows, p, kind):
 
 
 def _reads_kind(e):
-    if e.get("mut") or (e["call"].startswith("open") and (e["write_only"] or e["rdwr"] or e["creat"] or e["trunc"])):
+    if e.get("mut") or (e["call"].startswith("open") and (e["rdwr"] or e["write_only"] or e["creat"] or e["trunc"])):
         return "write"
     if e["call"].startswith("open"):
         return "stat" if e["opath"] else "read"
@@ -1652,7 +1652,7 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real):
     for e in events:
         if e["call"] == "fchdir":
             if e["ok"]:
-                probs.append("fchdir: a traced process changed directory by descriptor")
+                probs.append("fchdir: a traced process changed its directory by descriptor")
                 chdir_seen = True
             continue
         raw = e["path"]

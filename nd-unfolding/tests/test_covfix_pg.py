@@ -2144,7 +2144,7 @@ class MakeFluxPin(unittest.TestCase):
 
     def test_the_pinned_value_is_f1s_receipt(self):
         src = V3.HFLUXCV_BIN1_FROM
-        f = REPO / src["receipt"]
+        f = Path(os.environ.get("PG_GIT_ROOT") or REPO) / src["receipt"]     # F1's receipt: outside the sandbox
         self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), F1_RECEIPT_SHA)
         self.assertEqual(src["receipt_sha256"], F1_RECEIPT_SHA)
         d = json.loads(f.read_text())
