@@ -26103,6 +26103,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-20261202/
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-20261202/pre/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/EAV139_LOG.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/READOUT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/SHA256SUMS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/cert-fetch-run2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/fetch-run2-20261203.cert.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes

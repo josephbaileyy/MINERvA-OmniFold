@@ -1,0 +1,37 @@
+EAVAIL139 binding 1, run2 READOUT (job 62487548), after the post-:205 checks (README.txt). Lane: ibu-chi, 2026-12-03.
+Every number below is copied from the fetched receipt named with it (under fetch-run2-20261203/out/), all committed
+unread at 73fa2b4e; sums-check.txt verified 23/23 of out/SHA256SUMS.
+
+JOB    COMPLETED 0:0, QOS regular_1, account m3246, elapsed 00:55:34 (09:57:42Z-10:53:16Z; job.out "RESULT ok copy A1 A2
+       A3 size check", "exit 0"). BINDING-1 sec. 6 priced 1.7-2.3 h. Pre-flight: 36 protected paths lstat'ed, none a
+       symlink (preflight.json, host nid007126).
+
+STEPS (steps.json: rc, seconds = the measured time incl. the post-publication re-hash)
+  copy 0 1.8 | A1 0 331.6 | A2 0 2193.4 | A3 0 785.0 | size 0 5.5 | check 0 5.2
+
+PINS (pins-*.json), each equal to BINDING-1 sec. 3:
+  A1, size: of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+  A2: bank_sweep_5d_bkgaware/cv.npz 072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b
+  A3, size, check: A1's output by its receipt (of_inputs_5d_v2.npz.eavail139.json)
+  check: bank_v2/cv.npz a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd = A2's cv_sha256
+
+OUTPUTS
+  copy: bkg_dump.npz 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 (= the recorded sha, BINDING-1 sec. 3)
+  A1: of_inputs_5d_v2.npz 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f, byte-identical to run1's
+      A1 output (receipts/fetch2-20261202/manifest.txt, #1658). First candidate MEFHC.root, C-NULL pass on MCgen,
+      MCreco, pass_reco, pass_truth, w_truth, w_reco, denom_nd; changed MCgen[:, eavail] and denom_nd; rows legacy,
+      32,849,103 signal / 32,846,302 truth-denom, sentinels 0.
+  A2: bank_v2/cv.npz a91ada46...; 700 files copied (69,418,288,800 bytes); changed cv.npz MCgen[:, 2] and td_ea.
+  A3: bank_detector_v2: 8 *_denom_nd.npy changed, 24 copied (2,122,235,168 bytes); eavail_pion_mass_mev 139.57;
+      source receipt c52dca58d6eab1494c217fd3dc55296a20f09ca6c02db23307dd11cac55c562e.
+
+C-SIZE (size.stdout.txt): max_abs_dev_pct 0.00048289 against tol_pct 0.0005: PASS. prior_change_pct
+  [0.967459, 0.882517, 0.242739, -0.072836, -0.181715, -0.197098, -0.352261] against expected_622_pct
+  [0.967, 0.883, 0.243, -0.073, -0.182, -0.197, -0.352]. (The deviation is 97% of the tolerance; the tolerance is
+  the bound one, and the expected values are printed to 3 decimals.)
+CHECK (check.stdout.txt): target_mev 139.57 on of_inputs_5d_v2.npz and bank_v2/cv.npz, rc 0.
+
+READS (the four .eavail139.json receipts' "reads"): 782 reads; 779 with atime_changed False and 3 True. The 3 are
+  the ROOT-opened omnifiles declared unprotected (AMENDMENT-2): MEFHC.root in A1, ..._universes_full_bkgaware.root in
+  A2 and A3, each recorded in steps.json root_atime_moved with opener "ROOT TFile.Open". copy 2/0, A1 4/1, A2 705/1,
+  A3 71/1 (reads/moved). cov2d (12-03 11:41Z): no protected exposure.
