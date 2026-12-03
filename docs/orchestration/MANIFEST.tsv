@@ -26062,6 +26062,7 @@ docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/stder
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1-AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1-AMENDMENT-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/EAVAIL139-BINDING-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/config.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/eavail139_b1.sbatch.template	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -26075,6 +26076,12 @@ docs/orchestration/state/v2-20261130/eavail139/binding1/launch-fetch/test_launch
 docs/orchestration/state/v2-20261130/eavail139/binding1/make_config.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/mutants_eavail139_b1.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/amend2-20261202/fill-check.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/amend2-20261202/harness-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/amend2-20261202/make-config-stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/amend2-20261202/mutants-run-stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/amend2-20261202/mutants-run.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/amend2-20261202/root-mutant-killers.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-20261202/SHA256SUMS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-20261202/cert-at-launch.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-20261202/cert-check.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
