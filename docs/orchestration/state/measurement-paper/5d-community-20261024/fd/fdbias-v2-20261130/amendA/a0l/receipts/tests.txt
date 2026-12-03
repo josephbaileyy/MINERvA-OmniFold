@@ -1,0 +1,16 @@
+test_table (__main__.Classify.test_table) ... ok
+test_blind_refuses_another_amendment (__main__.Controls.test_blind_refuses_another_amendment) ... ok
+test_cap_refuses_a_missing_capability (__main__.Controls.test_cap_refuses_a_missing_capability) ... ok
+test_pass_on_the_bound_inputs (__main__.Controls.test_pass_on_the_bound_inputs) ... ok
+test_pin_refuses_a_changed_input (__main__.Controls.test_pin_refuses_a_changed_input) ... ok
+test_build_set_is_the_amendments (__main__.Family.test_build_set_is_the_amendments) ... ok
+test_status (__main__.Family.test_status) ... ok
+test_index_finds_w2_by_hash (__main__.Lookup.test_index_finds_w2_by_hash) ... ok
+test_sums_name_resolves_closure_and_floor (__main__.Lookup.test_sums_name_resolves_closure_and_floor) ... ok
+test_real_regrade_mapping (__main__.Spec.test_real_regrade_mapping) ... ok
+test_three_kinds (__main__.Spec.test_three_kinds) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.823s
+
+OK

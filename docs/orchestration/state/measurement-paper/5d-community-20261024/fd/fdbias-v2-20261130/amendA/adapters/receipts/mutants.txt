@@ -1,0 +1,9 @@
+MUTANT adapter-i-wrong-model: KILLED by its target (2 in AdapterI; 0 other)
+MUTANT adapter-ii-wrong-model: KILLED by its target (3 in AdapterII; 0 other)
+MUTANT native-hijacked: KILLED by its target (7 in Identity; 0 other)
+MUTANT no-restore: KILLED by its target (2 in Undo; 1 other)
+MUTANT ii-installed-when-disabled: KILLED by its target (1 in Pins; 0 other)
+MUTANT no-enable-check: KILLED by its target (1 in Pins; 0 other)
+MUTANT no-schema-check: KILLED by its target (1 in Pins; 0 other)
+MUTANT no-pin-match: KILLED by its target (4 in Pins; 14 other)
+MUTANTS 8; not killed by their target: 0; anchor errors: 0

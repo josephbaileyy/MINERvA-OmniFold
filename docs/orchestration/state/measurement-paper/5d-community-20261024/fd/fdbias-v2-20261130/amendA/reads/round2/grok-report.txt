@@ -1,0 +1,112 @@
+I'll review the v2 package against both round-1 reports and the director's rulings, reading only under `./inputs`.
+
+Round-1 findings and the director's rulings are in hand. Next I’ll read the v2 manifest, A0-L, and adapter sources against those items.
+
+The v2 call path closes the round-1 scan and splits the two adapters. The read boundary is not closed for the fine ρ (rho) loader, and one listed "equivalent" mutant is not equivalent.
+
+## ITEM 1. Round-1 closure
+
+Codex (`round1/codex-425e72a8.md`):
+
+| Finding | Status | Where v2 shows it |
+|---|---|---|
+| BLOCKER. Tree-wide JSON open in A0-L | FIXED | `amendA/a0l/a0l.py:161` parses `read_pinned` bytes. `amendA/manifest/readset.py:66-76` refuses anything off the allowlist before `git show`. v1's scan is recorded, paths only, in `amendA/a0l/run/ERRATUM.md:35-42`. |
+| MAJOR. C-PIN and C-CAP omit the native install | FIXED | `amendA/a0l/a0l.py:48-49` pins `s5e_candidate.py` and `s5e_deform.py`. `a0l.py:61-64` needles `install_ratio_truth`, the `ratio_nd` branch, and the `s5e-shape-ratio/1` check. |
+| MAJOR. Worktree hash, then a later reopen for the schema | FIXED | `readset.py:78-83` hashes the `git show` buffer and returns that buffer. `a0l.py:161` does `json.loads` on it. `a0l.py:78-79` and `a0l.py:183-184` check a clean tree at start and end, and that HEAD is still the commit stored on the `ReadSet`. |
+| MINOR. Survey result and specific refusals untested | FIXED | `amendA/a0l/test_a0l.py:248-253` locks all 11 verdicts, member lists, and family statuses. `test_a0l.py:150-176` expects `C-BLIND`, `C-PIN`, `C-CAP`, and `C-CLEAN` by message. |
+| BLOCKER. Adapter I has no separate binding | FIXED | `amendA/adapters/adapter_i.py:15-29` and `adapter_ii.py:19-34` are separate modules. Only `adapter_ii.py:17` imports `s5p_truths`. `fdbias_core.py:1-2` imports neither adapter. Nesting is refused at `fdbias_core.py:211-212`. |
+| BLOCKER. Adapter lookup opens unrelated JSON | FIXED | `fdbias_core.py:111-131` loads the manifest and then `read_pinned`. v1 `find_by_sha` remains only in `fdbias_truths.py:73-79`, which v2 does not import. `adapters/README.md:13-21` marks that file superseded. The module itself has no superseded banner. |
+| MAJOR. No use-time binding; npz hashed then reopened | PARTLY-FIXED | Use-time binding is `fdbias_core.py:173-182` and `fdbias_core.py:224-230` (canonical sha256 on `experiment` and `half_truth`). The npz path is unchanged: `nd-unfolding/s5p_truths.py:238-242` hashes the file and then `np.load`s it again. The director moved that to A0-N (`director-rulings-r2.txt:14-15`, `adapter_ii.py:3-6`). |
+| MAJOR. Fine weights untested | FIXED | `amendA/adapters/test_adapters.py:200-223` dispatches `fine_ratio`, checks every in-grid row against its own cell index, and expects `ValueError` on a bad npz digest. |
+| MAJOR. Overlapping scopes restore each other's patches | FIXED | `fdbias_core.py:211-212` refuses a second `adapted()` from any thread. `fdbias_core.py:234-238` restores all five saved objects on the way out. The from-import limit is stated at `fdbias_core.py:11-13`. |
+| MINOR. Mutants attributed to a class | FIXED | `mutants_adapters.py:17-70` names `Class.method`. `receipts/mutants-v2.txt:2-27` records a kill by that test. |
+
+Grok (`round1/grok-1477c69d.txt`):
+
+| Finding | Status | Where v2 shows it |
+|---|---|---|
+| MINOR 1. C-PIN and C-CAP omit `s5e_deform` and `s5e_candidate` | FIXED | Same lines as the codex major: `a0l.py:48-49,61-64`. |
+| MINOR 2. `family_status` never sees NATIVE and UNKNOWN together | FIXED | `test_a0l.py:91` expects `HAS-NATIVE-MEMBER` for that pair. `a0l.py:142-144` checks NATIVE first. |
+| MINOR 3. C-CLEAN has no test and no mutant | FIXED | `test_a0l.py:170-176`. Mutant `no-clean` in `mutants_a0l.py:41-42`, killed in `receipts/mutants-v2.txt:12`. |
+| MINOR 4. Two overlapping `adapted()` calls | FIXED | `fdbias_core.py:211-212`. `test_adapters.py:307-315`. |
+| MINOR 5. Fine case checks the model tuple only | FIXED | `test_adapters.py:200-223`. |
+| MINOR 6. No mutant for the second sha256 compare | FIXED | Mutant `second-hash-dropped` (`mutants_adapters.py:40-41`), killed by `Pins.test_bytes_not_matching_pin_refused` (`receipts/mutants-v2.txt:11`). |
+| MINOR 7. The four `rho_npz` paths are not enumerable from the package text | PARTLY-FIXED | `adapters/README.md:81-84` now says each path lives in that ratio's `rho_npz.path` and that A0-N checks cov2d's list. The four paths are still not written in this package. |
+
+## ITEM 2. Read boundary
+
+Shipped ratio JSON and code pins go through one `ReadSet`. `readset.py:72` runs `git show` of the commit stored at `readset.py:60`. `readset.py:78-83` hashes that stdout and returns it. `a0l.py:161` and `fdbias_core.py:131` parse that buffer. `a0l.py:176` fixes the commit at the start of `run()`, and `a0l.py:183-184` checks that HEAD is still that commit. `open_bound` (`fdbias_core.py:111`) also fixes the commit at construction. A later move of HEAD does not change `git show` of that hash.
+
+Denylist before allowlist is `readset.py:67-71`. The ten prefixes are `readset.py:23-34`. Outside-repo forms (absolute, `~`, leading `..`, a `..` component, backslash, empty) are `readset.py:45`. The constructor refuses an allowlist that already contains a denied path (`readset.py:62-64`). `load_manifest` (`readset.py:85-89`) adds only manifest paths that survived `parse_manifest` (`readset.py:105-106`). The pinned manifest (`ratio_manifest.tsv:1-11`) has nominal plus nine in-repo paths and no `closure_nuwro`.
+
+These code paths still leave the boundary:
+
+1. Fine weights read outside the allowlist and outside the repository. `adapter_ii.install` (`adapter_ii.py:32-34`) installs `s5p_truths.install`. `Session.truth_weight` (`fdbias_core.py:163-165`) and the original `experiment` (`nd-unfolding/fd_1b_toys.py:338`) then call `fine_weight`, which calls `load_fine_rho` (`s5p_truths.py:238-242`). That opens `ratio["rho_npz"]["path"]` with `read_bytes`, then opens it again with `np.load`. A manifest fine ratio is not synthetic (`fdbias_core.py:131-134`), so `allow_synthetic` is not required. The synthetic case (`test_adapters.py:207-214`) uses the same loader on a temp file. This is the A0-N item, and it is a live path.
+
+2. `denied()` matches the raw string (`readset.py:45-49`). A leading `./` misses every prefix and misses the `..` check. `PurePosixPath` drops `.` components, and the prefix test does not use the normalized path. Git's `<rev>:./path` form resolves that spelling. `parse_manifest` (`readset.py:105`) would accept such a row, and `load_manifest` would add it. The pinned manifest and `STATIC_ALLOW` (`a0l.py:66`) do not contain that spelling, so today's run does not read a denylisted blob. No test passes a `./` path.
+
+3. The regrade table is not the hashed buffer. `controls` hashes `fd_f0_regrade.py` (`a0l.py:85-89`) and discards the text. `survey` uses `load_regrade()` (`a0l.py:98-104,180`), which imports the worktree module, or `sys.modules` if it is already loaded. `fdbias_core.py:45-48` imports `fd_1b_toys`, `fd_f0_regrade`, and `s5n_pseudo` at import time, before `open_bound`'s clean check at `fdbias_core.py:106-107`. `adapter_ii.py:17` imports `s5p_truths` the same way. On a clean tree those files match the commit. The bytes executed are not the buffer `read_pinned` hashed.
+
+The tests prove the 15 Boundary mutants and miss other breaks.
+
+- Ruling 5 is met. `mutants_a0l.py:68-70` re-runs every mutant whose target starts with `Boundary.` with `A0L_NO_SURVEY=1`. That set is 15: `allowlist-extra-scan`, `allowlist-grows`, `outside-via-readset`, `outside-dotdot-allow`, `outside-absolute-allow`, and `deny-family-0` through `deny-family-9`. `receipts/mutants-v2.txt:18-49` shows each killed in both passes.
+- `bypass-direct-read` and `outside-direct-ibucov-data` (`mutants_a0l.py:55-57`) target `Survey.test_no_read_bypasses_readset` only. With Survey skipped they are not re-run.
+- `NoDirectReads` (`test_a0l.py:31-48`) wraps `builtins.open` and `io.open`. The comment at `test_a0l.py:32-33` says imports use `io.open_code` and are invisible. `os.open` is also invisible. A mode containing `w`, `a`, or `x` is not treated as a read (`test_a0l.py:43`).
+- `test_readset.py:87-93` compares `ReadSet.read` to `git show HEAD:...` on a clean tree. A `read()` that opened the worktree file would return the same bytes and still pass. No mutant does that. `os.open` inside `readset.read` would also pass `test_a0l.py`'s guard.
+- `Reads._load` (`test_adapters.py:63-69`) returns `[], exc` on any exception, dropping `g.hits`. `test_no_direct_reads` (`test_adapters.py:125-126`) then fails because `_ERR` is set. Any crash in `open_bound` kills that test. A read via `os.open` that leaves `rs.log` unchanged passes both Reads tests.
+
+## ITEM 3. A0-L v2
+
+The 11 verdicts and the family statuses match v1, by the manifest path.
+
+`spec_of` (`a0l.py:107-115`) reads `fd_f0_regrade.TRUTHS`. Nominal is `("nominal", None)` (`fd_f0_regrade.py:122-123`). W1 and `stage0c_gibuu` are `eavail_shape` with `RATIO["W1"]` and `RATIO["gibuu"]` (`fd_f0_regrade.py:111-114,124-133`). W2 and W3 are `ratio_nd` with `RATIO["W2"]` and `RATIO["W3"]`. The five A7 rows are `f4` with `HYP[d16]` (`fd_f0_regrade.py:103-107,135-141`). `closure_nuwro` is `("closure", RATIO["closure_nuwro"])` (`fd_f0_regrade.py:115,134`). Those nine pins are the manifest shas (`ratio_manifest.tsv:2-11`) and the v1 pins (`amendA/a0l/run/a0l.json:51-159`). `closure_nuwro` is absent from the manifest, so `found` is false and `classify` returns `UNKNOWN-NOT-COMMITTED` (`a0l.py:129-130`). v1 schemas are `s5e-shape-ratio/1` for W2 and W3, `s5n-eavail-ratio/1` for W1 and stage 0c, `s5p-coarse-ratio/1` for A7_mnvtune, and `s5p-fine-ratio/1` for the other four A7s (`a0l.json:45-160`). `classify` (`a0l.py:126-137`) maps those pairs to NATIVE, ADAPTER-I, and ADAPTER-II. `family_status` (`a0l.py:140-146`) then gives GENIE and NuWro `HAS-NATIVE-MEMBER` (NuWro because W3 is NATIVE, ahead of the closure's UNKNOWN) and GiBUU `EMPTY-WITHOUT-ADAPTERS`. `test_a0l.py:22-27` and `test_a0l.py:248-253` lock that result. `receipts/tests-v2.txt:28` records the survey test passing. The official v2 record is still unrun (`a0l/README.md:1`, ruling 7).
+
+Nominal with a pin is REJECTED, and that is the right fail-closed result. `classify` (`a0l.py:127-128`) returns REJECTED when the model is `nominal` and `pinned` or `found` is true. The real nominal pin is `None`, so the real row stays NATIVE. A nominal pin would mean this is not the unit-weight shortcut in `fd_1b_toys.py:310-312`. `test_a0l.py:70-72` locks both REJECTED cases. If the regrade pin is `None` and the manifest still has a ratio, `survey` refuses the run (`a0l.py:163-164`) before `classify`.
+
+Controls cover the ruling's list. C-CLEAN is `a0l.py:78-79` and `a0l.py:183-184`. C-BLIND is the amendment pin `a0l.py:81-83` (`105d826a…`, the same digest as `a0l.json:3`). C-PIN hashes `fd_1b_toys`, `s5n_pseudo`, `fd_f0_regrade`, `s5e_candidate`, `s5e_deform`, the prep sums, and `readset.py` (`a0l.py:44-52,85-89`). The manifest pin is `load_manifest` (`a0l.py:179`), not inside the `C-PIN:` label. C-CAP (`a0l.py:54-65,90-93`) includes `s5e_candidate.install(CONFIG)`, `install_ratio_truth(s5n_pseudo)`, and `s5e_deform.py`'s `if r is None or r.get("schema") != "s5e-shape-ratio/1":`, which is the live check at `s5e_deform.py:84-85`. The needles are substrings, so a commented copy of the same text still passes.
+
+## ITEM 4. Adapter package v2
+
+The split is real. `adapter_i.py` installs nothing (`adapter_i.py:27-29`) and its AST is checked for `s5p_truths`, `adapter_ii`, `s5p_nullexp`, and `s5p_universe` (`test_adapters.py:271-285`). `adapter_ii.py:17-34` is the only one of the three that imports `s5p_truths` and calls `install`. Ruling 3 is respected: `fd_1b_toys.py:69` imports `s5p_nullexp`, so `s5p_truths` is already in `sys.modules`; the fresh-interpreter check expects `True False False False` (`test_adapters.py:281-285`). `open_bound` (`fdbias_core.py:104-136`) checks a clean tree, pins the core files plus `adapter.CODE_PINS` (`s5p_truths` only when (ii) is passed, `adapter_ii.py:23`), loads the manifest by `c44a1d75…`, and requires the manifest sha, `pin_of`, and the class schema to agree. `adapted` (`fdbias_core.py:195-210`) refuses an unknown truth, a ratio bound to another name, a synthetic ratio unless `allow_synthetic=True`, a sha that is not `pin_of`, and content whose canonical sha256 changed since load.
+
+On the module-attribute path, wrong weights under a label are refused. `fd_1b_toys.experiment` and `half_truth` are replaced (`fdbias_core.py:224-232`). `_check_pair` (`fdbias_core.py:173-182`) requires nominal's ratio to be `None` and every other truth's ratio to have the bound canonical sha256. W1 and stage 0c GiBUU share `s5n-eavail-ratio/1`, so the GiBUU payload under the W1 label fails that compare. `test_adapters.py:231-237` covers `experiment` and `half_truth`. `Session.experiment` and `Session.half_truth` (`fdbias_core.py:157-161`) pass `self.ratio(truth)` into those wrappers. Undo rebinds `truth_weight` and `TRUTHS` to new objects inside `s5p_truths.install` (`s5p_truths.py:293-296`), and `adapted` writes the saved five back (`fdbias_core.py:234-236`). `test_adapters.py:389-400` checks normal exit and `RuntimeError`. The synthetic fine case matches `fine_weight`'s in-grid formula at amplitude 1, `r = rho` (`s5p_truths.py:250-258`), for points inside the grid (`test_adapters.py:81-84,215-218`).
+
+Three holes remain.
+
+A `from fd_1b_toys import experiment` or `half_truth` taken before entry keeps the original function. During the scope that function still looks up `truth_model` and `s5n_pseudo.truth_weight` as module globals (`fd_1b_toys.py:318` and `fd_1b_toys.py:325,338`), so it sees the patches, and it never calls `_check_pair`. The same-schema GiBUU-under-W1 call works through that alias. The write-up at `fdbias_core.py:11-13` and `adapters/README.md:48-49` describes an import taken while the scope is open, which keeps the wrapper after exit. For `experiment`, that wrapper still runs `_check_pair` and then calls the saved original. The binding that skips the check is the one taken before entry. "Import modules, never their attributes" is the right rule, and the paragraph describes the other timing.
+
+`_check_thread` (`fdbias_core.py:168-170`) runs from `_check_pair` and `Session.ratio` only. The patched `truth_model` (`fdbias_core.py:221-222`) does not call it. Neither does `s5n_pseudo.truth_weight`. Another thread can call those while the scope is open. `Guard.test_other_thread_refused` (`test_adapters.py:317-329`) calls `s.truth_weight`, which does go through `Session.ratio`. Re-entry of `adapted()` itself is refused.
+
+`Session.truth_weight` (`fdbias_core.py:163-165`) does not call `_check_pair`. It passes the live dict from `Session.ratio`. `Ratio` is frozen (`fdbias_core.py:71-76`) and `data` is still a mutable dict. Changing that dict after entry changes the weights `truth_weight` returns under that truth's label. The next `experiment` call recomputes the canonical sha256 and refuses. The README lists `truth_weight` with the checked methods (`adapters/README.md:41-44`).
+
+Unbound nominal is accepted. `_check_pair` (`fdbias_core.py:175-178`) and `Session.ratio` (`fdbias_core.py:151-152`) return before the membership test when the name is `nominal`. The weights are the nominal unit weights. A W1-only scope still answers `experiment(..., "nominal", None)`.
+
+v1 `fdbias_truths.py:73-90` still hashes every tracked JSON under the two roots if something imports it. v2 does not.
+
+## ITEM 5. Tests and mutants
+
+Ruling 5 holds for the 15 Boundary mutants, as cited above. Each shipped mutant's named target asserts the property that mutant breaks, with these exceptions.
+
+`unbound-ok` is not equivalent. The README (`adapters/README.md:29`) says dropping `Session.ratio`'s unbound-truth refusal is equivalent because patched `experiment()` raises the same message. The other mutants drop a check with `if False`, and execution continues (`mutants_adapters.py:19-21`). Applied here, `fdbias_core.py:153-155` skips the `Refusal` and then evaluates `self.bound[truth].data`, which raises `KeyError`. `test_unbound_truth_refused` (`test_adapters.py:245-248`) calls `s.experiment` and expects `Refusal: W2 is not bound in this scope`. That test would kill this mutant. A variant that returns `None` instead would let `experiment` and `half_truth` raise the same `Refusal` from `_check_pair` (`fdbias_core.py:179-180`), and `Session.truth_weight` (`fdbias_core.py:163-165`) would still change: it never calls `_check_pair`, so an unbound W2 would be weighted as `ratio_nd` with ratio `None`.
+
+Incidental kills: `extra-scan`, `bypass-direct-read`, and `outside-direct-read` (`mutants_adapters.py:49-54`) are all killed by `Reads.test_no_direct_reads`. That test fails whenever `_load` raises, and on that path the recorded hits are discarded (`test_adapters.py:63-69,125-126`). The failing assertion is "the load returned no error", not "this path was opened". `receipts/mutants-v2.txt:16-18` shows 24 to 27 other failures for each, which is the same broad blast.
+
+Properties with no mutant, or with a test and no mutant:
+
+- The end-of-run clean and HEAD check (`a0l.py:183-184`). Deleting it leaves `test_a0l.py` green.
+- The refusal when `rs.log` is not exactly the allowlist (`a0l.py:181-182`). Survey checks the successful record (`test_a0l.py:261-266`), not a mismatched log.
+- `git show` of the stored commit versus a worktree read (`readset.py:72`). On a clean tree the bytes match `test_readset.py:87-93`.
+- Leading `./` and a backslash in `denied()` (`readset.py:45`). Outside cases (`test_readset.py:36-37`) cover absolute, `~`, `../`, and `nd-unfolding/../../x`. They do not cover `./` or `\`. The `..` component is tested and only removed as part of `outside-check-gone`, which deletes the whole condition (`mutants_readset.py:18-20`).
+- Duplicate adapter `NAME` (`fdbias_core.py:190-191`).
+- A thread check on patched `truth_model`.
+- A canonical-sha256 recheck on `Session.truth_weight`.
+- The nominal-only manifest rule (`readset.py:103-104`) is in `test_readset.py:116-117` and has no mutant. The final `return "REJECTED"` in `classify` (`a0l.py:137`) is in `test_a0l.py:74-82` and has no mutant.
+- `s5e_candidate` is in the pin test loop (`test_a0l.py:156-160`). The only drop mutant removes `s5e_deform` (`mutants_a0l.py:45-46`).
+
+`second-hash-dropped`, `pair-check-gone`, `nominal-with-pin-native`, `no-clean`, `ii-fine-as-coarse`, and the ten `deny-drop-*` / `deny-family-*` mutants are killed by the assertion that names their property.
+
+ITEM 1: GAPS (codex MAJOR use-binding/npz TOCTOU PARTLY-FIXED, load_fine_rho still hashes then reopens; grok MINOR 7 PARTLY-FIXED, four rho_npz paths still absent from the package text)
+ITEM 2: GAPS (fine rho_npz opened outside readset, twice; denied() misses a leading ./ ; regrade and driver come from import, not the hashed buffer; clean-tree worktree read, os.open, and ./ would pass the suites)
+ITEM 3: READY
+ITEM 4: READY AFTER FIXES (document that a pre-entry from-import of experiment/half_truth skips the canon check; thread-guard patched truth_model; re-check canon in Session.truth_weight)
+ITEM 5: GAPS (unbound-ok is not equivalent; adapter direct-read kills are any load exception with hits discarded; no mutant for end C-CLEAN, log==allow refusal, git-show vs worktree, ./ denylist, truth_model thread check, truth_weight canon recheck)
