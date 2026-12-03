@@ -238,7 +238,7 @@ V reduce-check --source "$X1/gxspl-NUsmall.xml" --reduced "$R/splines/${T}_CH.xm
   > "$R/reduce_check.json" 2>> "$R/logs/reduce_check.log" || need 1 "reduce completeness"
 V argv-check --script "$HERE/run_gevgen_v3.sh" > "$R/argv_check.json" 2>> "$R/logs/reduce_check.log" || need 1 "the coverage argv"
 ( anaenv a || exit 1   # round 16: make-flux under the open trace; it opens no hFluxCV file (RULINGS-A2.md)
-  PG_TRACE_DIR="$R/traces" bash "$HERE/run_gevgen_v3.sh" flux "$PHIT" "$R/flux_phi_t_0_100.root" || exit 1
+  PG_TRACE_DIR="$R/traces" bash "$HERE/run_gevgen_v3.sh" flux "$PHIT" "$R/flux_phi_t_0_100.root" "$R" || exit 1
   python3 -B "$HERE/gen5d_v3.py" spline-check --tune "$T" --source "$X1/gxspl-NUsmall.xml" \
     --reduced "$R/splines/${T}_CH.xml.gz" --readme "$X1/README" --out "$R/spline_check.json" ) > "$R/logs/flux_and_spline.log" 2>&1
 need $? "flux file or spline check"

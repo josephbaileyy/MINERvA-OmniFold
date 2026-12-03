@@ -566,7 +566,7 @@ class Generate(unittest.TestCase):
         lg = self.log.read_text().splitlines()
         fl = [ln for ln in lg if ln.startswith("run_gevgen_v3 flux")]
         self.assertEqual(fl, [f"run_gevgen_v3 flux /pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix "
-                              f"{self.W}/out/flux_phi_t_0_100.root"])
+                              f"{self.W}/out/flux_phi_t_0_100.root {self.W}"])
         rc = [ln for ln in lg if ln.startswith("pg_verify reads-check")]
         self.assertEqual(rc, [f"pg_verify reads-check --trace {self.W}/out/traces/makeflux.trace --rc 0 --reads "
                               f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/PG-READS.tsv --w-root {self.W} --cwd {self.W} "
@@ -1227,7 +1227,7 @@ class Replay(unittest.TestCase):
         self.assertIn("trace-env flux fd=9 dir=set", tenv)     # round 16: make-flux traced
         fl = [ln for ln in log if ln.startswith("run_gevgen_v3 flux")]
         self.assertEqual(fl, [f"run_gevgen_v3 flux /pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix "
-                              f"{self.R}/flux_phi_t_0_100.root"])
+                              f"{self.R}/flux_phi_t_0_100.root {self.R}"])
         rc = [ln for ln in log if ln.startswith("pg_verify reads-check")]
         self.assertEqual(rc, [f"pg_verify reads-check --trace {self.R}/traces/makeflux.trace --rc 0 --reads "
                               f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv --w-root {self.R} --cwd {self.R} "
@@ -2171,7 +2171,7 @@ class MakeFluxPin(unittest.TestCase):
             V3.main(["make-flux", "--phi-t-dir", "/p", "--out", "/o.root"])
         self.assertIsNone(got["a"].hfluxcv)
 
-    def make(self, hfluxcv=None):
+    def make(self, hfluxcv=None, w_root=None, definition="nuE constraint true"):
         """Run cmd_make_flux on a fake phi_t, with ROOT faked, recording every path opened."""
         import numpy as np
         tmp = Path(tempfile.mkdtemp(prefix="pg-mf-"))
@@ -2179,7 +2179,7 @@ class MakeFluxPin(unittest.TestCase):
         phit = tmp / "phit"
         phit.mkdir()
         np.savez(phit / "phi_t.npz", edges=np.array([0.0, 100.0]), phi_t_density=np.array([V3.HFLUXCV_BIN1 / 100.0]))
-        (phit / "phi_t.json").write_text(json.dumps({"definition": "nuE constraint true", "npz_sha256": hashlib.sha256(
+        (phit / "phi_t.json").write_text(json.dumps({"definition": definition, "npz_sha256": hashlib.sha256(
             (phit / "phi_t.npz").read_bytes()).hexdigest()}))
         hist = {}
 
@@ -2217,7 +2217,8 @@ class MakeFluxPin(unittest.TestCase):
         out = tmp / "w" / "flux.root"
         out.parent.mkdir()
         gfr = V3.__dict__.get("gfr") or importlib.import_module("gen5d_flux_reweight")
-        a = mock.Mock(phi_t_dir=str(phit), out=str(out), hfluxcv=hfluxcv)
+        w = {None: None, "w": str(tmp / "w"), "elsewhere": str(tmp / "phit")}[w_root]
+        a = mock.Mock(phi_t_dir=str(phit), out=str(out), hfluxcv=hfluxcv, w_root=w)
         with mock.patch.object(gfr, "import_root", lambda: ROOT), \
                 mock.patch.object(gfr, "read_th1", lambda R, p, n: (np.array([0.0, 100.0]),
                                                                      np.array([hist[p].c[1]]))), \
@@ -2239,6 +2240,42 @@ class MakeFluxPin(unittest.TestCase):
                          (False, V3.HFLUXCV_BIN1, V3.HFLUXCV_BIN1))
         self.assertEqual(ctl["hFluxCV"]["receipt_sha256"], F1_RECEIPT_SHA)
         self.assertLessEqual(ctl["rel_diff"], 1e-12)
+
+    def test_the_record_writes_w_as_a_marker(self):
+        rc, opened, tmp, out = self.make(w_root="w")                    # round 16 (c): no raw W path in the record
+        self.assertEqual(rc, 0)
+        js = Path(str(out)[:-5] + ".json")
+        rec, text = json.loads(js.read_text()), js.read_text()
+        self.assertEqual(rec["file"]["path"], "${W}/flux.root")
+        self.assertNotIn(str(tmp / "w"), text)
+        self.assertEqual(rec["phi_t_npz"]["path"], str(tmp / "phit/phi_t.npz"))     # outside W: as it is
+        self.assertEqual((rec["file"]["bytes"], len(rec["file"]["sha256"])), (4, 64))
+        rc, opened, tmp, out = self.make()                              # without --w-root: the path as before
+        self.assertEqual(json.loads(Path(str(out)[:-5] + ".json").read_text())["file"]["path"], str(out))
+
+    def test_a_flux_outside_w_or_a_w_path_left_is_refused(self):
+        with self.assertRaises(SystemExit) as e:
+            self.make(w_root="elsewhere")
+        self.assertIn("the flux file is not under --w-root", str(e.exception))
+        tmp = Path(tempfile.mkdtemp(prefix="pg-mf3-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        with mock.patch.object(tempfile, "mkdtemp", lambda prefix="": str(tmp)):
+            with self.assertRaises(SystemExit) as e:                    # W's path in a field that is not a path
+                self.make(w_root="w", definition=f"nuE constraint true, from {tmp}/w/x")
+        self.assertEqual(str(e.exception), "the flux record still holds W's path")
+        self.assertFalse((tmp / "w" / "flux.json").exists())             # removed, not left in W
+
+    def test_w_relative_and_w_roots(self):
+        rec = {"path": "/o/w/x", "a": {"path": "/w/x", "b": [{"path": "/w"}, {"path": "/wx/y"}]}, "other": "/w/y"}
+        self.assertEqual(V3.w_relative(rec, ["/w"]), {"path": "/o/w/x", "a": {"path": "${W}/x", "b": [
+            {"path": "${W}"}, {"path": "/wx/y"}]}, "other": "/w/y"})
+        tmp = Path(tempfile.mkdtemp(prefix="pg-wr-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "real").mkdir()
+        os.symlink(tmp / "real", tmp / "link")
+        self.assertEqual(V3.w_roots(str(tmp / "link") + "/"), [str(tmp / "link"), os.path.realpath(tmp / "real")])
+        code = {"path": os.path.realpath(tmp / "real") + "/c.py"}                # the resolved code path
+        self.assertEqual(V3.w_relative(code, V3.w_roots(str(tmp / "link"))), {"path": "${W}/c.py"})
 
     def test_an_explicit_file_is_still_held_to_its_pin(self):
         tmp = Path(tempfile.mkdtemp(prefix="pg-mf2-"))

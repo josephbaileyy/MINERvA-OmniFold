@@ -276,7 +276,7 @@ done
 V argv-check --script "$G/run_gevgen_v3.sh" > "$O/argv_check.json" 2>> "$O/logs/reduce_check.log" || need 1 "the coverage argv"
 pass "reduce completeness and the coverage argv"
 ( anaenv a1   # round 16: make-flux under the open trace; it opens no hFluxCV file (RULINGS-A2.md)
-  PG_TRACE_DIR="$O/traces" bash "$G/run_gevgen_v3.sh" flux "$PHIT" "$O/flux_phi_t_0_100.root" || exit 1
+  PG_TRACE_DIR="$O/traces" bash "$G/run_gevgen_v3.sh" flux "$PHIT" "$O/flux_phi_t_0_100.root" "$W" || exit 1
   for T in $TUNES; do
     Q=$(echo "$T" | tr -d '_')-k250-e1000; XT=$(xroot "$T")
     python3 -B "$G/gen5d_v3.py" spline-check --tune "$T" --source "$XT/$Q/data/gxspl-NUsmall.xml" \

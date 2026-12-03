@@ -14,6 +14,8 @@ the gen5d/v1 5D density of one GENIE v3 tune, from events generated on phi_t dir
              (its bin 1, of the pinned file 5eecae84) to 1e-12 relative. Round 16 (COVFIX PG, RULINGS-A2.md): by
              default make-flux opens no hFluxCV file. Bin 1 is HFLUXCV_BIN1, the value F1's own make-flux read from
              that file (HFLUXCV_BIN1_FROM names its receipt). --hfluxcv PATH re-reads a file instead, as F1 did.
+             --w-root W (the PG drivers): the flux file must be under W, and the record writes every path under W
+             as ${W}/<relative path>; a record still holding W's path is removed and refused.
   flux-check --flux F --work W [W ...]
              each gevgen work directory's input-flux.root histogram "spectrum", the one gevgen actually samples, must
              equal F's contents and edges bit for bit (the NOWIDTH control).
@@ -137,10 +139,37 @@ def cmd_flux_check(a):
     return 1 if bad else 0
 
 
+def w_roots(w):
+    """W as given (normalised) and as resolved: the prefixes a record must not hold (round 16 (c))."""
+    n = os.path.normpath(os.path.abspath(w))
+    return list(dict.fromkeys([n, os.path.realpath(n)]))
+
+
+def w_relative(rec, roots):
+    """rec with every "path" value under W written ${W}/<relative path>; other paths stay as they are."""
+    if isinstance(rec, dict):
+        out = {}
+        for k, v in rec.items():
+            if k == "path" and isinstance(v, str):
+                for r in roots:
+                    if v == r or v.startswith(r + "/"):
+                        v = "${W}" + v[len(r):]
+                        break
+                out[k] = v
+            else:
+                out[k] = w_relative(v, roots)
+        return out
+    if isinstance(rec, list):
+        return [w_relative(v, roots) for v in rec]
+    return rec
+
+
 def cmd_make_flux(a):
     import gen5d_flux_reweight as gfr
     if os.path.exists(a.out):
         raise SystemExit(f"refusing to overwrite {a.out}")
+    if a.w_root is not None and not any(os.path.abspath(a.out).startswith(r + "/") for r in w_roots(a.w_root)):
+        raise SystemExit(f"the flux file is not under --w-root {a.w_root}")
     z, meta, p = gfr.load_phi_t(a.phi_t_dir)
     check_phi_t(gfr.sha256(p), meta)
     edges = np.asarray(z["edges"], float)
@@ -171,13 +200,22 @@ def cmd_make_flux(a):
     e2, c2 = gfr.read_th1(ROOT, a.out, "flux_numu")
     if not (np.array_equal(e2, edges) and np.array_equal(c2, c)):
         raise SystemExit("the written flux does not read back as phi_t x width")
-    gfr.dump_json({"created_utc": now(), "file": gfr.file_record(a.out, "F1 flux (content = phi_t x width, 0-100 GeV)"),
+    rec = {"created_utc": now(), "file": gfr.file_record(a.out, "F1 flux (content = phi_t x width, 0-100 GeV)"),
                    "definition": "content_i = phi_t_i * w_i on every phi_t bin", "phi_t_npz": gfr.file_record(p, "phi_t"),
                    "control": {"hFluxCV": source,
                                "hFluxCV_bin1": hcv, "sum_contents": float(c.sum()), "rel_diff": rel,
                                "tolerance": INTEGRAL_TOL, "phi_t_definition": meta["definition"]},
-                   "code": {"path": str(Path(__file__).resolve()), "sha256": gfr.sha256(Path(__file__).resolve())}},
-                  os.path.splitext(a.out)[0] + ".json")
+                   "code": {"path": str(Path(__file__).resolve()), "sha256": gfr.sha256(Path(__file__).resolve())}}
+    js = os.path.splitext(a.out)[0] + ".json"
+    if a.w_root is None:
+        gfr.dump_json(rec, js)
+    else:                                   # round 16 (c): no raw W path in the record; ${W} stands for W
+        roots = w_roots(a.w_root)
+        gfr.dump_json(w_relative(rec, roots), js)
+        text = open(js).read()
+        if any(r in text for r in roots):
+            os.unlink(js)
+            raise SystemExit("the flux record still holds W's path")
     print(a.out)
     return 0
 
@@ -292,6 +330,7 @@ def main(argv=None):
     m.add_argument("--phi-t-dir", required=True)
     m.add_argument("--out", required=True)
     m.add_argument("--hfluxcv", default=None)   # round 16: no default file; the pinned HFLUXCV_BIN1
+    m.add_argument("--w-root", default=None)    # round 16 (c): the run's W; its paths are recorded as ${W}/...
     fc = sub.add_parser("flux-check")
     fc.add_argument("--flux", required=True)
     fc.add_argument("--work", nargs="+", required=True)

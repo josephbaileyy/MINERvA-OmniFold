@@ -6,7 +6,7 @@
 #   run_gevgen_v3.sh genie  TUNE SPLDIR N SEED WORKDIR FLUXFILE
 #   run_gevgen_v3.sh graphs TUNE SPLDIR OUTFILE   gspl2root of the reduced splines for C12 and H1 to 100 GeV
 #   run_gevgen_v3.sh coverage TUNE SPLDIR WORKDIR FLUXFILE MESSENGER   COVFIX PG's one-event spline coverage check
-#   run_gevgen_v3.sh flux PHIT_DIR FLUXFILE   COVFIX PG's gen5d_v3.py make-flux under the open trace (round 16)
+#   run_gevgen_v3.sh flux PHIT_DIR FLUXFILE W   COVFIX PG's gen5d_v3.py make-flux under the open trace (round 16)
 #
 # genie: run_gen5d_supplement.sh's gevgen/gntpc lines with the v3 setup: the same CH target mix, nu_mu, the
 #   laconic messenger and seed = run number; --tune TUNE and the tune's own event-generator list (Default);
@@ -124,12 +124,13 @@ case "$MODE" in
   flux)   # COVFIX PG only (round 16, RULINGS-A2.md): gen5d_v3.py make-flux under the open trace, in the caller's
     # analysis environment (nothing is set up here). Its default opens no hFluxCV file, and the caller's reads-check
     # holds every path the trace shows against the committed read list
-    PHIT=$1; OUT=$2
+    PHIT=$1; OUT=$2; WROOT=$3
     case "$PHIT" in /*) ;; *) echo "refusing: the phi_t directory is not absolute" >&2; exit 2 ;; esac
     case "$OUT" in /*) ;; *) echo "refusing: the flux file is not absolute" >&2; exit 2 ;; esac
+    case "$WROOT" in /*) ;; *) echo "refusing: the run directory is not absolute" >&2; exit 2 ;; esac
     [ ! -e "$OUT" ] || { echo "refusing to overwrite $OUT" >&2; exit 2; }
     pg_trace makeflux
-    "${PG_TRACE[@]}" python3 -B "$HERE/gen5d_v3.py" make-flux --phi-t-dir "$PHIT" --out "$OUT"
+    "${PG_TRACE[@]}" python3 -B "$HERE/gen5d_v3.py" make-flux --phi-t-dir "$PHIT" --out "$OUT" --w-root "$WROOT"
     ;;
   *) echo "unknown mode $MODE" >&2; exit 2 ;;
 esac

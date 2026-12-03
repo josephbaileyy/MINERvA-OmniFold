@@ -3086,24 +3086,28 @@ class Round16Reads(Tmp):
                                   capture_output=True, text=True)
         out = d / "w" / "flux.root"
         out.parent.mkdir()
-        for args, msg in (((("phit", str(out)), "refusing: the phi_t directory is not absolute")),
-                          ((str(d), "w/flux.root"), "refusing: the flux file is not absolute")):
+        w = str(out.parent)
+        for args, msg in (((("phit", str(out), w), "refusing: the phi_t directory is not absolute")),
+                          ((str(d), "w/flux.root", w), "refusing: the flux file is not absolute"),
+                          ((str(d), str(out), "w"), "refusing: the run directory is not absolute"),
+                          ((str(d), str(out)), "refusing: the run directory is not absolute")):
             p = run(*args)
             self.assertEqual((p.returncode, p.stderr.strip()), (2, msg))
-        p = run(str(d), str(out), PG_TRACE_DIR=str(d))                   # the mode asks pg_trace for its prefix
+        p = run(str(d), str(out), w, PG_TRACE_DIR=str(d))                   # the mode asks pg_trace for its prefix
         self.assertEqual((p.returncode, p.stderr.strip()), (2, "refusing: PG_STRACE_FD is not a descriptor above 2"))
         self.assertFalse((d / "argv").exists())
-        p = run(str(d), str(out))                                       # untraced only with neither input given
+        p = run(str(d), str(out), w)                                    # untraced only with neither input given
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual((d / "argv").read_text().split("\n")[:-1],
-                         ["-B", str(GENIE / "gen5d_v3.py"), "make-flux", "--phi-t-dir", str(d), "--out", str(out)])
-        p = run(str(d), str(out))
+                         ["-B", str(GENIE / "gen5d_v3.py"), "make-flux", "--phi-t-dir", str(d), "--out", str(out),
+                          "--w-root", w])
+        p = run(str(d), str(out), w)
         self.assertEqual((p.returncode, p.stderr.strip()), (2, f"refusing to overwrite {out}"))
 
     def test_the_wrapper_traces_make_flux_with_the_pinned_set(self):
         text = (GENIE / "run_gevgen_v3.sh").read_text()
         mode = text[text.index("  flux)   #"):text.index("  *) echo \"unknown mode")]
         self.assertIn('    pg_trace makeflux\n    "${PG_TRACE[@]}" python3 -B "$HERE/gen5d_v3.py" make-flux --phi-t-dir '
-                      '"$PHIT" --out "$OUT"\n', mode)
+                      '"$PHIT" --out "$OUT" --w-root "$WROOT"\n', mode)
         self.assertNotIn("--hfluxcv", mode)
         self.assertIn(V.TRACE_SET, text)                                  # the one trace set, as for every role
