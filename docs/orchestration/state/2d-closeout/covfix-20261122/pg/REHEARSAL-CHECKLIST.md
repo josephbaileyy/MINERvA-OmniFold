@@ -119,6 +119,8 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   of pg_verify's TRACE_PINNED_BY and TRACE_BOUND_BY.
 - Round 15: the receipt holds the three markers in order (`stdin-read`, `identity pass`, `archive-sha ok`), its
   `# awake:` line, and `# last marker:`; no `identity` Stop.
+- Round 16: reads_check_makeflux.json passes (n_unlisted 0, no problem), and its failed_outside count and sample are
+  recorded; the flux record's `path` fields under W read `${W}/...`; cov2d confirms FLUXU's atime did not move.
 
 | item | expected | recorded |
 |---|---|---|
@@ -133,5 +135,6 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | absolute paths in the kept text, both slots (round 13) | exactly the slot's own `--reduced` (XSecSplLst LoadFromXml :395); no `keep-path` problem | |
 | pinned_by and bound_by words in replay.json (round 14) | each one of pg_verify's TRACE_PINNED_BY / TRACE_BOUND_BY; no `replay-record` problem | |
 | stage markers and the awake line in the receipt (round 15) | `PG-MARK stdin-read`, `identity pass`, `archive-sha ok` in order, each with t and utc; `# awake:` names the method; `# last marker:` set | |
+| make-flux's reads (round 16) | reads_check_makeflux.json pass, n_unlisted 0; failed_outside recorded; FLUXU's atime unmoved (cov2d) | |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 

@@ -55,10 +55,10 @@ test_awake_refuses_another_system (test_pg_install.Round15Diagnosability.test_aw
 test_identity_asks_the_three_paths_and_names_a_timeout (test_pg_install.Round15Diagnosability.test_identity_asks_the_three_paths_and_names_a_timeout) ... ok
 test_isdirs_answers_from_a_child (test_pg_install.Round15Diagnosability.test_isdirs_answers_from_a_child) ... ok
 test_isdirs_does_not_wait_for_a_killed_child (test_pg_install.Round15Diagnosability.test_isdirs_does_not_wait_for_a_killed_child) ... ok
-test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 99198 is still running
+test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 11182 is still running
   _warn("subprocess %s is still running" % self.pid,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/tunegen-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:907: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+/Users/josephbailey/tunegen-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:954: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   found, pid = RP.isdirs(["/x"], cap=1, argv=[sys.executable, "-c", "import time; time.sleep(60)"])
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -66,8 +66,11 @@ test_main_marks_the_stdin_read_first_and_the_result_stays_last (test_pg_install.
 test_ssh_runs_under_the_awake_prefix (test_pg_install.Round15Diagnosability.test_ssh_runs_under_the_awake_prefix) ... ok
 test_the_keepalive_pair (test_pg_install.Round15Diagnosability.test_the_keepalive_pair) ... ok
 test_the_last_marker_is_the_last_one_sent (test_pg_install.Round15Diagnosability.test_the_last_marker_is_the_last_one_sent) ... ok
+test_both_consumers_and_the_driver_list_the_reads_check (test_pg_install.Round16Reads.test_both_consumers_and_the_driver_list_the_reads_check) ... ok
+test_run8_as_committed_is_no_go (test_pg_install.Round16Reads.test_run8_as_committed_is_no_go) ... ok
+test_the_archive_carries_the_read_list (test_pg_install.Round16Reads.test_the_archive_carries_the_read_list) ... ok
 
 ----------------------------------------------------------------------
-Ran 62 tests in 37.867s
+Ran 65 tests in 36.809s
 
 OK

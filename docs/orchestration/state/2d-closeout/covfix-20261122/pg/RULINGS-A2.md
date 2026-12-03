@@ -1124,3 +1124,52 @@ until that fence passes and the director binds run 11.
   thread caps. The director stopped it (its receipts would have been discarded once (c) changed gen5d_v3.py) and gave
   the relaunch a GO: OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1 set in the chain script itself, nice 10,
   PG_MUTANT_JOBS=3, under caffeinate.
+
+**As built.**
+- gen5d_v3.py:
+  - `HFLUXCV` removed. `HFLUXCV_BIN1 = 0.0006243343376851217` and `HFLUXCV_BIN1_FROM` (the receipt path, its sha256
+    79757adc, commit 183b31e4, the file's sha256 5eecae84 and 6396 bytes, F1's read_utc).
+  - make-flux: `--hfluxcv` defaults to None, which opens no hFluxCV file (`"opened": false`, the pinned value
+    recorded); an explicit file is still held to HFLUXCV_SHA256.
+  - `--w-root W`: the flux file must be under W; `w_roots` (W normalised and resolved) and `w_relative` write every
+    `path` under W as `${W}/...`; a record still holding either root is removed and refused.
+- run_gevgen_v3.sh `flux PHIT_DIR FLUXFILE W`: all three absolute, no overwrite, make-flux under `pg_trace makeflux`
+  with `--w-root`. pg_replay.sh and pg_generate.sh run it ($R / $W), then `pg_verify.py reads-check` against
+  REPLAY-READS.tsv / PG-READS.tsv, STOP on a failure; replay.json and pg_lib's inventory carry
+  reads_check_makeflux.json, the trace and the flux record.
+- pg_verify.py reads-check: the trace must be whole; every successful call's path, as given and as resolved on the
+  node, must lie under W or be allowed by a row (read, stat, or a stat of a directory above a row); writes only under
+  W or to /dev/null; /proc, /dev and /sys held lexically; an fchdir, an unresolved name or a name that cannot be
+  resolved is a problem; the first program must be python3; failed calls are counted, not stopped on.
+- record/read_list.py: the closure scan (the runner and pg_replay.sh, or pg_generate.sh, and everything they reach)
+  and check(rows, found). The read lists themselves are not scanned (they are what is checked; otherwise every row
+  reached itself and none could be stale, which this lane found and fixed before sending them).
+- REPLAY-READS.tsv (42 rows) and PG-READS.tsv (38 rows): uncovered [] and unreached [] for both.
+- B3's runner and launcher require reads_check_makeflux.json; embed_archive.py carries REPLAY-READS.tsv.
+- Tests:
+  - generate (test_covfix_pg.py): ReadLists (5: the lists against the closure scan, never citing a list; the
+    closures; FLUXU allowed nothing; composed names; a restored FLUXU default, a stale row and a stale row in the list
+    file itself), MakeFluxPin (7: F1's receipt pin and repr round-trip; no default file; make-flux opens no hFluxCV
+    file; an explicit file held to its pin; the ${W} marker form; a flux outside W and a W path left are refused;
+    w_relative and w_roots), test_round16_a_failed_reads_check_stops in Generate and Replay, and the flux and
+    reads-check call lines in test_end_to_end and test_the_replay.
+  - verify (test_pg_verify.py): Round16Reads (11), including an exec under a stat row and /proc held lexically (the
+    pre-run's two survivors).
+  - install (test_pg_install.py): Round16Reads (3); the suite has 65 tests.
+- Mutants: tune-support 614 (59 "r16:", 12 "r16c:"; M174 re-anchored on `+ 6`; three r16 anchors moved onto the new
+  flux lines), install 175 (3 "r16:"). Anchor recount 0 off in both. Pre-runs, all at PG_MUTANT_JOBS=3: 62 (60 killed;
+  "r16: an exec a stat" and "r16: /proc resolved through the checker" survived, both test gaps, then 2 of 2 killed),
+  the 9 read_list mutants (9 of 9, after the self-scan fix), and the 15 "r16c" and re-anchored ones (15 of 15).
+- The chain (tune-support/x16chain.sh, sha256 58562393d52be0f4ac4535c03ea9422309bdf6624aedb94b5a378b615f6be79f) ran
+  2026-12-03T05:44:52-14:11:08Z at head 7123ca38, nice 10, PG_MUTANT_JOBS=3, OPENBLAS_NUM_THREADS=1, OMP_NUM_THREADS=1
+  and VECLIB_MAXIMUM_THREADS=1 (the first lines of its output and of both mutants.log). Gates: suites 477 passed,
+  2 skipped; probe 63 tests OK (skipped=1); install 65 OK. Then tune-support 614 of 614 killed, 0 invalid, 0 survived
+  (done 13:34:43Z), and install 175 of 175 killed, 0 invalid, 0 survived. shasum -c on its 234 files: all OK after the
+  run. Receipts: tune-support/mutants.log 66090aec, install/mutants.log 0fd79330, tune-support/tests-local.log
+  c295e9e7, install/tests-local.log 498448f2, probe/tests-local.log 261d6db6.
+- Deploy: 785f52b4aa9c53e3f50a836e2dc346e258d06b26, embedded in pg-replay-g2111a.py (archive sha256
+  ac49e033f196e087300d5207cfbd8a584a8b7d97c052db3f786c5ca61eaf51e9, 64 blobs, REPLAY-READS.tsv among them; it replaced
+  the bc004eda and 585422ec embeds of the same day). Runner sha256
+  4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45, launcher
+  1f216aaea763ea27c3f6a45781232236e976894a99c96e9b215ee63b3dbd3faf. REPLAY-READS.tsv sha256 600abb83, PG-READS.tsv
+  fdefb9d1.
