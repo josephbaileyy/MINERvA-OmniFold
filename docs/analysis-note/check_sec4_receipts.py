@@ -662,7 +662,7 @@ def rvf_before_is_crep0(d: dict, sources: dict[str, str]) -> bool:
     rg-16-full-min/max."""
     v = dict(re.findall(r"\\@namedef\{fv@(rg-16-full-(?:min|max))\}\{([0-9.]+)\}", sources["values_fived16.tex"]))
     m = sorted(rvf(d, t, "before")["M_full"] for t in ("ar23", "g18"))
-    return len(v) == 2 and f"{m[0]:.1f}" == v["rg-16-full-min"] and f"{m[1]:.1f}" == v["rg-16-full-max"]
+    return len(v) == 2 and f"{m[0]:.2f}" == v["rg-16-full-min"] and f"{m[1]:.2f}" == v["rg-16-full-max"]
 
 
 REGRADE_VF_CLAIMS = (
@@ -744,7 +744,7 @@ C2_CLAIMS = (
      and abs(d["corr"]["headline"]["participation_ratio_ibu_k10"] / d["corr"]["headline"]["participation_ratio_published"] - 1) < 0.2
      and max(d["corr"]["headline"]["neighbour_rho_ppar_ibu_k10"], d["corr"]["headline"]["neighbour_rho_pt_ibu_k10"]) < 0.15),
     ("C2: OmniFold smaller at every rank except the smallest, fewer modes (participation 16.7 vs 36.5/41.3), neighbor rho +0.34/+0.30",
-     "The OmniFold statistical covariance is smaller at every eigenvalue rank except the smallest, concentrates its variance in fewer modes, and correlates neighboring bins positively (Fig.~\\ref{fig:c2-stat-spectra}), as expected for a more strongly smoothed estimator.",
+     "The OmniFold statistical covariance is smaller at every eigenvalue rank except the smallest, concentrates its variance in fewer modes (Fig.~\\ref{fig:c2-stat-spectra}), and correlates neighboring bins positively.",
      lambda d: c2_ok(d) and all(c2_ranks(d))
      and d["corr"]["headline"]["participation_ratio_of"] < 0.6 * min(d["corr"]["headline"]["participation_ratio_ibu_k10"], d["corr"]["headline"]["participation_ratio_published"])
      and min(d["corr"]["headline"]["neighbour_rho_ppar_of"], d["corr"]["headline"]["neighbour_rho_pt_of"]) > 0.25),
@@ -1894,9 +1894,12 @@ AUDIT1_ABSENT = (
 # the phrase's home: the self-test re-inserts the phrase there, in its old home if it moved, and in one unrelated file.
 ABSENT_DRIVERS = ("main_note", "main_primer")
 # phrase -> ((file, reason), ...): a file where that phrase may legitimately appear, and why (a quotation in a records
-# file, say). Every exemption is printed on each run, so no exception is silent. Empty on 2026-12-02: no withdrawn
-# phrase appears anywhere in the scope.
-ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {}
+# file, say). Every exemption is printed on each run, so no exception is silent, and an exemption whose phrase is no
+# longer in its file is reported STALE on each run, so it is removed then.
+ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {
+    # B3-8's withdrawn form in Sec. 1, which is under Ben's FREEZE (the director's ruling (b), 2026-12-02)
+    "closes 52\\% of the integrated gap": (("sec_intro.tex", "Ben's §1 FREEZE; the fix is ledger batch 1 row 5, for Ben"),),
+}
 # ABSENT row label -> the file the phrase lived in before a structure move (the self-test re-inserts it there too).
 ABSENT_MOVED_FROM: dict[str, str] = {
     # batch 3 (B3-12): the regions block moved from Sec. 4.2 to the start of Sec. 5
@@ -1957,6 +1960,9 @@ def absent_row(lab: str, home: str, phrase: str, sources: dict[str, str]) -> tup
     exempt = {f: why for f, why in ABSENT_EXEMPT.get(phrase, ())}
     hits = {f: n for f in scope if f not in exempt and (n := text(f, sources).count(phrase))}
     note = f"; exempt: {exempt}" if exempt else ""
+    stale = [f for f in exempt if f in sources and not text(f, sources).count(phrase)]
+    if stale:
+        note += f"; STALE exemption: the phrase is no longer in {stale}, so remove its ABSENT_EXEMPT entry"
     return (lab, not hits, (f"phrase found in {hits}" if hits else f"phrase in none of {len(scope)} scope files") + note)
 
 
@@ -2273,6 +2279,349 @@ def batch3_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         ok = n == 1 and fact(sources)
         out.append((lab, ok, f"sentence found {n} time(s) | record and structure {fact(sources)}"))
     out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in BATCH3_ABSENT]
+    return out
+
+
+# Batch 3 wording, B3-1..B3-8 and B3-7b (C1 #85, #9, #47, #61, #76, #91, #93; C10 #17; the director's B3-7 ruling (a)
+# and B3-7b P1-P3; two-family reads in reads-20261202/b31-read/ and b37b-read/). Each changed sentence binds the
+# record lines it rests on. Declarations are compared with whitespace collapsed, so a re-wrap does not matter and a
+# changed word does. Printed values are recomputed here from the records at the printed precision, independently of
+# make_values_fived16.py and make_values_landed.py.
+_B3W_FD = "measurement-paper/5d-community-20261024"
+_B3W_RG = f"{_B3W_FD}/fd/regrade-crep-20261121"
+B3W_FILES = {
+    "hidden": "2d-unfolding/uq/closure/closure_hidden_var.py",
+    "blocks": "2d-unfolding/cov2d/cov2d_blocks.py",
+    "regrade_py": f"docs/orchestration/state/{_B3W_RG}/regrade_crep.py",
+    "decl": f"docs/orchestration/state/{_B3W_RG}/REGRADE-DECLARATION.md",
+    "gencmp_e": f"docs/orchestration/state/{_B3W_FD}/FD-GENCMP-AMENDMENT-E-DECLARATION.md",
+    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/tools/make_fig5_rfinal.py",
+    "rpdpy": "nd-unfolding/fd_rpd.py",
+    "mecpy": "3d-unfolding/genie/compare_mec_eavail.py",
+}
+B3W_JSON = {  # name -> (path under STATE, sha256 prefix or None when the run directory pins it)
+    "old_ar23": (f"{_B3W_FD}/fd/receipts-cov2d/readout/AR23/score_AR23.json", "fe5263e9"),  # REGRADE-DECLARATION.md:36
+    "old_g18": (f"{_B3W_FD}/fd/receipts-cov2d/readout/G18/score_G18.json", "84976694"),
+    "g2r_ar23": (f"{_B3W_FD}/fd/receipts-cov2d/g2r/readout/AR23/score_g2r_AR23.json", None),
+    "g2r_g18": (f"{_B3W_FD}/fd/receipts-cov2d/g2r/readout/G18/score_g2r_G18.json", None),
+    "rg_ar23": (f"{_B3W_RG}/run2d/regrade_2d.json", None),
+    "rg_g18": (f"{_B3W_RG}/run2d-g18/regrade_2d_g18.json", None),  # REGRADE-AMENDMENT-1's rerun
+    "rg16": (f"{_B3W_RG}/run16/capture/regrade16.json", None),
+    "ll5d_g18": (f"{_B3W_FD}/fd/receipts-ll5d/readout/node/readout-g18.json", "7bd6d390"),
+    "ll5d_ar23": (f"{_B3W_FD}/fd/receipts-ll5d/readout/node/readout-ar23.json", "5b3fbbf5"),
+}
+B3W_OVERRIDE = None  # the self-test plants altered records here
+
+
+def b3w() -> dict:
+    if B3W_OVERRIDE is not None:
+        return B3W_OVERRIDE
+    root = HERE.parents[1]
+    d = {k: re.sub(r"\s+", " ", (root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
+         for k, p in B3W_FILES.items()}
+    for k, (p, sha) in B3W_JSON.items():
+        raw = (STATE / p).read_bytes()
+        d[k] = json.loads(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
+    d["log"] = threed()["log"]
+    return d
+
+
+def _b3w_values(sources: dict[str, str]) -> dict[str, str]:
+    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", sources["values_fived16.tex"]))
+    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", sources["values_landed.tex"]))
+    return v
+
+
+def _b3w_hidden(d: dict) -> bool:
+    """closure_hidden_var.py:141-143: the printed statistic is the median of |residual| over the reported bins."""
+    t = d["hidden"]
+    return "    abs_rel = np.abs(rel[reported])\n" in t and "    median = float(np.median(abs_rel))\n" in t
+
+
+def _b3w_tunev1(sources: dict[str, str]) -> bool:
+    m = re.findall(r"\\newcommand\{\\tuneVoneTot\}\{([0-9.]+)\}", text("values.tex", sources))
+    return len(m) == 1 and m[0] == f"{tunev1_ratio():.2f}"
+
+
+def _b3w_tunes(d: dict, kind: str) -> bool:
+    """Both tunes' grades (the earlier one, or G2R's that the note prints) under-cover, with the joint count below its
+    prespecified minimum."""
+    return all(d[f"{kind}_{t}"] is not None and d[f"{kind}_{t}"]["grade"]["verdict"] == "UNDER-COVERS"
+               and d[f"{kind}_{t}"]["grade"]["joint_count"] < d[f"{kind}_{t}"]["grade"]["k_joint"] for t in ("ar23", "g18"))
+
+
+def _b3w_tested_cov(d: dict) -> bool:
+    """The tested covariance has the prior-shape term (C_model_abs) and no run-period term (cov2d_blocks.py:144); the
+    regrade adds C_run(T) as a block 'the original tests left out' (REGRADE-DECLARATION.md MEASURES)."""
+    return ("    C_T = C_univ + C_lat + C_norm + C_stat + C08 + C_model_abs\n" in d["blocks"]
+            and "graded against their tune's covariance plus the blocks the original tests left out: - 2D: C_T + C_run(T);"
+                in d["decl"] and _b3w_tunes(d, "old") and _b3w_tunes(d, "g2r"))
+
+
+def _b3w_bias(d: dict) -> bool:
+    """Every flagged bin of both grades is attributed to bias (attribution R<c>.driven_by)."""
+    return all(d[f"{k}_{t}"] is not None and d[f"{k}_{t}"]["grade"]["flagged_cells"]
+               and all(d[f"{k}_{t}"]["grade"]["attribution"][f"R{c}"]["driven_by"] == "bias"
+                       for c in d[f"{k}_{t}"]["grade"]["flagged_cells"])
+               for k in ("old", "g2r") for t in ("ar23", "g18"))
+
+
+def _b3w_fig5_bars(d: dict) -> bool:
+    """Fig. 5 right panel: the reconstructed bars combine data and simulation statistics (a_sig: D, B2, S2), and the
+    unfolded bars are RPD R1's sigma, the bootstrap spread with the finite-MC truth variance (t_noise's 'tv')."""
+    f, r = d["fig5py"], d["rpdpy"]
+    return (fig5_record() is not None
+            and "    return a, math.sqrt(D / S**2 + B2 / S**2 + a**2 * S2 / S**2)\n" in f
+            and "eb_r = axr.errorbar(x - 0.12, reco, yerr=reco_s, zorder=3, **RECO)" in f
+            and 'us = [100 * rpd["R1"]["sigma"][p] for p in PL]' in f
+            and '    sig = {X: math.sqrt(sd([q["t"][X] for q in reps]) ** 2 + tn[X]) for X in PL}\n' in r
+            and '    rv = {X: grid.region_var(prod[X]["tv"]) / T[X] ** 2 for X in prod}\n' in r)
+
+
+def _b3w_rg2d(d: dict) -> dict | None:
+    """The 2D regrade at each tune (AR23 from run2d, G18 from the amendment-1 rerun): done, read 'under-describes on
+    average', its A0 control reproducing the earlier grading (same pseudo-experiments), and M_full = M' + tau."""
+    out = {}
+    for t, k in (("ar23", "rg_ar23"), ("g18", "rg_g18")):
+        e = d[k]["evaluations"].get(t.upper()) if d[k] else None
+        if not e or e.get("status") != "done" or e.get("C_MAP") != "pass":
+            return None
+        r, a0 = e["R_chi2"], e["A0"]
+        if not (r["reading"] == "under-describes on average" and all(a0["a"].values()) and a0["b"]
+                and all(a0["c"].values()) and a0["c_reading"] == "equal"
+                and abs(r["M_full"] - (r["M_prime"] + r["tau"])) < 1e-9 * r["M_full"]):
+            return None
+        out[t] = r
+    return out
+
+
+def _b3w_printed_2d(d: dict, sources: dict[str, str]) -> bool:
+    """Every 2D value the sentences print equals its record at two decimals, one tau serves both tunes, the printed
+    M' + tau equals the printed M_full, and each M_full exceeds 1 by more than three SE of the stored mean."""
+    r, v = _b3w_rg2d(d), _b3w_values(sources)
+    if r is None or d["old_ar23"] is None or d["old_g18"] is None:
+        return False
+    want = {}
+    for t in ("ar23", "g18"):
+        want[f"rg-2d-{t}-mprime"] = f"{r[t]['M_prime']:.2f}"
+        want[f"rg-2d-{t}-mprime-se"] = f"{r[t]['SE']:.2f}"
+        want[f"rg-2d-{t}-tau"] = f"{r[t]['tau']:.2f}"
+        want[f"rg-2d-{t}-full"] = f"{r[t]['M_full']:.2f}"
+        want[f"cov2d-{t}-chi2ndf-earlier"] = f"{d[f'old_{t}']['grade']['chi2_mean_over_ndf']:.2f}"
+    return (all(v.get(k) == w for k, w in want.items()) and want["rg-2d-ar23-tau"] == want["rg-2d-g18-tau"]
+            and all(abs(float(want[f"rg-2d-{t}-mprime"]) + float(want[f"rg-2d-{t}-tau"])
+                        - float(want[f"rg-2d-{t}-full"])) < 0.005 + 1e-9 for t in ("ar23", "g18"))
+            and min((r[t]["M_full"] - 1) / r[t]["SE"] for t in ("ar23", "g18")) > 3)
+
+
+_B3W_DECL_MODEL = ("Suppose the natures also varied along the added blocks, with r independent of e, E r = 0 and Cov r = "
+                   "C_add(T).")
+_B3W_DECL_NOT = "M_full is a conditional expectation, not a draw, and not a coverage fraction."
+_B3W_DECL_UNTESTED = "the model for the added blocks is untested;"
+_B3W_DECL_NOLAW = "for the run-period blocks there is no generative law at all"
+_B3W_DECL_ANALOGUE = ("C′ is the tune-remade covariance (C_T(T), including C_model_abs) plus the carried blocks. It is the "
+                      "analogue at the tune of the full reported covariance (Q_R for 2D; C_rep for the sixteen cells).")
+_B3W_DECL_NOTDATA = "It is not the published matrix at the data."
+_B3W_DECL_CARRY2D = "2D: C_run(T) = diag(x_T / x_R) · C_PL · diag(x_T / x_R);"
+_B3W_DECL_CARRY16 = ("16 cells: C_PL,5D(T) = diag(X_T) · P_rel · diag(X_T) and C_resp(T) = diag(X_T / f) · C_resp · "
+                     "diag(X_T / f).")
+_B3W_DECL_F = "C_PL,5D = diag(f) P_rel diag(f) exactly"
+_B3W_DECL_16 = "sixteen cells: C_T + C_resp(T) + C_PL,5D(T);"
+
+
+def _b3w_model(d: dict) -> bool:
+    return all(p in d["decl"] for p in (_B3W_DECL_MODEL, _B3W_DECL_NOT, _B3W_DECL_UNTESTED, _B3W_DECL_NOLAW))
+
+
+def _b3w_carry2d(d: dict) -> bool:
+    """C_run is carried by x_T / x_R on both sides, x_R is the Q file's x (a STOP otherwise), and Q_R's central value is
+    E_R, the reported result (FD-GENCMP-AMENDMENT-E-DECLARATION.md:237)."""
+    return (_B3W_DECL_CARRY2D in d["decl"] and _B3W_DECL_ANALOGUE in d["decl"] and _B3W_DECL_NOTDATA in d["decl"]
+            and 'C_run = carry_frac(C_PL, B["x_T"], B["x_R"])' in d["regrade_py"]
+            and 'np.array_equal(x_q, B["x_R"])' in d["regrade_py"]
+            and "`Q_R`'s central value is `E_R`. Its key is still named `cells_x_EU`" in d["gencmp_e"])
+
+
+def _b3w_rg16(d: dict) -> list[dict] | None:
+    """The four sixteen-cell readings: done, 'under-describes on average', A0 equal, ndf 16 and n 300, M_full = M' +
+    tau, each with LL5D's original grade (the one A0 reproduced)."""
+    x = d["rg16"]
+    if not x or x.get("schema") != "regrade-crep/16/1" or d["ll5d_g18"] is None or d["ll5d_ar23"] is None:
+        return None
+    out = []
+    for t in ("g18", "ar23"):
+        for rd in ("minus2", "all"):
+            e = x["evaluations"].get(f"{t}/{rd}")
+            if not e or e.get("status") != "done":
+                return None
+            q = e["R_chi2"]
+            if not (q["reading"] == "under-describes on average" and q["ndf"] == 16 and q["n"] == 300
+                    and all(e["A0"]["a"].values()) and e["A0"]["b"] and all(e["A0"]["c"].values())
+                    and e["A0"]["c_reading"] == "equal"
+                    and abs(q["M_full"] - (q["M_prime"] + q["tau"])) < 1e-9 * q["M_full"]):
+                return None
+            out.append({**q, "orig": d[f"ll5d_{t}"]["evaluations"][f"{t}/{rd}"]["grade"]["chi2_mean_over_ndf"]})
+    return out
+
+
+def _b3w_printed_16(d: dict, sources: dict[str, str]) -> bool:
+    """The printed ranges are the records' at two decimals; the M' and M_full endpoints are the same readings; every
+    reading's M' is below its original grade ('lowers'); each M_full exceeds 1 by more than three SE of its stored mean."""
+    q, v = _b3w_rg16(d), _b3w_values(sources)
+    if q is None:
+        return False
+    rng = lambda k: (f"{min(e[k] for e in q):.2f}", f"{max(e[k] for e in q):.2f}")
+    want = {}
+    for key, name in (("orig", "orig"), ("M_prime", "mprime"), ("SE", "mprime-se"), ("tau", "tau"), ("M_full", "full")):
+        want[f"rg-16-{name}-min"], want[f"rg-16-{name}-max"] = rng(key)
+    mp, full = [e["M_prime"] for e in q], [e["M_full"] for e in q]
+    return (all(v.get(k) == w for k, w in want.items())
+            and mp.index(min(mp)) == full.index(min(full)) and mp.index(max(mp)) == full.index(max(full))
+            and all(e["M_prime"] < e["orig"] for e in q) and min((e["M_full"] - 1) / e["SE"] for e in q) > 3)
+
+
+def _b3w_dip(d: dict) -> bool:
+    """f_redraw3d.log's dip line (compare_mec_eavail.py, an unweighted sum over the dip bins) is 52%, 'about half'."""
+    m = re.findall(r"^  in the dip \(Eavail<=0\.4\): MEC fills (\d+)% of the data-CV gap$", d["log"], re.M)
+    return (len(m) == 1 and 45 <= int(m[0]) <= 55
+            and "    dD = (data[:nb-1][dip] - cv[:nb-1][dip]); dM = (mec_tot[:nb-1][dip] - cv[:nb-1][dip])\n" in d["mecpy"]
+            and 'print(f"  in the dip (Eavail<=0.4): MEC fills {100*dM.sum()/dD.sum():.0f}% "' in d["mecpy"])
+
+
+_B3W_F1 = ("An earlier grading of the same pseudo-experiments gives a mean $\\chi^2/\\mathrm{ndf}$ of "
+           "\\lrval{cov2d-ar23-chi2ndf-earlier} and \\lrval{cov2d-g18-chi2ndf-earlier}. Rescoring them with the run-period "
+           "term added to that grading's covariance gives \\fvval{rg-2d-ar23-mprime} and \\fvval{rg-2d-g18-mprime}. For a "
+           "test whose pseudo-experiments also varied along that term, the conditional expectation given these "
+           "pseudo-experiments adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune and gives \\fvval{rg-2d-ar23-full} and "
+           "\\fvval{rg-2d-g18-full}, still far above 1. It is not a new draw or a coverage fraction, and it rests on an "
+           "untested model (Appendix~\\ref{app:regrade-run-period}).")
+_B3W_F2 = ("\\paragraph{Rescoring with the run-period term.}\\label{app:regrade-run-period} The run-period values in "
+           "Sec.~\\ref{sec:coverage-tunes} rescore the same pseudo-experiments at each tune against $C'$, the earlier "
+           "grading's covariance rebuilt at that tune plus the run-period term. The run-period term is carried to each "
+           "tune by multiplying every row and every column by the ratio of that bin's central value at the tune to its "
+           "reported central value. Against $C'$ the pseudo-experiments' mean $\\chi^2/\\mathrm{ndf}$ is "
+           "$\\fvval{rg-2d-ar23-mprime}\\pm\\fvval{rg-2d-ar23-mprime-se}$ at the first tune and "
+           "$\\fvval{rg-2d-g18-mprime}\\pm\\fvval{rg-2d-g18-mprime-se}$ at the second. For a test whose pseudo-experiments "
+           "also varied along the run-period term, the conditional expectation given these pseudo-experiments adds "
+           "$\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune, which gives \\fvval{rg-2d-ar23-full} and \\fvval{rg-2d-g18-full}. "
+           "Both exceed 1 by more than three standard errors of the stored mean. The model behind $\\tau$ takes those "
+           "variations to be independent of the pseudo-experiments' errors, with zero mean and the carried run-period "
+           "term as their covariance. This model is untested, and the run-period term has no generative law. The result "
+           "is a conditional expectation, not a new draw and not a coverage fraction. $C'$ is the analogue at each tune "
+           "of the reported covariance, not the matrix used for the data.")
+_B3W_F3 = ("Rescoring the same draws against the analogue of $\\CrepFiveDzero$ at each tune lowers their mean "
+           "$\\chi^2/\\mathrm{ndf}$ from \\fvval{rg-16-orig-min}--\\fvval{rg-16-orig-max} to "
+           "\\fvval{rg-16-mprime-min}--\\fvval{rg-16-mprime-max}. That analogue adds the response and run-period terms, "
+           "each carried to the tune by the same two-sided scaling with the ratio of central values. For a test whose "
+           "draws also varied along those terms, the conditional expectation is "
+           "\\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}. At each reading that value is the stored mean plus $\\tau$, "
+           "and $\\tau$ is \\fvval{rg-16-tau-min}--\\fvval{rg-16-tau-max}. Each conditional expectation exceeds 1 by more "
+           "than three standard errors of its stored mean (\\fvval{rg-16-mprime-se-min}--\\fvval{rg-16-mprime-se-max}), so "
+           "that analogue is still too small for these residuals. The model, its untested assumptions and the reading "
+           "are those of the 2D rescoring above, with the response term added to the carried terms.")
+_B3W_A1 = "The intervals on data use $\\CrepTwoD$ as defined in Eq.~\\eqref{eq:muon-covariance-block-sum}."
+
+BATCH3W_CLAIMS = (
+    ("B3-1 Sec. 3.3: the hidden-variable statistic is the median absolute fractional residual (closure_hidden_var.py:141-143)",
+     "sec3_twod.tex",
+     "A separate check of the effective response finds an approximately linear rise in the median absolute fractional "
+     "residual, from $0.57\\%$ to $1.14\\%$ and $3.43\\%$ across the tested amplitudes (Table~\\ref{tab:validation-inventory}).",
+     lambda d, s: _b3w_hidden(d)),
+    ("B3-1 App. A: the hidden-variable fit uses the median absolute fractional residual (closure_hidden_var.py:141-143)",
+     "appA_methods.tex",
+     "Fitting the median absolute fractional residual versus $A$ gives the leakage of the hidden resolution deformation "
+     "into the unfolded muon distribution.",
+     lambda d, s: _b3w_hidden(d)),
+    # B3-2's addendum: the RE-2 spec rows model-tune-ratio and model-tune-deficit (2d-unfolding/re2/partc/
+    # re2c_values_spec.tsv:60-61) still cite N/sec_results.tex:275 with 0.91 and 9 (compare_to_models.py's unweighted
+    # bin sum), on purpose: the spec is the sha-pinned frozen input of the bound run (RE2-BINDING-C-AMENDMENT-1..3) and
+    # describes the note at its deploy, as the oo-q row below does. Neither key prints now; this row is the live binding.
+    ("B3-2: the Tune v1 share prints the bound area-weighted \\tuneVoneTot (0.8946 -> 0.89), not a literal 0.91",
+     "sec3_twod.tex",
+     "The GENIE 2.12.6 prediction with MINERvA Tune v1 in Ref.~\\cite{MINERvA:2021owq} gives about "
+     "$\\fpeval{100*\\tuneVoneTot}\\%$ of its integrated cross section, with the deficit concentrated near the peak of the "
+     "$p_T$ spectrum.",
+     lambda d, s: _b3w_tunev1(s)),
+    ("B3-3: joint regions under-cover at both tunes under C_T rebuilt at each tune, with C_model_abs and without C_run "
+     "(score_<T>.json and G2R verdicts; cov2d_blocks.py:144; REGRADE MEASURES)", "sec3_twod.tex",
+     "At two held-out tunes, joint regions fall short of the coverage criterion under a covariance rebuilt at each tune "
+     "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
+     lambda d, s: _b3w_tested_cov(d)),
+    ("B3-5: Fig. 5 right: data and simulation statistics before unfolding; bootstrap and simulation-truth after "
+     "(make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_twod.tex",
+     "Right: $s$ for each playlist before unfolding (data and simulation statistical uncertainties) and after the "
+     "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
+     lambda d, s: _b3w_fig5_bars(d)),
+    ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
+     "sec3_twod.tex",
+     "The per-bin test flags \\lrval{cov2d-ar23-nflagged} and \\lrval{cov2d-g18-nflagged} of the \\lrval{q-ncells} bins, "
+     "and attributes the coverage deficits to bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
+     lambda d, s: (_b3w_bias(d) and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex",
+                                                 "with the deficits attributed to bias in those bins."))),
+    ("B3-7b F1: earlier grading, M', tau and M_full at two decimals; a conditional expectation on an untested model "
+     "(score_<T>.json; regrade_2d*.json R_chi2, A0; REGRADE-DECLARATION.md:87-113; the App. A label heads it)",
+     "sec3_twod.tex", _B3W_F1,
+     lambda d, s: (_b3w_printed_2d(d, s) and _b3w_model(d)
+                   and _b3_follows(s, "app:regrade-run-period", "appA_methods.tex",
+                                   "This model is untested, and the run-period term has no generative law."))),
+    ("B3-7b F2: C' = earlier covariance plus C_run carried by x_T / x_R (x_R = E_R); M' +- SE, tau, M_full; more than "
+     "three SE; the model, no generative law, not a draw or coverage fraction, not the data matrix", "appA_methods.tex",
+     _B3W_F2,
+     lambda d, s: (_b3w_printed_2d(d, s) and _b3w_model(d) and _b3w_carry2d(d)
+                   and text("appA_methods.tex", s).count(_B3W_A1 + " " + _B3W_F2) == 1)),
+    ("B3-7b F3: sixteen cells: orig -> M' -> M_full ranges at two decimals, endpoints paired, tau range, more than three "
+     "SE; C' adds C_resp(T) and C_PL,5D(T) by the same two-sided carry (regrade16.json; LL5D readouts)",
+     "appA_methods.tex", _B3W_F3,
+     lambda d, s: (_b3w_printed_16(d, s) and _b3w_model(d) and _B3W_DECL_16 in d["decl"]
+                   and _B3W_DECL_CARRY16 in d["decl"] and _B3W_DECL_F in d["decl"])),
+    ("B3-8 Sec. 4: the 2p2h addition closes about half (52%, an unweighted dip sum) of the gap below 0.4 GeV",
+     "sec4_higherdim.tex",
+     "Adding the Valencia MEC contribution, which supplies two-particle--two-hole (2p2h) strength, raises the prediction "
+     "in all three low-energy bins and closes about half of the gap below $0.4~\\mathrm{GeV}$ (Fig.~\\ref{fig:modedecomp}).",
+     lambda d, s: _b3w_dip(d)),
+    ("B3-8 Fig. modedecomp caption: about half (52%, an unweighted dip sum) of the gap below 0.4 GeV",
+     "sec4_higherdim.tex",
+     "\\caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the refined "
+     "3D projection and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$.",
+     lambda d, s: _b3w_dip(d)),
+)
+
+# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence is Ben's FREEZE and goes to Joseph's ledger
+# for Ben: its form is exempt in sec_intro.tex only (ABSENT_EXEMPT), and reported STALE once Ben's edit removes it.
+BATCH3W_ABSENT = (
+    ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec3_twod.tex",
+     "median signed fractional residual"),
+    ("B3-2: the literal Tune v1 share 0.91 (an unweighted sum) stays out", "sec3_twod.tex", "\\fpeval{100*0.91}"),
+    ("B3-3: 'The joint intervals of C_rep,2D fall short' stays out (the tested matrix is not C_rep,2D)", "sec3_twod.tex",
+     "The joint intervals of $\\CrepTwoD$ fall short"),
+    ("B3-4: the unrecorded cause 'as expected for a more strongly smoothed estimator' stays out", "sec3_twod.tex",
+     "as expected for a more strongly smoothed estimator"),
+    ("B3-6: 'attributes those deficits to method bias' stays out", "sec3_twod.tex", "attributes those deficits to method bias"),
+    ("B3-7: 'Including the run-period term gives' (M_full without M' and tau) stays out", "sec3_twod.tex",
+     "Including the run-period term gives"),
+    ("B3-7 r1: 'Adding the run-period term to that grading gives' stays out", "sec3_twod.tex",
+     "Adding the run-period term to that grading gives"),
+    ("B3-7b F3: M_full as the rescored mean ('to rg-16-full, so that covariance is still too small') stays out",
+     "appA_methods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
+    ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec4_higherdim.tex",
+     "closes $52\\%$ of the integrated gap"),
+    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out except in sec_intro.tex (Ben's FREEZE, exempt)",
+     "sec4_higherdim.tex", "closes 52\\% of the integrated gap"),
+)
+
+
+def batch3w_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = b3w()
+    out = []
+    for lab, f, sent, fact in BATCH3W_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+            good = False
+            print(f"  batch 3w record error in {lab!r}: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in BATCH3W_ABSENT]
     return out
 
 
@@ -2655,6 +3004,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += audit1_claims(sources)
     rows += audit2_claims(sources)
     rows += batch3_claims(sources)
+    rows += batch3w_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -2855,6 +3205,171 @@ def gzip_self_test() -> bool:
     print(f"  gzip receipt: {'PASS' if same and missing_fails else 'FAIL'} (equal to plain={same}, "
           f"missing raises={missing_fails})")
     return same and missing_fails
+
+
+def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Batch 3 wording (B3-1..B3-8, B3-7b): two meaning changes per bound sentence, each altered record and each
+    altered printed value must fail the row(s) it names, and each withdrawn form re-inserted must fail. Returns
+    (caught, ok)."""
+    import copy
+    global B3W_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: BATCH3W_CLAIMS[i][0] for i, k in enumerate(
+        ("H3", "HA", "TV1", "B33", "B35", "B36", "F1", "F2", "F3", "B38", "B38c"))}
+
+    def failing(trial) -> set[str]:
+        return {r[0] for r in evaluate(trial) if not r[1]}
+
+    def expect(what: str, trial, keys) -> None:
+        nonlocal caught, ok
+        want = {lab[k] for k in keys}
+        got = failing(trial) & set(lab.values())
+        if want <= got:
+            caught += 1; print(f"  caught      batch 3w: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  batch 3w: {what} (failing {sorted(got)})")
+
+    def edit(f: str, old: str, new: str):
+        t = base[f]
+        if t.count(old) != 1:
+            return None
+        trial = dict(base); trial[f] = t.replace(old, new)
+        return trial
+
+    s3, aA, s4 = "sec3_twod.tex", "appA_methods.tex", "sec4_higherdim.tex"
+    for k, f, old, new in (  # two meaning changes per sentence
+            ("H3", s3, "in the median absolute fractional residual, from", "in the median fractional residual, from"),
+            ("H3", s3, "from $0.57\\%$ to $1.14\\%$", "from $0.57\\%$ to $1.41\\%$"),
+            ("HA", aA, "Fitting the median absolute fractional residual", "Fitting the mean absolute fractional residual"),
+            ("HA", aA, "deformation into the unfolded muon distribution.", "deformation into the unfolded hadron distribution."),
+            ("TV1", s3, "gives about $\\fpeval{100*\\tuneVoneTot}\\%$ of its", "gives about $91\\%$ of its"),
+            ("TV1", s3, "concentrated near the peak of the $p_T$ spectrum.", "concentrated in the tail of the $p_T$ spectrum."),
+            ("B33", s3, "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
+             "with the run-period term and without the prior-shape term (Sec.~\\ref{sec:coverage-tunes})."),
+            ("B33", s3, "At two held-out tunes, joint regions fall short of the coverage criterion",
+             "At two held-out tunes, joint regions meet the coverage criterion"),
+            ("B35", s3, "before unfolding (data and simulation statistical uncertainties)", "before unfolding (data statistical uncertainties)"),
+            ("B35", s3, "(bootstrap and simulation-truth uncertainties). Both points", "(bootstrap standard deviations). Both points"),
+            ("B36", s3, "attributes the coverage deficits to bias in those bins", "attributes the coverage deficits to scatter in those bins"),
+            ("B36", s3, "bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
+             "bias in those bins (Appendix~\\ref{app:release})."),
+            ("F1", s3, "It is not a new draw or a coverage fraction, and it rests on an untested model",
+             "It is a coverage fraction, and it rests on a tested model"),
+            ("F1", s3, "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune and gives", "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at the first tune and gives"),
+            ("F2", aA, "This model is untested, and the run-period term has no generative law.",
+             "This model is tested, and the run-period term has a generative law."),
+            ("F2", aA, "to its reported central value.", "to its central value at the data."),
+            ("F3", aA, "lowers their mean $\\chi^2/\\mathrm{ndf}$ from", "raises their mean $\\chi^2/\\mathrm{ndf}$ from"),
+            ("F3", aA, "Each conditional expectation exceeds 1 by more than three standard errors",
+             "Each conditional expectation exceeds 1 by more than ten standard errors"),
+            ("B38", s4, "and closes about half of the gap below $0.4~\\mathrm{GeV}$", "and closes most of the gap below $0.4~\\mathrm{GeV}$"),
+            ("B38", s4, "raises the prediction in all three low-energy bins and closes about half",
+             "raises the prediction in two of the three low-energy bins and closes about half"),
+            ("B38c", s4, "GENIE 2.12.10 closes about half of the gap between", "GENIE 2.12.10 closes all of the gap between"),
+            ("B38c", s4, "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. The stacked",
+             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. The stacked")):
+        trial = edit(f, old, new)
+        if trial is None:
+            ok = False; print(f"  NOT FOUND   batch 3w mutation {old!r}"); continue
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    for what, f, old, new, keys in (  # printed values and structure
+            ("rg-2d-ar23-mprime printed 16.36", "values_fived16.tex", "\\@namedef{fv@rg-2d-ar23-mprime}{16.35}",
+             "\\@namedef{fv@rg-2d-ar23-mprime}{16.36}", ("F1", "F2")),
+            ("rg-2d-g18-tau printed 0.02", "values_fived16.tex", "\\@namedef{fv@rg-2d-g18-tau}{0.01}",
+             "\\@namedef{fv@rg-2d-g18-tau}{0.02}", ("F1", "F2")),
+            ("rg-2d-ar23-mprime-se printed 0.18", "values_fived16.tex", "\\@namedef{fv@rg-2d-ar23-mprime-se}{0.17}",
+             "\\@namedef{fv@rg-2d-ar23-mprime-se}{0.18}", ("F2",)),
+            ("cov2d-ar23-chi2ndf-earlier printed 16.6", "values_landed.tex", "\\@namedef{lr@cov2d-ar23-chi2ndf-earlier}{16.55}",
+             "\\@namedef{lr@cov2d-ar23-chi2ndf-earlier}{16.6}", ("F1",)),
+            ("rg-16-tau-min printed 0.18", "values_fived16.tex", "\\@namedef{fv@rg-16-tau-min}{0.17}",
+             "\\@namedef{fv@rg-16-tau-min}{0.18}", ("F3",)),
+            ("rg-16-mprime-min printed 1.65", "values_fived16.tex", "\\@namedef{fv@rg-16-mprime-min}{1.64}",
+             "\\@namedef{fv@rg-16-mprime-min}{1.65}", ("F3",)),
+            ("rg-16-orig-max printed 3.71", "values_fived16.tex", "\\@namedef{fv@rg-16-orig-max}{3.70}",
+             "\\@namedef{fv@rg-16-orig-max}{3.71}", ("F3",)),
+            ("\\tuneVoneTot printed 0.91", "values.tex", "\\newcommand{\\tuneVoneTot}{0.89}", "\\newcommand{\\tuneVoneTot}{0.91}", ("TV1",)),
+            ("app:regrade-run-period renamed", aA, "\\label{app:regrade-run-period}", "\\label{app:planted}", ("F1",)),
+            ("F2 moved off the data-interval sentence", aA, _B3W_A1 + "\n\n", _B3W_A1 + "\n\nPlanted.\n\n", ("F2",)),
+            ("App. A's bias attribution removed", aA, "with the deficits attributed to bias in those bins.",
+             "with the deficits recorded in those bins.", ("B36",))):
+        trial = edit(f, old, new)
+        if trial is None:
+            ok = False; print(f"  NOT FOUND   batch 3w plant {what}"); continue
+        expect(what, trial, keys)
+    rec = b3w()
+
+    def rg(t):
+        return lambda d: d[f"rg_{t}"]["evaluations"][t.upper()]["R_chi2"]
+
+    def ev16(key):
+        return lambda d: d["rg16"]["evaluations"][key]["R_chi2"]
+    for what, plant, keys in (  # records
+            ("hidden-variable median of the signed residual",
+             lambda d: d.__setitem__("hidden", d["hidden"].replace("    abs_rel = np.abs(rel[reported])\n", "    abs_rel = rel[reported]\n")),
+             ("H3", "HA")),
+            ("C_T carries the run-period block",
+             lambda d: d.__setitem__("blocks", d["blocks"].replace("C08 + C_model_abs\n", "C08 + C_model_abs + C_PL\n", 1)), ("B33",)),
+            ("C_T without the prior-shape term",
+             lambda d: d.__setitem__("blocks", d["blocks"].replace("    C_T = C_univ + C_lat + C_norm + C_stat + C08 + C_model_abs\n",
+                                                                   "    C_T = C_univ + C_lat + C_norm + C_stat + C08\n")), ("B33",)),
+            ("the earlier AR23 grade covers", lambda d: d["old_ar23"]["grade"].__setitem__("verdict", "COVERS"), ("B33",)),
+            ("G2R's G18 joint count at its minimum",
+             lambda d: d["g2r_g18"]["grade"].__setitem__("joint_count", d["g2r_g18"]["grade"]["k_joint"]), ("B33",)),
+            ("an earlier score file with another sha", lambda d: d.__setitem__("old_g18", None), ("B33", "B36", "F1", "F2")),
+            ("a flagged G18 bin driven by scatter",
+             lambda d: d["old_g18"]["grade"]["attribution"][f"R{d['old_g18']['grade']['flagged_cells'][0]}"].__setitem__(
+                 "driven_by", "scatter"), ("B36",)),
+            ("Fig. 5 reconstructed bars without the simulation terms",
+             lambda d: d.__setitem__("fig5py", d["fig5py"].replace("D / S**2 + B2 / S**2 + a**2 * S2 / S**2", "D / S**2")), ("B35",)),
+            ("RPD sigma without the truth variance",
+             lambda d: d.__setitem__("rpdpy", d["rpdpy"].replace(' ** 2 + tn[X]) for X in PL}', ' ** 2) for X in PL}', 1)), ("B35",)),
+            ("2D AR23 M' moved by 0.01", lambda d: (rg("ar23")(d).__setitem__("M_prime", rg("ar23")(d)["M_prime"] + 0.01),
+                                                    rg("ar23")(d).__setitem__("M_full", rg("ar23")(d)["M_full"] + 0.01)), ("F1", "F2")),
+            ("2D AR23 M_full not M' + tau", lambda d: rg("ar23")(d).__setitem__("M_full", rg("ar23")(d)["M_full"] + 1e-6), ("F1", "F2")),
+            ("2D G18 within three SE of 1", lambda d: rg("g18")(d).__setitem__("SE", 10.0), ("F1", "F2")),
+            ("2D G18 reading not shown", lambda d: rg("g18")(d).__setitem__("reading", "not shown"), ("F1", "F2")),
+            ("2D AR23 A0 null redraw differs",
+             lambda d: d["rg_ar23"]["evaluations"]["AR23"]["A0"].__setitem__("c_reading", "null redraw differs"), ("F1", "F2")),
+            ("REGRADE: the added-block model called tested",
+             lambda d: d.__setitem__("decl", d["decl"].replace("the model for the added blocks is untested;", "the model is tested;")),
+             ("F1", "F2", "F3")),
+            ("REGRADE: M_full a draw",
+             lambda d: d.__setitem__("decl", d["decl"].replace(_B3W_DECL_NOT, "M_full is a draw.")), ("F1", "F2", "F3")),
+            ("REGRADE: C_run carried by x_T alone",
+             lambda d: d.__setitem__("decl", d["decl"].replace(_B3W_DECL_CARRY2D, "2D: C_run(T) = diag(x_T) · C_PL · diag(x_T);")), ("F2",)),
+            ("regrade_crep.py carries C_run by x_T / x_U",
+             lambda d: d.__setitem__("regrade_py", d["regrade_py"].replace('carry_frac(C_PL, B["x_T"], B["x_R"])',
+                                                                           'carry_frac(C_PL, B["x_T"], B["x_U"])')), ("F2",)),
+            ("Q_R's central value not E_R",
+             lambda d: d.__setitem__("gencmp_e", d["gencmp_e"].replace("`Q_R`'s central value is `E_R`.", "`Q_R`'s central value is `E_U`.")),
+             ("F2",)),
+            ("REGRADE: the sixteen-cell carry one-sided",
+             lambda d: d.__setitem__("decl", d["decl"].replace("C_resp(T) = diag(X_T / f) · C_resp · diag(X_T / f).",
+                                                               "C_resp(T) = diag(X_T / f) · C_resp.")), ("F3",)),
+            ("sixteen cells: g18/all's M' moved by 0.1",
+             lambda d: (ev16("g18/all")(d).__setitem__("M_prime", ev16("g18/all")(d)["M_prime"] - 0.1),
+                        ev16("g18/all")(d).__setitem__("M_full", ev16("g18/all")(d)["M_full"] - 0.1)), ("F3",)),
+            ("sixteen cells: ar23/all within three SE of 1", lambda d: ev16("ar23/all")(d).__setitem__("SE", 1.0), ("F3",)),
+            ("sixteen cells: an M' above its original grade",
+             lambda d: d["ll5d_ar23"]["evaluations"]["ar23/minus2"]["grade"].__setitem__("chi2_mean_over_ndf", 2.0), ("F3",)),
+            ("sixteen cells: one reading missing", lambda d: d["rg16"]["evaluations"].pop("ar23/all"), ("F3",)),
+            ("3D dip 62%", lambda d: d.__setitem__("log", d["log"].replace("MEC fills 52% of the data-CV gap", "MEC fills 62% of the data-CV gap")),
+             ("B38", "B38c")),
+            ("3D dip a width-weighted sum",
+             lambda d: d.__setitem__("mecpy", d["mecpy"].replace("dM = (mec_tot[:nb-1][dip] - cv[:nb-1][dip])",
+                                                                 "dM = (mec_tot[:nb-1][dip] - cv[:nb-1][dip]) * dea[:nb-1][dip]")),
+             ("B38", "B38c"))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   batch 3w record plant {what}"); continue
+        try:
+            B3W_OVERRIDE = d
+            expect(f"record: {what}", dict(base), keys)
+        finally:
+            B3W_OVERRIDE = None
+    c, o = _absent_self_test(base, BATCH3W_ABSENT, "batch 3w")
+    return caught + c, ok and o
 
 
 def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -4231,6 +4746,8 @@ def self_test() -> int:
     c, o = _absent_exemption_self_test(base)
     caught += c; ok = ok and o
     c, o = _batch3_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _batch3w_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
