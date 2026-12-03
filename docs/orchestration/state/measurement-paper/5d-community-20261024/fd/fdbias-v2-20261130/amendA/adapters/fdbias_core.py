@@ -446,7 +446,7 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
     entry_head = readset.head(REPO)
     if commits and entry_head not in commits:
         raise Refusal("C-HEAD: HEAD is not the commit open_bound read (scope entry)")
-    if not commits and getattr(bound, "commit", None) != entry_head:
+    if not seals and getattr(bound, "commit", None) != entry_head:
         raise Refusal("C-HEAD: a scope with no sealed ratio needs the BoundSet open_bound returned, at the entry HEAD")
     check_modules(adapters)
     rs = readset.ReadSet(REPO, entry_head, scope_pins(adapters))
