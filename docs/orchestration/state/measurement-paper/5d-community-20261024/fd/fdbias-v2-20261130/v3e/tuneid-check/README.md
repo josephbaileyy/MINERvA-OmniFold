@@ -1,26 +1,28 @@
-# FDBIAS V3E package (a) v2.1: the installed TuneId hash check (2026-12-03; for the delta read; NOT RUN)
+# FDBIAS V3E package (a) v2.2: the installed TuneId hash check (2026-12-03; closure-1 last pass; NOT RUN)
 
 **By** limitation-resolver. This builds `DESIGN-v2-20261202.md` (`d1c5b854…`, approved 2026-12-02) with the director's
 rulings of 2026-12-02 ((a)–(d) and the Python version) and of 2026-12-03 on the v2 byte read (`reads/bytes-2/`:
 codex-school `524d5e65…` NOT READY, agy `5635a380…` READY AFTER FIXES; dispositions in `reads/bytes-2/DISPOSITIONS.md`):
-T1–T8 in scope, O-a–O-d as limits, both pin options, and the host-key tightening. Nothing runs until a delta-only read
-by each family on its own items, cov2d's fence re-check of the path list (below, with T8's note), and a fresh ack in a
-healthy window.
+T1–T8 in scope, O-a–O-d as limits, both pin options, and the host-key tightening. v2.2 is the last pass the director
+ruled on the closure-1 reads of v2.1 (`reads/closure-1/`: agy CLOSED, codex-school NOT CLOSED): P1–P6 and five limits,
+each mapped in `reads/closure-1/DISPOSITIONS-closure1.md` to its killing case and mutant or to a limit line. Nothing
+runs until the director's read of the delta, cov2d's fence re-check of the path list (below, with T8's note), and a
+fresh ack and GO naming `tid-remote.py`'s sha256 below.
 
 | file | sha256 | role |
 |---|---|---|
 | `tid-remote.py` | `f531579fb962bcf041108182b024882fe4d80e93e03b3df8e2b2e33d137fe9da` | The remote: Python (3.6-compatible), fed on stdin. It does a no-follow `dir_fd` walk from `/`, checks each leaf is a regular file BEFORE opening it, hashes it from its own fd, and gives distinct verdicts. It writes nothing. |
-| `validate-tid.py` | `a8da465a40061102ac201fddbb950fb7338c3fd3b9c2e07cbe991d52f93a3de3` | The local validator. It applies the full transcript schema, allows a cut-short FAIL only for a reason that can arise at that point, and recomputes MATCH and the verdict from the FILE and ABSENT lines and the pins. It requires a canonical remote Python version of 3.6 or later and records it. |
-| `connect-tid.sh` | `4bbf9c7f41365445996d4d765d6634d0149c6bbc0fc236fab09f0c8724b507d8` | The connector (bash 3.2). It binds BOUND (`tid-remote.py`) and VBOUND (`validate-tid.py`) with status-checked digests, checks GO and the exact AC line, and makes a private OUT dir. It runs one ssh with the exact `-o` list (host key checked) in its own verified process group, under a 180 s wall (TERM, then KILL to any surviving member). A wall expiry makes the run INVALID. It quarantines an INVALID run's raw bytes and prints one session line. |
-| `harness-tid.py` | `8a52312c407595ab37b371a6120826429aa860cfa164184b6e07390909f1a293` | The capture harness: 84 cases on the PRODUCTION package and GENIE's real bytes, with chmod-000 canaries (`receipts/harness-v2.1.txt`). |
-| `mutants-tid.py` | `473134c0ffb800b65bb525f00cdcc7aa4e340365d12b36b2bf0e8166bd407b3b` | 63 mutants. Each is killed only when the harness exits nonzero with exactly the baseline case inventory and fails the mutant's named case (`receipts/mutants-v2.1.txt`). Its docstring lists what is not mutated, and why. |
+| `validate-tid.py` | `6f3f4e1bf838c783703d1700af910f34e704ec4c4b2019f8ca741db00a0d6df5` | The local validator. It applies the full transcript schema, allows a cut-short FAIL only for a reason that can arise at that point, and recomputes MATCH and the verdict from the FILE and ABSENT lines and the pins. It requires a canonical remote Python version of 3.6 or later and records it. |
+| `connect-tid.sh` | `09c5c65d76721123b3ee79ce865f0436f83cd04f7060fc8689f3d5c91966a814` | The connector (bash 3.2). It binds BOUND (`tid-remote.py`) and VBOUND (`validate-tid.py`) with status-checked digests, checks GO and the exact AC line, and makes a private OUT dir. It runs one ssh with the exact `-o` list (host key checked) in its own verified process group, under a 180 s wall (TERM, then KILL to any surviving member). A wall expiry makes the run INVALID. It quarantines an INVALID run's raw bytes and prints one session line. |
+| `harness-tid.py` | `5b81665f7fffa2a82a7deec074a6c7b5be2dcf8c357820733a417096d2ce13ce` | The capture harness: 96 cases on the PRODUCTION package and GENIE's real bytes, with chmod-000 canaries (`receipts/harness-v2.2.txt`). |
+| `mutants-tid.py` | `751ccc41c35d39251d0119ecfa4de6d774966e4eeb5eb1bd36c71d853ebcef73` | 79 mutants. The runner first checks the production BOUND and VBOUND. Each mutant is killed only when the harness exits nonzero with exactly the baseline case inventory, a CASES tally that agrees with its per-case results, and a failure of the mutant's named case (`receipts/mutants-v2.2.txt`). Its docstring lists what is not mutated, and why. |
 | `fixtures/genie-R-3_00_04/` | `TuneId.h` `61e3704d…`, `TuneId.cxx` `269d6395…` | GENIE's two public files at tag R-3_00_04, byte for byte, with SHA256SUMS and PROVENANCE.txt. PROVENANCE.txt records the URL, the tag, commit 15f29561…, and GENIE's license notice as distributed (ruling (A), option 2). |
 
 The pins' full digests are also recorded outside the package in
 `../card-probe/TUNE-RESOLUTION-ADDENDUM-1-20261203.md` (ruling (A), option 1); the director independently fetched and
-hashed the same files. The v2 receipts (`receipts/harness-v2.txt`, `receipts/mutants-v2.txt`) and v1's
-(`receipts/harness.txt`, `receipts/mutants.txt`) stay unchanged, SUPERSEDED-BY the v2.1 receipts. v1's bytes are in git
-at 15c15775; v2's at 40f7f134.
+hashed the same files. The v2.1 receipts (`receipts/harness-v2.1.txt`, `receipts/mutants-v2.1.txt`), v2's
+(`receipts/harness-v2.txt`, `receipts/mutants-v2.txt`) and v1's (`receipts/harness.txt`, `receipts/mutants.txt`) stay
+unchanged, SUPERSEDED-BY the v2.2 receipts. v1's bytes are in git at 15c15775; v2's at 40f7f134; v2.1's at 691c136f.
 
 ## What a result means
 
@@ -46,9 +48,13 @@ at 15c15775; v2's at 40f7f134.
 ## Handling an INVALID run (T6, the director: this matters most)
 
 On `transcript=INVALID`:
-- the connector moves `listing.out` and `listing.err` into `OUT/quarantine-do-not-read/`;
-- it writes `OUT/INVALID-DO-NOT-READ`;
+- the connector first writes `OUT/INVALID-DO-NOT-READ`, so a failed move still leaves the marker (P2);
+- it moves `listing.out` and `listing.err` into `OUT/quarantine-do-not-read/`;
 - it leaves both files out of `SHA256SUMS`.
+
+The validator reads `ssh-rc.txt` and the size of `listing.err` before it opens `listing.out`, so a run with a nonzero
+ssh rc or any stderr is judged INVALID without reading either raw capture (P2). An interruption or an unexpected
+failure also quarantines, and prints `TID-REFUSED INTERNAL`.
 
 Those raw remote bytes are never read and never committed. Only `connect.log`, `ssh-rc.txt`, `remote-command.txt`,
 `validator.py`, `INVALID-DO-NOT-READ` and `SHA256SUMS` may be committed. The run is escalated to cov2d and the director
@@ -88,20 +94,25 @@ is committed before it is read.
 - **OUT:** `mktemp -d <parent>/out-tid.XXXXXX`, mode 0700, with files at 0600. The session sees only the random suffix.
 - **The sent bytes:** private copies of both bound files are hashed before ssh and again after. Any difference makes the
   transcript INVALID (`sent-copy-changed` in the log).
-- **The wall:** 180 s.
+- **The wall:** 180 s, measured with bash `SECONDS`.
   - perl must succeed in `setpgrp`.
   - At expiry, TERM goes to ssh's process group. If any member is still alive 10 s later, KILL follows. Both are logged.
   - **An expiry makes the run INVALID whatever the transcript says.**
+  - After a normal exit of ssh, any surviving member of its group is KILLed and logged, and the run is INVALID (P3).
+  - Every signal goes through `signal_group`, which checks ssh's pgid against the recorded group first. Nothing is
+    killed by name.
+  - INT, TERM or HUP kills the group, quarantines, and prints `TID-REFUSED INTERNAL` (P3).
+  - The validator runs under a perl `alarm 60`; its failure, even after a VALID line, is INVALID (P3).
   - `TID_CONNECT_WALL` (the harness only) may shorten the wall; the value is logged, never printed.
 - **VALID needs:**
-  - ssh rc 0 and empty stderr;
+  - ssh rc 0 and empty stderr, both checked before stdout is read;
   - ASCII stdout with no NUL, every line newline-terminated, the last line exactly `TID END`;
   - the exact line schema;
   - a cut-short FAIL only for a reason that can arise at that point:
     - before the first FLAVOUR line: MISSING-RELEASE, FLAVOURS, LINK, NOT-DIR, ACCESS-ERROR, TIMEOUT, INTERNAL;
     - before the second: FLAVOURS and the walk errors;
     - among the candidate lines: NOT-REGULAR and the walk errors;
-    - among the MATCH lines: INTERNAL only;
+    - among or after the MATCH lines: INTERNAL only (P1);
   - the MATCH lines and the verdict recomputed locally and equal to the remote's.
 - **The one session line:** `TID-EXIT rc=<ssh rc> transcript=<VALID|INVALID> verdict=<PASS|HEADER-ONLY|FAIL|NONE>
   err-bytes=<n> out=<suffix>`. Exit 0 only for a VALID PASS or HEADER-ONLY with ssh rc 0 and no wall expiry.
@@ -133,7 +144,11 @@ is committed before it is read.
   - eleven phase-specific cut-short FAILs;
   - every refusal, including a missing parent and an unwritable one (no session stderr);
   - the production pins, BOUND, VBOUND and run-as string;
-  - and, on every INVALID case, T6's quarantine.
+  - a surviving group member, an interruption, a blocked quarantine, a validator that fails after a VALID line and one
+    that hangs, 0400 sources, an unreadable `tid-remote.py`, and a raw capture the validator must not open;
+  - unit fault injection: `os.fstat`, `os.read` and `os.close` raising EIO in `tid-remote.py` give ACCESS-ERROR;
+  - and, on every INVALID case, T6's quarantine: a unique OUT, both listings in it and nothing else, the marker, and a
+    SHA256SUMS that names no listing. The harness reads the ssh stub's own copy of what it sent, never the quarantine.
 
 ## Limits (the director's rulings)
 
@@ -146,6 +161,13 @@ is committed before it is read.
   read-only catalog.
 - **O-d:** the private 0700 OUT is trusted against same-user replacement between check and use.
 - **(d):** the pre-ssh SENT-MISMATCH needs a race to reach, so it is not tested. <!-- absence-ok: a stated residual (ruling (d)), not a claim that a result does not exist -->
+- **L1:** per-operation alarms on close, stderr setup and stdout writes. The remote's outer `timeout -k 10 120` and the
+  validator already make any truncated transcript INVALID.
+- **L2:** a cleanup error replacing a pending verdict always yields a FAIL, never a PASS.
+- **L3:** the canaries detect tokens and EACCES on open, not every filesystem operation. There is no local syscall
+  tracing.
+- **L4:** the timeout shim does not simulate KILL escalation.
+- **L5:** the Python-version cases rewrite the HDR, because no local 3.6 exists.
 
 ## Path list for cov2d's fence (DESIGN-v2 §5, with T8's note)
 

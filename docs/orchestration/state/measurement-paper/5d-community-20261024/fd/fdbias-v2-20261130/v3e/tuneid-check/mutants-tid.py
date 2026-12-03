@@ -13,8 +13,9 @@ the pre-ssh SENT-MISMATCH (ruling (d): a race); O_NOFOLLOW and O_NONBLOCK and th
 hash_leaf (each backed by the lstat type checks before open, so only a race between lstat and open could tell them apart);
 the connector's own ssh-rc condition for exit 0 (the validator already requires ssh rc 0); the redirect of stderr to the
 log once OUT exists (stderr is already /dev/null from the first line, which pre-log-stderr mutates); group_ok's pgid check
-(a process-group leader cannot be moved to another group, EPERM, so no local case can make it differ);
-the elapsed-time source (bash SECONDS)."""
+(a process-group leader cannot be moved to another group, EPERM, so no local case can make it differ); the marker's order alone or cleanup_refuse's second quarantine alone
+(each guard covers the other: `marker-unprotected` removes both; the one difference, a SIGKILL inside the
+mkdir/mv window, cannot be trapped); the elapsed-time source (bash SECONDS)."""
 import hashlib
 import re
 import shutil
@@ -116,11 +117,11 @@ MUTANTS = [
     ("verdict-trusted", C, "forged-pass", '  J=$(/usr/bin/perl -e \'alarm 60; exec @ARGV or exit 127\' /usr/bin/python3 -I -B -S "$OUT/validator.py" "$OUT" 2>>"$LOG") \\\n    || J="transcript=INVALID verdict=NONE remote-python=NONE"\n',
      '  J="transcript=VALID verdict=$(grep "^TID VERDICT" "$OUT/listing.out" | cut -d" " -f3) remote-python=3.6"\n'),
     ("no-quarantine", C, "forged-pass", '    if [ -e "$OUT/$f" ]; then /bin/mv "$OUT/$f" "$OUT/quarantine-do-not-read/"; fi\n', '    true\n'),
-    ("marker-after-move", C, "quarantine-blocked",
-     '  echo "INVALID transcript: quarantine-do-not-read/ is never read or committed; escalate to cov2d and the director" > "$OUT/INVALID-DO-NOT-READ"\n'
-     '  [ -d "$OUT/quarantine-do-not-read" ] || /bin/mkdir -m 0700 "$OUT/quarantine-do-not-read"\n',
-     '  [ -d "$OUT/quarantine-do-not-read" ] || /bin/mkdir -m 0700 "$OUT/quarantine-do-not-read"\n'
-     '  echo "INVALID transcript: quarantine-do-not-read/ is never read or committed; escalate to cov2d and the director" > "$OUT/INVALID-DO-NOT-READ"\n'),
+    # the marker has two guards: it is written first, and cleanup_refuse re-runs quarantine with errexit off (so a
+    # failed mkdir/mv still reaches the marker line). Either alone suffices; this mutant removes both.
+    ("marker-unprotected", C, "quarantine-blocked",
+     '  echo "INVALID transcript: quarantine-do-not-read/ is never read or committed; escalate to cov2d and the director" > "$OUT/INVALID-DO-NOT-READ"\n  [ -d "$OUT/quarantine-do-not-read" ] || /bin/mkdir -m 0700 "$OUT/quarantine-do-not-read"\n  for f in listing.out listing.err; do\n    if [ -e "$OUT/$f" ]; then /bin/mv "$OUT/$f" "$OUT/quarantine-do-not-read/"; fi\n  done\n}\n# group_ok: true unless ssh\'s leader is alive outside the recorded group (then only its own pid is signalled)\ngroup_ok() {\n  local g\n  kill -0 "$SPID" 2>/dev/null || return 0\n  g=$(/bin/ps -o pgid= -p "$SPID" 2>/dev/null | /usr/bin/tr -d \' \') || return 1\n  [ -n "$PG" ] && [ "$g" = "$PG" ]\n}\nsignal_group() {   # signal_group TERM|KILL\n  if group_ok; then\n    kill -"$1" -- "-$PG" 2>/dev/null || true\n  else\n    echo "pgid-mismatch: $1 to pid $SPID only" >> "$LOG"\n    kill -"$1" "$SPID" 2>/dev/null || true\n  fi\n}\ncleanup_refuse() {   # an unexpected failure or an interruption: stop ssh\'s group, quarantine, one fixed line\n  [ "${BASH_SUBSHELL:-0}" -eq 0 ] || exit 4   # set -E runs this trap inside $(...) too: fail only that subshell\n  trap - ERR INT TERM HUP\n  if [ -n "$SPID" ]; then signal_group KILL; fi\n  if [ -n "$OUT" ] && [ -d "$OUT" ]; then quarantine 2>/dev/null || true; fi\n',
+     '  [ -d "$OUT/quarantine-do-not-read" ] || /bin/mkdir -m 0700 "$OUT/quarantine-do-not-read"\n  echo "INVALID transcript: quarantine-do-not-read/ is never read or committed; escalate to cov2d and the director" > "$OUT/INVALID-DO-NOT-READ"\n  for f in listing.out listing.err; do\n    if [ -e "$OUT/$f" ]; then /bin/mv "$OUT/$f" "$OUT/quarantine-do-not-read/"; fi\n  done\n}\n# group_ok: true unless ssh\'s leader is alive outside the recorded group (then only its own pid is signalled)\ngroup_ok() {\n  local g\n  kill -0 "$SPID" 2>/dev/null || return 0\n  g=$(/bin/ps -o pgid= -p "$SPID" 2>/dev/null | /usr/bin/tr -d \' \') || return 1\n  [ -n "$PG" ] && [ "$g" = "$PG" ]\n}\nsignal_group() {   # signal_group TERM|KILL\n  if group_ok; then\n    kill -"$1" -- "-$PG" 2>/dev/null || true\n  else\n    echo "pgid-mismatch: $1 to pid $SPID only" >> "$LOG"\n    kill -"$1" "$SPID" 2>/dev/null || true\n  fi\n}\ncleanup_refuse() {   # an unexpected failure or an interruption: stop ssh\'s group, quarantine, one fixed line\n  [ "${BASH_SUBSHELL:-0}" -eq 0 ] || exit 4   # set -E runs this trap inside $(...) too: fail only that subshell\n  trap - ERR INT TERM HUP\n  if [ -n "$SPID" ]; then signal_group KILL; fi\n'),
     ("errtrace-gone", C, "quarantine-blocked", "set -Eeuo pipefail", "set -euo pipefail"),
     ("survivor-unchecked", C, "group-survivor", 'if [ "$EXPIRED" -eq 0 ] && kill -0 -- "-$PG" 2>/dev/null; then   # ssh exited', 'if false; then   # ssh exited'),
     ("no-interrupt-trap", C, "interrupted", "trap cleanup_refuse ERR INT TERM HUP\n", "trap cleanup_refuse ERR\n"),
