@@ -26354,6 +26354,12 @@ docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/repo
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261203.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261204.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261203.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261204.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/w_redundancy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/.gitignore	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
 docs/orchestration/state/valencia-feasibility-20261011/REPAIR.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
