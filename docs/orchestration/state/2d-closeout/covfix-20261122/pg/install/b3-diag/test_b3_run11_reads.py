@@ -24,6 +24,30 @@ SCRIPT = HERE / "b3-run11-reads.sh"
 FLUXU_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux"
 FLUXU = FLUXU_DIR + "/flux_integral_universes_MEFHC.root"
 RESIDUAL = "        v = RUN.sub(residual, v)\n"
+REPO = HERE.parents[7]
+RUNNER = HERE.parent / "pg-replay-g2111a.py"
+DRIVER = REPO / "3d-unfolding/genie/pg_replay.sh"
+
+
+def producer_path():
+    """The record's path as the producers write it: the runner's REPLAY_PARENT and replay-<stamp> dir, its --workdir
+    subdirectory for pg_replay.sh, and pg_replay.sh's R=$2 and reads-check --out name. Each piece must occur once."""
+    run = RUNNER.read_text()
+    drv = DRIVER.read_text()
+    parent = re.findall(r'^REPLAY_PARENT = "([^"]+)"$', run, re.M)
+    stamp = re.findall(r'w = os\.path\.join\(parent, f"replay-\{stamp\}"\)', run)
+    sub = re.findall(r'"--workdir", os\.path\.join\(w, "([^"]+)"\)', run)
+    rset = re.findall(r'^R=\$2$', drv, re.M)
+    usage = re.findall(r'^\[ "\$1" = "--workdir" \]', drv, re.M)
+    out = re.findall(r'--out "\$R/(reads_check_makeflux\.json)"', drv)
+    for name, hits in (("REPLAY_PARENT", parent), ("replay-<stamp>", stamp), ("--workdir", sub), ("R=$2", rset),
+                       ("usage", usage), ("--out", out)):
+        assert len(hits) == 1, (name, hits)
+    return f'P = "{parent[0]}/" + REPLAY + "/{sub[0]}/{out[0]}"'
+
+
+def fetch_path_matches(text):
+    return text.count(producer_path() + "\n") == 1
 
 
 def remote(text=None):
@@ -35,7 +59,7 @@ def remote(text=None):
     assert len(block.findall(body)) == 1
     body = block.sub(lambda m: m.group(1) + digest + m.group(3), body)    # cov2d's digests, or the placeholder
     for a, b in (('P = "/pscratch/sd/j/josephrb/covfix-pg/" + REPLAY + '
-                 '"/reads_check_makeflux.json"', 'P = os.environ["TESTP"]'),
+                 '"/run/reads_check_makeflux.json"', 'P = os.environ["TESTP"]'),
                  ("os.O_NOATIME", 'getattr(os, "O_NOATIME", 0)')):
         assert body.count(a) == 1, a
         body = body.replace(a, b)
@@ -119,6 +143,21 @@ class Cases(Filter):
         rc, out = self.run_on(None, raw="{" + " " * (1 << 20) + "}")
         self.assertNotEqual(rc, 0)
         self.assertIn("above the 1 MiB cap", out)
+
+
+class ThePath(unittest.TestCase):
+    """The fetch reads the file the replay writes (run 11's first fetch looked one level too high: no /run)."""
+
+    def test_the_fetch_reads_what_the_replay_writes(self):
+        self.assertEqual(producer_path(), 'P = "/pscratch/sd/j/josephrb/covfix-pg/" + REPLAY + '
+                                          '"/run/reads_check_makeflux.json"')
+        self.assertTrue(fetch_path_matches(SCRIPT.read_text()))
+
+    def test_a_fetch_without_run_is_caught(self):          # the mutant: "/run" dropped
+        text = SCRIPT.read_text()
+        self.assertEqual(text.count('+ "/run/reads_check_makeflux.json"'), 1)
+        self.assertFalse(fetch_path_matches(text.replace('+ "/run/reads_check_makeflux.json"',
+                                                         '+ "/reads_check_makeflux.json"')))
 
 
 class WithoutTheResidualPass(unittest.TestCase):

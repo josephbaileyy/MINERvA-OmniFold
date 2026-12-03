@@ -1209,9 +1209,11 @@ to the director.
   2026-12-03T15:20:29Z host=login36`, `[replay] strace, the private product, the programs: pass`, `[replay] STOP:
   make-flux's reads (the read list) rc=1`. Replay dir replay-20261203T152028Z.
 - So pg_verify.py reads-check (round 16) returned 1 on the traced make-flux: an unlisted path, or a trace or parse
-  problem. The receipt does not carry which; reads_check_makeflux.json, logs/reads_check.log and traces/makeflux.trace
-  are in the replay dir on /pscratch, not fetched. The check runs after make-flux, so whatever it flagged was already
-  touched; cov2d was asked for its atime check of the protected paths for the window.
+  problem. The receipt does not carry which; run/reads_check_makeflux.json, run/logs/reads_check.log and
+  run/traces/makeflux.trace are under the replay dir on /pscratch (pg_replay.sh's R is the runner's `--workdir
+  <replay>/run`), not fetched. (Corrected 12-03: this entry first said "in the replay dir".) The check runs after
+  make-flux, so whatever it flagged was already touched; cov2d was asked for its atime check of the protected paths
+  for the window.
 
 **The director's ruling on the STOP** (2026-12-03): "a finding, not a failure of the process".
 1. Nothing happens until cov2d's atime verdict on the 36 protected paths and their ancestors for
@@ -1222,3 +1224,22 @@ to the director.
    becomes a redaction token, with a count. The launcher's sha goes to the director, then cov2d's full fence and a
    fresh ack.
 3. Round 17, the list or code fix, follows from that result, with a fresh fence. No run 12 before that.
+
+**The reads fetch, first attempt (2026-12-03).** The director's GO in principle after cov2d's clean atime verdict (no
+protected path or ancestor moved, FLUXU included; both phi_t controls moved; make-flux's reads at 15:24:03–15:24:13Z).
+- install/b3-diag/b3-run11-reads.sh: the read on NERSC, O_NOATIME|O_NOFOLLOW, 1 MiB cap, refusing a record that is
+  not a JSON object, and every string scrubbed there before printing: a path whose own or ancestor's sha256 is in
+  cov2d's PROTECTED_SHA256 → `<protected>` (ancestors of protected paths not redacted, the director's ruling 2);
+  this lane's ban → `<banned>`; a multi-component relative name → `<relative>`; counts printed. cov2d found a leak (a
+  path glued to another character) and the director ruled its residual pass verbatim. cov2d filled its 39 digests by
+  program into the base 0c60c88e (bcd47c0d); this lane copied it unchanged (a40b93e9). The launcher
+  b3-run11-reads-run.sh (36c81ce7) is b3-run10-kept.sh's wrapper. test_b3_run11_reads.py runs the filter offline.
+- ACK-COV2D-B3R11READS-20261203T154039Z; one launch 15:41:03–15:41:07Z, fetch rc 0; output b3-run11-reads.out
+  (93ddc0a5) and console (18bbcece) committed (738c4c8c) before reading. The output: `host login38`, `== absent`.
+- This lane's error: the fetch's P named `<replay>/reads_check_makeflux.json`, but the record is at
+  `<replay>/run/reads_check_makeflux.json` (pg-replay-g2111a.py:513 `--workdir os.path.join(w, "run")`;
+  pg_replay.sh:37 `R=$2`, :246 `--out "$R/reads_check_makeflux.json"`). The lstat found nothing; nothing was opened
+  or read (the director: "a clean no-read"). The ack is spent.
+- The fix (the director's ruling (a)): the one P line gains `/run`, cov2d's digest block byte-identical (fetch
+  72778de7…), FETCH_SHA set to it, and test_b3_run11_reads.ThePath checks P against the producers' code, with a
+  mutant (no "/run") that it kills. Then the director's check, cov2d's fresh fence and ack.

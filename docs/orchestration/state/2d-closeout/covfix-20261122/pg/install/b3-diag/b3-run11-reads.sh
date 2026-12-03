@@ -26,7 +26,7 @@ import hashlib, json, os, re, socket, stat
 REPLAY = os.environ["REPLAY"]
 if not re.fullmatch(r"replay-\d{8}T\d{6}Z", REPLAY):
     raise SystemExit("bad replay name")
-P = "/pscratch/sd/j/josephrb/covfix-pg/" + REPLAY + "/reads_check_makeflux.json"
+P = "/pscratch/sd/j/josephrb/covfix-pg/" + REPLAY + "/run/reads_check_makeflux.json"
 CAP = 1 << 20
 PROTECTED_SHA256 = frozenset("""
 08084f37adfceff26be24260bd92b2d41e057895398039808bdeacb108631651
