@@ -529,9 +529,12 @@ class Driver(unittest.TestCase):
 
     def test_repro_refuses_the_failed_pilot_or_an_unlogged_one(self):
         self._failed_first_pilot()
-        for pj, want in (("3999", 5), ("5000", 3), (None, 3), ("4000;x", 3)):
-            rc, out = self.run_d("repro", self.o("r" + str(pj).replace(";", "")), self.M, pilot_job=pj)
+        for i, (pj, want) in enumerate((("3999", 5), ("5000", 3), (None, 3), ("", 3), ("4000;x", 3))):
+            rc, out = self.run_d("repro", self.o("r%d" % i), self.M, pilot_job=pj)
             self.assertEqual(rc, want, (pj, out))
+            if want == 3 and pj in (None, ""):          # unset or empty fails closed at the local gate, before any connect
+                self.assertIn("IBUCOVF_PILOT_JOB (the CPU pilot's JobID) is required and numeric", out)
+                self.assertFalse((Path(self.o("r%d" % i))).exists())
             self.assertFalse((self.fake / "submitted.sbatch").exists(), pj)
 
     def test_repro_refuses_another_pilot_that_is_not_terminal(self):
