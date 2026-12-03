@@ -1,0 +1,92 @@
+I'll review the round-17 path checker and its drivers strictly from `inputs/`, looking for reads, writes, stats, or child-exit exemptions the rules do not intend.
+
+The ruling and the diff are in. Next I’ll read the checker’s path rules, trace parser, and the two drivers.
+
+Round 17 still lets make-flux read and write paths the rules do not allow. Two holes in `reads_check` do it. The new code-root and probe checks are tight on the cases they actually test.
+
+1. **BLOCKER.** `inputs/pg_verify.py:1678` and `:1691`. A `chdir` whose path contains `..` is treated as a no-op when `normpath` equals the launch cwd, so later relative opens are judged against the original cwd. `trace_check` does not do this: at `:608` it ignores a chdir back to the cwd only when the raw path has no `..` component. `reads_check` compares the normpath only (`p != cwd`), and `..` is already gone. `realpath` of that chdir sees the real directory; a relative open afterwards is joined to the original cwd (`:1692`), so both the name and `real()` stay under W. Writes under W are allowed for every kind (`ok_path`, `:1655`), and `symlink` records only the link path (`MUTATE`, `:224`), not the target. Stat of `/` is already allowed, because `/usr` is a tree read and `reads_allowed` allows a stat of any ancestor (`:1602`). Round 17 adds more landing pads: every ancestor of W and of the code root (`:1650`, `:1661`), including the replay directory, which no read-list row sits under.
+
+    Concrete trace, with W = `/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T152028Z/run` and a normal `python3` first exec:
+
+    ```text
+    1243430 symlink("/usr", "/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T152028Z/run/link") = 0
+    1243430 chdir("link/..") = 0
+    1243430 openat(AT_FDCWD, "pscratch/sd/j/josephrb/covfix-pg/replay-OTHER/deploy/3d-unfolding/genie/pg_lib.py", O_RDONLY) = 3
+    1243430 openat(AT_FDCWD, "pscratch/sd/j/josephrb/covfix-pg/replay-OTHER/pwned", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 4
+    ```
+
+    Kernel cwd after `chdir` is `/`. The checker still has cwd = W, so both calls look like writes/reads under W. The same `chdir("link/..")` with the symlink pointed at `.../covfix-pg/replay-20261203T152028Z` lands on `covfix-pg` (exact stat in both lists) and reads a sibling replay. The symlink has to still be there when the checker runs, so `real("…/link/..")` is `/` (or `covfix-pg`), which is a legal stat. This is ordinary Linux `..`-after-symlink resolution; `os.path.normpath` cancels `link/..` lexically. I did not execute the checker.
+
+    One-line fix: on any successful `chdir`, set `chdir_seen` (drop `and p != cwd`).
+
+2. **BLOCKER.** `inputs/pg_verify.py:1567` and `:1691`. `/proc`, `/dev`, and `/sys` skip `real()`, so a successful open is allowed on the path string alone. `/proc` is `tree` `read` in both lists, and the check's own rule (`:1628`) is that the resolved path must be allowed too. `/proc/self/root/<absolute>` is the process root. `read()` is not in `TRACE_SET` (`:100`), so the open is the whole check. A write still fails: kind `write` returns at `:1659` and never consults the list.
+
+    ```text
+    1243430 openat(AT_FDCWD, "/proc/self/root/pscratch/sd/j/josephrb/covfix-pg/replay-OTHER/deploy/3d-unfolding/genie/pg_lib.py", O_RDONLY) = 3
+    ```
+
+    That string is under `/proc`, so `reads_allowed` returns true and `real()` is not called. During the run the kernel opens the sibling file. At check time the traced pid is dead, which is why the skip exists; the same skip is what hides `root`, `cwd`, and `fd`. Pre-existing, and round 17 does not touch it. I am sure of the procfs behavior; I did not run it.
+
+    One-line direction: still resolve, or reject, any `/proc/<pid>/{root,cwd,fd}/…` path. Dropping the skip entirely will false-fail a dead pid's `/proc/<pid>/exe`.
+
+3. **MAJOR.** `inputs/pg_verify.py:1649` and `:1734`. `code_root_problem` requires `realpath(DIR) == normpath(DIR)` once. `_reads_check` then does `codes = [code, real(code) or code]` and allows reads and stats under both, with no second equality check. A symlink swapped onto a parent of DIR after `:1734` and before `:1649` makes the resolved tree a second read root. make-flux has already exited, so this is a concurrent writer, not a line in its trace. `real()` returning `None` falls back to `code` and does not widen. I am unsure this race is winnable onTwo blockers are open after round 17. Both let make-flux read a path the rules do not allow, and the first also lets it write one. The direct prefix, parent-read, and probe checks hold.
+
+1. **BLOCKER.** `inputs/pg_verify.py:1678` and `:1691`. A `chdir` whose lexical path collapses to the launch cwd is treated as a no-op, so later relative calls are still joined to that cwd. `os.path.normpath` deletes `..` before the comparison, so `link/..` compares equal to the cwd even when `link` is a symlink. `trace_check` does not do this: at `:608` a cwd `chdir` is a no-op only when the raw path contains no `..`. `reads_check` drops that test. Writes under W include `symlink` (`MUTATE` at `:224` records the link path only). Stat of `/` is already allowed, because `reads_allowed` (`:1602`) treats every absolute row as under `/` (`"/".rstrip("/")` is `""`, so `_under("/usr", "/")` is true). Round 17's `above` list (`:1650`, `:1661`) adds the same for any ancestor of W or of the code root that has no row under it, including the replay directory.
+
+    Concrete trace, with W = `/
+
+Round 17 still allows reads and writes the rules do not allow. Two checker bugs do it. The new `--code-root` prefix checks, the direct sibling and parent cases, and the loader-probe string match are closed.
+
+## Findings
+
+1. **BLOCKER** — `inputs/pg_verify.py:1678` and `:1691`. A `chdir` whose lexical path normalizes back to the launch cwd is treated as a no-op, so later relative calls are judged against the launch cwd. `trace_check` does not do this: at `:608` a no-op chdir is recognized only when the raw path has no `..` component. `reads_check` compares `os.path.normpath` to cwd, and `normpath("link/..")` is the cwd, so `chdir_seen` stays false. `real()` is then called on `os.path.join(cwd, raw)` (`:1692`), the pre-chdir path. A symlink under W is an allowed write (`MUTATE` records only the link path, `:222`).
+
+   Concrete trace, appended to a passing run-11 trace whose first exec is `python3` and whose cwd and `--w-root` are `/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T152028Z/run`:
+
+   ```
+   1243430 symlink("/usr", "/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T152028Z/run/link") = 0
+   1243430 chdir("link/..") = 0
+   1243430 openat(AT_FDCWD, "pscratch/sd/j/josephrb/covfix-pg/replay-20261203T130622Z/deploy/3d-unfolding/genie/pg_lib.py", O_RDONLY) = 4
+   ```
+
+   The kernel lands in `/` (`link` → `/usr`, then `..`) and reads the sibling replay. The checker sees the open as `/…/run/pscratch/…/pg_lib.py`, which is under W, and `real()` of that string stays under W. The same relative path with `O_WRONLY|O_CREAT|O_TRUNC` is an allowed write under W and creates the file in the sibling replay. The symlink has to still be there at check time; if it has been removed, `real("…/link/..")` fails closed with `resolve-failed`. This hole is older than round 17 (`/` is already a stat-legal landing pad because `/usr` is a `tree read` row). Round 17’s ancestor rule adds more landing pads, including the replay directory.
+
+   One-line fix: treat every successful `chdir` as `chdir_seen`, the way a `..` path already is in `trace_check`.
+
+2. **BLOCKER** — `inputs/pg_verify.py:1567` and `:1691`. Paths under `/proc`, `/dev`, and `/sys` skip `real()`, and `/proc` is `tree read` in both lists. The check’s own rule (`:1628`) is that a successful call must be allowed as named and after links are resolved. This skip drops the second half. On Linux the traced process can read any path it can name:
+
+   ```
+   1243430 openat(AT_FDCWD, "/proc/self/root/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T130622Z/deploy/3d-unfolding/genie/pg_lib.py", O_RDONLY) = 4
+   ```
+
+   The quoted string is under `/proc`, so it is allowed and never resolved. The bytes are the sibling file. The same open with `O_DIRECTORY` lists that directory; `getdents` is not in `TRACE_SET` (`:100`), so the listing has no further check. A write-flagged open of a `/proc/…` path is still a write and is refused (`:1659`). I did not see the strace argv (it is not in `inputs/`); the parser uses the quoted argument, which is what the round 17 fixtures contain. This is older than round 17. The skip is load-bearing for ordinary `/proc/<pid>/…` paths, because those pids are dead by check time and a blind `real()` would `resolve-failed` them.
+
+3. **MAJOR** — `inputs/pg_verify.py:1649` and `:1734`. `code_root_problem` requires `os.path.realpath(d) == os.path.normpath(d)` once. `_reads_check` then does `codes = [code, real(code) or code]` and allows reads and stats under both, with no second equality check. A symlink swapped onto a parent of `DIR` between those two calls makes the resolved tree a second read root. The traced program has already exited, so this is a concurrent writer, not a line make-flux can emit by itself. I am sure the window exists; I am not sure it is winnable on this filesystem.
+
+4. **MINOR** — `inputs/pg_verify.py:1723`. `code_root_problem` accepts any absolute, symlink-free directory that does not contain W and is not inside W. A sibling deploy passes:
+
+   `--code-root /pscratch/sd/j/josephrb/covfix-pg/replay-20261203T130622Z/deploy` with `--w-root …/replay-20261203T152028Z/run`.
+
+   `/` is refused (`normpath("/") != "/".rstrip("/")`, `:1726`). A parent of W is refused (`:1737`), and for this layout the parent of the deploy is the replay directory, which contains W, so it is refused too. `covfix-pg` contains W, so it is refused. A final symlink is refused by `lstat` (`:1732`); a link on an earlier component is refused by `realpath != normpath` (`:1734`). A race between `lstat` and `realpath` is not caught. Neither driver passes a sibling: both pass `$D` (`pg_replay.sh:248`, `pg_generate.sh:287`).
+
+5. **MINOR** — `inputs/r17.diff` tests (the `Round17Reads` class). They replay run 11 and the mutants named in the ruling. They still pass if the checker has findings 1 and 2. They also still pass for a `_under` that uses `startswith(root)` with no extra slash: the sibling in `test_the_code_root_allows_reads_and_stats_only` is `152028Z` vs `130622Z`, not `deploy` vs `deploy-evil`. They still pass if `/global/u1/j/josephrb` is `tree read` instead of `exact stat`, because nothing reads a child of it. They still pass if every `exited 1` is dropped whenever any pid is a probe, because each fixture has one child. `assertIn` on the probe failures does not require that the child-exit line be the only problem.
+
+6. **NOTE** — `inputs/pg_verify.py:1719`. The probe path is `os.path.normpath(e["path"])`, not `real()`. `execve("/lib/alias/../ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], …) = 0` matches when `/lib/alias` is a symlink to somewhere else, so the process image is not `/lib/ld-linux.so.2`, and exit 1 is dropped. Creating that symlink is an unlisted write unless finding 1 is used. I do not know of such a symlink already on the loader path. Extra argv after `--verify` is ignored; I am not sure this glibc runs the target when argv[1] is `--verify`. Opens from that process are still checked.
+
+7. **NOTE** — `inputs/pg_verify.py:1726`. A trailing slash is accepted: `normpath("/deploy/") == "/deploy/".rstrip("/")`. `reads_check` normalizes before the prefix test, so the allow set does not grow. `real(code)` returning `None` becomes `code` again (`:1649`). An empty `code_root` is falsy and adds no root.
+
+## Questions 1–7
+
+1. **Gap.** Prefix, trailing slash, empty string, `real()` returning `None`, and a `..` component in the same call are closed: `_under` (`:141`) requires `root + "/"`, and a successful call checks the name and `real()` (`:1690`). A direct `open("/w/link/../secret")` is caught, because `real()` follows the symlink. A symlink created under W and used as `chdir("link/..")` is finding 1. A symlink created under `DIR` is an unlisted write; an existing one does not give the cwd no-op, because `normpath` lands on `DIR`, not on W, so `chdir_seen` becomes true and later relative paths are `unresolved`. An unexpected `realpath(DIR)` is finding 3.
+
+2. **Closed for a direct call. Gap through findings 1 and 2.** The ancestor rule (`:1661`) is `kind == "stat"` only. `_reads_kind` (`:1607`) maps `readlink`, `access`, `chdir`, and `O_PATH` to `stat`, which is the list’s own stat class (`REPLAY-READS.tsv:5`). `open` with `O_DIRECTORY` and without `O_PATH` is a read. The new test expects `unlisted: read` of `RD11` and of a sibling deploy. `getdents` is not traced, so a listing is policed only by that open. Stat of `/` and of every ancestor of W and of `DIR` is allowed; `/` was already allowed because a `tree` row sits under it (`reads_allowed`, `:1602`). That is what the ruling asks for. It does not by itself allow a read of `covfix-pg`, of the parent of `DIR`, or of a sibling. Findings 1 and 2 do.
+
+3. **Closed for the examples you named. Gap for a sibling directory as the argument (finding 4), and for a race (finding 3).** Drivers: `pg_replay.sh:41` requires `PG_REPLAY_DEPLOY` to equal `$D`, and the runner sets that to `<replay>/deploy`. `pg_generate.sh:66` checks `PG_DEPLOY_PIN` against `git -C "$D"` before the reads-check line at `:286`. `code_root_problem` does not know which deploy was verified.
+
+4. **Closed for unset, empty, a trailing slash, and a relative value.** `$D` is computed at `pg_replay.sh:22–23` as `cd "$HERE/../.." && pwd` (logical `pwd`), and the guard is the next check at `:41`. Unset and empty fail `-n`. A trailing slash or a relative value fails the string compare. The diff tests `None`, `""`, another directory, and `"$dep/"`. Logical `pwd` versus the runner’s physical path fails closed. Any invoker of the script can set the variable to that same `$D`; make-flux cannot.
+
+5. **Closed, with finding 6 and finding 5.** `by_pid` keeps every `execve` and `execveat`, failed ones included (`:1704`). Zero execs, a failed exec (`e["ok"]` is required, `:1719`), a second exec, and exit 2 are not in `probe`. A fork is not an exec; the child is another pid. `<unfinished …>` is joined before `exec_argv` (`:345`); a cut `"…"`, an elided argv, or a parse failure yields `argv` that fails the `(text, False)` match. Escapes are decoded and then compared exactly. The filter (`:1707`) deletes only the exact string `child-exit: process {pid} exited 1` from `trace_problems` (`:300`). It does not delete `initial-exit`, `after-terminal`, `unlisted`, or another pid’s exit. Pid reuse: a later record after `+++ exited` is `after-terminal`, which is not removed. I am not sure every real strace pid-reuse shape includes that first exit line; reads from the reused pid are still checked.
+
+6. **Closed.** The new row is `exact stat` in both lists (`REPLAY-READS.tsv:42`, `PG-READS.tsv` the same path). `reads_allowed` (`:1600`) allows a `tree` row under the path and allows a `read` only when the row’s mode is `read`. A child, a `deploy`-style prefix neighbor, and a read or an exec of `/global/u1/j/josephrb` itself do not match. Stat of `/global/u1` and `/global/u1/j` is the pre-existing “directory above a row” rule (`:1602` and the list header at `REPLAY-READS.tsv:6`), which is why those two stats disappear only when the row is removed.
+
+7. **Gap.** Finding 5. The mutants the ruling names (drop `--code-root`, write under `DIR`, sibling read, other loader, no `--verify`, second exec, failed exec, exit 2) are real and are killed by these tests. The two blockers, a slash-less prefix, and an `exact`→`tree` change of the new row are not.
