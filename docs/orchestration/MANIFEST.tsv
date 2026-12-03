@@ -25067,6 +25067,10 @@ docs/orchestration/state/uqpaper-median-20261006/paper_median.json	tracked	MACHI
 docs/orchestration/state/uqpaper-median-20261006/paper_median.py	tracked	MACHINE	state-artifact	uqpaper-median-20261006		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/README.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261203.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261204.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-redundancy-20261203/w_redundancy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/.gitignore	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		generated		exact-path-only	yes
 docs/orchestration/state/valencia-feasibility-20261011/PLAN.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
 docs/orchestration/state/valencia-feasibility-20261011/REPAIR.md	tracked	MACHINE	state-artifact	valencia-feasibility-20261011		open		exact-path-only	no
