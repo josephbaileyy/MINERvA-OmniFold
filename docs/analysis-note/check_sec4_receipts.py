@@ -43,6 +43,7 @@ where this file sits at the repository root) the check reports SKIP and exits 0;
 from __future__ import annotations
 
 import ast
+import functools
 import gzip
 import hashlib
 import json
@@ -1905,14 +1906,41 @@ ABSENT_MOVED_FROM: dict[str, str] = {
 ABSENT_UNRELATED = "primer_body.tex"  # the self-test's unrelated file: a different document, so the scope spans both
 
 
+# The walk reads and comment-strips every scope file, and evaluate() asks for the scope on each ABSENT row and label
+# lookup, so a self-test of a few hundred evaluations re-walked it tens of thousands of times (#1656's hosted check
+# timed out). The walk is kept per (HERE, drivers) and reused only while every file it read has the same
+# (st_mtime_ns, st_size) and every input it found missing is still missing; otherwise it walks again.
+_SCOPE_CACHE: dict[tuple[str, tuple[str, ...]], tuple[list[Path], list[Path], tuple, list[str]]] = {}
+
+
+def _stat(p: Path) -> tuple[int, int] | None:
+    try:
+        st = p.stat()
+    except FileNotFoundError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
+def _scope_stamp(read: list[Path], missing: list[Path]) -> tuple:
+    return (tuple((str(p), _stat(p)) for p in read), tuple((str(p), p.exists()) for p in missing))
+
+
 def absent_scope() -> list[str]:
     import check_frozen_numbers  # the build's own input-closure walk
+    key = (str(HERE), tuple(ABSENT_DRIVERS))
+    hit = _SCOPE_CACHE.get(key)
+    if hit is not None and _scope_stamp(hit[0], hit[1]) == hit[2]:
+        return list(hit[3])
     names: list[str] = []
+    read: list[Path] = []
+    missing: list[Path] = []
     for driver in ABSENT_DRIVERS:
-        for path in check_frozen_numbers.input_closure(HERE, driver):
+        for path in check_frozen_numbers.input_closure(HERE, driver, missing):
+            read.append(path)
             if path.name not in names:
                 names.append(path.name)
-    return names
+    _SCOPE_CACHE[key] = (read, missing, _scope_stamp(read, missing), names)
+    return list(names)
 
 
 def absent_row(lab: str, home: str, phrase: str, sources: dict[str, str]) -> tuple[str, bool, str]:
@@ -2569,7 +2597,14 @@ def half_ulp(printed: str) -> float:
 
 def text(name: str, sources: dict[str, str]) -> str:
     """The source with LaTeX comments (an unescaped % to the end of the line) removed and whitespace collapsed."""
-    return re.sub(r"\s+", " ", re.sub(r"(?<!\\)%[^\n]*", "", sources[name]))
+    return _stripped(sources[name])
+
+
+@functools.lru_cache(maxsize=4096)
+def _stripped(src: str) -> str:
+    """text()'s result for one source string, keyed by the string's content: a perturbed copy is a different key, so
+    each distinct content is stripped once per run (the self-test evaluates the same sources hundreds of times)."""
+    return re.sub(r"\s+", " ", re.sub(r"(?<!\\)%[^\n]*", "", src))
 
 
 def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
