@@ -1,17 +1,17 @@
 #!/bin/bash
 # EAVAIL139 binding 1: the fetch launcher (the director, 12-02). It adds ONE pre-step in front of the bound fetch:
-#   the job's sacct row, printed verbatim; anything but one "62433042|eav139_b1|COMPLETED|0:0" row is a STOP, and
-#   nothing else is read. Only then does it run the bound eavail139_b1_connect.sh (6d834f11) in fetch mode, unchanged.
+#   the job's sacct row, printed verbatim; anything but one "62487548|eav139_b1|COMPLETED|0:0" row is a STOP, and
+#   nothing else is read. Only then does it run the bound eavail139_b1_connect.sh (cdbda35e) in fetch mode, unchanged.
 # It lives OUTSIDE the M worktree: an untracked file there would trip the connect's own clean-tree gate.
 #   launch_fetch.sh WT OUT      WT = the worktree at M; OUT must not exist (the pre-step writes OUT.pre)
 # Exit codes: 2 usage; 3 a local gate; 4 the cert; 6 the pre-step's connect; 9 the job is not COMPLETED 0:0;
 #             otherwise the bound connect's own code.
 umask 077
 set -u
-JID=62433042
+JID=62487548
 NAME=eav139_b1
-M=70b63bc6b0864a6f66fcde61ffcfa506032920e3
-CONNECT_SHA=6d834f11e9f734c5d8f4376bb5d6c375096be97df8e1bab33b04f86c92257015
+M=d5bb450838ffc98e2862a8a705644ee4c700fbec
+CONNECT_SHA=cdbda35e1a551b018d8024763179597e55509a9045e5fd20424aeae5ccb629ab
 B=docs/orchestration/state/v2-20261130/eavail139/binding1
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)

@@ -34,7 +34,7 @@ PL_SHA=__PL_SHA__
 SBT_SHA=__SBT_SHA__
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
-NS=/pscratch/sd/j/josephrb/eav139-b1-run1
+NS=/pscratch/sd/j/josephrb/eav139-b1-run2
 NAME=eav139_b1
 LIMIT=06:00:00
 LIMIT_S=21600
@@ -201,7 +201,7 @@ with tarfile.open(sys.argv[1]) as t:
 import sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
 ok = len(rows) == 1 and len(rows[0]) == 8 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
-    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "regular" and rows[0][7] == "m3246"
+    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1") and rows[0][7] == "m3246"
 sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 regular m3246 $NAME row: $(head -3 "$OUT/sacct-job.txt")"
   [ "$(grep -c '^RESULT ok copy A1 A2 A3 size check$' "$OUT/job.out")" = 1 ] || refuse 7 "the job's stdout has no single RESULT ok line"
   (cd "$OUT/out" && shasum -a 256 -c SHA256SUMS > ../sums-check.txt 2>&1) || refuse 7 "SHA256SUMS does not verify locally"

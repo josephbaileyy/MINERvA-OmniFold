@@ -1,0 +1,6 @@
+cert         Valid: from 2026-12-03T04:20:00 to 2026-12-04T04:21:35
+cert ends 2026-12-04T04:21:35Z; 45136 s left; need 600 s
+start 2026-12-03T15:49:19Z
+end 2026-12-03T15:49:25Z
+fetch rc=0
+5ece4e0bbf42926f4327062bbef169ed054d06b5cd1994344975b15d60952318  /Users/josephbailey/tunegen-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run11-reads.out

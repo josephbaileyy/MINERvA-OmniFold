@@ -1,0 +1,12 @@
+MUTANT native-any-schema: KILLED by its target (1 in Classify; 0 other)
+MUTANT eavail-native: KILLED by its target (1 in Classify; 0 other)
+MUTANT unknown-as-native: KILLED by its target (2 in Classify; 0 other)
+MUTANT adapter2-any: KILLED by its target (1 in Classify; 0 other)
+MUTANT family-unknown-counts: KILLED by its target (1 in Family; 0 other)
+MUTANT closure-pin-floor: KILLED by its target (2 in Spec; 0 other)
+MUTANT no-blind: KILLED by its target (1 in Controls; 0 other)
+MUTANT no-pin: KILLED by its target (1 in Controls; 0 other)
+MUTANT no-cap: KILLED by its target (1 in Controls; 0 other)
+MUTANT sums-first-line: KILLED by its target (1 in Lookup; 0 other)
+MUTANT build-drops-gibuu-a7: KILLED by its target (1 in Family; 0 other)
+MUTANTS 11; not killed by their target: 0; anchor errors: 0

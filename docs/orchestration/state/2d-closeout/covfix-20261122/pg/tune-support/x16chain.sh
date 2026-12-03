@@ -1,0 +1,11 @@
+cd ~/tunegen-wt && S=/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/5447c307-85c6-4c72-aefa-4a094583cd14/scratchpad/r16 && P=docs/orchestration/state/2d-closeout/covfix-20261122/pg; export PG_MUTANT_JOBS=3 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1; for v in PG_MUTANT_JOBS OPENBLAS_NUM_THREADS OMP_NUM_THREADS VECLIB_MAXIMUM_THREADS; do echo "$v=${!v}"; done; [ "$(ps -o nice= -p $$ | tr -d " ")" -ge 10 ] || { echo "refusing: not under nice 10"; exit 2; }; uptime; echo "head $(git rev-parse HEAD)"; echo "nice $(ps -o nice= -p $$ | tr -d " ")"; date -u '+x16 chain start %FT%TZ'
+( cd nd-unfolding/tests && python3 -B -m pytest -q -rfE test_covfix_pg.py test_pg_verify.py test_fd_f1.py > ../../$P/tune-support/tests-local.log 2>&1 ); src=$?; echo "suites rc=$src"; tail -1 $P/tune-support/tests-local.log; grep -E "^(FAILED|ERROR)" $P/tune-support/tests-local.log
+( cd $P/probe && python3 -B -m unittest -v test_pg_probe > tests-local.log 2>&1 ); prc=$?; echo "probe tests rc=$prc"; tail -1 $P/probe/tests-local.log
+( cd $P/install && python3 -B -m unittest -v test_pg_install > tests-local.log 2>&1 ); irc=$?; echo "install tests rc=$irc"; tail -1 $P/install/tests-local.log
+if [ $src -eq 0 ] && [ $prc -eq 0 ] && [ $irc -eq 0 ]; then
+  ( cd $P/tune-support && { echo "PG_MUTANT_JOBS=$PG_MUTANT_JOBS OPENBLAS_NUM_THREADS=$OPENBLAS_NUM_THREADS OMP_NUM_THREADS=$OMP_NUM_THREADS (set in the chain script), nice $(ps -o nice= -p $$ | tr -d " ")"; python3 -B mutants.py; } > mutants.log 2>&1 ); echo "tune-support mutants rc=$?"; tail -1 $P/tune-support/mutants.log; grep -E "SURVIV|INVALID|timeout" $P/tune-support/mutants.log | grep -v "KILL RULE" | head -20
+  date -u '+x16 tune-support done %FT%TZ'
+  ( cd $P/install && { echo "PG_MUTANT_JOBS=$PG_MUTANT_JOBS OPENBLAS_NUM_THREADS=$OPENBLAS_NUM_THREADS OMP_NUM_THREADS=$OMP_NUM_THREADS (set in the chain script), nice $(ps -o nice= -p $$ | tr -d " ")"; python3 -B mutants.py; } > mutants.log 2>&1 ); echo "install mutants rc=$?"; tail -1 $P/install/mutants.log; grep -E "SURVIV|INVALID|timeout" $P/install/mutants.log | grep -v "KILL RULE" | head -20
+fi
+shasum -a 256 -c $S/x16.sha | grep -v ": OK$"; echo "files unchanged check done"
+date -u '+x16 chain end %FT%TZ'; echo chain-done

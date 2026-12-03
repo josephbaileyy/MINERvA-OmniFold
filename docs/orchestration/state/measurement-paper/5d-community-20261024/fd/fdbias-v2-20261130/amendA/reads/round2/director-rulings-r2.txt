@@ -1,0 +1,25 @@
+The director's rulings between round 1 and round 2 (2026-12-02), as relayed to limitation-resolver. Context for the readers.
+
+1. A0-L v1 (run b5d82620) verdicts STAND. Its tree-wide JSON hash scan is recorded in amendA/a0l/run/ERRATUM.md (paths
+   only; no per-file result for the six ibu-coverage paths, per tier3-design's condition (a)). The record is unedited.
+   CODE-AT-COMMIT.md gives the code it cites by commit and sha256.
+2. GO on the full round-1 scope as a new package version:
+   - a committed ratio manifest of 10 entries (closure_nuwro absent), and every input read with `git show <HEAD>:path`,
+     with the bytes parsed being the bytes hashed;
+   - the read set is an ALLOWLIST (primary); the denylist (the director's 10 prefixes of 2026-12-02, a conservative
+     superset for this test only) is secondary; any path outside the repository, ~/ibucov-data/ included, is refused;
+   - adapter_i.py and adapter_ii.py on a common core, each with its own sha; only adapter_ii imports s5p_truths;
+   - adapted() is a checked call path binding each truth to its ratio and that ratio's sha, refusing any mismatch;
+     SINGLE-THREADED USE ONLY, with a guard refusing re-entry and nesting (no thread-safety build);
+   - a synthetic fine npz case; the real fine-rho cases, the npz hash-then-reopen (TOCTOU) and NuWro's zero-rho cells
+     against the required rows are A0-N items;
+   - s5e_candidate and s5e_deform pinned, with the install_ratio_truth needle;
+   - mutants each tied to a specific target TEST (not a class).
+3. ACCEPTED deviation: "importing adapter_i leaves s5p_truths out of sys.modules" cannot hold because the pinned
+   fd_1b_toys loads s5p_truths (fd_1b_toys.py:69 -> s5p_nullexp.py:61). The test asserts what adapter (i) controls.
+4. One adapter mutant (unbound-ok) is listed as equivalent by design (a second layer behind experiment(), same message).
+5. The 15 A0-L read-boundary mutants must be killed by a test of the boundary itself (class Boundary), and still be
+   killed with the Survey class skipped.
+6. v1 files are kept in place, SUPERSEDED-BY v2 (one current version at each path; history in git).
+7. Not in scope for this read: the A7_mnvtune build-set question (a separate amendment), and A0-L v2's re-run (needs a
+   fresh GO).

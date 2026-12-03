@@ -1,0 +1,42 @@
+# FDBIAS Amendment A, step A0-L v2.2: the local truth-adapter schema check (2026-12-03; RUN once, as run-2)
+
+**By** limitation-resolver, under Amendment A rev 2 (bound `105d826a`, on main by #1634) and the director's rulings of
+2026-12-02. **A0-L binds no retained set.** Its verdict is HELD until the adapter package returns to the director.
+
+**v1 and why v2.** v1 (`a0l.py` 7f7e1c48) ran once, as record b5d82620 (`run/`). Its verdicts stand. Its lookup hashed
+the bytes of every tracked JSON under two roots, so its "opens no residual" was false as written (see `run/ERRATUM.md`).
+v2 reads only an allowlist through `../manifest/readset.py`. Its one re-run is **run-2** (`run-2/`, record b179fb3f; the
+director's GO of 2026-12-03; launcher `launch-a0l-run2.sh` e36871ba; head f486d006; rc 0). **b5d82620 is SUPERSEDED-BY
+run-2** (`run/SUPERSEDED-BY.md`). run-2's read set is exactly the 18 allowlisted git objects, each read once. Every
+truth's verdict and every family's status equal v1's. v1's code was replaced at the same paths. Its bytes are in git at
+b00fac6e (`a0l.py` 7f7e1c48, `test_a0l.py` f1500c7e, `mutants_a0l.py` 33944bf6). Its receipts stay unchanged as
+`receipts/tests.txt` and `receipts/mutants.txt`, SUPERSEDED-BY the v2 receipts (`receipts/tests-v2.txt`, `receipts/mutants-v2.txt`),
+which are in turn SUPERSEDED-BY the v2.2 receipts (`receipts/*-v2.2.txt`, round 4's inputs) and then by the final
+receipts (`receipts/*-v2.2-final.txt`), all recording one head with the adapter and manifest receipts.
+
+| file | sha256 | what it does |
+|---|---|---|
+| `a0l.py` | `a67f388347c9bc7c5b9a49666230cdaa848967dd89cc7b65a32997bbba49d764` | For each of the 11 build truths: the weight model and ratio pin (from `fd_f0_regrade`), the manifest's ratio file read with `git show <HEAD>:` and hashed against the pin, and its `schema` parsed from those same bytes. A verdict per truth (NATIVE, ADAPTER-I, ADAPTER-II, UNKNOWN-NOT-COMMITTED, REJECTED) and a status per family. The record lists the read set, which must equal the allowlist, each file read once. v2.2 (F7): the evaluator (`EVALUATOR`, self-contained) refuses any statement other than a name's one plain assignment that changes HYP, RATIO or TRUTHS, TRUTHS before RATIO, an undefined RATIO key and an unhashable key; the adapter core compiles exactly these definitions from this file's verified bytes. Round 4 (G1): the scanner is fail-closed. Stores and method calls are checked at the root of any chain, anywhere, and any non-plain binding of the names is refused. At module level, any other read of the names, and calls of globals/vars/locals/exec/eval/compile/setattr/delattr/__import__ or of local functions, are refused; the `__main__` block (exactly `==`) is not scanned; order is by statement position. Last pass (G1b): only a function's or lambda's body is deferred; top-level statements, module-level bare-name calls and decorators are allowlisted to the forms fd_f0_regrade uses, as measured (`../reads/round4/CLOSURE-GB.md`). C-CLEAN covers `CLEAN_PATHSPECS` only (G2). |
+| `test_a0l.py` | `8c7cff0519a950fdf95060b768031e20343fcfa448e6cf5e6f2345ef3f92dbc3` | 88 tests, each with an expected value (`receipts/tests-v2.2-closure.txt`). A refusal test lets any other exception propagate as an ERROR, which the runner never credits. v2.2 adds one test per F7 refusal, and a survey test under the guard with AGENTS.md allowlisted, so only the read-log comparison can catch an extra read. The guard now checks git's repo, verb and revision/path, and every `os.open`, by realpath. Covered: the fail-closed AST evaluator of fd_f0_regrade (one test per forbidden node kind, a drift test against the production import, and a check that A0-L never imports fd_f0_regrade); nominal judged by label, model and pin through survey(); the full per-truth record (model, schema, pin, verdict); end-of-run C-CLEAN and HEAD; log == allow; manifest-vs-regrade pin agreement; a guard that also covers os.open and subprocess argv; a Boundary class that asserts the read boundary directly, without run(): the exact static allowlist, in-repo paths only, one test per denylist family, and survey() reading only the manifest's ratio paths; the full survey result; the exact read set; no denied prefix; COVFIX-DECLARATION.md and any covfix reads/ absent; a guard that fails any direct `open()` outside the interpreter's trees (outside-repo reads included); specific refusal messages. |
+| `mutants_a0l.py` | `29cde27aa3ebf48837b34d6c3fb17fce35cbfc35886ca0a1988cd4c9e1ed4067` | 83 mutants, each killed by an assertion failure (never an error) of its named target test (`receipts/mutants-v2.2-closure.txt`). `outside-via-readset` was retired in v2.2 (the director, 2026-12-02): its only possible kill was readset's own refusal, which `mutants_readset.py` mutates and kills (`outside-check-gone`, `outside-allows-tilde`); `outside-direct-ibucov-data` still covers the direct route. The 14 boundary mutants (allowlist, outside-repo and the 10 denylist families) are also run with the Survey class skipped, and their target still fails, so no kill depends on run() completing. |
+
+**Controls** (it refuses on any failure; every byte comes from one commit through readset):
+- C-CLEAN: no uncommitted tracked change, checked at the start and again at the end, together with an unchanged HEAD.
+- C-BLIND: the amendment is `105d826a`.
+- C-PIN:
+  - `fd_1b_toys.py` `869a65c3…`, `s5n_pseudo.py` `8981f97b…`, `fd_f0_regrade.py` `0dfa722c…`;
+  - `s5e_candidate.py` `bda8c48c…` and `s5e_deform.py` `6726ff99…`, the native install that makes W2 and W3 native;
+  - `pv-ladder/prep-SHA256SUMS` `29ac6b7c…`;
+  - `readset.py`;
+  - the ratio manifest `c44a1d75…`.
+- C-CAP: the capability lines, checked in the pinned bytes:
+  - `fd_1b_toys`'s fixed TRUTHS, `s5e-shape-ratio/1` check, ("ratio_nd", 1.0) and `s5e_candidate.install(CONFIG)`;
+  - `s5n_pseudo`'s `eavail_shape` branch;
+  - `s5e_candidate`'s call of `install_ratio_truth`;
+  - `s5e_deform`'s `install_ratio_truth`, its `ratio_nd` branch and its `s5e-shape-ratio/1` check.
+
+**The verdicts:** as v1, except that a nominal entry carrying a ratio pin is REJECTED.
+
+**Run (done, once):** `python3 -I a0l.py --out run-2/a0l.json` on the clean committed tree at f486d006, through
+`run-2/launch-a0l-run2.sh` (e36871ba: fail-closed gates on the GO head, a clean tree and the a0l.py and readset.py shas;
+`env -i`; `nice -n 10`). The record was committed (b179fb3f) before it was read.

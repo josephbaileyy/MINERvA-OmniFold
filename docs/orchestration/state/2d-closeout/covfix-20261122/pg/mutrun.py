@@ -39,6 +39,10 @@ def sandbox():
     for p in (REPO / N).iterdir():
         if p.is_file() and p.suffix in (".py", ".sh"):
             shutil.copy(p, tmp / N / p.name)
+    shutil.copy(REPO / "setup_salloc_env.sh", tmp / "setup_salloc_env.sh")   # round 16: the read lists' closures
+    for p in (REPO / "3d-unfolding").iterdir():
+        if p.is_file() and p.suffix == ".py":
+            shutil.copy(p, tmp / "3d-unfolding" / p.name)
     (tmp / N / "tests").mkdir()
     for n in ("test_covfix_pg.py", "test_pg_verify.py"):
         shutil.copy(REPO / N / "tests" / n, tmp / N / "tests" / n)

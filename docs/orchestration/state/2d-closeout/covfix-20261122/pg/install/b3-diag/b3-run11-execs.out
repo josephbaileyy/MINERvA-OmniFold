@@ -1,0 +1,226 @@
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3113c0s5b0n0:
+
+host login02
+== bytes 3080998 lines 19547 sha256 fa6660a5720bab98b25c65ebca16e4b59d934614fa1cd200b1c8b2a749de186e mtime 1796311453
+== redacted {"banned": 0, "protected": 0, "relative": 0}
+-- begin
+{
+ "pids": [
+  {
+   "execve": [
+    {
+     "argv0": "python3",
+     "argv1": "-B",
+     "path": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1243430
+  },
+  {
+   "execve": [
+    {
+     "argv0": "sh",
+     "argv1": "-c",
+     "path": "/bin/sh",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244105
+  },
+  {
+   "execve": [
+    {
+     "argv0": "ls",
+     "path": "/usr/bin/ls",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244107
+  },
+  {
+   "execve": [
+    {
+     "argv0": "sh",
+     "argv1": "-c",
+     "path": "/bin/sh",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244124
+  },
+  {
+   "execve": [
+    {
+     "argv0": "x86_64-conda-linux-gnu-c++",
+     "argv1": "-O3",
+     "path": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/x86_64-conda-linux-gnu-c++",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244125
+  },
+  {
+   "execve": [
+    {
+     "argv0": "sed",
+     "argv1": "-n",
+     "path": "/usr/bin/sed",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244126
+  },
+  {
+   "execve": [
+    {
+     "argv0": "env",
+     "argv1": "-E",
+     "path": "/global/u2/j/josephrb/.conda/envs/root_6_28/bin/../libexec/gcc/x86_64-conda-linux-gnu/12.4.0/cc1plus",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244128
+  },
+  {
+   "execve": [
+    {
+     "argv0": "sh",
+     "argv1": "-c",
+     "path": "/bin/sh",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244235
+  },
+  {
+   "execve": [
+    {
+     "argv0": "ls",
+     "path": "/usr/bin/ls",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1244236
+  },
+  {
+   "execve": [
+    {
+     "argv0": "sh",
+     "argv1": "-c",
+     "path": "/bin/sh",
+     "ret": 0
+    },
+    {
+     "argv0": "ldd",
+     "argv1": "<arg>",
+     "path": "/usr/bin/ldd",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1245296
+  },
+  {
+   "execve": [
+    {
+     "argv0": "ld-linux.so.2",
+     "argv1": "--verify",
+     "path": "/lib/ld-linux.so.2",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 1 +++"
+   ],
+   "pid": 1245298
+  },
+  {
+   "execve": [
+    {
+     "argv0": "ld-linux-x86-64.so.2",
+     "argv1": "--verify",
+     "path": "/lib64/ld-linux-x86-64.so.2",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1245300
+  },
+  {
+   "execve": [
+    {
+     "argv0": "ld-linux-x86-64.so.2",
+     "argv1": "<arg>",
+     "path": "/lib64/ld-linux-x86-64.so.2",
+     "ret": 0
+    }
+   ],
+   "exit": [
+    "+++ exited with 0 +++"
+   ],
+   "pid": 1245303
+  }
+ ],
+ "pids_without_execve_by_exit": {
+  "+++ exited with 0 +++": 129
+ },
+ "ppid": "not in the trace (no clone or fork is traced)"
+}
+-- end

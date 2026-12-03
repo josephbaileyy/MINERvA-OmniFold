@@ -1,0 +1,36 @@
+You are an independent reviewer of a decision memo for a physics analysis. READ-ONLY: read files only inside ./inputs (all at
+the top level); write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for every
+claim.
+
+Context. RETAINED-SET-MEMO-20261203.md asks the director to choose which of 11 "build truths" (in three families: GENIE,
+NuWro, GiBUU) are retained for Amendment A's bias term. The inputs:
+- AMENDMENT-A-rev2.md: the bound amendment, including the failure rule (section 7) and prices (section 8);
+- AMENDMENT-A-BUILDSET-b1.md: the bound build-set amendment, with the same-law slot, the section 3 all-11 partition check
+  and the section 4 sequencing;
+- a0l-run2.json and a0l-run2-stdout.txt: the per-truth classifications (NATIVE, ADAPTER-I, ADAPTER-II,
+  UNKNOWN-NOT-COMMITTED) and the family statuses;
+- the A0-L and adapter READMEs, the two binding decisions, the follow-ups, and pv-ladder-prep-SHA256SUMS.txt (which names
+  closure_nuwro's ratio file).
+
+ITEM 1. Facts. Is every fact the memo states correct against the inputs? Check in particular:
+- the 11 classifications;
+- the family statuses;
+- the closure_nuwro artifact and its pin;
+- what the bound package binds about the adapters;
+- the quoted rules;
+- every arithmetic figure: the A0-N product counts per option, and the node-h at N = 300 and N = 100 and for the prepass.
+List each error.
+ITEM 2. The constraint. Is the memo right that the build-set amendment's section 3 requires all 11 truths' applied vectors
+(so adapter (ii) and closure_nuwro's artifact) before the partition is signed, and that failing to complete section 3 stops
+the amendment? Is it right that R4 stops under rev 2's failure rule?
+ITEM 3. The options. Are R1-R4 the right option set, or is a lawful option missing? For R2 and R3, is the memo right that
+excluding a truth by choice after A0-L is not covered by rev 2's failure rule (which speaks of losses)?
+ITEM 4. The recommendation. Does the evidence in the inputs support recommending R1? Name anything that should change it,
+or any prerequisite the memo omits.
+
+End with exactly these lines:
+ITEM 1: CORRECT | ERRORS (list)
+ITEM 2: CORRECT | WRONG (why)
+ITEM 3: COMPLETE | MISSING (list)
+ITEM 4: SUPPORTED | NOT SUPPORTED (why)
+VERDICT: READY FOR RULING | NEEDS CHANGES (list)

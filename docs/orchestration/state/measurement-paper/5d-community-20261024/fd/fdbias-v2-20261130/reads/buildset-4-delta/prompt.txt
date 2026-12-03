@@ -1,0 +1,22 @@
+You are checking a narrow closure, not reviewing a document. READ-ONLY: read files only inside ./inputs (all top level);
+write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line.
+
+round4-codex-report.txt lists five BLOCKERS (B1-B5) and two MINORs you raised on DRAFT3-AMENDMENT-A-BUILDSET.md.
+DRAFT4-AMENDMENT-A-BUILDSET.md is the revision; d3-d4.diff is the exact diff; CLOSURE.md maps each item to draft-4 lines.
+
+Answer ONLY these, and do NOT re-review any text the diff leaves unchanged:
+Q1. For each of B1, B2, B3, B4, B5, MINOR1, MINOR2: is it CLOSED by the cited draft-4 lines? If not, say exactly what is
+still missing.
+Q2. Does the delta (the + lines of the diff) introduce any new error, contradiction, or way to reinstate the double
+weight or steer the result? Note that B1 is closed by binding the legacy F0b diagnostics (S-POIS, S-6, S-Q, S-P) as NOT
+slot-weighted, which replaces draft 3's slot weights for S-6/S-Q/S-P; say whether that is a sound closure.
+
+End with exactly these lines:
+B1: CLOSED | OPEN (what is missing)
+B2: CLOSED | OPEN (...)
+B3: CLOSED | OPEN (...)
+B4: CLOSED | OPEN (...)
+B5: CLOSED | OPEN (...)
+MINOR1: CLOSED | OPEN (...)
+MINOR2: CLOSED | OPEN (...)
+DELTA: NO NEW ERROR | NEW ERROR (list)

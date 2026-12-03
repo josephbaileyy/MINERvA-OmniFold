@@ -1,0 +1,15 @@
+baseline suite passes (Layout, Gate, Compare, Driver); 13 mutants; start 2026-12-03T04:41:13Z
+t-pilot-log-off            killed
+t-pilot-row-off            killed
+t-sbatch-env               killed
+t-test-only-off            killed
+t2-others-skipped          killed
+t2-others-terminal-off     killed
+t2-others-name-off         killed
+t2-fixed-jobfile           killed
+t2-no-link-out             killed
+t2-no-link-f               killed
+t2-wall-no-term            killed
+t2-wall-no-kill            SURVIVED
+t2-wall-rc                 killed
+end 2026-12-03T05:07:44Z: 12/13 killed; survivors: t2-wall-no-kill

@@ -1,0 +1,8 @@
+utc 2026-12-02T15:42:01Z
+node login34
+0 sealed dir created PASS
+1 genie v3_00_04a linux prof flavours: 2
+1 flavour Linux64bit+3.10-2.17-c2-prof
+1 flavour Linux64bit+3.10-2.17-e17-prof
+CARD-PROBE FAIL: no G18_02b_00_000 tune dir under a flavour
+utc-end 2026-12-02T15:42:03Z

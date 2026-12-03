@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 REC = "docs/orchestration/state/2d-closeout/covfix-20261122/pg/record"
 PATHS = ["3d-unfolding/genie", "setup_salloc_env.sh", f"{REC}/PG-RECORD.json", f"{REC}/genie-manifest.json",
-         f"{REC}/G2111a-members.json"]
+         f"{REC}/G2111a-members.json", f"{REC}/REPLAY-READS.tsv"]
 
 
 def build(commit, repo=REPO, paths=PATHS):

@@ -1,0 +1,27 @@
+You are doing a DELTA-ONLY closure check of a security-sensitive package. READ-ONLY: read files only inside ./inputs (all
+at the top level); write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for
+every claim.
+
+Context. bytes2-codex-report.txt is YOUR OWN byte read of package (a) v2 (an installed-TuneId hash check over one read-only
+ssh to a NERSC login node; the release's config/G18_02* directories hold a SEALED tune that must never be read or reach
+the session). DISPOSITIONS-bytes2.md is the author's disposition of every finding under the director's rulings: T1-T8 in
+scope (fixed), O-a (transcript authenticity rests on the ssh session), O-b (the user's ssh config and the remote shell
+startup are trusted; host key now checked), O-c (hard links, bind mounts, CVMFS snapshot changes) and O-d (same-user
+replacement inside the private OUT) out of scope as README limits; the pins corroborated by an addendum and by GENIE's
+real files as harness fixtures (fixtures--PROVENANCE.txt). delta-code-40f7f134-691c136f.diff is the code change since the
+bytes you read; the other files are the v2.1 package and its two receipts.
+
+Scope: ONLY the findings in YOUR bytes-2 report. Do not raise new findings outside them, except a defect the delta itself
+introduced.
+
+ITEM 1. For each finding in your bytes-2 report, is it CLOSED as DISPOSITIONS-bytes2.md says (or correctly placed out of
+scope as O-a..O-d, or correctly stated as not mutated with a valid reason)? List each with CLOSED / NOT CLOSED and evidence.
+ITEM 2. Did the delta introduce any new defect (code, harness, mutants), in particular any way for sealed content or
+local paths to reach the session, or for an INVALID run's raw bytes to be read or committed?
+ITEM 3. Do the two receipts record one head with every case passing and every mutant killed against the baseline?
+
+End with exactly these lines:
+ITEM 1: ALL CLOSED | NOT CLOSED (list)
+ITEM 2: NONE | DEFECTS (list)
+ITEM 3: CONFIRMED | ISSUES (list)
+VERDICT: CLOSED | NOT CLOSED (list)

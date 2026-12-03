@@ -1,0 +1,15 @@
+TID HDR v2 3.6
+TID FLAVOUR Linux64bit+3.10-2.17-c2-prof
+TID FLAVOUR Linux64bit+3.10-2.17-e17-prof
+TID FILE Linux64bit+3.10-2.17-c2-prof GENIE-Generator/src/Framework/Utils/TuneId.h 61e3704dddb23ad021e36c6595ff4e1517db1a33c11de63dcf0aece8e679e3af
+TID FILE Linux64bit+3.10-2.17-c2-prof include/GENIE/Framework/Utils/TuneId.h 61e3704dddb23ad021e36c6595ff4e1517db1a33c11de63dcf0aece8e679e3af
+TID FILE Linux64bit+3.10-2.17-c2-prof GENIE-Generator/src/Framework/Utils/TuneId.cxx 269d6395de1c7bb5f4688c7fee4eeadafd58dffae1d86097c70170170bbc93d2
+TID FILE Linux64bit+3.10-2.17-e17-prof GENIE-Generator/src/Framework/Utils/TuneId.h 61e3704dddb23ad021e36c6595ff4e1517db1a33c11de63dcf0aece8e679e3af
+TID FILE Linux64bit+3.10-2.17-e17-prof include/GENIE/Framework/Utils/TuneId.h 61e3704dddb23ad021e36c6595ff4e1517db1a33c11de63dcf0aece8e679e3af
+TID FILE Linux64bit+3.10-2.17-e17-prof GENIE-Generator/src/Framework/Utils/TuneId.cxx 269d6395de1c7bb5f4688c7fee4eeadafd58dffae1d86097c70170170bbc93d2
+TID MATCH Linux64bit+3.10-2.17-c2-prof h yes
+TID MATCH Linux64bit+3.10-2.17-c2-prof cxx yes
+TID MATCH Linux64bit+3.10-2.17-e17-prof h yes
+TID MATCH Linux64bit+3.10-2.17-e17-prof cxx yes
+TID VERDICT PASS -
+TID END
