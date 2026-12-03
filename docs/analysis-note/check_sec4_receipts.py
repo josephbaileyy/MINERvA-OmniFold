@@ -365,7 +365,8 @@ def evw5d_phase_space(d: dict, sources: dict[str, str]) -> bool:
     """The input npz (07fccc1a) was dumped without --full-phase-space, so the Sec. 2 truth phase space applies, theta_mu
     < 20 deg included, and Eq. (muon-fiducial) prints the grid's pT and p_par range."""
     code, c = d["code"], d["constants"]
-    eq = (r"\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T<\SI{4.5}{GeV/c} . \label{eq:muon-fiducial}"
+    # p_T\le 4.5 since audit batch 4 B4-19 (M4-DEFINITIONS.md:24: MaxPtMu uses <=)
+    eq = (r"\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T\le\SI{4.5}{GeV/c} . \label{eq:muon-fiducial}"
           in text("sec2_method.tex", sources))
     return (c["input_npz_sha256"].startswith("07fccc1a")
             and "(`07fccc1a…`) was written by `nn_dump_inputs.py`" in code["inputs"]
@@ -579,7 +580,7 @@ EVW2D_CLAIMS = (
      "Sec.~\\ref{sec:selection} [Eq.~\\eqref{eq:muon-fiducial}].",
      lambda d, s: ((ps := d["constants"]["constants"]["phase_space"])["pt"] == [0, 4.5] and ps["pz"] == [1.5, 60.0]
                    and ps["theta_max_deg"] == 20.0
-                   and (r"\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T<\SI{4.5}{GeV/c} . "
+                   and (r"\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T\le\SI{4.5}{GeV/c} . "  # B4-19
                         r"\label{eq:muon-fiducial}") in text("sec2_method.tex", s))),
     ("EVW2D: only the two grids compared with unfoldings (constants.json validity and validated_grids)",
      "Only these two grids were compared with full unfoldings.",
@@ -2774,6 +2775,398 @@ def n12_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# Claims-audit batch 4 (C5-C9 items; FINAL-B4.md sha256 215ec714, two-family read agy gemini-4-hydrogen-xhigh +
+# codex-school gpt-6.2-sol, reads-20261202/b4-read/). Each changed sentence binds the record lines it rests on, quoted
+# here and compared with whitespace collapsed; each withdrawn form stays out. A4_TAG records are read with git show at
+# the evidence tag, with the file's blob id pinned, and fail closed if the tag is missing.
+A4_TAG = "evidence/prepublication-2026-08-20-0b329e8a"
+A4_TAG_BLOBS = {"2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md": "bea717d8787c165b5f062484c40982f8470f0b60"}
+A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' is <p> at A4_TAG
+    "B4-1": (
+        ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 1200, "return 1.0 + amplitude * np.exp(-((pt_arr - pt0) / sigma) ** 2)"),
+        ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 1202, "safe = np.clip(pz_arr, 1e-6, None)"),
+        ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 1203, "return (safe / pz_ref) ** alpha"),
+    ),
+    "B4-2": (
+        ("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md", 19, "N = 96, 10 pairs"),
+        ("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md", 22, "| estimator | mean median (SE) | mean max (SE) | passes |"),
+        ("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md", 24, "| E₉₆ | 0.0821 (0.0038) | 0.7586 (0.0723) | true |"),
+        ("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md", 28, "E₉₆'s worst single pair has a maximum of 1.0652, above the 1.0 bar."),
+    ),
+    "B4-3": (
+        ("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md", 31, '`BIAS_WORSE`, `worse = ["stage0c_gibuu"]`'),
+        ("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md", 38, "PASS: no worse at all 17 truths"),
+        ("docs/analysis-note/make_values_fived16.py", 263, '"stage0c_gibuu": (r"the GiBUU $\\Eavail$ shape"'),
+    ),
+    "B4-4": (
+        ("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", 608, "BLOWS UP by ~4-5 orders of magnitude across the entire iy=1 row"),
+        ("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", 631, "iy=1 blow-up row: raw 36000-51000x  ->  refined 0.775-1.03x (cured)"),
+        ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 2220, 'make_th2d("hUnfold2D"'),
+    ),
+    "B4-5": (
+        ("docs/analysis-note/appB_negweight.tex", 116, "It identified negatively weighted simulated events as the natural in-method "
+                "subtraction~\\cite{ATLAS:2024jets}."),
+    ),
+    "B4-6": (
+        ("docs/orchestration/state/release-zenodo-20261127/rc11/README.md", 20, "the claim that the replay's Fig. 2 is the note's excess map byte for byte is dropped"),
+        ("docs/orchestration/state/release-zenodo-20261127/rc11/README.md", 22, "Figs. 1-4 are named as the package's own output files."),
+    ),
+    "B4-7": (
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 28, 'the release commit for the README\'s "[fixed release commit]"'),
+        ("docs/analysis-note/appD_reproducibility.tex", 59, "% Cite the repository tag or commit once it exists."),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 111, "## F. Input-file identities"),
+    ),
+    "B4-8": (
+        ("nd-unfolding/unbinned_gof.py", 13, "on a train split and measure its accuracy on a held-out test split."),
+        ("VALIDATION_LEDGER.md", 1855, "calibrated because the OmniFold weights were not cross-fitted and the null does not repeat the "
+                "full pipeline."),
+    ),
+    "B4-9": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 151, "14 cells exceed 1 σ_stat."),
+        ("docs/analysis-note/appB_negweight.tex", 83, "exceeds $1\\sigma_{\\mathrm{stat}}$ in 14 of the 205 bins"),
+        ("docs/analysis-note/appB_negweight.tex", 86, "does not show which lies closer to truth"),
+    ),
+    "B4-10": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 140, "C2 is a closure with 20 seeds. It is **not** a coverage test."),
+    ),
+    "B4-11": (
+        ("docs/orchestration/OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md", 42, "Consistent mechanism (inferred, not separately proven)"),
+        ("docs/orchestration/OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md", 93, "Amplification over five iterations is plausible and not shown."),
+    ),
+    "B4-12": (
+        ("docs/analysis-note/records_r08_negweight.tex", 23, "A finite regularized classifier's behavior depends on the estimator."),
+    ),
+    "B4-13": (
+        ("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", 464, "Ran the 2D driver --universe {purity,negweight} directly on the on-disk 5D"),
+        ("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", 465, "universe omnifile (nd-unfolding/runEventLoopOmniFold_5D_1L_universes_full.root;"),
+        ("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", 467, "1 iter, hist, seed 1"),
+        ("docs/orchestration/RUNBOOK-20260807-gbdt-closeout.md", 95, "two-universe spot check at 1 iter / `hist`"),
+    ),
+    "B4-16": (
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 109, "Its 2D check covers 18 printed values, and against main none differ."),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 21, "RC10's 2D check recomputes all 18 printed 2D values"),
+    ),
+    "B4-17": (
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 63, "## 3. Development (seeds 700000–702019"),
+        ("docs/orchestration/OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md", 75, "## 4. Assessment (fresh seeds 800000–805019, withheld W1–W3"),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/r18/ledger.md", 42, "panel (b)'s seeds were separate when it was chosen, later used in development"),
+        ("docs/orchestration/DECISION-20261025-joseph-r18-history-to-note.md", 51, "neither seed set was held out from the estimator's development."),
+    ),
+    "B4-18": (
+        ("docs/analysis-note/records_r04_higherdim.tex", 56, "It uses no retraining."),
+        ("docs/analysis-note/records_r04_higherdim.tex", 56, "The test is first order in the unfolding."),
+        ("docs/EAVAIL_DEFINITION.md", 131, "so the step-2 retraining effect is not in it."),
+    ),
+    "B4-19": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/M4-DEFINITIONS.md", 24, "pT ≤ 4.5 GeV/c (`MaxPtMu`, `<=`; `cuts/MaxPtMu.h:23`)"),
+    ),
+    "B4-20": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/M4-DEFINITIONS.md", 53, "Dead time `phys_n_dead_discr_pair_upstream_prim_track_proj ≤ 1` (`NoDeadtime(1)`; CVU:131-133)."),
+    ),
+    "B4-21": (
+        ("nd-unfolding/s1_assemble.py", 13, "``Flux`` carries the nu-e + IMD constraint weights"),
+        ("nd-unfolding/unified_throw_cov.py", 719, "u = int(rng.integers(n_flux))"),
+        ("nd-unfolding/unified_throw_cov.py", 1047, "C_flux = mat_covariance(np.asarray([flux_x[u] for u in sorted(flux_x)]))"),
+    ),
+    "B4-9b": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 149, "The rule is: FLAG if any cell's mean arm difference exceeds 1 σ_stat, or the integrated "
+                "difference exceeds 0.5 %."),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 151, "The largest is −5.45 σ_stat"),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 152, "The integrated mean arm difference is −0.198 % of the integrated truth"),
+    ),
+    "B4-14": (
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 40, "r_X = x_X / t_X, the unfolded data over that period's own MC truth."),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 57, "m = Σ_X e_X r_X, the exposure-weighted mean double ratio."),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 58, "g_X = r_X / m − 1, so that Σ_X e_X g_X = 0 exactly."),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 59, "V2 = Σ_X e_X², per cell"),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 60, "**C_PL = Σ_X [V2 / (1 − V2)] e_X (x ∘ g_X)(x ∘ g_X)ᵀ**"),
+        ("nd-unfolding/fd_ct_periods.py", 422, "mbar = sum(e[P] * r[P] for P in PER)"),
+        ("nd-unfolding/fd_ct_periods.py", 423, "g = {P: r[P] / mbar - 1.0 for P in PER}"),
+        ("nd-unfolding/fd_ct_periods.py", 425, "k = V2 / (1.0 - V2)"),
+        ("nd-unfolding/fd_ct_periods.py", 426, "C = k * sum(e[P] * np.outer(g[P], g[P]) for P in PER)"),
+    ),
+    "B4-15": (
+        ("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md", 26, "H0(G) is the SIMPLE fine-grid hybrid null that the calibration actually"),
+        ("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md", 28, "with MnvTune v1's shape and G's finite-MC fine-cell fluctuations below it"),
+        ("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md", 34, "the sub-fine-residual variants F +- 2 delta_M1 (kappa = 2"),
+        ("publication/kappa/RECORD-20261008-kappa-breakdown.md", 5, "the size or direction of the true residual below the fine grid"),
+        ("publication/kappa/RECORD-20261008-kappa-breakdown.md", 110, "only ±κ·δ_M1 along the frozen direction was scanned."),
+    ),
+    "B4-21p": (
+        ("docs/orchestration/state/GRADE-20260920-cause3-two-member.json", 69, '"path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/mii/member_k001200/uq_5d/unified_throw_cov_5d.root", "role": "throw",'),
+        ("docs/orchestration/state/GRADE-20260920-cause3-two-member.json", 128, '"path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/mii/member_k000000/uq_5d/unified_throw_cov_5d.root", "role": "throw",'),
+        ("nd-unfolding/unified_throw_cov.py", 719, "u = int(rng.integers(n_flux))"),
+        ("nd-unfolding/unified_throw_cov.py", 1047, "C_flux = mat_covariance(np.asarray([flux_x[u] for u in sorted(flux_x)]))"),
+    ),
+}
+A4_OVERRIDE = None  # the self-test plants altered records here
+
+
+def a4() -> dict:
+    """Each pinned record, whitespace collapsed, keyed by path; the closure script's tilt defaults; the ens1 table."""
+    if A4_OVERRIDE is not None:
+        return A4_OVERRIDE
+    import subprocess
+    root = HERE.parents[1]
+    d = {}
+    for pins in A4_PINS.values():
+        for p, _, _ in pins:
+            if p in d:
+                continue
+            if p.startswith("tag:"):
+                blob = subprocess.run(["git", "-C", str(root), "rev-parse", f"{A4_TAG}:{p[4:]}"], capture_output=True,
+                                      text=True).stdout.strip()
+                raw = subprocess.run(["git", "-C", str(root), "show", f"{A4_TAG}:{p[4:]}"], capture_output=True,
+                                     text=True).stdout if blob == A4_TAG_BLOBS.get(p[4:]) else ""
+            else:
+                raw = (root / p).read_text()
+            d[p] = re.sub(r"\s+", " ", raw)
+    d["tilt_py"] = (root / "2d-unfolding/uq/closure/closure_truth_reweight.py").read_text()
+    d["mv_py"] = (root / "docs/analysis-note/make_values_fived16.py").read_text()
+    return d
+
+
+def _a4_pins(d: dict, item: str) -> bool:
+    return all(re.sub(r"\s+", " ", t) in d.get(p, "") for p, _, t in A4_PINS[item])
+
+
+def _a4_tilt(d: dict, s: dict) -> bool:
+    """B4-1: the tested weights printed from closure_truth_reweight.py's defaults (:88-92)."""
+    a = dict(re.findall(r'ap\.add_argument\("--(amplitude|sigma|pt0|alpha|pz-ref)", type=float, default=([0-9.]+)\)',
+                        d["tilt_py"]))
+    if len(a) != 5:
+        return False
+    g = lambda k: f"{float(a[k]):g}"
+    want = (f"The tested weights are $1+{g('amplitude')}\\exp[-((p_T-{g('pt0')})/{g('sigma')})^2]$ and "
+            f"$(p_\\parallel/{g('pz-ref')})^{{{g('alpha')}}}$, with momenta expressed in $\\mathrm{{GeV}}/c$.")
+    return text("appA_methods.tex", s).count(want) == 1
+
+
+def _a4_ens1(d: dict, s: dict) -> bool:
+    """B4-2: ens1-median/max print the record's mean median and mean max at .2f, from st['mean_median'/'mean_max']."""
+    m = re.search(r"\| E₉₆ \| ([0-9.]+) \([0-9.]+\) \| ([0-9.]+) \([0-9.]+\) \| true \|",
+                  d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"])
+    v = _b3w_values(s)
+    return (m is not None and (v.get("ens1-median"), v.get("ens1-max")) == (f"{float(m[1]):.2f}", f"{float(m[2]):.2f}")
+            and "v[\"ens1-median\"], v[\"ens1-max\"] = f\"{st['mean_median']:.2f}\", f\"{st['mean_max']:.2f}\"" in d["mv_py"])
+
+
+def _a4_kappa(d: dict, s: dict) -> bool:
+    """B4-15: the printed kappa (jtMoneKappa) is the calibration's claim-variant kappa (RECORD-20261005 :34)."""
+    k = re.findall(r"\(kappa = ([0-9.]+);", d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"])
+    m = re.findall(r"\\newcommand\{\\jtMoneKappa\}\{([0-9.]+)\}", text("values_inference.tex", s))
+    return len(k) == 1 and m == [k[0]]
+
+
+def _a4_gibuu(d: dict) -> bool:
+    """B4-3: the failed truth is stage0c_gibuu, which the note prints as the GiBUU E_avail shape, not A7_gibuu."""
+    return ('`worse = ["stage0c_gibuu"]`' in d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"]
+            and '"A7_gibuu"' not in d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].split(
+                "BIAS_WORSE")[1][:80])
+
+
+AUDIT4_CLAIMS = (
+    ("B4-1 appA_methods: unfold_2d_omnifold_unbinned.py:1200; unfold_2d_omnifold_unbinned.py:1202; "
+     "unfold_2d_omnifold_unbinned.py:1203",
+     "appA_methods.tex",
+     "The tested weights are $1+0.2\\exp[-((p_T-0.4)/0.1)^2]$ and $(p_\\parallel/5)^{0.1}$, with momenta"
+     " expressed in $\\mathrm{GeV}/c$.",
+     lambda d, s: _a4_pins(d, "B4-1") and _a4_tilt(d, s)),
+    ("B4-2 appC_supplementary: OUTCOME-20261109-ens1-stab-pass-bias-worse.md:19; "
+     "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:22; "
+     "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:24; "
+     "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:28",
+     "appC_supplementary.tex",
+     "An ensemble-averaged variant passes the stability test on pseudo-data, with mean median and "
+     "maximum shifts of \\fvval{ens1-median} and \\fvval{ens1-max}. It worsens closure for the GiBUU "
+     "$E_{\\mathrm{avail}}$ shape and was therefore not adopted.",
+     lambda d, s: _a4_pins(d, "B4-2") and _a4_ens1(d, s)),
+    ("B4-3 appD_reproducibility: OUTCOME-20261109-ens1-stab-pass-bias-worse.md:31; "
+     "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:38; make_values_fived16.py:263",
+     "appD_reproducibility.tex",
+     "Prespecified rounding tolerances and a prespecified rule that closure bias be no worse at all 17"
+     " truths. The averaged fit failed that rule at the GiBUU $E_{\\mathrm{avail}}$ shape.",
+     lambda d, s: _a4_pins(d, "B4-3") and _a4_gibuu(d)),
+    ("B4-4 appB_negweight: bkg_negweight_state.md:608; bkg_negweight_state.md:631; "
+     "unfold_2d_omnifold_unbinned.py:2220",
+     "appB_negweight.tex",
+     "With exact-split trees, the direct fit produced large excursions in the lowest $p_\\parallel$ bin"
+     " that the refinement removed.",
+     lambda d, s: _a4_pins(d, "B4-4")),
+    ("B4-5 appB_negweight: appB_negweight.tex:116",
+     "appB_negweight.tex",
+     "Subsequent guidance recommends this subtraction for nontrivial irreducible "
+     "backgrounds~\\cite{Canelli:2025guide}.",
+     lambda d, s: _a4_pins(d, "B4-5")),
+    ("B4-6 appD_reproducibility: README.md:20; README.md:22",
+     "appD_reproducibility.tex",
+     "It regenerates the package's $(E_{\\mathrm{avail}},W)$ excess-map figure.",
+     lambda d, s: _a4_pins(d, "B4-6")),
+    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:28; appD_reproducibility.tex:59; "
+     "UPLOAD-MANIFEST.md:111",
+     "appD_reproducibility.tex",
+     "The deposit's manifests record the input digests for replay and the five-axis products.",
+     lambda d, s: _a4_pins(d, "B4-7")),
+    ("B4-8 appA_methods: unbinned_gof.py:13; VALIDATION_LEDGER.md:1855",
+     "appA_methods.tex",
+     "Descriptive because the OmniFold weights were not cross-fitted and the null does not repeat the "
+     "full unfolding",
+     lambda d, s: _a4_pins(d, "B4-8")),
+    ("B4-9 appA_methods: RE1-REPORT-2.md:151; appB_negweight.tex:83; appB_negweight.tex:86",
+     "appA_methods.tex",
+     "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.",
+     lambda d, s: _a4_pins(d, "B4-9")),
+    ("B4-10 appB_negweight: RE1-REPORT-2.md:140",
+     "appB_negweight.tex",
+     "The 20 paired pseudo-experiments measure the difference between the two treatments' biases at "
+     "nominal truth. This closure is not a coverage test.",
+     lambda d, s: _a4_pins(d, "B4-10")),
+    ("B4-11 appB_negweight: OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:42; "
+     "OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:93",
+     "appB_negweight.tex",
+     "Purity subtraction corrects the reconstructed bin integral, while the unbinned learner can "
+     "respond to background variation within the bin.",
+     lambda d, s: _a4_pins(d, "B4-11")),
+    ("B4-12 appB_negweight: records_r08_negweight.tex:23",
+     "appB_negweight.tex",
+     "How closely finite regularized classifiers follow this identity depends on the estimator.",
+     lambda d, s: _a4_pins(d, "B4-12")),
+    ("B4-13 appB_negweight: bkg_negweight_state.md:464; bkg_negweight_state.md:465; "
+     "bkg_negweight_state.md:467; RUNBOOK-20260807-gbdt-closeout.md:95",
+     "appB_negweight.tex",
+     "The five-dimensional check is a spot check of two individual variations. It ran the "
+     "two-dimensional unfolding driver on the five-dimensional input file for one run period, with one"
+     " unfolding iteration and the scikit-learn histogram-based learner.",
+     lambda d, s: _a4_pins(d, "B4-13")),
+    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:109; UPLOAD-MANIFEST.md:21",
+     "appD_reproducibility.tex",
+     "It also recomputes 18 of the two-dimensional benchmark values of Sec.~\\ref{sec:part-2d} for the "
+     "\\estTwoD{}, from the deposited central values and covariance and the values and covariance of "
+     "Ref.~\\cite{MINERvA:2021owq}.",
+     lambda d, s: _a4_pins(d, "B4-16")),
+    ("B4-17 appD_reproducibility: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:63; "
+     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:75; ledger.md:42; "
+     "DECISION-20261025-joseph-r18-history-to-note.md:51",
+     "appD_reproducibility.tex",
+     "The low-capacity recovery test used development seeds. The refined-estimator tests at three "
+     "withheld truth shapes used separate assessment seeds that later entered estimator development.",
+     lambda d, s: _a4_pins(d, "B4-17")),
+    ("B4-18 sec2_method: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
+     "EAVAIL_DEFINITION.md:131",
+     "sec2_method.tex",
+     "Using the charged-pion mass instead shifts the \\resSixteen{} (Sec.~\\ref{sec:fived16}) by at most"
+     " \\fvval{eav-cellmax} standard deviations in any cell, to first order without retraining.",
+     lambda d, s: _a4_pins(d, "B4-18")),
+    ("B4-18 appD_reproducibility: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
+     "EAVAIL_DEFINITION.md:131",
+     "appD_reproducibility.tex",
+     "The charged-pion mass would shift the sixteen cells by at most \\fvval{eav-cellmax} standard "
+     "deviations, to first order without retraining.",
+     lambda d, s: _a4_pins(d, "B4-18")),
+    ("B4-19 sec2_method: M4-DEFINITIONS.md:24",
+     "sec2_method.tex",
+     "p_T\\le\\SI{4.5}{GeV/c} .",
+     lambda d, s: _a4_pins(d, "B4-19")),
+    ("B4-20 sec2_method: M4-DEFINITIONS.md:53",
+     "sec2_method.tex",
+     "We reject antineutrino candidates and events with more than one dead upstream discriminator pair"
+     " along the projected primary track in every unfolding.",
+     lambda d, s: _a4_pins(d, "B4-20")),
+    ("B4-21 appA_methods: s1_assemble.py:13; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "appA_methods.tex",
+     "For the 100 flux universes in the 2D and sixteen-cell covariances, they incorporate the "
+     "neutrino--electron scattering and inverse-muon-decay constraints. Both the five-axis covariance "
+     "$V_Z$ and the projection $V_{EW}$ built from it weight the flux universes equally.",
+     lambda d, s: _a4_pins(d, "B4-21")),
+    ("B4-9b appA_methods: RE1-REPORT-2.md:149; RE1-REPORT-2.md:151; RE1-REPORT-2.md:152",
+     "appA_methods.tex",
+     "Flag rule set in advance, raised by an absolute mean difference above $1\\sigma_{\\mathrm{stat}}$ "
+     "in any bin or above 0.5\\% of the integrated truth",
+     lambda d, s: _a4_pins(d, "B4-9b")),
+    ("B4-14 appA_methods: DESIGN.md:40; DESIGN.md:57; DESIGN.md:58; DESIGN.md:59; DESIGN.md:60; "
+     "fd_ct_periods.py:422; fd_ct_periods.py:423; fd_ct_periods.py:425; fd_ct_periods.py:426",
+     "appA_methods.tex",
+     "For each group $X$ we divide the unfolded result bin by bin by that group's simulated truth to "
+     "form $r_X$. Its displacement vector is $d_X=x\\,(r_X/\\bar r-1)$, taken bin by bin, where $\\bar "
+     "r=\\sum_Y e_Yr_Y$ is the mean ratio weighted by the exposure shares $e_Y$ and $x$ is the pooled "
+     "central cross section. The covariance is $\\sum_X w_X\\,d_Xd_X^{\\mathsf T}$ with $w_X=e_X\\sum_Y "
+     "e_Y^2/(1-\\sum_Y e_Y^2)$.",
+     lambda d, s: _a4_pins(d, "B4-14")),
+    ("B4-15 appA_methods: RECORD-20261005-s5p-joint-5d-inference-result.md:26; "
+     "RECORD-20261005-s5p-joint-5d-inference-result.md:28; "
+     "RECORD-20261005-s5p-joint-5d-inference-result.md:34; RECORD-20261008-kappa-breakdown.md:5; "
+     "RECORD-20261008-kappa-breakdown.md:110",
+     "appA_methods.tex",
+     "\\item \\emph{Subcell composition.} The calibration simulates the MINERvA Tune~v1 composition "
+     "below the fine grid and tests only shifts of $\\pm\\jtMoneKappa\\,\\delta_{\\mathrm{fine}}$ along the"
+     " measured refinement direction. A rejection carries over to the generator prediction only if "
+     "replacing that composition with the generator's shifts the result within "
+     "$\\pm\\jtMoneKappa\\,\\delta_{\\mathrm{fine}}$ along that direction. The effect of a shift in another"
+     " direction and the size of the true residual below the fine grid are not measured.",
+     lambda d, s: _a4_pins(d, "B4-15") and _a4_kappa(d, s)),
+    ("B4-21p primer_body: GRADE-20260920-cause3-two-member.json:69; "
+     "GRADE-20260920-cause3-two-member.json:128; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "primer_body.tex",
+     "We have built an uncertainty for the five-quantity result, and the two-quantity $(\\Eavail,W)$ "
+     "version of that uncertainty. The five-quantity uncertainty, its $(\\Eavail,W)$ projection, and "
+     "both test versions used below give equal weight to the 100 neutrino-flux variations, without "
+     "applying the weights from neutrino--electron scattering and inverse muon decay.",
+     lambda d, s: _a4_pins(d, "B4-21p")),
+    ("B4-21p primer_body: GRADE-20260920-cause3-two-member.json:69; "
+     "GRADE-20260920-cause3-two-member.json:128; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "primer_body.tex",
+     "of their own uncertainty, in which the flux variations count equally;",
+     lambda d, s: _a4_pins(d, "B4-21p")),
+    ("B4-21p primer_body: GRADE-20260920-cause3-two-member.json:69; "
+     "GRADE-20260920-cause3-two-member.json:128; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "primer_body.tex",
+     "of their own uncertainty, in which the flux variations count equally.",
+     lambda d, s: _a4_pins(d, "B4-21p")),
+)
+AUDIT4_ABSENT = (
+    ("B4-1: the withdrawn form stays out: 1+0.1(p_\\parallel-5)", "appA_methods.tex", "1+0.1(p_\\parallel-5)"),
+    ("B4-2: the withdrawn form stays out: at the median and \\fvval{ens1-max} at most", "appC_supplementary.tex", "at the median and \\fvval{ens1-max} at most"),
+    ("B4-3: the withdrawn form stays out: no rule for weighing the closure trade-off", "appD_reproducibility.tex", "no rule for weighing the closure trade-off"),
+    ("B4-4: the withdrawn form stays out: large excursions at low $p_T$", "appB_negweight.tex", "large excursions at low $p_T$"),
+    ("B4-5: the withdrawn form stays out: recommends this subtraction for nontrivial backgrounds", "appB_negweight.tex", "recommends this subtraction for nontrivial backgrounds"),
+    ("B4-6: the withdrawn form stays out: excess map (Fig.~\\ref{fig:eavailWexcess}) exactly", "appD_reproducibility.tex", "excess map (Fig.~\\ref{fig:eavailWexcess}) exactly"),
+    ("B4-7: the withdrawn form stays out: The deposit identifies the code release", "appD_reproducibility.tex", "The deposit identifies the code release"),
+    ("B4-8: the withdrawn form stays out: Descriptive because training and evaluation share the sample", "appA_methods.tex", "Descriptive because training and evaluation share the sample"),
+    ("B4-9: the withdrawn form stays out: The refined result is closer to truth in those bins.", "appA_methods.tex", "The refined result is closer to truth in those bins."),
+    ("B4-10: the withdrawn form stays out: too few to test interval coverage", "appB_negweight.tex", "too few to test interval coverage"),
+    ("B4-11: the withdrawn form stays out: the unbinned learner resolves background variation", "appB_negweight.tex", "the unbinned learner resolves background variation"),
+    ("B4-12: the withdrawn form stays out: Finite, regularized classifiers approximate this identity.", "appB_negweight.tex", "Finite, regularized classifiers approximate this identity."),
+    ("B4-13: the withdrawn form stays out: The five-dimensional systematic check covers two individual"
+     " variations", "appB_negweight.tex", "The five-dimensional systematic check covers two individual variations"),
+    ("B4-16: the withdrawn form stays out: recomputes the two-dimensional benchmark numbers", "appD_reproducibility.tex", "recomputes the two-dimensional benchmark numbers"),
+    ("B4-17: the withdrawn form stays out: reuse seed sets from estimator development", "appD_reproducibility.tex", "reuse seed sets from estimator development"),
+    ("B4-19: the withdrawn form stays out: p_T<\\SI{4.5}{GeV/c}", "sec2_method.tex", "p_T<\\SI{4.5}{GeV/c}"),
+    ("B4-20: the withdrawn form stays out: events overlapping detector dead time", "sec2_method.tex", "events overlapping detector dead time"),
+    ("B4-21: the withdrawn form stays out: For the 100 flux universes, they incorporate", "appA_methods.tex", "For the 100 flux universes, they incorporate"),
+    ("B4-9b: the withdrawn form stays out: Descriptive comparison at a common statistical scale, "
+     "because no common criterion was set in advance", "appA_methods.tex", "Descriptive comparison at a common statistical scale, because no common criterion was set in "
+     "advance"),
+    ("B4-14: the withdrawn form stays out: subtract the exposure-weighted mean of the three ratios", "appA_methods.tex", "subtract the exposure-weighted mean of the three ratios"),
+    ("B4-15: the withdrawn form stays out: must shift the result by at most twice the last measured "
+     "refinement change", "appA_methods.tex", "must shift the result by at most twice the last measured refinement change"),
+)
+
+
+def audit4_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = a4()
+    out = []
+    for lab, f, sent, fact in AUDIT4_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, IndexError) as e:
+            good = False
+            print(f"  audit 4 record error in {lab!r}: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in AUDIT4_ABSENT]
+    return out
+
+
 def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = capgap()
     out = []
@@ -3155,6 +3548,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += batch3_claims(sources)
     rows += batch3w_claims(sources)
     rows += n12_claims(sources)
+    rows += audit4_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -3602,6 +3996,109 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
         finally:
             N12_OVERRIDE = None
     return caught, ok
+
+
+_A4_MUT = (  # (row index in AUDIT4_CLAIMS, old, new): one meaning change per bound sentence
+    (0, "(p_\\parallel/5)^{0.1}", "(p_\\parallel/5)^{0.2}"),
+    (1, "with mean median and maximum shifts", "with median and maximum shifts"),
+    (2, "no worse at all 17 truths", "no worse at all 16 truths"),
+    (3, "large excursions in the lowest $p_\\parallel$ bin", "large excursions in the highest $p_\\parallel$ bin"),
+    (4, "nontrivial irreducible backgrounds", "nontrivial reducible backgrounds"),
+    (5, "the package's $(E_{\\mathrm{avail}},W)$ excess-map figure", "the note's $(E_{\\mathrm{avail}},W)$ excess-map figure"),
+    (6, "The deposit's manifests record the input digests", "The deposit's manifests omit the input digests"),
+    (7, "the OmniFold weights were not cross-fitted", "the OmniFold weights were cross-fitted"),
+    (8, "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.", "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 41 bins."),
+    (9, "This closure is not a coverage test.", "This closure is a coverage test."),
+    (10, "the unbinned learner can respond to background", "the unbinned learner removes background"),
+    (11, "follow this identity depends on the estimator.", "follow this identity is the same for any estimator."),
+    (12, "with one unfolding iteration and the scikit-learn", "with five unfolding iterations and the scikit-learn"),
+    (13, "It also recomputes 18 of the two-dimensional", "It also recomputes 81 of the two-dimensional"),
+    (14, "The low-capacity recovery test used development seeds.", "The low-capacity recovery test used assessment seeds."),
+    (15, "standard deviations in any cell, to first order without retraining.", "standard deviations in any cell, with retraining."),
+    (16, "standard deviations, to first order without retraining.", "standard deviations, after retraining."),
+    (17, "p_T\\le\\SI{4.5}{GeV/c}", "p_T\\le\\SI{5.4}{GeV/c}"),
+    (18, "with more than one dead upstream discriminator pair", "with more than two dead upstream discriminator pairs"),
+    (19, "weight the flux universes equally.", "weight the flux universes by the constraints."),
+    (20, "raised by an absolute mean difference above", "raised by a mean difference above"),
+    (21, "with $w_X=e_X\\sum_Y e_Y^2/(1-\\sum_Y e_Y^2)$", "with $w_X=e_X$"),
+    (22, "below the fine grid are not measured.", "below the fine grid are measured."),
+    (23, "both test versions used below give equal weight to the 100", "both test versions used below apply the constraint weights to the 100"),
+    (24, "of their own uncertainty, in which the flux variations count equally;",
+     "of their own uncertainty, in which the flux variations carry the constraint weights;"),
+    (25, "of their own uncertainty, in which the flux variations count equally.",
+     "of their own uncertainty, in which the flux variations carry the constraint weights."),
+)
+
+
+def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Claims-audit batch 4: each bound sentence's meaning change, each item's first record pin removed, the tilt
+    defaults, the ens1 table, the failed truth and a moved evidence tag must fail the row(s) named; each withdrawn form
+    re-inserted must fail. Returns (caught, ok)."""
+    import copy
+    global A4_OVERRIDE
+    caught, ok = 0, True
+    labs = [r[0] for r in AUDIT4_CLAIMS]
+
+    def expect(what: str, trial, idx) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]}
+        if {labs[i] for i in idx} <= got:
+            caught += 1; print(f"  caught      audit 4: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  audit 4: {what}")
+
+    muts = list(_A4_MUT) + [(22, None, None)]  # the printed kappa macro changed (values_inference.tex)
+    for i, old, new in muts:
+        if old is None:
+            f, old, new = "values_inference.tex", "\\newcommand{\\jtMoneKappa}{2}", "\\newcommand{\\jtMoneKappa}{3}"
+            if base[f].count(old) != 1:
+                ok = False; print(f"  NOT FOUND   audit 4 mutation {old!r}"); continue
+            trial = dict(base); trial[f] = base[f].replace(old, new)
+            expect(f"B4-15: printed {new}", trial, (i,)); continue
+        f = AUDIT4_CLAIMS[i][1]
+        if base[f].count(old) != 1 or AUDIT4_CLAIMS[i][2].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   audit 4 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{labs[i].split()[0]}: {old} -> {new}", trial, (i,))
+    rec = a4()
+    items = list(A4_PINS)
+    plants = [(f"{k}: pinned record text removed ({Path(A4_PINS[k][0][0]).name}:{A4_PINS[k][0][1]})",
+               (lambda k: lambda d: d.__setitem__(A4_PINS[k][0][0], d[A4_PINS[k][0][0]].replace(
+                   re.sub(r"\s+", " ", A4_PINS[k][0][2]), "")))(k),
+               tuple(j for j, r in enumerate(AUDIT4_CLAIMS) if r[0].startswith(k + " ")))
+              for k in items]
+    plants += [
+        ("B4-1: the tilt alpha default 0.2",
+         lambda d: d.__setitem__("tilt_py", d["tilt_py"].replace('"--alpha", type=float, default=0.1', '"--alpha", type=float, default=0.2')),
+         (0,)),
+        ("B4-2: the ens1 mean max 0.7686",
+         lambda d: d.__setitem__("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md",
+                                 d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace("0.7586 (0.0723)", "0.7686 (0.0723)")),
+         (1,)),
+        ("B4-3: the failed truth A7_gibuu",
+         lambda d: d.__setitem__("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md",
+                                 d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace(
+                                     '`worse = ["stage0c_gibuu"]`', '`worse = ["A7_gibuu"]`')),
+         (2,)),
+        ("B4-15: the calibration's kappa 3",
+         lambda d: d.__setitem__("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md",
+                                 d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"].replace("(kappa = 2;", "(kappa = 3;")),
+         (22,)),
+        ("B4-4/B4-13: the evidence tag's file has another blob",
+         lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (3, 12)),
+    ]
+    for what, plant, idx in plants:
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   audit 4 record plant {what}"); continue
+        try:
+            A4_OVERRIDE = d
+            expect(f"record: {what}", dict(base), idx)
+        finally:
+            A4_OVERRIDE = None
+    c, o = _absent_self_test(base, AUDIT4_ABSENT, "audit 4")
+    return caught + c, ok and o
 
 
 def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -4982,6 +5479,8 @@ def self_test() -> int:
     c, o = _batch3w_self_test(base)
     caught += c; ok = ok and o
     c, o = _n12_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _audit4_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))

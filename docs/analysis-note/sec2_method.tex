@@ -20,10 +20,10 @@ The signal follows the inclusive charged-current (CC) $\nu_\mu$ definition on hy
 \begin{equation}
   \theta_\mu<20^\circ,\quad
   1.5<p_\parallel<\SI{60}{GeV/c},\quad
-  p_T<\SI{4.5}{GeV/c} .
+  p_T\le\SI{4.5}{GeV/c} .
   \label{eq:muon-fiducial}
 \end{equation}
-The reconstructed selection requires a vertex in the same fiducial volume and a muon at $\theta_\mu<20^\circ$ matched to a successfully fitted MINOS track. We reject antineutrino candidates and events overlapping detector dead time in every unfolding. The simulated background includes selected neutral-current events, other-flavor or wrong-sign CC interactions, interactions outside the fiducial volume, and CC $\nu_\mu$ events that enter the reconstructed sample from outside the true muon phase space. On the 2D reconstructed grid, this background accounts for \SI{2.91}{\percent} of the selected data yield, ranging from \SI{2.72}{\percent} to \SI{3.23}{\percent} across run periods.
+The reconstructed selection requires a vertex in the same fiducial volume and a muon at $\theta_\mu<20^\circ$ matched to a successfully fitted MINOS track. We reject antineutrino candidates and events with more than one dead upstream discriminator pair along the projected primary track in every unfolding. The simulated background includes selected neutral-current events, other-flavor or wrong-sign CC interactions, interactions outside the fiducial volume, and CC $\nu_\mu$ events that enter the reconstructed sample from outside the true muon phase space. On the 2D reconstructed grid, this background accounts for \SI{2.91}{\percent} of the selected data yield, ranging from \SI{2.72}{\percent} to \SI{3.23}{\percent} across run periods.
 
 \phantomsection
 \label{sec:controlplots}
@@ -57,7 +57,7 @@ The true available energy is a sum over final-state protons, charged and neutral
   \label{eq:available-energy-true}
   \csname ltx@label\endcsname{eq:eavail-implemented}
 \end{equation}
-The sum counts proton kinetic energy and the full energy of neutral pions and photons. Following the MINERvA analysis software, the charged-pion term subtracts \SI{135}{MeV}, the neutral-pion mass. The charged-pion mass is \SI{139.57}{MeV}. Using the charged-pion mass instead shifts the \resSixteen{} (Sec.~\ref{sec:fived16}) by at most \fvval{eav-cellmax} standard deviations in any cell. Neutrons and all other species outside the sum are omitted, so $E_{\mathrm{avail}}$ captures only part of the hadronic energy transfer. The reconstructed quantity uses the tracker and electromagnetic calorimeter (ECAL) deposits after removing energy attributed to the muon,
+The sum counts proton kinetic energy and the full energy of neutral pions and photons. Following the MINERvA analysis software, the charged-pion term subtracts \SI{135}{MeV}, the neutral-pion mass. The charged-pion mass is \SI{139.57}{MeV}. Using the charged-pion mass instead shifts the \resSixteen{} (Sec.~\ref{sec:fived16}) by at most \fvval{eav-cellmax} standard deviations in any cell, to first order without retraining. Neutrons and all other species outside the sum are omitted, so $E_{\mathrm{avail}}$ captures only part of the hadronic energy transfer. The reconstructed quantity uses the tracker and electromagnetic calorimeter (ECAL) deposits after removing energy attributed to the muon,
 % A1 (Joseph 2026-11-29, batch 6): 135 MeV is MINERvA101 CVUniverse's mass_pion (3d-unfolding/genie/genie_to_xsec3d.py:42, "matches CVUniverse mass_pion=135 MeV"); 139.57 MeV is the toolkit's charged-pion mass (MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h:259, "const double mpi = 139.57;  // MeV"), the PDG value at this precision.
 % 2026-11-25 (Joseph: phrase the pion constant and W^true alike, both MINERvA software conventions; CVUniverse.h mass_pion=135, GetTrueExperimentersW): 135 MeV is the neutral-pion mass (docs/EAVAIL_DEFINITION.md sec. 3); the cell shift is eav-cellmax (values_fived16.tex), ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md sec. 7, kept per DECISION-20261101-joseph-eavail-keep-135.md item 1.
 \begin{equation}
