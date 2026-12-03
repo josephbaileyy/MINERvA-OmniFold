@@ -2868,6 +2868,36 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("nd-unfolding/unified_throw_cov.py", 719, "u = int(rng.integers(n_flux))"),
         ("nd-unfolding/unified_throw_cov.py", 1047, "C_flux = mat_covariance(np.asarray([flux_x[u] for u in sorted(flux_x)]))"),
     ),
+    "B4-9b": (
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 149, "The rule is: FLAG if any cell's mean arm difference exceeds 1 σ_stat, or the integrated "
+                "difference exceeds 0.5 %."),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 151, "The largest is −5.45 σ_stat"),
+        ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 152, "The integrated mean arm difference is −0.198 % of the integrated truth"),
+    ),
+    "B4-14": (
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 40, "r_X = x_X / t_X, the unfolded data over that period's own MC truth."),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 57, "m = Σ_X e_X r_X, the exposure-weighted mean double ratio."),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 58, "g_X = r_X / m − 1, so that Σ_X e_X g_X = 0 exactly."),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 59, "V2 = Σ_X e_X², per cell"),
+        ("docs/orchestration/state/2d-closeout/playlist-term/DESIGN.md", 60, "**C_PL = Σ_X [V2 / (1 − V2)] e_X (x ∘ g_X)(x ∘ g_X)ᵀ**"),
+        ("nd-unfolding/fd_ct_periods.py", 422, "mbar = sum(e[P] * r[P] for P in PER)"),
+        ("nd-unfolding/fd_ct_periods.py", 423, "g = {P: r[P] / mbar - 1.0 for P in PER}"),
+        ("nd-unfolding/fd_ct_periods.py", 425, "k = V2 / (1.0 - V2)"),
+        ("nd-unfolding/fd_ct_periods.py", 426, "C = k * sum(e[P] * np.outer(g[P], g[P]) for P in PER)"),
+    ),
+    "B4-15": (
+        ("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md", 26, "H0(G) is the SIMPLE fine-grid hybrid null that the calibration actually"),
+        ("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md", 28, "with MnvTune v1's shape and G's finite-MC fine-cell fluctuations below it"),
+        ("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md", 34, "the sub-fine-residual variants F +- 2 delta_M1 (kappa = 2"),
+        ("publication/kappa/RECORD-20261008-kappa-breakdown.md", 5, "the size or direction of the true residual below the fine grid"),
+        ("publication/kappa/RECORD-20261008-kappa-breakdown.md", 110, "only ±κ·δ_M1 along the frozen direction was scanned."),
+    ),
+    "B4-21p": (
+        ("docs/orchestration/state/GRADE-20260920-cause3-two-member.json", 69, '"path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/mii/member_k001200/uq_5d/unified_throw_cov_5d.root", "role": "throw",'),
+        ("docs/orchestration/state/GRADE-20260920-cause3-two-member.json", 128, '"path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/mii/member_k000000/uq_5d/unified_throw_cov_5d.root", "role": "throw",'),
+        ("nd-unfolding/unified_throw_cov.py", 719, "u = int(rng.integers(n_flux))"),
+        ("nd-unfolding/unified_throw_cov.py", 1047, "C_flux = mat_covariance(np.asarray([flux_x[u] for u in sorted(flux_x)]))"),
+    ),
 }
 A4_OVERRIDE = None  # the self-test plants altered records here
 
@@ -2919,6 +2949,13 @@ def _a4_ens1(d: dict, s: dict) -> bool:
     v = _b3w_values(s)
     return (m is not None and (v.get("ens1-median"), v.get("ens1-max")) == (f"{float(m[1]):.2f}", f"{float(m[2]):.2f}")
             and "v[\"ens1-median\"], v[\"ens1-max\"] = f\"{st['mean_median']:.2f}\", f\"{st['mean_max']:.2f}\"" in d["mv_py"])
+
+
+def _a4_kappa(d: dict, s: dict) -> bool:
+    """B4-15: the printed kappa (jtMoneKappa) is the calibration's claim-variant kappa (RECORD-20261005 :34)."""
+    k = re.findall(r"\(kappa = ([0-9.]+);", d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"])
+    m = re.findall(r"\\newcommand\{\\jtMoneKappa\}\{([0-9.]+)\}", text("values_inference.tex", s))
+    return len(k) == 1 and m == [k[0]]
 
 
 def _a4_gibuu(d: dict) -> bool:
@@ -3041,6 +3078,50 @@ AUDIT4_CLAIMS = (
      "neutrino--electron scattering and inverse-muon-decay constraints. Both the five-axis covariance "
      "$V_Z$ and the projection $V_{EW}$ built from it weight the flux universes equally.",
      lambda d, s: _a4_pins(d, "B4-21")),
+    ("B4-9b appA_methods: RE1-REPORT-2.md:149; RE1-REPORT-2.md:151; RE1-REPORT-2.md:152",
+     "appA_methods.tex",
+     "Flag rule set in advance, raised by an absolute mean difference above $1\\sigma_{\\mathrm{stat}}$ "
+     "in any bin or above 0.5\\% of the integrated truth",
+     lambda d, s: _a4_pins(d, "B4-9b")),
+    ("B4-14 appA_methods: DESIGN.md:40; DESIGN.md:57; DESIGN.md:58; DESIGN.md:59; DESIGN.md:60; "
+     "fd_ct_periods.py:422; fd_ct_periods.py:423; fd_ct_periods.py:425; fd_ct_periods.py:426",
+     "appA_methods.tex",
+     "For each group $X$ we divide the unfolded result bin by bin by that group's simulated truth to "
+     "form $r_X$. Its displacement vector is $d_X=x\\,(r_X/\\bar r-1)$, taken bin by bin, where $\\bar "
+     "r=\\sum_Y e_Yr_Y$ is the mean ratio weighted by the exposure shares $e_Y$ and $x$ is the pooled "
+     "central cross section. The covariance is $\\sum_X w_X\\,d_Xd_X^{\\mathsf T}$ with $w_X=e_X\\sum_Y "
+     "e_Y^2/(1-\\sum_Y e_Y^2)$.",
+     lambda d, s: _a4_pins(d, "B4-14")),
+    ("B4-15 appA_methods: RECORD-20261005-s5p-joint-5d-inference-result.md:26; "
+     "RECORD-20261005-s5p-joint-5d-inference-result.md:28; "
+     "RECORD-20261005-s5p-joint-5d-inference-result.md:34; RECORD-20261008-kappa-breakdown.md:5; "
+     "RECORD-20261008-kappa-breakdown.md:110",
+     "appA_methods.tex",
+     "\\item \\emph{Subcell composition.} The calibration simulates the MINERvA Tune~v1 composition "
+     "below the fine grid and tests only shifts of $\\pm\\jtMoneKappa\\,\\delta_{\\mathrm{fine}}$ along the"
+     " measured refinement direction. A rejection carries over to the generator prediction only if "
+     "replacing that composition with the generator's shifts the result within "
+     "$\\pm\\jtMoneKappa\\,\\delta_{\\mathrm{fine}}$ along that direction. The effect of a shift in another"
+     " direction and the size of the true residual below the fine grid are not measured.",
+     lambda d, s: _a4_pins(d, "B4-15") and _a4_kappa(d, s)),
+    ("B4-21p primer_body: GRADE-20260920-cause3-two-member.json:69; "
+     "GRADE-20260920-cause3-two-member.json:128; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "primer_body.tex",
+     "We have built an uncertainty for the five-quantity result, and the two-quantity $(\\Eavail,W)$ "
+     "version of that uncertainty. The five-quantity uncertainty, its $(\\Eavail,W)$ projection, and "
+     "both test versions used below give equal weight to the 100 neutrino-flux variations, without "
+     "applying the weights from neutrino--electron scattering and inverse muon decay.",
+     lambda d, s: _a4_pins(d, "B4-21p")),
+    ("B4-21p primer_body: GRADE-20260920-cause3-two-member.json:69; "
+     "GRADE-20260920-cause3-two-member.json:128; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "primer_body.tex",
+     "of their own uncertainty, in which the flux variations count equally;",
+     lambda d, s: _a4_pins(d, "B4-21p")),
+    ("B4-21p primer_body: GRADE-20260920-cause3-two-member.json:69; "
+     "GRADE-20260920-cause3-two-member.json:128; unified_throw_cov.py:719; unified_throw_cov.py:1047",
+     "primer_body.tex",
+     "of their own uncertainty, in which the flux variations count equally.",
+     lambda d, s: _a4_pins(d, "B4-21p")),
 )
 AUDIT4_ABSENT = (
     ("B4-1: the withdrawn form stays out: 1+0.1(p_\\parallel-5)", "appA_methods.tex", "1+0.1(p_\\parallel-5)"),
@@ -3062,6 +3143,12 @@ AUDIT4_ABSENT = (
     ("B4-19: the withdrawn form stays out: p_T<\\SI{4.5}{GeV/c}", "sec2_method.tex", "p_T<\\SI{4.5}{GeV/c}"),
     ("B4-20: the withdrawn form stays out: events overlapping detector dead time", "sec2_method.tex", "events overlapping detector dead time"),
     ("B4-21: the withdrawn form stays out: For the 100 flux universes, they incorporate", "appA_methods.tex", "For the 100 flux universes, they incorporate"),
+    ("B4-9b: the withdrawn form stays out: Descriptive comparison at a common statistical scale, "
+     "because no common criterion was set in advance", "appA_methods.tex", "Descriptive comparison at a common statistical scale, because no common criterion was set in "
+     "advance"),
+    ("B4-14: the withdrawn form stays out: subtract the exposure-weighted mean of the three ratios", "appA_methods.tex", "subtract the exposure-weighted mean of the three ratios"),
+    ("B4-15: the withdrawn form stays out: must shift the result by at most twice the last measured "
+     "refinement change", "appA_methods.tex", "must shift the result by at most twice the last measured refinement change"),
 )
 
 
@@ -3932,6 +4019,14 @@ _A4_MUT = (  # (row index in AUDIT4_CLAIMS, old, new): one meaning change per bo
     (17, "p_T\\le\\SI{4.5}{GeV/c}", "p_T\\le\\SI{5.4}{GeV/c}"),
     (18, "with more than one dead upstream discriminator pair", "with more than two dead upstream discriminator pairs"),
     (19, "weight the flux universes equally.", "weight the flux universes by the constraints."),
+    (20, "raised by an absolute mean difference above", "raised by a mean difference above"),
+    (21, "with $w_X=e_X\\sum_Y e_Y^2/(1-\\sum_Y e_Y^2)$", "with $w_X=e_X$"),
+    (22, "below the fine grid are not measured.", "below the fine grid are measured."),
+    (23, "both test versions used below give equal weight to the 100", "both test versions used below apply the constraint weights to the 100"),
+    (24, "of their own uncertainty, in which the flux variations count equally;",
+     "of their own uncertainty, in which the flux variations carry the constraint weights;"),
+    (25, "of their own uncertainty, in which the flux variations count equally.",
+     "of their own uncertainty, in which the flux variations carry the constraint weights."),
 )
 
 
@@ -3952,7 +4047,14 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  NOT CAUGHT  audit 4: {what}")
 
-    for i, old, new in _A4_MUT:
+    muts = list(_A4_MUT) + [(22, None, None)]  # the printed kappa macro changed (values_inference.tex)
+    for i, old, new in muts:
+        if old is None:
+            f, old, new = "values_inference.tex", "\\newcommand{\\jtMoneKappa}{2}", "\\newcommand{\\jtMoneKappa}{3}"
+            if base[f].count(old) != 1:
+                ok = False; print(f"  NOT FOUND   audit 4 mutation {old!r}"); continue
+            trial = dict(base); trial[f] = base[f].replace(old, new)
+            expect(f"B4-15: printed {new}", trial, (i,)); continue
         f = AUDIT4_CLAIMS[i][1]
         if base[f].count(old) != 1 or AUDIT4_CLAIMS[i][2].count(old) != 1:
             ok = False; print(f"  NOT FOUND   audit 4 mutation {old!r}"); continue
@@ -3978,6 +4080,10 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
                                  d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace(
                                      '`worse = ["stage0c_gibuu"]`', '`worse = ["A7_gibuu"]`')),
          (2,)),
+        ("B4-15: the calibration's kappa 3",
+         lambda d: d.__setitem__("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md",
+                                 d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"].replace("(kappa = 2;", "(kappa = 3;")),
+         (22,)),
         ("B4-4/B4-13: the evidence tag's file has another blob",
          lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (3, 12)),
     ]
