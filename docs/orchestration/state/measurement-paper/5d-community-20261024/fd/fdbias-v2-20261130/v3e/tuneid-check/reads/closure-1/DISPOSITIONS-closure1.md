@@ -15,7 +15,7 @@ if the harness exits nonzero with the baseline inventory and fails the named cas
 |---|---|---|---|
 | P1 | The validator accepts `TID VERDICT FAIL INTERNAL` after all four MATCH lines as a VALID FAIL. | `cut-after-match-internal` (now VALID FAIL) | `val-after-match-internal-refused` |
 | P2a | `quarantine()` writes `INVALID-DO-NOT-READ` before its mkdir and mv. `set -E` makes a failure inside it reach the ERR trap, and `cleanup_refuse` re-runs `quarantine` with errexit off. The marker therefore has two guards, and either alone suffices: the trial showed the single `marker-after-move` mutant survives through the second guard, so it is replaced by `marker-unprotected`, which removes both. | `quarantine-blocked` | `marker-unprotected`, `errtrace-gone` |
-| P2b | The validator reads `ssh-rc.txt` and stats `listing.err` before it opens `listing.out`. | `validator-skips-raw-on-bad-rc` (a FIFO `listing.out` that no one writes) | `val-reads-before-rc` |
+| P2b | The validator reads `ssh-rc.txt` and stats `listing.err` before it opens `listing.out`. That check in `main()` is the validator's one rc and stderr gate. | `validator-skips-raw-on-bad-rc` (a FIFO `listing.out` that no one writes) | `val-reads-before-rc` |
 | P2c | The harness reads the ssh stub's own copy (`cap/sent.out`), never OUT's quarantine. On every INVALID case, `boundary()` requires a unique OUT, both listings in the quarantine and nothing else there, the marker, and a SHA256SUMS that names no listing. The canary scan covers OUT's top level only. | every INVALID case (the boundary is in `expect`) | `no-quarantine` (`forged-pass`), `invalid-sums-include-listing` (`damaged-leak`) |
 | P3a | After a normal leader exit, any surviving member of ssh's group makes the run INVALID; it is KILLed through `signal_group`, and the kill is logged. | `group-survivor` | `survivor-unchecked` |
 | P3b | An INT, TERM or HUP trap runs `cleanup_refuse`, which kills the group (pgid-checked), quarantines, and prints `TID-REFUSED INTERNAL`. | `interrupted` (SIGTERM after 2 s) | `no-interrupt-trap` |
@@ -27,6 +27,19 @@ if the harness exits nonzero with the baseline inventory and fails the named cas
 | P4c | Fault injection replaces the blanket exclusion. Unit tests import `tid-remote.py` with `os.fstat`, `os.read` or `os.close` raising EIO and require `Stop ACCESS-ERROR`. | `unit-fstat-leaf-eio`, `unit-fstat-dir-eio`, `unit-read-eio`, `unit-close-eio` | `unit-leaf-fstat-unmapped`, `unit-dir-fstat-unmapped`, `unit-read-unmapped`, `unit-close-unmapped` |
 | P5 | Before any copy, the mutant runner checks the PRODUCTION BOUND and VBOUND against the production files' sha256. Every kill also reconciles the harness's CASES tally with its per-case results. | the runner refuses to start on a stale binding; `production-bound` in the harness | (the runner's own precondition; see its docstring) |
 | P6 | A `cand-extra` mutant adds a probe while keeping all six candidates. Damage and lying cases assert ssh rc 0 and err-bytes 0 (`INV0`) wherever the stub sends them. | `pass` (exact six FILE/ABSENT lines); every `INV0` case | `cand-extra` |
+
+## What the full mutant run at 0dfb0afa found (fixed before the receipts)
+
+The first full run of all 79 mutants, at `0dfb0afa`, left three survivors. Each was made redundant by P2b or P3e; none
+is a missed test of a new item. I fixed all three, and each fix was verified killed alone:
+
+- **`val-stderr-ok` and `val-rc-ok`:** these mutated `judge()`'s own rc and stderr check. Since P2b, `main()` checks both
+  before it reads either raw capture, so `judge()`'s check could never decide anything. `judge()` no longer takes the rc
+  or stderr. `main()` is the one gate, and both mutants now mutate it. They are killed by `stderr-with-valid-stdout` and
+  `ssh-rc-nonzero`. VBOUND is rebound to the new `validate-tid.py`.
+- **`no-setpgrp`:** with no process group, `signal_group`'s pgid check (P3e) falls back to ssh's own pid, which is
+  enough for `wall-term`'s stuck stub. The mutant was still caught by `wall-kill`, `wall-orphan` and `group-survivor`,
+  where a TERM-ignoring or orphaned child needs the whole group killed. It is retargeted to `wall-kill`.
 
 ## codex's open items, one by one
 

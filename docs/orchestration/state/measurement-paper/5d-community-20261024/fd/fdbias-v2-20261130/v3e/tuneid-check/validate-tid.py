@@ -4,7 +4,7 @@ OUT/remote-command.txt (the bound remote, from which it takes the pins and the f
   transcript=VALID verdict=<PASS|HEADER-ONLY|FAIL> remote-python=<M.m>   or   transcript=INVALID verdict=NONE remote-python=NONE
 VALID needs:
 - a header `TID HDR v2 <M.m>` naming the remote's Python, 3.6 or later (recorded);
-- ssh rc 0 and empty stderr;
+- ssh rc 0 and empty stderr, checked in main() before either raw capture is read (the one gate);
 - stdout that is ASCII with no NUL, every line newline-terminated, the last line exactly `TID END`;
 - a line sequence that follows the remote's schema exactly;
 - for a complete sequence, the MATCH lines and the verdict recomputed here from the FILE/ABSENT lines and the pins, and
@@ -66,9 +66,7 @@ def recompute(found, k):
     return lines, f"TID VERDICT {v}"
 
 
-def judge(out_bytes, err_bytes, rc_text, remote_src):
-    if rc_text.strip() != "0" or err_bytes:
-        return INVALID
+def judge(out_bytes, remote_src):
     if b"\0" in out_bytes or any(b > 0x7E or (b < 0x20 and b != 0x0A) for b in out_bytes):
         return INVALID
     if not out_bytes.endswith(b"\n"):
@@ -139,7 +137,7 @@ def main(argv):
             o = fh.read()
         with open(f"{out}/remote-command.txt") as fh:
             src = fh.read()
-        print(judge(o, b"", rc, src))
+        print(judge(o, src))
     except Exception:  # noqa: BLE001  (any failure to judge is INVALID)
         print(INVALID)
     return 0

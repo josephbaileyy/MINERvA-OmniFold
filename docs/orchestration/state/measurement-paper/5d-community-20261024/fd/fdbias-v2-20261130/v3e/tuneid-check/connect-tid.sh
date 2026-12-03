@@ -16,7 +16,7 @@ unset CDPATH
 umask 077
 export LC_ALL=C
 BOUND=f531579fb962bcf041108182b024882fe4d80e93e03b3df8e2b2e33d137fe9da      # sha256 of tid-remote.py
-VBOUND=6f3f4e1bf838c783703d1700af910f34e704ec4c4b2019f8ca741db00a0d6df5     # sha256 of validate-tid.py
+VBOUND=b9e51b52c3b1aba879bd29d260a780d040085076248bd8b718337e04ceef4bf5     # sha256 of validate-tid.py
 RUNAS='exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3 -I -B -S -'
 HOST=saul.nersc.gov
 WALL=180
