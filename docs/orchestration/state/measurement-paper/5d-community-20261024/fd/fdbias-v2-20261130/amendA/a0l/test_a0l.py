@@ -243,19 +243,19 @@ class Regrade(unittest.TestCase):
 
     # stores, deletes and method calls at the ROOT of any chain, anywhere (function bodies included)
     def test_refuses_augmented_assignment(self):
-        self._changed("TRUTHS += ()", "TRUTHS is changed", 4)
+        self._changed("def f():\n    TRUTHS += ()", "TRUTHS is changed", 4)
 
     def test_refuses_item_assignment(self):
         self._changed('RATIO["W1"] = "z"', "RATIO is changed", 4)
 
     def test_refuses_annotated_rebinding(self):
-        self._changed("HYP: dict = {}", "HYP is changed", 4)
+        self._changed("def f():\n    HYP: dict = {}", "HYP is changed", 4)
 
     def test_refuses_tuple_target(self):
         self._changed("HYP, X = {}, 1", "HYP is changed", 4)
 
     def test_refuses_delete(self):
-        self._changed("del HYP", "HYP is changed", 4)
+        self._changed("def f():\n    del HYP", "HYP is changed", 4)
 
     def test_refuses_a_nested_store_in_a_function(self):
         self._changed('def f():\n    TRUTHS[0]["ident"]["truth"] = "nominal"', "TRUTHS is changed", 4)
@@ -299,11 +299,14 @@ class Regrade(unittest.TestCase):
     def test_refuses_a_read_in_a_default(self):
         self._changed("def f(x=HYP):\n    return x", "HYP is read outside its allowed positions", 4)
 
+    def test_refuses_a_module_level_augmented_assignment(self):
+        self._changed("X = 1\nX += 1", "a module-level AugAssign statement is outside the allowlist", 5)
+
     def test_refuses_a_for_at_module_level(self):
         self._changed("for i in ():\n    pass", "a module-level For statement is outside the allowlist", 4)
 
     def test_refuses_a_decorator(self):
-        self._changed("@dec\ndef f():\n    return 1", "the decorator dec runs at module level", 4)
+        self._changed("@dec\ndef f():\n    return 1", "the decorator dec runs at module level", 5)
 
     def test_refuses_calling_a_lambda_at_module_level(self):
         self._changed("g = lambda: 1\nx = g()", "g() is called at module level", 5)
