@@ -1,0 +1,1 @@
+{"atime_changed": [], "dst": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz", "mode": "copy", "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955", "src": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"}
