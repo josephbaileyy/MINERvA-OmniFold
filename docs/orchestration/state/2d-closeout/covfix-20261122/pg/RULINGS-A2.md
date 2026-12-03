@@ -1243,3 +1243,20 @@ protected path or ancestor moved, FLUXU included; both phi_t controls moved; mak
 - The fix (the director's ruling (a)): the one P line gains `/run`, cov2d's digest block byte-identical (fetch
   72778de7…), FETCH_SHA set to it, and test_b3_run11_reads.ThePath checks P against the producers' code, with a
   mutant (no "/run") that it kills. Then the director's check, cov2d's fresh fence and ack.
+
+**The reads fetch, corrected (2026-12-03).** ACK-COV2D-B3R11READS2-20261203T154857Z (after the two first-attempt files
+were renamed `.run1`, 018e53ee); fetch 72778de7, launcher dd4c5247; one launch 15:49:19–15:49:25Z, rc 0; output
+b3-run11-reads.out (5ece4e0b) and console (bafef36c) committed (bf95ada3) before reading. `== redacted {"banned": 0,
+"protected": 0, "relative": 0}`. The record (6617 bytes, sha256 209044da; reads_sha256 600abb83): n_events 19375,
+n_rows 42, n_unlisted 12, failed_outside 2232, pass false. Its 13 problems:
+- `child-exit: process 1245298 exited 1`: a child of make-flux exited 1 (trace_problems, pg_verify.py:300); which
+  program is not in the record.
+- 9 under the replay's deploy: `read` of <replay>/deploy/3d-unfolding/genie and its gen5d_v3.py and
+  gen5d_flux_reweight.py, and `stat` of those and of <replay>, <replay>/deploy, …/3d-unfolding, …/genie. make-flux
+  imports its own code from the deploy (pg-replay-g2111a.py:503–506), and reads-check allowed only W (<replay>/run).
+  Production has the same gap: pg_generate.sh runs from covfix-pg/deploy-<12hex>, outside W. The closure scan cannot
+  see a run-time path, and the round-16 tests stubbed make-flux.
+- 3 `stat`: /global/u1, /global/u1/j, /global/u1/j/josephrb, on the $HOME link chain on the node.
+- failed_outside_sample: failed probes only (python311.zip under $HOME, .rootlogon.C/.py, cling's include probes).
+Round 17 (proposed to the director): a `--code-root` for reads-check; a /global/u1/j/josephrb stat row; and the
+child-exit's program named before any rule changes.
