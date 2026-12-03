@@ -1,0 +1,8 @@
+launch-fetch local gates passed: M d5bb450838ffc98e2862a8a705644ee4c700fbec, connect cdbda35e1a551b018d8024763179597e55509a9045e5fd20424aeae5ccb629ab, job 62487548, ack ACK-COV2D-EAVAIL139FETCHRUN2-20261203T113633Z, cert 60279 s left
+=== sacct -X -n -P -j 62487548 (verbatim) ===
+62487548|eav139_b1|COMPLETED|0:0|2026-12-03T09:57:42|2026-12-03T10:53:16|00:55:34
+=== end ===
+pre-step: job 62487548 COMPLETED 0:0
+local gates passed: job a4a8d8ddac4de51900d158dbef3b63b3981e6c323a43c6ca2476690fe46b66c2, config dc7a0f3cf90f14fa7cd97887c6733fff9ccaa1dc4998c57719d61f7a66321747, list 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79, sbatch template 7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef, M d5bb450838ffc98e2862a8a705644ee4c700fbec, ack ACK-COV2D-EAVAIL139FETCHRUN2-20261203T113633Z
+cert: 60274 s left
+REFUSED: job 62487548 is not one COMPLETED 0:0 regular m3246 eav139_b1 row: 62487548|eav139_b1|COMPLETED|0:0|3334|billing=256,cpu=256,energy=1087853,mem=487802M,node=1|regular_1|m3246

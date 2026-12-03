@@ -12,7 +12,7 @@ cat > "$T/bin/ssh" <<'EOF'
 #!/bin/bash
 echo "$*" >> "$STUB_LOG"
 case "$*" in
-  *"sacct -X -n -P -j 62433042 -o JobID,JobName,State,ExitCode,Start,End,Elapsed"*) printf '%b' "$STUB_ROW"; exit 0 ;;
+  *"sacct -X -n -P -j 62487548 -o JobID,JobName,State,ExitCode,Start,End,Elapsed"*) printf '%b' "$STUB_ROW"; exit 0 ;;
   *) exit 1 ;;
 esac
 EOF
@@ -20,7 +20,7 @@ chmod 755 "$T/bin/ssh"
 pass=0; fail=0
 run() { # name expected_rc expected_calls row [wt]
   local name=$1 want=$2 calls=$3 row=$4 wt=${5:-$WT}
-  local d=$T/$name; mkdir "$d"; : > "$d/calls"; printf '62433042 21600 eav139_b1\n' > "$d/log"
+  local d=$T/$name; mkdir "$d"; : > "$d/calls"; printf '62487548 21600 eav139_b1\n' > "$d/log"
   local got
   got=$(PATH="$T/bin:$PATH" bash -c 'command -v ssh')
   [ "$got" = "$T/bin/ssh" ] || { echo "ABORT: ssh resolves to $got, not the stub"; exit 99; }
@@ -31,12 +31,13 @@ run() { # name expected_rc expected_calls row [wt]
   else fail=$((fail + 1)); echo "FAIL $name: rc $rc (want $want), ssh calls $n (want $calls)"; sed 's/^/     /' "$d/stdout"; fi
 }
 # COMPLETED 0:0: the pre-step passes, and the bound fetch runs (its first call, the job's sacct, gets rc 1 from the stub)
-run completed 6 2 '62433042|eav139_b1|COMPLETED|0:0|2026-12-02T18:30:00|2026-12-02T20:10:00|01:40:00\n'
-run failed 9 1 '62433042|eav139_b1|FAILED|1:0|2026-12-02T18:30:00|2026-12-02T18:40:00|00:10:00\n'
-run running 9 1 '62433042|eav139_b1|RUNNING|0:0|2026-12-02T18:30:00|Unknown|00:30:00\n'
-run timeout 9 1 '62433042|eav139_b1|TIMEOUT|0:15|2026-12-02T18:30:00|2026-12-03T00:30:00|06:00:00\n'
-run two_rows 9 1 '62433042|eav139_b1|COMPLETED|0:0|a|b|c\n62433042|eav139_b1|COMPLETED|0:0|a|b|c\n'
+run completed 6 2 '62487548|eav139_b1|COMPLETED|0:0|2026-12-02T18:30:00|2026-12-02T20:10:00|01:40:00\n'
+run failed 9 1 '62487548|eav139_b1|FAILED|1:0|2026-12-02T18:30:00|2026-12-02T18:40:00|00:10:00\n'
+run running 9 1 '62487548|eav139_b1|RUNNING|0:0|2026-12-02T18:30:00|Unknown|00:30:00\n'
+run timeout 9 1 '62487548|eav139_b1|TIMEOUT|0:15|2026-12-02T18:30:00|2026-12-03T00:30:00|06:00:00\n'
+run two_rows 9 1 '62487548|eav139_b1|COMPLETED|0:0|a|b|c\n62487548|eav139_b1|COMPLETED|0:0|a|b|c\n'
 run wrong_job 9 1 '62433043|eav139_b1|COMPLETED|0:0|a|b|c\n'
+run run1_job 9 1 '62433042|eav139_b1|COMPLETED|0:0|a|b|c\n'
 run empty 9 1 ''
 # local gates: no ssh call at all
 D=$T/dirty-wt; git -C "$WT" worktree add -q --detach "$D" HEAD >/dev/null 2>&1 && touch "$D/untracked-file"

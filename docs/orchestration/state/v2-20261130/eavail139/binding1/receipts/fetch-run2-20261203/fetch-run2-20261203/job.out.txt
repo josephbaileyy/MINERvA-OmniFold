@@ -1,0 +1,14 @@
+[b1] python 3.11.14
+[b1] start 2026-12-03T09:57:53Z host nid007126 job 62487548 python 3.11.14
+[b1] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b1] copy clean (1.8 s)
+[b1] A1: ROOT input atime moved (recorded; declared unprotected): /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root 1796238791000000000 -> 1796292092000000000
+[b1] A1 clean (331.6 s)
+[b1] A2: ROOT input atime moved (recorded; declared unprotected): /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root 1795590031000000000 -> 1796294039000000000
+[b1] A2 clean (2193.4 s)
+[b1] A3: ROOT input atime moved (recorded; declared unprotected): /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root 1796294039000000000 -> 1796295020000000000
+[b1] A3 clean (785.0 s)
+[b1] size clean (5.5 s)
+[b1] check clean (5.2 s)
+RESULT ok copy A1 A2 A3 size check
+[b1] end 2026-12-03T10:53:16Z exit 0

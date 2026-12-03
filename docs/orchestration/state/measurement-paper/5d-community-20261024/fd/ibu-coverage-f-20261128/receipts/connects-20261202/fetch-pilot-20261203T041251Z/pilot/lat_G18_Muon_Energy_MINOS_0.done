@@ -1,0 +1,1 @@
+{"unit": "lat_G18_Muon_Energy_MINOS_0", "kind": "lateral", "tune": "G18", "job": "62468058", "deploy_head": "d73a9c0aedf6092cb469eec4b295a212fb06f2d0", "verdict": "PASS", "seconds": 488.273, "sha256": "7c9de3a0b02815113d4385786aaff5fd63f840d577910cae4ad18a0f17313550", "root_sha256": "6956eec9b2f9594e23af20073cb91fb5f7a566dbbe13aa7f5ec25344fb0d007c"}

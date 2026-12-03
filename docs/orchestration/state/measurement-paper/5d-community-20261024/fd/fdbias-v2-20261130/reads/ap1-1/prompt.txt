@@ -1,0 +1,28 @@
+You are an adversarial reviewer of a pricing addendum. READ-ONLY: read files only inside ./inputs (all top level); write
+nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for every claim, and check
+every number by your own arithmetic.
+
+Context. AMENDMENT-A-P1-PRICING-DRAFT-20261202.md (draft 1) is a pricing addendum to FDBIAS Amendment A rev 2
+(AMENDMENT-A-DRAFT-20261202.md, bound). It must NOT reopen rev 2's bound text. It records a NERSC balance read
+(balance-run1-*.txt, the committed receipt), the director's ruling that the binding CPU budget is the m3246 PROJECT
+remainder, Joseph's instruction to run A3's bulk on GPU (m3246_g) or Delta, three NERSC documentation quotes (quoted in
+the draft; you cannot fetch them) with an inference about units labelled as such, and A3 re-priced against the budget.
+ptmc-replicas-hold-README.md and RECORD-20261031-*.md are cited sources for earlier readings.
+
+ITEM 1. The balance figures: do the quoted ROW lines match the receipt verbatim, and are the remainders (project and user,
+CPU and GPU) and the change since the earlier 141.6 reading computed correctly? Is the 141.6 source cited correctly?
+ITEM 2. The units: is the inference (CPU node-hours for m3246, GPU node-hours for m3246_g) correctly labelled as an
+inference, and are the quotes used only for what they say?
+ITEM 3. The re-pricing: check every A3 component and sum against rev 2 section 8 (rates, items, caps, prepass, pilot,
+C-SIGN), and every percentage of 108.2. Is anything mis-summed, double-counted (note rev 2's central-unfold appears in
+both the pilot and 2N+4), or omitted?
+ITEM 4. Does A-P1 reopen or contradict any bound rev 2 text, or state the GPU/Delta plan in a way that conflicts with rev 2
+section 8's account choice or fallback rule?
+ITEM 5. Anything else wrong or missing before the director binds it.
+
+End with exactly these lines:
+ITEM 1: CORRECT | ERRORS (list)
+ITEM 2: SOUND | ISSUES (list)
+ITEM 3: CORRECT | ERRORS (list)
+ITEM 4: NONE | ISSUES (list)
+VERDICT: READY TO BIND | READY AFTER FIXES (list) | NOT READY (list)

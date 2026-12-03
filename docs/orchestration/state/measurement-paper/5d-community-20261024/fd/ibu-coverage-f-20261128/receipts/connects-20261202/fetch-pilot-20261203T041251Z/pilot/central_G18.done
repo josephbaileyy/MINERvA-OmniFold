@@ -1,0 +1,1 @@
+{"unit": "central_G18", "kind": "central", "tune": "G18", "job": "62468058", "deploy_head": "d73a9c0aedf6092cb469eec4b295a212fb06f2d0", "verdict": "PASS", "seconds": 186.956, "sha256": "7f79580cb7e500cd6fe2a28ffb4d0bf6ab52cb405ef10532a13181b8d14dfedc", "root_sha256": "35db501ee7b4ec21eee3ea1277cec18fa4110a8dfffdb31ac1f1fee2f8506a1e"}

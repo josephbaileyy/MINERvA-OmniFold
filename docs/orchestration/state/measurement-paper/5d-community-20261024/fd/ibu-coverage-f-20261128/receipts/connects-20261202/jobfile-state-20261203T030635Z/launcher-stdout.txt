@@ -1,0 +1,2 @@
+OUT=/Users/josephbailey/ibucov-data/connects/jobfile-state-20261203T030635Z
+IBUCOV-F jobfile-state OK: 2026-12-03T03:06:35Z to 2026-12-03T03:06:39Z; /pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_pilot.sbatch: ABSENT

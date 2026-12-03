@@ -8,12 +8,14 @@ import copy
 import hashlib
 import io
 import json
+import re
 import os
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 import warnings
 import zipfile
@@ -1390,10 +1392,13 @@ class MakeConfig(unittest.TestCase):
 FAKE_SSH = r"""#!/bin/bash
 cmd="${@: -1}"
 printf '%s\n' "$cmd" >> "$FAKE_DIR/cmds.txt"
+if [ -n "$FAKE_STALL" ]; then case "$cmd" in *"$FAKE_STALL"*) [ -z "$FAKE_STALL_HARD" ] || trap '' TERM; sleep 30; exit 0 ;; esac; fi
 case "$cmd" in
   *"sacct -X"*) cat "$FAKE_DIR/sacct.txt" ;;
   *squeue*) if [ -f "$FAKE_DIR/squeue.txt" ]; then cat "$FAKE_DIR/squeue.txt"; fi ;;
-  *"sbatch --parsable"*) cat > "$FAKE_DIR/submitted.sbatch"; [ -z "$FAKE_BREAK_LOG" ] || chmod 444 "$IBUCOVF_LOG"
+  *"sbatch --parsable"*) f=$(printf '%s' "$cmd" | sed -n "s/.*f='\([^']*\)'.*/\1/p"); r="$FAKE_DIR/remote-$(basename "$f")"
+                         [ ! -e "$r" ] || exit 1
+                         cat > "$FAKE_DIR/submitted.sbatch"; cp "$FAKE_DIR/submitted.sbatch" "$r"; [ -z "$FAKE_BREAK_LOG" ] || chmod 444 "$IBUCOVF_LOG"
                          echo "$FAKE_JID" ;;
   *"sacct -j"*) cat "$FAKE_DIR/sacct-pilot.txt" ;;
   *showquota*) cat "$FAKE_DIR/showquota.txt" ;;
@@ -1523,11 +1528,11 @@ class Wrapper(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.d), "fetch", "-q", "origin"], capture_output=True)
         subprocess.run(["git", "-C", str(self.d), "update-ref", "refs/remotes/origin/main", self.M], capture_output=True)
 
-    def run_fake(self, mode, fake: Path, log: Path, **env_extra):
+    def run_fake(self, mode, fake: Path, log: Path, out_name="out", **env_extra):
         self._ready()
         env = dict(os.environ, IBUCOVF_LOG=str(log), FAKE_DIR=str(fake), PATH=f"{self.bin}:{os.environ['PATH']}",
                    **env_extra)
-        out = fake / "out"
+        out = fake / out_name
         r = subprocess.run(["/bin/bash", str(self.d / "ibucov_f_connect.sh"), mode, str(out), self.M], env=env,
                            capture_output=True)
         return r.returncode, (r.stdout + r.stderr).decode(), out
@@ -1744,6 +1749,27 @@ class Wrapper(unittest.TestCase):
             self.assertEqual(rc, 6, out)
             self.assertIn("the redeploy failed", out)
 
+    def test_pilot_runs_twice_in_one_namespace(self):
+        """amendment 2: one job-file name per submit, so a second pilot never meets the first one's script."""
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.fake_dir(td), td / "log.txt"
+            rc, out, o1 = self.run_fake("pilot", fake, log, out_name="out1", FAKE_JID="777")
+            self.assertEqual(rc, 0, out)
+            time.sleep(1.1)
+            rc, out, o2 = self.run_fake("pilot", fake, log, out_name="out2", FAKE_JID="778")
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(log.read_text(), "777 1800 ibucovf_pilot\n778 1800 ibucovf_pilot\n")
+            ns = json.loads((self.d / "config.json").read_text())["namespace"]
+            f1, f2 = (o1 / "jobfile.txt").read_text().strip(), (o2 / "jobfile.txt").read_text().strip()
+            self.assertNotEqual(f1, f2)
+            for f in (f1, f2):
+                self.assertRegex(f, r"^" + re.escape(ns) + r"/jobs/ibucovf_pilot-\d{8}T\d{6}Z\.sbatch$")
+            subs = [c for c in (fake / "cmds.txt").read_text().splitlines() if "sbatch --parsable" in c]
+            self.assertEqual(len(subs), 2)
+            for c, f in zip(subs, (f1, f2)):
+                self.assertIn(f"set -eC; f='{f}'; test ! -L \"$f\"; test ! -e \"$f\"; cat > \"$f\"; sbatch --parsable \"$f\"", c)
+
     def test_a_log_that_is_not_a_writable_file_refuses(self):
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
@@ -1809,6 +1835,45 @@ class Wrapper(unittest.TestCase):
         self.assertFalse((self.d / "o").exists())
 
 
+
+
+class WallWrapper(unittest.TestCase):
+    """The local wall (amendment 2), with WALL patched to 2 s in the copy: a stalled remote call is TERMed (KILLed if it
+    ignores TERM), recorded in local-wall.txt, and refused with rc 6, with nothing logged."""
+    PATCHES = (("ibucov_f_connect.template.sh", "WALL=180 ", "WALL=2 "),)
+    setUpClass = classmethod(Wrapper.setUpClass.__func__)
+    tearDownClass = classmethod(Wrapper.tearDownClass.__func__)
+    _ready = Wrapper._ready
+    run_fake = Wrapper.run_fake
+    fake_dir = Wrapper.fake_dir
+
+    def _stall(self, what, hard=False):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fake, log = self.fake_dir(td), td / "log.txt"
+            extra = {"FAKE_JID": "777", "FAKE_STALL": what}
+            if hard:
+                extra["FAKE_STALL_HARD"] = "1"
+            t0 = time.monotonic()
+            rc, out, o = self.run_fake("pilot", fake, log, **extra)
+            took = time.monotonic() - t0
+            self.assertEqual(rc, 6, out)
+            self.assertIn("124 = local wall", out)
+            wall = (o / "local-wall.txt").read_text()
+            self.assertRegex(wall, r"local wall 2 s on \S+: TERM \d+ at ")
+            self.assertEqual("KILL " in wall, hard, wall)
+            self.assertEqual(log.read_text(), "")
+            self.assertLess(took, 25)
+            return wall
+
+    def test_a_stalled_submit_is_termed(self):
+        self.assertIn(" on submit: TERM", self._stall("sbatch --parsable"))
+
+    def test_a_submit_that_ignores_term_is_killed(self):
+        self.assertIn(" on submit: TERM", self._stall("sbatch --parsable", hard=True))
+
+    def test_a_stalled_fence_is_termed(self):
+        self.assertIn(" on sacct: TERM", self._stall("sacct -X -n -P -u josephrb"))
 
 class UnsafePlan(unittest.TestCase):
     """A planned argument with a shell metacharacter (here a space, from a decide that is patched to emit one) refuses
