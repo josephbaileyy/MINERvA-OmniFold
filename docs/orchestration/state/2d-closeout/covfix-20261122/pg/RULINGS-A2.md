@@ -1278,3 +1278,16 @@ b3-run11-trace-run.sh (07f6ba6d). ACK-COV2D-B3R11TRACE-20261203T155907Z; one lau
 /lib/ld-linux.so.2, argv[0] ld-linux.so.2, return 0; exit `+++ exited with 1 +++`; 3 records; the ppid is not in the
 trace. So the child is the 32-bit glibc loader run by its own name, not make-flux. A hypothesis, not a reading: ldd's
 RTLDLIST probe (`"$rtld" --verify FILE`), whose 32-bit loader answers 1 for a 64-bit file.
+
+**The execs fetch (i) and the director's ruling (2026-12-03).** b3-run11-execs.sh (0b319d2c): every execve in
+makeflux.trace, per pid, with argv[1] only when it starts with "-"; the same path, digest block and scrub; launcher
+b3-run11-execs-run.sh (e9e8f87a). ACK-COV2D-B3R11EXECS-20261203T160714Z; one launch 16:07:37–16:07:40Z, rc 0; output
+(67246a8b) and console (9ee3ba29) committed (4378a6c0) before reading; `== redacted {"banned": 0, "protected": 0,
+"relative": 0}`; the same trace (fa6660a5). 13 pids ran an execve: python3 -B (make-flux); ROOT/cling's start-up
+(sh -c, ls, the conda c++ -O3 with cc1plus -E, sed); sh -c → /usr/bin/ldd (1245296, exit 0); /lib/ld-linux.so.2
+ld-linux.so.2 --verify (1245298, exit 1); /lib64/ld-linux-x86-64.so.2 --verify (1245300, exit 0); the 64-bit loader on
+the file (1245303, exit 0). 129 pids ran no execve, all exit 0. 1245298 is the only non-zero exit of the 142.
+The director: the ldd chain is CONFIRMED (an ldd exec; the 32-bit --verify exits 1; the 64-bit --verify exits 0).
+Round 17's rule, in reads-check only (make-flux's role): a child exit of 1 is allowed only for a pid whose sole exec
+is exactly /lib/ld-linux.so.2 with argv[0] ld-linux.so.2 and argv[1] --verify; every other non-zero child exit still
+fails. Mutants: another loader path; no --verify; a second exec in that pid; exit 2.
