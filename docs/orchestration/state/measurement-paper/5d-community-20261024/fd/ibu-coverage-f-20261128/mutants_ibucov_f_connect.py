@@ -208,6 +208,12 @@ MUTANTS = [
     ("tp-rd-fetch-dropped", T, "git -C '$NS/deploy' fetch -q origin; \\", "\\"),
     ("tp-rd-link-ok", T, "test -d '$NS/deploy' && test ! -L '$NS/deploy';", "test -d '$NS/deploy';"),
     ("tp-rd-ssh-unchecked", T, '|| refuse 6 "the redeploy failed; see redeploy.txt and redeploy.err"', '|| true'),
+    # --- amendment 2: per-submit job-file name, test ! -L, the local wall
+    ("tp-a2-fixed-jobfile", T, 'JOBF="$NS/jobs/ibucovf_pilot-$(date -u +%Y%m%dT%H%M%SZ).sbatch"', 'JOBF="$NS/jobs/ibucovf_pilot.sbatch"'),
+    ("tp-a2-no-link", T, r'test ! -L \"\$f\"; test ! -e', r'test ! -e'),
+    ("tp-a2-wall-no-term", T, '    kill -TERM "$pid" 2>/dev/null; sleep 10\n', '    sleep 10\n'),
+    ("tp-a2-wall-no-kill", T, 'kill -KILL "$pid" 2>/dev/null; fi', 'fi'),
+    ("tp-a2-wall-rc", T, 'then return 124; fi', 'then return 0; fi'),
     # --- the jobs module's binding-side pieces
     ("jb-lane-share-sum", J, "        out[k] = max(out.get(k, 0.0), float(s) / LANES / 3600)", "        out[k] = out.get(k, 0.0) + float(s) / LANES / 3600"),
     ("jb-billing-off", J, "    return max(1.0, int(m[1]) / 256) if m else 1.0", "    return 1.0"),

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -252,6 +253,7 @@ HERE_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/
 FAKE_SSH = r"""#!/bin/bash
 while [ $# -gt 1 ]; do shift; done; cmd=$1
 echo "$cmd" >> "$FAKE/ssh.log"
+if [ -n "${FAKE_STALL:-}" ]; then case "$cmd" in *"$FAKE_STALL"*) [ -z "${FAKE_STALL_HARD:-}" ] || trap '' TERM; sleep 30; exit 0 ;; esac; fi
 [ -n "${FAKE_SSH_FAIL:-}" ] && case "$cmd" in *"$FAKE_SSH_FAIL"*) exit 255 ;; esac
 cmd=${cmd//\/pscratch\/sd\/j\/josephrb/$FAKE/pscratch}
 pp="PATH=/usr/bin:/bin"; cmd=${cmd//"$pp"/PATH=$FAKE/bin:/usr/bin:/bin}
@@ -347,6 +349,11 @@ class Driver(unittest.TestCase):
             shutil.copy2(PKG / f, pkg)
         for f in ("ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "make_gpu_driver.py"):
             shutil.copy2(HERE / f, pkg / "gpu-bulk")
+        if self._testMethodName.startswith("test_local_wall"):       # the wall at 2 s, in the copy only
+            tp = pkg / "gpu-bulk" / "ibucovf_gpu_connect.template.sh"
+            tt = tp.read_text()
+            assert tt.count("WALL=180 ") == 1
+            tp.write_text(tt.replace("WALL=180 ", "WALL=2 "))
         subprocess.run([sys.executable, "-I", "-B", str(pkg / "gpu-bulk" / "make_gpu_driver.py"), str(pkg / "gpu-bulk")],
                        check=True, capture_output=True)
         (self.repo / ".gitignore").write_text("__pycache__/\n")
@@ -380,9 +387,11 @@ class Driver(unittest.TestCase):
     def tearDown(self):
         self.td.cleanup()
 
-    def run_d(self, *args, env_extra=None, cpu_ref=True):
+    def run_d(self, *args, env_extra=None, cpu_ref=True, pilot_job="4000"):
         env = dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake),
                    PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **(env_extra or {}))
+        if pilot_job is not None:
+            env["IBUCOVF_PILOT_JOB"] = pilot_job
         if cpu_ref:
             env["IBUCOVF_CPU_PILOT"] = str(self.fake / "ref")
         r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_gpu_connect.sh"), *args], env=env, capture_output=True)
@@ -496,13 +505,81 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
         cmds = (self.fake / "ssh.log").read_text().splitlines()
         plain = [c for c in cmds if not c.startswith("/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash ")]
-        self.assertEqual(plain, ["sbatch --test-only",
-                                 "sbatch --parsable /pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpurepro.sbatch"])
+        self.assertEqual(len(plain), 2, plain)
+        self.assertEqual(plain[0], "sbatch --test-only")
+        self.assertRegex(plain[1], r"^sbatch --parsable /pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpurepro-\d{8}T\d{6}Z\.sbatch$")
         self.assertTrue(self.run_d("fetch-repro", self.o("f"), self.M)[0] == 0)
         args = (self.fake / "sacct-args.log").read_text()
         self.assertIn("-X -n -P -j 4000 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
         self.assertIn("-X -n -P -j 5151 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
         self.assertIn("-X -n -P -u josephrb -S 2026-11-24T00:00:00 -o JobID,JobName\n", args)
+
+    # --- amendment 2: the explicit pilot, per-submit job-file names, the local wall
+    def _failed_first_pilot(self, state="3999|ibucovf_pilot|FAILED\n"):
+        self.log.write_text("3999 1800 ibucovf_pilot\n" + PILOT)
+        (self.fake / "state" / "3999").write_text(state)
+
+    def test_repro_takes_the_named_pilot_beside_a_failed_one(self):
+        self._failed_first_pilot()
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 0, out)
+        args = (self.fake / "sacct-args.log").read_text()
+        self.assertIn("-X -n -P -j 4000 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
+        self.assertIn("-X -n -P -j 3999 -o JobID,JobName,State\n", args)
+
+    def test_repro_refuses_the_failed_pilot_or_an_unlogged_one(self):
+        self._failed_first_pilot()
+        for pj, want in (("3999", 5), ("5000", 3), (None, 3), ("4000;x", 3)):
+            rc, out = self.run_d("repro", self.o("r" + str(pj).replace(";", "")), self.M, pilot_job=pj)
+            self.assertEqual(rc, want, (pj, out))
+            self.assertFalse((self.fake / "submitted.sbatch").exists(), pj)
+
+    def test_repro_refuses_another_pilot_that_is_not_terminal(self):
+        for i, state in enumerate(("3999|ibucovf_pilot|RUNNING\n", "3999|ibucovf_pilot|PENDING\n", "",
+                                   "3999|ibucovf_other|FAILED\n", "3999|ibucovf_pilot|FAILED\n3999|ibucovf_pilot|FAILED\n")):
+            self._failed_first_pilot(state)
+            rc, out = self.run_d("repro", self.o("r%d" % i), self.M)
+            self.assertEqual(rc, 5, (state, out))
+            self.assertIn("is not one terminal row each", out)
+            self.assertFalse((self.fake / "submitted.sbatch").exists(), state)
+
+    def test_repro_two_other_pilots_both_terminal(self):
+        self.log.write_text("3998 1800 ibucovf_pilot\n3999 1800 ibucovf_pilot\n" + PILOT)
+        (self.fake / "state" / "3998,3999").write_text("3998|ibucovf_pilot|FAILED\n3999|ibucovf_pilot|CANCELLED by 1\n")
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 0, out)
+
+    def test_repro_job_file_is_named_per_submit(self):
+        rc, out = self.run_d("repro", self.o("r"), self.M)
+        self.assertEqual(rc, 0, out)
+        jf = (Path(self.o("r")) / "jobfile.txt").read_text().strip()
+        self.assertRegex(jf, r"^/pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpurepro-\d{8}T\d{6}Z\.sbatch$")
+        self.assertTrue((self.fake / "pscratch/ibucov-f-run2/jobs" / Path(jf).name).is_file())
+        put = [c for c in (self.fake / "ssh.log").read_text().splitlines() if "mkdir -m 700" in c]
+        self.assertEqual(len(put), 1)
+        self.assertIn("test ! -L /pscratch/sd/j/josephrb/ibucov-f-run2/out-gpurepro && test ! -e", put[0])
+        self.assertIn("f=%s; test ! -L \\$f; test ! -e \\$f; cat > \\$f" % jf, put[0])
+
+    def test_local_wall_terms_a_stalled_put(self):
+        t0 = time.monotonic()
+        rc, out = self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_STALL": "mkdir -m 700"})
+        self.assertEqual(rc, 6, out)
+        self.assertIn("124 = local wall", out)
+        wall = (Path(self.o("r")) / "local-wall.txt").read_text()
+        self.assertRegex(wall, r"^local wall 2 s on put: TERM \d+ at ")
+        self.assertNotIn("KILL", wall)
+        self.assertEqual(self.log.read_text(), PILOT)
+        self.assertLess(time.monotonic() - t0, 25)
+
+    def test_local_wall_kills_a_fetch_that_ignores_term(self):
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        t0 = time.monotonic()
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M, env_extra={"FAKE_STALL": " - fetch ", "FAKE_STALL_HARD": "1"})
+        self.assertLess(time.monotonic() - t0, 25)       # KILLed at wall + 10 s, not left to the stub's own 30 s
+        self.assertEqual(rc, 6, out)
+        wall = (Path(self.o("f")) / "local-wall.txt").read_text()
+        self.assertIn(" on fetch: TERM", wall)
+        self.assertIn("KILL", wall)
 
     def test_a_cluster_suffixed_reply_is_logged_by_its_id(self):
         rc, out = self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_PARSABLE": "5151;perlmutter"})
