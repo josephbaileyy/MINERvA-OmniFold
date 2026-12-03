@@ -90,7 +90,7 @@ def git_ok(argv, extra=frozenset()) -> bool:
     if verb == "ls-files":
         return rest[:2] == ["-z", "--"] and all(readset.denied(r) is None for r in rest[2:])
     return (verb, rest) in (("rev-parse", ["HEAD"]), ("cat-file", ["-t", EXPECT_HEAD]),
-                            ("status", ["--porcelain", "--untracked-files=no", "--", *core.CLEAN_PATHSPECS]))
+                            ("status", ["--porcelain", "--untracked-files=no", "--", *core.clean_pathspecs()]))
 
 
 class NoDirectReads:
@@ -343,6 +343,13 @@ class AdapterII(unittest.TestCase):
                 self.assertEqual(scope_refusal(self, {"A7_genie_cv": syn}, (adapter_ii,), allow_synthetic=True),
                                  "A7_genie_cv: a synthetic fine ratio names a real pscratch rho file; pass external_npz='A0-N'")
 
+    def test_synthetic_fine_naming_real_rho_by_another_spelling_refused(self):
+        real = bound("A7_genie_cv")["A7_genie_cv"].data
+        path = real["rho_npz"]["path"].replace("/nullsF/", "/./nullsF/")
+        syn = core.synthetic("A7_genie_cv", dict(real, rho_npz={"path": path, "sha256": "0" * 64}))
+        self.assertEqual(scope_refusal(self, {"A7_genie_cv": syn}, (adapter_ii,), allow_synthetic=True),
+                         "A7_genie_cv: a synthetic fine ratio names a real pscratch rho file; pass external_npz='A0-N'")
+
     def test_real_fine_ratio_needs_external_npz(self):
         msg = scope_refusal(self, bound("A7_genie_cv"), (adapter_ii,))
         self.assertRegex(msg, "^A7_genie_cv: a real fine ratio reads a pscratch npz outside readset")
@@ -382,21 +389,6 @@ class Binding(unittest.TestCase):
         with core.adapted(bound("W1"), (adapter_i,)) as s:
             self.assertEqual(refusal_of(self, s.ratio, "W2"), "W2 is not bound in this scope")
             self.assertEqual(refusal_of(self, s.ratio, "nominal"), "nominal is not bound in this scope")
-
-    def test_two_reads_are_independent(self):
-        b = bound("W1")
-        want = s5n.eavail_ratio_weight(INPUTS["MCgen"], INPUTS["edges"], INPUTS["w_truth"], b["W1"].data, 1.0)
-        try:
-            with core.adapted(b, (adapter_i,)) as s:
-                first = s.ratio("W1")
-                key = next(k for k, v in first.items() if isinstance(v, list))
-                first[key] = list(reversed(first[key]))       # a valid-looking edit of the caller's copy
-                second = s.ratio("W1")
-                got = s.truth_weight("W1", INPUTS)
-        except core.Refusal as e:
-            self.fail(f"an edit of a returned payload reached the snapshot (in this scope or an earlier one): {e}")
-        self.assertEqual(second, b["W1"].data)
-        self.assertTrue(np.array_equal(got, want))
 
     def test_forged_ratio_with_recomputed_canon_refused(self):
         b = bound("W1", "stage0c_gibuu")
@@ -572,9 +564,13 @@ class Separate(unittest.TestCase):
         self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (adapter_i, adapter_i)), r"^an adapter is enabled twice: \['I', 'I'\]")
 
     def test_widened_adapter_pins_refused(self):
-        fake = types.SimpleNamespace(NAME="I", TRUTHS=adapter_i.TRUTHS, SCHEMAS=adapter_i.SCHEMAS,
-                                     CODE_PINS={"AGENTS.md": "0" * 64}, model_for=adapter_i.model_for, install=adapter_i.install)
-        self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (fake,)), "^adapter 'I' does not match")
+        """The real adapter_i module with widened CODE_PINS: identity passes, so only the table check refuses."""
+        old = adapter_i.CODE_PINS
+        adapter_i.CODE_PINS = {"AGENTS.md": "0" * 64}
+        try:
+            self.assertRegex(refusal_of(self, core.open_bound, ["W1"], (adapter_i,)), "^adapter 'I' does not match")
+        finally:
+            adapter_i.CODE_PINS = old
 
 
 class Pins(unittest.TestCase):
@@ -731,6 +727,34 @@ class Pins(unittest.TestCase):
             both = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, env=env, cwd=td)
         self.assertNotEqual(alone.returncode, 0, f"a stray copy imported in test-copy mode: {alone.stdout!r}")
         self.assertEqual((both.returncode, both.stdout.strip()), (0, "True"), both.stderr[-500:])
+
+    def test_clean_covers_loaded_modules_outside_the_dirs(self):
+        """A tracked repository module loaded from outside nd-unfolding/amendA is in C-CLEAN's pathspecs."""
+        probe = types.ModuleType("check_registry_probe")
+        probe.__file__ = str(core.REPO / "tools/registry/check_registry.py")
+        sys.modules["check_registry_probe"] = probe
+        seen, real = [], readset.clean
+
+        def clean(repo, pathspecs):
+            seen.append(tuple(pathspecs))
+            return real(repo, pathspecs)
+        readset.clean = clean
+        try:
+            with core.adapted(bound("W1"), (adapter_i,)):
+                pass
+        finally:
+            readset.clean = real
+            del sys.modules["check_registry_probe"]
+        self.assertTrue(seen and all("tools/registry/check_registry.py" in ps for ps in seen), seen)
+        self.assertTrue(all(ps[:2] == core.CLEAN_PATHSPECS for ps in seen), seen)
+
+    def test_no_ratio_scope_needs_a_real_boundset(self):
+        class Lookalike(dict):
+            pass
+        fake = Lookalike(nominal=None)
+        fake.commit = readset.head(core.REPO)
+        self.assertEqual(scope_refusal(self, fake, ()),
+                         "C-HEAD: a scope with no sealed ratio needs the BoundSet open_bound returned, at the entry HEAD")
 
     def test_ii_s5p_truths_must_be_the_loaded_module(self):
         """A second module object loaded from the same pinned file (path check passes) is still refused."""
@@ -1019,11 +1043,28 @@ class GuardInner(unittest.TestCase):
         self.assertEqual(got, ["C-CLEAN: the tree changed during the scope (scope exit)"])
         self.assertEqual((toys.truth_model, toys.experiment, toys.half_truth, s5n.truth_weight, s5n.TRUTHS), NATIVE_STATE)
 
+    def test_two_reads_are_independent(self):
+        b = bound("W1")
+        want = s5n.eavail_ratio_weight(INPUTS["MCgen"], INPUTS["edges"], INPUTS["w_truth"], b["W1"].data, 1.0)
+        try:
+            with core.adapted(b, (adapter_i,)) as s:
+                first = s.ratio("W1")
+                key = next(k for k, v in first.items() if isinstance(v, list))
+                first[key] = list(reversed(first[key]))       # a valid-looking edit of the caller's copy
+                second = s.ratio("W1")
+                got = s.truth_weight("W1", INPUTS)
+        except core.Refusal as e:
+            self.fail(f"an edit of a returned payload reached the snapshot (in this scope or an earlier one): {e}")
+        self.assertEqual(second, b["W1"].data)
+        self.assertTrue(np.array_equal(got, want))
+
     def test_preinstalled_s5p_refused(self):
         s5p.install(s5n)                     # a caller installed s5p's dispatch before the scope (this process only)
+        want = "adapted(): s5p_truths' dispatch is already installed before the scope (run each scope in a fresh process)"
         try:
-            self.assertEqual(scope_refusal(self, bound("A7_mnvtune"), (adapter_ii,)),
-                             "adapted(): s5p_truths' dispatch is already installed before the scope (run each scope in a fresh process)")
+            self.assertEqual(scope_refusal(self, bound("A7_mnvtune"), (adapter_ii,)), want)
+            self.assertEqual(scope_refusal(self, bound("W1"), (adapter_i,)), want)       # any scope, not only II's
+            self.assertEqual(scope_refusal(self, core.open_bound(["nominal"]), ()), want)
         finally:
             s5n.truth_weight, s5n.TRUTHS = NATIVE_STATE[3], NATIVE_STATE[4]
 
@@ -1095,6 +1136,9 @@ class GuardFresh(unittest.TestCase):
 
     def test_preinstalled_s5p_refused_fresh(self):
         self._inner("test_preinstalled_s5p_refused")
+
+    def test_two_reads_are_independent_fresh(self):
+        self._inner("test_two_reads_are_independent")
 
 
 if __name__ == "__main__":

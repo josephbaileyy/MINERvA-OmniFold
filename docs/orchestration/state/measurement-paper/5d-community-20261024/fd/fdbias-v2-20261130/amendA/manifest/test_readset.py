@@ -219,6 +219,28 @@ class Clean(unittest.TestCase):
                 with self.assertRaisesRegex(readset.Refusal, "contains a denylisted prefix"):
                     readset.clean(REPO, (ps,))
 
+    def test_clean_refuses_glob_and_magic_pathspecs(self):
+        for ps in ("*", "nd-*", "nd-unfolding/fd_?_toys.py", "nd-unfolding/[a]", ":(glob)nd-unfolding"):
+            with self.subTest(pathspec=ps):
+                with self.assertRaisesRegex(readset.Refusal, "uses glob or pathspec magic"):
+                    readset.clean(REPO, (ps,))
+
+    def test_clean_checks_what_git_receives(self):
+        """A one-shot iterator is materialised once: git gets exactly the checked pathspecs, never a repository-wide
+        status."""
+        calls = []
+        real = readset.subprocess.run
+
+        def recording(*a, **k):
+            calls.append(list(a[0] if a else k.get("args")))
+            return real(*a, **k)
+        readset.subprocess.run = recording
+        try:
+            readset.clean(REPO, iter(["nd-unfolding", AMENDA]))
+        finally:
+            readset.subprocess.run = real
+        self.assertEqual(calls[-1][-3:], ["--", "nd-unfolding", AMENDA])
+
     def test_clean_refuses_denied_or_empty_pathspecs(self):
         with self.assertRaisesRegex(readset.Refusal, "^C-CLEAN needs at least one pathspec$"):
             readset.clean(REPO, ())

@@ -162,12 +162,15 @@ def head(repo: Path) -> str:
 
 
 def clean_pathspecs_ok(pathspecs) -> str | None:
-    """The reason a C-CLEAN pathspec list is refused, or None: each must be a plain canonical repository path that is
-    neither denylisted nor a directory containing a denylisted prefix."""
-    pathspecs = tuple(pathspecs)
+    """The reason a C-CLEAN pathspec list is refused, or None: each must be a plain canonical repository path, with no
+    glob or pathspec magic, that is neither denylisted nor a directory containing a denylisted prefix."""
     if not pathspecs:
         return "C-CLEAN needs at least one pathspec"
     for ps in pathspecs:
+        if not isinstance(ps, str):
+            return f"the C-CLEAN pathspec {ps!r} is not a string"
+        if any(c in ps for c in "*?[") or ps.startswith(":"):
+            return f"the C-CLEAN pathspec {ps!r} uses glob or pathspec magic"
         why = denied(ps)
         if why:
             return why
@@ -178,7 +181,8 @@ def clean_pathspecs_ok(pathspecs) -> str | None:
 
 def clean(repo: Path, pathspecs) -> bool:
     """No uncommitted change to a tracked file under the pathspecs (git status limited to them, so git refreshes and
-    re-hashes nothing outside them)."""
+    re-hashes nothing outside them). The pathspecs are materialised once: what is checked is what git receives."""
+    pathspecs = tuple(pathspecs)
     why = clean_pathspecs_ok(pathspecs)
     if why:
         raise Refusal(why)

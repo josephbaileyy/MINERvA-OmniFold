@@ -88,8 +88,8 @@ CODE_PINS = {
     REGRADE: "0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2",
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
-    READSET: "fcdb33531bf87788851cbe7606cccf82c23652df7c7dabe193d3041c6be2eb2c",
-    A0L: "5226a99c9c45bea97a9daa58b37e8993271ed422cf60dacdf947b68e5d750d66",
+    READSET: "0f80af67c14f222d253058ac0688609a05fe783a420e1a0b15333291cd50dedd",
+    A0L: "a67f388347c9bc7c5b9a49666230cdaa848967dd89cc7b65a32997bbba49d764",
 }
 # the only adapters, by NAME: the module each must be, its file and pin, and the core's table of its truths, schemas and
 # code pins (an adapter module must match this table exactly)
@@ -247,16 +247,29 @@ def check_modules(adapters) -> None:
             raise Refusal(f"{mod.__name__} was imported from {mod.__file__}, not its pinned path {rel}")
     if not TEST_COPY and HERE != (REPO / AMENDA / "adapters").resolve():
         raise Refusal(f"the adapter core runs from {HERE}, not the repository's amendA/adapters")
-    root, inside = REPO.resolve(), {}
+    inside = repo_module_files()
+    untracked = sorted(set(inside) - readset.tracked(REPO, inside))
+    if untracked:
+        raise Refusal(f"loaded from untracked repository files: {untracked}")
+
+
+def repo_module_files() -> list:
+    """The repository-relative files of every loaded module that lies in the repository."""
+    root, inside = REPO.resolve(), set()
     for m in list(sys.modules.values()):
         f = getattr(m, "__file__", None)
         if f:
             p = Path(f).resolve()
             if p.is_relative_to(root):
-                inside[p.relative_to(root).as_posix()] = m.__name__
-    untracked = sorted(set(inside) - readset.tracked(REPO, inside))
-    if untracked:
-        raise Refusal(f"loaded from untracked repository files: {untracked}")
+                inside.add(p.relative_to(root).as_posix())
+    return sorted(inside)
+
+
+def clean_pathspecs() -> tuple:
+    """C-CLEAN's pathspecs: the running-code directories, plus every loaded repository module file outside them (a
+    dirty transitive module is caught; git refreshes nothing else)."""
+    extra = [rel for rel in repo_module_files() if not any(rel == ps or rel.startswith(ps + "/") for ps in CLEAN_PATHSPECS)]
+    return CLEAN_PATHSPECS + tuple(extra)
 
 
 class BoundSet(dict):
@@ -277,7 +290,7 @@ def scope_pins(adapters) -> dict:
 def open_bound(truths, adapters=()) -> BoundSet:
     """Load the named truths' ratios by pin from the manifest at HEAD, after checking every pinned code file."""
     adapters = check_adapters(adapters)
-    if not readset.clean(REPO, CLEAN_PATHSPECS):
+    if not readset.clean(REPO, clean_pathspecs()):
         raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files")
     check_modules(adapters)
     pins = scope_pins(adapters)
@@ -307,7 +320,7 @@ def open_bound(truths, adapters=()) -> BoundSet:
         r = Ratio(t, canon_bytes(data), pin, rel)
         _SEALED[id(r)] = _Seal(r, rs.commit)
         out[t] = r
-    if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:
+    if not readset.clean(REPO, clean_pathspecs()) or readset.head(REPO) != rs.commit:
         raise Refusal("C-CLEAN: the tree or HEAD changed during open_bound")
     out.read_set, out.commit = list(rs.log), rs.commit
     return out
@@ -435,24 +448,25 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
             if rec.path is not None:
                 raise Refusal(f"{t}: a real fine ratio reads a pscratch npz outside readset; pass external_npz='A0-N'")
             npz = json.loads(rec.blob).get("rho_npz") or {}
-            if npz.get("path") in REAL_RHO or npz.get("sha256") in REAL_RHO.values():
+            path = npz.get("path")
+            if (isinstance(path, str) and os.path.normpath(path) in REAL_RHO) or npz.get("sha256") in REAL_RHO.values():
                 raise Refusal(f"{t}: a synthetic fine ratio names a real pscratch rho file; pass external_npz='A0-N'")
         seals[t] = rec
     commits = {rec.commit for rec in seals.values() if rec.commit is not None}
     if len(commits) > 1:
         raise Refusal(f"the bound ratios were read from different commits: {sorted(commits)}")
-    if not readset.clean(REPO, CLEAN_PATHSPECS):
+    if not readset.clean(REPO, clean_pathspecs()):
         raise Refusal("C-CLEAN: the tree has uncommitted changes to tracked files (scope entry)")
     entry_head = readset.head(REPO)
     if commits and entry_head not in commits:
         raise Refusal("C-HEAD: HEAD is not the commit open_bound read (scope entry)")
-    if not seals and getattr(bound, "commit", None) != entry_head:
+    if not seals and not (isinstance(bound, BoundSet) and getattr(bound, "commit", None) == entry_head):
         raise Refusal("C-HEAD: a scope with no sealed ratio needs the BoundSet open_bound returned, at the entry HEAD")
     check_modules(adapters)
     rs = readset.ReadSet(REPO, entry_head, scope_pins(adapters))
     for rel, want in scope_pins(adapters).items():       # this scope's enabled code, verified at the entry HEAD
         rs.read_pinned(rel, want)
-    if any(a.NAME == "II" for a in adapters) and getattr(s5n_pseudo.truth_weight, "_s5p_truths", False):
+    if getattr(s5n_pseudo.truth_weight, "_s5p_truths", False):     # for ANY scope: s5p's dispatch is never pre-installed
         raise Refusal("adapted(): s5p_truths' dispatch is already installed before the scope (run each scope in a "
                       "fresh process)")
     snap = _Snapshot({t: (rec.canon, rec.blob) for t, rec in seals.items()}, nominal)
@@ -512,7 +526,7 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
         s5n_pseudo.TRUTHS = saved[4]
         _OWNER[0], _ACTIVE[0] = None, None
         _LOCK.release()
-        if not readset.clean(REPO, CLEAN_PATHSPECS):
+        if not readset.clean(REPO, clean_pathspecs()):
             raise Refusal("C-CLEAN: the tree changed during the scope (scope exit)") from failure
         if readset.head(REPO) != entry_head:
             raise Refusal("C-HEAD: HEAD moved during the scope (scope exit)") from failure

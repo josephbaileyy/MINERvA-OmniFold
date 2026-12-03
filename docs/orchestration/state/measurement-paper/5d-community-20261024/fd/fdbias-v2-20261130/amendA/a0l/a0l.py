@@ -54,7 +54,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     SUMS: "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
-    f"{AMENDA}/manifest/readset.py": "fcdb33531bf87788851cbe7606cccf82c23652df7c7dabe193d3041c6be2eb2c",
+    f"{AMENDA}/manifest/readset.py": "0f80af67c14f222d253058ac0688609a05fe783a420e1a0b15333291cd50dedd",
 }
 # the capability facts the verdicts rest on, checked in the pinned bytes (C-CAP)
 CAPABILITY = {
@@ -114,19 +114,24 @@ class Regrade:
         self.TRUTHS, self.RATIO, self.HYP = truths, ratio, hyp
 
 
-def _changes(stmt, local_defs=frozenset(), value_only: bool = False) -> str | None:
+def _changes(stmt, value_only: bool = False) -> str | None:
     """Why a statement could change HYP, RATIO or TRUTHS (REGRADE_NAMES), or None. Fail-closed rules:
     - anywhere (function and class bodies included): a store or delete whose ROOT name (through any chain of
       subscripts and attributes) is one of the names; any binding of the names other than their plain assignment
       (import alias, def or class name, except/match name, global or nonlocal); a method call on any chain rooted at
       one of them;
-    - at module level (outside function and lambda bodies, which do not run on import): any other READ of the names
-      (aliasing), and any call of globals/vars/locals/exec/eval/compile/setattr/delattr/__import__ or of a function or
-      class defined in the module.
+    - at module level (everything except a function's or lambda's BODY, which does not run on import; decorators,
+      defaults and annotations do): any other READ of the names (aliasing), any call of a bare name other than the
+      ones fd_f0_regrade calls there, and any decorator other than the one it uses (a decorator is a call at
+      definition time);
+    - a top-level statement must be one of the forms fd_f0_regrade uses (MODULE_STATEMENTS).
     The plain assignments' values (value_only=True) are checked for the first group only: _ast_value evaluates them and
-    refuses every read except RATIO[<str>] in TRUTHS. An `if __name__ == "__main__":` block does not run on import."""
-    names, forbidden = set(REGRADE_NAMES), {"globals", "vars", "locals", "exec", "eval", "compile", "setattr",
-                                             "delattr", "__import__"}
+    refuses every read except RATIO[<str>] in TRUTHS. An `if __name__ == "__main__":` block (exactly that test, no
+    else) does not run on import and is not scanned."""
+    names = set(REGRADE_NAMES)
+    module_calls = {"dict", "tuple", "range", "str", "Path"}
+    module_statements = ("Assign", "Expr", "FunctionDef", "ClassDef", "If", "Import", "ImportFrom")
+    module_decorators = {"staticmethod"}
 
     def root(n):
         while isinstance(n, (ast.Subscript, ast.Attribute, ast.Starred)):
@@ -155,20 +160,28 @@ def _changes(stmt, local_defs=frozenset(), value_only: bool = False) -> str | No
         if not in_function and not value_only:
             if isinstance(n, ast.Name) and n.id in names and isinstance(n.ctx, ast.Load):
                 return f"{n.id} is read outside its allowed positions"
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in forbidden | set(local_defs):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id not in module_calls:
                 return f"{n.func.id}() is called at module level"
-        inner = in_function or isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
-        for c in ast.iter_child_nodes(n):
-            why = walk(c, inner)
-            if why:
-                return why
+            for d in getattr(n, "decorator_list", ()):
+                if not (isinstance(d, ast.Name) and d.id in module_decorators):
+                    return f"the decorator {ast.unparse(d)} runs at module level"
+        for field, value in ast.iter_fields(n):
+            deferred = in_function or (field == "body" and isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)))
+            for c in (value if isinstance(value, list) else [value]):
+                if isinstance(c, ast.AST):
+                    why = walk(c, deferred)
+                    if why:
+                        return why
         return None
 
-    if not value_only and isinstance(stmt, ast.If) and isinstance(stmt.test, ast.Compare) \
-            and isinstance(stmt.test.left, ast.Name) and stmt.test.left.id == "__name__" \
-            and len(stmt.test.comparators) == 1 and isinstance(stmt.test.comparators[0], ast.Constant) \
-            and stmt.test.comparators[0].value == "__main__" and not stmt.orelse:
-        return None
+    if not value_only:
+        if type(stmt).__name__ not in module_statements:
+            return f"a module-level {type(stmt).__name__} statement is outside the allowlist"
+        if isinstance(stmt, ast.If) and isinstance(stmt.test, ast.Compare) and isinstance(stmt.test.left, ast.Name) \
+                and stmt.test.left.id == "__name__" and len(stmt.test.ops) == 1 and isinstance(stmt.test.ops[0], ast.Eq) \
+                and len(stmt.test.comparators) == 1 and isinstance(stmt.test.comparators[0], ast.Constant) \
+                and stmt.test.comparators[0].value == "__main__" and not stmt.orelse:
+            return None
     return walk(stmt, False)
 
 
@@ -207,7 +220,6 @@ def regrade_values(src: str) -> Regrade:
     """Evaluate HYP, RATIO and TRUTHS from fd_f0_regrade's source text without executing it. Each must have exactly one
     plain top-level assignment, RATIO's before TRUTHS's, and no other top-level statement may change it."""
     body = ast.parse(src).body
-    local_defs = frozenset(n.name for n in body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
     found, position = {}, {}
     for i, node in enumerate(body):
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
@@ -215,9 +227,9 @@ def regrade_values(src: str) -> Regrade:
             if node.targets[0].id in found:
                 raise Refusal(f"regrade AST: {node.targets[0].id} is assigned twice")
             found[node.targets[0].id], position[node.targets[0].id] = node.value, i
-            why = _changes(node.value, local_defs, value_only=True)
+            why = _changes(node.value, value_only=True)
         else:
-            why = _changes(node, local_defs)
+            why = _changes(node)
         if why:
             raise Refusal(f"regrade AST: line {node.lineno}: {why}")
     missing = set(REGRADE_NAMES) - set(found)

@@ -293,6 +293,25 @@ class Regrade(unittest.TestCase):
     def test_refuses_calling_a_local_function_at_module_level(self):
         self._changed("def f():\n    return 1\nx = f()", "f() is called at module level", 6)
 
+    def test_refuses_a_store_under_not_main(self):
+        self._changed('if __name__ != "__main__":\n    RATIO["W1"] = "z"', "RATIO is changed", 4)
+
+    def test_refuses_a_read_in_a_default(self):
+        self._changed("def f(x=HYP):\n    return x", "HYP is read outside its allowed positions", 4)
+
+    def test_refuses_a_for_at_module_level(self):
+        self._changed("for i in ():\n    pass", "a module-level For statement is outside the allowlist", 4)
+
+    def test_refuses_a_decorator(self):
+        self._changed("@dec\ndef f():\n    return 1", "the decorator dec runs at module level", 4)
+
+    def test_refuses_calling_a_lambda_at_module_level(self):
+        self._changed("g = lambda: 1\nx = g()", "g() is called at module level", 5)
+
+    def test_class_staticmethod_is_allowed(self):
+        got = self._accepted(self.BASE + "class C:\n    @staticmethod\n    def g():\n        return 1\n")
+        self.assertEqual(got.TRUTHS, ("r",))
+
     def test_function_bodies_may_read(self):
         got = self._accepted(self.BASE + 'def f():\n    return RATIO["W1"], HYP, TRUTHS\n')
         self.assertEqual(got.TRUTHS, ("r",))
