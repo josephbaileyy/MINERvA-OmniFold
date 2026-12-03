@@ -15,14 +15,15 @@ shas.** The build-set weighting for nominal and A7_mnvtune is a separate amendme
 
 | file | sha256 | role |
 |---|---|---|
-| `fdbias_core.py` | `dc3807a68fe83c974097de869015889eb14680197bc6f0e989d90e9d23570077` | The common core. It imports neither adapter, and never `s5p_truths` at module level. It pins both adapter files (`KNOWN_ADAPTERS`). |
+| `fdbias_core.py` | `d8d3202735afbe5dab4f75ef9f9bdcd4016dff0fd6705a39b2d5bd7ded9e0eac` | The common core. It imports neither adapter, and never `s5p_truths` at module level. It pins both adapter files (`KNOWN_ADAPTERS`). |
 | `adapter_i.py` | `7b6aa3756ace8d7e1fb56ef0f4e47bff64930caf571122daa8a178a50dc91ad3` | Adapter (i): W1 and stage0c_gibuu, model `eavail_shape`. It installs nothing. Unchanged since v2. |
 | `adapter_ii.py` | `02eeff6af29259854b625df2b4e6a598cfca26c4d1fdec4d26391a48dbfc1f15` | Adapter (ii): the five A7 truths, `coarse_ratio` or `fine_ratio` through `s5p_truths.install` (`40b6506d…`). Unchanged since v2. |
-| `test_adapters.py` | `e4cb38edc78c7480caa931e53abe39aeb1f519efbe422ba428967565e13e7c1a` | The harness: 92 cases, each with an expected value (`receipts/harness-v2.2-final.txt`). A refusal test lets any other exception propagate as an ERROR. The guard cases run each in a fresh subprocess, and a child ERROR is re-raised as an ERROR. |
-| `mutants_adapters.py` | `c4cc6dde776c10778f961feb7d99d908781bf7701da8eeba8225128227ebf1f7` | 88 mutants, each killed by an assertion failure of its named target, never by an error (`receipts/mutants-v2.2-final.txt`). Retired as equivalent, with the reasons in `../reads/round4/DISPOSITIONS.md`: `unknown-adapter-ok` and the conditional-wrap variant. |
+| `test_adapters.py` | `3f46dcdfb771d04e1d3da21a7fb91fd2e0615fbe59eeef3ff3f2909fb454fd0e` | The harness: 96 cases, each with an expected value (`receipts/harness-v2.2-closure.txt`). A refusal test lets any other exception propagate as an ERROR. The guard cases run each in a fresh subprocess, and a child ERROR is re-raised as an ERROR. |
+| `mutants_adapters.py` | `4d03e89098f36ee5b43b19cb7d4e356a31e1fb8883bf6e21828e7cb2817df589` | 92 mutants, each killed by an assertion failure of its named target, never by an error (`receipts/mutants-v2.2-closure.txt`). Retired as equivalent, with the reasons in `../reads/round4/DISPOSITIONS.md`: `unknown-adapter-ok` and the conditional-wrap variant. |
 
 The v2.1 receipts (`receipts/*-v2.txt`) and the round-4 input receipts (`receipts/*-v2.2.txt`) stay unchanged,
-SUPERSEDED-BY the final receipts (`receipts/*-v2.2-final.txt`). Every final receipt (here, `../a0l/receipts/` and
+SUPERSEDED-BY the closure receipts (`receipts/*-v2.2-closure.txt`; the `*-v2.2-final.txt` set at 3aa67373 is kept as
+the closure checks' input). Every final receipt (here, `../a0l/receipts/` and
 `../manifest/receipts/`) records the same head.
 
 **v1 stays in place, SUPERSEDED-BY v2.** It is evidence: `../a0l/run/ERRATUM.md` cites `fdbias_truths.py` b48cd039,
@@ -96,6 +97,11 @@ v1 is not to be run or bound.
   - Every exit, including one from another thread, restores the patches, then checks C-CLEAN, HEAD and the module scan.
   - Test-copy mode needs both `FDBIAS_TRUTHS_REPO` and `FDBIAS_TEST_COPY_DIR`, the latter equal to the copy's own
     directory.
+- **The last pass (G1b–G8b, `../reads/round4/CLOSURE-GB.md`):**
+  - C-CLEAN's pathspecs also cover every loaded repository module file outside the two directories.
+  - A no-ratio scope needs a real BoundSet.
+  - Pre-installed s5p dispatch is refused for ANY scope.
+  - Real-ρ paths are compared normalized.
 
 ## Limits (the director's rulings of 2026-12-02 and 2026-12-03)
 
