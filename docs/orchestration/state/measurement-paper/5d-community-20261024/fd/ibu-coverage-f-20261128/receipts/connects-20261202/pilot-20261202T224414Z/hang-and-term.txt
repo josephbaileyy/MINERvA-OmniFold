@@ -1,0 +1,2 @@
+ssh PID 92747 (the submit ssh, open since 22:44:34Z) sent kill -TERM at 2026-12-02T23:15:10Z per the director's ruling (wait to 23:15Z, then TERM the ssh only).
+At 23:15:14Z the ssh, the connect (92254) and the launcher (92249) had all exited by themselves; no further TERM was sent.

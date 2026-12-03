@@ -146,3 +146,44 @@ def test_a_wrong_integral_macro_fails():
     src["values.tex"] = src["values.tex"].replace(r"\newcommand{\uqIntegral}{4.76}", r"\newcommand{\uqIntegral}{4.75}")
     rows = dict((label, good) for label, good, _ in chk.evaluate(src))
     assert rows["total integral uncertainty (Q_R)"] is False
+
+
+def _uncached_text(src: str) -> str:
+    """text()'s strip, written out here independently of the module's cache."""
+    return re.sub(r"\s+", " ", re.sub(r"(?<!\\)%[^\n]*", "", src))
+
+
+def test_the_text_cache_returns_the_strip_of_the_current_content():
+    first = {"x": "a % one\nb"}
+    assert chk.text("x", first) == _uncached_text(first["x"]) == "a b"
+    second = {"x": "a % one\nc"}  # same name, new content: the cache is keyed by content, not by name
+    assert chk.text("x", second) == _uncached_text(second["x"]) == "a c"
+
+
+@needs_receipts
+def test_the_text_cache_agrees_with_the_strip_on_every_loaded_source():
+    src = chk.load()
+    assert all(chk.text(n, src) == _uncached_text(s) for n, s in src.items())
+
+
+def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatch):
+    """The cached closure is reused only while its files and its missing inputs are unchanged."""
+    monkeypatch.setattr(chk, "HERE", tmp_path)
+    monkeypatch.setattr(chk, "ABSENT_DRIVERS", ("main_note", "main_primer"))
+    chk._SCOPE_CACHE.clear()
+    (tmp_path / "main_note.tex").write_text("\\input{a}\n")
+    (tmp_path / "main_primer.tex").write_text("\\input{p}\n")
+    (tmp_path / "a.tex").write_text("A\n")
+    (tmp_path / "p.tex").write_text("P\n")
+    assert chk.absent_scope() == ["main_note.tex", "a.tex", "main_primer.tex", "p.tex"]
+    assert chk.absent_scope() == ["main_note.tex", "a.tex", "main_primer.tex", "p.tex"]  # a reuse gives the same list
+    (tmp_path / "main_note.tex").write_text("\\input{a}\n\\input{b}\n")  # an edited driver re-walks
+    (tmp_path / "b.tex").write_text("B\n")
+    assert chk.absent_scope() == ["main_note.tex", "b.tex", "a.tex", "main_primer.tex", "p.tex"]
+    (tmp_path / "a.tex").write_text("A \\input{c}\n")  # an input that does not exist yet is skipped ...
+    assert "c.tex" not in chk.absent_scope()
+    (tmp_path / "c.tex").write_text("C\n")  # ... and found once it exists, with no edit to the file citing it
+    assert "c.tex" in chk.absent_scope()
+    (tmp_path / "b.tex").unlink()  # a file of the closure removed re-walks too
+    assert "b.tex" not in chk.absent_scope()
+    chk._SCOPE_CACHE.clear()
