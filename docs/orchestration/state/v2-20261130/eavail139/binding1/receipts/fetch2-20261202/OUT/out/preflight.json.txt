@@ -1,0 +1,366 @@
+{
+ "utc": "2026-12-02T19:09:33Z",
+ "host": "nid005806",
+ "protected_lstat": [
+  {
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882722362129162055,
+   "size": 25403,
+   "mtime_ns": 1630424966000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb/out/ER/xsec.root",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882727030087483812,
+   "size": 62196,
+   "mtime_ns": 1792826582000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb/out",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727030087483672,
+   "size": 36864,
+   "mtime_ns": 1792844684000000000,
+   "nlink": 646
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882724771874215702,
+   "size": 1272641,
+   "mtime_ns": 1777227322000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-run-20261104",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727296459378369,
+   "size": 16384,
+   "mtime_ns": 1793998360000000000,
+   "nlink": 8
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882724771874215662,
+   "size": 4096,
+   "mtime_ns": 1780107151000000000,
+   "nlink": 2
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882725391507234642,
+   "size": 171117087867,
+   "mtime_ns": 1783523295000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root",
+   "exists": true,
+   "type": "file",
+   "dev": 105,
+   "ino": 6874571285,
+   "size": 2144008221,
+   "mtime_ns": 1779094334000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882725251803251539,
+   "size": 1548438020,
+   "mtime_ns": 1782610308000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882726729389460450,
+   "size": 16017201,
+   "mtime_ns": 1790319104000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882725747267993895,
+   "size": 53248,
+   "mtime_ns": 1784051818000000000,
+   "nlink": 2
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882726727141294696,
+   "size": 4096,
+   "mtime_ns": 1790522868000000000,
+   "nlink": 2
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/fd-1b-20261030/pins.json",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882727246161324166,
+   "size": 170298,
+   "mtime_ns": 1793473279000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/in/flux_universes.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 3592384858,
+   "ino": 882727272786693399,
+   "size": 12996,
+   "mtime_ns": 1793636230000000000,
+   "nlink": 1
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/prep",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727061460966312,
+   "size": 4096,
+   "mtime_ns": 1793186532000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727263508963862,
+   "size": 4096,
+   "mtime_ns": 1793560971000000000,
+   "nlink": 7
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-calib-20261108",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727311827300671,
+   "size": 4096,
+   "mtime_ns": 1794182784000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-calib-2-20261109",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727311827325549,
+   "size": 4096,
+   "mtime_ns": 1794240886000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-calib-3-20261110",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727319494518532,
+   "size": 4096,
+   "mtime_ns": 1794296039000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-gate-g18-20261108",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727311827351392,
+   "size": 4096,
+   "mtime_ns": 1794281071000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-gate-ar23-20261108",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727311827377250,
+   "size": 4096,
+   "mtime_ns": 1794281652000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-gate-2-g18-20261110",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727319494551681,
+   "size": 4096,
+   "mtime_ns": 1794479658000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-gate-2-ar23-20261110",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727319494577971,
+   "size": 4096,
+   "mtime_ns": 1794478072000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-vicheck-20261110",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727319494491586,
+   "size": 4096,
+   "mtime_ns": 1794290413000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-pilot-r1",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727462637702306,
+   "size": 4096,
+   "mtime_ns": 1794510058000000000,
+   "nlink": 5
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-unfolds-r1",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727499362992133,
+   "size": 4096,
+   "mtime_ns": 1794510050000000000,
+   "nlink": 2
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-bulk-r1",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727513573318853,
+   "size": 4096,
+   "mtime_ns": 1794553747000000000,
+   "nlink": 5
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-null-r1",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727513573392590,
+   "size": 4096,
+   "mtime_ns": 1794657046000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ll5d-readout-r1",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727513573420974,
+   "size": 4096,
+   "mtime_ns": 1794659500000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-inputs-20261104",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727009585809315,
+   "size": 4096,
+   "mtime_ns": 1793765952000000000,
+   "nlink": 4
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-g2r-20261112",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727462637792387,
+   "size": 4096,
+   "mtime_ns": 1794628478000000000,
+   "nlink": 11
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-g2r-deploy-j1",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727462637764948,
+   "size": 4096,
+   "mtime_ns": 1794549789000000000,
+   "nlink": 18
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261114",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727536423894838,
+   "size": 4096,
+   "mtime_ns": 1794783218000000000,
+   "nlink": 6
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261115",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727536423924365,
+   "size": 4096,
+   "mtime_ns": 1794799305000000000,
+   "nlink": 7
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-cr-g2r-20261116",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727536423953751,
+   "size": 4096,
+   "mtime_ns": 1794802927000000000,
+   "nlink": 7
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/cov2d-xk-g2r-20261116",
+   "exists": true,
+   "type": "dir",
+   "dev": 3592384858,
+   "ino": 882727536423982921,
+   "size": 4096,
+   "mtime_ns": 1794817926000000000,
+   "nlink": 7
+  }
+ ]
+}
