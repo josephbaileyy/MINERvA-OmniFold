@@ -1,7 +1,8 @@
 """Offline tests of b3-run11-reads.sh's filter (RULINGS-A2.md, round 16, B3 run 11: the reads fetch).
 
 The remote program is taken from the script's heredoc and run locally on fixtures. Its digest set is filled with
-FLUXU's directory only, a path committed code names, never cov2d's list. The record path is pointed at a fixture,
+FLUXU's directory only, a path committed code names, never cov2d's list (its block's contents, cov2d's 39 digests
+or the placeholder, are replaced whole). The record path is pointed at a fixture,
 and O_NOATIME (absent on macOS) is looked up with getattr; nothing else in the program changes. The mutant class
 deletes the residual pass (cov2d's fix for a path glued to another character) and checks that the glued tests fail.
 
@@ -30,7 +31,10 @@ def remote(text=None):
     text = SCRIPT.read_text() if text is None else text
     body = text.split("<<'REMOTE'\n", 1)[1].rsplit("\nREMOTE\n", 1)[0] + "\n"
     digest = hashlib.sha256(FLUXU_DIR.encode()).hexdigest()
-    for a, b in (("__PROTECTED_SHA256__", digest), ('P = "/pscratch/sd/j/josephrb/covfix-pg/" + REPLAY + '
+    block = re.compile(r'(PROTECTED_SHA256 = frozenset\("""\n)(.*?)(\n""".split\(\)\))', re.S)
+    assert len(block.findall(body)) == 1
+    body = block.sub(lambda m: m.group(1) + digest + m.group(3), body)    # cov2d's digests, or the placeholder
+    for a, b in (('P = "/pscratch/sd/j/josephrb/covfix-pg/" + REPLAY + '
                  '"/reads_check_makeflux.json"', 'P = os.environ["TESTP"]'),
                  ("os.O_NOATIME", 'getattr(os, "O_NOATIME", 0)')):
         assert body.count(a) == 1, a

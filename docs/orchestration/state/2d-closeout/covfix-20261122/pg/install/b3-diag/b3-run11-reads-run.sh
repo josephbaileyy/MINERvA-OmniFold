@@ -13,7 +13,7 @@
 # Nothing is written on NERSC.
 set -u
 REPLAY=replay-20261203T152028Z
-FETCH_SHA=__FETCH_SHA__
+FETCH_SHA=a40b93e9aa9b6d6ae3c035be783d4be52b1825d1b51bba843ca54a8f6db13d01
 NEED_S=600
 CAP_S=180
 D="$(cd "$(dirname "$0")" && pwd)" || exit 9
