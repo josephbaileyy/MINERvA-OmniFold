@@ -1,0 +1,62 @@
+{
+ "atime_changed": [],
+ "code_sha256": {
+  "eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "dst": "/pscratch/sd/j/josephrb/eav139-b1-run1/out/bkg_dump.npz",
+ "mode": "copy",
+ "pins": {},
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run1/deploy/docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796238573000000000,
+    "ctime_ns": 1796235726000000000,
+    "dev": 3592384858,
+    "ino": 882727849000282450,
+    "mtime_ns": 1796235726000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796238573000000000,
+    "ctime_ns": 1796235726000000000,
+    "dev": 3592384858,
+    "ino": 882727849000282450,
+    "mtime_ns": 1796235726000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run1/deploy/docs/orchestration/state/v2-20261130/eavail139/binding1/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1794546256000000000,
+    "ctime_ns": 1790319104000000000,
+    "dev": 3592384858,
+    "ino": 882726729389460450,
+    "mtime_ns": 1790319104000000000,
+    "size": 16017201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1794546256000000000,
+    "ctime_ns": 1790319104000000000,
+    "dev": 3592384858,
+    "ino": 882726729389460450,
+    "mtime_ns": 1790319104000000000,
+    "size": 16017201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
+  }
+ ],
+ "schema": "eavail139-patch/1",
+ "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+ "src": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
+}
