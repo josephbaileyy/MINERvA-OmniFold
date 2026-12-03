@@ -28,7 +28,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding1
 JOB=$D/eavail139_b1_job.py; CONFIG=$D/config.json; PL=$D/protected-list.txt; SBT=$D/eavail139_b1.sbatch.template
-JOB_SHA=6c7e9e469fe730edfb5518e701bc9e27defe2061cee462bb56acabf7151975a5
+JOB_SHA=a4a8d8ddac4de51900d158dbef3b63b3981e6c323a43c6ca2476690fe46b66c2
 CONFIG_SHA=dc7a0f3cf90f14fa7cd97887c6733fff9ccaa1dc4998c57719d61f7a66321747
 PL_SHA=8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79
 SBT_SHA=7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef

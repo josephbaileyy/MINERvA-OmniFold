@@ -9,7 +9,7 @@ Sources (each read here, never typed):
   manifest/inputs-sha256.txt (lines 1, 2 and 110);
 - the code files' sha256s: the files in REPO, which the job's pre-flight compares in the deploy clone;
 - amendment 2: the three ROOT-opened omnifiles binding 1 declared unprotected (EAVAIL139-BINDING-1.md:66-68), and
-  ROOT_OPENER parsed from eavail139_patch.py (never typed). It refuses if any of the three is a protected path.
+  ROOT_OPENER parsed from eavail139_patch.py (never typed). It refuses if any of the three is a protected path or lies under one.
 """
 import ast
 import hashlib
@@ -40,6 +40,12 @@ CODE = ["nd-unfolding/eavail139_patch.py", "nd-unfolding/eavail_pion_mass.py",
         "2d-unfolding/unfold_2d_omnifold_unbinned.py"]      # the tool's local import closure (an AST walk)
 FREE_A2 = 100 * 10**9     # >= with_margin(71.58 GB); the login side also checks showquota
 FREE_A3 = 10 * 10**9
+
+
+def protected_clash(paths, prot):
+    """The paths that are a protected entry or lie under one (cov2d, 12-02: a file protected only through an ancestor
+    directory is protected)."""
+    return sorted(p for p in paths if any(p == q or p.startswith(q.rstrip("/") + "/") for q in prot))
 
 
 def root_opener(repo):
@@ -127,7 +133,7 @@ def main(argv):
          "pins_file": pins("check"), "protected_reads": []},
     ]
     roots = [MEFHC, UFULL, BKGAW]
-    clash = sorted(set(roots) & set(prot))
+    clash = protected_clash(roots, prot)
     if clash:
         sys.exit(f"REFUSED: a declared ROOT input is a protected path: {clash}")
     cfg = {"schema": "eavail139-b1/2", "ns": NS, "out": OUT, "deploy": DEPLOY, "pscratch_root": P,

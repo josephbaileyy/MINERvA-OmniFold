@@ -34,7 +34,7 @@ AFTER EACH STEP, a STOP (fail-closed) if any of these hold (cov2d, 12-01; the di
     the paths of its exempt ROOT reads, in order;
   - an EXEMPT ROOT read (amendment 2; the director, 12-02, after job 62433042 STOPped on one): atime_changed exactly
     true; its path EXACTLY one of the config's root_unprotected_inputs (binding 1's three declared ROOT-opened
-    omnifiles, EAVAIL139-BINDING-1.md:66-68) and not one of the protected paths; its opener exactly the config's
+    omnifiles, EAVAIL139-BINDING-1.md:66-68), neither a protected path nor under one; its opener exactly the config's
     root_opener (the patch tool's ROOT_OPENER); and every GUARDED field (mtime_ns, ctime_ns, size, ino, dev) present
     and equal before and after. Its move is RECORDED: the step's entry in steps.json carries root_atime_moved, and a
     "[b1] <step>: ROOT input atime moved (recorded)" line is printed. Anything else whose atime moved is a STOP;
@@ -208,11 +208,12 @@ def ns_listing(ns):
 
 def exempt_root_read(cfg, r):
     """Amendment 2: a ROOT read of one of binding 1's declared unprotected omnifiles may move atime, and nothing else may.
-    All must hold: the exact declared path, not a protected path, the exact ROOT opener, every GUARDED field unchanged."""
+    All must hold: the exact declared path, neither a protected path nor under a protected directory (cov2d, 12-02),
+    the exact ROOT opener, every GUARDED field unchanged."""
     p = r.get("path")
     if not isinstance(p, str) or p not in cfg["root_unprotected_inputs"]:
         return False
-    if p in cfg["protected"]:
+    if any(p == q or p.startswith(q.rstrip("/") + "/") for q in cfg["protected"]):     # a protected path or under one
         return False
     if r.get("opener") != cfg["root_opener"]:
         return False

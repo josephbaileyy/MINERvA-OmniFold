@@ -520,6 +520,19 @@ class TestRootAtime(Case):
         self.plan_a1(self.root_read(path=self.prot[0]))
         self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
 
+    def test_a_declared_path_under_a_protected_directory_is_never_exempt(self):
+        under = self.prot[1] + "/omni.root"      # self.prot[1] is a protected DIRECTORY (cov2d, 12-02: FLUXU)
+        self.cfg["root_unprotected_inputs"] = [self.root_in, under]
+        self.plan_a1(self.root_read(path=under))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_sibling_of_a_protected_directory_is_still_exempt(self):
+        sib = self.prot[1] + "2/omni.root"       # b_dir2 is not under b_dir
+        self.cfg["root_unprotected_inputs"] = [self.root_in, sib]
+        self.plan_a1(self.root_read(path=sib))
+        self.assertEqual(self.run_job(), 0, self.stdout)
+        self.assertIn(sib, (self.out / "steps.json").read_text())
+
     def test_the_same_basename_in_another_directory_is_not_exempt(self):
         other = self.t / "elsewhere"
         other.mkdir()
@@ -565,6 +578,35 @@ class TestRootAtime(Case):
                 self.cfg = cfg
                 self.assertEqual(self.run_job(), job.USAGE, self.stdout)
                 self.setUp()
+
+
+_mspec = importlib.util.spec_from_file_location(
+    "make_config_under_test", Path(os.environ.get("EAVAIL139_B1_MAKE_CONFIG") or HERE / "make_config.py"))
+make_config = importlib.util.module_from_spec(_mspec)
+_mspec.loader.exec_module(make_config)
+
+
+class TestMakeConfigClash(unittest.TestCase):
+    """make_config.py refuses a declared ROOT input that is a protected path or lies under one (cov2d, 12-02)."""
+
+    def test_a_path_under_a_protected_directory_clashes(self):
+        for q in ("/p/cov2d/dir", "/p/cov2d/dir/"):
+            with self.subTest(q=q):
+                self.assertEqual(make_config.protected_clash(["/p/cov2d/dir/x.root", "/p/ok.root"], [q]),
+                                 ["/p/cov2d/dir/x.root"])
+
+    def test_an_exact_protected_path_clashes(self):
+        self.assertEqual(make_config.protected_clash(["/p/a.root"], ["/p/a.root"]), ["/p/a.root"])
+
+    def test_a_sibling_directory_does_not_clash(self):
+        self.assertEqual(make_config.protected_clash(["/p/cov2d/dir2/x.root", "/p/cov2d/dirx.root"], ["/p/cov2d/dir"]), [])
+
+    def test_the_three_declared_omnifiles_do_not_clash_with_the_bound_protected_list(self):
+        prot = [ln.strip() for ln in (HERE / "protected-list.txt").read_text().splitlines()
+                if ln.strip() and not ln.startswith("#")]
+        cfg = json.loads((HERE / "config.json").read_text())
+        self.assertEqual(len(prot), 36)
+        self.assertEqual(make_config.protected_clash(cfg["root_unprotected_inputs"], prot), [])
 
 
 CONNECT = Path(os.environ.get("EAVAIL139_B1_CONNECT") or HERE / "eavail139_b1_connect.sh")

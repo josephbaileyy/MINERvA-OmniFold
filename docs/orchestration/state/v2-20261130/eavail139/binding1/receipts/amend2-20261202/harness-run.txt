@@ -1,4 +1,4 @@
-..................................................................       [100%]
+........................................................................ [100%]
 ==================================== PASSES ====================================
 =========================== short test summary info ============================
 PASSED test_eavail139_b1_job.py::TestClean::test_a_clean_run_runs_every_step_in_order_and_prints_result
@@ -52,19 +52,25 @@ PASSED test_eavail139_b1_job.py::TestStops::test_v_g_the_bank_receipt_out_dir_th
 PASSED test_eavail139_b1_job.py::TestWrites::test_the_driver_never_writes_through_a_link_or_over_a_file
 PASSED test_eavail139_b1_job.py::TestConfig::test_a_config_of_another_schema_refuses
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_config_without_the_root_keys_refuses
+PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_declared_path_under_a_protected_directory_is_never_exempt
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_declared_root_input_whose_atime_did_not_move_records_nothing
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_declared_root_input_whose_atime_moved_passes_and_is_recorded
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_guarded_field_change_stops_even_on_a_declared_root_input
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_path_that_only_starts_with_a_declared_one_is_not_exempt
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_protected_path_is_never_exempt_even_if_declared
+PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_sibling_of_a_protected_directory_is_still_exempt
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_a_step_without_a_receipt_may_not_report_a_move
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_another_opener_is_not_exempt
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_stdout_must_agree_with_the_receipt
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_the_receipt_list_must_name_exactly_the_exempt_reads
 PASSED test_eavail139_b1_job.py::TestRootAtime::test_the_same_basename_in_another_directory_is_not_exempt
+PASSED test_eavail139_b1_job.py::TestMakeConfigClash::test_a_path_under_a_protected_directory_clashes
+PASSED test_eavail139_b1_job.py::TestMakeConfigClash::test_a_sibling_directory_does_not_clash
+PASSED test_eavail139_b1_job.py::TestMakeConfigClash::test_an_exact_protected_path_clashes
+PASSED test_eavail139_b1_job.py::TestMakeConfigClash::test_the_three_declared_omnifiles_do_not_clash_with_the_bound_protected_list
 PASSED test_eavail139_b1_job.py::TestConnectFill::test_the_check_rejects_the_old_global_fill
 PASSED test_eavail139_b1_job.py::TestConnectFill::test_the_connect_is_its_template_plus_exactly_the_four_pins
 PASSED test_eavail139_b1_job.py::TestConnectFill::test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines
 PASSED test_eavail139_b1_job.py::TestConnectFill::test_the_fill_tool_rewrites_only_the_four_assignment_lines
 PASSED test_eavail139_b1_job.py::TestConnectFill::test_the_runtime_sed_fills_the_real_bound_template_completely
-66 passed in 5.45s
+72 passed in 5.72s

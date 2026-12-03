@@ -1,8 +1,8 @@
 {
  "schema": "eavail139-b1-mutation/1",
- "job_sha256": "6c7e9e469fe730edfb5518e701bc9e27defe2061cee462bb56acabf7151975a5",
- "tests_sha256": "ae6154f465ab22c0db10492eb4289b1c4a0553898e4065a58ba3b5b2cae47b87",
- "harness_sha256": "cab10ad83f03e19a379a1af6e947edda2ca1e81fc9350e1c9180ff75c342a333",
+ "job_sha256": "a4a8d8ddac4de51900d158dbef3b63b3981e6c323a43c6ca2476690fe46b66c2",
+ "tests_sha256": "9c8307a782bb99953ed4de95eea7dd4b011a0a69f7fa437d7f743cbb5945de5e",
+ "harness_sha256": "c5f947ec84077474525c2714a61f3ced5cc74173495f637834d49ef9ace98554",
  "mutants": [
   {
    "name": "P8_VERSION_OFF",
@@ -177,7 +177,7 @@
   {
    "name": "READ_ATIME_TRUE_OK",
    "verdict": "killed",
-   "why": "FAILED (failures=12)"
+   "why": "FAILED (failures=13)"
   },
   {
    "name": "READ_ATIME_NONE_OK",
@@ -222,12 +222,12 @@
   {
    "name": "VG_FIELD_IGNORED",
    "verdict": "killed",
-   "why": "FAILED (failures=7)"
+   "why": "FAILED (failures=8)"
   },
   {
    "name": "NOT_STOPPED_AFTER_STEP",
    "verdict": "killed",
-   "why": "FAILED (failures=37)"
+   "why": "FAILED (failures=38)"
   },
   {
    "name": "PINS_NOT_WRITTEN",
@@ -242,7 +242,7 @@
   {
    "name": "RESULT_ON_STOP",
    "verdict": "killed",
-   "why": "FAILED (failures=57)"
+   "why": "FAILED (failures=58)"
   },
   {
    "name": "OPENS_A_PROTECTED_PATH",
@@ -256,6 +256,16 @@
   },
   {
    "name": "ROOT_EXEMPT_PROTECTED",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "ROOT_EXEMPT_UNDER_PROTECTED_DIR",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_UNDER_DIR_NO_SLASH",
    "verdict": "killed",
    "why": "FAILED (failures=1)"
   },
@@ -287,7 +297,7 @@
   {
    "name": "ROOT_RECORD_DROPPED",
    "verdict": "killed",
-   "why": "FAILED (errors=1)"
+   "why": "FAILED (failures=1, errors=1)"
   },
   {
    "name": "ROOT_RECORD_NOT_PRINTED",
@@ -349,18 +359,39 @@
    "failed": [
     "test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines"
    ]
+  },
+  {
+   "name": "MAKE_CONFIG_CLASH_EXACT_ONLY",
+   "target": "make_config",
+   "verdict": "killed",
+   "why": "by test_a_path_under_a_protected_directory_clashes; failed: ['test_a_path_under_a_protected_directory_clashes']",
+   "required": "test_a_path_under_a_protected_directory_clashes",
+   "failed": [
+    "test_a_path_under_a_protected_directory_clashes"
+   ]
+  },
+  {
+   "name": "MAKE_CONFIG_CLASH_NO_SLASH",
+   "target": "make_config",
+   "verdict": "killed",
+   "why": "by test_a_sibling_directory_does_not_clash; failed: ['test_a_sibling_directory_does_not_clash']",
+   "required": "test_a_sibling_directory_does_not_clash",
+   "failed": [
+    "test_a_sibling_directory_does_not_clash"
+   ]
   }
  ],
  "control": {
   "rc": 0,
-  "tail": "..................................................................\n----------------------------------------------------------------------\nRan 66 tests in 3.717s\n\nOK\n"
+  "tail": "........................................................................\n----------------------------------------------------------------------\nRan 72 tests in 7.021s\n\nOK\n"
  },
  "broken_probe": {
   "rc": 1,
   "detected": true
  },
- "killed": 64,
- "total": 64,
- "connect_sha256": "03508bea8e55fdb2df9b7680d9497c6feaea0fb2e108facee92596feec22e628",
- "fill_sha256": "89559149eb03a98ca41bd6254fa2543db77a5fc21eb9376294512bf0ba3b660a"
+ "killed": 68,
+ "total": 68,
+ "connect_sha256": "cdbda35e1a551b018d8024763179597e55509a9045e5fd20424aeae5ccb629ab",
+ "fill_sha256": "89559149eb03a98ca41bd6254fa2543db77a5fc21eb9376294512bf0ba3b660a",
+ "make_config_sha256": "1700b60b3a17b33b3568790ae45075f81a233c782911dea32fe73d6009029fc4"
 }

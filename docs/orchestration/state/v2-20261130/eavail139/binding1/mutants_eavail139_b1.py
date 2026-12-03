@@ -95,7 +95,12 @@ MUTANTS = [
     ("OPENS_A_PROTECTED_PATH", "            r = lstat_row(p)\n", "            r = lstat_row(p)\n            if os.path.isfile(p):\n                os.close(os.open(p, os.O_RDONLY))\n"),
     # amendment 2 (the director, 12-02): the declared-ROOT-input atime exemption, each killed by a TestRootAtime case
     ("STDOUT_RECEIPT_MISMATCH_OFF", '        if body["atime_changed"] != rec["atime_changed"]:', "        if False:"),
-    ("ROOT_EXEMPT_PROTECTED", '    if p in cfg["protected"]:\n        return False', "    if False:\n        return False"),
+    ("ROOT_EXEMPT_PROTECTED", '    if any(p == q or p.startswith(q.rstrip("/") + "/") for q in cfg["protected"]):     # a protected path or under one\n        return False',
+     "    if False:\n        return False"),
+    ("ROOT_EXEMPT_UNDER_PROTECTED_DIR", 'if any(p == q or p.startswith(q.rstrip("/") + "/") for q in cfg["protected"]):',
+     'if any(p == q for q in cfg["protected"]):'),
+    ("ROOT_UNDER_DIR_NO_SLASH", 'if any(p == q or p.startswith(q.rstrip("/") + "/") for q in cfg["protected"]):',
+     'if any(p == q or p.startswith(q.rstrip("/")) for q in cfg["protected"]):'),
     ("ROOT_EXEMPT_BY_BASENAME", '    if not isinstance(p, str) or p not in cfg["root_unprotected_inputs"]:',
      '    if not isinstance(p, str) or os.path.basename(p) not in [os.path.basename(x) for x in cfg["root_unprotected_inputs"]]:'),
     ("ROOT_EXEMPT_BY_PREFIX", '    if not isinstance(p, str) or p not in cfg["root_unprotected_inputs"]:',
@@ -115,7 +120,9 @@ MUTANTS = [
 # named test is among the failures: (c) must kill the :122 revert, (b) the extra rewritten line.
 CONNECT = HERE / "eavail139_b1_connect.sh"
 FILL = HERE / "fill_connect.py"
-TARGETS = {"connect": (CONNECT, "EAVAIL139_B1_CONNECT"), "fill": (FILL, "EAVAIL139_B1_FILL")}
+MAKE_CONFIG = HERE / "make_config.py"
+TARGETS = {"connect": (CONNECT, "EAVAIL139_B1_CONNECT"), "fill": (FILL, "EAVAIL139_B1_FILL"),
+           "make_config": (MAKE_CONFIG, "EAVAIL139_B1_MAKE_CONFIG")}
 RUNTIME_122 = '-e "s|__JOB_SHA__|$JOB_SHA|g" -e "s|__CONFIG_SHA__|$CONFIG_SHA|g" -e "s|__PL_SHA__|$PL_SHA|g"'
 
 
@@ -141,6 +148,13 @@ def other_mutants():
          "test_the_check_rejects_the_old_global_fill"),
         ("fill", "SLOTS_ALLOW_EXTRA_PLACEHOLDERS", "        if total != allowed:", "        if False:",
          "test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines"),
+        ("make_config", "MAKE_CONFIG_CLASH_EXACT_ONLY",
+         '    return sorted(p for p in paths if any(p == q or p.startswith(q.rstrip("/") + "/") for q in prot))',
+         "    return sorted(p for p in paths if p in prot)", "test_a_path_under_a_protected_directory_clashes"),
+        ("make_config", "MAKE_CONFIG_CLASH_NO_SLASH",
+         '    return sorted(p for p in paths if any(p == q or p.startswith(q.rstrip("/") + "/") for q in prot))',
+         '    return sorted(p for p in paths if any(p == q or p.startswith(q.rstrip("/")) for q in prot))',
+         "test_a_sibling_directory_does_not_clash"),
     ]
 
 
@@ -213,7 +227,7 @@ def main(argv=None):
             else:
                 mcopy = Path(td) / src.name
                 mcopy.write_text(ttext.replace(old, new, 1))
-                if target == "fill":
+                if target in ("fill", "make_config"):
                     try:
                         compile(mcopy.read_text(), str(mcopy), "exec")
                     except SyntaxError as e:
@@ -246,7 +260,8 @@ def main(argv=None):
         print(f"broken probe: rc {prc}, NameError detected {rec['broken_probe']['detected']}")
     if sha(SRC) != src_sha:
         rec["source_changed"] = True
-    rec.update(killed=killed, total=len(MUTANTS) + len(others), connect_sha256=sha(CONNECT), fill_sha256=sha(FILL))
+    rec.update(killed=killed, total=len(MUTANTS) + len(others), connect_sha256=sha(CONNECT), fill_sha256=sha(FILL),
+               make_config_sha256=sha(MAKE_CONFIG))
     out.write_text(json.dumps(rec, indent=1) + "\n")
     print(f"{killed}/{rec['total']} killed; control rc {rec['control']['rc']}")
     return 0 if (killed == rec["total"] and rec["broken_probe"]["detected"] and not rec.get("source_changed")) else 1

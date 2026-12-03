@@ -30,7 +30,9 @@ A read whose atime moved is EXEMPT only if ALL of these hold (`exempt_root_read`
 - its path is EXACTLY one of the config's `root_unprotected_inputs`. These are binding 1's three declared omnifiles,
   `…/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root`, `…_universes_full.root` and `…_universes_full_bkgaware.root`,
   written by `make_config.py`. Matching is by exact string equality: no basename and no prefix;
-- the path is NOT one of the protected paths. `make_config.py` also refuses a declared input that is protected;
+- the path is neither a protected path nor under a protected directory: for every protected entry q, neither
+  `p == q` nor `p.startswith(q.rstrip("/") + "/")` (cov2d, 12-02: tonight's FLUXU incident was a file protected only
+  through an ancestor directory). `make_config.py` refuses a declared input by the same test (`protected_clash`);
 - its `opener` is exactly the config's `root_opener`, which `make_config.py` parses from `eavail139_patch.py`'s
   `ROOT_OPENER` by AST;
 - every GUARDED field (`mtime_ns`, `ctime_ns`, `size`, `ino`, `dev`) is present and equal before and after.
@@ -56,13 +58,13 @@ untouched as evidence: no cleanup and no reuse.
 
 | file | at M | amended |
 |---|---|---|
-| `eavail139_b1_job.py` | `9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68` | `6c7e9e469fe730edfb5518e701bc9e27defe2061cee462bb56acabf7151975a5` |
+| `eavail139_b1_job.py` | `9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68` | `a4a8d8ddac4de51900d158dbef3b63b3981e6c323a43c6ca2476690fe46b66c2` |
 | `config.json` | `da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea` | `dc7a0f3cf90f14fa7cd97887c6733fff9ccaa1dc4998c57719d61f7a66321747` |
-| `make_config.py` | `3b973b4c08fd9f719878a9276b7d8a80076c74dfc91a5b03124f5d9eede97815` | `2441760b190dbbfe1b24ba4e904ea5a383a35e33e5e608cd8ea0a7d64f33f441` |
+| `make_config.py` | `3b973b4c08fd9f719878a9276b7d8a80076c74dfc91a5b03124f5d9eede97815` | `1700b60b3a17b33b3568790ae45075f81a233c782911dea32fe73d6009029fc4` |
 | `eavail139_b1_connect.template.sh` | `c940a132f59aebec023242e45e9e3384010b9d673b57d1407b83ff7c8d27fbd3` | `61481d5d620206e8995dd0cafe75e5f6979d65481ce998ba3d6192a96009d0be` |
-| `eavail139_b1_connect.sh` | `6d834f11e9f734c5d8f4376bb5d6c375096be97df8e1bab33b04f86c92257015` | `03508bea8e55fdb2df9b7680d9497c6feaea0fb2e108facee92596feec22e628` |
-| `test_eavail139_b1_job.py` | `1872dfcead92803193a122400ea7e9172164724f5dc273ef72957bc1584141d5` | `ae6154f465ab22c0db10492eb4289b1c4a0553898e4065a58ba3b5b2cae47b87` |
-| `mutants_eavail139_b1.py` | `85871ae0741f4f371173ec8c60dcf3af07f549fcead82602ac80e615ed4d7f0f` | `cab10ad83f03e19a379a1af6e947edda2ca1e81fc9350e1c9180ff75c342a333` |
+| `eavail139_b1_connect.sh` | `6d834f11e9f734c5d8f4376bb5d6c375096be97df8e1bab33b04f86c92257015` | `cdbda35e1a551b018d8024763179597e55509a9045e5fd20424aeae5ccb629ab` |
+| `test_eavail139_b1_job.py` | `1872dfcead92803193a122400ea7e9172164724f5dc273ef72957bc1584141d5` | `9c8307a782bb99953ed4de95eea7dd4b011a0a69f7fa437d7f743cbb5945de5e` |
+| `mutants_eavail139_b1.py` | `85871ae0741f4f371173ec8c60dcf3af07f549fcead82602ac80e615ed4d7f0f` | `c5f947ec84077474525c2714a61f3ced5cc74173495f637834d49ef9ace98554` |
 
 **Unchanged and re-verified:** `protected-list.txt` `8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79`, `eavail139_b1.sbatch.template`
 `7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef`, `fill_connect.py` `89559149eb03a98ca41bd6254fa2543db77a5fc21eb9376294512bf0ba3b660a`, and `nd-unfolding/eavail139_patch.py`
@@ -71,14 +73,20 @@ config changes are the namespace, the schema and the two new keys (`receipts/ame
 
 ## 5. Evidence (`receipts/amend2-20261202/`)
 
-- **Harness: 66 tests** (was 55). `TestRootAtime` has 11 cases, among them the director's: the ROOT path's atime
-  moved, which passes and is recorded.
-- **Mutants: 64/64 killed** (59 on the driver, 10 of them new; 5 on the connect and the fill tool), with a clean control
+- **Harness: 72 tests** (was 55). `TestRootAtime` has 13 cases, among them the director's: the ROOT path's atime
+  moved, which passes and is recorded. A path under a protected directory STOPs, and a sibling directory stays
+  exempt. `TestMakeConfigClash` has 4 cases: under a protected directory, exact, a sibling, and the three bound
+  omnifiles against the bound 36.
+- **Mutants: 68/68 killed** (61 on the driver, 12 of them new; 7 on the connect, the fill tool and make_config), with a clean control
   and the NameError probe detected. `root-mutant-killers.txt` lists each new mutant's failing tests:
 
   | mutant | killed by |
   |---|---|
-  | `ROOT_EXEMPT_PROTECTED` | the protected-path case |
+  | `ROOT_EXEMPT_PROTECTED` | the protected-path and under-directory cases |
+  | `ROOT_EXEMPT_UNDER_PROTECTED_DIR` | the under-directory case |
+  | `ROOT_UNDER_DIR_NO_SLASH` | the sibling-directory case |
+  | `MAKE_CONFIG_CLASH_EXACT_ONLY` | `TestMakeConfigClash`'s under-directory case |
+  | `MAKE_CONFIG_CLASH_NO_SLASH` | `TestMakeConfigClash`'s sibling case |
   | `ROOT_EXEMPT_BY_BASENAME` | the basename case |
   | `ROOT_EXEMPT_BY_PREFIX` | the prefix case |
   | `ROOT_GUARDED_IGNORED` and `ROOT_GUARDED_DROPS_DEV` | the guarded-field case |
