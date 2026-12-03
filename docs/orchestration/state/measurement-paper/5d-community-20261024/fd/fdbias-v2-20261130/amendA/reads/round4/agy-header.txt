@@ -1,0 +1,1 @@
+agy, gemini-4-hydrogen-xhigh, --sandbox, flat copied inputs; rc 0; inputs unmodified.

@@ -1,0 +1,1 @@
+agy 1.5.22, --model gemini-4-hydrogen-xhigh --sandbox, cwd and --add-dir = the copied-inputs dir; rc 0; inputs unmodified (diff -r clean). Limitation: the sandbox kept agy from listing inputs/round1/, so it judged closure against DISPOSITIONS.md only.

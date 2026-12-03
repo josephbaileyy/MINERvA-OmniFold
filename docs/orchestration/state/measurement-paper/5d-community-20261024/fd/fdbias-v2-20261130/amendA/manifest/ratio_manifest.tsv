@@ -1,0 +1,11 @@
+truth	path	sha256
+nominal	-	-
+A7_mnvtune	docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json	ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76
+W2	docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json	80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b
+A7_genie_mec	docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json	9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563
+A7_genie_cv	docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json	8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0
+W1	docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json	2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767
+W3	docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json	3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb
+A7_nuwro	docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json	9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601
+stage0c_gibuu	docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json	c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b
+A7_gibuu	docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json	0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77

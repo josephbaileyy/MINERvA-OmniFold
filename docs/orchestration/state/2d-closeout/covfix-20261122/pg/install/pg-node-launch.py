@@ -98,7 +98,7 @@ REPLAY_CHECKS = ("tool_check_strace.json", "revision_start.json", "members_check
                  "trace_check_gevgen.json", "trace_check_gntpc.json", "trace_check_reduce_slot2.json",
                  "reduce_check_slot2.json", "trace_check_coverage_slot2.json", "coverage_check_slot2.json",
                  "shape_check.json", "host_check.json", "revision_end.json", "revision_compare.json",
-                 "pin_hash_start.json", "pin_hash_end.json")
+                 "pin_hash_start.json", "pin_hash_end.json", "reads_check_makeflux.json")
 TRACES = tuple(n for n in REPLAY_CHECKS if n.startswith("trace_check"))
 SPLINE_TRACES = tuple(n for n in TRACES if n != "trace_check_gntpc.json")
 SHAPES = ("real_members_listing", "proc_fd_magic_link", "directory_open_recorded", "slot2_reduce_real_path")

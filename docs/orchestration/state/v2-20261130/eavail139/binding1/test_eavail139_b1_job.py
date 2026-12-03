@@ -2,7 +2,8 @@
 cov2d, 12-01). A stub stands in for eavail139_patch.py: each step's behaviour comes from a JSON file the test writes.
 
 The module under test is $EAVAIL139_B1_JOB if set (the mutant harness points it at a mutated copy), else the
-eavail139_b1_job.py beside this file.
+eavail139_b1_job.py beside this file. Likewise $EAVAIL139_B1_CONNECT (the connect script) and $EAVAIL139_B1_FILL
+(fill_connect.py) for the TestConnectFill cases.
 """
 import hashlib
 import importlib.util
@@ -51,6 +52,8 @@ rec = dict(body, reads=reads)
 rec.update(b.get("receipt_over", {}))
 for k in b.get("receipt_drop", []):
     rec.pop(k, None)
+if "reads" in b:
+    rec["reads"] = b["reads"]
 if "read_atime" in b:
     rec["reads"] = [{"path": "/x", "atime_changed": b["read_atime"]}] if b["read_atime"] != "MISSING" else [{"path": "/x"}]
 if rec_path and not b.get("no_receipt"):
@@ -71,6 +74,9 @@ sys.exit(b.get("rc", 0))
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+ROOT_OPENER_T = "ROOT TFile.Open (test opener)"
 
 
 class Case(unittest.TestCase):
@@ -124,7 +130,8 @@ class Case(unittest.TestCase):
         ]
         self.plan_path = t / "plan.json"
         self.log_path = t / "stub.log"
-        self.cfg = {"schema": "eavail139-b1/1", "ns": str(self.ns), "out": o, "deploy": str(code),
+        self.root_in = str(self.inp / "omni.root")
+        self.cfg = {"schema": "eavail139-b1/2", "ns": str(self.ns), "out": o, "deploy": str(code),
                     "pscratch_root": str(self.root), "compute_host_prefix": "nid", "python": sys.executable,
                     "python_version": platform.python_version(),
                     "tool": str(code / "tool.py"), "tool_cwd": str(code),
@@ -132,7 +139,7 @@ class Case(unittest.TestCase):
                     "protected": self.prot, "protected_list_file": str(self.pl),
                     "protected_list_sha256": sha(self.pl),
                     "code": {str(code / "tool.py"): sha(code / "tool.py"), str(code / "lib.py"): sha(code / "lib.py")},
-                    "steps": steps}
+                    "steps": steps, "root_unprotected_inputs": [self.root_in], "root_opener": ROOT_OPENER_T}
         self.plan = {}
         self.env = {"SLURM_JOB_ID": "123"}
         self.host = "nid001234"
@@ -375,7 +382,7 @@ class TestStops(Case):
 
     def test_a_receipt_atime_changed_list_not_empty_stops(self):
         self.plan = {"A2": {"receipt_over": {"atime_changed": ["/x"]}}}
-        self.assertStop(self.run_job(), job.STOP, r"atime_changed is \['/x'\], not \[\]")
+        self.assertStop(self.run_job(), job.STOP, r"atime_changed is \['/x'\], not its exempt ROOT reads \[\]")
 
     def test_a_receipt_without_atime_changed_stops(self):
         self.plan = {"A2": {"receipt_drop": ["atime_changed"]}}
@@ -466,6 +473,263 @@ class TestConfig(unittest.TestCase):
             import io
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(job.main([str(p)], env={"SLURM_JOB_ID": "1"}, host="nid1"), job.USAGE)
+
+
+def st4(atime, **over):
+    d = {"atime_ns": atime, "ctime_ns": 2, "dev": 3, "ino": 4, "mtime_ns": 5, "size": 6}
+    d.update(over)
+    return d
+
+
+class TestRootAtime(Case):
+    """Amendment 2 (the director, 12-02): a ROOT read of a DECLARED unprotected omnifile may move atime, recorded; nothing
+    else may. Each case below is the one a named mutant must fail."""
+
+    def root_read(self, path=None, opener=None, after_over=None, moved=True):
+        return {"path": path or self.root_in, "opener": opener or ROOT_OPENER_T, "atime_changed": moved,
+                "before": st4(100), "after": st4(200 if moved else 100, **(after_over or {}))}
+
+    def plan_a1(self, read, receipt_list=None, stdout_list=None):
+        noat = {"path": str(self.inp / "ofi.npz"), "opener": "O_NOATIME fd", "atime_changed": False,
+                "before": st4(1), "after": st4(1)}
+        lst = [read["path"]] if read["atime_changed"] else []
+        self.plan = {"A1": {"reads": [noat, read],
+                            "receipt_over": {"atime_changed": lst if receipt_list is None else receipt_list},
+                            "body_over": {"atime_changed": lst if stdout_list is None else stdout_list}}}
+
+    def test_a_declared_root_input_whose_atime_moved_passes_and_is_recorded(self):
+        self.plan_a1(self.root_read())
+        rc = self.run_job()
+        self.assertEqual(rc, 0, self.stdout)
+        self.assertIn("RESULT ok copy A1 A2 A3 size check", self.stdout)
+        steps = json.loads((self.out / "steps.json").read_text())
+        a1 = [s for s in steps if s["step"] == "A1"][0]
+        self.assertEqual(a1["root_atime_moved"], [{"path": self.root_in, "opener": ROOT_OPENER_T,
+                                                   "atime_ns_before": 100, "atime_ns_after": 200}])
+        self.assertIn(f"[b1] A1: ROOT input atime moved (recorded; declared unprotected): {self.root_in} 100 -> 200",
+                      self.stdout)
+        self.assertNotIn("root_atime_moved", json.dumps([s for s in steps if s["step"] != "A1"]))
+
+    def test_a_declared_root_input_whose_atime_did_not_move_records_nothing(self):
+        self.plan_a1(self.root_read(moved=False))
+        self.assertEqual(self.run_job(), 0, self.stdout)
+        self.assertNotIn("root_atime_moved", (self.out / "steps.json").read_text())
+
+    def test_a_protected_path_is_never_exempt_even_if_declared(self):
+        self.cfg["root_unprotected_inputs"] = [self.root_in, self.prot[0]]
+        self.plan_a1(self.root_read(path=self.prot[0]))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_declared_path_under_a_protected_directory_is_never_exempt(self):
+        under = self.prot[1] + "/omni.root"      # self.prot[1] is a protected DIRECTORY (cov2d, 12-02: FLUXU)
+        self.cfg["root_unprotected_inputs"] = [self.root_in, under]
+        self.plan_a1(self.root_read(path=under))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_sibling_of_a_protected_directory_is_still_exempt(self):
+        sib = self.prot[1] + "2/omni.root"       # b_dir2 is not under b_dir
+        self.cfg["root_unprotected_inputs"] = [self.root_in, sib]
+        self.plan_a1(self.root_read(path=sib))
+        self.assertEqual(self.run_job(), 0, self.stdout)
+        self.assertIn(sib, (self.out / "steps.json").read_text())
+
+    def test_the_same_basename_in_another_directory_is_not_exempt(self):
+        other = self.t / "elsewhere"
+        other.mkdir()
+        self.plan_a1(self.root_read(path=str(other / "omni.root")))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_path_that_only_starts_with_a_declared_one_is_not_exempt(self):
+        self.plan_a1(self.root_read(path=self.root_in + ".old"))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_a_guarded_field_change_stops_even_on_a_declared_root_input(self):
+        for k in ("mtime_ns", "ctime_ns", "size", "ino", "dev"):
+            with self.subTest(field=k):
+                for f in self.out.iterdir():
+                    shutil.rmtree(f) if f.is_dir() else f.unlink()
+                if self.log_path.exists():
+                    self.log_path.unlink()
+                self.plan_a1(self.root_read(after_over={k: 999}))
+                self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_another_opener_is_not_exempt(self):
+        self.plan_a1(self.root_read(opener="O_NOATIME fd"))
+        self.assertStop(self.run_job(), job.STOP, "a read's atime_changed is True", ran=["copy", "A1"])
+
+    def test_the_receipt_list_must_name_exactly_the_exempt_reads(self):
+        self.plan_a1(self.root_read(), receipt_list=[])
+        self.assertStop(self.run_job(), job.STOP, "not its exempt ROOT reads", ran=["copy", "A1"])
+
+    def test_stdout_must_agree_with_the_receipt(self):
+        self.plan_a1(self.root_read(), stdout_list=[])
+        self.assertStop(self.run_job(), job.STOP, "is not the receipt's", ran=["copy", "A1"])
+
+    def test_a_step_without_a_receipt_may_not_report_a_move(self):
+        self.plan = {"size": {"body_over": {"atime_changed": [self.root_in]}}}
+        self.assertStop(self.run_job(), job.STOP, "has no receipt to check it against",
+                        ran=["copy", "A1", "A2", "A3", "size"])
+
+    def test_a_config_without_the_root_keys_refuses(self):
+        for drop in ("root_unprotected_inputs", "root_opener"):
+            with self.subTest(drop=drop):
+                cfg = dict(self.cfg)
+                cfg.pop(drop)
+                self.cfg = cfg
+                self.assertEqual(self.run_job(), job.USAGE, self.stdout)
+                self.setUp()
+
+
+_mspec = importlib.util.spec_from_file_location(
+    "make_config_under_test", Path(os.environ.get("EAVAIL139_B1_MAKE_CONFIG") or HERE / "make_config.py"))
+make_config = importlib.util.module_from_spec(_mspec)
+_mspec.loader.exec_module(make_config)
+
+
+class TestMakeConfigClash(unittest.TestCase):
+    """make_config.py refuses a declared ROOT input that is a protected path or lies under one (cov2d, 12-02)."""
+
+    def test_a_path_under_a_protected_directory_clashes(self):
+        for q in ("/p/cov2d/dir", "/p/cov2d/dir/"):
+            with self.subTest(q=q):
+                self.assertEqual(make_config.protected_clash(["/p/cov2d/dir/x.root", "/p/ok.root"], [q]),
+                                 ["/p/cov2d/dir/x.root"])
+
+    def test_an_exact_protected_path_clashes(self):
+        self.assertEqual(make_config.protected_clash(["/p/a.root"], ["/p/a.root"]), ["/p/a.root"])
+
+    def test_a_sibling_directory_does_not_clash(self):
+        self.assertEqual(make_config.protected_clash(["/p/cov2d/dir2/x.root", "/p/cov2d/dirx.root"], ["/p/cov2d/dir"]), [])
+
+    def test_the_three_declared_omnifiles_do_not_clash_with_the_bound_protected_list(self):
+        prot = [ln.strip() for ln in (HERE / "protected-list.txt").read_text().splitlines()
+                if ln.strip() and not ln.startswith("#")]
+        cfg = json.loads((HERE / "config.json").read_text())
+        self.assertEqual(len(prot), 36)
+        self.assertEqual(make_config.protected_clash(cfg["root_unprotected_inputs"], prot), [])
+
+
+CONNECT = Path(os.environ.get("EAVAIL139_B1_CONNECT") or HERE / "eavail139_b1_connect.sh")
+SBT_REAL = HERE / "eavail139_b1.sbatch.template"
+_fspec = importlib.util.spec_from_file_location(
+    "fill_connect_under_test", Path(os.environ.get("EAVAIL139_B1_FILL") or HERE / "fill_connect.py"))
+fill_connect = importlib.util.module_from_spec(_fspec)
+_fspec.loader.exec_module(fill_connect)
+fill_connect.HERE, fill_connect.TEMPLATE = HERE, HERE / "eavail139_b1_connect.template.sh"  # a mutant copy runs elsewhere
+
+
+def connect_value(text, name):
+    """The value of a top-level NAME=value line in the connect script; exactly one such line must exist."""
+    import re
+    hits = re.findall(rf"^{name}=(\S+)$", text, re.M)
+    if len(hits) != 1:
+        raise AssertionError(f"{name}= occurs {len(hits)} times in {CONNECT.name}")
+    return hits[0]
+
+
+class TestConnectFill(unittest.TestCase):
+    """The 2026-12-02 refusal: connect :122 substituted pinned sha VALUES, so the job template kept __JOB_SHA__."""
+
+    def test_the_runtime_sed_fills_the_real_bound_template_completely(self):
+        # (c): the connect's own sed block at :121-123, run through bash on the REAL sbatch template
+        import re
+        import subprocess
+        text = CONNECT.read_text()
+        lines = text.split("\n")
+        start = [i for i, ln in enumerate(lines) if ln.startswith('  sed -e "s|__LIMIT__|')]
+        self.assertEqual(len(start), 1, "the runtime sed block's first line")
+        end = [i for i in range(start[0], len(lines)) if '"$SBT" > "$OUT/$NAME.sbatch"' in lines[i]]
+        self.assertTrue(end, "the runtime sed block's last line")
+        block = "\n".join(lines[start[0]:end[0] + 1])
+        v = {k: connect_value(text, k) for k in ("JOB_SHA", "CONFIG_SHA", "PL_SHA", "LIMIT", "NS", "PYTHON", "B", "NAME")}
+        with tempfile.TemporaryDirectory() as t:
+            script = "\n".join([f"{k}={v[k]}" for k in v] + [
+                f"SBT={SBT_REAL}", f"OUT={t}", "M=" + "ab" * 20,
+                'refuse() { echo "REFUSED: $2"; exit "$1"; }', block, "exit 0"])
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            filled = (Path(t) / f"{v['NAME']}.sbatch").read_text()
+        left = sorted(set(re.findall(r"__[A-Z_]*__", filled)))
+        self.assertEqual(left, [], f"unfilled placeholders: {left}")
+        for k, f in (("JOB_SHA", "eavail139_b1_job.py"), ("CONFIG_SHA", "config.json"),
+                     ("PL_SHA", "protected-list.txt")):
+            self.assertIn(f"{v[k]} {v['B']}/{f}", filled.replace("  ", " "), f"{k} is not filled into the sha256sum -c line")
+
+    def test_the_connect_is_its_template_plus_exactly_the_four_pins(self):
+        # (b): a positive diff against the template, not an absence grep
+        errors = fill_connect.check(CONNECT.read_text(), fill_connect.TEMPLATE.read_text(), fill_connect.shas())
+        self.assertEqual(errors, [])
+
+    def test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines(self):
+        t = fill_connect.TEMPLATE.read_text()
+        with self.assertRaises(fill_connect.Refused):
+            fill_connect.fill(t + "\necho __JOB_SHA__\n", fill_connect.shas())
+        with self.assertRaises(fill_connect.Refused):
+            fill_connect.fill(t.replace("SBT_SHA=__SBT_SHA__", "SBT_SHA=__SBT_SHA__ "), fill_connect.shas())
+
+    def test_the_fill_tool_rewrites_only_the_four_assignment_lines(self):
+        t = fill_connect.TEMPLATE.read_text()
+        f = fill_connect.fill(t, fill_connect.shas())
+        changed = [i for i, (a, b) in enumerate(zip(t.split("\n"), f.split("\n"))) if a != b]
+        self.assertEqual(len(changed), 4)
+        self.assertEqual(fill_connect.check(f, t, fill_connect.shas()), [])
+
+    def test_the_check_rejects_the_old_global_fill(self):
+        # the 02:05Z defect itself: every occurrence replaced, runtime sed patterns included
+        t, v = fill_connect.TEMPLATE.read_text(), fill_connect.shas()
+        bad = t
+        for k in fill_connect.FILES:
+            bad = bad.replace(f"__{k}_SHA__", v[k])
+        self.assertNotIn("__JOB_SHA__", bad)
+        self.assertNotEqual(fill_connect.check(bad, t, v), [])
+
+
+class TestFetchGate(unittest.TestCase):
+    """The 2026-12-03 rc 7: the fetch's COMPLETED gate wanted QOS "regular", and sacct recorded "regular_1" for job
+    62487548. The director's ruling: accept exactly the declared QOS and Perlmutter's recorded spelling of it
+    (2d-unfolding/ibub/ibub_readout.py:421). Each case runs the connect's OWN gate block through bash."""
+    JID, NAME = "62487548", "eav139_b1"
+    TAIL = "|3334|billing=256,cpu=256,energy=1087853,mem=487802M,node=1|{qos}|m3246"
+
+    def gate(self, row):
+        import subprocess
+        lines = CONNECT.read_text().split("\n")
+        end = [i for i, ln in enumerate(lines) if '|| refuse 7 "job $JID is not one COMPLETED 0:0' in ln]
+        self.assertEqual(len(end), 1, "the fetch gate's last line")
+        start = [i for i in range(end[0], -1, -1) if lines[i].startswith("  python3 -I -B -c '")]
+        self.assertTrue(start, "the fetch gate's first line")
+        block = "\n".join(lines[start[0]:end[0] + 1])
+        self.assertIn("rows[0][6]", block)
+        with tempfile.TemporaryDirectory() as t:
+            Path(t, "sacct-job.txt").write_text(row + "\n")
+            script = "\n".join([f"OUT={t}", f"JID={self.JID}", f"NAME={self.NAME}",
+                                'refuse() { echo "REFUSED: $2"; exit "$1"; }', block, "exit 0"])
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def row(self, qos, state="COMPLETED", account="m3246"):
+        return f"{self.JID}|{self.NAME}|{state}|0:0" + self.TAIL.format(qos=qos).replace("|m3246", f"|{account}")
+
+    def test_the_fetch_gate_accepts_the_recorded_regular_1_row(self):
+        # 62487548's row, verbatim from receipts/fetch-run2-20261203/fetch-run2-20261203/sacct-job.txt (#1673)
+        row = "62487548|eav139_b1|COMPLETED|0:0|3334|billing=256,cpu=256,energy=1087853,mem=487802M,node=1|regular_1|m3246"
+        self.assertEqual(self.gate(row), (0, ""))
+
+    def test_the_fetch_gate_accepts_regular(self):
+        self.assertEqual(self.gate(self.row("regular")), (0, ""))
+
+    def test_the_fetch_gate_refuses_regular_2(self):
+        rc, out = self.gate(self.row("regular_2"))
+        self.assertEqual(rc, 7, out)
+        self.assertIn("REFUSED: job 62487548 is not one COMPLETED 0:0 regular m3246", out)
+
+    def test_the_fetch_gate_refuses_regular_x(self):
+        rc, out = self.gate(self.row("regular_x"))
+        self.assertEqual(rc, 7, out)
+
+    def test_the_fetch_gate_still_refuses_a_wrong_account_or_state(self):
+        self.assertEqual(self.gate(self.row("regular_1", account="m9999"))[0], 7)
+        self.assertEqual(self.gate(self.row("regular_1", state="FAILED"))[0], 7)
 
 
 if __name__ == "__main__":

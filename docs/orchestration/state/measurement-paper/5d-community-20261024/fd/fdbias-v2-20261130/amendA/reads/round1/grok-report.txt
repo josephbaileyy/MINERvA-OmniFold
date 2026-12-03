@@ -1,0 +1,93 @@
+I'll review the A0-L record, the adapter package, and the A7 double-weight question against the imported sources and the amendment, read-only.
+
+The eleven A0-L verdicts match the imported weight path. W2 and W3 stay NATIVE because `ratio_nd` is installed by `fd_1b_toys.run` itself. The adapter’s sequential undo is sound, and A7_mnvtune double-weights nominal in the GENIE estimand.
+
+## Item 1 — A0-L
+
+Record `run/a0l.json` (head `b00fac6e`, rc 0) and `classify` agree:
+
+| Truth | Model from `fd_f0_regrade` | Schema in the record | Verdict |
+|---|---|---|---|
+| nominal | nominal, pin null (`TRUTHS` ident) | — | NATIVE |
+| W2, W3 | `ratio_nd` | `s5e-shape-ratio/1` | NATIVE |
+| W1, stage0c_gibuu | `eavail_shape` | `s5n-eavail-ratio/1` | ADAPTER-I |
+| A7_mnvtune | `f4` | `s5p-coarse-ratio/1` | ADAPTER-II |
+| A7_genie_cv, A7_genie_mec, A7_nuwro, A7_gibuu | `f4` | `s5p-fine-ratio/1` | ADAPTER-II |
+| closure_nuwro | `closure`, pin `38e47eb6…` | file not tracked; sums name `ratios/L-5D-PV/nuwro.json` | UNKNOWN-NOT-COMMITTED |
+
+Families: GENIE and NuWro `HAS-NATIVE-MEMBER`, GiBUU `EMPTY-WITHOUT-ADAPTERS`. Top-level verdict is HELD, which matches the director’s option (b). Schemas are taken from that committed record; the ratio JSON bodies are not in `./inputs`, and no hash was recomputed.
+
+`ratio_nd` is an install, and W2/W3 as NATIVE is still the right call. `s5n_pseudo.truth_weight` (`s5n_pseudo.py:94-99`) handles only `eavail_shape` and otherwise calls `s5c_pseudo.truth_weight`, which raises `ValueError` on any other name (`s5c_pseudo.py:96`). `ratio_nd` is added by `s5e_deform.install_ratio_truth` (`s5e_deform.py:74-92`), called from `s5e_candidate.install` (`s5e_candidate.py:36-38`), called unconditionally at `fd_1b_toys.run` (`fd_1b_toys.py:374`) before any toy. That prologue is part of the byte-unchanged driver A1 imports. Adapter (ii) is `s5p_truths.install`, which `fd_1b_toys.run` never calls. `truth_model` (`fd_1b_toys.py:310-312`) returns `("ratio_nd", 1.0)` for every non-nominal name, so the schema conjunction in `classify` (`a0l.py:132-134`) is what keeps W1 from becoming NATIVE: `install_ratio_truth` rejects a file whose schema is not `s5e-shape-ratio/1` (`s5e_deform.py:84-85`). `truth_ratio` (`fd_1b_toys.py:181-196`) and `TRUTHS` (`fd_1b_toys.py:76`) still know only nominal, `genie_v3_g18`, and `genie_v3_ar23`. A1’s truth list is new code for every member; it is not an extra weight model for W2/W3.
+
+NuWro is `HAS-NATIVE-MEMBER` only because W3 is NATIVE (`a0l.py:142-144` checks NATIVE before UNKNOWN). GENIE would stay native on nominal alone. GiBUU is empty without adapters. closure_nuwro stays UNKNOWN, as ruled.
+
+Controls. C-BLIND hashes the bound amendment. C-PIN hashes the four named files, so the `s5e_candidate.install(CONFIG)` call site moves only if `fd_1b_toys.py` moves. C-CLEAN refuses a dirty tracked tree (`a0l.py:74-75`). C-CAP requires the `TRUTHS` literal, `truth_ratio`’s `s5e-shape-ratio/1` check, the `truth_model` return, and `s5n_pseudo`’s `eavail_shape` branch (`a0l.py:44-49`).
+
+Tests and mutants aim at the fail-open directions: `ratio_nd` with any schema, `eavail_shape` reported as NATIVE, a missing file reported as NATIVE, `f4` with any schema, UNKNOWN counted as a native member, the closure pin swapped for the floor pin, and each control skipped. The receipts show 11 tests and 11 targeted kills. `survey()` itself is not frozen in the tests; the synthetic `classify` table covers every model/schema pair the record contains. `test_real_regrade_mapping` checks five of the eleven `spec_of` results, including one ident, the closure, one A7, the GiBUU eavail row, and nominal.
+
+**Defects**
+
+1. MINOR. `a0l.py:37-49` and `a0l.py:83-87`. C-PIN and C-CAP do not cover `s5e_deform.py` or `s5e_candidate.py`. The schema needle is `truth_ratio`’s copy (`fd_1b_toys.py:194`), not `install_ratio_truth`’s (`s5e_deform.py:84`). A change to the install body that leaves `fd_1b_toys.py` byte-identical keeps W2 and W3 NATIVE and leaves NuWro `HAS-NATIVE-MEMBER`. On these sources the verdict is still right.
+
+2. MINOR. `test_a0l.py:38-43`. `family_status` is never given NATIVE and UNKNOWN together, which is NuWro’s actual pair (W3 plus closure_nuwro). Reordering the two branches so an UNKNOWN member hides a NATIVE one still passes the unit tests and flips only `survey()`.
+
+3. MINOR. `a0l.py:74-75`. C-CLEAN has no test and no mutant. Deleting the porcelain check leaves `test_a0l.py` green, including `test_pass_on_the_bound_inputs`, which skips when the tree is dirty.
+
+## Item 2 — adapter package
+
+**2a. Names and native resolution.** `adapted()` patches only `fd_1b_toys.truth_model`, `s5n_pseudo.truth_weight`, and `s5n_pseudo.TRUTHS` (`fdbias_truths.py:55`, `fdbias_truths.py:119-131`). `s5p_truths.install` writes the last two and no others (`s5p_truths.py:271-296`), including `cond_ratio` on `TRUTHS`. `s5e_candidate.install` also rebinds `refine_params` and `code_digests` (`s5e_candidate.py:41-50`). The harness applies that before any test, as the native baseline, and `adapted()` does not touch it.
+
+For a NATIVE truth the patched `truth_model` delegates to the saved function (`fdbias_truths.py:125-126`). The s5p wrapper delegates every name other than `cond_ratio`, `coarse_ratio`, and `fine_ratio` (`s5p_truths.py:277-290`). `experiment` (toy, derivation, and half), `half_truth`, and `build_pseudo` all resolve `truth_model` and `truth_weight` at call time (`fd_1b_toys.py:315-338`, `s5n_pseudo.py:132`). `build_full` never resolves a truth name; it receives `r` (`fd_1b_toys.py:276`). Under `adapted()`, a NATIVE truth therefore takes the same weight it takes on the post-`s5e_candidate.install` baseline. `source_factors` and `unfold_negweight` do not read the three patched names.
+
+The identity harness is a faithful test of that claim on the path it runs. `test_native_truths_unchanged` (`test_fdbias_truths.py:113-120`) compares `experiment` with both adapters on and off, toy and derivation, seed 4,801,000, `d is None`, by `np.array_equal` through dicts, lists, and arrays (`test_fdbias_truths.py:95-108`). `test_native_truth_model_answer_unchanged` locks nominal `("nominal", 0.0)` and W2/W3 `("ratio_nd", 1.0)`. Inputs are 6,000 synthetic in-grid rows on the fine edges of committed `null-genie_cv-F.json`, with W2 and W3 loaded by pin. The receipt shows both tests passed.
+
+It does not cover half mode, `half_truth`, `source_factors` with a drawn universe, refine, or unfold. Those paths have no second resolution in this wrapper. It also does not cover out-of-grid or sentinel rows. Delegation is by truth name, so the in-grid fixture still tests the branch a NATIVE name takes.
+
+**2b. Positive cases, pins, separability.** Adapter (i): W1’s `truth_model` is `("eavail_shape", 1.0)` and `truth_weight` matches `eavail_ratio_weight` on the pinned file, and the weight is not all ones (`test_fdbias_truths.py:129-136`). Derivation-mode `x_true` matches `build_full` at that weight with only (i) enabled (`test_fdbias_truths.py:138-144`). stage0c_gibuu is loaded and patched, and it has no weight assertion of its own. The model is the class model, so W1 is the positive case the ruling asked for.
+
+Adapter (ii), coarse: the committed MnvTune file matches `hypothesis_weight` and is all ones on this sample (`test_fdbias_truths.py:148-157`), which is weak by itself because rho = 1 makes both sides trivial. The synthetic copy with non-constant rho matches `coarse_weight` and is not all ones (`test_fdbias_truths.py:159-169`). That is a real dispatch check. The all-cells claim for the committed file is the package’s statement; the harness locks the weight on the 6,000 drawn rows.
+
+Adapter (ii), fine: `test_fine_truths_map_to_fine_ratio` (`test_fdbias_truths.py:171-174`) asserts the four model tuples are `("fine_ratio", 1.0)`. It does not call `truth_weight` or `fine_weight`. `fine_weight` reads `ratio["rho_npz"]` from disk (`s5p_truths.py:238-242`). Finding B already keeps that path off this package.
+
+Pins: `find_by_sha` walks tracked JSON under the two roots, `load_ratio` hashes the bytes again, and the schema must be the class schema (`fdbias_truths.py:73-98`). The harness refuses closure_nuwro, a zeroed W1 pin, and an `I_SCHEMA` that does not match the file. W2’s pin resolves to the s5e path.
+
+(i) without (ii) is separable. The enable check runs before any write (`fdbias_truths.py:113-115`; `and` binds before `or`, so each class is gated by its own flag). `s5p_truths.install` runs only when `"II"` is in `adapters` (`fdbias_truths.py:122-123`). The test refuses A7_mnvtune under `("I",)` and asserts `coarse_ratio` is absent from `TRUTHS` when only W1 is installed (`test_fdbias_truths.py:207-212`). The coarse synthetic case runs under `("II",)` alone. The default argument is still `("I", "II")`, so a caller gets separability only by passing the flag. `code_digests()` (`fdbias_truths.py:134-137`) is never compared to the README hashes.
+
+**2c. Undo.** On normal exit and on an exception, the `finally` writes back the three saved objects (`fdbias_truths.py:130-131`). Checks and `model_for` run before the `try`, so a refusal there patches nothing. The receipt’s Undo tests passed, and Identity ran after AdapterI/II in the same process, which would have failed had the first `adapted()` leaked. A fresh interpreter importing `fd_1b_toys` and `s5n_pseudo` sees `truth_model("W1") == ("ratio_nd", 1.0)`, no `coarse_ratio`, and no `_s5p_truths` (`test_fdbias_truths.py:230-235`). That checks a clean import, which is the right “no persistence into another import” test.
+
+There is no lock. Two overlapping `adapted()` calls, or one thread exiting while another is inside, restore whichever triple that call saved. The later exit can put the wrapped `truth_weight` and the extended `TRUTHS` back. The harness forces one BLAS thread. The ruled use is one context around a batch, entered and exited on one thread.
+
+**2d. Mutants.** The receipt kills all eight on the target class. The substitutions do hit those classes: wrong (i) model fails AdapterI; swapped coarse/fine names fail AdapterII (the fine file’s schema no longer matches the dispatched name); native hijack fails Identity; skipped restore fails Undo; install-when-disabled and a deleted enable check fail Pins; a deleted schema check fails the tampered-`I_SCHEMA` refusal; `find_by_sha` ignoring the pin fails Pins and then the loads. No mutant deletes the second hash compare at `fdbias_truths.py:91-92`. `find_by_sha` already requires the pin, so that mutant would survive. No mutant restores only one of the three names.
+
+**2e. Prices and the NERSC remainder.** §8’s rate is 0.031298 node-h per item. 6 × 0.031298 = 0.187788, reported as 0.19. 15 × 0.031298 = 0.46947, reported as 0.47. Those counts are the existing pilot’s 3 items per truth (11 × 3 = 33 in §8), not a second spend: (i) is W1 and stage0c_gibuu, (ii) is the five A7 truths, and nominal, W2, W3, and closure_nuwro are the other twelve items. The README’s “none extra” matches “neither adapter changes A3’s inventory or §8’s price per truth.” The NERSC remainder is a read-only open of the four fine `rho_npz` files, named as A0-N items under a fresh cov2d ack. One path is written out (`rho-genie_cv-F.npz`, `124e7261…`). The other three are “the 4 rho_npz paths” inside the committed JSON, not enumerated here. A7_mnvtune’s rho is the local coarse file and is inside the five-truth pilot share only because the pilot still runs that truth.
+
+**Defects**
+
+4. MINOR. `fdbias_truths.py:119-131`. Overlapping `adapted()` calls on two threads can restore the wrapped objects and leave `coarse_ratio` in `s5n_pseudo.TRUTHS` after both contexts have exited. Exceptions and a later import in a new process are handled.
+
+5. MINOR. `test_fdbias_truths.py:171-174`. The fine positive case checks the model tuple only. A broken `fine_ratio` branch in the imported install still passes. Finding B already defers the real rho arrays to A0-N. The README’s “synthetic-verified” is the director’s status label; no synthetic fine weight is computed.
+
+6. MINOR. `fdbias_truths.py:91-92`. A mutant that drops the second sha256 compare is not in `mutants_fdbias_truths.py` and would survive, because `find_by_sha` has already matched the pin and `test_refusals` tampers the pin before that line.
+
+7. MINOR. Adapter README, the paragraph beginning “The four fine A7 truths need pscratch files.” It says the four `rho_npz` paths are listed and gives one path. An A0-N allow-list cannot be checked from this package text alone.
+
+## Item 3 — A7_mnvtune
+
+Yes. It double-weights nominal in the GENIE family’s estimand.
+
+`coarse_weight` with amplitude 1 is `r = 1 + (rho − 1)` (`s5p_truths.py:134-145`). Rho = 1 in every cell makes `r = 1` on every row, which is `s5c_pseudo.truth_weight("nominal")` (`s5c_pseudo.py:65-66`). Amendment A runs both members as `fd_1b_toys` nuisance-drawn toys. The truth enters only through `r`. The draw law does not depend on the truth name. Different slots in §9 (4,800,000 + 1,000·k) make the ensembles independent and identically distributed, not one member.
+
+The bound combiners do not collapse equal truths. GENIE’s five names are nominal, A7_mnvtune, W2, A7_genie_mec, A7_genie_cv, so `n_f = 5`.
+
+- `M_f^raw = (1/n_f) Σ_k (b_k b_kᵀ − N_k)` (amendment §2 line 125; declaration line 171).
+- Each member has an equal share (declaration line 142).
+- `E[b bᵀ − N] = μμᵀ` (amendment §2 line 81). Subtracting `N_k` removes that member’s noise in expectation. It does not merge two copies of μ.
+- `C_bias = Σ_f M_f` (amendment §2 line 127; declaration line 183) adds `M_GENIE` once. The duplication sits inside GENIE.
+
+So `E[M_GENIE]` contains `2/5 μ_nom μ_nomᵀ` and `1/5` times each of the other three truths. Nominal’s mean outer product gets two shares. The same `1/(3 n_f)` weights in S-COMMON (§4) count it twice there too. The realized matrices differ by seed noise. The design weight does not.
+
+F0 had the same truth file and not this toy-law double-weight. `HYP["mnvtune_v1"]` is `ceea00e7…` (`fd_f0_regrade.py:103`). A7_mnvtune is row 4 with `d16="mnvtune_v1"` (`fd_f0_regrade.py:135`). Row 4 is spec’d as `("f4", {"hyp": HYP[t["d16"]]})` (`fd_f0_regrade.py:611`). Those products were expectation-mode generator samples, B = 16, seeds 970000–970015, no nuisance draw (amendment §1 lines 51-54). Nominal’s F0 residual was row 1, Poisson pseudo-seeds. Rev 1’s equal-share sum was mixing two estimators. It was not two i.i.d. copies of one LL5D toy law. The director’s KEEP stands. Any collapse of the member list is a separate read amendment.
+
+ITEM 1: READY AFTER FIXES (pin `s5e_deform.py` and `s5e_candidate.py` in C-PIN, and needle `install_ratio_truth`’s `s5e-shape-ratio/1` check in C-CAP)
+ITEM 2: READY
+ITEM 3: DOUBLE-WEIGHTS

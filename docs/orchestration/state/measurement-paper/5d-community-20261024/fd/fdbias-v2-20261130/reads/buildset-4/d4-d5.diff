@@ -1,0 +1,70 @@
+--- /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/buildset-draft4.md	2026-12-02 12:15:11
++++ AMENDMENT-A-BUILDSET-DRAFT-20261202.md	2026-12-02 12:15:33
+@@ -1,8 +1,9 @@
+-# FDBIAS Amendment A, build-set amendment: the same-law slot (draft 4, 2026-12-02; for the delta-only closure check)
++# FDBIAS Amendment A, build-set amendment: the same-law slot (draft 5, 2026-12-02; for the director's binding)
+ 
+ **By** limitation-resolver. **The director chose option (b1) on 2026-12-02** (memo `a0d9c97b…`). This draft develops
+-(b1) only, in normative text. Draft 4 folds codex-school's round-4 blockers B1–B5 and both MINORs (`a0f6df0c…`) into
+-draft 3 (`5901f998…`); `reads/buildset-4/CLOSURE.md` maps each to its lines. Grok's round 4 found draft 3 READY TO
++(b1) only, in normative text. Draft 4 folded codex-school's round-4 blockers B1–B5 and its three MINORs (`a0f6df0c…`) into
++draft 3 (`5901f998…`); draft 5 applies the director's approved texts for the items the delta check (`62737b80…`)
++left open (B2, B4, B5, MINOR 3); `reads/buildset-4/CLOSURE.md` maps each to its lines. Grok's round 4 found draft 3 READY TO
+ BIND (`83db4803…`). Both round-3 reads found the intact (b1) estimator correct. It amends only Amendment A rev 2's build-set
+ weighting (bound `105d826a`, file `AMENDMENT-A-DRAFT-20261202.md`, "rev 2"). **§7 carries the director's ruling on the
+ s_genie_mec substitution (option (ii), 2026-12-02), written in before this text is hashed (§5).** No residual, toy or grade
+@@ -94,8 +95,8 @@
+   (canonical float64 little-endian bytes in row order), the pair's two central divisors, the pre-release parity evidence
+   and the shas of the bound inputs.
+ - **Later exclusions** (A0 feasibility failures after the partition) are committed separately, as an exclusion
+-  record. Rev 2's production A0-N pass for the retained set must reproduce the bound inputs and each retained truth's
+-  recorded applied-vector sha exactly. The written release cites that pass, the partition record, the exclusion record
++  record. Rev 2's production A0-N pass for the retained set must reproduce the bound inputs, each retained truth's
++  recorded applied-vector sha, and each surviving pair member's recorded central divisor, exactly. The written release cites that pass, the partition record, the exclusion record
+   and the slot manifest, by sha.
+ - **Downstream parity, before release (A0-N/A1):** exact equality of the pair's central divisors, and identical
+   likelihood, nuisance and lateral dispatch.
+@@ -137,11 +138,15 @@
+     so this is deletion influence.
+   - **Printed:** tr(Δ_G); tr(C_rel⁻¹ Δ_G); and ûᵀ Δ_G û for û = s_j/‖s_j‖, j ∈ {genie_mec, nuwro, gibuu}. C_rel =
+     C_rep/(f fᵀ) at reading `all`, with C_rep and f pinned by sha and cell order.
+-  - **Guards, applied before any normalisation, eigendecomposition or inversion:** "invalid-f" if any f is non-finite
+-    or ≤ 0 (then tr(C_rel⁻¹Δ_G) prints "invalid-f"); "singular" if C_rel has an eigenvalue ≤ 1e-12 × its largest (then
+-    tr(C_rel⁻¹Δ_G) prints "singular"); "zero-norm" if ‖s_j‖ = 0 (then only that ûᵀΔ_Gû prints "zero-norm"); "nonfinite"
+-    for any non-finite operand or result (that field only). Fields whose inputs pass still print. A diagnostic failure
+-    never touches the adoption path.
++  - **Guards, in order:**
++    1. inputs, before any normalisation or eigendecomposition: "invalid-f" if any f is non-finite or ≤ 0 (then
++       tr(C_rel⁻¹Δ_G) prints "invalid-f"); "zero-norm" if ‖s_j‖ = 0 (then only that ûᵀΔ_Gû prints "zero-norm");
++       "nonfinite" for any non-finite operand (that field only);
++    2. C_rel's spectrum, after its eigendecomposition and before any inversion: "singular" if an eigenvalue is
++       ≤ 1e-12 × its largest (then tr(C_rel⁻¹Δ_G) prints "singular");
++    3. each computed result, before printing: "nonfinite" (that field only).
++
++    Fields whose inputs pass still print. A diagnostic failure never touches the adoption path.
+ - **The 0.20 gate:** rev 1's three-family fraction Σ_f tr(M_f − M_f^raw)/tr(C_bias) on the frozen primary. If
+   tr(C_bias) = 0, step 1 stops (rev 2 §2). Otherwise the gate passes iff the fraction ≤ 0.20 (equality passes). A failure
+   is the amendment's failure, never a reason to re-weight.
+@@ -207,7 +212,9 @@
+ 
+ **Executing the ruling (binds; it adds no new choice):**
+ - **Sealing:** rev 2's A4 step 2 computes S-SPAN. Its value and flag for j = genie_mec are written to a sealed file
+-  and not disclosed until A4's freeze-and-commit record exists. Only then are they unsealed for the hold check.
++  and not disclosed until A4's freeze-and-commit record exists for this candidate: it must carry this amendment's sha,
++  the slot manifest's sha and the shas of the C_rep, C_new and s_genie_mec operands that produced the sealed value. A
++  stale or non-matching record leaves them sealed. Only then are they unsealed for the hold check.
+ - **Operands:** the build reference C_rep and the frozen replacement C_new at reading `all`, in relative units, and the
+   prior row s = s_genie_mec in the same units and cell order, all pinned by sha.
+ - **The statistic:** v = C_rep⁻¹ s, ratio = vᵀ C_new v / (vᵀ C_rep v). The reference must be full rank (smallest
+@@ -225,8 +232,9 @@
+ - **(b2), the pooled residual.** It would lower the pair term by Q(2n+1)/[4n²(n−1)] at unit slot scale (÷16 at family
+   scale), and halve the subtracted covariance on that slot. It needs a pooled-N̄ §5 clause and the independence
+   condition, and it gives up member shares.
+-- **(c), the bound set with a caveat.** It would keep the nominal law at 2/5 (pre-clip) in M_G^raw and M_f^{c,raw}, at
+-  2/15 in ô, and in b̄_G, the overlap aggregate, V1's means and the sensitivities.
++- **(c), the bound set with a caveat.** It would keep the nominal law at 2/5 (pre-clip) in the intact five-member GENIE
++  averages (M_G^raw, M_f^{c,raw}, b̄_G) and at 2/15 = 2/(3·5) in the common mean ô. Elsewhere the equal-member pair
++  share would be 2/3 in the three-member overlap aggregate, 2/7 in S-P, and 1 in S-6's dedicated prior family.
+ 
+ ## 9. Inputs cited
+ 

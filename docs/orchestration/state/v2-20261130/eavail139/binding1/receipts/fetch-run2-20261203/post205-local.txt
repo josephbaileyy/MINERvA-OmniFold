@@ -1,0 +1,4 @@
+# post-:205 local checks, run 2026-12-03T11:43:01Z with OUT=/Users/josephbailey/eavail139-draft/binding1/connects/fetch-run2-20261203
+# the two commands, byte for byte from eavail139_b1_connect.sh:206-207 at d5bb4508 (refuse() returns instead of exiting)
+:206 rc=0
+:207 rc=0

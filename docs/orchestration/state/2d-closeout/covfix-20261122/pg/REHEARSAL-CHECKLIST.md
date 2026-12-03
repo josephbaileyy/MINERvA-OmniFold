@@ -101,7 +101,10 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   keepalive and a fail-closed awake check. The validation moves to run 10.
 - B3 run 10 (receipt c20cc3ef, 2026-12-02) passed: verdict GO, stops [], the replay's 24 checks true, and both slots'
   kept coverage records with no problem (slot 1: 78523 records, a6d441a2; slot 2: 76987, fffd1136). Left on the gate:
-  the director's read of the kept records.
+  the director's read of the kept records. They were fetched once on 2026-12-02 (b3-run10-kept.out, a27ea5d1,
+  commit 89f3ced2); both bodies match a6d441a2 and fffd1136 by computed sha and length.
+  The director's read of the kept records: done 2026-12-02 (SATISFIED; RULINGS-A2 round 15). The IntLst lines stay
+  an open diagnostic, captured the next time a PG log is fetched for its own reasons. Sealing stays Joseph's act.
 - Record from coverage_check.json and coverage_check_slot2.json, and from both coverage_kept.json files (kept on
   every exit under the runner's flag). The rule gates the sealed G only after run 10 has passed on both tunes and the
   director has read the kept records.
@@ -116,6 +119,8 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   of pg_verify's TRACE_PINNED_BY and TRACE_BOUND_BY.
 - Round 15: the receipt holds the three markers in order (`stdin-read`, `identity pass`, `archive-sha ok`), its
   `# awake:` line, and `# last marker:`; no `identity` Stop.
+- Round 16: reads_check_makeflux.json passes (n_unlisted 0, no problem), and its failed_outside count and sample are
+  recorded; the flux record's `path` fields under W read `${W}/...`; cov2d confirms FLUXU's atime did not move.
 
 | item | expected | recorded |
 |---|---|---|
@@ -130,5 +135,6 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | absolute paths in the kept text, both slots (round 13) | exactly the slot's own `--reduced` (XSecSplLst LoadFromXml :395); no `keep-path` problem | |
 | pinned_by and bound_by words in replay.json (round 14) | each one of pg_verify's TRACE_PINNED_BY / TRACE_BOUND_BY; no `replay-record` problem | |
 | stage markers and the awake line in the receipt (round 15) | `PG-MARK stdin-read`, `identity pass`, `archive-sha ok` in order, each with t and utc; `# awake:` names the method; `# last marker:` set | |
+| make-flux's reads (round 16) | reads_check_makeflux.json pass, n_unlisted 0; failed_outside recorded; FLUXU's atime unmoved (cov2d) | |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 

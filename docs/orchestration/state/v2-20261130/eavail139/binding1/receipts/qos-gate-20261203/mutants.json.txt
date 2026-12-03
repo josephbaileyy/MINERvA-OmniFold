@@ -1,0 +1,420 @@
+{
+ "schema": "eavail139-b1-mutation/1",
+ "job_sha256": "a4a8d8ddac4de51900d158dbef3b63b3981e6c323a43c6ca2476690fe46b66c2",
+ "tests_sha256": "20023c37b7a7673370a5b9a0f6c43ec92bfa48ba11383eb485692cb78055cce6",
+ "harness_sha256": "9a25b28b8fca6bb18c467e5eed1bffb0796b6f888406c8cd2380e4a21c82401f",
+ "mutants": [
+  {
+   "name": "P8_VERSION_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P8_INTERPRETER_OFF",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
+  {
+   "name": "P5_SLURM_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P5_HOST_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P1_SYMLINK_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P1_LSTAT_ERROR_SWALLOWED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P7_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P6_SHA_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P6_NAMES_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P3_NLINK_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P3_SHA_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P2_ABS_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P2_DOUBLE_SLASH_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P2_REALPATH_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "P2_INPUTS_UNCHECKED",
+   "verdict": "killed",
+   "why": "FAILED (failures=3)"
+  },
+  {
+   "name": "P4_PSCRATCH_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P4_OUT_UNDER_NS_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P4_OUT_EMPTY_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P4_OUTPUT_UNDER_OUT_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P4_OUTPUT_EXISTS_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "P4_RECEIPT_UNDER_OUT_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "PREFLIGHT_SKIPPED",
+   "verdict": "killed",
+   "why": "FAILED (failures=21, errors=1)"
+  },
+  {
+   "name": "EXIT5_NOT_ROUTED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "EXIT5_LINES_DROPPED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "EXIT1_NOT_LISTED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ATIME_LINE_IGNORED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "RC_IGNORED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "STDOUT_JSON_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "STDOUT_ATIME_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "RECEIPT_MISSING_OK",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
+  {
+   "name": "RECEIPT_LINK_OK",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
+  {
+   "name": "RECEIPT_JSON_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "RECEIPT_ATIME_LIST_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=2, errors=1)"
+  },
+  {
+   "name": "RECEIPT_NO_READS_OK",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "READ_ATIME_TRUE_OK",
+   "verdict": "killed",
+   "why": "FAILED (failures=13)"
+  },
+  {
+   "name": "READ_ATIME_NONE_OK",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "VF_PRINTED_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "VF_CONSUMER_SHA_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "VG_OUT_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "PRODUCER_MISSING_OK",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "PIN_FROM_STEP_NOT_SHA_CHECKED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "PIN_FROM_STEP_NOT_CONSUMED_OK",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "PIN_FROM_STEP_LEFT_UNRESOLVED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "VG_FIELD_IGNORED",
+   "verdict": "killed",
+   "why": "FAILED (failures=8)"
+  },
+  {
+   "name": "NOT_STOPPED_AFTER_STEP",
+   "verdict": "killed",
+   "why": "FAILED (failures=38)"
+  },
+  {
+   "name": "PINS_NOT_WRITTEN",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
+  {
+   "name": "WRITE_FOLLOWS_LINKS",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "RESULT_ON_STOP",
+   "verdict": "killed",
+   "why": "FAILED (failures=58)"
+  },
+  {
+   "name": "OPENS_A_PROTECTED_PATH",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "STDOUT_RECEIPT_MISMATCH_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_EXEMPT_PROTECTED",
+   "verdict": "killed",
+   "why": "FAILED (failures=2)"
+  },
+  {
+   "name": "ROOT_EXEMPT_UNDER_PROTECTED_DIR",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_UNDER_DIR_NO_SLASH",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_EXEMPT_BY_BASENAME",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_EXEMPT_BY_PREFIX",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_OPENER_IGNORED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_GUARDED_IGNORED",
+   "verdict": "killed",
+   "why": "FAILED (failures=5)"
+  },
+  {
+   "name": "ROOT_GUARDED_DROPS_DEV",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_RECORD_DROPPED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1, errors=1)"
+  },
+  {
+   "name": "ROOT_RECORD_NOT_PRINTED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "ROOT_CONFIG_KEYS_UNCHECKED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "name": "CONNECT_122_SHA_FORM",
+   "target": "connect",
+   "verdict": "killed",
+   "why": "by test_the_runtime_sed_fills_the_real_bound_template_completely; failed: ['test_the_connect_is_its_template_plus_exactly_the_four_pins', 'test_the_runtime_sed_fills_the_real_bound_template_completely']",
+   "required": "test_the_runtime_sed_fills_the_real_bound_template_completely",
+   "failed": [
+    "test_the_connect_is_its_template_plus_exactly_the_four_pins",
+    "test_the_runtime_sed_fills_the_real_bound_template_completely"
+   ]
+  },
+  {
+   "name": "FILL_REWROTE_ANOTHER_LINE",
+   "target": "connect",
+   "verdict": "killed",
+   "why": "by test_the_connect_is_its_template_plus_exactly_the_four_pins; failed: ['test_the_connect_is_its_template_plus_exactly_the_four_pins']",
+   "required": "test_the_connect_is_its_template_plus_exactly_the_four_pins",
+   "failed": [
+    "test_the_connect_is_its_template_plus_exactly_the_four_pins"
+   ]
+  },
+  {
+   "name": "QOS_GATE_EXACT_REGULAR",
+   "target": "connect",
+   "verdict": "killed",
+   "why": "by test_the_fetch_gate_accepts_the_recorded_regular_1_row; failed: ['test_the_connect_is_its_template_plus_exactly_the_four_pins', 'test_the_fetch_gate_accepts_the_recorded_regular_1_row']",
+   "required": "test_the_fetch_gate_accepts_the_recorded_regular_1_row",
+   "failed": [
+    "test_the_connect_is_its_template_plus_exactly_the_four_pins",
+    "test_the_fetch_gate_accepts_the_recorded_regular_1_row"
+   ]
+  },
+  {
+   "name": "QOS_GATE_PREFIX",
+   "target": "connect",
+   "verdict": "killed",
+   "why": "by test_the_fetch_gate_refuses_regular_2; failed: ['test_the_connect_is_its_template_plus_exactly_the_four_pins', 'test_the_fetch_gate_refuses_regular_2', 'test_the_fetch_gate_refuses_regular_x']",
+   "required": "test_the_fetch_gate_refuses_regular_2",
+   "failed": [
+    "test_the_connect_is_its_template_plus_exactly_the_four_pins",
+    "test_the_fetch_gate_refuses_regular_2",
+    "test_the_fetch_gate_refuses_regular_x"
+   ]
+  },
+  {
+   "name": "FILL_GLOBAL_REPLACE",
+   "target": "fill",
+   "verdict": "killed",
+   "why": "by test_the_fill_tool_rewrites_only_the_four_assignment_lines; failed: ['test_the_fill_tool_rewrites_only_the_four_assignment_lines']",
+   "required": "test_the_fill_tool_rewrites_only_the_four_assignment_lines",
+   "failed": [
+    "test_the_fill_tool_rewrites_only_the_four_assignment_lines"
+   ]
+  },
+  {
+   "name": "CHECK_IGNORES_OTHER_LINES",
+   "target": "fill",
+   "verdict": "killed",
+   "why": "by test_the_check_rejects_the_old_global_fill; failed: ['test_the_check_rejects_the_old_global_fill']",
+   "required": "test_the_check_rejects_the_old_global_fill",
+   "failed": [
+    "test_the_check_rejects_the_old_global_fill"
+   ]
+  },
+  {
+   "name": "SLOTS_ALLOW_EXTRA_PLACEHOLDERS",
+   "target": "fill",
+   "verdict": "killed",
+   "why": "by test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines; failed: ['test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines']",
+   "required": "test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines",
+   "failed": [
+    "test_the_fill_tool_refuses_a_placeholder_outside_its_allowed_lines"
+   ]
+  },
+  {
+   "name": "MAKE_CONFIG_CLASH_EXACT_ONLY",
+   "target": "make_config",
+   "verdict": "killed",
+   "why": "by test_a_path_under_a_protected_directory_clashes; failed: ['test_a_path_under_a_protected_directory_clashes']",
+   "required": "test_a_path_under_a_protected_directory_clashes",
+   "failed": [
+    "test_a_path_under_a_protected_directory_clashes"
+   ]
+  },
+  {
+   "name": "MAKE_CONFIG_CLASH_NO_SLASH",
+   "target": "make_config",
+   "verdict": "killed",
+   "why": "by test_a_sibling_directory_does_not_clash; failed: ['test_a_sibling_directory_does_not_clash']",
+   "required": "test_a_sibling_directory_does_not_clash",
+   "failed": [
+    "test_a_sibling_directory_does_not_clash"
+   ]
+  }
+ ],
+ "control": {
+  "rc": 0,
+  "tail": ".............................................................................\n----------------------------------------------------------------------\nRan 77 tests in 5.086s\n\nOK\n"
+ },
+ "broken_probe": {
+  "rc": 1,
+  "detected": true
+ },
+ "killed": 70,
+ "total": 70,
+ "connect_sha256": "ae1e2f0289909a436e023fd3866bc955d3e85981a49bafb94140080b7ca1d880",
+ "fill_sha256": "89559149eb03a98ca41bd6254fa2543db77a5fc21eb9376294512bf0ba3b660a",
+ "make_config_sha256": "1700b60b3a17b33b3568790ae45075f81a233c782911dea32fe73d6009029fc4"
+}

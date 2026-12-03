@@ -144,6 +144,7 @@ def inventory(tunes=None):
                   "gevgen.status", "gevgen.trace", "trace_check.json", "gntpc.trace", "trace_check_gntpc.json"):
             add(f"out/work/u{u}/t*/{f}", N_TASKS)
     for p in ("seeds.json", "PRODUCTS.json", "out/PG-SHA256SUMS", PUBLISH_SUMS, LEAK_SCAN, "out/flux_phi_t_0_100.root",
+              "out/flux_phi_t_0_100.json", "out/traces/makeflux.trace", "out/reads_check_makeflux.json",   # round 16
               "out/argv_check.json", "out/messenger_check.json", "out/Messenger_pg.xml", "out/revision_start.json",
               "out/revision_end.json", "out/revision_compare.json", "out/node_check.json", "out/pin_hash_start.json",
               "out/pin_hash_end.json",
@@ -153,7 +154,8 @@ def inventory(tunes=None):
         add(p)
     for lg in ("queue", "flux_and_splines", "xargs", "flux_check", "prep", "products", "sums", "trace_check",
                "tool_check_strace", "members_check", "dbconfig_check", "inventory", "env-q", "env-a1", "env-fc",
-               "env-p", "env-w", "env-i", "env-l", "reduce_check", "coverage", "revision", "publish", "node", "pin_hash"):
+               "env-p", "env-w", "env-i", "env-l", "reduce_check", "coverage", "revision", "publish", "node", "pin_hash",
+               "reads_check"):
         add(f"out/logs/{lg}.log")
     return req
 
@@ -185,7 +187,7 @@ def cmd_products(a):
         raise Refusal("PRODUCTS.json already exists")
     rec = products(a.workdir, load_seeds(a.seeds))
     globs = ("out/**/trace_check*.json", "out/exe_check_*.json", "out/reduce_check_*.json", "out/coverage_check_*.json",
-             "out/argv_check.json", "out/messenger_check.json", "out/revision_*.json")
+             "out/argv_check.json", "out/messenger_check.json", "out/revision_*.json", "out/reads_check_*.json")
     checks = list(CHECKS) + sorted({str(q.relative_to(a.workdir)) for g in globs for q in Path(a.workdir).glob(g)})
     rec["checks"] = {}
     for c in checks:
@@ -200,8 +202,9 @@ def cmd_products(a):
             ok = False
         rec["checks"][c] = ok
     # per tune: exe, the reduce, graphs and coverage traces, reduce and coverage checks, and each task's gevgen and gntpc
-    # traces; once: the argv, the messenger, the revision at the start and the end, and their comparison
-    if len(checks) != len(CHECKS) + (1 + len(U1)) * (6 + 2 * N_TASKS) + 5 or not all(rec["checks"].values()):
+    # traces; once: the argv, the messenger, the revision at the start and the end, their comparison, and make-flux's
+    # reads (round 16)
+    if len(checks) != len(CHECKS) + (1 + len(U1)) * (6 + 2 * N_TASKS) + 6 or not all(rec["checks"].values()):
         raise Refusal("a verification step did not pass, or is missing")
     out.write_text(json.dumps(rec, indent=1) + "\n")
     print(f"[pg_lib] products: {len(rec['products'])} truths")

@@ -28,13 +28,13 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding1
 JOB=$D/eavail139_b1_job.py; CONFIG=$D/config.json; PL=$D/protected-list.txt; SBT=$D/eavail139_b1.sbatch.template
-JOB_SHA=9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68
-CONFIG_SHA=da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea
+JOB_SHA=a4a8d8ddac4de51900d158dbef3b63b3981e6c323a43c6ca2476690fe46b66c2
+CONFIG_SHA=dc7a0f3cf90f14fa7cd97887c6733fff9ccaa1dc4998c57719d61f7a66321747
 PL_SHA=8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79
 SBT_SHA=7a5e9c04c6df0b4c9b33232d00ed812739427d7141acc3295f8bcaec325738ef
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
-NS=/pscratch/sd/j/josephrb/eav139-b1-run1
+NS=/pscratch/sd/j/josephrb/eav139-b1-run2
 NAME=eav139_b1
 LIMIT=06:00:00
 LIMIT_S=21600
@@ -119,7 +119,7 @@ print(" ".join(sorted(ps)))' "$CONFIG") || refuse 3 "the path list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do test \\\$(realpath -e \\\$p) = \\\$p || { echo NOT-CANONICAL \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
   sed -e "s|__LIMIT__|$LIMIT|g" -e "s|__NS__|$NS|g" -e "s|__DEPLOY__|$NS/deploy|g" -e "s|__M__|$M|g" \
-      -e "s|9a73b85ee6223ecfd1b00ba5cd9884057e4886bb45891811616d685b098fac68|$JOB_SHA|g" -e "s|da7ed231b77061957f237e95f4439037108c1f83697bd3f55673d08b242013ea|$CONFIG_SHA|g" -e "s|8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79|$PL_SHA|g" -e "s|__B__|$B|g" \
+      -e "s|__JOB_SHA__|$JOB_SHA|g" -e "s|__CONFIG_SHA__|$CONFIG_SHA|g" -e "s|__PL_SHA__|$PL_SHA|g" -e "s|__B__|$B|g" \
       -e "s|__PYTHON__|$PYTHON|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
   ! grep -q '__[A-Z_]*__' "$OUT/$NAME.sbatch" || refuse 3 "an unfilled placeholder in the job script"
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"; SB_SHA=${SB_SHA%% *}
@@ -201,7 +201,7 @@ with tarfile.open(sys.argv[1]) as t:
 import sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
 ok = len(rows) == 1 and len(rows[0]) == 8 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
-    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "regular" and rows[0][7] == "m3246"
+    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1") and rows[0][7] == "m3246"
 sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 regular m3246 $NAME row: $(head -3 "$OUT/sacct-job.txt")"
   [ "$(grep -c '^RESULT ok copy A1 A2 A3 size check$' "$OUT/job.out")" = 1 ] || refuse 7 "the job's stdout has no single RESULT ok line"
   (cd "$OUT/out" && shasum -a 256 -c SHA256SUMS > ../sums-check.txt 2>&1) || refuse 7 "SHA256SUMS does not verify locally"

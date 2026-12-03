@@ -1,0 +1,40 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/153f6614-94a2-4db8-9d9c-a80f7e42e5c3/scratchpad/v1ro
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a23562-aa3b-7d93-8376-68a14d381eb2
+--------
+user
+Read-only. Work in this repository checkout (note/v1 at 8bacc547). Do not open any path containing "ibu-coverage" or "ibucov". Write your answer to stdout only.
+
+A first reviewer (another model) audited the claims in the title and abstract (in main_note.tex) and Section 1 (Introduction) of the analysis note (docs/analysis-note/sec_intro.tex, built as main_note.pdf). It saw only a subset of the records, so some UNSUPPORTED or MISSING-RECORD flags may just be records it never got. Its non-SUPPORTED findings follow verbatim, then its full table.
+
+For each finding, check the printed sentence in docs/analysis-note/sec_intro.tex (macros resolve in docs/analysis-note/values*.tex) against the repository's records under docs/ and the analysis code. Classify it:
+- CONFIRMED: the printed text is wrong, or claims more than the records support. Give the record path:line and say what the text should be limited to.
+- REFUTED: a record supports the printed text. Give path:line.
+- INCONCLUSIVE: say what is missing.
+Be concise. Give one table: finding # | printed text | verdict | evidence path:line | note. Then list the CONFIRMED rows, most consequential first.
+
+=== FIRST REVIEWER OUTPUT ===
+I'll audit only the title, abstract, and Section 1 against the files in `./inputs`, and I will not open anything else.
+
+The inputs are in place. Next I’ll read the printed pages and the title, abstract, and introduction sources.
+
+The printed pages cover the title, abstract, and the start of Section 1. I’ll pull the value macros and the checker next, then match each claim to a record.
+
+The abstract’s “about 1%” and the introduction’s generator and energy claims need the value macros and the records those comments name.
+
+The supplied PDF prints the title, the byline, the abstract, and Section 1.1 (through the Dey sentence) on pages 1 and 3. Section 1.2 is live text in `sec_intro.tex` below the red “Left off here” marker. The contents list it on page 4, which is not in this PDF. Those rows are included and marked “—”. Sentences that only restate an outside paper, and are not about this analysis, are omitted. That includes the oscillation and unfolding-method survey and the H1, ATLAS, LHCb, ALEPH, CMS, STAR, Huang, and Dey citations. The printed number “eight-dimensional” is one of those outside citations and is not scored.
+
+| # | printed text (short quote) | page | type (number / comparison / factual) | supporting record (path:line, or macro and its source) | status | note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | “AI-Ready” | 1 | factual | none | UNSUPPORTED | No input states that the measurement or the release is AI-ready. |
+| 2 | “Multidimensional Measurement of Charged-Current Neutrino–Nucleus Scattering with MINERvA Open Data” | 1 | factual | `DECISION-20261116-joseph-paper-batch.md:280`; hydrocarbon and open/public MINERvA data throughout the records | SUPPORTED | The records describe a CC result on hydrocarbon in muon momenta and in the sixteen-cell observables. |
+| 3 | “Department of Physics, Stanford University”; “SLAC”; the two email addresses | 1 | factual | none | UNSUPPORTED | Records name Joseph and Ben. They do not state these departments or addresses. |
+| 4 | “Version 1.1 (draft for co-author), 19 November 2026” | 1 | number / factual | `CATALOG.md:395` names Version 1.1; `DECISION-20261117b-joseph-note-plan.md` is not in `inputs/records` | UNSUPPORTED | Version 1.1 is named in the catalog. “draft for co-author” and 19 November 2026 are only in `main_note.tex`. MISSING-RECORD: `docs/orchestration/DECISION-20261117b-joseph-note-plan.md`. |

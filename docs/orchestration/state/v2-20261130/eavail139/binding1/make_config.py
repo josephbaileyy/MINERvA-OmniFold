@@ -7,15 +7,18 @@ Sources (each read here, never typed):
 - cov2d's 36 protected paths: d2s0e1-20261127/production-config.ready.json, key cov2d_protected_paths;
 - the recorded sha256s of of_inputs_5d.npz, bkg_dump.npz and bank_sweep_5d_bkgaware/cv.npz: sf1's
   manifest/inputs-sha256.txt (lines 1, 2 and 110);
-- the code files' sha256s: the files in REPO, which the job's pre-flight compares in the deploy clone.
+- the code files' sha256s: the files in REPO, which the job's pre-flight compares in the deploy clone;
+- amendment 2: the three ROOT-opened omnifiles binding 1 declared unprotected (EAVAIL139-BINDING-1.md:66-68), and
+  ROOT_OPENER parsed from eavail139_patch.py (never typed). It refuses if any of the three is a protected path or lies under one.
 """
+import ast
 import hashlib
 import json
 import os
 import sys
 
 P = "/pscratch/sd/j/josephrb"
-NS = f"{P}/eav139-b1-run1"
+NS = f"{P}/eav139-b1-run2"      # amendment 2: a new namespace; run1 (job 62433042) is left untouched as evidence
 DEPLOY = f"{NS}/deploy"
 OUT = f"{NS}/out"
 PYTHON = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"     # ibucov_f_decide.py:240
@@ -37,6 +40,23 @@ CODE = ["nd-unfolding/eavail139_patch.py", "nd-unfolding/eavail_pion_mass.py",
         "2d-unfolding/unfold_2d_omnifold_unbinned.py"]      # the tool's local import closure (an AST walk)
 FREE_A2 = 100 * 10**9     # >= with_margin(71.58 GB); the login side also checks showquota
 FREE_A3 = 10 * 10**9
+
+
+def protected_clash(paths, prot):
+    """The paths that are a protected entry or lie under one (cov2d, 12-02: a file protected only through an ancestor
+    directory is protected)."""
+    return sorted(p for p in paths if any(p == q or p.startswith(q.rstrip("/") + "/") for q in prot))
+
+
+def root_opener(repo):
+    """The patch tool's ROOT_OPENER string, read from its source by AST: exactly one module-level assignment."""
+    tree = ast.parse(open(os.path.join(repo, "nd-unfolding/eavail139_patch.py")).read())
+    hits = [n.value.value for n in tree.body if isinstance(n, ast.Assign) and len(n.targets) == 1
+            and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "ROOT_OPENER"
+            and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)]
+    if len(hits) != 1:
+        sys.exit(f"REFUSED: ROOT_OPENER is assigned {len(hits)} times in eavail139_patch.py")
+    return hits[0]
 
 
 def sha(path):
@@ -112,14 +132,19 @@ def main(argv):
          "pins": {a1_out: {"receipt": a1_rec}, bank_cv: {"from_step": "A2", "field": "cv_sha256"}},
          "pins_file": pins("check"), "protected_reads": []},
     ]
-    cfg = {"schema": "eavail139-b1/1", "ns": NS, "out": OUT, "deploy": DEPLOY, "pscratch_root": P,
+    roots = [MEFHC, UFULL, BKGAW]
+    clash = protected_clash(roots, prot)
+    if clash:
+        sys.exit(f"REFUSED: a declared ROOT input is a protected path: {clash}")
+    cfg = {"schema": "eavail139-b1/2", "ns": NS, "out": OUT, "deploy": DEPLOY, "pscratch_root": P,
            "compute_host_prefix": "nid", "python": PYTHON, "python_version": "3.11.14", "tool": f"{DEPLOY}/nd-unfolding/eavail139_patch.py",
            "tool_cwd": f"{DEPLOY}/nd-unfolding",
            "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
                    "PYTHONDONTWRITEBYTECODE": "1"},
            "protected": prot, "protected_list_file": pl, "protected_list_sha256": hashlib.sha256(pl_text.encode()).hexdigest(),
            "code": {f"{DEPLOY}/{c}": sha(os.path.join(repo, c)) for c in CODE},
-           "recorded_sha256_source": SF1, "protected_source": PROTECTED_JSON, "steps": steps}
+           "recorded_sha256_source": SF1, "protected_source": PROTECTED_JSON, "steps": steps,
+           "root_unprotected_inputs": roots, "root_opener": root_opener(repo)}
     with open(os.path.join(outdir, "config.json"), "x") as f:
         f.write(json.dumps(cfg, indent=1) + "\n")
     print(json.dumps({"config_sha256": sha(os.path.join(outdir, "config.json")),

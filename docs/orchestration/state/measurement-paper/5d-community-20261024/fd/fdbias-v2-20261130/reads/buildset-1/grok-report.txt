@@ -1,0 +1,151 @@
+I'll review the draft against the bound amendment, the declaration, and the cited sources, checking every coefficient by hand. Reading only files under `./inputs`.
+
+The arithmetic of the three pre-clip designs checks. The draft’s V_prior analogy is aimed at the wrong row, option (b) is not fail-closed and leaves the centred term equal-weighted, and the post-clip share is a raw-trace split, not a post-clip weight.
+
+## Item 1 — option (a)
+
+The four-member coefficients are right. Dropping `A7_mnvtune` leaves `{nominal, W2, A7_genie_mec, A7_genie_cv}` (`AMENDMENT-A-rev2.md:58-59`). Rev 1’s rule is an equal member share (`FDBIAS-DECLARATION.md:142`, `FDBIAS-DECLARATION.md:171`), so
+
+`M_G^raw = (1/4) Σ T_k`.
+
+Each distinct truth, including the nominal law, has coefficient `1/4`. The bound five-member average gives that law `1/5 + 1/5 = 2/5` (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:17-19`, `AMENDMENT-A-BUILDSET-DRAFT-20261202.md:40-41`). The other three truths move from `1/5` to `1/4`. Coefficients sum to 1.
+
+S-COMMON is right. The bound weight is `w_k = 1/(3 n_f)` (`AMENDMENT-A-rev2.md:173`). With `n_G = 5` that is `1/15`; with `n_G = 4` it is `1/12`. Four members at `1/12` sum to `1/3`, so the family total is unchanged (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:46-47`). NuWro (`n_f = 4`) and GiBUU (`n_f = 2`) are untouched, so `ô = Σ w_k b_k` stays a `1/3–1/3–1/3` family mixture (`AMENDMENT-A-rev2.md:174`).
+
+The noise sentence is right as a comparison with (b), and only that. For i.i.d. copies with finite variance, `(b1)`’s slot moment `½(T_nom + T_mnv)` has exactly half the variance of `(a)`’s single `T_nom`. The draft says the nominal-law noise rises relative to (b) (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:43-44`). Against the bound design the nominal-law contribution is `(1/5)T_nom + (1/5)T_mnv`, variance `(2/25) Var(T)`, while `(a)` has variance `(1/16) Var(T)`. `25/32 < 1`, so `(a)` is quieter than the bound five-member term on that piece and noisier than `(b1)`.
+
+The F0 contrast is right. Nominal is row 1, group `prior`, 40 Poisson products (`fd_f0_regrade.py:122-123`). `A7_mnvtune` is row 4, group `prior`, hypothesis `HYP["mnvtune_v1"]` (`fd_f0_regrade.py:103`, `fd_f0_regrade.py:135`, `fd_f0_regrade.py:611`). Row 4 is expectation-mode, `B = 16`, seeds `970000–970015`, no nuisance draw (`AMENDMENT-A-rev2.md:51-54`). Under (a) those are not two build members.
+
+The price counts that are written down are right. Items per truth are `2N + 4` (`AMENDMENT-A-rev2.md:379-380`). Adapter (ii) is the five A7 truths, 3 pilot items each, 15 items, `15 × 0.031298 = 0.46947 ≈ 0.47` node-h, a portion of the 33-item pilot (`round1/grok-1477c69d.txt:62`, `round1/codex-425e72a8.md:38`). Dropping one A7 truth leaves `4 × 3 = 12`.
+
+Two statements are wrong, and the V_prior problem is understated.
+
+The `0.20` gate is not a property of a four-member matrix. It is `Σ_f tr(M_f − M_f^raw) / tr(C_bias)` over all three families (`FDBIAS-DECLARATION.md:177-178`, `AMENDMENT-A-rev2.md:126`, `FDBIAS-DECLARATION.md:409`). A four-member GENIE matrix changes that fraction. NuWro and GiBUU remain inside it. Draft line 45 overstates what is being computed.
+
+The failure-rule analogy points at the wrong row. The rule the draft quotes is §7, lines 266–275, not §2 (`AMENDMENT-A-rev2.md:266-275`). Draft line 51 calls it “the amendment’s §2 failure rule.” §2’s degenerate cases are `tr(C_bias) = 0` and a `1e-12` share cutoff (`AMENDMENT-A-rev2.md:130-133`). The body’s own later cite, lines 262–275, starts at the 139.57-reference bullet, four lines before the rule (`AMENDMENT-A-rev2.md:262`).
+
+`A7_mnvtune`’s F0 group `"prior"` means `own=None`, graded against all three vertices (`fd_f0_regrade.py:118-119`, `fd_f0_regrade.py:135`). The V_prior row that the GENIE family replaces is `s_genie_mec` (`FDBIAS-DECLARATION.md:135`, `FDBIAS-DECLARATION.md:184`). The members outside that MEC configuration are nominal, `A7_mnvtune`, and `A7_genie_cv` (`FDBIAS-DECLARATION.md:190-191`). The MEC representatives are W2 and `A7_genie_mec`, both `own="genie_mec"` (`fd_f0_regrade.py:126-127`, `fd_f0_regrade.py:138-139`). Collapsing `A7_mnvtune` does not remove the generator-prior vertex the failure rule’s “do not stand in automatically” clause is about (`AMENDMENT-A-rev2.md:273`).
+
+It does change the matrix that stands in for `s_genie_mec`, in expectation, not only in noise:
+
+| piece of `E[M_GENIE]` | bound / (c) | (a) and the (b) slot |
+|---|---|---|
+| nominal law | `2/5` | `1/4` |
+| W2 + `A7_genie_mec` | `2/5` | `1/2` |
+| `A7_genie_cv` | `1/5` | `1/4` |
+
+Those two expectations differ whenever `μ₀μ₀ᵀ` is not the average of the other three outer products. `C_new = C_rep − V_prior + C_bias` therefore changes what replaces `s_genie_mec` (`FDBIAS-DECLARATION.md:183-185`). The draft records that the director must rule, and it does not give this reweight. The width floors exist because a replacement can shrink a direction (`FDBIAS-DECLARATION.md:185`). This reweight can do that.
+
+## Item 2 — option (b)
+
+**(b1) and (b2) are unbiased for the same pre-clip expectation as (a).** Write `μ = μ₀` and `E[T_k] = μμᵀ` for both same-law members (`AMENDMENT-A-rev2.md:81`, draft lines 14–15).
+
+`(b1)` is `(1/4)[½(T_nom + T_mnv) + T_W2 + T_mec + T_cv]` (draft lines 62). Linearity gives
+
+`E[½(T_nom + T_mnv)] = μμᵀ`
+
+with no independence requirement. The other three terms match (a). Expectation:
+
+`(1/4)(μμᵀ + μ_W2 μ_W2ᵀ + μ_mec μ_mecᵀ + μ_cv μ_cvᵀ)`.
+
+`(b2)` needs independent seeds. `b̄ = ½(b_nom + b_mnv)` and `N̄ = ¼(N_nom + N_mnv)` (draft lines 63–64). Independence makes the cross term factor, `E[b_nom b_mnvᵀ] = μμᵀ`. With `E[b_k b_kᵀ] = μμᵀ + E[N_k]`,
+
+`E[b̄ b̄ᵀ] = μμᵀ + ¼(E[N_nom] + E[N_mnv]) = E[b̄ b̄ᵀ − N̄] + E[N̄]`.
+
+So `E[b̄ b̄ᵀ − N̄] = μμᵀ`, and `(b2)` matches (a). The seeds are disjoint blocks `4,800,000 + 1,000·k` (`AMENDMENT-A-rev2.md:420`), and the truth enters only through the weight (`round1/grok-1477c69d.txt:78`). Independence is the right hypothesis, and it is necessary for this `N̄`: a cross-covariance `C` would leave `¼(C + Cᵀ)` in the expectation.
+
+**`N̄ = (N_nom + N_mnv)/4` is the right noise matrix for `b̄ = (b_nom + b_mnv)/2`.** `N_k` is already the covariance of the mean (`AMENDMENT-A-rev2.md:81`). Under independence,
+
+`Var(b̄) = ¼ Var(b_nom) + ¼ Var(b_mnv)`,
+
+estimated by `(N_nom + N_mnv)/4`. The factor `1/4` is required. `(N_nom + N_mnv)/2` would be twice the right matrix. The unweighted `½` is the pooled mean because both truths use the same toy count `N` (`AMENDMENT-A-rev2.md:71`, `AMENDMENT-A-rev2.md:346-348`). Unequal toy counts would need precision weights and a different `N̄`.
+
+**Variance.** On one slot, before the outer `1/4`:
+
+- `(a)` uses one copy, `T_nom`.
+- `(b1)` averages two i.i.d. copies, so its slot variance is exactly half of `(a)`, for any law with finite variance.
+- `(b2)` is not that average. The identity is
+
+`½(T_nom + T_mnv) = (b̄ b̄ᵀ − N̄) + ¼[(b_nom − b_mnv)(b_nom − b_mnv)ᵀ − (N_nom + N_mnv)]`.
+
+The extra term has mean zero and is not identically zero.
+
+For Gaussian draws, project onto any fixed vector. The scalar variances of the slot estimators are
+
+`Var(b1) = 2 μ² τ² + τ⁴ + τ⁴/(n−1)`,
+
+`Var(b2) = 2 μ² τ² + ½ τ⁴ + τ⁴/(4(n−1))`,
+
+with `τ² = Var(one mean)`. The `μ² τ²` coefficients match. `(b2)` is lower by `½ τ⁴ + (3/4) τ⁴/(n−1)`, which does not depend on `μ`. When the bias is large relative to the mean’s noise, `(b1)` and `(b2)` are close. When the bias is near zero, `(b2)` is about half of `(b1)`. This ordering is the Gaussian projection statement, not a theorem for the LL5D nuisance law (`AMENDMENT-A-rev2.md:108-110`).
+
+`(b2)` is still not the second moment of the literally pooled `2N` sample. That estimator uses `2N − 1` degrees of freedom and the between-sample sum of squares. It is also unbiased for `μμᵀ` and estimates the draw covariance slightly more tightly than `(N_nom + N_mnv)/2`.
+
+The `1/8` and `1/4` coefficients describe `(b1)` only. They sum to `1/8 + 1/8 + 1/4 + 1/4 + 1/4 = 1`, and the nominal law totals `1/4` (draft lines 59–62). `(b2)` is not linear in `T_nom` and `T_mnv`, so those member coefficients do not apply to it. The shared slot weight `1/4` does.
+
+**S-COMMON weights check.** `1/24 + 1/24 + 1/12 + 1/12 + 1/12 = 1/3`. The nominal law totals `1/12`, the same as (a)’s single member at `1/12` (draft lines 72–73). Halving the old `1/15` would have given `1/30` and a GENIE total of `4/15`, which would have broken the family balance. The draft does not do that. Because `b̄ = ½(b_nom + b_mnv)`, the pair `(1/24, 1/24)` is the same point estimate as weight `1/12` on `b̄`. With equal `N_k` and independence, `N_ô` matches too: `2 × (1/24)² N = (1/12)² × (N/2)`.
+
+**The same-law rule is well-defined on exact equality, blind-safe, and not fail-closed.**
+
+Exact `array_equal` of truth-side weight vectors is an equivalence relation, so the groups are well-defined. The harness locks `A7_mnvtune`’s weight to ones (`test_adapters.py:181-189`). Nominal’s weight is that same unit vector (`round1/grok-1477c69d.txt:78`). In the bound set the only intended pair is `{nominal, A7_mnvtune}`.
+
+The check is blind-safe if it stays on A0-N’s truth-side read. A0-N does not read `xsec_flat` or any `r_*` (`AMENDMENT-A-rev2.md:226-227`), and it runs before any build residual (`AMENDMENT-A-rev2.md:211-213`, `AMENDMENT-A-rev2.md:266`). Weight equality is a statement about the truth law, which the local hypothesis file already states (`fd_f0_regrade.py:103`).
+
+It is not fail-closed. The only stop in the draft is “any other group” (draft lines 68–71). If production weights are not exactly equal, the partition is eleven singletons, the text does not stop, and the natural fallback is the five-member average, which puts the nominal law back at `2/5` with no director ruling. That is the main failure mode. A shape mismatch, a NaN, or a missing vector is also not given a stop. `np.array_equal` treats NaNs as unequal. A0-N’s own within-truth rule is a tolerance, `1e-9` relative plus a `1e-15` floor, not exact equality (`AMENDMENT-A-rev2.md:239-244`).
+
+The index set is under-specified. The harness comparison is 6,000 synthetic rows on `A7_genie_cv` fine edges (`test_adapters.py:81-97`), not the production row list. A production check has to run after A0-N’s row alignment (`AMENDMENT-A-rev2.md:245-247`). A group of size other than 2 has no coefficient rule. The stop covers that only when the group is noticed.
+
+A fail-closed version is: stop unless the partition on all 11 production weight vectors is exactly the pair `{nominal, A7_mnvtune}` plus nine singletons. Anything else, including the pair failing to match, stops before a residual exists.
+
+**Residual equal-member average inside (b).** `M_f^c` is still `(1/n_f) Σ_{k∈f} (c_k c_kᵀ − N_{c_k})` (`AMENDMENT-A-rev2.md:177`). The `w_k` enter `ô` and `N_ô`, not that average. The draft rewrites `w_k` and does not rewrite `M_f^c` or the rev 1 member-share print `tr(T_k) / (n_f tr M_f^raw)` (`FDBIAS-DECLARATION.md:175-176`). Left at `n_f = 5`, the centred GENIE term still gives the nominal law two fifths. The primary `(b1)`/`(b2)` formulas do not.
+
+## Item 3 — option (c)
+
+The numbers are right. Five equal members give each member `1/5`, so the nominal law has `2/5` of `M_GENIE^raw` and each other GENIE truth has `1/5` (`FDBIAS-DECLARATION.md:142`, `AMENDMENT-A-rev2.md:125`, draft lines 80–81). `2/5 + 3×(1/5) = 1`. S-COMMON `w_k = 1/(3×5) = 1/15` (`AMENDMENT-A-rev2.md:173`). Two members make `2/15` of `ô`, and `2/15` is also `2/5` of GENIE’s family total `1/3`. Five times `1/15` is `1/3`.
+
+The caveat sentence is accurate (draft lines 83–85). It says the equal-member average, names both members, ties the duplicate to the `ρ = 1` hypothesis, and limits the `2/5` to that family’s pre-clip weight. It does not say `2/5` of `C_bias`. `C_bias` adds the three family matrices (`AMENDMENT-A-rev2.md:127`). It does not say the clipped matrix is doubled. The clip is nonlinear, which both round-1 reads already separated from the design coefficient (`round1/codex-425e72a8.md:42`, `round1/grok-1477c69d.txt:87`).
+
+## Item 4 — post-clip share
+
+`s_k = a_k tr(P₊ T_k P₊) / tr(M_G)` is defined when `M_G^raw = Σ a_k T_k`, `P₊` is the orthogonal projector onto the positive eigenspace, and `tr(M_G) ≠ 0`. The projector does not depend on the choice of basis inside a repeated eigenvalue. For the spectral clip `M_G = V max(Λ, 0) Vᵀ` (`FDBIAS-DECLARATION.md:172`), `M_G = P₊ M_G^raw P₊`, so
+
+`Σ_k s_k = tr(P₊ M_G^raw P₊) / tr(M_G) = 1`.
+
+That identity fails in three places the draft states unconditionally (draft lines 28–33). If `tr(M_G) = 0`, `s_k` is undefined. The amendment already prints “undefined” for a different denominator (`AMENDMENT-A-rev2.md:132-133`) and does not say it here. `(b2)` is not of the form `Σ a_k T_k`, so there are no `1/8` coefficients whose `s_k` sum to 1. A positive-versus-zero cutoff at numerical zero is not stated.
+
+It is not a sound answer to “how much the nominal law weighs after the clip.” It is that member’s sum of `a_k v_iᵀ T_k v_i` over kept eigenvectors, divided by the sum of kept eigenvalues. That can be negative, and another member’s share can then exceed 1, because `T_k` need not be positive on `P₊`. Raw trace weights the large cells. Rev 1 dropped a raw-trace width cap for that reason (`FDBIAS-DECLARATION.md:361-363`). One trace number can hide a direction that is mostly nominal and another that is not. `P₊` depends on every member, including `k`. None of this recovers the design coefficient `a_k` after a nonlinear clip.
+
+A diagnostic that matches the decision is a paired clip on the same toys. Build `M^(c) = PSD(M_raw^(c))` with the bound `1/5` weights and `M^(b1) = PSD(M_raw^(b1))` with the `(b1)` weights. Print both clipped fractions against the `0.20` gate, the whitened traces `tr(C_rep⁻¹ M^(c))` and `tr(C_rep⁻¹ M^(b1))`, and the eigenvalues of the whitened difference. Declaration line 177 already uses `C_rep⁻¹` for the clipped-amount print, and §4.2 uses the whitened trace as the scale that gates. If a per-member print is kept, print `φ_{k,i} = a_k (v_iᵀ T_k v_i) / λ_i` on each kept eigenvector. Those fractions sum to 1 in each direction. Sum the nominal-law pair. Leave `tr(M_G) = 0` as “undefined.”
+
+## Item 5 — what the ruling needs besides the three formulas
+
+The `0.20` gate can come out differently under `(a)`, `(b1)`, `(b2)`, and `(c)`. Draft line 93 says all three keep the gate unchanged. The threshold stays. The fraction does not. `(b1)` and `(b2)` differ before the clip, so their clipped fractions differ. F-CLIP does not see the choice. It uses the G18 and AR23 captures only (`AMENDMENT-A-rev2.md:370-375`).
+
+The transfer assumption keeps its form, `C_bias(T) = diag(X_T) C_bias diag(X_T)` (`AMENDMENT-A-rev2.md:89-93`), and changes its content under `(a)` and `(b)`. V3 tests the matrix that was built. A pass on one option’s `C_bias` does not license another option’s `C_bias`.
+
+V3-CAL draws `b ~ N(0, C_bias(T))` (`AMENDMENT-A-rev2.md:108-112`). Critical values, the power against the `1.25²` deficit, and the `C_new` width rules (`FDBIAS-DECLARATION.md:358-365`) all move with `C_bias`. The procedure text can stay while every calibrated number changes.
+
+Seeds under `(a)`. `A7_mnvtune` is `k = 2` in §2’s order (`AMENDMENT-A-rev2.md:58-61`). Truth seeds are `4,800,000 + 1,000·k` for `k = 1…11` (`AMENDMENT-A-rev2.md:420`). Compacting `k` moves every later truth. Leaving a hole breaks the “`k = 1…11`” ledger. Either choice rebinds §9. The common-mode paragraph’s “all 11 build residuals” (`AMENDMENT-A-rev2.md:168`) becomes 10. `(b)` and `(c)` keep both slots.
+
+Failure-rule interaction. `(a)` is a voluntary deletion of a buildable truth, not an A0 failure (`AMENDMENT-A-rev2.md:266-275`). It also makes the nominal law a single point of failure. If nominal later fails A0, nothing in the build still carries `μ₀`. Under `(b)` or `(c)`, `A7_mnvtune` still does. The draft does not say what `(b)` does when one member of a pair fails. The survivor has to take the whole slot, coefficient `1/4` and S-COMMON weight `1/12`. Leaving it at half a slot would under-weight the law. Under `(c)`, the failure rule’s “survivors take equal shares” (`AMENDMENT-A-rev2.md:270`) would remove the extra `1/5` by itself.
+
+Residual double count.
+
+- `(a)` removes the identical-law double count from `M_G` and from S-COMMON, provided `n_f = 4` is used both in `M_f^raw` and in `M_f^c`.
+- `(b1)` and `(b2)` count the law once in the primary, and `ô` counts it once at `1/12`. `M_f^c` and the rev 1 member-share print still double-count it if they stay at `n_f = 5`, as item 2 says.
+- `(c)` keeps the double count on purpose: `2/5` in `M_G`, `2/15` in `ô`, and `2/5` in `M_f^c`. The caveat sentence covers only the first.
+- R-add’s prior-shift double count is a separate bracket (`FDBIAS-DECLARATION.md:194`) and none of the options touches it.
+- The descriptive family mean `b̄_j` behind `cos θ_j` (`FDBIAS-DECLARATION.md:186-187`) is an equal member mean. Under `(c)` its expectation weights `μ₀` by `2/5`. Under `(a)` and `(b)` it weights `μ₀` by `1/4`. That print changes meaning too.
+
+`(c)`’s F0 sentence overclaims. “F0 carried the same degeneracy” (draft lines 86–87) matches the truth file and not the toy law. Round 1’s finding was that F0 graded two different estimators, and the i.i.d. double weight is Amendment A’s (`round1/grok-1477c69d.txt:89`, `round1/codex-425e72a8.md:44`). Option (a)’s F0 paragraph is the one that matches those reads.
+
+`ρ = 1` in all 243 cells is not in the cited inputs. The number 243 appears only in the draft (line 11). The harness shows `array_equal` to ones on 6,000 synthetic rows (`test_adapters.py:81-97`, `test_adapters.py:188-189`). The round-1 read already called that short of an all-cells production proof (`round1/grok-1477c69d.txt:48`).
+
+Price figures the draft does not spell. One dropped truth also drops the pre-bulk prepass, `1.197` node-h at `N = 300` or `0.646` at `N = 100` (`AMENDMENT-A-rev2.md:331-332`), and the main pilot goes from 33 items to 30. The unfold table goes from `207.94` to `207.94 − 18.904`. A2 does not drop a case. It takes one truth per form, and other row-4 truths remain (`AMENDMENT-A-rev2.md:299-304`). C-SIGN stays on the first non-GENIE truth (`AMENDMENT-A-rev2.md:155-156`).
+
+Pre-clip unbiasedness does not survive the clip. `(a)`, `(b1)`, and `(b2)` share a pre-clip expectation and are different inputs to a nonlinear PSD map, so `E[M_G]` can differ. The director is choosing a clipped term.
+
+ITEM 1: ERRORS (1/4, 1/12, 2N+4, and 15→12 check; V_prior analogy points at F0 group "prior" and omits the s_genie_mec reweight 2/5→1/4 nominal-law, 2/5→1/2 MEC; failure rule is §7, not §2; the 0.20 gate is three-family)
+ITEM 2: ERRORS (b1 and b2 unbiased pre-clip; N̄/4 is right; 1/24, 1/24, 1/12×3 check; b2 lower than b1 for Gaussians by a fourth-moment gap only; 1/8 describes b1 only; same-law rule not fail-closed if the pair fails to match; M_f^c left at equal 1/n_f)
+ITEM 3: CORRECT
+ITEM 4: UNSOUND (raw-trace split of kept eigenvalues can be negative and is not the post-clip coefficient)
+ITEM 5: ISSUES (0.20 gate can flip across options including b1 vs b2; transfer content and V3-CAL null change; (a) rebinds seeds and makes the nominal law a single A0 point of failure; (b) leaves a double count in M_f^c; (c)'s F0 sentence overclaims; 243 is unsourced; clip makes (a), (b1), (b2) different terms)

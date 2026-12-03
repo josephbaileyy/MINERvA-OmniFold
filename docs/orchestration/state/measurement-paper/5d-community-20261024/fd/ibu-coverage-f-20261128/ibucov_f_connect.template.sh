@@ -6,8 +6,12 @@
 #                the deploy's ibucov_f_remote.py (697e3099): every pscratch source but $UNI on the login node
 #                (f82440e2), every /global/cfs source and $UNI on dtn01 (bac9e099); then ibucov_f_remap.py on
 #                the login node re-paths G2R's miss map to the staged $UNI                               (0 node-h)
+#   redeploy     the fence and no live ibucovf_ job; the existing deploy clone fetched and checked out at M (detached);
+#                then HEAD = M, clean, and its config, remote and unit at the bound digests; writes only in deploy/ (0 node-h)
 #   pilot        the fence and the gate (submit_ok); the deploy at M, clean, its unit and config at the bound digests;
-#                the pilot job (ibucovf_pilot, 00:30:00) submitted                                       (0.5 node-h held)
+#                the pilot job (ibucovf_pilot, 00:30:00) submitted from jobs/ibucovf_pilot-<UTC>.sbatch (one name per submit);
+#                every remote call of the fence and of pilot under a local wall (WALL s; TERM, KILL 10 s later)
+#                                                                                                 (0.5 node-h held)
 #   fetch-pilot  sacct of the pilot (COMPLETED), its MaxRSS/elapsed steps and billing, and an O_NOATIME tar of the six
 #                units' products plus the node's SHA256SUMS-<job>; then the pilot verdict                  (0 node-h)
 #   drop-run1    lists RUN1 (the 2026-12-01 stage STOP's namespace), refuses unless it is exactly the STOP's
@@ -21,7 +25,7 @@
 umask 077
 set -C
 MODE=${1:-}; OUT=${2:-}; M=${3:-}; FLAG=${4:-}
-case "$MODE" in purge|stage|pilot|fetch-pilot|drop-run1) ;; *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;; esac
+case "$MODE" in purge|stage|redeploy|pilot|fetch-pilot|drop-run1) ;; *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;; esac
 [ -n "$OUT" ] && [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: usage: MODE OUT_DIR M [--check-only]"; exit 2; }
 case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exit 2 ;; esac
 [ "$#" -le 4 ] || { echo "REFUSED: too many arguments"; exit 2; }
@@ -47,6 +51,24 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM
 
 refuse() { echo "REFUSED: $2"; exit "$1"; }
 pin() { local s; s=$(shasum -a 256 "$1") && [ "${s%% *}" = "$2" ] || refuse 3 "$(basename "$1") is not $2 (${s%% *})"; }
+WALL=180     # local wall (s) on each remote call of the fence and of pilot (amendment 2): TERM, then KILL 10 s later
+walled() {   # walled NAME IN OUT ERR CMD...: CMD in the background, stdin IN, stdout OUT, stderr ERR (ERR = OUT merges)
+  local name=$1 in=$2 out=$3 err=$4 pid wd rc; shift 4
+  if [ "$err" = "$out" ]; then "$@" < "$in" > "$out" 2>&1 & else "$@" < "$in" > "$out" 2> "$err" & fi
+  pid=$!
+  (   # the watchdog: sleeps WALL s unless cancelled; then TERM, and KILL 10 s later, each recorded
+    trap 'kill "$s" 2>/dev/null; exit 0' TERM
+    sleep "$WALL" & s=$!; wait "$s"
+    kill -0 "$pid" 2>/dev/null || exit 0
+    echo "local wall ${WALL} s on $name: TERM $pid at $(date -u +%FT%TZ)" >> "$OUT/local-wall.txt"
+    kill -TERM "$pid" 2>/dev/null; sleep 10
+    if kill -0 "$pid" 2>/dev/null; then echo "KILL $pid at $(date -u +%FT%TZ)" >> "$OUT/local-wall.txt"; kill -KILL "$pid" 2>/dev/null; fi
+  ) & wd=$!
+  wait "$pid"; rc=$?
+  kill -TERM "$wd" 2>/dev/null; wait "$wd" 2>/dev/null
+  if grep -q " on $name: TERM $pid " "$OUT/local-wall.txt" 2>/dev/null; then return 124; fi
+  return "$rc"
+}
 
 # --- local gates: the helpers and the config by sha256; the checkout at M, clean, and M on origin
 pin "$REMOTE" "$REMOTE_SHA"; pin "$DECIDE" "$DECIDE_SHA"; pin "$JOBS" "$JOBS_SHA"; pin "$READOUT" "$READOUT_SHA"
@@ -81,10 +103,11 @@ date -u +%FT%TZ > "$OUT/start_utc.txt"
 [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
 
 # --- the fence (every mode): sacct without -s, and squeue; decided locally
-"${SSH[@]}" "$HOST" 'sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State,ElapsedRaw,AllocTRES' \
-    < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
-"${SSH[@]}" "$HOST" 'squeue -h -u josephrb -o "%i|%j|%T"' < /dev/null > "$OUT/squeue.txt" 2> "$OUT/squeue.err" \
-    || refuse 6 "squeue failed; see squeue.err"
+walled sacct /dev/null "$OUT/sacct.txt" "$OUT/sacct.err" "${SSH[@]}" "$HOST" \
+    'sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State,ElapsedRaw,AllocTRES' \
+    || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct.err"
+walled squeue /dev/null "$OUT/squeue.txt" "$OUT/squeue.err" "${SSH[@]}" "$HOST" 'squeue -h -u josephrb -o "%i|%j|%T"' \
+    || refuse 6 "squeue failed (rc $?; 124 = local wall); see squeue.err"
 python3 -I -B "$DECIDE" fence "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" > "$OUT/fence.txt" || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
 echo "fence clear at $(date -u +%T)Z"
 
@@ -140,20 +163,39 @@ drop-run1)
       || refuse 6 "the run1 removal failed; see drop.err"
   [ "$(cat "$OUT/drop.txt")" = GONE ] || refuse 7 "run1 is not gone"
   ;;
+redeploy)
+  live=$(awk -F'|' 'tolower($2) ~ /^ibucovf_/ {print $1}' "$OUT/squeue.txt") || refuse 3 "reading squeue.txt"
+  [ -z "$live" ] || refuse 5 "ibucovf_ job(s) $live are live: the deploy is never moved under a queued or running job"
+  UNIT_SHA=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["code_sha256"][sys.argv[2] + "/ibucov_f_unit.py"])' \
+      "$CONFIG" "$HERE_REL") || refuse 3 "the config has no unit digest"
+  "${SSH[@]}" "$HOST" "set -e; test -d '$NS/deploy' && test ! -L '$NS/deploy'; git -C '$NS/deploy' fetch -q origin; \
+      git -C '$NS/deploy' -c advice.detachedHead=false checkout -q --detach '$M'; \
+      git -C '$NS/deploy' rev-parse HEAD; s=\$(git -C '$NS/deploy' status --porcelain) || exit 1; echo \${#s}; \
+      sha256sum '$NS/deploy/$HERE_REL/config.json' '$NS/deploy/$HERE_REL/ibucov_f_remote.py' '$NS/deploy/$HERE_REL/ibucov_f_unit.py'" \
+      < /dev/null > "$OUT/redeploy.txt" 2> "$OUT/redeploy.err" || refuse 6 "the redeploy failed; see redeploy.txt and redeploy.err"
+  want=$(printf '%s\n0\n%s  %s\n%s  %s\n%s  %s' "$M" "$CONFIG_SHA" "$NS/deploy/$HERE_REL/config.json" \
+      "$REMOTE_SHA" "$NS/deploy/$HERE_REL/ibucov_f_remote.py" "$UNIT_SHA" "$NS/deploy/$HERE_REL/ibucov_f_unit.py")
+  [ "$(cat "$OUT/redeploy.txt")" = "$want" ] || refuse 7 "the deploy is not M, clean, with the bound config, remote and unit"
+  ;;
 pilot)
   python3 -I -B "$DECIDE" submit "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" "$PILOT_LIMIT_S" > "$OUT/gate.txt" \
       || refuse 5 "the gate: $(tail -1 "$OUT/gate.txt")"
   UNIT_SHA=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["code_sha256"][sys.argv[2] + "/ibucov_f_unit.py"])' \
       "$CONFIG" "$HERE_REL") || refuse 3 "the config has no unit digest"
-  "${SSH[@]}" "$HOST" "set -e; git -C '$NS/deploy' rev-parse HEAD; s=\$(git -C '$NS/deploy' status --porcelain) || exit 1; echo \${#s}; \
+  walled deploy-check /dev/null "$OUT/deploy-check.txt" "$OUT/deploy-check.txt" "${SSH[@]}" "$HOST" \
+      "set -e; git -C '$NS/deploy' rev-parse HEAD; s=\$(git -C '$NS/deploy' status --porcelain) || exit 1; echo \${#s}; \
       sha256sum '$NS/deploy/$HERE_REL/ibucov_f_unit.py' '$NS/deploy/$HERE_REL/config.json'" \
-      < /dev/null > "$OUT/deploy-check.txt" 2>&1 || refuse 6 "the deploy check failed; see deploy-check.txt"
+      || refuse 6 "the deploy check failed (rc $?; 124 = local wall); see deploy-check.txt"
   want=$(printf '%s\n0\n%s  %s\n%s  %s' "$M" "$UNIT_SHA" "$NS/deploy/$HERE_REL/ibucov_f_unit.py" \
       "$CONFIG_SHA" "$NS/deploy/$HERE_REL/config.json")
   [ "$(cat "$OUT/deploy-check.txt")" = "$want" ] || refuse 7 "the deploy is not M, clean, with the bound unit and config"
   python3 -I -B "$DECIDE" pilot-sbatch "$CONFIG" "$M" > "$OUT/ibucovf_pilot.sbatch" || refuse 3 "the pilot job script"
-  raw=$("${SSH[@]}" "$HOST" "set -eC; f='$NS/jobs/ibucovf_pilot.sbatch'; test ! -e \"\$f\"; cat > \"\$f\"; sbatch --parsable \"\$f\"" \
-      < "$OUT/ibucovf_pilot.sbatch" 2> "$OUT/submit.err") || refuse 6 "the submission failed; see submit.err"
+  JOBF="$NS/jobs/ibucovf_pilot-$(date -u +%Y%m%dT%H%M%SZ).sbatch"      # one name per submit (amendment 2)
+  echo "$JOBF" > "$OUT/jobfile.txt" || refuse 3 "jobfile.txt"
+  walled submit "$OUT/ibucovf_pilot.sbatch" "$OUT/submit.txt" "$OUT/submit.err" "${SSH[@]}" "$HOST" \
+      "set -eC; f='$JOBF'; test ! -L \"\$f\"; test ! -e \"\$f\"; cat > \"\$f\"; sbatch --parsable \"\$f\"" \
+      || refuse 6 "the submission failed (rc $?; 124 = local wall); see submit.err. A job may exist unlogged: the next fence refuses on it"
+  raw=$(cat "$OUT/submit.txt") || refuse 6 "submit.txt"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged ibucovf_ job refuses the next fence)"
   jid=${BASH_REMATCH[1]}
   echo "submitted job $jid"

@@ -3,16 +3,19 @@
 # its own GO, after cov2d's ack:
 #   estimate     sbatch --test-only (from stdin) of the reproduction job and of a 1-node 2-lane bulk-shaped job:
 #                the start estimates only; nothing is written on NERSC                                   (0 node-h)
-#   repro        the fence; no GPU-family job before (sacct since 2026-11-24, squeue, the log); the logged CPU pilot
-#                COMPLETED 0:0 and its central_G18.done on scratch; the deploy at M, clean, its unit and config at the
-#                bound digests; <namespace>/out-gpurepro created; the reproduction job ibucovf_gpurepro submitted, 1 GPU node,
-#                30 min, central_G18 on one lane                                                  (0.5 GPU node-h held)
+#   repro        the fence; no GPU-family job before (sacct since 2026-11-24, squeue, the log); the CPU pilot named by
+#                IBUCOVF_PILOT_JOB logged once and COMPLETED 0:0, every other logged pilot terminal; its central_G18.done
+#                on scratch; the deploy at M, clean, its unit and config at the bound digests; <namespace>/out-gpurepro
+#                created; the reproduction job ibucovf_gpurepro submitted, 1 GPU node, 30 min, central_G18 on one lane
+#                                                                                                 (0.5 GPU node-h held)
 #   fetch-repro  its sacct row (COMPLETED 0:0, regular, m3246_g) and the GPU node's billing value; an O_NOATIME fetch
 #                of central_G18's npz and .done and the node's SHA256SUMS-<job>; the bit-for-bit comparison with the
 #                CPU pilot's (IBUCOVF_CPU_PILOT, the fetch-pilot extract directory)                       (0 node-h)
 # usage: ibucovf_gpu_connect.sh MODE OUT_DIR M [--check-only]
-# env: IBUCOVF_LOG (the submission log); IBUCOVF_CPU_PILOT (fetch-repro: the directory holding the CPU pilot's
-#      central_G18.npz and .done, as fetch-pilot extracted them).
+# env: IBUCOVF_LOG (the submission log); IBUCOVF_PILOT_JOB (repro: the CPU pilot's JobID, checked against the log);
+#      IBUCOVF_CPU_PILOT (fetch-repro: the directory holding the CPU pilot's central_G18.npz and .done, as fetch-pilot
+#      extracted them). Amendment 2: repro writes jobs/ibucovf_gpurepro-<UTC>.sbatch (one name per submit), and every
+#      remote call of repro and fetch-repro runs under a local wall (WALL s; TERM, then KILL 10 s later, recorded).
 # Every remote command runs under /usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c, except
 # sbatch (--test-only and --parsable), which runs in the login environment exactly as the bound driver submits the CPU
 # pilot: a Slurm job copies the submitter's environment, and the reproduction must inherit what the pilot inherited.
@@ -33,7 +36,7 @@ GPU=$D/ibucovf_gpu.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py; R
 CONFIG=$P/config.json
 GPU_SHA=__GPU_SHA__
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
-JOBS_SHA=0c921e3ba115a4f8f41d141d4619fd50173fdc31ca8124d712edb08eba2b0327
+JOBS_SHA=2ab9db705b5d4ebde189ef52a630b172eb19a4e2bd8b355d66c363b0b42e38f2
 REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892
 CONFIG_SHA=b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38
 HOST=saul.nersc.gov
@@ -56,6 +59,24 @@ ok = len(rows) == 1 and len(rows[0]) == 8 and rows[0][0] == sys.argv[2] and rows
 sys.exit(0 if ok else 1)' "$@"
 }
 pin() { local s; s=$(shasum -a 256 "$1") && [ "${s%% *}" = "$2" ] || refuse 3 "$(basename "$1") is not $2 (${s%% *})"; }
+WALL=180     # local wall (s) on each remote call of repro and fetch-repro (amendment 2): TERM, then KILL 10 s later
+walled() {   # walled NAME IN OUT ERR CMD...: CMD in the background, stdin IN, stdout OUT, stderr ERR (ERR = OUT merges)
+  local name=$1 in=$2 out=$3 err=$4 pid wd rc; shift 4
+  if [ "$err" = "$out" ]; then "$@" < "$in" > "$out" 2>&1 & else "$@" < "$in" > "$out" 2> "$err" & fi
+  pid=$!
+  (   # the watchdog: sleeps WALL s unless cancelled; then TERM, and KILL 10 s later, each recorded
+    trap 'kill "$s" 2>/dev/null; exit 0' TERM
+    sleep "$WALL" & s=$!; wait "$s"
+    kill -0 "$pid" 2>/dev/null || exit 0
+    echo "local wall ${WALL} s on $name: TERM $pid at $(date -u +%FT%TZ)" >> "$OUT/local-wall.txt"
+    kill -TERM "$pid" 2>/dev/null; sleep 10
+    if kill -0 "$pid" 2>/dev/null; then echo "KILL $pid at $(date -u +%FT%TZ)" >> "$OUT/local-wall.txt"; kill -KILL "$pid" 2>/dev/null; fi
+  ) & wd=$!
+  wait "$pid"; rc=$?
+  kill -TERM "$wd" 2>/dev/null; wait "$wd" 2>/dev/null
+  if grep -q " on $name: TERM $pid " "$OUT/local-wall.txt" 2>/dev/null; then return 124; fi
+  return "$rc"
+}
 
 # --- local gates
 pin "$GPU" "$GPU_SHA"; pin "$DECIDE" "$DECIDE_SHA"; pin "$JOBS" "$JOBS_SHA"; pin "$REMOTE" "$REMOTE_SHA"
@@ -68,6 +89,14 @@ git -C "$D" merge-base --is-ancestor "$M" origin/main || refuse 3 "M is not on o
 [ -n "${IBUCOVF_LOG:-}" ] || refuse 3 "IBUCOVF_LOG (the submission log) is required"
 LOG=$IBUCOVF_LOG
 [ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"
+if [ "$MODE" = repro ]; then
+  PJ=${IBUCOVF_PILOT_JOB:-}                # the CPU pilot this reproduction compares against (amendment 2): explicit
+  [[ "$PJ" =~ ^[0-9]+$ ]] || refuse 3 "IBUCOVF_PILOT_JOB (the CPU pilot's JobID) is required and numeric"
+  [ -f "$LOG" ] || refuse 3 "no submission log"
+  [ "$(awk -v j="$PJ" '$1 == j' "$LOG" | wc -l | tr -d ' ')" = 1 ] && [ "$(awk -v j="$PJ" '$1 == j {print $3}' "$LOG")" = ibucovf_pilot ] \
+      || refuse 3 "job $PJ is not exactly one logged ibucovf_pilot row"
+  OTHERS=$(awk -v j="$PJ" '$3 == "ibucovf_pilot" && $1 != j {print $1}' "$LOG" | paste -sd, -)
+fi
 if [ "$MODE" = fetch-repro ]; then
   [ -n "${IBUCOVF_CPU_PILOT:-}" ] || refuse 3 "IBUCOVF_CPU_PILOT (the CPU pilot extract directory) is required"
   REF=$IBUCOVF_CPU_PILOT
@@ -108,40 +137,60 @@ estimate)
 repro)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State,ElapsedRaw,AllocTRES\"" \
-      < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue.txt" \
-      2> "$OUT/squeue.err" || refuse 6 "squeue failed; see squeue.err"
+  walled sacct /dev/null "$OUT/sacct.txt" "$OUT/sacct.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State,ElapsedRaw,AllocTRES\"" \
+      || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct.err"
+  walled squeue /dev/null "$OUT/squeue.txt" "$OUT/squeue.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" || refuse 6 "squeue failed (rc $?; 124 = local wall); see squeue.err"
   python3 -I -B "$DECIDE" fence "$OUT/sacct.txt" "$OUT/squeue.txt" "$LOG" > "$OUT/fence.txt" \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   # the reproduction is the first and only GPU-family job: none in the log, in sacct since GPU_SINCE, or in squeue
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S $GPU_SINCE -o JobID,JobName\"" \
-      < /dev/null > "$OUT/sacct-gpu.txt" 2> "$OUT/sacct-gpu.err" || refuse 6 "sacct failed; see sacct-gpu.err"
+  walled sacct-gpu /dev/null "$OUT/sacct-gpu.txt" "$OUT/sacct-gpu.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"sacct -X -n -P -u josephrb -S $GPU_SINCE -o JobID,JobName\"" \
+      || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-gpu.err"
   grep -q "ibucovf_gpu" "$LOG" "$OUT/sacct.txt" "$OUT/sacct-gpu.txt" "$OUT/squeue.txt"; g=$?
   [ "$g" = 1 ] || refuse 5 "a GPU-family job exists already, or a fence file is unreadable (grep $g)"
   echo "fence clear at $(date -u +%T)Z"
-  # the CPU pilot ran first: one logged ibucovf_pilot, COMPLETED 0:0 on regular/m3246 (its .done is checked below)
-  pj=$(awk '$3 == "ibucovf_pilot" {print $1}' "$LOG")
-  [[ "$pj" =~ ^[0-9]+$ ]] || refuse 3 "the submission log does not hold exactly one ibucovf_pilot job"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -j $pj -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
-      < /dev/null > "$OUT/sacct-pilot.txt" 2> "$OUT/sacct-pilot.err" || refuse 6 "sacct failed; see sacct-pilot.err"
-  row_ok "$OUT/sacct-pilot.txt" "$pj" ibucovf_pilot m3246 \
-      || refuse 5 "the CPU pilot $pj is not one COMPLETED 0:0 regular m3246 row: $(head -2 "$OUT/sacct-pilot.txt")"
+  # the CPU pilot ran first: IBUCOVF_PILOT_JOB, one logged ibucovf_pilot, COMPLETED 0:0 on regular/m3246 (its .done
+  # is checked below); every OTHER logged ibucovf_pilot (a failed earlier pilot) must be terminal (amendment 2)
+  walled sacct-pilot /dev/null "$OUT/sacct-pilot.txt" "$OUT/sacct-pilot.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"sacct -X -n -P -j $PJ -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
+      || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-pilot.err"
+  row_ok "$OUT/sacct-pilot.txt" "$PJ" ibucovf_pilot m3246 \
+      || refuse 5 "the CPU pilot $PJ is not one COMPLETED 0:0 regular m3246 row: $(head -2 "$OUT/sacct-pilot.txt")"
+  if [ -n "$OTHERS" ]; then
+    walled sacct-others /dev/null "$OUT/sacct-other-pilots.txt" "$OUT/sacct-other-pilots.err" "${SSH[@]}" "$HOST" \
+        "${RB[*]} \"sacct -X -n -P -j $OTHERS -o JobID,JobName,State\"" \
+        || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-other-pilots.err"
+    python3 -I -B -c '
+import sys
+sys.path.insert(0, sys.argv[1]); import ibucov_f_jobs as j
+want = sys.argv[3].split(",")
+rows = [l.split("|") for l in open(sys.argv[2]).read().splitlines() if l.strip()]
+got = {r[0]: r for r in rows if len(r) == 3}
+ok = len(rows) == len(want) and sorted(got) == sorted(want) and all(got[w][1] == "ibucovf_pilot" and j.terminal(got[w][2]) for w in want)
+sys.exit(0 if ok else 1)' "$P" "$OUT/sacct-other-pilots.txt" "$OTHERS" \
+        || refuse 5 "another logged ibucovf_pilot ($OTHERS) is not one terminal row each: $(head -3 "$OUT/sacct-other-pilots.txt")"
+  fi
   UNIT_SHA=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["code_sha256"][sys.argv[2] + "/ibucov_f_unit.py"])' \
       "$CONFIG" "$HERE_REL") || refuse 3 "the config has no unit digest"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"set -e; git -C $NS/deploy rev-parse HEAD; s=\\\$(git -C $NS/deploy status --porcelain) || exit 1; echo \\\${#s}; sha256sum $NS/deploy/$HERE_REL/ibucov_f_unit.py $NS/deploy/$HERE_REL/config.json; if test -f $NS/out/$UNIT.done && test ! -L $NS/out/$UNIT.done; then echo PILOT-DONE; else echo PILOT-MISSING; fi\"" \
-      < /dev/null > "$OUT/deploy-check.txt" 2>&1 || refuse 6 "the deploy check failed; see deploy-check.txt"
+  walled deploy-check /dev/null "$OUT/deploy-check.txt" "$OUT/deploy-check.txt" "${SSH[@]}" "$HOST" "${RB[*]} \"set -e; git -C $NS/deploy rev-parse HEAD; s=\\\$(git -C $NS/deploy status --porcelain) || exit 1; echo \\\${#s}; sha256sum $NS/deploy/$HERE_REL/ibucov_f_unit.py $NS/deploy/$HERE_REL/config.json; if test -f $NS/out/$UNIT.done && test ! -L $NS/out/$UNIT.done; then echo PILOT-DONE; else echo PILOT-MISSING; fi\"" \
+      || refuse 6 "the deploy check failed (rc $?; 124 = local wall); see deploy-check.txt"
   want=$(printf '%s\n0\n%s  %s\n%s  %s\nPILOT-DONE' "$M" "$UNIT_SHA" "$NS/deploy/$HERE_REL/ibucov_f_unit.py" \
       "$CONFIG_SHA" "$NS/deploy/$HERE_REL/config.json")
   [ "$(cat "$OUT/deploy-check.txt")" = "$want" ] \
       || refuse 7 "the deploy is not M, clean, with the bound unit and config, or the pilot's $UNIT.done is missing"
   python3 -I -B "$GPU" repro-sbatch "$CONFIG" "$M" > "$OUT/$NAME.sbatch" || refuse 3 "the reproduction script"
-  "${SSH[@]}" "$HOST" "sbatch --test-only" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
-      || refuse 6 "sbatch --test-only refused the script; see test-only.txt"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; { test -d $NS && test ! -L $NS && test -d $NS/jobs && test ! -L $NS/jobs && test ! -e $NS/out-gpurepro; } || exit 1; mkdir -m 700 $NS/out-gpurepro; f=$NS/jobs/$NAME.sbatch; test ! -e \\\$f; cat > \\\$f\"" \
-      < "$OUT/$NAME.sbatch" > "$OUT/put.txt" 2>&1 || refuse 6 "writing the script failed; see put.txt"
-  raw=$("${SSH[@]}" "$HOST" "sbatch --parsable $NS/jobs/$NAME.sbatch" < /dev/null 2> "$OUT/submit.err") \
-      || refuse 6 "the submission failed; see submit.err"
+  walled test-only "$OUT/$NAME.sbatch" "$OUT/test-only.txt" "$OUT/test-only.txt" "${SSH[@]}" "$HOST" "sbatch --test-only" \
+      || refuse 6 "sbatch --test-only refused the script (rc $?; 124 = local wall); see test-only.txt"
+  JOBF="$NS/jobs/$NAME-$(date -u +%Y%m%dT%H%M%SZ).sbatch"      # one name per submit (amendment 2)
+  echo "$JOBF" > "$OUT/jobfile.txt" || refuse 3 "jobfile.txt"
+  walled put "$OUT/$NAME.sbatch" "$OUT/put.txt" "$OUT/put.txt" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"set -eC; { test -d $NS && test ! -L $NS && test -d $NS/jobs && test ! -L $NS/jobs && test ! -L $NS/out-gpurepro && test ! -e $NS/out-gpurepro; } || exit 1; mkdir -m 700 $NS/out-gpurepro; f=$JOBF; test ! -L \\\$f; test ! -e \\\$f; cat > \\\$f\"" \
+      || refuse 6 "writing the script failed (rc $?; 124 = local wall); see put.txt"
+  walled submit /dev/null "$OUT/submit.txt" "$OUT/submit.err" "${SSH[@]}" "$HOST" "sbatch --parsable $JOBF" \
+      || refuse 6 "the submission failed (rc $?; 124 = local wall); see submit.err. A job may exist unlogged: the next fence refuses on it"
+  raw=$(cat "$OUT/submit.txt") || refuse 6 "submit.txt"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged ibucovf_ job refuses the next fence)"
   jid=${BASH_REMATCH[1]}
   echo "submitted job $jid"
@@ -152,15 +201,17 @@ fetch-repro)
   jid=$(awk -v n="$NAME" '$3 == n {print $1}' "$LOG" | tail -1)
   [[ "$jid" =~ ^[0-9]+$ ]] || refuse 3 "no $NAME job in the submission log"
   [ "$(awk -v n="$NAME" '$3 == n' "$LOG" | wc -l | tr -d ' ')" = 1 ] || refuse 3 "more than one $NAME job is logged"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
-      < /dev/null > "$OUT/sacct-repro.txt" 2> "$OUT/sacct-repro.err" || refuse 6 "sacct failed; see sacct-repro.err"
+  walled sacct-repro /dev/null "$OUT/sacct-repro.txt" "$OUT/sacct-repro.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
+      || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-repro.err"
   row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" m3246_g \
       || refuse 7 "job $jid is not one COMPLETED 0:0 regular m3246_g $NAME row: $(head -2 "$OUT/sacct-repro.txt")"
   python3 -I -B "$GPU" billing "$OUT/sacct-repro.txt" "$jid" > "$OUT/gpu-node-billing.txt" \
       || refuse 7 "the GPU node's billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"
   echo "GPU node billing value: $(cat "$OUT/gpu-node-billing.txt")"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"/usr/bin/python3 -I -B - fetch $NS out-gpurepro $UNIT.npz $UNIT.done SHA256SUMS-$jid\"" \
-      < "$REMOTE" > "$OUT/repro.tar" 2> "$OUT/fetch.err" || refuse 6 "the fetch failed; see fetch.err"
+  walled fetch "$REMOTE" "$OUT/repro.tar" "$OUT/fetch.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"/usr/bin/python3 -I -B - fetch $NS out-gpurepro $UNIT.npz $UNIT.done SHA256SUMS-$jid\"" \
+      || refuse 6 "the fetch failed (rc $?; 124 = local wall); see fetch.err"
   [ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE 3 files" ] || refuse 7 "the fetch did not finish"
   mkdir -m 700 "$OUT/gpu" || refuse 3 "OUT/gpu"
   python3 -I -B -c '

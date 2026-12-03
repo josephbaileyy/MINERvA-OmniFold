@@ -1,0 +1,5 @@
+The files in inputs/ are a 70-page physics analysis note on an unbinned cross-section measurement with MINERvA open data (main_note.pdf, its extracted text main_note.txt, and the section outline outline.txt). Its intended readers are neutrino physicists and people working on unfolding methods.
+
+Read the note and assess its organization for readability. Would moving, merging, splitting or retitling any sections or subsections help a reader follow it? For each change you would make, say what it is and why it helps. If the present structure works, say so and say why. Also say whether the placement of the held-out-tune coverage tests (in Sec. 3.3 and Sec. 5.3.3) serves the reader.
+
+Do not edit any files. Answer in plain prose or a short list, under 600 words.

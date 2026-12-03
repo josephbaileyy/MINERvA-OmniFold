@@ -1,0 +1,16 @@
+GENIE  nominal        nominal       -                    NATIVE
+GENIE  A7_mnvtune     f4            s5p-coarse-ratio/1   ADAPTER-II
+GENIE  W2             ratio_nd      s5e-shape-ratio/1    NATIVE
+GENIE  A7_genie_mec   f4            s5p-fine-ratio/1     ADAPTER-II
+GENIE  A7_genie_cv    f4            s5p-fine-ratio/1     ADAPTER-II
+NuWro  W1             eavail_shape  s5n-eavail-ratio/1   ADAPTER-I
+NuWro  W3             ratio_nd      s5e-shape-ratio/1    NATIVE
+NuWro  A7_nuwro       f4            s5p-fine-ratio/1     ADAPTER-II
+NuWro  closure_nuwro  closure       -                    UNKNOWN-NOT-COMMITTED
+GiBUU  stage0c_gibuu  eavail_shape  s5n-eavail-ratio/1   ADAPTER-I
+GiBUU  A7_gibuu       f4            s5p-fine-ratio/1     ADAPTER-II
+family GENIE: HAS-NATIVE-MEMBER
+family NuWro: HAS-NATIVE-MEMBER
+family GiBUU: EMPTY-WITHOUT-ADAPTERS
+A0-L read 18 files, all allowlisted, from f486d006c78cbc8bffae93e70e7585e940872481
+A0-L HELD: no retained set is bound (the director's ruling of 2026-12-02, option b)

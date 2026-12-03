@@ -1,0 +1,76 @@
+# head 6373232ff2baad5b975e4c2e208aed5d8691f779; python3 -I test_a0l.py; 2026-12-03T03:01:37Z
+test_allowlist_excludes_deny_family_0 (__main__.Boundary.test_allowlist_excludes_deny_family_0) ... ok
+test_allowlist_excludes_deny_family_1 (__main__.Boundary.test_allowlist_excludes_deny_family_1) ... ok
+test_allowlist_excludes_deny_family_2 (__main__.Boundary.test_allowlist_excludes_deny_family_2) ... ok
+test_allowlist_excludes_deny_family_3 (__main__.Boundary.test_allowlist_excludes_deny_family_3) ... ok
+test_allowlist_excludes_deny_family_4 (__main__.Boundary.test_allowlist_excludes_deny_family_4) ... ok
+test_allowlist_excludes_deny_family_5 (__main__.Boundary.test_allowlist_excludes_deny_family_5) ... ok
+test_allowlist_excludes_deny_family_6 (__main__.Boundary.test_allowlist_excludes_deny_family_6) ... ok
+test_allowlist_excludes_deny_family_7 (__main__.Boundary.test_allowlist_excludes_deny_family_7) ... ok
+test_allowlist_excludes_deny_family_8 (__main__.Boundary.test_allowlist_excludes_deny_family_8) ... ok
+test_allowlist_excludes_deny_family_9 (__main__.Boundary.test_allowlist_excludes_deny_family_9) ... ok
+test_static_allowlist_is_exactly_the_pinned_set (__main__.Boundary.test_static_allowlist_is_exactly_the_pinned_set) ... ok
+test_static_allowlist_paths_are_inside_repo (__main__.Boundary.test_static_allowlist_paths_are_inside_repo) ... ok
+test_survey_reads_only_manifest_paths (__main__.Boundary.test_survey_reads_only_manifest_paths)
+survey() under the guard, with a ReadSet whose allowlist also admits AGENTS.md: an extra read through the ... ok
+test_table (__main__.Classify.test_table) ... ok
+test_blind_refuses_another_amendment (__main__.Controls.test_blind_refuses_another_amendment) ... ok
+test_cap_names_install_ratio_truth_schema_check (__main__.Controls.test_cap_names_install_ratio_truth_schema_check) ... ok
+test_cap_refuses_a_missing_capability (__main__.Controls.test_cap_refuses_a_missing_capability) ... ok
+test_clean_refuses_a_dirty_tree (__main__.Controls.test_clean_refuses_a_dirty_tree) ... ok
+test_end_clean_refuses_a_tree_dirtied_during_the_run (__main__.Controls.test_end_clean_refuses_a_tree_dirtied_during_the_run) ... ok
+test_end_head_check_refuses_a_moved_head (__main__.Controls.test_end_head_check_refuses_a_moved_head) ... ok
+test_manifest_pin_must_agree_with_regrade (__main__.Controls.test_manifest_pin_must_agree_with_regrade) ... ok
+test_pass_on_the_bound_inputs (__main__.Controls.test_pass_on_the_bound_inputs) ... ok
+test_pin_covers_the_native_install (__main__.Controls.test_pin_covers_the_native_install) ... ok
+test_pin_refuses_a_changed_input (__main__.Controls.test_pin_refuses_a_changed_input) ... ok
+test_run_refuses_an_unread_allowlisted_path (__main__.Controls.test_run_refuses_an_unread_allowlisted_path) ... ok
+test_unpinned_truth_with_a_manifest_ratio_is_refused (__main__.Controls.test_unpinned_truth_with_a_manifest_ratio_is_refused) ... ok
+test_build_set_is_the_amendments (__main__.Family.test_build_set_is_the_amendments) ... ok
+test_status (__main__.Family.test_status) ... ok
+test_sums_name_resolves_closure_and_floor (__main__.Lookup.test_sums_name_resolves_closure_and_floor) ... ok
+test_nominal_model_under_another_label_is_rejected (__main__.Nominal.test_nominal_model_under_another_label_is_rejected) ... ok
+test_pinned_nominal_is_rejected_via_survey (__main__.Nominal.test_pinned_nominal_is_rejected_via_survey) ... ok
+test_a0l_never_imports_regrade (__main__.Regrade.test_a0l_never_imports_regrade) ... ok
+test_function_bodies_may_read (__main__.Regrade.test_function_bodies_may_read) ... ok
+test_refuses_a_method_call_in_a_function (__main__.Regrade.test_refuses_a_method_call_in_a_function) ... ok
+test_refuses_a_missing_name (__main__.Regrade.test_refuses_a_missing_name) ... ok
+test_refuses_a_second_assignment (__main__.Regrade.test_refuses_a_second_assignment) ... ok
+test_refuses_an_undefined_ratio_key (__main__.Regrade.test_refuses_an_undefined_ratio_key) ... ok
+test_refuses_an_unhashable_key (__main__.Regrade.test_refuses_an_unhashable_key) ... ok
+test_refuses_annotated_rebinding (__main__.Regrade.test_refuses_annotated_rebinding) ... ok
+test_refuses_attribute (__main__.Regrade.test_refuses_attribute) ... ok
+test_refuses_augmented_assignment (__main__.Regrade.test_refuses_augmented_assignment) ... ok
+test_refuses_bare_name (__main__.Regrade.test_refuses_bare_name) ... ok
+test_refuses_bytes_ellipsis_and_list (__main__.Regrade.test_refuses_bytes_ellipsis_and_list) ... ok
+test_refuses_call_other_than_dict (__main__.Regrade.test_refuses_call_other_than_dict) ... ok
+test_refuses_comprehension (__main__.Regrade.test_refuses_comprehension) ... ok
+test_refuses_delete (__main__.Regrade.test_refuses_delete) ... ok
+test_refuses_dict_unpacking (__main__.Regrade.test_refuses_dict_unpacking) ... ok
+test_refuses_dict_with_kwargs_unpack (__main__.Regrade.test_refuses_dict_with_kwargs_unpack) ... ok
+test_refuses_dict_with_positional_args (__main__.Regrade.test_refuses_dict_with_positional_args) ... ok
+test_refuses_global_in_a_function (__main__.Regrade.test_refuses_global_in_a_function) ... ok
+test_refuses_item_assignment (__main__.Regrade.test_refuses_item_assignment) ... ok
+test_refuses_lambda (__main__.Regrade.test_refuses_lambda) ... ok
+test_refuses_module_level_method_call (__main__.Regrade.test_refuses_module_level_method_call) ... ok
+test_refuses_subscript_of_other_name (__main__.Regrade.test_refuses_subscript_of_other_name) ... ok
+test_refuses_subscript_with_nonconstant_key (__main__.Regrade.test_refuses_subscript_with_nonconstant_key) ... ok
+test_refuses_truths_before_ratio (__main__.Regrade.test_refuses_truths_before_ratio) ... ok
+test_refuses_tuple_target (__main__.Regrade.test_refuses_tuple_target) ... ok
+test_refuses_walrus_inside_the_assignment (__main__.Regrade.test_refuses_walrus_inside_the_assignment) ... ok
+test_values_equal_the_production_import (__main__.Regrade.test_values_equal_the_production_import) ... ok
+test_real_regrade_mapping (__main__.Spec.test_real_regrade_mapping) ... ok
+test_three_kinds (__main__.Spec.test_three_kinds) ... ok
+test_full_record (__main__.Survey.test_full_record) ... ok
+test_no_read_bypasses_readset (__main__.Survey.test_no_read_bypasses_readset) ... ok
+test_paths_are_the_manifests (__main__.Survey.test_paths_are_the_manifests) ... ok
+test_read_set_avoids_every_denied_prefix (__main__.Survey.test_read_set_avoids_every_denied_prefix) ... ok
+test_read_set_is_exactly_the_allowlist (__main__.Survey.test_read_set_is_exactly_the_allowlist) ... ok
+test_record_commit_is_head (__main__.Survey.test_record_commit_is_head) ... ok
+test_run_completes (__main__.Survey.test_run_completes) ... ok
+
+----------------------------------------------------------------------
+Ran 68 tests in 7.945s
+
+OK
+RC=0
