@@ -22,6 +22,7 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 | pilot retry (M′) | `pilot-20261202T224414Z/` | 22:44:14 to 23:15:1x | 6 | the submit ssh hung 30 min; TERM to the ssh at 23:15:10Z (director) |
 | job-file state | `jobfile-state-20261203T030635Z/` | 03:06:35 to 03:06:39 (12-03) | 0 | `ABSENT`: the hang came before the job script was written |
 | pilot (M′), third try | `pilot-20261203T030932Z/` | 03:09:34 to 03:09:59 (12-03) | 0 | job `62468058` submitted |
+| fetch-pilot (M′) | `fetch-pilot-20261203T041251Z/` | 04:12:57 to 04:13:13 (12-03) | 0 | `62468058` COMPLETED 0:0; 19 files fetched; verdict GO |
 
 ## purge
 
@@ -200,6 +201,16 @@ The connects ran from the clean, detached checkout `~/ibucovf-M3` at M =
 - **The pilot, third try (03:09Z, `…PILOTM2R2…`, df864721).** rc 0, a 25 s connect. **Job `62468058`** was submitted
   (`jobid.txt`; log row `62468058 1800 ibucovf_pilot`). The job script `c7e947ad` carries the conda hook, the activate
   and the python3 check. fetch-pilot follows on cov2d's CLEAR, on its own ack and the director's GO.
+
+- **fetch-pilot (04:12Z, `…FETCHPILOTM2…`, `launchers/launch-fetch-pilot-m2.sh 62468058`, ebd5b94e).**
+  - cov2d's 03:45Z poll REFUSED (the job was PENDING). Its 04:11:25Z poll was CLEAR.
+  - The sacct pre-step printed `62468058|ibucovf_pilot|COMPLETED|0:0` (it went to the director first). The connect
+    returned rc 0, with `FETCH-DONE 19 files`.
+  - `sacct-pilot.txt` shows the batch and all four `python3` steps COMPLETED 0:0 on one node.
+  - `pilot-verdict.txt` ends `GO: pilot passes; bulk held 22.08 <= cap 56.4`. Its pilot controls (C-NULLU, C-X01,
+    C-SEED45, C-MAP) pass, and the reprice rule does not stop it.
+  - The whole OUT is 1.0 MB, committed as is.
+  - **The activation fix is confirmed on NERSC.**
 
 ## Follow-ups for the next binding change
 
