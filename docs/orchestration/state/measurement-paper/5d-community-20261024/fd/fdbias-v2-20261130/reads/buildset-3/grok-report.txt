@@ -1,0 +1,82 @@
+I'll review draft 2 against the round-2 dispositions and the bound sources, reading only `./inputs` and checking every coefficient by hand.
+
+Draft 2 and the round-2 dispositions are in. Next I’ll check the bound rev 2, the declaration, and the cited formulas line by line.
+
+Draft 2 does close the pure (b1) algebra, the same-law stop, and the intact-family influence print. It does not close every round-2 item the dispositions mark fixed: the slot rule is wrong for S-Q, unspecified for the overlap summary and V1, and the one-member coefficients do not survive a second GENIE loss.
+
+## Item 1 — Closure
+
+The moot block is only about options the director did not pick. Lines 29–33 of `DISPOSITIONS-round2.md` assign A2’s row-4 selection, the 11→10 rebindings, the seed map, (a)’s price booking, and the 10-truth totals to (a); the pooled \(\bar N\) clause, the slot-as-unit share, \(N_{\bar b-\hat o}\), and the (b2) clipping trade-off to (b2); and the caveat inventory to (c). The (b1) halves of those mixed findings are in the applied table: noise multipliers in draft §2, the place-list in finding 8, unbiasedness without an equal-count condition in finding 6. Nothing in that moot list is a (b1) weighting rule that draft 2 dropped.
+
+Findings that match the disposition text: 1 (§7 has the raw shift, says the clipped expectation is not that identity, and leaves the substitution as a marked question), 3 (operands and the ±Inf / NaN / ≤ 0 / dtype stops), 4 (five shares, full \(M_G^c\), \(N_{\hat o}\)), 5 (normative \(N_k=N_{k,\mathrm{all}}\)), 6, 7 (trace observable, pre-clip, pre-screen), 9 (no option-comparing print), 11 (the 0.20 fraction has no \(10^{-12}\) stand-in), 13 (bind before release and before A2 or pilot summaries), 14 (file name `AMENDMENT-A-DRAFT-20261202.md`; §4 is lines 166–180; §9 is 407–438), and 15 (no \(\phi_{k,i}\)).
+
+Three “fixed” claims are short of the draft:
+
+- Finding 8. S-Q is not a seven-member GENIE family. The pair-of-six count, the overlap summary, and V1 are not formulas. S-POIS is the legacy comparator.
+- Finding 2. The sequence is real, and it does separate a missing vector from a later A0 failure. The coefficients in step 3 are for a four-slot GENIE only.
+- Finding 10. \(\Delta_G\) is defined when both pair matrices exist. The survivor branch in §4 has no \(T\) for the lost member, so \(P=(1/8)(T_{\mathrm{nom}}+T_{\mathrm{mnv}})\) is not a value.
+
+## Item 2 — Slot rule
+
+Intact GENIE, checked from `AMENDMENT-A-BUILDSET-DRAFT-20261202.md:26–42` against rev 2’s \(N_{c_k}\) (`AMENDMENT-A-DRAFT-20261202.md:172–177`) and rev 1’s equal-member start (`FDBIAS-DECLARATION.md:170–176`).
+
+\(M_G^{\mathrm{raw}}=(1/4)\bigl[\tfrac12(T_{\mathrm{nom}}+T_{\mathrm{mnv}})+T_{W2}+T_{\mathrm{mec}}+T_{\mathrm{cv}}\bigr]\) gives member coefficients \((1/8,1/8,1/4,1/4,1/4)\). Sum: \(1/8+1/8+3/4=1\). The nominal law’s assigned raw weight is \(1/4\).
+
+S-COMMON: \(w=(1/3)\cdot a_k\) is \(1/24,1/24,1/12,1/12,1/12\). GENIE total \(2/24+3/12=1/3\). The law totals \(1/12\). NuWro stays \(1/(3\cdot 4)=1/12\) (four members, rev 2 line 60). GiBUU stays \(1/(3\cdot 2)=1/6\). \(N_{\hat o}\) receives \((N_{\mathrm{nom}}+N_{\mathrm{mnv}})/576\), \(N_k/144\), and \(N_k/36\). \(N_{c_k}=N_k+N_{\hat o}-2w_k N_k\) is rev 2’s formula at these weights. \(M_G^c\) repeats the same \(1/8,1/8,1/4,1/4,1/4\) pattern and the coefficients inside the PSD sum to 1. The five raw shares \(a_k\mathrm{tr}(T_k)/\mathrm{tr}(M_G^{\mathrm{raw}})\) sum to 1 because the trace is linear. The pair’s summed share equals \(1/4\) only when that pair’s trace weight matches the coefficient. The PSD matrix has no fixed share. Rev 2’s denominator guard (lines 132–133) is the right guard for that print.
+
+\(\bar b_G=\sum a_k b_k\) is the right input to both \(\cos\theta_j\) and \(\|\bar b_j\|/\|s_j\|\) (`FDBIAS-DECLARATION.md:186–187`). Linearity makes the raw family unbiased for the slot-weighted outer-product expectation with no common toy count and no pooled \(N\). One ensemble: \(\mathrm{Var}\,\mathrm{tr}(AT)=4L/n+2Q/[n(n-1)]\). Inside \(M_G^{\mathrm{raw}}\), the nominal-law piece has multipliers \(1/32=(1/8)^2\cdot 2\) for this slot, \(2/25\) for two members at \(1/5\), and \(1/16=(1/4)^2\) for one member at \(1/4\). The §5 sentence is right: \(N_k\) stays \(N_{k,\mathrm{all}}\) for every member (`AMENDMENT-A-DRAFT-20261202.md:184`); (b1) never pools.
+
+S-6 is the two `group="prior"` truths, nominal and A7_mnvtune (`fd_f0_regrade.py:122`, `fd_f0_regrade.py:135`; `FDBIAS-DECLARATION.md:143`). One slot shared equally is \(1/2,1/2\), the same numbers as \(1/n_f\) on a two-member family. The sentence is true and changes no coefficient.
+
+These applications are wrong or unfinished:
+
+- S-Q adds q3 as its own fourth family (`FDBIAS-DECLARATION.md:144`). GENIE stays five truths, four slots, coefficients \((1/8,1/8,1/4,1/4,1/4)\). “One slot of six” (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:51–52`) is S-P only: P3r and P3g join GENIE (`FDBIAS-DECLARATION.md:148`; `fd_f0_regrade.py:144–147`), seven members, six slots, pair members at \(1/12\) and each other slot at \(1/6\).
+- The overlap summary is a per-member fraction on nominal, A7_mnvtune, and A7_genie_cv (`FDBIAS-DECLARATION.md:188–192`). Draft line 48 names the slot rule and gives no aggregator for the pair.
+- V1 grades each truth in the left-out family (`FDBIAS-DECLARATION.md:217–220`). It does not average GENIE members. Slot coefficients enter \(C_{\mathrm{new}}^{(-\mathrm{NuWro})}\) and \(C_{\mathrm{new}}^{(-\mathrm{GiBUU})}\). Leaving GENIE out removes those coefficients. The sentence can be read as one grade for the pair.
+- S-POIS is rev 1’s F0b rows, each with its own estimator (`AMENDMENT-A-DRAFT-20261202.md:187–192`). Draft §1 lines 16–17 says those two F0 rows were graded separately. Putting them on the nuisance same-law slot changes the legacy comparator.
+- Step 3’s \(1/4\), \(1/12\), and \(N/144\) (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:86–87`) are the four-slot case: the survivor is one slot and W2, MEC, and CV remain. If one pair member and one other GENIE member fail, three slots remain. The survivor’s coefficient is \(1/3\), the S-COMMON weight is \((1/3)\cdot(1/3)=1/9\), and the \(N_{\hat o}\) term is \(N/81\). Step 5 says the survivor rule applies to slots and writes no coefficients. On that rule, both pair members alive and one other GENIE member gone leaves three slots: the pair slot is \(1/3\), each pair member \(1/6\), \(w_k=1/18\).
+
+R-add, S-mean, S-CLIP, S-M2, and S-N inherit the slot coefficients once \(M_G^{\mathrm{raw}}\) does. S-N changes \(N_k\) only, which matches the §5 clause.
+
+## Item 3 — Same-law check and A0
+
+`rho` in `null-mnvtune_v1-J.json` is lines 158–400, \(400-158+1=243\) entries, each \(1.0\). Numerator and denominator are the same path and the same sha (lines 3–9). F0 pins that hypothesis at `fd_f0_regrade.py:103` and row 4 at lines 135 and 611. That is the artifact. It is not the production partition.
+
+On the operands §3 names, the test is exact and fail-closed: the applied multiplier on \(w_{\mathrm{truth}}\), nominal identically 1, on the union of truth-passing and reco-passing rows, with row ids, masks, base weights, and dtype pinned. A0-N’s \(10^{-12}\) replay tolerance is excluded. ±Inf, NaN, a non-positive multiplier, a shape or dtype mismatch, or an incomplete comparison stops. `+Inf == +Inf` therefore cannot pass. A verified pair is the only group that may become one slot. An incomplete check stops, so rev 1’s \(1/n_f=1/5\) is not a fallback. Both pair members lost stops the amendment (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:91–92`), which is stricter than rev 2 lines 268–273. There is no silent return to \(2/5\).
+
+Two holes still let a pair be treated as one slot before the check is finished:
+
+- Scope is “the 10 truths that have truth-side vectors”, and closure_nuwro “joins once resolved” (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:71–75`). The required result, one pair plus singletons, can be declared on those 10. Step 6 then binds the slots before release. A0-L’s closure ratio is pre-release (`AMENDMENT-A-DRAFT-20261202.md:118–120`, `445–457`), but the pass is not held until that truth has joined or failed.
+- Central-unfold and lateral parity are checked in A3’s pilot, after the retained set and the amendment sha are bound (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:76–79`, `94–96`, `100`; lateral path absent at A0-N per `AMENDMENT-A-DRAFT-20261202.md:259–260`). A mismatch “stops A3 for a ruling.” C-BLIND then forbids changing the slot rule. The ruling’s allowed outcomes are not limited to continue or stop the amendment.
+
+## Item 4 — Freeze and the one print
+
+For the intact family the print is well-defined. \(R=M_G^{\mathrm{raw}}\), \(P=(1/8)(T_{\mathrm{nom}}+T_{\mathrm{mnv}})\), \(\Delta_G=\mathrm{PSD}(R)-\mathrm{PSD}(R-P)\). That is with minus without. \(R-P=(1/4)(T_{W2}+T_{\mathrm{mec}}+T_{\mathrm{cv}})\), and those coefficients sum to \(3/4\), so the other members stay put: deletion, not a renormalized leave-out. Printed scalars are \(\mathrm{tr}(\Delta_G)\), \(\mathrm{tr}(C_{\mathrm{rel}}^{-1}\Delta_G)\) with \(C_{\mathrm{rel}}=C_{\mathrm{rep}}/(ff^{\mathsf T})\) at reading `all` (rev 2 line 132), and \(\hat u^{\mathsf T}\Delta_G\hat u\) for \(\hat u=s_j/\|s_j\|\), \(j\in\{\mathrm{genie\_mec},\mathrm{nuwro},\mathrm{gibuu}\}\) (`FDBIAS-DECLARATION.md:26–28`). For a symmetric positive-definite \(C_{\mathrm{rel}}\), the whitened trace equals the trace of the congruent whitening. Non-finite operands print `nonfinite`. The print has no denominator, so the member-share \(10^{-12}\) guard stays on shares only.
+
+It runs after A4 step 3, which is `AMENDMENT-A-DRAFT-20261202.md:355`, and the draft puts it on §5’s prohibition list (`AMENDMENT-A-DRAFT-20261202.md:185–186`). Nothing option-comparing is computed. The text says the print cannot change an adoption rule.
+
+The 0.20 statement matches rev 1: \(\sum_f\mathrm{tr}(M_f-M_f^{\mathrm{raw}})/\mathrm{tr}(C_{\mathrm{bias}})\) (`FDBIAS-DECLARATION.md:178`, `409`). \(\mathrm{tr}(C_{\mathrm{bias}})=0\) stops at rev 2 line 131. Every positive trace is evaluated. A failure fails adoption of this weighting. PSD clips make the numerator non-negative, so the positive-trace clause covers every matrix that has a term.
+
+Three gaps remain. On the survivor branch, \(P\) still adds a \(T\) the failed member does not have; the intact deletion formula is the one that was specified. \(\|s_j\|=0\) is not a non-finite operand, so \(\hat u\) is undefined in that case. The sha is added to C-BLIND’s bound set (`AMENDMENT-A-BUILDSET-DRAFT-20261202.md:100`; declaration lines 430–431; rev 2 line 293), and §7 is still an open question inside that same text, ruled before A3 (draft lines 6 and 122). Release also cites the bound sha before A3 (rev 2 lines 452–457). The draft never says the sha is taken of the text after the §7 ruling is written in.
+
+## Item 5 — The `s_genie_mec` question
+
+The intact-family weight table is right. Five members at \(1/5\) give the nominal law \(2/5\), W2+A7_genie_mec \(2/5\), and A7_genie_cv \(1/5\). Four slots give \(1/4\), \(1/2\), and \(1/4\). Both triples sum to 1. With \(O_k=\mu_k\mu_k^{\mathsf T}\) and both pair members at \(\mu_0\),
+
+\[
+E_{b1}-E_{\mathrm{bound}}=\Bigl(\frac14-\frac25\Bigr)O_0+\Bigl(\frac14-\frac15\Bigr)(O_{W2}+O_{\mathrm{mec}}+O_{\mathrm{cv}})=\frac{O_{W2}+O_{\mathrm{mec}}+O_{\mathrm{cv}}-3O_0}{20}.
+\]
+
+That matrix is zero exactly when \(O_0\) equals the mean of the other three. The clipped family’s expectation is a different object. The identity is the intact five-member raw expectation; §4’s attrition coefficients are different, and §7 does not say so. GENIE does stand in for the `s_genie_mec` row (`FDBIAS-DECLARATION.md:135`, `183–184`).
+
+The guard paragraph does not match §4.2. The rules at `FDBIAS-DECLARATION.md:358–365` are: median cell ratio \(\le 1.25\) and \(\ge 0.80\); at most four cells above \(1.5\) and none above \(2\); whitened mean \(\mathrm{tr}(C_{\mathrm{rep}}^{-1}C_{\mathrm{new}})/16\le 1.5625\); muon-quadrant and \(E_{\mathrm{avail}}\) projection caps. The median floor is the anti-shrink cell rule. The cap at 2 and the whitened mean are ceilings: a shrink moves the whitened mean down and still passes. The projection rules are ceilings too, and they are directional. S-SPAN’s ratio below \(0.80\) is a flag (`AMENDMENT-A-DRAFT-20261202.md:152–153`). It is computed at A4 step 2, line 354, before the freeze at line 355. Declaration lines 369–372 also print non-gating directional ratios along undercoverage eigenvectors.
+
+(ii) is the right kind of response only with a closed menu. As written, a ratio under \(0.80\) stops for a director ruling at step 2, while the primary is still uncommitted. That ruling sees the realized shrink and can change the stand-in that defines \(C_{\mathrm{bias}}\). “Not a gate” is the blinding hole. S-SPAN is already on the A4 list, so the extra compute is zero; the extra choice is not. The shift \((O_{W2}+O_{\mathrm{mec}}+O_{\mathrm{cv}}-3O_0)/20\) is a full matrix. `s_genie_mec` is the replaced prior row. It is not the only direction the reweight, the clip, or the \(\hat x_T\) versus \(X_T\) transfer can shrink.
+
+Add these to (ii) before it is adopted: rule the alternative, write it into the amendment, and hash that text before release. Pre-register the menu as keep the frozen (b1) stand-in, withhold adoption and report the flag, or restore the unreplaced `s_genie_mec` row, with no third coefficient vector. Pin the ratio as rev 2’s S-SPAN ratio on reading `all` for \(j=\mathrm{genie\_mec}\); a non-finite ratio stops; a ratio equal to \(0.80\) does not. Say the flag does not attribute the shrink to the slot rule. Correct the guard sentence so only the median floor \(\ge 0.80\) is described as an anti-shrink rule.
+
+ITEM 1: GAPS (8 S-Q/overlap/V1/S-POIS; 2 joint-loss coefficients; 10 survivor-branch print)
+ITEM 2: ERRORS (S-Q counted as six slots; overlap and V1 have no slot formula; S-POIS merges legacy estimators; 1/4, 1/12, N/144 fail when another GENIE slot is also lost)
+ITEM 3: GAPS (partition can bind before closure_nuwro joins; lateral-parity ruling is after the slot is sha-bound)
+ITEM 4: GAPS (P assumes both pair matrices; sha not tied to the post-ruling text; zero-norm s_j)
+ITEM 5: ISSUES (guard list does not match §4.2; whitened trace and max≤2 are ceilings; (ii) can steer the stand-in before freeze; shift is not confined to s_genie_mec; identity is intact-family only)
