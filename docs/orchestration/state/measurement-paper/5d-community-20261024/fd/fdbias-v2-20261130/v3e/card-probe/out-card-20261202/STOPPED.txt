@@ -1,0 +1,5 @@
+STOPPED by the lane (cov2d's OK, 2026-12-02), under ACK-COV2D-V3ECARD-20261202T025344Z (guard rev 5 9989b902 CLEAR).
+local start 2026-12-02T02:54:07Z (connect.log); stopped with TaskStop at about 2026-12-02T03:20:10Z; checked at 03:20:16Z that the local ssh (pid 17044) and connect-card.sh were gone.
+The connect was killed before it wrote ssh-rc.txt and SHA256SUMS. No rc was recorded: it is a signal stop. The remote side's exit was NOT observed.
+Mechanics at the stop (contents not read before this commit): listing.out 2 lines / 38 bytes, unchanged since about 02:54; listing.err 0 bytes.
+cov2d's guard ssh at 00:05Z also hung silently for about an hour (cov2d's note to the director): possibly a pscratch or login issue tonight.

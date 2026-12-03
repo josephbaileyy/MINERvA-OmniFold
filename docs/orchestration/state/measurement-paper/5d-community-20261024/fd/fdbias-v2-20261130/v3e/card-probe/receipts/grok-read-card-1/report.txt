@@ -1,0 +1,94 @@
+I'll review the sealed card-probe package against the amendment, reading only `./inputs` and putting the full report on standard output.
+
+The sealed step's success path emits only `say()` lines, and `BOUND` matches `card-remote.sh`. The class-token rule still lets a numeric configuration segment through as a `CLASS` line, and the harness never plants that shape.
+
+## A. Seal
+
+On a quiet success path, after a successful `exec 1>>raw.log 2>&1`, command stdout and stderr go to the sealed log (or to `classes.txt` / `classes.err` for Python). `say()` writes fd 3, which is the original stdout. The quoted Python heredoc is not expanded by bash and is not copied to the session. `stop` prints only through `say()`. A `set -u` abort after a successful redirect is written to `raw.log`. A failing command substitution after that redirect sends its stderr to `raw.log`; its stdout is captured and is not echoed.
+
+`date` and `hostname` run before the redirect. When they succeed, their stdout is inside the `utc` and `node` lines and they write no stderr. `mkdir` stderr in that section is sent to `/dev/null`.
+
+ElementTree's default parser drops comments and processing instructions; they do not become `.text`. The planted comment in the harness is consistent with that. CDATA and internal entities are decoded into ordinary element text and then run through the class regex; they do not skip it. An external entity makes `ET.parse` fail, the script stops with `class extraction failed`, and the parser text stays in `classes.err`. A comment embedded in a text node drops the comment body (the parse can also abort with ElementTree's internal text error). That aborts closed.
+
+A `say()` line can still carry a number:
+
+- The class regex is the hole that matters. `^genie::[A-Za-z][A-Za-z0-9_]*(/[A-Za-z0-9_.+-]+)?$` accepts `genie::HNIntranuke2018/Default` and also `genie::A/1`, `genie::A/0.5`, `genie::A/1.5e-38`, `genie::A/+2`, and `genie::A/.99`. A bare `0.99` or `genie::1.5` does not match. Bash then prints field `$d` with no second check.
+- `NAME` (`[A-Za-z0-9_@:./+-]+`) accepts `0.99` and `1e-38`. That string is printed on `CLASS` and `NON-CLASS-VALUE` lines. Real GENIE names such as `XSecModel@genie::EventGenerator/QEL-CC` also match, which is why the charset is wide.
+- Card and spline names are copied into `say()` lines as raw path text. A float in a file name would be session text. Published names are identifiers.
+- Fail reasons carry flavour names, relative paths, and file counts. Counts and the bounds `1-20` and `1-50` are the numbers in those sentences.
+
+**BLOCKER** `card-remote.sh:75` and `:96-98`. An `alg` value `genie::Foo/1.5e-38` matches `CLS`, Python tags it `CLASS`, and the `while read` loop prints it. The same pattern is the harness allow-list (`harness-card.sh:83`). No fixture uses a `genie::`-prefixed number, so the green run never sees it.
+
+**MAJOR** `card-remote.sh:76` and `:97-98`. A parameter name that is a numeric literal is session text on both the class line and the `NON-CLASS-VALUE` line.
+
+**MAJOR** `card-remote.sh:34` (with `:12`, no `set -e`). If `raw.log` cannot be opened, bash writes the redirection error to the session and continues with stdout and stderr still on the session. Later diagnostics follow. Python's own redirects still hold, and these tools do not echo file contents, so the extra bytes are errors and names.
+
+**MAJOR** `connect-card.sh:24`. The remote command is `bash -s` with no `--norc`. An inner bash whose stdin is the ssh socket sources `~/.bashrc`; the outer ssh shell does too. Anything those files print lands in `listing.out` before `say()` exists.
+
+**MINOR** `card-remote.sh:27-28`. A failing `date` or `hostname` writes its stderr to the session because both run before the redirect.
+
+**MINOR** `card-remote.sh:63` and `:115`. Names are unfiltered. A numeric token in a path is a `say()` field.
+
+## B. Scope
+
+The script hashes spline files and takes their sizes. It does not `zcat`, gunzip, or parse them. `ET.parse` reads the copied tune XML, including numeric parameters, and withholds non-class values from the session when the regex rejects them. Whole-card copies under `$SEAL/card-probe` are the intended sealed copy.
+
+Writes on the real roots are `mkdir` of `$SEAL` and files under `$SEAL/card-probe` (`list.*`, `sums.*`, `cards/`, `classes.txt`, `classes.err`, `xsec.list`, `raw.log`, `SHA256SUMS`). `find -type f` does not copy symlinks.
+
+Single use: `[ ! -L "$SEAL" ]` runs before `[ -e ]`. A symlink at `$SEAL` stops the run. A second `card-probe` fails `[ ! -e "$OUT" ]` or `mkdir` (`EEXIST`). A dangling symlink at `$OUT` makes `mkdir` fail, so nothing is written through it. Two concurrent runs: one `mkdir` wins. The leftover race is same-user, and `umask 077` makes the new directories mode 700. No second successful writer and no symlink write-through in the cases that matter.
+
+**MAJOR** `card-remote.sh:17` and `connect-card.sh:24`. `FDBIAS_V3E_TEST_ROOT` replaces both the CVMFS root and `$SEAL`. `connect-card.sh` does not clear it. A bashrc export moves reads and writes off the path the fence checked.
+
+**MINOR** `card-remote.sh:30-33`. A dangling `$OUT` symlink is reported as `cannot create card-probe dir`. The check-then-`mkdir` window is same-user only.
+
+**MINOR** `card-remote.sh:41`. A qualifier with an extra hyphen (the pattern is one `[a-z0-9]+` segment) is ignored. If none remain, the run stops with `no Linux64bit+3.10-2.17 prof flavour`.
+
+## C. Correctness
+
+Flavour selection keeps `Linux64bit+3.10-2.17-*-prof` and drops the `2.6-2.12` and `Darwin` names the harness plants. `CARD-DIFFER` compares per-flavour sums (source sha256 plus relative path, `LC_ALL=C` sort) with the first flavour. Inequality sets `differ` and stops after the loop with `the flavours have different G18_02b cards`. Equality is transitive, so comparing every flavour to the first is enough. Class extraction then runs only on that first copy.
+
+Counts use `grep -c .` and stop outside 1–20 XML files and 1–50 spline-product files, with the count in the reason. A missing release directory, a missing `GENIE-Generator/config/G18_02b`, a missing xsec directory, bad XML, or zero `alg` classes stops with a specific reason.
+
+When `sha256sum` prints a hash, the copy check compares source and destination field 1. The session size and sha are the source's, and they match the copy.
+
+**MAJOR** `card-remote.sh:52`. `find -maxdepth 2` omits deeper `*.xml`. One shallow XML file with a class is enough to reach `CARD-PROBE PASS` and skip the rest. A tree whose XML is only deeper stops with `0 xml files`, which is explicit and easy to misread.
+
+**MAJOR** `card-remote.sh:51`. The bound tune id `G18_02b_00_000` is never required. Family-level `ModelConfiguration.xml` with one class passes with `CommonParam` absent.
+
+**MAJOR** `card-remote.sh:60-61`. There is no `pipefail` and no check that the hash is 64 hex digits. If both `sha256sum` runs print nothing, `"" = ""` succeeds and a card line is emitted with an empty sha. The xsec loop does reject an empty hash (`:114`).
+
+**MAJOR** `card-remote.sh:120`. `find | sort | xargs sha256sum` splits on spaces, quotes, and backslashes. Odd names under `cards/` produce a bad `SHA256SUMS`. The pipeline status is ignored, and the script still says `CARD-PROBE PASS`. The session only receives the line count. For the plain GENIE names this tree uses, `xargs` and `sha256sum` agree; a later I/O error has the same silent `PASS`.
+
+A wrong `GENIE-Generator/config/G18_02b` or `genie_xsec/.../G1802b00000-k250-e1000` location fails closed with the path in the reason. A layout that is present, shallow, and missing the tune id does not.
+
+## D. Harness and mutants
+
+The allow-list matches the lines `say()` is built to print, including the same loose class regex. `3 NON-CLASS-VALUE` allows exactly two tokens, so the `printvalue` mutant's extra field is rejected. Fail text is `[A-Za-z0-9 _.:/+()-]+`, which covers every current `stop` string and also any digits inside that set.
+
+`looseclass`, `printvalue`, `stderrleak`, `nodiffer`, `nosymcheck`, `noclasscheck`, `pyfailok`, `copyspline`, and `allparams` die for the reason their edit breaks. Receipt counts for those match a static walkthrough (for example `printvalue` 4, `looseclass` 5, `nodiffer` 3, `pyfailok` 3, `stderrleak` 2, `nosymcheck` 2, `allparams` 1 target + 3 `H3 noclass`).
+
+**MAJOR** `harness-card.sh:91` and `:83`. The float scan is `[0-9]+\.[0-9]{2,}` after stripping the literal `3.10-2.17`. It misses integers, one-decimal values, and `1e-38` / `1.5e-38`. The planted sentinel `0.98712345678` is the shape it catches. There is no case for a `genie::`-prefixed number, a numeric parameter name, CDATA, an internal entity, or a processing instruction.
+
+**MAJOR** `mutants-card.sh:38`. `noseal` deletes the redirect and adds `cp -v`. The kill is the `cp -v` text on the seven cases that copy. Deleting only `exec 1>>raw.log 2>&1` leaves a quiet run as `say()` lines only, and that mutant would survive. `H3 badxml` still contains Python stderr via the explicit `2>classes.err`.
+
+**MINOR** `mutants-card.sh:33`, `:39`, `:41`, `:42`. `nouse`, `nopycheck`, `noxsecdir`, and `notunedir` still exit 1 (`mkdir` `EEXIST`, `class extraction failed`, `0` files). They are killed because the reason string changed. `anyflavour` (`:34`) also dies because the harness's `Linux64bit+2.6-2.12` directory has no tune.
+
+**MINOR** `harness-card.sh:98-99`. "three CLASS lines, exact" is a count. Only the transport line is pinned. QEL and MEC can disappear if the count stays 3.
+
+**MINOR** `harness-card.sh:17-24` and `:64`. The `timeout` stub shifts the duration away and never signals, so exit 124 and a partial hash are invisible. The `sha256sum` stub with no arguments prints nothing and exits 0; GNU `sha256sum` reads stdin. Digests of ordinary files match. `sed -i ''` is macOS, and the receipt is a macOS run. Those mappings do not hide a seal break on the fixtures that exist.
+
+Paths with no case: redirect failure, empty hash, counts 0/21/51, copy mismatch, depth greater than 2, missing `G18_02b_00_000`, `$SEAL` not a directory or not owned, dangling `$OUT` symlink, `xargs` names with spaces, timeout expiry, ssh rc text, `FDBIAS_V3E_TEST_ROOT`.
+
+## E. connect-card.sh
+
+`BOUND` equals the file as given. SHA-256 of `card-remote.sh` (6077 bytes) is `262e44632491107e4c3bb20c6de4551cff297892ec14f60f80652baa15a6934f`.
+
+Refusal runs before `ssh`: argument count, `GO == HAVE`, `BOUND == HAVE`, then `[ ! -e "$OUT" ]`. A refusal exits 3 and contacts nothing. The local directory is created with `mkdir -p` and receives `remote-command.txt`, `connect.log`, `listing.out`, `listing.err`, `ssh-rc.txt`, and `SHA256SUMS`. `ssh` uses `BatchMode` and `ControlPath=none`. The remote exit code is the connect exit code.
+
+**MINOR** `connect-card.sh:21` and `:25`. The hash and the copy are one read; `ssh` reads `card-remote.sh` again. The saved snapshot is not the byte stream that is executed.
+
+**MINOR** `connect-card.sh:25`. Client ssh diagnostics share `listing.err` with the remote stderr, and that file is part of the session.
+
+**MAJOR** `fence-check-card.sh:13-23`. With an empty `production-config.ready.json` list the loop adds nothing, then `covfix-pg` is appended, so the non-empty check passes and the 36 paths are never loaded. The receipt at `6725967e` (12 configs, 37 paths, `FENCE CLEAR`) is a real clear of that ref. A ref that dropped the JSON name would still print `CLEAR`.
+
+READY AFTER FIXES (card-remote.sh:75 class regex allows a numeric configuration segment; card-remote.sh:96-98 prints it with no second check)

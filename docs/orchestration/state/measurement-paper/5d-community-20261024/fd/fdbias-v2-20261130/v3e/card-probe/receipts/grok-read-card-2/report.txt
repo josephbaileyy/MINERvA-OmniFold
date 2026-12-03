@@ -1,0 +1,107 @@
+I'll do a confirming read of the amendment seal and the revised card-probe package, starting with the prior report's blockers and the files that claim to fix them.
+
+The previous blocker and eleven majors are fixed, except the remote-shell startup item, which is only partly fixed. Nothing left reaches the session as a numeric physics literal. The package is READY.
+
+## 1. Previous blocker and majors
+
+**BLOCKER, class regex `genie::Foo/1.5e-38` printed with no second check: FIXED.** `CLSRE` at `card-remote.sh:27` is `^genie::[A-Za-z][A-Za-z0-9_]*(/[A-Za-z][A-Za-z0-9_-]*)?$`, so the config segment must start with a letter. The print at `card-remote.sh:108-109` also requires `sn` on the value and the name. `genie::HNIntranuke2018/1.5e-38` and `genie::LwlynSmithQELCCPXSec/1` fail `CLSRE`. `genie::EmpiricalMECPXSec2015/e-38` matches `CLSRE` and fails `sn` (`-` then a digit). Harness `numcfg` (`harness-card.sh:76-78`, `157-159`) expects three `NON-CLASS-VALUE` lines and `no class parameter found`. `ALLOWED` `CLV` (`harness-card.sh:116`) does not match those values. Mutant `nosnvalue` (`mutants-card.sh:43`) drops only the value `sn` check and is killed (receipt: 1 target, 1 other), which shows `e-38` is the shape `CLSRE` alone still accepts.
+
+**MAJOR, numeric parameter name on `CLASS` and `NON-CLASS-VALUE`: FIXED.** `sn` at `card-remote.sh:32` returns `WITHHELD` when a digit is at the start or follows a character outside `[A-Za-z0-9_]`. The class branch requires `sn(name)==name` (`:108`); the other branch prints `sn(name)` (`:111`). Fixture `numname` (`harness-card.sh:79`, `160-162`) expects `3 NON-CLASS-VALUE ModelConfiguration.xml WITHHELD`.
+
+**MAJOR, failed `raw.log` redirect continues onto the session: FIXED.** `card-remote.sh:47` opens the log first (`: 2>/dev/null > "$OUT/raw.log" || stop`). A failed open is swallowed and `stop` exits. `exec` is only reached after that open (`:48-49`).
+
+**MAJOR, `bash -s` with no `--norc`: PARTLY.** The inner shell is `env -u FDBIAS_V3E_TEST_ROOT bash --norc --noprofile -s` (`connect-card.sh:29`), pinned by `harness-card.sh:237` and mutant `noenvu`. The outer shell sshd starts still sources `~/.bashrc` before that command. Its stdout and stderr are `listing.out` and `listing.err`. `README.md:48-50` accepts this. Residue is minor: it runs before any card is read, so it does not carry tune numbers. See new defect 1.
+
+**MAJOR, `FDBIAS_V3E_TEST_ROOT` not cleared: FIXED.** Same `env -u` at `connect-card.sh:29`. The remote still honors the variable if it is set (`card-remote.sh:20`), which is how the harness points at a fake tree.
+
+**MAJOR, `find -maxdepth 2` skips deeper XML: FIXED.** The list is `find . -type f -name '*.xml'` with no depth cap (`card-remote.sh:68`). `H7` (`harness-card.sh:92`, `171-172`) requires four XML files and the copy at `G18_02b_00_000/a/b/Deep.xml`. Mutant `maxdepth` (`mutants-card.sh:49`) puts `-maxdepth 2` back and is killed by that check (receipt: 1 target, 0 other).
+
+**MAJOR, `G18_02b_00_000` never required: FIXED.** The directory is required at `card-remote.sh:67` and an XML path under it at `:72`. `H3 notuneid` and `H3 emptytuneid` (`harness-card.sh:93-94`, `183-185`) expect those two reasons. Mutant `notuneidxml` removes only the XML check and is killed because that run reaches `CARD-PROBE PASS` (receipt: 2 target, 0 other).
+
+**MAJOR, no `pipefail` and an empty hash compares equal: FIXED.** `set -o pipefail` is at `card-remote.sh:15`. `hsh` (`:34-37`) returns 1 unless field 1 is 64 hex digits. Callers use `s=$(hsh …) || stop` and `[ -n "$s" ]` (`:77-78`, `:126-127`, `:137-138`). `H6e` (`harness-card.sh:29`, `218-219`) uses a `sha256sum` that prints nothing and exits 0, and expects `card sha256 failed`.
+
+**MAJOR, `xargs sha256sum` splits odd names and still says PASS: FIXED.** Sealed sums are one `hsh` per line (`card-remote.sh:136-140`). There is no `xargs`. A bad hash stops the run.
+
+**MAJOR, float scan misses integers and exponents; no fixtures for the blocker shapes: FIXED.** `seal_checks` (`harness-card.sh:120-128`) requires every session line to match `ALLOWED` and greps the planted sentinels, including `1.5e-38`, CDATA `0.4242`, entity `2.5e-3`, PI `3.14159`, comment class, `0.98712345678`, and `7.77`. Fixtures cover `numcfg`, `numname`, `smuggle`, and `numfiles`. `CLV` does not use the old loose class regex.
+
+**MAJOR, `noseal` killed by `cp -v` text, not by deleting the redirect: FIXED.** `noexec` (`mutants-card.sh:45`) deletes only `exec 1>>"$OUT/raw.log" 2>&1`. Receipt: 4 `H1` failures and 54 others. Those `H1` failures are the canary-not-in-`raw.log` check, non-empty stderr, the allow-list, and the `SEAL-CANARY` sentinel. Outcome lines can still look like a pass. The kill is the seal.
+
+**MAJOR, empty `production-config` list still prints `FENCE CLEAR`: FIXED.** `fence-check-card.sh:19` requires a non-empty config list and a non-empty `prot.raw` before `covfix-pg` is appended (`:20`). Zero configs, or a dropped JSON name, prints `STOP` and exits 2. A present file whose `cov2d_protected_paths` is `[]` still passes `:19` (the `all(...)` assert at `:16` is true for an empty list, and `print("")` writes a newline). The blank line then matches `index(p, "/")==1` in the awk at `:34`, so the result is a false `UNDER` hit, not `CLEAR`.
+
+## 2. New defects
+
+**1. MINOR. `connect-card.sh:29`.** Outer ssh bash sources `~/.bashrc` before `env` and `bash --norc`. Anything that file prints lands in `listing.out` or `listing.err` with no `say()` line. Scenario: a login `bashrc` without an interactive guard echoes a banner. No tune value is in that process. `README.md:48-50` records it as accepted.
+
+**2. MINOR. `connect-card.sh:9-10` and `:29`.** `--norc --noprofile` does not suppress `BASH_ENV`. The inner bash reads `$BASH_ENV` for a non-interactive `-s` script. Scenario: `bashrc` exports `BASH_ENV` to a file that prints, or that re-exports `FDBIAS_V3E_TEST_ROOT` after `env -u`. The header says no rc file of the inner bash runs.
+
+**3. MINOR. `connect-card.sh:30`.** Client ssh diagnostics share `listing.err` with remote stderr. `listing.err` is part of the session. Accepted at `README.md:50`.
+
+**4. MINOR. `connect-card.sh:8` and `:24-30`.** The saved copy is hashed, then ssh reads it again. The comment says one read is what runs. Scenario: the copy changes after the `BOUND` check and before ssh. Same-user race. Without a race, the bytes ssh sends are the copy `H8` compares (`harness-card.sh:238`).
+
+**5. MINOR. `card-remote.sh:47-48`.** `set -e` is off. If `raw.log` is replaced between the preflight open and `exec`, the `exec` redirection fails, bash writes that error to the session, and the script continues with stdout and stderr still on the session. The canary and later command output follow. The non-race open failure is closed.
+
+**6. MINOR. `card-remote.sh:27`, `:32`, `:108-109`.** A class value whose every digit sits after a letter or `_` is a `CLASS` line. `genie::Foo/e38`, `genie::Foo/k250`, and `genie::Foo/A_0_99` match `CLSRE` and `sn`. `genie::Foo/e-38`, `/1`, `/1e-38`, `/1.5e-38`, `/0.99`, and a bare `0.99` or `x/1` do not. No fixture plants `e38`. Real cards use the rejected forms for numeric parameters.
+
+**7. MINOR. `card-remote.sh:80` and `:128`.** `z=$(wc -c < … | tr -d ' ')` ignores a failed `wc`. Scenario: `wc` fails after a good hash. The session line has an empty size and the run can still say `CARD-PROBE PASS`. The size is not file contents.
+
+**8. MINOR. `card-remote.sh:102-103` and `:107`.** Values are `" ".join(text.split())`, so tabs and newlines in element text cannot reach `read`. XML attribute whitespace is normalized to spaces before `sn`. A relative path that itself contains a tab or newline splits the `IFS=$'\t'` record or the line. Printed fields still go through `sn` or the `sn` equality check, so a numeric literal in a shifted field is still `WITHHELD` or dropped to `NON-CLASS-VALUE`. The class can be attached to the wrong name.
+
+**9. MINOR. `card-remote.sh:74` and `:124`.** `while read -r x` strips leading and trailing IFS whitespace. A card or spline name with leading or trailing spaces is hashed under the wrong path and fails closed, or could match a different name.
+
+`sn` does not withhold the three real names you named.
+
+- `XSecModel@genie::EventGenerator/QEL-CC` has no digit. `H1` pins that exact `CLASS` line (`harness-card.sh:135`). Receipt is green.
+- `data/gxspl-FNALsmall.xml.gz` has `-` and `.` only before letters. `H1` pins that `4 xsec` line (`harness-card.sh:143`).
+- `G18_02b_00_000/CommonParam.xml` has digits only after letters or `_`. The second regex at `card-remote.sh:32` does not treat `_` as a break. No exact grep pins this line. `H7f` does show the break works: `Extra-7.77.xml` is `WITHHELD`, so `-` plus a digit is caught, while `G18` and `_00` are not that shape.
+
+Flavour names are not passed through `sn` (`card-remote.sh:60`, `:70`, `:82`). `FLAVRE` (`:26`) limits them to `Linux64bit+3.10-2.17-[a-z0-9]+-prof`. `G1802b00000-k250-e1000` is the constant `$XSEC` (`:24`, `:122`, `:129`), not an `sn` field. `k250` and `e1000` are letter-prefixed digits, which is why they would also pass `sn` if they were names.
+
+## 3. Seal
+
+On the path the harness runs, after a successful `exec` at `card-remote.sh:48`, command stdout and stderr go to `raw.log`. Python stdout and stderr go to `classes.txt` and `classes.err` (`:91`). `say` writes fd 3, saved at `:29` before the redirect. The canary (`:49`) is in `raw.log` on `H1` and is one of the sentinels. `stop` prints only through `say`. Pre-redirect `date`, `hostname`, `mkdir`, and the log preflight send their errors to `/dev/null` (`:40-41`, `:44-47`).
+
+Bytes other than `say()` lines can still reach `listing.out` or `listing.err` on paths the harness does not run: outer `bashrc` (defect 1), `BASH_ENV` (defect 2), ssh client text on `listing.err` (defect 3), and the `exec` race (defect 5). None of those paths reads a tune number unless the account’s own startup files do.
+
+A `say()` line can carry digits that are counts, byte sizes, sha256, UTC timestamps, the fixed flavour `3.10-2.17`, the fixed product id `k250`/`e1000`, and digits inside a class token (`HNIntranuke2018`). It cannot carry a standalone numeric parameter. `0.99`, `1`, `1e-38`, `1.5e-38`, `e-38`, and `x/1` are `WITHHELD` or `NON-CLASS-VALUE` with the value omitted. The residual is defect 6 (`e38`, `A_0_99`). Spline files are only `wc -c` and `sha256sum`. They are not decompressed or parsed.
+
+`ALLOWED` (`harness-card.sh:115-119`) is not exactly `say()`.
+
+Tighter than `say()`: `sn` allows a name that starts with `@`, `/`, `.`, `+`, or `:` , or that ends with a separator. `NM` allows `WITHHELD`, `-`, or letter-or-underscore tokens with separators between them. `CLSRE` allows a config `Default-` or `A--B`. `CLV` is `genie::$TOK(/$TOK(-$TOK)*)?` and rejects both. A real line of that shape would fail a green harness.
+
+Looser than `say()`: `CLV` allows `genie::_Foo` and a config `_Bar`. `CLSRE` requires a letter there, so `say()` will not emit them. A bug that printed them would still pass the allow-list.
+
+Neither direction admits `0.99`, `1.5e-38`, `genie::A/1`, or `genie::A/e-38`. Counts, sizes, and the 64-hex field match what `say()` puts there. Every `stop` string is in `REASONS` (`harness-card.sh:118`) and none interpolates a path or a card value.
+
+## 4. Harness and mutants
+
+Receipts, not re-run here: harness 118 cases, 0 fails; 25 mutants killed; fence `CLEAR` at `9e5268ad` (12 configs, 37 protected, 297 atime files).
+
+Killed for the right reason:
+
+- `printvalue`, `nosn`, `loosecls`, `nosnvalue`, `nosnname`: the extra field or the withheld name hits `ALLOWED` or a sentinel. `loosecls`’s fixture is `NotAClassToken`, which passes `sn` and needs `CLSRE`. `nosnvalue`’s fixture is `e-38`, which passes `CLSRE` and needs `sn`.
+- `noexec`: canary and stderr, as above.
+- `stderrleak`: Python traceback on fd 3 fails the allow-list. Outcome text stays `class extraction failed` (receipt: 1 target, 0 other).
+- `notuneidxml`, `maxdepth`, `nodiffer`, `nocopy`, `copyspline`, `noclasscheck`, `pyfailok`, `noenvu`, `nogocheck`, `nooutcheck`: the run passes, copies, or skips a check it should not. `pyfailok` still has a seal-clean session because `ModelConfiguration.xml` is parsed before `CommonParam.xml` throws. The kill is rc and the reason (2 target, 0 other).
+- `noshaguard`: an empty digest is printed and `CARD-PROBE PASS` is reachable. `H6e`’s allow-list failure is the right kill. The explicit `H6 a sha256sum…` label does not contain `H6e`, so it is the “1 other”.
+
+Killed for the wrong reason. The run still stops. Only the sentence changes. Receipts are 1 target and 0 other, which means `seal_checks` passed:
+
+- `notuneid` (`mutants-card.sh:47`): the XML-under-tune check at `card-remote.sh:72` still stops.
+- `notunedir` (`mutants-card.sh:60`): the tune-id directory check still stops.
+- `nouse` (`mutants-card.sh:52`): `mkdir` without `-p` still returns `EEXIST`. The header (`mutants-card.sh:6-8`) says this equivalence is intentional.
+- `nopycheck` (`mutants-card.sh:57`): a missing `python3` becomes `class extraction failed`. The shell’s “command not found” is on `raw.log` after the redirect.
+- `noxsecdir` (`mutants-card.sh:59`): an empty directory stops on `spline file count outside 1 to 50`.
+
+`anyflavour` (`mutants-card.sh:53`) dies first because `Linux64bit+2.6-2.12-e17-prof` is an empty directory (`harness-card.sh:47`). The flavour line is also outside `$FLV`, so `ALLOWED` fails too (receipt: 15 `H1`, 34 other). A fully populated 2.6 tree is not a fixture.
+
+`mutants-card.sh:9-10` says each sha guard covers the other. The 64-hex test covers an empty digest. `[ -n "$s" ]` does not cover a non-empty non-hex digest. No fixture prints `deadbeef` or a short hash.
+
+Other gaps: the `exec` race, `BASH_ENV`, outer `bashrc`, a dangling `$OUT` symlink (fails as `cannot create card-probe dir`), `genie::X/e38`, and `timeout` actually expiring. The timeout stub (`harness-card.sh:25-28`) shifts the duration away and never signals. `sed -i ''` is macOS-only (`:75` and the other `build` arms). The receipt is a macOS run.
+
+`H8` checks the command string, the saved bytes, and `BOUND`. It does not run `card-remote.sh` behind the stub (`harness-card.sh:225-228`). Remote behavior is the other cases.
+
+## 5. Verdict
+
+The seal holds for tune numbers on every path the revised script and harness actually exercise. Residues are environmental bytes (outer rc, `BASH_ENV`, ssh diagnostics), a same-user redirect race, letter-prefixed tokens such as `e38`, and mutant kills that only change a fail sentence.
+
+READY
