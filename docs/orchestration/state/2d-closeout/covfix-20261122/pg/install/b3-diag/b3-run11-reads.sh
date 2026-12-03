@@ -5,7 +5,8 @@
 # On NERSC the file is read O_NOATIME|O_NOFOLLOW, must be a regular file, and is refused above 1 MiB. Before anything
 # is printed, the record must be a JSON object, and every string in it is filtered:
 #   - each absolute path token whose own path or any ancestor's sha256 (of the path's UTF-8 bytes, no trailing slash)
-#     is in PROTECTED_SHA256 (cov2d's protected paths and their ancestors, as digests only) becomes <protected>;
+#     is in PROTECTED_SHA256 (cov2d's protected paths, as digests only) becomes <protected>; so does any run of
+#     non-delimiters with such a path starting at any of its "/" (a path glued to another character; cov2d's fix);
 #   - each path token that matches BANNED (this lane's read ban, full-path, case-insensitive) becomes <banned>;
 #   - each relative name of more than one component (unresolved by the check, or a failed call's) becomes <relative>.
 # The counts of each kind of redaction are printed; nothing else about a redacted path is. Then the filtered record,
@@ -34,6 +35,7 @@ BANNED = re.compile(r"cov2d|/t2a|regrade|g2r|ibu-coverage-[pf]-|COVFIX-DECLARATI
                     r"receipts-f1/run/cluster/logs|ptmc|center2d|q_205|production_cov|ibucov", re.I)
 TOKEN = re.compile(r"(?:^|(?<=[\s\"'`=(\[{:,;|<>]))/[^\s\"'`)\]},;|<>]*")
 RELATIVE = re.compile(r"'([^'/\s][^'\s]*/[^'\s]*)'")
+RUN = re.compile(r"[^\s\"'`)\]},;|<>]+")      # cov2d's fix: a path glued to any other character
 if not PROTECTED_SHA256 or not all(re.fullmatch(r"[0-9a-f]{64}", h) for h in PROTECTED_SHA256):
     raise SystemExit("the protected digests are missing or malformed: nothing read")
 counts = {"protected": 0, "banned": 0, "relative": 0}
@@ -60,6 +62,14 @@ def path_token(m):
     return t
 
 
+def residual(m):                                # every "/" inside a run starts a candidate path
+    r = m.group(0)
+    if any(ch == "/" and protected(r[i:]) for i, ch in enumerate(r)):
+        counts["protected"] += 1
+        return "<protected>"
+    return r
+
+
 def relative(m):
     if BANNED.search(m.group(1)):
         counts["banned"] += 1
@@ -77,6 +87,7 @@ def scrub(v):
             counts["relative"] += 1
             return "<relative>"
         v = TOKEN.sub(path_token, v)
+        v = RUN.sub(residual, v)
         v = RELATIVE.sub(relative, v)
         if BANNED.search(v):
             counts["banned"] += 1
