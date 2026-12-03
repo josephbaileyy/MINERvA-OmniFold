@@ -3243,3 +3243,136 @@ class Round17Reads(Tmp):
         with unittest.mock.patch("sys.stdout", io.StringIO()):
             self.assertEqual(V.main(argv), 1)
         self.assertEqual(json.loads((d / "out.json").read_text())["problems"], ["code-root: does not exist"])
+
+
+def linked(links):
+    """A resolver with links: each component is followed through `links` (absolute targets), '..' after a link going
+    to the target's parent, as the kernel's resolution does. A path with no link resolves to itself."""
+    def real(p):
+        out = "/"
+        for c in [x for x in p.split("/") if x and x != "."]:
+            out = os.path.dirname(out) if c == ".." else os.path.join(out, c)
+            for _ in range(8):
+                if out not in links:
+                    break
+                out = links[out]
+        return out
+    return real
+
+
+W11 = RD11 + "/run"
+OTHER11 = RD11.replace("152028Z", "130622Z")                                  # a sibling replay
+UP11 = W11.count("/") + 1                                                      # '..'s from W/jump up to /
+
+
+class Round17bReads(Tmp):
+    """Round 17b (RULINGS-A2.md, the two-family read of round 17; the director's ruling A1-A5, B6): each trace from
+    the read, with run 11's calls around it, and the test each round 17b mutant must fail."""
+
+    def rows(self, name="REPLAY-READS.tsv"):
+        return V.load_reads((RECORD_DIR / name).read_text())
+
+    def check(self, *lines, real=real16, rows=None, probe=None, exits=()):
+        base = run11_trace(probe=probe).replace("1243430 +++ exited with 0 +++\n", "")
+        text = base + "".join(x + "\n" for x in lines) + "".join(x + "\n" for x in exits) + \
+            "1243430 +++ exited with 0 +++\n"
+        return V.reads_check(text, 0, W11, W11, self.rows() if rows is None else rows, real=real,
+                             code_root=RD11 + "/deploy")
+
+    def test_the_base_passes(self):
+        self.assertTrue(self.check(real=linked({}))["pass"])
+
+    def test_a1_a_chdir_through_a_link_changes_the_cwd(self):
+        sib = f"{OTHER11}/deploy/3d-unfolding/genie/pg_lib.py"[1:]          # relative to / (Grok's landing pad)
+        real = linked({W11 + "/jump": "/usr"})                                # a link in W, there before the trace
+        for chdir in ('chdir("jump/..") = 0', f'chdir("{W11}/jump/..") = 0'):    # Grok's and codex's forms
+            for flags, want in (("O_RDONLY", "openat"), ("O_WRONLY|O_CREAT|O_TRUNC, 0644", "openat")):
+                with self.subTest(chdir=chdir, flags=flags):
+                    rec = self.check(f"1243430 {chdir}", f'1243430 openat(AT_FDCWD, "{sib}", {flags}) = 3', real=real)
+                    self.assertEqual(rec["problems"], [f"unresolved: {want} of {sib!r}"])
+        rec = self.check(f'1243430 chdir("{W11}") = 0', '1243430 openat(AT_FDCWD, "x.root", O_RDONLY) = 3', real=real)
+        self.assertTrue(rec["pass"], rec["problems"])                       # the cwd itself, written plainly: a no-op
+
+    def test_a2_a_process_alias_is_refused(self):
+        sib = f"{OTHER11}/deploy/3d-unfolding/genie/pg_lib.py"
+        for path in (f"/proc/self/root{sib}", "/proc/1243430/cwd/x.root", f"/proc/self/task/1243431/root{sib}",
+                     "/proc/thread-self/map_files/7f00-7f10", "/proc/self/fd/3/x", "/dev/fd/3/x",
+                     f"/proc/self/root{OTHER11}"):
+            with self.subTest(path):
+                rec = self.check(f'1243430 openat(AT_FDCWD, "{path}", O_RDONLY|O_DIRECTORY) = 3')
+                self.assertEqual(rec["problems"], [f"pseudo-alias: openat of {path}"])
+        rec = self.check('1243430 openat(AT_FDCWD, "/proc/self/status", O_RDONLY) = 3',      # still held lexically
+                         '1243430 readlink("/proc/self/exe", "/x", 4096) = 2',
+                         '1243430 openat(AT_FDCWD, "/proc/self/fd/3", O_RDONLY) = 4',
+                         '1243430 openat(AT_FDCWD, "/dev/null", O_WRONLY) = 5',
+                         real=lambda p: None if p.startswith(("/proc", "/dev")) else real16(p))
+        self.assertTrue(rec["pass"], rec["problems"])
+
+    def test_a2_a_dotdot_pseudo_name_is_resolved(self):                        # codex's /dev/null write
+        real = linked({W11 + "/jump": W11 + "/sub/deeper"})
+        path = W11 + "/jump" + "/.." * UP11 + "/dev/null"
+        self.assertEqual((os.path.normpath(path), real(path)), ("/dev/null", "/pscratch/dev/null"))
+        rec = self.check(f'1243430 openat(AT_FDCWD, "{path}", O_WRONLY|O_TRUNC) = 3', real=real)
+        self.assertEqual(rec["problems"], ["unlisted: write /pscratch/dev/null"])
+
+    def test_a3_the_probe_path_as_written(self):
+        deep = linked({W11 + "/jump": W11 + "/a/b/c/d/e/f/g/h"})          # codex's: the binary is W's
+        jump = W11 + "/jump" + "/.." * UP11 + "/lib/ld-linux.so.2"
+        self.assertEqual((os.path.normpath(jump), deep(jump)), ("/lib/ld-linux.so.2", W11 + "/lib/ld-linux.so.2"))
+        for path, real in (("/lib/./ld-linux.so.2", real16), (jump, deep),
+                           ("/lib/alias/../ld-linux.so.2", linked({"/lib/alias": "/usr/lib/x"}))):
+            with self.subTest(path):
+                rec = self.check(real=real, probe=[f'1245298 execve("{path}", ["ld-linux.so.2", "--verify", "/x"], '
+                                                   '0x2 /* 9 vars */) = 0'])
+                self.assertIn("child-exit: process 1245298 exited 1", rec["problems"])
+
+    def test_a4_the_code_root_resolved_again(self):
+        rec = self.check(real=linked({RD11 + "/deploy": "/elsewhere/deploy"}))
+        self.assertEqual(rec["problems"], ["code-root: it resolves to another path"])
+
+    def test_b6_a_symlink_made_is_a_problem(self):
+        rec = self.check(f'1243430 symlink("/usr", "{W11}/link") = 0', '1243430 chdir("link/..") = 0',
+                         real=linked({W11 + "/link": "/usr"}))                  # Grok's trace, the link still there
+        self.assertEqual(rec["problems"], [f"symlink: symlink made {W11}/link", "unlisted: write /usr"])
+        rec = self.check(f'1243430 symlink("/outside/secret", "{W11}/link") = 0',      # codex's: made, used, removed
+                         f'1243430 openat(AT_FDCWD, "{W11}/link", O_RDONLY) = 3', f'1243430 unlink("{W11}/link") = 0',
+                         real=linked({}))
+        self.assertEqual(rec["problems"], [f"symlink: symlink made {W11}/link"])
+        rec = self.check('1243430 symlinkat("/usr", AT_FDCWD, "l2") = 0')
+        self.assertEqual(rec["problems"], [f"symlink: symlinkat made {W11}/l2"])
+        rec = self.check(f'1243430 symlink("/usr", "{W11}/link") = -1 EEXIST (File exists)')     # a failed one
+        self.assertTrue(rec["pass"], rec["problems"])
+
+    def test_a5_a_prefix_that_is_not_a_directory(self):
+        rec = self.check(f'1243430 openat(AT_FDCWD, "{RD11}/deploy-evil/x.py", O_RDONLY) = 3')
+        self.assertEqual(rec["problems"], [f"unlisted: read {RD11}/deploy-evil/x.py"])
+
+    def test_a5_the_u1_row_is_exact_and_stat(self):
+        for name in ("REPLAY-READS.tsv", "PG-READS.tsv"):
+            with self.subTest(name):
+                rec = self.check('1243430 openat(AT_FDCWD, "/global/u1/j/josephrb", O_RDONLY|O_DIRECTORY) = 3',
+                                 st11("/global/u1/j/josephrb/x"), rows=self.rows(name))
+                self.assertEqual(rec["problems"], ["unlisted: read /global/u1/j/josephrb",
+                                                   "unlisted: stat /global/u1/j/josephrb/x"])
+
+    def test_a5_only_the_probe_s_exit_is_dropped(self):
+        rec = self.check('1245400 execve("/usr/bin/uname", ["uname", "-p"], 0x2 /* 9 vars */) = 0',
+                         exits=["1245400 +++ exited with 1 +++"])
+        self.assertEqual(rec["problems"], ["child-exit: process 1245400 exited 1"])
+
+    def test_a5_a_failed_exec_counts(self):
+        good = '1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */) = 0'
+        rec = self.check(probe=['1245298 execve("/missing", ["missing"], 0x2 /* 9 vars */) = -1 ENOENT '
+                                '(No such file or directory)', good])
+        self.assertEqual(rec["problems"], ["child-exit: process 1245298 exited 1"])
+
+    def test_c_by_design(self):
+        """The C items the director ruled by design: a stat-class call above the code root passes (an O_PATH open);
+        code_root_problem accepts a disjoint directory and a trailing slash (the drivers pass the deploy they
+        verified)."""
+        self.assertTrue(self.check(f'1243430 openat(AT_FDCWD, "{RD11}", O_PATH|O_DIRECTORY) = 3')["pass"])
+        d = self.tmp
+        for x in ("a/deploy", "b/deploy", "w"):
+            (d / x).mkdir(parents=True)
+        self.assertIsNone(V.code_root_problem(str(d / "b" / "deploy"), str(d / "w")))
+        self.assertIsNone(V.code_root_problem(str(d / "a" / "deploy") + "/", str(d / "w")))
