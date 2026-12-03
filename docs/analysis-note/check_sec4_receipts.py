@@ -2625,6 +2625,146 @@ def batch3w_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# N1 (Sec. 2.2, the W sentence) and N2 (Sec. 3.1, the flux sentence), the director 2026-12-03. Each sentence binds the
+# records its numbers rest on, recomputed here at the printed precision.
+# N1: the W-redundancy check (#1667, merged 046b15a2), README.txt:23-28 S1 and both seeds' result JSONs, field
+#   S1.cvu_experimenters. The primary seed 20261203 gives the printed values, and seed 20261204 must round to the same.
+# N2: the integral ratio at a common flux is DERIVED, stored nowhere (the director's ruling, 2026-12-03):
+#   ratioTot x (our flux / Ref. [7]'s) = 1.00978 x 6.2433/6.32 = 0.99753, printed 0.998. Its three inputs:
+#   ratioTot 1.0097817 = regenA RECEIPT-agreement-windows.json (e) headline_totals_oi130.values.ratio_integrals_reported
+#     (SHA256SUMS:11; READINGS.md:29), our flux 6.2433433768512e-4 m^-2/POT = stageA/REPORT.md:158, and Ref. [7]'s
+#     6.32e-8 per cm^2 per POT = c07prime/DETERMINATION.md:23, as appD_reproducibility.tex:28-29 prints and annotates.
+_N12_W = "v2-20261130/w-redundancy-20261203"
+N12_FILES = {
+    "w_readme": f"docs/orchestration/state/{_N12_W}/README.txt",
+    "w_py": f"docs/orchestration/state/{_N12_W}/w_redundancy.py",
+    "readings": "docs/orchestration/state/ibu-chi2-20261123/regenA/READINGS.md",
+    "stageA": "docs/orchestration/state/2d-closeout/stageA/REPORT.md",
+    "c07": "docs/orchestration/state/2d-closeout/stageB/diagnostics/c07prime/DETERMINATION.md",
+}
+N12_JSON = {  # name -> (path under STATE, sha256 prefix)
+    "w03": (f"{_N12_W}/result-seed20261203.json.txt", "ffa65002"),  # as committed in #1667 (046b15a2)
+    "w04": (f"{_N12_W}/result-seed20261204.json.txt", "e1984561"),
+    "regenA_e": ("ibu-chi2-20261123/regenA/out/e/RECEIPT-agreement-windows.json", "ec2ade74"),  # regenA SHA256SUMS:11
+}
+N12_OVERRIDE = None  # the self-test plants altered records here
+_N12_PHI_OURS = "**6.2433433768512e-4 m⁻²/POT**"  # stageA/REPORT.md:158
+_N12_PHI_REF7 = '"6.32 × 10⁻⁸ ± 3.9% per cm² per proton on target"'  # c07prime/DETERMINATION.md:23
+_N12_READ29 = ("| integral ratio, ours / published, reported cells | `\\ratioTot`, values.tex:10 (1.010) | 1.00978 | 1.00978 | "
+               "P7 `headline_totals_oi130.values.ratio_integrals_reported` |")
+
+
+def n12() -> dict:
+    if N12_OVERRIDE is not None:
+        return N12_OVERRIDE
+    root = HERE.parents[1]
+    d = {k: (root / p).read_text() for k, p in N12_FILES.items()}
+    for k, (p, sha) in N12_JSON.items():
+        raw = (STATE / p).read_bytes()
+        d[k] = json.loads(raw) if hashlib.sha256(raw).hexdigest().startswith(sha) else None
+    return d
+
+
+_N1_CODE = (  # w_redundancy.py:173-183: Enu on the beam axis, the CVU form with M_bar, q3 < pT left undefined
+    "    rad = q3 * q3 - pT * pT\n    ok_rad = rad >= 0\n    enu = pz + np.sqrt(np.where(ok_rad, rad, np.nan))\n",
+    "    q2exp = 2.0 * enu * emu * (1.0 - cos)\n    w2_cvu = M_BAR ** 2 + 2.0 * M_BAR * nu - q2exp\n",
+    '    s1 = {"n": int(len(W)), "q3_lt_pT_fraction": float(1 - ok_rad.mean())}\n',
+    "        same_fine = bin_index(wp[g], FINE[\"W\"]) == bin_index(Wg, FINE[\"W\"])\n",
+)
+_N1_README = (  # README.txt:25 and :47-49
+    "(q3 < pT in 0.157%: the beam-axis vs generator-direction break)",
+    "Pointwise, W_true is a function of (pT, p||, q3): with no new degree of freedom it reproduces W to 6 MeV RMS and puts "
+    "99.5% of events in the same 5D W bin",
+    "expected per-event-M / Q2exp / beam-axis breaks.",
+)
+
+
+def _n1_w(d: dict) -> bool:
+    """Both seeds, the CVU form with M_bar: RMS dW 6 MeV, 99.5% in the same fine W bin (over the defined events), and
+    q3 < pT (undefined) in 0.16%; the run's code is the committed w_redundancy.py, and README.txt says the same."""
+    for k in ("w03", "w04"):
+        if d[k] is None or d[k]["schema"] != "w-redundancy/1" or d[k]["n_used"] != 1000000:
+            return False
+        c = d[k]["S1"]["cvu_experimenters"]
+        if (f"{1e3 * c['rms_dW_GeV']:.0f}", f"{100 * c['same_fine_W_bin_fraction']:.1f}",
+                f"{100 * d[k]['S1']['q3_lt_pT_fraction']:.2f}") != ("6", "99.5", "0.16"):
+            return False
+    code = d["w03"]["code_sha256"]
+    readme = re.sub(r"\s+", " ", d["w_readme"])
+    return ((d["w03"]["seed"], d["w04"]["seed"]) == (20261203, 20261204) and d["w04"]["code_sha256"] == code
+            and hashlib.sha256(d["w_py"].encode()).hexdigest() == code and f"CODE w_redundancy.py sha256 {code}" in readme
+            and all(t in d["w_py"] for t in _N1_CODE) and all(t in readme for t in _N1_README))
+
+
+def _n12_one(t: str, pat: str) -> str:
+    m = re.findall(pat, t)
+    if len(m) != 1:
+        raise ValueError(f"{pat!r} found {len(m)} times")
+    return m[0]
+
+
+def _n2_flux(d: dict) -> tuple[float, str, str]:
+    """(ratioTot, our flux in m^-2/POT, Ref. [7]'s in 1e-8 cm^-2/POT), each from its committed record, the fluxes as
+    printed there."""
+    if d["regenA_e"] is None:
+        raise ValueError("regenA receipt sha")
+    r = d["regenA_e"]["headline_totals_oi130"]["values"]["ratio_integrals_reported"]
+    ours = _n12_one(d["stageA"], r"\*\*([0-9.]+e-4) m⁻²/POT\*\*")
+    ref7 = _n12_one(d["c07"], r'"([0-9.]+) × 10⁻⁸ ± 3\.9% per cm² per proton on target"')
+    return r, ours, ref7
+
+
+def _n2_ratio(d: dict, s: dict) -> bool:
+    """1.2% = 1 - ours/Ref. [7] and 0.998 = ratioTot x ours/Ref. [7], at the printed precision; READINGS.md:29 and
+    \\ratioTot agree with the receipt; App. D prints the same flux and 1.2%, and its source comment the same inputs."""
+    r, ours_s, ref7_s = _n2_flux(d)
+    q = float(ours_s) * 1e-4 / (float(ref7_s) * 1e-8)  # ours in cm^-2 (1 m^-2 = 1e-4 cm^-2) over Ref. [7]'s
+    raw = s["appD_reproducibility.tex"]
+    return (f"{100 * (1 - q):.1f}" == "1.2" and f"{r * q:.3f}" == "0.998"
+            and f"{r:.5f}" == "1.00978" and _N12_READ29 in d["readings"]
+            and re.findall(r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}", text("values.tex", s)) == [f"{r:.3f}"]
+            and text("appD_reproducibility.tex", s).count(
+                f"${float(ours_s) * 1e4:.3f}\\times10^{{-8}}\\,\\mathrm{{cm}}^{{-2}}$ per POT, which is $1.2\\%$ below the "
+                "value quoted in Ref.~\\cite{MINERvA:2021owq}") == 1
+            and f"ours is {ours_s} m^-2/POT" in raw and f'"{ref7_s} x 10^-8 +- 3.9% per cm^2 per proton on target"' in raw)
+
+
+N12_CLAIMS = (
+    ("N1 Sec. 2.2: W from (pT, p_par, q3) alone matches to 6 MeV RMS, 99.5% in the same fine W bin, 0.16% undefined "
+     "(w-redundancy README.txt:23-28, :47-49; result-seed20261203/4 S1, both seeds; w_redundancy.py:173-192)", "sec2_method.tex",
+     
+     "For a neutrino along the beam axis, $q_3^2=p_T^2+(E_\\nu-p_\\parallel)^2$. Taking the root with "
+     "$E_\\nu>p_\\parallel$ gives $E_\\nu=p_\\parallel+(q_3^2-p_T^2)^{1/2}$, so $W^{\\mathrm{true}}$ is nearly "
+     "a function of $p_T$, $p_\\parallel$, and $q_3^{\\mathrm{true}}$. The differences come from the "
+     "per-event nucleon mass and from the small angle between the generator neutrino direction and the "
+     "beam axis. In simulation, $W$ recomputed from those three with $\\bar M$ matches $W^{\\mathrm{true}}$ "
+     "to 6~MeV RMS. It falls in the same fine $W$ bin (Table~\\ref{tab:reproducibility-bin-edges}) for "
+     "99.5\\% of the events where it is defined. The recomputed value is undefined for the 0.16\\% of events"
+     " with $q_3^{\\mathrm{true}}<p_T$, which occur because the neutrino direction differs from the beam "
+     "axis. At truth level, $W$ is therefore not an independent variable.", lambda d, s: _n1_w(d)),
+    ("N2 Sec. 3.1: our flux 1.2% below Ref. [7]'s; COMPUTED ratio at a common flux ratioTot x 6.2433/6.32 = 0.99753 -> "
+     "0.998 (regenA receipt e ratio_integrals_reported, READINGS.md:29; stageA/REPORT.md:158; DETERMINATION.md:23; "
+     "appD_reproducibility.tex:28-29)", "sec3_twod.tex", 
+     "Our flux integral is $1.2\\%$ below the value quoted in Ref.~\\cite{MINERvA:2021owq}, within its "
+     "quoted $3.9\\%$ uncertainty (Appendix~\\ref{app:release-weights-16}). Every bin is divided by the same"
+     " integral, so using that value would give a ratio of about 0.998.", lambda d, s: _n2_ratio(d, s)),
+)
+
+
+def n12_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = n12()
+    out = []
+    for lab, f, sent, fact in N12_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+            good = False
+            print(f"  N1/N2 record error in {lab!r}: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    return out
+
+
 def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = capgap()
     out = []
@@ -3005,6 +3145,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += audit2_claims(sources)
     rows += batch3_claims(sources)
     rows += batch3w_claims(sources)
+    rows += n12_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -3370,6 +3511,81 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             B3W_OVERRIDE = None
     c, o = _absent_self_test(base, BATCH3W_ABSENT, "batch 3w")
     return caught + c, ok and o
+
+
+def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """N1 and N2: meaning and digit changes in each sentence, each altered printed input and each altered record must
+    fail the row it names. Returns (caught, ok)."""
+    import copy
+    global N12_OVERRIDE
+    caught, ok = 0, True
+    lab = {"N1": N12_CLAIMS[0][0], "N2": N12_CLAIMS[1][0]}
+
+    def expect(what: str, trial, key: str) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if lab[key] in got:
+            caught += 1; print(f"  caught      N1/N2: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  N1/N2: {what} (failing {sorted(got)})")
+
+    s2, s3, aD = "sec2_method.tex", "sec3_twod.tex", "appD_reproducibility.tex"
+    for k, f, old, new in (  # the sentences, and the printed inputs N2 recomputes from
+            ("N1", s2, "matches $W^{\\mathrm{true}}$ to 6~MeV RMS", "matches $W^{\\mathrm{true}}$ to 9~MeV RMS"),
+            ("N1", s2, "for 99.5\\% of the events where it is defined", "for 95.5\\% of the events where it is defined"),
+            ("N1", s2, "undefined for the 0.16\\% of events", "undefined for the 1.6\\% of events"),
+            ("N1", s2, "is nearly a function of $p_T$", "is exactly a function of $p_T$"),
+            ("N1", s2, "$W$ is therefore not an independent variable.", "$W$ is therefore an independent variable."),
+            ("N2", s3, "Our flux integral is $1.2\\%$ below", "Our flux integral is $2.1\\%$ below"),
+            ("N2", s3, "Our flux integral is $1.2\\%$ below", "Our flux integral is $1.2\\%$ above"),
+            ("N2", s3, "within its quoted $3.9\\%$ uncertainty", "within its quoted $1.4\\%$ uncertainty"),
+            ("N2", s3, "would give a ratio of about 0.998.", "would give a ratio of about 0.988."),
+            ("N2", "values.tex", "\\newcommand{\\ratioTot}{1.010}", "\\newcommand{\\ratioTot}{1.011}"),
+            ("N2", aD, "$6.243\\times10^{-8}\\,\\mathrm{cm}^{-2}$ per POT", "$6.244\\times10^{-8}\\,\\mathrm{cm}^{-2}$ per POT"),
+            ("N2", aD, "per POT, which is $1.2\\%$ below the value", "per POT, which is $1.3\\%$ below the value"),
+            ("N2", aD, '"6.32 x 10^-8 +- 3.9% per cm^2', '"6.31 x 10^-8 +- 3.9% per cm^2'),
+            ("N2", aD, "ours is 6.2433433768512e-4 m^-2/POT", "ours is 6.2533433768512e-4 m^-2/POT")):
+        t = base[f]
+        if t.count(old) != 1:
+            ok = False; print(f"  NOT FOUND   N1/N2 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = t.replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, k)
+    rec = n12()
+
+    def cvu(k):
+        return lambda d: d[k]["S1"]["cvu_experimenters"]
+    for what, plant, key in (  # records
+            ("seed 20261203 RMS 6.6 MeV", lambda d: cvu("w03")(d).__setitem__("rms_dW_GeV", 0.0066), "N1"),
+            ("seed 20261204 alone at 99.4% in the same bin",
+             lambda d: cvu("w04")(d).__setitem__("same_fine_W_bin_fraction", 0.9944), "N1"),
+            ("seed 20261203 q3 < pT in 0.18%", lambda d: d["w03"]["S1"].__setitem__("q3_lt_pT_fraction", 0.0018), "N1"),
+            ("a seed-20261204 result with another sha", lambda d: d.__setitem__("w04", None), "N1"),
+            ("w_redundancy.py's Enu off the beam axis",
+             lambda d: d.__setitem__("w_py", d["w_py"].replace("    enu = pz + np.sqrt(", "    enu = p + np.sqrt(")), "N1"),
+            ("README: the breaks not expected",
+             lambda d: d.__setitem__("w_readme", d["w_readme"].replace("expected per-event-M", "unexplained per-event-M")), "N1"),
+            ("regenA ratioTot 1.0110", lambda d: d["regenA_e"]["headline_totals_oi130"]["values"].__setitem__(
+                "ratio_integrals_reported", 1.0110), "N2"),
+            ("a regenA receipt with another sha", lambda d: d.__setitem__("regenA_e", None), "N2"),
+            ("our flux 6.30e-4 m^-2/POT",
+             lambda d: d.__setitem__("stageA", d["stageA"].replace("**6.2433433768512e-4 m⁻²/POT**", "**6.30e-4 m⁻²/POT**")), "N2"),
+            ("Ref. [7]'s flux 6.40",
+             lambda d: d.__setitem__("c07", d["c07"].replace('"6.32 × 10⁻⁸ ± 3.9%', '"6.40 × 10⁻⁸ ± 3.9%')), "N2"),
+            ("Ref. [7]'s flux uncertainty 3.5%",
+             lambda d: d.__setitem__("c07", d["c07"].replace('"6.32 × 10⁻⁸ ± 3.9%', '"6.32 × 10⁻⁸ ± 3.5%')), "N2"),
+            ("READINGS.md:29 ratioTot 1.00988",
+             lambda d: d.__setitem__("readings", d["readings"].replace(_N12_READ29, _N12_READ29.replace("1.00978", "1.00988"))),
+             "N2")):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   N1/N2 record plant {what}"); continue
+        try:
+            N12_OVERRIDE = d
+            expect(f"record: {what}", dict(base), key)
+        finally:
+            N12_OVERRIDE = None
+    return caught, ok
 
 
 def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -4748,6 +4964,8 @@ def self_test() -> int:
     c, o = _batch3_self_test(base)
     caught += c; ok = ok and o
     c, o = _batch3w_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _n12_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
