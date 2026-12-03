@@ -505,7 +505,8 @@ def replay(parent=REPLAY_PARENT, archive_b64=None, archive_sha=None, blobs=None,
         rec["n_files_checked"] = unpack(data, os.path.join(w, "deploy"), blobs)
         driver = os.path.join(w, "deploy", "3d-unfolding", "genie", "pg_replay.sh")
         env = {"PATH": "/usr/bin:/bin", "HOME": home or pwd.getpwuid(os.getuid()).pw_dir,
-               "TMPDIR": os.path.join(w, "tmp"), "LC_ALL": "C"}
+               "TMPDIR": os.path.join(w, "tmp"), "LC_ALL": "C",
+               "PG_REPLAY_DEPLOY": os.path.join(w, "deploy")}      # round 17: the deploy it unpacked and checked
         with open(os.path.join(w, "driver.log"), "wb") as log:
             p = None
             try:

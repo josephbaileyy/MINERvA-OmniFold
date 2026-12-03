@@ -3055,7 +3055,7 @@ class Round16Reads(Tmp):
                 "--w-root", str(d), "--cwd", str(d), "--out", str(d / "out.json")]
         out = io.StringIO()
         with unittest.mock.patch("sys.stdout", out), unittest.mock.patch.object(V, "_reads_real", real16), \
-                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16)):
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16, None)):
             self.assertEqual(V.main(argv), 0)
         rec = json.loads((d / "out.json").read_text())
         self.assertTrue(rec["pass"])
@@ -3065,7 +3065,7 @@ class Round16Reads(Tmp):
         (d / "out.json").unlink()
         (d / "t.trace").write_text(t16('100 openat(AT_FDCWD, "%s", O_RDONLY) = 3' % FLUXU))
         with unittest.mock.patch("sys.stdout", io.StringIO()), \
-                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16)):
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16, None)):
             self.assertEqual(V.main(argv), 1)
         self.assertIn(f"unlisted: read {FLUXU}", json.loads((d / "out.json").read_text())["problems"])
         (d / "out.json").unlink()
@@ -3111,3 +3111,135 @@ class Round16Reads(Tmp):
                       '"$PHIT" --out "$OUT" --w-root "$WROOT"\n', mode)
         self.assertNotIn("--hfluxcv", mode)
         self.assertIn(V.TRACE_SET, text)                                  # the one trace set, as for every role
+
+
+def git_show(spec):
+    return subprocess.run(["git", "-C", os.environ.get("PG_GIT_ROOT") or str(REPO), "show", spec],
+                          capture_output=True, text=True, check=True).stdout
+
+
+RD11 = "/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T152028Z"     # B3 run 11's replay dir
+G11 = RD11 + "/deploy/3d-unfolding/genie"
+PY11 = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
+RUN11_READS = "docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/b3-diag/b3-run11-reads.out"
+LIST = "docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv"
+
+
+def st11(p):
+    return f'1243430 newfstatat(AT_FDCWD, "{p}", {{st_mode=S_IFDIR|0755, ...}}, 0) = 0'
+
+
+def run11_trace(probe=None, exit_code=1):
+    """A trace with the calls behind B3 run 11's 13 problems (b3-run11-reads.out, bf95ada3): make-flux's reads of its
+    own deploy, the stats above it, the /global/u1 link chain, and ldd's 32-bit --verify probe exiting 1."""
+    probe = probe if probe is not None else [
+        '1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/env/lib/x.so"], 0x2 /* 9 vars */) = 0']
+    lines = [f'1243430 execve("{PY11}", ["python3", "-B", "{G11}/gen5d_v3.py", "make-flux"], 0x1 /* 9 vars */) = 0']
+    lines += [st11(p) for p in (RD11, RD11 + "/deploy", RD11 + "/deploy/3d-unfolding", G11, G11 + "/gen5d_v3.py",
+                                G11 + "/gen5d_flux_reweight.py", "/global/u1", "/global/u1/j", "/global/u1/j/josephrb")]
+    lines += [f'1243430 openat(AT_FDCWD, "{G11}", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3',
+              f'1243430 openat(AT_FDCWD, "{G11}/gen5d_v3.py", O_RDONLY|O_CLOEXEC) = 4',
+              f'1243430 openat(AT_FDCWD, "{G11}/gen5d_flux_reweight.py", O_RDONLY|O_CLOEXEC) = 5']
+    lines += probe + [f"1245298 +++ exited with {exit_code} +++", "1243430 +++ exited with 0 +++"]
+    return "\n".join(lines) + "\n"
+
+
+class Round17Reads(Tmp):
+    """Round 17 (RULINGS-A2.md, B3 run 11): reads-check's code root (the deploy the run verified), the stat of a
+    directory above W or the code root, the /global/u1/j/josephrb row, and ldd's 32-bit --verify probe."""
+
+    def rows(self):
+        return V.load_reads((RECORD_DIR / "REPLAY-READS.tsv").read_text())
+
+    def check(self, text, code=RD11 + "/deploy", rows=None):
+        return V.reads_check(text, 0, RD11 + "/run", RD11 + "/run", self.rows() if rows is None else rows,
+                             real=real16, code_root=code)
+
+    def test_run11_is_reproduced_by_round_16_then_cleared(self):
+        spec = importlib.util.spec_from_loader("pgv16", loader=None)
+        old = importlib.util.module_from_spec(spec)
+        exec(compile(git_show("785f52b4:3d-unfolding/genie/pg_verify.py"), "pg_verify@785f52b4", "exec"), old.__dict__)
+        rec16 = old.reads_check(run11_trace(), 0, RD11 + "/run", RD11 + "/run",
+                                old.load_reads(git_show(f"785f52b4:{LIST}")), real=real16)
+        out = git_show(f"bf95ada3:{RUN11_READS}")
+        problems11 = json.loads(out.split("-- begin\n", 1)[1].split("-- end", 1)[0])["problems"]
+        self.assertEqual(len(problems11), 13)
+        self.assertEqual(sorted(rec16["problems"]), sorted(problems11))      # the fixture is run 11, exactly
+        rec = self.check(run11_trace())
+        self.assertTrue(rec["pass"], rec["problems"])                       # round 17 clears all 13
+
+    def test_each_part_is_needed(self):
+        self.assertTrue(self.check(run11_trace())["pass"])
+        rec = self.check(run11_trace(), code=None)                          # no code root: the deploy is unlisted
+        self.assertIn(f"unlisted: read {G11}/gen5d_v3.py", rec["problems"])
+        rows = [r for r in self.rows() if r[0] != "/global/u1/j/josephrb"]   # no u1 row
+        self.assertEqual(self.check(run11_trace(), rows=rows)["problems"],
+                         ["unlisted: stat /global/u1", "unlisted: stat /global/u1/j",
+                          "unlisted: stat /global/u1/j/josephrb"])
+        rec = self.check(run11_trace(probe=[]))                             # an exit 1 with no probe exec
+        self.assertEqual(rec["problems"], ["child-exit: process 1245298 exited 1"])
+
+    def test_the_probe_rule_is_exact(self):
+        good = '1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */) = 0'
+        self.assertTrue(self.check(run11_trace(probe=[good]))["pass"])
+        for name, probe, code in (
+                ("another loader", ['1245298 execve("/lib64/ld-linux-x86-64.so.2", ["ld-linux-x86-64.so.2", '
+                                    '"--verify", "/x"], 0x2 /* 9 vars */) = 0'], 1),
+                ("the same name at another path", ['1245298 execve("/tmp/w/ld-linux.so.2", ["ld-linux.so.2", '
+                                                   '"--verify", "/x"], 0x2 /* 9 vars */) = 0'], 1),
+                ("no --verify", ['1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "/x"], 0x2) = 0'], 1),
+                ("another argv[0]", ['1245298 execve("/lib/ld-linux.so.2", ["ld.so", "--verify", "/x"], 0x2) = 0'], 1),
+                ("a second exec", ['1245298 execve("/bin/sh", ["sh", "-c", "x"], 0x2 /* 9 vars */) = 0', good], 1),
+                ("a failed exec", [good.replace(") = 0", ") = -1 ENOENT (No such file or directory)")], 1),
+                ("exit 2", [good], 2)):
+            with self.subTest(name):
+                rec = self.check(run11_trace(probe=probe, exit_code=code))
+                self.assertIn(f"child-exit: process 1245298 exited {code}", rec["problems"])
+
+    def test_the_code_root_allows_reads_and_stats_only(self):
+        base = run11_trace().replace("1243430 +++ exited with 0 +++\n", "")
+        for line, want in (
+                (f'1243430 openat(AT_FDCWD, "{G11}/new.py", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 6',
+                 f"unlisted: write {G11}/new.py"),                                 # a write under the code root
+                (f'1243430 openat(AT_FDCWD, "{RD11.replace("152028Z", "130622Z")}/deploy/3d-unfolding/genie/'
+                 f'pg_lib.py", O_RDONLY) = 6',
+                 f"unlisted: read {RD11.replace('152028Z', '130622Z')}/deploy/3d-unfolding/genie/pg_lib.py"),  # sibling
+                (f'1243430 openat(AT_FDCWD, "{RD11}", O_RDONLY|O_DIRECTORY) = 6', f"unlisted: read {RD11}"),
+                (f'1243430 openat(AT_FDCWD, "{RD11}/tmp/x", O_RDONLY) = 6', f"unlisted: read {RD11}/tmp/x")):
+            with self.subTest(want):
+                rec = self.check(base + line + "\n1243430 +++ exited with 0 +++\n")
+                self.assertEqual(rec["problems"], [want])                          # above it: a stat, never a read
+
+    def test_code_root_problem(self):
+        d = self.tmp
+        (d / "deploy").mkdir()
+        (d / "run").mkdir()
+        (d / "f").write_text("x")
+        os.symlink(d / "deploy", d / "link")
+        (d / "real").mkdir()
+        os.symlink(d / "real", d / "via")
+        (d / "real" / "deploy").mkdir()
+        self.assertIsNone(V.code_root_problem(str(d / "deploy"), str(d / "run")))
+        for root, w, msg in ((str(d / "nope"), str(d / "run"), "does not exist"),
+                             (str(d / "f"), str(d / "run"), "not a directory"),
+                             (str(d / "link"), str(d / "run"), "not a directory (or a link)"),
+                             (str(d / "via" / "deploy"), str(d / "run"), "a link on its path"),
+                             ("deploy", str(d / "run"), "not an absolute"),
+                             (str(d / "deploy") + "/../deploy", str(d / "run"), "not an absolute"),
+                             (str(d / "run"), str(d / "run" / "x"), "inside W or holding it"),
+                             (str(d / "run"), str(d / "run"), "inside W or holding it"),
+                             (str(d), str(d / "run"), "inside W or holding it")):
+            with self.subTest(root):
+                self.assertIn(msg, V.code_root_problem(root, w))
+
+    def test_the_command_refuses_a_bad_code_root(self):
+        d = self.tmp
+        (d / "w").mkdir()
+        (d / "reads.tsv").write_text(HDR16 + "/usr\ttree\tread\tx\tn\n/env\ttree\tread\tx\tn\n")
+        (d / "t.trace").write_text(t16('100 openat(AT_FDCWD, "/usr/lib/a.so", O_RDONLY) = 3'))
+        argv = ["reads-check", "--trace", str(d / "t.trace"), "--rc", "0", "--reads", str(d / "reads.tsv"),
+                "--w-root", str(d / "w"), "--cwd", str(d / "w"), "--out", str(d / "out.json"),
+                "--code-root", str(d / "missing")]
+        with unittest.mock.patch("sys.stdout", io.StringIO()):
+            self.assertEqual(V.main(argv), 1)
+        self.assertEqual(json.loads((d / "out.json").read_text())["problems"], ["code-root: does not exist"])
