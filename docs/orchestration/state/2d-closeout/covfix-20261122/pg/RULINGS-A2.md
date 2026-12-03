@@ -1173,3 +1173,121 @@ until that fence passes and the director binds run 11.
   4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45, launcher
   1f216aaea763ea27c3f6a45781232236e976894a99c96e9b215ee63b3dbd3faf. REPLAY-READS.tsv sha256 600abb83, PG-READS.tsv
   fdefb9d1.
+
+### Round 16, B3 run 11 (the director's binding and GO, 2026-12-03)
+
+**The binding** (the director's message): "RUN 11 is BOUND at binding commit b3cc9711, with driver run11-launch.sh
+sha256 c795f5c8e4c938a671a2fe925628e6c80db737724e905dcff79d70962cc15aaa", after a dry run; GO for one launch, deploy
+85e5eb9a and driver c795f5c8, once the dry run is clean and cov2d's ack is in; launch by 23:00Z; one launch, no
+relaunch or edit on a non-zero rc; commit before reading; END to cov2d; the outcome line and the last PG-MARK verbatim
+to the director.
+- Full shas: deploy 85e5eb9ac5f5223c9c7ede6f6622bb853484a808 (#1678's merge, 2026-12-03T15:14:33Z); driver
+  install/b3-run11/run11-launch.sh c795f5c8 (b3cc9711; its diff from run10-launch.sh is the two comment lines and the
+  DEPLOY, LAUNCHER_SHA, RUNNER_SHA and EMBED pins); runner
+  4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45; launcher
+  1f216aaea763ea27c3f6a45781232236e976894a99c96e9b215ee63b3dbd3faf; embed 785f52b4 (archive ac49e033). The same commit
+  renames run 10's receipt `install/pg-replay-g2111a.py.run10.out` (c20cc3ef, unchanged); the run-10 entries above
+  cite it by its old name.
+- Read set: round 16's REPLAY-READS.tsv (600abb83). cov2d's round-16 fence passed these exact bytes; its only
+  protected match was baseline_flux, mode "named", never opened on the executed path.
+- The dry run: `run11-dry.out` sha256 9c38c26cc6dbe971f2a240735bf755e3afe9bc95a9ddc9aab149f27dd0660c4e (ccd7a5ae), rc 0,
+  on the cert "Valid: from 2026-12-03T04:20:00 to 2026-12-04T04:21:35", 47010 s left.
+
+**The run.**
+- ACK-COV2D-B3RUN11-20261203T151956Z: `GUARD CLEAR` on login20 at 15:19:59Z, launch by 16:19:59Z.
+- Cert check by command at 15:20:18Z; the driver, launcher and runner re-shasum'd (c795f5c8, 1f216aae, 4adc00d1);
+  head ccd7a5ae, clean; pmset "Now drawing from 'AC Power'"; no receipt present.
+- One launch: driver `launch 2026-12-03T15:20:25Z` to `end 2026-12-03T15:24:22Z`, `launcher rc=3`. The watchdog stayed
+  quiet.
+- The outcome line, verbatim: `pg-replay-g2111a.py rc=3; receipt valid (verdict STOP);
+  1c369ee77179a2b8950934433b148ac928dbada80d0177c7e78b8725d6cf4075  pg-replay-g2111a.py.out; last marker: PG-MARK
+  archive-sha ok t=0.032 utc=2026-12-03T15:20:28Z`.
+- The receipt (`install/pg-replay-g2111a.py.out`, sha256 1c369ee7…; `run11-launch.out` sha256 5e262b7c…), both
+  committed (3ce68c28) before they were read. END went to cov2d.
+- The PG-RESULT: verdict STOP, stops ["Stop: the replay driver exited 1"], left 0, quiesced 0. The archive is
+  ac49e033, equal to its pin, 64 of 64 blobs; identity login36 passed. driver_lines: `[replay] start
+  2026-12-03T15:20:29Z host=login36`, `[replay] strace, the private product, the programs: pass`, `[replay] STOP:
+  make-flux's reads (the read list) rc=1`. Replay dir replay-20261203T152028Z.
+- So pg_verify.py reads-check (round 16) returned 1 on the traced make-flux: an unlisted path, or a trace or parse
+  problem. The receipt does not carry which; run/reads_check_makeflux.json, run/logs/reads_check.log and
+  run/traces/makeflux.trace are under the replay dir on /pscratch (pg_replay.sh's R is the runner's `--workdir
+  <replay>/run`), not fetched. (Corrected 12-03: this entry first said "in the replay dir".) The check runs after
+  make-flux, so whatever it flagged was already touched; cov2d was asked for its atime check of the protected paths
+  for the window.
+
+**The director's ruling on the STOP** (2026-12-03): "a finding, not a failure of the process".
+1. Nothing happens until cov2d's atime verdict on the 36 protected paths and their ancestors for
+   15:20:25–15:24:22Z, FLUXU especially. A move means the incident procedure, and the director rules again.
+2. If that verdict is clean: a GO in principle for a count-and-name-only fetch of reads_check_makeflux.json only (not
+   the trace, not the log), on the run-10 kept fetch's design (a27ea5d1). The filter runs before anything is written
+   where this lane can read it: each problem path that is protected, under a protected path, or banned for this lane
+   becomes a redaction token, with a count. The launcher's sha goes to the director, then cov2d's full fence and a
+   fresh ack.
+3. Round 17, the list or code fix, follows from that result, with a fresh fence. No run 12 before that.
+
+**The reads fetch, first attempt (2026-12-03).** The director's GO in principle after cov2d's clean atime verdict (no
+protected path or ancestor moved, FLUXU included; both phi_t controls moved; make-flux's reads at 15:24:03–15:24:13Z).
+- install/b3-diag/b3-run11-reads.sh: the read on NERSC, O_NOATIME|O_NOFOLLOW, 1 MiB cap, refusing a record that is
+  not a JSON object, and every string scrubbed there before printing: a path whose own or ancestor's sha256 is in
+  cov2d's PROTECTED_SHA256 → `<protected>` (ancestors of protected paths not redacted, the director's ruling 2);
+  this lane's ban → `<banned>`; a multi-component relative name → `<relative>`; counts printed. cov2d found a leak (a
+  path glued to another character) and the director ruled its residual pass verbatim. cov2d filled its 39 digests by
+  program into the base 0c60c88e (bcd47c0d); this lane copied it unchanged (a40b93e9). The launcher
+  b3-run11-reads-run.sh (36c81ce7) is b3-run10-kept.sh's wrapper. test_b3_run11_reads.py runs the filter offline.
+- ACK-COV2D-B3R11READS-20261203T154039Z; one launch 15:41:03–15:41:07Z, fetch rc 0; output b3-run11-reads.out
+  (93ddc0a5) and console (18bbcece) committed (738c4c8c) before reading. The output: `host login38`, `== absent`.
+- This lane's error: the fetch's P named `<replay>/reads_check_makeflux.json`, but the record is at
+  `<replay>/run/reads_check_makeflux.json` (pg-replay-g2111a.py:513 `--workdir os.path.join(w, "run")`;
+  pg_replay.sh:37 `R=$2`, :246 `--out "$R/reads_check_makeflux.json"`). The lstat found nothing; nothing was opened
+  or read (the director: "a clean no-read"). The ack is spent.
+- The fix (the director's ruling (a)): the one P line gains `/run`, cov2d's digest block byte-identical (fetch
+  72778de7…), FETCH_SHA set to it, and test_b3_run11_reads.ThePath checks P against the producers' code, with a
+  mutant (no "/run") that it kills. Then the director's check, cov2d's fresh fence and ack.
+
+**The reads fetch, corrected (2026-12-03).** ACK-COV2D-B3R11READS2-20261203T154857Z (after the two first-attempt files
+were renamed `.run1`, 018e53ee); fetch 72778de7, launcher dd4c5247; one launch 15:49:19–15:49:25Z, rc 0; output
+b3-run11-reads.out (5ece4e0b) and console (bafef36c) committed (bf95ada3) before reading. `== redacted {"banned": 0,
+"protected": 0, "relative": 0}`. The record (6617 bytes, sha256 209044da; reads_sha256 600abb83): n_events 19375,
+n_rows 42, n_unlisted 12, failed_outside 2232, pass false. Its 13 problems:
+- `child-exit: process 1245298 exited 1`: a child of make-flux exited 1 (trace_problems, pg_verify.py:300); which
+  program is not in the record.
+- 9 under the replay's deploy: `read` of <replay>/deploy/3d-unfolding/genie and its gen5d_v3.py and
+  gen5d_flux_reweight.py, and `stat` of those and of <replay>, <replay>/deploy, …/3d-unfolding, …/genie. make-flux
+  imports its own code from the deploy (pg-replay-g2111a.py:503–506), and reads-check allowed only W (<replay>/run).
+  Production has the same gap: pg_generate.sh runs from covfix-pg/deploy-<12hex>, outside W. The closure scan cannot
+  see a run-time path, and the round-16 tests stubbed make-flux.
+- 3 `stat`: /global/u1, /global/u1/j, /global/u1/j/josephrb, on the $HOME link chain on the node.
+- failed_outside_sample: failed probes only (python311.zip under $HOME, .rootlogon.C/.py, cling's include probes).
+Round 17 (proposed to the director): a `--code-root` for reads-check; a /global/u1/j/josephrb stat row; and the
+child-exit's program named before any rule changes.
+
+**The director's rulings on round 17's scope (2026-12-03).** (a) YES: `--code-root DIR`, both drivers passing "$D";
+read and stat only under it, a write there a problem; refused unless DIR is a real directory the run itself verified
+(the runner's archive check, pg_generate's deploy pin); ancestors of DIR and of W stat-allowed only; run 11's 13
+problems replayed must clear the 9 deploy and 3 /global/u1 items and still fail child-exit; mutants for dropping it,
+a write under it, a sibling replay's deploy. (b) YES: /global/u1/j/josephrb, exact, stat, "trace: the $HOME link
+chain", both lists (no read under /global/u1, from the record). (c) The child-exit's program named first, by a fetch.
+(4) The policy for failed calls: not reads (nothing opened, no atime moved, EACCES and the like included), and still
+counted and sampled.
+
+**The trace fetch (c) (2026-12-03).** b3-run11-trace.sh (16db1456): pid 1245298's records of
+<replay>/run/traces/makeflux.trace only, with the reads fetch's digest block and scrub byte for byte; launcher
+b3-run11-trace-run.sh (07f6ba6d). ACK-COV2D-B3R11TRACE-20261203T155907Z; one launch 15:59:31–15:59:34Z, rc 0; output
+(02a8dfec) and console (6b9457a6) committed (e9a9b5f2) before reading. `== redacted {"banned": 0, "protected": 0,
+"relative": 0}`; the trace 3080998 bytes, 19547 lines, sha256 fa6660a5. The record: one execve, path
+/lib/ld-linux.so.2, argv[0] ld-linux.so.2, return 0; exit `+++ exited with 1 +++`; 3 records; the ppid is not in the
+trace. So the child is the 32-bit glibc loader run by its own name, not make-flux. A hypothesis, not a reading: ldd's
+RTLDLIST probe (`"$rtld" --verify FILE`), whose 32-bit loader answers 1 for a 64-bit file.
+
+**The execs fetch (i) and the director's ruling (2026-12-03).** b3-run11-execs.sh (0b319d2c): every execve in
+makeflux.trace, per pid, with argv[1] only when it starts with "-"; the same path, digest block and scrub; launcher
+b3-run11-execs-run.sh (e9e8f87a). ACK-COV2D-B3R11EXECS-20261203T160714Z; one launch 16:07:37–16:07:40Z, rc 0; output
+(67246a8b) and console (9ee3ba29) committed (4378a6c0) before reading; `== redacted {"banned": 0, "protected": 0,
+"relative": 0}`; the same trace (fa6660a5). 13 pids ran an execve: python3 -B (make-flux); ROOT/cling's start-up
+(sh -c, ls, the conda c++ -O3 with cc1plus -E, sed); sh -c → /usr/bin/ldd (1245296, exit 0); /lib/ld-linux.so.2
+ld-linux.so.2 --verify (1245298, exit 1); /lib64/ld-linux-x86-64.so.2 --verify (1245300, exit 0); the 64-bit loader on
+the file (1245303, exit 0). 129 pids ran no execve, all exit 0. 1245298 is the only non-zero exit of the 142.
+The director: the ldd chain is CONFIRMED (an ldd exec; the 32-bit --verify exits 1; the 64-bit --verify exits 0).
+Round 17's rule, in reads-check only (make-flux's role): a child exit of 1 is allowed only for a pid whose sole exec
+is exactly /lib/ld-linux.so.2 with argv[0] ld-linux.so.2 and argv[1] --verify; every other non-zero child exit still
+fails. Mutants: another loader path; no --verify; a second exec in that pid; exit 2.

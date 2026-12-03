@@ -1,0 +1,6 @@
+now 2026-12-03T15:18:05Z
+cert         Valid: from 2026-12-03T04:20:00 to 2026-12-04T04:21:35
+cert ends 2026-12-04T04:21:35Z; 47010 s left; need 9000 s
+1f216aaea763ea27c3f6a45781232236e976894a99c96e9b215ee63b3dbd3faf  pg-node-launch.py
+4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45  pg-replay-g2111a.py
+CHECKS PASS (dry: no launch)
