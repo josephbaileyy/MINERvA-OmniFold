@@ -141,6 +141,11 @@ def other_mutants():
         ("connect", "FILL_REWROTE_ANOTHER_LINE", "# cert check and a fresh cov2d ack.\n",
          "# cert check and a fresh cov2d ack. " + re.findall(r"^JOB_SHA=([0-9a-f]{64})$", c, re.M)[0] + "\n",
          "test_the_connect_is_its_template_plus_exactly_the_four_pins"),
+        # the 2026-12-03 rc 7 (the director's ruling): the fetch gate's QOS set
+        ("connect", "QOS_GATE_EXACT_REGULAR", 'rows[0][6] in ("regular", "regular_1")', 'rows[0][6] == "regular"',
+         "test_the_fetch_gate_accepts_the_recorded_regular_1_row"),
+        ("connect", "QOS_GATE_PREFIX", 'rows[0][6] in ("regular", "regular_1")', 'rows[0][6].startswith("regular")',
+         "test_the_fetch_gate_refuses_regular_2"),
         ("fill", "FILL_GLOBAL_REPLACE", '        lines[i] = f"{k}_SHA={values[k]}"',
          '        lines = [ln.replace(f"__{k}_SHA__", values[k]) for ln in lines]',
          "test_the_fill_tool_rewrites_only_the_four_assignment_lines"),

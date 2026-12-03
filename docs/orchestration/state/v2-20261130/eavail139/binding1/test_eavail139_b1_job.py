@@ -684,5 +684,53 @@ class TestConnectFill(unittest.TestCase):
         self.assertNotEqual(fill_connect.check(bad, t, v), [])
 
 
+class TestFetchGate(unittest.TestCase):
+    """The 2026-12-03 rc 7: the fetch's COMPLETED gate wanted QOS "regular", and sacct recorded "regular_1" for job
+    62487548. The director's ruling: accept exactly the declared QOS and Perlmutter's recorded spelling of it
+    (2d-unfolding/ibub/ibub_readout.py:421). Each case runs the connect's OWN gate block through bash."""
+    JID, NAME = "62487548", "eav139_b1"
+    TAIL = "|3334|billing=256,cpu=256,energy=1087853,mem=487802M,node=1|{qos}|m3246"
+
+    def gate(self, row):
+        import subprocess
+        lines = CONNECT.read_text().split("\n")
+        end = [i for i, ln in enumerate(lines) if '|| refuse 7 "job $JID is not one COMPLETED 0:0' in ln]
+        self.assertEqual(len(end), 1, "the fetch gate's last line")
+        start = [i for i in range(end[0], -1, -1) if lines[i].startswith("  python3 -I -B -c '")]
+        self.assertTrue(start, "the fetch gate's first line")
+        block = "\n".join(lines[start[0]:end[0] + 1])
+        self.assertIn("rows[0][6]", block)
+        with tempfile.TemporaryDirectory() as t:
+            Path(t, "sacct-job.txt").write_text(row + "\n")
+            script = "\n".join([f"OUT={t}", f"JID={self.JID}", f"NAME={self.NAME}",
+                                'refuse() { echo "REFUSED: $2"; exit "$1"; }', block, "exit 0"])
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def row(self, qos, state="COMPLETED", account="m3246"):
+        return f"{self.JID}|{self.NAME}|{state}|0:0" + self.TAIL.format(qos=qos).replace("|m3246", f"|{account}")
+
+    def test_the_fetch_gate_accepts_the_recorded_regular_1_row(self):
+        # 62487548's row, verbatim from receipts/fetch-run2-20261203/fetch-run2-20261203/sacct-job.txt (#1673)
+        row = "62487548|eav139_b1|COMPLETED|0:0|3334|billing=256,cpu=256,energy=1087853,mem=487802M,node=1|regular_1|m3246"
+        self.assertEqual(self.gate(row), (0, ""))
+
+    def test_the_fetch_gate_accepts_regular(self):
+        self.assertEqual(self.gate(self.row("regular")), (0, ""))
+
+    def test_the_fetch_gate_refuses_regular_2(self):
+        rc, out = self.gate(self.row("regular_2"))
+        self.assertEqual(rc, 7, out)
+        self.assertIn("REFUSED: job 62487548 is not one COMPLETED 0:0 regular m3246", out)
+
+    def test_the_fetch_gate_refuses_regular_x(self):
+        rc, out = self.gate(self.row("regular_x"))
+        self.assertEqual(rc, 7, out)
+
+    def test_the_fetch_gate_still_refuses_a_wrong_account_or_state(self):
+        self.assertEqual(self.gate(self.row("regular_1", account="m9999"))[0], 7)
+        self.assertEqual(self.gate(self.row("regular_1", state="FAILED"))[0], 7)
+
+
 if __name__ == "__main__":
     unittest.main()
