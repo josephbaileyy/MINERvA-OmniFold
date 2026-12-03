@@ -1,0 +1,43 @@
+You are an adversarial security and code reviewer. READ-ONLY: read files only inside ./inputs (all at the top level);
+write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for every claim.
+
+Context. This is package (a) v2. tid-remote.py, validate-tid.py and connect-tid.sh will make ONE read-only ssh session to
+the NERSC login node saul, to sha256 the installed GENIE TuneId.h/TuneId.cxx of release v3_00_04a on CVMFS and compare
+them with the GENIE tag R-3_00_04 hashes (TUNE-RESOLUTION-20261202.md). The release's config/G18_02* directories hold a
+SEALED validation tune (AMENDMENT-V3E-20261201.md): nothing from them may be read, hashed, listed, or reach the session.
+- DESIGN-v2-20261202.md is the approved design, and README.md describes the package, including the director's rulings
+  (a)-(d) and the Python-version rule.
+- harness-tid.py is the capture harness: shimmed ssh, pmset and timeout; chmod-000 canaries; a test copy that differs
+  from production only in its two pin literals.
+- mutants-tid.py is the mutation runner, and receipt-*.txt are their outputs.
+- v1's byte read (bytes1-codex-report.txt, bytes1-agy-report.txt; both NOT READY) is what v2 answers.
+Saul's /usr/bin/python3 version is not assumed (the remote reports it; the validator requires >= 3.6).
+
+ITEM 1. tid-remote.py: does it open, stat or hash ONLY the fixed release components, the two flavours and the candidate
+paths (DESIGN-v2 section 5)? Can any symlink at any component (ancestor, flavour, intermediate, leaf), a FIFO, a
+directory leaf, a permission error, a hang, a race between lstat and open, or Python 3.6 differences cause a read of
+anything else (in particular under config/), a block, or a wrong verdict? Is every error a distinct fail-closed verdict,
+with ABSENT only for ENOENT on a candidate's own path? Is stdout only the closed list, in the fixed order?
+ITEM 2. connect-tid.sh and validate-tid.py:
+- the GO/BOUND/VBOUND checks, the AC gate, the OUT dir and its modes, and the sent-copy rechecks;
+- the exact ssh options and run-as string;
+- the process-group wall with TERM then KILL, and TID_CONNECT_WALL (fail-closed, 1..180, shorten only);
+- local stderr redirected to the private log;
+- the validator: the full schema, the recomputed verdict, the truncation rules, the Python version check, and its
+  fail-closed handling of any exception;
+- the single line printed.
+Can anything other than the fixed line reach the session? Can a forged, truncated or damaged transcript be judged VALID,
+or a valid one be judged with the wrong verdict?
+ITEM 3. The harness and mutants: do the cases prove the properties claimed (canaries, links, leaves, EACCES, TIMEOUT,
+the wall, forged/lying/damaged transcripts, the old-Python HDR, refusals, and the production-equals-test-copy checks)?
+Is every mutant killed by a failure of its named case with the full inventory printed? Any property without a case or
+mutant, beyond the stated residuals (the validator's NUL/non-ASCII byte checks as equivalent mutants, and the pre-ssh
+SENT-MISMATCH)? Any case that could pass on a broken package?
+ITEM 4. Anything else that would make the run unsafe, leak sealed information, or produce a wrong verdict.
+
+End with exactly these lines:
+ITEM 1: SOUND | ISSUES (list)
+ITEM 2: SOUND | ISSUES (list)
+ITEM 3: SOUND | GAPS (list)
+ITEM 4: NONE | ISSUES (list)
+VERDICT: READY | READY AFTER FIXES (list) | NOT READY (blockers)
