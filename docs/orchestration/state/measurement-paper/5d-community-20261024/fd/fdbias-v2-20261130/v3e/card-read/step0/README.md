@@ -41,3 +41,22 @@ It is replaced in every case, and only the real run exercises it. <!-- absence-o
 - The sealed dir is never committed and never printed.
 - Any numeric G18_02b value that reaches a session or a commit is an incident (CR-1), to be reported to cov2d and the
   director at once.
+
+## The one fetch run (done)
+
+The run was made under the director's GO of 2026-12-03 for one run of `0d6fe853…`, at 19:37:18–20Z. It printed
+FETCH PASS, rc 0, and `run/stdout.txt` was committed at 31ef09d8 before it was read. The fetched files:
+- `config/CommonParam.xml`;
+- `config/G18_02b/ModelConfiguration.xml`;
+- `config/G18_02b/TuneGeneratorList.xml`.
+
+Their sizes and sha256 are in `run/stdout.txt`. The sealed copies stay outside every worktree and are never opened in a
+session.
+
+## Step 0b: the class-name extractor (for the director's sha review; NOT RUN)
+
+| file | what it does |
+|---|---|
+| `extract-classes.py` | `python3 -I extract-classes.py <sealed dir>`. It requires the exact sealed file set, with each file at its pin (the three shas in `run/stdout.txt`), before it parses anything. Only `<param type="alg">` text is considered, cut at the first `/` so the Config selector is dropped. It prints `CLASS <file> genie::<Name>` only for a strict `genie::[A-Za-z][A-Za-z0-9_]*` token, sorted and de-duplicated per file, then `EXTRACT PASS classes=<n>`, or one `EXTRACT FAIL <fixed reason>`. Every line is printed after every file has been parsed, so a failure leaves no partial output. It writes nothing. |
+| `harness-extract.py` | 17 cases on planted fixture cards (never the sealed copies). Every case checks each line against three formats, and that no sentinel prints: numeric values (plain, exponent, CDATA, entity), parameter names, Config selectors, non-class alg values, comments, processing instructions, a G18_02a id. `production-pins` ties PINS to `run/stdout.txt`. |
+| `mutants-extract.py` | 19 mutants, each killed by its named case. |

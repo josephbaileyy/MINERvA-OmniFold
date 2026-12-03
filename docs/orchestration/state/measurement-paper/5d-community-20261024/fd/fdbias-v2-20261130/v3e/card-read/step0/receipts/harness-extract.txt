@@ -1,0 +1,24 @@
+# base 31ef09d8864b329c67648b564dc3e845daded0fb (extractor files uncommitted; shas below); python3 -I -B harness-extract.py; 2026-12-03T19:41:51Z
+# 2b80ed0e9d2131ad9857f276d634769ebfd2f5e8e15de06f375b202a69c3a0b4  extract-classes.py
+# 79a5ae6784c97502139b1fb755bc51f786a3b0a1fd4a8ba3546a9fe3080af5ba  harness-extract.py
+# dae7befbebae410bdc38c1805d1c86ccc7005030c95f972fa80dd1528808395c  mutants-extract.py
+INVENTORY extra-file internal-no-text malformed-xml missing-file missing-manifest no-partial-output-on-fail not-dir only-alg-type pass pin-mismatch production-pins stderr-silenced symlinked-dir symlinked-file tampered-byte usage writes-nothing
+CASE extra-file: PASS
+CASE internal-no-text: PASS
+CASE malformed-xml: PASS
+CASE missing-file: PASS
+CASE missing-manifest: PASS
+CASE no-partial-output-on-fail: PASS
+CASE not-dir: PASS
+CASE only-alg-type: PASS
+CASE pass: PASS
+CASE pin-mismatch: PASS
+CASE production-pins: PASS
+CASE stderr-silenced: PASS
+CASE symlinked-dir: PASS
+CASE symlinked-file: PASS
+CASE tampered-byte: PASS
+CASE usage: PASS
+CASE writes-nothing: PASS
+CASES 17 PASS 17 FAIL 0
+RC=0
