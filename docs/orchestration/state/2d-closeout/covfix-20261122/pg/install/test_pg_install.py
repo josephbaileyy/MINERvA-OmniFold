@@ -769,7 +769,11 @@ class Round14Vocabulary(unittest.TestCase):
         cls.deleted = json.loads(body)
 
     def replay(self):
-        return json.loads(json.dumps(self.rec["replay"]))
+        """Run 8's replay record, with round 16's make-flux reads check added as passed: these tests are of the
+        words. Round16Reads holds the record as committed, which ran make-flux untraced."""
+        r = json.loads(json.dumps(self.rec["replay"]))
+        r["checks"]["reads_check_makeflux.json"] = True
+        return r
 
     def test_each_consumer_has_exactly_the_producers_words(self):
         words = {"PINNED_BY": tuple_literal(self.GENIE / "pg_verify.py", "TRACE_PINNED_BY"),
@@ -850,12 +854,55 @@ class Round14Vocabulary(unittest.TestCase):
             self.assertEqual(f(d, self.replay()), ["t0/genie_v3.gst.root: schema differs from the record's"])
 
     def test_the_launcher_takes_run8_as_a_go_with_round_14s_words(self):
-        rec = dict(json.loads(json.dumps(self.rec)), verdict="GO", stops=[], deleted=self.deleted)
+        rec = dict(json.loads(json.dumps(self.rec)), verdict="GO", stops=[], deleted=self.deleted, replay=self.replay())
         pins = {"COMMIT": rec["commit"], "ARCHIVE_SHA256": rec["archive_sha256_pin"],
                 "BLOBS_JSON": json.dumps({f"f{i}": "0" * 40 for i in range(rec["n_blobs"])})}
         self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), [])
         with mock.patch.object(self.L, "PINNED_BY", OLD_PINNED_BY):
             self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), ["replay gated files"])
+
+
+class Round16Reads(unittest.TestCase):
+    """The FLUXU incident (RULINGS-A2.md, round 16): the replay's make-flux opened a protected file through its
+    default --hfluxcv. make-flux now runs under the open trace and its reads are checked against REPLAY-READS.tsv;
+    both consumers require that check, so a record without it, as every record up to run 10 is, is no GO."""
+
+    GENIE = HERE.parents[6] / "3d-unfolding/genie"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.L = load("pg_node_launch_r16", HERE / "pg-node-launch.py")
+        data = RUN8.read_bytes()
+        assert hashlib.sha256(data).hexdigest() == RUN8_SHA, "run 8's receipt is not the committed one"
+        cls.rec = json.loads([ln for ln in data.decode().splitlines() if ln.startswith("PG-RESULT ")][0][len("PG-RESULT "):])
+
+    def test_both_consumers_and_the_driver_list_the_reads_check(self):
+        import ast
+        text = (self.GENIE / "pg_replay.sh").read_text()
+        src = text[text.index("names = ("):]
+        names = ast.literal_eval(src[len("names = "):src.index(")\n") + 1])
+        self.assertEqual(tuple(names), RP.REPLAY_CHECKS)              # the driver's record names, in the consumers' order
+        self.assertEqual(self.L.REPLAY_CHECKS, RP.REPLAY_CHECKS)
+        self.assertIn("reads_check_makeflux.json", RP.REPLAY_CHECKS)
+        self.assertNotIn("reads_check_makeflux.json", RP.TRACES)      # not a GENIE trace: no gated files or execs
+        self.assertIn('V reads-check --trace "$R/traces/makeflux.trace" --rc 0 --reads "$REC/REPLAY-READS.tsv"', text)
+
+    def test_run8_as_committed_is_no_go(self):
+        r = json.loads(json.dumps(self.rec["replay"]))
+        self.assertNotIn("reads_check_makeflux.json", r["checks"])
+        for f in (RP.replay_problems, self.L._replay_problems):
+            self.assertEqual([x.replace("replay ", "") for x in f(r)], ["checks"], f.__module__)
+            r2 = json.loads(json.dumps(r))
+            r2["checks"]["reads_check_makeflux.json"] = False
+            self.assertEqual([x.replace("replay ", "") for x in f(r2)], ["checks"], f.__module__)
+            r2["checks"]["reads_check_makeflux.json"] = True
+            self.assertEqual(f(r2), [], f.__module__)
+
+    def test_the_archive_carries_the_read_list(self):
+        spec = importlib.util.spec_from_file_location("embed_r16", HERE / "embed_archive.py")
+        E = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(E)
+        self.assertIn("docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv", E.PATHS)
 
 
 class Round15Diagnosability(unittest.TestCase):

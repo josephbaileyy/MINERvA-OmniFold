@@ -16,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ND = Path(__file__).resolve().parents[1]
@@ -2906,3 +2907,207 @@ class Round9(Round4):
         for t in tools:                                                 # each pinned tool has a shape
             with self.subTest(t):
                 self.assertIn(f'tool == "{t}"', (GENIE / "pg_verify.py").read_text())
+
+
+# ------------------------------------------------------------------------------------- round 16: the reads-check
+
+FLUXU = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"
+PHIT16 = "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix"
+ROWS16 = [("/usr", "tree", "read"), ("/proc", "tree", "read"), ("/dev", "tree", "read"),
+          ("/env", "tree", "read"),                                                   # a stand-in conda env
+          (PHIT16, "exact", "stat"), (PHIT16 + "/phi_t.npz", "exact", "read"),
+          (PHIT16 + "/phi_t.json", "exact", "read"),
+          ("/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux", "exact", "named")]
+HDR16 = "path\tscope\tmode\tby\tnote\n"
+
+
+def t16(*lines, exit0=True):
+    body = ['100 execve("/env/bin/python3", ["python3", "-B", "g.py", "make-flux"], 0x1 /* 9 vars */) = 0'] + list(lines)
+    return "\n".join(body + (["100 +++ exited with 0 +++"] if exit0 else [])) + "\n"
+
+
+def real16(p):                     # no link anywhere: a path resolves to itself
+    return os.path.normpath(p)
+
+
+class Round16Reads(Tmp):
+    """Round 16 (RULINGS-A2.md, the FLUXU incident): pg_verify.py reads-check holds every path a traced make-flux
+    opens or looks at against the committed read list or the run's own directory."""
+
+    def check(self, text, rows=ROWS16, cwd="/w", real=real16):
+        return V.reads_check(text, 0, cwd, "/w", rows, real=real)
+
+    def test_a_clean_make_flux_passes(self):
+        r = self.check(t16('100 openat(AT_FDCWD, "/env/lib/libpython3.11.so", O_RDONLY|O_CLOEXEC) = 3',
+                           '100 newfstatat(AT_FDCWD, "/pscratch/sd/j/josephrb", {st_mode=S_IFDIR|0755}, 0) = 0',
+                           f'100 stat("{PHIT16}", {{st_mode=S_IFDIR|0755}}) = 0',
+                           f'100 openat(AT_FDCWD, "{PHIT16}/phi_t.npz", O_RDONLY|O_CLOEXEC) = 3',
+                           f'100 openat(AT_FDCWD, "{PHIT16}/phi_t.json", O_RDONLY|O_CLOEXEC) = 3',
+                           '100 openat(AT_FDCWD, "flux_phi_t_0_100.root", O_RDWR|O_CREAT|O_TRUNC, 0644) = 4',
+                           '100 openat(AT_FDCWD, "/w/flux_phi_t_0_100.json", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 5',
+                           '100 openat(AT_FDCWD, "/dev/null", O_RDWR) = 6',
+                           '100 openat(AT_FDCWD, "/proc/self/fd/7", O_RDONLY) = 7',
+                           '100 stat("/home/nobody/.rootrc", 0x7ff) = -1 ENOENT (No such file or directory)'))
+        self.assertTrue(r["pass"], r)
+        self.assertEqual((r["n_unlisted"], r["failed_outside"], r["failed_outside_sample"]),
+                         (0, 1, ["/home/nobody/.rootrc"]))       # a failed probe touched nothing: counted, not a STOP
+
+    def test_fluxu_is_a_stop_however_it_is_touched(self):
+        for line, kind in (('100 openat(AT_FDCWD, "%s", O_RDONLY) = 3' % FLUXU, "read"),
+                           ('100 open("%s", O_RDONLY) = 3' % FLUXU, "read"),
+                           ('100 stat("%s", {st_mode=S_IFREG|0644}) = 0' % FLUXU, "stat"),
+                           ('100 openat(AT_FDCWD, "%s", O_RDONLY|O_PATH) = 3' % FLUXU, "stat"),
+                           ('100 openat(AT_FDCWD, "%s", O_RDONLY|O_DIRECTORY) = 3' % os.path.dirname(FLUXU), "read"),
+                           ('100 stat("%s", {st_mode=S_IFDIR|0755}) = 0' % os.path.dirname(FLUXU), "stat")):
+            with self.subTest(line):
+                r = self.check(t16(line))
+                self.assertFalse(r["pass"])
+                self.assertIn(f"unlisted: {kind} {FLUXU if 'MEFHC' in line else os.path.dirname(FLUXU)}", r["problems"])
+
+    def test_modes_and_scopes(self):
+        al = lambda p, k: V.reads_allowed(ROWS16, p, k)          # noqa: E731
+        self.assertTrue(al("/usr/lib/x.so", "read") and al("/usr", "read"))        # a tree: itself and below
+        self.assertTrue(al(PHIT16 + "/phi_t.npz", "read"))
+        self.assertFalse(al(PHIT16 + "/other.npz", "read") or al(PHIT16 + "/other.npz", "stat"))   # exact: itself only
+        self.assertTrue(al(PHIT16, "stat"))
+        self.assertFalse(al(PHIT16, "read"))                     # a stat row is never opened
+        self.assertTrue(al("/", "stat") and al("/pscratch/sd/j", "stat"))          # a directory above a row: looked at
+        self.assertFalse(al("/pscratch/sd/j", "read"))            # ... but never read
+        self.assertFalse(al("/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux", "stat"))   # named
+        self.assertFalse(al("/pscratch/sd/j/josephrb/MINERvA-OmniFold", "stat"))   # above only a named row
+        self.assertFalse(al("/usrx", "read") or al("/us", "read"))                 # no prefix match
+        r = self.check(t16(f'100 execve("{PHIT16}", ["x"], 0x1 /* 9 vars */) = 0'))
+        self.assertIn(f"unlisted: read {PHIT16}", r["problems"])  # an exec reads its file: a stat row never allows it
+
+    def test_writes_stay_in_w(self):
+        for line in ('100 openat(AT_FDCWD, "/env/x", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3',
+                     '100 openat(AT_FDCWD, "/usr/tmp.root", O_RDWR|O_CREAT, 0644) = 3',
+                     '100 unlink("/env/y") = 0', '100 mkdir("/env/d", 0755) = 0', '100 rename("/w/a", "/env/a") = 0',
+                     '100 truncate("/usr/z", 0) = 0'):
+            with self.subTest(line):
+                r = self.check(t16(line))
+                self.assertFalse(r["pass"])
+                self.assertTrue(any(x.startswith("unlisted: write /") for x in r["problems"]), r["problems"])
+        self.assertTrue(self.check(t16('100 openat(AT_FDCWD, "/w/out.root", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3'))["pass"])
+
+    def test_names_are_resolved_or_stop(self):
+        self.assertTrue(self.check(t16('100 openat(AT_FDCWD, "tmp/a", O_RDONLY) = 3'))["pass"])   # relative: under cwd W
+        r = self.check(t16('100 openat(AT_FDCWD, "a", O_RDONLY) = 3'), cwd="/usr/share")
+        self.assertTrue(r["pass"], r)
+        r = self.check(t16('100 chdir("/usr") = 0', '100 openat(AT_FDCWD, "a", O_RDONLY) = 3'))
+        self.assertIn("unresolved: openat of 'a'", r["problems"])        # after a chdir the cwd is unknown
+        r = self.check(t16('100 openat(3, "a", O_RDONLY) = 4'))
+        self.assertIn("unresolved: openat of 'a'", r["problems"])        # relative to a descriptor
+        r = self.check(t16('100 fchdir(3) = 0', '100 openat(AT_FDCWD, "a", O_RDONLY) = 3'))
+        self.assertIn("fchdir: a traced process changed its directory by descriptor", r["problems"])
+        r = self.check(t16('100 openat(AT_FDCWD, "/usr/../pscratch/x", O_RDONLY) = 3'))
+        self.assertFalse(r["pass"])                                          # '..' climbs out of a row
+
+    def test_a_link_out_of_a_row_is_followed(self):
+        d = self.tmp
+        (d / "env").mkdir()
+        (d / "secret").write_text("x")
+        os.symlink(d / "secret", d / "env" / "link")
+        rows = [(str(d / "env"), "tree", "read")]
+        r = V.reads_check(t16(f'100 openat(AT_FDCWD, "{d}/env/link", O_RDONLY) = 3').replace("/env/bin/python3",
+                                                                                           f"{d}/env/python3"),
+                          0, str(d / "w"), str(d / "w"), rows)
+        self.assertIn(f"unlisted: read {d}/secret", r["problems"])
+        self.assertNotIn(f"unlisted: read {d}/env/link", r["problems"])  # the name as given is listed
+        r = V.reads_check(t16(f'100 openat(AT_FDCWD, "{d}/env/gone", O_RDONLY) = 3').replace("/env/bin/python3",
+                                                                                           f"{d}/env/python3"),
+                          0, str(d / "w"), str(d / "w"), rows)
+        self.assertTrue(r["pass"], r)                                     # a file since removed: its directory resolves
+        r = self.check(t16('100 openat(AT_FDCWD, "/env/x", O_RDONLY) = 3'), real=lambda p: None)
+        self.assertIn("resolve-failed: openat of /env/x", r["problems"])
+        r = self.check(t16('100 openat(AT_FDCWD, "/proc/self/fd/3", O_RDONLY) = 3'),
+                       real=lambda p: "/secret" if p.startswith("/proc/") else os.path.normpath(p))
+        self.assertTrue(r["pass"], r)                  # /proc, /dev, /sys: held as named, never resolved by the checker
+
+    def test_the_trace_itself(self):
+        r = self.check(t16(exit0=False))
+        self.assertIn("no-terminal: processes ['100'] have no exit record", r["problems"])
+        r = self.check(t16().replace("/env/bin/python3", "/usr/bin/true").replace('"python3"', '"true"'))
+        self.assertTrue(any(x.startswith("reads-program:") for x in r["problems"]))
+        self.assertFalse(self.check("")["pass"])
+        self.assertFalse(V.reads_check(t16(), 1, "/w", "/w", ROWS16, real=real16)["pass"])      # strace's rc
+        r = V.reads_check(t16(), 0, "/w", "/w", None)
+        self.assertEqual((r["pass"], r["problems"]), (False, ["internal-error: TypeError"]))
+
+    def test_the_list_is_read_strictly(self):
+        good = HDR16 + "/usr\ttree\tread\tpg_verify.py:106\tsystem\n"
+        self.assertEqual(V.load_reads("# a comment\n" + good), [("/usr", "tree", "read")])
+        for bad in ("", "path\tscope\tmode\tby\n/usr\ttree\tread\tx\tn\n", HDR16 + "usr\ttree\tread\tx\tn\n",
+                    HDR16 + "/usr/\ttree\tread\tx\tn\n", HDR16 + "/usr/../etc\ttree\tread\tx\tn\n",
+                    HDR16 + "//usr\ttree\tread\tx\tn\n", HDR16 + "/usr\tall\tread\tx\tn\n",
+                    HDR16 + "/usr\ttree\twrite\tx\tn\n", HDR16 + "/usr\ttree\tread\t\tn\n",
+                    HDR16 + "/usr\ttree\tread\tx\n", HDR16 + "/usr\ttree\tread\tx\tn\n/usr\texact\tstat\ty\tn\n",
+                    HDR16 + " /usr\ttree\tread\tx\tn\n"):
+            with self.subTest(bad):
+                with self.assertRaises(V.Fail):
+                    V.load_reads(bad)
+
+    def test_the_command(self):
+        d = self.tmp
+        (d / "reads.tsv").write_text(HDR16 + "/usr\ttree\tread\tx\tn\n/env\ttree\tread\tx\tn\n")
+        (d / "t.trace").write_text(t16('100 openat(AT_FDCWD, "/usr/lib/a.so", O_RDONLY) = 3'))
+        argv = ["reads-check", "--trace", str(d / "t.trace"), "--rc", "0", "--reads", str(d / "reads.tsv"),
+                "--w-root", str(d), "--cwd", str(d), "--out", str(d / "out.json")]
+        out = io.StringIO()
+        with unittest.mock.patch("sys.stdout", out), unittest.mock.patch.object(V, "_reads_real", real16), \
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16)):
+            self.assertEqual(V.main(argv), 0)
+        rec = json.loads((d / "out.json").read_text())
+        self.assertTrue(rec["pass"])
+        self.assertEqual(rec["reads_sha256"], sha((d / "reads.tsv").read_bytes()))
+        with unittest.mock.patch("sys.stdout", io.StringIO()), unittest.mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(V.main(argv), 2)                            # never overwrites its record
+        (d / "out.json").unlink()
+        (d / "t.trace").write_text(t16('100 openat(AT_FDCWD, "%s", O_RDONLY) = 3' % FLUXU))
+        with unittest.mock.patch("sys.stdout", io.StringIO()), \
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16)):
+            self.assertEqual(V.main(argv), 1)
+        self.assertIn(f"unlisted: read {FLUXU}", json.loads((d / "out.json").read_text())["problems"])
+        (d / "out.json").unlink()
+        (d / "reads.tsv").write_text("not a list\n")
+        with unittest.mock.patch("sys.stdout", io.StringIO()):
+            self.assertEqual(V.main(argv), 1)                            # an unreadable list fails closed
+        self.assertEqual(json.loads((d / "out.json").read_text())["problems"], ["internal-error: Fail"])
+
+    def test_the_flux_mode_refuses_and_runs(self):
+        d = self.tmp
+        (d / "bin").mkdir()
+        (d / "bin" / "python3").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$PG_ARGV_LOG"\n: > "$7"\n')
+        (d / "bin" / "python3").chmod(0o755)
+        env = {"PATH": f"{d}/bin:/usr/bin:/bin", "PG_ARGV_LOG": str(d / "argv"), "HOME": str(d)}
+
+        def run(*args, **extra):
+            return subprocess.run(["bash", str(GENIE / "run_gevgen_v3.sh"), "flux", *args], env=dict(env, **extra),
+                                  capture_output=True, text=True)
+        out = d / "w" / "flux.root"
+        out.parent.mkdir()
+        w = str(out.parent)
+        for args, msg in (((("phit", str(out), w), "refusing: the phi_t directory is not absolute")),
+                          ((str(d), "w/flux.root", w), "refusing: the flux file is not absolute"),
+                          ((str(d), str(out), "w"), "refusing: the run directory is not absolute"),
+                          ((str(d), str(out)), "refusing: the run directory is not absolute")):
+            p = run(*args)
+            self.assertEqual((p.returncode, p.stderr.strip()), (2, msg))
+        p = run(str(d), str(out), w, PG_TRACE_DIR=str(d))                   # the mode asks pg_trace for its prefix
+        self.assertEqual((p.returncode, p.stderr.strip()), (2, "refusing: PG_STRACE_FD is not a descriptor above 2"))
+        self.assertFalse((d / "argv").exists())
+        p = run(str(d), str(out), w)                                    # untraced only with neither input given
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual((d / "argv").read_text().split("\n")[:-1],
+                         ["-B", str(GENIE / "gen5d_v3.py"), "make-flux", "--phi-t-dir", str(d), "--out", str(out),
+                          "--w-root", w])
+        p = run(str(d), str(out), w)
+        self.assertEqual((p.returncode, p.stderr.strip()), (2, f"refusing to overwrite {out}"))
+
+    def test_the_wrapper_traces_make_flux_with_the_pinned_set(self):
+        text = (GENIE / "run_gevgen_v3.sh").read_text()
+        mode = text[text.index("  flux)   #"):text.index("  *) echo \"unknown mode")]
+        self.assertIn('    pg_trace makeflux\n    "${PG_TRACE[@]}" python3 -B "$HERE/gen5d_v3.py" make-flux --phi-t-dir '
+                      '"$PHIT" --out "$OUT" --w-root "$WROOT"\n', mode)
+        self.assertNotIn("--hfluxcv", mode)
+        self.assertIn(V.TRACE_SET, text)                                  # the one trace set, as for every role

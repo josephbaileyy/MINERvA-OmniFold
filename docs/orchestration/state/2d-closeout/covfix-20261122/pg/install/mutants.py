@@ -202,6 +202,9 @@ M = [(f, old, new, what, "install") for f, old, new, what in [
     (NL, '        write_all(fd, f"# last marker: {last}\\n".encode())', '        pass', "r15: the receipt omits the last marker"),
     (NL, '  {out}; last marker: {last}")', '  {out}")', "r15: the summary omits the last marker"),
     (NL, '    return marks[-1] if marks', '    return marks[0] if marks', "r15: the first marker reported"),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py', '"pin_hash_start.json", "pin_hash_end.json", "reads_check_makeflux.json")', '"pin_hash_start.json", "pin_hash_end.json")', 'r16: the runner does not require the reads check'),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py', '"pin_hash_start.json", "pin_hash_end.json", "reads_check_makeflux.json")', '"pin_hash_start.json", "pin_hash_end.json")', 'r16: the launcher does not require the reads check'),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/embed_archive.py', ', f"{REC}/REPLAY-READS.tsv"]', ']', 'r16: the archive without the read list'),
 ]]
 
 if __name__ == "__main__":
