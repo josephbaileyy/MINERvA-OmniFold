@@ -78,7 +78,7 @@ is a missed test of a new item. I fixed all three, and each fix was verified kil
 
 - **L1:** per-operation alarms on close, stderr setup and stdout writes. The remote's outer `timeout -k 10 120` and the
   validator already make any truncated transcript INVALID.
-- **L2:** a cleanup error replacing a pending verdict always yields a FAIL, never a PASS.
+- **L2:** a cleanup error replacing a pending verdict always yields FAIL, never PASS.
 - **L3:** the canaries detect tokens and EACCES on open, not every filesystem operation. There is no local syscall tracing.
 - **L4:** the timeout shim does not simulate KILL escalation.
 - **L5:** the Python-version cases rewrite the HDR, because no local 3.6 exists.

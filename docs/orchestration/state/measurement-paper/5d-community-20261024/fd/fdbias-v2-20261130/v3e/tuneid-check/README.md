@@ -163,7 +163,7 @@ is committed before it is read.
 - **(d):** the pre-ssh SENT-MISMATCH needs a race to reach, so it is not tested. <!-- absence-ok: a stated residual (ruling (d)), not a claim that a result does not exist -->
 - **L1:** per-operation alarms on close, stderr setup and stdout writes. The remote's outer `timeout -k 10 120` and the
   validator already make any truncated transcript INVALID.
-- **L2:** a cleanup error replacing a pending verdict always yields a FAIL, never a PASS.
+- **L2:** a cleanup error replacing a pending verdict always yields FAIL, never PASS.
 - **L3:** the canaries detect tokens and EACCES on open, not every filesystem operation. There is no local syscall
   tracing.
 - **L4:** the timeout shim does not simulate KILL escalation.
