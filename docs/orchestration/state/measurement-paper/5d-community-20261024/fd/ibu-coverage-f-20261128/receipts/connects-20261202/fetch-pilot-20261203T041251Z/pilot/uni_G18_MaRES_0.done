@@ -1,0 +1,1 @@
+{"unit": "uni_G18_MaRES_0", "kind": "universe", "tune": "G18", "job": "62468058", "deploy_head": "d73a9c0aedf6092cb469eec4b295a212fb06f2d0", "verdict": "PASS", "seconds": 291.872, "sha256": "c17664b90547a7bb4af270ba04cabfa3926654430139e223408a5cbffa0caf06", "root_sha256": "c35b2e79de76882ded53818513ac8e2744525b1b3971f283513607b0b661b662"}

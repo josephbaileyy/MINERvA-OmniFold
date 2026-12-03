@@ -1,0 +1,2 @@
+{"pass": true, "gate": {"used_node_h": 5.316388888888889, "cap": 56.4, "pass": true}}
+GO: fence clear and gate within the cap
