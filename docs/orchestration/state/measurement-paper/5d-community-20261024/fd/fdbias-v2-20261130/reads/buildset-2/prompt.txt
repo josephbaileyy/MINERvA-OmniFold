@@ -1,0 +1,34 @@
+You are an adversarial statistics and design reviewer, round 2 of at most 4. READ-ONLY: read files only inside
+./inputs; write nothing; run nothing; no network. Your whole report goes to standard output.
+
+Context. inputs/AMENDMENT-A-BUILDSET-DRAFT-20261202.md is draft 1 of a build-set amendment offering the director three
+options (a collapse, b same-law slot, c caveat) for a degeneracy in FDBIAS Amendment A rev 2's GENIE family
+(inputs/AMENDMENT-A-rev2.md, bound; inputs/FDBIAS-DECLARATION.md, rev 1): nominal and A7_mnvtune have the same truth
+law. inputs/round1/ holds the two round-1 reports on draft 0; inputs/DISPOSITIONS.md is the author's disposition of
+every round-1 finding, accepted by the director. Cited sources: inputs/nd-unfolding/fd_f0_regrade.py,
+inputs/null-mnvtune_v1-J.json, inputs/test_adapters.py. The draft makes no recommendation; the director rules. Cite
+file:line for every claim, and check every coefficient, weight, variance and price by your own arithmetic.
+
+ITEM 1. Closure: for EVERY finding in both round-1 reports, is it FIXED, PARTLY-FIXED or NOT-FIXED in draft 1, as the
+dispositions say? Is the one rejection (the per-direction share phi_{k,i}) justified?
+
+ITEM 2. Option (b): is the same-law rule now exact and fail-closed, and well-defined on production inputs? Is the slot
+rule applied consistently to M_f^raw, o-hat, N_o-hat, M_f^c and the member-share print, for both (b1) and (b2)? Is the
+variance table correct and correctly conditioned? Is the one-member-failure rule complete?
+
+ITEM 3. Option (a): are the V_prior / s_genie_mec table, the seed consequences, the single-point-of-failure note and
+every price figure (incl. the pilot / 2N+4 reconciliation) correct?
+
+ITEM 4. The diagnostics that replace s_k (the paired option comparison; the remove-and-reclip influence print; the
+undefined guard): well-defined, sound, and unable to influence the choice? Is the freeze-before-residuals rule enough
+to stop the 0.20 gate from steering the option?
+
+ITEM 5. Anything still wrong, missing or misleading that the director needs before ruling, including whether option
+(c)'s list of remaining double counts is complete and its caveat wording accurate.
+
+End with exactly these lines:
+ITEM 1: ALL-FIXED | GAPS (list)
+ITEM 2: SOUND | GAPS (list)
+ITEM 3: CORRECT | ERRORS (list)
+ITEM 4: SOUND | GAPS (list)
+ITEM 5: NONE | ISSUES (list)

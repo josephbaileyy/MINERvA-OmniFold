@@ -1,0 +1,20 @@
+**Q1**
+
+- **B1 — Closed.** The four legacy diagnostics use the fixed F0b rows, each row’s historical estimator, and rev 1’s equal-member weights from the committed legacy table. Production A0 exclusions do not carry over. Replacing draft 3’s slot weights for S-6, S-Q, and S-P is sound because §3 verifies the production law only, and production sensitivities still use the retained slot coefficients. `DRAFT4-AMENDMENT-A-BUILDSET.md:56–69,124–126`
+- **B2 — Open.** The revision pins the inputs, records both central divisors, separates later exclusions, and binds the retained-set pass to the release. The pass must also match each surviving pair member’s central divisor to its recorded value. Matching the vector hash and checking equality between two intact members cannot establish that replay match. `DRAFT4-AMENDMENT-A-BUILDSET.md:80,82–83,93–101,111–112`
+- **B3 — Closed.** The pilot names the independent native runs, backend, shared seed and salts, exact operands in both readings, and stop condition for missing or mismatched evidence. It runs outside the bulk ensembles. `DRAFT4-AMENDMENT-A-BUILDSET.md:102–109`
+- **B4 — Open.** The operands, statistic, rank rule, hold threshold, and ruling outcomes are specified. Unsealing still requires only that an A4 record exist. It must require the matching A4 commit for the candidate and operands that produced the sealed value and flag. `DRAFT4-AMENDMENT-A-BUILDSET.md:196–202,208–218`
+- **B5 — Open.** The freeze identity and field-level outcomes are bound. The guard order still needs to be executable. Check the inputs before normalization and eigendecomposition, check the computed spectrum before inversion, and check each computed result before printing. The blanket requirement to apply all guards before any eigendecomposition puts the eigenvalue guard before the operation that supplies its operands. `DRAFT4-AMENDMENT-A-BUILDSET.md:132–144`
+- **MINOR1 — Closed.** The production same-law premise is conditional on §3 passing. `DRAFT4-AMENDMENT-A-BUILDSET.md:15–16`
+- **MINOR2 — Closed.** Critical values and power are recomputed and frozen. Widths are checked against the fixed rules. `DRAFT4-AMENDMENT-A-BUILDSET.md:148–149`
+
+**Q2.** The delta adds no route to restore double weighting in production. It does leave divisor drift unchecked on replay, permits a stale A4 record to unlock S-SPAN before the current candidate is committed, and introduces a circular guard order. The new header also says “both MINORs,” although the source report lists three bullets and the closure map covers two. `d3-d4.diff:10–12,38–51,73–79,97–99,116–120,135–137` · `round4-codex-report.txt:13–17` · `CLOSURE.md:14–15`
+
+B1: CLOSED
+B2: OPEN (require exact replay matching of each surviving pair member’s recorded central divisor)
+B3: CLOSED
+B4: OPEN (require the matching A4 commit before unsealing the candidate’s value and flag)
+B5: OPEN (stage input, eigenvalue, and result guards in executable order)
+MINOR1: CLOSED
+MINOR2: CLOSED
+DELTA: NEW ERROR (unchecked divisor replay, stale-record unsealing, circular guard order, header minor-count mismatch)
