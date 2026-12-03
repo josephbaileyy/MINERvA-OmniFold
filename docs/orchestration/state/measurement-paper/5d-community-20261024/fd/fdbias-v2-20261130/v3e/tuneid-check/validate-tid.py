@@ -9,13 +9,22 @@ VALID needs:
 - a line sequence that follows the remote's schema exactly;
 - for a complete sequence, the MATCH lines and the verdict recomputed here from the FILE/ABSENT lines and the pins, and
   equal to the remote's.
-A FAIL may cut the sequence short only with a walk reason, and only where that reason can arise."""
+A FAIL may cut the sequence short only with a reason that can arise at that point (PHASE_REASONS):
+- before the first FLAVOUR line: MISSING-RELEASE, FLAVOURS, LINK, NOT-DIR, ACCESS-ERROR, TIMEOUT, INTERNAL;
+- before the second FLAVOUR line: FLAVOURS, LINK, NOT-DIR, ACCESS-ERROR, TIMEOUT, INTERNAL;
+- among the candidate lines: LINK, NOT-DIR, NOT-REGULAR, ACCESS-ERROR, TIMEOUT, INTERNAL;
+- among the MATCH lines (none of which can be wrong): INTERNAL."""
 import ast
 import re
 import sys
 
 INVALID = "transcript=INVALID verdict=NONE remote-python=NONE"
-WALK = ("LINK", "NOT-DIR", "NOT-REGULAR", "ACCESS-ERROR", "TIMEOUT", "INTERNAL")
+PHASE_REASONS = {
+    "release": ("MISSING-RELEASE", "FLAVOURS", "LINK", "NOT-DIR", "ACCESS-ERROR", "TIMEOUT", "INTERNAL"),
+    "flavour": ("FLAVOURS", "LINK", "NOT-DIR", "ACCESS-ERROR", "TIMEOUT", "INTERNAL"),
+    "candidates": ("LINK", "NOT-DIR", "NOT-REGULAR", "ACCESS-ERROR", "TIMEOUT", "INTERNAL"),
+    "match": ("INTERNAL",),
+}
 
 
 def remote_constants(src):
@@ -79,13 +88,13 @@ def judge(out_bytes, err_bytes, rc_text, remote_src):
         m = re.fullmatch(r"TID VERDICT FAIL ([A-Z-]+)", rest[0]) if len(rest) == 1 else None
         return f"transcript=VALID verdict=FAIL remote-python={py}" if m and m.group(1) in allowed else INVALID
 
-    hdr = re.fullmatch(r"TID HDR v2 (\d+)\.(\d+)", take() or "")
+    hdr = re.fullmatch(r"TID HDR v2 ([1-9][0-9]*)\.(0|[1-9][0-9]*)", take() or "")
     if not hdr or (int(hdr.group(1)), int(hdr.group(2))) < (3, 6):
         return INVALID
     py = f"{int(hdr.group(1))}.{int(hdr.group(2))}"
     for n, f in enumerate(k["FLAVOURS"]):
         if i < len(body) and body[i].startswith("TID VERDICT FAIL "):
-            return fail_here(("MISSING-RELEASE", "FLAVOURS") + WALK if n == 0 else ("FLAVOURS",) + WALK)
+            return fail_here(PHASE_REASONS["release" if n == 0 else "flavour"])
         if take() != f"TID FLAVOUR {f}":
             return INVALID
     found = {}
@@ -93,7 +102,7 @@ def judge(out_bytes, err_bytes, rc_text, remote_src):
         found[f] = {}
         for rel in k["CANDIDATES"]:
             if i < len(body) and body[i].startswith("TID VERDICT FAIL "):
-                return fail_here(WALK)
+                return fail_here(PHASE_REASONS["candidates"])
             line = take()
             m = re.fullmatch(rf"TID FILE {re.escape(f)} {re.escape(rel)} ([0-9a-f]{{64}})", line or "")
             if m:
@@ -103,7 +112,12 @@ def judge(out_bytes, err_bytes, rc_text, remote_src):
             else:
                 return INVALID
     want_match, want_verdict = recompute(found, k)
-    if body[i:] != want_match + [want_verdict]:
+    for m in want_match:
+        if i < len(body) and body[i].startswith("TID VERDICT FAIL "):
+            return fail_here(PHASE_REASONS["match"])
+        if take() != m:
+            return INVALID
+    if body[i:] != [want_verdict]:
         return INVALID
     return f"transcript=VALID verdict={want_verdict.split()[2]} remote-python={py}"
 

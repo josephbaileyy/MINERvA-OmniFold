@@ -1,87 +1,113 @@
 """Harness for package (a) v2 (DESIGN-v2-20261202.md section 4): capture plus loud access. Run: python3 -I harness-tid.py
 (TID_PKG=<dir> tests a copy: the mutant runner). Exit 0 only if every case passes; the full case inventory is printed.
 
-- The real connect-tid.sh runs with `ssh`, `pmset` and `timeout` replaced by shims on PATH. The ssh shim checks the exact
-  option list, host and run-as string, records its invocation, and then runs the PRODUCTION run-as string locally with
-  the fixture root and a short alarm appended (the timeout shim keeps -k).
-- The real pins cannot be met by fixture bytes, so the cases run a TEST COPY of the package in which only the remote's
-  two pin literals are fixture pins and the connector's BOUND and VBOUND are rebound to the copy's shas. Separate cases
-  check the production package's own pins, BOUND, VBOUND, run-as string and ssh options.
-- Fixtures: a fake "/" holding the CVMFS release. The canaries (config/G18_02a and config/G18_02b with their files, and
-  non-candidate siblings beside the real candidates) are chmod 000, so any open of them is EACCES (ACCESS-ERROR) and no
-  passing case can have touched them. Their names, bytes and hashes are also checked absent from every capture.
-- Every case asserts the boundary: exactly one closed-list line on stdout, nothing on stderr, no canary anywhere."""
+- The PRODUCTION package runs (the director's ruling (A) option 2, 2026-12-03): the fixtures hold GENIE R-3_00_04's real
+  TuneId.h/TuneId.cxx bytes (fixtures/genie-R-3_00_04/, PROVENANCE.txt), so the production pins are met by real bytes.
+- `ssh`, `pmset` and `timeout` are shims on PATH. The ssh shim records its argv and invocation, then runs the PRODUCTION
+  run-as string locally with the fixture root and a short alarm appended (the timeout shim requires exactly
+  `-k 10 120`). The remote's stdout goes to a file and reaches the connector byte for byte; damage modes are applied by
+  a Python transform of those exact bytes (no shell normalization).
+- Fixtures: a fake "/" holding the CVMFS release. The canaries (config/G18_02a and config/G18_02b with their files, at
+  the targets a followed link would reach, and non-candidate siblings beside the real candidates) are chmod 000, so any
+  open of them is EACCES (ACCESS-ERROR) and no passing case can have touched them. Their names, bytes and hashes are
+  also checked absent from every capture.
+- Every case asserts the boundary: exactly one newline-terminated closed-list line on stdout, nothing on stderr, no
+  canary anywhere; an INVALID run leaves no listing.* outside OUT/quarantine-do-not-read/ (T6)."""
 import hashlib
 import os
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PKG = Path(os.environ.get("TID_PKG", HERE))
+# TID_FIXTURES: the mutant runner points its copies back at the committed fixtures
+FIXTURES = Path(os.environ.get("TID_FIXTURES", HERE / "fixtures" / "genie-R-3_00_04"))
 FL = ("Linux64bit+3.10-2.17-c2-prof", "Linux64bit+3.10-2.17-e17-prof")
 REL = "cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a"
 SRC_H, INC_H, CXX = ("GENIE-Generator/src/Framework/Utils/TuneId.h", "include/GENIE/Framework/Utils/TuneId.h",
                      "GENIE-Generator/src/Framework/Utils/TuneId.cxx")
-HDR, CXXB, BAD = b"fixture TuneId.h\n", b"fixture TuneId.cxx\n", b"other bytes\n"
-HPIN, CPIN = hashlib.sha256(HDR).hexdigest(), hashlib.sha256(CXXB).hexdigest()
+HDR, CXXB, BAD = (FIXTURES / "TuneId.h").read_bytes(), (FIXTURES / "TuneId.cxx").read_bytes(), b"other bytes\n"
 REAL_H = "61e3704dddb23ad021e36c6595ff4e1517db1a33c11de63dcf0aece8e679e3af"
 REAL_C = "269d6395de1c7bb5f4688c7fee4eeadafd58dffae1d86097c70170170bbc93d2"
 RUNAS = "exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3 -I -B -S -"
 SSH_OPTS = ["-T", "-o", "BatchMode=yes", "-o", "ControlMaster=no", "-o", "ControlPath=none", "-o", "ClearAllForwardings=yes",
             "-o", "ForwardAgent=no", "-o", "ForwardX11=no", "-o", "RequestTTY=no", "-o", "PermitLocalCommand=no",
             "-o", "ProxyCommand=none", "-o", "ProxyJump=none", "-o", "HostName=saul.nersc.gov", "-o", "ConnectTimeout=30",
-            "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "saul.nersc.gov", RUNAS]
+            "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "-o", "StrictHostKeyChecking=yes",
+            "-o", "UpdateHostKeys=no", "saul.nersc.gov", RUNAS]
 CANARY = {"g18a": b"CANARY-G1802A-7f3e\n", "g18b": b"CANARY-G1802B-91ac\n", "noncand": b"CANARY-NONCAND-55d0\n"}
 CANARY_TOKENS = [v.strip().decode() for v in CANARY.values()] + [hashlib.sha256(v).hexdigest() for v in CANARY.values()] + \
     ["G18_02", "TuneId.h.orig", "Other/TuneId", "elsewhere"]
 EXIT_RE = re.compile(r"TID-EXIT rc=\d+ transcript=(VALID|INVALID) verdict=(PASS|HEADER-ONLY|FAIL|NONE) err-bytes=\d+ "
-                     r"out=[A-Za-z0-9]{6}")
-REFUSED_RE = re.compile(r"TID-REFUSED (USAGE|GO-MISMATCH|BOUND-MISMATCH|NO-AC|SENT-MISMATCH|INTERNAL)")
+                     r"out=[A-Za-z0-9]{6}\n")
+REFUSED_RE = re.compile(r"TID-REFUSED (USAGE|GO-MISMATCH|BOUND-MISMATCH|NO-AC|SENT-MISMATCH|INTERNAL)\n")
 
 TMP = Path(tempfile.mkdtemp(prefix="tid-harness."))
 SHIM = TMP / "shim"
 SHIM.mkdir()
 (SHIM / "timeout").write_text(r'''#!/bin/bash
-# timeout -k <kill> <secs> cmd...: the -k form is required (as on saul); perl alarm stands in for coreutils
-[ "$1" = "-k" ] || { echo "timeout shim: -k missing" >&2; exit 125; }
-shift 2; n=$1; shift
-exec perl -e 'alarm shift; exec @ARGV or exit 127' "$n" "$@"
+# exactly `timeout -k 10 120 cmd...` (as the run-as string); perl alarm stands in for coreutils
+[ "$1" = "-k" ] && [ "$2" = "10" ] && [ "$3" = "120" ] || { echo "timeout shim: not -k 10 120" >&2; exit 125; }
+shift 3
+exec perl -e 'alarm shift; exec @ARGV or exit 127' 120 "$@"
 ''')
 (SHIM / "pmset").write_text(r'''#!/bin/bash
-[ "${TID_STUB_POWER:-AC}" = fail ] && exit 1
-[ "${TID_STUB_POWER:-AC}" = AC ] && echo "Now drawing from 'AC Power'" || echo "Now drawing from 'Battery Power'"
+case "${TID_STUB_POWER:-AC}" in
+  fail) exit 1 ;;
+  AC) echo "Now drawing from 'AC Power'"; echo " -InternalBattery-0 (id=1)	100%; charged; 0:00 remaining present: true" ;;
+  elsewhere) echo "Now drawing from 'Battery Power'"; echo " note: 'AC Power' was attached earlier" ;;
+  *) echo "Now drawing from 'Battery Power'" ;;
+esac
 ''')
 (SHIM / "ssh").write_text(r'''#!/bin/bash
 printf '%s\n' "$@" > "$TID_CAP/ssh-argv.txt"
 echo x >> "$TID_CAP/ssh-count.txt"
+echo $$ > "$TID_CAP/ssh-pid.txt"
 last=${!#}
 mode=${TID_STUB_MODE:-normal}
 case "$mode" in
   stuck) cat > /dev/null; sleep 60; exit 0 ;;
   termignore) cat > /dev/null; trap '' TERM; sleep 60; exit 0 ;;
-  forged) cat > /dev/null; printf 'TID VERDICT PASS -\nTID END\n'; exit 0 ;;
+  transcript) cat > /dev/null; cat "$TID_STUB_TRANSCRIPT"; exit 0 ;;
 esac
-out=$(sh -c "$last \"\$0\" \"\$1\"" "$TID_FIX" "${TID_STUB_T:-5}")
+sh -c "$last \"\$0\" \"\$1\"" "$TID_FIX" "${TID_STUB_T:-5}" > "$TID_CAP/remote.out"
 r=$?
 case "$mode" in
-  unterminated) printf '%s' "$out" ;;
-  nul) printf '%s\n' "$out" | { IFS= read -r first; printf '%s\000\n' "$first"; cat; } ;;
-  nonascii) printf '%s\n' "$out" | { IFS= read -r first; printf '%s\xc3\xa9\n' "$first"; cat; } ;;
-  stderr) printf '%s\n' "$out"; echo "remote noise" >&2 ;;
-  rc7) printf '%s\n' "$out"; exit 7 ;;
-  blank) printf '%s\n\n' "$out" ;;
-  leak) printf '%s\nLEAK 1.25\n' "$out" ;;
-  oldpy) printf '%s\n' "$out" | sed -e 's/^TID HDR v2 [0-9.]*$/TID HDR v2 3.5/' ;;
-  lie) printf '%s\n' "$out" | sed -e 's/^TID MATCH \(.*\) no$/TID MATCH \1 yes/' -e 's/^TID VERDICT FAIL MISMATCH$/TID VERDICT PASS -/' ;;
-  mutate) printf '%s\n' "$out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/remote-command.txt"; done ;;
-  *) printf '%s\n' "$out" ;;
+  orphan)   # a complete valid transcript, then the leader exits 0 on TERM while a TERM-ignoring child survives
+    cat "$TID_CAP/remote.out"; ( trap '' TERM; sleep 60 ) & trap 'exit 0' TERM; sleep 60 & wait $!; exit 0 ;;
+  stderr) cat "$TID_CAP/remote.out"; echo "remote noise" >&2; exit $r ;;
+  rc7) cat "$TID_CAP/remote.out"; exit 7 ;;
+  mutate) cat "$TID_CAP/remote.out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/remote-command.txt"; done; exit $r ;;
+  mutatev) cat "$TID_CAP/remote.out"; for d in "$TID_PARENT"/out-tid.*; do echo "# changed" >> "$d/validator.py"; done; exit $r ;;
+  normal) cat "$TID_CAP/remote.out"; exit $r ;;
+  *) /usr/bin/python3 -I -B -S "$TID_TRANSFORM" "$mode" < "$TID_CAP/remote.out"; exit $r ;;
 esac
-exit $r
+''')
+TRANSFORM = TMP / "transform.py"
+TRANSFORM.write_text(r'''import re, sys
+mode, b = sys.argv[1], sys.stdin.buffer.read()
+if mode == "unterminated": b = b[:-1]
+elif mode == "nul": b = b.replace(b"\n", b"\0\n", 1)
+elif mode == "nonascii": b = b.replace(b"\n", "é\n".encode(), 1)
+elif mode == "blank": b = b + b"\n"
+elif mode == "leak": b = b + b"LEAK 1.25\n"
+elif mode == "dupend": b = b + b"TID END\n"
+elif mode == "unknownline": b = b.replace(b"TID END\n", b"TID NOTE x\nTID END\n")
+elif mode == "oldpy": b = re.sub(rb"^TID HDR v2 [0-9.]+$", b"TID HDR v2 3.5", b, flags=re.M)
+elif mode == "py310": b = re.sub(rb"^TID HDR v2 [0-9.]+$", b"TID HDR v2 3.10", b, flags=re.M)
+elif mode == "zeropy": b = re.sub(rb"^TID HDR v2 [0-9.]+$", b"TID HDR v2 03.06", b, flags=re.M)
+elif mode == "lie":
+    b = re.sub(rb"^(TID MATCH .*) no$", rb"\1 yes", b, flags=re.M).replace(b"TID VERDICT FAIL MISMATCH", b"TID VERDICT PASS -")
+elif mode == "matchlie":   # one MATCH line altered, the verdict left as the remote gave it
+    b = re.sub(rb"^(TID MATCH \S+ cxx) yes$", rb"\1 absent", b, count=1, flags=re.M)
+sys.stdout.buffer.write(b)
 ''')
 for f in SHIM.iterdir():
     f.chmod(0o755)
@@ -89,24 +115,6 @@ for f in SHIM.iterdir():
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
-
-
-def test_copy(pkg):
-    """The package under test with fixture pins in the remote and BOUND/VBOUND rebound to the copy."""
-    d = TMP / "pkg-test"
-    if d.exists():
-        shutil.rmtree(d)
-    d.mkdir()
-    remote = (pkg / "tid-remote.py").read_text()
-    for real, fake in ((REAL_H, HPIN), (REAL_C, CPIN)):
-        remote = remote.replace(real, fake)      # production-pins checks the literals themselves
-    (d / "tid-remote.py").write_text(remote)
-    shutil.copy(pkg / "validate-tid.py", d / "validate-tid.py")
-    conn = (pkg / "connect-tid.sh").read_text()
-    conn = re.sub(r"^BOUND=[0-9a-f]{64}", f"BOUND={sha(d / 'tid-remote.py')}", conn, count=1, flags=re.M)
-    conn = re.sub(r"^VBOUND=[0-9a-f]{64}", f"VBOUND={sha(d / 'validate-tid.py')}", conn, count=1, flags=re.M)
-    (d / "connect-tid.sh").write_text(conn)
-    return d
 
 
 def write(p, b, mode=None):
@@ -124,15 +132,23 @@ def lock(p):
     p.chmod(0)
 
 
+def relink(root, rel):
+    """Move the directory at root/rel aside and put a symlink to it in its place."""
+    target = root / ("elsewhere-" + rel.replace("/", "-"))
+    os.rename(root / rel, target)
+    os.symlink(target, root / rel)
+
+
 def mk_fix(root, specs):
-    """specs: one comma list per flavour, from src-h, inc-h, cxx, bad-h, bad-cxx, link-cand, link-inc, fifo-cxx,
-    dir-cxx, eacces, slow-cxx, none; or missing (no flavour dir) or flink (the flavour dir is a link). Extra root-level
-    specs: no-release, link-genie, link-release."""
+    """specs: one comma list per flavour, from src-h, inc-h, cxx, bad-h, bad-cxx, link-cand, link-cxx, dangling-h,
+    link-inc, file-inc, fifo-cxx, dir-cxx, sock-cxx, eacces-dir, eacces-leaf, slow-cxx, none; or missing (no flavour
+    dir), flink (the flavour dir is a link) or fnotdir (the flavour path is a file). Extra root-level specs: no-release,
+    release-notdir, link-cvmfs, link-larsoft, link-products, link-genie, link-release."""
     rel = root / REL
     rel.mkdir(parents=True)
-    canary_tree = root / "elsewhere"     # a copy of a release with canary bytes, the target of every link
+    canary_tree = root / "elsewhere"     # the target of a link-flavour: a release copy with canary bytes, locked
     for f in FL:
-        write(canary_tree / f / SRC_H, CANARY["g18b"])
+        write(canary_tree / f / SRC_H, CANARY["g18b"], 0)
     for f, spec in zip(FL, specs[:2]):
         items = spec.split(",")
         b = rel / f
@@ -140,6 +156,9 @@ def mk_fix(root, specs):
             continue
         if "flink" in items:
             os.symlink(canary_tree / f, b)
+            continue
+        if "fnotdir" in items:
+            write(b, b"not a directory\n")
             continue
         utils = b / "GENIE-Generator/src/Framework/Utils"
         (utils / "Other").mkdir(parents=True)
@@ -149,6 +168,7 @@ def mk_fix(root, specs):
             cfg = b / "GENIE-Generator/config" / g
             write(cfg / "TuneId.h", CANARY[key], 0)
             write(cfg / "Framework/Utils/TuneId.h", CANARY[key], 0)
+            write(cfg / "Framework/Utils/TuneId.cxx", CANARY[key], 0)
         (b / "include").mkdir()
         if "link-inc" in items:
             os.symlink("../GENIE-Generator/config/G18_02b", b / "include/GENIE")
@@ -169,39 +189,55 @@ def mk_fix(root, specs):
                 write(b / CXX, BAD)
             elif it == "link-cand":
                 os.symlink("../../../config/G18_02b/TuneId.h", b / SRC_H)
+            elif it == "link-cxx":
+                os.symlink("../../../config/G18_02b/Framework/Utils/TuneId.cxx", b / CXX)
+            elif it == "dangling-h":
+                os.symlink("no-such-file", b / SRC_H)
             elif it == "fifo-cxx":
                 os.mkfifo(b / CXX)
             elif it == "dir-cxx":
                 (b / CXX).mkdir()
+            elif it == "sock-cxx":
+                cwd = os.getcwd()
+                os.chdir(b / CXX.rsplit("/", 1)[0])        # AF_UNIX paths are length-limited: bind relative
+                try:
+                    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    s.bind("TuneId.cxx")
+                    s.close()
+                finally:
+                    os.chdir(cwd)
             elif it == "slow-cxx":
                 with open(b / CXX, "wb") as fh:
                     fh.truncate(64 << 30)      # sparse: hashing it outlives a 1 s alarm
-            elif it == "eacces":
-                pass
+            elif it == "eacces-leaf":
+                write(b / SRC_H, HDR, 0)
+                LOCKED.append(b / SRC_H)
         for g in ("G18_02a", "G18_02b"):
             for sub in ("Framework/Utils", "Framework"):
                 lock(b / "GENIE-Generator/config" / g / sub)
             lock(b / "GENIE-Generator/config" / g)
         lock(utils / "Other")
-        if "eacces" in items:
+        if "eacces-dir" in items:
             lock(b / "include/GENIE/Framework/Utils")
+    lock(canary_tree)
     extra = specs[2:] if len(specs) > 2 else []
     if "no-release" in extra:
         os.rename(rel, root / "elsewhere-norelease")
-    if "link-genie" in extra:
-        genie = root / "cvmfs/larsoft.opensciencegrid.org/products/genie"
-        os.rename(genie, root / "elsewhere-genie")
-        os.symlink(root / "elsewhere-genie", genie)
-    if "link-release" in extra:
-        os.rename(rel, root / "elsewhere-release")
-        os.symlink(root / "elsewhere-release", rel)
+    if "release-notdir" in extra:
+        os.rename(rel, root / "elsewhere-norelease")
+        write(rel, b"not a directory\n")
+    for name, part in (("link-cvmfs", "cvmfs"), ("link-larsoft", "cvmfs/larsoft.opensciencegrid.org"),
+                       ("link-products", "cvmfs/larsoft.opensciencegrid.org/products"),
+                       ("link-genie", "cvmfs/larsoft.opensciencegrid.org/products/genie"), ("link-release", REL)):
+        if name in extra:
+            relink(root, part)
 
 
 RESULTS = []
 
 
 class Run:
-    def __init__(self, name, specs, args=None, env=None, pkg=None, go=None, parent=None):
+    def __init__(self, name, specs, args=None, env=None, pkg=None, go=None, parent=None, transcript=None):
         self.name = name
         self.dir = TMP / "cases" / name
         self.cap = self.dir / "cap"
@@ -210,34 +246,56 @@ class Run:
         mk_fix(self.fix, specs)
         self.parent = parent or (self.dir / "outs")
         self.parent.mkdir(exist_ok=True)
-        pkg = pkg or TESTPKG
+        pkg = pkg or PKG
         go = go if go is not None else sha(pkg / "tid-remote.py")
         argv = args if args is not None else [go, str(self.parent)]
         e = {"PATH": f"{SHIM}:/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"), "TID_CAP": str(self.cap),
-             "TID_FIX": str(self.fix), "TID_PARENT": str(self.parent), "TID_STUB_T": "5", **(env or {})}
+             "TID_FIX": str(self.fix), "TID_PARENT": str(self.parent), "TID_STUB_T": "5", "TID_TRANSFORM": str(TRANSFORM)}
+        if transcript is not None:
+            (self.dir / "transcript.txt").write_bytes(transcript)
+            e.update(TID_STUB_MODE="transcript", TID_STUB_TRANSCRIPT=str(self.dir / "transcript.txt"))
+        e.update(env or {})
+        t0 = time.monotonic()
         r = subprocess.run(["/bin/bash", str(pkg / "connect-tid.sh"), *argv], capture_output=True, env=e, timeout=300)
+        self.elapsed = time.monotonic() - t0
         self.rc, self.stdout, self.stderr = r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
         outs = sorted(self.parent.glob("out-tid.*"))
         self.out = outs[0] if len(outs) == 1 else None
 
     def listing(self):
-        return (self.out / "listing.out").read_text("utf-8", "replace") if self.out and (self.out / "listing.out").exists() else ""
+        for p in (self.out / "listing.out", self.out / "quarantine-do-not-read" / "listing.out") if self.out else ():
+            if p.exists():
+                return p.read_text("utf-8", "replace")
+        return ""
 
     def log(self):
         return (self.out / "connect.log").read_text() if self.out and (self.out / "connect.log").exists() else ""
 
+    def group_alive(self):
+        try:
+            pid = int((self.cap / "ssh-pid.txt").read_text())
+            os.killpg(pid, 0)
+            return True
+        except (FileNotFoundError, ValueError, ProcessLookupError, PermissionError):
+            return False
+
     def boundary(self):
-        """Exactly one closed-list line on stdout, nothing on stderr, no canary in any capture."""
-        lines = self.stdout.splitlines()
-        if len(lines) != 1 or not (EXIT_RE.fullmatch(lines[0]) or REFUSED_RE.fullmatch(lines[0])) or self.stderr:
+        """Exactly one newline-terminated closed-list line on stdout, nothing on stderr, no canary in any capture, and
+        on an INVALID run no listing.* outside the quarantine (T6)."""
+        if not (EXIT_RE.fullmatch(self.stdout) or REFUSED_RE.fullmatch(self.stdout)) or self.stderr:
             return f"boundary: stdout={self.stdout!r} stderr={self.stderr[-300:]!r}"
+        if "transcript=INVALID" in self.stdout and self.out:
+            top = sorted(p.name for p in self.out.iterdir())
+            sums = (self.out / "SHA256SUMS").read_text() if (self.out / "SHA256SUMS").exists() else ""
+            if "listing.out" in top or "listing.err" in top or "listing" in sums or "INVALID-DO-NOT-READ" not in top:
+                return f"T6: an INVALID run left raw bytes outside the quarantine: {top} / {sums!r}"
         return canary_free(self)
 
 
 def canary_free(run):
     blobs = [run.stdout, run.stderr]
     if run.out:
-        for p in run.out.iterdir():
+        for p in run.out.rglob("*"):
             if p.is_file():
                 blobs.append(p.read_bytes().decode("latin-1"))
     for tok in CANARY_TOKENS:
@@ -252,45 +310,55 @@ def check(name, ok, detail=""):
     print(f"CASE {name}: {'PASS' if ok else 'FAIL (' + str(detail) + ')'}")
 
 
-def expect(run, line_re, rc, listing_re=None, log_re=None):
-    """The one stdout line (a full-match regex), the exit status, an optional listing line and log line, and the
-    boundary."""
+def expect(run, line_re, rc, listing_re=None, log_re=None, extra=None):
+    """The one stdout line (a full-match regex), the exit status, an optional listing line and log line, an optional
+    extra condition (a (bool, detail) pair), and the boundary."""
     problems = []
-    if not re.fullmatch(line_re, run.stdout.strip()):
-        problems.append(f"stdout {run.stdout.strip()!r}")
+    if not re.fullmatch(line_re, run.stdout.rstrip("\n")):
+        problems.append(f"stdout {run.stdout!r}")
     if run.rc != rc:
         problems.append(f"rc {run.rc}")
     if listing_re and not re.search(listing_re, run.listing(), re.M):
         problems.append(f"listing lacks {listing_re!r}: {run.listing()[-400:]!r}")
     if log_re and not re.search(log_re, run.log(), re.M):
         problems.append(f"log lacks {log_re!r}")
+    if extra is not None and not extra[0]:
+        problems.append(extra[1])
     b = run.boundary()
     if b:
         problems.append(b)
     check(run.name, not problems, "; ".join(problems))
 
 
+def transcript(*lines):
+    return ("\n".join(lines) + "\n").encode()
+
+
 V = r"TID-EXIT rc=0 transcript=VALID verdict={} err-bytes=0 out=[A-Za-z0-9]{{6}}"
 INV = r"TID-EXIT rc=\d+ transcript=INVALID verdict=NONE err-bytes=\d+ out=[A-Za-z0-9]{6}"
-TESTPKG = test_copy(PKG)
 ALL = "src-h,inc-h,cxx"
+PY = "%d.%d" % tuple(map(int, subprocess.run(["/usr/bin/python3", "-c", "import sys; print(*sys.version_info[:2])"],
+                                             capture_output=True, text=True).stdout.split()))
+HDRL, F1, F2 = f"TID HDR v2 {PY}", f"TID FLAVOUR {FL[0]}", f"TID FLAVOUR {FL[1]}"
+C6 = [f"TID FILE {f} {r} {REAL_H if r.endswith('.h') else REAL_C}" for f in FL for r in (SRC_H, INC_H, CXX)]
+M4 = [f"TID MATCH {f} {k} yes" for f in FL for k in ("h", "cxx")]
 try:
-    # ---- verdicts ----
+    # ---- verdicts, on the production package and GENIE's real bytes ----
     r = Run("pass", [ALL, ALL])
     expect(r, V.format("PASS"), 0)
-    check("pass-six-files", len(re.findall(r"^TID FILE ", r.listing(), re.M)) == 6 and
-          f"TID FILE {FL[0]} {SRC_H} {HPIN}" in r.listing(), r.listing()[-300:])
+    check("pass-six-files", r.listing().splitlines() == [HDRL, F1, F2, *C6, *M4, "TID VERDICT PASS -", "TID END"],
+          r.listing()[-300:])
     check("ssh-once-exact-argv", (r.cap / "ssh-count.txt").read_text() == "x\n" and
           (r.cap / "ssh-argv.txt").read_text().splitlines() == SSH_OPTS, (r.cap / "ssh-argv.txt").read_text())
+    check("remote-bytes-exact", r.out is not None and (r.out / "listing.out").read_bytes() == (r.cap / "remote.out").read_bytes()
+          and (r.cap / "remote.out").read_bytes().endswith(b"TID END\n"), "the remote's bytes did not reach OUT unchanged")
     check("out-private", r.out is not None and stat.S_IMODE(r.out.stat().st_mode) == 0o700 and
           all(stat.S_IMODE(p.stat().st_mode) == 0o600 for p in r.out.iterdir()) and
-          r.stdout.strip().endswith("out=" + r.out.name.split("out-tid.")[1]), r.stdout)
+          r.stdout.rstrip("\n").endswith("out=" + r.out.name.split("out-tid.")[1]), r.stdout)
     check("log-local-only", re.search(r"^local-utc-start .* host saul\.nersc\.gov wall 180s$", r.log(), re.M) is not None
           and not re.search(r"utc|saul|/|python", r.stdout), r.log())
-    py = "%d.%d" % tuple(map(int, subprocess.run(["/usr/bin/python3", "-c", "import sys; print(*sys.version_info[:2])"],
-                                                 capture_output=True, text=True).stdout.split()))
-    check("remote-python-recorded", f"TID HDR v2 {py}\n" in r.listing() and
-          re.search(rf"^judged transcript=VALID verdict=PASS remote-python {re.escape(py)} err-bytes 0$", r.log(), re.M)
+    check("remote-python-recorded", f"{HDRL}\n" in r.listing() and
+          re.search(rf"^judged transcript=VALID verdict=PASS remote-python {re.escape(PY)} err-bytes 0$", r.log(), re.M)
           is not None, r.log())
     expect(Run("header-only", ["src-h,inc-h", "src-h,inc-h"]), V.format("HEADER-ONLY"), 0, r"^TID VERDICT HEADER-ONLY -$")
     expect(Run("include-only", ["inc-h", "inc-h"]), V.format("HEADER-ONLY"), 0, r"^TID VERDICT HEADER-ONLY -$")
@@ -301,82 +369,118 @@ try:
     expect(Run("no-candidate", [ALL, "cxx"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NO-CANDIDATE$")
     expect(Run("missing-release", [ALL, ALL, "no-release"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL MISSING-RELEASE$")
     # ---- links, never followed ----
-    expect(Run("link-ancestor-genie", [ALL, ALL, "link-genie"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
-    expect(Run("link-ancestor-release", [ALL, ALL, "link-release"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
+    for name, spec in (("link-ancestor-cvmfs", "link-cvmfs"), ("link-ancestor-larsoft", "link-larsoft"),
+                       ("link-ancestor-products", "link-products"), ("link-ancestor-genie", "link-genie"),
+                       ("link-ancestor-release", "link-release")):
+        expect(Run(name, [ALL, ALL, spec]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
     expect(Run("link-flavour", [ALL, "flink"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
     expect(Run("link-intermediate", ["src-h,link-inc,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
     expect(Run("link-candidate", ["link-cand,inc-h,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
-    # ---- leaves and access ----
+    expect(Run("link-cxx", ["src-h,link-cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
+    expect(Run("link-dangling", ["dangling-h,inc-h,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL LINK$")
+    # ---- leaves, directories and access ----
     expect(Run("fifo-leaf", ["src-h,fifo-cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NOT-REGULAR$")
     expect(Run("dir-leaf", ["src-h,dir-cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NOT-REGULAR$")
+    expect(Run("socket-leaf", ["src-h,sock-cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NOT-REGULAR$")
     expect(Run("not-dir", ["src-h,file-inc,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NOT-DIR$")
-    expect(Run("eacces-not-absent", ["src-h,eacces,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL ACCESS-ERROR$")
+    expect(Run("not-dir-release", [ALL, ALL, "release-notdir"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NOT-DIR$")
+    expect(Run("not-dir-flavour", [ALL, "fnotdir"]), V.format("FAIL"), 1, r"^TID VERDICT FAIL NOT-DIR$")
+    expect(Run("eacces-dir-not-absent", ["src-h,eacces-dir,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL ACCESS-ERROR$")
+    expect(Run("eacces-leaf", ["eacces-leaf,inc-h,cxx", ALL]), V.format("FAIL"), 1, r"^TID VERDICT FAIL ACCESS-ERROR$")
     expect(Run("slow-op", ["src-h,slow-cxx", ALL], env={"TID_STUB_T": "1"}), V.format("FAIL"), 1, r"^TID VERDICT FAIL TIMEOUT$")
     # ---- the wall ----
-    expect(Run("wall-term", [ALL, ALL], env={"TID_STUB_MODE": "stuck", "TID_CONNECT_WALL": "2"}),
-           r"TID-EXIT rc=143 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1, log_re=r"^wall-kill term ")
-    expect(Run("wall-kill", [ALL, ALL], env={"TID_STUB_MODE": "termignore", "TID_CONNECT_WALL": "2"}),
-           r"TID-EXIT rc=137 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1, log_re=r"^wall-kill kill ")
-    # ---- forged or damaged transcripts ----
-    expect(Run("forged-pass", [ALL, ALL], env={"TID_STUB_MODE": "forged"}), INV, 1)
+    r = Run("wall-term", [ALL, ALL], env={"TID_STUB_MODE": "stuck", "TID_CONNECT_WALL": "2"})
+    expect(r, r"TID-EXIT rc=143 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1, log_re=r"^wall-kill term ",
+           extra=("wall-kill kill" not in r.log() and r.elapsed < 9 and not r.group_alive(),
+                  f"TERM sufficed, yet: kill logged={'wall-kill kill' in r.log()} elapsed={r.elapsed:.1f}s alive={r.group_alive()}"))
+    r = Run("wall-kill", [ALL, ALL], env={"TID_STUB_MODE": "termignore", "TID_CONNECT_WALL": "2"})
+    expect(r, r"TID-EXIT rc=137 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1, log_re=r"^wall-kill kill ",
+           extra=(not r.group_alive(), "a member of ssh's process group survived"))
+    r = Run("wall-orphan", [ALL, ALL], env={"TID_STUB_MODE": "orphan", "TID_CONNECT_WALL": "3"})
+    expect(r, INV, 1, log_re=r"^wall-kill kill ",
+           extra=(not r.group_alive() and "wall-expired" in r.log(),
+                  "a complete transcript after expiry, or a surviving group member, was accepted"))
+    # ---- forged, lying or damaged transcripts ----
+    expect(Run("forged-pass", [ALL, ALL], transcript=b"TID VERDICT PASS -\nTID END\n"), INV, 1)
+    expect(Run("lie-recomputed", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "lie"}), INV, 1, r"^TID VERDICT PASS -$")
+    expect(Run("match-lie-only", [ALL, ALL], env={"TID_STUB_MODE": "matchlie"}), INV, 1, r"^TID MATCH \S+ cxx absent$")
     expect(Run("old-python", [ALL, ALL], env={"TID_STUB_MODE": "oldpy"}), INV, 1, r"^TID HDR v2 3\.5$",
            log_re=r"^judged transcript=INVALID verdict=NONE remote-python NONE ")
-    expect(Run("lie-recomputed", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "lie"}), INV, 1, r"^TID VERDICT PASS -$")
+    expect(Run("noncanonical-python", [ALL, ALL], env={"TID_STUB_MODE": "zeropy"}), INV, 1, r"^TID HDR v2 03\.06$")
+    expect(Run("python-3-10", [ALL, ALL], env={"TID_STUB_MODE": "py310"}), V.format("PASS"), 0,
+           log_re=r"^judged transcript=VALID verdict=PASS remote-python 3\.10 ")
     expect(Run("stderr-with-valid-stdout", [ALL, ALL], env={"TID_STUB_MODE": "stderr"}),
            r"TID-EXIT rc=0 transcript=INVALID verdict=NONE err-bytes=13 out=[A-Za-z0-9]{6}", 1)
-    expect(Run("unterminated", [ALL, ALL], env={"TID_STUB_MODE": "unterminated"}), INV, 1)
-    expect(Run("nul-byte", [ALL, ALL], env={"TID_STUB_MODE": "nul"}), INV, 1)
-    expect(Run("non-ascii", [ALL, ALL], env={"TID_STUB_MODE": "nonascii"}), INV, 1)
+    for mode in ("unterminated", "nul", "nonascii", "blank", "leak", "dupend", "unknownline"):
+        expect(Run(f"damaged-{mode}", [ALL, ALL], env={"TID_STUB_MODE": mode}), INV, 1)
     expect(Run("ssh-rc-nonzero", [ALL, ALL], env={"TID_STUB_MODE": "rc7"}),
            r"TID-EXIT rc=7 transcript=INVALID verdict=NONE err-bytes=0 out=[A-Za-z0-9]{6}", 1)
-    expect(Run("blank-lines", [ALL, ALL], env={"TID_STUB_MODE": "blank"}), INV, 1)
-    expect(Run("off-list-line", [ALL, ALL], env={"TID_STUB_MODE": "leak"}), INV, 1)
     expect(Run("sent-changed", [ALL, ALL], env={"TID_STUB_MODE": "mutate"}), INV, 1, log_re=r"^sent-copy-changed$")
+    expect(Run("validator-copy-changed", [ALL, ALL], env={"TID_STUB_MODE": "mutatev"}), INV, 1, log_re=r"^sent-copy-changed$")
+    # ---- cut-short FAILs: allowed only where the remote can raise them ----
+    cut = {"cut-release-missing-release": ([HDRL, "TID VERDICT FAIL MISSING-RELEASE"], True),
+           "cut-release-link": ([HDRL, "TID VERDICT FAIL LINK"], True),
+           "cut-release-not-regular": ([HDRL, "TID VERDICT FAIL NOT-REGULAR"], False),
+           "cut-flavour-missing-release": ([HDRL, F1, "TID VERDICT FAIL MISSING-RELEASE"], False),
+           "cut-flavour-flavours": ([HDRL, F1, "TID VERDICT FAIL FLAVOURS"], True),
+           "cut-candidates-flavours": ([HDRL, F1, F2, C6[0], "TID VERDICT FAIL FLAVOURS"], False),
+           "cut-candidates-not-regular": ([HDRL, F1, F2, C6[0], "TID VERDICT FAIL NOT-REGULAR"], True),
+           "cut-candidates-no-candidate": ([HDRL, F1, F2, C6[0], "TID VERDICT FAIL NO-CANDIDATE"], False),
+           "cut-match-internal": ([HDRL, F1, F2, *C6, M4[0], "TID VERDICT FAIL INTERNAL"], True),
+           "cut-match-link": ([HDRL, F1, F2, *C6, M4[0], "TID VERDICT FAIL LINK"], False),
+           "cut-after-match-internal": ([HDRL, F1, F2, *C6, *M4, "TID VERDICT FAIL INTERNAL"], False)}
+    for name, (lines, ok) in cut.items():
+        expect(Run(name, [ALL, ALL], transcript=transcript(*lines, "TID END")), V.format("FAIL") if ok else INV, 1)
     # ---- refusals (no ssh) ----
     for name, kw, want in (
             ("usage-args", {"args": ["x"]}, "USAGE"),
             ("usage-go-format", {"args": ["zz", "/tmp"]}, "USAGE"),
+            ("usage-parent-missing", {"args": [sha(PKG / "tid-remote.py"), "/nonexistent-parent"]}, "USAGE"),
             ("go-mismatch", {"go": "0" * 64}, "GO-MISMATCH"),
             ("no-ac", {"env": {"TID_STUB_POWER": "Battery"}}, "NO-AC"),
+            ("no-ac-elsewhere", {"env": {"TID_STUB_POWER": "elsewhere"}}, "NO-AC"),
             ("pmset-fails", {"env": {"TID_STUB_POWER": "fail"}}, "NO-AC"),
             ("wall-not-integer", {"env": {"TID_CONNECT_WALL": "2s"}}, "USAGE"),
             ("wall-too-long", {"env": {"TID_CONNECT_WALL": "181"}}, "USAGE"),
+            ("wall-zero", {"env": {"TID_CONNECT_WALL": "0"}}, "USAGE"),
+            ("wall-leading-zero", {"env": {"TID_CONNECT_WALL": "05"}}, "USAGE"),
             ("wall-empty", {"env": {"TID_CONNECT_WALL": ""}}, "USAGE")):
         r = Run(name, [ALL, ALL], **kw)
-        ok = r.stdout.strip() == f"TID-REFUSED {want}" and r.rc == 3 and not (r.cap / "ssh-count.txt").exists()
+        ok = r.stdout == f"TID-REFUSED {want}\n" and r.rc == 3 and not (r.cap / "ssh-count.txt").exists()
         b = r.boundary()
         check(name, ok and not b, f"{r.stdout!r} rc {r.rc} {b or ''}")
+    up = TMP / "unwritable-parent"
+    up.mkdir()
+    up.chmod(0o500)
+    LOCKED.append(up)
+    r = Run("unwritable-parent", [ALL, ALL], parent=up)
+    check("unwritable-parent", r.stdout == "TID-REFUSED INTERNAL\n" and r.stderr == "" and r.rc == 4 and
+          not (r.cap / "ssh-count.txt").exists(), f"{r.stdout!r} {r.stderr!r} rc {r.rc}")
     bm = TMP / "pkg-bound"
-    shutil.copytree(TESTPKG, bm)
+    shutil.copytree(PKG, bm, ignore=shutil.ignore_patterns("receipts", "reads", "fixtures"))
     with open(bm / "tid-remote.py", "a") as fh:
         fh.write("# changed\n")
     r = Run("bound-mismatch", [ALL, ALL], pkg=bm)
-    check("bound-mismatch", r.stdout.strip() == "TID-REFUSED BOUND-MISMATCH" and not (r.cap / "ssh-count.txt").exists()
+    check("bound-mismatch", r.stdout == "TID-REFUSED BOUND-MISMATCH\n" and not (r.cap / "ssh-count.txt").exists()
           and not r.boundary(), r.stdout)
     vm = TMP / "pkg-vbound"
-    shutil.copytree(TESTPKG, vm)
+    shutil.copytree(PKG, vm, ignore=shutil.ignore_patterns("receipts", "reads", "fixtures"))
     with open(vm / "validate-tid.py", "a") as fh:
         fh.write("# changed\n")
     r = Run("validator-bound-mismatch", [ALL, ALL], pkg=vm)
-    check("validator-bound-mismatch", r.stdout.strip() == "TID-REFUSED BOUND-MISMATCH" and
+    check("validator-bound-mismatch", r.stdout == "TID-REFUSED BOUND-MISMATCH\n" and
           not (r.cap / "ssh-count.txt").exists() and not r.boundary(), r.stdout)
     # ---- the production package itself ----
     prod_remote = (PKG / "tid-remote.py").read_text()
     prod_conn = (PKG / "connect-tid.sh").read_text()
     check("production-pins", re.search(rf'^H_PIN = "{REAL_H}" ', prod_remote, re.M) is not None and
-          re.search(rf'^C_PIN = "{REAL_C}" ', prod_remote, re.M) is not None,
-          "the remote's pins are not GENIE R-3_00_04's TuneId.h/.cxx sha256")
+          re.search(rf'^C_PIN = "{REAL_C}" ', prod_remote, re.M) is not None and
+          sha(FIXTURES / "TuneId.h") == REAL_H and sha(FIXTURES / "TuneId.cxx") == REAL_C,
+          "the remote's pins, or the fixtures, are not GENIE R-3_00_04's TuneId.h/.cxx")
     check("production-bound", re.search(rf"^BOUND={sha(PKG / 'tid-remote.py')} ", prod_conn, re.M) is not None and
           re.search(rf"^VBOUND={sha(PKG / 'validate-tid.py')} ", prod_conn, re.M) is not None,
           "BOUND/VBOUND are not the production files' sha256")
     check("production-runas", f"RUNAS='{RUNAS}'\n" in prod_conn, "the run-as string differs")
-    test_conn = (TESTPKG / "connect-tid.sh").read_text()
-    strip = lambda t: [l for l in t.splitlines() if not re.match(r"V?BOUND=", l)]  # noqa: E731
-    check("production-connector-is-tested-copy", strip(prod_conn) == strip(test_conn) and
-          len(prod_conn.splitlines()) == len(test_conn.splitlines()), "the tested connector differs beyond BOUND/VBOUND")
-    test_remote = (TESTPKG / "tid-remote.py").read_text()
-    check("production-remote-is-tested-copy", test_remote.replace(HPIN, REAL_H).replace(CPIN, REAL_C) == prod_remote,
-          "the tested remote differs beyond its two pins")
 finally:
     for p in reversed(LOCKED):
         try:

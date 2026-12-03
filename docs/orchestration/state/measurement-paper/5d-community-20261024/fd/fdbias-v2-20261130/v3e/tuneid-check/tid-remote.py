@@ -3,11 +3,13 @@
 # (DESIGN-v2-20261202.md). Python 3.6 compatible. It writes nothing, lists nothing and searches nothing.
 # - The walk: from "/" (or, harness only, the root given as argv[1]), every component of the release path, each flavour and
 #   each candidate's directories is opened with O_RDONLY|O_DIRECTORY|O_NOFOLLOW relative to its parent's fd, after an
-#   lstat on the same parent fd. A link is LINK and is never followed. The leaf is opened O_RDONLY|O_NOFOLLOW|O_NONBLOCK,
-#   fstat'ed (it must be a regular file) and hashed from that same fd.
+#   lstat on the same parent fd. A link is LINK and is never followed. The leaf must be a regular file at its lstat (so
+#   no socket, device or FIFO is ever opened), then is opened O_RDONLY|O_NOFOLLOW|O_NONBLOCK, fstat'ed (still a regular
+#   file) and hashed from that same fd.
 # - Errors are distinct verdicts, never "absent": ENOENT on a candidate's own components is ABSENT (the only absence);
 #   ENOENT on the release path is MISSING-RELEASE and on a flavour FLAVOURS; ELOOP or a link is LINK; ENOTDIR or a
-#   non-directory is NOT-DIR; a non-regular leaf is NOT-REGULAR; any other errno is ACCESS-ERROR; an operation past its
+#   non-directory is NOT-DIR; a non-regular leaf is NOT-REGULAR; any other errno (from stat, open, fstat, read or close)
+#   is ACCESS-ERROR; an operation past its
 #   alarm (argv[2] seconds, harness only; default 20) is TIMEOUT; anything else is INTERNAL.
 # - stderr goes to /dev/null first. stdout carries only the closed list, in a fixed order, and always ends `TID END`:
 #   TID HDR v2 <python major.minor> | TID FLAVOUR <f> | TID FILE <f> <rel> <sha256> | TID ABSENT <f> <rel> | TID MATCH <f> h|cxx yes|no|absent |
@@ -59,6 +61,13 @@ def timed(seconds, fn, *args, **kw):
         signal.signal(signal.SIGALRM, old)
 
 
+def close(fd):
+    try:
+        os.close(fd)
+    except OSError:
+        raise Stop("ACCESS-ERROR")
+
+
 def reason_of(err, enoent):
     if err.errno == errno.ENOENT:
         return enoent
@@ -86,8 +95,11 @@ def open_dir(parent, name, t, enoent):
     try:
         if not stat.S_ISDIR(timed(t, os.fstat, fd).st_mode):
             raise Stop("NOT-DIR")
+    except OSError:
+        close(fd)
+        raise Stop("ACCESS-ERROR")
     except BaseException:
-        os.close(fd)
+        close(fd)
         raise
     return fd
 
@@ -98,6 +110,8 @@ def hash_leaf(parent, name, t):
         st = timed(t, os.stat, name, dir_fd=parent, follow_symlinks=False)
         if stat.S_ISLNK(st.st_mode):
             raise Stop("LINK")
+        if not stat.S_ISREG(st.st_mode):
+            raise Stop("NOT-REGULAR")
         fd = timed(t, os.open, name, LEAF_FLAGS, dir_fd=parent)
     except OSError as e:
         r = reason_of(e, "ABSENT")
@@ -105,7 +119,11 @@ def hash_leaf(parent, name, t):
             raise Absent()
         raise Stop(r)
     try:
-        if not stat.S_ISREG(timed(t, os.fstat, fd).st_mode):
+        try:
+            regular = stat.S_ISREG(timed(t, os.fstat, fd).st_mode)
+        except OSError:
+            raise Stop("ACCESS-ERROR")
+        if not regular:
             raise Stop("NOT-REGULAR")
         h = hashlib.sha256()
 
@@ -121,7 +139,7 @@ def hash_leaf(parent, name, t):
             raise Stop(reason_of(e, "ACCESS-ERROR"))
         return h.hexdigest()
     finally:
-        os.close(fd)
+        close(fd)
 
 
 def candidate(flavour_fd, rel, t):
@@ -138,7 +156,7 @@ def candidate(flavour_fd, rel, t):
         return None
     finally:
         for fd in fds:
-            os.close(fd)
+            close(fd)
 
 
 def verdict(found):
@@ -164,6 +182,7 @@ def verdict(found):
 def main(argv):
     null = os.open("/dev/null", os.O_WRONLY)
     os.dup2(null, 2)
+    os.close(null)
     root = argv[1] if len(argv) > 1 else "/"
     t = int(argv[2]) if len(argv) > 2 else 20
     say("HDR", "v2", "%d.%d" % tuple(sys.version_info[:2]))
@@ -174,7 +193,7 @@ def main(argv):
             raise Stop(reason_of(e, "MISSING-RELEASE"))
         for name in RELEASE:
             nxt = open_dir(d, name, t, "MISSING-RELEASE")
-            os.close(d)
+            close(d)
             d = nxt
         flavour_fds = {}
         for f in FLAVOURS:

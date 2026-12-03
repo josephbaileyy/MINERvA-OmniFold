@@ -1,0 +1,24 @@
+GENIE TuneId.h and TuneId.cxx at tag R-3_00_04: harness fixtures for FDBIAS V3E package (a) v2 (the director's ruling (A),
+option 2, 2026-12-03). Byte-for-byte copies of the public files; nothing edited.
+
+Source (fetched 2026-12-02 by limitation-resolver; the director independently fetched and hashed the same two files):
+  https://raw.githubusercontent.com/GENIE-MC/Generator/R-3_00_04/src/Framework/Utils/TuneId.h
+  https://raw.githubusercontent.com/GENIE-MC/Generator/R-3_00_04/src/Framework/Utils/TuneId.cxx
+Tag: refs/tags/R-3_00_04 -> commit 15f29561b435fd7390cc35b5031a54100b703662 (GitHub API; ../../../card-probe/TUNE-RESOLUTION-20261202.md)
+sha256 (shasum -a 256, see SHA256SUMS) and line counts (wc -l):
+  61e3704dddb23ad021e36c6595ff4e1517db1a33c11de63dcf0aece8e679e3af  TuneId.h    111 lines
+  269d6395de1c7bb5f4688c7fee4eeadafd58dffae1d86097c70170170bbc93d2  TuneId.cxx  247 lines
+These are tid-remote.py's H_PIN and C_PIN.
+
+Content: GENIE's generic tune-name resolution code only (the TuneId class). No tune configuration, no file under any
+config/ directory, no parameter values or predictions.
+
+License notice as distributed: the tag ships no LICENSE file at its top level (its entries, from the GitHub contents API
+on 2026-12-03: .gitignore, Makefile, README.md, VERSION, config, configure, data, src). The notice it distributes is:
+  - each file's own header, kept verbatim in these copies (TuneId.h lines 16-18, its \cpright block; TuneId.cxx lines 3-5):
+      "Copyright (c) 2003-2019, The GENIE Collaboration
+       For the full text of the license visit http://copyright.genie-mc.org
+       or see $GENIE/LICENSE"
+  - README.md:87-89 at the tag (sha256 308a323579eb956c000ad6bf2cc21d0dcf21d949e36489caf58d4e014861528a):
+      "## Copyright
+       Copyright (c) 2003-2019, The GENIE Collaboration. For information, visit http://copyright.genie-mc.org"
