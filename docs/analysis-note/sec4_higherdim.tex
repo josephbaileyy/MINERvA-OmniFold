@@ -15,10 +15,10 @@ The 3D and 4D unfoldings add $E_{\mathrm{avail}}$ and $q_3$ in turn. We report o
 \subsection{Available energy}
 \label{sec:3d-spectrum}
 The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $2.18\times10^{-38}\,\mathrm{cm}^2/(\mathrm{GeV}\,\text{nucleon})$ in the lowest bin to $6.7\times10^{-41}\,\mathrm{cm}^2/(\mathrm{GeV}\,\text{nucleon})$ in the wide $[3,100]~\mathrm{GeV}$ bin. Of the integrated cross section, 41\% lies below $0.8~\mathrm{GeV}$ and 21\% lies in the $[3,100]~\mathrm{GeV}$ bin.
-\label{sec:3d-anchor}Summing over $E_{\mathrm{avail}}$ gives an integral of about $3.07\times10^{-38}\,\mathrm{cm}^2$ per nucleon, within $0.141\%$ of the 2D result over the 205 reported muon bins. Bin by bin, the ratio of this muon-momentum marginal to the 2D result has a standard deviation of about $3.7\%$ over the 205 bins.
+\par\label{sec:3d-anchor}Summing over $E_{\mathrm{avail}}$ gives an integral of about $3.07\times10^{-38}\,\mathrm{cm}^2$ per nucleon, within $0.141\%$ of the 2D result over the 205 reported muon bins. Bin by bin, the ratio of this muon-momentum marginal to the 2D result has a standard deviation of about $3.7\%$ over the 205 bins.
 
 \label{sec:3d-2p2h}
-The standalone GENIE predictions use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the 2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC) on which MINERvA Tune v1 is built. The CV prediction generates events from GENIE's default channel list, which excludes MEC, and the +MEC prediction adds the Valencia MEC channel. Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$, the 3D projection exceeds the GENIE 2.12.10 central prediction by $8\%$ to $36\%$. Adding the Valencia MEC contribution, which supplies two-particle--two-hole (2p2h) strength, raises the prediction in all three low-energy bins and closes about half of the gap below $0.4~\mathrm{GeV}$ (Fig.~\ref{fig:modedecomp}). The largest remaining gap is in $0.10\leq E_{\mathrm{avail}}<0.20~\mathrm{GeV}$. The tested pion final-state interaction variations shift this part of the spectrum by less than $1\%$. Adding 2p2h strength brings the prediction closer to the 3D central values. The origin of the remaining gap is undetermined.
+The standalone GENIE predictions use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the 2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC) on which MINERvA Tune v1 is built. The CV prediction generates events from GENIE's default channel list, which excludes MEC, and the +MEC prediction adds the Valencia MEC channel. \par Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$, the 3D projection exceeds the GENIE 2.12.10 central prediction by $8\%$ to $36\%$. Adding the Valencia MEC contribution, which supplies two-particle--two-hole (2p2h) strength, raises the prediction in all three low-energy bins and closes about half of the gap below $0.4~\mathrm{GeV}$ (Fig.~\ref{fig:modedecomp}). The largest remaining gap is in $0.10\leq E_{\mathrm{avail}}<0.20~\mathrm{GeV}$. The tested pion final-state interaction variations shift this part of the spectrum by less than $1\%$. The origin of the remaining gap is undetermined.
 % 2026-12-02 (audit fix batch 1 item 5, the director's ruling under DECISION-20261202-note-stays-open-during-bens-read.md, a clarity edit): "GENIE 2.12.10" -> "the GENIE 2.12.10c build" and "the cross-section tables" -> "the 2.12.10 cross-section tables" (setup_genie.sh:25 GENIE_VER=v2_12_10c, :27 GENIE_XSEC_VER=v2_12_10). Reworded by Joseph, 2026-11-27 ("yeah looks good", via the director; POST-CODEX-FIXES item 2: the CV/+MEC channel sentence, "shortfall"/"excess" -> "gap"); earlier, 2026-11-25 (Joseph approved this wording verbatim, via the director): 3d-unfolding/genie/setup_genie.sh:24-28 (v2_12_10c, "closest CVMFS ver to MINERvA 2.12.6", DefaultPlusValenciaMEC splines), run_gevgen.sh:37-46 (bare Default list excludes MEC), sbatch_gevgen_mec.sh:29 (Default+CCMEC) and README.md:201-202 (CV mec==0) @ 28b566f7be7b7bbad532639689bcd3fcccb3bc9e.
 
 \begin{figure}[H]
@@ -32,7 +32,7 @@ The standalone GENIE predictions use the GENIE 2.12.10c build, the packaged rele
 \label{sec:4d}
 The joint $E_{\mathrm{avail}}$--$q_3$ projection shows how the data-to-prior ratio varies with momentum transfer at fixed visible energy. In a separate purity-subtracted 4D check, the lowest $E_{\mathrm{avail}}$ bin is 1.21 times the MINERvA Tune v1 prior after integrating over $q_3$. The ratio approaches unity in the transition between quasielastic and $\Delta$-resonance production and rises to 1.16--1.23 at high $E_{\mathrm{avail}}$. The joint projection shows ratios as low as 0.66 at intermediate $E_{\mathrm{avail}}$ and low $q_3$, rising toward larger $q_3$ in the same available-energy range (Fig.~\ref{fig:q3excess}).
 
-\begin{figure}[!bp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{figures/q3_excess_projection.pdf}
   \caption{At intermediate $E_{\mathrm{avail}}$, the ratio of the purity-subtracted 4D unfolding to the MINERvA Tune v1 prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$. The upper panel shows the joint $E_{\mathrm{avail}}$--$q_3$ projection, with kinematically empty cells left blank. The lower panels show the $q_3$ and $E_{\mathrm{avail}}$ marginals.}
@@ -44,12 +44,12 @@ On the grid shared with the MINERvA low-recoil measurement~\cite{MINERvA:2022inc
 \subsection{Hadronic invariant mass: a purity-subtracted check}
 \label{sec:eavailw}
 
-Adding $W$ in the fine-grid purity-subtracted check gives an integral 1.0011 times that of the corresponding 4D unfolding, the median differences in the four shared one-dimensional projections range from $0.3\%$ to $1.5\%$, and its $W$ projection is finite and nonnegative in all six bins.
+Adding $W$ in the fine-grid purity-subtracted check gives an integral 1.0011 times that of the corresponding 4D unfolding. The median differences in the four shared one-dimensional projections range from $0.3\%$ to $1.5\%$. The $W$ projection from the check is finite and nonnegative in all six bins.
 
 \label{sec:eavailw-map}
 Under the simulated response, the purity-subtracted unfolding places the low-recoil excess over MINERvA Tune v1 mainly at \mbox{$W<1.1~\mathrm{GeV}$} (Fig.~\ref{fig:available-energy-hadronic-mass}). Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$ the ratios there range from 1.23 to 1.26. The unfolded yield falls below the prior at $0.2\leq E_{\mathrm{avail}}<0.8~\mathrm{GeV}$ and $1.4\leq W<1.8~\mathrm{GeV}$. For $1.5\leq E_{\mathrm{avail}}<3~\mathrm{GeV}$, the largest ratio is 1.30 at \mbox{$W<1.1~\mathrm{GeV}$}, whereas the largest cell-integrated excess is $4.1\times10^{-40}\,\mathrm{cm}^2$ per nucleon at $1.8\leq W<2.2~\mathrm{GeV}$.
 
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   % The source file stacks the panels. Display its upper and lower halves side by side to preserve the left/right references in the caption.
   \sbox{0}{\includegraphics{figures/paper_fig2_joint.pdf}}%
