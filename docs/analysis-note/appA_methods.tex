@@ -137,6 +137,8 @@ The sixteen-cell bias test asks whether the mean result over the pseudo-experime
 \subsubsection{Interval diagnostics for closure tests}
 \label{app:closure-interval-diagnostics}
 
+\paragraph{Protocol shared by the two tests.} The muon cross-section test of Section~\ref{sec:coverage-tunes} and the sixteen-cell test of Section~\ref{sec:closure-interval-diagnostics} each use an ensemble of pseudo-experiments at held-out tunes. Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations. Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs. For the muon cross section these are the reconstructed muon variables. For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts in relative form without testing them.
+
 \paragraph{Two-dimensional closure at held-out tunes.} The 2D study draws the specified variations in \lrval{cov2d-ntoys} pseudo-experiments at each tune. The initial score uses the covariance rebuilt at that tune with the prior-shape term and without the run-period term. A bin is covered if its absolute residual is at most $\sqrt{V_{ii}}$. Joint containment uses
 \begin{equation}
   \Delta_{\mathrm{true}}^{\mathsf T} V^+\Delta_{\mathrm{true}}

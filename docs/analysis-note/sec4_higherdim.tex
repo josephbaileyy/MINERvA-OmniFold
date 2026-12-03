@@ -4,7 +4,6 @@
 
 Muon kinematics constrain the lepton side of the interaction. Recoil measurements probe how the neutrino transfers energy and momentum to the nucleus.
 
-\subsection{What the recoil adds}
 \label{sec:higher-dimensional-extension}
 \label{sec:3d}
 \label{sec:uq-higherdim}
@@ -13,6 +12,7 @@ Available energy $E_{\mathrm{avail}}$ estimates the visible recoil energy carrie
 
 The 3D and 4D unfoldings add $E_{\mathrm{avail}}$ and $q_3$ in turn. We report only central values for these refined unfoldings. The purity-subtracted maps below are separate checks. Preservation of the normalization and agreement with the lower-dimensional results in the tested projections provide consistency checks.
 
+\subsection{Available energy}
 \label{sec:3d-spectrum}
 The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $2.18\times10^{-38}\,\mathrm{cm}^2/(\mathrm{GeV}\,\text{nucleon})$ in the lowest bin to $6.7\times10^{-41}\,\mathrm{cm}^2/(\mathrm{GeV}\,\text{nucleon})$ in the wide $[3,100]~\mathrm{GeV}$ bin. Of the integrated cross section, 41\% lies below $0.8~\mathrm{GeV}$ and 21\% lies in the $[3,100]~\mathrm{GeV}$ bin.
 \label{sec:3d-anchor}Summing over $E_{\mathrm{avail}}$ gives an integral of about $3.07\times10^{-38}\,\mathrm{cm}^2$ per nucleon, within $0.141\%$ of the 2D result over the 205 reported muon bins. Bin by bin, the ratio of this muon-momentum marginal to the 2D result has a standard deviation of about $3.7\%$ over the 205 bins.
@@ -28,6 +28,7 @@ The standalone GENIE predictions use the GENIE 2.12.10c build, the packaged rele
   \label{fig:modedecomp}
 \end{figure}
 
+\subsection{Momentum transfer}
 \label{sec:4d}
 The joint $E_{\mathrm{avail}}$--$q_3$ projection shows how the data-to-prior ratio varies with momentum transfer at fixed visible energy. In a separate purity-subtracted 4D check, the lowest $E_{\mathrm{avail}}$ bin is 1.21 times the MINERvA Tune v1 prior after integrating over $q_3$. The ratio approaches unity in the transition between quasielastic and $\Delta$-resonance production and rises to 1.16--1.23 at high $E_{\mathrm{avail}}$. The joint projection shows ratios as low as 0.66 at intermediate $E_{\mathrm{avail}}$ and low $q_3$, rising toward larger $q_3$ in the same available-energy range (Fig.~\ref{fig:q3excess}).
 
@@ -40,6 +41,7 @@ The joint $E_{\mathrm{avail}}$--$q_3$ projection shows how the data-to-prior rat
 
 On the grid shared with the MINERvA low-recoil measurement~\cite{MINERvA:2022incl}, the 4D central values are $9.2\%$ and $6.0\%$ above the values from Ref.~\cite{MINERvA:2022incl} in the $q_3$ intervals $[0.4,0.6)$ and $[0.6,1.2)~\mathrm{GeV}/c$, respectively, for $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $p_\parallel<20~\mathrm{GeV}/c$.
 
+\subsection{Hadronic invariant mass: a purity-subtracted check}
 \label{sec:eavailw}
 
 Adding $W$ in the fine-grid purity-subtracted check gives an integral 1.0011 times that of the corresponding 4D unfolding, the median differences in the four shared one-dimensional projections range from $0.3\%$ to $1.5\%$, and its $W$ projection is finite and nonnegative in all six bins.
@@ -61,45 +63,3 @@ Under the simulated response, the purity-subtracted unfolding places the low-rec
   \label{fig:available-energy-hadronic-mass}
   \label{fig:eavailWexcess}
 \end{figure}
-
-\subsection{Reporting regions}
-\label{sec:five-dimensional-reporting}
-
-The sixteen reporting regions retain muon and recoil information while merging boxes that the detector poorly separates. We start from the existing coarse grid. Its four muon quadrants separate lower and higher $p_T$ and $p_\parallel$ at $\fvval{h2-mid-pt}$ and $\fvval{h2-mid-pz}~\mathrm{GeV}/c$, within $[0,4.5]$ and $[1.5,60]~\mathrm{GeV}/c$, respectively. Within each quadrant the edges $(\fvval{h2-edges-eavail})~\mathrm{GeV}$, $(\fvval{h2-edges-q3})~\mathrm{GeV}/c$, and $(\fvval{h2-edges-W})~\mathrm{GeV}$ separate the lower and higher available energy, momentum transfer, and mass regions.
-
-The initial grid has \fvval{h2-nboxes} boxes, of which \fvval{h2-nsupported} are supported: each has expected reconstructed signal yield and selected truth weight of at least 1000 at the data exposure. In simulation, the bin purity is the fraction of the signal reconstructed in a box whose truth is also in that box. We repeatedly take the least pure supported box below $\tau=0.1$ and join it to the neighbor that gives the highest purity among rectangular unions. The rule was committed before its single application. It used only simulation, although earlier data unfolds and uncertainty diagnostics had already been examined. After \fvval{h2-nmerge} merges, the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions (R00--R15), all meeting the bin-purity threshold. The sixteen cells cover only part of the five-observable phase space. The other four unsupported boxes are omitted and unreported.
-
-The bin-purity cut acts on reconstructed events. Events can still migrate between cells. Three cells select high available energy, low momentum transfer, and low hadronic mass. At high $p_T$ and high $p_\parallel$, a fourth selects high available energy and low momentum transfer at any mass (Table~\ref{tab:five-dimensional-regions}). In these four cells, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted signal that originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve. We report the integrated cross section per nucleon in each retained region.
-
-\begin{table}[tbp]
-  \centering
-  \caption{Definitions of the sixteen reporting regions. The $p_T$, $p_\parallel$, and $q_3$ intervals are in $\mathrm{GeV}/c$, and the $E_{\mathrm{avail}}$ and $W$ intervals are in $\mathrm{GeV}$. The rows are grouped by muon quadrant. Four cells (\fvval{h2-lowstab-cells}) have a low fraction of their reconstruction-weighted signal reconstructed in the same cell. All four select high available energy and low momentum transfer. The first three also select low mass, and R15 spans the full mass interval.}
-  \label{tab:five-dimensional-regions}
-  \label{tab:fived16-cells-def}
-
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Cell & $p_T$ & $p_\parallel$ & $E_{\mathrm{avail}}$ & $q_3$ & $W$ \\
-    \midrule
-    R00 & \fvval{box-R00-pt} & \fvval{box-R00-pz} & \fvval{box-R00-eavail} & \fvval{box-R00-q3} & \fvval{box-R00-W} \\
-    R01 & \fvval{box-R01-pt} & \fvval{box-R01-pz} & \fvval{box-R01-eavail} & \fvval{box-R01-q3} & \fvval{box-R01-W} \\
-    R02 & \fvval{box-R02-pt} & \fvval{box-R02-pz} & \fvval{box-R02-eavail} & \fvval{box-R02-q3} & \fvval{box-R02-W} \\
-    R03 & \fvval{box-R03-pt} & \fvval{box-R03-pz} & \fvval{box-R03-eavail} & \fvval{box-R03-q3} & \fvval{box-R03-W} \\
-    \addlinespace[2pt]
-    R04 & \fvval{box-R04-pt} & \fvval{box-R04-pz} & \fvval{box-R04-eavail} & \fvval{box-R04-q3} & \fvval{box-R04-W} \\
-    R05 & \fvval{box-R05-pt} & \fvval{box-R05-pz} & \fvval{box-R05-eavail} & \fvval{box-R05-q3} & \fvval{box-R05-W} \\
-    R06 & \fvval{box-R06-pt} & \fvval{box-R06-pz} & \fvval{box-R06-eavail} & \fvval{box-R06-q3} & \fvval{box-R06-W} \\
-    R07 & \fvval{box-R07-pt} & \fvval{box-R07-pz} & \fvval{box-R07-eavail} & \fvval{box-R07-q3} & \fvval{box-R07-W} \\
-    \addlinespace[2pt]
-    R08 & \fvval{box-R08-pt} & \fvval{box-R08-pz} & \fvval{box-R08-eavail} & \fvval{box-R08-q3} & \fvval{box-R08-W} \\
-    R09 & \fvval{box-R09-pt} & \fvval{box-R09-pz} & \fvval{box-R09-eavail} & \fvval{box-R09-q3} & \fvval{box-R09-W} \\
-    R10 & \fvval{box-R10-pt} & \fvval{box-R10-pz} & \fvval{box-R10-eavail} & \fvval{box-R10-q3} & \fvval{box-R10-W} \\
-    R11 & \fvval{box-R11-pt} & \fvval{box-R11-pz} & \fvval{box-R11-eavail} & \fvval{box-R11-q3} & \fvval{box-R11-W} \\
-    \addlinespace[2pt]
-    R12 & \fvval{box-R12-pt} & \fvval{box-R12-pz} & \fvval{box-R12-eavail} & \fvval{box-R12-q3} & \fvval{box-R12-W} \\
-    R13 & \fvval{box-R13-pt} & \fvval{box-R13-pz} & \fvval{box-R13-eavail} & \fvval{box-R13-q3} & \fvval{box-R13-W} \\
-    R14 & \fvval{box-R14-pt} & \fvval{box-R14-pz} & \fvval{box-R14-eavail} & \fvval{box-R14-q3} & \fvval{box-R14-W} \\
-    R15 & \fvval{box-R15-pt} & \fvval{box-R15-pz} & \fvval{box-R15-eavail} & \fvval{box-R15-q3} & \fvval{box-R15-W} \\
-    \bottomrule
-  \end{tabular}
-\end{table}

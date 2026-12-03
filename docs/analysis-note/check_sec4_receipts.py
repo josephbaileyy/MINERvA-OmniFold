@@ -43,6 +43,7 @@ where this file sits at the repository root) the check reports SKIP and exits 0;
 from __future__ import annotations
 
 import ast
+import functools
 import gzip
 import hashlib
 import json
@@ -762,7 +763,7 @@ def c2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 def t2a_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     """The printed macros equal the record's e-bar' C+ e-bar / ndf at one decimal, every control passed, and the
     mean-error term alone is far above 1 per ndf at both tunes (AR23 first, G18 second, as in the paragraph)."""
-    t, d = text("sec5_multidim.tex", sources), t2a_g2r()
+    t, d = text("sec3_twod.tex", sources), t2a_g2r()
     v = dict(re.findall(r"\\@namedef\{fv@(t2a-bias-ndf-(?:ar23|g18))\}\{([0-9.]+)\}", sources["values_fived16.tex"]))
     def fact(x, k):
         sp = x["split"]
@@ -1065,24 +1066,24 @@ PTMC_CLAIMS = (
     # facts are split across rows 1-5 unchanged, the caveat row is unchanged, and row 6 binds the new comparability
     # clause to the test above's N and rank differing from the arms'.
     ("PTMC: R is OOFVC's counting with one shared refinement, at K = 10 (decl. sec. 0, 2.1)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "We also ran the paired test at ten iterations with this reclassification and with one shared refinement of "
      "both unfoldings.",
      lambda d, s: (ptmc_row2(d) and "**R** is OOFVC's reclassification" in d["decl"]
                    and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"])),
     ("PTMC: R's T, q95, max at 1 dp, 200 replicas, rank 50 (score.json R_K10)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "It gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 "
      "retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal")
                    and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"])),
     ("PTMC: R reads marginal, q95 < T <= max (decl. sec. 4)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "This value is above the 95th percentile but not above the maximum.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal") and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
     ("PTMC: B is the production convention in the separate refits of the T = c2c1-T (read 2, 382.8) test, T at 1 dp, "
      "from the same draws with the same N and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test "
      "gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ") and _1dp(d["score"]["readings"]["B_K10"]["T"]) == "129.1"
@@ -1091,14 +1092,14 @@ PTMC_CLAIMS = (
                    and "REF-C2C1's own products at the same seeds, N and rank" in d["decl"]
                    and "each arm has its own covariance, retained modes and\nbars." in d["decl"])),
     ("PTMC: B's q95 and max at 1 dp, and B reads differ, T > max (decl. sec. 4)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "Its 95th percentile is 76.9 and its maximum is 97.8, so this value is above the maximum.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
                    and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("q95", "max")] == ["76.9", "97.8"]
                    and "| T_R > max̂ | **differ** |" in d["decl"])),
     ("PTMC: the T = c2c1-T (read 2, 382.8) test's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so "
      "its T is not comparable (DECISION-20261201-ptmc-note-sentence sec. 3)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "The $T=\\fvval{c2c1-T}$ test used \\fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable "
      "with these values.",
      lambda d, s: (ptmc_row2(d) and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
@@ -1109,7 +1110,7 @@ PTMC_CLAIMS = (
     ("PTMC: the caveat, deliberately narrower than decl. sec. 5 row 2's 'not isolated to the convention' (Amendment 1): "
      "the arms differ in refinement protocol, so the comparison cannot determine whether the convention changed the "
      "reading (decl. sec. 5 does not license attributing it to the convention, or the convention as the cause)",
-     "sec3_twod.tex",
+     "appC_supplementary.tex",
      "The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting "
      "convention changed the reading.",
      lambda d, s: (ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]
@@ -1860,11 +1861,11 @@ AUDIT1_CLAIMS = (
     ("audit 1 item 4: Table 5, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
      "sec6_conclusions.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
     ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
-     "sec4_higherdim.tex",
+     "sec5_multidim.tex",
      "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
      "originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, "
      "against \\fvval{h2-stab-rest-min}--\\fvval{h2-stab-rest-max} in the other twelve.", _a1_stability),
-    ("audit 1 item 7b: Table 3's caption, the same stability population", "sec4_higherdim.tex",
+    ("audit 1 item 7b: Table 3's caption, the same stability population", "sec5_multidim.tex",
      "have a low fraction of their reconstruction-weighted signal reconstructed in the same cell.", _a1_stability),
     ("audit 1 item 5: the GENIE 2.12.10c build with 2.12.10 cross-section tables (setup_genie.sh:25, :27)",
      "sec4_higherdim.tex",
@@ -1881,10 +1882,82 @@ AUDIT1_CLAIMS = (
 # The two sentences batch 1 deleted as unsupported must stay out of the built text.
 AUDIT1_ABSENT = (
     ("audit 1 item 6: the deleted 'particularly sensitive to the simulated response' sentence stays out (no record)",
-     "sec4_higherdim.tex", "particularly sensitive to the simulated response"),
+     "sec5_multidim.tex", "particularly sensitive to the simulated response"),
     ("audit 1 item 2: the deleted bootstrap-replica comparison stays out (R2 compares playlist-to-playlist scatter)",
      "sec5_multidim.tex", "by more than the variation among bootstrap replicas"),
 )
+
+
+# ABSENT scope (director, 2026-12-02): a withdrawn phrase must not come back ANYWHERE in what the posted documents
+# build from, not only in the file it was withdrawn from. The scope is the \\input closure of each driver below,
+# resolved by check_frozen_numbers.input_closure (the same list the build follows). The file an ABSENT row names is
+# the phrase's home: the self-test re-inserts the phrase there, in its old home if it moved, and in one unrelated file.
+ABSENT_DRIVERS = ("main_note", "main_primer")
+# phrase -> ((file, reason), ...): a file where that phrase may legitimately appear, and why (a quotation in a records
+# file, say). Every exemption is printed on each run, so no exception is silent. Empty on 2026-12-02: no withdrawn
+# phrase appears anywhere in the scope.
+ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {}
+# ABSENT row label -> the file the phrase lived in before a structure move (the self-test re-inserts it there too).
+ABSENT_MOVED_FROM: dict[str, str] = {
+    # batch 3 (B3-12): the regions block moved from Sec. 4.2 to the start of Sec. 5
+    "audit 1 item 6: the deleted 'particularly sensitive to the simulated response' sentence stays out (no record)":
+        "sec4_higherdim.tex",
+}
+ABSENT_UNRELATED = "primer_body.tex"  # the self-test's unrelated file: a different document, so the scope spans both
+
+
+# The walk reads and comment-strips every scope file, and evaluate() asks for the scope on each ABSENT row and label
+# lookup, so a self-test of a few hundred evaluations re-walked it tens of thousands of times (#1656's hosted check
+# timed out). The walk is kept per (HERE, drivers) and reused only while every file it read has the same
+# (st_mtime_ns, st_size) and every input it found missing is still missing; otherwise it walks again.
+_SCOPE_CACHE: dict[tuple[str, tuple[str, ...]], tuple[list[Path], list[Path], tuple, list[str]]] = {}
+
+
+def _stat(p: Path) -> tuple[int, int] | None:
+    try:
+        st = p.stat()
+    except FileNotFoundError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
+def _scope_stamp(read: list[Path], missing: list[Path]) -> tuple:
+    return (tuple((str(p), _stat(p)) for p in read), tuple((str(p), p.exists()) for p in missing))
+
+
+def absent_scope() -> list[str]:
+    import check_frozen_numbers  # the build's own input-closure walk
+    key = (str(HERE), tuple(ABSENT_DRIVERS))
+    hit = _SCOPE_CACHE.get(key)
+    if hit is not None and _scope_stamp(hit[0], hit[1]) == hit[2]:
+        return list(hit[3])
+    names: list[str] = []
+    read: list[Path] = []
+    missing: list[Path] = []
+    for driver in ABSENT_DRIVERS:
+        for path in check_frozen_numbers.input_closure(HERE, driver, missing):
+            read.append(path)
+            if path.name not in names:
+                names.append(path.name)
+    _SCOPE_CACHE[key] = (read, missing, _scope_stamp(read, missing), names)
+    return list(names)
+
+
+def absent_row(lab: str, home: str, phrase: str, sources: dict[str, str]) -> tuple[str, bool, str]:
+    """One ABSENT row: the phrase is in no scope file (comments stripped), except an exempted one. Fails closed if the
+    scope is empty, if the home file is not in the scope (a stale file name after a move), or a scope file is unloaded."""
+    scope = absent_scope()
+    if not scope:
+        return (lab, False, "the ABSENT scope is empty: no driver's input closure was found")
+    if home not in scope:
+        return (lab, False, f"its home file {home} is not in the scope of {ABSENT_DRIVERS}")
+    missing = [f for f in scope if f not in sources]
+    if missing:
+        return (lab, False, f"scope files not loaded: {missing}")
+    exempt = {f: why for f, why in ABSENT_EXEMPT.get(phrase, ())}
+    hits = {f: n for f in scope if f not in exempt and (n := text(f, sources).count(phrase))}
+    note = f"; exempt: {exempt}" if exempt else ""
+    return (lab, not hits, (f"phrase found in {hits}" if hits else f"phrase in none of {len(scope)} scope files") + note)
 
 
 def audit1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -1893,9 +1966,7 @@ def audit1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     for lab, f, sent, fact in AUDIT1_CLAIMS:
         n = text(f, sources).count(sent)
         out.append((lab, n == 1 and fact(d, sources), f"sentence found {n} time(s) | record {fact(d, sources)}"))
-    for lab, f, phrase in AUDIT1_ABSENT:
-        n = text(f, sources).count(phrase)
-        out.append((lab, n == 0, f"phrase found {n} time(s) (expected 0)"))
+    out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in AUDIT1_ABSENT]
     return out
 
 
@@ -2027,17 +2098,17 @@ AUDIT2_CLAIMS = (
      "They apply the shifts of the reconstructed muon variables and the normalization as surrogates on the unfolded result.",
      lambda d: _a2_cov2d_surrogates(d)),
     ("audit 2 A1: both ensembles draw data statistics and the flux, interaction and detector weight variations "
-     "(COV2D:132-137; LL5D:156-161)", "sec5_multidim.tex",
+     "(COV2D:132-137; LL5D:156-161)", "appA_methods.tex",
      "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations.",
      lambda d: _a2_cov2d_draws(d) and _a2_ll5d_draws(d)),
     ("audit 2 A2: both apply the normalization and shifts as surrogates on their unfolded outputs (COV2D:135-136, "
-     "170-171; LL5D:159-160, 248)", "sec5_multidim.tex",
+     "170-171; LL5D:159-160, 248)", "appA_methods.tex",
      "Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs.",
      lambda d: _a2_cov2d_surrogates(d) and _a2_ll5d_surrogates(d)),
-    ("audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)", "sec5_multidim.tex",
+    ("audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)", "appA_methods.tex",
      "For the muon cross section these are the reconstructed muon variables.", lambda d: _a2_cov2d_surrogates(d)),
     ("audit 2 A4: for the sixteen cells the surrogate carries the data result's shifts, relative, untested "
-     "(LL5D:277-279)", "sec5_multidim.tex",
+     "(LL5D:277-279)", "appA_methods.tex",
      "For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts "
      "in relative form without testing them.", lambda d: _a2_ll5d_surrogates(d) and _a2_ll5d_carried(d)),
     ("audit 2 A5: neither ensemble draws the run-period variations (COV2D:173; LL5D:272)", "sec5_multidim.tex",
@@ -2097,9 +2168,111 @@ def audit2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     for lab, f, sent, fact in AUDIT2_CLAIMS:
         n = text(f, sources).count(sent)
         out.append((lab, n == 1 and fact(d), f"sentence found {n} time(s) | record {fact(d)}"))
-    for lab, f, phrase in AUDIT2_ABSENT:
-        n = text(f, sources).count(phrase)
-        out.append((lab, n == 0, f"phrase found {n} time(s) (expected 0)"))
+    out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in AUDIT2_ABSENT]
+    return out
+
+# BATCH 3 (structure moves, 2026-12-02; rewrite-helper's drafts, two-family meaning read): the new printed sentences.
+# A pointer sentence ("as Appendix A.4.1 describes", "Section 3.3 gives ...") is bound by structure: its \label is
+# defined once in the scope, in the expected file, and the content it points to follows that label with no sectioning
+# command in between. Content clauses are bound to the same record facts as the rows they summarize.
+_B3_SECTIONING = re.compile(r"\\(?:sub)*section\*?\{|\\appendix\b|\\part\*?\{")
+
+
+def _b3_follows(sources: dict[str, str], label: str, file: str, target: str) -> bool:
+    """`label` is defined once across the ABSENT scope, in `file`, and `target` occurs once in `file` after it, with no
+    \\section, \\subsection, \\subsubsection, \\appendix or \\part between them."""
+    tag = "\\label{" + label + "}"
+    if sum(text(f, sources).count(tag) for f in absent_scope() if f in sources) != 1:
+        return False
+    t = text(file, sources)
+    i, j = t.find(tag), t.find(target)
+    return t.count(tag) == 1 and t.count(target) == 1 and 0 <= i < j and not _B3_SECTIONING.search(t[i:j])
+
+
+_B3_A1 = "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations."
+_B3_A2 = "Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs."
+_B3_PTMC_R = "We also ran the paired test at ten iterations with this reclassification and with one shared refinement of"
+_B3_PTMC_B = "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test"
+_B3_OOFVC_SIG = ("MINERvA's released comparison code counts the selected $\\nu_\\mu$ charged-current events that fall outside "
+                 "the truth phase space as signal.")
+_B3_OOFVC_BKG = "Our production convention instead subtracts these events as background."
+_B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
+_B3_REPLAY = "The replay package~\\cite{ReleaseCandidate2026} in the Zenodo deposit~\\cite{ZenodoDeposit2026} contains"
+
+
+def _b3_ptmc_k10(d: dict) -> bool:
+    """PTMC decl: R is OOFVC's reclassification; the score holds both ten-iteration arms, R_K10 and B_K10."""
+    return (ptmc_row2(d) and "**R** is OOFVC's reclassification" in d["decl"]
+            and {"R_K10", "B_K10"} <= set(d["score"]["readings"]))
+
+
+def _b3_oofvc_definition(d: dict) -> bool:
+    """OOFVC decl 1.1 (selected nu_mu CC outside the phase space), 1.3 step 3 (true muon in the grid only), ruling 3."""
+    return (oofvc_ok(d)
+            and "| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
+                "or p∥ outside 1.5–60 GeV/c, or p_T ≥ 4.5 GeV/c) |" in d["decl"]
+            and "Only rows whose true muon is in the grid are included (step 3)." in d["decl"]
+            and "3. **Moved rows with a true muon outside the grid stay in the background** (the director's ruling 3)."
+                in d["decl"])
+
+
+BATCH3_CLAIMS = (
+    ("batch 3 N3: both ensembles draw the statistics and the named weight variations and apply the surrogates on their "
+     "outputs, as A.4.1 describes (COV2D:132-137; LL5D:156-161; the A.4.1 label heads A1 and A2)", "sec5_multidim.tex",
+     "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and "
+     "apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs, as "
+     "Appendix~\\ref{app:closure-interval-diagnostics} describes.",
+     lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2()) and _a2_cov2d_surrogates(audit2())
+                and _a2_ll5d_surrogates(audit2())
+                and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex", _B3_A1)
+                and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex", _B3_A2))),
+    ("batch 3 N1: C.1 gives the ten-iteration paired tests under R and under the production convention (PTMC decl. "
+     "sec. 0; score R_K10, B_K10; the C.1 label heads both arms)", "sec3_twod.tex",
+     "Appendix~\\ref{app:additional-2d-comparisons} gives the ten-iteration paired tests under this reclassification and "
+     "under the production convention.",
+     lambda s: (_b3_ptmc_k10(ptmc())
+                and _b3_follows(s, "app:additional-2d-comparisons", "appC_supplementary.tex", _B3_PTMC_R)
+                and _b3_follows(s, "app:additional-2d-comparisons", "appC_supplementary.tex", _B3_PTMC_B))),
+    ("batch 3 C.1 lead-in 1: Sec. 3.1 considers an alternative to the production convention (its label heads the OOFVC "
+     "signal and background sentences)", "appC_supplementary.tex",
+     "Section~\\ref{sec:results-benchmarks} also considers an alternative to the production convention.",
+     lambda s: (_b3_follows(s, "sec:results-benchmarks", "sec3_twod.tex", _B3_OOFVC_SIG)
+                and _b3_follows(s, "sec:results-benchmarks", "sec3_twod.tex", _B3_OOFVC_BKG))),
+    ("batch 3 C.1 lead-in 2: R counts as signal the selected nu_mu CC events outside the phase space whose true muon is "
+     "in the grid (OOFVC decl. 1.1, 1.3 step 3, ruling 3)", "appC_supplementary.tex",
+     "It reclassifies as signal the selected $\\nu_\\mu$ charged-current events outside the truth phase space whose true "
+     "muon is in the reported $p_T$--$p_\\parallel$ range.",
+     lambda s: _b3_oofvc_definition(oofvc())),
+    ("batch 3 A.4.1 lead-in: the 2D test (Sec. 3.3) and the sixteen-cell test (Sec. 5.x.3) each use pseudo-experiments at "
+     "held-out tunes (COV2D, LL5D draw tables; each label heads its test)", "appA_methods.tex",
+     "The muon cross-section test of Section~\\ref{sec:coverage-tunes} and the sixteen-cell test of "
+     "Section~\\ref{sec:closure-interval-diagnostics} each use an ensemble of pseudo-experiments at held-out tunes.",
+     lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2())
+                and _b3_follows(s, "sec:coverage-tunes", "sec3_twod.tex", "\\lrval{cov2d-ar23-joint}")
+                and _b3_follows(s, "sec:closure-interval-diagnostics", "sec5_multidim.tex", _B3_CT))),
+    ("batch 3 B3-10: Sec. 3.3 gives the muon cross section's per-bin and joint results (its label heads both)",
+     "sec5_multidim.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.",
+     lambda s: (_b3_follows(s, "sec:coverage-tunes", "sec3_twod.tex", "\\lrval{cov2d-ar23-nflagged}")
+                and _b3_follows(s, "sec:coverage-tunes", "sec3_twod.tex", "\\lrval{cov2d-ar23-joint}"))),
+    ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
+     "replay-package paragraph)", "main_note.tex",
+     "For the scope and limits of result replay, see Appendix~\\ref{app:release}.",
+     lambda s: _b3_follows(s, "app:release", "appD_reproducibility.tex", _B3_REPLAY)),
+)
+
+# The hard-coded pointer the label replaced (no section number is a hard pin; Joseph, 2026-12-02, item 7).
+BATCH3_ABSENT = (
+    ("batch 3: the hard-coded 'see Appendix D.1' stays out (a \\ref resolves it)", "main_note.tex", "see Appendix D.1"),
+)
+
+
+def batch3_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, sent, fact in BATCH3_CLAIMS:
+        n = text(f, sources).count(sent)
+        ok = n == 1 and fact(sources)
+        out.append((lab, ok, f"sentence found {n} time(s) | record and structure {fact(sources)}"))
+    out += [absent_row(lab, f, phrase, sources) for lab, f, phrase in BATCH3_ABSENT]
     return out
 
 
@@ -2123,15 +2296,15 @@ READABILITY_CLAIMS = [
      "per nucleon. The largest cell, R14, has high momentum transfer and high hadronic mass at high $p_T$ and high "
      "$p_\\parallel$.", _r14_most),
     ("cells: the four low-stability cells are the three high-E_avail, low-q3, low-W cells and R15 (h2-lowstab-cells)",
-     "sec4_higherdim.tex", "Three cells select high available energy, low momentum transfer, and low hadronic mass. At high "
+     "sec5_multidim.tex", "Three cells select high available energy, low momentum transfer, and low hadronic mass. At high "
      "$p_T$ and high $p_\\parallel$, a fourth selects high available energy and low momentum transfer at any mass",
      _lowstab_selection),
-    ("cells: Table 3's caption, all four select high E_avail and low q3 (h2-lowstab-cells)", "sec4_higherdim.tex",
+    ("cells: Table 3's caption, all four select high E_avail and low q3 (h2-lowstab-cells)", "sec5_multidim.tex",
      "All four select high available energy and low momentum transfer. The first three also select low mass, and R15 spans "
      "the full mass interval.", _lowstab_selection),
-    ("H2: one absorbed unsupported box and the other four omitted (h2-nabsorbed, h2-nunreported)", "sec4_higherdim.tex",
+    ("H2: one absorbed unsupported box and the other four omitted (h2-nabsorbed, h2-nunreported)", "sec5_multidim.tex",
      "the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions", _h2_words),
-    ("H2: the other four unsupported boxes (h2-nunreported)", "sec4_higherdim.tex",
+    ("H2: the other four unsupported boxes (h2-nunreported)", "sec5_multidim.tex",
      "The other four unsupported boxes are omitted and unreported.", _h2_words),
     ("rounding: fails both tolerances; stab-max is the A3 maximum (s5e assess_receipt A3, ens1-bar-median/max)",
      "sec5_multidim.tex", "The sixteen-cell estimator fails both rounding-stability tolerances set before the test.",
@@ -2424,7 +2597,14 @@ def half_ulp(printed: str) -> float:
 
 def text(name: str, sources: dict[str, str]) -> str:
     """The source with LaTeX comments (an unescaped % to the end of the line) removed and whitespace collapsed."""
-    return re.sub(r"\s+", " ", re.sub(r"(?<!\\)%[^\n]*", "", sources[name]))
+    return _stripped(sources[name])
+
+
+@functools.lru_cache(maxsize=4096)
+def _stripped(src: str) -> str:
+    """text()'s result for one source string, keyed by the string's content: a perturbed copy is a different key, so
+    each distinct content is stripped once per run (the self-test evaluates the same sources hundreds of times)."""
+    return re.sub(r"\s+", " ", re.sub(r"(?<!\\)%[^\n]*", "", src))
 
 
 def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -2474,6 +2654,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += primer_corner_claims(sources)
     rows += audit1_claims(sources)
     rows += audit2_claims(sources)
+    rows += batch3_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -2641,12 +2822,14 @@ def ibub_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 
 
 def load() -> dict[str, str]:
-    return {n: (HERE / n).read_text() for n in ("values.tex", "sec3_twod.tex", "appB_negweight.tex",
+    """The sources the claim rows read, plus every file in the ABSENT scope (absent_scope)."""
+    fixed = {n: (HERE / n).read_text() for n in ("values.tex", "sec3_twod.tex", "appB_negweight.tex",
                                                "primer_body.tex", "appA_methods.tex",
                                                "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
                                                "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
                                                "sec4_higherdim.tex", "values_landed.tex", "main_note.tex",
                                                "sec_intro.tex")}
+    return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
 def gzip_self_test() -> bool:
@@ -2672,6 +2855,145 @@ def gzip_self_test() -> bool:
     print(f"  gzip receipt: {'PASS' if same and missing_fails else 'FAIL'} (equal to plain={same}, "
           f"missing raises={missing_fails})")
     return same and missing_fails
+
+
+def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Batch 3's new sentences: each altered sentence, each broken pointer structure and each altered record must fail
+    the row(s) it names; A1's and N3's sentences planted in each other's file change no row. Returns (caught, ok)."""
+    import copy
+    global AUDIT2_OVERRIDE, OOFVC_OVERRIDE, PTMC_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310", "AI"))}
+
+    def failing(trial) -> set[str]:
+        return {r[0] for r in evaluate(trial) if not r[1]}
+
+    def expect(what: str, trial, keys) -> None:
+        nonlocal caught, ok
+        want = {lab[k] for k in keys}
+        got = failing(trial) & set(lab.values())
+        if want <= got:
+            caught += 1; print(f"  caught      batch 3: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  batch 3: {what} (failing {sorted(got)})")
+
+    def edit(f: str, old: str, new: str):
+        t = base[f]
+        if t.count(old) != 1:
+            return None
+        trial = dict(base); trial[f] = t.replace(old, new)
+        return trial
+
+    for k, f, old, new in (  # two meaning changes per sentence
+            ("N3", "sec5_multidim.tex", "event-weight variations, and apply the normalization", "event-weight variations, and draw the normalization"),
+            ("N3", "sec5_multidim.tex", "as surrogates on their unfolded outputs, as Appendix", "as surrogates on their pseudo-data, as Appendix"),
+            ("N1", "sec3_twod.tex", "gives the ten-iteration paired tests", "gives the five-iteration paired tests"),
+            ("N1", "sec3_twod.tex", "under this reclassification and under the production convention.", "under this reclassification only."),
+            ("C1a", "appC_supplementary.tex", "also considers an alternative to the production convention.", "also adopts an alternative to the production convention."),
+            ("C1a", "appC_supplementary.tex", "Section~\\ref{sec:results-benchmarks} also considers", "Section~\\ref{sec:coverage-tunes} also considers"),
+            ("C1b", "appC_supplementary.tex", "It reclassifies as signal the selected", "It reclassifies as background the selected"),
+            ("C1b", "appC_supplementary.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range.", "whatever their true muon."),
+            ("A41", "appA_methods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
+            ("A41", "appA_methods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
+            ("B310", "sec5_multidim.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
+            ("B310", "sec5_multidim.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
+            ("AI", "main_note.tex", "see Appendix~\\ref{app:release}.", "see Appendix~\\ref{app:result-package}."),
+            ("AI", "main_note.tex", "For the scope and limits of result replay,", "For the full result replay,")):
+        trial = edit(f, old, new)
+        if trial is None:
+            ok = False; print(f"  NOT FOUND   batch 3 mutation {old!r}"); continue
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    for what, f, old, new, keys in (  # pointer structure
+            ("a subsection between A.4.1's label and A1/A2", "appA_methods.tex", "\\label{app:closure-interval-diagnostics}",
+             "\\label{app:closure-interval-diagnostics} \\subsection{Planted}", ("N3",)),
+            ("C.1's label renamed", "appC_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
+            ("a subsubsection between Sec. 3.3's label and its results", "sec3_twod.tex", "\\label{sec:coverage-tunes}",
+             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310")),
+            ("app:release removed", "appD_reproducibility.tex", "\\label{app:release}", "", ("AI",))):
+        trial = edit(f, old, new)
+        if trial is None:
+            ok = False; print(f"  NOT FOUND   batch 3 plant {what}"); continue
+        expect(what, trial, keys)
+    trial = dict(base); trial["sec5_multidim.tex"] = base["sec5_multidim.tex"] + "\n\\label{sec:results-benchmarks}\n"
+    expect("sec:results-benchmarks defined twice", trial, ("C1a",))
+    a2, oo, pt = audit2(), oofvc(), ptmc()
+    for what, which, plant, keys in (  # records
+            ("OOFVC: every moved row counted, not only true muons in the grid", "oofvc",
+             lambda d: d.__setitem__("decl", d["decl"].replace("Only rows whose true muon is in the grid are included (step 3).",
+                                                                "All moved rows are included (step 3).")), ("C1b",)),
+            ("PTMC: R is not OOFVC's reclassification", "ptmc",
+             lambda d: d.__setitem__("decl", d["decl"].replace("**R** is OOFVC's reclassification", "**R** is a new counting")),
+             ("N1",)),
+            ("LL5D: detector bands not drawn", "audit2",
+             lambda d: d.__setitem__("ll5d", d["ll5d"].replace("| **detector** | each of the 4 bands at either universe",
+                                                              "| **detector** | none of the 4 bands")), ("N3", "A41"))):
+        d = copy.deepcopy({"oofvc": oo, "ptmc": pt, "audit2": a2}[which])
+        plant(d)
+        if d == {"oofvc": oo, "ptmc": pt, "audit2": a2}[which]:
+            ok = False; print(f"  NOT FOUND   batch 3 record plant {what}"); continue
+        try:
+            if which == "oofvc": OOFVC_OVERRIDE = d
+            elif which == "ptmc": PTMC_OVERRIDE = d
+            else: AUDIT2_OVERRIDE = d
+            expect(f"record: {what}", dict(base), keys)
+        finally:
+            OOFVC_OVERRIDE = PTMC_OVERRIDE = AUDIT2_OVERRIDE = None
+    trial = dict(base)  # A1's sentence in sec5 and N3's in appA: no row changes
+    n3 = BATCH3_CLAIMS[0][2]
+    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"] + "\n" + _B3_A1 + "\n"
+    trial["appA_methods.tex"] = base["appA_methods.tex"] + "\n" + n3 + "\n"
+    before = {r[0]: r[1] for r in evaluate(dict(base))}
+    after = {r[0]: r[1] for r in evaluate(trial)}
+    if before == after:
+        caught += 1; print("  passed      batch 3: A1 in sec5 and N3 in appA change no row (full sentences, own files)")
+    else:
+        ok = False; print(f"  CHANGED     batch 3: cross-plant moved rows {[k for k in before if before[k] != after[k]]}")
+    c, o = _absent_self_test(base, BATCH3_ABSENT, "batch 3")
+    return caught + c, ok and o
+
+def _absent_self_test(base: dict[str, str], rows, tag: str) -> tuple[int, bool]:
+    """Each withdrawn phrase re-inserted into its home file, its pre-move home (ABSENT_MOVED_FROM) and one unrelated
+    file must fail its row. Returns (caught, ok)."""
+    caught, ok = 0, True
+    for lab, home, phrase in rows:
+        targets = [home] + ([ABSENT_MOVED_FROM[lab]] if lab in ABSENT_MOVED_FROM else []) + [ABSENT_UNRELATED]
+        for f in targets:
+            trial = dict(base)
+            trial[f] = base[f] + "\n" + phrase + ".\n"
+            if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+                print(f"  NOT CAUGHT  {tag}: withdrawn phrase back in {f}"); ok = False
+            else:
+                caught += 1; print(f"  caught      {tag}: withdrawn phrase back in {f}")
+    return caught, ok
+
+
+def _absent_exemption_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """An exemption lets its phrase stand in its named file only: there the row passes, elsewhere it still fails, and a
+    home file outside the scope fails closed."""
+    caught, ok = 0, True
+    lab, home, phrase = AUDIT1_ABSENT[0]
+    saved = dict(ABSENT_EXEMPT)
+    try:
+        ABSENT_EXEMPT[phrase] = ((ABSENT_UNRELATED, "self-test: a planted exemption"),)
+        trial = dict(base)
+        trial[ABSENT_UNRELATED] = base[ABSENT_UNRELATED] + "\n" + phrase + ".\n"
+        if not dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  WRONGLY FAILED  ABSENT exemption: {phrase!r} in the exempted {ABSENT_UNRELATED}"); ok = False
+        else:
+            caught += 1; print(f"  passed      ABSENT exemption: the phrase stands in its exempted file {ABSENT_UNRELATED}")
+        trial[home] = base[home] + "\n" + phrase + ".\n"
+        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
+            print(f"  NOT CAUGHT  ABSENT exemption leaked to {home}"); ok = False
+        else:
+            caught += 1; print(f"  caught      ABSENT exemption does not cover {home}")
+    finally:
+        ABSENT_EXEMPT.clear(); ABSENT_EXEMPT.update(saved)
+    row = absent_row(lab, "no_such_file.tex", phrase, base)
+    if row[1]:
+        print("  NOT CAUGHT  ABSENT home file outside the scope"); ok = False
+    else:
+        caught += 1; print(f"  caught      ABSENT home file outside the scope: {row[2]}")
+    return caught, ok
 
 
 def self_test() -> int:
@@ -2774,11 +3096,11 @@ def self_test() -> int:
                          ("cannot determine whether the counting convention changed the reading.",
                           "shows that the counting convention changed the reading."),
                          ("The two arms also differ in refinement protocol", "The two arms share one refinement protocol")):
-        t = text("sec3_twod.tex", base)
+        t = text("appC_supplementary.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   PTMC mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["sec3_twod.tex"] = t.replace(old_s, new_s)
+        trial["appC_supplementary.tex"] = t.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  PTMC: {old_s} -> {new_s}"); ok = False
         else:
@@ -3226,10 +3548,10 @@ def self_test() -> int:
     plant4("a G18 control failed", lambda d: next(iter(d["g18"]["controls"].values())).__setitem__("pass", False))
     for old_s, new_s in (("at the first tune and \\fvval{t2a-bias-ndf-g18} at the second", "at the second tune and \\fvval{t2a-bias-ndf-g18} at the first"),
                          ("does not describe the estimator's bias", "describes the estimator's bias")):
-        t5 = base["sec5_multidim.tex"]
+        t5 = base["sec3_twod.tex"]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   T2A mutation {old_s!r}"); ok = False; continue
-        trial = dict(base); trial["sec5_multidim.tex"] = t5.replace(old_s, new_s)
+        trial = dict(base); trial["sec3_twod.tex"] = t5.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  T2A: {old_s} -> {new_s}"); ok = False
         else:
@@ -3705,13 +4027,13 @@ def self_test() -> int:
              "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
             ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
             ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
-            ("sec4_higherdim.tex", "and passes both the truth and reconstruction selections is reconstructed",
+            ("sec5_multidim.tex", "and passes both the truth and reconstruction selections is reconstructed",
              "and passes the truth selection is reconstructed"),
-            ("sec4_higherdim.tex", "of the reconstruction-weighted signal that originates in the cell",
+            ("sec5_multidim.tex", "of the reconstruction-weighted signal that originates in the cell",
              "of the selected truth events that originate in the cell"),
-            ("sec4_higherdim.tex", "in the other twelve. We report", "in the other twelve. Migrations make their truth "
+            ("sec5_multidim.tex", "in the other twelve. We report", "in the other twelve. Migrations make their truth "
              "integrals particularly sensitive to the simulated response. We report"),
-            ("sec4_higherdim.tex", "have a low fraction of their reconstruction-weighted signal reconstructed",
+            ("sec5_multidim.tex", "have a low fraction of their reconstruction-weighted signal reconstructed",
              "have a low fraction of selected truth events reconstructed"),
             ("sec4_higherdim.tex", "use the GENIE 2.12.10c build,", "use GENIE 2.12.6,"),
             ("sec4_higherdim.tex", "with the 2.12.10 cross-section tables of the Valencia", "with the 2.12.6 cross-section tables of the Valencia"),
@@ -3787,13 +4109,8 @@ def self_test() -> int:
         print("  NOT CAUGHT  audit 1: h2-lowstab-max printed 0.30"); ok = False
     else:
         caught += 1; print("  caught      audit 1: h2-lowstab-max printed 0.30")
-    for lab, f, phrase in AUDIT1_ABSENT:  # each deleted sentence put back, anywhere in its file, must fail its row
-        trial = dict(base)
-        trial[f] = base[f] + "\n" + phrase + ".\n"
-        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
-            print(f"  NOT CAUGHT  audit 1: deleted sentence back in {f}"); ok = False
-        else:
-            caught += 1; print(f"  caught      audit 1: deleted sentence back in {f}")
+    c, o = _absent_self_test(base, AUDIT1_ABSENT, "audit 1")
+    caught += c; ok = ok and o
     trial = dict(base)
     trial["sec2_method.tex"] = base["sec2_method.tex"].replace("a sum over final-state protons, charged and neutral pions, and photons",
                                                                "a sum over final-state protons, neutrons, charged and neutral pions, and photons")
@@ -3807,12 +4124,12 @@ def self_test() -> int:
             ("sec3_twod.tex", "They apply the shifts of the reconstructed muon variables and the normalization as surrogates",
              "They draw the shifts of the reconstructed muon variables and the normalization as surrogates"),
             ("sec3_twod.tex", "as surrogates on the unfolded result.", "as surrogates on the pseudo-data."),
-            ("sec5_multidim.tex", "and detector event-weight variations. Both apply",
+            ("appA_methods.tex", "and detector event-weight variations. Both apply",
              "and detector event-weight variations and the shifts. Both apply"),
-            ("sec5_multidim.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
-            ("sec5_multidim.tex", "For the muon cross section these are the reconstructed muon variables.",
+            ("appA_methods.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
+            ("appA_methods.tex", "For the muon cross section these are the reconstructed muon variables.",
              "For the muon cross section these are the reconstructed hadron variables."),
-            ("sec5_multidim.tex", "carries the data result's shifts in relative form without testing them.",
+            ("appA_methods.tex", "carries the data result's shifts in relative form without testing them.",
              "remakes the shifts at each tune and tests them."),
             ("sec5_multidim.tex", "Neither ensemble draws the run-period variations.",
              "Both ensembles draw the run-period variations."),
@@ -3909,13 +4226,12 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  audit 2 planted: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      audit 2 planted: {what}")
-    for lab, f, phrase in AUDIT2_ABSENT:  # each replaced phrase put back, anywhere in its file, must fail its row
-        trial = dict(base)
-        trial[f] = base[f] + "\n" + phrase + "\n"
-        if dict((r[0], r[1]) for r in evaluate(trial))[lab]:
-            print(f"  NOT CAUGHT  audit 2: replaced phrase back in {f}"); ok = False
-        else:
-            caught += 1; print(f"  caught      audit 2: replaced phrase back in {f}")
+    c, o = _absent_self_test(base, AUDIT2_ABSENT, "audit 2")
+    caught += c; ok = ok and o
+    c, o = _absent_exemption_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _batch3_self_test(base)
+    caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
     return 0 if ok else 1
