@@ -13,8 +13,8 @@ the pre-ssh SENT-MISMATCH (ruling (d): a race); O_NOFOLLOW and O_NONBLOCK and th
 hash_leaf (each backed by the lstat type checks before open, so only a race between lstat and open could tell them apart);
 the connector's own ssh-rc condition for exit 0 (the validator already requires ssh rc 0); the redirect of stderr to the
 log once OUT exists (stderr is already /dev/null from the first line, which pre-log-stderr mutates); group_ok's pgid check
-(a process-group leader cannot be moved to another group, EPERM, so no local case can make it differ); the validator's
-alarm (the bound validator reads only regular files the connector wrote); the elapsed-time source (bash SECONDS)."""
+(a process-group leader cannot be moved to another group, EPERM, so no local case can make it differ);
+the elapsed-time source (bash SECONDS)."""
 import hashlib
 import re
 import shutil
@@ -128,6 +128,12 @@ MUTANTS = [
     ("sha-status-gone", C, "unreadable-remote",
      "  local out\n  out=$(/usr/bin/shasum -a 256 \"$1\") || return 1\n  out=${out%% *}\n  [[ $out =~ ^[0-9a-f]{64}$ ]] || return 1\n  printf '%s' \"$out\"\n",
      "  printf '%s' \"$(/usr/bin/shasum -a 256 \"$1\" | /usr/bin/cut -c1-64)\"\n"),
+    ("validator-failure-trusted", C, "validator-fails-after-valid-line",
+     '    || J="transcript=INVALID verdict=NONE remote-python=NONE"\n', '    || true\n'),
+    ("subshell-cleanup", C, "validator-fails-after-valid-line",
+     '  [ "${BASH_SUBSHELL:-0}" -eq 0 ] || exit 4   # set -E runs this trap inside $(...) too: fail only that subshell\n', ''),
+    ("validator-alarm-gone", C, "validator-hangs",
+     "'alarm 60; exec @ARGV or exit 127' /usr/bin/python3", "'exec @ARGV or exit 127' /usr/bin/python3"),
     ("val-after-match-internal-refused", V, "cut-after-match-internal",
      '    if body[i:] == ["TID VERDICT FAIL INTERNAL"] and want_verdict != "TID VERDICT FAIL INTERNAL":\n        return f"transcript=VALID verdict=FAIL remote-python={py}"\n', ''),
     ("val-reads-before-rc", V, "validator-skips-raw-on-bad-rc",

@@ -47,6 +47,7 @@ signal_group() {   # signal_group TERM|KILL
   fi
 }
 cleanup_refuse() {   # an unexpected failure or an interruption: stop ssh's group, quarantine, one fixed line
+  [ "${BASH_SUBSHELL:-0}" -eq 0 ] || exit 4   # set -E runs this trap inside $(...) too: fail only that subshell
   trap - ERR INT TERM HUP
   if [ -n "$SPID" ]; then signal_group KILL; fi
   if [ -n "$OUT" ] && [ -d "$OUT" ]; then quarantine 2>/dev/null || true; fi
@@ -123,7 +124,7 @@ RC=0
 wait "$SPID" 2>/dev/null || RC=$?
 if [ "$EXPIRED" -eq 0 ] && kill -0 -- "-$PG" 2>/dev/null; then   # ssh exited but a member of its group lives on
   SURVIVOR=1
-  kill -KILL -- "-$PG" 2>/dev/null || true
+  signal_group KILL
   echo "group-survivor $(date -u +%FT%TZ): killed; the transcript is not judged" >> "$LOG"
 fi
 SPID=

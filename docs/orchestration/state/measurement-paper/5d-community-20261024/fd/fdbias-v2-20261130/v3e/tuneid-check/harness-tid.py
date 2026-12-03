@@ -537,6 +537,30 @@ try:
     r = Run("unreadable-remote", [ALL, ALL], pkg=ur, go=go)
     check("unreadable-remote", r.stdout == "TID-REFUSED INTERNAL\n" and r.stderr == "" and
           not (r.cap / "ssh-count.txt").exists(), f"{r.stdout!r} {r.stderr!r}")
+    # P3: the validator's own failure is INVALID even after a VALID line, and a hung validator is stopped by its alarm
+    def rebound_copy(name, validator_src, conn_edit=None):
+        d = TMP / name
+        shutil.copytree(PKG, d, ignore=shutil.ignore_patterns("receipts", "reads", "fixtures"))
+        (d / "validate-tid.py").write_text(validator_src)
+        c = (d / "connect-tid.sh").read_text()
+        c, n = re.subn(r"^VBOUND=[0-9a-f]{64} ", f"VBOUND={sha(d / 'validate-tid.py')} ", c, flags=re.M)
+        m = 1
+        if conn_edit is not None:
+            c, m = conn_edit(c)
+        (d / "connect-tid.sh").write_text(c)
+        return d, n == 1 and m == 1
+    vf, ok = rebound_copy("pkg-validator-fails",
+                          'import sys\nprint("transcript=VALID verdict=PASS remote-python=3.6")\nsys.exit(1)\n')
+    expect(Run("validator-fails-after-valid-line", [ALL, ALL], pkg=vf), INV0, 1,
+           extra=(ok, "the copy's VBOUND was not rebound"))
+    alarm_re = r"'alarm 60; exec @ARGV or exit 127' /usr/bin/python3"
+    vh, ok = rebound_copy("pkg-validator-hangs", "import time\ntime.sleep(600)\n",
+                          lambda c: re.subn(alarm_re, "'alarm 2; exec @ARGV or exit 127' /usr/bin/python3", c))
+    if not ok:
+        check("validator-hangs", False, "the connector has no single 60 s alarm on the validator")
+    else:
+        r = Run("validator-hangs", [ALL, ALL], pkg=vh)
+        expect(r, INV0, 1, extra=(r.elapsed < 60, f"the hung validator was not stopped ({r.elapsed:.0f} s)"))
     # the validator judges an INVALID run without reading it: listing.out is a FIFO no one writes
     vd = TMP / "validator-out"
     vd.mkdir()
