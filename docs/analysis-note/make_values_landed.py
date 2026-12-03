@@ -144,6 +144,9 @@ def build(R):
         V[f"cov2d-{t}-ndf"] = str(g["ndf"])
         V[f"cov2d-{t}-chi2ndf"] = tex_num(g["chi2_mean_over_ndf"], 2)
         V[f"cov2d-{t}-chi2ndf-se"] = tex_num(g["chi2_mean_over_ndf_se"], 2)
+        # B3-7: the earlier grading that the run-period regrade adds C_run to (REGRADE-DECLARATION.md:36), printed
+        # at two decimals beside rg-2d-<t>-mprime/-tau/-full (make_values_fived16.py regrade_values)
+        V[f"cov2d-{t}-chi2ndf-earlier"] = tex_num(R[t + "old"]["grade"]["chi2_mean_over_ndf"], 2)
         V[f"cov2d-{t}-size"] = tex_num(g["size"]["per_truth_union_bound"], 4)
         fl = g["flagged_cells"]
         V[f"cov2d-{t}-flagged"] = cells_words([str(c) for c in fl])

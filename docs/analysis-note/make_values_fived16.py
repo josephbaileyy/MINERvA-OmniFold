@@ -1599,11 +1599,19 @@ def regrade_values(d):
         r = e["R_chi2"]
         assert e["status"] == "done" and e["C_MAP"] == "pass" and r["reading"] == "under-describes on average"
         assert abs(r["M_full"] - (r["M_prime"] + r["tau"])) < 1e-9 * r["M_full"]
-        v[f"rg-2d-{t.lower()}-full"] = f"{r['M_full']:.1f}"
+        # B3-7b: printed with M' and tau (REGRADE-DECLARATION.md:96-98), at two decimals so the sum holds in print
+        v[f"rg-2d-{t.lower()}-full"] = f"{r['M_full']:.2f}"
+        v[f"rg-2d-{t.lower()}-mprime"] = f"{r['M_prime']:.2f}"
+        v[f"rg-2d-{t.lower()}-mprime-se"] = f"{r['SE']:.2f}"
+        v[f"rg-2d-{t.lower()}-tau"] = f"{r['tau']:.2f}"
+        assert abs(float(v[f"rg-2d-{t.lower()}-mprime"]) + float(v[f"rg-2d-{t.lower()}-tau"])
+                   - float(v[f"rg-2d-{t.lower()}-full"])) < 0.005 + 1e-9, "printed M' + tau != M_full"
+        assert (r['M_full'] - 1) / r['SE'] > 3, "the note says M_full exceeds 1 by more than three SE"
     assert d["rg2d"]["evaluations"]["G18"]["status"] == "STOP", "G18 is read from the amendment-1 rerun only"
+    assert v["rg-2d-ar23-tau"] == v["rg-2d-g18-tau"], "the note prints one tau 'at each tune'"
     x = d["rg16"]
     assert x["schema"] == "regrade-crep/16/1"
-    ev, full, orig = x["evaluations"], [], []
+    ev, full, orig, mp, se, tau = x["evaluations"], [], [], [], [], []
     for t in ("g18", "ar23"):
         lr = d["ll5d" + t]["evaluations"]
         for r in ("minus2", "all"):
@@ -1614,9 +1622,19 @@ def regrade_values(d):
             assert q["reading"] == "under-describes on average" and q["ndf"] == 16 and q["n"] == 300
             assert abs(q["M_full"] - (q["M_prime"] + q["tau"])) < 1e-9 * q["M_full"]
             full.append(q["M_full"])
+            mp.append(q["M_prime"])
+            se.append(q["SE"])
+            tau.append(q["tau"])
             orig.append(lr[f"{t}/{r}"]["grade"]["chi2_mean_over_ndf"])
-    v["rg-16-orig-min"], v["rg-16-orig-max"] = f"{min(orig):.1f}", f"{max(orig):.1f}"
-    v["rg-16-full-min"], v["rg-16-full-max"] = f"{min(full):.1f}", f"{max(full):.1f}"
+    # B3-7b: printed with M', its SE and tau (REGRADE-DECLARATION.md:96-98), at two decimals
+    v["rg-16-orig-min"], v["rg-16-orig-max"] = f"{min(orig):.2f}", f"{max(orig):.2f}"
+    v["rg-16-full-min"], v["rg-16-full-max"] = f"{min(full):.2f}", f"{max(full):.2f}"
+    v["rg-16-mprime-min"], v["rg-16-mprime-max"] = f"{min(mp):.2f}", f"{max(mp):.2f}"
+    v["rg-16-mprime-se-min"], v["rg-16-mprime-se-max"] = f"{min(se):.2f}", f"{max(se):.2f}"
+    v["rg-16-tau-min"], v["rg-16-tau-max"] = f"{min(tau):.2f}", f"{max(tau):.2f}"
+    i, j = mp.index(min(mp)), mp.index(max(mp))   # the printed endpoints add: min M' + its tau, max M' + its tau
+    assert full.index(min(full)) == i and full.index(max(full)) == j, "the M' and M_full endpoints differ"
+    assert min((f - 1) / e for f, e in zip(full, se)) > 3, "the note says each M_full exceeds 1 by more than three SE"
     assert max(full) < min(orig), "the regrade lowers every reading's mean"
     return v
 
