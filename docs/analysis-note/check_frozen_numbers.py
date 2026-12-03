@@ -48,14 +48,19 @@ SECTION_ANCHOR_RE = re.compile(r"^(?:sub){0,2}section\*?\.")   # hyperref's anch
 INPUT_RE = re.compile(r"\\(?:input|include)\{([^{}]+)\}")
 
 
-def input_closure(note_dir: Path, driver: str = DRIVER) -> list[Path]:
-    """main_note.tex and every .tex it inputs, recursively (comments removed first)."""
+def input_closure(note_dir: Path, driver: str = DRIVER, missing: list[Path] | None = None) -> list[Path]:
+    """main_note.tex and every .tex it inputs, recursively (comments removed first). An input whose file does not
+    exist is skipped, and appended to `missing` when a list is passed (a caller that caches the walk re-checks them)."""
     seen, stack, out = set(), [driver], []
     while stack:
         name = stack.pop()
         name = name[:-4] if name.endswith(".tex") else name
         path = note_dir / f"{name}.tex"
-        if name in seen or not path.exists():
+        if name in seen:
+            continue
+        if not path.exists():
+            if missing is not None and path not in missing:
+                missing.append(path)
             continue
         seen.add(name)
         out.append(path)
