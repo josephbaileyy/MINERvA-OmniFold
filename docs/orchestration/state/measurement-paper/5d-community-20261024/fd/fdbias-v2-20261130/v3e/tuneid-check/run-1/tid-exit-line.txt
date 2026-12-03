@@ -1,0 +1,1 @@
+TID-EXIT rc=0 transcript=VALID verdict=PASS err-bytes=0 out=divmXj
