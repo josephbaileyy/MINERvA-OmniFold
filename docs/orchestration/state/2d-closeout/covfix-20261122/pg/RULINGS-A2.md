@@ -1260,3 +1260,21 @@ n_rows 42, n_unlisted 12, failed_outside 2232, pass false. Its 13 problems:
 - failed_outside_sample: failed probes only (python311.zip under $HOME, .rootlogon.C/.py, cling's include probes).
 Round 17 (proposed to the director): a `--code-root` for reads-check; a /global/u1/j/josephrb stat row; and the
 child-exit's program named before any rule changes.
+
+**The director's rulings on round 17's scope (2026-12-03).** (a) YES: `--code-root DIR`, both drivers passing "$D";
+read and stat only under it, a write there a problem; refused unless DIR is a real directory the run itself verified
+(the runner's archive check, pg_generate's deploy pin); ancestors of DIR and of W stat-allowed only; run 11's 13
+problems replayed must clear the 9 deploy and 3 /global/u1 items and still fail child-exit; mutants for dropping it,
+a write under it, a sibling replay's deploy. (b) YES: /global/u1/j/josephrb, exact, stat, "trace: the $HOME link
+chain", both lists (no read under /global/u1, from the record). (c) The child-exit's program named first, by a fetch.
+(4) The policy for failed calls: not reads (nothing opened, no atime moved, EACCES and the like included), and still
+counted and sampled.
+
+**The trace fetch (c) (2026-12-03).** b3-run11-trace.sh (16db1456): pid 1245298's records of
+<replay>/run/traces/makeflux.trace only, with the reads fetch's digest block and scrub byte for byte; launcher
+b3-run11-trace-run.sh (07f6ba6d). ACK-COV2D-B3R11TRACE-20261203T155907Z; one launch 15:59:31–15:59:34Z, rc 0; output
+(02a8dfec) and console (6b9457a6) committed (e9a9b5f2) before reading. `== redacted {"banned": 0, "protected": 0,
+"relative": 0}`; the trace 3080998 bytes, 19547 lines, sha256 fa6660a5. The record: one execve, path
+/lib/ld-linux.so.2, argv[0] ld-linux.so.2, return 0; exit `+++ exited with 1 +++`; 3 records; the ppid is not in the
+trace. So the child is the 32-bit glibc loader run by its own name, not make-flux. A hypothesis, not a reading: ldd's
+RTLDLIST probe (`"$rtld" --verify FILE`), whose 32-bit loader answers 1 for a 64-bit file.
