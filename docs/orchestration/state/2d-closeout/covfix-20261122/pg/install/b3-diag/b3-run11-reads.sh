@@ -3,7 +3,7 @@
 # the director's ruling on the STOP), for round 17's list or code fix. Only that file: not the trace, not the log.
 # Usage: b3-run11-reads.sh replay-<YYYYMMDD>T<HHMMSS>Z   (run 11's replay dir under covfix-pg, named in the GO)
 # On NERSC the file is read O_NOATIME|O_NOFOLLOW, must be a regular file, and is refused above 1 MiB. Before anything
-# is printed, every string in it is filtered:
+# is printed, the record must be a JSON object, and every string in it is filtered:
 #   - each absolute path token whose own path or any ancestor's sha256 (of the path's UTF-8 bytes, no trailing slash)
 #     is in PROTECTED_SHA256 (cov2d's protected paths and their ancestors, as digests only) becomes <protected>;
 #   - each path token that matches BANNED (this lane's read ban, full-path, case-insensitive) becomes <banned>;
@@ -115,6 +115,8 @@ try:
     rec = json.loads(data.decode("utf-8"))
 except (UnicodeDecodeError, ValueError):
     raise SystemExit("not JSON: nothing printed")
+if not isinstance(rec, dict):
+    raise SystemExit("the record's top level is not an object: nothing printed")
 out = scrub(rec)
 print("== bytes", len(data), "sha256", hashlib.sha256(data).hexdigest(), "mtime", int(st.st_mtime))
 print("== redacted", json.dumps(counts, sort_keys=True))
