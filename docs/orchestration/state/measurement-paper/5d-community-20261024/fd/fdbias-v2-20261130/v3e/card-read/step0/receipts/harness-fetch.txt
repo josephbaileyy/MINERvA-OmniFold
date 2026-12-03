@@ -1,0 +1,37 @@
+# base f142999709a4d636b56c3361f23dd80e4933cf12 (files uncommitted; shas below); python3 -I -B harness-fetch.py; 2026-12-03T19:33:47Z
+# 0d6fe853995790446dc533b9c59bd84f33ef646a6651fa41f8b9891a4aa500f0  fetch-g1802b.py
+# 5a809510428bcd41c2a231604f066816451f88c1c909fbd18424a6333a7f9474  harness-fetch.py
+# 2093c2f1d09cd7e458cd950f3c2602ff0308cdc552ee4b3f6f9b8d9b1ac28905  mutants-fetch.py
+INVENTORY annotated-tag annotated-wrong api-error bad-json bad-sha-field blob-tampered common-dir common-wrong-path g1802a-dir-entry g1802a-entry g1802a-path-field internal-no-text listing-not-list name-numeric-start name-traversal network-error no-files out-exists out-parent-missing pass path-outside production-constants size-mismatch stderr-silenced submodule-entry symlink-entry tag-mismatch tag-not-commit tag-wrong-ref usage
+CASE annotated-tag: PASS
+CASE annotated-wrong: PASS
+CASE api-error: PASS
+CASE bad-json: PASS
+CASE bad-sha-field: PASS
+CASE blob-tampered: PASS
+CASE common-dir: PASS
+CASE common-wrong-path: PASS
+CASE g1802a-dir-entry: PASS
+CASE g1802a-entry: PASS
+CASE g1802a-path-field: PASS
+CASE internal-no-text: PASS
+CASE listing-not-list: PASS
+CASE name-numeric-start: PASS
+CASE name-traversal: PASS
+CASE network-error: PASS
+CASE no-files: PASS
+CASE out-exists: PASS
+CASE out-parent-missing: PASS
+CASE pass: PASS
+CASE path-outside: PASS
+CASE production-constants: PASS
+CASE size-mismatch: PASS
+CASE stderr-silenced: PASS
+CASE submodule-entry: PASS
+CASE symlink-entry: PASS
+CASE tag-mismatch: PASS
+CASE tag-not-commit: PASS
+CASE tag-wrong-ref: PASS
+CASE usage: PASS
+CASES 30 PASS 30 FAIL 0
+RC=0
