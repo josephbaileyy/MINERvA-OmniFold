@@ -6,11 +6,13 @@ exits nonzero, prints exactly the baseline inventory, and fails the mutant's nam
 only if the baseline passes and every mutant is killed. Run: python3 -I mutants-tid.py
 
 Not mutated (stated): the validator's NUL/non-ASCII byte checks (equivalent: the exact line schema rejects such lines);
-the pre-ssh SENT-MISMATCH (ruling (d): a race); O_NOFOLLOW and O_NONBLOCK and open_dir's post-open fstat type check
-(each backed by the lstat type checks before open, so only a race between lstat and open could tell them apart); the
+the pre-ssh SENT-MISMATCH (ruling (d): a race); O_NOFOLLOW and O_NONBLOCK and the post-open fstat type checks in open_dir and
+hash_leaf (each backed by the lstat type checks before open, so only a race between lstat and open could tell them apart); the
 OSError-to-ACCESS-ERROR mapping of fstat/read/close (no fault injection on a local filesystem); the digest helper's
 status checks and the copies' chmod 0600 (shasum at an absolute path cannot be made to fail, and umask 077 already
-yields 0600); the connector's own ssh-rc condition for exit 0 (the validator already requires ssh rc 0)."""
+yields 0600); the connector's own ssh-rc condition for exit 0 (the validator already requires ssh rc 0); the redirect of stderr
+to the log once OUT exists (stderr is already /dev/null from the first line, which pre-log-stderr mutates; the redirect
+only adds diagnostics)."""
 import hashlib
 import re
 import shutil
@@ -48,7 +50,6 @@ MUTANTS = [
     ("missing-release-as-flavours", R, "missing-release", 'nxt = open_dir(d, name, t, "MISSING-RELEASE")', 'nxt = open_dir(d, name, t, "FLAVOURS")'),
     ("leaf-type-after-open", R, "socket-leaf", "        if not stat.S_ISREG(st.st_mode):\n            raise Stop(\"NOT-REGULAR\")\n        fd = timed",
      "        fd = timed"),
-    ("not-regular-ok", R, "dir-leaf", "        if not regular:\n            raise Stop(\"NOT-REGULAR\")\n", ""),
     ("eacces-as-absent", R, "eacces-dir-not-absent", '    return "ACCESS-ERROR"\n', '    return "ABSENT"\n'),
     ("leaf-eacces-as-absent", R, "eacces-leaf", '        r = reason_of(e, "ABSENT")\n        if r == "ABSENT":\n            raise Absent()\n        raise Stop(r)\n    try:\n        try:\n',
      '        raise Absent()\n    try:\n        try:\n'),
@@ -60,9 +61,9 @@ MUTANTS = [
     ("nocand-ok", R, "no-candidate", '    if "absent" in hm.values():\n        return lines, "FAIL NO-CANDIDATE"\n', ''),
     ("pin-literal", R, "production-pins", 'H_PIN = "61e3704d', 'H_PIN = "71e3704d'),
     ("stderr-kept", R, "pass", "    os.dup2(null, 2)\n", "    sys.stderr.write('remote noise\\n')\n"),
-    ("py-unrecorded", R, "python-3-10", '    say("HDR", "v2", "%d.%d" % tuple(sys.version_info[:2]))\n', '    say("HDR", "v2", "3.6")\n'),
+    ("py-unrecorded", R, "remote-python-recorded", '    say("HDR", "v2", "%d.%d" % tuple(sys.version_info[:2]))\n', '    say("HDR", "v2", "3.6")\n'),
     # the validator
-    ("val-no-recompute", V, "lie-recomputed", "    if body[i:] != [want_verdict]:\n        return INVALID\n", "    want_verdict = body[-1]\n"),
+    ("val-no-recompute", V, "verdict-lie-only", "    if body[i:] != [want_verdict]:\n        return INVALID\n", "    want_verdict = body[-1]\n"),
     ("val-match-unchecked", V, "match-lie-only", "        if take() != m:\n            return INVALID\n", "        take()\n"),
     ("val-stderr-ok", V, "stderr-with-valid-stdout", "    if rc_text.strip() != \"0\" or err_bytes:\n", "    if rc_text.strip() != \"0\":\n"),
     ("val-rc-ok", V, "ssh-rc-nonzero", "    if rc_text.strip() != \"0\" or err_bytes:\n", "    if err_bytes:\n"),
@@ -103,7 +104,6 @@ MUTANTS = [
     ("wall-cap-gone", C, "wall-too-long", ' && [ "$TID_CONNECT_WALL" -le 180 ] || refuse USAGE', ' || refuse USAGE'),
     ("wall-zero-ok", C, "wall-zero", '=~ ^[1-9][0-9]{0,2}$ ]]', '=~ ^[0-9]{1,3}$ ]]'),
     ("pre-log-stderr", C, "unwritable-parent", 'exec 2>/dev/null   # nothing local reaches', ':                  # nothing local reaches'),
-    ("stderr-to-session", C, "wall-term", 'exec 2>>"$LOG"     #', ':     #'),
     ("sent-recheck-gone", C, "sent-changed", '[ "$R2" = "$BOUND" ] && [ "$V2" = "$VBOUND" ]', '[ "$V2" = "$VBOUND" ]'),
     ("validator-recheck-gone", C, "validator-copy-changed", '[ "$R2" = "$BOUND" ] && [ "$V2" = "$VBOUND" ]', '[ "$R2" = "$BOUND" ]'),
     ("no-wall", C, "wall-term", '  if [ "$i" -ge "$WALL" ]; then\n', '  if [ "$i" -ge 100000 ]; then\n'),

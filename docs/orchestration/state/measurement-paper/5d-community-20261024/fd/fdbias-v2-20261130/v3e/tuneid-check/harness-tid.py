@@ -105,6 +105,8 @@ elif mode == "py310": b = re.sub(rb"^TID HDR v2 [0-9.]+$", b"TID HDR v2 3.10", b
 elif mode == "zeropy": b = re.sub(rb"^TID HDR v2 [0-9.]+$", b"TID HDR v2 03.06", b, flags=re.M)
 elif mode == "lie":
     b = re.sub(rb"^(TID MATCH .*) no$", rb"\1 yes", b, flags=re.M).replace(b"TID VERDICT FAIL MISMATCH", b"TID VERDICT PASS -")
+elif mode == "verdictlie":   # honest MATCH lines, a lying verdict
+    b = b.replace(b"TID VERDICT FAIL MISMATCH", b"TID VERDICT PASS -")
 elif mode == "matchlie":   # one MATCH line altered, the verdict left as the remote gave it
     b = re.sub(rb"^(TID MATCH \S+ cxx) yes$", rb"\1 absent", b, count=1, flags=re.M)
 sys.stdout.buffer.write(b)
@@ -348,10 +350,15 @@ try:
     expect(r, V.format("PASS"), 0)
     check("pass-six-files", r.listing().splitlines() == [HDRL, F1, F2, *C6, *M4, "TID VERDICT PASS -", "TID END"],
           r.listing()[-300:])
-    check("ssh-once-exact-argv", (r.cap / "ssh-count.txt").read_text() == "x\n" and
-          (r.cap / "ssh-argv.txt").read_text().splitlines() == SSH_OPTS, (r.cap / "ssh-argv.txt").read_text())
-    check("remote-bytes-exact", r.out is not None and (r.out / "listing.out").read_bytes() == (r.cap / "remote.out").read_bytes()
-          and (r.cap / "remote.out").read_bytes().endswith(b"TID END\n"), "the remote's bytes did not reach OUT unchanged")
+    def text(p):
+        return p.read_text() if p.exists() else ""
+
+    def data(p):
+        return p.read_bytes() if p.exists() else b""
+    check("ssh-once-exact-argv", text(r.cap / "ssh-count.txt") == "x\n" and
+          text(r.cap / "ssh-argv.txt").splitlines() == SSH_OPTS, text(r.cap / "ssh-argv.txt"))
+    check("remote-bytes-exact", r.out is not None and data(r.out / "listing.out") == data(r.cap / "remote.out")
+          and data(r.cap / "remote.out").endswith(b"TID END\n"), "the remote's bytes did not reach OUT unchanged")
     check("out-private", r.out is not None and stat.S_IMODE(r.out.stat().st_mode) == 0o700 and
           all(stat.S_IMODE(p.stat().st_mode) == 0o600 for p in r.out.iterdir()) and
           r.stdout.rstrip("\n").endswith("out=" + r.out.name.split("out-tid.")[1]), r.stdout)
@@ -404,6 +411,8 @@ try:
     expect(Run("forged-pass", [ALL, ALL], transcript=b"TID VERDICT PASS -\nTID END\n"), INV, 1)
     expect(Run("lie-recomputed", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "lie"}), INV, 1, r"^TID VERDICT PASS -$")
     expect(Run("match-lie-only", [ALL, ALL], env={"TID_STUB_MODE": "matchlie"}), INV, 1, r"^TID MATCH \S+ cxx absent$")
+    expect(Run("verdict-lie-only", ["bad-h,inc-h,cxx", ALL], env={"TID_STUB_MODE": "verdictlie"}), INV, 1,
+           r"^TID MATCH \S+ h no$\n(?:.*\n)*TID VERDICT PASS -$")
     expect(Run("old-python", [ALL, ALL], env={"TID_STUB_MODE": "oldpy"}), INV, 1, r"^TID HDR v2 3\.5$",
            log_re=r"^judged transcript=INVALID verdict=NONE remote-python NONE ")
     expect(Run("noncanonical-python", [ALL, ALL], env={"TID_STUB_MODE": "zeropy"}), INV, 1, r"^TID HDR v2 03\.06$")
