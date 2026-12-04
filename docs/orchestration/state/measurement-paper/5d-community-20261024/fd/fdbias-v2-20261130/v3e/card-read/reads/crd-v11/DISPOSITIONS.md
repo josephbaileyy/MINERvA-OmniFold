@@ -23,4 +23,7 @@ follows the round-2 receipts, then the director's read, then cov2d's fence.
 **The director's canary condition**, met in the same change: `restore_modes()` restores every mode under the
 harness's temporary tree before the rmtree; case `cleanup-moved-lock` (mutant `restore-modes-gone`); the harness prints
 `CLEANUP: removed` or `CLEANUP: LEFTOVER`; the runner counts leftovers and fails on any; the receipts script records
-`ls -d /tmp/crd-harness.* | wc -l` before and after.
+`ls -d /tmp/crd-harness.* | wc -l` before and after. The director's further blocker on this (the
+`restore-modes-gone` mutant necessarily leaves its directory) is met by option (i): that one named mutant's leftover
+is removed by the runner (only a `/tmp/crd-harness.*` path, else INVALID) and not counted; tests check that, a bad
+path, and that any other mutant's leftover still counts. Runner tests: 20.

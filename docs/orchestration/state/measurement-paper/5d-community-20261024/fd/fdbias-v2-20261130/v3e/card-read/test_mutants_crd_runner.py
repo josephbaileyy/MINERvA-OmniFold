@@ -128,6 +128,50 @@ class Campaign(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(lines[-1], "HARNESS CLEANUP: 3 of 3 mutant runs left a temporary directory")
 
+    def go_named(self, name, harness_fn):
+        f = mc.FILES[0]
+        anchor = next(line for line in mc.src[f].splitlines(keepends=True) if mc.src[f].count(line) == 1)
+        lines = []
+        with tempfile.TemporaryDirectory() as td:
+            rc = mc.campaign([(name, f, "b", anchor, anchor)], Path(td), BASE, harness_fn=harness_fn,
+                             package_fn=lambda d, f, old, new: d.mkdir(), out=lines.append,
+                             watch=lambda fn, *a: (fn(*a), PLENTY))
+        return rc, lines
+
+    def test_expected_leftover_is_removed_and_not_counted(self):
+        import os
+        left = Path(tempfile.mkdtemp(prefix="crd-harness.", dir="/tmp"))     # a real leftover, locked and moved
+        (left / "a" / "b").mkdir(parents=True)
+        (left / "a" / "b").chmod(0)
+        os.rename(left / "a", left / "moved")
+        try:
+            rc, lines = self.go_named(mc.EXPECTED_LEFTOVER,
+                                      lambda d: (run(stdout=f"CLEANUP: LEFTOVER {left}\n"), BASE, ["b"]))
+            self.assertEqual(rc, 0, lines)
+            self.assertEqual(lines[-1], "HARNESS CLEANUP: 0 of 1 mutant runs left a temporary directory")
+            self.assertFalse(os.path.lexists(left), "the runner must remove the expected leftover")
+        finally:
+            if os.path.lexists(left):
+                for dp, dn, fn in os.walk(left):
+                    for n in dn:
+                        os.chmod(os.path.join(dp, n), 0o700)
+                import shutil
+                shutil.rmtree(left, ignore_errors=True)
+
+    def test_expected_leftover_outside_the_harness_tmp_is_invalid(self):
+        for path in ("/etc/x", "/tmp/crd-harness.a/b", "/tmp/other.x"):
+            with self.subTest(path=path):
+                rc, lines = self.go_named(mc.EXPECTED_LEFTOVER,
+                                          lambda d: (run(stdout=f"CLEANUP: LEFTOVER {path}\n"), BASE, ["b"]))
+                self.assert_stopped_at(rc, lines, mc.EXPECTED_LEFTOVER)
+
+    def test_any_other_mutants_leftover_still_counts(self):
+        rc, lines = self.go_named("tree-literal", lambda d: (run(stdout="CLEANUP: LEFTOVER /tmp/crd-harness.zz\n"),
+                                                            BASE, ["b"]))
+        self.assertEqual(rc, 1)
+        self.assertEqual(lines[-1], "HARNESS CLEANUP: 1 of 1 mutant runs left a temporary directory")
+        self.assertEqual(mc.EXPECTED_LEFTOVER, "restore-modes-gone", "exactly one named exemption")
+
     def test_clean_campaign(self):
         rc, lines = self.go(lambda d: (run(), BASE, ["b"]))
         self.assertEqual(rc, 0, lines)

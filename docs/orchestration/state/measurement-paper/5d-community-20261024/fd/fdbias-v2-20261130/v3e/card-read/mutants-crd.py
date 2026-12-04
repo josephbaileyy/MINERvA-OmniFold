@@ -29,6 +29,7 @@ New in (b):
   a positive integer count). They are equivalent on every remote the harness can build, since the fixture copy rewrites
   only PINS values, and any remote whose constants break them already fails every VALID case through the walk itself."""
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -264,6 +265,33 @@ FLOOR = 2 * 1024 ** 3               # bytes; the least free space a run may see
 START_GATE = 30 * 1024 ** 3         # bytes; the campaign refuses to start below this
 WATCH = ("/tmp", str(HERE))         # the harness's temporary tree, and the worktree's filesystem
 POLL = 0.5
+# The one mutant whose harness cannot clean up after itself: it breaks restore_modes(), which the harness's own cleanup
+# runs. For it alone the runner removes the reported directory (only a /tmp/crd-harness.* path, else INVALID) and does
+# not count it (the director, 2026-12-04, round 2, option (i)). Every other mutant's leftover counts.
+EXPECTED_LEFTOVER = "restore-modes-gone"
+LEFTOVER_RE = re.compile(r"^CLEANUP: LEFTOVER (\S+)$", re.M)
+HARNESS_TMP_RE = re.compile(r"^/tmp/crd-harness\.[^/]+$")
+
+
+def remove_leftover(stdout: str) -> bool:
+    """Restore modes on, and remove, the directory a harness run reported as left over. True if there was none, or it is
+    gone now; False if the reported path is not a harness temporary directory or it survives."""
+    m = LEFTOVER_RE.search(stdout)
+    if m is None:
+        return True
+    path = m.group(1)
+    if not HARNESS_TMP_RE.match(path) or os.path.islink(path):
+        return False
+    for dirpath, dirnames, filenames in os.walk(path):
+        for name in dirnames + filenames:
+            q = os.path.join(dirpath, name)
+            if not os.path.islink(q):
+                try:
+                    os.chmod(q, 0o700 if name in dirnames else 0o600)
+                except OSError:
+                    pass
+    shutil.rmtree(path, ignore_errors=True)
+    return not os.path.lexists(path)
 
 
 def free_now(paths=WATCH) -> int:
@@ -312,6 +340,8 @@ def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=
             package_fn(d, f, old, new)
             (r, inv, failed), low = watch(harness_fn, d)
             verdict = classify(r, inv, failed, baseline, target, low)
+            if verdict != "INVALID" and name == EXPECTED_LEFTOVER and not remove_leftover(r.stdout):
+                verdict = "INVALID"          # its leftover is not a harness temporary directory, or did not go
         except (OSError, subprocess.TimeoutExpired) as e:
             r, inv, failed = subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}"), None, []
             verdict = "INVALID"
@@ -320,7 +350,7 @@ def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=
                 f"{low}; tail {(r.stderr or r.stdout)[-200:]!r})")
             out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
             return 3
-        if "CLEANUP: removed" not in r.stdout:
+        if name != EXPECTED_LEFTOVER and "CLEANUP: removed" not in r.stdout:
             left += 1
         if verdict == "KILLED":
             out(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing cases)")
