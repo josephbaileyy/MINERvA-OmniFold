@@ -284,6 +284,7 @@ pass "reduce completeness and the coverage argv"
   done ) > "$O/logs/flux_and_splines.log" 2>&1
 need $? "flux file or spline check"
 V reads-check --trace "$O/traces/makeflux.trace" --rc 0 --reads "$REC/PG-READS.tsv" --w-root "$W" --cwd "$W" \
+  --code-root "$D" \
   --out "$O/reads_check_makeflux.json" >> "$O/logs/reads_check.log" 2>&1 || need 1 "make-flux's reads (the read list)"
 pass "flux file and spline check"
 pids=(); for T in $TUNES; do PG_TRACE_DIR="$O/traces" bash "$G/run_gevgen_v3.sh" graphs "$T" "$O/splines" "$O/graphs_$T.root" > "$O/logs/graphs_$T.log" 2>&1 & pids+=($!); done

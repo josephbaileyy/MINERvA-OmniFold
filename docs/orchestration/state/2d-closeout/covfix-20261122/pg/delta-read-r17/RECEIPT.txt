@@ -1,0 +1,9 @@
+codex-school2 gpt-6.2-sol (err header: model: gpt-6.2-sol) reasoning high, --sandbox read-only
+start=2026-12-03T22:28:54Z
+rc=0
+end=2026-12-03T22:32:24Z
+grok grok 1.0.100 (a43f92cc35ed) [stable] -m grok-4.7 --reasoning-effort high --sandbox read-only (no sandbox warning on stderr: 0 hits), write tools disallowed, no web
+start=2026-12-03T22:28:50Z
+rc=0
+end=2026-12-03T23:08:23Z
+Inputs: a flat copy (inputs.sha.txt); both reports filtered: 0 hits of this lane's ban.
