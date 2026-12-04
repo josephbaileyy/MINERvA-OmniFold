@@ -49,8 +49,8 @@ STUB = textwrap.dedent(r'''
         out(sc.get("sacct_user", ""))
     if cmd.endswith("showquota"):
         out(sc.get("showquota", "| pscratch | 17.77 TiB | 20.00 TiB | 88.8% |\n"))
-    if "realpath -e" in cmd:
-        out("")
+    if "SYMLINK-COMPONENT" in cmd:
+        out(sc.get("canonical_out", ""), sc.get("canonical_rc", 0))
     if "sbatch --test-only" in cmd:
         sys.stdin.read(); out("", sc.get("test_only_rc", 0))
     if "git clone" in cmd:
@@ -179,12 +179,19 @@ class Rig:
         return [l for l in self.log.read_text().splitlines() if l.strip()]
 
 
-def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False):
+def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None):
     sums = b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  steps.json\n"
     members = {f"./{E}/out/SHA256SUMS": sums, f"./{E}/out/steps.json": b"",
                f"./driver-{CFG}.log": b"RESULT ok\n"}
+    for n in ("preflight.json", f"lat_{E}_v2.npz.eavail139.json", f"cexact-{E}.json", f"lat_{E}_bkg.arrays.json",
+              "pins-check.json"):
+        members[f"./{E}/out/{n}"] = b"{}"
+    for n in ("of_inputs_5d.npz.eavail139.json", "runEventLoopMC_MEFHC.root.eavail139.json"):
+        members[f"./{E}/stage/{n}"] = b"{}"
     if npz_member:
         members[f"./{E}/out/lat_{E}.npz"] = b"x"
+    if drop:
+        members.pop(drop)
     tar = rig.t / "out.tar"
     make_tar(tar, members)
     lines = ["[b2] python 3.11.14"]
@@ -284,6 +291,12 @@ class TestSubmit(RigCase):
             self.assertIn(f"headroom to 90%: {want} endpoint(s) of 60000000000 bytes",
                           (r.t / "OUT" / "quota.txt").read_text())
 
+    def test_a_symlinked_input_component_refuses(self):
+        r = self.make({"canonical_out": "SYMLINK-COMPONENT /pscratch/sd/j/josephrb/MINERvA-OmniFold\n", "canonical_rc": 1})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertFalse(any("git clone" in c or "sbatch" in c for c in r.calls()))
+
     def test_busy_queue_is_a_fence_refusal(self):
         r = self.make({"squeue": "999|other|RUNNING\n"})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
@@ -336,6 +349,12 @@ class TestFetch(RigCase):
         r = self.rig(npz_member=True)
         rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
+
+    def test_a_missing_receipt_refuses(self):
+        r = self.rig(drop=f"./{E}/out/cexact-{E}.json")
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("lacks", out)
 
     def test_unlogged_job_refused_locally(self):
         r = self.rig()

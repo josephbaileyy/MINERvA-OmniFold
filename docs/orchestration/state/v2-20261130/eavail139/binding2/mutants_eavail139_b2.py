@@ -59,7 +59,7 @@ MUTANTS = [
     ("job", "CNULL_PILOT_TEXT_OFF", 'extra = " PILOT C-NULL FAILED: STOP and report before any further staging (R2)" if cfg.get("pilot") else ""',
      'extra = ""'),
     ("job", "UNSTAGE_IDENTITY_OFF",
-     "if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size) != (rec[\"ino\"], rec[\"dev\"], rec[\"size\"]):",
+     "if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != want:",
      "if False:"),
     ("job", "UNSTAGE_OWNERSHIP_OFF", 'if rec is None or rec.get("staged") != s["path"]:', 'if False and rec is None:'),
     # tool steps

@@ -124,7 +124,7 @@ if not (mu and mq and mu[2] in U and mq[2] in U):
 used, quota, per, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
 pad = 0.01 * U[mu[2]]            # B5 (read b2-r1): one display unit of the showquota rounding, and growth before the job runs
 par_ok = math.floor((0.90 * quota - used - pad) / per)
-print("pscratch used %.1f%%; headroom to 90%%: %d endpoint(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, max(par_ok, 0), per, par, min(par, par_ok)))
+print("pscratch used %.1f%%; headroom to 90%%: %d endpoint(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, max(par_ok, 0), per, par, min(par, par_ok)), flush=True)
 if par_ok < 1:
     sys.exit("headroom to 90%% is under one endpoint (%.1f%% used): STOP and report, no override" % (100 * used / quota))
 open(sys.argv[4], "w").write(str(min(par, par_ok)) + "\n")' "$OUT/showquota.txt" "$PER_EP_BYTES" "$PAR" "$OUT/par.txt" \
