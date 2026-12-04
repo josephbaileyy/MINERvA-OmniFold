@@ -638,7 +638,7 @@ class Survey(unittest.TestCase):
     def test_read_set_is_exactly_the_allowlist(self):
         rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL})
         want = set(WANT_STATIC_ALLOW) | set(readset.manifest_paths(rs.read(readset.MANIFEST_REL)))
-        self.assertEqual(len(want), 9 + 9)
+        self.assertEqual(len(want), 10 + 10)  # v2.3: the amendment, the manifest, 8 pins; 10 ratio paths (closure_nuwro's added)
         self.assertEqual(sorted(self.rec["read_set"]), sorted(want))
         self.assertEqual(len(self.rec["read_set"]), len(set(self.rec["read_set"])))
 
