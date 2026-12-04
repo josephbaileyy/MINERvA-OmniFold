@@ -1,0 +1,29 @@
+You are an independent reviewer doing a DELTA-ONLY closure read. READ-ONLY: read files only inside ./inputs (all at the
+top level); write nothing; run nothing; no network; do not read any file outside ./inputs. Your whole report goes to
+standard output. Cite file:line for every claim.
+
+Context. "Package v2.3" (an analysis package: a ratio manifest, an adapter (iii) and an A0-L schema check) was read by
+two families. round1-codex-report.txt said NOT READY with blockers 11 and 12, both about the mutant runners' verdict
+rules; round1-grok-report.txt said READY. round1-DISPOSITIONS.md records the director's rulings, and the STOP RULE:
+after this closure read, any finding confined to runner or test scaffolding that cannot turn a defect in the package
+into a false PASS is a stated limit; only a finding that could pass a defective package reopens the code. round2.diff
+is the complete delta since then: a new unittest_json_shim.py and mutant_verdicts.py (with test_mutant_verdicts.py),
+the five mutant runners rewritten onto them, runner tests, and minors (make_ratio_manifest.py's git hygiene,
+test_make_ratio_manifest.py, test_adapter_iii.py, test_a0l.py, READMEs). No package code changed (adapter_iii.py,
+fdbias_core.py, a0l.py, ratio_manifest.tsv, readset.py are untouched). Full copies of the changed files are given with
+their directory as a prefix (adapters_*, manifest_*, a0l_*). receipts-script-v23.sh will produce the receipts (not run).
+
+QUESTIONS, with citations:
+ITEM 1. Are round-1 codex findings 11 and 12, and the minors listed in round1-DISPOSITIONS.md, FIXED? Check the code.
+  In particular: does every mutant verdict come only from the shim's JSON result of the parent process; is an ERROR of
+  the target INVALID; is a missing or malformed result, a testsRun mismatch, or a return code other than 0 or 1
+  INVALID; do baselines check both streams; is there a real deadline per run?
+ITEM 2. New defects in the delta. For each, say whether it could turn a defect in the package into a false PASS (if not,
+  it falls under the stop rule as a limit).
+ITEM 3. Does receipts-script-v23.sh do what it says (fresh output directory, EXPECTED_HEAD, the load gate, every test
+  suite and mutant runner, including test_mutant_verdicts.py)?
+
+Report format: numbered findings, each tagged BLOCKER (could pass a defective package; must change), LIMIT (scaffolding
+only, under the stop rule) or OK, with file:line. End with exactly two lines:
+ITEMS: <ITEM n: CLEAN or the finding numbers that are BLOCKERs, for n = 1..3>
+VERDICT: READY or NOT READY
