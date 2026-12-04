@@ -18,6 +18,7 @@ PKG = HERE.parent
 sys.path.insert(0, str(HERE))
 import ibucovf_bulk as bulk  # noqa: E402
 import test_ibucovf_gpu as tg  # noqa: E402
+gpu = bulk.gpu
 
 STAGE_REL = "receipts/connects-20261202/stage-20261202T130521Z"
 VERDICT = PKG / "receipts/connects-20261202/fetch-pilot-20261203T041251Z/pilot-verdict.txt"
@@ -114,6 +115,42 @@ class Bulk(unittest.TestCase):
         self.assertIn("export IBUCOVF_PYTHON=", c)
         with self.assertRaises(ValueError):
             bulk.job_sbatch(self.plans["gpu"], "ibucovf_gpu_bulk_2", str(PKG / "config.json"), "abc")
+
+    def test_premium_scripts_and_charge(self):
+        g = self.plans["gpu"]
+        held = sum(j["limit_s"] for j in g["jobs"])
+        self.assertEqual(bulk.charged_limit_s(g, "regular"), held)
+        self.assertEqual(bulk.charged_limit_s(g, "premium"), 2 * held)
+        self.assertLessEqual(2 * held / 3600, 100.0)                       # 87.5 fits the GPU cap
+        with self.assertRaises(ValueError):
+            bulk.charged_limit_s(g, "debug")
+        t = bulk.job_sbatch(g, "ibucovf_gpu_bulk_1", str(PKG / "config.json"), M40, "premium")
+        self.assertEqual(t.count("#SBATCH -q premium\n"), 1)
+        self.assertNotIn("#SBATCH -q regular", t)
+        r = bulk.job_sbatch(g, "ibucovf_gpu_bulk_1", str(PKG / "config.json"), M40)
+        self.assertEqual(r.replace("#SBATCH -q regular\n", "#SBATCH -q premium\n"), t)   # the one line changes
+        for bad in (("cpu", "premium"), ("gpu", "debug"), ("gpu", "")):
+            with self.assertRaises(ValueError, msg=bad):
+                bulk.job_sbatch(self.plans[bad[0]], self.plans[bad[0]]["jobs"][0]["name"], str(PKG / "config.json"), M40, bad[1])
+        self.assertNotIn("premium", bulk.smoke_sbatch(str(PKG / "config.json"), M40))
+
+    def test_cap_boundary_at_both_factors(self):
+        g = self.plans["gpu"]
+        cap_s = int(100 * 3600)
+        for qos in ("regular", "premium"):
+            c = bulk.charged_limit_s(g, qos)
+            at = {"1": (cap_s - c, "ibucovf_gpu_old")}              # exactly at the cap: passes
+            self.assertTrue(gpu.gate_gpu([], at, 128, c)["pass"], qos)
+            over = {"1": (cap_s - c + 1, "ibucovf_gpu_old")}        # one second over: refuses
+            self.assertFalse(gpu.gate_gpu([], over, 128, c)["pass"], qos)
+
+    def test_read_qos_path(self):
+        self.assertEqual(bulk.read_qos_path(b"premium\n"), "premium")
+        self.assertEqual(bulk.read_qos_path(b"regular\n"), "regular")
+        self.assertEqual(bulk.QOS_PIN, {"premium": "gpu_premium", "regular": "gpu_regular"})
+        for bad in (b"premium", b"Premium\n", b"premium\n\n", b" regular\n", b"", b"debug\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                bulk.read_qos_path(bad)
 
     def test_smoke_script(self):
         s = bulk.smoke_sbatch(str(PKG / "config.json"), M40)
@@ -272,7 +309,10 @@ exit 0
 FAKE_SBATCH = r"""#!/bin/bash
 for f in "$@"; do :; done
 if [ "$1" = --test-only ]; then
-  cat > /dev/null
+  t=$(cat)
+  if [ -n "${FAKE_PREMIUM_REFUSE:-}" ] && printf '%s\n' "$t" | grep -qx '#SBATCH -q premium'; then
+    echo "sbatch: error: Invalid qos specification" >&2; exit 1
+  fi
   echo "sbatch: Job 4999 to start at 2026-12-05T03:00:00 using 128 processors on nodes nid001 in partition gpu_ss11" >&2
   exit 0
 fi
@@ -296,6 +336,8 @@ for u in units:
 open(os.path.join(out, "SHA256SUMS-" + jid), "x").write("".join(rows))
 row = open(os.path.join(fake, "row-template")).read().strip().split("|")
 row[0], row[1] = jid, name
+if "#SBATCH -q premium\n" in text:   # INVENTED: no recorded gpu_premium row exists; the real one is pinned when seen
+    row[5] = "gpu_premium"
 for k, i in (("FAKE_QOS", 5), ("FAKE_JOBSTATE", 2)):
     if os.environ.get(k):
         row[i] = os.environ[k]
@@ -377,6 +419,10 @@ class BulkDriver(unittest.TestCase):
                    PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **(env_extra or {}))
         if route is not None:
             env["IBUCOVF_ROUTE"] = route
+        if mode == "fetch-smoke":
+            env.setdefault("IBUCOVF_SMOKE_SUBMIT_DIR", str(self.root / "o-smoke"))
+        if mode == "fetch-bulk" and route == "gpu":
+            env.setdefault("IBUCOVF_SMOKE_DIR", str(self.root / "o-fsmoke"))
         r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), mode, str(self.root / out), self.M],
                            env=env, capture_output=True)
         return r.returncode, (r.stdout + r.stderr).decode()
@@ -482,7 +528,7 @@ class BulkDriver(unittest.TestCase):
                                          ("regular", "fetch-smoke"))):
             self.setUp_again()
             self.assertEqual(self.run_d("smoke", "o-s%d" % i, env_extra={"FAKE_QOS": qos})[0], 0)
-            rc, out = self.run_d(mode, "o-f%d" % i)
+            rc, out = self.run_d(mode, "o-f%d" % i, env_extra={"IBUCOVF_SMOKE_SUBMIT_DIR": str(self.root / ("o-s%d" % i))})
             self.assertEqual(rc, 5, (qos, out))
             self.assertIn("QOS gpu_regular", out)
         # fetch-bulk on the gpu route: one bulk row with the cpu QOS regular_1 (one field off the recorded row)
@@ -574,10 +620,106 @@ class BulkDriver(unittest.TestCase):
         self.assertEqual(rc, 5, out)
         self.assertIn("the GPU gate", out)
 
+    def test_premium_path_end_to_end(self):   # the director's premium ruling: accepted probe -> premium bulk
+        rc, out = self.run_d("smoke", "o-smoke")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("QOS path: premium", out)
+        self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "premium\n")
+        self.assertIn("#SBATCH -q premium\n", (self.root / "o-smoke/premium-test.sbatch").read_text())
+        self.assertIn("#SBATCH -q regular\n", (self.root / "o-smoke/ibucovf_gpu_smoke.sbatch").read_text())
+        sdir = self.smoke_pass_from_smoke()
+        self.assertEqual((Path(sdir) / "qos-path.txt").read_text(), "premium\n")
+        rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
+        self.assertEqual(rc, 0, out)
+        plan = json.loads((self.d / "bulk-plan-gpu.json").read_text())
+        held = sum(j["limit_s"] for j in plan["jobs"])
+        self.assertIn("the bulk's limits charged at the premium factor: %d s" % (2 * held), out)
+        for j in plan["jobs"]:
+            t = (self.root / "o-b" / ("%s.sbatch" % j["name"])).read_text()
+            self.assertEqual(t.count("#SBATCH -q premium\n"), 1)
+            self.assertNotIn("#SBATCH -q regular", t)
+        self.assertIn("qos-path premium\n", (self.root / "o-b/code.txt").read_text())
+        rc, out = self.run_d("fetch-bulk", "o-fb")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("merged 1132 units", out)
+
+    def smoke_pass_from_smoke(self):
+        rc, out = self.run_d("fetch-smoke", "o-fsmoke")
+        self.assertEqual(rc, 0, out)
+        return str(self.root / "o-fsmoke")
+
+    def test_premium_refused_means_regular(self):
+        rc, out = self.run_d("smoke", "o-smoke", env_extra={"FAKE_PREMIUM_REFUSE": "1"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("QOS path: regular", out)
+        self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "regular\n")
+        sdir = self.smoke_pass_from_smoke()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
+        self.assertEqual(rc, 0, out)
+        plan = json.loads((self.d / "bulk-plan-gpu.json").read_text())
+        self.assertIn("the bulk's limits charged at the regular factor: %d s" % sum(j["limit_s"] for j in plan["jobs"]), out)
+        self.assertIn("#SBATCH -q regular\n", (self.root / "o-b/ibucovf_gpu_bulk_1.sbatch").read_text())
+        rc, out = self.run_d("fetch-bulk", "o-fb")
+        self.assertEqual(rc, 0, out)
+
+    def test_qos_pin_fails_closed(self):
+        for refuse, qos in ((False, "gpu_regular"), (True, "gpu_premium"), (False, "premium")):
+            self.setUp_again()
+            env = {"FAKE_PREMIUM_REFUSE": "1"} if refuse else {}
+            self.assertEqual(self.run_d("smoke", "o-smoke", env_extra=env)[0], 0)
+            sdir = self.smoke_pass_from_smoke()
+            self.assertEqual(self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})[0], 0)
+            st = self.fake / "state" / "70003"
+            st.write_text(row_for(GPU_ROW, "70003", "ibucovf_gpu_bulk_2", qos=qos) + "\n")   # one field off
+            rc, out = self.run_d("fetch-bulk", "o-fb")
+            self.assertEqual(rc, 5, (refuse, qos, out))
+
+    def test_qos_path_missing_or_garbage(self):
+        sdir = Path(self.smoke_pass())
+        qp = sdir / "qos-path.txt"
+        good = qp.read_text()
+        for bad in (None, "", "premium", "Premium\n", "premium\n\n", "standard\n"):
+            if qp.exists():
+                qp.chmod(0o644)
+            if bad is None:
+                qp.unlink()
+            else:
+                qp.write_text(bad)
+            for mode in ("bulk", "fetch-bulk"):
+                rc, out = self.run_d(mode, "o-%s-%r" % (mode, bad), env_extra={"IBUCOVF_SMOKE_DIR": str(sdir)})
+                self.assertEqual(rc, 3, (mode, bad, out))
+        qp.write_text(good)
+        self.assertEqual(self.run_d("bulk", "o-ok", env_extra={"IBUCOVF_SMOKE_DIR": str(sdir)})[0], 0)
+
+    def test_fetch_smoke_needs_the_smoke_out(self):
+        self.assertEqual(self.run_d("smoke", "o-smoke")[0], 0)
+        for env in ({"IBUCOVF_SMOKE_SUBMIT_DIR": ""}, {"IBUCOVF_SMOKE_SUBMIT_DIR": str(self.root / "nowhere")}):
+            rc, out = self.run_d("fetch-smoke", "o-f", env_extra=env)
+            self.assertEqual(rc, 3, out)
+        (self.root / "o-smoke/exempt-pairs.txt").write_text("1 ibucovf_gpu_smoke\n")
+        rc, out = self.run_d("fetch-smoke", "o-f2")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("exempt-pairs.txt is not", out)
+
+    def test_premium_charge_against_the_cap(self):
+        with open(self.log, "a") as f:            # 30 h of GPU limit already held: regular 73.8 fits, premium 117.5 not
+            f.write("60000001 108000 ibucovf_gpu_old\n")
+        for refuse, rc_want in ((True, 0), (False, 5)):
+            self.setUp_again()
+            with open(self.log, "a") as f:
+                f.write("60000001 108000 ibucovf_gpu_old\n")
+            env = {"FAKE_PREMIUM_REFUSE": "1"} if refuse else {}
+            self.assertEqual(self.run_d("smoke", "o-smoke", env_extra=env)[0], 0)
+            sdir = self.smoke_pass_from_smoke()
+            rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
+            self.assertEqual(rc, rc_want, (refuse, out))
+            if rc_want:
+                self.assertIn("the GPU gate", out)
+
     def test_check_only(self):
         rc, out = self.run_d("smoke", "o", env_extra={})
         self.assertEqual(rc, 0, out)
-        env = {"IBUCOVF_ROUTE": "gpu"}
+        env = {"IBUCOVF_ROUTE": "gpu", "IBUCOVF_SMOKE_SUBMIT_DIR": str(self.root / "o")}
         r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), "fetch-smoke", str(self.root / "o2"),
                             self.M, "--check-only"],
                            env=dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake),
