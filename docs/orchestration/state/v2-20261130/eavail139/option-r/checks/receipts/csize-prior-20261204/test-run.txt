@@ -1,0 +1,19 @@
+test_existing_out_refused (__main__.TestMainFailsClosed.test_existing_out_refused) ... C-SIZE-PRIOR :: OPERAND out /Users/josephbailey/eav139-plan/tmpwzltagra/r3.json exists
+ok
+test_refuses_protected_basename (__main__.TestMainFailsClosed.test_refuses_protected_basename) ... C-SIZE-PRIOR :: OPERAND refusing the protected original of_inputs_5d.npz
+ok
+test_unpinned_step0_is_operand (__main__.TestMainFailsClosed.test_unpinned_step0_is_operand) ... C-SIZE-PRIOR :: OPERAND step0.json: sha256 440d7df675ccd02bba52e71a4b9b6fcdb7fec1920af168eb9e1111b826bf6db3 != pinned c284a6b3092610f297e0e511cdfd0dc1ba59b19183eea5ab26df959b6897895e
+ok
+test_cell_integrals_by_map (__main__.TestPriorCheck.test_cell_integrals_by_map) ... ok
+test_cell_integrals_size_mismatch_fails (__main__.TestPriorCheck.test_cell_integrals_size_mismatch_fails) ... ok
+test_deviation_above_tol_breaches (__main__.TestPriorCheck.test_deviation_above_tol_breaches) ... ok
+test_exact_shift_passes (__main__.TestPriorCheck.test_exact_shift_passes) ... ok
+test_missing_cell_is_an_operand_failure (__main__.TestPriorCheck.test_missing_cell_is_an_operand_failure) ... ok
+test_nonfinite_and_nonpositive_fail (__main__.TestPriorCheck.test_nonfinite_and_nonpositive_fail) ... ok
+test_one_event_moving_breaches (__main__.TestPriorCheck.test_one_event_moving_breaches) ... ok
+test_tiny_residual_cell_is_tested_not_skipped (__main__.TestPriorCheck.test_tiny_residual_cell_is_tested_not_skipped) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.006s
+
+OK
