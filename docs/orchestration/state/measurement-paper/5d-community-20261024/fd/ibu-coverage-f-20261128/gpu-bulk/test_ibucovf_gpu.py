@@ -482,6 +482,31 @@ class Driver(unittest.TestCase):
                       gpu_row(tres="billing=128,cpu=128")):
             self.assertEqual(self._fetch_rc(state)[0], 7, state)
 
+    def test_fetch_requires_a_billing_value(self):   # amendment 3 follow-up: restores the kill of t-billing-off
+        # Each row passes row_ok (gpu_regular, m3246_g, the recorded gres/gpu=4); only the billing gate refuses it.
+        assert GPU_TRES.count("billing=128") == 1
+        for tres in (GPU_TRES.replace("billing=128,", ""), GPU_TRES.replace("billing=128", "billing=0"),
+                     GPU_TRES.replace("billing=128", "billing=128x"),
+                     GPU_TRES.replace("billing=128", "billing=1,billing=999")):
+            rc, out = self._fetch_rc(gpu_row(tres=tres))
+            self.assertEqual(rc, 7, (tres, out))
+            self.assertIn("the GPU node's billing value", out)
+            self.assertNotIn("is not one COMPLETED 0:0", out)
+
+    def test_row_ok_refuses_an_unknown_role(self):   # amendment 3 follow-up (cov2d): kills c-role-else-pass
+        # row_ok taken from the generated driver and called directly on the recorded pilot row; cpu is the control.
+        text = (self.d / "ibucovf_gpu_connect.sh").read_text()
+        i = text.index("\nrow_ok() {") + 1
+        fn = self.out.parent / "row_ok.sh"
+        fn.write_text(text[i:text.index("\n}\n", i) + 3])
+        row = self.out.parent / "pilot-row.txt"
+        row.write_text(PILOT_ROW)
+        rc = lambda role: subprocess.run(["/bin/bash", "-c", '. "$1"; shift; row_ok "$@"', "_", str(fn), str(row),
+                                          "62468058", "ibucovf_pilot", role], capture_output=True).returncode
+        self.assertEqual(rc("cpu"), 0)
+        for role in ("", "CPU", "gpu ", " cpu", "cpux"):
+            self.assertEqual(rc(role), 1, repr(role))
+
     def test_fetch_refuses_a_tampered_product(self):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
         p = self.fake / "pscratch/ibucov-f-run2/out-gpurepro/central_G18.done"
