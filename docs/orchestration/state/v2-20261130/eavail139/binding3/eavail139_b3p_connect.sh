@@ -41,14 +41,14 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="7215012a519591742b70f3c795cd44074eaa5f3f42031a248afb3526e31e55f3 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
+FILES_SHA="081ec52f804df812edf1bc7775bfcf61908f1949c8cfd689ed11915087f08a70 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
 bd84e815e14a19bf76314c22ef9113fb96a987fa5e4a1a989c2a87ee37d18c4e docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
-58623596b50f1397209b888ce92e3742cffbf0dae9e478c53d613573d6a1fbb7 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
+7863f8d037475295fe3126668150ee27831a54362f57a6135cd30bed423c6a1f docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-fbf680c12ea20dd310d84cc691ae3d9d5df82cfcea8969747790c51a635384e8 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-bd7f5e6b4f4e30311a76cca74ba74d2ec0cb1df22fc9c6a891daf213b5f64309 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-151b9a4d656fc6a7f43369b7cac0bbe0561138e9904f30fe90d5c22aaaed2be4 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
-97f307e72d6bc0509ebb0521583e8b3b116e507efc41075f90d3efa796060be2 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
+709c1545189500bfa97cec2687c64d5f9d23b2a2b4485e8dc6c1dda6cc78fdb1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+05a6227792e5251d2667ed5977ee42550f300a45d292b6f073c150efbf27d4c1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+fc1a784e6e92419483fcfdadd37ba433dafb592b54f3cf37d7a6898c42507c94 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
+792409925434d0046d2a3c30ff2cda83f3f7eebb40f2b73c6f7a6009c11163ba docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -189,8 +189,8 @@ ps = {"/pscratch/sd/j/josephrb"}
 for f in sys.argv[1:]:
     c = json.load(open(f))
     ps |= {p for s in c["steps"] for p in s.get("inputs", []) if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
-bad = [p for p in ps if not p.startswith("/pscratch/")]
-sys.exit("non-pscratch path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
+sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
@@ -283,11 +283,18 @@ fetch)
   if [ -s "$OUT/STOP-LINES.txt" ]; then
     echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
   fi
-  # small files only: each endpoint's out/ regular files except *.npz, its stage receipts, and the driver logs
-  "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID; \
-      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f && printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID; done; \
-      for d in */out */stage; do test -d \\\$d && test ! -L \\\$d || continue; \
-        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' -print0 >> $ROOT/fetch-list-$JID; done; \
+  # small files only: each family's out/ and stage/ regular files except *.npz/*.root, and the driver logs.
+  # M8/M11 (binding 2 read b2-r2, ported): only the configs' families, each level checked not a link; every
+  # collection step's status kept (exit 9); every driver log required
+  FAMS=$(cd "$R" && python3 -I -B -c '
+import json, re, sys
+f = [json.load(open(x))["family"] for x in sys.argv[1:]]
+sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f) or len(set(f)) != len(f) else print(" ".join(f))' \
+      $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the family list"
+  "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
+      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
+      for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
+        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"
@@ -296,9 +303,12 @@ import os, sys, tarfile
 dest = sys.argv[2]
 with tarfile.open(sys.argv[1]) as t:
     for m in t.getmembers():
-        n = m.name[2:] if m.name.startswith("./") else m.name
-        if not m.isreg() or not n or n.startswith(".") or ".." in n.split("/") or n.count("/") > 2 \
-                or n.endswith(".npz") or n.endswith(".root"):
+        # M11 (binding 2 read b2-r2, ported): "./" + plain relative components that resolve under OUT/out
+        n = m.name[2:] if m.name.startswith("./") else None
+        if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") \
+                or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 2 \
+                or n.endswith(".npz") or n.endswith(".root") \
+                or not os.path.realpath(os.path.join(dest, n)).startswith(os.path.realpath(dest) + os.sep):
             sys.exit("REFUSED: tar member %r" % m.name)
         if "/" in n:
             os.makedirs(os.path.join(dest, os.path.dirname(n)), mode=0o700, exist_ok=True)
@@ -323,6 +333,7 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
   for c in $CONFIGS; do
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["family"])' "$B/$c") || refuse 3 "family of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
+    [ -f "$OUT/out/driver-${c%.json}.log" ] || refuse 7 "the fetch lacks driver-${c%.json}.log"
     for f in SHA256SUMS steps.json preflight.json; do
       [ -f "$OUT/out/$e/out/$f" ] || refuse 7 "the fetch lacks $e/out/$f"
     done
@@ -333,9 +344,15 @@ c = json.load(open(sys.argv[1])); root, out = sys.argv[2], sys.argv[3]
 miss = [s["receipt"] for s in c["steps"] if s.get("receipt")
         and not os.path.isfile(os.path.join(out, os.path.relpath(s["receipt"], root)))]
 sys.exit("missing receipts: %s" % miss if miss else 0)' "$B/$c" "$ROOT" "$OUT/out") || refuse 7 "the fetch lacks a receipt of $c"
+    NEEDS=$(cd "$R" && python3 -I -B -c '
+import json, os, sys
+c = json.load(open(sys.argv[1]))
+print(" ".join(["preflight.json"] + sorted(os.path.basename(s["receipt"]) for s in c["steps"]
+                                           if s.get("receipt") and os.path.dirname(s["receipt"]) == c["out"])))' "$B/$c") \
+        || refuse 3 "the required receipts of $c"
     (cd "$OUT/out/$e/out" && python3 -I -B -c '
 import hashlib, os, sys
-bad = []
+bad, ok = [], set()
 for line in open("SHA256SUMS").read().splitlines():
     want, name = line.split("  ", 1)
     if not os.path.isfile(name):
@@ -344,8 +361,12 @@ for line in open("SHA256SUMS").read().splitlines():
         continue
     if hashlib.sha256(open(name, "rb").read()).hexdigest() != want:
         bad.append("differs " + name)
-print("\n".join(bad) or "SUMS OK")
-sys.exit(1 if bad else 0)' > "../../../sums-check-$e.txt" 2>&1) \
+    else:
+        ok.add(name)
+# N2 (binding 2 read b2-r2, ported): "SUMS OK" needs every required receipt listed AND verified
+bad += ["unverified " + n for n in sys.argv[1:] if n not in ok]
+print("\n".join(bad) or "SUMS OK (%d verified)" % len(ok))
+sys.exit(1 if bad else 0)' $NEEDS > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
   done
   ;;
