@@ -203,7 +203,8 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
                       "argv": ["--omnifile", omni, "--mcfile", mcdst, "--axes", axes, "--out", red,
                                "--eavail-pion-mass-mev", "139.57"]})
         argv = ["--patched", patched, "--patched-sha256", "__PATCHED_SHA__", "--redump", red,
-                "--redump-sha256", "__REDUMP_SHA__", "--omnifile", omni, "--out", f"{out}/equiv-{member}.json"]
+                "--redump-sha256", "__REDUMP_SHA__", "--omnifile", omni, "--out", f"{out}/equiv-{member}.json",
+                "--protected-list", pl]
         if align:
             argv.append("--align-sentinels")
         steps.append({"name": f"equiv-{member}", "kind": "tool", "tool": f"{deploy}/{BINDING}/eavail139_equiv.py",

@@ -151,11 +151,27 @@ def sha256(path):
     return h.hexdigest()
 
 
-def denominators_both_paths(omnifile, edges, extras_names):
-    """Re-read mc_truth_denom through the patch tool's reader and through the D4 collector. Runs on NERSC (ROOT)."""
-    sys.path.insert(0, os.environ["EAV139_ND"])                      # the deploy's nd-unfolding, set by the job
+def patch_module():
+    """The deploy's patch tool (EAV139_ND, set by the job), imported once."""
+    sys.path.insert(0, os.environ["EAV139_ND"])
     sys.path.insert(0, os.path.join(os.path.dirname(os.environ["EAV139_ND"]), "2d-unfolding"))
     import eavail139_patch as pt
+    return pt
+
+
+def load_fence(protected_list, inputs, outputs):
+    """read b3-p-r1 BLOCKER 1: the patch tool's ROOT reader (source -> open_source -> fence_input) refuses unless the
+    protected-path fence is loaded in THIS process, so the equivalence tool loads it from cov2d's list, with the ROOT
+    input, both npz inputs and the receipt fenced, before it reads anything."""
+    pt = patch_module()
+    pt.refuse_protected(pt.load_protected(protected_list), outputs=outputs, inputs=inputs)
+    return pt
+
+
+def denominators_both_paths(omnifile, edges, extras_names):
+    """Re-read mc_truth_denom through the patch tool's reader and through the D4 collector. Runs on NERSC (ROOT); the
+    fence is loaded first (load_fence)."""
+    pt = patch_module()
     import unfold_2d_omnifold_unbinned as u2d
     import unfold_nd_omnifold_unbinned as und
     extras = [dict(und.EXTRA_AXES[n], name=n) for n in extras_names]
@@ -181,12 +197,14 @@ def main(argv=None) -> int:
     ap.add_argument("--redump-sha256", required=True)
     ap.add_argument("--omnifile", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--protected-list", required=True, help="cov2d's protected paths (the patch tool's fence)")
     ap.add_argument("--align-sentinels", action="store_true", help="the 5D CV unit only (legacy -9999 rows, KI 76)")
     a = ap.parse_args(argv)
     t0 = time.time()
     try:
         if os.path.lexists(a.out):
             raise Refused(f"the receipt {a.out} exists")
+        load_fence(a.protected_list, inputs=[a.omnifile, a.patched, a.redump], outputs=[a.out])
         for path, want in ((a.patched, a.patched_sha256), (a.redump, a.redump_sha256)):
             if sha256(path) != want:
                 raise Refused(f"{path} is not at its pinned sha256 {want}")
@@ -202,8 +220,8 @@ def main(argv=None) -> int:
         ok3, n_moved, n_bad = bin_moves(e_p, e_d, edges[2 + k])
         e3 = {"ok": ok3 and stored_ok, "stored_hist_reproduced": stored_ok, "moved_events": n_moved,
               "unexplained_moves": n_bad}
-    except (Refused, OSError, KeyError, ValueError) as e:
-        print(json.dumps({"refused": str(e), "atime_changed": []}))
+    except Exception as e:                    # a refusal of the patch tool's (PatchRefused) included: never a traceback
+        print(json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": []}))
         return 2
     v = verdict(e1, e2, e3)
     body = {"schema": SCHEMA, "verdict": v, "patched": a.patched, "redump": a.redump, "omnifile": a.omnifile,

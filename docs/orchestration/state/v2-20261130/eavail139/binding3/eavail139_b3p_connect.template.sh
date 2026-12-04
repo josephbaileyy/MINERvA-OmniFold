@@ -69,6 +69,8 @@ GO=${EAV139_DIRECTOR_GO-}
 # D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
 # copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
 EXEMPT=${EAV139_EXEMPT_JOBS-}
+[[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
+    || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
 read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
 for x in "${XS[@]}"; do
   [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
@@ -134,9 +136,10 @@ case "$MODE" in
 submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue.txt" \
-      2> "$OUT/squeue.err" || refuse 6 "squeue failed; see squeue.err"
-  python3 -I -B -c '
+  squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
+    "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
+        2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
+    python3 -I -B -c '
 import sys
 ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
 rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
@@ -144,8 +147,11 @@ for l in rows:
     if tuple(l.split("|")[:2]) in ex:
         print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
 left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]
-sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue.txt" "$EXEMPT" \
-      > "$OUT/squeue-fence.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence.txt")"
+sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue$1.txt" "$EXEMPT" \
+        > "$OUT/squeue-fence$1.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence$1.txt")"
+  }
+  squeue_fence ''
+
   "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
@@ -255,6 +261,7 @@ got = dict(reversed(l.split("  ", 1)) for l in open(out).read().splitlines())
 sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.items()) ^ set(want.items()))[:4])' \
       "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
+  squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged eav139_ job refuses the next fence)"

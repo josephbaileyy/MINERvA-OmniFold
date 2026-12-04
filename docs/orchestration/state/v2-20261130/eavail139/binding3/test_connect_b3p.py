@@ -44,7 +44,8 @@ STUB = textwrap.dedent(r'''
         sys.stdout.write(s); sys.stdout.flush(); sys.exit(rc)
     clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]
     if "squeue -h -u josephrb" in cmd:
-        out(sc.get("squeue", ""))
+        n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included
+        out(sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))
     if "sacct -X -n -P -u josephrb" in cmd:
         out(sc.get("sacct_user", ""))
     if cmd.endswith("showquota"):
@@ -493,6 +494,21 @@ class TestExempt(RigCase):
         r, rc, out = self.sub(self.ROW + "777|other|RUNNING\n", "62600001:ibucovF_gpu")
         self.assertEqual(rc, 5, out)
         self.assertIn("777|other", out)
+
+    def test_a_newline_in_the_exemptions_refuses_locally(self):
+        """read b3-p-r1 BLOCKER 3: bash validated only the first line while the fence split all of them"""
+        for ex in ("62600001:foreign\n777:eav139_b3p", "62600001:foreign\t777:x", "62600001:foreign\r"):
+            r, rc, out = self.sub("", ex)
+            self.assertEqual(rc, 3, (ex, out))
+            self.assertEqual(r.calls(), [], ex)
+
+    def test_a_job_queued_after_the_first_snapshot_refuses_before_submission(self):
+        r = self.make({"squeue": "", "squeue2": "888|late|PENDING\n"})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("888|late", out)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+        self.assertEqual(sum("squeue -h" in c for c in r.calls()), 2)
 
     def test_malformed_or_own_entries_refuse_locally(self):
         for ex in ("62600001", "abc:x", "1:eav139_b3p", "*:x", "1:a;b"):

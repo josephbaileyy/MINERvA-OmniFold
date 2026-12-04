@@ -524,18 +524,47 @@ def step_unstage(cfg, s, produced, log):
 
 
 def step_verify(cfg, s, produced, log):
+    """read b3-p-r1 (BLOCKER 2, MAJOR 1): a reused input is declared, is not (by inode) any protected file, has one
+    link, and is hashed through ONE O_NOFOLLOW fd whose fstat is the identity recorded for its consumers (unchanged
+    across the hash)."""
     p, want = s["path"], s["sha256"]
+    if p not in cfg.get("reused_unprotected", []):
+        raise Refused(STOP, f"{s['name']}: {p} is not a declared reused unprotected input")
     try:
         st = os.lstat(p)
     except FileNotFoundError:
         raise Refused(STOP, f"{s['name']}: the reused input {p} is missing (condition (b): never a fallback)") from None
     if os.path.realpath(p) != p or not stat_mod.S_ISREG(st.st_mode):
         raise Refused(STOP, f"{s['name']}: {p} is not a regular file at its realpath")
-    got = sha256_nofollow(p)
-    log[-1].update({"path": p, "sha256": got, "expect": want, "size": st.st_size})
+    if st.st_nlink != 1:
+        raise Refused(STOP, f"{s['name']}: {p} has {st.st_nlink} links (a hard link could be a protected file's)")
+    for q in cfg["protected"]:                                # before ANY open: never a protected inode
+        try:
+            qs = os.lstat(q)
+        except OSError:
+            continue
+        if (qs.st_dev, qs.st_ino) == (st.st_dev, st.st_ino):
+            raise Refused(STOP, f"{s['name']}: {p} is the protected file {q} (same inode); not opened")
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        f0 = os.fstat(fd)
+        if (f0.st_dev, f0.st_ino) != (st.st_dev, st.st_ino):
+            raise Refused(STOP, f"{s['name']}: {p} changed between its lstat and its open")
+        h = hashlib.sha256()
+        for b in iter(lambda: os.read(fd, 1 << 22), b""):
+            h.update(b)
+        f1 = os.fstat(fd)
+    finally:
+        os.close(fd)
+    ident = lambda x: (x.st_ino, x.st_dev, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+    if ident(f0) != ident(f1):
+        raise Refused(STOP, f"{s['name']}: {p} changed while it was hashed")
+    got = h.hexdigest()
+    log[-1].update({"path": p, "sha256": got, "expect": want, "size": f0.st_size})
     if got != want:
         raise Refused(STOP, f"{s['name']}: the reused input {p} is {got}, not its pinned {want}")
-    produced[s["name"]] = {"verified": p, "ino": st.st_ino, "dev": st.st_dev, "size": st.st_size}
+    produced[s["name"]] = {"verified": p, "ino": f0.st_ino, "dev": f0.st_dev, "size": f0.st_size,
+                           "mtime_ns": f0.st_mtime_ns, "ctime_ns": f0.st_ctime_ns}
     return {"verified": p}
 
 
@@ -560,15 +589,22 @@ def step_redump(cfg, s, produced, log):
     for rec in produced.values():
         for key, ik in (("verified", ""), ("staged", ""), ("copy_dst", "copy_")):
             if rec.get(key):
-                known[rec[key]] = (rec[ik + "ino"], rec[ik + "dev"], rec[ik + "size"])
-    for f in ("--omnifile", "--mcfile"):
+                known[rec[key]] = tuple(rec[ik + k] for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns"))
+    ident = lambda x: (x.st_ino, x.st_dev, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+    before = {}
+    for f in ("--omnifile", "--mcfile"):          # read b3-p-r1 MAJOR 1: full identity (an in-place rewrite moves ctime)
         p = flags[f]
         st = os.lstat(p) if os.path.lexists(p) else None
-        if p not in known or st is None or (st.st_ino, st.st_dev, st.st_size) != known[p]:
+        if p not in known or st is None or not stat_mod.S_ISREG(st.st_mode) or ident(st) != known[p]:
             raise Refused(STOP, f"{s['name']}: {f} {p} is not a file this run verified or produced")
+        before[p] = ident(st)
     rc, sout, err = run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + argv, s["tool_cwd"])
     log[-1]["rc"] = rc
     signal_stop(s, rc)
+    for p, b in before.items():                   # and unchanged across the re-dump's read
+        st = os.lstat(p) if os.path.lexists(p) else None
+        if st is None or ident(st) != b:
+            raise Refused(STOP, f"{s['name']}: {p} changed during the re-dump")
     if rc != 0:
         raise Refused(STOP, f"{s['name']}: the re-dump exited {rc}: " + " | ".join(err.splitlines()[-3:]))
     if not os.path.isfile(flags["--out"]):

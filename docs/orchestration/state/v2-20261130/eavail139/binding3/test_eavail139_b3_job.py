@@ -142,6 +142,7 @@ def sha(p):
 
 class Rig:
     def __init__(self, scenario=None):
+        self.reused = []                                   # paths a verify step may read (cfg reused_unprotected)
         self.root = Path(tempfile.mkdtemp()).resolve()
         r = self.root
         self.ns = r / "ns"
@@ -168,7 +169,7 @@ class Rig:
                 "protected": [str(self.prot)], "protected_list_file": str(self.pl),
                 "protected_list_sha256": sha(self.pl), "root_opener": "ROOT",
                 "code": {str(self.tool): sha(self.tool), str(self.dump): sha(self.dump)}, "steps": steps, "env": {},
-                "endpoint": "E", "env_prefix": str(self.root / "env")}
+                "endpoint": "E", "env_prefix": str(self.root / "env"), "reused_unprotected": list(self.reused)}
 
     def env_sha(self):
         return hashlib.sha256(("\n".join(sorted(os.listdir(self.root / "env" / "conda-meta"))) + "\n").encode()).hexdigest()
@@ -583,7 +584,28 @@ class TestVerifyRedump(unittest.TestCase):
         self.dump = self.reused / "lat_x.npz"; self.dump.write_bytes(b"old-dump")
         self.omni = self.reused / "omni_x.root"; self.omni.write_bytes(b"omni")
         self.redump = r.ns / "deploy" / "nn_dump.py"; self.redump.write_text(FAKE_REDUMP)
+        r.reused = [str(self.dump), str(self.omni), str(self.reused / "gone.npz")]
         return r
+
+    def test_verify_refuses_an_undeclared_path(self):
+        r = self.rig(); r.reused = [str(self.omni)]
+        self.assertEqual(r.run([self.verify(self.dump)]), job.STOP)
+        self.assertIn("not a declared reused unprotected input", r.stop())
+
+    def test_verify_never_opens_a_hard_link_to_a_protected_file(self):
+        """read b3-p-r1 BLOCKER 2: a reused path that is the protected file's inode refuses before any open"""
+        r = self.rig()
+        link = self.reused / "a1_link.npz"; os.link(r.prot, link); r.reused.append(str(link))
+        before = os.stat(r.prot).st_atime_ns
+        self.assertEqual(r.run([self.verify(link, "0" * 64)]), job.STOP)
+        self.assertRegex(r.stop(), r"links|same inode")
+        self.assertEqual(os.stat(r.prot).st_atime_ns, before)
+
+    def test_verify_records_the_full_identity(self):
+        r = self.rig()
+        self.assertEqual(r.run([self.verify(self.dump)]), 0, r.stop())
+        log = json.loads((r.ns / "out" / "steps.json").read_text())
+        self.assertEqual(log[0]["sha256"], sha(self.dump))
 
     def verify(self, p, want=None):
         return {"name": f"verify-{p.name}", "kind": "verify", "path": str(p), "sha256": want or sha(p)}
