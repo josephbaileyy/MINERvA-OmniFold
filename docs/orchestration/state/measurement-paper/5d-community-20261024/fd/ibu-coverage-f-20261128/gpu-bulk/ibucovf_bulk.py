@@ -45,6 +45,16 @@ SMOKE_LANES = [["rep_G18_s48_1"], ["rep_G18_s51_1"]]
 SMOKE_LIMIT = "00:15:00"
 SMOKE_OUT = "out-smoke"
 EXTS = ("done", "npz", "root")
+MAX_LIMIT_S = 43200                  # amendment 5 rev 2: no logged or planned job asks for more than 12 h
+LOG_LINE = re.compile(r"([0-9]+) ([0-9]+) (ibucovf_[a-z0-9_]+)")
+INTENT_LINE = re.compile(r"pending (ibucovf_[a-z0-9_]+) ([0-9]+)")
+ACCOUNT = {"gpu": gpu.ACCOUNT_GPU, "cpu": "m3246"}
+# the QOS squeue/sacct record for a job, by route and path: routed (cf. sacct-qos memory: -q regular -> regular_1 on
+# CPU, gpu_regular on GPU, the recorded 62555107 row). gpu_premium is not recorded anywhere yet: it fails closed.
+SCHED_QOS = {("gpu", "regular"): ("gpu_regular",), ("gpu", "premium"): ("gpu_premium",),
+             ("cpu", "regular"): ("regular", "regular_1")}
+STAGE_PREFIX = "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/"
+SAFE_PATH = re.compile(r"[A-Za-z0-9_./-]+")
 
 
 def sha(b: bytes) -> str:
@@ -101,6 +111,11 @@ def load_plan(raw: bytes) -> dict:
     flat = [u for j in p["jobs"] for ln in j["lanes"] for u in ln]
     if len(flat) != N_UNITS or len(set(flat)) != N_UNITS:
         raise ValueError("the plan does not hold %d distinct units" % N_UNITS)
+    if sorted(flat) != sorted(declared_units()):
+        raise ValueError("the plan's units are not the declared units")
+    for j in p["jobs"]:
+        if not (isinstance(j["limit_s"], int) and 0 < j["limit_s"] <= MAX_LIMIT_S and j["limit"] == jobs.hms(j["limit_s"])):
+            raise ValueError("job %s: limit %r is not hms(limit_s %r) within %d s" % (j["name"], j["limit"], j["limit_s"], MAX_LIMIT_S))
     names = [j["name"] for j in p["jobs"]]
     fam = ROUTES[p["route"]]["family"]
     if names != ["%s%d" % (fam, i) for i in range(1, len(names) + 1)]:
@@ -212,9 +227,38 @@ def staged_rows(staged_raw: bytes, remap_raw: bytes) -> list:
     return rows
 
 
+def staged_plan(stage: Path, sums_sha: str) -> list:
+    """The receipt read ONCE: SHA256SUMS at SUMS_SHA, staged.txt and remap.txt at their listed digests, every path a
+    shell-safe path under STAGE_PREFIX. Returns staged_rows of those very bytes."""
+    sums_raw = (stage / "SHA256SUMS").read_bytes()
+    if sha(sums_raw) != sums_sha:
+        raise ValueError("the stage receipt's SHA256SUMS is not %s" % sums_sha)
+    want = {}
+    for ln in sums_raw.decode().splitlines():
+        d, n = ln.split("  ", 1)
+        if n in want or not re.fullmatch(r"[0-9a-f]{64}", d):
+            raise ValueError("SHA256SUMS line %r" % ln)
+        want[n] = d
+    raw = {}
+    for n in ("staged.txt", "remap.txt"):
+        b = (stage / n).read_bytes()
+        if want.get("./" + n) != sha(b):
+            raise ValueError("%s is not at its SHA256SUMS digest" % n)
+        raw[n] = b
+    rows = staged_rows(raw["staged.txt"], raw["remap.txt"])
+    for path, _s in rows:
+        if not (SAFE_PATH.fullmatch(path) and path.startswith(STAGE_PREFIX) and "/../" not in path):
+            raise ValueError("staged path %r is not a plain path under %s" % (path, STAGE_PREFIX))
+    return rows
+
+
 def staged_check(staged_raw: bytes, remap_raw: bytes, stat_raw: bytes) -> list:
     """The remote stat of the staged copies against the receipt: each a regular file at its staged size."""
-    want = dict(staged_rows(staged_raw, remap_raw))
+    return staged_check_rows(dict(staged_rows(staged_raw, remap_raw)), stat_raw)
+
+
+def staged_check_rows(want: dict, stat_raw: bytes) -> list:
+    """The remote stat against {path: size or None}: each a regular file at its size (None: non-empty)."""
     got = {}
     for ln in stat_raw.decode().splitlines():
         f = ln.split("\t")
@@ -273,6 +317,179 @@ def merge(p: dict, jobmap: dict, dest: Path) -> dict:
     return {"units": len(done), "files": len(sums)}
 
 
+def parse_log(raw: bytes) -> list:
+    """The submission log, strictly: empty, or newline-terminated lines "<jid> <limit_s> <name>" with single spaces,
+    unique numeric ids, limits 1..MAX_LIMIT_S and names ^ibucovf_[a-z0-9_]+$. Returns [(jid, limit_s, name)]."""
+    if raw and not raw.endswith(b"\n"):
+        raise ValueError("the submission log does not end with a newline")
+    rows, seen = [], set()
+    for ln in raw.decode().split("\n")[:-1] if raw else []:
+        m = LOG_LINE.fullmatch(ln)
+        if not m:
+            raise ValueError("log line %r is not '<jid> <limit_s> <ibucovf_name>'" % ln[:80])
+        jid, lim = m.group(1), int(m.group(2))
+        if jid in seen:
+            raise ValueError("job %s is logged twice" % jid)
+        if not 0 < lim <= MAX_LIMIT_S:
+            raise ValueError("job %s: limit %d is outside 1..%d" % (jid, lim, MAX_LIMIT_S))
+        seen.add(jid)
+        rows.append((jid, lim, m.group(3)))
+    return rows
+
+
+def log_snapshot(path: Path, want_sha: str = None) -> list:
+    """The log's bytes read once, parsed strictly; with WANT_SHA, those bytes must be that snapshot."""
+    raw = path.read_bytes()
+    if want_sha is not None and sha(raw) != want_sha:
+        raise ValueError("the submission log changed since its snapshot")
+    return parse_log(raw)
+
+
+def log_find(rows: list, name: str) -> str:
+    hits = [j for j, _l, n in rows if n == name]
+    if len(hits) != 1:
+        raise ValueError("%s is logged %d times, not once" % (name, len(hits)))
+    return hits[0]
+
+
+def names_present(rows: list, sacct_raw: bytes, squeue_raw: bytes, names) -> list:
+    """Which of NAMES appear EXACTLY as a logged name, a sacct JobName (field 2) or a squeue name (field 2)."""
+    got = {n for _j, _l, n in rows}
+    for raw in (sacct_raw, squeue_raw):
+        for ln in raw.decode().splitlines():
+            f = ln.split("|")
+            if len(f) >= 2:
+                got.add(f[1])
+    return sorted(set(names) & got)
+
+
+def intent_unreconciled(intent_raw: bytes, rows: list) -> list:
+    """Intent lines ("pending <name> <limit_s>", written before each sbatch) whose name has no logged job."""
+    if intent_raw and not intent_raw.endswith(b"\n"):
+        raise ValueError("the intent file does not end with a newline")
+    logged = {n for _j, _l, n in rows}
+    bad = []
+    for ln in intent_raw.decode().split("\n")[:-1] if intent_raw else []:
+        m = INTENT_LINE.fullmatch(ln)
+        if not m:
+            raise ValueError("intent line %r" % ln[:80])
+        if m.group(1) not in logged:
+            bad.append(m.group(1))
+    return bad
+
+
+def append_line(path: Path, line: str) -> None:
+    """Append LINE + newline durably, only to an empty or newline-terminated regular file (never a joined row)."""
+    if path.is_symlink():
+        raise ValueError("%s is a symlink" % path)
+    raw = path.read_bytes() if path.exists() else b""
+    if raw and not raw.endswith(b"\n"):
+        raise ValueError("%s does not end with a newline" % path)
+    if "\n" in line:
+        raise ValueError("a line with a newline")
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        b = (line + "\n").encode()
+        if os.write(fd, b) != len(b):
+            raise ValueError("short append to %s" % path)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def squeue_limit(limit_s: int) -> str:
+    """A time limit as squeue's %l prints it (Slurm's secs2time_str: [D-]H:MM:SS, or M:SS under an hour)."""
+    d, r = divmod(limit_s, 86400)
+    h, r = divmod(r, 3600)
+    m, sec = divmod(r, 60)
+    if d:
+        return "%d-%02d:%02d:%02d" % (d, h, m, sec)
+    if h:
+        return "%d:%02d:%02d" % (h, m, sec)
+    return "%d:%02d" % (m, sec)
+
+
+def squeue_ok(raw: bytes, jid: str, name: str, route: str, qos: str, limit_s: int) -> bool:
+    """squeue -h -j JID -o '%i|%j|%a|%q|%l' is exactly one row: that id and name, the route's account, a QOS the
+    route and path record, and the planned limit."""
+    rows = [ln.split("|") for ln in raw.decode().splitlines() if ln.strip()]
+    return (len(rows) == 1 and len(rows[0]) == 5 and rows[0][0] == jid and rows[0][1] == name
+            and rows[0][2] == ACCOUNT[route] and rows[0][3] in SCHED_QOS[(route, qos)]
+            and rows[0][4] == squeue_limit(limit_s))
+
+
+def cancelled_ok(raw: bytes, jid: str) -> bool:
+    """sacct -X -n -P -j JID -o JobID,State after a scancel: one row of that id whose State starts CANCELLED."""
+    rows = [ln.split("|") for ln in raw.decode().splitlines() if ln.strip()]
+    return len(rows) == 1 and len(rows[0]) == 2 and rows[0][0] == jid and rows[0][1].startswith("CANCELLED")
+
+
+def cpu_gate(sacct_lines: list, rows: list, p: dict) -> dict:
+    """The CPU charge gate over CPU-family jobs only: GPU-family (ibucovf_gpu*) jobs bill m3246_g, not m3246."""
+    keep = lambda name: not name.lower().startswith(gpu.GPU_FAMILY)
+    log = {j: l for j, l, n in rows if keep(n)}
+    sac = [ln for ln in sacct_lines if len(ln.split("|")) < 2 or keep(ln.split("|")[1])]
+    nxt = [{"state": "PENDING", "limit_s": j["limit_s"], "elapsed_s": 0, "nodes": 1.0} for j in p["jobs"]]
+    return jobs.gate(jobs.attempts_from(sac, log) + nxt)
+
+
+def write_verdict(path: Path, jid: str, steps_raw: bytes, qos: str, plan_sha: str, deploy: str) -> dict:
+    v = {"schema": "ibucovf-smoke-verdict/1", "verdict": "SMOKE PASS", "smoke_jid": jid,
+         "pair": "%s %s" % (jid, SMOKE_NAME), "steps": [ln for ln in steps_raw.decode().splitlines()
+                                                         if ln.split("|")[0] in (jid + ".0", jid + ".1")],
+         "qos_path": qos, "plan_sha256": plan_sha, "deploy_head": deploy}
+    if qos not in CHARGE_FACTOR or len(v["steps"]) != 2:
+        raise ValueError("verdict fields %s" % v)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps(v, indent=1, sort_keys=True) + "\n")
+    return v
+
+
+def check_verdict(raw: bytes, jid: str, deploy: str, plan_sha: str) -> str:
+    """The committed smoke verdict: its smoke jid the logged smoke, its deploy M, its plan the pinned plan. Returns
+    its QOS path."""
+    v = json.loads(raw.decode(), object_pairs_hook=gpu._no_dupes)
+    if not isinstance(v, dict) or v.get("schema") != "ibucovf-smoke-verdict/1" or v.get("verdict") != "SMOKE PASS":
+        raise ValueError("not a smoke verdict")
+    for k, want in (("smoke_jid", jid), ("pair", "%s %s" % (jid, SMOKE_NAME)), ("deploy_head", deploy),
+                    ("plan_sha256", plan_sha)):
+        if v.get(k) != want:
+            raise ValueError("verdict %s is %r, not %r" % (k, v.get(k), want))
+    if v.get("qos_path") not in CHARGE_FACTOR:
+        raise ValueError("verdict qos_path %r" % v.get("qos_path"))
+    return v["qos_path"]
+
+
+def check_pairs(pairs_raw: bytes, rows: list, p: dict) -> dict:
+    """exempt-pairs.txt: one "<jid> <name>" per plan job, unique ids, each pair a logged row. Returns {name: jid}."""
+    logged = {(j, n) for j, _l, n in rows}
+    out, ids = {}, set()
+    for ln in pairs_raw.decode().splitlines():
+        f = ln.split(" ")
+        if len(f) != 2 or not f[0].isdigit() or f[0] in ids or f[1] in out or (f[0], f[1]) not in logged:
+            raise ValueError("exempt pair %r" % ln)
+        ids.add(f[0])
+        out[f[1]] = f[0]
+    if sorted(out) != sorted(j["name"] for j in p["jobs"]):
+        raise ValueError("the exempt pairs name %s, not the plan's jobs" % sorted(out))
+    return out
+
+
+def record_qos(raw: bytes, pairs: dict) -> str:
+    """submit-record.tsv (written from each job's squeue-verified row): one row per pair, one QOS for all."""
+    qs, seen = set(), {}
+    for ln in raw.decode().splitlines():
+        f = ln.split("\t")
+        if len(f) != 5 or pairs.get(f[1]) != f[0] or f[1] in seen:
+            raise ValueError("submit record row %r" % ln)
+        seen[f[1]] = f[0]
+        qs.add(f[3])
+    if seen != pairs or len(qs) != 1:
+        raise ValueError("the submit record covers %s with QOS %s" % (sorted(seen), sorted(qs)))
+    return qs.pop()
+
+
 def main(argv) -> int:
     try:
         if len(argv) == 3 and argv[0] == "plan":
@@ -302,6 +519,77 @@ def main(argv) -> int:
         if len(argv) == 3 and argv[0] == "names":
             print(" ".join(product_names(load_plan(Path(argv[1]).read_bytes()), argv[2])))
             return 0
+        if len(argv) == 2 and argv[0] == "log-check":
+            raw = Path(argv[1]).read_bytes()
+            parse_log(raw)
+            print(sha(raw))
+            return 0
+        if len(argv) == 4 and argv[0] == "log-find":
+            print(log_find(log_snapshot(Path(argv[1]), argv[2]), argv[3]))
+            return 0
+        if len(argv) >= 6 and argv[0] == "names-present":
+            hit = names_present(log_snapshot(Path(argv[1]), argv[2]), Path(argv[3]).read_bytes(),
+                                Path(argv[4]).read_bytes(), argv[5:])
+            print(" ".join(hit) if hit else "none")
+            return 1 if hit else 0
+        if len(argv) == 4 and argv[0] == "intent-check":
+            ip = Path(argv[1])
+            bad = intent_unreconciled(ip.read_bytes() if ip.exists() else b"", log_snapshot(Path(argv[2]), argv[3]))
+            print("\n".join("unreconciled submit %s" % n for n in bad) if bad else "GO: every intent is logged")
+            return 1 if bad else 0
+        if len(argv) == 3 and argv[0] == "append":
+            append_line(Path(argv[1]), argv[2])
+            return 0
+        if len(argv) == 7 and argv[0] == "squeue-check":
+            ok = squeue_ok(Path(argv[1]).read_bytes(), argv[2], argv[3], argv[4], argv[5], int(argv[6]))
+            print("GO: squeue matches the plan" if ok else "REFUSED: squeue does not match the plan")
+            return 0 if ok else 1
+        if len(argv) == 2 and argv[0] == "squeue-limit":
+            print(squeue_limit(int(argv[1])))
+            return 0
+        if len(argv) == 3 and argv[0] == "cancelled":
+            ok = cancelled_ok(Path(argv[1]).read_bytes(), argv[2])
+            print("GO: cancelled" if ok else "REFUSED: not CANCELLED")
+            return 0 if ok else 1
+        if len(argv) == 5 and argv[0] == "cpu-gate":
+            g = cpu_gate(Path(argv[1]).read_text().splitlines(), log_snapshot(Path(argv[2]), argv[3]),
+                         load_plan(Path(argv[4]).read_bytes()))
+            print(json.dumps(g, sort_keys=True))
+            print("GO: within the CPU cap" if g["pass"] else "REFUSED: the CPU cap")
+            return 0 if g["pass"] else 5
+        if len(argv) == 7 and argv[0] == "verdict-write":
+            write_verdict(Path(argv[1]), argv[2], Path(argv[3]).read_bytes(), argv[4], argv[5], argv[6])
+            return 0
+        if len(argv) == 5 and argv[0] == "verdict-check":
+            print(check_verdict(Path(argv[1]).read_bytes(), argv[2], argv[3], argv[4]))
+            return 0
+        if len(argv) == 5 and argv[0] == "pairs-check":
+            pairs = check_pairs(Path(argv[1]).read_bytes(), log_snapshot(Path(argv[2]), argv[3]),
+                                load_plan(Path(argv[4]).read_bytes()))
+            print("\n".join("%s\t%s" % (n, pairs[n]) for n in sorted(pairs)))
+            return 0
+        if len(argv) == 4 and argv[0] == "record-qos":
+            pairs = dict(ln.split("\t") for ln in Path(argv[2]).read_text().splitlines())
+            q = record_qos(Path(argv[1]).read_bytes(), pairs)
+            if q != argv[3]:
+                raise ValueError("the submit record's QOS %r is not the verdict's pin %r" % (q, argv[3]))
+            print(q)
+            return 0
+        if len(argv) == 4 and argv[0] == "staged-plan":
+            rows = staged_plan(Path(argv[1]), argv[2])
+            fd = os.open(argv[3], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write("".join("%s\t%s\n" % (pa, "-" if s is None else s) for pa, s in rows))
+            print(" ".join("'%s'" % pa for pa, _s in rows))
+            return 0
+        if len(argv) == 3 and argv[0] == "staged-check-plan":
+            want = {}
+            for ln in Path(argv[1]).read_text().splitlines():
+                pa, s = ln.split("\t")
+                want[pa] = None if s == "-" else int(s)
+            got = staged_check_rows(want, Path(argv[2]).read_bytes())
+            print("\n".join(got) if got else "GO: the 19 staged copies are in place at their staged sizes")
+            return 1 if got else 0
         if len(argv) == 3 and argv[0] == "staged-paths":
             print(" ".join(p for p, _s in staged_rows(Path(argv[1]).read_bytes(), Path(argv[2]).read_bytes())))
             return 0
@@ -313,7 +601,7 @@ def main(argv) -> int:
             r = merge(load_plan(Path(argv[1]).read_bytes()), json.loads(Path(argv[2]).read_text()), Path(argv[3]))
             print("merged %d units, %d files" % (r["units"], r["files"]))
             return 0
-    except (ValueError, KeyError, OSError) as e:
+    except (ValueError, KeyError, OSError, TypeError, AttributeError, UnicodeDecodeError) as e:
         print("REFUSED: %s: %s" % (type(e).__name__, e))
         return 7
     print("REFUSED: usage: see the module docstring")

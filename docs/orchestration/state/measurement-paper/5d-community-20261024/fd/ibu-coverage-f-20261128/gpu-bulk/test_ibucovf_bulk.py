@@ -273,18 +273,171 @@ class Bulk(unittest.TestCase):
         self.assertEqual(bulk.main(["nope"]), 2)
 
 
-# The remote stat of the staged copies is ANSWERED by the fake (no staged copy exists anywhere in the tests, sparse
-# or dense): stat.py prints, for each requested path, its row from $FAKE/stat-answer.tsv in remote.py's do_stat
-# format (path, kind, size, mtime_ns, atime_ns, ino), or remote.py's MISSING row. The answer rows are the stage
-# receipt's recorded paths and staged.txt sizes; a test edits a row for a negative.
+
+
+class BulkRev2(unittest.TestCase):
+    """Amendment 5 rev 2: the log, intent, squeue, cancel, verdict, pairs and receipt helpers."""
+    @classmethod
+    def setUpClass(cls):
+        cls.g = bulk.load_plan((HERE / "bulk-plan-gpu.json").read_bytes())
+
+    def test_parse_log(self):
+        self.assertEqual(bulk.parse_log(b""), [])
+        self.assertEqual(bulk.parse_log(b"1 900 ibucovf_gpu_smoke\n2 39480 ibucovf_gpu_bulk_1\n"),
+                         [("1", 900, "ibucovf_gpu_smoke"), ("2", 39480, "ibucovf_gpu_bulk_1")])
+        for bad in (b"1 900 ibucovf_gpu_smoke", b"1 900 ibucovf_a\n1 900 ibucovf_b\n", b"1 0 ibucovf_a\n",
+                    b"1 -5 ibucovf_a\n", b"1 43201 ibucovf_a\n", b"1 900 other_job\n", b"1  900 ibucovf_a\n",
+                    b"1 900 ibucovf_A\n", b"x 900 ibucovf_a\n", b"1 900 ibucovf_a extra\n", b"\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                bulk.parse_log(bad)
+        self.assertEqual(bulk.parse_log(b"1 43200 ibucovf_a\n")[0][1], 43200)
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "log"
+            f.write_bytes(b"1 900 ibucovf_a\n")
+            self.assertEqual(bulk.log_snapshot(f, bulk.sha(b"1 900 ibucovf_a\n"))[0][0], "1")
+            with self.assertRaisesRegex(ValueError, "changed since its snapshot"):
+                bulk.log_snapshot(f, "0" * 64)
+        rows = bulk.parse_log(b"1 900 ibucovf_a\n2 900 ibucovf_a\n3 900 ibucovf_b\n")
+        self.assertEqual(bulk.log_find(rows, "ibucovf_b"), "3")
+        for n in ("ibucovf_a", "ibucovf_c"):
+            with self.assertRaisesRegex(ValueError, "logged"):
+                bulk.log_find(rows, n)
+
+    def test_intent_and_append(self):
+        rows = bulk.parse_log(b"7 900 ibucovf_gpu_smoke\n")
+        self.assertEqual(bulk.intent_unreconciled(b"pending ibucovf_gpu_smoke 900\n", rows), [])
+        self.assertEqual(bulk.intent_unreconciled(b"pending ibucovf_gpu_bulk_1 39480\n", rows), ["ibucovf_gpu_bulk_1"])
+        for bad in (b"pending ibucovf_x 1", b"pend ibucovf_x 1\n"):
+            with self.assertRaises(ValueError):
+                bulk.intent_unreconciled(bad, rows)
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "log"
+            bulk.append_line(f, "1 900 ibucovf_a")
+            bulk.append_line(f, "2 900 ibucovf_b")
+            self.assertEqual(f.read_text(), "1 900 ibucovf_a\n2 900 ibucovf_b\n")
+            g = Path(td) / "joined"
+            g.write_text("1 900 ibucovf_a")                      # no final newline: an append would join two rows
+            with self.assertRaisesRegex(ValueError, "does not end with a newline"):
+                bulk.append_line(g, "2 900 ibucovf_b")
+            self.assertEqual(g.read_text(), "1 900 ibucovf_a")
+            ro = Path(td) / "ro"
+            ro.write_text("")
+            ro.chmod(0o444)
+            with self.assertRaises(OSError):                        # a failed append raises, never passes silently
+                bulk.append_line(ro, "1 900 ibucovf_a")
+            with self.assertRaises(ValueError):
+                bulk.append_line(f, "3 900 ibucovf_c\n4 900 ibucovf_d")
+
+    def test_squeue_rules(self):
+        # DERIVED, not recorded: no squeue %l row is in the receipts; the limit format is Slurm's secs2time_str.
+        self.assertEqual([bulk.squeue_limit(x) for x in (900, 3600, 39480, 90000)],
+                         ["15:00", "1:00:00", "10:58:00", "1-01:00:00"])
+        good = b"70002|ibucovf_gpu_bulk_1|m3246_g|gpu_premium|10:58:00\n"
+        self.assertTrue(bulk.squeue_ok(good, "70002", "ibucovf_gpu_bulk_1", "gpu", "premium", 39480))
+        for raw, args in ((good, ("70002", "ibucovf_gpu_bulk_1", "gpu", "regular", 39480)),
+                          (good, ("70003", "ibucovf_gpu_bulk_1", "gpu", "premium", 39480)),
+                          (good, ("70002", "ibucovf_gpu_bulk_2", "gpu", "premium", 39480)),
+                          (good, ("70002", "ibucovf_gpu_bulk_1", "gpu", "premium", 39420)),
+                          (good.replace(b"m3246_g", b"m3246"), ("70002", "ibucovf_gpu_bulk_1", "gpu", "premium", 39480)),
+                          (good + good, ("70002", "ibucovf_gpu_bulk_1", "gpu", "premium", 39480)),
+                          (b"", ("70002", "ibucovf_gpu_bulk_1", "gpu", "premium", 39480))):
+            self.assertFalse(bulk.squeue_ok(raw, *args), (raw, args))
+        self.assertTrue(bulk.squeue_ok(b"9|ibucovf_bulk_1|m3246|regular_1|11:00:00\n", "9", "ibucovf_bulk_1", "cpu",
+                                       "regular", 39600))
+        # DERIVED: the State value CANCELLED is recorded (diag-pilot-20261202T181853Z/sacct-steps.txt, 62426583.0)
+        self.assertTrue(bulk.cancelled_ok(b"70002|CANCELLED by 74183\n", "70002"))
+        self.assertTrue(bulk.cancelled_ok(b"70002|CANCELLED\n", "70002"))
+        for raw in (b"70002|RUNNING\n", b"70003|CANCELLED\n", b"", b"70002|CANCELLED\n70002|CANCELLED\n"):
+            self.assertFalse(bulk.cancelled_ok(raw, "70002"), raw)
+
+    def test_cpu_gate_excludes_gpu_jobs(self):
+        c = bulk.load_plan((HERE / "bulk-plan-cpu.json").read_bytes())
+        rows = bulk.parse_log(b"60000001 43200 ibucovf_gpu_bulk_1\n60000002 43200 ibucovf_gpu_bulk_2\n")
+        self.assertTrue(bulk.cpu_gate([], rows, c)["pass"])                # 24 GPU node-h are not m3246's
+        rows = bulk.parse_log(b"60000001 43200 ibucovf_old_a\n60000002 43200 ibucovf_old_b\n60000003 43200 ibucovf_old_c\n")
+        self.assertFalse(bulk.cpu_gate([], rows, c)["pass"])              # 36 CPU node-h + 21.9 > 56.4
+
+    def test_verdict_pairs_record(self):
+        plan_sha = bulk.sha((HERE / "bulk-plan-gpu.json").read_bytes())
+        with tempfile.TemporaryDirectory() as td:
+            vp = Path(td) / "v.json"
+            bulk.write_verdict(vp, "71", STEPS_OVERLAP.format(j="71").encode(), "premium", plan_sha, M40)
+            raw = vp.read_bytes()
+            self.assertEqual(bulk.check_verdict(raw, "71", M40, plan_sha), "premium")
+            for args in (("72", M40, plan_sha), ("71", "0" * 40, plan_sha), ("71", M40, "0" * 64)):
+                with self.assertRaises(ValueError, msg=args):
+                    bulk.check_verdict(raw, *args)
+            v = json.loads(raw)
+            for k, val in (("qos_path", "debug"), ("verdict", "FAIL"), ("schema", "x"), ("pair", "71 ibucovf_x")):
+                with self.assertRaises(ValueError, msg=k):
+                    bulk.check_verdict(json.dumps(dict(v, **{k: val})).encode(), "71", M40, plan_sha)
+            with self.assertRaises(ValueError):
+                bulk.check_verdict(raw[:-2] + b', "qos_path": "regular"}\n', "71", M40, plan_sha)   # a duplicate key
+        rows = bulk.parse_log(b"".join(b"%d 39480 %s\n" % (70002 + i, j["name"].encode()) for i, j in enumerate(self.g["jobs"])))
+        pairs = b"".join(b"%d %s\n" % (70002 + i, j["name"].encode()) for i, j in enumerate(self.g["jobs"]))
+        m = bulk.check_pairs(pairs, rows, self.g)
+        self.assertEqual(sorted(m.values()), ["70002", "70003", "70004", "70005"])
+        for bad in (pairs.replace(b"70003 ", b"70002 "), pairs.replace(b"70003 ", b"70009 "), pairs + pairs[:20],
+                    b"\n".join(pairs.split(b"\n")[:3]) + b"\n"):
+            with self.assertRaises(ValueError):
+                bulk.check_pairs(bad, rows, self.g)
+        rec = "".join("%s\t%s\tm3246_g\tgpu_premium\t10:58:00\n" % (m[n], n) for n in sorted(m)).encode()
+        self.assertEqual(bulk.record_qos(rec, m), "gpu_premium")
+        for bad in (rec.replace(b"gpu_premium", b"gpu_regular", 1), rec + rec[:40], b"\n".join(rec.split(b"\n")[:3]) + b"\n"):
+            with self.assertRaises(ValueError):
+                bulk.record_qos(bad, m)
+
+    def test_staged_plan_reads_the_receipt_once(self):
+        rows = bulk.staged_plan(PKG / STAGE_REL, "e51f400ae4f70b664acc717a0498deb0be29b17be4945eaf0d1b097deea0b66c")
+        self.assertEqual(len(rows), 19)
+        with self.assertRaises(ValueError):
+            bulk.staged_plan(PKG / STAGE_REL, "0" * 64)
+        with tempfile.TemporaryDirectory() as td:            # staged.txt changed, SHA256SUMS (and its pin) not
+            st = Path(td) / "stage"
+            shutil.copytree(PKG / STAGE_REL, st)
+            (st / "staged.txt").write_text((st / "staged.txt").read_text() + "\n")
+            with self.assertRaisesRegex(ValueError, "is not at its SHA256SUMS digest"):
+                bulk.staged_plan(st, "e51f400ae4f70b664acc717a0498deb0be29b17be4945eaf0d1b097deea0b66c")
+        with tempfile.TemporaryDirectory() as td:
+            st = Path(td) / "stage"
+            shutil.copytree(PKG / STAGE_REL, st)
+            raw = (st / "staged.txt").read_text()
+            for bad in (raw.replace("/ibucov-f-run2/stage/", "/other/stage/", 1), raw.replace("stage/flux_integral_universes_MEFHC.root", "stage/flux;rm.root", 1)):
+                (st / "staged.txt").write_text(bad)
+                sums = "".join("%s  %s\n" % (hashlib.sha256((st / n[2:]).read_bytes()).hexdigest(), n)
+                               if n in ("./staged.txt",) else ln + "\n"
+                               for ln in (st / "SHA256SUMS").read_text().splitlines() for n in [ln.split("  ", 1)[1]])
+                (st / "SHA256SUMS").write_text(sums)
+                with self.assertRaisesRegex(ValueError, "is not a plain path under"):
+                    bulk.staged_plan(st, hashlib.sha256(sums.encode()).hexdigest())
+
+    def test_load_plan_rejects_substitutions(self):
+        p = json.loads((HERE / "bulk-plan-gpu.json").read_text())
+        q = json.loads(json.dumps(p))
+        q["jobs"][0]["limit"] = "11:58:00"                        # the string Slurm would get, not the charged limit
+        with self.assertRaisesRegex(ValueError, "is not hms"):
+            bulk.load_plan(json.dumps(q).encode())
+        q = json.loads(json.dumps(p))
+        q["jobs"][0]["lanes"][0][0] = "rep_G18_s42_999"           # a substituted unit, the count unchanged
+        with self.assertRaisesRegex(ValueError, "not the declared units"):
+            bulk.load_plan(json.dumps(q).encode())
+
+
+# The remote stat of the staged copies is ANSWERED by the fake (no staged copy exists anywhere in the tests): stat.py
+# prints, for each requested path, its row from $FAKE/stat-answer.tsv in remote.py's do_stat format, or remote.py's
+# MISSING row. The answer rows are the stage receipt's recorded paths and staged.txt sizes; the re-pathed map's size
+# (4096) is INVENTED, since remap.txt records none. A test edits a row for a negative.
 FAKE_SSH = tg.FAKE_SSH.replace(
     '  *" - fetch "*)',
     '  *" - stat "*)\n'
     '    cat > /dev/null\n'
     '    __PYEXE__ "$FAKE/stat.py" "$FAKE" ${cmd#* - stat } ;;\n'
-    '  *" - fetch "*)', 1)
+    '  *" - fetch "*)', 1).replace(
+    "for v in FAKE_REPRO FAKE_STATE FAKE_TESTONLY_FAIL FAKE_PARSABLE;",
+    "for v in FAKE_REPRO FAKE_STATE FAKE_TESTONLY_FAIL FAKE_PARSABLE FAKE_SQUEUE_TAMPER FAKE_CANCEL_FAILS;", 1)
+assert FAKE_SSH.count("FAKE_CANCEL_FAILS") == 1 and FAKE_SSH.count('*" - stat "*)') == 1
 FAKE_STAT = r"""import os, sys
-fake, paths = sys.argv[1], sys.argv[2:]
+fake, paths = sys.argv[1], [a.strip("'") for a in sys.argv[2:]]
 rows = {}
 for ln in open(os.path.join(fake, "stat-answer.tsv")).read().splitlines():
     rows[ln.split("\t")[0]] = ln
@@ -292,59 +445,131 @@ for p in paths:
     p = p.replace(fake + "/pscratch", "/pscratch/sd/j/josephrb")
     print(rows.get(p, "%s\tMISSING\t-\t-\t-\t-" % p))
 """
-assert FAKE_SSH != tg.FAKE_SSH
 FAKE_SACCT = r"""#!/bin/bash
 echo "$*" >> "$FAKE/sacct-args.log"
 for a in "$@"; do [ "$prev" = -j ] && jid=$a; prev=$a; done
 case "$*" in
+  *"--name="*) a="$*"; n=${a##*--name=}; n=${n%% *}; [ "${FAKE_NAME_HIT_SACCT:-}" = "$n" ] && echo "1|$n|COMPLETED|0:0|1|x|m3246_g|billing=128" ;;
+  *"-o JobID,State"*) cat "$FAKE/state/$jid.cancel" 2>/dev/null || echo "$jid|RUNNING" ;;
   *"-o JobID,JobName,State,ExitCode,Start,End,Elapsed"*) cat "$FAKE/state/$jid.steps" 2>/dev/null ;;
   *) if [ -n "$jid" ]; then cat "$FAKE/state/$jid" 2>/dev/null; else cat "$FAKE/sacct.txt" 2>/dev/null; fi ;;
 esac
 case "$*" in *"-S 2026-11-24T00:00:00 "*) cat "$FAKE/sacct-old.txt" 2>/dev/null ;; esac
 exit 0
 """
-# The fake sbatch: --test-only answers; a submit runs the job's units instantly (a .done PASS, an npz and a root per
-# unit, as the bound job writes them, plus SHA256SUMS-<jid>), records the job's sacct row (GPU_ROW or CPU_ROW with the
-# id and name substituted) and its steps, and prints the next id. FAKE_SUBMIT_FAIL_AT=k fails the k-th submit.
+FAKE_SQUEUE = r"""#!/bin/bash
+case "$*" in
+  *"--name="*) a="$*"; n=${a##*--name=}; n=${n%% *}; [ "${FAKE_NAME_HIT_SQUEUE:-}" = "$n" ] && echo "1 $n" ;;
+  *"-j "*) for a in "$@"; do [ "$prev" = -j ] && jid=$a; prev=$a; done
+           __PYEXE__ - "$FAKE/squeue-jobs/$jid" "${FAKE_SQUEUE_TAMPER:-}" <<'PY'
+import sys
+row = open(sys.argv[1]).read().strip().split("|")
+if sys.argv[2]:
+    k, v = sys.argv[2].split("=")
+    row[{"name": 1, "account": 2, "qos": 3, "limit": 4}[k]] = v
+print("|".join(row))
+PY
+  ;;
+  *) cat "$FAKE/squeue.txt" 2>/dev/null ;;
+esac
+exit 0
+"""
+# DERIVED: after a scancel the fake's sacct State is CANCELLED, the State value recorded for 62426583.0
+# (receipts/connects-20261202/diag-pilot-20261202T181853Z/sacct-steps.txt) in the -o JobID,State shape.
+FAKE_SCANCEL = r"""#!/bin/bash
+echo "$1" >> "$FAKE/scancel.log"
+[ -n "${FAKE_CANCEL_FAILS:-}" ] || echo "$1|CANCELLED" > "$FAKE/state/$1.cancel"
+exit 0
+"""
+FAKE_SHA256SUM = r"""#!/usr/bin/env python3
+# sha256sum FILE... (paths printed as the production paths), or sha256sum -c --status - (verify stdin's lines)
+import hashlib, os, sys
+fake = os.environ["FAKE"] + "/pscratch"
+if sys.argv[1:] == ["-c", "--status", "-"]:
+    ok = not os.environ.get("FAKE_SHA_FAIL")
+    for ln in sys.stdin.read().splitlines():
+        h, p = ln.split("  ", 1)
+        ok = ok and hashlib.sha256(open(p, "rb").read()).hexdigest() == h
+    sys.exit(0 if ok else 1)
+for p in sys.argv[1:]:
+    print("%s  %s" % (hashlib.sha256(open(p, "rb").read()).hexdigest(), p.replace(fake, "/pscratch/sd/j/josephrb")))
+"""
+# The fake sbatch. --test-only: rc 0 with an INVENTED start-estimate line (no recorded --test-only output is in the
+# receipts); FAKE_PREMIUM_REFUSE refuses a premium request; FAKE_TESTONLY_NOPHRASE answers rc 0 with no estimate.
+# A submit runs the job's units at once, writing products that carry the provenance ibucov_f_readout.read_unit needs
+# (marker unit/verdict/job/deploy_head/sha256/root_sha256; npz ks, xsec, meta, controls, the realization digest), the
+# node's SHA256SUMS-<jid>, the sacct row (GPU_ROW or CPU_ROW with only id and name substituted; on premium the QOS
+# gpu_premium is INVENTED: no recorded premium row exists), the step rows, and the squeue row the request implies
+# (account from --account, the routed QOS, the limit from --time). FAKE_SUBMIT_FAIL_AT=k refuses the k-th submit;
+# FAKE_SUBMIT_LOSE_AT=k accepts it but loses the reply (ssh rc 255).
 FAKE_SBATCH = r"""#!/bin/bash
 for f in "$@"; do :; done
 if [ "$1" = --test-only ]; then
   t=$(cat)
-  if [ -n "${FAKE_PREMIUM_REFUSE:-}" ] && printf '%s\n' "$t" | grep -qx '#SBATCH -q premium'; then
+  if [ -n "${FAKE_PREMIUM_REFUSE:-}" ] && printf '%s\n' "$*" | grep -q -- '--qos=premium'; then
     echo "sbatch: error: Invalid qos specification" >&2; exit 1
   fi
+  [ -n "${FAKE_TESTONLY_NOPHRASE:-}" ] && { echo "sbatch: (no estimate)" >&2; exit 0; }
   echo "sbatch: Job 4999 to start at 2026-12-05T03:00:00 using 128 processors on nodes nid001 in partition gpu_ss11" >&2
   exit 0
 fi
 n=$(cat "$FAKE/nsubmit" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$FAKE/nsubmit"
 [ "${FAKE_SUBMIT_FAIL_AT:-0}" = "$n" ] && { echo "sbatch: error: Batch job submission failed" >&2; exit 1; }
 jid=$((70000 + n))
-__PYEXE__ - "$FAKE" "$f" "$jid" <<'PY'
-import hashlib, json, os, re, sys
-fake, f, jid = sys.argv[1:]
+echo "$jid $*" >> "$FAKE/submits.log"
+__PYEXE__ - "$FAKE" "$f" "$jid" "$*" <<'PY' || exit 1
+import hashlib, io, json, os, re, sys
+import numpy as np
+fake, f, jid, args = sys.argv[1:]
+opt = dict(re.findall(r"--(account|qos|time|job-name)=(\S+)", args))
 text = open(f).read()
-name = re.search(r"^#SBATCH -J (\S+)$", text, re.M).group(1)
+name = opt["job-name"]
+deploy = re.search(r"^export IBUCOVF_DEPLOY=([0-9a-f]{40})$", text, re.M).group(1)
 out = re.findall(r"--out (\S+) ", text)[0].replace("/pscratch/sd/j/josephrb", fake + "/pscratch")
 units = re.findall(r"--unit (\S+)", text)
+DATA = {"G18": "82c33320ceb9ce96967850148f97cbf873654609f0f8e1ac31b1491d5dd72eee",
+        "AR23": "7f2b1e7165ce2e0f3433fdcc3ccfb9e27d05d29bbe7e3cbca879efc6d6fad645"}
+CTL = {"central": ["C-G2R", "C-FILL", "C-ROO", "C-SIM", "C-DATA", "C-CELLS"],
+       "uni": ["C-G2R", "C-FILL", "C-ROO", "C-DATA", "C-MAP", "C-CELLS"],
+       "lat": ["C-G2R", "C-FILL", "C-ROO", "C-DATA", "C-CELLS"],
+       "rep": ["C-G2R", "C-FILL", "C-ROO", "C-DATA", "C-SEED", "C-CELLS"]}
+mjob = os.environ.get("FAKE_MARKER_JOB", jid)
+deploy = os.environ.get("FAKE_MARKER_DEPLOY", deploy)
 rows = []
+ks = [10, 5]   # the two K the readout reads (ibucov_f_readout.KS); 2 x 224 cells keep the fixture light
 for u in units:
-    for e, b in (("done", json.dumps({"unit": u, "verdict": os.environ.get("FAKE_VERDICT", "PASS"), "job": jid})),
-                 ("npz", "npz " + u), ("root", "root " + u)):
-        b = b.encode()
+    tune = u.split("_")[1]
+    ctl = {c: {"pass": True} for c in CTL[u.split("_")[0]]}
+    ctl["C-DATA"]["dataFileSha256"] = DATA[tune]
+    meta = {"unit": u, "controls": ctl, "job": mjob, "deploy_head": deploy}
+    buf = io.BytesIO()
+    np.savez(buf, ks=np.array(ks), xsec=np.ones((len(ks), 224)), meta=json.dumps(meta))
+    npz, root = buf.getvalue(), ("root " + u).encode()
+    done = json.dumps({"unit": u, "verdict": os.environ.get("FAKE_VERDICT", "PASS"), "job": mjob, "deploy_head": deploy,
+                       "sha256": hashlib.sha256(npz).hexdigest(), "root_sha256": hashlib.sha256(root).hexdigest()}).encode()
+    for e, b in (("done", done), ("npz", npz), ("root", root)):
         open(os.path.join(out, u + "." + e), "xb").write(b)
         rows.append("%s  %s.%s\n" % (hashlib.sha256(b).hexdigest(), u, e))
+if os.environ.get("FAKE_SUMS_DUPLICATE"):
+    rows.insert(0, "%s  %s\n" % ("0" * 64, rows[0].split("  ", 1)[1].strip()))
 open(os.path.join(out, "SHA256SUMS-" + jid), "x").write("".join(rows))
 row = open(os.path.join(fake, "row-template")).read().strip().split("|")
 row[0], row[1] = jid, name
-if "#SBATCH -q premium\n" in text:   # INVENTED: no recorded gpu_premium row exists; the real one is pinned when seen
+gpu = opt["account"] == "m3246_g"
+if gpu and opt["qos"] == "premium":   # INVENTED: no recorded gpu_premium row exists
     row[5] = "gpu_premium"
 for k, i in (("FAKE_QOS", 5), ("FAKE_JOBSTATE", 2)):
     if os.environ.get(k):
         row[i] = os.environ[k]
 open(os.path.join(fake, "state", jid), "w").write("|".join(row) + "\n")
-steps = open(os.path.join(fake, "steps-template")).read().format(j=jid)
-open(os.path.join(fake, "state", jid + ".steps"), "w").write(steps)
+open(os.path.join(fake, "state", jid + ".steps"), "w").write(open(os.path.join(fake, "steps-template")).read().format(j=jid))
+routed = ("gpu_" + opt["qos"]) if gpu else {"regular": "regular_1"}.get(opt["qos"], opt["qos"])
+m = int(opt["time"])
+lim = ("%d:%02d:00" % divmod(m, 60)) if m >= 60 else ("%d:00" % m)
+os.makedirs(os.path.join(fake, "squeue-jobs"), exist_ok=True)
+open(os.path.join(fake, "squeue-jobs", jid), "w").write("|".join([jid, name, opt["account"], routed, lim]) + "\n")
 PY
+[ "${FAKE_SUBMIT_LOSE_AT:-0}" = "$n" ] && exit 255
 echo "$jid"
 """
 
@@ -367,6 +592,7 @@ class BulkDriver(unittest.TestCase):
         for f in self.OWN:
             shutil.copy2(HERE / f, self.pkg / "gpu-bulk")
         shutil.copytree(PKG / STAGE_REL, self.pkg / STAGE_REL)
+        os.symlink(tg.REPO / "2d-unfolding", self.repo / "2d-unfolding")    # cov2d's bands, for the declared units
         self.d = self.pkg / "gpu-bulk"
         (self.repo / ".gitignore").write_text("__pycache__/\n")
         self.g = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t"]
@@ -379,13 +605,14 @@ class BulkDriver(unittest.TestCase):
             (self.fake / sub).mkdir(parents=True)
         for sub in ("jobs", "out", "stage"):
             (ns / sub).mkdir(parents=True)
-        for n, t in (("ssh", FAKE_SSH), ("sacct", FAKE_SACCT), ("squeue", tg.FAKE_SQUEUE), ("sbatch", FAKE_SBATCH),
-                     ("ssh-keygen", tg.FAKE_KEYGEN), ("sha256sum", tg.FAKE_SHA256SUM)):
+        for n, t in (("ssh", FAKE_SSH), ("sacct", FAKE_SACCT), ("squeue", FAKE_SQUEUE), ("sbatch", FAKE_SBATCH),
+                     ("scancel", FAKE_SCANCEL), ("ssh-keygen", tg.FAKE_KEYGEN), ("sha256sum", FAKE_SHA256SUM)):
             (self.fake / "bin" / n).write_text(t.replace("__PYEXE__", sys.executable))
             (self.fake / "bin" / n).chmod(0o755)
         subprocess.run(["git", "clone", "-q", str(self.repo), str(ns / "deploy")], check=True)
         self.set_deploy()
         (self.fake / "stat.py").write_text(FAKE_STAT)
+        (self.fake / "tamper.py").write_text(tg.TAMPER)
         self.stat_rows = {p: "%s\tfile\t%d\t1764680000000000000\t1764680000000000000\t%d" % (p, s if s is not None else 4096, i)
                           for i, (p, s) in enumerate(bulk.staged_rows((PKG / STAGE_REL / "staged.txt").read_bytes(),
                                                                       (PKG / STAGE_REL / "remap.txt").read_bytes()), 1)}
@@ -398,12 +625,17 @@ class BulkDriver(unittest.TestCase):
     def tearDown(self):
         self.td.cleanup()
 
+    def setUp_again(self):
+        self.tearDown()
+        self.setUp()
+
     def write_stat(self):
         (self.fake / "stat-answer.tsv").write_text("".join(r + "\n" for r in self.stat_rows.values()))
 
-    def commit(self):
-        subprocess.run([sys.executable, "-I", "-B", str(self.pkg / "gpu-bulk" / "make_bulk_driver.py"),
-                        str(self.pkg / "gpu-bulk")], check=True, capture_output=True)
+    def commit(self, render=True):
+        if render:
+            subprocess.run([sys.executable, "-I", "-B", str(self.pkg / "gpu-bulk" / "make_bulk_driver.py"),
+                            str(self.pkg / "gpu-bulk")], check=True, capture_output=True)
         subprocess.run([*self.g, "add", "-A"], check=True)
         subprocess.run([*self.g, "commit", "-qm", "x"], check=True)
         subprocess.run([*self.g, "fetch", "-q", "origin"], check=True)
@@ -414,58 +646,114 @@ class BulkDriver(unittest.TestCase):
         subprocess.run(["git", "-C", str(dep), "fetch", "-q", "origin"], check=True)
         subprocess.run(["git", "-C", str(dep), "checkout", "-q", "--detach", self.M], check=True)
 
-    def run_d(self, mode, out, route="gpu", env_extra=None):
+    def run_d(self, mode, out, route="gpu", env_extra=None, flag=None):
         env = dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake),
                    PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **(env_extra or {}))
         if route is not None:
             env["IBUCOVF_ROUTE"] = route
         if mode == "fetch-smoke":
             env.setdefault("IBUCOVF_SMOKE_SUBMIT_DIR", str(self.root / "o-smoke"))
-        if mode == "fetch-bulk" and route == "gpu":
-            env.setdefault("IBUCOVF_SMOKE_DIR", str(self.root / "o-fsmoke"))
-        r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), mode, str(self.root / out), self.M],
-                           env=env, capture_output=True)
+        if mode in ("bulk", "fetch-bulk") and route == "gpu" and (self.root / "rcpt/smoke-verdict.json").exists():
+            env.setdefault("IBUCOVF_SMOKE_VERDICT", str(self.root / "rcpt/smoke-verdict.json"))
+        if mode == "fetch-bulk":
+            env.setdefault("IBUCOVF_BULK_DIR", str(self.root / "o-bulk"))
+        args = [mode, str(self.root / out), self.M] + ([flag] if flag else [])
+        r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), *args], env=env, capture_output=True)
         return r.returncode, (r.stdout + r.stderr).decode()
 
-    def smoke_pass(self):
-        rc, out = self.run_d("smoke", "o-smoke")
+    def commit_verdict(self, src=None, edit=None):
+        """Commit fetch-smoke's smoke-verdict.json into a receipts checkout (root/rcpt), as the director's order asks."""
+        r = self.root / "rcpt"
+        g = ["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@t"]
+        if not r.exists():
+            subprocess.run(["git", "init", "-q", "-b", "main", str(r)], check=True)
+        dst = r / "smoke-verdict.json"
+        if dst.exists():
+            dst.chmod(0o644)
+        raw = (Path(src) if src else self.root / "o-fsmoke/smoke-verdict.json").read_text()
+        dst.write_text(edit(raw) if edit else raw)
+        subprocess.run([*g, "add", "smoke-verdict.json"], check=True)
+        subprocess.run([*g, "commit", "-q", "--allow-empty", "-m", "v"], check=True)
+        return str(dst)
+
+    def smoke_pass(self, env=None):
+        rc, out = self.run_d("smoke", "o-smoke", env_extra=env)
         self.assertEqual(rc, 0, out)
         rc, out = self.run_d("fetch-smoke", "o-fsmoke")
         self.assertEqual(rc, 0, out)
-        return str(self.root / "o-fsmoke")
+        return self.commit_verdict()
+
+    def pairs(self, out):
+        return [ln for ln in out.splitlines() if re.fullmatch(r"\d+ ibucovf_\S+", ln)]
+
+    def nsubmit(self):
+        f = self.fake / "submits.log"
+        return len(f.read_text().splitlines()) if f.exists() else 0
 
     def test_gpu_end_to_end(self):
         rc, out = self.run_d("smoke", "o-smoke")
         self.assertEqual(rc, 0, out)
-        pairs = [ln for ln in out.splitlines() if re.fullmatch(r"\d+ ibucovf_\S+", ln)]
-        self.assertEqual(pairs, ["70001 ibucovf_gpu_smoke"])
-        self.assertEqual((self.root / "o-smoke/exempt-pairs.txt").read_text(), "70001 ibucovf_gpu_smoke\n")
-        self.assertIn("70001 900 ibucovf_gpu_smoke\n", self.log.read_text())
+        self.assertEqual(self.pairs(out), ["70001 ibucovf_gpu_smoke"])
+        self.assertIn("QOS path: premium", out)
+        self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "premium\n")
+        self.assertIn("--account=m3246_g --qos=regular --time=15 --job-name=ibucovf_gpu_smoke",
+                      (self.fake / "submits.log").read_text())
         rc, out = self.run_d("fetch-smoke", "o-fsmoke")
         self.assertEqual(rc, 0, out)
-        self.assertEqual((self.root / "o-fsmoke/smoke-verdict.txt").read_text(), "SMOKE PASS 70001\n")
-        rc, out = self.run_d("bulk", "o-bulk", env_extra={"IBUCOVF_SMOKE_DIR": str(self.root / "o-fsmoke")})
+        v = json.loads((self.root / "o-fsmoke/smoke-verdict.json").read_text())
+        self.assertEqual((v["smoke_jid"], v["pair"], v["qos_path"], v["deploy_head"], len(v["steps"])),
+                         ("70001", "70001 ibucovf_gpu_smoke", "premium", self.M, 2))
+        self.assertEqual(v["plan_sha256"], hashlib.sha256((self.d / "bulk-plan-gpu.json").read_bytes()).hexdigest())
+        self.commit_verdict()
+        rc, out = self.run_d("bulk", "o-bulk")
         self.assertEqual(rc, 0, out)
-        pairs = [ln for ln in out.splitlines() if re.fullmatch(r"\d+ ibucovf_\S+", ln)]
-        self.assertEqual(pairs, ["7000%d ibucovf_gpu_bulk_%d" % (i + 1, i) for i in range(1, 5)])
-        self.assertEqual((self.root / "o-bulk/exempt-pairs.txt").read_text().splitlines(), pairs)
         plan = json.loads((self.d / "bulk-plan-gpu.json").read_text())
+        want = ["700%02d %s" % (i, j["name"]) for i, j in enumerate(plan["jobs"], 2)]
+        self.assertEqual(self.pairs(out), want)
+        self.assertEqual((self.root / "o-bulk/exempt-pairs.txt").read_text().splitlines(), want)
+        self.assertEqual(len((self.root / "o-bulk/submit-record.tsv").read_text().splitlines()), 4)
         for i, j in enumerate(plan["jobs"], 2):
             self.assertIn("700%02d %d %s\n" % (i, j["limit_s"], j["name"]), self.log.read_text())
+            self.assertIn("--account=m3246_g --qos=premium --time=%d --job-name=%s" % (j["limit_s"] // 60, j["name"]),
+                          (self.fake / "submits.log").read_text())
+        self.assertEqual(len(Path(str(self.log) + ".intent").read_text().splitlines()), 5)
         rc, out = self.run_d("fetch-bulk", "o-fbulk")
         self.assertEqual(rc, 0, out)
         self.assertIn("merged 1132 units, 3396 files", out)
         b = json.loads((self.root / "o-fbulk/bound.json").read_text())
         self.assertEqual(b, {"jobs": ["70002", "70003", "70004", "70005"], "deploy_head": self.M})
-        self.assertEqual(len((self.root / "o-fbulk/x/units/SHA256SUMS").read_text().splitlines()), 3396)
+        # the bound readout reads the merged products (the handoff the fetch exists for)
+        sys.path.insert(0, str(PKG))
+        import ibucov_f_readout as ro
+        units = self.root / "o-fbulk/x/units"
+        declared = set(bulk.declared_units())
+        self.assertTrue(ro.verify_fetch(units, declared)["pass"])
+        for name in [next(u for u in sorted(declared) if u.startswith(k)) for k in ("central_", "uni_", "lat_", "rep_")]:
+            u = ro.read_unit(units, name, b)
+            self.assertEqual(u["meta"]["unit"], name)
+
+    def test_premium_refused_or_unestimated_means_regular(self):
+        for env in ({"FAKE_PREMIUM_REFUSE": "1"}, {"FAKE_TESTONLY_NOPHRASE": "1"}):
+            self.setUp_again()
+            vpath = self.smoke_pass(env)
+            self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "regular\n", env)
+            self.assertEqual(json.loads(Path(vpath).read_text())["qos_path"], "regular")
+            rc, out = self.run_d("bulk", "o-bulk")
+            self.assertEqual(rc, 0, out)
+            self.assertIn("the bulk's limits charged at the regular factor", out)
+            self.assertIn("#SBATCH -q regular\n", (self.root / "o-bulk/ibucovf_gpu_bulk_1.sbatch").read_text())
+            if "FAKE_PREMIUM_REFUSE" in env:                   # one regular-path fetch is enough (~23 s each)
+                rc, out = self.run_d("fetch-bulk", "o-fbulk")
+                self.assertEqual(rc, 0, out)
 
     def test_cpu_bulk_and_fetch(self):
         (self.fake / "row-template").write_text(CPU_ROW + "\n")
+        with open(self.log, "a") as f:                           # unfinished GPU-family jobs do not count on m3246
+            f.write("60000001 43200 ibucovf_gpu_old_a\n60000002 43200 ibucovf_gpu_old_b\n60000003 43200 ibucovf_gpu_old_c\n")
         rc, out = self.run_d("bulk", "o-bulk", route="cpu")
         self.assertEqual(rc, 0, out)
-        self.assertEqual([ln for ln in out.splitlines() if re.fullmatch(r"\d+ ibucovf_\S+", ln)],
-                         ["70001 ibucovf_bulk_1", "70002 ibucovf_bulk_2"])
-        self.assertIn("#SBATCH -A m3246\n", (self.root / "o-bulk/ibucovf_bulk_1.sbatch").read_text())
+        self.assertEqual(self.pairs(out), ["70001 ibucovf_bulk_1", "70002 ibucovf_bulk_2"])
+        self.assertIn("--account=m3246 --qos=regular", (self.fake / "submits.log").read_text())
         rc, out = self.run_d("fetch-bulk", "o-fbulk", route="cpu")
         self.assertEqual(rc, 0, out)
         self.assertIn("merged 1132 units", out)
@@ -480,8 +768,7 @@ class BulkDriver(unittest.TestCase):
     def test_stage_receipt_tampered(self):
         st = self.pkg / STAGE_REL
         for f, mut in (("staged.txt", lambda t: t.replace("STAGED", "STAGEX", 1)),
-                       ("SHA256SUMS", lambda t: t + "0" * 64 + "  ./x\n"),
-                       ("staged-check.txt", lambda t: t.replace("GO:", "NO:"))):
+                       ("SHA256SUMS", lambda t: t + "0" * 64 + "  ./x\n")):
             old = (st / f).read_text()
             (st / f).write_text(mut(old))
             self.commit()
@@ -490,23 +777,50 @@ class BulkDriver(unittest.TestCase):
             self.assertFalse((self.root / ("o-%s" % f)).exists())
             (st / f).write_text(old)
             self.commit()
-        self.set_deploy()
-        self.assertEqual(self.run_d("smoke", "o-ok")[0], 0)
 
-    def test_bulk_needs_a_passing_smoke(self):
+    def test_stage_go_predicates(self):   # re-pinned receipts in the test's own copy, so the GO lines alone refuse
+        st = self.pkg / STAGE_REL
+        for f, mut, msg in (("staged-check.txt", lambda t: t.replace("GO:", "NO:"), "staged-check is not GO"),
+                            ("remap-check.txt", lambda t: "GX" + t[2:], "remap-check is not GO")):
+            self.setUp_again()
+            st = self.pkg / STAGE_REL
+            (st / f).write_text(mut((st / f).read_text()))
+            sums = "".join("%s  %s\n" % (hashlib.sha256((st / ln.split("  ", 1)[1][2:]).read_bytes()).hexdigest(),
+                                         ln.split("  ", 1)[1]) for ln in (st / "SHA256SUMS").read_text().splitlines())
+            (st / "SHA256SUMS").write_text(sums)
+            t = self.d / "ibucovf_bulk_connect.template.sh"
+            t.write_text(t.read_text().replace("e51f400ae4f70b664acc717a0498deb0be29b17be4945eaf0d1b097deea0b66c",
+                                               hashlib.sha256(sums.encode()).hexdigest()))
+            self.commit()
+            rc, out = self.run_d("smoke", "o")
+            self.assertEqual(rc, 3, out)
+            self.assertIn(msg, out)
+
+    def test_bulk_needs_a_committed_verdict(self):
         rc, out = self.run_d("bulk", "o1")
-        self.assertEqual(rc, 3, out)                     # no smoke logged
-        sdir = self.smoke_pass()
-        rc, out = self.run_d("bulk", "o2")
-        self.assertEqual(rc, 3, out)                     # no IBUCOVF_SMOKE_DIR
-        self.assertIn("IBUCOVF_SMOKE_DIR", out)
-        bad = self.root / "bad-smoke"
-        bad.mkdir()
-        (bad / "smoke-verdict.txt").write_text("SMOKE PASS 1\n")
-        rc, out = self.run_d("bulk", "o3", env_extra={"IBUCOVF_SMOKE_DIR": str(bad)})
+        self.assertEqual(rc, 3, out)                                     # no smoke, no verdict
+        vpath = self.smoke_pass()
+        for i, (env, edit) in enumerate(((None, lambda t: t.replace('"smoke_jid": "70001"', '"smoke_jid": "70009"')),
+                                        (None, lambda t: t.replace(self.M, "0" * 40)),
+                                        (None, lambda t: t.replace('"plan_sha256": "', '"plan_sha256": "0', 1)[:0] + t.replace(
+                                            json.loads(t)["plan_sha256"], "0" * 64)),
+                                        (None, lambda t: t.replace('"premium"', '"debug"')))):
+            self.commit_verdict(edit=edit)
+            rc, out = self.run_d("bulk", "o-e%d" % i)
+            self.assertEqual(rc, 3, (i, out))
+            self.assertIn("the smoke verdict", out)
+        self.commit_verdict()
+        Path(vpath).chmod(0o644)
+        Path(vpath).write_text(Path(vpath).read_text().replace("premium", "regular"))   # changed, not committed
+        rc, out = self.run_d("bulk", "o-dirty")
         self.assertEqual(rc, 3, out)
-        self.assertIn("no passing smoke", out)
-        self.assertEqual(self.run_d("bulk", "o4", env_extra={"IBUCOVF_SMOKE_DIR": sdir})[0], 0)
+        self.assertIn("not committed and clean", out)
+        u = self.root / "rcpt" / "untracked.json"
+        shutil.copy2(self.root / "o-fsmoke/smoke-verdict.json", u)
+        rc, out = self.run_d("bulk", "o-unc", env_extra={"IBUCOVF_SMOKE_VERDICT": str(u)})
+        self.assertEqual(rc, 3, out)
+        self.commit_verdict()
+        self.assertEqual(self.run_d("bulk", "o-ok")[0], 0)
 
     def test_serial_steps_stop(self):
         (self.fake / "steps-template").write_text(STEPS_SERIAL)
@@ -514,89 +828,181 @@ class BulkDriver(unittest.TestCase):
         rc, out = self.run_d("fetch-smoke", "o-fsmoke")
         self.assertEqual(rc, 7, out)
         self.assertIn("STOP: the smoke's lanes ran serially; no bulk", out)
-        self.assertFalse((self.root / "o-fsmoke/smoke-verdict.txt").exists())
+        self.assertFalse((self.root / "o-fsmoke/smoke-verdict.json").exists())
 
-    def test_smoke_unit_not_pass(self):
-        rc, out = self.run_d("smoke", "o-smoke", env_extra={"FAKE_VERDICT": "FAIL"})
-        self.assertEqual(rc, 0, out)
-        rc, out = self.run_d("fetch-smoke", "o-fsmoke")
-        self.assertEqual(rc, 7, out)
-        self.assertIn("is not its own PASS", out)
-
-    def test_wrong_qos_refuses(self):
-        for i, (qos, mode) in enumerate((("gpu_debug", "fetch-smoke"), ("regular_1", "fetch-smoke"),
-                                         ("regular", "fetch-smoke"))):
+    def test_smoke_markers_and_digests(self):
+        for env, msg in (({"FAKE_VERDICT": "FAIL"}, "is not its own PASS"),
+                         ({"FAKE_MARKER_JOB": "999"}, "is not its own PASS by job"),
+                         ({"FAKE_MARKER_DEPLOY": "f" * 40}, "is not its own PASS by job"),
+                         ({"FAKE_SUMS_DUPLICATE": "1"}, "malformed or a duplicate")):
             self.setUp_again()
-            self.assertEqual(self.run_d("smoke", "o-s%d" % i, env_extra={"FAKE_QOS": qos})[0], 0)
-            rc, out = self.run_d(mode, "o-f%d" % i, env_extra={"IBUCOVF_SMOKE_SUBMIT_DIR": str(self.root / ("o-s%d" % i))})
-            self.assertEqual(rc, 5, (qos, out))
-            self.assertIn("QOS gpu_regular", out)
-        # fetch-bulk on the gpu route: one bulk row with the cpu QOS regular_1 (one field off the recorded row)
+            rc, out = self.run_d("smoke", "o-smoke", env_extra=env)
+            self.assertEqual(rc, 0, out)
+            rc, out = self.run_d("fetch-smoke", "o-fsmoke")
+            self.assertEqual(rc, 7, (env, out))
+            self.assertIn(msg, out)
         self.setUp_again()
-        sdir = self.smoke_pass()
-        self.assertEqual(self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})[0], 0)
-        st = self.fake / "state" / "70003"
-        st.write_text(row_for(GPU_ROW, "70003", "ibucovf_gpu_bulk_2", qos="regular_1") + "\n")
-        rc, out = self.run_d("fetch-bulk", "o-fb")
-        self.assertEqual(rc, 5, out)
-        st.write_text(row_for(GPU_ROW, "70003", "ibucovf_gpu_bulk_2", state="TIMEOUT", code="0:15") + "\n")
-        self.assertEqual(self.run_d("fetch-bulk", "o-fb2")[0], 5)
+        self.assertEqual(self.run_d("smoke", "o-smoke")[0], 0)
+        rc, out = self.run_d("fetch-smoke", "o-fsmoke", env_extra={"FAKE_SUMS_TAMPER": "1"})   # a bad smoke digest
+        self.assertEqual(rc, 7, out)
+        self.assertIn("is not at the digest the fetch recorded", out)
 
-    def setUp_again(self):
-        self.tearDown()
-        self.setUp()
+    def test_sacct_row_negatives(self):
+        # one field off the recorded 62555107 row each (account, GRES count, scheduler name, QOS, state)
+        vpath = self.smoke_pass()
+        self.assertEqual(self.run_d("bulk", "o-bulk")[0], 0)
+        st = self.fake / "state" / "70003"
+        good = st.read_text()
+        for i, kw in enumerate(({"account": "m3246"}, {"tres": GPU_ROW.split("|")[7].replace("gres/gpu=4", "gres/gpu=2")},
+                                {"name": "ibucovf_gpu_bulk_9"}, {"qos": "gpu_regular"}, {"qos": "premium"},
+                                {"state": "TIMEOUT", "code": "0:15"})):
+            row = good.strip().split("|")
+            for k, idx in (("name", 1), ("state", 2), ("code", 3), ("qos", 5), ("account", 6), ("tres", 7)):
+                if k in kw:
+                    row[idx] = kw[k]
+            st.write_text("|".join(row) + "\n")
+            rc, out = self.run_d("fetch-bulk", "o-f%d" % i)
+            self.assertEqual(rc, 5, (kw, out))
+        st.write_text(good)   # the positive fetch is test_gpu_end_to_end's (profiled: a full fetch-bulk costs ~23 s)
+
+    def test_smoke_wrong_qos(self):
+        for i, qos in enumerate(("gpu_debug", "regular_1", "gpu_premium")):
+            self.setUp_again()
+            self.assertEqual(self.run_d("smoke", "o-smoke", env_extra={"FAKE_QOS": qos})[0], 0)
+            rc, out = self.run_d("fetch-smoke", "o-f")
+            self.assertEqual(rc, 5, (qos, out))
+
+    def test_pairs_and_record_against_the_log(self):
+        self.smoke_pass()
+        self.assertEqual(self.run_d("bulk", "o-bulk")[0], 0)
+        pf = self.root / "o-bulk/exempt-pairs.txt"
+        rf = self.root / "o-bulk/submit-record.tsv"
+        pairs, rec = pf.read_text(), rf.read_text()
+        for i, (pt, rt) in enumerate(((pairs.replace("70003 ", "70002 "), rec),                    # a duplicate id
+                                      (pairs.replace("70003 ", "70099 "), rec),                    # an id not logged
+                                      (pairs, rec.replace("gpu_premium", "gpu_regular", 1)),       # a record QOS
+                                      (pairs, rec.replace("gpu_premium", "gpu_regular")))):       # vs the verdict
+            pf.chmod(0o644), rf.chmod(0o644)
+            pf.write_text(pt), rf.write_text(rt)
+            rc, out = self.run_d("fetch-bulk", "o-f%d" % i)
+            self.assertEqual(rc, 3, (i, out))
+        pf.write_text(pairs), rf.write_text(rec)   # the positive fetch is test_gpu_end_to_end's
 
     def test_plan_sha_mismatch(self):
         p = self.d / "bulk-plan-gpu.json"
-        rendered = (self.d / "ibucovf_bulk_connect.sh").read_text()
         p.write_text(p.read_text().replace('"limit": "10:58:00"', '"limit": "10:59:00"', 1))
-        subprocess.run([*self.g, "add", "-A"], check=True)
-        subprocess.run([*self.g, "commit", "-qm", "tamper"], check=True)
-        subprocess.run([*self.g, "fetch", "-q", "origin"], check=True)
-        self.M = subprocess.run([*self.g, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-        self.assertEqual((self.d / "ibucovf_bulk_connect.sh").read_text(), rendered)   # the driver kept its pin
+        self.commit(render=False)                                 # the driver keeps its pin of the committed plan
         rc, out = self.run_d("smoke", "o")
         self.assertEqual(rc, 3, out)
         self.assertIn("bulk-plan-gpu.json is not", out)
 
     def test_out_bulk_existing_refuses(self):
-        sdir = self.smoke_pass()
+        self.smoke_pass()
         (self.fake / "pscratch/ibucov-f-run2/out-bulk").mkdir()
         n = self.log.read_text()
-        rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
+        rc, out = self.run_d("bulk", "o-b")
         self.assertEqual(rc, 6, out)
         self.assertEqual(self.log.read_text(), n)
-        self.assertFalse((self.root / "o-b/exempt-pairs.txt").exists())
+        self.assertEqual(self.nsubmit(), 1)
 
-    def test_partial_submit_failure(self):
-        sdir = self.smoke_pass()                         # submit 1 is the smoke; bulk jobs are submits 2..5
-        rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir, "FAKE_SUBMIT_FAIL_AT": "4"})
+    def test_partial_submit_failure_then_unreconciled(self):
+        self.smoke_pass()                               # submit 1 is the smoke; bulk jobs are submits 2..5
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_SUBMIT_FAIL_AT": "3"})
         self.assertEqual(rc, 6, out)
-        self.assertIn("submitting ibucovf_gpu_bulk_3 failed", out)
-        self.assertEqual((self.root / "o-b/exempt-pairs.txt").read_text().splitlines(),
-                         ["70002 ibucovf_gpu_bulk_1", "70003 ibucovf_gpu_bulk_2"])
-        self.assertEqual(len([ln for ln in self.log.read_text().splitlines() if "_bulk_" in ln]), 2)
-        rc, out = self.run_d("bulk", "o-b2", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
-        self.assertEqual(rc, 5, out)                     # no second bulk: the logged ones stand
+        self.assertIn("submitting ibucovf_gpu_bulk_2 failed", out)
+        self.assertEqual((self.root / "o-b/exempt-pairs.txt").read_text().splitlines(), ["70002 ibucovf_gpu_bulk_1"])
+        for mode in ("bulk", "fetch-bulk", "fetch-smoke"):
+            rc, out = self.run_d(mode, "o-%s" % mode)
+            self.assertEqual(rc, 3, (mode, out))
+            self.assertIn("unreconciled submit ibucovf_gpu_bulk_2", out)
+
+    def test_lost_submit_output_after_acceptance(self):
+        self.smoke_pass()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_SUBMIT_LOSE_AT": "2"})
+        self.assertEqual(rc, 6, out)
+        self.assertTrue((self.fake / "state" / "70002").exists())    # Slurm took it
+        self.assertNotIn("ibucovf_gpu_bulk_1", self.log.read_text())
+        rc, out = self.run_d("bulk", "o-b2")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("unreconciled submit ibucovf_gpu_bulk_1", out)
+
+    def test_failed_intent_append_submits_nothing(self):
+        self.smoke_pass()
+        intent = Path(str(self.log) + ".intent")
+        intent.chmod(0o444)
+        rc, out = self.run_d("bulk", "o-b")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("could not be appended: nothing submitted", out)
+        self.assertEqual(self.nsubmit(), 1)
+
+    def test_malformed_logs_refuse_every_mode(self):
+        for bad in (tg.PILOT.rstrip("\n"), tg.PILOT + tg.PILOT, "62468058 0 ibucovf_pilot\n",
+                    "62468058 -1800 ibucovf_pilot\n", "62468058 1800 other_family\n"):
+            self.log.write_text(bad)
+            for mode in ("smoke", "bulk"):
+                rc, out = self.run_d(mode, "o", env_extra={})
+                self.assertEqual(rc, 3, (bad, mode, out))
+                self.assertIn("the submission log", out)
+
+    def test_squeue_mismatch_cancels_and_stops(self):
+        self.smoke_pass()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_SQUEUE_TAMPER": "account=m3246"})
+        self.assertEqual(rc, 6, out)
+        self.assertEqual((self.fake / "scancel.log").read_text(), "70002\n")          # exactly that job, once
+        self.assertEqual(self.nsubmit(), 2)                                            # no further sbatch
+        c = (self.root / "o-b/cancelled.txt").read_text()
+        self.assertIn("MISMATCH job 70002", c)
+        self.assertIn("70002|ibucovf_gpu_bulk_1|m3246|gpu_premium|10:58:00", c)
+        self.assertIn("cancel confirm row: 70002|CANCELLED", c)
+        self.assertIn("REPORT this to cov2d and the director", out)
+        self.assertIn("-o JobID,State", (self.fake / "sacct-args.log").read_text())
+        self.assertFalse((self.root / "o-b/submit-record.tsv").exists())
+
+    def test_squeue_mismatch_not_cancelled(self):
+        self.smoke_pass()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_SQUEUE_TAMPER": "limit=11:58:00", "FAKE_CANCEL_FAILS": "1"})
+        self.assertEqual(rc, 8, out)
+        self.assertIn("may still be live", out)
+        self.assertEqual(self.nsubmit(), 2)
+
+    def test_remote_checks_before_sbatch(self):
+        for env, msg in (({"FAKE_NAME_HIT_SQUEUE": "ibucovf_gpu_bulk_1"}, "submitting ibucovf_gpu_bulk_1 failed"),
+                         ({"FAKE_NAME_HIT_SACCT": "ibucovf_gpu_bulk_1"}, "submitting ibucovf_gpu_bulk_1 failed"),
+                         ({"FAKE_SHA_FAIL": "1"}, "submitting ibucovf_gpu_bulk_1 failed")):
+            self.setUp_again()
+            self.smoke_pass()
+            rc, out = self.run_d("bulk", "o-b", env_extra=env)
+            self.assertEqual(rc, 6, (env, out))
+            self.assertIn(msg, out)
+            self.assertEqual(self.nsubmit(), 1)
+
+    def test_sbatch_reply_must_be_a_jid(self):
+        self.smoke_pass()
+        s = (self.fake / "bin/sbatch").read_text()
+        (self.fake / "bin/sbatch").write_text(s.replace('echo "$jid"\n"""', 'echo "Submitted batch job $jid"\n').replace(
+            'echo "$jid"\n', 'echo "Submitted batch job $jid"\n'))
+        rc, out = self.run_d("bulk", "o-b")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("sbatch returned 'Submitted batch job 70002'", out)
 
     def test_smoke_is_one_shot(self):
         self.smoke_pass()
         rc, out = self.run_d("smoke", "o-again")
         self.assertEqual(rc, 5, out)
         self.assertIn("a smoke job exists already", out)
+        self.setUp_again()
+        (self.fake / "sacct-old.txt").write_text("1|ibucovf_gpu_smoke_x\n")    # a longer name is not the smoke
+        self.assertEqual(self.run_d("smoke", "o-sub")[0], 0)
 
     def test_staged_copy_negatives(self):
         rows = bulk.staged_rows((PKG / STAGE_REL / "staged.txt").read_bytes(),
                                 (PKG / STAGE_REL / "remap.txt").read_bytes())
         p3, s3 = rows[3]
-        pm = rows[-1][0]                                 # the re-pathed map (no recorded size)
+        pm = rows[-1][0]
         good = dict(self.stat_rows)
-        for i, (p, row) in enumerate(((p3, "%s\tfile\t%d\t1\t1\t1" % (p3, s3 - 1)),     # wrong size
-                                      (p3, None),                                         # missing
-                                      (p3, "%s\tlink\t%d\t1\t1\t1" % (p3, s3)),        # a symlink
-                                      (p3, "%s\tother\t%d\t1\t1\t1" % (p3, s3)),       # a directory or other kind
-                                      (pm, "%s\tfile\t0\t1\t1\t1" % pm),              # an empty map
-                                      (pm, "%s\tlink\t4096\t1\t1\t1" % pm))):         # the map a symlink
+        for i, (p, row) in enumerate(((p3, "%s\tfile\t%d\t1\t1\t1" % (p3, s3 - 1)), (p3, None),
+                                      (p3, "%s\tlink\t%d\t1\t1\t1" % (p3, s3)), (p3, "%s\tother\t%d\t1\t1\t1" % (p3, s3)),
+                                      (pm, "%s\tfile\t0\t1\t1\t1" % pm), (pm, "%s\tlink\t4096\t1\t1\t1" % pm))):
             self.stat_rows = dict(good)
             if row is None:
                 del self.stat_rows[p]
@@ -607,125 +1013,72 @@ class BulkDriver(unittest.TestCase):
             self.assertEqual(rc, 7, (i, out))
             self.assertIn("the staged copies", out)
             self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-smoke").exists())
-            self.assertFalse((self.fake / "state").exists() and any((self.fake / "state").iterdir()))
-        self.stat_rows = good
-        self.write_stat()
-        self.assertEqual(self.run_d("smoke", "o-ok")[0], 0)
 
     def test_gate_refuses_over_cap(self):
-        # 100 GPU node-h already held by logged, unfinished GPU-family jobs (log rows only; sacct shows none)
         with open(self.log, "a") as f:
-            f.write("60000001 360000 ibucovf_gpu_old\n")
+            f.write("60000001 43200 ibucovf_gpu_old_a\n" * 0 + "".join("6000000%d 43200 ibucovf_gpu_old_%d\n" % (i, i)
+                                                                     for i in range(1, 10)))
         rc, out = self.run_d("smoke", "o")
         self.assertEqual(rc, 5, out)
-        self.assertIn("the GPU gate", out)
+        self.assertIn("the GPU gate (smoke)", out)
 
-    def test_premium_path_end_to_end(self):   # the director's premium ruling: accepted probe -> premium bulk
-        rc, out = self.run_d("smoke", "o-smoke")
-        self.assertEqual(rc, 0, out)
-        self.assertIn("QOS path: premium", out)
-        self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "premium\n")
-        self.assertIn("#SBATCH -q premium\n", (self.root / "o-smoke/premium-test.sbatch").read_text())
-        self.assertIn("#SBATCH -q regular\n", (self.root / "o-smoke/ibucovf_gpu_smoke.sbatch").read_text())
-        sdir = self.smoke_pass_from_smoke()
-        self.assertEqual((Path(sdir) / "qos-path.txt").read_text(), "premium\n")
-        rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
-        self.assertEqual(rc, 0, out)
-        plan = json.loads((self.d / "bulk-plan-gpu.json").read_text())
-        held = sum(j["limit_s"] for j in plan["jobs"])
-        self.assertIn("the bulk's limits charged at the premium factor: %d s" % (2 * held), out)
-        for j in plan["jobs"]:
-            t = (self.root / "o-b" / ("%s.sbatch" % j["name"])).read_text()
-            self.assertEqual(t.count("#SBATCH -q premium\n"), 1)
-            self.assertNotIn("#SBATCH -q regular", t)
-        self.assertIn("qos-path premium\n", (self.root / "o-b/code.txt").read_text())
-        rc, out = self.run_d("fetch-bulk", "o-fb")
-        self.assertEqual(rc, 0, out)
-        self.assertIn("merged 1132 units", out)
-
-    def smoke_pass_from_smoke(self):
-        rc, out = self.run_d("fetch-smoke", "o-fsmoke")
-        self.assertEqual(rc, 0, out)
-        return str(self.root / "o-fsmoke")
-
-    def test_premium_refused_means_regular(self):
-        rc, out = self.run_d("smoke", "o-smoke", env_extra={"FAKE_PREMIUM_REFUSE": "1"})
-        self.assertEqual(rc, 0, out)
-        self.assertIn("QOS path: regular", out)
-        self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "regular\n")
-        sdir = self.smoke_pass_from_smoke()
-        rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
-        self.assertEqual(rc, 0, out)
-        plan = json.loads((self.d / "bulk-plan-gpu.json").read_text())
-        self.assertIn("the bulk's limits charged at the regular factor: %d s" % sum(j["limit_s"] for j in plan["jobs"]), out)
-        self.assertIn("#SBATCH -q regular\n", (self.root / "o-b/ibucovf_gpu_bulk_1.sbatch").read_text())
-        rc, out = self.run_d("fetch-bulk", "o-fb")
-        self.assertEqual(rc, 0, out)
-
-    def test_qos_pin_fails_closed(self):
-        for refuse, qos in ((False, "gpu_regular"), (True, "gpu_premium"), (False, "premium")):
+    def test_premium_charge_against_the_cap(self):
+        for env, rc_want in (({"FAKE_PREMIUM_REFUSE": "1"}, 0), ({}, 5)):
             self.setUp_again()
-            env = {"FAKE_PREMIUM_REFUSE": "1"} if refuse else {}
-            self.assertEqual(self.run_d("smoke", "o-smoke", env_extra=env)[0], 0)
-            sdir = self.smoke_pass_from_smoke()
-            self.assertEqual(self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})[0], 0)
-            st = self.fake / "state" / "70003"
-            st.write_text(row_for(GPU_ROW, "70003", "ibucovf_gpu_bulk_2", qos=qos) + "\n")   # one field off
-            rc, out = self.run_d("fetch-bulk", "o-fb")
-            self.assertEqual(rc, 5, (refuse, qos, out))
+            with open(self.log, "a") as f:             # 30 h already held: regular 73.8 fits, premium 117.5 does not
+                f.write("60000001 36000 ibucovf_gpu_old_a\n60000002 36000 ibucovf_gpu_old_b\n60000003 36000 ibucovf_gpu_old_c\n")
+            self.smoke_pass(env)
+            rc, out = self.run_d("bulk", "o-b")
+            self.assertEqual(rc, rc_want, (env, out))
 
-    def test_qos_path_missing_or_garbage(self):
-        sdir = Path(self.smoke_pass())
-        qp = sdir / "qos-path.txt"
-        good = qp.read_text()
-        for bad in (None, "", "premium", "Premium\n", "premium\n\n", "standard\n"):
-            if qp.exists():
-                qp.chmod(0o644)
-            if bad is None:
-                qp.unlink()
-            else:
-                qp.write_text(bad)
-            for mode in ("bulk", "fetch-bulk"):
-                rc, out = self.run_d(mode, "o-%s-%r" % (mode, bad), env_extra={"IBUCOVF_SMOKE_DIR": str(sdir)})
-                self.assertEqual(rc, 3, (mode, bad, out))
-        qp.write_text(good)
-        self.assertEqual(self.run_d("bulk", "o-ok", env_extra={"IBUCOVF_SMOKE_DIR": str(sdir)})[0], 0)
+    def test_cert_must_cover_the_walls(self):
+        import datetime
+        soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=3000)).strftime("%Y-%m-%dT%H:%M:%S")
+        rc, out = self.run_d("smoke", "o", env_extra={"FAKE_CERT_TO": soon})
+        self.assertEqual(rc, 4, out)
+        self.assertIn("under the 3070 s this mode's walls can spend", out)
 
     def test_fetch_smoke_needs_the_smoke_out(self):
         self.assertEqual(self.run_d("smoke", "o-smoke")[0], 0)
         for env in ({"IBUCOVF_SMOKE_SUBMIT_DIR": ""}, {"IBUCOVF_SMOKE_SUBMIT_DIR": str(self.root / "nowhere")}):
-            rc, out = self.run_d("fetch-smoke", "o-f", env_extra=env)
-            self.assertEqual(rc, 3, out)
-        (self.root / "o-smoke/exempt-pairs.txt").write_text("1 ibucovf_gpu_smoke\n")
-        rc, out = self.run_d("fetch-smoke", "o-f2")
-        self.assertEqual(rc, 3, out)
-        self.assertIn("exempt-pairs.txt is not", out)
+            self.assertEqual(self.run_d("fetch-smoke", "o-f", env_extra=env)[0], 3)
+        q = self.root / "o-smoke/qos-path.txt"
+        q.chmod(0o644)
+        q.write_text("premium")
+        self.assertEqual(self.run_d("fetch-smoke", "o-f2")[0], 3)
 
-    def test_premium_charge_against_the_cap(self):
-        with open(self.log, "a") as f:            # 30 h of GPU limit already held: regular 73.8 fits, premium 117.5 not
-            f.write("60000001 108000 ibucovf_gpu_old\n")
-        for refuse, rc_want in ((True, 0), (False, 5)):
-            self.setUp_again()
-            with open(self.log, "a") as f:
-                f.write("60000001 108000 ibucovf_gpu_old\n")
-            env = {"FAKE_PREMIUM_REFUSE": "1"} if refuse else {}
-            self.assertEqual(self.run_d("smoke", "o-smoke", env_extra=env)[0], 0)
-            sdir = self.smoke_pass_from_smoke()
-            rc, out = self.run_d("bulk", "o-b", env_extra={"IBUCOVF_SMOKE_DIR": sdir})
-            self.assertEqual(rc, rc_want, (refuse, out))
-            if rc_want:
-                self.assertIn("the GPU gate", out)
+    def test_plan_job_already_logged(self):
+        self.smoke_pass()
+        with open(self.log, "a") as f:
+            f.write("60000001 39480 ibucovf_gpu_bulk_1\n")
+        rc, out = self.run_d("bulk", "o-b")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("a plan job exists already", out)
+        self.assertEqual(self.nsubmit(), 1)
+
+    def test_fetch_bulk_checks_the_deploy(self):
+        self.smoke_pass()
+        self.assertEqual(self.run_d("bulk", "o-bulk")[0], 0)
+        dep = self.fake / "pscratch/ibucov-f-run2/deploy"
+        subprocess.run(["git", "-C", str(dep), "checkout", "-q", "--detach", "HEAD~0"], check=True)
+        (dep / "stray.txt").write_text("x")                       # the deploy is no longer clean at M
+        rc, out = self.run_d("fetch-bulk", "o-fb")
+        self.assertEqual(rc, 7, out)
+        self.assertIn("the deploy is not M", out)
+
+    def test_cpu_gate_over_cap(self):
+        (self.fake / "row-template").write_text(CPU_ROW + "\n")
+        with open(self.log, "a") as f:                           # 36 CPU node-h held + 21.9 > 56.4
+            f.write("60000001 43200 ibucovf_old_a\n60000002 43200 ibucovf_old_b\n60000003 43200 ibucovf_old_c\n")
+        rc, out = self.run_d("bulk", "o-b", route="cpu")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("the CPU gate", out)
 
     def test_check_only(self):
-        rc, out = self.run_d("smoke", "o", env_extra={})
+        rc, out = self.run_d("smoke", "o", flag="--check-only")
         self.assertEqual(rc, 0, out)
-        env = {"IBUCOVF_ROUTE": "gpu", "IBUCOVF_SMOKE_SUBMIT_DIR": str(self.root / "o")}
-        r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), "fetch-smoke", str(self.root / "o2"),
-                            self.M, "--check-only"],
-                           env=dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake),
-                                    PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **env), capture_output=True)
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertFalse((self.root / "o2").exists())
+        self.assertFalse((self.root / "o").exists())
+        self.assertFalse((self.fake / "ssh.log").exists())          # no ssh call at all
 
 
 if __name__ == "__main__":

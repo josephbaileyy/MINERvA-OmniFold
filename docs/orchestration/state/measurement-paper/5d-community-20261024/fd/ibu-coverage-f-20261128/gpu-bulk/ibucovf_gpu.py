@@ -390,10 +390,16 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
 
 
 def read_log(p) -> dict:
+    """{jid: (limit_s, name)}. Amendment 5 rev 2: a duplicate id or a limit that is not a positive integer refuses
+    (an overwritten row or a negative limit would undercount the GPU gate)."""
     out = {}
     for ln in Path(p).read_text().splitlines():
         if ln.strip():
             jid, lim, name = ln.split()
+            if jid in out:
+                raise ValueError("job %s is logged twice" % jid)
+            if not lim.isdigit() or int(lim) <= 0:
+                raise ValueError("job %s: limit %r is not a positive integer" % (jid, lim))
             out[jid] = (int(lim), name)
     return out
 

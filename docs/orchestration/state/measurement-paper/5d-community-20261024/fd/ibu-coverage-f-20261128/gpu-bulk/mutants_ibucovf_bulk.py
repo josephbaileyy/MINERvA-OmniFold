@@ -8,6 +8,7 @@ TestCase classes are CLASSES.
 usage: OMP_NUM_THREADS=1 nice -n 10 python3 -I -B mutants_ibucovf_bulk.py [NAME ...]
 """
 import ast
+import re
 import os
 import shutil
 import subprocess
@@ -19,11 +20,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
 ROOT = PKG.parents[6]
-CLASSES = ("Bulk", "BulkDriver")
+CLASSES = ("Bulk", "BulkRev2", "BulkDriver")
 OWN = ("ibucovf_gpu.py", "ibucovf_bulk.py", "bulk-plan-gpu.json", "bulk-plan-cpu.json",
        "ibucovf_bulk_connect.template.sh", "ibucovf_bulk_connect.sh", "make_bulk_driver.py", "test_ibucovf_bulk.py",
        "test_ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "make_gpu_driver.py")
-BOUND = ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py")
+BOUND = ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py",
+         "ibucov_f_readout.py", "ibucov_f_core.py")
 RECORDED = ("receipts/connects-20261202/fetch-pilot-20261203T041251Z/pilot-verdict.txt",
             "receipts/connects-20261202/fetch-pilot-20261203T041251Z/pilot/central_G18.npz",
             "receipts/connects-20261202/fetch-pilot-20261203T041251Z/pilot/central_G18.done",
@@ -33,10 +35,9 @@ STAGE = "receipts/connects-20261202/stage-20261202T130521Z"
 B, T = "ibucovf_bulk.py", "ibucovf_bulk_connect.template.sh"
 
 MUTANTS = [
-    # ibucovf_bulk.py
+    # ibucovf_bulk.py: the plan
     ("b-verdict-sha-off", B, "    if sha(raw) != VERDICT_SHA:\n", "    if False:\n"),
-    ("b-verdict-go-off", B, 'if not last.startswith("GO: ") or v["pilot_check"]["pass"] is not True or v["reprice"]["stop"] is not False:',
-     "if False:"),
+    # REMOVED b-verdict-go-off: the verdict is pinned by VERDICT_SHA, so its GO line cannot differ (equivalent).
     ("b-units-count-off", B, "if len(units) != N_UNITS or len(set(units)) != N_UNITS:", "if False:"),
     ("b-route-off", B, '    if route not in ROUTES:\n        raise ValueError("route %r is not gpu or cpu" % route)\n', ""),
     ("b-lanes-gpu-as-cpu", B, 'lanes = gpu.lanes_allowed_gpu(rss) if route == "gpu" else jobs.lanes_allowed(rss)',
@@ -44,23 +45,27 @@ MUTANTS = [
     ("b-plan-once-off", B, "    if sorted(flat) != sorted(units):\n", "    if False:\n"),
     ("b-load-schema-off", B, 'if p.get("schema") != "ibucovf-bulk-plan/1" or p.get("route") not in ROUTES or p.get("n_units") != N_UNITS:',
      "if False:"),
-    ("b-load-distinct-off", B, "    if len(flat) != N_UNITS or len(set(flat)) != N_UNITS:\n", "    if False:\n"),
+    # REMOVED b-load-distinct-off: the declared-unit equality just below implies 1132 distinct units (equivalent).
+    ("b-load-units-off", B, "    if sorted(flat) != sorted(declared_units()):\n", "    if False:\n"),
+    ("b-load-limit-off", B, ' and j["limit"] == jobs.hms(j["limit_s"])):', "):"),
     ("b-load-names-off", B, 'if names != ["%s%d" % (fam, i) for i in range(1, len(names) + 1)]:', "if False:"),
-    ("b-job-of-off", B, "    if len(hits) != 1:\n", "    if not hits:\n"),
+    ("b-job-of-off", B, '    if len(hits) != 1:\n        raise ValueError("no single plan job', '    if not hits:\n        raise ValueError("no single plan job'),
     ("b-sbatch-deploy-off", B, '        raise ValueError("DEPLOY must be a full 40-hex commit")\n    if qos not in CHARGE_FACTOR',
      '        pass\n    if qos not in CHARGE_FACTOR'),
     ("b-sbatch-route", B, 'if p["route"] == "gpu":\n        text = gpu.sbatch_gpu', 'if p["route"] != "cpu-never":\n        text = gpu.sbatch_gpu'),
-    ("b-sbatch-python-off", B, "    return gpu._with_python(text)\n", "    return text\n"),
+    ("b-sbatch-python-off", B, "    return gpu._with_python(text)\n\n\ndef charged_limit_s", "    return text\n\n\ndef charged_limit_s"),
     ("b-out-dir", B, 'OUT_DIR = "out-bulk"', 'OUT_DIR = "out"'),
     ("b-smoke-lanes-one", B, 'SMOKE_LANES = [["rep_G18_s48_1"], ["rep_G18_s51_1"]]', 'SMOKE_LANES = [["rep_G18_s48_1", "rep_G18_s51_1"]]'),
     ("b-smoke-out", B, 'SMOKE_OUT = "out-smoke"', 'SMOKE_OUT = "out-bulk"'),
+    # the smoke's steps
     ("b-steps-count-off", B, "        if len(hit) != 1 or len(hit[0]) != 7:\n", "        if not hit or len(hit[0]) != 7:\n"),
     ("b-steps-fields", B, "_j, _name, state, code, start, end, _elapsed = hit[0]", "_j, state, code, start, end, _name, _elapsed = hit[0]"),
     ("b-steps-state-off", B, 'if state != "COMPLETED" or code != "0:0":', 'if state != "COMPLETED":'),
-    ("b-steps-order-off", B, "        if not a < b:\n", "        if False:\n"),
+    # REMOVED b-steps-order-off: the overlap inequality alone already rejects a reversed or empty interval (equivalent).
     ("b-steps-overlap-off", B, 'if not bad and not max(iv["0"][0], iv["1"][0]) < min(iv["0"][1], iv["1"][1]):', "if False:"),
     ("b-steps-touch", B, 'not max(iv["0"][0], iv["1"][0]) < min(iv["0"][1], iv["1"][1])',
      'not max(iv["0"][0], iv["1"][0]) <= min(iv["0"][1], iv["1"][1])'),
+    # the stage receipt
     ("b-staged-format-off", B, 'if len(f) != 5 or f[0] != "STAGED" or not f[4].isdigit():', "if False:"),
     ("b-remap-format-off", B, 'if len(rm) != 1 or len(rm[0]) != 7 or rm[0][0] != "REMAPPED" or not rm[0][3].startswith("/"):',
      "if False:"),
@@ -68,70 +73,147 @@ MUTANTS = [
     ("b-staged-extra-off", B, 'bad += ["%s is not in the staged set" % p for p in sorted(set(got) - set(want))]', "pass"),
     ("b-staged-size-off", B, 'elif (kind, size) != ("file", str(s)):', 'elif kind != "file":'),
     ("b-remap-nonempty-off", B, 'if kind != "file" or not size.isdigit() or int(size) <= 0:', 'if kind != "file":'),
+    ("b-staged-plan-sha-off", B, "    if sha(sums_raw) != sums_sha:\n", "    if False:\n"),
+    ("b-staged-plan-digest-off", B, '        if want.get("./" + n) != sha(b):\n', "        if False:\n"),
+    ("b-staged-path-off", B, 'if not (SAFE_PATH.fullmatch(path) and path.startswith(STAGE_PREFIX) and "/../" not in path):', "if False:"),
+    # the merge
     ("b-merge-jobmap-off", B, 'if sorted(jobmap) != sorted(j["name"] for j in p["jobs"]) or len(set(jobmap.values())) != len(jobmap):',
      "if False:"),
     ("b-merge-set-off", B, "        if set(node) != want or present != want:\n", "        if set(node) != want:\n"),
-    ("b-merge-dup-off", B, "            if n in sums:\n", "            if False:\n"),
+    # REMOVED b-merge-dup-off: on a validated plan each product belongs to one job, and the O_EXCL write refuses a
+    # second copy anyway (equivalent). REMOVED b-merge-count-off: the per-job exact product sets of a validated plan
+    # already make the count 1132 (equivalent).
     ("b-merge-digest-off", B, "            if sha(b) != node[n]:\n", "            if False:\n"),
-    ("b-merge-count-off", B, "    if len(done) != N_UNITS:\n", "    if False:\n"),
-    # amendment 5, premium (the director's ruling of 2026-12-04)
-    ('b-qos-swap-off', B, '    if qos == "premium":\n        text = gpu._swap(text, "#SBATCH -q regular\\n", "#SBATCH -q premium\\n")\n', ''),
-    ('b-qos-route-off', B, 'if qos not in CHARGE_FACTOR or (qos == "premium" and p["route"] != "gpu"):', 'if qos not in CHARGE_FACTOR:'),
-    ('b-charge-factor', B, 'CHARGE_FACTOR = {"premium": 2, "regular": 1}', 'CHARGE_FACTOR = {"premium": 1, "regular": 1}'),
-    ('b-charged-factor-off', B, 'return sum(j["limit_s"] for j in p["jobs"]) * CHARGE_FACTOR[qos]', 'return sum(j["limit_s"] for j in p["jobs"])'),
-    ('b-charged-qos-off', B, '    if qos not in CHARGE_FACTOR:\n        raise ValueError("qos %r" % qos)\n', ''),
-    ('b-qos-path-strict', B, 'if raw == (q + "\\n").encode():', 'if raw.strip() == q.encode():'),
-    ('b-qos-pin-premium', B, 'QOS_PIN = {"premium": "gpu_premium"', 'QOS_PIN = {"premium": "gpu_regular"'),
-    ('t-qos-pin-set', T, 'sys.argv[5] in ("gpu_regular", "gpu_premium") and rows', 'True and rows'),
-    ('t-premium-probe-grep', T, ' && grep -q "to start at" "$OUT/test-only-premium.txt"; then', '; then'),
-    ('t-premium-probe-always', T, '  else\n    QP=regular\n  fi\n', '  else\n    QP=premium\n  fi\n'),
-    ('t-qos-path-env-off', T, '[ -n "${IBUCOVF_SMOKE_DIR:-}" ] || refuse 3 "IBUCOVF_SMOKE_DIR (the qos path', 'true || refuse 3 "IBUCOVF_SMOKE_DIR (the qos path'),
-    ('t-qos-path-read-off', T, '  QPP=$(python3 -I -B "$BULK" qos-path "$IBUCOVF_SMOKE_DIR/qos-path.txt") || refuse 3 "the qos path: $QPP"\n', '  QPP="premium gpu_premium"\n'),
-    ('t-gate-charged', T, 'CHARGED=$(python3 -I -B "$BULK" charged "$PLAN" "$QP")', 'CHARGED=$NEXT'),
-    ('t-bulk-qos-arg', T, '"$CONFIG" "$M" "$QP" > "$OUT/$name.sbatch"', '"$CONFIG" "$M" > "$OUT/$name.sbatch"'),
-    ('t-fetch-pin', T, 'then rok=(gpu "$PIN");', 'then rok=(gpu gpu_regular);'),
-    ('t-smoke-out-pairs-off', T, '[ "$(cat "$SD/exempt-pairs.txt" 2>/dev/null)" = "$SJ $SMOKE" ] || refuse 3', 'true || refuse 3'),
-    ('t-smoke-out-env-off', T, '[ -n "$SD" ] || refuse 3 "IBUCOVF_SMOKE_SUBMIT_DIR', 'true || refuse 3 "IBUCOVF_SMOKE_SUBMIT_DIR'),
-    ('t-qos-carry-off', T, '  echo "$QP" > "$OUT/qos-path.txt" || refuse 3 "qos-path.txt"\n  echo "SMOKE PASS $SJ"', '  echo "SMOKE PASS $SJ"'),
-    ('t-smoke-row-pin', T, 'row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_regular', 'row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_premium'),
-    # the bulk driver template
+    # premium
+    ("b-qos-swap-off", B, '    if qos == "premium":\n        text = gpu._swap(text, "#SBATCH -q regular\\n", "#SBATCH -q premium\\n")\n', ""),
+    ("b-qos-route-off", B, 'if qos not in CHARGE_FACTOR or (qos == "premium" and p["route"] != "gpu"):', "if qos not in CHARGE_FACTOR:"),
+    ("b-charge-factor", B, 'CHARGE_FACTOR = {"premium": 2, "regular": 1}', 'CHARGE_FACTOR = {"premium": 1, "regular": 1}'),
+    ("b-charged-factor-off", B, 'return sum(j["limit_s"] for j in p["jobs"]) * CHARGE_FACTOR[qos]', 'return sum(j["limit_s"] for j in p["jobs"])'),
+    ("b-charged-qos-off", B, '    if qos not in CHARGE_FACTOR:\n        raise ValueError("qos %r" % qos)\n', ""),
+    ("b-qos-path-strict", B, 'if raw == (q + "\\n").encode():', "if raw.strip() == q.encode():"),
+    ("b-qos-pin-premium", B, 'QOS_PIN = {"premium": "gpu_premium"', 'QOS_PIN = {"premium": "gpu_regular"'),
+    # rev 2: the log, intent, append
+    ("b-log-newline-off", B, '    if raw and not raw.endswith(b"\\n"):\n        raise ValueError("the submission log does not end',
+     '    if False:\n        raise ValueError("the submission log does not end'),
+    ("b-log-dup-off", B, "        if jid in seen:\n", "        if False:\n"),
+    ("b-log-limit-off", B, "        if not 0 < lim <= MAX_LIMIT_S:\n", "        if False:\n"),
+    ("b-log-regex-wide", B, 'LOG_LINE = re.compile(r"([0-9]+) ([0-9]+) (ibucovf_[a-z0-9_]+)")',
+     'LOG_LINE = re.compile(r"([0-9]+) +(-?[0-9]+) (\\S+)")'),
+    ("b-log-snapshot-sha-off", B, "    if want_sha is not None and sha(raw) != want_sha:\n", "    if False:\n"),
+    ("b-log-find-once", B, '    if len(hits) != 1:\n        raise ValueError("%s is logged', '    if not hits:\n        raise ValueError("%s is logged'),
+    ("b-names-exact", B, "    return sorted(set(names) & got)", "    return sorted(n for n in names if any(n in g for g in got))"),
+    ("b-intent-off", B, "        if m.group(1) not in logged:\n", "        if False:\n"),
+    ("b-append-newline-off", B, '    if raw and not raw.endswith(b"\\n"):\n        raise ValueError("%s does not end',
+     '    if False:\n        raise ValueError("%s does not end'),
+    # rev 2: squeue, cancel, the CPU gate, the verdict, the pairs, the record
+    ("b-squeue-name", B, "rows[0][0] == jid and rows[0][1] == name", "rows[0][0] == jid"),
+    ("b-squeue-account", B, "and rows[0][2] == ACCOUNT[route]", "and True"),
+    ("b-squeue-qos", B, "and rows[0][3] in SCHED_QOS[(route, qos)]", "and True"),
+    ("b-squeue-limit", B, "and rows[0][4] == squeue_limit(limit_s))", "and True)"),
+    ("b-cancel-state", B, 'rows[0][1].startswith("CANCELLED")', "True"),
+    ("b-cpu-gate-keep", B, "keep = lambda name: not name.lower().startswith(gpu.GPU_FAMILY)", "keep = lambda name: True"),
+    ("b-verdict-jid", B, '(("smoke_jid", jid), ', "("),
+    ("b-verdict-deploy", B, '("deploy_head", deploy),', ""),
+    ("b-verdict-plan", B, '("plan_sha256", plan_sha)):', "):"),
+    ("b-verdict-qos-off", B, '    if v.get("qos_path") not in CHARGE_FACTOR:\n', "    if False:\n"),
+    # REMOVED b-pairs-dup: log ids are unique and each pair must be a logged row, so a repeated id is caught there (equivalent).
+    ("b-pairs-logged", B, "or (f[0], f[1]) not in logged:", ":"),
+    ("b-record-qos-one", B, "if seen != pairs or len(qs) != 1:", "if seen != pairs:"),
+    # the bulk driver template: routes, pins, receipt, log
     ("t-route-off", T, 'case "$ROUTE" in gpu|cpu) ;; *) echo "REFUSED: IBUCOVF_ROUTE must be gpu or cpu"; exit 2 ;; esac', ":"),
     ("t-smoke-cpu-off", T, '[ "$ROUTE" = gpu ] || { echo "REFUSED: $MODE is for the gpu route only"; exit 2; }', "true"),
-    ("t-plan-pin-off", T, 'if [ "$ROUTE" = gpu ]; then pin "$PLAN" "$PLAN_GPU_SHA"; else pin "$PLAN" "$PLAN_CPU_SHA"; fi', ":"),
+    ("t-plan-pin-off", T, 'if [ "$ROUTE" = gpu ]; then pin "$PLAN" "$PLAN_GPU_SHA";', 'if [ "$ROUTE" = gpu ]; then :;'),
     ("t-stage-sums-pin-off", T, 'pin "$STAGE/SHA256SUMS" "$STAGE_SUMS_SHA"', ":"),
-    ("t-stage-verify-off", T, '( cd "$STAGE" && shasum -a 256 -c -s SHA256SUMS ) || refuse 3', 'true || refuse 3'),
-    ("t-smoke-dir-off", T, '|| refuse 3 "no passing smoke: smoke-verdict.txt is not \'SMOKE PASS $SJ\'"', "|| true"),
-    ("t-smoke-dir-env-off", T, '[ -n "${IBUCOVF_SMOKE_DIR:-}" ] || refuse 3 "IBUCOVF_SMOKE_DIR (the passing',
-     'true || refuse 3 "IBUCOVF_SMOKE_DIR (the passing'),
-    ("t-smoke-logged-off", T, '[[ "$SJ" =~ ^[0-9]+$ ]] || refuse 3 "not exactly one logged $SMOKE job"', "true"),
+    ("t-stage-verify-off", T, '( cd "$STAGE" && shasum -a 256 -c -s SHA256SUMS ) || refuse 3', "true || refuse 3"),
+    ("t-stage-go-staged", T, '[ "$(cat "$STAGE/staged-check.txt")" = "GO: 18 copies staged at their digests" ] || refuse 3', "true || refuse 3"),
+    ("t-stage-go-remap", T, '[ "$(head -c 4 "$STAGE/remap-check.txt")" = "GO: " ] || refuse 3', "true || refuse 3"),
+    ("t-log-check-off", T, 'LOGSHA=$(python3 -I -B "$BULK" log-check "$LOG") || refuse 3', 'LOGSHA=$(shasum -a 256 "$LOG" | cut -c1-64) || refuse 3'),
+    ("t-intent-check-off", T, 'IC=$(python3 -I -B "$BULK" intent-check "$INTENT" "$LOG" "$LOGSHA") || refuse 3', "IC=ok || refuse 3"),
+    ("t-cert-budget", T, '[ "$left" -ge "$NEED" ] 2>/dev/null', '[ "$left" -gt 1800 ] 2>/dev/null'),
+    # the verdict and the handoffs
+    # REMOVED t-qos-path-env-off: the gate is gone. bulk and fetch-bulk no longer read qos-path.txt from IBUCOVF_SMOKE_DIR;
+    # the QOS path now comes only from the committed smoke verdict (t-verdict-tracked-off, t-verdict-clean-off,
+    # t-verdict-check-off; b-verdict-qos-off).
+    # REMOVED t-qos-path-read-off: the gate is gone, as above; the verdict's qos_path is validated by verdict-check
+    # (t-verdict-check-off, b-verdict-qos-off). fetch-smoke still reads the smoke OUT's qos-path.txt (b-qos-path-strict).
+    # REMOVED t-smoke-dir-off: the smoke-verdict.txt "SMOKE PASS <jid>" check is gone; the JSON verdict replaces it
+    # (t-verdict-check-off; b-verdict-jid, b-verdict-deploy, b-verdict-plan).
+    # REMOVED t-smoke-dir-env-off: IBUCOVF_SMOKE_DIR is gone; IBUCOVF_SMOKE_VERDICT replaces it, and a missing or empty
+    # verdict path is refused by the committed-file check (t-verdict-tracked-off).
+    # REMOVED t-smoke-logged-off: the awk lookup is rewritten as log-find on the strict log snapshot; its
+    # exactly-once rule is covered by b-log-find-once (and the strict parse by b-log-dup-off, b-log-regex-wide).
+    # REMOVED t-smoke-pass-off: the one PASS condition is split into four, covered by t-smoke-pass-verdict,
+    # t-smoke-marker-job and t-smoke-marker-deploy. The unit-name condition has no mutant of its own: the tar members
+    # must be exactly the two expected .done names, so a marker naming another unit is not reachable in a test.
+    # REMOVED t-fetch-logged-off: the per-name awk count is rewritten as pairs-check against the log snapshot
+    # (b-pairs-logged, b-record-qos-one; the log's own uniqueness by b-log-dup-off).
+    ("t-verdict-tracked-off", T, 'git -C "$VD" ls-files --error-unmatch "$(basename "$V")" > /dev/null 2>&1', "true"),
+    ("t-verdict-clean-off", T, '&& git -C "$VD" diff --quiet HEAD -- "$(basename "$V")"', "&& true"),
+    ("t-verdict-check-off", T, 'QP=$(python3 -I -B "$BULK" verdict-check "$V" "$SJ" "$M" "$PLAN_SHA") || refuse 3', "QP=premium || refuse 3"),
+    ("t-smoke-out-pairs-off", T, '[ "$(cat "$SD/exempt-pairs.txt" 2>/dev/null)" = "$SJ $SMOKE" ] || refuse 3', "true || refuse 3"),
+    # REMOVED t-smoke-out-env-off: an empty IBUCOVF_SMOKE_SUBMIT_DIR fails the exempt-pairs read just after (equivalent).
+    ("t-record-qos-off", T, 'RQ=$(python3 -I -B "$BULK" record-qos "$OUT/submit-record.tsv" "$OUT/jobmap.tsv" "$PIN") || refuse 3',
+     "RQ=x || refuse 3"),
+    # the fence and gates
     ("t-fence-off", T, '|| refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"', "|| true"),
-    ("t-smoke-once-off", T, '[ "$g" = 1 ] || refuse 5 "a smoke job exists already', 'true || refuse 5 "a smoke job exists already'),
-    ("t-smoke-gate-off", T, '|| refuse 5 "the GPU gate: $(tail -1 "$OUT/gate.txt")"\n  echo "fence and gate clear',
-     '|| true\n  echo "fence and gate clear'),
+    ("t-smoke-once-off", T, '[ "$g" = 0 ] || refuse 5 "a smoke job exists already', 'true || refuse 5 "a smoke job exists already'),
+    ("t-bulk-again-off", T, '[ "$g" = 0 ] || refuse 5 "a plan job exists already', 'true || refuse 5 "a plan job exists already'),
+    ("t-smoke-gate-off", T, '|| refuse 5 "the GPU gate (smoke): $(tail -1 "$OUT/gate.txt")"', "|| true"),
+    ("t-bulk-gate-off", T, '|| refuse 5 "the GPU gate: $(tail -1 "$OUT/gate.txt")"', "|| true"),
+    ("t-gate-charged", T, 'CHARGED=$(python3 -I -B "$BULK" charged "$PLAN" "$QP")', "CHARGED=$NJ"),
+    ("t-cpu-gate-off", T, '|| refuse 5 "the CPU gate: $(tail -1 "$OUT/gate.txt")"', "|| true"),
     ("t-staged-off", T, '|| refuse 7 "the staged copies: $(head -3 "$OUT/staged-check.txt")"', "|| true"),
     ("t-deploy-off", T, '|| refuse 7 "the deploy is not M, clean, with the bound unit and config"', "|| true"),
-    ("t-mkdir-exist-off", T, "test ! -L $NS/$1 && test ! -e $NS/$1; }", "test ! -L $NS/$1; }"),
-    ("t-mkdir-p", T, "mkdir -m 700 $NS/$1", "mkdir -p -m 700 $NS/$1"),
-    ("t-submit-fail-off", T, '|| refuse 6 "submitting $name failed', '|| echo "submitting $name failed'),
-    ("t-log-off", T, 'echo "$jid $lim $name" >> "$LOG" || refuse 7', 'true || refuse 7'),
-    ("t-pairs-off", T, 'echo "$jid $name" >> "$OUT/exempt-pairs.txt" || refuse 7', 'true || refuse 7'),
-    ("t-bulk-again-off", T, 'if grep -q "_bulk_" "$LOG" "$OUT/sacct.txt" "$OUT/squeue.txt"; then refuse 5 "a bulk job exists already"; fi', ":"),
+    ("t-fetch-deploy-off", T, '  done < "$OUT/jobmap.tsv"\n  deploy_check\n', '  done < "$OUT/jobmap.tsv"\n'),
+    # REMOVED t-mkdir-exist-off and t-mkdir-p: a plain mkdir fails on an existing path, and the existence test precedes
+    # it, so either change alone leaves the refusal (equivalent).
+    # the premium probe
+    ("t-premium-probe-grep", T, '[ "$gp" = 0 ] && QP=premium', "QP=premium"),
+    ("t-premium-probe-always", T, "  QP=regular\n  if walled test-only-premium", "  QP=premium\n  if walled test-only-premium"),
+    # the submit
+    ("t-bulk-qos-arg", T, '"$CONFIG" "$M" "$QP" > "$OUT/$name.sbatch"', '"$CONFIG" "$M" > "$OUT/$name.sbatch"'),
+    ("t-submit-qos-arg", T, 'submit_one "$name" "$lim" "$OUT/$name.sbatch" "$QP"', 'submit_one "$name" "$lim" "$OUT/$name.sbatch" regular'),
+    ("t-opts-account", T, '[ "$ROUTE" = cpu ] && acct=m3246', ":"),
+    ("t-opts-time", T, "--time=$(( $2 / 60 ))", "--time=$(( $2 / 60 + 1 ))"),
+    ("t-opts-off", T, "sbatch --parsable $opts $jobf", "sbatch --parsable $jobf"),
+    ("t-sha-check-off", T, "echo '$ssha  $jobf' | sha256sum -c --status -; ", ""),
+    ("t-name-squeue-off", T, 'test -z \\"\\$(squeue --me -h --name=$name)\\"; ', ""),
+    ("t-name-sacct-off", T, 'test -z \\"\\$(sacct -X -n --name=$name -S now-14days)\\"; ', ""),
+    ("t-intent-append-off", T, 'python3 -I -B "$BULK" append "$INTENT" "pending $name $lim" || refuse 3', "true || refuse 3"),
+    ("t-log-off", T, 'python3 -I -B "$BULK" append "$LOG" "$jid $lim $name" || refuse 7', "true || refuse 7"),
+    ("t-jid-regex", T, '[[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]]', '[[ "$raw" =~ ([0-9]+) ]]'),
+    # REMOVED t-submit-fail-off: with the refusal turned into an echo, the empty reply refuses 6 at the jid check with
+    # the same text and outcome (equivalent).
+    ("t-pairs-off", T, 'echo "$jid $name" >> "$OUT/exempt-pairs.txt" || refuse 7', "true || refuse 7"),
+    ("t-squeue-check-off", T, 'if python3 -I -B "$BULK" squeue-check', 'if true || python3 -I -B "$BULK" squeue-check'),
+    ("t-cancel-target", T, '\\"scancel $jid; sleep 5;', '\\"scancel 1; sleep 5;'),
+    ("t-cancel-confirm", T, 'if python3 -I -B "$BULK" cancelled "$OUT/cancel-$name.txt" "$jid" > /dev/null; then', "if true; then"),
+    ("t-cancel-stop", T, '    refuse 6 "job $jid ($name) did not match the plan and is cancelled',
+     '    return 0; refuse 6 "job $jid ($name) did not match the plan and is cancelled'),
+    # the sacct rows
     ("t-gpu-qos-any", T, 'and rows[0][5] == sys.argv[5] \\', 'and rows[0][5].endswith(sys.argv[5][-7:]) \\'),
-    ("t-gpu-gres-off", T, ' \\\n        and any(re.fullmatch(r"gres/gpu=[1-9][0-9]*", x) for x in rows[0][7].split(","))', ""),
+    # REMOVED t-qos-pin-set: every caller passes gpu_regular or gpu_premium (equivalent).
+    ("t-gpu-gres-off", T, '\n        and "gres/gpu=4" in rows[0][7].split(",")', ""),
     ("t-gpu-account", T, 'and rows[0][6] == "m3246_g" \\', 'and rows[0][6] in ("m3246_g", "m3246") \\'),
-    ("t-row-state-off", T, 'and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0"\nif ok and role', 'and True\nif ok and role'),
+    ("t-row-state-off", T, 'and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0"\nif ok and role', "and True\nif ok and role"),
     ("t-smoke-row-off", T, '|| refuse 5 "job $SJ is not one COMPLETED 0:0 $SMOKE row', '|| echo "job $SJ is not one COMPLETED 0:0 $SMOKE row'),
-    ("t-steps-off", T, "|| refuse 7 \"$(grep -h '^STOP' \"$OUT/steps.txt\" || head -2 \"$OUT/steps.txt\")\"", "|| true"),
-    ("t-smoke-pass-off", T, 'if d.get("unit") != u or d.get("verdict") != "PASS":', "if False:"),
-    ("t-smoke-digest-off", T, '    if man.get(u + ".done") != h or node.get(u + ".done") != h:', "    if False:"),
+    ("t-smoke-row-pin", T, 'row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_regular', 'row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_premium'),
     ("t-fetch-row-off", T, '|| refuse 5 "job $jid is not one COMPLETED 0:0 $name row for the $ROUTE route', '|| echo "job $jid'),
-    ("t-fetch-logged-off", T, '|| refuse 3 "$name is not logged exactly once"', "|| true"),
-    ("t-fetch-done-off", T, '[ "$(tail -n 1 "$OUT/fetch-$jid.err")" = "FETCH-DONE $n files" ] || refuse 7', 'true || refuse 7'),
+    ("t-fetch-pin", T, 'then rok=(gpu "$PIN");', "then rok=(gpu gpu_regular);"),
+    # the smoke fetch
+    ("t-steps-off", T, "|| refuse 7 \"$(grep -h '^STOP' \"$OUT/steps.txt\" || head -2 \"$OUT/steps.txt\")\"", "|| true"),
+    ("t-smoke-pass-verdict", T, 'd.get("verdict") != "PASS" or ', ""),
+    ("t-smoke-marker-job", T, ' or str(d.get("job")) != jid', ""),
+    ("t-smoke-marker-deploy", T, ' or d.get("deploy_head") != deploy:', ":"),
+    ("t-smoke-digest-off", T, '    if man.get(u + ".done") != h or node.get(u + ".done") != h:', "    if False:"),
+    ("t-smoke-table-dup", T, "if not m or m.group(key) in out:", "if not m:"),
+    # REMOVED t-qos-carry-off: fetch-smoke's qos-path.txt is informational; the bulk reads the QOS path from the committed verdict (equivalent).
+    # the bulk fetch
+    ("t-fetch-done-off", T, '[ "$(tail -n 1 "$OUT/fetch-$jid.err")" = "FETCH-DONE $n files" ] || refuse 7', "true || refuse 7"),
     ("t-extract-off", T, '|| refuse 7 "extract of $name: $(tail -1 "$OUT/extract-$jid.txt")"', "|| true"),
     ("t-merge-off", T, '|| refuse 7 "merge: $(tail -1 "$OUT/merge.txt")"', "|| true"),
-    ("t-bound-deploy", T, 'json.dump({"jobs": sorted(m.values()), "deploy_head": sys.argv[3]}',
+    ("t-bound-deploy", T, 'json.dump({"jobs": sorted(m.values()), "deploy_head": sys.argv[2]}',
      'json.dump({"jobs": sorted(m.values()), "deploy_head": "0" * 40}'),
-    ("t-cpu-gate-off", T, '|| refuse 5 "the CPU gate: $(tail -1 "$OUT/gate.txt")"', "|| true"),
 ]
 
 
@@ -164,12 +246,22 @@ def mirror(td):
     return d
 
 
+def n_tests(path: Path) -> int:
+    """The test methods of CLASSES in the test file (what a full run must report)."""
+    tree = ast.parse(path.read_text())
+    return sum(1 for n in tree.body if isinstance(n, ast.ClassDef) and n.name in CLASSES
+               for f in n.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test_"))
+
+
 def run_suite(d):
+    """(rc, ran, skipped, tail): the suite's exit, its "Ran N tests" count and whether anything was skipped."""
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
                VECLIB_MAXIMUM_THREADS="1")
     r = subprocess.run([sys.executable, "-I", "-B", str(d / "test_ibucovf_bulk.py"), *CLASSES], cwd=d, env=env,
                        capture_output=True, timeout=3600)
-    return r.returncode, r.stdout.decode()[-300:] + r.stderr.decode()[-600:]
+    err = r.stderr.decode()
+    m = re.search(r"^Ran (\d+) tests? in ", err, re.M)
+    return r.returncode, int(m.group(1)) if m else -1, "skipped=" in err, r.stdout.decode()[-300:] + err[-600:]
 
 
 def main(argv):
@@ -185,15 +277,16 @@ def main(argv):
     if argv and len(chosen) != len(set(argv)):
         print("REFUSED: unknown mutant names %s" % sorted(set(argv) - {m[0] for m in chosen}))
         return 2
+    want = n_tests(HERE / "test_ibucovf_bulk.py")
     with tempfile.TemporaryDirectory() as td:
-        rc, tail = run_suite(mirror(td))
-    if rc != 0:
-        print("REFUSED: the unmutated suite fails:\n" + tail)
+        rc, ran, skipped, tail = run_suite(mirror(td))
+    if rc != 0 or ran != want or skipped:
+        print("REFUSED: the unmutated suite fails, ran %d of %d tests, or skipped some:\n%s" % (ran, want, tail))
         return 7
-    print("baseline suite passes (%s); %d mutants; start %s" % (", ".join(CLASSES), len(chosen),
+    print("baseline suite passes (%s, %d tests, none skipped); %d mutants; start %s" % (", ".join(CLASSES), want, len(chosen),
                                                                  time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
           flush=True)
-    survivors = []
+    survivors, broken = [], []
     for name, f, old, new in chosen:
         with tempfile.TemporaryDirectory() as td:
             d = mirror(td)
@@ -203,16 +296,25 @@ def main(argv):
                 return 2
             (d / f).write_text(text.replace(old, new))
             r = subprocess.run([sys.executable, "-I", "-B", str(d / "make_bulk_driver.py"), str(d)], capture_output=True)
-            if f == T and r.returncode != 0:
+            if r.returncode != 0:
                 print("REFUSED: %s: the driver did not re-render" % name)
                 return 2
-            rc, tail = run_suite(d)
-        print("%-26s %s" % (name, "killed" if rc != 0 else "SURVIVED"), flush=True)
+            rc, ran, skipped, tail = run_suite(d)
+        # a kill counts only when every test ran (none skipped) and some failed; an import or setup error is BROKEN
         if rc == 0:
+            verdict = "SURVIVED"
             survivors.append(name)
-    print("end %s: %d/%d killed%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), len(chosen) - len(survivors),
-                                     len(chosen), "" if not survivors else "; survivors: " + ", ".join(survivors)))
-    return 0 if not survivors else 1
+        elif ran == want and not skipped:
+            verdict = "killed"
+        else:
+            verdict = "BROKEN (ran %d of %d)" % (ran, want)
+            broken.append(name)
+        print("%-26s %s" % (name, verdict), flush=True)
+    killed = len(chosen) - len(survivors) - len(broken)
+    print("end %s: %d/%d killed%s%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), killed, len(chosen),
+                                       "" if not survivors else "; survivors: " + ", ".join(survivors),
+                                       "" if not broken else "; broken (not counted as killed): " + ", ".join(broken)))
+    return 0 if not survivors and not broken else 1
 
 
 if __name__ == "__main__":

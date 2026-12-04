@@ -51,6 +51,8 @@ MUTANTS = [
     ("g-gate-nodes-off", G, "nodes = max(1.0, b / per_node) if b is not None else 1.0", "nodes = 1.0"),
     ("g-gate-missing-off", G, "used += sum(lim for j, (lim, _n) in gpu.items() if j not in seen) / 3600", "pass"),
     ("g-gate-next-off", G, "used += next_limit_s / 3600", "pass"),
+    ("a5-log-dup-off", G, "            if jid in out:\n", "            if False:\n"),
+    ("a5-log-limit-off", G, "            if not lim.isdigit() or int(lim) <= 0:\n", "            if False:\n"),
     ("g-gate-cap", G, 'return {"used_node_h": used, "cap": cap, "pass": used <= cap}',
      'return {"used_node_h": used, "cap": cap, "pass": used <= cap + 1}'),
     ("g-cmp-bytes-off", G, "if k1.dtype != k2.dtype or k1.shape != k2.shape or k1.tobytes() != k2.tobytes():",

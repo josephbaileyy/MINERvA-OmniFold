@@ -149,6 +149,16 @@ class Layout(unittest.TestCase):
 
 
 class Gate(unittest.TestCase):
+    def test_read_log_refuses_duplicates_and_bad_limits(self):   # amendment 5 rev 2
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "log"
+            f.write_text("1 900 ibucovf_gpu_smoke\n2 39480 ibucovf_gpu_bulk_1\n")
+            self.assertEqual(gpu.read_log(f), {"1": (900, "ibucovf_gpu_smoke"), "2": (39480, "ibucovf_gpu_bulk_1")})
+            for bad in ("1 900 ibucovf_a\n1 900 ibucovf_b\n", "1 -900 ibucovf_a\n", "1 0 ibucovf_a\n", "1 9x ibucovf_a\n"):
+                f.write_text(bad)
+                with self.assertRaises(ValueError, msg=bad):
+                    gpu.read_log(f)
+
     def test_billing_from_the_job_row(self):
         rows = ["5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|billing=128,cpu=128,gres/gpu=4"]
         self.assertEqual(gpu.per_node_billing(rows, "5151"), 128)
