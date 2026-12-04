@@ -114,6 +114,25 @@ class TestTreeReader(unittest.TestCase):
         with self.assertRaises(cx.Refused):
             cx.read_tree_tuples(f, "mc_truth_denom")
 
+    def test_m9_uint64_near_2_64_refused(self):
+        """read b2-r2: 2**64-2 and 2**64-1 wrapped to -2/-1 through an int64 cast and passed; both round to 2**64"""
+        for v in (2**64 - 2, 2**64 - 1, 2**53):
+            f = self.tree()
+            f["mc_truth_denom"].data["MC_npip"] = np.array([v] + [0] * 19, dtype=np.uint64)
+            with self.assertRaises(cx.Refused):
+                cx.read_tree_tuples(f, "mc_truth_denom")
+
+    def test_m9_int64_minimum_refused(self):
+        f = self.tree()
+        f["mc_truth_denom"].data["MC_npip"] = np.array([-(2**63)] + [0] * 19, dtype=np.int64)
+        with self.assertRaises(cx.Refused):
+            cx.read_tree_tuples(f, "mc_truth_denom")
+
+    def test_m9_the_largest_exact_integer_passes(self):
+        f = self.tree()
+        f["mc_truth_denom"].data["MC_npip"] = np.array([2**53 - 1, -(2**53 - 1)] + [0] * 18, dtype=np.int64)
+        cx.read_tree_tuples(f, "mc_truth_denom")
+
     def test_m9_non_scalar_branch_refused(self):
         f = self.tree()
         f["mc_truth_denom"].data["MC"] = np.zeros((20, 2))

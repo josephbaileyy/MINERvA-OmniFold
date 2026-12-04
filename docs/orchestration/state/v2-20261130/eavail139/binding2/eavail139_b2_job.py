@@ -186,6 +186,10 @@ def preflight(cfg, env, host):
             if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src
                     and ".." not in src.split("/") and os.path.dirname(src) == cfg["cfs_dir"]):
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: src {src!r} is not a literal file directly in {cfg['cfs_dir']}")
+            want = f"runEventLoopOmniFold_5D_MEFHC_active_{cfg.get('endpoint')}.root"
+            if os.path.basename(src) != want or os.path.basename(dst) != want or os.path.dirname(dst) != cfg["stage_dir"]:
+                raise Refused(PREFLIGHT, f"P2 {s['name']}: src and dst must both be the endpoint's {want} (dst in "
+                                         f"{cfg['stage_dir']})")
         for p in s.get("exempt_root_inputs", []):
             if not under(p, cfg["stage_dir"]):
                 raise Refused(PREFLIGHT, f"P2 {s['name']} exempt ROOT input {p} is not a staged copy")
@@ -240,6 +244,9 @@ def receipt_checks(cfg, s, body):
         if not (isinstance(r, dict) and isinstance(r.get("path"), str) and isinstance(r.get("before"), dict)
                 and isinstance(r.get("after"), dict)):
             raise Refused(STOP, f"the receipt {path}: a read row lacks its path or before/after records: {r!r}")
+        # M10 (read b2-r2): before/after must carry the identity fields, not be empty
+        if not all(k in r["before"] and k in r["after"] for k in INPUT_GUARDED):
+            raise Refused(STOP, f"the receipt {path}: the read of {r['path']} lacks {list(INPUT_GUARDED)} before/after")
         if r.get("atime_changed") is False:
             continue
         if isinstance(r, dict) and r.get("atime_changed") is True and exempt_root_read(cfg, s, r):
@@ -258,6 +265,15 @@ def receipt_checks(cfg, s, body):
             raise Refused(STOP, f"the receipt {path}: {out_field} {rec.get(out_field)!r} is not the step's printed "
                                 f"{body.get(out_field)!r}")
     return digest, rec, moved
+
+
+def aux_write(path, text):
+    """M14 (read b2-r2): an auxiliary STOP file whose write fails never hides the STOP line that names it."""
+    try:
+        write_new(path, text() if callable(text) else text)
+        return ""
+    except (OSError, ValueError) as e:
+        return f" | (writing {os.path.basename(path)} failed: {e})"
 
 
 def run_proc(cfg, s, argv, cwd):
@@ -307,13 +323,13 @@ def step_tool(cfg, s, produced, log):
     tail_atime = (" | ATIME: " + " | ".join(atime)) if atime else ""
     if rc == 5:
         lines = [x for x in err.splitlines() if x.startswith("[LEFT-IN-PLACE]") or x.startswith("[COV2D]")]
-        write_new(os.path.join(out, "STOP-COV2D.txt"), "\n".join(lines) + "\n")
+        aux = aux_write(os.path.join(out, "STOP-COV2D.txt"), "\n".join(lines) + "\n")
         raise Refused(COV2D, f"{s['name']}: exit 5; send STOP-COV2D.txt's lines to cov2d and the director verbatim, "
-                             f"and touch none of those files: " + " | ".join(lines) + tail_atime)
+                             f"and touch none of those files: " + " | ".join(lines) + tail_atime + aux)
     if rc == 1:
-        write_new(os.path.join(out, "NS-LISTING.json"), json.dumps(ns_listing(cfg["ns"]), indent=1) + "\n")
+        aux = aux_write(os.path.join(out, "NS-LISTING.json"), lambda: json.dumps(ns_listing(cfg["ns"]), indent=1) + "\n")
         raise Refused(OSERR, f"{s['name']}: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json"
-                             + tail_atime)
+                             + tail_atime + aux)
     if atime:
         raise Refused(STOP, f"{s['name']}: " + " | ".join(atime))
     if rc not in s.get("ok_rc", [0]):
@@ -338,12 +354,45 @@ def step_tool(cfg, s, produced, log):
         if isinstance(dst, str) and os.path.isabs(dst):
             st = os.lstat(dst)
             produced[s["name"]].update({"copy_dst": dst, "copy_ino": st.st_ino, "copy_dev": st.st_dev,
-                                        "copy_size": st.st_size})
+                                        "copy_size": st.st_size, "copy_mtime_ns": st.st_mtime_ns,
+                                        "copy_ctime_ns": st.st_ctime_ns, "copy_sha256": rec.get("sha256")})
         if moved:
             log[-1]["root_atime_moved"] = moved
-    if s.get("require_verdict") and body.get("verdict") != s["require_verdict"]:
-        raise Refused(STOP, f"{s['name']}: verdict {body.get('verdict')!r}, not {s['require_verdict']!r}")
+    if s.get("receipt"):
+        bind_staged_reads(s, produced, rec)
+    if s.get("require_verdict"):
+        check_verdict(s, body, rec if s.get("receipt") else None)
     return body
+
+
+def bind_staged_reads(s, produced, rec):
+    """M7 (read b2-r2): a read of a staged copy must be of the inode the stage step created."""
+    staged = {v["staged"]: v for v in produced.values() if v.get("staged")}
+    for r in rec.get("reads", []):
+        v = staged.get(r.get("path"))
+        if v is not None and (r["before"].get("ino"), r["before"].get("dev"), r["before"].get("size")) != \
+                (v["ino"], v["dev"], v["size"]):
+            raise Refused(STOP, f"{s['name']}: its read of {r['path']} is not of the file the stage step wrote")
+
+
+def check_verdict(s, body, rec):
+    """M10 (read b2-r2): the verdict and digests come from the receipt as well as stdout, and they must agree."""
+    want = s["require_verdict"]
+    if rec is None:
+        raise Refused(STOP, f"{s['name']}: a required verdict needs a receipt")
+    if body.get("verdict") != want or rec.get("verdict") != want:
+        raise Refused(STOP, f"{s['name']}: verdict {body.get('verdict')!r} (receipt {rec.get('verdict')!r}), "
+                            f"not {want!r}")
+    trees = ("mc_signal_reco", "mc_truth_denom")
+    for k in ("cv_digest", "lateral_digest"):
+        d = rec.get(k)
+        if not (isinstance(d, dict) and sorted(d) == sorted(trees) and d == body.get(k)
+                and all(isinstance(d[t], dict) and is_sha(d[t].get("sha256")) and isinstance(d[t].get("rows"), int)
+                        and d[t]["rows"] > 0 for t in trees)):
+            raise Refused(STOP, f"{s['name']}: the receipt's {k} is not the printed one with both trees' digests")
+    paths = sorted(r.get("path") for r in rec.get("reads", []))
+    if paths != sorted(s.get("inputs", [])):
+        raise Refused(STOP, f"{s['name']}: the receipt reads {paths}, not exactly its inputs {sorted(s.get('inputs', []))}")
 
 
 def step_stage(cfg, s, log, produced=None):
@@ -376,14 +425,19 @@ def step_stage(cfg, s, log, produced=None):
             ident = os.fstat(fo)
             copy_ok = True
         finally:
-            os.close(fo)
             if not copy_ok:
-                # M12 (read b2-r1): an I/O error leaves a partial; remove it only if it is still the file we created
-                st = os.lstat(dst) if os.path.lexists(dst) else None
-                gone = st is not None and (st.st_ino, st.st_dev) == (ident.st_ino, ident.st_dev)
-                if gone:
-                    os.unlink(dst)
+                # M12 (reads b2-r1, b2-r2): an I/O error leaves a partial; it is removed only if the path is still the
+                # inode we created, checked and unlinked WHILE our fd holds that inode (no reuse window)
+                gone = False
+                try:
+                    st = os.lstat(dst)
+                    if (st.st_ino, st.st_dev) == (os.fstat(fo).st_ino, os.fstat(fo).st_dev):
+                        os.unlink(dst)
+                        gone = True
+                except OSError:
+                    pass
                 log[-1]["partial"] = "removed" if gone else "left in place (not provably ours)"
+            os.close(fo)
     finally:
         os.close(fi)
     got = h.hexdigest()
@@ -393,9 +447,11 @@ def step_stage(cfg, s, log, produced=None):
                     "mtime_ns_carried": src_st.st_mtime_ns})
     if back != got:
         st = os.lstat(dst)
-        if (st.st_ino, st.st_dev) == (ident.st_ino, ident.st_dev):
+        ours = (st.st_ino, st.st_dev) == (ident.st_ino, ident.st_dev)
+        if ours:
             os.unlink(dst)
-        raise Refused(STOP, f"{s['name']}: the copy read back as {back}, not the streamed {got}; the copy was removed")
+        raise Refused(STOP, f"{s['name']}: the copy read back as {back}, not the streamed {got}; the copy was "
+                            f"{'removed' if ours else 'left in place (not provably ours)'}")
     if got != want:
         st = os.lstat(dst)
         ours = (st.st_ino, st.st_dev, st.st_size) == (ident.st_ino, ident.st_dev, ident.st_size)
@@ -413,6 +469,10 @@ def step_unstage(cfg, s, produced, log):
     rec = produced.get(s["of_step"])
     if rec is None or rec.get("staged") != s["path"]:
         raise Refused(STOP, f"{s['name']}: {s['path']} is not the copy a clean {s['of_step']} created in this run")
+    # M12 (read b2-r2): its last reader, C-EXACT, must be clean and EQUAL on this very copy
+    if not any(v.get("record", {}).get("mode") == "cexact" and v["record"].get("lateral") == s["path"]
+               and v["record"].get("verdict") == "EQUAL" for v in produced.values()):
+        raise Refused(STOP, f"{s['name']}: no clean, EQUAL C-EXACT of {s['path']} in this run")
     try:
         st = os.lstat(s["path"])
     except FileNotFoundError:
@@ -448,18 +508,24 @@ def step_dump(cfg, s, log, produced):
             raise Refused(STOP, f"{s['name']}: {f} {flags[f]} is not under the namespace {cfg['ns']}")
     inputs = [flags["--omnifile"], flags["--cv-npz"], flags["--mcfile"]]
     # B6 (read b2-r1): each input must be a regular, non-link file this run produced in a clean step, by identity
-    produced_files = {}
+    produced_files, copy_sha = {}, {}
     for rec in produced.values():
         if rec.get("staged"):
-            produced_files[rec["staged"]] = (rec["ino"], rec["dev"], rec["size"])
+            produced_files[rec["staged"]] = (rec["ino"], rec["dev"], rec["size"], rec["mtime_ns"], rec["ctime_ns"])
         if rec.get("copy_dst"):
-            produced_files[rec["copy_dst"]] = (rec["copy_ino"], rec["copy_dev"], rec["copy_size"])
+            produced_files[rec["copy_dst"]] = (rec["copy_ino"], rec["copy_dev"], rec["copy_size"],
+                                               rec["copy_mtime_ns"], rec["copy_ctime_ns"])
+            copy_sha[rec["copy_dst"]] = rec.get("copy_sha256")
     for p in inputs:
         if os.path.realpath(p) != p or p not in produced_files:
             raise Refused(STOP, f"{s['name']}: input {p} is not a file a clean earlier step of this run produced")
         st = os.lstat(p)
-        if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size) != produced_files[p]:
+        # B6 (read b2-r2): ino, dev, size, mtime AND ctime (an in-place rewrite moves ctime, which no user can reset)
+        if not stat_mod.S_ISREG(st.st_mode) or \
+                (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != produced_files[p]:
             raise Refused(STOP, f"{s['name']}: input {p} is not the file its producing step wrote")
+        if p in copy_sha and sha256_nofollow(p) != copy_sha[p]:    # the small copies are re-hashed just before
+            raise Refused(STOP, f"{s['name']}: input {p} is not at its copy receipt's sha256")
     before = {p: lstat_row(p) for p in inputs}
     rc, sout, err = run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + argv, s["tool_cwd"])
     after = {p: lstat_row(p) for p in inputs}
@@ -477,6 +543,10 @@ def step_dump(cfg, s, log, produced):
     if not isinstance(body, dict) or body.get("npz_sha256") != got:
         raise Refused(STOP, f"{s['name']}: printed npz_sha256 {body.get('npz_sha256') if isinstance(body, dict) else None!r}"
                             f" is not the written file's {got}")
+    bgot = sha256_nofollow(flags["--out-bkg"])
+    if body.get("bkg_sha256") != bgot:                         # M16 (read b2-r2): the dump's own printed bkg sha
+        raise Refused(STOP, f"{s['name']}: printed bkg_sha256 {body.get('bkg_sha256')!r} is not the written bkg's {bgot}")
+    produced[s["name"]] = {"dump_bkg": flags["--out-bkg"], "dump_bkg_sha256": bgot}
     return body
 
 
@@ -489,10 +559,15 @@ def step_cnull(cfg, s, log):
     return {"c_null": "pass", "sha256": got}
 
 
-def step_bkgrec(cfg, s, log):
+def step_bkgrec(cfg, s, log, produced=None):
     import numpy as np
+    dumped = [v["dump_bkg_sha256"] for v in (produced or {}).values() if v.get("dump_bkg") == s["bkg"]]
+    if len(dumped) != 1 or sha256_nofollow(s["bkg"]) != dumped[0]:
+        raise Refused(STOP, f"{s['name']}: {s['bkg']} is not the bkg a clean dump step of this run printed")
     try:
         with np.load(s["bkg"], allow_pickle=False) as z:
+            if len(z.files) != len(set(z.files)):           # M16 (read b2-r2): duplicate members would collapse
+                raise Refused(STOP, f"{s['name']}: {s['bkg']} has duplicate members {sorted(z.files)}")
             rec = {}
             for k in sorted(z.files):
                 a = np.asarray(z[k])
@@ -504,7 +579,10 @@ def step_bkgrec(cfg, s, log):
         raise Refused(STOP, f"{s['name']}: {s['bkg']} holds {sorted(rec)}, not exactly bkg_nd, bkg_reco, bkg_w, meta")
     # M16 (read b2-r1): the bkg belongs to the C-NULL'd npz: its meta names that npz's sha
     with np.load(s["bkg"], allow_pickle=False) as z:
-        meta_text = str(np.asarray(z["meta"]).item())
+        meta_a = np.asarray(z["meta"])
+        if meta_a.shape != ():                                  # N4 (read b2-r2): one text, not an array of them
+            raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta has shape {meta_a.shape}, not a single text")
+        meta_text = str(meta_a.item())
     try:
         meta = json.loads(meta_text)
     except (ValueError, TypeError):
@@ -536,15 +614,46 @@ def run_step(cfg, s, produced, log):
     elif k == "cnull":
         body = step_cnull(cfg, s, log)
     else:
-        body = step_bkgrec(cfg, s, log)
+        body = step_bkgrec(cfg, s, log, produced)
     log[-1].update({"seconds": round(time.time() - t0, 1), "end": utc()})
     return body
 
 
+# B3 (read b2-r2): no startup hook, user site or foreign search path reaches a child Python
+SCRUB = ("PYTHONSTARTUP", "PYTHONHOME", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE", "PYTHONPLATLIBDIR")
+
+
+def env_prefix(cfg):
+    """The job's conda env (config field env_prefix; make_config_b2.py writes the activated env's path)."""
+    p = cfg.get("env_prefix")
+    if not (isinstance(p, str) and os.path.isabs(p)):
+        raise Refused(PREFLIGHT, f"P9 env_prefix {p!r} is not an absolute path")
+    return p
+
+
 def cfg_env(cfg):
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in SCRUB}
     env.update(cfg.get("env", {}))
+    env["PYTHONNOUSERSITE"] = "1"
     return env
+
+
+def check_pythonpath(cfg, env):
+    """B3: a PYTHONPATH entry outside the job's conda env (or empty) refuses; the effective PYTHON* set is recorded."""
+    prefix = env_prefix(cfg)
+    for c in env.get("PYTHONPATH", "").split(":") if env.get("PYTHONPATH") else []:
+        if not (c and os.path.isabs(c) and under(os.path.realpath(c), prefix)):
+            raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c!r} is not inside the job's env {prefix}")
+    return {k: v for k, v in sorted(env.items()) if k.startswith("PYTHON")}
+
+
+def env_sha(cfg):
+    """M15 (the director, 2026-12-04): the conda package set, as the sorted names of conda-meta/*.json."""
+    meta = os.path.join(env_prefix(cfg), "conda-meta")
+    names = sorted(n for n in os.listdir(meta) if n.endswith(".json"))
+    if not names:
+        raise Refused(PREFLIGHT, f"P10 {meta} lists no packages")
+    return hashlib.sha256(("\n".join(names) + "\n").encode()).hexdigest(), len(names)
 
 
 def load_config(path):
@@ -582,13 +691,23 @@ def main(argv=None, env=None, host=None):
     out_ok = False                    # B1 (read b2-r1): write into out/ only after the pre-flight has validated it
     try:
         rows = preflight(cfg, env, host)
+        pyenv = check_pythonpath(cfg, cfg_env(cfg))
+        esha, npkg = env_sha(cfg)
+        expect = env.get("EAV139_EXPECT_ENV_SHA256", "")
+        if cfg["pilot"] != (expect == "none") or (not cfg["pilot"] and not is_sha(expect)):
+            raise Refused(PREFLIGHT, f"P10 EAV139_EXPECT_ENV_SHA256 {expect!r}: the pilot records ('none'), prod "
+                                     f"needs the pilot's sha")
+        if not cfg["pilot"] and esha != expect:
+            raise Refused(PREFLIGHT, f"P10 the conda package set is {esha}, not the pilot's {expect}")
         out_ok = True
         import numpy as _np
         import zlib as _zlib
         runtime = {"python": sys.version.split()[0], "numpy": _np.__version__,
                    "zlib_runtime": _zlib.ZLIB_RUNTIME_VERSION, "zlib_compiled": _zlib.ZLIB_VERSION}
         write_new(os.path.join(cfg["out"], "preflight.json"), json.dumps(
-            {"utc": utc(), "host": host, "runtime": runtime, "protected_lstat": rows}, indent=1) + "\n")
+            {"utc": utc(), "host": host, "job": env.get("SLURM_JOB_ID"), "runtime": runtime,
+             "env_sha256": esha, "env_packages": npkg, "python_env": pyenv, "protected_lstat": rows}, indent=1) + "\n")
+        print(f"[b2] env-sha {esha} ({npkg} conda packages)", flush=True)
         print(f"[b2] pre-flight passed: {len(rows)} protected paths lstat'ed, none a symlink", flush=True)
         for s in cfg["steps"]:
             run_step(cfg, s, produced, log)
@@ -606,10 +725,18 @@ def main(argv=None, env=None, host=None):
         code = OSERR
         print(f"[STOP] an OSError outside a tool: {e}", flush=True)
         if out_ok:
-            try:
-                write_new(os.path.join(cfg["out"], "STOP.txt"), f"[STOP] an OSError outside a tool: {e}\n")
-            except OSError:
-                pass
+            aux = aux_write(os.path.join(cfg["out"], "STOP.txt"), f"[STOP] an OSError outside a tool: {e}\n")
+            aux += aux_write(os.path.join(cfg["out"], "NS-LISTING.json"),
+                             lambda: json.dumps(ns_listing(cfg["ns"]), indent=1) + "\n")   # M14: the promised listing
+            if aux:
+                print(f"[STOP] {aux.strip(' |')}", flush=True)
+    except Exception as e:                                     # M14 (read b2-r2): nothing escapes without a STOP
+        code = STOP
+        print(f"[STOP] an unexpected {type(e).__name__}: {e}", flush=True)
+        if out_ok:
+            aux = aux_write(os.path.join(cfg["out"], "STOP.txt"), f"[STOP] an unexpected {type(e).__name__}: {e}\n")
+            if aux:
+                print(f"[STOP] {aux.strip(' |')}", flush=True)
     if out_ok:
         try:
             write_new(os.path.join(cfg["out"], "steps.json"), json.dumps(log, indent=1) + "\n")
@@ -617,11 +744,15 @@ def main(argv=None, env=None, host=None):
             print(f"[STOP] steps.json could not be written: {e}", flush=True)
             code = code or STOP
     if code == OK:
-        names = sorted(n for n in os.listdir(cfg["out"]) if n != "SHA256SUMS")
-        rows = [f"{sha256_nofollow(os.path.join(cfg['out'], n))}  {n}\n" for n in names
-                if stat_mod.S_ISREG(os.lstat(os.path.join(cfg["out"], n)).st_mode)]
-        write_new(os.path.join(cfg["out"], "SHA256SUMS"), "".join(rows))
-        print("RESULT ok " + " ".join(s["name"] for s in cfg["steps"]), flush=True)
+        try:                                                   # M14: the manifest is inside the error boundary
+            names = sorted(n for n in os.listdir(cfg["out"]) if n != "SHA256SUMS")
+            rows = [f"{sha256_nofollow(os.path.join(cfg['out'], n))}  {n}\n" for n in names
+                    if stat_mod.S_ISREG(os.lstat(os.path.join(cfg["out"], n)).st_mode)]
+            write_new(os.path.join(cfg["out"], "SHA256SUMS"), "".join(rows))
+            print("RESULT ok " + " ".join(s["name"] for s in cfg["steps"]), flush=True)
+        except (OSError, Refused) as e:
+            code = STOP
+            print(f"[STOP] SHA256SUMS could not be written: {e}", flush=True)
     print(f"[b2] end {utc()} exit {code}", flush=True)
     return code
 

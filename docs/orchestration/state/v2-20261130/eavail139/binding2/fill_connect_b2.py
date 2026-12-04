@@ -5,7 +5,8 @@ Usage: fill_connect_b2.py fill  {pilot|prod} BINDING_DIR [--pilot-out DIR]   wri
        fill_connect_b2.py check {pilot|prod} BINDING_DIR [--pilot-out DIR]   refills in memory and compares byte for byte
 
 Only these template lines are filled, each matched EXACTLY (a missing or duplicated anchor refuses):
-  line 2's "(__PHASE__:" comment, PHASE=, ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, STAGE_BYTES=, KEEP_BYTES=, CONFIGS=, FILES_SHA=.
+  line 2's "(__PHASE__:" comment, PHASE=, ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, ENV_SHA=, STAGE_BYTES=, KEEP_BYTES=,
+  CONFIGS=, FILES_SHA=.
 Every other line must be byte-identical between the template and the result (the positive diff); the template's own
 sed expressions for the job script (which name __NAME__, __LIMIT__, ...) are therefore never touched.
 
@@ -18,6 +19,16 @@ m3246 with QOS regular or regular_1; exactly one "RESULT ok" line for the pilot 
 pilot's steps.json whose sha equals the pilot config's expect_sha256. It then computes the memory PAR itself,
 PAR = min(9, floor(0.80 * MEM_node / RSS_pilot)) (MEM_node: AllocTRES mem=; RSS_pilot: the largest MaxRSS of
 sacct-steps.txt), refuses PAR < 1, and adds those pilot files to FILES_SHA, so the connect re-checks them at M.
+
+Read b2-r2 additions:
+- B4: the pilot evidence is ONE job's: the sacct row's JobID, every sacct-steps row (JobID or JobID.<step>), the driver
+  log's start line and preflight.json's "job" must all name the same job id.
+- M17: the MaxRSS rows are that job's; prod's wall is priced from the pilot's ElapsedRaw within the 2.18 node-hour cap:
+  LIMIT_S = floor((CAP_S - pilot elapsed) / 60) * 60, refused unless ceil(9 / PAR) * pilot elapsed * 1.25 fits in it.
+- M15: ENV_SHA is 'none' for the pilot and the pilot's preflight env_sha256 for prod (the job refuses any other set).
+- M18: the configs are exactly the roster's endpoints (make_config_b2.ENDPOINTS: the pilot, or the other nine), each
+  named config-<phase>-<endpoint>.json, with its schema, pilot flag, endpoint, namespace, env prefix and protected-list
+  sha as the generator writes them.
 """
 import hashlib
 import json
@@ -45,6 +56,8 @@ PHASES = {
 STAGE_BYTES = "53845919075"
 KEEP_BYTES = str(1548438020 + 5143 + 1576830768 + 1548357412 + (1565020160 - 1548458731 - 16017201))
 FIXED = ["eavail139_b2_job.py", "eavail139_cexact.py", "eavail139_b2.sbatch.template", "protected-list.txt"]
+CAP_S = int(2.18 * 3600)              # the declaration's cap, 2.18 node-hours, for pilot + prod (one exclusive node each)
+P_ROOT = "/pscratch/sd/j/josephrb/eav139-b2-"
 
 
 def sha256(p):
@@ -70,7 +83,8 @@ def pilot_par(bdir, pilot_out):
     d = os.path.join(bdir, pilot_out)
     if os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d):
         sys.exit(f"REFUSED: --pilot-out {pilot_out!r} is not a directory inside the binding directory")
-    need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json"]
+    need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json",
+            "out/BeamAngleX_1/out/preflight.json", "out/driver-config-pilot-BeamAngleX_1.log"]
     for n in need:
         if not os.path.isfile(os.path.join(d, n)):
             sys.exit(f"REFUSED: the pilot fetch lacks {n}")
@@ -84,10 +98,27 @@ def pilot_par(bdir, pilot_out):
     if not m:
         sys.exit(f"REFUSED: no mem= in the pilot's AllocTRES {rows[0][5]!r}")
     mem = mem_bytes(m.group(1))
-    rss = [mem_bytes(r.split("|")[1]) for r in open(os.path.join(d, "sacct-steps.txt")).read().splitlines()
-           if r.strip() and len(r.split("|")) >= 2 and r.split("|")[1].strip()]
+    jid = rows[0][0]
+    if not re.fullmatch(r"\d+", jid):
+        sys.exit(f"REFUSED: the pilot's JobID {jid!r}")
+    steps = [r.split("|") for r in open(os.path.join(d, "sacct-steps.txt")).read().splitlines() if r.strip()]
+    if not steps or any(not (x[0] == jid or x[0].startswith(jid + ".")) for x in steps):    # B4/M17: one job's rows
+        sys.exit(f"REFUSED: sacct-steps.txt rows are not all job {jid}'s: {[x[0] for x in steps][:4]}")
+    rss = [mem_bytes(x[1]) for x in steps if len(x) >= 2 and x[1].strip()]
     if not rss:
         sys.exit("REFUSED: no MaxRSS in the pilot's sacct-steps.txt")
+    pf = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/preflight.json")))
+    start = [l for l in open(os.path.join(d, "out/driver-config-pilot-BeamAngleX_1.log")).read().splitlines()
+             if l.startswith("[b2] start ")]
+    if pf.get("job") != jid or len(start) != 1 or f" job {jid} " not in start[0] + " ":
+        sys.exit(f"REFUSED: preflight.json's job {pf.get('job')!r} or the driver log's start line is not job {jid}")
+    env_sha = pf.get("env_sha256")
+    if not (isinstance(env_sha, str) and re.fullmatch(r"[0-9a-f]{64}", env_sha)):
+        sys.exit(f"REFUSED: the pilot's preflight.json has no env_sha256 ({env_sha!r})")
+    try:
+        elapsed = int(rows[0][4])
+    except ValueError:
+        sys.exit(f"REFUSED: the pilot's ElapsedRaw {rows[0][4]!r}")
     cfg = json.load(open(os.path.join(bdir, "config-pilot-BeamAngleX_1.json")))
     want = [x["expect_sha256"] for x in cfg["steps"] if x["kind"] == "cnull"]
     log = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/steps.json")))
@@ -101,11 +132,37 @@ def pilot_par(bdir, pilot_out):
     par = min(9, math.floor(0.80 * mem / max(rss)))
     if par < 1:
         sys.exit(f"REFUSED: PAR {par} < 1 (MEM_node {mem:.0f} B, RSS_pilot {max(rss):.0f} B)")
-    return par, [f"{pilot_out}/{n}" for n in need]
+    limit_s = (CAP_S - elapsed) // 60 * 60                     # M17: the prod wall inside the 2.18 node-hour cap
+    want = math.ceil(9 / par) * elapsed * 1.25
+    if limit_s <= 0 or want > limit_s:
+        sys.exit(f"REFUSED: prod needs ~{want:.0f} s at PAR {par} (pilot {elapsed} s) but only {limit_s} s remain "
+                 f"under the {CAP_S} s cap")
+    return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "evidence": [f"{pilot_out}/{n}" for n in need]}
 
 
-def anchors(phase, configs, files_sha, par):
+def check_configs(bdir, phase, configs):
+    """M18 (read b2-r2): exactly the roster's endpoints, each config as the generator writes it."""
+    sys.path.insert(0, bdir)
+    import make_config_b2 as mk
+    eps = [mk.PILOT] if phase == "pilot" else [e for e in mk.ENDPOINTS if e != mk.PILOT]
+    want_names = sorted(f"config-{phase}-{e}.json" for e in eps)
+    if sorted(configs) != want_names:
+        sys.exit(f"REFUSED: the {phase} configs are {sorted(configs)}, not the roster's {want_names}")
+    pl_sha = sha256(os.path.join(bdir, "protected-list.txt"))
+    for e in eps:
+        c = json.load(open(os.path.join(bdir, f"config-{phase}-{e}.json")))
+        ns = f"{P_ROOT}{phase}/{e}"
+        got = (c.get("schema"), c.get("pilot"), c.get("endpoint"), c.get("ns"), c.get("out"), c.get("stage_dir"),
+               c.get("env_prefix"), c.get("python"), c.get("protected_list_sha256"))
+        want = ("eavail139-b2/1", phase == "pilot", e, ns, f"{ns}/out", f"{ns}/stage", mk.ENV_PREFIX, mk.PYTHON, pl_sha)
+        if got != want:
+            sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
+
+
+def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
     v = dict(PHASES[phase], PAR=str(par))
+    if limit_s is not None:
+        v.update(LIMIT=f"{limit_s // 3600:02d}:{limit_s % 3600 // 60:02d}:00", LIMIT_S=str(limit_s))
     return {
         "# EAVAIL139 binding 2: the connects for one phase (__PHASE__: pilot = BeamAngleX_1; prod = the other nine), per":
             f"# EAVAIL139 binding 2: the connects for one phase ({phase}: pilot = BeamAngleX_1; prod = the other nine), per",
@@ -115,6 +172,7 @@ def anchors(phase, configs, files_sha, par):
         "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}",
         "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
         "PAR=__PAR__": f"PAR={v['PAR']}",
+        "ENV_SHA=__ENV_SHA__": f"ENV_SHA={env_sha}",
         "STAGE_BYTES=__STAGE_BYTES__": f"STAGE_BYTES={STAGE_BYTES}",
         "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={KEEP_BYTES}",
         'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
@@ -130,7 +188,8 @@ def build(phase, bdir, pilot_out):
     want = 1 if phase == "pilot" else 9
     if len(configs) != want:
         sys.exit(f"REFUSED: {len(configs)} {phase} configs, not {want}")
-    evidence = []
+    check_configs(bdir, phase, configs)
+    evidence, env_sha, limit_s = [], "none", None
     if phase == "pilot":
         if pilot_out is not None:
             sys.exit("REFUSED: --pilot-out is for prod only")
@@ -138,10 +197,11 @@ def build(phase, bdir, pilot_out):
     else:
         if pilot_out is None:
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
-        par, evidence = pilot_par(bdir, pilot_out)
+        pp = pilot_par(bdir, pilot_out)
+        par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
     files = [(f"{B}/{n}", sha256(os.path.join(bdir, n))) for n in FIXED + configs + evidence]
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
-    amap = anchors(phase, configs, files, par)
+    amap = anchors(phase, configs, files, par, env_sha, limit_s)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}
     bad = {a: len(v) for a, v in hits.items() if len(v) != 1}
     if bad:

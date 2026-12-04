@@ -36,6 +36,8 @@ NAME=__NAME__
 LIMIT=__LIMIT__
 LIMIT_S=__LIMIT_S__
 PAR=__PAR__
+# M15: the conda package set the job must have ('none' for the pilot, which records it; the pilot's sha for prod)
+ENV_SHA=__ENV_SHA__
 STAGE_BYTES=__STAGE_BYTES__
 KEEP_BYTES=__KEEP_BYTES__
 CONFIGS="__CONFIGS__"
@@ -48,6 +50,11 @@ RB=(/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c
 SBT=$R/$B/eavail139_b2.sbatch.template
 
 refuse() { echo "REFUSED: $2"; exit "$1"; }
+case "$PHASE:$ENV_SHA" in
+  pilot:none) ;;
+  prod:*) [[ "$ENV_SHA" =~ ^[0-9a-f]{64}$ ]] || refuse 3 "prod's ENV_SHA '$ENV_SHA' is not the pilot's sha256" ;;
+  *) refuse 3 "phase $PHASE with ENV_SHA '$ENV_SHA'" ;;
+esac
 
 # --- local gates: every binding file at its filled sha
 while read -r want rel; do
@@ -130,6 +137,13 @@ W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "hist $HIST"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
 
+EPS=$(cd "$R" && python3 -I -B -c '
+import json, re, sys
+e = [json.load(open(f))["endpoint"] for f in sys.argv[1:]]
+bad = [x for x in e if not re.fullmatch(r"[A-Za-z_]+_[01]", x)]
+sys.exit("endpoint names %r" % bad) if bad or len(set(e)) != len(e) else print(" ".join(e))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+    || refuse 3 "the endpoint list"
+
 case "$MODE" in
 submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
@@ -190,23 +204,19 @@ ps = {"/pscratch/sd/j/josephrb"}
 for f in sys.argv[1:]:
     c = json.load(open(f))
     ps |= {p for s in c["steps"] for p in s.get("inputs", []) if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
-bad = [p for p in ps if not p.startswith("/pscratch/")]
-sys.exit("non-pscratch path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
+sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
   sed -e "s|__NAME__|$NAME|g" -e "s|__LIMIT__|$LIMIT|g" -e "s|__ROOT__|$ROOT|g" -e "s|__M__|$M|g" \
       -e "s|__HIST__|$HIST|g" -e "s|__B__|$B|g" -e "s|__PAR__|$PAR|g" -e "s|__CONFIGS__|$CONFIGS|g" \
-      -e "s|__PYTHON__|$PYTHON|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
+      -e "s|__PYTHON__|$PYTHON|g" -e "s|__ENV_SHA__|$ENV_SHA|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
   ! grep -q '__[A-Z_]*__' "$OUT/$NAME.sbatch" || refuse 3 "an unfilled placeholder in the job script"
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"; SB_SHA=${SB_SHA%% *}
   printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { print $1 "  " $2 }' > "$OUT/binding-files.sha256" || refuse 3 "binding-files.sha256"
   "${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
       || refuse 6 "sbatch --test-only refused the job script; see test-only.txt"
-  EPS=$(cd "$R" && python3 -I -B -c '
-import json, sys
-print(" ".join(json.load(open(f))["endpoint"] for f in sys.argv[1:]))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
-      || refuse 3 "the endpoint list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; test ! -e $ROOT; mkdir -m 700 $ROOT; test ! -L $ROOT; \
       for e in $EPS; do mkdir -m 700 $ROOT/\\\$e $ROOT/\\\$e/out $ROOT/\\\$e/stage; done; \
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git $ROOT/deploy; \
@@ -261,10 +271,12 @@ fetch)
     echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
   fi
   # small files only: each endpoint's out/ regular files except *.npz, its stage receipts, and the driver logs
-  "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID; \
-      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f && printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID; done; \
-      for d in */out */stage; do test -d \\\$d && test ! -L \\\$d || continue; \
-        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' -print0 >> $ROOT/fetch-list-$JID; done; \
+  # M8/M11 (read b2-r2): only the roster's endpoints, each level checked not a link; every collection step's status
+  # kept (exit 9); every driver log required
+  "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
+      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
+      for e in $EPS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
+        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"
@@ -273,9 +285,13 @@ import os, sys, tarfile
 dest = sys.argv[2]
 with tarfile.open(sys.argv[1]) as t:
     for m in t.getmembers():
-        n = m.name[2:] if m.name.startswith("./") else m.name
-        if not m.isreg() or not n or n.startswith(".") or ".." in n.split("/") or n.count("/") > 2 \
-                or n.endswith(".npz") or n.endswith(".root"):
+        # M11 (read b2-r2): every member is "./" + a relative name of plain components; an absolute name would
+        # escape OUT/out through os.path.join
+        n = m.name[2:] if m.name.startswith("./") else None
+        if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") \
+                or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 2 \
+                or n.endswith(".npz") or n.endswith(".root") \
+                or not os.path.realpath(os.path.join(dest, n)).startswith(os.path.realpath(dest) + os.sep):
             sys.exit("REFUSED: tar member %r" % m.name)
         if "/" in n:
             os.makedirs(os.path.join(dest, os.path.dirname(n)), mode=0o700, exist_ok=True)
@@ -300,6 +316,7 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
   for c in $CONFIGS; do
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["endpoint"])' "$B/$c") || refuse 3 "endpoint of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
+    [ -f "$OUT/out/driver-${c%.json}.log" ] || refuse 7 "the fetch lacks driver-${c%.json}.log"
     for f in SHA256SUMS steps.json preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json; do
       [ -f "$OUT/out/$e/out/$f" ] || refuse 7 "the fetch lacks $e/out/$f"
     done
@@ -310,7 +327,7 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
     # be present and verify
     (cd "$OUT/out/$e/out" && python3 -I -B -c '
 import hashlib, os, sys
-bad = []
+bad, ok = [], set()
 for line in open("SHA256SUMS").read().splitlines():
     want, name = line.split("  ", 1)
     if not os.path.isfile(name):
@@ -319,8 +336,13 @@ for line in open("SHA256SUMS").read().splitlines():
         continue
     if hashlib.sha256(open(name, "rb").read()).hexdigest() != want:
         bad.append("differs " + name)
-print("\n".join(bad) or "SUMS OK")
-sys.exit(1 if bad else 0)' > "../../../sums-check-$e.txt" 2>&1) \
+    else:
+        ok.add(name)
+# N2 (read b2-r2): "SUMS OK" needs every required receipt listed AND verified (so never on an empty manifest)
+bad += ["unverified " + n for n in sys.argv[1:] if n not in ok]
+print("\n".join(bad) or "SUMS OK (%d verified)" % len(ok))
+sys.exit(1 if bad else 0)' preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json \
+        > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
   done
   ;;

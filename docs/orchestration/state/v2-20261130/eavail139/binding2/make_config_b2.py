@@ -26,7 +26,8 @@ import sys
 
 P = "/pscratch/sd/j/josephrb"
 HIST = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
-PYTHON = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
+ENV_PREFIX = "/global/homes/j/josephrb/.conda/envs/root_6_28"      # the env the job script activates
+PYTHON = ENV_PREFIX + "/bin/python3"
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 OFI = f"{ND}/of_inputs_5d.npz"
 MCFILE = f"{P}/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
@@ -232,7 +233,7 @@ def main(argv):
         for s_ in steps:
             s_["argv"] = [cvomni_sha if x == "__CVOMNI_SHA__" else x for x in s_.get("argv", [])]
         cfg = {"schema": "eavail139-b2/1", "pilot": mode == "pilot", "endpoint": e, "hist": HIST,
-               "python": PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid", "pscratch_root": P,
+               "python": PYTHON, "env_prefix": ENV_PREFIX, "python_version": "3.11.14", "compute_host_prefix": "nid", "pscratch_root": P,
                "ns": ns, "out": out, "stage_dir": stage, "cfs_dir": CFSDIR, "deploy": deploy, "deploy_hist": hist,
                "protected": prot, "protected_list_file": pl, "protected_list_sha256": sha256(plf),
                "root_opener": opener, "code": code, "steps": steps,

@@ -25,8 +25,10 @@ def run_loop(par, plan):
         stub = "run_one() {\n  case \"$1\" in\n"
         for cfg, (secs, rc) in plan.items():
             stub += (f"    {cfg}) echo \"start $1 $(date +%s.%N)\" >> {log}; sleep {secs}; "
-                     f"echo \"end $1\" >> {log}; printf 'RESULT ok x  <%s>\\n' \"${{1%.json}}\" > {td}/driver-${{1%.json}}.log; "
-                     f"exit {rc} ;;\n")
+                     f"echo \"end $1\" >> {log}; "
+                     + (f"printf 'RESULT ok x  <%s>\\n' \"${{1%.json}}\" > {td}/driver-${{1%.json}}.log; " if rc == 0 else
+                        f"printf '[STOP] stub failure of %s\\n' \"$1\" > {td}/driver-${{1%.json}}.log; ")
+                     + f"exit {rc} ;;\n")
         stub += "  esac\n}\n"
         body = LOOP.replace("__PAR__", str(par)).replace("__CONFIGS__", configs).replace("__ROOT__", str(td))
         # the template defines run_one inside this region; the stub replaces exactly that block (and must find it)
@@ -83,6 +85,26 @@ class TestSupervisor(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         for i in range(4):
             self.assertIn(f"c{i}.json exit 0", out)
+
+    def test_a_failed_drivers_stop_lines_print_before_its_peers_finish(self):
+        """M13 (read b2-r2): the STOP line of a failed driver is printed when it is reaped, not after every peer"""
+        plan = {"c0.json": (0.1, 11), "c1.json": (2.0, 0)}
+        rc, out, ev = run_loop(2, plan)
+        self.assertEqual(rc, 11, out)
+        lines = out.splitlines()
+        early = [i for i, l in enumerate(lines) if l == "[b2] early: [STOP] stub failure of c0.json"]
+        peer = [i for i, l in enumerate(lines) if l == "[b2] c1.json exit 0"]
+        self.assertEqual(len(early), 1, out)
+        self.assertEqual(len(peer), 1, out)
+        self.assertLess(early[0], peer[0])
+        self.assertEqual(sum(l.startswith("[STOP]") for l in lines), 1, out)    # the fetch's grep sees it once
+
+    def test_reap_precedes_every_launch_decision(self):
+        """M13: the failure check right before a launch follows a reap, so a failure since the last poll counts"""
+        loop = LOOP[LOOP.index("for cfg in __CONFIGS__; do"):LOOP.index("run_one \"$cfg\" &")].splitlines()
+        i = [n for n, l in enumerate(loop) if l.strip().startswith('if [ "$failed" -ne 0 ]')]
+        self.assertEqual(len(i), 1)
+        self.assertTrue(loop[i[0] - 1].strip().startswith("reap"), loop[i[0] - 1])
 
     def test_every_launched_exit_is_reported(self):
         plan = {"c0.json": (0.2, 0), "c1.json": (0.2, 0)}
