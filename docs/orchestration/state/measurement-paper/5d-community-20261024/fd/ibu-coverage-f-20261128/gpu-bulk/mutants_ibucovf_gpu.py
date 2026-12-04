@@ -20,7 +20,8 @@ ROOT = PKG.parents[6]
 CLASSES = ("Layout", "Gate", "Compare", "Driver")
 OWN = ("ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "ibucovf_gpu_connect.sh", "make_gpu_driver.py",
        "test_ibucovf_gpu.py")
-BOUND = ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py")
+BOUND = ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py",
+         "ibucov_f_core.py")   # rev 3.1: the XSEC_COLS test reads core.NX * core.NY
 G, T = "ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh"
 # Amendment 4: the comparator's tests read the two recorded products (CPU pilot 62468058, GPU repro 62555107).
 RECORDED = tuple("receipts/connects-%s/%s/central_G18.%s" % (day, sub, ext)
