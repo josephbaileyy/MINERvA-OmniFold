@@ -39,11 +39,11 @@ PAR=1
 PER_EP_BYTES=60000000000
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="240ff9493c0d5ea6a81a56a80496a0b482670c947414037a8a02178c4bb32415 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
-8320a617c2112eb3aff0c905ae45368542765502c45c6bda89035bb5e7806513 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
-e802a489deb6f0cf3fe4fc3c8b2e18e960a1858e120011303a648cf1b11ab5ee docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
+FILES_SHA="4a378342070011e176cd9c56947d67505c225d32446efb5110768142368de73c docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+63f10591b8225021ccf448d85ce568547ad786045d00e1f799d9b4fbac5a922e docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
+eff7f06c8b1a91b8ba9b200c460931dc7cfd31beda97ed0dfbb9a06397672ab1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-09833c655e4497ecf52c1c14ea448d1fc20a2b2fde48ab688e565c55dce9c9c5 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
+defa49bb81bc8a77d3690dec496997fc9b558653091941605ab344f297d72144 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -122,7 +122,8 @@ mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
 used, quota, per, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
-par_ok = math.floor((0.90 * quota - used) / per)
+pad = 0.01 * U[mu[2]]            # B5 (read b2-r1): one display unit of the showquota rounding, and growth before the job runs
+par_ok = math.floor((0.90 * quota - used - pad) / per)
 print("pscratch used %.1f%%; headroom to 90%%: %d endpoint(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, max(par_ok, 0), per, par, min(par, par_ok)))
 if par_ok < 1:
     sys.exit("headroom to 90%% is under one endpoint (%.1f%% used): STOP and report, no override" % (100 * used / quota))
@@ -140,7 +141,7 @@ for f in sys.argv[1:]:
 bad = [p for p in ps if not p.startswith("/pscratch/")]
 sys.exit("non-pscratch path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do test \\\$(realpath -e \\\$p) = \\\$p || { echo NOT-CANONICAL \\\$p; exit 1; }; done\"" \
+  "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
   sed -e "s|__NAME__|$NAME|g" -e "s|__LIMIT__|$LIMIT|g" -e "s|__ROOT__|$ROOT|g" -e "s|__M__|$M|g" \
       -e "s|__HIST__|$HIST|g" -e "s|__B__|$B|g" -e "s|__PAR__|$PAR|g" -e "s|__CONFIGS__|$CONFIGS|g" \
@@ -212,7 +213,7 @@ fetch)
       for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f && printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID; done; \
       for d in */out */stage; do test -d \\\$d && test ! -L \\\$d || continue; \
         find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' -print0 >> $ROOT/fetch-list-$JID; done; \
-      tar --null -T $ROOT/fetch-list-$JID -cf -; rm -f $ROOT/fetch-list-$JID\"" \
+      tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"
   python3 -I -B -c '
@@ -247,6 +248,12 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
   for c in $CONFIGS; do
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["endpoint"])' "$B/$c") || refuse 3 "endpoint of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
+    for f in SHA256SUMS steps.json preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json; do
+      [ -f "$OUT/out/$e/out/$f" ] || refuse 7 "the fetch lacks $e/out/$f"
+    done
+    for f in of_inputs_5d.npz.eavail139.json runEventLoopMC_MEFHC.root.eavail139.json; do
+      [ -f "$OUT/out/$e/stage/$f" ] || refuse 7 "the fetch lacks $e/stage/$f"
+    done
     (cd "$OUT/out/$e/out" && shasum -a 256 -c --ignore-missing SHA256SUMS > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
   done
