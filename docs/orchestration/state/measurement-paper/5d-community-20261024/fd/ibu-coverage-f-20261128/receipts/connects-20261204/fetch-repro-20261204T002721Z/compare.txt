@@ -1,0 +1,39 @@
+{
+ "diffs": [
+  "xsec differs (dtype float64/float64, shape (8, 224)/(8, 224), unequal elements 1517)",
+  "meta controls differs",
+  "meta deploy_head differs"
+ ],
+ "excluded": {
+  "env": {
+   "cpu": {
+    "cpus": 64,
+    "threads": {
+     "MKL_NUM_THREADS": "1",
+     "NUMEXPR_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "64",
+     "OPENBLAS_NUM_THREADS": "1"
+    }
+   },
+   "gpu": {
+    "cpus": 64,
+    "threads": {
+     "MKL_NUM_THREADS": "1",
+     "NUMEXPR_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "64",
+     "OPENBLAS_NUM_THREADS": "1"
+    }
+   }
+  },
+  "job": {
+   "cpu": "62468058",
+   "gpu": "62555107"
+  },
+  "seconds": {
+   "cpu": 186.956,
+   "gpu": 185.216
+  }
+ },
+ "identical": false
+}
+REPRO DIFFERS
