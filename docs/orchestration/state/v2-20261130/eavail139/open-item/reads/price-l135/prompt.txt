@@ -1,0 +1,29 @@
+READ-ONLY task in the git repository at the current directory (main at 82d73ccc). Do not modify anything and run no
+network command. Cite every number as path:line from a committed record (a ledger, sacct receipt, REPORT, binding or
+CATALOG row). Never estimate a number that has no record; write "NO RECORD" and give the exact search you ran.
+
+Context: docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md section 5 lists
+every printed truth-E_avail item with a disposition. The items marked LABEL-135 keep their 135 MeV operands. Joseph
+wants an OPEN ITEM listing what each would cost to rebuild at 139.57 MeV. The core chain (section 2) and four
+add-ins (CT-3b/W2b, REF-G1, RPD, GENCMP X) are already being rebuilt; do NOT price those.
+
+For EACH LABEL-135 row of section 5 (and each distinct study inside a row), find:
+ (1) the study's producing NERSC job(s) and their measured charge in CPU or GPU node-hours, with wall time, from
+     committed ledgers or sacct receipts (job ids, QOS, account m3246 or m3246_g);
+ (2) which of its inputs depend on truth E_avail (so must be rebuilt) and which upstream products it needs first,
+     especially LL5D (Option F: section 3, about 73.4 node-h derived) or the V_Z family (unified_throw_cov.py);
+ (3) whether it is login/local only (0 node-h);
+ (4) a total node-h to rebuild it at 139.57 = the sum of its measured producing jobs (say what is included), and
+     its dependencies.
+Studies to cover (from section 5): purity maps, the (E_avail, W) excess map and q3 projection, V_Z and its seed and
+projected-covariance companions; deterministic-purity coverage (51 of 153); signal-only closure and injection
+(3D, 4D, 5D), background-inclusive closure, the generator-sized E_avail change, withheld generator-derived shapes, the
+hidden q3 deformation; GBDT model dependence, background residual, prior response; rounding, ENS1, paired rounding and
+bootstrap containment, A3 R16, valid-region rescoring; PRR, Tier 3, the noise-free IBU, GBDT model-dependence
+diagnostics; the 3D classifier-family result; the reporting-resolution study; the truth-migration sentences
+(appC:73); supplementary purity projections; the joint test, power, coarse and target/shift checks, F0/F0b grade;
+F1 held-out bias grades; LL5D coverage counts and REGRADE/REGRADE-VF; 1B entry-gate and staged stops (O2).
+Use docs/orchestration/CATALOG.md and the ledgers under docs/orchestration/state/ to locate the jobs.
+Output: one table row per study: study | note sites | producing jobs (ids) | measured node-h (CPU/GPU) with citation |
+depends on (LL5D / V_Z / other) | rebuild total | notes. Then a short totals section (CPU and GPU separately, with
+and without LL5D). Be exhaustive and precise.
