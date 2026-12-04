@@ -9,7 +9,12 @@ ratio file. Its bytes exist only on pscratch.
 - **The producer.** `nd-unfolding/pv-ladder/sbatch_pvl_prep.sh:35` writes `$OUT/prep/ratios`, and `:40` makes
   prep-SHA256SUMS from `$OUT/prep`, whose line 25 is `38e47eb6…  ./ratios/L-5D-PV/nuwro.json`.
 - **The records.** `FD-PRR-DECLARATION.md:583` and `fd/gencmp-e2/INPUTS.sha256:15` name the full path at that sha.
-- **Protected paths.** cov2d's union (37 entries) has no equal, under or above hit.
+- **Protected paths.** The union of `cov2d_protected_paths` over every `production-config.ready.json` (36 entries at
+  `7a3d508c`, 2026-12-04) has no equal, under or above hit for the target or for its four deepest ancestors
+  (`pv-ladder-20261024` and below). `/pscratch`, `/pscratch/sd`, `/pscratch/sd/j` and `/pscratch/sd/j/josephrb` are
+  each above 35 entries. The remote only lstats those directories and opens them as directory fds; it never lists or
+  reads them. No protected path appears in the package's code. (This replaces an earlier line that said a 37-entry
+  union had no hit at all.)
 - **atime.** The file and its ancestors appear in `fd/receipts-ref-g1/atime/atime_groups.txt` and
   `stat-all-20261105T154245Z.txt`. ref-g1's snapshot covers it, which is why the read is O_NOATIME, guarded, and goes to
   cov2d for a ruling first.
