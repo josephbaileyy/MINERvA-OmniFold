@@ -1,4 +1,4 @@
-# FDBIAS Amendment V3E, Addendum 1 (draft, opened 2026-12-02; tag side filled 2026-12-03; the installed side waits for package (b))
+# FDBIAS Amendment V3E, Addendum 1 (draft, opened 2026-12-02; tag side filled 2026-12-03; installed side NOT ESTABLISHED after run 1, 12-04; v1.1 next)
 
 **By** limitation-resolver. V3E (bound `c2d4e9b0`) asks for Addendum 1 "after the card probe and before generation: the
 card and spline file paths and shas, by command, and the model class names", with no numeric parameters in its shared
@@ -50,11 +50,20 @@ and its stdout was committed before it was read (`v3e/card-read/step0/run-0b/std
 
 ## Pending
 
-- **Package (b), the installed side (12-04, by the full path).** A NERSC hash check of these three files under each
-  prof flavour of v3_00_04a against the shas above, plus a count of regular files in `config/G18_02b/` (2 at the tag).
-  It is built on package (a)'s bound pattern, with no copy and no NERSC write. The steps: the director's sha review,
-  the full harness and mutant run, a codex-school plus agy read, cov2d's fence, then a GO. Until it passes, the table
-  above is the tag's and not yet the installed product's.
+- **Package (b), the installed side: NOT ESTABLISHED** (the director, 2026-12-04). This is a NERSC hash check of these
+  three files under each prof flavour of v3_00_04a against the shas above, plus a count of non-directory entries in the
+  tune's directory (2 at the tag). It is built on package (a)'s bound pattern, with no copy and no NERSC write.
+  - **Run 1, 12-04: NO-CANDIDATE from a path-layout design error; not a card verdict.** It used v1 at `cad44778`
+    (`v3e/card-read/run-1/`, committed unread at `8d3bfd40`): `CRD-EXIT rc=0 transcript=VALID verdict=FAIL`. All three
+    candidates were ABSENT under the c2-prof flavour, and the transcript stopped at the count phase, so the e17
+    flavour was never examined. v1 looked for the cards at `<flavour>/config/…`. In the install, the GENIE source tree
+    sits under `<flavour>/GENIE-Generator/`, the root package (a)'s PASS hashed under (`v3e/tuneid-check/run-1/`). No
+    installed card was found, opened or hashed, and the seal is untouched. V3E's card condition stays open.
+  - **Next: v1.1** (the director, 2026-12-04). CANDIDATES and COUNT_DIR take the `GENIE-Generator/` prefix, and the PINS
+    keys stay tag-relative, mapped through the prefix. The harness fixtures are rebuilt on the real layout, with a case
+    tying the prefix to package (a)'s proven tree root and a mutant that drops it. Then: full receipts, one delta-only
+    read by codex-school2, the director's read, cov2d's fence on the new path list, and the director's GO. Until it
+    passes, the table above is the tag's and not yet the installed product's.
 - **Splines: deferred to the generation package** (the director, 2026-12-03, CR-2), per ruling (b): package (b) touches
   no spline. The generation job hashes the published `G1802b00000` files into its sealed log, and the session sees
   counts only. V3E §1's splines row and this addendum's spline row are filled from that record.
