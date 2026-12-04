@@ -1,0 +1,52 @@
+#!/bin/bash
+#SBATCH -J __NAME__
+#SBATCH -A m3246
+#SBATCH -q regular
+#SBATCH -C cpu
+#SBATCH -N 1
+#SBATCH --exclusive
+#SBATCH -t __LIMIT__
+#SBATCH --licenses=scratch,cfs
+#SBATCH --no-requeue
+#SBATCH -o __ROOT__/job-%j.out
+#SBATCH -e __ROOT__/job-%j.err
+# EAVAIL139 binding 2 (EAVAIL139-BINDING-2.md). One driver per endpoint config, run concurrently (at most __PAR__ at
+# a time), each in its own namespace __ROOT__/<endpoint>. The conda setup is binding 1's (no set -e/-u before activate).
+set -o pipefail
+set -C
+eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook)"
+conda activate /global/homes/j/josephrb/.conda/envs/root_6_28 || { echo "[b2] conda activate failed"; exit 2; }
+set -eu
+export TMPDIR=__ROOT__/tmp PYTHONUNBUFFERED=1
+mkdir -m 700 "$TMPDIR"
+test -d __ROOT__ && test ! -L __ROOT__ || { echo "[b2] the job root is not a directory"; exit 3; }
+for pair in "__ROOT__/deploy __M__" "__ROOT__/deploy-hist __HIST__"; do
+  set -- $pair
+  test "$(git -C "$1" rev-parse HEAD)" = "$2" || { echo "[b2] $1 is not at $2"; exit 3; }
+  st=$(git -C "$1" status --porcelain) || { echo "[b2] git status failed in $1"; exit 3; }
+  test -z "$st" || { echo "[b2] $1 is dirty"; exit 3; }
+done
+cd __ROOT__/deploy || exit 3
+sha256sum -c --strict --quiet __ROOT__/binding-files.sha256 || { echo "[b2] a binding file is not at its sha"; exit 3; }
+test "$(command -v python3)" = "__PYTHON__" || { echo "[b2] python3 is $(command -v python3), not __PYTHON__"; exit 3; }
+python3 -c 'import sys; print("[b2] python", sys.version.split()[0])'
+rc_all=0
+pids=()
+names=()
+run_one() {
+  python3 -I -B __ROOT__/deploy/__B__/eavail139_b2_job.py "__ROOT__/deploy/__B__/$1" > "__ROOT__/driver-${1%.json}.log" 2>&1
+}
+for cfg in __CONFIGS__; do
+  while [ "$(jobs -rp | wc -l)" -ge __PAR__ ]; do wait -n || true; done
+  run_one "$cfg" &
+  pids+=("$!"); names+=("$cfg")
+done
+for i in "${!pids[@]}"; do
+  if wait "${pids[$i]}"; then echo "[b2] ${names[$i]} exit 0"; else rc=$?; echo "[b2] ${names[$i]} exit $rc"; rc_all=11; fi
+done
+for cfg in __CONFIGS__; do
+  # the line stays first-column (the fetch's ^[STOP] grep must see it); the config is appended
+  grep -h '^\[STOP\]\|^RESULT ok' "__ROOT__/driver-${cfg%.json}.log" | sed "s|\$|  <${cfg%.json}>|" || true
+done
+echo "[b2] all drivers done, exit $rc_all"
+exit $rc_all
