@@ -57,6 +57,19 @@ def scopes(text):
     return fn, doc
 
 
+def line_tags(line, prot, others):
+    """N5 (read b2-r2): EVERY pattern occurrence on the line counts, not the first only. A protected path is masked out
+    first, so its own /pscratch/ or baseline_flux substring is not counted twice."""
+    rest, tags = line, []
+    for p in prot:
+        if p in rest:
+            tags += ["PROTECTED"] * rest.count(p)
+            rest = rest.replace(p, " ")
+    for p in others:
+        tags += [p] * rest.count(p)
+    return tags
+
+
 def hits():
     cfg = json.loads((HERE / "config-pilot-BeamAngleX_1.json").read_text())
     prot = [l.strip() for l in (HERE / "protected-list.txt").read_text().splitlines() if l.startswith("/")]
@@ -75,12 +88,22 @@ def hits():
         for i, line in enumerate(text.splitlines(), 1):
             if line.strip().startswith("#") or i in doc:
                 continue
-            for p in pats:
-                if p in line:
-                    tag = "PROTECTED" if p in prot else p
-                    out[(tree, rel.split("/")[-1], (fn.get(i) or ["<module>"])[-1], tag)] += 1
-                    break
+            for tag in line_tags(line, prot, pats[len(prot):]):
+                out[(tree, rel.split("/")[-1], (fn.get(i) or ["<module>"])[-1], tag)] += 1
     return out
+
+
+class TestLineTags(unittest.TestCase):
+    def test_a_second_token_on_an_allowlisted_line_counts(self):
+        line = 'p = "/pscratch/sd/x"  ; q = "/global/cfs/cdirs/y"'
+        self.assertEqual(sorted(line_tags(line, [], ["/global/cfs", "/pscratch/"])), ["/global/cfs", "/pscratch/"])
+
+    def test_a_protected_path_is_not_double_counted(self):
+        prot = ["/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux"]
+        self.assertEqual(line_tags(f'd = "{prot[0]}"', prot, ["baseline_flux", "/pscratch/"]), ["PROTECTED"])
+
+    def test_repeats_count(self):
+        self.assertEqual(line_tags('"/pscratch/a", "/pscratch/b"', [], ["/pscratch/"]), ["/pscratch/", "/pscratch/"])
 
 
 class TestClosure(unittest.TestCase):

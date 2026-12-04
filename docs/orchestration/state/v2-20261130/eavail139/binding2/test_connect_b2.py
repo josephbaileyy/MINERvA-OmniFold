@@ -226,13 +226,19 @@ class Rig:
         return [l for l in self.log.read_text().splitlines() if l.strip()]
 
 
-def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None):
-    sums = b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  steps.json\n"
-    members = {f"./{E}/out/SHA256SUMS": sums, f"./{E}/out/steps.json": b"",
-               f"./driver-{CFG}.log": b"RESULT ok\n"}
+def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
+                        sums_skip=(), sums_empty=False):
+    import hashlib
+    members = {f"./{E}/out/steps.json": b"", f"./driver-{CFG}.log": b"RESULT ok\n"}
     for n in ("preflight.json", f"lat_{E}_v2.npz.eavail139.json", f"cexact-{E}.json", f"lat_{E}_bkg.arrays.json",
               "pins-check.json"):
         members[f"./{E}/out/{n}"] = b"{}"
+    pre = f"./{E}/out/"
+    sums = b"" if sums_empty else b"".join(
+        hashlib.sha256(v).hexdigest().encode() + b"  " + k[len(pre):].encode() + b"\n"
+        for k, v in sorted(members.items()) if k.startswith(pre) and k[len(pre):] not in sums_skip)
+    members[f"./{E}/out/SHA256SUMS"] = sums
+    members.update(extra or {})
     for n in ("of_inputs_5d.npz.eavail139.json", "runEventLoopMC_MEFHC.root.eavail139.json"):
         members[f"./{E}/stage/{n}"] = b"{}"
     if npz_member:
@@ -300,6 +306,29 @@ class TestLocalGates(RigCase):
         self.assertIn("cov2d-ack TEST-NO-ACK", code)
         self.assertIn("director-go TEST-NO-GO", code)
 
+    def test_m15_a_phase_env_sha_mismatch_refuses(self):
+        r = self.make()
+        p = r.clone / B / "eavail139_b2_connect_pilot.sh"
+        p.write_text(p.read_text().replace("\nENV_SHA=none\n", "\nENV_SHA=" + "a" * 64 + "\n", 1))
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("ENV_SHA", out)
+        self.assertEqual(r.calls(), [])
+
+    def test_n1_a_dot_component_in_an_input_path_refuses(self):
+        """the template's own path-list snippet, run on a config whose pscratch input has a '..' component"""
+        tmpl = (HERE / "eavail139_b2_connect.template.sh").read_text()
+        a = tmpl.index("PATHS=$(cd \"$R\" && python3 -I -B -c '") + len("PATHS=$(cd \"$R\" && python3 -I -B -c '")
+        code = tmpl[a:tmpl.index("' $(for c in $CONFIGS", a)]
+        with tempfile.TemporaryDirectory() as td:
+            for bad, want in (("/pscratch/sd/j/josephrb/x/../y.npz", 1), ("/pscratch/sd/j/josephrb//y.npz", 1),
+                              ("/pscratch/sd/j/josephrb/./y.npz", 1), ("/pscratch/sd/j/josephrb/y.npz", 0)):
+                c = Path(td) / "c.json"
+                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b2-pilot/E",
+                                         "steps": [{"inputs": [bad]}]}))
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
+                self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
+
     def test_wrong_m_refuses(self):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), "0" * 40, "--check-only")
@@ -331,6 +360,7 @@ class TestSubmit(RigCase):
         sb = (r.t / "sbatch-copy").read_text()
         self.assertNotRegex(sb, r"__[A-Z_]+__")
         self.assertIn(f"#SBATCH -J {NAME}", sb)
+        self.assertIn("export EAV139_EXPECT_ENV_SHA256=none", sb)                    # M15: the pilot records
 
     def test_quota_headroom_under_one_endpoint_refuses_before_any_write(self):
         r = self.make({"showquota": quota("17.99")})
@@ -510,6 +540,37 @@ class TestFetch(RigCase):
         rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("lacks", out)
+
+    def test_n2_sums_must_verify_every_required_receipt(self):
+        for kw in ({"sums_skip": ("cexact-BeamAngleX_1.json",)}, {"sums_empty": True}):
+            r = self.rig(**kw)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn("does not verify", out)
+
+    def test_m11_an_absolute_or_unprefixed_member_refuses(self):
+        for name in ("/etc/eav139-escape", "BeamAngleX_1/out/x.txt", "./BeamAngleX_1/./out/x", "./a//b"):
+            r = self.rig(extra={name: b"x"})
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (name, out))
+            self.assertIn("tar member", out)
+        self.assertFalse(Path("/etc/eav139-escape").exists())
+
+    def test_m11_a_missing_driver_log_refuses(self):
+        r = self.rig(drop=f"./driver-{CFG}.log")
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("lacks driver-", out)
+
+    def test_m8_the_fetch_walks_the_roster_not_a_glob(self):
+        r = self.rig()
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        tar = [c for c in r.calls() if "tar --null" in c]
+        self.assertEqual(len(tar), 1)
+        self.assertIn(f"for e in {E}; do", tar[0])
+        self.assertNotIn("*/out", tar[0])
+        self.assertIn("|| exit 9", tar[0])
 
     def test_unlogged_job_refused_locally(self):
         r = self.rig()
