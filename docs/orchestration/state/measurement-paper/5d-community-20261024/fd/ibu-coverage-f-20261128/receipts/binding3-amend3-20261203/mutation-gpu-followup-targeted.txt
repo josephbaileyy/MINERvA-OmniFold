@@ -1,0 +1,12 @@
+# targeted GPU mutation run, amendment 3 follow-up: t-billing-off (the full run's survivor) and c-role-else-pass (cov2d's)
+tree a0db653f400e8160f8b46baaf64b7377befba189
+start_utc 2026-12-03T23:47:46Z
+command (in gpu-bulk/): env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 nice -n 10 caffeinate -i python3 -I -B mutants_ibucovf_gpu.py t-billing-off c-role-else-pass < /dev/null
+runner gpu-bulk/mutants_ibucovf_gpu.py ef46daf010119536b215dd61c23a218dc8f1cd8ec49b00915ac5790bf1ab605c
+test gpu-bulk/test_ibucovf_gpu.py 55d105751550661af14bc7048667a75049d582c7d427f626cab48f2b89a6458d
+runner rc 0 (background task exit 0); after the run HEAD a0db653f, gpu-bulk sources unchanged
+---
+baseline suite passes (Layout, Gate, Compare, Driver); 2 mutants; start 2026-12-03T23:50:12Z
+c-role-else-pass           killed
+t-billing-off              killed
+end 2026-12-03T23:54:43Z: 2/2 killed

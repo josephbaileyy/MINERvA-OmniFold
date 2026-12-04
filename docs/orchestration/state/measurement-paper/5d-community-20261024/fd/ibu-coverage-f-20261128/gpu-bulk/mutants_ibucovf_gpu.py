@@ -118,6 +118,8 @@ MUTANTS = [
     ("t3-repro-role", T, 'row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" gpu', 'row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" cpu'),
     ("t3-print-pilot-off", T, '  echo "sacct row of the CPU pilot $PJ: $(head -3 "$OUT/sacct-pilot.txt")"', "  :"),
     ("t3-print-repro-off", T, '  echo "sacct row of $NAME $jid: $(head -3 "$OUT/sacct-repro.txt")"', "  :"),
+    # --- amendment 3 follow-up: an unknown role fails closed (cov2d's mutant)
+    ("c-role-else-pass", T, "else:\n    ok = False\n", "else:\n    ok = ok\n"),
     ("t-billing-off", T, '|| refuse 7 "the GPU node\'s billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"', "|| true"),
     ("t-fetch-out-dir-joined", T, "fetch $NS out-gpurepro $UNIT.npz", "fetch $NS/out-gpurepro $UNIT.npz"),
     ("t-fetch-done-off", T, '[ "$(tail -n 1 "$OUT/fetch.err")" = "FETCH-DONE 3 files" ] || refuse 7', "true || refuse 7"),
