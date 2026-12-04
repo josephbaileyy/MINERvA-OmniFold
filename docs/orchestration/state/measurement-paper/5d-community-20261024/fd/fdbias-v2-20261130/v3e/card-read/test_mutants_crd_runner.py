@@ -34,16 +34,27 @@ class Classify(unittest.TestCase):
         self.assertEqual(mc.classify(run(), ["a", "b"], ["b"], BASE, "b"), "SURVIVED", "a reconciled, different inventory")
 
     def test_disk_full_and_quota_are_invalid_even_beside_a_kill(self):
-        for out, err in (("CASE b: FAIL No space left on device\n", ""), ("", "... [Errno 28] ..."),
+        for out, err in (("CASE b: FAIL No space left on device\n", ""), ("", "copy failed: No space left on device (mid-line)"),
                          ("x Disk quota exceeded y\n", ""), ("", "write failed: Disk quota exceeded")):
             with self.subTest(stdout=out, stderr=err):
                 self.assertEqual(mc.classify(run(stdout=out, stderr=err), BASE, ["b"], BASE, "b"), "INVALID")
 
-    def test_harness_oserror_lines_are_invalid(self):
-        for line in (ENOSPC_TAIL, "PermissionError: [Errno 13] Permission denied: 'x'\n",
-                     "fixture.CustomOSError: [Errno 5] Input/output error\n", "OSError: [Errno -2] odd negative errno\n"):
-            with self.subTest(line=line[-60:]):
+    def test_errno_set(self):
+        """The director's ruling (a): only infrastructure errnos (by symbolic name) or a negative one are INVALID."""
+        import errno
+        for line in (ENOSPC_TAIL, f"fixture.CustomOSError: [Errno {errno.EIO}] Input/output error\n",
+                     f"OSError: [Errno {errno.ENOSPC}] x\n", "OSError: [Errno -2] odd negative errno\n",
+                     f"BlockingIOError: [Errno {errno.EAGAIN}] Resource temporarily unavailable\n"):
+            with self.subTest(invalid=line[-50:]):
                 self.assertEqual(mc.classify(run(stderr=line), BASE, ["b"], BASE, "b"), "INVALID")
+        for line in (f"FileNotFoundError: [Errno {errno.ENOENT}] No such file or directory: '/x/mutant-probe'\n",
+                     f"pkg.mod.PermissionError: [Errno {errno.EACCES}] Permission denied: 'x'\n"):
+            with self.subTest(not_invalid=line[-50:]):
+                self.assertEqual(mc.classify(run(stderr=line), BASE, ["b"], BASE, "b"), "KILLED")
+                self.assertEqual(mc.classify(run(stderr=line), BASE, ["a"], BASE, "b"), "SURVIVED",
+                                 "a non-infrastructure errno line is no evidence of a kill")
+        self.assertEqual(mc.INFRA_ERRNOS, frozenset(getattr(errno, n) for n in (
+            "EIO", "ENOMEM", "ENFILE", "EMFILE", "EFBIG", "ENOSPC", "EROFS", "ENOBUFS", "EDQUOT", "EAGAIN")))
 
     def test_unreconciled_tally_is_invalid(self):
         self.assertEqual(mc.classify(run(), None, ["b"], BASE, "b"), "INVALID")

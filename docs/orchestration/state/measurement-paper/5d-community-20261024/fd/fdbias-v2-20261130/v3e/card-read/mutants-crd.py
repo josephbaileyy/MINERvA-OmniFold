@@ -28,6 +28,7 @@ New in (b):
 - remote_constants' shape checks in the validator (sorted PINS == CANDIDATES, three distinct candidates, 64-hex pins,
   a positive integer count). They are equivalent on every remote the harness can build, since the fixture copy rewrites
   only PINS values, and any remote whose constants break them already fails every VALID case through the walk itself."""
+import errno
 import hashlib
 import os
 import re
@@ -253,14 +254,24 @@ def parse(r):
 # An infrastructure error is never a verdict (the director, 2026-12-04, after an ENOSPC made two mutants "survive";
 # round 2 of read crd-v11, findings 8 and 9). A mutant is INVALID, and the campaign stops, on:
 # - a full disk or exceeded quota named anywhere in the harness's output;
-# - an errno-bearing exception line in the harness's own stderr, qualified names and negative errnos included (the
-#   cases' injected EIO faults stay inside their transcripts);
+# - an exception line in the harness's own stderr carrying an infrastructure errno (INFRA_ERRNO_NAMES) or a negative
+#   one, qualified names included (the cases' injected EIO faults stay inside their transcripts);
 # - an unreconciled tally (an incomplete run), or the runner's own timeout;
 # - free space on /tmp or the worktree's filesystem below FLOOR at any 0.5 s sample during the run (a fill that comes and
 #   goes between two samples is a stated limit), since a connector's ENOSPC is hidden behind its closed stderr;
 # - an OSError while preparing or running the mutant.
-DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded|\bENOSPC\b|\[Errno 28\]")
-HARNESS_OSERROR = re.compile(r"^[\w.]+: \[Errno -?\d+\]", re.M)
+DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded|\bENOSPC\b")
+# Only an INFRASTRUCTURE errno makes an errno line INVALID (the director's ruling (a), 2026-12-04): resolved by symbolic
+# name from this platform's errno module (an unknown name fails loudly), plus any negative errno. Any other errno line
+# (ENOENT, EACCES, ...) counts nowhere: neither INVALID nor evidence of a kill.
+INFRA_ERRNO_NAMES = ("EIO", "ENOMEM", "ENFILE", "EMFILE", "EFBIG", "ENOSPC", "EROFS", "ENOBUFS", "EDQUOT", "EAGAIN")
+INFRA_ERRNOS = frozenset(getattr(errno, n) for n in INFRA_ERRNO_NAMES)
+ERRNO_LINE = re.compile(r"^[\w.]+: \[Errno (-?\d+)\]", re.M)
+
+
+def infra_errno(text: str) -> bool:
+    """True if any errno-bearing exception line in text carries an infrastructure errno or a negative one."""
+    return any(int(n) < 0 or int(n) in INFRA_ERRNOS for n in ERRNO_LINE.findall(text))
 FLOOR = 2 * 1024 ** 3               # bytes; the least free space a run may see
 START_GATE = 30 * 1024 ** 3         # bytes; the campaign refuses to start below this
 WATCH = ("/tmp", str(HERE))         # the harness's temporary tree, and the worktree's filesystem
@@ -320,7 +331,7 @@ def watched(fn, *a, poll=POLL):
 
 def classify(r, inv, failed, baseline, target, low=None) -> str:
     """KILLED, SURVIVED or INVALID for one mutant's harness run (inv is None when the tally did not reconcile)."""
-    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or HARNESS_OSERROR.search(r.stderr) or inv is None \
+    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or infra_errno(r.stderr) or inv is None \
             or (low is not None and low < FLOOR):
         return "INVALID"
     return "KILLED" if r.returncode != 0 and inv == baseline and target in failed else "SURVIVED"

@@ -27,7 +27,7 @@ step 0b on the tag's copies (`step0/`).
 | `validate-crd.py` | `221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71` | The validator. Package (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It has the card schema (three candidate lines then `CRD COUNT` per flavour), recomputes MATCH and the verdict from FILE/ABSENT/COUNT and PINS, and adds a count phase to the cut-short rules. |
 | `connect-crd.sh` | `8c6e04b45cbb8b9e387da72173dc492fe0da9de2d7dda67edcfc8c5e26c86747` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. v1.1 changes only BOUND and the header's version. |
 | `harness-crd.py` | `ac9755edbdadfc402018938cd98be889b6324dc94bc5b21b9f9c801a9af889a8` | 116 cases at v1.1, plus three in round 2 (below). |
-| `mutants-crd.py` | `03cfcacd442e6a5a18bf2f3e3a46b1b49de1db8e4ac81c4270e925b0b2d18e9a` | 99 mutants (95 at v1.1, four in round 2), each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
+| `mutants-crd.py` | `f49bf19dc2a02a2051e8b3a5375ce60e8f55bf684f7053b1df729d77c895f861` | 99 mutants (95 at v1.1, four in round 2), each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
 
 **The harness on sealed cards.** The real cards are sealed (V3E; CR-1), so unlike package (a) they cannot be fixtures.
 The harness runs a fixture-pinned copy of the package under test:
@@ -64,7 +64,7 @@ It also adds four mutants: TREE dropped from the candidate walk, from the count 
 symlink followed. **Round 2** (read crd-v11) adds the cases `not-dir-tree`, `eacces-tree` and `cleanup-moved-lock`,
 and the mutants `tree-concat`, `tree-augassign`, `tree-global-rebind` and `restore-modes-gone`.
 
-**Limits** (package (a)'s L1–L5 carry over, plus L6–L13):
+**Limits** (package (a)'s L1–L5 carry over, plus L6–L14):
 - **L6, scope.** The card check covers the tune's own cards and CommonParam.xml, as ruling (b) scopes it. Per-algorithm
   default XMLs elsewhere under `config/` are outside the ruling and are not checked.
 - **L7, the count.** It counts non-directory entries, so it shows the layout equals the tag's (two cards). It cannot
@@ -91,13 +91,19 @@ and the mutants `tree-concat`, `tree-augassign`, `tree-global-rebind` and `resto
 
 - **L11, the free-space monitor's gap** (round 2, finding 9). A disk that fills and frees again between two 0.5 s
   samples, with the connector's diagnostic hidden, can still let a mutant be credited. <!-- absence-ok: a stated residual of the runner; not a claim about any result -->
+- **L14, non-infrastructure errnos** (the director's ruling (a), 2026-12-04). An infrastructure ENOENT or EACCES
+  that happens to fail a mutant's named case would be credited as a kill; the free-space monitor and the disk and
+  quota substrings cover the disk case. <!-- absence-ok: a stated residual of the runner; not a claim about any result -->
 - **L12, dynamic writes to TREE** (round 2, finding 4). `tree-root-proven` refuses every syntactic binding and the
   substrings `globals()` and `setattr(`; other dynamic writes (`exec`, `vars()`, `sys.modules`) are not checked.
 - **L13, a TREE link in the count walk** (round 2, finding 6). It is unreachable: the candidate walk always opens
   TREE first and stops on a link (`link-tree`), so no case can reach the count walk with TREE a link.
 
-**v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness. **Round 2** (read crd-v11, findings 8–10, the director's rulings): the stderr pattern is `^[\w.]+: \[Errno -?\d+\]`
-(qualified names, negative errnos); "No space left on device" or "Disk quota exceeded" anywhere in either stream is
+**v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness. **Round 2** (read crd-v11, findings 8–10, the director's rulings): an exception line in the harness's own stderr
+matching `^[\w.]+: \[Errno (-?\d+)\]` (qualified names included) is INVALID only for an infrastructure errno,
+resolved by symbolic name from the platform's errno module (EIO, ENOMEM, ENFILE, EMFILE, EFBIG, ENOSPC, EROFS,
+ENOBUFS, EDQUOT, EAGAIN) or a negative one; any other errno line counts nowhere (ruled after the v2.3 pre-check, where
+a mutant's own ENOENT was made INVALID); "No space left on device" or "Disk quota exceeded" anywhere in either stream is
 INVALID; a statvfs monitor samples /tmp and the worktree's filesystem every 0.5 s during each run and around the
 baseline, and a least free space below 2 GiB makes the run INVALID (a connector's ENOSPC is hidden behind its closed
 stderr); the campaign refuses to start below 30 GiB free; the runner's own timeout is INVALID; and a harness run that
