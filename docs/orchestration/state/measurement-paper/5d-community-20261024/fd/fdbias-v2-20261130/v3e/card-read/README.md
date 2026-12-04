@@ -1,4 +1,4 @@
-# FDBIAS V3E package (b) v1: the installed G18_02b card hash check (for the director's review; NOT RUN)
+# FDBIAS V3E package (b) v1.1: the installed G18_02b card hash check (v1 ran once, run 1: NO-CANDIDATE; v1.1 NOT RUN)
 
 **By** limitation-resolver, 2026-12-03. **Under** V3E (bound `c2d4e9b0`), the director's ruling (b) of 2026-12-02 and
 CR-1–CR-3 of 2026-12-03. Ruling (b), verbatim: "The card read is limited to config/G18_02b/ itself plus the top-level
@@ -12,7 +12,10 @@ file counts reach cov2d."
 - `config/G18_02b/TuneGeneratorList.xml`.
 
 It does this under both prof flavours, and also counts the non-directory entries directly in `config/G18_02b/` (the tag
-has exactly the two cards). It is package (a)'s bound pattern: no copy, no NERSC write, no pscratch call, no name from
+has exactly the two cards). **All these paths are tag-relative, and v1.1 resolves them under `<flavour>/GENIE-Generator/`**
+(TREE). That is the install's source-tree root, where package (a)'s run 1 hashed TuneId (`../tuneid-check/run-1/`).
+Transcript lines carry the tag-relative paths. v1 looked directly under `<flavour>/` and its run 1 found nothing
+(`run-1/README.md`: NO-CANDIDATE, a path-layout design error, not a card verdict). It is package (a)'s bound pattern: no copy, no NERSC write, no pscratch call, no name from
 any listing leaving the process, and no card content crossing back. By the remote's design, only plaintext shas, fixed
 names and a count cross back. Unexpected ssh startup or transport output can still land in the local 0700 OUT, never in
 the session. If it makes the transcript INVALID, it is quarantined and escalated (staging, below). Class names come from
@@ -20,11 +23,11 @@ step 0b on the tag's copies (`step0/`).
 
 | file | sha256 | what it does |
 |---|---|---|
-| `crd-remote.py` | `93ebe131d2175513e5d63bec5208895cdd884dccc84756cd05af0389cdbeec5e` | The remote. Package (a)'s walk, open and hash functions are byte-identical (only `say()`'s prefix differs). New: PINS (the step-0 shas), the count (`listdir` on the G18_02b dir fd, `lstat` per entry, non-directories counted, no name returned), and the verdict: NO-CANDIDATE > MISMATCH > COUNT > PASS. |
+| `crd-remote.py` | `73cf0c6569f53d587404185e1e038b24ed53cdd39aa9fa95d3c5b5a57b269d82` | The remote. Package (a)'s walk, open and hash functions are byte-identical (only `say()`'s prefix differs), except that v1.1's `candidate()` walks TREE before the candidate's directories. New: TREE = ("GENIE-Generator",), walked like every component (lstat, no-follow, O_DIRECTORY); PINS (the step-0 shas), the count (`listdir` on the G18_02b dir fd, `lstat` per entry, non-directories counted, no name returned), and the verdict: NO-CANDIDATE > MISMATCH > COUNT > PASS. |
 | `validate-crd.py` | `221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71` | The validator. Package (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It has the card schema (three candidate lines then `CRD COUNT` per flavour), recomputes MATCH and the verdict from FILE/ABSENT/COUNT and PINS, and adds a count phase to the cut-short rules. |
-| `connect-crd.sh` | `c73974346447316858d53e9e6dad2303fea8d727f72da49c5b6bedee3e0f7c45` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. |
-| `harness-crd.py` | `209addd1bdc6e1ba7f552dffa4e79efbb6e763462c6d66551c4c80b6fc9a0727` | 112 cases (below). |
-| `mutants-crd.py` | `14dc671de3d7f2cc55abd45cd15a2a6a3c6be10a3fac5717c522db5771d0674c` | 91 mutants, each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
+| `connect-crd.sh` | `8c6e04b45cbb8b9e387da72173dc492fe0da9de2d7dda67edcfc8c5e26c86747` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. v1.1 changes only BOUND and the header's version. |
+| `harness-crd.py` | `7c40ed2e6d893089561a6784ba8bb8939c42fcd7db2fcfd943cf819d115394bc` | 116 cases (below). |
+| `mutants-crd.py` | `f15a8de2ee923bd9a62796638086d7b2548a7060d88463476aaed3e0c2e63bd9` | 95 mutants, each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
 
 **The harness on sealed cards.** The real cards are sealed (V3E; CR-1), so unlike package (a) they cannot be fixtures.
 The harness runs a fixture-pinned copy of the package under test:
@@ -46,7 +49,15 @@ scanned separately. Some direct `check()` cases do not go through `boundary()` (
 walk and links, the leaves and access, the wall and interruption, the quarantine, forged, lying and damaged transcripts
 (count-lie-only, count-noncanonical), the cut-short rules with the count phase, refusals, and fault injection on the
 remote (fstat, read, close, the count's listdir and lstat, and the count's value with a link not followed). It also
-checks the production package itself.
+checks the production package itself. **v1.1** builds every fixture on the install's layout (cards under
+`<flavour>/GENIE-Generator/`), with v1's layout as a chmod-000 decoy under every flavour. It adds four cases:
+- `no-tree`: v1's run 1 reproduced line for line;
+- `v1-layout-only`: valid cards at v1's path and no TREE, still NO-CANDIDATE;
+- `link-tree`: LINK;
+- `tree-root-proven`: TREE equals the root that package (a)'s run 1 hashed TuneId.cxx under in both flavours, read from
+  that committed transcript.
+It also adds four mutants: TREE dropped from the candidate walk, from the count walk, TREE's literal changed, and a TREE
+symlink followed.
 
 **Limits** (package (a)'s L1–L5 carry over, plus):
 - **L6, scope.** The card check covers the tune's own cards and CommonParam.xml, as ruling (b) scopes it. Per-algorithm
@@ -73,8 +84,11 @@ checks the production package itself.
   - `production-pins` does not check step 0's tag line, trailer, row uniqueness or commit (that record was committed
     before use at 31ef09d8 and reviewed at CR-1).
 
-**Receipts**, both at head `b922455a` (the five files above), run from a separate clean worktree under nice 10 with
-threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
+**v1.1 receipts:** pending, after the closure fetch's campaign. They will be `receipts/harness-v1.1.txt` and
+`receipts/mutants-v1.1.txt` at one head.
+
+**v1 receipts** (superseded by v1.1; kept as the record of what run 1 launched), both at head `b922455a`, run from a
+separate clean worktree under nice 10 with threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
 - `receipts/harness-v1.txt` (`f841ad81…`): CASES 112 PASS 112 FAIL 0, RC=0.
 - `receipts/mutants-v1.txt` (`6585c910…`): baseline 112 all PASS; MUTANTS 91; not killed by their target: 0; anchor
   errors: 0; RC=0.
@@ -96,8 +110,15 @@ and the exit line. Never `quarantine-do-not-read/`; never `listing.*` from an IN
 holding `INVALID-DO-NOT-READ`, nothing beyond its SHA256SUMS-listed files. Any INVALID or refused run goes to cov2d and
 the director before anything else is done with it (V3E §1 escalation).
 
-**Run, only after:** the director's review of the receipts, the two-family read and its closure check, the director's
-read of the doc commit, cov2d's fence (which includes the launch-environment confirmation, point 39) and a fresh ack,
-and the director's GO:
+**v1 ran once** (run 1, 12-04, under the conditions above: `run-1/`). **v1.1 runs only after** (the director,
+2026-12-04):
+- the director has the v1.1 shas;
+- the full v1.1 receipts;
+- one delta-only read by codex-school2 on the v1.1 diff;
+- the director's read;
+- cov2d's fence on the new path list (with `GENIE-Generator/` in every candidate and count path) and a fresh ack;
+- the director's GO.
+
+The command:
 `caffeinate -i bash connect-crd.sh <sha256 of crd-remote.py named in the GO> <parent dir>`. That is one login-node ssh.
 The record is committed before it is read, and then Addendum 1's installed side is filled.
