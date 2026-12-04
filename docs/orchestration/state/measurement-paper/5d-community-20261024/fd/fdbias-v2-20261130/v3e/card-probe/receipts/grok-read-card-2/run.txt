@@ -1,0 +1,5 @@
+grok grok 1.0.92 (b06756fd6256) [stable]
+flags: --sandbox read-only -m grok-4.7 --reasoning-effort high --disable-web-search --no-subagents --disallowed-tools Write,search_replace,image_gen,image_edit,image_to_video,reference_to_video,scheduler_create --permission-mode bypassPermissions --output-format plain -p <prompt.txt>, stdin </dev/null
+cwd: a fresh directory holding only copies: git archive of v3e/card-probe/ at commit 0e8e31dd524e4cffb82cd41229ca525f74517095 (card-remote.sh 3ac919d9, connect-card.sh 47c4dccf, incl. read 1's receipts), and AMENDMENT-V3E-20261201.md (sha256 c2d4e9b0)
+rc 0; stderr bytes: 0; 'sandbox could not be applied' present: 0
+verdict: READY (read 1's BLOCKER and 10 MAJORs FIXED, outer-rc MAJOR PARTLY (accepted residue); 9 MINOR)

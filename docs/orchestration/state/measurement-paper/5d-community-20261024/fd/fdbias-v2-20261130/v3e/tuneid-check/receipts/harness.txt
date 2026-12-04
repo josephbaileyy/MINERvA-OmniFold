@@ -1,0 +1,28 @@
+# head 769c8ab215b41f7628660cddb063d763d31786c9; /bin/bash harness-tid.sh; 2026-12-02T19:00:54Z
+CASE pass: PASS
+CASE canary-absent: PASS
+CASE pass-files: PASS
+CASE remote-command-unsets-test-env: PASS
+CASE timestamps-host-local-only: PASS
+CASE header-only: PASS
+CASE include-only: PASS
+CASE mismatch-h: PASS
+CASE mismatch-cxx: PASS
+CASE cxx-partial: PASS
+CASE missing-flavour: PASS
+CASE no-candidate: PASS
+CASE default-pins-are-real: PASS
+CASE pin-literals: PASS
+CASE stuck-hash: PASS
+CASE stuck-remote: PASS
+CASE term-ignored-escalates-to-kill: PASS
+CASE off-list-line: PASS
+CASE no-ac: PASS
+CASE go-mismatch: PASS
+CASE out-exists: PASS
+CASE link-candidate: PASS
+CASE link-intermediate: PASS
+CASE link-flavour: PASS
+CASE bound-mismatch: PASS
+CASES 25 PASS 25 FAIL 0
+RC=0

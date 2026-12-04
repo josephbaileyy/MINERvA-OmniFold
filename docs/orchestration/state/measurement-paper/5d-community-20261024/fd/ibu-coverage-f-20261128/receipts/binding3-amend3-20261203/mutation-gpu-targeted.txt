@@ -1,0 +1,27 @@
+# targeted GPU mutation run, IBUCOV-F-BINDING-3 amendment 3 (the 3 re-anchored and 16 new mutants)
+tree da8120b9a0099df55ce16df337884db92f7ebcec
+start_utc 2026-12-03T19:09:25Z
+command (in gpu-bulk/): env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 nice -n 10 caffeinate -i python3 -I -B mutants_ibucovf_gpu.py t-sacct-off t-exit-off t-repro-account t3-cpu-eq-regular t3-cpu-any-qos t3-cpu-startswith t3-cpu-account t3-gpu-eq-regular t3-gpu-startswith t3-gpu-unanchored t3-gpu-accept-debug t3-gpu-any-qos t3-gpu-gres-off t3-gpu-gres-zero t3-gpu-gres-substr t3-pilot-role t3-repro-role t3-print-pilot-off t3-print-repro-off < /dev/null
+runner gpu-bulk/mutants_ibucovf_gpu.py d8c2bb4f42d519f8d01066f82f3b1cd6c7a40c4ba4b3406c4f021f5ac698ebaf
+---
+baseline suite passes (Layout, Gate, Compare, Driver); 19 mutants; start 2026-12-03T19:11:47Z
+t-sacct-off                killed
+t-exit-off                 killed
+t-repro-account            killed
+t3-cpu-eq-regular          killed
+t3-cpu-any-qos             killed
+t3-cpu-startswith          killed
+t3-cpu-account             killed
+t3-gpu-eq-regular          killed
+t3-gpu-startswith          killed
+t3-gpu-unanchored          killed
+t3-gpu-accept-debug        killed
+t3-gpu-any-qos             killed
+t3-gpu-gres-off            killed
+t3-gpu-gres-zero           killed
+t3-gpu-gres-substr         killed
+t3-pilot-role              killed
+t3-repro-role              killed
+t3-print-pilot-off         killed
+t3-print-repro-off         killed
+end 2026-12-03T19:50:03Z: 19/19 killed

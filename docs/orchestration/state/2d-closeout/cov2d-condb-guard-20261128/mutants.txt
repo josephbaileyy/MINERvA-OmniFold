@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-01T01:04:01Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab  cov2d_condb_guard.sh
-# sha256 eaa79e079e0018b204e50f2101e231701370c155f05bbcd86ee501fe2e1e5ec7  test_cov2d_condb_guard.sh
-# sha256 fc4b9ce3d6e843df433fbda0065b61f969ef0b9fe88984479ac90e033fbb5bd5  mutate_cov2d_condb_guard.py
+# run: 2026-12-04T00:00:21Z host=DN0a25648a bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 1d12b1e24d8915822513253618a487f96bf11e49ee93ab56027bc08f62dffe20  cov2d_condb_guard.sh
+# sha256 4d3a7c4f143edb83fdf4702a7cb2878e1cccc3a7269d5231896b4942640dd0c5  test_cov2d_condb_guard.sh
+# sha256 97329e259d2f3318a9b00881a60a96b5712ff1aaf164636637d76cd5fc8549d8  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -78,9 +78,10 @@ KILLED repeated name allowed
 KILLED malformed pins exit 0
 KILLED closed set widened
 KILLED closed set narrowed
+KILLED closed set loses ibucovf_gpurepro
 KILLED committed pair changed
 KILLED committed list emptied
 KILLED committed pair set to the test id
-KILLED committed list gains a pair
-total 79 killed 79
+KILLED committed list keeps the spent pair
+total 80 killed 80
 # exit 0

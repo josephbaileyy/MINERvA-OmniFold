@@ -1,0 +1,56 @@
+# head 4e81072958357ac3a3aa1f9947a7f13c943e4685; python3 -I harness-tid.py; 2026-12-03T03:10:07Z
+CASE pass: PASS
+CASE pass-six-files: PASS
+CASE ssh-once-exact-argv: PASS
+CASE out-private: PASS
+CASE log-local-only: PASS
+CASE remote-python-recorded: PASS
+CASE header-only: PASS
+CASE include-only: PASS
+CASE mismatch-h: PASS
+CASE mismatch-cxx: PASS
+CASE cxx-partial: PASS
+CASE flavours: PASS
+CASE no-candidate: PASS
+CASE missing-release: PASS
+CASE link-ancestor-genie: PASS
+CASE link-ancestor-release: PASS
+CASE link-flavour: PASS
+CASE link-intermediate: PASS
+CASE link-candidate: PASS
+CASE fifo-leaf: PASS
+CASE dir-leaf: PASS
+CASE not-dir: PASS
+CASE eacces-not-absent: PASS
+CASE slow-op: PASS
+CASE wall-term: PASS
+CASE wall-kill: PASS
+CASE forged-pass: PASS
+CASE old-python: PASS
+CASE lie-recomputed: PASS
+CASE stderr-with-valid-stdout: PASS
+CASE unterminated: PASS
+CASE nul-byte: PASS
+CASE non-ascii: PASS
+CASE ssh-rc-nonzero: PASS
+CASE blank-lines: PASS
+CASE off-list-line: PASS
+CASE sent-changed: PASS
+CASE usage-args: PASS
+CASE usage-go-format: PASS
+CASE go-mismatch: PASS
+CASE no-ac: PASS
+CASE pmset-fails: PASS
+CASE wall-not-integer: PASS
+CASE wall-too-long: PASS
+CASE wall-empty: PASS
+CASE bound-mismatch: PASS
+CASE validator-bound-mismatch: PASS
+CASE production-pins: PASS
+CASE production-bound: PASS
+CASE production-runas: PASS
+CASE production-connector-is-tested-copy: PASS
+CASE production-remote-is-tested-copy: PASS
+INVENTORY pass pass-six-files ssh-once-exact-argv out-private log-local-only remote-python-recorded header-only include-only mismatch-h mismatch-cxx cxx-partial flavours no-candidate missing-release link-ancestor-genie link-ancestor-release link-flavour link-intermediate link-candidate fifo-leaf dir-leaf not-dir eacces-not-absent slow-op wall-term wall-kill forged-pass old-python lie-recomputed stderr-with-valid-stdout unterminated nul-byte non-ascii ssh-rc-nonzero blank-lines off-list-line sent-changed usage-args usage-go-format go-mismatch no-ac pmset-fails wall-not-integer wall-too-long wall-empty bound-mismatch validator-bound-mismatch production-pins production-bound production-runas production-connector-is-tested-copy production-remote-is-tested-copy
+CASES 52 PASS 52 FAIL 0
+RC=0

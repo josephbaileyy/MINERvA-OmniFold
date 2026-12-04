@@ -1,0 +1,176 @@
+== H1 PASS path
+  ok   H1 rc 0
+  ok   H1 CARD-PROBE PASS
+  ok   H1 QEL class printed
+  ok   H1 MEC class printed
+  ok   H1 transport class printed
+  ok   H1 class count line is 3
+  ok   H1 no NON-CLASS-VALUE line
+  ok   H1 three cards with sha
+  ok   H1 card sha equals the file
+  ok   H1 two xsec files with sha
+  ok   H1 xsec sha equals the file
+  ok   H1 only 3.10-2.17 prof flavour taken
+  ok   H1 sealed copy keeps the numeric sentinel
+  ok   H1 sealed copy keeps the text sentinel
+  ok   H1 sealed raw log holds both canary lines
+  ok   H1 sealed SHA256SUMS lists the cards and verifies
+  ok   H1 no size reaches the session
+  ok   H1 sizes are in the sealed sizes.txt (3 cards, 2 spline files, each matching wc -c)
+  ok   H1 spline not copied into the sealed dir
+  ok   H1 writes only under the sealed path
+  ok   H1: stderr empty
+  ok   H1: every session line is an allowed format
+  ok   H1: no sentinel reached the session
+== H2 alg values that are not class tokens
+  ok   H2 numeric value: NON-CLASS-VALUE without the value
+  ok   H2: stderr empty
+  ok   H2: every session line is an allowed format
+  ok   H2: no sentinel reached the session
+  ok   H2 genie::X/1.5e-38, genie::X/e-38 and genie::X/1 are not printed as classes
+  ok   H2n: stderr empty
+  ok   H2n: every session line is an allowed format
+  ok   H2n: no sentinel reached the session
+  ok   H2 a numeric parameter name is WITHHELD
+  ok   H2m: stderr empty
+  ok   H2m: every session line is an allowed format
+  ok   H2m: no sentinel reached the session
+  ok   H2 a non-genie text value is not a class
+  ok   H2t: stderr empty
+  ok   H2t: every session line is an allowed format
+  ok   H2t: no sentinel reached the session
+  ok   H2 CDATA and entity values are not classes; PASS on the one real class
+  ok   H2s: stderr empty
+  ok   H2s: every session line is an allowed format
+  ok   H2s: no sentinel reached the session
+== H7 layout
+  ok   H7 an XML file 3 levels down is counted and copied
+  ok   H7: stderr empty
+  ok   H7: every session line is an allowed format
+  ok   H7: no sentinel reached the session
+  ok   H7 numeric card and spline file names are WITHHELD
+  ok   H7f: stderr empty
+  ok   H7f: every session line is an allowed format
+  ok   H7f: no sentinel reached the session
+== H3 fail-closed: noflav
+  ok   H3 noflav rc 1
+  ok   H3 noflav exact reason
+  ok   H3 noflav: stderr empty
+  ok   H3 noflav: every session line is an allowed format
+  ok   H3 noflav: no sentinel reached the session
+== H3 fail-closed: notune
+  ok   H3 notune rc 1
+  ok   H3 notune exact reason
+  ok   H3 notune: stderr empty
+  ok   H3 notune: every session line is an allowed format
+  ok   H3 notune: no sentinel reached the session
+== H3 fail-closed: notuneid
+  ok   H3 notuneid rc 1
+  ok   H3 notuneid exact reason
+  ok   H3 notuneid: stderr empty
+  ok   H3 notuneid: every session line is an allowed format
+  ok   H3 notuneid: no sentinel reached the session
+== H3 fail-closed: emptytuneid
+  ok   H3 emptytuneid rc 1
+  ok   H3 emptytuneid exact reason
+  ok   H3 emptytuneid: stderr empty
+  ok   H3 emptytuneid: every session line is an allowed format
+  ok   H3 emptytuneid: no sentinel reached the session
+== H3 fail-closed: noxsec
+  ok   H3 noxsec rc 1
+  ok   H3 noxsec exact reason
+  ok   H3 noxsec: stderr empty
+  ok   H3 noxsec: every session line is an allowed format
+  ok   H3 noxsec: no sentinel reached the session
+== H3 fail-closed: differ
+  ok   H3 differ rc 1
+  ok   H3 differ exact reason
+  ok   H3 differ names the differing flavour
+  ok   H3 differ: stderr empty
+  ok   H3 differ: every session line is an allowed format
+  ok   H3 differ: no sentinel reached the session
+== H3 fail-closed: badxml
+  ok   H3 badxml rc 1
+  ok   H3 badxml exact reason
+  ok   H3 badxml: stderr empty
+  ok   H3 badxml: every session line is an allowed format
+  ok   H3 badxml: no sentinel reached the session
+== H3 fail-closed: noclass
+  ok   H3 noclass rc 1
+  ok   H3 noclass exact reason
+  ok   H3 noclass: stderr empty
+  ok   H3 noclass: every session line is an allowed format
+  ok   H3 noclass: no sentinel reached the session
+== H4 two identical prof flavours
+  ok   H4 PASS with 2 flavours
+  ok   H4: stderr empty
+  ok   H4: every session line is an allowed format
+  ok   H4: no sentinel reached the session
+== H5 single use and the sealed path
+  ok   H5 existing card-probe dir refused
+  ok   H5 nothing written into the existing dir
+  ok   H5: stderr empty
+  ok   H5: every session line is an allowed format
+  ok   H5: no sentinel reached the session
+  ok   H5 symlinked sealed path refused
+  ok   H5 nothing written through the symlink
+  ok   H5s: stderr empty
+  ok   H5s: every session line is an allowed format
+  ok   H5s: no sentinel reached the session
+== H6 tools
+  ok   H6 rc 1, python3 not found
+  ok   H6: stderr empty
+  ok   H6: every session line is an allowed format
+  ok   H6: no sentinel reached the session
+  ok   H6 a sha256sum that prints nothing fails closed
+  ok   H6e: stderr empty
+  ok   H6e: every session line is an allowed format
+  ok   H6e: no sentinel reached the session
+== H8 connect-card.sh (ssh stubbed)
+  ok   H8 wrong GO sha refused, exit 3, no ssh, no out dir
+  ok   H8 existing out dir refused, exit 3, no ssh
+  ok   H8 right sha: rc 0 and the six output files
+  ok   H8 the remote command unsets the test root and BASH_ENV and skips rc files
+  ok   H8 the bytes sent are the bound remote
+  ok   H8 BOUND equals the remote sha
+  ok   H8 ssh keepalives set
+  ok   H8 default local wall is 300 s
+  ok   H8 a wall override above 300 s is ignored
+  ok   H8 a hung ssh is killed at the local wall
+  ok   H8 after a wall kill the connect still writes ssh-rc.txt and SHA256SUMS
+== H9 step-0 pscratch timeouts (each stops with its named reason; nothing else runs)
+  ok   H9 hang at 'test -L …fdbias-v3e-g1802b-20261201': rc 1, exact reason, no PASS
+  ok   H9 test -L: stderr empty
+  ok   H9 test -L: every session line is an allowed format
+  ok   H9 test -L: no sentinel reached the session
+  ok   H9 hang at 'test -e …fdbias-v3e-g1802b-20261201': rc 1, exact reason, no PASS
+  ok   H9 test -e: stderr empty
+  ok   H9 test -e: every session line is an allowed format
+  ok   H9 test -e: no sentinel reached the session
+  ok   H9 hang at 'mkdir …fdbias-v3e-g1802b-20261201': rc 1, exact reason, no PASS
+  ok   H9 mkdir: stderr empty
+  ok   H9 mkdir: every session line is an allowed format
+  ok   H9 mkdir: no sentinel reached the session
+  ok   H9 hang at 'test -e …fdbias-v3e-g1802b-20261201/card-probe-r2': rc 1, exact reason, no PASS
+  ok   H9 test -e/card-probe-r2: stderr empty
+  ok   H9 test -e/card-probe-r2: every session line is an allowed format
+  ok   H9 test -e/card-probe-r2: no sentinel reached the session
+  ok   H9 hang at 'mkdir …fdbias-v3e-g1802b-20261201/card-probe-r2': rc 1, exact reason, no PASS
+  ok   H9 mkdir/card-probe-r2: stderr empty
+  ok   H9 mkdir/card-probe-r2: every session line is an allowed format
+  ok   H9 mkdir/card-probe-r2: no sentinel reached the session
+  ok   H9 hang at 'mkdir …fdbias-v3e-g1802b-20261201/card-probe-r2/cards': rc 1, exact reason, no PASS
+  ok   H9 mkdir/card-probe-r2/cards: stderr empty
+  ok   H9 mkdir/card-probe-r2/cards: every session line is an allowed format
+  ok   H9 mkdir/card-probe-r2/cards: no sentinel reached the session
+  ok   H9 hang at 'touch …fdbias-v3e-g1802b-20261201/card-probe-r2/raw.log': rc 1, exact reason, no PASS
+  ok   H9 touch/card-probe-r2/raw.log: stderr empty
+  ok   H9 touch/card-probe-r2/raw.log: every session line is an allowed format
+  ok   H9 touch/card-probe-r2/raw.log: no sentinel reached the session
+== H10 the stopped run's card-probe/ is ABANDONED: never opened, unchanged
+  ok   H10 PASS into card-probe-r2
+  ok   H10 the old card-probe/ is unchanged
+  ok   H10: stderr empty
+  ok   H10: every session line is an allowed format
+  ok   H10: no sentinel reached the session
+HARNESS cases 158 fails 0

@@ -1,0 +1,7 @@
+OUT=/Users/josephbailey/ibucov-data/connects/gpurepro-20261203T185541Z
+driver_rc=5
+2026-12-03T18:56:00Z
+local gates passed: gpu 894f3e351d403a4b76fff72628a9495cd166c5b8a75fce0bc2fcc0727a70eb52, decide a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833, jobs 2ab9db705b5d4ebde189ef52a630b172eb19a4e2bd8b355d66c363b0b42e38f2, remote 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892, config b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38, M 86f45206daa2211ea31f8979220fa55d6ec47b6e
+cert: 80136 s left
+fence clear at 18:55:56Z
+REFUSED: the CPU pilot 62468058 is not one COMPLETED 0:0 regular m3246 row: 62468058|ibucovf_pilot|COMPLETED|0:0|579|regular_1|m3246|billing=256,cpu=256,energy=199764,mem=487802M,node=1

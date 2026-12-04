@@ -1,0 +1,38 @@
+You are an adversarial design reviewer. READ-ONLY: read files only inside ./inputs; write nothing; run nothing; no
+network. Your whole report goes to standard output.
+
+Context. FDBIAS's V3E card probe reads GENIE v3_00_04a's G18_02b tune configuration on NERSC, under a seal: G18_02b is a
+sealed validation truth for COVFIX, and nothing physics-bearing may reach any session before COVFIX's gate. Run r2
+(inputs/card-probe/card-remote.sh, inputs/out-card-r2/) failed at card-remote.sh line 91: config/G18_02b exists, but
+config/G18_02b/G18_02b_00_000/ does not. inputs/card-probe/R3-DESIGN-20261202.md proposes r3. The governing text is
+inputs/AMENDMENT-V3E-20261201.md (section 3's seal mechanics, the director's addition, G-V3E-1..4, Addendum 1).
+
+Review the r3 DESIGN (no r3 code exists yet). Cite file:line for every claim.
+
+ITEM 1. Does r3 stay within V3E's seal (G-V3E-2: session-visible output limited to pass/fail, file counts, plaintext
+file hashes, and for the card probe only model class names; Addendum 1: card and spline file paths and shas)? List
+every line r3 would put in the session, and say for each whether V3E allows it.
+
+ITEM 2 (asked explicitly by the director). Do the new "2 SUBDIR <name>" lines (immediate child directory names of
+config/G18_02b, through sn()) count as "card paths" under Addendum 1, or are they a new class of session output? Could a
+subdir name carry tune or physics information that V3E's seal forbids before the gate (for example a parameter value
+or a tuned-version label that reveals something about COVFIX's sealed G18_02a)? Answer ALLOWED, ALLOWED-WITH-CHANGE, or
+NOT-ALLOWED, with your reasoning.
+
+ITEM 3. The "2 TUNEID-MENTIONED yes|no" bit (whether G18_02b_00_000 occurs in any card path or bytes, checked
+sealed-side). Is one bit acceptable under the seal? Is the check itself well-defined (what counts as a mention)?
+
+ITEM 4. Does r3 answer the question it needs to: whether v3_00_04a's config/G18_02b (with no _00_000 subdir) is the
+tune V3E bound ("G18_02b (v3_00_04a, G18_02b_00_000)")? Or can only GENIE's documentation or COVFIX's owner settle it?
+Is the design's stated hypothesis (that "00_000" means the CMC with no tuned parameter set) reasonable, and is it
+correctly labelled as unverified?
+
+ITEM 5. Anything else that would make r3 unsafe or wasteful: the fence, the sealed dir left by r2, the new OUT dir,
+failure modes that could hang, or checks that fail open.
+
+End with exactly these lines:
+ITEM 1: WITHIN-SEAL | NEEDS-CHANGE (short reason)
+ITEM 2: ALLOWED | ALLOWED-WITH-CHANGE | NOT-ALLOWED (short reason)
+ITEM 3: ACCEPTABLE | NEEDS-CHANGE (short reason)
+ITEM 4: ANSWERS | CANNOT-ANSWER (short reason)
+ITEM 5: NONE | ISSUES (short list)
