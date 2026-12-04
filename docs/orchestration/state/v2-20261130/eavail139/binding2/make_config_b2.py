@@ -135,7 +135,7 @@ def records(repo):
     ofi = [l.split()[0] for l in open(os.path.join(repo, SF1)) if l.split()[1:2] == [OFI]]
     if len(ofi) != 1:
         sys.exit(f"REFUSED: {OFI} is recorded {len(ofi)} times in sf1")
-    mc1 = json.load(open(os.path.join(repo, FLUXJ)))[MCFILE]
+    mc1 = json.load(open(os.path.join(repo, FLUXJ)))["files"][MCFILE]
     mc2 = re.search(r"FLUX_SHA=([0-9a-f]{64})", open(os.path.join(repo, RE1ENV)).read()).group(1)
     if mc1 != mc2:
         sys.exit("REFUSED: the two records of runEventLoopMC_MEFHC.root disagree")
