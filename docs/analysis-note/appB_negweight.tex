@@ -24,12 +24,12 @@ The classifier uses the continuous event coordinates. Its measured-class density
 \end{equation}
 In bins with $D_b\geq B_b$, the signed target differs from the purity-weighted target by $D(x)B_b/D_b-B(x)$, with zero net change in the bin.
 
-The refinement gives the first-step classifier a nonnegative target. The sign classifier is trained on the absolute-weight sample, with density $D+B$. Its population score is $g=D/(D+B)$ wherever $D+B>0$. The refinement factor $2g-1$ of Ref.~\cite{Nachman:2025staypositive} would give the signed target $D-B$. Clipped at zero, the factor $\max(0,2g-1)$ gives the target $[D-B]_+$, where $[z]_+\equiv\max(0,z)$. For a finite learner, the clipping acts on the fitted score. With histogram-based boosting in scikit-learn, the direct signed fit and the clipped refinement gave a median cross-section bin ratio of $\nwMedianBin$. With exact-split trees, the direct fit produced large excursions in the lowest $p_\parallel$ bin that the refinement removed.
+The refinement gives the first-step classifier a nonnegative target. The sign classifier is trained on the absolute-weight sample, with density $D+B$. Its population score is $g=D/(D+B)$ wherever $D+B>0$. The refinement factor $2g-1$ of Ref.~\cite{Nachman:2025staypositive} would give the signed target $D-B$. Clipped at zero, the factor $\max(0,2g-1)$ gives the target $[D-B]_+$, where $[z]_+\equiv\max(0,z)$. For a finite learner, the clipping acts on the fitted score. \par With histogram-based boosting in scikit-learn, the direct signed fit and the clipped refinement gave a median cross-section bin ratio of $\nwMedianBin$. With exact-split trees, the direct fit produced large excursions in the lowest $p_\parallel$ bin that the refinement removed.
 
 \subsection{Binned limit}
 \label{sec:negweight-binned}
 
-At the population optimum, the signed and purity-weighted targets give identical updates where the classifier is constant within bins and the net bin yields are nonnegative. How closely finite regularized classifiers follow this identity depends on the estimator. For an occupied reconstructed bin $b$ on common support, with simulated signal yield $S_b>0$, the signed binary cross-entropy contribution is
+At the population optimum, the signed and purity-weighted targets give identical updates where the classifier is constant within bins and the net bin yields are nonnegative. How closely finite regularized classifiers follow this identity depends on the estimator. \par For an occupied reconstructed bin $b$ on common support, with simulated signal yield $S_b>0$, the signed binary cross-entropy contribution is
 % Check stage (codex2 read, finding 1): the scope of app_negweight.tex:51 @ e89694209, "agree bin by bin at the population
 % optimum" and "Finite, regularized classifiers approximate this identity".
 \begin{equation}
@@ -52,7 +52,7 @@ For $D_b<B_b$, the signed loss tends to $-\infty$ as $p_b\to0^+$, so setting the
 \label{sec:negweight-uq}
 \label{sec:negweight-footing}
 
-With the scikit-learn histogram-based learner (the 2D central value uses LightGBM) and a common training seed, we compare purity and negative-weight subtraction in Table~\ref{tab:negweight}. The integrated cross sections are similar. The largest shift occurs in a low-$p_T$ edge bin with a large background contribution (Fig.~\ref{fig:negweight-ratio}).
+We compare purity and negative-weight subtraction in Table~\ref{tab:negweight} using the scikit-learn histogram-based learner (the 2D central value uses LightGBM) and a common training seed. The integrated cross sections are similar. The largest shift occurs in a low-$p_T$ edge bin with a large background contribution (Fig.~\ref{fig:negweight-ratio}).
 % n82 (check stage; Joseph's decision, 2026-11-21, via the director): the backend fact as a clause, not a new sentence.
 
 \begin{table}[H]
@@ -101,7 +101,7 @@ We compare a deterministic OmniFold fit with binned purity subtraction, a low-ca
 
 With the deterministic purity control, the highest-$W$ column of the $E_{\mathrm{avail}}$--$W$ plane is $3.5\%$ to $4.1\%$ low, except for the highest-energy corner, which is $1.7\%$ high. The low-capacity negative-weight refinement reduces the absolute residuals to $0.11\%$--$0.24\%$ in that column and to at most $0.39\%$ elsewhere in the plane. With 60 pseudo-experiments, residuals well below $1\%$ are significant, and many cells in the plane also exceed the criterion's threshold. The largest failures are joint cells, at up to $1.0\%$ high and up to 14 standard errors (Fig.~\ref{fig:bkg-residual-note}). Table~\ref{tab:validation-inventory} records the criteria and the separate sixteen-cell check.
 
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/paper_fig_bkg_residual.pdf}
   \caption{At nominal truth, the \estLowCap{} reduces the closure residuals in the $(E_{\mathrm{avail}},W)$ plane, where the deterministic purity control is $3.5\%$ to $4.1\%$ low in most of the highest-$W$ column, but leaves residuals of about $1\%$ in some joint cells. Panel (a) maps the mean fractional closure residual with simulated backgrounds in the 42 $(E_{\mathrm{avail}},W)$ cells, for the deterministic purity control (9 pseudo-experiments, left) and the \estLowCap{} (60 pseudo-experiments, right), on one color scale. Panel (b) shows the same residuals for the \jtNcells{} supported joint cells, in blocks of one $p_T$ bin and one $p_\parallel$ bin, followed by the integrated total. There, circles show the purity control and squares the refinement, with error bars giving standard errors of the mean. The two ensembles are unpaired. The plot uses $t$ for the mean residual in standard errors. A refinement value is printed in bold, or its square filled, when $|t|>3.6$, the per-quantity threshold of the nominal closure criterion.}
