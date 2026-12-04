@@ -1,5 +1,6 @@
 test_column_order_matters (__main__.TestDigest.test_column_order_matters) ... ok
 test_empty_refused (__main__.TestDigest.test_empty_refused) ... ok
+test_g10_nan_payloads_at_different_rows (__main__.TestDigest.test_g10_nan_payloads_at_different_rows) ... ok
 test_multiplicity_matters (__main__.TestDigest.test_multiplicity_matters) ... ok
 test_nan_payloads_and_negative_zero_canonical (__main__.TestDigest.test_nan_payloads_and_negative_zero_canonical) ... ok
 test_one_value_changes_digest (__main__.TestDigest.test_one_value_changes_digest) ... ok
@@ -16,6 +17,6 @@ test_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ..
 test_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 0.012s
+Ran 17 tests in 0.008s
 
 OK
