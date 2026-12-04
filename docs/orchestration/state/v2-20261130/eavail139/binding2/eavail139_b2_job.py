@@ -383,6 +383,8 @@ def check_verdict(s, body, rec):
     if body.get("verdict") != want or rec.get("verdict") != want:
         raise Refused(STOP, f"{s['name']}: verdict {body.get('verdict')!r} (receipt {rec.get('verdict')!r}), "
                             f"not {want!r}")
+    if rec.get("mode") != "cexact":                            # binding 3's equivalence units carry their own schema
+        return
     trees = ("mc_signal_reco", "mc_truth_denom")
     for k in ("cv_digest", "lateral_digest"):
         d = rec.get(k)
@@ -694,10 +696,13 @@ def main(argv=None, env=None, host=None):
         pyenv = check_pythonpath(cfg, cfg_env(cfg))
         esha, npkg = env_sha(cfg)
         expect = env.get("EAV139_EXPECT_ENV_SHA256", "")
-        if cfg["pilot"] != (expect == "none") or (not cfg["pilot"] and not is_sha(expect)):
-            raise Refused(PREFLIGHT, f"P10 EAV139_EXPECT_ENV_SHA256 {expect!r}: the pilot records ('none'), prod "
-                                     f"needs the pilot's sha")
-        if not cfg["pilot"] and esha != expect:
+        # binding 3 has no pilot: its configs say env_check "record" (the set is recorded, as binding 2's pilot does)
+        mode = cfg.get("env_check", "record" if cfg["pilot"] else "match")
+        if mode not in ("record", "match") or (mode == "record") != (expect == "none") or \
+                (mode == "match" and not is_sha(expect)):
+            raise Refused(PREFLIGHT, f"P10 EAV139_EXPECT_ENV_SHA256 {expect!r} with env_check {mode!r}: 'record' "
+                                     f"takes 'none', 'match' takes a sha")
+        if mode == "match" and esha != expect:
             raise Refused(PREFLIGHT, f"P10 the conda package set is {esha}, not the pilot's {expect}")
         out_ok = True
         import numpy as _np
