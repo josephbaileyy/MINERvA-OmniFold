@@ -89,6 +89,8 @@ MUTANTS = [
      "", "test_a_clean_all_checks_against_two_independent_patches"),
     ("R5_KEYSET_NOT_REPORTED", '        if only["ALL"] or only["MP-1 zero"]:', "        if False:",
      "test_a_key_set_only_bkg_difference_is_named"),
+    ("R5_EMPTY_ARRAY_GUARD_OFF", "            if ne.size == 0:                                   # Grok r2: an empty array differs in no row",
+     "            if False:", "test_an_empty_equal_array_does_not_break_the_report"),
     ("R5_BKG_PIN_OFF", '        fdc.require(a.mp1_lat_bkg, fdc.MP1_ZERO["lat_bkg"], "R5: MP-1 lat_zero_bkg.npz")',
      "        pass", "test_mp1_lat_bkg_must_be_at_fdcs_pin"),
     ("R5_NPZ_COMPARE_OFF", "        if not (all(c_npz.values()) and all(c_bkg.values())):",

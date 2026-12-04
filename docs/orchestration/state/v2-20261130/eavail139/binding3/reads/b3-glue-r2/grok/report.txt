@@ -1,0 +1,26 @@
+I'll read only the files in this directory and check each round-1 finding against the current glue, tests, and mutation runner.
+
+Round-1 findings are loaded. Next I’ll read the current glue, tests, mutants, and the design they claim to implement.
+
+Round-1 findings are all closed. One new defect remains, and it still refuses.
+
+1. codex 1: CLOSED — `fd_ct_check_v2.py:231-236` calls `fdc.require` and `fdc.compare` on `nn_<X>` and `lat_<X>`; `test_fd_ct_check_v2.py:357` (`test_nn_differing_from_lat_refuses`), mutant `R4_COMPARE_OFF`.
+2. codex 2: CLOSED — `fd_ct_check_v2.py:103-109` hashes and parses one byte string; the pin is an argument (`:190-191`) and role paths are derived (`:75-88`); `test_fd_ct_check_v2.py:251` and `:255`.
+3. codex 3: CLOSED — `fd_ct_check_v2.py:79-81` and `:242-245` put MP-1 zero through R1 and R2 on `mp1/out/mp1_zero_v2.npz` with `source_sha=fdc.MP1_ZERO["lat_npz"]`; `test_fd_ct_check_v2.py:388` and `:396`.
+4. codex 4: CLOSED — `fd_ct_check_v2.py:142` reads `bkg_reco.dtype`; `:246-248` calls `fdc.require` and `fdc.compare` on the MP-1 background; `test_fd_ct_check_v2.py:335`, `:412`, `:431`.
+5. codex 5: CLOSED — `fd_ct_check_v2.py:118` requires `c_null == C_NULL`, `:124` `fdc.require`s the merge, `:126-130` requires one final pass and `omnifile_bytes`; `test_fd_ct_check_v2.py:276` and `:292`.
+6. codex 6: CLOSED — `fd_ct_check_v2.py:93-100` rejects resolved aliases, including the `.partial` path; `:220-223` creates both parents and `fdc.fresh`es the partial; `test_fd_ct_check_v2.py:234`, `:239`, `:244`.
+7. codex 7: CLOSED — `fd_ct_check_v2.py:178-180` and `:274` (`abs(v) <= fdc.POT_REL` is false for NaN); `test_fd_ct_check_v2.py:460` and `:471`.
+8. codex 8: CLOSED — `fd_ct_check_v2.py:197-199` makes `--mp1-*` all-or-none and ALL-only before any read; `:215-216` maps `OSError`, `ValueError`, `KeyError`, `TypeError`, `ArithmeticError`, and `BadZipFile` to exit 5, and `:213-214` keeps `fdc.Refuse` codes; `test_fd_ct_check_v2.py:221`, `:266`, `:179`.
+9. codex 9: CLOSED — `test_fd_ct_check_v2.py:57-76` builds producer-shaped fixtures, `:31-35` checks `--expect-npz-sha256`, `:201-209` round-trips the real `run_unfold`, and TestR5All/TestR6 call `main`.
+10. codex 10: CLOSED — `mutants_fd_ct_check_v2.py:31-69` splits compound predicates, `:122-126` and `:170-181` require the named test to FAIL and treat any ERROR as INVALID; `receipt-mutants-run.txt:45` is 44/44.
+11. Grok 1: CLOSED — `fd_ct_check_v2.py:242-245`; `test_fd_ct_check_v2.py:396` and `:400`.
+12. Grok 2: CLOSED — `fd_ct_check_v2.py:118`; `test_fd_ct_check_v2.py:276`.
+13. Grok 3: CLOSED — `fd_ct_check_v2.py:233-236`, `:142`, and `:246-248`; `test_fd_ct_check_v2.py:357`, `:335`, `:431`.
+14. Grok 4: CLOSED — mutants `R2_OMNIFILE_OFF`, `R2_CNULL_TRUTHY`, `R5_ZERO_SOURCE_FROM_ITS_RECEIPT`, `R6_MERGE_TRIPLE_OFF`, `R6_POT_OFF`, `TRUTH_EXPECT_SHA_WRONG` (`mutants_fd_ct_check_v2.py:39`, `:33`, `:72`, `:86`, `:91`, `:94`), each killed by its named test in `receipt-mutants-run.txt`.
+15. Grok 5: CLOSED — `fd_ct_check_v2.py:105-109`; `test_fd_ct_check_v2.py:255`.
+16. Grok 6: CLOSED — `fd_ct_check_v2.py:215-216` and `:220-221`; `test_fd_ct_check_v2.py:244` and `:266`.
+
+MINOR — `differing_rows` (`fd_ct_check_v2.py:172`) takes the `int(bool(ne))` branch when `ne.size == 0`. An equal empty array in `NPZ_KEYS` or `BKG_KEYS`, plus any real difference, raises `ValueError` before `fd_ct_check_v2.py:256` writes `<out>.all-vs-mp1-zero.json`. `run` (`fd_ct_check_v2.py:215-216`) turns that into exit 5. Concrete input: an ALL run whose two patched npz files have equal `measured` arrays of shape `(0, 5)` and `MCgen` differing in one row, with every other R1–R6 input valid.
+
+READY

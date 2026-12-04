@@ -498,6 +498,16 @@ class TestR5All(Case):
         self.assertEqual(diff["npz"], {"MCgen": {"rows_differing": 2, "rows": 6}})
         self.assertNotIn(str(r.t), json.dumps(diff))                                    # path-free
 
+    def test_an_empty_equal_array_does_not_break_the_report(self):
+        """Grok r2: equal empty `measured` arrays (shape (0, 5)) beside a real MCgen difference"""
+        r = Rig("ALL", src_over={"measured": np.zeros((0, 5), np.float32)}); self.addCleanup(r._td.cleanup)
+        d = patched_of(r.src_arrays, sha(r.z_source)); d["MCgen"] = d["MCgen"].copy(); d["MCgen"][2, 2] += 1
+        np.savez(r.z_patched, **d); r.rewrite_receipt("zero", out_sha256=sha(r.z_patched))
+        self.refuses(r)
+        dp = r.out.with_name(r.out.name + ".all-vs-mp1-zero.json")
+        self.assertTrue(dp.is_file(), "no reported difference file")
+        self.assertEqual(json.loads(dp.read_text())["npz"], {"MCgen": {"rows_differing": 1, "rows": 6}})
+
     def test_differing_bkgs_refuse(self):
         r = self.rig("ALL")
         np.savez(r.z_bkg, bkg_reco=np.arange(4, dtype=np.float32) + 1, bkg_w=np.ones(4), bkg_nd=np.ones((2, 2)),

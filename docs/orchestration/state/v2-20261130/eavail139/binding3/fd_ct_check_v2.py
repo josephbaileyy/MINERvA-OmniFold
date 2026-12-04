@@ -193,7 +193,12 @@ def differing_rows(p: Path, q: Path, keys) -> dict:
             else:
                 ne = u != v
             ne = np.asarray(ne)
-            rows = int(np.count_nonzero(ne.reshape(ne.shape[0], -1).any(axis=1))) if ne.ndim >= 1 and ne.size else int(bool(ne))
+            if ne.size == 0:                                   # Grok r2: an empty array differs in no row
+                rows = 0
+            elif ne.ndim == 0:
+                rows = int(bool(ne))
+            else:
+                rows = int(np.count_nonzero(ne.reshape(ne.shape[0], -1).any(axis=1)))
             if rows:
                 out[k] = {"rows_differing": rows, "rows": int(u.shape[0]) if u.ndim else 1}
     return out

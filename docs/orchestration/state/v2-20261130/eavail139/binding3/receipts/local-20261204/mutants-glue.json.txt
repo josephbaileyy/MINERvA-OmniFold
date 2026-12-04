@@ -175,6 +175,12 @@
    "why": "test_a_key_set_only_bkg_difference_is_named FAIL (+0 more)"
   },
   {
+   "name": "R5_EMPTY_ARRAY_GUARD_OFF",
+   "target": "test_an_empty_equal_array_does_not_break_the_report",
+   "verdict": "killed",
+   "why": "test_an_empty_equal_array_does_not_break_the_report FAIL (+0 more)"
+  },
+  {
    "name": "R5_BKG_PIN_OFF",
    "target": "test_mp1_lat_bkg_must_be_at_fdcs_pin",
    "verdict": "killed",
@@ -184,7 +190,7 @@
    "name": "R5_NPZ_COMPARE_OFF",
    "target": "test_differing_patches_refuse_and_report_counts",
    "verdict": "killed",
-   "why": "test_differing_patches_refuse_and_report_counts FAIL (+0 more)"
+   "why": "test_differing_patches_refuse_and_report_counts FAIL (+1 more)"
   },
   {
    "name": "R5_BKG_COMPARE_OFF",
@@ -292,7 +298,7 @@
    "name": "MKDIR_OFF",
    "target": "test_missing_output_parents_are_created",
    "verdict": "killed",
-   "why": "test_missing_output_parents_are_created FAIL (+6 more)"
+   "why": "test_missing_output_parents_are_created FAIL (+7 more)"
   },
   {
    "name": "LEXISTS_OFF",
@@ -339,11 +345,11 @@
  ],
  "control": {
   "rc": 0,
-  "tests": 59,
+  "tests": 60,
   "not_ok": []
  },
  "summary": {
-  "mutants": 56,
-  "killed": 56
+  "mutants": 57,
+  "killed": 57
  }
 }
