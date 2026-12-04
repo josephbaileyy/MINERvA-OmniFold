@@ -5,6 +5,6 @@ test_a_second_token_on_an_allowlisted_line_counts (__main__.TestLineTags.test_a_
 test_repeats_count (__main__.TestLineTags.test_repeats_count) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 0.912s
+Ran 5 tests in 0.983s
 
 OK

@@ -45,7 +45,7 @@ job:M10_IDENTITY_FIELDS_OFF: killed (test_m10_empty_identity_records_refuse FAIL
 job:M10_RECEIPT_VERDICT_OFF: killed (test_m10_a_receipt_verdict_differ_with_exit_zero_refuses FAIL)
 job:M10_STDOUT_VERDICT_OFF: killed (test_m10_a_stdout_differ_with_a_receipt_equal_refuses FAIL)
 job:M10_DIGEST_AGREEMENT_OFF: killed (test_m10_printed_and_recorded_digests_must_agree FAIL)
-job:M10_READS_EXACT_OFF: killed (test_m10_a_receipt_missing_the_lateral_read_refuses FAIL)
+job:M10_READS_EXACT_OFF: killed (test_m10_a_receipt_with_an_extra_read_refuses FAIL)
 job:M12_UNSTAGE_CEXACT_OFF: killed (test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy FAIL)
 job:M14_AUX_WRITE_UNGUARDED: killed (test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line FAIL)
 job:M14_CATCHALL_OFF: killed (test_m14_an_unexpected_exception_is_a_stop FAIL)
@@ -70,4 +70,7 @@ fill:FILL_CAP_OFF: killed (test_m17_a_pilot_too_slow_for_the_cap_refuses FAIL (+
 fill:FILL_CAP_MARGIN_OFF: killed (test_m17_the_boundary FAIL)
 fill:FILL_ROSTER_OFF: killed (test_m18_a_config_outside_the_roster_refuses FAIL)
 fill:FILL_CONFIG_FIELDS_OFF: killed (test_m18_a_config_with_another_field_refuses FAIL)
-mutants: 72/72 killed
+job:DECLARED_INPUTS_UNREAD_OFF: killed (test_p_r1_a_receipt_must_record_reading_every_declared_input FAIL)
+job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL)
+job:CONFIG_SHAPE_OFF: killed (test_p_r1_a_null_config_is_a_config_refusal FAIL)
+mutants: 75/75 killed

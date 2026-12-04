@@ -1,18 +1,18 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "ee650e9f5175cc3f18d2f57a6fa6095c0261141bb45dbe43f95a60545fcee696",
+ "harness_sha256": "b263b53a7b85c03545b0277cb795a1e54d7cb54ccb52e9d6ea22970409d5b872",
  "files": {
-  "eavail139_b2_job.py": "913cb5cfb66bf7f73ca0596399873c0137b39138c428269942cc1c80a8d16a0f",
-  "test_eavail139_b2_job.py": "0b6e4e42398c1494d944a42052fb0e7aa6986e0befa7404d0ec8d14df2958056",
+  "eavail139_b2_job.py": "ff96aff0870b54bb08801409ca3724c0a0b58da5fe458bfe9ebadedc7865a0d2",
+  "test_eavail139_b2_job.py": "f6b21d512ddcadfeb8383d7f8fe3ec3834b0b29e9427f9a9164463f53ee1518e",
   "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
-  "fill_connect_b2.py": "a7706582e4e68c25d4bcbe16b5600ce184d94e1e63b45d10832240d25fa0474c",
+  "fill_connect_b2.py": "135d5ca42612391c0b0407184a252cc6f8f23f45bddb92d4c76299bf568b45f2",
   "test_fill_b2.py": "9cb7b131b75c8169dba3fb67de0b913c4586b50bd0bed106fd1c2905d00bc13b"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 68,
+   "tests": 72,
    "not_ok": []
   },
   "cexact": {
@@ -359,9 +359,9 @@
   {
    "target": "job",
    "name": "M10_READS_EXACT_OFF",
-   "test": "test_m10_a_receipt_missing_the_lateral_read_refuses",
+   "test": "test_m10_a_receipt_with_an_extra_read_refuses",
    "verdict": "killed",
-   "why": "test_m10_a_receipt_missing_the_lateral_read_refuses FAIL"
+   "why": "test_m10_a_receipt_with_an_extra_read_refuses FAIL"
   },
   {
    "target": "job",
@@ -530,10 +530,31 @@
    "test": "test_m18_a_config_with_another_field_refuses",
    "verdict": "killed",
    "why": "test_m18_a_config_with_another_field_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DECLARED_INPUTS_UNREAD_OFF",
+   "test": "test_p_r1_a_receipt_must_record_reading_every_declared_input",
+   "verdict": "killed",
+   "why": "test_p_r1_a_receipt_must_record_reading_every_declared_input FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STARTUP_HOOK_OFF",
+   "test": "test_p_r1_a_startup_hook_on_pythonpath_refuses",
+   "verdict": "killed",
+   "why": "test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "CONFIG_SHAPE_OFF",
+   "test": "test_p_r1_a_null_config_is_a_config_refusal",
+   "verdict": "killed",
+   "why": "test_p_r1_a_null_config_is_a_config_refusal FAIL"
   }
  ],
  "summary": {
-  "mutants": 72,
-  "killed": 72
+  "mutants": 75,
+  "killed": 75
  }
 }

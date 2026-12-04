@@ -162,7 +162,8 @@ def main(argv=None):
         for name in TARGETS.values():
             for f in name:
                 shutil.copy2(HERE / f, bdir / f)
-        for f in SUPPORT + [x.name for x in HERE.glob("config-*.json")]:
+        for f in SUPPORT + [x.name for x in HERE.glob("config-*.json")] + ["receipts/local-20261204/deploy-size.txt"]:
+            (bdir / f).parent.mkdir(parents=True, exist_ok=True)        # the fill's deploy bound reads this receipt
             shutil.copy2(HERE / f, bdir / f)
         controls = {}
         for t, (src, test) in TARGETS.items():
