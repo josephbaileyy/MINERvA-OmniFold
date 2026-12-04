@@ -1,0 +1,44 @@
+local gates passed: gpu 894f3e351d403a4b76fff72628a9495cd166c5b8a75fce0bc2fcc0727a70eb52, decide a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833, jobs 2ab9db705b5d4ebde189ef52a630b172eb19a4e2bd8b355d66c363b0b42e38f2, remote 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892, config b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38, M 523a7d185e1aa8bfe8e121675a1766df25afd4cd
+cert: 60237 s left
+sacct row of ibucovf_gpurepro 62555107: 62555107|ibucovf_gpurepro|COMPLETED|0:0|225|gpu_regular|m3246_g|billing=128,cpu=128,energy=71195,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+GPU node billing value: 128
+{
+ "diffs": [
+  "xsec differs (dtype float64/float64, shape (8, 224)/(8, 224), unequal elements 1517)",
+  "meta controls differs",
+  "meta deploy_head differs"
+ ],
+ "excluded": {
+  "env": {
+   "cpu": {
+    "cpus": 64,
+    "threads": {
+     "MKL_NUM_THREADS": "1",
+     "NUMEXPR_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "64",
+     "OPENBLAS_NUM_THREADS": "1"
+    }
+   },
+   "gpu": {
+    "cpus": 64,
+    "threads": {
+     "MKL_NUM_THREADS": "1",
+     "NUMEXPR_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "64",
+     "OPENBLAS_NUM_THREADS": "1"
+    }
+   }
+  },
+  "job": {
+   "cpu": "62468058",
+   "gpu": "62555107"
+  },
+  "seconds": {
+   "cpu": 186.956,
+   "gpu": 185.216
+  }
+ },
+ "identical": false
+}
+REPRO DIFFERS
+REFUSED: the GPU reproduction differs from the CPU pilot: the bulk stays on CPU
