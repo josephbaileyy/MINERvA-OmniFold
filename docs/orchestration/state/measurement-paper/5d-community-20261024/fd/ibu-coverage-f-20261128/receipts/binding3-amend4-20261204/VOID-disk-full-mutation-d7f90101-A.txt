@@ -1,0 +1,19 @@
+baseline suite passes (Layout, Gate, Compare, Driver); 10 mutants; start 2026-12-04T05:16:25Z
+g-cmp-bytes-off            killed
+g-cmp-dtype-off            killed
+g-cmp-keys-off             killed
+Traceback (most recent call last):
+  File "/Users/josephbailey/ibucovf-amend4-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/mutants_ibucovf_gpu.py", line 248, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/ibucovf-amend4-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/mutants_ibucovf_gpu.py", line 225, in main
+    d = mirror(td)
+        ^^^^^^^^^^
+  File "/Users/josephbailey/ibucovf-amend4-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/mutants_ibucovf_gpu.py", line 191, in mirror
+    shutil.copy2(PKG / f, pkg / f)
+  File "/Users/josephbailey/miniconda3/lib/python3.12/shutil.py", line 475, in copy2
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+  File "/Users/josephbailey/miniconda3/lib/python3.12/shutil.py", line 262, in copyfile
+    with open(dst, 'wb') as fdst:
+         ^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device: '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa7krx11u/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/connects-20261204/fetch-repro-20261204T002721Z/gpu/central_G18.done'
