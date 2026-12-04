@@ -70,6 +70,9 @@ w_truth, w_reco) are aligned:
   equality on the row arrays is also the proof that the rows line up;
 - anything else refuses. Tests: a moved sentinel row and a non-sentinel row dropped from the re-dump both end in a
   refusal or an E2 failure (`test_eavail139_equiv.py`, TestAlign).
+- residual (read b3-p-r1): a sentinel moved between two rows that are equal in EVERY stored field except truth
+  E_avail leaves the surviving rows identical, so E1-E3 cannot see it; the products are then byte-identical in every
+  stored array, so nothing downstream can depend on which of the two rows was the sentinel.
 The other three families were dumped with today's collector and compare with no alignment.
 
 **Use:** a family's patch and its U steps are used only if that family's unit passes. A failing unit STOPs that family;
@@ -195,8 +198,24 @@ other check of `run_check` with that module's OWN functions (`fdc.require`, `fdc
 
 ## 6. Controls carried from the declaration
 
-C-ZERO-SEED (2b's seed job), C-FLUXW (order 4, S1 assembly), C-PHI (order 4), C-EXACT (P's inputs: each patched set's
-multiset contained in the CV population; binding 2's tool generalised), C-SIZE unfolded (O5, 2c′, local after fetch).
+C-ZERO-SEED (2b's seed job), C-FLUXW (order 4, S1 assembly), C-PHI (order 4), C-SIZE unfolded (O5, 2c′, local after
+fetch).
+
+**C-EXACT is not a P control (the director, 2026-12-04, choice (b); read b3-p-r1 MAJOR 3).** P re-expresses existing
+135 products and changes only truth E_avail; C-NULL binds each patch to its own source omnifile. Whether that source's
+event population equals or is contained in the CV population is a property of the historical campaign's products,
+which P does not change. The residual, per family, with its two links (a sha-chain record of the historical campaign;
+what that campaign recorded about population against CV). Search: codex-school2, read-only, 2026-12-04
+(`reads/p-popcheck/`), this binding's directory excluded except binding 1's own fetch manifest:
+
+| family | sha chain (the historical record of the pin) | population against CV |
+|---|---|---|
+| 5D CV | A1: binding 1's fetch manifest, `binding1/receipts/fetch-run2-20261203/manifest.txt:3`; the CV omnifile `b6d2651c…`: `s5c/contract.json:15`, `s5p/contract.json:16` | the CV omnifile IS the CV population; s5c P2 reproduced `of_inputs_5d.npz`'s measured-data coordinates exactly (`s5c/contract.json:11`) |
+| MP-1 (11) | the laterals: `measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:537-617`; the 11 merged omnifiles: **no committed record of their sha** (sizes only, `fd/receipts-ct/retention/ret1.out:63`); P pins them from the EAVAIL139 inventory | measured data only: each lateral dump required its data rows to equal `of_inputs_5d.npz`'s `measured` (`s5p_input_dumps.py:158-165`; `mp1/S1-REPORT.md:124-145`). **No check of the truth or MC population against CV is recorded.** |
+| 5B (PA, PB, PC, ALL) | `fd/receipts-ct/5b/run/inputs/check_{PA,PB,PC,ALL}.json` (dumps and merges) | PA, PB, PC: **no such check is recorded** (the recorded equality compared two dumps of each period's own merge, `FD-CT-5B-REPORT.md:89`). ALL: indirect, measured data only, through K1's byte equality with MP-1 `lat_zero.npz` (`FD-CT-5B-REPORT.md:100`, `FD-CT-5B-INPUTS.md:39`). |
+| RE-1 (3D, 4D) | the npz: `stageF/methods/re1/run2/receipts/SHA256SUMS.inputs:2,4`; the omnifiles: `RE1-AMENDMENT-DECLARATION.md:145-146` | **no such check is recorded** (each 3D/4D omnifile was paired with its own dimension's npz, `re1_inputs.sbatch:22-27`). |
+
+This is not a gap P introduces, and it is not "already checked": where the table says no check is recorded, none is.
 
 ## 7. OPEN for r1
 

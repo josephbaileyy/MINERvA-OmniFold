@@ -582,12 +582,14 @@ class TestFetch(RigCase):
         cases = [({"pf_job": "999"}, "preflight.json job"), ({"bad_verdict": "FAIL"}, "verdict"),
                  ({"bogus_result": True}, "RESULT ok line"),
                  ({"sums_skip": ("mp1_zero_v2.npz",)}, "not in SHA256SUMS"),
-                 ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "SHA256SUMS row")]
+                 ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "does not verify")]
         for kw, why in cases:
             r = self.rig(**kw)
             rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 7, (kw, out))
             self.assertIn(why, out, kw)
+            if "extra_sums" in kw:                         # refused as a NAME, before any read of it
+                self.assertIn("SHA256SUMS row ../../../job.out", (r.t / "OUT" / "sums-check-cv.txt").read_text())
 
     def test_p_r1_partials_and_strays_refuse(self):
         for name in ("./mp1/out/mp1_zero_v2.npz.eavail139-partial", "./unknown/out/extra.txt"):

@@ -365,6 +365,9 @@ import hashlib, os, sys
 bad, ok = [], set()
 for line in open("SHA256SUMS").read().splitlines():
     want, name = line.split("  ", 1)
+    if "/" in name or name in ("", ".", ".."):        # read b3-p-r1: a plain name, refused before any read
+        bad.append("SHA256SUMS row " + name)
+        continue
     if not os.path.isfile(name):
         if not (name.endswith(".npz") or name.endswith(".root")):
             bad.append("missing " + name)
