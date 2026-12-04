@@ -36,14 +36,15 @@ NAME=eav139_b2pil
 LIMIT=02:00:00
 LIMIT_S=7200
 PAR=1
-PER_EP_BYTES=60000000000
+STAGE_BYTES=55000000000
+KEEP_BYTES=6000000000
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="4a378342070011e176cd9c56947d67505c225d32446efb5110768142368de73c docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="ac626cde606625c11be35c98a53168298d7e2e7989ff3249cc634dc36cff550f docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 63f10591b8225021ccf448d85ce568547ad786045d00e1f799d9b4fbac5a922e docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
-eff7f06c8b1a91b8ba9b200c460931dc7cfd31beda97ed0dfbb9a06397672ab1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
+3b8d044392df0e952e1914c81f1e27911a06d5b96c5747f2906d975ea7244fc9 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-defa49bb81bc8a77d3690dec496997fc9b558653091941605ab344f297d72144 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
+404df62127a045cfe664bbbed068a673670fb0d9a14edf93985ca6dfcbf04054 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -107,10 +108,11 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
   "${SSH[@]}" "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
-  # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. Each concurrent endpoint holds at
-  # most PER_EP_BYTES at once (its staged omnifile, the protected copies, its outputs; the omnifile is deleted after its
-  # C-EXACT), so the job may run PAR_OK = floor((0.90 * quota - used) / PER_EP_BYTES) endpoints at once. PAR is capped
-  # at PAR_OK; PAR_OK < 1 refuses (no override).
+  # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. G2 (read b2-r1, Grok): every
+  # endpoint KEEPS its copies and outputs after it finishes (KEEP_BYTES each, all N of them), and only a running one
+  # holds its staged omnifile (STAGE_BYTES; deleted after its C-EXACT). So
+  #   PAR_OK = floor((0.90 * quota - used - pad - N * KEEP_BYTES) / STAGE_BYTES)
+  # PAR is capped at PAR_OK; PAR_OK < 1 refuses (no override).
   python3 -I -B -c '
 import math, re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
@@ -121,13 +123,14 @@ c = [x.strip() for x in row[0].strip("|").split("|")]
 mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+)", c[2])
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
-used, quota, per, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
+used, quota, stage, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
+keep, n = int(sys.argv[5]), int(sys.argv[6])
 pad = 0.01 * U[mu[2]]            # B5 (read b2-r1): one display unit of the showquota rounding, and growth before the job runs
-par_ok = math.floor((0.90 * quota - used - pad) / per)
-print("pscratch used %.1f%%; headroom to 90%%: %d endpoint(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, max(par_ok, 0), per, par, min(par, par_ok)), flush=True)
+par_ok = math.floor((0.90 * quota - used - pad - n * keep) / stage)
+print("pscratch used %.1f%%; %d endpoint(s) keep %d bytes each; headroom to 90%%: %d concurrent stage(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, n, keep, max(par_ok, 0), stage, par, min(par, par_ok)), flush=True)
 if par_ok < 1:
     sys.exit("headroom to 90%% is under one endpoint (%.1f%% used): STOP and report, no override" % (100 * used / quota))
-open(sys.argv[4], "w").write(str(min(par, par_ok)) + "\n")' "$OUT/showquota.txt" "$PER_EP_BYTES" "$PAR" "$OUT/par.txt" \
+open(sys.argv[4], "w").write(str(min(par, par_ok)) + "\n")' "$OUT/showquota.txt" "$STAGE_BYTES" "$PAR" "$OUT/par.txt" "$KEEP_BYTES" "$(echo $CONFIGS | wc -w)" \
       > "$OUT/quota.txt" 2>&1 || refuse 7 "quota: $(tail -1 "$OUT/quota.txt")"
   PAR=$(cat "$OUT/par.txt") && [[ "$PAR" =~ ^[1-9]$ ]] || refuse 7 "the capped PAR '$PAR'"
   echo "$(cat "$OUT/quota.txt")"
@@ -254,7 +257,21 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
     for f in of_inputs_5d.npz.eavail139.json runEventLoopMC_MEFHC.root.eavail139.json; do
       [ -f "$OUT/out/$e/stage/$f" ] || refuse 7 "the fetch lacks $e/stage/$f"
     done
-    (cd "$OUT/out/$e/out" && shasum -a 256 -c --ignore-missing SHA256SUMS > "../../../sums-check-$e.txt" 2>&1) \
+    # G9 (read b2-r1, Grok): only the omitted payloads (*.npz, *.root) may be missing; every other listed file must
+    # be present and verify
+    (cd "$OUT/out/$e/out" && python3 -I -B -c '
+import hashlib, os, sys
+bad = []
+for line in open("SHA256SUMS").read().splitlines():
+    want, name = line.split("  ", 1)
+    if not os.path.isfile(name):
+        if not (name.endswith(".npz") or name.endswith(".root")):
+            bad.append("missing " + name)
+        continue
+    if hashlib.sha256(open(name, "rb").read()).hexdigest() != want:
+        bad.append("differs " + name)
+print("\n".join(bad) or "SUMS OK")
+sys.exit(1 if bad else 0)' > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
   done
   ;;
