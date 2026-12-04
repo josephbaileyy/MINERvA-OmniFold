@@ -67,6 +67,10 @@ MUTANTS = [
     ("g-cmp-npzkeys-off", G, 'if set(z.files) != {"ks", "xsec", "meta"}:', "if False:"),
     ("g-cmp-pickle", G, "allow_pickle=False", "allow_pickle=True"),
     ("g-cmp-exit", G, 'return 0 if r["reproduces"] else 7', "return 0"),   # amendment 4: re-anchored
+    ("r31-empty-object-leaf-off", G, "        if not obj:                 # rev 3.1: an empty object is itself a leaf, so the pin sees it\n            yield path, obj\n            return\n", ""),
+    ("r31-xsec-cols-off", G, "    elif x.shape[1] != XSEC_COLS:", "    elif False:"),
+    ("r31-xsec-cols-value", G, "XSEC_COLS = 224      # rev 3.1", "XSEC_COLS = 225      # rev 3.1"),
+    ("r31-main-badzip", G, ", EOFError,\n            zipfile.BadZipFile) as e:", ") as e:"),
     # amendment 4: the tolerance comparator
     ("a4-xsec-rtol", G, "XSEC_RTOL = 1e-10", "XSEC_RTOL = 1e-8"),
     ("a4-nonres-rtol", G, "NONRESIDUAL_RTOL = 1e-10", "NONRESIDUAL_RTOL = 1.0"),
@@ -128,7 +132,7 @@ MUTANTS = [
     ("r-dup-hook-off", G, '        if k in d:\n            raise ValueError("duplicate JSON key', '        if False:\n            raise ValueError("duplicate JSON key'),
     ("r-fill-map", G, '"/C-FILL/max_rel": "c_fill_rtol"', '"/C-FILL/max_rel": "c_roo_rtol"'),
     ("r-sim-map", G, '"/C-SIM/max_rel": "c_sim_rtol"', '"/C-SIM/max_rel": "c_roo_rtol"'),
-    ("r-main-recursion", G, "AttributeError, RecursionError) as e:", "AttributeError) as e:"),
+    ("r-main-recursion", G, "AttributeError, RecursionError, EOFError,", "AttributeError, EOFError,"),
     ("r-c2-object-off", G, '    if not isinstance(c2, dict) or not all(k in c2 for k in RESIDUALS.values()):\n', "    if False:\n"),
 
     ("t-gpu-pin-off", T, 'pin "$GPU" "$GPU_SHA"; pin "$DECIDE"', 'pin "$DECIDE"'),

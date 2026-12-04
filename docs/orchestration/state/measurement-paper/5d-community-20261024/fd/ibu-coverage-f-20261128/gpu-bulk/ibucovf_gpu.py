@@ -25,6 +25,7 @@ usage: python3 -I -B ibucovf_gpu.py compare CPU_NPZ GPU_NPZ CPU_DONE GPU_DONE   
 """
 import io
 import json
+import zipfile
 import math
 import re
 import sys
@@ -62,6 +63,7 @@ CENTRAL_LEAVES = {"/C-CELLS/finite/10": "bool", "/C-CELLS/finite/5": "bool", "/C
                   "/C-ROO/max_rel": "number", "/C-ROO/pass": "bool", "/C-SIM/cells_covered": "int",
                   "/C-SIM/max_rel": "number", "/C-SIM/pass": "bool"}
 KIND_NAMES = {"bool": "a boolean", "str": "a string", "number": "a number", "int": "an integer"}
+XSEC_COLS = 224      # rev 3.1: the 2-D cells, ibucov_f_core NX * NY (14 * 16), as the readout requires
 EXACT_INT = 2 ** 53   # an integer above this in magnitude is never converted to a float
 CONFIG = Path(__file__).resolve().parent.parent / "config.json"   # the bound config: the residuals' own thresholds
 
@@ -193,6 +195,9 @@ def _leaves(obj, path=""):
     """(path, value) for every leaf of nested dicts; any other value (a list included) is a leaf. A dict key outside
     KEY_RE raises ValueError."""
     if isinstance(obj, dict):
+        if not obj:                 # rev 3.1: an empty object is itself a leaf, so the pin sees it
+            yield path, obj
+            return
         for k in sorted(obj):
             if not isinstance(k, str) or not KEY_RE.fullmatch(k):
                 raise ValueError("controls key %r under %r is outside [A-Za-z0-9_.-]" % (str(k)[:40], path or "/"))
@@ -344,6 +349,8 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
         diffs.append("xsec is empty")
     elif x.shape[0] != nk:          # nk is None for a ks that is not 1-D: never equal
         diffs.append("xsec has %d rows, not ks.shape[0] = %s" % (x.shape[0], nk))
+    elif x.shape[1] != XSEC_COLS:
+        diffs.append("xsec has %d columns, not %d" % (x.shape[1], XSEC_COLS))
     elif not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
         diffs.append("xsec has a non-finite element")
     else:
@@ -405,7 +412,8 @@ def main(argv) -> int:
             print(json.dumps(g, sort_keys=True))
             print("GO: within the GPU cap" if g["pass"] else "REFUSED: the GPU cap")
             return 0 if g["pass"] else 5
-    except (ValueError, OSError, KeyError, TypeError, AttributeError, RecursionError) as e:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, RecursionError, EOFError,
+            zipfile.BadZipFile) as e:
         print("REFUSED: %s: %s" % (type(e).__name__, e))
         return 7
     print("REFUSED: usage: see the module docstring")

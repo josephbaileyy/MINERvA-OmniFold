@@ -58,7 +58,7 @@ def npz(ks=(1, 2, 3), xsec=None, meta=None, extra=None, **excluded):
              env=excluded.get("env", {"OMP_NUM_THREADS": "64"}))
     if meta:
         m.update(meta)
-    xs = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0 if xsec is None else xsec
+    xs = np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0 if xsec is None else xsec
     buf = io.BytesIO()
     arrays = dict(ks=np.array(ks), xsec=xs, meta=json.dumps(m))
     if extra:
@@ -182,6 +182,31 @@ class Gate(unittest.TestCase):
 
 
 class Compare(unittest.TestCase):
+    def test_xsec_columns_are_the_2d_cells(self):   # rev 3.1: (len(ks), 1) arrays no longer reproduce
+        sys.path.insert(0, str(PKG))
+        import ibucov_f_core as core
+        self.assertEqual(gpu.XSEC_COLS, core.NX * core.NY)
+        for cols in (1, 223, 225):
+            x = np.ones((3, cols))
+            r = gpu.compare(npz(xsec=x), npz(xsec=x.copy()), done(), done())
+            self.assertFalse(r["reproduces"])
+            self.assertIn("xsec has %d columns, not 224" % cols, r["diffs"])
+
+    def test_a_malformed_npz_refuses_at_the_cli(self):   # rev 3.1: BadZipFile/EOFError no longer escape main
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            good = npz()
+            (t / "a.npz").write_bytes(good)
+            (t / "d").write_bytes(done())
+            for name, b in (("junk.npz", b"not a zip at all"), ("cut.npz", good[: len(good) // 2]),
+                            ("zip.npz", b"PK\x03\x04" + b"\x00" * 40)):
+                (t / name).write_bytes(b)
+                r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ibucovf_gpu.py"), "compare", str(t / "a.npz"),
+                                    str(t / name), str(t / "d"), str(t / "d")], capture_output=True)
+                self.assertEqual(r.returncode, 7, (name, r.stdout, r.stderr))
+                self.assertIn(b"REFUSED", r.stdout)
+                self.assertNotIn(b"Traceback", r.stdout + r.stderr)
+
     def test_identical_science_with_different_job_fields(self):
         r = gpu.compare(npz(), npz(job="222", seconds=11.5, env={"OMP_NUM_THREADS": "64", "HOST": "nid0"}),
                         done(), done())
@@ -189,7 +214,7 @@ class Compare(unittest.TestCase):
         self.assertEqual(r["excluded"]["job"], {"cpu": "111", "gpu": "222"})
 
     def test_one_bit_of_xsec_is_rounding(self):   # amendment 4: bit identity is no longer required
-        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        x = np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0
         y = x.copy()
         y.view(np.uint64)[1, 2] ^= np.uint64(1)
         r = gpu.compare(npz(xsec=x), npz(xsec=y), done(), done())
@@ -197,7 +222,7 @@ class Compare(unittest.TestCase):
         self.assertGreater(r["xsec"]["max_rel"], 0.0)
 
     def test_xsec_tolerance_edge(self):
-        x = np.arange(1, 13, dtype=np.float64).reshape(3, 4) / 7.0
+        x = np.arange(1, 673, dtype=np.float64).reshape(3, 224) / 7.0
         for f, ok in ((1 + 0.9e-10, True), (1 + 1.1e-10, False), (1 - 1.1e-10, False), (1 + 1e-6, False)):
             y = x.copy()
             y[1, 2] *= f
@@ -319,7 +344,17 @@ class Compare(unittest.TestCase):
         c = ctl("C-CELLS/finite", {})
         self.assertEqual(gpu.controls_diffs(c, c, THR), [
             "controls: the %s leaves are not the central leaves (missing ['/C-CELLS/finite/10', '/C-CELLS/finite/5'], "
-            "extra [])" % side for side in ("cpu", "gpu")])
+            "extra ['/C-CELLS/finite'])" % side for side in ("cpu", "gpu")])
+        # rev 3.1 (codex round 3): an extra EMPTY object, on one side or both, is a leaf the pin refuses
+        for one in (True, False):
+            g = ctl("C-SIM/unexpected", {})
+            r = gpu.controls_diffs(REC_CONTROLS if one else g, g, THR)
+            self.assertIn("controls: the gpu leaves are not the central leaves (missing [], extra ['/C-SIM/unexpected'])", r)
+            self.assertEqual(len(r), 1 if one else 2)
+        g = json.loads(json.dumps(REC_CONTROLS))
+        g["C-G2R"]["more"] = {}
+        self.assertIn("controls: the gpu leaves are not the central leaves (missing [], extra ['/C-G2R/more'])",
+                      gpu.controls_diffs(REC_CONTROLS, g, THR))
         c = ctl("C-DATA/argv_equal", 0)
         self.assertEqual(gpu.controls_diffs(c, c, THR), [
             "controls /C-DATA/argv_equal: the %s value 0 is not a boolean" % side for side in ("cpu", "gpu")])
@@ -414,7 +449,7 @@ class Compare(unittest.TestCase):
             self.assertTrue(gpu.numbers_agree(1.0, 2.0))                                  # exactly 0.5
             self.assertTrue(gpu.numbers_agree(2.0, 1.0))
             self.assertFalse(gpu.numbers_agree(1.0, 2.5))
-        x = np.ones((3, 4))
+        x = np.ones((3, 224))
         y = x.copy()
         y[1, 1] = 2.0
         with mock.patch.object(gpu, "XSEC_RTOL", 0.5):
@@ -427,7 +462,7 @@ class Compare(unittest.TestCase):
 
     def test_malformed_meta(self):
         buf = io.BytesIO()
-        np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0,
+        np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0,
                             meta=json.dumps([1, 2]))
         with self.assertRaisesRegex(ValueError, "an npz meta is not a JSON object"):
             gpu.compare(npz(), buf.getvalue(), done(), done())
@@ -480,16 +515,16 @@ class Compare(unittest.TestCase):
         self.assertFalse(gpu.compare(*rec, config_bytes=json.dumps(c).encode())["reproduces"])
 
     def test_dtype_shape_and_ks(self):
-        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        x = np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0
         cases = ((npz(xsec=x.astype(np.float32)), "xsec dtype float64/float32, not float64 on both sides"),
-                 (npz(xsec=x.reshape(4, 3)), "xsec shape (3, 4)/(4, 3) differs"),
+                 (npz(xsec=x.reshape(224, 3)), "xsec shape (3, 224)/(224, 3) differs"),
                  (npz(ks=(1, 2, 4)), "ks differs (dtype int64/int64, shape (3,)/(3,))"))
         for b, msg in cases:
             r = gpu.compare(npz(xsec=x), b, done(), done())
             self.assertIn(msg, r["diffs"])
 
     def test_xsec_must_be_float64(self):   # codex B3: no other float dtype, even the same on both sides
-        x = np.arange(1, 13, dtype=np.float64).reshape(3, 4) / 4.0      # exactly representable in float32
+        x = np.arange(1, 673, dtype=np.float64).reshape(3, 224) / 4.0      # exactly representable in float32
         for dt in (np.float32, np.longdouble, np.float16):
             if np.dtype(dt) == np.float64:
                 continue
@@ -532,7 +567,7 @@ class Compare(unittest.TestCase):
             (t / "d").write_bytes(done())
             m = json.dumps(dict(SCIENCE_META, job="1", seconds=1.0, env={}))
             buf = io.BytesIO()
-            np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0,
+            np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0,
                                 meta=m[:-1] + ', "schema": "x"}')
             (t / "dup.npz").write_bytes(buf.getvalue())
             (t / "dup.done").write_bytes(b'{"unit": "central_G18", "verdict": "FAIL", "verdict": "PASS"}\n')
@@ -563,7 +598,7 @@ class Compare(unittest.TestCase):
             self.assertTrue(out.getvalue().startswith("REFUSED: RecursionError"), out.getvalue()[:200])
 
     def test_dtype_with_equal_bytes(self):
-        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        x = np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0
         self.assertFalse(gpu.compare(npz(xsec=x), npz(xsec=x.view(np.int64)), done(), done())["reproduces"])
         ks = np.array([1, 2, 3], dtype=np.int64)
         self.assertFalse(gpu.compare(npz(ks=ks), npz(ks=ks.view(np.uint64)), done(), done())["reproduces"])
@@ -578,7 +613,7 @@ class Compare(unittest.TestCase):
         m = dict(SCIENCE_META, job="1", seconds=1.0, env={})
         del m["deploy_head"]
         buf = io.BytesIO()
-        np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0,
+        np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0,
                             meta=json.dumps(m))
         self.assertFalse(gpu.compare(npz(), buf.getvalue(), done(), done())["reproduces"])
 
@@ -597,7 +632,7 @@ class Compare(unittest.TestCase):
         self.assertEqual(r["excluded"]["deploy_head"], {"cpu": M40, "gpu": "f" * 40})
 
     def test_a_non_finite_xsec_fails_closed(self):   # amendment 4: even when both sides hold the same NaN or inf
-        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        x = np.arange(672, dtype=np.float64).reshape(3, 224) / 7.0
         for bad in (np.nan, np.inf, -np.inf):
             y = x.copy()
             y[2, 3] = bad
@@ -605,7 +640,7 @@ class Compare(unittest.TestCase):
                 r = gpu.compare(npz(xsec=a), npz(xsec=b), done(), done())
                 self.assertFalse(r["reproduces"], bad)
                 self.assertIn("xsec has a non-finite element", r["diffs"])
-        xi = np.arange(12, dtype=np.int64).reshape(3, 4)
+        xi = np.arange(672, dtype=np.int64).reshape(3, 224)
         self.assertFalse(gpu.compare(npz(xsec=xi), npz(xsec=xi.copy()), done(), done())["reproduces"])   # not float
 
     def test_done_units(self):
