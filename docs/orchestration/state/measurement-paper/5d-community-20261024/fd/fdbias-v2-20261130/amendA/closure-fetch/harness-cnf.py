@@ -32,7 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PKG = Path(os.environ.get("CNF_PKG", HERE))
-REPO = Path(os.environ.get("CNF_REPO", HERE.parents[8]))
+REPO = Path(os.environ["CNF_REPO"]) if "CNF_REPO" in os.environ else HERE.parents[8]
 ANC = "pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV"
 REAL_PIN = "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e"
 REAL_PATH = "/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json"
