@@ -3,6 +3,29 @@
 **By** limitation-resolver, under the director's GO of 2026-12-02 (the fix for the tree-wide hash scan; see
 `../a0l/run/ERRATUM.md`).
 
+## v2.3: closure_nuwro added (DRAFT, NOT BOUND; package v2.3 step 2)
+
+Under the director's rulings of 2026-12-04 on the closure_nuwro dispatch. The manifest gains an 11th row, closure_nuwro
+at `../ratios/L-5D-PV/nuwro.json` (step 1, commit `218146cf`). The ten v2 rows are byte-identical. The director binds
+v2.3 as one package with adapter (iii) and A0-L v2.3, which also re-pin `MANIFEST_SHA256` in `../a0l/a0l.py` and
+`../adapters/fdbias_core.py`.
+
+| file | sha256 | what changed |
+|---|---|---|
+| `ratio_manifest.tsv` | `33cf9d5fda1bee1dd44ca5621c66120710b9cbb205339e82bf50623e71a3af9b` | 11 rows; closure_nuwro last. |
+| `make_ratio_manifest.py` | `d2884d317a3cf11a503b0bb9b13fb29434a4a918f338d3e962e84e3bccaec444` | Adds `closure_row()`. The placed file is read at `218146cf`, and its sha256 must equal three records read at the same commit, each giving exactly one pin: fd_f0_regrade's RATIO line, prep-SHA256SUMS's `./ratios/L-5D-PV/nuwro.json` line, and the fetch record's `nuwro.json` line. fd_f0_regrade.py and prep-SHA256SUMS must be A0-L's pinned bytes. The b5d82620 record's closure pin must equal it too. `--check` compares instead of writing. |
+| `test_make_ratio_manifest.py` | `10f07deec094f6acc030e7d917adbf164578f03bfe60a1f3a97b272bb5531d9b` | New, 14 tests: the row on the placed commit; one refusal per source (changed, duplicated, missing, inexact name, unpinned bytes); the record's pin; 11 rows with closure last; the written text equals the committed manifest. Each tampers with one source's real git bytes. |
+| `mutants_make_ratio_manifest.py` | `25135de1d63af336048ad8cbed69bdcee5b7fae3e3cc7282219518e4db44b9c7` | New, 11 mutants, each killed only by an assertion failure of its named test. |
+| `test_readset.py` | `26b6f5f05e886c27be11af996b2fa13a341e2f6b3d4f6585472614061aaf81d2` | `MANIFEST_SHA256` re-pinned; the manifest test expects closure_nuwro's row and 1 + 10 allowed paths. |
+| `readset.py`, `mutants_readset.py` | unchanged (`0f80af67…`, `f52647bf…`) | |
+
+**Expected red until the rest of package v2.3 lands.** The A0-L and adapter suites pin the v2.2 manifest
+(`c44a1d75…` at `a0l.py:45`, `fdbias_core.py:81`), so they refuse the v2.3 manifest at this head. Their closure_nuwro
+expectations (`test_a0l.py:42` UNKNOWN-NOT-COMMITTED; `test_adapters.py:618`; `test_fdbias_truths.py:190`) change with
+A0-L v2.3's ADAPTER-III class and adapter (iii). No PR opens until the package is complete.
+
+## v2.2
+
 | file | sha256 | what it is |
 |---|---|---|
 | `ratio_manifest.tsv` | `c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29` | The 10 build truths' ratio files: truth, path, sha256. nominal has none ("-"). closure_nuwro is absent, because its ratio is not committed (A0-N reads it). |

@@ -36,7 +36,7 @@ def allowlisted(rs, paths):
     """Force paths into a ReadSet's allowlist (the tests' only bypass of the read-only attribute)."""
     object.__setattr__(rs, "_allow", frozenset(paths))
     return rs
-MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
+MANIFEST_SHA256 = "33cf9d5fda1bee1dd44ca5621c66120710b9cbb205339e82bf50623e71a3af9b"  # v2.3 (closure_nuwro added)
 # the director's denylist of 2026-12-02, as an independent expected value: one probe per family
 FD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/"
 FAMILIES = {
@@ -306,10 +306,11 @@ class Manifest(unittest.TestCase):
         rs = readset.ReadSet(REPO, HEAD, {readset.MANIFEST_REL})
         m = rs.load_manifest(MANIFEST_SHA256)
         self.assertEqual(sorted(m), sorted(["nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv", "W1", "W3",
-                                            "A7_nuwro", "stage0c_gibuu", "A7_gibuu"]))
+                                            "A7_nuwro", "stage0c_gibuu", "A7_gibuu", "closure_nuwro"]))
         self.assertEqual(m["nominal"], (None, None))
-        self.assertNotIn("closure_nuwro", m)
-        self.assertEqual(len(rs.allow), 1 + 9)
+        self.assertEqual(m["closure_nuwro"], (AMENDA + "/ratios/L-5D-PV/nuwro.json",
+                                              "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e"))
+        self.assertEqual(len(rs.allow), 1 + 10)
         self.assertEqual(rs.allow - {readset.MANIFEST_REL}, {r for r, _ in m.values() if r})
 
     def test_malformed_rows_are_refused(self):
