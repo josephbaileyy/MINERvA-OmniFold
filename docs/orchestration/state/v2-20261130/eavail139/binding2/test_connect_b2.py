@@ -48,7 +48,7 @@ STUB = textwrap.dedent(r'''
     if "sacct -X -n -P -u josephrb" in cmd:
         out(sc.get("sacct_user", ""))
     if cmd.endswith("showquota"):
-        out(sc.get("showquota", "| pscratch | 17.77 TiB | 20.00 TiB | 88.8% |\n"))
+        out(sc["showquota"])
     if "SYMLINK-COMPONENT" in cmd:
         out(sc.get("canonical_out", ""), sc.get("canonical_rc", 0))
     if "sbatch --test-only" in cmd:
@@ -94,6 +94,41 @@ STUB = textwrap.dedent(r'''
 ''').lstrip()
 
 
+# D3 (the director's read of 863fc6ab): showquota fixtures are a RECORDED output, verbatim, from main; the boundary
+# cases substitute only the pscratch used value inside that recorded row (right-justified to the same width).
+QUOTA_REC = "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt"
+QUOTA_TEXT = (WT / QUOTA_REC).read_text()
+QUOTA_USED = "   16.77TiB"
+
+
+def quota(used):
+    assert QUOTA_TEXT.count(QUOTA_USED) == 1
+    return QUOTA_TEXT.replace(QUOTA_USED, f"{used}TiB".rjust(len(QUOTA_USED)))
+
+
+# D1: the power gate's fixtures are this lane's recorded pmset/ioreg texts (receipts/local-20261204/power-record/,
+# PROVENANCE.txt there); the battery and lid cases substitute only the fields named below.
+POWER_REC = HERE / "receipts" / "local-20261204" / "power-record"
+PMSET_AC = (POWER_REC / "pmset-batt.txt").read_text()
+IOREG_OPEN = (POWER_REC / "ioreg-clamshell.txt").read_text()
+
+
+def on_battery(pct):
+    a, b = "Now drawing from 'AC Power'", "100%; charged; 0:00 remaining"
+    assert PMSET_AC.count(a) == 1 and PMSET_AC.count(b) == 1
+    return PMSET_AC.replace(a, "Now drawing from 'Battery Power'").replace(b, f"{pct}%; discharging; 3:10 remaining")
+
+
+def lid_closed():
+    a = '"AppleClamshellState" = No'
+    assert IOREG_OPEN.count(a) == 1
+    return IOREG_OPEN.replace(a, '"AppleClamshellState" = Yes')
+
+
+PSTUB = '#!/bin/bash\n[ "$*" = "-g batt" ] || { echo "PSTUB: $*" >&2; exit 97; }\ncat "$STUB_PMSET"\n'
+ISTUB = '#!/bin/bash\n[ "$*" = "-r -k AppleClamshellState -d 1" ] || { echo "ISTUB: $*" >&2; exit 97; }\ncat "$STUB_IOREG"\n'
+
+
 def make_tar(path, members):
     with tarfile.open(path, "w") as t:
         for name, data in members.items():
@@ -126,7 +161,7 @@ def tearDownModule():
 
 
 class Rig:
-    def __init__(self, scenario=None, cert_hours=4):
+    def __init__(self, scenario=None, cert_hours=4, pmset=PMSET_AC, ioreg=IOREG_OPEN, exempt=None):
         self._td = tempfile.TemporaryDirectory(prefix="b2-connect-case-")
         self.t = Path(self._td.name)
         t = self.t
@@ -149,10 +184,15 @@ class Rig:
         stub = t / "bin" / "ssh"
         stub.write_text(STUB)
         stub.chmod(0o755)
+        for name, body, text in (("pmset", PSTUB, pmset), ("ioreg", ISTUB, ioreg)):
+            (t / "bin" / name).write_text(body)
+            (t / "bin" / name).chmod(0o755)
+            (t / f"{name}.txt").write_text(text)
+        self.exempt = exempt
         self.log = t / "ssh.log"
         self.log.write_text("")
         self.scen = t / "scenario.json"
-        self.scen.write_text(json.dumps(scenario or {}))
+        self.scen.write_text(json.dumps({"showquota": quota("17.77"), **(scenario or {})}))
         self.sublog = t / "EAV139_LOG"
 
     def env(self):
@@ -161,7 +201,12 @@ class Rig:
                     "STUB_SCENARIO": str(self.scen), "STUB_LOG": str(self.log), "STUB_CLONE": str(self.clone),
                     "STUB_ROOT": ROOT, "STUB_HIST": HIST, "STUB_NAME": NAME,
                     "STUB_SBATCH_COPY": str(self.t / "sbatch-copy"),
-                    "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK"})
+                    "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK",
+                    "EAV139_DIRECTOR_GO": "TEST-NO-GO",
+                    "STUB_PMSET": str(self.t / "pmset.txt"), "STUB_IOREG": str(self.t / "ioreg.txt")})
+        env.pop("EAV139_EXEMPT_JOBS", None)
+        if self.exempt is not None:
+            env["EAV139_EXEMPT_JOBS"] = self.exempt
         return env
 
     def cleanup(self):
@@ -169,8 +214,10 @@ class Rig:
 
     def run(self, *args):
         env = self.env()
-        got = subprocess.run(["bash", "-c", "command -v ssh"], capture_output=True, text=True, env=env).stdout.strip()
-        assert got == str(self.t / "bin" / "ssh"), f"ssh resolves to {got}, not the stub"
+        for tool in ("ssh", "pmset", "ioreg"):
+            got = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True,
+                                 env=env).stdout.strip()
+            assert got == str(self.t / "bin" / tool), f"{tool} resolves to {got}, not the stub"
         p = subprocess.run(["bash", str(self.clone / B / "eavail139_b2_connect_pilot.sh"), *args],
                            capture_output=True, text=True, env=env)
         return p.returncode, p.stdout + p.stderr
@@ -234,6 +281,25 @@ class TestLocalGates(RigCase):
         self.assertEqual(rc, 3, out)
         self.assertIn("is not", out)
 
+    def test_a_missing_go_or_ack_refuses_with_no_call(self):
+        for var in ("EAV139_DIRECTOR_GO", "EAV139_COV2D_ACK"):
+            for val in (None, "", "two words"):
+                r = self.make()
+                env = r.env()
+                env.pop(var) if val is None else env.__setitem__(var, val)
+                p = subprocess.run(["bash", str(r.clone / B / "eavail139_b2_connect_pilot.sh"), "submit",
+                                    str(r.t / "OUT"), r.m], capture_output=True, text=True, env=env)
+                self.assertEqual(p.returncode, 3, (var, val, p.stdout + p.stderr))
+                self.assertEqual(r.calls(), [])
+
+    def test_code_txt_records_the_go_and_the_ack(self):
+        r = self.make()
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        code = (r.t / "OUT" / "code.txt").read_text().splitlines()
+        self.assertIn("cov2d-ack TEST-NO-ACK", code)
+        self.assertIn("director-go TEST-NO-GO", code)
+
     def test_wrong_m_refuses(self):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), "0" * 40, "--check-only")
@@ -267,7 +333,7 @@ class TestSubmit(RigCase):
         self.assertIn(f"#SBATCH -J {NAME}", sb)
 
     def test_quota_headroom_under_one_endpoint_refuses_before_any_write(self):
-        r = self.make({"showquota": "| pscratch | 17.99 TiB | 20.00 TiB | 89.9% |\n"})
+        r = self.make({"showquota": quota("17.99")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("under one endpoint", out)
@@ -285,7 +351,7 @@ class TestSubmit(RigCase):
         17.78 TiB used gives floor(((18 - 17.79) * 2**40 - KEEP) / STAGE) = 4, and 17.79 gives 3. A unit slip (GiB,
         decimal TiB), a dropped pad or a dropped KEEP term moves this boundary, so a case then fails."""
         for used, want in (("17.78", 4), ("17.79", 3)):
-            r = self.make({"showquota": f"| pscratch | {used} TiB | 20.00 TiB | 88.9% |\n"})
+            r = self.make({"showquota": quota(used)})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 0, out)
             self.assertIn(f"headroom to 90%: {want} concurrent stage(s) of 53845919075 bytes",
@@ -314,6 +380,95 @@ class TestSubmit(RigCase):
         self.assertEqual(rc, 7, out)
         self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
         self.assertEqual(r.sublog.read_text() if r.sublog.exists() else "", "")
+
+
+class TestPower(RigCase):
+    """D1: AC, or battery >= 40% with the lid open; a local-gate refusal (exit 3) before the cert, with no call."""
+
+    def check(self, **kw):
+        r = self.make(**kw)
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
+        return r, rc, out
+
+    def test_the_recorded_ac_text_passes(self):
+        r, rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("power: AC", out)
+
+    def test_battery_at_40_with_the_lid_open_passes(self):
+        r, rc, out = self.check(pmset=on_battery(40))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("power: battery 40%, lid open", out)
+
+    def test_battery_at_39_refuses_before_the_cert(self):
+        r, rc, out = self.check(pmset=on_battery(39), cert_hours=0)     # a short cert too: power refuses first
+        self.assertEqual(rc, 3, out)
+        self.assertIn("needs AC", out)
+        self.assertEqual(r.calls(), [])
+
+    def test_battery_with_the_lid_closed_refuses(self):
+        r, rc, out = self.check(pmset=on_battery(80), ioreg=lid_closed())
+        self.assertEqual(rc, 3, out)
+        self.assertIn("AppleClamshellState = Yes", out)
+
+    def test_ac_with_the_lid_closed_passes(self):
+        r, rc, out = self.check(ioreg=lid_closed())
+        self.assertEqual(rc, 0, out)
+
+    def test_unreadable_texts_refuse(self):
+        for kw in ({"pmset": "garbage\n"}, {"pmset": on_battery(80), "ioreg": "nothing here\n"},
+                   {"pmset": PMSET_AC.replace("'AC Power'", "'UPS Power'")}):
+            r, rc, out = self.check(**kw)
+            self.assertEqual(rc, 3, (kw, out))
+
+    def test_submit_runs_under_caffeinate(self):
+        r = self.make()
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        aw = (r.t / "OUT" / "awake.txt").read_text().splitlines()
+        self.assertEqual(aw[0], "power: AC")
+        self.assertRegex(aw[1], r"^caffeinate pid \d+: /usr/bin/caffeinate -dims -w \d+$")
+
+
+class TestExempt(RigCase):
+    """D2 (b): EAV139_EXEMPT_JOBS, exact id:name pairs from cov2d's ack; any other job still refuses."""
+    ROW = "62600001|ibucovF_gpu|RUNNING\n"
+
+    def sub(self, squeue, exempt):
+        r = self.make({"squeue": squeue}, exempt=exempt)
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        return r, rc, out
+
+    def test_an_exempt_pair_passes_and_is_recorded(self):
+        r, rc, out = self.sub(self.ROW, "62600001:ibucovF_gpu")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("exempt by the cov2d ack: 62600001|ibucovF_gpu|RUNNING",
+                      (r.t / "OUT" / "squeue-fence.txt").read_text())
+        self.assertIn("exempt 62600001:ibucovF_gpu", (r.t / "OUT" / "code.txt").read_text())
+
+    def test_an_exempt_id_missing_from_squeue_is_not_an_error(self):
+        r, rc, out = self.sub("", "62600001:ibucovF_gpu 62600002:ibucovF_gpu")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_decoy_with_the_name_but_another_id_refuses(self):
+        r, rc, out = self.sub("62600099|ibucovF_gpu|PENDING\n", "62600001:ibucovF_gpu")
+        self.assertEqual(rc, 5, out)
+        self.assertFalse(any("sbatch" in c for c in r.calls()))
+
+    def test_the_id_with_another_name_refuses(self):
+        r, rc, out = self.sub("62600001|other|RUNNING\n", "62600001:ibucovF_gpu")
+        self.assertEqual(rc, 5, out)
+
+    def test_an_extra_job_beside_an_exempt_one_refuses(self):
+        r, rc, out = self.sub(self.ROW + "777|other|RUNNING\n", "62600001:ibucovF_gpu")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("777|other", out)
+
+    def test_malformed_or_own_entries_refuse_locally(self):
+        for ex in ("62600001", "abc:x", "1:eav139_b2pil", "*:x", "1:a;b"):
+            r, rc, out = self.sub("", ex)
+            self.assertEqual(rc, 3, (ex, out))
+            self.assertEqual(r.calls(), [], ex)
 
 
 class TestFetch(RigCase):

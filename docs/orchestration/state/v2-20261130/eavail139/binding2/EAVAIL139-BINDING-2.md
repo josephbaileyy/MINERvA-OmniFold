@@ -3,8 +3,11 @@
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing** until the director binds it
 (with V1 AMENDMENT 1 below) and each connect has its GO and cov2d's ack.
 
-**Read cap closed (the director, 2026-12-04):** Grok's delta-only closure check of G1 and G2 on r2.1 returned
-"G1 CLOSED, G2 CLOSED", no new defect (`reads/b2-r21-delta/`); no further read round.
+**Read cap (the director, 2026-12-04):** the cap closes only after BOTH read families' delta-only closure checks.
+Family 2 (Grok) returned "G1 CLOSED, G2 CLOSED", no new defect, on r2.1 (`reads/b2-r21-delta/`). Family 1 (codex-school2)
+returned 2 CLOSED, 17 OPEN and 5 new MAJORs on a7b617a4 (`reads/b2-r2-codex-delta/`); r2.2 fixes them, and one codex
+delta re-check of those items is binding 2's fourth and LAST round: anything still OPEN after it goes to the director as
+a residual or a design change.
 
 **r2 / r2.1 history.** r2 answers read family 1 of r1 (codex-school2, gpt-6.2-sol: NOT READY, 6 BLOCKER + 13
 MAJOR); r2.1 answers family 2 (Grok 1.0.100, grok-4.7: NOT READY, 2 BLOCKER + 6 MAJOR + 2 MINOR).
@@ -61,6 +64,17 @@ These feed 2d (A7, the ten lateral unfolds) in the downstream binding.
   recovery (a direct 139.57 event-loop re-dump) needs a separate ruling (R2).
 - **Scheduling (the director):** each job is submitted LAST in an ON block. eav139 is a guard family, so cov2d's
   acks refuse while it is queued or running.
+- **The submit fence and foreign jobs (D2, the director's read of 863fc6ab, choice (b)):** the fence refuses on any
+  job of ours in `squeue`, EXCEPT exact `id:name` pairs given in `EAV139_EXEMPT_JOBS`, copied from cov2d's ack for that
+  connect (e.g. IBUCOV-F's queued GPU bulk, ~11 h per job, which would otherwise hold binding 2 off for a day or more).
+  A job whose id or name differs from every pair still refuses (a decoy with the right name and another id included);
+  an exempt id absent from `squeue` is not an error; no `eav139_` job can be exempt; a malformed entry is a local-gate
+  refusal. The pairs go into `code.txt` and the matched rows into `squeue-fence.txt`. Chosen over ordering the submits
+  ahead of the IBUCOV-F bulk (choice (a)) because the bulk's submit time is tier3's and not known to this lane.
+- **The connect's local gates (D1, B4):** power — AC, or battery >= 40% with the lid open (`ioreg`
+  AppleClamshellState = No), else exit 3 before the cert check; every connect then runs while
+  `/usr/bin/caffeinate -dims -w <the script's pid>` holds its assertions (`awake.txt`). The director's GO id
+  (`EAV139_DIRECTOR_GO`) and cov2d's ack id (`EAV139_COV2D_ACK`) are both required and recorded in `code.txt`.
 
 ## 3. Inputs and pins
 

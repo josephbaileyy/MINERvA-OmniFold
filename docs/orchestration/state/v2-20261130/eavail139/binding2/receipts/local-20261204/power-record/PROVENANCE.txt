@@ -1,0 +1,6 @@
+Recorded on the lane laptop at 2026-12-04T10:44:18Z by `pmset -g batt` and `ioreg -r -k AppleClamshellState -d 1` (both rc 0).
+pmset-batt.txt is verbatim (sha256 ab32951ca5dd7b9dfdb2101cb87bbf69a4a9664399d821e6893d074620e9184d).
+ioreg-clamshell.txt is verbatim except the values of BootSessionUUID and SleepWakeUUID, replaced by "REDACTED" (per-boot
+identifiers; the gate reads only the AppleClamshellState line). The original's sha256: 14be1d94cb899362c61520f3917983180908b97f74eb43c962ed86a0eaf6e471.
+test_connect_b2.py uses these texts as the AC/lid-open fixtures; its battery and lid-closed cases substitute only the
+power-source name, the percentage/state fields of the battery line, or the AppleClamshellState value inside them.
