@@ -232,18 +232,25 @@ class Rig:
         return [l for l in self.log.read_text().splitlines() if l.strip()]
 
 
-def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None):
-    """A fetch tar carrying, per family, SHA256SUMS, steps.json, preflight.json and every receipt its config names."""
-    sums = b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  steps.json\n"
+def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
+                        sums_skip=(), sums_empty=False):
+    """A fetch tar carrying, per family, SHA256SUMS (over its out/ files, as the driver writes it), steps.json,
+    preflight.json and every receipt its config names."""
+    import hashlib
     members, lines = {}, ["[b3] python 3.11.14"]
     for cfg, fam in zip(CFGS, FAMS):
         c = json.loads((rig.clone / B / f"{cfg}.json").read_text())
-        members[f"./{fam}/out/SHA256SUMS"] = sums
-        members[f"./{fam}/out/steps.json"] = b""
-        members[f"./{fam}/out/preflight.json"] = b"{}"
+        fm = {f"./{fam}/out/steps.json": b"", f"./{fam}/out/preflight.json": b"{}"}
         for st in c["steps"]:
             if st.get("receipt"):
-                members["./" + os.path.relpath(st["receipt"], ROOT)] = b"{}"
+                fm["./" + os.path.relpath(st["receipt"], ROOT)] = b"{}"
+        pre = f"./{fam}/out/"
+        sums = b"" if sums_empty else b"".join(
+            hashlib.sha256(v).hexdigest().encode() + b"  " + k[len(pre):].encode() + b"\n"
+            for k, v in sorted(fm.items()) if k.startswith(pre) and "/" not in k[len(pre):]
+            and k[len(pre):] not in sums_skip)
+        members.update(fm)
+        members[f"./{fam}/out/SHA256SUMS"] = sums
         members[f"./driver-{cfg}.log"] = b"RESULT ok\n"
         if result_ok:
             lines.append(f"RESULT ok {' '.join(x['name'] for x in c['steps'])}  <{cfg}>")
@@ -253,6 +260,7 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
         members["./mp1/out/mp1_zero_v2.npz"] = b"x"
     if drop:
         members.pop(drop)
+    members.update(extra or {})
     tar = rig.t / "out.tar"
     make_tar(tar, members)
     lines.append("[b3] all drivers done, exit 0")
@@ -308,6 +316,19 @@ class TestLocalGates(RigCase):
         code = (r.t / "OUT" / "code.txt").read_text().splitlines()
         self.assertIn("cov2d-ack TEST-NO-ACK", code)
         self.assertIn("director-go TEST-NO-GO", code)
+
+    def test_n1_a_dot_component_in_an_input_path_refuses(self):
+        """the template's own path-list snippet, run on a config whose pscratch input has a '..' component"""
+        tmpl = (HERE / "eavail139_b3p_connect.template.sh").read_text()
+        a = tmpl.index("PATHS=$(cd \"$R\" && python3 -I -B -c '") + len("PATHS=$(cd \"$R\" && python3 -I -B -c '")
+        code = tmpl[a:tmpl.index("' $(for c in $CONFIGS", a)]
+        with tempfile.TemporaryDirectory() as td:
+            for bad, want in (("/pscratch/sd/j/josephrb/x/../y.npz", 1), ("/pscratch/sd/j/josephrb//y.npz", 1),
+                              ("/pscratch/sd/j/josephrb/./y.npz", 1), ("/pscratch/sd/j/josephrb/y.npz", 0)):
+                c = Path(td) / "c.json"
+                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1", "steps": [{"inputs": [bad]}]}))
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
+                self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
 
     def test_wrong_m_refuses(self):
         r = self.make()
@@ -486,6 +507,37 @@ class TestFetch(RigCase):
         r.sublog.write_text(f"12345 7200 {NAME}\n")
         r.scen.write_text(json.dumps(good_fetch_scenario(r, **kw)))
         return r
+
+    def test_n2_sums_must_verify_every_required_receipt(self):
+        for kw in ({"sums_skip": ("preflight.json",)}, {"sums_empty": True}):
+            r = self.rig(**kw)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn("does not verify", out)
+
+    def test_m11_an_absolute_or_unprefixed_member_refuses(self):
+        for name in ("/etc/eav139-escape", "mp1/out/x.txt", "./mp1/./out/x", "./a//b"):
+            r = self.rig(extra={name: b"x"})
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (name, out))
+            self.assertIn("tar member", out)
+        self.assertFalse(Path("/etc/eav139-escape").exists())
+
+    def test_m11_a_missing_driver_log_refuses(self):
+        r = self.rig(drop=f"./driver-{CFGS[0]}.log")
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("lacks driver-", out)
+
+    def test_m8_the_fetch_walks_the_families_not_a_glob(self):
+        r = self.rig()
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        tar = [c for c in r.calls() if "tar --null" in c]
+        self.assertEqual(len(tar), 1)
+        self.assertIn(f"for e in {' '.join(FAMS)}; do", tar[0])
+        self.assertNotIn("*/out", tar[0])
+        self.assertIn("|| exit 9", tar[0])
 
     def test_happy_fetch(self):
         r = self.rig()

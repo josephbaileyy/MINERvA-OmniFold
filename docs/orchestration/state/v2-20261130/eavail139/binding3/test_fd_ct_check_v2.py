@@ -83,7 +83,7 @@ def patched_of(src, src_sha):
 class Rig:
     def __init__(self, period="PA", src_over=None):
         self._td = tempfile.TemporaryDirectory(prefix="glue-")
-        t = self.t = Path(self._td.name)
+        t = self.t = Path(self._td.name).resolve()        # no symlinked component (macOS /var -> /private/var)
         self.period = period
         nd = self.nd = t / "nd-unfolding"; nd.mkdir()
         shutil.copy2(FDC_SRC, nd / "fd_ct_period_inputs.py")
@@ -185,18 +185,24 @@ class Case(unittest.TestCase):
         self.addCleanup(r._td.cleanup)
         return r
 
-    def main_rc(self, argv):
-        """g.main, with an escaped input error turned into a test failure (not a traceback)"""
+    def main_rc(self, argv, escape_is_failure=False):
+        """g.main. Only a test ABOUT an escaping input error turns that error into a failure (codex r3: elsewhere an
+        unrelated exception must stay an ERROR, which the mutation runner never counts as a kill)."""
+        if not escape_is_failure:
+            return g.main(argv)
         try:
             return g.main(argv)
         except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
             raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None
 
-    def refuses(self, r, code=5, **kw):
-        try:
+    def refuses(self, r, code=5, escape_is_failure=False, **kw):
+        if not escape_is_failure:
             rc = r.run(**kw)
-        except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
-            raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None  # others: ERROR
+        else:
+            try:
+                rc = r.run(**kw)
+            except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
+                raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None
         self.assertEqual(rc, code)
         self.assertFalse(r.out.exists(), "a refused check published a receipt")
 
@@ -300,12 +306,12 @@ class TestR1(Case):
     def test_a_non_object_receipt_refuses(self):
         r = self.rig()
         g.receipt_of(r.patched).write_text("[]")
-        self.refuses(r)
+        self.refuses(r, escape_is_failure=True)
 
     def test_malformed_json_is_a_refusal(self):
         r = self.rig()
         g.receipt_of(r.patched).write_text("{not json")
-        self.refuses(r)
+        self.refuses(r, escape_is_failure=True)
 
 
 class TestR2(Case):
@@ -352,6 +358,39 @@ class TestR2(Case):
         self.assertNotEqual(os.stat(r.merged).st_ino, r.receipt_body["reads"][1]["before"]["ino"])
         self.refuses(r)
 
+    def test_another_device_number_is_not_a_refusal(self):
+        """codex r3: st_dev is per client mount; P's node and 2f's may number the same file's device differently"""
+        r = self.rig()
+        rows = [dict(x, before=dict(x["before"], dev=x["before"]["dev"] + 1), after=dict(x["after"], dev=x["after"]["dev"] + 1))
+                for x in r.receipt_body["reads"]]
+        r.rewrite_receipt(reads=rows)
+        self.assertEqual(r.run(), 0)
+
+    def test_a_merge_replaced_during_the_check_refuses(self):
+        """codex r3: the merge R2 hashed must still be that inode when the receipt is written"""
+        r = self.rig()
+        fdc = r.fdc()
+        r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
+        orig = fdc.merged_data_pot
+
+        def swap(p, _o=orig, _m=r.merged):
+            tmp = _m.with_name("tmp.root"); shutil.copy2(_m, tmp); os.replace(tmp, _m)
+            return _o(p)
+        fdc.merged_data_pot = swap
+        self.assertEqual(self.main_rc(r.argv()), 5)
+        self.assertFalse(r.out.exists())
+
+    def test_a_symlinked_input_refuses(self):
+        """codex r3: nn_PA.npz as a link to the very same bytes: every hash would pass, the link itself refuses"""
+        r = self.rig()
+        os.unlink(r.nn); os.symlink(r.source, r.nn)
+        self.refuses(r)
+
+    def test_an_input_through_a_symlinked_directory_refuses(self):
+        r = self.rig()
+        d = r.source.parent; real = d.with_name("dumps-real"); os.rename(d, real); os.symlink(real, d)
+        self.refuses(r)
+
     def test_a_receipt_without_a_read_of_the_merge_refuses(self):
         r = self.rig(); r.rewrite_receipt(reads=r.receipt_body["reads"][:1]); self.refuses(r)
 
@@ -386,13 +425,13 @@ class TestR3(Case):
     def test_a_meta_only_bkg_refuses(self):
         r = self.rig()
         np.savez(r.bkg, meta=np.array(json.dumps({"npz_sha256": sha(r.source), "omnifile": str(r.merged)})))
-        self.refuses(r)
+        self.refuses(r, escape_is_failure=True)                  # the missing bkg_reco is an input error
 
     def test_a_multi_element_meta_refuses(self):
         r = self.rig()
         np.savez(r.bkg, bkg_reco=np.zeros(2, np.float32), bkg_w=np.ones(2), bkg_nd=np.ones(2),
                  meta=np.array(["{}", "{}"]))
-        self.refuses(r)
+        self.refuses(r, escape_is_failure=True)
 
 
 class TestR4(Case):
@@ -465,7 +504,7 @@ class TestR5All(Case):
         fdc = r.fdc()
         r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
         os.unlink(r.z_source)
-        self.assertEqual(self.main_rc(r.argv()), 5)
+        self.assertEqual(self.main_rc(r.argv(), escape_is_failure=True), 5)
 
     def test_a_key_set_only_bkg_difference_is_named(self):
         r = self.rig("ALL")
@@ -553,6 +592,12 @@ class TestR6(Case):
         np.savez(r.patched, **d); r.rewrite_receipt(out_sha256=sha(r.patched))
         self.refuses(r)
 
+    def test_a_patched_flux_differing_from_the_original_refuses(self):
+        r = self.rig()
+        d = patched_of(r.src_arrays, sha(r.source)); d["flux"] = d["flux"].copy(); d["flux"][0] = 0.6
+        np.savez(r.patched, **d); r.rewrite_receipt(out_sha256=sha(r.patched))
+        self.refuses(r)
+
     def test_the_original_pot_is_the_one_checked(self):
         """codex r2: originals at 2.1, a patch at 2.0 and a merge at 2.0: refused (the original is what :259 reads)"""
         r = Rig("PA", src_over={"data_pot": np.float64(2.1)}); self.addCleanup(r._td.cleanup)
@@ -567,7 +612,7 @@ class TestR6(Case):
         def no_root(p):
             raise ImportError("No module named 'ROOT'")
         fdc.merged_data_pot = no_root
-        self.assertEqual(self.main_rc(r.argv()), 5)
+        self.assertEqual(self.main_rc(r.argv(), escape_is_failure=True), 5)
 
     def test_a_nan_npz_pot_refuses(self):
         r = self.rig()

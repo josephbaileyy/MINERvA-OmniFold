@@ -47,7 +47,8 @@ ROOTS_M = ["nd-unfolding/eavail139_patch.py", "nd-unfolding/nn_dump_inputs.py", 
            f"{BINDING}/eavail139_b3_job.py"]
 
 
-PYTHON = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
+ENV_PREFIX = "/global/homes/j/josephrb/.conda/envs/root_6_28"      # the env the job script activates
+PYTHON = ENV_PREFIX + "/bin/python3"
 PROTECTED_JSON = ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/d2s0e1-20261127/"
                   "production-config.ready.json")
 FLUXJ = "docs/orchestration/state/2d-closeout/stageB/evidence/b-flux/flux_files.json"
@@ -281,7 +282,8 @@ def main(argv):
                 if related(q, r):
                     sys.exit(f"REFUSED: the reused input {q} is related to the protected path {r}")
         steps = family(fam, ns, deploy, pl, opener, units, rest, mcsha, reused)
-        cfg = {"schema": "eavail139-b3/1", "pilot": False, "family": fam, "python": PYTHON, "python_version": "3.11.14",
+        cfg = {"schema": "eavail139-b3/1", "pilot": False, "env_check": "record", "env_prefix": ENV_PREFIX, "family": fam, "python": PYTHON,
+               "python_version": "3.11.14",
                "compute_host_prefix": "nid", "pscratch_root": P, "ns": ns, "out": f"{ns}/out", "stage_dir": f"{ns}/stage",
                "cfs_dir": "/nonexistent-no-cfs-in-binding-3", "deploy": deploy, "protected": prot,
                "protected_list_file": pl, "protected_list_sha256": sha256(plf), "root_opener": opener,

@@ -1,4 +1,4 @@
-# EAVAIL139 BINDING 3 (DESIGN r1, 2026-12-04): the downstream compute binding, (b-compute), 2a-2k and order 3
+# EAVAIL139 BINDING 3 (DESIGN r1.3, 2026-12-04): the downstream compute binding, (b-compute), 2a-2k and order 3
 
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing.** It is the design the code is
 written from. CP1 (the director, 2026-12-04): (b-compute) bound by 2026-12-06 18:00Z. (b-publish), the C-PUBLISH
@@ -25,6 +25,16 @@ the patched inputs with its own launcher:
   unfolds), 2f/2h (5B jobs A/B), 2i (RE-1), 2j (EVW5D), 2k (PV prep, J1, J5).
 - **Order 3** (A9 generator grids): login builds at 139.57 from the recorded raw samples, `phi-t` EXCLUDED (the
   recorded phi_t reused, sha-checked; the director, 2026-12-04).
+
+## 1a. The driver (eavail139_b3_job.py) carries binding 2 r2.2's fixes
+
+The driver is binding 2's driver plus the verify and redump kinds. Binding 2's r2.2 (codex's delta closure check
+b2-r2) is merged into it (a three-way merge from binding 2 r2.1): inputs by full identity, readers bound to staged
+inodes, receipt read rows with identity fields, a required verdict from stdout AND the receipt (the C-EXACT digest and
+reads checks only on C-EXACT receipts), partial removal while the fd holds the inode, auxiliary STOP writes that never
+hide the STOP line, any exception a STOP, the child environment scrubbed with PYTHONPATH inside the env, and the conda
+package set recorded (`env_check: "record"`: binding 3 has no pilot). The job script and P connect carry binding 2's
+M13 supervisor fix and the N1/N2/M8/M11 fetch fixes, and the D1/D2/D3/B4 gates.
 
 ## 1b. The equivalence control units (the director, 2026-12-04: they replace O4 as route (A)'s production check)
 
@@ -160,10 +170,20 @@ other check of `run_check` with that module's OWN functions (`fdc.require`, `fdc
 - **2f's added reads, for cov2d's fence (by inventory pin):** each period's original `nn_<X>.npz` (PA, PB, PC, ALL) and
   MP-1's `lat_zero_bkg.npz` (`f09727d0...`), beside lat_<X>, lat_<X>_bkg, the merges, MP-1's lat_zero.npz and zero merge,
   and the P job's patched files and receipts. All unprotected pscratch.
-- **Tests and reads:** `test_fd_ct_check_v2.py` (48, against the REAL `fd_ct_period_inputs.py`, with a round trip
-  through its unmodified `run_unfold`); `mutants_fd_ct_check_v2.py` (44/44, each killed by its named test). Read round 1
-  (codex-school2 and Grok, both NOT READY) and its dispositions: `reads/b3-glue-r1/`. Read cap: up to 4 rounds (the
-  director); the 2026-12-06 06:00Z flag decides 2f/2g/2h's CP2 either way.
+- **Identity (reads b3-glue-r2/r3):** each merge is opened once (O_NOFOLLOW), hashed through that fd and its identity
+  (ino, size, mtime, ctime; not st_dev, a per-client number) compared with P's recorded read and re-checked before the
+  receipt is written; no input path is or passes through a symlink.
+- **The accepted residual (the director, 2026-12-04):** the glue cannot authenticate its own argument pins. **Condition:**
+  the 2f config builder is DETERMINISTIC from the committed P fetch (its SHA256SUMS and manifest reproduce the config
+  byte for byte), a test shows it, and the 2f config goes to the director with the exact rebuild command, so the
+  director re-runs it and matches the config's sha before any GO. A second, stated residual: fdc's own readers (the
+  merge's POT, the merge triple's sha) open by path, so a rename-swap and swap-back of a regular file between two reads
+  needs another writer inside our own pscratch tree, which nothing in the job is.
+- **Tests and reads:** `test_fd_ct_check_v2.py` (65, against the REAL `fd_ct_period_inputs.py`, with a round trip
+  through its unmodified `run_unfold`); `mutants_fd_ct_check_v2.py` (62/62, each killed by its named test; an ERROR is
+  INVALID). Reads: round 1 (both NOT READY), round 2 (Grok READY, codex NOT READY), round 3 (Grok READY, codex NOT
+  READY, no BLOCKER), each with its dispositions under `reads/b3-glue-r<k>/`. Read cap: up to 4 rounds (the director);
+  the 2026-12-06 06:00Z flag decides 2f/2g/2h's CP2 either way.
 
 ## 5. Waves (CP2: wave 1 fetched by 2026-12-08 18:00Z)
 

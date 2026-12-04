@@ -39,14 +39,21 @@ MUTANTS = [
     ("R2_SOURCE_SHA_OFF", 'if rec.get("source") != str(source) or rec.get("source_sha256") != source_sha:',
      'if rec.get("source") != str(source):', "test_source_sha_must_match"),
     ("R2_OMNIFILE_OFF", '    if rec.get("omnifile") != str(merged):', "    if False:", "test_omnifile_must_be_the_merge"),
-    ("R2_MERGE_PIN_OFF", '    fdc.require(merged, merged_sha, f"R2: {merged.name}")', "    pass",
-     "test_the_merge_must_be_at_its_pin"),
+    ("R2_MERGE_PIN_OFF", "    if h.hexdigest() != want:", "    if False:", "test_the_merge_must_be_at_its_pin"),
+    ("R2_IDENT_WITH_DEV", 'IDENT = ("ino", "size", "mtime_ns", "ctime_ns")', 'IDENT = ("ino", "size", "mtime_ns", "ctime_ns", "dev")',
+     "test_another_device_number_is_not_a_refusal"),
+    ("MERGE_END_IDENTITY_OFF", "        if ident_of(os.lstat(m)) != ident:", "        if False:",
+     "test_a_merge_replaced_during_the_check_refuses"),
+    ("NO_LINKS_OFF", "    no_links(a)                                                         # codex r3: no input is or passes a link",
+     "    pass", "test_a_symlinked_input_refuses"),
+    ("NO_LINK_COMPONENTS_OFF", "            if stat.S_ISLNK(os.lstat(q).st_mode):", "            if False:",
+     "test_an_input_through_a_symlinked_directory_refuses"),
     ("R2_ATTEMPTS_OFF", 'if len(passes) != 1 or att[-1] != {"omnifile": str(merged), "c_null": "pass"}:', "if False:",
      "test_attempts_need_one_final_pass_on_the_merge"),
     ("R2_ATTEMPTS_COUNT_ONLY", 'if len(passes) != 1 or att[-1] != {"omnifile": str(merged), "c_null": "pass"}:',
      "if len(passes) != 1:", "test_attempts_need_one_final_pass_on_the_merge"),
-    ("R2_READ_IDENTITY_OFF", "def read_of(rec: dict, merged: Path) -> bool:\n",
-     "def read_of(rec: dict, merged: Path) -> bool:\n    return True\n", "test_a_merge_replaced_after_p_refuses"),
+    ("R2_READ_IDENTITY_OFF", "def read_of(rec: dict, merged: Path, now: dict) -> bool:\n",
+     "def read_of(rec: dict, merged: Path, now: dict) -> bool:\n    return True\n", "test_a_merge_replaced_after_p_refuses"),
     ("R2_BYTES_OFF", '    if rec.get("omnifile_bytes") != merged.stat().st_size:', "    if False:",
      "test_omnifile_bytes_must_be_the_merge_size"),
     ("R2_OUT_PATH_OFF", 'if rec.get("out") != str(patched) or rec.get("out_sha256") != psha:',
@@ -111,7 +118,10 @@ MUTANTS = [
      "test_the_merge_receipt_triple"),
     ("R6_PATCHED_POT_EQUAL_OFF",
      '        if not (fdc.same_array(z["data_pot"], zp["data_pot"]) and fdc.same_array(z["flux"], zp["flux"])):',
-     "        if False:", "test_a_patched_npz_pot_differing_from_the_original_refuses"),
+     '        if not fdc.same_array(z["flux"], zp["flux"]):', "test_a_patched_npz_pot_differing_from_the_original_refuses"),
+    ("R6_PATCHED_FLUX_EQUAL_OFF",
+     '        if not (fdc.same_array(z["data_pot"], zp["data_pot"]) and fdc.same_array(z["flux"], zp["flux"])):',
+     '        if not fdc.same_array(z["data_pot"], zp["data_pot"]):', "test_a_patched_flux_differing_from_the_original_refuses"),
     ("MERGED_POT_READER_SWAPPED", "fdc.merged_data_pot(a.merged)", "fdc.merged_data_pot(a.flux)", CLEAN),
     ("FLUX_POT_READER_SWAPPED", "fdc.flux_data_pot(a.flux)", "fdc.flux_data_pot(a.merged)", CLEAN),
     ("R6_FLUX_PIN_OFF", '    flux_sha = fdc.require(a.flux, fdc.FLUX[a.period], f"{a.period} flux file")',
@@ -177,8 +187,8 @@ def main(argv):
     out = Path(argv[0])
     if out.exists():
         sys.exit(f"refusing to overwrite {out}")
-    repo = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                          check=True).stdout.strip()
+    repo = os.environ.get("GLUE_REPO_ROOT") or subprocess.run(
+        ["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
     env = dict(os.environ, GLUE_REPO_ROOT=repo)
     rec = {"mutants": []}
     with tempfile.TemporaryDirectory(prefix="glue-mut-") as td:

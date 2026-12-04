@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import eavail139_b3_job as job  # noqa: E402
 
-ENV = {"SLURM_JOB_ID": "1"}
+ENV = {"SLURM_JOB_ID": "1", "EAV139_EXPECT_ENV_SHA256": "none"}
 HOST = "nid001"
 
 FAKE_TOOL = textwrap.dedent('''
@@ -30,6 +30,13 @@ FAKE_TOOL = textwrap.dedent('''
     mode = a[0]
     def arg(k):
         return a[a.index(k) + 1]
+    def ident(p, at):
+        try:
+            st = os.lstat(p)
+            return {"ino": st.st_ino, "dev": st.st_dev, "size": st.st_size, "mtime_ns": st.st_mtime_ns,
+                    "ctime_ns": st.st_ctime_ns, "atime_ns": at}
+        except FileNotFoundError:
+            return {"ino": 1, "dev": 1, "size": 1, "mtime_ns": 1, "ctime_ns": 1, "atime_ns": at}
     if mode == "copy":
         src, dst = arg("--src"), arg("--dst")
         data = open(src, "rb").read()
@@ -39,7 +46,7 @@ FAKE_TOOL = textwrap.dedent('''
         moved = sc.get("copy_moved", False)
         rec = {"mode": "copy", "dst": dst, "sha256": sha, "atime_changed": [src] if moved else [],
                "reads": [{"path": src, "atime_changed": moved, "opener": "read_noatime",
-                          "before": {"atime_ns": 1}, "after": {"atime_ns": 2 if moved else 1}}]}
+                          "before": ident(src, 1), "after": ident(src, 2 if moved else 1)}]}
         open(dst + ".eavail139.json", "w").write(json.dumps(rec))
         print(json.dumps({"mode": "copy", "sha256": sha, "atime_changed": rec["atime_changed"]}))
     elif mode == "npz":
@@ -47,10 +54,12 @@ FAKE_TOOL = textwrap.dedent('''
         open(out, "wb").write(b"v2:" + open(dump, "rb").read())
         import hashlib
         sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
-        g = {"mtime_ns": 1, "ctime_ns": 1, "size": 1, "ino": 1, "dev": 1}
         rp = sc.get("patch_read_path", omni)
+        b = ident(rp, 1)
+        if sc.get("patch_fake_ident"):
+            b = dict(b, ino=b["ino"] + 12345)
         r = {"path": rp, "atime_changed": True, "opener": sc.get("opener", "ROOT"),
-             "before": dict(g, atime_ns=1), "after": dict(g, atime_ns=2)}
+             "before": b, "after": dict(b, atime_ns=2)}
         rec = {"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": [rp], "reads": [r]}
         open(out + ".eavail139.json", "w").write(json.dumps(rec))
         print(json.dumps({"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": [rp]}))
@@ -63,13 +72,33 @@ FAKE_TOOL = textwrap.dedent('''
     elif mode == "badrc":
         print(json.dumps({"verdict": "EQUAL", "atime_changed": []}))
         sys.exit(4)
+    elif mode == "equiv":
+        out = arg("--out")
+        rec = {"mode": "equiv", "verdict": "PASS", "argv": a, "atime_changed": [],
+               "reads": [{"path": out, "atime_changed": False, "before": ident(out, 1), "after": ident(out, 1)}]}
+        open(out, "w").write(json.dumps(rec))
+        print(json.dumps({"verdict": "PASS", "atime_changed": []}))
+    elif mode == "rc5":
+        sys.stderr.write("[COV2D] left something" + chr(10) + "[ATIME] /p moved" + chr(10))
+        sys.exit(5)
+    elif mode == "envdump":
+        print(json.dumps({"atime_changed": [], "env": {k: v for k, v in os.environ.items() if k.startswith("PYTHON")}}))
     else:   # cexact
         out = arg("--out")
         verdict = sc.get("verdict", "EQUAL")
-        rec = {"verdict": verdict, "atime_changed": [], "reads": [{"path": arg("--cv"), "atime_changed": False,
-                                                                   "before": {}, "after": {}}]}
+        dg = {t: {"rows": 3, "sha256": "ab" * 32} for t in ("mc_signal_reco", "mc_truth_denom")}
+        paths = [p for p in (arg("--lateral") if "--lateral" in a else None, arg("--cv")) if p]
+        reads = [{"path": p, "atime_changed": False, "before": ident(p, 1), "after": ident(p, 1)} for p in paths]
+        if sc.get("cexact_drop_lateral_read"):
+            reads = reads[1:]
+        if sc.get("cexact_empty_identity"):
+            reads = [dict(r, before={}, after={}) for r in reads]
+        rec = {"mode": "cexact", "lateral": arg("--lateral") if "--lateral" in a else None,
+               "verdict": sc.get("receipt_verdict", verdict), "atime_changed": [], "reads": reads,
+               "cv_digest": dg, "lateral_digest": dg}
         open(out, "w").write(json.dumps(rec))
-        print(json.dumps({"verdict": verdict, "atime_changed": []}))
+        pd = dict(dg, mc_truth_denom={"rows": 4, "sha256": "cd" * 32}) if sc.get("cexact_stdout_digest_differs") else dg
+        print(json.dumps({"verdict": verdict, "atime_changed": [], "cv_digest": pd, "lateral_digest": dg}))
         sys.exit(0 if verdict == "EQUAL" else 3)
 ''')
 
@@ -88,11 +117,22 @@ FAKE_DUMP = textwrap.dedent('''
                 meta=json.dumps({"seconds": 1.0, "npz_sha256": "0" * 64 if sc.get("bad_meta") else npz_sha}))
     if sc.get("drop_bkg_reco"):
         arrs.pop("bkg_reco")
+    if sc.get("multi_meta"):
+        arrs["meta"] = np.array(["{}", "{}"])
     np.savez_compressed(bkg, **arrs)
+    if sc.get("dup_member"):
+        import io, warnings, zipfile
+        buf = io.BytesIO(); np.save(buf, np.ones(2))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with zipfile.ZipFile(bkg, "a") as zf:
+                zf.writestr("bkg_w.npy", buf.getvalue())
     if sc.get("touch_input"):
         os.utime(arg("--omnifile"), ns=(1, 1))
     sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
-    print(json.dumps({"npz": out, "npz_sha256": "0" * 64 if sc.get("bad_sha") else sha}))
+    bsha = hashlib.sha256(open(bkg, "rb").read()).hexdigest()
+    print(json.dumps({"npz": out, "npz_sha256": "0" * 64 if sc.get("bad_sha") else sha,
+                      "bkg_sha256": "0" * 64 if sc.get("bad_bkg_sha") else bsha}))
 ''')
 
 
@@ -111,8 +151,11 @@ class Rig:
         self.dump = self.ns / "deploy" / "dump.py"; self.dump.write_text(FAKE_DUMP)
         self.prot = r / "prot" / "protected.npz"; self.prot.write_bytes(b"protected")
         self.pl = self.ns / "deploy" / "protected-list.txt"; self.pl.write_text(f"# list\n{self.prot}\n")
-        self.cfs = r / "cfs" / "omni_E.root"; self.cfs.write_bytes(b"omnifile-bytes" * 100)
+        self.cfs = r / "cfs" / "runEventLoopOmniFold_5D_MEFHC_active_E.root"; self.cfs.write_bytes(b"omnifile-bytes" * 100)
         self.mark = r / "dump-ran"
+        (r / "env" / "conda-meta").mkdir(parents=True)
+        for n in ("numpy-2.1.0-py311.json", "root-6.28.10-py311.json", "zlib-1.3.1-0.json"):
+            (r / "env" / "conda-meta" / n).write_text("{}")
         os.environ["B2_SCENARIO"] = json.dumps(scenario or {})
         os.environ["B2_MARK"] = str(self.mark)
 
@@ -124,10 +167,17 @@ class Rig:
                 "cfs_dir": str(self.root / "cfs"),
                 "protected": [str(self.prot)], "protected_list_file": str(self.pl),
                 "protected_list_sha256": sha(self.pl), "root_opener": "ROOT",
-                "code": {str(self.tool): sha(self.tool), str(self.dump): sha(self.dump)}, "steps": steps, "env": {}}
+                "code": {str(self.tool): sha(self.tool), str(self.dump): sha(self.dump)}, "steps": steps, "env": {},
+                "endpoint": "E", "env_prefix": str(self.root / "env")}
+
+    def env_sha(self):
+        return hashlib.sha256(("\n".join(sorted(os.listdir(self.root / "env" / "conda-meta"))) + "\n").encode()).hexdigest()
+
+    def env(self, pilot=True):
+        return dict(ENV, EAV139_EXPECT_ENV_SHA256="none" if pilot else self.env_sha())
 
     def staged(self):
-        return f"{self.ns}/stage/omni_E.root"
+        return f"{self.ns}/stage/runEventLoopOmniFold_5D_MEFHC_active_E.root"
 
     def stage_step(self, want=None):
         return {"name": "stage-E", "kind": "stage", "src": str(self.cfs), "dst": self.staged(),
@@ -153,10 +203,24 @@ class Rig:
     def write_cfg(self, cfg):
         p = self.root / "config.json"; p.write_text(json.dumps(cfg)); return str(p)
 
-    def run(self, steps, pilot=True, **kw):
+    def run(self, steps, pilot=True, env=None, **kw):
         cfg = self.cfg(steps, pilot)
         cfg.update(kw)
-        return job.main([self.write_cfg(cfg)], env=ENV, host=HOST)
+        return job.main([self.write_cfg(cfg)], env=self.env(pilot) if env is None else env, host=HOST)
+
+    def mc_copy_step(self):
+        dst = f"{self.ns}/stage/mc.root"
+        return dict(self.copy_step(), name="copy-mc", argv=["copy", "--src", str(self.prot), "--dst", dst],
+                    outputs=[dst], receipt=dst + ".eavail139.json")
+
+    def cexact_step(self, ok_rc=None):
+        out = f"{self.ns}/out/cexact-E.json"
+        st = {"name": "cexact-E", "kind": "tool", "tool": str(self.tool), "tool_cwd": str(self.root),
+              "argv": ["cexact", "--lateral", self.staged(), "--cv", str(self.cfs), "--out", out],
+              "inputs": [self.staged(), str(self.cfs)], "receipt": out, "require_verdict": "EQUAL"}
+        if ok_rc:
+            st["ok_rc"] = ok_rc
+        return st
 
     def stop(self):
         p = self.ns / "out" / "STOP.txt"
@@ -164,10 +228,8 @@ class Rig:
 
 
 def input_steps(r):
-    """Three stage steps that create the dump's inputs (the omnifile copy, the CV-npz and MC stand-ins)."""
-    return [r.stage_step(),
-            dict(r.stage_step(), name="stage-cv", dst=f"{r.ns}/stage/copy.npz", outputs=[f"{r.ns}/stage/copy.npz"]),
-            dict(r.stage_step(), name="stage-mc", dst=f"{r.ns}/stage/mc.root", outputs=[f"{r.ns}/stage/mc.root"])]
+    """The steps that create the dump's inputs: the omnifile's stage, and the CV-npz and MC copies (as production)."""
+    return [r.stage_step(), r.copy_step(), r.mc_copy_step()]
 
 
 class TestStage(unittest.TestCase):
@@ -312,31 +374,27 @@ class TestPatchExemptAndCexact(unittest.TestCase):
 
     def test_cexact_differ_stops(self):
         r = Rig({"verdict": "DIFFER"})
-        step = {"name": "cexact-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
-                "argv": ["cexact", "--cv", "/x", "--out", f"{r.ns}/out/cexact-E.json"],
-                "receipt": f"{r.ns}/out/cexact-E.json", "require_verdict": "EQUAL"}
-        self.assertEqual(r.run([step]), job.STOP)
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
 
 
 class TestUnstage(unittest.TestCase):
     def test_unstage_removes_the_stage_steps_copy(self):
         r = Rig()
         un = {"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}
-        self.assertEqual(r.run([r.stage_step(), un]), 0, r.stop())
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step(), un]), 0, r.stop())
         self.assertFalse(os.path.lexists(r.staged()))
         self.assertTrue(r.cfs.exists())                       # the CFS source is never touched
 
     def test_unstage_without_a_clean_stage_stops(self):
         r = Rig()
-        other = dict(r.stage_step(), name="stage-X", dst=f"{r.ns}/stage/other.root", outputs=[f"{r.ns}/stage/other.root"])
         un = {"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}
-        self.assertEqual(r.run([other, un]), job.STOP)
+        self.assertEqual(r.run([r.copy_step(), un]), job.STOP)
         self.assertIn("not the copy", r.stop())
 
     def test_unstage_refuses_a_replaced_file_and_keeps_it(self):
         r = Rig()
         # replace the staged copy between stage and unstage: a new inode at the same path
-        steps = input_steps(r)
+        steps = input_steps(r) + [r.cexact_step()]
         cfg = r.cfg(steps + [{"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}])
         orig = job.step_unstage
 
@@ -345,7 +403,7 @@ class TestUnstage(unittest.TestCase):
             return orig(cfg_, s_, produced, log)
         job.step_unstage = swapped
         try:
-            rc = job.main([r.write_cfg(cfg)], env=ENV, host=HOST)
+            rc = job.main([r.write_cfg(cfg)], env=r.env(), host=HOST)
         finally:
             job.step_unstage = orig
         self.assertEqual(rc, job.STOP)
@@ -377,10 +435,7 @@ class TestGapsFromMutation(unittest.TestCase):
 
     def test_the_verdict_is_checked_when_its_rc_is_allowed(self):
         r = Rig({"verdict": "DIFFER"})
-        step = {"name": "cexact-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
-                "argv": ["cexact", "--cv", "/x", "--out", f"{r.ns}/out/cexact-E.json"],
-                "receipt": f"{r.ns}/out/cexact-E.json", "require_verdict": "EQUAL", "ok_rc": [0, 3]}
-        self.assertEqual(r.run([step]), job.STOP)
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step(ok_rc=[0, 3])]), job.STOP)
         self.assertIn("verdict 'DIFFER'", r.stop())
 
     def test_a_from_step_pin_without_consumes_stops(self):
@@ -462,13 +517,13 @@ class TestStageBinding(unittest.TestCase):
         self.assertEqual(r.run([st]), job.PREFLIGHT)
 
     def test_m7_src_must_be_a_literal_file_in_the_cfs_dir(self):
-        for bad in ("relative.root", "/elsewhere/omni_E.root", None):
+        for bad in ("relative.root", "/elsewhere/runEventLoopOmniFold_5D_MEFHC_active_E.root", None):
             r = Rig()
             st = r.stage_step()
-            st["src"] = bad if bad != "/elsewhere/omni_E.root" else str(r.root / "other" / "omni_E.root")
+            st["src"] = bad if bad != "/elsewhere/runEventLoopOmniFold_5D_MEFHC_active_E.root" else str(r.root / "other" / "runEventLoopOmniFold_5D_MEFHC_active_E.root")
             self.assertEqual(r.run([st]), job.PREFLIGHT, bad)
         r = Rig()
-        st = r.stage_step(); st["src"] = str(r.root / "cfs" / ".." / "cfs" / "omni_E.root")
+        st = r.stage_step(); st["src"] = str(r.root / "cfs" / ".." / "cfs" / "runEventLoopOmniFold_5D_MEFHC_active_E.root")
         self.assertEqual(r.run([st]), job.PREFLIGHT)
 
 
@@ -503,7 +558,7 @@ class TestRead1Grok(unittest.TestCase):
         orig = job.sha256_nofollow
 
         def lying(p, code=job.STOP):
-            return "f" * 64 if str(p).endswith("omni_E.root") else orig(p, code)
+            return "f" * 64 if str(p).endswith("runEventLoopOmniFold_5D_MEFHC_active_E.root") else orig(p, code)
         job.sha256_nofollow = lying
         try:
             self.assertEqual(r.run([r.stage_step()]), job.STOP)
@@ -554,22 +609,22 @@ class TestVerifyRedump(unittest.TestCase):
     def test_redump_needs_verified_inputs_and_explicit_mcfile(self):
         r = self.rig()
         mc = f"{r.ns}/stage/mc.root"
-        steps = [self.verify(self.omni), dict(r.stage_step(), name="stage-mc", dst=mc, outputs=[mc]),
+        steps = [self.verify(self.omni), r.mc_copy_step(),
                  self.redump_step(r, mc)]
         self.assertEqual(r.run(steps), 0, r.stop())
         r = self.rig()
         mc = f"{r.ns}/stage/mc.root"
-        steps = [dict(r.stage_step(), name="stage-mc", dst=mc, outputs=[mc]), self.redump_step(r, mc)]   # omni unverified
+        steps = [r.mc_copy_step(), self.redump_step(r, mc)]   # omni unverified
         self.assertEqual(r.run(steps), job.STOP)
         self.assertIn("not a file this run verified or produced", r.stop())
         r = self.rig()
         mc = f"{r.ns}/stage/mc.root"
-        steps = [self.verify(self.omni), dict(r.stage_step(), name="stage-mc", dst=mc, outputs=[mc]),
+        steps = [self.verify(self.omni), r.mc_copy_step(),
                  self.redump_step(r, mc, drop="--mcfile")]
         self.assertEqual(r.run(steps), job.STOP)
         r = self.rig()
         mc = f"{r.ns}/stage/mc.root"
-        steps = [self.verify(self.omni), dict(r.stage_step(), name="stage-mc", dst=mc, outputs=[mc]),
+        steps = [self.verify(self.omni), r.mc_copy_step(),
                  self.redump_step(r, mc, mass="135")]
         self.assertEqual(r.run(steps), job.STOP)
         self.assertIn("at 139.57", r.stop())
@@ -578,16 +633,20 @@ class TestVerifyRedump(unittest.TestCase):
     def test_unit_shas_are_resolved_from_earlier_steps_or_refused(self):
         r = self.rig()
         mc = f"{r.ns}/stage/mc.root"
-        steps = [self.verify(self.omni), dict(r.stage_step(), name="stage-mc", dst=mc, outputs=[mc]),
+        steps = [self.verify(self.omni), r.mc_copy_step(),
                  self.redump_step(r, mc),
                  {"name": "equiv-x", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
-                  "argv": ["cexact", "--cv", "__PATCHED_SHA__", "--x", "__REDUMP_SHA__", "--out", f"{r.ns}/out/eq.json"],
-                  "receipt": f"{r.ns}/out/eq.json", "require_verdict": "EQUAL",
+                  "argv": ["equiv", "--patched-sha256", "__PATCHED_SHA__", "--redump-sha256", "__REDUMP_SHA__",
+                           "--out", f"{r.ns}/out/eq.json"],
+                  "receipt": f"{r.ns}/out/eq.json", "require_verdict": "PASS",
                   "unit": {"patched_sha": "a" * 64, "redump_from": "redump-x"}}]
         self.assertEqual(r.run(steps), 0, r.stop())
+        argv = json.loads(Path(f"{r.ns}/out/eq.json").read_text())["argv"]        # the shas reached the tool
+        self.assertEqual(argv[argv.index("--patched-sha256") + 1], "a" * 64)
+        self.assertEqual(argv[argv.index("--redump-sha256") + 1], sha(f"{r.ns}/out/redump.npz"))
         r = self.rig()
         steps = [{"name": "equiv-x", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
-                  "argv": ["cexact", "--cv", "__PATCHED_SHA__", "--out", f"{r.ns}/out/eq.json"],
+                  "argv": ["equiv", "--patched-sha256", "__PATCHED_SHA__", "--out", f"{r.ns}/out/eq.json"],
                   "receipt": f"{r.ns}/out/eq.json", "unit": {"patched_sha": "a" * 64, "redump_from": "redump-missing"}}]
         self.assertEqual(r.run(steps), job.STOP)
         self.assertIn("is not available", r.stop())
@@ -615,11 +674,241 @@ class TestPreflight(unittest.TestCase):
 
     def test_not_in_slurm_refused(self):
         r = Rig()
-        self.assertEqual(job.main([r.write_cfg(r.cfg([r.stage_step()]))], env={}, host=HOST), job.PREFLIGHT)
+        env = {"EAV139_EXPECT_ENV_SHA256": "none"}                    # everything but the Slurm job id
+        self.assertEqual(job.main([r.write_cfg(r.cfg([r.stage_step()]))], env=env, host=HOST), job.PREFLIGHT)
+        self.assertFalse((r.ns / "out" / "preflight.json").exists())
 
     def test_config_stage_sha_must_be_hex(self):
         r = Rig()
         self.assertEqual(r.run([r.stage_step(want="nothex")]), job.USAGE)
+
+
+class TestRead2Fixes(unittest.TestCase):
+    """Cases for read b2-r2 (codex's delta closure check): the (A) and (B) items it found OPEN or new."""
+
+    def dump_run(self, scenario=None, extra=()):
+        r = Rig(scenario)
+        return r, r.run(input_steps(r) + [r.dump_step()] + list(extra))
+
+    def bkg_step(self, r):
+        return {"name": "bkg-E", "kind": "bkgrec", "bkg": f"{r.ns}/out/lat_E_bkg.npz", "npz": f"{r.ns}/out/lat_E.npz",
+                "out_json": f"{r.ns}/out/lat_E_bkg.arrays.json", "outputs": [f"{r.ns}/out/lat_E_bkg.arrays.json"]}
+
+    # B6: the dump's inputs by full identity, and the copies re-hashed
+    def test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses(self):
+        r = Rig()
+        orig = job.step_dump
+
+        def rewrite(cfg_, s_, log, produced):
+            p = Path(f"{r.ns}/stage/copy.npz"); b = p.read_bytes(); p.write_bytes(bytes([b[0] ^ 1]) + b[1:])
+            os.utime(p, ns=(os.stat(p).st_atime_ns, produced["copy-cv"]["copy_mtime_ns"]))   # mtime restored
+            return orig(cfg_, s_, log, produced)
+        job.step_dump = rewrite
+        try:
+            rc = r.run(input_steps(r) + [r.dump_step()])
+        finally:
+            job.step_dump = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("not the file its producing step wrote", r.stop())
+        self.assertFalse(r.mark.exists())
+
+    def test_b6_a_copy_not_at_its_receipt_sha_refuses(self):
+        r = Rig()
+        orig = job.step_dump
+
+        def lie(cfg_, s_, log, produced):
+            produced["copy-cv"]["copy_sha256"] = "0" * 64
+            return orig(cfg_, s_, log, produced)
+        job.step_dump = lie
+        try:
+            rc = r.run(input_steps(r) + [r.dump_step()])
+        finally:
+            job.step_dump = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("not at its copy receipt's sha256", r.stop())
+
+    # M7: the stage names, and readers bound to the staged inode
+    def test_m7_a_stage_src_with_another_basename_refuses(self):
+        r = Rig()
+        other = r.root / "cfs" / "runEventLoopOmniFold_5D_MEFHC_active_F.root"; other.write_bytes(r.cfs.read_bytes())
+        self.assertEqual(r.run([dict(r.stage_step(), src=str(other))]), job.PREFLIGHT)
+
+    def test_m7_a_stage_dst_with_another_name_refuses(self):
+        r = Rig()
+        dst = f"{r.ns}/stage/other.root"
+        self.assertEqual(r.run([dict(r.stage_step(), dst=dst, outputs=[dst])]), job.PREFLIGHT)
+
+    def test_m7_a_read_of_another_inode_at_the_staged_path_refuses(self):
+        r, steps = TestPatchExemptAndCexact()._patch(Rig({"patch_fake_ident": True}))
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("not of the file the stage step wrote", r.stop())
+
+    # M10: the C-EXACT record, not stdout alone
+    def test_m10_a_receipt_verdict_differ_with_exit_zero_refuses(self):
+        r = Rig({"receipt_verdict": "DIFFER"})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("(receipt 'DIFFER')", r.stop())
+
+    def test_m10_a_receipt_missing_the_lateral_read_refuses(self):
+        r = Rig({"cexact_drop_lateral_read": True})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("not exactly its inputs", r.stop())
+
+    def test_m10_empty_identity_records_refuse(self):
+        r = Rig({"cexact_empty_identity": True})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("lacks", r.stop())
+
+    def test_m10_a_stdout_differ_with_a_receipt_equal_refuses(self):
+        r = Rig({"verdict": "DIFFER", "receipt_verdict": "EQUAL"})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step(ok_rc=[0, 3])]), job.STOP)
+        self.assertIn("verdict 'DIFFER' (receipt 'EQUAL')", r.stop())
+
+    def test_m10_printed_and_recorded_digests_must_agree(self):
+        r = Rig({"cexact_stdout_digest_differs": True})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("not the printed one", r.stop())
+
+    # M12: unstage needs a clean EQUAL C-EXACT of the same copy
+    def test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy(self):
+        r = Rig()
+        un = {"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}
+        self.assertEqual(r.run([r.stage_step(), un]), job.STOP)
+        self.assertIn("no clean, EQUAL C-EXACT", r.stop())
+        self.assertTrue(os.path.lexists(r.staged()))
+
+    # M14: auxiliary STOP files, unexpected exceptions, the OSError listing
+    def test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line(self):
+        r = Rig()
+        orig = job.write_new
+
+        def fail_cov2d(path, text):
+            if path.endswith("STOP-COV2D.txt"):
+                raise OSError("disk full")
+            return orig(path, text)
+        job.write_new = fail_cov2d
+        try:
+            rc = r.run([{"name": "t5", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["rc5"]}])
+        finally:
+            job.write_new = orig
+        self.assertEqual(rc, job.COV2D)
+        self.assertIn("[ATIME] /p moved", r.stop())
+        self.assertIn("writing STOP-COV2D.txt failed", r.stop())
+
+    def test_m14_an_unexpected_exception_is_a_stop(self):
+        r = Rig()
+        orig = job.step_cnull
+
+        def boom(cfg_, s_, log):
+            raise RuntimeError("boom")
+        job.step_cnull = boom
+        try:
+            rc = r.run([r.stage_step(), {"name": "cnull", "kind": "cnull", "npz": r.staged(), "expect_sha256": sha(r.cfs)}])
+        except RuntimeError as e:                              # escaping main is the defect: a failure, not an ERROR
+            raise self.failureException(f"main let {e!r} escape") from None
+        finally:
+            job.step_cnull = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("unexpected RuntimeError", r.stop())
+
+    def test_m14_an_oserror_outside_a_tool_lists_the_namespace(self):
+        r = Rig()
+        orig = job.step_cnull
+
+        def oserr(cfg_, s_, log):
+            raise OSError("gone")
+        job.step_cnull = oserr
+        try:
+            rc = r.run([r.stage_step(), {"name": "cnull", "kind": "cnull", "npz": r.staged(), "expect_sha256": sha(r.cfs)}])
+        finally:
+            job.step_cnull = orig
+        self.assertEqual(rc, job.OSERR)
+        self.assertTrue((r.ns / "out" / "NS-LISTING.json").is_file())
+
+    # M16: the dump's printed bkg sha; duplicate members; N4: a multi-element meta
+    def test_m16_a_wrong_printed_bkg_sha_refuses(self):
+        r, rc = self.dump_run({"bad_bkg_sha": True})
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("printed bkg_sha256", r.stop())
+
+    def test_m16_a_bkg_no_dump_printed_refuses(self):
+        r = Rig()
+        steps = input_steps(r) + [r.dump_step()]
+        orig = job.step_bkgrec
+
+        def swapped(cfg_, s_, log, produced=None):
+            p = Path(s_["bkg"]); p.write_bytes(p.read_bytes() + b"x")
+            return orig(cfg_, s_, log, produced)
+        job.step_bkgrec = swapped
+        try:
+            rc = r.run(steps + [self.bkg_step(r)])
+        finally:
+            job.step_bkgrec = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("not the bkg a clean dump step of this run printed", r.stop())
+
+    def test_m16_duplicate_bkg_members_refuse(self):
+        r = Rig({"dup_member": True})
+        self.assertEqual(r.run(input_steps(r) + [r.dump_step(), self.bkg_step(r)]), job.STOP)
+        self.assertIn("duplicate members", r.stop())
+
+    def test_n4_a_multi_element_meta_is_a_stop_not_a_crash(self):
+        r = Rig({"multi_meta": True})
+        self.assertEqual(r.run(input_steps(r) + [r.dump_step(), self.bkg_step(r)]), job.STOP)
+        self.assertIn("not a single text", r.stop())
+
+    # B3: the child environment
+    def test_b3_startup_hooks_never_reach_a_child(self):
+        r = Rig()
+        os.environ["PYTHONSTARTUP"] = "/elsewhere/hook.py"
+        try:
+            rc = r.run([{"name": "envdump", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                         "argv": ["envdump"]}])
+        finally:
+            del os.environ["PYTHONSTARTUP"]
+        self.assertEqual(rc, 0, r.stop())
+        env = json.loads((r.ns / "out" / "envdump.stdout.txt").read_text())["env"]
+        self.assertNotIn("PYTHONSTARTUP", env)
+        self.assertEqual(env.get("PYTHONNOUSERSITE"), "1")
+
+    def test_b3_a_pythonpath_outside_the_env_refuses(self):
+        r = Rig()
+        os.environ["PYTHONPATH"] = "/elsewhere/site"
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, job.PREFLIGHT)
+
+    def test_b3_a_pythonpath_inside_the_env_passes(self):
+        r = Rig()
+        os.environ["PYTHONPATH"] = str(r.root / "env" / "lib")
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, 0, r.stop())
+
+    # M15: the conda package set
+    def test_m15_the_pilot_records_the_env_sha(self):
+        r = Rig()
+        self.assertEqual(r.run([r.stage_step()]), 0, r.stop())
+        pf = json.loads((r.ns / "out" / "preflight.json").read_text())
+        self.assertEqual((pf.get("env_sha256"), pf.get("env_packages"), pf.get("job")), (r.env_sha(), 3, "1"))
+
+    def test_m15_prod_with_the_pilots_sha_passes(self):
+        r = Rig()
+        self.assertEqual(r.run([r.stage_step()], pilot=False), 0, r.stop())
+
+    def test_m15_prod_with_another_sha_or_none_refuses(self):
+        for v in ("1" * 64, "none", ""):
+            r = Rig()
+            self.assertEqual(r.run([r.stage_step()], pilot=False, env=dict(ENV, EAV139_EXPECT_ENV_SHA256=v)),
+                             job.PREFLIGHT, v)
+
+    def test_m15_a_pilot_given_a_sha_refuses(self):
+        r = Rig()
+        self.assertEqual(r.run([r.stage_step()], env=dict(ENV, EAV139_EXPECT_ENV_SHA256=r.env_sha())), job.PREFLIGHT)
 
 
 if __name__ == "__main__":

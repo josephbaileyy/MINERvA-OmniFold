@@ -18,6 +18,8 @@ eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/c
 conda activate /global/homes/j/josephrb/.conda/envs/root_6_28 || { echo "[b3] conda activate failed"; exit 2; }
 set -eu
 export TMPDIR=__ROOT__/tmp PYTHONUNBUFFERED=1
+# M15 (ported): binding 3 has no pilot; each driver records its conda package set (env_check "record")
+export EAV139_EXPECT_ENV_SHA256=none
 mkdir -m 700 "$TMPDIR"
 test -d __ROOT__ && test ! -L __ROOT__ || { echo "[b3] the job root is not a directory"; exit 3; }
 test "$(git -C __ROOT__/deploy rev-parse HEAD)" = "__M__" || { echo "[b3] __ROOT__/deploy is not at __M__"; exit 3; }
@@ -45,7 +47,12 @@ reap() {
     if [ -z "${done_rc[$i]:-}" ] && ! kill -0 "${pids[$i]}" 2>/dev/null; then
       if wait "${pids[$i]}"; then done_rc[$i]=0; else done_rc[$i]=$?; fi
       echo "[b3] ${names[$i]} exit ${done_rc[$i]}"
-      [ "${done_rc[$i]}" -eq 0 ] || failed=1
+      if [ "${done_rc[$i]}" -ne 0 ]; then
+        failed=1
+        # M13 (binding 2 read b2-r2, ported): a failed driver's STOP lines at once, not only after every peer exits;
+        # indented, so the fetch's first-column ^[STOP] grep sees each line once, from the summary below
+        grep -h '^\[STOP\]' "__ROOT__/driver-${names[$i]%.json}.log" | sed 's|^|[b3] early: |' || true
+      fi
     fi
   done
 }
@@ -58,6 +65,7 @@ failed=0
 for cfg in __CONFIGS__; do
   reap
   while [ "$(running)" -ge __PAR__ ]; do sleep 2; reap; done
+  reap                                  # M13 (ported): a failure since the last poll is seen before this launch
   if [ "$failed" -ne 0 ]; then echo "[b3] a driver failed; $cfg and later endpoints are not launched"; rc_all=11; break; fi
   run_one "$cfg" &
   pids+=("$!"); names+=("$cfg")

@@ -45,6 +45,7 @@ import hashlib
 import json
 import math
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -56,7 +57,9 @@ import numpy as np
 C_NULL = ["MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd"]   # eavail139_patch.py:1033
 PATCH_KEYS = {"eavail_pion_mass_mev", "eavail139_source_sha256"}                          # the tool's added keys
 PERIODS_5B = ("PA", "PB", "PC", "ALL")
-IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns")                                    # a read row's identity
+# a read row's identity. Not st_dev: it is a per-client mount number, and P and 2f run on different compute nodes
+# (codex r3); Lustre's inode numbers (FID-derived), sizes and times are the same from every client.
+IDENT = ("ino", "size", "mtime_ns", "ctime_ns")
 MP1_ZERO_FILES = {"source": "lat_zero.npz", "bkg": "lat_zero_bkg.npz",
                   "merged": "runEventLoopOmniFold_5D_MEFHC_zero.root", "patched": ("mp1", "mp1_zero_v2.npz")}
 ALL_ONLY = ("mp1_zero_patched", "mp1_zero_receipt_sha256", "mp1_zero_source", "mp1_zero_merged",
@@ -94,12 +97,30 @@ def outputs(a) -> list:
     return [a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), d, d.with_name(d.name + ".partial")]
 
 
-def no_aliases(a) -> None:
-    """Outputs distinct from each other and from every input, by resolved path; no stale temporary destination."""
-    outs = outputs(a)
+def inputs(a) -> list:
     ins = [a.merged, a.flux, a.nn_npz, a.source, a.lat_bkg, a.patched, receipt_of(a.patched)]
     if a.period == "ALL":
         ins += [a.mp1_zero_patched, receipt_of(a.mp1_zero_patched), a.mp1_zero_source, a.mp1_zero_merged, a.mp1_lat_bkg]
+    return ins
+
+
+def no_links(a) -> None:
+    """codex r3: every input path is a regular file reached through no symlink (each component lstat'ed), so a path
+    names one file for every later read."""
+    for p in inputs(a):
+        q = Path(p.anchor)
+        for part in p.parts[1:]:
+            q = q / part
+            if stat.S_ISLNK(os.lstat(q).st_mode):
+                raise Refuse(5, f"{p} is or passes through a symlink ({q})")
+        if not stat.S_ISREG(os.lstat(p).st_mode):
+            raise Refuse(5, f"{p} is not a regular file")
+
+
+def no_aliases(a) -> None:
+    """Outputs distinct from each other and from every input, by resolved path; no stale temporary destination."""
+    outs = outputs(a)
+    ins = inputs(a)
     r_out = [os.path.realpath(p) for p in outs]
     r_in = {os.path.realpath(p) for p in ins}
     if len(set(r_out)) != len(r_out) or r_in.intersection(r_out):
@@ -122,34 +143,53 @@ def pinned_receipt(path: Path, want: str) -> dict:
 
 
 def check_patch_receipt(fdc, rec: dict, *, source: Path, source_sha: str, merged: Path, merged_sha: str,
-                        patched: Path) -> str:
-    """R2. Returns the patched file's sha256 now."""
+                        patched: Path, held: dict) -> str:
+    """R2. Returns the patched file's sha256 now; records the merge's identity in `held` for the end-of-check test."""
     if rec.get("mode") != "npz" or rec.get("c_null") != C_NULL:
         raise Refuse(5, f"R2: {patched.name}'s receipt is not the patch tool's npz record with its C-NULL list")
     if rec.get("source") != str(source) or rec.get("source_sha256") != source_sha:
         raise Refuse(5, f"R2: {patched.name}'s source is not {source.name} at {source_sha}")
     if rec.get("omnifile") != str(merged):
         raise Refuse(5, f"R2: {patched.name}'s omnifile is not its merge {merged.name}")
-    fdc.require(merged, merged_sha, f"R2: {merged.name}")
+    now = hash_merge(merged, merged_sha)
     att = rec.get("attempts")
     passes = [x for x in att if isinstance(x, dict) and x.get("c_null") == "pass"] if isinstance(att, list) else []
     if len(passes) != 1 or att[-1] != {"omnifile": str(merged), "c_null": "pass"}:
         raise Refuse(5, f"R2: {patched.name}'s receipt has no single, final C-NULL pass on {merged.name}")
     if rec.get("omnifile_bytes") != merged.stat().st_size:
         raise Refuse(5, f"R2: {patched.name}'s omnifile_bytes is not {merged.name}'s size")
-    if not read_of(rec, merged):
+    if not read_of(rec, merged, now):
         raise Refuse(5, f"R2: {patched.name}'s receipt has no read of {merged.name} at its identity now")
+    held[merged] = now
     psha = fdc.sha256(patched)
     if rec.get("out") != str(patched) or rec.get("out_sha256") != psha:
         raise Refuse(5, f"R2: {patched.name}'s receipt does not name it as it is now ({psha})")
     return psha
 
 
-def read_of(rec: dict, merged: Path) -> bool:
-    """P's read of the merge (the tool's READS rows) was of THIS inode, unchanged since: ino, dev, size, mtime, ctime
+def ident_of(st) -> dict:
+    return {"ino": st.st_ino, "size": st.st_size, "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns}
+
+
+def hash_merge(merged: Path, want: str) -> dict:
+    """codex r3: the merge is opened ONCE (O_NOFOLLOW); its identity is that fd's fstat and its sha256 is read through
+    the same fd, so the bytes hashed and the identity compared are one file. Returns the identity."""
+    fd = os.open(merged, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        st = os.fstat(fd)
+        h = hashlib.sha256()
+        for b in iter(lambda: os.read(fd, 1 << 24), b""):
+            h.update(b)
+    finally:
+        os.close(fd)
+    if h.hexdigest() != want:
+        raise Refuse(4, f"R2: {merged.name}: sha256 {h.hexdigest()} != {want}")
+    return ident_of(st)
+
+
+def read_of(rec: dict, merged: Path, now: dict) -> bool:
+    """P's read of the merge (the tool's READS rows) was of THIS inode, unchanged since: ino, size, mtime, ctime
     before = after = now (a replaced or restored file has another inode or ctime)."""
-    st = os.stat(merged)
-    now = {"ino": st.st_ino, "dev": st.st_dev, "size": st.st_size, "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns}
     rows = [r for r in rec.get("reads") or [] if isinstance(r, dict) and r.get("path") == str(merged)]
     return bool(rows) and all(isinstance(r.get("before"), dict) and isinstance(r.get("after"), dict)
                               and all(r["before"].get(k) == r["after"].get(k) == now[k] for k in IDENT) for r in rows)
@@ -253,9 +293,11 @@ def checked(fdc, a) -> int:
     if a.period not in fdc.PERIODS:
         raise Refuse(2, f"fd_ct_period_inputs has no period {a.period}")
     t0 = time.time()
+    no_links(a)                                                         # codex r3: no input is or passes a link
+    held = {}
     rec = pinned_receipt(receipt_of(a.patched), a.patch_receipt_sha256)                              # R1
     psha = check_patch_receipt(fdc, rec, source=a.source, source_sha=a.source_sha256, merged=a.merged,
-                               merged_sha=a.merged_sha256, patched=a.patched)                        # R2
+                               merged_sha=a.merged_sha256, patched=a.patched, held=held)            # R2
     bkg_dtype = check_bkg(fdc, a.lat_bkg, a.lat_bkg_sha256, a.source_sha256, a.merged)              # R3
     nn_sha = fdc.require(a.nn_npz, a.nn_sha256, f"R4: {a.nn_npz.name}")                              # R4
     lat_sha = fdc.require(a.source, a.source_sha256, f"R4: {a.source.name}")
@@ -272,7 +314,7 @@ def checked(fdc, a) -> int:
         zrec = pinned_receipt(receipt_of(a.mp1_zero_patched), a.mp1_zero_receipt_sha256)
         zsha = check_patch_receipt(fdc, zrec, source=a.mp1_zero_source, source_sha=fdc.MP1_ZERO["lat_npz"],
                                    merged=a.mp1_zero_merged, merged_sha=a.mp1_zero_merged_sha256,
-                                   patched=a.mp1_zero_patched)
+                                   patched=a.mp1_zero_patched, held=held)
         fdc.require(a.mp1_lat_bkg, fdc.MP1_ZERO["lat_bkg"], "R5: MP-1 lat_zero_bkg.npz")
         c_npz = fdc.compare(a.patched, a.mp1_zero_patched, fdc.NPZ_KEYS)
         c_bkg = fdc.compare(a.lat_bkg, a.mp1_lat_bkg, fdc.BKG_KEYS)
@@ -325,6 +367,9 @@ def checked(fdc, a) -> int:
                 "seconds": round(time.time() - t0, 1)})
     if all_rec is not None:
         out["all_vs_mp1_zero"] = all_rec
+    for m, ident in held.items():                       # codex r3: each merge is still the inode R2 hashed
+        if ident_of(os.lstat(m)) != ident:
+            raise Refuse(5, f"{m.name} changed during the check")
     fdc.write_json(a.out, out)
     print(json.dumps({"checked": a.period, "receipt": str(a.out)}), flush=True)
     return 0
