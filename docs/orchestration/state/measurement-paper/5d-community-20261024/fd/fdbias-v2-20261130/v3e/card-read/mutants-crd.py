@@ -44,6 +44,7 @@ R, V, C = "crd-remote.py", "validate-crd.py", "connect-crd.sh"
 FILES = (R, V, C, "harness-crd.py")
 STEP0 = HERE / "step0" / "run" / "stdout.txt"
 TIDRUN = HERE.parent / "tuneid-check" / "run-1" / "out-tid.divmXj" / "listing.out"
+TREE_ANCHOR = 'TREE = ("GENIE-Generator",)   # the source-tree root under each flavour; CANDIDATES and COUNT_DIR are relative to it\n'
 MUTANTS = [
     # v1.1: the source-tree root (TREE) under each flavour
     ("tree-dropped", R, "v1-layout-only", "        for name in TREE + tuple(parts[:-1]):\n", "        for name in parts[:-1]:\n"),
@@ -56,7 +57,10 @@ MUTANTS = [
     ("tree-global-rebind", R, "tree-root-proven", "def main(argv):\n", "def main(argv):\n    global TREE\n    TREE = TREE\n"),
     # round 2 (the director's canary condition): the cleanup restores every mode, so moved locked fixtures go too
     ("restore-modes-gone", "harness-crd.py", "cleanup-moved-lock",
-     "            try:\n                os.chmod(q, 0o700 if name in dirnames else 0o600)\n", "            try:\n                pass\n"),
+     "            owner_rwx(os.path.join(dirpath, name))\n", "            pass\n"),
+    # round 3 (read crd-v11r2, finding 2): a parameter named TREE, and a star import, are bindings too
+    ("tree-param", R, "tree-root-proven", "def main(argv):\n", "def main(argv, TREE=TREE):\n"),
+    ("tree-star-import", R, "tree-root-proven", TREE_ANCHOR, TREE_ANCHOR + "from os import *\n"),
     ("tree-follows", R, "link-tree",
      '        d = flavour_fd\n        for name in TREE + tuple(parts[:-1]):\n            d = open_dir(d, name, t, "ABSENT")\n'
      '            fds.append(d)\n',
@@ -232,10 +236,21 @@ def package(d: Path, f=None, old=None, new=None) -> None:
 
 
 def harness(d: Path):
-    r = subprocess.run([sys.executable, "-I", str(d / "harness-crd.py")], capture_output=True, text=True,
-                       env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CRD_PKG": str(d),
-                            "CRD_STEP0": str(STEP0), "CRD_TIDRUN": str(TIDRUN)}, timeout=3600)
-    return parse(r)
+    """Run the harness on the copy in d with TMPDIR set to a parent directory the runner allocated inside d (round 3,
+    findings 10 and 12): the harness's own temporary tree lands there, the monitor watches that filesystem, and
+    leftovers are judged only inside it. Returns (r, inventory or None, failing cases, entries left in the parent, the
+    parent removed)."""
+    parent = Path(tempfile.mkdtemp(prefix="crd-run.", dir=d))
+    try:
+        r = subprocess.run([sys.executable, "-I", str(d / "harness-crd.py")], capture_output=True, text=True,
+                           env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CRD_PKG": str(d),
+                                "CRD_STEP0": str(STEP0), "CRD_TIDRUN": str(TIDRUN), "TMPDIR": str(parent)},
+                           timeout=3600)
+    finally:
+        entries = sorted(str(q) for q in parent.iterdir()) if parent.is_dir() else ["<parent missing>"]
+        removed = remove_own(parent)
+    r, names, failed = parse(r)
+    return r, names, failed, entries, removed
 
 
 def parse(r):
@@ -251,16 +266,36 @@ def parse(r):
     return r, names, failed
 
 
-# An infrastructure error is never a verdict (the director, 2026-12-04, after an ENOSPC made two mutants "survive";
-# round 2 of read crd-v11, findings 8 and 9). A mutant is INVALID, and the campaign stops, on:
-# - a full disk or exceeded quota named anywhere in the harness's output;
+def remove_own(parent: Path) -> bool:
+    """Remove a directory the runner allocated itself: directory modes restored top-down (never through a link, file
+    modes untouched), then rmtree. True if it is gone."""
+    def own_rwx(q):
+        try:
+            if not os.path.islink(q) and os.path.isdir(q):
+                os.chmod(q, 0o700, **({"follow_symlinks": False} if os.chmod in os.supports_follow_symlinks else {}))
+        except OSError:
+            pass
+    if os.path.lexists(parent) and not os.path.islink(parent):
+        own_rwx(parent)
+        for dirpath, dirnames, _ in os.walk(parent):
+            for name in dirnames:
+                own_rwx(os.path.join(dirpath, name))
+        shutil.rmtree(parent, ignore_errors=True)
+    return not os.path.lexists(parent)
+
+
+# An infrastructure error is never a verdict (the director, 2026-12-04; rounds 2 and 3 of read crd-v11). A mutant is
+# INVALID, and the campaign stops, on:
+# - "No space left on device" or "Disk quota exceeded" anywhere in the harness's output (round 3: no bare token);
 # - an exception line in the harness's own stderr carrying an infrastructure errno (INFRA_ERRNO_NAMES) or a negative
 #   one, qualified names included (the cases' injected EIO faults stay inside their transcripts);
-# - an unreconciled tally (an incomplete run), or the runner's own timeout;
-# - free space on /tmp or the worktree's filesystem below FLOOR at any 0.5 s sample during the run (a fill that comes and
-#   goes between two samples is a stated limit), since a connector's ENOSPC is hidden behind its closed stderr;
+# - an unreconciled tally, a harness killed by a signal, or the runner's own timeout;
+# - free bytes below FLOOR or free inodes below INODE_FLOOR at any 0.5 s sample of the runner's directory's and the
+#   worktree's filesystems (a fill that comes and goes between two samples, and a hidden user quota, are stated limits);
+# - a cleanup record that is not exactly one terminal CLEANUP line, a leftover other than the one expected, or a
+#   runner directory that could not be removed (round 3, finding 11);
 # - an OSError while preparing or running the mutant.
-DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded|\bENOSPC\b")
+DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded")
 # Only an INFRASTRUCTURE errno makes an errno line INVALID (the director's ruling (a), 2026-12-04): resolved by symbolic
 # name from this platform's errno module (an unknown name fails loudly), plus any negative errno. Any other errno line
 # (ENOENT, EACCES, ...) counts nowhere: neither INVALID nor evidence of a kill.
@@ -272,53 +307,35 @@ ERRNO_LINE = re.compile(r"^[\w.]+: \[Errno (-?\d+)\]", re.M)
 def infra_errno(text: str) -> bool:
     """True if any errno-bearing exception line in text carries an infrastructure errno or a negative one."""
     return any(int(n) < 0 or int(n) in INFRA_ERRNOS for n in ERRNO_LINE.findall(text))
+
+
 FLOOR = 2 * 1024 ** 3               # bytes; the least free space a run may see
+INODE_FLOOR = 100_000               # free inodes (statvfs f_favail); the least a run may see (round 3, finding 5)
 START_GATE = 30 * 1024 ** 3         # bytes; the campaign refuses to start below this
-WATCH = ("/tmp", str(HERE))         # the harness's temporary tree, and the worktree's filesystem
 POLL = 0.5
 # The one mutant whose harness cannot clean up after itself: it breaks restore_modes(), which the harness's own cleanup
-# runs. For it alone the runner removes the reported directory (only a /tmp/crd-harness.* path, else INVALID) and does
-# not count it (the director, 2026-12-04, round 2, option (i)). Every other mutant's leftover counts.
+# runs. For it alone exactly one leftover, inside the runner's own directory and named by the harness's terminal
+# LEFTOVER record, is expected (the director, 2026-12-04, rounds 2 and 3). Any other leftover is INVALID.
 EXPECTED_LEFTOVER = "restore-modes-gone"
-LEFTOVER_RE = re.compile(r"^CLEANUP: LEFTOVER (\S+)$", re.M)
-HARNESS_TMP_RE = re.compile(r"^/tmp/crd-harness\.[^/]+$")
+CLEANUP_LINE = re.compile(r"^CLEANUP: (removed|LEFTOVER (\S+))$")
 
 
-def remove_leftover(stdout: str) -> bool:
-    """Restore modes on, and remove, the directory a harness run reported as left over. True if there was none, or it is
-    gone now; False if the reported path is not a harness temporary directory or it survives."""
-    m = LEFTOVER_RE.search(stdout)
-    if m is None:
-        return True
-    path = m.group(1)
-    if not HARNESS_TMP_RE.match(path) or os.path.islink(path):
-        return False
-    for dirpath, dirnames, filenames in os.walk(path):
-        for name in dirnames + filenames:
-            q = os.path.join(dirpath, name)
-            if not os.path.islink(q):
-                try:
-                    os.chmod(q, 0o700 if name in dirnames else 0o600)
-                except OSError:
-                    pass
-    shutil.rmtree(path, ignore_errors=True)
-    return not os.path.lexists(path)
-
-
-def free_now(paths=WATCH) -> int:
+def free_now(paths) -> tuple:
+    """(least free bytes, least free inodes) over the filesystems of paths; (0, 0) if any is unmeasurable."""
     try:
-        return min(shutil.disk_usage(p).free for p in paths)
+        st = [os.statvfs(p) for p in paths]
+        return min(s.f_bavail * s.f_frsize for s in st), min(s.f_favail for s in st)
     except OSError:
-        return 0
+        return 0, 0
 
 
-def watched(fn, *a, poll=POLL):
-    """(fn(*a), the least free space seen on WATCH, sampled before, every `poll` seconds during, and after the call)."""
-    low, stop = [free_now()], threading.Event()
+def watched(fn, *a, paths=(str(HERE),), poll=POLL):
+    """(fn(*a), (least free bytes, least free inodes) seen on paths, sampled before, every `poll` s during, and after)."""
+    low, stop = [free_now(paths)], threading.Event()
 
     def loop():
         while not stop.wait(poll):
-            low.append(free_now())
+            low.append(free_now(paths))
     th = threading.Thread(target=loop, daemon=True)
     th.start()
     try:
@@ -326,22 +343,38 @@ def watched(fn, *a, poll=POLL):
     finally:
         stop.set()
         th.join()
-    return out, min(low + [free_now()])
+    low.append(free_now(paths))
+    return out, (min(b for b, _ in low), min(i for _, i in low))
+
+
+def cleanup_ok(name: str, r, entries, removed) -> bool:
+    """Exactly one CLEANUP line, and it is the last line; then either 'removed' with nothing left in the runner's
+    directory, or, for EXPECTED_LEFTOVER only, exactly one LEFTOVER record naming the one entry left there. The runner's
+    directory must be gone."""
+    lines = r.stdout.splitlines()
+    recs = [ln for ln in lines if ln.startswith("CLEANUP:")]
+    m = CLEANUP_LINE.match(lines[-1]) if lines else None
+    if not removed or len(recs) != 1 or m is None:
+        return False
+    if name == EXPECTED_LEFTOVER:
+        return m.group(1) != "removed" and len(entries) == 1 and os.path.realpath(m.group(2)) == os.path.realpath(entries[0])
+    return m.group(1) == "removed" and entries == []
 
 
 def classify(r, inv, failed, baseline, target, low=None) -> str:
-    """KILLED, SURVIVED or INVALID for one mutant's harness run (inv is None when the tally did not reconcile)."""
+    """KILLED, SURVIVED or INVALID for one mutant's harness run (inv is None when the tally did not reconcile; low is
+    (least free bytes, least free inodes))."""
     if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or infra_errno(r.stderr) or inv is None \
-            or (low is not None and low < FLOOR):
+            or r.returncode < 0 or (low is not None and (low[0] < FLOOR or low[1] < INODE_FLOOR)):
         return "INVALID"
     return "KILLED" if r.returncode != 0 and inv == baseline and target in failed else "SURVIVED"
 
 
 def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=print, watch=watched) -> int:
-    """Run each mutant; stop at the first INVALID. Exit code: 0 every mutant killed and every harness run cleaned up,
-    1 a survivor, an anchor error or a leftover directory, 3 stopped INVALID (nothing after it is run or credited)."""
+    """Run each mutant; stop at the first INVALID, its cleanup resolved before its verdict. Exit code: 0 every mutant
+    killed, 1 a survivor or anchor error, 3 stopped INVALID (nothing after it is run or credited)."""
     harness_fn, package_fn = harness_fn or harness, package_fn or package
-    surv = err = left = 0
+    surv = err = 0
     for name, f, target, old, new in mutants:
         if src[f].count(old) != 1:
             out(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
@@ -349,20 +382,17 @@ def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=
         low = None
         try:
             package_fn(d, f, old, new)
-            (r, inv, failed), low = watch(harness_fn, d)
-            verdict = classify(r, inv, failed, baseline, target, low)
-            if verdict != "INVALID" and name == EXPECTED_LEFTOVER and not remove_leftover(r.stdout):
-                verdict = "INVALID"          # its leftover is not a harness temporary directory, or did not go
+            (r, inv, failed, entries, removed), low = watch(harness_fn, d, paths=(str(td), str(HERE)))
+            verdict = "INVALID" if not cleanup_ok(name, r, entries, removed) else \
+                classify(r, inv, failed, baseline, target, low)
         except (OSError, subprocess.TimeoutExpired) as e:
             r, inv, failed = subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}"), None, []
             verdict = "INVALID"
         if verdict == "INVALID":
-            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run; rc {r.returncode}; least free "
-                f"{low}; tail {(r.stderr or r.stdout)[-200:]!r})")
+            out(f"MUTANT {name}: INVALID (an infrastructure error, an incomplete run or a cleanup failure; rc "
+                f"{r.returncode}; least free {low}; tail {(r.stderr or r.stdout)[-200:]!r})")
             out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
             return 3
-        if name != EXPECTED_LEFTOVER and "CLEANUP: removed" not in r.stdout:
-            left += 1
         if verdict == "KILLED":
             out(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing cases)")
         else:
@@ -370,8 +400,9 @@ def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=
                 f"{'= baseline' if inv == baseline else 'DIFFERS'}; failing: {failed}; tail {r.stderr[-200:]!r})"); surv += 1
         shutil.rmtree(d, ignore_errors=True)
     out(f"MUTANTS {len(mutants)}; not killed by their target: {surv}; anchor errors: {err}")
-    out(f"HARNESS CLEANUP: {left} of {len(mutants) - err} mutant runs left a temporary directory")
-    return 1 if surv or err or left else 0
+    out(f"HARNESS CLEANUP: every harness run removed its temporary tree, except the one expected leftover "
+        f"({EXPECTED_LEFTOVER}), which the runner removed with its own directory")
+    return 1 if surv or err else 0
 
 
 def main() -> int:
@@ -380,17 +411,24 @@ def main() -> int:
         if not re.search(rf"^{var}={want} ", src[C], re.M):
             print(f"PRODUCTION {var}: does not bind {g} ({want}); refusing to run")
             return 2
-    if free_now() < START_GATE:
-        print(f"START GATE: {free_now()} bytes free on {WATCH}, below {START_GATE}; refusing to start")
-        return 2
     with tempfile.TemporaryDirectory() as td:
-        package(Path(td) / "baseline")
-        (r, baseline, failed), low = watched(harness, Path(td) / "baseline")
-        if r.returncode != 0 or not baseline or failed or classify(r, baseline, failed, baseline, "", low) == "INVALID" \
-                or "CLEANUP: removed" not in r.stdout:
-            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}; least free {low}); {r.stdout[-300:]!r}")
+        free_b, free_i = free_now((td, str(HERE)))
+        if free_b < START_GATE or free_i < INODE_FLOOR:
+            print(f"START GATE: {free_b} bytes and {free_i} inodes free, below {START_GATE} / {INODE_FLOOR}; refusing")
             return 2
-        print(f"BASELINE: {len(baseline)} cases, all PASS; cleaned up; least free {low} bytes")
+        try:
+            package(Path(td) / "baseline")
+            (r, baseline, failed, entries, removed), low = watched(harness, Path(td) / "baseline", paths=(td, str(HERE)))
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"BASELINE: INVALID ({type(e).__name__}: {e})")
+            return 2
+        if r.returncode != 0 or not baseline or failed or not cleanup_ok("baseline", r, entries, removed) \
+                or classify(r, baseline, failed, baseline, "", low) == "INVALID":
+            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}; least free {low}; entries {entries}); "
+                  f"{r.stdout[-300:]!r}")
+            return 2
+        print(f"BASELINE: {len(baseline)} cases, all PASS; cleaned up; least free {low[0]} bytes and {low[1]} inodes "
+              f"(f_favail)")
         return campaign(MUTANTS, Path(td), baseline)
 
 

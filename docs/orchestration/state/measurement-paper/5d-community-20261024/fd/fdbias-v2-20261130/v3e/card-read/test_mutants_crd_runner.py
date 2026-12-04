@@ -1,10 +1,12 @@
-"""Tests for mutants-crd.py's verdicts (v1.1, round 2 of read crd-v11): an infrastructure error is never a verdict (the
-director, 2026-12-04). A mutant whose harness run shows a full disk or exceeded quota, an errno-bearing exception line
-(qualified names and negative errnos included), an unreconciled tally, the runner's own timeout, free space below the
-floor at any sample, or an OSError while preparing or running it is INVALID, and the campaign stops there. Leftover
-harness directories are counted and fail the campaign. Nothing here runs the harness.
+"""Tests for mutants-crd.py's verdicts (v1.1, rounds 2 and 3 of read crd-v11): an infrastructure error is never a verdict
+(the director, 2026-12-04). A mutant whose harness run shows a full disk or exceeded quota, an infrastructure or
+negative errno line, an unreconciled tally, a signal, the runner's own timeout, free bytes or inodes below the floors,
+a cleanup record that is not exactly one terminal CLEANUP line, an unexpected leftover in the runner's own directory,
+or an OSError while preparing or running it is INVALID, and the campaign stops there. Nothing here runs the harness.
 Run: python3 -I test_mutants_crd_runner.py"""
+import errno
 import importlib.util
+import os
 import subprocess
 import tempfile
 import unittest
@@ -16,10 +18,10 @@ mc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mc)               # defines only; main() runs the campaign
 
 BASE = ["a", "b", "c"]
-CLEAN = "CLEANUP: removed\n"
+CLEAN = "CASES 3 PASS 2 FAIL 1\nCLEANUP: removed\n"
 ENOSPC_TAIL = ("Traceback (most recent call last):\n  File \"harness-crd.py\", line 1, in <module>\n"
                "OSError: [Errno 28] No space left on device: '/tmp/crd-harness.x/cases/v1-layout-only/outs'\n")
-PLENTY = 100 * 1024 ** 3
+PLENTY = (100 * 1024 ** 3, 10 ** 7)
 
 
 def run(rc=1, stdout=CLEAN, stderr=""):
@@ -33,15 +35,20 @@ class Classify(unittest.TestCase):
         self.assertEqual(mc.classify(run(rc=0), BASE, [], BASE, "b"), "SURVIVED")
         self.assertEqual(mc.classify(run(), ["a", "b"], ["b"], BASE, "b"), "SURVIVED", "a reconciled, different inventory")
 
-    def test_disk_full_and_quota_are_invalid_even_beside_a_kill(self):
-        for out, err in (("CASE b: FAIL No space left on device\n", ""), ("", "copy failed: No space left on device (mid-line)"),
+    def test_disk_full_and_quota_phrases_are_invalid_even_beside_a_kill(self):
+        for out, err in (("CASE b: FAIL No space left on device\n", ""), ("", "copy failed: No space left on device"),
                          ("x Disk quota exceeded y\n", ""), ("", "write failed: Disk quota exceeded")):
             with self.subTest(stdout=out, stderr=err):
                 self.assertEqual(mc.classify(run(stdout=out, stderr=err), BASE, ["b"], BASE, "b"), "INVALID")
 
+    def test_bare_enospc_token_is_not_a_trigger(self):
+        """Round 3, finding 4: an ENOENT line whose path contains 'ENOSPC' counts nowhere."""
+        line = f"FileNotFoundError: [Errno {errno.ENOENT}] No such file or directory: '/tmp/ENOSPC'\n"
+        self.assertEqual(mc.classify(run(stderr=line), BASE, ["b"], BASE, "b"), "KILLED")
+        self.assertEqual(mc.classify(run(stderr=line), BASE, ["a"], BASE, "b"), "SURVIVED")
+
     def test_errno_set(self):
         """The director's ruling (a): only infrastructure errnos (by symbolic name) or a negative one are INVALID."""
-        import errno
         for line in (ENOSPC_TAIL, f"fixture.CustomOSError: [Errno {errno.EIO}] Input/output error\n",
                      f"OSError: [Errno {errno.ENOSPC}] x\n", "OSError: [Errno -2] odd negative errno\n",
                      f"BlockingIOError: [Errno {errno.EAGAIN}] Resource temporarily unavailable\n"):
@@ -51,17 +58,66 @@ class Classify(unittest.TestCase):
                      f"pkg.mod.PermissionError: [Errno {errno.EACCES}] Permission denied: 'x'\n"):
             with self.subTest(not_invalid=line[-50:]):
                 self.assertEqual(mc.classify(run(stderr=line), BASE, ["b"], BASE, "b"), "KILLED")
-                self.assertEqual(mc.classify(run(stderr=line), BASE, ["a"], BASE, "b"), "SURVIVED",
-                                 "a non-infrastructure errno line is no evidence of a kill")
+                self.assertEqual(mc.classify(run(stderr=line), BASE, ["a"], BASE, "b"), "SURVIVED")
         self.assertEqual(mc.INFRA_ERRNOS, frozenset(getattr(errno, n) for n in (
             "EIO", "ENOMEM", "ENFILE", "EMFILE", "EFBIG", "ENOSPC", "EROFS", "ENOBUFS", "EDQUOT", "EAGAIN")))
 
-    def test_unreconciled_tally_is_invalid(self):
+    def test_unreconciled_tally_and_signal_are_invalid(self):
         self.assertEqual(mc.classify(run(), None, ["b"], BASE, "b"), "INVALID")
+        self.assertEqual(mc.classify(run(rc=-9), BASE, ["b"], BASE, "b"), "INVALID", "a signal-killed harness")
 
-    def test_below_the_floor_is_invalid(self):
-        self.assertEqual(mc.classify(run(), BASE, ["b"], BASE, "b", low=mc.FLOOR - 1), "INVALID")
-        self.assertEqual(mc.classify(run(), BASE, ["b"], BASE, "b", low=mc.FLOOR), "KILLED")
+    def test_byte_and_inode_floors(self):
+        self.assertEqual(mc.classify(run(), BASE, ["b"], BASE, "b", low=(mc.FLOOR - 1, 10 ** 7)), "INVALID")
+        self.assertEqual(mc.classify(run(), BASE, ["b"], BASE, "b", low=(10 ** 12, mc.INODE_FLOOR - 1)), "INVALID")
+        self.assertEqual(mc.classify(run(), BASE, ["b"], BASE, "b", low=(mc.FLOOR, mc.INODE_FLOOR)), "KILLED")
+        self.assertEqual((mc.FLOOR, mc.INODE_FLOOR, mc.START_GATE, mc.POLL), (2 * 1024 ** 3, 100_000, 30 * 1024 ** 3, 0.5))
+
+
+class Cleanup(unittest.TestCase):
+    """Round 3, finding 11: exactly one terminal CLEANUP record, resolved before the verdict."""
+
+    def test_ordinary_run(self):
+        self.assertTrue(mc.cleanup_ok("m", run(), [], True))
+        self.assertFalse(mc.cleanup_ok("m", run(), [], False), "the runner's directory must be gone")
+        self.assertFalse(mc.cleanup_ok("m", run(), ["/r/crd-harness.x"], True), "an entry left in the runner's dir")
+        self.assertFalse(mc.cleanup_ok("m", run(stdout="CLEANUP: removed\nCASES 3 PASS 3 FAIL 0\n"), [], True),
+                         "the record must be the last line")
+        self.assertFalse(mc.cleanup_ok("m", run(stdout="CLEANUP: removed\nCLEANUP: removed\n"), [], True), "two records")
+        self.assertFalse(mc.cleanup_ok("m", run(stdout="CASES 3\n"), [], True), "no record")
+        self.assertFalse(mc.cleanup_ok("m", run(stdout="CLEANUP: LEFTOVER /r/crd-harness.x\n"), ["/r/crd-harness.x"],
+                                       True), "a leftover from any other mutant")
+
+    def test_expected_leftover(self):
+        e = mc.EXPECTED_LEFTOVER
+        self.assertEqual(e, "restore-modes-gone", "exactly one named exemption")
+        ok = run(stdout="CASES 1\nCLEANUP: LEFTOVER /r/crd-harness.x\n")
+        self.assertTrue(mc.cleanup_ok(e, ok, ["/r/crd-harness.x"], True))
+        self.assertFalse(mc.cleanup_ok(e, ok, [], True), "the record must name the one entry")
+        self.assertFalse(mc.cleanup_ok(e, ok, ["/r/crd-harness.x", "/r/other"], True), "exactly one entry")
+        self.assertFalse(mc.cleanup_ok(e, ok, ["/r/crd-harness.y"], True), "a different entry")
+        self.assertFalse(mc.cleanup_ok(e, run(), [], True), "it must report its leftover")
+
+    def test_remove_own_restores_directory_modes_and_skips_links(self):
+        outside = Path(tempfile.mkdtemp(prefix="crd-outside."))
+        (outside / "keep").mkdir()
+        outside_mode = (outside / "keep").stat().st_mode
+        parent = Path(tempfile.mkdtemp(prefix="crd-run."))
+        try:
+            (parent / "h" / "a" / "b").mkdir(parents=True)
+            (parent / "h" / "a" / "b" / "f").write_bytes(b"x")
+            os.symlink(outside / "keep", parent / "h" / "link")
+            (parent / "h" / "a" / "b").chmod(0)
+            os.rename(parent / "h" / "a", parent / "h" / "moved")
+            (parent / "h").chmod(0o500)
+            self.assertTrue(mc.remove_own(parent))
+            self.assertFalse(os.path.lexists(parent))
+            self.assertTrue((outside / "keep").is_dir(), "a link's target must survive")
+            self.assertEqual((outside / "keep").stat().st_mode, outside_mode, "a link's target's mode is never touched")
+        finally:
+            import shutil
+            shutil.rmtree(outside, ignore_errors=True)
+            if os.path.lexists(parent):
+                mc.remove_own(parent)
 
 
 class Parse(unittest.TestCase):
@@ -80,17 +136,17 @@ class Parse(unittest.TestCase):
 
 
 class Campaign(unittest.TestCase):
-    def mutants(self):
+    def mutants(self, names=("m0", "m1", "m2")):
         f = mc.FILES[0]
         anchor = next(line for line in mc.src[f].splitlines(keepends=True) if mc.src[f].count(line) == 1)
-        return [(f"m{i}", f, "b", anchor, anchor) for i in range(3)]
+        return [(n, f, "b", anchor, anchor) for n in names]
 
-    def go(self, harness_fn, package_fn=None, watch=None):
+    def go(self, harness_fn, package_fn=None, watch=None, names=("m0", "m1", "m2")):
         lines = []
         with tempfile.TemporaryDirectory() as td:
-            rc = mc.campaign(self.mutants(), Path(td), BASE, harness_fn=harness_fn,
+            rc = mc.campaign(self.mutants(names), Path(td), BASE, harness_fn=harness_fn,
                              package_fn=package_fn or (lambda d, f, old, new: d.mkdir()), out=lines.append,
-                             watch=watch or (lambda fn, *a: (fn(*a), PLENTY)))
+                             watch=watch or (lambda fn, *a, paths=(): (fn(*a), PLENTY)))
         return rc, lines
 
     def assert_stopped_at(self, rc, lines, name):
@@ -106,7 +162,7 @@ class Campaign(unittest.TestCase):
             seen.append(d.name)
             if d.name == "m1":
                 raise OSError(28, "No space left on device")
-            return run(), BASE, ["b"]
+            return run(), BASE, ["b"], [], True
         rc, lines = self.go(harness_fn)
         self.assert_stopped_at(rc, lines, "m1")
         self.assertEqual(seen, ["m0", "m1"], "nothing after the INVALID mutant may run")
@@ -117,7 +173,7 @@ class Campaign(unittest.TestCase):
             if d.name == "m0":
                 raise OSError(28, "No space left on device")
             d.mkdir()
-        rc, lines = self.go(lambda d: (run(), BASE, ["b"]), package_fn=package_fn)
+        rc, lines = self.go(lambda d: (run(), BASE, ["b"], [], True), package_fn=package_fn)
         self.assert_stopped_at(rc, lines, "m0")
 
     def test_runner_timeout_stops_the_campaign(self):
@@ -126,88 +182,55 @@ class Campaign(unittest.TestCase):
         rc, lines = self.go(harness_fn)
         self.assert_stopped_at(rc, lines, "m0")
 
-    def test_low_free_space_during_a_run_stops_the_campaign(self):
-        rc, lines = self.go(lambda d: (run(), BASE, ["b"]), watch=lambda fn, *a: (fn(*a), mc.FLOOR - 1))
-        self.assert_stopped_at(rc, lines, "m0")
+    def test_low_free_space_or_inodes_stop_the_campaign(self):
+        for low in ((mc.FLOOR - 1, 10 ** 7), (10 ** 12, mc.INODE_FLOOR - 1)):
+            with self.subTest(low=low):
+                rc, lines = self.go(lambda d: (run(), BASE, ["b"], [], True), watch=lambda fn, *a, paths=(): (fn(*a), low))
+                self.assert_stopped_at(rc, lines, "m0")
 
     def test_the_2026_12_04_tail_is_invalid_not_survived(self):
-        rc, lines = self.go(lambda d: (run(stderr=ENOSPC_TAIL), None, []))
+        rc, lines = self.go(lambda d: (run(stderr=ENOSPC_TAIL), None, [], [], True))
         self.assert_stopped_at(rc, lines, "m0")
 
-    def test_leftover_directories_fail_the_campaign(self):
-        rc, lines = self.go(lambda d: (run(stdout="CLEANUP: LEFTOVER /tmp/crd-harness.x\n"), BASE, ["b"]))
-        self.assertEqual(rc, 1)
-        self.assertEqual(lines[-1], "HARNESS CLEANUP: 3 of 3 mutant runs left a temporary directory")
+    def test_an_unexpected_leftover_is_invalid_before_any_verdict(self):
+        rc, lines = self.go(lambda d: (run(stdout="CASES 3\nCLEANUP: LEFTOVER /r/crd-harness.z\n"), BASE, ["b"],
+                                       ["/r/crd-harness.z"], True))
+        self.assert_stopped_at(rc, lines, "m0")
+        self.assertFalse(any("KILLED" in l for l in lines), "no credit for a run that did not clean up")
 
-    def go_named(self, name, harness_fn):
-        f = mc.FILES[0]
-        anchor = next(line for line in mc.src[f].splitlines(keepends=True) if mc.src[f].count(line) == 1)
-        lines = []
-        with tempfile.TemporaryDirectory() as td:
-            rc = mc.campaign([(name, f, "b", anchor, anchor)], Path(td), BASE, harness_fn=harness_fn,
-                             package_fn=lambda d, f, old, new: d.mkdir(), out=lines.append,
-                             watch=lambda fn, *a: (fn(*a), PLENTY))
-        return rc, lines
-
-    def test_expected_leftover_is_removed_and_not_counted(self):
-        import os
-        left = Path(tempfile.mkdtemp(prefix="crd-harness.", dir="/tmp"))     # a real leftover, locked and moved
-        (left / "a" / "b").mkdir(parents=True)
-        (left / "a" / "b").chmod(0)
-        os.rename(left / "a", left / "moved")
-        try:
-            rc, lines = self.go_named(mc.EXPECTED_LEFTOVER,
-                                      lambda d: (run(stdout=f"CLEANUP: LEFTOVER {left}\n"), BASE, ["b"]))
-            self.assertEqual(rc, 0, lines)
-            self.assertEqual(lines[-1], "HARNESS CLEANUP: 0 of 1 mutant runs left a temporary directory")
-            self.assertFalse(os.path.lexists(left), "the runner must remove the expected leftover")
-        finally:
-            if os.path.lexists(left):
-                for dp, dn, fn in os.walk(left):
-                    for n in dn:
-                        os.chmod(os.path.join(dp, n), 0o700)
-                import shutil
-                shutil.rmtree(left, ignore_errors=True)
-
-    def test_expected_leftover_outside_the_harness_tmp_is_invalid(self):
-        for path in ("/etc/x", "/tmp/crd-harness.a/b", "/tmp/other.x"):
-            with self.subTest(path=path):
-                rc, lines = self.go_named(mc.EXPECTED_LEFTOVER,
-                                          lambda d: (run(stdout=f"CLEANUP: LEFTOVER {path}\n"), BASE, ["b"]))
-                self.assert_stopped_at(rc, lines, mc.EXPECTED_LEFTOVER)
-
-    def test_any_other_mutants_leftover_still_counts(self):
-        rc, lines = self.go_named("tree-literal", lambda d: (run(stdout="CLEANUP: LEFTOVER /tmp/crd-harness.zz\n"),
-                                                            BASE, ["b"]))
-        self.assertEqual(rc, 1)
-        self.assertEqual(lines[-1], "HARNESS CLEANUP: 1 of 1 mutant runs left a temporary directory")
-        self.assertEqual(mc.EXPECTED_LEFTOVER, "restore-modes-gone", "exactly one named exemption")
+    def test_the_expected_leftover_is_accepted(self):
+        rc, lines = self.go(lambda d: (run(stdout="CASES 3\nCLEANUP: LEFTOVER /r/crd-harness.z\n"), BASE, ["b"],
+                                       ["/r/crd-harness.z"], True), names=(mc.EXPECTED_LEFTOVER,))
+        self.assertEqual(rc, 0, lines)
+        self.assertTrue(lines[0].startswith(f"MUTANT {mc.EXPECTED_LEFTOVER}: KILLED"), lines)
 
     def test_clean_campaign(self):
-        rc, lines = self.go(lambda d: (run(), BASE, ["b"]))
+        rc, lines = self.go(lambda d: (run(), BASE, ["b"], [], True))
         self.assertEqual(rc, 0, lines)
-        self.assertEqual(lines[-2:], ["MUTANTS 3; not killed by their target: 0; anchor errors: 0",
-                                      "HARNESS CLEANUP: 0 of 3 mutant runs left a temporary directory"])
+        self.assertEqual(lines[-2], "MUTANTS 3; not killed by their target: 0; anchor errors: 0")
+        self.assertTrue(lines[-1].startswith("HARNESS CLEANUP: every harness run removed its temporary tree"))
 
 
 class Monitor(unittest.TestCase):
-    def test_watched_reports_the_least_free_space_seen(self):
-        vals = iter([50, 40, 3, 30, 60] + [70] * 1000)
+    def test_watched_reports_the_least_bytes_and_inodes_seen(self):
+        import time
+        vals = iter([(50, 9), (40, 8), (3, 7), (30, 1), (60, 9)] + [(70, 9)] * 1000)
         saved = mc.free_now
-        mc.free_now = lambda paths=mc.WATCH: next(vals)
+        mc.free_now = lambda paths: next(vals)
         try:
-            import time
-            out, low = mc.watched(lambda: (time.sleep(0.12), "done")[1], poll=0.02)
+            out, low = mc.watched(lambda: (time.sleep(0.12), "done")[1], paths=("x",), poll=0.02)
         finally:
             mc.free_now = saved
-        self.assertEqual(out, "done")
-        self.assertEqual(low, 3)
+        self.assertEqual((out, low), ("done", (3, 1)))
 
     def test_free_now_is_zero_when_unmeasurable(self):
-        self.assertEqual(mc.free_now(("/no/such/path/for/this/test",)), 0)
+        self.assertEqual(mc.free_now(("/no/such/path/for/this/test",)), (0, 0))
 
-    def test_start_gate_and_floor_values(self):
-        self.assertEqual((mc.FLOOR, mc.START_GATE, mc.POLL), (2 * 1024 ** 3, 30 * 1024 ** 3, 0.5))
+    def test_harness_gets_a_runner_owned_tmpdir(self):
+        import inspect
+        src = inspect.getsource(mc.harness)
+        self.assertIn('"TMPDIR": str(parent)', src)
+        self.assertIn('tempfile.mkdtemp(prefix="crd-run.", dir=d)', src)
 
 
 if __name__ == "__main__":

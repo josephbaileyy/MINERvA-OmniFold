@@ -26,8 +26,8 @@ step 0b on the tag's copies (`step0/`).
 | `crd-remote.py` | `73cf0c6569f53d587404185e1e038b24ed53cdd39aa9fa95d3c5b5a57b269d82` | The remote. Package (a)'s walk, open and hash functions are byte-identical (only `say()`'s prefix differs), except that v1.1's `candidate()` and `count()` both walk TREE first. New: TREE = ("GENIE-Generator",), walked like every component (lstat, no-follow, O_DIRECTORY); PINS (the step-0 shas), the count (`listdir` on the G18_02b dir fd, `lstat` per entry, non-directories counted, no name returned), and the verdict: NO-CANDIDATE > MISMATCH > COUNT > PASS. |
 | `validate-crd.py` | `221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71` | The validator. Package (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It has the card schema (three candidate lines then `CRD COUNT` per flavour), recomputes MATCH and the verdict from FILE/ABSENT/COUNT and PINS, and adds a count phase to the cut-short rules. |
 | `connect-crd.sh` | `8c6e04b45cbb8b9e387da72173dc492fe0da9de2d7dda67edcfc8c5e26c86747` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. v1.1 changes only BOUND and the header's version. |
-| `harness-crd.py` | `ac9755edbdadfc402018938cd98be889b6324dc94bc5b21b9f9c801a9af889a8` | 116 cases at v1.1, plus three in round 2 (below). |
-| `mutants-crd.py` | `f49bf19dc2a02a2051e8b3a5375ce60e8f55bf684f7053b1df729d77c895f861` | 99 mutants (95 at v1.1, four in round 2), each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
+| `harness-crd.py` | `0ee92ec041e08c3951132829821a120e9f787e95670defd9abf26a3fa10c4e00` | 116 cases at v1.1, plus three in round 2 (below). |
+| `mutants-crd.py` | `37dfbd157909e9917fc5f4f3f7c99011888e17b8ee5c47ee0d887df4184c7ec4` | 101 mutants (95 at v1.1, four in round 2, two in round 3), each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
 
 **The harness on sealed cards.** The real cards are sealed (V3E; CR-1), so unlike package (a) they cannot be fixtures.
 The harness runs a fixture-pinned copy of the package under test:
@@ -50,21 +50,23 @@ scanned separately. Some direct `check()` cases do not go through `boundary()` (
 walk and links, the leaves and access, the wall and interruption, the quarantine, forged, lying and damaged transcripts
 (count-lie-only, count-noncanonical), the cut-short rules with the count phase, refusals, and fault injection on the
 remote (fstat, read, close, the count's listdir and lstat, and the count's value with a link not followed). It also
-checks the production package itself. **v1.1** builds every fixture on the install's layout (cards under
-`<flavour>/GENIE-Generator/`), with v1's layout as a chmod-000 decoy under every flavour. It adds four cases:
+checks the production package itself. **v1.1** builds each normal flavour on the install's layout (cards under
+`<flavour>/GENIE-Generator/`), with v1's layout as a chmod-000 decoy; the v1-layout-only, missing, linked and
+not-a-directory flavours take their own branches without it. It adds four cases:
 - `no-tree`: v1's run 1's sequence and verdict (three ABSENT lines for the first flavour, NO-CANDIDATE, END); the
   header carries the local Python version, not run 1's `3.6`;
 - `v1-layout-only`: valid cards at v1's path and no TREE, still NO-CANDIDATE;
 - `link-tree`: LINK;
 - `tree-root-proven`: TREE equals the root that package (a)'s run 1 hashed TuneId.cxx under in both flavours, read from
   that committed transcript (exactly one TuneId row per flavour). Round 2: by AST, TREE must have exactly one binding
-  of any kind in crd-remote.py, a module-level literal equal to (root,), and the file may not contain `globals()` or
+  of any kind in crd-remote.py (round 3: function and lambda parameters, and any star import, count), a module-level
+  literal equal to (root,), and the file may not contain `globals()` or
   `setattr(`.
 It also adds four mutants: TREE dropped from the candidate walk, from the count walk, TREE's literal changed, and a TREE
-symlink followed. **Round 2** (read crd-v11) adds the cases `not-dir-tree`, `eacces-tree` and `cleanup-moved-lock`,
+symlink followed. **Round 3** adds the mutants `tree-param` and `tree-star-import`. **Round 2** (read crd-v11) adds the cases `not-dir-tree`, `eacces-tree` and `cleanup-moved-lock`,
 and the mutants `tree-concat`, `tree-augassign`, `tree-global-rebind` and `restore-modes-gone`.
 
-**Limits** (package (a)'s L1–L5 carry over, plus L6–L14):
+**Limits** (package (a)'s L1–L5 carry over, plus L6–L15):
 - **L6, scope.** The card check covers the tune's own cards and CommonParam.xml, as ruling (b) scopes it. Per-algorithm
   default XMLs elsewhere under `config/` are outside the ruling and are not checked.
 - **L7, the count.** It counts non-directory entries, so it shows the layout equals the tag's (two cards). It cannot
@@ -89,15 +91,20 @@ and the mutants `tree-concat`, `tree-augassign`, `tree-global-rebind` and `resto
   - `production-pins` does not check step 0's tag line, trailer, row uniqueness or commit (that record was committed
     before use at 31ef09d8 and reviewed at CR-1).
 
-- **L11, the free-space monitor's gap** (round 2, finding 9). A disk that fills and frees again between two 0.5 s
-  samples, with the connector's diagnostic hidden, can still let a mutant be credited. <!-- absence-ok: a stated residual of the runner; not a claim about any result -->
+- **L11, the free-space monitor's gap** (rounds 2 and 3, findings 9 and 5). A disk whose free bytes or free inodes
+  (statvfs f_favail) fall below the floors and recover between two 0.5 s samples, with the connector's diagnostic
+  hidden, can still let a mutant be credited; so can a hidden user quota, which statvfs does not show. <!-- absence-ok: a stated residual of the runner; not a claim about any result -->
 - **L14, non-infrastructure errnos** (the director's ruling (a), 2026-12-04). An infrastructure ENOENT or EACCES
   that happens to fail a mutant's named case would be credited as a kill; the free-space monitor and the disk and
   quota substrings cover the disk case. <!-- absence-ok: a stated residual of the runner; not a claim about any result -->
 - **L12, dynamic writes to TREE** (round 2, finding 4). `tree-root-proven` refuses every syntactic binding and the
   substrings `globals()` and `setattr(`; other dynamic writes (`exec`, `vars()`, `sys.modules`) are not checked.
-- **L13, a TREE link in the count walk** (round 2, finding 6). It is unreachable: the candidate walk always opens
-  TREE first and stops on a link (`link-tree`), so no case can reach the count walk with TREE a link.
+- **L13, a TREE link in the count walk** (rounds 2 and 3, finding 6). In a stable fixture it is unreachable: the
+  candidate walk always opens TREE first and stops on a link (`link-tree`). A replacement between the two walks is an
+  L1-type race.
+- **L15, the cleanup's races** (round 3, finding 9). `restore_modes()` and the runner's `remove_own()` restore only
+  directory modes, never through a link; a link swapped in between the check and the chmod, inside the harness's own
+  temporary tree, is outside the threat model (L1: a single cooperating process). <!-- absence-ok: a stated residual of the cleanup; not a claim about any result -->
 
 **v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness. **Round 2** (read crd-v11, findings 8–10, the director's rulings): an exception line in the harness's own stderr
 matching `^[\w.]+: \[Errno (-?\d+)\]` (qualified names included) is INVALID only for an infrastructure errno,
@@ -107,11 +114,16 @@ a mutant's own ENOENT was made INVALID); "No space left on device" or "Disk quot
 INVALID; a statvfs monitor samples /tmp and the worktree's filesystem every 0.5 s during each run and around the
 baseline, and a least free space below 2 GiB makes the run INVALID (a connector's ENOSPC is hidden behind its closed
 stderr); the campaign refuses to start below 30 GiB free; the runner's own timeout is INVALID; and a harness run that
-leaves its temporary directory (`CLEANUP: LEFTOVER`) fails the campaign. One mutant, `restore-modes-gone`, breaks the
-cleanup itself, so its leftover is expected: the runner removes that directory (only a `/tmp/crd-harness.*` path, else
-INVALID) and does not count it; every other leftover counts (the director's option (i)). A targeted dev run of the
-baseline (119 cases, all PASS), `tree-literal` and `restore-modes-gone` killed both, counted 0 leftovers, and left 0
-`/tmp/crd-harness.*` directories. `test_mutants_crd_runner.py` has 20 tests.
+leaves its temporary directory fails the campaign. **Round 3** (read crd-v11r2, the director's rulings): no bare
+`ENOSPC` token (only the two phrases and the errno set); the monitor also samples free inodes (statvfs f_favail, floor
+100 000) and the baseline's least free bytes and inodes are printed; each harness run gets a parent directory the runner
+allocates (mkdtemp inside its own work directory) as TMPDIR, the monitor watches that filesystem, leftovers are judged
+only inside it, and the runner removes only its own directory (`remove_own()`: directory modes restored, never through a
+link); the harness's last line must be exactly one `CLEANUP: removed` (or, for the one expected-leftover mutant
+`restore-modes-gone` only, exactly one `CLEANUP: LEFTOVER <path>` naming the one entry in the runner's directory), and an
+unexpected leftover or a malformed record is INVALID before any verdict; a harness killed by a signal is INVALID; the
+baseline's timeout is reported, not a traceback. `test_mutants_crd_runner.py` has 22 tests. The receipts script gives each
+step its own allocated TMPDIR and records `runner-dir entries after: N`, which must be 0.
 
 **v1.1 receipts**, both at head `21938f8d`, run from a separate clean worktree under nice 10 with threads 1 (head
 unchanged and tree clean at the end, 2026-12-04T09:12:14Z):

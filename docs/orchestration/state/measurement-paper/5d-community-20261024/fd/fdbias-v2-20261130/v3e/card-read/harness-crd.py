@@ -78,7 +78,8 @@ LISTING_RE = [re.compile(p) for p in (
 
 def tree_bindings(src: str):
     """(module, every binding of the name TREE in src), of any kind: assign, augmented or annotated assign, a tuple or
-    list target, walrus, for/with/comprehension/except/match targets, import-as, def/class, global/nonlocal, del."""
+    list target, walrus, for/with/comprehension/except/match targets, import-as, def/class, global/nonlocal, del, a
+    function or lambda parameter, and any star import (which could rebind it)."""
     mod = ast.parse(src)
     found = []
     for n in ast.walk(mod):
@@ -94,6 +95,10 @@ def tree_bindings(src: str):
         elif type(n).__name__ in ("MatchAs", "MatchStar") and getattr(n, "name", None) == "TREE":
             found.append(n)
         elif type(n).__name__ == "MatchMapping" and getattr(n, "rest", None) == "TREE":
+            found.append(n)
+        elif isinstance(n, ast.arg) and n.arg == "TREE":            # round 3: a parameter shadows the literal
+            found.append(n)
+        elif isinstance(n, ast.ImportFrom) and any(a.name == "*" for a in n.names):   # a star import can rebind it
             found.append(n)
     return mod, found
 
@@ -118,18 +123,29 @@ def tree_is(src: str, root) -> bool:
     return False
 
 
+NOFOLLOW = os.chmod in os.supports_follow_symlinks
+
+
+def owner_rwx(path) -> None:
+    """chmod 0o700 on a directory, never through a link (a link is skipped); errors are ignored (cleanup only)."""
+    try:
+        if os.path.islink(path) or not os.path.isdir(path):
+            return
+        if NOFOLLOW:
+            os.chmod(path, 0o700, follow_symlinks=False)
+        else:
+            os.chmod(path, 0o700)
+    except OSError:
+        pass
+
+
 def restore_modes(root) -> None:
-    """Give the owner rwx on every directory and rw on every file under root, top-down and never following a link, so
-    rmtree can remove fixtures that were moved after they were chmod 000 (their LOCKED path is stale)."""
-    for dirpath, dirnames, filenames in os.walk(root):
-        for name in dirnames + filenames:
-            q = os.path.join(dirpath, name)
-            if os.path.islink(q):
-                continue
-            try:
-                os.chmod(q, 0o700 if name in dirnames else 0o600)
-            except OSError:
-                pass
+    """Give the owner rwx on every DIRECTORY under root, top-down and never following a link, so rmtree can remove
+    fixtures that were moved after they were chmod 000 (their LOCKED path is stale). File modes are never touched:
+    unlinking needs only the directory's modes (round 3: no hard-link or leaf concern)."""
+    for dirpath, dirnames, _ in os.walk(root):
+        for name in dirnames:
+            owner_rwx(os.path.join(dirpath, name))
 
 
 TMP = Path(tempfile.mkdtemp(prefix="crd-harness."))
@@ -824,10 +840,7 @@ try:
           "the fixture copy differs from the package under test outside PINS and BOUND")
 finally:
     for p in reversed(LOCKED):
-        try:
-            p.chmod(0o700)
-        except OSError:
-            pass
+        owner_rwx(p)                               # directories only, never through a link (round 3)
     restore_modes(TMP)                             # also fixtures moved after locking (their LOCKED path is stale)
     shutil.rmtree(TMP, ignore_errors=True)
 
