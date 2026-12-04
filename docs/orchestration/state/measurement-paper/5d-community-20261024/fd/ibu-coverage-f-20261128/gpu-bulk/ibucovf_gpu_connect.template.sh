@@ -8,7 +8,7 @@
 #                on scratch; the deploy at M, clean, its unit and config at the bound digests; <namespace>/out-gpurepro
 #                created; the reproduction job ibucovf_gpurepro submitted, 1 GPU node, 30 min, central_G18 on one lane
 #                                                                                                 (0.5 GPU node-h held)
-#   fetch-repro  its sacct row (COMPLETED 0:0, regular, m3246_g) and the GPU node's billing value; an O_NOATIME fetch
+#   fetch-repro  its sacct row (COMPLETED 0:0, (gpu_)regular, m3246_g, gres/gpu) and the GPU node's billing; an O_NOATIME fetch
 #                of central_G18's npz and .done and the node's SHA256SUMS-<job>; the bit-for-bit comparison with the
 #                CPU pilot's (IBUCOVF_CPU_PILOT, the fetch-pilot extract directory)                       (0 node-h)
 # usage: ibucovf_gpu_connect.sh MODE OUT_DIR M [--check-only]
@@ -50,12 +50,24 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM
 
 GPU_SINCE=2026-11-24T00:00:00   # GPU use was first allowed on 2026-11-24: no GPU-family job can be older
 refuse() { echo "REFUSED: $2"; exit "$1"; }
-row_ok() {  # FILE JID NAME ACCOUNT: one 8-field sacct row, that job and name, COMPLETED 0:0, QOS regular, that account
+row_ok() {  # FILE JID NAME ROLE: one 8-field sacct row, that job and name, COMPLETED 0:0, and by ROLE (amendment 3;
+            # sacct records the ROUTED QOS, not the -q given):
+            #   cpu  QOS exactly regular or regular_1 (the recorded spelling), Account m3246
+            #   gpu  QOS ^(gpu_)?regular(_[0-9]+)?$ (no recorded m3246_g regular row yet; debug, shared, premium and
+            #        anything else fail closed), Account m3246_g, AllocTRES with a gres/gpu=N item
   python3 -I -B -c '
-import sys
+import re, sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+role = sys.argv[4]
 ok = len(rows) == 1 and len(rows[0]) == 8 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
-    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][5] == "regular" and rows[0][6] == sys.argv[4]
+    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0"
+if ok and role == "cpu":
+    ok = rows[0][5] in ("regular", "regular_1") and rows[0][6] == "m3246"
+elif ok and role == "gpu":
+    ok = re.fullmatch(r"(gpu_)?regular(_[0-9]+)?", rows[0][5]) is not None and rows[0][6] == "m3246_g" \
+        and any(re.fullmatch(r"gres/gpu=[1-9][0-9]*", x) for x in rows[0][7].split(","))
+else:
+    ok = False
 sys.exit(0 if ok else 1)' "$@"
 }
 pin() { local s; s=$(shasum -a 256 "$1") && [ "${s%% *}" = "$2" ] || refuse 3 "$(basename "$1") is not $2 (${s%% *})"; }
@@ -151,13 +163,14 @@ repro)
   grep -q "ibucovf_gpu" "$LOG" "$OUT/sacct.txt" "$OUT/sacct-gpu.txt" "$OUT/squeue.txt"; g=$?
   [ "$g" = 1 ] || refuse 5 "a GPU-family job exists already, or a fence file is unreadable (grep $g)"
   echo "fence clear at $(date -u +%T)Z"
-  # the CPU pilot ran first: IBUCOVF_PILOT_JOB, one logged ibucovf_pilot, COMPLETED 0:0 on regular/m3246 (its .done
+  # the CPU pilot ran first: IBUCOVF_PILOT_JOB, one logged ibucovf_pilot, COMPLETED 0:0, regular(_1)/m3246 (its .done
   # is checked below); every OTHER logged ibucovf_pilot (a failed earlier pilot) must be terminal (amendment 2)
   walled sacct-pilot /dev/null "$OUT/sacct-pilot.txt" "$OUT/sacct-pilot.err" "${SSH[@]}" "$HOST" \
       "${RB[*]} \"sacct -X -n -P -j $PJ -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
       || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-pilot.err"
-  row_ok "$OUT/sacct-pilot.txt" "$PJ" ibucovf_pilot m3246 \
-      || refuse 5 "the CPU pilot $PJ is not one COMPLETED 0:0 regular m3246 row: $(head -2 "$OUT/sacct-pilot.txt")"
+  echo "sacct row of the CPU pilot $PJ: $(head -3 "$OUT/sacct-pilot.txt")"      # printed pass or fail (amendment 3)
+  row_ok "$OUT/sacct-pilot.txt" "$PJ" ibucovf_pilot cpu \
+      || refuse 5 "the CPU pilot $PJ is not one COMPLETED 0:0 row with QOS regular or regular_1 on m3246: $(head -2 "$OUT/sacct-pilot.txt")"
   if [ -n "$OTHERS" ]; then
     walled sacct-others /dev/null "$OUT/sacct-other-pilots.txt" "$OUT/sacct-other-pilots.err" "${SSH[@]}" "$HOST" \
         "${RB[*]} \"sacct -X -n -P -j $OTHERS -o JobID,JobName,State\"" \
@@ -204,8 +217,9 @@ fetch-repro)
   walled sacct-repro /dev/null "$OUT/sacct-repro.txt" "$OUT/sacct-repro.err" "${SSH[@]}" "$HOST" \
       "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
       || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-repro.err"
-  row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" m3246_g \
-      || refuse 7 "job $jid is not one COMPLETED 0:0 regular m3246_g $NAME row: $(head -2 "$OUT/sacct-repro.txt")"
+  echo "sacct row of $NAME $jid: $(head -3 "$OUT/sacct-repro.txt")"      # printed pass or fail: pins the GPU QOS (amendment 3)
+  row_ok "$OUT/sacct-repro.txt" "$jid" "$NAME" gpu \
+      || refuse 7 "job $jid is not one COMPLETED 0:0 $NAME row with a (gpu_)regular QOS, m3246_g and gres/gpu: $(head -2 "$OUT/sacct-repro.txt")"
   python3 -I -B "$GPU" billing "$OUT/sacct-repro.txt" "$jid" > "$OUT/gpu-node-billing.txt" \
       || refuse 7 "the GPU node's billing value: $(tail -1 "$OUT/gpu-node-billing.txt")"
   echo "GPU node billing value: $(cat "$OUT/gpu-node-billing.txt")"

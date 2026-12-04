@@ -280,8 +280,25 @@ if [ -n "$jid" ]; then cat "$FAKE/state/$jid" 2>/dev/null; else cat "$FAKE/sacct
 case "$*" in *"-S 2026-11-24T00:00:00 "*) cat "$FAKE/sacct-old.txt" 2>/dev/null ;; esac
 exit 0
 """
-PILOT = "4000 1800 ibucovf_pilot\n"
-PILOT_ROW = "4000|ibucovf_pilot|COMPLETED|0:0|1500|regular|m3246|billing=256,cpu=256\n"
+PILOT = "62468058 1800 ibucovf_pilot\n"
+# Amendment 3: scheduler rows are RECORDED rows, never invented ones. sacct records the ROUTED QOS, not the -q given.
+# PILOT_ROW is verbatim the CPU pilot's row from receipts/connects-20261203/gpurepro-20261203T185541Z/sacct-pilot.txt.
+PILOT_ROW = "62468058|ibucovf_pilot|COMPLETED|0:0|579|regular_1|m3246|billing=256,cpu=256,energy=199764,mem=487802M,node=1\n"
+# GPU rows: no recorded m3246_g regular row exists yet. AllocTRES is verbatim from recorded job 60145930
+# (gpu-timing-20261023/receipts/sacct.txt, QOS gpu_debug), its fields reordered to the driver's -o list; the QOS strings
+# gpu_debug (that row) and gpu_shared (s5p squeue rows, 58815985) are recorded; gpu_premium is invented (a negative).
+GPU_TRES = "billing=128,cpu=128,energy=192516,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1"
+
+
+def gpu_row(qos="gpu_regular", account="m3246_g", state="COMPLETED", code="0:0", tres=GPU_TRES):
+    return "5151|ibucovf_gpurepro|%s|%s|623|%s|%s|%s" % (state, code, qos, account, tres)
+
+
+def pilot_row(**f):   # the recorded pilot row with named fields replaced (a negative is one field off the recorded row)
+    x = PILOT_ROW.rstrip("\n").split("|")
+    for i, k in enumerate(("job", "name", "state", "code", "secs", "qos", "account", "tres")):
+        x[i] = f.get(k, x[i])
+    return "|".join(x) + "\n"
 FAKE_SQUEUE = "#!/bin/bash\ncat \"$FAKE/squeue.txt\" 2>/dev/null; exit 0\n"
 FAKE_SBATCH = r"""#!/bin/bash
 for f in "$@"; do :; done
@@ -311,7 +328,7 @@ for n, b in files.items():
 open(os.path.join(out, "SHA256SUMS-5151"), "w").write(
     "".join("%s  %s\n" % (hashlib.sha256(b).hexdigest(), n) for n, b in files.items()))
 PY
-echo "${FAKE_STATE:-5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|billing=128,cpu=128,gres/gpu=4}" > "$FAKE/state/5151"
+echo "${FAKE_STATE:-5151|ibucovf_gpurepro|COMPLETED|0:0|623|gpu_regular|m3246_g|billing=128,cpu=128,energy=192516,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1}" > "$FAKE/state/5151"
 echo "${FAKE_PARSABLE:-5151}"
 """
 TAMPER = r"""import io, sys, tarfile
@@ -379,7 +396,7 @@ class Driver(unittest.TestCase):
         (self.fake / "ref" / "central_G18.done").write_bytes(done())
         self.log = root / "log.txt"
         self.log.write_text(PILOT)
-        (self.fake / "state" / "4000").write_text(PILOT_ROW)
+        (self.fake / "state" / "62468058").write_text(PILOT_ROW)
         (self.fake / "pscratch/ibucov-f-run2/out").mkdir()
         (self.fake / "pscratch/ibucov-f-run2/out/central_G18.done").write_bytes(done())
         self.out = root / "out"
@@ -387,7 +404,7 @@ class Driver(unittest.TestCase):
     def tearDown(self):
         self.td.cleanup()
 
-    def run_d(self, *args, env_extra=None, cpu_ref=True, pilot_job="4000"):
+    def run_d(self, *args, env_extra=None, cpu_ref=True, pilot_job="62468058"):
         env = dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake),
                    PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **(env_extra or {}))
         if pilot_job is not None:
@@ -432,20 +449,63 @@ class Driver(unittest.TestCase):
         self.assertEqual(rc, 7, out)
         self.assertIn("REPRO DIFFERS", out)
 
+    def _fetch_rc(self, state):   # one repro per test; each case then sets the job's sacct row and fetches afresh
+        if not (self.fake / "state" / "5151").exists():
+            self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
+        (self.fake / "state" / "5151").write_text(state + "\n")
+        self._nf = getattr(self, "_nf", 0) + 1
+        return self.run_d("fetch-repro", self.o("f%d" % self._nf), self.M)
+
+    def test_fetch_takes_the_regular_qos_family_and_prints_the_row(self):   # amendment 3
+        for qos in ("gpu_regular", "regular", "regular_1", "gpu_regular_1"):
+            rc, out = self._fetch_rc(gpu_row(qos))
+            self.assertEqual(rc, 0, (qos, out))
+            self.assertIn("sacct row of ibucovf_gpurepro 5151: %s\n" % gpu_row(qos), out)
+
+    def test_fetch_refuses_any_other_qos_and_still_prints_the_row(self):   # amendment 3
+        for qos in ("gpu_debug", "gpu_shared", "gpu_premium", "debug", "shared", "premium", "interactive",
+                    "regular_milan_ss11", "gpu_regular_x", "xgpu_regular", "", "gpu_"):
+            rc, out = self._fetch_rc(gpu_row(qos))
+            self.assertEqual(rc, 7, (qos, out))
+            self.assertIn("sacct row of ibucovf_gpurepro 5151: %s\n" % gpu_row(qos), out)
+            self.assertIn("with a (gpu_)regular QOS, m3246_g and gres/gpu", out)
+
+    def test_fetch_requires_gres_gpu(self):   # amendment 3
+        for tres in ("billing=128,cpu=128,energy=192516,mem=229802M,node=1",
+                     "billing=128,cpu=128,gres/gpu=0,mem=229802M,node=1",
+                     "billing=128,cpu=128,gres/gpu:a100=4,mem=229802M,node=1"):
+            self.assertEqual(self._fetch_rc(gpu_row(tres=tres))[0], 7, tres)
+
     def test_fetch_requires_regular_m3246_g_completed(self):
-        for state in ("5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246|billing=256",
-                      "5151|ibucovf_gpurepro|FAILED|1:0|600|regular|m3246_g|billing=128",
-                      "5151|ibucovf_gpurepro|COMPLETED|1:0|600|regular|m3246_g|billing=128",
-                      "5151|ibucovf_gpurepro|COMPLETED|0:0|600|shared|m3246_g|billing=32",
-                      "5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|cpu=128"):
-            shutil.rmtree(self.fake / "pscratch/ibucov-f-run2/out-gpurepro", ignore_errors=True)
-            for p in (self.fake / "pscratch/ibucov-f-run2/jobs").iterdir():
-                p.unlink()
-            self.log.write_text(PILOT)
-            for x in self.out.parent.glob("out-*"):
-                shutil.rmtree(x)
-            self.assertEqual(self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_STATE": state})[0], 0)
-            self.assertEqual(self.run_d("fetch-repro", self.o("f"), self.M)[0], 7, state)
+        for state in (gpu_row(account="m3246"), gpu_row(state="FAILED", code="1:0"), gpu_row(code="1:0"),
+                      gpu_row(qos="shared", tres="billing=32,cpu=32,gres/gpu=1"),
+                      gpu_row(tres="billing=128,cpu=128")):
+            self.assertEqual(self._fetch_rc(state)[0], 7, state)
+
+    def test_fetch_requires_a_billing_value(self):   # amendment 3 follow-up: restores the kill of t-billing-off
+        # Each row passes row_ok (gpu_regular, m3246_g, the recorded gres/gpu=4); only the billing gate refuses it.
+        assert GPU_TRES.count("billing=128") == 1
+        for tres in (GPU_TRES.replace("billing=128,", ""), GPU_TRES.replace("billing=128", "billing=0"),
+                     GPU_TRES.replace("billing=128", "billing=128x"),
+                     GPU_TRES.replace("billing=128", "billing=1,billing=999")):
+            rc, out = self._fetch_rc(gpu_row(tres=tres))
+            self.assertEqual(rc, 7, (tres, out))
+            self.assertIn("the GPU node's billing value", out)
+            self.assertNotIn("is not one COMPLETED 0:0", out)
+
+    def test_row_ok_refuses_an_unknown_role(self):   # amendment 3 follow-up (cov2d): kills c-role-else-pass
+        # row_ok taken from the generated driver and called directly on the recorded pilot row; cpu is the control.
+        text = (self.d / "ibucovf_gpu_connect.sh").read_text()
+        i = text.index("\nrow_ok() {") + 1
+        fn = self.out.parent / "row_ok.sh"
+        fn.write_text(text[i:text.index("\n}\n", i) + 3])
+        row = self.out.parent / "pilot-row.txt"
+        row.write_text(PILOT_ROW)
+        rc = lambda role: subprocess.run(["/bin/bash", "-c", '. "$1"; shift; row_ok "$@"', "_", str(fn), str(row),
+                                          "62468058", "ibucovf_pilot", role], capture_output=True).returncode
+        self.assertEqual(rc("cpu"), 0)
+        for role in ("", "CPU", "gpu ", " cpu", "cpux"):
+            self.assertEqual(rc(role), 1, repr(role))
 
     def test_fetch_refuses_a_tampered_product(self):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
@@ -477,19 +537,17 @@ class Driver(unittest.TestCase):
 
     def test_repro_needs_the_completed_cpu_pilot(self):
         cases = (("", None, 3), (PILOT + PILOT, None, 3),
-                 (PILOT, "4000|ibucovf_pilot|FAILED|1:0|1500|regular|m3246|billing=256", 5),
-                 (PILOT, "4000|ibucovf_pilot|COMPLETED|1:0|1500|regular|m3246|billing=256", 5),
-                 (PILOT, "4000|ibucovf_pilot|RUNNING|0:0|100|regular|m3246|billing=256", 5),
-                 (PILOT, "4000|ibucovf_pilot|COMPLETED|0:0|1500|regular|m3246_g|billing=256", 5),
+                 (PILOT, pilot_row(state="FAILED", code="1:0"), 5), (PILOT, pilot_row(code="1:0"), 5),
+                 (PILOT, pilot_row(state="RUNNING", secs="100"), 5), (PILOT, pilot_row(account="m3246_g"), 5),
                  (PILOT, PILOT_ROW + PILOT_ROW, 5))
         for i, (log, row, want) in enumerate(cases):
             self.log.write_text(log)
-            (self.fake / "state" / "4000").write_text(row or PILOT_ROW)
+            (self.fake / "state" / "62468058").write_text(row or PILOT_ROW)
             rc, out = self.run_d("repro", self.o("p%d" % i), self.M)
             self.assertEqual(rc, want, (log, row, out))
             self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
         self.log.write_text(PILOT)
-        (self.fake / "state" / "4000").write_text(PILOT_ROW)
+        (self.fake / "state" / "62468058").write_text(PILOT_ROW)
         d = self.fake / "pscratch/ibucov-f-run2/out/central_G18.done"
         d.rename(self.fake / "pilot.done")
         for i, make in enumerate((lambda: None, lambda: os.symlink(self.fake / "pilot.done", d), lambda: d.mkdir())):
@@ -501,6 +559,27 @@ class Driver(unittest.TestCase):
             self.assertIn("central_G18.done is missing", out)
             self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
 
+    def test_repro_takes_the_recorded_pilot_qos_and_prints_the_row(self):   # amendment 3
+        for i, row in enumerate((PILOT_ROW, pilot_row(qos="regular"))):
+            for p in (self.fake / "pscratch/ibucov-f-run2/jobs").iterdir():
+                p.unlink()
+            shutil.rmtree(self.fake / "pscratch/ibucov-f-run2/out-gpurepro", ignore_errors=True)
+            self.log.write_text(PILOT)
+            (self.fake / "state" / "62468058").write_text(row)
+            rc, out = self.run_d("repro", self.o("a%d" % i), self.M)
+            self.assertEqual(rc, 0, (row, out))
+            self.assertIn("sacct row of the CPU pilot 62468058: %s" % row, out)
+        for i, qos in enumerate(("regular_milan_ss11", "debug", "premium", "shared", "gpu_regular", "regular_2", "")):
+            row = pilot_row(qos=qos)
+            shutil.rmtree(self.fake / "pscratch/ibucov-f-run2/out-gpurepro", ignore_errors=True)
+            self.log.write_text(PILOT)
+            (self.fake / "state" / "62468058").write_text(row)
+            rc, out = self.run_d("repro", self.o("b%d" % i), self.M)
+            self.assertEqual(rc, 5, (qos, out))
+            self.assertIn("sacct row of the CPU pilot 62468058: %s" % row, out)
+            self.assertIn("QOS regular or regular_1 on m3246", out)
+            self.assertFalse((self.fake / "pscratch/ibucov-f-run2/out-gpurepro").exists())
+
     def test_sbatch_runs_in_the_login_environment(self):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M)[0], 0)
         cmds = (self.fake / "ssh.log").read_text().splitlines()
@@ -510,26 +589,28 @@ class Driver(unittest.TestCase):
         self.assertRegex(plain[1], r"^sbatch --parsable /pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpurepro-\d{8}T\d{6}Z\.sbatch$")
         self.assertTrue(self.run_d("fetch-repro", self.o("f"), self.M)[0] == 0)
         args = (self.fake / "sacct-args.log").read_text()
-        self.assertIn("-X -n -P -j 4000 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
+        self.assertIn("-X -n -P -j 62468058 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
         self.assertIn("-X -n -P -j 5151 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
         self.assertIn("-X -n -P -u josephrb -S 2026-11-24T00:00:00 -o JobID,JobName\n", args)
 
     # --- amendment 2: the explicit pilot, per-submit job-file names, the local wall
-    def _failed_first_pilot(self, state="3999|ibucovf_pilot|FAILED\n"):
-        self.log.write_text("3999 1800 ibucovf_pilot\n" + PILOT)
-        (self.fake / "state" / "3999").write_text(state)
+    # 62426583|ibucovf_pilot|FAILED is the recorded first pilot (diag-pilot-20261202T181853Z/sacct-steps.txt:1, projected
+    # to -o JobID,JobName,State); the RUNNING/PENDING/misnamed variants are one field off it; 3998 is a synthetic second pilot
+    def _failed_first_pilot(self, state="62426583|ibucovf_pilot|FAILED\n"):
+        self.log.write_text("62426583 1800 ibucovf_pilot\n" + PILOT)
+        (self.fake / "state" / "62426583").write_text(state)
 
     def test_repro_takes_the_named_pilot_beside_a_failed_one(self):
         self._failed_first_pilot()
         rc, out = self.run_d("repro", self.o("r"), self.M)
         self.assertEqual(rc, 0, out)
         args = (self.fake / "sacct-args.log").read_text()
-        self.assertIn("-X -n -P -j 4000 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
-        self.assertIn("-X -n -P -j 3999 -o JobID,JobName,State\n", args)
+        self.assertIn("-X -n -P -j 62468058 -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\n", args)
+        self.assertIn("-X -n -P -j 62426583 -o JobID,JobName,State\n", args)
 
     def test_repro_refuses_the_failed_pilot_or_an_unlogged_one(self):
         self._failed_first_pilot()
-        for i, (pj, want) in enumerate((("3999", 5), ("5000", 3), (None, 3), ("", 3), ("4000;x", 3))):
+        for i, (pj, want) in enumerate((("62426583", 5), ("5000", 3), (None, 3), ("", 3), ("62468058;x", 3))):
             rc, out = self.run_d("repro", self.o("r%d" % i), self.M, pilot_job=pj)
             self.assertEqual(rc, want, (pj, out))
             if want == 3 and pj in (None, ""):          # unset or empty fails closed at the local gate, before any connect
@@ -538,8 +619,8 @@ class Driver(unittest.TestCase):
             self.assertFalse((self.fake / "submitted.sbatch").exists(), pj)
 
     def test_repro_refuses_another_pilot_that_is_not_terminal(self):
-        for i, state in enumerate(("3999|ibucovf_pilot|RUNNING\n", "3999|ibucovf_pilot|PENDING\n", "",
-                                   "3999|ibucovf_other|FAILED\n", "3999|ibucovf_pilot|FAILED\n3999|ibucovf_pilot|FAILED\n")):
+        for i, state in enumerate(("62426583|ibucovf_pilot|RUNNING\n", "62426583|ibucovf_pilot|PENDING\n", "",
+                                   "62426583|ibucovf_other|FAILED\n", "62426583|ibucovf_pilot|FAILED\n62426583|ibucovf_pilot|FAILED\n")):
             self._failed_first_pilot(state)
             rc, out = self.run_d("repro", self.o("r%d" % i), self.M)
             self.assertEqual(rc, 5, (state, out))
@@ -547,8 +628,8 @@ class Driver(unittest.TestCase):
             self.assertFalse((self.fake / "submitted.sbatch").exists(), state)
 
     def test_repro_two_other_pilots_both_terminal(self):
-        self.log.write_text("3998 1800 ibucovf_pilot\n3999 1800 ibucovf_pilot\n" + PILOT)
-        (self.fake / "state" / "3998,3999").write_text("3998|ibucovf_pilot|FAILED\n3999|ibucovf_pilot|CANCELLED by 1\n")
+        self.log.write_text("3998 1800 ibucovf_pilot\n62426583 1800 ibucovf_pilot\n" + PILOT)
+        (self.fake / "state" / "3998,62426583").write_text("3998|ibucovf_pilot|FAILED\n62426583|ibucovf_pilot|CANCELLED by 1\n")
         rc, out = self.run_d("repro", self.o("r"), self.M)
         self.assertEqual(rc, 0, out)
 

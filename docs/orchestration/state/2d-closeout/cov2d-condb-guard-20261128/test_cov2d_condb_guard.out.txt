@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-12-01T01:03:43Z host=Josephs-MacBook-Pro-9 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab  cov2d_condb_guard.sh
-# sha256 eaa79e079e0018b204e50f2101e231701370c155f05bbcd86ee501fe2e1e5ec7  test_cov2d_condb_guard.sh
-# sha256 fc4b9ce3d6e843df433fbda0065b61f969ef0b9fe88984479ac90e033fbb5bd5  mutate_cov2d_condb_guard.py
+# run: 2026-12-04T00:00:05Z host=DN0a25648a bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 1d12b1e24d8915822513253618a487f96bf11e49ee93ab56027bc08f62dffe20  cov2d_condb_guard.sh
+# sha256 4d3a7c4f143edb83fdf4702a7cb2878e1cccc3a7269d5231896b4942640dd0c5  test_cov2d_condb_guard.sh
+# sha256 97329e259d2f3318a9b00881a60a96b5712ff1aaf164636637d76cd5fc8549d8  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -108,16 +108,18 @@ ok   manifest_empty_jobid (exit 3)
 ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
 ok   empty_jobid_ended (exit 3)
 ok   committed_exempt_pending (exit 0)
-ok   committed_exempt_pending prints 'sacct exempt: 62317100|ptmc_reps|PENDING'
+ok   committed_exempt_pending prints 'sacct exempt: 62555107|ibucovf_gpurepro|PENDING'
 ok   committed_exempt_pending prints 'sacct exempt rows: 1'
 ok   committed_exempt_running (exit 0)
 ok   committed_id_other_name (exit 3)
 ok   committed_name_other_id (exit 3)
 ok   committed_id_manifest_name (exit 3)
+ok   committed_name_upper (exit 3)
+ok   spent_ptmc_pair_refuses (exit 3)
 ok   spent_pair_refuses (exit 3)
 ok   spent_pair_refuses prints 'sacct exempt rows: 0'
 ok   spent_ended_plus_committed (exit 0)
-ok   EXEMPT_PAIRS is one line, value '62317100:ptmc_reps'
+ok   EXEMPT_PAIRS is one line, value '62555107:ibucovf_gpurepro'
 ok   EXEMPT_NAMES is the closed set
 ok   copy with '99999:ibucovf_manifest' made
 ok   exempt_running (exit 0)
@@ -242,8 +244,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-16T17:04:00 is 1209600s back (>= 172800)
-ok   start 2026-11-16T17:04:00 is at most 14 days back
+ok   start 2026-11-19T16:00:20 is 1209600s back (>= 172800)
+ok   start 2026-11-19T16:00:20 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
