@@ -46,6 +46,10 @@ MUTANTS = [
      "test_a_merge_replaced_during_the_check_refuses"),
     ("NO_LINKS_OFF", "    no_links(a)                                                         # codex r3: no input is or passes a link",
      "    pass", "test_a_symlinked_input_refuses"),
+    ("NO_LINKS_RELATIVE_UNRESOLVED", "        p = Path(os.path.abspath(p))                                # codex r4: a relative path, checked where it is\n",
+     "", "test_a_relative_input_path_is_checked_where_it_is"),
+    ("MERGE_RECEIPT_UNGUARDED", 'ins = [a.merged, a.merged.with_name(a.merged.name + ".json"), a.flux,', "ins = [a.merged, a.flux,",
+     "test_a_non_regular_merge_receipt_refuses"),
     ("NO_LINK_COMPONENTS_OFF", "            if stat.S_ISLNK(os.lstat(q).st_mode):", "            if False:",
      "test_an_input_through_a_symlinked_directory_refuses"),
     ("R2_ATTEMPTS_OFF", 'if len(passes) != 1 or att[-1] != {"omnifile": str(merged), "c_null": "pass"}:', "if False:",
@@ -54,7 +58,7 @@ MUTANTS = [
      "if len(passes) != 1:", "test_attempts_need_one_final_pass_on_the_merge"),
     ("R2_READ_IDENTITY_OFF", "def read_of(rec: dict, merged: Path, now: dict) -> bool:\n",
      "def read_of(rec: dict, merged: Path, now: dict) -> bool:\n    return True\n", "test_a_merge_replaced_after_p_refuses"),
-    ("R2_BYTES_OFF", '    if rec.get("omnifile_bytes") != merged.stat().st_size:', "    if False:",
+    ("R2_BYTES_OFF", '    if rec.get("omnifile_bytes") != now["size"]:', "    if False:",
      "test_omnifile_bytes_must_be_the_merge_size"),
     ("R2_OUT_PATH_OFF", 'if rec.get("out") != str(patched) or rec.get("out_sha256") != psha:',
      'if rec.get("out_sha256") != psha:', "test_out_must_name_the_patched_file"),
@@ -177,8 +181,11 @@ def run(td, env):
     rj = Path(td) / "results.json"
     if rj.exists():
         rj.unlink()
-    p = subprocess.run([sys.executable, "-B", "-c", WRAPPER], cwd=td, capture_output=True, text=True, timeout=600,
-                       env=env)
+    try:
+        p = subprocess.run([sys.executable, "-B", "-c", WRAPPER], cwd=td, capture_output=True, text=True, timeout=600,
+                           env=env)
+    except subprocess.TimeoutExpired:                      # the director: a timeout is INVALID, never a kill
+        return 124, "TIMEOUT", {"__timeout__": "ERROR"}
     res = json.loads(rj.read_text()) if rj.is_file() else {}
     return p.returncode, p.stdout + p.stderr, res
 

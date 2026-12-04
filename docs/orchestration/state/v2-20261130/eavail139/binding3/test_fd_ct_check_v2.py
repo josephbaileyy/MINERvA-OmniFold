@@ -185,24 +185,19 @@ class Case(unittest.TestCase):
         self.addCleanup(r._td.cleanup)
         return r
 
-    def main_rc(self, argv, escape_is_failure=False):
-        """g.main. Only a test ABOUT an escaping input error turns that error into a failure (codex r3: elsewhere an
-        unrelated exception must stay an ERROR, which the mutation runner never counts as a kill)."""
-        if not escape_is_failure:
-            return g.main(argv)
+    def main_rc(self, argv, escape_is_failure=()):
+        """g.main. Only a test ABOUT an escaping input error turns THAT error class into a failure (codex r3/r4:
+        any other exception stays an ERROR, which the mutation runner never counts as a kill)."""
         try:
             return g.main(argv)
-        except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
-            raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None
+        except escape_is_failure as e:
+            raise self.failureException(f"the input error escaped instead of refusing: {e!r}") from None
 
-    def refuses(self, r, code=5, escape_is_failure=False, **kw):
-        if not escape_is_failure:
+    def refuses(self, r, code=5, escape_is_failure=(), **kw):
+        try:
             rc = r.run(**kw)
-        else:
-            try:
-                rc = r.run(**kw)
-            except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
-                raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None
+        except escape_is_failure as e:
+            raise self.failureException(f"the input error escaped instead of refusing: {e!r}") from None
         self.assertEqual(rc, code)
         self.assertFalse(r.out.exists(), "a refused check published a receipt")
 
@@ -306,12 +301,12 @@ class TestR1(Case):
     def test_a_non_object_receipt_refuses(self):
         r = self.rig()
         g.receipt_of(r.patched).write_text("[]")
-        self.refuses(r, escape_is_failure=True)
+        self.refuses(r)
 
     def test_malformed_json_is_a_refusal(self):
         r = self.rig()
         g.receipt_of(r.patched).write_text("{not json")
-        self.refuses(r, escape_is_failure=True)
+        self.refuses(r, escape_is_failure=json.JSONDecodeError)
 
 
 class TestR2(Case):
@@ -380,6 +375,40 @@ class TestR2(Case):
         self.assertEqual(self.main_rc(r.argv()), 5)
         self.assertFalse(r.out.exists())
 
+    def test_a_relative_input_path_is_checked_where_it_is(self):
+        """codex r4: a relative --nn-npz under the working directory passes the link guard"""
+        r = self.rig()
+        here = os.getcwd()
+        os.chdir(r.t)
+        try:
+            self.assertEqual(r.run(**{"--nn-npz": r.nn.relative_to(r.t)}), 0)
+        finally:
+            os.chdir(here)
+
+    def test_a_non_regular_merge_receipt_refuses(self):
+        """codex r4: a FIFO at the merge's receipt path is refused by the guard, never opened"""
+        import errno, threading, time as _t
+        r = self.rig()
+        j = r.merged.with_name(r.merged.name + ".json")
+        body = j.read_bytes()
+        os.unlink(j); os.mkfifo(j)
+
+        def feed():                       # only if a reader opens it (an unguarded run), so the test never hangs
+            end = _t.time() + 3
+            while _t.time() < end:
+                try:
+                    fd = os.open(j, os.O_WRONLY | os.O_NONBLOCK)
+                except OSError as e:
+                    if e.errno != errno.ENXIO:
+                        return
+                    _t.sleep(0.05)
+                    continue
+                os.write(fd, body); os.close(fd)
+                return
+        t = threading.Thread(target=feed, daemon=True); t.start()
+        self.refuses(r)
+        t.join(4)
+
     def test_a_symlinked_input_refuses(self):
         """codex r3: nn_PA.npz as a link to the very same bytes: every hash would pass, the link itself refuses"""
         r = self.rig()
@@ -425,13 +454,13 @@ class TestR3(Case):
     def test_a_meta_only_bkg_refuses(self):
         r = self.rig()
         np.savez(r.bkg, meta=np.array(json.dumps({"npz_sha256": sha(r.source), "omnifile": str(r.merged)})))
-        self.refuses(r, escape_is_failure=True)                  # the missing bkg_reco is an input error
+        self.refuses(r, escape_is_failure=KeyError)              # the missing bkg_reco is an input error
 
     def test_a_multi_element_meta_refuses(self):
         r = self.rig()
         np.savez(r.bkg, bkg_reco=np.zeros(2, np.float32), bkg_w=np.ones(2), bkg_nd=np.ones(2),
                  meta=np.array(["{}", "{}"]))
-        self.refuses(r, escape_is_failure=True)
+        self.refuses(r, escape_is_failure=json.JSONDecodeError)
 
 
 class TestR4(Case):
@@ -504,7 +533,7 @@ class TestR5All(Case):
         fdc = r.fdc()
         r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
         os.unlink(r.z_source)
-        self.assertEqual(self.main_rc(r.argv(), escape_is_failure=True), 5)
+        self.assertEqual(self.main_rc(r.argv(), escape_is_failure=FileNotFoundError), 5)
 
     def test_a_key_set_only_bkg_difference_is_named(self):
         r = self.rig("ALL")
@@ -612,7 +641,7 @@ class TestR6(Case):
         def no_root(p):
             raise ImportError("No module named 'ROOT'")
         fdc.merged_data_pot = no_root
-        self.assertEqual(self.main_rc(r.argv(), escape_is_failure=True), 5)
+        self.assertEqual(self.main_rc(r.argv(), escape_is_failure=ImportError), 5)
 
     def test_a_nan_npz_pot_refuses(self):
         r = self.rig()

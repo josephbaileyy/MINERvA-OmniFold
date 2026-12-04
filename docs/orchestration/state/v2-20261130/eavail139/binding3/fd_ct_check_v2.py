@@ -98,7 +98,8 @@ def outputs(a) -> list:
 
 
 def inputs(a) -> list:
-    ins = [a.merged, a.flux, a.nn_npz, a.source, a.lat_bkg, a.patched, receipt_of(a.patched)]
+    ins = [a.merged, a.merged.with_name(a.merged.name + ".json"), a.flux, a.nn_npz, a.source, a.lat_bkg, a.patched,
+           receipt_of(a.patched)]                                           # codex r4: the merge's receipt as well
     if a.period == "ALL":
         ins += [a.mp1_zero_patched, receipt_of(a.mp1_zero_patched), a.mp1_zero_source, a.mp1_zero_merged, a.mp1_lat_bkg]
     return ins
@@ -108,6 +109,7 @@ def no_links(a) -> None:
     """codex r3: every input path is a regular file reached through no symlink (each component lstat'ed), so a path
     names one file for every later read."""
     for p in inputs(a):
+        p = Path(os.path.abspath(p))                                # codex r4: a relative path, checked where it is
         q = Path(p.anchor)
         for part in p.parts[1:]:
             q = q / part
@@ -156,7 +158,7 @@ def check_patch_receipt(fdc, rec: dict, *, source: Path, source_sha: str, merged
     passes = [x for x in att if isinstance(x, dict) and x.get("c_null") == "pass"] if isinstance(att, list) else []
     if len(passes) != 1 or att[-1] != {"omnifile": str(merged), "c_null": "pass"}:
         raise Refuse(5, f"R2: {patched.name}'s receipt has no single, final C-NULL pass on {merged.name}")
-    if rec.get("omnifile_bytes") != merged.stat().st_size:
+    if rec.get("omnifile_bytes") != now["size"]:                # codex r4: the size of the hashed fd, not a path lookup
         raise Refuse(5, f"R2: {patched.name}'s omnifile_bytes is not {merged.name}'s size")
     if not read_of(rec, merged, now):
         raise Refuse(5, f"R2: {patched.name}'s receipt has no read of {merged.name} at its identity now")
@@ -168,7 +170,7 @@ def check_patch_receipt(fdc, rec: dict, *, source: Path, source_sha: str, merged
 
 
 def ident_of(st) -> dict:
-    return {"ino": st.st_ino, "size": st.st_size, "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns}
+    return {k: getattr(st, "st_" + k) for k in IDENT}          # one list of fields, for the fd, the READS rows and lstat
 
 
 def hash_merge(merged: Path, want: str) -> dict:

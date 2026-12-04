@@ -43,6 +43,42 @@
    "why": "test_the_merge_must_be_at_its_pin FAIL (+0 more)"
   },
   {
+   "name": "R2_IDENT_WITH_DEV",
+   "target": "test_another_device_number_is_not_a_refusal",
+   "verdict": "killed",
+   "why": "test_another_device_number_is_not_a_refusal FAIL (+0 more)"
+  },
+  {
+   "name": "MERGE_END_IDENTITY_OFF",
+   "target": "test_a_merge_replaced_during_the_check_refuses",
+   "verdict": "killed",
+   "why": "test_a_merge_replaced_during_the_check_refuses FAIL (+0 more)"
+  },
+  {
+   "name": "NO_LINKS_OFF",
+   "target": "test_a_symlinked_input_refuses",
+   "verdict": "killed",
+   "why": "test_a_symlinked_input_refuses FAIL (+2 more)"
+  },
+  {
+   "name": "NO_LINKS_RELATIVE_UNRESOLVED",
+   "target": "test_a_relative_input_path_is_checked_where_it_is",
+   "verdict": "killed",
+   "why": "test_a_relative_input_path_is_checked_where_it_is FAIL (+0 more)"
+  },
+  {
+   "name": "MERGE_RECEIPT_UNGUARDED",
+   "target": "test_a_non_regular_merge_receipt_refuses",
+   "verdict": "killed",
+   "why": "test_a_non_regular_merge_receipt_refuses FAIL (+0 more)"
+  },
+  {
+   "name": "NO_LINK_COMPONENTS_OFF",
+   "target": "test_an_input_through_a_symlinked_directory_refuses",
+   "verdict": "killed",
+   "why": "test_an_input_through_a_symlinked_directory_refuses FAIL (+0 more)"
+  },
+  {
    "name": "R2_ATTEMPTS_OFF",
    "target": "test_attempts_need_one_final_pass_on_the_merge",
    "verdict": "killed",
@@ -160,7 +196,7 @@
    "name": "R5_ZERO_SOURCE_PIN_OFF",
    "target": "test_mp1_zero_source_changed_refuses",
    "verdict": "killed",
-   "why": "test_mp1_zero_source_changed_refuses FAIL (+1 more)"
+   "why": "test_mp1_zero_source_changed_refuses FAIL (+0 more)"
   },
   {
    "name": "R5_ZERO_RECEIPT_NOT_RECORDED",
@@ -223,16 +259,22 @@
    "why": "test_a_patched_npz_pot_differing_from_the_original_refuses FAIL (+1 more)"
   },
   {
+   "name": "R6_PATCHED_FLUX_EQUAL_OFF",
+   "target": "test_a_patched_flux_differing_from_the_original_refuses",
+   "verdict": "killed",
+   "why": "test_a_patched_flux_differing_from_the_original_refuses FAIL (+0 more)"
+  },
+  {
    "name": "MERGED_POT_READER_SWAPPED",
    "target": "test_a_clean_period_checks_and_round_trips_through_run_unfold",
    "verdict": "killed",
-   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+5 more)"
+   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+7 more)"
   },
   {
    "name": "FLUX_POT_READER_SWAPPED",
    "target": "test_a_clean_period_checks_and_round_trips_through_run_unfold",
    "verdict": "killed",
-   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+5 more)"
+   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+7 more)"
   },
   {
    "name": "R6_FLUX_PIN_OFF",
@@ -256,7 +298,7 @@
    "name": "TRUTH_EXPECT_SHA_WRONG",
    "target": "test_a_clean_period_checks_and_round_trips_through_run_unfold",
    "verdict": "killed",
-   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+3 more)"
+   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+6 more)"
   },
   {
    "name": "TRUTH_RC_OFF",
@@ -298,7 +340,7 @@
    "name": "MKDIR_OFF",
    "target": "test_missing_output_parents_are_created",
    "verdict": "killed",
-   "why": "test_missing_output_parents_are_created FAIL (+7 more)"
+   "why": "test_missing_output_parents_are_created FAIL (+10 more)"
   },
   {
    "name": "LEXISTS_OFF",
@@ -340,16 +382,16 @@
    "name": "FDC_CODES_LOST",
    "target": "test_the_bkg_must_be_at_its_pin",
    "verdict": "killed",
-   "why": "test_the_bkg_must_be_at_its_pin FAIL (+6 more)"
+   "why": "test_the_bkg_must_be_at_its_pin FAIL (+5 more)"
   }
  ],
  "control": {
   "rc": 0,
-  "tests": 60,
+  "tests": 67,
   "not_ok": []
  },
  "summary": {
-  "mutants": 57,
-  "killed": 57
+  "mutants": 64,
+  "killed": 64
  }
 }

@@ -179,10 +179,11 @@ other check of `run_check` with that module's OWN functions (`fdc.require`, `fdc
   director re-runs it and matches the config's sha before any GO. A second, stated residual: fdc's own readers (the
   merge's POT, the merge triple's sha) open by path, so a rename-swap and swap-back of a regular file between two reads
   needs another writer inside our own pscratch tree, which nothing in the job is.
-- **Tests and reads:** `test_fd_ct_check_v2.py` (65, against the REAL `fd_ct_period_inputs.py`, with a round trip
-  through its unmodified `run_unfold`); `mutants_fd_ct_check_v2.py` (62/62, each killed by its named test; an ERROR is
-  INVALID). Reads: round 1 (both NOT READY), round 2 (Grok READY, codex NOT READY), round 3 (Grok READY, codex NOT
-  READY, no BLOCKER), each with its dispositions under `reads/b3-glue-r<k>/`. Read cap: up to 4 rounds (the director);
+- **Tests and reads:** `test_fd_ct_check_v2.py` (67, against the REAL `fd_ct_period_inputs.py`, with a round trip
+  through its unmodified `run_unfold`); `mutants_fd_ct_check_v2.py` (64/64, each killed by its named test; an ERROR or
+  a timeout is INVALID). Reads: round 1 (both NOT READY), round 2 (Grok READY, codex NOT READY), round 3 (Grok READY,
+  codex NOT READY, no BLOCKER), round 4, the last (codex NOT READY, no BLOCKER; its items fixed in r1.4 and brought to
+  the director under the cap), each with its dispositions under `reads/b3-glue-r<k>/`. Read cap: up to 4 rounds (the director);
   the 2026-12-06 06:00Z flag decides 2f/2g/2h's CP2 either way.
 
 ## 5. Waves (CP2: wave 1 fetched by 2026-12-08 18:00Z)
