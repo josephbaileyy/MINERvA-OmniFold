@@ -30,6 +30,7 @@ test_embed_refuses_links (test_pg_install.Replay.test_embed_refuses_links) ... o
 test_files_left_on_any_exit_are_removed_and_stop (test_pg_install.Replay.test_files_left_on_any_exit_are_removed_and_stop) ... ok
 test_go (test_pg_install.Replay.test_go) ... ok
 test_refusals_and_driver_failures (test_pg_install.Replay.test_refusals_and_driver_failures) ... ok
+test_round17_the_driver_is_told_its_deploy (test_pg_install.Replay.test_round17_the_driver_is_told_its_deploy) ... ok
 test_the_archive_and_the_blobs (test_pg_install.Replay.test_the_archive_and_the_blobs) ... ok
 test_the_kept_records_are_checked_on_every_path (test_pg_install.Replay.test_the_kept_records_are_checked_on_every_path) ... ok
 test_the_runners_own_result_passes_the_launcher (test_pg_install.Replay.test_the_runners_own_result_passes_the_launcher) ... ok
@@ -55,10 +56,10 @@ test_awake_refuses_another_system (test_pg_install.Round15Diagnosability.test_aw
 test_identity_asks_the_three_paths_and_names_a_timeout (test_pg_install.Round15Diagnosability.test_identity_asks_the_three_paths_and_names_a_timeout) ... ok
 test_isdirs_answers_from_a_child (test_pg_install.Round15Diagnosability.test_isdirs_answers_from_a_child) ... ok
 test_isdirs_does_not_wait_for_a_killed_child (test_pg_install.Round15Diagnosability.test_isdirs_does_not_wait_for_a_killed_child) ... ok
-test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 11182 is still running
+test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 25774 is still running
   _warn("subprocess %s is still running" % self.pid,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/tunegen-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:954: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+/Users/josephbailey/tunegen-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:964: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   found, pid = RP.isdirs(["/x"], cap=1, argv=[sys.executable, "-c", "import time; time.sleep(60)"])
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -71,6 +72,6 @@ test_run8_as_committed_is_no_go (test_pg_install.Round16Reads.test_run8_as_commi
 test_the_archive_carries_the_read_list (test_pg_install.Round16Reads.test_the_archive_carries_the_read_list) ... ok
 
 ----------------------------------------------------------------------
-Ran 65 tests in 36.809s
+Ran 66 tests in 38.301s
 
 OK
