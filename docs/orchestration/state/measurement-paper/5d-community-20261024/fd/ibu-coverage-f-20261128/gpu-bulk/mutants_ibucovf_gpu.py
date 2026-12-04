@@ -70,33 +70,56 @@ MUTANTS = [
     # amendment 4: the tolerance comparator
     ("a4-xsec-rtol", G, "XSEC_RTOL = 1e-10 ", "XSEC_RTOL = 1e-8 "),
     ("a4-nonres-rtol", G, "NONRESIDUAL_RTOL = 1e-10 ", "NONRESIDUAL_RTOL = 1.0 "),
-    ("a4-deploy-head-science", G, 'EXCLUDED = ("job", "seconds", "env", "deploy_head")', 'EXCLUDED = ("job", "seconds", "env")'),
+    ("a4-deploy-head-science", G, '"refinement_random_state", "hflux_pt", "runner_sha256")\nEXCLUDED = ("job", "seconds", "env", "deploy_head")',
+     '"refinement_random_state", "hflux_pt", "deploy_head", "runner_sha256")\nEXCLUDED = ("job", "seconds", "env")'),
     ("a4-finite-off", G, "elif not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):", "elif False:"),
-    ("a4-float-kind-off", G, ' or x.dtype.kind != "f":', ":"),
     ("a4-over-off", G, 'if xsec["n_over_rtol"]:', "if False:"),
     ("a4-rel-scale", G, "d, m = np.abs(x - y), np.maximum(np.abs(x), np.abs(y))",
      "d, m = np.abs(x - y), np.maximum(np.abs(x), np.abs(y)) * 1e6"),
     ("a4-rel-zero", G, "np.divide(d, m, out=out, where=m > 0)", "np.divide(d, m, out=out, where=m > 1e-200)"),
     ("a4-controls-route-off", G, 'if k == "controls":', 'if k == "controls-never":'),
-    ("a4-pass-verdict-off", G, 'diffs = ["controls %s has no pass verdict" % k for k in sorted(ca) if "/%s/pass" % k not in la]',
-     "diffs = []"),
     ("a4-residual-missing-off", G, 'diffs += ["controls %s is missing" % p for p in sorted(thr) if p not in la]', "pass"),
     ("a4-residual-thr", G, "0 <= w <= thr[p]", "0 <= w <= 10 * thr[p]"),
     ("a4-residual-negative", G, "0 <= w <= thr[p]", "w <= thr[p]"),
-    ("a4-residual-finite-off", G, "_num(w) and np.isfinite(w) and 0", "_num(w) and 0"),
     ("a4-residual-one-side", G, 'for side, w in (("cpu", u), ("gpu", v)):', 'for side, w in (("gpu", v),):'),
     ("a4-bool-true-off", G, "if u is not True or v is not True:", "if u != v:"),
     ("a4-bool-either", G, "elif isinstance(u, bool) or isinstance(v, bool):", "elif isinstance(u, bool) and isinstance(v, bool):"),
-    ("a4-nonres-off", G, "if not (np.isfinite(u) and np.isfinite(v) and float(_rel(u, v)) <= NONRESIDUAL_RTOL):", "if False:"),
-    ("a4-nonres-finite-off", G, "if not (np.isfinite(u) and np.isfinite(v) and float(_rel(u, v))", "if not (float(_rel(u, v))"),
+    ("a4-nonres-off", G, "if not (_finite(u) and _finite(v) and float(_rel(u, v)) <= NONRESIDUAL_RTOL):", "if False:"),
+    ("a4-nonres-finite-off", G, "if not (_finite(u) and _finite(v) and float(_rel(u, v))", "if not (float(_rel(u, v))"),
     ("a4-other-exact-off", G, "        elif json.dumps(u, sort_keys=True) != json.dumps(v, sort_keys=True):\n            diffs.append(\"controls %s differs\" % p)", "        elif False:\n            diffs.append(\"controls %s differs\" % p)"),
-    ("a4-paths-off", G, "if set(ca) != set(cb) or set(la) != set(lb):", "if set(ca) != set(cb):"),
-    ("a4-objects-off", G, "if not isinstance(ca, dict) or not isinstance(cb, dict) or not ca or not cb:",
-     "if not isinstance(ca, dict) or not isinstance(cb, dict):"),
+    ("a4-paths-off", G, "    if set(la) != set(lb):\n        return [\"controls leaf paths differ", "    if False:\n        return [\"controls leaf paths differ"),
     ("a4-config-range-off", G, "if not all(_num(v) and 0 < v < 1 for v in out.values()):", "if False:"),
     ("a4-config-injected-ignored", G, "thr = residual_thresholds(CONFIG.read_bytes() if config_bytes is None else config_bytes)",
      "thr = residual_thresholds(CONFIG.read_bytes())"),
     ("a4-config-key", G, '"/C-ROO/max_rel": "c_roo_rtol"', '"/C-ROO/max_rel": "c_fill_rtol"'),
+    # the two reads of amendment 4 (codex-school2, grok): structure, keys, dtype, shapes, numbers, boundaries
+    ("r-central-set-off", G, "if set(ca) != set(CENTRAL_CONTROLS) or set(cb) != set(CENTRAL_CONTROLS):", "if set(ca) != set(cb):"),
+    ("r-control-object-off", G, "            if not isinstance(c[k], dict):\n", "            if False:\n"),
+    ("r-pass-is-true", G, 'elif c[k].get("pass") is not True:', 'elif c[k].get("pass") != True:  # noqa: E712'),
+    ("r-pass-cpu-only", G, 'for side, c in (("cpu", ca), ("gpu", cb)):', 'for side, c in (("cpu", ca),):'),
+    ("r-pass-gpu-only", G, 'for side, c in (("cpu", ca), ("gpu", cb)):', 'for side, c in (("gpu", cb),):'),
+    ("r-key-check-off", G, "if not isinstance(k, str) or not KEY_RE.fullmatch(k):", "if False:"),
+    ("r-key-re-wide", G, 'KEY_RE = re.compile(r"[A-Za-z0-9_.-]+")', 'KEY_RE = re.compile(r"[A-Za-z0-9_./\\[\\]-]+")'),
+    ("r-empty-dict-leaf-off", G, "    if isinstance(obj, dict):\n        if not obj:\n            yield path, obj\n            return\n",
+     "    if isinstance(obj, dict):\n"),
+    ("r-empty-list-leaf-off", G, "    elif isinstance(obj, list):\n        if not obj:\n            yield path, obj\n            return\n",
+     "    elif isinstance(obj, list):\n"),
+    ("r-xsec-float64", G, "if x.dtype != np.float64 or y.dtype != np.float64:", 'if x.dtype != y.dtype or x.dtype.kind != "f":'),
+    ("r-xsec-shape-off", G, "    elif x.shape != y.shape:\n", "    elif False:\n"),
+    ("r-xsec-ndim-off", G, "    elif x.ndim != 2:\n", "    elif False:\n"),
+    ("r-xsec-size-off", G, "    elif x.size == 0:\n", "    elif False:\n"),
+    ("r-xsec-rows-off", G, "    elif x.shape[0] != nk:\n", "    elif False:\n"),
+    ("r-ks-empty-off", G, '    if nk == 0 or b["ks"].size == 0:\n', "    if False:\n"),
+    ("r-num-bool", G, "return isinstance(v, (int, float)) and not isinstance(v, bool)", "return isinstance(v, (int, float))"),
+    ("r-finite-overflow", G, "    except OverflowError:\n        return False\n", "    except OverflowError:\n        return True\n"),
+    ("r-xsec-ge", G, "int(np.sum(r > XSEC_RTOL))", "int(np.sum(r >= XSEC_RTOL))"),
+    ("r-nonres-lt", G, "float(_rel(u, v)) <= NONRESIDUAL_RTOL):", "float(_rel(u, v)) < NONRESIDUAL_RTOL):"),
+    ("r-residual-lt", G, "0 <= w <= thr[p]", "0 <= w < thr[p]"),
+    ("r-residual-cpu-only", G, 'for side, w in (("cpu", u), ("gpu", v)):', 'for side, w in (("cpu", u),):'),
+    ("r-done-object-off", G, "        if not isinstance(d, dict):\n", "        if False:\n"),
+    ("r-meta-object-off", G, '    if not isinstance(ma, dict) or not isinstance(mb, dict):\n        raise ValueError("an npz meta is not a JSON object")\n', ""),
+    ("r-c2-object-off", G, '    if not isinstance(c2, dict) or not all(k in c2 for k in RESIDUALS.values()):\n', "    if False:\n"),
+
     ("t-gpu-pin-off", T, 'pin "$GPU" "$GPU_SHA"; ', ""),
     ("t-remote-pin-off", T, 'pin "$REMOTE" "$REMOTE_SHA"', "true"),
     ("t-clean-off", T, '[ -z "$st" ] || refuse 3', "true || refuse 3"),
@@ -234,7 +257,10 @@ def main(argv):
                     print("REFUSED: %s: the driver did not re-render" % name)
                     return 2
             elif f == G:
-                subprocess.run([sys.executable, "-I", "-B", str(d / "make_gpu_driver.py"), str(d)], capture_output=True)
+                r = subprocess.run([sys.executable, "-I", "-B", str(d / "make_gpu_driver.py"), str(d)], capture_output=True)
+                if r.returncode != 0:
+                    print("REFUSED: %s: the driver did not re-render" % name)
+                    return 2
             rc, tail = run_suite(d)
         print("%-26s %s" % (name, "killed" if rc != 0 else "SURVIVED"), flush=True)
         if rc == 0:
