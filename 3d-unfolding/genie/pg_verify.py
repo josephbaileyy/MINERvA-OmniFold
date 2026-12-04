@@ -1653,11 +1653,12 @@ def reads_check(text, rc, cwd, w_root, rows, program="python3", real=_reads_real
     call is not a read: it opened nothing and moved no atime (ENOENT, ENOTDIR, EACCES and the like); those outside the
     rows are counted and sampled, not stopped on. A child's exit of 1 is not a problem only for a pid whose sole exec
     is ldd's 32-bit probe (round 18: its path in RTLDLIST_32, argv[0] that same path, argv[1] --verify), which answers
-    1 for a 64-bit file (B3 runs 11 and 12, RULINGS-A2.md); every other non-zero child exit still is. Round 17b (the two-family read
-    of round 17): a chdir is a no-op only as trace_check's is (no "..", the cwd itself); a /proc, /dev or /sys name is
-    held lexically only if it is absolute with no "..", and one below a process's root, cwd, map_files or a descriptor
-    is refused; the probe's path must be RTLDLIST_32's as written; the code root must still resolve to itself; and
-    a symlink made in the trace is a problem (links are resolved after the run, when one made and removed is gone)."""
+    1 for a 64-bit file (B3 runs 11 and 12, RULINGS-A2.md); every other non-zero child exit still is. Round 17b (the
+    two-family read of round 17): a chdir is a no-op only as trace_check's is (no "..", the cwd itself); a /proc, /dev
+    or /sys name is held lexically only if it is absolute with no "..", and one below a process's root, cwd, map_files
+    or a descriptor is refused; the probe's path must be RTLDLIST_32's as written; the code root must still resolve to
+    itself; and a symlink made in the trace is a problem (links are resolved after the run, when one made and removed is
+    gone)."""
     try:
         return _reads_check(text, rc, cwd, w_root, rows, program, real, code_root)
     except Exception as e:                                  # fail closed, with a reason no other test expects
@@ -1748,8 +1749,9 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real, code_root=None):
 
 def _verify_probe(e):
     """True for exactly ldd's 32-bit probe (round 18): a successful exec whose path, as written, is in RTLDLIST_32,
-    whose argv[0] is that same path and whose argv[1] is --verify, none of the three cut (round 18b: the pathname too). ldd runs it as `${rtld} --verify FILE`,
-    so argv[0] is the loader's full path (B3 run 12's trace, b3-diag/b3-run12-argv0.out)."""
+    whose argv[0] is that same path and whose argv[1] is --verify, none of the three cut (round 18b: the pathname
+    too). ldd runs it as `${rtld} --verify FILE`, so argv[0] is the loader's full path (B3 run 12's trace,
+    b3-diag/b3-run12-argv0.out)."""
     argv = e.get("argv") or []
     return (e["ok"] and e.get("path_cut") is False and e["path"] in RTLDLIST_32 and len(argv) >= 2
             and tuple(argv[0]) == (e["path"], False) and tuple(argv[1]) == (VERIFY_ARG, False))
