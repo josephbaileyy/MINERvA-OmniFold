@@ -681,7 +681,8 @@ class TestFetch(RigCase):
         root = r.t / "remote-root"
         (root / E / "out").mkdir(parents=True); (root / E / "stage").mkdir()
         build(root)
-        p = subprocess.run(["bash", "-c", cmd.replace(ROOT, str(root))], capture_output=True)
+        cmd = cmd.replace(ROOT, str(root)).replace("/usr/bin/env -i ", "/usr/bin/env -i COPYFILE_DISABLE=1 ", 1)
+        p = subprocess.run(["bash", "-c", cmd], capture_output=True)       # (macOS tar adds ._ members without it)
         names = sorted(m.name for m in tarfile.open(fileobj=io.BytesIO(p.stdout)).getmembers()) if p.returncode == 0 else []
         return p.returncode, names
 
