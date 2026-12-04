@@ -142,7 +142,7 @@ ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
 rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
 for l in rows:
     if tuple(l.split("|")[:2]) in ex:
-        print("exempt by the cov2d ack:", l)
+        print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
 left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]
 sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue.txt" "$EXEMPT" \
       > "$OUT/squeue-fence.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence.txt")"
