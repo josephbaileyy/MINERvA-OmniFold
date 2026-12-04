@@ -14,7 +14,8 @@ family configs of:
     1,548,458,731 / 1,548,438,020 (fetch-run2-20261203/manifest.txt:3; inventory stat), rounded up (a derived bound);
   - each unit re-dump: the same bound on the unit member's dump (for the 5D CV unit, A1's recorded size);
   - the MC copy, 5,143 B (inventory stat), once per family;
-  - receipts and logs, 544,228 B per family (binding 1 run2's out.tar minus its two payloads, manifest.txt:1-3).
+  - receipts and logs, 544,228 B per family (binding 1 run2's out.tar minus its two payloads, manifest.txt:1-3);
+  - the deploy clone, once: a derived bound from receipts/local-20261204/deploy-size.txt (read b3-p-r1).
 """
 import hashlib
 import json
@@ -88,7 +89,19 @@ def need_bytes(bdir, repo):
                     src = pstep[0]["argv"][pstep[0]["argv"].index("--dump") + 1]
                 total += bound(sz[src])
         total += MC_BYTES + RECEIPT_BYTES
-    return total
+    return total + deploy_bytes(bdir)
+
+
+def deploy_bytes(bdir):
+    """read b3-p-r1: the deploy clone in the job root, a DERIVED BOUND from the committed measurement
+    receipts/local-20261204/deploy-size.txt: (size-pack + size) KiB of the lane's repository plus the HEAD tree's blob
+    bytes (the clone at M holds the history pack and a checkout). No tool writes temporary files (TMPDIR holds none)."""
+    kv = {}
+    for l in open(os.path.join(bdir, "receipts/local-20261204/deploy-size.txt")).read().splitlines():
+        if l and not l.startswith("#"):
+            k, v = l.replace(":", " ").split()[:2]
+            kv[k] = int(v)
+    return (kv["size-pack"] + kv["size"]) * 1024 + kv["tree_bytes"]
 
 
 def build(bdir):

@@ -774,7 +774,7 @@ class TestRead2Fixes(unittest.TestCase):
     def test_m10_a_receipt_missing_the_lateral_read_refuses(self):
         r = Rig({"cexact_drop_lateral_read": True})
         self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
-        self.assertIn("not exactly its inputs", r.stop())
+        self.assertRegex(r.stop(), "not exactly its inputs|records no read of its declared inputs")
 
     def test_m10_empty_identity_records_refuse(self):
         r = Rig({"cexact_empty_identity": True})
@@ -901,6 +901,26 @@ class TestRead2Fixes(unittest.TestCase):
         finally:
             del os.environ["PYTHONPATH"]
         self.assertEqual(rc, job.PREFLIGHT)
+
+    def test_p_r1_a_startup_hook_on_pythonpath_refuses(self):
+        """read b3-p-r1: a sitecustomize.py inside the env, reached through PYTHONPATH, would run before any tool"""
+        r = Rig()
+        d = r.root / "env" / "lib" / "hooks"; d.mkdir(parents=True); (d / "sitecustomize.py").write_text("x = 1\n")
+        os.environ["PYTHONPATH"] = str(d)
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, job.PREFLIGHT)
+
+    def test_p_r1_a_receipt_must_record_reading_every_declared_input(self):
+        """read b3-p-r1: a receipt whose only read is its own output is no evidence of its step"""
+        r = Rig()
+        eq = f"{r.ns}/out/eq.json"
+        step = {"name": "equiv-x", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                "argv": ["equiv", "--out", eq], "receipt": eq, "require_verdict": "PASS", "inputs": [str(r.cfs)]}
+        self.assertEqual(r.run([step]), job.STOP)
+        self.assertIn("records no read of its declared inputs", r.stop())
 
     def test_b3_a_pythonpath_inside_the_env_passes(self):
         r = Rig()

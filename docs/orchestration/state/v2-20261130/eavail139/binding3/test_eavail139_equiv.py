@@ -38,6 +38,16 @@ class TestE1(unittest.TestCase):
         with self.assertRaises(eq.Refused):
             eq.compare_eavail(np.zeros(3, np.float32), np.zeros(4, np.float32))
 
+    def test_read_p_r1_counterexamples_fail(self):
+        """0 vs float32 max (the spacing test overflowed) and 1 vs 1 - 2**-23 (two steps below 1.0) both FAIL"""
+        big = np.array([np.finfo(np.float32).max], np.float32)
+        self.assertFalse(eq.compare_eavail(np.zeros(1, np.float32), big)[0])
+        self.assertFalse(eq.compare_eavail(np.array([1.0], np.float32), np.array([1.0 - 2.0**-23], np.float32))[0])
+        self.assertTrue(eq.compare_eavail(np.array([1.0], np.float32), np.array([1.0 - 2.0**-24], np.float32))[0])
+
+    def test_signed_zero_is_one_point(self):
+        self.assertEqual(eq.compare_eavail(np.array([0.0], np.float32), np.array([-0.0], np.float32)), (True, 0, 0))
+
 
 class TestE2(unittest.TestCase):
     def z(self, **kw):
@@ -61,6 +71,20 @@ class TestE2(unittest.TestCase):
     def test_key_set_mismatch_refuses(self):
         with self.assertRaises(eq.Refused):
             eq.compare_others(self.z(), self.z(extra=np.zeros(1)), 2)
+
+    def test_a_signed_zero_in_another_column_differs(self):
+        """read b3-p-r1: E2 is BYTE equality; value equality let +0.0 -> -0.0 pass"""
+        a = self.z(); b = self.z(); b["MCgen"] = a["MCgen"].copy(); b["MCgen"][0, 0] = -0.0
+        a["MCgen"] = a["MCgen"].copy(); a["MCgen"][0, 0] = 0.0
+        self.assertEqual(eq.compare_others(a, b, 2), (False, ["MCgen[other columns]"]))
+
+    def test_identical_nan_bytes_agree(self):
+        a = self.z(); a["w_truth"] = np.array([np.nan, 1.0, 1.0]); b = self.z(w_truth=a["w_truth"].copy())
+        self.assertEqual(eq.compare_others(a, b, 2), (True, []))
+
+    def test_object_versus_unicode_axes_differ(self):
+        a = self.z(); b = self.z(axes=np.array(["eavail", "q3", "W"]))
+        self.assertFalse(eq.compare_others(a, b, 2)[0])
 
     def test_missing_mass_key_refuses(self):
         b = self.z(); del b["eavail_pion_mass_mev"]
@@ -87,13 +111,23 @@ class TestE3(unittest.TestCase):
         self.assertEqual((ok, moved, bad), (False, 1, 1))
 
     def test_a_two_bin_jump_fails(self):
-        e_p = np.array([0.39999]); e_d = np.array([0.81])
-        self.assertFalse(eq.bin_moves(e_p, e_d, self.edges)[0])
+        """both values within one step of an edge, but two bins apart: only the one-edge rule refuses it"""
+        lo = np.float64(np.nextafter(np.float32(0.4), np.float32(0)))
+        hi = np.float64(np.nextafter(np.float32(0.8), np.float32(2)))
+        e_p, e_d = np.array([lo]), np.array([hi])
+        ok, moved, bad = eq.bin_moves(e_p, e_d, np.array([0.0, 0.4, 0.8, 1.5]))
+        self.assertEqual((ok, moved, bad), (False, 1, 1))
+
+    def test_a_move_onto_the_edge_from_far_fails(self):
+        """read b3-p-r1: 0.01 -> 0.4 with the second value ON the edge is no rounding move"""
+        ok, moved, bad = eq.bin_moves(np.array([0.01]), np.array([np.float64(np.float32(0.4))]), self.edges)
+        self.assertEqual((ok, moved, bad), (False, 1, 1))
 
     def test_verdict_needs_all_three(self):
         self.assertEqual(eq.verdict((True, 0, 0), (True, []), {"ok": True}), "PASS")
         self.assertEqual(eq.verdict((True, 0, 0), (True, []), {"ok": False}), "FAIL")
         self.assertEqual(eq.verdict((False, 1, 2), (True, []), {"ok": True}), "FAIL")
+        self.assertEqual(eq.verdict((True, 0, 0), (False, ["x"]), {"ok": True}), "FAIL")      # E2 counts too
 
 
 class TestAlign(unittest.TestCase):

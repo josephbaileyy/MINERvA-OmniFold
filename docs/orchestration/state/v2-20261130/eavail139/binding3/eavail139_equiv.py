@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import sys
@@ -38,22 +39,30 @@ class Refused(Exception):
     pass
 
 
-def ulp32(x):
-    """The float32 spacing at |x| (np.spacing of the float32 value), as float64."""
-    return np.abs(np.spacing(np.asarray(x, np.float32))).astype(np.float64)
+def ordered32(x):
+    """read b3-p-r1: float32 values as ordered integers (the bit pattern, sign-folded), so the distance between two
+    values is the number of representable float32 steps between them; -0.0 and +0.0 are the same point."""
+    u = np.ascontiguousarray(np.asarray(x, np.float32)).view(np.uint32).astype(np.int64)
+    return np.where(u & 0x80000000, -(u & 0x7FFFFFFF), u)
+
+
+def ulp_distance(a, b):
+    return np.abs(ordered32(a) - ordered32(b))
 
 
 def compare_eavail(a, b):
-    """E1: per-row |a - b| <= 1 float32 ulp (of the larger magnitude). NaN == NaN. Returns (ok, n_differ, worst)."""
+    """E1: per row, at most ONE representable float32 step apart (integer ulp distance; read b3-p-r1: the spacing
+    test overflowed at float32 max and let two steps pass below 1.0). NaN == NaN, NaN vs a number fails.
+    Returns (ok, n_differ, worst steps)."""
     a = np.asarray(a, np.float32); b = np.asarray(b, np.float32)
     if a.shape != b.shape:
         raise Refused(f"E1: shapes {a.shape} and {b.shape}")
     both_nan = np.isnan(a) & np.isnan(b)
-    diff = np.abs(a.astype(np.float64) - b.astype(np.float64))
-    tol = np.maximum(ulp32(a), ulp32(b))
-    bad = ~both_nan & ~(diff <= tol)
-    differ = ~both_nan & (diff > 0)
-    worst = float(np.max(np.where(both_nan, 0.0, diff / np.where(tol > 0, tol, 1.0)))) if a.size else 0.0
+    one_nan = np.isnan(a) ^ np.isnan(b)
+    dist = np.where(both_nan | one_nan, 0, ulp_distance(a, b))
+    bad = one_nan | (dist > 1)
+    differ = one_nan | (dist > 0)
+    worst = int(dist.max()) if a.size else 0
     return (not bool(bad.any())), int(differ.sum()), worst
 
 
@@ -101,17 +110,17 @@ def compare_others(zp, zd, k_col):
         if k in ("denom_nd",):
             continue                                     # E3
         a, b = np.asarray(zp[k]), np.asarray(zd[k])
+        if a.shape != b.shape or a.dtype != b.dtype:                # read b3-p-r1: dtypes exactly (object != unicode)
+            differ.append(k); continue
         if k == "MCgen":
-            if a.shape != b.shape:
-                differ.append(k); continue
             keep = [j for j in range(a.shape[1]) if j != k_col]
-            if not np.array_equal(a[:, keep], b[:, keep]):
-                differ.append("MCgen[other columns]")
+            if np.ascontiguousarray(a[:, keep]).tobytes() != np.ascontiguousarray(b[:, keep]).tobytes():
+                differ.append("MCgen[other columns]")                 # BYTES: -0.0 vs +0.0 differs, equal NaNs agree
             continue
-        if a.dtype == object or b.dtype == object:
-            if a.tolist() != b.tolist():
+        if a.dtype == object:
+            if [(type(x), x) for x in a.ravel().tolist()] != [(type(x), x) for x in b.ravel().tolist()]:
                 differ.append(k)
-        elif a.shape != b.shape or a.dtype != b.dtype or a.tobytes() != b.tobytes():
+        elif a.tobytes() != b.tobytes():
             differ.append(k)
     return (not differ), differ
 
@@ -132,8 +141,9 @@ def bin_moves(e_p, e_d, edges):
         return True, 0, 0
     lo = np.minimum(ip[moved], idd[moved])
     crossed = edges[np.clip(lo + 1, 0, len(edges) - 1)]           # the edge between the two bins
-    tol = ulp32(crossed)
-    near = (np.abs(e_p[moved] - crossed) <= tol) | (np.abs(e_d[moved] - crossed) <= tol)
+    # read b3-p-r1: BOTH values within one float32 step of the crossed edge (a value far from it, with the other
+    # exactly on it, is no rounding move)
+    near = (ulp_distance(e_p[moved], crossed) <= 1) & (ulp_distance(e_d[moved], crossed) <= 1)
     gap_ok = np.abs(ip[moved] - idd[moved]) == 1                    # one edge crossed, not several
     good = near & gap_ok
     return bool(good.all()), int(moved.sum()), int((~good).sum())
@@ -168,6 +178,17 @@ def load_fence(protected_list, inputs, outputs):
     return pt
 
 
+def load_pinned(pt, path, want):
+    """read b3-p-r1: ONE O_NOATIME read (the patch tool's read_noatime, recorded in its READS), hashed and loaded from
+    the same bytes, so the file checked against its pin is the file loaded."""
+    buf = io.BytesIO()
+    got = pt.read_noatime(path, sink=buf.write)
+    if got != want:
+        raise Refused(f"{path} is {got}, not its pinned sha256 {want}")
+    buf.seek(0)
+    return dict(np.load(buf, allow_pickle=True))
+
+
 def denominators_both_paths(omnifile, edges, extras_names):
     """Re-read mc_truth_denom through the patch tool's reader and through the D4 collector. Runs on NERSC (ROOT); the
     fence is loaded first (load_fence)."""
@@ -186,7 +207,12 @@ def denominators_both_paths(omnifile, edges, extras_names):
     ex_p = list(td["extras"]); ex_p[k] = e_p
     h_p, _ = und.histnd([td["pt"], td["pz"]] + ex_p, td["w"], edges)
     h_d, _ = und.histnd([d4["pt"], d4["pz"]] + d4["extras"], d4["w"], edges)
-    return np.asarray(e_p), np.asarray(d4["extras"][k]), h_p, h_d, pt.READS
+    # read b3-p-r1: every OTHER coordinate and the weights must be the same events in both paths (a move in pT or q3
+    # would otherwise be invisible to E3's E_avail move count)
+    others = [("pt", td["pt"], d4["pt"]), ("pz", td["pz"], d4["pz"]), ("w", td["w"], d4["w"])] + \
+        [(extras_names[j], td["extras"][j], d4["extras"][j]) for j in range(len(extras_names)) if j != k]
+    same_events = [n for n, x, y in others if not np.array_equal(np.asarray(x, np.float64), np.asarray(y, np.float64))]
+    return np.asarray(e_p), np.asarray(d4["extras"][k]), h_p, h_d, pt.READS, same_events
 
 
 def main(argv=None) -> int:
@@ -204,29 +230,28 @@ def main(argv=None) -> int:
     try:
         if os.path.lexists(a.out):
             raise Refused(f"the receipt {a.out} exists")
-        load_fence(a.protected_list, inputs=[a.omnifile, a.patched, a.redump], outputs=[a.out])
-        for path, want in ((a.patched, a.patched_sha256), (a.redump, a.redump_sha256)):
-            if sha256(path) != want:
-                raise Refused(f"{path} is not at its pinned sha256 {want}")
-        zp = dict(np.load(a.patched, allow_pickle=True)); zd = dict(np.load(a.redump, allow_pickle=True))
+        pt = load_fence(a.protected_list, inputs=[a.omnifile, a.patched, a.redump], outputs=[a.out])
+        zp = load_pinned(pt, a.patched, a.patched_sha256)
+        zd = load_pinned(pt, a.redump, a.redump_sha256)
         names = [str(x) for x in np.asarray(zp["axes"]).tolist()]
         k = names.index("eavail")
         zp, n_sent = align_sentinels(zp, zd, 2 + k) if a.align_sentinels else (zp, 0)
         e1 = compare_eavail(np.asarray(zp["MCgen"])[:, 2 + k], np.asarray(zd["MCgen"])[:, 2 + k])
         e2 = compare_others(zp, zd, 2 + k)
         edges = [np.asarray(zp[f"edges_{i}"], float) for i in range(int(zp["nedges"]))]
-        e_p, e_d, h_p, h_d, reads = denominators_both_paths(a.omnifile, edges, names)
-        stored_ok = (np.array_equal(h_p, np.asarray(zp["denom_nd"])) and np.array_equal(h_d, np.asarray(zd["denom_nd"])))
+        e_p, e_d, h_p, h_d, reads, other_differ = denominators_both_paths(a.omnifile, edges, names)
+        stored_ok = all(np.asarray(h).dtype == np.asarray(z["denom_nd"]).dtype and np.array_equal(h, np.asarray(z["denom_nd"]))
+                        for h, z in ((h_p, zp), (h_d, zd)))
         ok3, n_moved, n_bad = bin_moves(e_p, e_d, edges[2 + k])
-        e3 = {"ok": ok3 and stored_ok, "stored_hist_reproduced": stored_ok, "moved_events": n_moved,
-              "unexplained_moves": n_bad}
+        e3 = {"ok": ok3 and stored_ok and not other_differ, "stored_hist_reproduced": stored_ok, "moved_events": n_moved,
+              "unexplained_moves": n_bad, "other_coordinates_differing": other_differ}
     except Exception as e:                    # a refusal of the patch tool's (PatchRefused) included: never a traceback
         print(json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": []}))
         return 2
     v = verdict(e1, e2, e3)
     body = {"schema": SCHEMA, "verdict": v, "patched": a.patched, "redump": a.redump, "omnifile": a.omnifile,
             "sentinel_rows_aligned_out": n_sent,
-            "E1": {"ok": e1[0], "rows_differing": e1[1], "worst_in_ulp": e1[2]},
+            "E1": {"ok": e1[0], "rows_differing": e1[1], "worst_ulp_steps": e1[2]},
             "E2": {"ok": e2[0], "arrays_differing": e2[1]}, "E3": e3, "reads": reads,
             "atime_changed": [r["path"] for r in reads if r.get("atime_changed")],
             "code_sha256": sha256(os.path.abspath(__file__)), "seconds": round(time.time() - t0, 1)}

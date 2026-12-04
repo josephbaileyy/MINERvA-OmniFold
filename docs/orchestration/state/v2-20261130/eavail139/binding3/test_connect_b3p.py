@@ -183,7 +183,8 @@ class Rig:
         (home / ".ssh").mkdir(parents=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(t / "ca")], check=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(home / ".ssh" / "nersc")], check=True)
-        validity = f"-5m:+{cert_hours * 60}m" if cert_hours > 0 else "-60m:+20m"
+        validity = (f"+1d:+3d" if cert_hours == "future" else f"-5m:+{cert_hours * 60}m" if cert_hours > 0
+                    else "-60m:+20m")
         subprocess.run(["ssh-keygen", "-q", "-s", str(t / "ca"), "-I", "test", "-n", "josephrb", "-V", validity,
                         str(home / ".ssh" / "nersc.pub")], check=True)
         self.home = home
@@ -234,27 +235,39 @@ class Rig:
 
 
 def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
-                        sums_skip=(), sums_empty=False):
+                        sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(), bogus_result=False):
     """A fetch tar carrying, per family, SHA256SUMS (over its out/ files, as the driver writes it), steps.json,
     preflight.json and every receipt its config names."""
     import hashlib
     members, lines = {}, ["[b3] python 3.11.14"]
     for cfg, fam in zip(CFGS, FAMS):
         c = json.loads((rig.clone / B / f"{cfg}.json").read_text())
-        fm = {f"./{fam}/out/steps.json": b"", f"./{fam}/out/preflight.json": b"{}"}
+        fm = {f"./{fam}/out/steps.json": b"", f"./{fam}/out/preflight.json": json.dumps({"job": pf_job}).encode()}
+        products = {}                                            # the npz products: listed in SHA256SUMS, not fetched
         for st in c["steps"]:
             if st.get("receipt"):
-                fm["./" + os.path.relpath(st["receipt"], ROOT)] = b"{}"
+                rec = {}
+                if st.get("out_field") and st.get("outputs"):
+                    prod = st["outputs"][0]
+                    psha = hashlib.sha256(prod.encode()).hexdigest()
+                    rec = {"out": prod, st["out_field"]: psha}
+                    if os.path.dirname(st["receipt"]) == c["out"]:
+                        products[os.path.basename(prod)] = psha
+                if st.get("require_verdict"):
+                    rec["verdict"] = bad_verdict or st["require_verdict"]
+                fm["./" + os.path.relpath(st["receipt"], ROOT)] = json.dumps(rec).encode()
         pre = f"./{fam}/out/"
-        sums = b"" if sums_empty else b"".join(
-            hashlib.sha256(v).hexdigest().encode() + b"  " + k[len(pre):].encode() + b"\n"
-            for k, v in sorted(fm.items()) if k.startswith(pre) and "/" not in k[len(pre):]
-            and k[len(pre):] not in sums_skip)
+        rows = [(hashlib.sha256(v).hexdigest(), k[len(pre):]) for k, v in sorted(fm.items())
+                if k.startswith(pre) and "/" not in k[len(pre):] and k[len(pre):] not in sums_skip]
+        rows += sorted((v, k) for k, v in products.items() if k not in sums_skip)
+        rows += list(extra_sums)
+        sums = b"" if sums_empty else b"".join(f"{a}  {b}\n".encode() for a, b in rows)
         members.update(fm)
         members[f"./{fam}/out/SHA256SUMS"] = sums
         members[f"./driver-{cfg}.log"] = b"RESULT ok\n"
         if result_ok:
-            lines.append(f"RESULT ok {' '.join(x['name'] for x in c['steps'])}  <{cfg}>")
+            names = "bogus" if bogus_result else " ".join(x["name"] for x in c["steps"])
+            lines.append(f"RESULT ok {names}  <{cfg}>")
     if stop:
         lines.append(f"[STOP] equiv-mp1_em_p1: verdict 'FAIL', not 'PASS'  <config-p-mp1>")
     if npz_member:
@@ -331,6 +344,11 @@ class TestLocalGates(RigCase):
                 p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
                 self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
 
+    def test_p_r1_a_cert_not_yet_valid_refuses(self):
+        r = self.make(cert_hours="future")
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
+        self.assertEqual(rc, 4, out)
+
     def test_wrong_m_refuses(self):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), "0" * 40, "--check-only")
@@ -377,7 +395,38 @@ class TestSubmit(RigCase):
         self.assertIn("no override", out)
         self.assertFalse(any("git clone" in c or "sbatch" in c for c in r.calls()))
 
+    def test_p_r1_the_quota_boundary_follows_need_bytes(self):
+        """read b3-p-r1: computed from the FILLED NEED_BYTES at a finer printed precision (the pad is one printed unit),
+        so a wrong NEED_BYTES moves the boundary and fails this test"""
+        import math
+        r = self.make()
+        need = int([l.split("=", 1)[1] for l in (r.clone / B / "eavail139_b3p_connect.sh").read_text().splitlines()
+                    if l.startswith("NEED_BYTES=")][0])
+        top = math.floor((0.90 * 20.00 - 0.001 - need / 2**40) * 1000) / 1000
+        for used, want in ((f"{top:.3f}", 0), (f"{top + 0.001:.3f}", 7)):
+            r = self.make({"showquota": quota(used)})
+            rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, want, (used, out))
+
+    def test_p_r1_the_pad_is_one_printed_unit(self):
+        """8TiB printed with no decimals can be 8.49 TiB: the pad is 1 TiB, so 8 of 9.00 TiB refuses"""
+        r = self.make({"showquota": QUOTA_TEXT.replace("   16.77TiB", "8TiB".rjust(len("   16.77TiB"))).replace(
+            "    20.00TiB", "9.00TiB".rjust(len("    20.00TiB")))})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+
+    def test_p_r1_a_reused_input_is_in_the_canonical_check(self):
+        r = self.make()
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        canon = [c for c in r.calls() if "SYMLINK-COMPONENT" in c]
+        self.assertEqual(len(canon), 1)
+        self.assertIn("/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz", canon[0])     # A1: a verify path
+
     def test_purge_age_within_the_margin_refuses(self):
+        r = self.make({"atime_age_days": 49})                          # read b3-p-r1: AT the 7-day margin refuses
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
         r = self.make({"atime_age_days": 50})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
@@ -445,6 +494,10 @@ class TestPower(RigCase):
     def test_ac_with_the_lid_closed_passes(self):
         r, rc, out = self.check(ioreg=lid_closed())
         self.assertEqual(rc, 0, out)
+
+    def test_p_r1_a_battery_over_100_refuses(self):
+        r, rc, out = self.check(pmset=on_battery(101))
+        self.assertEqual(rc, 3, out)
 
     def test_unreadable_texts_refuse(self):
         for kw in ({"pmset": "garbage\n"}, {"pmset": on_battery(80), "ioreg": "nothing here\n"},
@@ -523,6 +576,25 @@ class TestFetch(RigCase):
         r.sublog.write_text(f"12345 7200 {NAME}\n")
         r.scen.write_text(json.dumps(good_fetch_scenario(r, **kw)))
         return r
+
+    def test_p_r1_evidence_refusals(self):
+        """read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job"""
+        cases = [({"pf_job": "999"}, "preflight.json job"), ({"bad_verdict": "FAIL"}, "verdict"),
+                 ({"bogus_result": True}, "RESULT ok line"),
+                 ({"sums_skip": ("mp1_zero_v2.npz",)}, "not in SHA256SUMS"),
+                 ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "SHA256SUMS row")]
+        for kw, why in cases:
+            r = self.rig(**kw)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn(why, out, kw)
+
+    def test_p_r1_partials_and_strays_refuse(self):
+        for name in ("./mp1/out/mp1_zero_v2.npz.eavail139-partial", "./unknown/out/extra.txt"):
+            r = self.rig(extra={name: b"x"})
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (name, out))
+            self.assertIn("tar member", out)
 
     def test_n2_sums_must_verify_every_required_receipt(self):
         for kw in ({"sums_skip": ("preflight.json",)}, {"sums_empty": True}):

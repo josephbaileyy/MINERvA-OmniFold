@@ -396,6 +396,11 @@ def step_tool(cfg, s, produced, log):
             log[-1]["root_atime_moved"] = moved
     if s.get("receipt"):
         bind_staged_reads(s, produced, rec)
+        # read b3-p-r1: a receipt is evidence of a step only if it records reading every declared input
+        got = {r.get("path") for r in rec.get("reads", [])}
+        miss = [p for p in s.get("inputs", []) if p not in got]
+        if miss:
+            raise Refused(STOP, f"{s['name']}: the receipt records no read of its declared inputs {miss}")
     if s.get("require_verdict"):
         check_verdict(s, body, rec if s.get("receipt") else None)
     return body
@@ -779,6 +784,9 @@ def check_pythonpath(cfg, env):
     for c in env.get("PYTHONPATH", "").split(":") if env.get("PYTHONPATH") else []:
         if not (c and os.path.isabs(c) and under(os.path.realpath(c), prefix)):
             raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c!r} is not inside the job's env {prefix}")
+        hooks = [h for h in ("sitecustomize.py", "usercustomize.py") if os.path.lexists(os.path.join(c, h))]
+        if hooks:                                  # read b3-p-r1: a startup hook would run before any tool's own code
+            raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c} holds {hooks}")
     return {k: v for k, v in sorted(env.items()) if k.startswith("PYTHON")}
 
 
@@ -794,6 +802,10 @@ def env_sha(cfg):
 def load_config(path):
     with open(path) as f:
         cfg = json.load(f)
+    # read b3-p-r1: a config that is not an object (or whose steps are not objects) is a config refusal, not a traceback
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("steps"), list) or \
+            not all(isinstance(x, dict) for x in cfg["steps"]):
+        raise ValueError("the config is not an object with a list of step objects")
     if cfg.get("schema") != "eavail139-b3/1":
         raise ValueError("schema")
     if not (isinstance(cfg.get("root_opener"), str) and cfg["root_opener"]):
@@ -888,11 +900,16 @@ def main(argv=None, env=None, host=None):
             names = sorted(n for n in os.listdir(cfg["out"]) if n != "SHA256SUMS")
             rows = [f"{sha256_nofollow(os.path.join(cfg['out'], n))}  {n}\n" for n in names
                     if stat_mod.S_ISREG(os.lstat(os.path.join(cfg["out"], n)).st_mode)]
-            write_new(os.path.join(cfg["out"], "SHA256SUMS"), "".join(rows))
+            part = os.path.join(cfg["out"], "SHA256SUMS.partial")     # read b3-p-r1: never a partial manifest
+            write_new(part, "".join(rows))
+            os.rename(part, os.path.join(cfg["out"], "SHA256SUMS"))
             print("RESULT ok " + " ".join(s["name"] for s in cfg["steps"]), flush=True)
         except (OSError, Refused) as e:
             code = STOP
             print(f"[STOP] SHA256SUMS could not be written: {e}", flush=True)
+            aux = aux_write(os.path.join(cfg["out"], "STOP.txt"), f"[STOP] SHA256SUMS could not be written: {e}\n")
+            if aux:
+                print(f"[STOP] {aux.strip(' |')}", flush=True)
     print(f"[b3] end {utc()} exit {code}", flush=True)
     return code
 

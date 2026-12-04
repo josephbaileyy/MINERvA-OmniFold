@@ -209,6 +209,7 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
             argv.append("--align-sentinels")
         steps.append({"name": f"equiv-{member}", "kind": "tool", "tool": f"{deploy}/{BINDING}/eavail139_equiv.py",
                       "tool_cwd": f"{deploy}/{BINDING}", "argv": argv, "receipt": f"{out}/equiv-{member}.json",
+                      "inputs": [patched, red, omni],
                       "require_verdict": "PASS", "unit": {"patched_sha": psha, "redump_from": f"redump-{member}"},
                       "consumes": consumes, "exempt_root_inputs": [omni]})
     for member, dump, omni, rows in patches:

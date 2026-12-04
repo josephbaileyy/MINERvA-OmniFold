@@ -102,6 +102,8 @@ pct = re.findall(r"^ -InternalBattery-0 \(id=\d+\)\t(\d+)%;", pm, re.M)
 lid = re.findall(r"^\s*\"AppleClamshellState\" = (Yes|No)$", io, re.M)
 if len(pct) != 1 or len(lid) != 1:
     sys.exit("cannot read one battery percentage (%d) and one AppleClamshellState (%d)" % (len(pct), len(lid)))
+if int(pct[0]) > 100:
+    sys.exit("pmset -g batt reports %s%%, not a percentage" % pct[0])
 if int(pct[0]) < 40 or lid[0] != "No":
     sys.exit("on battery at %s%% with AppleClamshellState = %s: needs AC, or >= 40%% with the lid open" % (pct[0], lid[0]))
 print("power: battery %s%%, lid open" % pct[0])' "$PM" "$IO" 2>&1) || refuse 3 "power: $POWER"
@@ -109,8 +111,11 @@ echo "$POWER"
 
 left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
 import re, sys, calendar, time
-m = re.search(r"Valid: from \S+ to (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", sys.stdin.read())
-print(int(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) - time.time()))') \
+m = re.search(r"Valid: from (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d) to (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", sys.stdin.read())
+t = lambda x: calendar.timegm(time.strptime(x, "%Y-%m-%dT%H:%M:%S"))
+if t(m.group(1)) > time.time():                  # read b3-p-r1: a cert not yet valid
+    sys.exit("the cert is not valid until " + m.group(1))
+print(int(t(m.group(2)) - time.time()))') \
     || refuse 4 "the NERSC cert could not be read"
 NEED=1800; [ "$MODE" = submit ] && NEED=7200
 [ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"
@@ -176,7 +181,8 @@ mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
 used, quota, need = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2])
-after = used + need + 0.01 * U[mu[2]]
+dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1: one unit of the printed precision
+after = used + need + 10 ** -dec * U[mu[2]]
 print("pscratch used %.1f%%; after the P job (+%d bytes and one display unit): %.1f%%" % (100 * used / quota, need, 100 * after / quota), flush=True)
 sys.exit(0 if after <= 0.90 * quota else "after the P job %.1f%% > 90%%: STOP and report, no override" % (100 * after / quota))' \
       "$OUT/showquota.txt" "$NEED_BYTES" > "$OUT/quota.txt" 2>&1 || refuse 7 "quota: $(tail -1 "$OUT/quota.txt")"
@@ -188,6 +194,7 @@ ps = {"/pscratch/sd/j/josephrb"}
 for f in sys.argv[1:]:
     c = json.load(open(f))
     ps |= {p for s in c["steps"] for p in s.get("inputs", []) if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
+    ps |= set(c.get("reused_unprotected", []))          # read b3-p-r1: the verify paths too (a symlink there refuses)
 bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
 sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
@@ -211,7 +218,7 @@ seen, near = set(), []
 for l in lines[1:]:
     at, size, path = l.split(" ", 2)
     seen.add(path)
-    if now - int(at) > limit:
+    if now - int(at) >= limit:                 # read b3-p-r1: AT the margin is within it
         near.append("%s (atime %.1f days old)" % (path, (now - int(at)) / 86400))
 if seen != want:
     sys.exit("the atime listing does not name exactly the reused inputs")
@@ -220,12 +227,13 @@ print("purge-age: %d reused inputs, %d within %s days of the purge window" % (le
 sys.exit("STAGE FIRST (within the purge margin): " + "; ".join(near) if near else 0)' \
       "$OUT/atime.txt" "$PURGE_DAYS" "$PURGE_MARGIN_DAYS" "$REUSED" > "$OUT/purge-age.txt" 2>&1 \
       || refuse 7 "purge-age: $(tail -1 "$OUT/purge-age.txt")"
-  sed -e "s|__NAME__|$NAME|g" -e "s|__LIMIT__|$LIMIT|g" -e "s|__ROOT__|$ROOT|g" -e "s|__M__|$M|g" \
+  printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { print $1 "  " $2 }' > "$OUT/binding-files.sha256" || refuse 3 "binding-files.sha256"
+  FL_SHA=$(shasum -a 256 < "$OUT/binding-files.sha256") || refuse 3 "the list's sha256"; FL_SHA=${FL_SHA%% *}
+  sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g" -e "s|__NAME__|$NAME|g" -e "s|__LIMIT__|$LIMIT|g" -e "s|__ROOT__|$ROOT|g" -e "s|__M__|$M|g" \
       -e "s|__B__|$B|g" -e "s|__PAR__|$PAR|g" -e "s|__CONFIGS__|$CONFIGS|g" \
       -e "s|__PYTHON__|$PYTHON|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
   ! grep -q '__[A-Z_]*__' "$OUT/$NAME.sbatch" || refuse 3 "an unfilled placeholder in the job script"
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"; SB_SHA=${SB_SHA%% *}
-  printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { print $1 "  " $2 }' > "$OUT/binding-files.sha256" || refuse 3 "binding-files.sha256"
   "${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
       || refuse 6 "sbatch --test-only refused the job script; see test-only.txt"
   EPS=$(cd "$R" && python3 -I -B -c '
@@ -236,7 +244,7 @@ print(" ".join(json.load(open(f))["family"] for f in sys.argv[1:]))' $(for c in 
       for e in $EPS; do mkdir -m 700 $ROOT/\\\$e $ROOT/\\\$e/out $ROOT/\\\$e/stage; done; \
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git $ROOT/deploy; \
       git -C $ROOT/deploy -c advice.detachedHead=false checkout -q $M; \
-      test \\\"\\\$(git -C $ROOT/deploy rev-parse HEAD)\\\" = $M; test -z \\\"\\\$(git -C $ROOT/deploy status --porcelain)\\\"\"" \
+      test \\\"\\\$(git -C $ROOT/deploy rev-parse HEAD)\\\" = $M; st=\\\$(git -C $ROOT/deploy status --porcelain); test -z \\\"\\\$st\\\"\"" \
       < /dev/null > "$OUT/deploy.txt" 2>&1 || refuse 6 "the job root or a deploy clone failed; see deploy.txt"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT; cat > $ROOT/$NAME.sbatch\"" \
       < "$OUT/$NAME.sbatch" > "$OUT/put-sbatch.txt" 2>&1 || refuse 6 "writing the job script failed; see put-sbatch.txt"
@@ -261,6 +269,7 @@ got = dict(reversed(l.split("  ", 1)) for l in open(out).read().splitlines())
 sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.items()) ^ set(want.items()))[:4])' \
       "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
+  kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"
   squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"
@@ -294,7 +303,7 @@ sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f)
   "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
       for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
-        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
+        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"
@@ -307,7 +316,8 @@ with tarfile.open(sys.argv[1]) as t:
         n = m.name[2:] if m.name.startswith("./") else None
         if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") \
                 or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 2 \
-                or n.endswith(".npz") or n.endswith(".root") \
+                or n.endswith(".npz") or n.endswith(".root") or n.endswith("-partial") \
+                or not (n.split("/")[0] in sys.argv[3].split() or (n.startswith("driver-") and n.endswith(".log") and "/" not in n)) \
                 or not os.path.realpath(os.path.join(dest, n)).startswith(os.path.realpath(dest) + os.sep):
             sys.exit("REFUSED: tar member %r" % m.name)
         if "/" in n:
@@ -319,7 +329,7 @@ with tarfile.open(sys.argv[1]) as t:
                 b = src.read(1 << 22)
                 if not b:
                     break
-                f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
+                f.write(b)' "$OUT/out.tar" "$OUT/out" "$FAMS" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
   if [ -s "$OUT/STOP-LINES.txt" ]; then
     date -u +%FT%TZ > "$OUT/end_utc.txt"
     refuse 8 "the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC"
@@ -368,6 +378,39 @@ bad += ["unverified " + n for n in sys.argv[1:] if n not in ok]
 print("\n".join(bad) or "SUMS OK (%d verified)" % len(ok))
 sys.exit(1 if bad else 0)' $NEEDS > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
+    # read b3-p-r1: the family's evidence agrees with itself and with this job
+    (cd "$R" && python3 -I -B -c '
+import json, os, re, sys
+c = json.load(open(sys.argv[1])); d, jid, jobout = sys.argv[2], sys.argv[3], sys.argv[4]
+bad, sums = [], {}
+for line in open(os.path.join(d, "SHA256SUMS")).read().splitlines():
+    want, name = line.split("  ", 1)
+    if "/" in name or name in ("", ".", "..") or not re.fullmatch(r"[0-9a-f]{64}", want):
+        bad.append("SHA256SUMS row %r" % line)
+    sums[name] = want
+pf = json.load(open(os.path.join(d, "preflight.json")))
+if not isinstance(pf, dict) or pf.get("job") != jid:
+    bad.append("preflight.json job %r is not %s" % (pf.get("job") if isinstance(pf, dict) else pf, jid))
+for st in c["steps"]:
+    if not st.get("receipt") or os.path.dirname(st["receipt"]) != c["out"]:
+        continue
+    rec = json.load(open(os.path.join(d, os.path.basename(st["receipt"]))))
+    if not isinstance(rec, dict):
+        bad.append("%s: its receipt is not an object" % st["name"]); continue
+    f = st.get("out_field")
+    if f:
+        prod = rec.get("out") or rec.get("dst")
+        if not (isinstance(prod, str) and sums.get(os.path.basename(prod)) == rec.get(f)):
+            bad.append("%s: its product is not in SHA256SUMS at the receipt %s" % (st["name"], f))
+    if st.get("require_verdict") and rec.get("verdict") != st["require_verdict"]:
+        bad.append("%s: verdict %r" % (st["name"], rec.get("verdict")))
+tag = "  <%s>" % os.path.basename(sys.argv[1])[:-5]
+res = [l for l in open(jobout).read().splitlines() if l.startswith("RESULT ok ") and l.endswith(tag)]
+if len(res) != 1 or res[0][len("RESULT ok "):-len(tag)].split() != [x["name"] for x in c["steps"]]:
+    bad.append("the RESULT ok line does not list exactly the config steps")
+print("\n".join(bad) or "EVIDENCE OK")
+sys.exit(1 if bad else 0)' "$B/$c" "$OUT/out/$e/out" "$JID" "$OUT/job.out" > "$OUT/evidence-$e.txt" 2>&1) \
+        || refuse 7 "the evidence of $e: $(head -3 "$OUT/evidence-$e.txt")"
   done
   ;;
 esac

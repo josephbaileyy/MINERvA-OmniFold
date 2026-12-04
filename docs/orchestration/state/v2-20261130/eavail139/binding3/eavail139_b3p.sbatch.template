@@ -26,6 +26,11 @@ test "$(git -C __ROOT__/deploy rev-parse HEAD)" = "__M__" || { echo "[b3] __ROOT
 st=$(git -C __ROOT__/deploy status --porcelain) || { echo "[b3] git status failed in the deploy"; exit 3; }
 test -z "$st" || { echo "[b3] the deploy is dirty"; exit 3; }
 cd __ROOT__/deploy || exit 3
+# read b3-p-r1: the list itself is the one the connect wrote (its sha is filled into this script), and no index entry
+# is assume-unchanged or skip-worktree (git status would not see a change behind one)
+test "$(sha256sum < __ROOT__/binding-files.sha256)" = "__FILES_LIST_SHA__  -" || { echo "[b3] binding-files.sha256 is not the connect's list"; exit 3; }
+lf=$(git -C __ROOT__/deploy ls-files -v) || { echo "[b3] git ls-files failed"; exit 3; }
+! printf '%s\n' "$lf" | grep -qv '^H ' || { echo "[b3] the deploy index has an entry not plainly tracked"; exit 3; }
 sha256sum -c --strict --quiet __ROOT__/binding-files.sha256 || { echo "[b3] a binding file is not at its sha"; exit 3; }
 test "$(command -v python3)" = "__PYTHON__" || { echo "[b3] python3 is $(command -v python3), not __PYTHON__"; exit 3; }
 python3 -c 'import sys; print("[b3] python", sys.version.split()[0])'
@@ -52,6 +57,11 @@ reap() {
         # M13 (binding 2 read b2-r2, ported): a failed driver's STOP lines at once, not only after every peer exits;
         # indented, so the fetch's first-column ^[STOP] grep sees each line once, from the summary below
         grep -h '^\[STOP\]' "__ROOT__/driver-${names[$i]%.json}.log" | sed 's|^|[b3] early: |' || true
+        # read b3-p-r1: a driver killed outright (SIGKILL, the OOM killer) writes no STOP of its own; one is written for
+        # it, first-column, so the fetch's ^[STOP] grep sees the family's failure
+        if ! grep -q '^\[STOP\]' "__ROOT__/driver-${names[$i]%.json}.log" 2>/dev/null; then
+          echo "[STOP] ${names[$i]}: the driver exited ${done_rc[$i]} with no STOP line of its own (killed?)  <${names[$i]%.json}>"
+        fi
       fi
     fi
   done
