@@ -3,6 +3,9 @@
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing** until the director binds it
 (with V1 AMENDMENT 1 below) and each connect has its GO and cov2d's ack.
 
+**Read cap closed (the director, 2026-12-04):** Grok's delta-only closure check of G1 and G2 on r2.1 returned
+"G1 CLOSED, G2 CLOSED", no new defect (`reads/b2-r21-delta/`); no further read round.
+
 **r2 / r2.1 history.** r2 answers read family 1 of r1 (codex-school2, gpt-6.2-sol: NOT READY, 6 BLOCKER + 13
 MAJOR); r2.1 answers family 2 (Grok 1.0.100, grok-4.7: NOT READY, 2 BLOCKER + 6 MAJOR + 2 MINOR).
 `reads/b2-r1/DISPOSITIONS-codex.txt` and `DISPOSITIONS-grok.txt` map every finding to its fix and test.
@@ -174,8 +177,9 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
     after its C-EXACT (§4 step 8). EVERY endpoint keeps KEEP_BYTES = 4,674,175,571 B for the whole job:
     - the CV copy, 1,548,438,020 B, and the MC copy, 5,143 B (inventory stat sizes);
     - one lateral() npz+bkg pair, 1,576,830,768 B (the largest of MP-1's 11 pairs, same lateral() code; inventory);
-    - the v2 copy, at most 1,548,357,412 B (the largest MP-1 lateral npz times binding 1's measured patched/original
-      ratio, 1,548,458,731 / 1,548,438,020; fetch-run2-20261203/manifest.txt:3);
+    - the v2 copy, at most 1,548,357,412 B — a **bound (derived)**, not a stat: the largest MP-1 lateral npz
+      (1,548,336,702 B, inventory stat) times binding 1's measured patched/original ratio, 1,548,458,731 /
+      1,548,438,020 (fetch-run2-20261203/manifest.txt:3; inventory stat of of_inputs_5d.npz);
     - receipts and logs, 544,228 B (binding 1 run2's out.tar minus its two payloads, manifest.txt:1-3).
     `quota` and `used` come from showquota's output at submit (a command, never typed).
   - The connect reads showquota at submit, a fresh read for each phase, and caps
