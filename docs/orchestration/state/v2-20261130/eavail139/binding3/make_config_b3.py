@@ -164,8 +164,9 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
     out, stage = f"{ns}/out", f"{ns}/stage"
     tool = f"{deploy}/nd-unfolding/eavail139_patch.py"
     steps = []
-    for p_, sha in reused:
-        steps.append({"name": f"verify-{os.path.basename(p_)}", "kind": "verify", "path": p_, "sha256": sha})
+    for i, (p_, sha) in enumerate(reused):
+        # a neutral step name: a file name here reads as a citation to the receipt checks (the path is in "path")
+        steps.append({"name": f"verify-{i:02d}", "kind": "verify", "path": p_, "sha256": sha})
     mcdst = f"{stage}/runEventLoopMC_MEFHC.root"
     mcsrc = f"{P}/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
     steps.append({"name": "copy-mc", "kind": "tool", "tool": tool, "tool_cwd": f"{deploy}/nd-unfolding",
