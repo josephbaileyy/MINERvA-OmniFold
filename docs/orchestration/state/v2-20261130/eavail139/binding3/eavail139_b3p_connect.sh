@@ -26,6 +26,7 @@ fetch)  [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || { echo "REFUSED: usage: fetch JOBID 
 *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;;
 esac
 [ -n "$OUT" ] && [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: usage: OUT and a 40-hex M"; exit 2; }
+[[ "$OUT" == /* ]] || { echo "REFUSED: OUT must be an absolute path (later steps change directory)"; exit 2; }  # read b2-r4
 case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exit 2 ;; esac
 
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
@@ -41,14 +42,14 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="463b8a37c03787e3f416e57a2b1122f5f6c5953fce6e81ff3eba7cd12465ffd4 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
+FILES_SHA="e2e81f0a5bbc1d013b4daa53521b52f75ab82bd0b7b8b0b9e7cce1605da9c3e4 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
 f602e0a3fc9e76ed835515c4da2716953652382579121f67c9f58673828c0d9f docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 5c66ad031cfe6d83c4fcfd77a6b663be921fc020aba3c488c29003b0bb5fcfc7 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-30136b1afdf77e66b9fd4aa3826666e5edccca4c3717fecde6fa5348794bf152 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-e8bc95b1d26705d89b25b06a6d4b608509b74d91304fb8356a59b8eb76be55b1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-adc635d5e047244836b5bc2d8aa7047ff68345b9dbe20c732e22e86ac3a6313c docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
-65f316a9b41d69f06c26bbcc9a16c0ed39b329401aa24684cbd60e746183b9d8 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
+c5159b006e11377922dfab51cc32e834ce06c086feef972f86bd999bc63748dc docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+fe1124809b05bfc410d72a4ab113c7334b4e960da4ea04ba7947de9ad05ae85b docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+1a4843f2289c7d696f92263c15250155c747eab906de6613cb1520c171b1bcc4 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
+5cad0e5786c04f43aea9ec6176ae81e42d971d41b0c2d529b0b2bea4a74bd3c2 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -308,7 +309,7 @@ f = [json.load(open(x))["family"] for x in sys.argv[1:]]
 sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f) or len(set(f)) != len(f) else print(" ".join(f))' \
       $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the family list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
-      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
+      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
         find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
@@ -410,7 +411,9 @@ for st in c["steps"]:
     f = st.get("out_field")
     if f:
         prod = rec.get("out") or rec.get("dst")
-        if not (isinstance(prod, str) and sums.get(os.path.basename(prod)) == rec.get(f)):
+        want = rec.get(f)                                     # read b2-r4 (ported): a missing digest is never a match
+        if not (isinstance(prod, str) and re.fullmatch(r"[0-9a-f]{64}", str(want))
+                and sums.get(os.path.basename(prod)) == want):
             bad.append("%s: its product is not in SHA256SUMS at the receipt %s" % (st["name"], f))
     if st.get("require_verdict") and rec.get("verdict") != st["require_verdict"]:
         bad.append("%s: verdict %r" % (st["name"], rec.get("verdict")))
