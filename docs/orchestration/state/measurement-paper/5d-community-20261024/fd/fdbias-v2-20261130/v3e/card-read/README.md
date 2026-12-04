@@ -86,8 +86,17 @@ symlink followed.
 
 **v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness.
 
-**v1.1 receipts:** pending. They will be `receipts/harness-v1.1.txt` and
-`receipts/mutants-v1.1.txt` at one head.
+**v1.1 receipts**, both at head `21938f8d`, run from a separate clean worktree under nice 10 with threads 1 (head
+unchanged and tree clean at the end, 2026-12-04T09:12:14Z):
+- `receipts/harness-v1.1.txt`: CASES 116 PASS 116 FAIL 0, RC=0.
+- `receipts/mutants-v1.1.txt`: baseline 116 all PASS; MUTANTS 95; not killed by their target: 0; anchor errors: 0;
+  RC=0. No `[Errno` line in either receipt.
+- `receipts/mutants-v1.1-7ed0abf3-ENOSPC-INVALID.txt`: the first v1.1 mutant run, kept as the record. A full disk on the
+  laptop (another lane's temporary clones) made two of its mutants report SURVIVED with `[Errno 28] No space left on
+  device`. It was stopped and is not used; the runner rule above came from it.
+- Housekeeping finding: a completed harness run leaves its `/tmp/crd-harness.*` directory behind (96 after this
+  campaign, a few MB in all). Some fixtures are moved after they are chmod 000, so the cleanup's restore misses them and
+  `rmtree(..., ignore_errors=True)` leaves the tree. It affects no result; the director rules on when to fix it.
 
 **v1 receipts** (superseded by v1.1; kept as the record of what run 1 launched), both at head `b922455a`, run from a
 separate clean worktree under nice 10 with threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
