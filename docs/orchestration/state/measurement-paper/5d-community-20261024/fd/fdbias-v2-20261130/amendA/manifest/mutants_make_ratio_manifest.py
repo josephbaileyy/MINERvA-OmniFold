@@ -34,14 +34,27 @@ MUTANTS = [
     ("closure-row-not-appended", "Manifest.test_eleven_rows_closure_last", "    rows.append(closure_row(get))\n",
      "    closure_row(get)\n"),
 ]
+def run_tests(module: Path) -> subprocess.CompletedProcess:
+    # the copy lives outside the repository, so it is told where the repository is (MANIFEST_GEN_REPO)
+    return subprocess.run([sys.executable, "-I", str(HERE / "test_make_ratio_manifest.py")], capture_output=True,
+                          text=True, env={**os.environ, "MANIFEST_GEN_MODULE": str(module), "MANIFEST_GEN_REPO": str(HERE)})
+
+
 surv = err = 0
 with tempfile.TemporaryDirectory() as td:
+    # baseline: the unmutated copy, run exactly as the mutants are, must pass every test, or nothing is credited
+    b = Path(td) / "make_ratio_manifest.py"; b.write_text(src)
+    base = run_tests(b)
+    ran = re.search(r"^Ran (\d+) tests?", base.stderr, re.M)
+    if base.returncode != 0 or not ran or not re.search(r"^OK$", base.stderr, re.M):
+        print(f"BASELINE: FAILED (rc {base.returncode}); {base.stderr.strip().splitlines()[-1:]}")
+        print("RC=2"); sys.exit(2)
+    print(f"BASELINE: {ran.group(1)} tests, all OK")
     for name, target, old, new in MUTANTS:
         if src.count(old) != 1:
             print(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
         m = Path(td) / "make_ratio_manifest.py"; m.write_text(src.replace(old, new))
-        r = subprocess.run([sys.executable, "-I", str(HERE / "test_make_ratio_manifest.py")], capture_output=True,
-                           text=True, env={**os.environ, "MANIFEST_GEN_MODULE": str(m)})
+        r = run_tests(m)
         # only an assertion FAILURE of the target counts; an ERROR (an exception) is never credited as a kill
         failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
         if target in failed:

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -40,7 +41,9 @@ _REGRADE_LINE = re.compile(r'^\s*"closure_nuwro": "([0-9a-f]{64})",', re.M)
 
 
 def show(rev: str, rel: str) -> bytes:
-    top = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+    # MANIFEST_GEN_REPO lets the mutant runner test a copy kept outside the repository; read at call time, never at import
+    where = os.environ["MANIFEST_GEN_REPO"] if "MANIFEST_GEN_REPO" in os.environ else str(HERE)
+    top = subprocess.run(["git", "-C", where, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip()
     return subprocess.run(["git", "-C", top, "show", f"{rev}:{rel}"], capture_output=True, check=True).stdout
 
