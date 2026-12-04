@@ -1,0 +1,9 @@
+GNU bash, version 5.2.15(1)-release (aarch64-unknown-linux-gnu)
+test_a_failure_stops_further_launches (__main__.TestSupervisor.test_a_failure_stops_further_launches) ... ok
+test_concurrency_never_exceeds_par (__main__.TestSupervisor.test_concurrency_never_exceeds_par) ... ok
+test_every_launched_exit_is_reported (__main__.TestSupervisor.test_every_launched_exit_is_reported) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.387s
+
+OK

@@ -100,7 +100,19 @@ def read_tree_tuples(f, tree):
     if miss:
         raise Refused(f"{tree} lacks {miss}")
     a = t.arrays(list(TUPLE), library="np")
-    return [a[b] for b in TUPLE]
+    n = int(t.num_entries)
+    cols = []
+    for b in TUPLE:
+        x = np.asarray(a[b])
+        # M9 (read b2-r1): one scalar per entry, and a lossless float64 cast
+        if x.ndim != 1 or x.shape[0] != n:
+            raise Refused(f"{tree}.{b} has shape {x.shape}, not ({n},): not one scalar per entry")
+        if x.dtype.kind in "iu" and x.size and int(np.max(np.abs(x.astype(np.int64)))) >= 2**53:
+            raise Refused(f"{tree}.{b}: an integer at or beyond 2**53 would not survive the float64 cast")
+        if x.dtype.kind not in "iufb":
+            raise Refused(f"{tree}.{b} has dtype {x.dtype}, not a numeric scalar")
+        cols.append(x)
+    return cols
 
 
 def digest_file(path, want_sha=None) -> dict:

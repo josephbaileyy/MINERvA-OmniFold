@@ -1,7 +1,10 @@
-# EAVAIL139 BINDING 2 (DRAFT r1, 2026-12-04): A4, the ten lateral endpoints at 139.57 MeV
+# EAVAIL139 BINDING 2 (DRAFT r2, 2026-12-04): A4, the ten lateral endpoints at 139.57 MeV
 
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing** until the director binds it
 (with V1 AMENDMENT 1 below) and each connect has its GO and cov2d's ack.
+
+**r2 history.** r2 answers read family 1 of r1 (codex-school2, gpt-6.2-sol: NOT READY, 6 BLOCKER + 13 MAJOR).
+`reads/b2-r1/DISPOSITIONS-codex.txt` maps every finding to its fix and test. Read family 2 (Grok) is pending.
 
 **Governs:** `EAVAIL139-V1-DECLARATION.md` r4 (§2 row 1, §4 C-NULL and C-EXACT), as amended by **V1 AMENDMENT 1**
 (§0, bound together with this binding). The director's rulings of 2026-12-04 are R1 (the bkg reference), R2 (the
@@ -170,10 +173,12 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
     PAR at PAR_OK = floor((0.90 × quota − used) / PER_EP_BYTES). The capped PAR is what the job script gets.
   - PAR_OK < 1 is a STOP and a report, with no override.
   - **Units:** showquota's figures are converted to bytes with the unit it prints (TiB = 2^40 bytes), and
-    PER_EP_BYTES is 60 × 10^9 bytes (decimal; the omnifile sizes are decimal bytes). The harness pins the boundary:
-    at 20.00 TiB quota, 17.78 TiB used gives PAR_OK 4 (2.4189e11 B / 6e10) and 17.79 gives 3.
+    PER_EP_BYTES is 60 × 10^9 bytes (decimal; the omnifile sizes are decimal bytes). `used` is padded by one
+    showquota display unit (0.01 TiB) for its rounding and for growth before the job runs (read b2-r1, B5):
+    PAR_OK = floor((0.90 × quota − used − 0.01 TiB) / PER_EP_BYTES). The harness pins the boundary: at 20.00 TiB
+    quota, 17.77 TiB used gives PAR_OK 4 (2.4189e11 B / 6e10) and 17.78 gives 3 (2.3090e11 B / 6e10).
   - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures (17.77 TiB),
-    PAR_OK = floor(2.5289e11 / 6e10) = 4 (the pilot's 1 fits).
+    PAR_OK = floor(2.4189e11 / 6e10) = 4 (the pilot's 1 fits).
 
 ## 6. OPEN for r2
 

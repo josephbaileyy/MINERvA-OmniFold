@@ -122,6 +122,8 @@ def records(repo):
         m = re.fullmatch(r"runEventLoopOmniFold_5D_MEFHC_active_(.+)\.root", name)
         if not m or len(sha) != 64:
             sys.exit(f"REFUSED: bad SHA256SUMS.active.src line {line!r}")
+        if m.group(1) in active:
+            sys.exit(f"REFUSED: endpoint {m.group(1)} appears twice in SHA256SUMS.active.src")
         active[m.group(1)] = (name, sha)
     ref = {}
     for line in open(os.path.join(repo, LATUNF)):
@@ -129,6 +131,8 @@ def records(repo):
             continue
         f = line.rstrip("\n").split("\t")
         name = f[0].removeprefix("latunf_")
+        if name in ref:
+            sys.exit(f"REFUSED: endpoint {name} appears twice in s3-latunfold-tasks.tsv")
         ref[name] = f[f.index("--expect-npz-sha256") + 1]
     if sorted(active) != sorted(ENDPOINTS) or sorted(ref) != sorted(ENDPOINTS):
         sys.exit(f"REFUSED: endpoint sets differ: active {sorted(active)} ref {sorted(ref)}")
@@ -161,7 +165,7 @@ def endpoint_steps(e, ns, active, ref, deploy, hist, pl, opener):  # noqa: ARG00
                   "--mcfile", f"{stage}/runEventLoopMC_MEFHC.root", "--out", lat, "--out-bkg", bkg],
          "inputs": [staged], "outputs": [lat, bkg]},
         {"name": f"cnull-{e}", "kind": "cnull", "npz": lat, "expect_sha256": ref[e]},
-        {"name": f"bkg-{e}", "kind": "bkgrec", "bkg": bkg, "out_json": f"{out}/lat_{e}_bkg.arrays.json",
+        {"name": f"bkg-{e}", "kind": "bkgrec", "bkg": bkg, "npz": lat, "out_json": f"{out}/lat_{e}_bkg.arrays.json",
          "outputs": [f"{out}/lat_{e}_bkg.arrays.json"]},
         {"name": f"patch-{e}", "kind": "tool", "tool": tool, "tool_cwd": f"{deploy}/nd-unfolding",
          "argv": ["npz", "--dump", lat, "--omnifile", staged, "--rows", "current", "--out", v2,
@@ -229,7 +233,7 @@ def main(argv):
             s_["argv"] = [cvomni_sha if x == "__CVOMNI_SHA__" else x for x in s_.get("argv", [])]
         cfg = {"schema": "eavail139-b2/1", "pilot": mode == "pilot", "endpoint": e, "hist": HIST,
                "python": PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid", "pscratch_root": P,
-               "ns": ns, "out": out, "stage_dir": stage, "deploy": deploy, "deploy_hist": hist,
+               "ns": ns, "out": out, "stage_dir": stage, "cfs_dir": CFSDIR, "deploy": deploy, "deploy_hist": hist,
                "protected": prot, "protected_list_file": pl, "protected_list_sha256": sha256(plf),
                "root_opener": opener, "code": code, "steps": steps,
                "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",

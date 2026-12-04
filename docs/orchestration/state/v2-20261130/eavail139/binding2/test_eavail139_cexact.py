@@ -24,6 +24,10 @@ class FakeTree:
     def __init__(self, data):
         self.data = data
 
+    @property
+    def num_entries(self):
+        return len(next(iter(self.data.values())))
+
     def keys(self):
         return list(self.data)
 
@@ -97,6 +101,19 @@ class TestTreeReader(unittest.TestCase):
     def test_missing_tree_refuses(self):
         with self.assertRaises(cx.Refused):
             cx.read_tree_tuples(self.tree(), "mc_signal_reco")
+
+    def test_m9_huge_integer_refused(self):
+        f = self.tree()
+        f["mc_truth_denom"].data["MC_npip"] = np.array([2**53] + [0] * 19, dtype=np.int64)
+        with self.assertRaises(cx.Refused):
+            cx.read_tree_tuples(f, "mc_truth_denom")
+
+    def test_m9_non_scalar_branch_refused(self):
+        f = self.tree()
+        f["mc_truth_denom"].data["MC"] = np.zeros((20, 2))
+        with self.assertRaises(cx.Refused):
+            cx.read_tree_tuples(f, "mc_truth_denom")
+
 
 
 class TestMain(unittest.TestCase):

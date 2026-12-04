@@ -1,0 +1,58 @@
+Binding 2 r1 (1efeaa1c), read family 1: codex-school2 (gpt-6.2-sol, high, read-only), verdict NOT READY, 6 BLOCKER + 13
+MAJOR. Dispositions by ibu-chi, 2026-12-04, in r2. "Fixed" means a code change plus the named test; the suites at r2:
+test_eavail139_b2_job.py 39, test_eavail139_cexact.py 16 (+ Linux O_NOATIME end-to-end), test_closure_b2.py 2,
+test_sbatch_b2.py 3 (Linux bash 5.2), test_connect_b2.py (rerun at r2).
+
+B1 preflight refusal writes into an unvalidated out/ -> FIXED. main() writes STOP.txt/steps.json only after the
+   pre-flight validated out/ (out_ok). Test: TestRead1Fixes.test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out.
+B2 staging discards the mtime the patch tool's 135 admission reads -> FIXED (verified: eavail_pion_mass.py:92-105
+   refuses an unmarked file with mtime >= MARKER_REQUIRED_SINCE). The stage step carries the source's mtime onto the
+   copy (os.utime, as cp -p) and records mtime_ns_carried. Test: test_b2_stage_carries_the_source_mtime.
+B3 protected-read closure unverified -> FIXED as a test: test_closure_b2.py scans every file of both trees' import
+   closures (the config code map) for the 36 protected paths, baseline_flux, NuE/FluxReweighter, /global/cfs,
+   of_inputs_5d.npz and /pscratch/; the hit multiset must EQUAL an allowlist whose every entry states why the job never
+   reaches it. cov2d's bind-time fence re-scans independently.
+B4 production can submit without a fetched pilot PASS -> FIXED. fill_connect_b2.py prod requires --pilot-out (the
+   committed pilot fetch) and refuses unless: empty STOP-LINES, one COMPLETED 0:0 eav139_b2pil m3246 regular(_1) row,
+   one RESULT ok line for the pilot config, and a clean cnull at the recorded sha; those files join FILES_SHA, so the
+   prod connect re-checks them at M.
+B5 scratch admission treats rounded showquota as exact -> FIXED. used is padded by one display unit (0.01 TiB) for
+   rounding and growth before the job runs; boundary test moved to 17.77/17.78 TiB. Residual (stated in section 5):
+   growth by other lanes between submit and start beyond the pad; tier3 confirmed no new IBUCOV-F staging.
+B6 dump argv check by string prefix -> FIXED. Each dump input must be a regular, non-link file at its realpath that a
+   clean earlier step of THIS run produced, matched by (ino, dev, size). Test: test_b6_dump_refuses_an_input_no_step_produced.
+M7 stage src/dst not bound by pre-flight -> FIXED. dst must be a declared output; src must be a literal file directly
+   in cfg["cfs_dir"] (no '..', no '//'). Tests: TestStageBinding (2).
+M8 login realpath could traverse a symlink into CFS -> FIXED. The login check refuses any symlinked component before
+   resolving (test -L per component), then test -e.
+M9 C-EXACT float64 cast could collapse integers; no per-branch shape check -> FIXED. Integer columns at or beyond 2**53
+   refuse; each branch must be 1-D with the tree's entry count and numeric. Tests: test_m9_huge_integer_refused,
+   test_m9_non_scalar_branch_refused. NaN payloads and -0.0/+0.0 are canonicalised BY DESIGN (numeric equality of
+   physics values), stated in the tool's docstring.
+M10 receipt read rows accepted with only atime_changed=false -> FIXED. Every read row needs path and before/after
+   records. Test: test_m10_a_bare_read_row_is_refused.
+M11 fetch masked tar errors; missing receipts ignored -> FIXED. The remote returns tar's own status; each endpoint's
+   required receipts (SHA256SUMS, steps.json, preflight.json, the v2 receipt, cexact, bkg arrays, pins-check, both stage
+   copy receipts) must be present before the sums check.
+M12 unstage/partial races -> FIXED IN PART. Identity now includes mtime and ctime (as the patch tool's _identity); an
+   I/O error removes only a partial still provably ours and reports which; the SHA-mismatch message says removed or
+   left in place. Residual accepted: a replacement between lstat and unlink inside OUR OWN namespace requires another
+   writer there, which nothing in the job is.
+M13 supervisor keeps launching after a STOP -> FIXED. wait -n's status sets failed; nothing more is launched. Test:
+   test_sbatch_b2.py (executes the template's own loop under bash 5.2); the sbatch refuses bash < 4.3.
+M14 [ATIME] lines lost on exit 1/5 -> FIXED. Collected before every exit branch and appended to those STOP lines.
+M15 C-NULL reproducibility unbound -> DISPOSITION + record. C-NULL stays the byte gate (fail-closed; the pilot is the
+   measurement). Runtime numpy/zlib versions are recorded in preflight.json. BeamAngleX_0's closure equivalence is
+   ESTABLISHED: lateral() is byte-identical in 0918f95b/c1cba7bf/main, and the five collector files
+   (unfold_nd, unfold_2d, flux_universe, xsec_nd, seed_offset_policy) have identical sha256 at 0918f95b and c1cba7bf.
+M16 R1 bkg record could be incomplete or unrelated -> FIXED. Exactly {bkg_nd, bkg_reco, bkg_w, meta}, and the meta's
+   npz_sha256 must equal the C-NULL'd npz's sha. Test: test_m16_bkg_meta_must_name_the_npz.
+M17 production PAR not enforced -> FIXED with B4: PAR is computed by the fill from the pilot's AllocTRES mem= and the
+   largest MaxRSS; --par no longer exists.
+M18 pin provenance not checkable from the supplied files; duplicate rows -> FIXED IN PART: duplicate endpoint rows in
+   either record refuse. The pin records are committed in the repo (stageB flux_files.json, re1_env.sh, sf1
+   inputs-sha256, eavail_step0.py, mp2_s1_dump.py); the read had only copied inputs. Their paths are in the configs'
+   "records" field and the binding's section 3.
+M19 tests miss launch-path failures -> FIXED IN PART: the supervisor loop now executes (test_sbatch_b2.py); the closure
+   scan covers imports; the C-EXACT read path runs end to end on Linux. The connect harness still stubs the remote
+   side by design (no NERSC from tests); the pilot is the integrated test.

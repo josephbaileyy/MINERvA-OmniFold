@@ -5,6 +5,11 @@ and a stub `ssh` first on PATH that answers each remote call from a scenario fil
 the clone, so the digest check is exercised for real). Each case first asserts that `ssh` resolves to the stub.
 
     python3 test_connect_b2.py        (needs git, ssh-keygen, tar, shasum)
+
+DISK (the director, 2026-12-04, after an earlier version of this file filled the laptop disk with one full clone per
+case): it refuses to start below 10 GB free; it makes ONE shared bare clone per run (setUpModule) and gives each case a
+`--shared` sparse clone (only the binding directory and the code files the configs pin), each in a TemporaryDirectory
+removed in tearDown/tearDownModule.
 """
 import io
 import json
@@ -97,17 +102,41 @@ def make_tar(path, members):
             t.addfile(ti, io.BytesIO(data))
 
 
+MIN_FREE = 10 * 10**9
+SHARED = {}
+SPARSE = [B + "/", "nd-unfolding/*.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py"]
+
+
+def setUpModule():
+    free = shutil.disk_usage(tempfile.gettempdir()).free
+    if free < MIN_FREE:
+        raise SystemExit(f"REFUSED: {free / 1e9:.1f} GB free under {tempfile.gettempdir()}, below 10 GB")
+    SHARED["td"] = tempfile.TemporaryDirectory(prefix="b2-connect-harness-")
+    bare = Path(SHARED["td"].name) / "origin.git"
+    head = subprocess.run(["git", "-C", str(WT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    subprocess.run(["git", "clone", "-q", "--bare", str(WT), str(bare)], check=True)
+    subprocess.run(["git", "-C", str(bare), "branch", "-f", "main", head], check=True)
+    SHARED["bare"], SHARED["head"] = bare, head
+
+
+def tearDownModule():
+    if "td" in SHARED:
+        SHARED["td"].cleanup()
+
+
 class Rig:
     def __init__(self, scenario=None, cert_hours=4):
-        self.t = Path(tempfile.mkdtemp())
+        self._td = tempfile.TemporaryDirectory(prefix="b2-connect-case-")
+        self.t = Path(self._td.name)
         t = self.t
-        subprocess.run(["git", "clone", "-q", "--bare", str(WT), str(t / "origin.git")], check=True)
-        head = subprocess.run(["git", "-C", str(WT), "rev-parse", "HEAD"], capture_output=True, text=True,
-                              check=True).stdout.strip()
-        subprocess.run(["git", "-C", str(t / "origin.git"), "branch", "-f", "main", head], check=True)
-        subprocess.run(["git", "clone", "-q", "-b", "main", str(t / "origin.git"), str(t / "clone")], check=True)
-        self.clone = t / "clone"
-        self.m = head
+        clone = t / "clone"
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", "-b", "main", str(SHARED["bare"]),
+                        str(clone)], check=True)
+        subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *SPARSE], check=True)
+        subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
+        self.clone = clone
+        self.m = SHARED["head"]
         home = t / "home"
         (home / ".ssh").mkdir(parents=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(t / "ca")], check=True)
@@ -134,6 +163,9 @@ class Rig:
                     "STUB_SBATCH_COPY": str(self.t / "sbatch-copy"),
                     "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK"})
         return env
+
+    def cleanup(self):
+        self._td.cleanup()
 
     def run(self, *args):
         env = self.env()
@@ -165,23 +197,30 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
             "steps_rows": "12345.batch|100G|120G|3000\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar)}
 
 
-class TestLocalGates(unittest.TestCase):
+class RigCase(unittest.TestCase):
+    def make(self, *a, **kw):
+        r = Rig(*a, **kw)
+        self.addCleanup(r.cleanup)
+        return r
+
+
+class TestLocalGates(RigCase):
     def test_usage_refusals_make_no_call(self):
-        r = Rig()
+        r = self.make()
         for args in ([], ["bogus"], ["submit", "x"], ["fetch", "notanumber", "o", "a" * 40]):
             rc, _ = r.run(*args)
             self.assertEqual(rc, 2, args)
         self.assertEqual(r.calls(), [])
 
     def test_check_only_passes_with_no_call(self):
-        r = Rig()
+        r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
         self.assertEqual(rc, 0, out)
         self.assertIn("check-only", out)
         self.assertEqual(r.calls(), [])
 
     def test_a_changed_binding_file_refuses(self):
-        r = Rig()
+        r = self.make()
         p = r.clone / B / f"{CFG}.json"
         p.write_text(p.read_text() + " ")
         rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
@@ -189,26 +228,26 @@ class TestLocalGates(unittest.TestCase):
         self.assertIn("is not", out)
 
     def test_wrong_m_refuses(self):
-        r = Rig()
+        r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), "0" * 40, "--check-only")
         self.assertEqual(rc, 3, out)
 
     def test_dirty_checkout_refuses(self):
-        r = Rig()
+        r = self.make()
         (r.clone / "untracked-file").write_text("x")
         rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
         self.assertEqual(rc, 3, out)
         self.assertIn("dirty", out)
 
     def test_short_cert_refuses(self):
-        r = Rig(cert_hours=0)
+        r = self.make(cert_hours=0)
         rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
         self.assertEqual(rc, 4, out)
 
 
-class TestSubmit(unittest.TestCase):
+class TestSubmit(RigCase):
     def test_happy_path_submits_and_logs(self):
-        r = Rig()
+        r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
         self.assertEqual(r.sublog.read_text(), f"12345 7200 {NAME}\n")
@@ -221,51 +260,52 @@ class TestSubmit(unittest.TestCase):
         self.assertIn(f"#SBATCH -J {NAME}", sb)
 
     def test_quota_headroom_under_one_endpoint_refuses_before_any_write(self):
-        r = Rig({"showquota": "| pscratch | 17.99 TiB | 20.00 TiB | 89.9% |\n"})
+        r = self.make({"showquota": "| pscratch | 17.99 TiB | 20.00 TiB | 89.9% |\n"})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("under one endpoint", out)
         self.assertFalse(any("git clone" in c or "sbatch" in c for c in r.calls()))
 
     def test_quota_records_the_capped_par(self):
-        r = Rig()
+        r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
         self.assertIn("PAR 1 -> 1", (r.t / "OUT" / "quota.txt").read_text())
 
     def test_quota_units_are_bytes_at_the_4_to_3_boundary(self):
-        """showquota's TiB is 2**40 bytes and PER_EP_BYTES is 60e9 bytes (decimal). At 20.00 TiB quota the headroom to
-        90% gives PAR_OK 4 at 17.78 TiB used (2.4189e11 B / 6e10) and 3 at 17.79 (2.3090e11 B / 6e10). Mixing units
-        (60 GiB, or decimal TiB) moves this boundary, so either case then fails."""
-        for used, want in (("17.78", 4), ("17.79", 3)):
-            r = Rig({"showquota": f"| pscratch | {used} TiB | 20.00 TiB | 88.9% |\n"})
+        """showquota's TiB is 2**40 bytes, PER_EP_BYTES is 60e9 bytes (decimal), and used is padded by one display unit
+        (0.01 TiB, B5). At 20.00 TiB quota: 17.77 TiB used gives PAR_OK 4 ((18 - 17.78) * 2**40 = 2.4189e11 B / 6e10)
+        and 17.78 gives 3 (2.3090e11 B / 6e10). Mixing units (60 GiB, decimal TiB) or dropping the pad moves this
+        boundary, so a case then fails."""
+        for used, want in (("17.77", 4), ("17.78", 3)):
+            r = self.make({"showquota": f"| pscratch | {used} TiB | 20.00 TiB | 88.9% |\n"})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 0, out)
             self.assertIn(f"headroom to 90%: {want} endpoint(s) of 60000000000 bytes",
                           (r.t / "OUT" / "quota.txt").read_text())
 
     def test_busy_queue_is_a_fence_refusal(self):
-        r = Rig({"squeue": "999|other|RUNNING\n"})
+        r = self.make({"squeue": "999|other|RUNNING\n"})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 5, out)
         self.assertEqual(len(r.calls()), 1)
 
     def test_unlogged_eav139_job_is_a_fence_refusal(self):
-        r = Rig({"sacct_user": "777|eav139_b1|COMPLETED\n"})
+        r = self.make({"sacct_user": "777|eav139_b1|COMPLETED\n"})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 5, out)
 
     def test_remote_digest_mismatch_refuses_before_submit(self):
-        r = Rig({"corrupt_sha": "eavail139_cexact.py"})
+        r = self.make({"corrupt_sha": "eavail139_cexact.py"})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
         self.assertEqual(r.sublog.read_text() if r.sublog.exists() else "", "")
 
 
-class TestFetch(unittest.TestCase):
+class TestFetch(RigCase):
     def rig(self, **kw):
-        r = Rig()
+        r = self.make()
         r.sublog.write_text(f"12345 7200 {NAME}\n")
         r.scen.write_text(json.dumps(good_fetch_scenario(r, **kw)))
         return r

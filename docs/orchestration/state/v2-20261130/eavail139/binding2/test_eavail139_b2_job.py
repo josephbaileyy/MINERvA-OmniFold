@@ -39,7 +39,7 @@ FAKE_TOOL = textwrap.dedent('''
         moved = sc.get("copy_moved", False)
         rec = {"mode": "copy", "dst": dst, "sha256": sha, "atime_changed": [src] if moved else [],
                "reads": [{"path": src, "atime_changed": moved, "opener": "read_noatime",
-                          "before": {}, "after": {}}]}
+                          "before": {"atime_ns": 1}, "after": {"atime_ns": 2 if moved else 1}}]}
         open(dst + ".eavail139.json", "w").write(json.dumps(rec))
         print(json.dumps({"mode": "copy", "sha256": sha, "atime_changed": rec["atime_changed"]}))
     elif mode == "npz":
@@ -63,7 +63,8 @@ FAKE_TOOL = textwrap.dedent('''
     else:   # cexact
         out = arg("--out")
         verdict = sc.get("verdict", "EQUAL")
-        rec = {"verdict": verdict, "atime_changed": [], "reads": [{"path": arg("--cv"), "atime_changed": False}]}
+        rec = {"verdict": verdict, "atime_changed": [], "reads": [{"path": arg("--cv"), "atime_changed": False,
+                                                                   "before": {}, "after": {}}]}
         open(out, "w").write(json.dumps(rec))
         print(json.dumps({"verdict": verdict, "atime_changed": []}))
         sys.exit(0 if verdict == "EQUAL" else 3)
@@ -79,8 +80,9 @@ FAKE_DUMP = textwrap.dedent('''
     open(os.environ["B2_MARK"], "w").write("ran")
     out, bkg = arg("--out"), arg("--out-bkg")
     np.savez_compressed(out, MCgen=np.arange(6, dtype=np.float32).reshape(2, 3))
+    npz_sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
     np.savez_compressed(bkg, bkg_reco=np.ones((2, 5)), bkg_w=np.ones(2), bkg_nd=np.zeros(3),
-                        meta=json.dumps({"seconds": 1.0}))
+                        meta=json.dumps({"seconds": 1.0, "npz_sha256": "0" * 64 if sc.get("bad_meta") else npz_sha}))
     if sc.get("touch_input"):
         os.utime(arg("--omnifile"), ns=(1, 1))
     sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
@@ -113,6 +115,7 @@ class Rig:
         return {"schema": "eavail139-b2/1", "pilot": pilot, "python": os.path.realpath(sys.executable),
                 "python_version": platform.python_version(), "compute_host_prefix": "nid",
                 "pscratch_root": str(self.root), "ns": ns, "out": f"{ns}/out", "stage_dir": f"{ns}/stage",
+                "cfs_dir": str(self.root / "cfs"),
                 "protected": [str(self.prot)], "protected_list_file": str(self.pl),
                 "protected_list_sha256": sha(self.pl), "root_opener": "ROOT",
                 "code": {str(self.tool): sha(self.tool), str(self.dump): sha(self.dump)}, "steps": steps, "env": {}}
@@ -253,7 +256,7 @@ class TestCnullBkg(unittest.TestCase):
         r = Rig()
         steps = input_steps(r) + [
                  r.dump_step(),
-                 {"name": "bkg-E", "kind": "bkgrec", "bkg": f"{r.ns}/out/lat_E_bkg.npz",
+                 {"name": "bkg-E", "kind": "bkgrec", "bkg": f"{r.ns}/out/lat_E_bkg.npz", "npz": f"{r.ns}/out/lat_E.npz",
                   "out_json": f"{r.ns}/out/lat_E_bkg.arrays.json", "outputs": [f"{r.ns}/out/lat_E_bkg.arrays.json"]}]
         self.assertEqual(r.run(steps), 0, r.stop())
         rec = json.loads(Path(f"{r.ns}/out/lat_E_bkg.arrays.json").read_text())
@@ -340,7 +343,7 @@ class TestUnstage(unittest.TestCase):
         finally:
             job.step_unstage = orig
         self.assertEqual(rc, job.STOP)
-        self.assertIn("ino/dev/size differ", r.stop())
+        self.assertIn("ino/dev/size/mtime/ctime differ", r.stop())
         self.assertTrue(os.path.lexists(r.staged()))
 
 
@@ -389,6 +392,78 @@ class TestGapsFromMutation(unittest.TestCase):
                   "pins_file": f"{ns}/out/pins-check.json"}]          # no "consumes"
         self.assertEqual(r.run(steps), job.STOP)
         self.assertIn("needs patch-E's checked receipt", r.stop())
+
+
+class TestRead1Fixes(unittest.TestCase):
+    """Cases for read b2-r1's blockers B1, B2 and B6."""
+
+    def test_b2_stage_carries_the_source_mtime(self):
+        r = Rig()
+        os.utime(r.cfs, ns=(1_700_000_000_000_000_000, 1_600_000_000_000_000_000))
+        self.assertEqual(r.run([r.stage_step()]), 0, r.stop())
+        self.assertEqual(os.stat(r.staged()).st_mtime_ns, 1_600_000_000_000_000_000)
+        log = json.loads((r.ns / "out" / "steps.json").read_text())
+        self.assertEqual(log[0]["mtime_ns_carried"], 1_600_000_000_000_000_000)
+
+    def test_b6_dump_refuses_an_input_no_step_produced(self):
+        r = Rig()
+        # only the omnifile is staged in this run; the CV-npz and MC paths are files nobody produced
+        steps = [r.stage_step(), r.dump_step()]
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("not a file a clean earlier step of this run produced", r.stop())
+        self.assertFalse(r.mark.exists())
+
+    def test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out(self):
+        r = Rig()
+        target = r.root / "elsewhere"; target.mkdir()
+        os.rmdir(r.ns / "out"); os.symlink(target, r.ns / "out")      # out resolves through a symlink
+        self.assertEqual(r.run([r.stage_step()]), job.PREFLIGHT)
+        self.assertEqual(os.listdir(target), [])                      # no STOP.txt / steps.json written there
+
+
+class TestRead1Majors(unittest.TestCase):
+    def test_m10_a_bare_read_row_is_refused(self):
+        r = Rig({"verdict": "EQUAL"})
+        step = {"name": "cexact-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                "argv": ["cexact", "--cv", "/x", "--out", f"{r.ns}/out/cexact-E.json"],
+                "receipt": f"{r.ns}/out/cexact-E.json", "require_verdict": "EQUAL"}
+        orig = job.receipt_checks
+
+        def bare(cfg, s_, body):
+            rec = json.loads(Path(s_["receipt"]).read_text()); rec["reads"] = [{"atime_changed": False}]
+            Path(s_["receipt"]).unlink(); Path(s_["receipt"]).write_text(json.dumps(rec))
+            return orig(cfg, s_, body)
+        job.receipt_checks = bare
+        try:
+            self.assertEqual(r.run([step]), job.STOP)
+        finally:
+            job.receipt_checks = orig
+        self.assertIn("lacks its path or before/after", r.stop())
+
+    def test_m16_bkg_meta_must_name_the_npz(self):
+        r = Rig({"bad_meta": True})
+        steps = input_steps(r) + [r.dump_step(),
+                 {"name": "bkg-E", "kind": "bkgrec", "bkg": f"{r.ns}/out/lat_E_bkg.npz", "npz": f"{r.ns}/out/lat_E.npz",
+                  "out_json": f"{r.ns}/out/lat_E_bkg.arrays.json", "outputs": [f"{r.ns}/out/lat_E_bkg.arrays.json"]}]
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("is not the sha of", r.stop())
+
+
+class TestStageBinding(unittest.TestCase):
+    def test_m7_dst_must_be_a_declared_output(self):
+        r = Rig()
+        st = dict(r.stage_step(), outputs=[])
+        self.assertEqual(r.run([st]), job.PREFLIGHT)
+
+    def test_m7_src_must_be_a_literal_file_in_the_cfs_dir(self):
+        for bad in ("relative.root", "/elsewhere/omni_E.root", None):
+            r = Rig()
+            st = r.stage_step()
+            st["src"] = bad if bad != "/elsewhere/omni_E.root" else str(r.root / "other" / "omni_E.root")
+            self.assertEqual(r.run([st]), job.PREFLIGHT, bad)
+        r = Rig()
+        st = r.stage_step(); st["src"] = str(r.root / "cfs" / ".." / "cfs" / "omni_E.root")
+        self.assertEqual(r.run([st]), job.PREFLIGHT)
 
 
 class TestPreflight(unittest.TestCase):

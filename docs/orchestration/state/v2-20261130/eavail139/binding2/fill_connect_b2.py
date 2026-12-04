@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding 2: fill the connect template for one phase, line-anchored, every sha by command.
 
-Usage: fill_connect_b2.py fill  {pilot|prod} BINDING_DIR [--par N]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
-       fill_connect_b2.py check {pilot|prod} BINDING_DIR [--par N]   refills in memory and compares byte for byte
+Usage: fill_connect_b2.py fill  {pilot|prod} BINDING_DIR [--pilot-out DIR]   writes BINDING_DIR/eavail139_b2_connect_<phase>.sh
+       fill_connect_b2.py check {pilot|prod} BINDING_DIR [--pilot-out DIR]   refills in memory and compares byte for byte
 
 Only these template lines are filled, each matched EXACTLY (a missing or duplicated anchor refuses):
   line 2's "(__PHASE__:" comment, PHASE=, ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, PER_EP_BYTES=, CONFIGS=, FILES_SHA=.
@@ -10,9 +10,18 @@ Every other line must be byte-identical between the template and the result (the
 sed expressions for the job script (which name __NAME__, __LIMIT__, ...) are therefore never touched.
 
 FILES_SHA lists, repo-relative, the driver, the C-EXACT tool, the sbatch template, protected-list.txt and every
-config of the phase, each with its sha256 taken here. prod needs --par (from the pilot's measured MaxRSS).
+config of the phase, each with its sha256 taken here.
+
+prod (reads b2-r1, B4 and M17) needs --pilot-out DIR: the pilot connect's committed fetch directory, inside the binding
+directory. The fill refuses unless it shows: an empty STOP-LINES.txt; one COMPLETED 0:0 eav139_b2pil sacct row on
+m3246 with QOS regular or regular_1; exactly one "RESULT ok" line for the pilot config; and a clean cnull step in the
+pilot's steps.json whose sha equals the pilot config's expect_sha256. It then computes the memory PAR itself,
+PAR = min(9, floor(0.80 * MEM_node / RSS_pilot)) (MEM_node: AllocTRES mem=; RSS_pilot: the largest MaxRSS of
+sacct-steps.txt), refuses PAR < 1, and adds those pilot files to FILES_SHA, so the connect re-checks them at M.
 """
 import hashlib
+import json
+import math
 import os
 import re
 import sys
@@ -35,6 +44,55 @@ def sha256(p):
     return h.hexdigest()
 
 
+UNIT = {"K": 2**10, "M": 2**20, "G": 2**30, "T": 2**40}
+
+
+def mem_bytes(text):
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([KMGT])", text.strip())
+    if not m:
+        sys.exit(f"REFUSED: cannot read the memory figure {text!r}")
+    return float(m.group(1)) * UNIT[m.group(2)]
+
+
+def pilot_par(bdir, pilot_out):
+    """B4 + M17: the pilot's committed evidence, then PAR from its measured memory. Returns (par, evidence files)."""
+    d = os.path.join(bdir, pilot_out)
+    if os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d):
+        sys.exit(f"REFUSED: --pilot-out {pilot_out!r} is not a directory inside the binding directory")
+    need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json"]
+    for n in need:
+        if not os.path.isfile(os.path.join(d, n)):
+            sys.exit(f"REFUSED: the pilot fetch lacks {n}")
+    if open(os.path.join(d, "STOP-LINES.txt")).read().strip():
+        sys.exit("REFUSED: the pilot STOPped (STOP-LINES.txt is not empty)")
+    rows = [l.split("|") for l in open(os.path.join(d, "sacct-job.txt")).read().splitlines() if l.strip()]
+    if not (len(rows) == 1 and len(rows[0]) == 9 and rows[0][1] == "eav139_b2pil" and rows[0][2] == "COMPLETED"
+            and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1") and rows[0][7] == "m3246"):
+        sys.exit(f"REFUSED: the pilot's sacct row is not one COMPLETED 0:0 eav139_b2pil m3246 row: {rows[:2]}")
+    m = re.search(r"(?:^|,)mem=([\d.]+[KMGT])(?:,|$)", rows[0][5])
+    if not m:
+        sys.exit(f"REFUSED: no mem= in the pilot's AllocTRES {rows[0][5]!r}")
+    mem = mem_bytes(m.group(1))
+    rss = [mem_bytes(r.split("|")[1]) for r in open(os.path.join(d, "sacct-steps.txt")).read().splitlines()
+           if r.strip() and len(r.split("|")) >= 2 and r.split("|")[1].strip()]
+    if not rss:
+        sys.exit("REFUSED: no MaxRSS in the pilot's sacct-steps.txt")
+    cfg = json.load(open(os.path.join(bdir, "config-pilot-BeamAngleX_1.json")))
+    want = [x["expect_sha256"] for x in cfg["steps"] if x["kind"] == "cnull"]
+    log = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/steps.json")))
+    got = [x for x in log if x.get("kind") == "cnull"]
+    if not (len(want) == 1 and len(got) == 1 and got[0].get("sha256") == want[0] == got[0].get("expect")):
+        sys.exit("REFUSED: the pilot's steps.json does not show a clean C-NULL at the recorded sha")
+    res = [l for l in open(os.path.join(d, "job.out")).read().splitlines()
+           if l.startswith("RESULT ok ") and l.endswith("  <config-pilot-BeamAngleX_1>")]
+    if len(res) != 1:
+        sys.exit("REFUSED: the pilot's job.out has no single RESULT ok line for its config")
+    par = min(9, math.floor(0.80 * mem / max(rss)))
+    if par < 1:
+        sys.exit(f"REFUSED: PAR {par} < 1 (MEM_node {mem:.0f} B, RSS_pilot {max(rss):.0f} B)")
+    return par, [f"{pilot_out}/{n}" for n in need]
+
+
 def anchors(phase, configs, files_sha, par):
     v = dict(PHASES[phase], PAR=str(par))
     return {
@@ -52,7 +110,7 @@ def anchors(phase, configs, files_sha, par):
     }
 
 
-def build(phase, bdir, par):
+def build(phase, bdir, pilot_out):
     bdir = os.path.abspath(bdir)
     if not bdir.endswith(B):
         sys.exit(f"REFUSED: {bdir} is not the binding directory {B}")
@@ -60,11 +118,16 @@ def build(phase, bdir, par):
     want = 1 if phase == "pilot" else 9
     if len(configs) != want:
         sys.exit(f"REFUSED: {len(configs)} {phase} configs, not {want}")
+    evidence = []
     if phase == "pilot":
+        if pilot_out is not None:
+            sys.exit("REFUSED: --pilot-out is for prod only")
         par = 1
-    elif not (isinstance(par, int) and 1 <= par <= 9):
-        sys.exit("REFUSED: prod needs --par N (1-9), set from the pilot's measured MaxRSS")
-    files = [(f"{B}/{n}", sha256(os.path.join(bdir, n))) for n in FIXED + configs]
+    else:
+        if pilot_out is None:
+            sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
+        par, evidence = pilot_par(bdir, pilot_out)
+    files = [(f"{B}/{n}", sha256(os.path.join(bdir, n))) for n in FIXED + configs + evidence]
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
     amap = anchors(phase, configs, files, par)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}
@@ -88,12 +151,12 @@ def build(phase, bdir, par):
 def main(argv):
     if len(argv) not in (3, 5) or argv[0] not in ("fill", "check") or argv[1] not in PHASES:
         sys.exit(__doc__)
-    par = None
+    pilot_out = None
     if len(argv) == 5:
-        if argv[3] != "--par" or not argv[4].isdigit():
+        if argv[3] != "--pilot-out":
             sys.exit(__doc__)
-        par = int(argv[4])
-    text = build(argv[1], argv[2], par)
+        pilot_out = argv[4]
+    text = build(argv[1], argv[2], pilot_out)
     dst = os.path.join(os.path.abspath(argv[2]), f"eavail139_b2_connect_{argv[1]}.sh")
     if argv[0] == "fill":
         fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o755)

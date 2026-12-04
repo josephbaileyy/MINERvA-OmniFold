@@ -1,0 +1,7 @@
+test_no_nue_or_cfs_reference_anywhere_in_the_closure (__main__.TestClosure.test_no_nue_or_cfs_reference_anywhere_in_the_closure) ... ok
+test_the_closure_holds_exactly_the_allowlisted_path_literals (__main__.TestClosure.test_the_closure_holds_exactly_the_allowlisted_path_literals) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.666s
+
+OK
