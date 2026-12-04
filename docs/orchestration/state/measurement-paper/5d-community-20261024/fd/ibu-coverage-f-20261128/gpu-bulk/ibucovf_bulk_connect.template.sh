@@ -9,7 +9,11 @@
 #                (sacct -o JobID,JobName,State,ExitCode,Start,End,Elapsed: the recorded order of EAVAIL139's 62487548 row)
 #                OVERLAPPING Start-End intervals; the two .done files fetched at the node's digests, both PASS. Writes
 #                smoke-verdict.txt "SMOKE PASS <jid>". Serial lanes STOP: no bulk                        (0 node-h)
-#   bulk         (gpu: a passing smoke, IBUCOVF_SMOKE_DIR) the fence; the gate with every plan job; the deploy at M;
+#                The smoke connect first runs sbatch --test-only of bulk job 1 with -q premium (no cost): accepted
+#                writes qos-path.txt "premium", anything else "regular" (amendment 5, the director's premium ruling).
+#                fetch-smoke (IBUCOVF_SMOKE_SUBMIT_DIR = the smoke OUT) carries qos-path.txt into its own OUT.
+#   bulk         (gpu: a passing smoke and its qos-path.txt, IBUCOVF_SMOKE_DIR) the fence; the gate with every plan
+#                job charged at its QOS's factor (premium 2, regular 1) against the GPU cap; the deploy at M;
 #                the staged copies; <namespace>/out-bulk created; each plan job submitted and logged; prints one
 #                "<jid> <name>" line per job, also in exempt-pairs.txt (cov2d's guard rev 7)  (the plan's held node-h)
 #   fetch-bulk   every plan job's sacct row by route; per job, its products and SHA256SUMS-<jid> fetched O_NOATIME,
@@ -55,7 +59,8 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM
 refuse() { echo "REFUSED: $2"; exit "$1"; }
 row_ok() {  # FILE JID NAME ROLE: one 8-field sacct row, that job and name, COMPLETED 0:0, and by ROLE:
             #   cpu  QOS exactly regular or regular_1 (the recorded spelling), Account m3246
-            #   gpu  QOS exactly gpu_regular (amendment 5: the recorded 62555107 row), Account m3246_g, a gres/gpu=N item
+            #   gpu  QOS exactly the pin given as the 5th argument, gpu_regular (the recorded 62555107 row) or
+            #        gpu_premium (the premium path; no recorded row: fails closed), Account m3246_g, a gres/gpu=N item
   python3 -I -B -c '
 import re, sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
@@ -65,7 +70,8 @@ ok = len(rows) == 1 and len(rows[0]) == 8 and rows[0][0] == sys.argv[2] and rows
 if ok and role == "cpu":
     ok = rows[0][5] in ("regular", "regular_1") and rows[0][6] == "m3246"
 elif ok and role == "gpu":
-    ok = rows[0][5] == "gpu_regular" and rows[0][6] == "m3246_g" \
+    ok = len(sys.argv) == 6 and sys.argv[5] in ("gpu_regular", "gpu_premium") and rows[0][5] == sys.argv[5] \
+        and rows[0][6] == "m3246_g" \
         and any(re.fullmatch(r"gres/gpu=[1-9][0-9]*", x) for x in rows[0][7].split(","))
 else:
     ok = False
@@ -121,6 +127,21 @@ if [ "$MODE" = bulk ] && [ "$ROUTE" = gpu ]; then
       && [ "$(cat "$IBUCOVF_SMOKE_DIR/smoke-verdict.txt")" = "SMOKE PASS $SJ" ] \
       || refuse 3 "no passing smoke: smoke-verdict.txt is not 'SMOKE PASS $SJ'"
 fi
+QP=regular; PIN=gpu_regular      # the QOS path: the cpu route is always regular
+if { [ "$MODE" = bulk ] || [ "$MODE" = fetch-bulk ]; } && [ "$ROUTE" = gpu ]; then
+  [ -n "${IBUCOVF_SMOKE_DIR:-}" ] || refuse 3 "IBUCOVF_SMOKE_DIR (the qos path's one recorded source) is required on the gpu route"
+  [ -f "$IBUCOVF_SMOKE_DIR/qos-path.txt" ] && [ ! -L "$IBUCOVF_SMOKE_DIR/qos-path.txt" ] || refuse 3 "no qos-path.txt in IBUCOVF_SMOKE_DIR"
+  QPP=$(python3 -I -B "$BULK" qos-path "$IBUCOVF_SMOKE_DIR/qos-path.txt") || refuse 3 "the qos path: $QPP"
+  QP=${QPP%% *}; PIN=${QPP#* }
+fi
+if [ "$MODE" = fetch-smoke ]; then
+  SD=${IBUCOVF_SMOKE_SUBMIT_DIR:-}
+  [ -n "$SD" ] || refuse 3 "IBUCOVF_SMOKE_SUBMIT_DIR (the smoke connect's OUT) is required"
+  [ "$(cat "$SD/exempt-pairs.txt" 2>/dev/null)" = "$SJ $SMOKE" ] || refuse 3 "the smoke OUT's exempt-pairs.txt is not '$SJ $SMOKE'"
+  [ -f "$SD/qos-path.txt" ] && [ ! -L "$SD/qos-path.txt" ] || refuse 3 "no qos-path.txt in the smoke OUT"
+  QPP=$(python3 -I -B "$BULK" qos-path "$SD/qos-path.txt") || refuse 3 "the qos path: $QPP"
+  QP=${QPP%% *}
+fi
 NS=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["namespace"])' "$CONFIG") || refuse 3 "config"
 [[ "$NS" =~ ^/pscratch/sd/j/josephrb/ibucov-f-[a-z0-9-]+$ ]] || refuse 3 "namespace $NS"
 echo "local gates passed: route $ROUTE, gpu $GPU_SHA, bulk $BULK_SHA, plan $(shasum -a 256 "$PLAN" | cut -c1-64), M $M"
@@ -139,7 +160,8 @@ date -u +%FT%TZ > "$OUT/start_utc.txt" || refuse 3 "start_utc.txt"
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { echo "route $ROUTE"; echo "gpu $GPU_SHA"; echo "bulk $BULK_SHA"; echo "plan $(shasum -a 256 "$PLAN" | cut -c1-64)";
   echo "decide $DECIDE_SHA"; echo "jobs $JOBS_SHA"; echo "remote $REMOTE_SHA"; echo "config $CONFIG_SHA";
-  echo "stage $STAGE_SUMS_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; } > "$OUT/code.txt" || refuse 3 "code.txt"
+  echo "stage $STAGE_SUMS_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "qos-path $QP"; } > "$OUT/code.txt" \
+    || refuse 3 "code.txt"
 
 fence() {   # the fence, as the bound pilot's: our own family only in the log, no foreign fenced job queued or running
   walled sacct /dev/null "$OUT/sacct.txt" "$OUT/sacct.err" "${SSH[@]}" "$HOST" \
@@ -207,6 +229,18 @@ smoke)
   echo "fence and gate clear at $(date -u +%T)Z"
   deploy_check
   staged_check
+  # the premium probe (no cost): bulk job 1 rendered with -q premium, --test-only under the wall
+  python3 -I -B "$BULK" jobs "$PLAN" > "$OUT/jobs.txt" || refuse 3 "the plan's jobs"
+  J1=$(awk 'NR == 1 {print $1}' "$OUT/jobs.txt")
+  python3 -I -B "$BULK" sbatch "$PLAN" "$J1" "$CONFIG" "$M" premium > "$OUT/premium-test.sbatch" || refuse 3 "the premium probe script"
+  if walled test-only-premium "$OUT/premium-test.sbatch" "$OUT/test-only-premium.txt" "$OUT/test-only-premium.txt" \
+      "${SSH[@]}" "$HOST" "sbatch --test-only" && grep -q "to start at" "$OUT/test-only-premium.txt"; then
+    QP=premium
+  else
+    QP=regular
+  fi
+  echo "$QP" > "$OUT/qos-path.txt" || refuse 3 "qos-path.txt"
+  echo "QOS path: $QP"
   python3 -I -B "$BULK" smoke-sbatch "$CONFIG" "$M" > "$OUT/$SMOKE.sbatch" || refuse 3 "the smoke script"
   make_out_dir out-smoke
   submit_one "$SMOKE" "$SMOKE_LIMIT_S" "$OUT/$SMOKE.sbatch"
@@ -216,7 +250,7 @@ fetch-smoke)
       "${RB[*]} \"sacct -X -n -P -j $SJ -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
       || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-smoke.err"
   echo "sacct row of $SMOKE $SJ: $(head -3 "$OUT/sacct-smoke.txt")"
-  row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu \
+  row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_regular \
       || refuse 5 "job $SJ is not one COMPLETED 0:0 $SMOKE row with QOS gpu_regular, m3246_g and gres/gpu: $(head -2 "$OUT/sacct-smoke.txt")"
   walled sacct-steps /dev/null "$OUT/sacct-steps.txt" "$OUT/sacct-steps.err" "${SSH[@]}" "$HOST" \
       "${RB[*]} \"sacct -n -P -j $SJ -o JobID,JobName,State,ExitCode,Start,End,Elapsed\"" \
@@ -261,6 +295,7 @@ for n, b in got.items():
         f.write(b)
 print("both smoke units PASS")' "$OUT/smoke.tar" "$OUT/smoke" "$SJ" $SMOKE_UNITS > "$OUT/extract.txt" 2>&1 \
       || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
+  echo "$QP" > "$OUT/qos-path.txt" || refuse 3 "qos-path.txt"
   echo "SMOKE PASS $SJ" > "$OUT/smoke-verdict.txt" || refuse 3 "smoke-verdict.txt"
   echo "SMOKE PASS $SJ"
   ;;
@@ -273,7 +308,9 @@ bulk)
   fence
   if grep -q "_bulk_" "$LOG" "$OUT/sacct.txt" "$OUT/squeue.txt"; then refuse 5 "a bulk job exists already"; fi
   if [ "$ROUTE" = gpu ]; then
-    python3 -I -B "$GPU" gate "$OUT/sacct.txt" "$LOG" "$GPU_NODE_BILLING" "$NEXT" > "$OUT/gate.txt" \
+    CHARGED=$(python3 -I -B "$BULK" charged "$PLAN" "$QP") || refuse 3 "the charged limits"
+    echo "the bulk's limits charged at the $QP factor: $CHARGED s"
+    python3 -I -B "$GPU" gate "$OUT/sacct.txt" "$LOG" "$GPU_NODE_BILLING" "$CHARGED" > "$OUT/gate.txt" \
         || refuse 5 "the GPU gate: $(tail -1 "$OUT/gate.txt")"
   else
     python3 -I -B -c '
@@ -297,7 +334,7 @@ sys.exit(0 if g["pass"] else 5)' "$P" "$OUT/sacct.txt" "$LOG" "$OUT/jobs.txt" > 
   staged_check
   make_out_dir out-bulk
   while read -r name lim; do
-    python3 -I -B "$BULK" sbatch "$PLAN" "$name" "$CONFIG" "$M" > "$OUT/$name.sbatch" || refuse 3 "the script of $name"
+    python3 -I -B "$BULK" sbatch "$PLAN" "$name" "$CONFIG" "$M" "$QP" > "$OUT/$name.sbatch" || refuse 3 "the script of $name"
     submit_one "$name" "$lim" "$OUT/$name.sbatch"
   done < "$OUT/jobs.txt"
   [ "$(wc -l < "$OUT/exempt-pairs.txt" | tr -d ' ')" = "$NJ" ] || refuse 7 "exempt-pairs.txt does not hold $NJ jobs"
@@ -317,7 +354,8 @@ fetch-bulk)
         "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
         || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-$name.err"
     echo "sacct row of $name $jid: $(head -3 "$OUT/sacct-$name.txt")"
-    row_ok "$OUT/sacct-$name.txt" "$jid" "$name" "$ROLE" \
+    if [ "$ROLE" = gpu ]; then rok=(gpu "$PIN"); else rok=(cpu); fi
+    row_ok "$OUT/sacct-$name.txt" "$jid" "$name" "${rok[@]}" \
         || refuse 5 "job $jid is not one COMPLETED 0:0 $name row for the $ROUTE route: $(head -2 "$OUT/sacct-$name.txt")"
   done < "$OUT/jobmap.tsv"
   mkdir -m 700 "$OUT/tar" "$OUT/x" || refuse 3 "OUT/tar, OUT/x"

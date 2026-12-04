@@ -9,7 +9,9 @@ this file as bulk-plan-<route>.json, and the driver pins its sha.
 
 usage: python3 -I -B ibucovf_bulk.py plan ROUTE VERDICT                       the plan JSON on stdout
        python3 -I -B ibucovf_bulk.py jobs PLAN                                 "<name> <limit_s>" per job
-       python3 -I -B ibucovf_bulk.py sbatch PLAN NAME CONFIG DEPLOY            one job's script on stdout
+       python3 -I -B ibucovf_bulk.py sbatch PLAN NAME CONFIG DEPLOY [QOS]      one job's script on stdout
+       python3 -I -B ibucovf_bulk.py charged PLAN QOS                          the plan's limits x the QOS factor
+       python3 -I -B ibucovf_bulk.py qos-path FILE                             "<qos> <sacct pin>", or refuses
        python3 -I -B ibucovf_bulk.py names PLAN NAME                           the job's product names, one line
        python3 -I -B ibucovf_bulk.py smoke-sbatch CONFIG DEPLOY                 the smoke job's script
        python3 -I -B ibucovf_bulk.py steps STEPS_SACCT JID                      exit 0 only if the smoke's lanes overlapped
@@ -33,6 +35,11 @@ N_UNITS = 1132                       # 2 tunes x 566 declared units (ibucov_f_jo
 ROUTES = {"gpu": {"family": gpu.GPU_FAMILY + "_bulk_", "account": gpu.ACCOUNT_GPU},
           "cpu": {"family": jobs.FAMILY + "bulk_", "account": "m3246"}}
 OUT_DIR = "out-bulk"
+# Amendment 5, the director's ruling of 2026-12-04: the GPU bulk may submit on premium. docs.nersc.gov/jobs/policy,
+# fetched 2026-12-04: "The charge factor for premium jobs is 2 until a project has used 20 percent of its allocation
+# on premium jobs"; m3246_g has no premium use. The gate charges each limit at its QOS's factor.
+CHARGE_FACTOR = {"premium": 2, "regular": 1}
+QOS_PIN = {"premium": "gpu_premium", "regular": "gpu_regular"}   # the exact sacct QOS of a GPU job on that path
 SMOKE_NAME = gpu.GPU_FAMILY + "_smoke"     # amendment 5: two short lanes at once, before the bulk (director 2026-12-04)
 SMOKE_LANES = [["rep_G18_s48_1"], ["rep_G18_s51_1"]]
 SMOKE_LIMIT = "00:15:00"
@@ -108,10 +115,13 @@ def job_of(p: dict, name: str) -> dict:
     return hits[0]
 
 
-def job_sbatch(p: dict, name: str, config: str, deploy: str) -> str:
-    """One bulk job's script: the bound layout, on the route's account, writing to <namespace>/out-bulk."""
+def job_sbatch(p: dict, name: str, config: str, deploy: str, qos: str = "regular") -> str:
+    """One bulk job's script: the bound layout, on the route's account, writing to <namespace>/out-bulk; on the gpu
+    route with qos "premium", the one "#SBATCH -q regular" line becomes "-q premium"."""
     if not re.fullmatch(r"[0-9a-f]{40}", deploy):
         raise ValueError("DEPLOY must be a full 40-hex commit")
+    if qos not in CHARGE_FACTOR or (qos == "premium" and p["route"] != "gpu"):
+        raise ValueError("qos %r on the %s route" % (qos, p["route"]))
     ns, cfg_path = gpu._paths(config)
     j = job_of(p, name)
     out = "%s/%s" % (ns, OUT_DIR)
@@ -119,7 +129,24 @@ def job_sbatch(p: dict, name: str, config: str, deploy: str) -> str:
         text = gpu.sbatch_gpu(name, j["lanes"], j["limit"], cfg_path, deploy, out)
     else:
         text = jobs.sbatch(name, j["lanes"], j["limit"], cfg_path, deploy, out)
+    if qos == "premium":
+        text = gpu._swap(text, "#SBATCH -q regular\n", "#SBATCH -q premium\n")
     return gpu._with_python(text)
+
+
+def charged_limit_s(p: dict, qos: str) -> int:
+    """The plan's limits summed and charged at the QOS's factor: what the gate counts for the bulk's submission."""
+    if qos not in CHARGE_FACTOR:
+        raise ValueError("qos %r" % qos)
+    return sum(j["limit_s"] for j in p["jobs"]) * CHARGE_FACTOR[qos]
+
+
+def read_qos_path(raw: bytes) -> str:
+    """qos-path.txt, written by the smoke connect: exactly "premium\n" or "regular\n"."""
+    for q in CHARGE_FACTOR:
+        if raw == (q + "\n").encode():
+            return q
+    raise ValueError("qos-path.txt is %r, not premium or regular" % raw[:40])
 
 
 def smoke_sbatch(config: str, deploy: str) -> str:
@@ -255,8 +282,15 @@ def main(argv) -> int:
             for j in load_plan(Path(argv[1]).read_bytes())["jobs"]:
                 print(j["name"], j["limit_s"])
             return 0
-        if len(argv) == 5 and argv[0] == "sbatch":
-            print(job_sbatch(load_plan(Path(argv[1]).read_bytes()), argv[2], argv[3], argv[4]), end="")
+        if len(argv) in (5, 6) and argv[0] == "sbatch":
+            print(job_sbatch(load_plan(Path(argv[1]).read_bytes()), *argv[2:]), end="")
+            return 0
+        if len(argv) == 3 and argv[0] == "charged":
+            print(charged_limit_s(load_plan(Path(argv[1]).read_bytes()), argv[2]))
+            return 0
+        if len(argv) == 2 and argv[0] == "qos-path":
+            q = read_qos_path(Path(argv[1]).read_bytes())
+            print("%s %s" % (q, QOS_PIN[q]))
             return 0
         if len(argv) == 3 and argv[0] == "smoke-sbatch":
             print(smoke_sbatch(argv[1], argv[2]), end="")
