@@ -13,8 +13,10 @@ file counts reach cov2d."
 
 It does this under both prof flavours, and also counts the non-directory entries directly in `config/G18_02b/` (the tag
 has exactly the two cards). It is package (a)'s bound pattern: no copy, no NERSC write, no pscratch call, no name from
-any listing leaving the process, and no card content crossing back. Only plaintext shas, fixed names and a count cross
-back. Class names come from step 0b on the tag's copies (`step0/`).
+any listing leaving the process, and no card content crossing back. By the remote's design, only plaintext shas, fixed
+names and a count cross back. Unexpected ssh startup or transport output can still land in the local 0700 OUT, never in
+the session. If it makes the transcript INVALID, it is quarantined and escalated (staging, below). Class names come from
+step 0b on the tag's copies (`step0/`).
 
 | file | sha256 | what it does |
 |---|---|---|
@@ -30,8 +32,10 @@ The harness runs a fixture-pinned copy of the package under test:
 - `fixture-rebind-scoped` proves the copy differs only there;
 - `production-pins` ties the real PINS block and `EXPECT_COUNT = 2` to `step0/run/stdout.txt` (31ef09d8).
 
-The fixture cards carry numeric sentinels, and every case checks that none reaches any capture (G-V3E-2). The canaries
-are chmod 000 and checked absent from every capture:
+The fixture cards carry numeric sentinels (G-V3E-2). The cases that go through `boundary()` scan these captures for
+the sentinels and the canary tokens: the session's stdout and stderr, the shim's copy of the remote stdout it sent, and
+the top-level OUT files. The quarantine is unread by design, and the remote's stdout before the shim's transform is not
+scanned separately. Some direct `check()` cases do not go through `boundary()` (L10). The canaries are chmod 000:
 - config/G18_02a/;
 - a top-level config/OtherAlgorithm.xml;
 - a config/G18_02b/ subdirectory, present in every fixture, never counted, never opened;
@@ -54,6 +58,20 @@ checks the production package itself.
 - **L9, untested precedence** (read 1, C2; the director accepted it). No case combines an absent card with a mismatched
   one, so swapping those two verdict branches would go unnoticed. Their order is the same in the remote and the
   validator, and both outcomes are FAIL: only the reason word could differ. <!-- absence-ok: a stated test-coverage residual of this package; not a claim about any result -->
+- **L10, harness and runner coverage** (closure check, points 21, 25, 27–32 and 36; the director accepted them as one
+  limit). None of these can turn a FAIL or INVALID into a PASS. Each is behaviour inherited from package (a)'s connector,
+  or behaviour that fails closed. The gaps: <!-- absence-ok: stated test-coverage residuals of this package; not claims about any result -->
+  - the mutant runner reconciles the tally and the inventory, but does not match each CASE line's name and order;
+  - some direct `check()` cases bypass `boundary()`, and `interrupted` makes no quarantine assertion;
+  - no case at the count's range boundary (the behaviour is L8);
+  - no case replaces a leaf between `lstat` and `open`;
+  - no case has ssh exit just past the wall, between two polls;
+  - no case interrupts in the launch window before the pid and pgid are recorded;
+  - no case has a quarantine move that only partly completes;
+  - the read-order gate (no raw stdout read before the rc and stderr checks) is tested by a FIFO only on the bad-rc
+    branch. The stderr branch is the same condition in `validate-crd.py`'s main;
+  - `production-pins` does not check step 0's tag line, trailer, row uniqueness or commit (that record was committed
+    before use at 31ef09d8 and reviewed at CR-1).
 
 **Receipts**, both at head `b922455a` (the five files above), run from a separate clean worktree under nice 10 with
 threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
@@ -64,7 +82,14 @@ threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
 **Read 1** (`reads/crd-1/`): codex-school2 NOT READY, Grok READY. The readers were codex-school2 and Grok rather than
 CR-3's codex-school and agy, per Joseph's 12-03 change, relayed by the director. The director ruled on
 `DISPOSITIONS.md`: C1 and C2 accepted as L8 and L9; C3 reworded; the connector points stand as ruled in package (a);
-D2 accepted (staging, below). Because one reader said NOT READY, one delta-only closure check by codex-school2 follows.
+D2 accepted (staging, below). Because one reader said NOT READY, one delta-only closure check by codex-school2 followed
+(`reads/crd-1c/`). It found "README.diff: MATCHES RULINGS" and "VERDICT: NOT CLOSED". The director ruled:
+- points 35 and 37 are answered by files outside the delta (`mutants-crd.py:13-21`; there is no CR in the compared
+  files);
+- 24, 41, 42 and the labels are fixed in wording (above, and `reads/crd-1/DISPOSITIONS-ADDENDUM-1.md`);
+- 21, 25, 27–32 and 36 are L10;
+- 39 is cov2d's fence step.
+There is no second codex round: the director's read of this doc commit closes the review.
 
 **Staging the run record (D2).** Only an explicit allowlist is staged: SHA256SUMS and the files it lists, connect.log,
 and the exit line. Never `quarantine-do-not-read/`; never `listing.*` from an INVALID or refused run; and from an OUT
@@ -72,6 +97,7 @@ holding `INVALID-DO-NOT-READ`, nothing beyond its SHA256SUMS-listed files. Any I
 the director before anything else is done with it (V3E §1 escalation).
 
 **Run, only after:** the director's review of the receipts, the two-family read and its closure check, the director's
-read, cov2d's fence and a fresh ack, and the director's GO:
+read of the doc commit, cov2d's fence (which includes the launch-environment confirmation, point 39) and a fresh ack,
+and the director's GO:
 `caffeinate -i bash connect-crd.sh <sha256 of crd-remote.py named in the GO> <parent dir>`. That is one login-node ssh.
 The record is committed before it is read, and then Addendum 1's installed side is filled.
