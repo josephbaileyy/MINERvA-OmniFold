@@ -1,579 +1,743 @@
-test_bkgrec_records_arrays (__main__.TestCnullBkg.test_bkgrec_records_arrays) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xjwli01/cfs/omni_E.root'>
+test_bkgrec_records_arrays (__main__.TestCnullBkg.test_bkgrec_records_arrays) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfdptxetq/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xjwli01/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfdptxetq/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xjwli01/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfdptxetq/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xjwli01/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfdptxetq/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
-[b2] dump-E clean (0.3 s)
+[b2] dump-E clean (0.2 s)
 [b2] bkg-E clean (0.0 s)
 RESULT ok stage-E stage-cv stage-mc dump-E bkg-E
-[b2] end 2026-12-04T05:11:41Z exit 0
+[b2] end 2026-12-04T05:45:52Z exit 0
 ok
-test_cnull_pass_and_pilot_stop (__main__.TestCnullBkg.test_cnull_pass_and_pilot_stop) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp9kpxjwfa/cfs/omni_E.root'>
+test_cnull_pass_and_pilot_stop (__main__.TestCnullBkg.test_cnull_pass_and_pilot_stop) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu8dnglda/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp9kpxjwfa/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu8dnglda/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp9kpxjwfa/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu8dnglda/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp9kpxjwfa/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu8dnglda/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] cnull clean (0.0 s)
 RESULT ok stage-E cnull
-[b2] end 2026-12-04T05:11:41Z exit 0
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp8s1xfmc/cfs/omni_E.root'>
+[b2] end 2026-12-04T05:45:52Z exit 0
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp8n8wptur/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp8s1xfmc/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp8n8wptur/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp8s1xfmc/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp8n8wptur/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp8s1xfmc/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp8n8wptur/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
-[STOP] cnull: C-NULL /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp8s1xfmc/ns/stage/omni_E.root is a4fbfe05f64d5a23552939429d2a3159960e0da349ffa993c6a35bf11554f831, not the recorded 1111111111111111111111111111111111111111111111111111111111111111. PILOT C-NULL FAILED: STOP and report before any further staging (R2)
-[b2] end 2026-12-04T05:11:41Z exit 11
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm3ofb394/cfs/omni_E.root'>
+[STOP] cnull: C-NULL /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp8n8wptur/ns/stage/omni_E.root is a4fbfe05f64d5a23552939429d2a3159960e0da349ffa993c6a35bf11554f831, not the recorded 1111111111111111111111111111111111111111111111111111111111111111. PILOT C-NULL FAILED: STOP and report before any further staging (R2)
+[b2] end 2026-12-04T05:45:52Z exit 11
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7frcnoq2/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm3ofb394/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7frcnoq2/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm3ofb394/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7frcnoq2/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm3ofb394/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7frcnoq2/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot False
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot False
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
-[STOP] cnull: C-NULL /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpm3ofb394/ns/stage/omni_E.root is a4fbfe05f64d5a23552939429d2a3159960e0da349ffa993c6a35bf11554f831, not the recorded 1111111111111111111111111111111111111111111111111111111111111111.
-[b2] end 2026-12-04T05:11:41Z exit 11
+[STOP] cnull: C-NULL /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7frcnoq2/ns/stage/omni_E.root is a4fbfe05f64d5a23552939429d2a3159960e0da349ffa993c6a35bf11554f831, not the recorded 1111111111111111111111111111111111111111111111111111111111111111.
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_copy_clean (__main__.TestCopy.test_copy_clean) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpc9vgn807/ns/deploy/protected-list.txt'>
+test_copy_clean (__main__.TestCopy.test_copy_clean) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpygqmnuvf/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpc9vgn807/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpygqmnuvf/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpc9vgn807/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpygqmnuvf/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] copy-cv clean (0.0 s)
 RESULT ok copy-cv
-[b2] end 2026-12-04T05:11:41Z exit 0
+[b2] end 2026-12-04T05:45:52Z exit 0
 ok
-test_copy_moved_atime_is_an_incident_stop (__main__.TestCopy.test_copy_moved_atime_is_an_incident_stop) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpatyf501c/ns/deploy/protected-list.txt'>
+test_copy_moved_atime_is_an_incident_stop (__main__.TestCopy.test_copy_moved_atime_is_an_incident_stop) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpph5rzb_i/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpatyf501c/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpph5rzb_i/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpatyf501c/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpph5rzb_i/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
-[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpatyf501c/ns/stage/copy.npz.eavail139.json: a read's atime_changed is True ('/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpatyf501c/prot/protected.npz') (a condition-(b) INCIDENT: report to cov2d at once)
-[b2] end 2026-12-04T05:11:41Z exit 11
+[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpph5rzb_i/ns/stage/copy.npz.eavail139.json: a read's atime_changed is True ('/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpph5rzb_i/prot/protected.npz') (a condition-(b) INCIDENT: report to cov2d at once)
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_dump_clean (__main__.TestDump.test_dump_clean) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp6avx9jrn/cfs/omni_E.root'>
+test_dump_clean (__main__.TestDump.test_dump_clean) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmploiw706t/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp6avx9jrn/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmploiw706t/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp6avx9jrn/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmploiw706t/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp6avx9jrn/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmploiw706t/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
-[b2] dump-E clean (0.1 s)
+[b2] dump-E clean (0.2 s)
 RESULT ok stage-E stage-cv stage-mc dump-E
-[b2] end 2026-12-04T05:11:41Z exit 0
+[b2] end 2026-12-04T05:45:52Z exit 0
 ok
-test_input_changed_during_dump_stops (__main__.TestDump.test_input_changed_during_dump_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/cfs/omni_E.root'>
+test_input_changed_during_dump_stops (__main__.TestDump.test_input_changed_during_dump_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
-[STOP] dump-E: input /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/ns/stage/omni_E.root changed during the dump ({'path': '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/ns/stage/omni_E.root', 'exists': True, 'type': 'file', 'dev': 16777232, 'ino': 932610026, 'size': 1400, 'mtime_ns': 1796361101516343473, 'atime_ns': 1796361101516256222, 'nlink': 1} -> {'path': '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphobfbm7i/ns/stage/omni_E.root', 'exists': True, 'type': 'file', 'dev': 16777232, 'ino': 932610026, 'size': 1400, 'mtime_ns': 1, 'atime_ns': 1, 'nlink': 1})
-[b2] end 2026-12-04T05:11:41Z exit 11
+[STOP] dump-E: input /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/ns/stage/omni_E.root changed during the dump ({'path': '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/ns/stage/omni_E.root', 'exists': True, 'type': 'file', 'dev': 16777232, 'ino': 934126383, 'size': 1400, 'mtime_ns': 1796363152583418468, 'atime_ns': 1796363152585064000, 'nlink': 1} -> {'path': '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3lncjb1j/ns/stage/omni_E.root', 'exists': True, 'type': 'file', 'dev': 16777232, 'ino': 934126383, 'size': 1400, 'mtime_ns': 1, 'atime_ns': 1, 'nlink': 1})
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_missing_cv_npz_refuses_before_exec (__main__.TestDump.test_missing_cv_npz_refuses_before_exec) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpq_89m621/cfs/omni_E.root'>
+test_missing_cv_npz_refuses_before_exec (__main__.TestDump.test_missing_cv_npz_refuses_before_exec) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpju8y6lug/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpq_89m621/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpju8y6lug/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpq_89m621/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpju8y6lug/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpq_89m621/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpju8y6lug/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
 [STOP] dump-E: argv lacks ['--cv-npz']; the protected defaults must never be reached
-[b2] end 2026-12-04T05:11:41Z exit 11
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_missing_mcfile_refuses_before_exec (__main__.TestDump.test_missing_mcfile_refuses_before_exec) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp33vlxuhf/cfs/omni_E.root'>
+test_missing_mcfile_refuses_before_exec (__main__.TestDump.test_missing_mcfile_refuses_before_exec) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu_8i_p17/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp33vlxuhf/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu_8i_p17/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp33vlxuhf/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu_8i_p17/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp33vlxuhf/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu_8i_p17/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
 [STOP] dump-E: argv lacks ['--mcfile']; the protected defaults must never be reached
-[b2] end 2026-12-04T05:11:41Z exit 11
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_path_outside_namespace_refuses_before_exec (__main__.TestDump.test_path_outside_namespace_refuses_before_exec) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb04q2p_f/cfs/omni_E.root'>
+test_path_outside_namespace_refuses_before_exec (__main__.TestDump.test_path_outside_namespace_refuses_before_exec) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpwdwchdwg/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb04q2p_f/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpwdwchdwg/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb04q2p_f/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpwdwchdwg/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb04q2p_f/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpwdwchdwg/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
-[STOP] dump-E: --mcfile /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb04q2p_f/prot/protected.npz is not under the namespace /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb04q2p_f/ns
-[b2] end 2026-12-04T05:11:41Z exit 11
+[STOP] dump-E: --mcfile /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpwdwchdwg/prot/protected.npz is not under the namespace /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpwdwchdwg/ns
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_printed_sha_must_match_file (__main__.TestDump.test_printed_sha_must_match_file) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpojxolv18/cfs/omni_E.root'>
+test_printed_sha_must_match_file (__main__.TestDump.test_printed_sha_must_match_file) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuo28khlb/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpojxolv18/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuo28khlb/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpojxolv18/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuo28khlb/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpojxolv18/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuo28khlb/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:41Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
 [STOP] dump-E: printed npz_sha256 '0000000000000000000000000000000000000000000000000000000000000000' is not the written file's 81cf1db7b512ebaf6ba9f2f95fcf70ff262227a8db204bd5ae653013717c70e5
-[b2] end 2026-12-04T05:11:42Z exit 11
+[b2] end 2026-12-04T05:45:52Z exit 11
 ok
-test_a_from_step_pin_without_consumes_stops (__main__.TestGapsFromMutation.test_a_from_step_pin_without_consumes_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpe4osp9dl/cfs/omni_E.root'>
+test_a_from_step_pin_without_consumes_stops (__main__.TestGapsFromMutation.test_a_from_step_pin_without_consumes_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuxnso6pp/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpe4osp9dl/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuxnso6pp/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpe4osp9dl/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuxnso6pp/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpe4osp9dl/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuxnso6pp/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:52Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] patch-E clean (0.0 s)
-[STOP] check: the pin for /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpe4osp9dl/ns/out/lat_E_v2.npz needs patch-E's checked receipt
-[b2] end 2026-12-04T05:11:42Z exit 11
+[STOP] check: the pin for /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpuxnso6pp/ns/out/lat_E_v2.npz needs patch-E's checked receipt
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_a_non_zero_tool_exit_stops_even_with_good_json (__main__.TestGapsFromMutation.test_a_non_zero_tool_exit_stops_even_with_good_json) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvjul1sek/ns/deploy/protected-list.txt'>
+test_a_non_zero_tool_exit_stops_even_with_good_json (__main__.TestGapsFromMutation.test_a_non_zero_tool_exit_stops_even_with_good_json) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzrhvaj0e/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvjul1sek/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzrhvaj0e/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpvjul1sek/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzrhvaj0e/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [STOP] t: the tool exited 4: {"verdict": "EQUAL", "atime_changed": []}
-[b2] end 2026-12-04T05:11:42Z exit 11
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_a_stray_file_in_the_stage_dir_refuses (__main__.TestGapsFromMutation.test_a_stray_file_in_the_stage_dir_refuses) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprd3tpd77/cfs/omni_E.root'>
+test_a_stray_file_in_the_stage_dir_refuses (__main__.TestGapsFromMutation.test_a_stray_file_in_the_stage_dir_refuses) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpsrankj8j/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprd3tpd77/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpsrankj8j/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprd3tpd77/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpsrankj8j/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprd3tpd77/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpsrankj8j/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
-[STOP] P4 /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprd3tpd77/ns/stage is not empty
-[b2] end 2026-12-04T05:11:42Z exit 10
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P4 /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpsrankj8j/ns/stage is not empty
+[b2] end 2026-12-04T05:45:53Z exit 10
 ok
-test_stage_never_truncates_an_existing_destination (__main__.TestGapsFromMutation.test_stage_never_truncates_an_existing_destination) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi02_vxt1/ns/deploy/protected-list.txt'>
+test_stage_never_truncates_an_existing_destination (__main__.TestGapsFromMutation.test_stage_never_truncates_an_existing_destination) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf08b121n/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi02_vxt1/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf08b121n/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi02_vxt1/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf08b121n/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi02_vxt1/cfs/omni_E.root'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf08b121n/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_the_verdict_is_checked_when_its_rc_is_allowed (__main__.TestGapsFromMutation.test_the_verdict_is_checked_when_its_rc_is_allowed) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4j6fs3dn/ns/deploy/protected-list.txt'>
+test_the_verdict_is_checked_when_its_rc_is_allowed (__main__.TestGapsFromMutation.test_the_verdict_is_checked_when_its_rc_is_allowed) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmptqk4rqjd/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4j6fs3dn/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmptqk4rqjd/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4j6fs3dn/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmptqk4rqjd/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [STOP] cexact-E: verdict 'DIFFER', not 'EQUAL'
-[b2] end 2026-12-04T05:11:42Z exit 11
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_cexact_differ_stops (__main__.TestPatchExemptAndCexact.test_cexact_differ_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4kehdbr9/ns/deploy/protected-list.txt'>
+test_cexact_differ_stops (__main__.TestPatchExemptAndCexact.test_cexact_differ_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu9x7y4wh/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4kehdbr9/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu9x7y4wh/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4kehdbr9/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpu9x7y4wh/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [STOP] cexact-E: the tool exited 3: {"verdict": "DIFFER", "atime_changed": []}
-[b2] end 2026-12-04T05:11:42Z exit 11
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_check_pins_come_from_patch_receipt (__main__.TestPatchExemptAndCexact.test_check_pins_come_from_patch_receipt) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpra2accwb/cfs/omni_E.root'>
+test_check_pins_come_from_patch_receipt (__main__.TestPatchExemptAndCexact.test_check_pins_come_from_patch_receipt) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb9w5fzuz/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpra2accwb/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb9w5fzuz/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpra2accwb/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb9w5fzuz/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpra2accwb/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb9w5fzuz/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] patch-E clean (0.0 s)
 [b2] check clean (0.0 s)
 RESULT ok stage-E patch-E check
-[b2] end 2026-12-04T05:11:42Z exit 0
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpra2accwb/ns/out/lat_E_v2.npz'>
+[b2] end 2026-12-04T05:45:53Z exit 0
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpb9w5fzuz/ns/out/lat_E_v2.npz'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_exempt_input_outside_stage_refused_at_preflight (__main__.TestPatchExemptAndCexact.test_exempt_input_outside_stage_refused_at_preflight) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplgd3nsp_/cfs/omni_E.root'>
+test_exempt_input_outside_stage_refused_at_preflight (__main__.TestPatchExemptAndCexact.test_exempt_input_outside_stage_refused_at_preflight) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5y67dukr/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplgd3nsp_/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5y67dukr/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplgd3nsp_/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5y67dukr/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplgd3nsp_/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5y67dukr/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
-[STOP] P2 patch-E exempt ROOT input /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplgd3nsp_/cfs/omni_E.root is not a staged copy
-[b2] end 2026-12-04T05:11:42Z exit 10
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 patch-E exempt ROOT input /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5y67dukr/cfs/omni_E.root is not a staged copy
+[b2] end 2026-12-04T05:45:53Z exit 10
 ok
-test_exempt_staged_root_read_passes (__main__.TestPatchExemptAndCexact.test_exempt_staged_root_read_passes) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7e7u28dw/cfs/omni_E.root'>
+test_exempt_staged_root_read_passes (__main__.TestPatchExemptAndCexact.test_exempt_staged_root_read_passes) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprdj02p5l/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7e7u28dw/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprdj02p5l/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7e7u28dw/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprdj02p5l/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7e7u28dw/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmprdj02p5l/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] patch-E clean (0.0 s)
 RESULT ok stage-E patch-E
-[b2] end 2026-12-04T05:11:42Z exit 0
+[b2] end 2026-12-04T05:45:53Z exit 0
 ok
-test_non_exempt_root_read_stops (__main__.TestPatchExemptAndCexact.test_non_exempt_root_read_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2ztbkjvh/cfs/omni_E.root'>
+test_non_exempt_root_read_stops (__main__.TestPatchExemptAndCexact.test_non_exempt_root_read_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt8hlml_k/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2ztbkjvh/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt8hlml_k/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2ztbkjvh/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt8hlml_k/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2ztbkjvh/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt8hlml_k/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
-[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2ztbkjvh/ns/out/lat_E_v2.npz.eavail139.json: a read's atime_changed is True ('/elsewhere/file.root')
-[b2] end 2026-12-04T05:11:42Z exit 11
+[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpt8hlml_k/ns/out/lat_E_v2.npz.eavail139.json: a read's atime_changed is True ('/elsewhere/file.root')
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_wrong_opener_stops (__main__.TestPatchExemptAndCexact.test_wrong_opener_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7q13l9pb/cfs/omni_E.root'>
+test_wrong_opener_stops (__main__.TestPatchExemptAndCexact.test_wrong_opener_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpde4cym1h/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7q13l9pb/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpde4cym1h/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7q13l9pb/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpde4cym1h/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7q13l9pb/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpde4cym1h/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
-[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7q13l9pb/ns/out/lat_E_v2.npz.eavail139.json: a read's atime_changed is True ('/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7q13l9pb/ns/stage/omni_E.root')
-[b2] end 2026-12-04T05:11:42Z exit 11
+[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpde4cym1h/ns/out/lat_E_v2.npz.eavail139.json: a read's atime_changed is True ('/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpde4cym1h/ns/stage/omni_E.root')
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_config_stage_sha_must_be_hex (__main__.TestPreflight.test_config_stage_sha_must_be_hex) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1al842wy/ns/deploy/protected-list.txt'>
+test_config_stage_sha_must_be_hex (__main__.TestPreflight.test_config_stage_sha_must_be_hex) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xe2mjwb/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1al842wy/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xe2mjwb/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1al842wy/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_xe2mjwb/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_namespace_related_to_protected_refused (__main__.TestPreflight.test_namespace_related_to_protected_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi8gtjeus/cfs/omni_E.root'>
+test_namespace_related_to_protected_refused (__main__.TestPreflight.test_namespace_related_to_protected_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpv6_2kiqh/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi8gtjeus/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpv6_2kiqh/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi8gtjeus/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpv6_2kiqh/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi8gtjeus/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpv6_2kiqh/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 [STOP] the config: stage step stage-E: sha256 is not 64 hex
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
-[STOP] P4 the namespace /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi8gtjeus/ns is related to the protected path /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpi8gtjeus/ns
-[b2] end 2026-12-04T05:11:42Z exit 10
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P4 the namespace /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpv6_2kiqh/ns is related to the protected path /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpv6_2kiqh/ns
+[b2] end 2026-12-04T05:45:53Z exit 10
 ok
-test_not_in_slurm_refused (__main__.TestPreflight.test_not_in_slurm_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp6omtnt3/cfs/omni_E.root'>
+test_not_in_slurm_refused (__main__.TestPreflight.test_not_in_slurm_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmppjs44zy_/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp6omtnt3/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmppjs44zy_/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp6omtnt3/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmppjs44zy_/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpp6omtnt3/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmppjs44zy_/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job None python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job None python 3.12.2 pilot True
 [STOP] P5 not inside a Slurm job (SLURM_JOB_ID unset)
-[b2] end 2026-12-04T05:11:42Z exit 10
+[b2] end 2026-12-04T05:45:53Z exit 10
 ok
-test_unknown_kind_refused (__main__.TestPreflight.test_unknown_kind_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3d4ntkc5/ns/deploy/protected-list.txt'>
+test_unknown_kind_refused (__main__.TestPreflight.test_unknown_kind_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzk4vk425/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3d4ntkc5/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzk4vk425/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp3d4ntkc5/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzk4vk425/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [STOP] P2 step 'x': kind 'shell' is not one of ('tool', 'stage', 'dump', 'cnull', 'bkgrec', 'unstage')
-[b2] end 2026-12-04T05:11:42Z exit 10
+[b2] end 2026-12-04T05:45:53Z exit 10
 ok
-test_stage_code_never_lists_or_walks (__main__.TestStage.test_stage_code_never_lists_or_walks) ... ok
-test_stage_copies_and_checks_sha (__main__.TestStage.test_stage_copies_and_checks_sha) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpdvv8zz76/cfs/omni_E.root'>
+test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out (__main__.TestRead1Fixes.test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxd8zjzes/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpdvv8zz76/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxd8zjzes/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpdvv8zz76/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxd8zjzes/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpdvv8zz76/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxd8zjzes/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 namespace dir /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxd8zjzes/ns/out: is not its realpath (/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxd8zjzes/elsewhere)
+[b2] end 2026-12-04T05:45:53Z exit 10
+ok
+test_b2_stage_carries_the_source_mtime (__main__.TestRead1Fixes.test_b2_stage_carries_the_source_mtime) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxb8j8766/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxb8j8766/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxb8j8766/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpxb8j8766/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 RESULT ok stage-E
-[b2] end 2026-12-04T05:11:42Z exit 0
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpdvv8zz76/ns/stage/omni_E.root'>
-  return hashlib.sha256(open(p, "rb").read()).hexdigest()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] end 2026-12-04T05:45:53Z exit 0
 ok
-test_stage_never_overwrites (__main__.TestStage.test_stage_never_overwrites) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2hb761uq/cfs/omni_E.root'>
+test_b6_dump_refuses_an_input_no_step_produced (__main__.TestRead1Fixes.test_b6_dump_refuses_an_input_no_step_produced) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfeu9kr5s/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2hb761uq/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfeu9kr5s/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2hb761uq/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfeu9kr5s/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2hb761uq/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfeu9kr5s/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
-[STOP] P4 /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2hb761uq/ns/stage is not empty
-[b2] end 2026-12-04T05:11:42Z exit 10
-ok
-test_stage_sha_mismatch_stops_and_removes_copy (__main__.TestStage.test_stage_sha_mismatch_stops_and_removes_copy) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1ykenssn/ns/deploy/protected-list.txt'>
-  return hashlib.sha256(open(p, "rb").read()).hexdigest()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1ykenssn/ns/deploy/tool.py'>
-  return hashlib.sha256(open(p, "rb").read()).hexdigest()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1ykenssn/ns/deploy/dump.py'>
-  return hashlib.sha256(open(p, "rb").read()).hexdigest()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
-[STOP] stage-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp1ykenssn/cfs/omni_E.root copied as a4fbfe05f64d5a23552939429d2a3159960e0da349ffa993c6a35bf11554f831, not the recorded 0000000000000000000000000000000000000000000000000000000000000000; the copy was removed
-[b2] end 2026-12-04T05:11:42Z exit 11
+[b2] stage-E clean (0.0 s)
+[STOP] dump-E: input /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpfeu9kr5s/ns/stage/copy.npz is not a file a clean earlier step of this run produced
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_unstage_refuses_a_replaced_file_and_keeps_it (__main__.TestUnstage.test_unstage_refuses_a_replaced_file_and_keeps_it) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpyhnkspo9/cfs/omni_E.root'>
+test_m10_a_bare_read_row_is_refused (__main__.TestRead1Majors.test_m10_a_bare_read_row_is_refused) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpg8l2eez6/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpyhnkspo9/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpg8l2eez6/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpyhnkspo9/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpg8l2eez6/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpyhnkspo9/ns/deploy/dump.py'>
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[STOP] the receipt /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpg8l2eez6/ns/out/cexact-E.json: a read row lacks its path or before/after records: {'atime_changed': False}
+[b2] end 2026-12-04T05:45:53Z exit 11
+ok
+test_m16_bkg_meta_must_name_the_npz (__main__.TestRead1Majors.test_m16_bkg_meta_must_name_the_npz) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphwgyle_x/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphwgyle_x/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphwgyle_x/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphwgyle_x/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] stage-cv clean (0.0 s)
 [b2] stage-mc clean (0.0 s)
-[STOP] unstage-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpyhnkspo9/ns/stage/omni_E.root is not the file stage-E wrote (ino/dev/size differ)
-[b2] end 2026-12-04T05:11:42Z exit 11
+[b2] dump-E clean (0.2 s)
+[STOP] bkg-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphwgyle_x/ns/out/lat_E_bkg.npz's meta npz_sha256 '0000000000000000000000000000000000000000000000000000000000000000' is not the sha of /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmphwgyle_x/ns/out/lat_E.npz
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
-test_unstage_removes_the_stage_steps_copy (__main__.TestUnstage.test_unstage_removes_the_stage_steps_copy) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp372ie439/cfs/omni_E.root'>
+test_stage_code_never_lists_or_walks (__main__.TestStage.test_stage_code_never_lists_or_walks) ... ok
+test_stage_copies_and_checks_sha (__main__.TestStage.test_stage_copies_and_checks_sha) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzhz4ap07/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp372ie439/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzhz4ap07/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp372ie439/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzhz4ap07/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp372ie439/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzhz4ap07/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b2] stage-E clean (0.0 s)
+RESULT ok stage-E
+[b2] end 2026-12-04T05:45:53Z exit 0
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpzhz4ap07/ns/stage/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stage_never_overwrites (__main__.TestStage.test_stage_never_overwrites) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpnbca4cym/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpnbca4cym/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpnbca4cym/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpnbca4cym/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P4 /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpnbca4cym/ns/stage is not empty
+[b2] end 2026-12-04T05:45:53Z exit 10
+ok
+test_stage_sha_mismatch_stops_and_removes_copy (__main__.TestStage.test_stage_sha_mismatch_stops_and_removes_copy) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplciqp4r8/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplciqp4r8/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplciqp4r8/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[STOP] stage-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmplciqp4r8/cfs/omni_E.root copied as a4fbfe05f64d5a23552939429d2a3159960e0da349ffa993c6a35bf11554f831, not the recorded 0000000000000000000000000000000000000000000000000000000000000000; the copy was removed
+[b2] end 2026-12-04T05:45:53Z exit 11
+ok
+test_m7_dst_must_be_a_declared_output (__main__.TestStageBinding.test_m7_dst_must_be_a_declared_output) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5llaspzi/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5llaspzi/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5llaspzi/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5llaspzi/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 stage-E: dst '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp5llaspzi/ns/stage/omni_E.root' is not one of its declared outputs
+[b2] end 2026-12-04T05:45:53Z exit 10
+ok
+test_m7_src_must_be_a_literal_file_in_the_cfs_dir (__main__.TestStageBinding.test_m7_src_must_be_a_literal_file_in_the_cfs_dir) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjcdrboob/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjcdrboob/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjcdrboob/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjcdrboob/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 stage-E: src 'relative.root' is not a literal file directly in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjcdrboob/cfs
+[b2] end 2026-12-04T05:45:53Z exit 10
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpox954f1m/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpox954f1m/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpox954f1m/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpox954f1m/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 stage-E: src '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpox954f1m/other/omni_E.root' is not a literal file directly in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpox954f1m/cfs
+[b2] end 2026-12-04T05:45:53Z exit 10
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7i8hden5/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7i8hden5/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7i8hden5/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7i8hden5/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 stage-E: src None is not a literal file directly in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp7i8hden5/cfs
+[b2] end 2026-12-04T05:45:53Z exit 10
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp369os4e9/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp369os4e9/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp369os4e9/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp369os4e9/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[STOP] P2 stage-E: src '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp369os4e9/cfs/../cfs/omni_E.root' is not a literal file directly in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp369os4e9/cfs
+[b2] end 2026-12-04T05:45:53Z exit 10
+ok
+test_unstage_refuses_a_replaced_file_and_keeps_it (__main__.TestUnstage.test_unstage_refuses_a_replaced_file_and_keeps_it) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4_sr7p00/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4_sr7p00/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4_sr7p00/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4_sr7p00/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
+[b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b2] stage-E clean (0.0 s)
+[b2] stage-cv clean (0.0 s)
+[b2] stage-mc clean (0.0 s)
+[STOP] unstage-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp4_sr7p00/ns/stage/omni_E.root is not the file stage-E wrote (ino/dev/size/mtime/ctime differ)
+[b2] end 2026-12-04T05:45:53Z exit 11
+ok
+test_unstage_removes_the_stage_steps_copy (__main__.TestUnstage.test_unstage_removes_the_stage_steps_copy) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpixutz10g/cfs/omni_E.root'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpixutz10g/ns/deploy/protected-list.txt'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpixutz10g/ns/deploy/tool.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpixutz10g/ns/deploy/dump.py'>
+  return hashlib.sha256(open(p, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-E clean (0.0 s)
 [b2] unstage-E clean (0.0 s)
 RESULT ok stage-E unstage-E
-[b2] end 2026-12-04T05:11:42Z exit 0
+[b2] end 2026-12-04T05:45:53Z exit 0
 ok
-test_unstage_without_a_clean_stage_stops (__main__.TestUnstage.test_unstage_without_a_clean_stage_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpqnbqjn8j/cfs/omni_E.root'>
+test_unstage_without_a_clean_stage_stops (__main__.TestUnstage.test_unstage_without_a_clean_stage_stops) ... /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpaashgfso/cfs/omni_E.root'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpqnbqjn8j/ns/deploy/protected-list.txt'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpaashgfso/ns/deploy/protected-list.txt'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpqnbqjn8j/ns/deploy/tool.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpaashgfso/ns/deploy/tool.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:92: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpqnbqjn8j/ns/deploy/dump.py'>
+/Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py:94: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpaashgfso/ns/deploy/dump.py'>
   return hashlib.sha256(open(p, "rb").read()).hexdigest()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-[b2] start 2026-12-04T05:11:42Z host nid001 job 1 python 3.12.2 pilot True
+[b2] start 2026-12-04T05:45:53Z host nid001 job 1 python 3.12.2 pilot True
 [b2] pre-flight passed: 1 protected paths lstat'ed, none a symlink
 [b2] stage-X clean (0.0 s)
-[STOP] unstage-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpqnbqjn8j/ns/stage/omni_E.root is not the copy a clean stage-E created in this run
-[b2] end 2026-12-04T05:11:42Z exit 11
+[STOP] unstage-E: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpaashgfso/ns/stage/omni_E.root is not the copy a clean stage-E created in this run
+[b2] end 2026-12-04T05:45:53Z exit 11
 ok
 
 ----------------------------------------------------------------------
-Ran 32 tests in 1.390s
+Ran 39 tests in 1.524s
 
 OK

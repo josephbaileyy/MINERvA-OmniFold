@@ -9,11 +9,13 @@ test_bad_pin_refused (__main__.TestMain.test_bad_pin_refused) ... ok
 test_existing_receipt_refused (__main__.TestMain.test_existing_receipt_refused) ... ok
 test_no_noatime_refuses_without_fallback (__main__.TestMain.test_no_noatime_refuses_without_fallback) ... ok
 test_event_key_branch_refuses (__main__.TestTreeReader.test_event_key_branch_refuses) ... ok
+test_m9_huge_integer_refused (__main__.TestTreeReader.test_m9_huge_integer_refused) ... ok
+test_m9_non_scalar_branch_refused (__main__.TestTreeReader.test_m9_non_scalar_branch_refused) ... ok
 test_missing_branch_refuses (__main__.TestTreeReader.test_missing_branch_refuses) ... ok
 test_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ... ok
 test_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok
 
 ----------------------------------------------------------------------
-Ran 14 tests in 0.020s
+Ran 16 tests in 0.012s
 
 OK
