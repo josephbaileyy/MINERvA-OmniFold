@@ -700,7 +700,7 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '\n            and tuple(argv[0]) == (e["path"], False) and tuple(argv[1]) == (VERIFY_ARG, False))', '\n            and tuple(argv[1]) == (VERIFY_ARG, False))', 'r17: any argv[0]', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    probe = {q for q, es in by_pid.items() if len(es) == 1 and _verify_probe(es[0])}', '    probe = {q for q, es in by_pid.items() if any(_verify_probe(e) for e in es)}', "r17: a second exec in the probe's pid", 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    probs = [x for x in probs if x not in {f"child-exit: process {q} exited 1" for q in probe}]', '    probs = [x for x in probs if not any(x.startswith(f"child-exit: process {q} exited ") for q in probe)]', "r17: the probe's exit 2 exempted", 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '    return (e["ok"] and e["path"] in RTLDLIST_32', '    return (e["path"] in RTLDLIST_32', 'r17: a failed probe exec exempted', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '    return (e["ok"] and e.get("path_cut") is False', '    return (e.get("path_cut") is False', 'r17: a failed probe exec exempted', 'verify'),
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv', '/global/u1/j/josephrb\texact\tstat\ttrace: the $HOME link chain\tthe $HOME link chain on the node (B3 run 11: stats only, no read)\n', '', 'r17: the /global/u1 row dropped', 'verify'),
     # round 17b (the two-family read of round 17; the director's ruling A1-A5, B6)
     ('3d-unfolding/genie/pg_verify.py', '        if e["call"] == "chdir" and e["ok"] and not (           # round 17b (A1): trace_check\'s rule\n                ".." not in raw.split("/") and os.path.normpath(raw) == cwd):\n', '        if e["call"] == "chdir" and e["ok"] and p != cwd:\n', 'r17b: a chdir through a link taken as a no-op', 'verify'),
@@ -719,13 +719,21 @@ M = [
     ('3d-unfolding/genie/pg_verify.py', '            and tuple(argv[0]) == (e["path"], False) and', '            and tuple(argv[0]) in ((e["path"], False), (os.path.basename(e["path"]), False)) and', 'r18: the basename form accepted', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', 'RTLDLIST_32 = frozenset({"/lib/ld-linux.so.2"})', 'RTLDLIST_32 = frozenset({"/lib/ld-linux.so.2", "/lib64/ld-linux-x86-64.so.2"})', 'r18: the 64-bit loader exempted too', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '    if not sep or head not in READS_CLASSES:\n        return "other"', '    if not sep:\n        return "other"', 'r18: a token outside the vocabulary echoed', 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '        return "unlisted-" + mode if mode in READS_SUMMARY_MODES else "other"', '        return "unlisted-" + mode', "r18: unlisted's mode word unchecked", 'verify'),
-    ('3d-unfolding/genie/pg_verify.py', '    finally:\n        print(reads_summary(rec, a.tag, rc), flush=True)\n    return rc', '    else:\n        print(reads_summary(rec, a.tag, rc), flush=True)\n    return rc', 'r18: no summary line on an exception', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '        return READS_SUMMARY_NAMES[mode] if mode in READS_SUMMARY_MODES else "other"', '        return "unlisted-" + mode', "r18: unlisted's mode word unchecked", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '    finally:\n        line = reads_summary(rec, a.tag, rc)\n', '    else:\n        line = reads_summary(rec, a.tag, rc)\n', 'r18: no summary line on an exception', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '        for x in probs + (["out-refused: the record\'s output exists"] if rc == 2 else []):', '        for x in probs:', 'r18: a refused output not named', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '            if type(v) is int and v >= 0:', '            if v is not None:', 'r18: a counter of any type echoed', 'verify'),
     ('3d-unfolding/genie/pg_verify.py', '        ok = rc == 0 and rec.get("pass") is True and not counts', '        ok = rec.get("pass") is True and not counts', 'r18: pass=true whatever the exit status', 'verify'),
     ('3d-unfolding/genie/pg_replay.sh', '--out "$R/reads_check_makeflux.json" 2>> "$R/logs/reads_check.log" || need 1', '--out "$R/reads_check_makeflux.json" >> "$R/logs/reads_check.log" 2>&1 || need 1', "r18: the replay's summary kept out of driver_lines", 'generate'),
     ('3d-unfolding/genie/pg_generate.sh', '--out "$O/reads_check_makeflux.json" 2>> "$O/logs/reads_check.log" || need 1', '--out "$O/reads_check_makeflux.json" >> "$O/logs/reads_check.log" 2>&1 || need 1', "r18: the generation's summary kept out of its log", 'generate'),
+    # round 18b (the two-family read of round 18; the director's ruling A1-A3, B1-B6)
+    ('3d-unfolding/genie/pg_verify.py', 'e.get("path_cut") is False and ', '', 'r18b: a cut exec pathname exempted', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            and tuple(argv[0]) == (e["path"], False) and tuple(argv[1]) == (VERIFY_ARG, False))', '            and argv[0][0] == e["path"] and argv[1][0] == VERIFY_ARG)', "r18b: argv's cut flags ignored", 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '            if type(v) is int and v >= 0:', '            if isinstance(v, int) and v >= 0:', 'r18b: a bool counter echoed', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '    probe = {q for q, es in by_pid.items() if len(es) == 1 and _verify_probe(es[0])}', '    probe = {q for q, es in by_pid.items() if es and _verify_probe(es[0])}', 'r18b: the probe first, a second exec after it', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '    if type(x) is not str:', '    if not isinstance(x, str):', 'r18b: a str subclass taken as a problem', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', 'READS_SUMMARY_NAMES[tag] if type(tag) is str and tag in READS_SUMMARY_TAGS', 'READS_SUMMARY_NAMES[tag] if tag in READS_SUMMARY_TAGS', 'r18b: a str subclass taken as the tag', 'verify'),
+    ('3d-unfolding/genie/pg_verify.py', '        if sys.stdout is None:', '        if False:', 'r18b: no stdout, and rc 0', 'verify'),
 ]
 
 if __name__ == "__main__":

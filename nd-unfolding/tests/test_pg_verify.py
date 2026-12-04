@@ -3391,8 +3391,10 @@ class Round17bReads(Tmp):
 
 
 # -------------------------------------------------------------------------- round 18: the probe's form, the summary
+SUMMARY_NAMES = "|".join(sorted(V.READS_CLASSES - {"unlisted"}) + ["unlisted-" + m for m in ("read", "stat", "write")]
+                         + ["other"])
 SUMMARY = re.compile(r"^\[(replay|pg)\] reads-check: pass=(true|false) problems=[0-9]+ classes"
-                     r"( [a-z][a-z-]*=[0-9]+)*( n_unlisted=[0-9]+)?( failed_outside=[0-9]+)?$")
+                     rf"( ({SUMMARY_NAMES})=[0-9]+)*( n_unlisted=[0-9]+)?( failed_outside=[0-9]+)?$")    # 18b (B4)
 RUN12_RECORD = {"pass": False, "problems": ["child-exit: process 1254699 exited 1"], "n_events": 19375, "n_rows": 43,
                 "n_unlisted": 0, "failed_outside": 2224}                  # b3-run12-reads.out (981f344e), its fields
 
@@ -3420,6 +3422,40 @@ class Round18Probe(Tmp):
     def test_run_11_s_fetched_form_is_refused(self):
         rec = self.check(['1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2) = 0'])
         self.assertEqual(rec["problems"], ["child-exit: process 1245298 exited 1"])
+
+    def test_18b_cuts_refused(self):                          # B1 and A1: any of the three cut by strace
+        for line in ('1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify"..., "/x"], 0x2) = 0',
+                     '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2"..., "--verify", "/x"], 0x2) = 0',
+                     '1245298 execve("/lib/ld-linux.so.2"..., ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0'):
+            with self.subTest(line):
+                ev, _ = V.parse_trace(line + "\n")
+                self.assertFalse(V._verify_probe(ev[0]))
+                self.assertIn("child-exit: process 1245298 exited 1", self.check([line])["problems"])
+        ev, _ = V.parse_trace('1 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0\n')
+        self.assertIs(ev[0]["path_cut"], False)
+
+    def test_18b_the_probe_then_another_exec(self):           # B3: the probe first, a second exec after it
+        good = '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0'
+        rec = self.check([good, '1245298 execve("/bin/sh", ["sh", "-c", "x"], 0x2 /* 9 vars */) = 0'])
+        self.assertIn("child-exit: process 1245298 exited 1", rec["problems"])
+
+    def test_18b_execveat_and_a_resumed_exec(self):           # B5
+        for probe in (['1245298 execveat(AT_FDCWD, "/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], '
+                       '0x2 /* 9 vars */, 0) = 0'],
+                      ['1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */ '
+                       '<unfinished ...>', '1245298 <... execve resumed>) = 0']):
+            with self.subTest(probe[0][:40]):
+                self.assertTrue(self.check(probe)["pass"], self.check(probe)["problems"])
+
+    def test_18b_pid_reuse_still_fails(self):                 # B5: a record after the probe's exit
+        text = run11_trace().replace("1243430 +++ exited with 0 +++\n",
+                                     '1245298 openat(AT_FDCWD, "/usr/lib/x", O_RDONLY) = 3\n'
+                                     "1243430 +++ exited with 0 +++\n")
+        rec = V.reads_check(text, 0, RD11 + "/run", RD11 + "/run",
+                            V.load_reads((RECORD_DIR / "REPLAY-READS.tsv").read_text()), real=real16,
+                            code_root=RD11 + "/deploy")
+        self.assertFalse(rec["pass"])
+        self.assertTrue(any(x.startswith("after-terminal: process 1245298") for x in rec["problems"]), rec["problems"])
 
     def test_decoys(self):
         for path, argv0 in (("/tmp/w/ld-linux.so.2", "/lib/ld-linux.so.2"),         # argv[0] matches, path not
@@ -3470,6 +3506,28 @@ class Round18Summary(Tmp):
         for bad in ("pscratch", "baseline_flux", "regrade", "cov2d", "/x", "named", "12"):
             self.assertNotIn(bad, line)
 
+    def test_18b_bool_counters_and_newlines(self):            # B2 and B5
+        line = V.reads_summary({"pass": False, "problems": ["child-exit: x\ny", "unlisted: read\n/secret",
+                                                            "unlisted: read /a\nb"], "n_unlisted": True,
+                                "failed_outside": False}, "replay", 1)
+        self.assertEqual(line, "[replay] reads-check: pass=false problems=3 classes child-exit=1 other=1 unlisted-read=1")
+        self.assertNotIn("\n", line)
+
+    def test_18b_str_subclasses(self):                        # A2: a str subclass never reaches the line
+        class Evil(str):
+            def __format__(self, spec):
+                return "replay] /secret"
+            def __str__(self):
+                return "/secret"
+            def partition(self, sep):
+                return (Evil("child-exit"), ": ", "x")
+        line = V.reads_summary({"pass": False, "problems": [Evil("child-exit: x")]}, Evil("replay"), 1)
+        self.assertEqual(line, "[pg] reads-check: pass=false problems=1 classes other=1")
+        self.assertEqual(V._problem_class(Evil("child-exit: x")), "other")
+        k = V._problem_class("child-exit: x")
+        self.assertIs(type(k), str)
+        self.assertIs(k, V.READS_SUMMARY_NAMES["child-exit"])
+
     def test_odd_records_fail_closed(self):
         for rec, rc in ((None, 1), ("x", 1), ({"pass": True, "problems": []}, 1), ({"pass": True}, 0),
                         ({"pass": "true", "problems": []}, 0), ({"pass": True, "problems": []}, 2)):
@@ -3510,6 +3568,11 @@ class Round18Summary(Tmp):
             with unittest.mock.patch("sys.stdout", out), self.assertRaises(KeyboardInterrupt):
                 V.main(self.argv(d, out=d / "o2.json"))
         self.assertEqual(out.getvalue(), "[replay] reads-check: pass=false problems=1 classes internal-error=1\n")
+        with unittest.mock.patch("sys.stdout", None), unittest.mock.patch("sys.stderr", io.StringIO()), \
+                unittest.mock.patch.object(V, "_reads_real", real16), \
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16, None)):
+            self.assertEqual(V.main(self.argv(d, out=d / "o4.json")), 1)  # 18b (A3): no stdout, so it fails
+        self.assertTrue(json.loads((d / "o4.json").read_text())["pass"])    # though the check itself passed
         with unittest.mock.patch.object(V, "reads_summary", side_effect=ValueError), self.assertRaises(ValueError):
             self.run_main(self.argv(d, out=d / "o3.json"))                   # (the guard is inside reads_summary)
 

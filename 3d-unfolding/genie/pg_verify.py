@@ -397,6 +397,8 @@ def parse_trace(text):
                        "directory": "O_DIRECTORY" in fl, "opath": "O_PATH" in fl})
         if call in EXECS:
             events[-1]["argv"] = exec_argv(args)      # None if it does not parse: only the interpreter family needs it
+            pm = ARG.match(args, QUOTED.search(args).start())    # round 18b (A1): strace cut the pathname itself
+            events[-1]["path_cut"] = pm is None or pm.group(2) is not None
     return events, probs
 
 
@@ -1583,6 +1585,9 @@ READS_CLASSES = frozenset({
     "strace-rc", "terminal-malformed", "unfinished-overwritten", "unresumed"})
 READS_SUMMARY_MODES = ("read", "stat", "write")
 READS_SUMMARY_TAGS = ("replay", "pg")
+# round 18b (A2): the names the line may print, each the set's own string, never the input object
+READS_SUMMARY_NAMES = {k: k for k in sorted(READS_CLASSES) + ["other", *READS_SUMMARY_TAGS]}
+READS_SUMMARY_NAMES.update({m: "unlisted-" + m for m in READS_SUMMARY_MODES})
 
 
 def load_reads(text):
@@ -1743,10 +1748,10 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real, code_root=None):
 
 def _verify_probe(e):
     """True for exactly ldd's 32-bit probe (round 18): a successful exec whose path, as written, is in RTLDLIST_32,
-    whose argv[0] is that same path and whose argv[1] is --verify, neither cut. ldd runs it as `${rtld} --verify FILE`,
+    whose argv[0] is that same path and whose argv[1] is --verify, none of the three cut (round 18b: the pathname too). ldd runs it as `${rtld} --verify FILE`,
     so argv[0] is the loader's full path (B3 run 12's trace, b3-diag/b3-run12-argv0.out)."""
     argv = e.get("argv") or []
-    return (e["ok"] and e["path"] in RTLDLIST_32 and len(argv) >= 2
+    return (e["ok"] and e.get("path_cut") is False and e["path"] in RTLDLIST_32 and len(argv) >= 2
             and tuple(argv[0]) == (e["path"], False) and tuple(argv[1]) == (VERIFY_ARG, False))
 
 
@@ -1779,7 +1784,11 @@ def cmd_reads(a):
     except Exception as e:                                  # fail closed, with a reason no other test expects
         rec, rc = {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}, 1
     finally:
-        print(reads_summary(rec, a.tag, rc), flush=True)
+        line = reads_summary(rec, a.tag, rc)
+        if sys.stdout is None:                              # round 18b (A3): no stdout, so no line: fail closed
+            rc = 1
+        else:
+            print(line, flush=True)
     return rc
 
 
@@ -1809,15 +1818,15 @@ def _cmd_reads(a):
 def _problem_class(x):
     """A problem's class for the summary line: its token before ": " if that token is in READS_CLASSES (unlisted split
     by its mode word, from READS_SUMMARY_MODES only), else "other". Nothing of the problem's text is kept."""
-    if not isinstance(x, str):
+    if type(x) is not str:                                  # round 18b (A2): a str subclass is not a problem string
         return "other"
     head, sep, rest = x.partition(": ")
     if not sep or head not in READS_CLASSES:
         return "other"
     if head == "unlisted":
         mode = rest.split(" ", 1)[0]
-        return "unlisted-" + mode if mode in READS_SUMMARY_MODES else "other"
-    return head
+        return READS_SUMMARY_NAMES[mode] if mode in READS_SUMMARY_MODES else "other"
+    return READS_SUMMARY_NAMES[head]
 
 
 def reads_summary(rec, tag, rc):
@@ -1825,7 +1834,7 @@ def reads_summary(rec, tag, rc):
     number of problems, each class's count, and the record's n_unlisted and failed_outside when they are integers.
     pass=true only for rc 0 and a passing record with no problem; an output refused is the class out-refused; no
     record at all (an interrupt) is internal-error. Never a path, a pid, a name or other text."""
-    tag = tag if tag in READS_SUMMARY_TAGS else "pg"
+    tag = READS_SUMMARY_NAMES[tag] if type(tag) is str and tag in READS_SUMMARY_TAGS else "pg"
     try:
         if not isinstance(rec, dict):
             rec = {"pass": False, "problems": ["internal-error: no record"]}
