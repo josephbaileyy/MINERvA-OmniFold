@@ -1,0 +1,86 @@
+IBUCOV-F amendment 5: dispositions of the round-1 reads of 57baea6b
+Readers: codex-school2 (gpt-6.2-sol, codex 0.172.0) and Grok 1.0.100. Both said DO NOT BIND.
+Fixed in rev 2; the file shas are in the amendment text's table.
+Each finding is FIXED, ACCEPTED LIMIT (with why it fails closed) or NOT REPRODUCED (with the check).
+
+codex-school2
+ 1  BLOCKER  smoke handoff unbound              FIXED: fetch-smoke writes smoke-verdict.json (jid, pair,
+                                                steps, qos path, plan sha, deploy = M). bulk requires the
+                                                file committed and clean at HEAD (git ls-files --error-unmatch
+                                                + git diff --quiet HEAD), with jid, deploy and plan sha
+                                                matching. bulk reads the QOS path only from the verdict.
+                                                fetch-bulk takes the QOS from the squeue-verified submit
+                                                record and cross-checks it with the verdict.
+ 2  BLOCKER  SBATCH_* env override; script      FIXED: --account/--qos/--time/--job-name on the sbatch
+             change after preflight             command line (preflight, probe, submit). sha256sum -c of the
+                                                uploaded script in the same remote command as sbatch.
+                                                Post-submit squeue -j must equal the plan; on a mismatch
+                                                scancel that jid only, confirm CANCELLED with sacct,
+                                                record the row, refuse, no further submit (the director's
+                                                ruling).
+ 3  BLOCKER  log readers: duplicate id          FIXED: one strict parse of a single snapshot, pinned by
+             overwrite, negative limit          sha: unique ids, limits 1..43200, names
+                                                ^ibucovf_[a-z0-9_]+$, newline-terminated.
+                                                ibucovf_gpu.read_log refuses duplicates and non-positive
+                                                limits (test + 2 GPU mutants). The bound decide/jobs are
+                                                unchanged.
+ 4  BLOCKER  accepted but unlogged submit;      FIXED: a checked intent append before each sbatch; a remote
+             no final newline                   squeue --me / sacct --name emptiness check in the same
+                                                command; every append checks the trailing newline and
+                                                fsyncs; every mode refuses an intent with no logged jid.
+                                                Tests: lost reply after acceptance, partial failure,
+                                                failed intent append.
+ 5  MAJOR    pairs not reconciled               FIXED: unique jids; fetch-bulk checks the pairs against the
+                                                log and each sacct row's JobName.
+ 6  MAJOR    receipt re-read; unquoted paths    FIXED: read once, sha checked on those bytes; paths
+                                                shell-safe and under the stage prefix; single-quoted remote.
+                                                ACCEPTED LIMIT: the stat-to-submit window. Fails closed: the
+                                                units verify their own inputs (C-MAP checks the map's sha).
+ 7  MAJOR    fetch skips deploy_check;          FIXED: deploy_check in both fetch modes; bound.json after
+             bound.json early; fixture markers  the merge. Fake products carry read_unit's provenance; the
+                                                end-to-end test runs verify_fetch on the merged units and
+                                                read_unit on one unit of each kind.
+ 8  MAJOR    smoke checksum duplicates;         FIXED: duplicate or malformed checksum lines refuse; the
+             PASS marker unbound                PASS marker's job must be the smoke jid and its deploy M.
+                                                Tests: duplicate, wrong job, wrong deploy, bad digest.
+ 9  MAJOR    failed read = clean inventory      FIXED: set -o pipefail; absence checks are exact-field
+                                                Python checks with status checked; one checked snapshot.
+10  MAJOR    walls                              FIXED: the cert must cover the sum of the mode's walls
+                                                + 10 min. ACCEPTED LIMIT: the 900 s fetch wall and the
+                                                bound remote.py building the tar in memory. Fails closed:
+                                                a slow fetch refuses and needs its own ruling.
+11  MAJOR    load_plan trusts units/limits      FIXED: units must equal the declared set; each limit string
+                                                must equal hms(limit_s); a test regenerates
+                                                bulk-plan-gpu.json byte for byte from the pinned verdict.
+12  MAJOR    equivalent mutants                 FIXED: removed, each with a "# REMOVED <name>: <reason>"
+                                                line in mutants_ibucovf_bulk.py. t-premium-probe-grep is
+                                                kept and is killed by a new fixture (rc 0, no estimate
+                                                line, must give regular).
+13  MAJOR    missing negatives                  FIXED: wrong account, gres != 4, wrong scheduler name,
+                                                duplicate log row, bad smoke digest, lost reply after
+                                                acceptance, failed append, both stage GO predicates (the
+                                                test re-pins a modified receipt in its own copy), a non-jid
+                                                sbatch reply. The runner counts a kill only if all 52 tests
+                                                ran with none skipped; import or setup failure = BROKEN.
+14  MINOR    scheduler format; invented         FIXED/LABELLED: the "to start at" line, the 4096/1234 sizes
+             test-only line                     and gpu_premium are labelled INVENTED. ACCEPTED LIMIT: real
+                                                format and 1 s step resolution, settled only by a real run;
+                                                fails closed (a refusal).
+15  MINOR    substring matches; appends;        FIXED: exact name matches; checked appends; the final
+             timestamp                          timestamp write is checked.
+16  MINOR    weak assertions                    FIXED: the plan-pin test no longer re-renders; the
+                                                check-only test asserts no ssh call.
+
+Grok 1.0.100
+ 1  BLOCKER  double-submit window               FIXED (codex 4).
+ 2  MAJOR    CPU gate prices GPU jobs           FIXED: the CPU gate excludes ibucovf_gpu* names; tests in
+                                                both directions.
+ 3  MAJOR    runner aborts; equivalent mutants  NOT REPRODUCED (abort): at 57baea6b each of the 86 bulk
+                                                mutant anchors occurs exactly once (my check by command,
+                                                2026-12-04 ~19:45Z: "86 mutants 0 bad anchors"). Equivalent
+                                                mutants: FIXED (codex 12).
+ 4  MAJOR    grep status 2 = clear              FIXED (codex 9).
+ 5  MINOR    invented 4096 unlabelled           FIXED (codex 14).
+ 6  MINOR    unquoted receipt paths             FIXED (codex 6).
+ 7  MINOR    smoke .done job/deploy             FIXED (codex 8).
+ 8  MINOR    gres/gpu any count                 FIXED: pinned to gres/gpu=4 (the recorded 62555107 value).

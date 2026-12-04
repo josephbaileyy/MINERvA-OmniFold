@@ -1,0 +1,18 @@
+You are an adversarial reviewer of a NERSC job-submission package. READ-ONLY: write, edit or create no file; read
+only inside inputs/; run nothing; compute nothing on data files. Print the whole report as your final answer.
+Inputs: inputs/RULINGS.txt (what it must implement), inputs/amend5.diff (the change), and the full files:
+ibucovf_bulk.py, ibucovf_bulk_connect.template.sh (the driver), test_ibucovf_bulk.py, mutants_ibucovf_bulk.py,
+ibucovf_gpu.py, bulk-plan-gpu.json, plus the bound modules they call (ibucov_f_jobs.py, ibucov_f_decide.py,
+ibucov_f_readout.py, ibucov_f_remote.py) and the stage receipt's staged.txt and remap.txt.
+Find, with file:line evidence:
+1. Any path that FAILS OPEN: a submit or fetch that proceeds when a ruling says refuse (smoke not passed, serial lanes,
+   wrong QOS or account, stage receipt changed, staged copy missing/wrong size, cap exceeded, a job not logged or
+   logged twice, a partial submit, a product missing or at a wrong digest, the wrong unit count, a qos-path file absent
+   or garbage, a job id/name mismatch in exempt-pairs).
+2. Any path that would wrongly REFUSE a correct real run (e.g. sacct format, time format, ssh argv length, the ~1050
+   names per fetch, the 180/900 s walls, the readout's verify_fetch/read_unit contract vs the merged units dir).
+3. Shell-safety: quoting, word-splitting, set -e/-C interactions, a status read through a pipe, a remote command
+   built from untrusted text, a race between logging and submitting.
+4. Tests and mutants: a gate line with no killing test or no mutant; an equivalent mutant; an invented fixture not
+   labelled; an assertion that cannot fail.
+Classify BLOCKER / MAJOR / MINOR, most severe first. End with one line: BIND or DO NOT BIND.
