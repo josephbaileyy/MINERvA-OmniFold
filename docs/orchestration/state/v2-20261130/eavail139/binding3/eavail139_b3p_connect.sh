@@ -41,14 +41,14 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="081ec52f804df812edf1bc7775bfcf61908f1949c8cfd689ed11915087f08a70 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-bd84e815e14a19bf76314c22ef9113fb96a987fa5e4a1a989c2a87ee37d18c4e docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
+FILES_SHA="3dabb8f5c0b10bd8fd6353b3d1980c38c449f85fed0cff93d8717eddbd310e1a docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
+d424462a0a73966ebbd60561073bd7a650ec728ce361e1bb6b4b25ff540ad068 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 7863f8d037475295fe3126668150ee27831a54362f57a6135cd30bed423c6a1f docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-709c1545189500bfa97cec2687c64d5f9d23b2a2b4485e8dc6c1dda6cc78fdb1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-05a6227792e5251d2667ed5977ee42550f300a45d292b6f073c150efbf27d4c1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-fc1a784e6e92419483fcfdadd37ba433dafb592b54f3cf37d7a6898c42507c94 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
-792409925434d0046d2a3c30ff2cda83f3f7eebb40f2b73c6f7a6009c11163ba docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
+a8e82162cfa69548ab51c665be7ec738178b6a6214cb1f27dec0add99ec99ef0 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+004ea2e34253ddffd92b446594401dd310da8d9381a89fb2cc5a92cd1793c9f4 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+4abf7a55508a146c96863c0e0bc10a05d22d7047d48b05c6fdc8a9b28fa385f7 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
+199a08bd25324b7f4941608d7aa81bf9697f1903cb5566d234db9f4e51bdbf77 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -76,6 +76,8 @@ GO=${EAV139_DIRECTOR_GO-}
 # D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
 # copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
 EXEMPT=${EAV139_EXEMPT_JOBS-}
+[[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
+    || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
 read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
 for x in "${XS[@]}"; do
   [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
@@ -141,9 +143,10 @@ case "$MODE" in
 submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue.txt" \
-      2> "$OUT/squeue.err" || refuse 6 "squeue failed; see squeue.err"
-  python3 -I -B -c '
+  squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
+    "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
+        2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
+    python3 -I -B -c '
 import sys
 ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
 rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
@@ -151,8 +154,11 @@ for l in rows:
     if tuple(l.split("|")[:2]) in ex:
         print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
 left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]
-sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue.txt" "$EXEMPT" \
-      > "$OUT/squeue-fence.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence.txt")"
+sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue$1.txt" "$EXEMPT" \
+        > "$OUT/squeue-fence$1.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence$1.txt")"
+  }
+  squeue_fence ''
+
   "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
@@ -262,6 +268,7 @@ got = dict(reversed(l.split("  ", 1)) for l in open(out).read().splitlines())
 sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.items()) ^ set(want.items()))[:4])' \
       "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
+  squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged eav139_ job refuses the next fence)"
