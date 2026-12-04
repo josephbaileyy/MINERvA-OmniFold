@@ -1,0 +1,1 @@
+codex-school2 gpt-6.2-sol high read-only, web_search=true
