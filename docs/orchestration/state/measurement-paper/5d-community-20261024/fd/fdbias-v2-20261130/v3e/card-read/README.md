@@ -22,7 +22,7 @@ back. Class names come from step 0b on the tag's copies (`step0/`).
 | `validate-crd.py` | `221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71` | The validator. Package (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It has the card schema (three candidate lines then `CRD COUNT` per flavour), recomputes MATCH and the verdict from FILE/ABSENT/COUNT and PINS, and adds a count phase to the cut-short rules. |
 | `connect-crd.sh` | `c73974346447316858d53e9e6dad2303fea8d727f72da49c5b6bedee3e0f7c45` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. |
 | `harness-crd.py` | `209addd1bdc6e1ba7f552dffa4e79efbb6e763462c6d66551c4c80b6fc9a0727` | 112 cases (below). |
-| `mutants-crd.py` | `14dc671de3d7f2cc55abd45cd15a2a6a3c6be10a3fac5717c522db5771d0674c` | 91 mutants, each killed only by its named case (inventory and tally reconciled; production BOUND/VBOUND checked first). |
+| `mutants-crd.py` | `14dc671de3d7f2cc55abd45cd15a2a6a3c6be10a3fac5717c522db5771d0674c` | 91 mutants, each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
 
 **The harness on sealed cards.** The real cards are sealed (V3E; CR-1), so unlike package (a) they cannot be fixtures.
 The harness runs a fixture-pinned copy of the package under test:
@@ -49,6 +49,11 @@ checks the production package itself.
   default XMLs elsewhere under `config/` are outside the ruling and are not checked.
 - **L7, the count.** It counts non-directory entries, so it shows the layout equals the tag's (two cards). It cannot
   show what GENIE loads beyond the named cards.
+- **L8, the count's range** (read 1, C1; the director accepted it). The validator accepts a count of at most six digits,
+  while the remote prints any count. A count of 10^6 or more is INVALID, never PASS.
+- **L9, untested precedence** (read 1, C2; the director accepted it). No case combines an absent card with a mismatched
+  one, so swapping those two verdict branches would go unnoticed. Their order is the same in the remote and the
+  validator, and both outcomes are FAIL: only the reason word could differ. <!-- absence-ok: a stated test-coverage residual of this package; not a claim about any result -->
 
 **Receipts**, both at head `b922455a` (the five files above), run from a separate clean worktree under nice 10 with
 threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
@@ -56,7 +61,17 @@ threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):
 - `receipts/mutants-v1.txt` (`6585c910…`): baseline 112 all PASS; MUTANTS 91; not killed by their target: 0; anchor
   errors: 0; RC=0.
 
-**Run, only after:** the director's review of the receipts, a two-family read (codex-school plus agy, CR-3), cov2d's
-fence and a fresh ack, and the director's GO:
+**Read 1** (`reads/crd-1/`): codex-school2 NOT READY, Grok READY. The readers were codex-school2 and Grok rather than
+CR-3's codex-school and agy, per Joseph's 12-03 change, relayed by the director. The director ruled on
+`DISPOSITIONS.md`: C1 and C2 accepted as L8 and L9; C3 reworded; the connector points stand as ruled in package (a);
+D2 accepted (staging, below). Because one reader said NOT READY, one delta-only closure check by codex-school2 follows.
+
+**Staging the run record (D2).** Only an explicit allowlist is staged: SHA256SUMS and the files it lists, connect.log,
+and the exit line. Never `quarantine-do-not-read/`; never `listing.*` from an INVALID or refused run; and from an OUT
+holding `INVALID-DO-NOT-READ`, nothing beyond its SHA256SUMS-listed files. Any INVALID or refused run goes to cov2d and
+the director before anything else is done with it (V3E §1 escalation).
+
+**Run, only after:** the director's review of the receipts, the two-family read and its closure check, the director's
+read, cov2d's fence and a fresh ack, and the director's GO:
 `caffeinate -i bash connect-crd.sh <sha256 of crd-remote.py named in the GO> <parent dir>`. That is one login-node ssh.
 The record is committed before it is read, and then Addendum 1's installed side is filled.
