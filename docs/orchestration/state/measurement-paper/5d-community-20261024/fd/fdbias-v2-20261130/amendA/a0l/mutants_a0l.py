@@ -3,7 +3,10 @@ is KILLED only if its named target test (Class.method) FAILS: an assertion failu
 tests let an unexpected exception propagate as an ERROR, so each mutant breaks its property silently. The read-boundary mutants run a second
 time with the Survey class skipped (A0L_NO_SURVEY=1), and their target must still fail. Banned or outside paths in
 mutants are never read: readset refuses them before git or the filesystem is touched, and the test guard raises before
-open()/os.open()/a subprocess acts. Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree."""
+open()/os.open()/a subprocess acts. Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree.
+v2.3: a BASELINE per pass must pass first, and an infrastructure error (an errno-bearing OSError or a full disk in a
+run's output, an incomplete run, or an OSError while preparing or running a mutant) is INVALID and stops the campaign
+(exit 3); test_mutant_runner.py tests this without running test_a0l."""
 import os
 import re
 import subprocess
@@ -25,6 +28,15 @@ FALLBACK = "    raise Refusal(f\"regrade AST ({where}): {type(n).__name__} at li
 MUTANTS = [
     # classification
     ("native-any-schema", "Classify.test_table", 'if model == "ratio_nd" and schema == NATIVE_SCHEMA:', 'if model == "ratio_nd":'),
+    # v2.3: ADAPTER-III (closure_nuwro, model closure, schema pvl-ratio/1)
+    ("adapter3-native", "Classify.test_table", 'if (model, schema) == ADAPTER_III:\n        return "ADAPTER-III"',
+     'if (model, schema) == ADAPTER_III:\n        return "NATIVE"'),
+    ("adapter3-any-model", "Classify.test_table", "    if (model, schema) == ADAPTER_III:\n", "    if schema == ADAPTER_III[1]:\n"),
+    ("adapter3-gone", "Classify.test_table", '    if (model, schema) == ADAPTER_III:\n        return "ADAPTER-III"\n', ""),
+    ("sums-name-unpinned-only", "Survey.test_full_record", '"sums_name": sums_name(pin, sums_text) if pin else None,',
+     '"sums_name": sums_name(pin, sums_text) if pin and not paths else None,'),
+    ("cap-drops-pvl", "Controls.test_cap_names_the_pvl_loader",
+     "    \"nd-unfolding/pv-ladder/pvl_lib.py\": ('RATIO_SCHEMA = \"pvl-ratio/1\"', \"def row_weight(gen, names, ratio, pass_truth):\"),\n", ""),
     ("eavail-native", "Classify.test_table", 'if (model, schema) == ADAPTER_I:\n        return "ADAPTER-I"',
      'if (model, schema) == ADAPTER_I:\n        return "NATIVE"'),
     ("unknown-as-native", "Classify.test_table", 'if not found:\n        return "UNKNOWN-NOT-COMMITTED"',
@@ -171,8 +183,8 @@ MUTANTS = [
      '            elif pin is None and manifest.get(name, (None, None)) != (None, None):\n', "            elif False:\n"),
     ("nominal-manifest-pin-ignored", "Controls.test_nominal_with_a_manifest_ratio_is_rejected",
      "                pin = pin or manifest[name][1]\n", "                pass\n"),
-    ("classify-default-native", "Classify.test_table", '        return "ADAPTER-II"\n    return "REJECTED"\n',
-     '        return "ADAPTER-II"\n    return "NATIVE"\n'),
+    ("classify-default-native", "Classify.test_table", '        return "ADAPTER-III"\n    return "REJECTED"\n',
+     '        return "ADAPTER-III"\n    return "NATIVE"\n'),
     # the read set: allowlist, bypass and outside-repo
     ("allowlist-extra-scan", "Boundary.test_survey_reads_only_manifest_paths", SURVEY_TOP, SURVEY_TOP + '    rs.read("AGENTS.md")\n'),
     ("allowlist-grows", "Boundary.test_static_allowlist_is_exactly_the_pinned_set", ALLOW, ALLOW[:-2] + ', "AGENTS.md"})'),
@@ -193,21 +205,73 @@ for i, p in enumerate(readset.DENY_PREFIXES):
 # the director (2026-12-02): these kills must come from a test of the boundary itself, not from run() completing.
 NO_SURVEY_PASS = {m[0] for m in MUTANTS if m[1].startswith("Boundary.")}
 src = (HERE / "a0l.py").read_text()
-surv = err = 0
-with tempfile.TemporaryDirectory() as td:
-    for name, target, old, new in MUTANTS:
+# v2.3 (the director's rule of 2026-12-04): an infrastructure error is never a verdict. Any errno-bearing OSError line
+# ("<Name>: [Errno N] ..."; the test guard raises PermissionError without an errno) or a full disk anywhere in a run's
+# output, or a run that did not run exactly the baseline's tests (per pass), is INVALID, and the campaign stops there.
+INFRA = re.compile(r"^\w*Error: \[Errno \d+\]|No space left on device|\bENOSPC\b", re.M)
+PASSES = {"": {}, " [Survey skipped]": {"A0L_NO_SURVEY": "1"}}
+
+
+def classify(r: subprocess.CompletedProcess, n_base: int, target: str) -> tuple[str, list]:
+    """("KILLED" | "SURVIVED" | "INVALID", failing tests); KILLED only by an assertion FAILURE of the target."""
+    ran = re.search(r"^Ran (\d+) tests?", r.stderr, re.M)
+    if INFRA.search(r.stderr) or INFRA.search(r.stdout) or not ran or int(ran.group(1)) != n_base:
+        return "INVALID", []
+    failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
+    return ("KILLED" if target in failed else "SURVIVED"), failed
+
+
+def run_tests(module: Path, extra: dict) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", str(HERE / "test_a0l.py")], capture_output=True, text=True,
+                          env={**os.environ, "A0L_MODULE": str(module), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
+                               "OMP_NUM_THREADS": "1", **extra})
+
+
+def campaign(mutants, src: str, td: Path, n_base: dict, runner=run_tests, out=print) -> int:
+    """Run each mutant (twice for the read-boundary ones); stop at the first INVALID (an OSError while preparing or
+    running it counts too). Exit 0 every mutant killed, 1 a survivor or anchor error, 3 stopped INVALID."""
+    surv = err = 0
+    for name, target, old, new in mutants:
         if src.count(old) != 1:
-            print(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
-        m = Path(td) / "a0l.py"; m.write_text(src.replace(old, new))
-        passes = [("", {})] + ([(" [Survey skipped]", {"A0L_NO_SURVEY": "1"})] if name in NO_SURVEY_PASS else [])
-        for label, extra in passes:
-            r = subprocess.run([sys.executable, "-I", str(HERE / "test_a0l.py")], capture_output=True, text=True,
-                               env={**os.environ, "A0L_MODULE": str(m), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
-                                    "OMP_NUM_THREADS": "1", **extra})
-            failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
-            if target in failed:
-                print(f"MUTANT {name}{label}: KILLED by {target} ({len(failed) - 1} other failing tests)")
+            out(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
+        labels = [""] + ([" [Survey skipped]"] if name in NO_SURVEY_PASS else [])
+        for label in labels:
+            try:
+                m = td / "a0l.py"
+                m.write_text(src.replace(old, new))
+                r = runner(m, PASSES[label])
+                verdict, failed = classify(r, n_base[label], target)
+            except OSError as e:
+                verdict, failed, r = "INVALID", [], subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}")
+            if verdict == "INVALID":
+                out(f"MUTANT {name}{label}: INVALID (an infrastructure error or an incomplete run: "
+                    f"{(r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]})")
+                out(f"CAMPAIGN STOPPED at {name}{label}: INVALID; nothing after it is run or credited")
+                return 3
+            if verdict == "KILLED":
+                out(f"MUTANT {name}{label}: KILLED by {target} ({len(failed) - 1} other failing tests)")
             else:
-                print(f"MUTANT {name}{label}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
-print(f"MUTANTS {len(MUTANTS)}; not killed by their target: {surv}; anchor errors: {err}")
-sys.exit(1 if surv or err else 0)
+                out(f"MUTANT {name}{label}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
+    out(f"MUTANTS {len(mutants)}; not killed by their target: {surv}; anchor errors: {err}")
+    return 1 if surv or err else 0
+
+
+def main() -> int:
+    n_base = {}
+    with tempfile.TemporaryDirectory() as td:
+        b = Path(td) / "a0l.py"
+        b.write_text(src)
+        for label, extra in PASSES.items():     # v2.3: a baseline per pass, run exactly as the mutants are
+            base = run_tests(b, extra)
+            ran = re.search(r"^Ran (\d+) tests?", base.stderr, re.M)
+            if base.returncode != 0 or not ran or not re.search(r"^OK", base.stderr, re.M) or INFRA.search(base.stderr):
+                print(f"BASELINE{label}: FAILED (rc {base.returncode}); {base.stderr.strip().splitlines()[-3:]}")
+                print("RC=2")
+                return 2
+            n_base[label] = int(ran.group(1))
+            print(f"BASELINE{label}: {ran.group(1)} tests, all OK")
+        return campaign(MUTANTS, src, Path(td), n_base)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

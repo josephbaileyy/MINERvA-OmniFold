@@ -1,5 +1,20 @@
 # FDBIAS Amendment A, step A0-L v2.2: the local truth-adapter schema check (2026-12-03; RUN once, as run-2)
 
+## v2.3: closure_nuwro classified ADAPTER-III (DRAFT, NOT RUN, NOT BOUND; package v2.3 step 4)
+
+**By** limitation-resolver, 2026-12-04, under the director's rulings of that day ((5): the verdict is an A0-L v2.3
+re-run with the ADAPTER-III class, local and read-only, on the director's GO naming the launcher sha). run-2 stays as
+the record of v2.2.
+
+| file | sha256 | what changed |
+|---|---|---|
+| `a0l.py` | `937c5e23cbd9c77dea5a3039dd990eceb1bf4108a0196e26c2a4d71fe59c65a4` | ADAPTER-III = model closure with schema pvl-ratio/1; `MANIFEST_SHA256` → manifest v2.3 `33cf9d5f`; `pvl_lib.py` (`f8a7d2c2…`) added to CODE_PINS, with two C-CAP needles (`RATIO_SCHEMA = "pvl-ratio/1"`, `def row_weight(gen, names, ratio, pass_truth):`); `sums_name` is recorded for every pinned truth found in the prep sums (so closure_nuwro keeps `ratios/L-5D-PV/nuwro.json`, as Amendment A requires of A0-L, now that it has a committed path); the record's schema is `fdbias-a0l/3`. |
+| `test_a0l.py` | `fceafd816c5df03d615aad454bd73242c4151023c874b055886977fc74e2fe31` | closure_nuwro expected as (closure, pvl-ratio/1, `38e47eb6…`) → ADAPTER-III; NuWro still HAS-NATIVE-MEMBER (W3); the static allowlist gains `pvl_lib.py`; four classify cases and a family case added; a C-CAP test for the pvl loader. |
+| `mutants_a0l.py` | `21fb8ab6a8fbfd43714ec2a8810658c4ee7fc4f75ee7465a66cada9c9eed15f8` | Five ADAPTER-III mutants; `classify-default-native` re-pointed to the new last branch; a baseline per pass; the INVALID rule (an infrastructure error stops the campaign, never SURVIVED). 88 mutants. |
+| `test_mutant_runner.py` | `3f695945974ed2f5281784d94f34f017fb145eede0333fcf5b4df1bd340419ac` | New, 4 tests of the runner's verdicts, including each pass's own baseline count. |
+
+`../adapters/fdbias_core.py` re-pins `a0l.py` (it compiles A0-L's AST evaluator from those bytes).
+
 **By** limitation-resolver, under Amendment A rev 2 (bound `105d826a`, on main by #1634) and the director's rulings of
 2026-12-02. **A0-L binds no retained set.** Its verdict is HELD until the adapter package returns to the director.
 

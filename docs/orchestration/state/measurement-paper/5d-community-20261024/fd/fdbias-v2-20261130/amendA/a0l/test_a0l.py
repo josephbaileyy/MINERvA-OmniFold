@@ -23,7 +23,8 @@ REPO = a0l.REPO
 readset = a0l.readset
 REGRADE_SRC = (REPO / "nd-unfolding/fd_f0_regrade.py").read_text()
 
-# The expected survey: A0-L v1 record b5d82620 (the director ruled its verdicts stand), written out independently.
+# The expected survey: A0-L v1 record b5d82620 (the director ruled its verdicts stand), written out independently;
+# v2.3: closure_nuwro is committed (manifest v2.3) and classified ADAPTER-III (the director's rulings of 2026-12-04).
 WANT = {  # name: (model, schema, pin)
     "nominal": ("nominal", None, None),
     "A7_mnvtune": ("f4", "s5p-coarse-ratio/1", "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"),
@@ -33,23 +34,23 @@ WANT = {  # name: (model, schema, pin)
     "W1": ("eavail_shape", "s5n-eavail-ratio/1", "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767"),
     "W3": ("ratio_nd", "s5e-shape-ratio/1", "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb"),
     "A7_nuwro": ("f4", "s5p-fine-ratio/1", "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601"),
-    "closure_nuwro": ("closure", None, "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e"),
+    "closure_nuwro": ("closure", "pvl-ratio/1", "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e"),
     "stage0c_gibuu": ("eavail_shape", "s5n-eavail-ratio/1", "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b"),
     "A7_gibuu": ("f4", "s5p-fine-ratio/1", "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77"),
 }
 WANT_VERDICT = {"nominal": "NATIVE", "A7_mnvtune": "ADAPTER-II", "W2": "NATIVE", "A7_genie_mec": "ADAPTER-II",
                 "A7_genie_cv": "ADAPTER-II", "W1": "ADAPTER-I", "W3": "NATIVE", "A7_nuwro": "ADAPTER-II",
-                "closure_nuwro": "UNKNOWN-NOT-COMMITTED", "stage0c_gibuu": "ADAPTER-I", "A7_gibuu": "ADAPTER-II"}
+                "closure_nuwro": "ADAPTER-III", "stage0c_gibuu": "ADAPTER-I", "A7_gibuu": "ADAPTER-II"}
 WANT_FAMILY = {"GENIE": "HAS-NATIVE-MEMBER", "NuWro": "HAS-NATIVE-MEMBER", "GiBUU": "EMPTY-WITHOUT-ADAPTERS"}
 WANT_FAMILY_MEMBERS = {"GENIE": ["nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv"],
                        "NuWro": ["W1", "W3", "A7_nuwro", "closure_nuwro"], "GiBUU": ["stage0c_gibuu", "A7_gibuu"]}
 AMENDA_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA"
-WANT_STATIC_ALLOW = {  # the amendment, the manifest, and the 7 pinned files
+WANT_STATIC_ALLOW = {  # the amendment, the manifest, and the 8 pinned files
     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md",
     f"{AMENDA_REL}/manifest/ratio_manifest.tsv",
     "nd-unfolding/fd_1b_toys.py", "nd-unfolding/s5n_pseudo.py", "nd-unfolding/fd_f0_regrade.py",
     "nd-unfolding/s5e_candidate.py", "nd-unfolding/s5e_deform.py", "nd-unfolding/pv-ladder/prep-SHA256SUMS",
-    f"{AMENDA_REL}/manifest/readset.py",
+    f"{AMENDA_REL}/manifest/readset.py", "nd-unfolding/pv-ladder/pvl_lib.py",
 }
 SAFE_ROOTS = tuple(os.path.realpath(p) for p in {sys.prefix, sys.base_prefix, *site.getsitepackages()})
 
@@ -156,7 +157,10 @@ class Classify(unittest.TestCase):
                  (("A7_x", "f4", "s5e-shape-ratio/1", True), "REJECTED"),
                  (("closure_nuwro", "closure", None, False), "UNKNOWN-NOT-COMMITTED"),
                  (("W2", "ratio_nd", None, False), "UNKNOWN-NOT-COMMITTED"),
-                 (("closure_nuwro", "closure", "s5e-shape-ratio/1", True), "REJECTED")]
+                 (("closure_nuwro", "closure", "s5e-shape-ratio/1", True), "REJECTED"),
+                 (("closure_nuwro", "closure", "pvl-ratio/1", True), "ADAPTER-III"),
+                 (("closure_nuwro", "ratio_nd", "pvl-ratio/1", True), "REJECTED"),   # only the closure model
+                 (("W2", "closure", "s5p-fine-ratio/1", True), "REJECTED")]
         for args, want in cases:
             with self.subTest(args=args):
                 self.assertEqual(a0l.classify(*args), want)
@@ -170,6 +174,7 @@ class Family(unittest.TestCase):
                          "NO-NATIVE-MEMBER-UNLESS-UNKNOWN-RESOLVES")
         self.assertEqual(a0l.family_status({"a": "ADAPTER-I", "b": "ADAPTER-II"}), "EMPTY-WITHOUT-ADAPTERS")
         self.assertEqual(a0l.family_status({"a": "REJECTED"}), "EMPTY-WITHOUT-ADAPTERS")
+        self.assertEqual(a0l.family_status({"a": "ADAPTER-III", "b": "ADAPTER-I"}), "EMPTY-WITHOUT-ADAPTERS")
 
     def test_build_set_is_the_amendments(self):
         self.assertEqual({f: list(m) for f, m in a0l.BUILD.items()}, WANT_FAMILY_MEMBERS)
@@ -465,6 +470,14 @@ class Controls(unittest.TestCase):
         self.assertIn('if r is None or r.get("schema") != "s5e-shape-ratio/1":',
                       a0l.CAPABILITY["nd-unfolding/s5e_deform.py"])
         self.assertIn('    s5e_deform.install_ratio_truth(s5n_pseudo)', a0l.CAPABILITY["nd-unfolding/s5e_candidate.py"])
+
+    def test_cap_names_the_pvl_loader(self):
+        """v2.3: ADAPTER-III rests on pvl_lib's pinned pvl-ratio/1 loader."""
+        pvl = "nd-unfolding/pv-ladder/pvl_lib.py"
+        self.assertIn(pvl, a0l.CODE_PINS)
+        self.assertEqual(set(a0l.CAPABILITY.get(pvl, ())),
+                         {'RATIO_SCHEMA = "pvl-ratio/1"', "def row_weight(gen, names, ratio, pass_truth):"})
+        self._refuses("CODE_PINS", {**a0l.CODE_PINS, pvl: "0" * 64}, f"^C-PIN: {pvl}")
 
     def test_clean_pathspecs_are_the_running_code(self):
         self.assertEqual(a0l.CLEAN_PATHSPECS, ("nd-unfolding", AMENDA_REL))
