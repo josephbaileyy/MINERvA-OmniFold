@@ -11,7 +11,7 @@ at PLACED_COMMIT. Its sha256 must equal each of three records, all read at that 
 fd_f0_regrade.py and prep-SHA256SUMS must also be the bytes A0-L pins (a0l.py CODE_PINS). No other file is opened.
 
 Usage: python3 -I make_ratio_manifest.py           (writes ratio_manifest.tsv next to this file)
-       python3 -I make_ratio_manifest.py --check   (exit 0 only if the committed file equals what would be written)
+       python3 -I make_ratio_manifest.py --check   (exit 0 only if the worktree's ratio_manifest.tsv equals what would be written)
 """
 from __future__ import annotations
 
@@ -43,9 +43,11 @@ _REGRADE_LINE = re.compile(r'^\s*"closure_nuwro": "([0-9a-f]{64})",', re.M)
 def show(rev: str, rel: str) -> bytes:
     # MANIFEST_GEN_REPO lets the mutant runner test a copy kept outside the repository; read at call time, never at import
     where = os.environ["MANIFEST_GEN_REPO"] if "MANIFEST_GEN_REPO" in os.environ else str(HERE)
-    top = subprocess.run(["git", "-C", where, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                         check=True).stdout.strip()
-    return subprocess.run(["git", "-C", top, "show", f"{rev}:{rel}"], capture_output=True, check=True).stdout
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}     # as readset: no inherited git state
+    top = subprocess.run(["git", "--no-replace-objects", "-C", where, "rev-parse", "--show-toplevel"], capture_output=True,
+                         text=True, check=True, env=env).stdout.strip()
+    return subprocess.run(["git", "--no-replace-objects", "-C", top, "show", f"{rev}:{rel}"], capture_output=True,
+                          check=True, env=env).stdout
 
 
 def sha256(data: bytes) -> str:

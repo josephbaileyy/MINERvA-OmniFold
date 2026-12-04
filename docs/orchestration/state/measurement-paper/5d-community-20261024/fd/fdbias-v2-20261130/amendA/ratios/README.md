@@ -14,5 +14,5 @@ manifest names it:
 2. `nd-unfolding/pv-ladder/prep-SHA256SUMS`, the `./ratios/L-5D-PV/nuwro.json` line (the producer's sums);
 3. the fetch record's `SHA256SUMS`, the `nuwro.json` line.
 
-The file has schema `pvl-ratio/1`. No bound route reads that schema yet: A0-L's classifier and fd_1b_toys have none.
-Adapter (iii) is the route the director ruled for it (2026-12-04), as a separate package.
+The file has schema `pvl-ratio/1`. In package v2.3 (not bound yet), adapter (iii) weights it (`../adapters/adapter_iii.py`)
+and A0-L v2.3 classifies it ADAPTER-III (`../a0l/a0l.py`); fd_1b_toys itself has no route for it.

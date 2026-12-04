@@ -7,14 +7,11 @@ open()/os.open()/a subprocess acts. Exact-count anchors; exit 0 only if every mu
 v2.3: a BASELINE per pass must pass first, and an infrastructure error (an errno-bearing OSError or a full disk in a
 run's output, an incomplete run, or an OSError while preparing or running a mutant) is INVALID and stops the campaign
 (exit 3); test_mutant_runner.py tests this without running test_a0l."""
-import errno
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -208,88 +205,56 @@ for i, p in enumerate(readset.DENY_PREFIXES):
 # the director (2026-12-02): these kills must come from a test of the boundary itself, not from run() completing.
 NO_SURVEY_PASS = {m[0] for m in MUTANTS if m[1].startswith("Boundary.")}
 src = (HERE / "a0l.py").read_text()
-# v2.3 (the director's rule of 2026-12-04): an infrastructure error is never a verdict. Any errno-bearing OSError line
-# ("<Name>: [Errno N] ..."; the test guard raises PermissionError without an errno) or a full disk anywhere in a run's
-# output, or a run that did not run exactly the baseline's tests (per pass), is INVALID, and the campaign stops there.
-DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded|\bENOSPC\b")
-# Only an INFRASTRUCTURE errno makes an errno line INVALID (the director's ruling (a), 2026-12-04): resolved by symbolic
-# name from this platform's errno module (an unknown name fails loudly), plus any negative errno. Any other errno line
-# (ENOENT, EACCES, ...; mutants here cause them on purpose) counts nowhere: neither INVALID nor evidence of a kill.
-INFRA_ERRNO_NAMES = ("EIO", "ENOMEM", "ENFILE", "EMFILE", "EFBIG", "ENOSPC", "EROFS", "ENOBUFS", "EDQUOT", "EAGAIN")
-INFRA_ERRNOS = frozenset(getattr(errno, n) for n in INFRA_ERRNO_NAMES)
-ERRNO_LINE = re.compile(r"^[\w.]+: \[Errno (-?\d+)\]", re.M)
-
-
-def infra(text: str) -> bool:
-    """A full disk or exceeded quota named anywhere, or an exception line with an infrastructure or negative errno."""
-    return bool(DISK_FULL.search(text)) or any(int(n) < 0 or int(n) in INFRA_ERRNOS for n in ERRNO_LINE.findall(text))
-# round 2 (the director, 2026-12-04): a statvfs monitor, a floor and a start gate, as in mutants-crd.py
-FLOOR = 2 * 1024 ** 3               # bytes; the least free space a run may see
-START_GATE = 30 * 1024 ** 3         # bytes; the campaign refuses to start below this
-WATCH = tuple(dict.fromkeys(("/tmp", tempfile.gettempdir(), str(HERE))))   # the temporary trees and the worktree
-POLL = 0.5
-
-
-def free_now(paths=WATCH) -> int:
-    try:
-        return min(shutil.disk_usage(p).free for p in paths)
-    except OSError:
-        return 0
-
-
-def watched(fn, *a, poll=POLL):
-    """(fn(*a), the least free space seen on WATCH, sampled before, every `poll` seconds during, and after the call)."""
-    low, stop = [free_now()], threading.Event()
-
-    def loop():
-        while not stop.wait(poll):
-            low.append(free_now())
-    th = threading.Thread(target=loop, daemon=True)
-    th.start()
-    try:
-        out = fn(*a)
-    finally:
-        stop.set()
-        th.join()
-    return out, min(low + [free_now()])
 PASSES = {"": {}, " [Survey skipped]": {"A0L_NO_SURVEY": "1"}}
+# v2.3 round 2 (read v23-1, findings 11 and 12; the director's rulings of 2026-12-04): every run goes through
+# ../unittest_json_shim.py with a real deadline, and its verdict comes from ../mutant_verdicts.py: the parent's exact JSON
+# result, never stderr text; an ERROR of the target is INVALID; infrastructure checks on both streams, baseline included.
+sys.path.insert(0, str(HERE.parent))
+import mutant_verdicts as mv  # noqa: E402
+
+TEST = "test_a0l.py"
+TIMEOUT = 600   # s. The measured baseline wall 7.904 s (receipts-v2.3-faeee6de/a0l/tests-v2.3.txt) x3 = 23.7 s, below the 600 s floor.
 
 
-def classify(r: subprocess.CompletedProcess, n_base: int, target: str, low=None) -> tuple[str, list]:
-    """("KILLED" | "SURVIVED" | "INVALID", failing tests); KILLED only by an assertion FAILURE of the target."""
-    rans = re.findall(r"^Ran (\d+) tests?", r.stderr, re.M)    # the LAST tally is this run's own; a child's may be embedded
-    if infra(r.stderr) or infra(r.stdout) or not rans or int(rans[-1]) != n_base \
-            or (low is not None and low < FLOOR):
-        return "INVALID", []
-    failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
-    return ("KILLED" if target in failed else "SURVIVED"), failed
+def invalid_line(name, r, low):
+    tail = (r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]
+    return f"MUTANT {name}: INVALID (an infrastructure error, an incomplete or abnormal run, or an ERROR of the target; rc {r.returncode}; least free {low}; {tail})"
 
 
-def run_tests(module: Path, extra: dict) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-I", str(HERE / "test_a0l.py")], capture_output=True, text=True,
-                          env={**os.environ, "A0L_MODULE": str(module), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
-                               "OMP_NUM_THREADS": "1", **extra})
+def env_for(module: Path, extra: dict) -> dict:
+    return {**os.environ, "A0L_MODULE": str(module), "A0L_REPO": REPO, "OPENBLAS_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1", **extra}
 
 
-def campaign(mutants, src: str, td: Path, n_base: dict, runner=run_tests, out=print, watch=None) -> int:
-    """Run each mutant (twice for the read-boundary ones); stop at the first INVALID (an OSError while preparing or
-    running it counts too). Exit 0 every mutant killed, 1 a survivor or anchor error, 3 stopped INVALID."""
+def run(module: Path, extra: dict):
+    """(CompletedProcess, the shim's JSON result or None) for the copy at module in one pass; the result is removed."""
+    result = module.parent / "result.json"
+    try:
+        return mv.run_suite(HERE / TEST, result, env_for(module, extra), TIMEOUT)
+    finally:
+        if result.exists():
+            result.unlink()
+
+
+def campaign(mutants, src: str, td: Path, n_base: dict, runner=run, out=print, watch=None) -> int:
+    """Run each mutant (twice for the read-boundary ones); stop at the first INVALID. Exit 0 every mutant killed,
+    1 a survivor or anchor error, 3 stopped INVALID."""
     surv = err = 0
     for name, target, old, new in mutants:
         if src.count(old) != 1:
             out(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
         labels = [""] + ([" [Survey skipped]"] if name in NO_SURVEY_PASS else [])
         for label in labels:
+            low = None
             try:
                 m = td / "a0l.py"
                 m.write_text(src.replace(old, new))
-                r, low = (watch or watched)(runner, m, PASSES[label])
-                verdict, failed = classify(r, n_base[label], target, low)
+                (r, res), low = (watch or mv.watched)(runner, m, PASSES[label], paths=(str(td), str(HERE)))
+                verdict, failed = mv.classify(r, res, n_base[label], target, low)
             except (OSError, subprocess.TimeoutExpired) as e:
                 verdict, failed, r = "INVALID", [], subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}")
             if verdict == "INVALID":
-                out(f"MUTANT {name}{label}: INVALID (an infrastructure error or an incomplete run: "
-                    f"{(r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]})")
+                out(invalid_line(name + label, r, low))
                 out(f"CAMPAIGN STOPPED at {name}{label}: INVALID; nothing after it is run or credited")
                 return 3
             if verdict == "KILLED":
@@ -301,23 +266,28 @@ def campaign(mutants, src: str, td: Path, n_base: dict, runner=run_tests, out=pr
 
 
 def main() -> int:
-    if free_now() < START_GATE:
-        print(f"START GATE: {free_now()} bytes free on {WATCH}, below {START_GATE}; refusing to start")
-        print("RC=2")
-        return 2
     n_base = {}
     with tempfile.TemporaryDirectory() as td:
+        ok, free = mv.start_ok((td, str(HERE)))
+        if not ok:
+            print(f"START GATE: {free[0]} bytes and {free[1]} inodes free, below {mv.START_GATE} / {mv.INODE_FLOOR}; refusing")
+            print("RC=2")
+            return 2
         b = Path(td) / "a0l.py"
         b.write_text(src)
-        for label, extra in PASSES.items():     # v2.3: a baseline per pass, run exactly as the mutants are
-            base, low = watched(run_tests, b, extra)
-            ran = (re.findall(r"^Ran (\d+) tests?", base.stderr, re.M) or [None])[-1]
-            if base.returncode != 0 or not ran or not re.search(r"^OK", base.stderr, re.M) or infra(base.stderr) or low < FLOOR:
-                print(f"BASELINE{label}: FAILED (rc {base.returncode}); {base.stderr.strip().splitlines()[-3:]}")
+        for label, extra in PASSES.items():     # a baseline per pass, run exactly as the mutants are
+            try:
+                (base, res), low = mv.watched(run, b, extra, paths=(td, str(HERE)))
+            except (OSError, subprocess.TimeoutExpired) as e:
+                print(f"BASELINE{label}: INVALID ({type(e).__name__}: {e})")
                 print("RC=2")
                 return 2
-            n_base[label] = int(ran)
-            print(f"BASELINE{label}: {ran} tests, all OK")
+            if not mv.baseline_ok(base, res, low):
+                print(f"BASELINE{label}: FAILED (rc {base.returncode}; result {res}; least free {low}); {base.stderr.strip().splitlines()[-3:]}")
+                print("RC=2")
+                return 2
+            n_base[label] = res["testsRun"]
+            print(f"BASELINE{label}: {res['testsRun']} tests, all OK; least free {low[0]} bytes and {low[1]} inodes (f_favail)")
         return campaign(MUTANTS, src, Path(td), n_base)
 
 

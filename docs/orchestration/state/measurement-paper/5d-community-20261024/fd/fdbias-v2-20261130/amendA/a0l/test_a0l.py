@@ -628,6 +628,7 @@ class Survey(unittest.TestCase):
         self.assertEqual({f: list(s["members"]) for f, s in self.rec["families"].items()}, WANT_FAMILY_MEMBERS)
         self.assertEqual(self.rec["families_without_native_member"], ["GiBUU"])
         self.assertEqual(self.rec["truths"]["closure_nuwro"]["sums_name"], "ratios/L-5D-PV/nuwro.json")
+        self.assertEqual(self.rec["schema"], "fdbias-a0l/3")
 
     def test_paths_are_the_manifests(self):
         rs = readset.ReadSet(REPO, readset.head(REPO), {readset.MANIFEST_REL})

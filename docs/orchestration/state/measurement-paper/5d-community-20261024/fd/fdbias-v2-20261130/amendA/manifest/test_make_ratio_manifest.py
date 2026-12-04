@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -113,6 +114,26 @@ class Manifest(unittest.TestCase):
                          ["nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv", "W1", "W3", "A7_nuwro",
                           "stage0c_gibuu", "A7_gibuu", "closure_nuwro"])
         self.assertEqual(rows[-1], f"closure_nuwro\t{CLOSURE}\t{PIN}")
+
+    def test_check_mode_exit_status(self):
+        """--check exits 0 when the worktree manifest equals the generated text, 1 when it differs (via main())."""
+        g = self.g
+        text = g.manifest_text()
+        saved_here, saved_env = g.HERE, os.environ.get("MANIFEST_GEN_REPO")
+        with tempfile.TemporaryDirectory() as td:
+            os.environ["MANIFEST_GEN_REPO"] = str(saved_here)       # git still runs in the repository
+            g.HERE = Path(td)                                        # while main() checks a manifest in td
+            try:
+                (Path(td) / "ratio_manifest.tsv").write_text(text)
+                self.assertEqual(g.main(["make_ratio_manifest.py", "--check"]), 0)
+                (Path(td) / "ratio_manifest.tsv").write_text(text + "x\n")
+                self.assertEqual(g.main(["make_ratio_manifest.py", "--check"]), 1)
+            finally:
+                g.HERE = saved_here
+                if saved_env is None:
+                    os.environ.pop("MANIFEST_GEN_REPO", None)
+                else:
+                    os.environ["MANIFEST_GEN_REPO"] = saved_env
 
     def test_record_pin_must_equal_the_placed_file(self):
         def get(rev, r):

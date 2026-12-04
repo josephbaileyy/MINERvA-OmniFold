@@ -213,6 +213,14 @@ class Guards(unittest.TestCase):
         e[3][2] += 0.01
         self.assertIn("grid", refusal_of(self, adapter_iii.weight, dict(INPUTS, edges=e), 1.0, self.ratio))
 
+    def test_edges_refused_on_every_axis(self):
+        for k in range(5):
+            with self.subTest(axis=AXES[k]):
+                e = fine_edges()
+                e[k] = e[k].copy()
+                e[k][1] += 0.001
+                self.assertIn("grid", refusal_of(self, adapter_iii.weight, dict(INPUTS, edges=e), 1.0, self.ratio))
+
     def test_edges_count_refused(self):
         self.assertIn("grid", refusal_of(self, adapter_iii.weight, dict(INPUTS, edges=fine_edges()[:4]), 1.0, self.ratio))
 
@@ -254,6 +262,18 @@ class Unchanged(unittest.TestCase):
         for t in LOCAL:
             with self.subTest(truth=t):
                 self.assertTrue(np.array_equal(w2[t], w3[t]))
+
+    def test_reversed_install_order_changes_no_weight(self):
+        """(iii) installed before (ii) and (i): closure_nuwro's and the local truths' weights are unchanged."""
+        rev = (adapter_iii, adapter_ii, adapter_i)
+        b = bound(*LOCAL, "closure_nuwro", adapters=ALL3)
+        with core.adapted(b, ALL3) as s:
+            fwd = {t: ok_or_fail(self, s.truth_weight, t, INPUTS) for t in LOCAL + ("closure_nuwro",)}
+        with core.adapted(b, rev) as s:
+            back = {t: ok_or_fail(self, s.truth_weight, t, INPUTS) for t in LOCAL + ("closure_nuwro",)}
+        for t in fwd:
+            with self.subTest(truth=t):
+                self.assertTrue(np.array_equal(fwd[t], back[t]))
 
     def test_dispatch_passes_other_names_through(self):
         seen, sentinel = [], object()
@@ -374,6 +394,10 @@ class Evidence(unittest.TestCase):
                     if l.startswith("stab_control_closure_closure_nuwro\t"))
         argv = line.split("\t")
         self.assertEqual(argv[argv.index("--npz") + 1], pins["files"]["npz"]["path"])
+        self.assertEqual(argv[argv.index("--expect-npz-sha256") + 1], npz_pin, "the queue's expected npz pin")
+        toys = self.show("nd-unfolding/fd_1b_toys.py")
+        self.assertIn(b"(npz_sha, bkg_sha) != (s1_assemble.INPUT_NPZ_SHA256, s1_assemble.BKG_SHA256)", toys,
+                      "fd_1b_toys enforces the same npz pin")
         for rel in ("nd-unfolding/s5p_nullexp.py", "nd-unfolding/fd_1b_toys.py"):
             self.assertIn(b"    inputs = s5c_unfold.load_inputs(a.npz)\n", self.show(rel), rel)
 
