@@ -10,6 +10,11 @@ baseline passes and every mutant is killed. Run: python3 -I mutants-crd.py
 Before anything, the runner checks the PRODUCTION BOUND and VBOUND against the production files' sha256. Every kill must
 also reconcile the harness's CASES tally with its per-case results.
 
+An infrastructure error is never a verdict (v1.1, the director's rule of 2026-12-04). A mutant is INVALID, and the
+campaign STOPS there (exit 3; nothing after it runs or is credited), if a full disk appears anywhere in the harness's
+output, if the harness's own stderr shows an errno-bearing OSError, if the tally does not reconcile (an incomplete run),
+or if preparing or running the mutant raises OSError. test_mutants_crd_runner.py tests this without running the harness.
+
 Not mutated (stated), as in package (a):
 - the validator's NUL/non-ASCII byte checks;
 - the pre-ssh SENT-MISMATCH;
@@ -230,30 +235,66 @@ def harness(d: Path):
     return r, names, failed
 
 
-for var, g in (("BOUND", R), ("VBOUND", V)):
-    want = hashlib.sha256((HERE / g).read_bytes()).hexdigest()
-    if not re.search(rf"^{var}={want} ", src[C], re.M):
-        print(f"PRODUCTION {var}: does not bind {g} ({want}); refusing to run")
-        sys.exit(2)
-surv = err = 0
-with tempfile.TemporaryDirectory() as td:
-    package(Path(td) / "baseline")
-    r, baseline, failed = harness(Path(td) / "baseline")
-    if r.returncode != 0 or not baseline or failed:
-        print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}); {r.stdout[-300:]!r}")
-        sys.exit(2)
-    print(f"BASELINE: {len(baseline)} cases, all PASS")
-    for name, f, target, old, new in MUTANTS:
+# An infrastructure error is never a verdict (the director, 2026-12-04, after an ENOSPC made two mutants "survive"):
+# a full disk named anywhere in the harness's output, or an errno-bearing OSError traceback in the harness's own stderr
+# (the cases' injected EIO faults stay inside their transcripts), or an unreconciled tally (the run did not complete).
+DISK_FULL = re.compile(r"No space left on device|\bENOSPC\b|\[Errno 28\]")
+HARNESS_OSERROR = re.compile(r"^\w*Error: \[Errno \d+\]", re.M)
+
+
+def classify(r, inv, failed, baseline, target) -> str:
+    """KILLED, SURVIVED or INVALID for one mutant's harness run (inv is None when the tally did not reconcile)."""
+    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or HARNESS_OSERROR.search(r.stderr) or inv is None:
+        return "INVALID"
+    return "KILLED" if r.returncode != 0 and inv == baseline and target in failed else "SURVIVED"
+
+
+def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=print) -> int:
+    """Run each mutant; stop at the first INVALID (an OSError while preparing or running it counts too). Exit code:
+    0 every mutant killed, 1 a survivor or anchor error, 3 stopped INVALID (nothing after it is run or credited)."""
+    harness_fn, package_fn = harness_fn or harness, package_fn or package
+    surv = err = 0
+    for name, f, target, old, new in mutants:
         if src[f].count(old) != 1:
-            print(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
-        d = Path(td) / name
-        package(d, f, old, new)
-        r, inv, failed = harness(d)
-        if r.returncode != 0 and inv == baseline and target in failed:
-            print(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing cases)")
+            out(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
+        d = td / name
+        try:
+            package_fn(d, f, old, new)
+            r, inv, failed = harness_fn(d)
+            verdict = classify(r, inv, failed, baseline, target)
+        except OSError as e:
+            r, inv, failed = subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}"), None, []
+            verdict = "INVALID"
+        if verdict == "INVALID":
+            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run; rc {r.returncode}; "
+                f"tail {(r.stderr or r.stdout)[-200:]!r})")
+            out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
+            return 3
+        if verdict == "KILLED":
+            out(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing cases)")
         else:
-            print(f"MUTANT {name}: SURVIVED (target {target}; rc {r.returncode}; inventory "
-                  f"{'= baseline' if inv == baseline else 'DIFFERS'}; failing: {failed}; tail {r.stderr[-200:]!r})"); surv += 1
+            out(f"MUTANT {name}: SURVIVED (target {target}; rc {r.returncode}; inventory "
+                f"{'= baseline' if inv == baseline else 'DIFFERS'}; failing: {failed}; tail {r.stderr[-200:]!r})"); surv += 1
         shutil.rmtree(d, ignore_errors=True)
-print(f"MUTANTS {len(MUTANTS)}; not killed by their target: {surv}; anchor errors: {err}")
-sys.exit(1 if surv or err else 0)
+    out(f"MUTANTS {len(mutants)}; not killed by their target: {surv}; anchor errors: {err}")
+    return 1 if surv or err else 0
+
+
+def main() -> int:
+    for var, g in (("BOUND", R), ("VBOUND", V)):
+        want = hashlib.sha256((HERE / g).read_bytes()).hexdigest()
+        if not re.search(rf"^{var}={want} ", src[C], re.M):
+            print(f"PRODUCTION {var}: does not bind {g} ({want}); refusing to run")
+            return 2
+    with tempfile.TemporaryDirectory() as td:
+        package(Path(td) / "baseline")
+        r, baseline, failed = harness(Path(td) / "baseline")
+        if r.returncode != 0 or not baseline or failed or classify(r, baseline, failed, baseline, "") == "INVALID":
+            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}); {r.stdout[-300:]!r}")
+            return 2
+        print(f"BASELINE: {len(baseline)} cases, all PASS")
+        return campaign(MUTANTS, Path(td), baseline)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

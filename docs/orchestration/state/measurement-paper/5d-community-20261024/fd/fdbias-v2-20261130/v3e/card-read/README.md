@@ -27,7 +27,7 @@ step 0b on the tag's copies (`step0/`).
 | `validate-crd.py` | `221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71` | The validator. Package (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It has the card schema (three candidate lines then `CRD COUNT` per flavour), recomputes MATCH and the verdict from FILE/ABSENT/COUNT and PINS, and adds a count phase to the cut-short rules. |
 | `connect-crd.sh` | `8c6e04b45cbb8b9e387da72173dc492fe0da9de2d7dda67edcfc8c5e26c86747` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. v1.1 changes only BOUND and the header's version. |
 | `harness-crd.py` | `7c40ed2e6d893089561a6784ba8bb8939c42fcd7db2fcfd943cf819d115394bc` | 116 cases (below). |
-| `mutants-crd.py` | `f15a8de2ee923bd9a62796638086d7b2548a7060d88463476aaed3e0c2e63bd9` | 95 mutants, each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
+| `mutants-crd.py` | `ce5f42834c0ec80e80161dab29b57229a82f0bd746b5109a8e85438128850a1b` | 95 mutants, each counted as killed only when its named case fails (other cases may fail too; the receipt prints how many), with the inventory and tally reconciled; production BOUND/VBOUND checked first. |
 
 **The harness on sealed cards.** The real cards are sealed (V3E; CR-1), so unlike package (a) they cannot be fixtures.
 The harness runs a fixture-pinned copy of the package under test:
@@ -84,7 +84,9 @@ symlink followed.
   - `production-pins` does not check step 0's tag line, trailer, row uniqueness or commit (that record was committed
     before use at 31ef09d8 and reviewed at CR-1).
 
-**v1.1 receipts:** pending, after the closure fetch's campaign. They will be `receipts/harness-v1.1.txt` and
+**v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness.
+
+**v1.1 receipts:** pending. They will be `receipts/harness-v1.1.txt` and
 `receipts/mutants-v1.1.txt` at one head.
 
 **v1 receipts** (superseded by v1.1; kept as the record of what run 1 launched), both at head `b922455a`, run from a
