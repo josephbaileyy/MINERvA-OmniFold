@@ -9,11 +9,15 @@ ibucov_f_jobs (the parent directory) and changes no byte of it.
   * The GPU charge gate keeps its own cap (CAP_GPU_NODE_H, DECISION-20261130b) apart from the CPU pilot's 56.4. A GPU
     node's AllocTRES billing value is never assumed: it is read from the reproduction job's own sacct row
     (per_node_billing) and passed in.
-  * The reproduction test compares one unit's DECODED science contents, CPU pilot against GPU, bit for bit: the npz
-    arrays (dtype, shape, bytes) and the science fields of its meta. The job, seconds and env fields are excluded
-    and recorded; file bytes are never compared (each npz records its job and timing; each ROOT file a timestamp).
+  * The reproduction test compares one unit's DECODED science contents, CPU pilot against GPU (amendment 4 of
+    BINDING-3, the director's ruling of 2026-12-04): ks byte for byte; xsec finite on both sides and within the
+    declared relative tolerance XSEC_RTOL; the controls by verdict (every boolean true on both sides), each residual
+    under its own declared threshold on both sides, and every other numeric leaf within NONRESIDUAL_RTOL; every
+    other science field exactly. Bit identity is not required: both sides run the same CPU code at 64 threads, and
+    the reduction order is not deterministic (diag (a): max relative delta 1.05e-13). The job, seconds, env and
+    deploy_head fields are excluded and recorded; file bytes are never compared.
 
-usage: python3 -I -B ibucovf_gpu.py compare CPU_NPZ GPU_NPZ CPU_DONE GPU_DONE   exit 0 identical, 7 not
+usage: python3 -I -B ibucovf_gpu.py compare CPU_NPZ GPU_NPZ CPU_DONE GPU_DONE   exit 0 reproduces, 7 not
        python3 -I -B ibucovf_gpu.py repro-sbatch CONFIG DEPLOY               the reproduction job's script
        python3 -I -B ibucovf_gpu.py estimate-sbatch CONFIG DEPLOY            a 1-node 2-lane bulk-shaped script
        python3 -I -B ibucovf_gpu.py billing SACCT JOBID                       the GPU node's billing value
@@ -21,6 +25,8 @@ usage: python3 -I -B ibucovf_gpu.py compare CPU_NPZ GPU_NPZ CPU_DONE GPU_DONE   
 """
 import io
 import json
+import zipfile
+import math
 import re
 import sys
 from pathlib import Path
@@ -42,8 +48,24 @@ REPRO_NAME = "ibucovf_gpurepro"
 REPRO_LIMIT = "00:30:00"
 GPU_FAMILY = "ibucovf_gpu"
 SCIENCE = ("schema", "unit", "kind", "tune", "extra", "seed", "argv", "controls", "miss_map",
-           "refinement_random_state", "hflux_pt", "deploy_head", "runner_sha256")
-EXCLUDED = ("job", "seconds", "env")
+           "refinement_random_state", "hflux_pt", "runner_sha256")
+EXCLUDED = ("job", "seconds", "env", "deploy_head")   # amendment 4: deploy_head moved here (the CPU pilot ran at M')
+XSEC_RTOL = 1e-10                # amendment 4: xsec's declared relative tolerance
+NONRESIDUAL_RTOL = 1e-10         # amendment 4: a numeric controls leaf that is not a declared residual
+RESIDUALS = {"/C-FILL/max_rel": "c_fill_rtol", "/C-ROO/max_rel": "c_roo_rtol", "/C-SIM/max_rel": "c_sim_rtol"}
+CENTRAL_CONTROLS = ("C-CELLS", "C-DATA", "C-FILL", "C-G2R", "C-ROO", "C-SIM")   # ibucov_f_unit.CONTROLS["central"]
+KEY_RE = re.compile(r"[A-Za-z0-9_.-]+")   # a controls key: no "/" or "[" (a flattened path never aliases another)
+# Amendment 4 rev 3: the central controls' exact flattened leaves and kinds, from the RECORDED products (CPU pilot
+# 62468058 and GPU reproduction 62555107 hold exactly these 15 leaves, of these kinds; a test pins it against both).
+CENTRAL_LEAVES = {"/C-CELLS/finite/10": "bool", "/C-CELLS/finite/5": "bool", "/C-CELLS/pass": "bool",
+                  "/C-DATA/argv_equal": "bool", "/C-DATA/dataFileSha256": "str", "/C-DATA/expected": "str",
+                  "/C-DATA/pass": "bool", "/C-FILL/max_rel": "number", "/C-FILL/pass": "bool", "/C-G2R/pass": "bool",
+                  "/C-ROO/max_rel": "number", "/C-ROO/pass": "bool", "/C-SIM/cells_covered": "int",
+                  "/C-SIM/max_rel": "number", "/C-SIM/pass": "bool"}
+KIND_NAMES = {"bool": "a boolean", "str": "a string", "number": "a number", "int": "an integer"}
+XSEC_COLS = 224      # rev 3.1: the 2-D cells, ibucov_f_core NX * NY (14 * 16), as the readout requires
+EXACT_INT = 2 ** 53   # an integer above this in magnitude is never converted to a float
+CONFIG = Path(__file__).resolve().parent.parent / "config.json"   # the bound config: the residuals' own thresholds
 
 
 def lanes_allowed_gpu(maxrss_kb: dict) -> int:
@@ -160,33 +182,206 @@ def _load(npz_bytes: bytes) -> dict:
         return {k: z[k] for k in z.files}
 
 
-def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes) -> dict:
-    """The reproduction verdict: identical only when ks and xsec agree in dtype, shape and every byte, every SCIENCE
-    meta field agrees exactly, both meta carry exactly SCIENCE + EXCLUDED, and both .done verdicts are PASS."""
+def _rel(x, y) -> np.ndarray:
+    """|x - y| / max(|x|, |y|) elementwise, 0 where both are 0."""
+    x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
+    d, m = np.abs(x - y), np.maximum(np.abs(x), np.abs(y))
+    out = np.zeros_like(d)
+    np.divide(d, m, out=out, where=m > 0)
+    return out
+
+
+def _leaves(obj, path=""):
+    """(path, value) for every leaf of nested dicts; any other value (a list included) is a leaf. A dict key outside
+    KEY_RE raises ValueError."""
+    if isinstance(obj, dict):
+        if not obj:                 # rev 3.1: an empty object is itself a leaf, so the pin sees it
+            yield path, obj
+            return
+        for k in sorted(obj):
+            if not isinstance(k, str) or not KEY_RE.fullmatch(k):
+                raise ValueError("controls key %r under %r is outside [A-Za-z0-9_.-]" % (str(k)[:40], path or "/"))
+            yield from _leaves(obj[k], "%s/%s" % (path, k))
+    else:
+        yield path, obj
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+KIND_OK = {"bool": lambda v: isinstance(v, bool),
+           "str": lambda v: isinstance(v, str),
+           "number": _num,
+           "int": _int}
+
+
+def _finite(v) -> bool:
+    """A float (or an integer of magnitude <= EXACT_INT) that is finite."""
+    return math.isfinite(float(v))
+
+
+def numbers_agree(u, v) -> bool:
+    """Amendment 4's non-residual rule for two numbers: two integers must be equal exactly; otherwise every integer
+    must be at most EXACT_INT in magnitude (so its float is exact), both finite, and within NONRESIDUAL_RTOL."""
+    if _int(u) and _int(v):
+        return u == v
+    if any(_int(w) and abs(w) > EXACT_INT for w in (u, v)):
+        return False
+    return _finite(u) and _finite(v) and float(_rel(u, v)) <= NONRESIDUAL_RTOL
+
+
+def _show(v) -> str:
+    """A bounded rendering of a decoded value for a diff message (never the repr of a huge integer)."""
+    if _int(v) and abs(v) > 10 ** 30:
+        return "<an integer of %d bits>" % v.bit_length()
+    if isinstance(v, (dict, list)):
+        return "<a %s of %d items>" % (type(v).__name__, len(v))
+    return "%.40r" % (v,)
+
+
+def _no_dupes(pairs):
+    d = {}
+    for k, v in pairs:
+        if k in d:
+            raise ValueError("duplicate JSON key %r" % (k[:40],))
+        d[k] = v
+    return d
+
+
+def _json(text: str):
+    """JSON with no duplicate key at any depth (the default decoder silently keeps the last)."""
+    return json.loads(text, object_pairs_hook=_no_dupes)
+
+
+def residual_thresholds(config_bytes: bytes) -> dict:
+    """RESIDUALS' paths with their declared thresholds from the bound config's c2 block (each a positive number)."""
+    cfg = _json(config_bytes.decode())
+    c2 = cfg.get("c2") if isinstance(cfg, dict) else None
+    if not isinstance(c2, dict) or not all(k in c2 for k in RESIDUALS.values()):
+        raise ValueError("the config's c2 is not an object holding %s" % sorted(RESIDUALS.values()))
+    out = {p: c2[k] for p, k in RESIDUALS.items()}
+    if not all(_num(v) and 0 < v < 1 for v in out.values()):
+        raise ValueError("residual thresholds %s" % out)
+    return out
+
+
+def controls_diffs(ca, cb, thr: dict) -> list:
+    """Amendment 4's controls rule. Both sides hold exactly CENTRAL_CONTROLS, each an object whose pass is the boolean
+    True; every key matches KEY_RE; both sides' flattened leaves are exactly CENTRAL_LEAVES, each of its kind. Then:
+    (i) every boolean leaf is true on both sides; (ii) each declared residual is a number with 0 <= value <= its own
+    threshold on both sides; (iii) every other number agrees by numbers_agree, and every other leaf exactly."""
+    if not isinstance(ca, dict) or not isinstance(cb, dict):
+        return ["controls are not objects"]
+    if set(ca) != set(CENTRAL_CONTROLS) or set(cb) != set(CENTRAL_CONTROLS):
+        return ["controls %s / %s are not the central set %s" % (sorted(ca), sorted(cb), list(CENTRAL_CONTROLS))]
+    diffs = []
+    for k in CENTRAL_CONTROLS:
+        for side, c in (("cpu", ca), ("gpu", cb)):
+            if not isinstance(c[k], dict):
+                diffs.append("controls %s: the %s control is not an object" % (k, side))
+            elif c[k].get("pass") is not True:
+                diffs.append("controls %s: the %s pass verdict is %s, not true" % (k, side, _show(c[k].get("pass"))))
+    if diffs:
+        return diffs
+    try:
+        la, lb = dict(_leaves(ca)), dict(_leaves(cb))
+    except ValueError as e:
+        return ["controls: %s" % e]
+    for side, lv in (("cpu", la), ("gpu", lb)):
+        if set(lv) != set(CENTRAL_LEAVES):
+            diffs.append("controls: the %s leaves are not the central leaves (missing %s, extra %s)"
+                         % (side, sorted(set(CENTRAL_LEAVES) - set(lv)), sorted(set(lv) - set(CENTRAL_LEAVES))[:5]))
+            continue
+        for p, kind in sorted(CENTRAL_LEAVES.items()):
+            if not KIND_OK[kind](lv[p]):
+                diffs.append("controls %s: the %s value %s is not %s" % (p, side, _show(lv[p]), KIND_NAMES[kind]))
+    if diffs:
+        return diffs
+    for p in sorted(la):
+        u, v = la[p], lb[p]
+        if p in thr:
+            for side, w in (("cpu", u), ("gpu", v)):
+                if not (_num(w) and 0 <= w <= thr[p]):
+                    diffs.append("controls %s: the %s residual %s is not under its threshold %g" % (p, side, _show(w), thr[p]))
+        elif isinstance(u, bool):
+            if u is not True or v is not True:
+                diffs.append("controls %s: %r / %r, both must be true" % (p, u, v))
+        elif _num(u):
+            if not numbers_agree(u, v):
+                diffs.append("controls %s: %s / %s do not agree" % (p, _show(u), _show(v)))
+        elif u != v:
+            diffs.append("controls %s differs" % p)
+    return diffs
+
+
+def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, config_bytes: bytes = None) -> dict:
+    """The reproduction verdict (amendment 4): it reproduces only when ks agrees in dtype, shape and every byte; xsec
+    agrees in dtype and shape, is finite on both sides and is within XSEC_RTOL elementwise; the controls pass
+    controls_diffs; every other SCIENCE meta field agrees exactly; both meta carry exactly SCIENCE + EXCLUDED; and
+    both .done verdicts are PASS for the reproduction unit."""
+    thr = residual_thresholds(CONFIG.read_bytes() if config_bytes is None else config_bytes)
     a, b = _load(cpu_npz), _load(gpu_npz)
     diffs = []
-    for k in ("ks", "xsec"):
-        x, y = a[k], b[k]
-        if x.dtype != y.dtype or x.shape != y.shape or x.tobytes() != y.tobytes():
-            n = int(np.sum(x != y)) if x.shape == y.shape and x.dtype == y.dtype else -1
-            diffs.append("%s differs (dtype %s/%s, shape %s/%s, unequal elements %d)" % (
-                k, x.dtype, y.dtype, x.shape, y.shape, n))
-    ma, mb = json.loads(str(a["meta"])), json.loads(str(b["meta"]))
+    k1, k2 = a["ks"], b["ks"]
+    if k1.dtype != k2.dtype or k1.shape != k2.shape or k1.tobytes() != k2.tobytes():
+        diffs.append("ks differs (dtype %s/%s, shape %s/%s)" % (k1.dtype, k2.dtype, k1.shape, k2.shape))
+    nk = None
+    if k1.ndim != 1 or k2.ndim != 1:
+        diffs.append("ks has %d/%d dimensions, not 1" % (k1.ndim, k2.ndim))
+    elif k1.shape[0] == 0 or k2.shape[0] == 0:
+        diffs.append("ks is empty")
+    else:
+        nk = k1.shape[0]
+    x, y = a["xsec"], b["xsec"]
+    xsec = {}
+    if x.dtype != np.float64 or y.dtype != np.float64:
+        diffs.append("xsec dtype %s/%s, not float64 on both sides" % (x.dtype, y.dtype))
+    elif x.shape != y.shape:
+        diffs.append("xsec shape %s/%s differs" % (x.shape, y.shape))
+    elif x.ndim != 2:
+        diffs.append("xsec has %d dimensions, not 2" % x.ndim)
+    elif x.size == 0:
+        diffs.append("xsec is empty")
+    elif x.shape[0] != nk:          # nk is None for a ks that is not 1-D: never equal
+        diffs.append("xsec has %d rows, not ks.shape[0] = %s" % (x.shape[0], nk))
+    elif x.shape[1] != XSEC_COLS:
+        diffs.append("xsec has %d columns, not %d" % (x.shape[1], XSEC_COLS))
+    elif not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
+        diffs.append("xsec has a non-finite element")
+    else:
+        r = _rel(x, y)
+        xsec = {"max_rel": float(r.max()), "n_over_rtol": int(np.sum(r > XSEC_RTOL)),
+                "rtol": XSEC_RTOL}
+        if xsec["n_over_rtol"]:
+            diffs.append("xsec: %d elements beyond relative %g" % (xsec["n_over_rtol"], XSEC_RTOL))
+    ma, mb = _json(str(a["meta"])), _json(str(b["meta"]))
+    if not isinstance(ma, dict) or not isinstance(mb, dict):
+        raise ValueError("an npz meta is not a JSON object")
     for side, m in (("cpu", ma), ("gpu", mb)):
         if set(m) != set(SCIENCE) | set(EXCLUDED):
             diffs.append("%s meta keys %s" % (side, sorted(set(m) ^ (set(SCIENCE) | set(EXCLUDED)))))
     for k in SCIENCE:
-        if json.dumps(ma.get(k), sort_keys=True) != json.dumps(mb.get(k), sort_keys=True):
+        if k == "controls":
+            diffs += controls_diffs(ma.get(k), mb.get(k), thr)
+        elif json.dumps(ma.get(k), sort_keys=True) != json.dumps(mb.get(k), sort_keys=True):
             diffs.append("meta %s differs" % k)
-    da, db = json.loads(cpu_done.decode()), json.loads(gpu_done.decode())
+    da, db = _json(cpu_done.decode()), _json(gpu_done.decode())
     for side, d in (("cpu", da), ("gpu", db)):
+        if not isinstance(d, dict):
+            diffs.append("%s .done is not an object" % side)
+            continue
         if d.get("verdict") != "PASS":
             diffs.append("%s .done verdict %r" % (side, d.get("verdict")))
         if d.get("unit") != REPRO_UNIT:
             diffs.append("%s .done unit %r" % (side, d.get("unit")))
     if ma.get("unit") != REPRO_UNIT:
         diffs.append("the unit is %r, not %s" % (ma.get("unit"), REPRO_UNIT))
-    return {"identical": not diffs, "diffs": diffs,
+    return {"reproduces": not diffs, "diffs": diffs, "xsec": xsec,
             "excluded": {k: {"cpu": ma.get(k), "gpu": mb.get(k)} for k in EXCLUDED}}
 
 
@@ -204,8 +399,8 @@ def main(argv) -> int:
         if len(argv) == 5 and argv[0] == "compare":
             r = compare(*(Path(x).read_bytes() for x in argv[1:]))
             print(json.dumps(r, indent=1, sort_keys=True, default=str))
-            print("REPRO IDENTICAL" if r["identical"] else "REPRO DIFFERS")
-            return 0 if r["identical"] else 7
+            print("REPRO WITHIN TOLERANCE" if r["reproduces"] else "REPRO DIFFERS")
+            return 0 if r["reproduces"] else 7
         if len(argv) == 3 and argv[0] in ("repro-sbatch", "estimate-sbatch"):
             print((repro_sbatch if argv[0] == "repro-sbatch" else estimate_sbatch)(*argv[1:]), end="")
             return 0
@@ -217,7 +412,8 @@ def main(argv) -> int:
             print(json.dumps(g, sort_keys=True))
             print("GO: within the GPU cap" if g["pass"] else "REFUSED: the GPU cap")
             return 0 if g["pass"] else 5
-    except (ValueError, OSError, KeyError) as e:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, RecursionError, EOFError,
+            zipfile.BadZipFile) as e:
         print("REFUSED: %s: %s" % (type(e).__name__, e))
         return 7
     print("REFUSED: usage: see the module docstring")

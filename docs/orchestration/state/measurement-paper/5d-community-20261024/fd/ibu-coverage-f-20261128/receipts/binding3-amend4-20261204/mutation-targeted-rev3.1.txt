@@ -1,0 +1,7 @@
+baseline suite passes (Layout, Gate, Compare, Driver); 5 mutants; start 2026-12-04T14:50:45Z
+r31-empty-object-leaf-off  killed
+r31-xsec-cols-off          killed
+r31-xsec-cols-value        killed
+r31-main-badzip            killed
+r-main-recursion           killed
+end 2026-12-04T15:00:53Z: 5/5 killed
