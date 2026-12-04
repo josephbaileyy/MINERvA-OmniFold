@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Tests for eavail139_equiv.py's criteria (E1, E2, E3) on synthetic arrays; the ROOT reader runs only on NERSC."""
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eavail139_equiv as eq  # noqa: E402
+
+
+def one_ulp_up(x):
+    x = np.asarray(x, np.float32)
+    return np.nextafter(x, np.float32(np.inf))
+
+
+class TestE1(unittest.TestCase):
+    def test_identical_passes_with_zero_count(self):
+        a = np.linspace(0, 2, 101, dtype=np.float32)
+        self.assertEqual(eq.compare_eavail(a, a.copy()), (True, 0, 0.0))
+
+    def test_one_ulp_passes_and_is_counted(self):
+        a = np.linspace(0.1, 2, 50, dtype=np.float32); b = a.copy(); b[[3, 7]] = one_ulp_up(a[[3, 7]])
+        ok, n, worst = eq.compare_eavail(a, b)
+        self.assertTrue(ok); self.assertEqual(n, 2); self.assertLessEqual(worst, 1.0)
+
+    def test_two_ulp_fails(self):
+        a = np.linspace(0.1, 2, 50, dtype=np.float32); b = a.copy(); b[5] = one_ulp_up(one_ulp_up(a[5]))
+        self.assertFalse(eq.compare_eavail(a, b)[0])
+
+    def test_nan_pairs_are_equal_but_nan_vs_number_fails(self):
+        a = np.array([np.nan, 1.0], np.float32)
+        self.assertTrue(eq.compare_eavail(a, a.copy())[0])
+        self.assertFalse(eq.compare_eavail(a, np.array([0.5, 1.0], np.float32))[0])
+
+    def test_shape_mismatch_refuses(self):
+        with self.assertRaises(eq.Refused):
+            eq.compare_eavail(np.zeros(3, np.float32), np.zeros(4, np.float32))
+
+
+class TestE2(unittest.TestCase):
+    def z(self, **kw):
+        base = {"MCgen": np.arange(15, dtype=np.float32).reshape(3, 5), "w_truth": np.ones(3), "denom_nd": np.zeros(4),
+                "axes": np.array(["eavail", "q3", "W"], dtype=object), "eavail_pion_mass_mev": np.float64(139.57)}
+        base.update(kw); return base
+
+    def test_equal_passes_and_ignores_the_eavail_column_and_provenance(self):
+        a = self.z(); b = self.z(eavail139_source_sha256=np.array("x"))
+        b["MCgen"] = a["MCgen"].copy(); b["MCgen"][:, 2] += 1
+        self.assertEqual(eq.compare_others(a, b, 2), (True, []))
+
+    def test_another_column_differing_fails(self):
+        a = self.z(); b = self.z(); b["MCgen"] = a["MCgen"].copy(); b["MCgen"][0, 3] += 1
+        self.assertEqual(eq.compare_others(a, b, 2), (False, ["MCgen[other columns]"]))
+
+    def test_dtype_change_fails(self):
+        a = self.z(); b = self.z(w_truth=np.ones(3, np.float32))
+        self.assertFalse(eq.compare_others(a, b, 2)[0])
+
+    def test_key_set_mismatch_refuses(self):
+        with self.assertRaises(eq.Refused):
+            eq.compare_others(self.z(), self.z(extra=np.zeros(1)), 2)
+
+    def test_missing_mass_key_refuses(self):
+        b = self.z(); del b["eavail_pion_mass_mev"]
+        with self.assertRaises(eq.Refused):
+            eq.compare_others(self.z(), b, 2)
+
+
+class TestE3(unittest.TestCase):
+    edges = np.array([0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100.0])
+
+    def test_no_moves_passes(self):
+        e = np.array([0.05, 0.15, 0.5])
+        self.assertEqual(eq.bin_moves(e, e.copy(), self.edges), (True, 0, 0))
+
+    def test_a_move_within_one_ulp_of_the_edge_passes(self):
+        edge = np.float32(0.4)
+        e_p = np.array([np.float64(edge)]); e_d = np.array([np.float64(np.nextafter(edge, np.float32(0)))])
+        ok, moved, bad = eq.bin_moves(e_p, e_d, self.edges)
+        self.assertEqual((ok, moved, bad), (True, 1, 0))
+
+    def test_a_move_far_from_any_edge_fails(self):
+        e_p = np.array([0.30]); e_d = np.array([0.45])            # crosses 0.4 but is far from it
+        ok, moved, bad = eq.bin_moves(e_p, e_d, self.edges)
+        self.assertEqual((ok, moved, bad), (False, 1, 1))
+
+    def test_a_two_bin_jump_fails(self):
+        e_p = np.array([0.39999]); e_d = np.array([0.81])
+        self.assertFalse(eq.bin_moves(e_p, e_d, self.edges)[0])
+
+    def test_verdict_needs_all_three(self):
+        self.assertEqual(eq.verdict((True, 0, 0), (True, []), {"ok": True}), "PASS")
+        self.assertEqual(eq.verdict((True, 0, 0), (True, []), {"ok": False}), "FAIL")
+        self.assertEqual(eq.verdict((False, 1, 2), (True, []), {"ok": True}), "FAIL")
+
+
+class TestAlign(unittest.TestCase):
+    """The director's guards (2026-12-04): by-value mask, zero sentinels in the re-dump, exact count, order kept; a moved
+    sentinel and a dropped non-sentinel row must both end in a refusal or an E2 failure."""
+
+    def pair(self, n=8, sent_rows=(2, 5)):
+        mc = (np.arange(n * 5, dtype=np.float32).reshape(n, 5) + 1).copy()
+        for r in sent_rows:
+            mc[r, 2] = -9999
+        keep = [i for i in range(n) if i not in sent_rows]
+        zp = {k: np.arange(n, dtype=np.float64) for k in eq.ROW_KEYS}; zp["MCgen"] = mc
+        zd = {k: np.arange(n, dtype=np.float64)[keep] for k in eq.ROW_KEYS}; zd["MCgen"] = mc[keep]
+        return zp, zd
+
+    def full(self, zp, zd, expect=2):
+        out, n = eq.align_sentinels(zp, zd, 2, expect=expect)
+        ok, differ = eq.compare_others({**out, "eavail_pion_mass_mev": 139.57}, {**zd, "eavail_pion_mass_mev": 139.57}, 2)
+        return ok, n
+
+    def test_aligned_pair_passes_in_order(self):
+        zp, zd = self.pair()
+        self.assertEqual(self.full(zp, zd), (True, 2))
+
+    def test_count_must_be_exact(self):
+        zp, zd = self.pair()
+        with self.assertRaises(eq.Refused):
+            eq.align_sentinels(zp, zd, 2, expect=3)
+
+    def test_a_sentinel_in_the_redump_refuses(self):
+        zp, zd = self.pair()
+        zd["MCgen"] = zd["MCgen"].copy(); zd["MCgen"][0, 2] = -9999
+        with self.assertRaises(eq.Refused):
+            eq.align_sentinels(zp, zd, 2, expect=2)
+
+    def test_a_moved_sentinel_row_fails(self):
+        zp, zd = self.pair()
+        zp["MCgen"] = zp["MCgen"].copy(); zp["MCgen"][5, 2] = zp["MCgen"][6, 2]; zp["MCgen"][6, 2] = -9999
+        try:
+            ok, _ = self.full(zp, zd)
+        except eq.Refused:
+            ok = False
+        self.assertFalse(ok)
+
+    def test_a_dropped_non_sentinel_row_fails(self):
+        zp, zd = self.pair()
+        zd = {k: np.delete(np.asarray(v), 0, axis=0) for k, v in zd.items()}     # one more row missing in the re-dump
+        zp2 = {k: np.asarray(v) for k, v in zp.items()}
+        zp2["MCgen"] = zp2["MCgen"].copy(); zp2["MCgen"][3, 2] = -9999           # and the patch has 3 sentinels
+        with self.assertRaises(eq.Refused):
+            eq.align_sentinels(zp2, zd, 2, expect=2)                             # count guard
+        try:
+            ok, _ = self.full(zp2, zd, expect=3)                                 # even with the count matched
+        except eq.Refused:
+            ok = False
+        self.assertFalse(ok)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
