@@ -6,6 +6,8 @@ protected path, then runs the driver's main() in-process with SLURM_JOB_ID set a
 """
 import hashlib
 import json
+import io
+import contextlib
 import os
 import platform
 import sys
@@ -89,9 +91,14 @@ FAKE_TOOL = textwrap.dedent('''
         rec = {"mode": "cexact", "lateral": arg("--lateral") if "--lateral" in a else None,
                "verdict": sc.get("receipt_verdict", verdict), "atime_changed": [], "reads": reads,
                "cv_digest": dg, "lateral_digest": dg}
+        if sc.get("cexact_contradictory"):
+            ld = {k: {"rows": 3, "sha256": "bb" * 32} for k in dg}
+            rec["lateral_digest"] = ld
+        if sc.get("cexact_receipt_mode"):
+            rec["mode"] = sc["cexact_receipt_mode"]
         open(out, "w").write(json.dumps(rec))
         pd = dict(dg, mc_truth_denom={"rows": 4, "sha256": "cd" * 32}) if sc.get("cexact_stdout_digest_differs") else dg
-        print(json.dumps({"verdict": verdict, "atime_changed": [], "cv_digest": pd, "lateral_digest": dg}))
+        print(json.dumps({"verdict": verdict, "atime_changed": [], "cv_digest": pd, "lateral_digest": rec["lateral_digest"]}))
         sys.exit(0 if verdict == "EQUAL" else 3)
 ''')
 
@@ -675,6 +682,16 @@ class TestRead2Fixes(unittest.TestCase):
         self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
         self.assertIn("not the printed one", r.stop())
 
+    def test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses(self):
+        r = Rig({"cexact_contradictory": True})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("contradicts the CV and lateral digests", r.stop())
+
+    def test_r4_a_receipt_of_another_mode_refuses(self):
+        r = Rig({"cexact_receipt_mode": "check"})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("not 'cexact'", r.stop())
+
     # M12: unstage needs a clean EQUAL C-EXACT of the same copy
     def test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy(self):
         r = Rig()
@@ -796,6 +813,20 @@ class TestRead2Fixes(unittest.TestCase):
         finally:
             del os.environ["PYTHONPATH"]
         self.assertEqual(rc, job.PREFLIGHT)
+
+    def test_r4_a_sitecustomize_package_on_pythonpath_refuses(self):
+        r = Rig()
+        d = r.root / "env" / "lib" / "hooks"; (d / "sitecustomize").mkdir(parents=True)
+        (d / "sitecustomize" / "__init__.py").write_text("x = 1\n")
+        os.environ["PYTHONPATH"] = str(d)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = r.run([r.stage_step()])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("holds ['sitecustomize']", buf.getvalue())
 
     def test_p_r1_a_receipt_must_record_reading_every_declared_input(self):
         r = Rig()

@@ -24,6 +24,7 @@ fetch)  [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || { echo "REFUSED: usage: fetch JOBID 
 *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;;
 esac
 [ -n "$OUT" ] && [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: usage: OUT and a 40-hex M"; exit 2; }
+[[ "$OUT" == /* ]] || { echo "REFUSED: OUT must be an absolute path (later steps change directory)"; exit 2; }  # read b2-r4
 case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exit 2 ;; esac
 
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
@@ -44,7 +45,7 @@ KEEP_BYTES=4674175571
 DEPLOY_BYTES=4003082748
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="ff96aff0870b54bb08801409ca3724c0a0b58da5fe458bfe9ebadedc7865a0d2 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="cde652a91eb7bdf7109344e656ab93e3bddeee661249db8b8a548c781ed6d209 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
 6318132ae54ca4b1c6c019f0bed3184564fe53eefeee80715dd4f9c1dfc7207b docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
@@ -192,7 +193,7 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
   # endpoint KEEPS its copies and outputs after it finishes (KEEP_BYTES each, all N of them), and only a running one
   # holds its staged omnifile (STAGE_BYTES; deleted after its C-EXACT). So
   #   PAR_OK = floor((0.90 * quota - used - pad - N * KEEP_BYTES) / STAGE_BYTES)
-  # PAR is capped at PAR_OK; PAR_OK < 1 refuses (no override).
+  # PAR is capped at PAR_OK; PAR_OK < 1 refuses (no override), and so does a cap that adds a wave (read b2-r4).
   python3 -I -B -c '
 import math, re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
@@ -211,6 +212,9 @@ par_ok = math.floor((0.90 * quota - used - pad - n * keep - deploy) / stage)
 print("pscratch used %.1f%%; %d endpoint(s) keep %d bytes each; headroom to 90%%: %d concurrent stage(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, n, keep, max(par_ok, 0), stage, par, min(par, par_ok)), flush=True)
 if par_ok < 1:
     sys.exit("headroom to 90%% is under one endpoint (%.1f%% used): STOP and report, no override" % (100 * used / quota))
+if math.ceil(n / min(par, par_ok)) > math.ceil(n / par):     # read b2-r4: the wall was priced for ceil(N / PAR) waves
+    sys.exit("the quota caps PAR %d -> %d: %d waves, but the wall was priced for %d: STOP and report, no override"
+             % (par, par_ok, math.ceil(n / par_ok), math.ceil(n / par)))
 open(sys.argv[4], "w").write(str(min(par, par_ok)) + "\n")' "$OUT/showquota.txt" "$STAGE_BYTES" "$PAR" "$OUT/par.txt" "$KEEP_BYTES" "$(echo $CONFIGS | wc -w)" "$DEPLOY_BYTES" \
       > "$OUT/quota.txt" 2>&1 || refuse 7 "quota: $(tail -1 "$OUT/quota.txt")"
   PAR=$(cat "$OUT/par.txt") && [[ "$PAR" =~ ^[1-9]$ ]] || refuse 7 "the capped PAR '$PAR'"
@@ -293,9 +297,10 @@ fetch)
   fi
   # small files only: each endpoint's out/ regular files except *.npz, its stage receipts, and the driver logs
   # M8/M11 (read b2-r2): only the roster's endpoints, each level checked not a link; every collection step's status
-  # kept (exit 9); every driver log required
+  # kept (exit 9). A driver log that exists must be a regular file; one that a STOP kept from starting may be absent
+  # (read b2-r4 BLOCKER: the incident receipts must stay fetchable); a clean fetch requires every log below.
   "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
-      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
+      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $EPS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
         find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
@@ -391,7 +396,9 @@ for st in c["steps"]:
     f = st.get("out_field")
     if f:
         prod = rec.get("out") or rec.get("dst")
-        if not (isinstance(prod, str) and sums.get(os.path.basename(prod)) == rec.get(f)):
+        want = rec.get(f)                                     # read b2-r4: a missing digest is never a match
+        if not (isinstance(prod, str) and re.fullmatch(r"[0-9a-f]{64}", str(want))
+                and sums.get(os.path.basename(prod)) == want):
             bad.append("%s: its product is not in SHA256SUMS at the receipt %s" % (st["name"], f))
     if st.get("require_verdict") and rec.get("verdict") != st["require_verdict"]:
         bad.append("%s: verdict %r" % (st["name"], rec.get("verdict")))

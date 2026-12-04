@@ -388,8 +388,8 @@ def check_verdict(s, body, rec):
     if body.get("verdict") != want or rec.get("verdict") != want:
         raise Refused(STOP, f"{s['name']}: verdict {body.get('verdict')!r} (receipt {rec.get('verdict')!r}), "
                             f"not {want!r}")
-    if rec.get("mode") != "cexact":                            # binding 3's equivalence units carry their own schema
-        return
+    if rec.get("mode") != "cexact":                            # read b2-r4: binding 2's only verdict tool is C-EXACT
+        raise Refused(STOP, f"{s['name']}: the receipt's mode is {rec.get('mode')!r}, not 'cexact'")
     trees = ("mc_signal_reco", "mc_truth_denom")
     for k in ("cv_digest", "lateral_digest"):
         d = rec.get(k)
@@ -397,6 +397,8 @@ def check_verdict(s, body, rec):
                 and all(isinstance(d[t], dict) and is_sha(d[t].get("sha256")) and isinstance(d[t].get("rows"), int)
                         and d[t]["rows"] > 0 for t in trees)):
             raise Refused(STOP, f"{s['name']}: the receipt's {k} is not the printed one with both trees' digests")
+    if (rec["cv_digest"] == rec["lateral_digest"]) != (want == "EQUAL"):     # read b2-r4: the verdict is the comparison
+        raise Refused(STOP, f"{s['name']}: verdict {want!r} contradicts the CV and lateral digests")
     paths = sorted(r.get("path") for r in rec.get("reads", []))
     if paths != sorted(s.get("inputs", [])):
         raise Refused(STOP, f"{s['name']}: the receipt reads {paths}, not exactly its inputs {sorted(s.get('inputs', []))}")
@@ -651,7 +653,12 @@ def check_pythonpath(cfg, env):
     for c in env.get("PYTHONPATH", "").split(":") if env.get("PYTHONPATH") else []:
         if not (c and os.path.isabs(c) and under(os.path.realpath(c), prefix)):
             raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c!r} is not inside the job's env {prefix}")
-        hooks = [h for h in ("sitecustomize.py", "usercustomize.py") if os.path.lexists(os.path.join(c, h))]
+        try:                                       # read b2-r4: a hook may be a package, a .pyc or an extension module
+            hooks = sorted(n for n in os.listdir(c) if n.split(".")[0] in ("sitecustomize", "usercustomize"))
+        except FileNotFoundError:                  # an absent entry imports nothing
+            hooks = []
+        except OSError as e:
+            raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c} cannot be listed: {e}") from None
         if hooks:                                  # read b3-p-r1 (ported): a startup hook would run before any tool
             raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c} holds {hooks}")
     return {k: v for k, v in sorted(env.items()) if k.startswith("PYTHON")}
@@ -769,9 +776,9 @@ def main(argv=None, env=None, host=None):
             write_new(part, "".join(rows))
             os.rename(part, os.path.join(cfg["out"], "SHA256SUMS"))
             print("RESULT ok " + " ".join(s["name"] for s in cfg["steps"]), flush=True)
-        except (OSError, Refused) as e:
+        except (OSError, Refused, UnicodeError) as e:         # read b2-r4: an undecodable name is a STOP, not a crash
             code = STOP
-            print(f"[STOP] SHA256SUMS could not be written: {e}", flush=True)
+            print(f"[STOP] SHA256SUMS could not be written: {e!r}", flush=True)
             aux = aux_write(os.path.join(cfg["out"], "STOP.txt"), f"[STOP] SHA256SUMS could not be written: {e}\n")
             if aux:
                 print(f"[STOP] {aux.strip(' |')}", flush=True)

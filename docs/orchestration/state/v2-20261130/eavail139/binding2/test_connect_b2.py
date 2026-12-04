@@ -230,7 +230,7 @@ class Rig:
 
 def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
                         sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(),
-                        bogus_result=False):
+                        bogus_result=False, no_digest=False):
     """A fetch tar in the driver's shapes: SHA256SUMS over the out/ files plus the npz products (listed, not
     fetched), each receipt naming its product at the listed sha, the verdicts, and preflight.json's job id."""
     import hashlib
@@ -243,8 +243,8 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
             if st.get("out_field") and st.get("outputs"):
                 prod = st["outputs"][0]
                 psha = hashlib.sha256(prod.encode()).hexdigest()
-                rec = {"out": prod, st["out_field"]: psha}
-                if os.path.dirname(st["receipt"]) == c["out"]:
+                rec = {"out": prod} if no_digest else {"out": prod, st["out_field"]: psha}
+                if os.path.dirname(st["receipt"]) == c["out"] and not no_digest:
                     products[os.path.basename(prod)] = psha
             if st.get("require_verdict"):
                 rec["verdict"] = bad_verdict or st["require_verdict"]
@@ -288,7 +288,8 @@ class RigCase(unittest.TestCase):
 class TestLocalGates(RigCase):
     def test_usage_refusals_make_no_call(self):
         r = self.make()
-        for args in ([], ["bogus"], ["submit", "x"], ["fetch", "notanumber", "o", "a" * 40]):
+        for args in ([], ["bogus"], ["submit", "x"], ["fetch", "notanumber", "o", "a" * 40],
+                     ["submit", "relative-out", r.m], ["fetch", "12345", "relative-out", r.m]):     # read b2-r4
             rc, _ = r.run(*args)
             self.assertEqual(rc, 2, args)
         self.assertEqual(r.calls(), [])
@@ -418,6 +419,32 @@ class TestSubmit(RigCase):
             self.assertEqual(rc, 0 if want >= 1 else 7, out)
             self.assertIn(f"headroom to 90%: {max(want, 0)} concurrent stage(s) of {stage} bytes",
                           (r.t / "OUT" / "quota.txt").read_text())
+
+    def test_r4_a_quota_cap_that_adds_a_wave_refuses(self):
+        """read b2-r4: production's wall is priced for ceil(9 / PAR) waves, so a quota cap that adds one refuses.
+        The template's own quota code is run on a 20.00 TiB snapshot with N = 9 and PAR 3 (3 waves)."""
+        lines = (HERE / "eavail139_b2_connect.template.sh").read_text().splitlines()
+        i = next(k for k, l in enumerate(lines) if l.startswith("U = {")) - 1
+        j = next(k for k, l in enumerate(lines) if k > i and l.startswith("open(sys.argv[4]"))
+        code = "\n".join(lines[i:j] + [lines[j].split("'", 1)[0]])     # the shell quote ends the code
+        stage, keep, deploy = 53845919075, 4674175571, 10**9
+        td = tempfile.TemporaryDirectory(); self.addCleanup(td.cleanup)
+        sq, par = Path(td.name) / "sq.txt", Path(td.name) / "par.txt"
+
+        def run(used):
+            sq.write_text(quota(used))
+            return subprocess.run([sys.executable, "-I", "-B", "-c", code, str(sq), str(stage), "3", str(par), str(keep),
+                                   "9", str(deploy)], capture_output=True, text=True)
+        import math
+        for used in ("17.70", "17.84", "17.86"):
+            ok = math.floor((0.90 * 20 * 2**40 - (float(used) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
+            p = run(used)
+            if ok >= 3:
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr); self.assertEqual(par.read_text(), "3\n")
+            elif ok >= 1:
+                self.assertNotEqual(p.returncode, 0, used); self.assertIn("waves, but the wall was priced for 3", p.stderr)
+        self.assertTrue(any(math.floor((0.90 * 20 * 2**40 - (float(u) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
+                            in (1, 2) for u in ("17.70", "17.84", "17.86")), "no case exercises the added wave")
 
     def test_a_symlinked_input_component_refuses(self):
         r = self.make({"canonical_out": "SYMLINK-COMPONENT /pscratch/sd/j/josephrb/MINERvA-OmniFold\n", "canonical_rc": 1})
@@ -597,6 +624,7 @@ class TestFetch(RigCase):
         cases = [({"pf_job": "999"}, "preflight.json job"), ({"bad_verdict": "FAIL"}, "verdict"),
                  ({"bogus_result": True}, "RESULT ok line"),
                  ({"sums_skip": ("lat_BeamAngleX_1_v2.npz",)}, "not in SHA256SUMS"),
+                 ({"no_digest": True}, "not in SHA256SUMS"),                       # read b2-r4: None is no match
                  ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "does not verify")]
         for kw, why in cases:
             r = self.rig(**kw)
@@ -643,6 +671,45 @@ class TestFetch(RigCase):
         self.assertIn(f"for e in {E}; do", tar[0])
         self.assertNotIn("*/out", tar[0])
         self.assertIn("|| exit 9", tar[0])
+
+    def _collect(self, build):
+        """read b2-r4: run the logged remote collection command itself (ROOT moved to a temp dir) on a built tree"""
+        r = self.rig()
+        rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        cmd = [c for c in r.calls() if "tar --null" in c][0]
+        cmd = cmd[cmd.index("/usr/bin/env -i"):]
+        root = r.t / "remote-root"
+        (root / E / "out").mkdir(parents=True); (root / E / "stage").mkdir()
+        build(root)
+        p = subprocess.run(["bash", "-c", cmd.replace(ROOT, str(root))], capture_output=True)
+        names = sorted(m.name for m in tarfile.open(fileobj=io.BytesIO(p.stdout)).getmembers()) if p.returncode == 0 else []
+        return p.returncode, names
+
+    def test_r4_a_stop_that_left_no_driver_log_still_collects_the_incident_receipts(self):
+        rc, names = self._collect(lambda root: (root / E / "out" / "STOP-COV2D.txt").write_text("x"))
+        self.assertEqual(rc, 0)
+        self.assertEqual(names, [f"./{E}/out/STOP-COV2D.txt"])
+
+    def test_r4_the_collection_takes_logs_and_small_files_only(self):
+        def build(root):
+            (root / f"driver-{CFG}.log").write_text("RESULT ok\n")
+            for n in ("steps.json", "lat.npz", "x.root", "y.npz.eavail139-partial"):
+                (root / E / "out" / n).write_text("x")
+        rc, names = self._collect(build)
+        self.assertEqual(rc, 0)
+        self.assertEqual(names, [f"./driver-{CFG}.log", f"./{E}/out/steps.json"])
+
+    def test_r4_a_symlinked_log_or_endpoint_level_exits_9(self):
+        def link_log(root):
+            (root / "elsewhere.log").write_text("x"); (root / f"driver-{CFG}.log").symlink_to(root / "elsewhere.log")
+
+        def link_out(root):
+            (root / E / "out").rmdir(); (root / "o").mkdir(); (root / E / "out").symlink_to(root / "o")
+        def dangling_log(root):
+            (root / f"driver-{CFG}.log").symlink_to(root / "nowhere.log")
+        for build in (link_log, link_out, dangling_log):
+            rc, _ = self._collect(build)
+            self.assertEqual(rc, 9, build.__name__)
 
     def test_unlogged_job_refused_locally(self):
         r = self.rig()
