@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 5.
+"""Mutation driver for cov2d_condb_guard.sh rev 6.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -96,13 +96,14 @@ MUTANTS += [
     ("repeated name allowed", '    case $nms in *" $nm "*) return 1 ;; esac\n', ""),
     ("malformed pins exit 0", "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 3; }",
      "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
-    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_pilot'"),
-    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'", "EXEMPT_NAMES='ibucovf_manifest'"),
-    ("committed pair changed", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS='62317101:ptmc_reps'"),
-    ("committed list emptied", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS=''"),
-    ("committed pair set to the test id", "EXEMPT_PAIRS='62317100:ptmc_reps'", "EXEMPT_PAIRS='88888:ptmc_reps'"),
-    ("committed list gains a pair", "EXEMPT_PAIRS='62317100:ptmc_reps'",
-     "EXEMPT_PAIRS='62317100:ptmc_reps 62306686:ibucovf_manifest'"),
+    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_pilot'"),
+    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'", "EXEMPT_NAMES='ibucovf_manifest'"),
+    ("closed set loses ibucovf_gpurepro", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'"),
+    ("committed pair changed", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'", "EXEMPT_PAIRS='62555108:ibucovf_gpurepro'"),
+    ("committed list emptied", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'", "EXEMPT_PAIRS=''"),
+    ("committed pair set to the test id", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'", "EXEMPT_PAIRS='99999:ibucovf_gpurepro'"),
+    ("committed list keeps the spent pair", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'",
+     "EXEMPT_PAIRS='62555107:ibucovf_gpurepro 62317100:ptmc_reps'"),
 ]
 
 
