@@ -1,0 +1,31 @@
+I'll review the draft against the literature reads, the cited papers, and the surrounding conclusions. First I'm loading the draft, the search record, and the source files.
+
+The draft is three sentences plus a search comment. I'll check each claim against both literature reads and the paper texts.
+
+**ACCEPT.**
+
+The three sentences claim only what the cited papers and the two literature reads support. Each citation sits on the clause it supports. The absence line is scoped to the search, and nothing says the other measurements would fail that test.
+
+**Sentence 1.** The five papers do check unfolding on fake data from another generator or from reweighted or shifted simulation.
+
+- Ruterbories et al. (2106.16210): “10 different model predictions as pseudodata were unfolded using the MINERvA Tune v1. These fake data were derived by reweighting the 2p2h strength, QE RPA, non-resonant pion production reweight, resonant pion production.”
+- Ascencio et al. (2110.13372): “In order to estimate the validity of the unfolding method,” a different model was used as pseudodata, including RPA, 2p2h, and high-\(E_{\mathrm{avail}}\) QE-tail modifications.
+- T2K (2004.05434): “to validate the cross-section extraction procedure,” mock data “include two different neutrino interaction generators as input data (GENIE 2.8.0 and NuWro 11q).” The paper calls the fit unfolding of the detector response.
+- MicroBooNE (2110.14023 supplement): GENIE v2 fake data are used to “demonstrate validity of the cross-section extraction.” The main text uses Wiener-SVD unfolding.
+- NOvA (2410.05526): the iteration count “was evaluated using 500 independent, systematically shifted simulation samples,” each made “by randomly altering all of the physics parameters used by the GENIE event generator,” and “fake data studies” gave the same choice.
+
+**Sentence 2.** The citations split correctly.
+
+- T2K (2004.05434) compares each mock truth to the extracted cross section with the extraction covariance \(V\): the \(\chi^2\) values “were found, in all cases, to be lower than the number of analysis bins.” That is one truth at a time, not a rate.
+- MicroBooNE (supplement): for one GENIE v2 sample, “the full correlations of the uncertainties” give \(\chi^2/\mathrm{ndf} = 5.7/10\), and the unfolded points are “consistent with the truth information (GENIE v2).”
+- T2K NC\(\pi^+\) (2503.06843), section “Coverage”: “an ensemble of varied model predictions (Toys)” of “the prediction in accordance with the pre-fit uncertainties,” “550 toys,” with “good agreement” of “the means and the error bars.” Those toys are the nominal pre-fit model. The separate GENIE 2.8.0 test is one sample, not this ensemble.
+
+**Sentence 3.** Both reads say the same thing. The summary: “Neither reader found a paper that reports how often its joint (or per-bin) uncertainty region contains a held-out generator truth over repeated pseudo-experiments.” Codex: “no reported joint coverage rate against held-out generator models.” The Grok read: a containment fraction for held-out generator truths “is not found.” The closest checks are the single-truth \(\chi^2\) values and the nominal-model toys above, which sentences 1 and 2 already describe. “Among the measurements we examined, none reports” is a statement about that search, not about every measurement.
+
+The comment lists the union of the two reads: four MINERvA (2002.12496, 2106.16210, 2110.13372, 2503.20043), six MicroBooNE (2110.14023, 2301.03700, 2307.06413, 2310.06082, 2402.19216, 2507.00921), six T2K (1909.03936, 2002.09323, 2004.05434, 2303.14228, 2503.06843, PRD 102 012007), and four NOvA (2109.12220, 2410.05526, 2410.10222, 2511.05807), dated 2026-12-04. Replace `<sha of the committed read record>` with the read-record sha when the line is committed.
+
+The tests named in the last clause are the ones this note already uses for that quantity. Sec. 6 says the joint regions at the held-out tunes are assessed with the pseudo-experiments in `sec:coverage-tunes`, and the validity table assigns the sixteen-cell shortfall to `sec:sixteen-cell-closure-tunes`.
+
+**No failure claim.** The passage says what those measurements report. It does not say their regions are too small or that they would fail the held-out test.
+
+**Style.** The printed sentences have no semicolons. Nothing is inserted between a subject and its verb. The wording is plain and matches the note (“held-out,” “pseudo-experiments,” “joint”).

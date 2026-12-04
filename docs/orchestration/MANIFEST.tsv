@@ -24616,6 +24616,29 @@ docs/orchestration/state/note-capgap-20261003/cap_share.py	tracked	MACHINE	state
 docs/orchestration/state/note-figs-20261127/FIGS-REPORT-20261127.txt	tracked	MACHINE	state-artifact	note-figs-20261127	20261127	generated		exact-path-only	yes
 docs/orchestration/state/note-figs-20261127/codex-prompt-1.txt	tracked	MACHINE	state-artifact	note-figs-20261127		generated		exact-path-only	yes
 docs/orchestration/state/note-figs-20261127/codex-prompt-2.txt	tracked	MACHINE	state-artifact	note-figs-20261127		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/README.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/SUMMARY.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/codex2/model.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/codex2/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/codex2/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/grok/model.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/grok/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/grok/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-coverage/prompt.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/FINAL-LIT-SENTENCE.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/PRE-SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/codex2/model.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/codex2/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/codex2/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/grok/model.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/grok/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/grok/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/inputs/DRAFT.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/inputs/NEW-BIB.bib.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/prompt.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/PRE-SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/oi120c-loader-purity-perturbation-56975592.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/oi120c-loader-purity-perturbation-56975592.txt	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/oi126-successor-R5-aggregate-guard-20260823.json	tracked	MACHINE	state-artifact		20260823	generated		exact-path-only	yes

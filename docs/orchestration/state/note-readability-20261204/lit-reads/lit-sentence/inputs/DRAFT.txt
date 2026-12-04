@@ -1,0 +1,13 @@
+# Draft: one passage placing the held-out-tune coverage test against reported practice
+
+Location: sec6_conclusions.tex, the "Implications for future measurements" subsection, directly after the sentence "Validating a reported joint distribution requires demonstrating recovery and uncertainty coverage at the reporting resolution, with tests that vary correlations and with truths not used to set the covariance (Sec.~\ref{sec:closure-interval-diagnostics})."
+
+ADD:
+"Recent accelerator-neutrino cross-section measurements validate their unfolding with fake data from alternative generators or reweighted simulation~\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,MicroBooNE:2021sfa,NOvA:2024zmr}. Some also compare single alternative truths with the extraction covariance~\cite{T2K:2020jav,MicroBooNE:2021sfa} or check toy ensembles drawn from the nominal model~\cite{T2K:2025kdk}. Among the measurements we examined, none reports how often its joint uncertainty region contains held-out generator truths over repeated pseudo-experiments, which the tests of Secs.~\ref{sec:coverage-tunes} and~\ref{sec:sixteen-cell-closure-tunes} measure."
+
+Followed by a comment line (the repository requires a search record beside an absence claim):
+"% Search: coverage; containment; held-out generator; fake data; pseudo-experiment; toy ensemble, in arXiv 2002.12496, 2106.16210, 2110.13372, 2503.20043 (MINERvA); 2110.14023, 2301.03700, 2307.06413, 2310.06082, 2402.19216, 2507.00921 (MicroBooNE); 1909.03936, 2002.09323, 2004.05434, 2303.14228, 2503.06843, PRD 102 012007 (T2K); 2109.12220, 2410.05526, 2410.10222, 2511.05807 (NOvA); two-family literature read, 2026-12-04 @ <sha of the committed read record>"
+
+New bibliography keys (BibTeX from INSPIRE, inputs/NEW-BIB.bib): T2K:2020jav (2004.05434), MicroBooNE:2021sfa (2110.14023), T2K:2025kdk (2503.06843), NOvA:2024zmr (2410.05526). MINERvA:2021owq (2106.16210) and MINERvA:2022incl (2110.13372) already exist.
+
+Constraint: the passage must not say or imply that these measurements would fail such a test, or that their uncertainties are too small. A related study that would bear on that is still running.

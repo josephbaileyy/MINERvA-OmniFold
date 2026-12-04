@@ -1,0 +1,191 @@
+I'll research this from the published papers only, starting with the requested MINERvA, MicroBooNE, T2K, and NOvA measurements and pulling verbatim quotes for each claim.
+
+The workspace is read-only, so notes will live in a scratch folder. I’m splitting the literature into MINERvA, MicroBooNE, T2K, and NOvA and pulling verbatim quotes from each paper.
+
+The MINERvA and MicroBooNE notes are in. I’m checking the key quotes against the papers while the T2K and NOvA reads finish.
+
+One T2K paper mentions a coverage study that the first pass did not extract. I’m reading that section before writing the answer.
+
+Recent accelerator cross-section papers validate unfolding with fake data, reweighted or alternative-generator pseudodata, and iteration or regularization scans. A stated fraction of held-out generator truths inside the published covariance is not found. Two papers do report a joint χ² of one or several non-nominal generator truths against an extraction covariance.
+
+## MINERvA
+
+### Ruterbories et al., arXiv:2106.16210
+
+Inclusive νμ charged-current cross sections in muon pT–p∥. D’Agostini unfolding, 10 iterations.
+
+1. Pseudodata from model reweights, plus one data-reweighted fake sample, choose the iteration count. Section IV: “To understand the necessary regularization strength, 10 different model predictions as pseudodata were unfolded using the MINERvA Tune v1.” “These fake data were derived by reweighting the 2p2h strength, QE RPA, non-resonsant pion production reweight, resonant pion production.” “The unfolded models were then compared to their true distributions via a χ2 test taking full consideration of correlations.” “Only statistical uncertainties were considered in determining the number of iterations.” “In all variations the required number of iterations was no more than 10.” A closure-test name and a warping-study name: not found.
+
+2. A named unfolding-bias term in the covariance: not found. Section V: “Interaction model uncertainties are evaluated using the standard GENIE reweighting infrastructure.” “model uncertainties are never the dominant uncertainty in any pt-p|| bin.”
+
+3. A fraction of pseudo-experiments or generator truths inside the published covariance: not found. The χ² above uses statistical uncertainties only and selects the iteration count.
+
+### Ascencio et al., arXiv:2110.13372
+
+Low three-momentum-transfer inclusive νμ CC. D’Agostini, two iterations.
+
+1. Section V: “In order to estimate the validity of the unfolding method, several unfolding studies were done.” “a different model was used as an approximation of the response of the data (as pseudodata), where Poisson throws were done within the data equivalent statistical uncertainty and unfolded using the MnvTune-v3 model smearing matrix.” “χ2 values are calculated by comparing the unfolded pseudodata with the truth pseudodata.” “the χ2 reached a minimum at two iterations or at ten iterations for some pseudodata variations.” The named variations are RPA, 2p2h pair content, and the high-Eavail QE tail. A closure-test name: not found.
+
+2. Introduction: “This comes with a cost of modest model biases and increased uncertainties after unfolding.” Section VI: “Finally, an uncertainty is assigned corresponding to the difference between the cross sections extracted using the MnvTune-v1.2 model and using the new model MnvTune-v3.” “This captures the most significant signal model uncertainty implied by the different 2p2h models and the lowest-Q2 resonance model variations.” Other systematics are universes: “whose difference from the nominal cross section can be used to form a covariance matrix.” A separate percent or universe count for residual unfolding bias: not found.
+
+3. A containment fraction: not found. Section IV uses “coverage” for a different claim: “An oscillation experiment using these tunes and uncertainties could expect good systematic uncertainty coverage.” No fraction is attached.
+
+### Filkins et al., arXiv:2002.12496
+
+Double-differential inclusive νμ CC at ⟨Eν⟩ ∼ 3.5 GeV. D’Agostini, 10 iterations.
+
+1. Section V.B: “several unfolding studies were done.” Same-model test: “the χ2 reached the number of degrees of freedom within a single iteration as expected.” Alternate models unfolded with the MnvGENIE v1 matrix: “default GENIE 2.8.4 (no tunes applied), and GENIE with the nonresonant pion tune and quasielastic RPA applied (without the inclusion of a 2p2h sample), were used as pseudodata.” “the χ2 reached a minimum at 10 iterations.” “There are 144 degrees of freedom.” Warping: “the Monte Carlo was reweighted on an event by event basis (warped)” and “were consistent with the former studies.”
+
+2. An unfolding-bias term: not found. Section VI: “The model uncertainties are evaluated through each stage of the cross section extraction using the GENIE reweighting framework.” Unfolding is cited as the source of correlations: “This effect appears as a result of unfolding, with higher numbers of iterations producing highly anti-correlated bins.”
+
+3. A containment fraction: not found.
+
+### Lozano et al., arXiv:2503.20043
+
+Shallow-inelastic νμ and ν̄μ CC. D’Agostini. Three iterations for the main distributions; 6 and 4 for x.
+
+1. Section VI.A names a “warping study.” “fake data were used.” “functions that mimic the data / MC ratio in each bin and re-reweight the MC.” “500 variations of the fake data are made using Poisson throws.” “compared to their true distributions via a χ2 test taking full consideration of correlations.” “The optimal number of iterations with the minimum modeling bias is determined when the χ2 per degree of freedom approaches a stable value that is often around one.” A different generator as the warping truth: not found.
+
+2. Section VI.C: systematics “arise during the background subtraction, efficiency correction, flux, and unfolding steps” and each is a “universe” evaluated from start to end. Sources listed include “the general interaction models.” A bias term built from the 500 warping universes: not found.
+
+3. A containment fraction: not found. Section VII uses the measured covariance for data-versus-generator χ²: “we use the standard χ2.” “This is calculated using Eq. 10, which takes into account correlations between bins from the measured covariance matrix.”
+
+## MicroBooNE (Wiener-SVD)
+
+Regularization is carried by an additional smearing matrix AC (or Ac). Predictions are multiplied by it before comparison. The method paper arXiv:1705.03568 gives the bias as (AC − I) · s. It is not a measurement.
+
+### arXiv:2110.14023
+
+Inclusive energy-dependent νμCC: σ(Eν), dσ/dEμ, dσ/dν. Journal line on the arXiv record: Phys. Rev. Lett. 128, 151801 (2022).
+
+1. Main text: “A prior condition of using the Wiener-SVD unfolding method to extract cross sections is that the data must be well-described by the overall model prediction within its uncertainties.” “With fake data, we show that the χ2/ndf has a significant increase with a shift of ∼15% in the hadronic energy fraction allocated to protons” and “this procedure is also able to distinguish between two GENIE models.” Supplemental Sec. II: “To ensure the uncertainties of the unfolded cross sections have proper coverage, it is important to demonstrate the measured event distribution is consistent with the overall model within its uncertainties.” That sentence is about the reconstructed distribution.
+
+2. Main text: “Although the uncertainty on the predicted inclusive cross section is ∼20%, it is reduced to ∼5% because of the cancellation between numerator and denominator.” Supplemental: “The additional smearing is a result of the regularization in the data unfolding procedure, and should be applied to model predictions when comparing to our cross-section results.” An unfolding-bias covariance: not found.
+
+3. Ensemble fraction: not found. One held-out truth is tested. Supplemental Sec. IV.B, GENIE v2 fake data unfolded with the MicroBooNE model: “The extracted total cross-section points are consistent with the truth information (GENIE v2) within 1 σ.” “the full correlations of the uncertainties, gives the smallest goodness-of-fit value χ2/ndf = 5.7/10 (i.e. p-value of 0.84) for GENIE v2.” With flux, GEANT4, and detector terms removed: “many of the points are now outside the 1σ error band” and “χ2/ndf = 11/10 (i.e. p-value of 0.36).”
+
+### arXiv:2402.19216
+
+Inclusive νμCC with and without protons. Phys. Rev. D 110, 013006 (2024).
+
+1. Section VI: “data-driven model validation is utilized to test if the overall model is able to describe the data within uncertainties.” Fake-data studies are in the supplemental material. Main text: “these studies demonstrate the ability to detect mismodeling of the missing hadronic energy.” Numerical fake-data χ² in the main text: not found.
+
+2. “an additional smearing matrix AC that captures the bias induced by regularization in the unfolding.” “The bias and model dependence induced by regularization is negated by applying AC to theoretical or event generator predictions.” Because validation failed, “An additional reweighting uncertainty, Vrw, is also included.” “it is necessary to ensure that the response matrix R and background prediction B estimated with the model contain sufficient uncertainties to cover the “true” value.” “the reweighting uncertainty has a relatively small impact on the extracted result because, similar to the cross section uncertainties, it is mostly canceled out in the unfolding.”
+
+3. A containment fraction: not found.
+
+### arXiv:2507.00921
+
+νμCC0π. Phys. Rev. D 112, 072007 (2025).
+
+1. Section VI: “a series of tests were conducted using Monte Carlo samples treated as data.” “The NuWro generator provides an alternative neutrino interaction model.” Also: untuned GENIE, MEC increased by 2, and muon-momentum shifts of 5% and 10%. A closure-test name: not found.
+
+2. “the regularization matrix AC.” “Distributions expressed in terms of true observables (e.g., generator pμ) must be transformed by the AC matrix.” An unfolding-bias covariance: not found. For the generator tests: “the only uncertainties included are those on the cross-section model and, additionally, the Monte Carlo statistical uncertainties for the NuWro comparisons.” The 5% and 10% shifts use “the full set of uncertainties.”
+
+3. Ensemble fraction: not found. For those samples: “well within the uncertainties in all cases, with p > 73% for the NuWro simulation and p > 84% for the alternative GENIE models.” Momentum shifts: “p values of 94% and 41%.”
+
+### arXiv:2307.06413 and arXiv:2310.06082
+
+Three-dimensional inclusive (2307.06413): “a series of fake data studies are performed. One fake dataset is generated using the NuWro model prediction, and others are generated by varying the reconstructed proton energy.” “In each of these cases the bias on the unfolded measurement is within the total model uncertainties.” “The bias introduced in unfolding and regularization is captured in an additional smearing matrix AC.” A containment fraction: not found.
+
+CC1p0π kinematic imbalance (2310.06082): fake data from NuWro, the tune removed, and MEC ×2. “We found that the combination of these uncertainties covered the difference between the unfolded fake data prediction and the corresponding alternative-generator theory prediction.” “χ2/ndof values below unity and p-values close to 1.” Supplemental: “Only the uncorrelated uncertainties (cross section, statistical, MC statistical, alternative generator) were used.” A fraction of an ensemble: not found.
+
+## T2K
+
+These results are mostly unregularized, or optionally Tikhonov-regularized, binned template fits. One uses D’Agostini.
+
+### arXiv:2004.05434
+
+νμ CC0π on oxygen and carbon. Phys. Rev. D 101, 112004 (2020). Nominal generator NEUT 5.3.2.
+
+1. Section IV.F: “a large number of ‘mock data’ studies were performed.” “These mock data sets include two different neutrino interaction generators as input data (GENIE 2.8.0 and NuWro 11q) in addition to large ad-hoc modifications of the input MC.” The warps use “much finer binning than the analysis bins.” Section IV.C: “In Eq. 3 a variant of Tikhonov regularisation is employed.”
+
+2. Section IV.C: “its presence introduces a bias in the extracted results, in this case to the shape of the input simulation, and potential underestimation of uncertainties.” “the regularisation on momentum bins accounts for a few percent of the total −2 ln(L), while the regularisation on angle bins accounts for some permille.” “both regularised and unregularised results are reported.” Signal-model piece of the error: “generally less than a 5% error” and, in the backward and highest-momentum bins, “the error can reach 10%.” A separate unfolding-bias covariance: not found.
+
+3. Section IV.F defines χ² between truth and the mean extracted cross section with the extraction covariance V. “were found, in all cases, to be lower than the number of analysis bins, indicating compatibility between the extracted cross section and the truth.” “very little bias is introduced when the regularisation is applied.” A containment fraction: not found.
+
+### arXiv:2002.09323
+
+Joint νμ and ν̄μ CC0π. Phys. Rev. D 101, 112001 (2020). The word “unfold”: not found. The result is in “detector unsmeared” muon bins.
+
+1. Section IV: “a set of mock data samples has been created by modifying the amount of 2p2h interactions, the nuclear or the background model, and the input MC.” “the extracted cross section is always in agreement, within the uncertainties, with the mock data set predicted cross section and also produces a small χ2 computed considering the final cross section covariance matrix.” Named GENIE, NuWro, or GiBUU as those truths: not found.
+
+2. “This analysis method guarantees a negligible dependence on the signal model used in the simulation for the correction of detector effects.” “The modeling errors are generally subdominant and smaller than 10% and closer to 1% in regions of high purity.” The fit is unregularized. An unfolding-bias term: not found.
+
+3. A containment fraction: not found. “always in agreement” is the statement for the mocks that were built.
+
+### arXiv:1909.03936
+
+νμ CC single π+ on hydrocarbon. Phys. Rev. D 101, 012007 (2020). D’Agostini.
+
+1. Section III: “The GENIE (version 2.6.4) neutrino generator is used as an alternative simulation to test the dependence of the analyses on the assumed signal and background models.” “We did not observe any significant variation of the results using this alternative event generator.” Section IV: “To assess the robustness of the method against potential biases, several tests were done using the nominal Monte Carlo to unfold pseudo experimental data.” “These tests show an optimal result with only one iteration.”
+
+2. Section III.7, for the muon double-differential result: “15.4% from the beam flux uncertainty, 8.2% from the detector uncertainty and 8.7% from the cross-section model uncertainties.” “two thousand pseudo-experiments” build each systematic covariance. An unfolding-bias covariance: not found.
+
+3. A χ² of the GENIE truth against the published covariance, and a containment fraction: not found.
+
+### arXiv:2303.14228
+
+νμ CC0π with ND280 and INGRID. Related DOI on the abstract page: 10.1103/PhysRevD.108.112009.
+
+1. Section IV.1: an unregularized binned likelihood fit “to unfold the detector effects.” Section IV.4: “validated using a series of mock data studies,” including “the deficit seen at low Q2 by MINERvA, modifications to the resonant pion production model, or changes to the flux model.” “recover the expected true cross section to within the 1σ uncertainties (often matching the true cross section nearly exactly).” A numerical value of the mock χ² defined in that section: not found.
+
+2. Section V.1 adds “an additional uncorrelated uncertainty” “to cover the different central values at 68% confidence level by construction.” “most bins had a 2% or less increase in error.” The paper calls this a fit-configuration difference. An unfolding-bias covariance: not found.
+
+3. A containment fraction of cross-section truths: not found. The data fit p-value is “approximately 0.01.” Removing high-momentum bins is “an additional closure test” and gives “a p-value of 0.065.” That p-value is a likelihood fraction.
+
+### arXiv:2503.06843
+
+Neutral-current single π+. Unregularized template fit. Section IV: the fit is “unfolding detector effects.”
+
+1. Fake-data shifts of backgrounds, Q2, and the signal normalization. “The observed biases in all cases are a small fraction of the measurement uncertainty.” One GENIE 2.8.0 sample: “An extracted cross section bias of about 15% of the measurement uncertainty is observed.” Table III lists that study as ratio 1.03 ± 0.21 and post-fit χ² = 11.6. The caption says that χ² is Eq. 2, the fit likelihood, at the best-fit point.
+
+2. Section V.B, titled “Coverage”: “performing fits to an ensemble of varied model predictions (Toys) consisting of simultaneous random statistical and systematic variations of the prediction in accordance with the pre-fit uncertainties.” “550 toys.” “Good agreement is observed both for the means and the error bars for all cross section bins, supporting their Gaussian interpretation.” The post-fit χ² of the toys is compared with “a χ2 distribution with 72 degrees of freedom.” Those toys are drawn from the pre-fit uncertainty model. A held-out generator in this section: not found. A percent assigned to unfolding bias: not found.
+
+3. A fraction of toys or generator truths inside the reported interval: not found.
+
+## NOvA
+
+### arXiv:2109.12220
+
+Double-differential inclusive νμ CC. D’Agostini, 3 iterations.
+
+1. Section 7: “We choose the number of iterations which minimizes the weighted mean of the relative bias and variance across all bins using independent simulation samples with randomized systematic shifts.” “The nominal simulation prediction for the response matrix was used to unfold the shifted simulation data sets.” “chose 3 iterations.” The strings “fake data” and “closure”: not found.
+
+2. Section 8: “the migration matrices used in the unfolding procedure are recalculated for each systematic variation.” Interaction weights are “a mix of NOvA-specific uncertainties and uncertainties available from the GENIE event generator,” including “a 5% uncertainty on the value of the CCQE MA parameter.” “The unfolding procedure also induces small bin-to-bin correlations,” evaluated with “4000 toy simulations.” A statement that these knobs cover unfolding bias: not found.
+
+3. Section 9 computes a global χ² of the measurement against generators with the systematic covariance. A fraction of the 4000 toys, or of those generator truths, inside the covariance: not found.
+
+### arXiv:2410.10222
+
+Low-hadronic-energy νμ CC. D’Agostini, 3 iterations.
+
+1. Section V: “Fake data studies were performed to validate the unfolding procedure.” One study shifts Q2 “by up to 5% at Q2 =0 and up to 30% at Q2 =1.5 GeV2.” Another “reweighted to match the SuSAv2 and MINERvA models.” “the unfolded distributions statistically agreed within the uncertainties of the underlying model.”
+
+2. Section VII builds the covariance by repeating the extraction on shifted simulations. Statistical correlations are propagated “through the unfolding procedure.” An unfolding-bias covariance: not found.
+
+3. A containment fraction: not found. The agreement sentence refers to “the uncertainties of the underlying model.”
+
+### arXiv:2410.05526
+
+d²σ/d|q|dEavail. Phys. Rev. D 111, 052009 (2025), from the abstract page. D’Agostini, 2 iterations.
+
+1. “500 independent, systematically shifted simulation samples (referred to as “universes”).” “Each universe is constructed by randomly altering all of the physics parameters used by the GENIE event generator.” “The MSE was observed to reduce dramatically with one iteration and to minimize with two iterations.” “fake data studies” “indicated two unfoldings to be optimal.” The analysis was also “re-run using, in turn, each of the other 2p2h models as the baseline model.” “the ranking by χ2 is observed to be the same.”
+
+2. The 2p2h uncertainty takes “the largest absolute deviation from the nominal” among alternate 2p2h models and is “added in quadrature, bin-by-bin.” “dependence on baseline model is covered by the systematics treatment wherein the uncertainty spread is determined by running the entire analysis using different models.” An unfolding-iteration uncertainty separate from that spread: not found.
+
+3. Tables report χ² with full covariances against 2p2h models. A fraction of the 500 universes or of those models inside an ellipsoid: not found.
+
+### arXiv:2511.05807
+
+ν̄μ CC π0. D’Agostini, two iterations.
+
+1. “using the results from 10^5 toy experiments by studying the mean and RMS of χ2/NDF between extracted and input cross sections.” “Poisson fluctuations are applied to the measured distribution.” “systematically shifted fake data sets, which were consistent with expectations.” “The observed bin shifts were less than the size of the statistical uncertainties, leading us to conclude that any resulting bias is small.”
+
+2. “We include an additional systematic uncertainty to account for potential effects arising from the choice of the number of unfolding iterations.” It compares “the neighboring iteration numbers and an alternative unfolding method, singular value decomposition (SVD) unfolding,” with two D’Agostini iterations. “approximately the size of the statistical error in each bin,” and it is placed in the “Other” category. GENIE multi-universe knobs are a separate interaction-model term. “To ensure conservative coverage” in this paper means charge-exchange weights were widened to 2σ.
+
+3. A fraction of the 10^5 toys inside an interval: not found. On data-versus-generator χ²/NDF the paper says “nearly all values indicating that uncertainties are slightly overestimated.”
+
+## Joint coverage against held-out generators
+
+Two papers report a joint χ², using an extraction covariance, between unfolded fake data and a generator that is not the nominal model. In arXiv:2110.14023, supplemental Sec. IV.B, one GENIE v2 sample is “consistent with the truth information (GENIE v2) within 1 σ,” with “χ2/ndf = 5.7/10 (i.e. p-value of 0.84).” In arXiv:2004.05434, Sec. IV.F, GENIE 2.8.0, NuWro 11q, and ad-hoc warps give χ² values that “were found, in all cases, to be lower than the number of analysis bins, indicating compatibility.” A fraction of held-out generator truths, or of pseudo-experiments, contained in the published joint interval is not found. The section titled “Coverage” in arXiv:2503.06843 compares 550 toys drawn from the pre-fit uncertainties with the Asimov error bars and with a χ² distribution of 72 degrees of freedom, and it does not quote such a fraction.
