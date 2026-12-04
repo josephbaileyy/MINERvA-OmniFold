@@ -7,7 +7,9 @@ unmutated copy, run the same way) must pass first.
 
 Not mutated, with the reason (equivalent under the tests' and the job's inputs):
 - R1's single read (hash and parse of the same bytes): a two-read variant differs only under a concurrent writer;
-- finite(): `abs(v) <= POT_REL` is already false for NaN and the zero-POT and ArithmeticError guards cover inf/0.
+- finite(): `abs(v) <= POT_REL` is already false for NaN and the zero-POT and ArithmeticError guards cover inf/0;
+- R6 reading data_pot/flux from the patched npz instead of the original: the equality check beside it (mutated as
+  R6_PATCHED_POT_EQUAL_OFF) makes the two reads the same values.
 
 Usage: mutants_fd_ct_check_v2.py OUT.json   (exit 0 only if the control passes and every mutant is killed)
 """
@@ -43,6 +45,8 @@ MUTANTS = [
      "test_attempts_need_one_final_pass_on_the_merge"),
     ("R2_ATTEMPTS_COUNT_ONLY", 'if len(passes) != 1 or att[-1] != {"omnifile": str(merged), "c_null": "pass"}:',
      "if len(passes) != 1:", "test_attempts_need_one_final_pass_on_the_merge"),
+    ("R2_READ_IDENTITY_OFF", "def read_of(rec: dict, merged: Path) -> bool:\n",
+     "def read_of(rec: dict, merged: Path) -> bool:\n    return True\n", "test_a_merge_replaced_after_p_refuses"),
     ("R2_BYTES_OFF", '    if rec.get("omnifile_bytes") != merged.stat().st_size:', "    if False:",
      "test_omnifile_bytes_must_be_the_merge_size"),
     ("R2_OUT_PATH_OFF", 'if rec.get("out") != str(patched) or rec.get("out_sha256") != psha:',
@@ -77,15 +81,37 @@ MUTANTS = [
     ("R5_ZERO_R2_OFF", "        zsha = check_patch_receipt(fdc, zrec,",
      "        zsha = fdc.sha256(a.mp1_zero_patched) if True else check_patch_receipt(fdc, zrec,",
      "test_mp1_zero_receipt_goes_through_r2"),
+    ("R5_ZERO_SOURCE_PIN_OFF",
+     '        fdc.require(a.mp1_zero_source, fdc.MP1_ZERO["lat_npz"], "R5: MP-1 lat_zero.npz")          # :280 itself',
+     "        pass", "test_mp1_zero_source_changed_refuses"),
+    ("R5_ZERO_RECEIPT_NOT_RECORDED",
+     '                   "mp1_zero_patch_receipt": [str(receipt_of(a.mp1_zero_patched)), a.mp1_zero_receipt_sha256],\n',
+     "", "test_a_clean_all_checks_against_two_independent_patches"),
+    ("R5_KEYSET_NOT_REPORTED", '        if only["ALL"] or only["MP-1 zero"]:', "        if False:",
+     "test_a_key_set_only_bkg_difference_is_named"),
     ("R5_BKG_PIN_OFF", '        fdc.require(a.mp1_lat_bkg, fdc.MP1_ZERO["lat_bkg"], "R5: MP-1 lat_zero_bkg.npz")',
      "        pass", "test_mp1_lat_bkg_must_be_at_fdcs_pin"),
     ("R5_NPZ_COMPARE_OFF", "        if not (all(c_npz.values()) and all(c_bkg.values())):",
      "        if not all(c_bkg.values()):", "test_differing_patches_refuse_and_report_counts"),
     ("R5_BKG_COMPARE_OFF", "        if not (all(c_npz.values()) and all(c_bkg.values())):",
      "        if not all(c_npz.values()):", "test_differing_bkgs_refuse"),
-    ("R6_MERGE_TRIPLE_OFF",
+    ("R6_MERGE_PERIOD_OFF",
      'if not isinstance(mr, dict) or (mr.get("period"), mr.get("out"), mr.get("out_sha256")) != (a.period, str(a.merged), merged_sha):',
-     "if not isinstance(mr, dict):", "test_the_merge_receipt_triple"),
+     'if not isinstance(mr, dict) or (mr.get("out"), mr.get("out_sha256")) != (str(a.merged), merged_sha):',
+     "test_the_merge_receipt_triple"),
+    ("R6_MERGE_OUT_OFF",
+     'if not isinstance(mr, dict) or (mr.get("period"), mr.get("out"), mr.get("out_sha256")) != (a.period, str(a.merged), merged_sha):',
+     'if not isinstance(mr, dict) or (mr.get("period"), mr.get("out_sha256")) != (a.period, merged_sha):',
+     "test_the_merge_receipt_triple"),
+    ("R6_MERGE_SHA_OFF",
+     'if not isinstance(mr, dict) or (mr.get("period"), mr.get("out"), mr.get("out_sha256")) != (a.period, str(a.merged), merged_sha):',
+     'if not isinstance(mr, dict) or (mr.get("period"), mr.get("out")) != (a.period, str(a.merged)):',
+     "test_the_merge_receipt_triple"),
+    ("R6_PATCHED_POT_EQUAL_OFF",
+     '        if not (fdc.same_array(z["data_pot"], zp["data_pot"]) and fdc.same_array(z["flux"], zp["flux"])):',
+     "        if False:", "test_a_patched_npz_pot_differing_from_the_original_refuses"),
+    ("MERGED_POT_READER_SWAPPED", "fdc.merged_data_pot(a.merged)", "fdc.merged_data_pot(a.flux)", CLEAN),
+    ("FLUX_POT_READER_SWAPPED", "fdc.flux_data_pot(a.flux)", "fdc.flux_data_pot(a.merged)", CLEAN),
     ("R6_FLUX_PIN_OFF", '    flux_sha = fdc.require(a.flux, fdc.FLUX[a.period], f"{a.period} flux file")',
      "    flux_sha = fdc.sha256(a.flux)", "test_the_flux_pin"),
     ("R6_POT_OFF", "    if not all(abs(v) <= fdc.POT_REL for v in pot.values()):", "    if False:", "test_pot_refusals"),
@@ -102,15 +128,20 @@ MUTANTS = [
     ("ALIASES_OFF", "    no_aliases(a)\n", "    pass\n", "test_output_aliases_refuse"),
     ("NAMES_OFF", "    expect_names(a.period, a)\n", "    pass\n", "test_role_paths_are_derived_from_the_period"),
     ("MKDIR_OFF", "        d.mkdir(parents=True, exist_ok=True)", "        pass", "test_missing_output_parents_are_created"),
-    ("PARTIAL_NOT_FRESH", '    fdc.fresh(a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), diff_path)',
-     "    fdc.fresh(a.out, a.truth_out)", "test_a_stale_partial_refuses"),
+    ("LEXISTS_OFF", "        if os.path.lexists(p):", "        if False:", "test_a_dangling_partial_symlink_refuses"),
+    ("OUT_PARTIAL_DROPPED", 'return [a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), d, d.with_name(d.name + ".partial")]',
+     'return [a.out, a.truth_out, d, d.with_name(d.name + ".partial")]', "test_a_stale_partial_refuses"),
+    ("DIFF_PARTIAL_DROPPED", 'return [a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), d, d.with_name(d.name + ".partial")]',
+     'return [a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), d]', "test_a_dangling_difference_report_partial_refuses"),
     ("ALL_ONLY_ARGS_OFF", '    if (a.period == "ALL") != all(given) or (a.period != "ALL" and any(given)):', "    if False:",
      "test_mp1_arguments_only_for_all"),
     ("INPUT_ERRORS_ESCAPE",
-     "    except (OSError, ValueError, KeyError, TypeError, ArithmeticError, zipfile.BadZipFile) as e:   # unreadable input",
-     "    except ZeroDivisionError as e:   # unreadable input", "test_malformed_json_is_a_refusal"),
+     "    except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError, zipfile.BadZipFile) as e:",
+     "    except ZeroDivisionError as e:", "test_malformed_json_is_a_refusal"),
+    ("IMPORT_ERROR_ESCAPES", "ArithmeticError, ImportError, zipfile.BadZipFile", "ArithmeticError, zipfile.BadZipFile",
+     "test_root_import_error_is_a_refusal"),
     ("FDC_CODES_LOST", "        raise Refuse(e.code, str(e))", "        raise Refuse(5, str(e))",
-     "test_a_stale_partial_refuses"),
+     "test_the_bkg_must_be_at_its_pin"),
 ]
 
 

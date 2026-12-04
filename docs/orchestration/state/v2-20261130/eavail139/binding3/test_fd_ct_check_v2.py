@@ -54,6 +54,12 @@ def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
+def ident(p):
+    st = os.stat(p)
+    return {"ino": st.st_ino, "dev": st.st_dev, "size": st.st_size, "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns,
+            "atime_ns": st.st_atime_ns}
+
+
 def lateral(n=6, seed=0):
     rng = np.random.default_rng(seed)
     d = {"axes": np.array(["eavail", "q3", "W"]), "MCgen": rng.random((n, 5)).astype(np.float32),
@@ -75,7 +81,7 @@ def patched_of(src, src_sha):
 
 
 class Rig:
-    def __init__(self, period="PA"):
+    def __init__(self, period="PA", src_over=None):
         self._td = tempfile.TemporaryDirectory(prefix="glue-")
         t = self.t = Path(self._td.name)
         self.period = period
@@ -89,7 +95,7 @@ class Rig:
         (self.merged.with_name(self.merged.name + ".json")).write_text(json.dumps(
             {"period": period, "out": str(self.merged), "out_sha256": sha(self.merged)}))
         self.flux = t / f"flux_{period}.root"; self.flux.write_bytes(b"flux")
-        self.src_arrays = lateral()
+        self.src_arrays = dict(lateral(), **(src_over or {}))
         self.source = b5 / "dumps" / f"lat_{period}.npz"; np.savez(self.source, **self.src_arrays)
         self.nn = b5 / "dumps" / f"nn_{period}.npz"; shutil.copy2(self.source, self.nn)
         self.bkg = b5 / "dumps" / f"lat_{period}_bkg.npz"
@@ -123,6 +129,8 @@ class Rig:
                 "source_sha256": sha(source), "omnifile": str(merged),
                 "attempts": [{"omnifile": str(merged), "c_null": "pass"}], "omnifile_bytes": merged.stat().st_size,
                 "out": str(patched), "out_sha256": sha(patched), "c_null": list(g.C_NULL),
+                "reads": [{"path": str(source), "opener": "O_NOATIME", "before": ident(source), "after": ident(source)},
+                          {"path": str(merged), "opener": "TFile", "before": ident(merged), "after": ident(merged)}],
                 "changed": ["MCgen[:, eavail]", "denom_nd"], "rows_signal": 6}
         body.update(body_over or {})
         g.receipt_of(patched).write_text(json.dumps(body, indent=1))
@@ -158,8 +166,9 @@ class Rig:
         import fd_ct_period_inputs as fdc
         sys.path.remove(str(self.nd))
         assert Path(fdc.__file__).resolve() == (self.nd / "fd_ct_period_inputs.py").resolve()
-        fdc.merged_data_pot = lambda p: m_pot
-        fdc.flux_data_pot = lambda p: f_pot
+        nan = float("nan")                              # a reader handed the wrong file sees nothing usable
+        fdc.merged_data_pot = lambda p, _m=self.merged: m_pot if Path(p) == _m else nan
+        fdc.flux_data_pot = lambda p, _f=self.flux: f_pot if Path(p) == _f else nan
         fdc.FLUX = dict(fdc.FLUX, **{self.period: sha(self.flux)})
         if self.period == "ALL":
             fdc.MP1_ZERO = dict(fdc.MP1_ZERO, lat_npz=sha(self.z_source), lat_bkg=sha(self.z_bkg))
@@ -176,11 +185,18 @@ class Case(unittest.TestCase):
         self.addCleanup(r._td.cleanup)
         return r
 
+    def main_rc(self, argv):
+        """g.main, with an escaped input error turned into a test failure (not a traceback)"""
+        try:
+            return g.main(argv)
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
+            raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None
+
     def refuses(self, r, code=5, **kw):
         try:
             rc = r.run(**kw)
-        except Exception as e:                                   # an escaped exception is a failure, not a refusal
-            self.fail(f"escaped instead of refusing: {e!r}")
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError) as e:
+            raise self.failureException(f"an input error escaped instead of refusing: {e!r}") from None  # others: ERROR
         self.assertEqual(rc, code)
         self.assertFalse(r.out.exists(), "a refused check published a receipt")
 
@@ -215,6 +231,8 @@ class TestClean(Case):
         self.assertTrue(all(rec["all_vs_mp1_zero"]["lat_npz"].values()))
         self.assertTrue(all(rec["all_vs_mp1_zero"]["lat_bkg"].values()))
         self.assertEqual(rec["eavail139"]["mp1_zero_patch_sha256"], sha(r.z_patched))
+        self.assertEqual(rec["all_vs_mp1_zero"].get("mp1_zero_patch_receipt"),
+                         [str(g.receipt_of(r.z_patched)), sha(g.receipt_of(r.z_patched))])
 
 
 class TestUsage(Case):
@@ -239,6 +257,27 @@ class TestUsage(Case):
     def test_a_stale_partial_refuses(self):
         r = self.rig()
         r.out.parent.mkdir(parents=True); r.out.with_name(r.out.name + ".partial").write_text("x")
+        self.assertEqual(r.run(), 3)
+
+    def test_a_dangling_partial_symlink_refuses(self):
+        r = self.rig()
+        r.out.parent.mkdir(parents=True)
+        os.symlink(r.t / "nowhere", r.out.with_name(r.out.name + ".partial"))
+        self.assertEqual(r.run(), 3)
+        self.assertFalse((r.t / "nowhere").exists())
+
+    def test_a_difference_report_partial_linked_to_an_input_refuses(self):
+        r = self.rig()
+        r.out.parent.mkdir(parents=True)
+        before = sha(r.bkg)
+        os.symlink(r.bkg, r.out.with_name(r.out.name + ".all-vs-mp1-zero.json.partial"))
+        self.assertEqual(r.run(), 2)                                   # an alias of an input
+        self.assertEqual(sha(r.bkg), before)
+
+    def test_a_dangling_difference_report_partial_refuses(self):
+        r = self.rig()
+        r.out.parent.mkdir(parents=True)
+        os.symlink(r.t / "nowhere", r.out.with_name(r.out.name + ".all-vs-mp1-zero.json.partial"))
         self.assertEqual(r.run(), 3)
 
     def test_missing_output_parents_are_created(self):
@@ -303,6 +342,18 @@ class TestR2(Case):
         r.rewrite_receipt(attempts=[{"omnifile": "/other.root", "refused": "C-NULL"},
                                     {"omnifile": str(r.merged), "c_null": "pass"}])
         self.assertEqual(r.run(**{"--patch-receipt-sha256": sha(g.receipt_of(r.patched))}), 0)
+
+    def test_a_merge_replaced_after_p_refuses(self):
+        """the same bytes at the same path, but another inode (a restore): P's recorded read is not of this file"""
+        r = self.rig()
+        tmp = r.merged.with_name("tmp.root"); shutil.copy2(r.merged, tmp); os.replace(tmp, r.merged)
+        j = json.loads(r.merged.with_name(r.merged.name + ".json").read_text())
+        self.assertEqual(sha(r.merged), j["out_sha256"])                              # the same bytes
+        self.assertNotEqual(os.stat(r.merged).st_ino, r.receipt_body["reads"][1]["before"]["ino"])
+        self.refuses(r)
+
+    def test_a_receipt_without_a_read_of_the_merge_refuses(self):
+        r = self.rig(); r.rewrite_receipt(reads=r.receipt_body["reads"][:1]); self.refuses(r)
 
     def test_omnifile_bytes_must_be_the_merge_size(self):
         r = self.rig(); r.rewrite_receipt(omnifile_bytes=1); self.refuses(r)
@@ -398,23 +449,42 @@ class TestR5All(Case):
             r = self.rig("ALL"); r.rewrite_receipt("zero", **over); self.refuses(r)
 
     def test_mp1_zero_source_sha_is_fdcs_pin_not_the_argument(self):
-        """main must pass fdc.MP1_ZERO["lat_npz"] for MP-1 zero's source: a zero receipt whose source sha is the
-        PERIOD's pin but not fdc's refuses."""
+        """the zero receipt's source sha must be fdc.MP1_ZERO["lat_npz"], not whatever the receipt claims: a zero
+        receipt naming another source sha refuses although lat_zero.npz itself is at the pin"""
+        r = self.rig("ALL"); r.rewrite_receipt("zero", source_sha256="e" * 64); self.refuses(r)
+
+    def test_mp1_zero_source_changed_refuses(self):
         r = self.rig("ALL")
         fdc = r.fdc()
         r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
-        z_sha = sha(r.z_source)
-        np.savez(r.z_source, **dict(r.src_arrays, n_nucleons=np.float64(2e30)))
-        r.z_body = r.write_patch(r.z_patched, r.z_source, r.z_merged, r.src_arrays)      # source sha = new bytes
-        fdc.MP1_ZERO = dict(fdc.MP1_ZERO, lat_npz=z_sha)                                  # fdc's pin: the old bytes
-        self.assertEqual(g.main(r.argv(**{"--source-sha256": sha(r.source)})), 5)
+        np.savez(r.z_source, **dict(r.src_arrays, n_nucleons=np.float64(3e30)))     # the receipts still name the pin
+        self.assertEqual(self.main_rc(r.argv()), 4)
+
+    def test_mp1_zero_source_missing_refuses(self):
+        r = self.rig("ALL")
+        fdc = r.fdc()
+        r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
+        os.unlink(r.z_source)
+        self.assertEqual(self.main_rc(r.argv()), 5)
+
+    def test_a_key_set_only_bkg_difference_is_named(self):
+        r = self.rig("ALL")
+        np.savez(r.z_bkg, bkg_reco=np.arange(4, dtype=np.float32), bkg_w=np.ones(4), bkg_nd=np.ones((2, 2)),
+                 meta=np.array("{}"), aux=np.zeros(1))
+        fdc = r.fdc()
+        r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
+        fdc.MP1_ZERO = dict(fdc.MP1_ZERO, lat_bkg=sha(r.z_bkg))
+        self.assertEqual(self.main_rc(r.argv()), 5)
+        dp = r.out.with_name(r.out.name + ".all-vs-mp1-zero.json")
+        self.assertTrue(dp.is_file(), "no reported difference file")
+        self.assertEqual(json.loads(dp.read_text())["bkg"].get("_keys_only_in"), {"ALL": [], "MP-1 zero": ["aux"]})
 
     def test_mp1_lat_bkg_must_be_at_fdcs_pin(self):
         r = self.rig("ALL")
         fdc = r.fdc()
         r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
         fdc.MP1_ZERO = dict(fdc.MP1_ZERO, lat_bkg="2" * 64)
-        self.assertEqual(g.main(r.argv()), 4)
+        self.assertEqual(self.main_rc(r.argv()), 4)
 
     def test_differing_patches_refuse_and_report_counts(self):
         r = self.rig("ALL")
@@ -435,7 +505,7 @@ class TestR5All(Case):
         fdc = r.fdc()
         r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
         fdc.MP1_ZERO = dict(fdc.MP1_ZERO, lat_bkg=sha(r.z_bkg))
-        self.assertEqual(g.main(r.argv()), 5)
+        self.assertEqual(self.main_rc(r.argv()), 5)
         dp = r.out.with_name(r.out.name + ".all-vs-mp1-zero.json")
         self.assertTrue(dp.is_file(), "no reported difference file")
         diff = json.loads(dp.read_text())
@@ -455,7 +525,7 @@ class TestR6(Case):
         fdc = r.fdc()
         r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
         fdc.FLUX = dict(fdc.FLUX, PA="4" * 64)
-        self.assertEqual(g.main(r.argv()), 4)
+        self.assertEqual(self.main_rc(r.argv()), 4)
 
     def test_pot_refusals(self):
         for m_pot, f_pot in ((2.1, 2.0), (2.0, 2.1), (float("nan"), 2.0), (2.0, float("nan")), (0.0, 0.0),
@@ -463,10 +533,31 @@ class TestR6(Case):
             r = self.rig(); self.refuses(r, m_pot=m_pot, f_pot=f_pot)
 
     def test_the_npz_pot_term_alone_refuses(self):
+        """the original (and its faithful patch) at 2.1 against a merge and flux file at 2.0: only the npz term"""
+        r = Rig("PA", src_over={"data_pot": np.float64(2.1)}); self.addCleanup(r._td.cleanup)
+        self.refuses(r)
+
+    def test_a_patched_npz_pot_differing_from_the_original_refuses(self):
         r = self.rig()
         d = patched_of(r.src_arrays, sha(r.source)); d["data_pot"] = np.float64(2.1)
         np.savez(r.patched, **d); r.rewrite_receipt(out_sha256=sha(r.patched))
         self.refuses(r)
+
+    def test_the_original_pot_is_the_one_checked(self):
+        """codex r2: originals at 2.1, a patch at 2.0 and a merge at 2.0: refused (the original is what :259 reads)"""
+        r = Rig("PA", src_over={"data_pot": np.float64(2.1)}); self.addCleanup(r._td.cleanup)
+        d = patched_of(r.src_arrays, sha(r.source)); d["data_pot"] = np.float64(2.0)
+        np.savez(r.patched, **d); r.rewrite_receipt(out_sha256=sha(r.patched))
+        self.refuses(r)
+
+    def test_root_import_error_is_a_refusal(self):
+        r = self.rig()
+        fdc = r.fdc()
+        r.fdc = lambda m_pot=2.0, f_pot=2.0, _f=fdc: _f
+        def no_root(p):
+            raise ImportError("No module named 'ROOT'")
+        fdc.merged_data_pot = no_root
+        self.assertEqual(self.main_rc(r.argv()), 5)
 
     def test_a_nan_npz_pot_refuses(self):
         r = self.rig()

@@ -56,6 +56,7 @@ import numpy as np
 C_NULL = ["MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd"]   # eavail139_patch.py:1033
 PATCH_KEYS = {"eavail_pion_mass_mev", "eavail139_source_sha256"}                          # the tool's added keys
 PERIODS_5B = ("PA", "PB", "PC", "ALL")
+IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns")                                    # a read row's identity
 MP1_ZERO_FILES = {"source": "lat_zero.npz", "bkg": "lat_zero_bkg.npz",
                   "merged": "runEventLoopOmniFold_5D_MEFHC_zero.root", "patched": ("mp1", "mp1_zero_v2.npz")}
 ALL_ONLY = ("mp1_zero_patched", "mp1_zero_receipt_sha256", "mp1_zero_source", "mp1_zero_merged",
@@ -88,9 +89,14 @@ def expect_names(period: str, a) -> None:
             raise Refuse(2, f"{p} is not .../{w}")
 
 
+def outputs(a) -> list:
+    d = a.out.with_name(a.out.name + ".all-vs-mp1-zero.json")
+    return [a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), d, d.with_name(d.name + ".partial")]
+
+
 def no_aliases(a) -> None:
     """Outputs distinct from each other and from every input, by resolved path; no stale temporary destination."""
-    outs = [a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), a.out.with_name(a.out.name + ".all-vs-mp1-zero.json")]
+    outs = outputs(a)
     ins = [a.merged, a.flux, a.nn_npz, a.source, a.lat_bkg, a.patched, receipt_of(a.patched)]
     if a.period == "ALL":
         ins += [a.mp1_zero_patched, receipt_of(a.mp1_zero_patched), a.mp1_zero_source, a.mp1_zero_merged, a.mp1_lat_bkg]
@@ -98,6 +104,9 @@ def no_aliases(a) -> None:
     r_in = {os.path.realpath(p) for p in ins}
     if len(set(r_out)) != len(r_out) or r_in.intersection(r_out):
         raise Refuse(2, "an output path aliases another output or an input")
+    for p in outs:                                     # a dangling symlink passes exists(); lexists() sees it
+        if os.path.lexists(p):
+            raise Refuse(3, f"refusing to overwrite {p.name} (it exists, possibly as a link)")
 
 
 def pinned_receipt(path: Path, want: str) -> dict:
@@ -128,10 +137,22 @@ def check_patch_receipt(fdc, rec: dict, *, source: Path, source_sha: str, merged
         raise Refuse(5, f"R2: {patched.name}'s receipt has no single, final C-NULL pass on {merged.name}")
     if rec.get("omnifile_bytes") != merged.stat().st_size:
         raise Refuse(5, f"R2: {patched.name}'s omnifile_bytes is not {merged.name}'s size")
+    if not read_of(rec, merged):
+        raise Refuse(5, f"R2: {patched.name}'s receipt has no read of {merged.name} at its identity now")
     psha = fdc.sha256(patched)
     if rec.get("out") != str(patched) or rec.get("out_sha256") != psha:
         raise Refuse(5, f"R2: {patched.name}'s receipt does not name it as it is now ({psha})")
     return psha
+
+
+def read_of(rec: dict, merged: Path) -> bool:
+    """P's read of the merge (the tool's READS rows) was of THIS inode, unchanged since: ino, dev, size, mtime, ctime
+    before = after = now (a replaced or restored file has another inode or ctime)."""
+    st = os.stat(merged)
+    now = {"ino": st.st_ino, "dev": st.st_dev, "size": st.st_size, "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns}
+    rows = [r for r in rec.get("reads") or [] if isinstance(r, dict) and r.get("path") == str(merged)]
+    return bool(rows) and all(isinstance(r.get("before"), dict) and isinstance(r.get("after"), dict)
+                              and all(r["before"].get(k) == r["after"].get(k) == now[k] for k in IDENT) for r in rows)
 
 
 def check_bkg(fdc, bkg: Path, bkg_sha: str, source_sha: str, merged: Path) -> str:
@@ -156,6 +177,9 @@ def differing_rows(p: Path, q: Path, keys) -> dict:
     """Path-free counts for a reported ALL-vs-MP-1-zero difference: per differing key, the rows that differ."""
     out = {}
     with np.load(p, allow_pickle=True) as x, np.load(q, allow_pickle=True) as y:
+        only = {"ALL": sorted(set(x.files) - set(y.files)), "MP-1 zero": sorted(set(y.files) - set(x.files))}
+        if only["ALL"] or only["MP-1 zero"]:
+            out["_keys_only_in"] = only
         for k in keys:
             if k not in x.files or k not in y.files:
                 out[k] = {"missing_in": [n for n, z in (("ALL", x), ("MP-1 zero", y)) if k not in z.files]}
@@ -212,7 +236,7 @@ def run(a) -> int:
         return checked(fdc, a)
     except fdc.Refuse as e:                                             # its own refusals keep their codes
         raise Refuse(e.code, str(e))
-    except (OSError, ValueError, KeyError, TypeError, ArithmeticError, zipfile.BadZipFile) as e:   # unreadable input
+    except (OSError, ValueError, KeyError, TypeError, ArithmeticError, ImportError, zipfile.BadZipFile) as e:
         raise Refuse(5, f"{type(e).__name__}: {e}")
 
 
@@ -220,7 +244,7 @@ def checked(fdc, a) -> int:
     for d in (a.out.parent, a.truth_out.parent):
         d.mkdir(parents=True, exist_ok=True)
     diff_path = a.out.with_name(a.out.name + ".all-vs-mp1-zero.json")
-    fdc.fresh(a.out, a.truth_out, a.out.with_name(a.out.name + ".partial"), diff_path)
+    fdc.fresh(*outputs(a))
     if a.period not in fdc.PERIODS:
         raise Refuse(2, f"fd_ct_period_inputs has no period {a.period}")
     t0 = time.time()
@@ -239,6 +263,7 @@ def checked(fdc, a) -> int:
     if a.period == "ALL":                                                                            # R5
         if a.source_sha256 != fdc.MP1_ZERO["lat_npz"]:
             raise Refuse(5, "R5: lat_ALL is not MP-1 lat_zero's bytes (the premise of :280)")
+        fdc.require(a.mp1_zero_source, fdc.MP1_ZERO["lat_npz"], "R5: MP-1 lat_zero.npz")          # :280 itself
         zrec = pinned_receipt(receipt_of(a.mp1_zero_patched), a.mp1_zero_receipt_sha256)
         zsha = check_patch_receipt(fdc, zrec, source=a.mp1_zero_source, source_sha=fdc.MP1_ZERO["lat_npz"],
                                    merged=a.mp1_zero_merged, merged_sha=a.mp1_zero_merged_sha256,
@@ -247,13 +272,14 @@ def checked(fdc, a) -> int:
         c_npz = fdc.compare(a.patched, a.mp1_zero_patched, fdc.NPZ_KEYS)
         c_bkg = fdc.compare(a.lat_bkg, a.mp1_lat_bkg, fdc.BKG_KEYS)
         all_rec = {"lat_npz": c_npz, "lat_bkg": c_bkg, "lat_npz_bytes_equal": psha == zsha,
+                   "mp1_zero_patch_receipt": [str(receipt_of(a.mp1_zero_patched)), a.mp1_zero_receipt_sha256],
                    "mp1_sha256": {"lat_npz_source": fdc.MP1_ZERO["lat_npz"], "lat_bkg": fdc.MP1_ZERO["lat_bkg"],
                                   "patched": zsha}}
         if not (all(c_npz.values()) and all(c_bkg.values())):
             diff = {"result": "ALL-VS-MP1-ZERO-DIFFERS", "npz": differing_rows(a.patched, a.mp1_zero_patched, fdc.NPZ_KEYS),
                     "bkg": differing_rows(a.lat_bkg, a.mp1_lat_bkg, fdc.BKG_KEYS),
                     "npz_key_sets_equal": c_npz["_key_sets_equal"], "bkg_key_sets_equal": c_bkg["_key_sets_equal"]}
-            fdc.write_json(diff_path, diff)
+            fdc.write_json(diff_path, diff)                # its .partial was refused if present (outputs())
             print(json.dumps(diff), flush=True)
             raise Refuse(5, "R5: patched ALL differs from patched MP-1 zero (a reported result; counts in "
                             f"{diff_path.name})")
@@ -262,9 +288,11 @@ def checked(fdc, a) -> int:
     if not isinstance(mr, dict) or (mr.get("period"), mr.get("out"), mr.get("out_sha256")) != (a.period, str(a.merged), merged_sha):
         raise Refuse(5, "R6: the merge is not the one its receipt names")
     flux_sha = fdc.require(a.flux, fdc.FLUX[a.period], f"{a.period} flux file")
-    with np.load(a.patched, allow_pickle=True) as z:
+    with np.load(a.source, allow_pickle=True) as z, np.load(a.patched, allow_pickle=True) as zp:    # :259-260
         npz_pot = finite(float(z["data_pot"]), "the npz data POT")
         flux = np.asarray(z["flux"], float)
+        if not (fdc.same_array(z["data_pot"], zp["data_pot"]) and fdc.same_array(z["flux"], zp["flux"])):
+            raise Refuse(5, "R6: the patched npz's data_pot or flux is not the original's")
     spread = float(np.max(np.abs(flux / flux.mean() - 1.0)))
     m_pot = finite(float(fdc.merged_data_pot(a.merged)), "the merge's data POT")
     f_pot = finite(float(fdc.flux_data_pot(a.flux)), "the flux file's data POT")

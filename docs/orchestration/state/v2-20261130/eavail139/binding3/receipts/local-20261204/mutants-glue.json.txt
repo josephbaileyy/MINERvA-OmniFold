@@ -55,6 +55,12 @@
    "why": "test_attempts_need_one_final_pass_on_the_merge FAIL (+0 more)"
   },
   {
+   "name": "R2_READ_IDENTITY_OFF",
+   "target": "test_a_merge_replaced_after_p_refuses",
+   "verdict": "killed",
+   "why": "test_a_merge_replaced_after_p_refuses FAIL (+1 more)"
+  },
+  {
    "name": "R2_BYTES_OFF",
    "target": "test_omnifile_bytes_must_be_the_merge_size",
    "verdict": "killed",
@@ -151,6 +157,24 @@
    "why": "test_mp1_zero_receipt_goes_through_r2 FAIL (+1 more)"
   },
   {
+   "name": "R5_ZERO_SOURCE_PIN_OFF",
+   "target": "test_mp1_zero_source_changed_refuses",
+   "verdict": "killed",
+   "why": "test_mp1_zero_source_changed_refuses FAIL (+1 more)"
+  },
+  {
+   "name": "R5_ZERO_RECEIPT_NOT_RECORDED",
+   "target": "test_a_clean_all_checks_against_two_independent_patches",
+   "verdict": "killed",
+   "why": "test_a_clean_all_checks_against_two_independent_patches FAIL (+0 more)"
+  },
+  {
+   "name": "R5_KEYSET_NOT_REPORTED",
+   "target": "test_a_key_set_only_bkg_difference_is_named",
+   "verdict": "killed",
+   "why": "test_a_key_set_only_bkg_difference_is_named FAIL (+0 more)"
+  },
+  {
    "name": "R5_BKG_PIN_OFF",
    "target": "test_mp1_lat_bkg_must_be_at_fdcs_pin",
    "verdict": "killed",
@@ -166,13 +190,43 @@
    "name": "R5_BKG_COMPARE_OFF",
    "target": "test_differing_bkgs_refuse",
    "verdict": "killed",
-   "why": "test_differing_bkgs_refuse FAIL (+0 more)"
+   "why": "test_differing_bkgs_refuse FAIL (+1 more)"
   },
   {
-   "name": "R6_MERGE_TRIPLE_OFF",
+   "name": "R6_MERGE_PERIOD_OFF",
    "target": "test_the_merge_receipt_triple",
    "verdict": "killed",
    "why": "test_the_merge_receipt_triple FAIL (+0 more)"
+  },
+  {
+   "name": "R6_MERGE_OUT_OFF",
+   "target": "test_the_merge_receipt_triple",
+   "verdict": "killed",
+   "why": "test_the_merge_receipt_triple FAIL (+0 more)"
+  },
+  {
+   "name": "R6_MERGE_SHA_OFF",
+   "target": "test_the_merge_receipt_triple",
+   "verdict": "killed",
+   "why": "test_the_merge_receipt_triple FAIL (+0 more)"
+  },
+  {
+   "name": "R6_PATCHED_POT_EQUAL_OFF",
+   "target": "test_a_patched_npz_pot_differing_from_the_original_refuses",
+   "verdict": "killed",
+   "why": "test_a_patched_npz_pot_differing_from_the_original_refuses FAIL (+1 more)"
+  },
+  {
+   "name": "MERGED_POT_READER_SWAPPED",
+   "target": "test_a_clean_period_checks_and_round_trips_through_run_unfold",
+   "verdict": "killed",
+   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+5 more)"
+  },
+  {
+   "name": "FLUX_POT_READER_SWAPPED",
+   "target": "test_a_clean_period_checks_and_round_trips_through_run_unfold",
+   "verdict": "killed",
+   "why": "test_a_clean_period_checks_and_round_trips_through_run_unfold FAIL (+5 more)"
   },
   {
    "name": "R6_FLUX_PIN_OFF",
@@ -226,7 +280,7 @@
    "name": "ALIASES_OFF",
    "target": "test_output_aliases_refuse",
    "verdict": "killed",
-   "why": "test_output_aliases_refuse FAIL (+0 more)"
+   "why": "test_output_aliases_refuse FAIL (+3 more)"
   },
   {
    "name": "NAMES_OFF",
@@ -238,13 +292,25 @@
    "name": "MKDIR_OFF",
    "target": "test_missing_output_parents_are_created",
    "verdict": "killed",
-   "why": "test_missing_output_parents_are_created FAIL (+5 more)"
+   "why": "test_missing_output_parents_are_created FAIL (+6 more)"
   },
   {
-   "name": "PARTIAL_NOT_FRESH",
+   "name": "LEXISTS_OFF",
+   "target": "test_a_dangling_partial_symlink_refuses",
+   "verdict": "killed",
+   "why": "test_a_dangling_partial_symlink_refuses FAIL (+1 more)"
+  },
+  {
+   "name": "OUT_PARTIAL_DROPPED",
    "target": "test_a_stale_partial_refuses",
    "verdict": "killed",
-   "why": "test_a_stale_partial_refuses FAIL (+0 more)"
+   "why": "test_a_stale_partial_refuses FAIL (+1 more)"
+  },
+  {
+   "name": "DIFF_PARTIAL_DROPPED",
+   "target": "test_a_dangling_difference_report_partial_refuses",
+   "verdict": "killed",
+   "why": "test_a_dangling_difference_report_partial_refuses FAIL (+1 more)"
   },
   {
    "name": "ALL_ONLY_ARGS_OFF",
@@ -256,22 +322,28 @@
    "name": "INPUT_ERRORS_ESCAPE",
    "target": "test_malformed_json_is_a_refusal",
    "verdict": "killed",
-   "why": "test_malformed_json_is_a_refusal FAIL (+2 more)"
+   "why": "test_malformed_json_is_a_refusal FAIL (+4 more)"
+  },
+  {
+   "name": "IMPORT_ERROR_ESCAPES",
+   "target": "test_root_import_error_is_a_refusal",
+   "verdict": "killed",
+   "why": "test_root_import_error_is_a_refusal FAIL (+0 more)"
   },
   {
    "name": "FDC_CODES_LOST",
-   "target": "test_a_stale_partial_refuses",
+   "target": "test_the_bkg_must_be_at_its_pin",
    "verdict": "killed",
-   "why": "test_a_stale_partial_refuses FAIL (+6 more)"
+   "why": "test_the_bkg_must_be_at_its_pin FAIL (+6 more)"
   }
  ],
  "control": {
   "rc": 0,
-  "tests": 48,
+  "tests": 59,
   "not_ok": []
  },
  "summary": {
-  "mutants": 44,
-  "killed": 44
+  "mutants": 56,
+  "killed": 56
  }
 }

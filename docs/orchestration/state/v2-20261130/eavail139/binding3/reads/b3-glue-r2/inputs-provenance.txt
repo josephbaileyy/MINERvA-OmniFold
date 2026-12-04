@@ -1,0 +1,1 @@
+inputs: copied files at fa44cc9ac9cbb814c6f4b07a1f1c181427a83aa0 (binding 3 r1 draft) plus the round-0 glue and the round-1 reports; assembled in ~/eav139-plan/reads/b3-glue-r2/inputs (PROMPT.txt there is a copy of prompt.txt)
