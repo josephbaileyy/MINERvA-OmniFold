@@ -26616,7 +26616,6 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/config-prod-Muon_Energy_
 docs/orchestration/state/v2-20261130/eavail139/binding2/config-prod-Muon_Energy_MINOS_1.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
-docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_pilot.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

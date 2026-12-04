@@ -31,11 +31,19 @@ PHASES = {
     "pilot": {"NAME": "eav139_b2pil", "LIMIT": "02:00:00", "LIMIT_S": "7200"},
     "prod": {"NAME": "eav139_b2prd", "LIMIT": "06:00:00", "LIMIT_S": "21600"},
 }
-# G2 (read b2-r1): STAGE_BYTES per RUNNING endpoint (the 53.85 GB staged omnifile, rounded up; deleted after its
-# C-EXACT) and KEEP_BYTES per endpoint for the whole job (CV copy 1.55 GB + the dumps, v2 copy and receipts ~2.5 GB,
-# rounded up), both decimal bytes
-STAGE_BYTES = str(55 * 10**9)
-KEEP_BYTES = str(6 * 10**9)
+# G2 (read b2-r1) and the director's 2026-12-04 rule that both be MEASURED sizes with their source lines:
+# STAGE_BYTES, per RUNNING endpoint: the largest of the ten omnifiles, 53,845,919,075 B (EAVAIL139 inventory
+#   run-20261201/inventory.jsonl, the active_universe_5d_standard_merged entry's stat sizes); deleted after its C-EXACT.
+# KEEP_BYTES, per endpoint for the whole job = 4,674,175,571 B, the sum of:
+#   the CV copy 1,548,438,020 B (inventory.jsonl, of_inputs_5d.npz stat size);
+#   the MC copy 5,143 B (inventory.jsonl, baseline_flux/runEventLoopMC_MEFHC.root stat size);
+#   one lateral() npz+bkg pair 1,576,830,768 B (the largest of MP-1's 11 pairs, written by the same lateral() code;
+#     inventory.jsonl, measurement-paper/phase1/mp1/s1/lateral stat sizes);
+#   the v2 copy <= 1,548,357,412 B (the largest MP-1 lateral npz, 1,548,336,702 B, times binding 1's measured
+#     patched/original ratio 1,548,458,731 / 1,548,438,020; fetch-run2-20261203/manifest.txt:3 and inventory.jsonl);
+#   receipts and logs 544,228 B (binding 1 run2's out.tar 1,565,020,160 B minus its two payloads, manifest.txt:1-3).
+STAGE_BYTES = "53845919075"
+KEEP_BYTES = str(1548438020 + 5143 + 1576830768 + 1548357412 + (1565020160 - 1548458731 - 16017201))
 FIXED = ["eavail139_b2_job.py", "eavail139_cexact.py", "eavail139_b2.sbatch.template", "protected-list.txt"]
 
 

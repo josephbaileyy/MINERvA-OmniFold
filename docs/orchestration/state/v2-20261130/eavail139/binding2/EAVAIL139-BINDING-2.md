@@ -169,9 +169,15 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
   - fill_connect_b2.py takes PAR only by `--par`. The value and both operands go into the production receipt.
 - **The pscratch rule (the director, 2026-12-04; tier3's figures: 17.77 of 20.00 TiB used at the 12-02 read,
   88.8%, including IBUCOV-F's 0.648 TiB, which stays):** total pscratch usage stays at or below 90% of quota.
-  - **The budget (read b2-r1, G2):** a RUNNING endpoint holds its staged omnifile, STAGE_BYTES = 55 GB (53.85 GB,
-    rounded up), deleted after its C-EXACT (§4 step 8). EVERY endpoint keeps KEEP_BYTES = 6 GB for the whole job
-    (the 1.55 GB CV copy, the dumps, the v2 copy and receipts, about 4.3 GB, rounded up).
+  - **The budget (read b2-r1, G2; the director: measured sizes only):** a RUNNING endpoint holds its staged
+    omnifile, STAGE_BYTES = 53,845,919,075 B, the largest of the ten (inventory run-20261201, stat sizes), deleted
+    after its C-EXACT (§4 step 8). EVERY endpoint keeps KEEP_BYTES = 4,674,175,571 B for the whole job:
+    - the CV copy, 1,548,438,020 B, and the MC copy, 5,143 B (inventory stat sizes);
+    - one lateral() npz+bkg pair, 1,576,830,768 B (the largest of MP-1's 11 pairs, same lateral() code; inventory);
+    - the v2 copy, at most 1,548,357,412 B (the largest MP-1 lateral npz times binding 1's measured patched/original
+      ratio, 1,548,458,731 / 1,548,438,020; fetch-run2-20261203/manifest.txt:3);
+    - receipts and logs, 544,228 B (binding 1 run2's out.tar minus its two payloads, manifest.txt:1-3).
+    `quota` and `used` come from showquota's output at submit (a command, never typed).
   - The connect reads showquota at submit, a fresh read for each phase, and caps
     PAR at PAR_OK = floor((0.90 × quota − used − 0.01 TiB − N × KEEP_BYTES) / STAGE_BYTES). The capped PAR is what
     the job script gets.

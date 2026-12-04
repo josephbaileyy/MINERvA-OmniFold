@@ -7,9 +7,11 @@ G1 BLOCKER supervisor double wait (wait -n then wait PID) -> FIXED. The supervis
    test_success_with_more_endpoints_than_par_exits_0; the same loop also run under bash 4.4.23
    (receipts/local-20261204/sbatch-loop-bash44.txt: all four exit 0, loop rc 0). The sbatch requires bash >= 4.
 G2 BLOCKER the pscratch cap ignores bytes that finished endpoints keep -> FIXED.
-   PAR_OK = floor((0.90*quota - used - 0.01 TiB - N*KEEP_BYTES) / STAGE_BYTES), STAGE_BYTES 55e9 per running endpoint
-   (the omnifile, deleted after C-EXACT), KEEP_BYTES 6e9 per endpoint for the whole job. Harness boundary (pilot N=1):
-   17.78 TiB -> 4, 17.79 -> 3. Production (N=9) at the 12-02 17.77 TiB: PAR_OK 3.
+   PAR_OK = floor((0.90*quota - used - 0.01 TiB - N*KEEP_BYTES) / STAGE_BYTES), both MEASURED (the director): STAGE_BYTES
+   53,845,919,075 B (largest omnifile, inventory stat) per running endpoint; KEEP_BYTES 4,674,175,571 B per endpoint for
+   the job (CV copy + MC copy + largest lateral() pair + v2 bound from binding 1's measured ratio + binding 1's receipt
+   bytes; each source line in fill_connect_b2.py and section 5). quota and used come from showquota at submit.
+   Harness boundary (pilot N=1): 17.78 TiB -> 4, 17.79 -> 3. Production (N=9) at the 12-02 17.77 TiB: PAR_OK 3.
 G3 MAJOR collector drift between the dump tree and main's reader -> ESTABLISHED by AST closure diff (not assumed): every
    unfold_2d function the patch tool and lateral() call (get_pot_scales, in_truth_phase_space, _sanitize_band_for_branch,
    load_flux_bins, the edges and constants, and their in-module callees: 10 names) is source-identical at c1cba7bf and
