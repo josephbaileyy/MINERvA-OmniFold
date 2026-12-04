@@ -173,6 +173,7 @@ def endpoint_steps(e, ns, active, ref, deploy, hist, pl, opener):  # noqa: ARG00
          "argv": ["--lateral", staged, "--cv", CVOMNI, "--cv-sha256", "__CVOMNI_SHA__",
                   "--out", f"{out}/cexact-{e}.json"],
          "inputs": [staged, CVOMNI], "receipt": f"{out}/cexact-{e}.json", "require_verdict": "EQUAL"},
+        {"name": f"unstage-{e}", "kind": "unstage", "path": staged, "of_step": f"stage-{e}"},
     ]
 
 

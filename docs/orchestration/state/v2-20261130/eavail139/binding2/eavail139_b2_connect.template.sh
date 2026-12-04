@@ -36,7 +36,7 @@ NAME=__NAME__
 LIMIT=__LIMIT__
 LIMIT_S=__LIMIT_S__
 PAR=__PAR__
-NEED_BYTES=__NEED_BYTES__
+PER_EP_BYTES=__PER_EP_BYTES__
 CONFIGS="__CONFIGS__"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
 FILES_SHA="__FILES_SHA__"
@@ -103,8 +103,12 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
   "${SSH[@]}" "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
+  # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. Each concurrent endpoint holds at
+  # most PER_EP_BYTES at once (its staged omnifile, the protected copies, its outputs; the omnifile is deleted after its
+  # C-EXACT), so the job may run PAR_OK = floor((0.90 * quota - used) / PER_EP_BYTES) endpoints at once. PAR is capped
+  # at PAR_OK; PAR_OK < 1 refuses (no override).
   python3 -I -B -c '
-import re, sys
+import math, re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
 row = [l for l in open(sys.argv[1]).read().splitlines() if re.match(r"^\|\s*pscratch\s*\|", l)]
 if len(row) != 1:
@@ -113,10 +117,15 @@ c = [x.strip() for x in row[0].strip("|").split("|")]
 mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+)", c[2])
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
-after = (float(mu[1]) * U[mu[2]] + int(sys.argv[2])) / (float(mq[1]) * U[mq[2]])
-print("pscratch after the job: %.1f%%" % (100 * after))
-sys.exit(0 if after <= 0.90 else "after the job %.1f%% > 90%%" % (100 * after))' "$OUT/showquota.txt" "$NEED_BYTES" \
+used, quota, per, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
+par_ok = math.floor((0.90 * quota - used) / per)
+print("pscratch used %.1f%%; headroom to 90%%: %d endpoint(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, max(par_ok, 0), per, par, min(par, par_ok)))
+if par_ok < 1:
+    sys.exit("headroom to 90%% is under one endpoint (%.1f%% used): STOP and report, no override" % (100 * used / quota))
+open(sys.argv[4], "w").write(str(min(par, par_ok)) + "\n")' "$OUT/showquota.txt" "$PER_EP_BYTES" "$PAR" "$OUT/par.txt" \
       > "$OUT/quota.txt" 2>&1 || refuse 7 "quota: $(tail -1 "$OUT/quota.txt")"
+  PAR=$(cat "$OUT/par.txt") && [[ "$PAR" =~ ^[1-9]$ ]] || refuse 7 "the capped PAR '$PAR'"
+  echo "$(cat "$OUT/quota.txt")"
   # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)
   PATHS=$(cd "$R" && python3 -I -B -c '
 import json, sys

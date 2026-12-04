@@ -306,6 +306,41 @@ class TestPatchExemptAndCexact(unittest.TestCase):
         self.assertEqual(r.run([step]), job.STOP)
 
 
+class TestUnstage(unittest.TestCase):
+    def test_unstage_removes_the_stage_steps_copy(self):
+        r = Rig()
+        un = {"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}
+        self.assertEqual(r.run([r.stage_step(), un]), 0, r.stop())
+        self.assertFalse(os.path.lexists(r.staged()))
+        self.assertTrue(r.cfs.exists())                       # the CFS source is never touched
+
+    def test_unstage_without_a_clean_stage_stops(self):
+        r = Rig()
+        other = dict(r.stage_step(), name="stage-X", dst=f"{r.ns}/stage/other.root", outputs=[f"{r.ns}/stage/other.root"])
+        un = {"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}
+        self.assertEqual(r.run([other, un]), job.STOP)
+        self.assertIn("not the copy", r.stop())
+
+    def test_unstage_refuses_a_replaced_file_and_keeps_it(self):
+        r = Rig()
+        # replace the staged copy between stage and unstage: a new inode at the same path
+        steps = input_steps(r)
+        cfg = r.cfg(steps + [{"name": "unstage-E", "kind": "unstage", "path": r.staged(), "of_step": "stage-E"}])
+        orig = job.step_unstage
+
+        def swapped(cfg_, s_, produced, log):
+            os.unlink(r.staged()); Path(r.staged()).write_bytes(b"omnifile-bytes" * 100)
+            return orig(cfg_, s_, produced, log)
+        job.step_unstage = swapped
+        try:
+            rc = job.main([r.write_cfg(cfg)], env=ENV, host=HOST)
+        finally:
+            job.step_unstage = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("ino/dev/size differ", r.stop())
+        self.assertTrue(os.path.lexists(r.staged()))
+
+
 class TestPreflight(unittest.TestCase):
     def test_namespace_related_to_protected_refused(self):
         r = Rig()

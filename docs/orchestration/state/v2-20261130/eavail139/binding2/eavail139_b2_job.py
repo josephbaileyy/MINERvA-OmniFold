@@ -23,6 +23,9 @@ carried over), and stops fail-closed after any step that is not clean. Step kind
   cnull   C-NULL (R1): sha256 of the named npz equals the configured reference (s3-latunfold-tasks.tsv). A miss is a
           STOP; on the pilot it is the R2 STOP (report before any further staging).
   bkgrec  R1's bkg record: the per-array sha256 of the named bkg npz (allow_pickle=False), written as JSON.
+  unstage the pscratch rule (the director, 2026-12-04): delete one staged omnifile once its last reader (C-EXACT) is
+          clean. Only the copy this run's stage step created is removed: its path, ino, dev and size must equal what
+          the stage step recorded, else STOP. A missing copy is a STOP.
 
 Every STOP line is printed as "[STOP] ..." on stdout and written to NS/out/STOP.txt. A clean run prints one
 "RESULT ok" line and writes SHA256SUMS of NS/out.
@@ -43,7 +46,7 @@ import time
 OK, USAGE, PREFLIGHT, STOP, OSERR, COV2D = 0, 2, 10, 11, 13, 15
 GUARDED = ("mtime_ns", "ctime_ns", "size", "ino", "dev")
 INPUT_GUARDED = ("mtime_ns", "size", "ino", "dev")
-KINDS = ("tool", "stage", "dump", "cnull", "bkgrec")
+KINDS = ("tool", "stage", "dump", "cnull", "bkgrec", "unstage")
 HEX = set("0123456789abcdef")
 
 
@@ -323,7 +326,7 @@ def step_tool(cfg, s, produced, log):
     return body
 
 
-def step_stage(cfg, s, log):
+def step_stage(cfg, s, log, produced=None):
     src, dst, want = s["src"], s["dst"], s["sha256"]
     t0 = time.time()
     fi = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
@@ -356,7 +359,24 @@ def step_stage(cfg, s, log):
         if (st.st_ino, st.st_dev) == (ident.st_ino, ident.st_dev):
             os.unlink(dst)                                     # our own copy only
         raise Refused(STOP, f"{s['name']}: {src} copied as {got}, not the recorded {want}; the copy was removed")
+    if produced is not None:
+        produced[s["name"]] = {"staged": dst, "ino": ident.st_ino, "dev": ident.st_dev, "size": n}
     return {"bytes": n, "sha256": got}
+
+
+def step_unstage(cfg, s, produced, log):
+    rec = produced.get(s["of_step"])
+    if rec is None or rec.get("staged") != s["path"]:
+        raise Refused(STOP, f"{s['name']}: {s['path']} is not the copy a clean {s['of_step']} created in this run")
+    try:
+        st = os.lstat(s["path"])
+    except FileNotFoundError:
+        raise Refused(STOP, f"{s['name']}: the staged copy {s['path']} is missing") from None
+    if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size) != (rec["ino"], rec["dev"], rec["size"]):
+        raise Refused(STOP, f"{s['name']}: {s['path']} is not the file {s['of_step']} wrote (ino/dev/size differ)")
+    os.unlink(s["path"])
+    log[-1].update({"removed": s["path"], "bytes": rec["size"]})
+    return {"removed": s["path"]}
 
 
 def step_dump(cfg, s, log):
@@ -437,7 +457,9 @@ def run_step(cfg, s, produced, log):
     if k == "tool":
         body = step_tool(cfg, s, produced, log)
     elif k == "stage":
-        body = step_stage(cfg, s, log)
+        body = step_stage(cfg, s, log, produced)
+    elif k == "unstage":
+        body = step_unstage(cfg, s, produced, log)
     elif k == "dump":
         body = step_dump(cfg, s, log)
     elif k == "cnull":

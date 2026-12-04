@@ -129,7 +129,10 @@ copies. The harness asserts that the dump argv names both, and that a run withou
      receipt says so.
    - **STOPs:** if either file's tree carries any of the key branches (the binding assumed otherwise); a missing
      branch; an empty tree; or a digest mismatch.
-8. **check:** `eavail139_patch.py check --target-mev 139.57` on every `lat_E_v2.npz`.
+8. **unstage-E (the pscratch rule, the director, 2026-12-04):** once C-EXACT, the staged omnifile's last reader,
+   is clean, the driver deletes that staged copy. It deletes only the file its own stage step created (path, ino,
+   dev and size equal to the stage step's record, else STOP), so all 10 are never held at once.
+9. **check:** `eavail139_patch.py check --target-mev 139.57` on every `lat_E_v2.npz`.
 
 **After each step, binding 1's STOP rules carry over:** non-zero exit, any [ATIME] line, receipt checks, and the
 digest equal to the printed one. The exempt ROOT reads are exactly the staged omnifile copies, opened through the
@@ -159,6 +162,15 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
     connect). The pilot runs one driver, so that peak covers one endpoint's whole step chain.
   - PAR < 1, or a missing operand, is a STOP: production is not filled.
   - fill_connect_b2.py takes PAR only by `--par`. The value and both operands go into the production receipt.
+- **The pscratch rule (the director, 2026-12-04; tier3's figures: 17.77 of 20.00 TiB used at the 12-02 read,
+  88.8%, including IBUCOV-F's 0.648 TiB, which stays):** total pscratch usage stays at or below 90% of quota.
+  - Each concurrent endpoint holds at most PER_EP_BYTES = 60 GB at once: the 53.85 GB staged omnifile, the 1.55 GB
+    CV copy and about 3 GB of outputs, rounded up. The omnifile is deleted after its C-EXACT (§4 step 8).
+  - The connect reads showquota at submit, a fresh read for each phase, and caps
+    PAR at PAR_OK = floor((0.90 × quota − used) / PER_EP_BYTES). The capped PAR is what the job script gets.
+  - PAR_OK < 1 is a STOP and a report, with no override.
+  - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures, PAR_OK = 4 (the
+    pilot's 1 fits).
 
 ## 6. OPEN for r2
 
