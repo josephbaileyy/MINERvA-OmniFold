@@ -1,0 +1,873 @@
+{
+ "cfs_dir": "/nonexistent-no-cfs-in-binding-3",
+ "code": {
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py": "7215012a519591742b70f3c795cd44074eaa5f3f42031a248afb3526e31e55f3",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py": "bd84e815e14a19bf76314c22ef9113fb96a987fa5e4a1a989c2a87ee37d18c4e",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/nn_dump_inputs.py": "f1e72d92614897c00de0a8281daf4016be7b5ffe9b18379cea2612c0862d8d44",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "compute_host_prefix": "nid",
+ "deploy": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy",
+ "env": {
+  "EAV139_ND": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding",
+  "MKL_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "PYTHONDONTWRITEBYTECODE": "1"
+ },
+ "family": "mp1",
+ "ns": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1",
+ "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out",
+ "pilot": false,
+ "protected": [
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb/out/ER/xsec.root",
+  "/pscratch/sd/j/josephrb/2d-closeout-re2-20261023/partb/out",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root",
+  "/pscratch/sd/j/josephrb/cov2d-run-20261104",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root",
+  "/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+  "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+  "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+  "/pscratch/sd/j/josephrb/fd-1b-20261030/pins.json",
+  "/pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/in/flux_universes.npz",
+  "/pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/prep",
+  "/pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in",
+  "/pscratch/sd/j/josephrb/ll5d-calib-20261108",
+  "/pscratch/sd/j/josephrb/ll5d-calib-2-20261109",
+  "/pscratch/sd/j/josephrb/ll5d-calib-3-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-gate-g18-20261108",
+  "/pscratch/sd/j/josephrb/ll5d-gate-ar23-20261108",
+  "/pscratch/sd/j/josephrb/ll5d-gate-2-g18-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-gate-2-ar23-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-vicheck-20261110",
+  "/pscratch/sd/j/josephrb/ll5d-pilot-r1",
+  "/pscratch/sd/j/josephrb/ll5d-unfolds-r1",
+  "/pscratch/sd/j/josephrb/ll5d-bulk-r1",
+  "/pscratch/sd/j/josephrb/ll5d-null-r1",
+  "/pscratch/sd/j/josephrb/ll5d-readout-r1",
+  "/pscratch/sd/j/josephrb/cov2d-inputs-20261104",
+  "/pscratch/sd/j/josephrb/cov2d-g2r-20261112",
+  "/pscratch/sd/j/josephrb/cov2d-g2r-deploy-j1",
+  "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261114",
+  "/pscratch/sd/j/josephrb/cov2d-re2shapes-20261115",
+  "/pscratch/sd/j/josephrb/cov2d-cr-g2r-20261116",
+  "/pscratch/sd/j/josephrb/cov2d-xk-g2r-20261116"
+ ],
+ "protected_list_file": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+ "protected_list_sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79",
+ "pscratch_root": "/pscratch/sd/j/josephrb",
+ "python": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+ "python_version": "3.11.14",
+ "records": {
+  "a1": "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt",
+  "inventory": "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl",
+  "mcfile": [
+   "docs/orchestration/state/2d-closeout/stageB/evidence/b-flux/flux_files.json",
+   "docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/launch/re1_env.sh"
+  ]
+ },
+ "reused_unprotected": [
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_m1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_p1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_m1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz",
+  "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root"
+ ],
+ "root_opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+ "schema": "eavail139-b3/1",
+ "stage_dir": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/stage",
+ "steps": [
+  {
+   "kind": "verify",
+   "name": "verify-00",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz",
+   "sha256": "d0177f1ccc48f3b92424bbd65886b50d4763016ace030fad23b021471022e911"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-01",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+   "sha256": "aa5d2c38c310da8336141a2a5b97f53232789eb8c826f67a663b34ac4b1f2856"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-02",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+   "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-03",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+   "sha256": "7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-04",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_m1.npz",
+   "sha256": "42d2c23bc6832b5cd3506fdf5a5b6cd7ddcbf9c4a901a548bf3daa40dd7598c1"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-05",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root",
+   "sha256": "542988f857c456109f5f36fb59e5076929926862e73382ef9f0826bec715713d"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-06",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz",
+   "sha256": "38c382d9ad34b1da181130a088fabd8785efb995eab5ab0317c74a91f274c73a"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-07",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root",
+   "sha256": "c4b03c20afbf485999c6a6af4dd2744a1568a6320ec46731b07616e0750b6ab4"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-08",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz",
+   "sha256": "eb2eaf7ed4fae35a36bc82e05e22b5d1c136e10ccd56493c0b1b3295e3da3ffc"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-09",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root",
+   "sha256": "fc323232b7d0b5b7b3075bf666a73d9acaece193b830ee1eeea1e2b7910e4fa5"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-10",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_p1.npz",
+   "sha256": "de17924ff9cd548c0b6e461fb4da63fab2af8b5ff95fa7837f21f736537bf123"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-11",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root",
+   "sha256": "d81a84fd5eb3b54409905ad4154524a4b182ec83891b1dafacb07bae48d325e8"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-12",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_m1.npz",
+   "sha256": "dcaf079b43e509bd801ef5e52bf0a13c16fc7c3b7131127612719ed47bc72ff9"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-13",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root",
+   "sha256": "1e84ca2af57a02ef0723cda54fee8f10864d45ab2d0dddf10589e9694600f5b3"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-14",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz",
+   "sha256": "79586e49d5893ee0bd98c2aaf5f8624205ec3e5ba20513d5869aac3225fa8b92"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-15",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root",
+   "sha256": "0a1e039b842340398f7d524ad0fb8778dd39165137f33eec35046ebfc1c9b5f3"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-16",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz",
+   "sha256": "0cf92c3f7bd07f05a353043b34c98d423db06f304dbe05272b26ea58e471f4fa"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-17",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root",
+   "sha256": "0862dcde1beee0cef64dbf7821a624c53fac4e9012eef4abf6a10e08a2148930"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-18",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz",
+   "sha256": "5cbc1f2c4e4c9ab9877170a2701d16233f43ac5bdd37710c3a6988e49d89fd75"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-19",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root",
+   "sha256": "f3688e7a73248b8587a4646cbcbb01b1278fb53b26f8f70f30cbc30d4a07d208"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-20",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz",
+   "sha256": "268f89651bf7885a99736da37dccc30d1719434f970b8b2ee4d37ea30de26021"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-21",
+   "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root",
+   "sha256": "72f111ed1f6be2f17f4e8bcacbae2c4d8f068e52868312c3ccb41e88cd4f50df"
+  },
+  {
+   "argv": [
+    "copy",
+    "--src",
+    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--dst",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/stage/runEventLoopMC_MEFHC.root",
+    "--sha256",
+    "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
+   ],
+   "kind": "tool",
+   "name": "copy-mc",
+   "out_field": "sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/stage/runEventLoopMC_MEFHC.root"
+   ],
+   "protected_reads": [
+    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
+   ],
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/stage/runEventLoopMC_MEFHC.root.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_em_p1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_em_p1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz": "d0177f1ccc48f3b92424bbd65886b50d4763016ace030fad23b021471022e911"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_em_p1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+    "--mcfile",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/stage/runEventLoopMC_MEFHC.root",
+    "--axes",
+    "eavail,q3,W",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_redump139.npz",
+    "--eavail-pion-mass-mev",
+    "139.57"
+   ],
+   "kind": "redump",
+   "name": "redump-mp1_em_p1",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/nn_dump_inputs.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "--patched",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+    "--patched-sha256",
+    "__PATCHED_SHA__",
+    "--redump",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_redump139.npz",
+    "--redump-sha256",
+    "__REDUMP_SHA__",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/equiv-mp1_em_p1.json"
+   ],
+   "consumes": [
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+     "step": "patch-mp1_em_p1"
+    }
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root"
+   ],
+   "kind": "tool",
+   "name": "equiv-mp1_em_p1",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/equiv-mp1_em_p1.json",
+   "require_verdict": "PASS",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3",
+   "unit": {
+    "patched_sha": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_em_p1"
+    },
+    "redump_from": "redump-mp1_em_p1"
+   }
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_zero.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_zero",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_zero.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_m1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_proton_m1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_m1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_proton_m1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_m1.npz": "42d2c23bc6832b5cd3506fdf5a5b6cd7ddcbf9c4a901a548bf3daa40dd7598c1"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_proton_m1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_proton_p1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_proton_p1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz": "38c382d9ad34b1da181130a088fabd8785efb995eab5ab0317c74a91f274c73a"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_proton_p1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_meson_m1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_meson_m1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz": "eb2eaf7ed4fae35a36bc82e05e22b5d1c136e10ccd56493c0b1b3295e3da3ffc"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_meson_m1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_p1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_meson_p1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_p1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_meson_p1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_p1.npz": "de17924ff9cd548c0b6e461fb4da63fab2af8b5ff95fa7837f21f736537bf123"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_meson_p1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_m1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_em_m1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_m1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_em_m1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_m1.npz": "dcaf079b43e509bd801ef5e52bf0a13c16fc7c3b7131127612719ed47bc72ff9"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_em_m1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_other_m1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_other_m1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz": "79586e49d5893ee0bd98c2aaf5f8624205ec3e5ba20513d5869aac3225fa8b92"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_other_m1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_other_p1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_other_p1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz": "0cf92c3f7bd07f05a353043b34c98d423db06f304dbe05272b26ea58e471f4fa"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_other_p1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_xtalk_m1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_xtalk_m1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz": "5cbc1f2c4e4c9ab9877170a2701d16233f43ac5bdd37710c3a6988e49d89fd75"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_xtalk_m1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_xtalk_p1.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz",
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-mp1_xtalk_p1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz": "268f89651bf7885a99736da37dccc30d1719434f970b8b2ee4d37ea30de26021"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-patch-mp1_xtalk_p1.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "check",
+    "--target-mev",
+    "139.57",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-check.json",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz"
+   ],
+   "consumes": [
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+     "step": "patch-mp1_em_p1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz",
+     "step": "patch-mp1_zero"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz",
+     "step": "patch-mp1_proton_m1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz",
+     "step": "patch-mp1_proton_p1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz",
+     "step": "patch-mp1_meson_m1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz",
+     "step": "patch-mp1_meson_p1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz",
+     "step": "patch-mp1_em_m1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz",
+     "step": "patch-mp1_other_m1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz",
+     "step": "patch-mp1_other_p1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz",
+     "step": "patch-mp1_xtalk_m1"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz",
+     "step": "patch-mp1_xtalk_p1"
+    }
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz"
+   ],
+   "kind": "tool",
+   "name": "check",
+   "pins": {
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_m1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_em_m1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_em_p1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_m1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_meson_m1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_meson_p1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_meson_p1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_m1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_other_m1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_other_p1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_other_p1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_m1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_proton_m1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_proton_p1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_proton_p1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_m1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_xtalk_m1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_xtalk_p1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_xtalk_p1"
+    },
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-mp1_zero"
+    }
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/pins-check.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  }
+ ]
+}
