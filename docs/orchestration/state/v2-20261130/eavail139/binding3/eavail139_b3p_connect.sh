@@ -216,7 +216,8 @@ for l in lines[1:]:
         near.append("%s (atime %.1f days old)" % (path, (now - int(at)) / 86400))
 if seen != want:
     sys.exit("the atime listing does not name exactly the reused inputs")
-print("purge-age: %d reused inputs, %d within %s days of the purge window" % (len(seen), len(near), sys.argv[3]))
+print("purge-age: %d reused inputs, %d within %s days of the purge window" % (len(seen), len(near), sys.argv[3]),
+      flush=True)                      # before the refusal reason, which tail -1 reports
 sys.exit("STAGE FIRST (within the purge margin): " + "; ".join(near) if near else 0)' \
       "$OUT/atime.txt" "$PURGE_DAYS" "$PURGE_MARGIN_DAYS" "$REUSED" > "$OUT/purge-age.txt" 2>&1 \
       || refuse 7 "purge-age: $(tail -1 "$OUT/purge-age.txt")"

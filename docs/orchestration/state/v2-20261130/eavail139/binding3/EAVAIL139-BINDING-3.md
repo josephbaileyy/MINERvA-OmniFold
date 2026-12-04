@@ -1,4 +1,4 @@
-# EAVAIL139 BINDING 3 (DESIGN r0, 2026-12-04): the downstream compute binding, (b-compute), 2a-2k and order 3
+# EAVAIL139 BINDING 3 (DESIGN r1, 2026-12-04): the downstream compute binding, (b-compute), 2a-2k and order 3
 
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing.** It is the design the code is
 written from. CP1 (the director, 2026-12-04): (b-compute) bound by 2026-12-06 18:00Z. (b-publish), the C-PUBLISH
@@ -86,8 +86,15 @@ the others continue.
 | RE-1 (2i) | `$P/methods-paper/re1-20261022/out/{3d,4d}/of_inputs_{3d,4d}.npz` | the 3D/4D omnifiles (`7db0c27c…`, `5a1a7b9d…`) | RE-1 jobs |
 
 **The 5B reduction is shown, not asserted** (sha256 and size from the EAVAIL139 inventory, run-20261201,
-inventory.jsonl): nn_<X> and lat_<X> are byte-identical for every period, and nn_ALL = lat_ALL = MP-1's lat_zero.
-So the 5B patch set is PA, PB and PC; ALL is MP-1 zero's patch.
+inventory.jsonl): nn_<X> and lat_<X> are byte-identical for every period, so no nn_<X> is patched (2f's check compares
+the originals, as job A did). **ALL is patched against its OWN merge (the director, 2026-12-04, replacing r0's "ALL is
+MP-1 zero's patch"):** nn_ALL = lat_ALL = MP-1's lat_zero at 135, but the two OMNIFILES are different bytes, and the
+patch recomputes truth E_avail from its omnifile, so equal 135 dumps do not make the 139.57 patches equal. 2f compares
+the two independent patches (§5b, R5); a difference refuses and is reported. **The P set is 17:** MP-1 11, 5B 4 (PA,
+PB, PC, ALL), RE-1 2 (with the 5D CV unit against A1).
+
+    d44966d21727ade9...  4841279316  fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root
+    7f9b3f8a94f53a3a...  4841279899  measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root
 
     6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f    1548311762  fd-ct-5b-20261030/dumps/lat_ALL.npz
     b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3     799215024  fd-ct-5b-20261030/dumps/lat_PA.npz
@@ -130,6 +137,34 @@ OPEN: each set's dumper, so the patch tool's `--rows` choice and reader match (M
   O_EXCL sha-checked copy into the job namespace) before its consumer is bound. Protected paths are not in this
   listing: they are never reused, only copied by route (A) in-job.
 
+## 5b. 2f: job A's `check` for the patched periods (`fd_ct_check_v2.py`, glue only)
+
+The historical `fd_ct_period_inputs.py check` refuses patched inputs at two links the patch breaks (:257, the bkg
+meta's npz sha; :275-285, ALL = MP-1 lat_zero's bytes). `fd_ct_check_v2.py` replaces that one step and makes every
+other check of `run_check` with that module's OWN functions (`fdc.require`, `fdc.compare`, its POT readers,
+`write_json`, `fresh`); the module is not modified. Its receipt is in `run_unfold`'s schema, so `unfold` runs unmodified.
+- **R1** each patch receipt read once, its bytes at the pin the sha-pinned 2f config copies from the committed P fetch's
+  SHA256SUMS; role paths derived from the period (`b5/out/b5_<X>_v2.npz`, `mp1/out/mp1_zero_v2.npz`, `nn_<X>.npz`, ...).
+- **R2** the patch tool's npz record: mode, the exact seven-name C-NULL list, source and its inventory pin, the merge at
+  its inventory pin with one final C-NULL pass on it and its byte size, out and its sha now.
+- **R3** the unchanged bkg at its pin, `meta` and `bkg_reco` read as :255-256, the meta link re-bound through the source.
+- **R4** :251-253 on the ORIGINALS: nn_<X> and lat_<X> at their pins, `compare(nn, lat, NPZ_KEYS)` all true; the patched
+  npz holds the source's keys plus only the tool's two provenance keys.
+- **R5** (ALL) :280-285 on two independent patches: MP-1 zero's receipt through R1/R2 with source `MP1_ZERO["lat_npz"]`
+  and its own merge; `require(lat_zero_bkg, MP1_ZERO["lat_bkg"])`; `compare(patched ALL, patched MP-1 zero, NPZ_KEYS)`
+  and `compare(lat_ALL_bkg, lat_zero_bkg, BKG_KEYS)`. **Any difference refuses and is a reported result** (the director):
+  the keys and the rows that differ, as path-free counts, in `<out>.all-vs-mp1-zero.json`, brought to the director
+  before any fallback.
+- **R6** the merge receipt triple, the flux pin, data POT (non-finite and zero refuse), then `s5p_mc_truth_pred.py` on
+  the patched npz with its sha.
+- **2f's added reads, for cov2d's fence (by inventory pin):** each period's original `nn_<X>.npz` (PA, PB, PC, ALL) and
+  MP-1's `lat_zero_bkg.npz` (`f09727d0...`), beside lat_<X>, lat_<X>_bkg, the merges, MP-1's lat_zero.npz and zero merge,
+  and the P job's patched files and receipts. All unprotected pscratch.
+- **Tests and reads:** `test_fd_ct_check_v2.py` (48, against the REAL `fd_ct_period_inputs.py`, with a round trip
+  through its unmodified `run_unfold`); `mutants_fd_ct_check_v2.py` (44/44, each killed by its named test). Read round 1
+  (codex-school2 and Grok, both NOT READY) and its dispositions: `reads/b3-glue-r1/`. Read cap: up to 4 rounds (the
+  director); the 2026-12-06 06:00Z flag decides 2f/2g/2h's CP2 either way.
+
 ## 5. Waves (CP2: wave 1 fetched by 2026-12-08 18:00Z)
 
 - **Wave 1** (no dependency on A4 or order 3): P (MP-1, 5B, RE-1); 2a S1 pilot; 2c/2c′; 2e MP-1 unfolds (after P);
@@ -147,3 +182,36 @@ multiset contained in the CV population; binding 2's tool generalised), C-SIZE u
 The per-step launcher diffs (from the codex inventory read, verified); the P job's config; each U job's config and
 caps; Fᵤ and cov_ptpl pins; the 5B and RE-1 dumper identification; the order-3 build commands (fluxfix-2/-3 recipe minus
 `phi-t`); prices per wave from the historical ledgers; the fence request.
+
+## 8. The wave-1 U steps (CP1 scope; r1)
+
+Each U step reruns its historical producer with only its input paths and pins changed (every changed byte goes to the
+director). The 135 originals are never read: N5 → A1 (`$P/eav139-b1-run2/out/of_inputs_5d_v2.npz`, `3fcf34c2…`), B5 →
+binding 1's unprotected copy (`$P/eav139-b1-run2/out/bkg_dump.npz`, `2addac8f…`, the original's recorded sha), the
+bank → A2 (`…/out/bank_v2/`), the detector dump → A3 (`…/out/bank_detector_v2/`), and the patched dumps → the P job's
+`$P/eav139-b3-p/<family>/out/<member>_v2.npz` (their shas from the fetched P receipts, committed before use).
+
+| step | historical producer (codex inventory read, verified) | the change | fetched products |
+|---|---|---|---|
+| 2c + 2c′ | `s5p_numerics.py --npz N5 --bkg B5 --config R --iters 5 --construction data --pairs <b:100+b>` × 50 (Set A) and `--pairs=-:-` (the (e) CV = O5), seed 42, rows of `state/s5p/s2-num-tasks.tsv:2-26` at abdc88c5 (repaired `--pairs=` form, 8af5d746) | N5 → A1, B5 → the copy, both by `--expect-*-sha256` | `data_b<b>_j<100+b>.npz` ×50, `data_b-_j-.npz` (O5: C-SIZE unfolded, the headline) |
+| 2a | `s5p_universe.py` rows of `{CM}/s1/tasks-pilot.tsv:2-9` (8 universes; `--npz --bkg --bank --flux-universe-file Fᵤ`, detector rows `--weights-dir`) | N5 → A1; B5 → copy; bank → A2; detector → A3; Fᵤ → route (A) copy (`5eecae84…`) | `S1_<tag>.npz` ×8 |
+| 2e | `s5p_numerics.py --npz lat_<v>.npz --bkg lat_<v>_bkg.npz --config R --iters 5 --construction data --pairs=-:- --tag mp1s1_<v>` ×11 | the npz → the P job's `mp1_<v>_v2.npz`; the bkg is unchanged (verified against the inventory) | `mp1s1_<v>_b-_j-.npz` ×11 |
+| 3 | login builds: `gen_to_xsec5d.py` (GENIE CV/MEC, NuWro, GiBUU), fluxfix `reweight` / `supplement` / `marginals` with the RECORDED phi_t (sha-checked), Tune v1 via `s5p_mc_truth_pred.py --npz A1` | `phi-t` excluded (its unreachability tested); truth E_avail at 139.57 in the builders | the 5D generator grids |
+| 2f | 5B job A: `fd_ct_period_inputs.py` stage-flux → merge → dump → **check** → unfold ALL | the dumps → the P job's patched periods (ALL included); `check` → `fd_ct_check_v2.py` (§5b) | `5b_ALL` unfold |
+
+**Admission order (from the inventory read):** S1's gates G2 and G4 compare against reference CVs (`data_b-_j-.npz`,
+`data_R.npz`, `k1_p5_rerun.npz`; the historical (e) CV). At 139.57 those references are 2c′'s O5 and the rebuilt CVs,
+so 2a may RUN in wave 1, but its admission is evaluated only after 2c/2c′ are fetched.
+
+**CP1, CP2 and the 2f fallback (the director, 2026-12-04, choice (iii); to be recorded in the binding-3 DECISION —
+until then this ruling is the citation):**
+- CP1 (2026-12-06 18:00Z): P, the 2a run, 2c/2c′, 2e and order 3 bound (2f too, if its check replacement clears).
+- CP2 stays as defined: wave 1, INCLUDING 2f, fetched by 2026-12-08 18:00Z.
+- 2f's check replacement is the first item after the P job. It is GLUE ONLY: it calls the patch tool's existing,
+  reviewed C-NULL (binding 1) on each patched period against its source, and writes no new comparison. Review covers
+  the wiring only: tests, mutants for the wiring, and a two-family delta read.
+- **The fallback trigger:** if the replacement has not cleared its reads by the 2026-12-06 06:00Z flag, the plan
+  switches to (ii) at CP1 with no further asking: CP2 = wave 1 minus 2f fetched by 12-08 18:00Z; 2f/2g/2h fetched by
+  12-09 18:00Z.
+- **The wave-2 critical path:** 2c → 2a admission (G2/G4 against the fetched 2c references, shas from those receipts)
+  → 2b.

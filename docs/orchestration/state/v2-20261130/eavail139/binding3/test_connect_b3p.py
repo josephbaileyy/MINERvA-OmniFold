@@ -332,7 +332,9 @@ class TestSubmit(RigCase):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        self.assertEqual(r.sublog.read_text(), f"12345 7200 {NAME}\n")
+        lim = [l.split("=", 1)[1] for l in (r.clone / B / "eavail139_b3p_connect.sh").read_text().splitlines()
+               if l.startswith("LIMIT_S=")]
+        self.assertEqual(r.sublog.read_text(), f"12345 {lim[0]} {NAME}\n")       # the filled LIMIT_S, not a typed one
         self.assertEqual((r.t / "OUT" / "jobid.txt").read_text().strip(), "12345")
         calls = r.calls()
         self.assertTrue(any("sbatch --parsable" in c for c in calls))

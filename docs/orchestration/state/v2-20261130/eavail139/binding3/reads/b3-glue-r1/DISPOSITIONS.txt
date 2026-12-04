@@ -1,0 +1,60 @@
+Binding 3, 2f glue (fd_ct_check_v2.py), read round 1 on the first draft. Read family 1: codex-school2 (gpt-6.2-sol,
+high, read-only), NOT READY, 3 BLOCKER + 6 MAJOR + 1 MINOR. Read family 2: Grok (read-only, copied inputs), NOT READY,
+1 BLOCKER + 3 MAJOR + 2 MINOR. Dispositions by ibu-chi, 2026-12-04, in binding 3 r1. "Fixed" means a code change plus
+the named test in test_fd_ct_check_v2.py (48 tests, against the REAL fd_ct_period_inputs.py) and, where named, a
+mutant in mutants_fd_ct_check_v2.py (44/44, each killed by its named test).
+
+A design change both families' findings led to (the director, 2026-12-04): ALL is patched against its OWN merge
+(b5_ALL in the P job), because the 5B ALL merge (d44966d2...) and MP-1's zero merge (7f9b3f8a...) are different bytes.
+ALL now cites its own receipt; MP-1 zero's is a second, independent one.
+
+codex 1 / Grok 3a (BLOCKER/MAJOR) the nn-vs-lateral check is gone -> FIXED. R4 runs run_check :251-253 on the
+   originals: fdc.require(nn_<X>), fdc.require(lat_<X>), fdc.compare(nn, lat, NPZ_KEYS) all true; the patched npz's key
+   set must be the source's plus only the tool's two keys. Tests: test_nn_must_be_at_its_pin,
+   test_the_source_file_must_be_at_its_pin, test_nn_differing_from_lat_refuses, test_a_patched_npz_missing_a_key_refuses,
+   test_a_patched_npz_with_an_extra_key_refuses. Mutants R4_NN_PIN_OFF, R4_SOURCE_PIN_OFF, R4_COMPARE_OFF, R4_KEYS_OFF,
+   R4_KEYS_SUBSET_ONLY.
+codex 2 / Grok 5 (BLOCKER/MINOR) R1 trusts a caller-selected manifest; hash and parse are separate reads -> FIXED. The
+   manifest and rel arguments are gone: each receipt's pin is an argument of the sha-pinned 2f config (copied by its
+   builder from the committed fetch's SHA256SUMS), and the receipt is read ONCE (hash and parse of the same bytes).
+   Receipt and patched paths are derived from the period, not chosen. Tests: TestR1 (4), test_role_paths_are_derived_from
+   _the_period. Mutants R1_PIN_OFF, NAMES_OFF, R5_ZERO_PIN_OFF.
+codex 3 / Grok 1 (BLOCKER) ALL can cite its own receipt as MP-1 zero's; the zero receipt skips R2 -> FIXED by the design
+   change and in code. MP-1 zero's receipt goes through R1 and R2 with source = MP-1 lat_zero.npz at
+   fdc.MP1_ZERO["lat_npz"] and omnifile = MP-1's zero merge at its pin; its path is derived (mp1/out/mp1_zero_v2.npz) and
+   cannot be ALL's. Tests: test_all_citing_its_own_receipt_as_mp1_zeros_refuses, test_mp1_zero_receipt_goes_through_r2,
+   test_mp1_zero_source_sha_is_fdcs_pin_not_the_argument. Mutants R5_ZERO_R2_OFF, R5_ZERO_SOURCE_FROM_ITS_RECEIPT.
+codex 4 / Grok 3b (MAJOR) bkg_reco not read; ALL's MP-1 bkg require and compare dropped -> FIXED. R3 reads meta and
+   bkg_reco as :255-256; R5 runs fdc.require(lat_zero_bkg, MP1_ZERO["lat_bkg"]) and fdc.compare(.., BKG_KEYS). Tests:
+   test_a_meta_only_bkg_refuses, test_mp1_lat_bkg_must_be_at_fdcs_pin, test_differing_bkgs_refuse. Mutants
+   R3_BKG_RECO_NOT_READ, R5_BKG_PIN_OFF, R5_BKG_COMPARE_OFF.
+codex 5 / Grok 2 (MAJOR) R2 accepts any truthy c_null; the merge is a pathname -> FIXED. c_null must equal the tool's
+   seven-name list (eavail139_patch.py:1033); the merge is fdc.require'd at its inventory pin; the receipt must hold
+   exactly one C-NULL pass, the final attempt, on that merge, and omnifile_bytes = its size. Tests: TestR2 (13). Mutants
+   R2_* (11).
+codex 6 (MAJOR) --out = --truth-out aliasing; .partial collision; parents not created -> FIXED. Outputs (with .partial
+   and the difference file) must be distinct from each other and from every input by resolved path; all are fresh();
+   both parents are created as run_check :238-239. Tests: test_output_aliases_refuse, test_a_stale_partial_refuses,
+   test_missing_output_parents_are_created. Mutants ALIASES_OFF, PARTIAL_NOT_FRESH, MKDIR_OFF.
+codex 7 (MAJOR) NaN bypasses the POT gate -> FIXED. The gate is `all(abs(v) <= POT_REL)` (false for NaN), and every POT
+   is checked finite and the merge's POT non-zero. Tests: test_pot_refusals (6 cases), test_the_npz_pot_term_alone_refuses,
+   test_a_nan_npz_pot_refuses. Mutants R6_POT_OFF, R6_NPZ_POT_TERM_OFF. (The same hole in the historical run_check is
+   recorded, not changed: that module is not modified.)
+codex 8 / Grok 6 (MAJOR/MINOR) input errors escape; MP-1 options by period -> FIXED. The --mp1-* set is all-or-none and
+   ALL-only before any read; OSError, ValueError (JSON), KeyError, TypeError, ArithmeticError and BadZipFile from any
+   input become refusals (exit 5); fdc's own refusals keep their codes. Tests: test_mp1_arguments_only_for_all,
+   test_malformed_json_is_a_refusal, test_a_multi_element_meta_refuses, TestCase.refuses (an escaped exception fails the
+   test). Mutants ALL_ONLY_ARGS_OFF, INPUT_ERRORS_ESCAPE, FDC_CODES_LOST.
+codex 9 / Grok 4 (MAJOR) tests and mutants miss the wiring -> FIXED. Producer-shaped fixtures (every NPZ_KEYS array, the
+   tool's receipt body, the four bkg members); the REAL fd_ct_period_inputs.py (only its ROOT readers and pins set per
+   case); a round trip through its unmodified run_unfold with s5p_numerics stubbed (the argv asserted); the truth stub
+   checks --expect-npz-sha256 against the file; R5 and R6 each tested through main.
+codex 10 (MINOR) mutation score overstates coverage -> FIXED. Compound predicates are split into one mutant per
+   operand; each mutant names the test that must FAIL; the runner takes per-test outcomes from a unittest result class,
+   and any ERROR or broken-class error is INVALID, never a kill. Two variants are not mutated, with the reason in the
+   runner's docstring: R1's two-read variant (differs only under a concurrent writer) and finite() (the `<=` gate, the
+   zero check and ArithmeticError already cover it).
+Grok "Q4 holds": no change.
+
+New since round 1, for the round-2 delta check: R5's difference report (differing_rows) and the ALL premise test that
+isolates :280 (test_all_with_a_source_that_is_not_mp1_zero_refuses).
