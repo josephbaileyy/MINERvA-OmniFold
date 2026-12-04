@@ -17,11 +17,11 @@ test_happy_path_submits_and_logs (__main__.TestSubmit.test_happy_path_submits_an
 test_quota_headroom_under_one_endpoint_refuses_before_any_write (__main__.TestSubmit.test_quota_headroom_under_one_endpoint_refuses_before_any_write) ... ok
 test_quota_records_the_capped_par (__main__.TestSubmit.test_quota_records_the_capped_par) ... ok
 test_quota_units_are_bytes_at_the_4_to_3_boundary (__main__.TestSubmit.test_quota_units_are_bytes_at_the_4_to_3_boundary)
-showquota's TiB is 2**40 bytes; STAGE_BYTES 55e9 and KEEP_BYTES 6e9 are decimal; used is padded by 0.01 ... ok
+showquota's TiB is 2**40 bytes; STAGE_BYTES 53,845,919,075 and KEEP_BYTES 4,674,175,571 are measured decimal ... ok
 test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 21 tests in 30.845s
+Ran 21 tests in 41.025s
 
 OK
