@@ -5,7 +5,7 @@
 \label{app:result-package}
 \label{app:release}
 
-The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{ZenodoDeposit2026} contains approximately \SI{20}{MB} of derived inputs, a README, SHA-256 checksums, and a verifier. It recomputes the joint generator tests reported in this article (statistics, exceedance counts, $p$ values, decisions, and robustness and power summaries), with and without the recovered pseudo-experiments, together with the matched coarse-projection comparison and the fine-grid refinement ratios. It regenerates the $(E_{\mathrm{avail}},W)$ excess map (Fig.~\ref{fig:eavailWexcess}) exactly. It also recomputes the two-dimensional benchmark numbers of Sec.~\ref{sec:part-2d} for the \estTwoD{}, from the deposited central values and covariance and the values and covariance of Ref.~\cite{MINERvA:2021owq}. The replay package's README gives its file inventory, the figures it regenerates, and the verification tolerances.
+The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{ZenodoDeposit2026} contains approximately \SI{20}{MB} of derived inputs, a README, SHA-256 checksums, and a verifier. It recomputes the joint generator tests reported in this article (statistics, exceedance counts, $p$ values, decisions, and robustness and power summaries), with and without the recovered pseudo-experiments, together with the matched coarse-projection comparison and the fine-grid refinement ratios. It regenerates the package's $(E_{\mathrm{avail}},W)$ excess-map figure. It also recomputes 18 of the two-dimensional benchmark values of Sec.~\ref{sec:part-2d} for the \estTwoD{}, from the deposited central values and covariance and the values and covariance of Ref.~\cite{MINERvA:2021owq}. The replay package's README gives its file inventory, the figures it regenerates, and the verification tolerances.
 % 2026-11-29 (Joseph, "rc11"; director): the replay is RC11; its tarball and sha256 are UPLOAD-MANIFEST.md §E's
 % (release-zenodo-20261127). The RC9 notes below are the 2026-11-21 history.
 % 2026-11-21 (Joseph's GO for option A, via the rewrite helper and the director): the replay was RC9 (sha256 c06dab21...),
@@ -55,7 +55,7 @@ The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{Zenod
 \label{app:analysis-code}
 \label{app:codebase}
 
-The \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository} provides the MINERvA 101 event loop (\path{runEventLoopOmniFold.cpp}), the 2D and 3D drivers (\path{unfold_2d_omnifold_unbinned.py}, \path{unfold_3d_omnifold_unbinned.py}), scalar 4D and 5D production code (\path{nd-unfolding/}), and iterative reweighting (\path{unbinned_unfolding/python/omnifold.py}). The repository documents the upstream dependencies. The deposit identifies the code release and its manifests record the input digests for replay and the five-axis products.
+The \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository} provides the MINERvA 101 event loop (\path{runEventLoopOmniFold.cpp}), the 2D and 3D drivers (\path{unfold_2d_omnifold_unbinned.py}, \path{unfold_3d_omnifold_unbinned.py}), scalar 4D and 5D production code (\path{nd-unfolding/}), and iterative reweighting (\path{unbinned_unfolding/python/omnifold.py}). The repository documents the upstream dependencies. The deposit's manifests record the input digests for replay and the five-axis products.
 % Cite the repository tag or commit once it exists.
 
 \begin{sloppypar}
@@ -70,7 +70,7 @@ To replay the archived results, unpack the replay package from the deposit and r
 \label{app:devhistory-5d}
 \label{app:devhistory-recovery-seeds}
 
-Table~\ref{tab:estimators} gives the estimator settings and points to the joint-test variant. The low-capacity recovery test and the refined-estimator tests at three withheld truth shapes reuse seed sets from estimator development.
+Table~\ref{tab:estimators} gives the estimator settings and points to the joint-test variant. The low-capacity recovery test used development seeds. The refined-estimator tests at three withheld truth shapes used separate assessment seeds that later entered estimator development.
 
 The matrices $\CrepTwoD$, $V_Z$, and $\CrepFiveD$ refer, respectively, to the \lrval{q-ncells}-bin muon result, the \resFiveAxis{}, and the sixteen refined cell integrals. Deposit file and array names and the analysis repository's records keep the earlier symbols: $Q_R$ is $\CrepTwoD$, $C_{\mathrm{rep}}$ is $\CrepFiveD$, ``the baseline covariance'' is $\CrepFiveDzero$, $C_e$ is $V_{\mathrm{stat+syst}}$, $C_e^{\mathrm{infl}}$ is $V_{\mathrm{stat+syst}}^{\mathrm{infl}}$, $C_{\mathrm{total}}$ is $\Csub$, $C_{\mathrm{model}}$ is $V_{\mathrm{prior}}$, $C_{\mathrm{resp}}$ is $V_{\mathrm{resp}}$, $C_{\mathrm{PL,5D}}$ is the five-dimensional $\Crun$, $C_Z$ is $V_Z$, and $C_{EW}$ is $V_{EW}$. Their constructions are given in Appendixes~\ref{app:covariance-construction} and \ref{app:multidimensional-statistics}.
 
@@ -111,7 +111,7 @@ A criterion is prespecified if it was recorded before the outcome it grades was 
   \addlinespace[2pt] Rebuild the 2D result with refined subtraction after observing purity bias in closure. Adopt the rebuild after reading its distance from Ref.~\cite{MINERvA:2021owq}.
   & 2D central value and $\CrepTwoD$ & Descriptive because the rebuild was adopted after reading its distance from Ref.~\cite{MINERvA:2021owq}. \\
   \addlinespace[2pt] Retain the fine-grid purity result and $V_Z$ after the purity bias was identified. Use the refined estimator for the sixteen cells.
-  & Exploratory five-axis and sixteen-cell results & Descriptive because no common criterion was set in advance. \\
+  & Exploratory five-axis and sixteen-cell results & The refined estimator passed its prespecified nominal closure criterion and failed its prespecified numerical-stability criterion on data. No prespecified criterion governed the choices in this row, so they are descriptive. \\
   \addlinespace[2pt] Add an attribution analysis after reading pilot pulls. After the interim test found two-standard-deviation undercoverage with nominal one-standard-deviation coverage, remove the completeness division and rescore the same pseudo-experiments.
   & Earlier 2D statistical bands & Prespecified primary coverage test of
   the divided band. Descriptive attribution, because the rescoring is post hoc and partly circular: the band's simulation-statistical part reuses the pseudo-experiments' resampling mechanism. \\
@@ -131,9 +131,9 @@ A criterion is prespecified if it was recorded before the outcome it grades was 
   & Generator projections and recovery of a generator-sized change &
   Descriptive because the generator distances carry no calibrated significance. The prespecified recovery criterion applies to the fixed deformation. \\
   \addlinespace[2pt] Keep the \SI{135}{MeV} charged-pion offset after checking the effect of substituting the charged-pion mass.
-  & Results using true $E_{\mathrm{avail}}$ & Definition check. The charged-pion mass would shift the sixteen cells by at most \fvval{eav-cellmax} standard deviations. \\
+  & Results using true $E_{\mathrm{avail}}$ & Definition check. The charged-pion mass would shift the sixteen cells by at most \fvval{eav-cellmax} standard deviations, to first order without retraining. \\
   \addlinespace[2pt] Keep the single fit after averaging improved rounding stability on pseudo-data and worsened GiBUU available-energy closure.
-  & Sixteen-cell estimator & Prespecified rounding tolerances. Descriptive because no rule for weighing the closure trade-off was set in advance. \\
+  & Sixteen-cell estimator & Prespecified rounding tolerances and a prespecified rule that closure bias be no worse at all 17 truths. The averaged fit failed that rule at the GiBUU $E_{\mathrm{avail}}$ shape. \\
   \addlinespace[2pt] Fix the joint-test design after reviewers saw per-cell data residuals. Extend the budget within a bound with observed $p$ values visible, allowing the sequential rule to set the stop.
   & Ten joint generator tests & Prespecified hypotheses and decision rule
   with data-informed design and budget choices. \\

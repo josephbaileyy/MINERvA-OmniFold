@@ -1,0 +1,1 @@
+agy, gemini-4-hydrogen-high, --sandbox, flat copied inputs (11 files from git objects at 4bc227e3); rc 0; inputs unmodified (diff -r against inputs-orig); stderr empty

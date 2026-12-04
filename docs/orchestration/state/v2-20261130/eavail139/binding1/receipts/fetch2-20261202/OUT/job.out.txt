@@ -1,0 +1,6 @@
+[b1] python 3.11.14
+[b1] start 2026-12-02T19:09:33Z host nid005806 job 62433042 python 3.11.14
+[b1] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b1] copy clean (2.7 s)
+[STOP] A1: stdout's atime_changed is ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root'], not []
+[b1] end 2026-12-02T19:15:05Z exit 11

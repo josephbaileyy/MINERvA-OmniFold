@@ -1,0 +1,61 @@
+### Review of `RETAINED-SET-MEMO-20261203.md`
+
+#### ITEM 1: Facts
+Checked against all files in `./inputs`:
+
+- **11 classifications — CORRECT.** Every family, truth name, verdict, model, schema, and `closure_nuwro` pin/sums name in `RETAINED-SET-MEMO-20261203.md:12-24` matches `a0l-run2.json:69-187` and `a0l-run2-stdout.txt:1-11` (and `a0l-README.md:8-10`, `a0l-run2.json:188` for run-2 record `b179fb3f` and `HELD` verdict).
+- **Family statuses — CORRECT.** `RETAINED-SET-MEMO-20261203.md:26` matches `a0l-run2.json:26,33,42,45-47` and `a0l-run2-stdout.txt:12-14` (`GENIE` and `NuWro` `HAS-NATIVE-MEMBER`; `GiBUU` `EMPTY-WITHOUT-ADAPTERS`).
+- **`closure_nuwro` artifact and pin — CORRECT.** `RETAINED-SET-MEMO-20261203.md:27-29` matches `pv-ladder-prep-SHA256SUMS.txt:25,28` (`./ratios/L-5D-PV/nuwro.json` `38e47eb6…`; `./ratios/L-5D-PV/tune_v1.json` `13bb1eae…`), `AMENDMENT-A-rev2.md:118-120,231-232` (floor vs. member), and `a0l-run2.json:158-166` (`committed_paths: []`).
+- **What the bound package binds about adapters — CORRECT.** `RETAINED-SET-MEMO-20261203.md:30-33` accurately reflects `DECISION-a0l-package-v22-bound.md:13-19` (PR `#1644` binds `readset.py`, `a0l.py`, `fdbias_core.py` `d8d32027…`, `CLOSURE-GB.md`) and `adapters-README.md:13-14,18-20` (`fdbias_core.py` pins `adapter_i.py` `7b6aa375…` and `adapter_ii.py` `02eeff6a…`, while the director binds `(i)` and `(ii)` separately by their own files and shas; neither is bound yet).
+- **Quoted rules — CORRECT** (minor citation shorthand):
+  - Rev 2 §7 quotes (`RETAINED-SET-MEMO-20261203.md:36-38`) match `AMENDMENT-A-rev2.md:268-272` verbatim.
+  - `(b1)` §3 quote (`RETAINED-SET-MEMO-20261203.md:39-42`) matches `AMENDMENT-A-BUILDSET-b1.md:90-93` and `DECISION-buildset-b1-bound.md:1,13` (`00e934e5…`).
+  - `(b1)` §4 and §2 (`RETAINED-SET-MEMO-20261203.md:43-47`) match `AMENDMENT-A-BUILDSET-b1.md:28-40,117-121`; `(b1)` §3 lone-survivor quote (`RETAINED-SET-MEMO-20261203.md:91-92`) matches `AMENDMENT-A-BUILDSET-b1.md:112`.
+  - Minor shorthand: `RETAINED-SET-MEMO-20261203.md:51,71` cites `(b1) §4.2` for numbered item 2 of `## 4` (`AMENDMENT-A-BUILDSET-b1.md:118`).
+- **Arithmetic figures — CORRECT:**
+  - Per-truth rates (`RETAINED-SET-MEMO-20261203.md:57-58`): `18.904` and `1.197` (prepass) at `N = 300`; `6.385` and `0.646` (prepass) at `N = 100` match `AMENDMENT-A-rev2.md:331-332,379-385`.
+  - Per-truth A0-N inventory (`RETAINED-SET-MEMO-20261203.md:63-66`): nominal `40`, W1/W2/W3 `20` each, Stage 0c `20`, closure `1`, A7 `16` each (`AMENDMENT-A-rev2.md:229-233`).
+  - **R1 (11 truths, `RETAINED-SET-MEMO-20261203.md:70`):** inventory `100 + 20 + 1 + 80 = 201`; bulk `207.94` (`N = 300`, `6644 × 0.031298 = 207.944`) and `70.23` (`N = 100`, `2244 × 0.031298 = 70.233`); prepass `13.17` (`11 × 4310.8/3600 = 13.172`) and `7.11` (`11 × 2326.2/3600 = 7.108`), matching `AMENDMENT-A-rev2.md:332,384-387`.
+  - **R2 (10 truths, `RETAINED-SET-MEMO-20261203.md:71,87`):** inventory `201 − 1 = 200`; bulk `10 × 18.904 = 189.04` (savings `18.90` at `N = 300`) and `10 × 6.385 = 63.85`; prepass `10 × 4310.8/3600 = 11.974 → 11.97` and `10 × 2326.2/3600 = 6.462 → 6.46`.
+  - **R3 (6 truths, `RETAINED-SET-MEMO-20261203.md:72,93`):** inventory `40 + 20 + 20 + 20 + 20 + 1 = 121`; bulk `6 × 604 × 0.031298 = 113.424 → 113.42` (A7 savings `5 × 18.904 = 94.52`, rounded to `94.5` at line 93) and `6 × 204 × 0.031298 = 38.309 → 38.31`; prepass `6 × 4310.8/3600 = 7.185 → 7.18` and `6 × 2326.2/3600 = 3.877 → 3.88`.
+- **Errors found:**
+  1. **Omitted reduced family under R3 (`RETAINED-SET-MEMO-20261203.md:95`):** States `"Rev 2 §7 then puts both reduced families (GENIE and GiBUU) before the director before A3."` In R3 (`no A7`), `A7_nuwro` (`a0l-run2.json:114-124`) is also removed (`NuWro S = 3` in the memo's own table at `RETAINED-SET-MEMO-20261203.md:72`), so **all three** reduced families (**GENIE, NuWro, and GiBUU**) would go before the director under `AMENDMENT-A-rev2.md:269-272`.
+  2. **Outdated CPU balance (`RETAINED-SET-MEMO-20261203.md:105`):** States `"The CPU balance (about 141.6 node-h at the last report)"`, reflecting `AMENDMENT-A-rev2.md:398`. However, `adapters-README.md:150-151` (2026-12-03, citing the director 2026-12-02, receipt in `#1641`) reports the `m3246` CPU project remainder as **108.2 node-h, shared by every lane** (and `AMENDMENT-A-FOLLOWUPS.md:19` notes current balances come from the bound balance read). In addition, `RETAINED-SET-MEMO-20261203.md:104` compares the `m3246_g` balance (`about 23,032`, `AMENDMENT-A-rev2.md:400`) directly against the table's CPU-equivalent node-h figures before A2 has measured the GPU cost per item (`AMENDMENT-A-rev2.md:384,402`).
+
+---
+
+#### ITEM 2: The constraint
+**CORRECT.**
+- `(b1)` §3 binds that the same-law check `"covers all 11 build truths"` and that `"closure_nuwro's artifact is resolved at A0-L and its production vector materialised by A0-N before the partition is signed. A missing or invalid vector for any truth stops"` (`AMENDMENT-A-BUILDSET-b1.md:90-92`). Because the operands are each truth's applied truth-side multiplier from the bound production dispatch (`AMENDMENT-A-BUILDSET-b1.md:85-87`), `A7_mnvtune` (and the other four A7 truths, all `ADAPTER-II` in `a0l-run2.json:79,90,101,112,123`) requires `adapter_ii.py` (`adapters-README.md:20`), and `closure_nuwro` requires its committed artifact (`38e47eb6…`) and A0-N materialisation (just as `W1` and `stage0c_gibuu` require `adapter_i.py`).
+- `(b1)` §4 sequences this fail-closed (`AMENDMENT-A-BUILDSET-b1.md:117-118`): `1. §3's check runs first, on all 11 truths. 2. If it cannot be completed, stop. No slot rule applies to an unverified pair.` (And `DECISION-buildset-b1-bound.md:36` notes `"no route to restore double weighting in production"`.) Thus failing to complete §3 stops the amendment unless `(b1)` is amended.
+- **R4 stops under rev 2 §7:** GiBUU has only `stage0c_gibuu` (`ADAPTER-I`) and `A7_gibuu` (`ADAPTER-II`), giving status `EMPTY-WITHOUT-ADAPTERS` (`a0l-run2.json:28-34,45-47`, `a0l-run2-stdout.txt:14`). With no adapters enabled, GiBUU loses every member, and `AMENDMENT-A-rev2.md:268` binds: `"if a family loses every member, the amendment stops"` (and independently R4 cannot complete `(b1)` §3).
+
+---
+
+#### ITEM 3: The options
+**COMPLETE** (no lawful retained-set option is missing).
+- Under the bound rules (`AMENDMENT-A-rev2.md` + `AMENDMENT-A-BUILDSET-b1.md`), `(b1)` §3 requires all 11 truths' applied vectors before signing the partition (`AMENDMENT-A-BUILDSET-b1.md:90-92`), and `(b1)` §4 item 2 stops the amendment if §3 cannot be completed (`AMENDMENT-A-BUILDSET-b1.md:117-118`). Consequently, **R1 is the only lawful retained-set option** without a new amendment to `(b1)`.
+- R2–R4 cover the natural counterfactual cuts (drop uncommitted `closure_nuwro`; drop `ADAPTER-II`/A7; natives only). Other unenumerated adapter/closure combinations—such as `adapter (ii)` only (omitting `adapter (i)`, dropping `W1` and `stage0c_gibuu` while keeping `A7_gibuu`), `adapter (i)` without `closure_nuwro`, or `closure_nuwro` without adapters—are likewise unlawful under `(b1)` §3/§4 (and the last also empties GiBUU under rev 2 §7). Amending `(b1)` is outside the bound rules (`RETAINED-SET-MEMO-20261203.md:51-52`).
+- **Excluding a truth by choice after A0-L (R2, R3):** The memo is **right** that rev 2 §7's failure rule does not cover discretionary exclusions. `AMENDMENT-A-rev2.md:266-275` applies to `"a failing truth"` / `"if a family loses some members"` at A0 (which `"decides feasibility"`, `AMENDMENT-A-rev2.md:215`), and `AMENDMENT-A-BUILDSET-b1.md:97,119` explicitly restricts post-partition exclusions to `"A0 feasibility failures after the partition"` / `"later A0 feasibility failures"`.
+
+---
+
+#### ITEM 4: The recommendation
+**SUPPORTED** (conditional on `closure_nuwro` resolving/passing and budget verification).
+- **Why R1 is supported:** R1 is the only option that satisfies `(b1)` §3/§4 without amending `(b1)` or attempting non-failure exclusions; R2 and R3 do not avoid acquiring `closure_nuwro` or binding `adapter_ii.py` for §3; R4 stops immediately under rev 2 §7; and all other 10 truths already passed A0-L (`a0l-run2.json:69-187`) with both adapters implemented and pinned in `fdbias_core.py` (`adapters-README.md:18-22`, `DECISION-a0l-package-v22-bound.md:38`). Even against the updated `108.2 node-h` CPU remainder (`adapters-README.md:150`), R1's `N = 300` CPU prepass (`13.17`) + V3 (`~77`, `AMENDMENT-A-rev2.md:403-404`) = `~90.17 node-h` remains under `108.2` (subject to the balance read and other lanes' usage), while bulk runs on `m3246_g`.
+- **What would change the recommendation:**
+  1. `closure_nuwro` (`ratios/L-5D-PV/nuwro.json`, `38e47eb6…`) cannot be retrieved, fails A0-L schema check, or fails A0-N/`(b1)` §3 vector materialisation—which stops the amendment under `(b1)` §3/§4 unless `(b1)` is amended.
+  2. `balance-20261202/` shows the shared `108.2 node-h` CPU remainder (`adapters-README.md:150-151`) cannot cover prepass + V3 + CPU checks/other lanes (triggering the `N = 100` fallback or pending status, `AMENDMENT-A-rev2.md:403-405`), or A2 fails on `m3246_g` (CPU fallback `207.94` exceeds `108.2`, `AMENDMENT-A-rev2.md:321-322`), or A2's GPU cost × `6,644` (plus `1.25×` cap and `5%` retries, `AMENDMENT-A-rev2.md:384,391`) exceeds `m3246_g`'s actual balance.
+  3. `(b1)` §3 produces a partition other than `{nominal, A7_mnvtune}` plus 9 singletons (`AMENDMENT-A-BUILDSET-b1.md:93-94`).
+- **Omitted prerequisites (in `RETAINED-SET-MEMO-20261203.md:77-83,110-117`):**
+  1. **A0-N NERSC governance & `rho_npz` / `s5p_truths` items:** Memo mentions cov2d's fence/GO only for fetching `closure_nuwro` (`RETAINED-SET-MEMO-20261203.md:80-81,112-113`), omitting cov2d's protected-path check, full read-set fence, fresh ack, and director's GO for **A0-N itself**—specifically covering the four fine A7 `/pscratch` `rho_npz` files and NuWro zero-`rho` cells (`adapters-README.md:81-83,130-143`, `DECISION-a0l-package-v22-bound.md:45`, `AMENDMENT-A-rev2.md:209`), as well as `s5p_truths` (`40b6506d…`, `adapters-README.md:20,45,74-75`) when enabling adapter `(ii)`.
+  2. **A0-L re-run GO & pin updates:** A0-L re-run requires a director's GO naming the launcher sha (`DECISION-a0l-package-v22-bound.md:44`), and committing `nuwro.json` (or adding a "one-truth check", `RETAINED-SET-MEMO-20261203.md:82`) requires updating/re-binding any changed `ratio_manifest.tsv` / `a0l.py` / `CODE_PINS` shas (`DECISION-a0l-package-v22-bound.md:33`).
+  3. **A1 and pre-release `C-REPLAY`:** A1 package (`C-SIGN` disposition per `AMENDMENT-A-FOLLOWUPS.md:11`), its code read, and `C-REPLAY` on G18/AR23 must precede the release (`AMENDMENT-A-rev2.md:211-212,277-295,468`).
+  4. **139.57 references & partition parity before release:** Production A0-N requires same-convention 139.57 products or bound legacy-F0 mappings (`AMENDMENT-A-rev2.md:261-264`), `(b1)` §3's partition record requires `{nominal, A7_mnvtune}` pre-release parity evidence (`AMENDMENT-A-BUILDSET-b1.md:94-96,101-102`), and the written release must cite all required shas and records (`AMENDMENT-A-rev2.md:452-457`, `AMENDMENT-A-BUILDSET-b1.md:99-100,131-132`).
+  5. **Post-release pre-A3 gates:** A2 on 139.57 inputs (`AMENDMENT-A-rev2.md:297-322,445`; `AMENDMENT-A-FOLLOWUPS.md:9,12`), `F-CLIP` (`AMENDMENT-A-rev2.md:370-375`), `balance-20261202/` re-read (`AMENDMENT-A-rev2.md:401`, `AMENDMENT-A-FOLLOWUPS.md:19`), and A3 binding/pilot (with `F2`, `F6`, `F7` and pilot parity at seed `4,812,099`, `AMENDMENT-A-BUILDSET-b1.md:103-113`).
+
+ITEM 1: ERRORS (line 95 omits NuWro from reduced families under R3; line 105 cites outdated 141.6 node-h CPU balance instead of 108.2 node-h shared remainder in adapters-README.md:150)
+ITEM 2: CORRECT
+ITEM 3: COMPLETE
+ITEM 4: SUPPORTED
+VERDICT: NEEDS CHANGES (correct NuWro omission at line 95, update CPU balance at line 105 to 108.2 node-h per adapters-README.md:150, and add omitted prerequisites for A0-N cov2d fence/ack/GO on the four pscratch rho_npz files, s5p_truths, A0-L GO/launcher sha, A1/C-REPLAY, 139.57 mappings, partition pre-release parity, and post-release A2/balance-read gates)
