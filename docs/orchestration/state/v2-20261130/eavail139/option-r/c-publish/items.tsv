@@ -1,0 +1,176 @@
+item_id	kind	macros	literal_sites	files	s5_ref	clause	disposition	receipt	qualifier_id	withheld_text	note
+fived16:with:h2	generator	box-R00…R15-{pt,pz,eavail,q3,W} h2-{tau,nmerge,edges-*,mid-*,lowstab-cells,lowstab-min,lowstab-max,stab-rest-min,stab-rest-max}	-	-	D388	-	REBUILD	nd-unfolding/pv-ladder/readouts/h2_definition.json	-	-	-
+fived16:with:stage1	generator	h2-nsupported h2-nabsorbed	-	-	D388	-	REBUILD	S/s5p/stage1/stage1_inspect.json	-	-	codex tokens that name no macro (dropped): dp
+fived16:with:cmodel	generator	cmodel-trace-{genie_mec,gibuu,nuwro} cmodel-gibuu-{pz-max,pz-lack,enu,lack-lo,lack-hi} cmodel-step-{lo,hi,r}	-	-	D387	-	REBUILD	nd-unfolding/pv-ladder/readouts/cmodel_5d.json	-	-	-
+fived16:with:s1	generator	sig-{G}-R00…R15 sig1-{G}-R00…R15 {sigmed,sigmed1,sigmin,sigmax}-{G} s1-{stat-replicas,flux-neff,n-interaction,n-detector,n-lateral} trace-{C_model,detector,flux,interaction,lateral,normalization,seed,stat}	-	-	D387	-	REBUILD	M/s1/readout/s1_assembly.json	-	-	codex tokens that name no macro (dropped): G={stat,interaction,flux,detector,lateral,normalization,C_e,C_model,C_total}
+fived16:with:cresp	generator	sig-C_resp-R00…R15 sig1-C_resp-R00…R15 {sigmed,sigmed1,sigmin,sigmax}-C_resp sig-{G}-R00…R15 sig1-{G}-R00…R15 {sigmed,sigmed1}-{G} sigratio-{med,min,max} trace-resp-{C_resp_em,C_resp_meson,C_resp_other,C_resp_proton,C_total}	-	-	D387	-	REBUILD	S/measurement-scoping/assigned-uncertainties/cresp/cresp.json	-	-	codex tokens that name no macro (dropped): G=C_resp_{proton,meson,em,other,xtalk}
+fived16:with:f0	generator	f0-* trig-{z,p}	-	-	D405	-	LABEL-135	FD/with-vf/readout/vf-f0/fd_f0_readout.json	-	-	codex tokens that name no macro (dropped): f0b
+fived16:with:f0b	generator	f0b-* trig-{z,p}	-	-	D405	-	LABEL-135	FD/with-vf/readout/vf-with-S/fd_f0b_readout.json	-	-	-
+fived16:with:g	generator	f-R00…R15 label-{gcv,gmec,nuwro,gibuu,tune} g-tune-{total,shape_only}-{chi2,chi2int,ndf,p} g-tune-{pull,gf}-R00…R15 g-tune-{ncells,ncells-word} pl-chi2fall-{total,shape_only}-{lo,hi}	-	-	D387	-	REBUILD	FD/with-vf/readout/vf-with-E/fd_g_readout.json	-	-	-
+fived16:with:diag	generator	diag-fractions diag-{gcv,gmec,nuwro,gibuu,tune}-{reported,variant}-{modes50,modes90,modes99,top-share,top-sigma}	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-with-E/fd_g_diag_readout.json	-	-	-
+fived16:with:fup	generator	r04-{sigma-flux,ncorr,corr-min,corr-max,corrflux-min,corrflux-max,sigma-total} sens-{interaction,c_e_systematic}-*-a* sens-joint-chi2-min	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-with-E/fd_g_followup_readout.json	-	-	-
+fived16:with:sens2	generator	sens-{flux,detector,lateral}-*-a* sens-flux-fall-{lo,hi} sens-detlat-fall-max sens-alpha-{0,0p1,0p25,0p5,1,pct}	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-with-E/fd_g_sens2_readout.json	-	-	-
+fived16:with:dp#matrices	generator	sigratio-infl-{min,med,max,maxpct} corr-{Ri}-{Rj} pl-{medrise,cellrise-med,cellrise-max,cellrise-maxcell,share-med,share-max} gagg-pz-lo h2-{nboxes,nunreported,nabsorbed,nsupported} sig-{G}-R00…R15 sig1-{G}-R00…R15 {sigmed,sigmed1,sigmin,sigmax}-{G}	-	-	D387	headline matrices, per-cell sigma, correlations and the H2 counts	REBUILD	FD/with-vf/data-product/fd_data_product_vf.json	-	-	split (codex map): D387/D388 REBUILD; codex tokens that name no macro (dropped): i>j G={reported,C_PL5D,C_e_infl,C_total_resp} refg1
+fived16:with:dp#refg1-sigma	generator	ibu16-dsig-{R05,R06,R11,max}	-	-	D410	the R06 REF-G1 sentence's sigma: a matched historical (135) sigma, never the rebuilt dp	LABEL-135	FD/with-vf/data-product/fd_data_product_vf.json	-	-	split (codex map): D410 LABEL-135; joins refg1
+fived16:with:dpcpl	generator	pl-{sigratio-lo,sigratio-hi,noise-cells,rank}	-	-	D387	-	REBUILD	FD/with-cpl/data-product/fd_data_product_cpl.json	-	-	-
+fived16:with:b5d	generator	vf-phi-{1,2,3}	-	-	D387	-	LABEL-135	S/ben-b-20261124/blocks5d-20261124/record/blocks5d.json	-	-	-
+fived16:with:vfblock	generator	vf-phi-{1,2,3}	-	-	D387	-	REBUILD	FD/with-vf/block/vf_block.json	-	-	-
+fived16:with:gagg	generator	gagg-{genie_cv,nuwro}-{hi,lo} gagg-ecut gagg-range-max	-	-	-	-	UNAFFECTED	FD/readout/fd_gibuu_enu_aggregate.json	-	-	-
+fived16:with:fboot	generator	fb-{gcv,gmec,nuwro,gibuu,tune}-{lo,hi,offset} fb-{edge-min,edge-max,offset-relmax,replicates,universes,plo,phi}	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-with-E/fd_flux_boot_readout.json	-	-	-
+fived16:with:f1	generator	f1-* f1-tune-{g18,ar23}	-	-	D406	-	LABEL-135	FD/with-vf/readout/vf-with-S/fd_f1_readout.json	-	-	-
+fived16:with:f1meta-g18	generator	f1-tune-g18	-	-	-	-	UNAFFECTED	FD/receipts-f1/run/cluster/f1b3/gen5d/genie_v3_g18_xsec5d.meta.json	-	-	-
+fived16:with:f1meta-ar23	generator	f1-tune-ar23	-	-	-	-	UNAFFECTED	FD/receipts-f1/run/cluster/f1b3/gen5d/genie_v3_ar23_xsec5d.meta.json	-	-	-
+fived16:with:eav#public	generator	eav-cellmax	-	note primer	D394	the public eav-cellmax and the definition sentence	REBUILD	FD/with-vf/p2/eav.vf.json	-	-	ruling 1/11: REBUILD from O5 and C-SIZE
+fived16:with:eav#history	generator	eav-cellmax eav-coherent	-	records	-	history uses: switched to the -hist-135 twins	LABEL-135	FD/with-vf/p2/eav.vf.json	-	-	ruling 1/11 and E1: the history paragraph prints eav-cellmax-hist-135 / eav-coherent-hist-135
+fived16:with:eav0	generator	eavbin-max eavbin-share	-	records	-	history uses only: switched to the -hist-135 twins	LABEL-135	S/eavail-switch-pricing-20261031/step0/step0.json	-	-	ruling 8 and E1: history, with the twins and a pointer
+fived16:with:gated	generator	cov1b-{ncells-out,win-lo,win-hi,rho-min,rho-max}	-	-	D408	-	LABEL-135	FD/receipts-1b/stage2/run/score/gate-d.json	-	-	-
+fived16:with:diag1b	generator	cov1b-{kmax-word,nbands}	-	-	D408	-	LABEL-135	FD/receipts-1b/diag/diag.json	-	-	-
+fived16:with:stage0	generator	s0-{cfam-min,pooled-min,j-nuwro,j-gibuu,h2-gibuu,j-pooled,h2-pooled}	-	-	D402	-	LABEL-135	S/measurement-paper/5d-design-20261023/stage0/receipts-A/stage0-binding.json	-	-	ruling 2: LABEL-135 with the cited D-row and qualifier
+fived16:with:r10	generator	r10-nconfig	-	-	D402	-	LABEL-135	S/measurement-scoping/r10/outputs/r10_results.json	-	-	ruling 3: LABEL-135 with the cited D-row and qualifier
+fived16:with:gdefs	generator	gdef-{dmax,dmax-bound,seedmax} g-{nuwro,gibuu}-carbon-{total,shape_only}-{chi2,chi2int,chi2r1} g-gibuu-{chrise,hlab-sigc,hlab-dis} g-ch-hweight g-{G}-{total,shape_only}-{chi2,chi2int,ndf,p} g-{G}-{pull,gf}-* g-{G}-{ncells,ncells-word} g-ext-chi2int-{min16,max16} e2-gibuu-pair-share pl-chi2fall-{total,shape_only}-{lo,hi}	-	-	D389	-	REBUILD	FD/with-vf/p2/gdefs.vf.json	-	-	codex tokens that name no macro (dropped): G={gcv,gmec,nuwro,gibuu}
+fived16:with:gch	generator	g-{nuwro,gibuu}-{gen-carbon,gen-ch,genieh}-{total,shape_only}-{chi2,chi2r1}	-	-	D389	-	REBUILD	FD/with-vf/p2/gch.vf.json	-	-	-
+fived16:with:gnat	generator	gnat-{rule-sumz2,rule-zmax,gen-sumz2,gen-zmax,ana-sumz2,ana-zmax} g-nuwro-native-{gen,ana}-{total,shape_only}-chi2	-	-	D389	-	REBUILD	FD/with-vf/p2/gnat.vf.json	-	-	-
+fived16:with:gprobe	generator	gnat-probe-pct	-	-	-	-	LABEL-135	FD/gencmp/receipts/d_projection.txt	-	-	ruling 4: LABEL-135 with its qualifier (no section-5 row names the probe; D389 covers the matched comparison only)
+fived16:with:s1code	generator	s1-n-detector s1-n-interaction	-	-	-	-	UNAFFECTED	nd-unfolding/s1_assemble.py	-	-	codex tokens that name no macro (dropped): s1
+fived16:with:ct3b	generator	ct3b-{species-max,species-med-lo,species-med-hi,w2b-med,w2b-max}	-	-	D409	-	LABEL-135	FD/readout/fd_ct_mismatch.json	-	-	-
+fived16:with:gover	generator	g3d-{pct-lo,pct-hi,zmax,qa-unrep}	-	-	D389	-	REBUILD	FD/with-vf/p2/gover.vf.json	-	-	-
+fived16:with:g0	generator	gs-*	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-with-S/fd_g_readout.json	-	-	-
+fived16:with:e2	generator	e2-{with,nopl}-{gcv,gmec,nuwro,gibuu}-{total,shape_only}-{dch,dchr1} e2-dmax e2-gibuu-pair-share e2-with-gibuu-total-chr1	-	-	D389	-	REBUILD	FD/with-vf/p2/e2.vf.json	-	-	-
+fived16:with:e2sens	generator	e2-{with,nopl}-{gcv,gmec,nuwro,gibuu}-{total,shape_only}-{x0,x1,x2,ch,dx0,dx2,dx0r1,dx2r1} e2-sig-{with,nopl}-{cell,fall,carbon,ch} e2-sig-with-{nfall,upcell,up} e2-cm-{cell,carbon,ch,relcell,relcarbon,relch,rel}	-	-	D389	-	REBUILD	FD/with-vf/p2/e2sens.vf.txt	-	-	-
+fived16:with:cr#differences	generator	cr-{QA,QB,QC,QD}-{cells,s16,sig16,dpct,z0} x-dpct-{min,max}	-	-	D389	the quadrant differences and their 16D-side operands	REBUILD	FD/with-vf/p2/cr.vf.json	-	-	split (codex map): D389 REBUILD
+fived16:with:cr#verdict	generator	cr-{QA,QB,QC,QD}-{reading,rhostar,nopl-reading,nopl-rhostar}	-	-	D390	the quadrant verdict and its threshold clauses	WITHHOLD	FD/with-vf/p2/cr.vf.json	-	sec5_multidim.tex|All four differences meet	split (codex map): D390 WITHHOLD until add-in 4 is rebuilt
+fived16:with:cr#2d-operand	generator	cr-{QA,QB,QC,QD}-{s2,sig2}	-	-	-	the standalone 2D operand	UNAFFECTED	FD/with-vf/p2/cr.vf.json	-	-	split (codex map): U, the 2D result is unchanged (declaration section 1)
+fived16:with:xk	generator	x-{ncontrols,nbands,nbands-paired,nlat,bounded} x-{prim,qr,nopair}-{chi2-r0,chi2-r1,p-r0,p-r1,zmax} x-{QA,QB,QC,QD}-{z0,z1,rho0,rho1} x-{chi2-hi,p-min,zmax}	-	-	D390	-	WITHHOLD	FD/with-vf/p2/xk.vf.json	-	sec5_multidim.tex|All four differences meet	-
+fived16:with:rpd	generator	rpd-{s0,s0-sigma,s0-z,npart-era,npart-flux,npart-flux-math,fflux,pflux,pera,datasets,alpha-hi,alpha-lo,alpha-gate,r1-carries,r1-free,r1-partial}	-	-	D411	-	LABEL-135	FD/receipts-rpd/run/readout/fd_rpd.json	-	-	-
+fived16:with:ll5dg18	generator	ll5d-{njoint-min,njoint-max,kjoint-all,chi2ndf-min,chi2ndf-max} rg-16-orig-{min,max}	-	-	D407	-	LABEL-135	FD/receipts-ll5d/readout/node/readout-g18.json	-	-	-
+fived16:with:ll5dar23	generator	ll5d-ar23-{minus2,all}-names	-	-	D407	-	LABEL-135	FD/receipts-ll5d/readout/node/readout-ar23.json	-	-	codex tokens that name no macro (dropped): ll5dg18
+fived16:with:ll5ddecl	generator	ll5d-cellres ll5d-ntoys	-	-	-	-	UNAFFECTED	M/LL5D-DECLARATION.md	-	-	-
+fived16:with:prr	generator	prr-* prr-ce-*	-	-	D400	-	LABEL-135	FD/with-vf/p2/prr.vf.json	-	-	-
+fived16:with:prrce	generator	prr-ce-ibu5-{q3-p,nnew-word} prr-ce-lev-{K2,C25,O2}-nnew	-	-	D400	-	LABEL-135	FD/receipts-prr/read/cluster/readout.json	-	-	-
+fived16:with:crce	generator	-	-	-	D390	-	WITHHOLD	FD/receipts-cov2d/g2r/cr/run/node/g2r/overlap_refined.json	-	sec5_multidim.tex|All four differences meet	-
+fived16:with:f0bce	generator	-	-	-	D405	-	LABEL-135	FD/with-cpl/readout/fd_f0b_readout.json	-	-	codex tokens that name no macro (dropped): cleared
+fived16:with:f0bcenopl	generator	-	-	-	D405	-	LABEL-135	FD/readout/fd_f0b_readout.json	-	-	codex tokens that name no macro (dropped): cleared-nopl
+fived16:with:f0ce	generator	-	-	-	D405	-	LABEL-135	FD/readout/fd_f0_readout.json	-	-	-
+fived16:with:vhalf	generator	vhalf-{k,cells-notvalid,n-notassessed,n-notvalid,n-unresolved,n-valid}	-	-	D399	-	LABEL-135	S/2d-closeout/valid-region-20261107/v-half/receipts/read/readout.json	-	-	-
+fived16:with:ll5dmumax	generator	ll5d-mumax-{g18,ar23} ll5d-mumax-bound-{g18,ar23}	-	-	D407	-	LABEL-135	FD/receipts-ll5d/mumax/run/node/mumax.json	-	-	-
+fived16:with:ens1s1	generator	ens1-{n,median,max,bar-median,bar-max}	-	-	D399	-	LABEL-135	FD/rounding-stability-20261106/ensemble/receipts/stage1-a1-analysis/ens1_stage1.json	-	-	-
+fived16:with:ens1s2	generator	ens1-g-{rms,rmsc,rms-r,rmsc-r,rms-dpct,drms,floor,ratio,dmax,maxfloor} ens1-{ntruths,nnoworse}	-	-	D399	-	LABEL-135	FD/rounding-stability-20261106/ensemble/receipts/stage2-a1-analysis/ens1_stage2.json	-	-	-
+fived16:with:c2c1	generator	c2c1-{nrep,T,q95,max} c1-{T,q95,nrep,rank-word,below-pct}	-	-	-	-	UNAFFECTED	FD/receipts-ref-c2c1/step2/read-2/readout.json	-	-	-
+fived16:with:c2c1a3	generator	c2c1-{dibu,dibu-k5,der,dibu-k1,dibu-k20,dibu-mid-lo,dibu-mid-hi}	-	-	-	-	UNAFFECTED	S/ibu-chi2-20261123/regenA3/out/ladder.json	-	-	-
+fived16:with:regenAp1a	generator	c2c1-der	-	-	-	-	UNAFFECTED	S/ibu-chi2-20261123/regenA/out/e_P1a_chi2_paperonly.log	-	-	codex tokens that name no macro (dropped): ibusd
+fived16:with:refg1	generator	ibu16-T ibu16-dof-R00…R15 ibu16-dsig-{R05,R06,R11,max}	-	-	D410	-	LABEL-135	FD/receipts-ref-g1/a1-read/readout.json	-	-	-
+fived16:with:t2b	generator	t2b-{dz-max,dz-from,dz-to,n2-cell,m2-lo,m2-hi,m3-lo,m3-hi,lo-name,hi-name,prior-max}	-	-	D405	-	LABEL-135	FD/tier2-20261110/t2b/t2b.json	-	-	ruling 5: LABEL-135 with the cited D-row and qualifier
+fived16:with:t2aar23	generator	t2a-{bias-share,bias-ndf,spread-ndf,top,beyond1,flow,fmid,fhigh,kj73,kj139}-ar23 t2a-dmax t2a-{r1,r2,ntop}	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/t2a/run/t2a_g2r_AR23.json	-	-	-
+fived16:with:t2ag18	generator	t2a-bias-ndf-g18	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/t2a/run/t2a_g2r_G18.json	-	-	codex tokens that name no macro (dropped): t2aar23 -g18
+fived16:with:cov2dar23	generator	-	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/readout/AR23/score_g2r_AR23.json	-	-	codex tokens that name no macro (dropped): F
+fived16:with:cov2dg18	generator	-	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/readout/G18/score_g2r_G18.json	-	-	codex tokens that name no macro (dropped): F
+fived16:with:rg2d	generator	rg-2d-ar23-{full,mprime,mprime-se,tau}	-	-	-	-	UNAFFECTED	FD/regrade-crep-20261121/run2d/regrade_2d.json	-	-	-
+fived16:with:rg2dg18	generator	rg-2d-g18-{full,mprime,mprime-se,tau}	-	-	-	-	UNAFFECTED	FD/regrade-crep-20261121/run2d-g18/regrade_2d_g18.json	-	-	-
+fived16:with:rg16	generator	rg-16-{full,mprime,mprime-se,tau}-{min,max}	-	-	D407	-	LABEL-135	FD/regrade-crep-20261121/run16/capture/regrade16.json	-	-	-
+fived16:with:rs1r0	generator	rnd16-{median,min,max,r0a-median,r0a-min,r0a-max}	-	-	D399	-	LABEL-135	FD/rounding-stability-20261106/receipts/full-a1/read/rs1_r0.json	-	-	-
+fived16:with:rs1read	generator	rs1-ratio-{sref,somni,b1023,v}-{153,16}	-	-	D399	-	LABEL-135	FD/rounding-stability-20261106/receipts/full-a1/read/rs1_read.json	-	-	-
+fived16:with:runper	generator	rp-{pb,pc}-{reco,unf,unf-se} rp-pc-lev-{reco,unf}-{lo,hi}	-	-	-	-	UNAFFECTED	S/2d-closeout/stageF/methods/methods-short-20261109/lrows-g/g4-runperiod/runperiod_values.json	-	-	-
+fived16:with:rsn	generator	rsn-{g6,sm}-{share,sig-med,sig-lo,sig-hi,trace,qlo,qmed,qhi} rsn-sm-radius rsn-wr-{floor-max,sig-max}	-	-	D399	-	LABEL-135	FD/with-vf/p2/rsn.vf.json	-	-	-
+fived16:with:rsnregrade	generator	rsn-sm-nuwro-p	-	-	D399	-	LABEL-135	FD/with-vf/p2/rsnregrade.vf.json	-	-	-
+fived16:with:e96d	generator	e96d-{maxpct,maxsig}	-	-	D399	-	LABEL-135	FD/e96-data-20261110/receipts/a1-run-20261112/cluster/analysis/ANALYSIS.json.txt	-	-	-
+fived16:with:recov	generator	rec-thr rec-{g,w1,w2,w3}-{n,opp,part,over,fmed,near,near0,near1} rec-w-{fmed-lo,fmed-hi,opp-lo,opp-hi,over-lo,over-hi,supmax-lo,supmax-hi} rec-{near-total,sigf-max,all-opp-max,g-ew29-inj,g-ew29-unf}	-	-	D397	-	LABEL-135	S/2d-closeout/stageF/methods/secondary-results/referee-figure-deformation-20261112/check-a/a_recovery.json	-	-	-
+fived16:with:ibusd	generator	ibusd-k{5,10}-{ref,sig}	-	-	-	-	UNAFFECTED	S/ibu-chi2-20261123/tier1/signed/readout.json	-	-	-
+fived16:with:t3	generator	t3-{kmax,rho-mo-gibuu,rho-b0-gibuu,dmax-gibuu,rho-b0-q3,rho-op-q3}	-	-	D400	-	LABEL-135	FD/tier3-20261110/run-20261121/cluster/read/readout.json	-	-	-
+fived16:with:fdstab	generator	b4-{ctl,b2,b3a,b3b}-{mmed,mmax} b4-b2-nworse-word	-	-	D399	-	LABEL-135	FD/receipts-stab-a1r/readout/readout-2/fd_stab.json	-	-	-
+fived16:nopl:f0b	generator	f0b-* trig-{z,p} f0b-stage0c_gibuu-zmax-nopl f0b-*-nopl trig-{z,p}-nopl	-	-	D405	-	LABEL-135	FD/with-vf/readout/vf-nopl-S/fd_f0b_readout.json	-	-	-
+fived16:nopl:f1	generator	f1-*-nopl f1-tune-{g18,ar23}-nopl	-	-	D406	-	LABEL-135	FD/with-vf/readout/vf-nopl-S/fd_f1_readout.json	-	-	codex tokens that name no macro (dropped): f1
+fived16:nopl:g0	generator	gs-* gs-*-nopl	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-nopl-S/fd_g_readout.json	-	-	-
+fived16:nopl:g	generator	g-tune-* pl-chi2fall-{total,shape_only}-{lo,hi} f-* g-tune-{total,shape_only}-{chi2,chi2int,ndf,p}-nopl g-tune-{pull,gf}-R00…R15-nopl g-tune-{ncells,ncells-word}-nopl	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-nopl-E/fd_g_readout.json	-	-	codex tokens that name no macro (dropped): rec05:131
+fived16:nopl:diag	generator	diag-* diag-fractions-nopl diag-{gcv,gmec,nuwro,gibuu,tune}-{reported,variant}-{modes50,modes90,modes99,top-share,top-sigma}-nopl	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-nopl-E/fd_g_diag_readout.json	-	-	-
+fived16:nopl:fup	generator	r04-* sens-{interaction,c_e_systematic}-*-a* sens-joint-chi2-min r04-{sigma-flux,ncorr,corr-min,corr-max,corrflux-min,corrflux-max,sigma-total}-nopl sens-{interaction,c_e_systematic}-*-a*-nopl sens-joint-chi2-min-nopl	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json	-	-	-
+fived16:nopl:sens2	generator	sens-{flux,detector,lateral}-*-a*-nopl sens-flux-fall-{lo,hi}-nopl sens-detlat-fall-max-nopl sens-alpha-{0,0p1,0p25,0p5,1,pct}-nopl	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-nopl-E/fd_g_sens2_readout.json	-	-	codex tokens that name no macro (dropped): sens2
+fived16:nopl:fboot	generator	fb-* fb-{gcv,gmec,nuwro,gibuu,tune}-{lo,hi,offset}-nopl fb-{edge-min,edge-max,offset-relmax,replicates,universes,plo,phi}-nopl	-	-	D389	-	REBUILD	FD/with-vf/readout/vf-nopl-E/fd_flux_boot_readout.json	-	-	-
+fived16:nopl:h2	generator	-	-	-	D388	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:stage1	generator	-	-	-	D388	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:cmodel	generator	cmodel-*	-	-	D387	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:s1	generator	s1-* trace-*	-	-	D387	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:cresp	generator	-	-	-	D387	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:f0	generator	trig-{z,p} trig-{z,p}-nopl	-	-	D405	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:dp	generator	corr-{Ri}-{Rj}-nopl {sigmed,sigmed1,sigmin,sigmax}-reported-nopl {sig,sig1}-reported-R00…R15-nopl ibu16-dsig-* corr-{Ri}-{Rj}-nopl	-	-	D387	-	REBUILD	-	-	-	-
+fived16:nopl:dpcpl	generator	pl-{sigratio-lo,sigratio-hi,noise-cells,rank}	-	-	D387	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:b5d	generator	vf-phi-{1,2,3}	-	-	D387	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:vfblock	generator	-	-	-	D387	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:gagg	generator	gagg-*	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:f1meta-g18	generator	f1-tune-g18-nopl f1-tune-g18-nopl	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:f1meta-ar23	generator	f1-tune-ar23-nopl f1-tune-ar23-nopl	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:eav	generator	eav-cellmax-nopl eav-coherent-nopl eav-cellmax-nopl eav-coherent-nopl	-	records	-	history uses only: switched to the -hist-135 twins	LABEL-135	-	-	-	ruling 8 and E1: history, with the twins and a pointer; codex tokens that name no macro (dropped): rec04:56
+fived16:nopl:eav0	generator	eavbin-{max,share}	-	records	-	history uses only: switched to the -hist-135 twins	LABEL-135	-	-	-	ruling 8 and E1: history, with the twins and a pointer
+fived16:nopl:gated	generator	-	-	-	D408	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:diag1b	generator	-	-	-	D408	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:stage0	generator	s0-*	-	-	D402	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:r10	generator	r10-nconfig	-	-	D402	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:gdefs	generator	g-* pl-chi2fall-* e2-gibuu-pair-share g-nuwro-carbon-total-chi2-nopl g-nuwro-carbon-total-chi2int-nopl g-{nuwro,gibuu}-carbon-{total,shape_only}-{chi2,chi2int,chi2r1}-nopl g-gibuu-{chrise,hlab-sigc,hlab-dis}-nopl g-ch-hweight-nopl g-{G}-{total,shape_only}-{chi2,chi2int,ndf,p}-nopl g-{G}-{pull,gf}-*-nopl g-{G}-{ncells,ncells-word}-nopl g-ext-chi2int-{min16,max16}-nopl	-	-	D389	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:gch	generator	g-{nuwro,gibuu}-{gen-carbon,gen-ch,genieh}-{total,shape_only}-{chi2,chi2r1}-nopl	-	-	D389	-	REBUILD	-	-	-	inherits its with-arm row; codex tokens that name no macro (dropped): gch rec05:308,313
+fived16:nopl:gnat	generator	g-nuwro-native-{gen,ana}-{total,shape_only}-chi2-nopl gnat-* g-nuwro-native-{gen,ana}-{total,shape_only}-chi2-nopl	-	-	D389	-	REBUILD	-	-	-	inherits its with-arm row; codex tokens that name no macro (dropped): rec05:309,310
+fived16:nopl:gprobe	generator	gnat-probe-pct	-	-	-	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:s1code	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:ct3b	generator	ct3b-*	-	-	D409	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:gover	generator	g3d-*	-	-	D389	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:e2	generator	e2-*	-	-	D389	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:e2sens	generator	e2-*	-	-	D389	-	REBUILD	-	-	-	inherits its with-arm row
+fived16:nopl:cr#differences	generator	-	-	-	D389	the quadrant differences and their 16D-side operands	REBUILD	-	-	-	split (codex map): D389 REBUILD; shared with the with-arm row
+fived16:nopl:cr#verdict	generator	-	-	-	D390	the quadrant verdict and its threshold clauses	WITHHOLD	-	-	sec5_multidim.tex|All four differences meet	split (codex map): D390 WITHHOLD until add-in 4 is rebuilt
+fived16:nopl:xk	generator	x-*	-	-	D390	-	WITHHOLD	-	-	sec5_multidim.tex|All four differences meet	inherits its with-arm row
+fived16:nopl:rpd	generator	rpd-*	-	-	D411	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ll5dg18	generator	-	-	-	D407	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ll5dar23	generator	-	-	-	D407	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ll5ddecl	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:prr	generator	-	-	-	D400	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:prrce	generator	-	-	-	D400	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:crce	generator	-	-	-	D390	-	WITHHOLD	-	-	sec5_multidim.tex|All four differences meet	inherits its with-arm row
+fived16:nopl:f0bce	generator	-	-	-	D405	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:f0bcenopl	generator	-	-	-	D405	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:f0ce	generator	-	-	-	D405	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:vhalf	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ll5dmumax	generator	-	-	-	D407	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ens1s1	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ens1s2	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:c2c1	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:c2c1a3	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:regenAp1a	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:refg1	generator	-	-	-	D410	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:t2b	generator	-	-	-	D405	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:t2aar23	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:t2ag18	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:cov2dar23	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:cov2dg18	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:rg2d	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:rg2dg18	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:rg16	generator	-	-	-	D407	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:rs1r0	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:rs1read	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:runper	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:rsn	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:rsnregrade	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:e96d	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:recov	generator	-	-	-	D397	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:ibusd	generator	-	-	-	-	-	UNAFFECTED	-	-	-	inherits its with-arm row
+fived16:nopl:t3	generator	-	-	-	D400	-	LABEL-135	-	-	-	inherits its with-arm row
+fived16:nopl:fdstab	generator	-	-	-	D399	-	LABEL-135	-	-	-	inherits its with-arm row
+landed:-:ar23	generator	cov2d-ar23-{joint,kjoint,ndf,chi2ndf,chi2ndf-se,size,flagged,nflagged} cov2d-ar23-{29,56}-{count,kc,sc,pullmean,pullsd} cov2d-size-max	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/readout/AR23/score_g2r_AR23.json	-	-	-
+landed:-:g18	generator	cov2d-g18-{joint,kjoint,ndf,chi2ndf,chi2ndf-se,size,flagged,nflagged} cov2d-g18-29-{count,kc,sc,pullmean,pullsd} cov2d-size-max	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/readout/G18/score_g2r_G18.json	-	-	-
+landed:-:t2aar23	generator	t2a-r1 t2a-r2	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/t2a/run/t2a_g2r_AR23.json	-	-	-
+landed:-:t2ag18	generator	-	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/g2r/t2a/run/t2a_g2r_G18.json	-	-	-
+landed:-:ar23old	generator	cov2d-ntoys cov2d-ar23-chi2ndf-earlier	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/readout/AR23/score_AR23.json	-	-	-
+landed:-:g18old	generator	cov2d-g18-29-kc-first cov2d-g18-chi2ndf-earlier cov2d-ntoys	-	-	-	-	UNAFFECTED	FD/receipts-cov2d/readout/G18/score_G18.json	-	-	-
+landed:-:vr	generator	vr-{atlas-nvalid,prior-nvalid,atlas-not,prior-not,both-n,prior-tau} vr-{R02,R06}-z-gibuu	-	-	D399	-	LABEL-135	FD/with-vf/p2/vatlas.vf.json	-	-	-
+landed:-:pp	generator	pp-{combined,nrep,ncells,nk,nkbar,k-res,kbar-delta,kbar-frac} pp-{k,kbar}-z-{rep,seed}	-	-	-	-	UNAFFECTED	S/2d-closeout/per-period-benchmark-20261106/receipts/read/readout.json	-	-	-
+landed:-:p1	generator	p1-{neutron,proton}-cells	-	-	D408	-	LABEL-135	FD/receipts-1b/precheck-fd/p4/records/p4/readout.json	-	-	-
+landed:-:rg1	generator	rg1-T rg1-bar{1,2} rg1-r2-nuwro rg1-r3-{med,lo,hi}	-	-	D410	-	LABEL-135	FD/receipts-ref-g1/a1-read/readout.json	-	-	-
+landed:-:i2	generator	i2-resp-{med,lo,hi} i2-univ-{med,lo,hi}	-	-	D408	-	LABEL-135	FD/receipts-1b/inv/i2/i2.json	-	-	-
+landed:-:ibumse	generator	ibumse-{sd-pct,mse-pct}	-	-	-	-	UNAFFECTED	FD/receipts-ibub/xreview-mse-20261128/mse_ibub.json	-	-	-
+hist:eav-cellmax-hist-135	hist	-	-	-	-	the frozen 135 twin of eav-cellmax, value 0.17	LABEL-135	values_fived16.tex:705	-	-	the director (E1): freeze all six keys as -hist-135 twins at the current committed values, a check_sec4 literal each; the generator writes the twin, the history paragraph prints it
+hist:eav-coherent-hist-135	hist	-	-	-	-	the frozen 135 twin of eav-coherent, value 0.32	LABEL-135	values_fived16.tex:707	-	-	the director (E1): freeze all six keys as -hist-135 twins at the current committed values, a check_sec4 literal each; the generator writes the twin, the history paragraph prints it
+hist:eavbin-max-hist-135	hist	-	-	-	-	the frozen 135 twin of eavbin-max, value 0.97	LABEL-135	values_fived16.tex:709	-	-	the director (E1): freeze all six keys as -hist-135 twins at the current committed values, a check_sec4 literal each; the generator writes the twin, the history paragraph prints it
+hist:eavbin-share-hist-135	hist	-	-	-	-	the frozen 135 twin of eavbin-share, value 0.65	LABEL-135	values_fived16.tex:710	-	-	the director (E1): freeze all six keys as -hist-135 twins at the current committed values, a check_sec4 literal each; the generator writes the twin, the history paragraph prints it
+hist:eav-cellmax-nopl-hist-135	hist	-	-	-	-	the frozen 135 twin of eav-cellmax-nopl, value 0.19	LABEL-135	values_fived16.tex:706	-	-	the director (E1): freeze all six keys as -hist-135 twins at the current committed values, a check_sec4 literal each; the generator writes the twin, the history paragraph prints it
+hist:eav-coherent-nopl-hist-135	hist	-	-	-	-	the frozen 135 twin of eav-coherent-nopl, value 0.32	LABEL-135	values_fived16.tex:708	-	-	the director (E1): freeze all six keys as -hist-135 twins at the current committed values, a check_sec4 literal each; the generator writes the twin, the history paragraph prints it
+landed:record:cov2d	record	cov2d-cell29-range cov2d-res-cell cov2d-res-joint	-	-	-	-	UNAFFECTED	make_values_landed.py record('cov2d', ...)	-	-	the 2D held-out-tune coverage (cov2d): the 2D result is unchanged (declaration section 1)
+landed:record:re2partc	record	q-ncells	-	-	-	-	UNAFFECTED	make_values_landed.py record('re2partc', 134)	-	-	the 205-cell 2D Q_R count: 2D, unchanged
+landed:record:refg1	record	rg1-K rg1-lev1 rg1-lev2	-	-	D410	-	LABEL-135	make_values_landed.py record('refg1decl', 130); record('refg1', 17)	-	-	REF-G1's iteration count and levels, in the add-in 2 sentences
+landed:record:methods	record	stab-max	-	-	D399	-	LABEL-135	make_values_landed.py record('methods', 20)	-	-	the rounding-level stability (FD-STAB)
