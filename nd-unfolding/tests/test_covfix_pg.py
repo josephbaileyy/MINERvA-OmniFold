@@ -570,7 +570,7 @@ class Generate(unittest.TestCase):
         rc = [ln for ln in lg if ln.startswith("pg_verify reads-check")]
         self.assertEqual(rc, [f"pg_verify reads-check --trace {self.W}/out/traces/makeflux.trace --rc 0 --reads "
                               f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/PG-READS.tsv --w-root {self.W} --cwd {self.W} "
-                              f"--out {self.W}/out/reads_check_makeflux.json"])
+                              f"--code-root {self.dep} --out {self.W}/out/reads_check_makeflux.json"])
         self.assertLess(lg.index(fl[0]), lg.index(rc[0]))
         self.assertFalse(any(ln.startswith("gen5d_v3 make-flux") for ln in lg))   # only through the traced mode
         self.assertTrue(all(ln.endswith(" fd=9 dir=set") for ln in tenv), tenv)
@@ -1199,8 +1199,10 @@ class Replay(unittest.TestCase):
     def run_replay(self, args=(), **env):
         e = {"PATH": f"/usr/bin:/bin:/usr/sbin:/sbin:{self.sysbin}", "HOME": str(self.tmp), "TMPDIR": str(self.W / "tmp"),
              "PG_STUB_LOG": str(self.log), "PG_STUB_BIN": str(self.bin), "PG_STUB_DEPLOY": str(self.dep),
-             "PG_STUB_GST": str(self.gst_tpl), "PG_STUB_ROOT": str(self.root_tpl), "PG_STUB_GHEP": str(self.ghep_tpl)}
+             "PG_STUB_GST": str(self.gst_tpl), "PG_STUB_ROOT": str(self.root_tpl), "PG_STUB_GHEP": str(self.ghep_tpl),
+             "PG_REPLAY_DEPLOY": str(self.dep)}                    # round 17: the runner passes the deploy it checked
         e.update(env)
+        e = {k: v for k, v in e.items() if v is not None}
         return subprocess.run(["bash", str(self.dep / "3d-unfolding/genie/pg_replay.sh"), "--workdir", str(self.R),
                                *args], cwd=self.R, env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
@@ -1231,7 +1233,7 @@ class Replay(unittest.TestCase):
         rc = [ln for ln in log if ln.startswith("pg_verify reads-check")]
         self.assertEqual(rc, [f"pg_verify reads-check --trace {self.R}/traces/makeflux.trace --rc 0 --reads "
                               f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv --w-root {self.R} --cwd {self.R} "
-                              f"--out {self.R}/reads_check_makeflux.json"])
+                              f"--code-root {self.dep} --out {self.R}/reads_check_makeflux.json"])
         self.assertLess(log.index(fl[0]), log.index(rc[0]))
         self.assertFalse(any(ln.startswith("gen5d_v3 make-flux") for ln in log))   # only through the traced mode
         self.assertTrue(all(ln.endswith(" fd=9 dir=set") for ln in tenv))
@@ -1522,6 +1524,12 @@ class Replay(unittest.TestCase):
                 self.assertIn(f"refusing: {v} is set", p.stderr)
 
     def test_refusals(self):
+        for dep in (None, "", str(self.tmp / "elsewhere"), str(self.dep) + "/"):   # round 17: not the deploy it runs from
+            with self.subTest(dep):
+                p = self.run_replay(PG_REPLAY_DEPLOY=dep)
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                self.assertIn("PG_REPLAY_DEPLOY is not this deploy", p.stderr)
+                self.assertEqual(list(self.R.iterdir()), [])
         (self.R / "x").write_text("x")
         self.assertEqual(self.run_replay().returncode, 2)                 # not empty
         p = subprocess.run(["bash", str(self.dep / "3d-unfolding/genie/pg_replay.sh"), "--workdir", "rel"],

@@ -121,6 +121,9 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   `# awake:` line, and `# last marker:`; no `identity` Stop.
 - Round 16: reads_check_makeflux.json passes (n_unlisted 0, no problem), and its failed_outside count and sample are
   recorded; the flux record's `path` fields under W read `${W}/...`; cov2d confirms FLUXU's atime did not move.
+- Rounds 17 and 17b: reads_check_makeflux.json passes with `--code-root` the run's verified deploy (no problem: no
+  write under it, no `code-root`, `pseudo-alias`, `symlink` or `unresolved` problem); the only non-zero child exit is
+  ldd's `/lib/ld-linux.so.2 --verify` probe; the /global/u1/j/josephrb row is stat only.
 
 | item | expected | recorded |
 |---|---|---|
@@ -136,5 +139,6 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | pinned_by and bound_by words in replay.json (round 14) | each one of pg_verify's TRACE_PINNED_BY / TRACE_BOUND_BY; no `replay-record` problem | |
 | stage markers and the awake line in the receipt (round 15) | `PG-MARK stdin-read`, `identity pass`, `archive-sha ok` in order, each with t and utc; `# awake:` names the method; `# last marker:` set | |
 | make-flux's reads (round 16) | reads_check_makeflux.json pass, n_unlisted 0; failed_outside recorded; FLUXU's atime unmoved (cov2d) | |
+| make-flux's code root and child exits (rounds 17, 17b) | pass with `--code-root` the verified deploy; no write under it; no `code-root`, `pseudo-alias`, `symlink` or `unresolved` problem; only the ldd --verify exit 1 | |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 

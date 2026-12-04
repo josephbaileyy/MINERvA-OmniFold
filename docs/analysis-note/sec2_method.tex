@@ -160,4 +160,22 @@ The 3D and 4D results are reported as central values only. The \resSixteen{} giv
 % disclosed within the paper's methods section"); wording as the director proposed. The longer draft is
 % MINERvA-Agentic-Research/study/APS-AI-METHODS-DRAFT-20261116.md, "Proposed Methods paragraph".
 
+Table~\ref{tab:validity} states what each result in the following sections supports and its key limit.
+
+\begingroup
+\setlength{\LTcapwidth}{\textwidth}
+\begin{xltabular}{\textwidth}{@{}>{\footnotesize\RaggedRight\arraybackslash\hsize=0.75\hsize}X
+                                 >{\footnotesize\RaggedRight\arraybackslash\hsize=1.15\hsize}X >{\footnotesize\RaggedRight\arraybackslash\hsize=1.00\hsize}X >{\footnotesize\RaggedRight\arraybackslash\hsize=1.10\hsize}X@{}}
+  \caption{Reported results, what is released, what each supports, and its key limit. Table~\ref{tab:higher-dimensional-validation} gives the higher-dimensional validation tests in detail.}
+  \label{tab:validity}\label{tab:result-status}\\
+    \toprule Result & Released & Supported use & Key limit \\
+    \midrule \endfirsthead \toprule Result & Released & Supported use & Key limit \\
+    \midrule \endhead \bottomrule \endlastfoot 2D muon cross section & \lrval{q-ncells} bin values and $\CrepTwoD$, with $V_{\mathrm{prior}}$ separately; per-event weights (Appendix~\ref{app:release-weights-2d}). & Benchmark of the integral with propagated uncertainties; descriptive shape comparisons. & Shares inputs with Ref.~\cite{MINERvA:2021owq}, and the covariance gives no calibrated significance for generator comparisons; joint intervals fall short at held-out tunes (Sec.~\ref{sec:coverage-tunes}); the statistical term has no separate coverage test (Appendix~\ref{sec:coverage}). \\
+    \addlinespace 3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results are not included. & Normalization and projection checks. & No covariance, so no significance for generator comparisons; joint recovery unestablished (Sec.~\ref{sec:higher-dimensional-closure}). \\
+% Search: s_proj (limitation-resolver's search, carried from sec4_higherdim.tex Sec. 4.5 at ae84584de); estimator-seed magnitude criterion; L2 (computed only for 361090f9/7e4636a3, DECISION-20260920-joseph-adopts-z-cv-under-the-6.4-exception.md:36-38; OUTCOME-20260922-L2-sproj-measured-and-the-pair-is-not-code-comparable.md:3-5) @ 0d919b1a
+    \addlinespace Sixteen-cell cross section & Sixteen integrals and $\CrepFiveD$; per-event weights (Appendix~\ref{app:release-weights-16}). & Descriptive comparison with generator predictions. & The covariance gives no calibrated significance for generator comparisons; prior and algorithm dependence, rounding instability, the run-period step, and the joint shortfall at held-out tunes (Sec.~\ref{sec:sixteen-cell-closure-tunes}). \\
+    \addlinespace \ResJoint{} & Decisions on ten hybrid hypotheses. & Tests of the specified predictions within the calibrated simulation model. & Six conditions, including an unmeasured false-rejection rate for null data (Appendix~\ref{sec:joint5d-conditions}); the NuWro total-rate decision depends on the target correction; no physical exclusion of a generator. \\
+\end{xltabular}
+\endgroup
+
 % PASS2: Numbers: the supplied source prints the quantitative values as literals, including the numerical arguments of \SI. The published POT here (1.061 x 10^21) is the same literal value that sec_experiment.tex writes as 10.61 x 10^20. The seven q_3 bins are confirmed in the original note's Appendix D.1.2, whose TeX is not in inputs2. References: all retained references have targets in this file or new-labels.md. The former selection-features, observable-definitions, and 3D-configuration tables (tab:selection-features, tab:observables-impl, tab:3d-configs) and the separate driver subsection (sec:method-driver) have no retained equivalent floats or heading here. The corner plot is assigned to Appendix C.2. The migration plot (fig:migration) is absent from the rewritten section and has no destination in the supplied label map. Figure asset: control_plots.pdf is listed in figures.txt, but not staged in inputs2.

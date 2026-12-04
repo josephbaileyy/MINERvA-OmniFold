@@ -1,0 +1,40 @@
+# How recent neutrino cross-section measurements validate unfolding and covariances (literature check, 2026-12-04)
+
+- **Readers:** Grok (grok-4.7 high) and codex-school2 (gpt-6.2-sol high), each with web search and read-only. They worked independently, and their full replies are grok/out.txt and codex2/out.txt. The prompt is prompt.txt.
+- **Quote check:** ten key quotes were checked verbatim, case- and whitespace-insensitive, against the arXiv PDFs that rewrite-helper downloaded (scratchpad/lit-pdfs, pdftotext). All ten were FOUND (list below).
+- **Unchecked:** the other quotes in the two replies are unchecked. Check any of them against its source before citing it.
+
+## What both readers found, independently
+
+- **The usual practice** is to validate the unfolding with fake data:
+  - alternative generators (GENIE versions, NuWro, SuSAv2 or MINERvA reweights) or reweighted ("warped") simulation, unfolded with the nominal response;
+  - compared with the true distribution, usually by one χ² per fake-data sample;
+  - often used to choose the number of D'Agostini iterations or the regularization.
+- **Some papers add a term for model dependence:**
+  - MINERvA's low-recoil measurement assigns the MnvTune-v1.2 against v3 difference;
+  - MicroBooNE uses one alternative-generator "universe" or a reweighting uncertainty;
+  - one NOvA paper adds an iteration and method term;
+  - T2K adds a fit-configuration term.
+  - Others propagate model variations only through GENIE reweighting.
+- **Neither reader found a paper that reports how often its joint (or per-bin) uncertainty region contains a held-out generator truth over repeated pseudo-experiments.**
+  - The closest are joint χ² checks of single alternative truths against the extraction covariance (T2K arXiv:2004.05434 §IV F; MicroBooNE arXiv:2110.14023 supplement §IV B).
+  - T2K NC π+ (arXiv:2503.06843 §V B, "Coverage") checks toy means and error bars drawn from the nominal pre-fit model, not held-out generators.
+
+## Quotes verified against the PDFs
+
+| arXiv | quote (verbatim) |
+|---|---|
+| 2106.16210 (MINERvA, Ruterbories et al.) | "10 different model predictions as pseudodata were unfolded using the MINERvA Tune v1" |
+| 2106.16210 | "Only statistical uncertainties were considered in determining the number of iterations" |
+| 2110.13372 (MINERvA, Ascencio et al.) | "an uncertainty is assigned corresponding to the difference between the cross sections extracted using the MnvTune-v1.2 model and using the new model MnvTune-v3" |
+| 2004.05434 (T2K, O and C CC0π) | "GENIE 2.8.0 and NuWro 11q" ... "lower than the number of analysis bins" |
+| 2110.14023 supplement (MicroBooNE) | "5.7/10" (GENIE v2 fake data, full uncertainties); "many of the points are now outside the 1" σ band when flux, GEANT4 and detector terms are removed |
+| 2503.06843 (T2K NC π+) | "550 toys"; "Good agreement is observed both for the means and the error bars for all cross section bins" |
+| 2410.05526 (NOvA) | "500 independent, systematically shifted simulation samples" |
+
+## What this supports, and what it doesn't
+
+- **Supported:** among the roughly 14 papers both readers examined (MINERvA, MicroBooNE, T2K, NOvA, 2019–2025), none reports a joint coverage rate against held-out generator models. A note sentence along those lines is defensible.
+  - It would be an absence claim and needs a `% Search:` line naming these papers.
+  - It should be worded as "we are not aware of" or "the measurements we examined", never as "no measurement".
+- **Not supported:** that those measurements would fail such a test. That waits on IBUCOV-F, the director's ruling. No note text may say or imply it until IBUCOV-F reports.

@@ -472,6 +472,7 @@ class Replay(unittest.TestCase):
 
         def run(argv, **k):
             self.seen.append(argv)
+            self.envs = getattr(self, "envs", []) + [dict(k["env"])]
             k["env"] = dict(k["env"], GOOD_REPLAY=json.dumps(GOOD_REPLAY), GOOD_DELETED=json.dumps(GOOD_DELETED),
                             GOOD_KEPT=KEPT_TEXT, **(env or {}))
             return RP._run(argv[5:], **k)                 # without nice and timeout, which macOS lacks; the pid kept
@@ -484,6 +485,15 @@ class Replay(unittest.TestCase):
                     ident=lambda: {"pass": True}, run=run, home=str(self.tmp), say=self.said.append)
         args.update(kw)
         return RP.replay(**args)
+
+    def test_round17_the_driver_is_told_its_deploy(self):
+        r = self.run_replay()
+        self.assertEqual(r["verdict"], "GO", r["stops"])
+        self.assertEqual(self.envs[0], {"PATH": "/usr/bin:/bin", "HOME": str(self.tmp), "LC_ALL": "C",
+                                        "TMPDIR": os.path.join(r["replay_dir"], "tmp"),
+                                        "PG_REPLAY_DEPLOY": os.path.join(r["replay_dir"], "deploy")})
+        self.assertEqual(self.seen[0][6], os.path.join(r["replay_dir"], "deploy", "3d-unfolding", "genie",
+                                                       "pg_replay.sh"))      # the driver it runs is in that deploy
 
     def assert_stop(self, r, text):
         self.assertEqual(r["verdict"], "STOP", r)
