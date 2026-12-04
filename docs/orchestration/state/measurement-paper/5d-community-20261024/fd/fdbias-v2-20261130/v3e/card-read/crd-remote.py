@@ -1,9 +1,13 @@
-# FDBIAS V3E package (b) v1, remote side: hash the installed GENIE v3_00_04a G18_02b cards and config/CommonParam.xml
+# FDBIAS V3E package (b) v1.1, remote side: hash the installed GENIE v3_00_04a G18_02b cards and config/CommonParam.xml
 # against the public tag R-3_00_04's (step 0, commit 15f29561), as package (a) hashed TuneId. Built from package (a)'s
 # bound tid-remote.py: the walk, open and hash functions are unchanged. Fed on stdin to
 # `exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3 -I -B -S -` by connect-crd.sh.
 # Python 3.6 compatible. It writes nothing and searches nothing. The one listing is of config/G18_02b/ itself: its
 # non-directory entries are COUNTED (lstat on its fd), and no name leaves the process.
+# - v1.1: every candidate path and the count directory are tag-relative (as in GENIE R-3_00_04's source tree) and
+#   resolve under <flavour>/GENIE-Generator/ (TREE), the install's source-tree root that package (a)'s run 1 hashed
+#   under. TREE is walked like every other component (lstat, no-follow, O_DIRECTORY). Transcript paths stay
+#   tag-relative. v1's run 1 looked directly under <flavour>/ and found nothing (NO-CANDIDATE).
 # - The walk is as in package (a): no-follow directory-relative opens after an lstat; a link is LINK; a leaf must be a
 #   regular file at its lstat and fstat, and is hashed from that fd.
 # - Errors are distinct verdicts, as in (a). ENOENT on a candidate's own components is ABSENT (the only absence).
@@ -28,6 +32,7 @@ RELEASE = ("cvmfs", "larsoft.opensciencegrid.org", "products", "genie", "v3_00_0
 FLAVOURS = ("Linux64bit+3.10-2.17-c2-prof", "Linux64bit+3.10-2.17-e17-prof")
 CANDIDATES = ("config/CommonParam.xml", "config/G18_02b/ModelConfiguration.xml", "config/G18_02b/TuneGeneratorList.xml")
 COUNT_DIR = ("config", "G18_02b")
+TREE = ("GENIE-Generator",)   # the source-tree root under each flavour; CANDIDATES and COUNT_DIR are relative to it
 EXPECT_COUNT = 2   # the tag's config/G18_02b/ holds exactly these two regular files (step 0)
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 LEAF_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -150,7 +155,7 @@ def candidate(flavour_fd, rel, t):
     fds = []
     try:
         d = flavour_fd
-        for name in parts[:-1]:
+        for name in TREE + tuple(parts[:-1]):
             d = open_dir(d, name, t, "ABSENT")
             fds.append(d)
         return hash_leaf(d, parts[-1], t)
@@ -162,11 +167,12 @@ def candidate(flavour_fd, rel, t):
 
 
 def count(flavour_fd, t):
-    """The number of non-directory entries directly in config/G18_02b/ (lstat on its fd). No name is returned."""
+    """The number of non-directory entries directly in GENIE-Generator/config/G18_02b/ (lstat on its fd). No name is
+    returned."""
     fds = []
     try:
         d = flavour_fd
-        for name in COUNT_DIR:
+        for name in TREE + COUNT_DIR:
             d = open_dir(d, name, t, "NO-CANDIDATE")
             fds.append(d)
         try:

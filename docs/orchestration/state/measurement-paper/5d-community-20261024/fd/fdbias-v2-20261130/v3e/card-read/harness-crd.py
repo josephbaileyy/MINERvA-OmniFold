@@ -1,4 +1,4 @@
-"""Harness for package (b) v1, built from package (a)'s bound harness-tid.py: capture plus loud access.
+"""Harness for package (b) v1.1, built from package (a)'s bound harness-tid.py: capture plus loud access.
 Run: python3 -I harness-crd.py (CRD_PKG=<dir> tests a copy, as the mutant runner does). Exit 0 only if every case passes;
 the full case inventory is printed.
 
@@ -11,13 +11,16 @@ the full case inventory is printed.
   none of them reaches any capture: only plaintext shas, fixed names and a count may cross back (G-V3E-2).
 - `ssh`, `pmset` and `timeout` are shims on PATH, as in (a). The ssh shim runs the copy's run-as string locally with the
   fixture root and a short alarm appended. Damage modes are a Python transform of the remote's exact bytes.
-- Fixtures: a fake "/" holding the CVMFS release. The canaries are chmod 000, so any open of them is EACCES (an
-  ACCESS-ERROR), and their names, bytes and hashes are also checked absent from every capture. They are:
+- Fixtures: a fake "/" holding the CVMFS release, with each flavour's cards under <flavour>/GENIE-Generator/ (TREE),
+  the install's layout as package (a)'s run 1 proved it; `tree-root-proven` ties TREE to that run. The canaries are
+  chmod 000, so any open of them is EACCES (an ACCESS-ERROR), and their names, bytes and hashes are also checked absent
+  from every capture. They are:
   - config/G18_02a/ with its cards;
   - a top-level config/OtherAlgorithm.xml;
   - a subdirectory of config/G18_02b/ (present in every fixture; never counted, never opened);
   - the target tree of a followed flavour link;
-  - the extra file and the link target of the count cases.
+  - the extra file and the link target of the count cases;
+  - v1's layout directly under each flavour (<flavour>/config/ with the three card names), never opened.
 - Every case asserts the boundary: exactly one newline-terminated closed-list line on stdout, nothing on stderr, no canary
   or card sentinel in any capture. An INVALID run leaves no listing.* outside OUT/quarantine-do-not-read/."""
 import hashlib
@@ -35,6 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PKG = Path(os.environ.get("CRD_PKG", HERE))
 STEP0 = Path(os.environ.get("CRD_STEP0", HERE / "step0" / "run" / "stdout.txt"))
+TIDRUN = Path(os.environ.get("CRD_TIDRUN", HERE.parent / "tuneid-check" / "run-1" / "out-tid.divmXj" / "listing.out"))
 FL = ("Linux64bit+3.10-2.17-c2-prof", "Linux64bit+3.10-2.17-e17-prof")
 REL = "cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a"
 COMMON, MODEL, TGL = "config/CommonParam.xml", "config/G18_02b/ModelConfiguration.xml", "config/G18_02b/TuneGeneratorList.xml"
@@ -58,7 +62,7 @@ SSH_OPTS = ["-T", "-o", "BatchMode=yes", "-o", "ControlMaster=no", "-o", "Contro
             "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "-o", "StrictHostKeyChecking=yes",
             "-o", "UpdateHostKeys=no", "saul.nersc.gov", RUNAS]
 CANARY = {"g18a": b"CANARY-G1802A-7f3e\n", "sub": b"CANARY-SUBDIR-91ac\n", "other": b"CANARY-OTHERALG-55d0\n",
-          "extra": b"CANARY-EXTRA-3b2c\n"}
+          "extra": b"CANARY-EXTRA-3b2c\n", "decoy": b"CANARY-V1LAYOUT-6e1d\n"}
 CANARY_TOKENS = [v.strip().decode() for v in CANARY.values()] + [hashlib.sha256(v).hexdigest() for v in CANARY.values()] + \
     ["G18_02a", "G18_02b_02_11b", "OtherAlgorithm", "ExtraCard", "LinkCard", "elsewhere"] + CARD_TOKENS
 EXIT_RE = re.compile(r"CRD-EXIT rc=\d+ transcript=(VALID|INVALID) verdict=(PASS|FAIL|NONE) err-bytes=\d+ out=[A-Za-z0-9]{6}\n")
@@ -193,7 +197,7 @@ FIXPKG_OK = fixture_pinned(PKG, FIXPKG)
 
 
 def mk_fix(root, specs):
-    """specs: one comma list per flavour, from all, bad-common, bad-model, bad-tgl, no-common, no-model, no-tgl,
+    """specs: one comma list per flavour, from all, no-tree, link-tree, v1-layout-only, bad-common, bad-model, bad-tgl, no-common, no-model, no-tgl,
     no-g18b, extra-file, extra-link, link-model, dangling-model, link-g18b, link-config, config-notdir, g18b-notdir, fifo-model,
     dir-model, sock-model, eacces-g18b, eacces-leaf, slow-model; or missing, flink, fnotdir. Extra root-level specs:
     no-release, release-notdir, link-cvmfs, link-larsoft, link-products, link-genie, link-release."""
@@ -205,15 +209,29 @@ def mk_fix(root, specs):
             write(canary_tree / f / c, CANARY["g18a"], 0)
     for f, spec in zip(FL, specs[:2]):
         items = spec.split(",")
-        b = rel / f
+        fl = rel / f
         if "missing" in items:
             continue
         if "flink" in items:
-            os.symlink(canary_tree / f, b)
+            os.symlink(canary_tree / f, fl)
             continue
         if "fnotdir" in items:
-            write(b, b"not a directory\n")
+            write(fl, b"not a directory\n")
             continue
+        if "v1-layout-only" in items:          # v1's layout with valid cards, and no TREE: must be NO-CANDIDATE
+            for c in CANDS:
+                write(fl / c, CARD[c])
+            continue
+        for c in CANDS:                         # v1's layout as a decoy: never opened
+            write(fl / c, CANARY["decoy"], 0)
+        lock(fl / "config" / "G18_02b")
+        lock(fl / "config")
+        if "no-tree" in items:
+            continue
+        if "link-tree" in items:
+            os.symlink(canary_tree / f, fl / "GENIE-Generator")
+            continue
+        b = fl / "GENIE-Generator"
         cfg = b / "config"
         for name in ("ModelConfiguration.xml", "CommonParam.xml", "TuneGeneratorList.xml"):
             write(cfg / "G18_02a" / name, CANARY["g18a"], 0)
@@ -468,6 +486,14 @@ try:
     expect(Run("no-g18b", ["all,no-g18b", ALL]), V.format("FAIL"), 1,
            rf"^CRD ABSENT {re.escape(FL[0])} {re.escape(TGL)}\nCRD VERDICT FAIL NO-CANDIDATE\nCRD END$")
     expect(Run("extra-link", ["all,extra-link", ALL]), V.format("FAIL"), 1, r"^CRD COUNT \S+ 3$")
+    r = Run("no-tree", ["no-tree", ALL])        # v1's run 1, reproduced: no TREE under the first flavour
+    expect(r, V.format("FAIL"), 1, extra=(r.listing().splitlines() == [HDRL, F1, F2, *[f"CRD ABSENT {FL[0]} {c}" for c in CANDS],
+                                                                       "CRD VERDICT FAIL NO-CANDIDATE", "CRD END"],
+                                           f"listing {r.listing()[-300:]!r}"))
+    r = Run("v1-layout-only", ["v1-layout-only", ALL])   # valid cards at v1's path, no TREE: still NO-CANDIDATE
+    expect(r, V.format("FAIL"), 1, extra=(r.listing().splitlines() == [HDRL, F1, F2, *[f"CRD ABSENT {FL[0]} {c}" for c in CANDS],
+                                                                       "CRD VERDICT FAIL NO-CANDIDATE", "CRD END"],
+                                           f"listing {r.listing()[-300:]!r}"))
     expect(Run("absent-beats-count", ["all,no-model", ALL]), V.format("FAIL"), 1, r"^CRD COUNT \S+ 1$\n(?:.*\n)*CRD VERDICT FAIL NO-CANDIDATE$")
     expect(Run("mismatch-beats-count", ["all,bad-model,extra-file", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL MISMATCH$")
     expect(Run("flavours", [ALL, "missing"]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL FLAVOURS$")
@@ -478,6 +504,7 @@ try:
                        ("link-ancestor-release", "link-release")):
         expect(Run(name, [ALL, ALL, spec]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-flavour", [ALL, "flink"]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
+    expect(Run("link-tree", ["link-tree", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-config", ["all,link-config", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-g18b", ["all,link-g18b", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-candidate", ["all,link-model", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
@@ -651,7 +678,7 @@ try:
     ud = TMP / "unit"
     (ud / "sub").mkdir(parents=True)
     (ud / "leaf").write_bytes(CARD[TGL])
-    g = ud / "config" / "G18_02b"
+    g = ud / "GENIE-Generator" / "config" / "G18_02b"
     (g / "adir").mkdir(parents=True)
     (g / "a.xml").write_bytes(b"a\n")
     (g / "b.xml").write_bytes(b"b\n")
@@ -699,6 +726,16 @@ try:
     check("production-pins", m is not None and m.group(0) == want_block and step0 == REAL and
           re.search(r"^EXPECT_COUNT = 2 ", prod_remote, re.M) is not None,
           "the remote's PINS block or EXPECT_COUNT differs from the step-0 fetch's committed shas")
+    # TREE comes from package (a)'s run 1, which hashed TuneId.cxx at <flavour>/<root>/src/Framework/Utils/ under
+    # both flavours: the root is read from that committed transcript, never from this package.
+    tid = TIDRUN.read_text().splitlines() if TIDRUN.exists() else []
+    roots = {ln.split()[2]: ln.split()[3].split("/")[0] for ln in tid
+             if ln.startswith("TID FILE ") and ln.split()[3].endswith("/src/Framework/Utils/TuneId.cxx")}
+    root_ok = tid[-2:] == ["TID VERDICT PASS -", "TID END"] and set(roots) == set(FL) and len(set(roots.values())) == 1
+    root = next(iter(roots.values())) if root_ok else None
+    check("tree-root-proven", root_ok and len(re.findall(r"^TREE = .*$", prod_remote, re.M)) == 1 and
+          re.search(rf'^TREE = \("{re.escape(root)}",\) ', prod_remote, re.M) is not None,
+          f"TREE is not package (a)'s proven source-tree root {root!r} ({TIDRUN})")
     check("production-bound", re.search(rf"^BOUND={sha(PKG / 'crd-remote.py')} ", prod_conn, re.M) is not None and
           re.search(rf"^VBOUND={sha(PKG / 'validate-crd.py')} ", prod_conn, re.M) is not None,
           "BOUND/VBOUND are not the production files' sha256")

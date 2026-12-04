@@ -1,6 +1,6 @@
 #!/bin/bash
 exec 2>/dev/null   # nothing local reaches the session's stderr; after OUT exists, stderr goes to the private log
-# FDBIAS V3E package (b) v1, local connector, built from package (a)'s bound connect-tid.sh (P1-P6 carried unchanged):
+# FDBIAS V3E package (b) v1.1, local connector, built from package (a)'s bound connect-tid.sh (P1-P6 carried unchanged):
 # one read-only ssh to saul that runs crd-remote.py.
 # Usage: connect-crd.sh <sha256 of crd-remote.py named in the director's GO> <existing parent dir>
 # Remote output is NEVER printed to the session. It goes to files in a new private OUT dir under the parent, and the
@@ -16,7 +16,7 @@ set -Eeuo pipefail   # -E: the ERR trap also fires inside functions
 unset CDPATH
 umask 077
 export LC_ALL=C
-BOUND=93ebe131d2175513e5d63bec5208895cdd884dccc84756cd05af0389cdbeec5e      # sha256 of crd-remote.py
+BOUND=73cf0c6569f53d587404185e1e038b24ed53cdd39aa9fa95d3c5b5a57b269d82      # sha256 of crd-remote.py
 VBOUND=221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71     # sha256 of validate-crd.py
 RUNAS='exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3 -I -B -S -'
 HOST=saul.nersc.gov

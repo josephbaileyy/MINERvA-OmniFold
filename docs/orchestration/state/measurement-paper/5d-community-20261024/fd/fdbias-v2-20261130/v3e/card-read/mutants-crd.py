@@ -1,7 +1,7 @@
-"""Mutants for package (b) v1, built from package (a)'s bound mutants-tid.py. Each copies crd-remote.py, validate-crd.py,
+"""Mutants for package (b) v1.1, built from package (a)'s bound mutants-tid.py. Each copies crd-remote.py, validate-crd.py,
 connect-crd.sh and harness-crd.py outside the repository, mutates one file, REBINDS the copy's BOUND and VBOUND to the
 (possibly mutated) files' sha256 so that no kill comes from the bound check, and runs the harness on the copy (CRD_PKG;
-CRD_STEP0 points at the committed step-0 stdout). The harness then builds its own fixture-pinned copy from the mutated
+CRD_STEP0 points at the committed step-0 stdout, CRD_TIDRUN at package (a)'s committed run-1 listing). The harness then builds its own fixture-pinned copy from the mutated
 files, so every mutation outside the PINS block reaches the cases. A mutation inside it is caught by production-pins.
 The unmutated copy runs first: its case inventory is the BASELINE. A mutant is KILLED only if the harness exits nonzero,
 prints exactly the baseline inventory, and fails the mutant's named case. Exact-count anchors; exit 0 only if the
@@ -35,7 +35,17 @@ HERE = Path(__file__).resolve().parent
 R, V, C = "crd-remote.py", "validate-crd.py", "connect-crd.sh"
 FILES = (R, V, C, "harness-crd.py")
 STEP0 = HERE / "step0" / "run" / "stdout.txt"
+TIDRUN = HERE.parent / "tuneid-check" / "run-1" / "out-tid.divmXj" / "listing.out"
 MUTANTS = [
+    # v1.1: the source-tree root (TREE) under each flavour
+    ("tree-dropped", R, "v1-layout-only", "        for name in TREE + tuple(parts[:-1]):\n", "        for name in parts[:-1]:\n"),
+    ("count-tree-dropped", R, "no-tree", "        for name in TREE + COUNT_DIR:\n", "        for name in COUNT_DIR:\n"),
+    ("tree-literal", R, "tree-root-proven", 'TREE = ("GENIE-Generator",)', 'TREE = ("GENIE",)'),
+    ("tree-follows", R, "link-tree",
+     '        d = flavour_fd\n        for name in TREE + tuple(parts[:-1]):\n            d = open_dir(d, name, t, "ABSENT")\n'
+     '            fds.append(d)\n',
+     '        d = timed(t, os.open, TREE[0], os.O_RDONLY | os.O_DIRECTORY, dir_fd=flavour_fd)\n        fds.append(d)\n'
+     '        for name in tuple(parts[:-1]):\n            d = open_dir(d, name, t, "ABSENT")\n            fds.append(d)\n'),
     # the remote: what it opens, and how
     ("cand-wander", R, "pass-exact-lines", '"config/G18_02b/TuneGeneratorList.xml")',
      '"config/G18_02b/G18_02b_02_11b/ModelConfiguration.xml")'),
@@ -208,7 +218,7 @@ def package(d: Path, f=None, old=None, new=None) -> None:
 def harness(d: Path):
     r = subprocess.run([sys.executable, "-I", str(d / "harness-crd.py")], capture_output=True, text=True,
                        env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CRD_PKG": str(d),
-                            "CRD_STEP0": str(STEP0)}, timeout=3600)
+                            "CRD_STEP0": str(STEP0), "CRD_TIDRUN": str(TIDRUN)}, timeout=3600)
     inv = re.search(r"^INVENTORY (.*)$", r.stdout, re.M)
     failed = re.findall(r"^CASE (\S+): FAIL", r.stdout, re.M)
     passed = re.findall(r"^CASE (\S+): PASS$", r.stdout, re.M)
