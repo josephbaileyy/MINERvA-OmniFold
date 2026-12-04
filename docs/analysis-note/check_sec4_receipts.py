@@ -3279,6 +3279,70 @@ def audit5_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# The Sec. 6.2 literature passage (FINAL-LIT-SENTENCE.md sha256 11cfdae2, read by Grok and codex-school2, 2026-12-04).
+# It cites external papers, so the row binds what can drift: the passage text, its Search line naming the commit that
+# holds the read records, and each new bib entry's DOI as checked against its INSPIRE record by arXiv number.
+LIT_RECORDS = "docs/orchestration/state/note-readability-20261204/lit-reads"
+LIT_SEARCH_SHA = "9de5910fb6ad"  # the commit that added LIT_RECORDS
+LIT_DOIS = {  # texkey -> (arXiv number, DOI), from INSPIRE's records, 2026-12-04
+    "T2K:2020jav": ("2004.05434", "10.1103/PhysRevD.101.112004"),
+    "MicroBooNE:2021sfa": ("2110.14023", "10.1103/PhysRevLett.128.151801"),
+    "NOvA:2024zmr": ("2410.05526", "10.1103/PhysRevD.111.052009"),
+    "T2K:2025kdk": ("2503.06843", "10.1103/wcn1-4tyl"),
+}
+LIT_OVERRIDE = None  # the self-test plants an altered bib or record state here
+_LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with fake data "
+             "from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,"
+             "MicroBooNE:2021sfa,NOvA:2024zmr}. Some compare extracted cross sections with the known fake-data truths using "
+             "the extraction covariance~\\cite{T2K:2020jav,MicroBooNE:2021sfa}, and a separate T2K study compares bin means "
+             "and spreads from nominal-model toys with bin values and errors from a fit to the nominal prediction~\\cite{"
+             "T2K:2025kdk}. In Secs.~\\ref{sec:coverage-tunes} and~\\ref{sec:sixteen-cell-closure-tunes}, we count how often "
+             "the joint uncertainty region contains the true cross section across repeated pseudo-experiments at generator "
+             "tunes held out when setting the covariance, a rate we did not find in the measurements we examined.")
+
+
+def lit() -> dict:
+    if LIT_OVERRIDE is not None:
+        return LIT_OVERRIDE
+    root = HERE.parents[1]
+    return {"bib": (HERE / "technote.bib").read_text(),
+            "records": sorted(p.relative_to(root / LIT_RECORDS).as_posix() for p in (root / LIT_RECORDS).rglob("*.txt"))}
+
+
+def _lit_fact(d: dict, s: dict) -> bool:
+    """Each new entry occurs once with its arXiv number and INSPIRE DOI; the read records are committed; and the
+    passage's raw source carries the Search line ending in the records' commit."""
+    for key, (eprint, doi) in LIT_DOIS.items():
+        ent = re.findall(r"@article\{" + re.escape(key) + r",(.*?)\n\}", d["bib"], re.S)
+        if len(ent) != 1 or f'eprint = "{eprint}"' not in ent[0] or f'doi = "{doi}"' not in ent[0]:
+            return False
+    need = {"lit-coverage/SUMMARY.txt", "lit-sentence/FINAL-LIT-SENTENCE.txt", "lit-sentence/grok/out.txt",
+            "lit-sentence/codex2/out.txt", "lit-coverage/grok/out.txt", "lit-coverage/codex2/out.txt"}
+    raw = s["sec6_conclusions.tex"]
+    search = [ln for ln in raw.split("\n") if ln.startswith("% Search: coverage; containment; held-out generator")]
+    return need <= set(d["records"]) and len(search) == 1 and search[0].endswith(f"@ {LIT_SEARCH_SHA}")
+
+
+LIT_CLAIMS = (
+    ("LIT Sec. 6.2: the literature passage, its Search line @ the read records' commit, and the four new bib entries' "
+     "INSPIRE DOIs", "sec6_conclusions.tex", _LIT_TEXT, lambda d, s: _lit_fact(d, s)),
+)
+
+
+def lit_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = lit()
+    out = []
+    for lab, f, sent, fact in LIT_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, OSError) as e:
+            good = False
+            print(f"  LIT record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    return out
+
+
 def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = capgap()
     out = []
@@ -3662,6 +3726,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += n12_claims(sources)
     rows += audit4_claims(sources)
     rows += audit5_claims(sources)
+    rows += lit_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -4270,6 +4335,48 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
             A4_OVERRIDE = None
     c, o = _absent_self_test(base, AUDIT5_ABSENT, "audit 5")
     return caught + c, ok and o
+
+
+def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """The literature passage: a meaning change, a wrong Search sha, a missing read record and a changed DOI must
+    each fail the row. Returns (caught, ok)."""
+    import copy
+    global LIT_OVERRIDE
+    caught, ok = 0, True
+    lab = LIT_CLAIMS[0][0]
+
+    def bad(trial) -> bool:
+        return not dict((r[0], r[1]) for r in evaluate(trial))[lab]
+
+    f = "sec6_conclusions.tex"
+    for what, old, new in (
+            ("the absence claim made universal", "a rate we did not find in the measurements we examined.",
+             "a rate no other measurement reports."),
+            ("the Search line's sha changed", f"@ {LIT_SEARCH_SHA}", "@ 0000000deadb")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   LIT mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        if bad(trial):
+            caught += 1; print(f"  caught      LIT: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  LIT: {what}")
+    rec = lit()
+    for what, plant in (
+            ("a read record missing", lambda d: d["records"].remove("lit-sentence/codex2/out.txt")),
+            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"')))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   LIT record plant {what}"); continue
+        try:
+            LIT_OVERRIDE = d
+            if bad(dict(base)):
+                caught += 1; print(f"  caught      LIT record: {what}")
+            else:
+                ok = False; print(f"  NOT CAUGHT  LIT record: {what}")
+        finally:
+            LIT_OVERRIDE = None
+    return caught, ok
 
 
 def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -5654,6 +5761,8 @@ def self_test() -> int:
     c, o = _audit4_self_test(base)
     caught += c; ok = ok and o
     c, o = _audit5_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _lit_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
