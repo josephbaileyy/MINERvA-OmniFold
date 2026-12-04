@@ -169,8 +169,11 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
   - The connect reads showquota at submit, a fresh read for each phase, and caps
     PAR at PAR_OK = floor((0.90 × quota − used) / PER_EP_BYTES). The capped PAR is what the job script gets.
   - PAR_OK < 1 is a STOP and a report, with no override.
-  - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures, PAR_OK = 4 (the
-    pilot's 1 fits).
+  - **Units:** showquota's figures are converted to bytes with the unit it prints (TiB = 2^40 bytes), and
+    PER_EP_BYTES is 60 × 10^9 bytes (decimal; the omnifile sizes are decimal bytes). The harness pins the boundary:
+    at 20.00 TiB quota, 17.78 TiB used gives PAR_OK 4 (2.4189e11 B / 6e10) and 17.79 gives 3.
+  - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures (17.77 TiB),
+    PAR_OK = floor(2.5289e11 / 6e10) = 4 (the pilot's 1 fits).
 
 ## 6. OPEN for r2
 

@@ -57,6 +57,9 @@ FAKE_TOOL = textwrap.dedent('''
     elif mode == "check":
         pins = json.load(open(arg("--pins")))
         print(json.dumps({"mode": "check", "pins": pins, "atime_changed": []}))
+    elif mode == "badrc":
+        print(json.dumps({"verdict": "EQUAL", "atime_changed": []}))
+        sys.exit(4)
     else:   # cexact
         out = arg("--out")
         verdict = sc.get("verdict", "EQUAL")
@@ -339,6 +342,53 @@ class TestUnstage(unittest.TestCase):
         self.assertEqual(rc, job.STOP)
         self.assertIn("ino/dev/size differ", r.stop())
         self.assertTrue(os.path.lexists(r.staged()))
+
+
+class TestGapsFromMutation(unittest.TestCase):
+    """Cases added for mutants that survived the first mutation run."""
+
+    def test_a_stray_file_in_the_stage_dir_refuses(self):
+        r = Rig()
+        (r.ns / "stage" / "stray.txt").write_text("x")             # not a planned output
+        self.assertEqual(r.run([r.stage_step()]), job.PREFLIGHT)
+
+    def test_stage_never_truncates_an_existing_destination(self):
+        r = Rig()
+        Path(r.staged()).write_bytes(b"old")
+        log = [{}]
+        with self.assertRaises(FileExistsError):
+            job.step_stage(r.cfg([]), r.stage_step(), log)
+        self.assertEqual(Path(r.staged()).read_bytes(), b"old")
+
+    def test_a_non_zero_tool_exit_stops_even_with_good_json(self):
+        r = Rig()
+        step = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["badrc"]}
+        self.assertEqual(r.run([step]), job.STOP)
+        self.assertIn("exited 4", r.stop())
+
+    def test_the_verdict_is_checked_when_its_rc_is_allowed(self):
+        r = Rig({"verdict": "DIFFER"})
+        step = {"name": "cexact-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                "argv": ["cexact", "--cv", "/x", "--out", f"{r.ns}/out/cexact-E.json"],
+                "receipt": f"{r.ns}/out/cexact-E.json", "require_verdict": "EQUAL", "ok_rc": [0, 3]}
+        self.assertEqual(r.run([step]), job.STOP)
+        self.assertIn("verdict 'DIFFER'", r.stop())
+
+    def test_a_from_step_pin_without_consumes_stops(self):
+        r = Rig()
+        ns = str(r.ns)
+        v2 = f"{ns}/out/lat_E_v2.npz"
+        steps = [r.stage_step(),
+                 {"name": "patch-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                  "argv": ["npz", "--dump", r.staged(), "--omnifile", r.staged(), "--out", v2],
+                  "outputs": [v2], "receipt": v2 + ".eavail139.json", "out_field": "out_sha256",
+                  "exempt_root_inputs": [r.staged()]},
+                 {"name": "check", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                  "argv": ["check", "--pins", f"{ns}/out/pins-check.json", v2],
+                  "pins": {v2: {"from_step": "patch-E", "field": "out_sha256"}},
+                  "pins_file": f"{ns}/out/pins-check.json"}]          # no "consumes"
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("needs patch-E's checked receipt", r.stop())
 
 
 class TestPreflight(unittest.TestCase):

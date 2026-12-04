@@ -14,8 +14,6 @@ test_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ..
 test_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok
 
 ----------------------------------------------------------------------
-Ran 14 tests in 0.009s
+Ran 14 tests in 0.020s
 
 OK
-{"refused": "--cv-sha256 is not 64 lowercase hex", "atime_changed": []}
-{"refused": "the receipt /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmptn32cd2a/r.json exists", "atime_changed": []}

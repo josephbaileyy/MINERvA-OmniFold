@@ -1,0 +1,212 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "03faa266622a4e23d240bb1bd8151e9f6dd733d2f996f3ebbfa0a342fb455e68",
+ "files": {
+  "eavail139_b2_job.py": "240ff9493c0d5ea6a81a56a80496a0b482670c947414037a8a02178c4bb32415",
+  "test_eavail139_b2_job.py": "f137ce7b30dea813ce2d1e35dcff925e4282c76b13be55e1f649ad6c58b89d5a",
+  "eavail139_cexact.py": "8320a617c2112eb3aff0c905ae45368542765502c45c6bda89035bb5e7806513",
+  "test_eavail139_cexact.py": "7e170960912754d8a377e60428b2554608a91d4764d30c5067957e97ec62f638"
+ },
+ "controls": {
+  "job": {
+   "rc": 0,
+   "tail": "_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpk_2ly7a3/ns/deploy/dump.py'>\n  return hashlib.sha256(open(p, \"rb\").read()).hexdigest()\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\n\n----------------------------------------------------------------------\nRan 32 tests in 1.587s\n\nOK\n"
+  },
+  "cexact": {
+   "rc": 0,
+   "tail": "ader.test_missing_branch_refuses) ... ok\ntest_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ... ok\ntest_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 0.048s\n\nOK\n"
+  }
+ },
+ "mutants": [
+  {
+   "target": "job",
+   "name": "P5_SLURM_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "P4_NS_RELATED_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "P2_UNKNOWN_KIND_OFF",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
+  {
+   "target": "job",
+   "name": "P4_STAGE_DIR_NONEMPTY_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "P2_EXEMPT_OUTSIDE_STAGE_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "CONFIG_STAGE_SHA_HEX_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_SHA_CHECK_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_NO_EXCL",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_MISSING_FLAG_OFF",
+   "verdict": "killed",
+   "why": "FAILED (errors=2)"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_OUTSIDE_NS_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_PRINTED_SHA_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_INPUT_CHANGED_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "CNULL_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "CNULL_PILOT_TEXT_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "UNSTAGE_IDENTITY_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "UNSTAGE_OWNERSHIP_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "TOOL_RC_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "TOOL_VERDICT_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "EXEMPT_PATH_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "EXEMPT_OPENER_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "MOVED_ATIME_ACCEPTED",
+   "verdict": "killed",
+   "why": "FAILED (failures=3)"
+  },
+  {
+   "target": "job",
+   "name": "PINS_FROM_STEP_UNCHECKED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_EVENT_KEY_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_MISSING_BRANCH_OFF",
+   "verdict": "killed",
+   "why": "FAILED (errors=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_EMPTY_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NO_SORT",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NO_NAN_CANON",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NO_NEGZERO",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_EXISTING_RECEIPT_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_PIN_HEX_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NOATIME_FALLBACK",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  }
+ ],
+ "summary": {
+  "mutants": 31,
+  "killed": 31
+ }
+}

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Tests for eavail139_cexact.py: the multiset digest, canonicalisation, refusals and main's fail-closed paths."""
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -101,13 +103,23 @@ class TestMain(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp())
 
+    def run_main(self, argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cx.main(argv)
+        return rc, buf.getvalue()
+
     def test_existing_receipt_refused(self):
         out = self.d / "r.json"; out.write_text("x")
-        self.assertEqual(cx.main(["--lateral", "a", "--cv", "b", "--cv-sha256", "0" * 64, "--out", str(out)]), 2)
+        rc, so = self.run_main(["--lateral", "a", "--cv", "b", "--cv-sha256", "0" * 64, "--out", str(out)])
+        self.assertEqual(rc, 2)
+        self.assertIn("exists", json.loads(so)["refused"])
         self.assertEqual(out.read_text(), "x")
 
     def test_bad_pin_refused(self):
-        self.assertEqual(cx.main(["--lateral", "a", "--cv", "b", "--cv-sha256", "XYZ", "--out", str(self.d / "r")]), 2)
+        rc, so = self.run_main(["--lateral", "a", "--cv", "b", "--cv-sha256", "XYZ", "--out", str(self.d / "r")])
+        self.assertEqual(rc, 2)
+        self.assertIn("not 64 lowercase hex", json.loads(so)["refused"])
         self.assertFalse((self.d / "r").exists())
 
     def test_no_noatime_refuses_without_fallback(self):

@@ -233,6 +233,17 @@ class TestSubmit(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("PAR 1 -> 1", (r.t / "OUT" / "quota.txt").read_text())
 
+    def test_quota_units_are_bytes_at_the_4_to_3_boundary(self):
+        """showquota's TiB is 2**40 bytes and PER_EP_BYTES is 60e9 bytes (decimal). At 20.00 TiB quota the headroom to
+        90% gives PAR_OK 4 at 17.78 TiB used (2.4189e11 B / 6e10) and 3 at 17.79 (2.3090e11 B / 6e10). Mixing units
+        (60 GiB, or decimal TiB) moves this boundary, so either case then fails."""
+        for used, want in (("17.78", 4), ("17.79", 3)):
+            r = Rig({"showquota": f"| pscratch | {used} TiB | 20.00 TiB | 88.9% |\n"})
+            rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 0, out)
+            self.assertIn(f"headroom to 90%: {want} endpoint(s) of 60000000000 bytes",
+                          (r.t / "OUT" / "quota.txt").read_text())
+
     def test_busy_queue_is_a_fence_refusal(self):
         r = Rig({"squeue": "999|other|RUNNING\n"})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
