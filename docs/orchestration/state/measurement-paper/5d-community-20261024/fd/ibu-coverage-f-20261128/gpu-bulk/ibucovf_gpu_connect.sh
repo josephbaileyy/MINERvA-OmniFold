@@ -34,7 +34,7 @@ D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the scrip
 P=$(cd "$D/.." && pwd -P) || { echo "REFUSED: cannot resolve the package directory"; exit 3; }
 GPU=$D/ibucovf_gpu.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py; REMOTE=$P/ibucov_f_remote.py
 CONFIG=$P/config.json
-GPU_SHA=894f3e351d403a4b76fff72628a9495cd166c5b8a75fce0bc2fcc0727a70eb52
+GPU_SHA=af8c389565349f0e36229012b6f0292d94ad911eeed93566a758a1567528d4a5
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
 JOBS_SHA=2ab9db705b5d4ebde189ef52a630b172eb19a4e2bd8b355d66c363b0b42e38f2
 REMOTE_SHA=697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892

@@ -23,10 +23,29 @@ sys.path.insert(0, str(HERE))
 import ibucovf_gpu as gpu  # noqa: E402
 
 M40 = "199c524a8930237d6c0e1b49460f779a35e9fb2c"
+# Amendment 4: the recorded products. The CPU pilot's central_G18 (62468058) and the GPU reproduction's (62555107),
+# both committed receipts; their controls are the controls fixture, never an invented one.
+REC_CPU = PKG / "receipts/connects-20261202/fetch-pilot-20261203T041251Z/pilot/central_G18.npz"
+REC_GPU = PKG / "receipts/connects-20261204/fetch-repro-20261204T002721Z/gpu/central_G18.npz"
+REC_CPU_DONE = REC_CPU.with_suffix(".done")
+REC_GPU_DONE = REC_GPU.with_suffix(".done")
+with np.load(REC_CPU, allow_pickle=False) as _z:
+    REC_CONTROLS = json.loads(str(_z["meta"]))["controls"]
 SCIENCE_META = {"schema": "ibucov-f-unit/1", "unit": "central_G18", "kind": "central", "tune": "G18", "extra": None,
-                "seed": None, "argv": ["--x", "1"], "controls": {"C-SIM": {"pass": True, "value": 1e-13}},
+                "seed": None, "argv": ["--x", "1"], "controls": REC_CONTROLS,
                 "miss_map": None, "refinement_random_state": 7, "hflux_pt": [1.0, 2.0], "deploy_head": M40,
                 "runner_sha256": "a" * 64}
+
+
+def ctl(path, value):
+    """REC_CONTROLS with the leaf at PATH ("C-FILL/max_rel") set to VALUE (a deep copy)."""
+    c = json.loads(json.dumps(REC_CONTROLS))
+    *head, last = path.split("/")
+    d = c
+    for k in head:
+        d = d[k]
+    d[last] = value
+    return c
 
 
 def npz(ks=(1, 2, 3), xsec=None, meta=None, extra=None, **excluded):
@@ -161,69 +180,170 @@ class Compare(unittest.TestCase):
     def test_identical_science_with_different_job_fields(self):
         r = gpu.compare(npz(), npz(job="222", seconds=11.5, env={"OMP_NUM_THREADS": "64", "HOST": "nid0"}),
                         done(), done())
-        self.assertTrue(r["identical"], r["diffs"])
+        self.assertTrue(r["reproduces"], r["diffs"])
         self.assertEqual(r["excluded"]["job"], {"cpu": "111", "gpu": "222"})
 
-    def test_one_bit_of_xsec(self):
+    def test_one_bit_of_xsec_is_rounding(self):   # amendment 4: bit identity is no longer required
         x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
         y = x.copy()
         y.view(np.uint64)[1, 2] ^= np.uint64(1)
         r = gpu.compare(npz(xsec=x), npz(xsec=y), done(), done())
-        self.assertFalse(r["identical"])
-        self.assertIn("unequal elements 1", r["diffs"][0])
+        self.assertTrue(r["reproduces"], r["diffs"])
+        self.assertGreater(r["xsec"]["max_rel"], 0.0)
+
+    def test_xsec_tolerance_edge(self):
+        x = np.arange(1, 13, dtype=np.float64).reshape(3, 4) / 7.0
+        for f, ok in ((1 + 0.9e-10, True), (1 + 1.1e-10, False), (1 - 1.1e-10, False), (1 + 1e-6, False)):
+            y = x.copy()
+            y[1, 2] *= f
+            r = gpu.compare(npz(xsec=x), npz(xsec=y), done(), done())
+            self.assertEqual(r["reproduces"], ok, (f, r["diffs"]))
+            if not ok:
+                self.assertIn("xsec: 1 elements beyond relative 1e-10", r["diffs"])
+        y = x.copy()
+        y[0, 0], x0 = 0.0, x.copy()
+        x0[0, 0] = 0.0
+        self.assertTrue(gpu.compare(npz(xsec=x0), npz(xsec=y), done(), done())["reproduces"])   # both 0: equal
+        y[0, 0] = 1e-300
+        self.assertFalse(gpu.compare(npz(xsec=x0), npz(xsec=y), done(), done())["reproduces"])  # 0 vs not 0
+
+    def test_the_recorded_products_reproduce(self):   # amendment 4's positive case: 62468058 vs 62555107
+        r = gpu.compare(REC_CPU.read_bytes(), REC_GPU.read_bytes(), REC_CPU_DONE.read_bytes(),
+                        REC_GPU_DONE.read_bytes())
+        self.assertTrue(r["reproduces"], r["diffs"])
+        self.assertEqual(r["xsec"]["n_over_rtol"], 0)
+        self.assertGreater(r["xsec"]["max_rel"], 0.0)                      # not bit identical
+        self.assertNotEqual(r["excluded"]["deploy_head"]["cpu"], r["excluded"]["deploy_head"]["gpu"])
+
+    def test_the_recorded_products_with_a_flipped_pass_flag(self):   # the director's mutant: a pass flag flipped
+        with np.load(REC_GPU, allow_pickle=False) as z:
+            ks, xs, meta = z["ks"], z["xsec"], json.loads(str(z["meta"]))
+        for k in sorted(meta["controls"]):
+            m = json.loads(json.dumps(meta))
+            m["controls"][k]["pass"] = False
+            buf = io.BytesIO()
+            np.savez_compressed(buf, ks=ks, xsec=xs, meta=json.dumps(m))
+            r = gpu.compare(REC_CPU.read_bytes(), buf.getvalue(), REC_CPU_DONE.read_bytes(), REC_GPU_DONE.read_bytes())
+            self.assertFalse(r["reproduces"], k)
+            self.assertIn("controls /%s/pass: True / False, both must be true" % k, r["diffs"])
+
+    def test_controls_rule(self):
+        thr = gpu.residual_thresholds(gpu.CONFIG.read_bytes())
+        self.assertEqual(thr, {"/C-FILL/max_rel": 1e-9, "/C-ROO/max_rel": 1e-9, "/C-SIM/max_rel": 1e-9})
+        base = REC_CONTROLS
+        self.assertEqual(gpu.controls_diffs(base, base, thr), [])
+        # (ii) a residual: anything under its own threshold on both sides passes, however far apart
+        for p in ("C-FILL/max_rel", "C-ROO/max_rel", "C-SIM/max_rel"):
+            self.assertEqual(gpu.controls_diffs(ctl(p, 0.0), ctl(p, 0.9e-9), thr), [], p)
+            for bad in (1.1e-9, float("inf"), float("-inf"), float("nan"), -1e-12, "1e-12", None, True):
+                self.assertTrue(gpu.controls_diffs(base, ctl(p, bad), thr), (p, bad))
+                self.assertTrue(gpu.controls_diffs(ctl(p, bad), base, thr), (p, bad))
+        # (i) every boolean leaf true on both sides
+        for p in ("C-DATA/argv_equal", "C-CELLS/finite/10", "C-CELLS/finite/5", "C-G2R/pass", "C-SIM/pass"):
+            self.assertIn("controls /%s: True / False, both must be true" % p, gpu.controls_diffs(base, ctl(p, False), thr))
+            self.assertTrue(gpu.controls_diffs(ctl(p, False), ctl(p, False), thr), p)   # equal but false: refused
+            self.assertTrue(gpu.controls_diffs(base, ctl(p, 1), thr), p)                # 1 is not true
+        # (iii) a non-residual numeric leaf within 1e-10, and every other leaf exactly
+        n = base["C-SIM"]["cells_covered"]
+        self.assertTrue(gpu.controls_diffs(base, ctl("C-SIM/cells_covered", n + 1), thr))
+        self.assertEqual(gpu.controls_diffs(base, ctl("C-SIM/cells_covered", float(n)), thr), [])
+        for bad in (float("inf"), float("nan")):
+            self.assertTrue(gpu.controls_diffs(ctl("C-SIM/cells_covered", bad), ctl("C-SIM/cells_covered", bad), thr))
+        self.assertTrue(gpu.controls_diffs(base, ctl("C-DATA/dataFileSha256", "0" * 64), thr))
+        # the shape: same leaf paths, a pass verdict per control, non-empty objects
+        self.assertTrue(gpu.controls_diffs(base, ctl("C-SIM/extra_leaf", 1), thr))
+        c = json.loads(json.dumps(base))
+        del c["C-G2R"]["pass"]
+        self.assertIn("controls C-G2R has no pass verdict", gpu.controls_diffs(c, c, thr))
+        c = json.loads(json.dumps(base))
+        del c["C-FILL"]
+        self.assertTrue(gpu.controls_diffs(c, c, thr))   # a declared residual missing on both sides
+        for bad in ({}, [], None, "x"):
+            self.assertTrue(gpu.controls_diffs(bad, bad, thr), bad)
+
+    def test_residual_thresholds_refuse_a_bad_config(self):
+        good = json.loads(gpu.CONFIG.read_text())
+        for k in ("c_fill_rtol", "c_roo_rtol", "c_sim_rtol"):
+            for bad in (0, -1e-9, 1, "1e-9", True, None):
+                c = json.loads(json.dumps(good))
+                c["c2"][k] = bad
+                with self.assertRaises(ValueError, msg=(k, bad)):
+                    gpu.residual_thresholds(json.dumps(c).encode())
+            c = json.loads(json.dumps(good))
+            del c["c2"][k]
+            with self.assertRaises(KeyError):
+                gpu.residual_thresholds(json.dumps(c).encode())
+
+    def test_compare_reads_the_bound_config(self):
+        c = json.loads(gpu.CONFIG.read_text())
+        c["c2"]["c_roo_rtol"] = 1e-30
+        rec = (REC_CPU.read_bytes(), REC_GPU.read_bytes(), REC_CPU_DONE.read_bytes(), REC_GPU_DONE.read_bytes())
+        self.assertTrue(gpu.compare(*rec)["reproduces"])
+        self.assertFalse(gpu.compare(*rec, config_bytes=json.dumps(c).encode())["reproduces"])
 
     def test_dtype_shape_and_ks(self):
         x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
         for b in (npz(xsec=x.astype(np.float32)), npz(xsec=x.reshape(4, 3)), npz(ks=(1, 2, 4))):
-            self.assertFalse(gpu.compare(npz(xsec=x), b, done(), done())["identical"])
+            self.assertFalse(gpu.compare(npz(xsec=x), b, done(), done())["reproduces"])
 
     def test_dtype_with_equal_bytes(self):
         x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
-        self.assertFalse(gpu.compare(npz(xsec=x), npz(xsec=x.view(np.int64)), done(), done())["identical"])
+        self.assertFalse(gpu.compare(npz(xsec=x), npz(xsec=x.view(np.int64)), done(), done())["reproduces"])
         ks = np.array([1, 2, 3], dtype=np.int64)
-        self.assertFalse(gpu.compare(npz(ks=ks), npz(ks=ks.view(np.uint64)), done(), done())["identical"])
+        self.assertFalse(gpu.compare(npz(ks=ks), npz(ks=ks.view(np.uint64)), done(), done())["reproduces"])
 
     def test_science_meta_fields(self):
-        for k, v in (("controls", {"C-SIM": {"pass": True, "value": 2e-13}}), ("argv", ["--x", "2"]),
+        for k, v in (("controls", ctl("C-DATA/dataFileSha256", "0" * 64)), ("argv", ["--x", "2"]),
                      ("hflux_pt", [1.0, 2.0000000001]), ("refinement_random_state", 8), ("unit", "central_AR23")):
-            self.assertFalse(gpu.compare(npz(), npz(meta={k: v}), done(), done())["identical"], k)
+            self.assertFalse(gpu.compare(npz(), npz(meta={k: v}), done(), done())["reproduces"], k)
 
     def test_meta_keys_must_be_exact(self):
-        self.assertFalse(gpu.compare(npz(), npz(meta={"new": 1}), done(), done())["identical"])
+        self.assertFalse(gpu.compare(npz(), npz(meta={"new": 1}), done(), done())["reproduces"])
         m = dict(SCIENCE_META, job="1", seconds=1.0, env={})
         del m["deploy_head"]
         buf = io.BytesIO()
         np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0,
                             meta=json.dumps(m))
-        self.assertFalse(gpu.compare(npz(), buf.getvalue(), done(), done())["identical"])
+        self.assertFalse(gpu.compare(npz(), buf.getvalue(), done(), done())["reproduces"])
 
     def test_every_science_field_is_compared(self):
-        self.assertEqual(set(gpu.SCIENCE), set(SCIENCE_META))
+        self.assertEqual(set(gpu.SCIENCE) | {"deploy_head"}, set(SCIENCE_META))
+        self.assertEqual(gpu.EXCLUDED, ("job", "seconds", "env", "deploy_head"))
         for k in gpu.SCIENCE:
             r = gpu.compare(npz(), npz(meta={k: "changed-" + k}), done(), done())
-            self.assertFalse(r["identical"], k)
-            self.assertIn("meta %s differs" % k, r["diffs"], k)
+            self.assertFalse(r["reproduces"], k)
+            self.assertIn("controls are not non-empty objects" if k == "controls" else "meta %s differs" % k,
+                          r["diffs"], k)
 
-    def test_a_nan_payload_differs(self):
-        x = np.full((2, 2), np.nan)
-        y = x.copy()
-        y.view(np.uint64)[0, 0] ^= np.uint64(1)
-        self.assertTrue(np.isnan(y[0, 0]))
-        self.assertTrue(gpu.compare(npz(xsec=x), npz(xsec=x.copy()), done(), done())["identical"])
-        self.assertFalse(gpu.compare(npz(xsec=x), npz(xsec=y), done(), done())["identical"])
+    def test_deploy_head_is_excluded_and_recorded(self):   # amendment 4: the CPU pilot ran at M-prime, the GPU at M3
+        r = gpu.compare(npz(), npz(meta={"deploy_head": "f" * 40}), done(), done())
+        self.assertTrue(r["reproduces"], r["diffs"])
+        self.assertEqual(r["excluded"]["deploy_head"], {"cpu": M40, "gpu": "f" * 40})
+
+    def test_a_non_finite_xsec_fails_closed(self):   # amendment 4: even when both sides hold the same NaN or inf
+        x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
+        for bad in (np.nan, np.inf, -np.inf):
+            y = x.copy()
+            y[2, 3] = bad
+            for a, b in ((x, y), (y, x), (y, y.copy())):
+                r = gpu.compare(npz(xsec=a), npz(xsec=b), done(), done())
+                self.assertFalse(r["reproduces"], bad)
+                self.assertIn("xsec has a non-finite element", r["diffs"])
+        xi = np.arange(12, dtype=np.int64).reshape(3, 4)
+        self.assertFalse(gpu.compare(npz(xsec=xi), npz(xsec=xi.copy()), done(), done())["reproduces"])   # not float
 
     def test_done_units(self):
         other = (json.dumps({"unit": "central_AR23", "verdict": "PASS"}) + "\n").encode()
-        self.assertFalse(gpu.compare(npz(), npz(), done(), other)["identical"])
-        self.assertFalse(gpu.compare(npz(), npz(), other, done())["identical"])
+        self.assertFalse(gpu.compare(npz(), npz(), done(), other)["reproduces"])
+        self.assertFalse(gpu.compare(npz(), npz(), other, done())["reproduces"])
 
     def test_done_verdicts(self):
-        self.assertFalse(gpu.compare(npz(), npz(), done(), done("FAIL"))["identical"])
-        self.assertFalse(gpu.compare(npz(), npz(), done("FAIL"), done())["identical"])
+        self.assertFalse(gpu.compare(npz(), npz(), done(), done("FAIL"))["reproduces"])
+        self.assertFalse(gpu.compare(npz(), npz(), done("FAIL"), done())["reproduces"])
 
     def test_the_unit_must_be_central_g18(self):
         a = npz(meta={"unit": "rep_G18_s42_1"})
-        self.assertFalse(gpu.compare(a, a, done(), done())["identical"])
+        self.assertFalse(gpu.compare(a, a, done(), done())["reproduces"])
 
     def test_npz_shape_refusals(self):
         with self.assertRaises(ValueError):
@@ -319,8 +439,10 @@ ref = os.path.join(fake, "ref")
 z = np.load(os.path.join(ref, "central_G18.npz"))
 meta = json.loads(str(z["meta"])); meta["job"] = "5151"; meta["seconds"] = 999.0
 xs = z["xsec"].copy()
-if mode == "differ":
-    xs.view(np.uint64).flat[0] ^= np.uint64(1)
+if mode == "rounding":
+    xs.view(np.uint64).flat[1] ^= np.uint64(1)
+elif mode == "differ":
+    xs.flat[1] *= 1 + 1e-9
 buf = io.BytesIO(); np.savez_compressed(buf, ks=z["ks"], xsec=xs, meta=json.dumps(meta))
 files = {"central_G18.npz": buf.getvalue(), "central_G18.done": open(os.path.join(ref, "central_G18.done"), "rb").read()}
 for n, b in files.items():
@@ -440,8 +562,14 @@ class Driver(unittest.TestCase):
         self.assertIn("--unit central_G18", sb)
         rc, out = self.run_d("fetch-repro", self.o("f"), self.M)
         self.assertEqual(rc, 0, out)
-        self.assertIn("REPRO IDENTICAL", out)
+        self.assertIn("REPRO WITHIN TOLERANCE", out)
         self.assertIn("GPU node billing value: 128", out)
+
+    def test_fetch_takes_a_rounding_difference(self):   # amendment 4: one flipped low bit reproduces
+        self.assertEqual(self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_REPRO": "rounding"})[0], 0)
+        rc, out = self.run_d("fetch-repro", self.o("f"), self.M)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("REPRO WITHIN TOLERANCE", out)
 
     def test_fetch_reports_a_difference(self):
         self.assertEqual(self.run_d("repro", self.o("r"), self.M, env_extra={"FAKE_REPRO": "differ"})[0], 0)

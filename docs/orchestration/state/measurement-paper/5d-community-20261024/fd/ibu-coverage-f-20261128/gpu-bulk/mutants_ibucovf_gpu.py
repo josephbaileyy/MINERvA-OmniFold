@@ -22,6 +22,11 @@ OWN = ("ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "ibucovf_gpu_connect
        "test_ibucovf_gpu.py")
 BOUND = ("ibucov_f_decide.py", "ibucov_f_jobs.py", "ibucov_f_remote.py", "config.json", "ibucov_f_unit.py")
 G, T = "ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh"
+# Amendment 4: the comparator's tests read the two recorded products (CPU pilot 62468058, GPU repro 62555107).
+RECORDED = tuple("receipts/connects-%s/%s/central_G18.%s" % (day, sub, ext)
+                 for day, sub in (("20261202", "fetch-pilot-20261203T041251Z/pilot"),
+                                  ("20261204", "fetch-repro-20261204T002721Z/gpu"))
+                 for ext in ("npz", "done"))
 
 MUTANTS = [
     ("g-account-off", G, 'text = _swap(text, "#SBATCH -A m3246\\n", "#SBATCH -A %s\\n" % ACCOUNT_GPU)', "pass"),
@@ -61,7 +66,37 @@ MUTANTS = [
     ("g-cmp-unit-off", G, 'if ma.get("unit") != REPRO_UNIT:', "if False:"),
     ("g-cmp-npzkeys-off", G, 'if set(z.files) != {"ks", "xsec", "meta"}:', "if False:"),
     ("g-cmp-pickle", G, "allow_pickle=False", "allow_pickle=True"),
-    ("g-cmp-exit", G, 'return 0 if r["identical"] else 7', "return 0"),
+    ("g-cmp-exit", G, 'return 0 if r["reproduces"] else 7', "return 0"),   # amendment 4: re-anchored
+    # amendment 4: the tolerance comparator
+    ("a4-xsec-rtol", G, "XSEC_RTOL = 1e-10 ", "XSEC_RTOL = 1e-8 "),
+    ("a4-nonres-rtol", G, "NONRESIDUAL_RTOL = 1e-10 ", "NONRESIDUAL_RTOL = 1.0 "),
+    ("a4-deploy-head-science", G, 'EXCLUDED = ("job", "seconds", "env", "deploy_head")', 'EXCLUDED = ("job", "seconds", "env")'),
+    ("a4-finite-off", G, "elif not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):", "elif False:"),
+    ("a4-float-kind-off", G, ' or x.dtype.kind != "f":', ":"),
+    ("a4-over-off", G, 'if xsec["n_over_rtol"]:', "if False:"),
+    ("a4-rel-scale", G, "d, m = np.abs(x - y), np.maximum(np.abs(x), np.abs(y))",
+     "d, m = np.abs(x - y), np.maximum(np.abs(x), np.abs(y)) * 1e6"),
+    ("a4-rel-zero", G, "np.divide(d, m, out=out, where=m > 0)", "np.divide(d, m, out=out, where=m > 1e-200)"),
+    ("a4-controls-route-off", G, 'if k == "controls":', 'if k == "controls-never":'),
+    ("a4-pass-verdict-off", G, 'diffs = ["controls %s has no pass verdict" % k for k in sorted(ca) if "/%s/pass" % k not in la]',
+     "diffs = []"),
+    ("a4-residual-missing-off", G, 'diffs += ["controls %s is missing" % p for p in sorted(thr) if p not in la]', "pass"),
+    ("a4-residual-thr", G, "0 <= w <= thr[p]", "0 <= w <= 10 * thr[p]"),
+    ("a4-residual-negative", G, "0 <= w <= thr[p]", "w <= thr[p]"),
+    ("a4-residual-finite-off", G, "_num(w) and np.isfinite(w) and 0", "_num(w) and 0"),
+    ("a4-residual-one-side", G, 'for side, w in (("cpu", u), ("gpu", v)):', 'for side, w in (("gpu", v),):'),
+    ("a4-bool-true-off", G, "if u is not True or v is not True:", "if u != v:"),
+    ("a4-bool-either", G, "elif isinstance(u, bool) or isinstance(v, bool):", "elif isinstance(u, bool) and isinstance(v, bool):"),
+    ("a4-nonres-off", G, "if not (np.isfinite(u) and np.isfinite(v) and float(_rel(u, v)) <= NONRESIDUAL_RTOL):", "if False:"),
+    ("a4-nonres-finite-off", G, "if not (np.isfinite(u) and np.isfinite(v) and float(_rel(u, v))", "if not (float(_rel(u, v))"),
+    ("a4-other-exact-off", G, "        elif json.dumps(u, sort_keys=True) != json.dumps(v, sort_keys=True):\n            diffs.append(\"controls %s differs\" % p)", "        elif False:\n            diffs.append(\"controls %s differs\" % p)"),
+    ("a4-paths-off", G, "if set(ca) != set(cb) or set(la) != set(lb):", "if set(ca) != set(cb):"),
+    ("a4-objects-off", G, "if not isinstance(ca, dict) or not isinstance(cb, dict) or not ca or not cb:",
+     "if not isinstance(ca, dict) or not isinstance(cb, dict):"),
+    ("a4-config-range-off", G, "if not all(_num(v) and 0 < v < 1 for v in out.values()):", "if False:"),
+    ("a4-config-injected-ignored", G, "thr = residual_thresholds(CONFIG.read_bytes() if config_bytes is None else config_bytes)",
+     "thr = residual_thresholds(CONFIG.read_bytes())"),
+    ("a4-config-key", G, '"/C-ROO/max_rel": "c_roo_rtol"', '"/C-ROO/max_rel": "c_fill_rtol"'),
     ("t-gpu-pin-off", T, 'pin "$GPU" "$GPU_SHA"; ', ""),
     ("t-remote-pin-off", T, 'pin "$REMOTE" "$REMOTE_SHA"', "true"),
     ("t-clean-off", T, '[ -z "$st" ] || refuse 3', "true || refuse 3"),
@@ -151,6 +186,9 @@ def mirror(td):
         shutil.copy2(HERE / f, d)
     for f in BOUND:
         shutil.copy2(PKG / f, pkg)
+    for f in RECORDED:
+        (pkg / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(PKG / f, pkg / f)
     os.symlink(ROOT / "nd-unfolding", root / "nd-unfolding")
     return d
 
