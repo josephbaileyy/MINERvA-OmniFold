@@ -12,7 +12,7 @@
 #                  stage/'s small files (no *.npz or *.root payloads, no symlinks); every [STOP] line printed verbatim;
 #                  every receipt the configs name must be present.
 # Nothing outside the new job root is written on NERSC. No CFS path is touched.
-# Exit codes: 0 OK; 2 usage; 3 a local gate; 4 the cert; 5 the fence; 6 a connect; 7 a remote or local check;
+# Exit codes: 0 OK; 2 usage; 3 a local gate (incl. power, D1); 4 the cert; 5 the fence; 6 a connect; 7 a remote or local check;
 #             8 fetch: the job STOPped (its lines are printed and saved in OUT/STOP-LINES.txt).
 umask 077
 set -C
@@ -61,14 +61,49 @@ st=$(git -C "$D" status --porcelain) || refuse 3 "git status failed"
 git -C "$D" fetch -q origin || refuse 3 "git fetch origin"
 git -C "$D" merge-base --is-ancestor "$M" origin/main || refuse 3 "M is not on origin/main"
 LOG=${EAV139_LOG:?EAV139_LOG (the submission log) is required}
-ACK=${EAV139_COV2D_ACK:?EAV139_COV2D_ACK (the cov2d ack id for this connect) is required}
+ACK=${EAV139_COV2D_ACK-}
+[[ "$ACK" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_COV2D_ACK (the cov2d ack id for this connect) is required"
+# B4 (the director, 2026-12-04): the director's GO id for THIS connect, recorded in code.txt beside the cov2d ack
+GO=${EAV139_DIRECTOR_GO-}
+[[ "$GO" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_DIRECTOR_GO (the director's GO id for this connect) is required"
+# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
+# copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
+EXEMPT=${EAV139_EXEMPT_JOBS-}
+read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
+for x in "${XS[@]}"; do
+  [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
+  [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job '$x'"
+done
 [ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"
 if [ "$MODE" = fetch ]; then
   [ -f "$LOG" ] || refuse 3 "no submission log"
   awk -v j="$JID" -v n="$NAME" '($1 "") == (j "") && $3 == n { f = 1 } END { exit !f }' "$LOG" \
       || refuse 3 "job $JID is not a logged $NAME submission"
 fi
-echo "local gates passed: P job, $(printf '%s\n' "$FILES_SHA" | grep -c .) binding files at their shas, M $M, ack $ACK"
+echo "local gates passed: P job, $(printf '%s\n' "$FILES_SHA" | grep -c .) binding files at their shas, M $M, ack $ACK, GO $GO"
+
+# --- power (D1; the director's rule for new connects, 2026-12-03): AC power, OR battery >= 40% with the lid open
+# (ioreg AppleClamshellState = No); anything else, or any text this cannot read, is a local-gate refusal.
+PM=$(pmset -g batt) || refuse 3 "pmset -g batt failed"
+IO=$(ioreg -r -k AppleClamshellState -d 1) || refuse 3 "ioreg failed"
+POWER=$(python3 -I -B -c '
+import re, sys
+pm, io = sys.argv[1], sys.argv[2]
+src = re.findall(r"^Now drawing from \x27([^\x27]+)\x27$", pm, re.M)
+if len(src) != 1:
+    sys.exit("pmset -g batt names no single power source")
+if src[0] == "AC Power":
+    print("power: AC"); sys.exit(0)
+if src[0] != "Battery Power":
+    sys.exit("unknown power source %r" % src[0])
+pct = re.findall(r"^ -InternalBattery-0 \(id=\d+\)\t(\d+)%;", pm, re.M)
+lid = re.findall(r"^\s*\"AppleClamshellState\" = (Yes|No)$", io, re.M)
+if len(pct) != 1 or len(lid) != 1:
+    sys.exit("cannot read one battery percentage (%d) and one AppleClamshellState (%d)" % (len(pct), len(lid)))
+if int(pct[0]) < 40 or lid[0] != "No":
+    sys.exit("on battery at %s%% with AppleClamshellState = %s: needs AC, or >= 40%% with the lid open" % (pct[0], lid[0]))
+print("power: battery %s%%, lid open" % pct[0])' "$PM" "$IO" 2>&1) || refuse 3 "power: $POWER"
+echo "$POWER"
 
 left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
 import re, sys, calendar, time
@@ -82,8 +117,17 @@ echo "cert: ${left} s left"
 
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
+# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid.
+/usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &
+CAF=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  c=$(ps -o command= -p "$CAF") && [ "$c" = "/usr/bin/caffeinate -dims -w $$" ] && break
+  c=; sleep 0.2
+done
+[ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
+{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
-{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; } \
+{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
 
 case "$MODE" in
@@ -92,7 +136,16 @@ submit)
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
   "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue.txt" \
       2> "$OUT/squeue.err" || refuse 6 "squeue failed; see squeue.err"
-  [ ! -s "$OUT/squeue.txt" ] || refuse 5 "a job of ours is pending or running: $(head -3 "$OUT/squeue.txt")"
+  python3 -I -B -c '
+import sys
+ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
+rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+for l in rows:
+    if tuple(l.split("|")[:2]) in ex:
+        print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
+left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]
+sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue.txt" "$EXEMPT" \
+      > "$OUT/squeue-fence.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence.txt")"
   "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '

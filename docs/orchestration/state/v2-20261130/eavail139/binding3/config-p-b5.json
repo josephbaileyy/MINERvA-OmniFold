@@ -82,7 +82,9 @@
   "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
   "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
   "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
-  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root"
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root"
  ],
  "root_opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
  "schema": "eavail139-b3/1",
@@ -123,6 +125,18 @@
    "name": "verify-05",
    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
    "sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-06",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+   "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+  },
+  {
+   "kind": "verify",
+   "name": "verify-07",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+   "sha256": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72"
   },
   {
    "argv": [
@@ -322,6 +336,43 @@
   },
   {
    "argv": [
+    "npz",
+    "--dump",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+    "--rows",
+    "current",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz",
+    "--protected-list",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+    "--pins",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/pins-patch-b5_ALL.json"
+   ],
+   "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root"
+   ],
+   "kind": "tool",
+   "name": "patch-b5_ALL",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz"
+   ],
+   "pins": {
+    "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f"
+   },
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/pins-patch-b5_ALL.json",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
     "check",
     "--target-mev",
     "139.57",
@@ -329,7 +380,8 @@
     "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/pins-check.json",
     "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PA_v2.npz",
     "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PB_v2.npz",
-    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PC_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PC_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz"
    ],
    "consumes": [
     {
@@ -346,16 +398,26 @@
      "field": "out",
      "out": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PC_v2.npz",
      "step": "patch-b5_PC"
+    },
+    {
+     "field": "out",
+     "out": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz",
+     "step": "patch-b5_ALL"
     }
    ],
    "inputs": [
     "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PA_v2.npz",
     "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PB_v2.npz",
-    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PC_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PC_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz"
    ],
    "kind": "tool",
    "name": "check",
    "pins": {
+    "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_ALL_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-b5_ALL"
+    },
     "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PA_v2.npz": {
      "field": "out_sha256",
      "from_step": "patch-b5_PA"
