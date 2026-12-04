@@ -54,6 +54,15 @@ NONRESIDUAL_RTOL = 1e-10         # amendment 4: a numeric controls leaf that is 
 RESIDUALS = {"/C-FILL/max_rel": "c_fill_rtol", "/C-ROO/max_rel": "c_roo_rtol", "/C-SIM/max_rel": "c_sim_rtol"}
 CENTRAL_CONTROLS = ("C-CELLS", "C-DATA", "C-FILL", "C-G2R", "C-ROO", "C-SIM")   # ibucov_f_unit.CONTROLS["central"]
 KEY_RE = re.compile(r"[A-Za-z0-9_.-]+")   # a controls key: no "/" or "[" (a flattened path never aliases another)
+# Amendment 4 rev 3: the central controls' exact flattened leaves and kinds, from the RECORDED products (CPU pilot
+# 62468058 and GPU reproduction 62555107 hold exactly these 15 leaves, of these kinds; a test pins it against both).
+CENTRAL_LEAVES = {"/C-CELLS/finite/10": "bool", "/C-CELLS/finite/5": "bool", "/C-CELLS/pass": "bool",
+                  "/C-DATA/argv_equal": "bool", "/C-DATA/dataFileSha256": "str", "/C-DATA/expected": "str",
+                  "/C-DATA/pass": "bool", "/C-FILL/max_rel": "number", "/C-FILL/pass": "bool", "/C-G2R/pass": "bool",
+                  "/C-ROO/max_rel": "number", "/C-ROO/pass": "bool", "/C-SIM/cells_covered": "int",
+                  "/C-SIM/max_rel": "number", "/C-SIM/pass": "bool"}
+KIND_NAMES = {"bool": "a boolean", "str": "a string", "number": "a number", "int": "an integer"}
+EXACT_INT = 2 ** 53   # an integer above this in magnitude is never converted to a float
 CONFIG = Path(__file__).resolve().parent.parent / "config.json"   # the bound config: the residuals' own thresholds
 
 
@@ -181,22 +190,13 @@ def _rel(x, y) -> np.ndarray:
 
 
 def _leaves(obj, path=""):
-    """(path, value) for every leaf. A dict key outside KEY_RE raises ValueError; an empty dict or list is itself a
-    leaf, so a container empty on one side only shows as a differing path."""
+    """(path, value) for every leaf of nested dicts; any other value (a list included) is a leaf. A dict key outside
+    KEY_RE raises ValueError."""
     if isinstance(obj, dict):
-        if not obj:
-            yield path, obj
-            return
         for k in sorted(obj):
             if not isinstance(k, str) or not KEY_RE.fullmatch(k):
-                raise ValueError("controls key %r under %r is outside [A-Za-z0-9_.-]" % (k, path or "/"))
+                raise ValueError("controls key %r under %r is outside [A-Za-z0-9_.-]" % (str(k)[:40], path or "/"))
             yield from _leaves(obj[k], "%s/%s" % (path, k))
-    elif isinstance(obj, list):
-        if not obj:
-            yield path, obj
-            return
-        for i, v in enumerate(obj):
-            yield from _leaves(v, "%s[%d]" % (path, i))
     else:
         yield path, obj
 
@@ -205,17 +205,57 @@ def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
+def _int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+KIND_OK = {"bool": lambda v: isinstance(v, bool),
+           "str": lambda v: isinstance(v, str),
+           "number": _num,
+           "int": _int}
+
+
 def _finite(v) -> bool:
-    """A number that is finite as a float; an integer too large for a float is not."""
-    try:
-        return math.isfinite(float(v))
-    except OverflowError:
+    """A float (or an integer of magnitude <= EXACT_INT) that is finite."""
+    return math.isfinite(float(v))
+
+
+def numbers_agree(u, v) -> bool:
+    """Amendment 4's non-residual rule for two numbers: two integers must be equal exactly; otherwise every integer
+    must be at most EXACT_INT in magnitude (so its float is exact), both finite, and within NONRESIDUAL_RTOL."""
+    if _int(u) and _int(v):
+        return u == v
+    if any(_int(w) and abs(w) > EXACT_INT for w in (u, v)):
         return False
+    return _finite(u) and _finite(v) and float(_rel(u, v)) <= NONRESIDUAL_RTOL
+
+
+def _show(v) -> str:
+    """A bounded rendering of a decoded value for a diff message (never the repr of a huge integer)."""
+    if _int(v) and abs(v) > 10 ** 30:
+        return "<an integer of %d bits>" % v.bit_length()
+    if isinstance(v, (dict, list)):
+        return "<a %s of %d items>" % (type(v).__name__, len(v))
+    return "%.40r" % (v,)
+
+
+def _no_dupes(pairs):
+    d = {}
+    for k, v in pairs:
+        if k in d:
+            raise ValueError("duplicate JSON key %r" % (k[:40],))
+        d[k] = v
+    return d
+
+
+def _json(text: str):
+    """JSON with no duplicate key at any depth (the default decoder silently keeps the last)."""
+    return json.loads(text, object_pairs_hook=_no_dupes)
 
 
 def residual_thresholds(config_bytes: bytes) -> dict:
     """RESIDUALS' paths with their declared thresholds from the bound config's c2 block (each a positive number)."""
-    cfg = json.loads(config_bytes.decode())
+    cfg = _json(config_bytes.decode())
     c2 = cfg.get("c2") if isinstance(cfg, dict) else None
     if not isinstance(c2, dict) or not all(k in c2 for k in RESIDUALS.values()):
         raise ValueError("the config's c2 is not an object holding %s" % sorted(RESIDUALS.values()))
@@ -227,10 +267,9 @@ def residual_thresholds(config_bytes: bytes) -> dict:
 
 def controls_diffs(ca, cb, thr: dict) -> list:
     """Amendment 4's controls rule. Both sides hold exactly CENTRAL_CONTROLS, each an object whose pass is the boolean
-    True; every key matches KEY_RE. Then over the flattened leaves (the same paths on both sides): (i) every boolean
-    leaf is true on both sides; (ii) each declared residual is a number with 0 <= value <= its own threshold on both
-    sides; (iii) every other numeric leaf is finite on both sides and agrees within NONRESIDUAL_RTOL, and every other
-    leaf agrees exactly."""
+    True; every key matches KEY_RE; both sides' flattened leaves are exactly CENTRAL_LEAVES, each of its kind. Then:
+    (i) every boolean leaf is true on both sides; (ii) each declared residual is a number with 0 <= value <= its own
+    threshold on both sides; (iii) every other number agrees by numbers_agree, and every other leaf exactly."""
     if not isinstance(ca, dict) or not isinstance(cb, dict):
         return ["controls are not objects"]
     if set(ca) != set(CENTRAL_CONTROLS) or set(cb) != set(CENTRAL_CONTROLS):
@@ -241,29 +280,36 @@ def controls_diffs(ca, cb, thr: dict) -> list:
             if not isinstance(c[k], dict):
                 diffs.append("controls %s: the %s control is not an object" % (k, side))
             elif c[k].get("pass") is not True:
-                diffs.append("controls %s: the %s pass verdict is %.40r, not true" % (k, side, c[k].get("pass")))
+                diffs.append("controls %s: the %s pass verdict is %s, not true" % (k, side, _show(c[k].get("pass"))))
     if diffs:
         return diffs
     try:
         la, lb = dict(_leaves(ca)), dict(_leaves(cb))
     except ValueError as e:
         return ["controls: %s" % e]
-    if set(la) != set(lb):
-        return ["controls leaf paths differ: %s" % sorted(set(la) ^ set(lb))]
-    diffs += ["controls %s is missing" % p for p in sorted(thr) if p not in la]
+    for side, lv in (("cpu", la), ("gpu", lb)):
+        if set(lv) != set(CENTRAL_LEAVES):
+            diffs.append("controls: the %s leaves are not the central leaves (missing %s, extra %s)"
+                         % (side, sorted(set(CENTRAL_LEAVES) - set(lv)), sorted(set(lv) - set(CENTRAL_LEAVES))[:5]))
+            continue
+        for p, kind in sorted(CENTRAL_LEAVES.items()):
+            if not KIND_OK[kind](lv[p]):
+                diffs.append("controls %s: the %s value %s is not %s" % (p, side, _show(lv[p]), KIND_NAMES[kind]))
+    if diffs:
+        return diffs
     for p in sorted(la):
         u, v = la[p], lb[p]
         if p in thr:
             for side, w in (("cpu", u), ("gpu", v)):
                 if not (_num(w) and 0 <= w <= thr[p]):
-                    diffs.append("controls %s: the %s residual %.40r is not under its threshold %g" % (p, side, w, thr[p]))
-        elif isinstance(u, bool) or isinstance(v, bool):
+                    diffs.append("controls %s: the %s residual %s is not under its threshold %g" % (p, side, _show(w), thr[p]))
+        elif isinstance(u, bool):
             if u is not True or v is not True:
                 diffs.append("controls %s: %r / %r, both must be true" % (p, u, v))
-        elif _num(u) and _num(v):
-            if not (_finite(u) and _finite(v) and float(_rel(u, v)) <= NONRESIDUAL_RTOL):
-                diffs.append("controls %s: %.40r / %.40r, not finite within relative %g" % (p, u, v, NONRESIDUAL_RTOL))
-        elif json.dumps(u, sort_keys=True) != json.dumps(v, sort_keys=True):
+        elif _num(u):
+            if not numbers_agree(u, v):
+                diffs.append("controls %s: %s / %s do not agree" % (p, _show(u), _show(v)))
+        elif u != v:
             diffs.append("controls %s differs" % p)
     return diffs
 
@@ -276,12 +322,16 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
     thr = residual_thresholds(CONFIG.read_bytes() if config_bytes is None else config_bytes)
     a, b = _load(cpu_npz), _load(gpu_npz)
     diffs = []
-    x, y = a["ks"], b["ks"]
-    if x.dtype != y.dtype or x.shape != y.shape or x.tobytes() != y.tobytes():
-        diffs.append("ks differs (dtype %s/%s, shape %s/%s)" % (x.dtype, y.dtype, x.shape, y.shape))
-    nk = a["ks"].size
-    if nk == 0 or b["ks"].size == 0:
+    k1, k2 = a["ks"], b["ks"]
+    if k1.dtype != k2.dtype or k1.shape != k2.shape or k1.tobytes() != k2.tobytes():
+        diffs.append("ks differs (dtype %s/%s, shape %s/%s)" % (k1.dtype, k2.dtype, k1.shape, k2.shape))
+    nk = None
+    if k1.ndim != 1 or k2.ndim != 1:
+        diffs.append("ks has %d/%d dimensions, not 1" % (k1.ndim, k2.ndim))
+    elif k1.shape[0] == 0 or k2.shape[0] == 0:
         diffs.append("ks is empty")
+    else:
+        nk = k1.shape[0]
     x, y = a["xsec"], b["xsec"]
     xsec = {}
     if x.dtype != np.float64 or y.dtype != np.float64:
@@ -292,8 +342,8 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
         diffs.append("xsec has %d dimensions, not 2" % x.ndim)
     elif x.size == 0:
         diffs.append("xsec is empty")
-    elif x.shape[0] != nk:
-        diffs.append("xsec has %d rows, not len(ks) = %d" % (x.shape[0], nk))
+    elif x.shape[0] != nk:          # nk is None for a ks that is not 1-D: never equal
+        diffs.append("xsec has %d rows, not ks.shape[0] = %s" % (x.shape[0], nk))
     elif not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
         diffs.append("xsec has a non-finite element")
     else:
@@ -302,7 +352,7 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
                 "rtol": XSEC_RTOL}
         if xsec["n_over_rtol"]:
             diffs.append("xsec: %d elements beyond relative %g" % (xsec["n_over_rtol"], XSEC_RTOL))
-    ma, mb = json.loads(str(a["meta"])), json.loads(str(b["meta"]))
+    ma, mb = _json(str(a["meta"])), _json(str(b["meta"]))
     if not isinstance(ma, dict) or not isinstance(mb, dict):
         raise ValueError("an npz meta is not a JSON object")
     for side, m in (("cpu", ma), ("gpu", mb)):
@@ -313,7 +363,7 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
             diffs += controls_diffs(ma.get(k), mb.get(k), thr)
         elif json.dumps(ma.get(k), sort_keys=True) != json.dumps(mb.get(k), sort_keys=True):
             diffs.append("meta %s differs" % k)
-    da, db = json.loads(cpu_done.decode()), json.loads(gpu_done.decode())
+    da, db = _json(cpu_done.decode()), _json(gpu_done.decode())
     for side, d in (("cpu", da), ("gpu", db)):
         if not isinstance(d, dict):
             diffs.append("%s .done is not an object" % side)
@@ -355,7 +405,7 @@ def main(argv) -> int:
             print(json.dumps(g, sort_keys=True))
             print("GO: within the GPU cap" if g["pass"] else "REFUSED: the GPU cap")
             return 0 if g["pass"] else 5
-    except (ValueError, OSError, KeyError, TypeError, AttributeError) as e:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, RecursionError) as e:
         print("REFUSED: %s: %s" % (type(e).__name__, e))
         return 7
     print("REFUSED: usage: see the module docstring")

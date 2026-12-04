@@ -294,61 +294,126 @@ class Compare(unittest.TestCase):
         self.assertEqual(gpu.controls_diffs(c, c, THR),
                          ["controls: controls key 'max_rel/pass' under '/C-FILL' is outside [A-Za-z0-9_.-]"])
 
-    def test_one_sided_empty_container(self):   # codex M4 / grok m5: an empty dict or list is a leaf
-        for empty in ({}, []):
-            c = ctl("C-SIM/pad", empty)
-            self.assertEqual(gpu.controls_diffs(REC_CONTROLS, c, THR), ["controls leaf paths differ: ['/C-SIM/pad']"])
-            self.assertEqual(gpu.controls_diffs(c, REC_CONTROLS, THR), ["controls leaf paths differ: ['/C-SIM/pad']"])
-            self.assertEqual(gpu.controls_diffs(c, c, THR), [])     # the same empty container on both sides
+    def test_central_leaves_are_pinned_to_both_recorded_products(self):
+        for rec in (REC_CPU, REC_GPU):
+            with np.load(rec, allow_pickle=False) as z:
+                c = json.loads(str(z["meta"]))["controls"]
+            lv = dict(gpu._leaves(c))
+            self.assertEqual(set(lv), set(gpu.CENTRAL_LEAVES), rec)
+            for path, kind in gpu.CENTRAL_LEAVES.items():
+                want = {"bool": (bool,), "str": (str,), "number": (int, float), "int": (int,)}[kind]
+                self.assertIsInstance(lv[path], want, (rec, path))
+                if kind in ("number", "int"):
+                    self.assertNotIsInstance(lv[path], bool, (rec, path))
+                self.assertTrue(gpu.KIND_OK[kind](lv[path]), (rec, path))
+        self.assertEqual(len(gpu.CENTRAL_LEAVES), 15)
+        self.assertEqual({p for p, k in gpu.CENTRAL_LEAVES.items() if k == "number"}, set(gpu.RESIDUALS))
+
+    def test_central_leaf_violations(self):   # round 2: matching omissions or retyped leaves on both sides
+        base = REC_CONTROLS
+        c = json.loads(json.dumps(base))
+        del c["C-SIM"]["cells_covered"]
+        self.assertEqual(gpu.controls_diffs(c, c, THR), [
+            "controls: the %s leaves are not the central leaves (missing ['/C-SIM/cells_covered'], extra [])" % side
+            for side in ("cpu", "gpu")])
+        c = ctl("C-CELLS/finite", {})
+        self.assertEqual(gpu.controls_diffs(c, c, THR), [
+            "controls: the %s leaves are not the central leaves (missing ['/C-CELLS/finite/10', '/C-CELLS/finite/5'], "
+            "extra [])" % side for side in ("cpu", "gpu")])
+        c = ctl("C-DATA/argv_equal", 0)
+        self.assertEqual(gpu.controls_diffs(c, c, THR), [
+            "controls /C-DATA/argv_equal: the %s value 0 is not a boolean" % side for side in ("cpu", "gpu")])
+        c = ctl("C-SIM/inner", {"pass": True})                  # a nested pass
+        self.assertEqual(gpu.controls_diffs(base, c, THR), [
+            "controls: the gpu leaves are not the central leaves (missing [], extra ['/C-SIM/inner/pass'])"])
+        c = ctl("C-SIM/extra_leaf", 1)
+        self.assertEqual(gpu.controls_diffs(c, base, THR), [
+            "controls: the cpu leaves are not the central leaves (missing [], extra ['/C-SIM/extra_leaf'])"])
+        c = ctl("C-SIM/cells_covered", [3])                     # a list is a leaf, of the wrong kind
+        self.assertEqual(gpu.controls_diffs(base, c, THR), [
+            "controls /C-SIM/cells_covered: the gpu value <a list of 1 items> is not an integer"])
+        c = ctl("C-DATA/expected", 5)
+        self.assertEqual(gpu.controls_diffs(c, c, THR), [
+            "controls /C-DATA/expected: the %s value 5 is not a string" % side for side in ("cpu", "gpu")])
+        c = ctl("C-ROO/max_rel", "x")
+        self.assertEqual(gpu.controls_diffs(c, c, THR), [
+            "controls /C-ROO/max_rel: the %s value 'x' is not a number" % side for side in ("cpu", "gpu")])
+        c = ctl("C-SIM/cells_covered", float(base["C-SIM"]["cells_covered"]))
+        self.assertEqual(gpu.controls_diffs(c, c, THR), [
+            "controls /C-SIM/cells_covered: the %s value %r is not an integer" % (side, float(base["C-SIM"]["cells_covered"]))
+            for side in ("cpu", "gpu")])
 
     def test_controls_rule(self):
         self.assertEqual(THR, {"/C-FILL/max_rel": 1e-9, "/C-ROO/max_rel": 1e-9, "/C-SIM/max_rel": 1e-9})
         base = REC_CONTROLS
-        # (ii) a residual: anything 0 <= value <= its own threshold on both sides passes, however far apart
+        # (ii) a residual: any number 0 <= value <= its own threshold on both sides passes, however far apart
         for p in ("C-FILL/max_rel", "C-ROO/max_rel", "C-SIM/max_rel"):
             self.assertEqual(gpu.controls_diffs(ctl(p, 0.0), ctl(p, 0.9e-9), THR), [], p)
             self.assertEqual(gpu.controls_diffs(base, ctl(p, 1e-9), THR), [], p)          # exactly at the threshold
             self.assertEqual(gpu.controls_diffs(ctl(p, 1e-9), base, THR), [], p)
-            for bad in (1.1e-9, float("inf"), float("-inf"), float("nan"), -1e-12, "1e-12", None, True, False, 10 ** 400):
+            for bad in (1.1e-9, float("inf"), float("-inf"), float("nan"), -1e-12, 10 ** 400):
                 self.assertEqual(gpu.controls_diffs(base, ctl(p, bad), THR),
-                                 ["controls /%s: the gpu residual %.40r is not under its threshold 1e-09" % (p, bad)],
+                                 ["controls /%s: the gpu residual %s is not under its threshold 1e-09" % (p, gpu._show(bad))],
                                  (p, bad))
                 self.assertEqual(gpu.controls_diffs(ctl(p, bad), base, THR),
-                                 ["controls /%s: the cpu residual %.40r is not under its threshold 1e-09" % (p, bad)],
+                                 ["controls /%s: the cpu residual %s is not under its threshold 1e-09" % (p, gpu._show(bad))],
                                  (p, bad))
+            for bad in ("1e-12", None, True, False):             # not a number: the leaf-kind pin refuses
+                self.assertEqual(gpu.controls_diffs(base, ctl(p, bad), THR),
+                                 ["controls /%s: the gpu value %.40r is not a number" % (p, bad)], (p, bad))
+                self.assertEqual(gpu.controls_diffs(ctl(p, bad), base, THR),
+                                 ["controls /%s: the cpu value %.40r is not a number" % (p, bad)], (p, bad))
         # (i) every boolean leaf true on both sides
         for p in ("C-DATA/argv_equal", "C-CELLS/finite/10", "C-CELLS/finite/5"):
             self.assertEqual(gpu.controls_diffs(base, ctl(p, False), THR), ["controls /%s: True / False, both must be true" % p])
+            self.assertEqual(gpu.controls_diffs(ctl(p, False), base, THR), ["controls /%s: False / True, both must be true" % p])
             self.assertEqual(gpu.controls_diffs(ctl(p, False), ctl(p, False), THR),
                              ["controls /%s: False / False, both must be true" % p])     # equal but false: refused
-            self.assertEqual(gpu.controls_diffs(base, ctl(p, 1), THR), ["controls /%s: True / 1, both must be true" % p])
-            self.assertEqual(gpu.controls_diffs(ctl(p, 1), base, THR), ["controls /%s: 1 / True, both must be true" % p])
-        # (iii) a non-residual numeric leaf: finite on both sides, within 1e-10, in either order
+            self.assertEqual(gpu.controls_diffs(base, ctl(p, 1), THR), ["controls /%s: the gpu value 1 is not a boolean" % p])
+        # (iii) the integer cells_covered: exact, in both orders
         p = "C-SIM/cells_covered"
         n = base["C-SIM"]["cells_covered"]
-        self.assertEqual(gpu.controls_diffs(base, ctl(p, float(n)), THR), [])
-        for a, b in ((n, n * (1 + 5e-11)), (n * (1 + 5e-11), n)):
-            self.assertEqual(gpu.controls_diffs(ctl(p, a), ctl(p, b), THR), [], (a, b))
-        for a, b in ((n, n * (1 + 2e-10)), (n * (1 + 2e-10), n), (n, n + 1)):
-            self.assertEqual(gpu.controls_diffs(ctl(p, a), ctl(p, b), THR),
-                             ["controls /%s: %.40r / %.40r, not finite within relative 1e-10" % (p, a, b)], (a, b))
-        for bad in (float("inf"), float("nan"), 10 ** 400):
-            self.assertEqual(gpu.controls_diffs(ctl(p, bad), ctl(p, bad), THR),
-                             ["controls /%s: %.40r / %.40r, not finite within relative 1e-10" % (p, bad, bad)], bad)
+        for a, b in ((n, n + 1), (n + 1, n)):
+            self.assertEqual(gpu.controls_diffs(ctl(p, a), ctl(p, b), THR), ["controls /%s: %r / %r do not agree" % (p, a, b)])
+        big = 10 ** 400
+        self.assertEqual(gpu.controls_diffs(ctl(p, big), ctl(p, big), THR), [])          # equal big integers agree
+        self.assertEqual(gpu.controls_diffs(ctl(p, big), ctl(p, big + 1), THR),
+                         ["controls /%s: <an integer of 1329 bits> / <an integer of 1329 bits> do not agree" % p])
         self.assertEqual(gpu.controls_diffs(base, ctl("C-DATA/dataFileSha256", "0" * 64), THR),
                          ["controls /C-DATA/dataFileSha256 differs"])
-        self.assertEqual(gpu.controls_diffs(base, ctl("C-SIM/extra_leaf", 1), THR),
-                         ["controls leaf paths differ: ['/C-SIM/extra_leaf']"])
-        c = json.loads(json.dumps(base))
-        del c["C-FILL"]["max_rel"]
-        self.assertEqual(gpu.controls_diffs(c, c, THR), ["controls /C-FILL/max_rel is missing"])   # on both sides
+
+    def test_numbers_agree(self):   # the non-residual numeric rule (round 2: integers exact; 2**53 guard)
+        n = 1234
+        for a, b in ((n, n * (1 + 5e-11)), (n * (1 + 5e-11), n), (1.0, 1.0 + 5e-11), (10 ** 400, 10 ** 400)):
+            self.assertTrue(gpu.numbers_agree(a, b), (a, b))
+        for a, b in ((n, n * (1 + 2e-10)), (n * (1 + 2e-10), n), (10 ** 16, 10 ** 16 + 1000001), (n, n + 1),
+                     (2 ** 60, float(2 ** 60)), (float(2 ** 60), 2 ** 60), (10 ** 400, 1.0), (1.0, 10 ** 400),
+                     (n, float("nan")), (float("nan"), n), (n, float("inf")), (float("inf"), n),
+                     (float("nan"), float("nan")), (float("inf"), float("inf"))):
+            self.assertFalse(gpu.numbers_agree(a, b), (a, b))
+        self.assertTrue(gpu.numbers_agree(2 ** 53, float(2 ** 53)))                         # at the guard: exact
+        self.assertFalse(gpu.numbers_agree(2 ** 53 + 1, float(2 ** 53)))                    # just above it
+
+    def test_distinct_thresholds_per_residual(self):
+        c = json.loads(gpu.CONFIG.read_text())
+        c["c2"].update(c_fill_rtol=1e-9, c_roo_rtol=1e-8, c_sim_rtol=1e-7)
+        thr = gpu.residual_thresholds(json.dumps(c).encode())
+        self.assertEqual(thr, {"/C-FILL/max_rel": 1e-9, "/C-ROO/max_rel": 1e-8, "/C-SIM/max_rel": 1e-7})
+        base = REC_CONTROLS
+        self.assertEqual(gpu.controls_diffs(base, ctl("C-ROO/max_rel", 5e-9), thr), [])
+        self.assertEqual(gpu.controls_diffs(base, ctl("C-FILL/max_rel", 5e-9), thr),
+                         ["controls /C-FILL/max_rel: the gpu residual 5e-09 is not under its threshold 1e-09"])
+        self.assertEqual(gpu.controls_diffs(base, ctl("C-SIM/max_rel", 5e-8), thr), [])
+        self.assertEqual(gpu.controls_diffs(base, ctl("C-ROO/max_rel", 5e-8), thr),
+                         ["controls /C-ROO/max_rel: the gpu residual 5e-08 is not under its threshold 1e-08"])
+        self.assertEqual(gpu.controls_diffs(base, ctl("C-SIM/max_rel", 5e-7), thr),
+                         ["controls /C-SIM/max_rel: the gpu residual 5e-07 is not under its threshold 1e-07"])
 
     def test_boundaries_are_inclusive(self):
         with mock.patch.object(gpu, "NONRESIDUAL_RTOL", 0.5):
-            p = "C-SIM/cells_covered"
-            self.assertEqual(gpu.controls_diffs(ctl(p, 1.0), ctl(p, 2.0), THR), [])          # exactly 0.5
-            self.assertEqual(gpu.controls_diffs(ctl(p, 2.0), ctl(p, 1.0), THR), [])
-            self.assertTrue(gpu.controls_diffs(ctl(p, 1.0), ctl(p, 2.5), THR))
+            self.assertTrue(gpu.numbers_agree(1.0, 2.0))                                  # exactly 0.5
+            self.assertTrue(gpu.numbers_agree(2.0, 1.0))
+            self.assertFalse(gpu.numbers_agree(1.0, 2.5))
         x = np.ones((3, 4))
         y = x.copy()
         y[1, 1] = 2.0
@@ -434,7 +499,7 @@ class Compare(unittest.TestCase):
         r = gpu.compare(npz(xsec=x.astype(np.float32)), npz(xsec=x), done(), done())   # equal values, other dtype
         self.assertEqual(r["diffs"], ["xsec dtype float32/float64, not float64 on both sides"])
 
-    def test_xsec_shape_rules(self):   # codex M4: no empty or mis-shaped products
+    def test_xsec_shape_rules(self):   # no empty or mis-shaped products
         r = gpu.compare(npz(ks=(), xsec=np.zeros((0, 4))), npz(ks=(), xsec=np.zeros((0, 4))), done(), done())
         self.assertIn("ks is empty", r["diffs"])
         r = gpu.compare(npz(xsec=np.zeros((3, 0))), npz(xsec=np.zeros((3, 0))), done(), done())
@@ -442,7 +507,60 @@ class Compare(unittest.TestCase):
         r = gpu.compare(npz(xsec=np.ones(3)), npz(xsec=np.ones(3)), done(), done())
         self.assertEqual(r["diffs"], ["xsec has 1 dimensions, not 2"])
         r = gpu.compare(npz(xsec=np.ones((2, 4))), npz(xsec=np.ones((2, 4))), done(), done())
-        self.assertEqual(r["diffs"], ["xsec has 2 rows, not len(ks) = 3"])
+        self.assertEqual(r["diffs"], ["xsec has 2 rows, not ks.shape[0] = 3"])
+
+    def test_ks_rules(self):   # round 2: ks is 1-D, non-empty, and xsec has ks.shape[0] rows
+        k4, k22 = np.array([1, 2, 3, 4]), np.array([[1, 2], [3, 4]])
+        self.assertEqual(k4.tobytes(), k22.tobytes())
+        x4, x2 = np.ones((4, 4)), np.ones((2, 4))
+        r = gpu.compare(npz(ks=k4, xsec=x4), npz(ks=k22, xsec=x4), done(), done())
+        self.assertIn("ks differs (dtype int64/int64, shape (4,)/(2, 2))", r["diffs"])
+        self.assertIn("ks has 1/2 dimensions, not 1", r["diffs"])
+        r = gpu.compare(npz(ks=k22, xsec=x2), npz(ks=k22, xsec=x2), done(), done())
+        self.assertEqual(r["diffs"], ["ks has 2/2 dimensions, not 1", "xsec has 2 rows, not ks.shape[0] = None"])
+        k0 = np.array(5)
+        r = gpu.compare(npz(ks=k0, xsec=np.ones((1, 4))), npz(ks=k0, xsec=np.ones((1, 4))), done(), done())
+        self.assertEqual(r["diffs"], ["ks has 0/0 dimensions, not 1", "xsec has 1 rows, not ks.shape[0] = None"])
+        r = gpu.compare(npz(ks=(1, 2), xsec=np.ones((3, 4))), npz(ks=(1, 2), xsec=np.ones((3, 4))), done(), done())
+        self.assertEqual(r["diffs"], ["xsec has 3 rows, not ks.shape[0] = 2"])
+
+    def test_duplicate_json_keys_refuse_at_the_cli(self):   # round 2: the default decoder keeps the last duplicate
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            good = npz()
+            (t / "a.npz").write_bytes(good)
+            (t / "d").write_bytes(done())
+            m = json.dumps(dict(SCIENCE_META, job="1", seconds=1.0, env={}))
+            buf = io.BytesIO()
+            np.savez_compressed(buf, ks=np.array((1, 2, 3)), xsec=np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0,
+                                meta=m[:-1] + ', "schema": "x"}')
+            (t / "dup.npz").write_bytes(buf.getvalue())
+            (t / "dup.done").write_bytes(b'{"unit": "central_G18", "verdict": "FAIL", "verdict": "PASS"}\n')
+            cfg = gpu.CONFIG.read_text()
+            assert cfg.count('"c_roo_rtol": 1e-09,') == 1
+            (t / "config.json").write_text(cfg.replace('"c_roo_rtol": 1e-09,', '"c_roo_rtol": 1e-09, "c_roo_rtol": 1,'))
+            for args, cfg_path, key in (((t / "a.npz", t / "dup.npz", t / "d", t / "d"), None, "schema"),
+                                        ((t / "a.npz", t / "a.npz", t / "d", t / "dup.done"), None, "verdict"),
+                                        ((t / "a.npz", t / "a.npz", t / "d", t / "d"), t / "config.json", "c_roo_rtol")):
+                out, err = io.StringIO(), io.StringIO()
+                with mock.patch.object(gpu, "CONFIG", cfg_path or gpu.CONFIG), contextlib.redirect_stdout(out), \
+                        contextlib.redirect_stderr(err):
+                    rc = gpu.main(["compare", *map(str, args)])
+                self.assertEqual(rc, 7, key)
+                self.assertEqual(out.getvalue(), "REFUSED: ValueError: duplicate JSON key %r\n" % key)
+                self.assertEqual(err.getvalue(), "")
+
+    def test_deep_json_refuses_at_the_cli(self):   # round 2: RecursionError is caught, rc 7
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            (t / "a.npz").write_bytes(npz())
+            (t / "d").write_bytes(done())
+            (t / "deep.done").write_bytes(b"[" * 200000 + b"]" * 200000)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = gpu.main(["compare", str(t / "a.npz"), str(t / "a.npz"), str(t / "d"), str(t / "deep.done")])
+            self.assertEqual(rc, 7)
+            self.assertTrue(out.getvalue().startswith("REFUSED: RecursionError"), out.getvalue()[:200])
 
     def test_dtype_with_equal_bytes(self):
         x = np.arange(12, dtype=np.float64).reshape(3, 4) / 7.0
@@ -562,14 +680,16 @@ PILOT = "62468058 1800 ibucovf_pilot\n"
 # Amendment 3: scheduler rows are RECORDED rows, never invented ones. sacct records the ROUTED QOS, not the -q given.
 # PILOT_ROW is verbatim the CPU pilot's row from receipts/connects-20261203/gpurepro-20261203T185541Z/sacct-pilot.txt.
 PILOT_ROW = "62468058|ibucovf_pilot|COMPLETED|0:0|579|regular_1|m3246|billing=256,cpu=256,energy=199764,mem=487802M,node=1\n"
-# GPU rows: no recorded m3246_g regular row exists yet. AllocTRES is verbatim from recorded job 60145930
-# (gpu-timing-20261023/receipts/sacct.txt, QOS gpu_debug), its fields reordered to the driver's -o list; the QOS strings
-# gpu_debug (that row) and gpu_shared (s5p squeue rows, 58815985) are recorded; gpu_premium is invented (a negative).
-GPU_TRES = "billing=128,cpu=128,energy=192516,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1"
+# GPU rows (amendment 4 rev 3): gpu_row() defaults to the RECORDED sacct row of the GPU reproduction 62555107
+# (receipts/connects-20261204/fetch-repro-20261204T002721Z/) verbatim: COMPLETED 0:0, elapsed 225, gpu_regular,
+# m3246_g and its AllocTRES, with only the JobID substituted to the fake's 5151 (and the JobName where a test needs
+# another job). A negative changes one named field. The QOS strings gpu_debug (60145930, gpu-timing-20261023) and
+# gpu_shared (s5p squeue rows, 58815985) are recorded negatives; gpu_premium is invented (a negative).
+GPU_TRES = "billing=128,cpu=128,energy=71195,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1"
 
 
 def gpu_row(qos="gpu_regular", account="m3246_g", state="COMPLETED", code="0:0", tres=GPU_TRES):
-    return "5151|ibucovf_gpurepro|%s|%s|623|%s|%s|%s" % (state, code, qos, account, tres)
+    return "5151|ibucovf_gpurepro|%s|%s|225|%s|%s|%s" % (state, code, qos, account, tres)
 
 
 def pilot_row(**f):   # the recorded pilot row with named fields replaced (a negative is one field off the recorded row)
@@ -766,9 +886,10 @@ class Driver(unittest.TestCase):
             self.assertIn("with a (gpu_)regular QOS, m3246_g and gres/gpu", out)
 
     def test_fetch_requires_gres_gpu(self):   # amendment 3
-        for tres in ("billing=128,cpu=128,energy=192516,mem=229802M,node=1",
-                     "billing=128,cpu=128,gres/gpu=0,mem=229802M,node=1",
-                     "billing=128,cpu=128,gres/gpu:a100=4,mem=229802M,node=1"):
+        assert GPU_TRES.count(",gres/gpu:a100=4,gres/gpu=4,") == 1
+        for tres in (GPU_TRES.replace(",gres/gpu:a100=4,gres/gpu=4,", ","),            # no gres/gpu item
+                     GPU_TRES.replace(",gres/gpu:a100=4,gres/gpu=4,", ",gres/gpu=0,"),  # zero GPUs
+                     GPU_TRES.replace(",gres/gpu=4,", ",")):                            # only the typed item
             self.assertEqual(self._fetch_rc(gpu_row(tres=tres))[0], 7, tres)
 
     def test_fetch_requires_regular_m3246_g_completed(self):
