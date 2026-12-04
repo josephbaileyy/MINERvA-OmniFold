@@ -23,6 +23,7 @@ the full case inventory is printed.
   - v1's layout directly under each flavour (<flavour>/config/ with the three card names), never opened.
 - Every case asserts the boundary: exactly one newline-terminated closed-list line on stdout, nothing on stderr, no canary
   or card sentinel in any capture. An INVALID run leaves no listing.* outside OUT/quarantine-do-not-read/."""
+import ast
 import hashlib
 import os
 import re
@@ -72,6 +73,64 @@ LISTING_RE = [re.compile(p) for p in (
     r"CRD FILE \S+ config/(CommonParam|G18_02b/ModelConfiguration|G18_02b/TuneGeneratorList)\.xml [0-9a-f]{64}",
     r"CRD ABSENT \S+ config/(CommonParam|G18_02b/ModelConfiguration|G18_02b/TuneGeneratorList)\.xml",
     r"CRD COUNT \S+ [0-9]+", r"CRD MATCH \S+ config/\S+\.xml (yes|no|absent)", r"CRD VERDICT (PASS -|FAIL [A-Z-]+)", r"CRD END")]
+
+
+
+def tree_bindings(src: str):
+    """(module, every binding of the name TREE in src), of any kind: assign, augmented or annotated assign, a tuple or
+    list target, walrus, for/with/comprehension/except/match targets, import-as, def/class, global/nonlocal, del."""
+    mod = ast.parse(src)
+    found = []
+    for n in ast.walk(mod):
+        if isinstance(n, ast.Name) and n.id == "TREE" and isinstance(n.ctx, (ast.Store, ast.Del)):
+            found.append(n)
+        elif isinstance(n, (ast.Global, ast.Nonlocal)) and "TREE" in n.names:
+            found.append(n)
+        elif isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "TREE":
+            found.append(n)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler)) and \
+                getattr(n, "name", None) == "TREE":
+            found.append(n)
+        elif type(n).__name__ in ("MatchAs", "MatchStar") and getattr(n, "name", None) == "TREE":
+            found.append(n)
+        elif type(n).__name__ == "MatchMapping" and getattr(n, "rest", None) == "TREE":
+            found.append(n)
+    return mod, found
+
+
+def tree_is(src: str, root) -> bool:
+    """True only if TREE has exactly one binding in src, a module-level `TREE = <literal>` equal to (root,), and src has
+    no dynamic write (the substrings globals() and setattr( are refused; neither is in crd-remote.py at v1.1)."""
+    if root is None or "globals()" in src or "setattr(" in src:
+        return False
+    try:
+        mod, found = tree_bindings(src)
+    except SyntaxError:
+        return False
+    if len(found) != 1:
+        return False
+    for stmt in mod.body:
+        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and stmt.targets[0] is found[0]:
+            try:
+                return ast.literal_eval(stmt.value) == (root,)
+            except (ValueError, TypeError, SyntaxError):
+                return False
+    return False
+
+
+def restore_modes(root) -> None:
+    """Give the owner rwx on every directory and rw on every file under root, top-down and never following a link, so
+    rmtree can remove fixtures that were moved after they were chmod 000 (their LOCKED path is stale)."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            q = os.path.join(dirpath, name)
+            if os.path.islink(q):
+                continue
+            try:
+                os.chmod(q, 0o700 if name in dirnames else 0o600)
+            except OSError:
+                pass
+
 
 TMP = Path(tempfile.mkdtemp(prefix="crd-harness."))
 SHIM = TMP / "shim"
@@ -197,7 +256,7 @@ FIXPKG_OK = fixture_pinned(PKG, FIXPKG)
 
 
 def mk_fix(root, specs):
-    """specs: one comma list per flavour, from all, no-tree, link-tree, v1-layout-only, bad-common, bad-model, bad-tgl, no-common, no-model, no-tgl,
+    """specs: one comma list per flavour, from all, no-tree, link-tree, tree-notdir, tree-eacces, v1-layout-only, bad-common, bad-model, bad-tgl, no-common, no-model, no-tgl,
     no-g18b, extra-file, extra-link, link-model, dangling-model, link-g18b, link-config, config-notdir, g18b-notdir, fifo-model,
     dir-model, sock-model, eacces-g18b, eacces-leaf, slow-model; or missing, flink, fnotdir. Extra root-level specs:
     no-release, release-notdir, link-cvmfs, link-larsoft, link-products, link-genie, link-release."""
@@ -230,6 +289,9 @@ def mk_fix(root, specs):
             continue
         if "link-tree" in items:
             os.symlink(canary_tree / f, fl / "GENIE-Generator")
+            continue
+        if "tree-notdir" in items:
+            write(fl / "GENIE-Generator", b"not a directory\n")
             continue
         b = fl / "GENIE-Generator"
         cfg = b / "config"
@@ -298,6 +360,8 @@ def mk_fix(root, specs):
         lock(real_cfg / "G18_02a")
         if "eacces-g18b" in items:
             lock(real_g)
+        if "tree-eacces" in items:
+            lock(b)
     lock(canary_tree)
     extra = specs[2:] if len(specs) > 2 else []
     if "no-release" in extra:
@@ -505,6 +569,7 @@ try:
         expect(Run(name, [ALL, ALL, spec]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-flavour", [ALL, "flink"]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-tree", ["link-tree", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
+    expect(Run("not-dir-tree", ["tree-notdir", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL NOT-DIR$")
     expect(Run("link-config", ["all,link-config", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-g18b", ["all,link-g18b", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
     expect(Run("link-candidate", ["all,link-model", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL LINK$")
@@ -519,6 +584,7 @@ try:
     expect(Run("not-dir-flavour", [ALL, "fnotdir"]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL NOT-DIR$")
     expect(Run("eacces-dir-not-absent", ["all,eacces-g18b", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL ACCESS-ERROR$")
     expect(Run("eacces-leaf", ["all,eacces-leaf", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL ACCESS-ERROR$")
+    expect(Run("eacces-tree", ["all,tree-eacces", ALL]), V.format("FAIL"), 1, r"^CRD VERDICT FAIL ACCESS-ERROR$")
     expect(Run("slow-op", ["all,slow-model", ALL], env={"CRD_STUB_T": "1"}), V.format("FAIL"), 1, r"^CRD VERDICT FAIL TIMEOUT$")
     # ---- the wall ----
     r = Run("wall-term", [ALL, ALL], env={"CRD_STUB_MODE": "stuck", "CRD_CONNECT_WALL": "2"})
@@ -729,13 +795,23 @@ try:
     # TREE comes from package (a)'s run 1, which hashed TuneId.cxx at <flavour>/<root>/src/Framework/Utils/ under
     # both flavours: the root is read from that committed transcript, never from this package.
     tid = TIDRUN.read_text().splitlines() if TIDRUN.exists() else []
-    roots = {ln.split()[2]: ln.split()[3].split("/")[0] for ln in tid
-             if ln.startswith("TID FILE ") and ln.split()[3].endswith("/src/Framework/Utils/TuneId.cxx")}
-    root_ok = tid[-2:] == ["TID VERDICT PASS -", "TID END"] and set(roots) == set(FL) and len(set(roots.values())) == 1
-    root = next(iter(roots.values())) if root_ok else None
-    check("tree-root-proven", root_ok and len(re.findall(r"^TREE = .*$", prod_remote, re.M)) == 1 and
-          re.search(rf'^TREE = \("{re.escape(root)}",\) ', prod_remote, re.M) is not None,
-          f"TREE is not package (a)'s proven source-tree root {root!r} ({TIDRUN})")
+    rows = [(ln.split()[2], ln.split()[3].split("/")[0]) for ln in tid
+            if ln.startswith("TID FILE ") and ln.split()[3].endswith("/src/Framework/Utils/TuneId.cxx")]
+    root_ok = tid[-2:] == ["TID VERDICT PASS -", "TID END"] and sorted(f for f, _ in rows) == sorted(FL) and \
+        len({r for _, r in rows}) == 1             # exactly one TuneId row per flavour, one shared root
+    root = rows[0][1] if root_ok else None
+    # TREE by AST: exactly one binding of any kind, its value the literal (root,); no globals()/setattr( (round 2, 4)
+    check("tree-root-proven", root_ok and tree_is(prod_remote, root),
+          f"TREE is not package (a)'s proven source-tree root {root!r} ({TIDRUN}), bound once and literally")
+    probe = TMP / "cleanup-probe"                  # a fixture moved after it was locked must not survive the cleanup
+    (probe / "a" / "b").mkdir(parents=True)
+    (probe / "a" / "b" / "f").write_bytes(b"x")
+    (probe / "a" / "b").chmod(0)
+    (probe / "a").chmod(0o500)
+    os.rename(probe / "a", probe / "moved")
+    restore_modes(probe)
+    shutil.rmtree(probe, ignore_errors=True)
+    check("cleanup-moved-lock", not probe.exists(), "a moved, locked fixture survived restore_modes and rmtree")
     check("production-bound", re.search(rf"^BOUND={sha(PKG / 'crd-remote.py')} ", prod_conn, re.M) is not None and
           re.search(rf"^VBOUND={sha(PKG / 'validate-crd.py')} ", prod_conn, re.M) is not None,
           "BOUND/VBOUND are not the production files' sha256")
@@ -752,9 +828,11 @@ finally:
             p.chmod(0o700)
         except OSError:
             pass
+    restore_modes(TMP)                             # also fixtures moved after locking (their LOCKED path is stale)
     shutil.rmtree(TMP, ignore_errors=True)
 
 n_pass = sum(ok for _, ok in RESULTS)
 print("INVENTORY " + " ".join(n for n, _ in RESULTS))
 print(f"CASES {len(RESULTS)} PASS {n_pass} FAIL {len(RESULTS) - n_pass}")
-sys.exit(0 if n_pass == len(RESULTS) else 1)
+print("CLEANUP: removed" if not TMP.exists() else f"CLEANUP: LEFTOVER {TMP}")
+sys.exit(0 if n_pass == len(RESULTS) and not TMP.exists() else 1)

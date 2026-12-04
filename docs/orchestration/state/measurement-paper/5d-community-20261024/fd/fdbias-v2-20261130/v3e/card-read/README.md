@@ -23,7 +23,7 @@ step 0b on the tag's copies (`step0/`).
 
 | file | sha256 | what it does |
 |---|---|---|
-| `crd-remote.py` | `73cf0c6569f53d587404185e1e038b24ed53cdd39aa9fa95d3c5b5a57b269d82` | The remote. Package (a)'s walk, open and hash functions are byte-identical (only `say()`'s prefix differs), except that v1.1's `candidate()` walks TREE before the candidate's directories. New: TREE = ("GENIE-Generator",), walked like every component (lstat, no-follow, O_DIRECTORY); PINS (the step-0 shas), the count (`listdir` on the G18_02b dir fd, `lstat` per entry, non-directories counted, no name returned), and the verdict: NO-CANDIDATE > MISMATCH > COUNT > PASS. |
+| `crd-remote.py` | `73cf0c6569f53d587404185e1e038b24ed53cdd39aa9fa95d3c5b5a57b269d82` | The remote. Package (a)'s walk, open and hash functions are byte-identical (only `say()`'s prefix differs), except that v1.1's `candidate()` and `count()` both walk TREE first. New: TREE = ("GENIE-Generator",), walked like every component (lstat, no-follow, O_DIRECTORY); PINS (the step-0 shas), the count (`listdir` on the G18_02b dir fd, `lstat` per entry, non-directories counted, no name returned), and the verdict: NO-CANDIDATE > MISMATCH > COUNT > PASS. |
 | `validate-crd.py` | `221d645e3bee6f21bd60cde183b920f0c16378d93ae3955d082c9ef6ee8acc71` | The validator. Package (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It has the card schema (three candidate lines then `CRD COUNT` per flavour), recomputes MATCH and the verdict from FILE/ABSENT/COUNT and PINS, and adds a count phase to the cut-short rules. |
 | `connect-crd.sh` | `8c6e04b45cbb8b9e387da72173dc492fe0da9de2d7dda67edcfc8c5e26c86747` | The connector. Package (a)'s with P1–P6 unchanged; names only, and no HEADER-ONLY. v1.1 changes only BOUND and the header's version. |
 | `harness-crd.py` | `7c40ed2e6d893089561a6784ba8bb8939c42fcd7db2fcfd943cf819d115394bc` | 116 cases (below). |
@@ -41,25 +41,30 @@ the top-level OUT files. The quarantine is unread by design, and the remote's st
 scanned separately. Some direct `check()` cases do not go through `boundary()` (L10). The canaries are chmod 000:
 - config/G18_02a/;
 - a top-level config/OtherAlgorithm.xml;
-- a config/G18_02b/ subdirectory, present in every fixture, never counted, never opened;
+- a config/G18_02b/ subdirectory, present in every fixture that builds the normal layout (not in the missing, linked,
+  not-a-directory, no-tree, tree-not-a-directory or v1-layout-only flavours), never counted, never opened;
 - the extra-file and link targets;
 - the target tree of a followed flavour link.
 
-**Cases (112):** the verdicts, the count (extra-file, extra-link, no-g18b, absent-beats-count, mismatch-beats-count), the
+**Cases** (116 at v1.1's first receipts, plus three in round 2; each receipt's CASES line is the count): the verdicts, the count (extra-file, extra-link, no-g18b, absent-beats-count, mismatch-beats-count), the
 walk and links, the leaves and access, the wall and interruption, the quarantine, forged, lying and damaged transcripts
 (count-lie-only, count-noncanonical), the cut-short rules with the count phase, refusals, and fault injection on the
 remote (fstat, read, close, the count's listdir and lstat, and the count's value with a link not followed). It also
 checks the production package itself. **v1.1** builds every fixture on the install's layout (cards under
 `<flavour>/GENIE-Generator/`), with v1's layout as a chmod-000 decoy under every flavour. It adds four cases:
-- `no-tree`: v1's run 1 reproduced line for line;
+- `no-tree`: v1's run 1's sequence and verdict (three ABSENT lines for the first flavour, NO-CANDIDATE, END); the
+  header carries the local Python version, not run 1's `3.6`;
 - `v1-layout-only`: valid cards at v1's path and no TREE, still NO-CANDIDATE;
 - `link-tree`: LINK;
 - `tree-root-proven`: TREE equals the root that package (a)'s run 1 hashed TuneId.cxx under in both flavours, read from
-  that committed transcript.
+  that committed transcript (exactly one TuneId row per flavour). Round 2: by AST, TREE must have exactly one binding
+  of any kind in crd-remote.py, a module-level literal equal to (root,), and the file may not contain `globals()` or
+  `setattr(`.
 It also adds four mutants: TREE dropped from the candidate walk, from the count walk, TREE's literal changed, and a TREE
-symlink followed.
+symlink followed. **Round 2** (read crd-v11) adds the cases `not-dir-tree`, `eacces-tree` and `cleanup-moved-lock`,
+and the mutants `tree-concat`, `tree-augassign`, `tree-global-rebind` and `restore-modes-gone`.
 
-**Limits** (package (a)'s L1–L5 carry over, plus):
+**Limits** (package (a)'s L1–L5 carry over, plus L6–L13):
 - **L6, scope.** The card check covers the tune's own cards and CommonParam.xml, as ruling (b) scopes it. Per-algorithm
   default XMLs elsewhere under `config/` are outside the ruling and are not checked.
 - **L7, the count.** It counts non-directory entries, so it shows the layout equals the tag's (two cards). It cannot
@@ -84,7 +89,19 @@ symlink followed.
   - `production-pins` does not check step 0's tag line, trailer, row uniqueness or commit (that record was committed
     before use at 31ef09d8 and reviewed at CR-1).
 
-**v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness.
+- **L11, the free-space monitor's gap** (round 2, finding 9). A disk that fills and frees again between two 0.5 s
+  samples, with the connector's diagnostic hidden, can still let a mutant be credited. <!-- absence-ok: a stated residual of the runner; not a claim about any result -->
+- **L12, dynamic writes to TREE** (round 2, finding 4). `tree-root-proven` refuses every syntactic binding and the
+  substrings `globals()` and `setattr(`; other dynamic writes (`exec`, `vars()`, `sys.modules`) are not checked.
+- **L13, a TREE link in the count walk** (round 2, finding 6). It is unreachable: the candidate walk always opens
+  TREE first and stops on a link (`link-tree`), so no case can reach the count walk with TREE a link.
+
+**v1.1 runner rule** (the director, 2026-12-04, after a full disk made two mutants of the first v1.1 run "survive"; that run was stopped and is not used): an infrastructure error is never a verdict. A mutant is INVALID and the campaign stops (exit 3) on a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running it. `test_mutants_crd_runner.py` (7 tests) checks this without the harness. **Round 2** (read crd-v11, findings 8–10, the director's rulings): the stderr pattern is `^[\w.]+: \[Errno -?\d+\]`
+(qualified names, negative errnos); "No space left on device" or "Disk quota exceeded" anywhere in either stream is
+INVALID; a statvfs monitor samples /tmp and the worktree's filesystem every 0.5 s during each run and around the
+baseline, and a least free space below 2 GiB makes the run INVALID (a connector's ENOSPC is hidden behind its closed
+stderr); the campaign refuses to start below 30 GiB free; the runner's own timeout is INVALID; and a harness run that
+leaves its temporary directory (`CLEANUP: LEFTOVER`) fails the campaign. `test_mutants_crd_runner.py` has 17 tests.
 
 **v1.1 receipts**, both at head `21938f8d`, run from a separate clean worktree under nice 10 with threads 1 (head
 unchanged and tree clean at the end, 2026-12-04T09:12:14Z):
@@ -96,7 +113,9 @@ unchanged and tree clean at the end, 2026-12-04T09:12:14Z):
   device`. It was stopped and is not used; the runner rule above came from it.
 - Housekeeping finding: a completed harness run leaves its `/tmp/crd-harness.*` directory behind (96 after this
   campaign, a few MB in all). Some fixtures are moved after they are chmod 000, so the cleanup's restore misses them and
-  `rmtree(..., ignore_errors=True)` leaves the tree. It affects no result; the director rules on when to fix it.
+  `rmtree(..., ignore_errors=True)` leaves the tree. It affects no result. Fixed in round 2 (the director's condition):
+  `restore_modes()` gives the owner every mode under the temporary tree before the rmtree, `cleanup-moved-lock` tests
+  it, the harness prints `CLEANUP: removed` or `CLEANUP: LEFTOVER`, and the runner fails on any leftover.
 
 **v1 receipts** (superseded by v1.1; kept as the record of what run 1 launched), both at head `b922455a`, run from a
 separate clean worktree under nice 10 with threads 1 (head unchanged and tree clean at the end, 2026-12-04T00:01:51Z):

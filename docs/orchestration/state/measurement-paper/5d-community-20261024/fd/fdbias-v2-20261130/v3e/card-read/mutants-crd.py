@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -46,6 +47,14 @@ MUTANTS = [
     ("tree-dropped", R, "v1-layout-only", "        for name in TREE + tuple(parts[:-1]):\n", "        for name in parts[:-1]:\n"),
     ("count-tree-dropped", R, "no-tree", "        for name in TREE + COUNT_DIR:\n", "        for name in COUNT_DIR:\n"),
     ("tree-literal", R, "tree-root-proven", 'TREE = ("GENIE-Generator",)', 'TREE = ("GENIE",)'),
+    # round 2 (read crd-v11, finding 4): any other binding or a non-literal value of TREE is refused
+    ("tree-concat", R, "tree-root-proven", 'TREE = ("GENIE-Generator",)', 'TREE = ("GENIE-Generator",) + ()'),
+    ("tree-augassign", R, "tree-root-proven", 'TREE = ("GENIE-Generator",)   # the source-tree root under each flavour; CANDIDATES and COUNT_DIR are relative to it\n',
+     'TREE = ("GENIE-Generator",)   # the source-tree root under each flavour; CANDIDATES and COUNT_DIR are relative to it\nTREE += ()\n'),
+    ("tree-global-rebind", R, "tree-root-proven", "def main(argv):\n", "def main(argv):\n    global TREE\n    TREE = TREE\n"),
+    # round 2 (the director's canary condition): the cleanup restores every mode, so moved locked fixtures go too
+    ("restore-modes-gone", "harness-crd.py", "cleanup-moved-lock",
+     "            try:\n                os.chmod(q, 0o700 if name in dirnames else 0o600)\n", "            try:\n                pass\n"),
     ("tree-follows", R, "link-tree",
      '        d = flavour_fd\n        for name in TREE + tuple(parts[:-1]):\n            d = open_dir(d, name, t, "ABSENT")\n'
      '            fds.append(d)\n',
@@ -224,6 +233,11 @@ def harness(d: Path):
     r = subprocess.run([sys.executable, "-I", str(d / "harness-crd.py")], capture_output=True, text=True,
                        env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CRD_PKG": str(d),
                             "CRD_STEP0": str(STEP0), "CRD_TIDRUN": str(TIDRUN)}, timeout=3600)
+    return parse(r)
+
+
+def parse(r):
+    """(r, the case inventory or None if the tally does not reconcile, the failing cases) from a harness run."""
     inv = re.search(r"^INVENTORY (.*)$", r.stdout, re.M)
     failed = re.findall(r"^CASE (\S+): FAIL", r.stdout, re.M)
     passed = re.findall(r"^CASE (\S+): PASS$", r.stdout, re.M)
@@ -235,41 +249,79 @@ def harness(d: Path):
     return r, names, failed
 
 
-# An infrastructure error is never a verdict (the director, 2026-12-04, after an ENOSPC made two mutants "survive"):
-# a full disk named anywhere in the harness's output, or an errno-bearing OSError traceback in the harness's own stderr
-# (the cases' injected EIO faults stay inside their transcripts), or an unreconciled tally (the run did not complete).
-DISK_FULL = re.compile(r"No space left on device|\bENOSPC\b|\[Errno 28\]")
-HARNESS_OSERROR = re.compile(r"^\w*Error: \[Errno \d+\]", re.M)
+# An infrastructure error is never a verdict (the director, 2026-12-04, after an ENOSPC made two mutants "survive";
+# round 2 of read crd-v11, findings 8 and 9). A mutant is INVALID, and the campaign stops, on:
+# - a full disk or exceeded quota named anywhere in the harness's output;
+# - an errno-bearing exception line in the harness's own stderr, qualified names and negative errnos included (the
+#   cases' injected EIO faults stay inside their transcripts);
+# - an unreconciled tally (an incomplete run), or the runner's own timeout;
+# - free space on /tmp or the worktree's filesystem below FLOOR at any 0.5 s sample during the run (a fill that comes and
+#   goes between two samples is a stated limit), since a connector's ENOSPC is hidden behind its closed stderr;
+# - an OSError while preparing or running the mutant.
+DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded|\bENOSPC\b|\[Errno 28\]")
+HARNESS_OSERROR = re.compile(r"^[\w.]+: \[Errno -?\d+\]", re.M)
+FLOOR = 2 * 1024 ** 3               # bytes; the least free space a run may see
+START_GATE = 30 * 1024 ** 3         # bytes; the campaign refuses to start below this
+WATCH = ("/tmp", str(HERE))         # the harness's temporary tree, and the worktree's filesystem
+POLL = 0.5
 
 
-def classify(r, inv, failed, baseline, target) -> str:
+def free_now(paths=WATCH) -> int:
+    try:
+        return min(shutil.disk_usage(p).free for p in paths)
+    except OSError:
+        return 0
+
+
+def watched(fn, *a, poll=POLL):
+    """(fn(*a), the least free space seen on WATCH, sampled before, every `poll` seconds during, and after the call)."""
+    low, stop = [free_now()], threading.Event()
+
+    def loop():
+        while not stop.wait(poll):
+            low.append(free_now())
+    th = threading.Thread(target=loop, daemon=True)
+    th.start()
+    try:
+        out = fn(*a)
+    finally:
+        stop.set()
+        th.join()
+    return out, min(low + [free_now()])
+
+
+def classify(r, inv, failed, baseline, target, low=None) -> str:
     """KILLED, SURVIVED or INVALID for one mutant's harness run (inv is None when the tally did not reconcile)."""
-    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or HARNESS_OSERROR.search(r.stderr) or inv is None:
+    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or HARNESS_OSERROR.search(r.stderr) or inv is None \
+            or (low is not None and low < FLOOR):
         return "INVALID"
     return "KILLED" if r.returncode != 0 and inv == baseline and target in failed else "SURVIVED"
 
 
-def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=print) -> int:
-    """Run each mutant; stop at the first INVALID (an OSError while preparing or running it counts too). Exit code:
-    0 every mutant killed, 1 a survivor or anchor error, 3 stopped INVALID (nothing after it is run or credited)."""
+def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=print, watch=watched) -> int:
+    """Run each mutant; stop at the first INVALID. Exit code: 0 every mutant killed and every harness run cleaned up,
+    1 a survivor, an anchor error or a leftover directory, 3 stopped INVALID (nothing after it is run or credited)."""
     harness_fn, package_fn = harness_fn or harness, package_fn or package
-    surv = err = 0
+    surv = err = left = 0
     for name, f, target, old, new in mutants:
         if src[f].count(old) != 1:
             out(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
         d = td / name
+        low = None
         try:
             package_fn(d, f, old, new)
-            r, inv, failed = harness_fn(d)
-            verdict = classify(r, inv, failed, baseline, target)
-        except OSError as e:
+            (r, inv, failed), low = watch(harness_fn, d)
+            verdict = classify(r, inv, failed, baseline, target, low)
+        except (OSError, subprocess.TimeoutExpired) as e:
             r, inv, failed = subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}"), None, []
             verdict = "INVALID"
         if verdict == "INVALID":
-            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run; rc {r.returncode}; "
-                f"tail {(r.stderr or r.stdout)[-200:]!r})")
+            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run; rc {r.returncode}; least free "
+                f"{low}; tail {(r.stderr or r.stdout)[-200:]!r})")
             out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
             return 3
+        if "CLEANUP: removed" not in r.stdout:
+            left += 1
         if verdict == "KILLED":
             out(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing cases)")
         else:
@@ -277,7 +329,8 @@ def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=
                 f"{'= baseline' if inv == baseline else 'DIFFERS'}; failing: {failed}; tail {r.stderr[-200:]!r})"); surv += 1
         shutil.rmtree(d, ignore_errors=True)
     out(f"MUTANTS {len(mutants)}; not killed by their target: {surv}; anchor errors: {err}")
-    return 1 if surv or err else 0
+    out(f"HARNESS CLEANUP: {left} of {len(mutants) - err} mutant runs left a temporary directory")
+    return 1 if surv or err or left else 0
 
 
 def main() -> int:
@@ -286,13 +339,17 @@ def main() -> int:
         if not re.search(rf"^{var}={want} ", src[C], re.M):
             print(f"PRODUCTION {var}: does not bind {g} ({want}); refusing to run")
             return 2
+    if free_now() < START_GATE:
+        print(f"START GATE: {free_now()} bytes free on {WATCH}, below {START_GATE}; refusing to start")
+        return 2
     with tempfile.TemporaryDirectory() as td:
         package(Path(td) / "baseline")
-        r, baseline, failed = harness(Path(td) / "baseline")
-        if r.returncode != 0 or not baseline or failed or classify(r, baseline, failed, baseline, "") == "INVALID":
-            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}); {r.stdout[-300:]!r}")
+        (r, baseline, failed), low = watched(harness, Path(td) / "baseline")
+        if r.returncode != 0 or not baseline or failed or classify(r, baseline, failed, baseline, "", low) == "INVALID" \
+                or "CLEANUP: removed" not in r.stdout:
+            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}; least free {low}); {r.stdout[-300:]!r}")
             return 2
-        print(f"BASELINE: {len(baseline)} cases, all PASS")
+        print(f"BASELINE: {len(baseline)} cases, all PASS; cleaned up; least free {low} bytes")
         return campaign(MUTANTS, Path(td), baseline)
 
 
