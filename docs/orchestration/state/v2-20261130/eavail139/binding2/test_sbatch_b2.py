@@ -52,12 +52,12 @@ def max_concurrent(events):
 class TestSupervisor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # `wait -n` needs bash >= 4.3 (Perlmutter runs bash 5); macOS /bin/bash 3.2 cannot run the loop. Fail closed,
-        # never skip: run this file on Linux (e.g. python:3.11-slim-bookworm, bash 5.2).
+        # the supervisor needs bash >= 4 (arrays, ${!arr[@]}); macOS /bin/bash 3.2 cannot run it. Fail closed, never
+        # skip: run this file on Linux (python:3.11-slim-bookworm has bash 5.2).
         v = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"], capture_output=True,
                            text=True).stdout.split()
-        if not (len(v) == 2 and (int(v[0]), int(v[1])) >= (4, 3)):
-            raise AssertionError(f"bash {'.'.join(v)} has no `wait -n`; run this test under bash >= 4.3 (Linux)")
+        if not (len(v) == 2 and int(v[0]) >= 4):
+            raise AssertionError(f"bash {'.'.join(v)} is older than 4; run this test under bash >= 4 (Linux)")
 
     def test_concurrency_never_exceeds_par(self):
         plan = {f"c{i}.json": (0.6, 0) for i in range(5)}
@@ -75,6 +75,14 @@ class TestSupervisor(unittest.TestCase):
         self.assertEqual(started, ["c0.json"])
         self.assertIn("not launched", out)
         self.assertIn("c0.json exit 11", out)
+
+    def test_success_with_more_endpoints_than_par_exits_0(self):
+        """G1: with PAR < N, every success must still report exit 0 (no double wait returning 127)."""
+        plan = {f"c{i}.json": (0.3, 0) for i in range(4)}
+        rc, out, ev = run_loop(1, plan)
+        self.assertEqual(rc, 0, out)
+        for i in range(4):
+            self.assertIn(f"c{i}.json exit 0", out)
 
     def test_every_launched_exit_is_reported(self):
         plan = {"c0.json": (0.2, 0), "c1.json": (0.2, 0)}

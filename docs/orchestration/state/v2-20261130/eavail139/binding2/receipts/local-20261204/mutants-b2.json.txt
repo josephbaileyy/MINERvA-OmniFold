@@ -1,20 +1,20 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "9a0a1fff69d324cbeaf6cc98469759b20ebdd443675379870b4cea0ca398ae15",
+ "harness_sha256": "b8043aaff0abd4c839a93642d95bb11cfea71d8782f4c4af5ac7ecd2e8047132",
  "files": {
-  "eavail139_b2_job.py": "4a378342070011e176cd9c56947d67505c225d32446efb5110768142368de73c",
-  "test_eavail139_b2_job.py": "470077056350a6f2e341c4756ea98f71035951e4d5b40b3cfdd84218b1efeba5",
+  "eavail139_b2_job.py": "ac626cde606625c11be35c98a53168298d7e2e7989ff3249cc634dc36cff550f",
+  "test_eavail139_b2_job.py": "fb0e3b543e5df6a6ccd5415b9635299ab760f6bf46ead5df242c847c17b22e0d",
   "eavail139_cexact.py": "63f10591b8225021ccf448d85ce568547ad786045d00e1f799d9b4fbac5a922e",
-  "test_eavail139_cexact.py": "ce6505656dedaa2dd040e9347c8fcdee30cb7eac78982a0a763ecb71c65450b6"
+  "test_eavail139_cexact.py": "3fe478915860943436df4a1320223e8d2ed164a4af79410bd7c955e5f6b13313"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tail": "_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpplcuaqkk/ns/deploy/dump.py'>\n  return hashlib.sha256(open(p, \"rb\").read()).hexdigest()\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\n\n----------------------------------------------------------------------\nRan 39 tests in 1.426s\n\nOK\n"
+   "tail": "_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp97azy24x/ns/deploy/dump.py'>\n  return hashlib.sha256(open(p, \"rb\").read()).hexdigest()\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\n\n----------------------------------------------------------------------\nRan 43 tests in 1.716s\n\nOK\n"
   },
   "cexact": {
    "rc": 0,
-   "tail": "ader.test_missing_branch_refuses) ... ok\ntest_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ... ok\ntest_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 0.008s\n\nOK\n"
+   "tail": "ader.test_missing_branch_refuses) ... ok\ntest_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ... ok\ntest_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 0.010s\n\nOK\n"
   }
  },
  "mutants": [
@@ -116,6 +116,48 @@
   },
   {
    "target": "job",
+   "name": "BKG_KEYSET_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "BKG_META_LINK_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_READBACK_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_MTIME_NOT_CARRIED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_INPUT_NOT_PRODUCED_OFF",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "PREFLIGHT_OUT_OK_BYPASSED",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_SRC_UNBOUND",
+   "verdict": "killed",
+   "why": "FAILED (failures=1)"
+  },
+  {
+   "target": "job",
    "name": "TOOL_RC_OFF",
    "verdict": "killed",
    "why": "FAILED (failures=1)"
@@ -172,13 +214,13 @@
    "target": "cexact",
    "name": "CX_NO_SORT",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "FAILED (failures=2)"
   },
   {
    "target": "cexact",
    "name": "CX_NO_NAN_CANON",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "FAILED (failures=2)"
   },
   {
    "target": "cexact",
@@ -206,7 +248,7 @@
   }
  ],
  "summary": {
-  "mutants": 31,
-  "killed": 31
+  "mutants": 38,
+  "killed": 38
  }
 }

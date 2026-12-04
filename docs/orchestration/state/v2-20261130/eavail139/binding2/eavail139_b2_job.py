@@ -387,8 +387,15 @@ def step_stage(cfg, s, log, produced=None):
     finally:
         os.close(fi)
     got = h.hexdigest()
-    log[-1].update({"bytes": n, "sha256": got, "copy_seconds": round(time.time() - t0, 1),
+    # G6 (read b2-r1, Grok): the copy is read back from disk; its own hash must equal the source stream's
+    back = sha256_nofollow(dst)
+    log[-1].update({"bytes": n, "sha256": got, "readback_sha256": back, "copy_seconds": round(time.time() - t0, 1),
                     "mtime_ns_carried": src_st.st_mtime_ns})
+    if back != got:
+        st = os.lstat(dst)
+        if (st.st_ino, st.st_dev) == (ident.st_ino, ident.st_dev):
+            os.unlink(dst)
+        raise Refused(STOP, f"{s['name']}: the copy read back as {back}, not the streamed {got}; the copy was removed")
     if got != want:
         st = os.lstat(dst)
         ours = (st.st_ino, st.st_dev, st.st_size) == (ident.st_ino, ident.st_dev, ident.st_size)
@@ -497,10 +504,13 @@ def step_bkgrec(cfg, s, log):
         raise Refused(STOP, f"{s['name']}: {s['bkg']} holds {sorted(rec)}, not exactly bkg_nd, bkg_reco, bkg_w, meta")
     # M16 (read b2-r1): the bkg belongs to the C-NULL'd npz: its meta names that npz's sha
     with np.load(s["bkg"], allow_pickle=False) as z:
-        try:
-            meta = json.loads(str(np.asarray(z["meta"]).item()))
-        except (ValueError, TypeError):
-            raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta is not JSON") from None
+        meta_text = str(np.asarray(z["meta"]).item())
+    try:
+        meta = json.loads(meta_text)
+    except (ValueError, TypeError):
+        raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta is not JSON") from None
+    # G5 (read b2-r1, Grok): the meta's sha is of its UTF-8 JSON text, not of numpy's UCS-4 array bytes
+    rec["meta"]["text_sha256_utf8"] = hashlib.sha256(meta_text.encode("utf-8")).hexdigest()
     if not isinstance(meta, dict) or meta.get("npz_sha256") != sha256_nofollow(s["npz"]):
         raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta npz_sha256 {meta.get('npz_sha256') if isinstance(meta, dict) else None!r}"
                             f" is not the sha of {s['npz']}")

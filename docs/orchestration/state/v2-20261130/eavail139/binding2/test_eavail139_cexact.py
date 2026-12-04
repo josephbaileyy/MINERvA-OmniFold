@@ -68,6 +68,12 @@ class TestDigest(unittest.TestCase):
         d[0][3] = c2[0][3]
         self.assertEqual(cx.multiset_digest(cx.canonical_rows(c2)), cx.multiset_digest(cx.canonical_rows(d)))
 
+    def test_g10_nan_payloads_at_different_rows(self):
+        a = [np.array([1.0, np.nan, 3.0]), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3)]
+        b = [np.array([np.frombuffer(np.uint64(0x7ff8000000000123).tobytes(), np.float64)[0], 3.0, 1.0]),
+             np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3)]
+        self.assertEqual(cx.multiset_digest(cx.canonical_rows(a)), cx.multiset_digest(cx.canonical_rows(b)))
+
     def test_empty_refused(self):
         with self.assertRaises(cx.Refused):
             cx.multiset_digest(np.zeros((0, 7)))

@@ -280,15 +280,15 @@ class TestSubmit(RigCase):
         self.assertIn("PAR 1 -> 1", (r.t / "OUT" / "quota.txt").read_text())
 
     def test_quota_units_are_bytes_at_the_4_to_3_boundary(self):
-        """showquota's TiB is 2**40 bytes, PER_EP_BYTES is 60e9 bytes (decimal), and used is padded by one display unit
-        (0.01 TiB, B5). At 20.00 TiB quota: 17.77 TiB used gives PAR_OK 4 ((18 - 17.78) * 2**40 = 2.4189e11 B / 6e10)
-        and 17.78 gives 3 (2.3090e11 B / 6e10). Mixing units (60 GiB, decimal TiB) or dropping the pad moves this
-        boundary, so a case then fails."""
-        for used, want in (("17.77", 4), ("17.78", 3)):
+        """showquota's TiB is 2**40 bytes; STAGE_BYTES 55e9 and KEEP_BYTES 6e9 are decimal; used is padded by 0.01
+        TiB (B5); every endpoint keeps KEEP_BYTES (G2). Pilot (N=1) at 20.00 TiB quota: 17.78 TiB used gives
+        floor(((18 - 17.79) * 2**40 - 6e9) / 55e9) = 4, and 17.79 gives 3. A unit slip (GiB, decimal TiB), a dropped
+        pad or a dropped KEEP term moves this boundary, so a case then fails."""
+        for used, want in (("17.78", 4), ("17.79", 3)):
             r = self.make({"showquota": f"| pscratch | {used} TiB | 20.00 TiB | 88.9% |\n"})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 0, out)
-            self.assertIn(f"headroom to 90%: {want} endpoint(s) of 60000000000 bytes",
+            self.assertIn(f"headroom to 90%: {want} concurrent stage(s) of 55000000000 bytes",
                           (r.t / "OUT" / "quota.txt").read_text())
 
     def test_a_symlinked_input_component_refuses(self):

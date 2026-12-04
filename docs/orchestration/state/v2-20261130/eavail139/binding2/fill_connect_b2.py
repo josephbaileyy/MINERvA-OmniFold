@@ -5,7 +5,7 @@ Usage: fill_connect_b2.py fill  {pilot|prod} BINDING_DIR [--pilot-out DIR]   wri
        fill_connect_b2.py check {pilot|prod} BINDING_DIR [--pilot-out DIR]   refills in memory and compares byte for byte
 
 Only these template lines are filled, each matched EXACTLY (a missing or duplicated anchor refuses):
-  line 2's "(__PHASE__:" comment, PHASE=, ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, PER_EP_BYTES=, CONFIGS=, FILES_SHA=.
+  line 2's "(__PHASE__:" comment, PHASE=, ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, STAGE_BYTES=, KEEP_BYTES=, CONFIGS=, FILES_SHA=.
 Every other line must be byte-identical between the template and the result (the positive diff); the template's own
 sed expressions for the job script (which name __NAME__, __LIMIT__, ...) are therefore never touched.
 
@@ -31,8 +31,11 @@ PHASES = {
     "pilot": {"NAME": "eav139_b2pil", "LIMIT": "02:00:00", "LIMIT_S": "7200"},
     "prod": {"NAME": "eav139_b2prd", "LIMIT": "06:00:00", "LIMIT_S": "21600"},
 }
-# per concurrent endpoint at peak: the 53.85 GB staged omnifile + the 1.55 GB CV copy + ~3 GB of outputs, rounded up
-PER_EP_BYTES = str(60 * 10**9)
+# G2 (read b2-r1): STAGE_BYTES per RUNNING endpoint (the 53.85 GB staged omnifile, rounded up; deleted after its
+# C-EXACT) and KEEP_BYTES per endpoint for the whole job (CV copy 1.55 GB + the dumps, v2 copy and receipts ~2.5 GB,
+# rounded up), both decimal bytes
+STAGE_BYTES = str(55 * 10**9)
+KEEP_BYTES = str(6 * 10**9)
 FIXED = ["eavail139_b2_job.py", "eavail139_cexact.py", "eavail139_b2.sbatch.template", "protected-list.txt"]
 
 
@@ -104,7 +107,8 @@ def anchors(phase, configs, files_sha, par):
         "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}",
         "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
         "PAR=__PAR__": f"PAR={v['PAR']}",
-        "PER_EP_BYTES=__PER_EP_BYTES__": f"PER_EP_BYTES={PER_EP_BYTES}",
+        "STAGE_BYTES=__STAGE_BYTES__": f"STAGE_BYTES={STAGE_BYTES}",
+        "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={KEEP_BYTES}",
         'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
         'FILES_SHA="__FILES_SHA__"': 'FILES_SHA="' + "\n".join(f"{s} {r}" for r, s in files_sha) + '"',
     }

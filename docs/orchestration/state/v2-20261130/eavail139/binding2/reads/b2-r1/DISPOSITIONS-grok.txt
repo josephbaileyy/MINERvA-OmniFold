@@ -1,0 +1,39 @@
+Binding 2 r1 (1efeaa1c), read family 2: Grok 1.0.100 (grok-4.7, high, --sandbox read-only, run from the copied inputs
+only; stderr empty: no "sandbox could not be applied" warning). Verdict NOT READY, 2 BLOCKER + 6 MAJOR + 2 MINOR.
+Dispositions by ibu-chi, 2026-12-04, in r2.1 (several were already fixed in r2 from family 1; cross-referenced).
+
+G1 BLOCKER supervisor double wait (wait -n then wait PID) -> FIXED. The supervisor polls with kill -0 and waits on each
+   pid exactly once (reap()); a non-zero status stops launches. Tests: test_sbatch_b2.py 4 cases under bash 5.2, incl.
+   test_success_with_more_endpoints_than_par_exits_0; the same loop also run under bash 4.4.23
+   (receipts/local-20261204/sbatch-loop-bash44.txt: all four exit 0, loop rc 0). The sbatch requires bash >= 4.
+G2 BLOCKER the pscratch cap ignores bytes that finished endpoints keep -> FIXED.
+   PAR_OK = floor((0.90*quota - used - 0.01 TiB - N*KEEP_BYTES) / STAGE_BYTES), STAGE_BYTES 55e9 per running endpoint
+   (the omnifile, deleted after C-EXACT), KEEP_BYTES 6e9 per endpoint for the whole job. Harness boundary (pilot N=1):
+   17.78 TiB -> 4, 17.79 -> 3. Production (N=9) at the 12-02 17.77 TiB: PAR_OK 3.
+G3 MAJOR collector drift between the dump tree and main's reader -> ESTABLISHED by AST closure diff (not assumed): every
+   unfold_2d function the patch tool and lateral() call (get_pot_scales, in_truth_phase_space, _sanitize_band_for_branch,
+   load_flux_bins, the edges and constants, and their in-module callees: 10 names) is source-identical at c1cba7bf and
+   main; in unfold_nd (13 names) only collect_signal_nd, collect_truth_denom_nd, _addr_int differ, plus the new
+   _apply_eavail_pion/_eavail_index, and the diff is purely the additive EAVAIL139 D4 keyword eavail_pion=None, which
+   reads no MC_npip and returns today's arrays when None (the patch reader's path). BeamAngleX_0: see family 1 M15
+   (lateral() and the five collector files byte-identical at 0918f95b and c1cba7bf).
+G4 MAJOR environment pinning -> DISPOSITION as family 1 M15: C-NULL is the byte gate and fails closed before any patch;
+   the 2026-09-27 numpy/zlib/ROOT versions are not recorded anywhere, so they cannot be pinned; runtime versions are now
+   recorded in preflight.json. The flux 1e-12 tolerance in lateral() is the historical code's own check; a flux that
+   differs in its last bits changes the npz bytes and fails C-NULL (closed).
+G5 MAJOR R1 bkg record -> FIXED (key set exactly four: r2 M16) and the meta is now also hashed as its UTF-8 JSON text
+   (text_sha256_utf8). Tests: test_g5_meta_sha_is_of_the_utf8_text, test_g10_a_missing_bkg_array_stops.
+G6 MAJOR stage sha of the source stream; dst never read back; partials left -> FIXED. The copy is re-read from disk
+   (readback_sha256 must equal the streamed sha, else STOP and our copy removed); partials on an I/O error are removed
+   when provably ours (r2 M12). Tests: test_g6_stage_records_a_matching_readback, test_g6_a_bad_readback_stops_and_removes.
+G7 MAJOR a symlink at a staged path would make np.load / TFile.Open reach the protected original -> FIXED in r2 (B6):
+   every dump input must be a regular non-link file at its realpath whose (ino, dev, size) equals what this run's clean
+   copy/stage step recorded. Residual: a swap inside our own namespace between the check and the exec (no other writer).
+G8 MAJOR production can submit after a failed pilot -> FIXED in r2 (B4/M17): the prod fill needs the committed pilot
+   fetch (no STOP lines, COMPLETED 0:0, one RESULT ok for the pilot config, a clean C-NULL at the recorded sha).
+G9 MINOR --ignore-missing hides missing receipts -> FIXED. The fetch's check now permits only *.npz and *.root to be
+   missing; every other SHA256SUMS entry must exist and verify (plus r2 M11's required-receipt list).
+G10 MINOR test and mutant gaps -> FIXED: the NaN test now has payloads at different rows; mutants 38/38 (new: the bkg
+   key set and meta link, the stage read-back and mtime carry, dump inputs not produced, the out_ok bypass, an unbound
+   stage src). The sbatch throttle and the quota residual are covered by test_sbatch_b2.py and the connect harness
+   boundary case. The CV omnifile pin is now written in full in the binding: b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a.

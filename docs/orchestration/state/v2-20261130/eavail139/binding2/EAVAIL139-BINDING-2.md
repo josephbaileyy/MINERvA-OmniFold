@@ -1,10 +1,11 @@
-# EAVAIL139 BINDING 2 (DRAFT r2, 2026-12-04): A4, the ten lateral endpoints at 139.57 MeV
+# EAVAIL139 BINDING 2 (DRAFT r2.1, 2026-12-04): A4, the ten lateral endpoints at 139.57 MeV
 
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing** until the director binds it
 (with V1 AMENDMENT 1 below) and each connect has its GO and cov2d's ack.
 
-**r2 history.** r2 answers read family 1 of r1 (codex-school2, gpt-6.2-sol: NOT READY, 6 BLOCKER + 13 MAJOR).
-`reads/b2-r1/DISPOSITIONS-codex.txt` maps every finding to its fix and test. Read family 2 (Grok) is pending.
+**r2 / r2.1 history.** r2 answers read family 1 of r1 (codex-school2, gpt-6.2-sol: NOT READY, 6 BLOCKER + 13
+MAJOR); r2.1 answers family 2 (Grok 1.0.100, grok-4.7: NOT READY, 2 BLOCKER + 6 MAJOR + 2 MINOR).
+`reads/b2-r1/DISPOSITIONS-codex.txt` and `DISPOSITIONS-grok.txt` map every finding to its fix and test.
 
 **Governs:** `EAVAIL139-V1-DECLARATION.md` r4 (§2 row 1, §4 C-NULL and C-EXACT), as amended by **V1 AMENDMENT 1**
 (§0, bound together with this binding). The director's rulings of 2026-12-04 are R1 (the bkg reference), R2 (the
@@ -122,7 +123,8 @@ copies. The harness asserts that the dump argv names both, and that a run withou
      `mc_signal_reco` and of `mc_truth_denom`, in two files:
      - the staged lateral copy;
      - the CV omnifile `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root`
-       (b6d2651c…), binding 1's declared unprotected ROOT input (AMENDMENT 2), read once per job.
+       (`b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a`), binding 1's declared unprotected ROOT input
+       (AMENDMENT 2), read once per endpoint.
    - **The test.** Per tree, the NaN-canonicalised rows are lexsorted and hashed. The lateral's digest must equal
      the CV's for both trees.
    - **The event key, fixed here before any run.** step0's tree check of the CV omnifile
@@ -167,18 +169,21 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
   - fill_connect_b2.py takes PAR only by `--par`. The value and both operands go into the production receipt.
 - **The pscratch rule (the director, 2026-12-04; tier3's figures: 17.77 of 20.00 TiB used at the 12-02 read,
   88.8%, including IBUCOV-F's 0.648 TiB, which stays):** total pscratch usage stays at or below 90% of quota.
-  - Each concurrent endpoint holds at most PER_EP_BYTES = 60 GB at once: the 53.85 GB staged omnifile, the 1.55 GB
-    CV copy and about 3 GB of outputs, rounded up. The omnifile is deleted after its C-EXACT (§4 step 8).
+  - **The budget (read b2-r1, G2):** a RUNNING endpoint holds its staged omnifile, STAGE_BYTES = 55 GB (53.85 GB,
+    rounded up), deleted after its C-EXACT (§4 step 8). EVERY endpoint keeps KEEP_BYTES = 6 GB for the whole job
+    (the 1.55 GB CV copy, the dumps, the v2 copy and receipts, about 4.3 GB, rounded up).
   - The connect reads showquota at submit, a fresh read for each phase, and caps
-    PAR at PAR_OK = floor((0.90 × quota − used) / PER_EP_BYTES). The capped PAR is what the job script gets.
+    PAR at PAR_OK = floor((0.90 × quota − used − 0.01 TiB − N × KEEP_BYTES) / STAGE_BYTES). The capped PAR is what
+    the job script gets.
   - PAR_OK < 1 is a STOP and a report, with no override.
-  - **Units:** showquota's figures are converted to bytes with the unit it prints (TiB = 2^40 bytes), and
-    PER_EP_BYTES is 60 × 10^9 bytes (decimal; the omnifile sizes are decimal bytes). `used` is padded by one
-    showquota display unit (0.01 TiB) for its rounding and for growth before the job runs (read b2-r1, B5):
-    PAR_OK = floor((0.90 × quota − used − 0.01 TiB) / PER_EP_BYTES). The harness pins the boundary: at 20.00 TiB
-    quota, 17.77 TiB used gives PAR_OK 4 (2.4189e11 B / 6e10) and 17.78 gives 3 (2.3090e11 B / 6e10).
-  - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures (17.77 TiB),
-    PAR_OK = floor(2.4189e11 / 6e10) = 4 (the pilot's 1 fits).
+  - **Units:** showquota's figures are converted to bytes with the unit it prints (TiB = 2^40 bytes); STAGE_BYTES
+    and KEEP_BYTES are decimal bytes (the omnifile sizes are decimal). `used` is padded by one showquota display
+    unit (0.01 TiB) for its rounding and growth before the job runs (B5). The harness pins the boundary: pilot
+    (N = 1) at 20.00 TiB quota, 17.78 TiB used gives PAR_OK 4 and 17.79 gives 3.
+  - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures (17.77 TiB), the pilot's
+    PAR_OK is 4 (its 1 fits), and production's (N = 9) is 3.
+  - **The supervisor (G1):** polls with kill -0 and waits on each driver pid exactly once; a failure stops further
+    launches. It needs bash >= 4 (tested under 5.2 and 4.4).
 
 ## 6. OPEN for r2
 

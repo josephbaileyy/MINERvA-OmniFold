@@ -62,6 +62,13 @@ MUTANTS = [
      "if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != want:",
      "if False:"),
     ("job", "UNSTAGE_OWNERSHIP_OFF", 'if rec is None or rec.get("staged") != s["path"]:', 'if False and rec is None:'),
+    ("job", "BKG_KEYSET_OFF", 'if sorted(rec) != ["bkg_nd", "bkg_reco", "bkg_w", "meta"]:', "if False:"),
+    ("job", "BKG_META_LINK_OFF", 'if not isinstance(meta, dict) or meta.get("npz_sha256") != sha256_nofollow(s["npz"]):', "if False:"),
+    ("job", "STAGE_READBACK_OFF", "    if back != got:", "    if False:"),
+    ("job", "STAGE_MTIME_NOT_CARRIED", "            os.utime(fo, ns=(time.time_ns(), src_st.st_mtime_ns))\n", ""),
+    ("job", "DUMP_INPUT_NOT_PRODUCED_OFF", 'if os.path.realpath(p) != p or p not in produced_files:', "if False:"),
+    ("job", "PREFLIGHT_OUT_OK_BYPASSED", "    out_ok = False                    # B1", "    out_ok = True                     # B1"),
+    ("job", "STAGE_SRC_UNBOUND", 'if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'if False and not (isinstance(src, str) and os.path.isabs(src) and "//" not in src'),
     # tool steps
     ("job", "TOOL_RC_OFF", 'if rc not in s.get("ok_rc", [0]):', "if False:"),
     ("job", "TOOL_VERDICT_OFF", 'if s.get("require_verdict") and body.get("verdict") != s["require_verdict"]:', "if False:"),

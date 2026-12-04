@@ -81,8 +81,11 @@ FAKE_DUMP = textwrap.dedent('''
     out, bkg = arg("--out"), arg("--out-bkg")
     np.savez_compressed(out, MCgen=np.arange(6, dtype=np.float32).reshape(2, 3))
     npz_sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
-    np.savez_compressed(bkg, bkg_reco=np.ones((2, 5)), bkg_w=np.ones(2), bkg_nd=np.zeros(3),
-                        meta=json.dumps({"seconds": 1.0, "npz_sha256": "0" * 64 if sc.get("bad_meta") else npz_sha}))
+    arrs = dict(bkg_reco=np.ones((2, 5)), bkg_w=np.ones(2), bkg_nd=np.zeros(3),
+                meta=json.dumps({"seconds": 1.0, "npz_sha256": "0" * 64 if sc.get("bad_meta") else npz_sha}))
+    if sc.get("drop_bkg_reco"):
+        arrs.pop("bkg_reco")
+    np.savez_compressed(bkg, **arrs)
     if sc.get("touch_input"):
         os.utime(arg("--omnifile"), ns=(1, 1))
     sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
@@ -464,6 +467,47 @@ class TestStageBinding(unittest.TestCase):
         r = Rig()
         st = r.stage_step(); st["src"] = str(r.root / "cfs" / ".." / "cfs" / "omni_E.root")
         self.assertEqual(r.run([st]), job.PREFLIGHT)
+
+
+class TestRead1Grok(unittest.TestCase):
+    def test_g5_meta_sha_is_of_the_utf8_text(self):
+        r = Rig()
+        steps = input_steps(r) + [r.dump_step(),
+                 {"name": "bkg-E", "kind": "bkgrec", "bkg": f"{r.ns}/out/lat_E_bkg.npz", "npz": f"{r.ns}/out/lat_E.npz",
+                  "out_json": f"{r.ns}/out/lat_E_bkg.arrays.json", "outputs": [f"{r.ns}/out/lat_E_bkg.arrays.json"]}]
+        self.assertEqual(r.run(steps), 0, r.stop())
+        rec = json.loads(Path(f"{r.ns}/out/lat_E_bkg.arrays.json").read_text())
+        with np.load(f"{r.ns}/out/lat_E_bkg.npz", allow_pickle=False) as z:
+            text = str(np.asarray(z["meta"]).item())
+        self.assertEqual(rec["arrays"]["meta"]["text_sha256_utf8"], hashlib.sha256(text.encode()).hexdigest())
+
+    def test_g10_a_missing_bkg_array_stops(self):
+        r = Rig({"drop_bkg_reco": True})
+        steps = input_steps(r) + [r.dump_step(),
+                 {"name": "bkg-E", "kind": "bkgrec", "bkg": f"{r.ns}/out/lat_E_bkg.npz", "npz": f"{r.ns}/out/lat_E.npz",
+                  "out_json": f"{r.ns}/out/lat_E_bkg.arrays.json", "outputs": [f"{r.ns}/out/lat_E_bkg.arrays.json"]}]
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("not exactly bkg_nd, bkg_reco, bkg_w, meta", r.stop())
+
+    def test_g6_stage_records_a_matching_readback(self):
+        r = Rig()
+        self.assertEqual(r.run([r.stage_step()]), 0, r.stop())
+        log = json.loads((r.ns / "out" / "steps.json").read_text())
+        self.assertEqual(log[0]["readback_sha256"], log[0]["sha256"])
+
+    def test_g6_a_bad_readback_stops_and_removes(self):
+        r = Rig()
+        orig = job.sha256_nofollow
+
+        def lying(p, code=job.STOP):
+            return "f" * 64 if str(p).endswith("omni_E.root") else orig(p, code)
+        job.sha256_nofollow = lying
+        try:
+            self.assertEqual(r.run([r.stage_step()]), job.STOP)
+        finally:
+            job.sha256_nofollow = orig
+        self.assertIn("read back", r.stop())
+        self.assertFalse(os.path.lexists(r.staged()))
 
 
 class TestPreflight(unittest.TestCase):
