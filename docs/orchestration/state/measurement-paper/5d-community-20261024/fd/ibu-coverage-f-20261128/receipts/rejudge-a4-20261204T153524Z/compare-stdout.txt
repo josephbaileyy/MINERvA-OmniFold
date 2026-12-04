@@ -1,0 +1,44 @@
+{
+ "diffs": [],
+ "excluded": {
+  "deploy_head": {
+   "cpu": "d73a9c0aedf6092cb469eec4b295a212fb06f2d0",
+   "gpu": "523a7d185e1aa8bfe8e121675a1766df25afd4cd"
+  },
+  "env": {
+   "cpu": {
+    "cpus": 64,
+    "threads": {
+     "MKL_NUM_THREADS": "1",
+     "NUMEXPR_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "64",
+     "OPENBLAS_NUM_THREADS": "1"
+    }
+   },
+   "gpu": {
+    "cpus": 64,
+    "threads": {
+     "MKL_NUM_THREADS": "1",
+     "NUMEXPR_NUM_THREADS": "1",
+     "OMP_NUM_THREADS": "64",
+     "OPENBLAS_NUM_THREADS": "1"
+    }
+   }
+  },
+  "job": {
+   "cpu": "62468058",
+   "gpu": "62555107"
+  },
+  "seconds": {
+   "cpu": 186.956,
+   "gpu": 185.216
+  }
+ },
+ "reproduces": true,
+ "xsec": {
+  "max_rel": 1.049735734193927e-13,
+  "n_over_rtol": 0,
+  "rtol": 1e-10
+ }
+}
+REPRO WITHIN TOLERANCE
