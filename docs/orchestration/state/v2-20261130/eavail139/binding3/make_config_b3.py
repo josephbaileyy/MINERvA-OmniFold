@@ -40,7 +40,9 @@ OMNI3D = f"{P}/MINERvA-OmniFold/3d-unfolding/runEventLoopOmniFold_MEFHC_3D.root"
 OMNI4D = f"{P}/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_4D_MEFHC.root"
 MP1_VARIANTS = ["em_p1", "zero", "proton_m1", "proton_p1", "meson_m1", "meson_p1", "em_m1", "other_m1", "other_p1",
                 "xtalk_m1", "xtalk_p1"]                       # em_p1 first: it is the unit member
-B5_PERIODS = ["PA", "PB", "PC"]                               # ALL is MP-1 zero's bytes (binding 3 section 3)
+# ALL too, against its OWN merge (the director, 2026-12-04): the 5B ALL merge and MP-1's zero merge are different
+# bytes, so MP-1 zero's patch is not ALL's; 2f then compares the two independent patches (binding 3 section 3)
+B5_PERIODS = ["PA", "PB", "PC", "ALL"]
 ROOTS_M = ["nd-unfolding/eavail139_patch.py", "nd-unfolding/nn_dump_inputs.py", f"{BINDING}/eavail139_equiv.py",
            f"{BINDING}/eavail139_b3_job.py"]
 
