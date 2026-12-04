@@ -10,8 +10,18 @@ the record of v2.2.
 |---|---|---|
 | `a0l.py` | `937c5e23cbd9c77dea5a3039dd990eceb1bf4108a0196e26c2a4d71fe59c65a4` | ADAPTER-III = model closure with schema pvl-ratio/1; `MANIFEST_SHA256` → manifest v2.3 `33cf9d5f`; `pvl_lib.py` (`f8a7d2c2…`) added to CODE_PINS, with two C-CAP needles (`RATIO_SCHEMA = "pvl-ratio/1"`, `def row_weight(gen, names, ratio, pass_truth):`); `sums_name` is recorded for every pinned truth found in the prep sums (so closure_nuwro keeps `ratios/L-5D-PV/nuwro.json`, as Amendment A requires of A0-L, now that it has a committed path); the record's schema is `fdbias-a0l/3`. |
 | `test_a0l.py` | `f20d36f990de0f6acca595e020823fb47410170bcf6314145a93f97075348fd8` | closure_nuwro expected as (closure, pvl-ratio/1, `38e47eb6…`) → ADAPTER-III; NuWro still HAS-NATIVE-MEMBER (W3); the static allowlist gains `pvl_lib.py`; four classify cases and a family case added; a C-CAP test for the pvl loader; the read set's count is 10 + 10. |
-| `mutants_a0l.py` | `21fb8ab6a8fbfd43714ec2a8810658c4ee7fc4f75ee7465a66cada9c9eed15f8` | Five ADAPTER-III mutants; `classify-default-native` re-pointed to the new last branch; a baseline per pass; the INVALID rule (an infrastructure error stops the campaign, never SURVIVED). 88 mutants. |
-| `test_mutant_runner.py` | `3f695945974ed2f5281784d94f34f017fb145eede0333fcf5b4df1bd340419ac` | New, 4 tests of the runner's verdicts, including each pass's own baseline count. |
+| `mutants_a0l.py` | `172050971bf98c2104681861354d7dfce2f63f05ddcd5a98b7d7ac668f0f6e6c` | Five ADAPTER-III mutants; `classify-default-native` re-pointed to the new last branch; a baseline per pass; the round-2 runner rule (below). 88 mutants. |
+| `test_mutant_runner.py` | `9837773c6a4b5993c80d929445f38264711c7289e84deec1a833a67fa8c1b32b` | New: 7 tests of the runner's verdicts, including each pass's own baseline count and round 2. |
+
+**Runner rule, round 2** (read crd-v11 and the v2.3 pre-check; the director's rulings of 2026-12-04, applied to every
+runner). A mutant is INVALID, and the campaign stops (exit 3), on: "No space left on device" or "Disk quota exceeded"
+anywhere in its run's output; an exception line `^[\w.]+: \[Errno (-?\d+)\]` whose errno is an infrastructure errno
+(by symbolic name: EIO, ENOMEM, ENFILE, EMFILE, EFBIG, ENOSPC, EROFS, ENOBUFS, EDQUOT, EAGAIN) or negative, while any
+other errno line counts nowhere; a run whose LAST "Ran N tests" line is not the baseline's N; free space on the temporary
+trees or the worktree's filesystem below 2 GiB at any 0.5 s sample; the runner's own timeout; or an OSError while
+preparing or running it. The campaign refuses to start below 30 GiB free, and the baseline must pass the same checks.
+Limits: a fill that comes and goes between two samples; an infrastructure ENOENT or EACCES that happens to fail a
+named test would be credited as a kill (the monitor and the substrings cover the disk case).
 
 `../adapters/fdbias_core.py` re-pins `a0l.py` (it compiles A0-L's AST evaluator from those bytes).
 

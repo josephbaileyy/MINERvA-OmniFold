@@ -25,12 +25,14 @@ and the campaign STOPS there (exit 3; nothing after it runs or is credited), if 
 harness's output, if the harness's own stderr shows an errno-bearing OSError, if the tally does not reconcile (an
 incomplete run), or if preparing or running the mutant raises OSError. test_mutants_cnf_runner.py tests this without
 running the harness."""
+import errno
 import hashlib
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -185,6 +187,11 @@ def harness(d: Path):
     r = subprocess.run([sys.executable, "-I", str(d / "harness-cnf.py")], capture_output=True, text=True,
                        env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CNF_PKG": str(d),
                             "CNF_REPO": str(REPO)}, timeout=3600)
+    return parse(r)
+
+
+def parse(r):
+    """(r, the case inventory or None if the tally does not reconcile, the failing cases) from a harness run."""
     inv = re.search(r"^INVENTORY (.*)$", r.stdout, re.M)
     failed = re.findall(r"^CASE (\S+): FAIL", r.stdout, re.M)
     passed = re.findall(r"^CASE (\S+): PASS$", r.stdout, re.M)
@@ -196,39 +203,85 @@ def harness(d: Path):
     return r, names, failed
 
 
-# An infrastructure error is never a verdict (the director, 2026-12-04, after an ENOSPC made two card-read mutants "survive"):
-# a full disk named anywhere in the harness's output, or an errno-bearing OSError traceback in the harness's own stderr
-# (the cases' injected EIO faults stay inside their transcripts), or an unreconciled tally (the run did not complete).
-DISK_FULL = re.compile(r"No space left on device|\bENOSPC\b|\[Errno 28\]")
-HARNESS_OSERROR = re.compile(r"^\w*Error: \[Errno \d+\]", re.M)
+# An infrastructure error is never a verdict (the director, 2026-12-04; round 2 of read crd-v11, findings 8 and 9, applied
+# to every runner). A mutant is INVALID, and the campaign stops, on:
+# - a full disk or exceeded quota named anywhere in the harness's output;
+# - an exception line in the harness's own stderr carrying an infrastructure errno (INFRA_ERRNO_NAMES) or a negative
+#   one, qualified names included;
+# - an unreconciled tally (an incomplete run), or the runner's own timeout;
+# - free space on /tmp or the worktree's filesystem below FLOOR at any 0.5 s sample during the run (a fill that comes and
+#   goes between two samples is a stated limit), since a connector's ENOSPC is hidden behind its closed stderr;
+# - an OSError while preparing or running the mutant.
+DISK_FULL = re.compile(r"No space left on device|Disk quota exceeded|\bENOSPC\b")
+# Only an INFRASTRUCTURE errno makes an errno line INVALID (the director's ruling (a), 2026-12-04): resolved by symbolic
+# name from this platform's errno module (an unknown name fails loudly), plus any negative errno. Any other errno line
+# counts nowhere: neither INVALID nor evidence of a kill.
+INFRA_ERRNO_NAMES = ("EIO", "ENOMEM", "ENFILE", "EMFILE", "EFBIG", "ENOSPC", "EROFS", "ENOBUFS", "EDQUOT", "EAGAIN")
+INFRA_ERRNOS = frozenset(getattr(errno, n) for n in INFRA_ERRNO_NAMES)
+ERRNO_LINE = re.compile(r"^[\w.]+: \[Errno (-?\d+)\]", re.M)
 
 
-def classify(r, inv, failed, baseline, target) -> str:
+def infra_errno(text: str) -> bool:
+    """True if any errno-bearing exception line in text carries an infrastructure errno or a negative one."""
+    return any(int(n) < 0 or int(n) in INFRA_ERRNOS for n in ERRNO_LINE.findall(text))
+FLOOR = 2 * 1024 ** 3               # bytes; the least free space a run may see
+START_GATE = 30 * 1024 ** 3         # bytes; the campaign refuses to start below this
+WATCH = ("/tmp", str(HERE))         # the harness's temporary tree, and the worktree's filesystem
+POLL = 0.5
+
+
+def free_now(paths=WATCH) -> int:
+    try:
+        return min(shutil.disk_usage(p).free for p in paths)
+    except OSError:
+        return 0
+
+
+def watched(fn, *a, poll=POLL):
+    """(fn(*a), the least free space seen on WATCH, sampled before, every `poll` seconds during, and after the call)."""
+    low, stop = [free_now()], threading.Event()
+
+    def loop():
+        while not stop.wait(poll):
+            low.append(free_now())
+    th = threading.Thread(target=loop, daemon=True)
+    th.start()
+    try:
+        out = fn(*a)
+    finally:
+        stop.set()
+        th.join()
+    return out, min(low + [free_now()])
+
+
+def classify(r, inv, failed, baseline, target, low=None) -> str:
     """KILLED, SURVIVED or INVALID for one mutant's harness run (inv is None when the tally did not reconcile)."""
-    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or HARNESS_OSERROR.search(r.stderr) or inv is None:
+    if DISK_FULL.search(r.stdout) or DISK_FULL.search(r.stderr) or infra_errno(r.stderr) or inv is None \
+            or (low is not None and low < FLOOR):
         return "INVALID"
     return "KILLED" if r.returncode != 0 and inv == baseline and target in failed else "SURVIVED"
 
 
-def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=print) -> int:
-    """Run each mutant; stop at the first INVALID (an OSError while preparing or running it counts too). Exit code:
-    0 every mutant killed, 1 a survivor or anchor error, 3 stopped INVALID (nothing after it is run or credited)."""
+def campaign(mutants, td: Path, baseline, harness_fn=None, package_fn=None, out=print, watch=watched) -> int:
+    """Run each mutant; stop at the first INVALID. Exit code: 0 every mutant killed, 1 a survivor or anchor error,
+    3 stopped INVALID (nothing after it is run or credited)."""
     harness_fn, package_fn = harness_fn or harness, package_fn or package
     surv = err = 0
     for name, f, target, old, new in mutants:
         if src[f].count(old) != 1:
             out(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
         d = td / name
+        low = None
         try:
             package_fn(d, f, old, new)
-            r, inv, failed = harness_fn(d)
-            verdict = classify(r, inv, failed, baseline, target)
-        except OSError as e:
+            (r, inv, failed), low = watch(harness_fn, d)
+            verdict = classify(r, inv, failed, baseline, target, low)
+        except (OSError, subprocess.TimeoutExpired) as e:
             r, inv, failed = subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}"), None, []
             verdict = "INVALID"
         if verdict == "INVALID":
-            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run; rc {r.returncode}; "
-                f"tail {(r.stderr or r.stdout)[-200:]!r})")
+            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run; rc {r.returncode}; least free "
+                f"{low}; tail {(r.stderr or r.stdout)[-200:]!r})")
             out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
             return 3
         if verdict == "KILLED":
@@ -247,13 +300,16 @@ def main() -> int:
         if not re.search(rf"^{var}={want} ", src[C], re.M):
             print(f"PRODUCTION {var}: does not bind {g} ({want}); refusing to run")
             return 2
+    if free_now() < START_GATE:
+        print(f"START GATE: {free_now()} bytes free on {WATCH}, below {START_GATE}; refusing to start")
+        return 2
     with tempfile.TemporaryDirectory() as td:
         package(Path(td) / "baseline")
-        r, baseline, failed = harness(Path(td) / "baseline")
-        if r.returncode != 0 or not baseline or failed or classify(r, baseline, failed, baseline, "") == "INVALID":
-            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}); {r.stdout[-300:]!r}")
+        (r, baseline, failed), low = watched(harness, Path(td) / "baseline")
+        if r.returncode != 0 or not baseline or failed or classify(r, baseline, failed, baseline, "", low) == "INVALID":
+            print(f"BASELINE: FAILED (rc {r.returncode}; failing {failed}; least free {low}); {r.stdout[-300:]!r}")
             return 2
-        print(f"BASELINE: {len(baseline)} cases, all PASS")
+        print(f"BASELINE: {len(baseline)} cases, all PASS; least free {low} bytes")
         return campaign(MUTANTS, Path(td), baseline)
 
 

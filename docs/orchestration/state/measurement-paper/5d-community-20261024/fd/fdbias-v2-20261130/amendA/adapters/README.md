@@ -13,9 +13,9 @@ director. Adapters (i) and (ii) are byte-identical to their binding (DECISION-20
 | `adapter_iii.py` | `76d9e8c192d1a2e84121d21441797b26d11b5ce8fb09cf077849e995ba3ad143` | New. NAME "III", truth closure_nuwro, schema pvl-ratio/1, model pvl_ratio. `weight()` refuses unless the amplitude is 1, the ratio is pvl-ratio/1 with L-5D-PV's axes, and the inputs' edges are `pvl_lib.FINE` axis by axis; then `pvl_lib.row_weight` unchanged. `install()` adds pvl_ratio to `s5n_pseudo.truth_weight` (refusing a second install), and every other name passes through. Pins `pvl_lib.py` `f8a7d2c2…`. |
 | `fdbias_core.py` | `ca813e1e2aa74592fa1bdfc46f6977365f03638165605cb1472e1e55ecd523e7` | `KNOWN_ADAPTERS["III"]`; `pin_of` gives closure_nuwro fd_f0_regrade's `RATIO["closure_nuwro"]` (that branch only); `check_modules` requires adapter III's `pvl_lib` to be the loaded module from its pinned path; the scope refuses a pre-installed pvl_ratio dispatch and wraps `truth_weight` when II or III is enabled (marker copied); `MANIFEST_SHA256` re-pinned to manifest v2.3 `33cf9d5f`; `a0l.py` re-pinned to A0-L v2.3. |
 | `test_adapter_iii.py` | `ec4d94feca25adbaf2e38ffb517ab33a6c6f63b4b1c1376851f850a48b09e870` | New, 27 cases: Route (model, schema refusal, needs (iii), the placed file by pin with the exact read set, the other truths' pins unchanged), Weight (an independent per-row lookup over in-grid, out-of-grid, sentinel, non-finite and truth-cut rows; the scope; the experiment's truth; (iii) alone = with (i)+(ii)+(iii)), Guards, Unchanged (the director's test: the routes of all ten other truths, and the weights of the six locally weightable ones, nominal, W2, W3, W1, stage0c_gibuu and A7_mnvtune, are identical with (i)+(ii) and with (i)+(ii)+(iii); the four fine A7 truths are covered by the pass-through test, every other name reaching the original dispatch with identical arguments, and their real weights are A0-N's to check, since their rho files are on pscratch), Scope, and Evidence (the committed truth-control chain's fields). |
-| `mutants_adapter_iii.py` | `36faf39bff12632fbece48466d1f3d9926ea701cca2e97b71168c0ece37ee357` | New, 22 mutants (13 in adapter (iii), 9 in its core hooks), each killed only by an assertion failure of its named case, after a baseline. |
-| `mutants_adapters.py` | `31d1a34be66490f184addabab7db6f434fc1b55967f06ced64ee7ced7e2f9b2c` | One anchor re-pointed (`tw-not-wrapped`, to the II-or-III line); a baseline first; the INVALID rule. |
-| `test_mutant_runners.py` | `7502ada9deb0c5ef6bccb43369cc26eb07d3e292c62e04fcea546758efeb6468` | New, 4 tests of both runners' verdicts, with no harness run. |
+| `mutants_adapter_iii.py` | `f98fedaeace07d055e1e7378d219eebbd11a1a44e11d8fc27c360fe00d6a4603` | New, 22 mutants (13 in adapter (iii), 9 in its core hooks), each killed only by an assertion failure of its named case, after a baseline. `core-iii-schema-widened` was retargeted to `Route.test_open_bound_loads_the_placed_file_by_pin` after the pre-check (see `../precheck-v2.3-4ac42a26/DISPOSITIONS.md`). |
+| `mutants_adapters.py` | `264b794ae94c4e715266b4e6d73ce7e7752d2077dbf5d76991de165763e73eee` | One anchor re-pointed (`tw-not-wrapped`, to the II-or-III line); a baseline first; the INVALID rule. |
+| `test_mutant_runners.py` | `2f79171673fa86413d7be963fd04ad682530651c12346b532d1d8b750aab750b` | New: 10 tests of both runners' verdicts (round 2 included), with no harness run. |
 | `test_adapters.py` | unchanged (`3f46dcdf…`) | It passes on the re-pinned core (dev run). |
 
 **The edges equality, from committed records** (the director accepted it, 2026-12-04; case `Evidence.test_truth_control_chain`):
@@ -25,9 +25,15 @@ whose `pvl_ratio_weight` refuses unless the inputs' edges are `pvl_lib.FINE`); t
 `of_inputs_5d.npz`, whose pins check (`pins/pins-check.json`, PASS) gives `07fccc1a…` = `s1_assemble.INPUT_NPZ_SHA256`,
 the pin fd_1b_toys enforces; both paths load it with `s5c_unfold.load_inputs(a.npz)`.
 
-**Runner rule (all v2.3 runners; the director, 2026-12-04).** An infrastructure error is never a verdict. A mutant is
-INVALID, and the campaign stops (exit 3), on an errno-bearing OSError or a full disk in its run's output, a run that did
-not run exactly the baseline's tests, or an OSError while preparing or running it.
+**Runner rule, round 2** (read crd-v11 and the v2.3 pre-check; the director's rulings of 2026-12-04, applied to every
+runner). A mutant is INVALID, and the campaign stops (exit 3), on: "No space left on device" or "Disk quota exceeded"
+anywhere in its run's output; an exception line `^[\w.]+: \[Errno (-?\d+)\]` whose errno is an infrastructure errno
+(by symbolic name: EIO, ENOMEM, ENFILE, EMFILE, EFBIG, ENOSPC, EROFS, ENOBUFS, EDQUOT, EAGAIN) or negative, while any
+other errno line counts nowhere; a run whose LAST "Ran N tests" line is not the baseline's N; free space on the temporary
+trees or the worktree's filesystem below 2 GiB at any 0.5 s sample; the runner's own timeout; or an OSError while
+preparing or running it. The campaign refuses to start below 30 GiB free, and the baseline must pass the same checks.
+Limits: a fill that comes and goes between two samples; an infrastructure ENOENT or EACCES that happens to fail a
+named test would be credited as a kill (the monitor and the substrings cover the disk case).
 
 **Receipts:** pending, after the card-read v1.1 receipts (one local campaign at a time).
 

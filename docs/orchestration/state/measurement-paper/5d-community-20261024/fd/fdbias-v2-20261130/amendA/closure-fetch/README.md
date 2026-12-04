@@ -26,9 +26,13 @@ ratio file. Its bytes exist only on pscratch.
 | `connect-cnf.sh` | | The connector, (a)'s, with P1–P6 unchanged. On INVALID, the quarantine also takes any nuwro.json. On a VALID PASS, SHA256SUMS lists nuwro.json. One session line: `CNF-EXIT …` or `CNF-REFUSED …`. |
 | `harness-cnf.py` | | 104 cases on a fixture-pinned copy (PIN replaced by the fixture's sha, BOUND rebound; `fixture-rebind-scoped` proves that is all). |
 | `mutants-cnf.py` | | 86 mutants, each to be killed by its named case. |
-| `test_mutants_cnf_runner.py` | | 7 tests of the runner's verdicts (2026-12-04, after the fetch), with no harness run. |
+| `test_mutants_cnf_runner.py` | | 16 tests of the runner's verdicts (2026-12-04, after the fetch; round 2), with no harness run. |
 
-**Runner rule, after the fetch** (the director, 2026-12-04, after a full disk made two card-read mutants "survive"): `mutants-cnf.py` (now `b93c7382f239c1d3b37780d95a21f40550c20a34805f7c9f20ee1490e76dc275`) reports an infrastructure error as INVALID and stops the campaign (exit 3): a full disk anywhere in the harness's output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or an OSError while preparing or running a mutant. `test_mutants_cnf_runner.py` (`4d8393c08e56b4ca519663a4af6abb26bd6846c22a46ff128c7048a355e0f66b`) tests it. The fetch's receipts below were made by the earlier runner, whose campaign had no infrastructure error (no `[Errno` in either receipt); the fetch itself is done.
+**Runner rule, after the fetch** (the director, 2026-12-04): `mutants-cnf.py` (now `ea2e3439d3fb45ef980ccf8232726fc2100db82c10b8ef3cd01e973a54749018`) applies the round-2 rule of every runner: INVALID and stop (exit 3) on a full disk or exceeded quota anywhere in the harness's
+output, an infrastructure or negative errno line in the harness's own stderr (by symbolic name; any other errno counts
+nowhere), an unreconciled tally, free space below 2 GiB at any 0.5 s sample, the runner's own timeout, or an OSError while
+preparing or running a mutant; it refuses to start below 30 GiB free. `test_mutants_cnf_runner.py` (`f1be974bb6c510673e89d5a3249d9405210157927b9521f3a9d1eac71a4d76a2`, 16 tests) tests it. The fetch's receipts below were made by the earlier runner, whose campaign had no infrastructure
+error (no `[Errno` in either receipt); the fetch itself is done.
 
 **Receipts** (`receipts/`), both at head `b7a8a55c`, run from a separate clean worktree under nice 10 with threads 1
 (head unchanged and tree clean at the end, 2026-12-04T03:06:20Z):

@@ -37,7 +37,7 @@ class Classify(unittest.TestCase):
                 self.assertEqual(m.classify(done(ENOSPC + FAILED_TARGET), 3, "K.test_a")[0], "INVALID",
                                  "an ENOSPC must not be credited, even beside a failure of the target")
                 self.assertEqual(m.classify(done("PermissionError: [Errno 13] Permission denied: 'z'\n" + FAILED_TARGET),
-                                            3, "K.test_b")[0], "INVALID")
+                                            3, "K.test_b")[0], "SURVIVED", "EACCES is not an infrastructure errno (ruling (a))")
                 self.assertEqual(m.classify(done("Ran 3 tests\n\nOK\n", rc=0, stdout="No space left on device"), 3,
                                             "K.test_a")[0], "INVALID")
                 self.assertEqual(m.classify(done("Ran 2 tests\n\nOK\n", rc=0), 3, "K.test_a")[0], "INVALID",
@@ -94,6 +94,80 @@ class Campaign(unittest.TestCase):
                                 out=lines.append)
                 self.assertEqual(rc, 0)
                 self.assertEqual(lines[-1], "MUTANTS 3; not killed by their target: 0; anchor errors: 0")
+
+
+class RoundTwo(unittest.TestCase):
+    """Round 2 (read crd-v11; the director's rulings of 2026-12-04): the quota substring, the free-space floor, the
+    runner's own timeout, the start-gate values, and a child's embedded tally."""
+
+    def test_quota_substring_is_invalid(self):
+        for name in RUNNERS:
+            m = load(name)
+            with self.subTest(runner=name):
+                self.assertEqual(m.classify(done("x Disk quota exceeded\n" + FAILED_TARGET), 3, "K.test_a")[0], "INVALID")
+
+    def test_last_tally_is_this_runs_own(self):
+        child = "re-raised child stderr:\nRan 1 test in 0.1s\n\nOK\n"
+        for name in RUNNERS:
+            m = load(name)
+            with self.subTest(runner=name):
+                self.assertEqual(m.classify(done(child + FAILED_TARGET), 3, "K.test_a")[0], "KILLED")
+                self.assertEqual(m.classify(done(FAILED_TARGET + child), 3, "K.test_a")[0], "INVALID")
+
+    def test_floor(self):
+        for name in RUNNERS:
+            m = load(name)
+            with self.subTest(runner=name):
+                self.assertEqual(m.classify(done(FAILED_TARGET), 3, "K.test_a", m.FLOOR - 1)[0], "INVALID")
+                self.assertEqual(m.classify(done(FAILED_TARGET), 3, "K.test_a", m.FLOOR)[0], "KILLED")
+                self.assertEqual((m.FLOOR, m.START_GATE, m.POLL), (2 * 1024 ** 3, 30 * 1024 ** 3, 0.5))
+
+    def test_low_free_space_and_timeout_stop_the_campaign(self):
+        for name in RUNNERS:
+            m = load(name)
+            c = Campaign()
+            for label, kw in (("floor", {"runner": lambda d: done(FAILED_TARGET), "watch": lambda fn, *a: (fn(*a), m.FLOOR - 1)}),
+                              ("timeout", {"runner": self.raiser})):
+                lines = []
+                with self.subTest(runner=name, case=label), tempfile.TemporaryDirectory() as td:
+                    rc = m.campaign(c.mutants(m), c.src(m), Path(td), 3, out=lines.append, **kw)
+                    self.assertEqual(rc, 3, lines)
+                    self.assertTrue(lines[0].startswith("MUTANT m0: INVALID"), lines)
+
+    @staticmethod
+    def raiser(*a):
+        raise subprocess.TimeoutExpired(["tests"], 1)
+
+    def test_watched_reports_the_least_free_space_seen(self):
+        import time
+        for name in RUNNERS:
+            m = load(name)
+            vals = iter([50, 40, 3, 30, 60] + [70] * 1000)
+            m.free_now = lambda paths=None: next(vals)
+            out, low = m.watched(lambda: (time.sleep(0.12), "done")[1], poll=0.02)
+            with self.subTest(runner=name):
+                self.assertEqual((out, low), ("done", 3))
+
+
+class ErrnoSet(unittest.TestCase):
+    """The director's ruling (a): only infrastructure errnos (by symbolic name) or a negative one are INVALID; any other
+    errno line counts nowhere (ENOENT is the a0l pre-check's case)."""
+
+    def test_errno_set(self):
+        import errno
+        for name in RUNNERS:
+            m = load(name)
+            with self.subTest(runner=name):
+                for line in (f"pkg.CustomOSError: [Errno {errno.EIO}] Input/output error\n",
+                             f"OSError: [Errno {errno.ENOSPC}] x\n", "OSError: [Errno -2] odd\n",
+                             f"BlockingIOError: [Errno {errno.EAGAIN}] y\n"):
+                    self.assertEqual(m.classify(done(line + FAILED_TARGET), 3, "K.test_a")[0], "INVALID", line)
+                for line in (f"FileNotFoundError: [Errno {errno.ENOENT}] No such file or directory: '/x/mutant-probe'\n",
+                             f"a.b.PermissionError: [Errno {errno.EACCES}] Permission denied: 'x'\n"):
+                    self.assertEqual(m.classify(done(line + FAILED_TARGET), 3, "K.test_a")[0], "KILLED", line)
+                    self.assertEqual(m.classify(done(line + FAILED_TARGET), 3, "K.test_b")[0], "SURVIVED", line)
+                self.assertEqual(m.INFRA_ERRNOS, frozenset(getattr(errno, n) for n in (
+                    "EIO", "ENOMEM", "ENFILE", "EMFILE", "EFBIG", "ENOSPC", "EROFS", "ENOBUFS", "EDQUOT", "EAGAIN")))
 
 
 if __name__ == "__main__":

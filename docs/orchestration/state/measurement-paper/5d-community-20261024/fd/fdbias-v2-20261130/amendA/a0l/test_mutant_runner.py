@@ -29,7 +29,7 @@ class Classify(unittest.TestCase):
         self.assertEqual(ma.classify(done(FAILED_TARGET), 3, "K.test_b")[0], "SURVIVED")
         self.assertEqual(ma.classify(done(ENOSPC + FAILED_TARGET), 3, "K.test_a")[0], "INVALID")
         self.assertEqual(ma.classify(done("IsADirectoryError: [Errno 21] Is a directory: 'd'\n" + FAILED_TARGET), 3,
-                                     "K.test_a")[0], "INVALID")
+                                     "K.test_a")[0], "KILLED", "EISDIR is not an infrastructure errno (ruling (a))")
         self.assertEqual(ma.classify(done(FAILED_TARGET), 2, "K.test_a")[0], "INVALID", "the pass's count must match")
         self.assertEqual(ma.classify(done("PermissionError: direct read of x\nRan 3 tests\n"), 3, "K.test_a")[0],
                          "SURVIVED", "the test guard's PermissionError has no errno: a weak test, not INVALID")
@@ -76,6 +76,38 @@ class Campaign(unittest.TestCase):
         self.assertEqual(rc, 3)
         self.assertTrue(lines[0].startswith("MUTANT m0: INVALID"), lines)
         self.assertFalse(any("SURVIVED" in l for l in lines))
+
+
+class RoundTwo(unittest.TestCase):
+    """Round 2: the errno set (ruling (a)), the last tally (ruling (b)), the quota substring, the floor and the timeout."""
+
+    def test_errno_set(self):
+        import errno
+        for line in (f"pkg.CustomOSError: [Errno {errno.EIO}] x\n", f"OSError: [Errno {errno.ENOSPC}] x\n", "OSError: [Errno -2] x\n"):
+            self.assertEqual(ma.classify(done(line + FAILED_TARGET), 3, "K.test_a")[0], "INVALID", line)
+        line = f"FileNotFoundError: [Errno {errno.ENOENT}] No such file or directory: '/Users/x/ibucov-data/mutant-probe'\n"
+        self.assertEqual(ma.classify(done(line * 3 + FAILED_TARGET), 3, "K.test_a")[0], "KILLED", "the pre-check's case")
+        self.assertEqual(ma.classify(done(line + FAILED_TARGET), 3, "K.test_b")[0], "SURVIVED")
+
+    def test_last_tally_and_substrings(self):
+        child = "child:\nRan 1 test in 0.1s\n\nOK\n"
+        self.assertEqual(ma.classify(done(child + FAILED_TARGET), 3, "K.test_a")[0], "KILLED")
+        self.assertEqual(ma.classify(done("x Disk quota exceeded\n" + FAILED_TARGET), 3, "K.test_a")[0], "INVALID")
+
+    def test_floor_and_timeout(self):
+        self.assertEqual(ma.classify(done(FAILED_TARGET), 3, "K.test_a", ma.FLOOR - 1)[0], "INVALID")
+        self.assertEqual((ma.FLOOR, ma.START_GATE, ma.POLL), (2 * 1024 ** 3, 30 * 1024 ** 3, 0.5))
+        for kw in ({"runner": lambda m, e: done(FAILED_TARGET), "watch": lambda fn, *a: (fn(*a), ma.FLOOR - 1)},
+                   {"runner": self.raiser}):
+            lines = []
+            with tempfile.TemporaryDirectory() as td:
+                rc = ma.campaign(MUTANTS, SRC, Path(td), N, out=lines.append, **kw)
+            self.assertEqual(rc, 3, lines)
+            self.assertTrue(lines[0].startswith("MUTANT m0: INVALID"), lines)
+
+    @staticmethod
+    def raiser(*a):
+        raise subprocess.TimeoutExpired(["tests"], 1)
 
 
 if __name__ == "__main__":
