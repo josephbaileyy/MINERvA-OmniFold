@@ -698,7 +698,7 @@ class TestFetch(RigCase):
                 (root / E / "out" / n).write_text("x")
         rc, names = self._collect(build)
         self.assertEqual(rc, 0)
-        self.assertEqual(names, [f"./driver-{CFG}.log", f"./{E}/out/steps.json"])
+        self.assertEqual(names, sorted([f"./driver-{CFG}.log", f"./{E}/out/steps.json"]))
 
     def test_r4_a_symlinked_log_or_endpoint_level_exits_9(self):
         def link_log(root):
