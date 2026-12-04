@@ -1291,3 +1291,87 @@ The director: the ldd chain is CONFIRMED (an ldd exec; the 32-bit --verify exits
 Round 17's rule, in reads-check only (make-flux's role): a child exit of 1 is allowed only for a pid whose sole exec
 is exactly /lib/ld-linux.so.2 with argv[0] ld-linux.so.2 and argv[1] --verify; every other non-zero child exit still
 fails. Mutants: another loader path; no --verify; a second exec in that pid; exit 2.
+
+## Round 17: reads-check's code root (B3 run 11's STOP; the director's rulings, 2026-12-03)
+
+**The finding** (B3 run 11's record, fetched and scrubbed; Round 16, B3 run 11, above). Round 16's reads-check held
+make-flux to the read list and W only. But make-flux imports its own code from the deploy the run runs from: B3's
+<replay>/deploy (the runner unpacks and checks it, pg-replay-g2111a.py:503–506) and production's
+covfix-pg/deploy-<12hex> (pg_generate.sh's PG_DEPLOY_PIN check, :66–69). Both lie outside W, so 9 of run 11's 13
+problems were reads and stats of that deploy and of the replay dir above it, and a sealed run would have stopped the
+same way. The static closure scan cannot see a path chosen at run time, and round 16's tests stubbed make-flux. 3 were
+stats of /global/u1 on the $HOME link chain (no read under it). The 13th was ldd's 32-bit RTLDLIST probe
+(/lib/ld-linux.so.2 --verify) answering 1 for a 64-bit file, inside ROOT/cling's start-up (the execs fetch).
+
+**The rulings.**
+- (a) `--code-root DIR`, which both drivers pass as "$D". Under DIR, reads and stats only; a write there is a problem.
+  The check refuses unless DIR is a real directory (not a link, no link on its path, not overlapping W) and the deploy
+  the run itself verified: pg_generate's deploy pin, or the runner's archive check, passed in (PG_REPLAY_DEPLOY), not
+  re-derived from argv alone. Ancestors of DIR and of W are stat-allowed only. Mutants: drop --code-root; a write under
+  DIR; a sibling replay's deploy passes.
+- (b) /global/u1/j/josephrb, exact, stat, by "trace: the $HOME link chain", in both lists; cov2d fences it.
+- (c) The child-exit rule, in reads-check only (make-flux's role): a child exit of 1 is allowed only for a pid whose
+  sole exec is exactly /lib/ld-linux.so.2, argv[0] ld-linux.so.2, argv[1] --verify; every other non-zero child exit
+  still fails. Mutants: another loader path; no --verify; a second exec in that pid; exit 2.
+- (4) Failed calls are not reads (nothing opened, no atime moved; EACCES and the like included), and are still counted
+  and sampled.
+- Tests replay run 11's 13 problems: they must pass after the fix, and each mutant must reintroduce a failure.
+
+**As built (round 17).** The fix 1a591fdef25cae8848edadccc2d9952183f46825 (pg_verify.py 427b696b…); the runner embed
+d321ecce (deploy 1a591fde, archive 9529ca73…, runner ff1efcf5…); the X17 chain x17chain.sh (334e8d89, sha c10ab2c0…).
+The launcher (1f216aae), both drivers and the read lists REPLAY-READS.tsv (9ff3f0e1) and PG-READS.tsv (cbb8ad3e) are
+round 17's. X17, at head 334e8d89 under nice 10, PG_MUTANT_JOBS=3 and OPENBLAS/OMP/VECLIB=1, ran
+2026-12-03T17:19:45Z to 2026-12-04T02:42:09Z with the laptop's sleep gaps inside: suites 483 passed, 2 skipped; probe
+and install tests OK; tune-support mutants 634 of 634 killed, 0 invalid, 0 survived; install mutants 176 of 176
+killed, 0 invalid, 0 survived; the pinned files unchanged (receipts 29d94f58). No sleep artifact: a timeout is INVALID
+under the kill rule, and there were none.
+
+### Round 17b: the two-family read's gaps (the director's ruling, 2026-12-03)
+
+**The read.** The code diff 89a37296..d321ecce, from a flat copy of its inputs (delta-read-r17/inputs.sha.txt), by
+codex-school2 (gpt-6.2-sol, reasoning high, --sandbox read-only; 22:28:54Z–22:32:24Z) and Grok (grok-4.7, reasoning
+high, --sandbox read-only, no sandbox warning; 22:28:50Z–23:08:23Z); both reports filtered, 0 hits of this lane's
+ban (receipts 9612423e). Both families found: a chdir through a link changes the cwd that reads-check held fixed
+(pre-existing); /proc/self/root-style aliases and ".." names that leave /proc or /dev while held lexically
+(pre-existing); the loader exemption matched on a normalized path (round 17); the code root resolved once, so a race
+could move it (round 17); and test gaps. A link made during the run (Grok's persistent one, codex's transient one).
+
+**The ruling, as built** (bba4888ba16dd6d796a182cbab3ef0249478a473; pg_verify.py
+1a826ee5b3619d1f691752b71ccad285903880cab1b839cf16bf3fb0dbc5c33d):
+- A1: a successful chdir is a no-op only by trace_check's rule (no "..", its normpath equal to the cwd); any other
+  chdir unpins the cwd, so a later relative name is `unresolved`.
+- A2: a /proc, /dev or /sys name is held lexically only when the raw path is absolute with no ".."; a process alias
+  (/proc/<pid>[/task/<tid>]/root/, cwd/, map_files/, fd/<n>/, /dev/fd/<n>/) is a `pseudo-alias` problem; a ".." name
+  is resolved like any other.
+- A3: the loader exemption needs the exact raw path /lib/ld-linux.so.2.
+- A4: the code root re-resolved inside reads-check; real(code) != code is a `code-root` problem.
+- B6: a successful symlink or symlinkat is a `symlink` problem.
+- A5: tests and mutants for a code-root prefix that is not a directory (deploy-evil), the /global/u1 row exact and
+  stat in both lists, only the probe's exit dropped, and a failed exec counted.
+- 12 new tune-support mutants (646 in all, 0 anchors off), 3 re-anchored. The runner b7a52168 carries deploy bba4888b
+  (archive 805b48c6…, runner 9998583608910de7962f92e1792aed9550e860e9915418b599bddd106839f808; only pg_verify's blob
+  changed, 26bfd60c → ace2f138). The launcher, both drivers and the read lists are unchanged.
+
+**By design (the C items, the director's ruling).**
+- The code root's identity is carried by the drivers (the deploy pin, the archive check); code_root_problem accepts any
+  disjoint, link-free directory.
+- A direct pg_replay.sh caller can set PG_REPLAY_DEPLOY; the runner is the only sanctioned caller.
+- The ancestor rule is the TSV's "stat" class (stat, access, readlink, chdir, O_PATH).
+- codex #9 (argv parsed from a printed environment) needs strace -v; pg_trace runs `-f -q -e trace=… -o`, without -v.
+- codex #12: failed-call sampling covers only failed calls outside the rows.
+- Grok #7: a trailing slash on the code root is accepted, and reads_check normalizes it.
+
+**x17b** (x17bchain.sh 9721db8b, sha 70f2302c…; the director's option (b): after X17 ended, with nothing beside it),
+at head 9612423e under the same caps, 2026-12-04T02:44:16Z to 04:40:52Z: suites 495 passed, 2 skipped; install tests
+OK; the 382 tune-support mutants on pg_verify.py and the read lists, 382 killed, 0 invalid, 0 survived; install
+mutants 176 of 176 killed, 0 invalid, 0 survived; the 548 pinned files unchanged (receipts c60b82a7). No sleep
+artifact (no timeout, no INVALID).
+- install/mutants.log is byte-identical to X17's, its baseline `Ran 66 tests in 37.020s` included. The director asked
+  for proof that the phase ran, and accepted this evidence: the phase took 0:38:24 (04:02:28Z–04:40:52Z; X17's took
+  0:40:09); the only step in that span is the install mutants, redirected to mutants.log in ~/tunegen-r17b-wt;
+  x17bchain.sh has no cp, ln, cat, mv, tee or rsync; the file's mtime 04:40:51Z and birth 2026-12-03T23:11:16Z differ
+  from X17's (02:42:08Z, 2026-11-24). Its per-mutant lines carry no time and print in mutant order, so only the
+  baseline time could differ, and that suite is sleep-bound (its other baselines: 37.764 s, 38.775 s, 38.301 s,
+  39.898 s). No rerun (the director).
+- cov2d's re-fence of pg_verify 1a826ee5, deploy bba4888b and runner 99985836 was requested 2026-12-04 after x17b's
+  result.
