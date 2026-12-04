@@ -1,7 +1,10 @@
 """Mutants for the adapter package v2.2: each copies fdbias_core.py, adapter_i.py and adapter_ii.py outside the repository,
 mutates one, runs test_adapters.py on the copies (FDBIAS_ADAPTERS_DIR, FDBIAS_TRUTHS_REPO, FDBIAS_TEST_COPY_DIR), and is KILLED only if its
 named target test (Class.method) FAILS: an assertion failure, never an ERROR. The guard tests run each in a fresh
-subprocess (GuardFresh). Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree."""
+subprocess (GuardFresh). Exact-count anchors; exit 0 only if every mutant is killed. Needs a clean tree.
+v2.3: a BASELINE (the unmutated copies, run the same way) must pass first, and an infrastructure error (an errno-bearing
+OSError or a full disk in a run's output, an incomplete run, or an OSError while preparing or running a mutant) is
+INVALID: the campaign stops there (exit 3). test_mutant_runners.py tests this without running the harness."""
 import os
 import re
 import shutil
@@ -61,7 +64,7 @@ MUTANTS = [
     ("tw-ratio-unchecked", C, "AdapterII.test_truth_weight_refuses_unbound_ratio",
      "                if ratio is not None and canon(ratio) not in canons:\n", "                if False:\n"),
     ("tw-not-wrapped", C, "AdapterII.test_truth_weight_refuses_unbound_ratio",
-     '        if any(a.NAME == "II" for a in adapters):       # adapter II\'s dispatch: check its direct callers too\n',
+     '        if any(a.NAME in ("II", "III") for a in adapters):   # adapter II\'s or III\'s dispatch: check its direct callers too\n',
      "        if False:\n"),
     ("tw-none-ok", C, "AdapterII.test_truth_weight_refuses_none_without_nominal",
      "                if ratio is None and not nominal:\n", "                if False:\n"),
@@ -219,25 +222,75 @@ MUTANTS = [
      "            return table[truth] if truth in table else orig_model(truth)\n",
      "            return table.get(truth, (\"eavail_shape\", 1.0))\n"),
 ]
-src = {f: (HERE / f).read_text() for f in FILES}
-surv = err = 0
-with tempfile.TemporaryDirectory() as td:
-    for name, f, target, old, new in MUTANTS:
+# v2.3 (the director's rule of 2026-12-04): an infrastructure error is never a verdict. Any errno-bearing OSError line
+# ("<Name>: [Errno N] ..."; the harness's own read guard raises PermissionError without an errno) or a full disk anywhere
+# in a run's output, or a run that did not run exactly the baseline's tests, is INVALID, and the campaign stops there.
+INFRA = re.compile(r"^\w*Error: \[Errno \d+\]|No space left on device|\bENOSPC\b", re.M)
+
+
+def classify(r: subprocess.CompletedProcess, n_base: int, target: str) -> tuple[str, list]:
+    """("KILLED" | "SURVIVED" | "INVALID", failing tests); KILLED only by an assertion FAILURE of the target."""
+    ran = re.search(r"^Ran (\d+) tests?", r.stderr, re.M)
+    if INFRA.search(r.stderr) or INFRA.search(r.stdout) or not ran or int(ran.group(1)) != n_base:
+        return "INVALID", []
+    failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
+    return ("KILLED" if target in failed else "SURVIVED"), failed
+
+
+def run(d: Path) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", str(HERE / "test_adapters.py")], capture_output=True, text=True,
+                          env={**os.environ, "FDBIAS_ADAPTERS_DIR": str(d), "FDBIAS_TRUTHS_REPO": REPO,
+                               "FDBIAS_TEST_COPY_DIR": str(d.resolve()),
+                               "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+
+
+def campaign(mutants, src: dict, td: Path, n_base: int, runner=run, out=print) -> int:
+    """Run each mutant; stop at the first INVALID (an OSError while preparing or running it counts too). Exit code:
+    0 every mutant killed, 1 a survivor or anchor error, 3 stopped INVALID (nothing after it is run or credited)."""
+    surv = err = 0
+    for name, f, target, old, new in mutants:
         if src[f].count(old) != 1:
-            print(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
-        d = Path(td) / name
-        d.mkdir()
-        for g in FILES:
-            (d / g).write_text(src[g].replace(old, new) if g == f else src[g])
-        r = subprocess.run([sys.executable, "-I", str(HERE / "test_adapters.py")], capture_output=True, text=True,
-                           env={**os.environ, "FDBIAS_ADAPTERS_DIR": str(d), "FDBIAS_TRUTHS_REPO": REPO,
-                                "FDBIAS_TEST_COPY_DIR": str(d.resolve()),
-                                "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
-        failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
-        if target in failed:
-            print(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
+            out(f"MUTANT {name}: ERROR (anchor count {src[f].count(old)} in {f})"); err += 1; continue
+        try:
+            d = td / name
+            d.mkdir()
+            for g in FILES:
+                (d / g).write_text(src[g].replace(old, new) if g == f else src[g])
+            r = runner(d)
+            verdict, failed = classify(r, n_base, target)
+            shutil.rmtree(d)
+        except OSError as e:
+            verdict, failed, r = "INVALID", [], subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}")
+        if verdict == "INVALID":
+            out(f"MUTANT {name}: INVALID (an infrastructure error or an incomplete run: "
+                f"{(r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]})")
+            out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
+            return 3
+        if verdict == "KILLED":
+            out(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
         else:
-            print(f"MUTANT {name}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
-        shutil.rmtree(d)
-print(f"MUTANTS {len(MUTANTS)}; not killed by their target: {surv}; anchor errors: {err}")
-sys.exit(1 if surv or err else 0)
+            out(f"MUTANT {name}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
+    out(f"MUTANTS {len(mutants)}; not killed by their target: {surv}; anchor errors: {err}")
+    return 1 if surv or err else 0
+
+
+def main() -> int:
+    src = {f: (HERE / f).read_text() for f in FILES}
+    with tempfile.TemporaryDirectory() as td:
+        base_dir = Path(td) / "baseline"           # v2.3: the unmutated copies, run as the mutants are, pass first
+        base_dir.mkdir()
+        for g in FILES:
+            (base_dir / g).write_text(src[g])
+        base = run(base_dir)
+        ran = re.search(r"^Ran (\d+) tests?", base.stderr, re.M)
+        if base.returncode != 0 or not ran or not re.search(r"^OK", base.stderr, re.M) or INFRA.search(base.stderr):
+            print(f"BASELINE: FAILED (rc {base.returncode}); {base.stderr.strip().splitlines()[-3:]}")
+            print("RC=2")
+            return 2
+        print(f"BASELINE: {ran.group(1)} tests, all OK")
+        shutil.rmtree(base_dir)
+        return campaign(MUTANTS, src, Path(td), int(ran.group(1)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

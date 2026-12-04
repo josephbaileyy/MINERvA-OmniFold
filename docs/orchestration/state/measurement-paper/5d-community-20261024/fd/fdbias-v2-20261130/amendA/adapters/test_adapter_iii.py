@@ -217,9 +217,16 @@ class Guards(unittest.TestCase):
         self.assertIn("grid", refusal_of(self, adapter_iii.weight, dict(INPUTS, edges=fine_edges()[:4]), 1.0, self.ratio))
 
     def test_schema_refused(self):
-        bad = dict(self.ratio, schema="s5e-shape-ratio/1")
-        self.assertIn("pvl-ratio/1", refusal_of(self, adapter_iii.weight, INPUTS, 1.0, bad))
-        self.assertIn("pvl-ratio/1", refusal_of(self, adapter_iii.weight, INPUTS, 1.0, None))
+        """The adapter's own Refusal, before pvl_lib (whose ValueError would also stop it) or a None lookup."""
+        for bad in (dict(self.ratio, schema="s5e-shape-ratio/1"), None):
+            with self.subTest(ratio=None if bad is None else bad["schema"]):
+                try:
+                    adapter_iii.weight(INPUTS, 1.0, bad)
+                except Exception as e:      # noqa: BLE001 (the type is the property under test)
+                    self.assertIsInstance(e, core.Refusal, f"not the adapter's refusal: {e!r}")
+                    self.assertIn("pvl-ratio/1", str(e))
+                else:
+                    self.fail("expected a Refusal, got none")
 
     def test_bad_r_refused_by_pvl_lib(self):
         for bad in (dict(self.ratio, r=self.ratio["r"][:-1]), dict(self.ratio, r=[0.0] * len(self.ratio["r"]))):
@@ -241,9 +248,9 @@ class Unchanged(unittest.TestCase):
     def test_other_truths_weights_unchanged(self):
         b2, b3 = bound(*LOCAL, adapters=BOTH), bound(*LOCAL, "closure_nuwro", adapters=ALL3)
         with core.adapted(b2, BOTH) as s:
-            w2 = {t: s.truth_weight(t, INPUTS) for t in LOCAL}
+            w2 = {t: ok_or_fail(self, s.truth_weight, t, INPUTS) for t in LOCAL}
         with core.adapted(b3, ALL3) as s:
-            w3 = {t: s.truth_weight(t, INPUTS) for t in LOCAL}
+            w3 = {t: ok_or_fail(self, s.truth_weight, t, INPUTS) for t in LOCAL}
         for t in LOCAL:
             with self.subTest(truth=t):
                 self.assertTrue(np.array_equal(w2[t], w3[t]))
@@ -261,7 +268,11 @@ class Unchanged(unittest.TestCase):
             for name in ("nominal", "eavail_shape", "ratio_nd", "coarse_ratio", "fine_ratio", "cond_ratio", "other"):
                 with self.subTest(name=name):
                     marker = {"m": name}
-                    self.assertIs(s5n.truth_weight(name, INPUTS, 0.25, marker), sentinel)
+                    try:
+                        got = s5n.truth_weight(name, INPUTS, 0.25, marker)
+                    except Exception as e:      # noqa: BLE001 (any interception is the failure under test)
+                        self.fail(f"{name} did not pass through: {e!r}")
+                    self.assertIs(got, sentinel)
                     self.assertEqual(seen[-1][0], name)
                     self.assertIs(seen[-1][1], INPUTS)
                     self.assertEqual(seen[-1][2], 0.25)
@@ -291,7 +302,7 @@ class Scope(unittest.TestCase):
         try:
             b = bound("closure_nuwro")
             msg = refusal_of(self, lambda: core.adapted(b, III).__enter__())
-            self.assertIn("already installed", msg)
+            self.assertIn("already installed before the scope", msg)
         finally:
             s5n.truth_weight = saved
 
@@ -311,9 +322,11 @@ class Scope(unittest.TestCase):
 
     def test_pvl_lib_must_be_the_loaded_module(self):
         saved = adapter_iii.pvl_lib
-        adapter_iii.pvl_lib = types.ModuleType("pvl_lib")
+        fake = types.ModuleType("pvl_lib")
+        fake.__file__ = str(core.REPO / "nd-unfolding/pv-ladder/pvl_lib.py")     # even at the pinned path
+        adapter_iii.pvl_lib = fake
         try:
-            self.assertIn("pvl_lib", refusal_of(self, core.open_bound, ["closure_nuwro"], III))
+            self.assertIn("is not the loaded pvl_lib module", refusal_of(self, core.open_bound, ["closure_nuwro"], III))
         finally:
             adapter_iii.pvl_lib = saved
 

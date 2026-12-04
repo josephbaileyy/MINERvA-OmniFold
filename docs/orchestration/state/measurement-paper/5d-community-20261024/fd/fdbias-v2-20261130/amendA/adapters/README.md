@@ -1,5 +1,36 @@
 # FDBIAS Amendment A: the per-truth adapter package v2.2, final delta (2026-12-03; for the closure checks and the director's binding)
 
+## v2.3: adapter (iii) for closure_nuwro (DRAFT, NOT BOUND; package v2.3 step 3)
+
+**By** limitation-resolver, 2026-12-04, under the director's rulings of that day: (a) adapter (iii) is the route; (1)
+`pvl_lib.row_weight` unchanged, F0b row 3's truth weight and the legacy product's law (the F1 bridge rejected); (2) the
+edges equality settled by committed evidence, with the runtime guard kept; (3) a grid mismatch comes back to the
+director. Adapters (i) and (ii) are byte-identical to their binding (DECISION-20261203-fdbias-adapters-bound, #1687).
+`fdbias_truths.py` (v1, superseded evidence) is not touched.
+
+| file | sha256 | what changed |
+|---|---|---|
+| `adapter_iii.py` | `76d9e8c192d1a2e84121d21441797b26d11b5ce8fb09cf077849e995ba3ad143` | New. NAME "III", truth closure_nuwro, schema pvl-ratio/1, model pvl_ratio. `weight()` refuses unless the amplitude is 1, the ratio is pvl-ratio/1 with L-5D-PV's axes, and the inputs' edges are `pvl_lib.FINE` axis by axis; then `pvl_lib.row_weight` unchanged. `install()` adds pvl_ratio to `s5n_pseudo.truth_weight` (refusing a second install), and every other name passes through. Pins `pvl_lib.py` `f8a7d2c2…`. |
+| `fdbias_core.py` | `ddc7024158accc8dd31b4647479ecb99a48925d07e238b4b43b1bd75763dacaf` | `KNOWN_ADAPTERS["III"]`; `pin_of` gives closure_nuwro fd_f0_regrade's `RATIO["closure_nuwro"]` (that branch only); `check_modules` requires adapter III's `pvl_lib` to be the loaded module from its pinned path; the scope refuses a pre-installed pvl_ratio dispatch and wraps `truth_weight` when II or III is enabled (marker copied); `MANIFEST_SHA256` re-pinned to manifest v2.3 `33cf9d5f`. |
+| `test_adapter_iii.py` | `ec4d94feca25adbaf2e38ffb517ab33a6c6f63b4b1c1376851f850a48b09e870` | New, 27 cases: Route (model, schema refusal, needs (iii), the placed file by pin with the exact read set, the other truths' pins unchanged), Weight (an independent per-row lookup over in-grid, out-of-grid, sentinel, non-finite and truth-cut rows; the scope; the experiment's truth; (iii) alone = with (i)+(ii)+(iii)), Guards, Unchanged (the director's test: the other ten truths' routes and the six locally weightable truths' weights are identical with (i)+(ii) and with (i)+(ii)+(iii); every other name passes through), Scope, and Evidence (the committed truth-control chain's fields). |
+| `mutants_adapter_iii.py` | `36faf39bff12632fbece48466d1f3d9926ea701cca2e97b71168c0ece37ee357` | New, 22 mutants (13 in adapter (iii), 9 in its core hooks), each killed only by an assertion failure of its named case, after a baseline. |
+| `mutants_adapters.py` | `31d1a34be66490f184addabab7db6f434fc1b55967f06ced64ee7ced7e2f9b2c` | One anchor re-pointed (`tw-not-wrapped`, to the II-or-III line); a baseline first; the INVALID rule. |
+| `test_mutant_runners.py` | `7502ada9deb0c5ef6bccb43369cc26eb07d3e292c62e04fcea546758efeb6468` | New, 4 tests of both runners' verdicts, with no harness run. |
+| `test_adapters.py` | unchanged (`3f46dcdf…`) | It passes on the re-pinned core (dev run). |
+
+**The edges equality, from committed records** (the director accepted it, 2026-12-04; case `Evidence.test_truth_control_chain`):
+`../../../receipts-stab-a1r/dry/truth-control.json` (task `stab_control_closure_closure_nuwro`, ratio `38e47eb6…`, C1
+32849103 rows with 0 differing, C2 65856 cells bitwise, code `37ff9d02…` = today's `estimator_stability_probe.py`,
+whose `pvl_ratio_weight` refuses unless the inputs' edges are `pvl_lib.FINE`); that run's `--npz` is
+`of_inputs_5d.npz`, whose pins check (`pins/pins-check.json`, PASS) gives `07fccc1a…` = `s1_assemble.INPUT_NPZ_SHA256`,
+the pin fd_1b_toys enforces; both paths load it with `s5c_unfold.load_inputs(a.npz)`.
+
+**Runner rule (all v2.3 runners; the director, 2026-12-04).** An infrastructure error is never a verdict. A mutant is
+INVALID, and the campaign stops (exit 3), on an errno-bearing OSError or a full disk in its run's output, a run that did
+not run exactly the baseline's tests, or an OSError while preparing or running it.
+
+**Receipts:** pending, after the card-read v1.1 receipts (one local campaign at a time).
+
 **By** limitation-resolver, under the director's ruling (b) of 2026-12-02. v2.2 applies the round-3 fixes F1–F11 that
 the director put in scope on 2026-12-02 (`../reads/round3/`: codex-school `12af4f9d…`, agy `becfc26c…`; dispositions
 in `../reads/round3/DISPOSITIONS.md`), and the final delta G1–G9 after round 4, the last read (`../reads/round4/`:

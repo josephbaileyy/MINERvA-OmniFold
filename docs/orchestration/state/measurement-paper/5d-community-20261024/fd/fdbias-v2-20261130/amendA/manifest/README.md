@@ -15,9 +15,13 @@ v2.3 as one package with adapter (iii) and A0-L v2.3, which also re-pin `MANIFES
 | `ratio_manifest.tsv` | `33cf9d5fda1bee1dd44ca5621c66120710b9cbb205339e82bf50623e71a3af9b` | 11 rows; closure_nuwro last. |
 | `make_ratio_manifest.py` | `57c6fe8c787f3dce52d0f870911a486750528603961e68641d2b2fbef5194d14` | Adds `closure_row()`. The placed file is read at `218146cf`, and its sha256 must equal three records read at the same commit, each giving exactly one pin: fd_f0_regrade's RATIO line, prep-SHA256SUMS's `./ratios/L-5D-PV/nuwro.json` line, and the fetch record's `nuwro.json` line. fd_f0_regrade.py and prep-SHA256SUMS must be A0-L's pinned bytes. The b5d82620 record's closure pin must equal it too. `--check` compares instead of writing. |
 | `test_make_ratio_manifest.py` | `10f07deec094f6acc030e7d917adbf164578f03bfe60a1f3a97b272bb5531d9b` | New, 14 tests: the row on the placed commit; one refusal per source (changed, duplicated, missing, inexact name, unpinned bytes); the record's pin; 11 rows with closure last; the written text equals the committed manifest. Each tampers with one source's real git bytes. |
-| `mutants_make_ratio_manifest.py` | `811fb4488940e320b0f58af5696f0a8d8b1a903307ad398d8dbc20e48f082195` | New, 11 mutants, each killed only by an assertion failure of its named test, after a baseline (the unmutated copy, run the same way) passes all 14 tests. The copy sits outside the repository and is given `MANIFEST_GEN_REPO`. |
+| `mutants_make_ratio_manifest.py` | `abdee3ee5c60af6d934e0e6453a3d3e0c6b2815091e01502232de6b53fad6285` | New, 11 mutants, each killed only by an assertion failure of its named test, after a baseline (the unmutated copy, run the same way) passes all 14 tests. The copy sits outside the repository and is given `MANIFEST_GEN_REPO`. |
 | `test_readset.py` | `26b6f5f05e886c27be11af996b2fa13a341e2f6b3d4f6585472614061aaf81d2` | `MANIFEST_SHA256` re-pinned; the manifest test expects closure_nuwro's row and 1 + 10 allowed paths. |
-| `readset.py`, `mutants_readset.py` | unchanged (`0f80af67…`, `f52647bf…`) | |
+| `mutants_readset.py` | `373ebf7911f37d825ac7441b619a22b3f2f8dd960e26e8e94b48cbb67195544b` | A baseline first, and the INVALID rule (below); the 42 mutants are unchanged. |
+| `test_mutant_runners.py` | `b24c6822be0c51ee5d0328765fb4390bc4f13ef28713af62848123e3a584715f` | New, 4 tests of both runners' verdicts, with no test suite run. |
+| `readset.py` | unchanged (`0f80af67…`) | |
+
+**Runner rule (the director, 2026-12-04).** An infrastructure error is never a verdict: a mutant is INVALID, and the campaign stops (exit 3), on an errno-bearing OSError or a full disk in its run's output, a run that did not run exactly the baseline's tests, or an OSError while preparing or running it. The receipts below predate this rule and the step-3 runner changes; they are rerun at the package's final head.
 
 **v2.3 receipts** (`receipts/`), all at head `96711a5c`, tree clean at the end (2026-12-04T05:11:12Z):
 - `tests-gen-v2.3.txt`: 14 tests, OK, RC=0.
