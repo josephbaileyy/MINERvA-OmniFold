@@ -67,6 +67,8 @@ MUTANTS = [
     ("g-cmp-npzkeys-off", G, 'if set(z.files) != {"ks", "xsec", "meta"}:', "if False:"),
     ("g-cmp-pickle", G, "allow_pickle=False", "allow_pickle=True"),
     ("g-cmp-exit", G, 'return 0 if r["reproduces"] else 7', "return 0"),   # amendment 4: re-anchored
+    ("a5-step-gres-off", G, '    text = _swap(text, "set -eo pipefail\\n", "set -eo pipefail\\n%s\\n" % STEP_GRES)\n', ""),
+    ("a5-step-gres-value", G, 'STEP_GRES = "export SLURM_STEP_GRES=none"', 'STEP_GRES = "export SLURM_STEP_GRES_X=none"'),
     # amendment 4: the tolerance comparator
     ("a4-xsec-rtol", G, "XSEC_RTOL = 1e-10 ", "XSEC_RTOL = 1e-8 "),
     ("a4-nonres-rtol", G, "NONRESIDUAL_RTOL = 1e-10 ", "NONRESIDUAL_RTOL = 1.0 "),
