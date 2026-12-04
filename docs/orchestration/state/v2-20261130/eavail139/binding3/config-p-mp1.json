@@ -2,8 +2,8 @@
  "cfs_dir": "/nonexistent-no-cfs-in-binding-3",
  "code": {
   "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
-  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py": "3dabb8f5c0b10bd8fd6353b3d1980c38c449f85fed0cff93d8717eddbd310e1a",
-  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py": "d424462a0a73966ebbd60561073bd7a650ec728ce361e1bb6b4b25ff540ad068",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py": "463b8a37c03787e3f416e57a2b1122f5f6c5953fce6e81ff3eba7cd12465ffd4",
+  "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py": "f602e0a3fc9e76ed835515c4da2716953652382579121f67c9f58673828c0d9f",
   "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
   "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
   "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
@@ -346,6 +346,11 @@
     }
    ],
    "exempt_root_inputs": [
+    "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_em_p1_redump139.npz",
     "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root"
    ],
    "kind": "tool",
