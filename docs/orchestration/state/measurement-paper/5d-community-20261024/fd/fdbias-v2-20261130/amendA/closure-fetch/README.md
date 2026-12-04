@@ -20,7 +20,15 @@ ratio file. Its bytes exist only on pscratch.
 | `validate-cnf.py` | | The local validator, from (a)'s, with one gate (ssh rc 0 and empty stderr) before any raw byte is read. It recomputes ATIME-MOVED, GUARD-CHANGED and MISMATCH from the STAT and SHA lines, decodes the data, and checks its length and sha256 against PIN. Only on a VALID PASS does it write `OUT/nuwro.json` (O_EXCL, 0600). |
 | `connect-cnf.sh` | | The connector, (a)'s, with P1–P6 unchanged. On INVALID, the quarantine also takes any nuwro.json. On a VALID PASS, SHA256SUMS lists nuwro.json. One session line: `CNF-EXIT …` or `CNF-REFUSED …`. |
 | `harness-cnf.py` | | 104 cases on a fixture-pinned copy (PIN replaced by the fixture's sha, BOUND rebound; `fixture-rebind-scoped` proves that is all). |
-| `mutants-cnf.py` | | 86 mutants, each to be killed by its named case. Its run waits until package (b)'s receipts finish (the director: one local campaign at a time). |
+| `mutants-cnf.py` | | 86 mutants, each to be killed by its named case. |
+
+**Receipts** (`receipts/`), both at head `b7a8a55c`, run from a separate clean worktree under nice 10 with threads 1
+(head unchanged and tree clean at the end, 2026-12-04T03:06:20Z):
+- `harness-v1.txt`: CASES 104 PASS 104 FAIL 0, RC=0.
+- `mutants-v1.txt`: baseline 104 all PASS; MUTANTS 86; not killed by their target: 0; anchor errors: 0; RC=0.
+- `mutants-v1-4f71a54d-BASELINE-FAILED.txt`: the first mutant run, at `4f71a54d`, kept as the record. Its baseline
+  failed (rc 1, no case lines). The cause, found then: `harness-cnf.py` evaluated `HERE.parents[8]` eagerly as the
+  default for `CNF_REPO`, and the runner's temporary copy has no such ancestor. `b7a8a55c` evaluates that default only when `CNF_REPO` is unset (the director approved).
 
 **Harness seams, stated.** The ssh shim feeds the remote a harness-only prelude:
 - macOS has no O_NOATIME, so the default prelude sets it to 0;
