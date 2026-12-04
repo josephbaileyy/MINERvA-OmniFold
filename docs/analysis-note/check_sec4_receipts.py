@@ -1852,15 +1852,17 @@ def _a1_genie(d: dict) -> bool:
 
 
 AUDIT1_CLAIMS = (
-    ("audit 1 item 1: Table 5, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
-     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec6_conclusions.tex",
+    # Table tab:validity moved verbatim from sec6 to the end of Sec. 2 (readability R6 F-5, 2026-12-04), so these
+    # two rows and their self-test plants now read sec2_method.tex.
+    ("audit 1 item 1: tab:validity, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
+     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec2_method.tex",
      "3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional "
      "projections of the 3D result. The full 3D and 4D results are not included. &", lambda d, s: _a1_release(d)),
     ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "sec5_multidim.tex",
      "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
      "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
-    ("audit 1 item 4: Table 5, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
-     "sec6_conclusions.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
+    ("audit 1 item 4: tab:validity, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
+     "sec2_method.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
     ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
      "sec5_multidim.tex",
      "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
@@ -5429,17 +5431,17 @@ def self_test() -> int:
             caught += 1; print(f"  caught      primer corner macro: {what}")
     # Audit fix batch 1: each new sentence reworded (often back to its old text), and each planted record, must be rejected.
     for f, old_s, new_s in (
-            ("sec6_conclusions.tex", "The release package includes the three one-dimensional projections of the 3D result.",
+            ("sec2_method.tex", "The release package includes the three one-dimensional projections of the 3D result.",
              "The release package includes the 3D result."),
-            ("sec6_conclusions.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
-            ("sec6_conclusions.tex", "Central values shown in figures. The release package includes",
+            ("sec2_method.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
+            ("sec2_method.tex", "Central values shown in figures. The release package includes",
              "Central values shown in figures; not deposited. The release package includes"),
             ("sec5_multidim.tex", "by more than their playlist-to-playlist scatter would give.",
              "by more than the variation among bootstrap replicas."),
             ("sec5_multidim.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
              "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
-            ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
-            ("sec6_conclusions.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
+            ("sec2_method.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
+            ("sec2_method.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
             ("sec5_multidim.tex", "and passes both the truth and reconstruction selections is reconstructed",
              "and passes the truth selection is reconstructed"),
             ("sec5_multidim.tex", "of the reconstruction-weighted signal that originates in the cell",
