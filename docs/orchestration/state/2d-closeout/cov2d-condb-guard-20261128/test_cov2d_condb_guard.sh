@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stub test for cov2d_condb_guard.sh rev 5: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
+# Stub test for cov2d_condb_guard.sh rev 6: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
 # run. Every case checks the exit code AND the verdict line (exit 0 <=> last line "GUARD CLEAR"; exit 3 <=>
 # "GUARD REFUSED" printed and no "GUARD CLEAR"). Usage: bash test_cov2d_condb_guard.sh   (exit 0 iff every check passes)
 # GUARD may name another file (the mutation driver points it at a mutant).
@@ -110,8 +110,8 @@ DATE_RC=1                                                           case_ date_f
 ID_RC=1                                                             case_ id_fails             3
 ID_EMPTY=1                                                          case_ id_empty             3
 # The exemption (rev 3, a list since rev 4). The committed guard: ibucovf_manifest with a JobID other than a pinned id
-# refuses (99999 and 88888 are never pinned). The committed list is 62317100:ptmc_reps, the id ibu-chi's PTMC replicas
-# submit printed on 2026-11-30; it replaced 62306686:ibucovf_manifest once that job was COMPLETED and fetched.
+# refuses (99999 and 88888 are never pinned). The committed list is 62555107:ibucovf_gpurepro, the id tier3-design's IBUCOV-F
+# GPU repro submit printed on 2026-12-03; it replaced 62317100:ptmc_reps, which is COMPLETED.
 SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
 SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
 SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
@@ -120,23 +120,25 @@ SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manife
 SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
 has_ manifest_empty_jobid 'sacct exempt rows: 0'
 SACCT_OUT='|ptmc_a|COMPLETED\n'                                     case_ empty_jobid_ended         3
-# The committed pair itself: 62317100 with ptmc_reps clears while pending or running; the same id with another name, or
-# the name with another id, refuses. The spent pair 62306686:ibucovf_manifest is no longer exempt.
-SACCT_OUT='62317100|ptmc_reps|PENDING\n'                      case_ committed_exempt_pending  0
-has_ committed_exempt_pending 'sacct exempt: 62317100|ptmc_reps|PENDING' 'sacct exempt rows: 1'
-SACCT_OUT='62317100|ptmc_reps|RUNNING\n'                      case_ committed_exempt_running  0
-SACCT_OUT='62317100|ptmc_pilot|RUNNING\n'                     case_ committed_id_other_name   3
-SACCT_OUT='62317101|ptmc_reps|RUNNING\n'                      case_ committed_name_other_id   3
-SACCT_OUT='62317100|ibucovf_manifest|RUNNING\n'               case_ committed_id_manifest_name 3
+# The committed pair itself: 62555107 with ibucovf_gpurepro clears while pending or running; the same id with another name,
+# or the name with another id, refuses. The spent pairs 62317100:ptmc_reps and 62306686:ibucovf_manifest are not exempt.
+SACCT_OUT='62555107|ibucovf_gpurepro|PENDING\n'                 case_ committed_exempt_pending  0
+has_ committed_exempt_pending 'sacct exempt: 62555107|ibucovf_gpurepro|PENDING' 'sacct exempt rows: 1'
+SACCT_OUT='62555107|ibucovf_gpurepro|RUNNING\n'                 case_ committed_exempt_running  0
+SACCT_OUT='62555107|ibucovf_pilot|RUNNING\n'                  case_ committed_id_other_name   3
+SACCT_OUT='62555108|ibucovf_gpurepro|RUNNING\n'                 case_ committed_name_other_id   3
+SACCT_OUT='62555107|ptmc_reps|RUNNING\n'                      case_ committed_id_manifest_name 3
+SACCT_OUT='62555107|IBUCOVF_GPUREPRO|RUNNING\n'                 case_ committed_name_upper      3
+SACCT_OUT='62317100|ptmc_reps|RUNNING\n'                      case_ spent_ptmc_pair_refuses   3
 SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                     case_ spent_pair_refuses        3
 has_ spent_pair_refuses 'sacct exempt rows: 0'
-SACCT_OUT='62306686|ibucovf_manifest|COMPLETED\n62317100|ptmc_reps|PENDING\n' case_ spent_ended_plus_committed 0
-# The pins themselves: one EXEMPT_PAIRS line, exactly 62317100:ptmc_reps; one EXEMPT_NAMES line, exactly the
-# closed set 'ibucovf_manifest ptmc_reps'.
+SACCT_OUT='62317100|ptmc_reps|COMPLETED\n62555107|ibucovf_gpurepro|PENDING\n' case_ spent_ended_plus_committed 0
+# The pins themselves: one EXEMPT_PAIRS line, exactly 62555107:ibucovf_gpurepro; one EXEMPT_NAMES line, exactly the
+# closed set 'ibucovf_manifest ptmc_reps ibucovf_gpurepro'.
 xl=$(/usr/bin/grep -c '^EXEMPT_PAIRS=' "$F"); xv=$(sed -n "s/^EXEMPT_PAIRS='\(.*\)'$/\1/p" "$F")
-if [ "$xl" = 1 ] && [ "$xv" = 62317100:ptmc_reps ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
+if [ "$xl" = 1 ] && [ "$xv" = 62555107:ibucovf_gpurepro ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
 nl=$(/usr/bin/grep -c '^EXEMPT_NAMES=' "$F"); nv=$(sed -n "s/^EXEMPT_NAMES='\(.*\)'$/\1/p" "$F")
-if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
+if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps ibucovf_gpurepro' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
 # Copies with other lists, made from the file under test so a mutant's logic is what runs.
 pin_copy() { sed "s#^EXEMPT_PAIRS='.*'\$#EXEMPT_PAIRS='$2'#" "$F" > "$1"
   if [ "$(/usr/bin/grep -cxF "EXEMPT_PAIRS='$2'" "$1")" = 1 ]; then echo "ok   copy with '$2' made"; else echo "FAIL copy with '$2' not made"; fail=1; fi; }

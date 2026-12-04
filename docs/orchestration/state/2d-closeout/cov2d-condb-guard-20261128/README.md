@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 5 (cov2d, 2026-12-01)
+# cov2d condition-(b) guard, rev 6 (cov2d, 2026-12-03)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -105,6 +105,32 @@ PTMC pair was guard sha256 6318606d6882fe8752756a0624f18286ae11ee48e98a9e3f2e7fb
   on main yet, so these stand in. Variant spellings (`C2DNoise_x`, `EAV139`) refuse. Names that only contain a family
   later in the name, and a near miss (`eav13_a`), do not match.
 
+**Rev 6 (2026-12-03)** exempts one job, at the director's request: tier3-design's IBUCOV-F GPU reproduction,
+`62555107:ibucovf_gpurepro`, submitted 2026-12-03 23:54Z on m3246_g (receipt e2ddb2f6, `gpurepro-20261203T235349Z`).
+Its sbatch --test-only estimate put the start at 2026-12-07T10:03Z. Without the exemption, every cov2d ack would refuse
+until then. Rev 5 was guard sha256 9989b902991548c5e6d06143656108fccbb2698e9942b8896f64920de57d67ab, merged at main
+6fdb604c (#1577).
+- **Basis.** cov2d's full fence of this exact job at M''' 523a7d18 (the sbatch cov2d fenced on 2026-12-03, with only M
+  changed) found no protected relation in either direction and no CFS path. The job reads only its namespace's stage
+  copies, its deploy, conda and home. It writes only `out-gpurepro` and its `slurm-<jid>.out`.
+  - The stage files are byte copies with their own inodes: `ibucov_f_remote.py stage` opens each destination
+    O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW and reads each source O_NOATIME. So no read by the job can move a protected
+    inode's atime.
+  - A requeue keeps the JobID and the script.
+  - tier3's drivers refuse while any `ibucovf_` row is queued, so no IBUCOV-F redeploy or purge can change the
+    namespace under it.
+- `EXEMPT_NAMES` gains `ibucovf_gpurepro`. `EXEMPT_PAIRS` becomes `62555107:ibucovf_gpurepro`, which drops the spent
+  pair `62317100:ptmc_reps` (COMPLETED).
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: the same id with another name, the name
+  with another id, the upper-case name, and the spent PTMC and manifest pairs.
+- Results: 262 checks ALL PASS, and 80 of 80 mutants killed. The new mutants are "closed set loses ibucovf_gpurepro"
+  and "committed list keeps the spent pair". The window wrapper's only change is its pin: `cov2d-window-guard.sh`
+  e95d1538 (was ea6e8d0a), whose harness gives 71 pass, 0 fail.
+- First live run (smoke, 2026-12-04T00:21:46Z, login24): `sacct exempt: 62555107|ibucovf_gpurepro|COMPLETED`,
+  `sacct matching rows: 80`, `sacct exempt rows: 1`, GUARD CLEAR. The job had already run on backfill, so the pair was
+  spent on the night it went live.
+- The pair leaves the list in the next revision. The fetch-repro step gets its own fence round.
+
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
 
@@ -113,9 +139,9 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 260 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
-| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 79 exact-string mutants of a temporary copy (44 for the families and parsing, 35 for the exemption list) and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 79 of 79 mutants are killed. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 262 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 80 exact-string mutants of a temporary copy (44 for the families and parsing, 36 for the exemption list) and leaves the guard itself untouched. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 80 of 80 mutants are killed. |
 
 ## What it checks
 
