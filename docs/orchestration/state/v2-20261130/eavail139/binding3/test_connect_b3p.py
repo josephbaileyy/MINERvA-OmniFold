@@ -235,7 +235,8 @@ class Rig:
 
 
 def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
-                        sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(), bogus_result=False):
+                        sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(), bogus_result=False,
+                        no_digest=False):
     """A fetch tar carrying, per family, SHA256SUMS (over its out/ files, as the driver writes it), steps.json,
     preflight.json and every receipt its config names."""
     import hashlib
@@ -250,8 +251,8 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
                 if st.get("out_field") and st.get("outputs"):
                     prod = st["outputs"][0]
                     psha = hashlib.sha256(prod.encode()).hexdigest()
-                    rec = {"out": prod, st["out_field"]: psha}
-                    if os.path.dirname(st["receipt"]) == c["out"]:
+                    rec = {"out": prod} if no_digest else {"out": prod, st["out_field"]: psha}
+                    if os.path.dirname(st["receipt"]) == c["out"] and not no_digest:
                         products[os.path.basename(prod)] = psha
                 if st.get("require_verdict"):
                     rec["verdict"] = bad_verdict or st["require_verdict"]
@@ -292,7 +293,8 @@ class RigCase(unittest.TestCase):
 class TestLocalGates(RigCase):
     def test_usage_refusals_make_no_call(self):
         r = self.make()
-        for args in ([], ["bogus"], ["submit", "x"], ["fetch", "notanumber", "o", "a" * 40]):
+        for args in ([], ["bogus"], ["submit", "x"], ["fetch", "notanumber", "o", "a" * 40],
+                     ["submit", "relative-out", r.m], ["fetch", "12345", "relative-out", r.m]):     # read b2-r4
             rc, _ = r.run(*args)
             self.assertEqual(rc, 2, args)
         self.assertEqual(r.calls(), [])
@@ -582,6 +584,7 @@ class TestFetch(RigCase):
         cases = [({"pf_job": "999"}, "preflight.json job"), ({"bad_verdict": "FAIL"}, "verdict"),
                  ({"bogus_result": True}, "RESULT ok line"),
                  ({"sums_skip": ("mp1_zero_v2.npz",)}, "not in SHA256SUMS"),
+                 ({"no_digest": True}, "not in SHA256SUMS"),                       # read b2-r4: None is no match
                  ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "does not verify")]
         for kw, why in cases:
             r = self.rig(**kw)
@@ -661,6 +664,51 @@ class TestFetch(RigCase):
         rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("lacks", out)
+
+    def _collect(self, build):
+        """read b2-r4 (ported): run the logged remote collection command itself (ROOT moved to a temp dir)"""
+        r = self.rig()
+        r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+        cmd = [c for c in r.calls() if "tar --null" in c][0]
+        cmd = cmd[cmd.index("/usr/bin/env -i"):]
+        root = r.t / "remote-root"
+        for fam in FAMS:
+            (root / fam / "out").mkdir(parents=True); (root / fam / "stage").mkdir()
+        build(root)
+        cmd = cmd.replace(ROOT, str(root)).replace("/usr/bin/env -i ", "/usr/bin/env -i COPYFILE_DISABLE=1 ", 1)
+        p = subprocess.run(["bash", "-c", cmd], capture_output=True)       # (macOS tar adds ._ members without it)
+        names = sorted(m.name for m in tarfile.open(fileobj=io.BytesIO(p.stdout)).getmembers()) if p.returncode == 0 else []
+        return p.returncode, names
+
+    def test_r4_a_stop_that_left_later_logs_absent_still_collects_the_incident_receipts(self):
+        def build(root):
+            (root / f"driver-{CFGS[0]}.log").write_text("x"); (root / FAMS[0] / "out" / "STOP-COV2D.txt").write_text("x")
+        rc, names = self._collect(build)
+        self.assertEqual(rc, 0)
+        self.assertEqual(names, sorted([f"./driver-{CFGS[0]}.log", f"./{FAMS[0]}/out/STOP-COV2D.txt"]))
+
+    def test_r4_the_collection_takes_logs_and_small_files_only(self):
+        def build(root):
+            for cfg in CFGS:
+                (root / f"driver-{cfg}.log").write_text("RESULT ok\n")
+            for n in ("steps.json", "x.npz", "x.root", "y.npz.eavail139-partial"):
+                (root / FAMS[1] / "out" / n).write_text("x")
+        rc, names = self._collect(build)
+        self.assertEqual(rc, 0)
+        self.assertEqual(names, sorted([f"./driver-{c}.log" for c in CFGS] + [f"./{FAMS[1]}/out/steps.json"]))
+
+    def test_r4_a_symlinked_or_dangling_log_or_a_linked_level_exits_9(self):
+        def link_log(root):
+            (root / "elsewhere.log").write_text("x"); (root / f"driver-{CFGS[1]}.log").symlink_to(root / "elsewhere.log")
+
+        def dangling_log(root):
+            (root / f"driver-{CFGS[2]}.log").symlink_to(root / "nowhere.log")
+
+        def link_out(root):
+            (root / FAMS[3] / "out").rmdir(); (root / "o").mkdir(); (root / FAMS[3] / "out").symlink_to(root / "o")
+        for build in (link_log, dangling_log, link_out):
+            rc, _ = self._collect(build)
+            self.assertEqual(rc, 9, build.__name__)
 
     def test_unlogged_job_refused_locally(self):
         r = self.rig()

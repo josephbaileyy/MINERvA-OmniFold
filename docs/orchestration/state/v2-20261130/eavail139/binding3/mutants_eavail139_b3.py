@@ -121,6 +121,7 @@ MUTANTS = [
     ('job', 'REDUMP_INPUT_CHANGED_OFF', '        if st is None or ident(st) != b:', '        if False:', 'test_redump_input_changed_during_the_redump_refuses'),
     ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_p_r1_a_receipt_must_record_reading_every_declared_input'),
     ('job', 'STARTUP_HOOK_OFF', '        if hooks:', '        if False:', 'test_p_r1_a_startup_hook_on_pythonpath_refuses'),
+    ('job', 'R4_HOOK_PY_ONLY', 'if n.split(".")[0] in ("sitecustomize", "usercustomize")', 'if n in ("sitecustomize.py", "usercustomize.py")', 'test_r4_a_sitecustomize_package_on_pythonpath_refuses'),
     ('job', 'CONFIG_SHAPE_OFF', '        raise ValueError("the config is not an object with a list of step objects")', '        pass', 'test_a_null_config_is_a_config_refusal'),
 ]
 

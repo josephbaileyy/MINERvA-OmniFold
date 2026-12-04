@@ -26,6 +26,7 @@ fetch)  [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || { echo "REFUSED: usage: fetch JOBID 
 *) echo "REFUSED: unknown mode '$MODE'"; exit 2 ;;
 esac
 [ -n "$OUT" ] && [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: usage: OUT and a 40-hex M"; exit 2; }
+[[ "$OUT" == /* ]] || { echo "REFUSED: OUT must be an absolute path (later steps change directory)"; exit 2; }  # read b2-r4
 case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exit 2 ;; esac
 
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
@@ -301,7 +302,7 @@ f = [json.load(open(x))["family"] for x in sys.argv[1:]]
 sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f) or len(set(f)) != len(f) else print(" ".join(f))' \
       $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the family list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
-      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test -f \\\$f && test ! -L \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
+      for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
         find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
@@ -403,7 +404,9 @@ for st in c["steps"]:
     f = st.get("out_field")
     if f:
         prod = rec.get("out") or rec.get("dst")
-        if not (isinstance(prod, str) and sums.get(os.path.basename(prod)) == rec.get(f)):
+        want = rec.get(f)                                     # read b2-r4 (ported): a missing digest is never a match
+        if not (isinstance(prod, str) and re.fullmatch(r"[0-9a-f]{64}", str(want))
+                and sums.get(os.path.basename(prod)) == want):
             bad.append("%s: its product is not in SHA256SUMS at the receipt %s" % (st["name"], f))
     if st.get("require_verdict") and rec.get("verdict") != st["require_verdict"]:
         bad.append("%s: verdict %r" % (st["name"], rec.get("verdict")))

@@ -973,6 +973,22 @@ class TestRead2Fixes(unittest.TestCase):
             del os.environ["PYTHONPATH"]
         self.assertEqual(rc, job.PREFLIGHT)
 
+    def test_r4_a_sitecustomize_package_on_pythonpath_refuses(self):
+        """read b2-r4 (ported): a sitecustomize package is a startup hook too"""
+        import contextlib, io
+        r = Rig()
+        d = r.root / "env" / "lib" / "hooks"; (d / "sitecustomize").mkdir(parents=True)
+        (d / "sitecustomize" / "__init__.py").write_text("x = 1\n")
+        os.environ["PYTHONPATH"] = str(d)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = r.run([r.stage_step()])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("holds ['sitecustomize']", buf.getvalue())
+
     def test_p_r1_a_receipt_must_record_reading_every_declared_input(self):
         """read b3-p-r1: a receipt whose only read is its own output is no evidence of its step"""
         r = Rig()
