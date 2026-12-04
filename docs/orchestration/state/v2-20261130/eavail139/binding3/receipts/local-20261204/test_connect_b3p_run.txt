@@ -1,4 +1,7 @@
 test_a_decoy_with_the_name_but_another_id_refuses (__main__.TestExempt.test_a_decoy_with_the_name_but_another_id_refuses) ... ok
+test_a_job_queued_after_the_first_snapshot_refuses_before_submission (__main__.TestExempt.test_a_job_queued_after_the_first_snapshot_refuses_before_submission) ... ok
+test_a_newline_in_the_exemptions_refuses_locally (__main__.TestExempt.test_a_newline_in_the_exemptions_refuses_locally)
+read b3-p-r1 BLOCKER 3: bash validated only the first line while the fence split all of them ... ok
 test_an_exempt_id_missing_from_squeue_is_not_an_error (__main__.TestExempt.test_an_exempt_id_missing_from_squeue_is_not_an_error) ... ok
 test_an_exempt_pair_passes_and_is_recorded (__main__.TestExempt.test_an_exempt_pair_passes_and_is_recorded) ... ok
 test_an_extra_job_beside_an_exempt_one_refuses (__main__.TestExempt.test_an_extra_job_beside_an_exempt_one_refuses) ... ok
@@ -12,6 +15,9 @@ test_m8_the_fetch_walks_the_families_not_a_glob (__main__.TestFetch.test_m8_the_
 test_missing_result_line_refused (__main__.TestFetch.test_missing_result_line_refused) ... ok
 test_n2_sums_must_verify_every_required_receipt (__main__.TestFetch.test_n2_sums_must_verify_every_required_receipt) ... ok
 test_npz_member_refused (__main__.TestFetch.test_npz_member_refused) ... ok
+test_p_r1_evidence_refusals (__main__.TestFetch.test_p_r1_evidence_refusals)
+read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job ... ok
+test_p_r1_partials_and_strays_refuse (__main__.TestFetch.test_p_r1_partials_and_strays_refuse) ... ok
 test_regular_2_refused (__main__.TestFetch.test_regular_2_refused) ... ok
 test_stop_lines_exit_8 (__main__.TestFetch.test_stop_lines_exit_8) ... ok
 test_unlogged_job_refused_locally (__main__.TestFetch.test_unlogged_job_refused_locally) ... ok
@@ -22,6 +28,7 @@ test_code_txt_records_the_go_and_the_ack (__main__.TestLocalGates.test_code_txt_
 test_dirty_checkout_refuses (__main__.TestLocalGates.test_dirty_checkout_refuses) ... ok
 test_n1_a_dot_component_in_an_input_path_refuses (__main__.TestLocalGates.test_n1_a_dot_component_in_an_input_path_refuses)
 the template's own path-list snippet, run on a config whose pscratch input has a '..' component ... ok
+test_p_r1_a_cert_not_yet_valid_refuses (__main__.TestLocalGates.test_p_r1_a_cert_not_yet_valid_refuses) ... ok
 test_short_cert_refuses (__main__.TestLocalGates.test_short_cert_refuses) ... ok
 test_usage_refusals_make_no_call (__main__.TestLocalGates.test_usage_refusals_make_no_call) ... ok
 test_wrong_m_refuses (__main__.TestLocalGates.test_wrong_m_refuses) ... ok
@@ -29,12 +36,18 @@ test_ac_with_the_lid_closed_passes (__main__.TestPower.test_ac_with_the_lid_clos
 test_battery_at_39_refuses_before_the_cert (__main__.TestPower.test_battery_at_39_refuses_before_the_cert) ... ok
 test_battery_at_40_with_the_lid_open_passes (__main__.TestPower.test_battery_at_40_with_the_lid_open_passes) ... ok
 test_battery_with_the_lid_closed_refuses (__main__.TestPower.test_battery_with_the_lid_closed_refuses) ... ok
+test_p_r1_a_battery_over_100_refuses (__main__.TestPower.test_p_r1_a_battery_over_100_refuses) ... ok
 test_submit_runs_under_caffeinate (__main__.TestPower.test_submit_runs_under_caffeinate) ... ok
 test_the_recorded_ac_text_passes (__main__.TestPower.test_the_recorded_ac_text_passes) ... ok
 test_unreadable_texts_refuse (__main__.TestPower.test_unreadable_texts_refuse) ... ok
 test_a_symlinked_input_component_refuses (__main__.TestSubmit.test_a_symlinked_input_component_refuses) ... ok
 test_busy_queue_is_a_fence_refusal (__main__.TestSubmit.test_busy_queue_is_a_fence_refusal) ... ok
 test_happy_path_submits_and_logs (__main__.TestSubmit.test_happy_path_submits_and_logs) ... ok
+test_p_r1_a_reused_input_is_in_the_canonical_check (__main__.TestSubmit.test_p_r1_a_reused_input_is_in_the_canonical_check) ... ok
+test_p_r1_the_pad_is_one_printed_unit (__main__.TestSubmit.test_p_r1_the_pad_is_one_printed_unit)
+8TiB printed with no decimals can be 8.49 TiB: the pad is 1 TiB, so 8 of 9.00 TiB refuses ... ok
+test_p_r1_the_quota_boundary_follows_need_bytes (__main__.TestSubmit.test_p_r1_the_quota_boundary_follows_need_bytes)
+read b3-p-r1: computed from the FILLED NEED_BYTES at a finer printed precision (the pad is one printed unit), ... ok
 test_purge_age_within_the_margin_refuses (__main__.TestSubmit.test_purge_age_within_the_margin_refuses) ... ok
 test_quota_boundary_is_pinned_in_bytes (__main__.TestSubmit.test_quota_boundary_is_pinned_in_bytes)
 used + NEED_BYTES (27,631,022,201 with b5_ALL) + 0.01 TiB <= 0.90 x 20.00 TiB: 17.96 TiB passes, 17.97 refuses. ... ok
@@ -42,7 +55,7 @@ test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remo
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 40 tests in 104.476s
+Ran 49 tests in 146.194s
 
 OK
 rc=0

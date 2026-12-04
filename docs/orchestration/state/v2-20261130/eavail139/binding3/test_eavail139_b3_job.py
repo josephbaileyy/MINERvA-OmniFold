@@ -91,6 +91,8 @@ FAKE_TOOL = textwrap.dedent('''
         reads = [{"path": p, "atime_changed": False, "before": ident(p, 1), "after": ident(p, 1)} for p in paths]
         if sc.get("cexact_drop_lateral_read"):
             reads = reads[1:]
+        if sc.get("cexact_extra_read"):
+            reads = reads + [dict(reads[0], path="/elsewhere/extra.root")]
         if sc.get("cexact_empty_identity"):
             reads = [dict(r, before={}, after={}) for r in reads]
         rec = {"mode": "cexact", "lateral": arg("--lateral") if "--lateral" in a else None,
@@ -601,6 +603,58 @@ class TestVerifyRedump(unittest.TestCase):
         self.assertRegex(r.stop(), r"links|same inode")
         self.assertEqual(os.stat(r.prot).st_atime_ns, before)
 
+    def test_verify_refuses_a_file_with_two_links(self):
+        r = self.rig()
+        twin = self.reused / "twin.npz"; os.link(self.dump, twin); r.reused.append(str(twin))
+        self.assertEqual(r.run([self.verify(twin)]), job.STOP)
+        self.assertIn("has 2 links", r.stop())
+
+    def test_verify_refuses_a_symlinked_path(self):
+        r = self.rig()
+        link = self.reused / "via_link.npz"; os.symlink(self.dump, link); r.reused.append(str(link))
+        self.assertEqual(r.run([self.verify(self.dump), {"name": "v2", "kind": "verify", "path": str(link),
+                                                         "sha256": sha(self.dump)}]), job.STOP)
+        self.assertIn("not a regular file at its realpath", r.stop())
+
+    def test_redump_out_must_be_new_under_out(self):
+        r = self.rig()
+        mc = f"{r.ns}/stage/mc.root"
+        st = self.redump_step(r, mc)
+        st["argv"][st["argv"].index("--out") + 1] = f"{r.ns}/stage/redump.npz"
+        self.assertEqual(r.run([self.verify(self.omni), r.mc_copy_step(), st]), job.STOP)
+        self.assertIn("is not a new file under", r.stop())
+
+    def test_a_reused_input_related_to_a_protected_path_refuses(self):
+        r = self.rig(); r.reused.append(str(r.prot))
+        self.assertEqual(r.run([self.verify(self.dump)]), job.PREFLIGHT)
+
+    def test_redump_input_changed_during_the_redump_refuses(self):
+        r = self.rig()
+        mc = f"{r.ns}/stage/mc.root"
+        orig = job.run_proc
+
+        def touching(cfg_, s_, argv, cwd):
+            out = orig(cfg_, s_, argv, cwd)
+            if s_["kind"] == "redump":
+                os.utime(self.omni, ns=(1, 1))
+            return out
+        job.run_proc = touching
+        try:
+            rc = r.run([self.verify(self.omni), r.mc_copy_step(), self.redump_step(r, mc)])
+        finally:
+            job.run_proc = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("changed during the re-dump", r.stop())
+
+    def test_a_null_config_is_a_config_refusal(self):
+        r = self.rig()
+        p = r.root / "null.json"; p.write_text("null")
+        try:
+            rc = job.main([str(p)], env=r.env(), host=HOST)
+        except Exception as e:
+            raise self.failureException(f"main let {e!r} escape") from None
+        self.assertEqual(rc, job.USAGE)
+
     def test_verify_records_the_full_identity(self):
         r = self.rig()
         self.assertEqual(r.run([self.verify(self.dump)]), 0, r.stop())
@@ -644,6 +698,7 @@ class TestVerifyRedump(unittest.TestCase):
         steps = [self.verify(self.omni), r.mc_copy_step(),
                  self.redump_step(r, mc, drop="--mcfile")]
         self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("argv must be exactly", r.stop())
         r = self.rig()
         mc = f"{r.ns}/stage/mc.root"
         steps = [self.verify(self.omni), r.mc_copy_step(),
@@ -775,6 +830,11 @@ class TestRead2Fixes(unittest.TestCase):
         r = Rig({"cexact_drop_lateral_read": True})
         self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
         self.assertRegex(r.stop(), "not exactly its inputs|records no read of its declared inputs")
+
+    def test_m10_a_receipt_with_an_extra_read_refuses(self):
+        r = Rig({"cexact_extra_read": True})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertIn("not exactly its inputs", r.stop())
 
     def test_m10_empty_identity_records_refuse(self):
         r = Rig({"cexact_empty_identity": True})
