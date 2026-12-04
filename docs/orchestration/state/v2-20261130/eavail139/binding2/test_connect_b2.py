@@ -44,7 +44,8 @@ STUB = textwrap.dedent(r'''
         sys.stdout.write(s); sys.stdout.flush(); sys.exit(rc)
     clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]
     if "squeue -h -u josephrb" in cmd:
-        out(sc.get("squeue", ""))
+        n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included
+        out(sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))
     if "sacct -X -n -P -u josephrb" in cmd:
         out(sc.get("sacct_user", ""))
     if cmd.endswith("showquota"):
@@ -176,7 +177,8 @@ class Rig:
         (home / ".ssh").mkdir(parents=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(t / "ca")], check=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(home / ".ssh" / "nersc")], check=True)
-        validity = f"-5m:+{cert_hours * 60}m" if cert_hours > 0 else "-60m:+20m"
+        validity = (f"+1d:+3d" if cert_hours == "future" else f"-5m:+{cert_hours * 60}m" if cert_hours > 0
+                    else "-60m:+20m")
         subprocess.run(["ssh-keygen", "-q", "-s", str(t / "ca"), "-I", "test", "-n", "josephrb", "-V", validity,
                         str(home / ".ssh" / "nersc.pub")], check=True)
         self.home = home
@@ -227,20 +229,38 @@ class Rig:
 
 
 def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
-                        sums_skip=(), sums_empty=False):
+                        sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(),
+                        bogus_result=False):
+    """A fetch tar in the driver's shapes: SHA256SUMS over the out/ files plus the npz products (listed, not
+    fetched), each receipt naming its product at the listed sha, the verdicts, and preflight.json's job id."""
     import hashlib
-    members = {f"./{E}/out/steps.json": b"", f"./driver-{CFG}.log": b"RESULT ok\n"}
-    for n in ("preflight.json", f"lat_{E}_v2.npz.eavail139.json", f"cexact-{E}.json", f"lat_{E}_bkg.arrays.json",
-              "pins-check.json"):
-        members[f"./{E}/out/{n}"] = b"{}"
+    c = json.loads((rig.clone / B / f"{CFG}.json").read_text())
+    fm = {f"./{E}/out/steps.json": b"", f"./{E}/out/preflight.json": json.dumps({"job": pf_job}).encode()}
+    products = {}
+    for st in c["steps"]:
+        if st.get("receipt"):
+            rec = {}
+            if st.get("out_field") and st.get("outputs"):
+                prod = st["outputs"][0]
+                psha = hashlib.sha256(prod.encode()).hexdigest()
+                rec = {"out": prod, st["out_field"]: psha}
+                if os.path.dirname(st["receipt"]) == c["out"]:
+                    products[os.path.basename(prod)] = psha
+            if st.get("require_verdict"):
+                rec["verdict"] = bad_verdict or st["require_verdict"]
+            fm["./" + os.path.relpath(st["receipt"], ROOT)] = json.dumps(rec).encode()
+        if st["kind"] == "bkgrec":
+            fm["./" + os.path.relpath(st["out_json"], ROOT)] = b"{}"
+    fm.setdefault(f"./{E}/out/pins-check.json", b"{}")
     pre = f"./{E}/out/"
-    sums = b"" if sums_empty else b"".join(
-        hashlib.sha256(v).hexdigest().encode() + b"  " + k[len(pre):].encode() + b"\n"
-        for k, v in sorted(members.items()) if k.startswith(pre) and k[len(pre):] not in sums_skip)
-    members[f"./{E}/out/SHA256SUMS"] = sums
+    rows = [(hashlib.sha256(v).hexdigest(), k[len(pre):]) for k, v in sorted(fm.items())
+            if k.startswith(pre) and "/" not in k[len(pre):] and k[len(pre):] not in sums_skip]
+    rows += sorted((v, k) for k, v in products.items() if k not in sums_skip)
+    rows += list(extra_sums)
+    members = dict(fm)
+    members[f"./{E}/out/SHA256SUMS"] = b"" if sums_empty else b"".join(f"{x}  {y}\n".encode() for x, y in rows)
+    members[f"./driver-{CFG}.log"] = b"RESULT ok\n"
     members.update(extra or {})
-    for n in ("of_inputs_5d.npz.eavail139.json", "runEventLoopMC_MEFHC.root.eavail139.json"):
-        members[f"./{E}/stage/{n}"] = b"{}"
     if npz_member:
         members[f"./{E}/out/lat_{E}.npz"] = b"x"
     if drop:
@@ -251,7 +271,8 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
     if stop:
         lines.append(f"[STOP] cnull-{E}: C-NULL ... PILOT C-NULL FAILED  <{CFG}>")
     if result_ok:
-        lines.append(f"RESULT ok copy-cv copy-mc stage-{E} dump-{E} cnull-{E} bkg-{E} patch-{E} cexact-{E} check  <{CFG}>")
+        names = "bogus" if bogus_result else " ".join(x["name"] for x in c["steps"])
+        lines.append(f"RESULT ok {names}  <{CFG}>")
     lines.append("[b2] all drivers done, exit 0")
     return {"job_row": f"12345|{NAME}|COMPLETED|0:0|3000|billing=256,cpu=256,mem=487802M,node=1|{qos}|m3246|100G\n",
             "steps_rows": "12345.batch|100G|120G|3000\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar)}
@@ -329,6 +350,11 @@ class TestLocalGates(RigCase):
                 p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
                 self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
 
+    def test_p_r1_a_cert_not_yet_valid_refuses(self):
+        r = self.make(cert_hours="future")
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m, "--check-only")
+        self.assertEqual(rc, 4, out)
+
     def test_wrong_m_refuses(self):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), "0" * 40, "--check-only")
@@ -380,11 +406,17 @@ class TestSubmit(RigCase):
         bytes; used is padded by 0.01 TiB (B5); every endpoint keeps KEEP_BYTES (G2). Pilot (N=1) at 20.00 TiB quota:
         17.78 TiB used gives floor(((18 - 17.79) * 2**40 - KEEP) / STAGE) = 4, and 17.79 gives 3. A unit slip (GiB,
         decimal TiB), a dropped pad or a dropped KEEP term moves this boundary, so a case then fails."""
-        for used, want in (("17.78", 4), ("17.79", 3)):
+        import math
+        r0 = self.make()
+        k = {l.split("=", 1)[0]: l.split("=", 1)[1] for l in (r0.clone / B / "eavail139_b2_connect_pilot.sh").read_text()
+             .splitlines() if l.split("=", 1)[0] in ("STAGE_BYTES", "KEEP_BYTES", "DEPLOY_BYTES")}
+        stage, keep, deploy = (int(k[x]) for x in ("STAGE_BYTES", "KEEP_BYTES", "DEPLOY_BYTES"))
+        for used in ("17.77", "17.78", "17.79"):                 # computed from the FILLED constants (read b3-p-r1)
+            want = math.floor((0.90 * 20.00 * 2**40 - (float(used) + 0.01) * 2**40 - keep - deploy) / stage)
             r = self.make({"showquota": quota(used)})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)
-            self.assertEqual(rc, 0, out)
-            self.assertIn(f"headroom to 90%: {want} concurrent stage(s) of 53845919075 bytes",
+            self.assertEqual(rc, 0 if want >= 1 else 7, out)
+            self.assertIn(f"headroom to 90%: {max(want, 0)} concurrent stage(s) of {stage} bytes",
                           (r.t / "OUT" / "quota.txt").read_text())
 
     def test_a_symlinked_input_component_refuses(self):
@@ -445,6 +477,10 @@ class TestPower(RigCase):
         r, rc, out = self.check(ioreg=lid_closed())
         self.assertEqual(rc, 0, out)
 
+    def test_p_r1_a_battery_over_100_refuses(self):
+        r, rc, out = self.check(pmset=on_battery(101))
+        self.assertEqual(rc, 3, out)
+
     def test_unreadable_texts_refuse(self):
         for kw in ({"pmset": "garbage\n"}, {"pmset": on_battery(80), "ioreg": "nothing here\n"},
                    {"pmset": PMSET_AC.replace("'AC Power'", "'UPS Power'")}):
@@ -494,6 +530,21 @@ class TestExempt(RigCase):
         self.assertEqual(rc, 5, out)
         self.assertIn("777|other", out)
 
+    def test_a_newline_in_the_exemptions_refuses_locally(self):
+        """read b3-p-r1 BLOCKER 3: bash validated only the first line while the fence split all of them"""
+        for ex in ("62600001:foreign\n777:eav139_b2pil", "62600001:foreign\t777:x", "62600001:foreign\r"):
+            r, rc, out = self.sub("", ex)
+            self.assertEqual(rc, 3, (ex, out))
+            self.assertEqual(r.calls(), [], ex)
+
+    def test_a_job_queued_after_the_first_snapshot_refuses_before_submission(self):
+        r = self.make({"squeue": "", "squeue2": "888|late|PENDING\n"})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("888|late", out)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+        self.assertEqual(sum("squeue -h" in c for c in r.calls()), 2)
+
     def test_malformed_or_own_entries_refuse_locally(self):
         for ex in ("62600001", "abc:x", "1:eav139_b2pil", "*:x", "1:a;b"):
             r, rc, out = self.sub("", ex)
@@ -540,6 +591,27 @@ class TestFetch(RigCase):
         rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("lacks", out)
+
+    def test_p_r1_evidence_refusals(self):
+        """read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job"""
+        cases = [({"pf_job": "999"}, "preflight.json job"), ({"bad_verdict": "FAIL"}, "verdict"),
+                 ({"bogus_result": True}, "RESULT ok line"),
+                 ({"sums_skip": ("lat_BeamAngleX_1_v2.npz",)}, "not in SHA256SUMS"),
+                 ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "does not verify")]
+        for kw, why in cases:
+            r = self.rig(**kw)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn(why, out, kw)
+            if "extra_sums" in kw:                         # refused as a NAME, before any read of it
+                self.assertIn("SHA256SUMS row ../../../job.out", (r.t / "OUT" / "sums-check-BeamAngleX_1.txt").read_text())
+
+    def test_p_r1_partials_and_strays_refuse(self):
+        for name in ("./BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz.eavail139-partial", "./unknown/out/extra.txt"):
+            r = self.rig(extra={name: b"x"})
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (name, out))
+            self.assertIn("tar member", out)
 
     def test_n2_sums_must_verify_every_required_receipt(self):
         for kw in ({"sums_skip": ("cexact-BeamAngleX_1.json",)}, {"sums_empty": True}):

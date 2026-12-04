@@ -27,6 +27,7 @@ def run_loop(par, plan):
             stub += (f"    {cfg}) echo \"start $1 $(date +%s.%N)\" >> {log}; sleep {secs}; "
                      f"echo \"end $1\" >> {log}; "
                      + (f"printf 'RESULT ok x  <%s>\\n' \"${{1%.json}}\" > {td}/driver-${{1%.json}}.log; " if rc == 0 else
+                        "" if rc == 137 else                                  # killed: no log line at all
                         f"printf '[STOP] stub failure of %s\\n' \"$1\" > {td}/driver-${{1%.json}}.log; ")
                      + f"exit {rc} ;;\n")
         stub += "  esac\n}\n"
@@ -98,6 +99,14 @@ class TestSupervisor(unittest.TestCase):
         self.assertEqual(len(peer), 1, out)
         self.assertLess(early[0], peer[0])
         self.assertEqual(sum(l.startswith("[STOP]") for l in lines), 1, out)    # the fetch's grep sees it once
+
+    def test_a_driver_killed_without_a_stop_line_gets_one(self):
+        """read b3-p-r1 (ported): SIGKILL of the driver itself leaves no STOP; the supervisor writes one, first-column"""
+        plan = {"c0.json": (0.1, 137), "c1.json": (0.3, 0)}
+        rc, out, ev = run_loop(2, plan)
+        self.assertEqual(rc, 11, out)
+        stops = [l for l in out.splitlines() if l.startswith("[STOP]")]
+        self.assertEqual(stops, ["[STOP] c0.json: the driver exited 137 with no STOP line of its own (killed?)  <c0>"], out)
 
     def test_reap_precedes_every_launch_decision(self):
         """M13: the failure check right before a launch follows a reap, so a failure since the last poll counts"""

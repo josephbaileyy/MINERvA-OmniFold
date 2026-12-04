@@ -6,7 +6,7 @@ Usage: fill_connect_b2.py fill  {pilot|prod} BINDING_DIR [--pilot-out DIR]   wri
 
 Only these template lines are filled, each matched EXACTLY (a missing or duplicated anchor refuses):
   line 2's "(__PHASE__:" comment, PHASE=, ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, ENV_SHA=, STAGE_BYTES=, KEEP_BYTES=,
-  CONFIGS=, FILES_SHA=.
+  DEPLOY_BYTES=, CONFIGS=, FILES_SHA=.
 Every other line must be byte-identical between the template and the result (the positive diff); the template's own
 sed expressions for the job script (which name __NAME__, __LIMIT__, ...) are therefore never touched.
 
@@ -159,6 +159,17 @@ def check_configs(bdir, phase, configs):
             sys.exit(f"REFUSED: config-{phase}-{e}.json has {got}, not {want}")
 
 
+def deploy_bytes():
+    """read b3-p-r1 (ported): the deploy clones, a DERIVED BOUND from receipts/local-20261204/deploy-size.txt: twice
+    ((size-pack + size) KiB + the HEAD tree's blob bytes), one for deploy at M and one for deploy-hist."""
+    kv = {}
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "receipts/local-20261204/deploy-size.txt")).read().splitlines():
+        if l and not l.startswith("#"):
+            k, v = l.replace(":", " ").split()[:2]
+            kv[k] = int(v)
+    return 2 * ((kv["size-pack"] + kv["size"]) * 1024 + kv["tree_bytes"])
+
+
 def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
     v = dict(PHASES[phase], PAR=str(par))
     if limit_s is not None:
@@ -175,6 +186,7 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         "ENV_SHA=__ENV_SHA__": f"ENV_SHA={env_sha}",
         "STAGE_BYTES=__STAGE_BYTES__": f"STAGE_BYTES={STAGE_BYTES}",
         "KEEP_BYTES=__KEEP_BYTES__": f"KEEP_BYTES={KEEP_BYTES}",
+        "DEPLOY_BYTES=__DEPLOY_BYTES__": f"DEPLOY_BYTES={deploy_bytes()}",
         'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
         'FILES_SHA="__FILES_SHA__"': 'FILES_SHA="' + "\n".join(f"{s} {r}" for r, s in files_sha) + '"',
     }

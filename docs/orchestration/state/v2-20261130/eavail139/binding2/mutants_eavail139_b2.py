@@ -97,7 +97,7 @@ MUTANTS = [
     ('job', 'M10_RECEIPT_VERDICT_OFF', '    if body.get("verdict") != want or rec.get("verdict") != want:', '    if body.get("verdict") != want:', 'test_m10_a_receipt_verdict_differ_with_exit_zero_refuses'),
     ('job', 'M10_STDOUT_VERDICT_OFF', '    if body.get("verdict") != want or rec.get("verdict") != want:', '    if rec.get("verdict") != want:', 'test_m10_a_stdout_differ_with_a_receipt_equal_refuses'),
     ('job', 'M10_DIGEST_AGREEMENT_OFF', 'sorted(d) == sorted(trees) and d == body.get(k)', 'sorted(d) == sorted(trees)', 'test_m10_printed_and_recorded_digests_must_agree'),
-    ('job', 'M10_READS_EXACT_OFF', '    if paths != sorted(s.get("inputs", [])):', '    if False:', 'test_m10_a_receipt_missing_the_lateral_read_refuses'),
+    ('job', 'M10_READS_EXACT_OFF', '    if paths != sorted(s.get("inputs", [])):', '    if False:', 'test_m10_a_receipt_with_an_extra_read_refuses'),
     ('job', 'M12_UNSTAGE_CEXACT_OFF', '        raise Refused(STOP, f"{s[\'name\']}: no clean, EQUAL C-EXACT of {s[\'path\']} in this run")', '        pass', 'test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy'),
     ('job', 'M14_AUX_WRITE_UNGUARDED', '        aux = aux_write(os.path.join(out, "STOP-COV2D.txt"), "\\n".join(lines) + "\\n")', '        write_new(os.path.join(out, "STOP-COV2D.txt"), "\\n".join(lines) + "\\n"); aux = ""', 'test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line'),
     ('job', 'M14_CATCHALL_OFF', '    except Exception as e:                                     # M14 (read b2-r2): nothing escapes without a STOP', '    except ZeroDivisionError as e:', 'test_m14_an_unexpected_exception_is_a_stop'),
@@ -122,6 +122,9 @@ MUTANTS = [
     ('fill', 'FILL_CAP_MARGIN_OFF', '    want = math.ceil(9 / par) * elapsed * 1.25', '    want = math.ceil(9 / par) * elapsed', 'test_m17_the_boundary'),
     ('fill', 'FILL_ROSTER_OFF', '    if sorted(configs) != want_names:', '    if False:', 'test_m18_a_config_outside_the_roster_refuses'),
     ('fill', 'FILL_CONFIG_FIELDS_OFF', '        if got != want:\n            sys.exit(f"REFUSED: config-{phase}', '        if False:\n            sys.exit(f"REFUSED: config-{phase}', 'test_m18_a_config_with_another_field_refuses'),
+    ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_p_r1_a_receipt_must_record_reading_every_declared_input'),
+    ('job', 'STARTUP_HOOK_OFF', '        if hooks:', '        if False:', 'test_p_r1_a_startup_hook_on_pythonpath_refuses'),
+    ('job', 'CONFIG_SHAPE_OFF', '        raise ValueError("the config is not an object with a list of step objects")', '        pass', 'test_p_r1_a_null_config_is_a_config_refusal'),
 ]
 
 

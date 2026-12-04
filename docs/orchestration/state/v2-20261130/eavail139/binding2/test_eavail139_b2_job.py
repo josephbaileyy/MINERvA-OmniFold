@@ -82,6 +82,8 @@ FAKE_TOOL = textwrap.dedent('''
         reads = [{"path": p, "atime_changed": False, "before": ident(p, 1), "after": ident(p, 1)} for p in paths]
         if sc.get("cexact_drop_lateral_read"):
             reads = reads[1:]
+        if sc.get("cexact_extra_read"):
+            reads = reads + [dict(reads[0], path="/elsewhere/extra.root")]
         if sc.get("cexact_empty_identity"):
             reads = [dict(r, before={}, after={}) for r in reads]
         rec = {"mode": "cexact", "lateral": arg("--lateral") if "--lateral" in a else None,
@@ -651,6 +653,11 @@ class TestRead2Fixes(unittest.TestCase):
     def test_m10_a_receipt_missing_the_lateral_read_refuses(self):
         r = Rig({"cexact_drop_lateral_read": True})
         self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
+        self.assertRegex(r.stop(), "not exactly its inputs|records no read of its declared inputs")
+
+    def test_m10_a_receipt_with_an_extra_read_refuses(self):
+        r = Rig({"cexact_extra_read": True})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
         self.assertIn("not exactly its inputs", r.stop())
 
     def test_m10_empty_identity_records_refuse(self):
@@ -778,6 +785,32 @@ class TestRead2Fixes(unittest.TestCase):
         finally:
             del os.environ["PYTHONPATH"]
         self.assertEqual(rc, job.PREFLIGHT)
+
+    def test_p_r1_a_startup_hook_on_pythonpath_refuses(self):
+        """read b3-p-r1 (ported): a sitecustomize.py reached through PYTHONPATH would run before any tool"""
+        r = Rig()
+        d = r.root / "env" / "lib" / "hooks"; d.mkdir(parents=True); (d / "sitecustomize.py").write_text("x = 1\n")
+        os.environ["PYTHONPATH"] = str(d)
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, job.PREFLIGHT)
+
+    def test_p_r1_a_receipt_must_record_reading_every_declared_input(self):
+        r = Rig()
+        st = dict(r.copy_step(), inputs=[str(r.prot), str(r.cfs)])     # the copy tool reads only its src
+        self.assertEqual(r.run([st]), job.STOP)
+        self.assertIn("records no read of its declared inputs", r.stop())
+
+    def test_p_r1_a_null_config_is_a_config_refusal(self):
+        r = Rig()
+        p = r.root / "null.json"; p.write_text("null")
+        try:
+            rc = job.main([str(p)], env=r.env(), host=HOST)
+        except Exception as e:
+            raise self.failureException(f"main let {e!r} escape") from None
+        self.assertEqual(rc, job.USAGE)
 
     def test_b3_a_pythonpath_inside_the_env_passes(self):
         r = Rig()

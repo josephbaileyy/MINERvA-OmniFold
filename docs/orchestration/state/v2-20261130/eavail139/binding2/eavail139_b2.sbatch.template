@@ -29,6 +29,13 @@ for pair in "__ROOT__/deploy __M__" "__ROOT__/deploy-hist __HIST__"; do
   test -z "$st" || { echo "[b2] $1 is dirty"; exit 3; }
 done
 cd __ROOT__/deploy || exit 3
+# read b3-p-r1 (ported): the list is the one the connect wrote (its sha is filled into this script), and no index entry
+# of either deploy is assume-unchanged or skip-worktree
+test "$(sha256sum < __ROOT__/binding-files.sha256)" = "__FILES_LIST_SHA__  -" || { echo "[b2] binding-files.sha256 is not the connect's list"; exit 3; }
+for d in __ROOT__/deploy __ROOT__/deploy-hist; do
+  lf=$(git -C "$d" ls-files -v) || { echo "[b2] git ls-files failed in $d"; exit 3; }
+  ! printf '%s\n' "$lf" | grep -qv '^H ' || { echo "[b2] the index of $d has an entry not plainly tracked"; exit 3; }
+done
 sha256sum -c --strict --quiet __ROOT__/binding-files.sha256 || { echo "[b2] a binding file is not at its sha"; exit 3; }
 test "$(command -v python3)" = "__PYTHON__" || { echo "[b2] python3 is $(command -v python3), not __PYTHON__"; exit 3; }
 python3 -c 'import sys; print("[b2] python", sys.version.split()[0])'
@@ -55,6 +62,10 @@ reap() {
         # M13 (read b2-r2): a failed driver's STOP lines at once, not only after every peer exits; indented, so the
         # fetch's first-column ^[STOP] grep sees each line once, from the summary below
         grep -h '^\[STOP\]' "__ROOT__/driver-${names[$i]%.json}.log" | sed 's|^|[b2] early: |' || true
+        # read b3-p-r1 (ported): a driver killed outright writes no STOP; one is written for it, first-column
+        if ! grep -q '^\[STOP\]' "__ROOT__/driver-${names[$i]%.json}.log" 2>/dev/null; then
+          echo "[STOP] ${names[$i]}: the driver exited ${done_rc[$i]} with no STOP line of its own (killed?)  <${names[$i]%.json}>"
+        fi
       fi
     fi
   done
