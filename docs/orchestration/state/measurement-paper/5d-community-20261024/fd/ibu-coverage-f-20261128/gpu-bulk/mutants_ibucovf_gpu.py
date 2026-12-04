@@ -72,6 +72,8 @@ MUTANTS = [
     ("r31-xsec-cols-off", G, "    elif x.shape[1] != XSEC_COLS:", "    elif False:"),
     ("r31-xsec-cols-value", G, "XSEC_COLS = 224      # rev 3.1", "XSEC_COLS = 225      # rev 3.1"),
     ("r31-main-badzip", G, ", EOFError,\n            zipfile.BadZipFile) as e:", ") as e:"),
+    ("a5-step-gres-off", G, '    text = _swap(text, "set -eo pipefail\\n", "set -eo pipefail\\n%s\\n" % STEP_GRES)\n', ""),
+    ("a5-step-gres-value", G, 'STEP_GRES = "export SLURM_STEP_GRES=none"', 'STEP_GRES = "export SLURM_STEP_GRES_X=none"'),
     # amendment 4: the tolerance comparator
     ("a4-xsec-rtol", G, "XSEC_RTOL = 1e-10", "XSEC_RTOL = 1e-8"),
     ("a4-nonres-rtol", G, "NONRESIDUAL_RTOL = 1e-10", "NONRESIDUAL_RTOL = 1.0"),

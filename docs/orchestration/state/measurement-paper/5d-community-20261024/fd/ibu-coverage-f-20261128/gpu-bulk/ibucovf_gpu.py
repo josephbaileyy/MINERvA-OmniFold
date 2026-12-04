@@ -47,6 +47,7 @@ REPRO_UNIT = "central_G18"
 REPRO_NAME = "ibucovf_gpurepro"
 REPRO_LIMIT = "00:30:00"
 GPU_FAMILY = "ibucovf_gpu"
+STEP_GRES = "export SLURM_STEP_GRES=none"   # amendment 5: no GRES for any srun step (the lanes run concurrently)
 SCIENCE = ("schema", "unit", "kind", "tune", "extra", "seed", "argv", "controls", "miss_map",
            "refinement_random_state", "hflux_pt", "runner_sha256")
 EXCLUDED = ("job", "seconds", "env", "deploy_head")   # amendment 4: deploy_head moved here (the CPU pilot ran at M')
@@ -90,6 +91,9 @@ def sbatch_gpu(job_name: str, lanes: list, limit: str, cfg_path: str, deploy: st
     text = _swap(text, "#SBATCH -A m3246\n", "#SBATCH -A %s\n" % ACCOUNT_GPU)
     text = _swap(text, "#SBATCH -q regular\n", "#SBATCH -q %s\n" % QOS_GPU)
     text = _swap(text, "#SBATCH -C cpu\n", "#SBATCH -C gpu\n#SBATCH --gpus-per-node=%d\n" % GPUS_PER_NODE)
+    # Amendment 5: a step is otherwise given every GRES of the job, so the first lane's srun would take all the
+    # node's GPUs and the next lane would wait for it; the units use the CPUs only.
+    text = _swap(text, "set -eo pipefail\n", "set -eo pipefail\n%s\n" % STEP_GRES)
     return text
 
 
