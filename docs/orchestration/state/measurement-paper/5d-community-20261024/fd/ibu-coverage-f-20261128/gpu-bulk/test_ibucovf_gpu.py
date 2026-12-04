@@ -242,7 +242,9 @@ class Compare(unittest.TestCase):
         for p in ("C-DATA/argv_equal", "C-CELLS/finite/10", "C-CELLS/finite/5", "C-G2R/pass", "C-SIM/pass"):
             self.assertIn("controls /%s: True / False, both must be true" % p, gpu.controls_diffs(base, ctl(p, False), thr))
             self.assertTrue(gpu.controls_diffs(ctl(p, False), ctl(p, False), thr), p)   # equal but false: refused
-            self.assertTrue(gpu.controls_diffs(base, ctl(p, 1), thr), p)                # 1 is not true
+            self.assertIn("controls /%s: True / 1, both must be true" % p,
+                          gpu.controls_diffs(base, ctl(p, 1), thr))                    # 1 is not true, by the boolean rule
+            self.assertIn("controls /%s: 1 / True, both must be true" % p, gpu.controls_diffs(ctl(p, 1), base, thr))
         # (iii) a non-residual numeric leaf within 1e-10, and every other leaf exactly
         n = base["C-SIM"]["cells_covered"]
         self.assertTrue(gpu.controls_diffs(base, ctl("C-SIM/cells_covered", n + 1), thr))
