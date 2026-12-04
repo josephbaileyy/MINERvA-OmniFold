@@ -69,8 +69,13 @@ class Case(unittest.TestCase):
         return r
 
     def refuses(self, r, phase, pilot_out=None, why=None):
-        with self.assertRaises(SystemExit) as cm:
-            r.build(phase, pilot_out)
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                r.build(phase, pilot_out)
+        except Exception as e:                       # a crash is not a refusal: a failure, never an ERROR
+            if isinstance(e, self.failureException):
+                raise
+            raise self.failureException(f"the fill crashed instead of refusing: {e!r}") from None
         msg = str(cm.exception.code)
         self.assertTrue(msg.startswith("REFUSED"), msg)
         if why:

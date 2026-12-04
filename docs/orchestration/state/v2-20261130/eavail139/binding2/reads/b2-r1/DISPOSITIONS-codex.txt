@@ -36,7 +36,10 @@ M11 fetch masked tar errors; missing receipts ignored -> FIXED. The remote retur
    copy receipts) must be present before the sums check.
 M12 unstage/partial races -> FIXED IN PART. Identity now includes mtime and ctime (as the patch tool's _identity); an
    I/O error removes only a partial still provably ours and reports which; the SHA-mismatch message says removed or
-   left in place. Residual accepted: a replacement between lstat and unlink inside OUR OWN namespace requires another
+   left in place.
+   CORRECTION (2026-12-04, after codex's delta closure check b2-r2): the line above was wrong in part. The READBACK
+   mismatch branch still said "the copy was removed" even when the identity check skipped removal, and the partial
+   check ran after the creating fd was closed. Both are fixed in r2.2 (reads/b2-r2-codex-delta/DISPOSITIONS.txt, M12). Residual accepted: a replacement between lstat and unlink inside OUR OWN namespace requires another
    writer there, which nothing in the job is.
 M13 supervisor keeps launching after a STOP -> FIXED. wait -n's status sets failed; nothing more is launched. Test:
    test_sbatch_b2.py (executes the template's own loop under bash 5.2); the sbatch refuses bash < 4.3.

@@ -1,0 +1,73 @@
+Binding 2, codex's delta-only closure check of its own r1 findings on a7b617a4 (read family 1, codex-school2,
+gpt-6.2-sol, high, read-only): B1 and B2 CLOSED; B3-B6 and M7-M19 OPEN; "new defect in the changed lines: yes" (5
+MAJOR, here N1-N5). The director's triage (2026-12-04): every (A) item (an unfinished part of codex's own r1 fix text)
+and every (B) item (the new MAJORs) is fixed; the (C) residuals are ruled. Dispositions by ibu-chi, in r2.2. "Fixed"
+means a code change plus the named test; every fix has a mutant in mutants_eavail139_b2.py, which now counts a mutant
+killed only when its NAMED test reports FAIL and no test reports ERROR (72/72).
+
+(A) parts of r1's fix text not done in r2, now done
+B3 (cheap part) -> FIXED: every child's environment drops PYTHONSTARTUP/HOME/USERBASE/INSPECT/EXECUTABLE/PLATLIBDIR and
+   sets PYTHONNOUSERSITE=1; a PYTHONPATH entry outside the env refuses (P9); the PYTHON* set is in preflight.json.
+   Tests test_b3_startup_hooks_never_reach_a_child, test_b3_a_pythonpath_outside_the_env_refuses,
+   test_b3_a_pythonpath_inside_the_env_passes. The rest: (C).
+B4 (mechanical part) -> FIXED: the pilot evidence is one job's (sacct row, every sacct-steps row, the driver log's
+   start line, preflight.json's job). Tests test_fill_b2.py TestProd b4 cases. The GO/ack: (C), with
+   EAV139_DIRECTOR_GO added (required, recorded in code.txt).
+B6 -> FIXED: dump inputs by ino/dev/size/mtime/ctime; the CV and MC copies re-hashed against their copy receipts just
+   before the dump. Tests test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses,
+   test_b6_a_copy_not_at_its_receipt_sha_refuses.
+M7 -> FIXED: a stage's src and dst are both the endpoint's runEventLoopOmniFold_5D_MEFHC_active_<E>.root (dst in the
+   stage dir); every read of a staged copy in a tool receipt must be of the inode the stage created. Tests
+   test_m7_a_stage_src_with_another_basename_refuses, test_m7_a_stage_dst_with_another_name_refuses,
+   test_m7_a_read_of_another_inode_at_the_staged_path_refuses.
+M8 -> FIXED: the fetch walks the roster's endpoints (no glob), each of <e>, <e>/out, <e>/stage checked not a link.
+   Test test_m8_the_fetch_walks_the_roster_not_a_glob.
+M9 -> FIXED: the integer range is taken in the column's dtype and compared as Python ints (uint64 near 2**64 and
+   int64's minimum both refuse). Tests test_m9_uint64_near_2_64_refused, test_m9_int64_minimum_refused,
+   test_m9_the_largest_exact_integer_passes.
+M10 -> FIXED: every read row needs the identity fields before and after; a required verdict is taken from stdout AND
+   the receipt and both must match; the receipt's digests must equal the printed ones with both trees' rows and
+   sha256; its reads must be exactly the step's inputs. Tests test_m10_* (5).
+M11 -> FIXED: each collection step's status is kept (exit 9) and tar's is returned; every driver log is required;
+   every tar member must be "./" + plain relative components resolving under OUT/out. Tests
+   test_m11_an_absolute_or_unprefixed_member_refuses, test_m11_a_missing_driver_log_refuses.
+M12 -> FIXED (and the r1 disposition CORRECTED, see reads/b2-r1/DISPOSITIONS-codex.txt): the readback branch reports
+   removed or left in place; the partial check and unlink run while the creating fd holds the inode; unstage needs a
+   clean, EQUAL C-EXACT of the same copy. Test test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy. The
+   unlink race: (C).
+M13 -> FIXED: a reap right before each launch decision; a failed driver's STOP lines print at once (indented). Tests
+   test_sbatch_b2.py test_a_failed_drivers_stop_lines_print_before_its_peers_finish,
+   test_reap_precedes_every_launch_decision (Linux bash 5.2; the loop also run under bash 4.4). Residual stated in
+   section 5: a failure in the instant between that reap and the launch starts one more endpoint.
+M14 -> FIXED: auxiliary STOP files are written through aux_write (a failure is appended to the STOP line, never hiding
+   it); any exception is a STOP; the OSError branch writes NS-LISTING.json; the manifest is inside the error boundary.
+   Tests test_m14_* (3).
+M16 -> FIXED: the dump's printed bkg_sha256 must be the written bkg's; bkgrec needs that dump's bkg (by sha); duplicate
+   members refuse. Tests test_m16_a_wrong_printed_bkg_sha_refuses, test_m16_a_bkg_no_dump_printed_refuses,
+   test_m16_duplicate_bkg_members_refuse.
+M17 -> FIXED: MaxRSS rows only of the pilot job; prod's wall priced from the pilot's ElapsedRaw inside the 2.18
+   node-hour cap; section 4 says copies are per endpoint. Tests test_fill_b2.py m17 cases (the boundary pinned).
+M18 -> FIXED: the configs are exactly the roster's endpoints with the generator's fixed fields. Tests test_m18_* (5).
+M19 -> FIXED: the mutation runner scores by named test through a result class (an ERROR is INVALID); the verdict is
+   tested with exit 0 both ways (test_m10_a_receipt_verdict_differ_with_exit_zero_refuses,
+   test_m10_a_stdout_differ_with_a_receipt_equal_refuses); test_missing_branch_refuses now FAILS (not ERRORs) when the
+   check is removed.
+
+(B) new MAJORs in the r2 lines
+N1 login check accepted "." and ".." -> FIXED: no "", "." or ".." component (local, before any connect). Test
+   test_n1_a_dot_component_in_an_input_path_refuses.
+N2 "SUMS OK" with nothing verified -> FIXED: each required receipt must be listed AND verify. Test
+   test_n2_sums_must_verify_every_required_receipt.
+N3 the readback branch misreported removal -> FIXED (M12).
+N4 a multi-element meta raised outside the handler -> FIXED: a shape () meta is required. Test
+   test_n4_a_multi_element_meta_is_a_stop_not_a_crash.
+N5 the closure scan kept only the first token on a line -> FIXED: every occurrence counts (protected paths masked
+   first); the allowlist is unchanged under the new count. Tests TestLineTags (3).
+
+(C) residuals (the director, 2026-12-04): B5 ACCEPTED; M15 ACCEPTED with the package-set check (fixed: env_sha256
+   recorded by the pilot, required by prod at pre-flight; tests test_m15_*, test_fill_b2.py m15); B3 ACCEPTED (cov2d's
+   fence and atime snapshot are the runtime proof); B4 ACCEPTED with EAV139_DIRECTOR_GO; M12's race ACCEPTED. All are
+   stated in EAVAIL139-BINDING-2.md section 5b.
+
+The director's own read of 863fc6ab (D1-D3), in the same revision: D1 the power gate and caffeinate; D2 (b)
+EAV139_EXEMPT_JOBS; D3 the recorded showquota output (and the recorded pmset/ioreg texts).

@@ -573,7 +573,9 @@ class TestPreflight(unittest.TestCase):
 
     def test_not_in_slurm_refused(self):
         r = Rig()
-        self.assertEqual(job.main([r.write_cfg(r.cfg([r.stage_step()]))], env={}, host=HOST), job.PREFLIGHT)
+        env = {"EAV139_EXPECT_ENV_SHA256": "none"}                    # everything but the Slurm job id
+        self.assertEqual(job.main([r.write_cfg(r.cfg([r.stage_step()]))], env=env, host=HOST), job.PREFLIGHT)
+        self.assertFalse((r.ns / "out" / "preflight.json").exists())
 
     def test_config_stage_sha_must_be_hex(self):
         r = Rig()
@@ -656,6 +658,11 @@ class TestRead2Fixes(unittest.TestCase):
         self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
         self.assertIn("lacks", r.stop())
 
+    def test_m10_a_stdout_differ_with_a_receipt_equal_refuses(self):
+        r = Rig({"verdict": "DIFFER", "receipt_verdict": "EQUAL"})
+        self.assertEqual(r.run([r.stage_step(), r.cexact_step(ok_rc=[0, 3])]), job.STOP)
+        self.assertIn("verdict 'DIFFER' (receipt 'EQUAL')", r.stop())
+
     def test_m10_printed_and_recorded_digests_must_agree(self):
         r = Rig({"cexact_stdout_digest_differs": True})
         self.assertEqual(r.run([r.stage_step(), r.cexact_step()]), job.STOP)
@@ -696,6 +703,8 @@ class TestRead2Fixes(unittest.TestCase):
         job.step_cnull = boom
         try:
             rc = r.run([r.stage_step(), {"name": "cnull", "kind": "cnull", "npz": r.staged(), "expect_sha256": sha(r.cfs)}])
+        except RuntimeError as e:                              # escaping main is the defect: a failure, not an ERROR
+            raise self.failureException(f"main let {e!r} escape") from None
         finally:
             job.step_cnull = orig
         self.assertEqual(rc, job.STOP)
@@ -784,7 +793,7 @@ class TestRead2Fixes(unittest.TestCase):
         r = Rig()
         self.assertEqual(r.run([r.stage_step()]), 0, r.stop())
         pf = json.loads((r.ns / "out" / "preflight.json").read_text())
-        self.assertEqual((pf["env_sha256"], pf["env_packages"], pf["job"]), (r.env_sha(), 3, "1"))
+        self.assertEqual((pf.get("env_sha256"), pf.get("env_packages"), pf.get("job")), (r.env_sha(), 3, "1"))
 
     def test_m15_prod_with_the_pilots_sha_passes(self):
         r = Rig()

@@ -1,4 +1,4 @@
-# EAVAIL139 BINDING 2 (DRAFT r2.1, 2026-12-04): A4, the ten lateral endpoints at 139.57 MeV
+# EAVAIL139 BINDING 2 (DRAFT r2.2, 2026-12-04): A4, the ten lateral endpoints at 139.57 MeV
 
 **By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing** until the director binds it
 (with V1 AMENDMENT 1 below) and each connect has its GO and cov2d's ack.
@@ -100,7 +100,8 @@ copies. The harness asserts that the dump argv names both, and that a run withou
 
 ## 4. Steps per endpoint, and the controls
 
-1. **copy-cv, copy-mc** (once per job): the patch tool's `copy` mode, each with its receipt. The sources are named
+1. **copy-cv, copy-mc** (once per ENDPOINT, in its own namespace: nine sets in production, one in the pilot;
+   M17, read b2-r2): the patch tool's `copy` mode, each with its receipt. The sources are named
    by full literal path in the argv, with no listing of `baseline_flux` or any other directory. cov2d (2026-12-04)
    read main's tool 52a5eda1:
    - copy_one → copy_noatime → read_noatime opens O_RDONLY|O_NOATIME|O_NOFOLLOW, refusing without O_NOATIME;
@@ -206,13 +207,41 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
     (N = 1) at 20.00 TiB quota, 17.78 TiB used gives PAR_OK 4 and 17.79 gives 3.
   - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures (17.77 TiB), the pilot's
     PAR_OK is 4 (its 1 fits), and production's (N = 9) is 3.
-  - **The supervisor (G1):** polls with kill -0 and waits on each driver pid exactly once; a failure stops further
-    launches. It needs bash >= 4 (tested under 5.2 and 4.4).
+  - **The supervisor (G1, M13):** polls with kill -0 and waits on each driver pid exactly once; a failure stops further
+    launches, and it reaps once more right before each launch; a failed driver's STOP lines print at once (indented,
+    so the fetch still sees each first-column line once). It needs bash >= 4 (tested under 5.2 and 4.4). Residual: a
+    driver failing in the instant between that last reap and the launch lets one more endpoint start.
+- **The walls (M17, read b2-r2):** the pilot's limit is 02:00:00. Production's is priced by fill_connect_b2.py from the
+  pilot's measured ElapsedRaw inside the 2.18 node-hour cap for both jobs: LIMIT_S = floor((7848 s − pilot elapsed)/60)
+  × 60, refused unless ceil(9 / PAR) × pilot elapsed × 1.25 fits in it (test_fill_b2.py pins the boundary). Every
+  MaxRSS row used for PAR must be the pilot job's (JobID or JobID.<step>), and the pilot's driver log and
+  preflight.json must name that same job (B4).
+- **The conda package set (M15, the director, 2026-12-04):** the job's env is the activated root_6_28 (config field
+  `env_prefix`); the driver hashes the sorted conda-meta/*.json names. The pilot records it (`preflight.json`
+  env_sha256; `EAV139_EXPECT_ENV_SHA256=none`); the fill puts the pilot's sha into production's connect (ENV_SHA), the
+  job script exports it, and a production driver whose set differs refuses at pre-flight, before any copy.
+- **The child environment (B3, read b2-r2):** PYTHONSTARTUP, PYTHONHOME, PYTHONUSERBASE, PYTHONINSPECT,
+  PYTHONEXECUTABLE and PYTHONPLATLIBDIR are removed and PYTHONNOUSERSITE=1 is set for every child; a PYTHONPATH entry
+  outside the env refuses at pre-flight; the effective PYTHON* set is recorded in preflight.json.
 
-## 6. OPEN for r2
+## 5b. Accepted residuals (the director, 2026-12-04, on codex's delta closure check b2-r2)
 
-- eavail139_cexact.py itself, with its tests.
-- The pilot and production walls and caps, from the pilot.
-- The connect, the sbatch, the fill and the harness and mutants, carried over from binding 1's package and changed
-  for the steps above.
-- The namespace name.
+- **B5, scratch growth:** usage can still exceed 90% through growth by other lanes beyond the 0.01 TiB pad between the
+  submit snapshot and the job's writes, or writes above the measured sizes. There is no reservation mechanism; the
+  fence (no other job of ours running; exemptions only by cov2d's ack) and the measured KEEP/STAGE budget are the
+  controls. ACCEPTED.
+- **B3, native libraries and data opens:** the closure scan covers the Python import closure's literals, not native
+  libraries or runtime opens. cov2d's fence (the full read set) and the atime snapshot around each connect are the
+  runtime proof. ACCEPTED.
+- **B4, the director's GO and cov2d's ack** are procedure, not machine-validated; both ids are required
+  (`EAV139_DIRECTOR_GO`, `EAV139_COV2D_ACK`) and recorded in code.txt. ACCEPTED with that addition.
+- **M12, the unlink race in our own namespace:** unstage and partial removal check identity and then unlink by path; a
+  replacement between the two needs another writer inside the job's own namespace, which nothing in the job is. The
+  partial check now runs while the creating fd still holds the inode (no inode-reuse window). ACCEPTED.
+- **M15, the runtime:** the env is the shared, mutable root_6_28, pinned by its package-set sha (above), not rebuilt.
+  ACCEPTED with that check.
+
+## 6. OPEN
+
+None for the code. The pilot measures the stage and the tenth dump; production is filled only from its committed
+fetch (§2, §5).

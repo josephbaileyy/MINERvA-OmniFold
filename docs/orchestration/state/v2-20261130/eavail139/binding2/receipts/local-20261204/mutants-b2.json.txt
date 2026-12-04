@@ -1,254 +1,539 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "b8043aaff0abd4c839a93642d95bb11cfea71d8782f4c4af5ac7ecd2e8047132",
+ "harness_sha256": "20d5dbbeb14b244e4cd7fdeb480614dec07d13f2f28626227bb043a1e3648f5a",
  "files": {
-  "eavail139_b2_job.py": "ac626cde606625c11be35c98a53168298d7e2e7989ff3249cc634dc36cff550f",
-  "test_eavail139_b2_job.py": "fb0e3b543e5df6a6ccd5415b9635299ab760f6bf46ead5df242c847c17b22e0d",
-  "eavail139_cexact.py": "63f10591b8225021ccf448d85ce568547ad786045d00e1f799d9b4fbac5a922e",
-  "test_eavail139_cexact.py": "3fe478915860943436df4a1320223e8d2ed164a4af79410bd7c955e5f6b13313"
+  "eavail139_b2_job.py": "3ad9f10f72a74001bae21234f8b325e7c234fc103c028971d61f375ce1a4b8cd",
+  "test_eavail139_b2_job.py": "0b6e4e42398c1494d944a42052fb0e7aa6986e0befa7404d0ec8d14df2958056",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "a7706582e4e68c25d4bcbe16b5600ce184d94e1e63b45d10832240d25fa0474c",
+  "test_fill_b2.py": "9cb7b131b75c8169dba3fb67de0b913c4586b50bd0bed106fd1c2905d00bc13b"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tail": "_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp97azy24x/ns/deploy/dump.py'>\n  return hashlib.sha256(open(p, \"rb\").read()).hexdigest()\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\n\n----------------------------------------------------------------------\nRan 43 tests in 1.716s\n\nOK\n"
+   "tests": 68,
+   "not_ok": []
   },
   "cexact": {
    "rc": 0,
-   "tail": "ader.test_missing_branch_refuses) ... ok\ntest_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ... ok\ntest_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 0.010s\n\nOK\n"
+   "tests": 20,
+   "not_ok": []
+  },
+  "fill": {
+   "rc": 0,
+   "tests": 16,
+   "not_ok": []
   }
  },
  "mutants": [
   {
    "target": "job",
    "name": "P5_SLURM_OFF",
+   "test": "test_not_in_slurm_refused",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_not_in_slurm_refused FAIL"
   },
   {
    "target": "job",
    "name": "P4_NS_RELATED_OFF",
+   "test": "test_namespace_related_to_protected_refused",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_namespace_related_to_protected_refused FAIL"
   },
   {
    "target": "job",
    "name": "P2_UNKNOWN_KIND_OFF",
+   "test": "test_unknown_kind_refused",
    "verdict": "killed",
-   "why": "FAILED (errors=1)"
+   "why": "test_unknown_kind_refused FAIL"
   },
   {
    "target": "job",
    "name": "P4_STAGE_DIR_NONEMPTY_OFF",
+   "test": "test_a_stray_file_in_the_stage_dir_refuses",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_a_stray_file_in_the_stage_dir_refuses FAIL"
   },
   {
    "target": "job",
    "name": "P2_EXEMPT_OUTSIDE_STAGE_OFF",
+   "test": "test_exempt_input_outside_stage_refused_at_preflight",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_exempt_input_outside_stage_refused_at_preflight FAIL"
   },
   {
    "target": "job",
    "name": "CONFIG_STAGE_SHA_HEX_OFF",
+   "test": "test_config_stage_sha_must_be_hex",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_config_stage_sha_must_be_hex FAIL"
   },
   {
    "target": "job",
    "name": "STAGE_SHA_CHECK_OFF",
+   "test": "test_stage_sha_mismatch_stops_and_removes_copy",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_stage_sha_mismatch_stops_and_removes_copy FAIL"
   },
   {
    "target": "job",
    "name": "STAGE_NO_EXCL",
+   "test": "test_stage_never_truncates_an_existing_destination",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_stage_never_truncates_an_existing_destination FAIL"
   },
   {
    "target": "job",
    "name": "DUMP_MISSING_FLAG_OFF",
+   "test": "test_missing_mcfile_refuses_before_exec",
    "verdict": "killed",
-   "why": "FAILED (errors=2)"
+   "why": "test_missing_mcfile_refuses_before_exec FAIL"
   },
   {
    "target": "job",
    "name": "DUMP_OUTSIDE_NS_OFF",
+   "test": "test_path_outside_namespace_refuses_before_exec",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_path_outside_namespace_refuses_before_exec FAIL"
   },
   {
    "target": "job",
    "name": "DUMP_PRINTED_SHA_OFF",
+   "test": "test_printed_sha_must_match_file",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_printed_sha_must_match_file FAIL"
   },
   {
    "target": "job",
    "name": "DUMP_INPUT_CHANGED_OFF",
+   "test": "test_input_changed_during_dump_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_input_changed_during_dump_stops FAIL"
   },
   {
    "target": "job",
    "name": "CNULL_OFF",
+   "test": "test_cnull_pass_and_pilot_stop",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_cnull_pass_and_pilot_stop FAIL"
   },
   {
    "target": "job",
    "name": "CNULL_PILOT_TEXT_OFF",
+   "test": "test_cnull_pass_and_pilot_stop",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_cnull_pass_and_pilot_stop FAIL"
   },
   {
    "target": "job",
    "name": "UNSTAGE_IDENTITY_OFF",
+   "test": "test_unstage_refuses_a_replaced_file_and_keeps_it",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_unstage_refuses_a_replaced_file_and_keeps_it FAIL"
   },
   {
    "target": "job",
    "name": "UNSTAGE_OWNERSHIP_OFF",
+   "test": "test_unstage_without_a_clean_stage_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_unstage_without_a_clean_stage_stops FAIL"
   },
   {
    "target": "job",
    "name": "BKG_KEYSET_OFF",
+   "test": "test_g10_a_missing_bkg_array_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_g10_a_missing_bkg_array_stops FAIL"
   },
   {
    "target": "job",
    "name": "BKG_META_LINK_OFF",
+   "test": "test_m16_bkg_meta_must_name_the_npz",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_m16_bkg_meta_must_name_the_npz FAIL"
   },
   {
    "target": "job",
    "name": "STAGE_READBACK_OFF",
+   "test": "test_g6_a_bad_readback_stops_and_removes",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_g6_a_bad_readback_stops_and_removes FAIL"
   },
   {
    "target": "job",
    "name": "STAGE_MTIME_NOT_CARRIED",
+   "test": "test_b2_stage_carries_the_source_mtime",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_b2_stage_carries_the_source_mtime FAIL"
   },
   {
    "target": "job",
    "name": "DUMP_INPUT_NOT_PRODUCED_OFF",
+   "test": "test_b6_dump_refuses_an_input_no_step_produced",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_b6_dump_refuses_an_input_no_step_produced FAIL"
   },
   {
    "target": "job",
    "name": "PREFLIGHT_OUT_OK_BYPASSED",
+   "test": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out FAIL"
   },
   {
    "target": "job",
    "name": "STAGE_SRC_UNBOUND",
+   "test": "test_m7_src_must_be_a_literal_file_in_the_cfs_dir",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_m7_src_must_be_a_literal_file_in_the_cfs_dir FAIL"
   },
   {
    "target": "job",
    "name": "TOOL_RC_OFF",
+   "test": "test_a_non_zero_tool_exit_stops_even_with_good_json",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_a_non_zero_tool_exit_stops_even_with_good_json FAIL"
   },
   {
    "target": "job",
    "name": "TOOL_VERDICT_OFF",
+   "test": "test_the_verdict_is_checked_when_its_rc_is_allowed",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_the_verdict_is_checked_when_its_rc_is_allowed FAIL (+2 more)"
   },
   {
    "target": "job",
    "name": "EXEMPT_PATH_OFF",
+   "test": "test_non_exempt_root_read_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_non_exempt_root_read_stops FAIL"
   },
   {
    "target": "job",
    "name": "EXEMPT_OPENER_OFF",
+   "test": "test_wrong_opener_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_wrong_opener_stops FAIL"
   },
   {
    "target": "job",
    "name": "MOVED_ATIME_ACCEPTED",
+   "test": "test_non_exempt_root_read_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=3)"
+   "why": "test_non_exempt_root_read_stops FAIL (+2 more)"
   },
   {
    "target": "job",
    "name": "PINS_FROM_STEP_UNCHECKED",
+   "test": "test_a_from_step_pin_without_consumes_stops",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_a_from_step_pin_without_consumes_stops FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_EVENT_KEY_OFF",
+   "test": "test_event_key_branch_refuses",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_event_key_branch_refuses FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_MISSING_BRANCH_OFF",
+   "test": "test_missing_branch_refuses",
    "verdict": "killed",
-   "why": "FAILED (errors=1)"
+   "why": "test_missing_branch_refuses FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_EMPTY_OFF",
+   "test": "test_empty_refused",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_empty_refused FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_NO_SORT",
+   "test": "test_permutation_invariant",
    "verdict": "killed",
-   "why": "FAILED (failures=2)"
+   "why": "test_permutation_invariant FAIL (+1 more)"
   },
   {
    "target": "cexact",
    "name": "CX_NO_NAN_CANON",
+   "test": "test_nan_payloads_and_negative_zero_canonical",
    "verdict": "killed",
-   "why": "FAILED (failures=2)"
+   "why": "test_nan_payloads_and_negative_zero_canonical FAIL (+1 more)"
   },
   {
    "target": "cexact",
    "name": "CX_NO_NEGZERO",
+   "test": "test_nan_payloads_and_negative_zero_canonical",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_nan_payloads_and_negative_zero_canonical FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_EXISTING_RECEIPT_OFF",
+   "test": "test_existing_receipt_refused",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_existing_receipt_refused FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_PIN_HEX_OFF",
+   "test": "test_bad_pin_refused",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_bad_pin_refused FAIL"
   },
   {
    "target": "cexact",
    "name": "CX_NOATIME_FALLBACK",
+   "test": "test_no_noatime_refuses_without_fallback",
    "verdict": "killed",
-   "why": "FAILED (failures=1)"
+   "why": "test_no_noatime_refuses_without_fallback FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B6_CTIME_OFF",
+   "test": "test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses",
+   "verdict": "killed",
+   "why": "test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B6_COPY_REHASH_OFF",
+   "test": "test_b6_a_copy_not_at_its_receipt_sha_refuses",
+   "verdict": "killed",
+   "why": "test_b6_a_copy_not_at_its_receipt_sha_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M7_STAGE_SRC_NAME_OFF",
+   "test": "test_m7_a_stage_src_with_another_basename_refuses",
+   "verdict": "killed",
+   "why": "test_m7_a_stage_src_with_another_basename_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M7_STAGE_DST_NAME_OFF",
+   "test": "test_m7_a_stage_dst_with_another_name_refuses",
+   "verdict": "killed",
+   "why": "test_m7_a_stage_dst_with_another_name_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M7_STAGED_READ_BINDING_OFF",
+   "test": "test_m7_a_read_of_another_inode_at_the_staged_path_refuses",
+   "verdict": "killed",
+   "why": "test_m7_a_read_of_another_inode_at_the_staged_path_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_IDENTITY_FIELDS_OFF",
+   "test": "test_m10_empty_identity_records_refuse",
+   "verdict": "killed",
+   "why": "test_m10_empty_identity_records_refuse FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_RECEIPT_VERDICT_OFF",
+   "test": "test_m10_a_receipt_verdict_differ_with_exit_zero_refuses",
+   "verdict": "killed",
+   "why": "test_m10_a_receipt_verdict_differ_with_exit_zero_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_STDOUT_VERDICT_OFF",
+   "test": "test_m10_a_stdout_differ_with_a_receipt_equal_refuses",
+   "verdict": "killed",
+   "why": "test_m10_a_stdout_differ_with_a_receipt_equal_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_DIGEST_AGREEMENT_OFF",
+   "test": "test_m10_printed_and_recorded_digests_must_agree",
+   "verdict": "killed",
+   "why": "test_m10_printed_and_recorded_digests_must_agree FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_READS_EXACT_OFF",
+   "test": "test_m10_a_receipt_missing_the_lateral_read_refuses",
+   "verdict": "killed",
+   "why": "test_m10_a_receipt_missing_the_lateral_read_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M12_UNSTAGE_CEXACT_OFF",
+   "test": "test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy",
+   "verdict": "killed",
+   "why": "test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M14_AUX_WRITE_UNGUARDED",
+   "test": "test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line",
+   "verdict": "killed",
+   "why": "test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M14_CATCHALL_OFF",
+   "test": "test_m14_an_unexpected_exception_is_a_stop",
+   "verdict": "killed",
+   "why": "test_m14_an_unexpected_exception_is_a_stop FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M14_NS_LISTING_OFF",
+   "test": "test_m14_an_oserror_outside_a_tool_lists_the_namespace",
+   "verdict": "killed",
+   "why": "test_m14_an_oserror_outside_a_tool_lists_the_namespace FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M16_DUMP_BKG_SHA_OFF",
+   "test": "test_m16_a_wrong_printed_bkg_sha_refuses",
+   "verdict": "killed",
+   "why": "test_m16_a_wrong_printed_bkg_sha_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M16_BKG_FROM_THE_DUMP_OFF",
+   "test": "test_m16_a_bkg_no_dump_printed_refuses",
+   "verdict": "killed",
+   "why": "test_m16_a_bkg_no_dump_printed_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M16_DUPLICATES_OFF",
+   "test": "test_m16_duplicate_bkg_members_refuse",
+   "verdict": "killed",
+   "why": "test_m16_duplicate_bkg_members_refuse FAIL"
+  },
+  {
+   "target": "job",
+   "name": "N4_META_SHAPE_OFF",
+   "test": "test_n4_a_multi_element_meta_is_a_stop_not_a_crash",
+   "verdict": "killed",
+   "why": "test_n4_a_multi_element_meta_is_a_stop_not_a_crash FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B3_SCRUB_OFF",
+   "test": "test_b3_startup_hooks_never_reach_a_child",
+   "verdict": "killed",
+   "why": "test_b3_startup_hooks_never_reach_a_child FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B3_NOUSERSITE_OFF",
+   "test": "test_b3_startup_hooks_never_reach_a_child",
+   "verdict": "killed",
+   "why": "test_b3_startup_hooks_never_reach_a_child FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B3_PYTHONPATH_OFF",
+   "test": "test_b3_a_pythonpath_outside_the_env_refuses",
+   "verdict": "killed",
+   "why": "test_b3_a_pythonpath_outside_the_env_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M15_PROD_MATCH_OFF",
+   "test": "test_m15_prod_with_another_sha_or_none_refuses",
+   "verdict": "killed",
+   "why": "test_m15_prod_with_another_sha_or_none_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M15_PHASE_OFF",
+   "test": "test_m15_a_pilot_given_a_sha_refuses",
+   "verdict": "killed",
+   "why": "test_m15_a_pilot_given_a_sha_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M15_NOT_RECORDED",
+   "test": "test_m15_the_pilot_records_the_env_sha",
+   "verdict": "killed",
+   "why": "test_m15_the_pilot_records_the_env_sha FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_UINT64_WRAPS",
+   "test": "test_m9_uint64_near_2_64_refused",
+   "verdict": "killed",
+   "why": "test_m9_uint64_near_2_64_refused FAIL (+1 more)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NEGATIVE_RANGE_OFF",
+   "test": "test_m9_int64_minimum_refused",
+   "verdict": "killed",
+   "why": "test_m9_int64_minimum_refused FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_STEP_ROWS_OF_ANY_JOB",
+   "test": "test_b4_steps_rows_of_another_job_refuse",
+   "verdict": "killed",
+   "why": "test_b4_steps_rows_of_another_job_refuse FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_PREFLIGHT_JOB_OFF",
+   "test": "test_b4_a_preflight_of_another_job_refuses",
+   "verdict": "killed",
+   "why": "test_b4_a_preflight_of_another_job_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_DRIVER_LOG_JOB_OFF",
+   "test": "test_b4_a_driver_log_of_another_job_refuses",
+   "verdict": "killed",
+   "why": "test_b4_a_driver_log_of_another_job_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_ENV_SHA_OFF",
+   "test": "test_m15_a_pilot_without_an_env_sha_refuses",
+   "verdict": "killed",
+   "why": "test_m15_a_pilot_without_an_env_sha_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_CAP_OFF",
+   "test": "test_m17_a_pilot_too_slow_for_the_cap_refuses",
+   "verdict": "killed",
+   "why": "test_m17_a_pilot_too_slow_for_the_cap_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_CAP_MARGIN_OFF",
+   "test": "test_m17_the_boundary",
+   "verdict": "killed",
+   "why": "test_m17_the_boundary FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_ROSTER_OFF",
+   "test": "test_m18_a_config_outside_the_roster_refuses",
+   "verdict": "killed",
+   "why": "test_m18_a_config_outside_the_roster_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_CONFIG_FIELDS_OFF",
+   "test": "test_m18_a_config_with_another_field_refuses",
+   "verdict": "killed",
+   "why": "test_m18_a_config_with_another_field_refuses FAIL"
   }
  ],
  "summary": {
-  "mutants": 38,
-  "killed": 38
+  "mutants": 72,
+  "killed": 72
  }
 }

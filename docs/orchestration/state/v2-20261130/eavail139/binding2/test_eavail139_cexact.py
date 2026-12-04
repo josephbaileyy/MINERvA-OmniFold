@@ -101,8 +101,14 @@ class TestTreeReader(unittest.TestCase):
                 cx.read_tree_tuples(self.tree(extra=(k,)), "mc_truth_denom")
 
     def test_missing_branch_refuses(self):
-        with self.assertRaises(cx.Refused):
+        """a missing branch is a Refused (a receipt-less exit 2), never an exception escaping the reader"""
+        try:
             cx.read_tree_tuples(self.tree(drop=("MC_npip",)), "mc_truth_denom")
+        except cx.Refused:
+            return
+        except Exception as e:
+            raise self.failureException(f"{type(e).__name__} escaped instead of a refusal") from None
+        self.fail("a missing branch was read")
 
     def test_missing_tree_refuses(self):
         with self.assertRaises(cx.Refused):
