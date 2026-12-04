@@ -19,6 +19,14 @@ v2.3 as one package with adapter (iii) and A0-L v2.3, which also re-pin `MANIFES
 | `test_readset.py` | `26b6f5f05e886c27be11af996b2fa13a341e2f6b3d4f6585472614061aaf81d2` | `MANIFEST_SHA256` re-pinned; the manifest test expects closure_nuwro's row and 1 + 10 allowed paths. |
 | `readset.py`, `mutants_readset.py` | unchanged (`0f80af67…`, `f52647bf…`) | |
 
+**v2.3 receipts** (`receipts/`), all at head `96711a5c`, tree clean at the end (2026-12-04T05:11:12Z):
+- `tests-gen-v2.3.txt`: 14 tests, OK, RC=0.
+- `mutants-gen-v2.3.txt`: baseline 14 tests all OK; MUTANTS 11; not killed by their target: 0; anchor errors: 0; RC=0.
+- `tests-v2.3.txt`: 26 tests, OK, RC=0.
+- `mutants-v2.3.txt`: MUTANTS 42; not killed by their target: 0; anchor errors: 0; RC=0.
+- `mutants-gen-v2.3-2afe22aa-NO-BASELINE-ALL-ERRORED.txt`: the first generator mutant run, kept as the record. It
+  credited nothing: every test errored in the copy outside the repository, which led to step 2b.
+
 **Expected red until the rest of package v2.3 lands.** The A0-L and adapter suites pin the v2.2 manifest
 (`c44a1d75…` at `a0l.py:45`, `fdbias_core.py:81`), so they refuse the v2.3 manifest at this head. Their closure_nuwro
 expectations (`test_a0l.py:42` UNKNOWN-NOT-COMMITTED; `test_adapters.py:618`; `test_fdbias_truths.py:190`) change with
