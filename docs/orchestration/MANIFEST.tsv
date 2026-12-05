@@ -19048,6 +19048,10 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sens
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/rev3/README.md	tracked	LIVE	state-artifact	measurement-paper		open		route-only	no
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/rev3/mutation.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/referee-sensitivity-20261111/rev3/tests.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regions-2/regions.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/resp/run-1/resp.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/run-1/shape.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regrade-crep-20261121/REGRADE-AMENDMENT-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regrade-crep-20261121/REGRADE-BINDING-NOTE.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regrade-crep-20261121/REGRADE-DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -23481,6 +23485,8 @@ docs/orchestration/state/note-readability-20261204/r10-r11/codex-err-full-sha256
 docs/orchestration/state/note-readability-20261204/r10-r11/codex-school2-err-head.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/codex-school2-out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/prompt.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r11v4/FINAL-R11v4.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r11v4/README.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r12-port/README.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/FINAL-R9.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/codex-err-full-sha256.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
