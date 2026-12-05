@@ -1,0 +1,5 @@
+# head 817bae3873a19d64e4ab0cfd21da646039b3092e; cd amendA/manifest; nice -n 10 python3 -I -B mutants_make_ratio_manifest.py; 2026-12-05T00:51:58Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 394086052  40263532    91% 6046845 402635320    1%   /System/Volumes/Data; load at launch (1-minute) 11.11; now: { 13.51 9.69 6.67 }
+BASELINE: FAILED (rc 1; result {'errors': ['Manifest.test_check_mode_exit_status'], 'failures': [], 'skipped': [], 'testsRun': 15, 'wasSuccessful': False}; least free (41171980288, 402070120)); ['Ran 15 tests in 8.125s', '', 'FAILED (errors=1)']
+RC=2
+RC=2
