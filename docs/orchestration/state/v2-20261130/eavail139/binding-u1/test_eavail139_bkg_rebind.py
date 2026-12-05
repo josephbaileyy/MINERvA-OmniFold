@@ -110,7 +110,8 @@ class TestRebind(unittest.TestCase):
         self.assertEqual(rb.main(r.argv()), 2)                                             # two strings: no traceback
 
     def test_read_u1_r2_bkg_reco_columns_match_the_reco_columns(self):
-        r = Rig(self, bkg_keys=lambda k: dict(k, bkg_reco=np.zeros((5, 3))))
+        # bkg_nd fits the 3 columns (read u1-r3), so only the patched npz's MCreco columns (2) can refuse it
+        r = Rig(self, bkg_keys=lambda k: dict(k, bkg_reco=np.zeros((5, 3)), bkg_nd=np.zeros((2, 2, 2))))
         self.assertEqual(rb.main(r.argv()), 2)
         self.assertFalse(r.out.exists())
 
