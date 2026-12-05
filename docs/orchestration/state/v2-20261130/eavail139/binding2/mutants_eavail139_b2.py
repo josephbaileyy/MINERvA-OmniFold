@@ -50,6 +50,8 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('job', 'R4_CONFIG_ENV_SCRUB_OFF', '    if back:\n        raise Refused(PREFLIGHT, f"P9 the config sets', '    if False:\n        raise Refused(PREFLIGHT, f"P9 the config sets', 'test_r4_a_config_that_restores_a_scrubbed_variable_refuses'),
+    ('job', 'R2_MANIFEST_NOT_EXCLUSIVE', 'os.link(part, os.path.join(cfg["out"], "SHA256SUMS"))', 'os.replace(part, os.path.join(cfg["out"], "SHA256SUMS")); open(part, "w").close()', 'test_r2_a_manifest_made_by_another_writer_is_never_replaced'),
     ('job', 'R4_VERDICT_DIGEST_CONTRADICTION_OFF', 'if (rec["cv_digest"] == rec["lateral_digest"]) != (want == "EQUAL"):', 'if False:', 'test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses'),
     ('job', 'R4_RECEIPT_MODE_OFF', 'if rec.get("mode") != "cexact":                            # read b2-r4', 'if rec.get("mode") not in ("cexact", "check"):  # read b2-r4', 'test_r4_a_receipt_of_another_mode_refuses'),
     ('job', 'R4_HOOK_PY_ONLY', 'if n.split(".")[0] in ("sitecustomize", "usercustomize")', 'if n in ("sitecustomize.py", "usercustomize.py")', 'test_r4_a_sitecustomize_package_on_pythonpath_refuses'),

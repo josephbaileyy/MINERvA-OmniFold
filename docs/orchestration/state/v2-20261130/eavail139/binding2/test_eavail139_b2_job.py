@@ -828,6 +828,32 @@ class TestRead2Fixes(unittest.TestCase):
         self.assertEqual(rc, job.PREFLIGHT)
         self.assertIn("holds ['sitecustomize']", buf.getvalue())
 
+    def test_r4_a_config_that_restores_a_scrubbed_variable_refuses(self):
+        r = Rig()
+        cfg = r.cfg([r.stage_step()], True)
+        cfg["env"] = {"PYTHONSTARTUP": str(r.root / "hook.py")}
+        self.assertEqual(job.main([r.write_cfg(cfg)], env=r.env(True), host=HOST), job.PREFLIGHT)
+
+    def test_r2_a_manifest_made_by_another_writer_is_never_replaced(self):
+        """read b3-p-r2: publication is exclusive; a SHA256SUMS that appears before it is kept and the run STOPs"""
+        r = Rig()
+        orig = job.write_new
+        seen = []
+
+        def racing(path, text):
+            if path.endswith("SHA256SUMS.eavail139-partial"):
+                seen.append(path)
+                orig(os.path.join(os.path.dirname(path), "SHA256SUMS"), "other\n")
+            return orig(path, text)
+        job.write_new = racing
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            job.write_new = orig
+        self.assertTrue(seen)
+        self.assertEqual(rc, job.STOP)
+        self.assertEqual((r.ns / "out" / "SHA256SUMS").read_text(), "other\n")
+
     def test_p_r1_a_receipt_must_record_reading_every_declared_input(self):
         r = Rig()
         st = dict(r.copy_step(), inputs=[str(r.prot), str(r.cfs)])     # the copy tool reads only its src

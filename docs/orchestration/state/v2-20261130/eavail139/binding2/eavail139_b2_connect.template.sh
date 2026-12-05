@@ -190,6 +190,7 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
   # holds its staged omnifile (STAGE_BYTES; deleted after its C-EXACT). So
   #   PAR_OK = floor((0.90 * quota - used - pad - N * KEEP_BYTES) / STAGE_BYTES)
   # PAR is capped at PAR_OK; PAR_OK < 1 refuses (no override), and so does a cap that adds a wave (read b2-r4).
+  # quota is taken one printed unit LOWER than shown (read b3-p-r2, ported).
   python3 -I -B -c '
 import math, re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
@@ -201,6 +202,8 @@ mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
 used, quota, stage, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
+qdec = len(mq[1].split(".")[1]) if "." in mq[1] else 0  # read b3-p-r2 (ported): the printed quota may have rounded UP
+quota -= 10 ** -qdec * U[mq[2]]
 keep, n, deploy = int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7])
 dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1 (ported): one unit of the PRINTED precision
 pad = 10 ** -dec * U[mu[2]]      # B5 (read b2-r1): one display unit of the showquota rounding, and growth before the job runs

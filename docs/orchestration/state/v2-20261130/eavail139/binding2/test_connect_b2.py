@@ -404,8 +404,8 @@ class TestSubmit(RigCase):
 
     def test_quota_units_are_bytes_at_the_4_to_3_boundary(self):
         """showquota's TiB is 2**40 bytes; STAGE_BYTES 53,845,919,075 and KEEP_BYTES 4,674,175,571 are measured decimal
-        bytes; used is padded by 0.01 TiB (B5); every endpoint keeps KEEP_BYTES (G2). Pilot (N=1) at 20.00 TiB quota:
-        17.78 TiB used gives floor(((18 - 17.79) * 2**40 - KEEP) / STAGE) = 4, and 17.79 gives 3. A unit slip (GiB,
+        bytes; used is padded by 0.01 TiB (B5) and the printed quota lowered by 0.01 TiB (read b3-p-r2); every endpoint
+        keeps KEEP_BYTES (G2). Pilot (N=1) at 20.00 TiB printed quota: 17.77 TiB used gives 4 and 17.78 gives 3. A unit slip (GiB,
         decimal TiB), a dropped pad or a dropped KEEP term moves this boundary, so a case then fails."""
         import math
         r0 = self.make()
@@ -413,7 +413,7 @@ class TestSubmit(RigCase):
              .splitlines() if l.split("=", 1)[0] in ("STAGE_BYTES", "KEEP_BYTES", "DEPLOY_BYTES")}
         stage, keep, deploy = (int(k[x]) for x in ("STAGE_BYTES", "KEEP_BYTES", "DEPLOY_BYTES"))
         for used in ("17.77", "17.78", "17.79"):                 # computed from the FILLED constants (read b3-p-r1)
-            want = math.floor((0.90 * 20.00 * 2**40 - (float(used) + 0.01) * 2**40 - keep - deploy) / stage)
+            want = math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(used) + 0.01) * 2**40 - keep - deploy) / stage)
             r = self.make({"showquota": quota(used)})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 0 if want >= 1 else 7, out)
@@ -437,13 +437,13 @@ class TestSubmit(RigCase):
                                    "9", str(deploy)], capture_output=True, text=True)
         import math
         for used in ("17.70", "17.84", "17.86"):
-            ok = math.floor((0.90 * 20 * 2**40 - (float(used) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
+            ok = math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(used) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
             p = run(used)
             if ok >= 3:
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr); self.assertEqual(par.read_text(), "3\n")
             elif ok >= 1:
                 self.assertNotEqual(p.returncode, 0, used); self.assertIn("waves, but the wall was priced for 3", p.stderr)
-        self.assertTrue(any(math.floor((0.90 * 20 * 2**40 - (float(u) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
+        self.assertTrue(any(math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(u) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
                             in (1, 2) for u in ("17.70", "17.84", "17.86")), "no case exercises the added wave")
 
     def test_a_symlinked_input_component_refuses(self):
