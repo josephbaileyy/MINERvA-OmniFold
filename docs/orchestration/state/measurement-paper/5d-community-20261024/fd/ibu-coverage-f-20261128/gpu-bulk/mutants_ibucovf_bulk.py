@@ -230,12 +230,18 @@ MUTANTS = [
     ("t-opts-gpus", T, ' -C gpu --gpus-per-node=4"', ' -C gpu"'),
     ("t-opts-nodes", T, '--job-name=$1 -N 1 --exclusive --no-requeue -C gpu', '--job-name=$1 --exclusive --no-requeue -C gpu'),
     ("t-opts-off", T, "sbatch --parsable $opts \\$c", "sbatch --parsable \\$c"),
+    # rev 4.1 (the director's closure ruling of 2026-12-05)
+    ("t41-jobf-link-off", T, "test ! -L $jobf; test ! -L $NS/jobs; ", "test ! -L $NS/jobs; "),
+    ("t41-realpath-off", T, 'python3 -I -B "$BULK" staged-real-check', ': python3 -I -B "$BULK" staged-real-check'),
+    ("b41-real-equal", B, 'for p, r in zip(paths, got) if r != p]', 'for p, r in zip(paths, got) if False]'),
+    ("t41-inv-since-off", T, 'cat "$OUT/sacct-gpu.txt" "$OUT/sacct.txt" > "$OUT/sacct-all.txt"', 'cat "$OUT/sacct.txt" > "$OUT/sacct-all.txt"'),
+    ("t41-presubmit-since", T, "--name=$name -S $GPU_SINCE)", "--name=$name -S now-14days)"),
     ("t-sha-check-off", T, 'echo \\"$ssha  \\$c\\" | sha256sum -c --status -; ', ""),
     ("t-unset-off", T, 'UNSETENV="vs=', 'UNSETENV="true; : vs='),
     ("t-inv-squeue-rc", T, "q=\\$(squeue --me -h --name=$name) || exit 1;", "q=\\$(squeue --me -h --name=$name) || true;"),
-    ("t-inv-sacct-rc", T, "q=\\$(sacct -X -n --name=$name -S now-14days) || exit 1;", "q=\\$(sacct -X -n --name=$name -S now-14days) || true;"),
+    ("t-inv-sacct-rc", T, "q=\\$(sacct -X -n --name=$name -S $GPU_SINCE) || exit 1;", "q=\\$(sacct -X -n --name=$name -S $GPU_SINCE) || true;"),   # rev 4.1: re-anchored
     ("t-inv-squeue-empty", T, '--name=$name) || exit 1; test -z \\"\\$q\\"; q=', '--name=$name) || exit 1; q='),
-    ("t-inv-sacct-empty", T, '-S now-14days) || exit 1; test -z \\"\\$q\\"; c=', '-S now-14days) || exit 1; c='),
+    ("t-inv-sacct-empty", T, '-S $GPU_SINCE) || exit 1; test -z \\"\\$q\\"; test -f', '-S $GPU_SINCE) || exit 1; test -f'),   # rev 4.1: re-anchored
     # REMOVED t-name-squeue-off: rewritten as the checked query; see t-inv-squeue-rc and t-inv-squeue-empty.
     # REMOVED t-name-sacct-off: rewritten as the checked query; see t-inv-sacct-rc and t-inv-sacct-empty.
     ("t-intent-append-off", T, 'python3 -I -B "$BULK" append "$INTENT" "pending $name $lim" || refuse 3', "true || refuse 3"),
@@ -246,8 +252,7 @@ MUTANTS = [
     ("t-polls-transport", T, '  if [ "$src" = 0 ]; then', "  if true; then"),
     ("t-unseen-proceeds", T, 'if python3 -I -B "$BULK" squeue-check "$OUT/seen-$name.txt"', 'if [ ! -s "$OUT/seen-$name.txt" ] || python3 -I -B "$BULK" squeue-check "$OUT/seen-$name.txt"'),
     ("t-pair-before-verify", T, '    printf \'%s\\t%s\\t%s\\tverified\\n\'', '    echo "$jid $name" >> "$OUT/exempt-pairs.txt"; printf \'%s\\t%s\\t%s\\tverified\\n\''),
-    # REMOVED t-submit-fail-off: with the refusal turned into an echo, the empty reply refuses 6 at the jid check with
-    # the same text and outcome (equivalent).
+    # (t-submit-fail-off, removed in rev 2 as equivalent, was restored in rev 3 with a distinguishing test; see its entry.)
     ("t-pairs-off", T, 'echo "$jid $name" >> "$OUT/exempt-pairs.txt" || refuse 7', "true || refuse 7"),
     ("t-squeue-check-off", T, 'if python3 -I -B "$BULK" squeue-check', 'if true || python3 -I -B "$BULK" squeue-check'),
     ("t-cancel-target", T, '"$HOST" "$UNSETENV scancel $jid"; crc=$?', '"$HOST" "$UNSETENV scancel 1"; crc=$?'),

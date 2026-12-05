@@ -1,5 +1,5 @@
 #!/bin/bash
-# IBUCOV-F bulk (BINDING-3 amendment 5, rev 4) on m3246_g (IBUCOVF_ROUTE=gpu) or m3246 (IBUCOVF_ROUTE=cpu). Each mode
+# IBUCOV-F bulk (BINDING-3 amendment 5, rev 4.1) on m3246_g (IBUCOVF_ROUTE=gpu) or m3246 (IBUCOVF_ROUTE=cpu). Each mode
 # is ONE connect, on its own GO, after cov2d's ack. Every mode first requires: the 12-02 stage receipt (its SHA256SUMS
 # at the pinned digest and verifying; staged-check and remap-check GO); the submission log parsed strictly (one
 # snapshot feeds every later read); and every submit intent reconciled with a logged job.
@@ -48,7 +48,7 @@ P=$(cd "$D/.." && pwd -P) || { echo "REFUSED: cannot resolve the package directo
 GPU=$D/ibucovf_gpu.py; BULK=$D/ibucovf_bulk.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py
 REMOTE=$P/ibucov_f_remote.py; CONFIG=$P/config.json; PLAN=$D/bulk-plan-$ROUTE.json
 GPU_SHA=e03fc849a468205bdc876c71ff7f0aeffccff9bf4b4833b8366f5da04cbf9f9e
-BULK_SHA=505a2fb016a0da3c3ff8163ff3271098b4864a8df557b4621506fad609401b16
+BULK_SHA=f24548fea47ce10cdadb10fe12656db49d2bcbf0306f2f8525f025bd5a679cac
 PLAN_GPU_SHA=711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382
 PLAN_CPU_SHA=1e6870b72cf13e543e25d9c04b4c508d3e84f386359dde6532ae9c21a9f934dc
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
@@ -181,9 +181,9 @@ echo "local gates passed: route $ROUTE, gpu $GPU_SHA, bulk $BULK_SHA, plan $PLAN
 
 # the cert must outlast every wall this mode can spend, plus 10 min
 case "$MODE" in
-  smoke) CALLS=14; FETCHES=0 ;;
+  smoke) CALLS=15; FETCHES=0 ;;
   fetch-smoke) CALLS=4; FETCHES=0 ;;
-  bulk) CALLS=$((8 + 7 * NJ)); FETCHES=0 ;;
+  bulk) CALLS=$((10 + 7 * NJ)); FETCHES=0 ;;
   fetch-bulk) CALLS=$((1 + NJ)); FETCHES=$NJ ;;
 esac
 NEED=$((CALLS * (WALL + 10) + FETCHES * (FETCH_WALL + 10) + 600))
@@ -239,6 +239,11 @@ staged_check() {   # the 19 staged copies: the receipt read ONCE (verified bytes
       || refuse 6 "the stat of the staged copies failed (rc $?; 124 = local wall); see staged-stat.err"
   python3 -I -B "$BULK" staged-check-plan "$OUT/staged-plan.tsv" "$OUT/staged-stat.tsv" > "$OUT/staged-check.txt" \
       || refuse 7 "the staged copies: $(head -3 "$OUT/staged-check.txt")"
+  # rev 4.1: no staged path may pass through a symlinked ancestor (each must resolve to itself)
+  walled realpath /dev/null "$OUT/staged-real.txt" "$OUT/staged-real.err" "${SSH[@]}" "$HOST" "realpath -e -- $SP" \
+      || refuse 6 "realpath of the staged copies failed (rc $?; 124 = local wall); see staged-real.err"
+  python3 -I -B "$BULK" staged-real-check "$OUT/staged-plan.tsv" "$OUT/staged-real.txt" > "$OUT/staged-real-check.txt" \
+      || refuse 7 "the staged copies: $(head -3 "$OUT/staged-real-check.txt")"
 }
 sbatch_opts() {   # sbatch_opts NAME LIMIT_S QOS: every directive on the command line (overrides SBATCH_* and the script)
   if [ "$ROUTE" = cpu ]; then
@@ -265,7 +270,7 @@ submit_one() {   # submit_one NAME LIMIT_S SCRIPT QOS: intent, --test-only, uplo
   # ONE remote call: no SBATCH_*/SLURM_* in the environment; no job of this name queued or recorded (a failed query
   # refuses); a private copy of the upload, checked at its digest just before sbatch submits that copy
   walled "submit-$name" /dev/null "$OUT/submit-$name.txt" "$OUT/submit-$name.err" "${SSH[@]}" "$HOST" \
-      "set -e; $UNSETENV q=\$(squeue --me -h --name=$name) || exit 1; test -z \"\$q\"; q=\$(sacct -X -n --name=$name -S now-14days) || exit 1; test -z \"\$q\"; c=\$(mktemp $NS/jobs/.submit-XXXXXX); cp $jobf \$c; echo \"$ssha  \$c\" | sha256sum -c --status -; sbatch --parsable $opts \$c" \
+      "set -e; $UNSETENV q=\$(squeue --me -h --name=$name) || exit 1; test -z \"\$q\"; q=\$(sacct -X -n --name=$name -S $GPU_SINCE) || exit 1; test -z \"\$q\"; test -f $jobf; test ! -L $jobf; test ! -L $NS/jobs; c=\$(mktemp $NS/jobs/.submit-XXXXXX); cp $jobf \$c; echo \"$ssha  \$c\" | sha256sum -c --status -; sbatch --parsable $opts \$c" \
       || refuse 6 "submitting $name failed (rc $?; 124 = local wall); see submit-$name.err. If Slurm took it, it is unlogged: the intent file names it and every later connect refuses until it is reconciled"
   raw=$(cat "$OUT/submit-$name.txt") || refuse 6 "submit-$name.txt"
   [[ "$raw" =~ ^[1-9][0-9]*$ ]] || refuse 6 "sbatch returned '$raw' for $name, not a bare job id (the intent file names it: every later connect refuses until it is reconciled)"
@@ -442,7 +447,12 @@ bulk)
         || refuse 7 "the smoke, live: $(grep -h '^STOP' "$OUT/steps.txt" || head -2 "$OUT/steps.txt")"
   fi
   fence
-  python3 -I -B "$BULK" names-present "$SNAP" "$LOGSHA" "$OUT/sacct.txt" "$OUT/squeue.txt" $(cut -d' ' -f1 "$OUT/jobs.txt") \
+  # rev 4.1: the one-shot inventory reaches back to GPU_SINCE, not only the fence's 14 days
+  walled sacct-gpu /dev/null "$OUT/sacct-gpu.txt" "$OUT/sacct-gpu.err" "${SSH[@]}" "$HOST" \
+      "${RB[*]} \"sacct -X -n -P -u josephrb -S $GPU_SINCE -o JobID,JobName\"" \
+      || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-gpu.err"
+  cat "$OUT/sacct-gpu.txt" "$OUT/sacct.txt" > "$OUT/sacct-all.txt" || refuse 3 "sacct-all.txt"
+  python3 -I -B "$BULK" names-present "$SNAP" "$LOGSHA" "$OUT/sacct-all.txt" "$OUT/squeue.txt" $(cut -d' ' -f1 "$OUT/jobs.txt") \
       > "$OUT/present.txt"; g=$?
   [ "$g" = 0 ] || refuse 5 "a plan job exists already, or a fence file is unreadable (rc $g: $(cat "$OUT/present.txt"))"
   if [ "$ROUTE" = gpu ]; then

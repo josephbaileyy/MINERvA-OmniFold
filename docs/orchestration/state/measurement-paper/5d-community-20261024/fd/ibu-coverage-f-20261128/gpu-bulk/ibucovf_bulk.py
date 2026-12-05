@@ -251,6 +251,15 @@ def receipt_check(stage: Path, sums_sha: str) -> str:
     return sha(raw["./staged.txt"] + raw["./remap.txt"])
 
 
+def staged_real_rows(paths: list, raw: bytes) -> list:
+    """Rev 4.1: `realpath -e -- PATHS` printed one resolved path per argument, in order; each must be the path itself,
+    so no staged copy is reached through a symlinked ancestor. Returns the problems (empty = GO)."""
+    got = raw.decode().splitlines()
+    if len(got) != len(paths):
+        return ["realpath printed %d lines for %d staged paths" % (len(got), len(paths))]
+    return ["%s resolves to %s" % (p, r) for p, r in zip(paths, got) if r != p]
+
+
 def staged_plan(stage: Path, sums_sha: str) -> list:
     """The receipt read ONCE: SHA256SUMS at SUMS_SHA, staged.txt and remap.txt at their listed digests, every path a
     shell-safe path under STAGE_PREFIX. Returns staged_rows of those very bytes."""
@@ -772,6 +781,11 @@ def main(argv) -> int:
                 want[pa] = None if s == "-" else int(s)
             got = staged_check_rows(want, Path(argv[2]).read_bytes())
             print("\n".join(got) if got else "GO: the 19 staged copies are in place at their staged sizes")
+            return 1 if got else 0
+        if len(argv) == 3 and argv[0] == "staged-real-check":
+            got = staged_real_rows([ln.split("\t")[0] for ln in Path(argv[1]).read_text().splitlines()],
+                                   Path(argv[2]).read_bytes())
+            print("\n".join(got) if got else "GO: every staged path resolves to itself (no symlinked ancestor)")
             return 1 if got else 0
         if len(argv) == 3 and argv[0] == "staged-paths":
             print(" ".join(p for p, _s in staged_rows(Path(argv[1]).read_bytes(), Path(argv[2]).read_bytes())))

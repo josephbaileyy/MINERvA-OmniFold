@@ -57,6 +57,12 @@ def row_for(row, jid, name, **f):
 
 
 class Bulk(unittest.TestCase):
+    def test_rev41_staged_real_rows(self):
+        ps = ["/a/x", "/a/y"]
+        self.assertEqual(bulk.staged_real_rows(ps, b"/a/x\n/a/y\n"), [])
+        self.assertEqual(bulk.staged_real_rows(ps, b"/a/x\n/b/y\n"), ["/a/y resolves to /b/y"])
+        self.assertTrue(bulk.staged_real_rows(ps, b"/a/x\n"))
+
     @classmethod
     def setUpClass(cls):
         cls.plans = {r: bulk.load_plan((HERE / ("bulk-plan-%s.json" % r)).read_bytes()) for r in ("gpu", "cpu")}
@@ -567,7 +573,22 @@ FAKE_SSH = FAKE_SSH.replace(
     'case "$cmd" in\n  *" - stat "*)',
     'if [ -n "${FAKE_POLL_THEN_FAIL:-}" ]; then case "$cmd" in *"@@poll"*) /bin/bash -c "$cmd"; exit 255 ;; esac; fi\n'
     'case "$cmd" in\n  *" - stat "*)', 1)
+# rev 4.1: the remote `realpath -e -- PATHS` is ANSWERED by the fake (no staged copy exists in the tests): it prints
+# each requested path back unchanged (INVENTED answer), or, with FAKE_REALPATH_ALIAS, the first one as another path.
+# FAKE_JOBF_SYMLINK replaces the uploaded job file by a symlink just before the submit command runs.
+FAKE_SSH = FAKE_SSH.replace(
+    'case "$cmd" in\n  *" - stat "*)',
+    'if [ -n "${FAKE_JOBF_SYMLINK:-}" ]; then case "$cmd" in *"; test -f "*) f=${cmd#*; test -f }; f=${f%%;*}; '
+    'mv "$f" "$f.real" && ln -s "$f.real" "$f" ;; esac; fi\n'
+    'case "$cmd" in\n'
+    '  "realpath -e -- "*)\n'
+    '    eval "set -- ${cmd#realpath -e -- }"; k=0\n'
+    '    for p in "$@"; do k=$((k + 1)); p=${p//$FAKE\\/pscratch//pscratch/sd/j/josephrb}\n'
+    '      if [ $k = 1 ] && [ -n "${FAKE_REALPATH_ALIAS:-}" ]; then echo "/global/cfs/elsewhere/${p##*/}"; else echo "$p"; fi\n'
+    '    done ;;\n'
+    '  *" - stat "*)', 1)
 assert FAKE_SSH.count("FAKE_POLL_THEN_FAIL") == 1
+assert FAKE_SSH.count("FAKE_JOBF_SYMLINK") == 1 and FAKE_SSH.count("FAKE_REALPATH_ALIAS") == 1
 assert FAKE_SSH.count("FAKE_FETCH_HOOK") == 2
 assert FAKE_SSH.count("FAKE_SLEEP") == 2
 assert FAKE_SSH.count("FAKE_CANCEL_FAILS") == 1 and FAKE_SSH.count('*" - stat "*)') == 1
@@ -585,6 +606,7 @@ echo "$*" >> "$FAKE/sacct-args.log"
 for a in "$@"; do [ "$prev" = -j ] && jid=$a; prev=$a; done
 case "$*" in
   *"--name="*) [ -n "${FAKE_SACCT_INV_FAIL:-}" ] && exit 1
+               case "$*" in *"-S 2026-11-24T00:00:00"*) ;; *) echo "fake sacct: a --name query must start at GPU_SINCE" >&2; exit 3 ;; esac
                a="$*"; n=${a##*--name=}; n=${n%% *}
                # INVENTED name-hit row (sacct's default columns are not recorded for a --name query)
                [ "${FAKE_NAME_HIT_SACCT:-}" = "$n" ] && echo "1|$n|COMPLETED|0:0|1|x|m3246_g|billing=128" ;;
@@ -1205,6 +1227,26 @@ class BulkDriver(unittest.TestCase):
         (self.fake / "sacct-old.txt").write_text("1|ibucovf_gpu_smoke_x\n")    # INVENTED row: a longer name is not the smoke
         self.assertEqual(self.run_d("smoke", "o-sub")[0], 0)
 
+    def test_rev41_jobf_symlink_refuses(self):
+        rc, out = self.run_d("smoke", "o-s", env_extra={"FAKE_JOBF_SYMLINK": "1"})
+        self.assertEqual(rc, 6, out)
+        self.assertIn("submitting ibucovf_gpu_smoke failed", out)
+        self.assertEqual(self.nsubmit(), 0)
+
+    def test_rev41_staged_ancestor_alias_refuses(self):
+        rc, out = self.run_d("smoke", "o-s", env_extra={"FAKE_REALPATH_ALIAS": "1"})
+        self.assertEqual(rc, 7, out)
+        self.assertIn("resolves to /global/cfs/elsewhere/", out)
+        self.assertEqual(self.nsubmit(), 0)
+
+    def test_rev41_bulk_inventory_reaches_gpu_since(self):
+        self.smoke_pass()
+        (self.fake / "sacct-old.txt").write_text("1|ibucovf_gpu_bulk_1\n")    # INVENTED row: a bulk job older than 14 days
+        rc, out = self.run_d("bulk", "o-b")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("a plan job exists already", out)
+        self.assertEqual(self.nsubmit(), 1)
+
     def test_staged_copy_negatives(self):
         rows = bulk.staged_rows((PKG / STAGE_REL / "staged.txt").read_bytes(),
                                 (PKG / STAGE_REL / "remap.txt").read_bytes())
@@ -1247,7 +1289,7 @@ class BulkDriver(unittest.TestCase):
         soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=3000)).strftime("%Y-%m-%dT%H:%M:%S")
         rc, out = self.run_d("smoke", "o", env_extra={"FAKE_CERT_TO": soon})
         self.assertEqual(rc, 4, out)
-        self.assertIn("under the 3260 s this mode's walls can spend", out)
+        self.assertIn("under the 3450 s this mode's walls can spend", out)
 
     def test_fetch_smoke_needs_the_smoke_out(self):
         self.assertEqual(self.run_d("smoke", "o-smoke")[0], 0)
