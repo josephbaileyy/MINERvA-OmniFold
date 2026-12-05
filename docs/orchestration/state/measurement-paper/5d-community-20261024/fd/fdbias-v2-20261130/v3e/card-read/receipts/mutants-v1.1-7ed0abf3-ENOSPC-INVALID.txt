@@ -1,0 +1,16 @@
+# head 7ed0abf3539271cacb144cc4229b87d3cbffd74f; python3 -I mutants-crd.py; 2026-12-04T04:53:16Z
+BASELINE: 116 cases, all PASS
+MUTANT tree-dropped: KILLED by v1-layout-only (32 other failing cases)
+MUTANT count-tree-dropped: KILLED by no-tree (25 other failing cases)
+MUTANT tree-literal: KILLED by tree-root-proven (33 other failing cases)
+MUTANT tree-follows: KILLED by link-tree (2 other failing cases)
+MUTANT cand-wander: KILLED by pass-exact-lines (80 other failing cases)
+MUTANT cand-extra: KILLED by pass (80 other failing cases)
+MUTANT leaf-follows-links: KILLED by link-candidate (2 other failing cases)
+MUTANT dir-follows-links: KILLED by link-g18b (8 other failing cases)
+MUTANT dangling-as-absent: KILLED by link-dangling (1 other failing cases)
+MUTANT not-dir-as-absent: KILLED by not-dir-g18b (3 other failing cases)
+MUTANT release-not-walked: KILLED by link-ancestor-larsoft (6 other failing cases)
+MUTANT missing-release-as-flavours: SURVIVED (target missing-release; rc 1; inventory DIFFERS; failing: ['missing-release']; tail "t on device: '/tmp/crd-harness.fuhg63oj/cases/cut-count-not-regular/fix/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_00_04a/Linux64bit+3.10-2.17-e17-prof/config/G18_02b/ModelConfiguration.xml'\n")
+MUTANT leaf-type-after-open: SURVIVED (target socket-leaf; rc 1; inventory DIFFERS; failing: []; tail 'ers/josephbailey/miniconda3/lib/python3.12/pathlib.py", line 1311, in mkdir\n    os.mkdir(self, mode)\nOSError: [Errno 28] No space left on device: \'/tmp/crd-harness.396jxepc/cases/v1-layout-only/outs\'\n')
+MUTANT eacces-as-absent: KILLED by eacces-dir-not-absent (4 other failing cases)

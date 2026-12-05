@@ -1,0 +1,9 @@
+codex-school2 gpt-6.2-sol (err header: model: gpt-6.2-sol) reasoning high, --sandbox read-only
+start=2026-12-04T14:47:29Z
+rc=0
+end=2026-12-04T14:50:27Z
+grok grok 1.0.100 (a43f92cc35ed) [stable] -m grok-4.7 --reasoning-effort high --sandbox read-only (stderr 0 bytes: no sandbox warning), write tools disallowed, no web
+start=2026-12-04T14:47:32Z
+rc=0
+end=2026-12-04T15:12:59Z
+Inputs: a flat copy (inputs.sha.txt), the same for both. The diff 8f4b6e6c..7a4e3d9b and the embed 7a4e3d9b..d5eb5fed without its ARCHIVE_B64 lines. The ban filter matched only this lane's own code in the inputs (pg_generate.sh's header naming the declaration file and cov2d; round 18's own hostile test strings), no banned material.

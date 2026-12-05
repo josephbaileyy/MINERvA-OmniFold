@@ -1,0 +1,58 @@
+READ-ONLY SEARCH in the git checkout at the current directory. Do not modify anything; no network; never write any
+file except your one final report (printed to stdout). Cite path:line for every claim, and never infer a citation.
+
+pins.tsv (given below, also at the path the user supplies) lists 36 reused inputs of a new job, by family (cv, mp1, b5,
+re1): each is an existing file on NERSC (path) with a sha256 pin. The pins came from the EAVAIL139 inventory
+(docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl); do NOT cite that inventory or
+anything under docs/orchestration/state/v2-20261130/eavail139/ as a source.
+
+For EACH family, answer two questions:
+1. THE SHA CHAIN. For each pin (or each file group), the committed record of the HISTORICAL campaign that PRODUCED or
+   admitted that file which states the same sha256 (full or a prefix of at least 12 hex): path:line. Search
+   docs/orchestration/state (s5p, measurement-paper, fd-ct, methods-paper/re1, stageB/F, binding1 excluded), receipts,
+   RECEIPT-*.md, manifests, SHA256SUMS, inputs-sha256 files. If no committed record states the sha, say "NO RECORD".
+2. THE POPULATION CHECK. Did that campaign record any check that the file's events (truth/reco population, event
+   multiset, row counts or event content) match or are contained in the CV population (the 5D CV omnifile
+   runEventLoopOmniFold_5D_MEFHC.root / of_inputs_5d.npz)? Cite the record line that states the check and its
+   result; if none is recorded, say exactly "no such check is recorded" (and name the files you searched).
+
+Output: one section per family (cv, mp1, b5, re1), each with a small table: pin path | sha prefix | chain record
+(path:line or NO RECORD) | population check (path:line + what it checked, or "no such check is recorded").
+
+pins.tsv:
+cv	/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz	3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+cv	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root	b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_p1.npz	d0177f1ccc48f3b92424bbd65886b50d4763016ace030fad23b021471022e911
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root	aa5d2c38c310da8336141a2a5b97f53232789eb8c826f67a663b34ac4b1f2856
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz	6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root	7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_m1.npz	42d2c23bc6832b5cd3506fdf5a5b6cd7ddcbf9c4a901a548bf3daa40dd7598c1
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root	542988f857c456109f5f36fb59e5076929926862e73382ef9f0826bec715713d
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz	38c382d9ad34b1da181130a088fabd8785efb995eab5ab0317c74a91f274c73a
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root	c4b03c20afbf485999c6a6af4dd2744a1568a6320ec46731b07616e0750b6ab4
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz	eb2eaf7ed4fae35a36bc82e05e22b5d1c136e10ccd56493c0b1b3295e3da3ffc
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root	fc323232b7d0b5b7b3075bf666a73d9acaece193b830ee1eeea1e2b7910e4fa5
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_p1.npz	de17924ff9cd548c0b6e461fb4da63fab2af8b5ff95fa7837f21f736537bf123
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root	d81a84fd5eb3b54409905ad4154524a4b182ec83891b1dafacb07bae48d325e8
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_em_m1.npz	dcaf079b43e509bd801ef5e52bf0a13c16fc7c3b7131127612719ed47bc72ff9
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root	1e84ca2af57a02ef0723cda54fee8f10864d45ab2d0dddf10589e9694600f5b3
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_m1.npz	79586e49d5893ee0bd98c2aaf5f8624205ec3e5ba20513d5869aac3225fa8b92
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root	0a1e039b842340398f7d524ad0fb8778dd39165137f33eec35046ebfc1c9b5f3
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_other_p1.npz	0cf92c3f7bd07f05a353043b34c98d423db06f304dbe05272b26ea58e471f4fa
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root	0862dcde1beee0cef64dbf7821a624c53fac4e9012eef4abf6a10e08a2148930
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_m1.npz	5cbc1f2c4e4c9ab9877170a2701d16233f43ac5bdd37710c3a6988e49d89fd75
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root	f3688e7a73248b8587a4646cbcbb01b1278fb53b26f8f70f30cbc30d4a07d208
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz	268f89651bf7885a99736da37dccc30d1719434f970b8b2ee4d37ea30de26021
+mp1	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root	72f111ed1f6be2f17f4e8bcacbae2c4d8f068e52868312c3ccb41e88cd4f50df
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz	b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root	a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz	33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root	ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz	1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root	9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz	6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f
+b5	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root	d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72
+re1	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/out/3d/of_inputs_3d.npz	ecbff9f888ab19b5b9f7575ab41a27f83ab094f80efd4463790978c0145c318d
+re1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/runEventLoopOmniFold_MEFHC_3D.root	7db0c27c8ba25395285fbac237700c390fedd43314c485af1c8b01f86e4dd4bd
+re1	/pscratch/sd/j/josephrb/methods-paper/re1-20261022/out/4d/of_inputs_4d.npz	a15cc6905f1273365f0116a973b0cbb28034b49a4d455da338ff9e5d8462b166
+re1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_4D_MEFHC.root	5a1a7b9df2bb07bcc00b710a5b0d3d553bd7f76bbe8306004e43aba1c7179a40

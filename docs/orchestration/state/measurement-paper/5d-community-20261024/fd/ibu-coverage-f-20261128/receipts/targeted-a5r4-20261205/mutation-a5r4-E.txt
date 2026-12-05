@@ -1,0 +1,25 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 77 tests, none skipped); 23 mutants; start 2026-12-05T03:03:27Z
+b-staged-plan-digest-off   killed
+b-log-regex-wide           killed
+b-intent-off               killed
+b-squeue-account           killed
+b-cancel-state             killed
+b-verdict-qos-off          killed
+b-receipt-go-staged        killed
+b-probe-rc                 killed
+b-record-limit             killed
+t-smoke-unit               killed
+t-fetch-smoke-probe        killed
+b-probe-derive             killed
+t-lock-release             killed
+t-log-check-off            BROKEN (ran -1 of 77)
+t-committed-sd-off         SURVIVED
+t-bulk-again-off           killed
+t-submit-qos-arg           killed
+t-opts-off                 killed
+t-inv-squeue-empty         killed
+t-poll-count               killed
+t-cancel-target            killed
+t-smoke-row-pin            killed
+t-bound-deploy             killed
+end 2026-12-05T10:05:10Z: 21/23 killed; survivors: t-committed-sd-off; broken (not counted as killed): t-log-check-off

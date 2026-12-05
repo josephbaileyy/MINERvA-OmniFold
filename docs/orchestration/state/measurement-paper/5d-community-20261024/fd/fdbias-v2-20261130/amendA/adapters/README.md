@@ -1,5 +1,56 @@
 # FDBIAS Amendment A: the per-truth adapter package v2.2, final delta (2026-12-03; for the closure checks and the director's binding)
 
+## v2.3: adapter (iii) for closure_nuwro (DRAFT, NOT BOUND; package v2.3 step 3)
+
+**By** limitation-resolver, 2026-12-04, under the director's rulings of that day: (a) adapter (iii) is the route; (1)
+`pvl_lib.row_weight` unchanged, F0b row 3's truth weight and the legacy product's law (the F1 bridge rejected); (2) the
+edges equality settled by committed evidence, with the runtime guard kept; (3) a grid mismatch comes back to the
+director. Adapters (i) and (ii) are byte-identical to their binding (DECISION-20261203-fdbias-adapters-bound, #1687).
+`fdbias_truths.py` (v1, superseded evidence) is not touched.
+
+| file | sha256 | what changed |
+|---|---|---|
+| `adapter_iii.py` | `76d9e8c192d1a2e84121d21441797b26d11b5ce8fb09cf077849e995ba3ad143` | New. NAME "III", truth closure_nuwro, schema pvl-ratio/1, model pvl_ratio. `weight()` refuses unless the amplitude is 1, the ratio is pvl-ratio/1 with L-5D-PV's axes, and the inputs' edges are `pvl_lib.FINE` axis by axis; then `pvl_lib.row_weight` unchanged. `install()` adds pvl_ratio to `s5n_pseudo.truth_weight` (refusing a second install), and every other name passes through. Pins `pvl_lib.py` `f8a7d2c2…`. |
+| `fdbias_core.py` | `ca813e1e2aa74592fa1bdfc46f6977365f03638165605cb1472e1e55ecd523e7` | `KNOWN_ADAPTERS["III"]`; `pin_of` gives closure_nuwro fd_f0_regrade's `RATIO["closure_nuwro"]` (that branch only); `check_modules` requires adapter III's `pvl_lib` to be the loaded module from its pinned path; the scope refuses a pre-installed pvl_ratio dispatch and wraps `truth_weight` when II or III is enabled (marker copied); `MANIFEST_SHA256` re-pinned to manifest v2.3 `33cf9d5f`; `a0l.py` re-pinned to A0-L v2.3. |
+| `test_adapter_iii.py` | `b821560dfbec954fd845a60ab8ee4b63f3ae3a6703c7aafd0ba72b2be9e65350` | New, 27 cases: Route (model, schema refusal, needs (iii), the placed file by pin with the exact read set, the other truths' pins unchanged), Weight (an independent per-row lookup over in-grid, out-of-grid, sentinel, non-finite and truth-cut rows; the scope; the experiment's truth; (iii) alone = with (i)+(ii)+(iii)), Guards, Unchanged (the director's test: the routes of all ten other truths, and the weights of the six locally weightable ones, nominal, W2, W3, W1, stage0c_gibuu and A7_mnvtune, are identical with (i)+(ii) and with (i)+(ii)+(iii); the four fine A7 truths are covered by the pass-through test, every other name reaching the original dispatch with identical arguments, and their real weights are A0-N's to check, since their rho files are on pscratch), Scope, and Evidence (the committed truth-control chain's fields). |
+| `mutants_adapter_iii.py` | `6fa231e2b62dbe68278e59f18e2a88459873aea1298a3c14811908de368005b3` | New, 22 mutants (13 in adapter (iii), 9 in its core hooks), each killed only by an assertion failure of its named case, after a baseline. `core-iii-schema-widened` was retargeted to `Route.test_open_bound_loads_the_placed_file_by_pin` after the pre-check (see `../precheck-v2.3-4ac42a26/DISPOSITIONS.md`). |
+| `mutants_adapters.py` | `1e138eb959f9bcd8e8a9e42a64a98b21ad65321d627beeb77a3e9f06c75c017c` | One anchor re-pointed (`tw-not-wrapped`, to the II-or-III line); a baseline first; the INVALID rule. |
+| `test_mutant_runners.py` | `2e2513c5c4ad9ebea33958059499a879d0da4fd7bdd70977e186e5a8fdf13274` | New: 10 tests of both runners' verdicts (round 2 included), with no harness run. |
+| `test_adapters.py` | unchanged (`3f46dcdf…`) | It passes on the re-pinned core (`../receipts-v2.3-faeee6de/adapters/harness-v2.3.txt`: 96 OK, 9 skipped). |
+
+**The edges equality, from committed records** (the director accepted it, 2026-12-04; case `Evidence.test_truth_control_chain`):
+`../../../receipts-stab-a1r/dry/truth-control.json` (task `stab_control_closure_closure_nuwro`, ratio `38e47eb6…`, C1
+32849103 rows with 0 differing, C2 65856 cells bitwise, code `37ff9d02…` = today's `estimator_stability_probe.py`,
+whose `pvl_ratio_weight` refuses unless the inputs' edges are `pvl_lib.FINE`); that run's `--npz` is
+`of_inputs_5d.npz`, whose pins check (`pins/pins-check.json`, PASS) gives `07fccc1a…` = `s1_assemble.INPUT_NPZ_SHA256`,
+the pin fd_1b_toys enforces; both paths load it with `s5c_unfold.load_inputs(a.npz)`.
+
+**Runner rule, round 3** (read v23-1, findings 11 and 12; the director's rulings of 2026-12-04). Every mutant
+and baseline run goes through `../unittest_json_shim.py`, which runs the test file (imported, never as __main__) and
+writes its exact result as JSON: testsRun and the failing and erroring test ids. `../mutant_verdicts.py` judges each run
+on that result, never on stderr text. A run is INVALID, and the campaign stops (exit 3), on: "No space left on device"
+or "Disk quota exceeded" anywhere in either stream (no bare token); an exception line `^[\w.]+: \[Errno (-?\d+)\]`
+with an infrastructure errno (by symbolic name: EIO, ENOMEM, ENFILE, EMFILE, EFBIG, ENOSPC, EROFS, ENOBUFS, EDQUOT,
+EAGAIN) or a negative one, while any other errno line counts nowhere; a missing or malformed result, a testsRun other
+than the baseline's, or a return code other than 0 or 1 (a signal included); an ERROR of the named target; free bytes
+below 2 GiB or free inodes below 100 000 at any 0.5 s sample; the deadline (600 s per run: each runner cites its measured
+baseline wall, three times which is below that floor); or an OSError while preparing or running. A kill is the named
+target in the parent's failures. The baseline passes the same checks on both streams; the campaign refuses to start
+below 30 GiB or 100 000 inodes free. Limits: a fill that comes and goes between two samples; an infrastructure ENOENT or
+EACCES that fails a named test would be credited as a kill. `../test_mutant_verdicts.py` (14 tests) runs real child
+processes for the deadline, a signal after a printed tally, and an embedded child FAIL header.
+
+**Receipts:** the first v2.3 receipts at `faeee6de` are CLEAN (`../receipts-v2.3-faeee6de/`, committed at `ce61a023`).
+The round-3 runner changes (read v23-1) require them to be rerun at the package's next head.
+
+**Notes.** (1) Enabling (iii) without (ii) newly applies the core's checked `truth_weight` wrapper to direct callers of
+`s5n_pseudo.truth_weight` for every model, so such a call can refuse where it returned a weight before; the
+unchanged-weight claim is for the checked `Session` path of bound truths (read v23-1, finding 5). (2)
+`independent_row_weight` in `test_adapter_iii.py` omits histogramdd's closed right edge and a truth cut; the sampled rows
+avoid both, and the same test also compares with `pvl_lib.row_weight` itself.
+
+## v2.2 (the bound record; where the v2.3 section above changes a statement, v2.3 holds)
+
 **By** limitation-resolver, under the director's ruling (b) of 2026-12-02. v2.2 applies the round-3 fixes F1–F11 that
 the director put in scope on 2026-12-02 (`../reads/round3/`: codex-school `12af4f9d…`, agy `becfc26c…`; dispositions
 in `../reads/round3/DISPOSITIONS.md`), and the final delta G1–G9 after round 4, the last read (`../reads/round4/`:

@@ -1,0 +1,33 @@
+I'll do a read-only delta check of the round-3 glue: first the round-2 findings and dispositions, then only the lines that changed.
+
+Round-2 findings are loaded. Next I’ll check each claimed fix against the current glue, tests, and the historical check.
+
+Round-2 items
+
+1. Codex 2 — CLOSED (residual accepted as stated). One read, hash, and parse of the same bytes is `fd_ct_check_v2.py:114-117`; role names are `fd_ct_check_v2.py:76-89`; each pin is re-checked against the bytes just read (`fd_ct_check_v2.py:133`, `:160`, `:260-261`, `:271`, `:276`, `:295`). The only part left is the stated one: the pin is a config argument (`fd_ct_check_v2.py:219-224`).
+2. Codex 3 — CLOSED. The success receipt records the MP-1 zero receipt path and sha at `fd_ct_check_v2.py:280`. `test_fd_ct_check_v2.py:234-235`.
+3. Codex 5 — CLOSED. `fd_ct_check_v2.py:140-141` calls `read_of` (`fd_ct_check_v2.py:148-155`), which requires ino, dev, size, mtime_ns, and ctime_ns before = after = now. Same bytes at a new inode refuse. `test_fd_ct_check_v2.py:346-353`.
+4. Codex 6 — CLOSED. `outputs` includes `<out>.partial` (`fd_ct_check_v2.py:92-94`) and `lexists` refuses it (`fd_ct_check_v2.py:107-109`). `test_fd_ct_check_v2.py:262-266`.
+5. Codex 8 — CLOSED. `ImportError` is exit 5 at `fd_ct_check_v2.py:244`. `test_fd_ct_check_v2.py:563-570`.
+6. Codex 9 — CLOSED (residual accepted as stated). The fixture still hashes local receipt bytes (`test_fd_ct_check_v2.py:149`); that is the same residual as Codex 2. The glue still rejects a pin that does not match the one read (`fd_ct_check_v2.py:114-117`).
+7. Codex 10 — CLOSED. One mutant per triple field at `mutants_fd_ct_check_v2.py:100-110`. The helpers turn only the listed input-error classes into failures (`test_fd_ct_check_v2.py:195-199`); any other exception stays an ERROR, which the runner counts INVALID (`mutants_fd_ct_check_v2.py:204-210`).
+8. Grok 5 — CLOSED (residual accepted as stated). Same residual as Codex 2/9: a substituted receipt passes only when the config also supplies its pin, and `fd_ct_check_v2.py:116-117` rejects a pin that is not the bytes of that one read.
+9. Grok 6 — CLOSED. Same `ImportError` handler as Codex 8, `fd_ct_check_v2.py:244`.
+
+Codex round-2 new
+
+10. BLOCKER, MP-1 `lat_zero.npz` bytes unread — CLOSED. `fd_ct_check_v2.py:271` `fdc.require`s that file. Changed bytes exit 4 (`test_fd_ct_check_v2.py:456-461`); missing file exit 5 (`test_fd_ct_check_v2.py:463-468`).
+11. MAJOR, POT taken from the patched npz — CLOSED. `fd_ct_check_v2.py:296-300` reads `data_pot` and `flux` from the original and refuses when the patch differs. `test_fd_ct_check_v2.py:556-561`.
+12. MAJOR, difference-report `.partial` unchecked — CLOSED. Both partials are in `outputs` (`fd_ct_check_v2.py:92-94`) and `lexists`-checked (`fd_ct_check_v2.py:107-109`). A partial linked at the background is exit 2 (`test_fd_ct_check_v2.py:269-275`); a dangling one is exit 3 (`test_fd_ct_check_v2.py:277-281`).
+13. MAJOR, reversed POT readers undetectable — CLOSED. The stubs return NaN unless handed their own file (`test_fd_ct_check_v2.py:169-171`). `MERGED_POT_READER_SWAPPED` and `FLUX_POT_READER_SWAPPED` (`mutants_fd_ct_check_v2.py:115-116`) are killed by the clean test.
+14. MINOR, key-set-only difference unnamed — CLOSED. `fd_ct_check_v2.py:180-182` records `_keys_only_in`. `test_fd_ct_check_v2.py:470-480`.
+
+Grok round-2
+
+15. MINOR, empty equal array aborts the report — CLOSED. `fd_ct_check_v2.py:196-197` treats `ne.size == 0` as no differing row, and the report is written. `test_fd_ct_check_v2.py:501-509`.
+
+New defects
+
+None in the changed lines.
+
+READY

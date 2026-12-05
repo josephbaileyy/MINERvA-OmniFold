@@ -1,0 +1,34 @@
+# head 971dff3ebdfadd9ec208ced5be22dc76b45189f1; cd card-read; TMPDIR=/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/crd11r3-receipts/tmp.test_mutants_crd_runner.py.hjKn5l nice -n 10 python3 -I -B test_mutants_crd_runner.py; 2026-12-04T20:15:24Z
+# tempfile.gettempdir()=/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/crd11r3-receipts/tmp.test_mutants_crd_runner.py.hjKn5l
+# load at launch (1-minute) 11.90; now: { 12.13 14.55 16.23 }
+test_an_unexpected_leftover_is_invalid_before_any_verdict (__main__.Campaign.test_an_unexpected_leftover_is_invalid_before_any_verdict) ... ok
+test_clean_campaign (__main__.Campaign.test_clean_campaign) ... ok
+test_low_free_space_or_inodes_stop_the_campaign (__main__.Campaign.test_low_free_space_or_inodes_stop_the_campaign) ... ok
+test_oserror_in_a_run_stops_the_campaign (__main__.Campaign.test_oserror_in_a_run_stops_the_campaign) ... ok
+test_oserror_while_preparing_stops_the_campaign (__main__.Campaign.test_oserror_while_preparing_stops_the_campaign) ... ok
+test_runner_timeout_stops_the_campaign (__main__.Campaign.test_runner_timeout_stops_the_campaign) ... ok
+test_the_2026_12_04_tail_is_invalid_not_survived (__main__.Campaign.test_the_2026_12_04_tail_is_invalid_not_survived) ... ok
+test_the_expected_leftover_is_accepted (__main__.Campaign.test_the_expected_leftover_is_accepted) ... ok
+test_bare_enospc_token_is_not_a_trigger (__main__.Classify.test_bare_enospc_token_is_not_a_trigger)
+Round 3, finding 4: an ENOENT line whose path contains 'ENOSPC' counts nowhere. ... ok
+test_byte_and_inode_floors (__main__.Classify.test_byte_and_inode_floors) ... ok
+test_disk_full_and_quota_phrases_are_invalid_even_beside_a_kill (__main__.Classify.test_disk_full_and_quota_phrases_are_invalid_even_beside_a_kill) ... ok
+test_errno_set (__main__.Classify.test_errno_set)
+The director's ruling (a): only infrastructure errnos (by symbolic name) or a negative one are INVALID. ... ok
+test_kill_and_survive (__main__.Classify.test_kill_and_survive) ... ok
+test_unreconciled_tally_and_signal_are_invalid (__main__.Classify.test_unreconciled_tally_and_signal_are_invalid) ... ok
+test_expected_leftover (__main__.Cleanup.test_expected_leftover) ... ok
+test_ordinary_run (__main__.Cleanup.test_ordinary_run) ... ok
+test_remove_own_restores_directory_modes_and_skips_links (__main__.Cleanup.test_remove_own_restores_directory_modes_and_skips_links) ... ok
+test_free_now_is_zero_when_unmeasurable (__main__.Monitor.test_free_now_is_zero_when_unmeasurable) ... ok
+test_harness_gets_a_runner_owned_tmpdir (__main__.Monitor.test_harness_gets_a_runner_owned_tmpdir) ... ok
+test_watched_reports_the_least_bytes_and_inodes_seen (__main__.Monitor.test_watched_reports_the_least_bytes_and_inodes_seen) ... ok
+test_reconciled (__main__.Parse.test_reconciled) ... ok
+test_unreconciled (__main__.Parse.test_unreconciled) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.133s
+
+OK
+RC=0
+# runner-dir entries after: 0

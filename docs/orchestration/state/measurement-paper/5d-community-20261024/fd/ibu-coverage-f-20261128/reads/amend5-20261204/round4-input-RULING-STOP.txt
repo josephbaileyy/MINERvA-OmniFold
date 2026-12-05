@@ -1,0 +1,9 @@
+The director's stop rule for amendment 5 (2026-12-05, verbatim):
+STOP RULE for amendment 5, so this converges. Round 4 is the last read. After it, a finding reopens the code ONLY if
+it could:
+(a) accept a wrong or unverified physics result as valid;
+(b) read or touch a protected path, or bypass cov2d's guard;
+(c) charge beyond CAP_GPU_NODE_H, or submit a second bulk set.
+Everything else (audit-write ordering, polling framing, lock edge cases, mutant hygiene, text precision) becomes a
+stated limit in the amendment text, with no further revision or read. The bulk's worst cost under those is one wasted
+or cancelled job, bounded by the cap and under 1% of the GPU balance.

@@ -190,16 +190,21 @@ def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatc
 
 
 @needs_receipts
-def test_the_sec1_exemption_is_live_and_reported_stale_once_the_phrase_is_gone():
-    """The director's ruling (b): Sec. 1's 52% form stands in sec_intro.tex only; once it is gone, the run says so."""
+def test_the_sec1_form_stays_out_after_r8_and_a_stale_exemption_is_reported(monkeypatch):
+    """R8 (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker) rewrote Sec. 1's 52% form, which stood after Ben's
+    marker, and retired its ABSENT_EXEMPT entry. The phrase is now absent everywhere, re-inserting it in sec_intro.tex
+    fails, and an exemption left behind for a phrase no longer in its file is still reported STALE."""
     phrase = "closes 52\\% of the integrated gap"
     lab = [r for r in chk.BATCH3W_ABSENT if r[2] == phrase][0]
     src = chk.load()
-    assert chk.text("sec_intro.tex", src).count(phrase) == 1
+    assert phrase not in chk.ABSENT_EXEMPT
+    assert chk.text("sec_intro.tex", src).count(phrase) == 0
     row = chk.absent_row(lab[0], lab[1], phrase, src)
-    assert row[1] and "exempt" in row[2] and "STALE" not in row[2]
-    src["sec_intro.tex"] = src["sec_intro.tex"].replace("closes 52\\% of the integrated gap", "closes about half of the gap")
+    assert row[1] and "exempt" not in row[2]
+    monkeypatch.setitem(chk.ABSENT_EXEMPT, phrase, (("sec_intro.tex", "test: a left-behind exemption"),))
     row = chk.absent_row(lab[0], lab[1], phrase, src)
     assert row[1] and "STALE exemption" in row[2] and "sec_intro.tex" in row[2]
-    src["sec5_multidim.tex"] = src["sec5_multidim.tex"] + "\n" + phrase + ".\n"  # the exemption covers no other file
+    monkeypatch.delitem(chk.ABSENT_EXEMPT, phrase)
+    assert src["sec_intro.tex"].count("closes about half of the gap") == 1
+    src["sec_intro.tex"] = src["sec_intro.tex"].replace("closes about half of the gap", "closes 52\\% of the integrated gap")
     assert not chk.absent_row(lab[0], lab[1], phrase, src)[1]

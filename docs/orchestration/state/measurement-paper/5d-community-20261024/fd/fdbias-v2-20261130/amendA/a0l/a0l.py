@@ -1,4 +1,4 @@
-"""FDBIAS Amendment A rev 2 (bound 105d826a), step A0-L v2: the local truth-adapter schema check (read-only).
+"""FDBIAS Amendment A rev 2 (bound 105d826a), step A0-L v2.3: the local truth-adapter schema check (read-only).
 
 For each of the amendment's 11 build truths (section 2):
   - the truth's weight model and ratio pin, from fd_f0_regrade's TRUTHS / RATIO / HYP, evaluated by a fail-closed AST
@@ -11,6 +11,8 @@ For each of the amendment's 11 build truths (section 2):
       ADAPTER-I              model eavail_shape with schema s5n-eavail-ratio/1 (s5n_pseudo.truth_weight's branch;
                              fd_1b_toys's truth_model does not route it);
       ADAPTER-II             an A7 truth (row 4) whose hypothesis file has schema s5p-coarse-ratio/1 or s5p-fine-ratio/1;
+      ADAPTER-III            model closure with schema pvl-ratio/1 (v2.3: closure_nuwro, F0b row 3; pvl_lib.row_weight,
+                             routed by adapter (iii));
       UNKNOWN-NOT-COMMITTED  the truth is not in the manifest (its name is resolved from the pinned prep sums file);
       REJECTED               anything else, including a nominal entry that carries a ratio pin.
 Every file it reads goes through amendA/manifest/readset.py: one fixed commit, an allowlist (the pinned files below,
@@ -42,7 +44,7 @@ import readset  # noqa: E402
 
 AMENDMENT = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md"
 AMENDMENT_SHA256 = "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab"
-MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
+MANIFEST_SHA256 = "33cf9d5fda1bee1dd44ca5621c66120710b9cbb205339e82bf50623e71a3af9b"  # manifest v2.3
 SUMS = "nd-unfolding/pv-ladder/prep-SHA256SUMS"
 # C-CLEAN covers the code that runs (nd-unfolding, amendA) and nothing else: git refreshes no file outside them.
 CLEAN_PATHSPECS = ("nd-unfolding", AMENDA)
@@ -55,6 +57,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     SUMS: "29ac6b7ca0ffda2f6a433aa74d68481ed30ae3942fcf0d6e8f378e29a5f08403",
     f"{AMENDA}/manifest/readset.py": "0f80af67c14f222d253058ac0688609a05fe783a420e1a0b15333291cd50dedd",
+    "nd-unfolding/pv-ladder/pvl_lib.py": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481",  # v2.3: the pvl-ratio/1 loader
 }
 # the capability facts the verdicts rest on, checked in the pinned bytes (C-CAP)
 CAPABILITY = {
@@ -64,6 +67,7 @@ CAPABILITY = {
                                    'return ("nominal", 0.0) if truth == "nominal" else ("ratio_nd", 1.0)',
                                    '    s5e_candidate.install(CONFIG)'),
     "nd-unfolding/s5n_pseudo.py": ('if name == "eavail_shape":',),
+    "nd-unfolding/pv-ladder/pvl_lib.py": ('RATIO_SCHEMA = "pvl-ratio/1"', "def row_weight(gen, names, ratio, pass_truth):"),
     "nd-unfolding/s5e_candidate.py": ('    s5e_deform.install_ratio_truth(s5n_pseudo)',),
     "nd-unfolding/s5e_deform.py": ('def install_ratio_truth(s5n_pseudo) -> None:',
                                    '        if name == "ratio_nd":',
@@ -76,6 +80,7 @@ BUILD = {"GENIE": ("nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv")
 NATIVE_SCHEMA = "s5e-shape-ratio/1"
 ADAPTER_I = ("eavail_shape", "s5n-eavail-ratio/1")
 ADAPTER_II_SCHEMAS = ("s5p-coarse-ratio/1", "s5p-fine-ratio/1")
+ADAPTER_III = ("closure", "pvl-ratio/1")
 Refusal = readset.Refusal
 
 
@@ -274,6 +279,8 @@ def classify(name: str, model: str, schema: str | None, found: bool, pinned: boo
         return "ADAPTER-I"
     if model == "f4" and schema in ADAPTER_II_SCHEMAS:
         return "ADAPTER-II"
+    if (model, schema) == ADAPTER_III:
+        return "ADAPTER-III"
     return "REJECTED"
 
 
@@ -308,7 +315,7 @@ def survey(regrade, rs: readset.ReadSet, manifest: dict, sums_text: str) -> dict
                 pin = pin or manifest[name][1]
             verdict = classify(name, model, schema, bool(paths), pin is not None)
             truths[name] = {"family": fam, "model": model, "pin_sha256": pin, "committed_paths": paths,
-                            "schema": schema, "sums_name": sums_name(pin, sums_text) if pin and not paths else None,
+                            "schema": schema, "sums_name": sums_name(pin, sums_text) if pin else None,
                             "verdict": verdict}
             fv[name] = verdict
         families[fam] = {"members": fv, "status": family_status(fv)}
@@ -328,7 +335,7 @@ def run() -> dict:
     if not readset.clean(REPO, CLEAN_PATHSPECS) or readset.head(REPO) != rs.commit:
         raise Refusal("C-CLEAN: the tree or HEAD changed during the run")
     empty = [f for f, s in rec["families"].items() if s["status"] != "HAS-NATIVE-MEMBER"]
-    rec.update({"schema": "fdbias-a0l/2", "controls": ctl, "read_set": list(rs.log),
+    rec.update({"schema": "fdbias-a0l/3", "controls": ctl, "read_set": list(rs.log),
                 "deny_source": readset.DENY_SOURCE, "families_without_native_member": empty,
                 "verdict": "HELD: no retained set is bound (the director's ruling of 2026-12-02, option b)"})
     return rec

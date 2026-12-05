@@ -1,0 +1,14 @@
+# head 2afe22aaa4c68033cc6ca46e1e6500856b97111f; python3 -I mutants_make_ratio_manifest.py; 2026-12-04T05:02:34Z
+MUTANT pins-not-compared: SURVIVED (target ClosureRow.test_placed_file_changed_is_refused; failing: [])
+MUTANT pins-any-equal: SURVIVED (target ClosureRow.test_regrade_line_duplicated_is_refused; failing: [])
+MUTANT regrade-record-dropped: SURVIVED (target ClosureRow.test_regrade_line_changed_is_refused; failing: [])
+MUTANT prep-record-dropped: SURVIVED (target ClosureRow.test_prep_line_changed_is_refused; failing: [])
+MUTANT fetch-record-dropped: SURVIVED (target ClosureRow.test_fetch_line_changed_is_refused; failing: [])
+MUTANT sums-name-suffix: SURVIVED (target ClosureRow.test_fetch_name_must_match_exactly; failing: [])
+MUTANT sums-missing-ok: SURVIVED (target ClosureRow.test_prep_line_missing_is_refused; failing: [])
+MUTANT regrade-unpinned: SURVIVED (target ClosureRow.test_unpinned_regrade_is_refused; failing: [])
+MUTANT prep-unpinned: SURVIVED (target ClosureRow.test_unpinned_prep_sums_is_refused; failing: [])
+MUTANT record-pin-unchecked: SURVIVED (target Manifest.test_record_pin_must_equal_the_placed_file; failing: [])
+MUTANT closure-row-not-appended: SURVIVED (target Manifest.test_eleven_rows_closure_last; failing: [])
+MUTANTS 11; not killed by their target: 11; anchor errors: 0
+RC=1

@@ -1,0 +1,3 @@
+GO: the director 2026-12-03, one run of fetch-g1802b.py 0d6fe853995790446dc533b9c59bd84f33ef646a6651fa41f8b9891a4aa500f0
+command: python3 -I fetch-g1802b.py <scratchpad>/g1802b-sealed (sealed dir outside every worktree; never committed)
+ran: 2026-12-03T19:37:18Z to 19:37:20Z

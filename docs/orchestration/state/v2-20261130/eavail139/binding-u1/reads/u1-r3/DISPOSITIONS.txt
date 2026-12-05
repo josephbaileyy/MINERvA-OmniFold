@@ -1,0 +1,45 @@
+binding U1, read u1-r3 (round 3, the delta, at 5f5fcec4): dispositions under the director's STOP RULE (a finding
+reopens code only if it could accept a wrong or unverified result, read/touch a protected path or bypass the guard,
+or charge beyond the cap or double-submit; a defect that breaks the run is fixed regardless).
+codex-school2 gpt-6.2-sol high: NOT READY (1 BLOCKER, 2 MAJOR, 1 MINOR new). Attempt 1 returned no report (the provider
+flagged the prompt; codex-attempt1/error-tail.txt); attempt 2 is the same request reworded (prompt.txt vs
+prompt-attempt1.txt). agy gemini-4-hydrogen-high: READY (a citation note; test-coverage notes). Fixed in the commits
+after 5f5fcec4 (20bf03a5, 2183a899, 7f140f15; EAVAIL139-BINDING-U1.md r4).
+
+RULE (a), fixed
+1. (codex BLOCKER) one verified file in an alternate directory let a step aim --weights-dir there, so the historical
+   loader could read unverified weights next to it -> an input directory must also be one of the config's top-level
+   reused_dirs (the builder writes exactly the steps' input directories: bank_v2 and the detector bank); a test with
+   codex's alternate-directory scenario; mutant U1_REUSED_DIRS_OFF. A builder test derives, from the pinned loader
+   (s5p_universe @d5617470:86, 184, 221), the exact files each S1 step's loader opens (--bank/cv.npz; per universe
+   <wdir>/<tag>_{wt,wr,X,bkgw}.npy; the bank universe's <tag>_denom_nd.npy declared absent; no --prior) and requires
+   each step's input_files, absent_files and input_dirs to equal them.
+2. (codex MAJOR) the fetch's copy-receipt audit accepted a read row with no path or identity -> the reads must include
+   the --src path itself with before/after records whose ino, dev, size, mtime_ns and ctime_ns are equal (ino, dev,
+   size integers); the field names are the patch tool's own (nd-unfolding/eavail139_patch.py:96-97, 122, 150), and
+   the harness's happy fixture now carries them (test case copy_no_ident).
+3. (codex MAJOR) rebind accepted a bkg_nd whose dimensionality does not fit bkg_reco -> bkg_nd.ndim must equal
+   bkg_reco's column count (the producer builds one axis per coordinate column, s5p_input_dumps@c1cba7bf:166) and bkg_w
+   must be one weight per row; the passing fixture is now 2-D; tests; mutants RB_ND_DIMS_OFF, RB_W_SHAPE_OFF. The
+   column test now isolates the MCreco-column check (RB_COLS_OFF survived the dims check until its fixture's bkg_nd
+   fitted its 3 columns; 7f140f15).
+
+MINOR, fixed
+4. (codex) an object-dtype MCreco raised a ValueError traceback -> both npz loads refuse on ValueError; the test turns
+   any traceback into a FAIL; mutant RB_VALUEERROR_OFF.
+5. (agy) citation: the re-expression is unfold_nd_omnifold_unbinned.py@M:268-292 (the check at 279, the assignment at
+   288), in the tool docstring and the binding.
+
+OPEN items that do not reopen code (stated limits under the stop rule)
+- (agy) test coverage of pins() refusing a duplicate exact A1 row (the code refuses it, make_config_u1.py:110-116; the
+  committed configs are rebuilt from the committed manifests by test_make_config_u1), of the stale-bytecode route, of
+  copy-fu's incident label and of a U-B .json product through the fetch (exercised when U-B's fill phase and fixture
+  land, with the committed P fetch): as round 2.
+- (agy) the rebind tool run standalone under caller-chosen pins: it checks pairing, keys and shapes, not how the
+  arrays were produced; in the job its three inputs are inventory- and P-fetch-pinned historical files verified
+  in-job, which is the binding's premise.
+- a hand-edited config that declared a different input set: the configs are FILES_SHA-pinned in the connect and
+  rebuilt byte-identically by test_make_config_u1 from the committed tree.
+
+Receipts at 2183a899 / 7f140f15 (receipts/local-20261205/): driver 30, rebind 12, connect 11, builder 6 tests OK;
+mutants 43/43 (7f140f15); closure scan unchanged.

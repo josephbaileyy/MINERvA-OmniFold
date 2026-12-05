@@ -1,0 +1,131 @@
+I'll do a read-only final delta review of the round-4 package against the stop rule, starting with the rulings, round-3 findings, dispositions, and the revision diff.
+
+The round-3 blockers and the stop rule are in. Next I’ll check the rev-4 driver, gates, and tests against those claims line by line.
+
+The report is not written yet. I am checking the stop-rule spots and the round-3 lines against the rev-4 sources before I classify anything.
+
+**BIND.** No finding meets the stop rule. Nothing in rev 4 accepts a wrong or unverified physics result as valid, reads or touches a protected path, bypasses cov2d's guard, charges beyond `CAP_GPU_NODE_H` (100), or submits a second bulk set. Every residual below is LIMIT-ONLY.
+
+Read-only, inside `inputs/` only. No files written. No tests run. No plan, receipt, or product data reduced. Mutant "kills" below are by inspection of the fixture against the mutation.
+
+## Remaining findings (all MINOR, all LIMIT-ONLY)
+
+**MINOR. Live bulk re-check does not re-fetch the smoke `.done` files.** `ibucovf_bulk_connect.template.sh:432-442` requires a live allocation row (`row_ok`, COMPLETED 0:0, `gpu_regular`, m3246_g, `gres/gpu=4`) and `steps_overlap` on `.0` and `.1`. fetch-smoke still requires both `.done` PASS before it writes a verdict (`:407-415`, `:425-427`). The job script exits 1 when a lane `wait` fails and never reads the marker text (`ibucov_f_jobs.py:259-260`). A hand-committed `SMOKE PASS` over a real overlapping 0:0 smoke whose markers were never re-read can start one bulk set. fetch-bulk still withholds `bound.json` unless every bulk marker passes `verify_markers` and `read_unit` (`template.sh:511-517`). One set, already inside the gate. LIMIT-ONLY.
+
+**MINOR. "Cancelled within roughly 20–35 s" is shorter than the local wall.** Amendment `:126`. Each poll ssh sits under `WALL=180` (`template.sh:101`, `:275-276`) before `scancel` (`:295`). One job, then cancel or rc 8, and the connect stops (`:305-310`). LIMIT-ONLY. The stop rule names polling framing as a stated limit.
+
+**MINOR. `TARGETED-RESULT` and round-4 `RESULT` are still those literals.** Amendment `:211` and `:213`. Isolating tests are in the tree. This bundle has no targeted-run transcript and no suite log for the claimed 77 tests / 863 s and 93 tests / 120 s (`:209`). Generated `ibucovf_bulk_connect.sh` and `launch-iris-a5.sh` are not in `inputs/`, so those table shas were not byte-checked. LIMIT-ONLY. Mutant hygiene does not reopen.
+
+**MINOR. A full-count setup error is still scored killed.** Both runners mark BROKEN on timeout, a short `Ran` count, a skip, or a mirror error (`mutants_ibucovf_bulk.py:377-385`, `mutants_ibucovf_gpu.py:310-318`). A `setUp` error that still prints `Ran N` is killed. The comment at `mutants_ibucovf_bulk.py:377` and amendment `:210` say a setup failure is BROKEN. The runner also does not record which assertion failed (amendment `:223`). LIMIT-ONLY.
+
+**MINOR. Intent text says "exactly one" logged row.** Amendment `:66`. `intent_unreconciled` refuses when logged rows of that name and limit are fewer than the pending lines (`ibucovf_bulk.py:419`). Two logged rows for two identical lines pass (`test_ibucovf_bulk.py:455`). `names-present` still refuses another submit of a logged plan name (`template.sh:445-447`). LIMIT-ONLY.
+
+**MINOR. `SLURM_STEP_GRES=none` is not the line immediately after `set -eo pipefail` on the scripts that are submitted.** `sbatch_gpu` inserts it there (`ibucovf_gpu.py:96`). `smoke_sbatch` and `job_sbatch` then call `_with_python`, which inserts `export IBUCOVF_PYTHON=…` between those two lines (`ibucovf_gpu.py:100-102`, `ibucovf_bulk.py:175-176`). The export is still before any `srun`. Amendment `:40` says "right after `set -eo pipefail`". LIMIT-ONLY.
+
+**MINOR. The driver prints more than `<jid> <name>` lines.** `RULINGS.txt:13`. Pair lines are `echo "$jid $name"` after the squeue match (`template.sh:289`), and the same lines are appended to `exempt-pairs.txt` (`:288`). Progress lines do not match a bare `^[1-9][0-9]* name` pair. The guard file named in the amendment is `exempt-pairs.txt` (`:238`). LIMIT-ONLY.
+
+**MINOR. A stale removal comment sits above a live mutant.** `mutants_ibucovf_bulk.py:249-250` says `t-submit-fail-off` was removed and is equivalent. The mutant is live at `:243` (`|| refuse 6` becomes `|| echo`). A nonzero `sbatch` that prints a jid would continue. `test_failed_submit_that_prints_a_jid` (`test_ibucovf_bulk.py:1358`) is the production isolator. LIMIT-ONLY.
+
+**MINOR. The GPU old-inventory row is unlabelled.** `test_ibucovf_gpu.py:1018` writes `55|ibucovf_gpu_x` with no invented-row note. Amendment `:175` lists the elapsed-test rows, the name-test rows, and the probe line. `DISPOSITIONS-round3.txt:49` already calls this hygiene. LIMIT-ONLY.
+
+**MINOR. `test_committed_probe_files` dirties the worktree.** `test_ibucovf_bulk.py:1427-1434` appends to a committed probe, so `committed()` (`template.sh:93-97`) refuses before `verdict-check`. The sha mismatch itself is the unit test at `:476-478`. LIMIT-ONLY.
+
+**MINOR. The template header omits the live smoke re-check.** `:17-24` describe bulk as fence, then names, then gate. The body runs the live sacct check first (`:432-443`). The amendment body matches the body. LIMIT-ONLY.
+
+Stated limits that match the code, and stay stated limits: same-user `mktemp` swap (`template.sh:268`, amendment `:227`); a `;cluster` reply refused before `log-append` and before `scancel` (`:271`); a stale `mkdir` lock (`:199-201`, `:228`); `t-pair-before-verify` killed by the duplicate-pair guard (`mutants_ibucovf_bulk.py:248`, `template.sh:285-286`); unrecorded `%l`/`%D`/`%b` spellings cancel (`ibucovf_bulk.py:460-485`); stat-to-submit window; 900 s fetch wall; 1 s step overlap; cert over-reserve; bulk suite about 15 min.
+
+## 1. Round-3 findings
+
+Codex blockers:
+
+- **B1 smoke provenance. PARTIAL. LIMIT-ONLY.** Live allocation plus overlapping `.0`/`.1` (`template.sh:432-442`; `test_ibucovf_bulk.py:1412-1425`). Probe rc and output are committed beside the verdict, read with `blob` (`template.sh:99`, `:152-157`), and `probe-qos` must equal the verdict path (`ibucovf_bulk.py:557-562`). Residual: `.done` is not re-fetched at bulk time, and the premium probe is not re-run live.
+- **B2 cancel in another scheduler context. CLOSED. LIMIT-ONLY.** `UNSETENV` is `compgen -e || exit 1` and runs before test-only, submit, polls, `scancel`, and confirm (`template.sh:250`, `:256`, `:268`, `:276`, `:295-297`). `test_sbatch_env_is_cleared` (`:1340`).
+- **B3 audit write before scancel. CLOSED. LIMIT-ONLY.** `scancel` (`:295`), then confirm (`:296-298`), then `cancelled.txt` (`:299-303`). A failed audit sets rc 8 only after that (`:307`). `test_scancel_fails_but_job_cancelled` expects rc 8 (`:1480-1483`).
+- **B4 targeted gate and survivors. PARTIAL. LIMIT-ONLY.** Isolators are in the tree (below). `TARGETED-RESULT` is still the placeholder (amendment `:211`).
+
+Codex majors:
+
+- **Pre-submit inventory status. CLOSED. LIMIT-ONLY.** Each query is `|| exit 1` and must be empty (`template.sh:268`). `test_inventory_query_failure_refuses` (`test_ibucovf_bulk.py:1332`), `test_remote_checks_before_sbatch` (`:1182`).
+- **Resource overrides on probe and preflight. CLOSED. LIMIT-ONLY.** The unset is fail-closed before every `sbatch` (`template.sh:250`, `:256`, `:338`). `t-unset-off` no longer comments out `sbatch` (`mutants_ibucovf_bulk.py:234`).
+- **Private copy, check to use. STATED-LIMIT. LIMIT-ONLY.** `mktemp`, `cp`, `sha256sum -c`, then `sbatch` that copy (`template.sh:268`). Amendment `:227`.
+- **Post-submit transport and framing. CLOSED. LIMIT-ONLY.** ssh rc is kept (`template.sh:277-280`). `first_seen` requires headers 1..k in order and `rc == 0` with a body (`ibucovf_bulk.py:488-506`). A nonzero rc with a row is unseen (`test_ibucovf_bulk.py:459`). Empty seen cancels (`test_polls_transport_failure_cancels`, `:1485-1490`). Second-poll success is `test_squeue_seen_on_the_second_poll` (`:1307`).
+- **Confirm status. CLOSED. LIMIT-ONLY.** Confirm ssh rc is checked; each attempt is echoed; the regex is `CANCELLED( by [0-9]+)?` remotely and locally (`template.sh:297`, `ibucovf_bulk.py:509-514`). rc 8 means not confirmed, and the connect stops (`template.sh:310`).
+- **Jid and ledger canonicalization. CLOSED. LIMIT-ONLY.** `LOG_LINE` refuses a leading zero (`ibucovf_bulk.py:50`; test `:450-451`). The GPU gate compares sacct JobName to the logged name (`ibucovf_gpu.py:170-171`; `test_ibucovf_gpu.py:152-155`).
+- **Intent cardinality and the lock. CLOSED. LIMIT-ONLY.** Two identical intents against one row refuse (`ibucovf_bulk.py:419`; test `:453-454`). `mkdir "$LOG.lock"` with an EXIT `rmdir` (`template.sh:199-201`; `test_ledger_lock`, `:1402-1410`). Surplus rows are the MINOR text gap above.
+- **Editable fetch OUTs, CPU record QOS, pairs versus limit. CLOSED. LIMIT-ONLY.** Pairs and the submit record come from HEAD blobs (`template.sh:164-165`, `:173-176`, `:469-470`). CPU record QOS is compared to sacct field 6 (`:483-484`; test `:1446-1454`). `check_pairs` requires the plan limit (`ibucovf_bulk.py:583-588`).
+- **Marker provenance. CLOSED. LIMIT-ONLY.** `main` catches `Exception`, and `Stop` is an `Exception`, so a readout failure returns 7 (`ibucovf_bulk.py:787-789`). Another job of the same set is `test_marker_names_another_job_of_the_set` (`:1466-1472`) against `b-markers-job` (`mutants_ibucovf_bulk.py:146`). `read_unit` requires universe `C-MAP` present and `pass` true (`ibucov_f_readout.py:42`, `:239-241`). `cmap_ok` runs in `ibu_tune` (`:316-322`), which this connect does not call. Amendment `:136` and `:218` already place that check with the units and the later readout. `ibucov_f_unit.py` is not in this directory.
+- **Merge refusal reachable. CLOSED. LIMIT-ONLY.** `t-merge-off` is restored (`mutants_ibucovf_bulk.py:172`). The rename hook leaves `bound.json` absent (`test_ibucovf_bulk.py:1456-1464`). `extract` accepts a self-consistent renamed tar (`ibucov_f_decide.py:243-279`).
+- **GO bytes bound; staged stat window. STATED-LIMIT. LIMIT-ONLY.** Amendment `:218`. Receipt GO checks stay on the hashed bytes. The re-pathed map stat is non-empty regular file only.
+- **Concrete survivors. CLOSED. LIMIT-ONLY.** `b-polls-rc` (`mutants:149`) dies on `:459`. `t-unseen-proceeds` (`:247`) dies on an empty seen file (`:1485-1490`). `t-cancel-rc` (`:254`) dies on rc 8 (`:1480-1483`). `b-pairs-once` (`:145`) dies on `:464-466`. `t-smoke-dupkey` (`:153`) dies on `:1474-1478`. `t-manifest-off` (`:157`) dies on the dupman hook (`:1457-1464`).
+- **Marker per-job property. CLOSED. LIMIT-ONLY.** Same other-job test as above (`:1466-1472`).
+- **Kills for the wrong reason. PARTIAL. LIMIT-ONLY.** `t-unset-off` leaves `sbatch` in place (`mutants:234`) and the fake requires the command-line directives. `t-pair-before-verify` is still killed by the duplicate-pair guard (amendment `:229`). That residual is the stated limit.
+- **New gates lacked isolators. PARTIAL. LIMIT-ONLY.** Poll framing, confirm rc, intent cardinality, lock, live smoke, committed probes, CPU QOS, merge, and fsync (`test_ibucovf_bulk.py:487-493`) and check-only with no fetch (`:1492-1498`) now have tests. The targeted transcript is still absent. The probe driver test is the dirty-tree case above.
+- **Runners score setup as kills. PARTIAL. LIMIT-ONLY.** GPU runner now has the count, skip, timeout, and BROKEN rules (`mutants_ibucovf_gpu.py:249-318`). The full-count setup residual is the MINOR above.
+- **Weak assertions and fixture pedigree. PARTIAL. LIMIT-ONLY.** Cancel uid, RUNNING row, GPU elapsed and name rows, and the probe line are labelled (amendment `:167-175`; `test_ibucovf_gpu.py:152`). The old-inventory row at `:1018` is the MINOR above.
+
+Amendment-reconciliation majors from round 3:
+
+- **Smoke and cancel assurances. PARTIAL. LIMIT-ONLY.** The text now says the stored rows authorize nothing (`:98`) and that a mismatch may start inside the cancel window (`:126`). The window figure is the 20–35 s MINOR. "Serial or failed smoke writes no verdict" (`:94`) is true of fetch-smoke.
+- **Ledger contract. PARTIAL. LIMIT-ONLY.** Leading zeros, the lock, and "fewer rows than intent lines" match the code. "Exactly one" is the MINOR above.
+- **Command and audit wording. CLOSED. LIMIT-ONLY.** Unset failure exits nonzero; confirm is status-gated and recorded; the cov2d line is printed (`template.sh:304`) and does not gate `scancel`.
+- **Publication and fixture scope. CLOSED. LIMIT-ONLY.** OUTs are committed blobs; CPU QOS is checked; the merge driver test exists; invented rows are labelled except `:1018`.
+- **Evidence and order. PARTIAL. LIMIT-ONLY.** The order names round 4 (`:234`). Placeholders remain at `:211` and `:213`. Amendment `:210` still says a setup failure is BROKEN.
+
+Grok:
+
+- **MAJOR `b-polls-rc`. CLOSED. LIMIT-ONLY.** `ibucovf_bulk.py:505` keeps `rc == 0`. Mutant `:149`. Fixture `:459`.
+- **MAJOR `t-unseen-proceeds`. CLOSED. LIMIT-ONLY.** Empty seen does not pass `squeue-check` (`template.sh:279-282`). Mutant `:247`. Fixture `:1485-1490`.
+- **MINOR `;cluster` left running. STATED-LIMIT. LIMIT-ONLY.** Refused at `:271` before `log-append` (`:273`) and before `scancel`. The intent blocks later connects. Amendment `:226`.
+- **MINOR identical intents share a row. CLOSED. LIMIT-ONLY.** `ibucovf_bulk.py:419`; test `:453-454`.
+- **MINOR GPU gate JobName. CLOSED. LIMIT-ONLY.** `ibucovf_gpu.py:170-171`; test `:152-155`.
+- **MINOR `parse_log` leading zero. CLOSED. LIMIT-ONLY.** `LOG_LINE` at `ibucovf_bulk.py:50`. `read_log` (`ibucovf_gpu.py:396-408`) still splits on whitespace; the driver snapshot has already passed `log-check` (`template.sh:139`, `:206-207`).
+- **MINOR sha256sum-to-sbatch window. STATED-LIMIT. LIMIT-ONLY.** `template.sh:268`. Amendment `:227`.
+- **MINOR failed confirm drops stdout. CLOSED. LIMIT-ONLY.** Each attempt is appended (`template.sh:297`, `:303`).
+- **MINOR verdict blob off the repo root. CLOSED. LIMIT-ONLY.** `blob` is `git show "HEAD:./$2"` (`template.sh:99`). Tests commit under `o-fsmoke/` (`test_ibucovf_bulk.py:1429`).
+
+## 2. Rev-4 paths named in the request
+
+- **Live smoke re-check.** Present (`template.sh:432-442`). Closes a serial smoke and a non-0:0 smoke (`test_ibucovf_bulk.py:1412-1425`, `nsubmit() == 1`). QOS for the bulk still comes from the committed probe (`ibucovf_bulk.py:566-568`), and the gate and `sbatch` use that same `QP` (`template.sh:448-463`). A false premium record makes the gate stricter (factor 2). Held premium 87.53 and regular 43.77 are both under 100, and the smoke adds its 3900 s at factor 1 before the bulk (`SMOKE_LIMIT_S` at `template.sh:69`). LIMIT residual is the `.done` gap above.
+- **Probe files beside the verdict.** Required committed and clean, then read from HEAD (`template.sh:152-157`). Sha and re-derived path are `ibucovf_bulk.py:557-562`.
+- **Unset before every Slurm call.** `template.sh:250` and the call sites above. Fence, inventory, deploy, and fetch sacct use `env -i` (`:65`, `:217-221`). A same-user shell function around `sbatch` is the same class as the stated mktemp window: the squeue compare then cancels a row whose `%l` is not the plan limit (`ibucovf_bulk.py:479-485`).
+- **scancel before audit.** `template.sh:295-303`.
+- **Poll framing.** `first_seen` (`ibucovf_bulk.py:488-506`); transport failure truncates seen (`template.sh:279-280`).
+- **Lock and trap.** `template.sh:199-201`, after `--check-only` exits (`:197`). Intent-check is earlier (`:140`); a log that changes before the snapshot copy refuses (`:206-207`). Fetch modes do not take the lock and do not append. SIGKILL leaves a stale lock, which refuses (`:200`).
+- **One-to-one intents.** At-least-k, not a bijection (`ibucovf_bulk.py:419`). The shared-row hole from round 3 is closed.
+- **Committed fetch inputs.** `template.sh:164-165`, `:173-176`, `:469-470`. `test_fetch_inputs_must_be_committed` (`:1436-1444`).
+- **Merge test.** `:1456-1464`.
+- **Smoke 1:05:00 and squeue `%l`.** `SMOKE_LIMIT = "01:05:00"` (`ibucovf_bulk.py:46`); `SMOKE_LIMIT_S=3900` (`template.sh:69`); `squeue_limit(3900)` is `1:05:00` (`ibucovf_bulk.py:460-469`); the command line sends `--time=65`, which overrides `#SBATCH -t`. fetch-smoke's recorded row expects `1:05:00` (`template.sh:170`). Submit uses `regular` (`:348`).
+- **GPU gate JobName.** `ibucovf_gpu.py:170-171`.
+
+No new production path submits a second GPU plan set while those names remain in the log, in `squeue`, or in `sacct` inside 14 days, and none prices the gate at regular while `sbatch` uses premium.
+
+## 3. Stop tags
+
+No finding is STOP-(a), STOP-(b), or STOP-(c).
+
+Closest cases, and why they stay LIMIT-ONLY:
+
+- Hand-committed smoke verdict, live job COMPLETED 0:0, steps overlapping, markers not re-read. Outcome: one bulk set inside the cap. `bound.json` is still withheld unless the bulk markers pass. That does not accept the bulk products as valid.
+- Probe file committed with rc `0\n` and the substring `to start at` (`ibucovf_bulk.py:568`). Outcome: premium for both the gate and `sbatch`. The charged figure is the capped 87.53, which is under 100.
+- Poll ssh hangs until `WALL=180`, then `scancel`. Outcome: that one job, then stop. The gate already priced it.
+- Same-user replacement of the mktemp copy, or a shell function that changes `sbatch`. Outcome: the squeue row must still equal the plan, or that job is cancelled. A wrapper that also lies about `squeue` is the same user, who can call `sbatch` without this driver.
+- Human deletes the log after the 14-day `sacct` window (`template.sh:218`, `:268`). The durable record is the log. Clearing it is the same human override as removing a stale lock (amendment `:228`). With the log intact, `names-present` refuses the plan names (`:445-447`).
+- `tee -a "$OUT/cancelled.txt"` (`:300`) would follow a symlink the same user planted in OUT. That user can write the target path without this script. Pair pins for cov2d are `exempt-pairs.txt`, written only after a verified row (`:282-288`).
+
+## 4. Amendment versus code, tests, and rulings
+
+Mismatches, all LIMIT-ONLY. None of them hide a stop-rule behavior.
+
+- `:40` "right after `set -eo pipefail`". `_with_python` inserts `IBUCOVF_PYTHON` between that line and `SLURM_STEP_GRES=none`.
+- `:66` "exactly one logged row" per intent line. The code requires at least as many rows as lines (`ibucovf_bulk.py:419`).
+- `:126` "within roughly 20–35 s". The poll call's local wall is 180 s (`template.sh:101`).
+- `:210` "an import, setup, timeout or mirror failure is BROKEN". Timeout, mirror, a short run, and a skip are BROKEN. A setup error that still yields a full `Ran` count is killed (`mutants_ibucovf_bulk.py:381-382`).
+- `:211` and `:213` are the placeholders `TARGETED-RESULT` and `RESULT`. The order (`:234`) says those results come before the director's binding. They are not results yet.
+- `:175` does not list the GPU old-inventory row at `test_ibucovf_gpu.py:1018`.
+- `RULINGS.txt:13` says the connect prints exactly `<jid> <name>` lines. The driver also prints gate, cert, and status lines. Pair pins are the exempt-pairs file.
+- The six `a5-*` mutants in `mutants_ibucovf_gpu.py` (`:55-58`, `:80-81`) match the amendment's total of 6 (`:25`). The 2+2+1+1 split across revisions is not re-derived from this bundle.
+- Claimed suite timings (`:209`) have no transcript here. Header comment of the template was updated to rev 4 (`template.sh:1`), which matches the disposition's "comment only" note.
+
+The premium precedent file is a grep list of earlier "no premium" lines. The amendment (`:140-148`) says the ruling supersedes them for this GPU bulk only. That matches the file's role.
+
+BIND
