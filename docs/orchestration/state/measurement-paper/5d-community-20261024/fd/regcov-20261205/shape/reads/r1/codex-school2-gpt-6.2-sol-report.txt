@@ -1,0 +1,75 @@
+## 1. Code against design — NO, with two control discrepancies
+
+The covariance calculation and signed wording rule implement the design. C-SUPPORT can stop the run on a mask-count mismatch, and C-PREV takes square roots before the promised diagonal check.
+
+| Check | Verdict | Evidence |
+|---|---|---|
+| Jacobian | **YES** | The regional derivatives are \(1/f_T\), the total derivative is \(-f_R/f_T^2\), and propagation is \(JVJ^\mathsf T\). The prediction uses its own Jacobian built from \(g\). `shape/regshape.py:93–104,183–192` |
+| Region–total cross terms | **YES** | All five rows enter each replica and universe projection before covariance construction. The prediction uses \((U_5\odot\mathrm{sumw2})U_5^\mathsf T\), which retains the overlap covariance. `shape/regshape.py:244–255,133–144`, `regcov.py:167–195` |
+| C-REGION | **YES** | The inherited code checks literal counts, bin edges and \(a=a1+a2\). The new code checks the total row against the fine volumes, its 65,856 nonzero entries and regional containment. `regcov.py:56–63,141–164`, `shape/regshape.py:81–90` |
+| C-PREV | **YES** | It checks the four regional integrals, the \(4\times4\) covariance, group diagonals, and both predictions’ integrals, variances and raw \(z\) values. The matrix tolerance is relative to the largest absolute reference entry. `shape/regshape.py:73–78,158–180` |
+| C-NORM | **YES** | It checks the absolute residual normalization diagonal against \(10^{-12}\) times the share variance. `shape/regshape.py:124–130` |
+| C-PSD | **YES**, with an ordering defect | The checks on \(V_5\) and \(V_r\) cover finiteness, symmetry, positive diagonals and eigenvalues. C-PREV runs first and already takes a square root. A negative sum there can raise `ValueError` before the structured control-failure record is written. `shape/DESIGN.md:90–98`, `shape/regshape.py:107–121,173–175,207–213,254–257,284–298` |
+| C-PRED | **YES** | The integral comparison is exact and the diagonal comparison uses the stated relative tolerance. There is no independent numerical check of the off-diagonal entries. `shape/regshape.py:133–144`, `regcov.py:247–262` |
+| C-SUPPORT | **NO**, literally | The three support fractions are diagnostic, as designed. A mask with a count other than 19 raises `Stop`, despite the design saying “printed, never a stop.” `shape/DESIGN.md:120–121`, `shape/regshape.py:147–155,258–265` |
+| C-REP reuse | **YES** | The loader hashes `regcov.py` before importing it by file path. `G.check_crep` then resolves `__file__` in the imported `regcov` module and compares that source hash with the record’s `code_sha256`. It also checks Git status for the record, the record hash, schema, stage, pass flag and input pins. The archived source hash matches the pin and the record. `shape/regshape.py:25–29,53–60,244–246`, `regcov.py:240–244,265–278`, `crep-2/crep.json:13,46,49–62` |
+| Wording class | **YES** | Tune v1 alone decides it. \(z\ge+2\) is above, \(z\le-2\) is below, and the open interval between them is consistent with normalization. Nonfinite Tune \(z\) stops. `shape/regshape.py:34–35,195–204,235–236` |
+
+The ranks are printed without enforcing the stated maxima. There is no explicit positive, finite denominator check before ratio propagation or PSD check on the prediction share covariance. The JSON retains the NuWro values for (b) and marks only Tune v1 for presentation, as the README allows. These gaps do not show a numerical error in the committed run. `shape/regshape.py:93–121,183–192,219–241`, `README.md:59–74`
+
+## 2. The record — YES
+
+Every implemented stop control passed in the recorded run. The run returned `rc=0`, C-PREV completed, the C-NORM residual was \(5.06\times10^{-17}\), the PSD ranks were 4 and 3 with eigenvalues within tolerance, and all three support fractions were zero. This is a check of the committed result and receipts. `shape/run-1/rc.txt:1`, `shape/run-1/stdout.txt:1`, `shape/run-1/shape.json:96–101,135–158,285–296`
+
+I divided the regional integrals in `regions-2` by the totals in `shape.json`, recomputed \(\sigma_r\) from \(V_5\) including the region–total term, and used the printed \(\sigma_\rho\). For \(D=r/\rho\), I used \(\sigma_D=D\sqrt{(\sigma_r/r)^2+(\sigma_\rho/\rho)^2}\). `regions-2/regions.json:104–119,194–209`, `shape/run-1/shape.json:33–69,161–190,254–282,291–307`
+
+| Region and model | \(r\) | \(\rho\) | \(z_{\rm shape}\), not a calibrated significance | \(D\) | \(\sigma_D\) |
+|---|---:|---:|---:|---:|---:|
+| (a), Tune v1 | 0.18145602 | 0.18288686 | −0.508980 | 0.99217641 | 0.01537101 |
+| (a), NuWro CH, generator definitions | 0.18145602 | 0.17248828 | +3.153233 | 1.05199047 | 0.01650889 |
+| (b), Tune v1 | 0.38049386 | 0.36099292 | +6.609713 | 1.05402028 | 0.00817328 |
+
+All four wording classes follow from the printed Tune \(z_{\rm shape}\): (a) and (a2) are `CONSISTENT-WITH-NORMALIZATION`, (a1) is `SHARE-BELOW-MODEL`, and (b) is `SHARE-ABOVE-MODEL`. The total ratio also recomputes to 1.13277652. `shape/run-1/shape.json:186–190,217–221,248–252,278–282,291–296`
+
+## 3. Tests — NO, the receipt establishes coverage of the selected mutations
+
+The baseline passed and all 27 mutants were killed. The receipt shows effective tests for the Jacobian sign and total derivative, the normalization and PSD checks, the Tune-only wording decision and both threshold boundaries, and the contribution of prediction variance to \(z_{\rm shape}\) and \(\sigma_D\). `shape/receipts/mutants-regshape-1.log:6–34`
+
+Important gaps remain. The real-grid prediction test requires positive region–total entries without testing their magnitudes. For these volume-weighted subset rows, \(V_{g,RT}=V_{g,RR}\) gives a direct check. The tests also do not exercise the full data-to-\(V_5\) build, removal of the stage’s C-REP call, an imported `check_crep` rejecting a mismatched embedded code hash or input pins, or the C-PREV failure before PSD. The real C-REP tests check the record pin and a wrong supplied hash, and the main-path test stops before reading the central data. `shape/test_regshape.py:149–168,246–248,283–297,323–332`, `shape/mutants_regshape.py:19–50`
+
+## 4. Omitted terms — UNSURE for both shares
+
+**Region (b) overlaps R01, R03, R05, R07, R09, R14 and R15.** Every overlap is partial because the \(E_{\rm avail}=1.5\) cut divides those cells. The \(W=1.8\) cut also divides R15. `sec5_multidim.tex:15–41`, `values_fived16.tex:17–96`
+
+All entries below are percentages of the corresponding **cell integral**. The four response columns are the magnitudes of the half-differences between the up and down shifts. The period column is the standard deviation from the three groups. `appA_methods.tex:58,62–67`, `appC_supplementary.tex:114–140,149–174`, `values_fived16.tex:3173–3220,3237–3316`
+
+| Cell | Proton | Meson | EM | Other | Response SD | Period SD | Stat+syst SD, before → after inflation |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| R01 | 0.66 | 2.02 | 0.80 | 0.61 | 2.35 | 2.71 | 6.66 → 6.97 |
+| R03 | 0.29 | 1.49 | 0.54 | 0.91 | 1.85 | 1.50 | 8.27 → 9.37 |
+| R05 | 1.45 | 3.15 | 1.13 | 0.68 | 3.71 | 3.16 | 5.48 → 6.08 |
+| R07 | 1.45 | 0.09 | 0.14 | 0.52 | 1.55 | 2.79 | 7.02 → 8.15 |
+| R09 | 0.99 | 1.85 | 0.60 | 0.58 | 2.26 | 2.77 | 4.87 → 5.10 |
+| R14 | 0.69 | 1.54 | 0.52 | 0.45 | 1.82 | 2.13 | 4.87 → 5.10 |
+| R15 | 0.90 | 1.07 | 0.62 | 0.59 | 1.64 | 2.37 | 6.13 → 6.64 |
+
+The inflation factors are **1.09, 1.29 and 2.98 on variance** for sixteen-cell eigenvalue ranks 1–4, 5–8 and 9–16. They change the covariance and leave the central value fixed. The note also prints an increase of up to about **19% in the pre-period cell standard deviation** when response is added, and a **\(6.28\%\pm0.60\%\)** middle-to-early step in the unfolded-to-simulated double ratio. The step is an aggregate period diagnostic. The signal-only recoil test gives maxima of \(0.40\sigma\) for deposit variations and \(0.97\sigma\) for the whole-recoil scale. These are the reported shift diagnostics. The supplied note gives no signed deposit or period displacements for the individual overlaps. `sec5_multidim.tex:89–102,138`, `values_fived16.tex:3948–3950` (`fv@vf-phi-1` through `fv@vf-phi-3`), `:3884` (`fv@sigratio-infl-maxpct`), `:2860–2861` (`fv@rpd-s0`, `fv@rpd-s0-sigma`), `appA_methods.tex:314`, `values_fived16.tex:415–419`
+
+**(b).** Both omitted response and period SDs exceed the quoted **0.8%** comparison uncertainty at the cell level. Individually their diagonals are smaller than the **5.4%** excess, but they are on a several-percent scale. For example, the three omitted contributions in quadrature on the **R05 cell diagonal**, using the difference of the squared stat+syst SDs for inflation, amount to about **5.5%** of R05. Whether they broaden the *share* uncertainty enough to change the wording decision is **UNSURE**. With fixed central values, about **2.57 percentage points** of extra SD on the data–Tune difference expressed relative to the Tune share would bring the field-standard diagnostic to the reporting boundary. The cell figures give no estimate of that projected SD. `values_fived16.tex:3178,3194,3210,3242`, `shape/run-1/shape.json:269–282`
+
+**(a1).** The overlaps are R00, R04, R08, R09 and R12. Their response/period SD pairs are respectively **2.07/0.40, 0.70/2.31, 3.58/0.28, 2.26/2.77 and 2.20/2.18%**. Their stat+syst SDs change from **6.77→7.10, 4.05→4.24, 4.86→5.24, 4.87→5.10 and 6.23→6.57%**. Several cell effects are comparable to the **1.4%** comparison uncertainty and R08 response is comparable to the **3.3%** deficit. About **0.85 percentage points** of extra SD on the difference relative to the Tune share would bring its diagnostic to the reporting boundary. The effect on that share is likewise **UNSURE**. `sec5_multidim.tex:15–41`, `values_fived16.tex:17–96,3173–3220,3237–3252`, `shape/run-1/shape.json:192–221`
+
+**Is there a committed bound that maps onto (b)’s share? NO.** An omitted displacement enters the share through \(d_b-r_b d_T\). A common fractional scale cancels, and redistribution within a coarse cell can move yield across a region boundary even when the coarse-cell integral stays fixed. The printed cell diagonals, aggregate period step and coarse eigenvalue factors supply neither the partial-cell displacements nor their covariance with the full total. There is no number in these inputs that bounds the requested share projection. `appA_methods.tex:58,62–67`, `sec5_multidim.tex:89–102`, `shape/DESIGN.md:52–59`
+
+## 5. R11 — NO as drafted
+
+- **YES** to the common-scale cancellation and the 1.13 total ratio. Qualify the cancellation as applying to the common multiplicative component. The flux group still supplies about 1% of (a)’s share variance and 8% of (b)’s. The uncertainty clause should also name the omitted prior-shape term, which is a separate component of the reported covariance. `shape/DESIGN.md:5–10,52–57`, `shape/run-1/shape.json:101,164–171,257–264,291–305`, `sec5_multidim.tex:89–94`, `appA_methods.tex:60`
+- **NO** to (a)’s quoted **1.6%** at the stated precision. The printed fractional SD is **1.5486%**, which rounds to **1.5%** at one decimal. “\(0.1815\pm0.0028\)” avoids ambiguity. The Tune share, rounded \(z\), and normalization wording are supported. **YES** to (b)’s shares, \(5.4\%\pm0.8\) percentage points in the relative excess, and “a kinematic excess” under the bound rule. The draft quotes no \(z\) for (b) and uses neither prohibited physics label. `shape/run-1/shape.json:161–190,254–282`, `shape/regshape.py:195–204`, `shape/DESIGN.md:127–140`
+- **YES** to the NuWro direction, rounded \(z=3.2\), and required generator-definitions label. **NO** to attaching the qualification to each \(z\) as requested. The final sentence applies it collectively. Put “not a calibrated significance” next to each of the two quoted \(z\) values. `shape/run-1/shape.json:173–190`, `README.md:59–74`, `shape/DESIGN.md:129–133`
+- **YES** to the count and section. Say the **initial sixteen-cell score** gave 1 to 14 containments in 300 draws **across both held-out tunes and band variants**. The note specifies unscaled \(V_{\rm stat+syst}\) and omission of response and run-period terms for that score. `sec5_multidim.tex:164–169`, `values_fived16.tex:2630–2632` (`fv@ll5d-njoint-max`, `fv@ll5d-njoint-min`, `fv@ll5d-ntoys`)
+
+**YES**, add a clause immediately after the (b) result:
+
+> The quoted uncertainty uses the field-standard covariance. The published sixteen-cell diagnostics do not determine how the omitted inflation, energy-response and run-period terms would change the uncertainty on this regional share.
+
+OVERALL: NOT READY (blockers: correct the low-recoil uncertainty, attach the qualification to each quoted z, and state the scope of the coverage count and the omitted-term limitation on the share).

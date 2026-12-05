@@ -1,0 +1,75 @@
+You are an independent reviewer of a finished computation and of a proposed sentence. This is a READ-ONLY review:
+- Never write, edit or delete any file.
+- Read only inside this directory. ./inputs is a git archive of the repository at the commit in BASE.txt; data products are absent.
+- Do not run code or compute on data files. Arithmetic on numbers printed in the JSON records is fine.
+- Give your answer only as your final reply.
+
+CONTEXT
+REGCOV v1.1 (its DESIGN.md, README.md, regcov.py, crep-2/ and regions-2/ are in inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/) built a field-standard covariance. It contains statistical replicas, systematic universes, laterals, normalization and seeds. It omits the reported covariance's inflation, response and run-period terms, the reported covariance has no bias term, and there is no coverage test. It covers four unions of fine 5D cells: (a) E_avail < 0.4 GeV and 0.4 <= q3 < 1.2 GeV/c; (b) E_avail >= 1.5 GeV and W >= 1.8 GeV; and (a1), (a2), which split (a) at q3 = 0.6. It compared them with MINERvA Tune v1 and NuWro (CH).
+
+The problem v1.2 addresses: the data over Tune v1 on the whole phase space is about 1.13, and flux, mostly a common normalization, is about two-thirds of each region's variance. So v1.1's regional z mostly measured the shared normalization.
+
+v1.2, under shape/ in that directory:
+- DESIGN.md, approved by the director with one addition: the wording follows the SIGN as well as |z|.
+- regshape.py, test_regshape.py, mutants_regshape.py and run-regshape.sh, with receipts in receipts/.
+- One run: run-1/shape.json.
+- What it computes:
+  - each region's share r_R = f_R / f_T, where T is all 65,856 fine cells;
+  - the share's covariance, by first-order propagation from a five-row V (the four regions plus T) built by v1.1's UNCHANGED regcov.py, so v1.1's C-REP record crep-2 is reused;
+  - each prediction's share rho_R = g_R / g_T, with its finite-simulation covariance;
+  - z_shape = (r - rho) / sqrt(V_r + V_rho).
+- The wording rule as bound (implemented in wording_class):
+  - z_shape against Tune v1 >= +2 allows "a low-recoil discrepancy" for (a) or "a kinematic excess" for (b);
+  - z_shape <= -2 means the text says the share is below the model's;
+  - otherwise the text says the difference is consistent with Tune v1's overall normalization difference, quoting f_T/g_T.
+  - NuWro is printed for (a), (a1) and (a2) only, under a definitions ruling (see README.md, "Kinematic definitions"), and never decides the wording.
+- The key results:
+  - f_T/g_T(Tune v1) = 1.1328;
+  - (a): z_shape(Tune) = -0.51, CONSISTENT-WITH-NORMALIZATION;
+  - (b): the data share 0.38049 against Tune 0.36099, double ratio 1.054 +- 0.008, z_shape = +6.61, SHARE-ABOVE-MODEL;
+  - (a1): z_shape = -2.34; (a2): z_shape = +0.32;
+  - (b)'s share variance is detector 0.48, interaction 0.31, lateral 0.12 and flux 0.08.
+
+The note's own description of the reported covariance and of the terms v1.2 omits is in inputs/docs/analysis-note/:
+- sec5_multidim.tex (around lines 58-102 and 138-172);
+- appC_supplementary.tex and appA_methods.tex (the sixteen-cell uncertainty decomposition, the covariance construction and the closure diagnostics);
+- values_fived16.tex (the printed values, as macro keys). The sixteen cells' definitions are in the table labelled tab:five-dimensional-regions.
+
+QUESTIONS
+Answer each YES / NO / UNSURE, with file:line evidence.
+
+1. Code against design. Does regshape.py implement shape/DESIGN.md? Check each of these:
+   - the Jacobian;
+   - the region-total cross terms in V5 and in V_g;
+   - C-REGION, C-PREV, C-NORM, C-PSD, C-PRED and C-SUPPORT;
+   - C-REP reuse: does check_crep really bind crep-2 to these regcov.py bytes when regcov.py is imported from regshape.py?
+   - wording_class, including the sign and the boundaries.
+   Name any defect, and anything that is computed but not controlled.
+
+2. The record. In run-1/shape.json:
+   - Did every control pass?
+   - Are the printed numbers internally consistent? Recompute r, rho, z_shape, the double ratio and its sigma for (a) and (b) from the printed fields.
+   - Does each wording_class follow from z_shape_tune?
+
+3. Tests. Does the mutant receipt (receipts/mutants-regshape-1.log, 27 of 27 killed, with a baseline) show that the tests would catch the defects that matter? Name any important behaviour no test or mutant covers.
+
+4. THE OMITTED TERMS (the director's question).
+   - Could (b)'s shape excess, a data share 5.4% +- 0.8% above Tune v1's, plausibly be absorbed by the terms the field-standard covariance omits: the inflation of V_stat+syst, V_resp (the energy response) and C_run (the run periods)?
+   - Use only what the note already reports about those terms on the sixteen cells. Work out which sixteen cells overlap region (b), from the regions table. Report the response and run-period standard deviations and shifts the note prints for those cells, and the inflation factors.
+   - Say whether any of them, as a fraction of a cell or as a shape (not a normalization) effect, is comparable to 5.4% or to 0.8%.
+   - Answer the same, briefly, for (a1)'s share 3.3% +- 1.4% below Tune v1's.
+   - Is there any committed sixteen-cell or fine-grid number that bounds one of these terms in a way that maps onto (b)'s share? Cite it exactly (file:line and macro key), or say there is none in these inputs.
+
+5. The proposed sentence (R11).
+   - Is each clause supported by run-1/shape.json and by the note's printed coverage text?
+   - Does it obey the limits:
+     - the bound wording rule;
+     - never "multinucleon deficit" or "DIS";
+     - "not a calibrated significance" attached to every z;
+     - (b)'s z_shape is never quoted as a significance;
+     - NuWro is labelled with its definitions;
+     - any coverage count is one the note already prints, with its section?
+   - Given your answer to question 4, does the sentence need a clause about the omitted terms? If so, propose one that is supported by the inputs.
+   DRAFT: "Dividing each region's integral by the integral over the full measured phase space removes the common normalization, which carries most of the flux uncertainty. With field-standard uncertainties (statistical replicas and systematic universes, without the inflation, response and run-period terms of the reported covariance and without a coverage test), the integrated cross section over the measured phase space is 1.13 times that of MINERvA Tune v1. In the low-recoil region E_avail < 0.4 GeV, 0.4 <= q3 < 1.2 GeV/c, the data's share of the total, 0.181 +- 1.6%, agrees with Tune v1's share of 0.183 (z = -0.5), so the excess there is consistent with Tune v1's overall normalization difference. In the region E_avail >= 1.5 GeV, W >= 1.8 GeV, the data's share of 0.380 +- 0.8% is 5.4% +- 0.8% above Tune v1's share of 0.361, a kinematic excess. NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, has a smaller low-recoil share than the data (z = 3.2). These z values are not calibrated significances: no coverage test has been made for this uncertainty, and the sixteen-cell joint regions contained the truth in 1 to 14 of 300 draws at the held-out tunes (Sec. sixteen-cell-closure-tunes)."
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).
