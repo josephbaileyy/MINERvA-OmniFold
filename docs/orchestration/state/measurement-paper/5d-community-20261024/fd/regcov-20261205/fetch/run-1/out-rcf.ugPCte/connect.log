@@ -1,0 +1,4 @@
+cert-ends 2026-12-06T06:24:24Z left 70962s need 780s
+local-utc-start 2026-12-05T10:41:42Z remote-sha256 4cde6a2848dbd5132bbd89f5549ce4e7d89d6d57fa480af96b0a54dd1d4b9763 host saul.nersc.gov wall 180s
+local-utc-end 2026-12-05T10:41:47Z ssh-rc 0
+judged transcript=VALID verdict=PASS remote-python 3.6 err-bytes 0

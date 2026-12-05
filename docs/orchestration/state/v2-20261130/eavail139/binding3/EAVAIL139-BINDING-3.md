@@ -243,6 +243,20 @@ does not allow. Stated limits (codex, round 4, MINOR):
 - if caffeinate exits between the second queue snapshot and sbatch, the refusal is reported with exit 6 and a
   "submission failed" line instead of exit 3; no sbatch call is made.
 
+**Addendum (the director, 2026-12-05; docs only, no change to the bound P bytes at M = 95800673).** Binding U1's
+round-1 read (`binding-u1/reads/u1-r1/`) found three holes in the P connect that U's copy of it inherited. U fixes
+them; for P they are RESIDUALS, by the director's ruling:
+- **An extra fetched file through a hard link:** the fetch collects out/ and stage/ regular files with `find -type f`,
+  so a same-owner hard link from a protected file into our out/ would be carried and extracted. ACCEPTED for P: P's
+  evidence verifies every DECLARED product by sha and nothing reads an undeclared one, and the link needs an
+  adversarial same-owner writer inside our own job root.
+- **No ElapsedRaw / node check at fetch:** the fetch accepts a COMPLETED 0:0 row without comparing its ElapsedRaw with
+  the limit or its AllocTRES with one node. ACCEPTED for P: the job script fixes `-N 1` and `-t` at the submitted sha,
+  and the iris gate budgets that limit before sbatch.
+- **A second submit after the root is removed:** the queue and accounting fences refuse only a pending/running job or
+  an UNLOGGED eav139_ job, so a logged, completed P could be submitted again once its root is gone. ACCEPTED for P:
+  only the operator can rerun the submit, and the job root is never removed without the director's OK.
+
 ## 7. OPEN for r1
 
 The per-step launcher diffs (from the codex inventory read, verified); the P job's config; each U job's config and
