@@ -1,0 +1,66 @@
+You are an independent reviewer of a finished computation and of a proposed sentence. This review is READ-ONLY:
+- Never write, edit or delete any file.
+- Read only inside this directory. ./inputs is a git archive of the repository at the commit in BASE.txt; data products are absent.
+- Do not run code, and compute nothing on data files. Arithmetic on numbers printed in the JSON records is fine.
+- Give your answer only as your final reply.
+
+CONTEXT (paths under inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/)
+REGCOV v1.2 (shape/DESIGN.md, shape/regshape.py, shape/run-1/shape.json, read in shape/reads/r1/):
+- What it computes: each region's share r = f_R/f_T of the integrated 5D cross section, with a field-standard covariance (statistical replicas, systematic universes, laterals, normalization, seeds), propagated to first order. It compares this with Tune v1's share and NuWro's: z_shape = (r - rho)/sqrt(V_r + V_rho).
+- The regions: (a) E_avail < 0.4 GeV, 0.4 <= q3 < 1.2 GeV/c; (b) E_avail >= 1.5 GeV, W >= 1.8 GeV; (a1) and (a2), which split (a) at q3 = 0.6.
+- v1.2 results: (b)'s share was 5.4% +- 0.8% above Tune v1's (z +6.61); (a) was -0.51; (a1) was -2.33.
+- Both v1.2 readers found that the omitted energy-response and run-period terms are 1.5-3.7% of the sixteen cells overlapping (b), and that nothing committed carried them onto the share.
+
+REGCOV v1.3 (shape/resp/DESIGN.md, approved; shape/resp/regresp.py; run shape/resp/run-1/resp.json) adds the energy-response term, built from the 11 committed MP-1 species-response unfolds by nd-unfolding/build_cresp.py's recipe with the region rows in place of the 16 cells:
+- for each primary species s (proton, meson, em, other), d_s = U5 (x_p1 - x_m1)/2 and C_s = d_s d_s^T; V_resp is their sum;
+- cross-talk is reported beside V_resp, not summed;
+- the shares take J V_resp J^T, with v1.2's Jacobian.
+The wording class is decided by z_shape,combined against Tune v1, under the director's signed rule:
+- >= +2: SHARE-ABOVE-MODEL;
+- <= -2: SHARE-BELOW-MODEL;
+- otherwise CONSISTENT-WITH-NORMALIZATION.
+v1.2's class is printed beside it.
+v1.3 results:
+- every region is CONSISTENT-WITH-NORMALIZATION;
+- (b) goes from +6.61 to +1.95 (class changed), and (a1) from -2.33 to -1.46 (class changed);
+- (b)'s response share sigma is 2.50%, with a meson share shift of -2.12%.
+The director has DROPPED the run-period fetch and the prior-shape check. His reason: each is a positive-semidefinite covariance term, so it can only widen the share sigma and lower |z|, and cannot restore any class.
+
+QUESTIONS
+Answer YES / NO / UNSURE, with file:line evidence.
+
+1. Code against design. Does regresp.py implement shape/resp/DESIGN.md? Check each of these:
+   - the species shifts and blocks;
+   - cross-talk not summed;
+   - C-REP-RESP before any region value;
+   - C-PREV2;
+   - C-RANK;
+   - C-PSD;
+   - sqrt_var;
+   - the combined z and the double ratio's sigma;
+   - the class taken from the combined z;
+   - class_changed_by_response.
+   Name any defect.
+
+2. C-REP-RESP. In resp.json, does C-REP-RESP reproduce inputs/docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp/cresp.json's per-species 16-cell relative sigma, and C_resp's, to the stated 1e-9? Quote the recorded deviations.
+
+3. The record. From the printed fields, recompute (b)'s and (a1)'s z_shape,combined against Tune v1, their combined relative share sigma, and (b)'s double ratio and its combined sigma.
+   - Is the class change in (b) driven by the response share term as printed, chiefly the meson species' share shift?
+   - Is a response share sigma of 2.5% on (b) plausible next to the note's cell-level response sigmas of 1.5-3.7% on the overlapping cells, given that a share is a difference between region and total?
+
+4. Tests. Do receipts/tests-regresp-1.log (13 tests) and receipts/mutants-regresp-1.log (18 of 18 killed, with a baseline) cover the behaviours that matter? Name any important gap.
+
+5. The director's reasoning for dropping the run-period and prior-shape terms. Is it correct that adding any PSD covariance term to V_r cannot raise |z_shape| for any region, and so cannot restore a class? Is there any way an omitted term could RAISE a z? For example: a term that is not PSD, or one that would change the central values.
+
+6. The proposed sentence (R11 v3).
+   - Is each clause supported by resp.json, shape.json and the note's printed coverage text?
+   - Does it obey the limits:
+     - the signed wording rule;
+     - no "low-recoil discrepancy" and no "kinematic excess" (every class is CONSISTENT-WITH-NORMALIZATION);
+     - never "multinucleon deficit" or "DIS";
+     - "not a calibrated significance" next to every z;
+     - NuWro labelled with its definitions and printed for (a) only;
+     - any coverage count is one the note already prints, with its section?
+   DRAFT: "Over the full measured phase space, the integrated cross section is 1.13 times that of MINERvA Tune v1. Dividing each region's integral by that total removes the common normalization, including the common part of the flux uncertainty. The uncertainty on each region's share combines the field-standard covariance (statistical replicas and systematic universes) with the note's energy-response term; it omits the inflation, prior-shape and run-period terms of the reported covariance, each of which can only widen it, and no coverage test has been made for it. With that uncertainty, every region's share agrees with Tune v1's, so the data's excess over Tune v1 in each region is consistent with the overall normalization difference. In the low-recoil region E_avail < 0.4 GeV, 0.4 <= q3 < 1.2 GeV/c, the data's share of the total, 0.181 +- 2.9%, agrees with Tune v1's share of 0.183 (z = -0.3, not a calibrated significance); its two halves at q3 = 0.6 GeV/c also agree (z = -1.5 and 0.2, not calibrated significances). In the region E_avail >= 1.5 GeV, W >= 1.8 GeV, the data's share of 0.380 +- 2.6% is 5.4% +- 2.8% above Tune v1's share of 0.361 (z = 1.9, not a calibrated significance). The energy-response term, chiefly the meson response, changed that comparison: with the field-standard uncertainty alone, the share uncertainty is 0.8%. NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, has a smaller low-recoil share than the data (z = 1.7, not a calibrated significance). The initial sixteen-cell score, without the response and run-period terms, gave joint regions that contained the truth in 1 to 14 of 300 draws across both held-out tunes and band variants (Sec. sixteen-cell-closure-tunes)."
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).
