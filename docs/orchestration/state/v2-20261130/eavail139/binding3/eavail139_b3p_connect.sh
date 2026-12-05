@@ -142,8 +142,10 @@ done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
-# the subshell with 3, and every call site's own || refuse then stops the script)
-ssh_live() { kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"; "${SSH[@]}" "$@"; }
+# the subshell with 3, and that call site's own || refuse then stops the script)
+exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal
+ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
+             "${SSH[@]}" "$@"; }
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
