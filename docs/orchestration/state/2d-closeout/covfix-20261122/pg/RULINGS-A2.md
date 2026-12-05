@@ -1458,3 +1458,41 @@ KILL RULE header and r15 test names on KILLED lines. The director accepted x18 o
 **Grok's independent read of 18b** (delta-read-r18/grok-18b/, the director's option, gating nothing; grok-4.7 high,
 20:38:50Z–21:07:31Z): "Round 18b does not break either rule on a trace strace actually writes." Its conditional MAJOR
 (the quoted dirfd) and its MINOR (flush) are by design above; its Q4 test gaps are in FOLLOWUPS.md.
+
+### Round 18, B3 run 13 (the director's binding and GO, 2026-12-05)
+
+**The run.** run13-launch.sh (297349fb…; run12-launch.sh with DEPLOY 251d2a66, #1712's merge, RUNNER_SHA 30732966…,
+EMBED 6b32c219, WT ~/tunegen-r13-wt; the launcher 1f216aae unchanged), its dry run bce6adac (CHECKS PASS), run 12's
+receipt renamed to .run12.out and test_b3_run12_reads.py's path with it (the director approved the one line). cov2d's
+ACK-COV2D-B3RUN13-20261205T025427Z (a full fence at 251d2a66, results identical to round 18's; guard CLEAR), launched
+2026-12-05T02:55:00Z, end 03:05:46Z, on AC.
+
+**The result** (receipt d2fffb30…, console e375abfa…, commit 1d76c064, committed before reading): launcher rc 0,
+"verdict GO stops []", "# rc 0; receipt valid: verdict GO". Identity pass on login08; archive 046375ef equal to its
+pin, 64 of 64 files; left 0, quiesced 0, quiet true; the replay's 25 checks true; kept coverage records slot 1 78523,
+slot 2 76987, problems [] each. The round 18 line in driver_lines: `[replay] reads-check: pass=true problems=0 classes
+n_unlisted=0 failed_outside=2224`. cov2d verified END and released the window at 03:11:30Z: of the receipt's 1044
+distinct absolute paths none equals or lies under a protected path. replay.seed was not opened.
+
+**Step 5, the time check** (section 3 of PLAN-REHEARSAL.md), from the committed lines `[replay] start
+2026-12-05T02:55:03Z` and `[replay] done 2026-12-05T03:05:44Z`: 641 s; 2 × 641 + 1.25 × 1022.8 + 600 = 3160.5 s
+≤ 7200 s (margin 4039.5 s). The bound --time 02:00:00 on 1 node stands.
+
+**Step 6, the root-schemas.json fill: pending round 19.**
+- cov2d's condition (round 4) holds on run 13's deleted.*.decoded: (i) int32_count 0 for t0's genie_v3.gst.root, the
+  merged genie_v3_g21_ALL.gst.root and each input-flux.root, against a chance expectation of about 2·(bytes +
+  bytes_inflated)/2^32, 0.0001 or less (a per-event seed would give about the entry count, 100); the seed-bearing
+  coverage GHEPs, the control, give 2 each, in genie::NtpMCTreeHeader. (ii) The gst schema's 100 keys are 97 TBasket
+  branches of tree gst, the StreamerInfo TList and the TTree; no branch or object named for a run or a seed (iev is the
+  event index), and no NtpMCTreeHeader. gst_merged has the same keys. Run 10's gsts also give int32_count 0.
+- The finding: root_schema's streamer_sha256 (the sha256 of the StreamerInfo's inflated bytes) differs between run 10
+  and run 13 for both gst (bf3b6404… vs 5b84b970…) and gst_merged (b6e8d2bf… vs 7a654071…), with equal keys, while
+  the CVMFS revision moved 1254 → 1258. A schema pinned from one run would have stopped G's publish.
+- **The ruling (the director, 2026-12-05), round 19.** (1) The streamer component becomes the canonical sorted list of
+  (class name, class version, checksum) parsed from the StreamerInfo, names and integers only; a real build change in
+  a class's version or checksum still stops G. (2) B3 keeps that list per gst (t0 and merged) as a kept record, and,
+  as a diagnostic only, the raw bytes' sha256. (3) Run 14 produces both; root-schemas.json is filled from run 14's
+  lists on the director's confirm, with cov2d's (i) and (ii) re-checked on run 14. (4) G's publish compares the
+  parsed lists, with the CVMFS revision recorded beside the pin, informationally. Course: a design note to the
+  director, a two-family delta read (codex-school2 and agy gemini-4-hydrogen-high), mutants, cov2d's re-fence, PR,
+  run 14.

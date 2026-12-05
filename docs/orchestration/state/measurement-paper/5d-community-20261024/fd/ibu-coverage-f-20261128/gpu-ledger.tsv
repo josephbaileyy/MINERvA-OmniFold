@@ -1,0 +1,9 @@
+# IBUCOV-F GPU ledger (m3246_g), per DECISION-20261023 item 4 and DECISION-20261124-joseph-covfix-rev12-cpu-rule-and-seven-decisions.md:38-42.
+# IBUCOV-F is not a 5D-design stage, so its GPU jobs are ledgered on their own lines and do not draw on the 5,100.
+# node_h = elapsed_s x nodes / 3600 (charged = node_h x QOS factor); planned rows give the held limit, not a charge.
+# Pool re-measured by iris before the amendment-5 binding: receipts/connects-20261205/iris-20261205T055159Z/.
+row	status	job_id	name	account	qos	nodes	elapsed_or_limit_s	node_h	qos_factor	charged_or_held_node_h	source
+1	COMPLETED 0:0	62555107	ibucovf_gpurepro	m3246_g	gpu_regular	1	225	0.0625	1	0.0625	receipts/connects-20261204/fetch-repro-20261204T002721Z/sacct-repro.txt
+2	PLANNED (amendment 5)	-	ibucovf_gpu_smoke	m3246_g	regular	1	3900	1.0833	1	1.0833 held	IBUCOV-F-BINDING-3-AMENDMENT-5.md (smoke 1:05:00)
+3	PLANNED (amendment 5)	-	ibucovf_gpu_bulk_1..4	m3246_g	premium (fallback regular)	4 jobs x 1	157560	43.7667	2 (1)	87.5333 held (43.7667)	gpu-bulk/bulk-plan-gpu.json; the gate cap CAP_GPU_NODE_H = 100
+pool	iris 2026-12-05T05:52:03Z	-	-	m3246_g	-	-	-	-	-	20196.8 remaining (180000.0 - 159803.2)	receipts/connects-20261205/iris-20261205T055159Z/iris.out

@@ -1,0 +1,33 @@
+## Round 3 delta check
+
+Reviewed the supplied files and receipts for `ea00ce5e02d08cf10fd1a1d17e75a817f56a0bef`. The test suites were not rerun because they write fixtures.
+
+### Items listed as FIXED
+
+- **CLOSED** — Missing fetch digests. The check requires 64 lowercase hex digits and a matching manifest entry. The test removes both the receipt digest and the product’s manifest row. `DISPOSITIONS-r2.txt:7`, `eavail139_b3p_connect.sh:417`, `test_connect_b3p.py:254`, `test_connect_b3p.py:590`
+- **CLOSED** — Printed quota rounding and the quota fixture. The gate subtracts one printed unit from the quota. The literal `17.963` and `17.964` TiB cases distinguish the filled estimate from both 24 GiB and the estimate without the clone. `DISPOSITIONS-r2.txt:8`, `eavail139_b3p_connect.sh:193`, `test_connect_b3p.py:389`, `receipt-test_connect_b3p_run.txt:55`
+- **CLOSED** — E1 finite versus infinity. Float32 max versus `+inf` fails, equal infinities pass, and the named mutant is killed. `DISPOSITIONS-r2.txt:11`, `eavail139_equiv.py:63`, `test_eavail139_equiv.py:47`, `receipt-mutants-b3-run.txt:4`
+- **OPEN** — Startup hooks. The driver rejects the package and scrubbed-variable cases, and both tests exercise those guards. The batch script still runs ordinary `python3 -c` before any driver preflight, so the same `sitecustomize` package on inherited `PYTHONPATH` can run there. `DISPOSITIONS-r2.txt:12`, `eavail139_b3_job.py:786`, `test_eavail139_b3_job.py:976`, `test_eavail139_b3_job.py:992`, `eavail139_b3p.sbatch.template:36`
+- **CLOSED** — Concurrent manifest overwrite and partial collection. The hard link preserves a competing `SHA256SUMS`, and both fetch filters reject the temporary name’s `-partial` suffix. The competing-writer and collection tests exercise those paths. `DISPOSITIONS-r2.txt:14`, `eavail139_b3_job.py:913`, `eavail139_b3p_connect.sh:317`, `eavail139_b3p_connect.sh:330`, `test_eavail139_b3_job.py:998`, `test_connect_b3p.py:600`, `test_connect_b3p.py:693`
+- **OPEN** — E3 coverage. The tests exercise both dtype cases and signed-zero bytes. The pT case supplies `other=["pt"]` directly, so removing pT from the production coordinate comparison would still leave it green. `DISPOSITIONS-r2.txt:16`, `eavail139_equiv.py:228`, `test_eavail139_equiv.py:135`, `receipt-mutants-b3-run.txt:6`
+- **CLOSED** — Two-bin fixture. Both values are within one float32 step of the crossed edge, and removing only the one-edge rule kills the named test. `DISPOSITIONS-r2.txt:18`, `test_eavail139_equiv.py:118`, `receipt-mutants-b3-run.txt:5`
+- **CLOSED** — STOP collection and relative `OUT`. The test runs the logged collection command with later driver logs absent. Fetch can then return the STOP result, and relative paths refuse in both modes. `DISPOSITIONS-r2.txt:19`, `eavail139_b3p_connect.sh:29`, `eavail139_b3p_connect.sh:315`, `eavail139_b3p_connect.sh:344`, `test_connect_b3p.py:294`, `test_connect_b3p.py:686`
+
+### Items listed as OPEN
+
+1. **No** — A same-size ROOT rewrite after verify can reach the patch tool, whose own identity checks begin after the rewrite. The redump’s identity check does not cover that reader. `EAVAIL139-BINDING-3.md:141`, `eavail139_b3_job.py:354`, `eavail139_b3_job.py:605`, `eavail139_patch.py:700`
+2. **Yes, with the proposed wording correction** — The existing acceptance rule tolerates one float32 step after in-memory CV alignment. The text still claims byte identity and downstream invariance, neither of which follows from E1–E3. `EAVAIL139-BINDING-3.md:73`, `eavail139_equiv.py:63`, `eavail139_equiv.py:95`
+3. **No** — Fetch still accepts the empty `steps.json` in the passing fixture and checks only for the existence of the staged MP-1 copy receipt. `test_connect_b3p.py:246`, `test_connect_b3p.py:638`, `eavail139_b3p_connect.sh:358`, `eavail139_b3p_connect.sh:408`, `config-p-mp1.json:265`
+4. **No** — The proposed restriction is absent. The extractor still accepts `./mp1/deploy/extra.txt` as a regular member under a known family. `eavail139_b3p_connect.sh:327`
+5. **No** — One measured A1 compression ratio cannot bound every output. The 10% headroom to full quota cannot enforce the 90% usage cap if actual output exceeds the estimate. `fill_connect_b3.py:35`, `fill_connect_b3.py:67`, `eavail139_b3p_connect.sh:196`
+6. **Yes for a deploy with a single writer** — Remote `set -eC` makes a failed `git status` assignment fatal, and compute rejects index flags other than plain tracked entries. The list is still opened twice, and the promised assume-unchanged test is absent from the supervisor-only suite. `eavail139_b3p_connect.sh:254`, `eavail139_b3p_connect.sh:258`, `eavail139_b3p.sbatch.template:31`, `test_sbatch_b3p.py:16`
+7. **No** — If `caffeinate` exits after `awake.txt`, earlier submit SSH calls and all fetch SSH calls can still proceed. The lone liveness check even precedes the last queue snapshot. `eavail139_b3p_connect.sh:143`, `eavail139_b3p_connect.sh:153`, `eavail139_b3p_connect.sh:283`, `eavail139_b3p_connect.sh:294`
+8. **No as delivered** — The manifest test injects a competing writer rather than ENOSPC. The protected omnifile and receipt still share a directory, the NaN test still uses `w_truth`, and the redump mutant still removes only the post-read check. `test_eavail139_b3_job.py:998`, `test_equiv_source_path.py:68`, `test_equiv_source_path.py:74`, `test_eavail139_equiv.py:86`, `mutants_eavail139_b3.py:128`
+9. **No without serialized submissions** — A job queued after the second snapshot can still overlap the P job because `sbatch` is a separate call. `eavail139_b3p_connect.sh:284`
+
+### New defects in changed lines
+
+- **MINOR** — The quota adjustment can produce a zero denominator. Input `| pscratch | 0.20TiB | 1TiB |` reduces the quota to zero, yielding a `ZeroDivisionError` instead of the quota refusal diagnostic. Submission still refuses. `eavail139_b3p_connect.sh:194`, `eavail139_b3p_connect.template.sh:187`
+- **MINOR** — Manifest cleanup can leave a final `SHA256SUMS` on a STOP. If `os.link` succeeds and the following `os.unlink(part)` returns `EIO`, the driver leaves the final manifest in place and reports that it could not be written. `eavail139_b3_job.py:915`, `eavail139_b3_job.py:918`
+
+NOT READY

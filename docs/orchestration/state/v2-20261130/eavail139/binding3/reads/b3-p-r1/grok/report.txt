@@ -1,0 +1,63 @@
+I'll review this NERSC job package read-only, starting with the binding document sections 1–5 and the file inventory in this directory.
+
+The binding is loaded. Next I’ll read the configs, protected list, and the job, patch, and equivalence code against sections 3 and 4.
+
+Configs are in. I’ll read the driver, patch tool, equivalence checker, and dump tool for read-set, wiring, and pass/fail logic.
+
+The review is still open. I am checking the fence, E3, identity, and inventory cites against the files, then I will print the report.
+
+The P job is not ready to submit. A correct equivalence unit cannot pass: the unit dies in the patch tool's protected-list fence before it writes a receipt. Wiring of the 17 patches and four units matches the binding, including ALL against its own merge.
+
+## BLOCKER
+
+**A right unit always dies, so none of the four families can finish.** `denominators_both_paths` opens the omnifile with `pt.source` (`eavail139_equiv.py:164`) and never calls `refuse_protected`. Each tool is its own process, so `_FENCE` is `{}` (`eavail139_patch.py:564`). `open_source` lstats the omnifile, then `fence_input` calls `_fenced`, which raises `PatchRefused` (`eavail139_patch.py:644-646`, `eavail139_patch.py:708`). That happens before `TFile.Open` (`eavail139_patch.py:713`). `PatchRefused` is a `RuntimeError` (`eavail139_patch.py:61`), and `main` catches only `Refused`, `OSError`, `KeyError`, and `ValueError` (`eavail139_equiv.py:205`). The process exits 1. The driver treats exit 1 as `OSERR` and writes no `RESULT ok` (`eavail139_b3_job.py:365-368`, `eavail139_b3_job.py:850-856`).
+
+Failing input: the CV unit as configured, `equiv-cv5d` in `config-p-cv.json:147-177`, omnifile `…/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root`. The same raise happens for `equiv-mp1_em_p1`, `equiv-b5_PA`, and `equiv-re1_3d`. The family stops. The other three keep running. Fetch refuses the job. No clean product is possible.
+
+## MAJOR
+
+**E3 accepts a bin move that 1 ulp does not explain.** The binding requires every bin-changing event to have its E_avail within 1 float32 ulp of the edge it crossed (`EAVAIL139-BINDING-3.md:60-61`). `bin_moves` sets `near` with an OR of the two sides (`eavail139_equiv.py:136`).
+
+Failing input: edges `[0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100.0]` (`test_eavail139_equiv.py:72`). `e_d = float64(nextafter(float32(0.4), float32(0)))` (one ulp below 0.4, bin `[0.2, 0.4)`). `e_p = 0.5` (bin `[0.4, 0.8)`, 0.1 away from the edge). The bins differ by one, the crossed edge is 0.4, and `near` is true because only `e_d` is close. `bin_moves` returns `(True, 1, 0)`. With matching stored histograms, `verdict` can return `PASS`. `test_a_move_within_one_ulp_of_the_edge_passes` puts both values within 1 ulp (`test_eavail139_equiv.py:78-82`), and `test_a_move_far_from_any_edge_fails` puts both far (`test_eavail139_equiv.py:84-87`), so neither kills this OR.
+
+**Reused inputs are not identity-bound after verify on the redump path, and the unit's sha check follows symlinks.** `step_verify` records only inode, device, and size (`eavail139_b3_job.py:538`). `step_redump` checks those three before exec (`eavail139_b3_job.py:559-568`) and does not re-hash. `step_dump` requires inode, device, size, mtime, and ctime, and re-hashes copies (`eavail139_b3_job.py:617-622`). That check is not applied to redump. `step_tool` does not consult `produced[*]["verified"]`.
+
+Failing input: after `verify-01` of `config-p-cv.json:95-99`, overwrite `…/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root` in place with the same byte length (inode and size unchanged, ctime changed). `redump-cv5d` accepts it and `nn_dump_inputs.py` reads the new bytes. A replacement that still satisfies E1–E3 against A1 makes `equiv-cv5d` PASS on bytes that are not the pinned file. `test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses` wraps `step_dump` only (`test_eavail139_b3_job.py:698-712`).
+
+Second input, a protected read: after `verify-00` (`config-p-cv.json:90-93`), replace `…/eav139-b1-run2/out/of_inputs_5d_v2.npz` with a symlink to `protected-list.txt:10` (`…/nd-unfolding/of_inputs_5d.npz`). `eavail139_equiv.sha256` uses `open()` (`eavail139_equiv.py:146-148`) and reads that target before the pin compare at `eavail139_equiv.py:190-192` refuses. Verify's own `realpath` check (`eavail139_b3_job.py:532`) has already returned. The driver's `sha256_nofollow` (`eavail139_b3_job.py:74-75`) is not the reader here.
+
+On the configured redump branch the protected `--mcfile` default (`nn_dump_inputs.py:35`) is not reached: `step_redump` requires exactly the five flags (`eavail139_b3_job.py:551-554`), and every redump argv passes `--mcfile` of the staged copy (`config-p-cv.json:130-141`). The F₀ copy is the route (A) read, passed explicitly.
+
+**The submit symlink gate omits the CV family's two reused files.** `PATHS` is built only from step `inputs` under `/pscratch/` and outside the family namespace (`eavail139_b3p_connect.template.sh:179-186`). `config-p-cv.json` puts A1 and the 5D omnifile in `reused_unprotected` (`config-p-cv.json:81-84`) and in verify/redump/equiv argv, and its only `inputs` entry is the MC file (`config-p-cv.json:113-115`). Purge does list `reused_unprotected` (`eavail139_b3p_connect.template.sh:191-196`), and `stat -c` follows symlinks.
+
+Failing input: a symlink component on `/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz`, or on the CV omnifile. The canonical gate exits 0. In-job verify then STOPs on `realpath` before hashing (`eavail139_b3_job.py:532-534`), so this gate miss alone is not a content read. `test_a_symlinked_input_component_refuses` feeds a stub `canonical_rc` (`test_connect_b3p.py:390-394`) and does not put these two paths on `PATHS`. MP-1, 5B, and RE-1 dumps and omnifiles are patch-step `inputs`, so they are on the list.
+
+**`NEED_BYTES` omits the deploy clone the same submit writes.** The sum is patch outputs, redump bounds, 5,143 B of MC, and 544,228 B of receipts per family (`fill_connect_b3.py:11-17`, `fill_connect_b3.py:70-90`). The quota check runs at `eavail139_b3p_connect.template.sh:162-176`. `git clone` runs later (`eavail139_b3p_connect.template.sh:231`). Filled `NEED_BYTES` is 27,631,022,201 (`eavail139_b3p_connect.sh:39`).
+
+Failing input: the point `test_quota_boundary_is_pinned_in_bytes` accepts, used `17.96TiB` of a `20.00TiB` quota (`test_connect_b3p.py:368-372`), plus a clone larger than the residual under 90% after `NEED_BYTES` and one 0.01 TiB display unit, which is 5,354,326,632 bytes. The check exits 0, then the clone is written. The clone size is not in this directory, so this is the missing term at that boundary. The 0.01 TiB term makes display rounding stricter; `17.97TiB` is refused.
+
+## MINOR
+
+**Purge age of exactly 49 days passes.** The limit is `(56-7)*86400` and the refuse test is `>` (`eavail139_b3p_connect.template.sh:202-208`). The binding stages anything within 7 days of the 56-day window (`EAVAIL139-BINDING-3.md:146`). Failing input: `atime = now - 49*86400`. `test_purge_age_within_the_margin_refuses` uses 50 and 48 days only (`test_connect_b3p.py:379-387`).
+
+**A signal kill of the driver process itself leaves no STOP line.** A killed tool is a family STOP (`eavail139_b3_job.py:283-289`). A SIGKILL of `eavail139_b3_job.py` writes neither `[STOP]` nor `STOP.txt`. The supervisor sees the wait status, sets exit 11 (`eavail139_b3p.sbatch.template:44-55`, `eavail139_b3p.sbatch.template:75`), and fetch still refuses because `sacct` is not one `COMPLETED` `0:0` row (`eavail139_b3p_connect.template.sh:320-325`). Fail-closed, with the evidence only in `sacct`.
+
+## Checked, no finding
+
+The four configs contain 17 `npz` steps (MP-1 11, 5B 4, RE-1 2) and four units. Axes and mass: CV, MP-1 `em_p1`, and 5B PA redump at `eavail,q3,W` and `139.57`; RE-1 3D redump at `eavail` and `139.57`; only the CV unit passes `--align-sentinels`. ALL's patch omnifile is `runEventLoopOmniFold_5D_ALL_zero.root`, sha `d44966d2…`, size 4,841,279,316 (`config-p-b5.json:140-141`, `inventory.jsonl:16`). MP-1 zero's merge is `7f9b3f8a…`, size 4,841,279,899 (`inventory.jsonl:13`). `lat_ALL` and `lat_zero` share sha `6ca02c3d…` (`inventory.jsonl:17` and the MP-1 lateral entry). No `nn_<X>` is patched. Thirty-five verify digests match `inventory.jsonl`. A1's full digest is `config-p-cv.json:93`, matching the prefix at `EAVAIL139-BINDING-3.md:84`; the binding-1 manifest is not in this directory. The filled connect differs from the template only in the fill anchors, and `FILES_SHA` matches the eight local files. E1 compares the signal column within 1 ulp (`eavail139_equiv.py:46-57`). Alignment refuses a sentinel in the redump, a count other than 2801, and a dropped non-sentinel row (`eavail139_equiv.py:67-88`); `TestAlign` calls those guards. One family's STOP, including exit 1 and a tool signal, leaves no `RESULT ok`. Fetch requires an empty `^[STOP]` grep, `sacct` `0:0`, one `RESULT ok` per family, the named receipts, and `SHA256SUMS` (`eavail139_b3p_connect.template.sh:275-363`). A new root must not already exist (`eavail139_b3p_connect.template.sh:229`). `receipt-test_sbatch_b3p_linux_run.txt` records the supervisor tests passing under bash 5.2.15. There is no driver mutation receipt; `receipt-test_b3_job_run.txt` is a run log.
+
+## Tests, and the mutants to run first
+
+`test_eavail139_equiv.py` never calls `main` or `denominators_both_paths`. Its docstring says the ROOT reader runs only on NERSC (`test_eavail139_equiv.py:2`). The suite in `receipt-test_equiv_run.txt` is green while every configured unit dies in `open_source`. The driver harness writes a PASS receipt from a stub (`test_eavail139_b3_job.py:75-80`) and does not import `eavail139_equiv`.
+
+Predicates to mutate first:
+
+1. `_fenced` raises when no list is loaded, and the equiv process calls `pt.source` without `refuse_protected`. A mutant that skips the raise, or catches `PatchRefused` and returns PASS, must die. No current test calls that path.
+2. `bin_moves` `near` is the conjunction of both sides with the crossed edge. The one-sided input above must FAIL. The existing both-near and both-far tests stay green with the OR left in place.
+3. `step_redump` binds `--omnifile` and `--mcfile` by ctime and a fresh sha256, before the child and again after. The same-size in-place rewrite above must STOP. B6 does not cover this function.
+4. `eavail139_equiv.sha256` opens with `O_NOFOLLOW`. The symlink to `protected-list.txt:10` must refuse before a read.
+5. Connect `PATHS` includes every `reused_unprotected` path. A list built only from step `inputs` must refuse the two CV paths.
+6. Purge uses `>=` against `(56-7)*86400`, so age exactly `49*86400` is staged.
+7. `NEED_BYTES` includes the deploy clone written at `eavail139_b3p_connect.template.sh:231`.
+
+NOT READY

@@ -1,0 +1,31 @@
+Binding 3, 2f glue, read round 3 (delta check on 1cfa0b50). codex-school2 (gpt-6.2-sol, high, read-only): NOT READY
+(13 of 14 round-2 items CLOSED, the residual accepted as stated; codex 10 OPEN; new in the changed lines: 2 MAJOR, 1
+MINOR). Grok 1.0.100 (grok-4.7, high, read-only): READY (all 15 round-2 items CLOSED; "None in the changed lines").
+The residual (codex 2/9, Grok 5) was ACCEPTED by the director (2026-12-04) on one condition, recorded here and in
+binding 3 section 5b: the 2f config builder is deterministic from the committed P fetch (its SHA256SUMS and manifest
+reproduce the config byte for byte), a test shows it, and the 2f config goes to the director with the exact rebuild
+command so the director re-runs it and matches the config's sha before any GO.
+Dispositions by ibu-chi, 2026-12-04, in binding 3 r1.3. Tests 65, mutants 62/62 (each killed by its named test; any
+ERROR is INVALID).
+
+codex round-3 NEW
+M  the READS identity check can see another file than the one R2 hashed (a symlink flipped between the hash and the
+   stat) -> FIXED: the merge is opened ONCE with O_NOFOLLOW, hashed through that fd and its identity taken from that
+   fd's fstat; every input path is refused if it, or any component of it, is a symlink (each component lstat'ed) or
+   it is not a regular file; and before the receipt is written each merge is lstat'ed again and must still be that
+   inode. Tests test_a_symlinked_input_refuses, test_an_input_through_a_symlinked_directory_refuses,
+   test_a_merge_replaced_during_the_check_refuses. Mutants NO_LINKS_OFF, NO_LINK_COMPONENTS_OFF,
+   MERGE_END_IDENTITY_OFF, R2_MERGE_PIN_OFF (the fd hash's pin). Residual stated in binding 3 section 5b: fdc's own
+   readers (the merge's POT, the merge triple's sha) open by path; a rename-swap and swap-back of a regular file
+   between two reads needs another writer in our own pscratch tree, which nothing in the job is.
+M  the identity check required the same st_dev from P's node and 2f's -> FIXED: IDENT is ino, size, mtime_ns,
+   ctime_ns (st_dev is a per-client mount number; Lustre's FID-derived inode numbers, sizes and times are the same from
+   every client). Test test_another_device_number_is_not_a_refusal. Mutant R2_IDENT_WITH_DEV.
+m  one mutant dropped both R6 equality checks; the flux half was untested -> FIXED: one mutant per half
+   (R6_PATCHED_POT_EQUAL_OFF, R6_PATCHED_FLUX_EQUAL_OFF); test test_a_patched_flux_differing_from_the_original_refuses.
+
+codex round-2 item still OPEN at round 3
+codex 10 (an unrelated ValueError escaping main on a named refusal case became a FAIL, counted a kill) -> FIXED: the
+   tests convert an escaping input error into a failure ONLY where the test is about that escape (escape_is_failure:
+   the malformed-JSON, non-object-receipt, multi-element-meta, meta-only-bkg, ROOT-ImportError and missing-lat_zero
+   cases); everywhere else any exception stays an ERROR, which the runner counts INVALID.

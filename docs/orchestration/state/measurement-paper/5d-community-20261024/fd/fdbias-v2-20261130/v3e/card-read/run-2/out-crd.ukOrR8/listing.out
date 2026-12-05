@@ -1,0 +1,19 @@
+CRD HDR v1 3.6
+CRD FLAVOUR Linux64bit+3.10-2.17-c2-prof
+CRD FLAVOUR Linux64bit+3.10-2.17-e17-prof
+CRD FILE Linux64bit+3.10-2.17-c2-prof config/CommonParam.xml 36089e5907c3a02a143146ea009089cec247fea1f984cb211385ed7535fe4eda
+CRD FILE Linux64bit+3.10-2.17-c2-prof config/G18_02b/ModelConfiguration.xml b84eec936d4a6378925b57cb279eec2effad002906bea407bc7a1cb218368a00
+CRD FILE Linux64bit+3.10-2.17-c2-prof config/G18_02b/TuneGeneratorList.xml 8b805efc5d0f98200b7ff7509ca2a8c75686da1a83bab3aba920ed59e0c64f0c
+CRD COUNT Linux64bit+3.10-2.17-c2-prof 2
+CRD FILE Linux64bit+3.10-2.17-e17-prof config/CommonParam.xml 36089e5907c3a02a143146ea009089cec247fea1f984cb211385ed7535fe4eda
+CRD FILE Linux64bit+3.10-2.17-e17-prof config/G18_02b/ModelConfiguration.xml b84eec936d4a6378925b57cb279eec2effad002906bea407bc7a1cb218368a00
+CRD FILE Linux64bit+3.10-2.17-e17-prof config/G18_02b/TuneGeneratorList.xml 8b805efc5d0f98200b7ff7509ca2a8c75686da1a83bab3aba920ed59e0c64f0c
+CRD COUNT Linux64bit+3.10-2.17-e17-prof 2
+CRD MATCH Linux64bit+3.10-2.17-c2-prof config/CommonParam.xml yes
+CRD MATCH Linux64bit+3.10-2.17-c2-prof config/G18_02b/ModelConfiguration.xml yes
+CRD MATCH Linux64bit+3.10-2.17-c2-prof config/G18_02b/TuneGeneratorList.xml yes
+CRD MATCH Linux64bit+3.10-2.17-e17-prof config/CommonParam.xml yes
+CRD MATCH Linux64bit+3.10-2.17-e17-prof config/G18_02b/ModelConfiguration.xml yes
+CRD MATCH Linux64bit+3.10-2.17-e17-prof config/G18_02b/TuneGeneratorList.xml yes
+CRD VERDICT PASS -
+CRD END

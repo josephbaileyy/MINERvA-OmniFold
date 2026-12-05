@@ -1,0 +1,36 @@
+I'll read the binding description, round-2 dispositions, and the r2-to-r3 diff, then check each FIXED and OPEN item against the files as they stand.
+
+The dispositions and the diff are in. Next I’ll check each claimed fix in the current sources and whether the named tests actually exercise it.
+
+The hash check is the last unread gate. I'll compare the eight `FILES_SHA` paths to the digests in the filled connect script, then print the delta report.
+
+The eight digests match. I'll confirm the line numbers the dispositions cite before writing the verdict.
+
+The remote `git status` assignment is the one residual that depends on `set -e`. I'll confirm that behavior before the verdict.
+
+FIXED
+
+- Missing digest `None == None`: CLOSED. A receipt digest must `fullmatch` `[0-9a-f]{64}` before it can match (`eavail139_b3p_connect.sh:417-419`). `test_p_r1_evidence_refusals` plants `no_digest` and expects rc 7 (`test_connect_b3p.py:590-595`); `receipt-test_connect_b3p_run.txt:18-19` ok.
+- Quota when the printed quota rounds up: CLOSED. The printed quota is reduced by one display unit (`eavail139_b3p_connect.sh:193-194`). `test_quota_boundary_is_pinned_in_bytes` pins 17.963 pass and 17.964 refuse (`test_connect_b3p.py:392-398`); `receipt-test_connect_b3p_run.txt:55-56` ok.
+- E1 finite vs inf: CLOSED. An inf on either side that is unequal fails (`eavail139_equiv.py:63-64`). `test_read_p_r2_max_versus_inf_fails` (`test_eavail139_equiv.py:48-51`); mutant `R2_E1_INF_OFF` killed (`receipt-mutants-b3-run.txt:4`).
+- sitecustomize package and a config restoring a scrubbed variable: CLOSED. A config key in `SCRUB` refuses (`eavail139_b3_job.py:786-788`); a `PYTHONPATH` entry whose first name component is `sitecustomize` or `usercustomize` refuses (`eavail139_b3_job.py:793-799`). Tests `test_eavail139_b3_job.py:976-996`; mutants `R4_CONFIG_ENV_SCRUB_OFF` and `R4_HOOK_PY_ONLY` killed (`receipt-mutants-b3-run.txt:2`, `:76`).
+- Manifest rename and `.partial`: CLOSED. The manifest is `SHA256SUMS.eavail139-partial`, published by `os.link` (`eavail139_b3_job.py:913-916`). Fetch excludes `*-partial` (`eavail139_b3p_connect.sh:317`, `:330`). Race test `test_eavail139_b3_job.py:998-1016`; mutant `R2_MANIFEST_NOT_EXCLUSIVE` killed (`receipt-mutants-b3-run.txt:3`).
+- E3 pure function: CLOSED. `e3_result` (`eavail139_equiv.py:153-165`) is what `main` calls (`eavail139_equiv.py:259`). `test_read_p_r2_e3_clauses` fails a pT move, a dtype change, and −0.0 vs +0.0 (`test_eavail139_equiv.py:140-149`); mutants `R2_E3_OTHERS_OFF`, `R2_E3_DTYPE_OFF`, `R2_E3_BYTES_OFF` killed (`receipt-mutants-b3-run.txt:6-8`).
+- Two-bin fixture: CLOSED. Edges are one float32 step apart and the jump fails (`test_eavail139_equiv.py:118-128`). Mutant `R2_E3_GAP_OFF` killed (`receipt-mutants-b3-run.txt:5`).
+- b2-r4 ports: CLOSED. Relative `OUT` refuses (`eavail139_b3p_connect.sh:29`, `test_connect_b3p.py:283-287`). A missing driver log is skipped at collection (`eavail139_b3p_connect.sh:315`) and `_collect` runs that logged command (`test_connect_b3p.py:671-697`); `receipt-test_connect_b3p_run.txt:21-23` ok. A completed job still requires every driver log (`eavail139_b3p_connect.sh:357`).
+
+OPEN defaults
+
+1. Verified bytes vs the later ROOT read: no. `step_tool` never reads `produced[*]["verified"]` (`eavail139_b3_job.py:314-354`). `open_source` only compares its own two lstats (`eavail139_patch.py:700-707`). The ctime bracket applies to the redump's `--omnifile` and `--mcfile` (`eavail139_b3_job.py:601-606`). C-NULL does not check `MC_npip` (`eavail139_patch.py:778-779`; columns compared at `:989-997`) and `shifted32` uses it (`eavail139_patch.py:790-797`, `:1018-1019`). After `verify-03` (`config-p-mp1.json:128-131`), a same-length in-place rewrite of `MC_npip` in `runEventLoopOmniFold_5D_MEFHC_zero.root` still lets `patch-mp1_zero` (`config-p-mp1.json:393-404`) write `mp1_zero_v2.npz`. `redump-mp1_em_p1` is earlier (`config-p-mp1.json:319`) and does not cover that member.
+2. Sentinel one-step swap / byte-identical wording: yes. This run already accepts equality under E1–E3 (`EAVAIL139-BINDING-3.md:57-61`, `eavail139_equiv.py:63-64`). A one-float32-ulp change passes E1. Editing the byte-identical sentence (`EAVAIL139-BINDING-3.md:73-75`) changes no product of this job.
+3. Empty `steps.json` and unread stage receipts: no. The round-3 read was not added. Evidence loads `SHA256SUMS`, `preflight.json`, out-directory receipts, and `job.out` (`eavail139_b3p_connect.sh:396-427`). `good_fetch_scenario` still sets `./<fam>/out/steps.json` to `b""` (`test_connect_b3p.py:246`) and `test_happy_fetch` expects rc 0 (`test_connect_b3p.py:638-641`). Receipts outside `c["out"]` are skipped (`eavail139_b3p_connect.sh:409-410`). The mp1 copy receipt is the stage file (`config-p-mp1.json:265`); replacing it with `{}` still satisfies the presence check (`eavail139_b3p_connect.sh:365-367`).
+4. Extractor admits `./<family>/deploy/...`: no. The second-component check was not added. Tar member `./mp1/deploy/extra.txt` is a regular file, has two slashes, starts with a known family, and resolves under `OUT/out`, so it is extracted (`eavail139_b3p_connect.sh:328-331`).
+5. NPZ ratio is fill-time only: yes. `RATIO` is the A1 v2/v1 pair and `bound` scales by it (`fill_connect_b3.py:35`, `:67-68`). `NEED_BYTES` is 29632563575 (`eavail139_b3p_connect.sh:40`). The gate requires used + that + one display unit ≤ 90% of a quota already one display unit lower (`eavail139_b3p_connect.sh:193-198`). Ten percent of a 20 TiB quota is about 2 TiB, which covers a same-shape `E_avail` rewrite of these dumps.
+6. Untested remote git-status failure, list swap, and index flags: yes. Compute refuses any `git ls-files -v` line other than `^H ` (`eavail139_b3p.sbatch.template:32-33`) and a failed `git status` (`eavail139_b3p.sbatch.template:26`). The remote deploy is `set -eC` with `st=$(git -C … status --porcelain); test -z` (`eavail139_b3p_connect.sh:254-258`). On this machine, bash 3.2.57 aborts `set -e; st=$(exit 1)`.
+7. Caffeinate rechecked only before sbatch: no. The per-SSH recheck was not added. `kill -0` runs once, immediately before the second fence and `sbatch` (`eavail139_b3p_connect.sh:283-285`). Killing `$CAF` after `awake.txt` (`eavail139_b3p_connect.sh:136-143`) still lets the deploy SSH run (`eavail139_b3p_connect.sh:254-259`).
+8. ENOSPC test, shared-directory protected-omnifile test, NaN in another MCgen column, redump pre-read mutant: yes. These are missing tests. A manifest `OSError` sets STOP and the `RESULT ok` print is inside the successful try (`eavail139_b3_job.py:917-921`). The input fence still runs (`eavail139_patch.py:639-641`). Other MCgen columns are compared with `tobytes` (`eavail139_equiv.py:116-119`). The redump's before-compare includes ctime (`eavail139_b3_job.py:601-606`).
+9. Late job between the second fence and sbatch: yes. The second fence is the statement immediately before `sbatch --parsable` (`eavail139_b3p_connect.sh:284-285`). The window is one round trip on a single-operator first run.
+
+New defects in the changed lines: none. The eight `FILES_SHA` digests (`eavail139_b3p_connect.sh:45-52`) match `eavail139_b3_job.py`, `eavail139_equiv.py`, `eavail139_b3p.sbatch.template`, `protected-list.txt`, and the four `config-p-*.json` files in this directory.
+
+NOT READY
