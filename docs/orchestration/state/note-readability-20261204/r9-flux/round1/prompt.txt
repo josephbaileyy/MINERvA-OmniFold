@@ -1,0 +1,11 @@
+You are an independent referee of two proposed edits to a physics analysis note. This is a READ-ONLY task: never create, modify or delete any file, and never run commands that write. Read only the files in the inputs/ directory. Do not use the web.
+
+Read inputs/R9-DRAFT.md first. It gives each edit (E-1, E-2) as BEFORE and AFTER, the reasons, and the constraints. Then check each AFTER against the evidence files (inputs/flux-diff_*) and the note sources (inputs/sec2_method.tex, inputs/sec3_twod.tex, inputs/appA_methods.tex, inputs/technote.bib).
+
+For each edit, answer:
+1. Accuracy: is every factual statement in the AFTER supported by a quoted line in the evidence? Quote the supporting line and name its file for each claim. Flag any claim that goes beyond the evidence, including causal or attributive wording, and any wrong number, range, citation or rounding (for example, check 0.4% against row V and row A of flux-diff_candidates.json).
+2. Fit: does the AFTER read correctly in its paragraph (antecedents, consistency with appA_methods.tex's statement about the flux universes and constraints, and with the rest of sec2_method.tex and sec3_twod.tex)?
+3. Constraints: no causal attribution of the 1.2% gap, no new citation key, American English, no semicolons, no contractions.
+4. Clarity: is any wording ambiguous or awkward for a physicist reader?
+
+Give a verdict for each edit: ACCEPT, or REVISE with your exact replacement text, which must satisfy the constraints. End with one line per edit: "E-1: ACCEPT" or "E-1: REVISE", and the same for E-2.
