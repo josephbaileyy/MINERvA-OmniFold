@@ -1,0 +1,59 @@
+I'll review only the files in `inputs/` and check whether round 18b still holds the probe exemption and the closed summary line.
+
+Round 18b does not break either rule on a trace strace actually writes. The real probe is still exempted, and the summary line still stays inside the closed vocabulary. The holes are a quoted `execveat` dirfd (uncertain in real strace), test gaps, and one flush path.
+
+1. **Q1 closed for the forms that show up in this repo's traces.** `pg_verify.py:399-401` sets `path_cut` from `ARG` (`pg_verify.py:405`) at the first `QUOTED` hit, and only after `QUOTED.findall` has already succeeded, so `QUOTED.search` is not `None` and this line does not raise. `pm is None` fail-closes (`path_cut` true, probe refused). A finished `execve`, `execveat(AT_FDCWD, …)` or `execveat(3, …)`, a `<unfinished …>`/`<… execve resumed>` join (the space before `<unfinished …>` is `rstrip`'d, so a cut glues back as `"path"...`), `\"` / `\xHH` / `\nnn` escapes, and the `"content"...` cut all attribute the ellipsis to that same pathname. The run-12 shape is not refused: `path_cut` is false and `_verify_probe` (`pg_verify.py:1756-1757`) accepts it.
+
+```
+1254699 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/global/u2/j/josephr"...], 0x55d0c2a1e2b0 /* 61 vars */) = 0
+```
+
+That matches `inputs/run12-argv0-reading.txt` (path, argv0 full, argv1 `--verify`, ret 0). The `...` is on a later argv element, not the pathname. A cut pathname is refused:
+
+```
+1245298 execve("/lib/ld-linux.so.2"..., ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0
+```
+
+`host_checks` runs strace as `-f -q -e TRACE_SET` with no `-y` and no `-s` (`pg_verify.py:2156`). I am unsure the make-flux wrapper (not in `inputs/`) differs. Default `-s 32` cannot truncate the 19-character loader path down to that string anyway.
+
+2. **MAJOR (would be BLOCKER if this line occurs). `pg_verify.py:393-401`.** `path_cut` and `e["path"]` both come from the first quoted string, not from pathname argument `PATH_ARG["execveat"] == 1`. An unquoted dirfd (`3` or `3</lib>`) is fine. A quoted one is not. I have not seen stock strace quote the `-y` annotation (usual form is `3</lib>`), and nothing in `inputs/` passes `-y`, so I cannot show this in a real trace. If it appears, exit 1 is dropped while the pathname is `/tmp/not-the-loader`:
+
+```
+1245298 execveat(3<"/lib/ld-linux.so.2">, "/tmp/not-the-loader", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x1 /* 1 var */, 0) = 0
+1245298 +++ exited with 1 +++
+```
+
+`exec_argv` still sees `[` after that first quote, so argv matches. The same hole accepts a cut real pathname, `3<"/lib/ld-linux.so.2">, "/lib/ld-linux.so.2"...`, because `path_cut` is taken from the annotation. One-line fix: run `ARG` at the pathname quote (the `PATH_ARG`th quoted string), not `QUOTED.search(args).start()`.
+
+3. **Q2 closed.** `pg_verify.py:1823-1831` and `1839`. `type(x) is str` / `type(tag) is str` never calls `__eq__`, `__hash__`, `__format__`, or `partition` on a subclass, `bytes`, or any other object; those become `"other"` or the tag `"pg"`. A real `str` is parsed with `str.partition` / `str.split`, and the name that is printed is `READS_SUMMARY_NAMES[…]` (`pg_verify.py:1589-1590`), the value stored at import, not the lookup key. A colliding `__eq__`/`__hash__` therefore cannot put its own text on the line. Mode text is returned only for exact `"read"` / `"stat"` / `"write"`, as `"unlisted-" + m` from that dict. `True`/`False` fail `type(v) is int` (`pg_verify.py:1857`). Concrete inputs that stay inside the vocabulary: `Evil("child-exit: /secret")` with `Evil` a `str` subclass whose `__format__` returns `"/secret"`; `b"child-exit: /secret"`; `"unlisted: read\n/secret"`.
+
+4. **NOTE. `pg_verify.py:1826-1830` and `1861`.** The two `"other"` returns and the `except` line spell `"other"` and `internal-error` as literals instead of `READS_SUMMARY_NAMES[...]`. The characters are still the closed words, not input. `"other"` is an identifier-like literal, so it is the same interned object the dict holds. Not a leak.
+
+5. **Q3 closed for the three asked failures.** `pg_verify.py:1788-1794` is if/else: either `print` once, or `sys.stdout is None` forces `rc = 1` and prints nothing. `pass=true` is computed only when `rc == 0` (`pg_verify.py:1849`) and that `rc` is what is returned when the line is printed. Success, refusal (`rc == 2`), `Exception`, and `KeyboardInterrupt` each produce one line. The `None` path does not print `pass=true` and does not return 0. `_cmd_reads` writes JSON only to stderr (`pg_verify.py:1811-1816`).
+
+6. **MINOR. `pg_verify.py:1793`.** If `print` writes the line and `flush` then raises (`BrokenPipeError` on a closed pipe), the `pass=true` line is already out and the exception leaves `main` (`pg_verify.py:2414-2418`), so the process exits non-zero. Not exit 0 without a line. A closed, non-`None` stdout raises before a full line and also exits non-zero. The tag expression at `pg_verify.py:1839` sits outside `reads_summary`'s `try`; an exception there prints nothing and exits non-zero, not 0. Normal `argparse` tags do not raise.
+
+7. **Q4: the new mutants are anchored to strings that exist, and the tests kill them. These one-line edits survive, and one of the new checks is tautological.**
+   - `r18b.diff:143-147`: `SUMMARY_NAMES` is `"|".join(sorted(V.READS_CLASSES - {"unlisted"}) + ["unlisted-" + m …])`. The regex allows whatever the code's own set already contains. Widening `READS_CLASSES` widens the test. `assertNotIn` only lists a few fixed words.
+   - No test cuts an `execveat` pathname or a resumed pathname. This survives and exempts a cut `execveat` (rule 1):
+
+```python
+events[-1]["path_cut"] = (pm is None or pm.group(2) is not None) if call == "execve" else False
+```
+
+```
+1245298 execveat(AT_FDCWD, "/lib/ld-linux.so.2"..., ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2, 0) = 0
+```
+
+`test_18b_cuts_refused` only uses `execve`. `test_18b_execveat_and_a_resumed_exec` only uses uncut pathnames, so it still passes. The current code does refuse that line.
+   - `bytes` never appear in the tests. This survives and puts the decoded bytes on the line (rule 2):
+
+```python
+if type(x) is not str:
+    return "other" if type(x) is not bytes else x.decode()
+```
+
+Input `b"/secret/path"`. The current code returns `"other"` and does not decode.
+   - `assertIs(k, V.READS_SUMMARY_NAMES["child-exit"])` (`r18b.diff:214-216`) is a real identity check for that one class, not a mirror of the function. It is not done for modes. Replacing line 1830 with `return "unlisted-" + mode if mode in READS_SUMMARY_MODES else "other"` still passes every test, including `test_every_class_and_mode`'s `assertEqual`. The text stays inside the vocabulary; it is just not the dict's object. `test_18b_cuts_refused`'s `assertIs(path_cut, False)` is the flag the parser just stored; the real oracle for the cut `execve` line is the child-exit assertion, and that one is not tautological.
+
+8. **Q5: no production behavior beyond the comments.** `r18b.diff` only adds `path_cut`, the canonical-name dict, `type is str`, and the `stdout is None` branch, plus tests and mutants. The `reads_check` docstring edit is reflow. The retargeted r17 mutant still deletes `e["ok"] and` and still matches `pg_verify.py:1756`. **NOTE:** with `sys.stdout is None`, exit status becomes 1 while the JSON record can still say `"pass": true` (`r18b.diff:225-229`). The drivers fail on the status (`|| need 1`), not on that field.

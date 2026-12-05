@@ -1,0 +1,17 @@
+f74c0c29f607aa0d8b65879be9fac4257bddd1f5abfc5018d8795a57ca6176d5  ./a0l/mutants-v2.3.txt
+852cb6a5e902062971a58115534a0d59d806add95001163997de68f7c8d5dd12  ./a0l/runner-tests-v2.3.txt
+b3fdca4a96dbae225c27358f406d46dbb4972888b1ec8541dcabcdda87e0c253  ./a0l/tests-v2.3.txt
+68db8cbc054b45b1230ddf59cc24d10d2026039e12d69838f9c6987d40715255  ./adapters/harness-iii-v2.3.txt
+4aee426afcdf1342bf60b78a97f86282a0e58ee73ed8c58a9dabd53aa4b80053  ./adapters/harness-v2.3.txt
+3177d36668b5a2893bceb9fd87f2cde807e0601f836248362fcea193c92650b1  ./adapters/mutants-iii-v2.3.txt
+3c0669df9b5cf649214faf83b6ce9bc09a4ff430d114f53216cacb165a0db1a6  ./adapters/mutants-v2.3.txt
+e55cd2a133214a580e624558a0cfb72cb26e2c566073c07d3abf030c744cf36c  ./adapters/runner-tests-v2.3.txt
+ec7ee5c54e1534ec977545ab8427a430d6ff6f8e495f64bdda48e3985d7b62c3  ./closure-fetch/runner-tests-cnf.txt
+61ae2e127ad1d80d01d333b25723d15ce911358349621cc5bdcb106a6f51a7ff  ./DONE
+9eabbc4a3a1e5767fbf6b1672d7bce9f2f8d2fed5a7a91cfc280cca3e1d7627e  ./manifest/mutants-gen-v2.3.txt
+2927a016205661673b6513b15af311ff2c8fc7e3f0e2d421f9979a174cd7b181  ./manifest/mutants-v2.3.txt
+e497d5dcc17b68ce0ccd764f0bc73bb8cc5409d49e59804704a2f05d9eceb981  ./manifest/runner-tests-v2.3.txt
+20ae106ce5efaffbe369437489f7ec830d82dbc8a183982b9a22b4b635de2dd6  ./manifest/tests-gen-v2.3.txt
+5000af7eaaae18594dad0b7a7fae3f8b3141cefa3db42446ee3dd0ce2dd645a0  ./manifest/tests-v2.3.txt
+d0758dc231a28793acfc68d128fce7ded858b23c32964228d055af4d02796f29  ./mutant-verdicts-tests-v2.3.txt
+540136c3b76b7e2c68f39c014a8c0b8fa2794a9f0ede58cdc51a2877e347961b  ./v23-full-receipts.sh

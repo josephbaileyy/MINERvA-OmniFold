@@ -1,0 +1,8 @@
+CRD HDR v1 3.6
+CRD FLAVOUR Linux64bit+3.10-2.17-c2-prof
+CRD FLAVOUR Linux64bit+3.10-2.17-e17-prof
+CRD ABSENT Linux64bit+3.10-2.17-c2-prof config/CommonParam.xml
+CRD ABSENT Linux64bit+3.10-2.17-c2-prof config/G18_02b/ModelConfiguration.xml
+CRD ABSENT Linux64bit+3.10-2.17-c2-prof config/G18_02b/TuneGeneratorList.xml
+CRD VERDICT FAIL NO-CANDIDATE
+CRD END

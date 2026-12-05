@@ -37,6 +37,8 @@ KEEPCOV=""     # --keep-coverage-records: the replay runner's validation flag (D
 R=$2
 [ $# -eq 3 ] && KEEPCOV=1
 case "$R" in /*) ;; *) refuse "R must be absolute" ;; esac
+# round 17: the deploy this script runs from is the one the runner unpacked and checked, passed in by the runner
+[ -n "${PG_REPLAY_DEPLOY:-}" ] && [ "$PG_REPLAY_DEPLOY" = "$D" ] || refuse "PG_REPLAY_DEPLOY is not this deploy"
 [ -d "$R" ] && [ -z "$(ls -A "$R")" ] || refuse "R must be an existing empty directory"
 [ "$(cd "$R" && pwd -P)" = "$(pwd -P)" ] || refuse "cwd is not R"
 [ "$(cd "$R" && pwd -P)" = "$R" ] || refuse "R must be its own physical path"
@@ -242,8 +244,11 @@ V argv-check --script "$HERE/run_gevgen_v3.sh" > "$R/argv_check.json" 2>> "$R/lo
   python3 -B "$HERE/gen5d_v3.py" spline-check --tune "$T" --source "$X1/gxspl-NUsmall.xml" \
     --reduced "$R/splines/${T}_CH.xml.gz" --readme "$X1/README" --out "$R/spline_check.json" ) > "$R/logs/flux_and_spline.log" 2>&1
 need $? "flux file or spline check"
+# round 18: its path-free summary line (counts by class) goes to stdout, this driver's own log (the replay's
+# driver_lines); its record goes to --out and its other output to reads_check.log
 V reads-check --trace "$R/traces/makeflux.trace" --rc 0 --reads "$REC/REPLAY-READS.tsv" --w-root "$R" --cwd "$R" \
-  --out "$R/reads_check_makeflux.json" >> "$R/logs/reads_check.log" 2>&1 || need 1 "make-flux's reads (the read list)"
+  --code-root "$D" --tag replay \
+  --out "$R/reads_check_makeflux.json" 2>> "$R/logs/reads_check.log" || need 1 "make-flux's reads (the read list)"
 PG_TRACE_DIR="$R/traces" bash "$HERE/run_gevgen_v3.sh" graphs "$T" "$R/splines" "$R/graphs_$T.root" > "$R/logs/graphs.log" 2>&1
 need $? "gspl2root"
 RED=$("$PY" -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["reduced"]["sha256"])' "$R/spline_check.json")

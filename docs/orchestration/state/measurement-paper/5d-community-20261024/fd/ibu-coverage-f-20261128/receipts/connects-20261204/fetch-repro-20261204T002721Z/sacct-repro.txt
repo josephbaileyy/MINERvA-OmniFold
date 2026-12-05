@@ -1,0 +1,1 @@
+62555107|ibucovf_gpurepro|COMPLETED|0:0|225|gpu_regular|m3246_g|billing=128,cpu=128,energy=71195,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1

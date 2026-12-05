@@ -1,0 +1,18 @@
+# head faeee6dee68cf7714688ddcfc46fed02d035b3c2; python3 -I test_mutant_runners.py; 2026-12-04T14:44:47Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 380491720  54906552    88% 4724700 549065520    1%   /System/Volumes/Data
+test_clean_campaign_counts (__main__.Campaign.test_clean_campaign_counts) ... ok
+test_enospc_in_a_run_is_invalid_not_survived (__main__.Campaign.test_enospc_in_a_run_is_invalid_not_survived) ... ok
+test_oserror_while_running_stops_the_campaign (__main__.Campaign.test_oserror_while_running_stops_the_campaign) ... ok
+test_each_runner (__main__.Classify.test_each_runner) ... ok
+test_errno_set (__main__.ErrnoSet.test_errno_set) ... ok
+test_floor (__main__.RoundTwo.test_floor) ... ok
+test_last_tally_is_this_runs_own (__main__.RoundTwo.test_last_tally_is_this_runs_own) ... ok
+test_low_free_space_and_timeout_stop_the_campaign (__main__.RoundTwo.test_low_free_space_and_timeout_stop_the_campaign) ... ok
+test_quota_substring_is_invalid (__main__.RoundTwo.test_quota_substring_is_invalid) ... ok
+test_watched_reports_the_least_free_space_seen (__main__.RoundTwo.test_watched_reports_the_least_free_space_seen) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.794s
+
+OK
+RC=0

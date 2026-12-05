@@ -54,7 +54,7 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | `import zstandard, lz4.block, xxhash` (`/usr/bin/python3.11 -I`) | exit 0, with versions | |
 | `import zstandard, lz4.block, xxhash` (the analysis environment's `python3`) | exit 0, with versions | |
 | `find W -type l` after staging | empty | |
-| each coverage GHEP's `seed_objects` | `genie::NtpMCTreeHeader`, `inflated` true or false | |
+| each coverage GHEP's `seed_objects` | `genie::NtpMCTreeHeader`, `inflated` true or false | run 13 (receipt d2fffb30, 1d76c064): both slots `genie::NtpMCTreeHeader`, inflated true, kinds `int32-object` and `inflated`; hits bytes, inflated, int32-object, path |
 
 **Round 8 (B3 run 2's exe-check STOP; the director's rulings, 2026-11-26): the compat-lib shim.**
 - **The home-filesystem risk.** libxxhash.so.0, which ROOT's libCore.so needs, has no provider on the node's system or on
@@ -68,7 +68,7 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 
 | item | expected | recorded |
 |---|---|---|
-| the three shim libraries in pin-hash at start and end | each matching its pin | |
+| the three shim libraries in pin-hash at start and end | each matching its pin | run 13 (receipt d2fffb30, 1d76c064): pin_hash_start.json and pin_hash_end.json true |
 | minerva's revision at start and end | recorded; if changed, the pinned libraries re-hashed | |
 
 **Round 9 (B3 run 3's graphs trace-check STOP; the director's rulings, 2026-11-27): ROOT's interpreter.**
@@ -78,7 +78,7 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 
 | item | expected | recorded |
 |---|---|---|
-| graphs, coverage, gevgen and gntpc trace checks | pass; the family bound "interpreter pin", children only | |
+| graphs, coverage, gevgen and gntpc trace checks | pass; the family bound "interpreter pin", children only | run 13 (receipt d2fffb30, 1d76c064): all seven trace_check_*.json true (25 of 25 replay checks) |
 | allowed '..' directories | only `/`, `/usr/include/bits`, `/usr/x86_64-suse-linux/lib`, probes or directory opens | |
 
 **Round 10 (B3 run 4's coverage STOP; Joseph's decision, 2026-11-27): D3′(ii) on the flux path, validated in run 10.**
@@ -105,6 +105,9 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   commit 89f3ced2); both bodies match a6d441a2 and fffd1136 by computed sha and length.
   The director's read of the kept records: done 2026-12-02 (SATISFIED; RULINGS-A2 round 15). The IntLst lines stay
   an open diagnostic, captured the next time a PG log is fetched for its own reasons. Sealing stays Joseph's act.
+- B3 runs 11 and 12 STOPped at make-flux's reads (rounds 17 and 18). B3 run 13 (receipt d2fffb30, commit 1d76c064,
+  2026-12-05, deploy 251d2a66, runner 30732966) passed: verdict GO, stops [], the replay's 25 checks true, both slots'
+  kept coverage records with no problem (slot 1: 78523 records, slot 2: 76987). Its kept records were not fetched.
 - Record from coverage_check.json and coverage_check_slot2.json, and from both coverage_kept.json files (kept on
   every exit under the runner's flag). The rule gates the sealed G only after run 10 has passed on both tunes and the
   director has read the kept records.
@@ -121,20 +124,25 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
   `# awake:` line, and `# last marker:`; no `identity` Stop.
 - Round 16: reads_check_makeflux.json passes (n_unlisted 0, no problem), and its failed_outside count and sample are
   recorded; the flux record's `path` fields under W read `${W}/...`; cov2d confirms FLUXU's atime did not move.
+- Rounds 17 and 17b: reads_check_makeflux.json passes with `--code-root` the run's verified deploy (no problem: no
+  write under it, no `code-root`, `pseudo-alias`, `symlink` or `unresolved` problem); the only non-zero child exit is
+  ldd's `/lib/ld-linux.so.2 --verify` probe; the /global/u1/j/josephrb row is stat only.
 
 | item | expected | recorded |
 |---|---|---|
-| slot 1 (G21_11a_00_000) and slot 2 (G18_02a_00_000) coverage checks | pass: per pair one driver, its inventory found and in the reduced spline, one sum spline of N blocks | |
+| slot 1 (G21_11a_00_000) and slot 2 (G18_02a_00_000) coverage checks | pass: per pair one driver, its inventory found and in the reduced spline, one sum spline of N blocks | run 13 (receipt d2fffb30, 1d76c064): coverage_check.json and coverage_check_slot2.json true |
 | each driver's N ("using N knots") | the same for every pair (GMCJDriver.cxx:467 sets 100) | |
 | inventory size per pair, both tunes | recorded | |
-| kept records, both slots | 0600, their sha in deleted.json, the other records' counts by stream | |
+| kept records, both slots | 0600, their sha in deleted.json, the other records' counts by stream | run 13 (receipt d2fffb30, 1d76c064): slot 1 78523 records, slot 2 76987, problems [] each; shas in deleted (not fetched) |
 | records of other streams inside a sum spline | none (each a STOP) | |
 | the coverage log's bytes and lines | measured (DESIGN §3, cost) | |
 | each record type on real bytes, both tunes (round 11) | every type of PATTERNS.md §A present, each typed by its pattern; the records of other streams counted | |
 | unrecognized GEVGDriver and XSecSplLst records, both slots (round 12) | kept whole as `unrecognized`, counted; none of them CreateXSecSumSpline (`coverage-create` absent) | |
 | absolute paths in the kept text, both slots (round 13) | exactly the slot's own `--reduced` (XSecSplLst LoadFromXml :395); no `keep-path` problem | |
 | pinned_by and bound_by words in replay.json (round 14) | each one of pg_verify's TRACE_PINNED_BY / TRACE_BOUND_BY; no `replay-record` problem | |
-| stage markers and the awake line in the receipt (round 15) | `PG-MARK stdin-read`, `identity pass`, `archive-sha ok` in order, each with t and utc; `# awake:` names the method; `# last marker:` set | |
-| make-flux's reads (round 16) | reads_check_makeflux.json pass, n_unlisted 0; failed_outside recorded; FLUXU's atime unmoved (cov2d) | |
+| stage markers and the awake line in the receipt (round 15) | `PG-MARK stdin-read`, `identity pass`, `archive-sha ok` in order, each with t and utc; `# awake:` names the method; `# last marker:` set | run 13 (receipt d2fffb30, 1d76c064): the three markers in order (02:55:03Z); `# awake: macOS on AC power, under caffeinate -dims`; last marker archive-sha ok |
+| make-flux's reads (round 16) | reads_check_makeflux.json pass, n_unlisted 0; failed_outside recorded; FLUXU's atime unmoved (cov2d) | run 13 (receipt d2fffb30, 1d76c064): pass, n_unlisted 0, failed_outside 2224; cov2d's END audit: no receipt path equal to or under a protected path |
+| make-flux's code root and child exits (rounds 17, 17b) | pass with `--code-root` the verified deploy; no write under it; no `code-root`, `pseudo-alias`, `symlink` or `unresolved` problem; only the ldd --verify exit 1 | run 13 (receipt d2fffb30, 1d76c064): pass, problems=0 |
+| ldd's probe and the summary line (rounds 18, 18b) | the probe's sole exec is /lib/ld-linux.so.2 with argv[0] that same path, argv[1] --verify, none cut, exit 1; exactly one `[replay] reads-check:` line in driver_lines, with only fixed words, closed class names and integers || run 13 (receipt d2fffb30, 1d76c064): `[replay] reads-check: pass=true problems=0 classes n_unlisted=0 failed_outside=2224`, one line |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 

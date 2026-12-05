@@ -1,0 +1,33 @@
+You are an independent reviewer doing a DELTA-ONLY closure read, round 2. READ-ONLY: read files only inside ./inputs
+(all at the top level); write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line
+for every claim.
+
+Context. round1-codex-report.txt is your previous review of "package (b) v1.1", a read-only one-ssh hash check of three
+GENIE card files. It ended NOT READY with blockers 4, 8 and 9 and minors 6, 10, 11 and 12. round1-DISPOSITIONS.md
+records the lane's disposition of every point as the director ruled it, including two later refinements:
+- an errno line is INVALID only for an infrastructure errno, resolved by symbolic name (EIO, ENOMEM, ENFILE, EMFILE,
+  EFBIG, ENOSPC, EROFS, ENOBUFS, EDQUOT, EAGAIN) or a negative one; any other errno line counts nowhere (limit L14);
+- exactly one named mutant, restore-modes-gone, may leave its temporary directory; the runner removes that directory
+  itself (only an anchored /tmp/crd-harness.* path, never a link) and does not count it.
+round2.diff is the complete code and README delta since the round-1 read (harness-crd.py, mutants-crd.py,
+test_mutants_crd_runner.py, README.md; crd-remote.py, validate-crd.py and connect-crd.sh are unchanged, and full copies
+are given for reference). receipt-*.txt are the round-2 receipts at the delta's head, and receipt-crd11r2-receipts.sh
+is the script that produced them. pkg-a-run-1-listing.out is the record the harness derives TREE's root from.
+
+QUESTIONS, with citations:
+ITEM 1. For each round-1 point 3, 4, 6, 8, 9, 10, 11 and 12, say FIXED (the delta resolves it), LIMIT (a stated limit
+  in README.md covers it as round1-DISPOSITIONS.md says) or NOT FIXED. Check the code, not only the README.
+ITEM 2. New defects introduced by the delta. In particular:
+  - can tree_is() accept a remote whose TREE is not exactly (root,), or refuse the real one?
+  - can restore_modes() follow a link or touch anything outside the harness's temporary tree?
+  - can remove_leftover() delete anything other than a harness temporary directory?
+  - can the free-space monitor, the start gate, the timeout handling, the errno set or the leftover count let an
+    infrastructure error be credited as KILLED or SURVIVED, or stop a clean campaign wrongly?
+ITEM 3. The receipts. Do they show what the README and round1-DISPOSITIONS.md claim (119 cases, 99 mutants killed by
+  their targets, 20 runner tests, no leftover directory before or after, the harness's temporary directory under /tmp)?
+  Is anything in them inconsistent with the code?
+
+Report format: numbered findings, each tagged BLOCKER (must change before the run), MINOR (fix in wording or a stated
+limit) or OK, with file:line. End with exactly two lines:
+ITEMS: <ITEM n: CLEAN or the finding numbers that are BLOCKERs, for n = 1..3>
+VERDICT: READY or NOT READY

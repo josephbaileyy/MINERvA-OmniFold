@@ -205,6 +205,7 @@ M = [(f, old, new, what, "install") for f, old, new, what in [
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py', '"pin_hash_start.json", "pin_hash_end.json", "reads_check_makeflux.json")', '"pin_hash_start.json", "pin_hash_end.json")', 'r16: the runner does not require the reads check'),
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py', '"pin_hash_start.json", "pin_hash_end.json", "reads_check_makeflux.json")', '"pin_hash_start.json", "pin_hash_end.json")', 'r16: the launcher does not require the reads check'),
     ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/embed_archive.py', ', f"{REC}/REPLAY-READS.tsv"]', ']', 'r16: the archive without the read list'),
+    ('docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py', '               "TMPDIR": os.path.join(w, "tmp"), "LC_ALL": "C",\n               "PG_REPLAY_DEPLOY": os.path.join(w, "deploy")}', '               "TMPDIR": os.path.join(w, "tmp"), "LC_ALL": "C"}', 'r17: the runner does not pass its deploy'),
 ]]
 
 if __name__ == "__main__":

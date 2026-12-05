@@ -1,0 +1,222 @@
+{
+ "argv": [
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regcov.py",
+  "--repo",
+  "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/wtRC",
+  "--fetched",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/run-1/out-rcf.ugPCte/files",
+  "--stage",
+  "regions",
+  "--out",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regions",
+  "--crep",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/crep/crep.json"
+ ],
+ "code_sha256": "be4ca621ec6a8e6a2ee04d24061f23fdd205b742230557f505ffc7559db0743e",
+ "inputs_sha256": {
+  "CONS": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2",
+  "DP": "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8",
+  "FLIST": "cf640a3f9cc5c3797dc232c6990aa41503c617eb1735bd5dba645323e17b352f",
+  "H2": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+  "NUWRO": "b1f2bbf50d79835ac5782a9a1170a068227ae77aa1c391c17572482cd32f3f2a",
+  "S1A": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "S1F": "a44b5ed36369ead2a7170a4217ea421938a335d31656ab2026128fcb00e893f7",
+  "S1J": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+  "S5P": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "X01": "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"
+ },
+ "regions": {
+  "V_field": [
+   [
+    6.043234634041062e-80,
+    1.1486981998707904e-79,
+    2.077482563110806e-80,
+    3.965752070930248e-80
+   ],
+   [
+    1.1486981998707904e-79,
+    2.6658024082668935e-79,
+    4.482094616603173e-80,
+    7.004887382104716e-80
+   ],
+   [
+    2.077482563110806e-80,
+    4.482094616603173e-80,
+    8.74929849722131e-81,
+    1.2025527133886795e-80
+   ],
+   [
+    3.965752070930248e-80,
+    7.004887382104716e-80,
+    1.2025527133886797e-80,
+    2.7631993575415575e-80
+   ]
+  ],
+  "caveat": "field-standard uncertainty: statistical and systematic universes, without the inflation, bias, response or run-period terms of the reported covariance, and without a coverage test",
+  "correlation": [
+   [
+    0.9999999999999999,
+    0.9050180359585788,
+    0.9034747974255197,
+    0.9704758260319057
+   ],
+   [
+    0.9050180359585788,
+    1.0000000000000002,
+    0.9280693401611323,
+    0.8161708316902303
+   ],
+   [
+    0.9034747974255197,
+    0.9280693401611323,
+    1.0,
+    0.7734128727187018
+   ],
+   [
+    0.9704758260319057,
+    0.8161708316902303,
+    0.773412872718702,
+    1.0000000000000002
+   ]
+  ],
+  "eigenvalues": [
+   9.77059488365514e-96,
+   1.651236270452878e-81,
+   1.5575979213869556e-80,
+   3.461666637554143e-79
+  ],
+  "order": [
+   "a",
+   "b",
+   "a1",
+   "a2"
+  ],
+  "psd_min_eigenvalue_nonnegative": true,
+  "regions": {
+   "a": {
+    "Vg_nuwro_ch": 1.168421877338049e-82,
+    "Vg_tune": 6.473391421686274e-84,
+    "definition": {
+     "eavail": [
+      0.0,
+      0.4
+     ],
+     "q3": [
+      0.4,
+      1.2
+     ]
+    },
+    "f": 5.561546294097286e-39,
+    "g_nuwro_ch": 4.466558213768936e-39,
+    "g_tune": 4.9483729498366925e-39,
+    "group_share_of_variance": {
+     "detector": 0.11694583858875943,
+     "flux": 0.6585247013398883,
+     "interaction": 0.1185239338744436,
+     "lateral": 0.004580825387310319,
+     "normalization": 0.10031773734884757,
+     "seed": 0.0,
+     "stat": 0.0011069634607507315
+    },
+    "rel_sigma": 0.0442017202478103,
+    "sigma": 2.4582991343693433e-40,
+    "z_nuwro_ch": 4.449950991813277,
+    "z_tune": 2.4941655691068574
+   },
+   "a1": {
+    "Vg_nuwro_ch": 4.730196889888969e-83,
+    "Vg_tune": 3.510025837040137e-84,
+    "definition": {
+     "eavail": [
+      0.0,
+      0.4
+     ],
+     "q3": [
+      0.4,
+      0.6
+     ]
+    },
+    "f": 2.102118652499269e-39,
+    "g_nuwro_ch": 1.748255300493943e-39,
+    "g_tune": 1.9189056957771838e-39,
+    "group_share_of_variance": {
+     "detector": 0.10485371290577736,
+     "flux": 0.6572242028976177,
+     "interaction": 0.04331977176498136,
+     "lateral": 0.09279882494906046,
+     "normalization": 0.09899135968390989,
+     "seed": 0.0,
+     "stat": 0.0028121277986531907
+    },
+    "rel_sigma": 0.04449686262614355,
+    "sigma": 9.353768490411397e-41,
+    "z_nuwro_ch": 3.7729248379297715,
+    "z_tune": 1.95831463503157
+   },
+   "a2": {
+    "Vg_nuwro_ch": 6.954021883491519e-83,
+    "Vg_tune": 2.9633655846461342e-84,
+    "definition": {
+     "eavail": [
+      0.0,
+      0.4
+     ],
+     "q3": [
+      0.6,
+      1.2
+     ]
+    },
+    "f": 3.459427641598018e-39,
+    "g_nuwro_ch": 2.718302913274993e-39,
+    "g_tune": 3.0294672540595074e-39,
+    "group_share_of_variance": {
+     "detector": 0.10583285651945794,
+     "flux": 0.5537757840790578,
+     "interaction": 0.24652654247730363,
+     "lateral": 0.007595926966390427,
+     "normalization": 0.08488918313688472,
+     "seed": 0.0,
+     "stat": 0.0013797068209053286
+    },
+    "rel_sigma": 0.04805093672666796,
+    "sigma": 1.6622873871691252e-40,
+    "z_nuwro_ch": 4.452863642215397,
+    "z_tune": 2.586419997979571
+   },
+   "b": {
+    "Vg_nuwro_ch": 1.2934054892727351e-81,
+    "Vg_tune": 9.053382214821793e-84,
+    "definition": {
+     "W": [
+      1.8,
+      100.0
+     ],
+     "eavail": [
+      1.5,
+      100.0
+     ]
+    },
+    "f": 1.1661967314012477e-38,
+    "g_nuwro_ch": 9.9894078756042e-39,
+    "g_tune": 9.767391916922016e-39,
+    "group_share_of_variance": {
+     "detector": 0.21037060140518443,
+     "flux": 0.6589029611622181,
+     "interaction": 0.011529277935306925,
+     "lateral": 0.018636613867599898,
+     "normalization": 0.09999349658257918,
+     "seed": 0.0,
+     "stat": 0.0005670490471115246
+    },
+    "rel_sigma": 0.04427332690539189,
+    "sigma": 5.163140912532693e-40,
+    "z_nuwro_ch": 3.231592307941581,
+    "z_tune": 3.6693618457974444
+   }
+  },
+  "stat_replicas": 50,
+  "stat_variance_rel_scatter": 0.20203050891044214
+ },
+ "schema": "regcov/1",
+ "stage": "regions"
+}

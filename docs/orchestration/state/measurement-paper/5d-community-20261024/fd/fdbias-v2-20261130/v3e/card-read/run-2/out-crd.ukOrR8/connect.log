@@ -1,0 +1,3 @@
+local-utc-start 2026-12-05T03:27:21Z remote-sha256 73cf0c6569f53d587404185e1e038b24ed53cdd39aa9fa95d3c5b5a57b269d82 host saul.nersc.gov wall 180s
+local-utc-end 2026-12-05T03:27:26Z ssh-rc 0
+judged transcript=VALID verdict=PASS remote-python 3.6 err-bytes 0

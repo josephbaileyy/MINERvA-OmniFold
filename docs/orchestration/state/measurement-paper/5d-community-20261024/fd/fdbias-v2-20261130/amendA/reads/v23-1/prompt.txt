@@ -1,0 +1,45 @@
+You are an independent reviewer. READ-ONLY: read files only inside ./inputs (all at the top level); write nothing; run
+nothing; no network; do not read any file outside ./inputs. Your whole report goes to standard output. Cite file:line for
+every claim.
+
+Context. A physics analysis builds an 11-truth "retained set" (DECISION-retained-set-r1.md). One truth, closure_nuwro,
+had no usable dispatch: its ratio file (schema pvl-ratio/1) was not committed and no bound code could weight it. The
+director ruled (2026-12-04): add an adapter (iii) that weights closure_nuwro with pvl_lib.row_weight UNCHANGED (F0b row
+3's truth weight, the law of the legacy closure product A0-N compares against; the "F1 bridge" that rescales by a
+constant is rejected); commit the ratio at a stable path with a three-way pin check; update the ratio manifest (v2.3);
+re-pin the core; and give A0-L (a read-only schema check) an ADAPTER-III class. Adapters (i) and (ii) are already bound
+(DECISION-adapters-bound.md) and must be byte-identical. Package v2.3 is the whole change.
+- v2.2-to-v2.3.diff is the complete code, test and README delta since the bound v2.2 (receipts excluded; the committed
+  ratio file itself is excluded: nuwro-json.METADATA.txt is the lane's summary of it, without the r values).
+- Full current files are prefixed by their directory: manifest_*, adapters_*, a0l_*, ratios_README.md.
+- pvl_lib.py is the semantics source; *.EXCERPT.txt are numbered excerpts of other repository files.
+- a1-*.json/.tsv are committed records of an earlier truth-control run that the README cites as evidence that the
+  production inputs carry pvl_lib's 5D fine grid.
+- receipt--*.txt are the package's receipts at its head (nine test suites, five mutant runners, DONE).
+- precheck-v2.3-4ac42a26_DISPOSITIONS.md records three failures of an earlier pre-check and how they were resolved.
+
+QUESTIONS, with citations:
+ITEM 1 (manifest and placement). Does make_ratio_manifest v2.3 refuse unless the placed file's sha256 equals each of the
+  three records (fd_f0_regrade's RATIO entry, the producer's prep sums line, the fetch record's line), one pin each? Are
+  the ten v2 rows unchanged? Could the manifest name a file other than the one pinned?
+ITEM 2 (adapter iii semantics). Is adapter_iii.weight exactly pvl_lib.row_weight on the L-5D-PV grid after its guards
+  (amplitude 1, schema, L-5D-PV axes, inputs' edges equal to pvl_lib.FINE)? Is anything rescaled, re-normalised or
+  re-binned? Does install() intercept only the name "pvl_ratio" and pass every other name through unchanged?
+ITEM 3 (core). Do the fdbias_core changes (KNOWN_ADAPTERS["III"], pin_of's closure branch, the pvl_lib module check, the
+  pre-install refusal, the II-or-III truth_weight wrapper, MANIFEST_SHA256 and the a0l.py re-pin) keep every v2.2
+  guarantee for the other ten truths? Could enabling (iii) change any other truth's route or weight?
+ITEM 4 (A0-L v2.3). Is ADAPTER-III exactly (model closure, schema pvl-ratio/1)? Does the sums_name change keep the
+  record Amendment A requires? Are the C-CAP needles for pvl_lib sufficient for the claim they support?
+ITEM 5 (evidence for the grid). Does the cited chain (a1-truth-control.json, a1-pins-check.json, the queue line, the
+  excerpts) support that LL5D's production inputs carry pvl_lib.FINE, so that the guard will pass in production? Is the
+  harness case Evidence.test_truth_control_chain a faithful check of it?
+ITEM 6 (tests, mutants, runners, receipts). Do the tests and mutants cover the new behaviour (name any untested
+  behaviour that could break silently)? Are the runners' verdict rules sound (an infrastructure error never counted as
+  a kill or a survivor; a kill only by an assertion failure of the named test)? Do the receipts show what the READMEs
+  claim?
+ITEM 7 (READMEs). List any statement the code or receipts contradict.
+
+Report format: numbered findings, each tagged BLOCKER (must change before the package is bound), MINOR (fix in wording
+or a stated limit) or OK, with file:line. End with exactly two lines:
+ITEMS: <ITEM n: CLEAN or the finding numbers that are BLOCKERs, for n = 1..7>
+VERDICT: READY or NOT READY

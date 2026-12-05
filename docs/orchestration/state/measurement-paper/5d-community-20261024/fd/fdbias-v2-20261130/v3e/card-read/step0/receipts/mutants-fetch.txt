@@ -1,0 +1,36 @@
+# base f142999709a4d636b56c3361f23dd80e4933cf12 (files uncommitted; shas below); python3 -I -B mutants-fetch.py; 2026-12-03T19:33:47Z
+# 0d6fe853995790446dc533b9c59bd84f33ef646a6651fa41f8b9891a4aa500f0  fetch-g1802b.py
+# 5a809510428bcd41c2a231604f066816451f88c1c909fbd18424a6333a7f9474  harness-fetch.py
+# 2093c2f1d09cd7e458cd950f3c2602ff0308cdc552ee4b3f6f9b8d9b1ac28905  mutants-fetch.py
+BASELINE: 30 cases, all PASS
+MUTANT tag-check-gone: KILLED by tag-mismatch (2 other failing cases)
+MUTANT tag-type-unchecked: KILLED by tag-not-commit (0 other failing cases)
+MUTANT ref-name-unchecked: KILLED by tag-wrong-ref (0 other failing cases)
+MUTANT annotated-no-hop: KILLED by annotated-tag (0 other failing cases)
+MUTANT forbidden-regex-dead: KILLED by g1802a-entry (2 other failing cases)
+MUTANT listing-forbidden-gone: KILLED by g1802a-dir-entry (1 other failing cases)
+MUTANT allow-any-path: KILLED by name-numeric-start (0 other failing cases)
+MUTANT entry-path-unchecked: KILLED by common-wrong-path (0 other failing cases)
+MUTANT blob-sha-unchecked: KILLED by blob-tampered (1 other failing cases)
+MUTANT raw-by-tag-name: KILLED by pass (4 other failing cases)
+MUTANT subdir-printed: KILLED by pass (0 other failing cases)
+MUTANT not-file-accepted: KILLED by symlink-entry (0 other failing cases)
+MUTANT no-files-unchecked: KILLED by no-files (0 other failing cases)
+MUTANT out-exists-unchecked: KILLED by out-exists (0 other failing cases)
+MUTANT dir-mode-open: KILLED by pass (0 other failing cases)
+MUTANT file-mode-open: KILLED by pass (0 other failing cases)
+MUTANT internal-text-printed: KILLED by internal-no-text (0 other failing cases)
+MUTANT network-text-printed: KILLED by network-error (1 other failing cases)
+MUTANT digest-wrong: KILLED by pass (1 other failing cases)
+MUTANT commit-constant: KILLED by production-constants (21 other failing cases)
+MUTANT stderr-open: KILLED by stderr-silenced (0 other failing cases)
+MUTANT json-reason: KILLED by bad-json (0 other failing cases)
+MUTANT list-type-unchecked: KILLED by listing-not-list (0 other failing cases)
+MUTANT sha-form-unchecked: KILLED by bad-sha-field (0 other failing cases)
+MUTANT usage-unchecked: KILLED by usage (0 other failing cases)
+MUTANT parent-unchecked: KILLED by out-parent-missing (0 other failing cases)
+MUTANT name-regex-open: KILLED by name-numeric-start (0 other failing cases)
+MUTANT traversal-open: KILLED by name-traversal (0 other failing cases)
+MUTANT api-host-changed: KILLED by production-constants (22 other failing cases)
+MUTANTS 29; not killed by their target: 0; anchor errors: 0
+RC=0

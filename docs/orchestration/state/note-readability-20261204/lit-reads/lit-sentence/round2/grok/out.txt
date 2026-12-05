@@ -1,0 +1,5 @@
+I'll compare the other reviewer's three-sentence revision with the accepted draft against the same sources, then give a verdict.
+
+The other version adds four specifics. I'll check each one against the papers and the two literature reads.
+
+OTHER. The added specifics hold: the five papers test unfolding or the cross-section extraction on fake data from an alternative generator or from reweighted or shifted simulation, T2K Eq. (8) and the MicroBooNE GENIE v2 test compare the extracted cross section with the known fake-data truth using the extraction covariance, and the nominal-model T2K study compares the toy-bin means and standard deviations with the Asimov bin values and Hessian errors. The third sentence names that containment rate at tunes held out when setting the covariance and keeps the absence inside the measurements examined. The revision is three sentences, free of semicolons and of asides between subject and verb.

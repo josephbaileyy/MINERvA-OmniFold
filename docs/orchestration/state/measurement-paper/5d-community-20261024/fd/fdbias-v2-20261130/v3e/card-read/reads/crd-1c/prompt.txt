@@ -1,0 +1,31 @@
+You are an independent reviewer doing a delta-only closure check. READ-ONLY: read files only inside ./inputs (all at
+the top level); write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for
+every claim.
+
+Context. read1-codex-report.txt is a previous review of "package (b)", a read-only ssh hash check of three sealed
+GENIE card files. That review ended NOT READY, with ITEM 1-4 points. DISPOSITIONS.md is the lane's answer to every
+point. director-rulings.txt holds the director's rulings on it. README.diff is the resulting change to the package
+README (README.md is the result). No code changed: the package's bound scripts are byte-identical to what was
+reviewed.
+- pkg-a-README.md is "package (a)", the earlier, already-approved package that this one is built from. Its stated
+  limits (L1-L5, O-a to O-d and its residuals) and its connector design (P1-P6) were ruled acceptable before.
+- connect-crd.sh and pkg-a-connect-tid.sh are the two connectors, given only so that the claim "connect-crd.sh differs
+  from pkg-a-connect-tid.sh only in names" can be checked.
+
+QUESTION. Take every distinct point in read1-codex-report.txt's ITEM 1, ITEM 2, ITEM 3 and ITEM 4 (including each
+item in its final ITEM/VERDICT lines). For each, say which one of these holds, with citations:
+  FIXED (a change in README.diff resolves it),
+  BOUND-IN-A (it is a property of package (a)'s approved design or a limit stated in pkg-a-README.md, and package (b)
+    carries it unchanged),
+  STATED-LIMIT (README.md now states it as a limit or a procedure: L8, L9 or the staging allowlist),
+  or OPEN (none of the three).
+Check in particular:
+- that the connector-diff claim is true;
+- that each limit cited from pkg-a-README.md really says what DISPOSITIONS.md says it does;
+- that README.diff matches the rulings (C1/L8, C2/L9, C3 wording, D2 staging) with nothing lost or overstated.
+Give a numbered table: point, class, citation, one-line reason.
+
+End with exactly these lines:
+OPEN POINTS: NONE | <list>
+README.diff: MATCHES RULINGS | DIFFERS (list)
+VERDICT: CLOSED | NOT CLOSED (list)

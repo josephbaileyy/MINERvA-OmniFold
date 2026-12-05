@@ -1,5 +1,5 @@
-"""FDBIAS Amendment A adapter package v2.2: the common core (adapter_i.py and adapter_ii.py plug into it; it imports
-neither, and never s5p_truths). Nothing it imports is edited.
+"""FDBIAS Amendment A adapter package v2.3: the common core (adapter_i.py, adapter_ii.py and adapter_iii.py plug into it;
+it imports none of them, and never s5p_truths or pvl_lib). Nothing it imports is edited.
 
 Threat model: honest mistakes and drift in a single cooperating process, not an in-process adversary (README, Limits).
 
@@ -7,7 +7,7 @@ Threat model: honest mistakes and drift in a single cooperating process, not an 
   ratio files are the manifest's. Each is loaded by fd_f0_regrade's own pin and parsed from the bytes that were hashed.
   The pins are taken from fd_f0_regrade's verified bytes by A0-L's fail-closed AST evaluator, which is itself compiled
   from a0l.py's verified bytes (only its EVALUATOR definitions; nothing else of a0l.py runs, and nothing is imported).
-- Adapters: only the two known adapters. Each must be the very module object adapter_i / adapter_ii, loaded from the
+- Adapters: only the three known adapters. Each must be the very module object adapter_i / adapter_ii / adapter_iii, loaded from the
   core's own directory, with model_for and install defined in that module, and its file is read by pin from the commit
   (KNOWN_ADAPTERS). The core's table, not the adapter, names its truths, schemas and code pins.
 - Provenance: open_bound() seals each Ratio it creates, recording its truth, canonical bytes and the commit it was read
@@ -19,8 +19,8 @@ Threat model: honest mistakes and drift in a single cooperating process, not an 
 - Checked call path: inside the scope, fd_1b_toys.experiment and fd_1b_toys.half_truth refuse any (truth, ratio) pair
   that is not the bound one: nominal must be bound and come with None, and every other truth with exactly its bound
   ratio (by canonical sha256). They pass the snapshot's fresh payload on, never the caller's object. truth_model refuses
-  an unbound truth. If adapter II installed s5p's dispatch, s5n_pseudo.truth_weight is wrapped too: it refuses a ratio
-  that is not one of the scope's bound ratios. Session supplies the ratio itself.
+  an unbound truth. If adapter II or III installed a dispatch (s5p's, or pvl_ratio), s5n_pseudo.truth_weight is wrapped
+  too: it refuses a ratio that is not one of the scope's bound ratios. Session supplies the ratio itself.
 - SINGLE-THREADED USE ONLY: the patches are process-global.
   - adapted() refuses re-entry and nesting from any thread.
   - The wrappers, the replacement truth_model and truth_weight, and every Session method refuse calls from a thread other
@@ -40,7 +40,8 @@ Threat model: honest mistakes and drift in a single cooperating process, not an 
 
 Patches made by adapted(), in this process only, and restored on exit whether normal or not (PATCHES):
   fd_1b_toys.truth_model, fd_1b_toys.experiment, fd_1b_toys.half_truth; s5n_pseudo.truth_weight and s5n_pseudo.TRUTHS
-  (by s5p_truths.install, only if adapter II is enabled; truth_weight is then wrapped by the core). fd_1b_toys.run's
+  (by s5p_truths.install, only if adapter II is enabled), and s5n_pseudo.truth_weight (by adapter_iii.install, only if
+  adapter III is enabled); truth_weight is then wrapped by the core. fd_1b_toys.run's
   native install (s5e_candidate.install) is not this package's.
 """
 from __future__ import annotations
@@ -78,7 +79,7 @@ Refusal = readset.Refusal
 NATIVE = ("nominal", "W2", "W3")
 NATIVE_SCHEMAS = ("s5e-shape-ratio/1",)
 FINE_SCHEMA = "s5p-fine-ratio/1"
-MANIFEST_SHA256 = "c44a1d7544c0368dedbce48e031b10c3f201c0d3e88462680aaed5a6ef0b4f29"
+MANIFEST_SHA256 = "33cf9d5fda1bee1dd44ca5621c66120710b9cbb205339e82bf50623e71a3af9b"  # manifest v2.3
 REGRADE = "nd-unfolding/fd_f0_regrade.py"
 A0L = f"{AMENDA}/a0l/a0l.py"
 READSET = f"{AMENDA}/manifest/readset.py"
@@ -89,7 +90,7 @@ CODE_PINS = {
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
     "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
     READSET: "0f80af67c14f222d253058ac0688609a05fe783a420e1a0b15333291cd50dedd",
-    A0L: "a67f388347c9bc7c5b9a49666230cdaa848967dd89cc7b65a32997bbba49d764",
+    A0L: "937c5e23cbd9c77dea5a3039dd990eceb1bf4108a0196e26c2a4d71fe59c65a4",  # A0-L v2.3
 }
 # the only adapters, by NAME: the module each must be, its file and pin, and the core's table of its truths, schemas and
 # code pins (an adapter module must match this table exactly)
@@ -102,6 +103,10 @@ KNOWN_ADAPTERS = {
            "truths": ("A7_mnvtune", "A7_genie_cv", "A7_genie_mec", "A7_nuwro", "A7_gibuu"),
            "schemas": ("s5p-coarse-ratio/1", "s5p-fine-ratio/1"),
            "pins": {"nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913"}},
+    "III": {"module": "adapter_iii", "file": f"{AMENDA}/adapters/adapter_iii.py",
+            "sha256": "76d9e8c192d1a2e84121d21441797b26d11b5ce8fb09cf077849e995ba3ad143",
+            "truths": ("closure_nuwro",), "schemas": ("pvl-ratio/1",),
+            "pins": {"nd-unfolding/pv-ladder/pvl_lib.py": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481"}},
 }
 # C-CLEAN covers the code that runs and nothing else, so git refreshes (re-hashes) no denylisted file.
 CLEAN_PATHSPECS = ("nd-unfolding", AMENDA)
@@ -208,7 +213,9 @@ def pin_of(truth: str, regrade) -> str | None:
         return entry["ident"]["eavail_ratio_sha256"]
     if "d16" in entry:
         return regrade.HYP[entry["d16"]]
-    raise Refusal(f"{truth}: no committed ratio pin (closure_nuwro's ratio is read by A0-N)")
+    if truth == "closure_nuwro":       # package v2.3: its ratio is committed (manifest v2.3) and read by adapter III
+        return regrade.RATIO["closure_nuwro"]
+    raise Refusal(f"{truth}: no committed ratio pin")
 
 
 def check_adapters(adapters) -> tuple:
@@ -242,6 +249,11 @@ def check_modules(adapters) -> None:
         if ii.s5p_truths is not sys.modules.get("s5p_truths"):
             raise Refusal("adapter II's s5p_truths is not the loaded s5p_truths module")
         mods["nd-unfolding/s5p_truths.py"] = ii.s5p_truths
+    if any(a.NAME == "III" for a in adapters):
+        iii = next(a for a in adapters if a.NAME == "III")
+        if iii.pvl_lib is not sys.modules.get("pvl_lib"):
+            raise Refusal("adapter III's pvl_lib is not the loaded pvl_lib module")
+        mods["nd-unfolding/pv-ladder/pvl_lib.py"] = iii.pvl_lib
     for rel, mod in mods.items():
         if Path(mod.__file__).resolve() != (REPO / rel).resolve():
             raise Refusal(f"{mod.__name__} was imported from {mod.__file__}, not its pinned path {rel}")
@@ -469,6 +481,8 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
     if getattr(s5n_pseudo.truth_weight, "_s5p_truths", False):     # for ANY scope: s5p's dispatch is never pre-installed
         raise Refusal("adapted(): s5p_truths' dispatch is already installed before the scope (run each scope in a "
                       "fresh process)")
+    if getattr(s5n_pseudo.truth_weight, "_pvl_truth", False):      # nor adapter III's
+        raise Refusal("adapted(): the pvl_ratio dispatch is already installed before the scope")
     snap = _Snapshot({t: (rec.canon, rec.blob) for t, rec in seals.items()}, nominal)
     table = {t: route[t].model_for(snap.payload(t)) for t in snap.truths() if route.get(t) is not None}
     bound_truths = frozenset(snap.truths()) | ({"nominal"} if nominal else frozenset())
@@ -499,7 +513,7 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
             return orig_half(seed, inputs, truth, snap.check_pair(truth, ratio))
 
         installed = s5n_pseudo.truth_weight
-        if any(a.NAME == "II" for a in adapters):       # adapter II's dispatch: check its direct callers too
+        if any(a.NAME in ("II", "III") for a in adapters):   # adapter II's or III's dispatch: check its direct callers too
             canons = snap.canons()
 
             def truth_weight(name, inputs, amplitude, ratio):
@@ -510,6 +524,7 @@ def adapted(bound: dict, adapters=(), allow_synthetic: bool = False, external_np
                     raise Refusal("truth_weight: the ratio passed is not one of this scope's bound ratios")
                 return installed(name, inputs, amplitude, ratio)
             truth_weight._s5p_truths = getattr(installed, "_s5p_truths", False)
+            truth_weight._pvl_truth = getattr(installed, "_pvl_truth", False)
             s5n_pseudo.truth_weight = truth_weight
 
         fd_1b_toys.truth_model, fd_1b_toys.experiment, fd_1b_toys.half_truth = truth_model, experiment, half_truth

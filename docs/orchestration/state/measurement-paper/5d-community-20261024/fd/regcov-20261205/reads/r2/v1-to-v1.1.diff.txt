@@ -1,0 +1,290 @@
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regcov.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regcov.py
+index da5a9abf3..3f85c8a75 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regcov.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regcov.py
+@@ -8,6 +8,12 @@ Two stages, run separately, each writing to a fresh directory:
+   --stage regions  refuses unless --crep names a C-REP record that passed and is committed and unmodified in git.
+                    Then V_field, f_R and z on the regions (a), (b), (a1), (a2).
+ 
++v1.1 (2026-12-05, after the two-family read r1, with the director's order): the regions stage binds to the approved
++C-REP record (its sha256 given by the launcher, schema, stage, pass, the same code sha and the same input pins); C-PSD
++is scale-relative (eigenvalues >= -1e-12 lambda_max, rank and lambda_min recorded, no repair; the 4x4 has rank 3 by
++construction since (a) = (a1) + (a2)); prediction() checks the edges, shape, finiteness and sumw2 >= 0; C-REGION's
++expected cell counts are literals. The computation is unchanged.
++
+ Every input is checked against a sha256 before it is read: committed files by PINS, S1's products by their FILES.tsv
+ row, and the fetched files by fetch/fetch-list.sha256 (basename -> pin). S1's own functions are used unchanged.
+ """
+@@ -54,6 +60,8 @@ REGIONS = {   # axis -> [lo, hi) in the FINE grid's units; unnamed axes span eve
+     "a2": {"eavail": (0.0, 0.4), "q3": (0.6, 1.2)},
+ }
+ REGION_ORDER = ("a", "b", "a1", "a2")
++REGION_CELLS = {"a": 12096, "b": 9408, "a1": 4032, "a2": 8064}   # 224 x (3x3x6), (2x7x3), (3x1x6), (3x2x6), by hand
++PSD_REL = 1e-12
+ GROUPS = ("stat", "flux", "interaction", "detector", "lateral", "normalization", "seed")
+ REL_CREP = 1e-9
+ REL_F = 1e-12
+@@ -147,8 +155,8 @@ def region_matrix(s5p) -> np.ndarray:
+             sel = (e[:-1] >= lo) & (e[1:] <= hi)
+             m &= sel[idx[k]]
+             expect *= int(sel.sum())
+-        if int(m.sum()) != expect:
+-            raise Stop(f"C-REGION: {r} has {int(m.sum())} cells, expected {expect}")
++        if int(m.sum()) != expect or expect != REGION_CELLS[r]:
++            raise Stop(f"C-REGION: {r} has {int(m.sum())} cells (selectors {expect}), expected {REGION_CELLS[r]}")
+         rows.append(np.where(m, vol, 0.0))
+     U = np.vstack(rows)
+     if not np.array_equal(U[2] + U[3], U[0]):
+@@ -243,13 +251,48 @@ def prediction(inp: Inputs, U: np.ndarray, key: str) -> tuple[np.ndarray, np.nda
+     s2 = np.asarray(z["sumw2_flat"], float)
+     if x.shape != (U.shape[1],) or s2.shape != x.shape:
+         raise Stop(f"C-IN: prediction {key} shapes {x.shape} {s2.shape}")
++    s5p = inp.s5p
++    if tuple(int(v) for v in np.asarray(z["shape"]).ravel()) != tuple(s5p.fine_shape()):
++        raise Stop(f"C-IN: prediction {key} shape field differs from the fine grid")
++    for ax in s5p.AXES:
++        if not np.array_equal(np.asarray(z[f"edges_{ax}"], float), np.asarray(s5p.FINE[ax], float)):
++            raise Stop(f"C-IN: prediction {key} edges_{ax} differ from FINE")
++    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(s2)) and np.all(s2 >= 0)):
++        raise Stop(f"C-IN: prediction {key} has non-finite values or negative sumw2")
+     return U @ x, (U ** 2) @ s2   # sumw2_flat is per-cell variance of xsec_flat (gen5d_flux_reweight.py:679)
+ 
+ 
+-def stage_regions(inp: Inputs, crep_path: Path) -> dict:
++def check_crep(inp: Inputs, crep_path: Path, crep_sha: str) -> dict:
++    """The regions stage runs only on the approved C-REP record: its sha256, committed and unmodified, schema regcov/1,
++    stage crep, pass true, made by this same code from these same pinned inputs."""
++    if not committed_unmodified(inp.repo, crep_path):
++        raise Stop("C-REP: the record is not committed and unmodified")
++    need(crep_path, crep_sha, "C-REP record")
+     crep = json.loads(crep_path.read_text())
+-    if not crep.get("crep", {}).get("pass") or not committed_unmodified(inp.repo, crep_path):
+-        raise Stop("C-REP: no committed passing C-REP record")
++    if (crep.get("schema"), crep.get("stage")) != ("regcov/1", "crep") or crep.get("crep", {}).get("pass") is not True:
++        raise Stop("C-REP: the record is not a passing regcov/1 crep record")
++    if crep.get("code_sha256") != sha256(Path(__file__)):
++        raise Stop("C-REP: the record was made by different code")
++    if crep.get("inputs_sha256") != {k: v[1] for k, v in PINS.items()}:
++        raise Stop("C-REP: the record was made from different inputs")
++    return crep
++
++
++def psd_check(V: np.ndarray) -> dict:
++    """C-PSD, scale-relative and without repair."""
++    scale = float(np.max(np.abs(V)))
++    if float(np.max(np.abs(V - V.T))) > PSD_REL * scale:
++        raise Stop("C-PSD: V_field not symmetric")
++    ev = np.linalg.eigvalsh(V)
++    if ev.min() < -PSD_REL * ev.max():
++        raise Stop(f"C-PSD: V_field eigenvalue {ev.min()} below -{PSD_REL} x {ev.max()}")
++    return {"eigenvalues": ev.tolist(), "lambda_min": float(ev.min()), "lambda_max": float(ev.max()),
++            "rank_rel_1e-12": int(np.sum(ev > PSD_REL * ev.max())), "tolerance_rel": PSD_REL,
++            "rank_note": "rank 3 by construction: (a) = (a1) + (a2); at most three of the four regions may enter an inversion"}
++
++
++def stage_regions(inp: Inputs, crep_path: Path, crep_sha: str) -> dict:
++    check_crep(inp, crep_path, crep_sha)
+     s1a = inp.s1a
+     U = region_matrix(inp.s5p)
+     central = s1a.xs(inp.got("data_b-_j-.npz"))
+@@ -257,11 +300,9 @@ def stage_regions(inp: Inputs, crep_path: Path) -> dict:
+     blocks = blocks_on(U, inp, stat_list(), central)
+     g = grouped(blocks, s1a.group_of)
+     V = sum(g.values())
+-    if not np.allclose(V, V.T, rtol=1e-12, atol=0):
+-        raise Stop("C-PSD: V_field not symmetric")
+-    ev = np.linalg.eigvalsh(V)
++    psd = psd_check(V)
+     sig = np.sqrt(np.diag(V))
+-    out = {"regions": {}, "eigenvalues": ev.tolist(), "V_field": V.tolist(),
++    out = {"regions": {}, "psd": psd, "V_field": V.tolist(),
+            "correlation": (V / np.outer(sig, sig)).tolist(), "order": list(REGION_ORDER),
+            "stat_replicas": N_STAT, "stat_variance_rel_scatter": math.sqrt(2 / (N_STAT - 1))}
+     preds = {k: prediction(inp, U, k) for k in ("tune", "nuwro_ch")}
+@@ -273,9 +314,6 @@ def stage_regions(inp: Inputs, crep_path: Path) -> dict:
+             row[f"g_{k}"] = float(gp[i])
+             row[f"Vg_{k}"] = float(vg[i])
+         out["regions"][r] = row
+-    out["psd_min_eigenvalue_nonnegative"] = bool(ev.min() >= 0)
+-    if ev.min() < 0:
+-        raise Stop(f"C-PSD: V_field eigenvalue {ev.min()}")
+     out["caveat"] = ("field-standard uncertainty: statistical and systematic universes, without the inflation, bias, "
+                      "response or run-period terms of the reported covariance, and without a coverage test")
+     return out
+@@ -287,6 +325,7 @@ def main(argv=None) -> int:
+     ap.add_argument("--fetched", type=Path, required=True, help="the committed fetch record's files/ directory")
+     ap.add_argument("--stage", choices=("crep", "regions"), required=True)
+     ap.add_argument("--crep", type=Path, help="the committed C-REP record (regions stage)")
++    ap.add_argument("--crep-sha", help="the approved C-REP record's sha256 (regions stage)")
+     ap.add_argument("--out", type=Path, required=True)
+     a = ap.parse_args(argv)
+     if a.out.exists() and any(a.out.iterdir()):
+@@ -301,9 +340,9 @@ def main(argv=None) -> int:
+             res["crep"] = stage_crep(inp)
+             rc = 0 if res["crep"]["pass"] else 3
+         else:
+-            if a.crep is None:
+-                raise Stop("C-REP: --crep is required")
+-            res["regions"] = stage_regions(inp, a.crep.resolve())
++            if a.crep is None or a.crep_sha is None:
++                raise Stop("C-REP: --crep and --crep-sha are required")
++            res["regions"] = stage_regions(inp, a.crep.resolve(), a.crep_sha)
+             rc = 0
+     except Stop as e:
+         res["stop"] = str(e)
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/run-regcov.sh b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/run-regcov.sh
+index 736d07c72..24d8f636b 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/run-regcov.sh
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/run-regcov.sh
+@@ -1,17 +1,20 @@
+ #!/bin/bash
+ # REGCOV launcher (DESIGN.md section 7). Local only: no network, no NERSC.
+-# Usage: /bin/bash run-regcov.sh <GO head, 40 hex> <expected regcov.py sha256> <crep|regions>
++# Usage: /bin/bash run-regcov.sh <GO head, 40 hex> <expected regcov.py sha256> <crep|regions> [<approved crep.json sha256>]
+ # Run from the repository root of a clean worktree at the GO head. Writes <stage>/ in this directory, uncommitted,
+ # and prints only the gates and rc; the record is committed before it is read. The regions stage reads the committed
+-# crep/crep.json and regcov.py refuses unless it passed and is committed and unmodified.
++# crep-2/crep.json and regcov.py refuses unless it is the approved record (its sha256, the 4th argument). v1.1 (12-05):
++# writes crep-2/ and regions-2/ (v1's records stay in crep/ and regions/); any packaging failure exits 9.
+ set -u
+ GO_HEAD=${1:?GO head}
+ WANT_SHA=${2:?regcov.py sha256}
+ STAGE=${3:?stage}
++CREP_SHA=${4:-}
+ D=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205
+ FETCHED=$D/fetch/run-1/out-rcf.ugPCte/files
+ [[ $STAGE == crep || $STAGE == regions ]] || { echo "GATE stage: $STAGE"; exit 9; }
+-OUT=$D/$STAGE
++OUT=$D/$STAGE-2
++if [ "$STAGE" = regions ]; then [[ $CREP_SHA =~ ^[0-9a-f]{64}$ ]] || { echo "GATE crep sha: not 64 hex"; exit 9; }; fi
+ [[ $GO_HEAD =~ ^[0-9a-f]{40}$ ]] || { echo "GATE head: not 40 hex"; exit 9; }
+ [ "$(git rev-parse HEAD)" = "$GO_HEAD" ] || { echo "GATE head: HEAD is not the GO head"; exit 9; }
+ st=$(git status --porcelain) || { echo "GATE tree: git status failed"; exit 9; }
+@@ -29,12 +32,13 @@ awk -v l="$LOAD" 'BEGIN{exit !(l < 12)}' || { echo "GATE load: $LOAD >= 12"; exi
+ echo "GATES PASS stage=$STAGE head=$GO_HEAD script=$GOT load=$LOAD start=$(date -u +%FT%TZ)"
+ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+ EXTRA=()
+-[ "$STAGE" = regions ] && EXTRA=(--crep "$D/crep/crep.json")
++[ "$STAGE" = regions ] && EXTRA=(--crep "$D/crep-2/crep.json" --crep-sha "$CREP_SHA")
+ nice -n 10 python3 -I -B "$D/regcov.py" --repo "$PWD" --fetched "$FETCHED" --stage "$STAGE" --out "$OUT" ${EXTRA[@]+"${EXTRA[@]}"} > "$OUT.console" 2>&1
+ RC=$?
+-mv "$OUT.console" "$OUT/console.txt" 2>/dev/null
+-{ echo "rc=$RC"; echo "head=$GO_HEAD"; echo "end=$(date -u +%FT%TZ)"; } > "$OUT/rc.txt"
+-cp "$0" "$OUT/run-regcov.sh"
+-( cd "$OUT" && shasum -a 256 "$STAGE.json" stdout.txt console.txt rc.txt run-regcov.sh > SHA256SUMS )
++[ -d "$OUT" ] || { echo "PACKAGING: $OUT missing (script rc $RC)"; exit 9; }
++mv "$OUT.console" "$OUT/console.txt" || { echo "PACKAGING: console move failed (script rc $RC)"; exit 9; }
++{ echo "rc=$RC"; echo "head=$GO_HEAD"; echo "end=$(date -u +%FT%TZ)"; } > "$OUT/rc.txt" || { echo "PACKAGING: rc.txt failed"; exit 9; }
++cp "$0" "$OUT/run-regcov.sh" || { echo "PACKAGING: launcher copy failed"; exit 9; }
++( cd "$OUT" && shasum -a 256 "$STAGE.json" stdout.txt console.txt rc.txt run-regcov.sh > SHA256SUMS ) || { echo "PACKAGING: SHA256SUMS failed"; exit 9; }
+ echo "REGCOV $STAGE rc=$RC (record uncommitted, unread)"
+ exit $RC
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/test_regcov.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/test_regcov.py
+index 1801049ec..c57491b2c 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/test_regcov.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/test_regcov.py
+@@ -155,20 +155,99 @@ class TestRegionsGate(unittest.TestCase):
+             p = Path(t) / "crep.json"
+             p.write_text(json.dumps({"crep": {"pass": True}}))
+             with self.assertRaisesRegex(G.Stop, "C-REP"):
+-                G.stage_regions(inp, p)          # untracked
+-            p.write_text(json.dumps({"crep": {"pass": False}}))
+-            with self.assertRaisesRegex(G.Stop, "C-REP"):
+-                G.stage_regions(inp, p)
++                G.stage_regions(inp, p, "0" * 64)          # untracked
+ 
+     def test_main_requires_crep_arg_and_fresh_out(self):
+         with tempfile.TemporaryDirectory() as t:
+             out = Path(t) / "o"
+             rc = G.main(["--repo", str(REPO), "--fetched", str(FETCHED), "--stage", "regions", "--out", str(out)])
+             self.assertEqual(rc, 3)
+-            self.assertIn("--crep is required", json.loads((out / "regions.json").read_text())["stop"])
++            self.assertIn("--crep and --crep-sha are required", json.loads((out / "regions.json").read_text())["stop"])
+             self.assertEqual(G.main(["--repo", str(REPO), "--fetched", str(FETCHED), "--stage", "crep",
+                                      "--out", str(out)]), 2)
+ 
+ 
++class TestV11(unittest.TestCase):
++    """v1.1 (after read r1): the C-REP binding, the scale-relative C-PSD, prediction checks, literal region counts."""
++
++    @classmethod
++    def setUpClass(cls):
++        cls.inp = G.Inputs(REPO, FETCHED)
++        cls.v1crep = HERE / "crep" / "crep.json"   # v1's committed, passing record, made by v1's code
++
++    def test_stale_crep_refused(self):
++        sha = G.sha256(self.v1crep)
++        with self.assertRaisesRegex(G.Stop, "different code"):
++            G.check_crep(self.inp, self.v1crep, sha)
++        with self.assertRaisesRegex(G.Stop, "C-IN C-REP record"):
++            G.check_crep(self.inp, self.v1crep, "0" * 64)
++
++    def test_crep_fields_checked(self):
++        rec = json.loads(self.v1crep.read_text())
++        good = {**rec, "code_sha256": G.sha256(HERE / "regcov.py")}
++        cases = {"stage": {**good, "stage": "regions"}, "pass": {**good, "crep": {**good["crep"], "pass": False}},
++                 "inputs": {**good, "inputs_sha256": {**good["inputs_sha256"], "DP": "0" * 64}}}
++        saved = G.committed_unmodified
++        G.committed_unmodified = lambda repo, p: True    # these records are temporary; the gate itself is tested above
++        try:
++            with tempfile.TemporaryDirectory() as t:
++                for k, r in cases.items():
++                    with self.subTest(k):
++                        p = Path(t) / f"{k}.json"
++                        p.write_text(json.dumps(r))
++                        with self.assertRaisesRegex(G.Stop, "C-REP"):
++                            G.check_crep(self.inp, p, G.sha256(p))
++                p = Path(t) / "good.json"
++                p.write_text(json.dumps(good))
++                self.assertEqual(G.check_crep(self.inp, p, G.sha256(p))["stage"], "crep")
++        finally:
++            G.committed_unmodified = saved
++
++    def test_psd(self):
++        v = np.array([1.0, 2.0, 3.0, 1.0 + 2.0])          # rank 1, like (a) = (a1) + (a2) structure
++        V = np.outer(v, v) * 1e-80
++        V[3, 3] -= 1e-95                                 # roundoff-scale negative eigenvalue: tolerated
++        r = G.psd_check(V)
++        self.assertEqual(r["rank_rel_1e-12"], 1)
++        with self.assertRaisesRegex(G.Stop, "eigenvalue"):
++            G.psd_check(np.diag([1.0, 1.0, 1.0, -1e-6]))
++        A = np.eye(4)
++        A[0, 1] = 1e-3
++        with self.assertRaisesRegex(G.Stop, "not symmetric"):
++            G.psd_check(A)
++
++    def test_prediction_checks(self):
++        src = self.inp.p["NUWRO"]
++        z = dict(np.load(src, allow_pickle=False))
++        U = np.zeros((4, 65856))
++        with tempfile.TemporaryDirectory() as t:
++            def run(mod):
++                d = {k: np.array(v) for k, v in z.items()}
++                mod(d)
++                p = Path(t) / "pred.npz"
++                np.savez(p, **d)
++                inp = types.SimpleNamespace(p={"NUWRO": p}, s5p=self.inp.s5p, got=self.inp.got)
++                return G.prediction(inp, U, "nuwro_ch")
++            run(lambda d: None)
++            for name, mod in {"edges": lambda d: d.__setitem__("edges_W", d["edges_W"] + 0.1),
++                              "shape": lambda d: d.__setitem__("shape", d["shape"][::-1].copy()),
++                              "nan": lambda d: d["xsec_flat"].__setitem__(5, np.nan),
++                              "neg": lambda d: d["sumw2_flat"].__setitem__(5, -1.0)}.items():
++                with self.subTest(name):
++                    with self.assertRaisesRegex(G.Stop, "prediction"):
++                        run(mod)
++
++    def test_region_literals(self):
++        self.assertEqual(G.REGION_CELLS, {"a": 224 * 3 * 3 * 6, "b": 224 * 2 * 7 * 3, "a1": 224 * 3 * 1 * 6,
++                                          "a2": 224 * 3 * 2 * 6})
++        saved = G.REGIONS["b"]
++        G.REGIONS["b"] = {"eavail": (1.5, 100.0), "W": (2.2, 100.0)}   # on the grid, but not the bound region
++        try:
++            with self.assertRaisesRegex(G.Stop, "C-REGION"):
++                G.region_matrix(self.inp.s5p)
++        finally:
++            G.REGIONS["b"] = saved
++
++
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)

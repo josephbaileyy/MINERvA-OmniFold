@@ -283,8 +283,11 @@ pass "reduce completeness and the coverage argv"
       --reduced "$O/splines/${T}_CH.xml.gz" --readme "$XT/$Q/data/README" --out "$O/spline_check_$T.json" || exit 1
   done ) > "$O/logs/flux_and_splines.log" 2>&1
 need $? "flux file or spline check"
+# round 18: its path-free summary line (counts by class) goes to stdout, this driver's own log (the replay's
+# driver_lines); its record goes to --out and its other output to reads_check.log
 V reads-check --trace "$O/traces/makeflux.trace" --rc 0 --reads "$REC/PG-READS.tsv" --w-root "$W" --cwd "$W" \
-  --out "$O/reads_check_makeflux.json" >> "$O/logs/reads_check.log" 2>&1 || need 1 "make-flux's reads (the read list)"
+  --code-root "$D" --tag pg \
+  --out "$O/reads_check_makeflux.json" 2>> "$O/logs/reads_check.log" || need 1 "make-flux's reads (the read list)"
 pass "flux file and spline check"
 pids=(); for T in $TUNES; do PG_TRACE_DIR="$O/traces" bash "$G/run_gevgen_v3.sh" graphs "$T" "$O/splines" "$O/graphs_$T.root" > "$O/logs/graphs_$T.log" 2>&1 & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; need $? "gspl2root"; done

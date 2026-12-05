@@ -1,0 +1,55 @@
+You are an adversarial code reviewer. This is a READ-ONLY review. Never write, create, move or delete any file. Read
+ONLY files inside the directory `inputs/` under your current directory; open nothing outside it, even if a path
+appears in the code (paths in the code are on a remote cluster and must not be looked up). Compute nothing on data
+files. Do not use the web. Your whole answer goes to standard output as your final message.
+
+## Context
+`inputs/pg_verify.py` contains `reads_check` (via `_reads_check`), a checker that parses an `strace -f` trace of a
+program (make-flux) and decides whether it only touched allowed paths; any problem fails the run. Its command is
+`cmd_reads` (subcommand `reads-check`), called by the drivers `inputs/pg_replay.sh` and `inputs/pg_generate.sh`.
+Round 18 (`inputs/r18.diff`, code, tests and mutants; `inputs/r18-embed.diff`, the runner's embedded archive pins with
+the base64 payload lines removed) makes two changes after a real run (B3 run 12) stopped on one problem,
+"child-exit: process 1254699 exited 1" (`inputs/run12-reads-record.txt`). A one-pid fetch of that run's trace
+(`inputs/run12-argv0-reading.txt`) showed that pid's only exec: path /lib/ld-linux.so.2, argv[0] equal to that same
+path (token "full"), argv[1] --verify, exit 1. Round 17 had required argv[0] == "ld-linux.so.2" (a basename).
+ (1) The probe exemption (`_verify_probe`, and its caller in `_reads_check`): a child pid that exited 1 is exempt only
+     if its sole exec event succeeded, its path as written is in RTLDLIST_32 = {"/lib/ld-linux.so.2"}, argv[0] equals
+     that same path, and argv[1] is "--verify", neither cut by strace. The basename form must be refused. Every other
+     non-zero child exit, and any exit other than 1, must still fail.
+ (2) A summary line: `cmd_reads` must print exactly one line on stdout on every exit path (normal, an exception, an
+     interrupt, a refused existing output), via `reads_summary` / `_problem_class`. The line must never contain a path,
+     a pid, a program name or any free text from a problem; only the fixed words, the tag (replay|pg), class names
+     from the closed set READS_CLASSES (anything else counts as "other"; "unlisted" is split by its mode word into
+     unlisted-read/stat/write only), and non-negative integers. pass=true only when rc is 0, the record passes and
+     there is no problem. The drivers now send reads-check's stdout to their own stdout (the replay driver's log, whose
+     "[replay]" lines the runner copies into its receipt) and only stderr to reads_check.log. The line is meant to be
+     safe to show to a party who must not learn which protected paths exist.
+
+## The question
+Can round 18 exempt a child failure it should not, refuse ldd's real probe, or let the summary line carry anything
+beyond the fixed words, the tag, closed-set class names and integers? Look in particular at:
+ 1. `_verify_probe`: e["path"] as written versus resolved; argv parsing (`exec_argv`, quoted strings with escapes,
+    `"..."...` truncation, elided elements); argv[0] equal to path when both are cut or escaped; execveat; an exec
+    reported `<unfinished ...>` then `<... execve resumed>`; a pid with a failed exec then a successful one; pid reuse.
+ 2. The caller: `len(es) == 1`, exec events counted per pid, and the string removal of
+    "child-exit: process {q} exited 1" (could it remove a problem that is not that pid's child-exit?).
+ 3. `_problem_class` and `reads_summary`: any input (problem strings, record fields of any type, a dict where a list
+    is expected, huge counts, booleans as ints, unicode, newlines inside a problem, a class token with trailing
+    spaces, a tag value) that makes the line include text from a problem, more than one line, or a token outside the
+    closed set; whether bool passes `type(v) is int`; whether out-refused and internal-error are reachable as intended.
+ 4. `cmd_reads`'s try/except/finally: is there an exit path that prints no line, two lines, or a line saying pass=true
+    when the exit code is non-zero? What if printing itself fails (closed stdout)? What happens on SystemExit from
+    argparse, or an exception inside `_cmd_reads` after the record is written?
+ 5. The drivers' redirections: does the summary line reach the driver's stdout in both drivers, does anything else
+    from reads-check now reach the driver's stdout (and so the receipt) that used to go only to reads_check.log, and
+    does `|| need 1` still fire on every failure?
+ 6. The tests and mutants in r18.diff: which change to the code above would survive them?
+ 7. The embed diff: does it pin exactly the archive of the fix commit, and is any other blob changed than the three
+    named (pg_verify.py, pg_replay.sh, pg_generate.sh)?
+
+## Output
+A numbered list of findings. For each: severity (BLOCKER = a failure exempted beyond the rule, the real probe refused,
+or text beyond the closed vocabulary and integers able to reach the summary line; MAJOR; MINOR; NOTE), file:line, the
+exact mechanism, and a concrete trace line or input that shows it. Say explicitly for each of questions 1-7 whether you
+found a gap or confirmed it closed, citing the code. If you are unsure whether a scenario can occur in a real strace
+trace, say so. Do not propose rewrites beyond a one-line fix.

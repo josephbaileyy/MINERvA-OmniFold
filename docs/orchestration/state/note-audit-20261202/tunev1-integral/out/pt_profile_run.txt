@@ -1,0 +1,29 @@
+reported cells: 205; total tune/data 0.8946210582478196 (tunev1_integral.json 0.8946210582478196)
+peak bin [0.55, 0.7]; largest share [1.0, 1.25]
+share of the deficit at 0.55 <= pT < 1.25: 0.6981 (rounding extremes 0.6846-0.7117)
+pT bin           data dsig/dpT   tune/data  share   OmniFold/tune  published/tune  OmniFold/published
+[0.000,0.075)  1.1296e-39   1.2054  -0.0054  0.8646         0.8296          1.0410
+[0.075,0.150)  4.2262e-39   1.0708  -0.0070  0.9476         0.9339          1.0147
+[0.150,0.250)  1.0016e-38   0.9581  +0.0131  1.0465         1.0437          1.0033
+[0.250,0.325)  1.7152e-38   0.9440  +0.0225  1.0647         1.0594          1.0052
+[0.325,0.400)  2.3623e-38   0.9527  +0.0262  1.0553         1.0497          1.0050
+[0.400,0.475)  2.9378e-38   0.9554  +0.0307  1.0620         1.0467          1.0144
+[0.475,0.550)  3.4172e-38   0.9337  +0.0531  1.0778         1.0710          1.0065
+[0.550,0.700)  3.6254e-38   0.9114  +0.1505  1.1031         1.0973          1.0050
+[0.700,0.850)  3.2528e-38   0.8934  +0.1625  1.1310         1.1194          1.0101
+[0.850,1.000)  2.5410e-38   0.8557  +0.1718  1.1810         1.1686          1.0104
+[1.000,1.250)  1.5134e-38   0.8194  +0.2133  1.2337         1.2204          1.0114
+[1.250,1.500)  6.3329e-39   0.8148  +0.0915  1.2423         1.2272          1.0116
+[1.500,2.500)  1.4525e-39   0.8484  +0.0688  1.2076         1.1787          1.0250
+[2.500,4.500)  1.0611e-40   0.8732  +0.0084  1.1890         1.1453          1.0372
+excess over Tune v1 in range: OmniFold 0.6845, published 0.6981
+  ok  inputs_pinned
+  ok  n_reported_205
+  ok  total_reproduces_tunev1_integral
+  ok  shares_sum_to_one
+  ok  range_starts_at_peak_bin
+  ok  range_ends_at_largest_share_bin
+  ok  tune_exceeds_data_below_low
+  ok  tune_below_data_from_low_up
+  ok  regenA4_edges_are_published
+reading: PASS

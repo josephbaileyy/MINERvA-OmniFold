@@ -1,0 +1,21 @@
+You are an independent reviewer doing a DELTA read of a small revision to a finished computation. READ-ONLY: never write, edit or delete any file. Read only inside this directory (./inputs is a git archive of the repository at the commit in BASE.txt). Do not run anything or compute on data files. Write your answer only as your final reply.
+
+CONTEXT. QUAD4-PUB compares a sixteen-cell result summed into four muon quadrants with MINERvA's published 2D summed likewise (design: inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/DESIGN.md). A first two-family read (reads/r1/ in that directory: codex-school2-gpt-6.2-sol-report.txt and agy-gemini-4-hydrogen-high-report.txt) found:
+- BLOCKER (controls): C-CORNER checked corner rows but not columns; C-AX gave a printed zero 0.000000e+00 an absolute tolerance of 5e-7, so a nonzero corner-column covariance entry could pass; C-IN did not pin RULE and SIG.
+- MAJOR: the synthetic projection test used a diagonal covariance (cross-quadrant terms untested); no negative tests for the axis check or tiling.
+- MINOR: launcher packaging failures did not change its exit code; per-box unreported shares were not printed; the covariance text's entry count and uniqueness were not asserted.
+- BLOCKER (draft): the sentence reversed the sign convention.
+
+v1.1 is meant to close all of these WITHOUT changing the computation. Files:
+- inputs/v1-to-v1.1.diff: the full diff of quad4_pub.py, run-quad4.sh and test_quad4_pub.py from v1 to v1.1.
+- receipts/tests-2.log: v1.1's tests (36).
+- run/ (v1's run) and run-2/ (v1.1's run): their quad4.json and stdout.txt.
+
+QUESTIONS (YES / NO / UNSURE with file:line evidence):
+1. Does v1.1 close each r1 finding listed above? Name any that remain open, and any new defect the diff introduces.
+2. Is the computation unchanged by the diff (no change to any value-producing code path)? Do run/ and run-2/ agree on every quadrant number, with differences only in code_sha256 and the new fields?
+3. Do the new tests actually fail on v1's code for the defects they target (judge from the diff), and is the off-diagonal synthetic projection checked against an independent computation?
+4. Corrected sentence. Is it supported by run-2/quad4.json, with the sign convention right and nothing overstated?
+   "Relative to MINERvA's published result summed into the same four muon quadrants, the sixteen-cell sums differ by +1.15%, +0.12%, -0.85% and +2.43% (in the order of Table X). All four agree within uncertainties under the correlation-bound rule: the first three for any non-negative correlation between the two results, and the high-pT, high-p_parallel quadrant for correlations up to 0.98. No joint chi-squared can be formed, since the cross-covariance between the two results needs MINERvA's universes, which are not public."
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).

@@ -1,0 +1,36 @@
+# test_quad4_pub.py on quad4_pub.py sha256 2bcef9364292ad07c89190bdf05a75711f9205504f32ac7c7ae04379f16ea22e, test sha256 80d293e79959ab57354fabc61f01bd93af13e4008748b24580516daeef9bd4a9, nice 10, one thread, at worktree head 217eba3362f3d626febf7b241fb240fb594247ae plus these files uncommitted, 2026-12-05T08:04:31Z
+test_missing_fails (__main__.TestPins.test_missing_fails) ... ok
+test_one_byte_fails (__main__.TestPins.test_one_byte_fails) ... ok
+test_real_pass (__main__.TestPins.test_real_pass) ... ok
+test_tol (__main__.TestPrintedTol.test_tol) ... ok
+test_out_not_empty (__main__.TestPsdAndMain.test_out_not_empty) ... out directory is not empty
+ok
+test_psd (__main__.TestPsdAndMain.test_psd) ... ok
+test_stop_path_writes_record (__main__.TestPsdAndMain.test_stop_path_writes_record) ... ok
+test_corner_offdiag_fails (__main__.TestPublished.test_corner_offdiag_fails) ... ok
+test_corner_with_variance_fails (__main__.TestPublished.test_corner_with_variance_fails) ... ok
+test_corners_pass (__main__.TestPublished.test_corners_pass) ... ok
+test_cov_element_mutated (__main__.TestPublished.test_cov_element_mutated) ... ok
+test_layout_transposed_fails (__main__.TestPublished.test_layout_transposed_fails) ... ok
+test_published_side_nonzero_corner_fails (__main__.TestPublished.test_published_side_nonzero_corner_fails) ... ok
+test_published_side_synthetic (__main__.TestPublished.test_published_side_synthetic)
+Synthetic: x = 1 off the corners, 0 on them; V = I off the corners. Then S_q is the quadrant's ... ok
+test_quadrant_bins_tile (__main__.TestPublished.test_quadrant_bins_tile) ... ok
+test_text_pass (__main__.TestPublished.test_text_pass) ... ok
+test_text_value_mutated (__main__.TestPublished.test_text_value_mutated) ... ok
+test_total_pass_and_scaled_fails (__main__.TestPublished.test_total_pass_and_scaled_fails) ... ok
+test_tune_extra_zero_fails (__main__.TestPublished.test_tune_extra_zero_fails) ... ok
+test_agree (__main__.TestRule.test_agree) ... ok
+test_below (__main__.TestRule.test_below) ... ok
+test_differ (__main__.TestRule.test_differ) ... ok
+test_box_dropped_fails (__main__.TestSixteen.test_box_dropped_fails) ... ok
+test_cell_moved_fails (__main__.TestSixteen.test_cell_moved_fails) ... ok
+test_cr_s16_shift_fails (__main__.TestSixteen.test_cr_s16_shift_fails) ... ok
+test_cr_sigma_shift_fails (__main__.TestSixteen.test_cr_sigma_shift_fails) ... ok
+test_pass (__main__.TestSixteen.test_pass) ... ok
+test_wrong_matrix_fails (__main__.TestSixteen.test_wrong_matrix_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.177s
+
+OK

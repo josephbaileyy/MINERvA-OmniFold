@@ -1,0 +1,45 @@
+# v1.1: test_quad4_pub.py d4721216efff4cb0f88a6370d50499a168cf30a9d1d27bf6fca46106abec2124 on quad4_pub.py 730a61ea3d031a70435c6ec4aa1691387e792ed0656584df4ca1a92c87614c3f; nice 10, one thread; 2026-12-05T11:06:29Z; published quadrant sums formed only from synthetic values
+test_missing_fails (__main__.TestPins.test_missing_fails) ... ok
+test_one_byte_fails (__main__.TestPins.test_one_byte_fails) ... ok
+test_real_pass (__main__.TestPins.test_real_pass) ... ok
+test_tol (__main__.TestPrintedTol.test_tol) ... ok
+test_out_not_empty (__main__.TestPsdAndMain.test_out_not_empty) ... out directory is not empty
+ok
+test_psd (__main__.TestPsdAndMain.test_psd) ... ok
+test_stop_path_writes_record (__main__.TestPsdAndMain.test_stop_path_writes_record) ... ok
+test_corner_offdiag_fails (__main__.TestPublished.test_corner_offdiag_fails) ... ok
+test_corner_with_variance_fails (__main__.TestPublished.test_corner_with_variance_fails) ... ok
+test_corners_pass (__main__.TestPublished.test_corners_pass) ... ok
+test_cov_element_mutated (__main__.TestPublished.test_cov_element_mutated) ... ok
+test_layout_transposed_fails (__main__.TestPublished.test_layout_transposed_fails) ... ok
+test_published_side_nonzero_corner_fails (__main__.TestPublished.test_published_side_nonzero_corner_fails) ... ok
+test_published_side_synthetic (__main__.TestPublished.test_published_side_synthetic)
+Synthetic: x = 1 off the corners, 0 on them; V = I off the corners. Then S_q is the quadrant's ... ok
+test_quadrant_bins_tile (__main__.TestPublished.test_quadrant_bins_tile) ... ok
+test_text_pass (__main__.TestPublished.test_text_pass) ... ok
+test_text_value_mutated (__main__.TestPublished.test_text_value_mutated) ... ok
+test_total_pass_and_scaled_fails (__main__.TestPublished.test_total_pass_and_scaled_fails) ... ok
+test_tune_extra_zero_fails (__main__.TestPublished.test_tune_extra_zero_fails) ... ok
+test_agree (__main__.TestRule.test_agree) ... ok
+test_below (__main__.TestRule.test_below) ... ok
+test_differ (__main__.TestRule.test_differ) ... ok
+test_box_dropped_fails (__main__.TestSixteen.test_box_dropped_fails) ... ok
+test_cell_moved_fails (__main__.TestSixteen.test_cell_moved_fails) ... ok
+test_cr_s16_shift_fails (__main__.TestSixteen.test_cr_s16_shift_fails) ... ok
+test_cr_sigma_shift_fails (__main__.TestSixteen.test_cr_sigma_shift_fails) ... ok
+test_pass (__main__.TestSixteen.test_pass) ... ok
+test_wrong_matrix_fails (__main__.TestSixteen.test_wrong_matrix_fails) ... ok
+test_axes_mismatch_fails (__main__.TestV11.test_axes_mismatch_fails) ... ok
+test_corner_column_fails (__main__.TestV11.test_corner_column_fails) ... ok
+test_cov_text_count_and_uniqueness (__main__.TestV11.test_cov_text_count_and_uniqueness) ... ok
+test_offdiagonal_projection_independent (__main__.TestV11.test_offdiagonal_projection_independent)
+Random PSD V (zero on the corners) and random x: S and the 4x4 must equal sums written out here from ... ok
+test_per_box_shares (__main__.TestV11.test_per_box_shares) ... ok
+test_pins_include_rule_and_sig (__main__.TestV11.test_pins_include_rule_and_sig) ... ok
+test_printed_zero_must_be_exact (__main__.TestV11.test_printed_zero_must_be_exact) ... ok
+test_tiling_fails_off_edge (__main__.TestV11.test_tiling_fails_off_edge) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.488s
+
+OK
