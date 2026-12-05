@@ -330,6 +330,9 @@ def check_idents(s, want, when):
 def step_tool(cfg, s, produced, log):
     out = cfg["out"]
     held = verified_idents(s, produced)
+    if held and not s.get("receipt"):          # the director's closure review: the read-identity check needs a receipt
+        raise Refused(STOP, f"{s['name']}: it reads verified inputs {sorted(held)} but declares no receipt, so the "
+                            f"identity it read cannot be checked")
     for dep in s.get("consumes", []):
         prev = produced.get(dep["step"])
         if prev is None:

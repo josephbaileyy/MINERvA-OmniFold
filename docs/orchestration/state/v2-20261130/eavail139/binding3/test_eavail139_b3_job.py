@@ -663,6 +663,25 @@ class TestVerifyRedump(unittest.TestCase):
         r, steps = self._verified_patch()
         self.assertEqual(r.run(steps), 0, r.stop())
 
+    def test_r4_a_verified_reader_without_a_receipt_refuses_before_it_runs(self):
+        """the director's closure review: no receipt, no recorded read identity, so no run"""
+        r, steps = self._verified_patch()
+        for k in ("receipt", "out_field"):
+            del steps[-1][k]
+        orig, ran = job.run_proc, []
+
+        def spy(cfg_, s_, argv, cwd):
+            ran.append(s_["name"])
+            return orig(cfg_, s_, argv, cwd)
+        job.run_proc = spy
+        try:
+            rc = r.run(steps)
+        finally:
+            job.run_proc = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("declares no receipt", r.stop())
+        self.assertNotIn("patch-x", ran)
+
     def test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses(self):
         """read b3-p-r4 (STOP rule a): the directory swapped and restored around the read; the tool's own recorded
         identity is another inode, though both endpoint checks see the verified one"""
@@ -672,7 +691,7 @@ class TestVerifyRedump(unittest.TestCase):
 
     def _patch_reader(self, r):
         return {"name": "t-patch", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["badrc"],
-                "inputs": [str(self.omni)]}
+                "inputs": [str(self.omni)], "receipt": f"{r.ns}/out/t-patch.json"}    # a verified reader needs one
 
     def test_r3_a_verified_input_rewritten_before_its_reader_refuses(self):
         """read b3-p-r3 item 1: a same-size rewrite after verify, before the patch tool reads it"""
