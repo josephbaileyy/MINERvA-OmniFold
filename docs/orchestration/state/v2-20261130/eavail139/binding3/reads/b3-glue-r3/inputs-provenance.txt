@@ -1,0 +1,1 @@
+inputs: copied files at 1cfa0b502d790ad5b825efca190557f2eefbcd6f plus the round-2 reports; assembled in ~/eav139-plan/reads/b3-glue-r3/inputs

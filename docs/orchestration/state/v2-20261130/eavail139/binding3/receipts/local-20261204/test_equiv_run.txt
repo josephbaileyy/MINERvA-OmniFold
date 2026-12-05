@@ -1,0 +1,42 @@
+test_a_dropped_non_sentinel_row_fails (__main__.TestAlign.test_a_dropped_non_sentinel_row_fails) ... ok
+test_a_moved_sentinel_row_fails (__main__.TestAlign.test_a_moved_sentinel_row_fails) ... ok
+test_a_sentinel_in_the_redump_refuses (__main__.TestAlign.test_a_sentinel_in_the_redump_refuses) ... ok
+test_aligned_pair_passes_in_order (__main__.TestAlign.test_aligned_pair_passes_in_order) ... ok
+test_count_must_be_exact (__main__.TestAlign.test_count_must_be_exact) ... ok
+test_identical_passes_with_zero_count (__main__.TestE1.test_identical_passes_with_zero_count) ... ok
+test_nan_pairs_are_equal_but_nan_vs_number_fails (__main__.TestE1.test_nan_pairs_are_equal_but_nan_vs_number_fails) ... ok
+test_one_ulp_passes_and_is_counted (__main__.TestE1.test_one_ulp_passes_and_is_counted) ... ok
+test_read_p_r1_counterexamples_fail (__main__.TestE1.test_read_p_r1_counterexamples_fail)
+0 vs float32 max (the spacing test overflowed) and 1 vs 1 - 2**-23 (two steps below 1.0) both FAIL ... ok
+test_read_p_r2_max_versus_inf_fails (__main__.TestE1.test_read_p_r2_max_versus_inf_fails) ... ok
+test_shape_mismatch_refuses (__main__.TestE1.test_shape_mismatch_refuses) ... ok
+test_signed_zero_is_one_point (__main__.TestE1.test_signed_zero_is_one_point) ... ok
+test_two_ulp_fails (__main__.TestE1.test_two_ulp_fails) ... ok
+test_a_signed_zero_in_another_column_differs (__main__.TestE2.test_a_signed_zero_in_another_column_differs)
+read b3-p-r1: E2 is BYTE equality; value equality let +0.0 -> -0.0 pass ... ok
+test_another_column_differing_fails (__main__.TestE2.test_another_column_differing_fails) ... ok
+test_dtype_change_fails (__main__.TestE2.test_dtype_change_fails) ... ok
+test_equal_passes_and_ignores_the_eavail_column_and_provenance (__main__.TestE2.test_equal_passes_and_ignores_the_eavail_column_and_provenance) ... ok
+test_identical_nan_bytes_agree (__main__.TestE2.test_identical_nan_bytes_agree) ... ok
+test_key_set_mismatch_refuses (__main__.TestE2.test_key_set_mismatch_refuses) ... ok
+test_missing_mass_key_refuses (__main__.TestE2.test_missing_mass_key_refuses) ... ok
+test_object_versus_unicode_axes_differ (__main__.TestE2.test_object_versus_unicode_axes_differ) ... ok
+test_read_p_r3_identical_nan_in_another_mcgen_column_agrees (__main__.TestE2.test_read_p_r3_identical_nan_in_another_mcgen_column_agrees)
+the round-1 case itself: a NaN in a non-E_avail MCgen column, bit-identical in both, is equal ... ok
+test_a_move_far_from_any_edge_fails (__main__.TestE3.test_a_move_far_from_any_edge_fails) ... ok
+test_a_move_onto_the_edge_from_far_fails (__main__.TestE3.test_a_move_onto_the_edge_from_far_fails)
+read b3-p-r1: 0.01 -> 0.4 with the second value ON the edge is no rounding move ... ok
+test_a_move_within_one_ulp_of_the_edge_passes (__main__.TestE3.test_a_move_within_one_ulp_of_the_edge_passes) ... ok
+test_a_two_bin_jump_fails (__main__.TestE3.test_a_two_bin_jump_fails)
+both values within one step of the crossed edge, but two bins apart (read b3-p-r2: edges one step apart, so ... ok
+test_no_moves_passes (__main__.TestE3.test_no_moves_passes) ... ok
+test_read_p_r2_e3_clauses (__main__.TestE3.test_read_p_r2_e3_clauses)
+each E3 clause alone fails it: a pT move with E_avail unchanged (another coordinate differs), a float32 ... ok
+test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison (__main__.TestE3.test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison)
+read b3-p-r3: through coords_differing (what denominators_both_paths calls), not a hand-made list ... ok
+test_verdict_needs_all_three (__main__.TestE3.test_verdict_needs_all_three) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.012s
+
+OK

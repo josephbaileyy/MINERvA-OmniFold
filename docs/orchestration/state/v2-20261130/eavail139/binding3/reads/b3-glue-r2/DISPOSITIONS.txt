@@ -1,0 +1,46 @@
+Binding 3, 2f glue, read round 2 (delta check on fa44cc9a). codex-school2 (gpt-6.2-sol, high, read-only): NOT READY
+(8 round-1 items OPEN; new: 1 BLOCKER, 3 MAJOR, 1 MINOR). Grok 1.0.100 (grok-4.7, high, read-only): READY (all 16
+round-1 items CLOSED; new: 1 MINOR). Dispositions by ibu-chi, 2026-12-04, in binding 3 r1.1 (636b5952) and r1.2.
+Tests 60, mutants 57/57 (each killed by its named test; any ERROR is INVALID).
+
+codex round-2 NEW
+B  R5 never reads MP-1 lat_zero.npz's bytes -> FIXED: fdc.require(lat_zero.npz, MP1_ZERO["lat_npz"]) as :280.
+   Tests test_mp1_zero_source_changed_refuses (exit 4), test_mp1_zero_source_missing_refuses (exit 5). Mutant
+   R5_ZERO_SOURCE_PIN_OFF.
+M  R6 reads data_pot/flux from the patched npz -> FIXED: read from the ORIGINAL lat_<X> as :259-260, and the patch
+   must carry the same values (fdc.same_array). Tests test_the_original_pot_is_the_one_checked (codex's counterexample),
+   test_a_patched_npz_pot_differing_from_the_original_refuses, test_the_npz_pot_term_alone_refuses. Mutants
+   R6_PATCHED_POT_EQUAL_OFF, R6_NPZ_POT_TERM_OFF; the POT-from-patched variant is equivalent given the equality check
+   (runner docstring).
+M  the difference report's .partial unchecked -> FIXED: both .partial files are outputs: alias-checked, lexists-refused
+   and fdc.fresh'd. Tests test_a_difference_report_partial_linked_to_an_input_refuses (exit 2),
+   test_a_dangling_difference_report_partial_refuses (exit 3). Mutant DIFF_PARTIAL_DROPPED.
+M  reversed POT readers undetectable -> FIXED in the tests: the reader stubs answer only for their own file (NaN
+   otherwise). Mutants MERGED_POT_READER_SWAPPED, FLUX_POT_READER_SWAPPED (killed by the clean case).
+m  a key-set-only difference unnamed -> FIXED: the report carries _keys_only_in. Test
+   test_a_key_set_only_bkg_difference_is_named. Mutant R5_KEYSET_NOT_REPORTED.
+
+codex round-1 items still OPEN at round 2
+codex 2 / Grok 5 / codex 9 (pins from the current committed fetch) -> RESIDUAL BY DESIGN, stated: the glue cannot
+   authenticate its own arguments. Each pin is an argument of the 2f config, which its builder copies from the
+   committed P fetch's SHA256SUMS; that config's sha is pinned by the 2f connect and sent to the director before it
+   runs (the standing rule). The glue's part, closed: one read per receipt, derived role paths, every pin re-checked
+   against the bytes it reads.
+codex 3 (the success receipt omits MP-1 zero's receipt) -> FIXED: all_vs_mp1_zero.mp1_zero_patch_receipt = [path,
+   sha]. Asserted in test_a_clean_all_checks_against_two_independent_patches. Mutant R5_ZERO_RECEIPT_NOT_RECORDED.
+codex 5 (a same-size merge swapped at the path during P, restored before 2f) -> FIXED: R2 binds P's recorded read of
+   the merge (the patch tool's READS row: ino, dev, size, mtime, ctime before = after) to the inode on disk now; a
+   replaced or restored file has another inode or ctime. Tests test_a_merge_replaced_after_p_refuses (same bytes, new
+   inode), test_a_receipt_without_a_read_of_the_merge_refuses. Mutant R2_READ_IDENTITY_OFF.
+codex 6 (a dangling .partial symlink passes fresh) -> FIXED: every output and both .partial paths are refused if
+   os.path.lexists. Test test_a_dangling_partial_symlink_refuses. Mutants LEXISTS_OFF, OUT_PARTIAL_DROPPED.
+codex 8 / Grok 6 (ImportError from ROOT inside the POT reader escapes) -> FIXED: ImportError is a refusal (exit 5).
+   Test test_root_import_error_is_a_refusal. Mutant IMPORT_ERROR_ESCAPES.
+codex 10 (the merge-triple mutant removes all three; the refusal helper turns any exception into a kill) -> FIXED:
+   three mutants, one per operand (R6_MERGE_PERIOD_OFF, R6_MERGE_OUT_OFF, R6_MERGE_SHA_OFF); the helpers turn only
+   the listed input-error classes into failures (raised `from None`, so no chained traceback), and any other exception
+   stays an ERROR, which the runner counts INVALID.
+
+Grok round-2 NEW
+m  an empty equal array in the report raises before it is written -> FIXED: an empty array differs in no row. Test
+   test_an_empty_equal_array_does_not_break_the_report (Grok's input). Mutant R5_EMPTY_ARRAY_GUARD_OFF.

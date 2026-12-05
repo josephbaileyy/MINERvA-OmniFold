@@ -1,0 +1,12 @@
+# the deploy clone's size bound (read b3-p-r1, MAJOR quota): measured on the lane's checkout at 98c08623db5cf324d39471ff43cb299e3e93de93, 2026-12-04T20:09:04Z
+# git count-objects -v:
+count: 5414
+size: 86232
+in-pack: 142900
+packs: 3
+size-pack: 644280
+prune-packable: 0
+garbage: 0
+size-garbage: 0
+# git ls-tree -r -l HEAD | sum of blob sizes:
+tree_bytes 1253497086

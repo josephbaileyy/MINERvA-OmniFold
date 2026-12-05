@@ -1,0 +1,17 @@
+READ-ONLY DELTA CHECK, round 3, of GLUE code. Read only the files in the current directory. No network. Never write
+anywhere except your one final report (printed to stdout). Cite file:line.
+
+fd_ct_check_v2.py replaces ONE step of a historical job (fd_ct_period_inputs.py run_check, unmodified) for inputs
+re-expressed by a patch tool (eavail139_patch-npz-mode-excerpt.py; the receipt's READS rows come from
+eavail139_patch-write_receipt-excerpt.py). The design: binding3-sections-3-and-5b.md. Round 2: r2-codex-report.txt
+(NOT READY) and r2-grok-report.txt (READY, one MINOR); the lane's dispositions: DISPOSITIONS-r2.txt. The changes since
+round 2: glue-r2-to-r3.diff; the files as they now stand: fd_ct_check_v2.py, test_fd_ct_check_v2.py,
+mutants_fd_ct_check_v2.py; logs: receipt-*.txt.
+
+This is a DELTA check, not a fresh review:
+1. For EACH item the round-2 reports raised (codex: the 8 OPEN round-1 items and the 5 new ones; Grok: its MINOR),
+   one line: CLOSED or OPEN, with file:line. For the item the dispositions call RESIDUAL BY DESIGN (codex 2/9, Grok 5),
+   answer whether the stated residual is the only remaining part: CLOSED (residual accepted as stated) or OPEN.
+2. Then: new defects in the CHANGED lines only (glue-r2-to-r3.diff), severity BLOCKER/MAJOR/MINOR, file:line, a
+   concrete failing input. Nothing in unchanged lines; no style.
+3. Last line exactly one of: READY / NOT READY.
