@@ -1,0 +1,95 @@
+***************************************************************************
+                          NOTICE TO USERS
+
+Lawrence Berkeley National Laboratory operates this computer system under 
+contract to the U.S. Department of Energy.  This computer system is the 
+property of the United States Government and is for authorized use only.
+Users (authorized or unauthorized) have no explicit or implicit 
+expectation of privacy.
+
+Any or all uses of this system and all files on this system may be
+intercepted, monitored, recorded, copied, audited, inspected, and disclosed
+to authorized site, Department of Energy, and law enforcement personnel,
+as well as authorized officials of other agencies, both domestic and foreign.
+By using this system, the user consents to such interception, monitoring,
+recording, copying, auditing, inspection, and disclosure at the discretion
+of authorized site or Department of Energy personnel.
+
+Unauthorized or improper use of this system may result in administrative
+disciplinary action and civil and criminal penalties. By continuing to use
+this system you indicate your awareness of and consent to these terms and
+conditions of use. LOG OFF IMMEDIATELY if you do not agree to the conditions
+stated in this warning.
+
+*****************************************************************************
+
+Login connection to host x3115c0s21b0n0:
+
+host login30
+== bytes 5656 sha256 17ce1e914cf375371eea34c4a15e870cffccca33a66cf12337d3c81f513be107 mtime 1796377948
+== redacted {"banned": 0, "protected": 0, "relative": 0}
+-- begin
+{
+ "failed_outside": 2224,
+ "failed_outside_sample": [
+  "/global/homes/j/josephrb/.conda/envs/lib/python311.zip",
+  "/global/homes/j/josephrb/.conda/lib/python311.zip",
+  "/global/homes/j/josephrb/.rootlogon.C",
+  "/global/homes/j/josephrb/.rootlogon.py",
+  "/global/homes/j/josephrb/lib/python311.zip",
+  "/global/homes/j/lib/python311.zip",
+  "/global/homes/lib/python311.zip",
+  "/global/lib/python311.zip",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/include/c++/12.3.0",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/include/c++/12.3.0/bits",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/include/c++/12.3.0/ext",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/sysroot/usr/include",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/sysroot/usr/include/bits",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/sysroot/usr/include/linux",
+  "/global/u2/j/josephrb/.conda/_build_env/x86_64-conda-linux-gnu/sysroot/usr/include/sys",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/Pythia8",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail/conversions",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail/input",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail/iterators",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail/meta",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail/meta/call_std",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/detail/output",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/nlohmann/thirdparty/hedley",
+  "/global/u2/j/josephrb/.conda/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_p/include/vdt",
+  "/global/u2/j/josephrb/.conda/envs/root-source/bindings/tpython/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/base/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/cont/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/imt/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/meta/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/multiproc/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/rint/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/thread/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/core/unix/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/geom/gdml/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/geom/geom/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/geom/geombuilder/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/geom/geompainter/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/geom/webviewer/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/asimage/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/fitsio/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/gpad/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/gpadv7/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/graf/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/gviz/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/postscript/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/primitivesv7/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/x11/inc",
+  "/global/u2/j/josephrb/.conda/envs/root-source/graf2d/x11ttf/inc"
+ ],
+ "n_events": 19375,
+ "n_rows": 43,
+ "n_unlisted": 0,
+ "pass": false,
+ "problems": [
+  "child-exit: process 1254699 exited 1"
+ ],
+ "reads_sha256": "9ff3f0e1f888083ca87834e5090018feb51f47e41a401069eb50b66054b57218"
+}
+-- end

@@ -3,6 +3,19 @@
 The current list. Each item was ruled non-blocking under the director's rule: blocking means a false STOP of a
 correct run, or a gate that can miss something correct producers really emit. The source of each item is named.
 
+## From round 18's reads (delta-read-r18/grok-18b/grok-18b-report.txt; the director, 2026-12-04)
+
+- **execveat's pathname by position.** `parse_trace` takes an exec's path, and round 18b's `path_cut`, from the
+  first quoted string. A quoted dirfd annotation before the pathname (a `-y`-style `3<"…">`) would supply both. It is
+  unreachable as pinned (RULINGS-A2.md, round 18b, by design): make-flux's trace argv (run_gevgen_v3.sh:35, in the
+  sha-pinned deploy) has no -y, -yy or -s, so a dirfd prints as an integer or AT_FDCWD. Due if that argv ever changes:
+  take the PATH_ARG-th quoted string for both.
+- **Round 18b's test gaps** (Grok Q4; no code gap). (a) No test cuts an execveat pathname, so a mutant that sets
+  `path_cut` False for execveat survives. (b) No test passes bytes as a problem (a decode mutant survives). (c) The
+  unlisted mode names are not identity-checked against READS_SUMMARY_NAMES. (d) The SUMMARY regex is built from
+  READS_CLASSES itself, so a widened set widens the test; it needs a literal list. Due at pg_verify.py's next byte
+  change, with mutants for (a)–(c).
+
 ## From B1's receipt (probe/pg-probe.out at 040b3c70; the director, 2026-11-26)
 
 - **The strace self-test's temp directory.** `strace_self_test` removes its `/tmp/pgst*` directory with

@@ -1,0 +1,123 @@
+I'll do a read-only delta review of the rev-2 comparator against the round-1 findings, the amendment, and the tests. First I'll read the inputs and the prior reports.
+
+Round-1 findings are in. Next I’ll read the rev-2 comparator, the diff, and the amendment against those defects.
+
+The comparator and amendment are in. I’ll check the producer, the diff, and the new tests and mutants against each round-1 finding.
+
+The structure checks are in place. I’ll read the new tests and hunt for anchors, equivalent mutants, and rule lines nothing kills.
+
+The new rule lines are in place. I’ll check anchor uniqueness and the amendment’s hashes against the source, without running the suite or touching data files.
+
+Rev 2 closes the round-1 comparator fail-opens. Two evidence gaps are still major, so the amendment is not ready to bind. No suite was run, and the recorded npz files were not opened. SHA-256 below is of the source files in `inputs/`.
+
+## Still open
+
+**MAJOR — Codex 9, partial.** The mutation receipt is still empty. `IBUCOV-F-BINDING-3-AMENDMENT-4.md:124-126` leaves targeted and full scores as `__TARGETED__` and `__FULL__`, and says the 05:16Z run on `d7f90101` is void because the disk filled. `mutants_ibucovf_gpu.py:265` still scores every nonzero suite exit as a kill. The new check at `mutants_ibucovf_gpu.py:259-263` does abort the run when `make_gpu_driver.py` fails for a Python mutant.
+
+**MAJOR — Codex 10, partial.** The default fake row was rewritten, and `gpu_row()` was not. `test_ibucovf_gpu.py:614` defaults to elapsed `225` and `energy=71195`, with a comment that this is job 62555107 with the JobID swapped to 5151. `test_ibucovf_gpu.py:565-572` still says no recorded regular row exists, and `gpu_row()` still emits elapsed `623` and `energy=192516` from job 60145930. The QOS tests at `test_ibucovf_gpu.py:754-758` overwrite state with `gpu_row()`. The CPU reference itself is the recorded product (`test_ibucovf_gpu.py:678-680`). Nothing asserts `225` or `71195`.
+
+**MINOR — Codex 4, partial.** A whole missing central control, an empty `ks`, an empty `xsec`, and a one-sided empty container are refused (`ibucovf_gpu.py:236-237`, `:283-284`, `:293-294`, `:187-197`). Deleting a non-residual leaf such as `cells_covered` on both sides still reproduces: `ibucovf_gpu.py:253` only requires the three residual paths. The amendment’s rule (`IBUCOV-F-BINDING-3-AMENDMENT-4.md:56-68`) allows that.
+
+**MINOR — Codex 8 and Grok 7, partial.** New mutants cover xsec dtype, shape, ndim, size, rows, both tolerance boundaries, and `_num`’s bool exclusion (`mutants_ibucovf_gpu.py:107-118`). No mutant removes only the `ks` shape term in `ibucovf_gpu.py:280`. The non-empty list loop at `ibucovf_gpu.py:198-199` has no mutant and no test that fails if it stops yielding. Only the C-ROO config key is rewired (`mutants_ibucovf_gpu.py:94`).
+
+**MINOR — Codex 12, partial.** All 76 anchors aimed at `ibucovf_gpu.py` occur once in that file. `mutants_ibucovf_gpu.py:71-72` still anchors `XSEC_RTOL = 1e-10 ` and `NONRESIDUAL_RTOL = 1e-10 ` with a trailing space. A spacing change aborts the run at `mutants_ibucovf_gpu.py:251`.
+
+**MINOR — Codex 13, partial.** `IBUCOV-F-BINDING-3-AMENDMENT-4.md:27` now says no CPU-vs-CPU pair was run. C-NULLU’s `1e-8` (`:54-55`) appears nowhere else in `inputs/`. `test_ibucovf_gpu.py:219-220` checks `n_over_rtol == 0` and `max_rel > 0`, and does not check 1517/1792 or `1.05e-13`.
+
+**MINOR — Codex 14 and the new `%.40r` path, partial.** Inclusive `<=` is stated (`IBUCOV-F-BINDING-3-AMENDMENT-4.md:52, 65-68`) and tested (`test_ibucovf_gpu.py:310-311, 346-361`). A dtype, shape, ndim, empty, row, or non-finite refusal still returns `"xsec": {}` (`ibucovf_gpu.py:286`, filled only at `:300-302`). `%.40r` at `ibucovf_gpu.py:244, 259, 265` truncates `repr(10**400)` to 40 characters. The verdict still refuses. Pass-leaf tests compare `%r` (`test_ibucovf_gpu.py:247-249`) with that `%.40r`; they agree while the repr is at most 40 characters.
+
+**MINOR — Codex 15 and Grok 9, partial on wording only.** The old `±` claims and the 71/113 counts are gone. Two leftovers: “in both orders” (`IBUCOV-F-BINDING-3-AMENDMENT-4.md:106`) covers `n*(1+2e-10)` both ways, while `n+1` is only `(n, n+1)` (`test_ibucovf_gpu.py:332`), and inf, NaN, and `10**400` are the same value on both sides (`:335-337`). The prose pilot path (`:94-96`) omits the `connects-20261202` parent that `test_ibucovf_gpu.py:30` uses.
+
+**MINOR — new, row count uses `.size`.** `ibucovf_gpu.py:282` sets `nk = a["ks"].size`, and `:295-296` prints that number as `len(ks)`. For the producer’s 1-D `ks` (`ibucov_f_unit.py:271`) they are equal. A 2-D `ks` whose `size` differs from `len` passes with `size` rows. The message then names the wrong quantity.
+
+**MINOR — new, nested `pass`.** `ibucovf_gpu.py:243` reads `pass` only on each control object. A deeper key named `pass` with equal numeric `1`s takes the `1e-10` path at `:263-265`. `unit_controls` puts `pass` only on the control object (`ibucov_f_unit.py:189-209`).
+
+**MINOR — new, meta raises inside `compare`.** A non-object meta raises `ValueError` at `ibucovf_gpu.py:306-307`. `test_ibucovf_gpu.py:367-368` requires that raise. `main` catches it (`ibucovf_gpu.py:358-360`) and returns 7. A non-object `.done` is a diff, not a raise (`:318-320`). A bad `c2` raises from `residual_thresholds` (`:218-221`) and the CLI test expects `REFUSED` (`test_ibucovf_gpu.py:394-395`). Amendment line 69 says malformed input never raises.
+
+## 1. Round-1 closure
+
+**Codex 1 — CLOSED.** `ibucovf_gpu.py:243` refuses any control `pass` that fails `is not True`. `test_ibucovf_gpu.py:243-249` expects the cpu and gpu messages for `0`, `1`, `1.0`, `None`, `"true"`, and `"FAIL"` on every central control.
+
+**Codex 2 — CLOSED.** `KEY_RE` at `ibucovf_gpu.py:56` and `:191-192` rejects a key that is not a full match of `[A-Za-z0-9_.-]+`, so `/` and `[` never enter the path map. A top-level `"C-FILL/max_rel"` fails the central-set check at `:236-237`. Tests: `test_ibucovf_gpu.py:280-295` and `:270-271`.
+
+**Codex 3 — CLOSED.** `ibucovf_gpu.py:287-288` requires both xsec dtypes to be `np.float64` before finiteness or `_rel`. `test_ibucovf_gpu.py:426-435` refuses same-dtype float32, float16, and longdouble, and float32 versus float64 at equal values.
+
+**Codex 4 — PARTIAL.** See the minor above. Empty products and a missing whole control are closed; a non-residual leaf removed on both sides is not.
+
+**Codex 5 — CLOSED.** `10**400` on a residual fails `0 <= w <= thr` without calling `float` (`ibucovf_gpu.py:258`). On a non-residual, `_finite` returns false on `OverflowError` (`:208-213`). `.done` of `[]` or `null` is a diff (`:318-320`). `c2: null` raises `ValueError`, and `main` turns that into exit 7 (`test_ibucovf_gpu.py:370-395`).
+
+**Codex 6 — CLOSED.** Residuals are exact-message both orders, including the threshold (`test_ibucovf_gpu.py:308-318`). Every recorded `pass` is flipped on the GPU product and on the CPU product (`:232-241`). `cells_covered` is inside tolerance and outside it in both orders (`:330-334`). The injected config still moves only `c_roo_rtol` (`:410-415`), and that is enough to kill `a4-config-key`.
+
+**Codex 7 — CLOSED.** `a4-residual-finite-off` and `a4-objects-off` are deleted in `rev2.diff:213` and `:222-224`. `a4-bool-either` (`mutants_ibucovf_gpu.py:86`) now meets an exact `"True / 1"` message at `test_ibucovf_gpu.py:324-325`, so falling through to `json.dumps` fails the test.
+
+**Codex 8 — PARTIAL.** See the minor above.
+
+**Codex 9 — PARTIAL.** See the major above.
+
+**Codex 10 — PARTIAL.** See the major above.
+
+**Codex 11 — CLOSED.** `test_ibucovf_gpu.py:417-435` pins the dtype and shape messages, including equal values in another float dtype. `test_ibucovf_gpu.py:730-739` requires `max_rel > 0` and `n_over_rtol == 0` after the one-bit flip.
+
+**Codex 12 — PARTIAL.** See the minor above.
+
+**Codex 13 — PARTIAL.** See the minor above.
+
+**Codex 14 — PARTIAL.** See the minor above. The “amendment 5” collision is fixed: `IBUCOV-F-BINDING-3-AMENDMENT-4.md:87-88` means declaration section 15, and `:133` means the later bulk package.
+
+**Codex 15 — CLOSED.** Source counts are 81 `def test_` methods, 30 in `Compare`, 133 mutant entries, 45 of them `a4-*` (21) plus `r-*` (24). SHA-256 of the three Python files equals the table at `IBUCOV-F-BINDING-3-AMENDMENT-4.md:43-46`. `config.json` hashes to `b0a70cc3c21325bc…`, matching the prefix at line 64. The `±` wording is replaced at lines 109-110.
+
+**Grok 1 — CLOSED.** Same evidence as Codex 1.
+
+**Grok 2 — CLOSED.** Same evidence as Codex 7. `False` is now in the residual list at `test_ibucovf_gpu.py:312`, which is what makes a bool-as-zero residual observable.
+
+**Grok 3 — CLOSED.** `test_ibucovf_gpu.py:232-241` writes `pass: False` into each recorded CPU control and each recorded GPU control, and expects that side’s structure message.
+
+**Grok 4 — CLOSED.** `r-num-bool` is `mutants_ibucovf_gpu.py:113`. With the bool exclusion removed, `False` satisfies `0 <= False <= 1e-9`. `test_ibucovf_gpu.py:312-315` expects a refusal.
+
+**Grok 5 — CLOSED.** Empty dict and empty list are leaves (`ibucovf_gpu.py:187-189`, `:195-197`). `test_ibucovf_gpu.py:297-302` expects a one-sided path diff and a pass when both sides carry the same empty container.
+
+**Grok 6 — CLOSED.** Same-dtype float16 and float32 are refused (`ibucovf_gpu.py:287-288`). The central names are pinned (`:55`, `:236-237`) against `ibucov_f_unit.py:47`. Empty xsec is refused (`:293-294`).
+
+**Grok 7 — PARTIAL.** See the minor above. `r-xsec-ge`, `r-nonres-lt`, and `r-residual-lt` (`mutants_ibucovf_gpu.py:115-117`) now flip the three inclusive boundaries, and the tests at `test_ibucovf_gpu.py:310-311` and `:346-361` kill them.
+
+**Grok 8 — CLOSED.** `test_ibucovf_gpu.py:233` requires `sorted(REC_CONTROLS) == sorted(CENTRAL_CONTROLS)`. Non-boolean `pass` is applied to all six controls (`:243-249`). The driver plants `REC_CPU` and `REC_CPU_DONE` (`:678-680`).
+
+**Grok 9 — PARTIAL.** See Codex 14, Codex 15, and the wording minor. Placeholders remain at `IBUCOV-F-BINDING-3-AMENDMENT-4.md:124-126`.
+
+## 2. New fail-open, fail-closed, and exception paths
+
+No new fail-open shows up for a pair shaped like `unit_controls`. `pass` must be the boolean `True` (`ibucovf_gpu.py:243`). Alias keys raise before the leaf dict is built (`:191-192`, `:247-250`). Both xsec arrays must be float64 before `_rel` (`:287-288`), so the longdouble cast to float64 inf or 0 is not reached. `0 <= nan` and `0 <= inf` are false, so dropping `np.isfinite` on residuals (`rev2.diff:107-110`) still refuses. `_finite` (`:208-213`) keeps a huge integer off `_rel`.
+
+The four minors above (truncation, `.size` versus `len`, nested `pass`, meta raising inside `compare`) are the new edges. A top-level non-string key also makes `sorted(ca)` raise `TypeError` at `ibucovf_gpu.py:237`; JSON object keys are strings, and `main` catches `TypeError` (`:358`).
+
+Refusing float16, float32, and longdouble, refusing an empty `ks` or `xsec`, and refusing a non-finite or non-float integer leaf are the amendment’s rule (`IBUCOV-F-BINDING-3-AMENDMENT-4.md:49-68`), and the tests expect those refusals. A float64 pair at relative difference exactly `0.5` with the tolerance patched to `0.5` reproduces (`test_ibucovf_gpu.py:355-358`).
+
+## 3. Tests and mutants
+
+133 names, all unique. 76 anchors hit `ibucovf_gpu.py` exactly once. The other 57 target `ibucovf_gpu_connect.template.sh`, which is not in `inputs/`. Four anchors are shared by mutants that replace them differently, each applied to a fresh copy, and each source string still occurs once: the ks `tobytes` line, `0 <= w <= thr[p]`, the residual side loop, and the pass side loop.
+
+Lines added in rev 2 that have a killing test and a mutant: central set, control-object check, `is not True`, each pass side, key check, widened regex, empty dict, empty list, float64, xsec shape, ndim, size, rows, empty ks, `_num` bool exclusion, overflow handler, `>` versus `>=`, both `<` boundary flips, residual CPU side, `.done` object, meta object, and `c2` object.
+
+Lines without a mutant, or without a test that fails if the line is weakened: the non-empty list loop (`ibucovf_gpu.py:198-199`); the `ks` shape term alone (`:280`); the `c_fill_rtol` and `c_sim_rtol` literals; CPU-only `False` on `argv_equal` and `finite/10` and `finite/5` (CPU `1` does exercise that branch, at `test_ibucovf_gpu.py:325`).
+
+No new mutant is verdict-equivalent. `r-pass-is-true` (`!= True`) accepts `1` and `1.0` because `1 == True`, and `test_ibucovf_gpu.py:245` includes both. These mutants are killed because they raise, or because the diff string changes, rather than because a second verdict appears: `r-control-object-off`, `r-done-object-off`, `r-meta-object-off`, `r-c2-object-off`, `r-xsec-shape-off` (broadcast `ValueError`), `r-xsec-size-off` (`r.max()` on an empty array), and `r-finite-overflow` (`np.asarray(10**400, np.float64)` raises). That is a real suite failure. It is also the scoring rule Codex 9 still objects to.
+
+Weak assertions that can still fail: `test_ibucovf_gpu.py:277` only checks that the message starts with `"controls "`; `:351` uses `assertTrue` for relative `0.6`; `:449-451` and `:490-491` only use `assertFalse` for the int64 view and the int64 xsec. The float64 isolation test at `:426-435` covers the dtype rule. No assertion is constant.
+
+## 4. Amendment versus code and tests
+
+Matches: `ibucovf_gpu.py` `d1a3b22f428db99abc6e33fcb064ef1fc5435a05b33296ba8c63bdc5c2c1b3cd`; `test_ibucovf_gpu.py` `25458a5fbbdb90fa229669180bcfd27e5597f97ee4ceed10ae3f3d3e3bc9ae11`; `mutants_ibucovf_gpu.py` `6a2f100d144f91c6f3b29d9cb30c473dfd0015b0a8577330ac7f2ad26afc30da`. The same GPU hash is the pin added at `rev2.diff:186`. `config.json` is `b0a70cc3c21325bc08121e5f6c5a55526471749e45a221ac15332c6554cc2e38`, and `c_fill_rtol`, `c_roo_rtol`, and `c_sim_rtol` are `1e-9` (`config.json:3-5`). Counts 81, Compare 30, 133, and 45 match. `CENTRAL_CONTROLS` matches `ibucov_f_unit.py:47`.
+
+Mismatches:
+
+- Line 120 says rev 2 closes each round-1 finding. Codex 9 and 10 are still open in substance.
+- Lines 124-126 leave the mutation scores blank and mark the only cited run void.
+- Line 69 says malformed input never raises. `compare` raises on a non-object meta (`ibucovf_gpu.py:306-307`), and the test requires the raise (`test_ibucovf_gpu.py:367-368`). A bad `.done` returns a diff and prints `REPRO DIFFERS` (`test_ibucovf_gpu.py:384-388`).
+- Lines 99-100 say the driver’s GPU sacct row is the 62555107 row with only the JobID changed. `gpu_row()` is a different row (`test_ibucovf_gpu.py:565-572`). The receipt that would confirm `225` and `71195` is not in `inputs/`.
+- Lines 75-76 say the JSON records xsec `max_rel`, the over-tolerance count, and the tolerance. Structural and non-finite refusals leave `xsec` as `{}`.
+- Line 106’s “in both orders” does not match `n+1` or the same-value nonfinites, as cited above.
+- Lines 54-55 cite C-NULLU `1e-8` and `pilot-verdict.txt`, which are not in `inputs/`.
+- Line 44’s connect-script hash `2a7e02a8…` cannot be checked: `ibucovf_gpu_connect.sh` is not in `inputs/`. The 57 template anchors are in the same position.
+- “81 tests OK (124 s)” matches the method count. This read did not execute the suite.
+
+Verdict: DO NOT BIND.

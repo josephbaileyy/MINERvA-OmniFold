@@ -1,0 +1,6 @@
+Public GET, one request, recorded.
+url: https://arxiv.org/src/1906.00111v3/anc/MINERvA_Flux_pdg14_500MeVBins.csv
+http_status: 200   fetched_utc: 2026-12-05T08:19:19Z
+sha256: 2f00972e0d0a5f7b31877267832499a866ec1bbb193c796103e0678129e32cd5
+This equals the ibu-chi lane's pin (state/ibu-chi2-20261123/flux/inputs.sha256). Not committed.
+Header: BinLow(GeV),BinHigh(GeV),Flux(neutrinos/m^2/POT/GeV); 200 bins of 0.5 GeV over 0-100 GeV.

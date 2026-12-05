@@ -1,0 +1,32 @@
+REFUSED: the unmutated suite fails:
+ {
+   "cpu": "111",
+   "gpu": "111"
+  },
+  "seconds": {
+   "cpu": 10.0,
+   "gpu": 10.0
+  }
+ },
+ "reproduces": false,
+ "xsec": {
+  "max_rel": 0.0,
+  "n_over_rtol": 0,
+  "rtol": 1e-10
+ }
+}
+REPRO DIFFERS
+REFUSED: ValueError: npz keys ['ks', 'meta', 'x', 'xsec']
+REFUSED: usage: see the module docstring
+_main__.Compare.test_xsec_columns_are_the_2d_cells)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpl1mni_cy/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_gpu.py", line 187, in test_xsec_columns_are_the_2d_cells
+    import ibucov_f_core as core
+ModuleNotFoundError: No module named 'ibucov_f_core'
+
+----------------------------------------------------------------------
+Ran 89 tests in 122.785s
+
+FAILED (errors=1)
+

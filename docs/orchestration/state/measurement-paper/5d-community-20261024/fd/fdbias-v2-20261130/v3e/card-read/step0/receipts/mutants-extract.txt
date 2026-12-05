@@ -1,0 +1,26 @@
+# base 31ef09d8864b329c67648b564dc3e845daded0fb (extractor files uncommitted; shas below); python3 -I -B mutants-extract.py; 2026-12-03T19:41:51Z
+# 2b80ed0e9d2131ad9857f276d634769ebfd2f5e8e15de06f375b202a69c3a0b4  extract-classes.py
+# 79a5ae6784c97502139b1fb755bc51f786a3b0a1fd4a8ba3546a9fe3080af5ba  harness-extract.py
+# dae7befbebae410bdc38c1805d1c86ccc7005030c95f972fa80dd1528808395c  mutants-extract.py
+BASELINE: 17 cases, all PASS
+MUTANT config-kept: KILLED by pass (0 other failing cases)
+MUTANT class-re-loose: KILLED by pass (2 other failing cases)
+MUTANT class-re-unanchored: KILLED by pass (2 other failing cases)
+MUTANT alg-filter-gone: KILLED by only-alg-type (1 other failing cases)
+MUTANT pin-check-gone: KILLED by pin-mismatch (1 other failing cases)
+MUTANT file-set-gone: KILLED by extra-file (2 other failing cases)
+MUTANT file-symlink-ok: KILLED by symlinked-file (0 other failing cases)
+MUTANT dir-symlink-ok: KILLED by symlinked-dir (0 other failing cases)
+MUTANT not-dir-unchecked: KILLED by not-dir (0 other failing cases)
+MUTANT internal-text-printed: KILLED by internal-no-text (0 other failing cases)
+MUTANT print-as-you-go: KILLED by no-partial-output-on-fail (2 other failing cases)
+MUTANT parse-reason: KILLED by malformed-xml (0 other failing cases)
+MUTANT pin-constant: KILLED by production-pins (0 other failing cases)
+MUTANT stderr-open: KILLED by stderr-silenced (0 other failing cases)
+MUTANT usage-unchecked: KILLED by usage (0 other failing cases)
+MUTANT manifest-not-required: KILLED by missing-manifest (6 other failing cases)
+MUTANT count-wrong: KILLED by pass (0 other failing cases)
+MUTANT dedupe-gone: KILLED by pass (0 other failing cases)
+MUTANT writes-a-file: KILLED by writes-nothing (0 other failing cases)
+MUTANTS 19; not killed by their target: 0; anchor errors: 0
+RC=0

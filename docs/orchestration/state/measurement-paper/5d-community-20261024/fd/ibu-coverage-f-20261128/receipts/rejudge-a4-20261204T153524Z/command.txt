@@ -1,0 +1,1 @@
+python3 -I -B gpu-bulk/ibucovf_gpu.py compare <cpu npz> <gpu npz> <cpu done> <gpu done> (paths under receipts/, see SHA256SUMS)

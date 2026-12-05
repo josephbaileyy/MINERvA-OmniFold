@@ -397,6 +397,8 @@ def parse_trace(text):
                        "directory": "O_DIRECTORY" in fl, "opath": "O_PATH" in fl})
         if call in EXECS:
             events[-1]["argv"] = exec_argv(args)      # None if it does not parse: only the interpreter family needs it
+            pm = ARG.match(args, QUOTED.search(args).start())    # round 18b (A1): strace cut the pathname itself
+            events[-1]["path_cut"] = pm is None or pm.group(2) is not None
     return events, probs
 
 
@@ -1563,13 +1565,29 @@ def cmd_trace(a):
 READS_HEADER = ("path", "scope", "mode", "by", "note")
 READS_SCOPES = ("exact", "tree")
 READS_MODES = ("read", "stat", "named")
-VERIFY_LOADER = ("/lib/ld-linux.so.2", "ld-linux.so.2", "--verify")   # round 17: ldd's 32-bit RTLDLIST probe
+# round 18: ldd's 32-bit RTLDLIST probe, as B3 run 12's trace shows it (b3-diag/b3-run12-argv0.out, 31992f04): the
+# loader run by its full path, argv[0] that same path, argv[1] --verify. Round 17 keyed argv[0] on "ld-linux.so.2",
+# which run 11's fetches printed as a basename only; no reading shows that form, so it is not accepted.
+RTLDLIST_32 = frozenset({"/lib/ld-linux.so.2"})
+VERIFY_ARG = "--verify"
 READS_PSEUDO = ("/proc", "/dev", "/sys")       # held lexically: their links name the checker's own process
 # round 17b (A2): below these a pseudo name reaches another tree (a process's root or cwd, a mapped file, a directory
 # descriptor); such a name is refused, never held lexically
 READS_PSEUDO_ALIAS = re.compile(r"^/proc/[^/]+(?:/task/[^/]+)?/(?:(?:root|cwd|map_files)/|fd/[^/]+/)|^/dev/fd/[^/]+/")
 READS_WRITE_OK = ("/dev/null",)
 READS_CAP = 100
+# round 18: the summary line's closed vocabulary (reads_check's, code_root_problem's and trace_problems' classes,
+# and the summary's own out-refused); any other token, or one glued to more text, counts as "other"
+READS_CLASSES = frozenset({
+    "child-exit", "code-root", "fchdir", "pseudo-alias", "reads-program", "resolve-failed", "symlink", "unlisted",
+    "unlisted-more", "unresolved", "internal-error", "out-refused",
+    "empty", "initial-exit", "no-pid", "truncated", "after-terminal", "killed", "no-terminal", "resume-mismatch",
+    "strace-rc", "terminal-malformed", "unfinished-overwritten", "unresumed"})
+READS_SUMMARY_MODES = ("read", "stat", "write")
+READS_SUMMARY_TAGS = ("replay", "pg")
+# round 18b (A2): the names the line may print, each the set's own string, never the input object
+READS_SUMMARY_NAMES = {k: k for k in sorted(READS_CLASSES) + ["other", *READS_SUMMARY_TAGS]}
+READS_SUMMARY_NAMES.update({m: "unlisted-" + m for m in READS_SUMMARY_MODES})
 
 
 def load_reads(text):
@@ -1634,12 +1652,13 @@ def reads_check(text, rc, cwd, w_root, rows, program="python3", real=_reads_real
     and stats are allowed and writes are not; a stat of a directory above W or the code root is allowed too. A failed
     call is not a read: it opened nothing and moved no atime (ENOENT, ENOTDIR, EACCES and the like); those outside the
     rows are counted and sampled, not stopped on. A child's exit of 1 is not a problem only for a pid whose sole exec
-    is ldd's probe VERIFY_LOADER (the 32-bit loader, argv "ld-linux.so.2 --verify ..."), which answers 1 for a 64-bit
-    file (B3 run 11, RULINGS-A2.md round 16); every other non-zero child exit still is. Round 17b (the two-family read
-    of round 17): a chdir is a no-op only as trace_check's is (no "..", the cwd itself); a /proc, /dev or /sys name is
-    held lexically only if it is absolute with no "..", and one below a process's root, cwd, map_files or a descriptor
-    is refused; the probe's path must be VERIFY_LOADER's as written; the code root must still resolve to itself; and
-    a symlink made in the trace is a problem (links are resolved after the run, when one made and removed is gone)."""
+    is ldd's 32-bit probe (round 18: its path in RTLDLIST_32, argv[0] that same path, argv[1] --verify), which answers
+    1 for a 64-bit file (B3 runs 11 and 12, RULINGS-A2.md); every other non-zero child exit still is. Round 17b (the
+    two-family read of round 17): a chdir is a no-op only as trace_check's is (no "..", the cwd itself); a /proc, /dev
+    or /sys name is held lexically only if it is absolute with no "..", and one below a process's root, cwd, map_files
+    or a descriptor is refused; the probe's path must be RTLDLIST_32's as written; the code root must still resolve to
+    itself; and a symlink made in the trace is a problem (links are resolved after the run, when one made and removed is
+    gone)."""
     try:
         return _reads_check(text, rc, cwd, w_root, rows, program, real, code_root)
     except Exception as e:                                  # fail closed, with a reason no other test expects
@@ -1729,11 +1748,13 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real, code_root=None):
 
 
 def _verify_probe(e):
-    """True for exactly ldd's 32-bit probe: a successful exec of VERIFY_LOADER's path, argv[0] its name and argv[1]
-    --verify, neither cut."""
+    """True for exactly ldd's 32-bit probe (round 18): a successful exec whose path, as written, is in RTLDLIST_32,
+    whose argv[0] is that same path and whose argv[1] is --verify, none of the three cut (round 18b: the pathname
+    too). ldd runs it as `${rtld} --verify FILE`, so argv[0] is the loader's full path (B3 run 12's trace,
+    b3-diag/b3-run12-argv0.out)."""
     argv = e.get("argv") or []
-    return (e["ok"] and e["path"] is not None and e["path"] == VERIFY_LOADER[0] and len(argv) >= 2
-            and tuple(argv[0]) == (VERIFY_LOADER[1], False) and tuple(argv[1]) == (VERIFY_LOADER[2], False))
+    return (e["ok"] and e.get("path_cut") is False and e["path"] in RTLDLIST_32 and len(argv) >= 2
+            and tuple(argv[0]) == (e["path"], False) and tuple(argv[1]) == (VERIFY_ARG, False))
 
 
 def code_root_problem(d, w_root):
@@ -1757,6 +1778,23 @@ def code_root_problem(d, w_root):
 
 
 def cmd_reads(a):
+    """The check, its record at --out, and (round 18) the summary line on stdout on every exit path, an exception or
+    an interrupt included; the record's own one-line JSON goes to stderr (the driver's reads_check.log)."""
+    rec, rc = None, 1
+    try:
+        rec, rc = _cmd_reads(a)
+    except Exception as e:                                  # fail closed, with a reason no other test expects
+        rec, rc = {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}, 1
+    finally:
+        line = reads_summary(rec, a.tag, rc)
+        if sys.stdout is None:                              # round 18b (A3): no stdout, so no line: fail closed
+            rc = 1
+        else:
+            print(line, flush=True)
+    return rc
+
+
+def _cmd_reads(a):
     try:
         text = open(a.trace).read() if os.path.exists(a.trace) else ""
         with open(a.reads, "rb") as f:
@@ -1771,12 +1809,56 @@ def cmd_reads(a):
         rec = {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}
     if os.path.exists(a.out):
         print(f"refusing to overwrite {a.out}", file=sys.stderr)
-        return 2
+        return rec, 2
     with open(a.out, "w") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
         f.write("\n")
-    print(json.dumps({"check": "reads", "pass": rec["pass"], "n_problems": len(rec["problems"])}))
-    return 0 if rec["pass"] else 1
+    print(json.dumps({"check": "reads", "pass": rec["pass"], "n_problems": len(rec["problems"])}), file=sys.stderr)
+    return rec, (0 if rec["pass"] else 1)
+
+
+def _problem_class(x):
+    """A problem's class for the summary line: its token before ": " if that token is in READS_CLASSES (unlisted split
+    by its mode word, from READS_SUMMARY_MODES only), else "other". Nothing of the problem's text is kept."""
+    if type(x) is not str:                                  # round 18b (A2): a str subclass is not a problem string
+        return "other"
+    head, sep, rest = x.partition(": ")
+    if not sep or head not in READS_CLASSES:
+        return "other"
+    if head == "unlisted":
+        mode = rest.split(" ", 1)[0]
+        return READS_SUMMARY_NAMES[mode] if mode in READS_SUMMARY_MODES else "other"
+    return READS_SUMMARY_NAMES[head]
+
+
+def reads_summary(rec, tag, rc):
+    """Round 18: one path-free line for the driver's log (so a STOP's receipt names the problem's kind): pass, the
+    number of problems, each class's count, and the record's n_unlisted and failed_outside when they are integers.
+    pass=true only for rc 0 and a passing record with no problem; an output refused is the class out-refused; no
+    record at all (an interrupt) is internal-error. Never a path, a pid, a name or other text."""
+    tag = READS_SUMMARY_NAMES[tag] if type(tag) is str and tag in READS_SUMMARY_TAGS else "pg"
+    try:
+        if not isinstance(rec, dict):
+            rec = {"pass": False, "problems": ["internal-error: no record"]}
+        probs = rec.get("problems")
+        probs = probs if isinstance(probs, list) else ["internal-error: no problems list"]
+        counts = {}
+        for x in probs + (["out-refused: the record's output exists"] if rc == 2 else []):
+            k = _problem_class(x)
+            counts[k] = counts.get(k, 0) + 1
+        ok = rc == 0 and rec.get("pass") is True and not counts
+        n = sum(counts.values()) if counts or ok else 1
+        if not ok and not counts:
+            counts = {"internal-error": 1}
+        parts = [f"[{tag}] reads-check: pass={'true' if ok else 'false'} problems={n} classes"]
+        parts += [f"{k}={counts[k]}" for k in sorted(counts)]
+        for k in ("n_unlisted", "failed_outside"):
+            v = rec.get(k)
+            if type(v) is int and v >= 0:
+                parts.append(f"{k}={v}")
+        return " ".join(parts)
+    except Exception:                                       # the line itself must never be what fails
+        return f"[{tag}] reads-check: pass=false problems=1 classes internal-error=1"
 
 
 def cmd_exe(a):
@@ -2272,6 +2354,7 @@ def main(argv=None):
         rd.add_argument("--" + k, required=True)
     rd.add_argument("--rc", type=int, required=True)
     rd.add_argument("--code-root")                  # round 17: the deploy the run verified (both drivers pass "$D")
+    rd.add_argument("--tag", choices=READS_SUMMARY_TAGS, default="pg")   # round 18: the summary line's driver tag
     e = sub.add_parser("exe-check")
     e.add_argument("--manifest", required=True)
     e.add_argument("--path", action="append")

@@ -1,0 +1,21 @@
+baseline suite passes (Layout, Gate, Compare, Driver); 19 mutants; start 2026-12-04T09:54:28Z
+g-cmp-keys-off             killed
+a4-xsec-rtol               killed
+a4-finite-off              killed
+a4-rel-zero                killed
+a4-residual-negative       killed
+a4-nonres-off              killed
+a4-config-range-off        killed
+r-central-set-off          killed
+r-pass-cpu-only            killed
+r-key-re-wide              killed
+r-xsec-ndim-off            killed
+r-ks-empty-off             killed
+r-nonres-lt                killed
+r-done-object-off          killed
+r-kind-bool                killed
+r-kind-int                 killed
+r-int-guard-ge             killed
+r-ks-rows-quantity         killed
+r-sim-map                  killed
+end 2026-12-04T10:43:25Z: 19/19 killed

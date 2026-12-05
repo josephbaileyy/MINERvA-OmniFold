@@ -118,7 +118,7 @@ QUOTA_REC = "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/
 QUOTA_TEXT = (WT / QUOTA_REC).read_text()
 # the CPU-balance gate's fixtures: recorded iris outputs (receipts/local-20261204/iris-fixtures/PROVENANCE.txt)
 IRIS_DIR = HERE / "receipts" / "local-20261204" / "iris-fixtures"
-IRIS_1124, IRIS_1205 = (IRIS_DIR / "iris-20261124.out").read_text(), (IRIS_DIR / "iris-20261205.out").read_text()
+IRIS_1124, IRIS_1205 = (IRIS_DIR / "iris-20261124.out.txt").read_text(), (IRIS_DIR / "iris-20261205.out.txt").read_text()
 M3246_1205 = "m3246               2631.7            10000.0     19913.6      20000.0"
 assert IRIS_1205.count(M3246_1205) == 1
 

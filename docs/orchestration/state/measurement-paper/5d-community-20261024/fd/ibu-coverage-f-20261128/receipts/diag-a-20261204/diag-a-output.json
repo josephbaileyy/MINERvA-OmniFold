@@ -1,0 +1,79 @@
+{
+ "diagnostic": "IBUCOV-F (a) magnitudes, director ruling 2026-12-04",
+ "inputs": {
+  "cpu": {
+   "job": "62468058",
+   "path": "connects-20261202/fetch-pilot-20261203T041251Z/pilot/central_G18.npz",
+   "sha256": "7f79580cb7e500cd6fe2a28ffb4d0bf6ab52cb405ef10532a13181b8d14dfedc"
+  },
+  "gpu": {
+   "job": "62555107",
+   "path": "connects-20261204/fetch-repro-20261204T002721Z/gpu/central_G18.npz",
+   "sha256": "c2cb47206f4987487187b167c732072e5d030ca4b4934273209509a6d3832f01"
+  }
+ },
+ "numpy": "1.26.4",
+ "result": {
+  "controls": {
+   "C-CELLS": {
+    "differing_leaves": {},
+    "differs": false,
+    "max_rel_delta": 0.0
+   },
+   "C-DATA": {
+    "differing_leaves": {},
+    "differs": false,
+    "max_rel_delta": 0.0
+   },
+   "C-FILL": {
+    "differing_leaves": {
+     "/max_rel": 0.00460829493087596
+    },
+    "differs": true,
+    "max_rel_delta": 0.00460829493087596
+   },
+   "C-G2R": {
+    "differing_leaves": {},
+    "differs": false,
+    "max_rel_delta": 0.0
+   },
+   "C-ROO": {
+    "differing_leaves": {
+     "/max_rel": 0.33333333333331955
+    },
+    "differs": true,
+    "max_rel_delta": 0.33333333333331955
+   },
+   "C-SIM": {
+    "differing_leaves": {},
+    "differs": false,
+    "max_rel_delta": 0.0
+   }
+  },
+  "deploy_head": {
+   "cpu": "d73a9c0aedf6092cb469eec4b295a212fb06f2d0",
+   "gpu": "523a7d185e1aa8bfe8e121675a1766df25afd4cd"
+  },
+  "ks_equal": true,
+  "xsec": {
+   "dtype": "float64",
+   "max_abs_delta": 3.3148546697432505e-52,
+   "max_rel_delta": 1.049735734193927e-13,
+   "n_elements": 1792,
+   "n_nonfinite_cpu": 0,
+   "n_nonfinite_gpu": 0,
+   "n_rel_over": {
+    "1e-06": 0,
+    "1e-09": 0,
+    "1e-12": 0
+   },
+   "n_unequal": 1517,
+   "shape": [
+    8,
+    224
+   ]
+  }
+ },
+ "script_sha256": "e2ea58a661c3570c2b77a7884b60396c7ae711fa313424a483216f6e93ca87a6",
+ "utc": "2026-12-04T04:53:37Z"
+}
