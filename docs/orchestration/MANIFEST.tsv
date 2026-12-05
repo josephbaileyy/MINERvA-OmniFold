@@ -13269,6 +13269,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/receipts/tests-1.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/receipts/tests-2.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-2/SHA256SUMS	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-2/console.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-2/quad4.json	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-2/rc.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-2/run-quad4.sh	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-2/stdout.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-quad4.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
