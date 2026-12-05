@@ -1,0 +1,75 @@
+The recorded v1.3 calculation supports **CONSISTENT-WITH-NORMALIZATION** for all four Tune v1 comparisons. R11 v3 needs edits before it is ready. I reviewed the archived source and receipts and recomputed the requested quantities from the printed JSON fields.
+
+## 1. Code against design
+
+**YES for the calculation and the recorded classifications. NO for one failure path in the control contract.** Paths beginning with `shape/` are relative to `regcov-20261205/`.
+
+| Check | Verdict and evidence |
+|---|---|
+| Species shifts and blocks | **YES.** The code takes half the difference of the two projected endpoints and forms \(d_s d_s^\mathsf{T}\). It uses the same routine on \(U_{16}\) and \(U_5\), and checks the \(U_{16}\) species blocks against the original builder. `shape/resp/regresp.py:59–70,185–192,196–205` |
+| Cross-talk | **YES.** The code builds its block and reports its projected shift separately. The sum includes the four primary species. `shape/resp/regresp.py:34–35,67–71,143–153,167–169` |
+| C-REP-RESP before region values | **YES.** The stage runs the 16-cell check before constructing \(U_5\) or calculating any new region value. It parses the pinned v1.2 reference earlier for later comparison. `shape/resp/regresp.py:174–205` |
+| C-PREV2 | **YES.** It compares \(V_5\), \(V_r\), \(f_T\), and every region’s share, share sigma, prediction shares, field-standard \(z\) values and class before combining. The inherited comparison uses a \(10^{-12}\) relative tolerance scaled by the largest absolute reference entry for each quantity. `shape/resp/regresp.py:113–130,203–205`, `shape/regshape.py:73–78` |
+| C-RANK | **YES.** It stops above rank 1 for a species block, including cross-talk, or above rank 4 for the sum, using a relative \(10^{-12}\) eigenvalue cutoff. The record shows ranks 1 and 4 respectively. `shape/resp/regresp.py:36–37,81–94,135–136`, `shape/resp/run-1/resp.json:162–169` |
+| C-PSD | **YES.** Both combined matrices go through the v1.2 checks for finiteness, symmetry, positive diagonals and eigenvalues within tolerance. The record reports numerical ranks 4 and 3. The helper records the expected rank bounds without enforcing them. `shape/resp/regresp.py:137–142`, `shape/regshape.py:107–121`, `shape/resp/run-1/resp.json:137–160` |
+| `sqrt_var` | **YES.** For the response-only share variance, it clamps a negative value within \(10^{-12}\) of the combined diagonal to zero and stops on a more negative or nonfinite value. `shape/resp/regresp.py:74–78,145–151` |
+| Combined \(z\) and double-ratio sigma | **YES.** The code adds \(JV_{\rm resp}J^\mathsf{T}\) to \(V_r\) and includes the prediction’s propagated share variance in both formulas. `shape/resp/regresp.py:137–161`, `shape/regshape.py:93–104,133–144` |
+| Wording class and change flag | **YES.** The signed rule receives the combined Tune v1 \(z\). The flag compares that class with the rebuilt, C-PREV2-checked v1.2 class. `shape/resp/regresp.py:162–165,203–205`, `shape/regshape.py:195–204` |
+
+**Defect.** The design requires control failures to return `rc=3` with a `stop` record. The original builder’s `species_block` can raise `SystemExit` during C-REP-RESP. That call is outside the `SystemExit` handler used for loading products, and `main` catches only the three `Stop` types. This path bypasses the failure record. The committed run returned `rc=0`. `shape/resp/DESIGN.md:71–83`, `nd-unfolding/build_cresp.py:108–114`, `shape/resp/regresp.py:178–192,235–252`, `shape/resp/run-1/rc.txt:1`
+
+## 2. C-REP-RESP
+
+**YES, as recorded.** The check compares all 16 relative sigmas for each block and for the sum against `cresp.json:86–194`. The recorded maximum relative deviations are all below \(10^{-9}\). This comparison concerns the diagonal sigmas. `shape/resp/regresp.py:97–110,174–192`, `shape/resp/run-1/resp.json:118–128`
+
+| Block | Maximum relative deviation |
+|---|---:|
+| `C_resp_proton` | `2.651212582804874e-13` |
+| `C_resp_meson` | `5.240252676230739e-14` |
+| `C_resp_em` | `1.4988010832439613e-13` |
+| `C_resp_other` | `3.1508129438861943e-13` |
+| `C_resp_xtalk` | `7.327471962526033e-14` |
+| `C_resp` | `1.1546319456101628e-14` |
+
+## 3. Recomputed results
+
+**YES.** Using \(\sigma_c=\sqrt{\sigma_{\rm field}^2+\sigma_{\rm resp}^2}\) and \(z_c=(r-\rho)/\sqrt{\sigma_c^2+\sigma_\rho^2}\) reproduces the record. The \(z\) values are descriptive and carry no calibrated significance. `shape/resp/run-1/resp.json:209–229,268–288`, `shape/run-1/shape.json:208–216,269–277`
+
+| Region | \(r\) | Tune v1 \(\rho\) | Combined share \(\sigma_c\) | Relative \(\sigma_c/r\) | Combined \(z_c\) |
+|---|---:|---:|---:|---:|---:|
+| (b) | 0.38049386 | 0.36099292 | 0.00997622 | 2.62191% | +1.954662 |
+| (a1) | 0.06858562 | 0.07092081 | 0.00160029 | 2.33328% | −1.458006 |
+
+For (b), \(D=r/\rho=1.05402028\) and \(\sigma_D=D\sqrt{(\sigma_c/r)^2+(\sigma_\rho/\rho)^2}=0.02763675\). Expressed as \(100(D-1)\), that is **5.402% with a standard deviation of 2.764 percentage points**. `shape/resp/run-1/resp.json:264–275`, `shape/run-1/shape.json:269–277`
+
+- **YES, chiefly meson.** The response adds a 2.50475% relative share sigma in quadrature with the 0.77504% field-standard sigma. The meson shift is −2.12358% and accounts for about 72% of the response share variance. Removing just its squared contribution would give \(z_c\approx+3.33\), a descriptive contrast, and restore the above-model class in that counterfactual. The actual response term changes the denominator and leaves the central share contrast fixed. `shape/resp/run-1/resp.json:264–288`, `shape/run-1/shape.json:269–282`
+- **YES, 2.5% is plausible.** Each species’ fractional share shift is \(d_{s,R}/f_R-d_{s,T}/f_T\). For (b), the meson shift in the region integral is about −2.24% and its shift in the total is about −0.12%, leaving −2.12% in the share. The total response sigma is only 0.138%. The overlapping reporting cells have response sigmas of 1.55–3.71%, and their coarse boundaries only partially overlap (b). These cell sigmas provide a scale check. The direct projection supplies the share result. `shape/regshape.py:93–104`, `shape/resp/run-1/resp.json:268–300`, `regcov.py:56–60`, `values_fived16.tex:2567–2568,3238–3252`, `shape/reads/r1/grok-4.7-report.txt:56–77`
+
+## 4. Tests
+
+**YES for the main numerical behaviors. NO for complete control-path coverage.** The 13 tests passed, the mutation baseline passed, and all 18 listed mutants were killed. Coverage includes the half-span, cross-talk exclusion, common-scale cancellation, rank refusals, reproduction failures, prediction variance in \(z\), response variance in the double ratio, and the class and change flag. `shape/resp/receipts/tests-regresp-1.log:7–26`, `shape/resp/receipts/mutants-regresp-1.log:7–26`
+
+The important gap is stage-level failure testing. The tests exercise `crep_resp` directly, so they do not establish that a failing C-REP-RESP prevents the region build and produces the required failure record. There is also no targeted test or mutant for either combined C-PSD refusal or for `sqrt_var` rejecting a materially negative variance. The common-scale test covers the near-zero result. `shape/resp/test_regresp.py:112–120,140–153,195–238`, `shape/resp/mutants_regresp.py:19–41`
+
+## 5. Dropping the run-period and prior-shape checks
+
+**YES for the wording decision at fixed central values.** For any added PSD covariance \(A\) on the integrals, the added share variance in region \(R\) is \(J_R A J_R^\mathsf{T}\ge0\). With the numerator and prediction variance fixed, \(|z|\) is nonincreasing. A region already inside \((-2,2)\) stays there. The note constructs the run-period term as a positively weighted sum of outer products and the prior-shape term as a sum of outer products. The argument settles the class decision while leaving the sizes of their share contributions undetermined. `appA_methods.tex:58–60`, `shape/regshape.py:93–104,195–204`, `shape/resp/regresp.py:137–161`
+
+**YES, a signed \(z\) can rise.** A negative \(z\) rises toward zero as its denominator increases, as (a1) did. To raise **\(|z|\)**, an incremental covariance could have a negative projection in that share direction while the final variance stays positive. A changed central value could also increase \(|r-\rho|\) enough to overcome a larger denominator. A refit with a different prior can move the central result. Adding the covariance of the tested prior shifts is the operation to which the director’s argument applies. `shape/resp/run-1/resp.json:223–229`, `appA_methods.tex:58–60`
+
+## 6. R11 v3
+
+**NO as written.** The normalization conclusion is supported. The edits needed are in how the uncertainty and regional comparisons are stated.
+
+| Draft clause | Verdict and evidence |
+|---|---|
+| Full measured phase space and factor 1.13 | **YES.** The total covers the measured fine grid and \(f_T/g_T=1.1327765\). `shape/DESIGN.md:28–38`, `shape/run-1/shape.json:291–296` |
+| Common normalization and flux | **YES.** A common multiplicative factor cancels. The field-standard share budget still records a differential flux contribution. `shape/DESIGN.md:52–57`, `shape/run-1/shape.json:96,164–171,257–264` |
+| Included and omitted uncertainty terms | **NO as a complete description.** List laterals, normalization and seeds as part of the field-standard covariance, with normalization cancelling in the shares. The four-species energy-response addition, omissions and lack of a share coverage test are supported. Describe widening as conditional on a fixed-central, PSD projection. The note defines the inflation on the sixteen-cell covariance, and this run supplies no share-level inflation projection. `shape/resp/run-1/resp.json:129–130`, `sec5_multidim.tex:87–96`, `appA_methods.tex:58–60` |
+| All four Tune v1 comparisons | **YES** to “consistent with the overall normalization difference under this uncertainty.” Use that wording in place of the stronger “agrees.” The draft uses none of the four prohibited physics phrases. All four normalization-inclusive regional central values exceed Tune v1’s, and all four combined shape classes are `CONSISTENT-WITH-NORMALIZATION`. `shape/DESIGN.md:127–140`, `shape/run-1/shape.json:187–190,218–221,249–252,279–282`, `shape/resp/run-1/resp.json:193–199,223–229,253–259,282–288` |
+| (a), (a1) and (a2) | **YES** to 0.181 with 2.9% relative sigma, Tune v1’s 0.183, and the rounded \(z\) values −0.3, −1.5 and +0.2. **NO** to “two halves.” The split gives unequal \(q_3\) intervals, so use “two subregions.” The shared caveat is understandable, but the literal requirement calls for “not a calibrated significance” next to each quoted \(z\). `regcov.py:56–60`, `shape/run-1/shape.json:177–185`, `shape/resp/run-1/resp.json:179–197,223–229,253–259`, `shape/resp/DESIGN.md:66–69` |
+| (b) and the response-driven change | **NO as written.** The shares 0.380 and 0.361, the 2.6% relative share sigma, the 0.8% field-standard share sigma and the meson-led class change are supported. Report the nominal double ratio as \(1.054\pm0.028\), or the nominal difference as 5.4% with a sigma of 2.8 percentage points, and state the normalization-consistent class explicitly. Use **\(z=+1.95\), not a calibrated significance**. The recorded \(+1.954662\) rounds to \(+2.0\) at one decimal, and the signed class uses the unrounded value. `shape/resp/run-1/resp.json:261–288`, `shape/run-1/shape.json:269–282`, `shape/regshape.py:195–204` |
+| NuWro | **YES.** The draft uses the required hydrocarbon and generator-definitions label, quotes NuWro for (a) only, and gives the correct direction and rounded \(z=+1.7\) with its caveat. `README.md:59–74`, `shape/run-1/shape.json:177–180`, `shape/resp/run-1/resp.json:171–179,193–199` |
+| Coverage count | **YES.** Section `sixteen-cell-closure-tunes` prints 1–14 of 300 across both held-out tunes and band variants. The initial score uses unscaled \(V_{\rm stat+syst}\) and omits response and run-period terms. The draft correctly attributes the count to the sixteen-cell score. `sec5_multidim.tex:165–169`, `values_fived16.tex:2630–2632` |
+
+OVERALL: NOT READY (blockers: correct (b)’s z and frame its double ratio as a nominal estimate, complete the covariance caveat, and fix the subregion wording and per-z qualifiers).
