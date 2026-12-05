@@ -6,16 +6,18 @@ Usage: eavail139_u1_job.py CONFIG          (the job script checks CONFIG's sha25
 
 A `rerun` step (EAVAIL139-BINDING-U1.md section 2) declares:
   tool, tool_cwd     the historical producer, a code file of the config, run as [python, -B, tool] + argv;
-  argv               "--flag value" pairs or "--flag=value" tokens (the historical --pairs=-:- form), nothing else;
+  subcommand         optional: the one bare token allowed, first (fd_ct_period_inputs.py unfold);
+  argv               then "--flag value" pairs or "--flag=value" tokens (the historical --pairs=-:- form), nothing else;
   flags              the EXACT flag set the argv must carry (a missing or extra flag refuses before the child starts);
   input_flags        flags whose value is a file the tool reads: each must be a file this run verified, staged,
                      copied (copy_dst) or produced (a rerun output), at the identity recorded then;
   input_files        further files the tool reads that no flag names (bank members): the same rule;
   input_dirs         directories whose members are input_files (--bank, --weights-dir): their identity (ino, dev,
                      mtime, ctime) is taken before the child and must be unchanged after it (nothing added or renamed);
-  sha_flags          {"--expect-x-sha256": "--x"}: the value must equal the PINNED sha of the file "--x" names;
-                     every --expect-*-sha256 flag of the argv must be one of them (none is carried unchecked);
-  out_flag, out_dir  the flag naming the output directory, which must be out_dir: new, under cfg["out"];
+  sha_flags          {"--expect-x-sha256": "--x"}: the value must equal the PINNED sha of the file "--x" names (or of
+                     a declared input file, when no flag names it); EVERY flag ending in -sha256 must be one of them;
+  out_flag, out_dir  the flag naming the output directory, which must be out_dir: new, under cfg["out"] (out_flag
+                     None: the producer is given named output files under out_dir, which must not exist before it);
   outputs            the files the tool must write (under out_dir); each is hashed after it and recorded.
 Every input is bracketed by its full identity before the child starts and after it ends (as the re-dump is).
 """
@@ -28,8 +30,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import eavail139_b3_job as base  # noqa: E402
 
 Refused, STOP, PREFLIGHT = base.Refused, base.STOP, base.PREFLIGHT
-RERUN_KEYS = {"name", "kind", "tool", "tool_cwd", "argv", "flags", "input_flags", "input_files", "input_dirs",
-              "sha_flags", "out_flag", "out_dir", "outputs", "inputs"}
+RERUN_KEYS = {"name", "kind", "tool", "tool_cwd", "argv", "subcommand", "flags", "input_flags", "input_files",
+              "input_dirs", "sha_flags", "out_flag", "out_dir", "outputs", "inputs"}
 IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns")
 
 
@@ -42,8 +44,13 @@ def dir_ident(st):
 
 
 def parse_flags(s):
-    """--flag value pairs, or --flag=value tokens; a bare value, a repeated flag or an empty flag refuses"""
+    """an optional declared subcommand first, then --flag value pairs or --flag=value tokens; a bare value, a repeated
+    flag or an empty flag refuses"""
     argv, out, i = s["argv"], {}, 0
+    if s.get("subcommand") is not None:
+        if argv[:1] != [s["subcommand"]]:
+            raise Refused(STOP, f"{s['name']}: argv does not start with its subcommand {s['subcommand']!r}")
+        i = 1
     while i < len(argv):
         a = argv[i]
         if not isinstance(a, str) or not a.startswith("--") or len(a) < 3:
@@ -93,11 +100,12 @@ def step_rerun(cfg, s, produced, log):
         if p not in known or st is None or not stat_mod.S_ISREG(st.st_mode) or ident(st) != known[p][0]:
             raise Refused(STOP, f"{s['name']}: input {p} is not a file this run verified or produced, at its identity")
         held[p] = ident(st)
-    unchecked = [f for f in flags if f.startswith("--expect-") and f.endswith("-sha256") and f not in s.get("sha_flags", {})]
+    unchecked = [f for f in flags if f.endswith("-sha256") and f not in s.get("sha_flags", {})]
     if unchecked:
         raise Refused(STOP, f"{s['name']}: {unchecked} carry a sha the driver would not check against a pin")
-    for k, src in s.get("sha_flags", {}).items():
-        if src not in s.get("input_flags", []) or not base.is_sha(flags.get(k)) or known[flags[src]][1] != flags[k]:
+    for k, src in s.get("sha_flags", {}).items():     # src: an input flag, or a declared input file no flag names
+        target = flags.get(src) if src in s.get("input_flags", []) else (src if src in s.get("input_files", []) else None)
+        if target is None or not base.is_sha(flags.get(k)) or known[target][1] != flags[k]:
             raise Refused(STOP, f"{s['name']}: {k} {flags.get(k)!r} is not the pinned sha of {src}")
     dirs = {}
     for d in s.get("input_dirs", []):
@@ -105,8 +113,9 @@ def step_rerun(cfg, s, produced, log):
         if st is None or not stat_mod.S_ISDIR(st.st_mode):
             raise Refused(STOP, f"{s['name']}: input dir {d} is not a directory")
         dirs[d] = dir_ident(st)
-    od = s["out_dir"]
-    if flags.get(s["out_flag"]) != od or not base.under(od, cfg["out"]) or os.path.lexists(od):
+    od = s["out_dir"]                                 # out_flag None: the producer writes named files into od
+    if (s["out_flag"] is not None and flags.get(s["out_flag"]) != od) or not base.under(od, cfg["out"]) \
+            or os.path.lexists(od):
         raise Refused(STOP, f"{s['name']}: {s['out_flag']} must be the new directory {od} under {cfg['out']}")
     if not s["outputs"] or any(not base.under(p, od) for p in s["outputs"]):
         raise Refused(STOP, f"{s['name']}: its outputs must lie under {od}")

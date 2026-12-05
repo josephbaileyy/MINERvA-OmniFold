@@ -21,6 +21,8 @@ PRODUCER = textwrap.dedent('''
     import json, os, sys
     sc = json.loads(os.environ.get("B2_SCENARIO", "{}"))
     a = sys.argv[1:]
+    if a and not a[0].startswith("--"):
+        a = a[1:]                                    # a subcommand
     kv = {}
     i = 0
     while i < len(a):
@@ -213,6 +215,56 @@ class TestRerun(unittest.TestCase):
         finally:
             u1.step_rerun = orig
         self.assertEqual(rc, 0, r.stop())
+
+    def test_a_subcommand_is_the_one_bare_token_and_must_be_declared(self):
+        r = URig()
+        s = r.rerun(subcommand="unfold"); s["argv"] = ["unfold"] + s["argv"]
+        self.assertEqual(r.go(r.steps()[:2] + [s]), 0, r.stop())
+        r = URig()
+        s = r.rerun(subcommand="unfold")                        # declared but absent
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("does not start with its subcommand", r.stop())
+        r = URig()
+        s = r.rerun(); s["argv"] = ["unfold"] + s["argv"]       # present but undeclared
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("is not a --flag", r.stop())
+
+    def test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file(self):
+        r = URig()
+        s = r.rerun(); s["argv"] += ["--receipt-sha256", sha(r.npz)]; s["flags"] = s["flags"] + ["--receipt-sha256"]
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("carry a sha the driver would not check", r.stop())
+        r = URig()
+        s = r.rerun(input_files=[str(r.npz)], input_flags=["--bkg"])
+        s["argv"] += ["--receipt-sha256", sha(r.npz)]; s["flags"] = s["flags"] + ["--receipt-sha256"]
+        s["sha_flags"] = {"--expect-npz-sha256": str(r.npz), "--expect-bkg-sha256": "--bkg", "--receipt-sha256": str(r.npz)}
+        self.assertEqual(r.go(r.steps()[:2] + [s]), 0, r.stop())
+        r = URig()
+        s = r.rerun(input_files=[str(r.npz)], input_flags=["--bkg"])
+        s["argv"] += ["--receipt-sha256", "0" * 64]; s["flags"] = s["flags"] + ["--receipt-sha256"]
+        s["sha_flags"] = {"--expect-npz-sha256": str(r.npz), "--expect-bkg-sha256": "--bkg", "--receipt-sha256": str(r.npz)}
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("is not the pinned sha of", r.stop())
+
+    def test_no_out_flag_still_needs_a_new_dir_under_out(self):
+        r = URig()
+        s = r.rerun(out_flag=None, flags=FLAGS + ["--outdir"])
+        a = s["argv"]; a[a.index("--out")] = "--outdir"
+        s["flags"] = [f for f in s["flags"] if f != "--out"]
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)              # the producer, given no --out, fails
+        r = URig()
+        orig = u1.step_rerun
+
+        def precreate(cfg_, s_, produced, log):
+            (r.ns / "out" / "unf").mkdir()
+            return orig(cfg_, s_, produced, log)
+        u1.step_rerun = precreate
+        try:
+            rc = r.go(r.steps(out_flag=None))
+        finally:
+            u1.step_rerun = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("must be the new directory", r.stop())
 
     def test_an_expect_sha_flag_outside_sha_flags_refuses(self):
         r = URig()
