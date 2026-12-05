@@ -110,7 +110,7 @@ Summing the sixteen-cell result over the hadronic coordinates gives four coarse 
 
 All four differences meet the agreement rule in Appendix~\ref{app:sixteen-cell-uncertainties}, which gives the assumed-correlation thresholds and the scan over cross-covariances. The quadrant sums are insensitive to redistributions among hadronic cells within a muon quadrant.
 
-Appendix~\ref{app:higher-dimensional-projections} also compares the quadrant sums with the 3D central values, descriptively, since no 3D covariance is reported. That comparison was declared for the 2D and 3D results only.
+Appendix~\ref{app:higher-dimensional-projections} also compares the quadrant sums with the 3D central values, for which no covariance is reported. That comparison was declared for the 2D and 3D results only.
 
 \subsection{Validation}
 
@@ -175,10 +175,10 @@ The regions can be too small for two reasons: the uninflated $V_{\mathrm{stat+sy
 \label{sec:sixteen-cell-generator-comparison}
 \label{sec:fived16-gen}
 
-\subsubsection{Descriptive comparisons of the cell integrals}
+\subsubsection{Comparisons of the cell integrals with generator predictions}
 \label{sec:fived16-gen-descriptive}
 
-Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals with three hydrocarbon predictions: GENIE 2.12.10~\cite{Andreopoulos:2009rq} without and with the Valencia meson-exchange current (MEC) contribution~\cite{Nieves:2011pp}, and MINERvA Tune v1~\cite{MINERvA:2021owq}, the unfolding prior. All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much smaller than the reported uncertainty. We also compare with NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} on carbon. All predictions use the analysis definitions of $W$ and the muon angle. \par The generated GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$, so the sixteen-cell comparison with GiBUU uses the eight cells with $p_\parallel<\fvval{h2-mid-pz}~\mathrm{GeV}/c$, which contain about $\fpeval{round(100*(\fvval{cr-QA-s16}+\fvval{cr-QC-s16})/(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16}),0)}\%$ of the reported cross section. The GiBUU prior-shape variation instead extends to $p_\parallel<\fvval{cmodel-gibuu-pz-max}~\mathrm{GeV}/c$, and the calibrated joint test uses its own domain (Sec.~\ref{sec:joint5d}). The data are normalized per nucleon of hydrocarbon (CH), so the carbon comparisons also differ in target.
+Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals with three hydrocarbon predictions: GENIE 2.12.10~\cite{Andreopoulos:2009rq} without and with the Valencia meson-exchange current (MEC) contribution~\cite{Nieves:2011pp}, and MINERvA Tune v1~\cite{MINERvA:2021owq}, the unfolding prior. All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much smaller than the reported uncertainty. In cells R08 and R14 it is more than twice the per-cell uncertainty for all three. We also compare with NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} on carbon. All predictions use the analysis definitions of $W$ and the muon angle. \par The generated GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$, so the sixteen-cell comparison with GiBUU uses the eight cells with $p_\parallel<\fvval{h2-mid-pz}~\mathrm{GeV}/c$, which contain about $\fpeval{round(100*(\fvval{cr-QA-s16}+\fvval{cr-QC-s16})/(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16}),0)}\%$ of the reported cross section. The GiBUU prior-shape variation instead extends to $p_\parallel<\fvval{cmodel-gibuu-pz-max}~\mathrm{GeV}/c$, and the calibrated joint test uses its own domain (Sec.~\ref{sec:joint5d}). The data are normalized per nucleon of hydrocarbon (CH), so the carbon comparisons also differ in target.
 
 \begin{figure}[H]
   \centering
