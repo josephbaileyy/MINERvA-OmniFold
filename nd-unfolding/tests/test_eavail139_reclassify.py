@@ -7,6 +7,7 @@ import copy
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -148,6 +149,7 @@ class TestWholeRecord(unittest.TestCase):
 class TestCLI(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="eavail139-reclass-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)       # 2026-12-05: one directory leaked per case
         self.src = self.tmp / "run9.json"
 
     def cli(self, *args):
