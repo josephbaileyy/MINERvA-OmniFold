@@ -1,4 +1,4 @@
-# FDBIAS V3E package (b) v1.1: the installed G18_02b card hash check (v1 ran once, run 1: NO-CANDIDATE; v1.1 NOT RUN)
+# FDBIAS V3E package (b) v1.1: the installed G18_02b card hash check (v1 ran once, run 1: NO-CANDIDATE; v1.1 ran once, run 2: PASS)
 
 **By** limitation-resolver, 2026-12-03. **Under** V3E (bound `c2d4e9b0`), the director's ruling (b) of 2026-12-02 and
 CR-1–CR-3 of 2026-12-03. Ruling (b), verbatim: "The card read is limited to config/G18_02b/ itself plus the top-level
@@ -174,3 +174,8 @@ the director before anything else is done with it (V3E §1 escalation).
 The command:
 `caffeinate -i bash connect-crd.sh <sha256 of crd-remote.py named in the GO> <parent dir>`. That is one login-node ssh.
 The record is committed before it is read, and then Addendum 1's installed side is filled.
+
+**v1.1 ran once** (run 2, 2026-12-05, bound at M `dcd52d95` by `DECISION-20261205-fdbias-cardread-v11-bound.md`,
+under every condition above: `run-2/`): `CRD-EXIT rc=0 transcript=VALID verdict=PASS err-bytes=0`. All six
+cards (three per prof flavour) equal the tag's, with COUNT 2 in each flavour. The director ruled Addendum 1's
+installed side ESTABLISHED for these three cards (`../ADDENDUM-1-DRAFT-20261202.md`). No relaunch.
