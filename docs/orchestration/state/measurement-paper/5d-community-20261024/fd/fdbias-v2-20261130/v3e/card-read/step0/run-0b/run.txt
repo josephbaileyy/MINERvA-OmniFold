@@ -1,0 +1,3 @@
+GO: the director 2026-12-03, one run of extract-classes.py 2b80ed0e9d2131ad9857f276d634769ebfd2f5e8e15de06f375b202a69c3a0b4
+command: python3 -I extract-classes.py <scratchpad>/g1802b-sealed
+ran: 2026-12-03T19:44:44Z to 2026-12-03T19:44:44Z

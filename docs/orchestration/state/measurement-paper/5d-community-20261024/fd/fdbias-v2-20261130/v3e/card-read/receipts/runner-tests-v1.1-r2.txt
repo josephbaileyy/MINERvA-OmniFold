@@ -1,0 +1,31 @@
+# head 00bfc8565355cc6305f3c79f12d108fe6782121f; python3 -I test_mutants_crd_runner.py; 2026-12-04T10:26:45Z
+# leftover /tmp/crd-harness.* before: 0
+# TMPDIR=unset; tempfile.gettempdir()=/tmp
+test_any_other_mutants_leftover_still_counts (__main__.Campaign.test_any_other_mutants_leftover_still_counts) ... ok
+test_clean_campaign (__main__.Campaign.test_clean_campaign) ... ok
+test_expected_leftover_is_removed_and_not_counted (__main__.Campaign.test_expected_leftover_is_removed_and_not_counted) ... ok
+test_expected_leftover_outside_the_harness_tmp_is_invalid (__main__.Campaign.test_expected_leftover_outside_the_harness_tmp_is_invalid) ... ok
+test_leftover_directories_fail_the_campaign (__main__.Campaign.test_leftover_directories_fail_the_campaign) ... ok
+test_low_free_space_during_a_run_stops_the_campaign (__main__.Campaign.test_low_free_space_during_a_run_stops_the_campaign) ... ok
+test_oserror_in_a_run_stops_the_campaign (__main__.Campaign.test_oserror_in_a_run_stops_the_campaign) ... ok
+test_oserror_while_preparing_stops_the_campaign (__main__.Campaign.test_oserror_while_preparing_stops_the_campaign) ... ok
+test_runner_timeout_stops_the_campaign (__main__.Campaign.test_runner_timeout_stops_the_campaign) ... ok
+test_the_2026_12_04_tail_is_invalid_not_survived (__main__.Campaign.test_the_2026_12_04_tail_is_invalid_not_survived) ... ok
+test_below_the_floor_is_invalid (__main__.Classify.test_below_the_floor_is_invalid) ... ok
+test_disk_full_and_quota_are_invalid_even_beside_a_kill (__main__.Classify.test_disk_full_and_quota_are_invalid_even_beside_a_kill) ... ok
+test_errno_set (__main__.Classify.test_errno_set)
+The director's ruling (a): only infrastructure errnos (by symbolic name) or a negative one are INVALID. ... ok
+test_kill_and_survive (__main__.Classify.test_kill_and_survive) ... ok
+test_unreconciled_tally_is_invalid (__main__.Classify.test_unreconciled_tally_is_invalid) ... ok
+test_free_now_is_zero_when_unmeasurable (__main__.Monitor.test_free_now_is_zero_when_unmeasurable) ... ok
+test_start_gate_and_floor_values (__main__.Monitor.test_start_gate_and_floor_values) ... ok
+test_watched_reports_the_least_free_space_seen (__main__.Monitor.test_watched_reports_the_least_free_space_seen) ... ok
+test_reconciled (__main__.Parse.test_reconciled) ... ok
+test_unreconciled (__main__.Parse.test_unreconciled) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.140s
+
+OK
+RC=0
+# leftover /tmp/crd-harness.* after: 0
