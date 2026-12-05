@@ -1,0 +1,18 @@
+DELTA READ of new GLUE code. Read only the files in the current directory. No network. Cite file:line.
+
+fd_ct_check_v2.py replaces ONE step of a historical NERSC job (5B job A's `check`, in fd_ct_period_inputs.py run_check)
+for inputs that were re-expressed by a patch tool (eavail139_patch-npz-mode-excerpt.py: the tool's npz mode and the
+receipt it writes). The ruling it implements is in binding3-wave1-and-rulings.md and in fd_ct_check_v2.py's docstring:
+it must be GLUE ONLY, cite the patch tool's existing C-NULL from a committed fetched receipt (refusing if the receipt's
+sha is not the fetch manifest's), re-bind exactly the two checks the patch breaks (run_check's bkg-meta link at :257 and
+the ALL-vs-MP-1-zero comparison at :275-285), call fd_ct_period_inputs' own functions for the rest, and write a receipt
+that fd_ct_period_inputs.py `unfold` (run_unfold) consumes unmodified. fd_ct_period_inputs.py must NOT be modified.
+
+Check: (1) does fd_ct_check_v2 cover every check run_check performs, either re-bound or called unchanged, so that nothing
+run_check enforced is silently dropped? (2) is each re-binding sound, given the patch receipt fields the tool writes?
+(3) is the R1 manifest check sound (could a stale or substituted receipt pass)? (4) does the written receipt satisfy
+run_unfold exactly (fields, shas, the lat_bkg being the unchanged bkg)? (5) fail-closed: any path to exit 0 with a
+check skipped, any exception that escapes or is swallowed? (6) are the tests and the 9 wiring mutants meaningful, and
+what material wiring is untested?
+Output: numbered findings with severity (BLOCKER/MAJOR/MINOR), file:line, the defect and a concrete fix; then one line:
+READY or NOT READY.

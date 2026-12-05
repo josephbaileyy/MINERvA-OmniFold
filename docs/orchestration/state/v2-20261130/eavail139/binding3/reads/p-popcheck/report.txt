@@ -1,0 +1,69 @@
+## cv
+
+| Pin path | SHA prefix | Chain record | Population check |
+|---|---|---|---|
+| `/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz` | `3fcf34c28da5` | NO RECORD | no such check is recorded |
+| `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root` | `b6d2651cfdbc` | [s5c/contract.json:15](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/s5c/contract.json:15), [s5p/contract.json:16](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/s5p/contract.json:16) | s5c P2 reproduced the `of_inputs_5d.npz` measured-data coordinates exactly for 4,091,707 events, with zero difference in purity weights. [s5c/contract.json:11](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/s5c/contract.json:11), [bkg_dump_step.log:2](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/s5c/p2/bkg_dump_step.log:2) |
+
+For the run2 NPZ, I searched the amendment decision, the W-redundancy README and both seed-result files, and the s5c and s5p contracts. The README records the same digest for a fetched **run1** copy and says the original CV NPZ was not opened. The amendment decision names run2 as a separate namespace. [w-redundancy README.txt:7](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt:7), [README.txt:9](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt:9), [amendment decision:30](/Users/josephbailey/eav139-b3-wt/docs/orchestration/DECISION-20261203-eavail139-binding1-amendment2-bound.md:30)
+
+## mp1
+
+Pin paths below are relative to `/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/`.
+
+| Pin path | SHA prefix | Chain record | Population check |
+|---|---|---|---|
+| `lateral/lat_em_p1.npz` | `d0177f1ccc48` | [unfold_verify.json:585](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:585) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root` | `aa5d2c38c310` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_zero.npz` | `6ca02c3d8b09` | [unfold_verify.json:537](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:537) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_zero.root` | `7f9b3f8a94f5` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_proton_m1.npz` | `42d2c23bc683` | [unfold_verify.json:545](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:545) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root` | `542988f857c4` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_proton_p1.npz` | `38c382d9ad34` | [unfold_verify.json:553](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:553) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root` | `c4b03c20afbf` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_meson_m1.npz` | `eb2eaf7ed4fa` | [unfold_verify.json:561](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:561) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root` | `fc323232b7d0` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_meson_p1.npz` | `de17924ff9cd` | [unfold_verify.json:569](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:569) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root` | `d81a84fd5eb3` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_em_m1.npz` | `dcaf079b43e5` | [unfold_verify.json:577](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:577) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root` | `1e84ca2af57a` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_other_m1.npz` | `79586e49d589` | [unfold_verify.json:593](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:593) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root` | `0a1e039b8423` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_other_p1.npz` | `0cf92c3f7bd0` | [unfold_verify.json:601](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:601) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root` | `0862dcde1bee` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_xtalk_m1.npz` | `5cbc1f2c4e4c` | [unfold_verify.json:609](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:609) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root` | `f3688e7a7324` | NO RECORD | Measured-data match through dump |
+| `lateral/lat_xtalk_p1.npz` | `268f89651bf7` | [unfold_verify.json:617](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:617) | Measured-data match |
+| `merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root` | `72f111ed1f6b` | NO RECORD | Measured-data match through dump |
+
+**Population check for all MP-1 rows.** The lateral dumper extracted each merged ROOT file’s selected data rows and required exact equality to the `measured` array in `of_inputs_5d.npz`. All 11 dump tasks exited successfully. The separate per-playlist checks found that zero matched W2b’s `rrzero` in all 12 playlists and that all 120 shifted passes preserved unshifted branches, pass flags, and the data tree relative to their own zero pass. The comparison with the named 5D CV NPZ covered measured data only. [mp1_s1_tables.py:17](/Users/josephbailey/eav139-b3-wt/measurement-paper/phase1/mp1/mp1_s1_tables.py:17), [s5p_input_dumps.py:158](/Users/josephbailey/eav139-b3-wt/nd-unfolding/s5p_input_dumps.py:158), [s5p_input_dumps.py:165](/Users/josephbailey/eav139-b3-wt/nd-unfolding/s5p_input_dumps.py:165), [S1-REPORT.md:145](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/S1-REPORT.md:145), [S1-REPORT.md:124](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/S1-REPORT.md:124), [S1-REPORT.md:128](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/S1-REPORT.md:128)
+
+For the merged ROOT hashes, I searched the S1 report, `unfold_verify.json`, the FD-CT retention listing `ret1.out`, and the committed receipt and checksum files. The dump receipt lists the ROOT path and hashes the output NPZ. The retention listing records file sizes. [unfold_verify.json:582](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:582), [unfold_verify.json:585](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:585), [ret1.out:63](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/retention/ret1.out:63)
+
+## b5
+
+Pin paths below are relative to `/pscratch/sd/j/josephrb/fd-ct-5b-20261030/`.
+
+| Pin path | SHA prefix | Chain record | Population check |
+|---|---|---|---|
+| `dumps/lat_PA.npz` | `b4e9704a00a4` | [check_PA.json:23](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PA.json:23) | no such check is recorded |
+| `merged/runEventLoopOmniFold_5D_PA_zero.root` | `a9be297e071a` | [check_PA.json:15](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PA.json:15) | no such check is recorded |
+| `dumps/lat_PB.npz` | `33c6f685e8bc` | [check_PB.json:20](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PB.json:20) | no such check is recorded |
+| `merged/runEventLoopOmniFold_5D_PB_zero.root` | `ee004a4cd42f` | [check_PB.json:12](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PB.json:12) | no such check is recorded |
+| `dumps/lat_PC.npz` | `1ba4f4fe331f` | [check_PC.json:20](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PC.json:20) | no such check is recorded |
+| `merged/runEventLoopOmniFold_5D_PC_zero.root` | `9fcc8dee823d` | [check_PC.json:12](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_PC.json:12) | no such check is recorded |
+| `dumps/lat_ALL.npz` | `6ca02c3d8b09` | [check_ALL.json:33](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_ALL.json:33) | Indirect measured-data match. K1 passed with byte equality to MP-1 `lat_zero.npz`, whose data rows matched the CV NPZ. [FD-CT-5B-REPORT.md:100](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-REPORT.md:100), [FD-CT-5B-INPUTS.md:39](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-INPUTS.md:39) |
+| `merged/runEventLoopOmniFold_5D_ALL_zero.root` | `d44966d21727` | [check_ALL.json:21](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs/check_ALL.json:21) | Same indirect measured-data match through the `lat_ALL.npz` dump from this merge. [5b-inputs-steps.tsv:4](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/5b-inputs-steps.tsv:4), [FD-CT-5B-REPORT.md:100](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-REPORT.md:100), [FD-CT-5B-INPUTS.md:39](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-INPUTS.md:39) |
+
+For PA, PB, and PC, I searched `FD-CT-5B-INPUTS.md`, `FD-CT-5B-DECLARATION.md`, `FD-CT-5B-REPORT.md`, `5b-inputs-steps.tsv`, the four `check_*.json` files, the four merge receipts, and the input-lane logs. The recorded per-period equality check compared two dumps of each period’s own merge. The pooled K1 comparator was MP-1 zero, so the CV link above applies to measured data only. [FD-CT-5B-REPORT.md:89](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-REPORT.md:89), [FD-CT-5B-DECLARATION.md:284](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-DECLARATION.md:284), [FD-CT-5B-INPUTS.md:39](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-INPUTS.md:39)
+
+## re1
+
+| Pin path | SHA prefix | Chain record | Population check |
+|---|---|---|---|
+| `/pscratch/sd/j/josephrb/methods-paper/re1-20261022/out/3d/of_inputs_3d.npz` | `ecbff9f888ab` | [SHA256SUMS.inputs:2](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/receipts/SHA256SUMS.inputs:2) | no such check is recorded |
+| `/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/runEventLoopOmniFold_MEFHC_3D.root` | `7db0c27c8ba2` | [RE1-AMENDMENT-DECLARATION.md:145](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-AMENDMENT-DECLARATION.md:145) | no such check is recorded |
+| `/pscratch/sd/j/josephrb/methods-paper/re1-20261022/out/4d/of_inputs_4d.npz` | `a15cc6905f12` | [SHA256SUMS.inputs:4](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/receipts/SHA256SUMS.inputs:4) | no such check is recorded |
+| `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_4D_MEFHC.root` | `5a1a7b9df2bb` | [RE1-AMENDMENT-DECLARATION.md:146](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-AMENDMENT-DECLARATION.md:146) | no such check is recorded |
+
+I searched `RE1-AMENDMENT-DECLARATION.md`, `RE1-REPORT-2.md`, `re1_env.sh`, `re1_inputs.sbatch`, `SHA256SUMS.inputs`, and the three `movement_*.log` readouts. The input job paired each 3D or 4D omnifile with its own dimension’s NPZ for the background dump. RE1’s recorded 5D bitwise check compared the P5 rerun’s `xsec_flat` with P5’s stored result. [re1_inputs.sbatch:22](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/launch/re1_inputs.sbatch:22), [re1_inputs.sbatch:27](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/launch/re1_inputs.sbatch:27), [RE1-REPORT-2.md:116](/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md:116)
