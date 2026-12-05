@@ -409,7 +409,7 @@ class NodeLaunch(unittest.TestCase):
                                     "genie_v3.gst.root": dict(REC, schema=GOOD_REPLAY["gst_schema"])}))),
                                  "deleted t0/genie_v3.gst.root"),
                                 ("no gst schema in deleted", dict(rec, deleted=dict(GOOD_DELETED, t0=dict(
-                                    GOOD_DELETED["t0"], **{"genie_v3.gst.root": ROOTREC}))),
+                                    GOOD_DELETED["t0"], **{"genie_v3.gst.root": GSTREC}))),
                                  ["deleted t0/genie_v3.gst.root: schema differs from the record's",
                                   "deleted t0/genie_v3.gst.root"])):
             with self.subTest(name):

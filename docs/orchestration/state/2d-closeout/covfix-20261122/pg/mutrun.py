@@ -46,6 +46,7 @@ def sandbox():
     (tmp / N / "tests").mkdir()
     for n in ("test_covfix_pg.py", "test_pg_verify.py"):
         shutil.copy(REPO / N / "tests" / n, tmp / N / "tests" / n)
+    shutil.copytree(REPO / N / "tests" / "fixtures" / "pg_streamers", tmp / N / "tests" / "fixtures" / "pg_streamers")   # round 19: ROOT's own bytes
     (tmp / PG).mkdir(parents=True)
     shutil.copy(REPO / PG / "COVFIX-DECLARATION.md", tmp / PG / "COVFIX-DECLARATION.md")
     for d in ("probe", "record", "install"):

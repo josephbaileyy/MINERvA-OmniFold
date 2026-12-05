@@ -12,6 +12,9 @@ correct run, or a gate that can miss something correct producers really emit. Th
   agy (gemini-4-hydrogen-high): "Different branch types/layouts can produce identical root_schema". Not a seed channel
   (each gst is leak-scanned). The fix: a leaf signature (branch name, leaf type code, shape) parsed from the TTree
   object, names and codes only, with real-bytes fixtures.
+- **The runner's twin of M74 (from x19; the director, 2026-12-05).** pg-replay-g2111a.py's root_ok holds the same
+  `_schema_ok(v.get("schema"))` check on a deleted gst as the launcher's (M74, "r4: the deleted gst's schema"), but
+  install/mutants.py has no mutant on the runner's line. Add one, with the test case that kills it.
 
 ## From round 18's reads (delta-read-r18/grok-18b/grok-18b-report.txt; the director, 2026-12-04)
 
