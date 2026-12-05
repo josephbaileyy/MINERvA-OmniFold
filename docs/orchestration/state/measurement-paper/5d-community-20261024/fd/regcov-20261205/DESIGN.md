@@ -98,6 +98,10 @@ Each value carries "field-standard uncertainty: statistical and systematic unive
 response or run-period terms of the reported covariance, and without a coverage test". The sixteen-cell joint coverage
 results, 1–14 of 300 toys (`values_fived16.tex:2630-2631`, the `ll5d-njoint` keys), are the reason that sentence is needed.
 
+**Erratum (2026-12-05).** The quoted caveat's "without the inflation, bias, …" wrongly implies that the reported
+covariance has a bias term; it has none (sec5_multidim.tex:58, :167). The correct reading, and the records note, are in
+`regions-2/CAVEAT-NOTE.md`.
+
 ## 5. Controls (any failure stops the run)
 
 - **C-IN:** every file's sha256 equals §1 or its S1F row, before it is read. The universe, lateral and replica counts
