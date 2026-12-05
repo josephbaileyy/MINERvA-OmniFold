@@ -49,7 +49,7 @@ MUTANTS = [
     ("b-load-units-off", B, "    if sorted(flat) != sorted(declared_units()):\n", "    if False:\n"),
     ("b-load-limit-off", B, ' and j["limit"] == jobs.hms(j["limit_s"])):', "):"),
     ("b-load-names-off", B, 'if names != ["%s%d" % (fam, i) for i in range(1, len(names) + 1)]:', "if False:"),
-    ("b-job-of-off", B, '    if len(hits) != 1:\n        raise ValueError("no single plan job', '    if not hits:\n        raise ValueError("no single plan job'),
+    # REMOVED b-job-of-off: load_plan admits only plans whose job names are distinct, so job_of never sees a repeated name on a plan the driver uses (equivalent there; the hand-made plan in test_rev3_helpers shows the check itself).
     ("b-sbatch-deploy-off", B, '        raise ValueError("DEPLOY must be a full 40-hex commit")\n    if qos not in CHARGE_FACTOR',
      '        pass\n    if qos not in CHARGE_FACTOR'),
     ("b-sbatch-route", B, 'if p["route"] == "gpu":\n        text = gpu.sbatch_gpu', 'if p["route"] != "cpu-never":\n        text = gpu.sbatch_gpu'),
@@ -98,13 +98,15 @@ MUTANTS = [
      '    if False:\n        raise ValueError("the submission log does not end'),
     ("b-log-dup-off", B, "        if jid in seen:\n", "        if False:\n"),
     ("b-log-limit-off", B, "        if not 0 < lim <= MAX_LIMIT_S:\n", "        if False:\n"),
-    ("b-log-regex-wide", B, 'LOG_LINE = re.compile(r"([0-9]+) ([0-9]+) (ibucovf_[a-z0-9_]+)")',
+    ("b-log-regex-wide", B, 'LOG_LINE = re.compile(r"([1-9][0-9]*) ([0-9]+) (ibucovf_[a-z0-9_]+)")',
      'LOG_LINE = re.compile(r"([0-9]+) +(-?[0-9]+) (\\S+)")'),
+    ("b-log-leading-zero", B, 'LOG_LINE = re.compile(r"([1-9][0-9]*) ', 'LOG_LINE = re.compile(r"([0-9]+) '),
     ("b-log-snapshot-sha-off", B, "    if want_sha is not None and sha(raw) != want_sha:\n", "    if False:\n"),
     ("b-log-find-once", B, '    if len(hits) != 1:\n        raise ValueError("%s is logged', '    if not hits:\n        raise ValueError("%s is logged'),
     ("b-names-exact", B, "    return sorted(set(names) & got)", "    return sorted(n for n in names if any(n in g for g in got))"),
-    ("b-intent-off", B, "        if sum(1 for _j, l, n in rows if n == m.group(1) and l == int(m.group(2))) != 1:\n", "        if False:\n"),
-    ("b-intent-limit", B, "if n == m.group(1) and l == int(m.group(2))) != 1:", "if n == m.group(1)) < 1:"),
+    ("b-intent-off", B, "        if sum(1 for _j, l, nn in rows if nn == n and l == lim) < k:", "        if False:"),
+    ("b-intent-multi", B, "if nn == n and l == lim) < k:", "if nn == n and l == lim) < 1:"),
+    ("b-intent-limit", B, "if nn == n and l == lim) < k:", "if nn == n) < k:"),
     ("b-append-newline-off", B, '    if raw and not raw.endswith(b"\\n"):\n        raise ValueError("%s does not end',
      '    if False:\n        raise ValueError("%s does not end'),
     # rev 2: squeue, cancel, the CPU gate, the verdict, the pairs, the record
@@ -142,20 +144,32 @@ MUTANTS = [
     ("b-record-limit", B, " or (limits is not None and f[4] != squeue_limit(limits[f[1]]))):", "):"),
     ("b-pairs-once", B, "        if sum(1 for _j, _l, n in rows if n == name) != 1:\n", "        if False:\n"),
     ("b-markers-job", B, ' or str(d.get("job")) != jid\n', "\n"),
-    ("b-markers-deploy", B, '                    or d.get("deploy_head") != deploy\n', ""),
+    # REMOVED b-markers-deploy: read_unit (run on every marker right after) refuses a marker whose deploy_head is not the bound deploy (equivalent).
     ("b-manifest-dup", B, "    if len(names) != len(set(names)):\n", "    if False:\n"),
     ("b-polls-rc", B, "seen = next((t for k, rc, t in out if rc == 0 and t), None)", "seen = next((t for k, rc, t in out if t), None)"),
     ("t-smoke-unit", T, 'if not isinstance(d, dict) or d.get("unit") != u or', 'if not isinstance(d, dict) or'),
     ("t-smoke-sizes", T, ' or any(int(sizes[n]) != len(got[n]) for n in man):', ":"),
     ("t-smoke-node-names", T, 'if set(node) != {u + "." + e for u in units for e in ("done", "npz", "root")}:', "if False:"),
     ("t-smoke-dupkey", T, "    d = json.loads(b, object_pairs_hook=nodupes)", "    d = json.loads(b)"),
-    ("t-fetch-smoke-record", T, '[ "$(cat "$SD/submit-record.tsv" 2>/dev/null)" = "$(printf', '[ -n "$(printf'),
-    ("t-fetch-smoke-probe", T, 'QP=$(python3 -I -B "$BULK" probe-qos "$SD/test-only-premium.rc" "$SD/test-only-premium.txt") || refuse 3 "the premium probe record: $QP"',
-     'QP=$(python3 -I -B "$BULK" qos-path "$SD/qos-path.txt" | cut -d" " -f1) || refuse 3 "the premium probe record: $QP"'),
+    ("t-fetch-smoke-record", T, '[ "$(blob "$SD" submit-record.tsv)" = "$(printf', '[ -n "$(printf'),
+    ("t-fetch-smoke-probe", T, 'QP=$(python3 -I -B "$BULK" probe-qos <(blob "$SD" test-only-premium.rc) <(blob "$SD" test-only-premium.txt))',
+     'QP=$(python3 -I -B "$BULK" qos-path "$SD/qos-path.txt" | cut -d" " -f1)'),
     ("t-manifest-off", T, '|| refuse 7 "the fetch of $name: $(tail -1 "$OUT/manifest-$jid.txt")"', "|| true"),
     ("t-markers-off", T, '|| refuse 7 "the markers: $(tail -1 "$OUT/markers.txt")"', "|| true"),
     ("t-checkonly-log", T, 'if [ "$MODE" != smoke ]; then [ -f "$LOG" ] || refuse 3 "no submission log"; fi',
      'if [ "$MODE" = smoke ] && [ ! -e "$LOG" ]; then : > "$LOG"; fi; if [ "$MODE" != smoke ]; then [ -f "$LOG" ] || refuse 3 "no submission log"; fi'),
+    # rev 4: probe provenance, live smoke, lock, polls, cancel order, fetch inputs, merge
+    ("b-probe-shas", B, '        if v.get("probe_rc_sha256") != sha(probe_rc) or v.get("probe_out_sha256") != sha(probe_out):\n', "        if False:\n"),
+    ("b-probe-derive", B, '        if qos_from_probe(probe_rc, probe_out) != v["qos_path"]:\n', "        if False:\n"),
+    ("b-verdict-write-probe", B, " or qos_from_probe(probe_rc, probe_out) != qos:", ":"),
+    ("b-polls-order", B, "            if int(m.group(1)) != len(polls) + 1:\n", "            if False:\n"),
+    ("b-pairs-limit", B, "        if [l for j, l, n in rows if n == name] != [plan_lim[name]]:\n", "        if False:\n"),
+    ("t-lock-off", T, 'mkdir "$LOG.lock" 2>/dev/null || refuse 3', "true || refuse 3"),
+    ("t-lock-release", T, "  trap 'rmdir \"$LOG.lock\" 2>/dev/null' EXIT\n", ""),
+    ("t-live-smoke-row", T, '|| refuse 5 "the smoke $SJ is not, live,', '|| echo "the smoke $SJ is not, live,'),
+    ("t-live-smoke-steps", T, '|| refuse 7 "the smoke, live:', '|| echo "the smoke, live:'),
+    ("t-cpu-record-qos", T, '|| refuse 5 "job $jid: the submit record\'s QOS is not sacct\'s"', "|| true"),
+    ("t-merge-off", T, '|| refuse 7 "merge: $(tail -1 "$OUT/merge.txt")"', "|| true"),
     # the bulk driver template: routes, pins, receipt, log
     ("t-route-off", T, 'case "$ROUTE" in gpu|cpu) ;; *) echo "REFUSED: IBUCOVF_ROUTE must be gpu or cpu"; exit 2 ;; esac', ":"),
     ("t-smoke-cpu-off", T, '[ "$ROUTE" = gpu ] || { echo "REFUSED: $MODE is for the gpu route only"; exit 2; }', "true"),
@@ -184,11 +198,11 @@ MUTANTS = [
     # another unit than its member name: test_smoke_unit_and_sums_rules). (Rev 2 called it unreachable: that was wrong.)
     # REMOVED t-fetch-logged-off: the per-name awk count is rewritten as pairs-check against the log snapshot
     # (b-pairs-logged, b-record-qos-one; the log's own uniqueness by b-log-dup-off).
-    ("t-verdict-tracked-off", T, 'git -C "$VD" ls-files --error-unmatch "$(basename "$V")" > /dev/null 2>&1', "true"),
-    ("t-verdict-clean-off", T, '&& git -C "$VD" diff --quiet HEAD -- "$(basename "$V")"', "&& true"),
-    ("t-verdict-check-off", T, 'QP=$(python3 -I -B "$BULK" verdict-check <(git -C "$VD" show "HEAD:./$(basename "$V")") "$SJ" "$M" "$PLAN_SHA") \\\n      || refuse 3',
-     'QP=premium \\\n      || refuse 3'),
-    ("t-smoke-out-pairs-off", T, '[ "$(cat "$SD/exempt-pairs.txt" 2>/dev/null)" = "$SJ $SMOKE" ] || refuse 3', "true || refuse 3"),
+    ("t-verdict-tracked-off", T, '  committed "$VD" smoke-verdict.json test-only-premium.rc test-only-premium.txt \\\n', '  true \\\n'),
+    ("t-committed-bd-off", T, '  committed "$BD" exempt-pairs.txt submit-record.tsv ||', '  true ||'),
+    ("t-committed-sd-off", T, '  committed "$SD" exempt-pairs.txt submit-record.tsv test-only-premium.rc test-only-premium.txt \\\n', '  true \\\n'),
+    ("t-verdict-check-off", T, 'QP=$(python3 -I -B "$BULK" verdict-check <(blob "$VD" smoke-verdict.json)', 'QP=premium; : $(python3 -I -B "$BULK" verdict-check <(blob "$VD" smoke-verdict.json)'),
+    ("t-smoke-out-pairs-off", T, '[ "$(blob "$SD" exempt-pairs.txt)" = "$SJ $SMOKE" ] || refuse 3', "true || refuse 3"),
     # REMOVED t-smoke-out-env-off: an empty IBUCOVF_SMOKE_SUBMIT_DIR fails the exempt-pairs read just after (equivalent).
     ("t-record-qos-off", T, 'RQ=$(python3 -I -B "$BULK" record-qos "$OUT/submit-record.tsv" "$OUT/jobmap.tsv" "$ROUTE" "$PLAN") || refuse 3',
      'RQ=$PIN || refuse 3'),
@@ -207,7 +221,7 @@ MUTANTS = [
     # it, so either change alone leaves the refusal (equivalent).
     # the premium probe
     # REMOVED t-premium-probe-grep: the probe is decided in probe-qos from the recorded rc and output (b-probe-phrase, b-probe-rc).
-    ("t-premium-probe-always", T, "  QP=regular\n  if walled test-only-premium", "  QP=premium\n  if walled test-only-premium"),
+    # REMOVED t-premium-probe-always: QP is reassigned from probe-qos right after the probe, so its initial value never reaches an outcome (equivalent).
     # the submit
     ("t-bulk-qos-arg", T, '"$CONFIG" "$M" "$QP" > "$OUT/$name.sbatch"', '"$CONFIG" "$M" > "$OUT/$name.sbatch"'),
     ("t-submit-qos-arg", T, 'submit_one "$name" "$lim" "$OUT/$name.sbatch" "$QP"', 'submit_one "$name" "$lim" "$OUT/$name.sbatch" regular'),
@@ -217,7 +231,7 @@ MUTANTS = [
     ("t-opts-nodes", T, '--job-name=$1 -N 1 --exclusive --no-requeue -C gpu', '--job-name=$1 --exclusive --no-requeue -C gpu'),
     ("t-opts-off", T, "sbatch --parsable $opts \\$c", "sbatch --parsable \\$c"),
     ("t-sha-check-off", T, 'echo \\"$ssha  \\$c\\" | sha256sum -c --status -; ', ""),
-    ("t-unset-off", T, 'UNSETENV="for v in', 'UNSETENV=": ; for v in /dev/null; do :; done; # for v in'),
+    ("t-unset-off", T, 'UNSETENV="vs=', 'UNSETENV="true; : vs='),
     ("t-inv-squeue-rc", T, "q=\\$(squeue --me -h --name=$name) || exit 1;", "q=\\$(squeue --me -h --name=$name) || true;"),
     ("t-inv-sacct-rc", T, "q=\\$(sacct -X -n --name=$name -S now-14days) || exit 1;", "q=\\$(sacct -X -n --name=$name -S now-14days) || true;"),
     ("t-inv-squeue-empty", T, '--name=$name) || exit 1; test -z \\"\\$q\\"; q=', '--name=$name) || exit 1; q='),
@@ -228,15 +242,16 @@ MUTANTS = [
     ("t-log-off", T, 'python3 -I -B "$BULK" log-append "$LOG" "$jid" "$lim" "$name" || refuse 7', "true || refuse 7"),
     ("t-submit-fail-off", T, '|| refuse 6 "submitting $name failed', '|| echo "submitting $name failed'),
     ("t-jid-regex", T, '[[ "$raw" =~ ^[1-9][0-9]*$ ]]', '[[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]]'),
-    ("t-poll-count", T, '"for k in 1 2 3; do o=', '"for k in 1; do o='),
+    ("t-poll-count", T, '"$UNSETENV for k in 1 2 3; do o=', '"$UNSETENV for k in 1; do o='),
+    ("t-polls-transport", T, '  if [ "$src" = 0 ]; then', "  if true; then"),
     ("t-unseen-proceeds", T, 'if python3 -I -B "$BULK" squeue-check "$OUT/seen-$name.txt"', 'if [ ! -s "$OUT/seen-$name.txt" ] || python3 -I -B "$BULK" squeue-check "$OUT/seen-$name.txt"'),
     ("t-pair-before-verify", T, '    printf \'%s\\t%s\\t%s\\tverified\\n\'', '    echo "$jid $name" >> "$OUT/exempt-pairs.txt"; printf \'%s\\t%s\\t%s\\tverified\\n\''),
     # REMOVED t-submit-fail-off: with the refusal turned into an echo, the empty reply refuses 6 at the jid check with
     # the same text and outcome (equivalent).
     ("t-pairs-off", T, 'echo "$jid $name" >> "$OUT/exempt-pairs.txt" || refuse 7', "true || refuse 7"),
     ("t-squeue-check-off", T, 'if python3 -I -B "$BULK" squeue-check', 'if true || python3 -I -B "$BULK" squeue-check'),
-    ("t-cancel-target", T, '"$HOST" "scancel $jid"; crc=$?', '"$HOST" "scancel 1"; crc=$?'),
-    ("t-cancel-rc", T, 'if [ "$crc" = 0 ] && python3 -I -B "$BULK" cancelled', 'if python3 -I -B "$BULK" cancelled'),
+    ("t-cancel-target", T, '"$HOST" "$UNSETENV scancel $jid"; crc=$?', '"$HOST" "$UNSETENV scancel 1"; crc=$?'),
+    ("t-cancel-rc", T, 'if [ "$crc" = 0 ] && [ "$frc" = 0 ] && python3', 'if [ "$frc" = 0 ] && python3'),
     ("t-cancel-confirm", T, 'python3 -I -B "$BULK" cancelled "$OUT/confirm-$name.txt" "$jid" > /dev/null; then', "true; then"),
     ("t-cancel-stop", T, '    refuse 6 "job $jid ($name) did not match the plan or was never seen; it is cancelled',
      '    return 0; refuse 6 "job $jid ($name) did not match the plan or was never seen; it is cancelled'),
@@ -247,7 +262,8 @@ MUTANTS = [
     ("t-gpu-account", T, 'and rows[0][6] == "m3246_g" \\', 'and rows[0][6] in ("m3246_g", "m3246") \\'),
     ("t-row-state-off", T, 'and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0"\nif ok and role', "and True\nif ok and role"),
     ("t-smoke-row-off", T, '|| refuse 5 "job $SJ is not one COMPLETED 0:0 $SMOKE row', '|| echo "job $SJ is not one COMPLETED 0:0 $SMOKE row'),
-    ("t-smoke-row-pin", T, 'row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_regular', 'row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_premium'),
+    ("t-smoke-row-pin", T, '  row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_regular \\\n      || refuse 5 "job $SJ',
+     '  row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_premium \\\n      || refuse 5 "job $SJ'),
     ("t-fetch-row-off", T, '|| refuse 5 "job $jid is not one COMPLETED 0:0 $name row for the $ROUTE route', '|| echo "job $jid'),
     ("t-fetch-pin", T, 'then rok=(gpu "$PIN");', "then rok=(gpu gpu_regular);"),
     # the smoke fetch
@@ -261,7 +277,7 @@ MUTANTS = [
     # the bulk fetch
     ("t-fetch-done-off", T, '[ "$(tail -n 1 "$OUT/fetch-$jid.err")" = "FETCH-DONE $n files" ] || refuse 7', "true || refuse 7"),
     ("t-extract-off", T, '|| refuse 7 "extract of $name: $(tail -1 "$OUT/extract-$jid.txt")"', "|| true"),
-    # REMOVED t-merge-off: a merge failure cannot be reached through the driver (the fetch requests exactly the plan's names and extract verifies their digests); merge's own checks are unit-tested (b-merge-*).
+    # (t-merge-off was removed in rev 3 as unreachable; rev 4 restores it: a self-consistent renamed tar reaches merge.)
     ("t-bound-deploy", T, 'json.dump({"jobs": sorted(m.values()), "deploy_head": sys.argv[2]}',
      'json.dump({"jobs": sorted(m.values()), "deploy_head": "0" * 40}'),
 ]

@@ -1,5 +1,5 @@
 #!/bin/bash
-# IBUCOV-F bulk (BINDING-3 amendment 5, rev 3) on m3246_g (IBUCOVF_ROUTE=gpu) or m3246 (IBUCOVF_ROUTE=cpu). Each mode
+# IBUCOV-F bulk (BINDING-3 amendment 5, rev 4) on m3246_g (IBUCOVF_ROUTE=gpu) or m3246 (IBUCOVF_ROUTE=cpu). Each mode
 # is ONE connect, on its own GO, after cov2d's ack. Every mode first requires: the 12-02 stage receipt (its SHA256SUMS
 # at the pinned digest and verifying; staged-check and remap-check GO); the submission log parsed strictly (one
 # snapshot feeds every later read); and every submit intent reconciled with a logged job.
@@ -7,7 +7,7 @@
 #                the GPU gate; the deploy at M; the 19 staged copies in place (remote stat); a zero-cost --test-only
 #                of bulk job 1 at --qos=premium records qos-path.txt (premium only on rc 0 with a start estimate);
 #                <namespace>/out-smoke created; the smoke job submitted (two C08 replica units on two concurrent
-#                lanes, 15 min, regular)                                                       (0.25 GPU node-h held)
+#                lanes, 1:05:00, regular)                                                      (1.08 GPU node-h held)
 #   fetch-smoke  (IBUCOVF_SMOKE_SUBMIT_DIR = the smoke OUT, whose verified submit record and recorded premium probe
 #                are required; the QOS path is derived from that probe) its sacct row (COMPLETED 0:0, gpu_regular, m3246_g,
 #                gres/gpu=4); steps .0 and .1 COMPLETED 0:0 with OVERLAPPING Start-End (sacct -o JobID,JobName,State,
@@ -47,8 +47,8 @@ D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the scrip
 P=$(cd "$D/.." && pwd -P) || { echo "REFUSED: cannot resolve the package directory"; exit 3; }
 GPU=$D/ibucovf_gpu.py; BULK=$D/ibucovf_bulk.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py
 REMOTE=$P/ibucov_f_remote.py; CONFIG=$P/config.json; PLAN=$D/bulk-plan-$ROUTE.json
-GPU_SHA=c2afe6d69fdf4ac716f5c43d940891865fbbaaf0705ebcf9be1f36a71ed1123c
-BULK_SHA=101f6de7ff08e5c5915a37c2bfe60c05921e4397c67258b279ff15948284f053
+GPU_SHA=e03fc849a468205bdc876c71ff7f0aeffccff9bf4b4833b8366f5da04cbf9f9e
+BULK_SHA=505a2fb016a0da3c3ff8163ff3271098b4864a8df557b4621506fad609401b16
 PLAN_GPU_SHA=711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382
 PLAN_CPU_SHA=1e6870b72cf13e543e25d9c04b4c508d3e84f386359dde6532ae9c21a9f934dc
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833
@@ -66,7 +66,7 @@ RB=(/usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c
 HERE_REL=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128
 GPU_SINCE=2026-11-24T00:00:00   # GPU use was first allowed on 2026-11-24: no GPU-family job can be older
 SMOKE=ibucovf_gpu_smoke
-SMOKE_LIMIT_S=900
+SMOKE_LIMIT_S=3900   # the director's ruling: 1:05:00, so the smoke's squeue %l row has the H:MM:SS form
 SMOKE_UNITS="rep_G18_s48_1 rep_G18_s51_1"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 refuse() { echo "REFUSED: $2"; exit "$1"; }
@@ -90,6 +90,13 @@ else:
     ok = False
 sys.exit(0 if ok else 1)' "$@"
 }
+committed() {   # committed DIR FILE...: each FILE tracked and clean at HEAD in DIR's checkout
+  local d=$1 f; shift
+  for f in "$@"; do
+    git -C "$d" ls-files --error-unmatch "$f" > /dev/null 2>&1 && git -C "$d" diff --quiet HEAD -- "$f" || return 1
+  done
+}
+blob() { git -C "$1" show "HEAD:./$2"; }   # blob DIR FILE: FILE's committed bytes (never the working tree)
 pin() { local s; s=$(shasum -a 256 "$1") && [ "${s%% *}" = "$2" ] || refuse 3 "$(basename "$1") is not $2 (${s%% *})"; }
 WALL=180     # local wall (s) on each remote call: TERM, then KILL 10 s later
 FETCH_WALL=900   # the per-job fetch of fetch-bulk only (about 1000 files a job), under the same TERM/KILL rule
@@ -141,27 +148,32 @@ if { [ "$MODE" = bulk ] || [ "$MODE" = fetch-bulk ]; } && [ "$ROUTE" = gpu ]; th
   V=${IBUCOVF_SMOKE_VERDICT:-}
   [ -n "$V" ] && [ -f "$V" ] && [ ! -L "$V" ] || refuse 3 "IBUCOVF_SMOKE_VERDICT (the committed smoke-verdict.json) is required on the gpu route"
   VD=$(cd "$(dirname "$V")" && pwd -P) || refuse 3 "the verdict's directory"
-  git -C "$VD" ls-files --error-unmatch "$(basename "$V")" > /dev/null 2>&1 \
-      && git -C "$VD" diff --quiet HEAD -- "$(basename "$V")" || refuse 3 "the smoke verdict is not committed and clean in its checkout"
+  [ "$(basename "$V")" = smoke-verdict.json ] || refuse 3 "IBUCOVF_SMOKE_VERDICT must name a smoke-verdict.json"
+  committed "$VD" smoke-verdict.json test-only-premium.rc test-only-premium.txt \
+      || refuse 3 "the smoke verdict and its probe files are not committed and clean in its checkout"
   [ -n "${SJ:-}" ] || SJ=$(python3 -I -B "$BULK" log-find "$LOG" "$LOGSHA" "$SMOKE") || refuse 3 "not exactly one logged $SMOKE job: $SJ"
   # the committed blob, not the working-tree file
-  QP=$(python3 -I -B "$BULK" verdict-check <(git -C "$VD" show "HEAD:./$(basename "$V")") "$SJ" "$M" "$PLAN_SHA") \
-      || refuse 3 "the smoke verdict: $QP"
+  QP=$(python3 -I -B "$BULK" verdict-check <(blob "$VD" smoke-verdict.json) <(blob "$VD" test-only-premium.rc) \
+      <(blob "$VD" test-only-premium.txt) "$SJ" "$M" "$PLAN_SHA") || refuse 3 "the smoke verdict: $QP"
   PIN=$(python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import ibucovf_bulk as b; print(b.QOS_PIN[sys.argv[2]])' "$D" "$QP") \
       || refuse 3 "the QOS pin"
 fi
 if [ "$MODE" = fetch-smoke ]; then
   SD=${IBUCOVF_SMOKE_SUBMIT_DIR:-}
-  [ -n "$SD" ] || refuse 3 "IBUCOVF_SMOKE_SUBMIT_DIR (the smoke connect's OUT) is required"
-  [ "$(cat "$SD/exempt-pairs.txt" 2>/dev/null)" = "$SJ $SMOKE" ] || refuse 3 "the smoke OUT's exempt-pairs.txt is not '$SJ $SMOKE'"
+  [ -n "$SD" ] && [ -d "$SD" ] || refuse 3 "IBUCOVF_SMOKE_SUBMIT_DIR (the smoke connect's OUT) is required"
+  committed "$SD" exempt-pairs.txt submit-record.tsv test-only-premium.rc test-only-premium.txt \
+      || refuse 3 "the smoke OUT's records are not committed and clean in its checkout"
+  [ "$(blob "$SD" exempt-pairs.txt)" = "$SJ $SMOKE" ] || refuse 3 "the smoke OUT's exempt-pairs.txt is not '$SJ $SMOKE'"
   # the QOS path is derived from the smoke connect's recorded premium probe (its rc and output), never a token
-  QP=$(python3 -I -B "$BULK" probe-qos "$SD/test-only-premium.rc" "$SD/test-only-premium.txt") || refuse 3 "the premium probe record: $QP"
-  [ "$(cat "$SD/submit-record.tsv" 2>/dev/null)" = "$(printf '%s\t%s\tm3246_g\tgpu_regular\t15:00\t1\tverified' "$SJ" "$SMOKE")" ] \
+  QP=$(python3 -I -B "$BULK" probe-qos <(blob "$SD" test-only-premium.rc) <(blob "$SD" test-only-premium.txt)) \
+      || refuse 3 "the premium probe record: $QP"
+  [ "$(blob "$SD" submit-record.tsv)" = "$(printf '%s\t%s\tm3246_g\tgpu_regular\t1:05:00\t1\tverified' "$SJ" "$SMOKE")" ] \
       || refuse 3 "the smoke OUT has no verified submit record for $SJ"
 fi
 if [ "$MODE" = fetch-bulk ]; then
   BD=${IBUCOVF_BULK_DIR:-}
-  [ -n "$BD" ] && [ -f "$BD/exempt-pairs.txt" ] && [ -f "$BD/submit-record.tsv" ] || refuse 3 "IBUCOVF_BULK_DIR (the bulk OUT with its pairs and submit record) is required"
+  [ -n "$BD" ] && [ -d "$BD" ] || refuse 3 "IBUCOVF_BULK_DIR (the bulk OUT with its pairs and submit record) is required"
+  committed "$BD" exempt-pairs.txt submit-record.tsv || refuse 3 "the bulk OUT's pairs and submit record are not committed and clean in its checkout"
 fi
 NS=$(python3 -I -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["namespace"])' "$CONFIG") || refuse 3 "config"
 [[ "$NS" =~ ^/pscratch/sd/j/josephrb/ibucov-f-[a-z0-9-]+$ ]] || refuse 3 "namespace $NS"
@@ -171,7 +183,7 @@ echo "local gates passed: route $ROUTE, gpu $GPU_SHA, bulk $BULK_SHA, plan $PLAN
 case "$MODE" in
   smoke) CALLS=14; FETCHES=0 ;;
   fetch-smoke) CALLS=4; FETCHES=0 ;;
-  bulk) CALLS=$((6 + 7 * NJ)); FETCHES=0 ;;
+  bulk) CALLS=$((8 + 7 * NJ)); FETCHES=0 ;;
   fetch-bulk) CALLS=$((1 + NJ)); FETCHES=$NJ ;;
 esac
 NEED=$((CALLS * (WALL + 10) + FETCHES * (FETCH_WALL + 10) + 600))
@@ -184,6 +196,10 @@ print(int(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) - time
 echo "cert: ${left} s left (need $NEED)"
 [ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }
 
+if [ "$MODE" = smoke ] || [ "$MODE" = bulk ]; then   # one writer of the log and intent file at a time
+  mkdir "$LOG.lock" 2>/dev/null || refuse 3 "the ledger lock $LOG.lock exists (another connect, or a stale lock: a human clears it)"
+  trap 'rmdir "$LOG.lock" 2>/dev/null' EXIT
+fi
 mkdir "$OUT" || refuse 3 "OUT_DIR $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt" || refuse 3 "start_utc.txt"
 if [ "$MODE" = smoke ] && [ ! -e "$LOG" ]; then : > "$LOG" || refuse 3 "cannot create the submission log"; fi
@@ -231,7 +247,7 @@ sbatch_opts() {   # sbatch_opts NAME LIMIT_S QOS: every directive on the command
     printf '%s' "--account=m3246_g --qos=$3 --time=$(( $2 / 60 )) --job-name=$1 -N 1 --exclusive --no-requeue -C gpu --gpus-per-node=4"
   fi
 }
-UNSETENV="for v in \$(compgen -e | grep -E '^(SBATCH|SLURM)_' || true); do unset \$v; done;"   # in every remote sbatch call
+UNSETENV="vs=\$(compgen -e) || exit 1; for v in \$vs; do case \$v in SBATCH_*|SLURM_*) unset \$v ;; esac; done;"   # every remote Slurm call
 SQFMT='%i|%j|%a|%q|%l|%D|%b'
 submit_one() {   # submit_one NAME LIMIT_S SCRIPT QOS: intent, --test-only, upload, one checked submit, squeue check
   local name=$1 lim=$2 sb=$3 q=$4 jobf raw jid ssha opts crc ok
@@ -257,8 +273,12 @@ submit_one() {   # submit_one NAME LIMIT_S SCRIPT QOS: intent, --test-only, uplo
   python3 -I -B "$BULK" log-append "$LOG" "$jid" "$lim" "$name" || refuse 7 "job $jid ($name) is submitted but could not be logged (malformed, already logged, or the append failed): log it before any connect"
   # the job's identity: poll squeue up to 3 times, 5 s apart; each poll's output and rc recorded
   walled "squeue-$name" /dev/null "$OUT/squeue-$name.txt" "$OUT/squeue-$name.err" "${SSH[@]}" "$HOST" \
-      "for k in 1 2 3; do o=\$(squeue -h -j $jid -o '$SQFMT'); r=\$?; echo \"@@poll \$k rc=\$r\"; echo \"\$o\"; if [ \$r = 0 ] && [ -n \"\$o\" ]; then exit 0; fi; [ \$k = 3 ] || sleep 5; done; exit 0"
-  python3 -I -B "$BULK" polls "$OUT/squeue-$name.txt" "$OUT/squeue-$name" > "$OUT/seen-$name.txt"
+      "$UNSETENV for k in 1 2 3; do o=\$(squeue -h -j $jid -o '$SQFMT'); r=\$?; echo \"@@poll \$k rc=\$r\"; echo \"\$o\"; if [ \$r = 0 ] && [ -n \"\$o\" ]; then exit 0; fi; [ \$k = 3 ] || sleep 5; done; exit 0"
+  src=$?
+  : > "$OUT/seen-$name.txt" || refuse 7 "seen-$name.txt"
+  if [ "$src" = 0 ]; then   # a transport failure trusts no row: the job counts as unobserved
+    python3 -I -B "$BULK" polls "$OUT/squeue-$name.txt" "$OUT/squeue-$name" >> "$OUT/seen-$name.txt" || : > "$OUT/seen-$name.txt"
+  fi
   if python3 -I -B "$BULK" squeue-check "$OUT/seen-$name.txt" "$jid" "$name" "$ROUTE" "$q" "$lim" > /dev/null; then
     printf '%s\t%s\t%s\tverified\n' "$jid" "$name" "$(cut -d'|' -f3-6 "$OUT/seen-$name.txt" | tr '|' '\t')" >> "$OUT/submit-record.tsv" \
         || refuse 7 "submit-record.tsv"
@@ -272,20 +292,22 @@ submit_one() {   # submit_one NAME LIMIT_S SCRIPT QOS: intent, --test-only, uplo
   # THE DIRECTOR'S RULINGS (2026-12-04): a submit whose squeue row does not match the plan, OR whose identity was never
   # observed (all 3 polls failed or empty), is cancelled (only this call's digits-only jid), confirmed, and stops
   # the connect: no further submit.
-  echo "MISMATCH job $jid at $(date -u +%FT%TZ): $(head -1 "$OUT/seen-$name.txt")" >> "$OUT/cancelled.txt" \
-      || refuse 8 "job $jid ($name) did not match or was not seen, and cancelled.txt could not be written: cancel it by hand and report to cov2d and the director"
-  walled "cancel-$name" /dev/null "$OUT/cancel-$name.txt" "$OUT/cancel-$name.txt" "${SSH[@]}" "$HOST" "scancel $jid"; crc=$?
-  echo "scancel $jid rc $crc" >> "$OUT/cancelled.txt" || refuse 8 "cancelled.txt could not be written after scancel $jid"
+  walled "cancel-$name" /dev/null "$OUT/cancel-$name.txt" "$OUT/cancel-$name.txt" "${SSH[@]}" "$HOST" "$UNSETENV scancel $jid"; crc=$?
   walled "confirm-$name" /dev/null "$OUT/confirm-$name.txt" "$OUT/confirm-$name.txt" "${SSH[@]}" "$HOST" \
-      "for k in 1 2 3 4 5 6; do o=\$(sacct -X -n -P -j $jid -o JobID,State) || o=; echo \"\$o\"; case \"\$o\" in '$jid|CANCELLED'|'$jid|CANCELLED by '[0-9]*) exit 0 ;; esac; [ \$k = 6 ] || sleep 5; done; exit 1"
-  echo "cancel confirm rows: $(tr '\n' ' ' < "$OUT/confirm-$name.txt")" >> "$OUT/cancelled.txt" \
-      || refuse 8 "cancelled.txt could not be written after the confirm of $jid"
+      "$UNSETENV for k in 1 2 3 4 5 6; do o=\$(sacct -X -n -P -j $jid -o JobID,State); r=\$?; echo \"@@try \$k rc=\$r\"; echo \"\$o\"; if [ \$r = 0 ] && printf '%s\\n' \"\$o\" | grep -qxE '$jid[|]CANCELLED( by [0-9]+)?'; then exit 0; fi; [ \$k = 6 ] || sleep 5; done; exit 1"
+  frc=$?
+  AUDIT_FAIL=0
+  audit() { printf '%s\n' "$1" | tee -a "$OUT/cancelled.txt" >&2 || AUDIT_FAIL=1; }
+  audit "MISMATCH job $jid at $(date -u +%FT%TZ): $(head -1 "$OUT/seen-$name.txt")"
+  audit "scancel $jid rc $crc"
+  audit "confirm ssh rc $frc; attempts: $(tr '\n' ' ' < "$OUT/confirm-$name.txt")"
   echo "REPORT this to cov2d and the director: job $jid ($name) did not match the plan in squeue, or was never seen"
-  if [ "$crc" = 0 ] && python3 -I -B "$BULK" cancelled "$OUT/confirm-$name.txt" "$jid" > /dev/null; then
+  if [ "$crc" = 0 ] && [ "$frc" = 0 ] && python3 -I -B "$BULK" cancelled "$OUT/confirm-$name.txt" "$jid" > /dev/null; then
     echo "job $jid cancelled (confirmed CANCELLED)"
+    [ "$AUDIT_FAIL" = 0 ] || refuse 8 "job $jid ($name) is cancelled (confirmed CANCELLED), but the cancelled.txt audit could not be written"
     refuse 6 "job $jid ($name) did not match the plan or was never seen; it is cancelled (confirmed CANCELLED); no further submit in this connect"
   fi
-  refuse 8 "job $jid ($name) did not match the plan or was never seen; scancel rc $crc and sacct does not show CANCELLED: the job may still be live"
+  refuse 8 "job $jid ($name) did not match the plan or was never seen; scancel rc $crc, confirm rc $frc, and sacct does not show CANCELLED: the job may still be live"
 }
 make_out_dir() {   # make_out_dir SUB: <namespace>/SUB must not exist (nor be a link); then it is created
   walled "mkdir-$1" /dev/null "$OUT/mkdir-$1.txt" "$OUT/mkdir-$1.txt" "${SSH[@]}" "$HOST" \
@@ -398,12 +420,27 @@ for n, b in got.items():
 print("both smoke units PASS")' "$OUT/smoke.tar" "$OUT/smoke" "$SJ" "$M" $SMOKE_UNITS > "$OUT/extract.txt" 2>&1 \
       || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
   echo "$QP" > "$OUT/qos-path.txt" || refuse 3 "qos-path.txt"
+  blob "$SD" test-only-premium.rc > "$OUT/test-only-premium.rc" && blob "$SD" test-only-premium.txt > "$OUT/test-only-premium.txt" \
+      || refuse 3 "the probe files"
   python3 -I -B "$BULK" verdict-write "$OUT/smoke-verdict.json" "$SJ" "$OUT/sacct-steps.txt" "$QP" "$PLAN_SHA" "$M" \
+      "$OUT/test-only-premium.rc" "$OUT/test-only-premium.txt" \
       || refuse 3 "smoke-verdict.json"
-  echo "SMOKE PASS $SJ (qos path $QP): commit $OUT/smoke-verdict.json before the bulk"
+  echo "SMOKE PASS $SJ (qos path $QP): commit $OUT/smoke-verdict.json with its test-only-premium.rc/.txt before the bulk"
   ;;
 bulk)
   [ -w "$LOG" ] || refuse 3 "the submission log is not writable"
+  if [ "$ROUTE" = gpu ]; then   # the smoke itself, live: the verdict's stored rows authorize nothing on their own
+    walled sacct-smoke /dev/null "$OUT/sacct-smoke.txt" "$OUT/sacct-smoke.err" "${SSH[@]}" "$HOST" \
+        "${RB[*]} \"sacct -X -n -P -j $SJ -o JobID,JobName,State,ExitCode,ElapsedRaw,QOS,Account,AllocTRES\"" \
+        || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-smoke.err"
+    row_ok "$OUT/sacct-smoke.txt" "$SJ" "$SMOKE" gpu gpu_regular \
+        || refuse 5 "the smoke $SJ is not, live, one COMPLETED 0:0 gpu_regular m3246_g row: $(head -2 "$OUT/sacct-smoke.txt")"
+    walled sacct-steps /dev/null "$OUT/sacct-steps.txt" "$OUT/sacct-steps.err" "${SSH[@]}" "$HOST" \
+        "${RB[*]} \"sacct -n -P -j $SJ -o JobID,JobName,State,ExitCode,Start,End,Elapsed\"" \
+        || refuse 6 "sacct failed (rc $?; 124 = local wall); see sacct-steps.err"
+    python3 -I -B "$BULK" steps "$OUT/sacct-steps.txt" "$SJ" > "$OUT/steps.txt" \
+        || refuse 7 "the smoke, live: $(grep -h '^STOP' "$OUT/steps.txt" || head -2 "$OUT/steps.txt")"
+  fi
   fence
   python3 -I -B "$BULK" names-present "$SNAP" "$LOGSHA" "$OUT/sacct.txt" "$OUT/squeue.txt" $(cut -d' ' -f1 "$OUT/jobs.txt") \
       > "$OUT/present.txt"; g=$?
@@ -429,7 +466,8 @@ bulk)
       && [ "$(wc -l < "$OUT/exempt-pairs.txt" | tr -d ' ')" = "$NJ" ] || refuse 7 "exempt-pairs.txt does not hold $NJ unique jobs"
   ;;
 fetch-bulk)
-  cp "$BD/exempt-pairs.txt" "$OUT/exempt-pairs.txt" && cp "$BD/submit-record.tsv" "$OUT/submit-record.tsv" || refuse 3 "the bulk OUT's records"
+  blob "$BD" exempt-pairs.txt > "$OUT/exempt-pairs.txt" && blob "$BD" submit-record.tsv > "$OUT/submit-record.tsv" \
+      || refuse 3 "the bulk OUT's committed records"
   python3 -I -B "$BULK" pairs-check "$OUT/exempt-pairs.txt" "$SNAP" "$LOGSHA" "$PLAN" > "$OUT/jobmap.tsv" \
       || refuse 3 "the exempt pairs: $(tail -1 "$OUT/jobmap.tsv")"
   RQ=$(python3 -I -B "$BULK" record-qos "$OUT/submit-record.tsv" "$OUT/jobmap.tsv" "$ROUTE" "$PLAN") || refuse 3 "the submit record: $RQ"
@@ -442,6 +480,8 @@ fetch-bulk)
     if [ "$ROUTE" = gpu ]; then rok=(gpu "$PIN"); else rok=(cpu); fi
     row_ok "$OUT/sacct-$name.txt" "$jid" "$name" "${rok[@]}" \
         || refuse 5 "job $jid is not one COMPLETED 0:0 $name row for the $ROUTE route: $(head -2 "$OUT/sacct-$name.txt")"
+    [ "$(awk -F'\t' -v j="$jid" '$1 == j {print $4}' "$OUT/submit-record.tsv")" = "$(cut -d'|' -f6 "$OUT/sacct-$name.txt")" ] \
+        || refuse 5 "job $jid: the submit record's QOS is not sacct's"
   done < "$OUT/jobmap.tsv"
   deploy_check
   mkdir -m 700 "$OUT/tar" "$OUT/x" || refuse 3 "OUT/tar, OUT/x"

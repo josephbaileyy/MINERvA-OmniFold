@@ -43,11 +43,11 @@ CHARGE_FACTOR = {"premium": 2, "regular": 1}
 QOS_PIN = {"premium": "gpu_premium", "regular": "gpu_regular"}   # the exact sacct QOS of a GPU job on that path
 SMOKE_NAME = gpu.GPU_FAMILY + "_smoke"     # amendment 5: two short lanes at once, before the bulk (director 2026-12-04)
 SMOKE_LANES = [["rep_G18_s48_1"], ["rep_G18_s51_1"]]
-SMOKE_LIMIT = "00:15:00"
+SMOKE_LIMIT = "01:05:00"   # the director's ruling: squeue %l then has the H:MM:SS form
 SMOKE_OUT = "out-smoke"
 EXTS = ("done", "npz", "root")
 MAX_LIMIT_S = 43200                  # amendment 5 rev 2: no logged or planned job asks for more than 12 h
-LOG_LINE = re.compile(r"([0-9]+) ([0-9]+) (ibucovf_[a-z0-9_]+)")
+LOG_LINE = re.compile(r"([1-9][0-9]*) ([0-9]+) (ibucovf_[a-z0-9_]+)")   # no leading-zero id
 INTENT_LINE = re.compile(r"pending (ibucovf_[a-z0-9_]+) ([0-9]+)")
 ACCOUNT = {"gpu": gpu.ACCOUNT_GPU, "cpu": "m3246"}
 # the QOS squeue/sacct record for a job, by route and path: routed (cf. sacct-qos memory: -q regular -> regular_1 on
@@ -408,13 +408,16 @@ def intent_unreconciled(intent_raw: bytes, rows: list) -> list:
     by design every later mode then refuses until the operator reconciles it, since only the log proves no job."""
     if intent_raw and not intent_raw.endswith(b"\n"):
         raise ValueError("the intent file does not end with a newline")
-    bad = []
+    bad, want = [], {}
     for ln in intent_raw.decode().split("\n")[:-1] if intent_raw else []:
         m = INTENT_LINE.fullmatch(ln)
         if not m:
             raise ValueError("intent line %r" % ln[:80])
-        if sum(1 for _j, l, n in rows if n == m.group(1) and l == int(m.group(2))) != 1:
-            bad.append(m.group(1))
+        key = (m.group(1), int(m.group(2)))
+        want[key] = want.get(key, 0) + 1
+    for (n, lim), k in sorted(want.items()):
+        if sum(1 for _j, l, nn in rows if nn == n and l == lim) < k:     # one logged row per identical pending line
+            bad.append(n)
     return bad
 
 
@@ -488,10 +491,16 @@ def first_seen(raw: bytes):
     for ln in raw.decode().splitlines():
         m = re.fullmatch(r"@@poll ([1-3]) rc=([0-9]+)", ln)
         if m:
+            if int(m.group(1)) != len(polls) + 1:
+                raise ValueError("poll header %r out of order" % ln)
             cur = [int(m.group(1)), int(m.group(2)), []]
             polls.append(cur)
-        elif cur is not None and ln.strip():
+        elif cur is None:
+            raise ValueError("poll output before any header: %r" % ln[:80])
+        elif ln.strip():
             cur[2].append(ln)
+    if not polls:
+        raise ValueError("no poll at all")
     out = [(k, rc, "\n".join(t)) for k, rc, t in polls]
     seen = next((t for k, rc, t in out if rc == 0 and t), None)
     return out, seen
@@ -514,12 +523,14 @@ def cpu_gate(sacct_lines: list, rows: list, p: dict) -> dict:
     return jobs.gate(jobs.attempts_from(sac, log) + nxt)
 
 
-def write_verdict(path: Path, jid: str, steps_raw: bytes, qos: str, plan_sha: str, deploy: str) -> dict:
+def write_verdict(path: Path, jid: str, steps_raw: bytes, qos: str, plan_sha: str, deploy: str,
+                  probe_rc: bytes, probe_out: bytes) -> dict:
     v = {"schema": "ibucovf-smoke-verdict/1", "verdict": "SMOKE PASS", "smoke_jid": jid,
          "pair": "%s %s" % (jid, SMOKE_NAME), "steps": [ln for ln in steps_raw.decode().splitlines()
                                                          if ln.split("|")[0] in (jid + ".0", jid + ".1")],
-         "qos_path": qos, "plan_sha256": plan_sha, "deploy_head": deploy}
-    if qos not in CHARGE_FACTOR or len(v["steps"]) != 2:
+         "qos_path": qos, "plan_sha256": plan_sha, "deploy_head": deploy,
+         "probe_rc_sha256": sha(probe_rc), "probe_out_sha256": sha(probe_out)}
+    if qos not in CHARGE_FACTOR or len(v["steps"]) != 2 or qos_from_probe(probe_rc, probe_out) != qos:
         raise ValueError("verdict fields %s" % v)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)
     with os.fdopen(fd, "w") as f:
@@ -527,7 +538,7 @@ def write_verdict(path: Path, jid: str, steps_raw: bytes, qos: str, plan_sha: st
     return v
 
 
-def check_verdict(raw: bytes, jid: str, deploy: str, plan_sha: str) -> str:
+def check_verdict(raw: bytes, jid: str, deploy: str, plan_sha: str, probe_rc: bytes = None, probe_out: bytes = None) -> str:
     """The committed smoke verdict: its smoke jid the logged smoke, its deploy M, its plan the pinned plan. Returns
     its QOS path."""
     v = json.loads(raw.decode(), object_pairs_hook=gpu._no_dupes)
@@ -543,6 +554,12 @@ def check_verdict(raw: bytes, jid: str, deploy: str, plan_sha: str) -> str:
     if not isinstance(steps, list) or not all(isinstance(x, str) for x in steps) or \
             steps_overlap(("\n".join(steps) + "\n").encode(), jid):
         raise ValueError("the verdict's step rows are not two overlapping COMPLETED 0:0 lanes")
+    if probe_rc is not None:   # the committed probe files: at the verdict's shas, and they give the verdict's path
+        if v.get("probe_rc_sha256") != sha(probe_rc) or v.get("probe_out_sha256") != sha(probe_out):
+            raise ValueError("the committed probe files are not the ones the verdict records")
+        if qos_from_probe(probe_rc, probe_out) != v["qos_path"]:
+            raise ValueError("the committed probe gives %s, not the verdict's %s"
+                             % (qos_from_probe(probe_rc, probe_out), v["qos_path"]))
     return v["qos_path"]
 
 
@@ -563,9 +580,12 @@ def check_pairs(pairs_raw: bytes, rows: list, p: dict) -> dict:
         out[f[1]] = f[0]
     if sorted(out) != sorted(j["name"] for j in p["jobs"]):
         raise ValueError("the exempt pairs name %s, not the plan's jobs" % sorted(out))
+    plan_lim = {j["name"]: j["limit_s"] for j in p["jobs"]}
     for name in out:
         if sum(1 for _j, _l, n in rows if n == name) != 1:
             raise ValueError("%s is not logged exactly once" % name)
+        if [l for j, l, n in rows if n == name] != [plan_lim[name]]:
+            raise ValueError("%s is logged with another limit than the plan's" % name)
     return out
 
 
@@ -668,12 +688,12 @@ def main(argv) -> int:
                 with os.fdopen(fd, "w") as f:
                     f.write("rc=%d\n%s\n" % (rc, t))
             if seen is None:
-                print("UNOBSERVED")
+                print("UNOBSERVED", file=sys.stderr)   # nothing on stdout: the seen file stays empty
                 return 1
             print(seen)
             return 0
         if len(argv) == 3 and argv[0] == "probe-qos":
-            print(qos_from_probe(read_regular(Path(argv[1])), read_regular(Path(argv[2]))))
+            print(qos_from_probe(Path(argv[1]).read_bytes(), Path(argv[2]).read_bytes()))   # committed blobs arrive as pipes
             return 0
         if len(argv) == 5 and argv[0] == "verify-markers":
             n = verify_markers(load_plan(Path(argv[1]).read_bytes()), json.loads(Path(argv[2]).read_text()),
@@ -716,11 +736,13 @@ def main(argv) -> int:
             print(json.dumps(g, sort_keys=True))
             print("GO: within the CPU cap" if g["pass"] else "REFUSED: the CPU cap")
             return 0 if g["pass"] else 5
-        if len(argv) == 7 and argv[0] == "verdict-write":
-            write_verdict(Path(argv[1]), argv[2], Path(argv[3]).read_bytes(), argv[4], argv[5], argv[6])
+        if len(argv) == 9 and argv[0] == "verdict-write":
+            write_verdict(Path(argv[1]), argv[2], Path(argv[3]).read_bytes(), argv[4], argv[5], argv[6],
+                          Path(argv[7]).read_bytes(), Path(argv[8]).read_bytes())
             return 0
-        if len(argv) == 5 and argv[0] == "verdict-check":
-            print(check_verdict(Path(argv[1]).read_bytes(), argv[2], argv[3], argv[4]))
+        if len(argv) == 7 and argv[0] == "verdict-check":
+            print(check_verdict(Path(argv[1]).read_bytes(), argv[4], argv[5], argv[6], Path(argv[2]).read_bytes(),
+                                Path(argv[3]).read_bytes()))
             return 0
         if len(argv) == 5 and argv[0] == "pairs-check":
             pairs = check_pairs(Path(argv[1]).read_bytes(), log_snapshot(Path(argv[2]), argv[3]),
@@ -762,7 +784,7 @@ def main(argv) -> int:
             r = merge(load_plan(Path(argv[1]).read_bytes()), json.loads(Path(argv[2]).read_text()), Path(argv[3]))
             print("merged %d units, %d files" % (r["units"], r["files"]))
             return 0
-    except (ValueError, KeyError, OSError, TypeError, AttributeError, UnicodeDecodeError) as e:
+    except Exception as e:   # read_unit's Stop, BadZipFile and anything else: a refusal, never a traceback
         print("REFUSED: %s: %s" % (type(e).__name__, e))
         return 7
     print("REFUSED: usage: see the module docstring")

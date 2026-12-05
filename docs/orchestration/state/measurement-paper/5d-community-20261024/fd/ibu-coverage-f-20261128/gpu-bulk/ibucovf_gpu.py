@@ -167,6 +167,8 @@ def gate_gpu(sacct_lines, log: dict, per_node: int, next_limit_s: int, cap: floa
             continue
         if p[0] not in gpu:
             raise ValueError("%s is a %s job not in the submission log" % (p[0], GPU_FAMILY))
+        if gpu[p[0]][1] != p[1]:   # amendment 5 rev 4: the scheduler's name for that id is the logged one
+            raise ValueError("job %s is %r in sacct but %r in the log" % (p[0], p[1], gpu[p[0]][1]))
         if p[0] in seen:
             raise ValueError("job %s has more than one allocation row" % p[0])
         seen.add(p[0])

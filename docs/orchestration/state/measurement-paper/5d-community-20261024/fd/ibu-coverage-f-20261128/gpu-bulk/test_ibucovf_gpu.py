@@ -149,7 +149,12 @@ class Layout(unittest.TestCase):
 
 
 class Gate(unittest.TestCase):
-    def test_gate_refuses_a_bad_elapsed(self):   # amendment 5 rev 3
+    def test_gate_matches_the_logged_name(self):   # amendment 5 rev 4 (INVENTED rows, as the elapsed test's)
+        log = {"14": (3600, "ibucovf_gpu_x")}
+        with self.assertRaisesRegex(ValueError, "in sacct but"):
+            gpu.gate_gpu(["14|ibucovf_gpu_y|COMPLETED|100|billing=128"], log, 128, 0)
+
+    def test_gate_refuses_a_bad_elapsed(self):   # amendment 5 rev 3 (INVENTED rows: no recorded elapsed negatives)
         log = {"14": (3600, "ibucovf_gpu_x")}
         self.assertTrue(gpu.gate_gpu(["14|ibucovf_gpu_x|COMPLETED|100|billing=128"], log, 128, 0)["pass"])
         for bad in ("-100", "1.5", "x", ""):

@@ -41,6 +41,7 @@ STEPS_OVERLAP = ("{j}.batch|batch|COMPLETED|0:0|2026-12-04T06:00:05|2026-12-04T0
                  "{j}.extern|extern|COMPLETED|0:0|2026-12-04T06:00:05|2026-12-04T06:03:31|00:03:26\n"
                  "{j}.0|python3|COMPLETED|0:0|2026-12-04T06:00:10|2026-12-04T06:03:20|00:03:10\n"
                  "{j}.1|python3|COMPLETED|0:0|2026-12-04T06:00:11|2026-12-04T06:03:25|00:03:14\n")
+PROBE_RC, PROBE_OUT = b"0\n", b"sbatch: Job 4999 to start at 2026-12-05T03:00:00 using 128 processors\n"   # INVENTED
 STEPS_SERIAL = ("{j}.batch|batch|COMPLETED|0:0|2026-12-04T06:00:05|2026-12-04T06:06:40|00:06:35\n"
                 "{j}.0|python3|COMPLETED|0:0|2026-12-04T06:00:10|2026-12-04T06:03:20|00:03:10\n"
                 "{j}.1|python3|COMPLETED|0:0|2026-12-04T06:03:21|2026-12-04T06:06:35|00:03:14\n")
@@ -155,7 +156,7 @@ class Bulk(unittest.TestCase):
     def test_smoke_script(self):
         s = bulk.smoke_sbatch(str(PKG / "config.json"), M40)
         self.assertIn("#SBATCH -J ibucovf_gpu_smoke\n", s)
-        self.assertIn("#SBATCH -t 00:15:00\n", s)
+        self.assertIn("#SBATCH -t 01:05:00\n", s)
         self.assertIn("#SBATCH -A m3246_g\n", s)
         self.assertEqual(s.splitlines().count("export SLURM_STEP_GRES=none"), 1)
         self.assertEqual(re.findall(r"--unit (\S+)", s), ["rep_G18_s48_1", "rep_G18_s51_1"])
@@ -347,7 +348,7 @@ class BulkRev2(unittest.TestCase):
         self.assertTrue(bulk.squeue_ok(b"9|ibucovf_bulk_1|m3246|regular_1|11:00:00|1|N/A\n", "9", "ibucovf_bulk_1", "cpu",
                                        "regular", 39600))
         # DERIVED: the State value CANCELLED is recorded (diag-pilot-20261202T181853Z/sacct-steps.txt, 62426583.0)
-        self.assertTrue(bulk.cancelled_ok(b"70002|CANCELLED by 74183\n", "70002"))
+        self.assertTrue(bulk.cancelled_ok(b"70002|CANCELLED by 74183\n", "70002"))   # the uid 74183: INVENTED
         self.assertTrue(bulk.cancelled_ok(b"70002|CANCELLED\n", "70002"))
         for raw in (b"70002|RUNNING\n", b"70003|CANCELLED\n", b"", b"70002|CANCELLED\n70002|RUNNING\n"):
             self.assertFalse(bulk.cancelled_ok(raw, "70002"), raw)
@@ -363,7 +364,7 @@ class BulkRev2(unittest.TestCase):
         plan_sha = bulk.sha((HERE / "bulk-plan-gpu.json").read_bytes())
         with tempfile.TemporaryDirectory() as td:
             vp = Path(td) / "v.json"
-            bulk.write_verdict(vp, "71", STEPS_OVERLAP.format(j="71").encode(), "premium", plan_sha, M40)
+            bulk.write_verdict(vp, "71", STEPS_OVERLAP.format(j="71").encode(), "premium", plan_sha, M40, PROBE_RC, PROBE_OUT)
             raw = vp.read_bytes()
             self.assertEqual(bulk.check_verdict(raw, "71", M40, plan_sha), "premium")
             for args in (("72", M40, plan_sha), ("71", "0" * 40, plan_sha), ("71", M40, "0" * 64)):
@@ -375,7 +376,7 @@ class BulkRev2(unittest.TestCase):
                     bulk.check_verdict(json.dumps(dict(v, **{k: val})).encode(), "71", M40, plan_sha)
             with self.assertRaises(ValueError):
                 bulk.check_verdict(raw[:-2] + b', "qos_path": "regular"}\n', "71", M40, plan_sha)   # a duplicate key
-        rows = bulk.parse_log(b"".join(b"%d 39480 %s\n" % (70002 + i, j["name"].encode()) for i, j in enumerate(self.g["jobs"])))
+        rows = bulk.parse_log(b"".join(b"%d %d %s\n" % (70002 + i, j["limit_s"], j["name"].encode()) for i, j in enumerate(self.g["jobs"])))
         pairs = b"".join(b"%d %s\n" % (70002 + i, j["name"].encode()) for i, j in enumerate(self.g["jobs"]))
         m = bulk.check_pairs(pairs, rows, self.g)
         self.assertEqual(sorted(m.values()), ["70002", "70003", "70004", "70005"])
@@ -441,9 +442,55 @@ class BulkRev2(unittest.TestCase):
         plan_sha = bulk.sha((HERE / "bulk-plan-gpu.json").read_bytes())
         with tempfile.TemporaryDirectory() as td:                  # a committed verdict with serial lanes refuses
             vp = Path(td) / "v.json"
-            bulk.write_verdict(vp, "71", STEPS_SERIAL.format(j="71").encode(), "regular", plan_sha, M40)
+            bulk.write_verdict(vp, "71", STEPS_SERIAL.format(j="71").encode(), "regular", plan_sha, M40, b"1\n", b"")
             with self.assertRaisesRegex(ValueError, "step rows"):
                 bulk.check_verdict(vp.read_bytes(), "71", M40, plan_sha)
+
+    def test_rev4_ledger_polls_pairs_verdict(self):
+        with self.assertRaises(ValueError):
+            bulk.parse_log(b"07 900 ibucovf_a\n")                              # no leading-zero id
+        rows = bulk.parse_log(b"7 900 ibucovf_gpu_smoke\n")
+        two = b"pending ibucovf_gpu_smoke 900\npending ibucovf_gpu_smoke 900\n"
+        self.assertEqual(bulk.intent_unreconciled(two, rows), ["ibucovf_gpu_smoke"])   # two lines, one logged row
+        self.assertEqual(bulk.intent_unreconciled(two, bulk.parse_log(b"7 900 ibucovf_gpu_smoke\n8 900 ibucovf_gpu_smoke\n")), [])
+        for raw in (b"@@poll 2 rc=0\nx\n", b"row\n@@poll 1 rc=0\n", b"", b"@@poll 1 rc=1\n@@poll 3 rc=0\nx\n"):
+            with self.assertRaises(ValueError, msg=raw):
+                bulk.first_seen(raw)
+        self.assertIsNone(bulk.first_seen(b"@@poll 1 rc=1\n7|x|a|q|1:00|1|N/A\n")[1])   # rc != 0 with a row: not seen
+        g = self.g
+        rows = bulk.parse_log(b"".join(b"%d %d %s\n" % (70002 + i, j["limit_s"], j["name"].encode()) for i, j in enumerate(g["jobs"])))
+        pairs = b"".join(b"%d %s\n" % (70002 + i, j["name"].encode()) for i, j in enumerate(g["jobs"]))
+        self.assertEqual(len(bulk.check_pairs(pairs, rows, g)), 4)
+        extra = rows + [("80000", g["jobs"][0]["limit_s"], g["jobs"][0]["name"])]       # the name logged twice
+        with self.assertRaisesRegex(ValueError, "not logged exactly once"):
+            bulk.check_pairs(pairs, extra, g)
+        wrong = [(j, l + 60 if n == g["jobs"][1]["name"] else l, n) for j, l, n in rows]  # a logged limit off the plan
+        with self.assertRaisesRegex(ValueError, "another limit"):
+            bulk.check_pairs(pairs, wrong, g)
+        plan_sha = bulk.sha((HERE / "bulk-plan-gpu.json").read_bytes())
+        with tempfile.TemporaryDirectory() as td:
+            vp = Path(td) / "v.json"
+            bulk.write_verdict(vp, "71", STEPS_OVERLAP.format(j="71").encode(), "premium", plan_sha, M40, PROBE_RC, PROBE_OUT)
+            raw = vp.read_bytes()
+            self.assertEqual(bulk.check_verdict(raw, "71", M40, plan_sha, PROBE_RC, PROBE_OUT), "premium")
+            for rc_, out_ in ((b"1\n", PROBE_OUT), (PROBE_RC, PROBE_OUT + b"x")):   # other probe bytes than recorded
+                with self.assertRaisesRegex(ValueError, "probe"):
+                    bulk.check_verdict(raw, "71", M40, plan_sha, rc_, out_)
+            v = json.loads(raw)                                                       # shas right, path wrong
+            v.update(probe_rc_sha256=bulk.sha(b"1\n"))
+            with self.assertRaisesRegex(ValueError, "probe gives"):
+                bulk.check_verdict(json.dumps(v).encode(), "71", M40, plan_sha, b"1\n", PROBE_OUT)
+            with self.assertRaises(ValueError):                                       # a verdict at odds with its probe
+                bulk.write_verdict(Path(td) / "w.json", "71", STEPS_OVERLAP.format(j="71").encode(), "premium", plan_sha,
+                                   M40, b"1\n", PROBE_OUT)
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(bulk.os, "fsync", wraps=os.fsync) as fs:
+            f = Path(td) / "new-log"
+            bulk.append_line(f, "1 900 ibucovf_a")                                    # created: file AND directory fsynced
+            kinds = []
+            self.assertEqual(fs.call_count, 2)
+            bulk.append_line(f, "2 900 ibucovf_b")                                    # appended: the file only
+            self.assertEqual(fs.call_count, 3)
 
     def test_receipt_check(self):
         sums = "e51f400ae4f70b664acc717a0498deb0be29b17be4945eaf0d1b097deea0b66c"
@@ -511,6 +558,17 @@ FAKE_SSH = FAKE_SSH.replace(
     'py="/usr/bin/python3 -I -B -"; cmd=${cmd//"$py"/python3 -I -B -}\n'
     '# the tests shorten the driver\'s remote 5 s poll interval (FAKE_SLEEP); the driver itself still says sleep 5\n'
     'cmd=${cmd//sleep 5/sleep ${FAKE_SLEEP:-5}}', 1)
+FAKE_SSH = FAKE_SSH.replace(
+    'if [ -n "${FAKE_SUMS_TAMPER:-}" ]; then __PYEXE__ "$FAKE/tamper.py" < "$e.tar"; else cat "$e.tar"; fi',
+    'if [ -n "${FAKE_SUMS_TAMPER:-}" ]; then __PYEXE__ "$FAKE/tamper.py" < "$e.tar"; '
+    'elif [ -n "${FAKE_FETCH_HOOK:-}" ]; then __PYEXE__ "$FAKE/fetchhook.py" "$FAKE_FETCH_HOOK" < "$e.tar"; '
+    'else cat "$e.tar"; fi', 1)
+FAKE_SSH = FAKE_SSH.replace(
+    'case "$cmd" in\n  *" - stat "*)',
+    'if [ -n "${FAKE_POLL_THEN_FAIL:-}" ]; then case "$cmd" in *"@@poll"*) /bin/bash -c "$cmd"; exit 255 ;; esac; fi\n'
+    'case "$cmd" in\n  *" - stat "*)', 1)
+assert FAKE_SSH.count("FAKE_POLL_THEN_FAIL") == 1
+assert FAKE_SSH.count("FAKE_FETCH_HOOK") == 2
 assert FAKE_SSH.count("FAKE_SLEEP") == 2
 assert FAKE_SSH.count("FAKE_CANCEL_FAILS") == 1 and FAKE_SSH.count('*" - stat "*)') == 1
 FAKE_STAT = r"""import os, sys
@@ -530,7 +588,7 @@ case "$*" in
                a="$*"; n=${a##*--name=}; n=${n%% *}
                # INVENTED name-hit row (sacct's default columns are not recorded for a --name query)
                [ "${FAKE_NAME_HIT_SACCT:-}" = "$n" ] && echo "1|$n|COMPLETED|0:0|1|x|m3246_g|billing=128" ;;
-  *"-o JobID,State"*) cat "$FAKE/state/$jid.cancel" 2>/dev/null || echo "$jid|RUNNING" ;;
+  *"-o JobID,State"*) cat "$FAKE/state/$jid.cancel" 2>/dev/null || echo "$jid|RUNNING" ;;   # RUNNING: INVENTED row
   *"-o JobID,JobName,State,ExitCode,Start,End,Elapsed"*) cat "$FAKE/state/$jid.steps" 2>/dev/null ;;
   *) if [ -n "$jid" ]; then cat "$FAKE/state/$jid" 2>/dev/null; else cat "$FAKE/sacct.txt" 2>/dev/null; fi ;;
 esac
@@ -565,8 +623,39 @@ exit 0
 FAKE_SCANCEL = r"""#!/bin/bash
 echo "$1" >> "$FAKE/scancel.log"
 [ -n "${FAKE_SCANCEL_FAIL:-}" ] && { echo "scancel: error: Kill job error" >&2; exit 1; }
+# scancel reports failure although the job does end CANCELLED (the driver must still refuse 8)
+[ -n "${FAKE_SCANCEL_FAIL_BUT_CANCELLED:-}" ] && { echo "$1|CANCELLED" > "$FAKE/state/$1.cancel"; exit 1; }
 [ -n "${FAKE_CANCEL_FAILS:-}" ] || echo "$1|CANCELLED" > "$FAKE/state/$1.cancel"
 exit 0
+"""
+# A fetched tar rewritten in transit, self-consistently: "rename" substitutes one product's plain name in the members,
+# MANIFEST.tsv and SHA256SUMS-<jid> (so extract passes and only the merge can refuse); "dupman" repeats a MANIFEST row.
+FAKE_FETCH_HOOK = r"""import hashlib, io, sys, tarfile
+mode = sys.argv[1]
+src = tarfile.open(fileobj=io.BytesIO(sys.stdin.buffer.read()))
+mem = [(m.name, src.extractfile(m).read()) for m in src.getmembers()]
+names = [n for n, _b in mem]
+if mode == "rename":
+    old = next(n for n in names if n.endswith(".root"))
+    new = "zz_substituted.root"
+    mem = [(new if n == old else n, b) for n, b in mem]
+    mem = [(n, b.replace(old.encode(), new.encode()) if n.startswith("SHA256SUMS-") else b) for n, b in mem]
+    sums = dict(mem)
+    man = []
+    for ln in sums["MANIFEST.tsv"].decode().splitlines():
+        n, _size, _h = ln.split("\t")
+        n = new if n == old else n
+        man.append("%s\t%d\t%s" % (n, len(sums[n]), hashlib.sha256(sums[n]).hexdigest()))
+    mem = [(n, ("\n".join(man) + "\n").encode() if n == "MANIFEST.tsv" else b) for n, b in mem]
+elif mode == "dupman":
+    mem = [(n, b + b.splitlines(True)[0] if n == "MANIFEST.tsv" else b) for n, b in mem]
+buf = io.BytesIO()
+with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as t:
+    for n, b in mem:
+        ti = tarfile.TarInfo(n)
+        ti.size = len(b)
+        t.addfile(ti, io.BytesIO(b))
+sys.stdout.buffer.write(buf.getvalue())
 """
 FAKE_SHA256SUM = r"""#!/usr/bin/env python3
 # sha256sum FILE... (paths printed as the production paths), or sha256sum -c --status - (verify stdin's lines)
@@ -591,6 +680,15 @@ for p in sys.argv[1:]:
 # FAKE_SUBMIT_LOSE_AT=k accepts it but loses the reply (ssh rc 255).
 FAKE_SBATCH = r"""#!/bin/bash
 for f in "$@"; do :; done
+need() {   # the command line itself must carry every directive (the script's #SBATCH lines alone do not count)
+  for d in "-N 1" "--exclusive" "--no-requeue" "-C "; do
+    printf '%s\n' " $* " | grep -q -- " $d" || { echo "fake sbatch: the command line lacks $d" >&2; exit 1; }
+  done
+  if printf '%s\n' "$*" | grep -q -- "--account=m3246_g"; then
+    printf '%s\n' "$*" | grep -q -- "--gpus-per-node=4" || { echo "fake sbatch: no --gpus-per-node=4" >&2; exit 1; }
+  fi
+}
+need "$@"
 if [ "$1" = --test-only ]; then
   t=$(cat)
   if [ -n "${FAKE_PREMIUM_REFUSE:-}" ] && printf '%s\n' "$*" | grep -q -- '--qos=premium'; then
@@ -636,8 +734,8 @@ for u in units:
     buf = io.BytesIO()
     np.savez(buf, ks=np.array(ks), xsec=np.ones((len(ks), 224)), meta=json.dumps(meta))
     npz, root = buf.getvalue(), ("root " + u).encode()
-    done = json.dumps({"unit": os.environ.get("FAKE_MARKER_UNIT", u), "verdict": os.environ.get("FAKE_VERDICT", "PASS"), "job": mjob, "deploy_head": deploy,
-                       "sha256": hashlib.sha256(npz).hexdigest(), "root_sha256": hashlib.sha256(root).hexdigest()}).encode()
+    done = (('{"verdict": "FAIL", ' if os.environ.get("FAKE_DONE_DUPKEY") else "{") + json.dumps({"unit": os.environ.get("FAKE_MARKER_UNIT", u), "verdict": os.environ.get("FAKE_VERDICT", "PASS"), "job": mjob, "deploy_head": deploy,
+                       "sha256": hashlib.sha256(npz).hexdigest(), "root_sha256": hashlib.sha256(root).hexdigest()})[1:]).encode()
     for e, b in (("done", done), ("npz", npz), ("root", root)):
         open(os.path.join(out, u + "." + e), "xb").write(b)
         rows.append("%s  %s.%s\n" % (hashlib.sha256(b).hexdigest(), u, e))
@@ -722,6 +820,13 @@ class BulkDriver(unittest.TestCase):
         (self.fake / "steps-template").write_text(STEPS_OVERLAP)
         self.log = root / "log.txt"
         self.log.write_text(tg.PILOT)
+        (self.fake / "fetchhook.py").write_text(FAKE_FETCH_HOOK)
+        real_git = shutil.which("git")                 # logs every git call (check-only must not fetch)
+        (self.fake / "bin" / "git").write_text('#!/bin/bash\necho "$*" >> "$FAKE/git.log"\nexec %s "$@"\n' % real_git)
+        (self.fake / "bin" / "git").chmod(0o755)
+        # root is the receipts checkout: the OUT dirs (o-*) are committed there; tars, extracts and the rest ignored
+        (root / ".gitignore").write_text("repo/\nfake/\nlog.txt*\n/tar/\n/x/\n**/tar/\n**/x/\n")
+        subprocess.run([real_git, "init", "-q", "-b", "main", str(root)], check=True)
 
     def tearDown(self):
         self.td.cleanup()
@@ -747,15 +852,22 @@ class BulkDriver(unittest.TestCase):
         subprocess.run(["git", "-C", str(dep), "fetch", "-q", "origin"], check=True)
         subprocess.run(["git", "-C", str(dep), "checkout", "-q", "--detach", self.M], check=True)
 
-    def run_d(self, mode, out, route="gpu", env_extra=None, flag=None):
+    def commit_rcpt(self):
+        g = [shutil.which("git"), "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([*g, "add", "-A"], check=True)
+        subprocess.run([*g, "commit", "-q", "--allow-empty", "-m", "r"], check=True)
+
+    def run_d(self, mode, out, route="gpu", env_extra=None, flag=None, commit=True):
+        if commit:                                     # the submit OUTs a fetch reads must be committed and clean
+            self.commit_rcpt()
         env = dict(os.environ, IBUCOVF_LOG=str(self.log), FAKE=str(self.fake), FAKE_SLEEP="0",
                    PATH="%s:%s" % (self.fake / "bin", os.environ["PATH"]), **(env_extra or {}))
         if route is not None:
             env["IBUCOVF_ROUTE"] = route
         if mode == "fetch-smoke":
             env.setdefault("IBUCOVF_SMOKE_SUBMIT_DIR", str(self.root / "o-smoke"))
-        if mode in ("bulk", "fetch-bulk") and route == "gpu" and (self.root / "rcpt/smoke-verdict.json").exists():
-            env.setdefault("IBUCOVF_SMOKE_VERDICT", str(self.root / "rcpt/smoke-verdict.json"))
+        if mode in ("bulk", "fetch-bulk") and route == "gpu" and (self.root / "o-fsmoke/smoke-verdict.json").exists():
+            env.setdefault("IBUCOVF_SMOKE_VERDICT", str(self.root / "o-fsmoke/smoke-verdict.json"))
         if mode == "fetch-bulk":
             env.setdefault("IBUCOVF_BULK_DIR", str(self.root / "o-bulk"))
         args = [mode, str(self.root / out), self.M] + ([flag] if flag else [])
@@ -763,18 +875,12 @@ class BulkDriver(unittest.TestCase):
         return r.returncode, (r.stdout + r.stderr).decode()
 
     def commit_verdict(self, src=None, edit=None):
-        """Commit fetch-smoke's smoke-verdict.json into a receipts checkout (root/rcpt), as the director's order asks."""
-        r = self.root / "rcpt"
-        g = ["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@t"]
-        if not r.exists():
-            subprocess.run(["git", "init", "-q", "-b", "main", str(r)], check=True)
-        dst = r / "smoke-verdict.json"
-        if dst.exists():
+        """The fetch-smoke OUT (smoke-verdict.json with its probe files) committed in the receipts checkout (root)."""
+        dst = self.root / "o-fsmoke/smoke-verdict.json"
+        if edit:
             dst.chmod(0o644)
-        raw = (Path(src) if src else self.root / "o-fsmoke/smoke-verdict.json").read_text()
-        dst.write_text(edit(raw) if edit else raw)
-        subprocess.run([*g, "add", "smoke-verdict.json"], check=True)
-        subprocess.run([*g, "commit", "-q", "--allow-empty", "-m", "v"], check=True)
+            dst.write_text(edit(dst.read_text()))
+        self.commit_rcpt()
         return str(dst)
 
     def smoke_pass(self, env=None):
@@ -797,7 +903,7 @@ class BulkDriver(unittest.TestCase):
         self.assertEqual(self.pairs("o-smoke"), ["70001 ibucovf_gpu_smoke"])
         self.assertIn("QOS path: premium", out)
         self.assertEqual((self.root / "o-smoke/qos-path.txt").read_text(), "premium\n")
-        self.assertIn("--account=m3246_g --qos=regular --time=15 --job-name=ibucovf_gpu_smoke",
+        self.assertIn("--account=m3246_g --qos=regular --time=65 --job-name=ibucovf_gpu_smoke",
                       (self.fake / "submits.log").read_text())
         rc, out = self.run_d("fetch-smoke", "o-fsmoke")
         self.assertEqual(rc, 0, out)
@@ -901,26 +1007,30 @@ class BulkDriver(unittest.TestCase):
         rc, out = self.run_d("bulk", "o1")
         self.assertEqual(rc, 3, out)                                     # no smoke, no verdict
         vpath = self.smoke_pass()
+        orig = Path(vpath).read_text()
         for i, (env, edit) in enumerate(((None, lambda t: t.replace('"smoke_jid": "70001"', '"smoke_jid": "70009"')),
                                         (None, lambda t: t.replace(self.M, "0" * 40)),
                                         (None, lambda t: t.replace('"plan_sha256": "', '"plan_sha256": "0', 1)[:0] + t.replace(
                                             json.loads(t)["plan_sha256"], "0" * 64)),
                                         (None, lambda t: t.replace('"premium"', '"debug"')))):
-            self.commit_verdict(edit=edit)
+            self.commit_verdict(edit=lambda _t, e=edit: e(orig))      # each case from the original verdict
             rc, out = self.run_d("bulk", "o-e%d" % i)
             self.assertEqual(rc, 3, (i, out))
             self.assertIn("the smoke verdict", out)
-        self.commit_verdict()
+        self.commit_verdict(edit=lambda _t: orig)
         Path(vpath).chmod(0o644)
         Path(vpath).write_text(Path(vpath).read_text().replace("premium", "regular"))   # changed, not committed
-        rc, out = self.run_d("bulk", "o-dirty")
+        rc, out = self.run_d("bulk", "o-dirty", commit=False)
         self.assertEqual(rc, 3, out)
         self.assertIn("not committed and clean", out)
-        u = self.root / "rcpt" / "untracked.json"
-        shutil.copy2(self.root / "o-fsmoke/smoke-verdict.json", u)
-        rc, out = self.run_d("bulk", "o-unc", env_extra={"IBUCOVF_SMOKE_VERDICT": str(u)})
+        u = self.root / "o-unc-v"                                          # an untracked copy inside the checkout
+        u.mkdir()
+        for f in ("smoke-verdict.json", "test-only-premium.rc", "test-only-premium.txt"):
+            shutil.copy2(self.root / "o-fsmoke" / f, u / f)
+        rc, out = self.run_d("bulk", "o-unc", env_extra={"IBUCOVF_SMOKE_VERDICT": str(u / "smoke-verdict.json")},
+                             commit=False)
         self.assertEqual(rc, 3, out)
-        self.commit_verdict()
+        self.commit_verdict(edit=lambda _t: orig)
         self.assertEqual(self.run_d("bulk", "o-ok")[0], 0)
 
     def test_serial_steps_stop(self):
@@ -1055,7 +1165,7 @@ class BulkDriver(unittest.TestCase):
         self.assertIn("MISMATCH job 70002", c)
         self.assertIn("70002|ibucovf_gpu_bulk_1|m3246|gpu_premium|10:58:00|1|gres/gpu:4", c)
         self.assertIn("scancel 70002 rc 0", c)
-        self.assertIn("cancel confirm rows: 70002|CANCELLED", c)
+        self.assertIn("confirm ssh rc 0; attempts: @@try 1 rc=0 70002|CANCELLED", c)   # each attempt: header, rc, row
         self.assertIn("job 70002 cancelled (confirmed CANCELLED)", out)
         self.assertFalse((self.root / "o-b/exempt-pairs.txt").exists())          # no pair for an unverified job
         self.assertIn("REPORT this to cov2d and the director", out)
@@ -1289,6 +1399,96 @@ class BulkDriver(unittest.TestCase):
         self.assertEqual(rc, 3, out)
         self.assertIn("not a regular file", out)
 
+    def test_ledger_lock(self):
+        lock = Path(str(self.log) + ".lock")
+        lock.mkdir()
+        rc, out = self.run_d("smoke", "o")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("the ledger lock", out)
+        lock.rmdir()
+        self.assertEqual(self.run_d("smoke", "o-smoke")[0], 0)
+        self.assertFalse(lock.exists())                                    # released on exit
+
+    def test_bulk_rechecks_the_smoke_live(self):
+        self.smoke_pass()
+        st = self.fake / "state" / "70001"
+        good = st.read_text()
+        st.write_text(good.replace("|COMPLETED|0:0|", "|FAILED|1:0|"))
+        rc, out = self.run_d("bulk", "o-b1")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("is not, live, one COMPLETED", out)
+        st.write_text(good)
+        (self.fake / "state" / "70001.steps").write_text(STEPS_SERIAL.format(j="70001"))
+        rc, out = self.run_d("bulk", "o-b2")
+        self.assertEqual(rc, 7, out)
+        self.assertIn("the smoke, live", out)
+        self.assertEqual(self.nsubmit(), 1)
+
+    def test_committed_probe_files(self):
+        self.smoke_pass()
+        p = self.root / "o-fsmoke/test-only-premium.txt"
+        p.chmod(0o644)
+        p.write_text(p.read_text() + "x\n")       # committed, still a start estimate, but not the bytes the verdict records
+        rc, out = self.run_d("bulk", "o-b")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("probe", out)
+
+    def test_fetch_inputs_must_be_committed(self):
+        self.smoke_pass()
+        self.assertEqual(self.run_d("bulk", "o-bulk")[0], 0)
+        pf = self.root / "o-bulk/exempt-pairs.txt"
+        pf.chmod(0o644)
+        pf.write_text(pf.read_text() + "\n")
+        rc, out = self.run_d("fetch-bulk", "o-fb", commit=False)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("not committed and clean", out)
+
+    def test_cpu_record_qos_against_sacct(self):
+        (self.fake / "row-template").write_text(CPU_ROW + "\n")
+        self.assertEqual(self.run_d("bulk", "o-bulk", route="cpu")[0], 0)
+        rf = self.root / "o-bulk/submit-record.tsv"
+        rf.chmod(0o644)
+        rf.write_text(rf.read_text().replace("\tregular_1\t", "\tregular\t"))   # still a CPU QOS, but not sacct's
+        rc, out = self.run_d("fetch-bulk", "o-fb", route="cpu")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("the submit record's QOS is not sacct's", out)
+
+    def test_merge_and_manifest_in_transit(self):
+        for hook, msg in (("rename", "merge:"), ("dupman", "names a member twice")):
+            self.setUp_again()
+            self.smoke_pass()
+            self.assertEqual(self.run_d("bulk", "o-bulk")[0], 0)
+            rc, out = self.run_d("fetch-bulk", "o-fb", env_extra={"FAKE_FETCH_HOOK": hook})
+            self.assertEqual(rc, 7, (hook, out))
+            self.assertIn(msg, out)
+            self.assertFalse((self.root / "o-fb/bound.json").exists())
+
+    def test_marker_names_another_job_of_the_set(self):
+        self.smoke_pass()
+        self.assertEqual(self.run_d("bulk", "o-bulk", env_extra={"FAKE_MARKER_JOB": "70003"})[0], 0)
+        rc, out = self.run_d("fetch-bulk", "o-fb")
+        self.assertEqual(rc, 7, out)
+        self.assertIn("the markers:", out)
+        self.assertFalse((self.root / "o-fb/bound.json").exists())
+
+    def test_smoke_done_duplicate_key(self):
+        self.assertEqual(self.run_d("smoke", "o-smoke", env_extra={"FAKE_DONE_DUPKEY": "1"})[0], 0)
+        rc, out = self.run_d("fetch-smoke", "o-f")
+        self.assertEqual(rc, 7, out)
+        self.assertIn("duplicate key", out)
+
+    def test_scancel_fails_but_job_cancelled(self):
+        self.smoke_pass()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_SQUEUE_TAMPER": "nodes=2", "FAKE_SCANCEL_FAIL_BUT_CANCELLED": "1"})
+        self.assertEqual(rc, 8, out)
+
+    def test_polls_transport_failure_cancels(self):
+        self.smoke_pass()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_POLL_THEN_FAIL": "1"})   # the row printed, then ssh 255
+        self.assertEqual(rc, 6, out)
+        self.assertEqual((self.fake / "scancel.log").read_text(), "70002\n")
+        self.assertEqual((self.root / "o-b/seen-ibucovf_gpu_bulk_1.txt").read_text(), "")
+
     def test_check_only(self):
         self.log.unlink()
         rc, out = self.run_d("smoke", "o", flag="--check-only")
@@ -1296,6 +1496,7 @@ class BulkDriver(unittest.TestCase):
         self.assertFalse((self.root / "o").exists())
         self.assertFalse((self.fake / "ssh.log").exists())          # no ssh call at all
         self.assertFalse(self.log.exists())                          # and no log file created
+        self.assertNotIn("fetch", (self.fake / "git.log").read_text())  # and no git fetch
 
 
 if __name__ == "__main__":
