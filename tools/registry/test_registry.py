@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -43,6 +44,15 @@ class Fixture:
     def __init__(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
+        try:
+            self._build()
+        except BaseException:
+            # A failed build would otherwise leave the directory until the interpreter exits (or forever, if the
+            # run is killed): the failing setUp's traceback keeps this object alive.
+            self.tmp.cleanup()
+            raise
+
+    def _build(self) -> None:
         g = self.git
         g("init", "-q")
         g("config", "user.name", "fixture")
@@ -278,6 +288,9 @@ class EndToEndCommit(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        # A class cleanup runs even when setUpClass fails (tearDownClass does not), so a failed clone is removed at
+        # once rather than at interpreter exit.
+        cls.addClassCleanup(cls.tmp.cleanup)
         root = Path(cls.tmp.name)
         cls.clone, cls.wt = root / "clone", root / "wt"
         branch = run(["git", "-C", str(REPO), "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
@@ -310,10 +323,6 @@ class EndToEndCommit(unittest.TestCase):
                 cls.g(cls.clone, "commit", "-q", "--no-verify", "-m", "e2e: overlay the staged code under test")
         cls.g(cls.clone, "worktree", "add", "-q", "-b", "e2e-wt", str(cls.wt))
         cls.g(cls.clone, "config", "core.hooksPath", str(cls.wt / ".githooks"))
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cls.tmp.cleanup()
 
     @staticmethod
     def g(where: Path, *a: str, env: dict | None = None) -> str:
@@ -354,6 +363,44 @@ class EndToEndCommit(unittest.TestCase):
             self.g(self.wt, "add", "-u", env=env)
             tree = self.g(self.wt, "write-tree", env=env).strip()
         self.commit_and_check("e2e (b): commit -a", ["-a"], tree, n0)
+
+
+class FailedSetupLeavesNoTempDir(unittest.TestCase):
+    """A fixture whose setup fails removes its temporary directory at the failure, not at interpreter exit. (A run
+    that is KILLED skips every cleanup; that case is covered by the CI runner's own per-run TMPDIR, not here.)"""
+
+    def test_end_to_end_setupclass_failure(self) -> None:
+        class _Probe(EndToEndCommit):  # defined here, so the loader never collects it as a second e2e class
+            pass
+
+        failed = subprocess.CompletedProcess([], 1, "", "planted failure")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d, \
+                mock.patch.dict(os.environ, {"TMPDIR": d}), mock.patch(f"{__name__}.run", return_value=failed):
+            result = unittest.TestResult()
+            unittest.defaultTestLoader.loadTestsFromTestCase(_Probe).run(result)
+            self.assertEqual(len(result.errors), 1, result.errors)  # the planted clone failure, in setUpClass
+            self.assertIn("setUpClass", str(result.errors[0][0]))
+            self.assertEqual(result.testsRun, 0)
+            self.assertEqual(os.listdir(d), [])
+
+    def test_fixture_build_failure(self) -> None:
+        # Through a real failing setUp, as ResultsIndexDiscovery uses it: unittest's handling of the error keeps the
+        # half-built Fixture alive, which assertRaises (it clears the traceback's frames) would not.
+        class _Case(unittest.TestCase):
+            def setUp(self) -> None:
+                self.f = Fixture()
+
+            def test_x(self) -> None:
+                pass
+
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d, \
+                mock.patch.object(tempfile, "tempdir", d), \
+                mock.patch.object(reglib, "Index", side_effect=RuntimeError("planted failure")):
+            result = unittest.TestResult()
+            unittest.defaultTestLoader.loadTestsFromTestCase(_Case).run(result)
+            self.assertEqual(len(result.errors), 1, result.errors)
+            self.assertIn("planted failure", result.errors[0][1])
+            self.assertEqual(os.listdir(d), [])
 
 
 class SelfTests(unittest.TestCase):
