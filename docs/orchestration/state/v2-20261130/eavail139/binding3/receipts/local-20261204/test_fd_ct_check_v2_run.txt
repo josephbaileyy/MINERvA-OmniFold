@@ -1,12 +1,12 @@
-test_a_clean_all_checks_against_two_independent_patches (__main__.TestClean.test_a_clean_all_checks_against_two_independent_patches) ... {"checked": "ALL", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-tvf9lj0k/check/check_ALL.json"}
+test_a_clean_all_checks_against_two_independent_patches (__main__.TestClean.test_a_clean_all_checks_against_two_independent_patches) ... {"checked": "ALL", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-qj0fy7h6/check/check_ALL.json"}
 ok
-test_a_clean_period_checks_and_round_trips_through_run_unfold (__main__.TestClean.test_a_clean_period_checks_and_round_trips_through_run_unfold) ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-62r4wwaj/check/check_PA.json"}
+test_a_clean_period_checks_and_round_trips_through_run_unfold (__main__.TestClean.test_a_clean_period_checks_and_round_trips_through_run_unfold) ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-0m_ix3z_/check/check_PA.json"}
 ok
 test_a_non_object_receipt_refuses (__main__.TestR1.test_a_non_object_receipt_refuses) ... {"refused": "R1: b5_PA_v2.npz.eavail139.json is not a JSON object", "code": 5}
 ok
-test_a_receipt_not_at_its_pin_refuses (__main__.TestR1.test_a_receipt_not_at_its_pin_refuses) ... {"refused": "R1: b5_PA_v2.npz.eavail139.json is e8f843afc472a3ed73c6bfc99d5d335b1829e0507a11977c4af307020b380357, not the fetched 0000000000000000000000000000000000000000000000000000000000000000", "code": 5}
+test_a_receipt_not_at_its_pin_refuses (__main__.TestR1.test_a_receipt_not_at_its_pin_refuses) ... {"refused": "R1: b5_PA_v2.npz.eavail139.json is e1ad972eaf7092a07ed1f5fad81e7736f7ca4cca76baad8417e5883f72a91383, not the fetched 0000000000000000000000000000000000000000000000000000000000000000", "code": 5}
 ok
-test_an_edited_receipt_refuses (__main__.TestR1.test_an_edited_receipt_refuses) ... {"refused": "R1: b5_PA_v2.npz.eavail139.json is f75c38a487316afc473f88a9e91d7b0cee4fdeb0955aea3b52d1d43564d28a22, not the fetched ff108cdb6137796e56163515cee241a1b6daf9c38a0acc63fce471453627785a", "code": 5}
+test_an_edited_receipt_refuses (__main__.TestR1.test_an_edited_receipt_refuses) ... {"refused": "R1: b5_PA_v2.npz.eavail139.json is cd2a21ca126ac395a231697fe201dd6c664a2fa1e42b1b41186133590ccab4c4, not the fetched b5d3d7473cb3849fe769865fedc3190645701904cba0d4ec1855694730cd76d7", "code": 5}
 ok
 test_malformed_json_is_a_refusal (__main__.TestR1.test_malformed_json_is_a_refusal) ... {"refused": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)", "code": 5}
 ok
@@ -17,24 +17,24 @@ test_a_merge_replaced_during_the_check_refuses (__main__.TestR2.test_a_merge_rep
 codex r3: the merge R2 hashed must still be that inode when the receipt is written ... {"refused": "runEventLoopOmniFold_5D_PA_zero.root changed during the check", "code": 5}
 ok
 test_a_non_regular_merge_receipt_refuses (__main__.TestR2.test_a_non_regular_merge_receipt_refuses)
-codex r4: a FIFO at the merge's receipt path is refused by the guard, never opened ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-hiq00hcj/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root.json is not a regular file", "code": 5}
+codex r4: a FIFO at the merge's receipt path is refused by the guard, never opened ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-7wfb6nvv/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root.json is not a regular file", "code": 5}
 ok
 test_a_patched_file_changed_after_its_receipt_refuses (__main__.TestR2.test_a_patched_file_changed_after_its_receipt_refuses) ... {"refused": "R2: b5_PA_v2.npz's receipt does not name it as it is now (99497c0466a2f1937ae4c5ef3626d3aecfc085a22f5346eb2bd6f2d4c8c3125f)", "code": 5}
 ok
 test_a_receipt_without_a_read_of_the_merge_refuses (__main__.TestR2.test_a_receipt_without_a_read_of_the_merge_refuses) ... {"refused": "R2: b5_PA_v2.npz's receipt has no read of runEventLoopOmniFold_5D_PA_zero.root at its identity now", "code": 5}
 ok
-test_a_refused_attempt_before_the_pass_is_fine (__main__.TestR2.test_a_refused_attempt_before_the_pass_is_fine) ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-5n91sdp4/check/check_PA.json"}
+test_a_refused_attempt_before_the_pass_is_fine (__main__.TestR2.test_a_refused_attempt_before_the_pass_is_fine) ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-hsf8b62p/check/check_PA.json"}
 ok
 test_a_relative_input_path_is_checked_where_it_is (__main__.TestR2.test_a_relative_input_path_is_checked_where_it_is)
-codex r4: a relative --nn-npz under the working directory passes the link guard ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-_zz4h924/check/check_PA.json"}
+codex r4: a relative --nn-npz under the working directory passes the link guard ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-rbhg70ps/check/check_PA.json"}
 ok
 test_a_symlinked_input_refuses (__main__.TestR2.test_a_symlinked_input_refuses)
-codex r3: nn_PA.npz as a link to the very same bytes: every hash would pass, the link itself refuses ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-ktilgfh_/fd-ct-5b-20261030/dumps/nn_PA.npz is or passes through a symlink (/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-ktilgfh_/fd-ct-5b-20261030/dumps/nn_PA.npz)", "code": 5}
+codex r3: nn_PA.npz as a link to the very same bytes: every hash would pass, the link itself refuses ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-y_jk1zqn/fd-ct-5b-20261030/dumps/nn_PA.npz is or passes through a symlink (/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-y_jk1zqn/fd-ct-5b-20261030/dumps/nn_PA.npz)", "code": 5}
 ok
-test_an_input_through_a_symlinked_directory_refuses (__main__.TestR2.test_an_input_through_a_symlinked_directory_refuses) ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-hec3ia_t/fd-ct-5b-20261030/dumps/nn_PA.npz is or passes through a symlink (/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-hec3ia_t/fd-ct-5b-20261030/dumps)", "code": 5}
+test_an_input_through_a_symlinked_directory_refuses (__main__.TestR2.test_an_input_through_a_symlinked_directory_refuses) ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-pynik6av/fd-ct-5b-20261030/dumps/nn_PA.npz is or passes through a symlink (/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-pynik6av/fd-ct-5b-20261030/dumps)", "code": 5}
 ok
 test_another_device_number_is_not_a_refusal (__main__.TestR2.test_another_device_number_is_not_a_refusal)
-codex r3: st_dev is per client mount; P's node and 2f's may number the same file's device differently ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-edgayr2b/check/check_PA.json"}
+codex r3: st_dev is per client mount; P's node and 2f's may number the same file's device differently ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-qkau_f58/check/check_PA.json"}
 ok
 test_attempts_need_one_final_pass_on_the_merge (__main__.TestR2.test_attempts_need_one_final_pass_on_the_merge) ... {"refused": "R2: b5_PA_v2.npz's receipt has no single, final C-NULL pass on runEventLoopOmniFold_5D_PA_zero.root", "code": 5}
 {"refused": "R2: b5_PA_v2.npz's receipt has no single, final C-NULL pass on runEventLoopOmniFold_5D_PA_zero.root", "code": 5}
@@ -72,7 +72,7 @@ test_meta_npz_sha_must_be_the_source (__main__.TestR3.test_meta_npz_sha_must_be_
 ok
 test_meta_omnifile_must_be_the_merge (__main__.TestR3.test_meta_omnifile_must_be_the_merge) ... {"refused": "R3: the bkg dump does not name the patch's source npz and this merge", "code": 5}
 ok
-test_the_bkg_must_be_at_its_pin (__main__.TestR3.test_the_bkg_must_be_at_its_pin) ... {"refused": "R3: lat_PA_bkg.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-l2jye0nb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz: sha256 862a5accb210eab777f0f71aabd9039a000a5718ad935902c2e7b1c16c340629 != dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "code": 4}
+test_the_bkg_must_be_at_its_pin (__main__.TestR3.test_the_bkg_must_be_at_its_pin) ... {"refused": "R3: lat_PA_bkg.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-o4qgrkgi/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz: sha256 f43b8c65e1c10fca3d7b3d601616fd56a90a99f5a9b97828154344a3d3e83227 != dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "code": 4}
 ok
 test_a_patched_npz_missing_a_key_refuses (__main__.TestR4.test_a_patched_npz_missing_a_key_refuses) ... {"refused": "R4: b5_PA_v2.npz's keys are not lat_PA.npz's plus ['eavail139_source_sha256', 'eavail_pion_mass_mev']", "code": 5}
 ok
@@ -80,14 +80,14 @@ test_a_patched_npz_with_an_extra_key_refuses (__main__.TestR4.test_a_patched_npz
 ok
 test_nn_differing_from_lat_refuses (__main__.TestR4.test_nn_differing_from_lat_refuses) ... {"refused": "R4: the lateral npz is not the nn_dump npz: ['measured']", "code": 5}
 ok
-test_nn_must_be_at_its_pin (__main__.TestR4.test_nn_must_be_at_its_pin) ... {"refused": "R4: nn_PA.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-soejkdd5/fd-ct-5b-20261030/dumps/nn_PA.npz: sha256 ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34 != ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "code": 4}
+test_nn_must_be_at_its_pin (__main__.TestR4.test_nn_must_be_at_its_pin) ... {"refused": "R4: nn_PA.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-ugj3nzxm/fd-ct-5b-20261030/dumps/nn_PA.npz: sha256 ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34 != ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "code": 4}
 ok
-test_the_source_file_must_be_at_its_pin (__main__.TestR4.test_the_source_file_must_be_at_its_pin) ... {"refused": "R4: lat_PA.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-utvgl80u/fd-ct-5b-20261030/dumps/lat_PA.npz: sha256 d705586da27a2872a9a516148cf7b09902a7068726f1a9542e019e0f668f1b02 != ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34", "code": 4}
+test_the_source_file_must_be_at_its_pin (__main__.TestR4.test_the_source_file_must_be_at_its_pin) ... {"refused": "R4: lat_PA.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-pezp0deh/fd-ct-5b-20261030/dumps/lat_PA.npz: sha256 d705586da27a2872a9a516148cf7b09902a7068726f1a9542e019e0f668f1b02 != ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34", "code": 4}
 ok
 test_a_key_set_only_bkg_difference_is_named (__main__.TestR5All.test_a_key_set_only_bkg_difference_is_named) ... {"result": "ALL-VS-MP1-ZERO-DIFFERS", "npz": {}, "bkg": {"_keys_only_in": {"ALL": [], "MP-1 zero": ["aux"]}}, "npz_key_sets_equal": true, "bkg_key_sets_equal": false}
 {"refused": "R5: patched ALL differs from patched MP-1 zero (a reported result; counts in check_ALL.json.all-vs-mp1-zero.json)", "code": 5}
 ok
-test_all_citing_its_own_receipt_as_mp1_zeros_refuses (__main__.TestR5All.test_all_citing_its_own_receipt_as_mp1_zeros_refuses) ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-2mz3frwi/eav139-b3-p/b5/out/b5_ALL_v2.npz is not .../mp1/out/mp1_zero_v2.npz", "code": 2}
+test_all_citing_its_own_receipt_as_mp1_zeros_refuses (__main__.TestR5All.test_all_citing_its_own_receipt_as_mp1_zeros_refuses) ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-tb968i5t/eav139-b3-p/b5/out/b5_ALL_v2.npz is not .../mp1/out/mp1_zero_v2.npz", "code": 2}
 ok
 test_all_with_a_source_that_is_not_mp1_zero_refuses (__main__.TestR5All.test_all_with_a_source_that_is_not_mp1_zero_refuses)
 lat_ALL with the same arrays as MP-1 lat_zero but other bytes (compressed): every other check would pass, ... {"refused": "R5: lat_ALL is not MP-1 lat_zero's bytes (the premise of :280)", "code": 5}
@@ -102,18 +102,18 @@ ok
 test_differing_patches_refuse_and_report_counts (__main__.TestR5All.test_differing_patches_refuse_and_report_counts) ... {"result": "ALL-VS-MP1-ZERO-DIFFERS", "npz": {"MCgen": {"rows_differing": 2, "rows": 6}}, "bkg": {}, "npz_key_sets_equal": true, "bkg_key_sets_equal": true}
 {"refused": "R5: patched ALL differs from patched MP-1 zero (a reported result; counts in check_ALL.json.all-vs-mp1-zero.json)", "code": 5}
 ok
-test_mp1_lat_bkg_must_be_at_fdcs_pin (__main__.TestR5All.test_mp1_lat_bkg_must_be_at_fdcs_pin) ... {"refused": "R5: MP-1 lat_zero_bkg.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-ud5osa02/mp1/s1/lateral/lat_zero_bkg.npz: sha256 bad6534823fbafb10cfa08196f3ebc7c8f3c2c8d71cfea28db7f69f5c01d3924 != 2222222222222222222222222222222222222222222222222222222222222222", "code": 4}
+test_mp1_lat_bkg_must_be_at_fdcs_pin (__main__.TestR5All.test_mp1_lat_bkg_must_be_at_fdcs_pin) ... {"refused": "R5: MP-1 lat_zero_bkg.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-7ju5qreb/mp1/s1/lateral/lat_zero_bkg.npz: sha256 329bb8220727f7dfd9e1d6197364e9ab8e3fa2e1ead973f7d95ef0dfc11160f8 != 2222222222222222222222222222222222222222222222222222222222222222", "code": 4}
 ok
 test_mp1_zero_receipt_goes_through_r2 (__main__.TestR5All.test_mp1_zero_receipt_goes_through_r2) ... {"refused": "R2: mp1_zero_v2.npz's receipt is not the patch tool's npz record with its C-NULL list", "code": 5}
 {"refused": "R2: mp1_zero_v2.npz's receipt is not the patch tool's npz record with its C-NULL list", "code": 5}
 {"refused": "R2: mp1_zero_v2.npz's omnifile is not its merge runEventLoopOmniFold_5D_MEFHC_zero.root", "code": 5}
 {"refused": "R2: mp1_zero_v2.npz's receipt does not name it as it is now (411c62b61fb6e41d9bcdb21a9faabc16028557846e2124076c3452fe0391d335)", "code": 5}
 ok
-test_mp1_zero_receipt_must_be_at_its_pin (__main__.TestR5All.test_mp1_zero_receipt_must_be_at_its_pin) ... {"refused": "R1: mp1_zero_v2.npz.eavail139.json is f372aa1fbd0b89f069e749bbd28eb62dc87c14105f30c12d862742b0185d3d1f, not the fetched 0000000000000000000000000000000000000000000000000000000000000000", "code": 5}
+test_mp1_zero_receipt_must_be_at_its_pin (__main__.TestR5All.test_mp1_zero_receipt_must_be_at_its_pin) ... {"refused": "R1: mp1_zero_v2.npz.eavail139.json is de3da79fb1b78ff01b7d24178f49667ccf3cab89b8dbf7b0fda79f0b26ba22e4, not the fetched 0000000000000000000000000000000000000000000000000000000000000000", "code": 5}
 ok
-test_mp1_zero_source_changed_refuses (__main__.TestR5All.test_mp1_zero_source_changed_refuses) ... {"refused": "R5: MP-1 lat_zero.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-6d08skvg/mp1/s1/lateral/lat_zero.npz: sha256 09f71bc3e98434c1b17e40b73cb806e1dbdb9caba0d8a8cc15c57b32b85c5d3c != ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34", "code": 4}
+test_mp1_zero_source_changed_refuses (__main__.TestR5All.test_mp1_zero_source_changed_refuses) ... {"refused": "R5: MP-1 lat_zero.npz /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-xp3vbjsf/mp1/s1/lateral/lat_zero.npz: sha256 09f71bc3e98434c1b17e40b73cb806e1dbdb9caba0d8a8cc15c57b32b85c5d3c != ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34", "code": 4}
 ok
-test_mp1_zero_source_missing_refuses (__main__.TestR5All.test_mp1_zero_source_missing_refuses) ... {"refused": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-xe1ye8sk/mp1/s1/lateral/lat_zero.npz'", "code": 5}
+test_mp1_zero_source_missing_refuses (__main__.TestR5All.test_mp1_zero_source_missing_refuses) ... {"refused": "FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-p1egvcvh/mp1/s1/lateral/lat_zero.npz'", "code": 5}
 ok
 test_mp1_zero_source_sha_is_fdcs_pin_not_the_argument (__main__.TestR5All.test_mp1_zero_source_sha_is_fdcs_pin_not_the_argument)
 the zero receipt's source sha must be fdc.MP1_ZERO["lat_npz"], not whatever the receipt claims: a zero ... {"refused": "R2: mp1_zero_v2.npz's source is not lat_zero.npz at ef3665d56cacb6944748e2463b22c684d1a5baa520938086d12c4c5456baaa34", "code": 5}
@@ -137,7 +137,7 @@ test_pot_refusals (__main__.TestR6.test_pot_refusals) ... {"refused": "R6: data 
 ok
 test_root_import_error_is_a_refusal (__main__.TestR6.test_root_import_error_is_a_refusal) ... {"refused": "ImportError: No module named 'ROOT'", "code": 5}
 ok
-test_the_flux_pin (__main__.TestR6.test_the_flux_pin) ... {"refused": "PA flux file /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-i0opntnk/flux_PA.root: sha256 a2e10207c7be30e1d07b0b7e353ecc1a1364f39057e1acedd3f76c5d2ceed180 != 4444444444444444444444444444444444444444444444444444444444444444", "code": 4}
+test_the_flux_pin (__main__.TestR6.test_the_flux_pin) ... {"refused": "PA flux file /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-_ibpnknu/flux_PA.root: sha256 a2e10207c7be30e1d07b0b7e353ecc1a1364f39057e1acedd3f76c5d2ceed180 != 4444444444444444444444444444444444444444444444444444444444444444", "code": 4}
 ok
 test_the_merge_receipt_triple (__main__.TestR6.test_the_merge_receipt_triple) ... {"refused": "R6: the merge is not the one its receipt names", "code": 5}
 {"refused": "R6: the merge is not the one its receipt names", "code": 5}
@@ -157,7 +157,7 @@ test_a_difference_report_partial_linked_to_an_input_refuses (__main__.TestUsage.
 ok
 test_a_stale_partial_refuses (__main__.TestUsage.test_a_stale_partial_refuses) ... {"refused": "refusing to overwrite check_PA.json.partial (it exists, possibly as a link)", "code": 3}
 ok
-test_missing_output_parents_are_created (__main__.TestUsage.test_missing_output_parents_are_created) ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-mf07pr1f/check/check_PA.json"}
+test_missing_output_parents_are_created (__main__.TestUsage.test_missing_output_parents_are_created) ... {"checked": "PA", "receipt": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-rj2xa0q6/check/check_PA.json"}
 ok
 test_mp1_arguments_only_for_all (__main__.TestUsage.test_mp1_arguments_only_for_all) ... {"refused": "the --mp1-* arguments are required for, and only for, ALL", "code": 2}
 {"refused": "the --mp1-* arguments are required for, and only for, ALL", "code": 2}
@@ -165,11 +165,11 @@ ok
 test_output_aliases_refuse (__main__.TestUsage.test_output_aliases_refuse) ... {"refused": "an output path aliases another output or an input", "code": 2}
 {"refused": "an output path aliases another output or an input", "code": 2}
 ok
-test_role_paths_are_derived_from_the_period (__main__.TestUsage.test_role_paths_are_derived_from_the_period) ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-0auxmgad/eav139-b3-p/b5/out/b5_PB_v2.npz is not .../b5/out/b5_PA_v2.npz", "code": 2}
-{"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-0auxmgad/fd-ct-5b-20261030/dumps/nn_PA.npz is not .../lat_PA.npz", "code": 2}
+test_role_paths_are_derived_from_the_period (__main__.TestUsage.test_role_paths_are_derived_from_the_period) ... {"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-1hke9fy4/eav139-b3-p/b5/out/b5_PB_v2.npz is not .../b5/out/b5_PA_v2.npz", "code": 2}
+{"refused": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/glue-1hke9fy4/fd-ct-5b-20261030/dumps/nn_PA.npz is not .../lat_PA.npz", "code": 2}
 ok
 
 ----------------------------------------------------------------------
-Ran 67 tests in 4.825s
+Ran 67 tests in 4.667s
 
 OK

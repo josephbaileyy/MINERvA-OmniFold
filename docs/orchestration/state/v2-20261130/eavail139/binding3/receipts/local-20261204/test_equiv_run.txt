@@ -21,6 +21,8 @@ test_identical_nan_bytes_agree (__main__.TestE2.test_identical_nan_bytes_agree) 
 test_key_set_mismatch_refuses (__main__.TestE2.test_key_set_mismatch_refuses) ... ok
 test_missing_mass_key_refuses (__main__.TestE2.test_missing_mass_key_refuses) ... ok
 test_object_versus_unicode_axes_differ (__main__.TestE2.test_object_versus_unicode_axes_differ) ... ok
+test_read_p_r3_identical_nan_in_another_mcgen_column_agrees (__main__.TestE2.test_read_p_r3_identical_nan_in_another_mcgen_column_agrees)
+the round-1 case itself: a NaN in a non-E_avail MCgen column, bit-identical in both, is equal ... ok
 test_a_move_far_from_any_edge_fails (__main__.TestE3.test_a_move_far_from_any_edge_fails) ... ok
 test_a_move_onto_the_edge_from_far_fails (__main__.TestE3.test_a_move_onto_the_edge_from_far_fails)
 read b3-p-r1: 0.01 -> 0.4 with the second value ON the edge is no rounding move ... ok
@@ -30,9 +32,11 @@ both values within one step of the crossed edge, but two bins apart (read b3-p-r
 test_no_moves_passes (__main__.TestE3.test_no_moves_passes) ... ok
 test_read_p_r2_e3_clauses (__main__.TestE3.test_read_p_r2_e3_clauses)
 each E3 clause alone fails it: a pT move with E_avail unchanged (another coordinate differs), a float32 ... ok
+test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison (__main__.TestE3.test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison)
+read b3-p-r3: through coords_differing (what denominators_both_paths calls), not a hand-made list ... ok
 test_verdict_needs_all_three (__main__.TestE3.test_verdict_needs_all_three) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 0.004s
+Ran 30 tests in 0.003s
 
 OK

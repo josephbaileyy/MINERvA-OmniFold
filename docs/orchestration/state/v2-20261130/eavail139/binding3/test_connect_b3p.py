@@ -268,7 +268,8 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
                     a = st.get("argv", [])
                     if os.path.dirname(st["receipt"]) != c["out"] and "--sha256" in a:
                         psha = a[a.index("--sha256") + 1]                # a stage copy is at its pinned sha
-                    rec = {"out": prod} if no_digest else {"out": prod, st["out_field"]: psha}
+                    rec = {"out": prod} if no_digest and os.path.dirname(st["receipt"]) == c["out"] \
+                        else {"out": prod, st["out_field"]: psha}
                     if os.path.dirname(st["receipt"]) == c["out"] and not no_digest:
                         products[os.path.basename(prod)] = psha
                 if st.get("require_verdict"):
