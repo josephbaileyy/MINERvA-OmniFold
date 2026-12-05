@@ -23425,8 +23425,11 @@ docs/orchestration/state/note-audit-20261202/tunev1-integral/SHA256SUMS.txt	trac
 docs/orchestration/state/note-audit-20261202/tunev1-integral/binding-delta.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/tunev1-integral/binding_delta.py	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/tunev1-integral/narrowing_delta.py	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/tunev1-integral/out/pt_profile.json	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/tunev1-integral/out/pt_profile_run.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/tunev1-integral/out/run.txt	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/tunev1-integral/out/tunev1_integral.json	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
+docs/orchestration/state/note-audit-20261202/tunev1-integral/pt_profile.py	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/tunev1-integral/test_tunev1_integral.py	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-audit-20261202/tunev1-integral/tunev1_integral.py	tracked	MACHINE	state-artifact	note-audit-20261202		generated		exact-path-only	yes
 docs/orchestration/state/note-boot-20261003/README.md	tracked	MACHINE	state-artifact	note-boot-20261003		generated		exact-path-only	yes
