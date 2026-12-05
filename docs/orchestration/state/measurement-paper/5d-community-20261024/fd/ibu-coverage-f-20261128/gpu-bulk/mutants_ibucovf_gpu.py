@@ -53,6 +53,7 @@ MUTANTS = [
     ("g-gate-next-off", G, "used += next_limit_s / 3600", "pass"),
     ("a5-log-dup-off", G, "            if jid in out:\n", "            if False:\n"),
     ("a5-log-limit-off", G, "            if not lim.isdigit() or int(lim) <= 0:\n", "            if False:\n"),
+    ("a5-gate-elapsed-off", G, "        if jobs.terminal(p[2]) and not p[3].isdigit():", "        if False:"),
     ("g-gate-cap", G, 'return {"used_node_h": used, "cap": cap, "pass": used <= cap}',
      'return {"used_node_h": used, "cap": cap, "pass": used <= cap + 1}'),
     ("g-cmp-bytes-off", G, "if k1.dtype != k2.dtype or k1.shape != k2.shape or k1.tobytes() != k2.tobytes():",

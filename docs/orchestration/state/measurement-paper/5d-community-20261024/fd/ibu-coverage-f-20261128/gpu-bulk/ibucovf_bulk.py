@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -114,7 +115,8 @@ def load_plan(raw: bytes) -> dict:
     if sorted(flat) != sorted(declared_units()):
         raise ValueError("the plan's units are not the declared units")
     for j in p["jobs"]:
-        if not (isinstance(j["limit_s"], int) and 0 < j["limit_s"] <= MAX_LIMIT_S and j["limit"] == jobs.hms(j["limit_s"])):
+        if not (isinstance(j["limit_s"], int) and 0 < j["limit_s"] <= MAX_LIMIT_S and j["limit_s"] % 60 == 0
+                and j["limit"] == jobs.hms(j["limit_s"])):
             raise ValueError("job %s: limit %r is not hms(limit_s %r) within %d s" % (j["name"], j["limit"], j["limit_s"], MAX_LIMIT_S))
     names = [j["name"] for j in p["jobs"]]
     fam = ROUTES[p["route"]]["family"]
@@ -227,6 +229,28 @@ def staged_rows(staged_raw: bytes, remap_raw: bytes) -> list:
     return rows
 
 
+def receipt_check(stage: Path, sums_sha: str) -> str:
+    """The stage receipt read ONCE: SHA256SUMS at SUMS_SHA, every listed file at its digest, and the two GO lines
+    checked on those very bytes. Returns the sha256 of staged.txt + remap.txt (what staged_plan must see again)."""
+    sums_raw = read_regular(stage / "SHA256SUMS")
+    if sha(sums_raw) != sums_sha:
+        raise ValueError("the stage receipt's SHA256SUMS is not %s" % sums_sha)
+    raw = {}
+    for ln in sums_raw.decode().splitlines():
+        d, n = ln.split("  ", 1)
+        if n in raw or not re.fullmatch(r"[0-9a-f]{64}", d) or not re.fullmatch(r"\./[A-Za-z0-9_.-]+", n):
+            raise ValueError("SHA256SUMS line %r" % ln)
+        b = read_regular(stage / n[2:])
+        if sha(b) != d:
+            raise ValueError("%s is not at its SHA256SUMS digest" % n)
+        raw[n] = b
+    if raw.get("./staged-check.txt") != b"GO: 18 copies staged at their digests\n":
+        raise ValueError("the stage receipt's staged-check is not GO")
+    if not raw.get("./remap-check.txt", b"").startswith(b"GO: "):
+        raise ValueError("the stage receipt's remap-check is not GO")
+    return sha(raw["./staged.txt"] + raw["./remap.txt"])
+
+
 def staged_plan(stage: Path, sums_sha: str) -> list:
     """The receipt read ONCE: SHA256SUMS at SUMS_SHA, staged.txt and remap.txt at their listed digests, every path a
     shell-safe path under STAGE_PREFIX. Returns staged_rows of those very bytes."""
@@ -337,9 +361,24 @@ def parse_log(raw: bytes) -> list:
     return rows
 
 
+def read_regular(path: Path, missing_ok: bool = False) -> bytes:
+    """A regular file's bytes (never a FIFO, device or link); a missing file is b"" only when MISSING_OK."""
+    try:
+        st_ = os.lstat(path)
+    except FileNotFoundError:
+        if missing_ok:
+            return b""
+        raise ValueError("%s is missing" % path)
+    if not stat.S_ISREG(st_.st_mode):
+        raise ValueError("%s is not a regular file" % path)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as fh:
+        return fh.read()
+
+
 def log_snapshot(path: Path, want_sha: str = None) -> list:
     """The log's bytes read once, parsed strictly; with WANT_SHA, those bytes must be that snapshot."""
-    raw = path.read_bytes()
+    raw = read_regular(path, missing_ok=True)
     if want_sha is not None and sha(raw) != want_sha:
         raise ValueError("the submission log changed since its snapshot")
     return parse_log(raw)
@@ -364,16 +403,17 @@ def names_present(rows: list, sacct_raw: bytes, squeue_raw: bytes, names) -> lis
 
 
 def intent_unreconciled(intent_raw: bytes, rows: list) -> list:
-    """Intent lines ("pending <name> <limit_s>", written before each sbatch) whose name has no logged job."""
+    """Intent lines ("pending <name> <limit_s>", written before each sbatch) without exactly one logged row of that
+    name and limit. A remote precheck refusal (an inventory hit, a bad upload digest) also leaves its intent behind:
+    by design every later mode then refuses until the operator reconciles it, since only the log proves no job."""
     if intent_raw and not intent_raw.endswith(b"\n"):
         raise ValueError("the intent file does not end with a newline")
-    logged = {n for _j, _l, n in rows}
     bad = []
     for ln in intent_raw.decode().split("\n")[:-1] if intent_raw else []:
         m = INTENT_LINE.fullmatch(ln)
         if not m:
             raise ValueError("intent line %r" % ln[:80])
-        if m.group(1) not in logged:
+        if sum(1 for _j, l, n in rows if n == m.group(1) and l == int(m.group(2))) != 1:
             bad.append(m.group(1))
     return bad
 
@@ -382,7 +422,8 @@ def append_line(path: Path, line: str) -> None:
     """Append LINE + newline durably, only to an empty or newline-terminated regular file (never a joined row)."""
     if path.is_symlink():
         raise ValueError("%s is a symlink" % path)
-    raw = path.read_bytes() if path.exists() else b""
+    created = not path.exists()
+    raw = read_regular(path, missing_ok=True)
     if raw and not raw.endswith(b"\n"):
         raise ValueError("%s does not end with a newline" % path)
     if "\n" in line:
@@ -395,6 +436,22 @@ def append_line(path: Path, line: str) -> None:
         os.fsync(fd)
     finally:
         os.close(fd)
+    if created:                         # the new directory entry must survive a crash too
+        dfd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
+
+
+def log_append(path: Path, jid: str, lim: int, name: str) -> None:
+    """Append a submitted job to the log: a well-formed row whose id the log does not already hold."""
+    rows = parse_log(read_regular(path))
+    if not re.fullmatch(r"[1-9][0-9]*", jid) or any(j == jid for j, _l, _n in rows):
+        raise ValueError("job id %r is malformed or already logged" % jid)
+    if not LOG_LINE.fullmatch("%s %d %s" % (jid, lim, name)) or not 0 < lim <= MAX_LIMIT_S:
+        raise ValueError("log row %s %s %s" % (jid, lim, name))
+    append_line(path, "%s %d %s" % (jid, lim, name))
 
 
 def squeue_limit(limit_s: int) -> str:
@@ -409,19 +466,43 @@ def squeue_limit(limit_s: int) -> str:
     return "%d:%02d" % (m, sec)
 
 
+SQUEUE_FMT = "%i|%j|%a|%q|%l|%D|%b"
+# squeue's %b (the GPU request) for the planned job. NOT recorded: no squeue %b row is in the receipts; these are the
+# spellings Slurm uses for a 4-GPU per-node request (gres/gpu:4 on current releases, gpu:4 on older ones), and N/A
+# for a CPU job. A real row in another spelling refuses (and is cancelled), so the first real row is to be pinned.
+SCHED_GRES = {"gpu": ("gres/gpu:4", "gpu:4"), "cpu": ("N/A",)}
+
+
 def squeue_ok(raw: bytes, jid: str, name: str, route: str, qos: str, limit_s: int) -> bool:
-    """squeue -h -j JID -o '%i|%j|%a|%q|%l' is exactly one row: that id and name, the route's account, a QOS the
-    route and path record, and the planned limit."""
+    """squeue -h -j JID -o SQUEUE_FMT is exactly one row: that id and name, the route's account, a QOS the route and
+    path record, the planned limit, one node, and the route's GPU request."""
     rows = [ln.split("|") for ln in raw.decode().splitlines() if ln.strip()]
-    return (len(rows) == 1 and len(rows[0]) == 5 and rows[0][0] == jid and rows[0][1] == name
+    return (len(rows) == 1 and len(rows[0]) == 7 and rows[0][0] == jid and rows[0][1] == name
             and rows[0][2] == ACCOUNT[route] and rows[0][3] in SCHED_QOS[(route, qos)]
-            and rows[0][4] == squeue_limit(limit_s))
+            and rows[0][4] == squeue_limit(limit_s) and rows[0][5] == "1" and rows[0][6] in SCHED_GRES[route])
+
+
+def first_seen(raw: bytes):
+    """The polled squeue output ("@@poll K rc=R" headers): [(k, rc, text)] and the first poll with rc 0 and a row."""
+    polls, cur = [], None
+    for ln in raw.decode().splitlines():
+        m = re.fullmatch(r"@@poll ([1-3]) rc=([0-9]+)", ln)
+        if m:
+            cur = [int(m.group(1)), int(m.group(2)), []]
+            polls.append(cur)
+        elif cur is not None and ln.strip():
+            cur[2].append(ln)
+    out = [(k, rc, "\n".join(t)) for k, rc, t in polls]
+    seen = next((t for k, rc, t in out if rc == 0 and t), None)
+    return out, seen
 
 
 def cancelled_ok(raw: bytes, jid: str) -> bool:
-    """sacct -X -n -P -j JID -o JobID,State after a scancel: one row of that id whose State starts CANCELLED."""
-    rows = [ln.split("|") for ln in raw.decode().splitlines() if ln.strip()]
-    return len(rows) == 1 and len(rows[0]) == 2 and rows[0][0] == jid and rows[0][1].startswith("CANCELLED")
+    """The last sacct -X -n -P -j JID -o JobID,State row after a scancel: that id, State exactly CANCELLED or
+    "CANCELLED by <uid>"."""
+    rows = [ln.split("|") for ln in raw.decode().splitlines() if ln.strip() and not ln.startswith("@@")]
+    return (bool(rows) and len(rows[-1]) == 2 and rows[-1][0] == jid
+            and re.fullmatch(r"CANCELLED( by [0-9]+)?", rows[-1][1]) is not None)
 
 
 def cpu_gate(sacct_lines: list, rows: list, p: dict) -> dict:
@@ -458,7 +539,16 @@ def check_verdict(raw: bytes, jid: str, deploy: str, plan_sha: str) -> str:
             raise ValueError("verdict %s is %r, not %r" % (k, v.get(k), want))
     if v.get("qos_path") not in CHARGE_FACTOR:
         raise ValueError("verdict qos_path %r" % v.get("qos_path"))
+    steps = v.get("steps")
+    if not isinstance(steps, list) or not all(isinstance(x, str) for x in steps) or \
+            steps_overlap(("\n".join(steps) + "\n").encode(), jid):
+        raise ValueError("the verdict's step rows are not two overlapping COMPLETED 0:0 lanes")
     return v["qos_path"]
+
+
+def qos_from_probe(rc_raw: bytes, out_raw: bytes) -> str:
+    """The QOS path from the smoke connect's recorded premium probe: premium only for rc 0 with a start estimate."""
+    return "premium" if rc_raw == b"0\n" and b"to start at" in out_raw else "regular"
 
 
 def check_pairs(pairs_raw: bytes, rows: list, p: dict) -> dict:
@@ -473,21 +563,65 @@ def check_pairs(pairs_raw: bytes, rows: list, p: dict) -> dict:
         out[f[1]] = f[0]
     if sorted(out) != sorted(j["name"] for j in p["jobs"]):
         raise ValueError("the exempt pairs name %s, not the plan's jobs" % sorted(out))
+    for name in out:
+        if sum(1 for _j, _l, n in rows if n == name) != 1:
+            raise ValueError("%s is not logged exactly once" % name)
     return out
 
 
-def record_qos(raw: bytes, pairs: dict) -> str:
-    """submit-record.tsv (written from each job's squeue-verified row): one row per pair, one QOS for all."""
+def record_qos(raw: bytes, pairs: dict, route: str = "gpu", limits: dict = None) -> str:
+    """submit-record.tsv (one row per job, written only after its squeue row matched): "<jid> <name> <account> <qos>
+    <limit> <nodes> verified", one row per pair, the route's account, the planned limit, one node, one QOS for all."""
     qs, seen = set(), {}
     for ln in raw.decode().splitlines():
         f = ln.split("\t")
-        if len(f) != 5 or pairs.get(f[1]) != f[0] or f[1] in seen:
+        if (len(f) != 7 or pairs.get(f[1]) != f[0] or f[1] in seen or f[2] != ACCOUNT[route] or f[5] != "1"
+                or f[6] != "verified" or (limits is not None and f[4] != squeue_limit(limits[f[1]]))):
             raise ValueError("submit record row %r" % ln)
         seen[f[1]] = f[0]
         qs.add(f[3])
     if seen != pairs or len(qs) != 1:
         raise ValueError("the submit record covers %s with QOS %s" % (sorted(seen), sorted(qs)))
     return qs.pop()
+
+
+def manifest_unique(tar_p: Path) -> None:
+    """The fetched tar's MANIFEST.tsv: well-formed rows, each name once (before decide.extract trusts it)."""
+    import tarfile
+    with tarfile.open(tar_p, "r:") as t:
+        m = [x for x in t.getmembers() if x.name == "MANIFEST.tsv"]
+        if len(m) != 1:
+            raise ValueError("the tar holds %d MANIFEST.tsv members" % len(m))
+        raw = t.extractfile(m[0]).read()
+    names = []
+    for ln in raw.decode().splitlines():
+        f = ln.split("\t")
+        if len(f) != 3 or not f[1].isdigit() or not re.fullmatch(r"[0-9a-f]{64}", f[2]):
+            raise ValueError("MANIFEST.tsv row %r" % ln[:80])
+        names.append(f[0])
+    if len(names) != len(set(names)):
+        raise ValueError("MANIFEST.tsv names a member twice")
+
+
+def verify_markers(p: dict, jobmap: dict, units: Path, deploy: str) -> int:
+    """Every merged unit's marker (parsed with no duplicate keys): its own unit, PASS, written by the job that
+    produced it, at DEPLOY, at its npz and root digests; then the bound readout's read_unit on it."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    import ibucov_f_readout as ro
+    bound = {"jobs": sorted(jobmap.values()), "deploy_head": deploy}
+    n = 0
+    for j in p["jobs"]:
+        jid = jobmap[j["name"]]
+        for u in (u for ln in j["lanes"] for u in ln):
+            d = json.loads(read_regular(units / (u + ".done")).decode(), object_pairs_hook=gpu._no_dupes)
+            if (not isinstance(d, dict) or d.get("unit") != u or d.get("verdict") != "PASS" or str(d.get("job")) != jid
+                    or d.get("deploy_head") != deploy
+                    or d.get("sha256") != sha(read_regular(units / (u + ".npz")))
+                    or d.get("root_sha256") != sha(read_regular(units / (u + ".root")))):
+                raise ValueError("%s's marker is not its own PASS by job %s at %s with its digests" % (u, jid, deploy))
+            ro.read_unit(units, u, bound)
+            n += 1
+    return n
 
 
 def main(argv) -> int:
@@ -520,9 +654,35 @@ def main(argv) -> int:
             print(" ".join(product_names(load_plan(Path(argv[1]).read_bytes()), argv[2])))
             return 0
         if len(argv) == 2 and argv[0] == "log-check":
-            raw = Path(argv[1]).read_bytes()
+            raw = read_regular(Path(argv[1]), missing_ok=True)
             parse_log(raw)
             print(sha(raw))
+            return 0
+        if len(argv) == 5 and argv[0] == "log-append":
+            log_append(Path(argv[1]), argv[2], int(argv[3]), argv[4])
+            return 0
+        if len(argv) == 3 and argv[0] == "polls":
+            polls, seen = first_seen(Path(argv[1]).read_bytes())
+            for k, rc, t in polls:
+                fd = os.open("%s-poll%d.txt" % (argv[2], k), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    f.write("rc=%d\n%s\n" % (rc, t))
+            if seen is None:
+                print("UNOBSERVED")
+                return 1
+            print(seen)
+            return 0
+        if len(argv) == 3 and argv[0] == "probe-qos":
+            print(qos_from_probe(read_regular(Path(argv[1])), read_regular(Path(argv[2]))))
+            return 0
+        if len(argv) == 5 and argv[0] == "verify-markers":
+            n = verify_markers(load_plan(Path(argv[1]).read_bytes()), json.loads(Path(argv[2]).read_text()),
+                               Path(argv[3]), argv[4])
+            print("GO: %d markers are their own PASS by their job at M" % n)
+            return 0
+        if len(argv) == 3 and argv[0] == "receipt-check":
+            g = receipt_check(Path(argv[1]), argv[2])
+            print("GO: the stage receipt verifies (%s)" % g)
             return 0
         if len(argv) == 4 and argv[0] == "log-find":
             print(log_find(log_snapshot(Path(argv[1]), argv[2]), argv[3]))
@@ -533,8 +693,7 @@ def main(argv) -> int:
             print(" ".join(hit) if hit else "none")
             return 1 if hit else 0
         if len(argv) == 4 and argv[0] == "intent-check":
-            ip = Path(argv[1])
-            bad = intent_unreconciled(ip.read_bytes() if ip.exists() else b"", log_snapshot(Path(argv[2]), argv[3]))
+            bad = intent_unreconciled(read_regular(Path(argv[1]), missing_ok=True), log_snapshot(Path(argv[2]), argv[3]))
             print("\n".join("unreconciled submit %s" % n for n in bad) if bad else "GO: every intent is logged")
             return 1 if bad else 0
         if len(argv) == 3 and argv[0] == "append":
@@ -568,12 +727,14 @@ def main(argv) -> int:
                                 load_plan(Path(argv[4]).read_bytes()))
             print("\n".join("%s\t%s" % (n, pairs[n]) for n in sorted(pairs)))
             return 0
-        if len(argv) == 4 and argv[0] == "record-qos":
+        if len(argv) == 5 and argv[0] == "record-qos":
             pairs = dict(ln.split("\t") for ln in Path(argv[2]).read_text().splitlines())
-            q = record_qos(Path(argv[1]).read_bytes(), pairs)
-            if q != argv[3]:
-                raise ValueError("the submit record's QOS %r is not the verdict's pin %r" % (q, argv[3]))
-            print(q)
+            plan_ = load_plan(Path(argv[4]).read_bytes())
+            print(record_qos(Path(argv[1]).read_bytes(), pairs, argv[3], {j["name"]: j["limit_s"] for j in plan_["jobs"]}))
+            return 0
+        if len(argv) == 2 and argv[0] == "manifest-unique":
+            manifest_unique(Path(argv[1]))
+            print("GO: the remote manifest names each member once")
             return 0
         if len(argv) == 4 and argv[0] == "staged-plan":
             rows = staged_plan(Path(argv[1]), argv[2])

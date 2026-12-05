@@ -172,6 +172,8 @@ def gate_gpu(sacct_lines, log: dict, per_node: int, next_limit_s: int, cap: floa
         seen.add(p[0])
         b = _billing(p[4])
         nodes = max(1.0, b / per_node) if b is not None else 1.0     # no allocation yet: 1 node, the bound floor
+        if jobs.terminal(p[2]) and not p[3].isdigit():   # amendment 5 rev 3: a negative or non-integer elapsed
+            raise ValueError("job %s: ElapsedRaw %r is not a non-negative integer" % (p[0], p[3]))
         secs = int(p[3]) if jobs.terminal(p[2]) else gpu[p[0]][0]
         used += secs / 3600 * nodes
     used += sum(lim for j, (lim, _n) in gpu.items() if j not in seen) / 3600
