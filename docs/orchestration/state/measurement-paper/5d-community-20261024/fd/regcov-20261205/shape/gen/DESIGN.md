@@ -126,3 +126,41 @@ one-round read (codex-school2 + Sonnet 5.5).
 controls, with v1.3's combined uncertainty.
 
 **CANNOT AUTHORIZE:** note text; channel identification; GiBUU above 20 GeV.
+
+## v1.4.1 (2026-12-05): the director's ruling on read r1
+
+The director ruled D1–D7 from read r1 (`reads/r1/`, triage of 2026-12-05) to be patched now. The patch changes no
+existing number or class. It writes `run-2/`, and `run-1/` stays as committed.
+
+- **D1 GiBUU's charm.** `harm_b` leaves charm hadrons undecayed in events carrying 7.90e-3 of GiBUU's in-grid rate.
+  The other predictions decay them (MP-2 `S2-IMPLEMENTATION.md:225-235`). The decayed `harm_c` grid is not committed
+  (`:650-680`).
+  - GiBUU's label states this.
+  - `gib_support` records it, with a per-region bound `gib_charm_bound_rel` = 7.91e-3 × g_T/g_R. That is "an upper
+    bound, not measured".
+  - Until a record carries this disclosure, GiBUU is quoted nowhere (director).
+- **D2.** `gib_support` states that the share of g_T above E_ν 20 GeV is unavailable, not zero, as §4 C-PRED-H requires.
+- **D3.** C-PSD also runs on the propagated share covariance V_r. Its rank is at most 6, because (a) = (a1) + (a2) and
+  (b) = (b1) + (b2).
+- **D4.** C-PREV3 also compares Tune v1's share ρ for (a), (b), (a1) and (a2) with v1.2's `rho_tune`.
+- **D5.** `valencia_mec.sigma_mc_share` is the MC σ of the share difference. GCV and GMEC are treated as independent
+  samples, as `sigma_mc` treats them.
+- **D6.**
+  - The NuWro note names v1.3 as a frozen-grid user too.
+  - `nuwro_frozen_vs_harmonized` records v1.2's frozen-grid share against the harmonized NUH share in (a), (b), (a1)
+    and (a2).
+  - The Tune v1 label names its target.
+- **D7 tests:**
+  - the non-Tune predictions are shaped, so their z_shape is not zero;
+  - every other prediction, GiBUU included, crosses ±2 in (b1) and (b2) while the class follows Tune v1;
+  - the signed rule is asserted literally at ±2 and just inside;
+  - SHARE-BELOW is asserted through the readout;
+  - (c1) has a negative case;
+  - an `assemble()` success path covers the stage's wiring (V_c = V_f + V_resp, both C-PSD, C-NORM, C-RUN1).
+- **C-RUN1.**
+  - Every field of run-1's `gen.json` (sha256 `f132d35a…`) must be reproduced exactly (==, same type), except the
+    declared changes: `label`, `nuwro_note` and `c_prev3`.
+  - New fields may be added.
+  - The declared changes found are recorded.
+- **The split.** `split_information_beyond_tune_prior` is "UNVERIFIED" on (b1), (b2) and the record. It stays so until
+  the FD-PRR A7 projection is fetched and read (director, 2026-12-05).

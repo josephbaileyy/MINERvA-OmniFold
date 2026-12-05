@@ -1,9 +1,9 @@
 #!/bin/bash
-# REGCOV v1.4 launcher (shape/gen/DESIGN.md). Local only: no network, no NERSC, 0 node-h.
+# REGCOV v1.4.1 launcher (shape/gen/DESIGN.md, v1.4.1 section). Local only: no network, no NERSC, 0 node-h.
 # Usage: /bin/bash run-regen.sh <GO head, 40 hex> <expected regen.py sha256>
-# Run from the repository root of a clean worktree at the GO head. Writes shape/gen/run-1/, uncommitted, and prints
+# Run from the repository root of a clean worktree at the GO head. Writes shape/gen/run-2/, uncommitted, and prints
 # only the gates and rc; the record is committed before it is read. regen.py itself checks regresp.py, v1.2's and v1.3's
-# records and the four harmonized grids by sha256. Any gate or packaging failure exits 9 before or after the run.
+# records, run-1's gen.json (C-RUN1) and the four harmonized grids by sha256. Any gate or packaging failure exits 9 before or after the run.
 set -u
 GO_HEAD=${1:?GO head}
 WANT_SHA=${2:?regen.py sha256}
@@ -12,7 +12,8 @@ SH=$D/shape
 FETCHED=$D/fetch/run-1/out-rcf.ugPCte/files
 RS=$SH/resp
 GN=$SH/gen
-OUT=$GN/run-1
+OUT=$GN/run-2
+RUN1=$GN/run-1/gen.json
 REGRESP_SHA=97fc66503a6650f899347465490df4cbd0b3205407d844d4cedbf4584770bdf4
 REGCOV_SHA=aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6
 REGSHAPE_SHA=ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365
@@ -35,6 +36,7 @@ RGOT=$(shasum -a 256 "$D/regcov.py" | cut -c1-64)
 [ "$RGOT" = "$REGCOV_SHA" ] || { echo "GATE script: regcov.py sha $RGOT"; exit 9; }
 [ ! -e "$OUT" ] && [ ! -e "$OUT.console" ] || { echo "GATE out: $OUT exists"; exit 9; }
 [ -d "$FETCHED" ] || { echo "GATE fetched: missing"; exit 9; }
+[ -f "$RUN1" ] || { echo "GATE run-1: missing"; exit 9; }
 # Token-level self-grep: no network or batch word as a code token (names, attributes, string literals) in the code the
 # run executes; comments and docstrings are skipped (the A0-L v2.3 pattern).
 SG=$(python3 -I - "$GN/regen.py" "$RS/regresp.py" "$SH/regshape.py" "$D/regcov.py" nd-unfolding/build_cresp.py <<'PYEOF'
@@ -65,7 +67,7 @@ START=$(date -u +%FT%TZ) || { echo "GATE date: failed"; exit 9; }
 echo "GATES PASS head=$GO_HEAD regen=$GOT regresp=$PGOT regshape=$SGOT regcov=$RGOT build_cresp=$BGOT self-grep=$SG load=$LOAD start=$START"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 nice -n 10 python3 -I -B "$GN/regen.py" --repo "$PWD" --fetched "$FETCHED" --crep "$D/crep-2/crep.json" \
-  --prev "$D/regions-2/regions.json" --v12 "$SH/run-1/shape.json" --v13 "$RS/run-1/resp.json" --out "$OUT" \
+  --prev "$D/regions-2/regions.json" --v12 "$SH/run-1/shape.json" --v13 "$RS/run-1/resp.json" --run1 "$RUN1" --out "$OUT" \
   > "$OUT.console" 2>&1
 RC=$?
 [ -d "$OUT" ] || { echo "PACKAGING: $OUT missing (script rc $RC)"; exit 9; }

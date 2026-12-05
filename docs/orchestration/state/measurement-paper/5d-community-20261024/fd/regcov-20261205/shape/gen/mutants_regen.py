@@ -43,6 +43,24 @@ MUTANTS = [
     ("dr-sigma-no-pred", "D * math.sqrt(Vr[i, i] / r ** 2 + vrho / rho ** 2)", "D * math.sqrt(Vr[i, i] / r ** 2)"),
     ("stop-filter-gone", "        if not isinstance(e, tuple(stops)):\n            raise\n", "        raise\n"),
     ("regshape-stop-not-collected", "        stops.append(M.Stop)\n", ""),
+    # v1.4.1 (D1-D7 and C-RUN1)
+    ("wording-from-gib", "M.wording_class(row[\"contrasts\"][\"tune\"][\"z_shape\"])",
+     "M.wording_class(row[\"contrasts\"][\"gib\"][\"z_shape\"])"),
+    ("gib-label-charm-gone", "; charm hadrons left undecayed \"\n            \"(7.90e-3 of its in-grid rate), unlike the other predictions\"", "\""),
+    ("gib-support-gone", " \"gib_support\": GIB_SUPPORT,", ""),
+    ("gib-above-20-zero", "\"unavailable (not zero): GiBUU was generated below 20 GeV only\"", "0.0"),
+    ("charm-bound-no-ratio", "GIB_CHARM_FRAC * float(gb[-1]) / float(gb[i])", "GIB_CHARM_FRAC"),
+    ("psd-shares-gone", "    psd_r = M.psd(Vr, \"V_r field + response (8 shares)\", 6)\n", "    psd_r = psd\n"),
+    ("prev3-rho-gone", "        if not M.rel_close(rho, v12[\"shape\"][\"regions\"][R][\"rho_tune\"]):\n", "        if False:\n"),
+    ("mec-share-sigma-cv-dropped", "math.sqrt(vshare[\"gmec\"][i] + vshare[\"gcv\"][i])", "math.sqrt(vshare[\"gmec\"][i])"),
+    ("nuwro-frozen-from-tune", "v12[\"shape\"][\"regions\"][R][\"rho_nuwro_ch\"]", "v12[\"shape\"][\"regions\"][R][\"rho_tune\"]"),
+    ("split-info-everywhere", "        if R in (\"b1\", \"b2\"):\n", "        if True:\n"),
+    ("run1-never-stops", "    if bad:\n        raise Stop(f\"C-RUN1", "    if False:\n        raise Stop(f\"C-RUN1"),
+    ("run1-type-ignored", "type(n) is not type(o) or ", ""),
+    ("run1-missing-ok", "                elif k not in n:\n                    bad.append(q + \" (missing)\")\n", "                elif k not in n:\n                    pass\n"),
+    ("run1-not-called", "\"declared_changes\": run1_check(out, run1[\"gen\"])}", "\"declared_changes\": []}"),
+    ("norm-not-wired", "    norm_left = M.norm_cancels(J, C_norm, Vr)\n", "    norm_left = 0.0\n"),
+    ("vc-without-resp", "    Vc = Vf + Vresp\n    psd = M.psd(Vc", "    Vc = Vf\n    psd = M.psd(Vc"),
 ]
 
 

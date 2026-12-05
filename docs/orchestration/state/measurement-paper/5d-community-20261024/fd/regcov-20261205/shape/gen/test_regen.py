@@ -50,8 +50,9 @@ def synthetic(seed=7, scales=None):
     Vresp = U @ (B @ B.T) @ U.T
     scales = scales or {}
     preds = {}
+    wobble = 1 + 0.2 * np.sin(np.arange(n) * 0.7)       # non-Tune shapes differ from the data's
     for k, s in zip(E.PREDS, (0.9, 0.85, 0.95, 0.8, 0.7)):
-        sc = scales.get(k, np.full(n, s))
+        sc = scales.get(k, np.full(n, s) if k == "tune" else s * wobble)
         preds[k] = ((U @ (x * sc)), (U * ((0.01 * x) ** 2)[None, :]) @ U.T)
     return U, x, f, Vf, Vresp, preds
 
@@ -75,8 +76,8 @@ class TestReadout(unittest.TestCase):
                 vrho = M.propagate(M.jacobian(g), Vg)[i, i]
                 self.assertAlmostEqual(c["z_raw"] / ((f[i] - g[i]) / math.sqrt(Vc[i, i] + Vg[i, i])), 1, places=12)
                 zs = (r - rho) / math.sqrt(Vr[i, i] + vrho)
-                if abs(zs) > 1e-9:
-                    self.assertAlmostEqual(c["z_shape"] / zs, 1, places=10)
+                self.assertGreater(abs(zs), 1e-6)
+                self.assertAlmostEqual(c["z_shape"] / zs, 1, places=10)
                 D = r / rho
                 self.assertAlmostEqual(c["sigma_double_ratio"] / (D * math.sqrt(Vr[i, i] / r ** 2 + vrho / rho ** 2)),
                                        1, places=12)
@@ -89,8 +90,16 @@ class TestReadout(unittest.TestCase):
             self.assertAlmostEqual(row["valencia_mec"]["g_mec_minus_g_cv"], gm[i] - gc[i], places=12)
             self.assertAlmostEqual(row["valencia_mec"]["sigma_mc"],
                                    math.sqrt(preds["gmec"][1][i, i] + preds["gcv"][1][i, i]), places=14)
+            vm = M.propagate(M.jacobian(gm), preds["gmec"][1])[i, i]
+            vc = M.propagate(M.jacobian(gc), preds["gcv"][1])[i, i]
+            self.assertAlmostEqual(row["valencia_mec"]["sigma_mc_share"] / math.sqrt(vm + vc), 1, places=12)
+            gb = preds["gib"][0]
+            self.assertAlmostEqual(row["gib_charm_bound_rel"] / (7.91e-3 * gb[-1] / gb[i]), 1, places=12)
+            self.assertEqual("split_information_beyond_tune_prior" in row, reg in ("b1", "b2"))
         self.assertEqual(out["regions"]["b1"]["wording_class"], "SHARE-ABOVE-MODEL")
         self.assertIn("support-limited", out["regions"]["b"]["contrasts"]["gib"]["label"])
+        self.assertIn("charm hadrons left undecayed", out["regions"]["b"]["contrasts"]["gib"]["label"])
+        self.assertIn("UNVERIFIED", out["regions"]["b2"]["split_information_beyond_tune_prior"])
         self.assertIn("analysis convention", out["regions"]["b"]["contrasts"]["nuh"]["label"])
         sr = np.sqrt(np.diag(Vr))
         self.assertAlmostEqual(out["corr_share_b1_b2"], Vr[4, 5] / (sr[4] * sr[5]), places=12)
@@ -103,6 +112,37 @@ class TestReadout(unittest.TestCase):
         out = E.readout(M, f, Vf + Vresp, preds)
         self.assertGreater(out["regions"]["c1"]["contrasts"]["tune"]["z_shape"], 2)
         self.assertEqual(out["regions"]["c1"]["wording_class"], "CONTEXT-ONLY")
+        tune[40:46] = 3.0                   # and a huge negative one
+        U, x, f, Vf, Vresp, preds = synthetic(scales={"tune": tune})
+        out = E.readout(M, f, Vf + Vresp, preds)
+        self.assertLess(out["regions"]["c1"]["contrasts"]["tune"]["z_shape"], -2)
+        self.assertEqual(out["regions"]["c1"]["wording_class"], "CONTEXT-ONLY")
+
+    def test_only_tune_decides(self):
+        """Every other prediction, GiBUU included, crosses +-2 in (b1) and (b2) while Tune v1 stays inside."""
+        far = {k: np.where((np.arange(60) >= 25) & (np.arange(60) < 30), 0.3, 0.9) for k in E.PREDS if k != "tune"}
+        for k in far:
+            far[k][30:38] = 3.0
+        U, x, f, Vf, Vresp, preds = synthetic(scales=dict(far, tune=np.full(60, 0.9)))
+        out = E.readout(M, f, Vf + Vresp, preds)
+        for reg in ("b1", "b2"):
+            c = out["regions"][reg]["contrasts"]
+            self.assertLess(abs(c["tune"]["z_shape"]), 2)
+            for k in far:
+                self.assertGreater(abs(c[k]["z_shape"]), 2, (reg, k))
+            self.assertEqual(out["regions"][reg]["wording_class"], "CONSISTENT-WITH-NORMALIZATION")
+
+    def test_signed_rule_literal(self):
+        self.assertEqual(M.wording_class(2.0), "SHARE-ABOVE-MODEL")
+        self.assertEqual(M.wording_class(-2.0), "SHARE-BELOW-MODEL")
+        self.assertEqual(M.wording_class(1.9999999), "CONSISTENT-WITH-NORMALIZATION")
+        self.assertEqual(M.wording_class(-1.9999999), "CONSISTENT-WITH-NORMALIZATION")
+        tune = np.full(60, 0.9)
+        tune[30:38] = 2.0                   # Tune v1 high in (b2): the data's share is below the model's
+        U, x, f, Vf, Vresp, preds = synthetic(scales={"tune": tune})
+        out = E.readout(M, f, Vf + Vresp, preds)
+        self.assertLess(out["regions"]["b2"]["contrasts"]["tune"]["z_shape"], -2)
+        self.assertEqual(out["regions"]["b2"]["wording_class"], "SHARE-BELOW-MODEL")
 
 
 class TestRows(unittest.TestCase):
@@ -180,6 +220,7 @@ class TestLoader(unittest.TestCase):
             self.assertEqual(E.sha256_file(REPO / rel), want, k)
         self.assertEqual(E.sha256_file(SHAPE / "resp" / "run-1" / "resp.json"), E.V13_SHA)
         self.assertEqual(E.sha256_file(SHAPE / "run-1" / "shape.json"), E.V12_SHA)
+        self.assertEqual(E.sha256_file(HERE / "run-1" / "gen.json"), E.RUN1_SHA)
 
 
 class TestPrev3(unittest.TestCase):
@@ -194,7 +235,9 @@ class TestPrev3(unittest.TestCase):
             r, rho = f[rows][i] / f[rows][4], gg[i] / gg[4]
             regions[reg] = {"r": r, "z_shape_combined_tune":
                             (r - rho) / math.sqrt(Vr_c[i, i] + M.propagate(M.jacobian(gg), VV)[i, i])}
-        v12 = {"shape": {"V5": Vf[np.ix_(rows, rows)].tolist()}}
+        v12 = {"shape": {"V5": Vf[np.ix_(rows, rows)].tolist(),
+                         "regions": {reg: {"rho_tune": gg[i] / gg[4], "rho_nuwro_ch": 0.5 * gg[i] / gg[4]}
+                                     for i, reg in enumerate(("a", "b", "a1", "a2"))}}}
         v13 = {"resp": {"V_resp5": Vresp[np.ix_(rows, rows)].tolist(), "V_r_combined": Vr_c.tolist(),
                         "regions": regions}}
         return json.loads(json.dumps(v12)), json.loads(json.dumps(v13))
@@ -214,7 +257,9 @@ class TestPrev3(unittest.TestCase):
                     "b.r"),
                    (lambda a, b: b["resp"]["regions"]["a"].__setitem__(
                        "z_shape_combined_tune", b["resp"]["regions"]["a"]["z_shape_combined_tune"] + 1e-9),
-                    "a.z_shape_combined_tune")]
+                    "a.z_shape_combined_tune"),
+                   (lambda a, b: a["shape"]["regions"]["a2"].__setitem__(
+                       "rho_tune", a["shape"]["regions"]["a2"]["rho_tune"] * (1 + 1e-9)), "a2.rho_tune")]
         for fn, what in perturb:
             a, b = json.loads(json.dumps(v12)), json.loads(json.dumps(v13))
             fn(a, b)
@@ -222,11 +267,80 @@ class TestPrev3(unittest.TestCase):
                 E.prev3(M, f, Vf, Vresp, preds, a, b)
 
 
+class TestAssemble(unittest.TestCase):
+    """The stage's controls and readout on synthetic inputs: the success path, C-RUN1 and C-NORM's wiring."""
+
+    def setUp(self):
+        tune = np.full(60, 0.9)
+        tune[0:20] = 0.8
+        self.U, x, self.f, self.Vf, self.Vresp, self.preds = synthetic(scales={"tune": tune})
+        self.Cn = np.outer(0.014 * self.f, 0.014 * self.f)
+        self.v12, self.v13 = TestPrev3().records(self.f, self.Vf, self.Vresp, self.preds)
+        keep = E.run1_check
+        try:                                 # the reference "run-1" is this code's own output, made once
+            E.run1_check = lambda new, old, path="gen": []
+            self.run1 = {"gen": json.loads(json.dumps(self.go({"gen": {}})))}
+            del self.run1["gen"]["c_run1"]   # run-1 predates C-RUN1
+        finally:
+            E.run1_check = keep
+
+    def go(self, run1, Cn=None):
+        return E.assemble(M, self.f, self.Vf, self.Vresp, self.Cn if Cn is None else Cn, self.preds,
+                          self.v12, self.v13, run1, "caveat")
+
+    def test_success_path(self):
+        out = self.go(self.run1)
+        Vr = M.propagate(M.jacobian(self.f), self.Vf + self.Vresp)
+        np.testing.assert_array_equal(np.asarray(out["V_r_combined"]), Vr)
+        self.assertEqual(out["psd"]["rank_at_most"], 7)
+        self.assertEqual(out["psd_shares"]["rank_at_most"], 6)
+        self.assertLessEqual(out["psd_shares"]["rank_rel_1e-12"], 6)
+        self.assertLess(out["c_norm_max_left"], 1e-12)
+        self.assertIn("rho_tune", out["c_prev3"]["compared"])
+        self.assertEqual(out["c_run1"]["declared_changes"], [])
+        self.assertIs(out["gib_support"]["decides_wording"], False)
+        self.assertIn("unavailable (not zero)", out["gib_support"]["share_of_g_T_above_20_GeV"])
+        self.assertEqual(out["gib_support"]["bound_label"], "an upper bound, not measured")
+        self.assertIn("UNVERIFIED", out["split_information_beyond_tune_prior"])
+        self.assertIn("v1.3's", out["nuwro_note"])
+        nf = out["nuwro_frozen_vs_harmonized"]
+        self.assertEqual(sorted(nf), ["a", "a1", "a2", "b"])
+        for reg, v in nf.items():
+            self.assertEqual(v["rho_frozen_v12"], self.v12["shape"]["regions"][reg]["rho_nuwro_ch"])
+            self.assertEqual(v["rho_harmonized"], out["regions"][reg]["contrasts"]["nuh"]["rho"])
+            self.assertAlmostEqual(v["rel_diff"], v["rho_harmonized"] / v["rho_frozen_v12"] - 1, places=14)
+
+    def test_run1_exact(self):
+        def edit(fn):
+            r = json.loads(json.dumps(self.run1))
+            fn(r["gen"])
+            return r
+        z = self.run1["gen"]["regions"]["b1"]["contrasts"]["tune"]["z_shape"]
+        bad = {
+            "z one ulp": lambda g: g["regions"]["b1"]["contrasts"]["tune"].__setitem__("z_shape", math.nextafter(z, 9)),
+            "class": lambda g: g["regions"]["a"].__setitem__("wording_class", "CONTEXT-ONLY"),
+            "r": lambda g: g["regions"]["c2"].__setitem__("r", g["regions"]["c2"]["r"] * (1 + 1e-15)),
+            "total": lambda g: g["totals"]["gib"].__setitem__("g_T", g["totals"]["gib"]["g_T"] * 2),
+            "matrix": lambda g: g["V_r_combined"][3].__setitem__(4, 0.0),
+            "field gone": lambda g: g["regions"]["b"].__setitem__("extra_old_field", 1.0),
+            "int vs float": lambda g: g["psd"].__setitem__("rank_at_most", 7.0),
+        }
+        for what, fn in bad.items():
+            with self.assertRaisesRegex(E.Stop, "C-RUN1", msg=what):
+                self.go(edit(fn))
+        ok = edit(lambda g: g["regions"]["b"]["contrasts"]["gib"].__setitem__("label", "an older label"))
+        self.assertEqual(self.go(ok)["c_run1"]["declared_changes"], ["gen.regions.b.contrasts.gib.label"])
+
+    def test_norm_wiring(self):
+        with self.assertRaisesRegex(M.Stop, "C-NORM"):
+            self.go(self.run1, Cn=np.diag(np.diag(self.Cn)))
+
+
 class TestMain(unittest.TestCase):
     def test_nonempty_out(self):
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / "x").write_text("x")
-            args = sum([[f"--{k}", "z"] for k in ("repo", "fetched", "crep", "prev", "v12", "v13")], []) + ["--out", t]
+            args = sum([[f"--{k}", "z"] for k in ("repo", "fetched", "crep", "prev", "v12", "v13", "run1")], []) + ["--out", t]
             self.assertEqual(E.main(args), 2)
 
     def test_own_stop_recorded(self):
@@ -235,7 +349,7 @@ class TestMain(unittest.TestCase):
             E.REGRESP_SHA = "0" * 64
             with tempfile.TemporaryDirectory() as t:
                 out = Path(t) / "o"
-                args = sum([[f"--{k}", "z"] for k in ("repo", "fetched", "crep", "prev", "v12", "v13")], [])
+                args = sum([[f"--{k}", "z"] for k in ("repo", "fetched", "crep", "prev", "v12", "v13", "run1")], [])
                 self.assertEqual(E.main(args + ["--out", str(out)]), 3)
                 self.assertIn("C-IN regresp", json.loads((out / "gen.json").read_text())["stop"])
         finally:
@@ -247,7 +361,7 @@ class TestMain(unittest.TestCase):
             rc = E.main(["--repo", str(REPO), "--fetched", str(SHAPE.parent / "fetch/run-1/out-rcf.ugPCte/files"),
                          "--crep", str(SHAPE.parent / "crep-2/crep.json"),
                          "--prev", str(SHAPE.parent / "regions-2/regions.json"),
-                         "--v12", str(Path(t) / "missing.json"), "--v13", "z", "--out", str(out)])
+                         "--v12", str(Path(t) / "missing.json"), "--v13", "z", "--run1", "z", "--out", str(out)])
             self.assertEqual(rc, 3)
             self.assertIn("C-IN v1.2 run-1: missing", json.loads((out / "gen.json").read_text())["stop"])
 
