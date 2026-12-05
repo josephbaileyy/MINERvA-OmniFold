@@ -143,7 +143,11 @@ class TestRebind(unittest.TestCase):
         r = Rig(self)
         np.savez_compressed(r.patched, MCgen=np.zeros((3, 2), np.float32), MCreco=np.array([[0, 0]], dtype=object),
                             eavail139_source_sha256=np.array(r.source))
-        self.assertEqual(rb.main(r.argv()), 2)
+        try:
+            rc = rb.main(r.argv())
+        except Exception as e:                                       # a traceback is the defect, so it FAILs
+            self.fail(f"traceback instead of a refusal: {e!r}")
+        self.assertEqual(rc, 2)
 
     def test_a_non_json_meta_refuses(self):
         r = Rig(self)
