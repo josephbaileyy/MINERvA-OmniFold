@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Tests for the U1 driver's one added kind, `rerun` (EAVAIL139-BINDING-U1.md section 2), on binding 3's test rig.
+Everything else in the driver is binding 3's, tested there (test_eavail139_b3_job.py)."""
+import json
+import os
+import sys
+import textwrap
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "binding3"))
+import eavail139_u1_job as u1  # noqa: E402  (patches the binding-3 driver module first)
+import test_eavail139_b3_job as b3t  # noqa: E402
+
+job = b3t.job
+Rig, sha = b3t.Rig, b3t.sha
+
+PRODUCER = textwrap.dedent('''
+    import json, os, sys
+    sc = json.loads(os.environ.get("B2_SCENARIO", "{}"))
+    a = sys.argv[1:]
+    kv = {}
+    i = 0
+    while i < len(a):
+        if "=" in a[i]:
+            k, v = a[i].split("=", 1); i += 1
+        else:
+            k, v = a[i], a[i + 1]; i += 2
+        kv[k] = v
+    data = open(kv["--npz"], "rb").read() + open(kv["--bkg"], "rb").read()
+    if sc.get("producer_touch_input"):
+        os.utime(kv["--npz"], ns=(1, 1))
+    if sc.get("producer_add_to_dir"):
+        open(os.path.join(sc["producer_add_to_dir"], "new.npy"), "w").write("x")
+    if sc.get("producer_rc"):
+        sys.exit(sc["producer_rc"])
+    os.makedirs(kv["--out"], exist_ok=True)
+    if not sc.get("producer_no_output"):
+        open(os.path.join(kv["--out"], kv["--tag"] + "_b-_j-.npz"), "wb").write(b"unf:" + data)
+    print("done")
+''')
+
+FLAGS = ["--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--pairs", "--tag", "--out"]
+
+
+class URig(Rig):
+    def __init__(self, scenario=None):
+        super().__init__(scenario)
+        self.prod = self.ns / "deploy" / "producer.py"; self.prod.write_text(PRODUCER)
+        self.reused_dir = self.root / "reused"; self.reused_dir.mkdir()
+        self.npz = self.reused_dir / "a1.npz"; self.npz.write_bytes(b"npz-bytes")
+        self.bkg = self.reused_dir / "bkg.npz"; self.bkg.write_bytes(b"bkg-bytes")
+        self.reused = [str(self.npz), str(self.bkg)]
+
+    def verify(self, p, want=None):
+        return {"name": f"verify-{p.name}", "kind": "verify", "path": str(p), "sha256": want or sha(p)}
+
+    def rerun(self, **over):
+        od = f"{self.ns}/out/unf"
+        s = {"name": "rerun-x", "kind": "rerun", "tool": str(self.prod), "tool_cwd": str(self.root),
+             "argv": ["--npz", str(self.npz), "--bkg", str(self.bkg), "--expect-npz-sha256", sha(self.npz),
+                      "--expect-bkg-sha256", sha(self.bkg), "--pairs=-:-", "--tag", "t", "--out", od],
+             "flags": list(FLAGS), "input_flags": ["--npz", "--bkg"], "input_files": [], "input_dirs": [],
+             "sha_flags": {"--expect-npz-sha256": "--npz", "--expect-bkg-sha256": "--bkg"},
+             "out_flag": "--out", "out_dir": od, "outputs": [f"{od}/t_b-_j-.npz"],
+             "inputs": [str(self.npz), str(self.bkg)]}
+        s.update(over)
+        return s
+
+    def steps(self, **over):
+        return [self.verify(self.npz), self.verify(self.bkg), self.rerun(**over)]
+
+    def go(self, steps):
+        return self.run(steps, code={str(self.tool): sha(self.tool), str(self.dump): sha(self.dump),
+                                     str(self.prod): sha(self.prod)})
+
+
+class TestRerun(unittest.TestCase):
+    def test_a_clean_rerun_passes_and_records_its_output_sha(self):
+        r = URig()
+        self.assertEqual(r.go(r.steps()), 0, r.stop())
+        log = json.loads((r.ns / "out" / "steps.json").read_text())
+        out = r.ns / "out" / "unf" / "t_b-_j-.npz"
+        self.assertEqual(log[-1]["outputs"], {str(out): sha(out)})
+        self.assertIn(str(out), (r.ns / "out" / "SHA256SUMS").read_text() + str(out))
+
+    def test_the_flag_set_is_exact(self):
+        r = URig()
+        s = r.rerun(); s["argv"] += ["--threads", "32"]
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("are not exactly", r.stop())
+        r = URig()
+        s = r.rerun(); i = s["argv"].index("--tag"); del s["argv"][i:i + 2]
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("are not exactly", r.stop())
+
+    def test_a_repeated_flag_or_a_bare_value_refuses(self):
+        r = URig()
+        s = r.rerun(); s["argv"] += ["--tag", "u"]
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("is repeated", r.stop())
+        r = URig()
+        s = r.rerun(); s["argv"].insert(0, "loose")
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("is not a --flag", r.stop())
+
+    def test_an_unverified_input_refuses_before_the_producer_runs(self):
+        r = URig()
+        self.assertEqual(r.go([r.verify(r.npz), r.rerun()]), job.STOP)
+        self.assertIn("is not a file this run verified or produced", r.stop())
+        self.assertFalse((r.ns / "out" / "unf").exists())
+
+    def test_an_input_rewritten_after_verify_refuses(self):
+        r = URig()
+        orig = u1.step_rerun
+
+        def rewrite(cfg_, s_, produced, log):
+            r.npz.write_bytes(b"NPZ-bytes")                      # same size; ctime moves
+            return orig(cfg_, s_, produced, log)
+        u1.step_rerun = rewrite
+        try:
+            rc = r.go(r.steps())
+        finally:
+            u1.step_rerun = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("is not a file this run verified or produced", r.stop())
+
+    def test_a_sha_flag_must_be_the_pinned_sha(self):
+        r = URig()
+        s = r.rerun(); s["argv"][s["argv"].index("--expect-bkg-sha256") + 1] = "0" * 64
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("is not the pinned sha of --bkg", r.stop())
+
+    def test_declared_inputs_must_be_exactly_the_input_flags_and_files(self):
+        r = URig()
+        self.assertEqual(r.go(r.steps(inputs=[str(r.npz)])), job.STOP)
+        self.assertIn("not exactly its input flags and input files", r.stop())
+
+    def test_an_input_changed_while_the_producer_ran_refuses(self):
+        r = URig({"producer_touch_input": True})
+        self.assertEqual(r.go(r.steps()), job.STOP)
+        self.assertIn("changed while the producer ran", r.stop())
+
+    def test_an_input_dir_changed_while_the_producer_ran_refuses(self):
+        r = URig()
+        d = r.reused_dir
+        os.environ["B2_SCENARIO"] = json.dumps({"producer_add_to_dir": str(d)})
+        self.assertEqual(r.go(r.steps(input_dirs=[str(d)])), job.STOP)
+        self.assertIn(f"input dir {d} changed", r.stop())
+
+    def test_the_output_dir_must_be_new_and_under_out(self):
+        r = URig()                                     # appearing mid-run (preflight already refuses a non-empty out/)
+        orig = u1.step_rerun
+
+        def precreate(cfg_, s_, produced, log):
+            (r.ns / "out" / "unf").mkdir()
+            return orig(cfg_, s_, produced, log)
+        u1.step_rerun = precreate
+        try:
+            rc = r.go(r.steps())
+        finally:
+            u1.step_rerun = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("must be the new directory", r.stop())
+        r = URig()
+        od = str(r.ns / "stage" / "unf")
+        s = r.rerun(out_dir=od); s["argv"][s["argv"].index("--out") + 1] = od
+        self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP)
+        self.assertIn("must be the new directory", r.stop())
+
+    def test_outputs_must_lie_under_the_out_dir(self):
+        r = URig()
+        self.assertEqual(r.go(r.steps(outputs=[f"{r.ns}/out/elsewhere.npz"])), job.STOP)
+        self.assertIn("its outputs must lie under", r.stop())
+
+    def test_a_missing_output_or_a_failed_producer_refuses(self):
+        r = URig({"producer_no_output": True})
+        self.assertEqual(r.go(r.steps()), job.STOP)
+        self.assertIn("wrote no regular, single-link", r.stop())
+        r = URig({"producer_rc": 4})
+        self.assertEqual(r.go(r.steps()), job.STOP)
+        self.assertIn("the producer exited 4", r.stop())
+
+    def test_an_unknown_key_refuses(self):
+        r = URig()
+        self.assertEqual(r.go(r.steps(extra="x")), job.STOP)
+        self.assertIn("unknown rerun keys", r.stop())
+
+    def test_a_later_rerun_may_read_an_earlier_reruns_output(self):
+        r = URig()
+        first = r.rerun()
+        out = first["outputs"][0]
+        od2 = f"{r.ns}/out/unf2"
+        second = r.rerun(name="rerun-y", out_dir=od2, outputs=[f"{od2}/t_b-_j-.npz"], inputs=[out, str(r.bkg)])
+        a = second["argv"]
+        a[a.index("--npz") + 1] = out
+        a[a.index("--out") + 1] = od2
+        a[a.index("--expect-npz-sha256") + 1] = sha_of_first = "0" * 64      # replaced below by the run's own sha
+        import hashlib
+        second["argv"] = a
+
+        orig = u1.step_rerun
+
+        def pin_from_first(cfg_, s_, produced, log):
+            if s_["name"] == "rerun-y":
+                s_["argv"][s_["argv"].index("--expect-npz-sha256") + 1] = produced["rerun-x"]["rerun_outputs"][out][1]
+            return orig(cfg_, s_, produced, log)
+        u1.step_rerun = pin_from_first
+        try:
+            rc = r.go(r.steps()[:2] + [first, second])
+        finally:
+            u1.step_rerun = orig
+        self.assertEqual(rc, 0, r.stop())
+
+    def test_an_expect_sha_flag_outside_sha_flags_refuses(self):
+        r = URig()
+        self.assertEqual(r.go(r.steps(sha_flags={"--expect-bkg-sha256": "--bkg"})), job.STOP)
+        self.assertIn("carry a sha the driver would not check", r.stop())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

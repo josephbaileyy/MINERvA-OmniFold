@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""EAVAIL139 binding U1: the wave-1 U job driver. It is binding 3's reviewed driver (eavail139_b3_job.py, imported
+unmodified) plus ONE step kind, `rerun`, which runs a historical producer with only its input paths and pins changed.
+
+Usage: eavail139_u1_job.py CONFIG          (the job script checks CONFIG's sha256 first, as binding 3's does)
+
+A `rerun` step (EAVAIL139-BINDING-U1.md section 2) declares:
+  tool, tool_cwd     the historical producer, a code file of the config, run as [python, -B, tool] + argv;
+  argv               "--flag value" pairs or "--flag=value" tokens (the historical --pairs=-:- form), nothing else;
+  flags              the EXACT flag set the argv must carry (a missing or extra flag refuses before the child starts);
+  input_flags        flags whose value is a file the tool reads: each must be a file this run verified, staged,
+                     copied (copy_dst) or produced (a rerun output), at the identity recorded then;
+  input_files        further files the tool reads that no flag names (bank members): the same rule;
+  input_dirs         directories whose members are input_files (--bank, --weights-dir): their identity (ino, dev,
+                     mtime, ctime) is taken before the child and must be unchanged after it (nothing added or renamed);
+  sha_flags          {"--expect-x-sha256": "--x"}: the value must equal the PINNED sha of the file "--x" names;
+                     every --expect-*-sha256 flag of the argv must be one of them (none is carried unchecked);
+  out_flag, out_dir  the flag naming the output directory, which must be out_dir: new, under cfg["out"];
+  outputs            the files the tool must write (under out_dir); each is hashed after it and recorded.
+Every input is bracketed by its full identity before the child starts and after it ends (as the re-dump is).
+"""
+import os
+import stat as stat_mod
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "binding3"))
+import eavail139_b3_job as base  # noqa: E402
+
+Refused, STOP, PREFLIGHT = base.Refused, base.STOP, base.PREFLIGHT
+RERUN_KEYS = {"name", "kind", "tool", "tool_cwd", "argv", "flags", "input_flags", "input_files", "input_dirs",
+              "sha_flags", "out_flag", "out_dir", "outputs", "inputs"}
+IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns")
+
+
+def ident(st):
+    return (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+def dir_ident(st):
+    return (st.st_ino, st.st_dev, st.st_mtime_ns, st.st_ctime_ns)
+
+
+def parse_flags(s):
+    """--flag value pairs, or --flag=value tokens; a bare value, a repeated flag or an empty flag refuses"""
+    argv, out, i = s["argv"], {}, 0
+    while i < len(argv):
+        a = argv[i]
+        if not isinstance(a, str) or not a.startswith("--") or len(a) < 3:
+            raise Refused(STOP, f"{s['name']}: argv token {a!r} is not a --flag")
+        if "=" in a:
+            k, v = a.split("=", 1)
+            i += 1
+        else:
+            if i + 1 >= len(argv):
+                raise Refused(STOP, f"{s['name']}: {a} has no value")
+            k, v = a, argv[i + 1]
+            i += 2
+        if k in out:
+            raise Refused(STOP, f"{s['name']}: {k} is repeated")
+        out[k] = v
+    if set(out) != set(s["flags"]):
+        raise Refused(STOP, f"{s['name']}: argv flags {sorted(out)} are not exactly {sorted(s['flags'])}")
+    return out
+
+
+def known_files(produced):
+    """{path: (identity, pinned sha or None)} for every file this run verified, staged, copied or produced"""
+    out = {}
+    for rec in produced.values():
+        if rec.get("verified"):
+            out[rec["verified"]] = (tuple(rec[k] for k in IDENT), rec.get("sha256"))
+        if rec.get("staged"):
+            out[rec["staged"]] = (tuple(rec[k] for k in IDENT), rec.get("sha256"))
+        if rec.get("copy_dst"):
+            out[rec["copy_dst"]] = (tuple(rec["copy_" + k] for k in IDENT), rec.get("copy_sha256"))
+        for p, (idn, sha) in rec.get("rerun_outputs", {}).items():
+            out[p] = (tuple(idn), sha)
+    return out
+
+
+def step_rerun(cfg, s, produced, log):
+    if set(s) - RERUN_KEYS:
+        raise Refused(STOP, f"{s['name']}: unknown rerun keys {sorted(set(s) - RERUN_KEYS)}")
+    flags = parse_flags(s)
+    known = known_files(produced)
+    reads = [flags[f] for f in s.get("input_flags", [])] + list(s.get("input_files", []))
+    if sorted(set(reads)) != sorted(set(s.get("inputs", []))):
+        raise Refused(STOP, f"{s['name']}: its declared inputs are not exactly its input flags and input files")
+    held = {}
+    for p in reads:
+        st = os.lstat(p) if os.path.lexists(p) else None
+        if p not in known or st is None or not stat_mod.S_ISREG(st.st_mode) or ident(st) != known[p][0]:
+            raise Refused(STOP, f"{s['name']}: input {p} is not a file this run verified or produced, at its identity")
+        held[p] = ident(st)
+    unchecked = [f for f in flags if f.startswith("--expect-") and f.endswith("-sha256") and f not in s.get("sha_flags", {})]
+    if unchecked:
+        raise Refused(STOP, f"{s['name']}: {unchecked} carry a sha the driver would not check against a pin")
+    for k, src in s.get("sha_flags", {}).items():
+        if src not in s.get("input_flags", []) or not base.is_sha(flags.get(k)) or known[flags[src]][1] != flags[k]:
+            raise Refused(STOP, f"{s['name']}: {k} {flags.get(k)!r} is not the pinned sha of {src}")
+    dirs = {}
+    for d in s.get("input_dirs", []):
+        st = os.lstat(d) if os.path.lexists(d) else None
+        if st is None or not stat_mod.S_ISDIR(st.st_mode):
+            raise Refused(STOP, f"{s['name']}: input dir {d} is not a directory")
+        dirs[d] = dir_ident(st)
+    od = s["out_dir"]
+    if flags.get(s["out_flag"]) != od or not base.under(od, cfg["out"]) or os.path.lexists(od):
+        raise Refused(STOP, f"{s['name']}: {s['out_flag']} must be the new directory {od} under {cfg['out']}")
+    if not s["outputs"] or any(not base.under(p, od) for p in s["outputs"]):
+        raise Refused(STOP, f"{s['name']}: its outputs must lie under {od}")
+    rc, sout, err = base.run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + list(s["argv"]), s["tool_cwd"])
+    log[-1]["rc"] = rc
+    base.signal_stop(s, rc)
+    for p, b in held.items():                         # unchanged across the producer's read
+        st = os.lstat(p) if os.path.lexists(p) else None
+        if st is None or ident(st) != b:
+            raise Refused(STOP, f"{s['name']}: input {p} changed while the producer ran")
+    for d, b in dirs.items():
+        st = os.lstat(d) if os.path.lexists(d) else None
+        if st is None or dir_ident(st) != b:
+            raise Refused(STOP, f"{s['name']}: input dir {d} changed while the producer ran")
+    if rc != 0:
+        raise Refused(STOP, f"{s['name']}: the producer exited {rc}: " + " | ".join((err or sout).splitlines()[-3:]))
+    outs = {}
+    for p in s["outputs"]:
+        st = os.lstat(p) if os.path.lexists(p) else None
+        if st is None or not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise Refused(STOP, f"{s['name']}: the producer wrote no regular, single-link {p}")
+        sha = base.sha256_nofollow(p)
+        if ident(os.lstat(p)) != ident(st):
+            raise Refused(STOP, f"{s['name']}: {p} changed while it was hashed")
+        outs[p] = (ident(st), sha)
+    log[-1]["outputs"] = {p: sha for p, (_, sha) in outs.items()}
+    produced[s["name"]] = {"rerun_outputs": outs}
+    return {"outputs": log[-1]["outputs"]}
+
+
+_base_run_step = base.run_step
+
+
+def run_step(cfg, s, produced, log):
+    if s.get("kind") != "rerun":
+        return _base_run_step(cfg, s, produced, log)
+    log.append({"step": s["name"], "kind": "rerun", "start": base.utc()})
+    t0 = time.time()
+    body = step_rerun(cfg, s, produced, log)
+    log[-1].update({"seconds": round(time.time() - t0, 1), "end": base.utc()})
+    return body
+
+
+_base_step_verify = base.step_verify
+
+
+def step_verify(cfg, s, produced, log):
+    """binding 3's verify, plus the pinned sha kept beside the identity (a rerun's sha_flags compare against it)"""
+    body = _base_step_verify(cfg, s, produced, log)
+    produced[s["name"]]["sha256"] = s["sha256"]
+    return body
+
+
+base.KINDS = base.KINDS + ("rerun",)
+base.run_step = run_step
+base.step_verify = step_verify
+main = base.main
+
+if __name__ == "__main__":
+    sys.exit(main())
