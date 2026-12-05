@@ -5011,10 +5011,10 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\title{An AI-Ready Multi-Dimensional Measurement", True),
             ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
             ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
-            ("a second marker after Sec. 1.2", si, "The supplied covariances apply only to the reported bins.",
-             BEN_MARKER + " The supplied covariances apply only to the reported bins.", True),
-            ("after the marker: Sec. 1.2", si, "The supplied covariances apply only to the reported bins.",
-             "The supplied covariances apply to the reported bins only.", False)):
+            ("a second marker after Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
+             BEN_MARKER + " The origin of the remaining gap is undetermined.", True),
+            ("after the marker: Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
+             "The origin of the remaining gap is not determined.", False)):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
