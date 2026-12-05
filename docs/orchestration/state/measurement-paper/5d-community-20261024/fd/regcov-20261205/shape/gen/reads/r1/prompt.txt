@@ -1,0 +1,80 @@
+You are an independent reviewer of a finished computation. This review is READ-ONLY:
+- Never write, edit or delete any file.
+- Read only inside this directory. ./inputs is a git archive of the repository at the commit in BASE.txt. Data products (the .npz grids) are absent.
+- Do not run code, and compute nothing on data files. Arithmetic on numbers printed in the JSON records is fine.
+- Give your answer only as your final reply.
+
+CONTEXT (paths under inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/ unless they start with inputs/)
+
+REGCOV v1.3 (shape/resp/, merged) computes each region's share r = f_R/f_T of the integrated 5D cross section.
+- The covariance is field-standard (statistical replicas, systematic universes, laterals, normalization, seeds) plus an energy-response term over four species. It is propagated to first order.
+- The share is compared with a model's share rho through z_shape = (r - rho)/sqrt(V_r + V_rho).
+- The wording class comes from z_shape (combined covariance) against MINERvA Tune v1 only, under the director's signed rule:
+  - >= +2: SHARE-ABOVE-MODEL;
+  - <= -2: SHARE-BELOW-MODEL;
+  - otherwise CONSISTENT-WITH-NORMALIZATION.
+- Every z is "not a calibrated significance".
+
+REGCOV v1.4 (shape/gen/DESIGN.md, approved; shape/gen/regen.py; tests shape/gen/test_regen.py and receipts/; run record shape/gen/run-1/gen.json) adds:
+- Four harmonized generator predictions in the analysis convention (MP-2):
+  - GCV: GENIE 2.12.10, no MEC;
+  - GMEC: GENIE + Valencia MEC;
+  - NUH: NuWro 21.09;
+  - GIB: GiBUU. GIB is support-limited (E_nu < 20 GeV) and must never decide wording.
+- Regions:
+  - (b1): E_avail >= 1.5 GeV, W in [1.8, 2.2);
+  - (b2): E_avail >= 1.5 GeV, W >= 2.2. (b1) and (b2) split (b).
+  - (c1) and (c2): recoil controls next to (a), CONTEXT-ONLY. They never decide a wording class.
+- A Valencia MEC readout (GMEC - GCV), printed only.
+- C-PREV3: v1.3's numbers must be reproduced to 1e-12.
+- For the producer of the harmonized grids, see inputs/measurement-paper/phase1/mp2/mp2_s2_harmonize.py and inputs/docs/orchestration/state/measurement-paper/phase1/mp2/FEATURE-CONTRACT-DRAFT.md.
+- For the unfolding method and its prior (Tune v1 is the MC), see inputs/docs/analysis-note/appA_methods.tex and sec5_multidim.tex.
+
+Selected numbers from gen.json (verify them against the file):
+- Data/Tune v1, f_R/g_R: 1.1940 in (b), 1.1938 in (b1), 1.1940 in (b2).
+- Tune v1 double ratio: 1.0540 in (b), 1.0538 in (b1), 1.0541 in (b2).
+- corr_share_b1_b2 = -0.446.
+- (c1)'s z_shape against Tune v1 is -5.93.
+
+QUESTIONS. Answer YES / NO / UNSURE, with file:line evidence.
+
+1. Code against design. Does regen.py implement shape/gen/DESIGN.md? Check each of these:
+   - the pins checked before reading (C-IN, harmonized_sha256);
+   - the local loader's checks (C-PRED-H): shape, length 65,856, finiteness, sumw2 >= 0, g_T > 0;
+   - the region definitions and literal cell counts, with (b1) + (b2) = (b) (C-REGION);
+   - C-PREV3;
+   - C-PSD and C-NORM;
+   - z_raw and z_shape with the combined covariance;
+   - the totals;
+   - the valencia_mec fields;
+   - corr_share_b1_b2.
+   Name any defect.
+
+2. The class rule. Is the class applied the signed z_shape rule at +-2, against Tune v1 only?
+   - Do GCV, GMEC, NUH and GIB ever decide a class?
+   - Does GIB in particular never decide wording?
+   - Are (c1) and (c2) CONTEXT-ONLY in both code and record?
+   - Check the class field of every region in gen.json against its Tune z_shape.
+
+3. The record.
+   - Do the Tune v1 z_shape values for (a), (b) and (a1) reproduce v1.3's resp.json, as C-PREV3 requires?
+   - From printed fields, recompute (b1)'s and (b2)'s Tune z_shape, and check that the (b1) and (b2) shares sum to (b)'s.
+   - Is PSD rank 7 of 9 what the two linear dependencies predict?
+   - Are the negative eigenvalues rounding?
+
+4. The flat Data/Tune ratio across (b), (b1) and (b2). Does the (b1)/(b2) split carry any data information beyond the Tune v1 prior's W shape?
+   - Consider how the unfolding uses the Tune v1 MC as its prior, and whether a near-constant f/g across a W split (to 4 decimals) is expected if the unfolded result in that region follows the prior's W shape.
+   - Consider whether it could arise by chance, or from the binning or regions.
+   - What is the CHEAPEST check that would settle it? Say whether a per-W-bin f/g diagnostic (data over Tune v1 in each fine W bin inside (b)) is needed, or whether something already committed answers it.
+   - Say what any (b1)/(b2) statement could and could not claim if the split follows the prior.
+
+5. (c1)'s contrast. (c1) (E_avail in [0.4, 0.8), q3 in [0.4, 1.2)) is CONTEXT-ONLY by ruling, yet its z_shape against Tune v1 is -5.93 (not a calibrated significance).
+   - Should a context-only region with a contrast of that size be disclosed next to (a) in the note's App. D (inputs/docs/analysis-note/appD_reproducibility.tex), as context and not as a claim?
+   - What are the risks of disclosing it, and of not disclosing it?
+   - Do not draft note wording. Wording goes through a separate editor round.
+
+6. Tests. Do receipts/tests-regen-1.log (11 tests) and receipts/mutants-regen-1.log (24 of 24 killed, with a baseline) cover the behaviours that matter? Name any important gap, in particular around the class rule, the GIB exclusion and the context-only rule.
+
+7. Labels. Is each prediction labelled in gen.json with its generator, target and definitions, and GiBUU as support-limited? Is the NuWro note accurate about the harmonized grid against v1.1's frozen grid? Check the producer: does mp2_s2_harmonize.py put NUH in the analysis convention (rotated muon, struck-nucleon W)?
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...). Then one line: SPLIT-DIAGNOSTIC: NEEDED or NOT NEEDED (reason).
