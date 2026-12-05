@@ -124,9 +124,14 @@ BOUND_BY = ("genie manifest", "system pin", "interpreter pin")   # pg_verify.TRA
 
 
 def _schema_ok(s):
-    return (type(s) is dict and sorted(s) == ["keys", "streamer_sha256"] and type(s["keys"]) is list and s["keys"]
+    """pg_lib.root_schema's form (round 19): keys, streamers [name, version, checksum] and lists [name, count]."""
+    return (type(s) is dict and sorted(s) == ["keys", "lists", "streamers"] and type(s["keys"]) is list and s["keys"]
             and all(type(k) is list and len(k) == 3 and all(type(y) is str for y in k) for k in s["keys"])
-            and _hex64(s["streamer_sha256"]))
+            and type(s["streamers"]) is list and s["streamers"]
+            and all(type(e) is list and len(e) == 3 and type(e[0]) is str and type(e[1]) is int and type(e[2]) is int
+                    for e in s["streamers"])
+            and type(s["lists"]) is list
+            and all(type(e) is list and len(e) == 2 and type(e[0]) is str and type(e[1]) is int for e in s["lists"]))
 
 
 def _hex64(x):
@@ -202,7 +207,8 @@ def _deleted_problems(d, r=None):
                 and type(c.get("seed_objects")) is list and all(   # R1: each object the seed was found in
                     type(o) is dict and type(o.get("class")) is str and type(o.get("inflated")) is bool
                     and o.get("kind") in ("int32-object", "inflated") for o in c["seed_objects"])
-                and (not n.endswith(".gst.root") or _schema_ok(v.get("schema"))))
+                and (not n.endswith(".gst.root") or (_schema_ok(v.get("schema"))      # round 19: the diagnostic
+                                                     and _hex64(v.get("streamer_raw_sha256")))))   # its presence only
     bad = [f"{k}/{n}" for k in sorted(d) for n, v in sorted(d[k].items())
            if not (type(v) is dict and _hex64(v.get("sha256")) and type(v.get("bytes")) is int and v["bytes"] >= 0
                    and type(v.get("holds_public_seed")) is bool and root_ok(n, v))]

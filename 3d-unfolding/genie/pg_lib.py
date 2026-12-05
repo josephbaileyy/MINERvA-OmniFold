@@ -390,6 +390,13 @@ def _tstring(buf, o):
 def root_keys(path, free=True):
     """Yield (class, name, title, the object's bytes (inflated, or as stored), the codecs inflated: [] if stored):
     every live key's, and with free, what each free gap still holds (its freed records, with their classes)."""
+    for k in _keys(path, free):
+        yield k[:5]
+
+
+def _keys(path, free=True):
+    """root_keys' records, each with the key's header length last (None for what a free gap holds): a class
+    reference inside an object counts from its key's start (round 19)."""
     with open(path, "rb") as fh:
         size = os.fstat(fh.fileno()).st_size
         if size < 20:
@@ -413,7 +420,8 @@ def root_keys(path, free=True):
                     if pos - nbytes > end:
                         raise Refusal("root-gap: a free gap runs past fEND")
                     if free:
-                        yield from _gap_blocks(bytes(buf[pos + 4:pos - nbytes]))
+                        for g in _gap_blocks(bytes(buf[pos + 4:pos - nbytes])):
+                            yield (*g, None)
                     pos -= nbytes
                     continue
                 if nbytes < 18 or pos + nbytes > end:
@@ -431,22 +439,147 @@ def root_keys(path, free=True):
                     obj, codecs, q = _blocks(data, objlen)
                     if q != len(data):                        # fNbytes is the key's header and its blocks, exactly
                         raise Refusal("root-block: a key holds bytes after its object's blocks")
-                yield cls, name, title, obj, codecs
+                yield cls, name, title, obj, codecs, keylen
                 pos += nbytes
         finally:
             buf.close()
 
 
+KBYTECOUNT, KCLASSMASK, KNEWCLASS, KMAPOFFSET = 0x40000000, 0x80000000, 0xFFFFFFFF, 2   # TBufferFile's tags
+STREAMER_NAME = re.compile(r"[A-Za-z0-9_:<>,*& ]{0,200}")      # a class or list name, never free text
+
+
+def streamer_list(obj, keylen):
+    """(streamers, lists) of the StreamerInfo TList's bytes (round 19, the director's ruling): streamers the sorted,
+    distinct [class name, class version, checksum] of each TStreamerInfo (hadd writes ROOT::TIOFeatures twice), lists
+    the sorted, distinct [name, item count] of each TList (ROOT's listOfRules; its rule text is not kept). Each entry
+    is skipped by its byte count, so its elements are never read. A class reference is the new-class tag's offset in
+    the key (its header, keylen, included) plus kMapOffset. Anything else (another class, a missing byte count, an
+    unresolved reference, a count past its record, bytes left over, a name outside STREAMER_NAME) refuses: the form
+    is ROOT's, and a guess would pass."""
+    n = len(obj)
+
+    def take(o, k, fmt):
+        if o < 0 or o + k > n:
+            raise Refusal("root-streamer: a record runs past the StreamerInfo")
+        return struct.unpack(fmt, obj[o:o + k])[0], o + k
+
+    def counted(o, end):                                   # a byte count and a version: (end, after the version)
+        c, o = take(o, 4, ">I")
+        if not c & KBYTECOUNT:
+            raise Refusal("root-streamer: a record has no byte count")
+        e = o + (c & ~KBYTECOUNT)
+        if e > end:
+            raise Refusal("root-streamer: a byte count runs past its record")
+        return e, take(o, 2, ">H")[1]
+
+    def tobject(o):
+        v, o = take(o, 2, ">H")
+        if v & 0x4000:
+            raise Refusal("root-streamer: a TObject in a form this scan does not read")
+        bits = take(o + 4, 4, ">I")[0]
+        return o + 8 + (2 if bits & (1 << 4) else 0)       # kIsReferenced: its pidf
+
+    def name(o, end):
+        k, o = take(o, 1, ">B")
+        if k == 255:
+            k, o = take(o, 4, ">i")
+        if k < 0 or o + k > end:
+            raise Refusal("root-streamer: a name runs past its record")
+        s = obj[o:o + k].decode("latin-1")
+        if not STREAMER_NAME.fullmatch(s):
+            raise Refusal("root-streamer: a name is not a class or list name")
+        return s, o + k
+
+    def skip_title(o, end):                                 # free text: read past, never kept
+        k, o = take(o, 1, ">B")
+        if k == 255:
+            k, o = take(o, 4, ">i")
+        if k < 0 or o + k > end:
+            raise Refusal("root-streamer: a title runs past its record")
+        return o + k
+
+    end, o = counted(0, n)
+    if end != n:
+        raise Refusal("root-streamer: bytes follow the StreamerInfo list")
+    o = tobject(o)
+    o = skip_title(o, end)                                 # the list's own name
+    count, o = take(o, 4, ">i")
+    if count < 0:
+        raise Refusal("root-streamer: a negative entry count")
+    streamers, lists = [], []
+    for _ in range(count):
+        c, tagpos = take(o, 4, ">I")
+        if not c & KBYTECOUNT:
+            raise Refusal("root-streamer: an entry has no byte count")
+        rec_end = tagpos + (c & ~KBYTECOUNT)
+        if rec_end > end:
+            raise Refusal("root-streamer: an entry runs past the list")
+        tag, o = take(tagpos, 4, ">I")
+        if tag != KNEWCLASS:
+            if not tag & KCLASSMASK:
+                raise Refusal("root-streamer: an entry is an object reference")
+            at = (tag & ~KCLASSMASK) - KMAPOFFSET - keylen        # where that class's new-class tag is
+            if not (0 <= at < tagpos) or take(at, 4, ">I")[0] != KNEWCLASS:
+                raise Refusal("root-streamer: a class reference resolves to no class")
+        else:
+            at = tagpos
+        z = obj.find(b"\0", at + 4, rec_end if at == tagpos else n)
+        if z < 0:
+            raise Refusal("root-streamer: a class name has no end")
+        cls = obj[at + 4:z].decode("latin-1")
+        if at == tagpos:
+            o = z + 1
+        if cls == "TStreamerInfo":
+            e, o = counted(o, rec_end)
+            _, o = counted(o, e)                           # its TNamed
+            o = tobject(o)
+            nm, o = name(o, e)
+            o = skip_title(o, e)
+            chk, o = take(o, 4, ">I")
+            ver, o = take(o, 4, ">i")
+            if o > e:
+                raise Refusal("root-streamer: a TStreamerInfo runs past its record")
+            streamers.append([nm, ver, chk])
+        elif cls == "TList":
+            e, o = counted(o, rec_end)
+            o = tobject(o)
+            nm, o = name(o, e)
+            k, o = take(o, 4, ">i")
+            if k < 0 or o > e:
+                raise Refusal("root-streamer: a TList's count does not parse")
+            lists.append([nm, k])
+        else:
+            raise Refusal("root-streamer: an entry of a class this scan does not read")
+        opt, o = take(rec_end, 1, ">B")
+        o += opt                                           # the entry's option string
+        if o > end:
+            raise Refusal("root-streamer: an option string runs past the list")
+    if o != end:
+        raise Refusal("root-streamer: bytes follow the last entry")
+    return sorted(map(list, set(map(tuple, streamers)))), sorted(map(list, set(map(tuple, lists))))
+
+
 def root_schema(path):
-    """{keys: sorted [class, name, title] without the file's own records, streamer_sha256}: what B3's gst fixes."""
-    keys, streamer = set(), None
-    for cls, name, title, obj, _ in root_keys(path, free=False):   # live keys only: free space is no schema
+    """{keys: sorted [class, name, title] without the file's own records, streamers, lists}: what B3's gst fixes.
+    streamers and lists are streamer_list's, of the StreamerInfo (round 19: a class's version and checksum define
+    the schema; the raw bytes over-constrain it, B3 runs 10 and 13); None if the file holds no StreamerInfo."""
+    keys, streamers, lists = set(), None, None
+    for cls, name, title, obj, _, keylen in _keys(path, free=False):   # live keys only: free space is no schema
         if cls == "TFile":
             continue
         keys.add((cls, name, title))
         if cls == "TList" and name == "StreamerInfo":
-            streamer = hashlib.sha256(obj).hexdigest()
-    return {"keys": [list(k) for k in sorted(keys)], "streamer_sha256": streamer}
+            streamers, lists = streamer_list(obj, keylen)
+    return {"keys": [list(k) for k in sorted(keys)], "streamers": streamers, "lists": lists}
+
+
+def streamer_raw_sha256(path):
+    """The StreamerInfo's inflated bytes' sha256, or None: B3's diagnostic only (round 19), never compared."""
+    for cls, name, _, obj, _ in root_keys(path, free=False):
+        if cls == "TList" and name == "StreamerInfo":
+            return hashlib.sha256(obj).hexdigest()
+    return None
 
 
 def schema_problems(workdir, files, schemas):

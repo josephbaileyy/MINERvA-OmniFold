@@ -103,7 +103,8 @@ then:
 - treats int32 matches as a STOP in every ROOT object but a TBasket's payload. In baskets and raw bytes they are
   counted against their chance expectation and recorded;
 - checks each gst's keys and streamer info against B3's schema of its kind: gntpc's for the task gsts, hadd's for
-  `out/gst/*_ALL.gst.root`;
+  `out/gst/*_ALL.gst.root`. The streamer info is compared as its parsed [class, version, checksum] list and its
+  lists' [name, count] (round 19), not as raw bytes;
 - writes `out/leak_scan.json` and `out/PG-PUBLISH-SHA256SUMS`, and scans both. Both stay in W and are sealed with it
   (at PG nothing leaves W but ciphertext; the publish set leaves only at PV's decrypt step).
 The deploy's last snapshot is taken before the publish set is listed, so it is published and scanned. After

@@ -164,6 +164,7 @@ for key, w in zip(("t0", "coverage_slot1", "coverage_slot2", "merged"), dirs):
                                     "seed_objects": st["seed_objects"]}
                     if name.endswith(".gst.root"):
                         e["schema"] = pg_lib.root_schema(p)
+                        e["streamer_raw_sha256"] = pg_lib.streamer_raw_sha256(p)   # round 19: a diagnostic only
                 except pg_lib.Refusal as r:
                     e["decoded"] = {"error": str(r).split(":")[0]}
                     bad = 1
