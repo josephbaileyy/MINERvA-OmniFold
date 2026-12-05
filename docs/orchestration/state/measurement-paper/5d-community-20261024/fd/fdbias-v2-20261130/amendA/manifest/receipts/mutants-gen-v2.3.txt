@@ -1,0 +1,15 @@
+# head 96711a5cbea325ccd1393a662bfff3d479d68112; python3 -I mutants_make_ratio_manifest.py; 2026-12-04T05:08:05Z
+BASELINE: 14 tests, all OK
+MUTANT pins-not-compared: KILLED by ClosureRow.test_placed_file_changed_is_refused (7 other failing tests)
+MUTANT pins-any-equal: KILLED by ClosureRow.test_regrade_line_duplicated_is_refused (1 other failing tests)
+MUTANT regrade-record-dropped: KILLED by ClosureRow.test_regrade_line_changed_is_refused (1 other failing tests)
+MUTANT prep-record-dropped: KILLED by ClosureRow.test_prep_line_changed_is_refused (1 other failing tests)
+MUTANT fetch-record-dropped: KILLED by ClosureRow.test_fetch_line_changed_is_refused (2 other failing tests)
+MUTANT sums-name-suffix: KILLED by ClosureRow.test_fetch_name_must_match_exactly (0 other failing tests)
+MUTANT sums-missing-ok: KILLED by ClosureRow.test_prep_line_missing_is_refused (1 other failing tests)
+MUTANT regrade-unpinned: KILLED by ClosureRow.test_unpinned_regrade_is_refused (0 other failing tests)
+MUTANT prep-unpinned: KILLED by ClosureRow.test_unpinned_prep_sums_is_refused (0 other failing tests)
+MUTANT record-pin-unchecked: KILLED by Manifest.test_record_pin_must_equal_the_placed_file (0 other failing tests)
+MUTANT closure-row-not-appended: KILLED by Manifest.test_eleven_rows_closure_last (1 other failing tests)
+MUTANTS 11; not killed by their target: 0; anchor errors: 0
+RC=0

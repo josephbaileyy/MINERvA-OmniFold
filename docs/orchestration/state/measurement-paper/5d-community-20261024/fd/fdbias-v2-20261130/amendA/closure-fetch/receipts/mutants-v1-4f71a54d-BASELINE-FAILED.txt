@@ -1,0 +1,3 @@
+# head 4f71a54dbb955fa8ed643c4445f522255e647869; python3 -I mutants-cnf.py; 2026-12-04T00:07:55Z
+BASELINE: FAILED (rc 1; failing []); ''
+RC=2

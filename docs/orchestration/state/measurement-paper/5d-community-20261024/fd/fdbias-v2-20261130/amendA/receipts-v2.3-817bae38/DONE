@@ -1,0 +1,1 @@
+INVALID head-at-end 817bae3873a19d64e4ab0cfd21da646039b3092e (rev-parse rc 0) status-rc=0 dirty=0 failed-steps: manifest/mutants_make_ratio_manifest.py:rc=2 manifest/mutants_readset.py:rc=3 load-at-launch=11.11 load-at-end=9.49 end 2026-12-05T02:32:45Z

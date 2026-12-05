@@ -1,0 +1,11 @@
+# head 4ac42a261c5626266e0f6bf8593d072842a4f2f3; python3 -I test_mutant_runner.py; 2026-12-04T09:43:13Z
+test_enospc_is_invalid_not_survived (__main__.Campaign.test_enospc_is_invalid_not_survived) ... ok
+test_oserror_stops_the_campaign (__main__.Campaign.test_oserror_stops_the_campaign) ... ok
+test_second_pass_uses_its_own_baseline_count (__main__.Campaign.test_second_pass_uses_its_own_baseline_count) ... ok
+test_verdicts (__main__.Classify.test_verdicts) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+RC=0
