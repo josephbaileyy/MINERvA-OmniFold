@@ -1,14 +1,16 @@
 test_a_product_not_at_its_recorded_sha_refuses (__main__.TestFetch.test_a_product_not_at_its_recorded_sha_refuses) ... ok
 test_happy_fetch_extracts_and_verifies_every_product (__main__.TestFetch.test_happy_fetch_extracts_and_verifies_every_product) ... ok
 test_products_only_at_out_step_depth (__main__.TestFetch.test_products_only_at_out_step_depth) ... ok
+test_read_u1_r1_fetch_refusals (__main__.TestFetch.test_read_u1_r1_fetch_refusals) ... ok
 test_steps_json_must_record_exactly_the_outputs (__main__.TestFetch.test_steps_json_must_record_exactly_the_outputs) ... ok
 test_the_remote_collection_takes_the_products (__main__.TestFetch.test_the_remote_collection_takes_the_products) ... ok
+test_a_logged_name_is_never_submitted_again (__main__.TestSubmit.test_a_logged_name_is_never_submitted_again) ... ok
 test_a_pin_worktree_code_file_at_another_sha_refuses_before_submission (__main__.TestSubmit.test_a_pin_worktree_code_file_at_another_sha_refuses_before_submission) ... ok
 test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script (__main__.TestSubmit.test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script) ... ok
 test_the_filled_root_and_lanes (__main__.TestSubmit.test_the_filled_root_and_lanes) ... ok
 test_the_iris_gate_holds_the_u_a_limit (__main__.TestSubmit.test_the_iris_gate_holds_the_u_a_limit) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 30.450s
+Ran 11 tests in 40.063s
 
 OK

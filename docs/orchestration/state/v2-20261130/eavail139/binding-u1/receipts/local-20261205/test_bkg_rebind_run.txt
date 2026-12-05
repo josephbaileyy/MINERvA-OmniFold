@@ -1,0 +1,29 @@
+test_a_background_paired_with_another_dump_refuses (__main__.TestRebind.test_a_background_paired_with_another_dump_refuses) ... REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpe_dlouor/lat_x_bkg.npz was paired with '0000000000000000000000000000000000000000000000000000000000000000', not the patched npz's source f28b1db815b379ad039ce4ddcb41c567b9c1acb80fc21bbf1140643371825e58
+ok
+test_a_non_json_meta_refuses (__main__.TestRebind.test_a_non_json_meta_refuses) ... REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmph2zzl2z5/lat_x_bkg.npz's meta is not JSON
+ok
+test_a_patched_npz_without_its_source_record_refuses (__main__.TestRebind.test_a_patched_npz_without_its_source_record_refuses) ... REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpbspnxdnq/lat_x_v2.npz records no eavail139_source_sha256: it was not made by the patch tool
+ok
+test_an_extra_or_changed_array_key_refuses_with_no_output (__main__.TestRebind.test_an_extra_or_changed_array_key_refuses_with_no_output) ... REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp293mcz8s/lat_x_bkg.npz holds arrays ['bkg_nd', 'bkg_reco', 'bkg_truth', 'bkg_w', 'meta'], not exactly ['bkg_nd', 'bkg_reco', 'bkg_w', 'meta']
+REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpqspr86um/lat_x_bkg.npz holds arrays ['bkg_nd', 'bkg_reco_v', 'bkg_w', 'meta'], not exactly ['bkg_nd', 'bkg_reco', 'bkg_w', 'meta']
+REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpicxbbo59/lat_x_bkg.npz holds arrays ['bkg_reco', 'bkg_w', 'meta'], not exactly ['bkg_nd', 'bkg_reco', 'bkg_w', 'meta']
+ok
+test_arrays_byte_identical_and_paired_to_the_patched_npz (__main__.TestRebind.test_arrays_byte_identical_and_paired_to_the_patched_npz) ... /Users/josephbailey/eav139-u1-wt/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py:93: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/eav139-u1-wt/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py'>
+  eavail139_rebind_code_sha256=hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/eav139-u1-wt/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py:105: ResourceWarning: unclosed file <_io.BufferedReader name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpgdt2kt4h/rebound/lat_x_bkg.npz'>
+  out_sha = hashlib.sha256(open(a.out, "rb").read()).hexdigest()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_pins_links_and_an_existing_output_refuse (__main__.TestRebind.test_pins_links_and_an_existing_output_refuse) ... REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_lhrulfj/lat_x_bkg.npz is c9faea2c80737e8210c9dfb37cd0152bbd4a6d0923650e0bd4adb38128b546d7, not its pinned 0000000000000000000000000000000000000000000000000000000000000000
+REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_lhrulfj/lat_x_v2.npz is 27643c7f5d9eaad93cb8cf3f0db4123543cea37ac1314d3ee99ad6187ca5b780, not its pinned 0000000000000000000000000000000000000000000000000000000000000000
+REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_lhrulfj/bkg_link.npz: [Errno 62] Too many levels of symbolic links: '/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_lhrulfj/bkg_link.npz'
+REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_lhrulfj/lat_x_bkg.npz is not a regular file with one link
+REFUSED: /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp_lhrulfj/rebound/lat_x_bkg.npz (or its partial) exists
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.027s
+
+OK
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpgdt2kt4h/lat_x_bkg.npz", "bkg_sha256": "c9faea2c80737e8210c9dfb37cd0152bbd4a6d0923650e0bd4adb38128b546d7", "mode": "bkg-rebind", "out": "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpgdt2kt4h/rebound/lat_x_bkg.npz", "out_sha256": "610b0936f5e7ff60ef1382b57c942a6cda950adef845a00ea8505c620be7dad8", "patched": "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpgdt2kt4h/lat_x_v2.npz", "patched_sha256": "27643c7f5d9eaad93cb8cf3f0db4123543cea37ac1314d3ee99ad6187ca5b780", "source_sha256": "f28b1db815b379ad039ce4ddcb41c567b9c1acb80fc21bbf1140643371825e58"}

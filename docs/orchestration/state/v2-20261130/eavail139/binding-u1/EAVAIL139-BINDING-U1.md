@@ -1,4 +1,4 @@
-# EAVAIL139 BINDING U1 (DRAFT r1, 2026-12-05): the wave-1 U steps (2c, 2c′, 2a; 2e, 2f job A)
+# EAVAIL139 BINDING U1 (DRAFT r2, 2026-12-05): the wave-1 U steps (2c, 2c′, 2a; 2e, 2f job A)
 
 The director, 2026-12-05: all four compute U steps bind as ONE U-job binding on binding 3's reviewed machinery, 2f kept
 in; order 3 is a separate login binding; the U submit waits for P's fetch where it consumes P; reads under the same stop
@@ -21,14 +21,24 @@ rule as P's (EAVAIL139-BINDING-3.md section 6b). This file is the binding; bindi
 step kind, `rerun`, which runs a historical producer with only its input paths, pins and output directory changed. A
 rerun step:
 - carries the EXACT flag set; `--flag value` pairs or `--flag=value` tokens only (the historical `--pairs=-:-` form);
-  a missing, extra or repeated flag, or a bare value, STOPs before the child starts;
+  a missing, extra or repeated flag, a bare value, or a flag given as a value STOPs before the child starts;
+- runs a producer that is a code-map file inside the deploy or a pin worktree (read u1-r1), with
+  PYTHONPYCACHEPREFIX naming an absent path under the lane's stage/ (no bytecode cache is ever read; the job script
+  also refuses any `__pycache__`/`.pyc` in those trees);
+- carries no undeclared path: every absolute path a flag carries is a declared input, an input or aux directory
+  (neither related to a protected path), the output directory or a path under it;
+- checks declared must-be-absent files before and after (`<tag>_denom_nd.npy` in bank_v2 for a bank universe, whose
+  presence would switch the historical loader to an unverified denominator);
+- re-hashes, before use, every input that an in-job copy or an earlier rerun produced (the inode named is the one
+  whose sha was recorded);
 - names its inputs (`input_flags` plus `input_files`, e.g. bank members); each must be a file this run verified,
   staged, copied (copy_dst) or produced (an earlier rerun's output), at the identity recorded then, and is bracketed by
   that full identity (ino, dev, size, mtime, ctime) before the child starts and after it ends (as binding 3's re-dump);
 - declares its input directories (`--bank`, `--weights-dir`): their identity (ino, dev, mtime, ctime) is unchanged
   across the run (nothing added or renamed);
-- checks every `--expect-*-sha256` value against the PINNED sha of the file its flag names (a verify step's pin, a
-  copy's receipt sha, or an earlier rerun's hashed output); an expect-sha flag outside that map STOPs;
+- checks every flag ending in `-sha256` against the PINNED sha of the file it names (a verify step's pin, a copy's
+  receipt sha, or an earlier rerun's hashed output); the value `__SHA__` is filled at run time from that record
+  (binding 3's unit-sha rule), for a product whose bytes the config cannot know (a paired B5); none is unchecked;
 - writes only into a NEW output directory under the lane's out/; every declared product must exist (regular, one
   link), is hashed, and its sha is recorded in steps.json (the fetch verifies each fetched product against it).
 Each producer runs at its HISTORICAL pin (the inventory read, verified): a detached worktree of the deploy clone,
@@ -37,13 +47,22 @@ that pin is in the configs' code map, so the remote sha256 check covers every by
 
 | step | producer @ pin | the change (only) |
 |---|---|---|
-| 2c Set A | `s5p_numerics.py` @ abdc88c5 (`s2-num-tasks.tsv` at abdc88c5, rows `n1_data_rep0-9`) | N5 → A1; B5 → binding 1's copy; both `--expect-*-sha256`; `--out` |
+| B5, per lane | `s5c_dump_bkg.py` @ fc8d1ee8 (`s5c/p2-tasks.tsv:2`; the P2 step's deploy, `s5c/p2/bkg_dump_step.log`) | `--npz` N5 → A1; `--out` the lane's product |
+| 2c Set A | `s5p_numerics.py` @ abdc88c5 (`s2-num-tasks.tsv` at abdc88c5, rows `n1_data_rep0-9`) | N5 → A1; B5 → the lane's paired B5; both `--expect-*-sha256`; `--out` |
 | 2c′ O5 | the same @ abdc88c5; the historical (e) CV analogue `--pairs=-:-` (the 8af5d746 form) | the same |
-| 2a S1 pilot | `s5p_universe.py` @ d5617470 (`s1/tasks-pilot.tsv` rows 2-9) | N5 → A1; B5 → copy; bank → A2 (`bank_v2`); detector → A3 (`bank_detector_v2`); Fᵤ → an in-job copy; `--out` |
+| 2a S1 pilot | `s5p_universe.py` @ d5617470 (`s1/tasks-pilot.tsv` rows 2-9) | N5 → A1; B5 → the lane's paired B5; bank → A2 (`bank_v2`); detector → A3 (`bank_detector_v2`); Fᵤ → an in-job copy; `--out` |
+
+**B5 is re-made, not copied (read u1-r1, BLOCKER 2; the director, 2026-12-05).** A background dump embeds the npz it
+was made against (`meta.npz_sha256`), and every s5p_numerics pin refuses a mismatch (`s5p_numerics.py@abdc88c5:166-168`;
+@4e4b4f56, @2c960659 and M: 168-170). Binding 1's B5 is a byte copy paired to the ORIGINAL N5, so each lane first
+reruns B5's own producer on the CV omnifile (`runEventLoopOmniFold_5D_MEFHC.root`, inventory-pinned, unprotected)
+and A1 (29.9 s historically). Binding 1's copy is no longer read.
 
 The task rows' other tokens (config R, 5 iterations, seed 42 by default, `--threads 32`, tags) are the historical ones.
-Section 8 of binding 3 named rows 2-26; the declaration's 2c is Set A plus the (e) CV only, so the jitter and nominal-
-pseudo rows of that range are NOT rerun here.
+Section 8 of binding 3 named rows 2-26; the declaration's 2c is "Set A and the (e) CV: 50 replicas"
+(`v1-declaration/EAVAIL139-V1-DECLARATION.md:68`), and its (e) CV at 139.57 is 2c′'s O5, "made once and reused by C-SIZE
+and the headline" (line 69): one product, lane 4's `--pairs=-:-`. The jitter and nominal-pseudo rows of that range are
+NOT rerun (ACCEPTED, the director, 2026-12-05).
 
 **Lanes:** 8 lane configs × 32 threads (the historical lanes: 32 CPUs each), PAR 8, one exclusive node, 02:30:00.
 Lane work from the measured analogues (a Set A row is 5 unfolds of ~650 s; O5 692.9 s; an S1 universe ~722 s):
@@ -52,22 +71,41 @@ for the longest lane). `OMP_NUM_THREADS=32` (the historical steps were bound to 
 
 ## 3. Pins (every sha read from a committed record by make_config_u1.py, never typed)
 
-- A1 `of_inputs_5d_v2.npz` and the B5 copy `bkg_dump.npz`: binding 1 run2's fetch manifest.
-- `bank_v2/cv.npz`: binding 1's A2 receipt (`cv_sha256`) AND its check-step pins, which must agree.
+- A1 `of_inputs_5d_v2.npz`: binding 1 run2's fetch manifest, by its EXACT row (refused if absent or repeated).
+- the CV omnifile (B5's producer input): the EAVAIL139 inventory.
+- `bank_v2/cv.npz`: binding 1's A2 receipt (`cv_sha256`) AND its check-step pins, which must agree; the A2 receipt
+  must be the copy of the original bank into bank_v2 (`source_dir`, `out_dir` checked).
 - the other `bank_v2` members: byte copies of the original bank (A2's copy_noatime, source and copy hashed in one
   pass), so the original's committed manifest (`stageF/methods/sf1/manifest/inputs-sha256.txt`) pins them; its cv.npz
   must equal A2's `source_cv_sha256` (checked).
 - `bank_detector_v2` members: A3's `detector-dump.json` `files_sha256` (the eight new `*_denom_nd.npy` included; the
-  original's are different, as they must be).
+  original's are different, as they must be); that json must be made against A1 (`npz_sha256`) from the original
+  detector bank (`eavail139.source_dir`).
 - Fᵤ `flux_integral_universes_MEFHC.root` (`5eecae84…`, stageB `flux_files.json`): it lies under the protected
   `baseline_flux` directory, so each 2a lane copies it with the patch tool's `copy` (one O_NOATIME read; cov2d's
   compute × read_noatime route, as binding 3's copy-mc) and every reader names the copy.
 
 ## 4. U-B (built after P's fetch)
 
-2e reruns `s5p_numerics.py` @ 4e4b4f56 per MP-1 variant on P's `mp1_<v>_v2.npz` with the unchanged
-`lat_<v>_bkg.npz` (inventory pin); 2f job A runs `fd_ct_check_v2.py` (the reviewed glue, section 5b of binding 3) per
-period, then `fd_ct_period_inputs.py unfold --period ALL` @ 2c960659 on check_ALL's receipt. Their pins (the patched
+**The background is re-paired (the director's option A, 2026-12-05).** A patched dump keeps its old background dump,
+whose `meta.npz_sha256` names the ORIGINAL dump, so every unfold would refuse (above). `eavail139_bkg_rebind.py` writes
+a copy with byte-identical arrays and the pairing moved to the patched npz. The premise, which the tool's docstring
+cites: every background array is reco-level, so the patch cannot have changed it.
+- s5p_input_dumps.py lateral (@c1cba7bf:157, 166, 181) fills bkg_reco, bkg_w and bkg_nd from collect_bkg_nd on the
+  mc_background tree, whose E_avail axis is the RECO branch `sim_background_eavail` (EXTRA_AXES,
+  unfold_nd_omnifold_unbinned.py@c1cba7bf:98-101); collect_bkg_nd takes no pion-mass argument (@M:563-565), and the
+  EAVAIL139 re-expression applies to the truth branch MC_eavail only (@M:268-286, the check at 279);
+- the patch leaves every reco-level column equal: binding 1 run2's C-NULL pass includes MCreco
+  (`binding1/receipts/fetch-run2-20261203/READOUT.txt:21`), and each P patch receipt carries its C-NULL list.
+- The tool refuses unless the background's arrays are EXACTLY bkg_reco, bkg_w, bkg_nd and meta (no truth-level array
+  can ride along), its meta pairs it with the patched npz's own `eavail139_source_sha256`, and both inputs are at their
+  pins (one O_NOFOLLOW read each); it re-reads its output and compares the three arrays bit for bit.
+
+2e reruns `s5p_numerics.py` @ 4e4b4f56 per MP-1 variant on P's `mp1_<v>_v2.npz` with the REBOUND `lat_<v>_bkg.npz`;
+2f job A runs `fd_ct_check_v2.py` (the reviewed glue, section 5b of binding 3, unchanged) per period as the validation,
+then re-pairs lat_ALL_bkg and runs `s5p_numerics.py` @ 2c960659 with exactly the argv that job A's
+`fd_ct_period_inputs.py unfold` (run_unfold, @2c960659:309-328) builds from check_ALL's receipt: the glue's receipt is
+not edited, and no second producer is involved. Their pins (the patched
 dumps' shas) come from the COMMITTED P fetch, so `make_config_u1.py ub` builds the U-B configs deterministically from
 that fetch; the director re-runs it and matches the configs' shas before any GO (binding 3 section 5b's condition).
 - `make_config_u1.py ub REPO FETCH OUTDIR` refuses unless every fetch file it reads is COMMITTED (`git ls-files`);
@@ -75,11 +113,12 @@ that fetch; the director re-runs it and matches the configs' shas before any GO 
   name exactly that product); each receipt is pinned by its own SHA256SUMS row (check_v2's `--patch-receipt-sha256`).
 - The other U-B inputs (38: the 5B merges, their merge receipts, the period flux files, nn/lat/bkg dumps, MP-1's
   lat_zero, lat_zero_bkg, zero merge and the eleven lat_<v>_bkg) are pinned by the EAVAIL139 inventory.
-- 2e argv: exactly `mp1_s1_tables.py`'s unfold form with the npz → P's patched dump; 2f: `fd_ct_check_v2.py` per
-  period (PA, PB, PC, then ALL with the MP-1 zero arguments), `--nd-dir` = the 2c960659 worktree's nd-unfolding
-  (fd_ct_period_inputs.py, s5p_numerics.py and s5p_mc_truth_pred.py are byte-identical between 2c960659 and M); then
-  `fd_ct_period_inputs.py unfold --period ALL --receipt <check_ALL.json> --pairs=-:- --estimator-seed 42 --tag 5b_ALL
-  --threads 32 --out <dir>` (job A's row, ct5b_unfold_ALL_s42), whose receipt input is check_ALL's hashed output.
+- 2e argv: exactly `mp1_s1_tables.py`'s unfold form with the npz → P's patched dump and the bkg → the rebound one;
+  2f: `fd_ct_check_v2.py` per period (PA, PB, PC, then ALL with the MP-1 zero arguments), `--nd-dir` = the 2c960659
+  worktree's nd-unfolding (fd_ct_period_inputs.py, s5p_numerics.py and s5p_mc_truth_pred.py are byte-identical
+  between 2c960659 and M); then the ALL re-pairing and `s5p_numerics.py --npz <patched ALL> --bkg <rebound>
+  --expect-npz-sha256 … --expect-bkg-sha256 … --config R --iters 5 --construction data --pairs=-:- --estimator-seed 42
+  --tag 5b_ALL --threads 32 --out <dir>` (run_unfold's argv for job A's row ct5b_unfold_ALL_s42).
 - Lanes: lane 0 the 2f chain; lanes 1-7 the eleven 2e unfolds (2, 2, 2, 2, 1, 1, 1). U-B's limit and connect fill
   come with its phase in fill_connect_u1.py when the P fetch is committed.
 - `test_make_config_u1.py` builds U-B twice from a SYNTHETIC fetch fixture (`test-fixtures/p-fetch-SYNTHETIC`,
@@ -90,27 +129,39 @@ that fetch; the director re-runs it and matches the configs' shas before any GO 
 
 Binding 3's P connect and job script, copied, with only these changes: the job root is filled per phase (`ROOT=`);
 the U driver and job script; the deploy adds each historical-pin worktree (`git worktree add --detach`, checked at its
-sha and clean) and the job script re-checks each before any driver; lanes in place of families; the fetch collects
-each lane's `out/<step>/*.npz` products (an `.npz` is admitted ONLY at that depth) and verifies each against the sha
-its steps.json entry records (steps.json is itself SHA256SUMS-verified). Every other gate (power, cert, GO/ack, the
-two queue fences, iris CPU balance, quota, symlinked components, purge age, remote sha256 of every binding and code
-file, the evidence) is binding 3's, unchanged.
+sha and clean) and the job script re-checks each before any driver, and refuses any bytecode cache in those trees;
+lanes in place of families; the fetch collects each lane's single-link `out/<step>/*.npz` and `*.json` products (an
+`.npz` is admitted ONLY at that depth) and verifies each against the sha its steps.json entry records (steps.json is
+itself SHA256SUMS-verified); read u1-r1 added: an undeclared product refuses; a rerun row must carry rc 0; the copy
+receipt must name its mode and source; the sacct row's ElapsedRaw must be within LIMIT_S on one node; a job name
+already in EAV139_LOG refuses a second submit. Every other gate (power, cert, GO/ack, the two queue fences, iris CPU
+balance, quota, symlinked components, purge age, remote sha256 of every binding and code file, the evidence) is
+binding 3's, unchanged.
 
-**NEED_BYTES (U-A) = 2,679,900,304 B** (fill_connect_u1.py): the deploy clone bound (binding 3's measurement, D); each
-pin worktree's checkout (its tree's blob bytes, M); 59 products × 2 × 95,564 B (the historical (e) CV's inventory
-stat, doubled, D); two Fᵤ copies × 6,396 B (cov2d's AR23 deletions.tsv:7, M); 544,228 B of receipts per lane.
+**Stated residual (the director, 2026-12-05):** a product appearing in a rerun's new output directory between the
+driver's new-directory check and the producer's own target check (the producer skips an existing target and exits 0)
+needs another writer inside our own namespace, which nothing in the job is.
+
+**NEED_BYTES (U-A) = 3,013,438,543 B** (fill_connect_u1.py): the deploy clone bound (binding 3's measurement, D);
+each pin worktree's checkout (its tree's blob bytes, M); 59 products × 2 × 95,564 B (the historical (e) CV's inventory
+stat, doubled, D); 8 paired B5 × 2 × 16,017,201 B (run2's manifest size, doubled, D); two Fᵤ copies × 6,396 B (cov2d's
+AR23 deletions.tsv:7, M); 544,228 B of receipts per lane.
 **Held CPU:** 02:30:00 × 1 node = 2.50 node-h (iris gate in the connect; the budget table's caps for 2c + 2c′ + 2a
 are 4.0 + 1.0 + 0.5).
 
-## 6. Tests and receipts (r0)
+## 6. Tests and receipts (r2)
 
-`test_eavail139_u1_job.py` (the rerun kind, 18, on binding 3's rig); `test_connect_u1.py` (binding 3's connect
-harness re-targeted, 9 U cases); `test_make_config_u1.py` (4); `mutants_eavail139_u1.py` (18 mutants of the rerun
-kind, binding 3's named-target scoring). The closure scan (U-A): the only path literals in the 45 code files (M and
-both pins) are unfold_2d/unfold_nd argparse defaults and module constants, which the job never runs (it imports those
-modules); no NuE, /global/cfs or protected-path literal.
+`test_eavail139_u1_job.py` (the rerun kind, 25, on binding 3's rig); `test_eavail139_bkg_rebind.py` (6: byte-identical
+arrays and the moved pairing, the exact key set with an extra, changed or missing array refused, a foreign pairing,
+a patched npz without its source record, pins, links and an existing output); `test_connect_u1.py` (binding 3's
+connect harness re-targeted, 11 U cases); `test_make_config_u1.py` (4); `mutants_eavail139_u1.py` (33: the rerun kind
+and the rebind tool, binding 3's named-target scoring). The closure scan (U-A): the only path literals in the 54 code
+files (M and the three pins) are unfold_2d/unfold_nd argparse defaults and module constants, which the job never runs
+(it imports those modules); no NuE, /global/cfs or protected-path literal. Reads: `reads/u1-r1/` (both NOT READY;
+dispositions there).
 
-## 7. OPEN for r1
+## 7. OPEN for r2
 
-Reads (codex-school2 + agy, the stop rule); cov2d's fence (U-A now; U-B after its configs are built); U-B's phase
-in fill_connect_u1.py (NEED_BYTES, limit) once P's fetch is committed.
+Round 2 (the delta; codex-school2 + agy; the stop rule); cov2d's re-fence of U-A (8 CV-omnifile reads added, binding
+1's B5 copy no longer read); U-B's phase in fill_connect_u1.py (NEED_BYTES, limit) and its fence once P's fetch is
+committed.

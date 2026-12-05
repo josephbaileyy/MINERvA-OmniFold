@@ -1,18 +1,67 @@
 {
  "schema": "eavail139-u1-mutation/1",
- "harness_sha256": "34f07b9eb23cefe19fed0f09b0fa168d00720121e28eedff1cf6b7bdd8393b22",
+ "harness_sha256": "83c8bf599ee196519fbf4a8a0f7c836ef95767997a61e287b33f766b5d226b18",
  "files": {
   "eavail139_u1_job.py": "8458ea2e2086b940425af85ca7e98bc6054d29d4ee0fdd25a92118dd227843ae",
-  "test_eavail139_u1_job.py": "2a827b7d5f93c98a903c411193e90eb9373cc233c44c26d5edab3672cc85e119"
+  "test_eavail139_u1_job.py": "2a827b7d5f93c98a903c411193e90eb9373cc233c44c26d5edab3672cc85e119",
+  "eavail139_bkg_rebind.py": "b97e28e74d5f5b21d9dfffc8bf75d0cf80f1923ac97c48b9313816e720cd355d",
+  "test_eavail139_bkg_rebind.py": "b102d4c871f545fe96ada3c3044b5acb0511a664c420ec946283057bf39e4360"
  },
  "controls": {
   "u1": {
    "rc": 0,
    "tests": 25,
    "not_ok": []
+  },
+  "rb": {
+   "rc": 0,
+   "tests": 6,
+   "not_ok": []
   }
  },
  "mutants": [
+  {
+   "target": "rb",
+   "name": "RB_KEYS_EXACT_OFF",
+   "test": "test_an_extra_or_changed_array_key_refuses_with_no_output",
+   "verdict": "killed",
+   "why": "test_an_extra_or_changed_array_key_refuses_with_no_output FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_PAIRING_OFF",
+   "test": "test_a_background_paired_with_another_dump_refuses",
+   "verdict": "killed",
+   "why": "test_a_background_paired_with_another_dump_refuses FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_PIN_OFF",
+   "test": "test_pins_links_and_an_existing_output_refuse",
+   "verdict": "killed",
+   "why": "test_pins_links_and_an_existing_output_refuse FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_NLINK_OFF",
+   "test": "test_pins_links_and_an_existing_output_refuse",
+   "verdict": "killed",
+   "why": "test_pins_links_and_an_existing_output_refuse FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_PAIR_NOT_MOVED",
+   "test": "test_arrays_byte_identical_and_paired_to_the_patched_npz",
+   "verdict": "killed",
+   "why": "test_arrays_byte_identical_and_paired_to_the_patched_npz FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_OUT_EXISTS_OFF",
+   "test": "test_pins_links_and_an_existing_output_refuse",
+   "verdict": "killed",
+   "why": "test_pins_links_and_an_existing_output_refuse FAIL"
+  },
   {
    "target": "u1",
    "name": "R1_TOOL_BINDING_OFF",
@@ -204,7 +253,7 @@
   }
  ],
  "summary": {
-  "mutants": 27,
-  "killed": 27
+  "mutants": 33,
+  "killed": 33
  }
 }
