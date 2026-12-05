@@ -1,0 +1,31 @@
+I'll check only whether G1 and G2 are closed, and whether the changed lines introduced a new defect. Reading the files in this directory.
+
+The diffs are in. Next I’ll read the supervisor loop, the quota formula, and the tests that are supposed to pin both.
+
+The supervisor and the quota arithmetic both need a local check. I’ll compute the byte totals and see how `kill -0` and `wait` behave.
+
+G1 CLOSED. G2 CLOSED. No new defect in the changed lines.
+
+**G1 CLOSED.** Every launched driver is waited on once, concurrency stays at most `PAR`, a failure stops later launches and the job exits 11, and an all-success run exits 0. `test_sbatch_b2.py` exercises all four under bash 5.2; the bash 4.4 transcript exercises the all-success path.
+
+The old double `wait` is gone. `reap` calls `wait` only when `done_rc[$i]` is still empty and `kill -0` says the pid is gone, then stores that status (`eavail139_b2.sbatch.template:47-51`). Later passes skip that index. The launch loop refuses to start another driver while `running` is at least `__PAR__` (`eavail139_b2.sbatch.template:63`), checks `failed` before each launch (`:64`), and after the drain sets `rc_all=11` when any stored status was non-zero (`:68-70`, `:77`). `rc_all` starts at 0 (`:35`), so a clean run exits 0. The version gate is bash 4 or newer (`:34`); the provided runs are bash 5.2.15 and 4.4.23.
+
+`test_sbatch_b2.py:62-85` is that loop with stub drivers: five jobs at `PAR` 2 must not overlap past 2 and must exit 0; a first job exiting 11 at `PAR` 1 must be the only start and the loop must exit 11; four successes at `PAR` 1 must each be reported `exit 0` and the loop must exit 0. `test_sbatch_linux_run.txt:2-8` shows all four tests passed on bash 5.2.15. `sbatch-loop-bash44.txt:2-11` is the four-success case on bash 4.4.23 (`exit 0` four times, loop `rc=0`), which is the old double-`wait` case.
+
+**G2 CLOSED.** `PAR_OK` is a correct upper bound on peak pscratch growth, both byte totals match the cited measurements, `N` is the config count, `TiB` is `2**40`, and the boundary test pins the formula.
+
+Peak added bytes are `N*KEEP_BYTES + PAR*STAGE_BYTES`: every endpoint keeps `KEEP_BYTES` after it finishes, and at most `PAR` still hold a staged omnifile. `eavail139_b2_connect.template.sh:124-125` sets `PAR_OK = floor((0.90*quota - used - pad - N*KEEP_BYTES) / STAGE_BYTES)` with `pad = 0.01 *` the showquota unit (`:124`). Capping concurrency at `PAR_OK` keeps that peak at or below `0.90*quota - used - pad`.
+
+`STAGE_BYTES` is `53845919075` (`fill_connect_b2.py:45`), the largest of the ten omnifile stat sizes in `inventory-sizes-excerpt.txt:2` (`Muon_Energy_MINOS_1`). `KEEP_BYTES` evaluates to `4674175571` (`fill_connect_b2.py:46`):
+
+- CV `1548438020` (`inventory-sizes-excerpt.txt:1`)
+- MC `5143` (`inventory-sizes-excerpt.txt:4`)
+- largest lateral pair `1548336702+28494066 = 1576830768` (`lat_proton_m1`, `inventory-sizes-excerpt.txt:3`; largest of the 11 pairs)
+- v2 ceiling `1548357412`, from `1548336702 * 1548458731 / 1548438020` (`inventory-sizes-excerpt.txt:3`, `binding1-fetch-run2-manifest.txt:3`, `inventory-sizes-excerpt.txt:1`); the integer division leaves a remainder, and the code uses the ceiling
+- receipts `1565020160 - 1548458731 - 16017201 = 544228` (`binding1-fetch-run2-manifest.txt:1-3`)
+
+`N` is the word count of `CONFIGS` (`eavail139_b2_connect.template.sh:129`). `TiB` is `2**40` (`:114`). At a `20.00 TiB` quota and `N = 1`, `17.78 TiB` used floors to 4 and `17.79` floors to 3. Dropping `KEEP_BYTES`, dropping the `0.01 TiB` pad, treating the figures as GiB, or using `10**12` moves that boundary. `test_connect_b2.py:282-292` asserts those two results and the stage size `53845919075`.
+
+No new defect in the changed lines.
+
+G1 CLOSED, G2 CLOSED

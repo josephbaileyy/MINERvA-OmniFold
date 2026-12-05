@@ -1,0 +1,6 @@
+The director's ruling of 2026-12-04 (D), for amendment 5 rev 3, on a post-submit squeue that fails or prints nothing:
+scancel, with one addition. A just-submitted job can be briefly invisible if slurmctld is slow. So before deciding,
+poll `squeue -j <jid>` up to 3 x 5 s. Only if it still fails or prints nothing, treat it as a mismatch: scancel that
+digits-only jid from this call, run the hardened confirm (scancel rc, sacct poll for CANCELLED, checked writes),
+refuse, and make no further submit. Record each poll's raw output. Test it: one that appears on the 2nd poll and
+proceeds, and one that never appears and cancels.

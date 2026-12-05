@@ -1,0 +1,29 @@
+You are an adversarial reviewer doing the FINAL delta read (round 4 of 4) of a NERSC job-submission package and its
+amendment text. READ-ONLY: write, edit or create no file; read only inside this directory (inputs/); compute nothing
+on data files; run no tests. Print your whole report as your final answer.
+
+Round 3 (inputs/round3-codex.txt, inputs/round3-grok.txt) said DO NOT BIND. The revision is inputs/rev4.diff (from
+the round-3 commit de379810 to rev 4). The full new files are in inputs/ (ibucovf_bulk.py,
+ibucovf_bulk_connect.template.sh = the driver, test_ibucovf_bulk.py, mutants_ibucovf_bulk.py, ibucovf_gpu.py,
+test_ibucovf_gpu.py, mutants_ibucovf_gpu.py, make_bulk_driver.py, the two plans), with the bound modules they call
+(ibucov_f_jobs.py, ibucov_f_decide.py, ibucov_f_readout.py, ibucov_f_remote.py, ibucov_f_core.py), the stage
+receipt's staged.txt and remap.txt, the rulings (inputs/RULINGS.txt, RULING-SCANCEL.txt, RULING-D.txt,
+RULING-STOP.txt), the amendment text inputs/IBUCOV-F-BINDING-3-AMENDMENT-5.md with amend5-premium-precedent.txt, and
+the dispositions inputs/DISPOSITIONS-round3.txt.
+
+THE STOP RULE (inputs/RULING-STOP.txt): after this round, a finding reopens the code ONLY if it could
+(a) accept a wrong or unverified physics result as valid; (b) read or touch a protected path, or bypass cov2d's guard;
+(c) charge beyond CAP_GPU_NODE_H, or submit a second bulk set. Everything else becomes a stated limit in the text.
+
+Answer with file:line evidence:
+1. For EACH round-3 finding (codex B1-B4 and each MAJOR; each Grok finding): CLOSED / PARTIAL / OPEN / NOT-A-DEFECT /
+   STATED-LIMIT. One line of evidence each.
+2. Any NEW defect introduced by rev 4 (the live smoke re-check, probe files beside the verdict, the unset before every
+   Slurm call, scancel-before-audit, poll framing, the lock and its trap, one-to-one intents, committed fetch inputs,
+   the merge test, the smoke 1:05:00 limit and its squeue %l form, the GPU gate JobName match).
+3. For EVERY finding, tag it STOP-(a), STOP-(b), STOP-(c) or LIMIT-ONLY, with a concrete scenario for any STOP tag:
+   the inputs or state that would make it happen, and the bad outcome.
+4. Does the amendment text match the code, the tests and the rulings? List mismatches (these are LIMIT-ONLY unless
+   the text hides a STOP-class behaviour).
+Classify each finding BLOCKER / MAJOR / MINOR, most severe first. End with one line: BIND or DO NOT BIND, where
+DO NOT BIND requires at least one STOP-tagged finding.

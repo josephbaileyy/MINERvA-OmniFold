@@ -1,0 +1,6 @@
+The director's ruling of 2026-12-04 (verbatim), for amendment 5 rev 2:
+On a post-submit squeue mismatch: SCANCEL that one jid, then refuse. Conditions:
+- cancel only the jid that this same call just submitted, and log it;
+- confirm with sacct that it reached CANCELLED, and record that row verbatim;
+- any further submit in that connect refuses;
+- report it to cov2d and me.
