@@ -37,8 +37,17 @@
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy-d5617470/nd-unfolding/unfold_nd_omnifold_unbinned.py": "8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy-d5617470/nd-unfolding/uq_math.py": "dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy-d5617470/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/s5c_dump_bkg.py": "c4e87d18a4003e6795ca78eba8d704c41060ef91c41e838a9cff69939db20982",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/s5c_pseudo.py": "fd9f788ff48b8d25cfd25957bfbe39532004c1588deaf37e37c2f0f72e3eac4c",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/unfold_nd_omnifold_unbinned.py": "8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
-  "/pscratch/sd/j/josephrb/eav139-u1a/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py": "bb6a0287e2c0aa7a607a2c9850a96119a92bbef949e21a16ae6d462fc094e0a9",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py": "8458ea2e2086b940425af85ca7e98bc6054d29d4ee0fdd25a92118dd227843ae",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py": "328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
@@ -53,6 +62,7 @@
   "EAV139_ND": "/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding",
   "OMP_NUM_THREADS": "32",
   "PYTHONDONTWRITEBYTECODE": "1",
+  "PYTHONPYCACHEPREFIX": "/pscratch/sd/j/josephrb/eav139-u1a/lane1/stage/no-pycache",
   "PYTHONUNBUFFERED": "1"
  },
  "env_check": "record",
@@ -60,7 +70,8 @@
  "family": "lane1",
  "hist_pins": {
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy-abdc88c5": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
-  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-d5617470": "d5617470a7d08215e1da5622722d348da6a148d1"
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-d5617470": "d5617470a7d08215e1da5622722d348da6a148d1",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8": "fc8d1ee8148b060cdcf68817bb2b852862ad28af"
  },
  "ns": "/pscratch/sd/j/josephrb/eav139-u1a/lane1",
  "out": "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out",
@@ -111,23 +122,25 @@
  "records": {
   "b1": "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt",
   "fu": "docs/orchestration/state/2d-closeout/stageB/evidence/b-flux/flux_files.json",
+  "inventory": "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl",
   "sf1": "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt",
   "tasks_2a": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-pilot.tsv",
-  "tasks_2c": "abdc88c5@docs/orchestration/state/s5p/s2-num-tasks.tsv"
+  "tasks_2c": "abdc88c5@docs/orchestration/state/s5p/s2-num-tasks.tsv",
+  "tasks_bkg": "docs/orchestration/state/s5c/p2-tasks.tsv"
  },
  "reused_unprotected": [
-  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz",
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz"
  ],
  "root_opener": "ROOT",
- "schema": "eavail139-u1/1",
+ "schema": "eavail139-b3/1",
  "stage_dir": "/pscratch/sd/j/josephrb/eav139-u1a/lane1/stage",
  "steps": [
   {
    "kind": "verify",
    "name": "verify-00",
-   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz",
-   "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+   "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a"
   },
   {
    "kind": "verify",
@@ -136,15 +149,52 @@
    "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
   },
   {
+   "absent_files": [],
+   "argv": [
+    "--omnifile",
+    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+    "--out",
+    "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg/bkg_dump.npz"
+   ],
+   "flags": [
+    "--omnifile",
+    "--npz",
+    "--out"
+   ],
+   "input_dirs": [],
+   "input_files": [],
+   "input_flags": [
+    "--omnifile",
+    "--npz"
+   ],
+   "inputs": [
+    "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz"
+   ],
+   "kind": "rerun",
+   "name": "rerun-bkg",
+   "out_dir": "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg",
+   "out_flag": null,
+   "outputs": [
+    "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg/bkg_dump.npz"
+   ],
+   "sha_flags": {},
+   "tool": "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/s5c_dump_bkg.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8"
+  },
+  {
+   "absent_files": [],
    "argv": [
     "--npz",
     "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
     "--bkg",
-    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz",
+    "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg/bkg_dump.npz",
     "--expect-npz-sha256",
     "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
     "--expect-bkg-sha256",
-    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "__SHA__",
     "--config",
     "R",
     "--iters",
@@ -181,7 +231,7 @@
    ],
    "inputs": [
     "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
-    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz"
+    "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg/bkg_dump.npz"
    ],
    "kind": "rerun",
    "name": "rerun-rep1",
@@ -202,15 +252,16 @@
    "tool_cwd": "/pscratch/sd/j/josephrb/eav139-u1a/deploy-abdc88c5"
   },
   {
+   "absent_files": [],
    "argv": [
     "--npz",
     "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
     "--bkg",
-    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz",
+    "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg/bkg_dump.npz",
     "--expect-npz-sha256",
     "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
     "--expect-bkg-sha256",
-    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "__SHA__",
     "--config",
     "R",
     "--iters",
@@ -247,7 +298,7 @@
    ],
    "inputs": [
     "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
-    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bkg_dump.npz"
+    "/pscratch/sd/j/josephrb/eav139-u1a/lane1/out/bkg/bkg_dump.npz"
    ],
    "kind": "rerun",
    "name": "rerun-rep7",

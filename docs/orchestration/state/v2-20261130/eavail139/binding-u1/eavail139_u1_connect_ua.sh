@@ -38,23 +38,23 @@ NAME=eav139_u1a
 LIMIT=02:30:00
 LIMIT_S=9000
 PAR=8
-NEED_BYTES=2679900304
+NEED_BYTES=3013438543
 PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-ua-lane0.json config-ua-lane1.json config-ua-lane2.json config-ua-lane3.json config-ua-lane4.json config-ua-lane5.json config-ua-lane6.json config-ua-lane7.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="bb6a0287e2c0aa7a607a2c9850a96119a92bbef949e21a16ae6d462fc094e0a9 docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py
+FILES_SHA="8458ea2e2086b940425af85ca7e98bc6054d29d4ee0fdd25a92118dd227843ae docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py
 328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-88f433834ec470687fb1df7ba0f09e1b407b377e57213a94040828b85e484fc0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1.sbatch.template
+4a679cb7f25fe45c1557e2caf30d0dbf6dfc5fa16dd3933e41574ec0432a8d6f docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt
-0710db1adbe1aa16848d9bdf131ada6dcb3a7e7db731ca9527615cf5fb68245d docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json
-b84fdede5c449596495bad51423734235c5e707b301041be9c01b4bbea5391f9 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json
-bda5606875950084d54d2fe791b0f79feda79265dc955ba00539fec83734846d docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json
-87f3bb81c2e1114294a8cd1278ab2e13f2cf3ff3cb2a913714f83d4bffddb263 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json
-4cd0e20c1d59b6b84aa0118594ea5b9a1dacd8b28ae794e0a83ed8b49f466aad docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json
-ab2cb9909d3fd6f9339d3ccccdb77443acd7b4fa1a24a18f9b07f5888621158c docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json
-9e2d0c1e8bdb5a74cf24358718ef7ef1baa67b355c12c6e9f05261203888256c docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json
-81f1362300883f33edbac7a8f87e64d969d17dadba6959372801f82918032d5a docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json"
+1d2e8f41e9f264f4ee78d131b833d317f3209e4c0cb3c2cf95375d434cc989eb docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json
+83dd5803fd2bdf6b8186de53bccecfb3ef814a7a9863c024c53b872e2963efa8 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json
+8d1defaee542e93a40f7414b385bc3a77614516ee5a7df8c85ac138aee6a5ec2 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json
+003846656669b0d589abb95d5a345507fd1842ee54a403a94689fbb90cbf470b docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json
+bc39fff1f3149ae77302cc7521922e45ff6b1712d8fb526673e93b6abf0af5df docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json
+99357973c2032e0cf10709c648777fe53f0cd4f6ac6ba579e73c8b1651095071 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json
+4dd36cf690b9d313d2c107097228cca26e8b9492eaedbee48eb53fa65d339911 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json
+0f18c5ed471cbe022ccdee99b9a49eec1de6b7db32859c832b40eec1e69e19c5 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -159,6 +159,8 @@ case "$MODE" in
 submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
+  # read u1-r1: one submission per job name; a logged NAME refuses a second submit (a rerun needs a new name and binding)
+  ! grep -q " $NAME\$" "$LOG" || refuse 3 "$NAME is already in the submission log: one submission per job name"
   squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
     ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
@@ -362,8 +364,8 @@ sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f)
   ssh_live "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
       for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
-        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
-        find ./\\\$e/out -mindepth 2 -maxdepth 2 -type f -name '*.npz' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
+        find ./\\\$d -maxdepth 1 -type f -links 1 ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
+        find ./\\\$e/out -mindepth 2 -maxdepth 2 -type f -links 1 \\( -name '*.npz' -o -name '*.json' \\) ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"
@@ -376,7 +378,8 @@ with tarfile.open(sys.argv[1]) as t:
         n = m.name[2:] if m.name.startswith("./") else None
         if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") \
                 or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 3 \
-                or (n.count("/") == 3) != (n.endswith(".npz") and n.split("/")[1] == "out") \
+                or (n.count("/") == 3 and not (n.split("/")[1] == "out" and (n.endswith(".npz") or n.endswith(".json")))) \
+                or (n.endswith(".npz") and n.count("/") != 3) \
                 or n.endswith(".root") or n.endswith("-partial") \
                 or not (n.split("/")[0] in sys.argv[3].split() or (n.startswith("driver-") and n.endswith(".log") and "/" not in n)) \
                 or ("/" in n and n.split("/")[1] not in ("out", "stage")) \
@@ -401,7 +404,9 @@ import sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
 ok = len(rows) == 1 and len(rows[0]) == 9 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
     and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1") and rows[0][7] == "m3246"
-sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 regular m3246 $NAME row: $(head -3 "$OUT/sacct-job.txt")"
+# read u1-r1: the charge stayed within the budgeted limit, on one node
+ok = ok and rows[0][4].isdigit() and int(rows[0][4]) <= int(sys.argv[4]) and "node=1" in rows[0][5].split(",")
+sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" "$LIMIT_S" || refuse 7 "job $JID is not one COMPLETED 0:0 regular m3246 $NAME row within $LIMIT_S s on one node: $(head -3 "$OUT/sacct-job.txt")"
   for c in $CONFIGS; do
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["family"])' "$B/$c") || refuse 3 "family of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
@@ -468,9 +473,13 @@ elif any("rc" in x and x["rc"] not in st.get("ok_rc", [0]) for x, st in zip(log,
 else:                                    # binding U1: the products of each rerun, by the sha its steps.json entry records
     import hashlib
     lane = os.path.dirname(d)
+    declared = set()
     for x, st in zip(log, c["steps"]):
         if st["kind"] != "rerun":
             continue
+        declared |= {os.path.relpath(q, c["ns"]) for q in st["outputs"]}
+        if x.get("rc") != 0:                 # read u1-r1: a rerun row carries its exit code, and it is 0
+            bad.append("%s: steps.json records rc %r, not 0" % (st["name"], x.get("rc"))); continue
         outs = x.get("outputs")
         if not (isinstance(outs, dict) and sorted(outs) == sorted(st["outputs"])):
             bad.append("%s: steps.json does not record exactly its outputs" % st["name"]); continue
@@ -479,6 +488,12 @@ else:                                    # binding U1: the products of each reru
             if not (os.path.isfile(local) and not os.path.islink(local) and re.fullmatch(r"[0-9a-f]{64}", str(want))
                     and hashlib.sha256(open(local, "rb").read()).hexdigest() == want):
                 bad.append("%s: product %s is not fetched at its recorded sha" % (st["name"], os.path.basename(p)))
+    outd = os.path.join(lane, "out")         # read u1-r1: nothing below out/<step>/ that no rerun declared
+    for sub in sorted(os.listdir(outd)):
+        if os.path.isdir(os.path.join(outd, sub)):
+            for f in sorted(os.listdir(os.path.join(outd, sub))):
+                if os.path.join("out", sub, f) not in declared:
+                    bad.append("an undeclared product out/%s/%s was fetched" % (sub, f))
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) not in (c["out"], c["stage_dir"]):
         continue
@@ -492,8 +507,10 @@ for st in c["steps"]:
     if rd != d:                              # read b3-p-r3: a stage receipt (not in SHA256SUMS) names its planned product
         f, a = st.get("out_field"), st.get("argv", [])
         pin = a[a.index("--sha256") + 1] if "--sha256" in a[:-1] else None
+        src = a[a.index("--src") + 1] if "--src" in a[:-1] else None
         if not (f and re.fullmatch(r"[0-9a-f]{64}", str(rec.get(f))) and (pin is None or rec.get(f) == pin)
-                and (rec.get("dst") or rec.get("out")) == (st.get("outputs") or [None])[0]):
+                and (rec.get("dst") or rec.get("out")) == (st.get("outputs") or [None])[0]
+                and (src is None or (rec.get("mode") == "copy" and rec.get("src") == src))):   # read u1-r1
             bad.append("%s: its stage receipt does not name its planned product at the pinned %s" % (st["name"], f))
         continue
     f = st.get("out_field")
