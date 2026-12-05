@@ -20796,6 +20796,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regions/run-regcov.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regions/stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/run-regcov.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/DESIGN.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/test_regcov.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regrade-crep-20261121/REGRADE-AMENDMENT-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regrade-crep-20261121/REGRADE-BINDING-NOTE.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
