@@ -1,4 +1,6 @@
-2026-12-05T03:01:31Z
+2026-12-05T10:48:21Z
+2abb1bc550139697ff379345d14c4e840ff5abf2
+job:R4_VERIFIED_NO_RECEIPT_OFF: killed (test_r4_a_verified_reader_without_a_receipt_refuses_before_it_runs FAIL)
 job:R4_RECEIPT_READ_IDENT_OFF: killed (test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses FAIL)
 equiv:R3_PT_NOT_COMPARED: killed (test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison FAIL)
 job:R3_VERIFIED_PRE_OFF: killed (test_r3_a_verified_input_rewritten_before_its_reader_refuses FAIL)
@@ -81,6 +83,6 @@ job:DECLARED_INPUTS_UNREAD_OFF: killed (test_p_r1_a_receipt_must_record_reading_
 job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more))
 job:R4_HOOK_PY_ONLY: killed (test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL)
 job:CONFIG_SHAPE_OFF: killed (test_a_null_config_is_a_config_refusal FAIL)
-mutants: 82/82 killed
+mutants: 83/83 killed
 rc=0
-2026-12-05T03:10:05Z
+2026-12-05T10:54:32Z
