@@ -121,7 +121,9 @@ class Manifest(unittest.TestCase):
         text = g.manifest_text()
         saved_here, saved_env = g.HERE, os.environ.get("MANIFEST_GEN_REPO")
         with tempfile.TemporaryDirectory() as td:
-            os.environ["MANIFEST_GEN_REPO"] = str(saved_here)       # git still runs in the repository
+            # git still runs in the repository: the runner's MANIFEST_GEN_REPO when set (a copy outside the repository is
+            # under test), else the module's own directory
+            os.environ["MANIFEST_GEN_REPO"] = saved_env if saved_env is not None else str(saved_here)
             g.HERE = Path(td)                                        # while main() checks a manifest in td
             try:
                 (Path(td) / "ratio_manifest.tsv").write_text(text)

@@ -137,8 +137,14 @@ class GitHygiene(unittest.TestCase):
     def test_commit_must_be_a_full_object_id(self):
         for bad in ("HEAD", HEAD[:12], "-p", HEAD + "\n", HEAD.upper(), None):
             with self.subTest(commit=bad):
-                with self.assertRaisesRegex(readset.Refusal, "^the commit must be a full 40-hex object id"):
+                try:
                     readset.ReadSet(REPO, bad, {readset.MANIFEST_REL})
+                except readset.Refusal as e:
+                    self.assertRegex(str(e), "^the commit must be a full 40-hex object id")
+                except Exception as e:   # a crash in place of the refusal is a FAILURE here, not an ERROR
+                    self.fail(f"{bad!r}: {type(e).__name__} instead of the refusal: {e}")
+                else:
+                    self.fail(f"{bad!r} was accepted")
 
     def test_inherited_git_variables_are_ignored(self):
         saved = {k: os.environ.get(k) for k in ("GIT_DIR", "GIT_OBJECT_DIRECTORY")}
