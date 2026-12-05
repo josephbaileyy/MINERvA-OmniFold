@@ -29,6 +29,13 @@ class TestAnchors(unittest.TestCase):
         self.assertEqual(t.count(a), 1)
         self.assertIn(r"\fvval{k}", a)
 
+    def test_the_emitted_anchor_itself_is_unique(self):
+        """JE 2026-12-05: a window unique only with its edge spaces must keep growing"""
+        t = r"x ``Shrink the \fvval{a} by 5 y z. Shrink the \fvval{a} by 5 w"
+        pos = t.rindex(r"\fvval{a}")
+        a = bm.unique_anchor(t, pos, len(r"\fvval{a}"))
+        self.assertEqual(t.count(a), 1, a)
+
     def test_text_strips_comments_and_collapses_space(self):
         self.assertEqual(bm.text("a % c\n  b \\% d"), "a b \\% d")
 

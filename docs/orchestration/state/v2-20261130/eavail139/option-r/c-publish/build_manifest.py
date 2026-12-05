@@ -100,12 +100,13 @@ def expand(pattern: str, names: set[str]) -> set[str]:
 
 
 def unique_anchor(t: str, pos: int, length: int) -> str:
-    """the smallest window around t[pos:pos+length], grown a word at a time each side, that occurs once in t"""
+    """the smallest window around t[pos:pos+length], grown a word at a time each side, whose EMITTED (stripped) form
+    occurs once in t (JE, 2026-12-05: the space-padded window was tested, so a stripped anchor could occur twice)"""
     a, b = pos, pos + length
     while True:
-        w = t[a:b]
-        if t.count(w) == 1:
-            return w.strip()
+        w = t[a:b].strip()
+        if w and t.count(w) == 1:
+            return w
         if a == 0 and b == len(t):
             raise Fail(f"no unique window around {t[pos:pos + length]!r}")
         na = t.rfind(" ", 0, max(a - 1, 0)); a = 0 if na < 0 else na
@@ -217,6 +218,11 @@ def build(items_path: Path, strict: bool):
     miss = sorted(generator_keys() - base)
     if miss:
         raise Fail(f"generator keys with no item: {miss[:8]} ({len(miss)})")
+    for r in rows:                         # fail closed: every emitted anchor is exactly once in its file's text()
+        for site in r["note_sites"].split(" ; ") if r["note_sites"] != "-" else []:
+            f, anchor = site.split(":", 1)
+            if src[f].count(anchor) != 1:
+                raise Fail(f"{r['item_id']}: emitted anchor {anchor!r} occurs {src[f].count(anchor)} times in {f}")
     printed = {m for m, us in uses.items() if any(group_of(f) == "note" for f, _, _ in us)}
     unowned = sorted(printed - set(owned))
     if unowned:
