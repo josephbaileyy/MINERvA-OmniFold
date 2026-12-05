@@ -1,0 +1,24 @@
+wsplit.py sha256 ea7a84ffe6a26457b65af4126cf90b15ce6ac2acf037017c372212c62c89791a
+test_wsplit.py sha256 e758cb0ec2d51696df426c14384f21c6ca797383b794b424b41e0b262464e712
+mutants_wsplit.py sha256 b914e7d4b7dcfe7529743e64c3c03ba50c09b650c72da049fd6658b9bad06cb1
+BASELINE rc=0 failed=[]
+edge-check-gone: KILLED rc=1 by=['test_real_grid']
+count-check-gone: KILLED rc=1 by=['test_real_grid']
+identity-b-gone: KILLED rc=1 by=['test_identities']
+identity-b1-gone: KILLED rc=1 by=['test_identities']
+identity-E-gone: KILLED rc=1 by=['test_identities']
+exceeds-T-gone: KILLED rc=1 by=['test_identities']
+kappa-not-relative: KILLED rc=1 by=['test_flat_tune_gives_kappa_one', 'test_formulas']
+sigma-kappa-no-pred: KILLED rc=1 by=['test_formulas']
+z-within-no-pred: KILLED rc=1 by=['test_formulas']
+share-denominator-T: KILLED rc=1 by=['test_formulas', 'test_success']
+prev5-r-gone: KILLED rc=1 by=['test_prev5_perturbed']
+prev5-z-gone: KILLED rc=1 by=['test_prev5_perturbed']
+prev5-b2-wrong: KILLED rc=1 by=['test_norm_wiring', 'test_resp_is_added', 'test_success']
+psd-shares-gone: KILLED rc=1 by=['test_success']
+norm-not-wired: KILLED rc=1 by=['test_norm_wiring']
+vc-without-resp: KILLED rc=1 by=['test_norm_wiring', 'test_resp_is_added', 'test_success']
+unverified-dropped: KILLED rc=1 by=['test_success']
+stop-filter-gone: KILLED rc=1 by=['test_own_stop_recorded']
+TALLY killed=18 survived=0 of 18
+rc=0
