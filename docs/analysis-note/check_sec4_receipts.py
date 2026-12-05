@@ -1900,8 +1900,7 @@ ABSENT_DRIVERS = ("main_note", "main_primer")
 # file, say). Every exemption is printed on each run, so no exception is silent, and an exemption whose phrase is no
 # longer in its file is reported STALE on each run, so it is removed then.
 ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {
-    # B3-8's withdrawn form in Sec. 1, which is under Ben's FREEZE (the director's ruling (b), 2026-12-02)
-    "closes 52\\% of the integrated gap": (("sec_intro.tex", "Ben's §1 FREEZE; the fix is ledger batch 1 row 5, for Ben"),),
+    # (empty since R8: B3-8's Sec. 1 form stood after Ben's marker, which DECISION-20261205 opened, and R8 rewrote it)
 }
 # ABSENT row label -> the file the phrase lived in before a structure move (the self-test re-inserts it there too).
 ABSENT_MOVED_FROM: dict[str, str] = {
@@ -2588,8 +2587,8 @@ BATCH3W_CLAIMS = (
      lambda d, s: _b3w_dip(d)),
 )
 
-# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence is Ben's FREEZE and goes to Joseph's ledger
-# for Ben: its form is exempt in sec_intro.tex only (ABSENT_EXEMPT), and reported STALE once Ben's edit removes it.
+# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence stood after Ben's marker; batch R8
+# rewrote it (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker), so its form now stays out everywhere.
 BATCH3W_ABSENT = (
     ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec3_twod.tex",
      "median signed fractional residual"),
@@ -2607,7 +2606,7 @@ BATCH3W_ABSENT = (
      "appA_methods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
     ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec4_higherdim.tex",
      "closes $52\\%$ of the integrated gap"),
-    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out except in sec_intro.tex (Ben's FREEZE, exempt)",
+    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out, sec_intro.tex included (R8)",
      "sec4_higherdim.tex", "closes 52\\% of the integrated gap"),
 )
 
@@ -3722,6 +3721,42 @@ assert all(READABILITY_CLAIMS[i][0].startswith("abstract: ") and READABILITY_CLA
 BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 
 
+# Ben's freeze (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker, amending DECISION-20261202 item 4): the title,
+# the abstract, Sec. 1 up to Ben's marker, and the marker line itself are Ben's. Everything after the marker is edited
+# through the normal batch process. The boundary is the marker's line, found by its text, not a line number: the frozen
+# span is sec_intro.tex from its start through the end of the marker line, plus main_note.tex from the live \title{ line
+# through \end{abstract}. Both are pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
+# means Ben's text changed: port his edit, or, if Ben moved his marker, re-pin from the new marker with a record.
+BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
+BEN_FREEZE_PINS = {
+    "sec_intro.tex": "62b8da6d7a95c1ea781606cebee1f4a40f41bae972f6594b38a91e7af76d76bd",
+    "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
+}
+
+
+def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
+    """Each frozen span's text (None if its delimiters are not each found exactly once)."""
+    out: dict[str, str | None] = {}
+    lines = sources["sec_intro.tex"].split("\n")
+    at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
+    n = sum(x.count("Left off here") for x in lines)
+    out["sec_intro.tex"] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
+    lines = sources["main_note.tex"].split("\n")
+    t0 = [i for i, x in enumerate(lines) if x.startswith("\\title{")]
+    t1 = [i for i, x in enumerate(lines) if x == "\\end{abstract}"]
+    out["main_note.tex"] = ("\n".join(lines[t0[0]:t1[0] + 1]) + "\n" if len(t0) == 1 and len(t1) == 1 and t0[0] < t1[0]
+                            else None)
+    return out
+
+
+def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
+    spans = ben_frozen_spans(sources)
+    bad = [f for f, pin in BEN_FREEZE_PINS.items()
+           if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
+    return ("BEN-FREEZE: the title, the abstract and Sec. 1 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+            not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
+
+
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out = []
     for lab, f, sent, fact in READABILITY_CLAIMS:
@@ -3894,7 +3929,8 @@ CHECKS = [
      else -1.0, "round"),
     ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
      "sec_intro.tex",
-     r"the muon-only weights reproduce the unfolding on those bins to \$([0-9.]+)\\times10\^\{-12\}\$ of each value\.",
+     r"The muon-only weights reproduce our unfolding on the grid with MINERvA's published \$p_T\$ edges to about "
+     r"\$([0-9.]+)\\times10\^\{-12\}\$ of each bin value\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
     # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
@@ -4017,6 +4053,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += lit_claims(sources)
     rows += cite_claims(sources)
     rows += r7_claims(sources)
+    rows.append(ben_freeze_row(sources))
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -4690,6 +4727,37 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             expect(f"record: {what}", dict(base), keys)
         finally:
             CITE_OVERRIDE = None
+    return caught, ok
+
+
+def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """An edit before Ben's marker (in Sec. 1.1, the title or the abstract), a second marker, or a removed marker must
+    fail BEN-FREEZE. An edit after the marker must pass every row. Returns (caught, ok)."""
+    caught, ok = 0, True
+    lab = ben_freeze_row(base)[0]
+    si, mn = "sec_intro.tex", "main_note.tex"
+    for what, f, old, new, must_fail in (
+            ("before the marker: Sec. 1.1", si, "Oscillation probabilities depend on neutrino energy",
+             "Oscillation probabilities depend strongly on neutrino energy", True),
+            ("before the marker: the title", mn, "\\title{An AI-Ready Multidimensional Measurement",
+             "\\title{An AI-Ready Multi-Dimensional Measurement", True),
+            ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
+            ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
+            ("a second marker after Sec. 1.2", si, "The supplied covariances apply only to the reported bins.",
+             BEN_MARKER + " The supplied covariances apply only to the reported bins.", True),
+            ("after the marker: Sec. 1.2", si, "The supplied covariances apply only to the reported bins.",
+             "The supplied covariances apply to the reported bins only.", False)):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        rows = evaluate(trial)
+        failed = {r[0] for r in rows if not r[1]}
+        if must_fail and lab in failed:
+            caught += 1; print(f"  caught      ben-freeze: {what}")
+        elif not must_fail and not failed:
+            caught += 1; print(f"  passed      ben-freeze: {what} (every row passes)")
+        else:
+            ok = False; print(f"  WRONG       ben-freeze: {what} (failing {sorted(failed)})")
     return caught, ok
 
 
@@ -6217,6 +6285,8 @@ def self_test() -> int:
     c, o = _cite_self_test(base)
     caught += c; ok = ok and o
     c, o = _r7_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _ben_freeze_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
