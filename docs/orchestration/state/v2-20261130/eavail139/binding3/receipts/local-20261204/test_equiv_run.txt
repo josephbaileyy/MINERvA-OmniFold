@@ -37,6 +37,6 @@ read b3-p-r3: through coords_differing (what denominators_both_paths calls), not
 test_verdict_needs_all_three (__main__.TestE3.test_verdict_needs_all_three) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 0.003s
+Ran 30 tests in 0.012s
 
 OK

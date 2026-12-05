@@ -1,16 +1,16 @@
 {
  "schema": "eavail139-b3-mutation/1",
- "harness_sha256": "751dab18d3747b00ee0b44d9125fab746d14e22e3c5068454f596a404b0b3cda",
+ "harness_sha256": "e2d166ca48dc19ff4f36a009cbd7a3a1a6a6b304f62622f5ae0be78737012179",
  "files": {
-  "eavail139_b3_job.py": "e71ee874264ad6115f5182fe453a2e6cf7a8f512a6d252096df2dc217f58ed76",
-  "test_eavail139_b3_job.py": "563aa1832839a936d3d6386069f16b5c8126fa7eb24ac475b44040d785b31bc2",
+  "eavail139_b3_job.py": "bd19d8967429fdb7bef8049e7af718f7ab688a97d020fafa6fc9d7f88483b600",
+  "test_eavail139_b3_job.py": "eb0cab852a2606c94a17e9ec89e393b3adc4a1f11177b6331e2e32be38f4e4e9",
   "eavail139_equiv.py": "18a820cc8fc083abca557fa1c8fc59f36212af67db94f1a6329b2dcb553e5936",
   "test_eavail139_equiv.py": "38cf9b1092ff55b97665d8e85e42a97fd2f3dd1f6ef1807c5306c20461d20f18"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 92,
+   "tests": 94,
    "not_ok": []
   },
   "equiv": {
@@ -20,6 +20,13 @@
   }
  },
  "mutants": [
+  {
+   "target": "job",
+   "name": "R4_RECEIPT_READ_IDENT_OFF",
+   "test": "test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses FAIL"
+  },
   {
    "target": "equiv",
    "name": "R3_PT_NOT_COMPARED",
@@ -589,7 +596,7 @@
   }
  ],
  "summary": {
-  "mutants": 81,
-  "killed": 81
+  "mutants": 82,
+  "killed": 82
  }
 }

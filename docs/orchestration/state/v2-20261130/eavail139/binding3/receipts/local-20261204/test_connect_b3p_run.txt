@@ -62,6 +62,6 @@ test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remo
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 133.748s
+Ran 55 tests in 218.414s
 
 OK
