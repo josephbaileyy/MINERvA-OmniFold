@@ -18,6 +18,9 @@ test_npz_member_refused (__main__.TestFetch.test_npz_member_refused) ... ok
 test_p_r1_evidence_refusals (__main__.TestFetch.test_p_r1_evidence_refusals)
 read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job ... ok
 test_p_r1_partials_and_strays_refuse (__main__.TestFetch.test_p_r1_partials_and_strays_refuse) ... ok
+test_r4_a_stop_that_left_later_logs_absent_still_collects_the_incident_receipts (__main__.TestFetch.test_r4_a_stop_that_left_later_logs_absent_still_collects_the_incident_receipts) ... ok
+test_r4_a_symlinked_or_dangling_log_or_a_linked_level_exits_9 (__main__.TestFetch.test_r4_a_symlinked_or_dangling_log_or_a_linked_level_exits_9) ... ok
+test_r4_the_collection_takes_logs_and_small_files_only (__main__.TestFetch.test_r4_the_collection_takes_logs_and_small_files_only) ... ok
 test_regular_2_refused (__main__.TestFetch.test_regular_2_refused) ... ok
 test_stop_lines_exit_8 (__main__.TestFetch.test_stop_lines_exit_8) ... ok
 test_unlogged_job_refused_locally (__main__.TestFetch.test_unlogged_job_refused_locally) ... ok
@@ -50,12 +53,11 @@ test_p_r1_the_quota_boundary_follows_need_bytes (__main__.TestSubmit.test_p_r1_t
 read b3-p-r1: computed from the FILLED NEED_BYTES at a finer printed precision (the pad is one printed unit), ... ok
 test_purge_age_within_the_margin_refuses (__main__.TestSubmit.test_purge_age_within_the_margin_refuses) ... ok
 test_quota_boundary_is_pinned_in_bytes (__main__.TestSubmit.test_quota_boundary_is_pinned_in_bytes)
-used + NEED_BYTES (27,631,022,201 with b5_ALL) + 0.01 TiB <= 0.90 x 20.00 TiB: 17.96 TiB passes, 17.97 refuses. ... ok
+read b3-p-r2: pinned by LITERALS, not the filled constant. used + 29,632,563,575 B (NEED_BYTES with b5_ALL ... ok
 test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 146.194s
+Ran 52 tests in 162.509s
 
 OK
-rc=0

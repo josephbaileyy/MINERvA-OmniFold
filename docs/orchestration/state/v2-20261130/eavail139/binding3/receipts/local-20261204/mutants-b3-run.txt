@@ -1,3 +1,11 @@
+2026-12-05T01:01:14Z
+job:R4_CONFIG_ENV_SCRUB_OFF: killed (test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL)
+job:R2_MANIFEST_NOT_EXCLUSIVE: killed (test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL)
+equiv:R2_E1_INF_OFF: killed (test_read_p_r2_max_versus_inf_fails FAIL)
+equiv:R2_E3_GAP_OFF: killed (test_a_two_bin_jump_fails FAIL)
+equiv:R2_E3_OTHERS_OFF: killed (test_read_p_r2_e3_clauses FAIL)
+equiv:R2_E3_DTYPE_OFF: killed (test_read_p_r2_e3_clauses FAIL)
+equiv:R2_E3_BYTES_OFF: killed (test_read_p_r2_e3_clauses FAIL)
 job:P5_SLURM_OFF: killed (test_not_in_slurm_refused FAIL)
 job:P4_NS_RELATED_OFF: killed (test_namespace_related_to_protected_refused FAIL)
 job:P2_UNKNOWN_KIND_OFF: killed (test_unknown_kind_refused FAIL)
@@ -64,6 +72,9 @@ job:VERIFY_UNDECLARED_OFF: killed (test_verify_refuses_an_undeclared_path FAIL)
 job:VERIFY_NLINK_OFF: killed (test_verify_refuses_a_file_with_two_links FAIL)
 job:REDUMP_INPUT_CHANGED_OFF: killed (test_redump_input_changed_during_the_redump_refuses FAIL)
 job:DECLARED_INPUTS_UNREAD_OFF: killed (test_p_r1_a_receipt_must_record_reading_every_declared_input FAIL)
-job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL)
+job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more))
+job:R4_HOOK_PY_ONLY: killed (test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL)
 job:CONFIG_SHAPE_OFF: killed (test_a_null_config_is_a_config_refusal FAIL)
-mutants: 68/68 killed
+mutants: 76/76 killed
+rc=0
+2026-12-05T01:07:49Z

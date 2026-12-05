@@ -1,25 +1,74 @@
 {
  "schema": "eavail139-b3-mutation/1",
- "harness_sha256": "5056d8cc03eeb84e79032d7a221eafffd2a0c73a84e1bafe968800d44660cf7f",
+ "harness_sha256": "ba895f9d6d2b0bed4f2a8105b5bb77edb96b34f24b2e1a5e1180b45815af53c1",
  "files": {
-  "eavail139_b3_job.py": "463b8a37c03787e3f416e57a2b1122f5f6c5953fce6e81ff3eba7cd12465ffd4",
-  "test_eavail139_b3_job.py": "8cd1f24ee8120dacdd97f9dcd222f7901dbd024d36f8c801d51756473cd7a341",
-  "eavail139_equiv.py": "f602e0a3fc9e76ed835515c4da2716953652382579121f67c9f58673828c0d9f",
-  "test_eavail139_equiv.py": "d3657c291a9847efcc97ee2165721f11ee7051b97006ceaa40accde3afbbdb96"
+  "eavail139_b3_job.py": "0049be6c9026ede40cbd1c917d2aad1a2c8b0a8bf016078130b59595faf8b43f",
+  "test_eavail139_b3_job.py": "1457fb2e539d3487df56f91d6d5d90cb102c70766d6701c36df05acac7a9859a",
+  "eavail139_equiv.py": "14feea8d41baf7806d8ec67255946449c19a717bd7e0308febec23ab55a0d7be",
+  "test_eavail139_equiv.py": "eefc45ade27ba94fe121d0567769e5ad3a1e532ad4f30c11451a274895e908a2"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 84,
+   "tests": 87,
    "not_ok": []
   },
   "equiv": {
    "rc": 0,
-   "tests": 26,
+   "tests": 28,
    "not_ok": []
   }
  },
  "mutants": [
+  {
+   "target": "job",
+   "name": "R4_CONFIG_ENV_SCRUB_OFF",
+   "test": "test_r4_a_config_that_restores_a_scrubbed_variable_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_MANIFEST_NOT_EXCLUSIVE",
+   "test": "test_r2_a_manifest_made_by_another_writer_is_never_replaced",
+   "verdict": "killed",
+   "why": "test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL"
+  },
+  {
+   "target": "equiv",
+   "name": "R2_E1_INF_OFF",
+   "test": "test_read_p_r2_max_versus_inf_fails",
+   "verdict": "killed",
+   "why": "test_read_p_r2_max_versus_inf_fails FAIL"
+  },
+  {
+   "target": "equiv",
+   "name": "R2_E3_GAP_OFF",
+   "test": "test_a_two_bin_jump_fails",
+   "verdict": "killed",
+   "why": "test_a_two_bin_jump_fails FAIL"
+  },
+  {
+   "target": "equiv",
+   "name": "R2_E3_OTHERS_OFF",
+   "test": "test_read_p_r2_e3_clauses",
+   "verdict": "killed",
+   "why": "test_read_p_r2_e3_clauses FAIL"
+  },
+  {
+   "target": "equiv",
+   "name": "R2_E3_DTYPE_OFF",
+   "test": "test_read_p_r2_e3_clauses",
+   "verdict": "killed",
+   "why": "test_read_p_r2_e3_clauses FAIL"
+  },
+  {
+   "target": "equiv",
+   "name": "R2_E3_BYTES_OFF",
+   "test": "test_read_p_r2_e3_clauses",
+   "verdict": "killed",
+   "why": "test_read_p_r2_e3_clauses FAIL"
+  },
   {
    "target": "job",
    "name": "P5_SLURM_OFF",
@@ -487,7 +536,14 @@
    "name": "STARTUP_HOOK_OFF",
    "test": "test_p_r1_a_startup_hook_on_pythonpath_refuses",
    "verdict": "killed",
-   "why": "test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL"
+   "why": "test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "job",
+   "name": "R4_HOOK_PY_ONLY",
+   "test": "test_r4_a_sitecustomize_package_on_pythonpath_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL"
   },
   {
    "target": "job",
@@ -498,7 +554,7 @@
   }
  ],
  "summary": {
-  "mutants": 68,
-  "killed": 68
+  "mutants": 76,
+  "killed": 76
  }
 }
