@@ -1,0 +1,23 @@
+You are an adversarial reviewer doing a DELTA read (round 2). READ-ONLY: write, edit or create no file; read only inside
+this directory (inputs/); compute nothing on data files; run no tests. Print your whole report as your final answer.
+
+Round 1 (inputs/round1-codex.md, inputs/round1-grok.md) found fail-opens in an IBUCOV-F CPU-vs-GPU reproduction
+comparator. The revision is inputs/rev2.diff (from the reviewed commit to rev 2). The full new files are
+inputs/ibucovf_gpu.py, inputs/test_ibucovf_gpu.py and inputs/mutants_ibucovf_gpu.py, and the amendment text is
+inputs/IBUCOV-F-BINDING-3-AMENDMENT-4.md. The controls producer is inputs/ibucov_f_unit.py, and the thresholds are
+in inputs/config.json.
+
+The ruling, unchanged: deploy_head is EXCLUDED; ks is byte-equal; xsec has relative tolerance 1e-10; controls:
+(i) every pass verdict and boolean is true on both sides, (ii) each residual is under its own threshold on both
+sides, (iii) a non-residual numeric is within 1e-10.
+
+Answer with file:line evidence:
+1. For EACH round-1 finding (codex 1-15, grok 1-9), say whether rev 2 closes it: CLOSED / PARTIAL / OPEN / NOT-A-DEFECT,
+   with one line of evidence.
+2. Any NEW fail-open, fail-closed-wrongly, or exception path introduced by rev 2? Think about: the controls structure
+   checks, the key regex, empty-container leaves, _finite, the float64/2-D/rows rules, malformed meta, .done and config,
+   and the message formatting (%.40r).
+3. Tests and mutants: any rev-2 rule line without a killing test or a mutant; any equivalent mutant among the new ones;
+   any assertion that can't fail.
+4. Does the amendment text match the code and the tests (claims, counts, shas)? Flag every mismatch.
+Classify each finding BLOCKER / MAJOR / MINOR, most severe first. End with a one-line verdict: BIND or DO NOT BIND.

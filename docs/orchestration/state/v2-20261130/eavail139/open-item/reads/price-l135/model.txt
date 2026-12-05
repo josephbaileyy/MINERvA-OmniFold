@@ -1,0 +1,2 @@
+model: gpt-6.2-sol
+OpenAI Codex v0.172.0

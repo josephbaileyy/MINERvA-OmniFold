@@ -1,0 +1,12 @@
+baseline suite passes (Layout, Gate, Compare, Driver); 17 mutants; start 2026-12-04T05:45:55Z
+g-cmp-bytes-off            killed
+g-cmp-science-off          killed
+a4-nonres-rtol             killed
+a4-over-off                killed
+a4-controls-route-off      killed
+a4-residual-negative       killed
+a4-bool-either             killed
+a4-other-exact-off         killed
+a4-config-injected-ignored killed
+r-control-object-off       killed
+r-pass-gpu-only            killed

@@ -1,0 +1,12 @@
+baseline suite passes (Layout, Gate, Compare, Driver); 17 mutants; start 2026-12-04T05:45:56Z
+g-cmp-dtype-off            killed
+g-cmp-exit                 killed
+a4-deploy-head-science     killed
+a4-rel-scale               killed
+a4-residual-missing-off    killed
+a4-residual-one-side       killed
+a4-nonres-off              killed
+a4-paths-off               killed
+a4-config-key              killed
+r-pass-is-true             killed
+r-key-check-off            killed

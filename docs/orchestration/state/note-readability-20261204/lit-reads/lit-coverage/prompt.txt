@@ -1,0 +1,8 @@
+Research question (answer from published sources only, with citations): how do recent accelerator neutrino cross-section measurements validate their unfolded results and covariances? Cover MINERvA (including Ruterbories et al. 2021, arXiv:2106.16210, and the low-recoil Ascencio et al. 2022, arXiv:2110.13372), MicroBooNE (Wiener-SVD measurements), T2K and NOvA, a few papers each from 2019 onward.
+
+For each paper, report:
+1. What validation is shown: closure tests, fake-data or alternative-generator studies, warping or bias studies.
+2. Whether any part of the reported uncertainty covers unfolding or model dependence (for example an unfolding-bias, regularization or model-variation term), and how it is sized.
+3. Whether the paper tests the statistical coverage of its reported covariance, for example the fraction of pseudo-experiments or alternative-generator truths contained in the reported joint or per-bin intervals, and what it found.
+
+For every claim, give the arXiv ID or DOI, the section or page, and a short verbatim quote. If you cannot find a quote, say "not found" rather than paraphrasing. Then, in two or three sentences, say whether any paper you found reports a joint coverage test of its covariance against held-out generator models. Do not speculate beyond the sources.

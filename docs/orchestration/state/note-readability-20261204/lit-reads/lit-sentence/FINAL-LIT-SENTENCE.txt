@@ -1,0 +1,14 @@
+# Literature passage for sec6_conclusions.tex ("Implications for future measurements"), final
+
+Placement: directly after "Validating a reported joint distribution requires demonstrating recovery and uncertainty coverage at the reporting resolution, with tests that vary correlations and with truths not used to set the covariance (Sec.~\ref{sec:closure-interval-diagnostics})."
+
+Text (codex-school2's revision; Grok accepted rewrite-helper's draft in round 1 and preferred this version in round 2: "OTHER. The added specifics hold"):
+
+Several recent accelerator neutrino cross-section measurements check their extraction methods with fake data from alternative generators or modified simulations~\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,MicroBooNE:2021sfa,NOvA:2024zmr}. Some compare extracted cross sections with the known fake-data truths using the extraction covariance~\cite{T2K:2020jav,MicroBooNE:2021sfa}, and a separate T2K study compares bin means and spreads from nominal-model toys with bin values and errors from a fit to the nominal prediction~\cite{T2K:2025kdk}. In Secs.~\ref{sec:coverage-tunes} and~\ref{sec:sixteen-cell-closure-tunes}, we count how often the joint uncertainty region contains the true cross section across repeated pseudo-experiments at generator tunes held out when setting the covariance, a rate we did not find in the measurements we examined.
+
+Search comment (next line; codex's wording change applied; SHA filled when the read record is committed):
+% Search: coverage; containment; held-out generator; fake data; pseudo-experiment; toy ensemble, in arXiv 2002.12496, 2106.16210, 2110.13372, 2503.20043 (MINERvA); 2110.14023, 2301.03700, 2307.06413, 2310.06082, 2402.19216, 2507.00921 (MicroBooNE); 1909.03936, 2002.09323, 2004.05434, 2303.14228, 2503.06843, PRD 102 012007 (T2K); 2109.12220, 2410.05526, 2410.10222, 2511.05807 (NOvA); union of the two independent reads, including supplements where reviewed, 2026-12-04 @ <sha>
+
+New bibliography entries (INSPIRE BibTeX, inputs/NEW-BIB.bib): T2K:2020jav, MicroBooNE:2021sfa, T2K:2025kdk, NOvA:2024zmr. Existing: MINERvA:2021owq, MINERvA:2022incl.
+Evidence: reads-20261204/lit-coverage/ (two independent reads; ten key quotes verified against the arXiv PDFs) and this read (grok/, codex2/, round2/), all read-only with matching shasums.
+No sentence says or implies how the other measurements would fare in such a test (both readers checked this).

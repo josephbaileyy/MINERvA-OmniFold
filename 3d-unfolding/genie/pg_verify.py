@@ -1563,7 +1563,11 @@ def cmd_trace(a):
 READS_HEADER = ("path", "scope", "mode", "by", "note")
 READS_SCOPES = ("exact", "tree")
 READS_MODES = ("read", "stat", "named")
+VERIFY_LOADER = ("/lib/ld-linux.so.2", "ld-linux.so.2", "--verify")   # round 17: ldd's 32-bit RTLDLIST probe
 READS_PSEUDO = ("/proc", "/dev", "/sys")       # held lexically: their links name the checker's own process
+# round 17b (A2): below these a pseudo name reaches another tree (a process's root or cwd, a mapped file, a directory
+# descriptor); such a name is refused, never held lexically
+READS_PSEUDO_ALIAS = re.compile(r"^/proc/[^/]+(?:/task/[^/]+)?/(?:(?:root|cwd|map_files)/|fd/[^/]+/)|^/dev/fd/[^/]+/")
 READS_WRITE_OK = ("/dev/null",)
 READS_CAP = 100
 
@@ -1623,30 +1627,48 @@ def _reads_real(p):
             return None
 
 
-def reads_check(text, rc, cwd, w_root, rows, program="python3", real=_reads_real):
-    """The check's record: pass, problems, and every traced call's path held against the rows or W. A call that
-    succeeded must be allowed both by its path as named and by that path with links resolved; a write must stay in W.
-    A failed call touched nothing: those outside the rows are counted, not stopped on."""
+def reads_check(text, rc, cwd, w_root, rows, program="python3", real=_reads_real, code_root=None):
+    """The check's record: pass, problems, and every traced call's path held against the rows, W or the code root. A
+    call that succeeded must be allowed both by its path as named and by that path with links resolved; a write must
+    stay in W. Under code_root (round 17: the deploy the run itself verified, which its own code is read from) reads
+    and stats are allowed and writes are not; a stat of a directory above W or the code root is allowed too. A failed
+    call is not a read: it opened nothing and moved no atime (ENOENT, ENOTDIR, EACCES and the like); those outside the
+    rows are counted and sampled, not stopped on. A child's exit of 1 is not a problem only for a pid whose sole exec
+    is ldd's probe VERIFY_LOADER (the 32-bit loader, argv "ld-linux.so.2 --verify ..."), which answers 1 for a 64-bit
+    file (B3 run 11, RULINGS-A2.md round 16); every other non-zero child exit still is. Round 17b (the two-family read
+    of round 17): a chdir is a no-op only as trace_check's is (no "..", the cwd itself); a /proc, /dev or /sys name is
+    held lexically only if it is absolute with no "..", and one below a process's root, cwd, map_files or a descriptor
+    is refused; the probe's path must be VERIFY_LOADER's as written; the code root must still resolve to itself; and
+    a symlink made in the trace is a problem (links are resolved after the run, when one made and removed is gone)."""
     try:
-        return _reads_check(text, rc, cwd, w_root, rows, program, real)
+        return _reads_check(text, rc, cwd, w_root, rows, program, real, code_root)
     except Exception as e:                                  # fail closed, with a reason no other test expects
         return {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}
 
 
-def _reads_check(text, rc, cwd, w_root, rows, program, real):
+def _reads_check(text, rc, cwd, w_root, rows, program, real, code_root=None):
     probs = trace_problems(text, rc)
     events, pprobs = parse_trace(text)
     probs += pprobs
     w_root = os.path.normpath(w_root)
     w_real = real(w_root) or w_root
+    code = os.path.normpath(code_root) if code_root else None
+    codes = [code, real(code) or code] if code else []
+    if code and real(code) != code:                         # round 17b (A4): resolved again here, not only at entry
+        probs.append("code-root: it resolves to another path")
+    above = [w_root, w_real] + codes                         # a stat of a directory above these is allowed
     cwd = os.path.normpath(cwd)
     bad, failed, chdir_seen, first_exec = set(), set(), False, None
 
     def ok_path(p, kind):
         if _under(p, w_root) or _under(p, w_real):
             return True
+        if kind != "write" and any(_under(p, c) for c in codes):
+            return True
         if kind == "write":
             return p in READS_WRITE_OK
+        if kind == "stat" and any(_under(r, p) for r in above):
+            return True
         return reads_allowed(rows, p, kind)
 
     for e in events:
@@ -1662,11 +1684,14 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real):
             p = os.path.normpath(os.path.join(cwd, raw))
         else:
             p = None
-        if e["call"] == "chdir" and e["ok"] and p != cwd:
+        if e["call"] == "chdir" and e["ok"] and not (           # round 17b (A1): trace_check's rule
+                ".." not in raw.split("/") and os.path.normpath(raw) == cwd):
             chdir_seen = True
         if e["call"] in EXECS and e["ok"] and first_exec is None:
             first_exec = p
         kind = _reads_kind(e)
+        if e["call"] in ("symlink", "symlinkat") and e["ok"]:     # round 17b (B6): resolved later, a link may be gone
+            probs.append(f"symlink: {e['call']} made {p or raw}")
         if not e["ok"]:
             if p is None or not ok_path(p, "stat"):
                 failed.add(p or raw)
@@ -1674,8 +1699,12 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real):
         if p is None:
             probs.append(f"unresolved: {e['call']} of {raw!r}")
             continue
+        lexical = raw.startswith("/") and ".." not in raw.split("/") and any(_under(p, x) for x in READS_PSEUDO)
+        if lexical and READS_PSEUDO_ALIAS.match(p):            # round 17b (A2)
+            probs.append(f"pseudo-alias: {e['call']} of {p}")
+            continue
         names = [p]
-        if not any(_under(p, x) for x in READS_PSEUDO):
+        if not lexical:
             r = real(raw if raw.startswith("/") else os.path.join(cwd, raw))     # '..' resolved on the node
             if r is None:
                 probs.append(f"resolve-failed: {e['call']} of {p}")
@@ -1686,6 +1715,12 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real):
                 bad.add(f"{kind} {n}")
     if first_exec is None or not os.path.basename(first_exec).startswith(program):
         probs.append(f"reads-program: the trace's first program is not {program} ({first_exec})")
+    by_pid = {}
+    for e in events:
+        if e["call"] in EXECS:
+            by_pid.setdefault(e["pid"], []).append(e)
+    probe = {q for q, es in by_pid.items() if len(es) == 1 and _verify_probe(es[0])}
+    probs = [x for x in probs if x not in {f"child-exit: process {q} exited 1" for q in probe}]
     probs += [f"unlisted: {x}" for x in sorted(bad)[:READS_CAP]]
     if len(bad) > READS_CAP:
         probs.append(f"unlisted-more: {len(bad) - READS_CAP} more")
@@ -1693,12 +1728,44 @@ def _reads_check(text, rc, cwd, w_root, rows, program, real):
             "failed_outside": len(failed), "failed_outside_sample": sorted(failed)[:50]}
 
 
+def _verify_probe(e):
+    """True for exactly ldd's 32-bit probe: a successful exec of VERIFY_LOADER's path, argv[0] its name and argv[1]
+    --verify, neither cut."""
+    argv = e.get("argv") or []
+    return (e["ok"] and e["path"] is not None and e["path"] == VERIFY_LOADER[0] and len(argv) >= 2
+            and tuple(argv[0]) == (VERIFY_LOADER[1], False) and tuple(argv[1]) == (VERIFY_LOADER[2], False))
+
+
+def code_root_problem(d, w_root):
+    """None, or why d cannot be the code root: it must be absolute, a directory that is no link, with no link on its
+    path, and neither inside W nor holding it (the drivers pass the deploy they verified: round 17)."""
+    if not d.startswith("/") or os.path.normpath(d) != d.rstrip("/"):
+        return "code-root: not an absolute, normal path"
+    try:
+        st = os.lstat(d)
+    except OSError:
+        return "code-root: does not exist"
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        return "code-root: not a directory (or a link)"
+    if os.path.realpath(d) != os.path.normpath(d):
+        return "code-root: a link on its path"
+    w = os.path.normpath(w_root)
+    for x in {w, os.path.realpath(w)}:
+        if _under(x, os.path.normpath(d)) or _under(os.path.normpath(d), x):
+            return "code-root: inside W or holding it"
+    return None
+
+
 def cmd_reads(a):
     try:
         text = open(a.trace).read() if os.path.exists(a.trace) else ""
         with open(a.reads, "rb") as f:
             data = f.read()
-        rec = reads_check(text, a.rc, a.cwd, a.w_root, load_reads(data.decode()))
+        bad_root = code_root_problem(a.code_root, a.w_root) if a.code_root is not None else None
+        if bad_root:
+            rec = {"pass": False, "problems": [bad_root]}
+        else:
+            rec = reads_check(text, a.rc, a.cwd, a.w_root, load_reads(data.decode()), code_root=a.code_root)
         rec["reads_sha256"] = hashlib.sha256(data).hexdigest()
     except Exception as e:
         rec = {"pass": False, "problems": [f"internal-error: {type(e).__name__}"]}
@@ -2204,6 +2271,7 @@ def main(argv=None):
     for k in ("trace", "reads", "w-root", "cwd", "out"):
         rd.add_argument("--" + k, required=True)
     rd.add_argument("--rc", type=int, required=True)
+    rd.add_argument("--code-root")                  # round 17: the deploy the run verified (both drivers pass "$D")
     e = sub.add_parser("exe-check")
     e.add_argument("--manifest", required=True)
     e.add_argument("--path", action="append")
