@@ -1,0 +1,41 @@
+# Batches R10 and R11 (journal-editor, 2026-12-05): two new sec5_multidim.tex paragraphs, for a confirming read
+
+Both go into sec5_multidim.tex, the analysis note's Sec. 5 (the sixteen-cell, five-observable result). The note
+sources are in this directory, together with the records each paragraph rests on. The style rules are American
+English, no semicolons, no contractions, and each paragraph on one source line.
+
+## R10, the sixteen-cell quadrant sums against MINERvA's published 2D result
+
+Placement: a new paragraph after "...The quadrant sums are insensitive to redistributions among hadronic cells within
+a muon quadrant." in \subsection{Projection consistency} (sec:sixteen-cell-projections).
+
+Record: quad4_run-2_quad4.json (quadrants.<Q>.d_pct, outcome, rho_star, rule), quad4_DESIGN.md, and
+quad4_quad4_pub.py.txt (rule() at its lines 295-306). The rule of the existing 16-vs-2D secondary scan is
+fd_gencmp_rule_lines425-446.py.txt (nd-unfolding/fd_gencmp.py:425-446). The appendix text is appC_supplementary.tex,
+the paragraph beginning "The muon-quadrant comparison includes a cross-covariance".
+
+Director's content limits: give the four differences, say they agree within uncertainties under the rho-bound rule,
+name QD's correlation condition, say that no joint chi2 can be formed without MINERvA's universes, and claim nothing
+beyond that.
+
+TEXT:
+Relative to MINERvA's published result~\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\%$, $+0.12\%$, $-0.85\%$, and $+2.43\%$, in the order of Table~\ref{tab:five-dimensional-regions}. As in the comparison without a constructed cross-covariance in Appendix~\ref{app:sixteen-cell-uncertainties}, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty. The first three quadrants agree at every assumed correlation, and the high-$p_T$, high-$p_\parallel$ quadrant agrees below a correlation of 0.98. No joint $\chi^2$ can be formed, since the cross-covariance between the two results needs MINERvA's universes, which are not public.
+
+## R11, two coarse regions of the five-dimensional result against Tune v1 and NuWro
+
+Placement: a new paragraph at the end of \subsubsection{Comparisons of the cell integrals with generator predictions}
+(sec:fived16-gen-descriptive), after "...including its sensitivity to the covariance.", before \subsubsection{Simulation-calibrated tests of hybrid hypotheses}.
+
+Record: regcov_regions-2_regions.json (regions.caveat; regions.regions.a/b: definition, f, rel_sigma, z_tune,
+z_nuwro_ch), regcov_README.md (lines 59-76, kinematic definitions), regcov_DESIGN.md, nuwro_CH_meta_json.txt (the
+meta of the NuWro CH prediction file), mp3b_REPORT.md (how the CH file was built), FD-GENCMP-DECLARATION.md (App. C's
+CH comparison), and values_fived16_ll5d_lines.txt (the three count macros, which print as 1, 14 and 300).
+
+Wording limits (director, binding): use "a low-recoil discrepancy" for the low-recoil region and "a kinematic
+excess" for the high-E_avail, high-W region. The field-standard caveat governs every z. The z values are not
+calibrated significances, and that sentence cites sec:sixteen-cell-closure-tunes. NuWro is printed for the low-recoil
+region only: the high region's W >= 1.8 boundary sits on a W definition that differs between NuWro's file and the
+analysis.
+
+TEXT:
+Two coarse regions of the five-dimensional result cover the low-recoil and high-$W$ features of Secs.~\ref{sec:4d} and~\ref{sec:eavailw-map}, which come from the 4D and purity-subtracted unfoldings. The following uncertainties are field-standard: statistical and systematic universes, without the inflation, bias, response or run-period terms of the reported covariance, and without a coverage test. In each $z$ the prediction's finite-simulation variance is added. The integrated cross section from the five-dimensional result in the low-recoil region $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, $0.4\leq q_3<1.2~\mathrm{GeV}/c$ is $5.56\times10^{-39}\,\mathrm{cm}^2$ per nucleon $\pm4.4\%$. In the region $E_{\mathrm{avail}}\geq1.5~\mathrm{GeV}$, $W\geq1.8~\mathrm{GeV}$ it is $1.17\times10^{-38}\,\mathrm{cm}^2$ per nucleon $\pm4.4\%$. The result lies above MINERvA Tune v1 in both regions: by $z=2.5$ in the low-recoil region (a low-recoil discrepancy) and by $z=3.7$ at high available energy and mass (a kinematic excess). In the low-recoil region it also lies above NuWro 21.09 on hydrocarbon (combined as in the secondary CH comparison of Appendix~\ref{app:cell-generator-comparisons}), in the generator's own definitions of $W$ and the muon angle, unlike the comparisons above, by $z=4.4$. These $z$ values are not calibrated significances: no coverage test has been made for this uncertainty, and the sixteen-cell joint regions contained the truth in \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} draws across both held-out tunes and band variants (Sec.~\ref{sec:sixteen-cell-closure-tunes}).

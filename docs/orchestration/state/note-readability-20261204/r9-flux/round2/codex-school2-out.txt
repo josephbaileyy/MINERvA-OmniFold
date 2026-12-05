@@ -1,0 +1,22 @@
+## M1 — Accept
+
+- The public-release and PPFX wording carries forward the existing claim, “We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation.” The retained citation is the NuMI flux prediction paper. [sec2_method.tex, line 10](/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/2929ca26-b0ae-42b9-82fa-8300158500d3/scratchpad/r9read/round2/codex/inputs/sec2_method.tex:10), [technote.bib, line 618](/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/2929ca26-b0ae-42b9-82fa-8300158500d3/scratchpad/r9read/round2/codex/inputs/technote.bib:618)
+- The pinned provenance record says, “For ME playlists, MAT at 35097b65 loads the combined FHC + RHC ν-e + IMD constraint file.” The preceding sentence in the method paragraph says, “The exposure was taken with forward horn current.” Together, these make clear that the reverse-horn-current measurement enters through the flux constraint and that the analyzed exposure is forward-horn-current. `flux-diff_MAT-CONSTRAINT-PROVENANCE.md:60`, `sec2_method.tex:10`
+- Ref. [7] says “an in situ measurement of neutrino scattering off atomic electrons is used, as described in Ref. [19], to constrain the flux prediction.” Its bibliography identifies [19] as Valencia et al., arXiv:1906.00111, and the investigation identifies it as “the FHC ν-e measurement.” This supports the description of what Ref. [7] reports in both M1 and M2. `flux-diff_REF7-FETCH.txt:9,12`, `flux-diff_README.md:38`, `technote.bib:1166–1175`
+
+M1 fits at the end of the methods paragraph. It uses existing citation keys, American English, and a single source line, with zero semicolons or contractions.
+
+## M2 — Revise for clarity
+
+- Valencia’s published integral and the comparison are accurate. The fetch record gives “200 bins of 0.5 GeV over 0-100 GeV.” Row V identifies the “Valencia 2019 published FHC-only nu-e constrained flux, 0-100 GeV” and gives `"vs_ours_pct": 0.4142406394602949`, which rounds to \(0.4\%\). The exposure qualification is supported by “Valencia's published flux also covers Valencia's own exposure.” `flux-diff_VALENCIA-FETCH.txt:6`, `flux-diff_candidates.json:68–70`, `flux-diff_README.md:110`
+- The rounding claim is accurate. Ref. [7] quotes “6.32 × 10^-8 ± 3.9% per cm 2 per proton on target,” and the investigation records, “No tested choice lands inside Ref. [7]'s rounding interval [6.315, 6.325)e-8.” All eight candidate values confirm that result. `flux-diff_REF7-FETCH.txt:8`, `flux-diff_README.md:101`, `flux-diff_candidates.json:9–73`
+
+The insertion fits after “about 0.998” and preserves the antecedent of “that value.” The final phrase “the difference” is ambiguous because the paragraph now contains both the \(0.4\%\) Valencia comparison and the \(1.2\%\) gap to Ref. [7]. Name the \(1.2\%\) gap explicitly and limit the conclusion to what the tests established. The replacement uses the same citation keys, follows the style constraints, and makes no causal attribution.
+
+```tex
+Ref.~\cite{MINERvA:2021owq} reports constraining its flux prediction with the neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\%$ above ours. None of the flux constructions we tested gives an integral that rounds to the value quoted in Ref.~\cite{MINERvA:2021owq}. These tests leave the $1.2\%$ gap unexplained.
+```
+
+M1: ACCEPT
+
+M2: REVISE

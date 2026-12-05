@@ -1,0 +1,1 @@
+inputs: copied files at a7b617a428e414e68d18f6a670843568d002d60e plus git diff 1efeaa1c7..a7b617a4 of the binding directory (reads/ and receipts/ excluded), assembled in ~/eav139-plan/reads/b2-r2-codex-delta/inputs

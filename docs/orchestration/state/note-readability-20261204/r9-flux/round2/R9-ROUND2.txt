@@ -1,0 +1,22 @@
+# Batch R9, round 2: merged texts M1 (for E-1) and M2 (for E-2)
+
+Round 1: codex-school2 (gpt-6.2-sol high) gave E-1 REVISE and E-2 REVISE. agy (gemini-4-hydrogen-high) gave E-1
+ACCEPT and E-2 REVISE. The merged texts below take these points:
+- E-1: "For this exposure" could suggest reverse-horn-current data, so M1 names the medium-energy run periods
+  instead (codex). "Ref. [7] uses it" was ambiguous, so M1 uses codex's "reports using ... to constrain its flux
+  prediction". The first sentence keeps the note's existing claim ("distributed with MINERvA's public data release",
+  "PPFX"). codex's rewrite dropped it, but that claim is not under review here, and no reader found it wrong.
+- E-2: "the rest of the difference" implied an attribution, and "from the public inputs" was too broad, since
+  MParamFiles is not public (both readers). "Published there" was ambiguous (agy), and Valencia's flux is for that
+  measurement's exposure (both). M2 says what the tests show: no tested integral rounds to Ref. [7]'s value.
+
+Constraints as before: no causal attribution of the 1.2% gap, no new citation key, American English, no semicolons,
+no contractions, and each paragraph stays on one source line.
+
+## M1, replacing the last sentence of sec2_method.tex:10
+
+We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\cite{MINERvA:2016iqn} and an in situ flux constraint. For the medium-energy run periods, the MINERvA Analysis Toolkit (commit 35097b65) loads a combined constraint based on neutrino--electron scattering in the forward- and reverse-horn-current beams and on inverse muon decay. Ref.~\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue} to constrain its flux prediction.
+
+## M2, added after "...would give a ratio of about 0.998." in sec3_twod.tex:22
+
+Ref.~\cite{MINERvA:2021owq} reports constraining its flux prediction with the neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\%$ above ours. None of the flux constructions we tested gives an integral that rounds to the value quoted in Ref.~\cite{MINERvA:2021owq}, and the difference remains unexplained.
