@@ -15,3 +15,10 @@ Sources:
 - The inputs were read at the PR heads quad4 bf60568c and regcov 10b475ac. Every record file is byte-equal on main
   530ed746, and POST-SHA256SUMS equals PRE.
 - Final texts: FINAL-R10.txt, FINAL-R11.txt.
+
+WITHDRAWN, R11, from PR #1739 (the director, 2026-12-05, after rewrite-helper's finding). Region (a)'s f/g = 1.124 is
+essentially MINERvA Tune v1's overall normalization shortfall: data over Tune v1 is about 1.12-1.13 over the whole
+phase space. So "a low-recoil discrepancy" reads as region-specific when it is not. Region (b) is about 6% beyond
+the overall ratio. R11 returns as its own batch after LR computes a normalization-free contrast (each region
+relative to the total, with its covariance) and a confirm read. FINAL-R11.txt is kept as the record of the
+withdrawn text. R10 stays in #1739.
