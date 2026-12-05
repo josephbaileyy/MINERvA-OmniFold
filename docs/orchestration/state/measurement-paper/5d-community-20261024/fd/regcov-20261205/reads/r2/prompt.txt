@@ -1,0 +1,22 @@
+You are an independent reviewer doing a DELTA read of a revision to a finished computation. READ-ONLY: never write, edit or delete any file. Read only inside this directory (./inputs is a git archive of the repository at the commit in BASE.txt; data products are absent). Do not run anything or compute on data files. Write your answer only as your final reply.
+
+CONTEXT. REGCOV builds a field-standard covariance (statistical replicas plus systematic universes, laterals, normalization and seeds; without the reported covariance's inflation, bias, response or run-period terms; no coverage test) for four unions of fine cells and compares with MINERvA Tune v1 and NuWro (CH). Design: inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/DESIGN.md. The first two-family read (reads/r1/ in that directory) found:
+- BLOCKER: the regions stage accepted any committed crep.json with pass true, without binding to the approved record (sha, schema, stage, code sha, input pins).
+- BLOCKER (draft): z for region (a) vs NuWro is 4.44995, which rounds to 4.4, not 4.5; the caveat should govern every z; the 1-14 of 300 needed its source.
+- MAJOR: C-PSD was a strict sign test on a 4x4 that is rank 3 by construction ((a) = (a1) + (a2)), with no failure test; prediction() checked only array lengths (not edges, shape, finiteness, sumw2 >= 0).
+- MINOR: launcher packaging failures did not change its exit code; C-REGION's expected count came from the same selectors as the mask.
+
+v1.1 is meant to close these WITHOUT changing the computation. Files:
+- inputs/v1-to-v1.1.diff: the diff of regcov.py, run-regcov.sh and test_regcov.py.
+- receipts/tests-regcov-2.log (19 tests).
+- crep/ and regions/ (v1's runs); crep-2/ and regions-2/ (v1.1's runs).
+- inputs/docs/analysis-note/sec5_multidim.tex line 169 and values_fived16.tex lines 2630-2632: where the note already prints the sixteen-cell joint coverage count.
+
+QUESTIONS (YES / NO / UNSURE with file:line evidence):
+1. Does v1.1 close each r1 finding above? Name any still open and any new defect the diff introduces (for example in check_crep's order of checks, psd_check's tolerance, or the prediction checks).
+2. Is the computation unchanged: do regions/ and regions-2/ agree on every regional number (f, sigma, group shares, V_field, correlation, g, V_g, z), and crep/ and crep-2/ on every C-REP number, with differences only in the code sha, argv and the restructured PSD fields?
+3. Do the new tests fail on v1's code for the defects they target (judge from the diff)?
+4. Corrected wording. Is each sentence supported by regions-2/regions.json and the note's printed coverage text, within these limits: the only claims allowed are "the data lie above both predictions in both regions", "a low-recoil discrepancy" for (a) and "a kinematic excess" for (b); never "multinucleon deficit" or "DIS"; the caveat governs every z; z is called not a calibrated significance; any coverage count must be one the note already prints, with its section cited.
+   DRAFT: "The following uncertainties are field-standard: statistical and systematic universes, without the inflation, bias, response or run-period terms of the reported covariance, and without a coverage test; in each z the prediction's finite-simulation variance is added. The integrated cross section from the five-dimensional result in the low-recoil region E_avail < 0.4 GeV, 0.4 <= q3 < 1.2 GeV/c is 5.56 x 10^-39 cm^2 per nucleon +- 4.4%, and in the region E_avail >= 1.5 GeV, W >= 1.8 GeV it is 1.17 x 10^-38 cm^2 per nucleon +- 4.4%. The data lie above both MINERvA Tune v1 and NuWro (CH) in both regions, by z = 2.5 and 4.4 in the low-recoil region (a low-recoil discrepancy) and by z = 3.7 and 3.2 at high available energy and mass (a kinematic excess). These z values are not calibrated significances: no coverage test has been made for this uncertainty, and the sixteen-cell joint regions contained the truth in 1 to 14 of 300 draws at the held-out tunes (Sec. sixteen-cell-closure-tunes)."
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).

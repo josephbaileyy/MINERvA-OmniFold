@@ -1,0 +1,26 @@
+# v1.1: test_regcov.py 47ce9f86b0acc7a0db1c03b30cec0cb5382e1cbfd7be3d803f186c7a747b6309 on regcov.py aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6; nice 10, one thread; 2026-12-05T11:17:56Z; no region value formed
+test_central_mismatch_fails (__main__.TestCrepLogic.test_central_mismatch_fails) ... ok
+test_missing_group_fails (__main__.TestCrepLogic.test_missing_group_fails) ... ok
+test_pass (__main__.TestCrepLogic.test_pass) ... ok
+test_shift_fails (__main__.TestCrepLogic.test_shift_fails) ... ok
+test_need_refuses_mismatch (__main__.TestInputs.test_need_refuses_mismatch) ... ok
+test_pins_and_fetched (__main__.TestInputs.test_pins_and_fetched) ... ok
+test_prediction_shapes (__main__.TestInputs.test_prediction_shapes) ... ok
+test_region_matrix (__main__.TestInputs.test_region_matrix) ... ok
+test_region_off_edge_refused (__main__.TestInputs.test_region_off_edge_refused) ... ok
+test_universe_missing_refused (__main__.TestInputs.test_universe_missing_refused) ... ok
+test_universes (__main__.TestInputs.test_universes) ... ok
+test_unlisted_names_refused (__main__.TestInputs.test_unlisted_names_refused) ... ok
+test_main_requires_crep_arg_and_fresh_out (__main__.TestRegionsGate.test_main_requires_crep_arg_and_fresh_out) ... out directory is not empty
+ok
+test_refuses_uncommitted_or_failed_crep (__main__.TestRegionsGate.test_refuses_uncommitted_or_failed_crep) ... ok
+test_crep_fields_checked (__main__.TestV11.test_crep_fields_checked) ... ok
+test_prediction_checks (__main__.TestV11.test_prediction_checks) ... ok
+test_psd (__main__.TestV11.test_psd) ... ok
+test_region_literals (__main__.TestV11.test_region_literals) ... ok
+test_stale_crep_refused (__main__.TestV11.test_stale_crep_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.315s
+
+OK

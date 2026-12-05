@@ -1,0 +1,30 @@
+# test_rcf.py d7f5a3b28b9ee076125cf17b53890ff1d1eea16dec2a1e9f77c305b934cdcfcd on rcf-remote.py 4cde6a2848dbd5132bbd89f5549ce4e7d89d6d57fa480af96b0a54dd1d4b9763, validate-rcf.py f0d82c94e42d40daa68242ce6638a701e92d615b0cacbcd4b81528c6ffd0b1fb, connect-rcf.sh 8954c1a64648f8f528b60cb2bcb6cc1d5d149f658f4bbfc4d208d350fd9d3302; nice 10; 2026-12-05T08:42:22Z; no NERSC contact (stand-in ssh/pmset, throwaway cert under a temp HOME)
+test_bound_mismatch_on_edited_remote (__main__.Connector.test_bound_mismatch_on_edited_remote) ... ok
+test_cert_expired_short_and_missing (__main__.Connector.test_cert_expired_short_and_missing) ... ok
+test_garbage_remote_is_quarantined (__main__.Connector.test_garbage_remote_is_quarantined) ... ok
+test_go_mismatch (__main__.Connector.test_go_mismatch) ... ok
+test_no_ac (__main__.Connector.test_no_ac) ... ok
+test_standin_remote_all_missing_is_valid_fail (__main__.Connector.test_standin_remote_all_missing_is_valid_fail)
+A stand-in ssh runs the remote locally (with the test shim): every real path is missing here, so every ... ok
+test_usage (__main__.Connector.test_usage) ... ok
+test_wall_expiry_is_invalid (__main__.Connector.test_wall_expiry_is_invalid) ... ok
+test_wall_override_cannot_lengthen (__main__.Connector.test_wall_override_cannot_lengthen) ... ok
+test_end_to_end_pass_and_skips (__main__.Remote.test_end_to_end_pass_and_skips) ... ok
+test_no_noatime_aborts_without_fallback (__main__.Remote.test_no_noatime_aborts_without_fallback) ... ok
+test_abort_is_valid_fail (__main__.Synthetic.test_abort_is_valid_fail) ... ok
+test_header_sha_mismatch_fails (__main__.Synthetic.test_header_sha_mismatch_fails) ... ok
+test_invalid_shapes (__main__.Synthetic.test_invalid_shapes) ... ok
+test_main_writes_files_only_on_pass (__main__.Synthetic.test_main_writes_files_only_on_pass) ... ok
+test_pass (__main__.Synthetic.test_pass) ... ok
+test_pin_mismatch_fails (__main__.Synthetic.test_pin_mismatch_fails) ... ok
+test_skip_fails (__main__.Synthetic.test_skip_fails) ... ok
+test_stderr_fails (__main__.Synthetic.test_stderr_fails) ... ok
+test_remote_has_no_listing_or_glob (__main__.TestPinsAgree.test_remote_has_no_listing_or_glob) ... ok
+test_remote_validator_and_list_agree (__main__.TestPinsAgree.test_remote_validator_and_list_agree) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 6.986s
+
+OK
+transcript=VALID verdict=PASS remote-python=3.6
+transcript=VALID verdict=FAIL remote-python=3.6
