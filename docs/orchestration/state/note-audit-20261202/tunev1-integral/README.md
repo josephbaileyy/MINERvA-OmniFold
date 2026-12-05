@@ -94,3 +94,27 @@ failing closed.
 
 `2d-unfolding/re2/partc/re2c_values_spec.tsv:60-61` (`model-tune-ratio` 0.91, `model-tune-deficit` 9) also read the
 unweighted 0.9124. They are left as they are for batch 3 to settle alongside the sentence.
+
+## Where in pT the deficit lies (pt_profile, 2026-12-04)
+
+**By** journal-editor (Claude Opus 5.5), after the 2026-12-04 Grok citation check of note/v1 flagged sec3_twod.tex:9's
+"with the deficit concentrated near the peak of the $p_T$ spectrum" against Ref. [7]'s Sec. VI. The director approved
+the new wording. **Reading: PASS.**
+
+[`pt_profile.py`](pt_profile.py) reads the same pinned inputs as `tunev1_integral.py`. For each published pT bin it
+integrates both released densities over p|| with the cell areas and gives each bin's share of the integrated deficit.
+The summed ratio reproduces `out/tunev1_integral.json`'s 0.8946210582478196 exactly (control). It also compares the
+regenA4 OmniFold pT projection, the one Fig. 2 draws, with the same Tune v1 projection. The output is in
+[`out/pt_profile.json`](out/pt_profile.json) and [`out/pt_profile_run.txt`](out/pt_profile_run.txt).
+
+| quantity | value |
+|---|---|
+| the pT bin where the measured dsigma/dpT peaks | [0.55, 0.70) GeV/c |
+| the bin with the largest share of the deficit | [1.00, 1.25) GeV/c, 21.3% |
+| share of the deficit at 0.55 <= pT < 1.25 GeV/c | 0.698 (rounding extremes 0.685 to 0.712) |
+| Tune v1 / data below 0.15 GeV/c | 1.205 and 1.071 (the prediction exceeds the data) |
+| Tune v1 / data from 0.15 GeV/c up | 0.815 to 0.958, every bin below 1 |
+| OmniFold / published, per bin, at 0.55 <= pT < 1.25 GeV/c | 1.0050 to 1.0114 |
+| share of the excess over Tune v1 in that range: OmniFold, published | 0.6845, 0.6981 |
+
+check_sec4 binds the printed sentences as rows B3-2b and B3-2c (block CITE), with the JSON pinned by sha256.
