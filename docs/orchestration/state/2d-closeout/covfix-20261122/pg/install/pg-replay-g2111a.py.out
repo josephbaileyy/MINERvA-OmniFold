@@ -1,4 +1,4 @@
-# pg-replay-g2111a.py sha256 4adc00d1d9f5fd721cba08b689c9414ff72010411659bc128fce904953770d45
+# pg-replay-g2111a.py sha256 9998583608910de7962f92e1792aed9550e860e9915418b599bddd106839f808
 # ssh -F /dev/null -o BatchMode=yes -o User=josephrb -o IdentitiesOnly=yes -o IdentityFile=/Users/josephbailey/.ssh/nersc -o CertificateFile=/Users/josephbailey/.ssh/nersc-cert.pub -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/Users/josephbailey/.ssh/known_hosts -o ForwardAgent=no -o ForwardX11=no -o ClearAllForwardings=yes -o PermitLocalCommand=no -o ControlMaster=no -o ControlPath=none -o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=10 saul.nersc.gov 'env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3.11 -I -S -B -'
 # awake: macOS on AC power, under caffeinate -dims
 ***************************************************************************
@@ -26,13 +26,13 @@ stated in this warning.
 
 *****************************************************************************
 
-Login connection to host x3116c0s13b0n0:
+Login connection to host x3114c0s3b0n0:
 
-PG-MARK stdin-read t=0.000 utc=2026-12-03T15:20:28Z
-PG-MARK identity pass t=0.031 utc=2026-12-03T15:20:28Z
-PG-MARK archive-sha ok t=0.032 utc=2026-12-03T15:20:28Z
+PG-MARK stdin-read t=0.000 utc=2026-12-04T09:48:29Z
+PG-MARK identity pass t=0.026 utc=2026-12-04T09:48:29Z
+PG-MARK archive-sha ok t=0.028 utc=2026-12-04T09:48:29Z
 verdict STOP stops ['Stop: the replay driver exited 1']
-PG-RESULT {"archive_sha256": "ac49e033f196e087300d5207cfbd8a584a8b7d97c052db3f786c5ca61eaf51e9", "archive_sha256_pin": "ac49e033f196e087300d5207cfbd8a584a8b7d97c052db3f786c5ca61eaf51e9", "commit": "785f52b4aa9c53e3f50a836e2dc346e258d06b26", "driver_lines": ["[replay] start 2026-12-03T15:20:29Z host=login36", "[replay] strace, the private product, the programs: pass", "[replay] STOP: make-flux's reads (the read list) rc=1"], "driver_rc": 1, "identity": {"checks": {"/global/common": true, "/pscratch": true, "CVMFS products": true, "hostname login<NN>": true}, "host": "login36", "pass": true}, "kept": {}, "left": 0, "n_blobs": 64, "n_files_checked": 64, "quiesced": 0, "quiet": true, "replay_dir": "/pscratch/sd/j/josephrb/covfix-pg/replay-20261203T152028Z", "schema": "covfix-pg-replay/1", "stops": ["Stop: the replay driver exited 1"], "verdict": "STOP"}
+PG-RESULT {"archive_sha256": "805b48c6d9d27f0d804264be20ebe076562e2310efa129ea342699b8d47790bd", "archive_sha256_pin": "805b48c6d9d27f0d804264be20ebe076562e2310efa129ea342699b8d47790bd", "commit": "bba4888ba16dd6d796a182cbab3ef0249478a473", "driver_lines": ["[replay] start 2026-12-04T09:48:30Z host=login11", "[replay] strace, the private product, the programs: pass", "[replay] STOP: make-flux's reads (the read list) rc=1"], "driver_rc": 1, "identity": {"checks": {"/global/common": true, "/pscratch": true, "CVMFS products": true, "hostname login<NN>": true}, "host": "login11", "pass": true}, "kept": {}, "left": 0, "n_blobs": 64, "n_files_checked": 64, "quiesced": 0, "quiet": true, "replay_dir": "/pscratch/sd/j/josephrb/covfix-pg/replay-20261204T094829Z", "schema": "covfix-pg-replay/1", "stops": ["Stop: the replay driver exited 1"], "verdict": "STOP"}
 
 # rc 3; receipt valid: verdict STOP
-# last marker: PG-MARK archive-sha ok t=0.032 utc=2026-12-03T15:20:28Z
+# last marker: PG-MARK archive-sha ok t=0.028 utc=2026-12-04T09:48:29Z
