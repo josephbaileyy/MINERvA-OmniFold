@@ -1,0 +1,37 @@
+binding 3 P package, read b3-p-r2 (round 2 of up to 4): dispositions
+Read head: 0b1e3b0c (both families; copied inputs). codex-school2 gpt-6.2-sol high: NOT READY, no BLOCKER (3 MAJOR,
+3 MINOR new; round-1 items partly OPEN). Grok grok-4.7 high: NOT READY, no BLOCKER (1 MAJOR, 1 MINOR new).
+Fixes land in the commit carrying this file and the two drafts before it (the b2-r4 ports). Round 3 reads them.
+
+FIXED
+- MAJOR (codex) missing digest None == None at fetch: a receipt digest must be 64 hex (evidence test case).
+- MAJOR (codex) quota when the printed quota rounds up: quota is taken one printed unit lower. The boundary test is
+  now pinned by LITERALS (17.963 TiB passes, 17.964 refuses with NEED_BYTES 29,632,563,575): a 24 GiB NEED_BYTES or
+  one without the clone fails it (closes the "test reads the wrapper's own constant" part of codex/Grok round-1).
+- MAJOR (codex) + MINOR (Grok) E1 finite vs inf: an inf on either side must be equal (test, mutant).
+- MAJOR (Grok) + codex OPEN sitecustomize package: any sitecustomize/usercustomize entry refuses (test, mutant); a
+  config restoring a scrubbed variable refuses (test, mutant).
+- MINOR (codex) rename overwrote a concurrent SHA256SUMS; MINOR .partial not filtered: the manifest is written as
+  SHA256SUMS.eavail139-partial (the fetch filters exclude -partial) and published by link (test, mutant).
+- OPEN E3 (both): E3 is now a pure function e3_result; tests cover a pT move with E_avail unchanged, float32 vs
+  float64, same bytes with another dtype, and -0.0 vs +0.0 (the stored check is dtype + shape + bytes); 3 mutants.
+- OPEN two-bin fixture (both): edges one float32 step apart, so only the one-edge rule refuses (mutant R2_E3_GAP_OFF).
+- Ported from b2-r4: fetch collects after a STOP that left later logs absent; relative OUT refused; collection
+  tested by running the logged remote command.
+
+OPEN, for round 3 or the director (each with my default)
+1. Verified bytes not bound to the patch tool's later ROOT read (both): default residual, as stated in section 1a
+   (the patch tool compares its own two lstats; the redump brackets identity incl. ctime).
+2. Sentinel swap with a one-step-different value (codex) / byte-identical claim (Grok): default fix the section 1b
+   text (the products are equal under E1-E3, not byte-identical) - wording only.
+3. Fetch accepts an empty steps.json and does not read stage/ receipts (both): default fix in round 3 (evidence
+   reads steps.json and the mp1 copy receipt).
+4. Extractor admits ./<family>/deploy/... (codex): default fix in round 3 (second component must be out or stage).
+5. NPZ size ratio is a fill-time bound with no in-job check (both): default residual (A1's measured ratio; the 90%
+   rule has the 10% margin).
+6. Remote git status failure / list swap window / index-flag cases untested (both): default residual + one test in
+   round 3 for the assume-unchanged flag.
+7. caffeinate re-checked only before sbatch (both): default fix in round 3 (re-check before each SSH call).
+8. Manifest ENOSPC test, protected-omnifile test sharing a directory, NaN in another MCgen column, mutant gaps for
+   the redump pre-read compare (codex MINORs): round 3.
+9. Late job between the second fence and sbatch (codex): residual (the same race b2 carries).

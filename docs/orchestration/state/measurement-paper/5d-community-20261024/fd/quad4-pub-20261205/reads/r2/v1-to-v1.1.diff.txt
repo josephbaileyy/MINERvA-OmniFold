@@ -1,0 +1,212 @@
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/quad4_pub.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/quad4_pub.py
+index fce16001e..a7f8c56ee 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/quad4_pub.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/quad4_pub.py
+@@ -6,6 +6,10 @@ section 8 defaults). It reads only the committed files pinned in PINS, checks th
+ quad4.json and stdout.txt to --out. Any failed control raises Stop, which exits with rc 3 after writing what it has.
+ 
+ Usage: python3 -I quad4_pub.py --repo <clean worktree at the bound head> --out <fresh directory>
++
++v1.1 (2026-12-05, after the two-family read r1, with the director's order): C-CORNER checks corner rows AND columns;
++C-AX requires printed zeros to be exact zeros, and exactly 224 x 224 unique, in-range covariance entries; RULE and SIG
++are pinned; each unreported box's share is printed. The computation is unchanged.
+ """
+ from __future__ import annotations
+ 
+@@ -38,6 +42,10 @@ PINS = {
+             "39ef5b72117d65392ff9c7b323261b0ea55cd0e355188344a8d282afdda83a38"),
+     "TUNE": ("2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt",
+             "222317522662b7001e8d4fcc155c1ec0b28b85f2cd868ab10206a7e7f6bf8240"),
++    "RULE": (f"{FD}/FD-GENCMP-DECLARATION.md",
++            "393c37f895c3a03a15de79e8d5d4224765a318c157c34b28b54a55ec834438f1"),
++    "SIG": ("docs/analysis-note/sec2_method.tex",
++            "4e5b1ae36935c253e8ec20333c6a76d47fc27d3fda7cbe62725e13d474655773"),
+     "TOT": ("2d-unfolding/2D_OMNIFOLD_STUDY_STATUS.md",
+             "21845105044b9409dae609d7a35ed79f9f88627eeb106ce37ac4ced3ccdbf185"),
+ }
+@@ -133,19 +141,28 @@ def check_pub_text(x: np.ndarray, V: np.ndarray, data_txt: Path, cov_txt: Path)
+     for pzb, ptb, xs, _stat, tot in rows:
+         i = gidx(int(ptb) - 1, int(pzb) - 1)
+         seen.add(i)
++        if float(xs) == 0.0 and x[i] != 0.0:
++            raise Stop(f"C-AX: value at (pt {ptb}, pz {pzb}) {x[i]!r} is not the printed exact zero")
+         if abs(x[i] - float(xs)) > printed_tol(xs):
+             raise Stop(f"C-AX: value at (pt {ptb}, pz {pzb}) {x[i]!r} != text {xs}")
+         if abs(math.sqrt(max(V[i, i], 0.0)) - float(tot)) > printed_tol(tot):
+             raise Stop(f"C-AX: sqrt(V_ii) at (pt {ptb}, pz {pzb}) != total_uncertainty {tot}")
+     if len(seen) != N_PT * N_PZ:
+         raise Stop("C-AX: data rows do not cover the 224 bins once each")
+-    n_el = 0
++    n_el, pairs, n = 0, set(), N_PT * N_PZ
+     for line in cov_txt.read_text().split()[1:]:
+         a, b, c = line.split(",")
+         i, j = int(a), int(b)
++        if not (0 <= i < n and 0 <= j < n) or (i, j) in pairs:
++            raise Stop(f"C-AX: covariance text entry ({i},{j}) out of range or repeated")
++        pairs.add((i, j))
++        if float(c) == 0.0 and V[i, j] != 0.0:
++            raise Stop(f"C-AX: V[{i},{j}] {V[i, j]!r} is not the printed exact zero")
+         if abs(V[i, j] - float(c)) > printed_tol(c):
+             raise Stop(f"C-AX: V[{i},{j}] {V[i, j]!r} != text {c}")
+         n_el += 1
++    if n_el != n * n:
++        raise Stop(f"C-AX: {n_el} covariance text entries, not {n * n}")
+     return {"pass": True, "data_rows": len(rows), "cov_elements_checked": n_el}
+ 
+ 
+@@ -170,8 +187,8 @@ def check_corners(x: np.ndarray, V: np.ndarray, tune_txt: Path) -> tuple[dict, s
+     if not ok:
+         raise Stop(f"C-CORNER: zero-diag {len(zero_diag)}, zero-value {len(zero_val)}, excluded {len(excluded)}, "
+                    f"tune-zero {len(tune_zero)}, not one set of {N_CORNERS}")
+-    if any(V[i, j] != 0.0 for i in excluded for j in range(x.size)):
+-        raise Stop("C-CORNER: a corner bin has a non-zero covariance row")
++    if any(V[i, j] != 0.0 or V[j, i] != 0.0 for i in excluded for j in range(x.size)):
++        raise Stop("C-CORNER: a corner bin has a non-zero covariance row or column")
+     return {"pass": True, "n": len(excluded), "bins_pt_pz_1based": sorted(
+         [divmod(i, N_PZ)[0] + 1, divmod(i, N_PZ)[1] + 1] for i in excluded),
+         "min_margin_pt_lo_minus_tan_pz_hi_GeV": margin}, excluded
+@@ -265,6 +282,7 @@ def sixteen_side(dp: dict, h2: dict, cr: dict) -> dict:
+         info[name].update({
+             "S16": s, "sigma16": sig, "sigma16_without_C_PL5D": sign,
+             "unreported_share": float(box_val[k] / s),
++            "unreported_box_share": {b: float(info[name]["unreported_boxes_P5"][b] / s) for b in EXPECT_BOXES[name]},
+             "label": "includes unreported boxes at their central value, +-100%" if EXPECT_BOXES[name] else "complete",
+             "printed_only_check_sigma16_without_C_PL5D_matches_CR": math.isclose(
+                 sign, crq["sigma16_without_C_PL5D"], rel_tol=REL_SIG16, abs_tol=0.0)})
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-quad4.sh b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-quad4.sh
+index 130c6f365..10ccc376e 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-quad4.sh
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-quad4.sh
+@@ -1,13 +1,14 @@
+ #!/bin/bash
+ # QUAD4-PUB launcher (DESIGN.md section 7, step 1). Local only: no network, no NERSC.
+ # Usage: /bin/bash run-quad4.sh <GO head, 40 hex> <expected quad4_pub.py sha256>
+-# Run from the repository root of a clean worktree at the GO head. Writes run/ in this directory, uncommitted, and
+-# prints only the gates and rc; the record is committed before it is read.
++# Run from the repository root of a clean worktree at the GO head. Writes run-2/ in this directory, uncommitted, and
++# prints only the gates and rc; the record is committed before it is read. v1.1 (12-05): writes run-2/, and any
++# packaging failure (moving the console, copying the launcher, writing SHA256SUMS) exits 9 instead of the script's rc.
+ set -u
+ GO_HEAD=${1:?GO head}
+ WANT_SHA=${2:?quad4_pub.py sha256}
+ D=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205
+-OUT=$D/run
++OUT=$D/run-2   # v1.1's run (v1's record is run/)
+ [[ $GO_HEAD =~ ^[0-9a-f]{40}$ ]] || { echo "GATE head: not 40 hex"; exit 9; }
+ [ "$(git rev-parse HEAD)" = "$GO_HEAD" ] || { echo "GATE head: HEAD is not the GO head"; exit 9; }
+ st=$(git status --porcelain) || { echo "GATE tree: git status failed"; exit 9; }
+@@ -25,9 +26,10 @@ echo "GATES PASS head=$GO_HEAD script=$GOT load=$LOAD start=$(date -u +%FT%TZ)"
+ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+ nice -n 10 python3 -I "$D/quad4_pub.py" --repo "$PWD" --out "$OUT" > "$OUT.console" 2>&1
+ RC=$?
+-mv "$OUT.console" "$OUT/console.txt" 2>/dev/null
+-{ echo "rc=$RC"; echo "head=$GO_HEAD"; echo "end=$(date -u +%FT%TZ)"; } > "$OUT/rc.txt"
+-cp "$0" "$OUT/run-quad4.sh"
+-( cd "$OUT" && shasum -a 256 quad4.json stdout.txt console.txt rc.txt run-quad4.sh > SHA256SUMS )
++[ -d "$OUT" ] || { echo "PACKAGING: $OUT missing (script rc $RC)"; exit 9; }
++mv "$OUT.console" "$OUT/console.txt" || { echo "PACKAGING: console move failed (script rc $RC)"; exit 9; }
++{ echo "rc=$RC"; echo "head=$GO_HEAD"; echo "end=$(date -u +%FT%TZ)"; } > "$OUT/rc.txt" || { echo "PACKAGING: rc.txt failed"; exit 9; }
++cp "$0" "$OUT/run-quad4.sh" || { echo "PACKAGING: launcher copy failed"; exit 9; }
++( cd "$OUT" && shasum -a 256 quad4.json stdout.txt console.txt rc.txt run-quad4.sh > SHA256SUMS ) || { echo "PACKAGING: SHA256SUMS failed"; exit 9; }
+ echo "QUAD4 rc=$RC (record uncommitted, unread)"
+ exit $RC
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/test_quad4_pub.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/test_quad4_pub.py
+index 618782120..a4e5637ad 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/test_quad4_pub.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/test_quad4_pub.py
+@@ -249,5 +249,95 @@ class TestPsdAndMain(Tmp):
+         self.assertTrue((out / "stdout.txt").read_text().startswith("QUAD4-EXIT rc=3 STOP"))
+ 
+ 
++class TestV11(Tmp):
++    """v1.1 (after read r1): corner columns, exact printed zeros, the entry count, an off-diagonal synthetic
++    projection checked against independently computed areas, and negative tests for the axes and the tiling."""
++
++    @classmethod
++    def setUpClass(cls):
++        cls.x, cls.V = Q.load_pub(real("PUB"))
++        _, cls.corners = Q.check_corners(cls.x, cls.V, real("TUNE"))
++
++    def test_corner_column_fails(self):
++        i = min(self.corners)
++        V2 = self.V.copy()
++        V2[0, i] = 1e-90
++        with self.assertRaisesRegex(Q.Stop, "C-CORNER: a corner bin"):
++            Q.check_corners(self.x, V2, real("TUNE"))
++
++    def test_printed_zero_must_be_exact(self):
++        i = min(self.corners)
++        V2 = self.V.copy()
++        V2[i, 5] = 1e-90           # far below the old 5e-7 absolute tolerance on a printed 0.000000e+00
++        with self.assertRaisesRegex(Q.Stop, "printed exact zero"):
++            Q.check_pub_text(self.x, V2, real("PUBTXT"), real("PUBCOV"))
++        x2 = self.x.copy()
++        x2[i] = 1e-60
++        with self.assertRaisesRegex(Q.Stop, "printed exact zero"):
++            Q.check_pub_text(x2, self.V, real("PUBTXT"), real("PUBCOV"))
++
++    def test_cov_text_count_and_uniqueness(self):
++        lines = real("PUBCOV").read_text().splitlines()
++        p = self.td / "cov-missing.txt"
++        p.write_text("\n".join(lines[:-1]) + "\n")
++        with self.assertRaisesRegex(Q.Stop, "covariance text entries"):
++            Q.check_pub_text(self.x, self.V, real("PUBTXT"), p)
++        p2 = self.td / "cov-dup.txt"
++        p2.write_text("\n".join(lines[:-1] + [lines[1]]) + "\n")
++        with self.assertRaisesRegex(Q.Stop, "repeated"):
++            Q.check_pub_text(self.x, self.V, real("PUBTXT"), p2)
++        p3 = self.td / "cov-range.txt"
++        p3.write_text("\n".join(lines[:-1] + ["224,0,0.000000e+00"]) + "\n")
++        with self.assertRaisesRegex(Q.Stop, "out of range"):
++            Q.check_pub_text(self.x, self.V, real("PUBTXT"), p3)
++
++    def test_offdiagonal_projection_independent(self):
++        """Random PSD V (zero on the corners) and random x: S and the 4x4 must equal sums written out here from
++        the edges, without bin_area or quadrant_bins."""
++        rng = np.random.default_rng(7)
++        keep = np.array([i not in self.corners for i in range(224)])
++        A = rng.normal(size=(224, 224)) * keep[:, None]
++        Vs = A @ A.T
++        xs = np.where(keep, rng.uniform(1, 2, 224), 0.0)
++        r = Q.published_side(xs, Vs, self.corners)
++        pt, pz = np.array(Q.PUB_PT_EDGES), np.array(Q.PUB_PZ_EDGES)
++        W = np.zeros((4, 224))
++        for k, (lo_t, hi_t, lo_z, hi_z) in enumerate([(0, .7, 1.5, 4.5), (0, .7, 4.5, 60), (.7, 4.5, 1.5, 4.5),
++                                                       (.7, 4.5, 4.5, 60)]):
++            for ip in range(14):
++                for iz in range(16):
++                    if pt[ip] >= lo_t and pt[ip + 1] <= hi_t and pz[iz] >= lo_z and pz[iz + 1] <= hi_z:
++                        W[k, ip * 16 + iz] = (pt[ip + 1] - pt[ip]) * (pz[iz + 1] - pz[iz])
++        np.testing.assert_allclose([r["quadrants"][q]["S"] for q in Q.QUADRANTS], W @ xs, rtol=1e-12)
++        np.testing.assert_allclose(r["cov4"], W @ Vs @ W.T, rtol=1e-10)
++        self.assertGreater(abs((W @ Vs @ W.T)[0, 3]), 0)   # the off-diagonal terms are exercised
++
++    def test_axes_mismatch_fails(self):
++        saved = Q.PUB_PZ_EDGES
++        Q.PUB_PZ_EDGES = saved[:-1] + (61.0,)
++        try:
++            with self.assertRaisesRegex(Q.Stop, "C-AX: axes"):
++                Q.load_pub(real("PUB"))
++        finally:
++            Q.PUB_PZ_EDGES = saved
++
++    def test_tiling_fails_off_edge(self):
++        with self.assertRaisesRegex(Q.Stop, "bins cover"):
++            Q.quadrant_bins({"pt": (0.0, 0.6), "pz": (1.5, 4.5)})
++
++    def test_pins_include_rule_and_sig(self):
++        self.assertIn("RULE", Q.PINS)
++        self.assertIn("SIG", Q.PINS)
++
++    def test_per_box_shares(self):
++        dp = json.loads(real("DP").read_text())
++        cr = json.loads(real("CR").read_text())
++        h2 = json.loads(real("H2").read_text())
++        r = Q.sixteen_side(dp, h2, cr)["quadrants"]
++        self.assertEqual(sorted(r["QA"]["unreported_box_share"]), ["2", "6"])
++        self.assertEqual(r["QC"]["unreported_box_share"], {})
++        self.assertAlmostEqual(sum(r["QA"]["unreported_box_share"].values()), r["QA"]["unreported_share"], places=15)
++
++
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)

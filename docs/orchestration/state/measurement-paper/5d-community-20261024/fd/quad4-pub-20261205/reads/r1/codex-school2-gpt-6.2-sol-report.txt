@@ -1,0 +1,43 @@
+### 1. Design implementation — NO
+
+The **numerical projections match §§3–4**. The sixteen-cell side assigns R00–R03, R04–R07, R08–R11 and R12–R15 to QA–QD, respectively. It sums the cell integrals directly and projects \(C_{\rm rep,5D}\) as \(AC_{\rm rep,5D}A^\top\), adding the P5 box central values and their independent squared values to the appropriate sums and variances. The published side tiles the same quadrants, weights each density by \(\Delta p_T\Delta p_\parallel\) to obtain cm²/nucleon, and projects the full covariance as \(BV_{\rm pub}B^\top\). The committed output reports both projected matrices and their correlations. (`quad4_pub.py:45–63,152–217,223–271,342–343`; `run/quad4.json:133–237`.)
+
+The **readout and fail-closed controls fall short of the written design**. C-IN pins eight of the ten §1 entries, omitting RULE and SIG. C-16 checks the DP cell geometry, the expected lists and the CR sums and sigmas at the specified tolerances. Its use of H2 is limited to the unreported-box IDs. C-TOT and C-PSD implement the stated four-significant-figure total and positive-eigenvalue checks. C-CORNER has the one-sided covariance check described below. The readout gives the combined unreported-box share per quadrant where §3 requests each box’s share, and emits an `outcome` for the no-\(C_{\rm PL5D}\) variant where §5 calls for a descriptive readout. (`DESIGN.md:18–29,50–55,86–107`; `quad4_pub.py:25–43,156–186,233–270,291–336`.)
+
+### 2. Published ROOT read and indexing — YES
+
+The reader checks X against the 16 \(p_\parallel\) bins and Y against the 14 \(p_T\) bins, then reads `vals[iz, ip]` into a vector with zero-based index `ip*16 + iz`. The data text labels are one-based and are decremented once. The covariance text uses zero-based `GlobalID`s directly. For example, data row \((p_\parallel\text{ bin }2,p_T\text{ bin }1)\) has total uncertainty \(1.52\times10^{-41}\), consistent with GlobalID 1’s diagonal \(2.307068\times10^{-82}\). The committed C-AX receipt records 224 data rows and 50,176 covariance entries checked. (`quad4_pub.py:95–149`; `data_result_ptpl_2D_minerva_inclusive_6GeV.txt:16`; `cov_ptpl_minerva_inclusive_6GeV_total.txt:227`; `run/quad4.json:15–19`.)
+
+A simple axis swap, momentum-index permutation or one-bin shift in the reader would fail the shape or indexed-value checks. The test receipt includes a rejected transposed flattening. Transposing the two indices of a symmetric covariance matrix would pass and leave the projection unchanged. The covariance-text parser itself assumes complete, unique, in-range IDs. (`quad4_pub.py:104–115,132–149`; `test_quad4_pub.py:94–117`; `receipts/tests-1.log:13–20`.)
+
+### 3. GENCMP rule — YES for all four outcomes; NO for exact function parity
+
+The branch conditions and formulas match `fd_gencmp.rule` when both sigmas are supplied. The original also handles `slow=None`, a branch QUAD4 does not need. (`fd_gencmp.py:430–444`; `quad4_pub.py:277–288`; `FD-GENCMP-DECLARATION.md:276–291`.)
+
+Using the printed \(d\) and sigmas, I checked \(|d|\) against the two bounds and recomputed \(\rho_* = 1 + [(\sigma_{16}-\sigma_{\rm pub})^2-d^2/4]/(2\sigma_{16}\sigma_{\rm pub})\). The three cross-section columns are in \(10^{-40}\) cm²/nucleon. (`run/stdout.txt:2–5`; `run/quad4.json:256–261,423`.)
+
+| Quadrant | \(\lvert d\rvert\) | Bound at \(\rho=1\) | Bound at \(\rho=0\) | \(\rho_*\) | Outcome |
+|---|---:|---:|---:|---:|---|
+| QA | 0.90847 | 1.1252 | 15.326 | 1.0019 | Agree for all \(\rho\in[0,1]\) |
+| QB | 0.082704 | 0.6428 | 9.189 | 1.0048 | Agree for all \(\rho\in[0,1]\) |
+| QC | 0.57576 | 0.7628 | 9.936 | 1.0025 | Agree for all \(\rho\in[0,1]\) |
+| QD | 2.1790 | 0.6620 | 15.262 | 0.9815 | Agree through \(\rho_*\), inclusive |
+
+### 4. Ragged corners — YES
+
+The shared truth cut and the observable definitions give \(p_T/p_\parallel<\tan20^\circ\). Applying the edge criterion by hand gives one-based \(p_T\) rows 10–14 with, respectively, the first **1, 2, 3, 5 and 8** \(p_\parallel\) bins excluded. All earlier rows give zero exclusions. This exactly matches the committed list, with 17 in QC and two in QD. The signal integral in each is structurally zero, so the prescribed ±100% contribution is also zero. (`sec2_method.tex:19–24,43,153`; `quad4_pub.py:55–56,156–177`; `run/quad4.json:20–101,374–378,417–421`.)
+
+### 5. Draft sentence — NO
+
+The percentages are \(100(S_{16}-S_{\rm pub})/S_{\rm pub}\), so the draft reverses the comparison. The QD cutoff is approximately **0.98146**, with equality included. The missing quantity for a calibrated joint \(\chi^2\) is the cross-covariance between the two quadrant vectors. The design cites the unavailable publication universes and replicas as the reason it could not obtain that matrix. The table should also identify the P5 box treatment in QA and QB. (`quad4_pub.py:329–343`; `run/quad4.json:271–273,297–305,317–319,343–351,363–365,406–423`; `DESIGN.md:74–79,92–93`.)
+
+> Relative to the published MINERvA sums, the sixteen-cell sums differ by +1.15%, +0.12%, −0.85% and +2.43% in Table X order. The first three differences lie within twice their respective difference uncertainties for every assumed non-negative correlation. The high-\(p_T\), high-\(p_\parallel\) difference meets that bound for \(0\le\rho\le\rho_*\), with \(\rho_*\approx0.98146\). The cross-covariance between the two results is unavailable, so we report no calibrated joint \(\chi^2\).
+
+### 6. Other findings — YES
+
+- **BLOCKER — Required controls.** C-IN omits two declared pins. C-CORNER checks corner rows only, while C-AX gives a text zero written `0.000000e+00` an absolute tolerance of \(5\times10^{-7}\). At the validator level, a nonzero entry in a corner column can evade both checks. For example, `V[128,144]` has both bins in QC, so a positive one-sided entry would change its projected diagonal without producing a quadrant-matrix asymmetry. This is a control gap, with no observed discrepancy in the committed run. (`DESIGN.md:28–29,95–107`; `quad4_pub.py:25–43,119–149,156–174,201–214`; `cov_ptpl_minerva_inclusive_6GeV_total.txt:28818,32386`.)
+- **BLOCKER — Draft.** The sign convention must be corrected before publication. (`quad4_pub.py:329–332`.)
+- **MAJOR — Test coverage.** The receipt records 28 passing tests. The synthetic projection test supplies diagonal covariance and checks projected diagonals using the production bin-selection and area helpers. It leaves cross-quadrant covariance propagation and an independent check of the weights untested. (`test_quad4_pub.py:163–177`; `receipts/tests-1.log:34–36`.)
+- **MINOR — Launcher receipts.** The launcher returns Python’s status even if moving the console log, copying the launcher or generating the checksum manifest fails. The committed receipt includes all five manifest entries. (`run-quad4.sh:26–33`; `run/SHA256SUMS:1–5`.)
+
+OVERALL: NOT READY (blockers: reversed percentage convention in the draft and incomplete fail-closed input and corner controls).

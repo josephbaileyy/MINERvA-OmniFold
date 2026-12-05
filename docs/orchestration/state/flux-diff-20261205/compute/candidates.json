@@ -1,0 +1,75 @@
+{
+ "ref7": 6.32e-08,
+ "ours": 6.2433433768512e-08,
+ "control_rel_diff": 3.552713678800501e-15,
+ "ref7_rounding_interval": [
+  6.315e-08,
+  6.325e-08
+ ],
+ "rows": [
+  {
+   "id": "A",
+   "candidate": "combined FHC+RHC+IMD constraint, 1000 universes (MAT; CONTROL)",
+   "phi_cm2_per_pot": 6.243343376851222e-08,
+   "vs_ours_pct": 3.552713678800501e-13,
+   "vs_ref7_pct": -1.2129212523540711,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "B",
+   "candidate": "combined constraint applied over the first 100 universes only",
+   "phi_cm2_per_pot": 6.605288313499324e-08,
+   "vs_ours_pct": 5.797293450014762,
+   "vs_ref7_pct": 4.5140555933437465,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "C",
+   "candidate": "no constraint (raw CV)",
+   "phi_cm2_per_pot": 6.930567210424489e-08,
+   "vs_ours_pct": 11.007304773934878,
+   "vs_ref7_pct": 9.660873582665964,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "D",
+   "candidate": "no constraint, unweighted universe mean (1000)",
+   "phi_cm2_per_pot": 7.000093258635222e-08,
+   "vs_ours_pct": 12.120907598801423,
+   "vs_ref7_pct": 10.76096928220287,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "E",
+   "candidate": "combined-constraint weighted universe mean, not CV-corrected",
+   "phi_cm2_per_pot": 6.305839408206663e-08,
+   "vs_ours_pct": 1.0010026292512464,
+   "vs_ref7_pct": -0.22405999673000832,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "F",
+   "candidate": "A plus wrong-sign anti-nu-mu (pdg -14, same treatment)",
+   "phi_cm2_per_pot": 6.477891128650064e-08,
+   "vs_ours_pct": 3.756765208021573,
+   "vs_ref7_pct": 2.498277352057987,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "G",
+   "candidate": "A integrated to 120 GeV (the files end at 100 GeV)",
+   "phi_cm2_per_pot": 6.243343376851222e-08,
+   "vs_ours_pct": 3.552713678800501e-13,
+   "vs_ref7_pct": -1.2129212523540711,
+   "within_ref7_rounding": false
+  },
+  {
+   "id": "V",
+   "candidate": "Valencia 2019 published FHC-only nu-e constrained flux, 0-100 GeV",
+   "phi_cm2_per_pot": 6.26920584237917e-08,
+   "vs_ours_pct": 0.4142406394602949,
+   "vs_ref7_pct": -0.803705025646051,
+   "within_ref7_rounding": false
+  }
+ ]
+}

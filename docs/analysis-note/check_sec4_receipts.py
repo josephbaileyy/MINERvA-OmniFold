@@ -1900,8 +1900,7 @@ ABSENT_DRIVERS = ("main_note", "main_primer")
 # file, say). Every exemption is printed on each run, so no exception is silent, and an exemption whose phrase is no
 # longer in its file is reported STALE on each run, so it is removed then.
 ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {
-    # B3-8's withdrawn form in Sec. 1, which is under Ben's FREEZE (the director's ruling (b), 2026-12-02)
-    "closes 52\\% of the integrated gap": (("sec_intro.tex", "Ben's §1 FREEZE; the fix is ledger batch 1 row 5, for Ben"),),
+    # (empty since R8: B3-8's Sec. 1 form stood after Ben's marker, which DECISION-20261205 opened, and R8 rewrote it)
 }
 # ABSENT row label -> the file the phrase lived in before a structure move (the self-test re-inserts it there too).
 ABSENT_MOVED_FROM: dict[str, str] = {
@@ -2588,8 +2587,8 @@ BATCH3W_CLAIMS = (
      lambda d, s: _b3w_dip(d)),
 )
 
-# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence is Ben's FREEZE and goes to Joseph's ledger
-# for Ben: its form is exempt in sec_intro.tex only (ABSENT_EXEMPT), and reported STALE once Ben's edit removes it.
+# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence stood after Ben's marker; batch R8
+# rewrote it (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker), so its form now stays out everywhere.
 BATCH3W_ABSENT = (
     ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec3_twod.tex",
      "median signed fractional residual"),
@@ -2607,7 +2606,7 @@ BATCH3W_ABSENT = (
      "appA_methods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
     ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec4_higherdim.tex",
      "closes $52\\%$ of the integrated gap"),
-    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out except in sec_intro.tex (Ben's FREEZE, exempt)",
+    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out, sec_intro.tex included (R8)",
      "sec4_higherdim.tex", "closes 52\\% of the integrated gap"),
 )
 
@@ -3445,6 +3444,178 @@ def cite_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# Batch R7 (Joseph's Sec. 6 notes, 2026-12-04, drafted by rewrite-helper, read by codex-school2 and Grok; record
+# reads-20261204/r7-sec6-joseph/FINAL-R7-SEC6.md). S-1 and S-1b read the figure's values file (GENRESID, pinned above):
+# |g - f| / sigma_rep per high-pT cell. S-3 and S-5 read Tier 3's substitution readout (the file make_values_fived16.py
+# pins as "t3"): rho at split 991000 at each arm's last iteration, its TR-1/TR-2 classes and its labels.
+T3_REL = "measurement-paper/5d-community-20261024/fd/tier3-20261110/run-20261121/cluster/read/readout.json"
+T3_SHA = "b0362c387ec3d8fd48616abe5dcf589407fd007b62214d6297b47418d1a9ecce"
+T3_TRUTHS = ("A7_gibuu", "q3")
+T3_ARMS = ("B0", "MU", "MW", "MO", "SO", "OP")
+R7_T3_OVERRIDE = None  # the self-test plants an altered readout here
+R7_GONE = (  # (file, the sentence or phrase R7 replaced), each found 0 times in text()
+    ("sec3_twod.tex", "so the comparison is descriptive"),
+    ("sec2_method.tex", "descriptive shape comparisons"),
+    ("sec2_method.tex", "Descriptive comparison with generator predictions"),
+    ("sec5_multidim.tex", "descriptively, since no 3D covariance is reported"),
+    ("sec5_multidim.tex", "Descriptive comparisons of the cell integrals"),
+    ("sec6_conclusions.tex", "in several by less than the reported uncertainty"),
+    ("sec6_conclusions.tex", "Adding an observable need not add detector information."),
+    ("sec6_conclusions.tex", "consistent with a limit set by the weights of the missed events"),
+    ("sec6_conclusions.tex", "Coarsening the grid leaves appreciable prior dependence."),
+    ("sec6_conclusions.tex", "require independent checks"),
+    ("sec6_conclusions.tex", "This transfer is not yet validated."),
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _t3_load() -> dict | None:
+    raw = (STATE / T3_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != T3_SHA:
+        return None
+    r = json.loads(raw)
+    g = r["readings"]
+    return {"rho": {f"{a}/{T}": r["table"][f"{a}/{T}/s991000"]["per_k"][-1]["rho"] for a in T3_ARMS for T in T3_TRUTHS},
+            "TR-1": g["TR-1"], "TR-2": g["TR-2"], "labels": {T: g["labels"][T] for T in T3_TRUTHS},
+            "bars": g["floor"]["bars"], "verdict": r["verdict"]}
+
+
+def t3_record() -> dict | None:
+    """Tier 3's readout reduced to what R7's rows read (None unless its sha holds). Callers must not mutate it."""
+    return R7_T3_OVERRIDE if R7_T3_OVERRIDE is not None else _t3_load()
+
+
+def _r7_ratios() -> dict | None:
+    d = genresid_record()
+    if d is None or d["covariance"] != "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e":
+        return None
+    sig = d["relative_sigma_reported_pct"]
+    ser = {x["name"]: x["residual_pct"] for x in d["series"]}
+    return {p: {c: abs(ser[p][c]) / sig[c] for c in HIGH_PT_CELLS} for p in HYDROCARBON}
+
+
+def _r7_twice() -> bool:
+    """R08 and R14 are the high-pT cells, and the only ones, where all three predictions differ by more than 2 sigma."""
+    m = _r7_ratios()
+    return m is not None and {c for c in HIGH_PT_CELLS if all(m[p][c] > 2 for p in HYDROCARBON)} == {"R08", "R14"}
+
+
+def _r7_several() -> bool:
+    """At least three high-pT cells below 1 sigma for each GENIE prediction, and the twice-sigma pair."""
+    m = _r7_ratios()
+    return (m is not None and all(sum(m[p][c] < 1 for c in HIGH_PT_CELLS) >= 3 for p in ("genie_cv", "genie_mec"))
+            and _r7_twice())
+
+
+def _r7_validity(s: dict[str, str]) -> bool:
+    """Table tab:validity's sixteen-cell row states that the covariance gives no calibrated significance."""
+    t = text("sec2_method.tex", s)
+    i = t.find("\\addlinespace Sixteen-cell cross section &")
+    row = t[i:t.find("\\\\", i)] if i >= 0 else ""
+    return t.count("\\addlinespace Sixteen-cell cross section &") == 1 and (
+        "& The covariance gives no calibrated significance for generator comparisons;" in row)
+
+
+def _r7_hybrid() -> bool:
+    """At the GiBUU hybrid, the missed-event arm (MO) alone lowers the limit, to within a tenth of the shift that
+    every event's true weight (OP) recovers."""
+    d = t3_record()
+    if d is None:
+        return False
+    r, A = d["rho"], "A7_gibuu"
+    return (d["TR-1"][A] == {"MU": "no effect", "MW": "no effect", "MO": "lowers the limit", "SO": "no effect"}
+            and r[f"OP/{A}"] < r[f"B0/{A}"] and r[f"B0/{A}"] - r[f"MO/{A}"] > d["bars"]["MO"]
+            and abs(r[f"MO/{A}"] - r[f"OP/{A}"]) < 0.1 * (r[f"B0/{A}"] - r[f"OP/{A}"]))
+
+
+def _r7_tilt() -> bool:
+    """At the q3 tilt, every event's true weight lowers rho but leaves it above the arm's threshold, and step 2 does
+    not carry the truth."""
+    d = t3_record()
+    if d is None:
+        return False
+    r, Q = d["rho"], "q3"
+    return (d["TR-2"][Q] == "step 2 does not carry the truth"
+            and d["bars"]["OP"] < r[f"OP/{Q}"] < r[f"B0/{Q}"])
+
+
+def _r7_mechanisms(s: dict[str, str]) -> bool:
+    d = t3_record()
+    return (d is not None and "consistent with a limit set at the misses" in d["labels"]["A7_gibuu"]
+            and "consistent with a limit set by step 2's representation" in d["labels"]["q3"]
+            and "These substitutions locate the losses in simulation and are consistent with those two mechanisms, but they do not prove them." in text("sec5_multidim.tex", s))
+
+
+def _r7_coarse(s: dict[str, str]) -> bool:
+    t = text("appC_supplementary.tex", s)
+    return ("Coarsening the reporting grid leaves substantial dependence on the starting model." in t
+            and "including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells." in t)
+
+
+def _r7_transfer(s: dict[str, str]) -> bool:
+    """The GiBUU hybrid's missed-event arm lowers the limit, and the paragraph keeps its absence search on the next line."""
+    d = t3_record()
+    lines = s["sec6_conclusions.tex"].split("\n")
+    at = [i for i, x in enumerate(lines) if "The GiBUU hybrid result points to this transfer, which has not been validated." in x]
+    return (d is not None and d["TR-1"]["A7_gibuu"]["MO"] == "lowers the limit" and len(at) == 1 and at[0] + 1 < len(lines)
+            and lines[at[0] + 1].startswith("% Search: miss fill; missed events; transfer validation; regressor validation"))
+
+
+def _r7_wreco(s: dict[str, str]) -> bool:
+    """Eq. eq:transfer-mass-reco is the equation that builds reconstructed W from the other reconstructed inputs."""
+    t = s["sec2_method.tex"]
+    i, j = t.find("W^{\\mathrm{reco}} &="), t.find("\\label{eq:transfer-mass-reco}")
+    return t.count("\\label{eq:transfer-mass-reco}") == 1 and 0 <= i < j and "\\end{equation}" not in t[i:j] and (
+        "\\bar M q_0^{\\mathrm{reco}}-Q^2_{\\mathrm{reco}}" in t[i:j])
+
+
+R7_CLAIMS = (
+    ("R7-S1: below 1 sigma_rep in >= 3 high-pT cells for each GENIE prediction; above 2 sigma_rep for all three in "
+     "R08 and R14 only (fived16_genresidual_values.json)", "sec6_conclusions.tex", 'The differences are smaller than the per-cell reported uncertainty in several cells for both GENIE predictions, and more than twice it in R08 and R14 for all three (Sec.~\\ref{sec:sixteen-cell-generator-comparison}).',
+     lambda s: _r7_several()),
+    ("R7-S1c: the per-cell comparisons carry no calibrated significance (tab:validity's sixteen-cell row)",
+     "sec6_conclusions.tex", 'These per-cell comparisons carry no calibrated significance (Table~\\ref{tab:validity}).',
+     _r7_validity),
+    ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
+     "sec5_multidim.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
+     lambda s: _r7_twice()),
+    ("R7-S2: Eq. transfer-mass-reco builds reconstructed W from the other reconstructed inputs", "sec6_conclusions.tex",
+     'The other inputs fix reconstructed $W$ (Eq.~\\eqref{eq:transfer-mass-reco}), so separating events in true $W$ relies on the simulated mapping from reconstructed variables to truth.',
+     _r7_wreco),
+    ("R7-S3a: at the GiBUU hybrid the missed-event arm recovers about as much as every event's true weight (Tier 3 "
+     "readout b0362c38, MO vs OP)", "sec6_conclusions.tex", 'At the GiBUU hybrid, giving the events that fail the selection their true weights recovers about as much of the missing shift as giving every event its true weight.',
+     lambda s: _r7_hybrid()),
+    ("R7-S3b: at the q3 tilt every event's true weight recovers only part (Tier 3 readout b0362c38, OP vs B0)",
+     "sec6_conclusions.tex", 'At the $q_3$ tilt, true weights for every event recover only part of it.',
+     lambda s: _r7_tilt()),
+    ("R7-S3c: the two mechanisms, pointed to and not proved (Tier 3 labels; Sec. fived16-prr)", "sec6_conclusions.tex",
+     "These simulation tests point to the missed-event weights at the hybrid and to the truth-level classifier's representation of the change in momentum transfer at the tilt, but they do not prove those mechanisms (Sec.~\\ref{sec:fived16-prr}).",
+     _r7_mechanisms),
+    ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
+     "(app:bias-prior-stability)", "sec6_conclusions.tex", 'Coarser reporting grids also leave substantial dependence on the starting model, including the grid of boxes used to define the sixteen cells (Appendix~\\ref{app:bias-prior-stability}).',
+     _r7_coarse),
+    ("R7-S5: the GiBUU hybrid points to the missed-event transfer, not validated (Tier 3 MO; the absence search stays "
+     "on the next line)", "sec6_conclusions.tex", 'The GiBUU hybrid result points to this transfer, which has not been validated.',
+     _r7_transfer),
+)
+
+
+def r7_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, sent, fact in R7_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(sources)
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError) as e:
+            good = False
+            print(f"  R7 record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    left = [(f, p) for f, p in R7_GONE if text(f, sources).count(p)]
+    out.append(("R7-GONE: the replaced R7 wording is absent from the body", not left,
+                f"{len(R7_GONE) - len(left)} of {len(R7_GONE)} absent" + (f"; found {left}" if left else "")))
+    return out
+
+
 def lit_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = lit()
     out = []
@@ -3548,6 +3719,42 @@ BEN_DRAFT_ROWS = (8, 9, 16)
 assert all(READABILITY_CLAIMS[i][0].startswith("abstract: ") and READABILITY_CLAIMS[i][1] == "main_note.tex"
            for i in BEN_DRAFT_ROWS), "BEN-DRAFT rows must be the abstract rows"
 BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
+
+
+# Ben's freeze (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker, amending DECISION-20261202 item 4): the title,
+# the abstract, Sec. 1 up to Ben's marker, and the marker line itself are Ben's. Everything after the marker is edited
+# through the normal batch process. The boundary is the marker's line, found by its text, not a line number: the frozen
+# span is sec_intro.tex from its start through the end of the marker line, plus main_note.tex from the live \title{ line
+# through \end{abstract}. Both are pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
+# means Ben's text changed: port his edit, or, if Ben moved his marker, re-pin from the new marker with a record.
+BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
+BEN_FREEZE_PINS = {
+    "sec_intro.tex": "62b8da6d7a95c1ea781606cebee1f4a40f41bae972f6594b38a91e7af76d76bd",
+    "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
+}
+
+
+def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
+    """Each frozen span's text (None if its delimiters are not each found exactly once)."""
+    out: dict[str, str | None] = {}
+    lines = sources["sec_intro.tex"].split("\n")
+    at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
+    n = sum(x.count("Left off here") for x in lines)
+    out["sec_intro.tex"] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
+    lines = sources["main_note.tex"].split("\n")
+    t0 = [i for i, x in enumerate(lines) if x.startswith("\\title{")]
+    t1 = [i for i, x in enumerate(lines) if x == "\\end{abstract}"]
+    out["main_note.tex"] = ("\n".join(lines[t0[0]:t1[0] + 1]) + "\n" if len(t0) == 1 and len(t1) == 1 and t0[0] < t1[0]
+                            else None)
+    return out
+
+
+def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
+    spans = ben_frozen_spans(sources)
+    bad = [f for f, pin in BEN_FREEZE_PINS.items()
+           if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
+    return ("BEN-FREEZE: the title, the abstract and Sec. 1 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+            not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
 
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -3722,7 +3929,8 @@ CHECKS = [
      else -1.0, "round"),
     ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
      "sec_intro.tex",
-     r"the muon-only weights reproduce the unfolding on those bins to \$([0-9.]+)\\times10\^\{-12\}\$ of each value\.",
+     r"The muon-only weights reproduce our unfolding on the grid with MINERvA's published \$p_T\$ edges to about "
+     r"\$([0-9.]+)\\times10\^\{-12\}\$ of each bin value\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
     # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
@@ -3844,6 +4052,8 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += audit5_claims(sources)
     rows += lit_claims(sources)
     rows += cite_claims(sources)
+    rows += r7_claims(sources)
+    rows.append(ben_freeze_row(sources))
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -4517,6 +4727,130 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             expect(f"record: {what}", dict(base), keys)
         finally:
             CITE_OVERRIDE = None
+    return caught, ok
+
+
+def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """An edit before Ben's marker (in Sec. 1.1, the title or the abstract), a second marker, or a removed marker must
+    fail BEN-FREEZE. An edit after the marker must pass every row. Returns (caught, ok)."""
+    caught, ok = 0, True
+    lab = ben_freeze_row(base)[0]
+    si, mn = "sec_intro.tex", "main_note.tex"
+    for what, f, old, new, must_fail in (
+            ("before the marker: Sec. 1.1", si, "Oscillation probabilities depend on neutrino energy",
+             "Oscillation probabilities depend strongly on neutrino energy", True),
+            ("before the marker: the title", mn, "\\title{An AI-Ready Multidimensional Measurement",
+             "\\title{An AI-Ready Multi-Dimensional Measurement", True),
+            ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
+            ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
+            ("a second marker after Sec. 1.2", si, "The supplied covariances apply only to the reported bins.",
+             BEN_MARKER + " The supplied covariances apply only to the reported bins.", True),
+            ("after the marker: Sec. 1.2", si, "The supplied covariances apply only to the reported bins.",
+             "The supplied covariances apply to the reported bins only.", False)):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        rows = evaluate(trial)
+        failed = {r[0] for r in rows if not r[1]}
+        if must_fail and lab in failed:
+            caught += 1; print(f"  caught      ben-freeze: {what}")
+        elif not must_fail and not failed:
+            caught += 1; print(f"  passed      ben-freeze: {what} (every row passes)")
+        else:
+            ok = False; print(f"  WRONG       ben-freeze: {what} (failing {sorted(failed)})")
+    return caught, ok
+
+
+def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R7's rows: a meaning change in each sentence, an altered source passage, and each altered record must fail the
+    row it names. Returns (caught, ok)."""
+    import copy
+    global R7_T3_OVERRIDE, GENRESID_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5"))}
+    lab["GONE"] = "R7-GONE: the replaced R7 wording is absent from the body"
+
+    def expect(what, trial, keys) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if {lab[k] for k in keys} <= got:
+            caught += 1; print(f"  caught      r7: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  r7: {what} (failing {sorted(got)})")
+    s2, s5, s6, sc = "sec2_method.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "appC_supplementary.tex"
+    for k, f, old, new in (
+            ("S1", s6, "in several cells for both GENIE predictions", "in several cells for all three predictions"),
+            ("S1", s6, "and more than twice it in R08 and R14", "and more than three times it in R08 and R14"),
+            ("S1c", s6, "These per-cell comparisons carry no calibrated", "These per-cell comparisons carry a calibrated"),
+            ("S1b", s5, "In cells R08 and R14 it is more than twice", "In cells R08 and R12 it is more than twice"),
+            ("S2", s6, "The other inputs fix reconstructed $W$", "The other inputs fix true $W$"),
+            ("S3a", s6, "recovers about as much of the missing shift", "recovers less of the missing shift"),
+            ("S3b", s6, "true weights for every event recover only part of it", "true weights for every event recover all of it"),
+            ("S3c", s6, "but they do not prove those mechanisms", "and they prove those mechanisms"),
+            ("S3d", s6, "including the grid of boxes used to define", "except the grid of boxes used to define"),
+            ("S5", s6, "which has not been validated.", "which has been validated."),
+            ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
+            ("GONE", "sec3_twod.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
+            ("S1c", s2, "& Comparison with generator predictions. & The covariance gives no calibrated significance",
+             "& Comparison with generator predictions. & The covariance gives calibrated significance"),
+            ("S3c", s5, "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
+            ("S3d", sc, "Coarsening the reporting grid leaves substantial dependence on the starting model.", "Coarsening the reporting grid removes the dependence on the starting model."),
+            ("S5", s6, "\n% Search: miss fill; missed events;", "\n\n% Search: miss fill; missed events;"),
+            ("S2", s2, "\\label{eq:transfer-mass-reco}", "\\label{eq:transfer-mass-reco-x}")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   r7 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{k}: {old.strip()} -> {new.strip()}", trial, (k,))
+
+    gr = genresid_record()
+
+    def resid(p, c, ratio):
+        def f(d):
+            x = next(x for x in d["series"] if x["name"] == p)
+            x["residual_pct"][c] = -ratio * d["relative_sigma_reported_pct"][c]
+        return f
+
+    def several(d):
+        for c in ("R09", "R10", "R11"):
+            resid("genie_mec", c, 1.1)(d)
+    for what, plant, keys in (
+            ("GENIE+MEC at 1.9 sigma in R14", resid("genie_mec", "R14", 1.9), ("S1", "S1b")),
+            ("all three above 2 sigma in R12 too", resid("genie_mec", "R12", 2.1), ("S1", "S1b")),
+            ("GENIE+MEC below 1 sigma in only two cells", several, ("S1",)),
+            ("the values file under another covariance", lambda d: d.__setitem__("covariance", "C_total"), ("S1", "S1b"))):
+        d = copy.deepcopy(gr)
+        plant(d)
+        if d == gr:
+            ok = False; print(f"  NOT FOUND   r7 values plant {what}"); continue
+        try:
+            GENRESID_OVERRIDE = d
+            expect(f"values: {what}", dict(base), keys)
+        finally:
+            GENRESID_OVERRIDE = None
+    t3 = _t3_load()
+
+    def setrho(key, val):
+        return lambda d: d["rho"].__setitem__(key, val)
+    for what, plant, keys in (
+            ("the missed-event arm at the hybrid leaves rho 0.060", setrho("MO/A7_gibuu", 0.060), ("S3a",)),
+            ("the missed-event arm at the hybrid has no effect", lambda d: d["TR-1"]["A7_gibuu"].__setitem__("MO", "no effect"), ("S3a", "S5")),
+            ("every event's true weight at the tilt leaves rho above B0", setrho("OP/q3", 0.170), ("S3b",)),
+            ("every event's true weight at the tilt leaves rho below its threshold", setrho("OP/q3", 0.040), ("S3b",)),
+            ("step 2 carries the truth at the tilt", lambda d: d["TR-2"].__setitem__("q3", "step 2 carries the truth"), ("S3b",)),
+            ("the hybrid's label without the misses", lambda d: d["labels"].__setitem__("A7_gibuu", []), ("S3c",)),
+            ("the readout fails its pin", None, ("S3a", "S3b", "S3c", "S5"))):
+        d = copy.deepcopy(t3)
+        if plant is None:
+            d = {"rho": {}, "TR-1": {}, "TR-2": {}, "labels": {}, "bars": {}, "verdict": None}
+        else:
+            plant(d)
+        if d == t3:
+            ok = False; print(f"  NOT FOUND   r7 readout plant {what}"); continue
+        try:
+            R7_T3_OVERRIDE = d
+            expect(f"readout: {what}", dict(base), keys)
+        finally:
+            R7_T3_OVERRIDE = None
     return caught, ok
 
 
@@ -5949,6 +6283,10 @@ def self_test() -> int:
     c, o = _lit_self_test(base)
     caught += c; ok = ok and o
     c, o = _cite_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _r7_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _ben_freeze_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))

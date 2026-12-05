@@ -1,0 +1,26 @@
+# head 817bae3873a19d64e4ab0cfd21da646039b3092e; cd amendA/manifest; nice -n 10 python3 -I -B test_make_ratio_manifest.py; 2026-12-05T00:50:19Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 394008956  40765280    91% 6039093 407652800    1%   /System/Volumes/Data; load at launch (1-minute) 11.11; now: { 11.66 8.24 5.87 }
+test_fetch_line_changed_is_refused (__main__.ClosureRow.test_fetch_line_changed_is_refused) ... ok
+test_fetch_line_duplicated_is_refused (__main__.ClosureRow.test_fetch_line_duplicated_is_refused) ... ok
+test_fetch_name_must_match_exactly (__main__.ClosureRow.test_fetch_name_must_match_exactly) ... ok
+test_placed_file_changed_is_refused (__main__.ClosureRow.test_placed_file_changed_is_refused) ... ok
+test_prep_line_changed_is_refused (__main__.ClosureRow.test_prep_line_changed_is_refused) ... ok
+test_prep_line_missing_is_refused (__main__.ClosureRow.test_prep_line_missing_is_refused) ... ok
+test_regrade_line_changed_is_refused (__main__.ClosureRow.test_regrade_line_changed_is_refused) ... ok
+test_regrade_line_duplicated_is_refused (__main__.ClosureRow.test_regrade_line_duplicated_is_refused) ... ok
+test_row_on_the_placed_commit (__main__.ClosureRow.test_row_on_the_placed_commit) ... ok
+test_unpinned_prep_sums_is_refused (__main__.ClosureRow.test_unpinned_prep_sums_is_refused) ... ok
+test_unpinned_regrade_is_refused (__main__.ClosureRow.test_unpinned_regrade_is_refused) ... ok
+test_check_mode_exit_status (__main__.Manifest.test_check_mode_exit_status)
+--check exits 0 when the worktree manifest equals the generated text, 1 when it differs (via main()). ... ok
+test_eleven_rows_closure_last (__main__.Manifest.test_eleven_rows_closure_last) ... ok
+test_record_pin_must_equal_the_placed_file (__main__.Manifest.test_record_pin_must_equal_the_placed_file) ... ok
+test_written_text_equals_the_committed_manifest (__main__.Manifest.test_written_text_equals_the_committed_manifest) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 8.171s
+
+OK
+manifest matches
+manifest DIFFERS from what would be written
+RC=0

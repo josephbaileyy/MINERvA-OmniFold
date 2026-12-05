@@ -1,0 +1,15 @@
+# head 4ac42a261c5626266e0f6bf8593d072842a4f2f3; python3 -I mutants_adapters.py; 2026-12-04T10:04:04Z
+BASELINE: 96 tests, all OK
+MUTANT pair-check-gone: KILLED by Binding.test_wrong_payload_refused (2 other failing tests)
+MUTANT experiment-wrapper-unchecked: KILLED by Binding.test_wrong_payload_refused (2 other failing tests)
+MUTANT half-truth-wrapper-unchecked: KILLED by Binding.test_half_truth_wrapper_refuses_wrong_payload (0 other failing tests)
+MUTANT nominal-ratio-ok: KILLED by Binding.test_nominal_with_ratio_refused (0 other failing tests)
+MUTANT unbound-nominal-ok: KILLED by Binding.test_session_ratio_refuses_unbound (1 other failing tests)
+MUTANT unbound-truth-served: KILLED by Binding.test_session_ratio_refuses_unbound (1 other failing tests)
+MUTANT seal-unchecked: KILLED by Binding.test_forged_ratio_with_recomputed_canon_refused (0 other failing tests)
+MUTANT other-truths-ratio-ok: KILLED by Binding.test_ratio_for_another_truth_refused (0 other failing tests)
+MUTANT synthetic-ok: KILLED by Binding.test_synthetic_refused_outside_harness (0 other failing tests)
+MUTANT snapshot-follows-mapping: KILLED by Binding.test_post_entry_mapping_change_has_no_effect (0 other failing tests)
+MUTANT payload-shared: INVALID (an infrastructure error or an incomplete run: ['FAILED (failures=9, errors=19, skipped=9)'])
+CAMPAIGN STOPPED at payload-shared: INVALID; nothing after it is run or credited
+RC=3

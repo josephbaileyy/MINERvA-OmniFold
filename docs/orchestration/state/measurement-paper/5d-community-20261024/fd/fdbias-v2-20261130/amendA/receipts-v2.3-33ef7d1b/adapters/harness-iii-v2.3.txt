@@ -1,0 +1,40 @@
+# head 33ef7d1b30b1b73d64a643a22994ca0e58054a7e; cd amendA/adapters; nice -n 10 python3 -I -B test_adapter_iii.py; 2026-12-05T02:43:47Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 397669196  36680352    92% 6724274 366803520    2%   /System/Volumes/Data; load at launch (1-minute) 11.70; now: { 11.37 10.92 10.08 }
+test_truth_control_chain (__main__.Evidence.test_truth_control_chain) ... ok
+test_amplitude_refused (__main__.Guards.test_amplitude_refused) ... ok
+test_axes_refused (__main__.Guards.test_axes_refused) ... ok
+test_bad_r_refused_by_pvl_lib (__main__.Guards.test_bad_r_refused_by_pvl_lib) ... ok
+test_edges_count_refused (__main__.Guards.test_edges_count_refused) ... ok
+test_edges_refused (__main__.Guards.test_edges_refused) ... ok
+test_edges_refused_on_every_axis (__main__.Guards.test_edges_refused_on_every_axis) ... ok
+test_schema_refused (__main__.Guards.test_schema_refused)
+The adapter's own Refusal, before pvl_lib (whose ValueError would also stop it) or a None lookup. ... ok
+test_closure_needs_adapter_iii (__main__.Route.test_closure_needs_adapter_iii) ... ok
+test_model_for (__main__.Route.test_model_for) ... ok
+test_model_for_refuses_other_schema (__main__.Route.test_model_for_refuses_other_schema) ... ok
+test_open_bound_loads_the_placed_file_by_pin (__main__.Route.test_open_bound_loads_the_placed_file_by_pin) ... ok
+test_other_pins_unchanged (__main__.Route.test_other_pins_unchanged)
+pin_of gives each other truth its manifest sha (v2's rows), and closure_nuwro the fd_f0_regrade pin. ... ok
+test_adapter_iii_file_pin_refused (__main__.Scope.test_adapter_iii_file_pin_refused) ... ok
+test_install_twice_refused (__main__.Scope.test_install_twice_refused) ... ok
+test_preinstalled_pvl_refused (__main__.Scope.test_preinstalled_pvl_refused) ... ok
+test_pvl_lib_must_be_the_loaded_module (__main__.Scope.test_pvl_lib_must_be_the_loaded_module) ... ok
+test_pvl_lib_pin_refused (__main__.Scope.test_pvl_lib_pin_refused) ... ok
+test_restored_after_scope (__main__.Scope.test_restored_after_scope) ... ok
+test_wrapper_refuses_unbound_ratio_under_iii (__main__.Scope.test_wrapper_refuses_unbound_ratio_under_iii) ... ok
+test_dispatch_passes_other_names_through (__main__.Unchanged.test_dispatch_passes_other_names_through) ... ok
+test_other_truths_route_unchanged (__main__.Unchanged.test_other_truths_route_unchanged) ... ok
+test_other_truths_weights_unchanged (__main__.Unchanged.test_other_truths_weights_unchanged) ... ok
+test_reversed_install_order_changes_no_weight (__main__.Unchanged.test_reversed_install_order_changes_no_weight)
+(iii) installed before (ii) and (i): closure_nuwro's and the local truths' weights are unchanged. ... ok
+test_alone_equals_with_all_three (__main__.Weight.test_alone_equals_with_all_three) ... ok
+test_experiment_truth_is_build_full_at_that_weight (__main__.Weight.test_experiment_truth_is_build_full_at_that_weight) ... ok
+test_install_adds_the_dispatch (__main__.Weight.test_install_adds_the_dispatch) ... ok
+test_scope_weight_equals_row_weight (__main__.Weight.test_scope_weight_equals_row_weight) ... ok
+test_weight_is_row_weight (__main__.Weight.test_weight_is_row_weight) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 21.940s
+
+OK
+RC=0

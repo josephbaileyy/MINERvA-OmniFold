@@ -1,0 +1,26 @@
+## Round 2 findings
+
+- Codex 2 — **CLOSED (residual accepted as stated)**. Glue hashes and parses the same receipt bytes against the configured pin. `fd_ct_check_v2.py:112`, `DISPOSITIONS-r2.txt:24`
+- Codex 3 — **CLOSED**. The ALL success receipt records the verified MP-1 zero receipt path and SHA-256. `fd_ct_check_v2.py:280`, `test_fd_ct_check_v2.py:234`
+- Codex 5 — **CLOSED**. A same-size substitution restored before 2f starts fails the READS identity check when the restored file stays in place during 2f. `fd_ct_check_v2.py:140`, `test_fd_ct_check_v2.py:346`
+- Codex 6 — **CLOSED**. A pre-existing dangling receipt `.partial` symlink is refused before output setup. `fd_ct_check_v2.py:107`, `test_fd_ct_check_v2.py:262`
+- Codex 8 / Grok 6 — **CLOSED**. An `ImportError` from the POT reader returns a structured exit 5. `fd_ct_check_v2.py:244`, `test_fd_ct_check_v2.py:563`
+- Codex 9 — **CLOSED (residual accepted as stated)**. The fixed-pin substitution test and the unmodified `run_unfold` round trip cover glue’s side of the handoff. `test_fd_ct_check_v2.py:294`, `test_fd_ct_check_v2.py:221`, `DISPOSITIONS-r2.txt:24`
+- Codex 10 — **OPEN**. The merge-triple mutants are split and `RuntimeError` stays an ERROR. An unrelated `ValueError` escaping `g.main` on the named refusal case still becomes a FAIL, which the runner counts as a kill. `mutants_fd_ct_check_v2.py:100`, `test_fd_ct_check_v2.py:195`, `mutants_fd_ct_check_v2.py:211`
+- Grok 5 — **CLOSED (residual accepted as stated)**. Both receipt roles check the supplied pin against the exact bytes they parse. `fd_ct_check_v2.py:112`, `fd_ct_check_v2.py:256`, `fd_ct_check_v2.py:272`
+- Codex new BLOCKER, MP-1 source bytes — **CLOSED**. Glue verifies the original `lat_zero.npz` against its pin and refuses when the file is missing. `fd_ct_check_v2.py:271`, `test_fd_ct_check_v2.py:463`
+- Codex new MAJOR, original POT and flux — **CLOSED**. R6 reads both from the original lateral dump and checks that the patch carries the same values. `fd_ct_check_v2.py:296`, `test_fd_ct_check_v2.py:556`
+- Codex new MAJOR, difference report partial — **CLOSED**. The report `.partial` participates in both alias and existence checks. `fd_ct_check_v2.py:92`, `fd_ct_check_v2.py:103`, `test_fd_ct_check_v2.py:269`
+- Codex new MAJOR, swapped POT readers — **CLOSED**. The stubs distinguish their input paths, and the clean test kills both swaps. `test_fd_ct_check_v2.py:169`, `receipt-mutants-run.txt:38`
+- Codex new MINOR, unnamed key difference — **CLOSED**. The report names `aux` when it appears only in the MP-1 background. `fd_ct_check_v2.py:180`, `test_fd_ct_check_v2.py:470`
+- Grok new MINOR, equal empty array — **CLOSED**. Equal `(0, 5)` `measured` arrays contribute zero differing rows, and the report still records the `MCgen` difference. `fd_ct_check_v2.py:196`, `test_fd_ct_check_v2.py:501`
+
+## New defects in changed lines
+
+- **MAJOR** — The new READS check can match a different file from the one R2 hashed. In PA, let P record same-size merge B through a symlink. During 2f, the link points to inventory merge A for the hash, to B for the new identity `stat`, and back to A for R6. Both R2 checks pass and glue accepts B’s patch. `fd_ct_check_v2.py:140`, `fd_ct_check_v2.py:151`
+- **MAJOR** — The new identity check requires the producer and consumer to observe the same mount-local device number. A valid PA receipt with `before.dev == after.dev == 42` is refused if 2f sees `st_dev == 43` for the same unchanged shared file, even when its inode, size, timestamps, and SHA-256 all match. `fd_ct_check_v2.py:152`, `fd_ct_check_v2.py:155`
+- **MINOR** — The new R6 mutant drops both equality checks, and its test changes only `data_pot`. Deleting just the patched `flux` comparison survives the supplied suite. A PA patch with POT still `2.0` and `flux[0]` changed from `0.5` to `0.6`, with matching receipt pins, would then pass. `mutants_fd_ct_check_v2.py:112`, `test_fd_ct_check_v2.py:550`, `fd_ct_check_v2.py:299`
+
+I reviewed the supplied test and mutation logs without rerunning the write-producing suites. `receipt-test-run.txt:154`, `receipt-mutants-run.txt:58`
+
+NOT READY

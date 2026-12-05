@@ -1,0 +1,63 @@
+{
+ "argv": [
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regcov.py",
+  "--repo",
+  "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/wtRC",
+  "--fetched",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/run-1/out-rcf.ugPCte/files",
+  "--stage",
+  "crep",
+  "--out",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/crep-2"
+ ],
+ "code_sha256": "aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6",
+ "crep": {
+  "compared": [
+   "C_e",
+   "detector",
+   "flux",
+   "interaction",
+   "lateral",
+   "normalization",
+   "seed",
+   "stat"
+  ],
+  "f_central_vs_DP_max_rel": 4.440892098500626e-16,
+  "groups_expected": [
+   "C_e",
+   "detector",
+   "flux",
+   "interaction",
+   "lateral",
+   "normalization",
+   "seed",
+   "stat"
+  ],
+  "max_rel_dev": {
+   "C_e": 3.0846351024061102e-15,
+   "detector": 2.457511607004799e-14,
+   "flux": 1.796368644071377e-15,
+   "interaction": 4.850472601164024e-14,
+   "lateral": 1.70215968266288e-14,
+   "normalization": 4.956352788505163e-16,
+   "seed": 0.0,
+   "stat": 1.7747838460911252e-14
+  },
+  "pass": true,
+  "tolerance": 1e-09
+ },
+ "inputs_sha256": {
+  "CONS": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2",
+  "DP": "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8",
+  "FLIST": "cf640a3f9cc5c3797dc232c6990aa41503c617eb1735bd5dba645323e17b352f",
+  "H2": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+  "NUWRO": "b1f2bbf50d79835ac5782a9a1170a068227ae77aa1c391c17572482cd32f3f2a",
+  "S1A": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "S1F": "a44b5ed36369ead2a7170a4217ea421938a335d31656ab2026128fcb00e893f7",
+  "S1J": "81e5ef3fe8e7b055360dc43b8a8240c9b5c39c8aa6e7c507b3211d305b326b21",
+  "S5P": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "X01": "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"
+ },
+ "schema": "regcov/1",
+ "stage": "crep"
+}

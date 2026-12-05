@@ -1,0 +1,21 @@
+# head 4ac42a261c5626266e0f6bf8593d072842a4f2f3; python3 -I test_make_ratio_manifest.py; 2026-12-04T09:41:55Z
+test_fetch_line_changed_is_refused (__main__.ClosureRow.test_fetch_line_changed_is_refused) ... ok
+test_fetch_line_duplicated_is_refused (__main__.ClosureRow.test_fetch_line_duplicated_is_refused) ... ok
+test_fetch_name_must_match_exactly (__main__.ClosureRow.test_fetch_name_must_match_exactly) ... ok
+test_placed_file_changed_is_refused (__main__.ClosureRow.test_placed_file_changed_is_refused) ... ok
+test_prep_line_changed_is_refused (__main__.ClosureRow.test_prep_line_changed_is_refused) ... ok
+test_prep_line_missing_is_refused (__main__.ClosureRow.test_prep_line_missing_is_refused) ... ok
+test_regrade_line_changed_is_refused (__main__.ClosureRow.test_regrade_line_changed_is_refused) ... ok
+test_regrade_line_duplicated_is_refused (__main__.ClosureRow.test_regrade_line_duplicated_is_refused) ... ok
+test_row_on_the_placed_commit (__main__.ClosureRow.test_row_on_the_placed_commit) ... ok
+test_unpinned_prep_sums_is_refused (__main__.ClosureRow.test_unpinned_prep_sums_is_refused) ... ok
+test_unpinned_regrade_is_refused (__main__.ClosureRow.test_unpinned_regrade_is_refused) ... ok
+test_eleven_rows_closure_last (__main__.Manifest.test_eleven_rows_closure_last) ... ok
+test_record_pin_must_equal_the_placed_file (__main__.Manifest.test_record_pin_must_equal_the_placed_file) ... ok
+test_written_text_equals_the_committed_manifest (__main__.Manifest.test_written_text_equals_the_committed_manifest) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 5.032s
+
+OK
+RC=0
