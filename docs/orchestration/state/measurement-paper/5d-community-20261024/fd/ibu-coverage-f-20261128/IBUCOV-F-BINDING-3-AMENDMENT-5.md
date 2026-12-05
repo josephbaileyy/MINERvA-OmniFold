@@ -222,7 +222,7 @@ It writes `smoke-verdict.json`: the jid, the pair, the step rows, the qos path, 
   - `test_rev42_confirm_reads_the_last_row` (for `t-cancel-confirm`): the remote confirm loop exits 0 on any matching line, and the driver's local check reads the last row. A CANCELLED row followed by a RUNNING one (invented rows) must refuse 8, never report the job as confirmed cancelled.
   - `test_rev42_fetch_smoke_refuses_a_dirty_smoke_out` (for `t-committed-sd-off`): a tracked smoke-OUT file changed in the working tree, with valid committed bytes, must refuse. Every later read is of the HEAD blob, so only the committed-and-clean check sees it.
   - A 900 s wall on every driver call in the tests (for `b-read-regular` and `t-log-check-off`). The driver runs in its own session, and a call still running at the wall is killed with its process group and fails the test. Both mutants turn the FIFO-ledger refusal into a hang (a blocking open of the FIFO), which is now a test failure the runner counts, not a suite timeout.
-  - Suite: bulk 83 tests, as the targeted run's baseline. Targeted run of the four (clean checkout at `2577ebdf`): TARGETED42.
+  - Suite: bulk 83 tests, as the targeted run's baseline. Targeted run of the four (clean checkout at `2577ebdf`): **4/4 killed**, both shard baselines passing (83 tests, none skipped), 0 SURVIVED, BROKEN or INVALID, 16:03:07Z to 16:50:45Z on 2026-12-05 (`receipts/targeted-a5r42-20261205/`). With rev 4.1's 7/7, binding condition (1) is met: every mutant of the rev-4 targeted run is killed, at rev 4 or rev 4.2.
   - The full run at M5 is 171 bulk + 152 GPU mutants.
 - **Full 146** of amendment 4 rev 3.1: 146/146 killed (#1710).
 
