@@ -1,0 +1,4 @@
+a5-log-dup-off
+a5-log-limit-off
+a5-gate-name-off
+a5-gate-elapsed-off

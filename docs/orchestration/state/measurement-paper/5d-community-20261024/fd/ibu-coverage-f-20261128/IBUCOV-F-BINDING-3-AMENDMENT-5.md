@@ -29,7 +29,7 @@ All code is in `gpu-bulk/`. Amendment 5 adds one bulk module, one connect driver
 | `gpu-bulk/make_bulk_driver.py` | new | `4d350d3b6d1f97385b5f2e44c25caf9a72687aba0e6c28e63eefb996c794ca53` | fills the template's pins |
 | `gpu-bulk/bulk-plan-gpu.json` | new | `711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382` | the GPU plan |
 | `gpu-bulk/bulk-plan-cpu.json` | new | `1e6870b72cf13e543e25d9c04b4c508d3e84f386359dde6532ae9c21a9f934dc` | the CPU plan (mode flag) |
-| `gpu-bulk/test_ibucovf_bulk.py` | new | `c4e877bd2e09bde39403cd884ae240518757e14027a028a51ba4b090fb42a7aa` | evidence: 81 tests |
+| `gpu-bulk/test_ibucovf_bulk.py` | new | `0235151c03544642818d4e61ac064ecdb411a1b8332fbab97095ffb465398627` | evidence: 83 tests (rev 4.2) |
 | `gpu-bulk/mutants_ibucovf_bulk.py` | new | `46945df3baab4b24ffcab2816c33ba94733aed2be9a9acd0c38e5f9f7728f709` | evidence: 171 mutants; every removed one has a stated reason |
 | `receipts/connects-20261204/launchers/launch-iris-a5.sh` | new | `d1f685cbcf5ae06f88733734cfeaa723d4dae1bee485d3a84bcfe52676cc1251` | the read-only iris launcher (director-approved) |
 
@@ -174,7 +174,8 @@ It writes `smoke-verdict.json`: the jid, the pair, the step rows, the qos path, 
   - the re-pathed map's size in the fixtures (4096, and 1234 in a unit test), because remap.txt records none;
   - the squeue `%D` and `%b` fields. No squeue row of an m3246_g job is recorded. The code accepts `gres/gpu:4` or `gpu:4` on GPU and `N/A` on CPU. A real row spelled another way is cancelled at the first submit and stops the connect: this fails closed, at the cost of that job;
   - the old-smoke inventory row, the remote name-hit rows and the foreign fence row;
-  - the fake's RUNNING squeue row, the GPU suite's elapsed-test and name-test rows, and the probe's output line.
+  - the fake's RUNNING squeue row, the GPU suite's elapsed-test and name-test rows, and the probe's output line;
+  - the confirm rows of rev 4.2's last-row test: a CANCELLED row followed by a RUNNING row for the same job.
 
 ## Evidence
 
@@ -210,13 +211,19 @@ It writes `smoke-verdict.json`: the jid, the pair, the step rows, the qos path, 
 - **Rev 4** answers them (`reads/amend5-20261204/DISPOSITIONS-round3.txt`) as described in the modes above: the live smoke re-check and the probe files committed beside the verdict; the unset before every Slurm call; scancel before any audit write; exact poll framing; leading-zero ids refused, one-to-one intents and the lock; committed fetch inputs; t-merge-off restored with a driver test; isolating tests for the survivors; the GPU runner's kill rule; the fsync and check-only no-fetch instrumented; the smoke at 1:05:00 (the director's ruling).
   - **Suites** (threads 1, under heavy load): bulk 77 tests OK (863 s, my own run; the driver template's header comment was then corrected from "rev 3" to "rev 4" and the driver regenerated, comment only); GPU 93 tests OK (120 s).
   - **Mutants:** bulk 166 and GPU 152. Every anchor occurs exactly once. Each removed mutant has a `# REMOVED <name>: <reason>` line. Both runners count a kill only when every test ran with none skipped; an import, setup, timeout or mirror failure is BROKEN, not killed.
-  - **Mutation, targeted:** TARGETED-RESULT.
+  - **Mutation, targeted** (115 bulk mutants new or changed since `57baea6b`, in five shards, plus the 4 new GPU mutants; clean checkout at `3e3f6827`; every baseline passing; `receipts/targeted-a5r4-20261205/`): GPU 4/4 killed; bulk **111/115 killed, 2 SURVIVED** (`t-cancel-confirm`, `t-committed-sd-off`) **and 2 BROKEN** (`b-read-regular`, `t-log-check-off`, each at the 3600 s timeout). A solo rerun of the BROKEN pair at load 3.4 timed out again, so the cause is a hang, not load. This did not meet binding condition (1); rev 4.2 answers all four.
   - **Mutation, full** (166 + 152): runs at M5 and gates the bulk SUBMIT, as the full 146 did for amendment 4.
 - **Round 4** (the last, under the director's stop rule; Grok grok-4.7 high and codex-school2 gpt-6.2-sol on rev 4 `3e3f6827`; reports committed before triage, `9a97e317`; each finding tagged STOP-(a)/(b)/(c) or LIMIT-ONLY).
   - **Grok: BIND.** "No finding is STOP-(a), STOP-(b), or STOP-(c)."
   - **Codex: DO NOT BIND,** with four STOP-tagged findings: (1) smoke provenance, a fabricated committed verdict for a real smoke, whose markers bulk does not re-check itself, tagged (a); (2) a job file replaced by a symlink to a protected file before the copy, tagged (b); (3) a staged ancestor replaced by a symlink to the protected originals, tagged (b), inherited; (4) a second bulk set after the 14-day inventory window and loss of the ledger and out-bulk, tagged (c).
   - **The director's closure ruling (2026-12-05):** none of the four can yield a wrong physics result, because fetch-bulk verifies every product (marker PASS, job, deploy_head M5, digests, `read_unit`) before bound.json is written; (2)–(4) need adversarial same-user races or triple state loss. They are cheap, so harden them (rev 4.1); (1) is a stated limit. The director reviews the rev-4.1 diff as the closure and binds, with no further read.
 - **Rev 4.1** (driver and bulk module only, by tier3-design): the symlink checks before the copy (2); the `realpath -e` check of every staged path (3); the `GPU_SINCE` window in the bulk inventory and the pre-submit `sacct --name` (4). Each has one test and one mutant (`t41-jobf-link-off`, `t41-realpath-off` with `b41-real-equal`, `t41-inv-since-off`, `t41-presubmit-since`); two existing mutants are re-anchored to the new window. Suites: bulk 81 tests OK (1245 s at load about 40, my run); the GPU files are unchanged from rev 4 (93 tests OK). Mutants: bulk 171 (every anchor once). Targeted run of the new and re-anchored mutants (7, in a clean checkout at `49e6105f`): **7/7 killed**, both shard baselines passing (81 tests, none skipped), 0 SURVIVED, BROKEN or INVALID, 06:20:57Z to 07:29:41Z on 2026-12-05 (`receipts/targeted-a5r41-20261205/`).
+- **Rev 4.2** (the test file only, accepted by the director as test-only on 2026-12-05; commit `2577ebdf`). The driver, template, bulk module and mutants are unchanged.
+  - `test_rev42_confirm_reads_the_last_row` (for `t-cancel-confirm`): the remote confirm loop exits 0 on any matching line, and the driver's local check reads the last row. A CANCELLED row followed by a RUNNING one (invented rows) must refuse 8, never report the job as confirmed cancelled.
+  - `test_rev42_fetch_smoke_refuses_a_dirty_smoke_out` (for `t-committed-sd-off`): a tracked smoke-OUT file changed in the working tree, with valid committed bytes, must refuse. Every later read is of the HEAD blob, so only the committed-and-clean check sees it.
+  - A 900 s wall on every driver call in the tests (for `b-read-regular` and `t-log-check-off`). The driver runs in its own session, and a call still running at the wall is killed with its process group and fails the test. Both mutants turn the FIFO-ledger refusal into a hang (a blocking open of the FIFO), which is now a test failure the runner counts, not a suite timeout.
+  - Suite: bulk 83 tests, as the targeted run's baseline. Targeted run of the four (clean checkout at `2577ebdf`): TARGETED42.
+  - The full run at M5 is 171 bulk + 152 GPU mutants.
 - **Full 146** of amendment 4 rev 3.1: 146/146 killed (#1710).
 
 ## Accepted limits
@@ -241,7 +248,7 @@ It writes `smoke-verdict.json`: the jid, the pair, the step rows, the qos path, 
 
 ## Order
 
-1. Round 4 of the read (rev 4 plus this text; the last, under the director's stop rule), its dispositions, the targeted mutation result, the fresh iris read and the GPU ledger line, then the director's binding.
+1. Round 4 of the read (rev 4 plus this text; the last, under the director's stop rule), its dispositions, the targeted mutation results (rev 4, rev 4.1 and rev 4.2), the fresh iris read and the GPU ledger line, then the director's binding.
 2. Merge, which fills in M5.
 3. **The redeploy at M5:** its own launcher sha, reviewed by the director; cov2d's fence and a fresh ack; the laptop on AC; the director's GO.
 4. **The smoke connect** (it records the premium probe's output and its own squeue row) and **fetch-smoke** (it derives the qos path from that recorded output and writes the smoke verdict), each with its own ack and GO. Each OUT is committed unread. If the smoke's squeue row did not match the derived spelling, its row is committed and the director rules the pin update before the bulk.
