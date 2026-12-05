@@ -10,6 +10,9 @@ A mutant counts as killed only if:
 - no test reports ERROR (an unrelated exception is not a kill) and no line starts with a broken-class name.
 The control (the unmutated copy) must pass every test first.
 
+Equivalent, not mutated: the rebind tool's up-front "OUT exists" check (since read u1-r2 the exclusive link publication
+and the O_EXCL partial each refuse an existing output on their own; the check only refuses earlier).
+
 Usage: mutants_eavail139_u1.py OUT.json      exit 0 only if the control passes and every mutant is killed
 """
 import hashlib
@@ -55,7 +58,6 @@ MUTANTS = [
     ('rb', 'RB_PIN_OFF', '    if got != want:', '    if False:', 'test_pins_links_and_an_existing_output_refuse'),
     ('rb', 'RB_NLINK_OFF', 'if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:', 'if not stat.S_ISREG(st.st_mode):', 'test_pins_links_and_an_existing_output_refuse'),
     ('rb', 'RB_PAIR_NOT_MOVED', 'npz_sha256=a.patched_sha256,', 'npz_sha256=meta["npz_sha256"],', 'test_arrays_byte_identical_and_paired_to_the_patched_npz'),
-    ('rb', 'RB_OUT_EXISTS_OFF', 'if os.path.lexists(a.out) or os.path.lexists(a.out + ".eavail139-partial"):', 'if False:', 'test_pins_links_and_an_existing_output_refuse'),
     ('u1', 'R1_TOOL_BINDING_OFF', 'if tool not in cfg["code"] or not base.under(tool, cwd) or not any(within(cwd, t) for t in trees):', 'if False:', 'test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree'),
     ('u1', 'R1_PYCACHE_OFF', 'if not (pre and base.under(pre, cfg["stage_dir"]) and not os.path.lexists(pre)):', 'if False:', 'test_bytecode_is_read_only_from_an_absent_prefix'),
     ('u1', 'R1_DIR_PROTECTED_OFF', '        if any(base.related(d, q) for q in cfg["protected"]):', '        if False:', 'test_an_input_dir_related_to_a_protected_path_refuses'),
