@@ -1,0 +1,6 @@
+Verbatim copies of recorded iris outputs (the CPU-balance gate's fixtures; the director, 2026-12-05):
+iris-20261124.out  <- docs/orchestration/state/measurement-paper/5d-community-20261024/fd/iris-20261124/iris.out at origin/main 7a6693bb036b71d81766929f7fbffc7c9eb845ef
+iris-20261205.out  <- docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/connects-20261205/iris-20261205T055159Z/iris.out at 9f6bc882202ae75c0b1e336e695b807be6d6b822
+sha256:
+3f726e8549dd8cd12eff47889d3580a2f4e09db95a6c584d39c81350b8871422  iris-20261124.out
+2012e2209ad7bcfa568ebb2f59e6850a0b440640a4cee7b42a7d1f1225e8cb01  iris-20261205.out
