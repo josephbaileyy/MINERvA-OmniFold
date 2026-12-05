@@ -11,3 +11,4 @@ JE checks at commit time:
 - the passage's three specific claims were spot-checked in the paper texts: the T2K O/C chi2 test of extracted against
   truth with V^-1; the MicroBooNE supplement's fake-data chi2/dof against the true models; the T2K NC1pi+ Asimov fit
   against a 550-toy ensemble, means and error bars.
+NOvA:2024zmr title correction (JE, 2026-12-04T21:03:20Z): curl -sS 'https://inspirehep.net/api/arxiv/2410.05526?fields=titles,dois,publication_info' -> the APS (PRD) title, MathML converted mechanically to LaTeX -> Measurement of $d^{2}\sigma/d|\vec{q}|dE_{\mathrm{avail}}$ in charged current $\nu_{\mu}$-nucleus interactions at $\langle E_{\nu}\rangle=1.86\,\mathrm{GeV}$ using the NOvA Near Detector
