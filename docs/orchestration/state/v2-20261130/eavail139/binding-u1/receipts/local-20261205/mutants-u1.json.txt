@@ -1,25 +1,74 @@
 {
  "schema": "eavail139-u1-mutation/1",
- "harness_sha256": "83c8bf599ee196519fbf4a8a0f7c836ef95767997a61e287b33f766b5d226b18",
+ "harness_sha256": "6fb269c18112cbfa0419afab59c63de1e162af139f036a46fbb1c716fae0b23f",
  "files": {
-  "eavail139_u1_job.py": "8458ea2e2086b940425af85ca7e98bc6054d29d4ee0fdd25a92118dd227843ae",
-  "test_eavail139_u1_job.py": "2a827b7d5f93c98a903c411193e90eb9373cc233c44c26d5edab3672cc85e119",
-  "eavail139_bkg_rebind.py": "b97e28e74d5f5b21d9dfffc8bf75d0cf80f1923ac97c48b9313816e720cd355d",
-  "test_eavail139_bkg_rebind.py": "b102d4c871f545fe96ada3c3044b5acb0511a664c420ec946283057bf39e4360"
+  "eavail139_u1_job.py": "e69019bddfa0d56f70fb0177e354096ebb052fcc8d3fe648346edd423f8ab91d",
+  "test_eavail139_u1_job.py": "59f96e0ec5da495a1e527819fd57c6b6d060e51f535e85814615088baa03f6d7",
+  "eavail139_bkg_rebind.py": "234fa1002ce737b8b5c14b2148db46cafffccbe94856acc11fcefef69d572675",
+  "test_eavail139_bkg_rebind.py": "305702d99b25b4796e2c8fd6c7f3db3679c2f91430f96545fc236d0ef4ac51fd"
  },
  "controls": {
   "u1": {
    "rc": 0,
-   "tests": 25,
+   "tests": 29,
    "not_ok": []
   },
   "rb": {
    "rc": 0,
-   "tests": 6,
+   "tests": 10,
    "not_ok": []
   }
  },
  "mutants": [
+  {
+   "target": "u1",
+   "name": "R2_NORMALIZE_OFF",
+   "test": "test_paths_must_be_absolute_and_normalized",
+   "verdict": "killed",
+   "why": "test_paths_must_be_absolute_and_normalized FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R2_DIR_HOLDS_FILE_OFF",
+   "test": "test_an_input_dir_must_hold_a_verified_input_file",
+   "verdict": "killed",
+   "why": "test_an_input_dir_must_hold_a_verified_input_file FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R2_MKDIR_OFF",
+   "test": "test_the_driver_creates_the_output_dir_for_a_producer_that_does_not",
+   "verdict": "killed",
+   "why": "test_the_driver_creates_the_output_dir_for_a_producer_that_does_not FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R2_REALPATH_OFF",
+   "test": "test_an_output_under_a_symlinked_subdirectory_refuses",
+   "verdict": "killed",
+   "why": "test_an_output_under_a_symlinked_subdirectory_refuses FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_SOURCE_PIN_OFF",
+   "test": "test_read_u1_r2_provenance_is_pinned_not_self_asserted",
+   "verdict": "killed",
+   "why": "test_read_u1_r2_provenance_is_pinned_not_self_asserted FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_COLS_OFF",
+   "test": "test_read_u1_r2_bkg_reco_columns_match_the_reco_columns",
+   "verdict": "killed",
+   "why": "test_read_u1_r2_bkg_reco_columns_match_the_reco_columns FAIL"
+  },
+  {
+   "target": "rb",
+   "name": "RB_LINK_TO_RENAME",
+   "test": "test_read_u1_r2_publication_never_replaces_a_new_output",
+   "verdict": "killed",
+   "why": "test_read_u1_r2_publication_never_replaces_a_new_output FAIL"
+  },
   {
    "target": "rb",
    "name": "RB_KEYS_EXACT_OFF",
@@ -54,13 +103,6 @@
    "test": "test_arrays_byte_identical_and_paired_to_the_patched_npz",
    "verdict": "killed",
    "why": "test_arrays_byte_identical_and_paired_to_the_patched_npz FAIL"
-  },
-  {
-   "target": "rb",
-   "name": "RB_OUT_EXISTS_OFF",
-   "test": "test_pins_links_and_an_existing_output_refuse",
-   "verdict": "killed",
-   "why": "test_pins_links_and_an_existing_output_refuse FAIL"
   },
   {
    "target": "u1",
@@ -193,7 +235,7 @@
    "name": "SHA_FILE_TARGET_OFF",
    "test": "test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file",
    "verdict": "killed",
-   "why": "test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file FAIL"
+   "why": "test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file FAIL (+1 more)"
   },
   {
    "target": "u1",
@@ -235,7 +277,7 @@
    "name": "OUTPUT_MISSING_OK",
    "test": "test_a_missing_output_or_a_failed_producer_refuses",
    "verdict": "killed",
-   "why": "test_a_missing_output_or_a_failed_producer_refuses FAIL"
+   "why": "test_a_missing_output_or_a_failed_producer_refuses FAIL (+1 more)"
   },
   {
    "target": "u1",
@@ -253,7 +295,7 @@
   }
  ],
  "summary": {
-  "mutants": 33,
-  "killed": 33
+  "mutants": 39,
+  "killed": 39
  }
 }

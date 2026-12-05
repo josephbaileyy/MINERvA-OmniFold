@@ -1,11 +1,17 @@
-2026-12-05T12:00:37Z
-64c140b1e5b232a3c96df8fdbca962784b65ce38
+2026-12-05T12:21:45Z
+31f456407d5e5704dad4c97e5dc7e4f6839ff53c
+u1:R2_NORMALIZE_OFF: killed (test_paths_must_be_absolute_and_normalized FAIL)
+u1:R2_DIR_HOLDS_FILE_OFF: killed (test_an_input_dir_must_hold_a_verified_input_file FAIL)
+u1:R2_MKDIR_OFF: killed (test_the_driver_creates_the_output_dir_for_a_producer_that_does_not FAIL)
+u1:R2_REALPATH_OFF: killed (test_an_output_under_a_symlinked_subdirectory_refuses FAIL)
+rb:RB_SOURCE_PIN_OFF: killed (test_read_u1_r2_provenance_is_pinned_not_self_asserted FAIL)
+rb:RB_COLS_OFF: killed (test_read_u1_r2_bkg_reco_columns_match_the_reco_columns FAIL)
+rb:RB_LINK_TO_RENAME: killed (test_read_u1_r2_publication_never_replaces_a_new_output FAIL)
 rb:RB_KEYS_EXACT_OFF: killed (test_an_extra_or_changed_array_key_refuses_with_no_output FAIL)
 rb:RB_PAIRING_OFF: killed (test_a_background_paired_with_another_dump_refuses FAIL)
 rb:RB_PIN_OFF: killed (test_pins_links_and_an_existing_output_refuse FAIL)
 rb:RB_NLINK_OFF: killed (test_pins_links_and_an_existing_output_refuse FAIL)
 rb:RB_PAIR_NOT_MOVED: killed (test_arrays_byte_identical_and_paired_to_the_patched_npz FAIL)
-rb:RB_OUT_EXISTS_OFF: killed (test_pins_links_and_an_existing_output_refuse FAIL)
 u1:R1_TOOL_BINDING_OFF: killed (test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree FAIL)
 u1:R1_PYCACHE_OFF: killed (test_bytecode_is_read_only_from_an_absent_prefix FAIL)
 u1:R1_DIR_PROTECTED_OFF: killed (test_an_input_dir_related_to_a_protected_path_refuses FAIL)
@@ -24,15 +30,15 @@ u1:KNOWN_OFF: killed (test_an_unverified_input_refuses_before_the_producer_runs 
 u1:IDENT_PRE_OFF: killed (test_an_input_rewritten_after_verify_refuses FAIL)
 u1:UNCHECKED_SHA_OFF: killed (test_an_expect_sha_flag_outside_sha_flags_refuses FAIL (+1 more))
 u1:SHA_PIN_OFF: killed (test_a_sha_flag_must_be_the_pinned_sha FAIL (+1 more))
-u1:SHA_FILE_TARGET_OFF: killed (test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file FAIL)
+u1:SHA_FILE_TARGET_OFF: killed (test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file FAIL (+1 more))
 u1:OUTDIR_EXISTS_OK: killed (test_the_output_dir_must_be_new_and_under_out FAIL (+1 more))
 u1:OUTPUTS_UNDER_OFF: killed (test_outputs_must_lie_under_the_out_dir FAIL)
 u1:HELD_POST_OFF: killed (test_an_input_changed_while_the_producer_ran_refuses FAIL)
 u1:DIR_POST_OFF: killed (test_an_input_dir_changed_while_the_producer_ran_refuses FAIL)
 u1:RC_OFF: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL)
-u1:OUTPUT_MISSING_OK: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL)
+u1:OUTPUT_MISSING_OK: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL (+1 more))
 u1:UNKNOWN_KEYS_OK: killed (test_an_unknown_key_refuses FAIL)
 u1:OUTPUT_SHA_UNRECORDED: killed (test_a_clean_rerun_passes_and_records_its_output_sha FAIL)
-mutants: 33/33 killed
+mutants: 39/39 killed
 rc=0
-2026-12-05T12:01:13Z
+2026-12-05T12:22:30Z

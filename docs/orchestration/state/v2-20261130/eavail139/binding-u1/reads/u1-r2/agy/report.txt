@@ -1,0 +1,97 @@
+## 1. Round-1 Findings Status
+
+### `r1-codex-report.txt`
+
+- **BLOCKER 1 — Every U-A lane rejects its production config (`schema` mismatch):** **CLOSED.** `make_config_u1.py:244` (and `:418` for U-B) now emit `"schema": "eavail139-b3/1"` (matching `binding3-eavail139_b3_job.py:853`), present in `config-ua-lane0.json:136`, `config-ua-lane4.json:136`, and `config-ua-lane7.json:153`. `test_make_config_u1.py:55-61` (`receipt-test_make_config_u1_run.txt:1`) verifies rebuilt configs match the committed configs byte-for-byte, and `test_eavail139_u1_job.py:62-67` (`receipt-test_u1_job_run.txt:936-938`) exercises `eavail139_u1_job` on `"eavail139-b3/1"` configs.
+
+- **BLOCKER 2 — Historical producer rejects B5 copy for Set A and O5 (and U-B patched dumps):** **CLOSED (design/pairing fixed; see new runtime `mkdir` blocker in §3).** `make_config_u1.py:208-230` drops binding 1's `bkg_dump.npz` copy and adds `rerun-bkg` running `s5c_dump_bkg.py` @ `fc8d1ee8` (`s5c-p2-tasks.tsv:2`, `s5c_dump_bkg@fc8d1ee8.py:102`) on `CVOMNI` and `A1`, with `--expect-bkg-sha256` set to `"__SHA__"` (`make_config_u1.py:166`) and resolved at runtime in `eavail139_u1_job.py:140-148`. For U-B, `make_config_u1.py:300-341, 374-378` inserts `rebind_step` (`eavail139_bkg_rebind.py`) before each `s5p_numerics.py` unfold. Exercised by `test_eavail139_u1_job.py:305-324`, `test_make_config_u1.py:63-94`, `test_eavail139_bkg_rebind.py:52-64`, and `test_connect_u1.py:173-182` (`receipt-test_u1_job_run.txt:936-938`, `receipt-test_make_config_u1_run.txt:1-9`, `receipt-test_bkg_rebind_run.txt:25-29`, `receipt-test_connect_u1_run.txt:13-16`).
+
+- **BLOCKER 3 — Rerun can read protected flux original / old bank while passing declared-input checks:** **OPEN.** `eavail139_u1_job.py:104-114` now rejects `input_dirs`/`aux_dirs` related to `cfg["protected"]` via `base.related` and rejects undeclared absolute flag paths not `within(v, od)`, tested by `test_eavail139_u1_job.py:253-258, 272-275` (`mutants_eavail139_u1.py:54-55`, `receipt-mutants-u1-run.txt:11-12`). However, `check_binding` (`eavail139_u1_job.py:104-114`) ignores relative flag paths (`v.startswith("/")`), allows `f"{od}/../..."` via string-prefix `within(v, od)`, and never calls `base.canonical` on `input_dirs` (detailed in §3), so a rebuilt config can still aim `--flux-universe-file` or `--bank` at the protected originals.
+
+- **BLOCKER 4 — Unchanged S1 config can load an unverified `<tag>_denom_nd.npy`:** **CLOSED.** `make_config_u1.py:198` (`config-ua-lane7.json:335-337, 418-420`) declares `bank_v2/{tag}_denom_nd.npy` in `absent_files` for bank universes, and `eavail139_u1_job.py:134-136, 172-173` verifies `not os.path.lexists(q)` before and after child execution (`dir_ident` at `:168-171` also guards mid-run directory changes). Exercised by `test_eavail139_u1_job.py:277-285` and mutants `R1_ABSENT_BEFORE_OFF` / `R1_ABSENT_AFTER_OFF` (`mutants_eavail139_u1.py:56-57`, `receipt-mutants-u1-run.txt:13-14`).
+
+- **BLOCKER 5 — Producer and imports not bound to historical pin / stale `__pycache__`:** **CLOSED.** `eavail139_u1_job.py:96-103` requires `tool in cfg["code"]`, `base.under(tool, cwd)`, `cwd` within `cfg["deploy"]` or `cfg["hist_pins"]`, and `PYTHONPYCACHEPREFIX` to be an absent path under `cfg["stage_dir"]`. `eavail139_u1.sbatch.template:38-40` fails if any `__pycache__` or `*.pyc` exists in `deploy` or any `hist_pins` worktree. Exercised by `test_eavail139_u1_job.py:260-270`, `test_connect_u1.py:124-146`, and mutants `R1_TOOL_BINDING_OFF` / `R1_PYCACHE_OFF` (`mutants_eavail139_u1.py:52-53`, `receipt-mutants-u1-run.txt:9-10`).
+
+- **BLOCKER 6 — Fetch can read protected bytes via hard link / extra `.npz` / stage `.npz`:** **CLOSED.** `eavail139_u1_connect.template.sh:356-357` adds `-links 1` to both `find` commands; `:369-371` rejects `.npz` unless `n.count("/") == 3` under `out/`; `:480-485` refuses any undeclared file under `out/<step>/`. Exercised by `test_connect_u1.py:197-235` (`receipt-test_connect_u1_run.txt:3-6`).
+
+- **MAJOR 1 — Flux-copy handoff inode swap / transient parent-dir swap:** **CLOSED (residual accepted as stated).** `eavail139_u1_job.py:85-88, 132-133` re-hashes `"copy"` and `"rerun"` inputs via `base.sha256_nofollow` against `known[p][1]` before running the child; exercised by `test_eavail139_u1_job.py:309-324` and mutant `R1_REHASH_OFF` (`mutants_eavail139_u1.py:58`, `receipt-mutants-u1-run.txt:15`). The transient higher-directory swap around child open is a stated residual (`DISPOSITIONS-r1.txt:25-26`).
+
+- **MAJOR 2 — Pin builder accepts wrong artifact or population:** **OPEN.** `make_config_u1.py:116-118, 129-131` now check `A2`'s `source_dir`/`out_dir` and `A3`'s `npz_sha256`/`eavail139.source_dir` (and `bkg_dump.npz` is no longer read from `B1MAN`). However, `make_config_u1.py:111-113` checks `if f[0] in man:` when `man` is keyed by `f[0].rsplit("/", 1)[1]` (`"of_inputs_5d_v2.npz"`), so a duplicate `B1MAN` row for `fetch-run2-20261203/out/of_inputs_5d_v2.npz` still silently overwrites `man["of_inputs_5d_v2.npz"]`, and `test_make_config_u1.py` has no tests exercising `pins()` rejections.
+
+- **MAJOR 3 — Pre-existing product certified as fresh:** **CLOSED (residual accepted as stated).** Explicitly recorded as an accepted stated residual in `DISPOSITIONS-r1.txt:30-31` and `EAVAIL139-BINDING-U1.md:141-143`.
+
+- **MAJOR 4 — Fetch evidence omits protected-read audit on `copy-fu` / omits `rc` on rerun row:** **OPEN.** `eavail139_u1_connect.template.sh:470-471` now requires `rc == 0` on rerun rows, and `:499-502` requires `mode == "copy"` and `rec["src"] == src` on the stage receipt (both exercised in `test_connect_u1.py:197-207`, `receipt-test_connect_u1_run.txt:4`). However, `eavail139_u1_connect.template.sh:496-504` still checks no `reads`, `before`/`after` read identity, opener, or `atime_changed` field on the stage receipt (`test_connect_u1.py:84-86` still passes using a stub receipt without `reads`/`atime_changed`; `reads`/`atime_changed` are checked only in-job by `binding3-eavail139_b3_job.py:251-280`).
+
+- **MAJOR 5 — Submitted wall time can differ from charged allowance:** **CLOSED (per disposition).** `eavail139_u1_connect.template.sh:396-398` enforces `ElapsedRaw <= LIMIT_S` and `"node=1" in rows[0][5].split(",")` on `sacct-job.txt`, exercised by `test_connect_u1.py:200` (`receipt-test_connect_u1_run.txt:4`). (Note: `sbatch` at `eavail139_u1_connect.template.sh:324` still passes the remote path `$ROOT/$NAME.sbatch` rather than stdin.)
+
+- **MAJOR 6 — Completed and logged U-A can be submitted again once root is gone:** **CLOSED.** `eavail139_u1_connect.template.sh:151-152` refuses submit if `" $NAME$"` appears in `$LOG`, exercised by `test_connect_u1.py:148-154` (`receipt-test_connect_u1_run.txt:7`).
+
+- **MINOR 1 — Flag parser accepts flag token as value:** **CLOSED.** `eavail139_u1_job.py:66-67` refuses `v.startswith("--")`, exercised by `test_eavail139_u1_job.py:287-291` and mutant `R1_FLAG_AS_VALUE_OK` (`mutants_eavail139_u1.py:60`, `receipt-mutants-u1-run.txt:17`).
+
+### `r1-agy-report.txt`
+
+- **Defect 1 (BLOCKER) — `eavail139_u1_job.py` rejects `"eavail139-u1/1"` at startup:** **CLOSED.** Same as Codex BLOCKER 1 (`make_config_u1.py:244, 418`, `config-ua-lane{0,4,7}.json`, `test_make_config_u1.py:55-61`, `test_eavail139_u1_job.py`).
+
+- **Defect 2 (MAJOR) — `step_rerun` does not verify `tool` in `cfg["code"]` or `tool_cwd` in pinned worktree:** **CLOSED.** Same as Codex BLOCKER 5 (`eavail139_u1_job.py:96-100`, `test_eavail139_u1_job.py:260-264`, `mutants_eavail139_u1.py:52`, `receipt-mutants-u1-run.txt:9`). (See §3 for `make_config_u1.py:367` breaking U-B `rerun-check_*` against this check.)
+
+- **Defect 3 (MAJOR) — `step_rerun` does not bind `--bank`/`--weights-dir` or check `base.canonical` on `input_dirs` or guard `{tag}_denom_nd.npy`:** **OPEN.** `{tag}_denom_nd.npy` is closed (`absent_files`, Codex BLOCKER 4), and literal undeclared absolute paths / canonical protected `input_dirs` are refused (`eavail139_u1_job.py:104-114`, `test_eavail139_u1_job.py:253-258, 272-275`). However, `eavail139_u1_job.py` still never calls `base.canonical` on `input_dirs`, ignores relative paths in `flags.values()`, and accepts `f"{od}/../..."` via `within(v, od)`.
+
+- **Defect 4 (MAJOR) — Connect template cannot fetch U-B's `rerun-check_<X>` JSON outputs:** **OPEN (code fixed, untested).** `eavail139_u1_connect.template.sh:357, 370, 469, 475-485` now collects, extracts, and verifies `out/<step>/*.json` against `steps.json`. However, `test_connect_u1.py` only tests U-A (`.npz` outputs) and has no test exercising a depth-3 `.json` product in `out/<step>/` (`test_connect_u1.py:210, 216-235`).
+
+- **Defect 5 (MINOR) — `step_rerun` checks `os.lstat(p)` on outputs, not `os.path.realpath(p) == p`:** **OPEN (code fixed, untested).** `eavail139_u1_job.py:179` adds `or os.path.realpath(p) != p`, and `mutants_eavail139_u1.py:76` updates `OUTPUT_MISSING_OK`'s anchor, but `test_eavail139_u1_job.py` contains no test with a symlinked output or symlinked output subdirectory.
+
+- **Defect 6 (MINOR) — `copy-fu` omits `"protected_reads": [FU]`:** **CLOSED.** `make_config_u1.py:242` and `config-ua-lane7.json:291-293` include `"protected_reads": [FU]`; verified by `test_make_config_u1.py:55-61` (`receipt-test_make_config_u1_run.txt:1`).
+
+---
+
+## 2. Rebind Premise and Security Check
+
+**Premise supported by cited lines: YES.**
+- `s5p_numerics@abdc88c5.py:166-168` refuses if `json.loads(str(bz["meta"]))["npz_sha256"] != npz_sha`.
+- `s5p_input_dumps@c1cba7bf.py:157, 166, 181-182` fills `bkg_reco`, `bkg_w`, and `bkg_nd` solely from `und.collect_bkg_nd` on `f.Get("mc_background")` and `und.histnd`.
+- `unfold_nd@c1cba7bf-lines90-130.py:9-12` (lines 98-101) sets `EXTRA_AXES["eavail"]["bkg"] = "sim_background_eavail"` (reco branch, distinct from `truth="MC_eavail"`).
+- `unfold_nd@M-lines560-600.py:4-6` (lines 563-565) shows `collect_bkg_nd` takes no pion-mass argument.
+- `unfold_nd@M-lines260-300.py:9-33` (lines 268-292, check at line 20 = 279) confirms `_eavail_index` enforces `extras[k]["truth"] == "MC_eavail"` and `_apply_eavail_pion` shifts only the truth column (`out[key][k]`).
+- `binding1-READOUT.txt:21-22` confirms run2's C-NULL pass covers `MCreco` (leaving reco-level columns unchanged).
+
+**Can `eavail139_bkg_rebind.py` accept a background not belonging to the patched dump, or let a truth-level array through?**
+- **Background from another dump: No** (under valid sha pins and a valid `eavail139_patch.py` output). `read_pinned` (`eavail139_bkg_rebind.py:45-67`) opens both inputs `O_RDONLY | O_NOFOLLOW`, enforces `S_ISREG` and `st_nlink == 1`, and hashes in one read against `--bkg-sha256` and `--patched-sha256`. Lines `:74-77` require `eavail139_source_sha256` in `--patched`, and `:89-91` require `meta` to be a JSON `dict` with `meta.get("npz_sha256") == source`.
+- **Truth-level array riding along: No.** `eavail139_bkg_rebind.py:78-80` refuses unless `sorted(bz.files) == sorted(KEYS)` (`("bkg_reco", "bkg_w", "bkg_nd", "meta")`, `:37`), and `:98-103` re-loads the written partial with `allow_pickle=False` and verifies `sorted(nz.files) == sorted(KEYS)` plus exact `dtype`, `shape`, and `tobytes()` for `bkg_reco`, `bkg_w`, `bkg_nd`.
+
+---
+
+## 3. New Defects in Changed Lines Only
+
+1. **BLOCKER — `rerun-bkg` crashes in every U-A lane because `out_dir` does not exist and `s5c_dump_bkg.py` never creates it**
+   - Where: `make_config_u1.py:211-220`, `config-ua-lane0.json:158-186`, `eavail139_u1_job.py:155-161`, `s5c_dump_bkg@fc8d1ee8.py:108-111`
+   - Detail: `bkg_step` sets `"out_flag": None`, `"out_dir": "{lane_ns}/out/bkg"`, and `"argv": [..., "--out", "{lane_ns}/out/bkg/bkg_dump.npz"]`. `eavail139_u1_job.py:157` refuses if `os.path.lexists(od)` before child launch and does not create `od`. `s5c_dump_bkg@fc8d1ee8.py:108-111` writes `tmp = a.out.with_name(a.out.name + ".partial.npz")` via `np.savez_compressed(tmp, ...)` without creating `a.out.parent`.
+   - Failing input: Running `eavail139_u1_job.py` on `config-ua-lane0.json` (or any U-A lane `lane0`–`lane7`) fails at `rerun-bkg` with `FileNotFoundError` when `s5c_dump_bkg.py:109` opens `.../lane0/out/bkg/bkg_dump.npz.partial.npz`.
+
+2. **BLOCKER — `eavail139_bkg_rebind.py` crashes in every U-B lane because `rebind_step`'s `out_dir` does not exist**
+   - Where: `eavail139_bkg_rebind.py:94-95`, `make_config_u1.py:300-309`, `eavail139_u1_job.py:155-161`, `test_eavail139_bkg_rebind.py:42`
+   - Detail: `rebind_step` sets `"out_flag": None`, `"out_dir": "{lane_ns}/out/{name}"`, and `"--out"` inside `out_dir`. `eavail139_u1_job.py:157` requires `not os.path.lexists(od)`. `eavail139_bkg_rebind.py:94-95` calls `os.open(a.out + ".eavail139-partial", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)` without creating `os.path.dirname(a.out)`. (`test_eavail139_bkg_rebind.py:42` pre-created `self.out.parent.mkdir()` and missed this.)
+   - Failing input: Running `eavail139_bkg_rebind.py --bkg ... --patched ... --out /tmp/nonexistent_dir/lat_zero_bkg.npz` (or any U-B `rerun-bkg_*` step in `config-ub-lane0.json`–`config-ub-lane7.json`) fails with `FileNotFoundError` (exit `1`, unhandled by `Refused`).
+
+3. **BLOCKER — U-B `rerun-check_*` steps fail `check_binding` because `tool` is under `deploy/` while `tool_cwd` is under `deploy-2c960659/nd-unfolding`**
+   - Where: `make_config_u1.py:334-335, 367`, `eavail139_u1_job.py:99`
+   - Detail: `make_config_u1.py:335, 367` sets `"tool": "{ROOT_B}/deploy/.../fd_ct_check_v2.py"` and `"tool_cwd": "{ROOT_B}/deploy-2c960659/nd-unfolding"`. `eavail139_u1_job.py:99` requires `base.under(tool, cwd)`. Since `.../deploy/...` is not under `.../deploy-2c960659/nd-unfolding/`, `base.under(tool, cwd)` returns `False`.
+   - Failing input: `config-ub-lane0.json` generated by `make_config_u1.py ub`, step `rerun-check_PA` (as well as `PB`, `PC`, `ALL`), immediately STOPs at `eavail139_u1_job.py:100` with `the producer .../deploy/.../fd_ct_check_v2.py is not a code-map file inside a pinned tree`.
+
+4. **BLOCKER — `check_binding` can be bypassed via non-canonical `input_dirs`, relative flag paths, or `out_dir/..` paths**
+   - Where: `eavail139_u1_job.py:98, 104-114, 150-154`
+   - Detail: `check_binding` never calls `base.canonical` / `os.path.realpath` on `input_dirs` or `aux_dirs`, only checks `v.startswith("/")` in `loose` (`:112`), and checks `within(v, od)` using string-prefix `base.under` (`:98`).
+   - Failing input:
+     - `input_dirs: ["/pscratch/sd/j/josephrb/eav139-u1a/../MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware"]` with `--bank` set to that string passes `base.related` (`:105`), `loose` (`:112`), and `os.lstat` `S_ISDIR` (`:152`), letting `s5p_universe.py` read the protected bank;
+     - `--flux-universe-file ../../MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root` (relative to `tool_cwd`) or `--flux-universe-file <out_dir>/../../../../MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root` (omitted from `input_flags`/`inputs`) passes `loose` (`:112`) and reads the protected flux file.
+
+5. **MAJOR — `make_config_u1.py` duplicate-row check in `pins()` uses the wrong key**
+   - Where: `make_config_u1.py:110-113`
+   - Detail: Line `:111` checks `if f[0] in man:` where `f[0]` is `"fetch-run2-20261203/out/of_inputs_5d_v2.npz"`, but `:113` inserts under key `f[0].rsplit("/", 1)[1]` (`"of_inputs_5d_v2.npz"`). Thus `f[0] in man` is always `False`.
+   - Failing input: A `B1MAN` containing two rows with path `fetch-run2-20261203/out/of_inputs_5d_v2.npz` and distinct digests passes `pins()` without refusing and silently uses the second row's digest.
+
+6. **MINOR — `eavail139_bkg_rebind.py:77` crashes on non-scalar `eavail139_source_sha256` instead of `Refused` (exit 2)**
+   - Where: `eavail139_bkg_rebind.py:77`
+   - Detail: `np.asarray(pz["eavail139_source_sha256"]).item()` raises an uncaught `ValueError` (exit 1) if `--patched` contains a multi-element array under `eavail139_source_sha256`, rather than raising `Refused` (exit 2).
+   - Failing input: `--patched` containing `eavail139_source_sha256=np.array(["a", "b"])` at its pinned sha.
+
+NOT READY
