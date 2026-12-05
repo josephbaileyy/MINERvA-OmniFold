@@ -69,7 +69,7 @@ def classify(rc, out, timed_out):
         return "INVALID", "timeout"
     fails = re.findall(r"^FAIL: (\S+) \((\S+?)\)", out, re.M)
     errs = re.findall(r"^ERROR: (\S+) \((\S+?)\)", out, re.M)
-    collect = [n for n, c in errs if "_FailedTest" in c or "loader" in c]
+    collect = [n for n, c in errs if c.startswith("unittest.loader.")]   # the loader's class, never a test's name (M47)
     if collect or re.search(r"^(ImportError|ModuleNotFoundError|SyntaxError)\b", out, re.M):
         return "INVALID", "an import or collection error: " + ", ".join(sorted(set(collect)) or ["import"])
     if (fails or errs) and rc not in (0, None):
