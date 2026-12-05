@@ -1,0 +1,36 @@
++-o IOPMrootDomain  <class IOPMrootDomain, id 0x100000263, registered, matched, active, busy 0 (46388 ms), retain 207>
+    {
+      "SleepStatistics" = <2f50b539be87060000000000000000003f7bd87fc18706003a6ccc88c1870600>
+      "Wake Type" = "UserActivity Assertion"
+      "IOPMUserTriggeredFullWake" = Yes
+      "Supported Features" = {"WakeByCalendarDate"=32964615,"MaintenanceWakeCalendarDate"=33030151,"SleepServiceWakeCalendarKey"=33095687,"PowerByCalendarDate"=33161223,"PowerRelativeToShutdown"=33292295,"WakeOnMagicPacket"=33423367,"WakeRelativeToSleep"=33226759,"AdaptiveDimming"=32899079,"Hibernation"=32833543}
+      "IOPreviewBuffer" = ({"address"=0,"length"=30982144})
+      "DriverPMAssertionsDetailed" = ({"Assertions"=1,"ModifiedTime"=7705251756581665190,"Owner"="com.apple.pci.hostBridge.preventSleep","RegistryEntryID"=0,"CreatedTime"=0,"Level"=0,"ID"=500},{"Assertions"=1,"ModifiedTime"=7715290761600323487,"Owner"="com.apple.pci.hostBridge.preventSleep","RegistryEntryID"=0,"CreatedTime"=0,"Level"=0,"ID"=501},{"Assertions"=1,"ModifiedTime"=7705251756581679682,"Owner"="com.apple.pci.hostBridge.preventSleep","RegistryEntryID"=0,"CreatedTime"=0,"Level"=0,"ID"=502},{"Assertions"=1,"ModifiedTime"=7705251756581686993,"Owner"="com.apple.pci.hostBridge.preventSleep","RegistryEntryID"=0,"CreatedTime"=0,"Level"=0,"ID"=503},{"Assertions"=1,"ModifiedTime"=0,"Owner"="AppleHPMARMI2C","RegistryEntryID"=4294968695,"CreatedTime"=0,"Level"=0,"ID"=530},{"Assertions"=1,"ModifiedTime"=0,"Owner"="AppleHPMARMI2C","RegistryEntryID"=4294968738,"CreatedTime"=0,"Level"=0,"ID"=531},{"Assertions"=1,"ModifiedTime"=0,"Owner"="AppleHPMARMI2C","RegistryEntryID"=4294968693,"CreatedTime"=0,"Level"=0,"ID"=532},{"Assertions"=1,"ModifiedTime"=0,"Owner"="AppleHPMARMI2C","RegistryEntryID"=4294968690,"CreatedTime"=0,"Level"=0,"ID"=533},{"Assertions"=32,"ModifiedTime"=0,"Owner"="acio2","RegistryEntryID"=4294968519,"CreatedTime"=0,"Level"=0,"ID"=534},{"Assertions"=32,"ModifiedTime"=0,"Owner"="acio0","RegistryEntryID"=4294968296,"CreatedTime"=0,"Level"=0,"ID"=547},{"Assertions"=1,"ModifiedTime"=0,"Owner"="IOThunderboltControllerType5","RegistryEntryID"=4294969094,"CreatedTime"=0,"Level"=0,"ID"=548},{"Assertions"=32,"ModifiedTime"=0,"Owner"="acio1","RegistryEntryID"=4294968065,"CreatedTime"=0,"Level"=0,"ID"=549},{"Assertions"=1,"ModifiedTime"=0,"Owner"="IOThunderboltControllerType5","RegistryEntryID"=4294969198,"CreatedTime"=0,"Level"=0,"ID"=551},{"Assertions"=1,"ModifiedTime"=0,"Owner"="IOThunderboltControllerType5","RegistryEntryID"=4294969259,"CreatedTime"=0,"Level"=0,"ID"=552},{"Assertions"=256,"ModifiedTime"=7715292440932302532,"Owner"="en0","RegistryEntryID"=4294971287,"CreatedTime"=7705252370762358269,"Level"=255,"ID"=556})
+      "IOHibernateState" = <00000000>
+      "IOPowerManagement" = {"ChildrenPowerState"=0,"DevicePowerState"=4,"CurrentPowerState"=4,"CapabilityFlags"=2,"MaxPowerState"=4,"DriverPowerState"=2}
+      "Standby Enabled" = Yes
+      "IOPMSystemSleepType" = 7
+      "IOAppPowerStateInterest" = "IOCommand is not serializable"
+      "System Capabilities" = 15
+      "BootSessionUUID" = "REDACTED"
+      "IOUserClientClass" = "RootDomainUserClient"
+      "Hibernate Mode" = 3
+      "Hibernate File" = "/var/vm/sleepimage"
+      "AppleClamshellCausesSleep" = Yes
+      "AppleClamshellState" = No
+      "SleepDisabled" = Yes
+      "DestroyFVKeyOnStandby" = No
+      "Last Sleep Reason" = "Maintenance Sleep"
+      "SystemPowerProfileOverrideDict" = {}
+      "DriverPMAssertions" = 256
+      "IOPMSystemSleepParameters" = <02000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000>
+      "Hibernate File Min" = 2147483648
+      "IOPMUserIsActive" = Yes
+      "IOPriorityPowerStateInterest" = "IOCommand is not serializable"
+      "IOGeneralInterest" = "IOCommand is not serializable"
+      "Wake Reason" = "smc.sysState.Wake(0x70070000) lid SMC.OutboxNotEmpty"
+      "SleepWakeUUID" = "REDACTED"
+      "IOSleepSupported" = Yes
+    }
+    
+

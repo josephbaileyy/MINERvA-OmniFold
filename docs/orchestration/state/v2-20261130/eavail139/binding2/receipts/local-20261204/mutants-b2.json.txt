@@ -1,0 +1,609 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "fedbf5ef7cceab4b8a33a2029bec58203d3374a2395716b0b6205eb78c79315b",
+ "files": {
+  "eavail139_b2_job.py": "2241a8be39a8e503e0b27c6eebf6a37b840ce135f429f723139e4e84b6ed19f8",
+  "test_eavail139_b2_job.py": "8725009bc7407eefedc6ad6e54ec5f28e4933daef116ac578e5a8e970f8489e6",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "8610841768d71e862f304fefca56f9276555b90e135b4f1766e03a7e4f2be7f6",
+  "test_fill_b2.py": "914c252d6c1a3d5dd9d46c3c379370683ac57364a3798963c66cdefb0ee12531"
+ },
+ "controls": {
+  "job": {
+   "rc": 0,
+   "tests": 77,
+   "not_ok": []
+  },
+  "cexact": {
+   "rc": 0,
+   "tests": 20,
+   "not_ok": []
+  },
+  "fill": {
+   "rc": 0,
+   "tests": 21,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "fill",
+   "name": "M18_REGEN_BYTES_OFF",
+   "test": "test_a_changed_step_or_pin_refuses",
+   "verdict": "killed",
+   "why": "test_a_changed_step_or_pin_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "M18_REGEN_SET_OFF",
+   "test": "test_an_extra_or_missing_config_refuses",
+   "verdict": "killed",
+   "why": "test_an_extra_or_missing_config_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_CONFIG_ENV_SCRUB_OFF",
+   "test": "test_r4_a_config_that_restores_a_scrubbed_variable_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_MANIFEST_NOT_EXCLUSIVE",
+   "test": "test_r2_a_manifest_made_by_another_writer_is_never_replaced",
+   "verdict": "killed",
+   "why": "test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_VERDICT_DIGEST_CONTRADICTION_OFF",
+   "test": "test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses",
+   "verdict": "killed",
+   "why": "test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_RECEIPT_MODE_OFF",
+   "test": "test_r4_a_receipt_of_another_mode_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_receipt_of_another_mode_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_HOOK_PY_ONLY",
+   "test": "test_r4_a_sitecustomize_package_on_pythonpath_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "P5_SLURM_OFF",
+   "test": "test_not_in_slurm_refused",
+   "verdict": "killed",
+   "why": "test_not_in_slurm_refused FAIL"
+  },
+  {
+   "target": "job",
+   "name": "P4_NS_RELATED_OFF",
+   "test": "test_namespace_related_to_protected_refused",
+   "verdict": "killed",
+   "why": "test_namespace_related_to_protected_refused FAIL"
+  },
+  {
+   "target": "job",
+   "name": "P2_UNKNOWN_KIND_OFF",
+   "test": "test_unknown_kind_refused",
+   "verdict": "killed",
+   "why": "test_unknown_kind_refused FAIL"
+  },
+  {
+   "target": "job",
+   "name": "P4_STAGE_DIR_NONEMPTY_OFF",
+   "test": "test_a_stray_file_in_the_stage_dir_refuses",
+   "verdict": "killed",
+   "why": "test_a_stray_file_in_the_stage_dir_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "P2_EXEMPT_OUTSIDE_STAGE_OFF",
+   "test": "test_exempt_input_outside_stage_refused_at_preflight",
+   "verdict": "killed",
+   "why": "test_exempt_input_outside_stage_refused_at_preflight FAIL"
+  },
+  {
+   "target": "job",
+   "name": "CONFIG_STAGE_SHA_HEX_OFF",
+   "test": "test_config_stage_sha_must_be_hex",
+   "verdict": "killed",
+   "why": "test_config_stage_sha_must_be_hex FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_SHA_CHECK_OFF",
+   "test": "test_stage_sha_mismatch_stops_and_removes_copy",
+   "verdict": "killed",
+   "why": "test_stage_sha_mismatch_stops_and_removes_copy FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_NO_EXCL",
+   "test": "test_stage_never_truncates_an_existing_destination",
+   "verdict": "killed",
+   "why": "test_stage_never_truncates_an_existing_destination FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_MISSING_FLAG_OFF",
+   "test": "test_missing_mcfile_refuses_before_exec",
+   "verdict": "killed",
+   "why": "test_missing_mcfile_refuses_before_exec FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_OUTSIDE_NS_OFF",
+   "test": "test_path_outside_namespace_refuses_before_exec",
+   "verdict": "killed",
+   "why": "test_path_outside_namespace_refuses_before_exec FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_PRINTED_SHA_OFF",
+   "test": "test_printed_sha_must_match_file",
+   "verdict": "killed",
+   "why": "test_printed_sha_must_match_file FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_INPUT_CHANGED_OFF",
+   "test": "test_input_changed_during_dump_stops",
+   "verdict": "killed",
+   "why": "test_input_changed_during_dump_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "CNULL_OFF",
+   "test": "test_cnull_pass_and_pilot_stop",
+   "verdict": "killed",
+   "why": "test_cnull_pass_and_pilot_stop FAIL"
+  },
+  {
+   "target": "job",
+   "name": "CNULL_PILOT_TEXT_OFF",
+   "test": "test_cnull_pass_and_pilot_stop",
+   "verdict": "killed",
+   "why": "test_cnull_pass_and_pilot_stop FAIL"
+  },
+  {
+   "target": "job",
+   "name": "UNSTAGE_IDENTITY_OFF",
+   "test": "test_unstage_refuses_a_replaced_file_and_keeps_it",
+   "verdict": "killed",
+   "why": "test_unstage_refuses_a_replaced_file_and_keeps_it FAIL"
+  },
+  {
+   "target": "job",
+   "name": "UNSTAGE_OWNERSHIP_OFF",
+   "test": "test_unstage_without_a_clean_stage_stops",
+   "verdict": "killed",
+   "why": "test_unstage_without_a_clean_stage_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "BKG_KEYSET_OFF",
+   "test": "test_g10_a_missing_bkg_array_stops",
+   "verdict": "killed",
+   "why": "test_g10_a_missing_bkg_array_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "BKG_META_LINK_OFF",
+   "test": "test_m16_bkg_meta_must_name_the_npz",
+   "verdict": "killed",
+   "why": "test_m16_bkg_meta_must_name_the_npz FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_READBACK_OFF",
+   "test": "test_g6_a_bad_readback_stops_and_removes",
+   "verdict": "killed",
+   "why": "test_g6_a_bad_readback_stops_and_removes FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_MTIME_NOT_CARRIED",
+   "test": "test_b2_stage_carries_the_source_mtime",
+   "verdict": "killed",
+   "why": "test_b2_stage_carries_the_source_mtime FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DUMP_INPUT_NOT_PRODUCED_OFF",
+   "test": "test_b6_dump_refuses_an_input_no_step_produced",
+   "verdict": "killed",
+   "why": "test_b6_dump_refuses_an_input_no_step_produced FAIL"
+  },
+  {
+   "target": "job",
+   "name": "PREFLIGHT_OUT_OK_BYPASSED",
+   "test": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out",
+   "verdict": "killed",
+   "why": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STAGE_SRC_UNBOUND",
+   "test": "test_m7_src_must_be_a_literal_file_in_the_cfs_dir",
+   "verdict": "killed",
+   "why": "test_m7_src_must_be_a_literal_file_in_the_cfs_dir FAIL"
+  },
+  {
+   "target": "job",
+   "name": "TOOL_RC_OFF",
+   "test": "test_a_non_zero_tool_exit_stops_even_with_good_json",
+   "verdict": "killed",
+   "why": "test_a_non_zero_tool_exit_stops_even_with_good_json FAIL"
+  },
+  {
+   "target": "job",
+   "name": "TOOL_VERDICT_OFF",
+   "test": "test_the_verdict_is_checked_when_its_rc_is_allowed",
+   "verdict": "killed",
+   "why": "test_the_verdict_is_checked_when_its_rc_is_allowed FAIL (+2 more)"
+  },
+  {
+   "target": "job",
+   "name": "EXEMPT_PATH_OFF",
+   "test": "test_non_exempt_root_read_stops",
+   "verdict": "killed",
+   "why": "test_non_exempt_root_read_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "EXEMPT_OPENER_OFF",
+   "test": "test_wrong_opener_stops",
+   "verdict": "killed",
+   "why": "test_wrong_opener_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "MOVED_ATIME_ACCEPTED",
+   "test": "test_non_exempt_root_read_stops",
+   "verdict": "killed",
+   "why": "test_non_exempt_root_read_stops FAIL (+2 more)"
+  },
+  {
+   "target": "job",
+   "name": "PINS_FROM_STEP_UNCHECKED",
+   "test": "test_a_from_step_pin_without_consumes_stops",
+   "verdict": "killed",
+   "why": "test_a_from_step_pin_without_consumes_stops FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_EVENT_KEY_OFF",
+   "test": "test_event_key_branch_refuses",
+   "verdict": "killed",
+   "why": "test_event_key_branch_refuses FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_MISSING_BRANCH_OFF",
+   "test": "test_missing_branch_refuses",
+   "verdict": "killed",
+   "why": "test_missing_branch_refuses FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_EMPTY_OFF",
+   "test": "test_empty_refused",
+   "verdict": "killed",
+   "why": "test_empty_refused FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NO_SORT",
+   "test": "test_permutation_invariant",
+   "verdict": "killed",
+   "why": "test_permutation_invariant FAIL (+1 more)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NO_NAN_CANON",
+   "test": "test_nan_payloads_and_negative_zero_canonical",
+   "verdict": "killed",
+   "why": "test_nan_payloads_and_negative_zero_canonical FAIL (+1 more)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NO_NEGZERO",
+   "test": "test_nan_payloads_and_negative_zero_canonical",
+   "verdict": "killed",
+   "why": "test_nan_payloads_and_negative_zero_canonical FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_EXISTING_RECEIPT_OFF",
+   "test": "test_existing_receipt_refused",
+   "verdict": "killed",
+   "why": "test_existing_receipt_refused FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_PIN_HEX_OFF",
+   "test": "test_bad_pin_refused",
+   "verdict": "killed",
+   "why": "test_bad_pin_refused FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NOATIME_FALLBACK",
+   "test": "test_no_noatime_refuses_without_fallback",
+   "verdict": "killed",
+   "why": "test_no_noatime_refuses_without_fallback FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B6_CTIME_OFF",
+   "test": "test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses",
+   "verdict": "killed",
+   "why": "test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B6_COPY_REHASH_OFF",
+   "test": "test_b6_a_copy_not_at_its_receipt_sha_refuses",
+   "verdict": "killed",
+   "why": "test_b6_a_copy_not_at_its_receipt_sha_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M7_STAGE_SRC_NAME_OFF",
+   "test": "test_m7_a_stage_src_with_another_basename_refuses",
+   "verdict": "killed",
+   "why": "test_m7_a_stage_src_with_another_basename_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M7_STAGE_DST_NAME_OFF",
+   "test": "test_m7_a_stage_dst_with_another_name_refuses",
+   "verdict": "killed",
+   "why": "test_m7_a_stage_dst_with_another_name_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M7_STAGED_READ_BINDING_OFF",
+   "test": "test_m7_a_read_of_another_inode_at_the_staged_path_refuses",
+   "verdict": "killed",
+   "why": "test_m7_a_read_of_another_inode_at_the_staged_path_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_IDENTITY_FIELDS_OFF",
+   "test": "test_m10_empty_identity_records_refuse",
+   "verdict": "killed",
+   "why": "test_m10_empty_identity_records_refuse FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_RECEIPT_VERDICT_OFF",
+   "test": "test_m10_a_receipt_verdict_differ_with_exit_zero_refuses",
+   "verdict": "killed",
+   "why": "test_m10_a_receipt_verdict_differ_with_exit_zero_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_STDOUT_VERDICT_OFF",
+   "test": "test_m10_a_stdout_differ_with_a_receipt_equal_refuses",
+   "verdict": "killed",
+   "why": "test_m10_a_stdout_differ_with_a_receipt_equal_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_DIGEST_AGREEMENT_OFF",
+   "test": "test_m10_printed_and_recorded_digests_must_agree",
+   "verdict": "killed",
+   "why": "test_m10_printed_and_recorded_digests_must_agree FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M10_READS_EXACT_OFF",
+   "test": "test_m10_a_receipt_with_an_extra_read_refuses",
+   "verdict": "killed",
+   "why": "test_m10_a_receipt_with_an_extra_read_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M12_UNSTAGE_CEXACT_OFF",
+   "test": "test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy",
+   "verdict": "killed",
+   "why": "test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M14_AUX_WRITE_UNGUARDED",
+   "test": "test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line",
+   "verdict": "killed",
+   "why": "test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M14_CATCHALL_OFF",
+   "test": "test_m14_an_unexpected_exception_is_a_stop",
+   "verdict": "killed",
+   "why": "test_m14_an_unexpected_exception_is_a_stop FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M14_NS_LISTING_OFF",
+   "test": "test_m14_an_oserror_outside_a_tool_lists_the_namespace",
+   "verdict": "killed",
+   "why": "test_m14_an_oserror_outside_a_tool_lists_the_namespace FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M16_DUMP_BKG_SHA_OFF",
+   "test": "test_m16_a_wrong_printed_bkg_sha_refuses",
+   "verdict": "killed",
+   "why": "test_m16_a_wrong_printed_bkg_sha_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M16_BKG_FROM_THE_DUMP_OFF",
+   "test": "test_m16_a_bkg_no_dump_printed_refuses",
+   "verdict": "killed",
+   "why": "test_m16_a_bkg_no_dump_printed_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M16_DUPLICATES_OFF",
+   "test": "test_m16_duplicate_bkg_members_refuse",
+   "verdict": "killed",
+   "why": "test_m16_duplicate_bkg_members_refuse FAIL"
+  },
+  {
+   "target": "job",
+   "name": "N4_META_SHAPE_OFF",
+   "test": "test_n4_a_multi_element_meta_is_a_stop_not_a_crash",
+   "verdict": "killed",
+   "why": "test_n4_a_multi_element_meta_is_a_stop_not_a_crash FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B3_SCRUB_OFF",
+   "test": "test_b3_startup_hooks_never_reach_a_child",
+   "verdict": "killed",
+   "why": "test_b3_startup_hooks_never_reach_a_child FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B3_NOUSERSITE_OFF",
+   "test": "test_b3_startup_hooks_never_reach_a_child",
+   "verdict": "killed",
+   "why": "test_b3_startup_hooks_never_reach_a_child FAIL"
+  },
+  {
+   "target": "job",
+   "name": "B3_PYTHONPATH_OFF",
+   "test": "test_b3_a_pythonpath_outside_the_env_refuses",
+   "verdict": "killed",
+   "why": "test_b3_a_pythonpath_outside_the_env_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M15_PROD_MATCH_OFF",
+   "test": "test_m15_prod_with_another_sha_or_none_refuses",
+   "verdict": "killed",
+   "why": "test_m15_prod_with_another_sha_or_none_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M15_PHASE_OFF",
+   "test": "test_m15_a_pilot_given_a_sha_refuses",
+   "verdict": "killed",
+   "why": "test_m15_a_pilot_given_a_sha_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "M15_NOT_RECORDED",
+   "test": "test_m15_the_pilot_records_the_env_sha",
+   "verdict": "killed",
+   "why": "test_m15_the_pilot_records_the_env_sha FAIL"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_UINT64_WRAPS",
+   "test": "test_m9_uint64_near_2_64_refused",
+   "verdict": "killed",
+   "why": "test_m9_uint64_near_2_64_refused FAIL (+1 more)"
+  },
+  {
+   "target": "cexact",
+   "name": "CX_NEGATIVE_RANGE_OFF",
+   "test": "test_m9_int64_minimum_refused",
+   "verdict": "killed",
+   "why": "test_m9_int64_minimum_refused FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_STEP_ROWS_OF_ANY_JOB",
+   "test": "test_b4_steps_rows_of_another_job_refuse",
+   "verdict": "killed",
+   "why": "test_b4_steps_rows_of_another_job_refuse FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_PREFLIGHT_JOB_OFF",
+   "test": "test_b4_a_preflight_of_another_job_refuses",
+   "verdict": "killed",
+   "why": "test_b4_a_preflight_of_another_job_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_DRIVER_LOG_JOB_OFF",
+   "test": "test_b4_a_driver_log_of_another_job_refuses",
+   "verdict": "killed",
+   "why": "test_b4_a_driver_log_of_another_job_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_ENV_SHA_OFF",
+   "test": "test_m15_a_pilot_without_an_env_sha_refuses",
+   "verdict": "killed",
+   "why": "test_m15_a_pilot_without_an_env_sha_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_CAP_OFF",
+   "test": "test_m17_a_pilot_too_slow_for_the_cap_refuses",
+   "verdict": "killed",
+   "why": "test_m17_a_pilot_too_slow_for_the_cap_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_CAP_MARGIN_OFF",
+   "test": "test_m17_the_boundary",
+   "verdict": "killed",
+   "why": "test_m17_the_boundary FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_ROSTER_OFF",
+   "test": "test_m18_a_config_outside_the_roster_refuses",
+   "verdict": "killed",
+   "why": "test_m18_a_config_outside_the_roster_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "FILL_CONFIG_FIELDS_OFF",
+   "test": "test_m18_a_config_with_another_field_refuses",
+   "verdict": "killed",
+   "why": "test_m18_a_config_with_another_field_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "DECLARED_INPUTS_UNREAD_OFF",
+   "test": "test_p_r1_a_receipt_must_record_reading_every_declared_input",
+   "verdict": "killed",
+   "why": "test_p_r1_a_receipt_must_record_reading_every_declared_input FAIL"
+  },
+  {
+   "target": "job",
+   "name": "STARTUP_HOOK_OFF",
+   "test": "test_p_r1_a_startup_hook_on_pythonpath_refuses",
+   "verdict": "killed",
+   "why": "test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "job",
+   "name": "CONFIG_SHAPE_OFF",
+   "test": "test_p_r1_a_null_config_is_a_config_refusal",
+   "verdict": "killed",
+   "why": "test_p_r1_a_null_config_is_a_config_refusal FAIL"
+  }
+ ],
+ "summary": {
+  "mutants": 82,
+  "killed": 82
+ }
+}

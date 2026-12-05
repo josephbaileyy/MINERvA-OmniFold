@@ -1,0 +1,25 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 77 tests, none skipped); 23 mutants; start 2026-12-05T03:03:40Z
+b-staged-plan-sha-off      killed
+b-log-limit-off            killed
+b-names-exact              killed
+b-squeue-name              killed
+b-squeue-gres              killed
+b-verdict-plan             killed
+b-receipt-digest           killed
+b-limit-minute             killed
+b-record-account           killed
+b-polls-rc                 killed
+t-fetch-smoke-record       killed
+b-probe-shas               killed
+t-lock-off                 killed
+t-plan-pin-off             killed
+t-committed-bd-off         killed
+t-smoke-once-off           killed
+t-fetch-deploy-off         killed
+t-opts-nodes               killed
+t-inv-sacct-rc             killed
+t-jid-regex                killed
+t-squeue-check-off         killed
+t-gpu-gres-off             killed
+t-smoke-table-dup          killed
+end 2026-12-05T09:40:09Z: 23/23 killed

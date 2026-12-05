@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-05T16:03:07Z
+b-read-regular             killed
+t-cancel-confirm           killed
+end 2026-12-05T16:50:45Z: 2/2 killed

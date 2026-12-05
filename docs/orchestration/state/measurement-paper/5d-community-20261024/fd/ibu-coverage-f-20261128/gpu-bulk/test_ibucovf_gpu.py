@@ -81,10 +81,23 @@ class Layout(unittest.TestCase):
         self.assertIn("#SBATCH -q regular\n", g)
         self.assertNotIn("#SBATCH -C cpu", g)
         self.assertNotIn("#SBATCH -A m3246\n", g)
-        rest_g = [ln for ln in g.splitlines() if not ln.startswith(("#SBATCH -A", "#SBATCH -C", "#SBATCH --gpus"))]
+        rest_g = [ln for ln in g.splitlines() if not ln.startswith(("#SBATCH -A", "#SBATCH -C", "#SBATCH --gpus"))
+                  and ln != "export SLURM_STEP_GRES=none"]
         rest_b = [ln for ln in b.splitlines() if not ln.startswith(("#SBATCH -A", "#SBATCH -C"))]
         self.assertEqual(rest_g, rest_b)            # every other line is the bound job script's
         self.assertEqual(g.count("srun --exclusive -n1 -c 64 --mem=110G"), 2)
+
+    def test_steps_take_no_gres(self):   # amendment 5: every srun step runs with SLURM_STEP_GRES=none
+        lanes = [["uni_G18_MaRES_0"], ["lat_G18_Muon_Energy_MINOS_0"]]
+        g = gpu.sbatch_gpu("ibucovf_gpu_bulk_1", lanes, "11:00:00", "/c/config.json", M40, "/o")
+        lines = g.splitlines()
+        self.assertEqual(lines.count("export SLURM_STEP_GRES=none"), 1)
+        i = lines.index("export SLURM_STEP_GRES=none")
+        self.assertEqual(lines[i - 1], "set -eo pipefail")
+        self.assertLess(i, min(k for k, ln in enumerate(lines) if ln.startswith("srun ")))
+        r = gpu.repro_sbatch(str(PKG / "config.json"), M40)
+        self.assertEqual(r.splitlines().count("export SLURM_STEP_GRES=none"), 1)
+        self.assertNotIn("SLURM_STEP_GRES", gpu.jobs.sbatch("ibucovf_x", lanes, "11:00:00", "/c", M40, "/o"))
 
     def test_lane_limits_and_family(self):
         with self.assertRaises(ValueError):
@@ -136,6 +149,28 @@ class Layout(unittest.TestCase):
 
 
 class Gate(unittest.TestCase):
+    def test_gate_matches_the_logged_name(self):   # amendment 5 rev 4 (INVENTED rows, as the elapsed test's)
+        log = {"14": (3600, "ibucovf_gpu_x")}
+        with self.assertRaisesRegex(ValueError, "in sacct but"):
+            gpu.gate_gpu(["14|ibucovf_gpu_y|COMPLETED|100|billing=128"], log, 128, 0)
+
+    def test_gate_refuses_a_bad_elapsed(self):   # amendment 5 rev 3 (INVENTED rows: no recorded elapsed negatives)
+        log = {"14": (3600, "ibucovf_gpu_x")}
+        self.assertTrue(gpu.gate_gpu(["14|ibucovf_gpu_x|COMPLETED|100|billing=128"], log, 128, 0)["pass"])
+        for bad in ("-100", "1.5", "x", ""):
+            with self.assertRaises(ValueError, msg=bad):
+                gpu.gate_gpu(["14|ibucovf_gpu_x|COMPLETED|%s|billing=128" % bad], log, 128, 0)
+
+    def test_read_log_refuses_duplicates_and_bad_limits(self):   # amendment 5 rev 2
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "log"
+            f.write_text("1 900 ibucovf_gpu_smoke\n2 39480 ibucovf_gpu_bulk_1\n")
+            self.assertEqual(gpu.read_log(f), {"1": (900, "ibucovf_gpu_smoke"), "2": (39480, "ibucovf_gpu_bulk_1")})
+            for bad in ("1 900 ibucovf_a\n1 900 ibucovf_b\n", "1 -900 ibucovf_a\n", "1 0 ibucovf_a\n", "1 9x ibucovf_a\n"):
+                f.write_text(bad)
+                with self.assertRaises(ValueError, msg=bad):
+                    gpu.read_log(f)
+
     def test_billing_from_the_job_row(self):
         rows = ["5151|ibucovf_gpurepro|COMPLETED|0:0|600|regular|m3246_g|billing=128,cpu=128,gres/gpu=4"]
         self.assertEqual(gpu.per_node_billing(rows, "5151"), 128)

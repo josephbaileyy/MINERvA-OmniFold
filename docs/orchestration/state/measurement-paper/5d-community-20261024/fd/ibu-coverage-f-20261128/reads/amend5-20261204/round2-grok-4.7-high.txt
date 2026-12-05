@@ -1,0 +1,121 @@
+I'll do a read-only delta review of the round-2 package against the round-1 findings, the revision, and the amendment. First I'll inventory `inputs/` and read the rulings, dispositions, and both round-1 reports.
+
+Round-1 both refused to bind. I’ll read the amendment and the rev-2 driver next, then check each finding against the code.
+
+The driver and bulk module are in. Next I’ll check the log reader, the gate, and whether the new tests actually kill the rev-2 branches.
+
+The round-1 map is in place. I still need exact line cites, the precedent count, the mutant arithmetic, and the amendment SHA table before the verdict.
+
+The dispositions and the mutant list are in. Next I will pin the new gates to line numbers and check the amendment’s counts and hashes against the files.
+
+## Verdict
+
+DO NOT BIND.
+
+Two submit paths still fail open. The new pre-submit emptiness check treats a failed `squeue` or `sacct` as an empty queue, and the new `sbatch` command line still leaves every directive except account, QOS, time, and job name under `SBATCH_*`. The round-1 blockers on the lost reply, the log, and the smoke handoff are closed. The scancel branch matches the director's ruling and fails closed.
+
+## Defects, most severe first
+
+**MAJOR. The pre-submit name check fails open.** `submit_one` runs this remote command with `set -e` and without `pipefail`, and it is not wrapped in `RB` (`ibucovf_bulk_connect.template.sh:238-239`):
+
+`test -z "$(squeue --me -h --name=$name)"; test -z "$(sacct -X -n --name=$name -S now-14days)"`
+
+`test`'s status is what `set -e` sees. A command that exits nonzero and prints nothing makes `test -z` succeed, and `sbatch` runs. That holds whether or not the command substitution inherits `errexit`. `sha256sum -c` is the last stage of its own pipeline, so a hash mismatch still aborts. The fakes always `exit 0` (`test_ibucovf_bulk.py:458`, `:475`). `test_remote_checks_before_sbatch` only injects a printed row (`:968-977`). Nothing refuses a failed empty `squeue` or `sacct`. This is the same class as round-1 codex 9, in new code. The intent file still blocks a sequential retry that does not edit the intent file, so this is the backstop after a human reconciliation, and that backstop fails open.
+
+**MAJOR. Codex 2 is only partly closed, and the disposition calls it fixed.** `--account`, `--qos`, `--time`, and `--job-name` are on the command line (`template.sh:221-225`), and those four outrank `SBATCH_*`. The submit, the per-job `--test-only`, and the premium probe are plain `sbatch` in the login shell (`:229`, `:238`, `:297`). Other remote calls use `env -i` (`:60`). Slurm still lets the environment override every directive that is not repeated on the command line. The script's remaining directives are `-C`, `-N 1`, `--exclusive`, `--no-requeue`, and `--gpus-per-node=4` (`ibucov_f_jobs.py:236-237`, `ibucovf_gpu.py:93`). `squeue_ok` compares only id, name, account, QOS, and limit (`ibucovf_bulk.py:412-418`). A login `SBATCH_GPUS_PER_NODE`, `SBATCH_NODES`, `SBATCH_CONSTRAINT`, or `SBATCH_EXCLUSIVE` submits a different job, the post-submit check keeps it, and `gres/gpu=4` is enforced only at fetch (`template.sh:83`), after the job can have run. `DISPOSITIONS.txt:14-20` and the amendment at line 95 say this is fixed for any `SBATCH_*`. That acceptance does not fail closed.
+
+**MINOR. Grok 7 is partial.** The smoke `.done` check now requires `unit`, `PASS`, `job == jid`, and `deploy_head == M` (`template.sh:359`). The parse is plain `json.loads` (`:358`), as is `read_unit` (`ibucov_f_readout.py:224`). A duplicate key still last-wins. The committed verdict uses `_no_dupes` (`ibucovf_bulk.py:452`). The checksum-table duplicate is closed (`template.sh:341-347`).
+
+**MINOR. An unread post-submit `squeue` does not cancel.** A failed `squeue -j` refuses 6 and does not `scancel` (`template.sh:250-252`). The job is already logged (`:244`), so the next connect hits `names-present` and does not submit again (`:376-378`). The ruling requires a cancel on a mismatched row (`RULING-SCANCEL.txt:2-4`), which is a different branch. This one leaves a live job and stops. `walled` on the cancel itself ignores its status (`template.sh:262-263`); a missing confirm becomes refuse 8 (`:266-269`). The two `cancelled.txt` appends are `|| true` (`:261`, `:264`); the sacct row is still in `cancel-$name.txt`.
+
+**MINOR. The intent file has no lock, and a new file's directory entry is not fsynced.** Reconciliation is by name (`ibucovf_bulk.py:366-378`): one logged job of that name clears every pending line. A rejected `sbatch` leaves the line and every later mode refuses (`template.sh:240`, `test_ibucovf_bulk.py:908-917`). That refusal is sound. `append_line` fsyncs the file descriptor, not the parent directory (`ibucovf_bulk.py:390-396`). Two connects with different `OUT` directories share `IBUCOVF_LOG` and can both pass `intent-check` before either `sbatch`. The same `OUT` is serialized by `mkdir` (`template.sh:182`). The procedure is one connect per mode.
+
+## Round-1 status
+
+Codex 1. **CLOSED.** Bulk and fetch-bulk take the QOS path only from `verdict-check` of a file that is tracked and clean at HEAD (`template.sh:138-145`, `ibucovf_bulk.py:449-461`). A serial smoke writes no verdict (`test_ibucovf_bulk.py:825-831`). `check_verdict` does not re-evaluate the stored step rows.
+
+Codex 2. **PARTIAL.** See the MAJOR above. The four named fields and the upload hash are closed (`template.sh:221-239`). The rest of `SBATCH_*` is not. Calling it fixed does not fail closed.
+
+Codex 3. **CLOSED.** `parse_log` refuses a missing newline, a duplicate id, a limit outside 1..43200, and a bad name (`ibucovf_bulk.py:320-337`). `ibucovf_gpu.read_log` refuses a duplicate id and a non-positive limit (`ibucovf_gpu.py:392-404`). `decide.read_log` is unchanged (`ibucov_f_decide.py:66-73`) and, on this driver, reads the sha-pinned snapshot (`template.sh:130`, `:184-185`, `:200`).
+
+Codex 4. **CLOSED.** The intent line is appended and fsynced before `sbatch` (`template.sh:237`, `ibucovf_bulk.py:381-397`). A later connect refuses a pending name with no logged job (`ibucovf_bulk.py:535-539`). Lost reply and a failed append are tested (`test_ibucovf_bulk.py:919-936`). That acceptance fails closed. The new emptiness check is a separate hole.
+
+Codex 5. **CLOSED.** `check_pairs` requires unique ids, each pair a logged `(jid, name)`, and exactly the plan's names (`ibucovf_bulk.py:464-476`). Fetch compares sacct `JobName` (`template.sh:68-86`, `:406-413`).
+
+Codex 6. **CLOSED.** `staged_plan` reads `SHA256SUMS`, `staged.txt`, and `remap.txt` once and the CLI prints single-quoted paths (`ibucovf_bulk.py:230-252`, `:578-583`). **ACCEPTED-LIMIT, sound:** the stat is `lstat` (`ibucov_f_remote.py:49`) and a copy that changes before the job starts fails the unit's own checks.
+
+Codex 7. **CLOSED.** `deploy_check` runs before the fetch in both fetch modes (`template.sh:321`, `:415`). `bound.json` is written after `merge` (`:436-442`). The end-to-end test calls `verify_fetch` and `read_unit` (`test_ibucovf_bulk.py:725-733`).
+
+Codex 8. **CLOSED.** Duplicate or malformed checksum lines refuse (`template.sh:341-347`). The marker's job and deploy are bound (`:359`). The tests cover FAIL, a wrong job, a wrong deploy, duplicate sums, and a bad digest (`test_ibucovf_bulk.py:833-848`).
+
+Codex 9. **CLOSED** for the old grep. `names-present` matches the field exactly and returns 1 when a name is present (`ibucovf_bulk.py:355-363`, `:530-534`). The shell has `set -o pipefail` (`template.sh:33`). The new remote `test -z` is the MAJOR above.
+
+Codex 10. **CLOSED.** The cert must cover `CALLS * (WALL + 10) + FETCHES * (FETCH_WALL + 10) + 600` (`template.sh:165-178`). Smoke is 13 calls, and the test refuses 3000 s against 3070 s (`test_ibucovf_bulk.py:1034-1039`). The extra calls fail closed. **ACCEPTED-LIMIT, sound:** the 900 s fetch wall sits on `do_fetch`, which reads every file into memory and then builds the tar (`ibucov_f_remote.py:144-175`). A slow fetch refuses.
+
+Codex 11. **CLOSED.** `load_plan` requires the declared unit set and `limit == hms(limit_s)` (`ibucovf_bulk.py:107-123`). `test_plan_is_deterministic_and_committed` compares `plan()` to the committed JSON (`test_ibucovf_bulk.py:63-68`). `hms` always ends in `:00` (`ibucov_f_jobs.py:61-62`). The committed limits are minute-aligned (GPU 39480, 39420, 39540, 39120; CPU 39600, 39300). A non-aligned `limit_s` would be submitted at `limit_s // 60` and then cancelled by `squeue_limit`.
+
+Codex 12. **CLOSED.** The named equivalent mutants are gone, each with a `# REMOVED` reason, and `t-premium-probe-grep` is live (`mutants_ibucovf_bulk.py:171`) and reached by `FAKE_TESTONLY_NOPHRASE` (`test_ibucovf_bulk.py:735-739`). The unit-name conjunct was dropped rather than re-mutated; see tests.
+
+Codex 13. **CLOSED** for the cases it named. Account, `gres/gpu=2`, a wrong name, QOS, both GO predicates, a non-jid reply, a lost reply, and a failed append are tested (`test_ibucovf_bulk.py:850-866`, `:779`, `:979`, `:919`, `:929`). A kill now requires every test to have run with none skipped (`mutants_ibucovf_bulk.py:303-311`).
+
+Codex 14. **ACCEPTED-LIMIT, sound.** No recorded `squeue` row is in the bundle; the test labels the format DERIVED (`test_ibucovf_bulk.py:332-334`). For the committed limits, `squeue_limit` (`ibucovf_bulk.py:400-409`) prints `15:00`, `10:58:00`, `10:57:00`, `10:59:00`, `10:52:00`, `11:00:00`, and `10:55:00`. Those strings are the same with a zero-padded hour. The comparison does not strip fields (`:415-418`). GPU `%q` must be exactly `gpu_regular` or `gpu_premium` (`:54-55`); CPU accepts `regular` or `regular_1`. A mismatch cancels that jid only, requires a sacct state beginning `CANCELLED`, and refuses 6 or 8 with no further submit (`template.sh:259-269`, `test_ibucovf_bulk.py:947-966`). A wrong derived `%l` or `%q`, or a padded default field width, cancels a real job. It does not leave the job running.
+
+Codex 15. **CLOSED.** Names match as whole fields (`ibucovf_bulk.py:355-363`). Appends check the trailing newline and fsync (`:381-397`). `end_utc.txt` is checked (`template.sh:446`). The premium probe saves grep's status (`:298-300`).
+
+Codex 16. **CLOSED** for the plan pin: the test calls `plan()` and compares bytes (`test_ibucovf_bulk.py:63-68`). Check-only also asserts that `ssh.log` is absent (`:1077-1081`). The writer of that log is `tg.FAKE_SSH` in `test_ibucovf_gpu.py`, which is not in this bundle, so that half is unverified here.
+
+Grok 1. **CLOSED.** Same evidence as codex 4.
+
+Grok 2. **CLOSED.** `cpu_gate` drops names that start with `ibucovf_gpu` before `attempts_from` (`ibucovf_bulk.py:427-433`). Three unfinished 43200 s GPU jobs still pass the CPU bulk (`test_ibucovf_bulk.py:749-754`). Three CPU-family jobs of that size refuse (`:1069-1074`).
+
+Grok 3. **NOT REPRODUCED** for the abort. `DISPOSITIONS.txt:78-80` records 86 unique anchors at `57baea6b`; that command was not re-run here. The rev-2 smoke and bulk gate strings differ (`template.sh:287`, `:383`). A non-unique anchor now returns 2 before any kill is scored (`mutants_ibucovf_bulk.py:294-296`). The equivalent-mutant half is codex 12.
+
+Grok 4. **CLOSED.** Same evidence as codex 9.
+
+Grok 5. **CLOSED** for 4096, which is labelled INVENTED (`test_ibucovf_bulk.py:426-429`).
+
+Grok 6. **CLOSED.** Same evidence as codex 6.
+
+Grok 7. **PARTIAL.** See the MINOR above.
+
+Grok 8. **CLOSED.** The GPU row requires an AllocTRES item exactly `gres/gpu=4` (`template.sh:83`). The fetch negative writes `gres/gpu=2` and expects rc 5 (`test_ibucovf_bulk.py:856-865`). `t-gpu-qos-any` is killed by the bare `premium` row in that same test (`:857`).
+
+## What rev 2 added, and it holds
+
+The scancel branch cancels `$jid` from this call's regex only (`template.sh:242-243`, `:263`). `cancelled_ok` requires one row of that id whose state starts with `CANCELLED` (`ibucovf_bulk.py:421-424`). Refuse 6 and refuse 8 both `exit` (`template.sh:67`). `test_squeue_mismatch_cancels_and_stops` expects `scancel.log == "70002\n"`, `nsubmit == 2`, and a `CANCELLED` confirm (`test_ibucovf_bulk.py:947-959`). The unconfirmed case expects rc 8 (`:961-966`). That matches `RULING-SCANCEL.txt`.
+
+Cert arithmetic matches the code. Smoke `CALLS=13` gives 3070 s. Fetch-smoke is 4 calls at `WALL`. Fetch-bulk is `1 + NJ` calls at `WALL` plus `NJ` fetches at 900 s (`template.sh:167-172`). Bulk `6 + 6*NJ` is larger than the calls the body makes. The surplus fails closed.
+
+`deploy_check` runs before each fetch, and `bound.json` is written after the merge. The smoke verdict must be committed and clean in its own checkout, and its jid, pair, deploy, plan sha, and `qos_path` are checked.
+
+## Tests and mutants
+
+The runner's count works. AST count of `test_*` in `Bulk`, `BulkRev2`, and `BulkDriver` is 13 + 7 + 32 = 52. Baseline exit 7 unless rc is 0, `Ran N` equals that count, and stderr has no `skipped=` (`mutants_ibucovf_bulk.py:249-264`, `:280-285`). A kill requires rc nonzero, `ran == 52`, and no skip (`:303-311`). rc 0 is a survivor even if the `Ran` line is missing, so a skip is not counted as a kill. `BulkDriver` is `skipUnless(tg.REPO)` (`test_ibucovf_bulk.py:577`), so a missing repo fails the baseline.
+
+Live mutants: 122, all names unique. Eighteen `REMOVED <id>` tokens match the amendment. The same sentence also names `t-mkdir-p` (`mutants_ibucovf_bulk.py:168`), so 19 names are retired and 18 tokens are counted. I did not re-derive the 54-new / 12-re-pointed split; the file does not label it. `b-cpu-gate-keep`, `b-verdict-jid`, `t-cert-budget`, `b-record-qos-one`, `b-log-find-once`, and `t-premium-probe-grep` each have a test that fails if the mutant is applied. They are not survivors.
+
+**MINOR. One rev-2 conjunct has neither a negative nor a mutant.** `d.get("unit") != u` (`template.sh:359`). The fake always writes `"unit": u` from the filename (`test_ibucovf_bulk.py:548`). The old mutant was `if d.get("unit") != u or d.get("verdict") != "PASS"` (`rev2.diff` around the `t-smoke-pass-off` removal). The replacement mutants cover verdict, job, and deploy only (`mutants_ibucovf_bulk.py:205-207`). The removal comment says a wrong unit cannot be reached because the tar names are fixed (`:145-147`). The JSON field is independent of the member name. The check still fails closed if a bad unit appears.
+
+`1234` is the passing invented size when remap records none (`test_ibucovf_bulk.py:193`) and is not marked INVENTED there. `4096`, `gpu_premium`, and `to start at` are marked (`:429`, `:559`, `:497-513`). I did not find an assertion in the bulk tests that cannot fail. The plan-pin comparison and the `read_unit` unit check both observe computed values.
+
+GPU tests and GPU mutants are not in `inputs/`. The 91-test and 150-mutant runs were not executed.
+
+## Amendment text
+
+These present-file shas match the table in `IBUCOV-F-BINDING-3-AMENDMENT-5.md:22-33`: `ibucovf_gpu.py` `cc48575c…`, `ibucovf_bulk.py` `dc07a1d2…`, the template `bc9da459…`, `make_bulk_driver.py` `4d350d3b…`, both plan JSON files `711f9280…` and `1e6870b7…`, `test_ibucovf_bulk.py` `454bb1c5…`, `mutants_ibucovf_bulk.py` `9669f193…`. The template pins for decide, jobs, and remote match the copies here (`template.sh:51-53`). The 52-test count and the 122-mutant count match. Precedent entries that start with `docs/` are 66, and the cited authorization and decision lines are in `amend5-premium-precedent.txt`. Held hours match the plan limits: 157560 s is 43.77 h, times 2 is 87.53; CPU 78900 s is 21.92 h.
+
+**MINOR. The amendment contradicts the driver in several places.**
+
+- "Every mode first runs deploy_check" (`amendment:61-62`). The common prefix is pins, the log, the intent file, and the cert. `--check-only` exits before any ssh (`template.sh:180`). `deploy_check` is inside each mode body, after the fence or the sacct rows.
+- Fetch-bulk step 5 puts `deploy_check` after the merge (`amendment:107`). The code runs it before the fetch (`template.sh:415`) and writes `bound.json` after the merge (`:438-442`). The safety property holds. The order text does not.
+- "No `_bulk_` name" and "a grep counts as absent only when it exits 1" (`amendment:85`). The code is exact-name `names-present`, rc 0 when absent and rc 1 when present (`ibucovf_bulk.py:530-534`, `template.sh:376-378`).
+- "The returned id must be digits only" (`amendment:96`). The regex allows an optional `;cluster` suffix and keeps the digits (`template.sh:242`).
+- "Command-line options outrank any `SBATCH_*`" (`amendment:95`). Only the four flags on the command line do.
+- The known-gap sentence (`amendment:169`) repeats the false unreachable-unit reason.
+- The table says the GPU mutant file has "4 for this amendment" (`:25`). The evidence section says "GPU 150 (2 new)" (`:166`). Those files are not in this bundle, so neither number is checkable. The bulk "611 s" and GPU "139 s" runs were not re-executed.
+- Accepted limits say the runner "scores any nonzero suite exit as a kill" (`:179`). A nonzero exit with the wrong test count or a skip is `BROKEN`, not killed (`mutants_ibucovf_bulk.py:307-311`). The next sentence, and line 166, describe the code.
+- "1234 in a unit test" is "labelled as invented in the tests" (`amendment:143`). The assignment at `test_ibucovf_bulk.py:193` has no such label.
+
+`ibucovf_gpu_connect.sh`, `test_ibucovf_gpu.py`, `mutants_ibucovf_gpu.py`, the generated `ibucovf_bulk_connect.sh`, and `launch-iris-a5.sh` are not in `inputs/`, so those five table shas are unverified.
+
+DO NOT BIND.
