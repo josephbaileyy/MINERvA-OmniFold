@@ -1,1 +1,2 @@
+REGEN OK: every config and protected-list.txt is the generator's bytes (pilot and prod)
 FILL-CHECK OK: /Users/josephbailey/eav139-optr-wt/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_pilot.sh sha256 ae0e5803056a2bf8d99d63a3bbe4eb2c8e2634e6e8663f5e71422d0474575f25

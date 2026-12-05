@@ -1,13 +1,13 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "8fe2b758b3c77a83275ef1b6fa2b02d92098184d2a85592d3192e1c05f73c6f7",
+ "harness_sha256": "fedbf5ef7cceab4b8a33a2029bec58203d3374a2395716b0b6205eb78c79315b",
  "files": {
   "eavail139_b2_job.py": "2241a8be39a8e503e0b27c6eebf6a37b840ce135f429f723139e4e84b6ed19f8",
   "test_eavail139_b2_job.py": "8725009bc7407eefedc6ad6e54ec5f28e4933daef116ac578e5a8e970f8489e6",
   "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
-  "fill_connect_b2.py": "135d5ca42612391c0b0407184a252cc6f8f23f45bddb92d4c76299bf568b45f2",
-  "test_fill_b2.py": "9cb7b131b75c8169dba3fb67de0b913c4586b50bd0bed106fd1c2905d00bc13b"
+  "fill_connect_b2.py": "8610841768d71e862f304fefca56f9276555b90e135b4f1766e03a7e4f2be7f6",
+  "test_fill_b2.py": "914c252d6c1a3d5dd9d46c3c379370683ac57364a3798963c66cdefb0ee12531"
  },
  "controls": {
   "job": {
@@ -22,11 +22,25 @@
   },
   "fill": {
    "rc": 0,
-   "tests": 16,
+   "tests": 21,
    "not_ok": []
   }
  },
  "mutants": [
+  {
+   "target": "fill",
+   "name": "M18_REGEN_BYTES_OFF",
+   "test": "test_a_changed_step_or_pin_refuses",
+   "verdict": "killed",
+   "why": "test_a_changed_step_or_pin_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "M18_REGEN_SET_OFF",
+   "test": "test_an_extra_or_missing_config_refuses",
+   "verdict": "killed",
+   "why": "test_an_extra_or_missing_config_refuses FAIL"
+  },
   {
    "target": "job",
    "name": "R4_CONFIG_ENV_SCRUB_OFF",
@@ -589,7 +603,7 @@
   }
  ],
  "summary": {
-  "mutants": 80,
-  "killed": 80
+  "mutants": 82,
+  "killed": 82
  }
 }

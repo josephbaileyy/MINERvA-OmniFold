@@ -1,4 +1,6 @@
-2026-12-05T00:56:23Z
+2026-12-05T01:14:54Z
+fill:M18_REGEN_BYTES_OFF: killed (test_a_changed_step_or_pin_refuses FAIL (+1 more))
+fill:M18_REGEN_SET_OFF: killed (test_an_extra_or_missing_config_refuses FAIL)
 job:R4_CONFIG_ENV_SCRUB_OFF: killed (test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL)
 job:R2_MANIFEST_NOT_EXCLUSIVE: killed (test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL)
 job:R4_VERDICT_DIGEST_CONTRADICTION_OFF: killed (test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses FAIL)
@@ -79,6 +81,6 @@ fill:FILL_CONFIG_FIELDS_OFF: killed (test_m18_a_config_with_another_field_refuse
 job:DECLARED_INPUTS_UNREAD_OFF: killed (test_p_r1_a_receipt_must_record_reading_every_declared_input FAIL)
 job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more))
 job:CONFIG_SHAPE_OFF: killed (test_p_r1_a_null_config_is_a_config_refusal FAIL)
-mutants: 80/80 killed
+mutants: 82/82 killed
 rc=0
-2026-12-05T01:01:09Z
+2026-12-05T01:20:49Z
