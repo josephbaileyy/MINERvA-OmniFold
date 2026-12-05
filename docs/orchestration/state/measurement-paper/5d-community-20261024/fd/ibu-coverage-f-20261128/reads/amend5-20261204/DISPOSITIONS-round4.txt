@@ -1,0 +1,33 @@
+IBUCOV-F amendment 5: dispositions of the round-4 (last) reads of 3e3f6827 (rev 4 + text)
+
+Readers: Grok 1.0.100 (-m grok-4.7 --reasoning-effort high, --sandbox read-only): BIND, "No finding is STOP-(a),
+STOP-(b), or STOP-(c)". codex-school2 (gpt-6.2-sol): DO NOT BIND, four STOP-tagged findings. Reports committed before
+triage (9a97e317). The director's stop rule (round4-input-RULING-STOP.txt) and closure ruling of 2026-12-05 apply:
+the director ruled that none of codex's four can yield a wrong physics result (fetch-bulk verifies every product
+before bound.json), that 2-4 need adversarial same-user races or triple state loss, and that they be hardened
+cheaply in rev 4.1 by tier3-design, with the director's own diff review as the closure and no further read.
+
+codex STOP-tagged
+ 1  STOP-(a) smoke markers not re-checked by bulk   STATED LIMIT (the director's ruling: item 4 only "if a few lines";
+                                                    re-checking the markers needs a verdict-schema, fetch-smoke and
+                                                    fixture change). No wrong result can be accepted: every bulk
+                                                    product passes fetch-bulk's marker and read_unit checks.
+ 2  STOP-(b) job file swapped for a symlink         FIXED (rev 4.1): test -f $jobf; test ! -L $jobf; test ! -L $NS/jobs
+                                                    in the submit command, before cp. Test test_rev41_jobf_symlink_refuses;
+                                                    mutant t41-jobf-link-off. The after-hash replacement of the private
+                                                    copy by a same-user process stays a stated limit.
+ 3  STOP-(b) staged ancestor symlink (inherited)    FIXED (rev 4.1): realpath -e -- <paths> must print each path back
+                                                    unchanged. Tests test_rev41_staged_ancestor_alias_refuses and
+                                                    test_rev41_staged_real_rows; mutants t41-realpath-off, b41-real-equal.
+ 4  STOP-(c) second set after 14 days + state loss  FIXED (rev 4.1): the bulk inventory adds sacct since GPU_SINCE
+                                                    (2026-11-24); the pre-submit sacct --name uses GPU_SINCE. Test
+                                                    test_rev41_bulk_inventory_reaches_gpu_since (the fake sacct also
+                                                    refuses a --name query outside that window); mutants
+                                                    t41-inv-since-off, t41-presubmit-since.
+
+codex LIMIT-ONLY (all stated in the text): cancel timing typical, not a hard bound; order and ledger prose; controls in
+NPZ metadata, placeholder ROOT bytes, C-MAP not exercised by the fixture; the stale "REMOVED t-submit-fail-off"
+comment (corrected in rev 4.1); the 1:05:00 ruling absent from the read inputs; run timings not re-verified by the
+readers.
+
+Grok: no STOP finding; its LIMIT-ONLY points are covered by the same stated limits.

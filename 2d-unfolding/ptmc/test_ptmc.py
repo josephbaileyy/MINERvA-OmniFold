@@ -5,9 +5,11 @@ scikit-learn. The deploy tree is built once by make_tree.sh (archive mode) from 
 """
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +35,10 @@ except Exception:  # pragma: no cover
 PT = [0, 0.07, 0.15, 0.25, 0.33, 0.40, 0.47, 0.55, 0.70, 0.85, 1.00, 1.25, 1.50, 2.50, 4.50]
 PZ = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 40, 60]
 TD = Path(tempfile.mkdtemp(prefix="ptmc-test-"))
+# every directory this module and test_ptmc_score make is under TD; removed once at process exit, whichever of the two
+# modules ran (a tearDownModule would remove it under the other module in a shared process) (2026-12-05: mutation
+# campaigns left one TD and eight bare mkdtemp directories per run in the shared TMPDIR)
+atexit.register(shutil.rmtree, TD, True)
 _TREE = {}
 
 
@@ -561,7 +567,7 @@ class Runner(unittest.TestCase):
     def test_reuse_requires_both_products_to_match(self):
         """codex r1 #2: a PASS marker with a missing or altered product is refused, never reused."""
         import ptmc_run
-        tmp = Path(tempfile.mkdtemp())
+        tmp = Path(tempfile.mkdtemp(dir=TD))
         for f in ("p_off_c.npz", "p_off_c.root", "p_off_c.done"):
             (tmp / f).write_bytes((self.out / f).read_bytes())
         (tmp / "p_off_c.root").write_bytes(b"altered")
@@ -576,7 +582,7 @@ class Runner(unittest.TestCase):
         """Confirm read B2: a PASS unit made by other code (its marker's runner digest differs) is refused, never
         reused."""
         import ptmc_run
-        tmp = Path(tempfile.mkdtemp())
+        tmp = Path(tempfile.mkdtemp(dir=TD))
         for f in ("p_off_c.npz", "p_off_c.root", "p_off_c.done"):
             (tmp / f).write_bytes((self.out / f).read_bytes())
         mk = json.loads((tmp / "p_off_c.done").read_text())
@@ -598,7 +604,7 @@ class Runner(unittest.TestCase):
         """confirm-3 B2: the reuse check and the marker use the digest of the config bytes the runner parsed, not a
         second read of the path (here the path's digest is made to differ after the parse)."""
         import ptmc_run
-        tmp = Path(tempfile.mkdtemp())
+        tmp = Path(tempfile.mkdtemp(dir=TD))
         for f in ("p_off_c.npz", "p_off_c.root", "p_off_c.done"):
             (tmp / f).write_bytes((self.out / f).read_bytes())
         orig = ptmc_run.sha256
@@ -616,7 +622,7 @@ class Runner(unittest.TestCase):
         run of the same unit refuses instead of racing it."""
         seen = {}
         import ptmc_run
-        out = Path(tempfile.mkdtemp())
+        out = Path(tempfile.mkdtemp(dir=TD))
         orig = ptmc_run.run_paired
 
         def wrapped(*a, **k):
@@ -666,7 +672,7 @@ class Runner(unittest.TestCase):
                     mock.patch.dict(ptmc_run.PINS, self.pins):
                 rc = ptmc_run.main(["--tree", str(tree()), "--rows", str(self.rows_path), "--rows-sha256",
                                     self.pins["rows"], "--join-record", str(self.join), "--out",
-                                    str(Path(tempfile.mkdtemp())), "--numpy-unfolder", "--unit", "p_off_b3"])
+                                    str(Path(tempfile.mkdtemp(dir=TD))), "--numpy-unfolder", "--unit", "p_off_b3"])
             self.assertEqual(rc, ptmc_run.RC_GATE, rel)
 
     def test_one_spelling_per_unit(self):
@@ -694,7 +700,7 @@ class Runner(unittest.TestCase):
         import ptmc_run
         with mock.patch.object(os, "O_NOATIME", os.O_NONBLOCK, create=True):
             rc = ptmc_run.main(["--tree", str(tree()), "--rows", str(self.rows_path), "--rows-sha256",
-                                self.pins["rows"], "--join-record", str(self.join), "--out", str(Path(tempfile.mkdtemp())),
+                                self.pins["rows"], "--join-record", str(self.join), "--out", str(Path(tempfile.mkdtemp(dir=TD))),
                                 "--numpy-unfolder", "--unit", "p_off_c"])
         self.assertEqual(rc, ptmc_run.RC_GATE)  # the module's pins are r3's, not the fixture's
 
@@ -705,14 +711,14 @@ class Runner(unittest.TestCase):
         alt.write_bytes(self.rows_path.read_bytes() + b"\0")
         with mock.patch.object(os, "O_NOATIME", os.O_NONBLOCK, create=True), mock.patch.dict(ptmc_run.PINS, self.pins):
             rc = ptmc_run.main(["--tree", str(tree()), "--rows", str(alt), "--rows-sha256", self.pins["rows"],
-                                "--join-record", str(self.join), "--out", str(Path(tempfile.mkdtemp())),
+                                "--join-record", str(self.join), "--out", str(Path(tempfile.mkdtemp(dir=TD))),
                                 "--numpy-unfolder", "--unit", "p_off_b2"])
         self.assertEqual(rc, ptmc_run.RC_GATE)
 
     def corrupted_unit(self, unit, corrupt):
         """One unit on a fresh output with `corrupt` applied to the capture before the controls run."""
         import ptmc_run
-        out = Path(tempfile.mkdtemp())
+        out = Path(tempfile.mkdtemp(dir=TD))
         orig = ptmc_run.run_paired
 
         def wrapped(*a, **k):

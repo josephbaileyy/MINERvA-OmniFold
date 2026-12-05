@@ -20,7 +20,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import ptmc_lib as P  # noqa: E402
-import test_ptmc as T  # noqa: E402  (the deploy tree, built once)
+import test_ptmc as T  # noqa: E402  (the deploy tree, built once; its TD is removed at process exit)
 
 try:
     import ROOT  # noqa: F401
@@ -66,7 +66,7 @@ class Products:
     def __init__(self, delta_scale: float, pub_class: str = "TH2D"):
         import ROOT
         rng = np.random.default_rng(7)
-        self.tmp = Path(tempfile.mkdtemp(prefix="ptmc-score-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="ptmc-score-", dir=T.TD))
         self.units, self.d4, self.repo = self.tmp / "units", self.tmp / "d4", self.tmp / "repo"
         for d in (self.units, self.d4, self.repo):
             d.mkdir()

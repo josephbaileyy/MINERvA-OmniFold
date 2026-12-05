@@ -6,6 +6,7 @@ the driver in the copy. The runner refuses (exit 7, CLASS-LIST) unless the test 
 usage: OMP_NUM_THREADS=1 nice -n 10 python3 -I -B mutants_ibucovf_gpu.py [NAME ...]
 """
 import ast
+import re
 import os
 import shutil
 import subprocess
@@ -51,6 +52,10 @@ MUTANTS = [
     ("g-gate-nodes-off", G, "nodes = max(1.0, b / per_node) if b is not None else 1.0", "nodes = 1.0"),
     ("g-gate-missing-off", G, "used += sum(lim for j, (lim, _n) in gpu.items() if j not in seen) / 3600", "pass"),
     ("g-gate-next-off", G, "used += next_limit_s / 3600", "pass"),
+    ("a5-log-dup-off", G, "            if jid in out:\n", "            if False:\n"),
+    ("a5-log-limit-off", G, "            if not lim.isdigit() or int(lim) <= 0:\n", "            if False:\n"),
+    ("a5-gate-name-off", G, "        if gpu[p[0]][1] != p[1]:", "        if False:"),
+    ("a5-gate-elapsed-off", G, "        if jobs.terminal(p[2]) and not p[3].isdigit():", "        if False:"),
     ("g-gate-cap", G, 'return {"used_node_h": used, "cap": cap, "pass": used <= cap}',
      'return {"used_node_h": used, "cap": cap, "pass": used <= cap + 1}'),
     ("g-cmp-bytes-off", G, "if k1.dtype != k2.dtype or k1.shape != k2.shape or k1.tobytes() != k2.tobytes():",
@@ -72,6 +77,8 @@ MUTANTS = [
     ("r31-xsec-cols-off", G, "    elif x.shape[1] != XSEC_COLS:", "    elif False:"),
     ("r31-xsec-cols-value", G, "XSEC_COLS = 224      # rev 3.1", "XSEC_COLS = 225      # rev 3.1"),
     ("r31-main-badzip", G, ", EOFError,\n            zipfile.BadZipFile) as e:", ") as e:"),
+    ("a5-step-gres-off", G, '    text = _swap(text, "set -eo pipefail\\n", "set -eo pipefail\\n%s\\n" % STEP_GRES)\n', ""),
+    ("a5-step-gres-value", G, 'STEP_GRES = "export SLURM_STEP_GRES=none"', 'STEP_GRES = "export SLURM_STEP_GRES_X=none"'),
     # amendment 4: the tolerance comparator
     ("a4-xsec-rtol", G, "XSEC_RTOL = 1e-10", "XSEC_RTOL = 1e-8"),
     ("a4-nonres-rtol", G, "NONRESIDUAL_RTOL = 1e-10", "NONRESIDUAL_RTOL = 1.0"),
@@ -232,12 +239,25 @@ def mirror(td):
     return d
 
 
+def n_tests(path: Path) -> int:
+    """The test methods of CLASSES in the test file (what a full run must report)."""
+    tree = ast.parse(path.read_text())
+    return sum(1 for n in tree.body if isinstance(n, ast.ClassDef) and n.name in CLASSES
+               for f in n.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test_"))
+
+
 def run_suite(d):
+    """(rc, ran, skipped, tail), as the bulk runner: a kill counts only when every test ran and none was skipped."""
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
                VECLIB_MAXIMUM_THREADS="1")
-    r = subprocess.run([sys.executable, "-I", "-B", str(d / "test_ibucovf_gpu.py"), *CLASSES], cwd=d, env=env,
-                       capture_output=True, timeout=1800)
-    return r.returncode, r.stdout.decode()[-300:] + r.stderr.decode()[-600:]
+    try:
+        r = subprocess.run([sys.executable, "-I", "-B", str(d / "test_ibucovf_gpu.py"), *CLASSES], cwd=d, env=env,
+                           capture_output=True, timeout=1800)
+    except subprocess.TimeoutExpired:
+        return 124, -1, False, "the suite timed out (1800 s)"
+    err = r.stderr.decode()
+    m = re.search(r"^Ran (\d+) tests? in ", err, re.M)
+    return r.returncode, int(m.group(1)) if m else -1, "skipped=" in err, r.stdout.decode()[-300:] + err[-600:]
 
 
 def main(argv):
@@ -254,18 +274,24 @@ def main(argv):
     if unknown or not chosen:
         print("REFUSED: unknown mutant names %s, or none selected" % unknown)
         return 2
+    want = n_tests(HERE / "test_ibucovf_gpu.py")
     with tempfile.TemporaryDirectory() as td:
-        rc, tail = run_suite(mirror(td))
-    if rc != 0:
-        print("REFUSED: the unmutated suite fails:\n" + tail)
+        rc, ran, skipped, tail = run_suite(mirror(td))
+    if rc != 0 or ran != want or skipped:
+        print("REFUSED: the unmutated suite fails, ran %d of %d tests, or skipped some:\n%s" % (ran, want, tail))
         return 7
-    print("baseline suite passes (%s); %d mutants; start %s" % (", ".join(CLASSES), len(chosen),
+    print("baseline suite passes (%s, %d tests, none skipped); %d mutants; start %s" % (", ".join(CLASSES), want, len(chosen),
                                                                  time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
           flush=True)
-    survivors = []
+    survivors, broken = [], []
     for name, f, old, new in chosen:
         with tempfile.TemporaryDirectory() as td:
-            d = mirror(td)
+            try:
+                d = mirror(td)
+            except (OSError, shutil.Error) as e:
+                print("%-26s BROKEN (mirror: %s)" % (name, e), flush=True)
+                broken.append(name)
+                continue
             text = (d / f).read_text()
             if text.count(old) != 1:
                 print("REFUSED: %s: the target occurs %d times in %s" % (name, text.count(old), f))
@@ -281,13 +307,21 @@ def main(argv):
                 if r.returncode != 0:
                     print("REFUSED: %s: the driver did not re-render" % name)
                     return 2
-            rc, tail = run_suite(d)
-        print("%-26s %s" % (name, "killed" if rc != 0 else "SURVIVED"), flush=True)
+            rc, ran, skipped, tail = run_suite(d)
         if rc == 0:
+            verdict = "SURVIVED"
             survivors.append(name)
-    print("end %s: %d/%d killed%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), len(chosen) - len(survivors),
-                                     len(chosen), "" if not survivors else "; survivors: " + ", ".join(survivors)))
-    return 0 if not survivors else 1
+        elif ran == want and not skipped:
+            verdict = "killed"
+        else:
+            verdict = "BROKEN (ran %d of %d)" % (ran, want)
+            broken.append(name)
+        print("%-26s %s" % (name, verdict), flush=True)
+    killed = len(chosen) - len(survivors) - len(broken)
+    print("end %s: %d/%d killed%s%s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), killed, len(chosen),
+                                       "" if not survivors else "; survivors: " + ", ".join(survivors),
+                                       "" if not broken else "; broken (not counted as killed): " + ", ".join(broken)))
+    return 0 if not survivors and not broken else 1
 
 
 if __name__ == "__main__":

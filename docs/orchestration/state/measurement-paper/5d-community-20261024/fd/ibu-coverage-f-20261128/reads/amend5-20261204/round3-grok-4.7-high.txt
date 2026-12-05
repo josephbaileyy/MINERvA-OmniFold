@@ -1,0 +1,149 @@
+I'll do a read-only delta review of the round-3 revision against the round-2 findings, the amendment, and the rulings. First I'll inventory `inputs/` and the round-2 reports.
+
+Round-2 reports and the amendment are in. Next I’ll pin the rev-3 driver, bulk gates, and tests to the specific paths those findings named.
+
+The round-2 findings and the rev-3 gates still need line-checked evidence before the verdict. I am reading only inside `inputs/` and will not write files, hash data, or run tests.
+
+DO NOT BIND. The round-2 submit blockers are closed in the driver, and two new rev-3 mutants survive by inspection. The amendment still says those findings are closed and leaves the mutation gate that it says binds the package as the placeholder `TARGETED-RESULT`.
+
+This was a static read of `inputs/`. No tests were run, no data files were hashed or reduced, and no files were written. Driver means `ibucovf_bulk_connect.template.sh`. Bulk means `ibucovf_bulk.py`.
+
+## New findings (severe first)
+
+**MAJOR. `b-polls-rc` survives by inspection.** `first_seen` keeps a poll only when `rc == 0` and the body is non-empty (`ibucovf_bulk.py:496`). The mutant drops the rc test (`mutants_ibucovf_bulk.py:147`). Both unit fixtures put the body only on an `rc=0` poll (`test_ibucovf_bulk.py:410-412`). `FAKE_SQUEUE` exits 1 before it prints a row (`test_ibucovf_bulk.py:548-549`). No fixture has `rc!=0` and a row, so the suite still passes. That mutant is new in rev 3, so it is inside the targeted set the amendment says gates binding (`IBUCOV-F-BINDING-3-AMENDMENT-5.md:202`).
+
+**MAJOR. `t-unseen-proceeds` survives by inspection.** The mutant treats an empty `seen-$name.txt` as success (`mutants_ibucovf_bulk.py:232`). On every path the suite builds, `polls` writes either a row or `UNOBSERVED\n` (`ibucovf_bulk.py:670-672`), so `squeue-check` still fails and the job is still cancelled (`template.sh:261-262`, `test_ibucovf_bulk.py:1206-1214`). An empty seen file, which `polls` leaves if it dies before that print, would take the verified-record branch (`template.sh:262-270`). Nothing in the suite creates that empty file.
+
+**MINOR. A `;cluster` reply is left running.** `^[1-9][0-9]*$` refuses before `log-append` and before `scancel` (`template.sh:255-257`). The intent then blocks later connects (`template.sh:253-255`, `test_ibucovf_bulk.py:1235-1239`). That matches the amendment (`:114`). It is the lost-reply outcome, not a cancel of some other id.
+
+**MINOR. Identical intent lines share one log row.** `intent_unreconciled` requires one row of that name and limit per line, and does not require the line count to equal the row count (`ibucovf_bulk.py:416`). `names-present` still refuses another submit of a logged plan name (`template.sh:408-410`).
+
+**MINOR. The GPU charge gate still does not match sacct JobName to the log name for that id.** It prices any GPU-family row whose id is in the log (`ibucovf_gpu.py:166-177`). Fetch `row_ok` does compare the name (`template.sh:81`).
+
+**MINOR. `parse_log` accepts a leading-zero id.** `LOG_LINE` is `[0-9]+` (`ibucovf_bulk.py:50`). `log_append` refuses a new one (`:450`, `test_ibucovf_bulk.py:424-426`). A padded id already in the log passes `log-check` and later fails the fence and `row_ok`, which compare the id string (`ibucov_f_jobs.py:147-149`, `template.sh:81`). `test_parse_log` never feeds `01` (`test_ibucovf_bulk.py:284-292`).
+
+**MINOR. Same-user window between `sha256sum -c` and `sbatch`.** The remote command is `set -e` without `pipefail`, and `sha256sum` is the last stage of that pipeline, so a mismatch does not reach `sbatch` (`template.sh:252`). The copy can still change after the check and before `sbatch` opens it.
+
+**MINOR. A failed confirm query drops its stdout.** `o=$(sacct …) || o=` (`template.sh:280`) will not treat a non-zero `sacct` as `CANCELLED`. That refuses rc 8 (`:288`).
+
+**MINOR. The verdict blob path is untested off a repo root.** `git -C "$VD" show "HEAD:./$(basename "$V")"` (`template.sh:144-149`) uses the same basename as `ls-files` and `diff`. `commit_verdict` commits that file at the root of a fresh repo (`test_ibucovf_bulk.py:765-776`).
+
+## 1. Round-2 findings
+
+Codex 1. **CLOSED.** Steps are re-checked (`ibucovf_bulk.py:543-545`); fetch-smoke qos comes from `probe-qos` (`template.sh:157-158`); the bytes are `git show`, not the working tree (`template.sh:147-149`).
+
+Codex 2. **CLOSED.** Inventory is `q=$(squeue …) || exit 1; test -z "$q"`, and the same for `sacct` (`template.sh:252`); empty failures refuse (`test_ibucovf_bulk.py:1222-1228`).
+
+Codex 3. **CLOSED.** `SBATCH_*`/`SLURM_*` are unset in that remote command, and `-N 1 --exclusive --no-requeue -C` plus `--gpus-per-node=4` are on the command line (`template.sh:227-234,252`); `squeue_ok` checks `%D` and `%b` (`ibucovf_bulk.py:476-482`).
+
+Codex 4. **CLOSED.** The reply must be `^[1-9][0-9]*$` (`template.sh:255`); a repeat id refuses at `log-append` (`ibucovf_bulk.py:450`); three polls then cancel (`template.sh:259-288`, `RULING-D.txt:3-6`, `test_ibucovf_bulk.py:1197-1214`).
+
+Codex 5. **PARTIAL.** Limit and a parent-directory fsync on create are in (`ibucovf_bulk.py:416,439-444`). One logged row still satisfies every identical pending line (`:416`). No lock is an accepted limit and does not fail closed: two connects can both pass `intent-check` and both call `sbatch` (`amendment:215`).
+
+Codex 6. **CLOSED.** `scancel` rc is kept (`template.sh:277,284`); `cancelled_ok` is a full match of `CANCELLED` or `CANCELLED by [0-9]+` (`ibucovf_bulk.py:500-505`); writes are checked (`template.sh:275-282`); "cancelled" is printed only after confirm (`:285-286`).
+
+Codex 7. **CLOSED.** The pair, the echo, and the verified record are inside the `squeue-check` success branch (`template.sh:262-270`); a mismatch leaves no pairs file and no record (`test_ibucovf_bulk.py:1060-1063`).
+
+Codex 8. **CLOSED.** `verify-markers` runs before `bound.json` (`template.sh:471-477`, `ibucovf_bulk.py:606-623`). The removed `t-merge-off` acceptance fails closed: a merge failure returns before `bound.json` (`template.sh:469-477`).
+
+Codex 9. **PARTIAL.** Fetch requires one log row per plan name (`ibucovf_bulk.py:566-568`); new ids reject a leading zero and a reuse (`:450`); `ElapsedRaw` must be a non-negative integer (`ibucovf_gpu.py:175-176`, `test_ibucovf_gpu.py:152-157`). `parse_log` still accepts `01` (`ibucovf_bulk.py:50`), and the GPU gate still does not compare names (`ibucovf_gpu.py:166-177`). Both of those leftovers refuse later by id or name string compare.
+
+Codex 10. **CLOSED** for GO-on-the-hashed-bytes (`ibucovf_bulk.py:232-251`). The stat-to-submit window is an accepted limit and fails closed at unit time; the amendment prices the cost as the charge (`amendment:210`).
+
+Codex 11. **CLOSED.** Smoke `.done` JSON uses a no-duplicate-key hook (`template.sh:376-393`); manifest sizes and extra names refuse (`:372-375`); a duplicate bulk manifest refuses before extract (`ibucovf_bulk.py:588-603`, `template.sh:455-456`).
+
+Codex 12. **ACCEPTED-LIMIT.** It fails closed. Smoke reserves 14 short calls; the test expects `3260 s` (`template.sh:172-177`, `test_ibucovf_bulk.py:1135-1140`).
+
+Codex 13. **PARTIAL.** The round-2 survivors named in the dispositions now have isolating tests. `b-polls-rc` and `t-unseen-proceeds` are new survivors (findings above).
+
+Codex 14. **PARTIAL.** `t-submit-fail-off` is restored and killed by a failed submit that prints an id (`mutants_ibucovf_bulk.py:229`, `test_ibucovf_bulk.py:1248-1253`). `t-unseen-proceeds` is a new survivor. The stale `# REMOVED t-submit-fail-off` comment is still under the restored mutant (`mutants_ibucovf_bulk.py:234-235`).
+
+Codex 15. **PARTIAL.** The listed paired cases are present, including empty inventory failures, a numeric failed submit, `;perlmutter`, a reused id, intent limit, scancel failure, marker provenance, and a `.done` that names another unit (`test_ibucovf_bulk.py:419-420,1009-1018,1197-1283`). The `rc==0` poll conjunct is still unpaired.
+
+Codex 16. **ACCEPTED-LIMIT.** It does not fail open. Timeout and mirror errors are `BROKEN` (`mutants_ibucovf_bulk.py:313-314,347-369`). The cause of a kill is still not recorded (`amendment:216`).
+
+Codex 17. **CLOSED** on gate order. `deploy_check` is inside each mode, and `--check-only` exits before `mkdir` and before the smoke log is created (`template.sh:185-189,1292-1298`). The "no leading zero" sentence is still false (codex 9).
+
+Codex 18. **PARTIAL.** Precedent is now described as a search record (`amendment:136-142`). "Rev 3 closes them" (`:199`) covers codex 9 only in part, and `TARGETED-RESULT` and `Round 3 RESULT` are still empty (`:202-205`). The `763 s` / `163 s` runs have no transcript in this bundle.
+
+Codex 19. **CLOSED** for the code fixes: `probe-qos` replaces the grep (`template.sh:321`, `ibucovf_bulk.py:549-551`); tests read `exempt-pairs.txt`; check-only does no ssh and creates no log (`test_ibucovf_bulk.py:1292-1298`); `load_plan` requires `% 60 == 0` (`ibucovf_bulk.py` via `b-limit-minute` at `mutants_ibucovf_bulk.py:134` and `test_ibucovf_bulk.py:406-409`). `%l`/`%D`/`%b` spellings are an accepted limit and fail closed by cancelling the first job (`amendment:214`).
+
+Codex 20. **CLOSED.** `1234`, the old-smoke row, the name-hit rows, `%D`/`%b`, `gpu_premium`, and the foreign fence row are labelled (`test_ibucovf_bulk.py:193,335,531,544,563,654,665,1095,1256`).
+
+Codex 21. **PARTIAL.** Enumerating tuple starts gives 154 bulk mutants and 151 GPU mutants, five of them `a5-*` (`mutants_ibucovf_gpu.py:54-56,78-79`). Test methods are 66 and 92. Shas in the table were not recomputed here. `ibucovf_bulk_connect.sh`, the GPU connect script, and `launch-iris-a5.sh` are not in `inputs/`.
+
+Grok, pre-submit name check. **CLOSED.** Same evidence as codex 2 (`template.sh:252`).
+
+Grok, codex-1 #2 only partly closed. **CLOSED.** Same evidence as codex 3. The round-1 disposition is corrected (`DISPOSITIONS-round2.txt:5-6`).
+
+Grok 7, duplicate JSON keys. **CLOSED.** Same evidence as codex 11, plus the verdict duplicate-key refusal (`test_ibucovf_bulk.py:376-377`).
+
+Grok, unread post-submit `squeue` does not cancel. **CLOSED.** Failure and empty now cancel (`template.sh:259-288`, `RULING-D.txt:3-6`).
+
+Grok, no lock and no directory fsync. **PARTIAL.** The directory fsync is in (`ibucovf_bulk.py:439-444`). No lock is accepted and does not fail closed (`amendment:215`).
+
+Grok, `.done` unit conjunct. **CLOSED.** `t-smoke-unit` (`mutants_ibucovf_bulk.py:148`) and `FAKE_MARKER_UNIT` (`test_ibucovf_bulk.py:1261-1263`).
+
+Grok, amendment contradictions (deploy_check first, grep, digits-only allowing `;cluster`, "any SBATCH_*", unreachable unit, unlabelled `1234`, runner sentence). **CLOSED** as a list. The rev-3 text moves `deploy_check` into the mode bodies (`amendment:79-103`), says exact names (`:77`), refuses a suffix (`:114`), and labels `1234` (`test_ibucovf_bulk.py:193`). New mismatches are in section 4.
+
+## 2. Rev-3 paths
+
+Remote inventory status is the assignment status (`template.sh:252`). An empty success continues; a failed or non-empty query exits before `sbatch`. Mutants `t-inv-squeue-rc`, `t-inv-sacct-rc`, `t-inv-squeue-empty`, `t-inv-sacct-empty` (`mutants_ibucovf_bulk.py:221-224`).
+
+Unset plus repeated directives: the unset runs in the same remote shell as `sbatch` (`template.sh:234,252`). `test_sbatch_env_is_cleared` exports `SBATCH_*`/`SLURM_*` and expects rc 0 (`test_ibucovf_bulk.py:1230-1233`) because `FAKE_SBATCH` exits 1 if any remain (`:603`). `t-unset-off` inserts a `#` that comments out the rest of that one-line command, including `sbatch` (`mutants_ibucovf_bulk.py:220`), so the kill is "no job id", not a leaked variable. The behavior test still covers a real leak.
+
+Private copy: `mktemp`, `cp`, `sha256sum -c`, then `sbatch` that copy (`template.sh:252`). `t-sha-check-off` is killed by `FAKE_SHA_FAIL` (`test_ibucovf_bulk.py:1072-1081`). Residual window is the MINOR above.
+
+Post-submit polls: the remote loop is 3 times with `sleep 5`, records `@@poll K rc=`, and exits 0 even when nothing was seen (`template.sh:259-260`). Local `polls` then prints `UNOBSERVED` and returns 1 (`ibucovf_bulk.py:670-672`). There is no local `set -e` (`template.sh:34-36`), and `squeue-check` on that text fails into the cancel branch. Ruling D's two tests are present (`test_ibucovf_bulk.py:1197-1214`). The rc conjunct is the surviving `b-polls-rc`.
+
+CANCELLED confirm: up to 6×5 s (`template.sh:280`); rc 6 only if `scancel` rc is 0 and `cancelled_ok` passes (`:284-288`); otherwise rc 8 (`test_ibucovf_bulk.py:1216-1220`). The shell pattern is looser than the Python full match; Python is what allows rc 6.
+
+Jid format and reuse: bare id only (`template.sh:255`); `log-append` refuses a logged id (`test_ibucovf_bulk.py:1240-1246`). Suffix refusal does not `scancel` (MINOR above).
+
+Pairs only after verification: production writes them only in the success branch (`template.sh:262-270`). `t-pair-before-verify` inserts the echo at that same `printf`, still inside the branch (`mutants_ibucovf_bulk.py:233`), and the later duplicate-id check refuses the happy path. The mismatch test shows the file is absent (`test_ibucovf_bulk.py:1060`).
+
+Verified records at fetch: `record_qos` requires account, one node, `verified`, and the plan limit (`ibucovf_bulk.py:572-585`). GPU requires that qos to equal the verdict pin (`template.sh:436`). Replacing `verified` refuses fetch-smoke (`test_ibucovf_bulk.py:1146-1151`), which kills `t-fetch-smoke-record`.
+
+HEAD blob and step re-check: `verdict-check` uses `object_pairs_hook=_no_dupes` and re-runs `steps_overlap` (`ibucovf_bulk.py:530-545`). A serial verdict raises (`test_ibucovf_bulk.py:442-446`), which kills `b-verdict-steps-off`. `t-verdict-check-off` forces `QP=premium` and is killed by `test_bulk_needs_a_committed_verdict`.
+
+Qos from the probe: `premium` only for `rc_raw == b"0\n"` and `b"to start at"` (`ibucovf_bulk.py:549-551`). A planted `qos-path.txt` of `premium\n` still yields `regular` (`test_ibucovf_bulk.py:1161-1168`), which kills `t-fetch-smoke-probe`.
+
+Intent by name and limit: a 600 s line against a 900 s row is unreconciled (`test_ibucovf_bulk.py:419-420`), which kills `b-intent-limit`. That mutant also changes `!= 1` to `< 1` (`mutants_ibucovf_bulk.py:107`); no fixture has two rows of the same name and limit, so the cardinality half is not what fails the test.
+
+Duplicate-key parsing: verdict (`test_ibucovf_bulk.py:376-377`), smoke `.done` (`template.sh:376-381`, `t-smoke-dupkey`), and fetch markers (`ibucovf_bulk.py:616`). Plan bytes stay behind the plan pin, so a last-key-wins `json.loads` there cannot change a pinned plan.
+
+Marker provenance before `bound.json`: `template.sh:471-477`. Marker, fetch, and extract failures leave `bound.json` absent (`test_ibucovf_bulk.py:1271-1283`).
+
+GO lines from the hashed snapshot: both checks use the `raw` dict filled from the pinned digests (`ibucovf_bulk.py:247-250`). `staged-check` is exact; `remap-check` is the prefix `GO: `. Those bytes are the pinned receipt.
+
+## 3. Tests and mutants
+
+Rev-3 gate lines without a killing test: `ibucovf_bulk.py:496` (`b-polls-rc`) and the empty-seen branch of `template.sh:262` (`t-unseen-proceeds`). The parent-directory fsync and the absence of `git fetch` under check-only are disclosed as unobservable (`amendment:204`); the code matches that disclosure (`ibucovf_bulk.py:439-444`, `template.sh:122,185`).
+
+`t-unset-off` and `t-pair-before-verify` are killed for a neighboring reason (section 2). They are not equivalent.
+
+No unlabelled invented fixture turned up in the rev-3 rows named above. `1234` is labelled (`test_ibucovf_bulk.py:193`).
+
+No assertion in the rev-3 tests is unable to fail. `receipt_check`'s length-64 check (`test_ibucovf_bulk.py:450`) accepts any 64-character return and would not catch a wrong digest of that length.
+
+The bulk runner's kill rule matches the "66 tests, none skipped, else BROKEN" sentence (`mutants_ibucovf_bulk.py:361-369`). The GPU runner still scores killed on any non-zero exit (`mutants_ibucovf_gpu.py:290`) and has no `BROKEN` split.
+
+## 4. Amendment versus code, tests, and rulings
+
+Ruling D matches the driver: 3×5 s, then scancel of that digits-only id, confirm, refuse, no further submit (`RULING-D.txt:3-6`, `template.sh:259-288`), and both required tests exist.
+
+Ruling SCANCEL's confirm, checked writes, and the report line match (`template.sh:272-288`). Delivery to cov2d and the director is still a printed request (`:283`).
+
+These sentences do not match the code:
+
+- `amendment:65` says the parsed log has ids "with no leading zero". `parse_log` accepts them (`ibucovf_bulk.py:50`).
+- `amendment:40` says `SLURM_STEP_GRES=none` is "right after `set -eo pipefail`". `sbatch_gpu` inserts it there (`ibucovf_gpu.py:96`), then `_with_python` puts `IBUCOVF_PYTHON` between those two lines (`:100-102`). It is still before any `srun`.
+- `amendment:199` says "Rev 3 closes them". Codex 9 is partial, and `b-polls-rc` and `t-unseen-proceeds` are unkillable on the supplied fixtures.
+- `amendment:202` and `:205` are still `TARGETED-RESULT` and `RESULT`. The `763 s` and `163 s` claims have no transcript here. Method counts 66 and 92 match the files.
+- `amendment:208` says each accepted limit fails closed. The no-lock bullet (`:215`) allows two connects to submit. The `%l`/`%D`/`%b`, cert, and stat-window bullets do fail closed in the sense the text gives.
+- `amendment:201` ties the BROKEN-versus-killed rule to "all 66 tests", which is the bulk runner. The GPU runner does not implement it (`mutants_ibucovf_gpu.py:290`).
+- Table shas, the generated connect script, and the iris launcher were not checked against bytes in this read. Mutant cardinalities 154, 151, and 5 `a5-*` match the sources.
+
+`amendment:136-142` now calls the precedent file a search record and supersedes only lines that would apply to this bulk. That matches the round-2 objection. The file was not re-read line by line in this pass.
+
+DO NOT BIND.

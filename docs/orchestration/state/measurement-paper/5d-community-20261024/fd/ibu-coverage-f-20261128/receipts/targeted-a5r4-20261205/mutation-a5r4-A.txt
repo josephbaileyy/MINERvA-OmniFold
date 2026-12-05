@@ -1,0 +1,25 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 77 tests, none skipped); 23 mutants; start 2026-12-05T03:03:46Z
+b-load-units-off           killed
+b-staged-path-off          killed
+b-log-leading-zero         killed
+b-intent-multi             killed
+b-squeue-qos               killed
+b-cpu-gate-keep            killed
+b-pairs-logged             killed
+b-receipt-go-remap         killed
+b-probe-phrase             killed
+b-pairs-once               killed
+t-smoke-sizes              killed
+t-manifest-off             killed
+b-verdict-write-probe      killed
+t-live-smoke-row           killed
+t-intent-check-off         killed
+t-verdict-check-off        killed
+t-smoke-gate-off           killed
+t-opts-account             killed
+t-sha-check-off            killed
+t-inv-sacct-empty          killed
+t-polls-transport          killed
+t-cancel-rc                killed
+t-smoke-pass-verdict       killed
+end 2026-12-05T09:55:33Z: 23/23 killed

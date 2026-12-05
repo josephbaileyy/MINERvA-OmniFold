@@ -1,0 +1,6 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 81 tests, none skipped); 4 mutants; start 2026-12-05T06:20:57Z
+t41-jobf-link-off          killed
+b41-real-equal             killed
+t41-presubmit-since        killed
+t-inv-sacct-empty          killed
+end 2026-12-05T07:29:41Z: 4/4 killed

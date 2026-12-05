@@ -1,0 +1,26 @@
+You are an adversarial reviewer doing a DELTA read (round 2) of a NERSC job-submission package and its amendment
+text. READ-ONLY: write, edit or create no file; read only inside this directory (inputs/); compute nothing on data
+files; run no tests. Print your whole report as your final answer.
+
+Round 1 (inputs/round1-codex.txt, inputs/round1-grok.txt) said DO NOT BIND. The revision is inputs/rev2.diff (from
+the reviewed commit 57baea6b to rev 2). The full new files are in inputs/ (ibucovf_bulk.py,
+ibucovf_bulk_connect.template.sh = the driver, test_ibucovf_bulk.py, mutants_ibucovf_bulk.py, ibucovf_gpu.py,
+make_bulk_driver.py, bulk-plan-gpu.json, bulk-plan-cpu.json), with the bound modules they call (ibucov_f_jobs.py,
+ibucov_f_decide.py, ibucov_f_readout.py, ibucov_f_remote.py), the stage receipt's staged.txt and remap.txt, the
+rulings (inputs/RULINGS.txt plus inputs/RULING-SCANCEL.txt), the amendment text
+inputs/IBUCOV-F-BINDING-3-AMENDMENT-5.md with its precedent list inputs/amend5-premium-precedent.txt, and the
+dispositions inputs/DISPOSITIONS.txt.
+
+Answer with file:line evidence:
+1. For EACH round-1 finding (codex 1-16, grok 1-8), is it CLOSED / PARTIAL / OPEN / NOT-A-DEFECT / ACCEPTED-LIMIT
+   (and is that acceptance sound: does it fail closed)? One line of evidence each.
+2. Any NEW fail-open, wrongly-refusing, or exception path introduced by rev 2? Think about: the submit-intent file
+   and its reconciliation, the remote pre-submit squeue/sacct check and sha256sum -c, the command-line sbatch options,
+   the post-submit squeue comparison (its time format), the scancel branch (cancels only this call's jid; sacct
+   CANCELLED confirm; no further submit), the strict log parse, the smoke-verdict binding (committed and clean at
+   HEAD), the receipt read once, the cert-wall arithmetic, fetch ordering (deploy_check, bound.json after merge).
+3. Tests and mutants: any rev-2 gate line without a killing test or a mutant; any equivalent mutant; an invented
+   fixture not labelled; an assertion that can't fail; does the runner's test-count/no-skip check work.
+4. Does the amendment text match the code, the tests and the rulings (claims, counts, shas, the cited precedent
+   lines)? Flag every mismatch or overstatement.
+Classify each finding BLOCKER / MAJOR / MINOR, most severe first. End with a one-line verdict: BIND or DO NOT BIND.

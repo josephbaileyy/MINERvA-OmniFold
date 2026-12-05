@@ -1,0 +1,69 @@
+IBUCOV-F amendment 5: dispositions of the round-3 reads of de379810 (rev 3 + text)
+
+Readers: Grok 1.0.100 (-m grok-4.7 --reasoning-effort high, --sandbox read-only) and codex-school2 (gpt-6.2-sol).
+Both said DO NOT BIND. Reports committed before triage (8c92d67f). Fixed in rev 4; shas are in the amendment's table.
+Each finding: FIXED, STATED LIMIT (with why it is not a stop-rule reopen), or NOT A DEFECT.
+The director's stop rule applies after round 4 (the last read): only (a) a wrong or unverified physics result accepted,
+(b) a protected path touched or cov2d's guard bypassed, or (c) a charge beyond the cap or a second bulk set reopens code.
+
+codex-school2 BLOCKERs
+ B1  smoke verdict provenance                FIXED: bulk re-checks the smoke LIVE in the same connect (sacct allocation
+                                             row + steps .0/.1 COMPLETED 0:0 and overlapping); the probe rc/output files
+                                             are committed beside the verdict at shas it records and read from HEAD
+                                             blobs; probe-qos re-derives the qos path and must equal the verdict's.
+ B2  cancel resolved in another scheduler    FIXED: the same fail-closed SBATCH_*/SLURM_* unset runs before every remote
+     context                                 Slurm call (probes, submit, squeue polls, scancel, sacct confirm); a failed
+                                             variable listing exits nonzero.
+ B3  audit write before scancel              FIXED: scancel first, then the sacct confirm, both always run; audit writes
+                                             after, echoed to stderr; a failed write sets rc 8 at the end only.
+ B4  targeted gate unmet; survivors          FIXED (survivors): isolating tests for b-polls-rc, t-unseen-proceeds,
+                                             t-cancel-rc, b-pairs-once, t-smoke-dupkey, t-manifest-off, the marker job
+                                             check (another job in the same bound set). The targeted run itself runs on
+                                             rev 4 and its result is added before the binding.
+
+codex-school2 MAJORs
+ polls: transport status and framing         FIXED: ssh rc checked; exact framing; nonzero-rc polls never count as seen;
+                                             any failure = unobserved -> cancel.
+ confirm status; remote/local predicate      FIXED: confirm ssh rc checked; each attempt recorded verbatim; one pattern
+                                             <jid>|CANCELLED( by [0-9]+)? remotely and locally.
+ resource overrides on probe/preflight       FIXED: the unset is fail-closed and precedes every sbatch call.
+ private copy check-to-use window            STATED LIMIT: only a same-user process could swap the copy between check
+                                             and sbatch; the job would still face the squeue comparison.
+ ledger: leading zeros; intents 1:1;         FIXED: leading-zero ids refuse; identical intents may not outnumber their
+ no lock; GPU gate name                      rows; mkdir lock with rmdir trap (stale lock refuses); the GPU gate matches
+                                             JobName to the logged name. The fence (bound) is unchanged.
+ editable fetch inputs; CPU record QOS;      FIXED: submit OUTs committed and clean, read from HEAD blobs; CPU record
+ pairs vs limit                              QOS checked against sacct; pairs-check matches limits.
+ marker provenance scope                     FIXED: read_unit exceptions become refusals. The text states that C-MAP is
+                                             checked by the units, not by read_unit.
+ merge refusal reachable                     FIXED: t-merge-off restored; a driver test with a self-consistent renamed
+                                             product shows extract passing, merge refusing, bound.json absent.
+ mutants killed for the wrong reason         FIXED: t-unset-off no longer comments out sbatch; the fake sbatch requires
+                                             the directives on the command line (t-opts-*); t-premium-probe-always,
+                                             b-job-of-off, b-markers-deploy removed with reasons. STATED LIMIT:
+                                             t-pair-before-verify is killed by the duplicate-pair refusal (hygiene).
+ runners: setUp errors; GPU runner           FIXED (GPU): the GPU runner has the count/no-skip/BROKEN/timeout rules.
+                                             STATED LIMIT: the cause of each kill is not recorded.
+ fsync and check-only no-fetch unobservable  FIXED: both instrumented and tested.
+ weak assertions; fixture pedigree           FIXED: invented rows labelled (cancel uid, RUNNING row, GPU elapsed/name
+                                             rows, probe line). The GPU suite's old-inventory row is not yet labelled
+                                             (hygiene; stated).
+ text: verdict/cancel assurances; ledger;    FIXED in the text: the live smoke re-check; "cancelled within ~20-35 s, it
+ command and audit wording; publication;     may start in that window" replaces "never runs unverified"; the lock; the
+ evidence and order; GPU wording             order now names round 4; GPU mutant increments stated per revision.
+
+Grok
+ MAJOR b-polls-rc survives                   FIXED (codex B4).
+ MAJOR t-unseen-proceeds survives            FIXED (codex B4).
+ MINOR ;cluster reply left running           STATED LIMIT: refused before logging; no bare id to cancel safely; the
+                                             intent blocks every later connect until reconciled. Not (a)/(b)/(c): no
+                                             second bulk set can follow, and the job is one of the capped plan.
+ MINOR identical intents share a row         FIXED.
+ MINOR GPU gate JobName                      FIXED.
+ MINOR parse_log leading zero                FIXED.
+ MINOR sha256sum -c to sbatch window         STATED LIMIT (as codex).
+ MINOR failed confirm drops stdout           FIXED (each attempt recorded).
+ MINOR verdict blob off the repo root        FIXED (tests use a subdirectory path).
+ text mismatches                             FIXED in the text.
+
+Not done in rev 4 (stated): the shared-fixture test speedup (item 9). The bulk suite still takes about 15 min.
