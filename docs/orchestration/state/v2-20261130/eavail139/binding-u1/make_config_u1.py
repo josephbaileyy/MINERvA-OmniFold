@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding U1: write the U-A job's lane configs (2c Set A, 2c' O5, 2a the S1 pilot) from committed records.
 
-Usage: make_config_u1.py ua REPO OUTDIR      (REPO: a clean checkout at the binding's commit M; OUTDIR must not exist)
+Usage: make_config_u1.py ua REPO OUTDIR            (REPO: a clean checkout at the binding's commit M; OUTDIR new)
+       make_config_u1.py ub REPO FETCH OUTDIR      (FETCH: the COMMITTED P fetch directory, repo-relative, holding
+                                                    out/<family>/out/SHA256SUMS and the patch receipts)
+
+U-B (section 4): 2e reruns s5p_numerics.py @ 4e4b4f56 per MP-1 variant (the mp1_s1_tables.py unfold form) on P's
+mp1_<v>_v2.npz with the unchanged lat_<v>_bkg.npz; 2f job A runs fd_ct_check_v2.py per period (nd-dir: the 2c960659
+worktree) and then fd_ct_period_inputs.py @ 2c960659 `unfold --period ALL` on check_ALL's receipt. P's products are
+pinned by the fetch's SHA256SUMS AND their receipts' out_sha256 (which must agree); every fetch file read must be
+tracked in REPO (the build is deterministic from committed bytes; the director re-runs it and matches the shas).
 
 Every pin is read from a committed record, never typed (EAVAIL139-BINDING-U1.md section 3):
 - A1 (of_inputs_5d_v2.npz) and the B5 copy (bkg_dump.npz): binding 1 run2's fetch manifest (B1MAN);
@@ -211,7 +219,169 @@ def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist):
                         "tasks_2a": TASKS_2A}}
 
 
+ROOT_B = f"{P}/eav139-u1b"
+PINS_B = {"s5p_numerics.py": "4e4b4f56", "fd_ct_period_inputs.py": "2c960659"}
+MP1 = f"{P}/measurement-paper/phase1/mp1/s1"
+B5 = f"{P}/fd-ct-5b-20261030"
+P_ROOT = f"{P}/eav139-b3-p"
+MP1_VARIANTS = ["zero", "proton_m1", "proton_p1", "meson_m1", "meson_p1", "em_m1", "em_p1", "other_m1", "other_p1",
+                "xtalk_m1", "xtalk_p1"]
+PERIODS = ["PA", "PB", "PC", "ALL"]                   # ALL last: its check needs MP-1 zero's patch, not the others
+LANES_B = [["2f"], ["zero", "proton_m1"], ["proton_p1", "meson_m1"], ["meson_p1", "em_m1"], ["em_p1", "other_m1"],
+           ["other_p1"], ["xtalk_m1"], ["xtalk_p1"]]
+
+
+def p_fetch_pins(repo, fetch):
+    """{P product path: sha} from the committed fetch: SHA256SUMS row == the receipt's out_sha256; the receipt's own
+    sha (its SHA256SUMS row) is pinned too."""
+    out = {}
+    for fam, names in (("mp1", [f"mp1_{v}_v2.npz" for v in MP1_VARIANTS]), ("b5", [f"b5_{x}_v2.npz" for x in PERIODS])):
+        d = os.path.join(fetch, "out", fam, "out")
+        for f in ("SHA256SUMS",) + tuple(n + ".eavail139.json" for n in names):
+            rel = os.path.join(d, f)
+            if subprocess.run(["git", "-C", repo, "ls-files", "--error-unmatch", rel], capture_output=True).returncode:
+                sys.exit(f"REFUSED: {rel} is not a committed file of {repo}")
+        sums = {}
+        for line in open(os.path.join(repo, d, "SHA256SUMS")).read().splitlines():
+            m = re.fullmatch(r"([0-9a-f]{64})  ([^/]+)", line)
+            if not m:
+                sys.exit(f"REFUSED: SHA256SUMS row {line!r}")
+            sums[m.group(2)] = m.group(1)
+        for n in names:
+            rec = json.load(open(os.path.join(repo, d, n + ".eavail139.json")))
+            prod = f"{P_ROOT}/{fam}/out/{n}"
+            if rec.get("out") != prod or rec.get("out_sha256") != sums.get(n) or n not in sums:
+                sys.exit(f"REFUSED: {n}: the receipt and SHA256SUMS disagree, or name another product")
+            if sums.get(n + ".eavail139.json") is None:
+                sys.exit(f"REFUSED: {n}'s receipt is not in SHA256SUMS")
+            out[prod] = sums[n]
+            out[prod + ".eavail139.json"] = sums[n + ".eavail139.json"]
+    return out
+
+
+def ub_steps(task, inv, ppin, hist, lane_ns):
+    pin = lambda q: mb3.pin(inv, q)
+    if task != "2f":
+        v = task
+        npz, bkg = f"{P_ROOT}/mp1/out/mp1_{v}_v2.npz", f"{MP1}/lateral/lat_{v}_bkg.npz"
+        od = f"{lane_ns}/out/mp1s1_{v}"
+        hd = f"{ROOT_B}/deploy-{hist['s5p_numerics.py'][:8]}"
+        a = ["--npz", npz, "--bkg", bkg, "--expect-npz-sha256", ppin[npz], "--expect-bkg-sha256", pin(bkg),
+             "--config", "R", "--iters", "5", "--construction", "data", "--pairs=-:-", "--tag", f"mp1s1_{v}",
+             "--threads", "32", "--out", od]
+        return [{"name": f"rerun-mp1s1_{v}", "kind": "rerun", "tool": f"{hd}/nd-unfolding/s5p_numerics.py",
+                 "tool_cwd": hd, "argv": a, "flags": [t.split("=", 1)[0] for t in a if t.startswith("--")],
+                 "input_flags": ["--npz", "--bkg"], "input_files": [], "input_dirs": [],
+                 "sha_flags": {"--expect-npz-sha256": "--npz", "--expect-bkg-sha256": "--bkg"}, "out_flag": "--out",
+                 "out_dir": od, "outputs": [f"{od}/mp1s1_{v}_b-_j-.npz"], "inputs": [npz, bkg]}], \
+            {npz: ppin[npz], bkg: pin(bkg)}
+    hd = f"{ROOT_B}/deploy-{hist['fd_ct_period_inputs.py'][:8]}"
+    glue = f"{ROOT_B}/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py"
+    steps, shas = [], {}
+    for x in PERIODS:
+        od = f"{lane_ns}/out/check_{x}"
+        merged, flux = f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root", f"{B5}/flux/runEventLoopMC_{x}.root"
+        nn, src, bkg = f"{B5}/dumps/nn_{x}.npz", f"{B5}/dumps/lat_{x}.npz", f"{B5}/dumps/lat_{x}_bkg.npz"
+        patched = f"{P_ROOT}/b5/out/b5_{x}_v2.npz"
+        rec = patched + ".eavail139.json"
+        a = ["--nd-dir", f"{hd}/nd-unfolding", "--period", x, "--merged", merged, "--flux", flux, "--nn-npz", nn,
+             "--source", src, "--lat-bkg", bkg, "--patched", patched, "--truth-out", f"{od}/truth_{x}.npz",
+             "--out", f"{od}/check_{x}.json", "--merged-sha256", pin(merged), "--nn-sha256", pin(nn),
+             "--source-sha256", pin(src), "--lat-bkg-sha256", pin(bkg), "--patch-receipt-sha256", ppin[rec]]
+        flags_in = ["--merged", "--flux", "--nn-npz", "--source", "--lat-bkg", "--patched"]
+        files = [rec, merged + ".json"]
+        sf = {"--merged-sha256": "--merged", "--nn-sha256": "--nn-npz", "--source-sha256": "--source",
+              "--lat-bkg-sha256": "--lat-bkg", "--patch-receipt-sha256": rec}
+        for q in (merged, flux, nn, src, bkg, merged + ".json"):
+            shas[q] = pin(q)
+        shas[patched], shas[rec] = ppin[patched], ppin[rec]
+        if x == "ALL":
+            zp = f"{P_ROOT}/mp1/out/mp1_zero_v2.npz"
+            zs, zm, zb = f"{MP1}/lateral/lat_zero.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_zero.root", \
+                f"{MP1}/lateral/lat_zero_bkg.npz"
+            a += ["--mp1-zero-patched", zp, "--mp1-zero-source", zs, "--mp1-zero-merged", zm, "--mp1-lat-bkg", zb,
+                  "--mp1-zero-receipt-sha256", ppin[zp + ".eavail139.json"], "--mp1-zero-merged-sha256", pin(zm)]
+            flags_in += ["--mp1-zero-patched", "--mp1-zero-source", "--mp1-zero-merged", "--mp1-lat-bkg"]
+            files += [zp + ".eavail139.json"]
+            sf.update({"--mp1-zero-receipt-sha256": zp + ".eavail139.json", "--mp1-zero-merged-sha256": "--mp1-zero-merged"})
+            for q in (zs, zm, zb):
+                shas[q] = pin(q)
+            shas[zp], shas[zp + ".eavail139.json"] = ppin[zp], ppin[zp + ".eavail139.json"]
+        ins = [a[a.index(f) + 1] for f in flags_in] + files
+        steps.append({"name": f"rerun-check_{x}", "kind": "rerun", "tool": glue, "tool_cwd": f"{hd}/nd-unfolding",
+                      "argv": a, "flags": [t for t in a if t.startswith("--")], "input_flags": flags_in,
+                      "input_files": files, "input_dirs": [], "sha_flags": sf, "out_flag": None, "out_dir": od,
+                      "outputs": [f"{od}/check_{x}.json", f"{od}/truth_{x}.npz"], "inputs": ins})
+    od = f"{lane_ns}/out/unf_ALL"
+    rcpt = f"{lane_ns}/out/check_ALL/check_ALL.json"
+    a = ["unfold", "--period", "ALL", "--receipt", rcpt, "--pairs=-:-", "--estimator-seed", "42", "--tag", "5b_ALL",
+         "--threads", "32", "--out", od]
+    files = [f"{P_ROOT}/b5/out/b5_ALL_v2.npz", f"{B5}/dumps/lat_ALL_bkg.npz"]
+    steps.append({"name": "rerun-unfold_ALL", "kind": "rerun", "tool": f"{hd}/nd-unfolding/fd_ct_period_inputs.py",
+                  "tool_cwd": f"{hd}/nd-unfolding", "argv": a, "subcommand": "unfold",
+                  "flags": [t.split("=", 1)[0] for t in a[1:] if t.startswith("--")], "input_flags": ["--receipt"],
+                  "input_files": files, "input_dirs": [], "sha_flags": {}, "out_flag": "--out", "out_dir": od,
+                  "outputs": [f"{od}/5b_ALL_b-_j-.npz"], "inputs": [rcpt] + files})
+    return steps, shas
+
+
+def main_ub(repo, fetch, outdir):
+    mb3.clean_at(repo)
+    if os.path.exists(outdir):
+        sys.exit(f"REFUSED: {outdir} exists")
+    prot = mb3.protected(repo)
+    for q in prot:
+        if mb3.related(ROOT_B, q):
+            sys.exit(f"REFUSED: {ROOT_B} is related to the protected path {q}")
+    inv, ppin = mb3.inventory(repo), p_fetch_pins(repo, fetch)
+    deploy = f"{ROOT_B}/deploy"
+    pl = f"{deploy}/{BINDING}/protected-list.txt"
+    roots = ROOTS + ["docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py"]
+    code = {f"{deploy}/{r}": mb3.sha256(os.path.join(repo, r)) for r in mb3.closure(repo, roots)}
+    hist = {e: full_sha(repo, s8) for e, s8 in PINS_B.items()}
+    import hashlib
+    for e, rev in hist.items():
+        extra = ["nd-unfolding/s5p_mc_truth_pred.py"] if e == "fd_ct_period_inputs.py" else []
+        for r in closure_at(repo, rev, [f"nd-unfolding/{e}"] + extra):
+            code[f"{ROOT_B}/deploy-{rev[:8]}/{r}"] = hashlib.sha256(
+                subprocess.run(["git", "-C", repo, "show", f"{rev}:{r}"], capture_output=True, check=True).stdout).hexdigest()
+    os.makedirs(outdir)
+    plf = os.path.join(outdir, "protected-list.txt")
+    with open(plf, "w") as f:
+        f.write("# cov2d_protected_paths from " + mb3.PROTECTED_JSON + "\n" + "\n".join(prot) + "\n")
+    plsha = mb3.sha256(plf)
+    for k, tasks in enumerate(LANES_B):
+        ns = f"{ROOT_B}/lane{k}"
+        steps, shas = [], {}
+        for t in tasks:
+            st, sh = ub_steps(t, inv, ppin, hist, ns)
+            steps += st
+            shas.update(sh)
+        need = sorted(shas)
+        for q in need:
+            if any(mb3.related(q, r) for r in prot):
+                sys.exit(f"REFUSED: the reused input {q} is related to a protected path")
+        verify = [{"name": f"verify-{i:02d}", "kind": "verify", "path": q, "sha256": shas[q]} for i, q in enumerate(need)]
+        cfg = {"schema": "eavail139-u1/1", "pilot": False, "env_check": "record", "env_prefix": mb3.ENV_PREFIX,
+               "family": f"lane{k}", "python": mb3.PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid",
+               "pscratch_root": P, "ns": ns, "out": f"{ns}/out", "stage_dir": f"{ns}/stage",
+               "cfs_dir": "/nonexistent-no-cfs-in-binding-u1", "deploy": deploy, "protected": prot,
+               "protected_list_file": pl, "protected_list_sha256": plsha, "root_opener": "ROOT",
+               "reused_unprotected": need, "code": code, "steps": verify + steps,
+               "env": {"OMP_NUM_THREADS": "32", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
+                       "EAV139_ND": f"{deploy}/nd-unfolding"},
+               "hist_pins": {f"{ROOT_B}/deploy-{v[:8]}": v for v in sorted(set(hist.values()))},
+               "records": {"p_fetch": fetch, "inventory": mb3.INV, "tables_2e": "measurement-paper/phase1/mp1/mp1_s1_tables.py",
+                           "steps_2f": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/5b-inputs-steps.tsv"}}
+        with open(os.path.join(outdir, f"config-ub-lane{k}.json"), "w") as f:
+            json.dump(cfg, f, indent=1, sort_keys=True)
+            f.write("\n")
+    print(f"wrote {len(LANES_B)} U-B lane configs under {ROOT_B} from the P fetch {fetch}; and protected-list.txt")
+
+
 def main(argv):
+    if len(argv) == 4 and argv[0] == "ub":
+        return main_ub(*argv[1:])
     if len(argv) != 3 or argv[0] != "ua":
         sys.exit(__doc__)
     _, repo, outdir = argv

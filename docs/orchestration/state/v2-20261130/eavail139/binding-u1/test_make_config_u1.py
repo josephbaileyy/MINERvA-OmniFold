@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Tests for make_config_u1.py: U-A is built from committed records only and deterministically; U-B is built
+deterministically from a COMMITTED P fetch (here the SYNTHETIC fixture test-fixtures/p-fetch-SYNTHETIC), and refuses a
+fetch whose receipt and SHA256SUMS disagree or that is not committed (binding 3 section 5b's builder condition).
+The builder needs a clean checkout at HEAD, so each test builds from one shared clone of HEAD (refused under 10 GB)."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                         check=True).stdout.strip())
+REL = HERE.relative_to(WT)
+FETCH = str(REL / "test-fixtures" / "p-fetch-SYNTHETIC")
+SHARED = {}
+
+
+def setUpModule():
+    if shutil.disk_usage(tempfile.gettempdir()).free < 10 * 10**9:
+        raise SystemExit("REFUSED: under 10 GB free for the clone")
+    SHARED["td"] = tempfile.TemporaryDirectory(prefix="u1-make-config-")
+    clone = Path(SHARED["td"].name) / "repo"
+    subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
+    head = subprocess.run(["git", "-C", str(WT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q", head], check=True)
+    SHARED["clone"] = clone
+
+
+def tearDownModule():
+    if "td" in SHARED:
+        SHARED["td"].cleanup()
+
+
+def build(*args):
+    clone = SHARED["clone"]
+    p = subprocess.run([sys.executable, "-I", "-B", str(clone / REL / "make_config_u1.py"), *args],
+                       capture_output=True, text=True)
+    return p.returncode, p.stdout + p.stderr
+
+
+def tree(d):
+    return {f.name: f.read_bytes() for f in sorted(Path(d).iterdir())}
+
+
+class TestBuild(unittest.TestCase):
+    def out(self, name):
+        d = Path(SHARED["td"].name) / name
+        self.assertFalse(d.exists())
+        return str(d)
+
+    def test_ua_is_deterministic_and_equals_the_committed_configs(self):
+        a, b = self.out("ua1"), self.out("ua2")
+        self.assertEqual(build("ua", str(SHARED["clone"]), a)[0], 0)
+        self.assertEqual(build("ua", str(SHARED["clone"]), b)[0], 0)
+        self.assertEqual(tree(a), tree(b))
+        for n, data in tree(a).items():
+            self.assertEqual((HERE / n).read_bytes(), data, n)
+
+    def test_ub_is_deterministic_from_the_committed_fetch(self):
+        a, b = self.out("ub1"), self.out("ub2")
+        rc, out = build("ub", str(SHARED["clone"]), FETCH, a)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(build("ub", str(SHARED["clone"]), FETCH, b)[0], 0)
+        self.assertEqual(tree(a), tree(b))
+        cfgs = [json.loads(v) for k, v in tree(a).items() if k.startswith("config-ub-")]
+        self.assertEqual(len(cfgs), 8)
+        reruns = [s for c in cfgs for s in c["steps"] if s["kind"] == "rerun"]
+        self.assertEqual(sorted(s["name"] for s in reruns if s["name"].startswith("rerun-mp1s1_")),
+                         sorted(f"rerun-mp1s1_{v}" for v in ["zero", "proton_m1", "proton_p1", "meson_m1", "meson_p1",
+                                                              "em_m1", "em_p1", "other_m1", "other_p1", "xtalk_m1",
+                                                              "xtalk_p1"]))
+        lane0 = [s["name"] for s in cfgs[0]["steps"] if s["kind"] == "rerun"]
+        self.assertEqual(lane0, ["rerun-check_PA", "rerun-check_PB", "rerun-check_PC", "rerun-check_ALL",
+                                 "rerun-unfold_ALL"])
+        sums = {}
+        for fam in ("mp1", "b5"):
+            for line in (HERE / "test-fixtures/p-fetch-SYNTHETIC/out" / fam / "out/SHA256SUMS").read_text().splitlines():
+                s, n = line.split("  ")
+                sums[f"/pscratch/sd/j/josephrb/eav139-b3-p/{fam}/out/{n}"] = s
+        for c in cfgs:                                   # every P product is verified at the fetch's sha
+            for s in c["steps"]:
+                if s["kind"] == "verify" and s["path"].startswith("/pscratch/sd/j/josephrb/eav139-b3-p/"):
+                    self.assertEqual(s["sha256"], sums[s["path"]])
+
+    def test_ub_refuses_a_receipt_that_disagrees_with_sha256sums(self):
+        clone = SHARED["clone"]
+        d = clone / FETCH / "out/mp1/out"
+        rec = d / "mp1_zero_v2.npz.eavail139.json"
+        orig = rec.read_text()
+        r = json.loads(orig); r["out_sha256"] = "0" * 64
+        rec.write_text(json.dumps(r, indent=1, sort_keys=True) + "\n")
+        head = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+        subprocess.run(["git", "-C", str(clone), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "t"],
+                       check=True)
+        try:
+            rc, out = build("ub", str(clone), FETCH, self.out("ub-bad"))
+            self.assertNotEqual(rc, 0)
+            self.assertIn("the receipt and SHA256SUMS disagree", out)
+        finally:
+            subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q", head],
+                           check=True)
+
+    def test_ub_refuses_an_uncommitted_fetch(self):
+        clone = SHARED["clone"]
+        alt = clone / REL / "test-fixtures" / "p-fetch-UNTRACKED"
+        shutil.copytree(clone / FETCH, alt)
+        subprocess.run(["git", "-C", str(clone), "update-index", "--refresh"], capture_output=True)
+        try:
+            rc, out = build("ub", str(clone), str(REL / "test-fixtures" / "p-fetch-UNTRACKED"), self.out("ub-untracked"))
+            self.assertNotEqual(rc, 0)
+            self.assertRegex(out, "is not a committed file|is dirty")
+        finally:
+            shutil.rmtree(alt)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

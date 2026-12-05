@@ -1,0 +1,6 @@
+{
+ "mode": "npz",
+ "note": "SYNTHETIC test fixture, not a fetch",
+ "out": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1/out/mp1_zero_v2.npz",
+ "out_sha256": "1e319e46683199936d99dd50fb815150f661caebcb19d5724a51f87f75f0f2e9"
+}
