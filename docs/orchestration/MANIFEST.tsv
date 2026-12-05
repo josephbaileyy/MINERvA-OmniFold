@@ -20842,6 +20842,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/mutants_wsplit.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/receipts/mutants-wsplit-1.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/receipts/tests-wsplit-1.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1/rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1/run-wsplit.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1/stdout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1/wsplit.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-wsplit.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/test_wsplit.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/wsplit.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

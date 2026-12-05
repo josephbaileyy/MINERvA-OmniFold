@@ -1,0 +1,614 @@
+{
+ "argv": [
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/wsplit.py",
+  "--repo",
+  "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/wtRC5",
+  "--fetched",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/run-1/out-rcf.ugPCte/files",
+  "--crep",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/crep-2/crep.json",
+  "--prev",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regions-2/regions.json",
+  "--run2",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/run-2/gen.json",
+  "--out",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/split/run-1"
+ ],
+ "code_sha256": "ea7a84ffe6a26457b65af4126cf90b15ce6ac2acf037017c372212c62c89791a",
+ "regen_sha256": "4cab3aba35a4ef337b913d54df4b51c13f2aa1b6b17d1bc8662bf8386b22b9a1",
+ "run2_sha256": "cb46dbe1b542f5504923bf159787cab3072f1db432b152d210f199ada775b9f9",
+ "schema": "wsplit/1",
+ "wsplit": {
+  "V_share_of_b": [
+   [
+    0.00011144751875495692,
+    -3.227901631295314e-05,
+    -7.916850244200433e-05,
+    0.00010567906342700021,
+    5.768455327956817e-06,
+    -2.0440485191600676e-05,
+    -1.1838531121352774e-05,
+    -3.474764238880035e-06,
+    -7.569373820312379e-05
+   ],
+   [
+    -3.227901631295311e-05,
+    3.789845414076695e-05,
+    -5.619437827813673e-06,
+    -3.112134808199957e-05,
+    -1.1576682309534384e-06,
+    2.6128789477793826e-05,
+    1.1769664662973288e-05,
+    2.2892617246196077e-07,
+    -5.84836400027574e-06
+   ],
+   [
+    -7.916850244200435e-05,
+    -5.619437827813791e-06,
+    8.478794026981836e-05,
+    -7.455771534500097e-05,
+    -4.6107870970034754e-06,
+    -5.688304286193024e-06,
+    6.886645837939663e-08,
+    3.245838066418128e-06,
+    8.154210220340007e-05
+   ],
+   [
+    0.00010567906342700021,
+    -3.11213480819996e-05,
+    -7.455771534500095e-05,
+    0.00010064458252233684,
+    5.03448090466336e-06,
+    -1.9120884474022177e-05,
+    -1.2000463607977836e-05,
+    -3.2396213793980953e-06,
+    -7.13180939656023e-05
+   ],
+   [
+    5.768455327956817e-06,
+    -1.1576682309534399e-06,
+    -4.610787097003474e-06,
+    5.034480904663359e-06,
+    7.339744232934626e-07,
+    -1.3196007175785504e-06,
+    1.6193248662511028e-07,
+    -2.351428594819537e-07,
+    -4.375644237521477e-06
+   ],
+   [
+    -2.0440485191600676e-05,
+    2.612878947779382e-05,
+    -5.688304286193019e-06,
+    -1.9120884474022173e-05,
+    -1.31960071757855e-06,
+    2.2338016227545443e-05,
+    3.790773250248605e-06,
+    6.348235435292315e-08,
+    -5.751786640545983e-06
+   ],
+   [
+    -1.1838531121352767e-05,
+    1.1769664662973286e-05,
+    6.886645837942825e-08,
+    -1.2000463607977832e-05,
+    1.6193248662511075e-07,
+    3.7907732502486062e-06,
+    7.978891412724804e-06,
+    1.654438181090556e-07,
+    -9.657735972965289e-08
+   ],
+   [
+    -3.474764238880037e-06,
+    2.289261724619579e-07,
+    3.2458380664181286e-06,
+    -3.2396213793980966e-06,
+    -2.3514285948195375e-07,
+    6.348235435292153e-08,
+    1.654438181090543e-07,
+    2.727718076153221e-07,
+    2.973066258802786e-06
+   ],
+   [
+    -7.569373820312377e-05,
+    -5.848364000275766e-06,
+    8.15421022034001e-05,
+    -7.13180939656023e-05,
+    -4.37564423752148e-06,
+    -5.751786640545996e-06,
+    -9.657735972965947e-08,
+    2.973066258802788e-06,
+    7.856903594459727e-05
+   ]
+  ],
+  "c_norm_max_left": 8.683529344379307e-17,
+  "c_prev5": {
+   "compared": "(b), (b1) = W1, (b2) = W2 + W3: r, Tune v1 f/g and z_shape against run-2",
+   "tolerance_rel": 1e-12
+  },
+  "caveat": "field-standard uncertainty: statistical replicas and systematic universes, laterals, normalization and seeds, with the energy-response term (four species) added, without the inflation, prior-shape or run-period terms of the reported covariance (which has no bias term), and without a coverage test; the normalization term cancels in each share",
+  "f_T": 3.0649554397147364e-38,
+  "f_b": 1.1661967314012477e-38,
+  "f_over_g_b": {
+   "gcv": 1.1556401187006693,
+   "gib": 1.6743148062471565,
+   "gmec": 1.151291480392803,
+   "nuh": 1.1680086395858602,
+   "tune": 1.1939694253292026
+  },
+  "first_look": "FIRST LOOK ONLY: it cannot separate prior retention from data with Tune v1's W shape; split information beyond the Tune v1 prior stays UNVERIFIED (director, 2026-12-05). Printed only.",
+  "no_wording": "printed only; no class; any note text needs a JE round",
+  "order": [
+   "b",
+   "W1",
+   "W2",
+   "W3",
+   "W1E1",
+   "W1E2",
+   "W2E1",
+   "W2E2",
+   "W3E1",
+   "W3E2",
+   "T"
+  ],
+  "psd": {
+   "eigenvalues": [
+    -2.821348213068142e-95,
+    7.044826947723881e-96,
+    2.2067352302891187e-95,
+    3.2271883196558476e-94,
+    2.851191895659828e-83,
+    6.736780033302258e-83,
+    7.95366091537058e-82,
+    1.2096740136757144e-80,
+    1.576767595713799e-80,
+    1.548681400645951e-79,
+    2.1738164903515504e-78
+   ],
+   "rank_at_most": 7,
+   "rank_rel_1e-12": 7,
+   "tolerance_rel": 1e-12
+  },
+  "psd_shares_of_b": {
+   "eigenvalues": [
+    -1.4482986054945132e-19,
+    -2.4256347673740558e-20,
+    7.390810209887577e-20,
+    2.1090037776419312e-19,
+    2.284983359712423e-07,
+    5.554728051488938e-07,
+    8.544910584209824e-06,
+    9.044317418287667e-05,
+    0.0003448991295954486
+   ],
+   "rank_at_most": 5,
+   "rank_rel_1e-12": 5,
+   "tolerance_rel": 1e-12
+  },
+  "rows": {
+   "W1": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.052383864520917,
+      "g_share_of_b": 0.2576210461224976,
+      "kappa": 0.9106501647798041,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.04126858111905316,
+      "z_within": -2.161963987465609
+     },
+     "gib": {
+      "f_over_g": 1.3191833077667194,
+      "g_share_of_b": 0.29775898845118104,
+      "kappa": 0.7878944287207038,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.03561378548592479,
+      "z_within": -5.939536968763306
+     },
+     "gmec": {
+      "f_over_g": 1.0536793445825108,
+      "g_share_of_b": 0.25633607740945974,
+      "kappa": 0.9152150975902398,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.04149311917955297,
+      "z_within": -2.040411990038786
+     },
+     "nuh": {
+      "f_over_g": 1.0261734206889186,
+      "g_share_of_b": 0.2670288611345316,
+      "kappa": 0.8785666354769156,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.039716425865599446,
+      "z_within": -3.0533901303006954
+     },
+     "tune": {
+      "f_over_g": 1.1937738469207384,
+      "g_share_of_b": 0.2346410835333775,
+      "kappa": 0.9998361947933381,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.04499475312443263,
+      "z_within": -0.0036405400961189763
+     }
+    },
+    "f": 2.7359284139486038e-39,
+    "rel_sigma_share_of_b": 0.04499894086833789,
+    "share_of_b": 0.23460264810219794
+   },
+   "W1E1": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.0531473589017897,
+      "g_share_of_b": 0.2422028611722607,
+      "kappa": 0.9113108327234987,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.04170802081904671,
+      "z_within": -2.123454633425674
+     },
+     "gib": {
+      "f_over_g": 1.3602688007095929,
+      "g_share_of_b": 0.2716803215707427,
+      "kappa": 0.8124331192880789,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.03710810622159121,
+      "z_within": -5.0419382597746045
+     },
+     "gmec": {
+      "f_over_g": 1.0523905981121962,
+      "g_share_of_b": 0.2414649688785696,
+      "kappa": 0.9140957055924159,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.041859240855397335,
+      "z_within": -2.049224810868889
+     },
+     "nuh": {
+      "f_over_g": 1.0388373132934707,
+      "g_share_of_b": 0.24816716347848655,
+      "kappa": 0.8894089290827595,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.040607208559014105,
+      "z_within": -2.720220858088667
+     },
+     "tune": {
+      "f_over_g": 1.1933557158799228,
+      "g_share_of_b": 0.22083560229757582,
+      "kappa": 0.9994859923242085,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.0454316463391212,
+      "z_within": -0.011313867706891146
+     }
+    },
+    "f": 2.5740538119225835e-39,
+    "rel_sigma_share_of_b": 0.045451623382475013,
+    "share_of_b": 0.22072209110290683
+   },
+   "W1E2": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.0403902009260682,
+      "g_share_of_b": 0.015418184950236865,
+      "kappa": 0.9002717923083348,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.06213889883856338,
+      "z_within": -1.5685987386461127
+     },
+     "gib": {
+      "f_over_g": 0.8911660327354922,
+      "g_share_of_b": 0.026078666880438386,
+      "kappa": 0.5322571534399615,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.03410275750134665,
+      "z_within": -12.61434584543064
+     },
+     "gmec": {
+      "f_over_g": 1.0746049619095888,
+      "g_share_of_b": 0.014871108530890154,
+      "kappa": 0.933390874692263,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.06312121276368095,
+      "z_within": -1.0424686534579093
+     },
+     "nuh": {
+      "f_over_g": 0.8595520293604098,
+      "g_share_of_b": 0.018861697656045076,
+      "kappa": 0.7359123898819621,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.048272939276336344,
+      "z_within": -5.223118948361457
+     },
+     "tune": {
+      "f_over_g": 1.2004623656808364,
+      "g_share_of_b": 0.013805481235801676,
+      "kappa": 1.0054381127471865,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.06211047463422156,
+      "z_within": 0.08755630221094218
+     }
+    },
+    "f": 1.6187460202602033e-40,
+    "rel_sigma_share_of_b": 0.061721087470910714,
+    "share_of_b": 0.013880556999291135
+   },
+   "W2": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.1308689822783107,
+      "g_share_of_b": 0.4475259466609219,
+      "kappa": 0.9785650082395809,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.014454824277920348,
+      "z_within": -1.4798067123144574
+     },
+     "gib": {
+      "f_over_g": 1.4592402083747378,
+      "g_share_of_b": 0.5024793654561844,
+      "kappa": 0.8715447076798589,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.012515011941352214,
+      "z_within": -10.197100758733884
+     },
+     "gmec": {
+      "f_over_g": 1.1183917397746346,
+      "g_share_of_b": 0.4508159177906607,
+      "kappa": 0.9714236219250545,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.014377478194810094,
+      "z_within": -1.981796719773457
+     },
+     "nuh": {
+      "f_over_g": 1.1551999870314167,
+      "g_share_of_b": 0.44278895767684706,
+      "kappa": 0.9890337689976461,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.014394851099057622,
+      "z_within": -0.7612465356132497
+     },
+     "tune": {
+      "f_over_g": 1.1360172971291502,
+      "g_share_of_b": 0.4602737038290721,
+      "kappa": 0.9514626363367105,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.013378770979642773,
+      "z_within": -3.6278326203958615
+     }
+    },
+    "f": 5.1071630335915036e-39,
+    "rel_sigma_share_of_b": 0.014057330184055866,
+    "share_of_b": 0.43793323168167125
+   },
+   "W2E1": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.1422018158945124,
+      "g_share_of_b": 0.22655793081770786,
+      "kappa": 0.988371550460479,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.021532917147617986,
+      "z_within": -0.5396393314807966
+     },
+     "gib": {
+      "f_over_g": 1.6158343985972565,
+      "g_share_of_b": 0.23202766741762218,
+      "kappa": 0.9650720357774418,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.020948658241420764,
+      "z_within": -1.6639733478560006
+     },
+     "gmec": {
+      "f_over_g": 1.1327469394456462,
+      "g_share_of_b": 0.2275893309216321,
+      "kappa": 0.983892401478703,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.021521705521620322,
+      "z_within": -0.7475851216682667
+     },
+     "nuh": {
+      "f_over_g": 1.3203934419884136,
+      "g_share_of_b": 0.19808071827904802,
+      "kappa": 1.1304654753723262,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.024510622808663896,
+      "z_within": 5.353373110657547
+     },
+     "tune": {
+      "f_over_g": 1.1470902151513687,
+      "g_share_of_b": 0.23307470120967186,
+      "kappa": 0.9607366745049537,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.020284933968635736,
+      "z_within": -1.9355360876513155
+     }
+    },
+    "f": 2.611387527346317e-39,
+    "rel_sigma_share_of_b": 0.021106819462872278,
+    "share_of_b": 0.22392341335141586
+   },
+   "W2E2": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.1192494575041467,
+      "g_share_of_b": 0.22096801584321407,
+      "kappa": 0.9685103860556191,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.014297797028323752,
+      "z_within": -2.187953220465144
+     },
+     "gib": {
+      "f_over_g": 1.3248939093794119,
+      "g_share_of_b": 0.2704516980385621,
+      "kappa": 0.7913051383383847,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.011132067175948111,
+      "z_within": -18.11099992870812
+     },
+     "gmec": {
+      "f_over_g": 1.1037559818472473,
+      "g_share_of_b": 0.2232265868690287,
+      "kappa": 0.9587111523405547,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.014204510826949082,
+      "z_within": -2.8807007984363757
+     },
+     "nuh": {
+      "f_over_g": 1.0214830419322074,
+      "g_share_of_b": 0.24470823939779918,
+      "kappa": 0.8745509299438005,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.01234373740788578,
+      "z_within": -9.972369790176852
+     },
+     "tune": {
+      "f_over_g": 1.1246580172476663,
+      "g_share_of_b": 0.2271990026194003,
+      "kappa": 0.9419487579739109,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.012444085996688737,
+      "z_within": -4.664423531772735
+     }
+    },
+    "f": 2.495775506245187e-39,
+    "rel_sigma_share_of_b": 0.013198895152418788,
+    "share_of_b": 0.21400981833025542
+   },
+   "W3": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.2834553675717062,
+      "g_share_of_b": 0.29485300721658064,
+      "kappa": 1.1106012562239054,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.03290772720731339,
+      "z_within": 3.393020497958767
+     },
+     "gib": {
+      "f_over_g": 2.7446611284846743,
+      "g_share_of_b": 0.19976164609263453,
+      "kappa": 1.6392742381802226,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.04741096168176214,
+      "z_within": 13.721532769378557
+     },
+     "gmec": {
+      "f_over_g": 1.287379956700702,
+      "g_share_of_b": 0.2928480047998795,
+      "kappa": 1.1182050580809197,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.03319776791426153,
+      "z_within": 3.5979001691307277
+     },
+     "nuh": {
+      "f_over_g": 1.3180717024047974,
+      "g_share_of_b": 0.29018218118862127,
+      "kappa": 1.1284776993363208,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.03295946145871985,
+      "z_within": 3.9290122431622954
+     },
+     "tune": {
+      "f_over_g": 1.281550633182881,
+      "g_share_of_b": 0.3050852126375503,
+      "kappa": 1.07335297369908,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.030186286411657392,
+      "z_within": 2.4300569848806455
+     }
+    },
+    "f": 3.818875866472368e-39,
+    "rel_sigma_share_of_b": 0.028119223308226166,
+    "share_of_b": 0.3274641202161307
+   },
+   "W3E1": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.1727758467382392,
+      "g_share_of_b": 0.01874160381042654,
+      "kappa": 1.014827910315918,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.04709343126571063,
+      "z_within": 0.3178719374776546
+     },
+     "gib": {
+      "f_over_g": 1.268466241855169,
+      "g_share_of_b": 0.025104834335839807,
+      "kappa": 0.7576031921370482,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.026017773914322286,
+      "z_within": -8.274646044985648
+     },
+     "gmec": {
+      "f_over_g": 1.117899368988309,
+      "g_share_of_b": 0.019587622954009638,
+      "kappa": 0.9709959536979278,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.044469705582549826,
+      "z_within": -0.6399131576864218
+     },
+     "nuh": {
+      "f_over_g": 1.3292111655629253,
+      "g_share_of_b": 0.016712877508904902,
+      "kappa": 1.1380148403989738,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.05002970636014306,
+      "z_within": 2.9729223873763733
+     },
+     "tune": {
+      "f_over_g": 1.169263411213127,
+      "g_share_of_b": 0.019421376234382566,
+      "kappa": 0.9793076660155988,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.02698238502498022,
+      "z_within": -0.7667733091782677
+     }
+    },
+    "f": 2.218048180103769e-40,
+    "rel_sigma_share_of_b": 0.02746000330140048,
+    "share_of_b": 0.01901950263090401
+   },
+   "W3E2": {
+    "contrasts": {
+     "gcv": {
+      "f_over_g": 1.29096795743145,
+      "g_share_of_b": 0.2761114034061541,
+      "kappa": 1.1171020601836974,
+      "label": "GENIE 2.12.10 on hydrocarbon, no MEC (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.03400968263154488,
+      "z_within": 3.481094638906007
+     },
+     "gib": {
+      "f_over_g": 2.9568465434334605,
+      "g_share_of_b": 0.17465681175679473,
+      "kappa": 1.7660039392836744,
+      "label": "GiBUU on hydrocarbon, support-limited (E_nu < 20 GeV; MP-2 harm_b); charm hadrons left undecayed (7.90e-3 of its in-grid rate), unlike the other predictions",
+      "sigma_kappa": 0.05242469934967947,
+      "z_within": 14.933814204093121
+     },
+     "gmec": {
+      "f_over_g": 1.299528522942576,
+      "g_share_of_b": 0.2732603818458699,
+      "kappa": 1.128757178416014,
+      "label": "GENIE 2.12.10 + Valencia MEC on hydrocarbon (MP-2 harmonized, analysis convention)",
+      "sigma_kappa": 0.03445202094596187,
+      "z_within": 3.7837777670653545
+     },
+     "nuh": {
+      "f_over_g": 1.3173909222193378,
+      "g_share_of_b": 0.2734693036797163,
+      "kappa": 1.1278948438998222,
+      "label": "NuWro 21.09 on hydrocarbon, analysis convention (MP-2 harmonized)",
+      "sigma_kappa": 0.03377689534040416,
+      "z_within": 3.818923958296812
+     },
+     "tune": {
+      "f_over_g": 1.2891846844917434,
+      "g_share_of_b": 0.28566383640316767,
+      "kappa": 1.0797468152388308,
+      "label": "MINERvA Tune v1 on hydrocarbon (C+H; analysis MC truth)",
+      "sigma_kappa": 0.031034018655270012,
+      "z_within": 2.569714897664148
+     }
+    },
+    "f": 3.597071048461992e-39,
+    "rel_sigma_share_of_b": 0.02873746901564059,
+    "share_of_b": 0.3084446175852267
+   }
+  },
+  "split_information_beyond_tune_prior": "UNVERIFIED"
+ }
+}
