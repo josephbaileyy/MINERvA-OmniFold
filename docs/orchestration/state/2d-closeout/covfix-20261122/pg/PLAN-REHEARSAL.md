@@ -246,10 +246,14 @@ check cov2d's state, so each item is for the binding to confirm.
 2. **The B2 fill.** It is committed, and its sha goes to the director. **Then B2.**
 3. **The pg_pins.json fill,** from B1's receipt, on the director's confirm. It is committed.
 4. **The B3 embed** of the commit that holds the filled pins. It is committed, and its sha and the archive's sha go to the director. Before it,
-   optionally, a read-only `ls` of the flux directory, with its own GO. **Then B3.**
-5. **The time check** against B3's record (section 3).
+   optionally, a read-only `ls` of the flux directory, with its own GO. **Then B3.** B3 passed: run 10 (2026-12-02) and run 13
+   (2026-12-05, after rounds 16–18).
+5. **The time check** against B3's record (section 3). Done 2026-12-05 on B3 run 13: 3160.5 s ≤ 7200 s; the bound
+   stands (RULINGS-A2.md, B3 run 13).
 6. **The root-schemas.json fill:** `gst` and `gst_merged` from B3's replay.json `gst_schema` and
-   `gst_merged_schema`, on the director's confirm. pg_generate.sh refuses while either is null. Then cov2d's items
+   `gst_merged_schema`, on the director's confirm. pg_generate.sh refuses while either is null. Pending round 19
+   (the director, 2026-12-05): the streamer component becomes the parsed (class, version, checksum) list, and the fill
+   is from B3 run 14's. Then cov2d's items
    (section 4) are confirmed, and G's `PG_DEPLOY_PIN` is a commit that holds both fills.
 7. **G,** under the binding.
 
