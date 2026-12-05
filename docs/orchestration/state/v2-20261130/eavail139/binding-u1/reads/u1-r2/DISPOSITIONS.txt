@@ -1,0 +1,42 @@
+binding U1, read u1-r2 (round 2, the delta, at 51f89b9c): dispositions under the director's STOP RULE (a finding
+reopens code only if it could accept a wrong or unverified result, read/touch a protected path or bypass the guard,
+or charge beyond the cap or double-submit; a defect that breaks the run is fixed regardless).
+codex-school2: NOT READY (4 BLOCKER, 3 MAJOR, 1 MINOR new). agy hydrogen-high: NOT READY (4 BLOCKER, 1 MAJOR, 1 MINOR
+new; the same set). Fixed in the commits after 51f89b9c.
+
+RUN-BREAKING (fixed)
+1. (both) rerun-bkg (s5c_dump_bkg) and the rebind tool never create their output directory, while the driver required
+   it absent -> the driver creates each rerun's NEW output directory itself (os.mkdir, exclusive) just before the
+   child (test with a producer that never creates it; mutant).
+2. (both) U-B check_<X>: the glue is in the main deploy but tool_cwd was the pin tree, and --nd-dir was undeclared ->
+   tool_cwd the deploy root, aux_dirs [the 2c960659 nd-unfolding]; test_make_config_u1 now runs every built U-A AND
+   U-B rerun through the driver's own parse_flags + check_binding.
+
+RULE (b), fixed
+3. (both) the path guard compared spellings (relative operands, "..", out_dir/..) -> every path-like flag value,
+   declared input, directory, output and absent file must be absolute and normalized, and a relative data file name
+   refuses (tests; mutant); an input directory must hold one of the step's verified input files (test; mutant).
+
+RULE (a), fixed
+4. (both) duplicate exact A1 rows: keyed by the full row path, a repeat refuses.
+5. (codex) rebind accepted self-asserted provenance and relabeled arrays -> --source-sha256 = the PINNED original
+   dump (verified in-job), equal to the patched npz's eavail139_source_sha256 (one 64-hex string); bkg_reco's columns
+   must equal the patched npz's MCreco columns; the inputs are inventory/fetch-pinned historical files (tests; mutants).
+6. (codex) rebind publication could replace a destination made meanwhile -> published by link (exclusive) (test;
+   mutant). The up-front OUT check is now an equivalent mutant (recorded in the runner).
+7. (codex/agy OPEN) the copy receipt's protected-read audit at fetch -> atime_changed [] and every read O_NOATIME with
+   atime_changed False required (test).
+
+MINOR, fixed
+8. (both) a FIFO input blocked the open; a two-string provenance field raised a traceback -> O_NONBLOCK open; the field
+   must be one string (tests).
+
+OPEN items that do not reopen code (stated limits under the stop rule)
+- test coverage of the stale-bytecode route (the absent PYTHONPYCACHEPREFIX and the job script's scan stand; the named
+  test removes the prefix only); of copy-fu's incident label on an atime change (binding 3's receipt_checks, already
+  tested there); of a U-B .json product through the fetch (exercised when U-B's fill phase and fixture land, with the
+  committed P fetch).
+- the remote job script mutable between its sha check and sbatch: inherited from binding 3, a residual for P by the
+  director's ruling (#1726); the same single-writer argument holds for U (the job root is ours; the fetch now checks
+  ElapsedRaw <= LIMIT_S on one node).
+- the symlinked output ancestor (agy MINOR 5): now tested (a producer that writes through a symlinked subdirectory).

@@ -1,0 +1,1 @@
+agy model gemini-4-hydrogen-high; cwd /Users/josephbailey/eav139-plan/reads/u1-r3/inputs; add-dir /Users/josephbailey/eav139-plan/reads/u1-r3/inputs only

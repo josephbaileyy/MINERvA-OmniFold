@@ -1,0 +1,45 @@
+binding U1, read u1-r1 (round 1, U-A at 4a5cc095): dispositions, with the director's rulings of 2026-12-05
+codex-school2 gpt-6.2-sol high: NOT READY (6 BLOCKER, 6 MAJOR, 1 MINOR). agy gemini-4-hydrogen-high: NOT READY (1 BLOCKER
+(the schema, shared with codex), 3 MAJOR, 2 MINOR). All fixed in the commits after 4a5cc095 (EAVAIL139-BINDING-U1.md r2).
+
+BLOCKERS (both families where marked)
+1. (both) the configs' schema eavail139-u1/1 failed binding 3's loader -> eavail139-b3/1; test_make_config_u1 rebuilds
+   equal the committed configs, which binding 3's loader takes.
+2. (codex) binding 1's B5 copy is paired to the ORIGINAL N5 (meta.npz_sha256) and every s5p_numerics pin refuses a
+   mismatch -> each lane re-makes B5 with its own producer (s5c_dump_bkg.py @ fc8d1ee8, s5c/p2-tasks.tsv:2) on the CV
+   omnifile and A1; every rerun's --bkg is that product, --expect-bkg-sha256 filled at run time (__SHA__). The same
+   gap in U-B (patched dumps with their old backgrounds) -> the director's option A: eavail139_bkg_rebind.py (byte-
+   identical, reco-level arrays; the exact key set; the premise cited in its docstring and the binding).
+3. (codex; agy MAJOR 3) an undeclared path flag could aim at a protected original -> every absolute path a flag
+   carries must be a declared input, input/aux directory (neither related to a protected path) or under the output
+   directory (test, mutant).
+4. (codex) a stray <tag>_denom_nd.npy in bank_v2 would switch the loader -> declared must-be-absent files, before and
+   after (test, two mutants; each bank universe declares its own).
+5. (codex; agy MAJOR 2) the producer was not bound to the code map; a stale __pycache__ could run -> the producer
+   must be a code-map file inside the deploy or a pin worktree; PYTHONPYCACHEPREFIX names an absent path under
+   stage/; the job script refuses any __pycache__/.pyc in those trees (tests, mutants).
+6. (codex) the fetch could carry a hard link to protected bytes as an extra product, and the depth rule admitted a
+   stage .npz -> single-link files only (-links 1), the predicate fixed, an undeclared product refuses (tests).
+
+MAJORS
+- (codex) copy handoff inode swap -> inputs from a copy or an earlier rerun are re-hashed before use (test, mutant).
+  The transient swap of a higher directory around a child open: residual (binding 3's stated endpoint residual).
+- (codex) pin builder accepted the wrong artifact -> A1 by its exact manifest row (refused if absent or repeated);
+  A2's source_dir and out_dir checked; A3's detector-dump.json must be made against A1 from the original detector
+  bank.
+- (codex) a pre-existing product certified as fresh: STATED RESIDUAL (the director): needs another writer inside our
+  own namespace (EAVAIL139-BINDING-U1.md section 5).
+- (codex) copy receipt without source evidence; rerun rows without rc -> the copy receipt must name mode copy and its
+  --src; a rerun row must carry rc 0 (tests).
+- (codex) charged wall vs limit -> the fetch requires ElapsedRaw <= LIMIT_S on one node (test).
+- (codex) resubmit after the root is removed -> a job name already in EAV139_LOG refuses a second submit (test).
+- (agy) U-B's .json products could not be fetched -> the collection and extractor admit out/<step>/*.json.
+
+MINORS
+- (codex) a flag token taken as a value -> refused (test, mutant).
+- (agy) an output under a symlinked subdirectory -> each output must be its own real path.
+- (agy) copy-fu lacked protected_reads -> added (the incident label on an atime change).
+
+INHERITED BY P (binding 3's P connect, bound at M = 95800673): the fetch hard-link/extra-product hole, the missing
+ElapsedRaw check, the resubmit-after-root-removal hole: RESIDUALS for P (the director, 2026-12-05), recorded in a
+docs-only addendum to binding 3's section 6b; U gets the fixes.
