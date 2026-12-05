@@ -1,0 +1,24 @@
+DELTA-ONLY CLOSURE CHECK of your own earlier findings. Read only the files in the current directory. No network. Cite file:line.
+
+Context: you (read family 1, codex) read binding 2 at r1 (commit 1efeaa1c) and reported NOT READY with 6 BLOCKERs (B1-B6)
+and 13 MAJORs (M7-M19): r1-codex-report.txt. The lane's dispositions, one per item, are in DISPOSITIONS-codex.txt. The
+fixes landed between 1efeaa1c and a7b617a4; the full code diff is delta-1efeaa1c..a7b617a4.diff and the files as they now
+stand at a7b617a4 are the other files here (eavail139_b2_job.py, eavail139_cexact.py, the sbatch and connect templates,
+the filled pilot connect, fill_connect_b2.py, make_config_b2.py, the tests, the mutation runner, two sample configs,
+EAVAIL139-BINDING-2.md). Test and mutation logs are the receipt-*.txt files. eavail139_patch.py and eavail_pion_mass.py
+are unchanged context (B2's mtime rule).
+
+This is NOT a fresh review. For each of B1-B6 and M7-M19, decide only whether YOUR finding is closed by the change:
+- CLOSED: the defect you described can no longer occur, and (where the disposition names one) the named test exercises it;
+- OPEN: it can still occur; say how, with file:line;
+- for items the disposition calls "DISPOSITION" or "FIXED IN PART", judge whether the stated residual is the only
+  remaining part and is stated in EAVAIL139-BINDING-2.md or the tool docstring; answer CLOSED (residual accepted as
+  stated) or OPEN.
+Then ONE line: "new defect in the changed lines: yes/no" - consider only lines the diff adds or changes. If yes, list each
+with file:line and severity (BLOCKER/MAJOR/MINOR). Do not raise anything in unchanged lines.
+
+Output format, exactly:
+B1: CLOSED|OPEN - one or two sentences, file:line
+... (B1-B6, M7-M19, 19 lines)
+new defect in the changed lines: yes|no
+(if yes: the list)
