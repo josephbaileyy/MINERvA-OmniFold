@@ -48,13 +48,31 @@ MINERvA Tune v1 and NuWro (CH).
   enter an inversion.
 
 **Wording limits (the director, binding):**
-- the only claims allowed are "the data lie above both predictions in both regions", "a low-recoil discrepancy" for (a)
-  and "a kinematic excess" for (b);
+- the only claims allowed are that the data lie above the printed predictions (see the definitions section below),
+  "a low-recoil discrepancy" for (a) and "a kinematic excess" for (b);
 - never "multinucleon deficit" or "DIS";
 - the field-standard caveat governs every z;
 - the z values are not calibrated significances.
 
 The note sentence goes through JE as R11 and binds to this file on main.
+
+## Kinematic definitions of the predictions (the director's ruling, 12-05; presentation only, no rerun)
+
+- **MINERvA Tune v1** (`fetch/run-1/out-rcf.ugPCte/files/mnvtune_v1_xsec5d.npz`, meta "analysis MC truth, w_truth") is
+  in the analysis definitions, the same as the unfolded result.
+- **NuWro 21.09 on hydrocarbon** (`phase1/mp3b/runA/out_r2/build_k1/nuwro_CH_xsec5d_full.npz`) is built as
+  (12/13) C12 + (1/13) H per fine cell (`phase1/mp3b/REPORT.md:1, :13, :27-28`). It is in the generator's own kinematic
+  definitions:
+  - W uses the converter's fixed nucleon mass M_n = 0.939565, not the struck-nucleon mass (its `meta_json.definitions.W`);
+  - θ_μ comes from atan2(pT, p∥), with no beam-direction offset.
+- **Presentation (the director):**
+  - Region (a) prints z against Tune v1 and against NuWro, labelled exactly "NuWro 21.09 on hydrocarbon, in the
+    generator's own kinematic definitions". (a) has no W cut, and the angle difference is small on the GENCMP evidence
+    (≤ 0.07σ per sixteen cell).
+  - Region (b) prints z against Tune v1 ONLY. Its W ≥ 1.8 boundary sits on the definition that differs, and the shift
+    there is unquantified.
+  - The record keeps every value; `regions.regions.b.z_nuwro_ch` is not printed.
+- The design did not state the predictions' definitions, and reads r1 and r2 did not flag it. JE's R11 question found it.
 
 ## Follow-up list (codex-school2, read r2; the director, 12-05: not a v1.2)
 
