@@ -29,13 +29,13 @@ for c in CFGS:
     HISTS.update(json.loads((HERE / f"{c}.json").read_text())["hist_pins"])
 
 # the harness's stub serves remote sha256 of deploy-<sha8>/ paths from git at that pin (binding 3's served one pin)
-OLD = '''            if p.startswith(root + "/deploy-hist/"):
-                rel = p[len(root + "/deploy-hist/"):]
-                data = subprocess.run(["git", "-C", clone, "show", f"{hist}:{rel}"], capture_output=True, check=True).stdout'''
-NEW = '''            hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).items() if p.startswith(d + "/")]
-            if hp:
-                rel = p[len(hp[0][0]) + 1:]
-                data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{rel}"], capture_output=True, check=True).stdout'''
+OLD = '''        if p.startswith(root + "/deploy-hist/"):
+            rel = p[len(root + "/deploy-hist/"):]
+            data = subprocess.run(["git", "-C", clone, "show", f"{hist}:{rel}"], capture_output=True, check=True).stdout'''
+NEW = '''        hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).items() if p.startswith(d + "/")]
+        if hp:
+            rel = p[len(hp[0][0]) + 1:]
+            data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{rel}"], capture_output=True, check=True).stdout'''
 assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW)
 h.B, h.ROOT, h.NAME, h.CFGS, h.FAMS = UB, ROOT, NAME, CFGS, FAMS
