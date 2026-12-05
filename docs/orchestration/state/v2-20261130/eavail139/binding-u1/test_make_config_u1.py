@@ -75,7 +75,13 @@ class TestBuild(unittest.TestCase):
                                                               "xtalk_p1"]))
         lane0 = [s["name"] for s in cfgs[0]["steps"] if s["kind"] == "rerun"]
         self.assertEqual(lane0, ["rerun-check_PA", "rerun-check_PB", "rerun-check_PC", "rerun-check_ALL",
-                                 "rerun-unfold_ALL"])
+                                 "rerun-bkg_ALL", "rerun-unfold_ALL"])
+        for c in cfgs:                                   # read u1-r1: every unfold reads a re-paired background
+            for s in c["steps"]:
+                if s["kind"] == "rerun" and s["tool"].endswith("/s5p_numerics.py"):
+                    bkg = s["argv"][s["argv"].index("--bkg") + 1]
+                    self.assertIn(f"/out/bkg_", bkg, s["name"])
+                    self.assertEqual(s["argv"][s["argv"].index("--expect-bkg-sha256") + 1], "__SHA__")
         sums = {}
         for fam in ("mp1", "b5"):
             for line in (HERE / "test-fixtures/p-fetch-SYNTHETIC/out" / fam / "out/SHA256SUMS").read_text().splitlines():

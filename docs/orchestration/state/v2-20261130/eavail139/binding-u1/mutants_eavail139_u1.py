@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Mutants of binding U1's one added driver kind, `rerun` (eavail139_u1_job.py); binding 3's driver, which it imports
+"""Mutants of binding U1's one added driver kind, `rerun` (eavail139_u1_job.py), and of its background re-pairing
+tool (eavail139_bkg_rebind.py); binding 3's driver, which it imports
 unmodified, has its own run (mutants_eavail139_b3.py). The runner is binding 3's (named-target scoring), with the
 binding-u1 and binding3 directories copied side by side (the U tests import binding 3's driver and rig from ../binding3).
 
@@ -23,7 +24,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
-TARGETS = {"u1": ("eavail139_u1_job.py", "test_eavail139_u1_job.py")}
+TARGETS = {"u1": ("eavail139_u1_job.py", "test_eavail139_u1_job.py"),
+           "rb": ("eavail139_bkg_rebind.py", "test_eavail139_bkg_rebind.py")}
 SUPPORT = []
 B3_SUPPORT = ["eavail139_b3_job.py", "test_eavail139_b3_job.py"]   # imported from ../binding3
 WRAPPER = r"""
@@ -41,6 +43,12 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('rb', 'RB_KEYS_EXACT_OFF', 'if sorted(bz.files) != sorted(KEYS):', 'if False:', 'test_an_extra_or_changed_array_key_refuses_with_no_output'),
+    ('rb', 'RB_PAIRING_OFF', 'if not isinstance(meta, dict) or meta.get("npz_sha256") != source:', 'if not isinstance(meta, dict):', 'test_a_background_paired_with_another_dump_refuses'),
+    ('rb', 'RB_PIN_OFF', '    if got != want:', '    if False:', 'test_pins_links_and_an_existing_output_refuse'),
+    ('rb', 'RB_NLINK_OFF', 'if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:', 'if not stat.S_ISREG(st.st_mode):', 'test_pins_links_and_an_existing_output_refuse'),
+    ('rb', 'RB_PAIR_NOT_MOVED', 'npz_sha256=a.patched_sha256,', 'npz_sha256=meta["npz_sha256"],', 'test_arrays_byte_identical_and_paired_to_the_patched_npz'),
+    ('rb', 'RB_OUT_EXISTS_OFF', 'if os.path.lexists(a.out) or os.path.lexists(a.out + ".eavail139-partial"):', 'if False:', 'test_pins_links_and_an_existing_output_refuse'),
     ('u1', 'R1_TOOL_BINDING_OFF', 'if tool not in cfg["code"] or not base.under(tool, cwd) or not any(within(cwd, t) for t in trees):', 'if False:', 'test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree'),
     ('u1', 'R1_PYCACHE_OFF', 'if not (pre and base.under(pre, cfg["stage_dir"]) and not os.path.lexists(pre)):', 'if False:', 'test_bytecode_is_read_only_from_an_absent_prefix'),
     ('u1', 'R1_DIR_PROTECTED_OFF', '        if any(base.related(d, q) for q in cfg["protected"]):', '        if False:', 'test_an_input_dir_related_to_a_protected_path_refuses'),

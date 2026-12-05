@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Tests for eavail139_bkg_rebind.py: the arrays stay byte-identical, the pairing moves to the patched npz, and every
+refusal (the director, 2026-12-05: an extra or changed array key refuses) happens before any write."""
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import eavail139_bkg_rebind as rb  # noqa: E402
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+class Rig:
+    def __init__(self, tc, bkg_keys=None, meta_npz=None, source=True):
+        td = tempfile.TemporaryDirectory(); tc.addCleanup(td.cleanup)
+        self.d = Path(td.name)
+        self.orig_npz = self.d / "lat_x.npz"
+        np.savez_compressed(self.orig_npz, MCgen=np.arange(6, dtype=np.float32).reshape(3, 2))
+        src_sha = sha(self.orig_npz)
+        self.patched = self.d / "lat_x_v2.npz"
+        extra = {"eavail139_source_sha256": np.array(src_sha)} if source else {}
+        np.savez_compressed(self.patched, MCgen=np.arange(6, dtype=np.float32).reshape(3, 2) + 1, **extra)
+        self.arrays = {"bkg_reco": np.arange(10, dtype=np.float64).reshape(5, 2), "bkg_w": np.linspace(0, 1, 5),
+                       "bkg_nd": np.arange(8, dtype=np.float64).reshape(2, 2, 2)}
+        keys = dict(self.arrays)
+        if bkg_keys:
+            keys = bkg_keys(keys)
+        self.bkg = self.d / "lat_x_bkg.npz"
+        meta = {"schema": "s5p-lateral-bkg-dump/1", "npz_sha256": meta_npz or src_sha}
+        np.savez_compressed(self.bkg, **keys, meta=json.dumps(meta))
+        self.out = self.d / "rebound" / "lat_x_bkg.npz"
+        self.out.parent.mkdir()
+
+    def argv(self, **over):
+        a = {"--bkg": str(self.bkg), "--bkg-sha256": sha(self.bkg), "--patched": str(self.patched),
+             "--patched-sha256": sha(self.patched), "--out": str(self.out)}
+        a.update(over)
+        return [x for kv in a.items() for x in kv]
+
+
+class TestRebind(unittest.TestCase):
+    def test_arrays_byte_identical_and_paired_to_the_patched_npz(self):
+        r = Rig(self)
+        self.assertEqual(rb.main(r.argv()), 0)
+        with np.load(r.out, allow_pickle=False) as z:
+            self.assertEqual(sorted(z.files), sorted(rb.KEYS))
+            for k, v in r.arrays.items():
+                self.assertEqual((z[k].dtype, z[k].shape, z[k].tobytes()), (v.dtype, v.shape, v.tobytes()), k)
+            meta = json.loads(str(z["meta"]))
+        # exactly the check every s5p_numerics pin makes (meta.npz_sha256 == the npz it is given)
+        self.assertEqual(meta["npz_sha256"], sha(r.patched))
+        self.assertEqual(meta["eavail139_rebound_from"], sha(r.bkg))
+        self.assertEqual(meta["schema"], "s5p-lateral-bkg-dump/1")
+        self.assertFalse(Path(str(r.out) + ".eavail139-partial").exists())
+
+    def test_an_extra_or_changed_array_key_refuses_with_no_output(self):
+        cases = [lambda k: dict(k, bkg_truth=np.zeros(3)),                          # an extra (truth-level) array
+                 lambda k: {("bkg_reco_v" if n == "bkg_reco" else n): v for n, v in k.items()},   # a changed key
+                 lambda k: {n: v for n, v in k.items() if n != "bkg_nd"}]             # a missing one
+        for f in cases:
+            r = Rig(self, bkg_keys=f)
+            self.assertEqual(rb.main(r.argv()), 2)
+            self.assertFalse(r.out.exists())
+
+    def test_a_background_paired_with_another_dump_refuses(self):
+        r = Rig(self, meta_npz="0" * 64)
+        self.assertEqual(rb.main(r.argv()), 2)
+        self.assertFalse(r.out.exists())
+
+    def test_a_patched_npz_without_its_source_record_refuses(self):
+        r = Rig(self, source=False)
+        self.assertEqual(rb.main(r.argv()), 2)
+
+    def test_pins_links_and_an_existing_output_refuse(self):
+        r = Rig(self)
+        self.assertEqual(rb.main(r.argv(**{"--bkg-sha256": "0" * 64})), 2)
+        self.assertEqual(rb.main(r.argv(**{"--patched-sha256": "0" * 64})), 2)
+        link = r.d / "bkg_link.npz"; os.symlink(r.bkg, link)
+        self.assertEqual(rb.main(r.argv(**{"--bkg": str(link)})), 2)
+        hard = r.d / "bkg_hard.npz"; os.link(r.bkg, hard)
+        self.assertEqual(rb.main(r.argv()), 2)                                     # the original now has 2 links
+        os.unlink(hard)
+        r.out.write_text("x")
+        self.assertEqual(rb.main(r.argv()), 2)
+
+    def test_a_non_json_meta_refuses(self):
+        r = Rig(self)
+        np.savez_compressed(r.bkg, **r.arrays, meta="not json")
+        self.assertEqual(rb.main(r.argv()), 2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

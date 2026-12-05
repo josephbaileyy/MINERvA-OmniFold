@@ -1,18 +1,81 @@
 {
  "schema": "eavail139-u1-mutation/1",
- "harness_sha256": "85666d4a65cfd7ca51013786004ca028071e2acc534d413653d57ecc02d32c67",
+ "harness_sha256": "34f07b9eb23cefe19fed0f09b0fa168d00720121e28eedff1cf6b7bdd8393b22",
  "files": {
-  "eavail139_u1_job.py": "bb6a0287e2c0aa7a607a2c9850a96119a92bbef949e21a16ae6d462fc094e0a9",
-  "test_eavail139_u1_job.py": "d9f0a759c15794528d21d8d0c91b08444d66eab50a9cbf9c1c6601dd4f37ce53"
+  "eavail139_u1_job.py": "8458ea2e2086b940425af85ca7e98bc6054d29d4ee0fdd25a92118dd227843ae",
+  "test_eavail139_u1_job.py": "2a827b7d5f93c98a903c411193e90eb9373cc233c44c26d5edab3672cc85e119"
  },
  "controls": {
   "u1": {
    "rc": 0,
-   "tests": 18,
+   "tests": 25,
    "not_ok": []
   }
  },
  "mutants": [
+  {
+   "target": "u1",
+   "name": "R1_TOOL_BINDING_OFF",
+   "test": "test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree",
+   "verdict": "killed",
+   "why": "test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_PYCACHE_OFF",
+   "test": "test_bytecode_is_read_only_from_an_absent_prefix",
+   "verdict": "killed",
+   "why": "test_bytecode_is_read_only_from_an_absent_prefix FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_DIR_PROTECTED_OFF",
+   "test": "test_an_input_dir_related_to_a_protected_path_refuses",
+   "verdict": "killed",
+   "why": "test_an_input_dir_related_to_a_protected_path_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_LOOSE_PATHS_OFF",
+   "test": "test_an_undeclared_path_flag_refuses",
+   "verdict": "killed",
+   "why": "test_an_undeclared_path_flag_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_ABSENT_BEFORE_OFF",
+   "test": "test_must_be_absent_files",
+   "verdict": "killed",
+   "why": "test_must_be_absent_files FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_ABSENT_AFTER_OFF",
+   "test": "test_must_be_absent_files",
+   "verdict": "killed",
+   "why": "test_must_be_absent_files FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_REHASH_OFF",
+   "test": "test_a_produced_input_is_re_hashed_before_use",
+   "verdict": "killed",
+   "why": "test_a_produced_input_is_re_hashed_before_use FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_SHA_FILL_OFF",
+   "test": "test_a_run_time_sha_is_filled_from_the_producing_step",
+   "verdict": "killed",
+   "why": "test_a_run_time_sha_is_filled_from_the_producing_step FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "R1_FLAG_AS_VALUE_OK",
+   "test": "test_a_flag_is_never_a_value",
+   "verdict": "killed",
+   "why": "test_a_flag_is_never_a_value FAIL"
+  },
   {
    "target": "u1",
    "name": "FLAGSET_OFF",
@@ -141,7 +204,7 @@
   }
  ],
  "summary": {
-  "mutants": 18,
-  "killed": 18
+  "mutants": 27,
+  "killed": 27
  }
 }

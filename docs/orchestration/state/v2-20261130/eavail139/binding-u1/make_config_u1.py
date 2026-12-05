@@ -294,21 +294,42 @@ def p_fetch_pins(repo, fetch):
     return out
 
 
+REBIND = "eavail139_bkg_rebind.py"
+
+
+def rebind_step(name, bkg, patched, lane_ns):
+    """read u1-r1 (the director's option A): the unchanged, reco-level background re-paired to the patched npz"""
+    od = f"{lane_ns}/out/{name}"
+    out = f"{od}/{os.path.basename(bkg)}"
+    a = ["--bkg", bkg, "--bkg-sha256", "__SHA__", "--patched", patched, "--patched-sha256", "__SHA__", "--out", out]
+    return {"name": f"rerun-{name}", "kind": "rerun", "tool": f"{ROOT_B}/deploy/{BINDING}/{REBIND}",
+            "tool_cwd": f"{ROOT_B}/deploy", "argv": a, "flags": ["--bkg", "--bkg-sha256", "--patched",
+            "--patched-sha256", "--out"], "input_flags": ["--bkg", "--patched"], "input_files": [], "input_dirs": [],
+            "absent_files": [], "sha_flags": {"--bkg-sha256": "--bkg", "--patched-sha256": "--patched"},
+            "out_flag": None, "out_dir": od, "outputs": [out], "inputs": [bkg, patched]}, out
+
+
+def unfold_step(name, hd, npz, bkg, tag, od, seed_flag):
+    """an s5p_numerics.py data unfold, the historical row form (mp1_s1_tables.py; run_unfold @ 2c960659), with the
+    bkg re-paired; both expect-shas filled at run time from the verified npz and the rebound bkg"""
+    a = ["--npz", npz, "--bkg", bkg, "--expect-npz-sha256", "__SHA__", "--expect-bkg-sha256", "__SHA__",
+         "--config", "R", "--iters", "5", "--construction", "data", "--pairs=-:-"] + seed_flag + \
+        ["--tag", tag, "--threads", "32", "--out", od]
+    return {"name": f"rerun-{name}", "kind": "rerun", "tool": f"{hd}/nd-unfolding/s5p_numerics.py", "tool_cwd": hd,
+            "argv": a, "flags": [t.split("=", 1)[0] for t in a if t.startswith("--")], "input_flags": ["--npz", "--bkg"],
+            "input_files": [], "input_dirs": [], "absent_files": [],
+            "sha_flags": {"--expect-npz-sha256": "--npz", "--expect-bkg-sha256": "--bkg"}, "out_flag": "--out",
+            "out_dir": od, "outputs": [f"{od}/{tag}_b-_j-.npz"], "inputs": [npz, bkg]}
+
+
 def ub_steps(task, inv, ppin, hist, lane_ns):
     pin = lambda q: mb3.pin(inv, q)
     if task != "2f":
         v = task
         npz, bkg = f"{P_ROOT}/mp1/out/mp1_{v}_v2.npz", f"{MP1}/lateral/lat_{v}_bkg.npz"
-        od = f"{lane_ns}/out/mp1s1_{v}"
         hd = f"{ROOT_B}/deploy-{hist['s5p_numerics.py'][:8]}"
-        a = ["--npz", npz, "--bkg", bkg, "--expect-npz-sha256", ppin[npz], "--expect-bkg-sha256", pin(bkg),
-             "--config", "R", "--iters", "5", "--construction", "data", "--pairs=-:-", "--tag", f"mp1s1_{v}",
-             "--threads", "32", "--out", od]
-        return [{"name": f"rerun-mp1s1_{v}", "kind": "rerun", "tool": f"{hd}/nd-unfolding/s5p_numerics.py",
-                 "tool_cwd": hd, "argv": a, "flags": [t.split("=", 1)[0] for t in a if t.startswith("--")],
-                 "input_flags": ["--npz", "--bkg"], "input_files": [], "input_dirs": [],
-                 "sha_flags": {"--expect-npz-sha256": "--npz", "--expect-bkg-sha256": "--bkg"}, "out_flag": "--out",
-                 "out_dir": od, "outputs": [f"{od}/mp1s1_{v}_b-_j-.npz"], "inputs": [npz, bkg]}], \
+        rb, rbkg = rebind_step(f"bkg_{v}", bkg, npz, lane_ns)
+        return [rb, unfold_step(f"mp1s1_{v}", hd, npz, rbkg, f"mp1s1_{v}", f"{lane_ns}/out/mp1s1_{v}", [])], \
             {npz: ppin[npz], bkg: pin(bkg)}
     hd = f"{ROOT_B}/deploy-{hist['fd_ct_period_inputs.py'][:8]}"
     glue = f"{ROOT_B}/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py"
@@ -347,16 +368,13 @@ def ub_steps(task, inv, ppin, hist, lane_ns):
                       "argv": a, "flags": [t for t in a if t.startswith("--")], "input_flags": flags_in,
                       "input_files": files, "input_dirs": [], "sha_flags": sf, "out_flag": None, "out_dir": od,
                       "outputs": [f"{od}/check_{x}.json", f"{od}/truth_{x}.npz"], "inputs": ins})
-    od = f"{lane_ns}/out/unf_ALL"
-    rcpt = f"{lane_ns}/out/check_ALL/check_ALL.json"
-    a = ["unfold", "--period", "ALL", "--receipt", rcpt, "--pairs=-:-", "--estimator-seed", "42", "--tag", "5b_ALL",
-         "--threads", "32", "--out", od]
-    files = [f"{P_ROOT}/b5/out/b5_ALL_v2.npz", f"{B5}/dumps/lat_ALL_bkg.npz"]
-    steps.append({"name": "rerun-unfold_ALL", "kind": "rerun", "tool": f"{hd}/nd-unfolding/fd_ct_period_inputs.py",
-                  "tool_cwd": f"{hd}/nd-unfolding", "argv": a, "subcommand": "unfold",
-                  "flags": [t.split("=", 1)[0] for t in a[1:] if t.startswith("--")], "input_flags": ["--receipt"],
-                  "input_files": files, "input_dirs": [], "sha_flags": {}, "out_flag": "--out", "out_dir": od,
-                  "outputs": [f"{od}/5b_ALL_b-_j-.npz"], "inputs": [rcpt] + files})
+    # job A's unfold row (ct5b_unfold_ALL_s42) runs fd_ct_period_inputs.py unfold, whose run_unfold (@2c960659:309-328)
+    # only builds this s5p_numerics.py argv from check_ALL's receipt; with the bkg re-paired it is run directly, at the
+    # same pin, so the reviewed check_v2 receipt is not edited (check_v2 still runs per period as the validation)
+    patched_all, bkg_all = f"{P_ROOT}/b5/out/b5_ALL_v2.npz", f"{B5}/dumps/lat_ALL_bkg.npz"
+    rb, rbkg = rebind_step("bkg_ALL", bkg_all, patched_all, lane_ns)
+    steps += [rb, unfold_step("unfold_ALL", hd, patched_all, rbkg, "5b_ALL", f"{lane_ns}/out/unf_ALL",
+                              ["--estimator-seed", "42"])]
     return steps, shas
 
 
@@ -371,7 +389,7 @@ def main_ub(repo, fetch, outdir):
     inv, ppin = mb3.inventory(repo), p_fetch_pins(repo, fetch)
     deploy = f"{ROOT_B}/deploy"
     pl = f"{deploy}/{BINDING}/protected-list.txt"
-    roots = ROOTS + ["docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py"]
+    roots = ROOTS + ["docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py", f"{BINDING}/{REBIND}"]
     code = {f"{deploy}/{r}": mb3.sha256(os.path.join(repo, r)) for r in mb3.closure(repo, roots)}
     hist = {e: full_sha(repo, s8) for e, s8 in PINS_B.items()}
     import hashlib
