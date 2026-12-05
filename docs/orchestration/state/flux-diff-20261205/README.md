@@ -42,7 +42,7 @@ Ref. [7] integrates "between 0 and 100 GeV averaged over the fiducial volume" (`
 - The FHC-only ν-e file, `nu+e_ME_spectrum.txt`, appears only as commented-out code (`:510–513`).
 - Our runs declare the combined file (`2d-unfolding/cov2d/cov2d.py:54`; `oofvc/launch/dump_array.sbatch:16`).
 
-**The same hypothesis was raised before, for the band width.** c04-repair `REPORT.md:286` and `sec_q1_limitations.tex:94` name the FHC-only file as the "leading, unconfirmed" reason the published flux block (4.0%) is wider than ours (3.66%). Nobody applied it to the central integral.
+**The same hypothesis was raised before, for the band width.** c04-repair `REPORT.md:286` and `sec_q1_limitations.tex:94` name the FHC-only file as the "leading, unconfirmed" reason the published flux block (4.0%) is wider than ours (3.66%). **Correction (stage a):** the central integral was also compared before. `state/ibu-chi2-20261123/flux/README.md` §2 gives MAT/Valencia = 0.9959 over 0–100 GeV. My stage-(b) search missed it because I cut the grep output with `head`.
 
 **A proxy that brackets Ref. [7] (committed numbers; not a flux-file measurement).** Stage B's `band_impact.json` (sha256 `e832b5c1…`) holds cross-section-level ratios over the 100 flux universes. Since σ ∝ 1/Φ, they act as a rough flux proxy.
 
@@ -56,8 +56,8 @@ Ref. [7] integrates "between 0 and 100 GeV averaged over the fiducial volume" (`
 - A looser, FHC-only ν-e constraint would put a result exactly there.
 - This is consistent with the hypothesis but does not test it. The ratios are medians over cells of cross-section ratios, not flux integrals. The event rate also moves with each universe.
 
-<!-- Search: (nu\+e_ME_spectrum|FHC-only|1906\.00111|FHC_RHC_IMD|NuEConstraint) git grep over the repository, plus whatis.py "NuEConstraint" / "nu+e_ME_spectrum" (UNRESOLVED) @ 90f67978b9ac (hits: c04-repair REPORT.md:286, sec_q1_limitations.tex:94, AUTHORIZATION-20261012-2d-closeout-fluxrepair.md:57 and KI 95 raise the FHC-only file for the band WIDTH; none recomputes the central integral under it) -->
-**Status.** No record computes the central flux integral under the FHC-only constraint. Doing so needs the constraint text files and the flux universes, which are on NERSC.
+<!-- Search: (nu\+e_ME_spectrum|FHC-only|1906\.00111|FHC_RHC_IMD|NuEConstraint) git grep over the repository, plus whatis.py "NuEConstraint" / "nu+e_ME_spectrum" (UNRESOLVED) @ 90f67978b9ac (hits: c04-repair REPORT.md:286, sec_q1_limitations.tex:94, AUTHORIZATION-20261012-2d-closeout-fluxrepair.md:57 and KI 95 raise the FHC-only file for the band WIDTH; none recomputes the central integral under it; CORRECTED in stage (a): ibu-chi2-20261123/flux/README.md §2 does, 0.9959 over 0-100 GeV, and the truncated search missed it) -->
+**Status.** Superseded by stage (a) below.
 
 ### 4. Not yet tested
 
@@ -71,6 +71,40 @@ Each needs the flux inputs, which exist only on NERSC:
 
 Ref. [7]'s nucleon count, 3.23e30 ± 1.4%, matches ours (3.2353e30 MC geometry, 3.2348e30 data geometry; `stageA/REPORT.md` §3.4) to its printed precision. The normalization gap is therefore almost entirely the flux.
 
-## Stage (a)
+## Stage (a): measured (2026-12-05)
 
-Stage (a) would recompute the integral under each candidate. It needs NERSC files, several of them under cov2d-protected paths. Per the director it goes to cov2d as a design question. Nothing is fetched without cov2d's design, the director's GO and an ack, and no connection is made before the NERSC cert is renewed.
+**Custody.**
+- Two NERSC reads under cov2d's fence and acks, with the director's GO:
+  - ACK-COV2D-FLUXP1-20261205T081324Z: a names-only listing of `opt/lib/data/flux`;
+  - ACK-COV2D-FLUXP2-20261205T081559Z: 8 literal O_RDONLY|O_NOATIME reads.
+- Scripts and connector are in `fetch/` (phase1 `de39b9ac…`, phase2 `a5351c0b…`, connect.sh `683dae48…`).
+- The OUT records in `connects/` were committed before reading. Phase 2's 22 MB stdout is kept local under its committed sha.
+- `nu+e_ME_spectrum.txt` is **not installed** (FileNotFoundError), so the FHC-only weights file could not be applied. Valencia 2019's published FHC-only constrained spectrum stands in for it (`compute/VALENCIA-FETCH.txt`, one public GET, sha equal to ibu-chi's pin).
+- Combined weights come from main's committed copy, `fetch-b5d`, `e38ad7d2…`.
+- Reader: ROOT 6.36 `MakeProject` builds the MnvH1D classes from the files' own streamers (`compute/mk.C`), then `compute/dump.C` dumps them. Dump shas are in `compute/dumps.sha256`.
+- The computation is `compute/candidates.py` → `compute/candidates.json`. Every row is data-POT-weighted over the 12 playlists, using MAT's three flux groups.
+
+**Positive control.** MAT's construction reproduces our 6.2433433768512e-8 to 3.6e-15, and each group's value to 1e-10. That construction is the combined constraint over all 1000 universes, CV × (weighted / unweighted universe mean) per bin (`MnvFluxConstraint.h:282–347`), with bin contents read as per-GeV densities.
+
+| | Candidate | Φ (cm⁻²/POT) | vs ours | vs Ref. [7] |
+|---|---|---|---|---|
+| A | combined FHC+RHC+IMD constraint, 1000 universes (MAT; **control**) | 6.2433e-8 | 0 | −1.21% |
+| B | combined constraint over the first 100 universes only | 6.6053e-8 | +5.80% | +4.51% |
+| C | no constraint (raw CV) | 6.9306e-8 | +11.01% | +9.66% |
+| D | no constraint, unweighted universe mean | 7.0001e-8 | +12.12% | +10.76% |
+| E | combined-constraint weighted universe mean, not CV-corrected | 6.3058e-8 | +1.00% | −0.22% |
+| F | A plus wrong-sign ν̄μ | 6.4779e-8 | +3.76% | +2.50% |
+| G | A integrated to 120 GeV (the files end at 100) | 6.2433e-8 | 0 | −1.21% |
+| V | Valencia 2019 published FHC-only ν-e constrained flux, 0–100 GeV | 6.2692e-8 | +0.41% | −0.80% |
+
+**Reading.**
+- No tested choice lands inside Ref. [7]'s rounding interval [6.315, 6.325)e-8.
+- **The constraint version is real but small.** Valencia's FHC-only constrained flux is 0.41% above ours, which reproduces ibu-chi's 0.9959. That is about a third of the 1.21% gap. Ref. [7]'s 6.32e-8 is itself 0.80% above Valencia's published integral.
+- **Closest row: E, at −0.22%.** It takes the constraint-weighted universe mean directly instead of MAT's CV correction. That is a plausible alternative recipe, but nothing in Ref. [7] says it was used, and it still misses the rounding interval.
+- **Excluded as sole causes:**
+  - playlist/POT weighting (stage b);
+  - energy range;
+  - truncating to 100 universes before constraining (+5.8%);
+  - no constraint (+11%);
+  - adding wrong-sign (+3.8%).
+- **Answer to Joseph's question.** The 1.2% gap is now diagnosed in part. About 0.4 points come from the constraint version, measured against Valencia's published FHC-only flux. The remaining ~0.8 points are not reproduced by any construction available in the public release. Valencia's published flux also covers Valencia's own exposure, not Ref. [7]'s 10.61e20 POT. The gap is 0.31σ of Ref. [7]'s 3.9% flux uncertainty.
