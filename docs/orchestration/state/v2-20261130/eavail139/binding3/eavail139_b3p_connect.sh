@@ -42,14 +42,14 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="e2e81f0a5bbc1d013b4daa53521b52f75ab82bd0b7b8b0b9e7cce1605da9c3e4 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-f602e0a3fc9e76ed835515c4da2716953652382579121f67c9f58673828c0d9f docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
+FILES_SHA="0049be6c9026ede40cbd1c917d2aad1a2c8b0a8bf016078130b59595faf8b43f docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
+14feea8d41baf7806d8ec67255946449c19a717bd7e0308febec23ab55a0d7be docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 5c66ad031cfe6d83c4fcfd77a6b663be921fc020aba3c488c29003b0bb5fcfc7 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-c5159b006e11377922dfab51cc32e834ce06c086feef972f86bd999bc63748dc docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-fe1124809b05bfc410d72a4ab113c7334b4e960da4ea04ba7947de9ad05ae85b docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-1a4843f2289c7d696f92263c15250155c747eab906de6613cb1520c171b1bcc4 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
-5cad0e5786c04f43aea9ec6176ae81e42d971d41b0c2d529b0b2bea4a74bd3c2 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
+2c9863206a5c4bdf7272d5444997c7424176eb57d63228c2ee25bed5394d48eb docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+cf984acdda0828be4391a4128699d683d54d7c96193d59cea2a4ed0338dad781 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+8b7efb07c094a74dd63e9dd9c027ce8b68af577b56baf379929065ec2bd705bd docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
+96b0cbfd63d668cc91b6084230d486cf2eb449ab23d1ecf4b334371b5f08769c docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -177,7 +177,8 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
   echo "fence clear at $(date -u +%T)Z"
   "${SSH[@]}" "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
   # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. The P job adds at most NEED_BYTES
-  # (measured sizes, fill_connect_b3.py), so used + NEED_BYTES + one showquota display unit must be <= 0.90 * quota.
+  # (measured sizes, fill_connect_b3.py), so used + NEED_BYTES + one showquota display unit must be <= 0.90 * quota,
+  # with quota taken one display unit LOWER than printed (read b3-p-r2).
   python3 -I -B -c '
 import re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
@@ -189,6 +190,8 @@ mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
 used, quota, need = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2])
+qdec = len(mq[1].split(".")[1]) if "." in mq[1] else 0  # read b3-p-r2: the printed quota may have rounded UP
+quota -= 10 ** -qdec * U[mq[2]]
 dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1: one unit of the printed precision
 after = used + need + 10 ** -dec * U[mu[2]]
 print("pscratch used %.1f%%; after the P job (+%d bytes and one display unit): %.1f%%" % (100 * used / quota, need, 100 * after / quota), flush=True)
