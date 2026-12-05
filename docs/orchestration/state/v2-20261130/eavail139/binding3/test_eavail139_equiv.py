@@ -45,6 +45,11 @@ class TestE1(unittest.TestCase):
         self.assertFalse(eq.compare_eavail(np.array([1.0], np.float32), np.array([1.0 - 2.0**-23], np.float32))[0])
         self.assertTrue(eq.compare_eavail(np.array([1.0], np.float32), np.array([1.0 - 2.0**-24], np.float32))[0])
 
+    def test_read_p_r2_max_versus_inf_fails(self):
+        big = np.array([np.finfo(np.float32).max], np.float32)
+        self.assertFalse(eq.compare_eavail(big, np.array([np.inf], np.float32))[0])
+        self.assertTrue(eq.compare_eavail(np.array([np.inf], np.float32), np.array([np.inf], np.float32))[0])
+
     def test_signed_zero_is_one_point(self):
         self.assertEqual(eq.compare_eavail(np.array([0.0], np.float32), np.array([-0.0], np.float32)), (True, 0, 0))
 
@@ -111,17 +116,37 @@ class TestE3(unittest.TestCase):
         self.assertEqual((ok, moved, bad), (False, 1, 1))
 
     def test_a_two_bin_jump_fails(self):
-        """both values within one step of an edge, but two bins apart: only the one-edge rule refuses it"""
-        lo = np.float64(np.nextafter(np.float32(0.4), np.float32(0)))
-        hi = np.float64(np.nextafter(np.float32(0.8), np.float32(2)))
-        e_p, e_d = np.array([lo]), np.array([hi])
-        ok, moved, bad = eq.bin_moves(e_p, e_d, np.array([0.0, 0.4, 0.8, 1.5]))
+        """both values within one step of the crossed edge, but two bins apart (read b3-p-r2: edges one step apart, so
+        only the one-edge rule refuses it; the old fixture also failed the nearness rule)"""
+        e = np.float32(0.4)
+        e1 = np.nextafter(e, np.float32(2))
+        edges = np.array([0.0, float(e), float(e1), 1.5])
+        e_d = np.array([float(np.nextafter(e, np.float32(0)))])        # bin 0, one step below 0.4
+        e_p = np.array([float(e1)])                                    # bin 2, one step above 0.4
+        self.assertTrue(bool((eq.ulp_distance(e_d, float(e)) <= 1).all() and (eq.ulp_distance(e_p, float(e)) <= 1).all()))
+        ok, moved, bad = eq.bin_moves(e_p, e_d, edges)
         self.assertEqual((ok, moved, bad), (False, 1, 1))
 
     def test_a_move_onto_the_edge_from_far_fails(self):
         """read b3-p-r1: 0.01 -> 0.4 with the second value ON the edge is no rounding move"""
         ok, moved, bad = eq.bin_moves(np.array([0.01]), np.array([np.float64(np.float32(0.4))]), self.edges)
         self.assertEqual((ok, moved, bad), (False, 1, 1))
+
+    def _e3(self, other=(), hp=None, stored=None):
+        h = np.ones((2, 2), np.float64)
+        z = {"denom_nd": h.copy() if stored is None else stored}
+        return eq.e3_result((True, 0, 0), h if hp is None else hp, h, z, {"denom_nd": h.copy()}, list(other))
+
+    def test_read_p_r2_e3_clauses(self):
+        """each E3 clause alone fails it: a pT move with E_avail unchanged (another coordinate differs), a float32
+        stored histogram against a float64 recomputation, and -0.0 against +0.0"""
+        self.assertTrue(self._e3()["ok"])
+        self.assertFalse(self._e3(other=["pt"])["ok"])
+        self.assertFalse(self._e3(stored=np.ones((2, 2), np.float32))["ok"])
+        self.assertFalse(self._e3(hp=np.zeros((2, 2)), stored=np.zeros((2, 2), np.int64))["ok"])   # same bytes, dtype
+        z = np.ones((2, 2)); z[0, 0] = 0.0
+        hp = z.copy(); hp[0, 0] = -0.0
+        self.assertFalse(self._e3(hp=hp, stored=z)["ok"])
 
     def test_verdict_needs_all_three(self):
         self.assertEqual(eq.verdict((True, 0, 0), (True, []), {"ok": True}), "PASS")

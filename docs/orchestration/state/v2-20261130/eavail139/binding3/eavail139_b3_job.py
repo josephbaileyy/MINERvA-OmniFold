@@ -783,6 +783,9 @@ def cfg_env(cfg):
 def check_pythonpath(cfg, env):
     """B3: a PYTHONPATH entry outside the job's conda env (or empty) refuses; the effective PYTHON* set is recorded."""
     prefix = env_prefix(cfg)
+    back = sorted(set(cfg.get("env", {})) & set(SCRUB))      # read b2-r4: a config may not restore a scrubbed variable
+    if back:
+        raise Refused(PREFLIGHT, f"P9 the config sets scrubbed variable(s) {back}")
     for c in env.get("PYTHONPATH", "").split(":") if env.get("PYTHONPATH") else []:
         if not (c and os.path.isabs(c) and under(os.path.realpath(c), prefix)):
             raise Refused(PREFLIGHT, f"P9 PYTHONPATH entry {c!r} is not inside the job's env {prefix}")
@@ -907,9 +910,10 @@ def main(argv=None, env=None, host=None):
             names = sorted(n for n in os.listdir(cfg["out"]) if n != "SHA256SUMS")
             rows = [f"{sha256_nofollow(os.path.join(cfg['out'], n))}  {n}\n" for n in names
                     if stat_mod.S_ISREG(os.lstat(os.path.join(cfg["out"], n)).st_mode)]
-            part = os.path.join(cfg["out"], "SHA256SUMS.partial")     # read b3-p-r1: never a partial manifest
-            write_new(part, "".join(rows))
-            os.rename(part, os.path.join(cfg["out"], "SHA256SUMS"))
+            part = os.path.join(cfg["out"], "SHA256SUMS.eavail139-partial")     # read b3-p-r1: never a partial manifest
+            write_new(part, "".join(rows))     # read b3-p-r2: a -partial name, which the fetch filters exclude
+            os.link(part, os.path.join(cfg["out"], "SHA256SUMS"))     # read b3-p-r2: exclusive (EEXIST if one exists)
+            os.unlink(part)
             print("RESULT ok " + " ".join(s["name"] for s in cfg["steps"]), flush=True)
         except (OSError, Refused, UnicodeError) as e:         # read b2-r4 (ported): an undecodable name is a STOP
             code = STOP

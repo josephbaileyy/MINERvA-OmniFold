@@ -170,7 +170,8 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
   echo "fence clear at $(date -u +%T)Z"
   "${SSH[@]}" "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
   # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. The P job adds at most NEED_BYTES
-  # (measured sizes, fill_connect_b3.py), so used + NEED_BYTES + one showquota display unit must be <= 0.90 * quota.
+  # (measured sizes, fill_connect_b3.py), so used + NEED_BYTES + one showquota display unit must be <= 0.90 * quota,
+  # with quota taken one display unit LOWER than printed (read b3-p-r2).
   python3 -I -B -c '
 import re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
@@ -182,6 +183,8 @@ mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
 used, quota, need = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2])
+qdec = len(mq[1].split(".")[1]) if "." in mq[1] else 0  # read b3-p-r2: the printed quota may have rounded UP
+quota -= 10 ** -qdec * U[mq[2]]
 dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1: one unit of the printed precision
 after = used + need + 10 ** -dec * U[mu[2]]
 print("pscratch used %.1f%%; after the P job (+%d bytes and one display unit): %.1f%%" % (100 * used / quota, need, 100 * after / quota), flush=True)

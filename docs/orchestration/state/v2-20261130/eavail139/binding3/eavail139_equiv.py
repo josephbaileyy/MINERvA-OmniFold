@@ -60,8 +60,9 @@ def compare_eavail(a, b):
     both_nan = np.isnan(a) & np.isnan(b)
     one_nan = np.isnan(a) ^ np.isnan(b)
     dist = np.where(both_nan | one_nan, 0, ulp_distance(a, b))
-    bad = one_nan | (dist > 1)
-    differ = one_nan | (dist > 0)
+    inf_moved = (np.isinf(a) | np.isinf(b)) & (a != b)       # read b3-p-r2: max vs inf is adjacent but an overflow
+    bad = one_nan | inf_moved | (dist > 1)
+    differ = one_nan | inf_moved | (dist > 0)
     worst = int(dist.max()) if a.size else 0
     return (not bool(bad.any())), int(differ.sum()), worst
 
@@ -147,6 +148,21 @@ def bin_moves(e_p, e_d, edges):
     gap_ok = np.abs(ip[moved] - idd[moved]) == 1                    # one edge crossed, not several
     good = near & gap_ok
     return bool(good.all()), int(moved.sum()), int((~good).sum())
+
+
+def stored_reproduced(h, stored):
+    """read b3-p-r2: the recomputed histogram is the stored one bit for bit (dtype, shape and bytes: +0.0 != -0.0)"""
+    h, stored = np.asarray(h), np.asarray(stored)
+    return h.dtype == stored.dtype and h.shape == stored.shape and h.tobytes() == stored.tobytes()
+
+
+def e3_result(moves, h_p, h_d, zp, zd, other_differ):
+    """E3 as recorded: the moves are explained, both stored histograms are reproduced, and no other coordinate or
+    weight differs between the paths (read b3-p-r2: a pure function, so each clause has a test)."""
+    ok3, n_moved, n_bad = moves
+    stored_ok = stored_reproduced(h_p, zp["denom_nd"]) and stored_reproduced(h_d, zd["denom_nd"])
+    return {"ok": bool(ok3 and stored_ok and not other_differ), "stored_hist_reproduced": stored_ok,
+            "moved_events": n_moved, "unexplained_moves": n_bad, "other_coordinates_differing": other_differ}
 
 
 def verdict(e1, e2, e3):
@@ -240,11 +256,7 @@ def main(argv=None) -> int:
         e2 = compare_others(zp, zd, 2 + k)
         edges = [np.asarray(zp[f"edges_{i}"], float) for i in range(int(zp["nedges"]))]
         e_p, e_d, h_p, h_d, reads, other_differ = denominators_both_paths(a.omnifile, edges, names)
-        stored_ok = all(np.asarray(h).dtype == np.asarray(z["denom_nd"]).dtype and np.array_equal(h, np.asarray(z["denom_nd"]))
-                        for h, z in ((h_p, zp), (h_d, zd)))
-        ok3, n_moved, n_bad = bin_moves(e_p, e_d, edges[2 + k])
-        e3 = {"ok": ok3 and stored_ok and not other_differ, "stored_hist_reproduced": stored_ok, "moved_events": n_moved,
-              "unexplained_moves": n_bad, "other_coordinates_differing": other_differ}
+        e3 = e3_result(bin_moves(e_p, e_d, edges[2 + k]), h_p, h_d, zp, zd, other_differ)
     except Exception as e:                    # a refusal of the patch tool's (PatchRefused) included: never a traceback
         print(json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": []}))
         return 2

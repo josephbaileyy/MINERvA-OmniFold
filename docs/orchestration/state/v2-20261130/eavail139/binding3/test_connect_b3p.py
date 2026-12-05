@@ -387,11 +387,14 @@ class TestSubmit(RigCase):
         self.assertIn("for cfg in config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json; do", sb)
 
     def test_quota_boundary_is_pinned_in_bytes(self):
-        """used + NEED_BYTES (27,631,022,201 with b5_ALL) + 0.01 TiB <= 0.90 x 20.00 TiB: 17.96 TiB passes, 17.97 refuses."""
-        r = self.make({"showquota": quota("17.96")})
+        """read b3-p-r2: pinned by LITERALS, not the filled constant. used + 29,632,563,575 B (NEED_BYTES with b5_ALL
+        and the deploy clone) + 0.001 TiB (one printed unit) <= 0.90 x (20.00 - 0.01) TiB (the quota one printed unit
+        lower): 17.963 TiB passes, 17.964 refuses. A NEED_BYTES of 24 GiB, or one without the 2,001,541,374 B clone,
+        passes 17.964 and fails this test."""
+        r = self.make({"showquota": quota("17.963")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        r = self.make({"showquota": quota("17.97")})
+        r = self.make({"showquota": quota("17.964")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("no override", out)
@@ -404,7 +407,7 @@ class TestSubmit(RigCase):
         r = self.make()
         need = int([l.split("=", 1)[1] for l in (r.clone / B / "eavail139_b3p_connect.sh").read_text().splitlines()
                     if l.startswith("NEED_BYTES=")][0])
-        top = math.floor((0.90 * 20.00 - 0.001 - need / 2**40) * 1000) / 1000
+        top = math.floor((0.90 * (20.00 - 0.01) - 0.001 - need / 2**40) * 1000) / 1000
         for used, want in ((f"{top:.3f}", 0), (f"{top + 0.001:.3f}", 7)):
             r = self.make({"showquota": quota(used)})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)

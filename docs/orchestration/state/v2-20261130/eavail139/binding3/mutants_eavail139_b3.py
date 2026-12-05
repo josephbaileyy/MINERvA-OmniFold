@@ -54,6 +54,13 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('job', 'R4_CONFIG_ENV_SCRUB_OFF', '    if back:\n        raise Refused(PREFLIGHT, f"P9 the config sets', '    if False:\n        raise Refused(PREFLIGHT, f"P9 the config sets', 'test_r4_a_config_that_restores_a_scrubbed_variable_refuses'),
+    ('job', 'R2_MANIFEST_NOT_EXCLUSIVE', 'os.link(part, os.path.join(cfg["out"], "SHA256SUMS"))', 'os.replace(part, os.path.join(cfg["out"], "SHA256SUMS")); open(part, "w").close()', 'test_r2_a_manifest_made_by_another_writer_is_never_replaced'),
+    ('equiv', 'R2_E1_INF_OFF', 'bad = one_nan | inf_moved | (dist > 1)', 'bad = one_nan | (dist > 1)', 'test_read_p_r2_max_versus_inf_fails'),
+    ('equiv', 'R2_E3_GAP_OFF', '    good = near & gap_ok', '    good = near', 'test_a_two_bin_jump_fails'),
+    ('equiv', 'R2_E3_OTHERS_OFF', 'return {"ok": bool(ok3 and stored_ok and not other_differ)', 'return {"ok": bool(ok3 and stored_ok)', 'test_read_p_r2_e3_clauses'),
+    ('equiv', 'R2_E3_DTYPE_OFF', 'return h.dtype == stored.dtype and h.shape', 'return h.shape', 'test_read_p_r2_e3_clauses'),
+    ('equiv', 'R2_E3_BYTES_OFF', 'and h.tobytes() == stored.tobytes()', 'and np.array_equal(h, stored)', 'test_read_p_r2_e3_clauses'),
     ('job', 'P5_SLURM_OFF', 'if not env.get("SLURM_JOB_ID"):', 'if False:', 'test_not_in_slurm_refused'),
     ('job', 'P4_NS_RELATED_OFF', 'if related(ns, p):                                     # cov2d condition 2: unrelated to the 36', 'if False:', 'test_namespace_related_to_protected_refused'),
     ('job', 'P2_UNKNOWN_KIND_OFF', 'if s.get("kind") not in KINDS:', 'if False:', 'test_unknown_kind_refused'),
