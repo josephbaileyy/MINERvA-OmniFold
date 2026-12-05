@@ -54,6 +54,7 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('job', 'R4_RECEIPT_READ_IDENT_OFF', '                if tuple(ident_r.get(k) for k in keys) != want:', '                if False:', 'test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses'),
     ('equiv', 'R3_PT_NOT_COMPARED', '    others = [("pt", td["pt"], d4["pt"]), ("pz"', '    others = [("pz"', 'test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison'),
     ('job', 'R3_VERIFIED_PRE_OFF', '    check_idents(s, held, "since this run verified it")', '    pass', 'test_r3_a_verified_input_rewritten_before_its_reader_refuses'),
     ('job', 'R3_VERIFIED_POST_OFF', '    check_idents(s, held, "while the tool read it")', '    pass', 'test_r3_a_verified_input_changed_while_its_reader_ran_refuses'),

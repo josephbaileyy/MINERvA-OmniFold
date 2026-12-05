@@ -420,6 +420,18 @@ def step_tool(cfg, s, produced, log):
         miss = [p for p in s.get("inputs", []) if p not in got]
         if miss:
             raise Refused(STOP, f"{s['name']}: the receipt records no read of its declared inputs {miss}")
+        # read b3-p-r4 (STOP rule a): the file the tool READ is the file this run verified (a directory swapped and
+        # restored around the read passes both endpoint checks, but not the identity the tool recorded)
+        keys = ("ino", "dev", "size", "mtime_ns", "ctime_ns")
+        for r in rec.get("reads", []):
+            want = held.get(r.get("path"))
+            if want is None:
+                continue
+            for when in ("before", "after"):
+                ident_r = r.get(when) if isinstance(r.get(when), dict) else {}
+                if tuple(ident_r.get(k) for k in keys) != want:
+                    raise Refused(STOP, f"{s['name']}: its receipt's {when}-read identity of {r['path']} is not the "
+                                        f"file this run verified")
     if s.get("require_verdict"):
         check_verdict(s, body, rec if s.get("receipt") else None)
     return body

@@ -646,6 +646,30 @@ class TestVerifyRedump(unittest.TestCase):
         self.assertEqual(rc, job.STOP)
         self.assertIn("changed during the re-dump", r.stop())
 
+    def _verified_patch(self, scenario=None):
+        r = Rig(scenario or {})
+        self.reused = r.root / "reused"; self.reused.mkdir()
+        self.dump = self.reused / "lat_x.npz"; self.dump.write_bytes(b"old-dump")
+        self.omni = self.reused / "omni_x.root"; self.omni.write_bytes(b"omni")
+        r.reused = [str(self.dump), str(self.omni)]
+        out = f"{r.ns}/out/lat_x_v2.npz"
+        patch = {"name": "patch-x", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+                 "argv": ["npz", "--dump", str(self.dump), "--omnifile", str(self.omni), "--out", out],
+                 "inputs": [str(self.omni)], "outputs": [out], "receipt": out + ".eavail139.json",   # the fake records one read
+                 "out_field": "out_sha256", "exempt_root_inputs": [str(self.omni)]}
+        return r, [self.verify(self.dump), self.verify(self.omni), patch]
+
+    def test_r4_a_verified_input_read_at_its_verified_identity_passes(self):
+        r, steps = self._verified_patch()
+        self.assertEqual(r.run(steps), 0, r.stop())
+
+    def test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses(self):
+        """read b3-p-r4 (STOP rule a): the directory swapped and restored around the read; the tool's own recorded
+        identity is another inode, though both endpoint checks see the verified one"""
+        r, steps = self._verified_patch({"patch_fake_ident": True})
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("is not the file this run verified", r.stop())
+
     def _patch_reader(self, r):
         return {"name": "t-patch", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["badrc"],
                 "inputs": [str(self.omni)]}

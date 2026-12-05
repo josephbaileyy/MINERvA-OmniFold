@@ -634,6 +634,7 @@ class TestFetch(RigCase):
                  ({"steps_log": lambda log: b""}, "steps.json does not record"),       # read b3-p-r3
                  ({"steps_log": lambda log: log[:-1]}, "steps.json does not record"),
                  ({"steps_log": lambda log: log[:-1] + [dict(log[-1], end=None)]}, "steps.json does not record"),
+                 ({"steps_log": lambda log: log[:-1] + [dict(log[-1], rc=137)]}, "exit code its step does not allow"),
                  ({"stage_rec": {}}, "stage receipt does not name"),
                  ({"stage_rec": {"dst": "/elsewhere", "sha256": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316"}},
                   "stage receipt does not name"),

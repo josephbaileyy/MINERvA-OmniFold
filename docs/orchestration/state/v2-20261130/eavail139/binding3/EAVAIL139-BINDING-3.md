@@ -222,6 +222,27 @@ what that campaign recorded about population against CV). Search: codex-school2,
 
 This is not a gap P introduces, and it is not "already checked": where the table says no check is recorded, none is.
 
+## 6b. The P package: accepted residuals and stated limits (the director, 2026-12-05)
+
+Accepted residuals (reads b3-p-r2/r3; reads/b3-p-r3/DISPOSITIONS.txt):
+- **5, the npz size ratio is a fill-time bound:** NEED_BYTES scales every dump by A1's measured patched/original
+  ratio, and nothing in the job caps bytes. ACCEPTED: the job sha-verifies every input, so the ratio cannot admit a
+  wrong file; the quota is taken one printed unit low, used one unit high, and the 10% margin to full quota remains.
+- **9, a job queued between the second fence and sbatch:** one SSH round trip, single operator. ACCEPTED, as for
+  binding 2.
+- **6, remote git status / a list swap / index flags:** the remote deploy runs under set -eC on a new root, and compute
+  checks HEAD, a clean status, the list's sha, plain `H` index flags and sha256sum -c before any driver. ACCEPTED.
+
+Round 4 was the last read. Under the director's STOP RULE a finding reopened code only if it could accept a wrong or
+unverified result, read or touch a protected path or bypass the guard, or charge beyond the cap or double-submit. Two
+did (rule a) and are fixed: the driver compares the identity each receipt RECORDS for a verified input with the
+verify-time identity (a swapped-and-restored directory); and the evidence refuses a steps.json row whose rc its step
+does not allow. Stated limits (codex, round 4, MINOR):
+- a regular tar member at a family or `<family>/out` path itself (for example `./mp1/out`) is written under OUT/out
+  before a STOP is reported; it stays inside OUT/out;
+- if caffeinate exits between the second queue snapshot and sbatch, the refusal is reported with exit 6 and a
+  "submission failed" line instead of exit 3; no sbatch call is made.
+
 ## 7. OPEN for r1
 
 The per-step launcher diffs (from the codex inventory read, verified); the P job's config; each U job's config and

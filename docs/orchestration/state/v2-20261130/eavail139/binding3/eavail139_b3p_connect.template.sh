@@ -413,6 +413,8 @@ except ValueError:
 if not (isinstance(log, list) and all(isinstance(x, dict) and x.get("end") for x in log)
         and [x.get("step") for x in log] == [x["name"] for x in c["steps"]]):
     bad.append("steps.json does not record every config step ending, in order")
+elif any("rc" in x and x["rc"] not in st.get("ok_rc", [0]) for x, st in zip(log, c["steps"])):   # read b3-p-r4 (rule a)
+    bad.append("steps.json records an exit code its step does not allow")
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) not in (c["out"], c["stage_dir"]):
         continue
