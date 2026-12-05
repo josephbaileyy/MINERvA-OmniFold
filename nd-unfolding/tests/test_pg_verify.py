@@ -3131,9 +3131,12 @@ def st11(p):
 
 def run11_trace(probe=None, exit_code=1):
     """A trace with the calls behind B3 run 11's 13 problems (b3-run11-reads.out, bf95ada3): make-flux's reads of its
-    own deploy, the stats above it, the /global/u1 link chain, and ldd's 32-bit --verify probe exiting 1."""
+    own deploy, the stats above it, the /global/u1 link chain, and ldd's 32-bit --verify probe exiting 1. Round 18: the
+    probe's argv[0] is its full path, as B3 run 12's trace shows (b3-run12-argv0.out); run 11's fetches printed only
+    its basename."""
     probe = probe if probe is not None else [
-        '1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/env/lib/x.so"], 0x2 /* 9 vars */) = 0']
+        '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/env/lib/x.so"], 0x2 /* 9 vars */) '
+        '= 0']
     lines = [f'1243430 execve("{PY11}", ["python3", "-B", "{G11}/gen5d_v3.py", "make-flux"], 0x1 /* 9 vars */) = 0']
     lines += [st11(p) for p in (RD11, RD11 + "/deploy", RD11 + "/deploy/3d-unfolding", G11, G11 + "/gen5d_v3.py",
                                 G11 + "/gen5d_flux_reweight.py", "/global/u1", "/global/u1/j", "/global/u1/j/josephrb")]
@@ -3180,14 +3183,23 @@ class Round17Reads(Tmp):
         self.assertEqual(rec["problems"], ["child-exit: process 1245298 exited 1"])
 
     def test_the_probe_rule_is_exact(self):
-        good = '1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */) = 0'
+        good = '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */) = 0'
         self.assertTrue(self.check(run11_trace(probe=[good]))["pass"])
         for name, probe, code in (
-                ("another loader", ['1245298 execve("/lib64/ld-linux-x86-64.so.2", ["ld-linux-x86-64.so.2", '
+                ("another loader", ['1245298 execve("/lib64/ld-linux-x86-64.so.2", ["/lib64/ld-linux-x86-64.so.2", '
                                     '"--verify", "/x"], 0x2 /* 9 vars */) = 0'], 1),
-                ("the same name at another path", ['1245298 execve("/tmp/w/ld-linux.so.2", ["ld-linux.so.2", '
+                ("the same name at another path", ['1245298 execve("/tmp/w/ld-linux.so.2", ["/tmp/w/ld-linux.so.2", '
                                                    '"--verify", "/x"], 0x2 /* 9 vars */) = 0'], 1),
-                ("no --verify", ['1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "/x"], 0x2) = 0'], 1),
+                ("round 18: the basename form (run 11's fetch, not the trace)",
+                 ['1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2) = 0'], 1),
+                ("round 18: a decoy, argv[0] the probe's, its path another",
+                 ['1245298 execve("/tmp/w/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0'], 1),
+                ("round 18: a decoy, argv[0] the probe's, the 64-bit loader",
+                 ['1245298 execve("/lib64/ld-linux-x86-64.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0'],
+                 1),
+                ("round 18: argv[0] cut", ['1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.s"..., "--verify", '
+                                           '"/x"], 0x2) = 0'], 1),
+                ("no --verify", ['1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "/x"], 0x2) = 0'], 1),
                 ("another argv[0]", ['1245298 execve("/lib/ld-linux.so.2", ["ld.so", "--verify", "/x"], 0x2) = 0'], 1),
                 ("a second exec", ['1245298 execve("/bin/sh", ["sh", "-c", "x"], 0x2 /* 9 vars */) = 0', good], 1),
                 ("a failed exec", [good.replace(") = 0", ") = -1 ENOENT (No such file or directory)")], 1),
@@ -3322,7 +3334,7 @@ class Round17bReads(Tmp):
         for path, real in (("/lib/./ld-linux.so.2", real16), (jump, deep),
                            ("/lib/alias/../ld-linux.so.2", linked({"/lib/alias": "/usr/lib/x"}))):
             with self.subTest(path):
-                rec = self.check(real=real, probe=[f'1245298 execve("{path}", ["ld-linux.so.2", "--verify", "/x"], '
+                rec = self.check(real=real, probe=[f'1245298 execve("{path}", ["{path}", "--verify", "/x"], '
                                                    '0x2 /* 9 vars */) = 0'])
                 self.assertIn("child-exit: process 1245298 exited 1", rec["problems"])
 
@@ -3361,7 +3373,7 @@ class Round17bReads(Tmp):
         self.assertEqual(rec["problems"], ["child-exit: process 1245400 exited 1"])
 
     def test_a5_a_failed_exec_counts(self):
-        good = '1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */) = 0'
+        good = '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */) = 0'
         rec = self.check(probe=['1245298 execve("/missing", ["missing"], 0x2 /* 9 vars */) = -1 ENOENT '
                                 '(No such file or directory)', good])
         self.assertEqual(rec["problems"], ["child-exit: process 1245298 exited 1"])
@@ -3376,3 +3388,198 @@ class Round17bReads(Tmp):
             (d / x).mkdir(parents=True)
         self.assertIsNone(V.code_root_problem(str(d / "b" / "deploy"), str(d / "w")))
         self.assertIsNone(V.code_root_problem(str(d / "a" / "deploy") + "/", str(d / "w")))
+
+
+# -------------------------------------------------------------------------- round 18: the probe's form, the summary
+SUMMARY_NAMES = "|".join(sorted(V.READS_CLASSES - {"unlisted"}) + ["unlisted-" + m for m in ("read", "stat", "write")]
+                         + ["other"])
+SUMMARY = re.compile(r"^\[(replay|pg)\] reads-check: pass=(true|false) problems=[0-9]+ classes"
+                     rf"( ({SUMMARY_NAMES})=[0-9]+)*( n_unlisted=[0-9]+)?( failed_outside=[0-9]+)?$")    # 18b (B4)
+RUN12_RECORD = {"pass": False, "problems": ["child-exit: process 1254699 exited 1"], "n_events": 19375, "n_rows": 43,
+                "n_unlisted": 0, "failed_outside": 2224}                  # b3-run12-reads.out (981f344e), its fields
+
+
+class Round18Probe(Tmp):
+    """Round 18 (RULINGS-A2.md, B3 run 12): ldd's 32-bit probe as B3 run 12's trace shows it (b3-run12-argv0.out,
+    31992f04): path /lib/ld-linux.so.2, argv[0] that same path, argv[1] --verify, exit 1."""
+
+    def check(self, probe, code=1):
+        return V.reads_check(run11_trace(probe=probe, exit_code=code), 0, RD11 + "/run", RD11 + "/run",
+                             V.load_reads((RECORD_DIR / "REPLAY-READS.tsv").read_text()), real=real16,
+                             code_root=RD11 + "/deploy")
+
+    def test_run_12_s_form_passes(self):
+        run12 = '1254699 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/global/u2/j/josephr"...], ' \
+                '0x55d0c2a1e2b0 /* 61 vars */) = 0'
+        self.assertTrue(self.check([run12.replace("1254699", "1245298")])["pass"])
+        self.assertEqual(V.RTLDLIST_32, frozenset({"/lib/ld-linux.so.2"}))
+
+    def test_b3_run3_s_real_line_is_the_same_form(self):     # the repo's own real trace line had it all along
+        line = [x for x in Rev12Coverage.REAL_STRACE if "ld-linux.so.2" in x][0]
+        ev, _ = V.parse_trace(line + "\n")
+        self.assertTrue(V._verify_probe(ev[0]))
+
+    def test_run_11_s_fetched_form_is_refused(self):
+        rec = self.check(['1245298 execve("/lib/ld-linux.so.2", ["ld-linux.so.2", "--verify", "/x"], 0x2) = 0'])
+        self.assertEqual(rec["problems"], ["child-exit: process 1245298 exited 1"])
+
+    def test_18b_cuts_refused(self):                          # B1 and A1: any of the three cut by strace
+        for line in ('1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify"..., "/x"], 0x2) = 0',
+                     '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2"..., "--verify", "/x"], 0x2) = 0',
+                     '1245298 execve("/lib/ld-linux.so.2"..., ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0'):
+            with self.subTest(line):
+                ev, _ = V.parse_trace(line + "\n")
+                self.assertFalse(V._verify_probe(ev[0]))
+                self.assertIn("child-exit: process 1245298 exited 1", self.check([line])["problems"])
+        ev, _ = V.parse_trace('1 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0\n')
+        self.assertIs(ev[0]["path_cut"], False)
+
+    def test_18b_the_probe_then_another_exec(self):           # B3: the probe first, a second exec after it
+        good = '1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2) = 0'
+        rec = self.check([good, '1245298 execve("/bin/sh", ["sh", "-c", "x"], 0x2 /* 9 vars */) = 0'])
+        self.assertIn("child-exit: process 1245298 exited 1", rec["problems"])
+
+    def test_18b_execveat_and_a_resumed_exec(self):           # B5
+        for probe in (['1245298 execveat(AT_FDCWD, "/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], '
+                       '0x2 /* 9 vars */, 0) = 0'],
+                      ['1245298 execve("/lib/ld-linux.so.2", ["/lib/ld-linux.so.2", "--verify", "/x"], 0x2 /* 9 vars */ '
+                       '<unfinished ...>', '1245298 <... execve resumed>) = 0']):
+            with self.subTest(probe[0][:40]):
+                self.assertTrue(self.check(probe)["pass"], self.check(probe)["problems"])
+
+    def test_18b_pid_reuse_still_fails(self):                 # B5: a record after the probe's exit
+        text = run11_trace().replace("1243430 +++ exited with 0 +++\n",
+                                     '1245298 openat(AT_FDCWD, "/usr/lib/x", O_RDONLY) = 3\n'
+                                     "1243430 +++ exited with 0 +++\n")
+        rec = V.reads_check(text, 0, RD11 + "/run", RD11 + "/run",
+                            V.load_reads((RECORD_DIR / "REPLAY-READS.tsv").read_text()), real=real16,
+                            code_root=RD11 + "/deploy")
+        self.assertFalse(rec["pass"])
+        self.assertTrue(any(x.startswith("after-terminal: process 1245298") for x in rec["problems"]), rec["problems"])
+
+    def test_decoys(self):
+        for path, argv0 in (("/tmp/w/ld-linux.so.2", "/lib/ld-linux.so.2"),         # argv[0] matches, path not
+                            ("/lib64/ld-linux-x86-64.so.2", "/lib/ld-linux.so.2"),
+                            ("/lib/ld-linux.so.2", "/lib64/ld-linux-x86-64.so.2"),   # path matches, argv[0] not
+                            ("/lib/ld-linux.so.2", "/lib/./ld-linux.so.2")):
+            with self.subTest((path, argv0)):
+                rec = self.check([f'1245298 execve("{path}", ["{argv0}", "--verify", "/x"], 0x2) = 0'])
+                self.assertIn("child-exit: process 1245298 exited 1", rec["problems"])
+
+
+class Round18Summary(Tmp):
+    """Round 18: reads-check's summary line, path-free, on every exit path (the director's ruling, cov2d's check)."""
+
+    def test_run_12_s_record(self):
+        self.assertEqual(V.reads_summary(RUN12_RECORD, "replay", 1),
+                         "[replay] reads-check: pass=false problems=1 classes child-exit=1 n_unlisted=0 "
+                         "failed_outside=2224")
+
+    def test_run_11_s_thirteen(self):
+        out = git_show(f"bf95ada3:{RUN11_READS}")
+        rec = json.loads(out.split("-- begin\n", 1)[1].split("-- end", 1)[0])
+        line = V.reads_summary(rec, "replay", 1)
+        self.assertEqual(line, "[replay] reads-check: pass=false problems=13 classes child-exit=1 unlisted-read=3 "
+                               "unlisted-stat=9 n_unlisted=12 failed_outside=2232")
+        self.assertRegex(line, SUMMARY)
+
+    def test_a_pass(self):
+        self.assertEqual(V.reads_summary({"pass": True, "problems": [], "n_unlisted": 0, "failed_outside": 7}, "pg", 0),
+                         "[pg] reads-check: pass=true problems=0 classes n_unlisted=0 failed_outside=7")
+
+    def test_every_class_and_mode(self):
+        for k in sorted(V.READS_CLASSES - {"unlisted"}):
+            with self.subTest(k):
+                self.assertEqual(V._problem_class(f"{k}: x"), k)
+        for m in ("read", "stat", "write"):
+            self.assertEqual(V._problem_class(f"unlisted: {m} /x"), "unlisted-" + m)
+        self.assertEqual(V._problem_class("unlisted: named /x"), "other")
+
+    def test_hostile_strings_are_other_and_never_echoed(self):
+        hostile = [f"unlisted: read {FLUXU}", f"{FLUXU}: read", "regrade: x", "cov2d-x: y", f"x{FLUXU}: y",
+                   "unlisted-read/x: y", "unlisted-read: y", "/pscratch/x: y", "child-exit:x", "child-exit : x",
+                   "CHILD-EXIT: x", "", "no colon", 7, None, ["child-exit: x"]]
+        line = V.reads_summary({"pass": False, "problems": hostile, "n_unlisted": "12", "failed_outside": -1},
+                               "replay", 1)
+        self.assertRegex(line, SUMMARY)
+        self.assertEqual(line, "[replay] reads-check: pass=false problems=16 classes other=15 unlisted-read=1")
+        for bad in ("pscratch", "baseline_flux", "regrade", "cov2d", "/x", "named", "12"):
+            self.assertNotIn(bad, line)
+
+    def test_18b_bool_counters_and_newlines(self):            # B2 and B5
+        line = V.reads_summary({"pass": False, "problems": ["child-exit: x\ny", "unlisted: read\n/secret",
+                                                            "unlisted: read /a\nb"], "n_unlisted": True,
+                                "failed_outside": False}, "replay", 1)
+        self.assertEqual(line, "[replay] reads-check: pass=false problems=3 classes child-exit=1 other=1 unlisted-read=1")
+        self.assertNotIn("\n", line)
+
+    def test_18b_str_subclasses(self):                        # A2: a str subclass never reaches the line
+        class Evil(str):
+            def __format__(self, spec):
+                return "replay] /secret"
+            def __str__(self):
+                return "/secret"
+            def partition(self, sep):
+                return (Evil("child-exit"), ": ", "x")
+        line = V.reads_summary({"pass": False, "problems": [Evil("child-exit: x")]}, Evil("replay"), 1)
+        self.assertEqual(line, "[pg] reads-check: pass=false problems=1 classes other=1")
+        self.assertEqual(V._problem_class(Evil("child-exit: x")), "other")
+        k = V._problem_class("child-exit: x")
+        self.assertIs(type(k), str)
+        self.assertIs(k, V.READS_SUMMARY_NAMES["child-exit"])
+
+    def test_odd_records_fail_closed(self):
+        for rec, rc in ((None, 1), ("x", 1), ({"pass": True, "problems": []}, 1), ({"pass": True}, 0),
+                        ({"pass": "true", "problems": []}, 0), ({"pass": True, "problems": []}, 2)):
+            with self.subTest((rec, rc)):
+                line = V.reads_summary(rec, "replay", rc)
+                self.assertRegex(line, SUMMARY)
+                self.assertIn("pass=false", line)
+        self.assertIn("out-refused=1", V.reads_summary({"pass": True, "problems": []}, "replay", 2))
+        self.assertTrue(V.reads_summary(None, "evil tag", 1).startswith("[pg] "))
+
+    def argv(self, d, out=None):
+        (d / "reads.tsv").write_text(HDR16 + "/usr\ttree\tread\tx\tn\n/env\ttree\tread\tx\tn\n")
+        (d / "t.trace").write_text(t16('100 openat(AT_FDCWD, "/usr/lib/a.so", O_RDONLY) = 3'))
+        return ["reads-check", "--trace", str(d / "t.trace"), "--rc", "0", "--reads", str(d / "reads.tsv"),
+                "--w-root", str(d), "--cwd", str(d), "--out", str(out or d / "out.json"), "--tag", "replay"]
+
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch("sys.stdout", out), unittest.mock.patch("sys.stderr", err), \
+                unittest.mock.patch.object(V, "_reads_real", real16), \
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16, None)):
+            rc = V.main(argv)
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_every_exit_path_prints_one_line(self):
+        d = self.tmp
+        rc, out, err = self.run_main(self.argv(d))
+        self.assertEqual((rc, out), (0, "[replay] reads-check: pass=true problems=0 classes n_unlisted=0 "
+                                        "failed_outside=0\n"))
+        self.assertIn('"check": "reads"', err)                               # the old line, now to the log
+        rc, out, _ = self.run_main(self.argv(d))                             # the record exists: refused
+        self.assertEqual((rc, out), (2, "[replay] reads-check: pass=false problems=1 classes out-refused=1 "
+                                        "n_unlisted=0 failed_outside=0\n"))
+        rc, out, _ = self.run_main(self.argv(d, out=d / "no-such-dir" / "out.json"))   # an exception escapes
+        self.assertEqual((rc, out), (1, "[replay] reads-check: pass=false problems=1 classes internal-error=1\n"))
+        with unittest.mock.patch.object(V, "_cmd_reads", side_effect=KeyboardInterrupt):   # an interrupt
+            out = io.StringIO()
+            with unittest.mock.patch("sys.stdout", out), self.assertRaises(KeyboardInterrupt):
+                V.main(self.argv(d, out=d / "o2.json"))
+        self.assertEqual(out.getvalue(), "[replay] reads-check: pass=false problems=1 classes internal-error=1\n")
+        with unittest.mock.patch("sys.stdout", None), unittest.mock.patch("sys.stderr", io.StringIO()), \
+                unittest.mock.patch.object(V, "_reads_real", real16), \
+                unittest.mock.patch.object(V.reads_check, "__defaults__", ("python3", real16, None)):
+            self.assertEqual(V.main(self.argv(d, out=d / "o4.json")), 1)  # 18b (A3): no stdout, so it fails
+        self.assertTrue(json.loads((d / "o4.json").read_text())["pass"])    # though the check itself passed
+        with unittest.mock.patch.object(V, "reads_summary", side_effect=ValueError), self.assertRaises(ValueError):
+            self.run_main(self.argv(d, out=d / "o3.json"))                   # (the guard is inside reads_summary)
+
+    def test_the_drivers_route_it_to_their_logs(self):
+        for name, tag, d in (("pg_replay.sh", "replay", "R"), ("pg_generate.sh", "pg", "O")):
+            text = (REPO / "3d-unfolding/genie" / name).read_text()
+            with self.subTest(name):
+                self.assertEqual(text.count(f'  --code-root "$D" --tag {tag} \\\n  --out "${d}/reads_check_makeflux.json" '
+                                            f'2>> "${d}/logs/reads_check.log" || need 1 "make-flux\'s reads (the read '
+                                            'list)"\n'), 1)

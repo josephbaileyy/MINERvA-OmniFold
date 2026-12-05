@@ -140,5 +140,6 @@ From `W/out/pin_hash_start.json` and `pin_hash_end.json` (Q1): `files`, `links` 
 | stage markers and the awake line in the receipt (round 15) | `PG-MARK stdin-read`, `identity pass`, `archive-sha ok` in order, each with t and utc; `# awake:` names the method; `# last marker:` set | |
 | make-flux's reads (round 16) | reads_check_makeflux.json pass, n_unlisted 0; failed_outside recorded; FLUXU's atime unmoved (cov2d) | |
 | make-flux's code root and child exits (rounds 17, 17b) | pass with `--code-root` the verified deploy; no write under it; no `code-root`, `pseudo-alias`, `symlink` or `unresolved` problem; only the ldd --verify exit 1 | |
+| ldd's probe and the summary line (rounds 18, 18b) | the probe's sole exec is /lib/ld-linux.so.2 with argv[0] that same path, argv[1] --verify, none cut, exit 1; exactly one `[replay] reads-check:` line in driver_lines, with only fixed words, closed class names and integers | |
 | each coverage run's stderr (gevgen.err) | its sha256, bytes, and lines by ROOT's message forms; no GENIE record in it | |
 
