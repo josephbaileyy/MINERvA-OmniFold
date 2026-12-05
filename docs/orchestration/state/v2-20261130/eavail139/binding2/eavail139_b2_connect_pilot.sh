@@ -276,6 +276,31 @@ sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.item
       "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
   kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"
+  # the CPU-balance gate (the director, 2026-12-05): iris in this submit's own session, right before sbatch (the 11-24
+  # remote line, run as showquota is); the job's HELD node-h (LIMIT_S / 3600 x its #SBATCH -N) must fit within
+  # m3246's (Allocated - Charged) less a 20 node-h reserve. A missing, duplicated or unparseable row refuses.
+  "${SSH[@]}" "$HOST" 'timeout 120 iris' < /dev/null > "$OUT/iris.txt" 2> "$OUT/iris.err" || refuse 6 "iris failed; see iris.err"
+  python3 -I -B -c '
+import re, sys
+lines = open(sys.argv[1]).read().splitlines()
+hdr = [l.split() for l in lines if l.split()[:1] == ["Project"]]
+if hdr != [["Project", "Charged(user)", "Allocated(user)", "Charged", "Allocated"]]:
+    sys.exit("iris has no single header Project Charged(user) Allocated(user) Charged Allocated")
+rows = [l.split() for l in lines if l.split()[:1] == ["m3246"]]
+num = r"\d+(\.\d+)?"
+if len(rows) != 1 or len(rows[0]) != 5 or not all(re.fullmatch(num, x) for x in rows[0][1:]):
+    sys.exit("iris has no single parseable m3246 row: %r" % rows)
+charged, allocated = float(rows[0][3]), float(rows[0][4])
+sb = open(sys.argv[3]).read().splitlines()
+nodes = [l.split()[2] for l in sb if l.startswith("#SBATCH -N ") and len(l.split()) == 3]
+if len(nodes) != 1 or not nodes[0].isdigit():
+    sys.exit("the job script has no single #SBATCH -N <n> line")
+held = int(sys.argv[2]) / 3600 * int(nodes[0])
+left = allocated - charged
+print("m3246 CPU: allocated %.1f, charged %.1f, remaining %.1f node-h; this job holds %.2f (limit x %s node(s)); reserve 20" % (allocated, charged, left, held, nodes[0]), flush=True)
+sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f - 20: STOP and report, no override" % (held, left))' \
+      "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/cpu-balance.txt" 2>&1 || refuse 7 "cpu balance: $(tail -1 "$OUT/cpu-balance.txt")"
+  echo "$(cat "$OUT/cpu-balance.txt")"
   squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
   raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"
