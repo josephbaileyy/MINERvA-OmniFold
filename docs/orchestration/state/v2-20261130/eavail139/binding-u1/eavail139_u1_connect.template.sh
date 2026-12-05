@@ -148,6 +148,8 @@ case "$MODE" in
 submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
+  # read u1-r1: one submission per job name; a logged NAME refuses a second submit (a rerun needs a new name and binding)
+  ! grep -q " $NAME\$" "$LOG" || refuse 3 "$NAME is already in the submission log: one submission per job name"
   squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
     ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
@@ -351,8 +353,8 @@ sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f)
   ssh_live "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
       for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
-        find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
-        find ./\\\$e/out -mindepth 2 -maxdepth 2 -type f -name '*.npz' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
+        find ./\\\$d -maxdepth 1 -type f -links 1 ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
+        find ./\\\$e/out -mindepth 2 -maxdepth 2 -type f -links 1 \\( -name '*.npz' -o -name '*.json' \\) ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
   mkdir -m 700 "$OUT/out" || refuse 3 "OUT/out"
@@ -365,7 +367,8 @@ with tarfile.open(sys.argv[1]) as t:
         n = m.name[2:] if m.name.startswith("./") else None
         if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") \
                 or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 3 \
-                or (n.count("/") == 3) != (n.endswith(".npz") and n.split("/")[1] == "out") \
+                or (n.count("/") == 3 and not (n.split("/")[1] == "out" and (n.endswith(".npz") or n.endswith(".json")))) \
+                or (n.endswith(".npz") and n.count("/") != 3) \
                 or n.endswith(".root") or n.endswith("-partial") \
                 or not (n.split("/")[0] in sys.argv[3].split() or (n.startswith("driver-") and n.endswith(".log") and "/" not in n)) \
                 or ("/" in n and n.split("/")[1] not in ("out", "stage")) \
@@ -390,7 +393,9 @@ import sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
 ok = len(rows) == 1 and len(rows[0]) == 9 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
     and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1") and rows[0][7] == "m3246"
-sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 regular m3246 $NAME row: $(head -3 "$OUT/sacct-job.txt")"
+# read u1-r1: the charge stayed within the budgeted limit, on one node
+ok = ok and rows[0][4].isdigit() and int(rows[0][4]) <= int(sys.argv[4]) and "node=1" in rows[0][5].split(",")
+sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" "$LIMIT_S" || refuse 7 "job $JID is not one COMPLETED 0:0 regular m3246 $NAME row within $LIMIT_S s on one node: $(head -3 "$OUT/sacct-job.txt")"
   for c in $CONFIGS; do
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["family"])' "$B/$c") || refuse 3 "family of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
@@ -457,9 +462,13 @@ elif any("rc" in x and x["rc"] not in st.get("ok_rc", [0]) for x, st in zip(log,
 else:                                    # binding U1: the products of each rerun, by the sha its steps.json entry records
     import hashlib
     lane = os.path.dirname(d)
+    declared = set()
     for x, st in zip(log, c["steps"]):
         if st["kind"] != "rerun":
             continue
+        declared |= {os.path.relpath(q, c["ns"]) for q in st["outputs"]}
+        if x.get("rc") != 0:                 # read u1-r1: a rerun row carries its exit code, and it is 0
+            bad.append("%s: steps.json records rc %r, not 0" % (st["name"], x.get("rc"))); continue
         outs = x.get("outputs")
         if not (isinstance(outs, dict) and sorted(outs) == sorted(st["outputs"])):
             bad.append("%s: steps.json does not record exactly its outputs" % st["name"]); continue
@@ -468,6 +477,12 @@ else:                                    # binding U1: the products of each reru
             if not (os.path.isfile(local) and not os.path.islink(local) and re.fullmatch(r"[0-9a-f]{64}", str(want))
                     and hashlib.sha256(open(local, "rb").read()).hexdigest() == want):
                 bad.append("%s: product %s is not fetched at its recorded sha" % (st["name"], os.path.basename(p)))
+    outd = os.path.join(lane, "out")         # read u1-r1: nothing below out/<step>/ that no rerun declared
+    for sub in sorted(os.listdir(outd)):
+        if os.path.isdir(os.path.join(outd, sub)):
+            for f in sorted(os.listdir(os.path.join(outd, sub))):
+                if os.path.join("out", sub, f) not in declared:
+                    bad.append("an undeclared product out/%s/%s was fetched" % (sub, f))
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) not in (c["out"], c["stage_dir"]):
         continue
@@ -481,8 +496,10 @@ for st in c["steps"]:
     if rd != d:                              # read b3-p-r3: a stage receipt (not in SHA256SUMS) names its planned product
         f, a = st.get("out_field"), st.get("argv", [])
         pin = a[a.index("--sha256") + 1] if "--sha256" in a[:-1] else None
+        src = a[a.index("--src") + 1] if "--src" in a[:-1] else None
         if not (f and re.fullmatch(r"[0-9a-f]{64}", str(rec.get(f))) and (pin is None or rec.get(f) == pin)
-                and (rec.get("dst") or rec.get("out")) == (st.get("outputs") or [None])[0]):
+                and (rec.get("dst") or rec.get("out")) == (st.get("outputs") or [None])[0]
+                and (src is None or (rec.get("mode") == "copy" and rec.get("src") == src))):   # read u1-r1
             bad.append("%s: its stage receipt does not name its planned product at the pinned %s" % (st["name"], f))
         continue
     f = st.get("out_field")

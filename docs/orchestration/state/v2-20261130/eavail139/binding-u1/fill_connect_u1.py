@@ -14,7 +14,8 @@ NEED_BYTES (the pscratch rule; measured sizes, derived bounds labelled) for U-A 
 - the deploy clone: binding 3's measured clone bound (binding3/receipts/local-20261204/deploy-size.txt, D);
 - each historical-pin worktree's checkout: the blob bytes of that commit's tree (git ls-tree -r -l at the pin, M);
 - every declared product: 2 x 95,564 B, the historical (e) CV data_b-_j-.npz's inventory stat (D: the same writer
-  and grid for every product; doubled for its metadata);
+  and grid for every product; doubled for its metadata); a lane's paired B5 (bkg_dump.npz): 2 x 16,017,201 B (run2's
+  manifest size of the B5 copy, the same producer and grid; doubled, D);
 - every flux-universe copy: 6,396 B (cov2d's AR23 deletions.tsv:7, a byte copy at the same sha 5eecae84, M);
 - receipts and logs: 544,228 B per lane (binding 1 run2's out.tar minus its two payloads, as binding 3).
 """
@@ -30,6 +31,7 @@ B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
                  "LIMIT_S": "9000", "PAR": "8"}}
 PRODUCT_BYTES = 2 * 95564
+BKG_BYTES = 2 * 16017201          # a paired B5 (read u1-r1): run2's manifest size of bkg_dump.npz, doubled (D)
 FU_BYTES = 6396
 RECEIPT_BYTES = 1565020160 - 1548458731 - 16017201
 FIXED = [f"{B}/eavail139_u1_job.py", f"{B3}/eavail139_b3_job.py", f"{B}/eavail139_u1.sbatch.template",
@@ -66,7 +68,7 @@ def need_bytes(repo, cfgs):
         pins.update(c.get("hist_pins", {}))
         for s in c["steps"]:
             if s["kind"] == "rerun":
-                total += PRODUCT_BYTES * len(s["outputs"])
+                total += sum(BKG_BYTES if o.endswith("/bkg_dump.npz") else PRODUCT_BYTES for o in s["outputs"])
             if s["kind"] == "tool" and s["argv"][:1] == ["copy"]:
                 total += FU_BYTES
         total += RECEIPT_BYTES

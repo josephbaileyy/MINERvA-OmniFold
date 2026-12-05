@@ -61,7 +61,7 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None):
+def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None, elapsed=3000, copy_src=True, rc=0):
     """per lane: steps.json (every step ended; each rerun's outputs and their shas), preflight.json, SHA256SUMS over
     out/'s top-level files, the copy-fu stage receipt, and the products under out/<step>/."""
     members, lines = {}, ["[b3] python 3.11.14"]
@@ -71,6 +71,8 @@ def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None):
         for st in c["steps"]:
             e = {"step": st["name"], "kind": st["kind"], "start": "t0", "end": "t1"}
             if st["kind"] == "rerun":
+                if rc is not None:
+                    e["rc"] = rc
                 outs = {}
                 for p in st["outputs"]:
                     data = f"product {p}".encode()
@@ -80,6 +82,8 @@ def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None):
             if st["kind"] == "tool":
                 a = st["argv"]
                 rec = {"dst": a[a.index("--dst") + 1], "sha256": a[a.index("--sha256") + 1], "mode": "copy"}
+                if copy_src:
+                    rec["src"] = a[a.index("--src") + 1]
                 members["./" + os.path.relpath(st["receipt"], ROOT)] = json.dumps(rec).encode()
             log.append(e)
         fm = {f"./{lane}/out/steps.json": json.dumps(log).encode(),
@@ -96,7 +100,7 @@ def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None):
     tar = rig.t / "out.tar"
     h.make_tar(tar, members)
     lines.append("[b3] all drivers done, exit 0")
-    return {"job_row": f"12345|{NAME}|COMPLETED|0:0|3000|billing=256,cpu=256,mem=487802M,node=1|regular_1|m3246|100G\n",
+    return {"job_row": f"12345|{NAME}|COMPLETED|0:0|{elapsed}|billing=256,cpu=256,mem=487802M,node=1|regular_1|m3246|100G\n",
             "steps_rows": "12345.batch|100G|120G|3000\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar)}
 
 
@@ -141,6 +145,14 @@ class TestSubmit(Case):
         self.assertIn("remote digests differ", out)
         self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
 
+    def test_a_logged_name_is_never_submitted_again(self):
+        r = self.make()
+        r.sublog.write_text(f"99999 9000 {NAME}\n")
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("already in the submission log", out)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+
     def test_the_iris_gate_holds_the_u_a_limit(self):
         r = self.make({"iris": h.iris_charged(20000 - 22.5)})          # 2.50 held fits exactly at 22.5 remaining
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
@@ -182,6 +194,18 @@ class TestFetch(Case):
         self.assertEqual(rc, 7, out)
         self.assertIn("does not record exactly its outputs", out)
 
+    def test_read_u1_r1_fetch_refusals(self):
+        s = [x for x in CFG0["steps"] if x["kind"] == "rerun"][0]
+        extra_name = "./" + os.path.relpath(os.path.dirname(s["outputs"][0]), ROOT) + "/stray.npz"
+        for kw, why in (({"elapsed": 9001}, "within 9000 s on one node"),
+                        ({"extra": {extra_name: b"x"}}, "an undeclared product"),
+                        ({"copy_src": False}, "stage receipt does not name"),
+                        ({"rc": None}, "steps.json records rc None")):
+            r = self.rig(**kw)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn(why, out, kw)
+
     def test_products_only_at_out_step_depth(self):
         for name in ("./lane0/out/stray.npz", "./lane0/stage/x/y.npz", "./lane0/out/a/b/c.npz", "./lane0/out/a/b.txt"):
             r = self.rig(extra={name: b"x"})
@@ -201,6 +225,8 @@ class TestFetch(Case):
         (root / "lane0" / "out" / "rerun-x" / "p.npz").write_text("x")
         (root / "lane0" / "out" / "rerun-x" / "p.npz.eavail139-partial").write_text("x")
         (root / "lane0" / "out" / "big.npz").write_text("x")
+        (root / "elsewhere.npz").write_text("x")              # read u1-r1: a hard link is never collected
+        os.link(root / "elsewhere.npz", root / "lane0" / "out" / "rerun-x" / "linked.npz")
         cmd = cmd.replace(ROOT, str(root)).replace("/usr/bin/env -i ", "/usr/bin/env -i COPYFILE_DISABLE=1 ", 1)
         p = subprocess.run(["bash", "-c", cmd], capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)

@@ -31,7 +31,8 @@ import eavail139_b3_job as base  # noqa: E402
 
 Refused, STOP, PREFLIGHT = base.Refused, base.STOP, base.PREFLIGHT
 RERUN_KEYS = {"name", "kind", "tool", "tool_cwd", "argv", "subcommand", "flags", "input_flags", "input_files",
-              "input_dirs", "sha_flags", "out_flag", "out_dir", "outputs", "inputs"}
+              "input_dirs", "aux_dirs", "absent_files", "sha_flags", "out_flag", "out_dir", "outputs", "inputs"}
+SHA_FROM_RUN = "__SHA__"      # a sha_flags value filled at run time from the target's pinned or produced sha
 IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns")
 
 
@@ -62,6 +63,8 @@ def parse_flags(s):
             if i + 1 >= len(argv):
                 raise Refused(STOP, f"{s['name']}: {a} has no value")
             k, v = a, argv[i + 1]
+            if v.startswith("--"):                    # read u1-r1 (MINOR): a flag is never a value
+                raise Refused(STOP, f"{s['name']}: {a} has the flag {v!r} as its value")
             i += 2
         if k in out:
             raise Refused(STOP, f"{s['name']}: {k} is repeated")
@@ -72,24 +75,50 @@ def parse_flags(s):
 
 
 def known_files(produced):
-    """{path: (identity, pinned sha or None)} for every file this run verified, staged, copied or produced"""
+    """{path: (identity, pinned sha or None, kind)} for every file this run verified, staged, copied or produced"""
     out = {}
     for rec in produced.values():
         if rec.get("verified"):
-            out[rec["verified"]] = (tuple(rec[k] for k in IDENT), rec.get("sha256"))
+            out[rec["verified"]] = (tuple(rec[k] for k in IDENT), rec.get("sha256"), "verified")
         if rec.get("staged"):
-            out[rec["staged"]] = (tuple(rec[k] for k in IDENT), rec.get("sha256"))
+            out[rec["staged"]] = (tuple(rec[k] for k in IDENT), rec.get("sha256"), "staged")
         if rec.get("copy_dst"):
-            out[rec["copy_dst"]] = (tuple(rec["copy_" + k] for k in IDENT), rec.get("copy_sha256"))
+            out[rec["copy_dst"]] = (tuple(rec["copy_" + k] for k in IDENT), rec.get("copy_sha256"), "copy")
         for p, (idn, sha) in rec.get("rerun_outputs", {}).items():
-            out[p] = (tuple(idn), sha)
+            out[p] = (tuple(idn), sha, "rerun")
     return out
+
+
+def check_binding(cfg, s, flags):
+    """read u1-r1: the producer is a code-map file inside a pinned tree; every absolute path a flag carries is declared
+    (an input, an input or aux directory, the output directory or a path under it); no declared directory is related
+    to a protected path; bytecode caches are read from an absent prefix only"""
+    tool, cwd = s["tool"], s["tool_cwd"]
+    trees = [cfg["deploy"]] + sorted(cfg.get("hist_pins", {}))
+    within = lambda x, t: x == t or base.under(x, t)
+    if tool not in cfg["code"] or not base.under(tool, cwd) or not any(within(cwd, t) for t in trees):
+        raise Refused(STOP, f"{s['name']}: the producer {tool} is not a code-map file inside a pinned tree")
+    pre = cfg.get("env", {}).get("PYTHONPYCACHEPREFIX")
+    if not (pre and base.under(pre, cfg["stage_dir"]) and not os.path.lexists(pre)):
+        raise Refused(STOP, f"{s['name']}: PYTHONPYCACHEPREFIX must name an absent path under {cfg['stage_dir']}")
+    for d in list(s.get("input_dirs", [])) + list(s.get("aux_dirs", [])):
+        if any(base.related(d, q) for q in cfg["protected"]):
+            raise Refused(STOP, f"{s['name']}: the directory {d} is related to a protected path")
+    for d in s.get("aux_dirs", []):
+        if not any(within(d, t) for t in trees):
+            raise Refused(STOP, f"{s['name']}: the aux directory {d} is not inside a pinned tree")
+    declared = set(s.get("inputs", [])) | set(s.get("input_dirs", [])) | set(s.get("aux_dirs", []))
+    od = s["out_dir"]
+    loose = [v for v in flags.values() if v.startswith("/") and v not in declared and not within(v, od)]
+    if loose:
+        raise Refused(STOP, f"{s['name']}: the flag paths {loose} are not declared inputs, directories or outputs")
 
 
 def step_rerun(cfg, s, produced, log):
     if set(s) - RERUN_KEYS:
         raise Refused(STOP, f"{s['name']}: unknown rerun keys {sorted(set(s) - RERUN_KEYS)}")
     flags = parse_flags(s)
+    check_binding(cfg, s, flags)
     known = known_files(produced)
     reads = [flags[f] for f in s.get("input_flags", [])] + list(s.get("input_files", []))
     if sorted(set(reads)) != sorted(set(s.get("inputs", []))):
@@ -100,11 +129,21 @@ def step_rerun(cfg, s, produced, log):
         if p not in known or st is None or not stat_mod.S_ISREG(st.st_mode) or ident(st) != known[p][0]:
             raise Refused(STOP, f"{s['name']}: input {p} is not a file this run verified or produced, at its identity")
         held[p] = ident(st)
+        if known[p][2] in ("copy", "rerun") and base.sha256_nofollow(p) != known[p][1]:
+            raise Refused(STOP, f"{s['name']}: input {p} is not at the sha its producer recorded")   # read u1-r1
+    absent = list(s.get("absent_files", []))
+    if any(os.path.lexists(q) for q in absent):
+        raise Refused(STOP, f"{s['name']}: a must-be-absent file exists: {[q for q in absent if os.path.lexists(q)]}")
     unchecked = [f for f in flags if f.endswith("-sha256") and f not in s.get("sha_flags", {})]
     if unchecked:
         raise Refused(STOP, f"{s['name']}: {unchecked} carry a sha the driver would not check against a pin")
+    argv = list(s["argv"])
     for k, src in s.get("sha_flags", {}).items():     # src: an input flag, or a declared input file no flag names
         target = flags.get(src) if src in s.get("input_flags", []) else (src if src in s.get("input_files", []) else None)
+        if target is not None and flags.get(k) == SHA_FROM_RUN and base.is_sha(known[target][1]):
+            flags[k] = known[target][1]               # filled from the run's own record (binding 3's unit-sha rule)
+            argv = [f"{k}={flags[k]}" if t == f"{k}={SHA_FROM_RUN}" else t for t in argv]
+            argv = [flags[k] if t == SHA_FROM_RUN and i > 0 and argv[i - 1] == k else t for i, t in enumerate(argv)]
         if target is None or not base.is_sha(flags.get(k)) or known[target][1] != flags[k]:
             raise Refused(STOP, f"{s['name']}: {k} {flags.get(k)!r} is not the pinned sha of {src}")
     dirs = {}
@@ -119,7 +158,7 @@ def step_rerun(cfg, s, produced, log):
         raise Refused(STOP, f"{s['name']}: {s['out_flag']} must be the new directory {od} under {cfg['out']}")
     if not s["outputs"] or any(not base.under(p, od) for p in s["outputs"]):
         raise Refused(STOP, f"{s['name']}: its outputs must lie under {od}")
-    rc, sout, err = base.run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + list(s["argv"]), s["tool_cwd"])
+    rc, sout, err = base.run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + argv, s["tool_cwd"])
     log[-1]["rc"] = rc
     base.signal_stop(s, rc)
     for p, b in held.items():                         # unchanged across the producer's read
@@ -130,13 +169,15 @@ def step_rerun(cfg, s, produced, log):
         st = os.lstat(d) if os.path.lexists(d) else None
         if st is None or dir_ident(st) != b:
             raise Refused(STOP, f"{s['name']}: input dir {d} changed while the producer ran")
+    if any(os.path.lexists(q) for q in absent):
+        raise Refused(STOP, f"{s['name']}: a must-be-absent file appeared while the producer ran")
     if rc != 0:
         raise Refused(STOP, f"{s['name']}: the producer exited {rc}: " + " | ".join((err or sout).splitlines()[-3:]))
     outs = {}
     for p in s["outputs"]:
         st = os.lstat(p) if os.path.lexists(p) else None
-        if st is None or not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1:
-            raise Refused(STOP, f"{s['name']}: the producer wrote no regular, single-link {p}")
+        if st is None or not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1 or os.path.realpath(p) != p:
+            raise Refused(STOP, f"{s['name']}: the producer wrote no regular, single-link {p} (at its own real path)")
         sha = base.sha256_nofollow(p)
         if ident(os.lstat(p)) != ident(st):
             raise Refused(STOP, f"{s['name']}: {p} changed while it was hashed")

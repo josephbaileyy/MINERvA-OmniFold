@@ -43,7 +43,8 @@ SF1MAN = "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/input
 TASKS_2C = ("docs/orchestration/state/s5p/s2-num-tasks.tsv", "abdc88c5")
 TASKS_2A = "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-pilot.tsv"
 RUN2 = f"{P}/eav139-b1-run2/out"
-A1, B5C, BANK, DET = f"{RUN2}/of_inputs_5d_v2.npz", f"{RUN2}/bkg_dump.npz", f"{RUN2}/bank_v2", f"{RUN2}/bank_detector_v2"
+A1, BANK, DET = f"{RUN2}/of_inputs_5d_v2.npz", f"{RUN2}/bank_v2", f"{RUN2}/bank_detector_v2"
+OLD_DET = f"{P}/s5p-20260926/bank_detector"
 OLD_BANK = f"{P}/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware"
 FU = f"{P}/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"
 N5_OLD = f"{P}/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
@@ -52,7 +53,13 @@ ROOTS = ["nd-unfolding/eavail139_patch.py", f"{BINDING}/eavail139_u1_job.py",
          "docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py"]
 # each producer runs at its HISTORICAL pin (the inventory read, verified): its own detached worktree of the deploy
 # clone, $ROOT/deploy-<sha8>, with its import closure at that pin in the code map (binding 2's deploy-hist rule)
-PINS = {"s5p_numerics.py": "abdc88c5", "s5p_universe.py": "d5617470"}
+PINS = {"s5p_numerics.py": "abdc88c5", "s5p_universe.py": "d5617470", "s5c_dump_bkg.py": "fc8d1ee8"}
+# read u1-r1 (BLOCKER 2): B5 embeds the npz it was made against (meta.npz_sha256), and the historical producers refuse a
+# mismatch, so binding 1's byte copy (paired to the ORIGINAL N5) cannot serve A1. Each lane first reruns B5's own
+# producer, s5c_dump_bkg.py (s5c/p2-tasks.tsv:2; the P2 step's deploy fc8d1ee8, s5c/p2/bkg_dump_step.log), on the CV
+# omnifile and A1; every rerun's --bkg is that lane's product, its --expect-bkg-sha256 filled at run time (__SHA__).
+TASKS_BKG = "docs/orchestration/state/s5c/p2-tasks.tsv"
+CVOMNI = mb3.CVOMNI
 # 8 lanes x 32 threads = the node's 256 (the historical lanes: 32 CPUs each). Lane work, measured analogues:
 # a Set A row is 5 unfolds (~650 s each), O5 one (692.9 s), an S1 pilot universe ~722 s.
 LANES = [["rep0", "rep6"], ["rep1", "rep7"], ["rep2", "rep8"], ["rep3", "rep9"], ["rep4", "o5"], ["rep5"],
@@ -97,9 +104,18 @@ def git_show(repo, rev, path):
 
 
 def pins(repo):
-    man = {r.split("\t")[0].split("/out/")[-1]: r.split("\t")[2].strip()
-           for r in open(os.path.join(repo, B1MAN)).read().splitlines() if "/out/" in r}
+    man = {}                                          # read u1-r1: exact rows of run2's manifest, never a suffix
+    for r in open(os.path.join(repo, B1MAN)).read().splitlines():
+        f = r.split("\t")
+        if len(f) == 3 and f[0] in ("fetch-run2-20261203/out/of_inputs_5d_v2.npz",):
+            if f[0] in man:
+                sys.exit(f"REFUSED: {f[0]} is recorded twice in {B1MAN}")
+            man[f[0].rsplit("/", 1)[1]] = f[2].strip()
+    if sorted(man) != ["of_inputs_5d_v2.npz"]:
+        sys.exit(f"REFUSED: run2's manifest does not record A1 exactly once")
     a2 = json.loads(open(os.path.join(repo, B1OUT, "A2.stdout.txt")).read())
+    if a2.get("source_dir") != OLD_BANK or a2.get("out_dir") != BANK:
+        sys.exit("REFUSED: binding 1's A2 receipt is not the copy of the original bank into bank_v2")
     chk = json.load(open(os.path.join(repo, B1OUT, "pins-check.json.txt")))
     if a2["cv_sha256"] != chk[f"{BANK}/cv.npz"]:
         sys.exit("REFUSED: binding 1's A2 receipt and check pins disagree on bank_v2/cv.npz")
@@ -110,10 +126,12 @@ def pins(repo):
             sf1[m.group(2)[len(OLD_BANK) + 1:]] = m.group(1)
     if sf1.get("cv.npz") != a2["source_cv_sha256"]:
         sys.exit("REFUSED: the original bank manifest's cv.npz is not binding 1's A2 source")
-    det = json.load(open(os.path.join(repo, B1OUT, "bank_detector_v2", "detector-dump.json.txt")))["files_sha256"]
+    dj = json.load(open(os.path.join(repo, B1OUT, "bank_detector_v2", "detector-dump.json.txt")))
+    if dj.get("npz_sha256") != man["of_inputs_5d_v2.npz"] or dj.get("eavail139", {}).get("source_dir") != OLD_DET:
+        sys.exit("REFUSED: A3's detector-dump.json was not made against A1 from the original detector bank")
     fu = json.load(open(os.path.join(repo, mb3.FLUXJ)))["files"][FU]
-    return {"a1": man["of_inputs_5d_v2.npz"], "b5c": man["bkg_dump.npz"], "bank_cv": a2["cv_sha256"],
-            "bank": sf1, "det": det, "fu": fu}
+    return {"a1": man["of_inputs_5d_v2.npz"], "bank_cv": a2["cv_sha256"], "bank": sf1, "det": dj["files_sha256"],
+            "fu": fu, "cvomni": mb3.pin(mb3.inventory(repo), CVOMNI)}
 
 
 def rows(repo):
@@ -139,25 +157,25 @@ def flag(argv, k):
     return argv[argv.index(k) + 1]
 
 
-def retarget(name, entry, argv, pin, od, fu_copy):
+def retarget(name, entry, argv, pin, od, fu_copy, bkg):
     """only the input paths, pins and the output directory change; every other token is the historical one"""
     a = list(argv)
-    swaps = {N5_OLD: A1, B5_OLD: B5C, OLD_BANK: BANK, f"{P}/s5p-20260926/bank_detector": DET, FU: fu_copy}
+    swaps = {N5_OLD: A1, B5_OLD: bkg, OLD_BANK: BANK, OLD_DET: DET, FU: fu_copy}
     a = [swaps.get(x, x) for x in a]
     a[a.index("--expect-npz-sha256") + 1] = pin["a1"]
-    a[a.index("--expect-bkg-sha256") + 1] = pin["b5c"]
+    a[a.index("--expect-bkg-sha256") + 1] = "__SHA__"            # the lane's own paired B5, filled at run time
     a[a.index("--out") + 1] = od
-    left = [x for x in a if x.startswith(P) and not (x.startswith(RUN2) or x == fu_copy or x == od)]
+    left = [x for x in a if x.startswith(P) and not (x.startswith(RUN2) or x in (fu_copy, od, bkg))]
     if left:
         sys.exit(f"REFUSED: {name} still names {left}")
     return a
 
 
-def step_for(name, entry, argv, pin, deploy, lane_ns, fu_copy, hist):
+def step_for(name, entry, argv, pin, deploy, lane_ns, fu_copy, hist, bkg):
     od = f"{lane_ns}/out/{name}"
-    a = retarget(name, entry, argv, pin, od, fu_copy)
+    a = retarget(name, entry, argv, pin, od, fu_copy, bkg)
     flags = [t.split("=", 1)[0] for t in a if t.startswith("--")]
-    ins, files, dirs = ["--npz", "--bkg"], [], []
+    ins, files, dirs, absent = ["--npz", "--bkg"], [], [], []
     if entry == "s5p_numerics.py":
         pairs = (flag(a, "--pairs") if "--pairs" in a else [t for t in a if t.startswith("--pairs=")][0].split("=", 1)[1])
         tag = flag(a, "--tag")
@@ -177,22 +195,39 @@ def step_for(name, entry, argv, pin, deploy, lane_ns, fu_copy, hist):
                 files += [f"{DET}/{tag}_{k}.npy" for k in ("wt", "wr", "denom_nd", "bkgw")]
             else:
                 files += [f"{BANK}/{tag}_{k}.npy" for k in ("wt", "wr", "tdw", "bkgw")]
+                absent.append(f"{BANK}/{tag}_denom_nd.npy")   # read u1-r1: its presence would switch the loader
         outs = [f"{od}/{flag(a, '--tag')}_{tag}.npz"]
     inputs = [flag(a, f) for f in ins] + files
     hd = f"{ROOT_A}/deploy-{hist[entry][:8]}"
     return {"name": f"rerun-{name}", "kind": "rerun", "tool": f"{hd}/nd-unfolding/{entry}", "tool_cwd": hd,
-            "argv": a, "flags": flags, "input_flags": ins, "input_files": files, "input_dirs": dirs,
+            "argv": a, "flags": flags, "input_flags": ins, "input_files": files, "input_dirs": dirs, "absent_files": absent,
             "sha_flags": {"--expect-npz-sha256": "--npz", "--expect-bkg-sha256": "--bkg"}, "out_flag": "--out",
             "out_dir": od, "outputs": outs, "inputs": inputs}
 
 
-def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist):
+def bkg_step(entry_argv, pin, lane_ns, hist):
+    """B5's historical row (s5c/p2-tasks.tsv:2) with --npz -> A1 and --out -> the lane's own product"""
+    entry, a = entry_argv
+    od = f"{lane_ns}/out/bkg"
+    out = f"{od}/bkg_dump.npz"
+    a = [A1 if x == N5_OLD else out if x == "{OUT}" else x for x in a]
+    if a != ["--omnifile", CVOMNI, "--npz", A1, "--out", out] or entry != "s5c_dump_bkg.py":
+        sys.exit(f"REFUSED: the B5 row is not the historical s5c_dump_bkg form: {entry} {a}")
+    hd = f"{ROOT_A}/deploy-{hist[entry][:8]}"
+    return {"name": "rerun-bkg", "kind": "rerun", "tool": f"{hd}/nd-unfolding/{entry}", "tool_cwd": hd, "argv": a,
+            "flags": ["--omnifile", "--npz", "--out"], "input_flags": ["--omnifile", "--npz"], "input_files": [],
+            "input_dirs": [], "absent_files": [], "sha_flags": {}, "out_flag": None, "out_dir": od, "outputs": [out],
+            "inputs": [CVOMNI, A1]}, out
+
+
+def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist, bkgrow):
     ns = f"{ROOT_A}/lane{k}"
     stage = f"{ns}/stage"
     fu_copy = f"{stage}/flux_integral_universes_MEFHC.root"
-    reruns = [step_for(t, *allrows[t], pin, deploy, ns, fu_copy, hist) for t in tasks]
-    need = sorted({p for s in reruns for p in s["inputs"] if p != fu_copy})
-    shas = {A1: pin["a1"], B5C: pin["b5c"], f"{BANK}/cv.npz": pin["bank_cv"]}
+    bstep, bkg = bkg_step(bkgrow, pin, ns, hist)
+    reruns = [bstep] + [step_for(t, *allrows[t], pin, deploy, ns, fu_copy, hist, bkg) for t in tasks]
+    need = sorted({p for s in reruns for p in s["inputs"] if p not in (fu_copy, bkg)})
+    shas = {A1: pin["a1"], CVOMNI: pin["cvomni"], f"{BANK}/cv.npz": pin["bank_cv"]}
     for p in need:
         if p.startswith(BANK + "/") and p not in shas:
             shas[p] = pin["bank"][os.path.basename(p)]
@@ -204,19 +239,19 @@ def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist):
         steps.append({"name": "copy-fu", "kind": "tool", "tool": tool, "tool_cwd": f"{deploy}/nd-unfolding",
                       "argv": ["copy", "--src", FU, "--dst", fu_copy, "--sha256", pin["fu"], "--protected-list", pl],
                       "inputs": [FU], "outputs": [fu_copy], "receipt": f"{fu_copy}.eavail139.json",
-                      "out_field": "sha256"})
+                      "out_field": "sha256", "protected_reads": [FU]})
     steps += reruns
-    return {"schema": "eavail139-u1/1", "pilot": False, "env_check": "record", "env_prefix": mb3.ENV_PREFIX,
+    return {"schema": "eavail139-b3/1", "pilot": False, "env_check": "record", "env_prefix": mb3.ENV_PREFIX,
             "family": f"lane{k}", "python": mb3.PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid",
             "pscratch_root": P, "ns": ns, "out": f"{ns}/out", "stage_dir": stage,
             "cfs_dir": "/nonexistent-no-cfs-in-binding-u1", "deploy": deploy, "protected": prot,
             "protected_list_file": pl, "protected_list_sha256": plsha, "root_opener": "ROOT",
             "reused_unprotected": need, "code": code, "steps": steps,
             "env": {"OMP_NUM_THREADS": "32", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
-                    "EAV139_ND": f"{deploy}/nd-unfolding"},
+                    "EAV139_ND": f"{deploy}/nd-unfolding", "PYTHONPYCACHEPREFIX": f"{stage}/no-pycache"},
             "hist_pins": {f"{ROOT_A}/deploy-{v[:8]}": v for v in sorted(set(hist.values()))},
             "records": {"b1": B1MAN, "sf1": SF1MAN, "fu": mb3.FLUXJ, "tasks_2c": "@".join(TASKS_2C[::-1]),
-                        "tasks_2a": TASKS_2A}}
+                        "tasks_2a": TASKS_2A, "tasks_bkg": TASKS_BKG, "inventory": mb3.INV}}
 
 
 ROOT_B = f"{P}/eav139-u1b"
@@ -362,14 +397,14 @@ def main_ub(repo, fetch, outdir):
             if any(mb3.related(q, r) for r in prot):
                 sys.exit(f"REFUSED: the reused input {q} is related to a protected path")
         verify = [{"name": f"verify-{i:02d}", "kind": "verify", "path": q, "sha256": shas[q]} for i, q in enumerate(need)]
-        cfg = {"schema": "eavail139-u1/1", "pilot": False, "env_check": "record", "env_prefix": mb3.ENV_PREFIX,
+        cfg = {"schema": "eavail139-b3/1", "pilot": False, "env_check": "record", "env_prefix": mb3.ENV_PREFIX,
                "family": f"lane{k}", "python": mb3.PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid",
                "pscratch_root": P, "ns": ns, "out": f"{ns}/out", "stage_dir": f"{ns}/stage",
                "cfs_dir": "/nonexistent-no-cfs-in-binding-u1", "deploy": deploy, "protected": prot,
                "protected_list_file": pl, "protected_list_sha256": plsha, "root_opener": "ROOT",
                "reused_unprotected": need, "code": code, "steps": verify + steps,
                "env": {"OMP_NUM_THREADS": "32", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
-                       "EAV139_ND": f"{deploy}/nd-unfolding"},
+                       "EAV139_ND": f"{deploy}/nd-unfolding", "PYTHONPYCACHEPREFIX": f"{ns}/stage/no-pycache"},
                "hist_pins": {f"{ROOT_B}/deploy-{v[:8]}": v for v in sorted(set(hist.values()))},
                "records": {"p_fetch": fetch, "inventory": mb3.INV, "tables_2e": "measurement-paper/phase1/mp1/mp1_s1_tables.py",
                            "steps_2f": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/5b-inputs-steps.tsv"}}
@@ -393,6 +428,10 @@ def main(argv):
         if mb3.related(ROOT_A, q):
             sys.exit(f"REFUSED: {ROOT_A} is related to the protected path {q}")
     pin, allrows = pins(repo), rows(repo)
+    bk = [l.split("\t") for l in open(os.path.join(repo, TASKS_BKG)).read().splitlines() if l.startswith("bkg_dump\t")]
+    if len(bk) != 1:
+        sys.exit(f"REFUSED: {TASKS_BKG} has no single bkg_dump row")
+    bkgrow = (bk[0][1], bk[0][2:])
     deploy = f"{ROOT_A}/deploy"
     pl = f"{deploy}/{BINDING}/protected-list.txt"
     code = {f"{deploy}/{r}": mb3.sha256(os.path.join(repo, r)) for r in mb3.closure(repo, ROOTS)}
@@ -409,7 +448,7 @@ def main(argv):
     plsha = mb3.sha256(plf)
     names = []
     for k, tasks in enumerate(LANES):
-        cfg = lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist)
+        cfg = lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist, bkgrow)
         for q in cfg["reused_unprotected"]:
             if any(mb3.related(q, r) for r in prot):
                 sys.exit(f"REFUSED: the reused input {q} is related to a protected path")

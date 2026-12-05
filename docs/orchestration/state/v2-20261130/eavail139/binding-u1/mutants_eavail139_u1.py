@@ -41,6 +41,15 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('u1', 'R1_TOOL_BINDING_OFF', 'if tool not in cfg["code"] or not base.under(tool, cwd) or not any(within(cwd, t) for t in trees):', 'if False:', 'test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree'),
+    ('u1', 'R1_PYCACHE_OFF', 'if not (pre and base.under(pre, cfg["stage_dir"]) and not os.path.lexists(pre)):', 'if False:', 'test_bytecode_is_read_only_from_an_absent_prefix'),
+    ('u1', 'R1_DIR_PROTECTED_OFF', '        if any(base.related(d, q) for q in cfg["protected"]):', '        if False:', 'test_an_input_dir_related_to_a_protected_path_refuses'),
+    ('u1', 'R1_LOOSE_PATHS_OFF', '    if loose:\n        raise Refused', '    if False:\n        raise Refused', 'test_an_undeclared_path_flag_refuses'),
+    ('u1', 'R1_ABSENT_BEFORE_OFF', '    if any(os.path.lexists(q) for q in absent):\n        raise Refused(STOP, f"{s[\'name\']}: a must-be-absent file exists', '    if False:\n        raise Refused(STOP, f"{s[\'name\']}: a must-be-absent file exists', 'test_must_be_absent_files'),
+    ('u1', 'R1_ABSENT_AFTER_OFF', '    if any(os.path.lexists(q) for q in absent):\n        raise Refused(STOP, f"{s[\'name\']}: a must-be-absent file appeared', '    if False:\n        raise Refused(STOP, f"{s[\'name\']}: a must-be-absent file appeared', 'test_must_be_absent_files'),
+    ('u1', 'R1_REHASH_OFF', 'if known[p][2] in ("copy", "rerun") and base.sha256_nofollow(p) != known[p][1]:', 'if False:', 'test_a_produced_input_is_re_hashed_before_use'),
+    ('u1', 'R1_SHA_FILL_OFF', 'if target is not None and flags.get(k) == SHA_FROM_RUN and base.is_sha(known[target][1]):', 'if False:', 'test_a_run_time_sha_is_filled_from_the_producing_step'),
+    ('u1', 'R1_FLAG_AS_VALUE_OK', '            if v.startswith("--"):', '            if False:', 'test_a_flag_is_never_a_value'),
     ('u1', 'FLAGSET_OFF', 'if set(out) != set(s["flags"]):', 'if False:', 'test_the_flag_set_is_exact'),
     ('u1', 'REPEAT_OFF', 'if k in out:\n            raise Refused(STOP, f"{s[\'name\']}: {k} is repeated")', 'if False:\n            raise Refused(STOP, f"{s[\'name\']}: {k} is repeated")', 'test_a_repeated_flag_or_a_bare_value_refuses'),
     ('u1', 'BARE_OK', 'if not isinstance(a, str) or not a.startswith("--") or len(a) < 3:', 'if not isinstance(a, str):', 'test_a_repeated_flag_or_a_bare_value_refuses'),
@@ -56,7 +65,7 @@ MUTANTS = [
     ('u1', 'HELD_POST_OFF', 'if st is None or ident(st) != b:\n            raise Refused(STOP, f"{s[\'name\']}: input {p} changed', 'if False:\n            raise Refused(STOP, f"{s[\'name\']}: input {p} changed', 'test_an_input_changed_while_the_producer_ran_refuses'),
     ('u1', 'DIR_POST_OFF', 'if st is None or dir_ident(st) != b:', 'if False:', 'test_an_input_dir_changed_while_the_producer_ran_refuses'),
     ('u1', 'RC_OFF', 'if rc != 0:\n        raise Refused(STOP, f"{s[\'name\']}: the producer exited', 'if False:\n        raise Refused(STOP, f"{s[\'name\']}: the producer exited', 'test_a_missing_output_or_a_failed_producer_refuses'),
-    ('u1', 'OUTPUT_MISSING_OK', 'if st is None or not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1:', 'if False:', 'test_a_missing_output_or_a_failed_producer_refuses'),
+    ('u1', 'OUTPUT_MISSING_OK', 'if st is None or not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1 or os.path.realpath(p) != p:', 'if False:', 'test_a_missing_output_or_a_failed_producer_refuses'),
     ('u1', 'UNKNOWN_KEYS_OK', 'if set(s) - RERUN_KEYS:', 'if False:', 'test_an_unknown_key_refuses'),
     ('u1', 'OUTPUT_SHA_UNRECORDED', 'log[-1]["outputs"] = {p: sha for p, (_, sha) in outs.items()}', 'log[-1]["outputs"] = {}', 'test_a_clean_rerun_passes_and_records_its_output_sha'),
 ]

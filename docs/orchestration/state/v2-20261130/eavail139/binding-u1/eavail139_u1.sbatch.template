@@ -33,6 +33,11 @@ for h in __HISTS__; do
   st=$(git -C "__ROOT__/$d" status --porcelain) || { echo "[u1] git status failed in $d"; exit 3; }
   test -z "$st" || { echo "[u1] $d is dirty"; exit 3; }
 done
+# read u1-r1: no bytecode cache anywhere in the trees the producers import from (the drivers also set an absent
+# PYTHONPYCACHEPREFIX); -B only stops writing caches, not reading them
+pyc=$(find __ROOT__/deploy $(for h in __HISTS__; do printf '%s ' "__ROOT__/${h%%=*}"; done) \( -name __pycache__ -o -name '*.pyc' \) -print -quit) \
+    || { echo "[u1] the bytecode-cache search failed"; exit 3; }
+test -z "$pyc" || { echo "[u1] a bytecode cache exists in a producer tree: $pyc"; exit 3; }
 cd __ROOT__/deploy || exit 3
 # read b3-p-r1: the list itself is the one the connect wrote (its sha is filled into this script), and no index entry
 # is assume-unchanged or skip-worktree (git status would not see a change behind one)
