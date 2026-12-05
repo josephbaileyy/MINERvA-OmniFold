@@ -1,0 +1,40 @@
+# Batch R9 draft (journal-editor, 2026-12-05): the flux constraint in Sec. 2 and the flux gap in Sec. 3
+
+Two edits to an analysis note on MINERvA's public data. The evidence is in the flux-diff_* files in this directory.
+The note sources are sec2_method.tex, sec3_twod.tex, appA_methods.tex and technote.bib.
+
+Constraints set by the analysis director:
+- The 1.2% flux gap must NOT be attributed causally. The Valencia flux covers Valencia's own exposure, not Ref. [7]'s,
+  so its 0.4% difference is not a clean decomposition of the gap.
+- Sec. 2 may cite no new paper. No pinned record names the publications behind the reverse-horn-current (RHC)
+  neutrino-electron input or the inverse-muon-decay (IMD) input of the combined constraint file (see
+  flux-diff_MAT-CONSTRAINT-PROVENANCE.md, "What it does not show"). Existing citations may stay or move.
+- Style: American English, no semicolons, no contractions. Each edited paragraph stays on its one source line.
+
+Ref.~\cite{MINERvA:2021owq} is Ruterbories et al., arXiv:2106.16210, the note's Ref. [7]. Valencia:2019nue is
+arXiv:1906.00111. MINERvA:2016iqn is Aliaga et al., the NuMI flux prediction.
+
+## E-1. sec2_method.tex:10, the last sentence of the paragraph
+
+BEFORE:
+We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation and the neutrino--electron scattering constraint~\cite{MINERvA:2016iqn,Valencia:2019nue,MINERvA:2021owq}.
+
+AFTER:
+We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\cite{MINERvA:2016iqn} and an in situ flux constraint. For this exposure, the MINERvA Analysis Toolkit (commit 35097b65) loads a combined constraint from neutrino--electron scattering in the forward- and reverse-horn-current beams and from inverse muon decay. The neutrino--electron constraint in the forward-horn-current beam alone is reported in Ref.~\cite{Valencia:2019nue}, and Ref.~\cite{MINERvA:2021owq} uses it.
+
+Why: the BEFORE cites only the forward-horn-current neutrino-electron paper for the constraint our flux uses. MAT at
+35097b65 loads the combined FHC + RHC + IMD file (flux-diff_MAT-CONSTRAINT-PROVENANCE.md). Ref. [7] uses the
+constraint "described in Ref. [19]", which is Valencia (flux-diff_REF7-FETCH.txt).
+
+## E-2. sec3_twod.tex:22, three sentences added after "...would give a ratio of about 0.998."
+
+BEFORE (the end of the paragraph, unchanged):
+Our flux integral is $1.2\%$ below the value quoted in Ref.~\cite{MINERvA:2021owq}, within its quoted $3.9\%$ uncertainty (Appendix~\ref{app:release-weights-16}). Every bin is divided by the same integral, so using that value would give a ratio of about 0.998.
+
+ADDED after it:
+Ref.~\cite{MINERvA:2021owq} constrains its flux prediction with the neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. The constrained flux published there integrates to $0.4\%$ above ours over the same 0--100~GeV range. None of the flux constructions we tested from the public inputs reproduces the rest of the difference.
+
+Why: Joseph asked whether the gap was diagnosed. flux-diff_candidates.json row V (Valencia's published FHC-only
+constrained flux, 0-100 GeV) is +0.414% against ours (row A, the control that reproduces our integral), and no row
+lies in Ref. [7]'s rounding interval [6.315, 6.325)e-8. The sentences go after "about 0.998" so that "that value"
+keeps its antecedent.

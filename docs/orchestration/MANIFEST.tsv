@@ -24884,6 +24884,24 @@ docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/prompt
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/PRE-SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/FINAL-R9.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/codex-err-full-sha256.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/POST-SHA256SUMS-agy.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/POST-SHA256SUMS-codex.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/PRE-SHA256SUMS.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/R9-DRAFT.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/agy-out.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/codex-school2-err-head.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/codex-school2-out.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round1/prompt.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/POST-SHA256SUMS-agy.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/POST-SHA256SUMS-codex.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/PRE-SHA256SUMS.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/R9-ROUND2.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/agy-out.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/codex-school2-err-head.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/codex-school2-out.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r9-flux/round2/prompt.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/oi120c-loader-purity-perturbation-56975592.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/oi120c-loader-purity-perturbation-56975592.txt	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/oi126-successor-R5-aggregate-guard-20260823.json	tracked	MACHINE	state-artifact		20260823	generated		exact-path-only	yes
