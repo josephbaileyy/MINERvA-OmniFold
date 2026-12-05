@@ -1,0 +1,42 @@
+### Item 1 — Round-2 dispositions
+
+1. **OK — Point 2 FIXED.** `tree_bindings()` counts every `TREE` parameter through `ast.arg` and every `from … import *` through `ast.ImportFrom`. `tree_is()` requires one module-level literal binding. Both new mutants target `tree-root-proven`. `round2-DISPOSITIONS.md:10`, `harness-crd.py:79–123`, `harness-crd.py:813–821`, `mutants-crd.py:61–63`.
+
+2. **LIMIT — Point 3.** L13 now qualifies the claim to a stable fixture. The candidate walk rejects a stable TREE link before count runs. Count opens TREE again, so a replacement between the walks remains the stated race. `round2-DISPOSITIONS.md:11`, `README.md:102–104`, `crd-remote.py:88–96`, `crd-remote.py:152–176`, `crd-remote.py:234–245`, `harness-crd.py:587`.
+
+3. **OK — Point 4 FIXED.** The runner keeps the two diagnostic phrases and the errno filter. The regression test checks that an ENOENT line naming `/tmp/ENOSPC` leaves both kill and survival classifications intact. `round2-DISPOSITIONS.md:12`, `mutants-crd.py:298–309`, `mutants-crd.py:364–370`, `test_mutants_crd_runner.py:38–63`.
+
+4. **LIMIT — Point 5.** The runner samples `f_favail`, rejects samples below 100,000 free inodes, and prints both baseline minima. L11 covers hidden quotas and dips between samples. `round2-DISPOSITIONS.md:13`, `README.md:94–96`, `mutants-crd.py:312–347`, `mutants-crd.py:364–369`, `mutants-crd.py:425–431`.
+
+5. **OK — Point 7 FIXED.** The README describes the normal install layout and its legacy decoy. The missing, linked, non-directory, and v1-layout-only branches exit before creating that decoy. `round2-DISPOSITIONS.md:15`, `README.md:49–58`, `harness-crd.py:285–312`.
+
+6. **LIMIT — Point 9.** Both cleanup paths restore directory modes only, skip stable final symlinks, and request `follow_symlinks=False` where supported. The fallback still has a check-to-chmod race, and that flag protects only the final path component. L15 covers link replacements inside the fixture tree. The harness runs this cleanup after the case assertions. `round2-DISPOSITIONS.md:16`, `README.md:105–107`, `harness-crd.py:126–148`, `harness-crd.py:835–851`, `mutants-crd.py:269–284`.
+
+7. **OK — Point 10 FIXED.** The runner allocates the parent for each invocation and passes that saved path to `remove_own()`. The reported leftover path is used only for comparison. `round2-DISPOSITIONS.md:17`, `mutants-crd.py:238–253`, `mutants-crd.py:269–284`, `mutants-crd.py:350–361`.
+
+8. **OK — Point 11 FIXED.** The runner requires one terminal `CLEANUP:` record and successful parent removal before issuing either verdict. Only `restore-modes-gone` may name the sole remaining entry. A negative harness return code is `INVALID`. `round2-DISPOSITIONS.md:18`, `mutants-crd.py:316–320`, `mutants-crd.py:350–370`, `mutants-crd.py:383–397`, `test_mutants_crd_runner.py:65–67`, `test_mutants_crd_runner.py:79–98`.
+
+9. **LIMIT — Point 12 NOT FIXED in full.** The runner exports the allocated parent as `TMPDIR` and samples the filesystem containing it. The harness still calls `mkdtemp()` without `dir=`, so `tempfile` can fall back if its probe of `TMPDIR` fails. The runner has no check of the directory actually selected, and the new test checks source strings only. This can compromise resource and cleanup accounting. The case assertions and baseline pass requirements still apply. `round2-DISPOSITIONS.md:17`, `mutants-crd.py:238–253`, `mutants-crd.py:383–387`, `mutants-crd.py:414–429`, `harness-crd.py:151–153`, `test_mutants_crd_runner.py:229–233`.
+
+10. **OK — Point 13 FIXED on the normal timeout path.** The start gate reports the sample it judged. The runner attempts parent cleanup in `finally` after a timeout, and the baseline catches and reports `TimeoutExpired`. Finding 12 covers a failure in that cleanup path. `round2-DISPOSITIONS.md:19`, `mutants-crd.py:243–251`, `mutants-crd.py:414–424`.
+
+11. **OK — Point 15 FIXED.** The receipt header shows the allocated `TMPDIR` and the same `nice -n 10 python3 -I -B` invocation used for the step. `round2-DISPOSITIONS.md:21`, `receipts-script-crd11r3.sh:23–28`.
+
+### Item 2 — New delta findings
+
+12. **LIMIT — A failed directory scan can skip timeout cleanup.** `parent.iterdir()` runs before `remove_own()` in the same `finally` block. If enumeration raises, it skips per-run removal and can replace the timeout diagnostic with an `OSError`. The baseline and campaign both reject that run before credit. `mutants-crd.py:243–253`, `mutants-crd.py:383–395`, `mutants-crd.py:419–429`.
+
+13. **LIMIT — The expected-leftover record rejects paths containing spaces.** The harness prints the path verbatim, while the runner's `\S+` requires a whitespace-free path. A scratch parent containing spaces can invalidate the harness-only cleanup mutant. The campaign stops before awarding credit. `harness-crd.py:847–851`, `mutants-crd.py:59–60`, `mutants-crd.py:319–320`, `mutants-crd.py:350–361`, `mutants-crd.py:383–395`.
+
+14. **LIMIT — The star-import mutant changes remote behavior as well as the AST.** `from os import *` shadows the imported `stat` module with `os.stat`, disrupting the walk's `stat.S_ISLNK()` call. Those collateral failures cannot earn credit on their own because the runner requires `tree-root-proven` itself to fail. `mutants-crd.py:63`, `crd-remote.py:19–24`, `crd-remote.py:88–96`, `harness-crd.py:819–821`, `mutants-crd.py:364–370`.
+
+### Item 3 — Receipt script
+
+15. **OK — Fresh output and launch load gate.** `mkdir` refuses an existing output directory. Before any test step the script requires a numeric one-minute load strictly below 12. Each step gets a new directory under the output directory, exports it as `TMPDIR`, and appends its post-step entry count. `receipts-script-crd11r3.sh:7–15`, `receipts-script-crd11r3.sh:21–32`, `README.md:125–126`, `round2-DISPOSITIONS.md:17`.
+
+16. **BLOCKER — The HEAD comparison can label passing tests with a commit whose product was never tested.** The script compares `HEAD` to `EXPECTED_HEAD`, but its cleanliness gate checks only whether `git status` printed anything. A corrupt index can leave `rev-parse HEAD` working while `git status` fails with empty stdout. If the worktree holds a corrected connector over a pinned commit with a defect such as trusting a forged PASS, the script can test the corrected bytes, label the passing receipts with the defective commit, and print `dirty=0` from the same failed status check. The receipt gate must require a successful cleanliness check before attributing results to the pin. `receipts-script-crd11r3.sh:16–28`, `receipts-script-crd11r3.sh:34`, `harness-crd.py:255–266`, `harness-crd.py:626`, `mutants-crd.py:227–235`, `mutants-crd.py:193–194`.
+
+17. **LIMIT — The step cleanup count and completion marker are diagnostic.** A failed `ls` can count as zero through the pipeline, and a nonzero count or failed `rmdir` does not prevent `ALL-DONE`. The script records each Python return code separately. These gaps can misstate cleanup or completion while leaving the recorded case verdicts as produced. `receipts-script-crd11r3.sh:6`, `receipts-script-crd11r3.sh:24–34`, `README.md:125–126`.
+
+ITEMS: ITEM 1: CLEAN | ITEM 2: CLEAN | ITEM 3: 16
+VERDICT: NOT READY

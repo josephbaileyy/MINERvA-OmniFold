@@ -1,0 +1,37 @@
+You are an independent reviewer doing a DELTA-ONLY read. READ-ONLY: read files only inside ./inputs (all at the top
+level); write nothing; run nothing; no network. Your whole report goes to standard output. Cite file:line for every claim.
+
+Context. "Package (b)" is a read-only, one-ssh hash check of three GENIE card files in an installed product on a remote
+cluster (README.md). Its v1 was reviewed, closed and run once. Run 1 (run-1-README.md, run-1-listing.out) returned
+NO-CANDIDATE: v1 looked for the tag-relative card paths directly under <flavour>/, but the install keeps its source tree
+under <flavour>/GENIE-Generator/. The earlier package (a) (pkg-a-README.md, pkg-a-run-1-listing.out) hashed TuneId.cxx
+under <flavour>/GENIE-Generator/ in both flavours. v1.1 fixes the layout with a walk root TREE = ("GENIE-Generator",).
+v1-to-v1.1.diff is the complete code delta (crd-remote.py, validate-crd.py, connect-crd.sh, harness-crd.py,
+mutants-crd.py, and the new test_mutants_crd_runner.py); the full v1.1 files are also given. The v1 design was already
+reviewed: do not re-review unchanged code except where the delta interacts with it. receipt-*.txt are the v1.1 harness
+and mutant receipts. step0-stdout.txt holds the tag's card pins.
+
+Scope rule (ruling (b), verbatim in README.md): the card read is limited to config/G18_02b/ itself plus the top-level
+generic files that the CommonParam row needs; never config/G18_02a*, any spline, xsec or plot file.
+
+QUESTIONS. Answer each, with citations:
+ITEM 1 (layout). Does v1.1 resolve every candidate path AND the count directory under <flavour>/GENIE-Generator/, and
+  only there? Is TREE walked like every other component (lstat, no-follow, O_DIRECTORY, no listing)? Could v1.1 read,
+  open, list or hash anything outside ruling (b)'s scope, or follow a link?
+ITEM 2 (evidence for the root). Does the harness case tree-root-proven really derive the root from package (a)'s
+  committed run-1 listing in both flavours, and fail if TREE differs? Is that derivation sound given
+  pkg-a-run-1-listing.out?
+ITEM 3 (tests and mutants for the delta). Do the four new cases (no-tree, v1-layout-only, link-tree, tree-root-proven)
+  and the four new mutants (tree-dropped, count-tree-dropped, tree-literal, tree-follows) cover the new behaviour?
+  Name any new behaviour with no case that would fail if it broke.
+ITEM 4 (the runner rule). mutants-crd.py now reports an infrastructure error as INVALID and stops the campaign (a full
+  disk anywhere in the harness output, an errno-bearing OSError in the harness's own stderr, an unreconciled tally, or
+  an OSError while preparing or running a mutant), never SURVIVED. Is classify()/campaign() correct? Can an
+  infrastructure error still be credited as KILLED or SURVIVED? Does test_mutants_crd_runner.py test it adequately?
+ITEM 5 (README). Does README.md describe v1.1 accurately (TREE, the new cases and mutants, the runner rule, the
+  receipts)? List any statement the code or receipts contradict.
+
+Report format: for each ITEM, numbered findings, each tagged BLOCKER (must change before the run), MINOR (fix in
+wording or a stated limit) or OK, with file:line. End with exactly two lines:
+ITEMS: <ITEM n: CLEAN or the finding numbers that are BLOCKERs, for n = 1..5>
+VERDICT: READY or NOT READY

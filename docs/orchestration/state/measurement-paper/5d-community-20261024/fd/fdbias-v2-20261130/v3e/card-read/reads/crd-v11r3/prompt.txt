@@ -1,0 +1,25 @@
+You are an independent reviewer doing a DELTA-ONLY closure read, round 3. READ-ONLY: read files only inside ./inputs (all at
+the top level); write nothing; run nothing; no network; do not read any file outside ./inputs. Your whole report goes to
+standard output. Cite file:line for every claim.
+
+Context. "Package (b) v1.1" is a read-only one-ssh hash check of three GENIE card files. round2-codex-report.txt is the
+previous review (NOT READY: blockers 2, 4, 5, 9, 10, 11, 12). round2-DISPOSITIONS.md records how each point was ruled,
+and the director's STOP RULE: after this round, any finding confined to runner or harness scaffolding that cannot turn a
+defect in crd-remote.py, validate-crd.py or connect-crd.sh into a false PASS is a stated limit; only a finding that
+could pass a defective bound product reopens the code. round3.diff is the complete delta (harness-crd.py,
+mutants-crd.py, test_mutants_crd_runner.py, README.md); crd-remote.py, validate-crd.py and connect-crd.sh are
+unchanged (full copies given). receipts-script-crd11r3.sh is the script that will produce the round-3 receipts (they
+are not run yet).
+
+QUESTIONS, with citations:
+ITEM 1. For each round-2 point 2, 4, 5, 9, 10, 11 and 12 (and minors 3, 7, 13, 15), say FIXED, LIMIT (a stated limit in
+  README.md covers it as round2-DISPOSITIONS.md says) or NOT FIXED. Check the code, not only the README.
+ITEM 2. New defects introduced by the delta. For each, say whether it could turn a defect in the bound remote,
+  validator or connector into a false PASS (if not, it falls under the stop rule as a limit).
+ITEM 3. Does receipts-script-crd11r3.sh do what the README and round2-DISPOSITIONS.md say (fresh output directory, the
+  EXPECTED_HEAD pin, the load gate, a per-step allocated TMPDIR and its entries recorded)?
+
+Report format: numbered findings, each tagged BLOCKER (could pass a defective bound product; must change), LIMIT
+(scaffolding only, under the stop rule) or OK, with file:line. End with exactly two lines:
+ITEMS: <ITEM n: CLEAN or the finding numbers that are BLOCKERs, for n = 1..3>
+VERDICT: READY or NOT READY
