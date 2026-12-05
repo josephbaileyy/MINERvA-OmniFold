@@ -45,6 +45,10 @@ test_the_recorded_ac_text_passes (__main__.TestPower.test_the_recorded_ac_text_p
 test_unreadable_texts_refuse (__main__.TestPower.test_unreadable_texts_refuse) ... ok
 test_a_symlinked_input_component_refuses (__main__.TestSubmit.test_a_symlinked_input_component_refuses) ... ok
 test_busy_queue_is_a_fence_refusal (__main__.TestSubmit.test_busy_queue_is_a_fence_refusal) ... ok
+test_cpu_balance_boundary_and_refusals_make_no_sbatch (__main__.TestSubmit.test_cpu_balance_boundary_and_refusals_make_no_sbatch)
+4.00 held fits exactly at 24.0 remaining (20000 - 19976.0) and not at 23.9 ... ok
+test_cpu_balance_gate_with_both_recorded_iris_reads (__main__.TestSubmit.test_cpu_balance_gate_with_both_recorded_iris_reads)
+the director, 2026-12-05: held = 14400 s x 1 node = 4.00 node-h; 11-24 leaves 630.4 and 12-05 86.4 ... ok
 test_happy_path_submits_and_logs (__main__.TestSubmit.test_happy_path_submits_and_logs) ... ok
 test_p_r1_a_reused_input_is_in_the_canonical_check (__main__.TestSubmit.test_p_r1_a_reused_input_is_in_the_canonical_check) ... ok
 test_p_r1_the_pad_is_one_printed_unit (__main__.TestSubmit.test_p_r1_the_pad_is_one_printed_unit)
@@ -62,6 +66,6 @@ test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remo
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 218.414s
+Ran 57 tests in 240.579s
 
 OK
