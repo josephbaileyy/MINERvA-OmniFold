@@ -20801,6 +20801,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/run-regcov.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/DESIGN.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/DESIGN.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/mutants_regshape.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/pl5d-fetch/fetch-list.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/reads/r1/BASE.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
