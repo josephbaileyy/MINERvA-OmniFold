@@ -50,6 +50,8 @@ STUB = textwrap.dedent(r'''
         out(sc.get("sacct_user", ""))
     if cmd.endswith("showquota"):
         out(sc["showquota"])
+    if cmd.endswith("timeout 120 iris"):
+        out(sc["iris"], sc.get("iris_rc", 0))
     if "SYMLINK-COMPONENT" in cmd:
         out(sc.get("canonical_out", ""), sc.get("canonical_rc", 0))
     if "sbatch --test-only" in cmd:
@@ -109,6 +111,18 @@ def quota(used):
 
 # D1: the power gate's fixtures are this lane's recorded pmset/ioreg texts (receipts/local-20261204/power-record/,
 # PROVENANCE.txt there); the battery and lid cases substitute only the fields named below.
+# the CPU-balance gate's fixtures: recorded iris outputs (receipts/local-20261204/iris-fixtures/PROVENANCE.txt)
+IRIS_DIR = HERE / "receipts" / "local-20261204" / "iris-fixtures"
+IRIS_1124, IRIS_1205 = (IRIS_DIR / "iris-20261124.out").read_text(), (IRIS_DIR / "iris-20261205.out").read_text()
+M3246_1205 = "m3246               2631.7            10000.0     19913.6      20000.0"
+assert IRIS_1205.count(M3246_1205) == 1
+
+
+def iris_charged(charged):
+    """today's recorded iris text with only m3246's project Charged column replaced"""
+    return IRIS_1205.replace(M3246_1205, M3246_1205.replace("19913.6", f"{charged:.1f}".rjust(7)))
+
+
 POWER_REC = HERE / "receipts" / "local-20261204" / "power-record"
 PMSET_AC = (POWER_REC / "pmset-batt.txt").read_text()
 IOREG_OPEN = (POWER_REC / "ioreg-clamshell.txt").read_text()
@@ -194,7 +208,7 @@ class Rig:
         self.log = t / "ssh.log"
         self.log.write_text("")
         self.scen = t / "scenario.json"
-        self.scen.write_text(json.dumps({"showquota": quota("17.77"), **(scenario or {})}))
+        self.scen.write_text(json.dumps({"showquota": quota("17.77"), "iris": IRIS_1205, **(scenario or {})}))
         self.sublog = t / "EAV139_LOG"
 
     def env(self):
@@ -445,6 +459,36 @@ class TestSubmit(RigCase):
                 self.assertNotEqual(p.returncode, 0, used); self.assertIn("waves, but the wall was priced for 3", p.stderr)
         self.assertTrue(any(math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(u) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
                             in (1, 2) for u in ("17.70", "17.84", "17.86")), "no case exercises the added wave")
+
+    def test_cpu_balance_gate_with_both_recorded_iris_reads(self):
+        """the director, 2026-12-05: held = 7200 s x 1 node = 2.00 node-h; 11-24 leaves 630.4 and 12-05 86.4"""
+        for text, left in ((IRIS_1124, "630.4"), (IRIS_1205, "86.4")):
+            r = self.make({"iris": text})
+            rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 0, out)
+            got = (r.t / "OUT" / "cpu-balance.txt").read_text()
+            self.assertIn(f"remaining {left} node-h; this job holds 2.00", got)
+            calls = r.calls()
+            self.assertLess(max(i for i, c in enumerate(calls) if c.endswith("timeout 120 iris")),
+                            min(i for i, c in enumerate(calls) if "sbatch --parsable" in c))
+
+    def test_cpu_balance_boundary_and_refusals_make_no_sbatch(self):
+        """2.00 held fits exactly at 22.0 remaining (20000 - 19978.0) and not at 21.9"""
+        r = self.make({"iris": iris_charged(19978.0)})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        bad = [({"iris": iris_charged(19978.1)}, "no override"),
+               ({"iris": IRIS_1205.replace(M3246_1205, "")}, "no single parseable m3246 row"),
+               ({"iris": IRIS_1205.replace(M3246_1205, M3246_1205.replace("19913.6", "  n/a  "))}, "no single parseable"),
+               ({"iris": IRIS_1205 + M3246_1205 + "\n"}, "no single parseable m3246 row"),
+               ({"iris": IRIS_1205.replace("Charged    Allocated", "Allocated  Charged  ")}, "no single header"),
+               ({"iris": "", "iris_rc": 124}, "iris failed")]
+        for sc, why in bad:
+            r = self.make(sc)
+            rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+            self.assertIn(rc, (6, 7), (sc, out))
+            self.assertIn(why, out, sc)
+            self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), sc)
 
     def test_a_symlinked_input_component_refuses(self):
         r = self.make({"canonical_out": "SYMLINK-COMPONENT /pscratch/sd/j/josephrb/MINERvA-OmniFold\n", "canonical_rc": 1})
