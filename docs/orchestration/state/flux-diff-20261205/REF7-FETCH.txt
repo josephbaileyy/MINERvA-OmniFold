@@ -1,0 +1,15 @@
+Public GET, one request, recorded.
+url: https://arxiv.org/html/2106.16210v4
+http_status: 200   bytes: 226551
+fetched_utc: 2026-12-05T07:55:10Z
+sha256(html): 76e2c2d2bb71bf941ae0d1f3e460131ee0854588b1768bb29b519719d73cda4f
+The HTML is not committed. These are verbatim excerpts after tag-stripping and whitespace-collapsing (MathML duplicates removed):
+
+Sec. IV: "The efficiency-corrected distribution is then divided by the integral of the flux with neutrino energies between 0 and 100 GeV averaged over the fiducial volume, which is 6.32 × 10^-8 ± 3.9% per cm 2 per proton on target, and the number of nucleons in the fiducial volume, 3.23 × 10^30 ± 1.4%"
+Sec. III: "an in situ measurement of neutrino scattering off atomic electrons is used, as described in Ref. [19], to constrain the flux prediction."
+Sec. V: "Flux uncertainty ... is below 4% for almost all the phase space because of the flux constraint that comes from a measurement of neutrino-electron scattering in the same beam [19]."
+Abstract: "The data recorded corresponds to 10.61 × 10^20 protons on target"
+Bib [19]: "E. Valencia et al. (MINERvA), Constraint of the MINERνA medium energy neutrino flux using neutrino-electron elastic scattering, Phys. Rev. D 100, 092001 (2019), arXiv:1906.00111 [hep-ex]."
+Bib [15]: "L. Aliaga et al. (MINERvA), Neutrino Flux Predictions for the NuMI Beam, Phys. Rev. D 94, 092005 (2016), [Addendum: Phys.Rev.D 95, 039903 (2017)], arXiv:1607.00704 [hep-ex]."
+
+Not stated anywhere in the text: inverse muon decay; whether the quoted flux is pre- or post-constraint; the flux-version name (PPFX, g4numi, gen2); a nu_mu-only qualifier on the integral; playlist names.
