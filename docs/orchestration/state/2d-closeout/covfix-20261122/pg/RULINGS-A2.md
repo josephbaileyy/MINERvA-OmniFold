@@ -1375,3 +1375,86 @@ artifact (no timeout, no INVALID).
   39.898 s). No rerun (the director).
 - cov2d's re-fence of pg_verify 1a826ee5, deploy bba4888b and runner 99985836 was requested 2026-12-04 after x17b's
   result.
+
+## Round 18: ldd's probe by its full path, and reads-check's summary line (B3 run 12's STOP; the director, 2026-12-04)
+
+**B3 run 12** (run12-launch.sh 06e24838…, deploy 8f4b6e6c, runner 99985836…, embed bba4888b; launched
+2026-12-04T09:48:26Z, end 09:52:29Z). The launcher rc 3, receipt valid, verdict STOP (receipt 3b2c213e…, commit
+fd750af3): driver_lines `[replay] STOP: make-flux's reads (the read list) rc=1`, replay dir replay-20261204T094829Z.
+Two count-and-name-only fetches, each acked by cov2d:
+- The reads fetch (b3-run12-reads-run.sh, reusing b3-run11-reads.sh 72778de7; output 981f344e…, commit 446f4ae6): one
+  problem, `child-exit: process 1254699 exited 1`; n_unlisted 0, n_rows 43, failed_outside 2224.
+- The argv[0] fetch (b3-run12-argv0.sh 993740b3…, from b3-run11-execs.sh with a pid filter and a token
+  full/basename/other; output 31992f04…, commit b07f4770): pid 1254699's sole exec is /lib/ld-linux.so.2, argv[0]
+  `full` (equal to the path), argv[1] --verify, exit 1.
+
+**The cause.** Round 17 required argv[0] == "ld-linux.so.2", a basename. That was the form run 11's scrubbed fetches
+printed by design, not the trace's form. ldd runs `${rtld} --verify FILE`, so argv[0] is the full path. B3 run 3's real
+line, already in the tests (Rev12Coverage.REAL_STRACE), shows it. Lesson: a fixture's form comes from a real trace
+line, never from a scrubbed fetch's rendering.
+
+**The ruling, as built** (7a4e3d9b4828e587bb2940b4aa3f737433625687; pg_verify.py 6a8a0d1b…; the runner embed
+d5eb5fed):
+- (1) RTLDLIST_32 = {"/lib/ld-linux.so.2"}. A child pid's exit 1 is dropped only when its sole exec succeeded, its path
+  as written is in RTLDLIST_32, argv[0] is that same path, and argv[1] is --verify, neither of them cut. The basename
+  form is refused (the director: it is not accepted). Every other non-zero child exit still fails.
+- (2) reads-check prints one path-free line on stdout on every exit path: `[<tag>] reads-check: pass=… problems=N`,
+  each class's count, n_unlisted and failed_outside. `--tag replay|pg` sets the tag. The words are the fixed words,
+  class names from READS_CLASSES ("other" otherwise; unlisted split by its mode word read/stat/write only), and
+  non-negative integers. pass=true only for rc 0, a passing record and no problem. The JSON line goes to stderr.
+- (3) Each driver changes one redirection: reads-check's stdout goes to the driver's stdout (the replay's driver_lines,
+  the last 40 `[replay]` lines), and only stderr goes to reads_check.log. The launcher and read lists are unchanged.
+- Tests replay run 12's line (full form passes; run 11's fetched form, the basename, is refused). Mutants M534–M543.
+
+**The read** (delta-read-r18/, inputs.sha.txt; the diff 8f4b6e6c..7a4e3d9b and the embed without ARCHIVE_B64).
+codex-school2 (gpt-6.2-sol, reasoning high, read-only; 14:47:29Z–14:50:27Z) and Grok (grok-4.7, reasoning high,
+read-only, no sandbox warning; 14:47:32Z–15:12:59Z). Neither found a gap reachable on the CLI path. codex's two
+BLOCKERs were a cut pathname (`"/lib/ld-linux.so.2"...`, which loses its cut flag) and str subclasses passed directly
+to the helpers. Both reads named the argparse exits, closed stdout and test gaps.
+
+### Round 18b: the read's hardening (the director's ruling, 2026-12-04)
+
+**As built** (58090c164; the docstring rewrap 6b32c219b7604e9b64256c71d175ccc5c856aefc, no code change, is the
+DEPLOY; pg_verify.py 67779b7ab22f12162023aad991fa273409907bd3a5b276f13471a882d1601c9a):
+- A1: `parse_trace` records `path_cut` for each exec from the pathname's own quoted string; `_verify_probe` requires
+  `path_cut is False`.
+- A2: `type(x) is str` for a problem and for the tag; every name the line prints is READS_SUMMARY_NAMES's own string,
+  never the input object.
+- A3: `sys.stdout is None` prints nothing and forces rc 1.
+- B1–B6: tests for cuts, bool counters, newlines, str subclasses, execveat and a resumed exec, the probe then another
+  exec. Mutants M544–M550 (663 in all, 0 anchors off).
+- The runner 6b3656b0 carries deploy 6b32c219 (archive 046375ef46a35d053f42b16d389018b931531bcb787dfa1bfbdef99f404fa626,
+  64 blobs; runner 3073296668511af8955828877435a6894eeb8e3bb3b28a04f8c7b3072cf34614). pg_replay.sh 82bc3295…,
+  pg_generate.sh 48694ebf…; the launcher 1f216aae and the read lists REPLAY-READS 9ff3f0e1, PG-READS cbb8ad3e
+  unchanged. The superseded embed d9a865f9 (deploy 58090c16) was never fenced or run. The director's review replaced
+  the second read (pg_verify's change under ~40 lines, drivers and launcher untouched).
+
+**By design (the director's rulings).**
+- argparse's own exits (`--help`, a bad `--tag`) print no summary; the drivers pass neither, and a bad tag exits 2,
+  which `|| need 1` stops on.
+- A closed stdout, or a flush that raises after the line is written, exits non-zero; the driver stops on the status.
+- A SIGINT after the line is written but before exit can pair a pass line with a non-zero status; the driver stops.
+- An elided argv (`...` as an element) parses as None and the probe is refused: fails closed.
+- With no stdout, rc is 1 while the JSON record may say pass; the drivers key on rc.
+- execveat's path and `path_cut` come from the first quoted string (pre-existing). A quoted dirfd annotation before
+  the pathname needs strace -y; make-flux's trace argv, run_gevgen_v3.sh:35 in the sha-pinned deploy, is
+  `-f -q -e trace=… -o …` with no -y, -yy or -s, so a dirfd prints as an integer or AT_FDCWD. That pin is the
+  condition; the follow-up (the PATH_ARG-th string) is in FOLLOWUPS.md.
+- Equivalent mutants, not counted: the argv0 fetch's one-pid filter alone; "argv[0] any RTLDLIST path" (the set has
+  one member); "return head" once `type(x) is str` holds.
+
+**cov2d's re-fence** of rounds 18/18b at deef3563: PASS (fence-result e94b2424, the same as round 17b's and run 12's).
+The bundle unpacks to deploy 6b32c219 with its pinned archive sha, and exactly pg_verify.py, pg_replay.sh and
+pg_generate.sh differ from 17b. None of the 82 read-list rows touches a protected path (READDIR 11/11), and the summary
+line carries no path by construction.
+
+**x18** (x18chain.sh 8584a16b…, the 550 tune-support mutants on pg_verify.py, the drivers and the read lists, then
+the 176 install mutants), at head deef3563 under nice 10, PG_MUTANT_JOBS=3, OPENBLAS/OMP/VECLIB=1,
+2026-12-04T15:31:27Z to 21:37:07Z: suites 513 passed, 2 skipped; install tests OK (66); tune-support 550 of 550
+killed, 0 invalid, 0 survived; install 176 of 176 killed, 0 invalid, 0 survived; the 567 pinned files unchanged
+(receipts cc45ac33). The absent check (INVALID, timeout, SURVIV, Errno, No space, Disk quota, Traceback) hit only the
+KILL RULE header and r15 test names on KILLED lines. The director accepted x18 on 2026-12-04.
+
+**Grok's independent read of 18b** (delta-read-r18/grok-18b/, the director's option, gating nothing; grok-4.7 high,
+20:38:50Z–21:07:31Z): "Round 18b does not break either rule on a trace strace actually writes." Its conditional MAJOR
+(the quoted dirfd) and its MINOR (flush) are by design above; its Q4 test gaps are in FOLLOWUPS.md.

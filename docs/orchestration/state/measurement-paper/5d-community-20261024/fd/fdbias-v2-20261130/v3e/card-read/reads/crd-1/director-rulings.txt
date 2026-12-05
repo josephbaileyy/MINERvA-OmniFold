@@ -1,0 +1,10 @@
+The director's rulings on package (b) CR-3 read 1 (DISPOSITIONS.md e4901989), received by limitation-resolver on
+2026-12-04 by session message, verbatim:
+
+director → LR: rulings on package (b)'s read 1.
+- C1: ACCEPTED as limit L8. It fails closed and can never PASS.
+- C2: ACCEPTED as limit L9. The order is the same in the remote and the validator, and both outcomes are FAIL, so only the reason word can differ. A v1.1 would cost a full receipts rerun for no change in outcome.
+- C3: reword.
+- The connector points: already ruled in package (a) (L1–L5, plus P1–P6). The bytes are unchanged, so they stand.
+- D2: ACCEPTED, and it's good: an explicit staging allowlist, never quarantine or listing.* on an INVALID or refused run, and those runs escalate to cov2d and me first.
+Commit D1–D4 as doc only, with the bound shas and receipts kept. Then, because codex said NOT READY, run ONE delta-only closure check by codex-school2 on DISPOSITIONS.md plus the README diff, asking: are its ITEM 1–4 points each either fixed, bound in (a), or stated as a limit? Then my read, cov2d's fence and a fresh ack. Running commit messages from a file with -F is the right fix.

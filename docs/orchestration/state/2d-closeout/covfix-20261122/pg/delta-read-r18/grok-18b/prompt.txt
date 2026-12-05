@@ -1,0 +1,43 @@
+You are an adversarial code reviewer. This is a READ-ONLY review. Never write, create, move or delete any file. Read
+ONLY files inside the directory `inputs/` under your current directory; open nothing outside it, even if a path
+appears in the code (paths in the code are on a remote cluster and must not be looked up). Compute nothing on data
+files. Do not use the web. Your whole answer goes to standard output as your final message.
+
+## Context
+`inputs/pg_verify.py` contains `reads_check` (via `_reads_check`), a checker that parses an `strace -f` trace of a
+program (make-flux) and decides whether it only touched allowed paths; any problem fails the run. Its command is
+`cmd_reads` (subcommand `reads-check`), called by the drivers `inputs/pg_replay.sh` and `inputs/pg_generate.sh`.
+`inputs/r18.diff` is round 18 (background). `inputs/r18b.diff` is round 18b, the change under review: code, tests and
+mutants, applied on top of round 18; `inputs/pg_verify.py` is the file after 18b. The round 18 rules it must keep:
+ (1) The probe exemption (`_verify_probe` and its caller in `_reads_check`): a child pid that exited 1 is exempt only
+     if its sole exec event succeeded, its pathname as written is in RTLDLIST_32 = {"/lib/ld-linux.so.2"} and was not
+     cut by strace, argv[0] equals that same path and argv[1] is "--verify", neither cut. (B3 run 12's real line:
+     `inputs/run12-argv0-reading.txt`; its record `inputs/run12-reads-record.txt`.) Every other non-zero child exit,
+     and any exit other than 1, must still fail.
+ (2) A summary line: `cmd_reads` prints at most one line on stdout and must never exit 0 without it; the line must
+     never contain a path, a pid, a program name or any free text from a problem or from any input object; only the
+     fixed words, the tag (replay|pg), class names from the closed set READS_CLASSES (anything else is "other";
+     "unlisted" split by its mode word into unlisted-read/stat/write only), and non-negative integers. pass=true only
+     when rc is 0, the record passes and there is no problem. The line is meant to be safe to show to a party who must
+     not learn which protected paths exist.
+
+## The question
+Does round 18b break either rule, or leave a gap in it? In particular:
+ 1. The new `path_cut` flag in `parse_trace`: is it computed from the pathname argument for every exec form (execve,
+    execveat with a dirfd, <unfinished ...> then resumed, escapes, a pathname with `"..."...`)? Can it raise, or be
+    missing or wrong, so that a cut or different pathname is exempted, or the real probe refused?
+ 2. READS_SUMMARY_NAMES and the `type(x) is str` checks in `_problem_class` and `reads_summary`: can any input object
+    (str subclass, object with custom __eq__/__hash__/__format__/partition, bytes, a dict key collision) still put
+    text into the line? Is every name the line can print one of the set's own strings?
+ 3. `cmd_reads`'s `sys.stdout is None` branch and its finally: any exit path that prints two lines, prints a line with
+    pass=true and a non-zero exit, or exits 0 without a line?
+ 4. The new tests and mutants in r18b.diff: which one-line change to the 18b code would survive them? Is any test
+    asserting the code against values computed by the same code?
+ 5. Anything else in r18b.diff that changes behaviour beyond what its comments say.
+
+## Output
+A numbered list of findings. For each: severity (BLOCKER = a failure exempted beyond the rule, the real probe refused,
+or text beyond the closed vocabulary and integers able to reach the summary line; MAJOR; MINOR; NOTE), file:line, the
+exact mechanism, and a concrete trace line or input that shows it. Say explicitly for each of questions 1-5 whether you
+found a gap or confirmed it closed, citing the code. If you are unsure whether a scenario can occur in a real strace
+trace, say so. Do not propose rewrites beyond a one-line fix.
