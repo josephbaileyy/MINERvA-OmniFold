@@ -51,4 +51,27 @@ verdict the change can move.
 ## The rerun
 
 The rerun is `mutants-m47.log`. It ran through the runner (`R.main` on M47 alone, whose sandbox baseline runs first),
-at nice 10 with BLAS and OMP set to 1. It is committed before it is read.
+at nice 10 with BLAS and OMP set to 1. It was committed before it was read (ce45c54f), and its verdict is
+`1 of 1 killed; 0 invalid; 0 survived`.
+
+## Why the log's "M01" is x19's M47
+
+mutrun numbers each mutant by its 1-based place in the list it is given (`enumerate(mutants, 1)`, mutrun.py:133). The
+number therefore depends on the selection:
+- x19chain.sh selects `[x for x in m.M if x[0].endswith(("/pg_lib.py", "/pg_replay.sh"))]`, which is 151 of 689;
+- the rerun selects `[x for x in m.M if x[3] == "r4: compressed objects not inflated"]`, which is 1 of 689.
+
+The command output below came from tune-support/mutants.py at 056bb93a:
+- the description matches exactly one mutant in all of mutants.py;
+- that mutant's 1-based place in x19's selection is [47];
+- `x19[46] is alone[0]` is True.
+
+The mutant:
+- file `3d-unfolding/genie/pg_lib.py`, suite `generate`;
+- anchor `                if objlen > len(data):                        # compressed: inflate every block`;
+- new `                if False:`.
+
+| run | log line |
+|---|---|
+| x19 rerun (mutants-r19.log:51) | `M47 INVALID (…): r4: compressed objects not inflated [3d-unfolding/genie/pg_lib.py]` |
+| alone (mutants-m47.log) | `M01 KILLED by …: r4: compressed objects not inflated [3d-unfolding/genie/pg_lib.py]` |
