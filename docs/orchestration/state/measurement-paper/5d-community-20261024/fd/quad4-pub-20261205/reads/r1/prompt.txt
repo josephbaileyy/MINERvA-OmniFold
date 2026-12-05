@@ -1,0 +1,20 @@
+You are an independent reviewer of a small, finished computation in a particle-physics analysis. READ-ONLY: never write, edit or delete any file. Read only inside this directory (./inputs is a git archive of the repository at the commit in BASE.txt). Do not run the computation or compute on the data files; reading code and the committed outputs is enough. Write your answer only as your final reply.
+
+THE TASK (QUAD4-PUB). The sixteen-cell five-dimensional result (16 cell integrals f, cm^2/nucleon, and its reported covariance C_rep,5D) is summed into four muon quadrants (pT split at 0.7 GeV/c, p_parallel at 4.5 GeV/c) and compared with MINERvA's published 2D double-differential cross section summed into the same quadrants (bin density x bin area), with the published total covariance V_pub projected likewise. MINERvA's 19 empty "ragged corner" bins are handled as the sixteen-cell side's unreported boxes were in an earlier test (central value, +-100%). The outcome rule is the earlier GENCMP step C rule over an unknown correlation rho in [0,1].
+
+FILES (under inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/):
+- DESIGN.md: the approved design (sections 1-8).
+- quad4_pub.py: the script. test_quad4_pub.py and receipts/tests-1.log: its tests. run-quad4.sh: the launcher.
+- run/quad4.json and run/stdout.txt: the committed output of the one run.
+Supporting inputs are at the paths DESIGN.md section 1 names (also under inputs/). The rule's source is inputs/nd-unfolding/fd_gencmp.py (function rule) and FD-GENCMP-DECLARATION.md section 4.
+
+QUESTIONS. Answer each with a verdict (YES / NO / UNSURE) and file:line evidence:
+1. Does quad4_pub.py implement DESIGN.md sections 3-6 as written: the quadrant membership of the 16 cells and of the published bins, the bin-area weighting and units, the 4x4 projections of C_rep,5D (with the unreported boxes) and V_pub, the ragged-corner handling, and every control in section 6 (fail closed)?
+2. Is the published file read correctly: axis orientation (X = p_parallel, Y = pT), the global index (pT bin)*16 + (p_parallel bin) for TotalCovariance, and the agreement with the text tables (control C-AX)? Could a transposition or off-by-one pass the controls?
+3. Is the rule exactly fd_gencmp.rule, and is each quadrant's outcome in run/quad4.json what the rule gives for its d, sigma16 and sigma_pub? Recompute by hand from the printed numbers in run/stdout.txt or quad4.json.
+4. Is the 19-corner claim right: are those exactly the bins wholly outside theta_mu < 20 deg (pT_lo >= tan(20 deg) * p_parallel_hi), so that 0 +- 0 is the correct handling under the shared signal definition (inputs/docs/analysis-note/sec2_method.tex)?
+5. Draft sentence check. Would this sentence be supported by run/quad4.json, and is anything in it overstated or missing?
+   "Summed into the same four muon quadrants, MINERvA's published two-dimensional result differs from the sixteen-cell sums by +1.15%, +0.12%, -0.85% and +2.43% (in the order of Table X). All four agree within uncertainties under the correlation-bound rule: the first three for any non-negative correlation between the two results, and the high-pT, high-p_parallel quadrant for correlations below 0.98. No joint chi-squared can be formed, since MINERvA's universes are not public."
+6. Anything else that is wrong, fragile or misleading (code, tests, launcher, design-to-code mismatch). Rank by severity: BLOCKER / MAJOR / MINOR.
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).

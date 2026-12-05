@@ -13259,6 +13259,14 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/iris-2026112
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/iris-20261124/ssh-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/DESIGN.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/quad4_pub.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/BASE.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/SHA256SUMS	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/agy-gemini-4-hydrogen-high-report.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/agy-rc.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/codex-model.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/codex-rc.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/codex-school2-gpt-6.2-sol-report.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/reads/r1/prompt.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/receipts/tests-1.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run-quad4.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-20261205/run/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
