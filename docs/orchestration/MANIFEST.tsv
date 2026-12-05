@@ -20435,6 +20435,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/connect-rcf.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/fence-check-rcf.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/fence-rcf-r1.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/fence-rcf-r2.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/fetch-list.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/rcf-remote.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/receipts/tests-1.log	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
