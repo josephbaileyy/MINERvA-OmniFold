@@ -70,9 +70,11 @@ w_truth, w_reco) are aligned:
   equality on the row arrays is also the proof that the rows line up;
 - anything else refuses. Tests: a moved sentinel row and a non-sentinel row dropped from the re-dump both end in a
   refusal or an E2 failure (`test_eavail139_equiv.py`, TestAlign).
-- residual (read b3-p-r1): a sentinel moved between two rows that are equal in EVERY stored field except truth
-  E_avail leaves the surviving rows identical, so E1-E3 cannot see it; the products are then byte-identical in every
-  stored array, so nothing downstream can depend on which of the two rows was the sentinel.
+- residual (reads b3-p-r1, r2, r3): a sentinel moved between two rows that are equal in every stored field except
+  truth E_avail, where the surviving truth values differ by at most one float32 step, passes E1-E3. The patched
+  product then differs from the original only within E1-E3's tolerance: it is EQUAL UNDER E1-E3, not byte-identical
+  (the alignment filters an in-memory copy and never rewrites the patched npz). That tolerance is the acceptance rule
+  for every unit, so this case adds nothing beyond it.
 The other three families were dumped with today's collector and compare with no alignment.
 
 **Use:** a family's patch and its U steps are used only if that family's unit passes. A failing unit STOPs that family;
@@ -141,6 +143,9 @@ OPEN: each set's dumper, so the patch tool's `--rows` choice and reader match (M
 - **In-job sha check:** every reused dump, omnifile and raw sample is sha-checked inside its job against the EAVAIL139
   inventory (run-20261201) or its producer's record before use. A mismatch or a missing file is a refusal, never a
   fallback.
+- **Bound to its readers (read b3-p-r3, item 1):** the identity a verify step recorded (ino, dev, size, mtime, ctime)
+  is re-checked immediately before every later step that declares the file as an input (the patch tools, the re-dump)
+  and again after it; a change at either point STOPs that family (a same-size rewrite moves ctime).
 - **Purge age:** pscratch purges by last ACCESS (atime) after 8 weeks. The 12-01 inventory recorded mtime, not atime.
   The oldest mtimes are: A9 raw samples 68-188 days; the 3D/4D omnifiles 183/188 days; s5p gen5d 68 days; MP-1 45 days;
   5B 35 days; RE-1 out 42 days; s1_assembly 40 days. All still existed on 12-01, so their atime is newer than their

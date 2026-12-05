@@ -87,6 +87,14 @@ class TestE2(unittest.TestCase):
         a = self.z(); a["w_truth"] = np.array([np.nan, 1.0, 1.0]); b = self.z(w_truth=a["w_truth"].copy())
         self.assertEqual(eq.compare_others(a, b, 2), (True, []))
 
+    def test_read_p_r3_identical_nan_in_another_mcgen_column_agrees(self):
+        """the round-1 case itself: a NaN in a non-E_avail MCgen column, bit-identical in both, is equal"""
+        a = self.z(); a["MCgen"] = a["MCgen"].copy(); a["MCgen"][1, 4] = np.nan
+        b = self.z(MCgen=a["MCgen"].copy())
+        self.assertEqual(eq.compare_others(a, b, 2), (True, []))
+        c = self.z(MCgen=a["MCgen"].copy()); c["MCgen"][1, 4] = 0.0
+        self.assertEqual(eq.compare_others(a, c, 2)[0], False)
+
     def test_object_versus_unicode_axes_differ(self):
         a = self.z(); b = self.z(axes=np.array(["eavail", "q3", "W"]))
         self.assertFalse(eq.compare_others(a, b, 2)[0])
@@ -147,6 +155,20 @@ class TestE3(unittest.TestCase):
         z = np.ones((2, 2)); z[0, 0] = 0.0
         hp = z.copy(); hp[0, 0] = -0.0
         self.assertFalse(self._e3(hp=hp, stored=z)["ok"])
+
+    def test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison(self):
+        """read b3-p-r3: through coords_differing (what denominators_both_paths calls), not a hand-made list"""
+        base = {"pt": np.array([0.05, 0.2]), "pz": np.array([2.0, 3.0]), "w": np.array([1.0, 1.0]),
+                "extras": [np.array([0.3, 0.6]), np.array([0.1, 0.2])]}
+        names = ["eavail", "q3"]
+        same = {k: (v.copy() if k != "extras" else [x.copy() for x in v]) for k, v in base.items()}
+        self.assertEqual(eq.coords_differing(base, same, names, 0), [])
+        moved = dict(same, pt=np.array([0.15, 0.2]))                     # pT 0.05 -> 0.15 across 0.1; E_avail equal
+        self.assertEqual(eq.coords_differing(base, moved, names, 0), ["pt"])
+        q3 = dict(same, extras=[same["extras"][0], np.array([0.1, 0.25])])
+        self.assertEqual(eq.coords_differing(base, q3, names, 0), ["q3"])
+        ea = dict(same, extras=[np.array([0.3, 0.61]), same["extras"][1]])   # E_avail itself is E3's own business
+        self.assertEqual(eq.coords_differing(base, ea, names, 0), [])
 
     def test_verdict_needs_all_three(self):
         self.assertEqual(eq.verdict((True, 0, 0), (True, []), {"ok": True}), "PASS")

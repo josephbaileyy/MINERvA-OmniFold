@@ -54,6 +54,11 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('equiv', 'R3_PT_NOT_COMPARED', '    others = [("pt", td["pt"], d4["pt"]), ("pz"', '    others = [("pz"', 'test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison'),
+    ('job', 'R3_VERIFIED_PRE_OFF', '    check_idents(s, held, "since this run verified it")', '    pass', 'test_r3_a_verified_input_rewritten_before_its_reader_refuses'),
+    ('job', 'R3_VERIFIED_POST_OFF', '    check_idents(s, held, "while the tool read it")', '    pass', 'test_r3_a_verified_input_changed_while_its_reader_ran_refuses'),
+    ('job', 'R3_REDUMP_PRE_NO_CTIME', 'or ident(st) != known[p]:', 'or ident(st)[:4] != known[p][:4]:', 'test_r3_a_same_size_rewrite_with_mtime_restored_before_the_redump_refuses'),
+    ('job', 'R3_UNLINK_FATAL', '            except OSError as e:\n                print(f"[b3] note: {part}', '            except ZeroDivisionError as e:\n                print(f"[b3] note: {part}', 'test_r3_a_failed_unlink_after_publication_is_not_a_stop'),
     ('job', 'R4_CONFIG_ENV_SCRUB_OFF', '    if back:\n        raise Refused(PREFLIGHT, f"P9 the config sets', '    if False:\n        raise Refused(PREFLIGHT, f"P9 the config sets', 'test_r4_a_config_that_restores_a_scrubbed_variable_refuses'),
     ('job', 'R2_MANIFEST_NOT_EXCLUSIVE', 'os.link(part, os.path.join(cfg["out"], "SHA256SUMS"))', 'os.replace(part, os.path.join(cfg["out"], "SHA256SUMS")); open(part, "w").close()', 'test_r2_a_manifest_made_by_another_writer_is_never_replaced'),
     ('equiv', 'R2_E1_INF_OFF', 'bad = one_nan | inf_moved | (dist > 1)', 'bad = one_nan | (dist > 1)', 'test_read_p_r2_max_versus_inf_fails'),

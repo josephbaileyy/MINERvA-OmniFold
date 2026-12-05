@@ -646,6 +646,63 @@ class TestVerifyRedump(unittest.TestCase):
         self.assertEqual(rc, job.STOP)
         self.assertIn("changed during the re-dump", r.stop())
 
+    def _patch_reader(self, r):
+        return {"name": "t-patch", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["badrc"],
+                "inputs": [str(self.omni)]}
+
+    def test_r3_a_verified_input_rewritten_before_its_reader_refuses(self):
+        """read b3-p-r3 item 1: a same-size rewrite after verify, before the patch tool reads it"""
+        r = self.rig()
+        orig = job.verified_idents
+
+        def rewrite(s_, produced):
+            got = orig(s_, produced)
+            self.omni.write_bytes(b"OMNI")                          # same size; ctime moves
+            return got
+        job.verified_idents = rewrite
+        try:
+            rc = r.run([self.verify(self.omni), self._patch_reader(r)])
+        finally:
+            job.verified_idents = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("changed since this run verified it", r.stop())
+
+    def test_r3_a_verified_input_changed_while_its_reader_ran_refuses(self):
+        r = self.rig()
+        orig = job.run_proc
+
+        def touching(cfg_, s_, argv, cwd):
+            out = orig(cfg_, s_, argv, cwd)
+            if s_["name"] == "t-patch":
+                os.utime(self.omni, ns=(1, 1))
+            return out
+        job.run_proc = touching
+        try:
+            rc = r.run([self.verify(self.omni), self._patch_reader(r)])
+        finally:
+            job.run_proc = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("changed while the tool read it", r.stop())
+
+    def test_r3_a_same_size_rewrite_with_mtime_restored_before_the_redump_refuses(self):
+        """read b3-p-r2/r3 item 8: only ctime records the rewrite, so the pre-read compare must include it"""
+        r = self.rig()
+        mc = f"{r.ns}/stage/mc.root"
+        orig = job.step_redump
+
+        def rewrite_first(cfg_, s_, produced, log):
+            st = os.stat(self.omni)
+            self.omni.write_bytes(b"OMNI")
+            os.utime(self.omni, ns=(st.st_atime_ns, st.st_mtime_ns))
+            return orig(cfg_, s_, produced, log)
+        job.step_redump = rewrite_first
+        try:
+            rc = r.run([self.verify(self.omni), r.mc_copy_step(), self.redump_step(r, mc)])
+        finally:
+            job.step_redump = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("is not a file this run verified or produced", r.stop())
+
     def test_a_null_config_is_a_config_refusal(self):
         r = self.rig()
         p = r.root / "null.json"; p.write_text("null")
@@ -994,6 +1051,39 @@ class TestRead2Fixes(unittest.TestCase):
         cfg = r.cfg([r.stage_step()], True)
         cfg["env"] = {"PYTHONSTARTUP": str(r.root / "hook.py")}
         self.assertEqual(job.main([r.write_cfg(cfg)], env=r.env(True), host=HOST), job.PREFLIGHT)
+
+    def test_r3_enospc_on_the_manifest_is_a_stop_with_no_manifest(self):
+        r = Rig()
+        orig = job.write_new
+
+        def full(path, text):
+            if path.endswith("SHA256SUMS.eavail139-partial"):
+                raise OSError(28, "No space left on device")
+            return orig(path, text)
+        job.write_new = full
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            job.write_new = orig
+        self.assertEqual(rc, job.STOP)
+        self.assertFalse((r.ns / "out" / "SHA256SUMS").exists())
+        self.assertIn("SHA256SUMS could not be written", r.stop())
+
+    def test_r3_a_failed_unlink_after_publication_is_not_a_stop(self):
+        r = Rig()
+        orig = job.os.unlink
+
+        def no_unlink(path, *a, **k):
+            if str(path).endswith("SHA256SUMS.eavail139-partial"):
+                raise OSError(5, "Input/output error")
+            return orig(path, *a, **k)
+        job.os.unlink = no_unlink
+        try:
+            rc = r.run([r.stage_step()])
+        finally:
+            job.os.unlink = orig
+        self.assertEqual(rc, 0, r.stop())
+        self.assertTrue((r.ns / "out" / "SHA256SUMS").exists())
 
     def test_r2_a_manifest_made_by_another_writer_is_never_replaced(self):
         """read b3-p-r2: publication is exclusive; a SHA256SUMS that appears before it is kept and the run STOPs"""

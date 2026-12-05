@@ -134,6 +134,9 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
+# read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
+# the subshell with 3, and every call site's own || refuse then stops the script)
+ssh_live() { kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"; "${SSH[@]}" "$@"; }
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
@@ -143,7 +146,7 @@ submit)
   [ -e "$LOG" ] || { : > "$LOG" || refuse 3 "cannot create the submission log"; }
   [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] || refuse 3 "the submission log is not a writable regular file"
   squeue_fence() {   # $1: a file suffix (the first snapshot, then the re-check before the submission)
-    "${SSH[@]}" "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
+    ssh_live "$HOST" "${RB[*]} \"squeue -h -u josephrb -o '%i|%j|%T'\"" < /dev/null > "$OUT/squeue$1.txt" \
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
     python3 -I -B -c '
 import sys
@@ -158,7 +161,7 @@ sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "
   }
   squeue_fence ''
 
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
+  ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
 import sys
@@ -168,7 +171,7 @@ bad = [r for r in (l.split("|") for l in open(sys.argv[1]).read().splitlines() i
 sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" "$LOG" > "$OUT/fence.txt" 2>&1 \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
-  "${SSH[@]}" "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
+  ssh_live "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
   # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. The P job adds at most NEED_BYTES
   # (measured sizes, fill_connect_b3.py), so used + NEED_BYTES + one showquota display unit must be <= 0.90 * quota,
   # with quota taken one display unit LOWER than printed (read b3-p-r2).
@@ -185,6 +188,8 @@ if not (mu and mq and mu[2] in U and mq[2] in U):
 used, quota, need = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2])
 qdec = len(mq[1].split(".")[1]) if "." in mq[1] else 0  # read b3-p-r2: the printed quota may have rounded UP
 quota -= 10 ** -qdec * U[mq[2]]
+if quota <= 0:                                            # read b3-p-r3: never a division by zero
+    sys.exit("the printed quota %r is not above one display unit: STOP and report, no override" % c[2])
 dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1: one unit of the printed precision
 after = used + need + 10 ** -dec * U[mu[2]]
 print("pscratch used %.1f%%; after the P job (+%d bytes and one display unit): %.1f%%" % (100 * used / quota, need, 100 * after / quota), flush=True)
@@ -202,7 +207,7 @@ for f in sys.argv[1:]:
 bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
 sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
+  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
   # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input (stat does not move atime)
   REUSED=$(cd "$R" && python3 -I -B -c '
@@ -211,7 +216,7 @@ ps = set()
 for f in sys.argv[1:]:
     ps |= set(json.load(open(f))["reused_unprotected"])
 print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the reused list"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"date +%s; stat -c '%X %s %n' $REUSED\"" < /dev/null > "$OUT/atime.txt" 2> "$OUT/atime.err" \
+  ssh_live "$HOST" "${RB[*]} \"date +%s; stat -c '%X %s %n' $REUSED\"" < /dev/null > "$OUT/atime.txt" 2> "$OUT/atime.err" \
       || refuse 6 "the atime listing failed; see atime.err"
   python3 -I -B -c '
 import sys
@@ -238,21 +243,21 @@ sys.exit("STAGE FIRST (within the purge margin): " + "; ".join(near) if near els
       -e "s|__PYTHON__|$PYTHON|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
   ! grep -q '__[A-Z_]*__' "$OUT/$NAME.sbatch" || refuse 3 "an unfilled placeholder in the job script"
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"; SB_SHA=${SB_SHA%% *}
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
+  ssh_live "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
       || refuse 6 "sbatch --test-only refused the job script; see test-only.txt"
   EPS=$(cd "$R" && python3 -I -B -c '
 import json, sys
 print(" ".join(json.load(open(f))["family"] for f in sys.argv[1:]))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the endpoint list"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; test ! -e $ROOT; mkdir -m 700 $ROOT; test ! -L $ROOT; \
+  ssh_live "$HOST" "${RB[*]} \"set -eC; test ! -e $ROOT; mkdir -m 700 $ROOT; test ! -L $ROOT; \
       for e in $EPS; do mkdir -m 700 $ROOT/\\\$e $ROOT/\\\$e/out $ROOT/\\\$e/stage; done; \
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git $ROOT/deploy; \
       git -C $ROOT/deploy -c advice.detachedHead=false checkout -q $M; \
       test \\\"\\\$(git -C $ROOT/deploy rev-parse HEAD)\\\" = $M; st=\\\$(git -C $ROOT/deploy status --porcelain); test -z \\\"\\\$st\\\"\"" \
       < /dev/null > "$OUT/deploy.txt" 2>&1 || refuse 6 "the job root or a deploy clone failed; see deploy.txt"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT; cat > $ROOT/$NAME.sbatch\"" \
+  ssh_live "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT; cat > $ROOT/$NAME.sbatch\"" \
       < "$OUT/$NAME.sbatch" > "$OUT/put-sbatch.txt" 2>&1 || refuse 6 "writing the job script failed; see put-sbatch.txt"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
+  ssh_live "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
   CODE=$(cd "$R" && python3 -I -B -c '
 import json, sys
@@ -260,7 +265,7 @@ code = {}
 for f in sys.argv[1:]:
     c = json.load(open(f)); code.update(c["code"])
 print(" ".join(sorted(code)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the code list"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch\"" \
+  ssh_live "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch\"" \
       < /dev/null > "$OUT/remote-sha.txt" 2>&1 || refuse 6 "the remote sha256 failed; see remote-sha.txt"
   (cd "$R" && python3 -I -B -c '
 import json, sys
@@ -275,7 +280,7 @@ sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.item
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
   kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"
   squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
-  raw=$("${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
+  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"
   [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "sbatch returned '$raw' (an unlogged eav139_ job refuses the next fence)"
   jid=${BASH_REMATCH[1]}
@@ -284,12 +289,12 @@ sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.item
   echo "$jid" > "$OUT/jobid.txt"
   ;;
 fetch)
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -j $JID -o JobID,JobName,State,ExitCode,ElapsedRaw,AllocTRES,QOS,Account,MaxRSS\"" \
+  ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $JID -o JobID,JobName,State,ExitCode,ElapsedRaw,AllocTRES,QOS,Account,MaxRSS\"" \
       < /dev/null > "$OUT/sacct-job.txt" 2> "$OUT/sacct-job.err" || refuse 6 "sacct failed; see sacct-job.err"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -n -P -j $JID -o JobID,MaxRSS,MaxVMSize,ElapsedRaw\"" \
+  ssh_live "$HOST" "${RB[*]} \"sacct -n -P -j $JID -o JobID,MaxRSS,MaxVMSize,ElapsedRaw\"" \
       < /dev/null > "$OUT/sacct-steps.txt" 2> "$OUT/sacct-steps.err" || refuse 6 "sacct (steps) failed; see sacct-steps.err"
   for x in out err; do
-    "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; test -f $ROOT/job-$JID.$x && test ! -L $ROOT/job-$JID.$x || exit 1; cat $ROOT/job-$JID.$x\"" \
+    ssh_live "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; test -f $ROOT/job-$JID.$x && test ! -L $ROOT/job-$JID.$x || exit 1; cat $ROOT/job-$JID.$x\"" \
         < /dev/null > "$OUT/job.$x" 2> "$OUT/job-$x.err" || refuse 6 "the job's std$x could not be read; see job-$x.err"
   done
   grep '^\[STOP\]' "$OUT/job.out" > "$OUT/STOP-LINES.txt"
@@ -304,7 +309,7 @@ import json, re, sys
 f = [json.load(open(x))["family"] for x in sys.argv[1:]]
 sys.exit("families %r" % f) if any(not re.fullmatch(r"[a-z0-9]+", x) for x in f) or len(set(f)) != len(f) else print(" ".join(f))' \
       $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the family list"
-  "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
+  ssh_live "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
       for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
       for e in $FAMS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
         find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
@@ -322,6 +327,7 @@ with tarfile.open(sys.argv[1]) as t:
                 or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 2 \
                 or n.endswith(".npz") or n.endswith(".root") or n.endswith("-partial") \
                 or not (n.split("/")[0] in sys.argv[3].split() or (n.startswith("driver-") and n.endswith(".log") and "/" not in n)) \
+                or ("/" in n and n.split("/")[1] not in ("out", "stage")) \
                 or not os.path.realpath(os.path.join(dest, n)).startswith(os.path.realpath(dest) + os.sep):
             sys.exit("REFUSED: tar member %r" % m.name)
         if "/" in n:
@@ -361,7 +367,7 @@ sys.exit("missing receipts: %s" % miss if miss else 0)' "$B/$c" "$ROOT" "$OUT/ou
     NEEDS=$(cd "$R" && python3 -I -B -c '
 import json, os, sys
 c = json.load(open(sys.argv[1]))
-print(" ".join(["preflight.json"] + sorted(os.path.basename(s["receipt"]) for s in c["steps"]
+print(" ".join(["preflight.json", "steps.json"] + sorted(os.path.basename(s["receipt"]) for s in c["steps"]
                                            if s.get("receipt") and os.path.dirname(s["receipt"]) == c["out"])))' "$B/$c") \
         || refuse 3 "the required receipts of $c"
     (cd "$OUT/out/$e/out" && python3 -I -B -c '
@@ -398,12 +404,30 @@ for line in open(os.path.join(d, "SHA256SUMS")).read().splitlines():
 pf = json.load(open(os.path.join(d, "preflight.json")))
 if not isinstance(pf, dict) or pf.get("job") != jid:
     bad.append("preflight.json job %r is not %s" % (pf.get("job") if isinstance(pf, dict) else pf, jid))
+try:                                     # read b3-p-r3: every config step ran to its end, in order (SUMS-verified)
+    log = json.load(open(os.path.join(d, "steps.json")))
+except ValueError:
+    log = None
+if not (isinstance(log, list) and all(isinstance(x, dict) and x.get("end") for x in log)
+        and [x.get("step") for x in log] == [x["name"] for x in c["steps"]]):
+    bad.append("steps.json does not record every config step ending, in order")
 for st in c["steps"]:
-    if not st.get("receipt") or os.path.dirname(st["receipt"]) != c["out"]:
+    if not st.get("receipt") or os.path.dirname(st["receipt"]) not in (c["out"], c["stage_dir"]):
         continue
-    rec = json.load(open(os.path.join(d, os.path.basename(st["receipt"]))))
+    rd = d if os.path.dirname(st["receipt"]) == c["out"] else os.path.join(os.path.dirname(d), "stage")
+    try:
+        rec = json.load(open(os.path.join(rd, os.path.basename(st["receipt"]))))
+    except ValueError:
+        rec = None
     if not isinstance(rec, dict):
         bad.append("%s: its receipt is not an object" % st["name"]); continue
+    if rd != d:                              # read b3-p-r3: a stage receipt (not in SHA256SUMS) names its planned product
+        f, a = st.get("out_field"), st.get("argv", [])
+        pin = a[a.index("--sha256") + 1] if "--sha256" in a[:-1] else None
+        if not (f and re.fullmatch(r"[0-9a-f]{64}", str(rec.get(f))) and (pin is None or rec.get(f) == pin)
+                and (rec.get("dst") or rec.get("out")) == (st.get("outputs") or [None])[0]):
+            bad.append("%s: its stage receipt does not name its planned product at the pinned %s" % (st["name"], f))
+        continue
     f = st.get("out_field")
     if f:
         prod = rec.get("out") or rec.get("dst")

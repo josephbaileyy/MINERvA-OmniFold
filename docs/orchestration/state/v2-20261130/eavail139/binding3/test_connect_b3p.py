@@ -40,6 +40,16 @@ STUB = textwrap.dedent(r'''
     cmd = " ".join(sys.argv[1:])
     with open(os.environ["STUB_LOG"], "a") as f:
         f.write(cmd + "\n")
+    if sc.get("kill_caf"):                     # read b3-p-r3: this connect's own caffeinate dies after the first call
+        chain, p = set(), os.getppid()
+        while p > 1 and p not in chain:
+            chain.add(p)
+            p = int(subprocess.run(["ps", "-o", "ppid=", "-p", str(p)], capture_output=True, text=True).stdout.strip() or 1)
+        for row in subprocess.run(["ps", "-axo", "pid=,command="], capture_output=True, text=True).stdout.splitlines():
+            pid, _, c = row.strip().partition(" ")
+            if c.startswith("/usr/bin/caffeinate -dims -w ") and int(c.rsplit(" ", 1)[1]) in chain:
+                os.kill(int(pid), 15)
+                import time as _t; _t.sleep(0.3)
     def out(s, rc=0):
         sys.stdout.write(s); sys.stdout.flush(); sys.exit(rc)
     clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]
@@ -236,14 +246,18 @@ class Rig:
 
 def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
                         sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(), bogus_result=False,
-                        no_digest=False):
+                        no_digest=False, steps_log=None, stage_rec=None):
     """A fetch tar carrying, per family, SHA256SUMS (over its out/ files, as the driver writes it), steps.json,
     preflight.json and every receipt its config names."""
     import hashlib
     members, lines = {}, ["[b3] python 3.11.14"]
     for cfg, fam in zip(CFGS, FAMS):
         c = json.loads((rig.clone / B / f"{cfg}.json").read_text())
-        fm = {f"./{fam}/out/steps.json": b"", f"./{fam}/out/preflight.json": json.dumps({"job": pf_job}).encode()}
+        log = [{"step": x["name"], "kind": x["kind"], "start": "t0", "end": "t1"} for x in c["steps"]]
+        if steps_log is not None and fam == "mp1":
+            log = steps_log(log)
+        fm = {f"./{fam}/out/steps.json": log if isinstance(log, bytes) else json.dumps(log).encode(),
+              f"./{fam}/out/preflight.json": json.dumps({"job": pf_job}).encode()}
         products = {}                                            # the npz products: listed in SHA256SUMS, not fetched
         for st in c["steps"]:
             if st.get("receipt"):
@@ -251,11 +265,16 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
                 if st.get("out_field") and st.get("outputs"):
                     prod = st["outputs"][0]
                     psha = hashlib.sha256(prod.encode()).hexdigest()
+                    a = st.get("argv", [])
+                    if os.path.dirname(st["receipt"]) != c["out"] and "--sha256" in a:
+                        psha = a[a.index("--sha256") + 1]                # a stage copy is at its pinned sha
                     rec = {"out": prod} if no_digest else {"out": prod, st["out_field"]: psha}
                     if os.path.dirname(st["receipt"]) == c["out"] and not no_digest:
                         products[os.path.basename(prod)] = psha
                 if st.get("require_verdict"):
                     rec["verdict"] = bad_verdict or st["require_verdict"]
+                if stage_rec is not None and os.path.dirname(st["receipt"]) == c["stage_dir"]:
+                    rec = stage_rec
                 fm["./" + os.path.relpath(st["receipt"], ROOT)] = json.dumps(rec).encode()
         pre = f"./{fam}/out/"
         rows = [(hashlib.sha256(v).hexdigest(), k[len(pre):]) for k, v in sorted(fm.items())
@@ -385,6 +404,29 @@ class TestSubmit(RigCase):
         self.assertNotRegex(sb, r"__[A-Z_]+__")
         self.assertIn(f"#SBATCH -J {NAME}", sb)
         self.assertIn("for cfg in config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json; do", sb)
+
+    def test_r3_every_python_in_the_job_script_is_isolated(self):
+        """read b3-p-r3: a sitecustomize on an inherited PYTHONPATH must not run before the driver's preflight"""
+        import re
+        tmpl = (HERE / "eavail139_b3p.sbatch.template").read_text()
+        calls = [l for l in tmpl.splitlines() if re.search(r"(^|[\s;(|&])python3\s", l) and "command -v" not in l]
+        self.assertTrue(calls)
+        for l in calls:
+            self.assertRegex(l, r"(^|[\s;(|&])python3 -I\b", l)
+
+    def test_r3_caffeinate_dying_stops_the_next_ssh_call(self):
+        r = self.make({"kill_caf": True})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("caffeinate", out)
+        self.assertEqual(len(r.calls()), 1, r.calls())
+
+    def test_r3_a_quota_of_one_display_unit_refuses_without_a_crash(self):
+        r = self.make({"showquota": QUOTA_TEXT.replace("   16.77TiB", "0.20TiB".rjust(len("   16.77TiB"))).replace(
+            "    20.00TiB", "1TiB".rjust(len("    20.00TiB")))})
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("not above one display unit", out)
 
     def test_quota_boundary_is_pinned_in_bytes(self):
         """read b3-p-r2: pinned by LITERALS, not the filled constant. used + 29,632,563,575 B (NEED_BYTES with b5_ALL
@@ -588,6 +630,12 @@ class TestFetch(RigCase):
                  ({"bogus_result": True}, "RESULT ok line"),
                  ({"sums_skip": ("mp1_zero_v2.npz",)}, "not in SHA256SUMS"),
                  ({"no_digest": True}, "not in SHA256SUMS"),                       # read b2-r4: None is no match
+                 ({"steps_log": lambda log: b""}, "steps.json does not record"),       # read b3-p-r3
+                 ({"steps_log": lambda log: log[:-1]}, "steps.json does not record"),
+                 ({"steps_log": lambda log: log[:-1] + [dict(log[-1], end=None)]}, "steps.json does not record"),
+                 ({"stage_rec": {}}, "stage receipt does not name"),
+                 ({"stage_rec": {"dst": "/elsewhere", "sha256": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316"}},
+                  "stage receipt does not name"),
                  ({"extra_sums": (("a" * 64, "../../../job.out"),)}, "does not verify")]
         for kw, why in cases:
             r = self.rig(**kw)
@@ -598,7 +646,8 @@ class TestFetch(RigCase):
                 self.assertIn("SHA256SUMS row ../../../job.out", (r.t / "OUT" / "sums-check-cv.txt").read_text())
 
     def test_p_r1_partials_and_strays_refuse(self):
-        for name in ("./mp1/out/mp1_zero_v2.npz.eavail139-partial", "./unknown/out/extra.txt"):
+        for name in ("./mp1/out/mp1_zero_v2.npz.eavail139-partial", "./unknown/out/extra.txt",
+                     "./mp1/deploy/extra.txt"):                       # read b3-p-r3: out/ and stage/ only
             r = self.rig(extra={name: b"x"})
             rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 7, (name, out))

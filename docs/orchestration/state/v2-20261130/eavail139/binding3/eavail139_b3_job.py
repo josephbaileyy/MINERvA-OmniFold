@@ -311,8 +311,25 @@ def run_proc(cfg, s, argv, cwd):
     return rc, sout, err
 
 
+def verified_idents(s, produced):
+    """read b3-p-r3, item 1: the identity (ino, dev, size, mtime, ctime) each declared input had when this run verified
+    it; a tool reading a verified file is bracketed by that identity, as the re-dump is."""
+    ver = {r["verified"]: tuple(r[k] for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns"))
+           for r in produced.values() if r.get("verified")}
+    return {p: ver[p] for p in s.get("inputs", []) if p in ver}
+
+
+def check_idents(s, want, when):
+    for p, b in want.items():
+        st = os.lstat(p) if os.path.lexists(p) else None
+        if st is None or not stat_mod.S_ISREG(st.st_mode) or \
+                (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != b:
+            raise Refused(STOP, f"{s['name']}: the verified input {p} changed {when}")
+
+
 def step_tool(cfg, s, produced, log):
     out = cfg["out"]
+    held = verified_idents(s, produced)
     for dep in s.get("consumes", []):
         prev = produced.get(dep["step"])
         if prev is None:
@@ -351,6 +368,7 @@ def step_tool(cfg, s, produced, log):
         if not (is_sha(ps) and is_sha(rd)):
             raise Refused(STOP, f"{s['name']}: the unit's patched sha {ps!r} or re-dump sha {rd!r} is not available")
         argv = [ps if x == "__PATCHED_SHA__" else rd if x == "__REDUMP_SHA__" else x for x in argv]
+    check_idents(s, held, "since this run verified it")
     rc, sout, err = run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + argv, s["tool_cwd"])
     log[-1]["rc"] = rc
     signal_stop(s, rc)
@@ -368,6 +386,7 @@ def step_tool(cfg, s, produced, log):
                              + tail_atime + aux)
     if atime:
         raise Refused(STOP, f"{s['name']}: " + " | ".join(atime))
+    check_idents(s, held, "while the tool read it")     # after the cov2d and atime exits, which take precedence
     if rc not in s.get("ok_rc", [0]):
         raise Refused(STOP, f"{s['name']}: the tool exited {rc}: " + " | ".join((err or sout).splitlines()[-3:]))
     try:
@@ -913,7 +932,10 @@ def main(argv=None, env=None, host=None):
             part = os.path.join(cfg["out"], "SHA256SUMS.eavail139-partial")     # read b3-p-r1: never a partial manifest
             write_new(part, "".join(rows))     # read b3-p-r2: a -partial name, which the fetch filters exclude
             os.link(part, os.path.join(cfg["out"], "SHA256SUMS"))     # read b3-p-r2: exclusive (EEXIST if one exists)
-            os.unlink(part)
+            try:                                   # read b3-p-r3: the manifest is published; the leftover -partial
+                os.unlink(part)                    # name is excluded by every fetch filter, so a failed unlink is no STOP
+            except OSError as e:
+                print(f"[b3] note: {part} left in place: {e}", flush=True)
             print("RESULT ok " + " ".join(s["name"] for s in cfg["steps"]), flush=True)
         except (OSError, Refused, UnicodeError) as e:         # read b2-r4 (ported): an undecodable name is a STOP
             code = STOP

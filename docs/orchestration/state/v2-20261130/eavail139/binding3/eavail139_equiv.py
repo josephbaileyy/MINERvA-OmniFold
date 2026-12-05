@@ -165,6 +165,14 @@ def e3_result(moves, h_p, h_d, zp, zd, other_differ):
             "moved_events": n_moved, "unexplained_moves": n_bad, "other_coordinates_differing": other_differ}
 
 
+def coords_differing(td, d4, extras_names, k):
+    """read b3-p-r1/r3: every coordinate other than E_avail (index k of the extras), and the weights, must be the same
+    events in both paths; returns the names that differ (a pT or q3 move is otherwise invisible to E3's count)."""
+    others = [("pt", td["pt"], d4["pt"]), ("pz", td["pz"], d4["pz"]), ("w", td["w"], d4["w"])] + \
+        [(extras_names[j], td["extras"][j], d4["extras"][j]) for j in range(len(extras_names)) if j != k]
+    return [n for n, x, y in others if not np.array_equal(np.asarray(x, np.float64), np.asarray(y, np.float64))]
+
+
 def verdict(e1, e2, e3):
     return "PASS" if (e1[0] and e2[0] and e3["ok"]) else "FAIL"
 
@@ -225,9 +233,7 @@ def denominators_both_paths(omnifile, edges, extras_names):
     h_d, _ = und.histnd([d4["pt"], d4["pz"]] + d4["extras"], d4["w"], edges)
     # read b3-p-r1: every OTHER coordinate and the weights must be the same events in both paths (a move in pT or q3
     # would otherwise be invisible to E3's E_avail move count)
-    others = [("pt", td["pt"], d4["pt"]), ("pz", td["pz"], d4["pz"]), ("w", td["w"], d4["w"])] + \
-        [(extras_names[j], td["extras"][j], d4["extras"][j]) for j in range(len(extras_names)) if j != k]
-    same_events = [n for n, x, y in others if not np.array_equal(np.asarray(x, np.float64), np.asarray(y, np.float64))]
+    same_events = coords_differing(td, d4, extras_names, k)
     return np.asarray(e_p), np.asarray(d4["extras"][k]), h_p, h_d, pt.READS, same_events
 
 
