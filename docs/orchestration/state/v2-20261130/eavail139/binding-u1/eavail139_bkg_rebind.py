@@ -8,8 +8,8 @@ its background dump is unchanged, so the pairing is stale while the background i
   bkg_w and bkg_nd from unfold_nd_omnifold_unbinned.collect_bkg_nd on the mc_background tree, whose E_avail axis is
   the RECO branch sim_background_eavail (EXTRA_AXES, unfold_nd_omnifold_unbinned.py@c1cba7bf:98-101);
   collect_bkg_nd takes no pion-mass argument (unfold_nd_omnifold_unbinned.py@M:563-565), and the EAVAIL139
-  re-expression applies to the truth branch MC_eavail only (unfold_nd_omnifold_unbinned.py@M:268-286, the check at
-  279);
+  re-expression applies to the truth branch MC_eavail only (unfold_nd_omnifold_unbinned.py@M:268-292, the check at
+  279, the assignment at 288);
 - the patch leaves every reco-level column equal: binding 1 run2's C-NULL pass includes MCreco
   (binding1/receipts/fetch-run2-20261203/READOUT.txt:21), and every patch step's receipt carries its own C-NULL list.
 
@@ -77,8 +77,11 @@ def rebind(a):
     with np.load(io.BytesIO(pdata), allow_pickle=False) as pz:
         if "eavail139_source_sha256" not in pz.files or "MCreco" not in pz.files:
             raise Refused(f"{a.patched} records no eavail139_source_sha256 or MCreco: it was not made by the patch tool")
-        src = np.asarray(pz["eavail139_source_sha256"])
-        reco_cols = np.asarray(pz["MCreco"]).shape
+        try:                                          # read u1-r3: a malformed array refuses, never a traceback
+            src = np.asarray(pz["eavail139_source_sha256"])
+            reco_cols = np.asarray(pz["MCreco"]).shape
+        except ValueError as e:
+            raise Refused(f"{a.patched}: {e}") from None
     if src.shape != () or src.dtype.kind != "U":
         raise Refused(f"{a.patched}'s eavail139_source_sha256 is not one string")
     source = str(src.item())
@@ -87,11 +90,19 @@ def rebind(a):
     with np.load(io.BytesIO(bdata), allow_pickle=False) as bz:
         if sorted(bz.files) != sorted(KEYS):
             raise Refused(f"{a.bkg} holds arrays {sorted(bz.files)}, not exactly {sorted(KEYS)}")
-        arrays = {k: np.asarray(bz[k]) for k in ARRAYS}
-        meta_raw = np.asarray(bz["meta"])
+        try:
+            arrays = {k: np.asarray(bz[k]) for k in ARRAYS}
+            meta_raw = np.asarray(bz["meta"])
+        except ValueError as e:
+            raise Refused(f"{a.bkg}: {e}") from None
     if len(reco_cols) != 2 or arrays["bkg_reco"].ndim != 2 or arrays["bkg_reco"].shape[1] != reco_cols[1]:
         raise Refused(f"{a.bkg}'s bkg_reco columns {arrays['bkg_reco'].shape} are not the patched npz's reco columns "
                       f"{reco_cols}")
+    # read u1-r3: the producer builds one bkg_nd axis per coordinate column (s5p_input_dumps@c1cba7bf:166) and one
+    # weight per row
+    if arrays["bkg_nd"].ndim != arrays["bkg_reco"].shape[1] or arrays["bkg_w"].shape != (arrays["bkg_reco"].shape[0],):
+        raise Refused(f"{a.bkg}'s bkg_nd {arrays['bkg_nd'].shape} / bkg_w {arrays['bkg_w'].shape} do not fit bkg_reco "
+                      f"{arrays['bkg_reco'].shape}")
     if meta_raw.shape != () or meta_raw.dtype.kind not in "U":
         raise Refused(f"{a.bkg}'s meta is not one string")
     try:

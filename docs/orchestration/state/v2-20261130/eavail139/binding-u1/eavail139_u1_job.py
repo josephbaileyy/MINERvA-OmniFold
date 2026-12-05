@@ -121,6 +121,8 @@ def check_binding(cfg, s, flags):
     for d in s.get("input_dirs", []):                # read u1-r2: a directory operand is where verified files live
         if not any(os.path.dirname(f) == d for f in s.get("input_files", [])):
             raise Refused(STOP, f"{s['name']}: the input dir {d} holds none of its verified input files")
+        if d not in cfg.get("reused_dirs", []):       # read u1-r3: only a directory the config declares at top level
+            raise Refused(STOP, f"{s['name']}: the input dir {d} is not one of the config's reused_dirs")
 
 
 def step_rerun(cfg, s, produced, log):

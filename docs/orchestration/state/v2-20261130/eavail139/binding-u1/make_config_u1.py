@@ -248,6 +248,7 @@ def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist, bkg
             "cfs_dir": "/nonexistent-no-cfs-in-binding-u1", "deploy": deploy, "protected": prot,
             "protected_list_file": pl, "protected_list_sha256": plsha, "root_opener": "ROOT",
             "reused_unprotected": need, "code": code, "steps": steps,
+            "reused_dirs": sorted({d for st in steps for d in st.get("input_dirs", [])}),
             "env": {"OMP_NUM_THREADS": "32", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
                     "EAV139_ND": f"{deploy}/nd-unfolding", "PYTHONPYCACHEPREFIX": f"{stage}/no-pycache"},
             "hist_pins": {f"{ROOT_A}/deploy-{v[:8]}": v for v in sorted(set(hist.values()))},

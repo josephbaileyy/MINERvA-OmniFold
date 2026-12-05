@@ -68,6 +68,7 @@ class URig(Rig):
 
     def cfg(self, steps, pilot=True):
         c = super().cfg(steps, pilot)
+        c["reused_dirs"] = [str(self.reused_dir)]
         c["deploy"] = str(self.ns / "deploy")
         c["env"] = {"PYTHONPYCACHEPREFIX": f"{self.ns}/stage/no-pycache"}
         c["code"][str(self.prod)] = sha(self.prod)
@@ -349,6 +350,16 @@ class TestRerun(unittest.TestCase):
         alias = str(r.reused_dir) + "/../reused/bkg.npz"
         s = r.rerun(inputs=[str(r.npz), alias]); s["argv"][s["argv"].index("--bkg") + 1] = alias
         self.assertIn(r.go(r.steps()[:2] + [s]), (job.STOP, job.PREFLIGHT))   # binding 3's preflight may refuse first
+
+    def test_read_u1_r3_an_input_dir_must_be_a_configured_reused_dir(self):
+        r = URig()
+        alt = r.root / "alt"; alt.mkdir()
+        marker = alt / "marker.npy"; marker.write_bytes(b"m")
+        r.reused = r.reused + [str(marker)]
+        steps = [r.verify(r.npz), r.verify(r.bkg), r.verify(marker),
+                 r.rerun(input_dirs=[str(alt)], input_files=[str(marker)], inputs=[str(r.npz), str(r.bkg), str(marker)])]
+        self.assertEqual(r.go(steps), job.STOP)
+        self.assertIn("is not one of the config's reused_dirs", r.stop())
 
     def test_an_input_dir_must_hold_a_verified_input_file(self):
         r = URig()

@@ -98,7 +98,8 @@ cites: every background array is reco-level, so the patch cannot have changed it
 - s5p_input_dumps.py lateral (@c1cba7bf:157, 166, 181) fills bkg_reco, bkg_w and bkg_nd from collect_bkg_nd on the
   mc_background tree, whose E_avail axis is the RECO branch `sim_background_eavail` (EXTRA_AXES,
   unfold_nd_omnifold_unbinned.py@c1cba7bf:98-101); collect_bkg_nd takes no pion-mass argument (@M:563-565), and the
-  EAVAIL139 re-expression applies to the truth branch MC_eavail only (@M:268-286, the check at 279);
+  EAVAIL139 re-expression applies to the truth branch MC_eavail only (@M:268-292, the check at 279, the assignment at
+  288);
 - the patch leaves every reco-level column equal: binding 1 run2's C-NULL pass includes MCreco
   (`binding1/receipts/fetch-run2-20261203/READOUT.txt:21`), and each P patch receipt carries its C-NULL list.
 - The tool refuses unless the background's arrays are EXACTLY bkg_reco, bkg_w, bkg_nd and meta (no truth-level array

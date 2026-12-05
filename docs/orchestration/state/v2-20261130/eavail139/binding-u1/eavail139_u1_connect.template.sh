@@ -503,7 +503,13 @@ for st in c["steps"]:
                                      # read u1-r2: the protected-read audit: no atime moved, every read O_NOATIME
                                      and rec.get("atime_changed") == [] and isinstance(rec.get("reads"), list)
                                      and rec["reads"] and all(isinstance(x, dict) and x.get("opener") == "O_NOATIME fd"
-                                                              and x.get("atime_changed") is False for x in rec["reads"])))):   # read u1-r1
+                                                              and x.get("atime_changed") is False for x in rec["reads"])
+                                     # read u1-r3: the source read itself, with its identity before and after
+                                     and any(x.get("path") == src and isinstance(x.get("before"), dict)
+                                             and isinstance(x.get("after"), dict)
+                                             and all(x["before"].get(k) == x["after"].get(k) for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns"))
+                                             and all(isinstance(x["before"].get(k), int) for k in ("ino", "dev", "size"))
+                                             for x in rec["reads"])))):   # read u1-r1
             bad.append("%s: its stage receipt does not name its planned product at the pinned %s" % (st["name"], f))
         continue
     f = st.get("out_field")

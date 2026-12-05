@@ -111,6 +111,47 @@ class TestBuild(unittest.TestCase):
                         n += 1
         self.assertGreater(n, 40)
 
+    def test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files(self):
+        """read u1-r3: each S1 (s5p_universe @d5617470) step declares exactly the files that loader opens: --bank/cv.npz
+        (line 184) and, per non-CV universe of --universes, <wdir>/<tag>_{wt,wr,X,bkgw}.npy with wdir = --weights-dir
+        or --bank (221) and X = denom_nd if that file exists else tdw (86); a bank universe must then declare
+        <tag>_denom_nd.npy absent. No --prior (its ratio file would be one more read). input_dirs are exactly the
+        directories of those files, and the config's reused_dirs exactly the steps' input_dirs."""
+        a = self.out("ua-s1")
+        self.assertEqual(build("ua", str(SHARED["clone"]), a)[0], 0)
+        n = 0
+        for name, data in tree(a).items():
+            if not name.startswith("config-"):
+                continue
+            cfg = json.loads(data)
+            dirs_all = set()
+            for s in cfg["steps"]:
+                if s["kind"] != "rerun" or not s["tool"].endswith("/s5p_universe.py"):
+                    continue
+                v = s["argv"]
+                val = lambda k: v[v.index(k) + 1]
+                self.assertNotIn("--prior", v)
+                bank = val("--bank")
+                wdir = val("--weights-dir") if "--weights-dir" in v else bank
+                want, absent = {bank + "/cv.npz"}, set()
+                for item in [u for u in val("--universes").split(",") if u]:
+                    if item == "CV":
+                        continue
+                    tag = item.replace(":", "_")
+                    x = "denom_nd" if wdir != bank else "tdw"
+                    want |= {f"{wdir}/{tag}_{k}.npy" for k in ("wt", "wr", x, "bkgw")}
+                    if wdir == bank:
+                        absent.add(f"{bank}/{tag}_denom_nd.npy")
+                self.assertEqual(set(s["input_files"]), want, s["name"])
+                self.assertEqual(set(s["absent_files"]), absent, s["name"])
+                self.assertEqual(set(s["input_dirs"]), {f.rsplit("/", 1)[0] for f in want}, s["name"])
+                dirs_all |= set(s["input_dirs"])
+                n += 1
+            self.assertEqual(set(cfg.get("reused_dirs", [])),
+                             {d for s in cfg["steps"] for d in s.get("input_dirs", [])}, name)
+            self.assertTrue(dirs_all <= set(cfg.get("reused_dirs", [])), name)
+        self.assertGreaterEqual(n, 8)
+
     def test_ub_refuses_a_receipt_that_disagrees_with_sha256sums(self):
         clone = SHARED["clone"]
         d = clone / FETCH / "out/mp1/out"

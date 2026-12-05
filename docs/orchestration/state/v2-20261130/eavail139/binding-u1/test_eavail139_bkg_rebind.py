@@ -34,7 +34,7 @@ class Rig:
                             MCreco=np.arange(6, dtype=np.float32).reshape(3, 2), **extra)
         self.source = src_sha
         self.arrays = {"bkg_reco": np.arange(10, dtype=np.float64).reshape(5, 2), "bkg_w": np.linspace(0, 1, 5),
-                       "bkg_nd": np.arange(8, dtype=np.float64).reshape(2, 2, 2)}
+                       "bkg_nd": np.arange(4, dtype=np.float64).reshape(2, 2)}
         keys = dict(self.arrays)
         if bkg_keys:
             keys = bkg_keys(keys)
@@ -132,6 +132,18 @@ class TestRebind(unittest.TestCase):
         r = Rig(self)
         fifo = r.d / "fifo.npz"; os.mkfifo(fifo)
         self.assertEqual(rb.main(r.argv(**{"--bkg": str(fifo)})), 2)
+
+    def test_read_u1_r3_histogram_and_weights_fit_the_coordinates(self):
+        for keys in (lambda k: dict(k, bkg_nd=np.zeros((2, 2, 2))), lambda k: dict(k, bkg_w=np.zeros(4))):
+            r = Rig(self, bkg_keys=keys)
+            self.assertEqual(rb.main(r.argv()), 2)
+            self.assertFalse(r.out.exists())
+
+    def test_read_u1_r3_an_object_array_refuses_without_a_traceback(self):
+        r = Rig(self)
+        np.savez_compressed(r.patched, MCgen=np.zeros((3, 2), np.float32), MCreco=np.array([[0, 0]], dtype=object),
+                            eavail139_source_sha256=np.array(r.source))
+        self.assertEqual(rb.main(r.argv()), 2)
 
     def test_a_non_json_meta_refuses(self):
         r = Rig(self)

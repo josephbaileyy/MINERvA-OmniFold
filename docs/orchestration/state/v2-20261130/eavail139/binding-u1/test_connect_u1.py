@@ -62,7 +62,7 @@ def sha(b):
 
 
 def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None, elapsed=3000, copy_src=True, rc=0,
-                   copy_atime=False):
+                   copy_atime=False, copy_no_ident=False):
     """per lane: steps.json (every step ended; each rerun's outputs and their shas), preflight.json, SHA256SUMS over
     out/'s top-level files, the copy-fu stage receipt, and the products under out/<step>/."""
     members, lines = {}, ["[b3] python 3.11.14"]
@@ -86,7 +86,11 @@ def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None, elapsed=300
                 if copy_src:
                     rec["src"] = a[a.index("--src") + 1]
                 rec["atime_changed"] = []
-                rec["reads"] = [{"path": a[a.index("--src") + 1], "opener": "O_NOATIME fd", "atime_changed": copy_atime}]
+                ident = {"ino": 11, "dev": 7, "size": 6396, "mtime_ns": 1, "ctime_ns": 2}
+                rec["reads"] = [{"path": a[a.index("--src") + 1], "opener": "O_NOATIME fd", "atime_changed": copy_atime,
+                                 "before": dict(ident, atime_ns=3), "after": dict(ident, atime_ns=3)}]
+                if copy_no_ident:
+                    rec["reads"] = [{"opener": "O_NOATIME fd", "atime_changed": False}]
                 members["./" + os.path.relpath(st["receipt"], ROOT)] = json.dumps(rec).encode()
             log.append(e)
         fm = {f"./{lane}/out/steps.json": json.dumps(log).encode(),
@@ -204,7 +208,8 @@ class TestFetch(Case):
                         ({"extra": {extra_name: b"x"}}, "an undeclared product"),
                         ({"copy_src": False}, "stage receipt does not name"),
                         ({"rc": None}, "steps.json records rc None"),
-                        ({"copy_atime": True}, "stage receipt does not name")):        # read u1-r2
+                        ({"copy_atime": True}, "stage receipt does not name"),        # read u1-r2
+                        ({"copy_no_ident": True}, "stage receipt does not name")):     # read u1-r3
             r = self.rig(**kw)
             rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 7, (kw, out))
