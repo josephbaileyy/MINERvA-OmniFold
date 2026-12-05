@@ -1,0 +1,23 @@
+PG_MUTANT_JOBS=3
+OPENBLAS_NUM_THREADS=1
+OMP_NUM_THREADS=1
+VECLIB_MAXIMUM_THREADS=1
+ 7:31  up 27 days, 12:59, 1 user, load averages: 9.15 8.99 8.34
+head deef356301d51a9f3dc2134bf1a4ab5bee84882d
+nice 10
+x18 chain start 2026-12-04T15:31:27Z
+suites rc=0
+513 passed, 2 skipped, 7 warnings in 328.24s (0:05:28)
+install tests rc=0
+OK
+tune-support mutants rc=0
+550 of 550 killed; 0 invalid; 0 survived
+x18 tune-support done 2026-12-04T20:58:31Z
+install mutants rc=0
+176 of 176 killed; 0 invalid; 0 survived
+M155 KILLED by test_a_timed_out_identity_stops_naming_the_stage_and_the_child, test_identity_asks_the_three_paths_and_names_a_timeout: r15: a timed-out identity passes [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
+M157 KILLED by test_a_timed_out_identity_stops_naming_the_stage_and_the_child: r15: a timeout stops as a wrong host [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
+M158 KILLED by test_a_timed_out_identity_stops_naming_the_stage_and_the_child, test_identity_asks_the_three_paths_and_names_a_timeout, test_isdirs_does_not_wait_for_a_killed_child: r15: a 600 s isdir cap [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
+files unchanged check done
+x18 chain end 2026-12-04T21:37:07Z
+chain-done

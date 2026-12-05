@@ -1,0 +1,65 @@
+I'll review the package read-only from `./inputs` and cite file:line for every claim. First I'll list the inputs and read the package description and the scripts under review.
+
+The connector, remote, and validator are in. Next I’ll compare them with package (a) and read the harness, mutants, and receipts.
+
+The pins match the step-0 record. I’ll read the harness and mutants next and check whether the cases actually prove the claimed properties.
+
+The package is ready to run. The remote reads only the fixed release path, the two flavour directories, the three named cards, and `config/G18_02b/` for a count. The connector shows the session one closed line. The 112 cases and 91 mutants, as recorded in the receipts, pin those properties.
+
+## ITEM 1 — `crd-remote.py`
+
+The remote opens, stats, lists, and hashes only the fixed components. `RELEASE` (`crd-remote.py:27`), `FLAVOURS` (`:28`), `CANDIDATES` (`:29`), and `COUNT_DIR` (`:30`) are constants. Nothing in those tuples is `G18_02a`, a spline, an xsec, or a plot. The production process is started with no arguments (`connect-crd.sh:20`, `:103`), so the root is `/` and the alarm is 20 seconds (`crd-remote.py:212-213`).
+
+Each directory component is `lstat`ed on its parent fd (`:86`). A symlink raises `LINK` (`:87-88`) and a non-directory raises `NOT-DIR` (`:89-90`) before `open`. The open uses `O_RDONLY|O_DIRECTORY|O_NOFOLLOW` (`:32`, `:91`) and `fstat` must still show a directory (`:98-99`). Each leaf is `lstat`ed the same way (`:112-116`): a symlink is `LINK`, anything that is not a regular file is `NOT-REGULAR`, and only then is it opened with `O_RDONLY|O_NOFOLLOW|O_NONBLOCK` (`:33`, `:117`). `fstat` must still show a regular file (`:125-129`) before `os.read` (`:134`). The hash is taken from that fd.
+
+A race between `lstat` and `open` does not widen the read. A directory component that becomes a symlink fails `O_NOFOLLOW` with `ELOOP`, which `reason_of` maps to `LINK` (`:76-77`). A leaf that becomes a symlink does the same. A leaf that becomes a FIFO is opened `O_NONBLOCK`, so the open does not block, and `fstat` raises `NOT-REGULAR` before any read. A leaf that becomes a directory is rejected by the same `fstat`. The bytes that are hashed are the inode `open` returned and `fstat` rechecked.
+
+`config/G18_02b` as a symlink is `LINK` inside `open_dir` (`:86-88`), on the candidate walk and again on the count walk (`:169-170`). A subdirectory entry is `S_ISDIR` at `lstat` and is neither counted nor opened (`:182-183`). A symlink entry is not a directory, so it increments the count, with `follow_symlinks=False` (`:179`), and it is not opened. `os.listdir` is called only on that directory fd (`:173`). `os.listdir` does not return `.` or `..`, and a directory entry cannot contain `/`, so `os.stat(name, dir_fd=d)` cannot escape the directory. The function returns the integer `n` (`:176-184`). `say("COUNT", …)` prints that integer (`:239`). `Stop` is raised with fixed strings (`:88`, `:90`, `:114`, `:116`, `:175`, `:181`). The handlers print `FAIL` plus that string, `TIMEOUT`, or `INTERNAL` (`:244-249`). They do not print `OSError` text or a directory name.
+
+Every error ends the walk with a fail-closed verdict. `ENOENT` on the release is `MISSING-RELEASE` (`:219`), on a flavour `FLAVOURS` (`:226`), on a candidate component `ABSENT` (`:119-121`, `:157-158`), and on the count path `NO-CANDIDATE` (`:170`, `:175`). `ENOENT` between `listdir` and `lstat` is `ACCESS-ERROR` (`:181`). `ELOOP` is `LINK`, `ENOTDIR` is `NOT-DIR`, any other errno is `ACCESS-ERROR` (`:73-80`). An alarm is `TIMEOUT` (`:246-247`). Any other exception is `INTERNAL` (`:248-249`). A `close` failure replaces the pending result with `ACCESS-ERROR` (`:66-70`, `:143-144`), which is still a failure.
+
+The verdict order is absent, then mismatch, then count, then pass (`:199-205`): `FAIL NO-CANDIDATE`, `FAIL MISMATCH`, `FAIL COUNT`, `PASS -`. The same order is in the validator (`validate-crd.py:59-66`).
+
+Stdout goes through `say` (`crd-remote.py:48-50`). Stderr is pointed at `/dev/null` before the walk (`:209-211`). The sequence is `HDR`, both `FLAVOUR` lines, then per flavour three `FILE`/`ABSENT` lines and one `COUNT`, then six `MATCH` lines, one `VERDICT`, and `END` (`:214-250`). A crash before `END` is a non-zero ssh status, and the validator does not treat that as `PASS`.
+
+`timed`, `close`, `reason_of`, `open_dir`, `hash_leaf`, and `candidate` (`crd-remote.py:53-161`) match `pkg-a-tid-remote.py:51-159`. `say` differs in the prefix: `CRD ` at `crd-remote.py:49`, `TID ` at `pkg-a-tid-remote.py:47`. The count and the card verdict are the additions named at `README.md:21`.
+
+The pins at `crd-remote.py:23-25` are the three digests in `step0-run-stdout.txt:2-4`. `EXPECT_COUNT = 2` (`crd-remote.py:31`) is those two `config/G18_02b/` files. `FETCH PASS files=3` (`step0-run-stdout.txt:5`) also counts `config/CommonParam.xml`.
+
+Python 3.6 can run this file. `dir_fd`, `follow_symlinks`, and `listdir` on an fd are 3.3 features. There are no f-strings. `signal.alarm` and the 3.5 `EINTR` retry behaviour cover the blocking calls. Each call sits under an alarm (`:53-64`); the remote `timeout -k 10 120` (`connect-crd.sh:20`) and the 180 s connector wall (`:23`, `:109-119`) bound a syscall the alarm does not interrupt. That is the carried L1 limit (`README.md:47`, `pkg-a-README.md:164-165`).
+
+## ITEM 2 — `connect-crd.sh` and `validate-crd.py`
+
+The session sees one line. Refusals are fixed words (`connect-crd.sh:59`, `:8`). The exit line is built only from the ssh status, the parsed validator result, the stderr byte count, and the `mktemp` suffix (`:159`).
+
+GO, BOUND, and VBOUND are checked before ssh (`:82-86`). `BOUND` (`:19`) equals the remote digest in `README.md:21`. `VBOUND` (`:20`) equals the validator digest in `README.md:22`. The AC gate requires `pmset` to succeed and one line to be exactly `Now drawing from 'AC Power'` (`:87-88`). `CRD_CONNECT_WALL`, when set, must be an integer from 1 to 180 (`:73-76`). `umask 077` (`:17`) and `mktemp -d` (`:78`) make `OUT` mode 0700. The sent copies are forced to 0600 (`:91`) and hashed before ssh (`:92-95`) and again after (`:138`). A mismatch skips the validator (`:141-143`).
+
+The ssh invocation is `perl` `setpgrp` then `exec` (`:99-103`), with `-T`, `BatchMode=yes`, `ControlMaster=no`, `ControlPath=none`, `ClearAllForwardings=yes`, `ForwardAgent=no`, `ForwardX11=no`, `RequestTTY=no`, `PermitLocalCommand=no`, `ProxyCommand=none`, `ProxyJump=none`, `HostName=saul.nersc.gov`, `ConnectTimeout=30`, `ServerAliveInterval=10`, `ServerAliveCountMax=3`, `StrictHostKeyChecking=yes`, `UpdateHostKeys=no`, destination `saul.nersc.gov`, and `RUNAS` (`:20`). The remote program is the `OUT` copy on stdin (`:103`).
+
+The wall uses bash `SECONDS` (`:108-122`). At expiry the ssh process group gets `TERM`, then `KILL` if any member is alive after 10 seconds (`:112-118`). `signal_group` checks the recorded pgid first (`:36-48`). A group member that outlives ssh is killed and the transcript is not judged (`:126-137`). `CRD_CONNECT_WALL` cannot raise the 180 s cap (`:73-76`). `INT`/`TERM`/`HUP` kill the group, quarantine, and print `CRD-REFUSED INTERNAL` (`:50-58`).
+
+The validator reads `ssh-rc.txt` and the size of `listing.err` before it opens `listing.out` (`validate-crd.py:137-144`). A non-zero status or a non-empty stderr returns `INVALID` without reading the raw stdout. Any exception does the same (`:148-149`). The connector quarantines that run (`connect-crd.sh:152-154`): the marker is written first (`:29`), then `listing.out` and `listing.err` move into `quarantine-do-not-read/`, and `SHA256SUMS` omits them (`:154`). `wc -c` counts stderr for `err-bytes` (`:150`). That count is what the session line carries.
+
+The schema requires ASCII with no NUL (`validate-crd.py:71-72`), a trailing newline (`:73`), and a final `CRD END` (`:76-77`). The header must be a canonical `CRD HDR v1 M.m` of Python 3.6 or later (`:93-96`). Constants come from a literal AST read of the bound remote (`:34-48`): three distinct candidates, pins equal to those paths, 64 hex digits, and a positive integer `EXPECT_COUNT`. `MATCH` and the verdict are recomputed (`:51-67`) and must equal the remote (`:122-131`). The priority matches the remote. A cut-short `CRD VERDICT FAIL <reason>` is accepted only for the reason set of that phase (`:25-31`, `:87-91`, `:97-99`, `:106-107`, `:116-117`, `:124-125`). The count phase allows `LINK`, `NOT-DIR`, `NO-CANDIDATE`, `ACCESS-ERROR`, `TIMEOUT`, and `INTERNAL` (`:29`). It does not allow `NOT-REGULAR`, `MISMATCH`, or `COUNT`. After a full match sequence, `FAIL INTERNAL` is `VALID`/`FAIL` (`:128-129`). The printed word is `PASS` or `FAIL` (`:132`). The connector keeps that line only when it matches the closed pattern (`connect-crd.sh:145-148`) and exits 0 only for `verdict=PASS` with ssh rc 0, no expiry, and no survivor (`:160-163`). There is no `HEADER-ONLY` path (`README.md:23`).
+
+A truncated, extra-line, non-canonical count, lied `MATCH`, or lied verdict transcript fails the schema or the recompute and is `INVALID`. A cut-short with an allowed reason is `VALID`/`FAIL`, including `NO-CANDIDATE` in place of a count line. That cannot exit 0.
+
+## ITEM 3 — harness and mutants
+
+The harness has 112 cases (`harness-crd.py:436-711`). The inventory and `CASES 112 PASS 112 FAIL 0` are in `receipt-harness-v1.txt:114-116`. The mutant list has 91 entries (`mutants-crd.py:38-192`). `receipt-mutants-v1.txt:2` and `:94` record a 112-case baseline, 91 killed by the named case, and 0 anchor errors. The runner counts a kill only when the harness exits non-zero, the case inventory matches the baseline, the tally matches the per-case results, and the named case failed (`mutants-crd.py:6-7`, `:208-246`). It checks production `BOUND` and `VBOUND` first (`:223-227`).
+
+The cases cover the claimed properties. Canaries are mode 000 (`harness-crd.py:219-222`, `:279-283`, `:161-163`) and every case scans the session line, stderr, the shim's copy of the remote stdout, and the top-level `OUT` files for the card numbers and the canary tokens (`:53`, `:60-63`, `:385-395`). Links are covered at each release component, the flavour, `config`, `G18_02b`, a candidate, and a dangling link (`:476-484`), with mutants `leaf-follows-links`, `dir-follows-links`, `dangling-as-absent`, and `release-not-walked`. FIFO, directory, and socket leaves are `:486-488`. `EACCES` on the directory and the leaf is `:493-494`, with the two absent-mapping mutants. The count cases are `:467-472` and `unit-count-value` (`:685-689`), which expects 3 for two files plus a symlink and does not count the subdirectory. The wall, the orphan, the survivor, and the interrupt are `:497-512`. Forged, lying, and damaged transcripts, including `count-lie-only` and `count-noncanonical`, are `:517-537`. The fourteen cut-short cases include the count phase (`:540-555`). Refusals, the quarantine, and the rc/stderr gate are `:557-645`. Fault injection covers `fstat`, `read`, `close`, `listdir`, and the count `lstat` (`:661-684`). `fixture-rebind-scoped` (`:706-711`) and `production-pins` (`:691-701`) tie the fixture copy and the real pins to `step0/run/stdout.txt`. The pins in that check match `step0-run-stdout.txt:2-4`.
+
+`fifo-leaf` and `dir-leaf` still pass on `leaf-type-after-open`, which the receipt kills only through `socket-leaf` (`receipt-mutants-v1.txt:11`). Removing the pre-open `S_ISREG` check leaves `O_NONBLOCK` and the post-open `fstat`, which the mutant file leaves unmutated on purpose (`mutants-crd.py:16`). A FIFO open does not block, and `fstat` raises `NOT-REGULAR` before `os.read`. The shipped code still has the pre-open check (`crd-remote.py:115-116`).
+
+The stated omissions match package (a): the pre-ssh `SENT-MISMATCH` race, the NUL and non-ASCII checks (those have cases `damaged-nul` and `damaged-nonascii` and no mutant), and the second-guard flags (`mutants-crd.py:13-20`). The post-ssh recheck is killed by `sent-changed` with no other failures (`receipt-mutants-v1.txt:70`).
+
+## ITEM 4
+
+No further seal or verdict bug. The run still sits on the package (a) limits that `README.md:47` carries as L1–L5: alarms do not wrap `close`, the stderr setup, or `say`; a `close` error becomes `ACCESS-ERROR`; the harness does not trace every syscall; the timeout shim checks `-k 10 120` and does not simulate `KILL`; the local run is not on Python 3.6. L6 and L7 (`README.md:48-51`) match the code: sibling files under `config/` are not opened, and a subdirectory of `config/G18_02b/` is not entered and does not change the count. Hard links, bind mounts, ssh configuration, and the remote shell before `env -i` remain outside what this package detects, as in package (a).
+
+ITEM 1: SOUND
+ITEM 2: SOUND
+ITEM 3: SOUND
+ITEM 4: NONE
+VERDICT: READY

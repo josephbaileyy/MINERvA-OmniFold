@@ -396,6 +396,7 @@ if a[0] == "messenger":
     open(a[a.index("--out") + 1], "x").write("messenger")
 if a[0] == "reads-check":                              # round 16: its record goes to --out
     open(a[a.index("--out") + 1], "x").write('{"pass": true}')
+    print("[%s] reads-check: pass=true problems=0 classes" % a[a.index("--tag") + 1])   # round 18: to the driver
 if a[0] == "revision":
     n = sum(1 for ln in open(os.environ["PG_STUB_LOG"]) if ln.startswith("pg_verify revision"))
     rev = "2" if os.environ.get("PG_STUB_REVISION_CHANGE") and n >= 2 else "1"
@@ -559,6 +560,7 @@ class Generate(unittest.TestCase):
             self.assertNotIn(str(s), out)
         self.assertNotIn(str(self.W), out)
         self.assertIn("[pg] the deploy unchanged: pass", out)
+        self.assertIn("\n[pg] reads-check: pass=true problems=0 classes\n", p.stdout)   # round 18: in the driver's log
         self.assertIn("[pg] the required inventory: pass", out)
         tenv = [ln for ln in self.log.read_text().splitlines() if ln.startswith("trace-env ")]
         self.assertEqual(len(tenv), 2 + 2 + 2 + 14 + 1)             # reduce, graphs, coverage, tasks, flux: fd 9
@@ -570,7 +572,7 @@ class Generate(unittest.TestCase):
         rc = [ln for ln in lg if ln.startswith("pg_verify reads-check")]
         self.assertEqual(rc, [f"pg_verify reads-check --trace {self.W}/out/traces/makeflux.trace --rc 0 --reads "
                               f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/PG-READS.tsv --w-root {self.W} --cwd {self.W} "
-                              f"--code-root {self.dep} --out {self.W}/out/reads_check_makeflux.json"])
+                              f"--code-root {self.dep} --tag pg --out {self.W}/out/reads_check_makeflux.json"])
         self.assertLess(lg.index(fl[0]), lg.index(rc[0]))
         self.assertFalse(any(ln.startswith("gen5d_v3 make-flux") for ln in lg))   # only through the traced mode
         self.assertTrue(all(ln.endswith(" fd=9 dir=set") for ln in tenv), tenv)
@@ -1219,6 +1221,7 @@ class Replay(unittest.TestCase):
         self.addCleanup(resource.setrlimit, resource.RLIMIT_CORE, old)
         p = self.run_replay()
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("\n[replay] reads-check: pass=true problems=0 classes\n", p.stdout)   # round 18: driver_lines
         log = self.log.read_text().splitlines()
         self.assertTrue(log[0].startswith("pg_verify tool-check") and "--self-test" in log[0])
         gen = [ln.split() for ln in log if ln.startswith("run_gevgen_v3 genie")]
@@ -1233,7 +1236,7 @@ class Replay(unittest.TestCase):
         rc = [ln for ln in log if ln.startswith("pg_verify reads-check")]
         self.assertEqual(rc, [f"pg_verify reads-check --trace {self.R}/traces/makeflux.trace --rc 0 --reads "
                               f"{self.dep}/docs/orchestration/state/2d-closeout/covfix-20261122/pg/record/REPLAY-READS.tsv --w-root {self.R} --cwd {self.R} "
-                              f"--code-root {self.dep} --out {self.R}/reads_check_makeflux.json"])
+                              f"--code-root {self.dep} --tag replay --out {self.R}/reads_check_makeflux.json"])
         self.assertLess(log.index(fl[0]), log.index(rc[0]))
         self.assertFalse(any(ln.startswith("gen5d_v3 make-flux") for ln in log))   # only through the traced mode
         self.assertTrue(all(ln.endswith(" fd=9 dir=set") for ln in tenv))
