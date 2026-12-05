@@ -97,7 +97,7 @@ MUTANTS = [
     ("b-log-newline-off", B, '    if raw and not raw.endswith(b"\\n"):\n        raise ValueError("the submission log does not end',
      '    if False:\n        raise ValueError("the submission log does not end'),
     ("b-log-dup-off", B, "        if jid in seen:\n", "        if False:\n"),
-    ("b-log-limit-off", B, "        if not 0 < lim <= MAX_LIMIT_S:\n", "        if False:\n"),
+    ("b-log-limit-off", B, "        if not 0 < lim <= LOG_MAX_LIMIT_S:\n", "        if False:\n"),   # rev 4.3: re-anchored
     ("b-log-regex-wide", B, 'LOG_LINE = re.compile(r"([1-9][0-9]*) ([0-9]+) (ibucovf_[a-z0-9_]+)")',
      'LOG_LINE = re.compile(r"([0-9]+) +(-?[0-9]+) (\\S+)")'),
     ("b-log-leading-zero", B, 'LOG_LINE = re.compile(r"([1-9][0-9]*) ', 'LOG_LINE = re.compile(r"([0-9]+) '),
@@ -285,6 +285,10 @@ MUTANTS = [
     # (t-merge-off was removed in rev 3 as unreachable; rev 4 restores it: a self-consistent renamed tar reaches merge.)
     ("t-bound-deploy", T, 'json.dump({"jobs": sorted(m.values()), "deploy_head": sys.argv[2]}',
      'json.dump({"jobs": sorted(m.values()), "deploy_head": "0" * 40}'),
+    # rev 4.3: the logged-row cap and the append cap
+    ("a43-log-cap", B, "LOG_MAX_LIMIT_S = 172800 ", "LOG_MAX_LIMIT_S = 43200 "),
+    ("a43-append-cap", B, 'or not 0 < lim <= MAX_LIMIT_S:\n        raise ValueError("log row',
+     'or not 0 < lim <= LOG_MAX_LIMIT_S:\n        raise ValueError("log row'),
 ]
 
 
