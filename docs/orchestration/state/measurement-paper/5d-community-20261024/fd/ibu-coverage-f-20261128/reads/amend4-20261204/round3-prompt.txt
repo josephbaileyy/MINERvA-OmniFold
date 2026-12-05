@@ -1,0 +1,13 @@
+You are doing the FINAL closure check (round 3, delta only). READ-ONLY: write, edit or create no file; read only inside
+inputs/; run no tests; compute nothing on data files. Print the whole report as your final answer.
+
+Round 2 findings are in inputs/round2-codex-school2-gpt-6.2-sol.md (your family) and inputs/round2-grok-1.0.100.md.
+The revision is inputs/rev3.diff (rev 2 to rev 3). The full new files are inputs/ibucovf_gpu.py, inputs/test_ibucovf_gpu.py
+and inputs/mutants_ibucovf_gpu.py, and the amendment text is inputs/IBUCOV-F-BINDING-3-AMENDMENT-4.md. The producer is
+inputs/ibucov_f_unit.py.
+1. For EACH round-2 item (every codex BLOCKER/MAJOR/MINOR and every grok MAJOR/MINOR), answer CLOSED / PARTIAL / OPEN /
+   NOT-A-DEFECT, with one line of file:line evidence each.
+2. Did rev 3 introduce any NEW fail-open (an input that reproduces but should not), or a wrongful refusal of a real
+   central_G18 product pair shaped like unit_controls? Evidence for each.
+3. Does the amendment text match the code (claims, counts, scope)? List the mismatches.
+Classify the findings BLOCKER / MAJOR / MINOR. End with one line: BIND or DO NOT BIND.
