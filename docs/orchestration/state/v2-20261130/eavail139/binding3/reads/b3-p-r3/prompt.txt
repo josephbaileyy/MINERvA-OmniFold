@@ -1,0 +1,20 @@
+READ-ONLY DELTA CHECK, round 3 (of at most 4), of a NERSC job package. Read only the files in the current directory.
+No network. Never write anywhere except your one final report (printed to stdout). Cite file:line.
+
+The package (EAVAIL139-BINDING-3.md describes it) is binding 3's P job: one exclusive CPU job running four family
+drivers (configs config-p-*.json; driver eavail139_b3_job.py; equivalence tool eavail139_equiv.py; job script
+eavail139_b3p.sbatch.template; connect eavail139_b3p_connect.template.sh, filled as eavail139_b3p_connect.sh by
+fill_connect_b3.py). Round 2: r2-codex-report.txt and r2-grok-report.txt, both NOT READY with no BLOCKER; the lane's
+dispositions: DISPOSITIONS-r2.txt (FIXED items, and OPEN items with the lane's proposed default). The changes since
+round 2: p-r2-to-r3.diff; the files as they now stand are here; logs: receipt-*.txt.
+
+This is a DELTA check:
+1. For EACH item DISPOSITIONS-r2.txt lists as FIXED, one line: CLOSED or OPEN, with file:line. CLOSED means the defect
+   as described can no longer occur and the named test exercises it.
+2. For each item it lists as OPEN with a proposed residual, one line: is the default safe for a first production run
+   (yes/no, why, file:line)?
+3. Then: new defects in the CHANGED lines only (p-r2-to-r3.diff), severity BLOCKER/MAJOR/MINOR, file:line, a concrete
+   failing input. Nothing in unchanged lines; no style.
+4. Last line exactly one of: READY / NOT READY.
+
+The files here were copied from binding 3 commit ea00ce5e02d08cf10fd1a1d17e75a817f56a0bef (a local commit, fixed for this read).

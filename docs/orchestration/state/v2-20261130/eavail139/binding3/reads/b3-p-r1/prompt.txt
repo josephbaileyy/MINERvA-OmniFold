@@ -1,0 +1,30 @@
+READ-ONLY REVIEW, round 1, of a NERSC job package. Read only the files in the current directory. No network. Never
+write anywhere except your one final report (printed to stdout). Cite file:line.
+
+What it is (EAVAIL139-BINDING-3.md here; read sections 1-5 first): binding 3's "P job", one exclusive CPU compute job
+that runs four family drivers concurrently (cv, mp1, b5, re1; config-p-*.json). Each family re-expresses existing
+135 MeV npz dumps at a 139.57 MeV charged-pion mass by the patch tool's npz mode (eavail139_patch.py: a row-level
+C-NULL against the dump's source omnifile, then a write), 17 patches in all (MP-1 11, 5B PA/PB/PC/ALL, RE-1 3D/4D),
+plus four EQUIVALENCE UNITS (eavail139_equiv.py: E1 truth E_avail within 1 float32 ulp per row, E2 every other array
+bitwise equal, E3 each path's denominator equal to its stored histogram and every bin move a single-edge move within
+1 ulp of it; the 5D CV unit with --align-sentinels) that compare a patched member with a fresh re-dump of its source
+at 139.57 (nn_dump_inputs.py --eavail-pion-mass-mev 139.57). Every reused 135 input is sha-checked in-job (verify
+steps) against the EAVAIL139 inventory pin. The driver (eavail139_b3_job.py) is binding 2's in-job driver with its
+latest review fixes merged in, plus the verify and redump kinds. The connect (eavail139_b3p_connect.template.sh,
+filled as eavail139_b3p_connect.sh by fill_connect_b3.py) submits and fetches it from a laptop; the job script is
+eavail139_b3p.sbatch.template. 36 paths (protected-list.txt) must never be read except by the routes binding 3 section 4
+allows. Tests: test_*.py and receipt-*.txt.
+
+Check, with a concrete failing input for every finding:
+1. Can the job read a protected path, or any path outside its declared read set (including a CLI default path of a
+   called tool), on any branch? Is every reused input verified before its first use, by identity afterwards?
+2. Is each of the 17 patches and four units wired to the right dump, omnifile and axes (compare the configs with
+   section 3's table and the inventory rows quoted there)? Is ALL patched against its OWN merge?
+3. Do E1-E3 and the sentinel alignment hold as stated, or can a wrong patch PASS (or a right one FAIL spuriously)?
+4. Does every failure path stop fail-closed with evidence (STOP lines, receipts), including a signal/OOM kill of one
+   family while the other three run? Can a partial or stale product be mistaken for a clean one at fetch?
+5. The connect and job script: the quota (NEED_BYTES) and purge-age gates, the fence, the power gate, the deploy
+   checks, the fetch's completeness and member checks. Can any gate pass when it should refuse?
+6. Do the tests exercise what they claim (a test that passes for the wrong reason counts as a finding)? There is no
+   mutation receipt for the driver yet; say which predicates you would most want mutated.
+Severity BLOCKER / MAJOR / MINOR. No style. End with exactly one of: READY / NOT READY.

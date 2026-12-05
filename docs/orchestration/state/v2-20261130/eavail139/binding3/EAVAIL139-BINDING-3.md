@@ -1,0 +1,283 @@
+# EAVAIL139 BINDING 3 (DESIGN r1.3, 2026-12-04): the downstream compute binding, (b-compute), 2a-2k and order 3
+
+**By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing.** It is the design the code is
+written from. CP1 (the director, 2026-12-04): (b-compute) bound by 2026-12-06 18:00Z. (b-publish), the C-PUBLISH
+manifest and the generator switches, is a separate package, bound before order 5.
+
+**Scope of CP1 (the director, 2026-12-04, option (ii); recorded in the binding-3 DECISION):** CP1 (2026-12-06 18:00Z)
+means the P job (with the four equivalence units) plus the wave-1 U steps (2a, 2c/2c′, 2e, 2f, order 3) bound; waves 2
+and 3 bind by 2026-12-07 18:00Z.
+
+**Governs:** `EAVAIL139-V1-DECLARATION.md` r4, §2 orders 2a-2k and 3, and §4's controls. Joseph's scope (2026-12-04):
+Option R plus the cheap set; the cheap set's own bindings follow the core and never delay CP1 or CP2.
+
+## 1. The architecture: patch, then rerun
+
+Binding 1 showed the route: an existing 135 dump is re-expressed at 139.57 by `eavail139_patch.py`, whose own C-NULL
+re-reads the dump's source omnifile row by row and refuses on any mismatch, so no byte-reproduction of a re-dump is
+needed. (b-compute) does the same wherever a 135 dump still exists on pscratch, and reruns each historical consumer on
+the patched inputs with its own launcher:
+
+- **(P) patch jobs** (one compute job, binding 1's driver shape): MP-1's 11 variant lateral dumps, 5B's period dumps and
+  RE-1's 3D/4D dumps, each against its recorded source omnifile.
+- **(U) unfold and assembly jobs**, each the historical launcher with new input paths and pins (every changed byte to
+  the director): 2a/2b (S1), 2c/2c′ (Set A, the (e) CV, O5), 2d (A7, on binding 2's patched laterals), 2e (MP-1
+  unfolds), 2f/2h (5B jobs A/B), 2i (RE-1), 2j (EVW5D), 2k (PV prep, J1, J5).
+- **Order 3** (A9 generator grids): login builds at 139.57 from the recorded raw samples, `phi-t` EXCLUDED (the
+  recorded phi_t reused, sha-checked; the director, 2026-12-04).
+
+## 1a. The driver (eavail139_b3_job.py) carries binding 2 r2.2's fixes
+
+The driver is binding 2's driver plus the verify and redump kinds. Binding 2's r2.2 (codex's delta closure check
+b2-r2) is merged into it (a three-way merge from binding 2 r2.1): inputs by full identity, readers bound to staged
+inodes, receipt read rows with identity fields, a required verdict from stdout AND the receipt (the C-EXACT digest and
+reads checks only on C-EXACT receipts), partial removal while the fd holds the inode, auxiliary STOP writes that never
+hide the STOP line, any exception a STOP, the child environment scrubbed with PYTHONPATH inside the env, and the conda
+package set recorded (`env_check: "record"`: binding 3 has no pilot). The job script and P connect carry binding 2's
+M13 supervisor fix and the N1/N2/M8/M11 fetch fixes, and the D1/D2/D3/B4 gates.
+
+## 1b. The equivalence control units (the director, 2026-12-04: they replace O4 as route (A)'s production check)
+
+**No production record shows "patch ≡ re-dump" for any family.** What exists is binding 1's C-NULL (the patch reader
+reproduces the v1 dump bitwise before it shifts); the synthetic-fixture tests `nd-unfolding/tests/test_eavail139_patch.py:207-240`
+(a D4 v2 dump of a 135 loop, and unfold_nd at 139.57 on a 135 loop, equal the native-139.57 products); and the code
+design's D6 bound (at most 1 float32 ulp). **O4** (`EAVAIL139-DECLARATION.md:80`, one playlist's CV event loop at
+139.57 compared row by row) **stays offered and NOT run**; the four units below replace it as the production check.
+Search for an O4 receipt: `git grep -l O4 -- docs/orchestration/state/v2-20261130/eavail139` finds only the declaration
+and the code design.
+
+**Four units, one per dump family, run FIRST in the P job.** Each re-dumps ONE member at 139.57 through the D4 collector
+option (`nn_dump_inputs.py --eavail-pion-mass-mev 139.57`) on the same 135 source omnifile, and compares it with the
+patch of that member's existing dump:
+1. binding 1's 5D CV family: its cheapest member;
+2. MP-1 lateral: one variant (em_p1);
+3. 5B period: one period (PA);
+4. RE-1 3D/4D: the 3D dump.
+
+**The criteria, fixed here before submit:**
+- truth E_avail differs by at most 1 float32 ulp per row, and the count of rows that differ is recorded;
+- every other array is bitwise equal;
+- in denom_nd, EVERY event that changes bin must have its E_avail within 1 float32 ulp of the bin edge it crossed. A
+  move the ulp does not explain is a FAILURE ("counted" alone is not a criterion).
+
+**The 5D CV unit's alignment rule (the director, 2026-12-04; that unit ONLY, `--align-sentinels`).** Binding 1's A1 patch
+ran with `--rows legacy`, which keeps the −9999 truth-sentinel rows (KNOWN_ISSUES 76), while a fresh D4 re-dump uses
+today's collector, which drops them. So, before E1-E3, the patch's row arrays (MCgen, MCreco, pass_reco, pass_truth,
+w_truth, w_reco) are aligned:
+- the mask is defined BY VALUE: rows whose truth E_avail equals −9999 in the patch;
+- the re-dump must contain ZERO such rows, and the aligned-out count must be exactly 2,801;
+- the patch's non-sentinel rows keep their original order (a boolean mask: no sort, no join on keys), so E2's bitwise
+  equality on the row arrays is also the proof that the rows line up;
+- anything else refuses. Tests: a moved sentinel row and a non-sentinel row dropped from the re-dump both end in a
+  refusal or an E2 failure (`test_eavail139_equiv.py`, TestAlign).
+- residual (reads b3-p-r1, r2, r3): a sentinel moved between two rows that are equal in every stored field except
+  truth E_avail, where the surviving truth values differ by at most one float32 step, passes E1-E3. The patched
+  product then differs from the original only within E1-E3's tolerance: it is EQUAL UNDER E1-E3, not byte-identical
+  (the alignment filters an in-memory copy and never rewrites the patched npz). That tolerance is the acceptance rule
+  for every unit, so this case adds nothing beyond it.
+The other three families were dumped with today's collector and compare with no alignment.
+
+**Use:** a family's patch and its U steps are used only if that family's unit passes. A failing unit STOPs that family;
+the others continue.
+
+**Price:** about 0.5 node-h added to the P job (one node, serial, no extra queue wait).
+
+## 2. The inputs that already exist at 139.57 (binding 1, run2; binding 2)
+
+| product | path | sha256 | from |
+|---|---|---|---|
+| A1 | `$P/eav139-b1-run2/out/of_inputs_5d_v2.npz` | `3fcf34c2…` | binding 1 run2 (fetch-run2-20261203/manifest.txt:3) |
+| bkg copy | `$P/eav139-b1-run2/out/bkg_dump.npz` | `2addac8f…` | binding 1 run2 (copy of the protected original) |
+| A2 | `$P/eav139-b1-run2/out/bank_v2/` (cv.npz `a91ada46…`) | per file | binding 1 run2 |
+| A3 | `$P/eav139-b1-run2/out/bank_detector_v2/` | per file | binding 1 run2 |
+| A4 | `$P/eav139-b2-{pilot,prod}/<E>/out/lat_<E>_v2.npz` | from binding 2's receipts | binding 2 |
+
+## 3. The (P) patch set (existing 135 dumps; EAVAIL139 inventory run-20261201, stat and sha recorded)
+
+| set | dumps | source omnifiles | consumer |
+|---|---|---|---|
+| MP-1 (2e) | `$P/measurement-paper/phase1/mp1/s1/lateral/lat_<v>{,_bkg}.npz`, 11 variants | `…/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_<v>.root` (11) | MP-1 unfolds 60046417/19/21 |
+| 5B (2f/2h) | `$P/fd-ct-5b-20261030/dumps/{nn,lat}_<X>{,_bkg}.npz`, X in ALL/PA/PB/PC | `$P/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_<X>_zero.root` | 5B jobs A/B |
+| RE-1 (2i) | `$P/methods-paper/re1-20261022/out/{3d,4d}/of_inputs_{3d,4d}.npz` | the 3D/4D omnifiles (`7db0c27c…`, `5a1a7b9d…`) | RE-1 jobs |
+
+**The 5B reduction is shown, not asserted** (sha256 and size from the EAVAIL139 inventory, run-20261201,
+inventory.jsonl): nn_<X> and lat_<X> are byte-identical for every period, so no nn_<X> is patched (2f's check compares
+the originals, as job A did). **ALL is patched against its OWN merge (the director, 2026-12-04, replacing r0's "ALL is
+MP-1 zero's patch"):** nn_ALL = lat_ALL = MP-1's lat_zero at 135, but the two OMNIFILES are different bytes, and the
+patch recomputes truth E_avail from its omnifile, so equal 135 dumps do not make the 139.57 patches equal. 2f compares
+the two independent patches (§5b, R5); a difference refuses and is reported. **The P set is 17:** MP-1 11, 5B 4 (PA,
+PB, PC, ALL), RE-1 2 (with the 5D CV unit against A1).
+
+    d44966d21727ade9...  4841279316  fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root
+    7f9b3f8a94f53a3a...  4841279899  measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root
+
+    6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f    1548311762  fd-ct-5b-20261030/dumps/lat_ALL.npz
+    b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3     799215024  fd-ct-5b-20261030/dumps/lat_PA.npz
+    33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f     478955123  fd-ct-5b-20261030/dumps/lat_PB.npz
+    1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2     270149780  fd-ct-5b-20261030/dumps/lat_PC.npz
+    6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f    1548311762  fd-ct-5b-20261030/dumps/nn_ALL.npz
+    b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3     799215024  fd-ct-5b-20261030/dumps/nn_PA.npz
+    33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f     478955123  fd-ct-5b-20261030/dumps/nn_PB.npz
+    1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2     270149780  fd-ct-5b-20261030/dumps/nn_PC.npz
+    6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f    1548311762  measurement-paper/phase1/mp1/s1/lateral/lat_zero.npz
+
+OPEN: each set's dumper, so the patch tool's `--rows` choice and reader match (MP-1 and 5B laterals are
+`s5p_input_dumps.py lateral`; 5B's `nn_<X>` and RE-1's are `nn_dump_inputs.py`); the patch tool's
+`loop_mass_from_tfile` mtime rule on each source (all predate the marker cutoff; to confirm from the inventory).
+
+## 4. Protected reads, and their routes (cov2d's terms; the director's acceptances, 2026-12-04)
+
+- **The original 135 products** (N5 `of_inputs_5d.npz`, B5 `bkg_dump.npz`, the bank, bank_detector) are NOT read: every
+  consumer takes binding 1's 139.57 products or a patched dump.
+- **Fᵤ** `…/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root` (`5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb`: stageB `b-flux/flux_files.json:15` = c04-repair `REPORT.md:90`; S1's `--flux-universe-file`) and **F₀**
+  `…/baseline_flux/runEventLoopMC_MEFHC.root` (`d40aea69…`; MP-1, RE-1 inputs) and **cov_ptpl**
+  `…/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root` (`6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3`: `RESULT-20260923-issue26-issue5.md:24`; RE-1 F1b/F2): each through `eavail139_patch.py copy` in
+  its job (route (A)), passed explicitly, the default never reached (a test, as binding 2).
+- **The NuE file** (cov2d's protected path 1): route (A), a staged copy (25,403 B, `e38ad7d2…`), for every Python reader
+  in order 4 that the fence names; order 3's `phi-t` excluded and its unreachability tested.
+- **cov2d's fence** gets the full read set, both closures (binding 2's closure-scan test, generalised), the 44 NuE-grep
+  hits verbatim, and each reader's route.
+
+## 4b. Reused pscratch inputs: in-job sha checks and the purge-age check (the director's condition (b), 2026-12-04)
+
+- **In-job sha check:** every reused dump, omnifile and raw sample is sha-checked inside its job against the EAVAIL139
+  inventory (run-20261201) or its producer's record before use. A mismatch or a missing file is a refusal, never a
+  fallback.
+- **Bound to its readers (read b3-p-r3, item 1):** the identity a verify step recorded (ino, dev, size, mtime, ctime)
+  is re-checked immediately before every later step that declares the file as an input (the patch tools, the re-dump)
+  and again after it; a change at either point STOPs that family (a same-size rewrite moves ctime).
+- **Purge age:** pscratch purges by last ACCESS (atime) after 8 weeks. The 12-01 inventory recorded mtime, not atime.
+  The oldest mtimes are: A9 raw samples 68-188 days; the 3D/4D omnifiles 183/188 days; s5p gen5d 68 days; MP-1 45 days;
+  5B 35 days; RE-1 out 42 days; s1_assembly 40 days. All still existed on 12-01, so their atime is newer than their
+  mtime, but **our own O_NOATIME reads never refresh atime**, so a file read only that way ages toward the purge.
+- **The check:** a stat-only atime listing (`stat -c '%X %n'`, which does not move atime) of every reused input,
+  riding the next acked connect, compared with the 56-day window. Anything within 7 days of it is staged first (an
+  O_EXCL sha-checked copy into the job namespace) before its consumer is bound. Protected paths are not in this
+  listing: they are never reused, only copied by route (A) in-job.
+
+## 5b. 2f: job A's `check` for the patched periods (`fd_ct_check_v2.py`, glue only)
+
+The historical `fd_ct_period_inputs.py check` refuses patched inputs at two links the patch breaks (:257, the bkg
+meta's npz sha; :275-285, ALL = MP-1 lat_zero's bytes). `fd_ct_check_v2.py` replaces that one step and makes every
+other check of `run_check` with that module's OWN functions (`fdc.require`, `fdc.compare`, its POT readers,
+`write_json`, `fresh`); the module is not modified. Its receipt is in `run_unfold`'s schema, so `unfold` runs unmodified.
+- **R1** each patch receipt read once, its bytes at the pin the sha-pinned 2f config copies from the committed P fetch's
+  SHA256SUMS; role paths derived from the period (`b5/out/b5_<X>_v2.npz`, `mp1/out/mp1_zero_v2.npz`, `nn_<X>.npz`, ...).
+- **R2** the patch tool's npz record: mode, the exact seven-name C-NULL list, source and its inventory pin, the merge at
+  its inventory pin with one final C-NULL pass on it and its byte size, out and its sha now.
+- **R3** the unchanged bkg at its pin, `meta` and `bkg_reco` read as :255-256, the meta link re-bound through the source.
+- **R4** :251-253 on the ORIGINALS: nn_<X> and lat_<X> at their pins, `compare(nn, lat, NPZ_KEYS)` all true; the patched
+  npz holds the source's keys plus only the tool's two provenance keys.
+- **R5** (ALL) :280-285 on two independent patches: MP-1 zero's receipt through R1/R2 with source `MP1_ZERO["lat_npz"]`
+  and its own merge; `require(lat_zero_bkg, MP1_ZERO["lat_bkg"])`; `compare(patched ALL, patched MP-1 zero, NPZ_KEYS)`
+  and `compare(lat_ALL_bkg, lat_zero_bkg, BKG_KEYS)`. **Any difference refuses and is a reported result** (the director):
+  the keys and the rows that differ, as path-free counts, in `<out>.all-vs-mp1-zero.json`, brought to the director
+  before any fallback.
+- **R6** the merge receipt triple, the flux pin, data POT (non-finite and zero refuse), then `s5p_mc_truth_pred.py` on
+  the patched npz with its sha.
+- **2f's added reads, for cov2d's fence (by inventory pin):** each period's original `nn_<X>.npz` (PA, PB, PC, ALL) and
+  MP-1's `lat_zero_bkg.npz` (`f09727d0...`), beside lat_<X>, lat_<X>_bkg, the merges, MP-1's lat_zero.npz and zero merge,
+  and the P job's patched files and receipts. All unprotected pscratch.
+- **Identity (reads b3-glue-r2/r3):** each merge is opened once (O_NOFOLLOW), hashed through that fd and its identity
+  (ino, size, mtime, ctime; not st_dev, a per-client number) compared with P's recorded read and re-checked before the
+  receipt is written; no input path is or passes through a symlink.
+- **The accepted residual (the director, 2026-12-04):** the glue cannot authenticate its own argument pins. **Condition:**
+  the 2f config builder is DETERMINISTIC from the committed P fetch (its SHA256SUMS and manifest reproduce the config
+  byte for byte), a test shows it, and the 2f config goes to the director with the exact rebuild command, so the
+  director re-runs it and matches the config's sha before any GO. A second, stated residual: fdc's own readers (the
+  merge's POT, the merge triple's sha) open by path, so a rename-swap and swap-back of a regular file between two reads
+  needs another writer inside our own pscratch tree, which nothing in the job is.
+- **Tests and reads:** `test_fd_ct_check_v2.py` (67, against the REAL `fd_ct_period_inputs.py`, with a round trip
+  through its unmodified `run_unfold`); `mutants_fd_ct_check_v2.py` (64/64, each killed by its named test; an ERROR or
+  a timeout is INVALID). Reads: round 1 (both NOT READY), round 2 (Grok READY, codex NOT READY), round 3 (Grok READY,
+  codex NOT READY, no BLOCKER), round 4, the last (codex NOT READY, no BLOCKER; its items fixed in r1.4 and brought to
+  the director under the cap), each with its dispositions under `reads/b3-glue-r<k>/`. Read cap: up to 4 rounds (the director);
+  the 2026-12-06 06:00Z flag decides 2f/2g/2h's CP2 either way.
+
+## 5. Waves (CP2: wave 1 fetched by 2026-12-08 18:00Z)
+
+- **Wave 1** (no dependency on A4 or order 3): P (MP-1, 5B, RE-1); 2a S1 pilot; 2c/2c′; 2e MP-1 unfolds (after P);
+  2f 5B job A (after P); order 3 on login.
+- **Wave 2:** 2b (after 2a admitted); 2j (after 2c); 2g (login, after 2e, 2f); 2d (after binding 2); 2i, 2k (after 3).
+- **Wave 3:** 2h (after 2g).
+
+## 6. Controls carried from the declaration
+
+C-ZERO-SEED (2b's seed job), C-FLUXW (order 4, S1 assembly), C-PHI (order 4), C-SIZE unfolded (O5, 2c′, local after
+fetch).
+
+**C-EXACT is not a P control (the director, 2026-12-04, choice (b); read b3-p-r1 MAJOR 3).** P re-expresses existing
+135 products and changes only truth E_avail; C-NULL binds each patch to its own source omnifile. Whether that source's
+event population equals or is contained in the CV population is a property of the historical campaign's products,
+which P does not change. The residual, per family, with its two links (a sha-chain record of the historical campaign;
+what that campaign recorded about population against CV). Search: codex-school2, read-only, 2026-12-04
+(`reads/p-popcheck/`), this binding's directory excluded except binding 1's own fetch manifest:
+
+| family | sha chain (the historical record of the pin) | population against CV |
+|---|---|---|
+| 5D CV | A1: binding 1's fetch manifest, `binding1/receipts/fetch-run2-20261203/manifest.txt:3`; the CV omnifile `b6d2651c…`: `s5c/contract.json:15`, `s5p/contract.json:16` | the CV omnifile IS the CV population; s5c P2 reproduced `of_inputs_5d.npz`'s measured-data coordinates exactly (`s5c/contract.json:11`) |
+| MP-1 (11) | the laterals: `measurement-paper/phase1/mp1/s1-receipts/verify/unfold_verify.json:537-617`; the 11 merged omnifiles: **no committed record of their sha** (sizes only, `fd/receipts-ct/retention/ret1.out:63`); P pins them from the EAVAIL139 inventory | measured data only: each lateral dump required its data rows to equal `of_inputs_5d.npz`'s `measured` (`s5p_input_dumps.py:158-165`; `mp1/S1-REPORT.md:124-145`). **No check of the truth or MC population against CV is recorded.** |
+| 5B (PA, PB, PC, ALL) | `fd/receipts-ct/5b/run/inputs/check_{PA,PB,PC,ALL}.json` (dumps and merges) | PA, PB, PC: **no such check is recorded** (the recorded equality compared two dumps of each period's own merge, `FD-CT-5B-REPORT.md:89`). ALL: indirect, measured data only, through K1's byte equality with MP-1 `lat_zero.npz` (`FD-CT-5B-REPORT.md:100`, `FD-CT-5B-INPUTS.md:39`). |
+| RE-1 (3D, 4D) | the npz: `stageF/methods/re1/run2/receipts/SHA256SUMS.inputs:2,4`; the omnifiles: `RE1-AMENDMENT-DECLARATION.md:145-146` | **no such check is recorded** (each 3D/4D omnifile was paired with its own dimension's npz, `re1_inputs.sbatch:22-27`). |
+
+This is not a gap P introduces, and it is not "already checked": where the table says no check is recorded, none is.
+
+## 6b. The P package: accepted residuals and stated limits (the director, 2026-12-05)
+
+Accepted residuals (reads b3-p-r2/r3; reads/b3-p-r3/DISPOSITIONS.txt):
+- **5, the npz size ratio is a fill-time bound:** NEED_BYTES scales every dump by A1's measured patched/original
+  ratio, and nothing in the job caps bytes. ACCEPTED: the job sha-verifies every input, so the ratio cannot admit a
+  wrong file; the quota is taken one printed unit low, used one unit high, and the 10% margin to full quota remains.
+- **9, a job queued between the second fence and sbatch:** one SSH round trip, single operator. ACCEPTED, as for
+  binding 2.
+- **6, remote git status / a list swap / index flags:** the remote deploy runs under set -eC on a new root, and compute
+  checks HEAD, a clean status, the list's sha, plain `H` index flags and sha256sum -c before any driver. ACCEPTED.
+
+Round 4 was the last read. Under the director's STOP RULE a finding reopened code only if it could accept a wrong or
+unverified result, read or touch a protected path or bypass the guard, or charge beyond the cap or double-submit. Two
+did (rule a) and are fixed: the driver compares the identity each receipt RECORDS for a verified input with the
+verify-time identity (a swapped-and-restored directory); and the evidence refuses a steps.json row whose rc its step
+does not allow. Stated limits (codex, round 4, MINOR):
+- a regular tar member at a family or `<family>/out` path itself (for example `./mp1/out`) is written under OUT/out
+  before a STOP is reported; it stays inside OUT/out;
+- if caffeinate exits between the second queue snapshot and sbatch, the refusal is reported with exit 6 and a
+  "submission failed" line instead of exit 3; no sbatch call is made.
+
+## 7. OPEN for r1
+
+The per-step launcher diffs (from the codex inventory read, verified); the P job's config; each U job's config and
+caps; Fᵤ and cov_ptpl pins; the 5B and RE-1 dumper identification; the order-3 build commands (fluxfix-2/-3 recipe minus
+`phi-t`); prices per wave from the historical ledgers; the fence request.
+
+## 8. The wave-1 U steps (CP1 scope; r1)
+
+Each U step reruns its historical producer with only its input paths and pins changed (every changed byte goes to the
+director). The 135 originals are never read: N5 → A1 (`$P/eav139-b1-run2/out/of_inputs_5d_v2.npz`, `3fcf34c2…`), B5 →
+binding 1's unprotected copy (`$P/eav139-b1-run2/out/bkg_dump.npz`, `2addac8f…`, the original's recorded sha), the
+bank → A2 (`…/out/bank_v2/`), the detector dump → A3 (`…/out/bank_detector_v2/`), and the patched dumps → the P job's
+`$P/eav139-b3-p/<family>/out/<member>_v2.npz` (their shas from the fetched P receipts, committed before use).
+
+| step | historical producer (codex inventory read, verified) | the change | fetched products |
+|---|---|---|---|
+| 2c + 2c′ | `s5p_numerics.py --npz N5 --bkg B5 --config R --iters 5 --construction data --pairs <b:100+b>` × 50 (Set A) and `--pairs=-:-` (the (e) CV = O5), seed 42, rows of `state/s5p/s2-num-tasks.tsv:2-26` at abdc88c5 (repaired `--pairs=` form, 8af5d746) | N5 → A1, B5 → the copy, both by `--expect-*-sha256` | `data_b<b>_j<100+b>.npz` ×50, `data_b-_j-.npz` (O5: C-SIZE unfolded, the headline) |
+| 2a | `s5p_universe.py` rows of `{CM}/s1/tasks-pilot.tsv:2-9` (8 universes; `--npz --bkg --bank --flux-universe-file Fᵤ`, detector rows `--weights-dir`) | N5 → A1; B5 → copy; bank → A2; detector → A3; Fᵤ → route (A) copy (`5eecae84…`) | `S1_<tag>.npz` ×8 |
+| 2e | `s5p_numerics.py --npz lat_<v>.npz --bkg lat_<v>_bkg.npz --config R --iters 5 --construction data --pairs=-:- --tag mp1s1_<v>` ×11 | the npz → the P job's `mp1_<v>_v2.npz`; the bkg is unchanged (verified against the inventory) | `mp1s1_<v>_b-_j-.npz` ×11 |
+| 3 | login builds: `gen_to_xsec5d.py` (GENIE CV/MEC, NuWro, GiBUU), fluxfix `reweight` / `supplement` / `marginals` with the RECORDED phi_t (sha-checked), Tune v1 via `s5p_mc_truth_pred.py --npz A1` | `phi-t` excluded (its unreachability tested); truth E_avail at 139.57 in the builders | the 5D generator grids |
+| 2f | 5B job A: `fd_ct_period_inputs.py` stage-flux → merge → dump → **check** → unfold ALL | the dumps → the P job's patched periods (ALL included); `check` → `fd_ct_check_v2.py` (§5b) | `5b_ALL` unfold |
+
+**Admission order (from the inventory read):** S1's gates G2 and G4 compare against reference CVs (`data_b-_j-.npz`,
+`data_R.npz`, `k1_p5_rerun.npz`; the historical (e) CV). At 139.57 those references are 2c′'s O5 and the rebuilt CVs,
+so 2a may RUN in wave 1, but its admission is evaluated only after 2c/2c′ are fetched.
+
+**CP1, CP2 and the 2f fallback (the director, 2026-12-04, choice (iii); to be recorded in the binding-3 DECISION —
+until then this ruling is the citation):**
+- CP1 (2026-12-06 18:00Z): P, the 2a run, 2c/2c′, 2e and order 3 bound (2f too, if its check replacement clears).
+- CP2 stays as defined: wave 1, INCLUDING 2f, fetched by 2026-12-08 18:00Z.
+- 2f's check replacement is the first item after the P job. It is GLUE ONLY: it calls the patch tool's existing,
+  reviewed C-NULL (binding 1) on each patched period against its source, and writes no new comparison. Review covers
+  the wiring only: tests, mutants for the wiring, and a two-family delta read.
+- **The fallback trigger:** if the replacement has not cleared its reads by the 2026-12-06 06:00Z flag, the plan
+  switches to (ii) at CP1 with no further asking: CP2 = wave 1 minus 2f fetched by 12-08 18:00Z; 2f/2g/2h fetched by
+  12-09 18:00Z.
+- **The wave-2 critical path:** 2c → 2a admission (G2/G4 against the fetched 2c references, shas from those receipts)
+  → 2b.
