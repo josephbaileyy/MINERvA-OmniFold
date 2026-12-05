@@ -3907,45 +3907,35 @@ def r9_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
-# Batches R10 (QUAD4-PUB) and R11 (REGCOV), the director's rulings of 2026-12-05 on LR's two records (#1727, #1729).
-# Both paragraphs carry a codex-school2 confirm (gpt-6.2-sol): R10 ACCEPT, and R11's REVISE taken in full, with the
-# director's "are not calibrated significances" restored (state/note-readability-20261204/r10-r11/). The records are
-# pinned by sha256 (README and DESIGN re-pinned after #1732's caveat erratum, which also adds CAVEAT-NOTE.md), and the printed numbers are recomputed from their fields.
-R1011_FD = "measurement-paper/5d-community-20261024/fd"
-R1011_PINS = {
-    "quad4": (f"{R1011_FD}/quad4-pub-20261205/run-2/quad4.json", "a1288f09ca036880020825b5cf7f840b37a411edff7e09e915567f3bd6ef6240"),
-    "qdesign": (f"{R1011_FD}/quad4-pub-20261205/DESIGN.md", "770197571dde20ee6c181b5bd329f4fcbfe7cde456fe24fa9fd16143963f18ea"),
-    "qcode": (f"{R1011_FD}/quad4-pub-20261205/quad4_pub.py", "730a61ea3d031a70435c6ec4aa1691387e792ed0656584df4ca1a92c87614c3f"),
-    "regions": (f"{R1011_FD}/regcov-20261205/regions-2/regions.json", "5b333635650b120b849da879493596ce5a49f00e3d89c572010a755f4d00c88b"),
-    "rreadme": (f"{R1011_FD}/regcov-20261205/README.md", "3f0e7109a21bd57db804cc78089291eb7ff9920bb0e416bca0a8a8c9f92853bf"),
-    "rdesign": (f"{R1011_FD}/regcov-20261205/DESIGN.md", "f0ed5606d0ef7d3fa405dd0b2f02293e49f98420bd64b9e3258e83a17a756ddb"),
-    "cnote": (f"{R1011_FD}/regcov-20261205/regions-2/CAVEAT-NOTE.md", "ffb41cc1478eeba36e575f388f7e45c602b6c5dc907d1e2cbe18eeda7851367d"),
-    "nuwro": ("measurement-paper/phase1/mp3b/runA/out_r2/build_k1/nuwro_CH_xsec5d_full.npz", "b1f2bbf50d79835ac5782a9a1170a068227ae77aa1c391c17572482cd32f3f2a"),
+# Batch R10 (QUAD4-PUB), the director's ruling of 2026-12-05 on LR's record (#1727): codex-school2 confirm (gpt-6.2-sol)
+# ACCEPT (state/note-readability-20261204/r10-r11/). The records are pinned by sha256 and the printed numbers are
+# recomputed from their fields. R11 (REGCOV) was withdrawn from #1739 by the director, 2026-12-05: its region (a)
+# ratio is essentially Tune v1's overall normalization, so it returns with a normalization-free contrast.
+R10_FD = "measurement-paper/5d-community-20261024/fd"
+R10_PINS = {
+    "quad4": (f"{R10_FD}/quad4-pub-20261205/run-2/quad4.json", "a1288f09ca036880020825b5cf7f840b37a411edff7e09e915567f3bd6ef6240"),
+    "qdesign": (f"{R10_FD}/quad4-pub-20261205/DESIGN.md", "770197571dde20ee6c181b5bd329f4fcbfe7cde456fe24fa9fd16143963f18ea"),
+    "qcode": (f"{R10_FD}/quad4-pub-20261205/quad4_pub.py", "730a61ea3d031a70435c6ec4aa1691387e792ed0656584df4ca1a92c87614c3f"),
 }
-R1011_OVERRIDE = None  # the self-test plants altered records here
-R11_GONE = ("multinucleon deficit", "DIS", "$z=3.2$")  # never in R11's paragraph (the wording limits, region b's NuWro z)
+R10_OVERRIDE = None  # the self-test plants altered records here
 
 
 @functools.lru_cache(maxsize=1)
-def _r1011_load() -> dict:
+def _r10_load() -> dict:
     out = {}
-    for k, (rel, pin) in R1011_PINS.items():
+    for k, (rel, pin) in R10_PINS.items():
         raw = (STATE / rel).read_bytes()
         if hashlib.sha256(raw).hexdigest() != pin:
             out[k] = None
-        elif k in ("quad4", "regions"):
+        elif k == "quad4":
             out[k] = json.loads(raw)
-        elif k == "nuwro":
-            import io
-            import numpy as np
-            out[k] = json.loads(str(np.load(io.BytesIO(raw), allow_pickle=False)["meta_json"]))
         else:
             out[k] = raw.decode()
     return out
 
 
-def r1011_records() -> dict:
-    return R1011_OVERRIDE if R1011_OVERRIDE is not None else _r1011_load()
+def r10_records() -> dict:
+    return R10_OVERRIDE if R10_OVERRIDE is not None else _r10_load()
 
 
 def _gencmp_rule_src() -> str:
@@ -3955,7 +3945,7 @@ def _gencmp_rule_src() -> str:
 def _r10_diffs(s: dict[str, str]) -> bool:
     """d = S16 - S_pub over S_pub per quadrant, recomputed, printed to two decimals with its sign, in QA..QD order,
     which is the table's R00-R15 order; PUB is MINERvA:2021owq; every control passed."""
-    d = r1011_records()["quad4"]
+    d = r10_records()["quad4"]
     if d is None:
         return False
     q = d["quadrants"]
@@ -3966,13 +3956,13 @@ def _r10_diffs(s: dict[str, str]) -> bool:
             and cells == [[f"R{4 * i + j:02d}" for j in range(4)] for i in range(4)]
             and all(c.get("pass") is True or (c.get("pass") is None and c and all(v.get("pass") is True for v in c.values()))
                     for c in d["controls"].values())
-            and "the note's Ref. MINERvA:2021owq" in (r1011_records()["qdesign"] or ""))
+            and "the note's Ref. MINERvA:2021owq" in (r10_records()["qdesign"] or ""))
 
 
 def _r10_rule(s: dict[str, str]) -> bool:
     """QUAD4's rule is fd_gencmp.rule's two-sigma test, the one Appendix C's comparison without a constructed
     cross-covariance reports: the same bound line in both codes, the record's rule string, and appC's sentence."""
-    r = r1011_records()
+    r = r10_records()
     line = "lo, hi = 2 * abs(s16 - slow), 2 * np.sqrt(s16 ** 2 + slow ** 2)"
     return (r["quad4"] is not None and r["qcode"] is not None and line in r["qcode"] and line in _gencmp_rule_src()
             and "agree |d| <= 2|s16 - spub|; agree below a correlation |d| <= 2 sqrt(s16^2 + spub^2)" in r["quad4"]["rule"]
@@ -3982,7 +3972,7 @@ def _r10_rule(s: dict[str, str]) -> bool:
 def _r10_outcomes(s: dict[str, str]) -> bool:
     """Recomputed from d and the two sigmas: QA-QC agree at rho = 1 (so at every rho), QD only below rho*, which
     rounds down to 0.98; QD is R12-R15, the high-pT, high-p|| quadrant (sec5's fourth-quadrant sentence)."""
-    d = r1011_records()["quad4"]
+    d = r10_records()["quad4"]
     if d is None:
         return False
     out = {}
@@ -3998,99 +3988,13 @@ def _r10_outcomes(s: dict[str, str]) -> bool:
 
 
 def _r10_nojoint(s: dict[str, str]) -> bool:
-    r = r1011_records()
+    r = r10_records()
     return (r["qdesign"] is not None and r["quad4"] is not None
             and "No cross covariance can be formed, because the publication's universes and replicas are not public" in r["qdesign"]
             and "No joint statistic." in r["quad4"]["rule"])
 
 
-def _r11_reg() -> dict | None:
-    r = r1011_records()["regions"]
-    return None if r is None else r["regions"]
-
-
-def _r11_cover(s: dict[str, str]) -> bool:
-    """Region a is sec4:42's low-recoil grid; region b contains sec4:50's largest high-W excess cell."""
-    g = _r11_reg()
-    if g is None:
-        return False
-    a, b, t = g["regions"]["a"]["definition"], g["regions"]["b"]["definition"], text("sec4_higherdim.tex", s)
-    return (a == {"eavail": [0.0, 0.4], "q3": [0.4, 1.2]} and b == {"eavail": [1.5, 100.0], "W": [1.8, 100.0]}
-            and "$[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, respectively, for $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$" in t
-            and "For $1.5\\leq E_{\\mathrm{avail}}<3~\\mathrm{GeV}$, the largest ratio is" in t and "at $1.8\\leq W<2.2~\\mathrm{GeV}$" in t
-            and "\\label{sec:4d}" in s["sec4_higherdim.tex"] and "\\label{sec:eavailw-map}" in s["sec4_higherdim.tex"])
-
-
-def _r11_caveat(s: dict[str, str]) -> bool:
-    """The record's caveat for the universes, the omitted terms and the missing coverage test, and the note's own
-    statement that the reported covariance includes no bias term (sec5:58)."""
-    g = _r11_reg()
-    return (g is not None and g["caveat"] == "field-standard uncertainty: statistical and systematic universes, without the inflation, bias, response or run-period terms of the reported covariance, and without a coverage test"
-            and "the covariance includes no bias term" in text("sec5_multidim.tex", s)
-            and "of the reported covariance; the reported covariance includes no bias term.**" in (r1011_records()["cnote"] or ""))
-
-
-def _r11_vg(s: dict[str, str]) -> bool:
-    """Every printed z is (f - g)/sqrt(sigma^2 + V_g), recomputed, as the design states."""
-    g, dz = _r11_reg(), r1011_records()["rdesign"]
-    if g is None or dz is None:
-        return False
-    ok = "z_g = (f_R − g_R)/√(σ_R² + V_g,R)" in dz
-    for r, gs in (("a", ("tune", "nuwro_ch")), ("b", ("tune",))):
-        x = g["regions"][r]
-        for p in gs:
-            ok = ok and abs((x["f"] - x[f"g_{p}"]) / math.sqrt(x["sigma"] ** 2 + x[f"Vg_{p}"]) - x[f"z_{p}"]) < 1e-9
-    return ok
-
-
-def _r11_xsec(region: str, f_print: str, s_print: str):
-    def fact(s: dict[str, str]) -> bool:
-        g = _r11_reg()
-        if g is None:
-            return False
-        x = g["regions"][region]
-        m, e = f"{x['f']:.2e}".split("e")
-        return (f"{m}e{int(e)}" == f_print and f"{100 * x['rel_sigma']:.1f}" == s_print
-                and abs(x["sigma"] / x["f"] - x["rel_sigma"]) < 1e-12)
-    return fact
-
-
-def _r11_tune(s: dict[str, str]) -> bool:
-    g = _r11_reg()
-    if g is None:
-        return False
-    a, b = g["regions"]["a"], g["regions"]["b"]
-    return (f"{a['z_tune']:.1f}" == "2.5" and f"{b['z_tune']:.1f}" == "3.7" and a["f"] > a["g_tune"] and b["f"] > b["g_tune"]
-            and "MINERvA Tune v1** (`fetch/run-1/out-rcf.ugPCte/files/mnvtune_v1_xsec5d.npz`, meta \"analysis MC truth, w_truth\") is\n  in the analysis definitions" in (r1011_records()["rreadme"] or ""))
-
-
-def _r11_nuwro(s: dict[str, str]) -> bool:
-    """Region a's NuWro z, 21.09 on CH as 12/13 C + 1/13 H, in the generator's own W (fixed M_n) and angle (atan2),
-    and the README's ruling that region b prints no NuWro z."""
-    g, m, rd = _r11_reg(), r1011_records()["nuwro"], r1011_records()["rreadme"]
-    if g is None or m is None or rd is None:
-        return False
-    a = g["regions"]["a"]
-    return (f"{a['z_nuwro_ch']:.1f}" == "4.4" and a["f"] > a["g_nuwro_ch"]
-            and m["quantity"] == "dsigma per CH nucleon = (12/13) C12 + (1/13) H" and "M_n=0.939565" in m["definitions"]["W"]
-            and "atan2(pT,p||)" in m["phase_space"] and "**NuWro 21.09 on hydrocarbon**" in rd
-            and "Region (b) prints z against Tune v1 ONLY." in rd)
-
-
-def _r11_weights(s: dict[str, str]) -> bool:
-    return ("The secondary CH comparison weights the carbon and free-proton cross sections per nucleon by $12/13$ and $\\fvval{g-ch-hweight}$, respectively." in text("appC_supplementary.tex", s)
-            and _fv(s, "g-ch-hweight") == "1/13" and "All predictions use the analysis definitions of $W$ and the muon angle." in text("sec5_multidim.tex", s)
-            and _r11_nuwro(s))
-
-
-def _r11_notcal(s: dict[str, str]) -> bool:
-    g = _r11_reg()
-    return (g is not None and g["caveat"].endswith("and without a coverage test")
-            and (_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
-            and "\\phantomsection\\label{sec:sixteen-cell-closure-tunes} For the sixteen-cell cross section, the joint regions contain the truth in \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} draws across both tunes and band variants." in s["sec5_multidim.tex"])
-
-
-R1011_CLAIMS = (
+R10_CLAIMS = (
     ("R10-1: the four quadrant differences from MINERvA's published result, +1.15/+0.12/-0.85/+2.43% (quad4.json, recomputed)",
      "sec5_multidim.tex", "Relative to MINERvA's published result~\\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\\%$, $+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order of Table~\\ref{tab:five-dimensional-regions}.",
      _r10_diffs),
@@ -4103,53 +4007,19 @@ R1011_CLAIMS = (
     ("R10-4: no joint chi2 without MINERvA's universes (quad4 DESIGN.md, the record's rule)", "sec5_multidim.tex",
      "No joint $\\chi^2$ can be formed, since the cross-covariance between the two results needs MINERvA's universes, which are not public.",
      _r10_nojoint),
-    ("R11-0: the two regions cover sec4's low-recoil grid and its largest high-W excess cell (regions.json definitions)",
-     "sec5_multidim.tex", "Two coarse regions of the five-dimensional result cover the low-recoil and high-$W$ features of Secs.~\\ref{sec:4d} and~\\ref{sec:eavailw-map}, which come from the 4D and purity-subtracted unfoldings.",
-     _r11_cover),
-    ("R11-1: field-standard universes, no coverage test (regions.caveat)", "sec5_multidim.tex",
-     "The field-standard uncertainties come from statistical and systematic universes and have no coverage test.", _r11_caveat),
-    ("R11-2: no inflation, response or run-period term, and the reported covariance has no bias term (regions.caveat, sec5:58)",
-     "sec5_multidim.tex", "They omit the inflation, response, and run-period terms of the reported covariance and include no bias term.",
-     _r11_caveat),
-    ("R11-3: V_g added in each z, every printed z recomputed (regcov DESIGN.md)", "sec5_multidim.tex",
-     "For each $z$, the prediction's finite-simulation variance is added to the field-standard variance.", _r11_vg),
-    ("R11-4: region a, 5.56e-39 +- 4.4% (regions.a.f, rel_sigma)", "sec5_multidim.tex",
-     "The integrated cross section from the five-dimensional result in the low-recoil region $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$ is $5.56\\times10^{-39}\\,\\mathrm{cm}^2$ per nucleon $\\pm4.4\\%$.",
-     _r11_xsec("a", "5.56e-39", "4.4")),
-    ("R11-5: region b, 1.17e-38 +- 4.4% (regions.b.f, rel_sigma)", "sec5_multidim.tex",
-     "In the region $E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$, $W\\geq1.8~\\mathrm{GeV}$ it is $1.17\\times10^{-38}\\,\\mathrm{cm}^2$ per nucleon $\\pm4.4\\%$.",
-     _r11_xsec("b", "1.17e-38", "4.4")),
-    ("R11-6: above Tune v1 by z 2.5 and 3.7, Tune v1 in the analysis definitions (regions z_tune, README)", "sec5_multidim.tex",
-     "The result lies above MINERvA Tune v1 by $z=2.5$ in the low-recoil region (a low-recoil discrepancy) and by $z=3.7$ at high available energy and mass (a kinematic excess).",
-     _r11_tune),
-    ("R11-7: above NuWro 21.09 on CH in its own definitions by z 4.4, region a only (regions, NuWro meta, README)",
-     "sec5_multidim.tex", "In the low-recoil region it also lies above NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, by $z=4.4$.",
-     _r11_nuwro),
-    ("R11-8: the CH weights are App. C's and the definitions differ from sec5's analysis definitions", "sec5_multidim.tex",
-     "This prediction uses the carbon and free-proton weights of the secondary CH comparison of Appendix~\\ref{app:cell-generator-comparisons}, and its definitions of $W$ and the muon angle differ from those used in the cell comparisons above.",
-     _r11_weights),
-    ("R11-9: not calibrated significances, no coverage test, the 1-14 of 300 count (regions.caveat, ll5d macros)",
-     "sec5_multidim.tex", "These $z$ values are not calibrated significances: the uncertainty has no coverage test, and the sixteen-cell joint regions contained the truth in \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} draws across both held-out tunes and band variants (Sec.~\\ref{sec:sixteen-cell-closure-tunes}).",
-     _r11_notcal),
 )
 
 
-def r1011_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+def r10_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out = []
-    for lab, f, sent, fact in R1011_CLAIMS:
+    for lab, f, sent, fact in R10_CLAIMS:
         n = text(f, sources).count(sent)
         try:
             good = fact(sources)
         except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
             good = False
-            print(f"  R10/R11 record error: {type(e).__name__} {e}")
+            print(f"  R10 record error: {type(e).__name__} {e}")
         out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
-    t = text("sec5_multidim.tex", sources)
-    i = t.find("Two coarse regions of the five-dimensional result cover")
-    para = t[i:t.find("\\subsubsection{Simulation-calibrated tests", i)] if i >= 0 else ""
-    left = [p for p in R11_GONE if p in para]
-    out.append(("R11-GONE: R11's paragraph never says 'multinucleon deficit' or 'DIS', nor prints region b's NuWro z",
-                bool(para) and not left, f"paragraph found {bool(para)}" + (f"; found {left}" if left else "")))
     return out
 
 
@@ -4451,7 +4321,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += r7_claims(sources)
     rows.append(ben_freeze_row(sources))
     rows += r9_claims(sources)
-    rows += r1011_claims(sources)
+    rows += r10_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -5227,50 +5097,35 @@ def _r9_self_test(base: dict[str, str]) -> tuple[int, bool]:
     return caught, ok
 
 
-def _r1011_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """R10's and R11's rows: a meaning change in each sentence, an altered note passage, and each altered record must
+def _r10_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R10's rows: a meaning change in each sentence, an altered note passage, and each altered record must
     fail the row it names. Returns (caught, ok)."""
     import copy
-    global R1011_OVERRIDE
+    global R10_OVERRIDE
     caught, ok = 0, True
-    keys = ("10-1", "10-2", "10-3", "10-4", "11-0", "11-1", "11-2", "11-3", "11-4", "11-5", "11-6", "11-7", "11-8", "11-9")
-    lab = {k: R1011_CLAIMS[i][0] for i, k in enumerate(keys)}
-    lab["GONE"] = "R11-GONE: R11's paragraph never says 'multinucleon deficit' or 'DIS', nor prints region b's NuWro z"
+    keys = ("10-1", "10-2", "10-3", "10-4")
+    lab = {k: R10_CLAIMS[i][0] for i, k in enumerate(keys)}
 
     def expect(what, trial, ks) -> None:
         nonlocal caught, ok
         got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
         if {lab[k] for k in ks} <= got:
-            caught += 1; print(f"  caught      r10/r11: {what}")
+            caught += 1; print(f"  caught      r10: {what}")
         else:
-            ok = False; print(f"  NOT CAUGHT  r10/r11: {what} (failing {sorted(got)})")
-    s5, s4, sc = "sec5_multidim.tex", "sec4_higherdim.tex", "appC_supplementary.tex"
+            ok = False; print(f"  NOT CAUGHT  r10: {what} (failing {sorted(got)})")
+    s5, sc = "sec5_multidim.tex", "appC_supplementary.tex"
     for k, f, old, new in (
             ("10-1", s5, "$+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order", "$+0.12\\%$, $-0.85\\%$, and $+2.48\\%$, in the order"),
             ("10-2", s5, "require each difference to lie within twice its combined uncertainty", "require each difference to lie within its combined uncertainty"),
             ("10-3", s5, "agrees below a correlation of 0.98.", "agrees below a correlation of 0.99."),
             ("10-4", s5, "which are not public.", "which are public."),
-            ("11-0", s5, "cover the low-recoil and high-$W$ features", "cover the low-recoil and low-$W$ features"),
-            ("11-1", s5, "universes and have no coverage test.", "universes and have a coverage test."),
-            ("11-2", s5, "and include no bias term.", "and include a bias term."),
-            ("11-3", s5, "the prediction's finite-simulation variance is added", "the prediction's finite-simulation variance is not added"),
-            ("11-4", s5, "is $5.56\\times10^{-39}\\,\\mathrm{cm}^2$ per nucleon", "is $5.66\\times10^{-39}\\,\\mathrm{cm}^2$ per nucleon"),
-            ("11-5", s5, "$W\\geq1.8~\\mathrm{GeV}$ it is $1.17", "$W\\geq1.4~\\mathrm{GeV}$ it is $1.17"),
-            ("11-6", s5, "by $z=2.5$ in the low-recoil region", "by $z=3.5$ in the low-recoil region"),
-            ("11-7", s5, "in the generator's own kinematic definitions, by $z=4.4$", "in the analysis definitions, by $z=4.4$"),
-            ("11-8", s5, "differ from those used in the cell comparisons above.", "match those used in the cell comparisons above."),
-            ("11-9", s5, "These $z$ values are not calibrated significances:", "These $z$ values are calibrated significances:"),
-            ("GONE", s5, "(a kinematic excess).", "(a kinematic excess) and by $z=3.2$ against NuWro."),
             ("10-2", sc, "the two low-$p_T$ quadrants agree at every assumed correlation.", "the two low-$p_T$ quadrants agree at most assumed correlations."),
-            ("10-3", s5, "At high $p_T$ and high $p_\\parallel$, a fourth selects", "At high $p_T$ and low $p_\\parallel$, a fourth selects"),
-            ("11-0", s4, "the largest cell-integrated excess is $4.1\\times10^{-40}\\,\\mathrm{cm}^2$ per nucleon at $1.8\\leq W<2.2~\\mathrm{GeV}$", "the largest cell-integrated excess is $4.1\\times10^{-40}\\,\\mathrm{cm}^2$ per nucleon at $1.4\\leq W<1.8~\\mathrm{GeV}$"),
-            ("11-2", s5, "the covariance includes no bias term", "the covariance includes a bias term"),
-            ("11-8", s5, "All predictions use the analysis definitions of $W$ and the muon angle.", "All predictions use the generators' definitions of $W$ and the muon angle.")):
+            ("10-3", s5, "At high $p_T$ and high $p_\\parallel$, a fourth selects", "At high $p_T$ and low $p_\\parallel$, a fourth selects")):
         if base[f].count(old) != 1:
-            ok = False; print(f"  NOT FOUND   r10/r11 mutation {old!r}"); continue
+            ok = False; print(f"  NOT FOUND   r10 mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
         expect(f"{k}: {old} -> {new}", trial, (k,))
-    rec = _r1011_load()
+    rec = _r10_load()
 
     def q(k, path, val):
         def f(d):
@@ -5280,8 +5135,6 @@ def _r1011_self_test(base: dict[str, str]) -> tuple[int, bool]:
             x[path[-1]] = val
         return f
 
-    def reg(r, field, val):
-        return lambda d: d["regions"]["regions"]["regions"][r].__setitem__(field, val)
     S16 = rec["quad4"]["quadrants"]["QD"]["sixteen"]["S16"]
     for what, plant, ks in (
             ("QD's sixteen-cell sum 0.1% higher", q("QD", ("sixteen", "S16"), S16 * 1.001), ("10-1",)),
@@ -5290,28 +5143,17 @@ def _r1011_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("QUAD4's code without the two-sigma line", lambda d: d.__setitem__("qcode", d["qcode"].replace("lo, hi = 2 * abs", "lo, hi = 2.5 * abs")), ("10-2",)),
             ("QC's difference at three combined sigma", q("QC", ("d",), 3 * (rec["quad4"]["quadrants"]["QC"]["sixteen"]["sigma16"] ** 2 + rec["quad4"]["quadrants"]["QC"]["published"]["sigma"] ** 2) ** 0.5), ("10-3",)),
             ("QD's recorded rho* 0.99", q("QD", ("rho_star",), 0.99), ("10-3",)),
-            ("the caveat note without its no-bias reading", lambda d: d.__setitem__("cnote", d["cnote"].replace("the reported covariance includes no bias term.**", "the reported covariance includes a bias term.**")), ("11-1", "11-2")),
             ("the design says the universes are public", lambda d: d.__setitem__("qdesign", d["qdesign"].replace("replicas are not public", "replicas are public")), ("10-4",)),
-            ("region b from W >= 1.4", lambda d: d["regions"]["regions"]["regions"]["b"]["definition"].__setitem__("W", [1.4, 100.0]), ("11-0",)),
-            ("the caveat with a coverage test", lambda d: d["regions"]["regions"].__setitem__("caveat", d["regions"]["regions"]["caveat"].replace("without a coverage test", "with a coverage test")), ("11-1", "11-2", "11-9")),
-            ("region a's V_g for Tune v1 dropped from z", reg("a", "Vg_tune", 0.0), ("11-3",)),
-            ("region a's f at 5.66e-39", reg("a", "f", 5.66e-39), ("11-4",)),
-            ("region b's rel_sigma 4.6%", reg("b", "rel_sigma", 0.046), ("11-5",)),
-            ("region a's Tune z 2.6", reg("a", "z_tune", 2.6), ("11-6",)),
-            ("region a's NuWro z 4.5", reg("a", "z_nuwro_ch", 4.5), ("11-7",)),
-            ("the NuWro file in the struck-nucleon W", lambda d: d["nuwro"]["definitions"].__setitem__("W", "struck-nucleon mass"), ("11-7", "11-8")),
-            ("the NuWro file on carbon only", lambda d: d["nuwro"].__setitem__("quantity", "dsigma per C12 nucleon"), ("11-7", "11-8")),
-            ("the README prints region b's NuWro z", lambda d: d.__setitem__("rreadme", d["rreadme"].replace("Region (b) prints z against Tune v1 ONLY.", "Region (b) prints both z.")), ("11-7",)),
-            ("each record fails its pin", lambda d: d.update({k: None for k in d}), ("10-1", "10-2", "10-3", "10-4", "11-0", "11-1", "11-3", "11-4", "11-5", "11-6", "11-7", "11-9"))):
+            ("each record fails its pin", lambda d: d.update({k: None for k in d}), ("10-1", "10-2", "10-3", "10-4"))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:
-            ok = False; print(f"  NOT FOUND   r10/r11 record plant {what}"); continue
+            ok = False; print(f"  NOT FOUND   r10 record plant {what}"); continue
         try:
-            R1011_OVERRIDE = d
+            R10_OVERRIDE = d
             expect(f"record: {what}", dict(base), ks)
         finally:
-            R1011_OVERRIDE = None
+            R10_OVERRIDE = None
     return caught, ok
 
 
@@ -6844,7 +6686,7 @@ def self_test() -> int:
     caught += c; ok = ok and o
     c, o = _r9_self_test(base)
     caught += c; ok = ok and o
-    c, o = _r1011_self_test(base)
+    c, o = _r10_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
