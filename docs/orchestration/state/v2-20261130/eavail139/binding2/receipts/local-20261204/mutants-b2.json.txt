@@ -1,9 +1,9 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "b263b53a7b85c03545b0277cb795a1e54d7cb54ccb52e9d6ea22970409d5b872",
+ "harness_sha256": "8fe2b758b3c77a83275ef1b6fa2b02d92098184d2a85592d3192e1c05f73c6f7",
  "files": {
-  "eavail139_b2_job.py": "ff96aff0870b54bb08801409ca3724c0a0b58da5fe458bfe9ebadedc7865a0d2",
-  "test_eavail139_b2_job.py": "f6b21d512ddcadfeb8383d7f8fe3ec3834b0b29e9427f9a9164463f53ee1518e",
+  "eavail139_b2_job.py": "2241a8be39a8e503e0b27c6eebf6a37b840ce135f429f723139e4e84b6ed19f8",
+  "test_eavail139_b2_job.py": "8725009bc7407eefedc6ad6e54ec5f28e4933daef116ac578e5a8e970f8489e6",
   "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
   "fill_connect_b2.py": "135d5ca42612391c0b0407184a252cc6f8f23f45bddb92d4c76299bf568b45f2",
@@ -12,7 +12,7 @@
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 72,
+   "tests": 77,
    "not_ok": []
   },
   "cexact": {
@@ -27,6 +27,41 @@
   }
  },
  "mutants": [
+  {
+   "target": "job",
+   "name": "R4_CONFIG_ENV_SCRUB_OFF",
+   "test": "test_r4_a_config_that_restores_a_scrubbed_variable_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_MANIFEST_NOT_EXCLUSIVE",
+   "test": "test_r2_a_manifest_made_by_another_writer_is_never_replaced",
+   "verdict": "killed",
+   "why": "test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_VERDICT_DIGEST_CONTRADICTION_OFF",
+   "test": "test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses",
+   "verdict": "killed",
+   "why": "test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_RECEIPT_MODE_OFF",
+   "test": "test_r4_a_receipt_of_another_mode_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_receipt_of_another_mode_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R4_HOOK_PY_ONLY",
+   "test": "test_r4_a_sitecustomize_package_on_pythonpath_refuses",
+   "verdict": "killed",
+   "why": "test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL"
+  },
   {
    "target": "job",
    "name": "P5_SLURM_OFF",
@@ -543,7 +578,7 @@
    "name": "STARTUP_HOOK_OFF",
    "test": "test_p_r1_a_startup_hook_on_pythonpath_refuses",
    "verdict": "killed",
-   "why": "test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL"
+   "why": "test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -554,7 +589,7 @@
   }
  ],
  "summary": {
-  "mutants": 75,
-  "killed": 75
+  "mutants": 80,
+  "killed": 80
  }
 }

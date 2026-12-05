@@ -1,3 +1,9 @@
+2026-12-05T00:56:23Z
+job:R4_CONFIG_ENV_SCRUB_OFF: killed (test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL)
+job:R2_MANIFEST_NOT_EXCLUSIVE: killed (test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL)
+job:R4_VERDICT_DIGEST_CONTRADICTION_OFF: killed (test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses FAIL)
+job:R4_RECEIPT_MODE_OFF: killed (test_r4_a_receipt_of_another_mode_refuses FAIL)
+job:R4_HOOK_PY_ONLY: killed (test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL)
 job:P5_SLURM_OFF: killed (test_not_in_slurm_refused FAIL)
 job:P4_NS_RELATED_OFF: killed (test_namespace_related_to_protected_refused FAIL)
 job:P2_UNKNOWN_KIND_OFF: killed (test_unknown_kind_refused FAIL)
@@ -71,6 +77,8 @@ fill:FILL_CAP_MARGIN_OFF: killed (test_m17_the_boundary FAIL)
 fill:FILL_ROSTER_OFF: killed (test_m18_a_config_outside_the_roster_refuses FAIL)
 fill:FILL_CONFIG_FIELDS_OFF: killed (test_m18_a_config_with_another_field_refuses FAIL)
 job:DECLARED_INPUTS_UNREAD_OFF: killed (test_p_r1_a_receipt_must_record_reading_every_declared_input FAIL)
-job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL)
+job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more))
 job:CONFIG_SHAPE_OFF: killed (test_p_r1_a_null_config_is_a_config_refusal FAIL)
-mutants: 75/75 killed
+mutants: 80/80 killed
+rc=0
+2026-12-05T01:01:09Z

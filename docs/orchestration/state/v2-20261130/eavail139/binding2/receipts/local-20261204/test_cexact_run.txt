@@ -22,6 +22,6 @@ test_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ..
 test_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 0.011s
+Ran 20 tests in 0.018s
 
 OK

@@ -18,6 +18,9 @@ test_npz_member_refused (__main__.TestFetch.test_npz_member_refused) ... ok
 test_p_r1_evidence_refusals (__main__.TestFetch.test_p_r1_evidence_refusals)
 read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job ... ok
 test_p_r1_partials_and_strays_refuse (__main__.TestFetch.test_p_r1_partials_and_strays_refuse) ... ok
+test_r4_a_stop_that_left_no_driver_log_still_collects_the_incident_receipts (__main__.TestFetch.test_r4_a_stop_that_left_no_driver_log_still_collects_the_incident_receipts) ... ok
+test_r4_a_symlinked_log_or_endpoint_level_exits_9 (__main__.TestFetch.test_r4_a_symlinked_log_or_endpoint_level_exits_9) ... ok
+test_r4_the_collection_takes_logs_and_small_files_only (__main__.TestFetch.test_r4_the_collection_takes_logs_and_small_files_only) ... ok
 test_regular_2_refused (__main__.TestFetch.test_regular_2_refused) ... ok
 test_stop_lines_exit_8 (__main__.TestFetch.test_stop_lines_exit_8) ... ok
 test_unlogged_job_refused_locally (__main__.TestFetch.test_unlogged_job_refused_locally) ... ok
@@ -48,10 +51,12 @@ test_quota_headroom_under_one_endpoint_refuses_before_any_write (__main__.TestSu
 test_quota_records_the_capped_par (__main__.TestSubmit.test_quota_records_the_capped_par) ... ok
 test_quota_units_are_bytes_at_the_4_to_3_boundary (__main__.TestSubmit.test_quota_units_are_bytes_at_the_4_to_3_boundary)
 showquota's TiB is 2**40 bytes; STAGE_BYTES 53,845,919,075 and KEEP_BYTES 4,674,175,571 are measured decimal ... ok
+test_r4_a_quota_cap_that_adds_a_wave_refuses (__main__.TestSubmit.test_r4_a_quota_cap_that_adds_a_wave_refuses)
+read b2-r4: production's wall is priced for ceil(9 / PAR) waves, so a quota cap that adds one refuses. ... ok
 test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 48 tests in 162.202s
+Ran 52 tests in 122.613s
 
 OK
