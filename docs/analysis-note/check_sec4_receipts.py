@@ -1900,8 +1900,7 @@ ABSENT_DRIVERS = ("main_note", "main_primer")
 # file, say). Every exemption is printed on each run, so no exception is silent, and an exemption whose phrase is no
 # longer in its file is reported STALE on each run, so it is removed then.
 ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {
-    # B3-8's withdrawn form in Sec. 1, which is under Ben's FREEZE (the director's ruling (b), 2026-12-02)
-    "closes 52\\% of the integrated gap": (("sec_intro.tex", "Ben's §1 FREEZE; the fix is ledger batch 1 row 5, for Ben"),),
+    # (empty since R8: B3-8's Sec. 1 form stood after Ben's marker, which DECISION-20261205 opened, and R8 rewrote it)
 }
 # ABSENT row label -> the file the phrase lived in before a structure move (the self-test re-inserts it there too).
 ABSENT_MOVED_FROM: dict[str, str] = {
@@ -2542,8 +2541,7 @@ BATCH3W_CLAIMS = (
     ("B3-2: the Tune v1 share prints the bound area-weighted \\tuneVoneTot (0.8946 -> 0.89), not a literal 0.91",
      "sec3_twod.tex",
      "The GENIE 2.12.6 prediction with MINERvA Tune v1 in Ref.~\\cite{MINERvA:2021owq} gives about "
-     "$\\fpeval{100*\\tuneVoneTot}\\%$ of its integrated cross section, with the deficit concentrated near the peak of the "
-     "$p_T$ spectrum.",
+     "$\\fpeval{100*\\tuneVoneTot}\\%$ of its integrated cross section.",
      lambda d, s: _b3w_tunev1(s)),
     ("B3-3: joint regions under-cover at both tunes under C_T rebuilt at each tune, with C_model_abs and without C_run "
      "(score_<T>.json and G2R verdicts; cov2d_blocks.py:144; REGRADE MEASURES)", "sec3_twod.tex",
@@ -2589,8 +2587,8 @@ BATCH3W_CLAIMS = (
      lambda d, s: _b3w_dip(d)),
 )
 
-# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence is Ben's FREEZE and goes to Joseph's ledger
-# for Ben: its form is exempt in sec_intro.tex only (ABSENT_EXEMPT), and reported STALE once Ben's edit removes it.
+# The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence stood after Ben's marker; batch R8
+# rewrote it (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker), so its form now stays out everywhere.
 BATCH3W_ABSENT = (
     ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec3_twod.tex",
      "median signed fractional residual"),
@@ -2608,7 +2606,7 @@ BATCH3W_ABSENT = (
      "appA_methods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
     ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec4_higherdim.tex",
      "closes $52\\%$ of the integrated gap"),
-    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out except in sec_intro.tex (Ben's FREEZE, exempt)",
+    ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out, sec_intro.tex included (R8)",
      "sec4_higherdim.tex", "closes 52\\% of the integrated gap"),
 )
 
@@ -3290,6 +3288,9 @@ LIT_DOIS = {  # texkey -> (arXiv number, DOI), from INSPIRE's records, 2026-12-0
     "NOvA:2024zmr": ("2410.05526", "10.1103/PhysRevD.111.052009"),
     "T2K:2025kdk": ("2503.06843", "10.1103/wcn1-4tyl"),
 }
+LIT_TITLES = {  # texkey -> title, converted from the APS (PRD) title in its INSPIRE record, fetched 2026-12-04
+    "NOvA:2024zmr": 'Measurement of $d^{2}\\sigma/d|\\vec{q}|dE_{\\mathrm{avail}}$ in charged current $\\nu_{\\mu}$-nucleus interactions at $\\langle E_{\\nu}\\rangle=1.86\\,\\mathrm{GeV}$ using the NOvA Near Detector',
+}
 LIT_OVERRIDE = None  # the self-test plants an altered bib or record state here
 _LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with fake data "
              "from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,"
@@ -3310,11 +3311,13 @@ def lit() -> dict:
 
 
 def _lit_fact(d: dict, s: dict) -> bool:
-    """Each new entry occurs once with its arXiv number and INSPIRE DOI; the read records are committed; and the
-    passage's raw source carries the Search line ending in the records' commit."""
+    """Each new entry occurs once with its arXiv number and INSPIRE DOI, and with its LIT_TITLES title; the read
+    records are committed; and the passage's raw source carries the Search line ending in the records' commit."""
     for key, (eprint, doi) in LIT_DOIS.items():
         ent = re.findall(r"@article\{" + re.escape(key) + r",(.*?)\n\}", d["bib"], re.S)
         if len(ent) != 1 or f'eprint = "{eprint}"' not in ent[0] or f'doi = "{doi}"' not in ent[0]:
+            return False
+        if key in LIT_TITLES and 'title = "{' + LIT_TITLES[key] + '}"' not in ent[0]:
             return False
     need = {"lit-coverage/SUMMARY.txt", "lit-sentence/FINAL-LIT-SENTENCE.txt", "lit-sentence/grok/out.txt",
             "lit-sentence/codex2/out.txt", "lit-coverage/grok/out.txt", "lit-coverage/codex2/out.txt"}
@@ -3327,6 +3330,290 @@ LIT_CLAIMS = (
     ("LIT Sec. 6.2: the literature passage, its Search line @ the read records' commit, and the four new bib entries' "
      "INSPIRE DOIs", "sec6_conclusions.tex", _LIT_TEXT, lambda d, s: _lit_fact(d, s)),
 )
+
+
+# Follow-ups to the 2026-12-04 Grok citation check of note/v1 (director-approved wording). B3-2b and B3-2c extend
+# B3-2: where in pT the Tune v1 deficit lies and that both unfolded results share the excess, from
+# tunev1-integral/pt_profile.py. ASC-1 and ASC-2 bind the comparison with the low-recoil measurement to its producer
+# (nd-unfolding/compare_ascencio_fullcov.py), the published supplement's q3 bins, and RE-1's configuration (e) values.
+PTPROF_JSON = "note-audit-20261202/tunev1-integral/out/pt_profile.json"
+PTPROF_SHA = "df487f87a951f2d891d72d5bd6d35ba42e1e7aef93c94c16f42ecc8dc0f77c67"
+ASC_PY = "nd-unfolding/compare_ascencio_fullcov.py"
+ASC_SUPP = "3d-unfolding/genie/ascencio_2110.13372_supplemental.txt"
+ASC_RE1 = "docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md"
+ASC_PINS = (  # (path, first cited line, quoted text, whitespace collapsed)
+    (ASC_PY, 12, "phase space theta<20deg, 1.5<p_mu<20 GeV, q3<1.2 GeV."),
+    (ASC_PY, 17, "q3 super-bins {0-0.2, 0.2-0.4, 0.4-0.6, 0.6-1.2} (exact merges of both sides);"),
+    (ASC_PY, 53, "PZ_MU_MAX = 20.0 # their muon momentum cut (GeV); our pz edge aligns exactly"),
+    (ASC_RE1, 342, "| 9.2 % and 6.3 % above Ascencio (`:493`) | `--only ascencio` | 9.2, 6.3 | yes | 9.2, 6.0 | **6.0** |"),
+)
+CITE_OVERRIDE = None  # the self-test plants an altered record state here
+
+
+def cite_records() -> dict:
+    """The pinned pt_profile JSON (empty unless its sha, PASS and every input sha hold), the producer and RE-1 files
+    by line, and the supplement's q3 bins."""
+    if CITE_OVERRIDE is not None:
+        return CITE_OVERRIDE
+    root = HERE.parents[1]
+    raw = (STATE / PTPROF_JSON).read_bytes()
+    ptp = {}
+    if hashlib.sha256(raw).hexdigest() == PTPROF_SHA:
+        r = json.loads(raw)
+        if r["reading"] == "PASS" and all(hashlib.sha256((root / v["path"]).read_bytes()).hexdigest() == v["sha256"]
+                                          for v in r["inputs"].values()):
+            ptp = r
+    lines = {p: (root / p).read_text().split("\n") for p in (ASC_PY, ASC_RE1)}
+    supp = re.findall(r"q3:\s*\[([\d.]+)\s*-\s*([\d.]+)\)", (root / ASC_SUPP).read_text())
+    return {"ptp": ptp, "lines": lines, "q3_bins": sorted({(float(a), float(b)) for a, b in supp})}
+
+
+def _ptp_deficit(r: dict) -> bool:
+    """About 70% of the deficit at 0.55 <= pT < 1.25 GeV/c, from the peak bin's low edge to the upper edge of the bin
+    with the largest share; Tune v1 above the data below 0.15 GeV/c and below it from there up; the profile's total
+    is B3-2's bound ratio."""
+    if not r:
+        return False
+    lo, hi = r["range"]
+    return ((lo, hi) == (0.55, 1.25) and r["peak_bin"][0] == lo and r["largest_share_bin"][1] == hi
+            and round(100 * r["range_share"]["share"]) == 70 and r["low_edge"] == 0.15
+            and all(p["tune_over_data"] > 1 for p in r["profile"] if p["pt_hi"] <= 0.15)
+            and all(p["tune_over_data"] < 1 for p in r["profile"] if p["pt_lo"] >= 0.15)
+            and r["total_tune_over_data"] == tunev1_ratio())
+
+
+def _ptp_same(r: dict) -> bool:
+    """In that range OmniFold/published is within [0.99, 1.02] in every bin, and the two results' shares of the
+    excess over Tune v1 differ by less than 0.03."""
+    if not r:
+        return False
+    lo, hi = r["range"]
+    inr = [u for u in r["unfolded_vs_tune"] if u["pt_lo"] >= lo - 1e-9 and u["pt_hi"] <= hi + 1e-9]
+    e = r["excess_share_in_range"]
+    return (len(inr) == 4 and all(0.99 <= u["omnifold_over_published"] <= 1.02 for u in inr)
+            and abs(e["omnifold_share_in_range"] - e["published_share_in_range"]) < 0.03)
+
+
+def _asc_pins(d: dict) -> bool:
+    for p, line, quote in ASC_PINS:
+        got = re.sub(r"\s+", " ", " ".join(d["lines"][p][line - 1:line + 1])).strip()
+        if re.sub(r"\s+", " ", quote) not in got:
+            return False
+    return True
+
+
+def _asc_numbers(d: dict) -> bool:
+    """RE-1's configuration (e) values are the printed 9.2 and 6.0, on the producer's super-bins [0.4,0.6), [0.6,1.2)."""
+    return _asc_pins(d) and (0.4, 0.6) in d["q3_bins"]
+
+
+def _asc_merge(d: dict) -> bool:
+    """The supplement has exactly two q3 bins inside [0.6, 1.2), and the producer's muon cut is pz < 20 for their
+    p_mu < 20."""
+    inside = [b for b in d["q3_bins"] if b[0] >= 0.6 and b[1] <= 1.2]
+    return _asc_pins(d) and inside == [(0.6, 0.9), (0.9, 1.2)]
+
+
+CITE_CLAIMS = (
+    ("B3-2b: about 70% of the Tune v1 deficit lies at 0.55 <= pT < 1.25 GeV/c, from the peak up; Tune v1 above the "
+     "data below 0.15 GeV/c (tunev1-integral/pt_profile.py)", "sec3_twod.tex", 'About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\\SI{0.15}{GeV/c}$.',
+     lambda d, s: _ptp_deficit(d["ptp"])),
+    ("B3-2c: both unfolded results share the excess over Tune v1 in that range (OmniFold/published in [0.99, 1.02] "
+     "per bin; excess shares within 0.03)", "sec3_twod.tex", 'The two unfolded results show the same excess over that prediction in this $p_T$ range.',
+     lambda d, s: _ptp_same(d["ptp"])),
+    ("ASC-1: 9.2% and 6.0% above the low-recoil measurement on the producer's merged grid (compare_ascencio_fullcov.py"
+     ":17-18; RE1-REPORT-2.md:342)", "sec4_higherdim.tex", 'On a common grid built from the bins of the MINERvA low-recoil measurement~\\cite{MINERvA:2022incl}, the 4D central values are $9.2\\%$ and $6.0\\%$ above the values from Ref.~\\cite{MINERvA:2022incl} in the $q_3$ intervals $[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, respectively, for $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$.',
+     lambda d, s: _asc_numbers(d)),
+    ("ASC-2: [0.6,1.2) merges two of the supplement's q3 bins; pz < 20 stands in for its muon-momentum cut "
+     "(compare_ascencio_fullcov.py:11-12, :53)", "sec4_higherdim.tex", 'The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\\parallel<20~\\mathrm{GeV}/c$ stands in for its muon-momentum cut.',
+     lambda d, s: _asc_merge(d)),
+)
+
+
+def cite_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = cite_records()
+    out = []
+    for lab, f, sent, fact in CITE_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, IndexError, OSError) as e:
+            good = False
+            print(f"  CITE record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    return out
+
+
+# Batch R7 (Joseph's Sec. 6 notes, 2026-12-04, drafted by rewrite-helper, read by codex-school2 and Grok; record
+# reads-20261204/r7-sec6-joseph/FINAL-R7-SEC6.md). S-1 and S-1b read the figure's values file (GENRESID, pinned above):
+# |g - f| / sigma_rep per high-pT cell. S-3 and S-5 read Tier 3's substitution readout (the file make_values_fived16.py
+# pins as "t3"): rho at split 991000 at each arm's last iteration, its TR-1/TR-2 classes and its labels.
+T3_REL = "measurement-paper/5d-community-20261024/fd/tier3-20261110/run-20261121/cluster/read/readout.json"
+T3_SHA = "b0362c387ec3d8fd48616abe5dcf589407fd007b62214d6297b47418d1a9ecce"
+T3_TRUTHS = ("A7_gibuu", "q3")
+T3_ARMS = ("B0", "MU", "MW", "MO", "SO", "OP")
+R7_T3_OVERRIDE = None  # the self-test plants an altered readout here
+R7_GONE = (  # (file, the sentence or phrase R7 replaced), each found 0 times in text()
+    ("sec3_twod.tex", "so the comparison is descriptive"),
+    ("sec2_method.tex", "descriptive shape comparisons"),
+    ("sec2_method.tex", "Descriptive comparison with generator predictions"),
+    ("sec5_multidim.tex", "descriptively, since no 3D covariance is reported"),
+    ("sec5_multidim.tex", "Descriptive comparisons of the cell integrals"),
+    ("sec6_conclusions.tex", "in several by less than the reported uncertainty"),
+    ("sec6_conclusions.tex", "Adding an observable need not add detector information."),
+    ("sec6_conclusions.tex", "consistent with a limit set by the weights of the missed events"),
+    ("sec6_conclusions.tex", "Coarsening the grid leaves appreciable prior dependence."),
+    ("sec6_conclusions.tex", "require independent checks"),
+    ("sec6_conclusions.tex", "This transfer is not yet validated."),
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _t3_load() -> dict | None:
+    raw = (STATE / T3_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != T3_SHA:
+        return None
+    r = json.loads(raw)
+    g = r["readings"]
+    return {"rho": {f"{a}/{T}": r["table"][f"{a}/{T}/s991000"]["per_k"][-1]["rho"] for a in T3_ARMS for T in T3_TRUTHS},
+            "TR-1": g["TR-1"], "TR-2": g["TR-2"], "labels": {T: g["labels"][T] for T in T3_TRUTHS},
+            "bars": g["floor"]["bars"], "verdict": r["verdict"]}
+
+
+def t3_record() -> dict | None:
+    """Tier 3's readout reduced to what R7's rows read (None unless its sha holds). Callers must not mutate it."""
+    return R7_T3_OVERRIDE if R7_T3_OVERRIDE is not None else _t3_load()
+
+
+def _r7_ratios() -> dict | None:
+    d = genresid_record()
+    if d is None or d["covariance"] != "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e":
+        return None
+    sig = d["relative_sigma_reported_pct"]
+    ser = {x["name"]: x["residual_pct"] for x in d["series"]}
+    return {p: {c: abs(ser[p][c]) / sig[c] for c in HIGH_PT_CELLS} for p in HYDROCARBON}
+
+
+def _r7_twice() -> bool:
+    """R08 and R14 are the high-pT cells, and the only ones, where all three predictions differ by more than 2 sigma."""
+    m = _r7_ratios()
+    return m is not None and {c for c in HIGH_PT_CELLS if all(m[p][c] > 2 for p in HYDROCARBON)} == {"R08", "R14"}
+
+
+def _r7_several() -> bool:
+    """At least three high-pT cells below 1 sigma for each GENIE prediction, and the twice-sigma pair."""
+    m = _r7_ratios()
+    return (m is not None and all(sum(m[p][c] < 1 for c in HIGH_PT_CELLS) >= 3 for p in ("genie_cv", "genie_mec"))
+            and _r7_twice())
+
+
+def _r7_validity(s: dict[str, str]) -> bool:
+    """Table tab:validity's sixteen-cell row states that the covariance gives no calibrated significance."""
+    t = text("sec2_method.tex", s)
+    i = t.find("\\addlinespace Sixteen-cell cross section &")
+    row = t[i:t.find("\\\\", i)] if i >= 0 else ""
+    return t.count("\\addlinespace Sixteen-cell cross section &") == 1 and (
+        "& The covariance gives no calibrated significance for generator comparisons;" in row)
+
+
+def _r7_hybrid() -> bool:
+    """At the GiBUU hybrid, the missed-event arm (MO) alone lowers the limit, to within a tenth of the shift that
+    every event's true weight (OP) recovers."""
+    d = t3_record()
+    if d is None:
+        return False
+    r, A = d["rho"], "A7_gibuu"
+    return (d["TR-1"][A] == {"MU": "no effect", "MW": "no effect", "MO": "lowers the limit", "SO": "no effect"}
+            and r[f"OP/{A}"] < r[f"B0/{A}"] and r[f"B0/{A}"] - r[f"MO/{A}"] > d["bars"]["MO"]
+            and abs(r[f"MO/{A}"] - r[f"OP/{A}"]) < 0.1 * (r[f"B0/{A}"] - r[f"OP/{A}"]))
+
+
+def _r7_tilt() -> bool:
+    """At the q3 tilt, every event's true weight lowers rho but leaves it above the arm's threshold, and step 2 does
+    not carry the truth."""
+    d = t3_record()
+    if d is None:
+        return False
+    r, Q = d["rho"], "q3"
+    return (d["TR-2"][Q] == "step 2 does not carry the truth"
+            and d["bars"]["OP"] < r[f"OP/{Q}"] < r[f"B0/{Q}"])
+
+
+def _r7_mechanisms(s: dict[str, str]) -> bool:
+    d = t3_record()
+    return (d is not None and "consistent with a limit set at the misses" in d["labels"]["A7_gibuu"]
+            and "consistent with a limit set by step 2's representation" in d["labels"]["q3"]
+            and "These substitutions locate the losses in simulation and are consistent with those two mechanisms, but they do not prove them." in text("sec5_multidim.tex", s))
+
+
+def _r7_coarse(s: dict[str, str]) -> bool:
+    t = text("appC_supplementary.tex", s)
+    return ("Coarsening the reporting grid leaves substantial dependence on the starting model." in t
+            and "including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells." in t)
+
+
+def _r7_transfer(s: dict[str, str]) -> bool:
+    """The GiBUU hybrid's missed-event arm lowers the limit, and the paragraph keeps its absence search on the next line."""
+    d = t3_record()
+    lines = s["sec6_conclusions.tex"].split("\n")
+    at = [i for i, x in enumerate(lines) if "The GiBUU hybrid result points to this transfer, which has not been validated." in x]
+    return (d is not None and d["TR-1"]["A7_gibuu"]["MO"] == "lowers the limit" and len(at) == 1 and at[0] + 1 < len(lines)
+            and lines[at[0] + 1].startswith("% Search: miss fill; missed events; transfer validation; regressor validation"))
+
+
+def _r7_wreco(s: dict[str, str]) -> bool:
+    """Eq. eq:transfer-mass-reco is the equation that builds reconstructed W from the other reconstructed inputs."""
+    t = s["sec2_method.tex"]
+    i, j = t.find("W^{\\mathrm{reco}} &="), t.find("\\label{eq:transfer-mass-reco}")
+    return t.count("\\label{eq:transfer-mass-reco}") == 1 and 0 <= i < j and "\\end{equation}" not in t[i:j] and (
+        "\\bar M q_0^{\\mathrm{reco}}-Q^2_{\\mathrm{reco}}" in t[i:j])
+
+
+R7_CLAIMS = (
+    ("R7-S1: below 1 sigma_rep in >= 3 high-pT cells for each GENIE prediction; above 2 sigma_rep for all three in "
+     "R08 and R14 only (fived16_genresidual_values.json)", "sec6_conclusions.tex", 'The differences are smaller than the per-cell reported uncertainty in several cells for both GENIE predictions, and more than twice it in R08 and R14 for all three (Sec.~\\ref{sec:sixteen-cell-generator-comparison}).',
+     lambda s: _r7_several()),
+    ("R7-S1c: the per-cell comparisons carry no calibrated significance (tab:validity's sixteen-cell row)",
+     "sec6_conclusions.tex", 'These per-cell comparisons carry no calibrated significance (Table~\\ref{tab:validity}).',
+     _r7_validity),
+    ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
+     "sec5_multidim.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
+     lambda s: _r7_twice()),
+    ("R7-S2: Eq. transfer-mass-reco builds reconstructed W from the other reconstructed inputs", "sec6_conclusions.tex",
+     'The other inputs fix reconstructed $W$ (Eq.~\\eqref{eq:transfer-mass-reco}), so separating events in true $W$ relies on the simulated mapping from reconstructed variables to truth.',
+     _r7_wreco),
+    ("R7-S3a: at the GiBUU hybrid the missed-event arm recovers about as much as every event's true weight (Tier 3 "
+     "readout b0362c38, MO vs OP)", "sec6_conclusions.tex", 'At the GiBUU hybrid, giving the events that fail the selection their true weights recovers about as much of the missing shift as giving every event its true weight.',
+     lambda s: _r7_hybrid()),
+    ("R7-S3b: at the q3 tilt every event's true weight recovers only part (Tier 3 readout b0362c38, OP vs B0)",
+     "sec6_conclusions.tex", 'At the $q_3$ tilt, true weights for every event recover only part of it.',
+     lambda s: _r7_tilt()),
+    ("R7-S3c: the two mechanisms, pointed to and not proved (Tier 3 labels; Sec. fived16-prr)", "sec6_conclusions.tex",
+     "These simulation tests point to the missed-event weights at the hybrid and to the truth-level classifier's representation of the change in momentum transfer at the tilt, but they do not prove those mechanisms (Sec.~\\ref{sec:fived16-prr}).",
+     _r7_mechanisms),
+    ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
+     "(app:bias-prior-stability)", "sec6_conclusions.tex", 'Coarser reporting grids also leave substantial dependence on the starting model, including the grid of boxes used to define the sixteen cells (Appendix~\\ref{app:bias-prior-stability}).',
+     _r7_coarse),
+    ("R7-S5: the GiBUU hybrid points to the missed-event transfer, not validated (Tier 3 MO; the absence search stays "
+     "on the next line)", "sec6_conclusions.tex", 'The GiBUU hybrid result points to this transfer, which has not been validated.',
+     _r7_transfer),
+)
+
+
+def r7_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, sent, fact in R7_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(sources)
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError) as e:
+            good = False
+            print(f"  R7 record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    left = [(f, p) for f, p in R7_GONE if text(f, sources).count(p)]
+    out.append(("R7-GONE: the replaced R7 wording is absent from the body", not left,
+                f"{len(R7_GONE) - len(left)} of {len(R7_GONE)} absent" + (f"; found {left}" if left else "")))
+    return out
 
 
 def lit_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -3432,6 +3719,489 @@ BEN_DRAFT_ROWS = (8, 9, 16)
 assert all(READABILITY_CLAIMS[i][0].startswith("abstract: ") and READABILITY_CLAIMS[i][1] == "main_note.tex"
            for i in BEN_DRAFT_ROWS), "BEN-DRAFT rows must be the abstract rows"
 BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
+
+
+# Ben's freeze (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker, amending DECISION-20261202 item 4): the title,
+# the abstract, Sec. 1 up to Ben's marker, and the marker line itself are Ben's. Everything after the marker is edited
+# through the normal batch process. The boundary is the marker's line, found by its text, not a line number: the frozen
+# span is sec_intro.tex from its start through the end of the marker line, plus main_note.tex from the live \title{ line
+# through \end{abstract}. Both are pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
+# means Ben's text changed: port his edit, or, if Ben moved his marker, re-pin from the new marker with a record.
+BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
+BEN_FREEZE_PINS = {
+    "sec_intro.tex": "62b8da6d7a95c1ea781606cebee1f4a40f41bae972f6594b38a91e7af76d76bd",
+    "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
+}
+
+
+def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
+    """Each frozen span's text (None if its delimiters are not each found exactly once)."""
+    out: dict[str, str | None] = {}
+    lines = sources["sec_intro.tex"].split("\n")
+    at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
+    n = sum(x.count("Left off here") for x in lines)
+    out["sec_intro.tex"] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
+    lines = sources["main_note.tex"].split("\n")
+    t0 = [i for i, x in enumerate(lines) if x.startswith("\\title{")]
+    t1 = [i for i, x in enumerate(lines) if x == "\\end{abstract}"]
+    out["main_note.tex"] = ("\n".join(lines[t0[0]:t1[0] + 1]) + "\n" if len(t0) == 1 and len(t1) == 1 and t0[0] < t1[0]
+                            else None)
+    return out
+
+
+def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
+    spans = ben_frozen_spans(sources)
+    bad = [f for f, pin in BEN_FREEZE_PINS.items()
+           if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
+    return ("BEN-FREEZE: the title, the abstract and Sec. 1 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+            not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
+
+
+# Batch R9 (the director's ruling, 2026-12-05, on minerva-lib's flux diagnosis, #1721 and #1722): Sec. 2's flux
+# constraint and Sec. 3's flux-gap sentences. The texts are the reads' final texts (codex-school2 gpt-6.2-sol and
+# agy gemini-4-hydrogen-high, two rounds, state/note-readability-20261204/r9-flux/). The records are pinned by sha256.
+# The rows bind only what the records show: no attribution of the 1.2% gap, and no paper for the RHC or IMD inputs.
+R9_DIR = "flux-diff-20261205"
+R9_PINS = {
+    "prov": (f"{R9_DIR}/MAT-CONSTRAINT-PROVENANCE.md", "d208eb9c1cd4609ce312dc12a4ec790e9cbb8a7c6d133b45866d28ffda63cab4"),
+    "ref7": (f"{R9_DIR}/REF7-FETCH.txt", "fc7d8d96ba66777a7b2118adca3ad905b75b0b524d10174cbf2559144f8cf810"),
+    "cand": (f"{R9_DIR}/compute/candidates.json", "8e05eb24592fbf4f23a057671bdbe3178ce844cb832b6b940f6f70cd276d9a9b"),
+    "vfetch": (f"{R9_DIR}/compute/VALENCIA-FETCH.txt", "b2ca313efd5336f62da9f612a2404a163af22adc8f0849455151c0e563588c83"),
+}
+R9_OVERRIDE = None  # the self-test plants altered records here
+R9_GONE = (  # (file, a replaced or never-licensed phrase), each found 0 times in text()
+    ("sec2_method.tex", "and the neutrino--electron scattering constraint~\\cite{MINERvA:2016iqn,Valencia:2019nue,MINERvA:2021owq}"),
+    ("sec3_twod.tex", "the rest of the difference"),
+    ("sec3_twod.tex", "comes from the flux constraint"),
+    ("sec3_twod.tex", "About a third of the difference"),
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _r9_load() -> dict:
+    """Each pinned record's text (cand parsed), or None for a record whose sha does not hold."""
+    out = {}
+    for k, (rel, pin) in R9_PINS.items():
+        raw = (STATE / rel).read_bytes()
+        ok = hashlib.sha256(raw).hexdigest() == pin
+        out[k] = (json.loads(raw) if k == "cand" else raw.decode()) if ok else None
+    return out
+
+
+def r9_records() -> dict:
+    return R9_OVERRIDE if R9_OVERRIDE is not None else _r9_load()
+
+
+def _r9_bib(s: dict[str, str], key: str) -> str:
+    t = s["technote.bib"]
+    i = t.find("@article{" + key + ",")
+    return t[i:t.find("\n}", i)] if i >= 0 and t.count("@article{" + key + ",") == 1 else ""
+
+
+def _r9_ppfx(s: dict[str, str]) -> bool:
+    return "title   = {{Neutrino flux predictions for the NuMI beam}}" in _r9_bib(s, "MINERvA:2016iqn")
+
+
+def _r9_mat(s: dict[str, str]) -> bool:
+    """MAT at 35097b65 loads the combined fhc+rhc+imd file for the ME playlists (iplaylist 2 and 3), and the record says
+    no source names the RHC or IMD publications."""
+    p = r9_records()["prov"]
+    if p is None:
+        return False
+    i = p.find("## FluxReweighter.cxx:504–507 at 35097b65ab1680db8058f9ede18fecffdc3a1ea3")
+    quote = p[i:p.find("```", p.find("```", i) + 3)] if i >= 0 else ""
+    return (all(x in quote for x in ("//Using the combined fhc+rhc+imd constraint", "else if (iplaylist == 2 or iplaylist==3) {",
+                                     'filename+="/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt";'))
+            and "For ME playlists, MAT at 35097b65 loads the combined FHC + RHC ν-e + IMD constraint file." in p
+            and "None of these sources names the publications behind the RHC ν-e or IMD inputs." in p
+            and "R9 (2026-12-05): MAT commit 35097b65ab1680db8058f9ede18fecffdc3a1ea3, FluxReweighter.cxx:504-507 (state/flux-diff-20261205/MAT-CONSTRAINT-PROVENANCE.md)."
+            in s["sec2_method.tex"])
+
+
+def _r9_ref7(s: dict[str, str]) -> bool:
+    """Ref. [7] (arXiv:2106.16210) constrains its flux with the nu-e measurement in the same (forward-horn-current) beam
+    of its Ref. [19], which is Valencia et al. (arXiv:1906.00111), the bib entries carry those eprints, and the
+    note's exposure is forward horn current."""
+    r = r9_records()["ref7"]
+    return (r is not None and "url: https://arxiv.org/html/2106.16210v4" in r
+            and '"an in situ measurement of neutrino scattering off atomic electrons is used, as described in Ref. [19], to constrain the flux prediction."' in r
+            and "a measurement of neutrino-electron scattering in the same beam [19]" in r
+            and 'Bib [19]: "E. Valencia et al. (MINERvA)' in r and "arXiv:1906.00111 [hep-ex]" in r
+            and "eprint  = {2106.16210}" in _r9_bib(s, "MINERvA:2021owq") and "eprint  = {1906.00111}" in _r9_bib(s, "Valencia:2019nue")
+            and "The exposure was taken with forward horn current." in text("sec2_method.tex", s))
+
+
+def _r9_rows() -> dict | None:
+    c = r9_records()["cand"]
+    if c is None:
+        return None
+    return {r["id"]: r for r in c["rows"]} | {"_": c}
+
+
+def _r9_valencia(s: dict[str, str]) -> bool:
+    """Row V is Valencia's published FHC-only constrained flux over 0-100 GeV (the fetch is its 1906.00111 ancillary
+    file), row A is the control that reproduces our integral, and V/A - 1 rounds to 0.4%."""
+    m, v = _r9_rows(), r9_records()["vfetch"]
+    if m is None or v is None:
+        return False
+    a, V, c = m["A"]["phi_cm2_per_pot"], m["V"]["phi_cm2_per_pot"], m["_"]
+    return ("Valencia 2019 published FHC-only nu-e constrained flux, 0-100 GeV" == m["V"]["candidate"]
+            and "url: https://arxiv.org/src/1906.00111v3/anc/" in v and "200 bins of 0.5 GeV over 0-100 GeV" in v
+            and m["A"]["candidate"].endswith("(MAT; CONTROL)") and abs(a / c["ours"] - 1) < 1e-12
+            and f"{100 * (V / a - 1):.1f}" == "0.4")
+
+
+def _r9_none_rounds(s: dict[str, str]) -> bool:
+    """No tested row's integral rounds to Ref. [7]'s printed 6.32e-8, recomputed from each phi, and the record's 6.32
+    is the fetched text's."""
+    m, r = _r9_rows(), r9_records()["ref7"]
+    if m is None or r is None:
+        return False
+    c = m.pop("_")
+    return (c["ref7"] == 6.32e-08 and "which is 6.32 × 10^-8 ± 3.9% per cm 2 per proton on target" in r and len(m) >= 8
+            and all(f"{x['phi_cm2_per_pot'] * 1e8:.2f}" != "6.32" for x in m.values()))
+
+
+def _r9_gap(s: dict[str, str]) -> bool:
+    m = _r9_rows()
+    return m is not None and _r9_none_rounds(s) and f"{100 * (1 - m['_']['ours'] / m['_']['ref7']):.1f}" == "1.2"
+
+
+R9_CLAIMS = (
+    ("R9-1: the flux prediction with PPFX (MINERvA:2016iqn is the NuMI flux prediction) and an in situ constraint",
+     "sec2_method.tex", "We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\\cite{MINERvA:2016iqn} and an in situ flux constraint.",
+     _r9_ppfx),
+    ("R9-2: MAT 35097b65 loads the combined FHC+RHC nu-e + IMD constraint for the ME playlists (MAT-CONSTRAINT-PROVENANCE.md)",
+     "sec2_method.tex", "For the medium-energy run periods, the version of the MINERvA Analysis Toolkit that we use loads a combined constraint based on neutrino--electron scattering in the forward- and reverse-horn-current beams and on inverse muon decay.",
+     _r9_mat),
+    ("R9-3: Ref. [7] reports using Valencia's FHC nu-e measurement to constrain its flux (REF7-FETCH.txt)", "sec2_method.tex",
+     "Ref.~\\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\\cite{Valencia:2019nue} to constrain its flux prediction.",
+     _r9_ref7),
+    ("R9-4: the same in Sec. 3 (REF7-FETCH.txt)", "sec3_twod.tex",
+     "Ref.~\\cite{MINERvA:2021owq} reports constraining its flux prediction with the neutrino--electron scattering measurement of Ref.~\\cite{Valencia:2019nue}.",
+     _r9_ref7),
+    ("R9-5: Valencia's published constrained flux is 0.4% above ours over 0-100 GeV (candidates.json V vs A)", "sec3_twod.tex",
+     "Over 0--100~GeV, the constrained flux that Ref.~\\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\\%$ above ours.",
+     _r9_valencia),
+    ("R9-6: no tested construction rounds to Ref. [7]'s 6.32e-8 (candidates.json, every row)", "sec3_twod.tex",
+     "None of the flux constructions we tested gives an integral that rounds to the value quoted in Ref.~\\cite{MINERvA:2021owq}.",
+     _r9_none_rounds),
+    ("R9-7: the 1.2% gap is left unexplained by those tests (candidates.json ours vs ref7)", "sec3_twod.tex",
+     "These tests leave the $1.2\\%$ gap unexplained.", _r9_gap),
+)
+
+
+def r9_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, sent, fact in R9_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(sources)
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
+            good = False
+            print(f"  R9 record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    left = [(f, p) for f, p in R9_GONE if text(f, sources).count(p)]
+    out.append(("R9-GONE: the old Sec. 2 citation list and the unlicensed attributions are absent", not left,
+                f"{len(R9_GONE) - len(left)} of {len(R9_GONE)} absent" + (f"; found {left}" if left else "")))
+    return out
+
+
+# Batch R10 (QUAD4-PUB), the director's ruling of 2026-12-05 on LR's record (#1727): codex-school2 confirm (gpt-6.2-sol)
+# ACCEPT (state/note-readability-20261204/r10-r11/). The records are pinned by sha256 and the printed numbers are
+# recomputed from their fields. R11 (REGCOV) was withdrawn from #1739 by the director, 2026-12-05: its region (a)
+# ratio is essentially Tune v1's overall normalization, so it returns with a normalization-free contrast.
+R10_FD = "measurement-paper/5d-community-20261024/fd"
+R10_PINS = {
+    "quad4": (f"{R10_FD}/quad4-pub-20261205/run-2/quad4.json", "a1288f09ca036880020825b5cf7f840b37a411edff7e09e915567f3bd6ef6240"),
+    "qdesign": (f"{R10_FD}/quad4-pub-20261205/DESIGN.md", "770197571dde20ee6c181b5bd329f4fcbfe7cde456fe24fa9fd16143963f18ea"),
+    "qcode": (f"{R10_FD}/quad4-pub-20261205/quad4_pub.py", "730a61ea3d031a70435c6ec4aa1691387e792ed0656584df4ca1a92c87614c3f"),
+}
+R10_OVERRIDE = None  # the self-test plants altered records here
+
+
+@functools.lru_cache(maxsize=1)
+def _r10_load() -> dict:
+    out = {}
+    for k, (rel, pin) in R10_PINS.items():
+        raw = (STATE / rel).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != pin:
+            out[k] = None
+        elif k == "quad4":
+            out[k] = json.loads(raw)
+        else:
+            out[k] = raw.decode()
+    return out
+
+
+def r10_records() -> dict:
+    return R10_OVERRIDE if R10_OVERRIDE is not None else _r10_load()
+
+
+def _gencmp_rule_src() -> str:
+    return (HERE.parents[1] / "nd-unfolding/fd_gencmp.py").read_text()
+
+
+def _r10_diffs(s: dict[str, str]) -> bool:
+    """d = S16 - S_pub over S_pub per quadrant, recomputed, printed to two decimals with its sign, in QA..QD order,
+    which is the table's R00-R15 order; PUB is MINERvA:2021owq; every control passed."""
+    d = r10_records()["quad4"]
+    if d is None:
+        return False
+    q = d["quadrants"]
+    pct = [100 * (q[k]["sixteen"]["S16"] - q[k]["published"]["S"]) / q[k]["published"]["S"] for k in ("QA", "QB", "QC", "QD")]
+    cells = [q[k]["sixteen"]["cells"] for k in ("QA", "QB", "QC", "QD")]
+    return ([f"{x:+.2f}" for x in pct] == ["+1.15", "+0.12", "-0.85", "+2.43"]
+            and all(abs(x - q[k]["d_pct"]) < 1e-9 for x, k in zip(pct, ("QA", "QB", "QC", "QD")))
+            and cells == [[f"R{4 * i + j:02d}" for j in range(4)] for i in range(4)]
+            and all(c.get("pass") is True or (c.get("pass") is None and c and all(v.get("pass") is True for v in c.values()))
+                    for c in d["controls"].values())
+            and "the note's Ref. MINERvA:2021owq" in (r10_records()["qdesign"] or ""))
+
+
+def _r10_rule(s: dict[str, str]) -> bool:
+    """QUAD4's rule is fd_gencmp.rule's two-sigma test, the one Appendix C's comparison without a constructed
+    cross-covariance reports: the same bound line in both codes, the record's rule string, and appC's sentence."""
+    r = r10_records()
+    line = "lo, hi = 2 * abs(s16 - slow), 2 * np.sqrt(s16 ** 2 + slow ** 2)"
+    return (r["quad4"] is not None and r["qcode"] is not None and line in r["qcode"] and line in _gencmp_rule_src()
+            and "agree |d| <= 2|s16 - spub|; agree below a correlation |d| <= 2 sqrt(s16^2 + spub^2)" in r["quad4"]["rule"]
+            and "Without this constructed cross-covariance, the two low-$p_T$ quadrants agree at every assumed correlation." in text("appC_supplementary.tex", s))
+
+
+def _r10_outcomes(s: dict[str, str]) -> bool:
+    """Recomputed from d and the two sigmas: QA-QC agree at rho = 1 (so at every rho), QD only below rho*, which
+    rounds down to 0.98; QD is R12-R15, the high-pT, high-p|| quadrant (sec5's fourth-quadrant sentence)."""
+    d = r10_records()["quad4"]
+    if d is None:
+        return False
+    out = {}
+    for k, x in d["quadrants"].items():
+        a, b, dd = x["sixteen"]["sigma16"], x["published"]["sigma"], x["d"]
+        out[k] = ("agree" if abs(dd) <= 2 * abs(a - b) else "agree below a correlation" if abs(dd) <= 2 * math.sqrt(a * a + b * b)
+                  else "differ", (a * a + b * b - dd * dd / 4) / (2 * a * b))
+    qd = out["QD"][1]
+    return (all(out[k][0] == "agree" == d["quadrants"][k]["outcome"] for k in ("QA", "QB", "QC"))
+            and out["QD"][0] == "agree below a correlation" == d["quadrants"]["QD"]["outcome"]
+            and abs(qd - d["quadrants"]["QD"]["rho_star"]) < 1e-9 and 0.98 <= qd < 0.99
+            and "At high $p_T$ and high $p_\\parallel$, a fourth selects" in text("sec5_multidim.tex", s))
+
+
+def _r10_nojoint(s: dict[str, str]) -> bool:
+    r = r10_records()
+    return (r["qdesign"] is not None and r["quad4"] is not None
+            and "No cross covariance can be formed, because the publication's universes and replicas are not public" in r["qdesign"]
+            and "No joint statistic." in r["quad4"]["rule"])
+
+
+R10_CLAIMS = (
+    ("R10-1: the four quadrant differences from MINERvA's published result, +1.15/+0.12/-0.85/+2.43% (quad4.json, recomputed)",
+     "sec5_multidim.tex", "Relative to MINERvA's published result~\\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\\%$, $+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order of Table~\\ref{tab:five-dimensional-regions}.",
+     _r10_diffs),
+    ("R10-2: the rho scan and the two-sigma test are fd_gencmp.rule's, as App. C's comparison without a cross-covariance",
+     "sec5_multidim.tex", "As in the comparison without a constructed cross-covariance in Appendix~\\ref{app:sixteen-cell-uncertainties}, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty.",
+     _r10_rule),
+    ("R10-3: QA-QC agree at every correlation, QD below 0.98 (rho* 0.9815), recomputed", "sec5_multidim.tex",
+     "The first three quadrants agree at every assumed correlation, and the high-$p_T$, high-$p_\\parallel$ quadrant agrees below a correlation of 0.98.",
+     _r10_outcomes),
+    ("R10-4: no joint chi2 without MINERvA's universes (quad4 DESIGN.md, the record's rule)", "sec5_multidim.tex",
+     "No joint $\\chi^2$ can be formed, since the cross-covariance between the two results needs MINERvA's universes, which are not public.",
+     _r10_nojoint),
+)
+
+
+def r10_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, sent, fact in R10_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(sources)
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
+            good = False
+            print(f"  R10 record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    return out
+
+
+# Batch R11 v4 (REGCOV regional shares; the director's approval of 2026-12-05 with his added clause and JE's fit
+# edits; no further read under the stop rule, because v4 only applies the two read families' corrections). Records:
+# shape/run-1/shape.json (v1.2, field-standard), shape/resp/run-1/resp.json (v1.3, with the energy-response term),
+# shape/README.md (the decisions), and regions-2/regions.json for the region definitions, all pinned by sha256.
+# The printed numbers are recomputed from their fields. It replaces the withdrawn R11 v1.1.
+R11_FD = "measurement-paper/5d-community-20261024/fd/regcov-20261205"
+R11_PINS = {
+    "shape": (f"{R11_FD}/shape/run-1/shape.json", "95c704de2cb40207bcbd821d97db7821fdaed4da23df9cf2c0d085d5f49dfd21"),
+    "resp": (f"{R11_FD}/shape/resp/run-1/resp.json", "118967170bd0b3c105c80918f5d53cdacde4e9ad5f61b67bd10320c483aa4423"),
+    "sreadme": (f"{R11_FD}/shape/README.md", "100a01e95820d650cf3ba225bbab2b2339addeaea95d35e85f8d5fb939d1fbf3"),
+    "regions": (f"{R11_FD}/regions-2/regions.json", "5b333635650b120b849da879493596ce5a49f00e3d89c572010a755f4d00c88b"),
+}
+R11_OVERRIDE = None  # the self-test plants altered records here
+R11_GONE = ("low-recoil discrepancy", "kinematic excess", "multinucleon deficit", "DIS", "$z=2.0", "$z=1.9$",
+            "no region's share", "in each region")  # the last two: the director's scope ruling (v1.4's control region c1)
+R11_REG = ("a", "a1", "a2", "b")
+
+
+@functools.lru_cache(maxsize=1)
+def _r11_load() -> dict:
+    out = {}
+    for k, (rel, pin) in R11_PINS.items():
+        raw = (STATE / rel).read_bytes()
+        out[k] = None if hashlib.sha256(raw).hexdigest() != pin else (raw.decode() if k == "sreadme" else json.loads(raw))
+    return out
+
+
+def r11_records() -> dict:
+    return R11_OVERRIDE if R11_OVERRIDE is not None else _r11_load()
+
+
+def _r11_sh(r: str) -> dict:
+    return r11_records()["shape"]["shape"]["regions"][r]
+
+
+def _r11_rp(r: str) -> dict:
+    return r11_records()["resp"]["resp"]["regions"][r]
+
+
+def _r11_def(r: str) -> dict:
+    return r11_records()["regions"]["regions"]["regions"][r]["definition"]
+
+
+def _r11_total(s: dict[str, str]) -> bool:
+    t = r11_records()["shape"]["shape"]["total"]
+    return f"{t['f_T_over_g_T_tune']:.2f}" == "1.13" and abs(t["f_T"] / t["g_T_tune"] - t["f_T_over_g_T_tune"]) < 1e-12
+
+
+def _r11_share(s: dict[str, str]) -> bool:
+    sh, rd = r11_records()["shape"]["shape"], r11_records()["sreadme"]
+    return (sh["caveat"].endswith("the normalization term cancels in each share")
+            and "A common normalization cancels in it, and with it the common part of the flux uncertainty." in rd)
+
+
+def _r11_combines(s: dict[str, str]) -> bool:
+    c = r11_records()["resp"]["resp"]["caveat"]
+    return ("statistical replicas and systematic universes, laterals, normalization and seeds, with the energy-response term (four species) added" in c
+            and all(set(_r11_rp(r)["species_share_shift_rel"]) == {"proton", "meson", "em", "other"} for r in R11_REG))
+
+
+def _r11_omits(s: dict[str, str]) -> bool:
+    c = r11_records()["resp"]["resp"]["caveat"]
+    return "without the inflation, prior-shape or run-period terms of the reported covariance (which has no bias term)" in c
+
+
+def _r11_nocov(s: dict[str, str]) -> bool:
+    return "and without a coverage test" in r11_records()["resp"]["resp"]["caveat"]
+
+
+def _r11_none2(s: dict[str, str]) -> bool:
+    """Every region's combined |z| against Tune v1 is below 2 and classed consistent with the normalization."""
+    return all(abs(_r11_rp(r)["z_shape_combined_tune"]) < 2 and _r11_rp(r)["wording_class"] == "CONSISTENT-WITH-NORMALIZATION"
+               for r in R11_REG)
+
+
+def _r11_a(s: dict[str, str]) -> bool:
+    a, ap = _r11_sh("a"), _r11_rp("a")
+    return (_r11_def("a") == {"eavail": [0.0, 0.4], "q3": [0.4, 1.2]} and f"{ap['r']:.3f}" == "0.181" and ap["r"] == a["r"]
+            and f"{100 * ap['rel_sigma_r_combined']:.1f}" == "2.9" and f"{a['rho_tune']:.3f}" == "0.183"
+            and f"{ap['z_shape_combined_tune']:.2f}" == "-0.28"
+            and abs((ap["r"] - a["rho_tune"]) / ap["sigma_r_combined"] - ap["z_shape_combined_tune"]) < 0.01)
+
+
+def _r11_a1(s: dict[str, str]) -> bool:
+    x = _r11_rp("a1")
+    return (_r11_def("a1") == {"eavail": [0.0, 0.4], "q3": [0.4, 0.6]} and _r11_def("a2") == {"eavail": [0.0, 0.4], "q3": [0.6, 1.2]}
+            and f"{100 * (1 - x['double_ratio_tune']):.1f}" == "3.3" and f"{100 * x['sigma_double_ratio_combined_tune']:.1f}" == "2.3"
+            and f"{x['z_shape_combined_tune']:.2f}" == "-1.46")
+
+
+def _r11_a1_field(s: dict[str, str]) -> bool:
+    x = _r11_rp("a1")
+    sh = x["species_share_shift_rel"]
+    return (x["wording_class_field_v12"] == "SHARE-BELOW-MODEL" and x["class_changed_by_response"] is True
+            and _r11_sh("a1")["z_shape_tune"] <= -2 and max(sh, key=lambda k: abs(sh[k])) == "proton")
+
+
+def _r11_a2(s: dict[str, str]) -> bool:
+    x = _r11_rp("a2")
+    return f"{x['z_shape_combined_tune']:.2f}" == "0.21" and abs(x["z_shape_combined_tune"]) < 1
+
+
+def _r11_b(s: dict[str, str]) -> bool:
+    b, bp = _r11_sh("b"), _r11_rp("b")
+    return (_r11_def("b") == {"W": [1.8, 100.0], "eavail": [1.5, 100.0]} and f"{bp['r']:.3f}" == "0.380"
+            and f"{100 * bp['rel_sigma_r_combined']:.1f}" == "2.6" and f"{100 * (bp['double_ratio_tune'] - 1):.1f}" == "5.4"
+            and f"{b['rho_tune']:.3f}" == "0.361" and f"{100 * bp['sigma_double_ratio_combined_tune']:.1f}" == "2.8"
+            and f"{bp['z_shape_combined_tune']:.2f}" == "1.95")
+
+
+def _r11_b_field(s: dict[str, str]) -> bool:
+    x, b = _r11_rp("b"), _r11_sh("b")
+    sh = x["species_share_shift_rel"]
+    return (f"{100 * b['rel_sigma_r']:.1f}" == "0.8" and x["wording_class_field_v12"] == "SHARE-ABOVE-MODEL"
+            and x["class_changed_by_response"] is True and b["z_shape_tune"] >= 2 and max(sh, key=lambda k: abs(sh[k])) == "meson")
+
+
+def _r11_near(s: dict[str, str]) -> bool:
+    return 1.9 <= _r11_rp("b")["z_shape_combined_tune"] < 2
+
+
+def _r11_nuwro(s: dict[str, str]) -> bool:
+    a, ap = _r11_sh("a"), _r11_rp("a")
+    return (f"{a['rho_nuwro_ch']:.3f}" == "0.172" and f"{ap['z_shape_combined_nuwro_ch']:.2f}" == "1.72"
+            and abs(ap["z_shape_combined_nuwro_ch"]) < 2 and "nuwro_ch" in a["printed_predictions"]
+            and "nuwro_ch" not in _r11_sh("b")["printed_predictions"])
+
+
+def _r11_count(s: dict[str, str]) -> bool:
+    return ((_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
+            and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("sec5_multidim.tex", s))
+
+def _r11_four(s: dict[str, str]) -> bool:
+    """The paragraph's "four regions" are exactly the regions the v1.3 and v1.2 records carry (the director's scope
+    ruling of 2026-12-05: v1.4 adds control regions that this paragraph does not cover)."""
+    rp, sh = r11_records()["resp"]["resp"]["regions"], r11_records()["shape"]["shape"]["regions"]
+    return (set(rp) == set(sh) == set(R11_REG) and _r11_def("a2")["q3"][0] == _r11_def("a1")["q3"][1] == 0.6
+            and _r11_def("a1")["eavail"] == _r11_def("a2")["eavail"] == _r11_def("a")["eavail"])
+
+
+R11_SENT = (
+    ("R11-1: the five-dimensional total is 1.13 times Tune v1's (shape.total)", "Over the full measured phase space, the integrated cross section of the five-dimensional result is 1.13 times that of MINERvA Tune v1.", _r11_total),
+    ("R11-2: a share removes the common normalization and the common flux part (shape caveat, README)", "Dividing each of their integrals by that total removes the common normalization, including the common part of the flux uncertainty.", _r11_share),
+    ("R11-3: field-standard plus the four-species energy-response term (resp caveat, species)", "The uncertainty on each of these shares combines the field-standard covariance (statistical replicas, systematic universes, laterals, normalization and seeds, where the normalization cancels in a share) with the note's energy-response term for proton, meson, electromagnetic and other deposits.", _r11_combines),
+    ("R11-4: no inflation, prior-shape or run-period term (resp caveat)", "It omits the reported covariance's inflation, which is defined only on the sixteen cells, and its prior-shape and run-period terms, which as positive covariance terms can only widen it at fixed central values.", _r11_omits),
+    ("R11-5: no coverage test (resp caveat)", "No coverage test has been made for this uncertainty.", _r11_nocov),
+    ("R11-6: each of the four regions |z| < 2 against Tune v1, consistent with the normalization (resp)", "With it, none of the four regions has a share that differs from Tune v1's by two or more standard uncertainties ($|z|<2$, with $z$ the share difference over its uncertainty), so the result's excess over Tune v1 in each of these four regions is consistent with the overall normalization difference.", _r11_none2),
+    ("R11-7: region a, 0.181 +- 2.9% against 0.183, z -0.28 (resp, shape, regions definition)", "In the low-recoil region $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$, the result's share of the total is 0.181 with a $2.9\\%$ relative uncertainty, against Tune v1's 0.183 ($z=-0.28$, not a calibrated significance).", _r11_a),
+    ("R11-8: a1, 3.3% +- 2.3% below Tune v1, z -1.46 (resp)", "Of its two subregions split at $q_3=0.6~\\mathrm{GeV}/c$, the lower has a share $3.3\\%\\pm2.3\\%$ (relative) below Tune v1's ($z=-1.46$, not a calibrated significance).", _r11_a1),
+    ("R11-9: a1 field-only class below, changed by the response term, mostly protons (resp)", "With the field-standard uncertainty alone it would have been classed below Tune v1, and the energy-response term, chiefly the proton response, changed that.", _r11_a1_field),
+    ("R11-10: a2 within its uncertainty, z 0.21 (resp)", "The upper subregion's share is within its uncertainty of Tune v1's ($z=0.21$, not a calibrated significance).", _r11_a2),
+    ("R11-11: region b, 0.380 +- 2.6%, 5.4% above 0.361, ratio +- 2.8%, z 1.95 (resp, shape, regions definition)", "In the region $E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$, $W\\geq1.8~\\mathrm{GeV}$, the result's share of 0.380, with a $2.6\\%$ relative uncertainty, is nominally $5.4\\%$ above Tune v1's 0.361, and the ratio of the two shares has an uncertainty of $2.8\\%$ ($z=1.95$, not a calibrated significance).", _r11_b),
+    ("R11-12: b field-only 0.8% and class above, changed by the response term, mostly mesons (shape, resp)", "With the field-standard uncertainty alone, $0.8\\%$ on this share, it would have been classed above Tune v1, and the energy-response term, chiefly the meson response, changed that.", _r11_b_field),
+    ("R11-13: b close to the two-uncertainty threshold (1.9 <= z < 2)", "This share lies close to the two-uncertainty threshold.", _r11_near),
+    ("R11-14: NuWro on CH, region a only, 0.172, z 1.72 (shape, resp)", "NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, gives a low-recoil share of 0.172, also within two uncertainties of the result's ($z=1.72$, not a calibrated significance).", _r11_nuwro),
+    ("R11-15: the z values are not calibrated significances (no coverage test)", "These $z$ values are not calibrated significances.", _r11_nocov),
+    ("R11-16: the initial sixteen-cell score's 1-14 of 300 (ll5d macros, sec5:169)", "For comparison, the initial sixteen-cell score, with the unscaled statistical-and-systematic covariance and without the response and run-period terms, gave joint regions that contained the truth in \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} draws across both held-out tunes and band variants (Sec.~\\ref{sec:sixteen-cell-closure-tunes}).", _r11_count),
+    ("R11-17: the four regions examined are the records' four (a, a1, a2, b in resp and shape; definitions in regions-2)",
+     "We examine four regions: the low-recoil region, its two subregions, and the high-$E_{\\mathrm{avail}}$, high-$W$ region.", _r11_four),
+)
+
+
+def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out, t = [], text("sec5_multidim.tex", sources)
+    for lab, sent, fact in R11_SENT:
+        n = t.count(sent)
+        try:
+            good = fact(sources)
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
+            good = False
+            print(f"  R11 record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    i = t.find(R11_SENT[0][1])
+    para = t[i:t.find("\\subsubsection{Simulation-calibrated tests", i)] if i >= 0 else ""
+    left = [p for p in R11_GONE if p in para]
+    out.append(("R11-GONE: no withdrawn label, no 'DIS' or 'multinucleon', region b's z kept at two decimals",
+                bool(para) and not left and para.count("not a calibrated significance") == 5,
+                f"paragraph found {bool(para)}; {para.count('not a calibrated significance')} tags" + (f"; found {left}" if left else "")))
+    return out
 
 
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -3606,7 +4376,8 @@ CHECKS = [
      else -1.0, "round"),
     ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
      "sec_intro.tex",
-     r"the muon-only weights reproduce the unfolding on those bins to \$([0-9.]+)\\times10\^\{-12\}\$ of each value\.",
+     r"The muon-only weights reproduce our unfolding on the grid with MINERvA's published \$p_T\$ edges to about "
+     r"\$([0-9.]+)\\times10\^\{-12\}\$ of each bin value\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
     # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
@@ -3727,6 +4498,12 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += audit4_claims(sources)
     rows += audit5_claims(sources)
     rows += lit_claims(sources)
+    rows += cite_claims(sources)
+    rows += r7_claims(sources)
+    rows.append(ben_freeze_row(sources))
+    rows += r9_claims(sources)
+    rows += r10_claims(sources)
+    rows += r11_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -3900,7 +4677,7 @@ def load() -> dict[str, str]:
                                                "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
                                                "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
                                                "sec4_higherdim.tex", "values_landed.tex", "main_note.tex",
-                                               "sec_intro.tex")}
+                                               "sec_intro.tex", "technote.bib")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -3965,7 +4742,7 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("HA", aA, "Fitting the median absolute fractional residual", "Fitting the mean absolute fractional residual"),
             ("HA", aA, "deformation into the unfolded muon distribution.", "deformation into the unfolded hadron distribution."),
             ("TV1", s3, "gives about $\\fpeval{100*\\tuneVoneTot}\\%$ of its", "gives about $91\\%$ of its"),
-            ("TV1", s3, "concentrated near the peak of the $p_T$ spectrum.", "concentrated in the tail of the $p_T$ spectrum."),
+            ("TV1", s3, "of its integrated cross section. About", "of its peak cross section. About"),
             ("B33", s3, "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
              "with the run-period term and without the prior-shape term (Sec.~\\ref{sec:coverage-tunes})."),
             ("B33", s3, "At two held-out tunes, joint regions fall short of the coverage criterion",
@@ -4337,6 +5114,402 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
     return caught + c, ok and o
 
 
+def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """B3-2b/c and ASC-1/2: each altered record must fail the row it names, and a meaning change in each sentence
+    must fail it. Returns (caught, ok)."""
+    import copy
+    global CITE_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: CITE_CLAIMS[i][0] for i, k in enumerate(("B2B", "B2C", "AS1", "AS2"))}
+
+    def failing(trial) -> set[str]:
+        return {r[0] for r in evaluate(trial) if not r[1]}
+
+    def expect(what, trial, keys) -> None:
+        nonlocal caught, ok
+        got = failing(trial) & set(lab.values())
+        if {lab[k] for k in keys} <= got:
+            caught += 1; print(f"  caught      cite: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  cite: {what} (failing {sorted(got)})")
+    s3, s4 = "sec3_twod.tex", "sec4_higherdim.tex"
+    for k, f, old, new in (
+            ("B2B", s3, "About $70\\%$ of the deficit", "About $90\\%$ of the deficit"),
+            ("B2B", s3, "the prediction exceeds the data below", "the prediction falls below the data below"),
+            ("B2C", s3, "show the same excess over that prediction in this", "show a larger excess over that prediction in this"),
+            ("AS1", s4, "are $9.2\\%$ and $6.0\\%$ above the values", "are $9.2\\%$ and $6.3\\%$ above the values"),
+            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   cite mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    rec = cite_records()
+
+    def setp(path, val):
+        def f(d):
+            x = d["ptp"]
+            for p in path[:-1]:
+                x = x[p]
+            x[path[-1]] = val
+        return f
+
+    def setline(p, line, old, new):
+        return lambda d: d["lines"][p].__setitem__(line - 1, d["lines"][p][line - 1].replace(old, new))
+    for what, plant, keys in (
+            ("the deficit share in range 0.60", setp(("range_share", "share"), 0.60), ("B2B",)),
+            ("the largest share in [1.25,1.5)", setp(("largest_share_bin",), [1.25, 1.5]), ("B2B",)),
+            ("Tune v1 below the data in the lowest pT bin", lambda d: d["ptp"]["profile"][0].__setitem__("tune_over_data", 0.98), ("B2B",)),
+            ("the profile's total differs from B3-2's ratio", setp(("total_tune_over_data",), 0.8950), ("B2B",)),
+            ("the profile JSON fails its pin", lambda d: d.__setitem__("ptp", {}), ("B2B", "B2C")),
+            ("OmniFold/published 1.03 in one bin in range", lambda d: d["ptp"]["unfolded_vs_tune"][8].__setitem__("omnifold_over_published", 1.03), ("B2C",)),
+            ("the excess shares differ by 0.04", setp(("excess_share_in_range", "omnifold_share_in_range"), 0.6581), ("B2C",)),
+            ("RE-1's configuration (e) value 6.3", setline(ASC_RE1, 342, "| 9.2, 6.0 |", "| 9.2, 6.3 |"), ("AS1", "AS2")),
+            ("the producer's q3 super-bins without the merge", setline(ASC_PY, 17, "0.4-0.6, 0.6-1.2}", "0.4-0.6, 0.6-0.9, 0.9-1.2}"), ("AS1", "AS2")),
+            ("the producer's muon cut at 25", setline(ASC_PY, 53, "PZ_MU_MAX = 20.0", "PZ_MU_MAX = 25.0"), ("AS1", "AS2")),
+            ("the supplement with three q3 bins in [0.6,1.2)",
+             lambda d: d.__setitem__("q3_bins", sorted(set(d["q3_bins"]) - {(0.6, 0.9)} | {(0.6, 0.8), (0.8, 0.9)})), ("AS2",))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   cite record plant {what}"); continue
+        try:
+            CITE_OVERRIDE = d
+            expect(f"record: {what}", dict(base), keys)
+        finally:
+            CITE_OVERRIDE = None
+    return caught, ok
+
+
+def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """An edit before Ben's marker (in Sec. 1.1, the title or the abstract), a second marker, or a removed marker must
+    fail BEN-FREEZE. An edit after the marker must pass every row. Returns (caught, ok)."""
+    caught, ok = 0, True
+    lab = ben_freeze_row(base)[0]
+    si, mn = "sec_intro.tex", "main_note.tex"
+    for what, f, old, new, must_fail in (
+            ("before the marker: Sec. 1.1", si, "Oscillation probabilities depend on neutrino energy",
+             "Oscillation probabilities depend strongly on neutrino energy", True),
+            ("before the marker: the title", mn, "\\title{An AI-Ready Multidimensional Measurement",
+             "\\title{An AI-Ready Multi-Dimensional Measurement", True),
+            ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
+            ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
+            ("a second marker after Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
+             BEN_MARKER + " The origin of the remaining gap is undetermined.", True),
+            ("after the marker: Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
+             "The origin of the remaining gap is not determined.", False)):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        rows = evaluate(trial)
+        failed = {r[0] for r in rows if not r[1]}
+        if must_fail and lab in failed:
+            caught += 1; print(f"  caught      ben-freeze: {what}")
+        elif not must_fail and not failed:
+            caught += 1; print(f"  passed      ben-freeze: {what} (every row passes)")
+        else:
+            ok = False; print(f"  WRONG       ben-freeze: {what} (failing {sorted(failed)})")
+    return caught, ok
+
+
+def _r9_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R9's rows: a meaning change in each sentence, an altered bib entry or note sentence, and each altered record
+    must fail the row it names. Returns (caught, ok)."""
+    import copy
+    global R9_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: R9_CLAIMS[i][0] for i, k in enumerate(("1", "2", "3", "4", "5", "6", "7"))}
+    lab["GONE"] = "R9-GONE: the old Sec. 2 citation list and the unlicensed attributions are absent"
+
+    def expect(what, trial, keys) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if {lab[k] for k in keys} <= got:
+            caught += 1; print(f"  caught      r9: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  r9: {what} (failing {sorted(got)})")
+    s2, s3, bib = "sec2_method.tex", "sec3_twod.tex", "technote.bib"
+    for k, f, old, new in (
+            ("1", s2, "reweighting of the NuMI simulation~\\cite{MINERvA:2016iqn} and an in situ", "reweighting of the NuMI simulation~\\cite{Valencia:2019nue} and an in situ"),
+            ("2", s2, "in the forward- and reverse-horn-current beams and on inverse muon decay", "in the forward-horn-current beam and on inverse muon decay"),
+            ("2", s2, "the version of the MINERvA Analysis Toolkit that we use loads", "the MINERvA Analysis Toolkit loads"),
+            ("2", s2, "R9 (2026-12-05): MAT commit 35097b65ab1680db8058f9ede18fecffdc3a1ea3,", "R9 (2026-12-05): MAT commit 35097b66ab1680db8058f9ede18fecffdc3a1ea3,"),
+            ("3", s2, "reports using the forward-horn-current neutrino--electron", "reports using the reverse-horn-current neutrino--electron"),
+            ("4", s3, "reports constraining its flux prediction with the neutrino--electron", "reports constraining its flux prediction with the inverse-muon-decay"),
+            ("5", s3, "integrates to $0.4\\%$ above ours", "integrates to $0.5\\%$ above ours"),
+            ("5", s3, "Over 0--100~GeV, the constrained", "Over 0--120~GeV, the constrained"),
+            ("6", s3, "None of the flux constructions we tested gives", "One of the flux constructions we tested gives"),
+            ("7", s3, "These tests leave the $1.2\\%$ gap unexplained.", "These tests explain the $1.2\\%$ gap."),
+            ("GONE", s3, "These tests leave the $1.2\\%$ gap unexplained.", "These tests leave the $1.2\\%$ gap unexplained. About a third of the difference comes from the flux constraint."),
+            ("1", bib, "title   = {{Neutrino flux predictions for the NuMI beam}}", "title   = {{Neutrino flux predictions for the BNB}}"),
+            ("3", bib, "eprint  = {1906.00111}", "eprint  = {1906.00112}"),
+            ("3", s2, "The exposure was taken with forward horn current.", "The exposure was taken with reverse horn current.")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   r9 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    rec = _r9_load()
+
+    def txt(key, old, new):
+        return lambda d: d.__setitem__(key, d[key].replace(old, new))
+
+    def row(i, field, val):
+        return lambda d: next(r for r in d["cand"]["rows"] if r["id"] == i).__setitem__(field, val)
+    for what, plant, keys in (
+            ("the 35097b65 quote without RHC", txt("prov", "//Using the combined fhc+rhc+imd constraint", "//Using the combined fhc+imd constraint"), ("2",)),
+            ("the record names the RHC and IMD papers", txt("prov", "None of these sources names the publications", "These sources name the publications"), ("2",)),
+            ("Ref. [7]'s [19] is another paper", txt("ref7", "arXiv:1906.00111 [hep-ex]", "arXiv:2209.05540 [hep-ex]"), ("3", "4")),
+            ("Ref. [7]'s constraint is not from the same beam", txt("ref7", "in the same beam [19]", "in the antineutrino beam [19]"), ("3", "4")),
+            ("row V at +0.5%", row("V", "phi_cm2_per_pot", 6.2745e-08), ("5",)),
+            ("row V over 0-120 GeV", row("V", "candidate", "Valencia 2019 published FHC-only nu-e constrained flux, 0-120 GeV"), ("5",)),
+            ("the control off our integral", row("A", "phi_cm2_per_pot", 6.2440e-08), ("5",)),
+            ("the Valencia fetch is not the 1906.00111 ancillary", txt("vfetch", "url: https://arxiv.org/src/1906.00111v3/anc/", "url: https://example.org/"), ("5",)),
+            ("row E rounds to 6.32e-8", row("E", "phi_cm2_per_pot", 6.3204e-08), ("6", "7")),
+            ("Ref. [7]'s value is 6.33e-8", txt("ref7", "which is 6.32 × 10^-8", "which is 6.33 × 10^-8"), ("6", "7")),
+            ("our integral 1.4% below Ref. [7]", lambda d: d["cand"].__setitem__("ours", 6.2315e-08), ("5", "7")),
+            ("each record fails its pin", lambda d: d.update({k: None for k in d}), ("2", "3", "4", "5", "6", "7"))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   r9 record plant {what}"); continue
+        try:
+            R9_OVERRIDE = d
+            expect(f"record: {what}", dict(base), keys)
+        finally:
+            R9_OVERRIDE = None
+    return caught, ok
+
+
+def _r10_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R10's rows: a meaning change in each sentence, an altered note passage, and each altered record must
+    fail the row it names. Returns (caught, ok)."""
+    import copy
+    global R10_OVERRIDE
+    caught, ok = 0, True
+    keys = ("10-1", "10-2", "10-3", "10-4")
+    lab = {k: R10_CLAIMS[i][0] for i, k in enumerate(keys)}
+
+    def expect(what, trial, ks) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if {lab[k] for k in ks} <= got:
+            caught += 1; print(f"  caught      r10: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  r10: {what} (failing {sorted(got)})")
+    s5, sc = "sec5_multidim.tex", "appC_supplementary.tex"
+    for k, f, old, new in (
+            ("10-1", s5, "$+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order", "$+0.12\\%$, $-0.85\\%$, and $+2.48\\%$, in the order"),
+            ("10-2", s5, "require each difference to lie within twice its combined uncertainty", "require each difference to lie within its combined uncertainty"),
+            ("10-3", s5, "agrees below a correlation of 0.98.", "agrees below a correlation of 0.99."),
+            ("10-4", s5, "which are not public.", "which are public."),
+            ("10-2", sc, "the two low-$p_T$ quadrants agree at every assumed correlation.", "the two low-$p_T$ quadrants agree at most assumed correlations."),
+            ("10-3", s5, "At high $p_T$ and high $p_\\parallel$, a fourth selects", "At high $p_T$ and low $p_\\parallel$, a fourth selects")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   r10 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    rec = _r10_load()
+
+    def q(k, path, val):
+        def f(d):
+            x = d["quad4"]["quadrants"][k]
+            for p in path[:-1]:
+                x = x[p]
+            x[path[-1]] = val
+        return f
+
+    S16 = rec["quad4"]["quadrants"]["QD"]["sixteen"]["S16"]
+    for what, plant, ks in (
+            ("QD's sixteen-cell sum 0.1% higher", q("QD", ("sixteen", "S16"), S16 * 1.001), ("10-1",)),
+            ("a failed QUAD4 control", lambda d: next(iter(d["quad4"]["controls"].values())).__setitem__("pass", False), ("10-1",)),
+            ("QUAD4's rule string at 2.5 sigma", lambda d: d["quad4"].__setitem__("rule", d["quad4"]["rule"].replace("|d| <= 2 sqrt", "|d| <= 2.5 sqrt")), ("10-2",)),
+            ("QUAD4's code without the two-sigma line", lambda d: d.__setitem__("qcode", d["qcode"].replace("lo, hi = 2 * abs", "lo, hi = 2.5 * abs")), ("10-2",)),
+            ("QC's difference at three combined sigma", q("QC", ("d",), 3 * (rec["quad4"]["quadrants"]["QC"]["sixteen"]["sigma16"] ** 2 + rec["quad4"]["quadrants"]["QC"]["published"]["sigma"] ** 2) ** 0.5), ("10-3",)),
+            ("QD's recorded rho* 0.99", q("QD", ("rho_star",), 0.99), ("10-3",)),
+            ("the design says the universes are public", lambda d: d.__setitem__("qdesign", d["qdesign"].replace("replicas are not public", "replicas are public")), ("10-4",)),
+            ("each record fails its pin", lambda d: d.update({k: None for k in d}), ("10-1", "10-2", "10-3", "10-4"))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   r10 record plant {what}"); continue
+        try:
+            R10_OVERRIDE = d
+            expect(f"record: {what}", dict(base), ks)
+        finally:
+            R10_OVERRIDE = None
+    return caught, ok
+
+
+def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R11 v4's rows: a meaning change in each sentence and each altered record must fail the row it names."""
+    import copy
+    global R11_OVERRIDE
+    caught, ok = 0, True
+    lab = {i + 1: R11_SENT[i][0] for i in range(len(R11_SENT))}
+    lab["GONE"] = "R11-GONE: no withdrawn label, no 'DIS' or 'multinucleon', region b's z kept at two decimals"
+
+    def expect(what, trial, ks) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if {lab[k] for k in ks} <= got:
+            caught += 1; print(f"  caught      r11: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  r11: {what} (failing {sorted(got)})")
+    s5 = "sec5_multidim.tex"
+    for k, old, new in (
+            (1, "result is 1.13 times that of", "result is 1.12 times that of"),
+            (2, "removes the common normalization, including", "keeps the common normalization, including"),
+            (3, "for proton, meson, electromagnetic and other deposits", "for proton and meson deposits"),
+            (4, "and its prior-shape and run-period terms, which", "and its run-period term, which"),
+            (5, "No coverage test has been made for this uncertainty.", "A coverage test has been made for this uncertainty."),
+            (6, "none of the four regions has a share that differs", "one of the four regions has a share that differs"),
+            (17, "We examine four regions:", "We examine five regions:"),
+            (7, "the result's share of the total is 0.181 with", "the result's share of the total is 0.191 with"),
+            (7, "($z=-0.28$, not a calibrated significance)", "($z=-0.38$, not a calibrated significance)"),
+            (8, "a share $3.3\\%\\pm2.3\\%$ (relative) below", "a share $3.3\\%\\pm1.3\\%$ (relative) below"),
+            (9, "chiefly the proton response, changed that", "chiefly the meson response, changed that"),
+            (10, "($z=0.21$, not a calibrated significance)", "($z=0.31$, not a calibrated significance)"),
+            (11, "is nominally $5.4\\%$ above Tune v1's 0.361", "is nominally $6.4\\%$ above Tune v1's 0.361"),
+            (11, "($z=1.95$, not a calibrated significance)", "($z=1.85$, not a calibrated significance)"),
+            (12, "chiefly the meson response, changed that", "chiefly the proton response, changed that"),
+            (13, "This share lies close to the two-uncertainty threshold.", "This share lies far from the two-uncertainty threshold."),
+            (14, "gives a low-recoil share of 0.172, also", "gives a low-recoil share of 0.182, also"),
+            (15, "These $z$ values are not calibrated significances.", "These $z$ values are calibrated significances."),
+            (16, "contained the truth in \\fvval{ll5d-njoint-min} to", "contained the truth in \\fvval{ll5d-njoint-max} to"),
+            ("GONE", "This share lies close to the two-uncertainty threshold.", "This share lies close to the two-uncertainty threshold, a kinematic excess."),
+            ("GONE", "in each of these four regions is consistent", "in each region is consistent")):
+        if base[s5].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   r11 mutation {old!r}"); continue
+        trial = dict(base); trial[s5] = base[s5].replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    rec = _r11_load()
+
+    def rp(r, f, v):
+        return lambda d: d["resp"]["resp"]["regions"][r].__setitem__(f, v)
+
+    def sh(r, f, v):
+        return lambda d: d["shape"]["shape"]["regions"][r].__setitem__(f, v)
+    for what, plant, ks in (
+            ("total ratio 1.14", lambda d: d["shape"]["shape"]["total"].__setitem__("f_T_over_g_T_tune", 1.14), (1,)),
+            ("the share caveat without the cancellation", lambda d: d["shape"]["shape"].__setitem__("caveat", d["shape"]["shape"]["caveat"].replace("cancels in each share", "remains in each share")), (2,)),
+            ("three response species", lambda d: d["resp"]["resp"]["regions"]["a"]["species_share_shift_rel"].pop("other"), (3,)),
+            ("the caveat without the prior-shape omission", lambda d: d["resp"]["resp"].__setitem__("caveat", d["resp"]["resp"]["caveat"].replace("without the inflation, prior-shape or run-period terms", "without the inflation or run-period terms")), (4,)),
+            ("the caveat with a coverage test", lambda d: d["resp"]["resp"].__setitem__("caveat", d["resp"]["resp"]["caveat"].replace("and without a coverage test", "and with a coverage test")), (5, 15)),
+            ("region b at z 2.05", rp("b", "z_shape_combined_tune", 2.05), (6, 11, 13)),
+            ("region a's share 0.191", rp("a", "r", 0.191), (7,)),
+            ("a1's double ratio 0.957", rp("a1", "double_ratio_tune", 0.957), (8,)),
+            ("a1's field class unchanged", rp("a1", "class_changed_by_response", False), (9,)),
+            ("a2 at z 1.21", rp("a2", "z_shape_combined_tune", 1.21), (10,)),
+            ("b's field share sigma 1.2%", sh("b", "rel_sigma_r", 0.012), (12,)),
+            ("b's largest species shift protons", lambda d: d["resp"]["resp"]["regions"]["b"]["species_share_shift_rel"].__setitem__("proton", -0.05), (12,)),
+            ("NuWro also printed for b", lambda d: d["shape"]["shape"]["regions"]["b"]["printed_predictions"].append("nuwro_ch"), (14,)),
+            ("region a's definition at E_avail < 0.8", lambda d: d["regions"]["regions"]["regions"]["a"]["definition"].__setitem__("eavail", [0.0, 0.8]), (7,)),
+            ("a fifth region in the response record", lambda d: d["resp"]["resp"]["regions"].__setitem__("c1", dict(d["resp"]["resp"]["regions"]["a"])), (17,)),
+            ("each record fails its pin", lambda d: d.update({k: None for k in d}), (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   r11 record plant {what}"); continue
+        try:
+            R11_OVERRIDE = d
+            expect(f"record: {what}", dict(base), ks)
+        finally:
+            R11_OVERRIDE = None
+    return caught, ok
+
+
+def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R7's rows: a meaning change in each sentence, an altered source passage, and each altered record must fail the
+    row it names. Returns (caught, ok)."""
+    import copy
+    global R7_T3_OVERRIDE, GENRESID_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5"))}
+    lab["GONE"] = "R7-GONE: the replaced R7 wording is absent from the body"
+
+    def expect(what, trial, keys) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if {lab[k] for k in keys} <= got:
+            caught += 1; print(f"  caught      r7: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  r7: {what} (failing {sorted(got)})")
+    s2, s5, s6, sc = "sec2_method.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "appC_supplementary.tex"
+    for k, f, old, new in (
+            ("S1", s6, "in several cells for both GENIE predictions", "in several cells for all three predictions"),
+            ("S1", s6, "and more than twice it in R08 and R14", "and more than three times it in R08 and R14"),
+            ("S1c", s6, "These per-cell comparisons carry no calibrated", "These per-cell comparisons carry a calibrated"),
+            ("S1b", s5, "In cells R08 and R14 it is more than twice", "In cells R08 and R12 it is more than twice"),
+            ("S2", s6, "The other inputs fix reconstructed $W$", "The other inputs fix true $W$"),
+            ("S3a", s6, "recovers about as much of the missing shift", "recovers less of the missing shift"),
+            ("S3b", s6, "true weights for every event recover only part of it", "true weights for every event recover all of it"),
+            ("S3c", s6, "but they do not prove those mechanisms", "and they prove those mechanisms"),
+            ("S3d", s6, "including the grid of boxes used to define", "except the grid of boxes used to define"),
+            ("S5", s6, "which has not been validated.", "which has been validated."),
+            ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
+            ("GONE", "sec3_twod.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
+            ("S1c", s2, "& Comparison with generator predictions. & The covariance gives no calibrated significance",
+             "& Comparison with generator predictions. & The covariance gives calibrated significance"),
+            ("S3c", s5, "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
+            ("S3d", sc, "Coarsening the reporting grid leaves substantial dependence on the starting model.", "Coarsening the reporting grid removes the dependence on the starting model."),
+            ("S5", s6, "\n% Search: miss fill; missed events;", "\n\n% Search: miss fill; missed events;"),
+            ("S2", s2, "\\label{eq:transfer-mass-reco}", "\\label{eq:transfer-mass-reco-x}")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   r7 mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{k}: {old.strip()} -> {new.strip()}", trial, (k,))
+
+    gr = genresid_record()
+
+    def resid(p, c, ratio):
+        def f(d):
+            x = next(x for x in d["series"] if x["name"] == p)
+            x["residual_pct"][c] = -ratio * d["relative_sigma_reported_pct"][c]
+        return f
+
+    def several(d):
+        for c in ("R09", "R10", "R11"):
+            resid("genie_mec", c, 1.1)(d)
+    for what, plant, keys in (
+            ("GENIE+MEC at 1.9 sigma in R14", resid("genie_mec", "R14", 1.9), ("S1", "S1b")),
+            ("all three above 2 sigma in R12 too", resid("genie_mec", "R12", 2.1), ("S1", "S1b")),
+            ("GENIE+MEC below 1 sigma in only two cells", several, ("S1",)),
+            ("the values file under another covariance", lambda d: d.__setitem__("covariance", "C_total"), ("S1", "S1b"))):
+        d = copy.deepcopy(gr)
+        plant(d)
+        if d == gr:
+            ok = False; print(f"  NOT FOUND   r7 values plant {what}"); continue
+        try:
+            GENRESID_OVERRIDE = d
+            expect(f"values: {what}", dict(base), keys)
+        finally:
+            GENRESID_OVERRIDE = None
+    t3 = _t3_load()
+
+    def setrho(key, val):
+        return lambda d: d["rho"].__setitem__(key, val)
+    for what, plant, keys in (
+            ("the missed-event arm at the hybrid leaves rho 0.060", setrho("MO/A7_gibuu", 0.060), ("S3a",)),
+            ("the missed-event arm at the hybrid has no effect", lambda d: d["TR-1"]["A7_gibuu"].__setitem__("MO", "no effect"), ("S3a", "S5")),
+            ("every event's true weight at the tilt leaves rho above B0", setrho("OP/q3", 0.170), ("S3b",)),
+            ("every event's true weight at the tilt leaves rho below its threshold", setrho("OP/q3", 0.040), ("S3b",)),
+            ("step 2 carries the truth at the tilt", lambda d: d["TR-2"].__setitem__("q3", "step 2 carries the truth"), ("S3b",)),
+            ("the hybrid's label without the misses", lambda d: d["labels"].__setitem__("A7_gibuu", []), ("S3c",)),
+            ("the readout fails its pin", None, ("S3a", "S3b", "S3c", "S5"))):
+        d = copy.deepcopy(t3)
+        if plant is None:
+            d = {"rho": {}, "TR-1": {}, "TR-2": {}, "labels": {}, "bars": {}, "verdict": None}
+        else:
+            plant(d)
+        if d == t3:
+            ok = False; print(f"  NOT FOUND   r7 readout plant {what}"); continue
+        try:
+            R7_T3_OVERRIDE = d
+            expect(f"readout: {what}", dict(base), keys)
+        finally:
+            R7_T3_OVERRIDE = None
+    return caught, ok
+
+
 def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """The literature passage: a meaning change, a wrong Search sha, a missing read record and a changed DOI must
     each fail the row. Returns (caught, ok)."""
@@ -4363,7 +5536,8 @@ def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
     rec = lit()
     for what, plant in (
             ("a read record missing", lambda d: d["records"].remove("lit-sentence/codex2/out.txt")),
-            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"')))):
+            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"'))),
+            ("the NOvA title's vector arrow lost", lambda d: d.__setitem__("bib", d["bib"].replace("d|\\vec{q}|dE", "d|q|dE")))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:
@@ -5763,6 +6937,18 @@ def self_test() -> int:
     c, o = _audit5_self_test(base)
     caught += c; ok = ok and o
     c, o = _lit_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _cite_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _r7_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _ben_freeze_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _r9_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _r10_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _r11_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))

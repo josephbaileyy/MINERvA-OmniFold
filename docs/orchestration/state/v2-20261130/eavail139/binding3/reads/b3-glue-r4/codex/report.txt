@@ -1,0 +1,17 @@
+## Round 3 findings
+
+- **Codex 10 — OPEN.** The merge-triple test now reports an escaping `ValueError` as ERROR. The six opt-in tests still convert unrelated input exceptions into FAIL. An unrelated `ValueError` before JSON parsing on the `{not json` fixture can still count as a kill. `test_fd_ct_check_v2.py:198`, `test_fd_ct_check_v2.py:311`, `mutants_fd_ct_check_v2.py:221`
+- **MAJOR, merge hash and READS identity — CLOSED.** R2 now hashes and takes the identity from the same open descriptor. `fd_ct_check_v2.py:154`, `fd_ct_check_v2.py:177`
+- **MAJOR, cross-node device numbers — CLOSED.** The live identity and READS comparison both omit `st_dev`. `fd_ct_check_v2.py:62`, `fd_ct_check_v2.py:170`, `test_fd_ct_check_v2.py:361`
+- **MINOR, patched flux coverage — CLOSED.** The flux-only fixture changes `flux[0]` from `0.5` to `0.6`, and the mutant removes only the flux comparison. `test_fd_ct_check_v2.py:595`, `mutants_fd_ct_check_v2.py:122`
+- **Second residual — OPEN.** Glue itself still looks up the merge by path for the R2 byte-count check, and its input guard omits the R6 merge receipt. The two historical readers are only part of the remaining exposure. `binding3-sections-3-and-5b.md:64`, `fd_ct_check_v2.py:101`, `fd_ct_check_v2.py:159`, `fd_ct_check_v2.py:333`
+
+## New defects in changed lines
+
+- **MAJOR — Relative inputs are checked at the wrong path.** With a valid `--nn-npz dumps/nn_PA.npz` and no `./nn_PA.npz`, the guard skips `dumps`, probes `./nn_PA.npz`, and refuses with exit 5. `fd_ct_check_v2.py:111`
+- **MAJOR — The merge receipt bypasses the regular-file guard.** A PA input set with otherwise valid files and a FIFO at `runEventLoopOmniFold_5D_PA_zero.root.json` passes the guard and blocks at the R6 receipt read if the FIFO has no writer. `fd_ct_check_v2.py:101`, `fd_ct_check_v2.py:296`
+- **MINOR — The device-number mutant fails for a missing key.** On a clean PA fixture where P and 2f both see device 42, the mutant still looks up absent `now["dev"]`. The resulting `KeyError` becomes exit 5, so the named test can kill the mutant without exercising a device mismatch. `mutants_fd_ct_check_v2.py:43`, `fd_ct_check_v2.py:171`, `fd_ct_check_v2.py:195`
+
+Verification was limited to source review and read-only probes.
+
+NOT READY

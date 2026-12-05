@@ -1,0 +1,5 @@
+You are an independent referee, round 2. This is a READ-ONLY task: never create, modify or delete any file, and never run commands that write. Read only the files in the inputs/ directory. Do not use the web.
+
+Read inputs/R9-ROUND2.md, which gives merged texts M1 and M2 and the round-1 points they take. The round-1 draft and evidence are inputs/R9-DRAFT.md and inputs/flux-diff_*. The note sources are inputs/sec2_method.tex, inputs/sec3_twod.tex, inputs/appA_methods.tex and inputs/technote.bib.
+
+For M1 and M2, check accuracy against the evidence (quote the supporting line and name its file for each claim), fit in the paragraph, the constraints, and clarity. Give ACCEPT, or REVISE with exact replacement text that satisfies the constraints. Do not re-open points that round 1 settled unless the merged text gets them wrong. End with "M1: ACCEPT" or "M1: REVISE", and the same for M2.

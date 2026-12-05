@@ -1,0 +1,84 @@
+Binding 3, the P package, read round 1 (on e59c0845). Read family 1: codex-school2 (gpt-6.2-sol, high, read-only),
+NOT READY, 3 BLOCKER + 15 MAJOR + 2 MINOR. Read family 2: Grok 1.0.100 (grok-4.7, high, read-only), NOT READY,
+1 BLOCKER + 4 MAJOR + 2 MINOR (every Grok item is also one of codex's). Dispositions by ibu-chi, 2026-12-04, in
+binding 3 r2. "Fixed" means a code change plus the named test.
+
+BLOCKERS
+codex B1 / Grok B (the four units die in the patch tool's fence: no protected list loaded in the equiv process) ->
+   FIXED: eavail139_equiv.py takes --protected-list (required) and loads the patch tool's fence (load_protected,
+   refuse_protected) before any read, with the omnifile, both npz inputs and its receipt fenced; any exception is a
+   refusal (exit 2). test_equiv_source_path.py (new; Linux, s2r-standin:local) runs the REAL equiv main and the REAL
+   patch module's source -> open_source -> fence_input (only ROOT and the collectors stand in), one process per case:
+   an unprotected omnifile reaches TFile.Open, a protected one is refused before it; with the fence load removed the
+   test fails with "no protected list is loaded", the read's exact failure.
+codex B2 (a hard link to a protected file at a reused path is opened and hashed before the pin check; an undeclared
+   verify path) -> FIXED: verify refuses, before ANY open, a path not in reused_unprotected, with more than one link,
+   or with any protected file's (dev, ino); it hashes through one O_NOFOLLOW fd whose fstat (unchanged across the hash)
+   is the recorded identity. Tests: test_verify_never_opens_a_hard_link_to_a_protected_file (atime unchanged),
+   test_verify_refuses_an_undeclared_path.
+codex B3 (EAV139_EXEMPT_JOBS with a newline exempts our own job; the fence is a pre-deploy snapshot) -> FIXED: a value
+   with a newline, tab or CR refuses (local gate); the squeue fence runs again immediately before sbatch --parsable.
+   Tests: test_a_newline_in_the_exemptions_refuses_locally, test_a_job_queued_after_the_first_snapshot_refuses_before_
+   submission. The same fix goes to binding 2's connect.
+
+MAJORS
+codex (verified bytes not bound to readers) / Grok (redump identity; the unit's sha followed symlinks) -> FIXED: verify
+   records ino, dev, size, mtime, ctime from its one fd; redump requires that full identity before the exec AND
+   unchanged after it; equiv loads each npz from ONE O_NOATIME read (the patch tool's read_noatime, recorded in READS),
+   hashed and parsed from the same bytes (no follow, no reopen); the patch tool's own ROOT reads are bound by its
+   open_source identity bracket. Tests: the driver's redump and B6 cases; test_equiv_source_path.
+codex (the read set does not control child execution: a sitecustomize via PYTHONPATH; a receipt whose only read is its
+   own output) -> FIXED: a PYTHONPATH entry holding sitecustomize.py or usercustomize.py refuses (P9); every declared
+   input of a receipt step must appear in its receipt's reads (equiv steps now declare their three inputs). Tests:
+   test_p_r1_a_startup_hook_on_pythonpath_refuses, test_p_r1_a_receipt_must_record_reading_every_declared_input.
+codex (C-EXACT containment omitted) -> DESIGN, the director (2026-12-04, choice (b)): C-EXACT is not a P control;
+   section 6 corrected and the residual stated per family with its sha chain and its recorded population check
+   (reads/p-popcheck/).
+codex E1 (overflow at float32 max; two steps below 1.0 pass) -> FIXED: integer float32 step distance. Tests:
+   test_read_p_r1_counterexamples_fail, test_signed_zero_is_one_point.
+codex E2 (value equality: -0.0 passes, equal NaNs fail; object vs unicode axes) -> FIXED: byte equality, exact dtypes.
+   Tests: test_a_signed_zero_in_another_column_differs, test_identical_nan_bytes_agree,
+   test_object_versus_unicode_axes_differ.
+codex E3 / Grok MAJOR (a one-sided OR: a value far from the edge with the other on it passes; moves in other axes
+   invisible; float32 vs float64 stored histograms) -> FIXED: both values within one step of the single crossed edge;
+   the other coordinates and weights must be equal between the paths; stored-histogram dtypes must match. Tests:
+   test_a_move_onto_the_edge_from_far_fails, test_a_two_bin_jump_fails (both near, two bins: only the one-edge rule).
+codex (sentinel blind spot for rows identical but for E_avail) -> RESIDUAL, stated in section 1b (the products are
+   then byte-identical in every stored array).
+codex / Grok MINOR (a driver killed outright leaves no STOP) -> FIXED: the supervisor writes a first-column STOP for a
+   driver that exits non-zero with none of its own. Test: test_a_driver_killed_without_a_stop_line_gets_one (Linux).
+codex (a clean fetch can omit or misidentify products; {} receipts; RESULT ok bogus; preflight job) -> FIXED: a
+   per-family evidence check: every patch product listed in SHA256SUMS at its receipt's out_sha256, every required
+   verdict in its receipt, preflight.json's job equal to the fetched JID, the RESULT ok line listing exactly the
+   config's steps. Test: test_p_r1_evidence_refusals (5 cases). A payload replaced on NERSC after the fetch is caught
+   by every consumer's in-job pin (condition (b)).
+codex (partial payloads, stray members, a SHA256SUMS name like ../) -> FIXED: *-partial excluded remotely and refused
+   locally; members only under the configs' families or driver logs; a non-plain SHA256SUMS name refused before any
+   read. Tests: test_p_r1_partials_and_strays_refuse, test_p_r1_evidence_refusals (the ../ case).
+codex / Grok (quota: NEED_BYTES omits the deploy clone; the pad ignores the printed precision) -> FIXED: NEED_BYTES adds
+   the deploy clone, a derived bound from receipts/local-20261204/deploy-size.txt (no tool writes temporary files);
+   the pad is one unit of the printed precision. Tests: test_p_r1_the_quota_boundary_follows_need_bytes (computed
+   from the filled NEED_BYTES at three decimals), test_p_r1_the_pad_is_one_printed_unit.
+codex / Grok (the submit symlink gate omits the reused inputs; purge at exactly 49 days passes) -> FIXED: the canonical
+   check covers reused_unprotected; the purge margin is inclusive. Tests: test_p_r1_a_reused_input_is_in_the_
+   canonical_check, test_purge_age_within_the_margin_refuses (49 days).
+codex (the job script trusts a mutable checksum list; assume-unchanged; a failing git status counts as clean) ->
+   FIXED: the list's sha256 is filled into the job script and checked before use; any index entry not plainly tracked
+   refuses; the remote deploy takes st=$(git status) under set -e, then tests it.
+
+MINORS
+codex (battery 101%; caffeinate dying; a cert not yet valid; ACK/GO syntax only) -> FIXED except the last: over 100%
+   refuses; caffeinate is re-checked (kill -0) before the submission; a cert whose start is in the future refuses.
+   The ACK and GO ids stay procedure (binding 2's accepted B4 residual). Tests: test_p_r1_a_battery_over_100_refuses,
+   test_p_r1_a_cert_not_yet_valid_refuses.
+codex (a null config; a partial SHA256SUMS on ENOSPC) -> FIXED: a non-object config or steps is a config refusal;
+   SHA256SUMS is written as .partial and renamed, with STOP.txt on failure.
+
+TESTS
+codex / Grok (green receipts miss the production equiv path and the supervisor's own failure) -> FIXED as above
+   (test_equiv_source_path; the killed-driver supervisor test). The connect harness still answers the remote
+   canonical and tar commands from a stub (no NERSC from tests); the real remote filters are reviewed as code.
+codex (three predicate tests pass with the protection removed) -> FIXED: the two-bin test now has both values near an
+   edge; verdict() has an E2-false case; the quota boundary is computed from NEED_BYTES.
+codex / Grok (no driver mutation receipt) -> the driver mutation run follows (named-target scoring; the predicates both
+   readers listed are in it).

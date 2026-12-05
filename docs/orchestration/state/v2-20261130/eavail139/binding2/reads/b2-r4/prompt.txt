@@ -1,0 +1,19 @@
+READ-ONLY DELTA CHECK (the LAST round under the read cap) of binding 2's NERSC job package. Read only the files in the
+current directory. No network. Never write anywhere except your one final report (printed to stdout). Cite file:line.
+
+Context. Binding 2 (EAVAIL139-BINDING-2.md) re-dumps ten lateral endpoints in one compute job. Round 1 (codex,
+r1-codex-report.txt) raised B1-B6 and M7-M19. A delta closure check on a7b617a4 (r2-codex-delta-report.txt) found B1
+and B2 CLOSED, B3-B6 and M7-M19 OPEN, and five new MAJORs in the changed lines (here N1-N5). The lane's dispositions:
+DISPOSITIONS-r2.txt, including the director's accepted residuals (B5, B3, B4, M12's race, M15), stated in the binding's
+section 5b. The fixes: delta-a7b617a4..f731d47c.diff; the files as they now stand are here; logs: receipt-*.txt.
+eavail139_patch.py and eavail_pion_mass.py are unchanged context.
+
+This is a DELTA check:
+1. For EACH of B3-B6, M7-M19 and N1-N5, one line: CLOSED or OPEN, with file:line. CLOSED means the defect as described
+   can no longer occur and the named test exercises it; for an item the dispositions call a residual accepted by the
+   director, answer CLOSED (residual accepted as stated) if the stated residual is the only remaining part.
+2. Then: new defects in the CHANGED lines only (the diff), severity BLOCKER/MAJOR/MINOR, file:line, a concrete failing
+   input. Nothing in unchanged lines; no style.
+3. Last line exactly one of: READY / NOT READY.
+
+The files here were copied from binding 2 commit f731d47c0bab26542b44c3826ff5399ba57c9943 (a local commit, fixed for this read).

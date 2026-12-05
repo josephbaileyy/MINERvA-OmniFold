@@ -1,0 +1,36 @@
+binding 3 P package, read b3-p-r3 (round 3 of up to 4): dispositions
+Read head: ea00ce5e (both families; copied inputs). codex-school2 gpt-6.2-sol high: NOT READY, no BLOCKER (2 OPEN of
+the FIXED list, 2 MINOR new; defaults 2 and 6 accepted, the rest not). Grok grok-4.7 high: NOT READY, no BLOCKER, no new
+defect (every FIXED item CLOSED; defaults 2, 5, 6, 8, 9 accepted; 1, 3, 4, 7 not).
+Fixes land in the commits after ea00ce5e up to the one carrying this file. Round 4 (the LAST) reads them.
+
+FIXED
+- codex OPEN startup hooks in the job script: every python3 in the sbatch template runs -I (static test over the
+  template's python calls).
+- codex OPEN pT through the production code: coords_differing is the function denominators_both_paths calls; a
+  pT-only move, a q3-only move and an E_avail-only move are tested through it (mutant R3_PT_NOT_COMPARED).
+- codex MINOR zero denominator: a printed quota not above one display unit refuses with the diagnostic (test).
+- codex MINOR unlink after publication: the manifest is already published; a failed unlink of the -partial (which
+  every fetch filter excludes) prints a note and is no STOP (test, mutant).
+- item 1 (both): the driver brackets every VERIFIED input of a tool step by its verify-time identity (ino, dev, size,
+  mtime, ctime), before the tool runs and after (after the cov2d and atime exits). Tests: a same-size rewrite before
+  the reader; a change while it ran. Mutants for both checks. Section 4b states it.
+- item 2 (both accepted): section 1b now says equal under E1-E3, not byte-identical.
+- item 3 (both): the evidence reads steps.json (SUMS-verified; every config step ending, in order) and every stage
+  receipt (a JSON object naming its planned product at the pinned sha). Tests: empty, truncated and unfinished
+  steps.json; an empty and a wrong-product stage receipt. The fetch fixture now carries a real steps.json.
+- item 4 (both): the extractor admits only <family>/out/ and <family>/stage/ members (./mp1/deploy/extra.txt refused).
+- item 7 (both): every SSH call goes through ssh_live, which re-checks caffeinate first and refuses on the script's own
+  stdout (fd 7). Test: the stub kills this connect's caffeinate after the first call; the next call refuses (rc 3,
+  one call logged).
+- item 8 (codex): ENOSPC on the manifest is a STOP with no manifest (test); NaN in a non-E_avail MCgen column (test);
+  the redump pre-read compare includes ctime (test with a same-size rewrite and mtime restored; mutant
+  R3_REDUMP_PRE_NO_CTIME); the protected-omnifile test puts the omnifile in its own directory, so only the input
+  fence can refuse it (Linux receipt).
+
+TO THE DIRECTOR (my default in brackets)
+5. The NPZ size ratio is a fill-time bound with no in-job check. Grok: yes (10% of a 20 TiB quota covers it); codex:
+   no. [Residual: A1's measured ratio, quota one unit low, plus the 10% margin to full quota.]
+9. A job queued between the second fence and sbatch (both: yes for a single-operator first run). [Residual, as you
+   accepted for binding 2.]
+6. Remote git status / list swap / index flags (both: yes). [Residual.]

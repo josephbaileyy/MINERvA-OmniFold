@@ -1,0 +1,305 @@
+{
+ "argv": [
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/resp/regresp.py",
+  "--repo",
+  "/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/7e3f49f7-e8e4-452d-b380-399d4f6c529e/scratchpad/wtRC2",
+  "--fetched",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/fetch/run-1/out-rcf.ugPCte/files",
+  "--crep",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/crep-2/crep.json",
+  "--prev",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/regions-2/regions.json",
+  "--v12",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/run-1/shape.json",
+  "--out",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/resp/run-1"
+ ],
+ "build_cresp_sha256": "fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22",
+ "code_sha256": "97fc66503a6650f899347465490df4cbd0b3205407d844d4cedbf4584770bdf4",
+ "cresp_json_sha256": "19bb2ee12827207fa346242ac901af48f6c80785eff5a14ff54133dff1ea01f0",
+ "regshape_sha256": "ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365",
+ "resp": {
+  "V_r_combined": [
+   [
+    2.697392287370791e-05,
+    -3.454140853858634e-05,
+    5.907007046105774e-06,
+    2.1066915827602094e-05
+   ],
+   [
+    -3.454140853858634e-05,
+    9.952505073512538e-05,
+    -9.220869240791882e-06,
+    -2.5320539297794693e-05
+   ],
+   [
+    5.907007046105774e-06,
+    -9.22086924079188e-06,
+    2.5609421248084034e-06,
+    3.3460649212974337e-06
+   ],
+   [
+    2.1066915827602094e-05,
+    -2.5320539297794696e-05,
+    3.346064921297436e-06,
+    1.7720850906304577e-05
+   ]
+  ],
+  "V_r_resp": [
+   [
+    1.9078013172753117e-05,
+    -3.205993608671724e-05,
+    5.460546910815657e-06,
+    1.3617466261937475e-05
+   ],
+   [
+    -3.205993608671724e-05,
+    9.082856614905776e-05,
+    -9.068682100576735e-06,
+    -2.299125398614064e-05
+   ],
+   [
+    5.460546910815657e-06,
+    -9.068682100576734e-06,
+    1.5649760621396891e-06,
+    3.8955708486759735e-06
+   ],
+   [
+    1.3617466261937475e-05,
+    -2.299125398614064e-05,
+    3.8955708486759735e-06,
+    9.721895413261516e-06
+   ]
+  ],
+  "V_resp5": [
+   [
+    1.6564552331234091e-80,
+    -2.9262736562782736e-80,
+    4.684884504065613e-81,
+    1.1879667827168493e-80,
+    -3.5784993277959746e-81
+   ],
+   [
+    -2.9262736562782736e-80,
+    9.487404043670233e-80,
+    -8.053041483783336e-81,
+    -2.1209695078999527e-80,
+    1.2888003572558855e-80
+   ],
+   [
+    4.684884504065613e-81,
+    -8.053041483783336e-81,
+    1.3278418828715363e-81,
+    3.3570426211940807e-81,
+    -9.763187127141428e-82
+   ],
+   [
+    1.1879667827168493e-80,
+    -2.1209695078999527e-80,
+    3.3570426211940807e-81,
+    8.522625205974423e-81,
+    -2.6021806150818465e-81
+   ],
+   [
+    -3.5784993277959746e-81,
+    1.2888003572558855e-80,
+    -9.763187127141428e-82,
+    -2.6021806150818465e-81,
+    1.7785440233675456e-81
+   ]
+  ],
+  "beside_not_summed": [
+   "xtalk"
+  ],
+  "c_prev2": {
+   "compared": "V5, V_r, f_T and every region's r, sigma_r, rho, z_shape and class",
+   "tolerance_rel": 1e-12
+  },
+  "c_rep_resp": {
+   "max_rel_dev": {
+    "C_resp": 1.1546319456101628e-14,
+    "C_resp_em": 1.4988010832439613e-13,
+    "C_resp_meson": 5.240252676230739e-14,
+    "C_resp_other": 3.1508129438861943e-13,
+    "C_resp_proton": 2.651212582804874e-13,
+    "C_resp_xtalk": 7.327471962526033e-14
+   },
+   "tolerance": 1e-09
+  },
+  "caveat": "field-standard uncertainty: statistical replicas and systematic universes, laterals, normalization and seeds, with the energy-response term (four species) added, without the inflation, prior-shape or run-period terms of the reported covariance (which has no bias term), and without a coverage test; the normalization term cancels in each share",
+  "not_varied": "neutron and muon energy deposits are not shifted (cresp.json labels.not_varied)",
+  "order": [
+   "a",
+   "b",
+   "a1",
+   "a2"
+  ],
+  "psd": {
+   "V5_plus_V_resp": {
+    "eigenvalues": [
+     -5.902497717796309e-97,
+     1.9711451571797282e-81,
+     1.717668463484467e-80,
+     1.0987087362502917e-79,
+     2.0653868316027822e-78
+    ],
+    "rank_at_most": 4,
+    "rank_rel_1e-12": 4,
+    "tolerance_rel": 1e-12
+   },
+   "V_r_combined": {
+    "eigenvalues": [
+     1.396596160422221e-20,
+     2.1110454588943378e-06,
+     2.0843947159062163e-05,
+     0.00012382577402198975
+    ],
+    "rank_at_most": 3,
+    "rank_rel_1e-12": 3,
+    "tolerance_rel": 1e-12
+   }
+  },
+  "ranks": {
+   "V_resp": 4,
+   "em": 1,
+   "meson": 1,
+   "other": 1,
+   "proton": 1,
+   "xtalk": 1
+  },
+  "regions": {
+   "a": {
+    "class_changed_by_response": false,
+    "double_ratio_nuwro_ch": 1.0519904707629797,
+    "double_ratio_tune": 0.9921764054320558,
+    "printed_predictions": [
+     "tune",
+     "nuwro_ch"
+    ],
+    "r": 0.18145602451613174,
+    "rel_sigma_r_combined": 0.02862204524616726,
+    "rel_sigma_r_resp": 0.024071058058660482,
+    "sigma_double_ratio_combined_nuwro_ch": 0.03022868791286096,
+    "sigma_double_ratio_combined_tune": 0.02840163806137796,
+    "sigma_r_combined": 0.005193642543890358,
+    "sigma_r_field": 0.0028099661387559097,
+    "sigma_r_resp": 0.004367838501221527,
+    "species_share_shift_rel": {
+     "em": 0.0019406666818034524,
+     "meson": 0.012693559301057405,
+     "other": 0.00019681922280175723,
+     "proton": 0.020358891506111438
+    },
+    "wording_class": "CONSISTENT-WITH-NORMALIZATION",
+    "wording_class_field_v12": "CONSISTENT-WITH-NORMALIZATION",
+    "xtalk_share_shift_rel_beside": 0.006361646953009846,
+    "z_shape_combined_nuwro_ch": 1.7205543956750968,
+    "z_shape_combined_tune": -0.27546225325928997,
+    "z_shape_field_nuwro_ch": 3.15323349698233,
+    "z_shape_field_tune": -0.5089803311050266
+   },
+   "a1": {
+    "class_changed_by_response": true,
+    "double_ratio_nuwro_ch": 1.0158781514838822,
+    "double_ratio_tune": 0.9670732186253023,
+    "printed_predictions": [
+     "tune",
+     "nuwro_ch"
+    ],
+    "r": 0.06858561874214128,
+    "rel_sigma_r_combined": 0.02333279798694823,
+    "rel_sigma_r_resp": 0.01823983009460343,
+    "sigma_double_ratio_combined_nuwro_ch": 0.02404938863998444,
+    "sigma_double_ratio_combined_tune": 0.02258220398472853,
+    "sigma_r_combined": 0.0016002943869202328,
+    "sigma_r_field": 0.0009979809931400067,
+    "sigma_r_resp": 0.0012509900327899056,
+    "species_share_shift_rel": {
+     "em": 0.0008989753800519091,
+     "meson": 0.009722201794082492,
+     "other": -0.00016314091828250436,
+     "proton": 0.015405694481651343
+    },
+    "wording_class": "CONSISTENT-WITH-NORMALIZATION",
+    "wording_class_field_v12": "SHARE-BELOW-MODEL",
+    "xtalk_share_shift_rel_beside": 0.009429239723112905,
+    "z_shape_combined_nuwro_ch": 0.6605237599933932,
+    "z_shape_combined_tune": -1.4580063543135338,
+    "z_shape_field_nuwro_ch": 1.0368354992504503,
+    "z_shape_field_tune": -2.3348919683059313
+   },
+   "a2": {
+    "class_changed_by_response": false,
+    "double_ratio_nuwro_ch": 1.0752158270264396,
+    "double_ratio_tune": 1.0080771048309654,
+    "printed_predictions": [
+     "tune",
+     "nuwro_ch"
+    ],
+    "r": 0.1128704057739905,
+    "rel_sigma_r_combined": 0.03729599513119692,
+    "rel_sigma_r_resp": 0.027624561057159637,
+    "sigma_double_ratio_combined_nuwro_ch": 0.0402460459522821,
+    "sigma_double_ratio_combined_tune": 0.03760110404099201,
+    "sigma_r_combined": 0.0042096141042029704,
+    "sigma_r_field": 0.002828242474230783,
+    "sigma_r_resp": 0.0031179954158499844,
+    "species_share_shift_rel": {
+     "em": 0.0025736496322853976,
+     "meson": 0.014499102496570151,
+     "other": 0.00041554873679189986,
+     "proton": 0.02336869802133362
+    },
+    "wording_class": "CONSISTENT-WITH-NORMALIZATION",
+    "wording_class_field_v12": "CONSISTENT-WITH-NORMALIZATION",
+    "xtalk_share_shift_rel_beside": 0.004497626470903063,
+    "z_shape_combined_nuwro_ch": 1.869806678870493,
+    "z_shape_combined_tune": 0.21481066283316322,
+    "z_shape_field_nuwro_ch": 2.7725997328879686,
+    "z_shape_field_tune": 0.31968929666840484
+   },
+   "b": {
+    "class_changed_by_response": true,
+    "double_ratio_nuwro_ch": 0.9863279081096754,
+    "double_ratio_tune": 1.05402028299723,
+    "printed_predictions": [
+     "tune"
+    ],
+    "r": 0.3804938617671351,
+    "rel_sigma_r_combined": 0.026219146417139492,
+    "rel_sigma_r_resp": 0.025047453219451784,
+    "sigma_double_ratio_combined_nuwro_ch": 0.025965599347696267,
+    "sigma_double_ratio_combined_tune": 0.027636754700941894,
+    "sigma_r_combined": 0.00997622427249535,
+    "sigma_r_field": 0.0029489802620681644,
+    "sigma_r_resp": 0.00953040220290087,
+    "species_share_shift_rel": {
+     "em": -0.007645060355017915,
+     "meson": -0.021235820021539276,
+     "other": -0.006397541909335577,
+     "proton": -0.008777207441996872
+    },
+    "wording_class": "CONSISTENT-WITH-NORMALIZATION",
+    "wording_class_field_v12": "SHARE-ABOVE-MODEL",
+    "xtalk_share_shift_rel_beside": -0.004529248366762811,
+    "z_shape_combined_nuwro_ch": -0.5264870970437429,
+    "z_shape_combined_tune": 1.954662410925361,
+    "z_shape_field_nuwro_ch": -1.7086508804100717,
+    "z_shape_field_tune": 6.609713114857809
+   }
+  },
+  "total": {
+   "f_T": 3.0649554397147364e-38,
+   "rel_sigma_resp": 0.0013759674011940462,
+   "species_rel_shift": {
+    "em": -0.0005299192579501393,
+    "meson": -0.0011748019361563194,
+    "other": -0.0003437636757486558,
+    "proton": -0.00033784436541314
+   },
+   "xtalk_rel_shift_beside": -7.480886036605664e-05
+  }
+ },
+ "schema": "regresp/1",
+ "v12_sha256": "95c704de2cb40207bcbd821d97db7821fdaed4da23df9cf2c0d085d5f49dfd21"
+}

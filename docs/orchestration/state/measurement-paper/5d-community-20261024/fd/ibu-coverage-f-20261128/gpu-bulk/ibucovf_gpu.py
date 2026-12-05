@@ -47,6 +47,7 @@ REPRO_UNIT = "central_G18"
 REPRO_NAME = "ibucovf_gpurepro"
 REPRO_LIMIT = "00:30:00"
 GPU_FAMILY = "ibucovf_gpu"
+STEP_GRES = "export SLURM_STEP_GRES=none"   # amendment 5: no GRES for any srun step (the lanes run concurrently)
 SCIENCE = ("schema", "unit", "kind", "tune", "extra", "seed", "argv", "controls", "miss_map",
            "refinement_random_state", "hflux_pt", "runner_sha256")
 EXCLUDED = ("job", "seconds", "env", "deploy_head")   # amendment 4: deploy_head moved here (the CPU pilot ran at M')
@@ -90,6 +91,9 @@ def sbatch_gpu(job_name: str, lanes: list, limit: str, cfg_path: str, deploy: st
     text = _swap(text, "#SBATCH -A m3246\n", "#SBATCH -A %s\n" % ACCOUNT_GPU)
     text = _swap(text, "#SBATCH -q regular\n", "#SBATCH -q %s\n" % QOS_GPU)
     text = _swap(text, "#SBATCH -C cpu\n", "#SBATCH -C gpu\n#SBATCH --gpus-per-node=%d\n" % GPUS_PER_NODE)
+    # Amendment 5: a step is otherwise given every GRES of the job, so the first lane's srun would take all the
+    # node's GPUs and the next lane would wait for it; the units use the CPUs only.
+    text = _swap(text, "set -eo pipefail\n", "set -eo pipefail\n%s\n" % STEP_GRES)
     return text
 
 
@@ -163,11 +167,15 @@ def gate_gpu(sacct_lines, log: dict, per_node: int, next_limit_s: int, cap: floa
             continue
         if p[0] not in gpu:
             raise ValueError("%s is a %s job not in the submission log" % (p[0], GPU_FAMILY))
+        if gpu[p[0]][1] != p[1]:   # amendment 5 rev 4: the scheduler's name for that id is the logged one
+            raise ValueError("job %s is %r in sacct but %r in the log" % (p[0], p[1], gpu[p[0]][1]))
         if p[0] in seen:
             raise ValueError("job %s has more than one allocation row" % p[0])
         seen.add(p[0])
         b = _billing(p[4])
         nodes = max(1.0, b / per_node) if b is not None else 1.0     # no allocation yet: 1 node, the bound floor
+        if jobs.terminal(p[2]) and not p[3].isdigit():   # amendment 5 rev 3: a negative or non-integer elapsed
+            raise ValueError("job %s: ElapsedRaw %r is not a non-negative integer" % (p[0], p[3]))
         secs = int(p[3]) if jobs.terminal(p[2]) else gpu[p[0]][0]
         used += secs / 3600 * nodes
     used += sum(lim for j, (lim, _n) in gpu.items() if j not in seen) / 3600
@@ -386,10 +394,16 @@ def compare(cpu_npz: bytes, gpu_npz: bytes, cpu_done: bytes, gpu_done: bytes, co
 
 
 def read_log(p) -> dict:
+    """{jid: (limit_s, name)}. Amendment 5 rev 2: a duplicate id or a limit that is not a positive integer refuses
+    (an overwritten row or a negative limit would undercount the GPU gate)."""
     out = {}
     for ln in Path(p).read_text().splitlines():
         if ln.strip():
             jid, lim, name = ln.split()
+            if jid in out:
+                raise ValueError("job %s is logged twice" % jid)
+            if not lim.isdigit() or int(lim) <= 0:
+                raise ValueError("job %s: limit %r is not a positive integer" % (jid, lim))
             out[jid] = (int(lim), name)
     return out
 

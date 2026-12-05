@@ -1,8 +1,11 @@
 """Mutants for readset.py: each mutates a copy outside the repository, runs test_readset.py on it (READSET_MODULE), and is
 KILLED only if its named target test (Class.method) fails. One mutant per denylist family (its prefix deleted), plus the
-allowlist, outside-repo and manifest checks. Exact-count anchors; exit 0 only if every mutant is killed."""
+allowlist, outside-repo and manifest checks. Exact-count anchors; exit 0 only if every mutant is killed.
+v2.3: a BASELINE (the unmutated copy, run the same way) must pass first, and an infrastructure error (an errno-bearing
+OSError or a full disk in a run's output, an incomplete run, or an OSError while preparing or running a mutant) is
+INVALID and stops the campaign (exit 3); test_mutant_runners.py tests this without running the tests."""
 import os
-import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -78,19 +81,84 @@ MUTANTS += [
     ("manifest-short-pin-ok", "Manifest.test_malformed_rows_are_refused", "if rel != \"-\" and (denied(rel) or len(pin) != 64):",
      "if rel != \"-\" and denied(rel):"),
 ]
-surv = err = 0
-with tempfile.TemporaryDirectory() as td:
-    for name, target, old, new in MUTANTS:
+# v2.3 round 2 (read v23-1, findings 11 and 12; the director's rulings of 2026-12-04): every run goes through
+# ../unittest_json_shim.py with a real deadline, and its verdict comes from ../mutant_verdicts.py: the parent's exact JSON
+# result, never stderr text; an ERROR of the target is INVALID; infrastructure checks on both streams, baseline included.
+sys.path.insert(0, str(HERE.parent))
+import mutant_verdicts as mv  # noqa: E402
+
+TEST = "test_readset.py"
+TIMEOUT = 600   # s. The measured baseline wall 1.288 s (receipts-v2.3-faeee6de/manifest/tests-v2.3.txt) x3 = 3.9 s, below the 600 s floor.
+
+
+def invalid_line(name, r, low):
+    tail = (r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]
+    return f"MUTANT {name}: INVALID (an infrastructure error, an incomplete or abnormal run, or an ERROR of the target; rc {r.returncode}; least free {low}; {tail})"
+
+
+def env_for(module: Path) -> dict:
+    return {**os.environ, "READSET_MODULE": str(module)}
+
+
+def run(module: Path):
+    """(CompletedProcess, the shim's JSON result or None) for the copy at module; the result file is removed after."""
+    result = module.parent / "result.json"
+    try:
+        return mv.run_suite(HERE / TEST, result, env_for(module), TIMEOUT)
+    finally:
+        if result.exists():
+            result.unlink()
+
+
+def campaign(mutants, src: str, td: Path, n_base: int, runner=run, out=print, watch=None) -> int:
+    """Run each mutant; stop at the first INVALID. Exit code: 0 every mutant killed, 1 a survivor or anchor error,
+    3 stopped INVALID (nothing after it is run or credited)."""
+    surv = err = 0
+    for name, target, old, new in mutants:
         if src.count(old) != 1:
-            print(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
-        m = Path(td) / "readset.py"; m.write_text(src.replace(old, new))
-        r = subprocess.run([sys.executable, "-I", str(HERE / "test_readset.py")], capture_output=True, text=True,
-                           env={**os.environ, "READSET_MODULE": str(m)})
-        # only an assertion FAILURE of the target counts; an ERROR (an exception) is never credited as a kill
-        failed = [f"{c}.{t}" for t, c in re.findall(r"^FAIL: (\w+) \(__main__\.(\w+)\.", r.stderr, re.M)]
-        if target in failed:
-            print(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
+            out(f"MUTANT {name}: ERROR (anchor count {src.count(old)})"); err += 1; continue
+        low = None
+        try:
+            m = td / "readset.py"
+            m.write_text(src.replace(old, new))
+            (r, res), low = (watch or mv.watched)(runner, m, paths=(str(td), str(HERE)))
+            verdict, failed = mv.classify(r, res, n_base, target, low)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            verdict, failed, r = "INVALID", [], subprocess.CompletedProcess([], -1, "", f"{type(e).__name__}: {e}")
+        if verdict == "INVALID":
+            out(invalid_line(name, r, low))
+            out(f"CAMPAIGN STOPPED at {name}: INVALID; nothing after it is run or credited")
+            return 3
+        if verdict == "KILLED":
+            out(f"MUTANT {name}: KILLED by {target} ({len(failed) - 1} other failing tests)")
         else:
-            print(f"MUTANT {name}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
-print(f"MUTANTS {len(MUTANTS)}; not killed by their target: {surv}; anchor errors: {err}")
-sys.exit(1 if surv or err else 0)
+            out(f"MUTANT {name}: SURVIVED (target {target}; failing: {sorted(set(failed))})"); surv += 1
+    out(f"MUTANTS {len(mutants)}; not killed by their target: {surv}; anchor errors: {err}")
+    return 1 if surv or err else 0
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory() as td:
+        ok, free = mv.start_ok((td, str(HERE)))
+        if not ok:
+            print(f"START GATE: {free[0]} bytes and {free[1]} inodes free, below {mv.START_GATE} / {mv.INODE_FLOOR}; refusing")
+            print("RC=2")
+            return 2
+        b = Path(td) / "readset.py"
+        b.write_text(src)
+        try:
+            (base, res), low = mv.watched(run, b, paths=(td, str(HERE)))
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"BASELINE: INVALID ({type(e).__name__}: {e})")
+            print("RC=2")
+            return 2
+        if not mv.baseline_ok(base, res, low):
+            print(f"BASELINE: FAILED (rc {base.returncode}; result {res}; least free {low}); {base.stderr.strip().splitlines()[-3:]}")
+            print("RC=2")
+            return 2
+        print(f"BASELINE: {res['testsRun']} tests, all OK; least free {low[0]} bytes and {low[1]} inodes (f_favail)")
+        return campaign(MUTANTS, src, Path(td), res["testsRun"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

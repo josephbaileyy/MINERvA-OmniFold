@@ -1,0 +1,6 @@
+baseline suite passes (Layout, Gate, Compare, Driver, 93 tests, none skipped); 4 mutants; start 2026-12-05T02:44:37Z
+a5-log-dup-off             killed
+a5-log-limit-off           killed
+a5-gate-name-off           killed
+a5-gate-elapsed-off        killed
+end 2026-12-05T02:57:05Z: 4/4 killed

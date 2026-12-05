@@ -1,0 +1,35 @@
+# head 96711a5cbea325ccd1393a662bfff3d479d68112; python3 -I test_readset.py; 2026-12-04T05:09:12Z
+test_allowlist_naming_a_denied_path_is_refused (__main__.Allow.test_allowlist_naming_a_denied_path_is_refused) ... ok
+test_pin_mismatch_is_refused (__main__.Allow.test_pin_mismatch_is_refused) ... ok
+test_read_pinned_returns_the_buffer_it_hashed (__main__.Allow.test_read_pinned_returns_the_buffer_it_hashed) ... ok
+test_reads_come_from_the_fixed_commit_and_are_logged (__main__.Allow.test_reads_come_from_the_fixed_commit_and_are_logged) ... ok
+test_unlisted_path_is_refused (__main__.Allow.test_unlisted_path_is_refused) ... ok
+test_noncanonical_spellings_are_refused (__main__.Canonical.test_noncanonical_spellings_are_refused) ... ok
+test_clean_checks_what_git_receives (__main__.Clean.test_clean_checks_what_git_receives)
+A one-shot iterator is materialised once: git gets exactly the checked pathspecs, never a repository-wide ... ok
+test_clean_is_limited_to_its_pathspecs (__main__.Clean.test_clean_is_limited_to_its_pathspecs) ... ok
+test_clean_refuses_a_pathspec_holding_denylisted_paths (__main__.Clean.test_clean_refuses_a_pathspec_holding_denylisted_paths) ... ok
+test_clean_refuses_denied_or_empty_pathspecs (__main__.Clean.test_clean_refuses_denied_or_empty_pathspecs) ... ok
+test_clean_refuses_glob_and_magic_pathspecs (__main__.Clean.test_clean_refuses_glob_and_magic_pathspecs) ... ok
+test_commit_and_allow_are_read_only (__main__.CommitIdentity.test_commit_and_allow_are_read_only) ... ok
+test_tree_object_refused (__main__.CommitIdentity.test_tree_object_refused) ... ok
+test_allowed_inputs_are_not_denied (__main__.Deny.test_allowed_inputs_are_not_denied) ... ok
+test_each_family_is_refused (__main__.Deny.test_each_family_is_refused) ... ok
+test_ten_families (__main__.Deny.test_ten_families) ... ok
+test_reads_use_the_given_commit (__main__.FixedCommit.test_reads_use_the_given_commit) ... ok
+test_head_clean_tracked_refuse_on_git_failure (__main__.GitFailures.test_head_clean_tracked_refuse_on_git_failure) ... ok
+test_missing_in_commit_refused (__main__.GitFailures.test_missing_in_commit_refused) ... ok
+test_commit_must_be_a_full_object_id (__main__.GitHygiene.test_commit_must_be_a_full_object_id) ... ok
+test_inherited_git_variables_are_ignored (__main__.GitHygiene.test_inherited_git_variables_are_ignored) ... ok
+test_replacement_objects_are_ignored (__main__.GitHygiene.test_replacement_objects_are_ignored)
+In a throwaway repository, `git replace` swaps a committed blob for another; the read returns the original. ... ok
+test_load_extends_the_allowlist_by_exactly_the_ratio_paths (__main__.Manifest.test_load_extends_the_allowlist_by_exactly_the_ratio_paths) ... ok
+test_malformed_rows_are_refused (__main__.Manifest.test_malformed_rows_are_refused) ... ok
+test_refusals_never_call_git (__main__.NoGitBeforeRefusal.test_refusals_never_call_git) ... ok
+test_outside_paths_are_refused_unread (__main__.Outside.test_outside_paths_are_refused_unread) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 1.655s
+
+OK
+RC=0

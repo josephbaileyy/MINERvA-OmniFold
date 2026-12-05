@@ -1,0 +1,28 @@
+Batch R9, final texts (journal-editor, 2026-12-05)
+
+Ruling: the director, 2026-12-05, accepted JE's default on minerva-lib's flux suggestion (#1721, #1722).
+- Reshape N2 to a non-causal form, bound to candidates.json by sha.
+- Fix the sec2 constraint citation only from a pinned source. Without one, write a plain sentence that we use the
+  combined file in MAT 35097b65, with no new citation. Reads: codex-school2 and agy gemini-4-hydrogen-high.
+
+Reads (every POST-SHA256SUMS equals its PRE):
+- Round 1, on R9-DRAFT.txt: codex-school2 gpt-6.2-sol high gave E-1 REVISE and E-2 REVISE. agy gemini-4-hydrogen-high
+  gave E-1 ACCEPT and E-2 REVISE.
+- Round 2, on R9-ROUND2.txt (M1, M2): codex gave M1 ACCEPT and M2 REVISE (name the 1.2% gap, with its exact
+  replacement). agy gave M1 ACCEPT and M2 ACCEPT.
+- Final: M1 as written. For M2, codex's exact round-2 replacement, which differs from agy's accepted M2 only in its
+  last sentence ("These tests leave the $1.2\%$ gap unexplained." for ", and the difference remains unexplained").
+
+E-1, sec2_method.tex:10, replacing the paragraph's last sentence (M1 with one post-read change, below):
+We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\cite{MINERvA:2016iqn} and an in situ flux constraint. For the medium-energy run periods, the version of the MINERvA Analysis Toolkit that we use loads a combined constraint based on neutrino--electron scattering in the forward- and reverse-horn-current beams and on inverse muon decay. Ref.~\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue} to constrain its flux prediction.
+
+Post-read change to M1, by JE: BODY-POINTERS fails on the printed digest '35097b65' (a commit pointer in the body).
+"the MINERvA Analysis Toolkit (commit 35097b65) loads" therefore becomes "the version of the MINERvA Analysis Toolkit
+that we use loads". The full commit sha moves to the existing flux-wording comment (sec2_method.tex:11), where row
+R9-2 binds it to MAT-CONSTRAINT-PROVENANCE.md. The substance is unchanged: the version we use loads the combined file.
+
+E-2, sec3_twod.tex:22, added after "...would give a ratio of about 0.998.":
+Ref.~\cite{MINERvA:2021owq} reports constraining its flux prediction with the neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\%$ above ours. None of the flux constructions we tested gives an integral that rounds to the value quoted in Ref.~\cite{MINERvA:2021owq}. These tests leave the $1.2\%$ gap unexplained.
+
+check_sec4 block R9 (rows R9-1 to R9-7 and R9-GONE, 26 self-test plants). It pins MAT-CONSTRAINT-PROVENANCE.md,
+REF7-FETCH.txt, compute/candidates.json and compute/VALENCIA-FETCH.txt by sha256.

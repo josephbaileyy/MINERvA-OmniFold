@@ -1,0 +1,26 @@
+You are an adversarial reviewer doing a DELTA read (round 3 of at most 4) of a NERSC job-submission package and its
+amendment text. READ-ONLY: write, edit or create no file; read only inside this directory (inputs/); compute nothing
+on data files; run no tests. Print your whole report as your final answer.
+
+Round 2 (inputs/round2-codex.txt, inputs/round2-grok.txt) said DO NOT BIND. The revision is inputs/rev3.diff (from
+the round-2 commit 1ab42923 to rev 3). The full new files are in inputs/ (ibucovf_bulk.py,
+ibucovf_bulk_connect.template.sh = the driver, test_ibucovf_bulk.py, mutants_ibucovf_bulk.py, ibucovf_gpu.py,
+test_ibucovf_gpu.py, mutants_ibucovf_gpu.py, make_bulk_driver.py, the two plans), with the bound modules they call
+(ibucov_f_jobs.py, ibucov_f_decide.py, ibucov_f_readout.py, ibucov_f_remote.py), the stage receipt's staged.txt and
+remap.txt, the rulings (inputs/RULINGS.txt, inputs/RULING-SCANCEL.txt, inputs/RULING-D.txt), the amendment text
+inputs/IBUCOV-F-BINDING-3-AMENDMENT-5.md with inputs/amend5-premium-precedent.txt, and the dispositions
+inputs/DISPOSITIONS-round2.txt.
+
+Answer with file:line evidence:
+1. For EACH round-2 finding (codex 1-21, grok: each numbered or bulleted defect), is it CLOSED / PARTIAL / OPEN /
+   NOT-A-DEFECT / ACCEPTED-LIMIT (and does that acceptance fail closed)? One line of evidence each.
+2. Any NEW fail-open, wrongly-refusing, or exception path introduced by rev 3? In particular: the remote inventory
+   status capture; the unset of SBATCH_*/SLURM_* and the repeated command-line directives; the private submit copy and
+   its sha check; the post-submit squeue polls (3 x 5 s) and the never-appears cancel branch; the CANCELLED confirm
+   poll; jid format and reuse; pairs only after verification; verified records at fetch; the HEAD-blob verdict read
+   and its step re-check; the qos path derived from the probe output; intent reconciliation by name and limit;
+   duplicate-key parsing; marker provenance before bound.json; GO lines from the hashed snapshot.
+3. Tests and mutants: any rev-3 gate line without a killing test or a mutant; any equivalent mutant; an unlabelled
+   invented fixture; an assertion that cannot fail.
+4. Does the amendment text match the code, the tests and the rulings? Flag every mismatch or overstatement.
+Classify each finding BLOCKER / MAJOR / MINOR, most severe first. End with a one-line verdict: BIND or DO NOT BIND.

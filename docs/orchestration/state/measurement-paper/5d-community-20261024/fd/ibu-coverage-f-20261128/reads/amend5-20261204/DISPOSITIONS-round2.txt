@@ -1,0 +1,90 @@
+IBUCOV-F amendment 5: dispositions of the round-2 reads of 1ab42923 (rev 2 + text)
+
+Readers: Grok 1.0.100 (-m grok-4.7 --reasoning-effort high, --sandbox read-only) and codex-school2 (gpt-6.2-sol).
+Both said DO NOT BIND. Reports committed before triage (5cd5256e). Fixed in rev 3; shas are in the amendment's table.
+Each finding: FIXED, ACCEPTED LIMIT (why it fails closed), or NOT A DEFECT.
+Correction to round 1: codex-1 #2 (SBATCH_* override) was only partly fixed in rev 2, not "fixed" as recorded.
+
+codex-school2 (numbered as in its report)
+ 1  BLOCKER  verdict: steps unchecked; qos token       FIXED: bulk reads `git show HEAD:<verdict>` (the blob) with no
+             independent; working-tree read            duplicate keys; check_verdict re-checks both step rows
+                                                       (COMPLETED 0:0, overlapping); fetch-smoke derives the qos path
+                                                       from the smoke OUT's recorded probe rc + output (probe-qos); a
+                                                       planted token is ignored (test).
+ 2  BLOCKER  remote inventory fails open               FIXED: q=$(squeue ...) || exit 1; test -z "$q"; same for sacct.
+                                                       Fakes fail silently -> refuse (tests; 4 mutants).
+ 3  BLOCKER  other directives overridable; check-to-   FIXED: SBATCH_*/SLURM_* unset in the same remote command; -N 1
+             use window                                --exclusive --no-requeue -C, --gpus-per-node=4 on the command
+                                                       line (probe, preflight, submit); squeue compares %D and %b; a
+                                                       private mktemp copy, sha256sum -c'd, is what sbatch submits.
+ 4  BLOCKER  cancel target identity; unread squeue     FIXED: reply must be ^[1-9][0-9]*$ (a ;cluster suffix refuses);
+                                                       log-append refuses an id already logged; squeue polled 3 x 5 s,
+                                                       each poll recorded; all fail or empty -> cancel (the director's
+                                                       ruling D).
+ 5  BLOCKER  intent reconciliation weak                FIXED: each pending line needs exactly one logged row of that
+                                                       name AND limit; non-regular (FIFO) log/intent refuses; parent
+                                                       directory fsynced on create. ACCEPTED LIMIT: no lock (one
+                                                       operator, one connect); a remote precheck refusal leaves an
+                                                       intent that blocks every mode until reconciled (fails closed).
+ 6  MAJOR    cancel confirm and audit                  FIXED: scancel rc checked; sacct polled up to 6 x 5 s for exactly
+                                                       CANCELLED or ^CANCELLED by [0-9]+$; every cancelled.txt write
+                                                       checked; "cancelled" printed only after the confirm; rc 6
+                                                       confirmed, rc 8 otherwise.
+ 7  MAJOR    pairs before verification; fetch takes    FIXED: pair, printed line and verified record only after squeue
+             unverified records                        matches; the record holds account, QOS, limit, nodes; both
+                                                       fetch modes require a verified record per job and check account
+                                                       and limit.
+ 8  MAJOR    marker provenance at publication          FIXED: verify-markers checks each marker's unit, PASS, job,
+                                                       deploy_head M, digests, then read_unit, before bound.json. Test:
+                                                       bound.json absent after marker, fetch and extract failures.
+                                                       ACCEPTED LIMIT: a merge failure is unreachable through the driver
+                                                       (exact plan names requested, digests verified by extract);
+                                                       t-merge-off removed with that reason.
+ 9  MAJOR    one log row per plan name; padded ids;    FIXED: fetch-bulk requires exactly one log row per plan name;
+             signed ElapsedRaw                         ids with a leading zero refuse; the GPU gate refuses a negative
+                                                       or non-integer ElapsedRaw (test + mutant).
+10  MAJOR    GO text not bound to the hashed snapshot; FIXED (bytes): receipt-check reads once and checks both GO lines
+             stat window                               on those bytes; staged-plan must find staged.txt/remap.txt at the
+                                                       same pinned digests. ACCEPTED LIMIT: the stat-to-submit window;
+                                                       the cost is the charge, not a wrong result (text corrected).
+11  MAJOR    smoke ambiguity; bulk manifest dups       FIXED: no-duplicate-keys parse of every .done; smoke manifest
+                                                       sizes checked, extra names refuse; a bulk remote manifest with
+                                                       duplicate rows refuses before decide.extract.
+12  MAJOR    cert arithmetic conservative              ACCEPTED LIMIT: over-reserves walls; refuses more often (fails
+                                                       closed).
+13  MAJOR    survivors by inspection                   FIXED: isolating tests for t-smoke-out-pairs-off, the sums pin
+                                                       (self-consistent SHA256SUMS only the pin rejects), t-fence-off,
+                                                       t-fetch-done-off, t-extract-off, t-smoke-digest-off, b-job-of-off.
+14  MAJOR    redundant mutants; wrong removal          FIXED: b-units-count-off, b-plan-once-off removed with reasons;
+                                                       b-load-schema-off has a test; t-submit-fail-off restored and
+                                                       killed by a failed submit that prints a jid.
+15  MAJOR    missing paired tests                      FIXED: failed empty queries, failed submit with numeric reply,
+                                                       cluster suffix, reused id, intent limit/cardinality, altered
+                                                       verdict blob, nonzero/empty squeue polls, failed scancel, marker
+                                                       provenance, a .done naming another unit (t-smoke-unit).
+16  MAJOR    runner: why a mutant failed               PARTLY FIXED: timeouts and mirror errors are BROKEN, not killed.
+                                                       ACCEPTED LIMIT: the cause of each kill is not recorded.
+17  MAJOR    text: gate order and handoffs             FIXED in the text (modes section rewritten against the code).
+18  MAJOR    text: overclaims                          FIXED in the text (rev 2 "closes" -> "answered"; precedent list
+                                                       is a search record; order item 5; known-gap reason corrected).
+19  MINOR    time/%b formats; bash -e; stdout mix;     FIXED: probe decision in probe-qos (no grep under bash -e); tests
+             check-only side effects; minute limits    read pairs from exempt-pairs.txt; check-only does no git fetch
+                                                       and creates no log; load_plan requires whole minutes.
+                                                       ACCEPTED LIMIT: %l/%D/%b spellings unrecorded; a mismatch cancels
+                                                       the first job (fails closed, costs that job).
+20  MINOR    fixture disclosure                        FIXED: 1234, the old-smoke row, name-hit rows, %D/%b rows and the
+                                                       foreign fence row labelled INVENTED; the cancel row DERIVED.
+21  MINOR    counts, shas, precedent                   FIXED in the text: GPU mutants "5 for this amendment" (146 ->
+                                                       151); the precedent list described as a search record; the
+                                                       ruling supersedes only lines that would apply to this bulk.
+
+Grok 1.0.100
+ MAJOR  pre-submit name check fails open               FIXED (codex 2).
+ MAJOR  codex-1 #2 only partly closed                  FIXED (codex 3); round-1 disposition corrected above.
+ MINOR  Grok 7 partial (duplicate keys)                FIXED (codex 11).
+ MINOR  unread post-submit squeue does not cancel      FIXED (codex 4; ruling D).
+ MINOR  intent: no lock, no directory fsync            directory fsync FIXED; lock ACCEPTED LIMIT (codex 5).
+ MINOR  .done unit conjunct without negative/mutant    FIXED (t-smoke-unit; the "unreachable" reason corrected).
+ MINOR  amendment text mismatches (gate order, grep,   FIXED in the text.
+        digits-only, SBATCH claim, known gap, runner,
+        1234 label)

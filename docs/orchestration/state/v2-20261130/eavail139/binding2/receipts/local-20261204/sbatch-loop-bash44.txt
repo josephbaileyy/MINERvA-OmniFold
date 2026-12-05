@@ -1,0 +1,21 @@
+GNU bash, version 4.4.23(1)-release (aarch64-unknown-linux-musl)
+== ok
+[b2] c0.json exit 0
+[b2] c1.json exit 0
+[b2] c2.json exit 0
+[b2] c3.json exit 0
+RESULT ok x  <c0>  <c0>
+RESULT ok x  <c1>  <c1>
+RESULT ok x  <c2>  <c2>
+RESULT ok x  <c3>  <c3>
+[b2] all drivers done, exit 0
+rc=0
+== fail
+[b2] c0.json exit 11
+[b2] early: [STOP] stub failure of c0.json
+[b2] c1.json exit 0
+[b2] a driver failed; c2.json and later endpoints are not launched
+[STOP] stub failure of c0.json  <c0>
+RESULT ok x  <c1>  <c1>
+[b2] all drivers done, exit 11
+rc=11

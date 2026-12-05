@@ -1,0 +1,5 @@
+QUAD4-EXIT rc=0
+QA S16=7.991163e-39 sigma16=5.6926e-40 Spub=7.900316e-39 sigmapub=5.1300e-40 d=+9.0847e-41 (+1.150%) rho*=1.0019 -> agree
+QB S16=6.775117e-39 sigma16=3.4056e-40 Spub=6.766847e-39 sigmapub=3.0842e-40 d=+8.2704e-42 (+0.122%) rho*=1.0048 -> agree
+QC S16=6.690732e-39 sigma16=3.6984e-40 Spub=6.748308e-39 sigmapub=3.3170e-40 d=-5.7576e-41 (-0.853%) rho*=1.0025 -> agree
+QD S16=9.192543e-39 sigma16=5.2279e-40 Spub=8.974644e-39 sigmapub=5.5589e-40 d=+2.1790e-40 (+2.428%) rho*=0.9815 -> agree below a correlation

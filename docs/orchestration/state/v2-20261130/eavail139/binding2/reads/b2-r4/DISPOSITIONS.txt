@@ -1,0 +1,41 @@
+binding 2, read b2-r4 (the LAST round under the read cap): dispositions
+Read head: f731d47c (both families; copied inputs). codex-school2 gpt-6.2-sol high: NOT READY (1 BLOCKER, 6 MAJOR,
+2 MINOR new; items B3 B4 B6 M7 M8 M10-M14 M17-M19 N3 OPEN). Grok grok-4.7 high: NOT READY (1 MAJOR new; M18 OPEN,
+every other item CLOSED or residual-as-stated).
+Fixes land at c736500c (+ two follow-up drafts) and the commit carrying this file. They have NOT been read by a
+family: the cap is reached, so the delta goes to the director's diff review (as for the glue).
+
+FIXED
+- BLOCKER (codex) fetch after a STOP: remote collection skips a driver log a STOP kept from starting; a symlinked or
+  dangling log, or a linked endpoint level, still exits 9. Tests run the LOGGED remote command itself on a built tree
+  (test_r4_a_stop_that_left_no_driver_log_still_collects_the_incident_receipts, ..._takes_logs_and_small_files_only,
+  test_r4_a_symlinked_log_or_endpoint_level_exits_9). This also closes the M8/M11 "stub only" part.
+- MAJOR (codex + Grok) prod wall vs a quota-capped PAR: the quota code refuses a cap that adds a wave to ceil(N/PAR)
+  (test_r4_a_quota_cap_that_adds_a_wave_refuses runs the template's own quota code at N=9, PAR 3).
+- MAJOR (codex) EQUAL with contradictory digests: the verdict must agree with cv_digest == lateral_digest; a receipt
+  of another mode refuses (2 tests, 2 mutants). M10's "other mode skips" part is closed by the same check.
+- MAJOR (codex) relative OUT: refused at usage (rc 2, no call).
+- MAJOR (codex) sitecustomize package: any sitecustomize/usercustomize entry (package, .pyc, .so) refuses (test,
+  mutant). B3's other half (a config restoring a scrubbed variable) refuses at preflight (test, mutant).
+- MAJOR (codex) missing digest None == None: a receipt digest must be 64 hex to match (evidence test case).
+- MINOR (codex) undecodable output name: UnicodeError is a STOP inside the manifest handler. No test: APFS refuses
+  non-UTF-8 names, so the case is Linux-only.
+- Ported from read b3-p-r2: the printed quota is lowered by one display unit (boundary tests recomputed: 17.77 -> 4,
+  17.78 -> 3 at N=1); the manifest is written as SHA256SUMS.eavail139-partial and published by link (exclusive), with
+  a test and a mutant.
+
+TO THE DIRECTOR (cap reached: residual or design change; each with my default)
+1. Second queue fence strands the job root (codex MAJOR): a late job between the fences refuses submission and a
+   retry then refuses on the existing root. Default: residual; the operator removes the root by literal path with
+   your OK before a retry (no automatic remote delete).
+2. M18 (both families): fill checks the roster and nine header fields, not steps or pins against the generator.
+   Default: design change - fill check regenerates the configs with make_config_b2.py into a new directory and
+   compares bytes (needs the c1cba7bf checkout at fill time). Until then: residual (configs are committed and
+   sha-pinned at M, so a change is visible in the diff).
+3. B4 synthetic pilot files with a one-step RESULT line (codex): already your accepted residual (ids procedural).
+4. B6 / M7 same-size rewrite with mtime restored between readers (codex): residual (the redump compares ctime; the
+   staged-read check compares ino/dev/size only).
+5. M12 inode reuse after close; M13 one launch after a failure between reap and launch (documented section 5): ask
+   to add M13 to the accepted list beside M12.
+6. M19 bad-stdout test permits exit 3; N3 replacement-inode branch untested; closure counter counts an inline
+   comment (MINOR): residual (test-only).

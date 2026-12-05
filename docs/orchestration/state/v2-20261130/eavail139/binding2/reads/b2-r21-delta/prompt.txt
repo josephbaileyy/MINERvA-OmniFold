@@ -1,0 +1,23 @@
+DELTA-ONLY CLOSURE CHECK. Read only the files in the current directory. No network. Cite file:line.
+
+You (Grok) found two BLOCKERS in binding 2 r1 (original-G1-G2.txt). This is NOT a full review: check ONLY whether
+each of these two is now closed, and whether its fix introduced a new defect in the changed lines. Ignore everything
+else in the diffs.
+
+G1 (eavail139_b2.sbatch.template; diff G1-sbatch.diff): the supervisor reaped drivers with `wait -n` and then
+`wait PID` again. Is every launched driver now waited on exactly once on bash >= 4? Is concurrency capped at PAR? Does
+a failure stop further launches and make the job exit 11, and do all-successful runs exit 0? Do the tests
+(test_sbatch_b2.py, run under bash 5.2: test_sbatch_linux_run.txt; the same loop under bash 4.4: sbatch-loop-bash44.txt)
+actually exercise these?
+
+G2 (eavail139_b2_connect.template.sh quota block, fill_connect_b2.py STAGE_BYTES/KEEP_BYTES; diff G2-quota.diff): the
+pscratch cap ignored bytes that finished endpoints keep. Now PAR_OK = floor((0.90*quota - used - 0.01 TiB -
+N*KEEP_BYTES) / STAGE_BYTES). Is this a correct upper bound on peak pscratch growth for N endpoints run at most PAR at a
+time, given that each endpoint's staged omnifile is deleted after its last reader and everything else it writes is
+kept? Are STAGE_BYTES = 53,845,919,075 and KEEP_BYTES = 4,674,175,571 each traceable to the measured sizes cited in
+fill_connect_b2.py (check them against inventory-sizes-excerpt.txt and binding1-fetch-run2-manifest.txt)? Is N taken
+correctly (the number of configs)? Is the units handling (TiB = 2**40) right? Does test_connect_b2.py's boundary case
+pin it?
+
+Output, per item: CLOSED or NOT CLOSED, with file:line and, if not closed, the concrete remaining defect. Then any NEW
+defect in the changed lines only, with severity. Then one line: G1 <verdict>, G2 <verdict>.

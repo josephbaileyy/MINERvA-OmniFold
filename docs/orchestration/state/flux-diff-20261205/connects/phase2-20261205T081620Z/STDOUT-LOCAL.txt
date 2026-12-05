@@ -1,0 +1,1 @@
+stdout.txt is kept local at /Users/josephbailey/flux-diff-data/connects/phase2-20261205T081620Z/stdout.txt under its sha256 in SHA256SUMS (director's ruling 2026-12-05)

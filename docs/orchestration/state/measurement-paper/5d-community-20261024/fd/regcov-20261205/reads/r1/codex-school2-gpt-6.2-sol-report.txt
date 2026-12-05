@@ -1,0 +1,39 @@
+I reviewed the archived source and receipts. I did not rerun the analysis or tests.
+
+### 1. Design implementation — NO, as a complete fail-closed implementation
+
+The **masks and covariance recipe match**. The masks use the five-dimensional `FINE` bin edges and cell volumes, span all unnamed axes, and enforce \((a)=(a1)+(a2)\) exactly at the mask level. The four masks contain 12,096, 9,408, 4,032 and 8,064 cells, respectively. The covariance uses 50 bootstrap replicas with `ddof=1`, S1’s per-band `mat_cov` with constraint weights for Flux, five lateral pairs with the MINOS X01 rescale before projection, the \(0.014f\) normalization outer product, and S1’s seed covariance. The sum contains only the specified blocks. `DESIGN.md:39–73`; `regcov.py:50–60,118–199,253–259`; `s5p_stage1_inspect.py:37–43,105–111`; `s1_assemble.py:49–60,125–144,316–353`.
+
+The input checks pin the named products and require the expected universe roster and replica files. The fetch list and receipt record matching digests for the central, replicas 21–50 and Tune v1. The committed-record gate, however, accepts any tracked, HEAD-clean JSON with a truthy `crep.pass`. It checks neither the receipt’s identity nor its schema, stage, comparison results, code hash or input pins. C-REGION’s runtime expected count also comes from the same selectors as the mask, so a wrong on-grid boundary can pass. The saved run reports success and matching code and input pins across both stages. `regcov.py:75–129,133–155,232–252`; `fetch/fetch-list.sha256:1–32`; `fetch/run-1/out-rcf.ugPCte/SHA256SUMS:7–38`; `crep/crep.json:13–62`; `regions/regions.json:13–26`; `regions/stdout.txt:1`.
+
+### 2. C-REP — YES, for the recorded 16-cell checks
+
+The receipt compares all seven field-standard groups and their sum, \(C_e\), against S1’s per-cell relative standard deviations. The largest deviation is \(4.85\times10^{-14}\) against \(10^{-9}\). The central check gives \(4.44\times10^{-16}\) against \(10^{-12}\). With all 50 replicas available, the run compares **stat** directly, superseding the pre-fetch limitation in the design. `crep/crep.json:14–47`; `regcov.py:58–60,198–229`; `s1_assembly.json:33,408–552`; `DESIGN.md:107–110,147–149`.
+
+C-REP exercises the regional covariance recipe on S1’s functionals. Its comparisons see grouped diagonals and central integrals, leaving off-diagonal entries, individual bands within groups and fine-cell differences that cancel within an S1 cell unverified. The zero seed result gives no test of the covariance on nonzero seed variation. The X01 `phi_cv` equality check is inherited from S1 by the pinned digest, as specified. The regional masks and prediction projections are outside C-REP. `regcov.py:202–229,239–257`; `crep/crep.json:36–44`; `s1_assemble.py:152–161,262–269`; `DESIGN.md:63–70`.
+
+### 3. Prediction comparison — YES under the specified convention
+
+`sumw2_flat` is the sum of squared event contributions divided by cell volume squared, with the normalization constants treated as exact. Thus \(\sum_i \mathrm{vol}_i^2\,\mathrm{sumw2\_flat}_i\) gives the finite-MC variance of the integral under that convention. The implemented denominator adds this to the data variance without a data–prediction covariance term. The saved \(z\) values are consistent with the reported \(f,\sigma,g,V_g\) in all four rows. `gen5d_flux_reweight.py:656–664,679–682,699–703,726–748`; `regcov.py:239–246,267–274`; `regions/regions.json:96–214`.
+
+| Region | MINERvA Tune v1 \(z\) | NuWro (CH) \(z\) |
+|---|---:|---:|
+| (a) | 2.494166 | 4.449951 |
+| (b) | 3.669362 | 3.231592 |
+| (a1) | 1.958315 | 3.772925 |
+| (a2) | 2.586420 | 4.452864 |
+
+### 4. Draft wording — NO, as written
+
+1. **First sentence — YES.** Both cross sections and both 4.4% uncertainties round as written. Identify them as integrated cross sections from the five-dimensional estimator (e) on the fine grid. `regions/regions.json:55,96–124,186–214`; `DESIGN.md:132–139`.
+2. **Second sentence — NO.** The direction and both kinematic descriptions are supported. The low-recoil NuWro value is \(4.44995099\), which rounds directly to **4.4** at one decimal. The other three values round as written. Put the full caveat in a shared lead-in explicitly governing both pairs, and state that each denominator also includes the corresponding prediction’s finite-MC variance. `regions/regions.json:97–124,187–214`; `DESIGN.md:88–99`.
+3. **Third sentence — YES, with scope made explicit.** The no-coverage caveat applies to these regional \(z\) values, which are not calibrated significances. The \(1\)–\(14\) of \(300\) figure comes from the earlier sixteen-cell held-out-tune exercise and should be identified as such. `regions/regions.json:55`; `values_fived16.tex:2630–2632`; `appD_reproducibility.tex:128–129`.
+
+### 5. Other findings — YES
+
+- **BLOCKER — Required C-REP gate.** Bind the regions run to the approved passing receipt and the code and input pins it validated. The gate tests cover untracked and false records, so they miss a stale or malformed committed record that the current gate accepts. The draft’s low-recoil NuWro rounding also needs correction before use. `regcov.py:232–252,296–306`; `test_regcov.py:151–170`; `regions/regions.json:123`.
+- **MAJOR — Prediction alignment and validation.** The prediction loader checks flattened lengths alone. It does not verify the edges, axis order, units or finite, nonnegative `sumw2_flat`. The pins identify the selected products, but their grid alignment remains unverified in this archive. The generator code shows how to check edge metadata, and the current test checks shapes only. `regcov.py:239–246`; `gen5d_flux_reweight.py:667–672,712–714,885–896`; `test_regcov.py:94–99`.
+- **MAJOR — Structural singularity and PSD test.** The exact mask relation makes the \(4\times4\) covariance rank at most three. The saved minimum eigenvalue, \(9.77\times10^{-96}\), is at roundoff scale relative to the largest, \(3.46\times10^{-79}\). A strict sign gate can therefore reject a valid rerun. Use a scale-relative PSD tolerance without altering the matrix, test the null relation, and use three independent regions for any inversion. The 14-test receipt contains no C-PSD failure test, despite the design requiring a test for each control. `regcov.py:153–155,260–278`; `regions/regions.json:82–94`; `s1_assemble.py:366–368`; `DESIGN.md:125–127`; `receipts/tests-regcov-1.log:2–21`.
+- **MINOR — Launcher receipt failures.** The launcher exits with Python’s status even if a subsequent move, copy or checksum step fails, so a zero exit can accompany an incomplete receipt. `run-regcov.sh:33–40`.
+
+OVERALL: NOT READY (blockers: binding the regions stage to the approved passing C-REP and correcting the draft’s low-recoil NuWro rounding and caveat placement).

@@ -1,0 +1,108 @@
+I'll review the v1.2 shape computation and the proposed sentence against the design, the run record, the tests, and the note's printed covariance terms. Reading only inside this directory.
+
+The design and `regshape.py` are in hand. Next I’ll check `check_crep`, the covariance construction, and the tests against those controls.
+
+The run record and the mutant receipt are in hand. I’ll recompute the printed (a) and (b) numbers, then pull the note’s sixteen-cell response, run-period, and inflation figures.
+
+**1. Code against design: YES.** `regshape.py` implements the approved design, including the director’s sign addition. Nothing in the propagation changes the record.
+
+The Jacobian is the design’s 4×5 delta method. `jacobian` (`regshape.py:93-100`) sets the region block to `1/f_T` and the total column to `-f_R/f_T²`. That is `J = [diag(1/f_T) | −f_R/f_T²]` in `shape/DESIGN.md:52-54`. The diagonal identity `(σ_r/r)² = V_RR/f_R² + V_TT/f_T² − 2 V_RT/(f_R f_T)` is what `test_share_variance_formula` locks (`test_regshape.py:70-76`).
+
+Region–total cross terms are in both covariances. `V5` is `blocks_on` on `U5 = [region_matrix; volume]` (`regshape.py:248-254`). `blocks_on` (`regcov.py:167-196`) builds full matrices: `np.cov`, `mat_cov` (`s1_assemble.py:125-130`, a weighted Gram matrix), the normalization outer product (`regcov.py:189`), and `seed_block` (`s1_assemble.py:246-248`). `V_g = (U5 ∘ sumw2) U5ᵀ` is `regshape.py:141`, and `C-PRED` ties its diagonal to `prediction()` (`regshape.py:142-143`), whose diagonal is `(U²)·sumw2` (`regcov.py:262`). The same `g`-Jacobian then forms `V_ρ` (`regshape.py:189-191`).
+
+Controls:
+
+- **C-REGION.** `five_rows` (`regshape.py:81-90`) uses `region_matrix`, which checks the literal counts and `(a1)+(a2)=(a)` (`regcov.py:141-164`). `T` is `fine_volume()`, with 65,856 nonzero cells, and every region row is ≤ `T`.
+- **C-PREV.** The four-row `f`, `V_field`, group diagonals, `g`, `V_g`, and `z` match `regions-2` to `1e-12` (`regshape.py:158-179`).
+- **C-NORM.** `diag(J C_norm Jᵀ) / diag(V_r) ≤ 1e-12` (`regshape.py:124-130`).
+- **C-PSD.** Symmetry, positive diagonal, eigenvalues ≥ `−1e-12 λ_max`, rank printed and not repaired (`regshape.py:107-121`). Applied to `V5` and `V_r` only, as `DESIGN.md:116-118` requires.
+- **C-PRED.** `regshape.py:133-144`.
+- **C-SUPPORT.** The 19-cell mask is `regshape.py:147-155`; the shares are printed at `regshape.py:258-265`. One tightening: a wrong cell count raises `Stop` (`regshape.py:152-153`). `DESIGN.md:120` says the share never stops the run. The printed shares cannot fail it.
+- **C-REP. YES, it binds.** `load_regcov` hashes `regcov.py` and refuses the import unless the hash is `aee4c9cd…` (`regshape.py:27, 53-59`) before `exec_module` on that same path. `stage_shape` then calls `G.check_crep` (`regshape.py:245`). `check_crep` (`regcov.py:265-278`) requires the crep file hash `f9f1ac37…`, schema `regcov/1`, stage `crep`, `pass` true, `code_sha256 == sha256(Path(__file__))` of the imported module, and `inputs_sha256 == PINS`. This run passed, so those checks held (`stdout.txt:1`, `rc.txt:1`). `test_regshape.py:246-248` records that `crep-2`’s `code_sha256` is `REGCOV_SHA`.
+
+`wording_class` (`regshape.py:35, 195-204`) is the signed rule: `z ≥ +2` → `SHARE-ABOVE-MODEL`, `z ≤ −2` → `SHARE-BELOW-MODEL`, otherwise `CONSISTENT-WITH-NORMALIZATION`. The boundaries are inclusive. Only `z_shape_tune` is passed (`regshape.py:236`). `DESIGN.md:134-139` still says `|z| ≥ 2` may allow the positive phrase. The code follows the sign addition named in `regshape.py:2-3`, not that unsigned paragraph.
+
+Computed and not a stopping control: numerical rank is stored as `rank_at_most` and not required (`regshape.py:120-121`); propagated group shares are not required to sum to 1; `V_ρ` is square-rooted without its own `C-PSD` (safe because `prediction()` requires `sumw2 ≥ 0`, `regcov.py:260-262`); NuWro quantities for (b) are stored, with `printed_predictions` equal to `["tune"]` only; the `O(σ²/f²)` remainder is the string at `regshape.py:266`, not a number. `check_crep` still hashes and parses on separate reads and can raise `ValueError` from git (`regcov.py:240-244, 268-271`). `DESIGN.md:90-94` leaves that v1.1 follow-up in place. `regshape.py:292-295` catches `Stop` only.
+
+**2. The record: YES.** Every stopping control passed. There is no `stop` key. `stdout.txt:1` and `rc.txt:1` are `rc=0`. `c_prev` is present (`shape.json:97-100`), `c_norm_max_left` is `5.06e-17` (`shape.json:96`), and the eigenvalues give rank 4 for `V5` and rank 3 for `V_r` (`shape.json:135-158`). Support outside `θμ < 20°` is 0 for data, Tune v1, and NuWro (`shape.json:286-290`).
+
+Recomputed from the printed fields, (a) and (b) match the record.
+
+| Quantity | (a) | (b) |
+|---|---|---|
+| `r = f/f_T` | `0.1814560245` | `0.3804938618` |
+| `ρ = g/g_T` (Tune) | `0.1828868571` | `0.3609929220` |
+| `z_shape` | `−0.508980` | `+6.609713` |
+| double ratio `r/ρ` | `0.99217641` | `1.05402028` |
+| `σ_D` | `0.015371` | `0.008173` |
+
+`f` and `g` are the `regions-2` values (`regions.json:117-119, 207-209`) divided by `f_T` and `g_T` (`shape.json:292-296`). `z_raw_tune` matches `regions-2` exactly, including (b) `3.6693618457974444`. `r_a1 + r_a2 − r_a` is `4e-17`. (b)’s group shares sum to 1: detector `0.48045`, interaction `0.30729`, lateral `0.12096`, flux `0.08015`, stat `0.01115`, normalization `~0`, seed `0` (`shape.json:257-264`). `f_T/g_T(Tune) = 1.1327765`.
+
+`wording_class` follows `z_shape_tune`: (a) `−0.509` → `CONSISTENT-WITH-NORMALIZATION`; (b) `+6.610` → `SHARE-ABOVE-MODEL`; (a1) `−2.335` → `SHARE-BELOW-MODEL`; (a2) `+0.320` → `CONSISTENT-WITH-NORMALIZATION` (`shape.json:186, 217, 248, 278`).
+
+**3. Tests: YES for the propagation and the sign rule.** The gaps below are real.
+
+`receipts/mutants-regshape-1.log:6-34`: baseline `rc=0`, then 27 of 27 killed. `receipts/tests-regshape-1.log:29-31`: 20 tests, `OK`. Killed mutants include the Jacobian sign and the dropped total column, `C-NORM`, all four `C-PSD` checks, `C-PREV`, `C-PRED`, the outside-20 count, both wording boundaries, the `|z|` collapse, wording taken from NuWro, NuWro added to (b)’s print list, `V_ρ` built with the data Jacobian, `z_shape` without `V_ρ`, and the regcov sha check.
+
+Not covered, and it matters:
+
+- Deleting `G.check_crep(...)` (`regshape.py:245`) is not a mutant. `test_regcov_stop_is_recorded` still stops later on a missing file (`test_regshape.py:323-332`). `DESIGN.md:123` lists a modified crep record. The only crep test (`test_regshape.py:295-297`) passes a wrong hash into `check_crep` itself, which fails at the file hash before the `code_sha256 == sha256(__file__)` line.
+- Rank is not required to be ≤ 4 or ≤ 3.
+- No test reads `run-1/shape.json`.
+- The omitted inflation, response, and run-period terms are outside this suite by design.
+
+**4. Omitted terms: UNSURE.** Inflation does not absorb (b). The response and run-period terms are large enough, as cell fractions, that a differential piece could move the quoted `0.8%`. No committed number maps either term onto (b)’s share.
+
+Sixteen-cell edges are `E_avail` `0, 0.8, 100` GeV and `W` `0, 1.8, 100` GeV (`values_fived16.tex:2567-2568`; `tab:five-dimensional-regions`, `sec5_multidim.tex:13-44`). Region (b) is `E_avail ≥ 1.5` and `W ≥ 1.8` (`regcov.py:58`). The cells whose box meets both cuts are **R01, R03, R05, R07, R09, R14, and R15**. Each also extends below `E_avail = 1.5`. R15 also extends below `W = 1.8`. No sixteen cell is contained in (b).
+
+Relative standard deviations in percent (`values_fived16.tex`, keys `sig-C_resp-*` at lines 3238-3252 and `sig-C_PL5D-*` at lines 3174-3188):
+
+| Cell | `V_resp` | Run period `C_PL5D` | `V_stat+syst` | Inflated |
+|---|---:|---:|---:|---:|
+| R01 | 2.35 | 2.71 | 6.66 | 6.97 |
+| R03 | 1.85 | 1.50 | 8.27 | 9.37 |
+| R05 | 3.71 | 3.16 | 5.48 | 6.08 |
+| R07 | 1.55 | 2.79 | 7.02 | 8.15 |
+| R09 | 2.26 | 2.77 | 4.87 | 5.10 |
+| R14 | 1.82 | 2.13 | 4.87 | 5.10 |
+| R15 | 1.64 | 2.37 | 6.13 | 6.64 |
+
+On R05, the largest response cell, the deposit pieces are proton `1.45`, meson `3.15`, EM `1.13`, other `0.68` (`sig-C_resp_proton-R05` and the meson, EM, and other keys). These are standard deviations of covariance terms. The note’s one printed run-period **shift** is the middle-to-early double ratio of unfolded to simulated cross sections, `(6.28 ± 0.60)%` (`sec5_multidim.tex:100`; `rpd-s0`, `rpd-s0-sigma`, `values_fived16.tex:2860-2861`). That is one step, not (b)’s share. Per-cell run-period standard deviations in the covariance are the `1.50–3.16%` column.
+
+Inflation factors are `1.09`, `1.29`, and `2.98` for eigenvalue ranks 1–4, 5–8, and 9–16 (`sec5_multidim.tex:94`; `vf-phi-1`, `vf-phi-2`, `vf-phi-3`, `values_fived16.tex:3948-3950`). On these seven cells the inflated `V_stat+syst` standard deviation is `1.05` to `1.16` times the uninflated one, an increase of `0.23` to `1.13` percentage points. The unfolded central values are the same with and without that inflation (`sec5_multidim.tex:138`). Adding `V_resp`, before the run-period term, increases per-cell standard deviations by at most about `19%` (`sigratio-infl-maxpct`, `sec5_multidim.tex:96`; factor `1.195` at `values_fived16.tex:3883-3884`).
+
+Comparison with `5.4% ± 0.8%`:
+
+- Inflation widens cell uncertainties by about one percentage point and does not move the central value. Scaling the whole share variance by the largest factor `2.98` would take `z = 6.61` to `6.61/√2.98 ≈ 3.83`, still above 2. The leading factor `1.09` leaves `z ≈ 6.3`. Inflation does not absorb the excess.
+- Response standard deviations of `1.55–3.71%` of a cell, and run-period standard deviations of `1.50–3.16%`, are larger than `0.8%` and smaller than `5.4%`. They vary across cells, so they are not a pure common scale. A differential piece as large as the largest of those cell standard deviations would enlarge the share error enough to put `z` under 2. The note does not give that piece.
+- The `6.28% ± 0.60%` period step is comparable to `5.4%`. It is not a measurement of this share.
+
+**(a1),** `3.3% ± 1.4%` below Tune (`double_ratio_tune = 0.96707`, `σ = 0.01410`, `z = −2.335`). The sixteen-cell `E_avail` edge is `0.8` GeV and the `q3` edge is `2` GeV/c, against (a1)’s `0.4` GeV and `0.6` GeV/c. Cells whose box meets (a1) are R00, R04, R08, R09, and R12. Their response standard deviations are `0.70–3.58%` and their run-period standard deviations are `0.28–2.77%` (`sig-C_resp-R00/R04/R08/R12` and `sig-C_PL5D-*` for those cells, plus R09 above). Those cell fractions are comparable to `3.3%` and several exceed `1.4%`. `|z| = 2.33` sits on the threshold. The same absence of a share propagation applies.
+
+**No committed sixteen-cell or fine-grid number in these inputs bounds inflation, `V_resp`, or `C_run` on (b)’s share.** The regcov notes only name the omission (`shape/DESIGN.md:49`, `regions-2/CAVEAT-NOTE.md:13`). The orphan macros `pl-cellrise-max` `13.1` on R04 and `pl-cellrise-med` `4.3` (`values_fived16.tex:2633-2635`) are not cited in the note, and R04 has `E_avail` `0–0.8`, outside (b).
+
+**5. The sentence: the clauses match the record and the printed coverage count, with one wrong digit, and it needs an omitted-terms clause.**
+
+Supported:
+
+- Dividing by the full integral cancels the normalization group (`c_norm_max_left`, normalization share `~0`). Flux falls from about `0.66` of each raw region (`README.md:46`; `regions.json:121, 212`) to `0.010` of (a)’s share variance and `0.080` of (b)’s (`shape.json:165, 258`).
+- Field-standard contents and the omitted inflation, response, run-period terms, and coverage test match `shape.json:101`.
+- `1.13` is `f_T/g_T = 1.1328`.
+- (a): share `0.181` against Tune `0.183`, `z = −0.51`, class `CONSISTENT-WITH-NORMALIZATION`. The design’s prescribed word for that class is that the excess is consistent with the overall normalization (`DESIGN.md:137-138`).
+- (b): share `0.380`, Tune `0.361`, double ratio `1.05402 ± 0.00817`, class `SHARE-ABOVE-MODEL`, so “a kinematic excess” is allowed. (b)’s `z = 6.61` is not quoted.
+- NuWro on (a): `z_shape = 3.153`, so NuWro’s share is smaller. The label matches `README.md:69-70`. NuWro is not used for the class.
+- “Not a calibrated significance” covers both quoted `z` values. The count `1` to `14` of `300` is `ll5d-njoint-min`, `ll5d-njoint-max`, `ll5d-ntoys` (`values_fived16.tex:2630-2632`), in `sec:sixteen-cell-closure-tunes` (`sec5_multidim.tex:169`). The draft does not say “multinucleon deficit” or “DIS”.
+
+Not supported as written: (a)’s `±1.6%`. `rel_sigma_r` is `0.015486` (`shape.json:178`), which is `1.55%` and rounds to `1.5%`. (b)’s `±0.8%` does follow (`0.775%`).
+
+The coverage clause drops two words the note prints in the same sentence: the range is “across both tunes and band variants,” and the score is `C_sub`, unscaled `V_stat+syst`, without response and run period (`sec5_multidim.tex:169`). The numbers and the section are the ones the note prints.
+
+**YES, add a clause.** The paragraph already says the uncertainties omit those terms. It then quotes `5.4% ± 0.8%` and calls it a kinematic excess. The `0.8%` is the field-standard share error. The note’s response and run-period standard deviations on the cells that meet (b) are a few percent of those cells, and nothing carries them onto this share.
+
+Proposed clause, after the (b) sentence:
+
+> That 0.8% is the field-standard share uncertainty. On the sixteen cells whose box meets `E_avail ≥ 1.5` GeV and `W ≥ 1.8` GeV, the note’s energy-response standard deviations are 1.6–3.7% of the cell and the run-period standard deviations are 1.5–3.2% (`sig-C_resp`, `sig-C_PL5D`). The sixteen-cell available-energy edge is 0.8 GeV, so none of those figures is this share’s uncertainty. Inflation rescales `V_stat+syst` by 1.09, 1.29, and 2.98 and leaves the unfolded central values unchanged. The note’s middle-to-early double-ratio step of 6.28% ± 0.60% is not this share.
+
+Also write (a) as `0.181 ± 1.5%`, and say the 1-to-14 count is across both tunes and band variants under `C_sub`.
+
+OVERALL: NOT READY (blockers: (b)’s 5.4% ± 0.8% has no clause that the omitted response and run-period terms are a few percent of the intersecting sixteen cells and are not this share’s uncertainty; (a)’s ±1.6% should be ±1.5%).

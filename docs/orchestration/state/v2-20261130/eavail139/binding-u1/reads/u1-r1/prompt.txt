@@ -1,0 +1,21 @@
+READ-ONLY REVIEW, round 1, of a NERSC job package (binding U1, its U-A job). Read only the files in the current
+directory. No network. Never write anywhere except your one final report (printed to stdout). Cite file:line.
+
+EAVAIL139-BINDING-U1.md describes it. U-A reruns three historical producers (2c Set A, 2c' O5, 2a the S1 pilot) on the
+139.57 MeV inputs with ONLY input paths, pins and output directories changed, each producer at its historical pin.
+The driver eavail139_u1_job.py imports binding 3's REVIEWED driver (binding3-eavail139_b3_job.py, unmodified) and adds
+one step kind, rerun. The connect and job script are binding 3's reviewed P connect/sbatch with only U's changes
+(connect-b3p-to-u1.diff, sbatch-b3p-to-u1.diff). Configs: make_config_u1.py (three lane configs copied here; all 8
+follow the same builder). The historical rows: s2-num-tasks@abdc88c5.tsv, s1-tasks-pilot.tsv; the producers at their
+pins: s5p_numerics@abdc88c5.py, s5p_universe@d5617470.py; the inventory read that verified them:
+inventory-read-2a-2c-2e.md. Receipts: receipt-*.txt.
+
+Find defects, severity BLOCKER/MAJOR/MINOR, each with file:line and a concrete failing input or scenario. Focus:
+(1) can the rerun kind accept a wrong or unverified input or product, or a producer other than the pinned one;
+(2) do the U-A configs change anything in the historical argv beyond inputs, pins and output dirs, or pin any input
+from a record that does not bind it; (3) can any read touch a protected path (protected-list.txt) or bypass the
+in-job copy of the flux-universe file; (4) the connect/job-script diffs: worktrees, product fetch and evidence, the
+extractor; (5) can the job charge beyond its limit or double-submit. No style.
+Last line exactly one of: READY / NOT READY.
+
+The files here were copied from binding U1 commit 4a5cc095a241dcc1e20171ce19cba38a7ee257ed (a local commit, fixed for this read).

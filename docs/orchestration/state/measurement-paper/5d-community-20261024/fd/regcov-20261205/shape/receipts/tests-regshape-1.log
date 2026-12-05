@@ -1,0 +1,31 @@
+# test_regshape.py receipt 2026-12-05T17:58:02Z
+# ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365  regshape.py
+# e0d1e56da8dce2c354d94fd15c56dfe915132b7704cdff30cb395d27e7510b7e  test_regshape.py
+# 24381347e9f0c5f6de1451049d8fbb93aa974f88beac260f194f8465e96a0c93  mutants_regshape.py
+# aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6  ../regcov.py
+test_readout_formulas (__main__.TestAssemble.test_readout_formulas) ... ok
+test_tune_share_above_and_below (__main__.TestAssemble.test_tune_share_above_and_below) ... ok
+test_nonempty_out_refused (__main__.TestMain.test_nonempty_out_refused) ... out directory is not empty
+ok
+test_regcov_stop_is_recorded (__main__.TestMain.test_regcov_stop_is_recorded) ... ok
+test_wrong_regcov_sha_stops_with_a_record (__main__.TestMain.test_wrong_regcov_sha_stops_with_a_record) ... ok
+test_refusals (__main__.TestPSD.test_refusals) ... ok
+test_pinned_json (__main__.TestPinned.test_pinned_json) ... ok
+test_pins_are_the_committed_records (__main__.TestPinned.test_pins_are_the_committed_records) ... ok
+test_regcov_import_is_sha_checked (__main__.TestPinned.test_regcov_import_is_sha_checked) ... ok
+test_reproduced_and_perturbed (__main__.TestPrev.test_reproduced_and_perturbed) ... ok
+test_jacobian_matches_finite_differences (__main__.TestPropagation.test_jacobian_matches_finite_differences) ... ok
+test_normalization_cancels_and_jacobian_sign_flip_is_caught (__main__.TestPropagation.test_normalization_cancels_and_jacobian_sign_flip_is_caught) ... ok
+test_shape_rows (__main__.TestPropagation.test_shape_rows) ... ok
+test_share_variance_formula (__main__.TestPropagation.test_share_variance_formula) ... ok
+test_crep_wrong_sha_refused (__main__.TestRealGrid.test_crep_wrong_sha_refused) ... ok
+test_dropped_cell_in_T_is_refused (__main__.TestRealGrid.test_dropped_cell_in_T_is_refused) ... ok
+test_five_rows (__main__.TestRealGrid.test_five_rows) ... ok
+test_outside_20 (__main__.TestRealGrid.test_outside_20) ... ok
+test_prediction_full_ties_to_prediction (__main__.TestRealGrid.test_prediction_full_ties_to_prediction) ... ok
+test_sign_and_threshold (__main__.TestWording.test_sign_and_threshold) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.314s
+
+OK
