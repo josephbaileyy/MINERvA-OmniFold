@@ -43,18 +43,18 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-ua-lane0.json config-ua-lane1.json config-ua-lane2.json config-ua-lane3.json config-ua-lane4.json config-ua-lane5.json config-ua-lane6.json config-ua-lane7.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="08033bad9c15bd85942e562c3ef653d49012bd77f83c2672ab04bfae59d50c6c docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py
+FILES_SHA="bb6a0287e2c0aa7a607a2c9850a96119a92bbef949e21a16ae6d462fc094e0a9 docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py
 328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
 88f433834ec470687fb1df7ba0f09e1b407b377e57213a94040828b85e484fc0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt
-3aea205a57d78546996dd7710a91e261c6e584c3ef7844eecba6fb15939566ee docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json
-64cb1fa0b1593660434c26cd5f23246b8a524ff2b70ca7d40c338077193d709c docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json
-912e26e0643557d5dcaaf89eb72ca94d6805087fa3f103ae020d6ed97c5e0800 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json
-fcd2dbc2f469cb71c9b2a5e75167d669ecac88c359e12feb8cf983249c839368 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json
-d796be94b1fb8d45bbedb2a688a8a321dbcacfeb7979ae18f0a45aadb7be67a1 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json
-a46773df0dbe3d7fb9e8f8940e8db6a7b56c35fcf656666b4be244acd7c37a67 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json
-8bc426d8ba25579751815dfe71011f78300f09ac5deedef9519501ec4455f1ae docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json
-46707a9b328576b121b17f3ba7a6a80703246ade60c1d6f2dc4ff73a23953237 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json"
+0710db1adbe1aa16848d9bdf131ada6dcb3a7e7db731ca9527615cf5fb68245d docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json
+b84fdede5c449596495bad51423734235c5e707b301041be9c01b4bbea5391f9 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json
+bda5606875950084d54d2fe791b0f79feda79265dc955ba00539fec83734846d docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json
+87f3bb81c2e1114294a8cd1278ab2e13f2cf3ff3cb2a913714f83d4bffddb263 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json
+4cd0e20c1d59b6b84aa0118594ea5b9a1dacd8b28ae794e0a83ed8b49f466aad docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json
+ab2cb9909d3fd6f9339d3ccccdb77443acd7b4fa1a24a18f9b07f5888621158c docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json
+9e2d0c1e8bdb5a74cf24358718ef7ef1baa67b355c12c6e9f05261203888256c docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json
+81f1362300883f33edbac7a8f87e64d969d17dadba6959372801f82918032d5a docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
