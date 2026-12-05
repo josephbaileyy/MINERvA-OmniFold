@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,8 @@ PKG = HERE.parent
 sys.path.insert(0, str(HERE))
 import ibucovf_bulk as bulk  # noqa: E402
 import test_ibucovf_gpu as tg  # noqa: E402
+
+RUN_D_WALL = 900   # s, per driver call (rev 4.2); far above any call in this suite (FAKE_SLEEP=0)
 gpu = bulk.gpu
 
 STAGE_REL = "receipts/connects-20261202/stage-20261202T130521Z"
@@ -558,7 +561,7 @@ FAKE_SSH = tg.FAKE_SSH.replace(
     '    __PYEXE__ "$FAKE/stat.py" "$FAKE" ${cmd#* - stat } ;;\n'
     '  *" - fetch "*)', 1).replace(
     "for v in FAKE_REPRO FAKE_STATE FAKE_TESTONLY_FAIL FAKE_PARSABLE;",
-    "for v in FAKE_REPRO FAKE_STATE FAKE_TESTONLY_FAIL FAKE_PARSABLE FAKE_SQUEUE_TAMPER FAKE_CANCEL_FAILS;", 1)
+    "for v in FAKE_REPRO FAKE_STATE FAKE_TESTONLY_FAIL FAKE_PARSABLE FAKE_SQUEUE_TAMPER FAKE_CANCEL_FAILS FAKE_CANCEL_THEN_RUNNING;", 1)
 FAKE_SSH = FAKE_SSH.replace(
     'py="/usr/bin/python3 -I -B -"; cmd=${cmd//"$py"/python3 -I -B -}',
     'py="/usr/bin/python3 -I -B -"; cmd=${cmd//"$py"/python3 -I -B -}\n'
@@ -591,6 +594,7 @@ assert FAKE_SSH.count("FAKE_POLL_THEN_FAIL") == 1
 assert FAKE_SSH.count("FAKE_JOBF_SYMLINK") == 1 and FAKE_SSH.count("FAKE_REALPATH_ALIAS") == 1
 assert FAKE_SSH.count("FAKE_FETCH_HOOK") == 2
 assert FAKE_SSH.count("FAKE_SLEEP") == 2
+assert FAKE_SSH.count("FAKE_CANCEL_THEN_RUNNING") == 1
 assert FAKE_SSH.count("FAKE_CANCEL_FAILS") == 1 and FAKE_SSH.count('*" - stat "*)') == 1
 FAKE_STAT = r"""import os, sys
 fake, paths = sys.argv[1], [a.strip("'") for a in sys.argv[2:]]
@@ -647,6 +651,9 @@ echo "$1" >> "$FAKE/scancel.log"
 [ -n "${FAKE_SCANCEL_FAIL:-}" ] && { echo "scancel: error: Kill job error" >&2; exit 1; }
 # scancel reports failure although the job does end CANCELLED (the driver must still refuse 8)
 [ -n "${FAKE_SCANCEL_FAIL_BUT_CANCELLED:-}" ] && { echo "$1|CANCELLED" > "$FAKE/state/$1.cancel"; exit 1; }
+# rev 4.2: INVENTED rows, a CANCELLED row that is not the last row (the remote confirm loop matches any line; the
+# driver's local check reads only the last row, so the driver must refuse 8)
+[ -n "${FAKE_CANCEL_THEN_RUNNING:-}" ] && { printf '%s|CANCELLED\n%s|RUNNING\n' "$1" "$1" > "$FAKE/state/$1.cancel"; exit 0; }
 [ -n "${FAKE_CANCEL_FAILS:-}" ] || echo "$1|CANCELLED" > "$FAKE/state/$1.cancel"
 exit 0
 """
@@ -893,8 +900,22 @@ class BulkDriver(unittest.TestCase):
         if mode == "fetch-bulk":
             env.setdefault("IBUCOVF_BULK_DIR", str(self.root / "o-bulk"))
         args = [mode, str(self.root / out), self.M] + ([flag] if flag else [])
-        r = subprocess.run(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), *args], env=env, capture_output=True)
-        return r.returncode, (r.stdout + r.stderr).decode()
+        # rev 4.2: a wall on every driver call. The driver runs in its own session; a call still running after
+        # RUN_D_WALL s is killed with its whole process group and the test FAILS (a hang, such as a blocking open of a
+        # FIFO ledger, is then a failure the mutation runner can count, not a suite timeout).
+        p = subprocess.Popen(["/bin/bash", str(self.d / "ibucovf_bulk_connect.sh"), *args], env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        try:
+            so, se = p.communicate(timeout=RUN_D_WALL)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            so, se = p.communicate()
+            self.fail("the driver did not finish within %d s (%s %s): %s"
+                      % (RUN_D_WALL, mode, out, (so + se).decode(errors="replace")[-2000:]))
+        return p.returncode, (so + se).decode()
 
     def commit_verdict(self, src=None, edit=None):
         """The fetch-smoke OUT (smoke-verdict.json with its probe files) committed in the receipts checkout (root)."""
@@ -1193,6 +1214,32 @@ class BulkDriver(unittest.TestCase):
         self.assertIn("REPORT this to cov2d and the director", out)
         self.assertIn("-o JobID,State", (self.fake / "sacct-args.log").read_text())
         self.assertFalse((self.root / "o-b/submit-record.tsv").exists())
+
+    def test_rev42_confirm_reads_the_last_row(self):
+        # rev 4.2 (mutant t-cancel-confirm): the remote confirm loop exits 0 on ANY matching line, and the driver's local
+        # check reads the LAST row. A CANCELLED row followed by a RUNNING one (INVENTED rows) must refuse 8, never 6.
+        self.smoke_pass()
+        rc, out = self.run_d("bulk", "o-b", env_extra={"FAKE_SQUEUE_TAMPER": "account=m3246",
+                                                       "FAKE_CANCEL_THEN_RUNNING": "1"})
+        self.assertEqual(rc, 8, out)
+        self.assertIn("sacct does not show CANCELLED: the job may still be live", out)
+        self.assertNotIn("confirmed CANCELLED", out)
+        self.assertIn("confirm ssh rc 0", (self.root / "o-b/cancelled.txt").read_text())   # the remote loop matched
+        self.assertEqual((self.fake / "scancel.log").read_text(), "70002\n")
+        self.assertEqual(self.nsubmit(), 2)                                                # no further sbatch
+
+    def test_rev42_fetch_smoke_refuses_a_dirty_smoke_out(self):
+        # rev 4.2 (mutant t-committed-sd-off): a TRACKED smoke-OUT file changed in the working tree, its committed bytes
+        # still valid, must refuse. Every later read is of the HEAD blob, so only the committed-and-clean check sees it.
+        self.assertEqual(self.run_d("smoke", "o-smoke")[0], 0)
+        self.commit_rcpt()
+        pf = self.root / "o-smoke/exempt-pairs.txt"
+        pf.chmod(0o644)
+        pf.write_text(pf.read_text() + "\n")
+        rc, out = self.run_d("fetch-smoke", "o-f", commit=False)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("the smoke OUT's records are not committed and clean", out)
+        self.assertFalse((self.root / "o-f/smoke-verdict.json").exists())
 
     def test_squeue_mismatch_not_cancelled(self):
         self.smoke_pass()
