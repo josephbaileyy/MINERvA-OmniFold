@@ -3910,15 +3910,16 @@ def r9_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # Batches R10 (QUAD4-PUB) and R11 (REGCOV), the director's rulings of 2026-12-05 on LR's two records (#1727, #1729).
 # Both paragraphs carry a codex-school2 confirm (gpt-6.2-sol): R10 ACCEPT, and R11's REVISE taken in full, with the
 # director's "are not calibrated significances" restored (state/note-readability-20261204/r10-r11/). The records are
-# pinned by sha256, and the printed numbers are recomputed from their fields.
+# pinned by sha256 (README and DESIGN re-pinned after #1732's caveat erratum, which also adds CAVEAT-NOTE.md), and the printed numbers are recomputed from their fields.
 R1011_FD = "measurement-paper/5d-community-20261024/fd"
 R1011_PINS = {
     "quad4": (f"{R1011_FD}/quad4-pub-20261205/run-2/quad4.json", "a1288f09ca036880020825b5cf7f840b37a411edff7e09e915567f3bd6ef6240"),
     "qdesign": (f"{R1011_FD}/quad4-pub-20261205/DESIGN.md", "770197571dde20ee6c181b5bd329f4fcbfe7cde456fe24fa9fd16143963f18ea"),
     "qcode": (f"{R1011_FD}/quad4-pub-20261205/quad4_pub.py", "730a61ea3d031a70435c6ec4aa1691387e792ed0656584df4ca1a92c87614c3f"),
     "regions": (f"{R1011_FD}/regcov-20261205/regions-2/regions.json", "5b333635650b120b849da879493596ce5a49f00e3d89c572010a755f4d00c88b"),
-    "rreadme": (f"{R1011_FD}/regcov-20261205/README.md", "a1b55c66229270fd4b311c063d6c8d35be0e799b9c49e921f7e7fa71e96031a1"),
-    "rdesign": (f"{R1011_FD}/regcov-20261205/DESIGN.md", "45a9aa9020831f688b3bcc46a42a08aaddd05c60b7349efd0041c55461533a49"),
+    "rreadme": (f"{R1011_FD}/regcov-20261205/README.md", "3f0e7109a21bd57db804cc78089291eb7ff9920bb0e416bca0a8a8c9f92853bf"),
+    "rdesign": (f"{R1011_FD}/regcov-20261205/DESIGN.md", "f0ed5606d0ef7d3fa405dd0b2f02293e49f98420bd64b9e3258e83a17a756ddb"),
+    "cnote": (f"{R1011_FD}/regcov-20261205/regions-2/CAVEAT-NOTE.md", "ffb41cc1478eeba36e575f388f7e45c602b6c5dc907d1e2cbe18eeda7851367d"),
     "nuwro": ("measurement-paper/phase1/mp3b/runA/out_r2/build_k1/nuwro_CH_xsec5d_full.npz", "b1f2bbf50d79835ac5782a9a1170a068227ae77aa1c391c17572482cd32f3f2a"),
 }
 R1011_OVERRIDE = None  # the self-test plants altered records here
@@ -4025,7 +4026,8 @@ def _r11_caveat(s: dict[str, str]) -> bool:
     statement that the reported covariance includes no bias term (sec5:58)."""
     g = _r11_reg()
     return (g is not None and g["caveat"] == "field-standard uncertainty: statistical and systematic universes, without the inflation, bias, response or run-period terms of the reported covariance, and without a coverage test"
-            and "the covariance includes no bias term" in text("sec5_multidim.tex", s))
+            and "the covariance includes no bias term" in text("sec5_multidim.tex", s)
+            and "of the reported covariance; the reported covariance includes no bias term.**" in (r1011_records()["cnote"] or ""))
 
 
 def _r11_vg(s: dict[str, str]) -> bool:
@@ -5288,6 +5290,7 @@ def _r1011_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("QUAD4's code without the two-sigma line", lambda d: d.__setitem__("qcode", d["qcode"].replace("lo, hi = 2 * abs", "lo, hi = 2.5 * abs")), ("10-2",)),
             ("QC's difference at three combined sigma", q("QC", ("d",), 3 * (rec["quad4"]["quadrants"]["QC"]["sixteen"]["sigma16"] ** 2 + rec["quad4"]["quadrants"]["QC"]["published"]["sigma"] ** 2) ** 0.5), ("10-3",)),
             ("QD's recorded rho* 0.99", q("QD", ("rho_star",), 0.99), ("10-3",)),
+            ("the caveat note without its no-bias reading", lambda d: d.__setitem__("cnote", d["cnote"].replace("the reported covariance includes no bias term.**", "the reported covariance includes a bias term.**")), ("11-1", "11-2")),
             ("the design says the universes are public", lambda d: d.__setitem__("qdesign", d["qdesign"].replace("replicas are not public", "replicas are public")), ("10-4",)),
             ("region b from W >= 1.4", lambda d: d["regions"]["regions"]["regions"]["b"]["definition"].__setitem__("W", [1.4, 100.0]), ("11-0",)),
             ("the caveat with a coverage test", lambda d: d["regions"]["regions"].__setitem__("caveat", d["regions"]["regions"]["caveat"].replace("without a coverage test", "with a coverage test")), ("11-1", "11-2", "11-9")),

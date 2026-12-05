@@ -1,0 +1,22 @@
+READ-ONLY DELTA CHECK, round 2, of binding U1 (the U-A job; the U-B builder and the new re-pairing tool). Read only the
+files in the current directory. No network. Never write anywhere except your one final report (printed to stdout).
+Cite file:line.
+
+Round 1: r1-codex-report.txt and r1-agy-report.txt, both NOT READY; the lane's dispositions with the director's
+rulings: DISPOSITIONS-r1.txt. The changes: u1-r1-to-r2.diff; the files as they now stand are here; logs: receipt-*.txt.
+New since round 1: each lane re-makes B5 with its own producer (s5c_dump_bkg@fc8d1ee8.py; s5c-p2-tasks.tsv;
+s5c-p2-bkg_dump_step.log); eavail139_bkg_rebind.py re-pairs an unchanged background dump to a patched npz for U-B. Its
+physics premise (every background array is reco-level, so the 139.57 patch cannot change it) is cited in its
+docstring: check those citations against s5p_input_dumps@c1cba7bf.py, the unfold_nd excerpts, and
+binding1-READOUT.txt.
+
+1. For EACH round-1 finding of both reports: CLOSED or OPEN, with file:line. CLOSED means the defect as described can no
+   longer occur and the named test exercises it. Items the dispositions call a stated residual: CLOSED (residual
+   accepted as stated) if that is the only remaining part.
+2. Is the rebind premise supported by the cited lines (yes/no, with file:line)? Can the rebind tool accept a background
+   that is not the patched dump's own, or let a truth-level array through?
+3. New defects in the CHANGED lines only (the diff and eavail139_bkg_rebind.py), BLOCKER/MAJOR/MINOR, file:line, a
+   concrete failing input. No style.
+4. Last line exactly one of: READY / NOT READY.
+
+The files here were copied from binding U1 commit 51f89b9cee71f2e6cd2e20c9275537da8a145055 (a local commit, fixed for this read).

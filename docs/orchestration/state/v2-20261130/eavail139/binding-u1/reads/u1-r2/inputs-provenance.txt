@@ -1,0 +1,1 @@
+inputs: copied files at 51f89b9cee71f2e6cd2e20c9275537da8a145055; assembled in ~/eav139-plan/reads/u1-r2/inputs

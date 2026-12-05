@@ -1,0 +1,117 @@
+# head 4ac42a261c5626266e0f6bf8593d072842a4f2f3; python3 -I test_adapters.py; 2026-12-04T09:42:18Z
+test_eavail_truths_weight_is_s5n_eavail_weight (__main__.AdapterI.test_eavail_truths_weight_is_s5n_eavail_weight) ... ok
+test_w1_experiment_truth_is_build_full_at_that_weight (__main__.AdapterI.test_w1_experiment_truth_is_build_full_at_that_weight) ... ok
+test_fine_truths_map_to_fine_ratio (__main__.AdapterII.test_fine_truths_map_to_fine_ratio) ... ok
+test_mnvtune_weight_is_s5p_hypothesis_weight (__main__.AdapterII.test_mnvtune_weight_is_s5p_hypothesis_weight) ... ok
+test_real_fine_ratio_needs_external_npz (__main__.AdapterII.test_real_fine_ratio_needs_external_npz) ... ok
+test_synthetic_coarse_ratio (__main__.AdapterII.test_synthetic_coarse_ratio) ... ok
+test_synthetic_fine_naming_real_rho_by_another_spelling_refused (__main__.AdapterII.test_synthetic_fine_naming_real_rho_by_another_spelling_refused) ... ok
+test_synthetic_fine_naming_real_rho_refused (__main__.AdapterII.test_synthetic_fine_naming_real_rho_refused) ... ok
+test_synthetic_fine_npz (__main__.AdapterII.test_synthetic_fine_npz)
+fine_ratio on a synthetic rho npz: dispatch, per-row weights against an independent cell lookup, and the npz ... ok
+test_truth_weight_refuses_none_without_nominal (__main__.AdapterII.test_truth_weight_refuses_none_without_nominal) ... ok
+test_truth_weight_refuses_unbound_ratio (__main__.AdapterII.test_truth_weight_refuses_unbound_ratio)
+A valid coarse ratio that is not the bound one (so s5p itself would weight it) is refused by the wrapper. ... ok
+test_changed_since_sealed_refused (__main__.Binding.test_changed_since_sealed_refused)
+A sealed W1 whose bytes are swapped in place (by any means) is refused: the seal record is the authority. ... ok
+test_forged_ratio_with_recomputed_canon_refused (__main__.Binding.test_forged_ratio_with_recomputed_canon_refused) ... ok
+test_half_truth_wrapper_refuses_wrong_payload (__main__.Binding.test_half_truth_wrapper_refuses_wrong_payload) ... ok
+test_mapping_is_read_once (__main__.Binding.test_mapping_is_read_once)
+A mapping whose second iteration differs cannot slip an unvalidated pair into the snapshot. ... ok
+test_nominal_with_ratio_refused (__main__.Binding.test_nominal_with_ratio_refused) ... ok
+test_payload_edits_do_not_reach_the_driver (__main__.Binding.test_payload_edits_do_not_reach_the_driver) ... ok
+test_post_entry_mapping_change_has_no_effect (__main__.Binding.test_post_entry_mapping_change_has_no_effect) ... ok
+test_ratio_for_another_truth_refused (__main__.Binding.test_ratio_for_another_truth_refused) ... ok
+test_sealed_ratio_cannot_be_reinitialised (__main__.Binding.test_sealed_ratio_cannot_be_reinitialised) ... ok
+test_session_ratio_refuses_unbound (__main__.Binding.test_session_ratio_refuses_unbound) ... ok
+test_snapshot_rechecks_canon (__main__.Binding.test_snapshot_rechecks_canon) ... ok
+test_snapshot_store_is_read_only (__main__.Binding.test_snapshot_store_is_read_only) ... ok
+test_synthetic_refused_outside_harness (__main__.Binding.test_synthetic_refused_outside_harness) ... ok
+test_truth_model_refuses_unbound_truth (__main__.Binding.test_truth_model_refuses_unbound_truth) ... ok
+test_unbound_nominal_refused (__main__.Binding.test_unbound_nominal_refused) ... ok
+test_unbound_truth_refused (__main__.Binding.test_unbound_truth_refused) ... ok
+test_wrong_payload_refused (__main__.Binding.test_wrong_payload_refused) ... ok
+test_exit_from_other_thread_refused (__main__.GuardFresh.test_exit_from_other_thread_refused) ... ok
+test_exit_from_other_thread_still_checks_the_tree_refused (__main__.GuardFresh.test_exit_from_other_thread_still_checks_the_tree_refused) ... ok
+test_lock_released_after_exit_and_error (__main__.GuardFresh.test_lock_released_after_exit_and_error) ... ok
+test_nesting_refused (__main__.GuardFresh.test_nesting_refused) ... ok
+test_other_thread_refused (__main__.GuardFresh.test_other_thread_refused) ... ok
+test_preinstalled_s5p_refused_fresh (__main__.GuardFresh.test_preinstalled_s5p_refused_fresh) ... ok
+test_stale_session_during_a_newer_scope_refused (__main__.GuardFresh.test_stale_session_during_a_newer_scope_refused) ... ok
+test_stale_session_refused (__main__.GuardFresh.test_stale_session_refused) ... ok
+test_two_reads_are_independent_fresh (__main__.GuardFresh.test_two_reads_are_independent_fresh) ... ok
+test_exit_from_other_thread (__main__.GuardInner.test_exit_from_other_thread) ... skipped "runs only in GuardFresh's subprocess"
+test_exit_from_other_thread_still_checks_the_tree (__main__.GuardInner.test_exit_from_other_thread_still_checks_the_tree) ... skipped "runs only in GuardFresh's subprocess"
+test_lock_released (__main__.GuardInner.test_lock_released) ... skipped "runs only in GuardFresh's subprocess"
+test_nesting (__main__.GuardInner.test_nesting)
+The inner attempt's outcome is recorded first and asserted after the outer scope has closed, so a teardown ... skipped "runs only in GuardFresh's subprocess"
+test_other_thread (__main__.GuardInner.test_other_thread) ... skipped "runs only in GuardFresh's subprocess"
+test_preinstalled_s5p_refused (__main__.GuardInner.test_preinstalled_s5p_refused) ... skipped "runs only in GuardFresh's subprocess"
+test_stale_session (__main__.GuardInner.test_stale_session) ... skipped "runs only in GuardFresh's subprocess"
+test_stale_session_during_a_newer_scope (__main__.GuardInner.test_stale_session_during_a_newer_scope)
+An old Session, used on the owner thread while a newer scope is open, is refused by the scope token alone. ... skipped "runs only in GuardFresh's subprocess"
+test_two_reads_are_independent (__main__.GuardInner.test_two_reads_are_independent) ... skipped "runs only in GuardFresh's subprocess"
+test_native_truth_model_answer_unchanged (__main__.Identity.test_native_truth_model_answer_unchanged) ... ok
+test_native_truths_unchanged (__main__.Identity.test_native_truths_unchanged) ... ok
+test_adapter_file_pin_refused (__main__.Pins.test_adapter_file_pin_refused) ... ok
+test_bytes_not_matching_pin_refused (__main__.Pins.test_bytes_not_matching_pin_refused) ... ok
+test_clean_covers_loaded_modules_outside_the_dirs (__main__.Pins.test_clean_covers_loaded_modules_outside_the_dirs)
+A tracked repository module loaded from outside nd-unfolding/amendA is in C-CLEAN's pathspecs. ... ok
+test_closure_refused (__main__.Pins.test_closure_refused) ... ok
+test_code_pin_mismatch_refused (__main__.Pins.test_code_pin_mismatch_refused) ... ok
+test_core_outside_its_directory_refused (__main__.Pins.test_core_outside_its_directory_refused) ... ok
+test_evaluator_definition_twice_refused (__main__.Pins.test_evaluator_definition_twice_refused) ... ok
+test_evaluator_needs_every_definition (__main__.Pins.test_evaluator_needs_every_definition) ... ok
+test_evaluator_runs_from_the_given_bytes (__main__.Pins.test_evaluator_runs_from_the_given_bytes) ... ok
+test_ii_s5p_truths_must_be_the_loaded_module (__main__.Pins.test_ii_s5p_truths_must_be_the_loaded_module)
+A second module object loaded from the same pinned file (path check passes) is still refused. ... ok
+test_module_from_wrong_path_refused (__main__.Pins.test_module_from_wrong_path_refused) ... ok
+test_no_ratio_scope_needs_a_real_boundset (__main__.Pins.test_no_ratio_scope_needs_a_real_boundset) ... ok
+test_nominal_only_scope_needs_the_boundset (__main__.Pins.test_nominal_only_scope_needs_the_boundset) ... ok
+test_open_bound_end_head_check (__main__.Pins.test_open_bound_end_head_check) ... ok
+test_open_bound_start_and_end_clean (__main__.Pins.test_open_bound_start_and_end_clean) ... ok
+test_ratios_from_different_commits_refused (__main__.Pins.test_ratios_from_different_commits_refused) ... ok
+test_s5p_truths_code_pin_refused (__main__.Pins.test_s5p_truths_code_pin_refused) ... ok
+test_scope_reverifies_its_enabled_pins (__main__.Pins.test_scope_reverifies_its_enabled_pins)
+A nominal-only open_bound checks the base pins only; adapted(..., (II,)) must verify II's pins itself. ... ok
+test_tampered_pin_refused (__main__.Pins.test_tampered_pin_refused) ... ok
+test_test_copy_needs_both_variables (__main__.Pins.test_test_copy_needs_both_variables)
+A leftover FDBIAS_TRUTHS_REPO alone does not put a stray copy of the core into test-copy mode. ... ok
+test_untracked_module_refused (__main__.Pins.test_untracked_module_refused) ... ok
+test_wrong_schema_refused (__main__.Pins.test_wrong_schema_refused) ... ok
+test_core_never_imports_regrade (__main__.Reads.test_core_never_imports_regrade) ... ok
+test_no_direct_reads (__main__.Reads.test_no_direct_reads) ... ok
+test_open_bound_read_set_is_exact (__main__.Reads.test_open_bound_read_set_is_exact) ... ok
+test_scope_entry_and_exit_read_nothing_directly (__main__.Reads.test_scope_entry_and_exit_read_nothing_directly) ... ok
+test_adapter_enabled_twice_refused (__main__.Separate.test_adapter_enabled_twice_refused) ... ok
+test_adapter_i_never_imports_or_installs_s5p (__main__.Separate.test_adapter_i_never_imports_or_installs_s5p)
+fd_1b_toys itself loads s5p_truths at import (fd_1b_toys.py:69 -> s5p_nullexp.py:61). What adapter (i) must ... ok
+test_distinct_files_and_shas (__main__.Separate.test_distinct_files_and_shas) ... ok
+test_each_table_field_is_checked (__main__.Separate.test_each_table_field_is_checked) ... ok
+test_generator_of_adapters_is_checked (__main__.Separate.test_generator_of_adapters_is_checked) ... ok
+test_i_only_scope_installs_nothing_of_ii (__main__.Separate.test_i_only_scope_installs_nothing_of_ii) ... ok
+test_ii_truth_refused_without_ii (__main__.Separate.test_ii_truth_refused_without_ii) ... ok
+test_impostor_adapter_refused (__main__.Separate.test_impostor_adapter_refused)
+An object matching adapter I's table in every field, with a model_for that would give W1 nominal weights. ... ok
+test_replaced_install_refused (__main__.Separate.test_replaced_install_refused) ... ok
+test_replaced_model_for_refused (__main__.Separate.test_replaced_model_for_refused) ... ok
+test_unknown_adapter_refused (__main__.Separate.test_unknown_adapter_refused)
+The real adapter_i module under another NAME: identity and every other field pass, so only the name refuses. ... ok
+test_widened_adapter_pins_refused (__main__.Separate.test_widened_adapter_pins_refused)
+The real adapter_i module with widened CODE_PINS: identity passes, so only the table check refuses. ... ok
+test_entry_clean_check (__main__.Undo.test_entry_clean_check) ... ok
+test_entry_head_must_be_open_bound_commit (__main__.Undo.test_entry_head_must_be_open_bound_commit) ... ok
+test_exit_clean_check (__main__.Undo.test_exit_clean_check) ... ok
+test_exit_clean_check_on_exception (__main__.Undo.test_exit_clean_check_on_exception) ... ok
+test_exit_head_check (__main__.Undo.test_exit_head_check) ... ok
+test_exit_head_check_on_exception (__main__.Undo.test_exit_head_check_on_exception) ... ok
+test_exit_rechecks_loaded_modules (__main__.Undo.test_exit_rechecks_loaded_modules) ... ok
+test_nothing_persists_into_a_fresh_import (__main__.Undo.test_nothing_persists_into_a_fresh_import) ... ok
+test_restored_after_an_exception (__main__.Undo.test_restored_after_an_exception) ... ok
+test_restored_after_exit (__main__.Undo.test_restored_after_exit) ... ok
+
+----------------------------------------------------------------------
+Ran 96 tests in 45.169s
+
+OK (skipped=9)
+RC=0

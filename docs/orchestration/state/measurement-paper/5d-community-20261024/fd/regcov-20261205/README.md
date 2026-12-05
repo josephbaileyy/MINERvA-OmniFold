@@ -7,8 +7,8 @@ files.
 ## What it is
 
 A field-standard covariance is built from statistical bootstrap replicas plus systematic universes, laterals,
-normalization and seeds, as MINERvA uses them. It leaves out the inflation, bias, response and run-period terms of the
-reported covariance, and it has no coverage test. It is built for four unions of fine five-dimensional cells:
+normalization and seeds, as MINERvA uses them. It omits the inflation, response and run-period terms of the reported
+covariance (which includes no bias term; see `regions-2/CAVEAT-NOTE.md`), and it has no coverage test. It is built for four unions of fine five-dimensional cells:
 <!-- absence-ok: scoping of this item (the director's 12-05 order: no coverage check is scheduled), not a claim that a result does not exist -->
 - (a) E_avail ∈ [0, 0.4) GeV × q3 ∈ [0.4, 1.2) GeV/c, with all W;
 - (b) E_avail ≥ 1.5 GeV × W ≥ 1.8 GeV, with all q3;
@@ -86,3 +86,7 @@ a stable worktree, with both predictions passing.
    hashes and parses in separate reads. Read once, then hash and parse the same bytes.
 5. `run-regcov.sh`: a failed `date` inside the rc.txt `echo` is not propagated.
 6. There is no dedicated wrong-schema test and no launcher packaging-failure test.
+7. `regcov.py`'s caveat string (and so `regions.caveat` in `crep-2`/`regions-2`) says "without the inflation, bias, …
+   terms", which wrongly implies a bias term in the reported covariance. The correct reading is in
+   `regions-2/CAVEAT-NOTE.md` (the director, 12-05). Fix the string at the next code change; the records are not
+   regenerated for it.
