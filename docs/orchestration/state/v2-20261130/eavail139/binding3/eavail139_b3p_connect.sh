@@ -42,14 +42,14 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="e71ee874264ad6115f5182fe453a2e6cf7a8f512a6d252096df2dc217f58ed76 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
+FILES_SHA="bd19d8967429fdb7bef8049e7af718f7ab688a97d020fafa6fc9d7f88483b600 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
 18a820cc8fc083abca557fa1c8fc59f36212af67db94f1a6329b2dcb553e5936 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 faabdcc783ebc7e583b1752a03f3b9893a74b67eb52136d2881404edf400e010 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-94af1cb84df534e244bd09723f14b2c957041950ec17093b4e70d0a72412cf98 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-60f76a25ffd715c63f18dc82e627ade8862f73798be9115709f0b7c5e6aa2759 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-b4a95dec0699a28fd62fcae3ed28ea1c8ac5da35522cd0c5e3fdaf2ef15e1393 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
-420e2b6c40e838127698fa489e884802912c919cfa606dda3c2813cec5042336 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
+83e7070fe93bb1f703bf686f3b7704014d9770a69f2d8035b89073d016dfe859 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+c788a577420fc5ef4f0dbf83e4ccc3171f11e42bc5378cada68138c66ec54ff0 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+e352541cb917d278300755fd957fe6c248e52c307a3a010bb7bc976369849775 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
+3e718e862a9848173a96539d17f15a2b69e21c42f90cc14f6df072b09a422892 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -420,6 +420,8 @@ except ValueError:
 if not (isinstance(log, list) and all(isinstance(x, dict) and x.get("end") for x in log)
         and [x.get("step") for x in log] == [x["name"] for x in c["steps"]]):
     bad.append("steps.json does not record every config step ending, in order")
+elif any("rc" in x and x["rc"] not in st.get("ok_rc", [0]) for x, st in zip(log, c["steps"])):   # read b3-p-r4 (rule a)
+    bad.append("steps.json records an exit code its step does not allow")
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) not in (c["out"], c["stage_dir"]):
         continue
