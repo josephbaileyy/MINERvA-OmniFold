@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""EAVAIL139 binding U1: fill the U connect template for one phase, line-anchored, every sha and size by command.
+
+Usage: fill_connect_u1.py fill  ua BINDING_DIR   writes BINDING_DIR/eavail139_u1_connect_ua.sh
+       fill_connect_u1.py check ua BINDING_DIR   refills in memory and compares byte for byte
+
+Only these template lines are filled, each matched EXACTLY once: ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, NEED_BYTES=,
+CONFIGS=, FILES_SHA=. Every other line must be byte-identical (the positive diff).
+
+FILES_SHA lists, repo-relative with its sha256: the U driver, binding 3's driver it imports, the U job script, the
+protected list and every config of the phase.
+
+NEED_BYTES (the pscratch rule; measured sizes, derived bounds labelled) for U-A is the sum of:
+- the deploy clone: binding 3's measured clone bound (binding3/receipts/local-20261204/deploy-size.txt, D);
+- each historical-pin worktree's checkout: the blob bytes of that commit's tree (git ls-tree -r -l at the pin, M);
+- every declared product: 2 x 95,564 B, the historical (e) CV data_b-_j-.npz's inventory stat (D: the same writer
+  and grid for every product; doubled for its metadata);
+- every flux-universe copy: 6,396 B (cov2d's AR23 deletions.tsv:7, a byte copy at the same sha 5eecae84, M);
+- receipts and logs: 544,228 B per lane (binding 1 run2's out.tar minus its two payloads, as binding 3).
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+B = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
+B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
+PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
+                 "LIMIT_S": "9000", "PAR": "8"}}
+PRODUCT_BYTES = 2 * 95564
+FU_BYTES = 6396
+RECEIPT_BYTES = 1565020160 - 1548458731 - 16017201
+FIXED = [f"{B}/eavail139_u1_job.py", f"{B3}/eavail139_b3_job.py", f"{B}/eavail139_u1.sbatch.template",
+         f"{B}/protected-list.txt"]
+
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def clone_bytes(repo):
+    kv = {}
+    for l in open(os.path.join(repo, B3, "receipts/local-20261204/deploy-size.txt")).read().splitlines():
+        if l and not l.startswith("#"):
+            k, v = l.replace(":", " ").split()[:2]
+            kv[k] = int(v)
+    return (kv["size-pack"] + kv["size"]) * 1024 + kv["tree_bytes"]
+
+
+def tree_bytes(repo, sha):
+    out = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "-l", sha], capture_output=True, text=True,
+                         check=True).stdout
+    return sum(int(l.split()[3]) for l in out.splitlines() if l.split()[1] == "blob")
+
+
+def need_bytes(repo, cfgs):
+    total = clone_bytes(repo)
+    pins = {}
+    for c in cfgs:
+        pins.update(c.get("hist_pins", {}))
+        for s in c["steps"]:
+            if s["kind"] == "rerun":
+                total += PRODUCT_BYTES * len(s["outputs"])
+            if s["kind"] == "tool" and s["argv"][:1] == ["copy"]:
+                total += FU_BYTES
+        total += RECEIPT_BYTES
+    return total + sum(tree_bytes(repo, v) for v in sorted(set(pins.values())))
+
+
+def build(phase, bdir):
+    bdir = os.path.abspath(bdir)
+    if not bdir.endswith(B):
+        sys.exit(f"REFUSED: {bdir} is not the binding directory {B}")
+    repo = bdir[: -len(B)].rstrip("/")
+    v = PHASES[phase]
+    configs = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d\.json", n))
+    if not configs:
+        sys.exit(f"REFUSED: no {phase} configs")
+    cfgs = [json.load(open(os.path.join(bdir, n))) for n in configs]
+    if any(c["ns"].rsplit("/", 1)[0] != v["ROOT"] for c in cfgs):
+        sys.exit(f"REFUSED: a {phase} config's namespace is not under {v['ROOT']}")
+    if len(configs) > int(v["PAR"]):
+        sys.exit(f"REFUSED: {len(configs)} lanes but PAR {v['PAR']}")
+    files = [(r, sha256(os.path.join(repo, r))) for r in FIXED + [f"{B}/{n}" for n in configs]]
+    need = need_bytes(repo, cfgs)
+    tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")
+    amap = {"ROOT=__ROOT__": f"ROOT={v['ROOT']}", "NAME=__NAME__": f"NAME={v['NAME']}",
+            "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}", "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
+            "PAR=__PAR__": f"PAR={v['PAR']}", "NEED_BYTES=__NEED_BYTES__": f"NEED_BYTES={need}",
+            'CONFIGS="__CONFIGS__"': f'CONFIGS="{" ".join(configs)}"',
+            'FILES_SHA="__FILES_SHA__"': 'FILES_SHA="' + "\n".join(f"{s} {r}" for r, s in files) + '"'}
+    hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}
+    bad = {a: len(x) for a, x in hits.items() if len(x) != 1}
+    if bad:
+        sys.exit(f"REFUSED: anchors not found exactly once: {bad}")
+    out = list(tmpl)
+    for a, (i,) in hits.items():
+        out[i] = amap[a]
+    changed = [i for i, (x, y) in enumerate(zip(tmpl, out)) if x != y]
+    if sorted(changed) != sorted(i for (i,) in hits.values()) or len(tmpl) != len(out):
+        sys.exit("REFUSED: the fill changed lines outside the anchors")
+    if any(re.search(r"__[A-Z_]+__", out[i]) for i in changed):
+        sys.exit("REFUSED: a filled line still holds a placeholder")
+    return "\n".join(out), need
+
+
+def main(argv):
+    if len(argv) != 3 or argv[0] not in ("fill", "check") or argv[1] not in PHASES:
+        sys.exit(__doc__)
+    text, need = build(argv[1], argv[2])
+    dst = os.path.join(os.path.abspath(argv[2]), f"eavail139_u1_connect_{argv[1]}.sh")
+    if argv[0] == "fill":
+        fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o755)
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+        print(f"FILLED {dst} sha256 {sha256(dst)} NEED_BYTES {need}")
+        return 0
+    if not os.path.isfile(dst) or open(dst).read() != text:
+        print(f"FILL-CHECK FAIL: {dst} is not the template filled from the committed files")
+        return 1
+    print(f"FILL-CHECK OK: {dst} sha256 {sha256(dst)} NEED_BYTES {need}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

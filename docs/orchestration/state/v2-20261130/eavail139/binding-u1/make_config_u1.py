@@ -179,7 +179,7 @@ def step_for(name, entry, argv, pin, deploy, lane_ns, fu_copy, hist):
 
 
 def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist):
-    ns = f"{ROOT_A}/L{k}"
+    ns = f"{ROOT_A}/lane{k}"
     stage = f"{ns}/stage"
     fu_copy = f"{stage}/flux_integral_universes_MEFHC.root"
     reruns = [step_for(t, *allrows[t], pin, deploy, ns, fu_copy, hist) for t in tasks]
@@ -199,7 +199,7 @@ def lane_config(k, tasks, allrows, pin, prot, pl, plsha, code, deploy, hist):
                       "out_field": "sha256"})
     steps += reruns
     return {"schema": "eavail139-u1/1", "pilot": False, "env_check": "record", "env_prefix": mb3.ENV_PREFIX,
-            "family": f"ua-L{k}", "python": mb3.PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid",
+            "family": f"lane{k}", "python": mb3.PYTHON, "python_version": "3.11.14", "compute_host_prefix": "nid",
             "pscratch_root": P, "ns": ns, "out": f"{ns}/out", "stage_dir": stage,
             "cfs_dir": "/nonexistent-no-cfs-in-binding-u1", "deploy": deploy, "protected": prot,
             "protected_list_file": pl, "protected_list_sha256": plsha, "root_opener": "ROOT",
@@ -243,7 +243,7 @@ def main(argv):
         for q in cfg["reused_unprotected"]:
             if any(mb3.related(q, r) for r in prot):
                 sys.exit(f"REFUSED: the reused input {q} is related to a protected path")
-        name = f"config-ua-L{k}.json"
+        name = f"config-ua-lane{k}.json"
         with open(os.path.join(outdir, name), "w") as f:
             json.dump(cfg, f, indent=1, sort_keys=True)
             f.write("\n")
