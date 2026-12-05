@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Mutants of binding U1's one added driver kind, `rerun` (eavail139_u1_job.py); binding 3's driver, which it imports
+unmodified, has its own run (mutants_eavail139_b3.py). The runner is binding 3's (named-target scoring), with the
+binding-u1 and binding3 directories copied side by side (the U tests import binding 3's driver and rig from ../binding3).
+
+A mutant counts as killed only if:
+- its anchor occurs exactly once in its target file, and the mutated file compiles;
+- its NAMED test reports FAIL (an assertion), not merely some test;
+- no test reports ERROR (an unrelated exception is not a kill) and no line starts with a broken-class name.
+The control (the unmutated copy) must pass every test first.
+
+Usage: mutants_eavail139_u1.py OUT.json      exit 0 only if the control passes and every mutant is killed
+"""
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
+                    re.M)
+TARGETS = {"u1": ("eavail139_u1_job.py", "test_eavail139_u1_job.py")}
+SUPPORT = []
+B3_SUPPORT = ["eavail139_b3_job.py", "test_eavail139_b3_job.py"]   # imported from ../binding3
+WRAPPER = r"""
+import json, sys, unittest
+sys.path.insert(0, ".")
+t = __import__(sys.argv[1])
+res = {}
+class R(unittest.TextTestResult):
+    def addSuccess(self, x): super().addSuccess(x); res[x._testMethodName] = "ok"
+    def addFailure(self, x, e): super().addFailure(x, e); res[x._testMethodName] = "FAIL"
+    def addError(self, x, e): super().addError(x, e); res[getattr(x, "_testMethodName", str(x))] = "ERROR"
+r = unittest.TextTestRunner(resultclass=R, verbosity=0).run(unittest.defaultTestLoader.loadTestsFromModule(t))
+json.dump(res, open("results.json", "w"))
+sys.exit(0 if r.wasSuccessful() else 1)
+"""
+
+MUTANTS = [
+    ('u1', 'FLAGSET_OFF', 'if set(out) != set(s["flags"]):', 'if False:', 'test_the_flag_set_is_exact'),
+    ('u1', 'REPEAT_OFF', 'if k in out:\n            raise Refused(STOP, f"{s[\'name\']}: {k} is repeated")', 'if False:\n            raise Refused(STOP, f"{s[\'name\']}: {k} is repeated")', 'test_a_repeated_flag_or_a_bare_value_refuses'),
+    ('u1', 'BARE_OK', 'if not isinstance(a, str) or not a.startswith("--") or len(a) < 3:', 'if not isinstance(a, str):', 'test_a_repeated_flag_or_a_bare_value_refuses'),
+    ('u1', 'SUBCOMMAND_OFF', 'if argv[:1] != [s["subcommand"]]:', 'if False:', 'test_a_subcommand_is_the_one_bare_token_and_must_be_declared'),
+    ('u1', 'INPUTS_EQ_OFF', 'if sorted(set(reads)) != sorted(set(s.get("inputs", []))):', 'if False:', 'test_declared_inputs_must_be_exactly_the_input_flags_and_files'),
+    ('u1', 'KNOWN_OFF', 'if p not in known or st is None or not stat_mod.S_ISREG(st.st_mode) or ident(st) != known[p][0]:', 'if st is None or not stat_mod.S_ISREG(st.st_mode):', 'test_an_unverified_input_refuses_before_the_producer_runs'),
+    ('u1', 'IDENT_PRE_OFF', 'or ident(st) != known[p][0]:', ':', 'test_an_input_rewritten_after_verify_refuses'),
+    ('u1', 'UNCHECKED_SHA_OFF', '    if unchecked:\n        raise Refused', '    if False:\n        raise Refused', 'test_an_expect_sha_flag_outside_sha_flags_refuses'),
+    ('u1', 'SHA_PIN_OFF', 'or known[target][1] != flags[k]:', ':', 'test_a_sha_flag_must_be_the_pinned_sha'),
+    ('u1', 'SHA_FILE_TARGET_OFF', '(src if src in s.get("input_files", []) else None)', 'None', 'test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file'),
+    ('u1', 'OUTDIR_EXISTS_OK', '\\\n            or os.path.lexists(od):', ':', 'test_the_output_dir_must_be_new_and_under_out'),
+    ('u1', 'OUTPUTS_UNDER_OFF', 'if not s["outputs"] or any(not base.under(p, od) for p in s["outputs"]):', 'if not s["outputs"]:', 'test_outputs_must_lie_under_the_out_dir'),
+    ('u1', 'HELD_POST_OFF', 'if st is None or ident(st) != b:\n            raise Refused(STOP, f"{s[\'name\']}: input {p} changed', 'if False:\n            raise Refused(STOP, f"{s[\'name\']}: input {p} changed', 'test_an_input_changed_while_the_producer_ran_refuses'),
+    ('u1', 'DIR_POST_OFF', 'if st is None or dir_ident(st) != b:', 'if False:', 'test_an_input_dir_changed_while_the_producer_ran_refuses'),
+    ('u1', 'RC_OFF', 'if rc != 0:\n        raise Refused(STOP, f"{s[\'name\']}: the producer exited', 'if False:\n        raise Refused(STOP, f"{s[\'name\']}: the producer exited', 'test_a_missing_output_or_a_failed_producer_refuses'),
+    ('u1', 'OUTPUT_MISSING_OK', 'if st is None or not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1:', 'if False:', 'test_a_missing_output_or_a_failed_producer_refuses'),
+    ('u1', 'UNKNOWN_KEYS_OK', 'if set(s) - RERUN_KEYS:', 'if False:', 'test_an_unknown_key_refuses'),
+    ('u1', 'OUTPUT_SHA_UNRECORDED', 'log[-1]["outputs"] = {p: sha for p, (_, sha) in outs.items()}', 'log[-1]["outputs"] = {}', 'test_a_clean_rerun_passes_and_records_its_output_sha'),
+]
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def run(td, test):
+    rj = Path(td) / "results.json"
+    if rj.exists():
+        rj.unlink()
+    p = subprocess.run([sys.executable, "-B", "-c", WRAPPER, test[:-3]], cwd=td, capture_output=True, text=True,
+                       timeout=900)
+    return p.returncode, p.stdout + p.stderr, (json.loads(rj.read_text()) if rj.is_file() else {})
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    discover = argv[:1] == ["--discover"]
+    argv = argv[1:] if discover else argv
+    if len(argv) != 1:
+        print(__doc__.splitlines()[-1], file=sys.stderr)
+        return 2
+    out = Path(argv[0])
+    if out.exists() or out.is_symlink():
+        print(f"refusing to overwrite {out}", file=sys.stderr)
+        return 2
+    rec = {"schema": "eavail139-u1-mutation/1", "harness_sha256": sha(Path(__file__)),
+           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "controls": {}, "mutants": []}
+    ok = True
+    with tempfile.TemporaryDirectory(prefix="eavail139-u1-mut-") as td:
+        td = Path(td)
+        bdir = td / "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
+        bdir.mkdir(parents=True)
+        b3dir = bdir.parent / "binding3"
+        b3dir.mkdir()
+        for f in B3_SUPPORT:
+            shutil.copy2(HERE.parent / "binding3" / f, b3dir / f)
+        for name in TARGETS.values():
+            for f in name:
+                shutil.copy2(HERE / f, bdir / f)
+        for f in SUPPORT:
+            shutil.copy2(HERE / f, bdir / f)
+        controls = {}
+        for t, (src, test) in TARGETS.items():
+            rc, output, res = run(bdir, test)
+            controls[t] = res
+            rec["controls"][t] = {"rc": rc, "tests": len(res), "not_ok": sorted(k for k, v in res.items() if v != "ok")}
+            if rc != 0 or not res or rec["controls"][t]["not_ok"]:
+                ok = False
+        if not ok:
+            out.write_text(json.dumps(rec, indent=1) + "\n")
+            print("a control failed", file=sys.stderr)
+            return 3
+        killed = 0
+        for t, name, old, new, target in MUTANTS:
+            src, test = TARGETS[t]
+            text = (HERE / src).read_text()
+            n = text.count(old)
+            if n != 1:
+                v, why = "INVALID", f"anchor occurs {n} times"
+            elif not discover and target not in controls[t]:
+                v, why = "INVALID", f"no test named {target}"
+            else:
+                mt = text.replace(old, new, 1)
+                try:
+                    compile(mt, src, "exec")
+                except SyntaxError as e:
+                    v, why = "INVALID", f"does not compile: {e}"
+                else:
+                    (bdir / src).write_text(mt)
+                    rc, output, res = run(bdir, test)
+                    (bdir / src).write_text(text)
+                    b = BROKEN.search(output)
+                    fails = sorted(k for k, x in res.items() if x == "FAIL")
+                    errors = sorted(k for k, x in res.items() if x == "ERROR")
+                    if discover:
+                        v, why = "DISCOVERED", {"FAIL": fails, "ERROR": errors}
+                    elif rc == 0:
+                        v, why = "SURVIVED", "every test passed"
+                    elif b:
+                        v, why = "INVALID", f"the output names {b.group(0)}"
+                    elif errors:
+                        v, why = "INVALID", f"ERROR in {errors[:3]}"
+                    elif res.get(target) == "FAIL":
+                        v, why = "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
+                    else:
+                        v, why = "INVALID", f"{target} is {res.get(target)!r}, not FAIL"
+            killed += v == "killed"
+            rec["mutants"].append({"target": t, "name": name, "test": target, "verdict": v, "why": why})
+            print(f"{t}:{name}: {v} ({why})", flush=True)
+    rec["summary"] = {"mutants": len(MUTANTS), "killed": killed}
+    out.write_text(json.dumps(rec, indent=1) + "\n")
+    print(f"mutants: {killed}/{len(MUTANTS)} killed")
+    return 0 if killed == len(MUTANTS) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
