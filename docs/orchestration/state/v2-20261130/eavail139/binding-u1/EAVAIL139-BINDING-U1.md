@@ -1,4 +1,4 @@
-# EAVAIL139 BINDING U1 (DRAFT r0, 2026-12-05): the wave-1 U steps (2c, 2c′, 2a; 2e, 2f job A)
+# EAVAIL139 BINDING U1 (DRAFT r1, 2026-12-05): the wave-1 U steps (2c, 2c′, 2a; 2e, 2f job A)
 
 The director, 2026-12-05: all four compute U steps bind as ONE U-job binding on binding 3's reviewed machinery, 2f kept
 in; order 3 is a separate login binding; the U submit waits for P's fetch where it consumes P; reads under the same stop
@@ -70,7 +70,21 @@ for the longest lane). `OMP_NUM_THREADS=32` (the historical steps were bound to 
 period, then `fd_ct_period_inputs.py unfold --period ALL` @ 2c960659 on check_ALL's receipt. Their pins (the patched
 dumps' shas) come from the COMMITTED P fetch, so `make_config_u1.py ub` builds the U-B configs deterministically from
 that fetch; the director re-runs it and matches the configs' shas before any GO (binding 3 section 5b's condition).
-[OPEN in r0: the U-B builder and its tests.]
+- `make_config_u1.py ub REPO FETCH OUTDIR` refuses unless every fetch file it reads is COMMITTED (`git ls-files`);
+  each P product's pin is its SHA256SUMS row AND its receipt's out_sha256 (they must agree, and the receipt must
+  name exactly that product); each receipt is pinned by its own SHA256SUMS row (check_v2's `--patch-receipt-sha256`).
+- The other U-B inputs (38: the 5B merges, their merge receipts, the period flux files, nn/lat/bkg dumps, MP-1's
+  lat_zero, lat_zero_bkg, zero merge and the eleven lat_<v>_bkg) are pinned by the EAVAIL139 inventory.
+- 2e argv: exactly `mp1_s1_tables.py`'s unfold form with the npz → P's patched dump; 2f: `fd_ct_check_v2.py` per
+  period (PA, PB, PC, then ALL with the MP-1 zero arguments), `--nd-dir` = the 2c960659 worktree's nd-unfolding
+  (fd_ct_period_inputs.py, s5p_numerics.py and s5p_mc_truth_pred.py are byte-identical between 2c960659 and M); then
+  `fd_ct_period_inputs.py unfold --period ALL --receipt <check_ALL.json> --pairs=-:- --estimator-seed 42 --tag 5b_ALL
+  --threads 32 --out <dir>` (job A's row, ct5b_unfold_ALL_s42), whose receipt input is check_ALL's hashed output.
+- Lanes: lane 0 the 2f chain; lanes 1-7 the eleven 2e unfolds (2, 2, 2, 2, 1, 1, 1). U-B's limit and connect fill
+  come with its phase in fill_connect_u1.py when the P fetch is committed.
+- `test_make_config_u1.py` builds U-B twice from a SYNTHETIC fetch fixture (`test-fixtures/p-fetch-SYNTHETIC`,
+  invented shas in the fetch layout; never a pin source) and requires identical bytes; it refuses a receipt that
+  disagrees with SHA256SUMS and an uncommitted fetch; U-A rebuilds equal the committed configs.
 
 ## 5. Connect and job script
 
@@ -90,10 +104,13 @@ are 4.0 + 1.0 + 0.5).
 
 ## 6. Tests and receipts (r0)
 
-`test_eavail139_u1_job.py` (the rerun kind, on binding 3's rig); `test_connect_u1.py` (binding 3's connect harness
-re-targeted, with U cases). [OPEN in r0: mutants for the rerun kind; the U-B builder; receipts; reads.]
+`test_eavail139_u1_job.py` (the rerun kind, 18, on binding 3's rig); `test_connect_u1.py` (binding 3's connect
+harness re-targeted, 9 U cases); `test_make_config_u1.py` (4); `mutants_eavail139_u1.py` (18 mutants of the rerun
+kind, binding 3's named-target scoring). The closure scan (U-A): the only path literals in the 45 code files (M and
+both pins) are unfold_2d/unfold_nd argparse defaults and module constants, which the job never runs (it imports those
+modules); no NuE, /global/cfs or protected-path literal.
 
 ## 7. OPEN for r1
 
-The U-B builder (section 4) and its determinism test; mutants; the closure scan and NuE grep for cov2d's fence; reads
-(codex-school2 + agy, the stop rule).
+Reads (codex-school2 + agy, the stop rule); cov2d's fence (U-A now; U-B after its configs are built); U-B's phase
+in fill_connect_u1.py (NEED_BYTES, limit) once P's fetch is committed.
