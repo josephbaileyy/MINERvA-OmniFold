@@ -2542,8 +2542,7 @@ BATCH3W_CLAIMS = (
     ("B3-2: the Tune v1 share prints the bound area-weighted \\tuneVoneTot (0.8946 -> 0.89), not a literal 0.91",
      "sec3_twod.tex",
      "The GENIE 2.12.6 prediction with MINERvA Tune v1 in Ref.~\\cite{MINERvA:2021owq} gives about "
-     "$\\fpeval{100*\\tuneVoneTot}\\%$ of its integrated cross section, with the deficit concentrated near the peak of the "
-     "$p_T$ spectrum.",
+     "$\\fpeval{100*\\tuneVoneTot}\\%$ of its integrated cross section.",
      lambda d, s: _b3w_tunev1(s)),
     ("B3-3: joint regions under-cover at both tunes under C_T rebuilt at each tune, with C_model_abs and without C_run "
      "(score_<T>.json and G2R verdicts; cov2d_blocks.py:144; REGRADE MEASURES)", "sec3_twod.tex",
@@ -3290,6 +3289,9 @@ LIT_DOIS = {  # texkey -> (arXiv number, DOI), from INSPIRE's records, 2026-12-0
     "NOvA:2024zmr": ("2410.05526", "10.1103/PhysRevD.111.052009"),
     "T2K:2025kdk": ("2503.06843", "10.1103/wcn1-4tyl"),
 }
+LIT_TITLES = {  # texkey -> title, converted from the APS (PRD) title in its INSPIRE record, fetched 2026-12-04
+    "NOvA:2024zmr": 'Measurement of $d^{2}\\sigma/d|\\vec{q}|dE_{\\mathrm{avail}}$ in charged current $\\nu_{\\mu}$-nucleus interactions at $\\langle E_{\\nu}\\rangle=1.86\\,\\mathrm{GeV}$ using the NOvA Near Detector',
+}
 LIT_OVERRIDE = None  # the self-test plants an altered bib or record state here
 _LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with fake data "
              "from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,"
@@ -3310,11 +3312,13 @@ def lit() -> dict:
 
 
 def _lit_fact(d: dict, s: dict) -> bool:
-    """Each new entry occurs once with its arXiv number and INSPIRE DOI; the read records are committed; and the
-    passage's raw source carries the Search line ending in the records' commit."""
+    """Each new entry occurs once with its arXiv number and INSPIRE DOI, and with its LIT_TITLES title; the read
+    records are committed; and the passage's raw source carries the Search line ending in the records' commit."""
     for key, (eprint, doi) in LIT_DOIS.items():
         ent = re.findall(r"@article\{" + re.escape(key) + r",(.*?)\n\}", d["bib"], re.S)
         if len(ent) != 1 or f'eprint = "{eprint}"' not in ent[0] or f'doi = "{doi}"' not in ent[0]:
+            return False
+        if key in LIT_TITLES and 'title = "{' + LIT_TITLES[key] + '}"' not in ent[0]:
             return False
     need = {"lit-coverage/SUMMARY.txt", "lit-sentence/FINAL-LIT-SENTENCE.txt", "lit-sentence/grok/out.txt",
             "lit-sentence/codex2/out.txt", "lit-coverage/grok/out.txt", "lit-coverage/codex2/out.txt"}
@@ -3327,6 +3331,118 @@ LIT_CLAIMS = (
     ("LIT Sec. 6.2: the literature passage, its Search line @ the read records' commit, and the four new bib entries' "
      "INSPIRE DOIs", "sec6_conclusions.tex", _LIT_TEXT, lambda d, s: _lit_fact(d, s)),
 )
+
+
+# Follow-ups to the 2026-12-04 Grok citation check of note/v1 (director-approved wording). B3-2b and B3-2c extend
+# B3-2: where in pT the Tune v1 deficit lies and that both unfolded results share the excess, from
+# tunev1-integral/pt_profile.py. ASC-1 and ASC-2 bind the comparison with the low-recoil measurement to its producer
+# (nd-unfolding/compare_ascencio_fullcov.py), the published supplement's q3 bins, and RE-1's configuration (e) values.
+PTPROF_JSON = "note-audit-20261202/tunev1-integral/out/pt_profile.json"
+PTPROF_SHA = "df487f87a951f2d891d72d5bd6d35ba42e1e7aef93c94c16f42ecc8dc0f77c67"
+ASC_PY = "nd-unfolding/compare_ascencio_fullcov.py"
+ASC_SUPP = "3d-unfolding/genie/ascencio_2110.13372_supplemental.txt"
+ASC_RE1 = "docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md"
+ASC_PINS = (  # (path, first cited line, quoted text, whitespace collapsed)
+    (ASC_PY, 12, "phase space theta<20deg, 1.5<p_mu<20 GeV, q3<1.2 GeV."),
+    (ASC_PY, 17, "q3 super-bins {0-0.2, 0.2-0.4, 0.4-0.6, 0.6-1.2} (exact merges of both sides);"),
+    (ASC_PY, 53, "PZ_MU_MAX = 20.0 # their muon momentum cut (GeV); our pz edge aligns exactly"),
+    (ASC_RE1, 342, "| 9.2 % and 6.3 % above Ascencio (`:493`) | `--only ascencio` | 9.2, 6.3 | yes | 9.2, 6.0 | **6.0** |"),
+)
+CITE_OVERRIDE = None  # the self-test plants an altered record state here
+
+
+def cite_records() -> dict:
+    """The pinned pt_profile JSON (empty unless its sha, PASS and every input sha hold), the producer and RE-1 files
+    by line, and the supplement's q3 bins."""
+    if CITE_OVERRIDE is not None:
+        return CITE_OVERRIDE
+    root = HERE.parents[1]
+    raw = (STATE / PTPROF_JSON).read_bytes()
+    ptp = {}
+    if hashlib.sha256(raw).hexdigest() == PTPROF_SHA:
+        r = json.loads(raw)
+        if r["reading"] == "PASS" and all(hashlib.sha256((root / v["path"]).read_bytes()).hexdigest() == v["sha256"]
+                                          for v in r["inputs"].values()):
+            ptp = r
+    lines = {p: (root / p).read_text().split("\n") for p in (ASC_PY, ASC_RE1)}
+    supp = re.findall(r"q3:\s*\[([\d.]+)\s*-\s*([\d.]+)\)", (root / ASC_SUPP).read_text())
+    return {"ptp": ptp, "lines": lines, "q3_bins": sorted({(float(a), float(b)) for a, b in supp})}
+
+
+def _ptp_deficit(r: dict) -> bool:
+    """About 70% of the deficit at 0.55 <= pT < 1.25 GeV/c, from the peak bin's low edge to the upper edge of the bin
+    with the largest share; Tune v1 above the data below 0.15 GeV/c and below it from there up; the profile's total
+    is B3-2's bound ratio."""
+    if not r:
+        return False
+    lo, hi = r["range"]
+    return ((lo, hi) == (0.55, 1.25) and r["peak_bin"][0] == lo and r["largest_share_bin"][1] == hi
+            and round(100 * r["range_share"]["share"]) == 70 and r["low_edge"] == 0.15
+            and all(p["tune_over_data"] > 1 for p in r["profile"] if p["pt_hi"] <= 0.15)
+            and all(p["tune_over_data"] < 1 for p in r["profile"] if p["pt_lo"] >= 0.15)
+            and r["total_tune_over_data"] == tunev1_ratio())
+
+
+def _ptp_same(r: dict) -> bool:
+    """In that range OmniFold/published is within [0.99, 1.02] in every bin, and the two results' shares of the
+    excess over Tune v1 differ by less than 0.03."""
+    if not r:
+        return False
+    lo, hi = r["range"]
+    inr = [u for u in r["unfolded_vs_tune"] if u["pt_lo"] >= lo - 1e-9 and u["pt_hi"] <= hi + 1e-9]
+    e = r["excess_share_in_range"]
+    return (len(inr) == 4 and all(0.99 <= u["omnifold_over_published"] <= 1.02 for u in inr)
+            and abs(e["omnifold_share_in_range"] - e["published_share_in_range"]) < 0.03)
+
+
+def _asc_pins(d: dict) -> bool:
+    for p, line, quote in ASC_PINS:
+        got = re.sub(r"\s+", " ", " ".join(d["lines"][p][line - 1:line + 1])).strip()
+        if re.sub(r"\s+", " ", quote) not in got:
+            return False
+    return True
+
+
+def _asc_numbers(d: dict) -> bool:
+    """RE-1's configuration (e) values are the printed 9.2 and 6.0, on the producer's super-bins [0.4,0.6), [0.6,1.2)."""
+    return _asc_pins(d) and (0.4, 0.6) in d["q3_bins"]
+
+
+def _asc_merge(d: dict) -> bool:
+    """The supplement has exactly two q3 bins inside [0.6, 1.2), and the producer's muon cut is pz < 20 for their
+    p_mu < 20."""
+    inside = [b for b in d["q3_bins"] if b[0] >= 0.6 and b[1] <= 1.2]
+    return _asc_pins(d) and inside == [(0.6, 0.9), (0.9, 1.2)]
+
+
+CITE_CLAIMS = (
+    ("B3-2b: about 70% of the Tune v1 deficit lies at 0.55 <= pT < 1.25 GeV/c, from the peak up; Tune v1 above the "
+     "data below 0.15 GeV/c (tunev1-integral/pt_profile.py)", "sec3_twod.tex", 'About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\\SI{0.15}{GeV/c}$.',
+     lambda d, s: _ptp_deficit(d["ptp"])),
+    ("B3-2c: both unfolded results share the excess over Tune v1 in that range (OmniFold/published in [0.99, 1.02] "
+     "per bin; excess shares within 0.03)", "sec3_twod.tex", 'The two unfolded results show the same excess over that prediction in this $p_T$ range.',
+     lambda d, s: _ptp_same(d["ptp"])),
+    ("ASC-1: 9.2% and 6.0% above the low-recoil measurement on the producer's merged grid (compare_ascencio_fullcov.py"
+     ":17-18; RE1-REPORT-2.md:342)", "sec4_higherdim.tex", 'On a common grid built from the bins of the MINERvA low-recoil measurement~\\cite{MINERvA:2022incl}, the 4D central values are $9.2\\%$ and $6.0\\%$ above the values from Ref.~\\cite{MINERvA:2022incl} in the $q_3$ intervals $[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, respectively, for $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$.',
+     lambda d, s: _asc_numbers(d)),
+    ("ASC-2: [0.6,1.2) merges two of the supplement's q3 bins; pz < 20 stands in for its muon-momentum cut "
+     "(compare_ascencio_fullcov.py:11-12, :53)", "sec4_higherdim.tex", 'The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\\parallel<20~\\mathrm{GeV}/c$ stands in for its muon-momentum cut.',
+     lambda d, s: _asc_merge(d)),
+)
+
+
+def cite_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = cite_records()
+    out = []
+    for lab, f, sent, fact in CITE_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = fact(d, sources)
+        except (KeyError, TypeError, ValueError, IndexError, OSError) as e:
+            good = False
+            print(f"  CITE record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    return out
 
 
 def lit_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -3727,6 +3843,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += audit4_claims(sources)
     rows += audit5_claims(sources)
     rows += lit_claims(sources)
+    rows += cite_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -3965,7 +4082,7 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("HA", aA, "Fitting the median absolute fractional residual", "Fitting the mean absolute fractional residual"),
             ("HA", aA, "deformation into the unfolded muon distribution.", "deformation into the unfolded hadron distribution."),
             ("TV1", s3, "gives about $\\fpeval{100*\\tuneVoneTot}\\%$ of its", "gives about $91\\%$ of its"),
-            ("TV1", s3, "concentrated near the peak of the $p_T$ spectrum.", "concentrated in the tail of the $p_T$ spectrum."),
+            ("TV1", s3, "of its integrated cross section. About", "of its peak cross section. About"),
             ("B33", s3, "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
              "with the run-period term and without the prior-shape term (Sec.~\\ref{sec:coverage-tunes})."),
             ("B33", s3, "At two held-out tunes, joint regions fall short of the coverage criterion",
@@ -4337,6 +4454,72 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
     return caught + c, ok and o
 
 
+def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """B3-2b/c and ASC-1/2: each altered record must fail the row it names, and a meaning change in each sentence
+    must fail it. Returns (caught, ok)."""
+    import copy
+    global CITE_OVERRIDE
+    caught, ok = 0, True
+    lab = {k: CITE_CLAIMS[i][0] for i, k in enumerate(("B2B", "B2C", "AS1", "AS2"))}
+
+    def failing(trial) -> set[str]:
+        return {r[0] for r in evaluate(trial) if not r[1]}
+
+    def expect(what, trial, keys) -> None:
+        nonlocal caught, ok
+        got = failing(trial) & set(lab.values())
+        if {lab[k] for k in keys} <= got:
+            caught += 1; print(f"  caught      cite: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  cite: {what} (failing {sorted(got)})")
+    s3, s4 = "sec3_twod.tex", "sec4_higherdim.tex"
+    for k, f, old, new in (
+            ("B2B", s3, "About $70\\%$ of the deficit", "About $90\\%$ of the deficit"),
+            ("B2B", s3, "the prediction exceeds the data below", "the prediction falls below the data below"),
+            ("B2C", s3, "show the same excess over that prediction in this", "show a larger excess over that prediction in this"),
+            ("AS1", s4, "are $9.2\\%$ and $6.0\\%$ above the values", "are $9.2\\%$ and $6.3\\%$ above the values"),
+            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   cite mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    rec = cite_records()
+
+    def setp(path, val):
+        def f(d):
+            x = d["ptp"]
+            for p in path[:-1]:
+                x = x[p]
+            x[path[-1]] = val
+        return f
+
+    def setline(p, line, old, new):
+        return lambda d: d["lines"][p].__setitem__(line - 1, d["lines"][p][line - 1].replace(old, new))
+    for what, plant, keys in (
+            ("the deficit share in range 0.60", setp(("range_share", "share"), 0.60), ("B2B",)),
+            ("the largest share in [1.25,1.5)", setp(("largest_share_bin",), [1.25, 1.5]), ("B2B",)),
+            ("Tune v1 below the data in the lowest pT bin", lambda d: d["ptp"]["profile"][0].__setitem__("tune_over_data", 0.98), ("B2B",)),
+            ("the profile's total differs from B3-2's ratio", setp(("total_tune_over_data",), 0.8950), ("B2B",)),
+            ("the profile JSON fails its pin", lambda d: d.__setitem__("ptp", {}), ("B2B", "B2C")),
+            ("OmniFold/published 1.03 in one bin in range", lambda d: d["ptp"]["unfolded_vs_tune"][8].__setitem__("omnifold_over_published", 1.03), ("B2C",)),
+            ("the excess shares differ by 0.04", setp(("excess_share_in_range", "omnifold_share_in_range"), 0.6581), ("B2C",)),
+            ("RE-1's configuration (e) value 6.3", setline(ASC_RE1, 342, "| 9.2, 6.0 |", "| 9.2, 6.3 |"), ("AS1", "AS2")),
+            ("the producer's q3 super-bins without the merge", setline(ASC_PY, 17, "0.4-0.6, 0.6-1.2}", "0.4-0.6, 0.6-0.9, 0.9-1.2}"), ("AS1", "AS2")),
+            ("the producer's muon cut at 25", setline(ASC_PY, 53, "PZ_MU_MAX = 20.0", "PZ_MU_MAX = 25.0"), ("AS1", "AS2")),
+            ("the supplement with three q3 bins in [0.6,1.2)",
+             lambda d: d.__setitem__("q3_bins", sorted(set(d["q3_bins"]) - {(0.6, 0.9)} | {(0.6, 0.8), (0.8, 0.9)})), ("AS2",))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   cite record plant {what}"); continue
+        try:
+            CITE_OVERRIDE = d
+            expect(f"record: {what}", dict(base), keys)
+        finally:
+            CITE_OVERRIDE = None
+    return caught, ok
+
+
 def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """The literature passage: a meaning change, a wrong Search sha, a missing read record and a changed DOI must
     each fail the row. Returns (caught, ok)."""
@@ -4363,7 +4546,8 @@ def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
     rec = lit()
     for what, plant in (
             ("a read record missing", lambda d: d["records"].remove("lit-sentence/codex2/out.txt")),
-            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"')))):
+            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"'))),
+            ("the NOvA title's vector arrow lost", lambda d: d.__setitem__("bib", d["bib"].replace("d|\\vec{q}|dE", "d|q|dE")))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:
@@ -5763,6 +5947,8 @@ def self_test() -> int:
     c, o = _audit5_self_test(base)
     caught += c; ok = ok and o
     c, o = _lit_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _cite_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
