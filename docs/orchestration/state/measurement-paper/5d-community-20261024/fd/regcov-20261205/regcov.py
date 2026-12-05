@@ -8,6 +8,12 @@ Two stages, run separately, each writing to a fresh directory:
   --stage regions  refuses unless --crep names a C-REP record that passed and is committed and unmodified in git.
                    Then V_field, f_R and z on the regions (a), (b), (a1), (a2).
 
+v1.1 (2026-12-05, after the two-family read r1, with the director's order): the regions stage binds to the approved
+C-REP record (its sha256 given by the launcher, schema, stage, pass, the same code sha and the same input pins); C-PSD
+is scale-relative (eigenvalues >= -1e-12 lambda_max, rank and lambda_min recorded, no repair; the 4x4 has rank 3 by
+construction since (a) = (a1) + (a2)); prediction() checks the edges, shape, finiteness and sumw2 >= 0; C-REGION's
+expected cell counts are literals. The computation is unchanged.
+
 Every input is checked against a sha256 before it is read: committed files by PINS, S1's products by their FILES.tsv
 row, and the fetched files by fetch/fetch-list.sha256 (basename -> pin). S1's own functions are used unchanged.
 """
@@ -54,6 +60,8 @@ REGIONS = {   # axis -> [lo, hi) in the FINE grid's units; unnamed axes span eve
     "a2": {"eavail": (0.0, 0.4), "q3": (0.6, 1.2)},
 }
 REGION_ORDER = ("a", "b", "a1", "a2")
+REGION_CELLS = {"a": 12096, "b": 9408, "a1": 4032, "a2": 8064}   # 224 x (3x3x6), (2x7x3), (3x1x6), (3x2x6), by hand
+PSD_REL = 1e-12
 GROUPS = ("stat", "flux", "interaction", "detector", "lateral", "normalization", "seed")
 REL_CREP = 1e-9
 REL_F = 1e-12
@@ -147,8 +155,8 @@ def region_matrix(s5p) -> np.ndarray:
             sel = (e[:-1] >= lo) & (e[1:] <= hi)
             m &= sel[idx[k]]
             expect *= int(sel.sum())
-        if int(m.sum()) != expect:
-            raise Stop(f"C-REGION: {r} has {int(m.sum())} cells, expected {expect}")
+        if int(m.sum()) != expect or expect != REGION_CELLS[r]:
+            raise Stop(f"C-REGION: {r} has {int(m.sum())} cells (selectors {expect}), expected {REGION_CELLS[r]}")
         rows.append(np.where(m, vol, 0.0))
     U = np.vstack(rows)
     if not np.array_equal(U[2] + U[3], U[0]):
@@ -243,13 +251,48 @@ def prediction(inp: Inputs, U: np.ndarray, key: str) -> tuple[np.ndarray, np.nda
     s2 = np.asarray(z["sumw2_flat"], float)
     if x.shape != (U.shape[1],) or s2.shape != x.shape:
         raise Stop(f"C-IN: prediction {key} shapes {x.shape} {s2.shape}")
+    s5p = inp.s5p
+    if tuple(int(v) for v in np.asarray(z["shape"]).ravel()) != tuple(s5p.fine_shape()):
+        raise Stop(f"C-IN: prediction {key} shape field differs from the fine grid")
+    for ax in s5p.AXES:
+        if not np.array_equal(np.asarray(z[f"edges_{ax}"], float), np.asarray(s5p.FINE[ax], float)):
+            raise Stop(f"C-IN: prediction {key} edges_{ax} differ from FINE")
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(s2)) and np.all(s2 >= 0)):
+        raise Stop(f"C-IN: prediction {key} has non-finite values or negative sumw2")
     return U @ x, (U ** 2) @ s2   # sumw2_flat is per-cell variance of xsec_flat (gen5d_flux_reweight.py:679)
 
 
-def stage_regions(inp: Inputs, crep_path: Path) -> dict:
+def check_crep(inp: Inputs, crep_path: Path, crep_sha: str) -> dict:
+    """The regions stage runs only on the approved C-REP record: its sha256, committed and unmodified, schema regcov/1,
+    stage crep, pass true, made by this same code from these same pinned inputs."""
+    if not committed_unmodified(inp.repo, crep_path):
+        raise Stop("C-REP: the record is not committed and unmodified")
+    need(crep_path, crep_sha, "C-REP record")
     crep = json.loads(crep_path.read_text())
-    if not crep.get("crep", {}).get("pass") or not committed_unmodified(inp.repo, crep_path):
-        raise Stop("C-REP: no committed passing C-REP record")
+    if (crep.get("schema"), crep.get("stage")) != ("regcov/1", "crep") or crep.get("crep", {}).get("pass") is not True:
+        raise Stop("C-REP: the record is not a passing regcov/1 crep record")
+    if crep.get("code_sha256") != sha256(Path(__file__)):
+        raise Stop("C-REP: the record was made by different code")
+    if crep.get("inputs_sha256") != {k: v[1] for k, v in PINS.items()}:
+        raise Stop("C-REP: the record was made from different inputs")
+    return crep
+
+
+def psd_check(V: np.ndarray) -> dict:
+    """C-PSD, scale-relative and without repair."""
+    scale = float(np.max(np.abs(V)))
+    if float(np.max(np.abs(V - V.T))) > PSD_REL * scale:
+        raise Stop("C-PSD: V_field not symmetric")
+    ev = np.linalg.eigvalsh(V)
+    if ev.min() < -PSD_REL * ev.max():
+        raise Stop(f"C-PSD: V_field eigenvalue {ev.min()} below -{PSD_REL} x {ev.max()}")
+    return {"eigenvalues": ev.tolist(), "lambda_min": float(ev.min()), "lambda_max": float(ev.max()),
+            "rank_rel_1e-12": int(np.sum(ev > PSD_REL * ev.max())), "tolerance_rel": PSD_REL,
+            "rank_note": "rank 3 by construction: (a) = (a1) + (a2); at most three of the four regions may enter an inversion"}
+
+
+def stage_regions(inp: Inputs, crep_path: Path, crep_sha: str) -> dict:
+    check_crep(inp, crep_path, crep_sha)
     s1a = inp.s1a
     U = region_matrix(inp.s5p)
     central = s1a.xs(inp.got("data_b-_j-.npz"))
@@ -257,11 +300,9 @@ def stage_regions(inp: Inputs, crep_path: Path) -> dict:
     blocks = blocks_on(U, inp, stat_list(), central)
     g = grouped(blocks, s1a.group_of)
     V = sum(g.values())
-    if not np.allclose(V, V.T, rtol=1e-12, atol=0):
-        raise Stop("C-PSD: V_field not symmetric")
-    ev = np.linalg.eigvalsh(V)
+    psd = psd_check(V)
     sig = np.sqrt(np.diag(V))
-    out = {"regions": {}, "eigenvalues": ev.tolist(), "V_field": V.tolist(),
+    out = {"regions": {}, "psd": psd, "V_field": V.tolist(),
            "correlation": (V / np.outer(sig, sig)).tolist(), "order": list(REGION_ORDER),
            "stat_replicas": N_STAT, "stat_variance_rel_scatter": math.sqrt(2 / (N_STAT - 1))}
     preds = {k: prediction(inp, U, k) for k in ("tune", "nuwro_ch")}
@@ -273,9 +314,6 @@ def stage_regions(inp: Inputs, crep_path: Path) -> dict:
             row[f"g_{k}"] = float(gp[i])
             row[f"Vg_{k}"] = float(vg[i])
         out["regions"][r] = row
-    out["psd_min_eigenvalue_nonnegative"] = bool(ev.min() >= 0)
-    if ev.min() < 0:
-        raise Stop(f"C-PSD: V_field eigenvalue {ev.min()}")
     out["caveat"] = ("field-standard uncertainty: statistical and systematic universes, without the inflation, bias, "
                      "response or run-period terms of the reported covariance, and without a coverage test")
     return out
@@ -287,6 +325,7 @@ def main(argv=None) -> int:
     ap.add_argument("--fetched", type=Path, required=True, help="the committed fetch record's files/ directory")
     ap.add_argument("--stage", choices=("crep", "regions"), required=True)
     ap.add_argument("--crep", type=Path, help="the committed C-REP record (regions stage)")
+    ap.add_argument("--crep-sha", help="the approved C-REP record's sha256 (regions stage)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.out.exists() and any(a.out.iterdir()):
@@ -301,9 +340,9 @@ def main(argv=None) -> int:
             res["crep"] = stage_crep(inp)
             rc = 0 if res["crep"]["pass"] else 3
         else:
-            if a.crep is None:
-                raise Stop("C-REP: --crep is required")
-            res["regions"] = stage_regions(inp, a.crep.resolve())
+            if a.crep is None or a.crep_sha is None:
+                raise Stop("C-REP: --crep and --crep-sha are required")
+            res["regions"] = stage_regions(inp, a.crep.resolve(), a.crep_sha)
             rc = 0
     except Stop as e:
         res["stop"] = str(e)

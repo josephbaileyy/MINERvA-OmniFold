@@ -155,19 +155,98 @@ class TestRegionsGate(unittest.TestCase):
             p = Path(t) / "crep.json"
             p.write_text(json.dumps({"crep": {"pass": True}}))
             with self.assertRaisesRegex(G.Stop, "C-REP"):
-                G.stage_regions(inp, p)          # untracked
-            p.write_text(json.dumps({"crep": {"pass": False}}))
-            with self.assertRaisesRegex(G.Stop, "C-REP"):
-                G.stage_regions(inp, p)
+                G.stage_regions(inp, p, "0" * 64)          # untracked
 
     def test_main_requires_crep_arg_and_fresh_out(self):
         with tempfile.TemporaryDirectory() as t:
             out = Path(t) / "o"
             rc = G.main(["--repo", str(REPO), "--fetched", str(FETCHED), "--stage", "regions", "--out", str(out)])
             self.assertEqual(rc, 3)
-            self.assertIn("--crep is required", json.loads((out / "regions.json").read_text())["stop"])
+            self.assertIn("--crep and --crep-sha are required", json.loads((out / "regions.json").read_text())["stop"])
             self.assertEqual(G.main(["--repo", str(REPO), "--fetched", str(FETCHED), "--stage", "crep",
                                      "--out", str(out)]), 2)
+
+
+class TestV11(unittest.TestCase):
+    """v1.1 (after read r1): the C-REP binding, the scale-relative C-PSD, prediction checks, literal region counts."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.inp = G.Inputs(REPO, FETCHED)
+        cls.v1crep = HERE / "crep" / "crep.json"   # v1's committed, passing record, made by v1's code
+
+    def test_stale_crep_refused(self):
+        sha = G.sha256(self.v1crep)
+        with self.assertRaisesRegex(G.Stop, "different code"):
+            G.check_crep(self.inp, self.v1crep, sha)
+        with self.assertRaisesRegex(G.Stop, "C-IN C-REP record"):
+            G.check_crep(self.inp, self.v1crep, "0" * 64)
+
+    def test_crep_fields_checked(self):
+        rec = json.loads(self.v1crep.read_text())
+        good = {**rec, "code_sha256": G.sha256(HERE / "regcov.py")}
+        cases = {"stage": {**good, "stage": "regions"}, "pass": {**good, "crep": {**good["crep"], "pass": False}},
+                 "inputs": {**good, "inputs_sha256": {**good["inputs_sha256"], "DP": "0" * 64}}}
+        saved = G.committed_unmodified
+        G.committed_unmodified = lambda repo, p: True    # these records are temporary; the gate itself is tested above
+        try:
+            with tempfile.TemporaryDirectory() as t:
+                for k, r in cases.items():
+                    with self.subTest(k):
+                        p = Path(t) / f"{k}.json"
+                        p.write_text(json.dumps(r))
+                        with self.assertRaisesRegex(G.Stop, "C-REP"):
+                            G.check_crep(self.inp, p, G.sha256(p))
+                p = Path(t) / "good.json"
+                p.write_text(json.dumps(good))
+                self.assertEqual(G.check_crep(self.inp, p, G.sha256(p))["stage"], "crep")
+        finally:
+            G.committed_unmodified = saved
+
+    def test_psd(self):
+        v = np.array([1.0, 2.0, 3.0, 1.0 + 2.0])          # rank 1, like (a) = (a1) + (a2) structure
+        V = np.outer(v, v) * 1e-80
+        V[3, 3] -= 1e-95                                 # roundoff-scale negative eigenvalue: tolerated
+        r = G.psd_check(V)
+        self.assertEqual(r["rank_rel_1e-12"], 1)
+        with self.assertRaisesRegex(G.Stop, "eigenvalue"):
+            G.psd_check(np.diag([1.0, 1.0, 1.0, -1e-6]))
+        A = np.eye(4)
+        A[0, 1] = 1e-3
+        with self.assertRaisesRegex(G.Stop, "not symmetric"):
+            G.psd_check(A)
+
+    def test_prediction_checks(self):
+        src = self.inp.p["NUWRO"]
+        z = dict(np.load(src, allow_pickle=False))
+        U = np.zeros((4, 65856))
+        with tempfile.TemporaryDirectory() as t:
+            def run(mod):
+                d = {k: np.array(v) for k, v in z.items()}
+                mod(d)
+                p = Path(t) / "pred.npz"
+                np.savez(p, **d)
+                inp = types.SimpleNamespace(p={"NUWRO": p}, s5p=self.inp.s5p, got=self.inp.got)
+                return G.prediction(inp, U, "nuwro_ch")
+            run(lambda d: None)
+            for name, mod in {"edges": lambda d: d.__setitem__("edges_W", d["edges_W"] + 0.1),
+                              "shape": lambda d: d.__setitem__("shape", d["shape"][::-1].copy()),
+                              "nan": lambda d: d["xsec_flat"].__setitem__(5, np.nan),
+                              "neg": lambda d: d["sumw2_flat"].__setitem__(5, -1.0)}.items():
+                with self.subTest(name):
+                    with self.assertRaisesRegex(G.Stop, "prediction"):
+                        run(mod)
+
+    def test_region_literals(self):
+        self.assertEqual(G.REGION_CELLS, {"a": 224 * 3 * 3 * 6, "b": 224 * 2 * 7 * 3, "a1": 224 * 3 * 1 * 6,
+                                          "a2": 224 * 3 * 2 * 6})
+        saved = G.REGIONS["b"]
+        G.REGIONS["b"] = {"eavail": (1.5, 100.0), "W": (2.2, 100.0)}   # on the grid, but not the bound region
+        try:
+            with self.assertRaisesRegex(G.Stop, "C-REGION"):
+                G.region_matrix(self.inp.s5p)
+        finally:
+            G.REGIONS["b"] = saved
 
 
 if __name__ == "__main__":
