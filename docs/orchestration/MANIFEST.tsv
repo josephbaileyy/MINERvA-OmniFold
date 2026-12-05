@@ -26975,8 +26975,11 @@ docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/header.
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/reads/p-popcheck/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/cov2d-fence-p-20261205.txt	tracked	MACHINE	state-artifact	v2-20261130	20261205	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/deploy-size.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/iris-fixtures/PROVENANCE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/iris-fixtures/iris-20261124.out.txt	tracked	MACHINE	state-artifact	v2-20261130	20261124	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/iris-fixtures/iris-20261205.out.txt	tracked	MACHINE	state-artifact	v2-20261130	20261205	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/mutants-b3-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/mutants-b3.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/local-20261204/mutants-glue-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

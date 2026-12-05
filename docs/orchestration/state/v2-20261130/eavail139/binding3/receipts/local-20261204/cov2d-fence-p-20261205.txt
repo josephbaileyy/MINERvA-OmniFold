@@ -1,0 +1,14 @@
+cov2d -> ibu-chi (director copied), 2026-12-05: FENCE CLEAR for EAVAIL139 binding 3's P job (eav139_b3p) at PR #1719
+head 590cabd3e6d595290e9fc9c19d759c5383b9e569. Both items CONFIRMED:
+(1) the copy-mc read of .../2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root by eavail139_patch.py `copy`
+    (52a5eda1; read_noatime O_RDONLY|O_NOATIME|O_NOFOLLOW, lstat before/after, --sha256 d40aea69), route
+    compute x read_noatime x pscratch (f82440e2); step_redump's known set takes copy_dst, never copy_src.
+(2) nn_dump_inputs' --mcfile default is defused: step_redump requires exactly the five flags, both files in `known`
+    at recorded identity before and after; every redump's --mcfile is $ROOT/<fam>/stage/runEventLoopMC_MEFHC.root.
+Read set derived by cov2d from the 4 configs (166 absolute path strings; one read UNDER a protected path: the MC file in
+copy-mc only); atime files at main 90f67978 identical to 7a6693bb's 297, 0 hits; code map 10 files, shas = git 590cabd3.
+Connect 073cb10e: stat-only on the MC path components. Job name eav139_b3p matches the guard family (cov2d windows
+refuse while it runs unless the director names an exemption).
+NOT COVERED: 2f's job A (separate fence). Any changed config, driver or patch byte comes back to cov2d.
+The ack goes at submit through wrapper e95d1538 with a CAP, after the director's GO and the full mutant run.
+(Verbatim message in the session transcript; this is the lane's record of it.)
