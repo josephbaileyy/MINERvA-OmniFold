@@ -6,6 +6,10 @@ section 8 defaults). It reads only the committed files pinned in PINS, checks th
 quad4.json and stdout.txt to --out. Any failed control raises Stop, which exits with rc 3 after writing what it has.
 
 Usage: python3 -I quad4_pub.py --repo <clean worktree at the bound head> --out <fresh directory>
+
+v1.1 (2026-12-05, after the two-family read r1, with the director's order): C-CORNER checks corner rows AND columns;
+C-AX requires printed zeros to be exact zeros, and exactly 224 x 224 unique, in-range covariance entries; RULE and SIG
+are pinned; each unreported box's share is printed. The computation is unchanged.
 """
 from __future__ import annotations
 
@@ -38,6 +42,10 @@ PINS = {
             "39ef5b72117d65392ff9c7b323261b0ea55cd0e355188344a8d282afdda83a38"),
     "TUNE": ("2d-unfolding/minerva_paper_anc/model_ptpl_minerva_inclusive_6GeV_MINERvA_Tune_v1.txt",
             "222317522662b7001e8d4fcc155c1ec0b28b85f2cd868ab10206a7e7f6bf8240"),
+    "RULE": (f"{FD}/FD-GENCMP-DECLARATION.md",
+            "393c37f895c3a03a15de79e8d5d4224765a318c157c34b28b54a55ec834438f1"),
+    "SIG": ("docs/analysis-note/sec2_method.tex",
+            "4e5b1ae36935c253e8ec20333c6a76d47fc27d3fda7cbe62725e13d474655773"),
     "TOT": ("2d-unfolding/2D_OMNIFOLD_STUDY_STATUS.md",
             "21845105044b9409dae609d7a35ed79f9f88627eeb106ce37ac4ced3ccdbf185"),
 }
@@ -133,19 +141,28 @@ def check_pub_text(x: np.ndarray, V: np.ndarray, data_txt: Path, cov_txt: Path) 
     for pzb, ptb, xs, _stat, tot in rows:
         i = gidx(int(ptb) - 1, int(pzb) - 1)
         seen.add(i)
+        if float(xs) == 0.0 and x[i] != 0.0:
+            raise Stop(f"C-AX: value at (pt {ptb}, pz {pzb}) {x[i]!r} is not the printed exact zero")
         if abs(x[i] - float(xs)) > printed_tol(xs):
             raise Stop(f"C-AX: value at (pt {ptb}, pz {pzb}) {x[i]!r} != text {xs}")
         if abs(math.sqrt(max(V[i, i], 0.0)) - float(tot)) > printed_tol(tot):
             raise Stop(f"C-AX: sqrt(V_ii) at (pt {ptb}, pz {pzb}) != total_uncertainty {tot}")
     if len(seen) != N_PT * N_PZ:
         raise Stop("C-AX: data rows do not cover the 224 bins once each")
-    n_el = 0
+    n_el, pairs, n = 0, set(), N_PT * N_PZ
     for line in cov_txt.read_text().split()[1:]:
         a, b, c = line.split(",")
         i, j = int(a), int(b)
+        if not (0 <= i < n and 0 <= j < n) or (i, j) in pairs:
+            raise Stop(f"C-AX: covariance text entry ({i},{j}) out of range or repeated")
+        pairs.add((i, j))
+        if float(c) == 0.0 and V[i, j] != 0.0:
+            raise Stop(f"C-AX: V[{i},{j}] {V[i, j]!r} is not the printed exact zero")
         if abs(V[i, j] - float(c)) > printed_tol(c):
             raise Stop(f"C-AX: V[{i},{j}] {V[i, j]!r} != text {c}")
         n_el += 1
+    if n_el != n * n:
+        raise Stop(f"C-AX: {n_el} covariance text entries, not {n * n}")
     return {"pass": True, "data_rows": len(rows), "cov_elements_checked": n_el}
 
 
@@ -170,8 +187,8 @@ def check_corners(x: np.ndarray, V: np.ndarray, tune_txt: Path) -> tuple[dict, s
     if not ok:
         raise Stop(f"C-CORNER: zero-diag {len(zero_diag)}, zero-value {len(zero_val)}, excluded {len(excluded)}, "
                    f"tune-zero {len(tune_zero)}, not one set of {N_CORNERS}")
-    if any(V[i, j] != 0.0 for i in excluded for j in range(x.size)):
-        raise Stop("C-CORNER: a corner bin has a non-zero covariance row")
+    if any(V[i, j] != 0.0 or V[j, i] != 0.0 for i in excluded for j in range(x.size)):
+        raise Stop("C-CORNER: a corner bin has a non-zero covariance row or column")
     return {"pass": True, "n": len(excluded), "bins_pt_pz_1based": sorted(
         [divmod(i, N_PZ)[0] + 1, divmod(i, N_PZ)[1] + 1] for i in excluded),
         "min_margin_pt_lo_minus_tan_pz_hi_GeV": margin}, excluded
@@ -265,6 +282,7 @@ def sixteen_side(dp: dict, h2: dict, cr: dict) -> dict:
         info[name].update({
             "S16": s, "sigma16": sig, "sigma16_without_C_PL5D": sign,
             "unreported_share": float(box_val[k] / s),
+            "unreported_box_share": {b: float(info[name]["unreported_boxes_P5"][b] / s) for b in EXPECT_BOXES[name]},
             "label": "includes unreported boxes at their central value, +-100%" if EXPECT_BOXES[name] else "complete",
             "printed_only_check_sigma16_without_C_PL5D_matches_CR": math.isclose(
                 sign, crq["sigma16_without_C_PL5D"], rel_tol=REL_SIG16, abs_tol=0.0)})

@@ -249,5 +249,95 @@ class TestPsdAndMain(Tmp):
         self.assertTrue((out / "stdout.txt").read_text().startswith("QUAD4-EXIT rc=3 STOP"))
 
 
+class TestV11(Tmp):
+    """v1.1 (after read r1): corner columns, exact printed zeros, the entry count, an off-diagonal synthetic
+    projection checked against independently computed areas, and negative tests for the axes and the tiling."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.x, cls.V = Q.load_pub(real("PUB"))
+        _, cls.corners = Q.check_corners(cls.x, cls.V, real("TUNE"))
+
+    def test_corner_column_fails(self):
+        i = min(self.corners)
+        V2 = self.V.copy()
+        V2[0, i] = 1e-90
+        with self.assertRaisesRegex(Q.Stop, "C-CORNER: a corner bin"):
+            Q.check_corners(self.x, V2, real("TUNE"))
+
+    def test_printed_zero_must_be_exact(self):
+        i = min(self.corners)
+        V2 = self.V.copy()
+        V2[i, 5] = 1e-90           # far below the old 5e-7 absolute tolerance on a printed 0.000000e+00
+        with self.assertRaisesRegex(Q.Stop, "printed exact zero"):
+            Q.check_pub_text(self.x, V2, real("PUBTXT"), real("PUBCOV"))
+        x2 = self.x.copy()
+        x2[i] = 1e-60
+        with self.assertRaisesRegex(Q.Stop, "printed exact zero"):
+            Q.check_pub_text(x2, self.V, real("PUBTXT"), real("PUBCOV"))
+
+    def test_cov_text_count_and_uniqueness(self):
+        lines = real("PUBCOV").read_text().splitlines()
+        p = self.td / "cov-missing.txt"
+        p.write_text("\n".join(lines[:-1]) + "\n")
+        with self.assertRaisesRegex(Q.Stop, "covariance text entries"):
+            Q.check_pub_text(self.x, self.V, real("PUBTXT"), p)
+        p2 = self.td / "cov-dup.txt"
+        p2.write_text("\n".join(lines[:-1] + [lines[1]]) + "\n")
+        with self.assertRaisesRegex(Q.Stop, "repeated"):
+            Q.check_pub_text(self.x, self.V, real("PUBTXT"), p2)
+        p3 = self.td / "cov-range.txt"
+        p3.write_text("\n".join(lines[:-1] + ["224,0,0.000000e+00"]) + "\n")
+        with self.assertRaisesRegex(Q.Stop, "out of range"):
+            Q.check_pub_text(self.x, self.V, real("PUBTXT"), p3)
+
+    def test_offdiagonal_projection_independent(self):
+        """Random PSD V (zero on the corners) and random x: S and the 4x4 must equal sums written out here from
+        the edges, without bin_area or quadrant_bins."""
+        rng = np.random.default_rng(7)
+        keep = np.array([i not in self.corners for i in range(224)])
+        A = rng.normal(size=(224, 224)) * keep[:, None]
+        Vs = A @ A.T
+        xs = np.where(keep, rng.uniform(1, 2, 224), 0.0)
+        r = Q.published_side(xs, Vs, self.corners)
+        pt, pz = np.array(Q.PUB_PT_EDGES), np.array(Q.PUB_PZ_EDGES)
+        W = np.zeros((4, 224))
+        for k, (lo_t, hi_t, lo_z, hi_z) in enumerate([(0, .7, 1.5, 4.5), (0, .7, 4.5, 60), (.7, 4.5, 1.5, 4.5),
+                                                       (.7, 4.5, 4.5, 60)]):
+            for ip in range(14):
+                for iz in range(16):
+                    if pt[ip] >= lo_t and pt[ip + 1] <= hi_t and pz[iz] >= lo_z and pz[iz + 1] <= hi_z:
+                        W[k, ip * 16 + iz] = (pt[ip + 1] - pt[ip]) * (pz[iz + 1] - pz[iz])
+        np.testing.assert_allclose([r["quadrants"][q]["S"] for q in Q.QUADRANTS], W @ xs, rtol=1e-12)
+        np.testing.assert_allclose(r["cov4"], W @ Vs @ W.T, rtol=1e-10)
+        self.assertGreater(abs((W @ Vs @ W.T)[0, 3]), 0)   # the off-diagonal terms are exercised
+
+    def test_axes_mismatch_fails(self):
+        saved = Q.PUB_PZ_EDGES
+        Q.PUB_PZ_EDGES = saved[:-1] + (61.0,)
+        try:
+            with self.assertRaisesRegex(Q.Stop, "C-AX: axes"):
+                Q.load_pub(real("PUB"))
+        finally:
+            Q.PUB_PZ_EDGES = saved
+
+    def test_tiling_fails_off_edge(self):
+        with self.assertRaisesRegex(Q.Stop, "bins cover"):
+            Q.quadrant_bins({"pt": (0.0, 0.6), "pz": (1.5, 4.5)})
+
+    def test_pins_include_rule_and_sig(self):
+        self.assertIn("RULE", Q.PINS)
+        self.assertIn("SIG", Q.PINS)
+
+    def test_per_box_shares(self):
+        dp = json.loads(real("DP").read_text())
+        cr = json.loads(real("CR").read_text())
+        h2 = json.loads(real("H2").read_text())
+        r = Q.sixteen_side(dp, h2, cr)["quadrants"]
+        self.assertEqual(sorted(r["QA"]["unreported_box_share"]), ["2", "6"])
+        self.assertEqual(r["QC"]["unreported_box_share"], {})
+        self.assertAlmostEqual(sum(r["QA"]["unreported_box_share"].values()), r["QA"]["unreported_share"], places=15)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
