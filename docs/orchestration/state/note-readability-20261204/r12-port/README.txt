@@ -16,7 +16,8 @@ FLAG AND RESOLUTION (2026-12-05).
 JE flagged Joseph's own sentence at sec_intro.tex:25, "All but the rounding sensitivity also apply to the 2D result."
 It is not in the R12 read records. JE's first search found no statement of algorithm dependence for the 2D result.
 The director RESOLVED the flag in favour of Joseph's text, and no edit is made. The note supports all three
-non-rounding limitations for the 2D result:
+non-rounding limitations for the 2D result (the second, dependence on the starting distribution and the unfolding
+algorithm, has two parts):
 - interval shortfalls at held-out tunes: tab:validity, 2D row, "joint intervals fall short at held-out tunes
   (Sec.~\ref{sec:coverage-tunes})";
 - dependence on the unfolding algorithm: sec3_twod.tex:37 (sec:results-benchmarks), "Ten-iteration binned IBU, as
