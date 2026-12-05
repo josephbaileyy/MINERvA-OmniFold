@@ -179,7 +179,7 @@ class TestFetch(Case):
                       for s in json.loads((HERE / f"{c}.json").read_text())["steps"] if s["kind"] == "rerun"
                       for p in s["outputs"])
         self.assertEqual(got, want)
-        self.assertEqual(len(want), 59)
+        self.assertEqual(len(want), 67)                   # 59 unfold products + 8 paired B5 dumps (read u1-r1)
 
     def test_a_product_not_at_its_recorded_sha_refuses(self):
         s = [x for x in CFG0["steps"] if x["kind"] == "rerun"][0]
