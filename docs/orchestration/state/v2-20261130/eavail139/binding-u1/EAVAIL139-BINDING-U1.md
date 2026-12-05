@@ -1,4 +1,4 @@
-# EAVAIL139 BINDING U1 (DRAFT r3, 2026-12-05): the wave-1 U steps (2c, 2c′, 2a; 2e, 2f job A)
+# EAVAIL139 BINDING U1 (DRAFT r4, 2026-12-05): the wave-1 U steps (2c, 2c′, 2a; 2e, 2f job A)
 
 The director, 2026-12-05: all four compute U steps bind as ONE U-job binding on binding 3's reviewed machinery, 2f kept
 in; order 3 is a separate login binding; the U submit waits for P's fetch where it consumes P; reads under the same stop
@@ -28,7 +28,9 @@ rerun step:
 - carries no undeclared path: every absolute path a flag carries is a declared input, an input or aux directory
   (neither related to a protected path), the output directory or a path under it; every path is absolute and
   normalized (read u1-r2: no relative operand, "..", "." or "//"), and an input directory must hold one of the
-  step's verified input files;
+  step's verified input files and (read u1-r3) be one of the config's top-level `reused_dirs`; a builder test checks
+  that each S1 step declares exactly the files the pinned loader opens (s5p_universe @d5617470:86, 184, 221) and that
+  `reused_dirs` is exactly the steps' input directories;
 - checks declared must-be-absent files before and after (`<tag>_denom_nd.npy` in bank_v2 for a bank universe, whose
   presence would switch the historical loader to an unverified denominator);
 - re-hashes, before use, every input that an in-job copy or an earlier rerun produced (the inode named is the one
@@ -103,7 +105,8 @@ cites: every background array is reco-level, so the patch cannot have changed it
 - the patch leaves every reco-level column equal: binding 1 run2's C-NULL pass includes MCreco
   (`binding1/receipts/fetch-run2-20261203/READOUT.txt:21`), and each P patch receipt carries its C-NULL list.
 - The tool refuses unless the background's arrays are EXACTLY bkg_reco, bkg_w, bkg_nd and meta (no truth-level array
-  can ride along), bkg_reco's columns equal the patched npz's MCreco columns, the patched npz's own
+  can ride along), bkg_reco's columns equal the patched npz's MCreco columns, bkg_nd has one axis per bkg_reco column and
+  bkg_w one weight per row (read u1-r3), a malformed array refuses (never a traceback), the patched npz's own
   `eavail139_source_sha256` is one 64-hex string equal to `--source-sha256` (the PINNED original dump, verified in-job;
   read u1-r2: provenance is never self-asserted), the meta pairs the background with that same original, and both
   inputs are at their pins (one O_NOFOLLOW, non-blocking read each); it re-reads its output, compares the three arrays
@@ -143,7 +146,7 @@ the fetch collects each lane's single-link `out/<step>/*.npz` and `*.json` produ
 `.npz` is admitted ONLY at that depth) and verifies each against the sha its steps.json entry records (steps.json is
 itself SHA256SUMS-verified); read u1-r1 added: an undeclared product refuses; a rerun row must carry rc 0; the copy
 receipt must name its mode and source, with atime_changed [] and every read O_NOATIME (read u1-r2: the protected-
-read audit); the sacct row's ElapsedRaw must be within LIMIT_S on one node; a job name
+read audit), and its reads must include the source path itself with an equal identity before and after (read u1-r3); the sacct row's ElapsedRaw must be within LIMIT_S on one node; a job name
 already in EAV139_LOG refuses a second submit. Every other gate (power, cert, GO/ack, the two queue fences, iris CPU
 balance, quota, symlinked components, purge age, remote sha256 of every binding and code file, the evidence) is
 binding 3's, unchanged.
@@ -159,20 +162,21 @@ AR23 deletions.tsv:7, M); 544,228 B of receipts per lane.
 **Held CPU:** 02:30:00 × 1 node = 2.50 node-h (iris gate in the connect; the budget table's caps for 2c + 2c′ + 2a
 are 4.0 + 1.0 + 0.5).
 
-## 6. Tests and receipts (r3)
+## 6. Tests and receipts (r4)
 
-`test_eavail139_u1_job.py` (the rerun kind, 29, on binding 3's rig); `test_eavail139_bkg_rebind.py` (10: byte-identical
+`test_eavail139_u1_job.py` (the rerun kind, 30, on binding 3's rig); `test_eavail139_bkg_rebind.py` (12: byte-identical
 arrays and the moved pairing, the exact key set with an extra, changed or missing array refused, a foreign pairing,
-pinned provenance, the reco-column shape, exclusive publication, a FIFO, pins, links and an existing output);
-`test_connect_u1.py` (binding 3's connect harness re-targeted, 11 U cases); `test_make_config_u1.py` (5, including
-every built U-A and U-B rerun through the driver's own binding checks); `mutants_eavail139_u1.py` (39: the rerun kind
+pinned provenance, the reco-column shape, the bkg_nd/bkg_w fit, a malformed array, exclusive publication, a FIFO, pins, links and an existing output);
+`test_connect_u1.py` (binding 3's connect harness re-targeted, 11 U cases); `test_make_config_u1.py` (6, including
+every built U-A and U-B rerun through the driver's own binding checks, and the S1 loader-file set); `mutants_eavail139_u1.py` (43: the rerun kind
 and the rebind tool, binding 3's named-target scoring). The closure scan (U-A): the only path literals in the 54 code
 files (M and the three pins) are unfold_2d/unfold_nd argparse defaults and module constants, which the job never runs
-(it imports those modules); no NuE, /global/cfs or protected-path literal. Reads: `reads/u1-r1/`, `reads/u1-r2/` (both
-rounds NOT READY; dispositions there, round 2's under the stop rule).
+(it imports those modules); no NuE, /global/cfs or protected-path literal. Reads: `reads/u1-r1/`, `reads/u1-r2/`, `reads/u1-r3/`
+(rounds 1-2 NOT READY in both families; round 3 codex NOT READY, agy READY; dispositions there, rounds 2-3 under the
+stop rule).
 
-## 7. OPEN for r3
+## 7. OPEN for r4
 
-Round 3 (the delta; codex-school2 + agy; the stop rule); cov2d's re-check of U-A's changed driver and connect bytes
+Round 4 (the last delta, if the director asks for one; else bind); cov2d's re-check of U-A's changed driver and connect bytes
 (its read set is unchanged since its 51f89b9c clear); U-B's phase in fill_connect_u1.py (NEED_BYTES, limit) and its
 fence once P's fetch is committed.

@@ -1,11 +1,13 @@
 test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks (__main__.TestBuild.test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks)
 read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first ... ok
+test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files (__main__.TestBuild.test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files)
+read u1-r3: each S1 (s5p_universe @d5617470) step declares exactly the files that loader opens: --bank/cv.npz ... ok
 test_ua_is_deterministic_and_equals_the_committed_configs (__main__.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs) ... ok
 test_ub_is_deterministic_from_the_committed_fetch (__main__.TestBuild.test_ub_is_deterministic_from_the_committed_fetch) ... ok
 test_ub_refuses_a_receipt_that_disagrees_with_sha256sums (__main__.TestBuild.test_ub_refuses_a_receipt_that_disagrees_with_sha256sums) ... ok
 test_ub_refuses_an_uncommitted_fetch (__main__.TestBuild.test_ub_refuses_an_uncommitted_fetch) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 122.936s
+Ran 6 tests in 140.395s
 
 OK

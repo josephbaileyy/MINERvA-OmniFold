@@ -11,6 +11,6 @@ test_the_filled_root_and_lanes (__main__.TestSubmit.test_the_filled_root_and_lan
 test_the_iris_gate_holds_the_u_a_limit (__main__.TestSubmit.test_the_iris_gate_holds_the_u_a_limit) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 43.554s
+Ran 11 tests in 45.089s
 
 OK

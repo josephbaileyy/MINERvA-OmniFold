@@ -1,5 +1,5 @@
-2026-12-05T12:21:45Z
-31f456407d5e5704dad4c97e5dc7e4f6839ff53c
+2026-12-05T12:54:21Z
+7f140f1559ad619821214ade59b212ecaac6cb04
 u1:R2_NORMALIZE_OFF: killed (test_paths_must_be_absolute_and_normalized FAIL)
 u1:R2_DIR_HOLDS_FILE_OFF: killed (test_an_input_dir_must_hold_a_verified_input_file FAIL)
 u1:R2_MKDIR_OFF: killed (test_the_driver_creates_the_output_dir_for_a_producer_that_does_not FAIL)
@@ -11,6 +11,10 @@ rb:RB_KEYS_EXACT_OFF: killed (test_an_extra_or_changed_array_key_refuses_with_no
 rb:RB_PAIRING_OFF: killed (test_a_background_paired_with_another_dump_refuses FAIL)
 rb:RB_PIN_OFF: killed (test_pins_links_and_an_existing_output_refuse FAIL)
 rb:RB_NLINK_OFF: killed (test_pins_links_and_an_existing_output_refuse FAIL)
+u1:U1_REUSED_DIRS_OFF: killed (test_read_u1_r3_an_input_dir_must_be_a_configured_reused_dir FAIL)
+rb:RB_ND_DIMS_OFF: killed (test_read_u1_r3_histogram_and_weights_fit_the_coordinates FAIL)
+rb:RB_W_SHAPE_OFF: killed (test_read_u1_r3_histogram_and_weights_fit_the_coordinates FAIL)
+rb:RB_VALUEERROR_OFF: killed (test_read_u1_r3_an_object_array_refuses_without_a_traceback FAIL)
 rb:RB_PAIR_NOT_MOVED: killed (test_arrays_byte_identical_and_paired_to_the_patched_npz FAIL)
 u1:R1_TOOL_BINDING_OFF: killed (test_the_producer_must_be_a_code_map_file_inside_a_pinned_tree FAIL)
 u1:R1_PYCACHE_OFF: killed (test_bytecode_is_read_only_from_an_absent_prefix FAIL)
@@ -39,6 +43,6 @@ u1:RC_OFF: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL)
 u1:OUTPUT_MISSING_OK: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL (+1 more))
 u1:UNKNOWN_KEYS_OK: killed (test_an_unknown_key_refuses FAIL)
 u1:OUTPUT_SHA_UNRECORDED: killed (test_a_clean_rerun_passes_and_records_its_output_sha FAIL)
-mutants: 39/39 killed
+mutants: 43/43 killed
 rc=0
-2026-12-05T12:22:30Z
+2026-12-05T12:55:10Z
