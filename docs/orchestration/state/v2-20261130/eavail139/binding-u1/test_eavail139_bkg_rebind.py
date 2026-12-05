@@ -25,11 +25,14 @@ class Rig:
         td = tempfile.TemporaryDirectory(); tc.addCleanup(td.cleanup)
         self.d = Path(td.name)
         self.orig_npz = self.d / "lat_x.npz"
-        np.savez_compressed(self.orig_npz, MCgen=np.arange(6, dtype=np.float32).reshape(3, 2))
+        np.savez_compressed(self.orig_npz, MCgen=np.arange(6, dtype=np.float32).reshape(3, 2),
+                            MCreco=np.arange(6, dtype=np.float32).reshape(3, 2))
         src_sha = sha(self.orig_npz)
         self.patched = self.d / "lat_x_v2.npz"
         extra = {"eavail139_source_sha256": np.array(src_sha)} if source else {}
-        np.savez_compressed(self.patched, MCgen=np.arange(6, dtype=np.float32).reshape(3, 2) + 1, **extra)
+        np.savez_compressed(self.patched, MCgen=np.arange(6, dtype=np.float32).reshape(3, 2) + 1,
+                            MCreco=np.arange(6, dtype=np.float32).reshape(3, 2), **extra)
+        self.source = src_sha
         self.arrays = {"bkg_reco": np.arange(10, dtype=np.float64).reshape(5, 2), "bkg_w": np.linspace(0, 1, 5),
                        "bkg_nd": np.arange(8, dtype=np.float64).reshape(2, 2, 2)}
         keys = dict(self.arrays)
@@ -43,7 +46,7 @@ class Rig:
 
     def argv(self, **over):
         a = {"--bkg": str(self.bkg), "--bkg-sha256": sha(self.bkg), "--patched": str(self.patched),
-             "--patched-sha256": sha(self.patched), "--out": str(self.out)}
+             "--patched-sha256": sha(self.patched), "--source-sha256": self.source, "--out": str(self.out)}
         a.update(over)
         return [x for kv in a.items() for x in kv]
 
@@ -92,6 +95,43 @@ class TestRebind(unittest.TestCase):
         os.unlink(hard)
         r.out.write_text("x")
         self.assertEqual(rb.main(r.argv()), 2)
+
+    def test_read_u1_r2_provenance_is_pinned_not_self_asserted(self):
+        r = Rig(self)
+        self.assertEqual(rb.main(r.argv(**{"--source-sha256": "a" * 64})), 2)           # not the pinned original
+        r = Rig(self)
+        np.savez_compressed(r.patched, MCgen=np.zeros((3, 2), np.float32), MCreco=np.zeros((3, 2), np.float32),
+                            eavail139_source_sha256=np.array("x"))
+        np.savez_compressed(r.bkg, **r.arrays, meta=json.dumps({"npz_sha256": "x"}))
+        self.assertEqual(rb.main(r.argv(**{"--source-sha256": "x"})), 2)                   # not 64-hex
+        r = Rig(self)
+        np.savez_compressed(r.patched, MCgen=np.zeros((3, 2), np.float32), MCreco=np.zeros((3, 2), np.float32),
+                            eavail139_source_sha256=np.array([r.source, r.source]))
+        self.assertEqual(rb.main(r.argv()), 2)                                             # two strings: no traceback
+
+    def test_read_u1_r2_bkg_reco_columns_match_the_reco_columns(self):
+        r = Rig(self, bkg_keys=lambda k: dict(k, bkg_reco=np.zeros((5, 3))))
+        self.assertEqual(rb.main(r.argv()), 2)
+        self.assertFalse(r.out.exists())
+
+    def test_read_u1_r2_publication_never_replaces_a_new_output(self):
+        r = Rig(self)
+        orig = rb.os.link
+
+        def racing(src, dst):
+            Path(dst).write_text("someone else")
+            return orig(src, dst)
+        rb.os.link = racing
+        try:
+            self.assertEqual(rb.main(r.argv()), 2)
+        finally:
+            rb.os.link = orig
+        self.assertEqual(r.out.read_text(), "someone else")
+
+    def test_read_u1_r2_a_fifo_input_refuses_without_blocking(self):
+        r = Rig(self)
+        fifo = r.d / "fifo.npz"; os.mkfifo(fifo)
+        self.assertEqual(rb.main(r.argv(**{"--bkg": str(fifo)})), 2)
 
     def test_a_non_json_meta_refuses(self):
         r = Rig(self)

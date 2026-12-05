@@ -38,7 +38,14 @@ PRODUCER = textwrap.dedent('''
         open(os.path.join(sc["producer_add_to_dir"], "new.npy"), "w").write("x")
     if sc.get("producer_rc"):
         sys.exit(sc["producer_rc"])
+    if sc.get("producer_no_mkdir") and not os.path.isdir(kv["--out"]):
+        sys.exit(9)                                   # a producer that never creates its output directory
     os.makedirs(kv["--out"], exist_ok=True)
+    if sc.get("producer_symlink_sub"):
+        elsewhere = os.path.join(os.path.dirname(kv["--out"]), "elsewhere")
+        os.makedirs(elsewhere, exist_ok=True)
+        os.symlink(elsewhere, os.path.join(kv["--out"], "sub"))
+        open(os.path.join(kv["--out"], "sub", kv["--tag"] + "_b-_j-.npz"), "wb").write(b"unf:" + data)
     if not sc.get("producer_no_output"):
         open(os.path.join(kv["--out"], kv["--tag"] + "_b-_j-.npz"), "wb").write(b"unf:" + data)
     print("done")
@@ -158,7 +165,9 @@ class TestRerun(unittest.TestCase):
         r = URig()
         d = r.reused_dir
         os.environ["B2_SCENARIO"] = json.dumps({"producer_add_to_dir": str(d)})
-        self.assertEqual(r.go(r.steps(input_dirs=[str(d)])), job.STOP)
+        self.assertEqual(r.go(r.steps(input_dirs=[str(d)], input_files=[str(r.npz)], input_flags=["--bkg"],
+                                      sha_flags={"--expect-npz-sha256": str(r.npz), "--expect-bkg-sha256": "--bkg"})),
+                         job.STOP)
         self.assertIn(f"input dir {d} changed", r.stop())
 
     def test_the_output_dir_must_be_new_and_under_out(self):
@@ -322,6 +331,39 @@ class TestRerun(unittest.TestCase):
             u1.step_rerun = orig
         self.assertEqual(rc, job.STOP)
         self.assertIn("is not at the sha its producer recorded", r.stop())
+
+    # read u1-r2
+    def test_paths_must_be_absolute_and_normalized(self):
+        cases = [("--bkg", "reused/bkg.npz"), ("--bkg", "bkg.npz"), ("--out", None)]
+        for flag, val in cases:
+            r = URig()
+            s = r.rerun()
+            a = s["argv"]
+            if val is None:                               # the out dir spelled through ".."
+                a[a.index("--out") + 1] = s["out_dir"] + "/../unf"
+            else:
+                a[a.index(flag) + 1] = val
+            self.assertEqual(r.go(r.steps()[:2] + [s]), job.STOP, (flag, val))
+            self.assertIn("is not an absolute, normalized path", r.stop(), (flag, val))
+        r = URig()
+        alias = str(r.reused_dir) + "/../reused/bkg.npz"
+        s = r.rerun(inputs=[str(r.npz), alias]); s["argv"][s["argv"].index("--bkg") + 1] = alias
+        self.assertIn(r.go(r.steps()[:2] + [s]), (job.STOP, job.PREFLIGHT))   # binding 3's preflight may refuse first
+
+    def test_an_input_dir_must_hold_a_verified_input_file(self):
+        r = URig()
+        self.assertEqual(r.go(r.steps(input_dirs=[str(r.ns / "deploy")])), job.STOP)
+        self.assertIn("holds none of its verified input files", r.stop())
+
+    def test_the_driver_creates_the_output_dir_for_a_producer_that_does_not(self):
+        r = URig({"producer_no_mkdir": True})
+        self.assertEqual(r.go(r.steps()), 0, r.stop())
+
+    def test_an_output_under_a_symlinked_subdirectory_refuses(self):
+        r = URig({"producer_symlink_sub": True})
+        od = f"{r.ns}/out/unf"
+        self.assertEqual(r.go(r.steps(outputs=[f"{od}/sub/t_b-_j-.npz"])), job.STOP)
+        self.assertIn("at its own real path", r.stop())
 
     def test_an_expect_sha_flag_outside_sha_flags_refuses(self):
         r = URig()

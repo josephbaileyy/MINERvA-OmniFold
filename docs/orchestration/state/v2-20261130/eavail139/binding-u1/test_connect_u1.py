@@ -61,7 +61,8 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None, elapsed=3000, copy_src=True, rc=0):
+def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None, elapsed=3000, copy_src=True, rc=0,
+                   copy_atime=False):
     """per lane: steps.json (every step ended; each rerun's outputs and their shas), preflight.json, SHA256SUMS over
     out/'s top-level files, the copy-fu stage receipt, and the products under out/<step>/."""
     members, lines = {}, ["[b3] python 3.11.14"]
@@ -84,6 +85,8 @@ def fetch_scenario(rig, tamper=None, steps_outputs=None, extra=None, elapsed=300
                 rec = {"dst": a[a.index("--dst") + 1], "sha256": a[a.index("--sha256") + 1], "mode": "copy"}
                 if copy_src:
                     rec["src"] = a[a.index("--src") + 1]
+                rec["atime_changed"] = []
+                rec["reads"] = [{"path": a[a.index("--src") + 1], "opener": "O_NOATIME fd", "atime_changed": copy_atime}]
                 members["./" + os.path.relpath(st["receipt"], ROOT)] = json.dumps(rec).encode()
             log.append(e)
         fm = {f"./{lane}/out/steps.json": json.dumps(log).encode(),
@@ -200,7 +203,8 @@ class TestFetch(Case):
         for kw, why in (({"elapsed": 9001}, "within 9000 s on one node"),
                         ({"extra": {extra_name: b"x"}}, "an undeclared product"),
                         ({"copy_src": False}, "stage receipt does not name"),
-                        ({"rc": None}, "steps.json records rc None")):
+                        ({"rc": None}, "steps.json records rc None"),
+                        ({"copy_atime": True}, "stage receipt does not name")):        # read u1-r2
             r = self.rig(**kw)
             rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 7, (kw, out))

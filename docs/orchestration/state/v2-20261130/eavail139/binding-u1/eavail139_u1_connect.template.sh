@@ -499,7 +499,11 @@ for st in c["steps"]:
         src = a[a.index("--src") + 1] if "--src" in a[:-1] else None
         if not (f and re.fullmatch(r"[0-9a-f]{64}", str(rec.get(f))) and (pin is None or rec.get(f) == pin)
                 and (rec.get("dst") or rec.get("out")) == (st.get("outputs") or [None])[0]
-                and (src is None or (rec.get("mode") == "copy" and rec.get("src") == src))):   # read u1-r1
+                and (src is None or (rec.get("mode") == "copy" and rec.get("src") == src
+                                     # read u1-r2: the protected-read audit: no atime moved, every read O_NOATIME
+                                     and rec.get("atime_changed") == [] and isinstance(rec.get("reads"), list)
+                                     and rec["reads"] and all(isinstance(x, dict) and x.get("opener") == "O_NOATIME fd"
+                                                              and x.get("atime_changed") is False for x in rec["reads"])))):   # read u1-r1
             bad.append("%s: its stage receipt does not name its planned product at the pinned %s" % (st["name"], f))
         continue
     f = st.get("out_field")

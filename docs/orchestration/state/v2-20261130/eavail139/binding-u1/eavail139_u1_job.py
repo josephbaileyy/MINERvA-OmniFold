@@ -107,11 +107,20 @@ def check_binding(cfg, s, flags):
     for d in s.get("aux_dirs", []):
         if not any(within(d, t) for t in trees):
             raise Refused(STOP, f"{s['name']}: the aux directory {d} is not inside a pinned tree")
-    declared = set(s.get("inputs", [])) | set(s.get("input_dirs", [])) | set(s.get("aux_dirs", []))
     od = s["out_dir"]
+    declared = set(s.get("inputs", [])) | set(s.get("input_dirs", [])) | set(s.get("aux_dirs", []))
+    # read u1-r2: paths are compared as strings, so every path is absolute and normalized (no "..", ".", "//", no
+    # relative data file a producer would resolve against its working directory)
+    data_ext = (".npz", ".npy", ".root", ".json", ".txt", ".tsv")
+    for v in list(flags.values()) + sorted(declared) + [od] + list(s.get("outputs", [])) + list(s.get("absent_files", [])):
+        if ("/" in v or v.endswith(data_ext)) and not (v.startswith("/") and os.path.normpath(v) == v and "//" not in v):
+            raise Refused(STOP, f"{s['name']}: {v!r} is not an absolute, normalized path")
     loose = [v for v in flags.values() if v.startswith("/") and v not in declared and not within(v, od)]
     if loose:
         raise Refused(STOP, f"{s['name']}: the flag paths {loose} are not declared inputs, directories or outputs")
+    for d in s.get("input_dirs", []):                # read u1-r2: a directory operand is where verified files live
+        if not any(os.path.dirname(f) == d for f in s.get("input_files", [])):
+            raise Refused(STOP, f"{s['name']}: the input dir {d} holds none of its verified input files")
 
 
 def step_rerun(cfg, s, produced, log):
@@ -158,6 +167,10 @@ def step_rerun(cfg, s, produced, log):
         raise Refused(STOP, f"{s['name']}: {s['out_flag']} must be the new directory {od} under {cfg['out']}")
     if not s["outputs"] or any(not base.under(p, od) for p in s["outputs"]):
         raise Refused(STOP, f"{s['name']}: its outputs must lie under {od}")
+    try:                                              # read u1-r2: the driver makes the new, empty output directory
+        os.mkdir(od, 0o700)                           # itself (exclusively), so a producer that does not is served
+    except OSError as e:
+        raise Refused(STOP, f"{s['name']}: cannot create the new output directory {od}: {e}") from None
     rc, sout, err = base.run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + argv, s["tool_cwd"])
     log[-1]["rc"] = rc
     base.signal_stop(s, rc)

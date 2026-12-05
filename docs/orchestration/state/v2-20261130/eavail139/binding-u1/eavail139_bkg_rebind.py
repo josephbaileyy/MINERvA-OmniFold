@@ -13,16 +13,19 @@ its background dump is unchanged, so the pairing is stale while the background i
 - the patch leaves every reco-level column equal: binding 1 run2's C-NULL pass includes MCreco
   (binding1/receipts/fetch-run2-20261203/READOUT.txt:21), and every patch step's receipt carries its own C-NULL list.
 
-Usage: eavail139_bkg_rebind.py --bkg ORIG --bkg-sha256 S1 --patched NPZ --patched-sha256 S2 --out NEW
+Usage: eavail139_bkg_rebind.py --bkg ORIG --bkg-sha256 S1 --patched NPZ --patched-sha256 S2 --source-sha256 S0 --out NEW
+       (S0: the PINNED sha of the original dump the patch was made from; read u1-r2: provenance is never self-asserted)
 
 Refusals (exit 2), each before any write: either input is not a regular one-link file at its pinned sha (each read
 once through an O_NOFOLLOW fd, the bytes hashed and parsed from that one read); the patched npz carries no
-eavail139_source_sha256 (it was not made by the patch tool); the background dump's array keys are not EXACTLY
+eavail139_source_sha256, or that record is not one 64-hex string equal to --source-sha256 (the pinned original);
+its MCreco has no row/column shape the background's bkg_reco columns can match; the background dump's array keys are not EXACTLY
 bkg_reco, bkg_w, bkg_nd and meta (no truth-level array can ride along); its meta is not a JSON object whose
 npz_sha256 is the patched npz's eavail139_source_sha256 (the background was paired with the very dump that was
 patched); OUT exists. The output holds the three arrays unchanged (re-read and compared, dtype, shape and bytes) and
 the meta with npz_sha256 set to the patched sha, plus eavail139_rebound_from (the original's sha) and
-eavail139_rebind_code_sha256. Written as OUT.eavail139-partial and renamed; stdout: one JSON object.
+eavail139_rebind_code_sha256. Written as OUT.eavail139-partial and published by link (exclusive: an OUT made by
+another writer meanwhile is never replaced); stdout: one JSON object.
 """
 import argparse
 import hashlib
@@ -45,7 +48,7 @@ class Refused(Exception):
 def read_pinned(path, want):
     """one O_NOFOLLOW read of a regular one-link file; its sha must be the pin"""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)    # read u1-r2: a FIFO never blocks the open
     except OSError as e:
         raise Refused(f"{path}: {e}") from None
     try:
@@ -72,14 +75,23 @@ def rebind(a):
         raise Refused(f"{a.out} (or its partial) exists")
     bdata, pdata = read_pinned(a.bkg, a.bkg_sha256), read_pinned(a.patched, a.patched_sha256)
     with np.load(io.BytesIO(pdata), allow_pickle=False) as pz:
-        if "eavail139_source_sha256" not in pz.files:
-            raise Refused(f"{a.patched} records no eavail139_source_sha256: it was not made by the patch tool")
-        source = str(np.asarray(pz["eavail139_source_sha256"]).item())
+        if "eavail139_source_sha256" not in pz.files or "MCreco" not in pz.files:
+            raise Refused(f"{a.patched} records no eavail139_source_sha256 or MCreco: it was not made by the patch tool")
+        src = np.asarray(pz["eavail139_source_sha256"])
+        reco_cols = np.asarray(pz["MCreco"]).shape
+    if src.shape != () or src.dtype.kind != "U":
+        raise Refused(f"{a.patched}'s eavail139_source_sha256 is not one string")
+    source = str(src.item())
+    if len(source) != 64 or any(c not in "0123456789abcdef" for c in source) or source != a.source_sha256:
+        raise Refused(f"{a.patched} names its source {source!r}, not the pinned original {a.source_sha256}")
     with np.load(io.BytesIO(bdata), allow_pickle=False) as bz:
         if sorted(bz.files) != sorted(KEYS):
             raise Refused(f"{a.bkg} holds arrays {sorted(bz.files)}, not exactly {sorted(KEYS)}")
         arrays = {k: np.asarray(bz[k]) for k in ARRAYS}
         meta_raw = np.asarray(bz["meta"])
+    if len(reco_cols) != 2 or arrays["bkg_reco"].ndim != 2 or arrays["bkg_reco"].shape[1] != reco_cols[1]:
+        raise Refused(f"{a.bkg}'s bkg_reco columns {arrays['bkg_reco'].shape} are not the patched npz's reco columns "
+                      f"{reco_cols}")
     if meta_raw.shape != () or meta_raw.dtype.kind not in "U":
         raise Refused(f"{a.bkg}'s meta is not one string")
     try:
@@ -101,7 +113,12 @@ def rebind(a):
                 for k in ARRAYS):
             os.unlink(part)
             raise Refused("the written arrays are not the original's")
-    os.rename(part, a.out)
+    try:
+        os.link(part, a.out)                          # read u1-r2: exclusive publication
+    except OSError as e:
+        os.unlink(part)
+        raise Refused(f"cannot publish {a.out}: {e}") from None
+    os.unlink(part)
     out_sha = hashlib.sha256(open(a.out, "rb").read()).hexdigest()
     return {"mode": "bkg-rebind", "bkg": a.bkg, "bkg_sha256": a.bkg_sha256, "patched": a.patched,
             "patched_sha256": a.patched_sha256, "source_sha256": source, "out": a.out, "out_sha256": out_sha,
@@ -110,7 +127,7 @@ def rebind(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for k in ("--bkg", "--bkg-sha256", "--patched", "--patched-sha256", "--out"):
+    for k in ("--bkg", "--bkg-sha256", "--patched", "--patched-sha256", "--source-sha256", "--out"):
         ap.add_argument(k, required=True)
     a = ap.parse_args(argv)
     try:

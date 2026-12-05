@@ -107,12 +107,13 @@ def pins(repo):
     man = {}                                          # read u1-r1: exact rows of run2's manifest, never a suffix
     for r in open(os.path.join(repo, B1MAN)).read().splitlines():
         f = r.split("\t")
-        if len(f) == 3 and f[0] in ("fetch-run2-20261203/out/of_inputs_5d_v2.npz",):
-            if f[0] in man:
+        if len(f) == 3 and f[0] == "fetch-run2-20261203/out/of_inputs_5d_v2.npz":
+            if f[0] in man:                            # read u1-r2: keyed by the full row path, so a repeat refuses
                 sys.exit(f"REFUSED: {f[0]} is recorded twice in {B1MAN}")
-            man[f[0].rsplit("/", 1)[1]] = f[2].strip()
-    if sorted(man) != ["of_inputs_5d_v2.npz"]:
+            man[f[0]] = f[2].strip()
+    if sorted(man) != ["fetch-run2-20261203/out/of_inputs_5d_v2.npz"]:
         sys.exit(f"REFUSED: run2's manifest does not record A1 exactly once")
+    man = {"of_inputs_5d_v2.npz": man["fetch-run2-20261203/out/of_inputs_5d_v2.npz"]}
     a2 = json.loads(open(os.path.join(repo, B1OUT, "A2.stdout.txt")).read())
     if a2.get("source_dir") != OLD_BANK or a2.get("out_dir") != BANK:
         sys.exit("REFUSED: binding 1's A2 receipt is not the copy of the original bank into bank_v2")
@@ -297,16 +298,19 @@ def p_fetch_pins(repo, fetch):
 REBIND = "eavail139_bkg_rebind.py"
 
 
-def rebind_step(name, bkg, patched, lane_ns):
-    """read u1-r1 (the director's option A): the unchanged, reco-level background re-paired to the patched npz"""
+def rebind_step(name, bkg, patched, source, lane_ns):
+    """read u1-r1 (the director's option A): the unchanged, reco-level background re-paired to the patched npz; read
+    u1-r2: the patched npz's own provenance must equal the PINNED original dump (source, verified in-job)"""
     od = f"{lane_ns}/out/{name}"
     out = f"{od}/{os.path.basename(bkg)}"
-    a = ["--bkg", bkg, "--bkg-sha256", "__SHA__", "--patched", patched, "--patched-sha256", "__SHA__", "--out", out]
+    a = ["--bkg", bkg, "--bkg-sha256", "__SHA__", "--patched", patched, "--patched-sha256", "__SHA__",
+         "--source-sha256", "__SHA__", "--out", out]
     return {"name": f"rerun-{name}", "kind": "rerun", "tool": f"{ROOT_B}/deploy/{BINDING}/{REBIND}",
             "tool_cwd": f"{ROOT_B}/deploy", "argv": a, "flags": ["--bkg", "--bkg-sha256", "--patched",
-            "--patched-sha256", "--out"], "input_flags": ["--bkg", "--patched"], "input_files": [], "input_dirs": [],
-            "absent_files": [], "sha_flags": {"--bkg-sha256": "--bkg", "--patched-sha256": "--patched"},
-            "out_flag": None, "out_dir": od, "outputs": [out], "inputs": [bkg, patched]}, out
+            "--patched-sha256", "--source-sha256", "--out"], "input_flags": ["--bkg", "--patched"],
+            "input_files": [source], "input_dirs": [], "absent_files": [],
+            "sha_flags": {"--bkg-sha256": "--bkg", "--patched-sha256": "--patched", "--source-sha256": source},
+            "out_flag": None, "out_dir": od, "outputs": [out], "inputs": [bkg, patched, source]}, out
 
 
 def unfold_step(name, hd, npz, bkg, tag, od, seed_flag):
@@ -328,9 +332,10 @@ def ub_steps(task, inv, ppin, hist, lane_ns):
         v = task
         npz, bkg = f"{P_ROOT}/mp1/out/mp1_{v}_v2.npz", f"{MP1}/lateral/lat_{v}_bkg.npz"
         hd = f"{ROOT_B}/deploy-{hist['s5p_numerics.py'][:8]}"
-        rb, rbkg = rebind_step(f"bkg_{v}", bkg, npz, lane_ns)
+        src = f"{MP1}/lateral/lat_{v}.npz"
+        rb, rbkg = rebind_step(f"bkg_{v}", bkg, npz, src, lane_ns)
         return [rb, unfold_step(f"mp1s1_{v}", hd, npz, rbkg, f"mp1s1_{v}", f"{lane_ns}/out/mp1s1_{v}", [])], \
-            {npz: ppin[npz], bkg: pin(bkg)}
+            {npz: ppin[npz], bkg: pin(bkg), src: pin(src)}
     hd = f"{ROOT_B}/deploy-{hist['fd_ct_period_inputs.py'][:8]}"
     glue = f"{ROOT_B}/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py"
     steps, shas = [], {}
@@ -364,15 +369,16 @@ def ub_steps(task, inv, ppin, hist, lane_ns):
                 shas[q] = pin(q)
             shas[zp], shas[zp + ".eavail139.json"] = ppin[zp], ppin[zp + ".eavail139.json"]
         ins = [a[a.index(f) + 1] for f in flags_in] + files
-        steps.append({"name": f"rerun-check_{x}", "kind": "rerun", "tool": glue, "tool_cwd": f"{hd}/nd-unfolding",
+        steps.append({"name": f"rerun-check_{x}", "kind": "rerun", "tool": glue, "tool_cwd": f"{ROOT_B}/deploy",
                       "argv": a, "flags": [t for t in a if t.startswith("--")], "input_flags": flags_in,
-                      "input_files": files, "input_dirs": [], "sha_flags": sf, "out_flag": None, "out_dir": od,
+                      "input_files": files, "input_dirs": [], "aux_dirs": [f"{hd}/nd-unfolding"], "absent_files": [],
+                      "sha_flags": sf, "out_flag": None, "out_dir": od,
                       "outputs": [f"{od}/check_{x}.json", f"{od}/truth_{x}.npz"], "inputs": ins})
     # job A's unfold row (ct5b_unfold_ALL_s42) runs fd_ct_period_inputs.py unfold, whose run_unfold (@2c960659:309-328)
     # only builds this s5p_numerics.py argv from check_ALL's receipt; with the bkg re-paired it is run directly, at the
     # same pin, so the reviewed check_v2 receipt is not edited (check_v2 still runs per period as the validation)
     patched_all, bkg_all = f"{P_ROOT}/b5/out/b5_ALL_v2.npz", f"{B5}/dumps/lat_ALL_bkg.npz"
-    rb, rbkg = rebind_step("bkg_ALL", bkg_all, patched_all, lane_ns)
+    rb, rbkg = rebind_step("bkg_ALL", bkg_all, patched_all, f"{B5}/dumps/lat_ALL.npz", lane_ns)
     steps += [rb, unfold_step("unfold_ALL", hd, patched_all, rbkg, "5b_ALL", f"{lane_ns}/out/unf_ALL",
                               ["--estimator-seed", "42"])]
     return steps, shas

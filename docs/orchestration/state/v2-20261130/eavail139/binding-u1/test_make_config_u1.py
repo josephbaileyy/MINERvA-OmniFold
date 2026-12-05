@@ -92,6 +92,25 @@ class TestBuild(unittest.TestCase):
                 if s["kind"] == "verify" and s["path"].startswith("/pscratch/sd/j/josephrb/eav139-b3-p/"):
                     self.assertEqual(s["sha256"], sums[s["path"]])
 
+    def test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks(self):
+        """read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first"""
+        sys.path.insert(0, str(HERE))
+        import eavail139_u1_job as u1
+        a, b = self.out("ua-bind"), self.out("ub-bind")
+        self.assertEqual(build("ua", str(SHARED["clone"]), a)[0], 0)
+        self.assertEqual(build("ub", str(SHARED["clone"]), FETCH, b)[0], 0)
+        n = 0
+        for d in (a, b):
+            for name, data in tree(d).items():
+                if not name.startswith("config-"):
+                    continue
+                cfg = json.loads(data)
+                for s in cfg["steps"]:
+                    if s["kind"] == "rerun":
+                        u1.check_binding(cfg, s, u1.parse_flags(s))
+                        n += 1
+        self.assertGreater(n, 40)
+
     def test_ub_refuses_a_receipt_that_disagrees_with_sha256sums(self):
         clone = SHARED["clone"]
         d = clone / FETCH / "out/mp1/out"

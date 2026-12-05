@@ -43,6 +43,13 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('u1', 'R2_NORMALIZE_OFF', 'if ("/" in v or v.endswith(data_ext)) and not (v.startswith("/") and os.path.normpath(v) == v and "//" not in v):', 'if False:', 'test_paths_must_be_absolute_and_normalized'),
+    ('u1', 'R2_DIR_HOLDS_FILE_OFF', '        if not any(os.path.dirname(f) == d for f in s.get("input_files", [])):', '        if False:', 'test_an_input_dir_must_hold_a_verified_input_file'),
+    ('u1', 'R2_MKDIR_OFF', '        os.mkdir(od, 0o700)                           # itself (exclusively), so a producer that does not is served', '        pass', 'test_the_driver_creates_the_output_dir_for_a_producer_that_does_not'),
+    ('u1', 'R2_REALPATH_OFF', ' or st.st_nlink != 1 or os.path.realpath(p) != p:', ' or st.st_nlink != 1:', 'test_an_output_under_a_symlinked_subdirectory_refuses'),
+    ('rb', 'RB_SOURCE_PIN_OFF', ' or source != a.source_sha256:', ':', 'test_read_u1_r2_provenance_is_pinned_not_self_asserted'),
+    ('rb', 'RB_COLS_OFF', 'if len(reco_cols) != 2 or arrays["bkg_reco"].ndim != 2 or arrays["bkg_reco"].shape[1] != reco_cols[1]:', 'if False:', 'test_read_u1_r2_bkg_reco_columns_match_the_reco_columns'),
+    ('rb', 'RB_LINK_TO_RENAME', '        os.link(part, a.out)                          # read u1-r2: exclusive publication', '        os.replace(part, a.out); open(part, "w").close()', 'test_read_u1_r2_publication_never_replaces_a_new_output'),
     ('rb', 'RB_KEYS_EXACT_OFF', 'if sorted(bz.files) != sorted(KEYS):', 'if False:', 'test_an_extra_or_changed_array_key_refuses_with_no_output'),
     ('rb', 'RB_PAIRING_OFF', 'if not isinstance(meta, dict) or meta.get("npz_sha256") != source:', 'if not isinstance(meta, dict):', 'test_a_background_paired_with_another_dump_refuses'),
     ('rb', 'RB_PIN_OFF', '    if got != want:', '    if False:', 'test_pins_links_and_an_existing_output_refuse'),
