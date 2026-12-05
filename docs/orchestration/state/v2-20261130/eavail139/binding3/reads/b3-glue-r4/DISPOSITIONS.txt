@@ -1,0 +1,24 @@
+Binding 3, 2f glue, read round 4 (the LAST under the director's cap of 4), codex-school2 only (Grok was READY at
+rounds 2 and 3), on 5bd6605b. Verdict NOT READY, no BLOCKER: of its round-3 items, the two MAJORs and the MINOR CLOSED;
+codex 10 OPEN (narrower); the second residual OPEN as wider than stated; new in the changed lines: 2 MAJOR, 1 MINOR.
+Under the cap there is no fifth round: these are fixed in r1.4 and go to the director with their tests and mutants, for
+the director to accept or to rule otherwise. Tests 67, mutants 64/64 (each killed by its named test; an ERROR or a
+timeout is INVALID).
+
+codex 10 (an opt-in test still turned ANY listed input-error class into a failure) -> FIXED: each escape test names
+   the ONE class its input provokes (json.JSONDecodeError for the malformed receipt and the multi-element meta,
+   KeyError for the meta-only bkg, ImportError for ROOT, FileNotFoundError for the missing lat_zero); the
+   non-object-receipt case refuses without an exception and opts in to nothing. Any other exception stays an ERROR.
+second residual wider than stated (R2's byte count looked the merge up by path; the merge receipt was outside the
+   input guard) -> FIXED: omnifile_bytes is compared with the size of the hashed fd; the merge's .json receipt is an
+   input of the link/regular-file guard. The residual as now stated (fdc's own readers open by path) is the only
+   remaining part.
+M  relative inputs were checked at the wrong path -> FIXED: every input is made absolute before its components are
+   lstat'ed. Test test_a_relative_input_path_is_checked_where_it_is. Mutant NO_LINKS_RELATIVE_UNRESOLVED.
+M  the merge receipt bypassed the regular-file guard (a FIFO would block the R6 read) -> FIXED (above). Test
+   test_a_non_regular_merge_receipt_refuses (a FIFO, with a feeder that writes only if a reader opens it, so neither
+   the test nor its mutant can hang). Mutant MERGE_RECEIPT_UNGUARDED.
+m  the device-number mutant failed on a missing key, not on a device mismatch -> FIXED: ident_of builds the identity
+   from IDENT itself, so the mutant adds st_dev consistently to the fd identity and the comparison, and
+   test_another_device_number_is_not_a_refusal kills it on the mismatch.
+The mutation runner now scores a test-run timeout INVALID (the director, 2026-12-04).

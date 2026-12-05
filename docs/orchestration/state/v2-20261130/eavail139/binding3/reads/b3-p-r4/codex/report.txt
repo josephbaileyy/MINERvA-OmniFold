@@ -1,0 +1,30 @@
+## Round 4 delta check
+
+Reviewed the files for `8c611d3266c3508f2d542c0e876f68c4be745f7b`. I checked the supplied test receipts and ran read-only probes of the changed guards. The fixture-writing suites were reviewed through their receipts.
+
+### FIXED items
+
+- **CLOSED — Startup hooks.** Both batch `python3` invocations use `-I`, and the named static test checks both. `eavail139_b3p.sbatch.template:36`, `eavail139_b3p.sbatch.template:44`, `test_connect_b3p.py:409`, `receipt-test_connect_b3p_run.txt:59`
+- **CLOSED — pT production comparison.** `denominators_both_paths` calls the helper tested with pT-only, q3-only, and E_avail-only moves. Removing pT from that helper kills the test. `eavail139_equiv.py:168`, `eavail139_equiv.py:236`, `test_eavail139_equiv.py:159`, `receipt-mutants-b3-run.txt:2`
+- **CLOSED — Zero denominator.** The one-display-unit quota fixture reaches the new refusal and asserts exit 7 and the quota diagnostic. `eavail139_b3p_connect.sh:200`, `test_connect_b3p.py:425`, `receipt-test_connect_b3p_run.txt:57`
+- **CLOSED — Unlink after publication.** Injected `EIO` leaves the published manifest in place and the job exits 0. Both fetch filters exclude the leftover partial name. `eavail139_b3_job.py:934`, `eavail139_b3p_connect.sh:324`, `eavail139_b3p_connect.sh:337`, `test_eavail139_b3_job.py:1072`, `receipt-test_b3_job_run.txt:1253`
+- **OPEN — Item 1, verify-to-reader identity.** The tests catch changes visible at either endpoint. If MP-1’s `merged` directory is temporarily replaced during the tool’s read and restored before the final check, both driver checks see the verified inode while the tool reads a different ROOT file. The driver checks the receipt for the path and never compares the recorded read identity with the verify-time identity. `eavail139_b3_job.py:371`, `eavail139_b3_job.py:389`, `eavail139_b3_job.py:417`, `config-p-mp1.json:376`, `test_eavail139_b3_job.py:653`, `test_eavail139_b3_job.py:670`
+- **CLOSED — Item 2, equivalence wording.** Section 1b now states equality under E1–E3 after in-memory alignment. The existing tests cover alignment and the one-ULP acceptance rule. `EAVAIL139-BINDING-3.md:73`, `test_eavail139_equiv.py:23`, `test_eavail139_equiv.py:198`
+- **OPEN — Item 3, fetch evidence.** The named test exercises empty, truncated, and null-end logs and invalid stage receipts. The stage receipt check enforces the configured product and pin. The step-log check still accepts invalid completion evidence. `eavail139_b3p_connect.sh:420`, `eavail139_b3p_connect.sh:435`, `test_connect_b3p.py:634`, `receipt-test_connect_b3p_run.txt:18`
+- **OPEN — Item 4, tar member restriction.** The named test exercises and rejects `./mp1/deploy/extra.txt`. The new guard still admits regular files at the family and output-directory paths themselves. `eavail139_b3p_connect.sh:339`, `test_connect_b3p.py:649`, `receipt-test_connect_b3p_run.txt:20`
+- **CLOSED — Item 7, caffeinate before SSH.** Every SSH call goes through the liveness check. In the named test, killing caffeinate during the first stub call keeps the next SSH call from starting and produces the refusal on the wrapper’s stdout. `eavail139_b3p_connect.sh:146`, `test_connect_b3p.py:418`, `receipt-test_connect_b3p_run.txt:58`
+- **CLOSED — Item 8, four test gaps.** The tests exercise manifest ENOSPC, NaN in a non-E_avail MCgen column, a same-size rewrite with restored mtime before redump, and protected-omnifile refusal with the receipt in a separate directory. `test_eavail139_b3_job.py:1055`, `test_eavail139_equiv.py:90`, `test_eavail139_b3_job.py:687`, `receipt-mutants-b3-run.txt:5`, `test_equiv_source_path.py:70`, `receipt-test_equiv_source_path_linux_run.txt:1`
+
+### Director residuals
+
+- **5 — No.** One A1 compression ratio is an estimate. At the passing `17.963 TiB / 20.00 TiB` boundary, 40 GiB of actual additions would take usage above 18 TiB. The margin to full quota cannot enforce the director’s 90% cap. `fill_connect_b3.py:35`, `fill_connect_b3.py:67`, `eavail139_b3p_connect.sh:205`, `test_connect_b3p.py:432`
+- **9 — Yes, for a first run with serialized submissions.** The second snapshot and `sbatch` are separate calls. This is safe under the stated single-operator assumption if no other process submits for the account in that interval. `DISPOSITIONS-r3.txt:34`, `eavail139_b3p_connect.sh:291`
+- **6 — Yes, with one deploy writer.** A failed remote `git status` aborts deployment, and compute rejects non-plain index entries. The list is opened twice, so the judgment assumes it stays stable between those reads. `eavail139_b3p_connect.sh:261`, `eavail139_b3p_connect.sh:265`, `eavail139_b3p.sbatch.template:31`, `eavail139_b3p.sbatch.template:34`
+
+### Defects in changed lines
+
+- **MAJOR — The new step-log guard accepts contradictory evidence.** Supply `steps.json` with the expected names in order, `"end": true` on every row, and `"rc": 137` on the final tool row. With its matching manifest hash and the other happy-fetch evidence, the guard accepts it. `eavail139_b3p_connect.sh:420`, `eavail139_b3p_connect.template.sh:413`
+- **MINOR — The new tar guard misses short paths.** A STOP archive containing a regular member `./mp1/out` and no MP-1 receipts writes a file at `OUT/out/mp1/out` before reporting the job STOP. That member is outside the intended `<family>/out/<file>` or `<family>/stage/<file>` layout. `eavail139_b3p_connect.sh:339`, `eavail139_b3p_connect.template.sh:332`
+- **MINOR — The final submit guard reports the wrong exit code.** If caffeinate exits after the second queue snapshot and before `sbatch`, `ssh_live` refuses correctly, but the command substitution turns its exit 3 into exit 6 and adds a misleading submission-failed diagnostic. No `sbatch` call occurs. `eavail139_b3p_connect.sh:147`, `eavail139_b3p_connect.sh:292`, `eavail139_b3p_connect.template.sh:285`
+
+NOT READY
