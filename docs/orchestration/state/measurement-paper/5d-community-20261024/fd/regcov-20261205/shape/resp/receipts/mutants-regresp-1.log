@@ -1,0 +1,26 @@
+# mutants_regresp.py receipt 2026-12-05T18:39:39Z
+# 97fc66503a6650f899347465490df4cbd0b3205407d844d4cedbf4584770bdf4  regresp.py
+# f73d56a78044a76945f6291a17a01b204523685d975e6419c5b135d2078b07e4  test_regresp.py
+# c342cdcf36897125bf5095e2b7d0d74cccab13ba563bfc243e7009e046abcddd  mutants_regresp.py
+# ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365  ../regshape.py
+# aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6  ../../regcov.py
+BASELINE rc=0 failed=[]
+shift-no-half: KILLED rc=1 by=['test_common_scale_response_cancels_in_shares', 'test_crep_resp_on_the_committed_cells', 'test_shifts_and_blocks']
+xtalk-summed: KILLED rc=1 by=['test_common_scale_response_cancels_in_shares', 'test_crep_resp_on_the_committed_cells', 'test_shifts_and_blocks']
+rank-species-gone: KILLED rc=1 by=['test_rank_refusals']
+rank-vresp-gone: KILLED rc=1 by=['test_rank_refusals']
+crep-tolerance-off: KILLED rc=1 by=['test_crep_resp']
+crep-no-total: KILLED rc=1 by=['test_crep_resp']
+prev2-matrices-gone: KILLED rc=1 by=['test_prev2']
+prev2-class-gone: KILLED rc=1 by=['test_prev2']
+combined-without-resp: KILLED rc=1 by=['test_class_from_combined_and_change_flag', 'test_combined_contrast']
+z-combined-no-vrho: KILLED rc=1 by=['test_combined_contrast']
+class-from-field: KILLED rc=1 by=['test_class_from_combined_and_change_flag', 'test_combined_contrast']
+changed-flag-inverted: KILLED rc=1 by=['test_class_from_combined_and_change_flag', 'test_combined_contrast']
+dr-sigma-field-only: KILLED rc=1 by=['test_combined_contrast']
+total-resp-wrong: KILLED rc=1 by=['test_combined_contrast', 'test_common_scale_response_cancels_in_shares']
+share-shift-not-relative: KILLED rc=1 by=['test_combined_contrast']
+caveat-check-gone: KILLED rc=1 by=['test_caveat']
+module-sha-check-gone: KILLED rc=1 by=['test_module_pins', 'test_own_stop_is_recorded']
+v12-missing-uncaught: KILLED rc=1 by=['test_own_stop_is_recorded']
+TALLY killed=18 survived=0 of 18

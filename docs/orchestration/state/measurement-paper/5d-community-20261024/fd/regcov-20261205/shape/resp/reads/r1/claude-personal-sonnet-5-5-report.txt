@@ -1,0 +1,111 @@
+Done reading. The computation holds up, but the draft sentence needs three fixes before it is ready. All numbers below are read from, or are arithmetic on, the committed JSON records and the note. I ran no code and wrote nothing.
+
+Paths are relative to `inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/`, except those beginning `nd-unfolding/`, `docs/` or `…/cresp/`, which are relative to `inputs/` (the last under `inputs/docs/orchestration/state/measurement-scoping/assigned-uncertainties/`).
+
+## 1. Code against design: YES
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| Species shifts and blocks | YES | `d = (U x_p1 − U x_m1)/2`, `C = d dᵀ`: `shape/resp/regresp.py:59-71` |
+| Cross-talk not summed | YES | `V_resp` sums `PRIMARY` only: `:70`. Reported beside it: `:153`, `:169` |
+| C-REP-RESP before region values | YES | Called at `:188-192`; U5 is first formed at `:196` |
+| C-PREV2 | YES | `:113-130`, called at `:204`. Compares V5, V_r, f_T and each region's r, σ_r, ρ, z and class |
+| C-RANK | YES | `:86-94`, called at `:136` |
+| C-PSD | YES | Applied to `V5 + V_resp` and `V_r + V_r,resp`: `:141-142` |
+| `sqrt_var` | YES | Stops on NaN or on negatives beyond rounding, clips rounding-level negatives: `:74-78`, used at `:148` |
+| Combined z and double-ratio σ | YES | `:158`, `:161` |
+| Class from combined z | YES | `:163` |
+| `class_changed_by_response` | YES | `:164-165` |
+
+I found no computational defect. There are three minor robustness or record points:
+- The v1.1 `prev_check` result (`:203` calls it and discards the return) and `c_norm_max_left` are not written to `resp.json`. The controls run, but the record does not show their values.
+- `bc.species_block` at `:189` can raise `SystemExit`, which is caught only around `load_product` (`:180-183`). That failure would leave no `stop` record.
+- (b)'s NuWro values are stored, with `printed_predictions = ["tune"]`. They must stay unprinted.
+
+## 2. C-REP-RESP: YES
+
+All six deviations in `shape/resp/run-1/resp.json:118-128` are far inside 1e-9:
+
+| Key | Max relative deviation |
+|---|---|
+| `C_resp_proton` | 2.65e-13 |
+| `C_resp_meson` | 5.24e-14 |
+| `C_resp_em` | 1.50e-13 |
+| `C_resp_other` | 3.15e-13 |
+| `C_resp_xtalk` | 7.33e-14 |
+| `C_resp` | 1.15e-14 |
+
+The comparison is against `…/cresp/cresp.json:86-194` (`regresp.py:97-110`). It covers per-cell σ only, which is all that record holds.
+
+## 3. The record: YES
+
+| Quantity | (b) | (a1) |
+|---|---|---|
+| Field share variance (`shape.json:70-95`) | 8.6965e-6 | 9.960e-7 |
+| Response share variance (`resp.json:48-73`) | 9.0829e-5 | 1.5650e-6 |
+| Combined relative share σ | 2.622% | 2.333% |
+| z_shape,combined against Tune v1 (not a calibrated significance) | **+1.9547** | −1.4580 |
+| Field-only z (not a calibrated significance) | +6.61 | −2.33 |
+
+(b)'s double ratio is 1.05402 ± 0.02764. All of these match `resp.json`.
+
+**What drives (b)'s class change: YES, the response variance.** Central values are unchanged, and the response variance is about 10 times the field variance. Meson (−2.12%) is about 72% of the response variance, so "chiefly" is fair. Meson alone would not have changed the class, though: z would be about 2.27. The class drops below 2 only with all four species included.
+
+**Is 2.5% plausible: YES.**
+- A share shift is the region's fractional shift minus the total's. The total barely moves (0.14% σ; meson −0.12%), so little cancels.
+- (b)'s own meson shift is therefore about −2.24%.
+- The note's overlapping cells have response σ of 1.55–3.71% (`docs/analysis-note/values_fived16.tex:3238-3252`).
+
+**The margin is thin.** z = 1.955 against a threshold of 2. A response σ only about 2.5% smaller (2.44% instead of 2.50%) would restore SHARE-ABOVE-MODEL.
+
+## 4. Tests: YES for the arithmetic; the run's wiring is not covered
+
+The 13 tests pass, and 18 of 18 mutants are killed with a passing baseline. Their code hash matches `resp.json`'s `97fc6650…`. They cover the shifts, cross-talk exclusion, rank, the C-REP-RESP and C-PREV2 comparators, the combined z, and the class source.
+
+Important gaps:
+- **No test runs `stage()` through.** Judging by the test code, deleting or reordering the calls to `crep_resp`, `prev2`, `check_crep`, `prev_check` or the `species_block` comparison would go unnoticed. The run record shows `c_rep_resp` and `c_prev2` did run.
+- **C-PSD has no test or mutant in v1.3**, for either the `M.psd` calls or the `sqrt_var` stop.
+- **A failing product (C-IN through `load_product`) is not exercised.**
+
+## 5. Dropping run-period and prior-shape: YES, with limits
+
+Both terms are sums of outer products with non-negative weights (`docs/analysis-note/appA_methods.tex:58,60`). So J C Jᵀ is positive semidefinite, each share variance can only grow, and |z| cannot rise. Neither can restore a class.
+
+The argument does not cover these, any of which could raise a z:
+- **Changed central values.** Examples are a bias, period or prior correction, or another unfolding algorithm.
+- **A negative cross-covariance** between the response and the terms already included. Adding V_resp assumes they are independent.
+- **A smaller response term.** The shifts come from single unjittered unfolds, and noise in d inflates d dᵀ. `…/cresp/CRESP-REPORT.md:151-170` infers about 2% of the variance at a median cell. That is below the roughly 4.9% variance reduction (b) would need, but it was not measured on the shares. The assigned species shift sizes matter at the same level.
+
+**Inflation** is not one of the dropped fetches, but the draft says it too "can only widen". On the sixteen cells it rescales eigenvalues by factors above 1 (`sec5_multidim.tex:94`, `appC_supplementary.tex:114`). It is not defined on region shares, so for this paragraph that claim is **UNSURE**.
+
+## 6. The proposed sentence: NO as drafted
+
+**Supported:**
+- The 1.13 ratio and the cancellation of the common normalization.
+- (a)'s 0.181 ± 2.9% (relative), Tune v1's 0.183 and z = −0.3.
+- The half-region z values of −1.5 and 0.2.
+- (b)'s 0.380 ± 2.6%, 0.361, 5.4% ± 2.8% and field-only 0.8%.
+- The NuWro label, printed for (a) only, and its z = 1.7.
+- The coverage count of 1 to 14 of 300 and its section (`sec5_multidim.tex:169`).
+- None of the banned phrases appears, and every z carries the "not calibrated" label.
+
+**Problems:**
+1. **(b)'s z is wrong.** The record gives 1.9547, which is 1.95, not 1.9. At one decimal it rounds to 2.0, which would look as if it met the threshold, so print two decimals.
+2. **(a1)'s class change is missing.** It went from SHARE-BELOW-MODEL to CONSISTENT (`resp.json:201-224`). Design §4 (`shape/resp/DESIGN.md:58-63`) says the text must state that the response term changed it. For (a1) the main species is proton (1.54%), not meson (0.97%).
+3. **The NuWro clause asserts a difference.** "Has a smaller low-recoil share" at z = 1.7 contradicts the paragraph's own standard, under which |z| up to 1.95 "agrees". It also reads as a low-recoil discrepancy.
+
+**Recommended, not blocking:**
+- Replace "every region's share agrees" with "no region's share differs from Tune v1's by two or more of these uncertainties". (b) is at 1.95.
+- The coverage clause should say the score used the unscaled statistical-and-systematic covariance. As written, it implies inflation was included.
+- Mark the ± percentages as relative.
+- Limit "can only widen" to the prior-shape and run-period terms.
+
+**Suggested replacement wording:**
+- **Omitted terms:** "it omits the inflation term of the reported covariance, and its prior-shape and run-period terms, which can only widen it; no coverage test has been made for it."
+- **Overall result:** "With that uncertainty, no region's share differs from Tune v1's by two or more standard uncertainties, so …"
+- **Halves:** "Of its two halves at q3 = 0.6 GeV/c, the lower has a share 3.3% ± 2.3% (relative) below Tune v1's (z = −1.5, not a calibrated significance). With the field-standard uncertainty alone (1.5%) it would have been classed below Tune v1; the energy-response term, here chiefly the proton response, changed that. The upper half also agrees (z = 0.2, not a calibrated significance)."
+- **(b):** "(z = 1.95, not a calibrated significance)."
+- **NuWro:** "NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, gives a low-recoil share of 0.172, also within two uncertainties of the data's (z = 1.7, not a calibrated significance)."
+- **Coverage:** "The initial sixteen-cell score, with the unscaled statistical-and-systematic covariance and without the response and run-period terms, …"
+
+OVERALL: NOT READY (blockers: (b)'s z must read 1.95, not 1.9; (a1)'s class change by the response term must be stated; the NuWro clause must not assert a smaller share at z = 1.7). The computation and record raise no blocker.

@@ -1,0 +1,26 @@
+# test_regresp.py receipt 2026-12-05T18:39:39Z
+# 97fc66503a6650f899347465490df4cbd0b3205407d844d4cedbf4584770bdf4  regresp.py
+# f73d56a78044a76945f6291a17a01b204523685d975e6419c5b135d2078b07e4  test_regresp.py
+# c342cdcf36897125bf5095e2b7d0d74cccab13ba563bfc243e7009e046abcddd  mutants_regresp.py
+# ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365  ../regshape.py
+# aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6  ../../regcov.py
+test_caveat (__main__.TestControls.test_caveat) ... ok
+test_crep_resp (__main__.TestControls.test_crep_resp) ... ok
+test_prev2 (__main__.TestControls.test_prev2) ... ok
+test_missing_v12_stops_with_a_record (__main__.TestMain.test_missing_v12_stops_with_a_record) ... ok
+test_nonempty_out (__main__.TestMain.test_nonempty_out) ... out directory is not empty
+ok
+test_own_stop_is_recorded (__main__.TestMain.test_own_stop_is_recorded) ... ok
+test_crep_resp_on_the_committed_cells (__main__.TestPinned.test_crep_resp_on_the_committed_cells)
+C-REP-RESP on the real products: the 16 cells reproduce cresp.json (already recorded numbers). ... ok
+test_module_pins (__main__.TestPinned.test_module_pins) ... ok
+test_class_from_combined_and_change_flag (__main__.TestPropagation.test_class_from_combined_and_change_flag) ... ok
+test_combined_contrast (__main__.TestPropagation.test_combined_contrast) ... ok
+test_common_scale_response_cancels_in_shares (__main__.TestPropagation.test_common_scale_response_cancels_in_shares) ... ok
+test_rank_refusals (__main__.TestPropagation.test_rank_refusals) ... ok
+test_shifts_and_blocks (__main__.TestPropagation.test_shifts_and_blocks) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.104s
+
+OK

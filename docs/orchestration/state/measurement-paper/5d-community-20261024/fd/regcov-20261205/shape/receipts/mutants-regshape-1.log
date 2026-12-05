@@ -1,0 +1,34 @@
+# mutants_regshape.py receipt 2026-12-05T17:58:02Z
+# ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365  regshape.py
+# e0d1e56da8dce2c354d94fd15c56dfe915132b7704cdff30cb395d27e7510b7e  test_regshape.py
+# 24381347e9f0c5f6de1451049d8fbb93aa974f88beac260f194f8465e96a0c93  mutants_regshape.py
+# aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6  ../regcov.py
+BASELINE rc=0 failed=[]
+jacobian-sign-flip: KILLED rc=1 by=['test_jacobian_matches_finite_differences', 'test_normalization_cancels_and_jacobian_sign_flip_is_caught', 'test_readout_formulas', 'test_shape_rows', 'test_share_variance_formula', 'test_tune_share_above_and_below']
+jacobian-no-total-term: KILLED rc=1 by=['test_jacobian_matches_finite_differences', 'test_normalization_cancels_and_jacobian_sign_flip_is_caught', 'test_readout_formulas', 'test_shape_rows', 'test_share_variance_formula', 'test_tune_share_above_and_below']
+c-norm-disabled: KILLED rc=1 by=['test_normalization_cancels_and_jacobian_sign_flip_is_caught']
+psd-symmetry-gone: KILLED rc=1 by=['test_refusals']
+psd-diagonal-gone: KILLED rc=1 by=['test_refusals']
+psd-eigen-gone: KILLED rc=1 by=['test_refusals']
+psd-nonfinite-gone: KILLED rc=1 by=['test_refusals']
+t-row-count-gone: KILLED rc=1 by=['test_dropped_cell_in_T_is_refused']
+prev-vfield-gone: KILLED rc=1 by=['test_reproduced_and_perturbed']
+prev-groups-gone: KILLED rc=1 by=['test_reproduced_and_perturbed']
+prev-f-gone: KILLED rc=1 by=['test_reproduced_and_perturbed']
+prev-z-gone: KILLED rc=1 by=['test_reproduced_and_perturbed']
+prev-schema-gone: KILLED rc=1 by=['test_reproduced_and_perturbed']
+pred-tie-gone: KILLED rc=1 by=['test_prediction_full_ties_to_prediction']
+outside20-count-gone: KILLED rc=1 by=['test_outside_20']
+wording-above-strict: KILLED rc=1 by=['test_sign_and_threshold']
+wording-below-strict: KILLED rc=1 by=['test_sign_and_threshold']
+wording-no-sign: KILLED rc=1 by=['test_sign_and_threshold', 'test_tune_share_above_and_below']
+wording-nan-gone: KILLED rc=1 by=['test_sign_and_threshold']
+wording-on-nuwro: KILLED rc=1 by=['test_readout_formulas', 'test_tune_share_above_and_below']
+nuwro-printed-in-b: KILLED rc=1 by=['test_readout_formulas']
+vrho-uses-data-jacobian: KILLED rc=1 by=['test_readout_formulas', 'test_shape_rows']
+zshape-no-pred-variance: KILLED rc=1 by=['test_readout_formulas']
+double-ratio-sigma-no-pred: KILLED rc=1 by=['test_readout_formulas']
+regcov-sha-check-gone: KILLED rc=1 by=['test_regcov_import_is_sha_checked', 'test_wrong_regcov_sha_stops_with_a_record']
+pinned-json-sha-gone: KILLED rc=1 by=['test_pinned_json']
+regcov-stop-uncaught: KILLED rc=1 by=['test_regcov_stop_is_recorded']
+TALLY killed=27 survived=0 of 27
