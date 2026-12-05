@@ -1,0 +1,23 @@
+2026-12-05T11:32:13Z
+6ba25569ea5a5dc0b7f0bd8b45c1999c34dc1795
+u1:FLAGSET_OFF: killed (test_the_flag_set_is_exact FAIL)
+u1:REPEAT_OFF: killed (test_a_repeated_flag_or_a_bare_value_refuses FAIL)
+u1:BARE_OK: killed (test_a_repeated_flag_or_a_bare_value_refuses FAIL (+1 more))
+u1:SUBCOMMAND_OFF: killed (test_a_subcommand_is_the_one_bare_token_and_must_be_declared FAIL)
+u1:INPUTS_EQ_OFF: killed (test_declared_inputs_must_be_exactly_the_input_flags_and_files FAIL)
+u1:KNOWN_OFF: killed (test_an_unverified_input_refuses_before_the_producer_runs FAIL (+1 more))
+u1:IDENT_PRE_OFF: killed (test_an_input_rewritten_after_verify_refuses FAIL)
+u1:UNCHECKED_SHA_OFF: killed (test_an_expect_sha_flag_outside_sha_flags_refuses FAIL (+1 more))
+u1:SHA_PIN_OFF: killed (test_a_sha_flag_must_be_the_pinned_sha FAIL (+1 more))
+u1:SHA_FILE_TARGET_OFF: killed (test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file FAIL)
+u1:OUTDIR_EXISTS_OK: killed (test_the_output_dir_must_be_new_and_under_out FAIL (+1 more))
+u1:OUTPUTS_UNDER_OFF: killed (test_outputs_must_lie_under_the_out_dir FAIL)
+u1:HELD_POST_OFF: killed (test_an_input_changed_while_the_producer_ran_refuses FAIL)
+u1:DIR_POST_OFF: killed (test_an_input_dir_changed_while_the_producer_ran_refuses FAIL)
+u1:RC_OFF: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL)
+u1:OUTPUT_MISSING_OK: killed (test_a_missing_output_or_a_failed_producer_refuses FAIL)
+u1:UNKNOWN_KEYS_OK: killed (test_an_unknown_key_refuses FAIL)
+u1:OUTPUT_SHA_UNRECORDED: killed (test_a_clean_rerun_passes_and_records_its_output_sha FAIL)
+mutants: 18/18 killed
+rc=0
+2026-12-05T11:32:24Z

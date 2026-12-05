@@ -1,0 +1,147 @@
+{
+ "schema": "eavail139-u1-mutation/1",
+ "harness_sha256": "85666d4a65cfd7ca51013786004ca028071e2acc534d413653d57ecc02d32c67",
+ "files": {
+  "eavail139_u1_job.py": "bb6a0287e2c0aa7a607a2c9850a96119a92bbef949e21a16ae6d462fc094e0a9",
+  "test_eavail139_u1_job.py": "d9f0a759c15794528d21d8d0c91b08444d66eab50a9cbf9c1c6601dd4f37ce53"
+ },
+ "controls": {
+  "u1": {
+   "rc": 0,
+   "tests": 18,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "u1",
+   "name": "FLAGSET_OFF",
+   "test": "test_the_flag_set_is_exact",
+   "verdict": "killed",
+   "why": "test_the_flag_set_is_exact FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "REPEAT_OFF",
+   "test": "test_a_repeated_flag_or_a_bare_value_refuses",
+   "verdict": "killed",
+   "why": "test_a_repeated_flag_or_a_bare_value_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "BARE_OK",
+   "test": "test_a_repeated_flag_or_a_bare_value_refuses",
+   "verdict": "killed",
+   "why": "test_a_repeated_flag_or_a_bare_value_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "u1",
+   "name": "SUBCOMMAND_OFF",
+   "test": "test_a_subcommand_is_the_one_bare_token_and_must_be_declared",
+   "verdict": "killed",
+   "why": "test_a_subcommand_is_the_one_bare_token_and_must_be_declared FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "INPUTS_EQ_OFF",
+   "test": "test_declared_inputs_must_be_exactly_the_input_flags_and_files",
+   "verdict": "killed",
+   "why": "test_declared_inputs_must_be_exactly_the_input_flags_and_files FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "KNOWN_OFF",
+   "test": "test_an_unverified_input_refuses_before_the_producer_runs",
+   "verdict": "killed",
+   "why": "test_an_unverified_input_refuses_before_the_producer_runs FAIL (+1 more)"
+  },
+  {
+   "target": "u1",
+   "name": "IDENT_PRE_OFF",
+   "test": "test_an_input_rewritten_after_verify_refuses",
+   "verdict": "killed",
+   "why": "test_an_input_rewritten_after_verify_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "UNCHECKED_SHA_OFF",
+   "test": "test_an_expect_sha_flag_outside_sha_flags_refuses",
+   "verdict": "killed",
+   "why": "test_an_expect_sha_flag_outside_sha_flags_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "u1",
+   "name": "SHA_PIN_OFF",
+   "test": "test_a_sha_flag_must_be_the_pinned_sha",
+   "verdict": "killed",
+   "why": "test_a_sha_flag_must_be_the_pinned_sha FAIL (+1 more)"
+  },
+  {
+   "target": "u1",
+   "name": "SHA_FILE_TARGET_OFF",
+   "test": "test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file",
+   "verdict": "killed",
+   "why": "test_any_sha256_flag_must_be_checked_and_may_pin_an_input_file FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "OUTDIR_EXISTS_OK",
+   "test": "test_the_output_dir_must_be_new_and_under_out",
+   "verdict": "killed",
+   "why": "test_the_output_dir_must_be_new_and_under_out FAIL (+1 more)"
+  },
+  {
+   "target": "u1",
+   "name": "OUTPUTS_UNDER_OFF",
+   "test": "test_outputs_must_lie_under_the_out_dir",
+   "verdict": "killed",
+   "why": "test_outputs_must_lie_under_the_out_dir FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "HELD_POST_OFF",
+   "test": "test_an_input_changed_while_the_producer_ran_refuses",
+   "verdict": "killed",
+   "why": "test_an_input_changed_while_the_producer_ran_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "DIR_POST_OFF",
+   "test": "test_an_input_dir_changed_while_the_producer_ran_refuses",
+   "verdict": "killed",
+   "why": "test_an_input_dir_changed_while_the_producer_ran_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "RC_OFF",
+   "test": "test_a_missing_output_or_a_failed_producer_refuses",
+   "verdict": "killed",
+   "why": "test_a_missing_output_or_a_failed_producer_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "OUTPUT_MISSING_OK",
+   "test": "test_a_missing_output_or_a_failed_producer_refuses",
+   "verdict": "killed",
+   "why": "test_a_missing_output_or_a_failed_producer_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "UNKNOWN_KEYS_OK",
+   "test": "test_an_unknown_key_refuses",
+   "verdict": "killed",
+   "why": "test_an_unknown_key_refuses FAIL"
+  },
+  {
+   "target": "u1",
+   "name": "OUTPUT_SHA_UNRECORDED",
+   "test": "test_a_clean_rerun_passes_and_records_its_output_sha",
+   "verdict": "killed",
+   "why": "test_a_clean_rerun_passes_and_records_its_output_sha FAIL"
+  }
+ ],
+ "summary": {
+  "mutants": 18,
+  "killed": 18
+ }
+}

@@ -1,0 +1,9 @@
+test_ua_is_deterministic_and_equals_the_committed_configs (__main__.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs) ... ok
+test_ub_is_deterministic_from_the_committed_fetch (__main__.TestBuild.test_ub_is_deterministic_from_the_committed_fetch) ... ok
+test_ub_refuses_a_receipt_that_disagrees_with_sha256sums (__main__.TestBuild.test_ub_refuses_a_receipt_that_disagrees_with_sha256sums) ... ok
+test_ub_refuses_an_uncommitted_fetch (__main__.TestBuild.test_ub_refuses_an_uncommitted_fetch) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 83.972s
+
+OK
