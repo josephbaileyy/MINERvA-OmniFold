@@ -3,6 +3,16 @@
 The current list. Each item was ruled non-blocking under the director's rule: blocking means a false STOP of a
 correct run, or a gate that can miss something correct producers really emit. The source of each item is named.
 
+## From round 19's reads (delta-read-r19/; the director, 2026-12-05)
+
+- **A gst's branch types and layout (candidate round 20).** root_schema's keys pin the branch names, and its
+  streamers the ROOT classes, but a leaf's type and shape live in the TTree object: `iev/I` against `iev/D`, or
+  `pdgf[nf]/I` against `pdgf/I`, give equal keys and streamers. codex-school2: "Equal keys and streamer lists do not
+  establish equal branch schemas ... This branch-layout blind spot also existed with the old StreamerInfo hash."
+  agy (gemini-4-hydrogen-high): "Different branch types/layouts can produce identical root_schema". Not a seed channel
+  (each gst is leak-scanned). The fix: a leaf signature (branch name, leaf type code, shape) parsed from the TTree
+  object, names and codes only, with real-bytes fixtures.
+
 ## From round 18's reads (delta-read-r18/grok-18b/grok-18b-report.txt; the director, 2026-12-04)
 
 - **execveat's pathname by position.** `parse_trace` takes an exec's path, and round 18b's `path_cut`, from the

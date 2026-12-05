@@ -2404,3 +2404,88 @@ class Round19Streamers(unittest.TestCase):
         s = pg_lib.root_schema(str(p))
         self.assertEqual(sorted(s), ["keys", "lists", "streamers"])
         self.assertNotIn(pg_lib.streamer_raw_sha256(str(p)), json.dumps(s))
+
+
+class Round19bStreamers(unittest.TestCase):
+    """Round 19b, the two-family read's gaps: each edit is of ROOT's own bytes (fixtures/pg_streamers/gst.root), and
+    each refusal is held to its exact message. The first entry's byte counts are at 0 (the list), 21 (the entry),
+    43 (its TStreamerInfo) and 49 (its TNamed); its name "TTree" is at 65 and its record ends at 4744."""
+
+    BCS = (0, 21, 43, 49)
+
+    def setUp(self):
+        import struct
+        self.s = struct
+        self.b = _real_streamer()
+        self.want = json.loads((PG_STREAMERS / "expected.json").read_text())["files"]["gst.root"]
+        b = self.b
+        self.assertTrue(all(struct.unpack(">I", b[a:a + 4])[0] & 0x40000000 for a in self.BCS))
+        self.assertEqual((b[25:29], b[55:57], b[65:71], b[4744]), (b"\xff" * 4, b"\x00\x01", b"\x05TTree", 0))
+
+    def grow(self, at, cut, put, counts=BCS):
+        """The bytes with b[at:at + cut] replaced by put, and each byte count in counts grown by the difference."""
+        b, d = bytearray(self.b[:at] + put + self.b[at + cut:]), len(put) - cut
+        for a in counts:
+            b[a:a + 4] = self.s.pack(">I", self.s.unpack(">I", bytes(b[a:a + 4]))[0] + d)
+        return bytes(b)
+
+    def setw(self, at, fmt, v):
+        k = self.s.calcsize(fmt)
+        return self.b[:at] + self.s.pack(fmt, v) + self.b[at + k:]
+
+    def referenced(self):
+        """The first TNamed's TObject with kIsReferenced set (fBits at 61) and its 2-byte pidf after fBits."""
+        g = self.grow(65, 0, b"\x00\x07")
+        return g[:61] + self.s.pack(">I", self.s.unpack(">I", g[61:65])[0] | 0x10) + g[65:]
+
+    def test_forms_ROOT_writes_parse(self):
+        want = (self.want["streamers"], [["listOfRules", self.want["n_rules"]]])
+        for label, b in (("as written", self.b),
+                         ("a name in TString's long form", self.grow(65, 1, b"\xff\x00\x00\x00\x05")),
+                         ("a referenced TNamed (its pidf)", self.referenced())):
+            with self.subTest(label):
+                self.assertEqual(pg_lib.streamer_list(b, 64), want)
+
+    def test_forms_it_does_not_read_refuse(self):
+        s, b = self.s, self.b
+        ref = b.index(s.pack(">I", 0x80000000 | 91))
+        n_at = 21 - 4
+        fake = b[:174] + b"\xff\xff\xff\xffTStreamerInfo\x00" + b[192:]      # a tag planted in a skipped title
+        planted = fake[:ref] + s.pack(">I", 0x80000000 | (174 + 2 + 64)) + fake[ref + 4:]
+        cases = (("a reference into skipped text", planted, "a class reference resolves to no class"),
+                 ("an object reference", self.setw(ref, ">I", 5), "an entry is an object reference"),
+                 ("a negative count", self.setw(n_at, ">i", -1), "a negative entry count"),
+                 ("an entry's object short of its record", self.setw(43, ">I", 0x40000000 | (4697 - 4)),
+                  "an entry's object does not end at its record's end"),
+                 ("a TNamed past its name and title", self.setw(49, ">I", 0x40000000 | (19 + 2)),
+                  "a TNamed does not end after its name and title"),
+                 ("a TObject of another version", self.setw(55, ">H", 2),
+                  "a TObject in a form this scan does not read"),
+                 ("a long option string", self.setw(4744, ">B", 255), "a long option string"),
+                 ("a byte after the last entry", self.grow(len(b), 0, b"\x00", counts=(0,)),
+                  "bytes follow the last entry"),
+                 ("a name with a run of digits", b[:65] + b"\x05T1234" + b[71:], "a name is not a class or list name"),
+                 ("an empty name", self.grow(65, 6, b"\x00"), "a name is not a class or list name"))
+        for label, bad, why in cases:
+            with self.subTest(label), self.assertRaises(pg_lib.Refusal) as cm:
+                pg_lib.streamer_list(bad, 64)
+            self.assertEqual(str(cm.exception), "root-streamer: " + why, label)
+
+    def test_two_streamer_infos_refuse_and_the_diagnostic_is_the_bytes_sha(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        one, two = tmp / "one.gst.root", tmp / "two.gst.root"
+        si = _key("TList", "StreamerInfo", "Doubly linked list", self.b)
+        one.write_bytes(root_file([_key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30), si]))
+        two.write_bytes(root_file([_key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30), si, si]))
+        self.assertEqual(pg_lib.streamer_raw_sha256(str(one)), hashlib.sha256(self.b).hexdigest())
+        for f in (pg_lib.root_schema, pg_lib.streamer_raw_sha256):
+            with self.subTest(f.__name__), self.assertRaises(pg_lib.Refusal) as cm:
+                f(str(two))
+            self.assertEqual(str(cm.exception), "root-streamer: two StreamerInfo keys")
+
+    def test_the_name_grammar(self):
+        for ok in ("TTree", "ROOT::TIOFeatures", "vector<int>", "listOfRules", "TLeafI", "map<int,double>", "_x"):
+            self.assertTrue(pg_lib.streamer_name_ok(ok), ok)
+        for bad in ("", "x123456789x", "T1234", "free text", "TTre\n", "1abc", "a" * 201, "a::", "::a", b"TTree"):
+            self.assertFalse(pg_lib.streamer_name_ok(bad), bad)

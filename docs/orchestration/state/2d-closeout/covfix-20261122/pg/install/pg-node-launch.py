@@ -123,15 +123,31 @@ BOUND_BY = ("genie manifest", "system pin", "interpreter pin")   # pg_verify.TRA
 # fails if either tuple differs from pg_verify's, either way (round 14; B3 run 8 STOPped on the missing two)
 
 
+# pg_lib's streamer-name grammar (round 19b), typed here; a test holds the two equal to pg_lib's
+STREAMER_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*(?:<[A-Za-z0-9_:<>, *&]+>)?")
+STREAMER_DIGITS = re.compile(r"[0-9]{4}")
+
+
+def _name_ok(x):
+    return type(x) is str and len(x) <= 200 and bool(STREAMER_NAME.fullmatch(x)) and not STREAMER_DIGITS.search(x)
+
+
 def _schema_ok(s):
-    """pg_lib.root_schema's form (round 19): keys, streamers [name, version, checksum] and lists [name, count]."""
-    return (type(s) is dict and sorted(s) == ["keys", "lists", "streamers"] and type(s["keys"]) is list and s["keys"]
-            and all(type(k) is list and len(k) == 3 and all(type(y) is str for y in k) for k in s["keys"])
-            and type(s["streamers"]) is list and s["streamers"]
-            and all(type(e) is list and len(e) == 3 and type(e[0]) is str and type(e[1]) is int and type(e[2]) is int
-                    for e in s["streamers"])
-            and type(s["lists"]) is list
-            and all(type(e) is list and len(e) == 2 and type(e[0]) is str and type(e[1]) is int for e in s["lists"]))
+    """pg_lib.root_schema's form (round 19): keys, streamers [name, version, checksum] and lists [name, count]; round
+    19b: each name by the streamer grammar, a version an int32, a checksum a uint32, a count >= 0, the streamers
+    sorted and distinct and the lists sorted, as the producer writes them."""
+    if not (type(s) is dict and sorted(s) == ["keys", "lists", "streamers"]):
+        return False
+    k, st, li = s["keys"], s["streamers"], s["lists"]
+    return (type(k) is list and k and all(type(x) is list and len(x) == 3 and all(type(y) is str for y in x) for x in k)
+            and type(st) is list and st
+            and all(type(e) is list and len(e) == 3 and _name_ok(e[0]) and type(e[1]) is int
+                    and -2 ** 31 <= e[1] < 2 ** 31 and type(e[2]) is int and 0 <= e[2] < 2 ** 32 for e in st)
+            and st == sorted(st) and len({tuple(e) for e in st}) == len(st)
+            and type(li) is list
+            and all(type(e) is list and len(e) == 2 and _name_ok(e[0]) and type(e[1]) is int and e[1] >= 0
+                    for e in li)
+            and li == sorted(li))
 
 
 def _hex64(x):

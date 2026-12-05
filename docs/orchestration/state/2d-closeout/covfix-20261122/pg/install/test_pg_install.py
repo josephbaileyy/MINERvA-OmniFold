@@ -1183,13 +1183,30 @@ class Round19Schema(unittest.TestCase):
                ("a short entry", dict(good, streamers=[["TTree", 20]])),
                ("a list count that is text", dict(good, lists=[["listOfRules", "2"]])),
                ("a name that is not text", dict(good, streamers=[[7, 20, 4]])),
-               ("no keys", dict(good, keys=[])))
+               ("no keys", dict(good, keys=[])),
+               ("a negative list count", dict(good, lists=[["listOfRules", -1]])),        # round 19b
+               ("a checksum past uint32", dict(good, streamers=[["TTree", 20, 2 ** 32]])),
+               ("a negative checksum", dict(good, streamers=[["TTree", 20, -1]])),
+               ("a version past int32", dict(good, streamers=[["TTree", 2 ** 31, 4]])),
+               ("a name outside the grammar", dict(good, streamers=[["free text 123456789", 20, 4]])),
+               ("a list name outside the grammar", dict(good, lists=[["", 2]])),
+               ("streamers unsorted", dict(good, streamers=[["TTree", 20, 4], ["TBranch", 13, 1]])),
+               ("streamers repeated", dict(good, streamers=[["TTree", 20, 4], ["TTree", 20, 4]])),
+               ("lists unsorted", dict(good, lists=[["b", 1], ["a", 1]])))
         for m in (RP, self.L):
             self.assertTrue(m._schema_ok(json.loads(json.dumps(good))), m.__name__)
             self.assertTrue(m._schema_ok(dict(good, lists=[])), m.__name__)   # no rules: a form ROOT may write
             for label, s in bad:
                 with self.subTest(m=m.__name__, case=label):
                     self.assertFalse(m._schema_ok(s))
+
+    def test_both_consumers_type_pg_lib_s_name_grammar(self):
+        lib = load("pg_lib_r19", HERE.parents[6] / "3d-unfolding/genie/pg_lib.py")
+        for m in (RP, self.L):
+            self.assertEqual((m.STREAMER_NAME.pattern, m.STREAMER_DIGITS.pattern),
+                             (lib.STREAMER_NAME.pattern, lib.STREAMER_DIGITS.pattern), m.__name__)
+            for x in ("TTree", "ROOT::TIOFeatures", "vector<int>", "", "x123456789x", "a" * 201, 7):
+                self.assertEqual(m._name_ok(x), lib.streamer_name_ok(x), (m.__name__, x))
 
     def test_the_diagnostic_is_present_and_not_compared(self):
         for f in (RP.deleted_problems, self.L._deleted_problems):
