@@ -25017,6 +25017,16 @@ docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/prompt
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/PRE-SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/FINAL-R10.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/FINAL-R11.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/POST-SHA256SUMS-codex.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/PRE-SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/R10-R11-DRAFT.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/README.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/codex-err-full-sha256.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/codex-school2-err-head.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/codex-school2-out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r10-r11/prompt.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/FINAL-R9.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/codex-err-full-sha256.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/round1/POST-SHA256SUMS-agy.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
