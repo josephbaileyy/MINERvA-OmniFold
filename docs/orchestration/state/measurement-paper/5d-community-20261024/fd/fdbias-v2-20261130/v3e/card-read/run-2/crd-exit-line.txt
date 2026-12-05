@@ -1,0 +1,1 @@
+CRD-EXIT rc=0 transcript=VALID verdict=PASS err-bytes=0 out=ukOrR8
