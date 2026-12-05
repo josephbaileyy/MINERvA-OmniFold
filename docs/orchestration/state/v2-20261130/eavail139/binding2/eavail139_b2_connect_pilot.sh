@@ -45,11 +45,11 @@ KEEP_BYTES=4674175571
 DEPLOY_BYTES=4003082748
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="cde652a91eb7bdf7109344e656ab93e3bddeee661249db8b8a548c781ed6d209 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="2241a8be39a8e503e0b27c6eebf6a37b840ce135f429f723139e4e84b6ed19f8 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
 6318132ae54ca4b1c6c019f0bed3184564fe53eefeee80715dd4f9c1dfc7207b docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-007636b2a864d760c96beb84599135a29a8c7ed7cd78e5be13bd52666a03f6bf docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
+5a1e657aaaaf41f88ee0e54f5cc71220f21703030997e1a5d0938c2c84be561f docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -194,6 +194,7 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
   # holds its staged omnifile (STAGE_BYTES; deleted after its C-EXACT). So
   #   PAR_OK = floor((0.90 * quota - used - pad - N * KEEP_BYTES) / STAGE_BYTES)
   # PAR is capped at PAR_OK; PAR_OK < 1 refuses (no override), and so does a cap that adds a wave (read b2-r4).
+  # quota is taken one printed unit LOWER than shown (read b3-p-r2, ported).
   python3 -I -B -c '
 import math, re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
@@ -205,6 +206,8 @@ mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
 used, quota, stage, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
+qdec = len(mq[1].split(".")[1]) if "." in mq[1] else 0  # read b3-p-r2 (ported): the printed quota may have rounded UP
+quota -= 10 ** -qdec * U[mq[2]]
 keep, n, deploy = int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7])
 dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1 (ported): one unit of the PRINTED precision
 pad = 10 ** -dec * U[mu[2]]      # B5 (read b2-r1): one display unit of the showquota rounding, and growth before the job runs
