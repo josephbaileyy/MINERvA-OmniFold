@@ -10,7 +10,8 @@ D=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/quad4-pub-
 OUT=$D/run
 [[ $GO_HEAD =~ ^[0-9a-f]{40}$ ]] || { echo "GATE head: not 40 hex"; exit 9; }
 [ "$(git rev-parse HEAD)" = "$GO_HEAD" ] || { echo "GATE head: HEAD is not the GO head"; exit 9; }
-[ -z "$(git status --porcelain)" ] || { echo "GATE tree: not clean"; exit 9; }
+st=$(git status --porcelain) || { echo "GATE tree: git status failed"; exit 9; }
+[ -z "$st" ] || { echo "GATE tree: not clean"; exit 9; }
 GOT=$(shasum -a 256 "$D/quad4_pub.py" | cut -c1-64)
 [ "$GOT" = "$WANT_SHA" ] || { echo "GATE script: sha $GOT"; exit 9; }
 [ ! -e "$OUT" ] || { echo "GATE out: $OUT exists"; exit 9; }
