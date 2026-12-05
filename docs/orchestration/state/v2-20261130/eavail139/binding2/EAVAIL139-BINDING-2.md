@@ -1,0 +1,263 @@
+# EAVAIL139 BINDING 2 (DRAFT r2.4, 2026-12-05): A4, the ten lateral endpoints at 139.57 MeV
+
+**By** ibu-chi, for the director's binding and cov2d's fence. **It authorizes nothing** until the director binds it
+(with V1 AMENDMENT 1 below) and each connect has its GO and cov2d's ack.
+
+**Read cap (the director, 2026-12-04):** the cap closes only after BOTH read families' delta-only closure checks.
+Family 2 (Grok) returned "G1 CLOSED, G2 CLOSED", no new defect, on r2.1 (`reads/b2-r21-delta/`). Family 1 (codex-school2)
+returned 2 CLOSED, 17 OPEN and 5 new MAJORs on a7b617a4 (`reads/b2-r2-codex-delta/`); r2.2 fixes them, and one codex
+delta re-check of those items is binding 2's fourth and LAST round: anything still OPEN after it goes to the director as
+a residual or a design change.
+
+**r2 / r2.1 history.** r2 answers read family 1 of r1 (codex-school2, gpt-6.2-sol: NOT READY, 6 BLOCKER + 13
+MAJOR); r2.1 answers family 2 (Grok 1.0.100, grok-4.7: NOT READY, 2 BLOCKER + 6 MAJOR + 2 MINOR).
+`reads/b2-r1/DISPOSITIONS-codex.txt` and `DISPOSITIONS-grok.txt` map every finding to its fix and test.
+
+**Governs:** `EAVAIL139-V1-DECLARATION.md` r4 (§2 row 1, §4 C-NULL and C-EXACT), as amended by **V1 AMENDMENT 1**
+(§0, bound together with this binding). The director's rulings of 2026-12-04 are R1 (the bkg reference), R2 (the
+code and the pilot) and the stage route. cov2d's stage ruling and its protected-copy caveat are of the same day.
+
+## 0. V1 AMENDMENT 1: the CFS stage route for A4
+
+**§2 row 1, as bound (needs column):**
+
+> the CFS stage through `remote.py` (697e3099), **on compute only** (not DTN): the compute × CFS row of cov2d's table
+> (bac9e099), as binding 1 records (`EAVAIL139-BINDING-1.md:23-26`). login × CFS is banned
+
+**Replaced by:**
+
+> the CFS stage by a plain sha-checked copy in the compute job. Each of the ten omnifiles is opened by its full literal
+> path, with no listing, glob or walk at or above `/global/cfs/cdirs/m3246/josephrb`. It is copied into a fresh
+> namespace with O_CREAT|O_EXCL, the namespace not equal to, under or above any of cov2d's 36 protected paths, and
+> its sha256 is checked against `state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.src`. login × CFS stays
+> banned. Binding 2's full read set is fenced by cov2d at bind time, and each connect is fenced and acked.
+
+**Basis.**
+- cov2d, 2026-12-04, Q1: the ten files are neither among the 36 protected paths nor atime-tracked. cov2d's
+  checker 3e99dacf, output c7011bd4: "vs 36: none … union: none … atime-named files at main: 297 | token hits: none".
+  Condition (b), the login × CFS ban, the rev 4 lift and the 2.3 GiB band are all scoped to protected reads, so no
+  no-atime read is required.
+- The director, 2026-12-04: route (A), with IBUCOV-F's helper neither reused nor forked.
+- What this amendment does not change: it covers the ten omnifiles only. The two protected inputs (§3) are copied
+  under the pscratch read_noatime row, as binding 1 copied bkg_dump.npz.
+
+## 1. What binding 2 produces
+
+For each endpoint E in {BeamAngleX, BeamAngleY, MuonResolution, Muon_Energy_MINERvA, Muon_Energy_MINOS} × {0, 1}:
+- `lat_E.npz` and `lat_E_bkg.npz` re-dumped at 135 MeV;
+- `lat_E_v2.npz`, the 139.57 copy, written by `eavail139_patch.py npz` with its receipt;
+- a bkg record, `lat_E_bkg.arrays.json`: the sha256 of each array (R1).
+These feed 2d (A7, the ten lateral unfolds) in the downstream binding.
+
+## 2. Two jobs: the pilot, then production (R2)
+
+- **J-PILOT**, one endpoint, `BeamAngleX_1` (the first line of `s3-latdump-tasks.tsv`, a c1cba7bf product):
+  - the protected copies (§3) and the stage of that one omnifile (53.84 GB);
+  - the dump, C-NULL, the bkg record, the patch, C-EXACT and check.
+- **J-PROD**, the other nine endpoints, submitted only after all of these:
+  - J-PILOT is fetched;
+  - its C-NULL is PASS in the fetched receipts (committed before reading);
+  - the director has given a GO;
+  - cov2d has given a fresh ack.
+  It runs its own protected copies again; nothing is reused across namespaces.
+- **A pilot C-NULL failure** is a STOP, with a report to the director and cov2d before any further staging. The §4
+  recovery (a direct 139.57 event-loop re-dump) needs a separate ruling (R2).
+- **Scheduling (the director):** each job is submitted LAST in an ON block. eav139 is a guard family, so cov2d's
+  acks refuse while it is queued or running.
+- **The submit fence and foreign jobs (D2, the director's read of 863fc6ab, choice (b)):** the fence refuses on any
+  job of ours in `squeue`, EXCEPT exact `id:name` pairs given in `EAV139_EXEMPT_JOBS`, copied from cov2d's ack for that
+  connect (e.g. IBUCOV-F's queued GPU bulk, ~11 h per job, which would otherwise hold binding 2 off for a day or more).
+  A job whose id or name differs from every pair still refuses (a decoy with the right name and another id included);
+  an exempt id absent from `squeue` is not an error; no `eav139_` job can be exempt; a malformed entry is a local-gate
+  refusal. The pairs go into `code.txt` and the matched rows into `squeue-fence.txt`. Chosen over ordering the submits
+  ahead of the IBUCOV-F bulk (choice (a)) because the bulk's submit time is tier3's and not known to this lane.
+- **The connect's local gates (D1, B4):** power — AC, or battery >= 40% with the lid open (`ioreg`
+  AppleClamshellState = No), else exit 3 before the cert check; every connect then runs while
+  `/usr/bin/caffeinate -dims -w <the script's pid>` holds its assertions (`awake.txt`). The director's GO id
+  (`EAV139_DIRECTOR_GO`) and cov2d's ack id (`EAV139_COV2D_ACK`) are both required and recorded in `code.txt`.
+
+## 3. Inputs and pins
+
+| input | path | sha256 | how it is read |
+|---|---|---|---|
+| CV npz (`--cv-npz`) | `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz` (1,548,438,020 B; PROTECTED) | `07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f` | `eavail139_patch.py copy` into the namespace: O_NOATIME, lstat before and after, sha-checked. compute × pscratch × read_noatime (f82440e2; bac9e099's pscratch row), python 3.11.14 |
+| MC flux file (`--mcfile`) | `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root` (5,143 B; under PROTECTED `baseline_flux`) | `d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316` (stageB `b-flux/flux_files.json:16` = RE-1 `re1_env.sh:7`) | as above |
+| the ten omnifiles | `/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_E.root` | `SHA256SUMS.active.src` (10 lines) | plain copy (§0), then ROOT-opened from the copy in the namespace |
+| C-NULL references | — | `s3-latunfold-tasks.tsv:2-11`, `--expect-npz-sha256` | compared by the driver |
+
+**The dump code is the historical tree c1cba7bf** (`c1cba7bfb214a82abde5580c72c9ef3c4704e73f`), cloned by sha:
+- `nd-unfolding/s5p_input_dumps.py` `8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3`
+  (`lateral()` is byte-identical in 0918f95b, c1cba7bf and main);
+- `nd-unfolding/unfold_nd_omnifold_unbinned.py` `8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4`;
+- `2d-unfolding/unfold_2d_omnifold_unbinned.py` `8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e`.
+
+**The patch code is main's,** cloned at the binding's M:
+- `eavail139_patch.py` `52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f`;
+- `eavail_pion_mass.py` `f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85`.
+
+**The protected defaults are never reached.** `--mcfile` and `--cv-npz` are always passed explicitly to the staged
+copies. The harness asserts that the dump argv names both, and that a run without them refuses before any open.
+
+## 4. Steps per endpoint, and the controls
+
+1. **copy-cv, copy-mc** (once per ENDPOINT, in its own namespace: nine sets in production, one in the pilot;
+   M17, read b2-r2): the patch tool's `copy` mode, each with its receipt. The sources are named
+   by full literal path in the argv, with no listing of `baseline_flux` or any other directory. cov2d (2026-12-04)
+   read main's tool 52a5eda1:
+   - copy_one → copy_noatime → read_noatime opens O_RDONLY|O_NOATIME|O_NOFOLLOW, refusing without O_NOATIME;
+   - it lstats before and after;
+   - it writes O_EXCL, re-hashed in the same pass;
+   - refuse_protected checks the outputs.
+   Both files fall inside the f82440e2 compute × pscratch × read_noatime rows under
+   `/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python` 3.11.14:
+   - of_inputs_5d.npz, 1,548,438,020 B: the 2048 MiB / 39-day row;
+   - runEventLoopMC_MEFHC.root, 5,143 B: the 4 MiB row.
+   The protected entries are cited by path (cov2d's prot.txt 9de02274): `of_inputs_5d.npz` is itself a protected
+   path, and the mcfile is under the protected `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux`.
+   **The tool reports a moved atime but does not stop on it,** so the driver does (the director's rev 4 condition 1;
+   cov2d's note 1):
+   - after each copy, the stdout and receipt `atime_changed` lists must both be exactly [];
+   - anything else is a STOP, reported at once as a condition-(b) incident;
+   - the copy steps have NO exempt reads;
+   - the harness forces a non-empty list and asserts the STOP.
+<!-- absence-ok: scoping statement that the stage wall has no measurement yet (memo 1 §7 carries its search); the pilot measures it -->
+2. **stage-E:** the driver's plain copy (§0). Literal source path; destination `NS/stage/<basename>` with
+   O_CREAT|O_EXCL; sha256 equal to SHA256SUMS.active.src's line, else STOP. Its size and seconds are recorded (the
+   stage wall is unmeasured; the pilot measures it).
+3. **dump-E:** the c1cba7bf `s5p_input_dumps.py lateral --omnifile NS/stage/… --cv-npz NS/stage/of_inputs_5d.npz
+   --mcfile NS/stage/runEventLoopMC_MEFHC.root --out NS/out/lat_E.npz --out-bkg NS/out/lat_E_bkg.npz`. Its own checks
+   (`measured` equals the CV npz's; flux equal to 1e-12) stay.
+4. **cnull-E (C-NULL, R1):** sha256(`lat_E.npz`) must equal `s3-latunfold-tasks.tsv`'s `--expect-npz-sha256` for E.
+   A miss is a STOP (on the pilot, the R2 STOP).
+5. **bkg-E (R1):** the per-array sha256 of `bkg_reco`, `bkg_w`, `bkg_nd` and the meta JSON text, written to
+   `lat_E_bkg.arrays.json`. The recorded bkg sha is NOT compared, because the meta embeds paths, the code sha and wall
+   seconds. The arrays carry no truth E_avail and come from the same omnifile read the npz's C-NULL proves.
+6. **patch-E:** `eavail139_patch.py npz --dump NS/out/lat_E.npz --omnifile NS/stage/… --rows current --out
+   NS/out/lat_E_v2.npz`. Its own C-NULL checks main's reader against the c1cba7bf dump on MCgen, MCreco,
+   pass_reco, pass_truth, w_truth, w_reco and denom_nd, bitwise, before any write.
+7. **cexact-E (C-EXACT, §4 "the laterals: each endpoint's multiset equals the CV omnifile's"):** a new in-job tool,
+   `eavail139_cexact.py` (its sha goes to the director before it runs).
+   - **What it reads.** The §4 7-tuple (`MC`, `MC_pz`, `MC_eavail`, `MC_q3`, `MC_W`, `MC_npip`, `w_truth`) of
+     `mc_signal_reco` and of `mc_truth_denom`, in two files:
+     - the staged lateral copy;
+     - the CV omnifile `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root`
+       (`b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a`), binding 1's declared unprotected ROOT input
+       (AMENDMENT 2), read once per endpoint.
+   - **The test.** Per tree, the NaN-canonicalised rows are lexsorted and hashed. The lateral's digest must equal
+     the CV's for both trees.
+   - **The event key, fixed here before any run.** step0's tree check of the CV omnifile
+     (`eavail-switch-pricing-20261031/step0/step0-treecheck-transcript.txt`: 9 and 16 branches, the signal-only ones
+     being the seven `sim*`/`w_reco`) and the event loop's branch list (`runEventLoopOmniFold.cpp:431-439`) show the
+     truth trees carry no `mc_run`/`mc_subrun`/`mc_nthEvtInFile`. So the match is **tuple identity**, and the
+     receipt says so.
+   - **STOPs:** if either file's tree carries any of the key branches (the binding assumed otherwise); a missing
+     branch; an empty tree; or a digest mismatch.
+8. **unstage-E (the pscratch rule, the director, 2026-12-04):** once C-EXACT, the staged omnifile's last reader,
+   is clean, the driver deletes that staged copy. It deletes only the file its own stage step created (path, ino,
+   dev and size equal to the stage step's record, else STOP), so all 10 are never held at once.
+9. **check:** `eavail139_patch.py check --target-mev 139.57` on every `lat_E_v2.npz`.
+
+**After each step, binding 1's STOP rules carry over:** non-zero exit, any [ATIME] line, receipt checks, and the
+digest equal to the printed one. The exempt ROOT reads are exactly the staged omnifile copies, opened through the
+patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s5p_input_dumps.py emits no atime JSON):
+- **Its argv is checked before it runs:** every path (`--omnifile`, `--cv-npz`, `--mcfile`, `--out`, `--out-bkg`)
+  must be under NS, and `--cv-npz` and `--mcfile` must be present. Anything else refuses before the exec.
+- **The driver records an lstat** (atime, mtime, ctime, size, ino, dev) of each input before and after. These are
+  our own copies, so their atime may move. The record is kept; it is not a gate.
+- **A changed mtime, size, ino or dev on an input is a STOP.**
+- cov2d's bind-time closure scan covers what the c1cba7bf code could open beyond its argv.
+
+## 5. Cost and wall (the declaration's row 1, to be priced in r2)
+
+<!-- absence-ok: scoping statements that the tenth dump and the stage have no measured cost yet (V1 declaration §2's waiver; memo 1 §7 carries the search); the pilot measures them -->
+- M 0.430 node-h for nine historical dumps (job 58939604, 710 s mean per dump, D). The tenth and the stage are
+  unmeasured. Cap 2.18.
+- The pilot: one 53.84 GB copy (unmeasured), one dump (~710 s), one patch (~330 s at A1's rate on a similar omnifile).
+- The production job: nine endpoints, priced from the pilot's measured stage and dump. **The nine endpoint drivers
+  run concurrently in one exclusive job** (the director, 2026-12-04). This keeps the cost near the measured 0.430
+  node-h and under the 2.18 cap. Run back to back, they would be about 4.5 node-h.
+- **PAR, the production concurrency, is computed from the pilot (the director: at most 80% of the node's memory):**
+
+      PAR = min(9, floor(0.80 × MEM_node / RSS_pilot))
+
+  - MEM_node is the `mem=` value in the pilot's sacct AllocTRES (run2's node recorded `mem=487802M`).
+  - RSS_pilot is the largest MaxRSS among the pilot job's sacct step rows (`sacct-steps.txt`, fetched by the pilot's
+    connect). The pilot runs one driver, so that peak covers one endpoint's whole step chain.
+  - PAR < 1, or a missing operand, is a STOP: production is not filled.
+  - fill_connect_b2.py takes PAR only by `--par`. The value and both operands go into the production receipt.
+- **The pscratch rule (the director, 2026-12-04; tier3's figures: 17.77 of 20.00 TiB used at the 12-02 read,
+  88.8%, including IBUCOV-F's 0.648 TiB, which stays):** total pscratch usage stays at or below 90% of quota.
+  - **The budget (read b2-r1, G2; the director: measured sizes only):** a RUNNING endpoint holds its staged
+    omnifile, STAGE_BYTES = 53,845,919,075 B, the largest of the ten (inventory run-20261201, stat sizes), deleted
+    after its C-EXACT (§4 step 8). EVERY endpoint keeps KEEP_BYTES = 4,674,175,571 B for the whole job:
+    - the CV copy, 1,548,438,020 B, and the MC copy, 5,143 B (inventory stat sizes);
+    - one lateral() npz+bkg pair, 1,576,830,768 B (the largest of MP-1's 11 pairs, same lateral() code; inventory);
+    - the v2 copy, at most 1,548,357,412 B — a **bound (derived)**, not a stat: the largest MP-1 lateral npz
+      (1,548,336,702 B, inventory stat) times binding 1's measured patched/original ratio, 1,548,458,731 /
+      1,548,438,020 (fetch-run2-20261203/manifest.txt:3; inventory stat of of_inputs_5d.npz);
+    - receipts and logs, 544,228 B (binding 1 run2's out.tar minus its two payloads, manifest.txt:1-3).
+    `quota` and `used` come from showquota's output at submit (a command, never typed).
+  - The connect reads showquota at submit, a fresh read for each phase, and caps
+    PAR at PAR_OK = floor((0.90 × quota − used − 0.01 TiB − N × KEEP_BYTES) / STAGE_BYTES). The capped PAR is what
+    the job script gets.
+  - PAR_OK < 1 is a STOP and a report, with no override.
+  - **Units:** showquota's figures are converted to bytes with the unit it prints (TiB = 2^40 bytes); STAGE_BYTES
+    and KEEP_BYTES are decimal bytes (the omnifile sizes are decimal). `used` is padded by one showquota display
+    unit (0.01 TiB) for its rounding and growth before the job runs (B5). The harness pins the boundary: pilot
+    (N = 1) at 20.00 TiB quota, 17.78 TiB used gives PAR_OK 4 and 17.79 gives 3.
+  - The effective production PAR is min(the memory PAR above, PAR_OK). At the 12-02 figures (17.77 TiB), the pilot's
+    PAR_OK is 4 (its 1 fits), and production's (N = 9) is 3.
+  - **The supervisor (G1, M13):** polls with kill -0 and waits on each driver pid exactly once; a failure stops further
+    launches, and it reaps once more right before each launch; a failed driver's STOP lines print at once (indented,
+    so the fetch still sees each first-column line once). It needs bash >= 4 (tested under 5.2 and 4.4). Residual: a
+    driver failing in the instant between that last reap and the launch lets one more endpoint start.
+- **The walls (M17, read b2-r2):** the pilot's limit is 02:00:00. Production's is priced by fill_connect_b2.py from the
+  pilot's measured ElapsedRaw inside the 2.18 node-hour cap for both jobs: LIMIT_S = floor((7848 s − pilot elapsed)/60)
+  × 60, refused unless ceil(9 / PAR) × pilot elapsed × 1.25 fits in it (test_fill_b2.py pins the boundary). Every
+  MaxRSS row used for PAR must be the pilot job's (JobID or JobID.<step>), and the pilot's driver log and
+  preflight.json must name that same job (B4).
+- **The conda package set (M15, the director, 2026-12-04):** the job's env is the activated root_6_28 (config field
+  `env_prefix`); the driver hashes the sorted conda-meta/*.json names. The pilot records it (`preflight.json`
+  env_sha256; `EAV139_EXPECT_ENV_SHA256=none`); the fill puts the pilot's sha into production's connect (ENV_SHA), the
+  job script exports it, and a production driver whose set differs refuses at pre-flight, before any copy.
+- **The child environment (B3, read b2-r2):** PYTHONSTARTUP, PYTHONHOME, PYTHONUSERBASE, PYTHONINSPECT,
+  PYTHONEXECUTABLE and PYTHONPLATLIBDIR are removed and PYTHONNOUSERSITE=1 is set for every child; a PYTHONPATH entry
+  outside the env refuses at pre-flight; the effective PYTHON* set is recorded in preflight.json.
+
+## 5b. Accepted residuals (the director, 2026-12-04, on codex's delta closure check b2-r2)
+
+- **B5, scratch growth:** usage can still exceed 90% through growth by other lanes beyond the 0.01 TiB pad between the
+  submit snapshot and the job's writes, or writes above the measured sizes. There is no reservation mechanism; the
+  fence (no other job of ours running; exemptions only by cov2d's ack) and the measured KEEP/STAGE budget are the
+  controls. ACCEPTED.
+- **B3, native libraries and data opens:** the closure scan covers the Python import closure's literals, not native
+  libraries or runtime opens. cov2d's fence (the full read set) and the atime snapshot around each connect are the
+  runtime proof. ACCEPTED.
+- **B4, the director's GO and cov2d's ack** are procedure, not machine-validated; both ids are required
+  (`EAV139_DIRECTOR_GO`, `EAV139_COV2D_ACK`) and recorded in code.txt. ACCEPTED with that addition.
+- **M12, the unlink race in our own namespace:** unstage and partial removal check identity and then unlink by path; a
+  replacement between the two needs another writer inside the job's own namespace, which nothing in the job is. The
+  partial check now runs while the creating fd still holds the inode (no inode-reuse window). ACCEPTED.
+- **M15, the runtime:** the env is the shared, mutable root_6_28, pinned by its package-set sha (above), not rebuilt.
+  ACCEPTED with that check.
+
+Added by the director on 2026-12-05, after the last read round (b2-r4; reads/b2-r4/DISPOSITIONS.txt):
+- **The second queue fence can strand the job root:** a job that appears between the two fences refuses submission,
+  and a retry then refuses on the existing root. ACCEPTED: the operator removes the root only by its literal path, on
+  the director's OK given per case, never with a variable in rm.
+- **B4, synthetic pilot files with a one-step RESULT line:** the ids stay procedural (above). ACCEPTED.
+- **B6 / M7, a same-size rewrite with mtime restored between two readers in our own namespace:** the redump compares
+  ctime; the staged-read check compares ino, dev and size. ACCEPTED.
+- **M13, one launch after a failure between the final reap and the launch decision** (section 5). ACCEPTED, beside
+  M12.
+- **Test-only gaps (M19's bad-stdout test permits exit 3; N3's replacement-inode branch; the closure counter counts
+  an inline comment):** ACCEPTED.
+- **M18 is CLOSED by a design change, not a residual:** `fill_connect_b2.py check PHASE DIR --hist <c1cba7bf
+  checkout>` regenerates both phases' configs with make_config_b2.py into a new temporary directory and requires the
+  binding's config-*.json set, every config and protected-list.txt to be the generated bytes (test_fill_b2.TestRegen;
+  receipt fill-check-pilot.txt). The binding's diff closes on the director's review (no read round remains).
+
+## 6. OPEN
+
+None for the code. The pilot measures the stage and the tenth dump; production is filled only from its committed
+fetch (§2, §5).
