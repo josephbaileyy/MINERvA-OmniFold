@@ -4036,7 +4036,8 @@ R11_PINS = {
     "regions": (f"{R11_FD}/regions-2/regions.json", "5b333635650b120b849da879493596ce5a49f00e3d89c572010a755f4d00c88b"),
 }
 R11_OVERRIDE = None  # the self-test plants altered records here
-R11_GONE = ("low-recoil discrepancy", "kinematic excess", "multinucleon deficit", "DIS", "$z=2.0", "$z=1.9$")
+R11_GONE = ("low-recoil discrepancy", "kinematic excess", "multinucleon deficit", "DIS", "$z=2.0", "$z=1.9$",
+            "no region's share", "in each region")  # the last two: the director's scope ruling (v1.4's control region c1)
 R11_REG = ("a", "a1", "a2", "b")
 
 
@@ -4154,14 +4155,21 @@ def _r11_count(s: dict[str, str]) -> bool:
     return ((_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
             and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("sec5_multidim.tex", s))
 
+def _r11_four(s: dict[str, str]) -> bool:
+    """The paragraph's "four regions" are exactly the regions the v1.3 and v1.2 records carry (the director's scope
+    ruling of 2026-12-05: v1.4 adds control regions that this paragraph does not cover)."""
+    rp, sh = r11_records()["resp"]["resp"]["regions"], r11_records()["shape"]["shape"]["regions"]
+    return (set(rp) == set(sh) == set(R11_REG) and _r11_def("a2")["q3"][0] == _r11_def("a1")["q3"][1] == 0.6
+            and _r11_def("a1")["eavail"] == _r11_def("a2")["eavail"] == _r11_def("a")["eavail"])
+
 
 R11_SENT = (
     ("R11-1: the five-dimensional total is 1.13 times Tune v1's (shape.total)", "Over the full measured phase space, the integrated cross section of the five-dimensional result is 1.13 times that of MINERvA Tune v1.", _r11_total),
-    ("R11-2: a share removes the common normalization and the common flux part (shape caveat, README)", "Dividing each region's integral by that total removes the common normalization, including the common part of the flux uncertainty.", _r11_share),
-    ("R11-3: field-standard plus the four-species energy-response term (resp caveat, species)", "The uncertainty on each region's share combines the field-standard covariance (statistical replicas, systematic universes, laterals, normalization and seeds, where the normalization cancels in a share) with the note's energy-response term for proton, meson, electromagnetic and other deposits.", _r11_combines),
+    ("R11-2: a share removes the common normalization and the common flux part (shape caveat, README)", "Dividing each of their integrals by that total removes the common normalization, including the common part of the flux uncertainty.", _r11_share),
+    ("R11-3: field-standard plus the four-species energy-response term (resp caveat, species)", "The uncertainty on each of these shares combines the field-standard covariance (statistical replicas, systematic universes, laterals, normalization and seeds, where the normalization cancels in a share) with the note's energy-response term for proton, meson, electromagnetic and other deposits.", _r11_combines),
     ("R11-4: no inflation, prior-shape or run-period term (resp caveat)", "It omits the reported covariance's inflation, which is defined only on the sixteen cells, and its prior-shape and run-period terms, which as positive covariance terms can only widen it at fixed central values.", _r11_omits),
     ("R11-5: no coverage test (resp caveat)", "No coverage test has been made for this uncertainty.", _r11_nocov),
-    ("R11-6: every region |z| < 2 against Tune v1, consistent with the normalization (resp)", "With it, no region's share differs from Tune v1's by two or more standard uncertainties ($|z|<2$, with $z$ the share difference over its uncertainty), so the result's excess over Tune v1 in each region is consistent with the overall normalization difference.", _r11_none2),
+    ("R11-6: each of the four regions |z| < 2 against Tune v1, consistent with the normalization (resp)", "With it, none of the four regions has a share that differs from Tune v1's by two or more standard uncertainties ($|z|<2$, with $z$ the share difference over its uncertainty), so the result's excess over Tune v1 in each of these four regions is consistent with the overall normalization difference.", _r11_none2),
     ("R11-7: region a, 0.181 +- 2.9% against 0.183, z -0.28 (resp, shape, regions definition)", "In the low-recoil region $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$, the result's share of the total is 0.181 with a $2.9\\%$ relative uncertainty, against Tune v1's 0.183 ($z=-0.28$, not a calibrated significance).", _r11_a),
     ("R11-8: a1, 3.3% +- 2.3% below Tune v1, z -1.46 (resp)", "Of its two subregions split at $q_3=0.6~\\mathrm{GeV}/c$, the lower has a share $3.3\\%\\pm2.3\\%$ (relative) below Tune v1's ($z=-1.46$, not a calibrated significance).", _r11_a1),
     ("R11-9: a1 field-only class below, changed by the response term, mostly protons (resp)", "With the field-standard uncertainty alone it would have been classed below Tune v1, and the energy-response term, chiefly the proton response, changed that.", _r11_a1_field),
@@ -4172,6 +4180,8 @@ R11_SENT = (
     ("R11-14: NuWro on CH, region a only, 0.172, z 1.72 (shape, resp)", "NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, gives a low-recoil share of 0.172, also within two uncertainties of the result's ($z=1.72$, not a calibrated significance).", _r11_nuwro),
     ("R11-15: the z values are not calibrated significances (no coverage test)", "These $z$ values are not calibrated significances.", _r11_nocov),
     ("R11-16: the initial sixteen-cell score's 1-14 of 300 (ll5d macros, sec5:169)", "For comparison, the initial sixteen-cell score, with the unscaled statistical-and-systematic covariance and without the response and run-period terms, gave joint regions that contained the truth in \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} draws across both held-out tunes and band variants (Sec.~\\ref{sec:sixteen-cell-closure-tunes}).", _r11_count),
+    ("R11-17: the four regions examined are the records' four (a, a1, a2, b in resp and shape; definitions in regions-2)",
+     "We examine four regions: the low-recoil region, its two subregions, and the high-$E_{\\mathrm{avail}}$, high-$W$ region.", _r11_four),
 )
 
 
@@ -5351,7 +5361,8 @@ def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
             (3, "for proton, meson, electromagnetic and other deposits", "for proton and meson deposits"),
             (4, "and its prior-shape and run-period terms, which", "and its run-period term, which"),
             (5, "No coverage test has been made for this uncertainty.", "A coverage test has been made for this uncertainty."),
-            (6, "no region's share differs from Tune v1's by two or more", "one region's share differs from Tune v1's by two or more"),
+            (6, "none of the four regions has a share that differs", "one of the four regions has a share that differs"),
+            (17, "We examine four regions:", "We examine five regions:"),
             (7, "the result's share of the total is 0.181 with", "the result's share of the total is 0.191 with"),
             (7, "($z=-0.28$, not a calibrated significance)", "($z=-0.38$, not a calibrated significance)"),
             (8, "a share $3.3\\%\\pm2.3\\%$ (relative) below", "a share $3.3\\%\\pm1.3\\%$ (relative) below"),
@@ -5364,7 +5375,8 @@ def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
             (14, "gives a low-recoil share of 0.172, also", "gives a low-recoil share of 0.182, also"),
             (15, "These $z$ values are not calibrated significances.", "These $z$ values are calibrated significances."),
             (16, "contained the truth in \\fvval{ll5d-njoint-min} to", "contained the truth in \\fvval{ll5d-njoint-max} to"),
-            ("GONE", "This share lies close to the two-uncertainty threshold.", "This share lies close to the two-uncertainty threshold, a kinematic excess.")):
+            ("GONE", "This share lies close to the two-uncertainty threshold.", "This share lies close to the two-uncertainty threshold, a kinematic excess."),
+            ("GONE", "in each of these four regions is consistent", "in each region is consistent")):
         if base[s5].count(old) != 1:
             ok = False; print(f"  NOT FOUND   r11 mutation {old!r}"); continue
         trial = dict(base); trial[s5] = base[s5].replace(old, new)
@@ -5391,7 +5403,8 @@ def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("b's largest species shift protons", lambda d: d["resp"]["resp"]["regions"]["b"]["species_share_shift_rel"].__setitem__("proton", -0.05), (12,)),
             ("NuWro also printed for b", lambda d: d["shape"]["shape"]["regions"]["b"]["printed_predictions"].append("nuwro_ch"), (14,)),
             ("region a's definition at E_avail < 0.8", lambda d: d["regions"]["regions"]["regions"]["a"]["definition"].__setitem__("eavail", [0.0, 0.8]), (7,)),
-            ("each record fails its pin", lambda d: d.update({k: None for k in d}), (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15))):
+            ("a fifth region in the response record", lambda d: d["resp"]["resp"]["regions"].__setitem__("c1", dict(d["resp"]["resp"]["regions"]["a"])), (17,)),
+            ("each record fails its pin", lambda d: d.update({k: None for k in d}), (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:

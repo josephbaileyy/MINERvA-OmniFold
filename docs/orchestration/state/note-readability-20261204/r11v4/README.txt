@@ -17,3 +17,14 @@ JE's fit edits, all approved by the director (2026-12-05) as clarity only, with 
 Every printed number was verified against shape.json and resp.json (main 5ba6a4f7, byte-equal to LR's PR head
 d5b7a9d1). check_sec4 block R11 (R11-1..16 and R11-GONE) pins shape.json, resp.json, shape/README.md and
 regions-2/regions.json, and recomputes each value. 34 self-test plants.
+
+SCOPE FIX (the director, 2026-12-05, after LR's REGCOV v1.4 run 6ff91fbc added control regions, one of which,
+(c1), has a share z against Tune v1 of -5.93). The paragraph now names its four regions before the claim ("We examine
+four regions: the low-recoil region, its two subregions, and the high-E_avail, high-W region."). It says "each of
+these shares", "none of the four regions has a share that differs ...", and "in each of these four regions". (c1)
+is not cited in Sec. 5: its disclosure goes in the App. D batch after LR's v1.4.1, as context beside its raw
+comparison, never as a significance. A forward pointer from this paragraph goes in with it. check_sec4:
+- row R11-17 binds "four regions" to the records' region set {a, a1, a2, b};
+- R11-GONE refuses "no region's share" and "in each region";
+- 3 more plants. SEC4 295/295.
+GiBUU is not quoted anywhere (the director's heads-up until v1.4.1's charm disclosure lands).
