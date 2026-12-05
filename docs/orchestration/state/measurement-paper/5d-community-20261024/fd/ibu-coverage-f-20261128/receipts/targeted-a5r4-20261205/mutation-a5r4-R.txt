@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 77 tests, none skipped); 2 mutants; start 2026-12-05T10:57:07Z
+b-read-regular             BROKEN (ran -1 of 77)
+t-log-check-off            BROKEN (ran -1 of 77)
+end 2026-12-05T12:57:08Z: 0/2 killed; broken (not counted as killed): b-read-regular, t-log-check-off

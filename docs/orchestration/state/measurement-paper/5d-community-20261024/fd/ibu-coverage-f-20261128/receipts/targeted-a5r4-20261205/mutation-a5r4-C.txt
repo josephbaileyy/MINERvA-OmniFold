@@ -1,0 +1,25 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 77 tests, none skipped); 23 mutants; start 2026-12-05T03:03:28Z
+b-sbatch-python-off        killed
+b-log-dup-off              killed
+b-log-find-once            killed
+b-append-newline-off       killed
+b-squeue-nodes             killed
+b-verdict-deploy           killed
+b-receipt-pin              killed
+b-log-append-dup           killed
+b-record-verified          killed
+b-manifest-dup             killed
+t-smoke-dupkey             killed
+t-checkonly-log            killed
+b-pairs-limit              killed
+t-cpu-record-qos           killed
+t-verdict-tracked-off      killed
+t-record-qos-off           killed
+t-gate-charged             killed
+t-opts-gpus                killed
+t-inv-squeue-rc            killed
+t-log-off                  killed
+t-pair-before-verify       killed
+t-cancel-stop              killed
+t-smoke-marker-deploy      killed
+end 2026-12-05T09:27:51Z: 23/23 killed

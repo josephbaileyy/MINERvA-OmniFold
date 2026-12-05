@@ -1,0 +1,50 @@
+I'll review the NERSC submission package read-only against the rulings, starting with the ruling text and the file set it names.
+
+The driver and bulk module are in. Next I’ll read the bound modules, tests, mutants, and the code portion of the diff.
+
+The package implements the amendment-5 refuse rules on the normal path. It still has a real double-submit window, a CPU-route gate that prices GPU jobs, and a mutation run that aborts before it can show those gates are killed. **DO NOT BIND.**
+
+## BLOCKER
+
+**1. Submit is committed before the log line exists, and a retry can submit again.** `submit_one` runs `sbatch --parsable` and only then appends `jid limit name` (`ibucovf_bulk_connect.template.sh:202-207`). The script’s own text says a job may exist unlogged. `refuse` does stop the rest of that process, but the backstop is the next connect’s fence (`ibucov_f_decide.py:222-228` calling `ibucov_f_jobs.py:148-150`) plus the `_bulk_` grep (`template.sh:309`). Both look only at the log, `sacct` (`-S now-14days`), and `squeue` from that moment. A retry that lands before Slurm lists the new id sees no `_bulk_` row and no unlogged family id, passes the fence, and submits the plan again. The same window is a local wall hit (`WALL=180` inside `walled`, `template.sh:81-98`) during `sbatch`, and a failed `>> "$LOG"` after a parsed jid (exit 7, job already accepted). Logged-twice is closed later (`template.sh:347-349`); not-logged-yet is not.
+
+## MAJOR
+
+**2. CPU bulk prices every `ibucovf_*` job, including in-flight GPU bulk, against the 56.4 CPU cap.** The CPU branch (`template.sh:316-329`) calls `ibucov_f_jobs.attempts_from` (`ibucov_f_jobs.py:187-193`), which keeps every name that starts with `FAMILY` (`ibucovf_`, line 18). GPU jobs are `ibucovf_gpu_bulk_N`. Unfinished ones are charged at the logged limit, at least one node (`billing_nodes`, lines 169-172: GPU `billing=128` becomes `max(1.0, 128/256)=1`). The GPU plan limits are 39480+39420+39540+39120 = 157560 s = 43.77 h (`bulk-plan-gpu.json:213,464,823,1178`). The CPU plan is 21.92 h against `CAP_NODE_H = 56.4` (`ibucov_f_jobs.py:22`). A correct CPU-route run while those GPU jobs are still non-terminal is refused. The GPU gate does not make this mistake: it keeps only names that start with `ibucovf_gpu` (`ibucovf_gpu.py:158-167`).
+
+**3. The mutation run aborts, and several “killed gate” mutants do not change behavior.** `t-smoke-gate-off` (`mutants_ibucovf_bulk.py:109-110`) looks for `|| refuse 5 "the GPU gate:…"` plus the following `echo "fence and gate clear`. That text is on both the smoke gate and the bulk GPU gate (`template.sh:227-229` and `313-315`). `text.count(old) != 1` makes `main` return 2 (`mutants_ibucovf_bulk.py:201-203`) and never runs the later mutants (`t-staged-off` through `t-cpu-gate-off`).
+
+These mutants are equivalent to the unmutated code, so a green suite would not prove the line:
+
+- `b-verdict-go-off` (`mutants:38-39`) deletes the GO / `pilot_check` / `reprice` test (`ibucovf_bulk.py:61`). The SHA test on line 56 runs first. The only bytes that reach line 61 are `VERDICT_SHA`, which the baseline `plan()` call already accepts. No other input can kill it.
+- `b-merge-count-off` (`mutants:76`) deletes `len(done) != N_UNITS` (`ibucovf_bulk.py:269-271`). After `load_plan` (1132 distinct units), the per-job set check, and the duplicate-product check, the `.done` count is already `N_UNITS`.
+- `t-fetch-logged-off` (`mutants:128`) deletes the “exactly once” count (`template.sh:347`). The next line prints every matching id and requires `^[0-9]+$` (`348-349`). Zero rows, two rows, or a non-numeric id still refuse.
+- `t-mkdir-p` (`mutants:114`) turns `mkdir` into `mkdir -p`, but `test ! -e $NS/$1` is still in the remote `{ … } || exit 1` (`template.sh:213`). An existing `out-bulk` still exits 1. `test_out_bulk_existing_refuses` stays green. `t-mkdir-exist-off` (line 113) is the same from the other side: plain `mkdir` still fails if the path exists.
+- `t-submit-fail-off` (`mutants:115`) turns the submit `|| refuse` into `|| echo`. The fake failure writes only stderr and leaves stdout empty (`test_ibucovf_bulk.py:320`). Execution falls through to the jid regex (`template.sh:205`) and still exits 6. `test_partial_submit_failure` (`571-580`) checks rc 6, the echoed text, and two logged jobs, all of which still hold. A non-zero `sbatch` that printed a parsable id would be logged and the loop would continue. That case is not tested.
+- `t-premium-probe-grep` (`mutants:86`) drops the `grep -q "to start at"` conjunct (`template.sh:236-238`). The fake prints that token whenever `--test-only` exits 0 (`test_ibucovf_bulk.py:316`), and the refuse case exits 1. Nothing returns 0 without the token, so the mutant survives.
+
+Gates with no mutant and no negative that reaches them: the remap-check prefix (`template.sh:118`; `test_stage_receipt_tampered` never touches `remap-check.txt`), the bulk `exempt-pairs` line count only (`template.sh:340`), and the sbatch jid regex (`template.sh:205`).
+
+**4. Bulk “already submitted” treats a grep error as clear.** Smoke requires grep status 1 (`template.sh:225-226`). Bulk is `if grep -q "_bulk_" "$LOG" "$OUT/sacct.txt" "$OUT/squeue.txt"; then refuse` (`309`). There is no `set -e` and no `set -o pipefail` (`template.sh:26` is only `set -C`). Grep status 2 (unreadable file) does not enter the `if`, and the four jobs are submitted. The cert read is the one pipe that sets `pipefail` (`149-153`). The `wc | tr` counts fail closed only because a bad number fails the later `[ ]`.
+
+## MINOR
+
+**5. Re-pathed map size in the driver fixture is invented and not labelled.** `BulkDriver` fills a missing size with 4096 (`test_ibucovf_bulk.py:389-391`) while the block comment (`276-279`) says the rows are the receipt’s recorded sizes. `remap.txt` has no size for `g2r_map_uni-staged.npz`; the unit helper uses 1234 the same way (`test_ibucovf_bulk.py:193`). The `gpu_premium` sacct cell is labelled (`339`). The `--test-only` success line (`316`: job 4999, `nid001`, `gpu_ss11`) is not labelled; only the substring `to start at` is load-bearing, and that wording is Slurm’s real test-only line.
+
+**6. Receipt paths are spliced into an unquoted remote shell command.** `staged_check` sends `python3 -I -B - stat $SP` as the remote command (`template.sh:188-189`), not via the quoted `bash -c` used for sacct. Today’s 19 paths are `[A-Za-z0-9_./-]` and the receipt is pinned first (`115-116`), so this does not fire on the current receipt.
+
+**7. Smoke `.done` accepts any JSON PASS for that unit name.** The extractor (`template.sh:284-291`) does not check `job` or `deploy_head`, and `json.loads` keeps the last duplicate key. The ruling only requires PASS. Bulk products are held to `decide.extract` plus the node digest.
+
+**8. `row_ok` accepts any `gres/gpu=[1-9]…` item** (`template.sh:75`), not the recorded `gres/gpu=4`. The ruling only requires a `gres/gpu` item. CPU QOS accepts both `regular` and `regular_1` (`70-71`), which the comment calls the recorded spelling.
+
+## Checked, not a defect
+
+Sacct rows are eight `|` fields in the recorded order. `row_ok` (`template.sh:60-78`) matches `GPU_ROW` / the 62555107 shape: `COMPLETED`, `0:0`, account `m3246_g`, QOS exactly the pin. Step times use `%Y-%m-%dT%H:%M:%S`, the form quoted from job 62487548 (`ibucovf_bulk.py:162-180`). Extra `.batch` / `.extern` / job rows are ignored; only `.0` and `.1` must overlap. Touching endpoints are serial (`<`, not `<=`).
+
+The largest GPU job is the third (plan lines 466–823), on the order of 340 units, about 1000 product names plus `SHA256SUMS-<jid>`. That remote `bash -c` string is about 20 KB, under `ARG_MAX` and under Linux `MAX_ARG_STRLEN` (128 KB). `WALL=$FETCH_WALL walled` (`template.sh:365`) is visible inside the function for that call; sacct, put, and submit stay at 180 s. Stat is `lstat`, not a read of the 50 GB files.
+
+`merge` writes `digest + two spaces + name` (`ibucovf_bulk.py:272`). `verify_fetch` splits on any whitespace (`ibucov_f_readout.py:199-214`) and treats `.done` stems as the declared set. `bound.json` is `{jobs, deploy_head}` with the logged id strings (`template.sh:377-382`), the same type `read_unit` checks (`ibucov_f_readout.py:227-228`). `SLURM_STEP_GRES=none` is one export, inserted once after `set -eo pipefail` and before any `srun` (`ibucovf_gpu.py:96`, then `_with_python`). Premium is one `#SBATCH -q` swap (`ibucovf_bulk.py:132-133`). The smoke script stays on `regular`. The GPU plan is 4 jobs, 2 lanes, 43.77 h; the charge factors are 2 and 1 against cap 100, with no cap argument on the gate CLI.
+
+Serial lanes, a missing or garbage `qos-path.txt`, a staged size or kind mismatch, a bad stage-receipt hash, a second bulk name in the log, a bad GPU QOS, and a digest or membership failure in `extract` / `merge` all refuse. Those paths are not fail-open. The premium `--test-only` failure recording `regular` matches the ruling (“anything else regular”).
+
+DO NOT BIND

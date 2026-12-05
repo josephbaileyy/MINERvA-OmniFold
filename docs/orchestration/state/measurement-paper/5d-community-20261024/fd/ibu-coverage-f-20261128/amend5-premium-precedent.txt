@@ -1,0 +1,70 @@
+# IBUCOV-F amendment 5: every "no premium" line on main that this ruling supersedes for the IBUCOV-F bulk only
+# Command (run at origin/main 4d516d7df94fd09a5c513015a54de5fc55cd1b04):
+#   git grep -n -i premium origin/main -- docs AGENTS.md | grep -i -E 'never|no premium|not premium|nor premium|without premium|or premium|premium or|no gpu and no' | grep -v ibu-coverage-f-20261128 | grep -v DECISION-20261204-ibucovf
+# 66 lines; each truncated to 200 characters.
+docs/orchestration/AUTHORIZATION-20261012-2d-closeout-delegation.md:57:   - QOS: regular or shared, never premium.
+docs/orchestration/AUTHORIZATION-20261012-2d-closeout-stageAB.md:27:| per job | walltime ≤ 1 h; CPU only; QOS `shared` or `regular`; no premium, no GPU |
+docs/orchestration/AUTHORIZATION-20261013-2d-closeout-stageC-pilot.md:78:| per job | walltime < 12 h, set at 1.5 × a measured projection; CPU only; shared or regular QOS, never premium |
+docs/orchestration/AUTHORIZATION-20261015-2d-closeout-stageC-production.md:82:| per job | walltime < 12 h, from §1's projection rule; CPU only; QOS shared (preferred, as measured) or regular, never pr
+docs/orchestration/DECISION-20261025-joseph-approve-5d-fd-f0.md:39:- No GPU and no premium QOS.
+docs/orchestration/DECISION-20261025-joseph-f0-limitation-stage-g-and-paper-scope.md:65:- No GPU and no premium QOS.
+docs/orchestration/DECISION-20261025-joseph-scope-5d-fake-data-test.md:38:- **No GPU and no premium QOS.** Nothing is written to CFS.
+docs/orchestration/DECISION-20261026-joseph-abstract-and-cresp-build.md:40:- No GPU and no premium QOS. Nothing is written to CFS.
+docs/orchestration/DECISION-20261026-joseph-adopt-cresp.md:58:- No GPU and no premium QOS. Nothing is written to CFS.
+docs/orchestration/DECISION-20261027-joseph-limitation-plan-f1-bias-test-and-flux-bootstrap.md:38:     standing approval for jobs under 12 h. The plan prices it at about 0.84–1.25 node-h. No GPU and n
+docs/orchestration/DECISION-20261029-joseph-oi160-reproduction-and-q8.md:42:   - It runs on CPU, with no GPU, no premium QOS and no write to CFS, from a clean clone on pscratch. The director binds
+docs/orchestration/DECISION-20261029-joseph-oi160-tolerance-run.md:36:2. **It runs under the standing approval for jobs under 12 h:** CPU only, no GPU, no premium QOS, no write to CFS.
+docs/orchestration/DECISION-20261030-joseph-fund-1b-with-4a.md:33:3. **Under the standing approval for jobs under 12 h:** no GPU, no premium QOS, nothing to CFS.
+docs/orchestration/DECISION-RULE-20261006-ki85-bootstrap-diagnostic.md:4:100 runs, at most 12 CPU node-hours on m3246, shared and regular lanes only, no premium or overrun.
+docs/orchestration/GOAL-20261005-2d-coverage-test.txt:13:The compute limit is 60 CPU node-hours on m3246 in total, including the pilot and retries, outside the s5p campaign's pool. Never use premium o
+docs/orchestration/HANDOFF-20261005-2d-coverage-test.md:21:  re-runs. Use regular, shared or debug QOS. Never use premium or overrun. The estimate is about 45:
+docs/orchestration/OUTCOME-20261005-2d-fixed-truth-coverage-fail.md:135:regular, debug or shared QOS at usage factor 1.0, with no premium and no overrun. The account
+docs/orchestration/PREREG-20261005-2d-fixed-truth-coverage.md:8:study end to end, 60 CPU node-hours on `m3246` (regular/shared/debug QOS; never premium or
+docs/orchestration/PREREG-20261005-2d-fixed-truth-coverage.md:283:factor 1.0, and neither is premium or overrun. The s5p campaign's jobs, state and budget are not
+docs/orchestration/PROPOSAL-20261005-scalar-measurement-successor.md:398:premium or overrun. A one-hour task limit does not promise 24 completions:
+docs/orchestration/state/2d-closeout/IBUKT-DECLARATION.md:123:Hard cap **5.90 CPU node-hours**, including all attempts, controls, staging, preparation, reading and failures. No GPU or premium queue. R
+docs/orchestration/state/2d-closeout/stageB/REPORT.md:414:event loops on shared QOS (≤ 5 h). All < 12 h, CPU only, no premium. P4 and P5 need small reviewed code changes
+docs/orchestration/state/2d-closeout/stageF/director-handoff-20261027/HANDOFF.md:53:- **Compute:** jobs under 12 h; grants go through committed records; no GPU and no premium QOS.
+docs/orchestration/state/2d-closeout/stageF/lanes/COMMON-RULES.md:31:  - Each job must run under 12 h. Regular or debug QOS; never premium.
+docs/orchestration/state/2d-closeout/stageF/methods/SF1-REPORT.md:128:- **Account and QOS:** `m3246`, regular QOS (shown by Slurm as `regular_1`); never premium, never debug.
+docs/orchestration/state/2d-closeout/stageF/methods/SF1-SPEC.md:77:- At most **25 charged CPU node-h** on `m3246`, regular QOS, never premium. Recorded cost is 0.024–0.031 node-h per
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/DECLARATION.md:177:- **Worst case 3.5 CPU node-h** against the 10 granted. Never premium; every job under 12 h.
+docs/orchestration/state/2d-closeout/stageF/methods/ibu1/REPORT.md:190:on account m3246, under 12 h, never on premium.
+docs/orchestration/state/2d-closeout/stageF/methods/pv2d/DECLARATION.md:240:§3). Account m3246, QOS regular (each job > 30 min, so not debug), never premium; one exclusive CPU node per task.
+docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-AMENDMENT-DECLARATION.md:250:  - QOS: regular, or debug for F; never premium.
+docs/orchestration/state/2d-closeout/stageF/methods/secondary-results/referee-and-qualifications-20261101/inventory-answer.txt:42:- The standing grant is jobs under 12 h, CPU only, no premium QOS, not
+docs/orchestration/state/2d-closeout/stageF/methods/secondary-results/referee-and-qualifications-20261101/inventory-prompt.txt:14:- Compute rules: the standing grant is jobs under 12 h each, no GPU, n
+docs/orchestration/state/gpu-timing-20261023/ASSIGNMENT.md:45:  never premium. Each job under 1 h. Ledger every job here in `LEDGER.tsv` (job id, QOS, elapsed, charge).
+docs/orchestration/state/gpu-timing-20261023/REPORT.md:180:- The GPU jobs were submitted with `-q debug`, and Slurm ran them under `gpu_debug`. No premium QOS was used. Every
+docs/orchestration/state/gpu-timing-20261023/RUN.md:101:## 4. Jobs (all on the debug QOS, never premium; each under 1 h)
+docs/orchestration/state/ki85-diag-20261006/budget.json:2: "approval": "Joseph, 2026-10-06: arms B + T, 100 runs, at most 12 node-h, shared/regular, no premium",
+docs/orchestration/state/ki98-wbias-test/ASSIGNMENT.md:62:   - regular QOS only, never premium;
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-1B-DECLARATION.md:260:- **Every job is under 12 h** (the longest limit is 3.5 h). No GPU, no premium QOS. Products go to pscratch, w
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-1B-STAGE2-BINDING.md:21:- a GPU or premium QOS;
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-DIRECTOR-RULINGS.md:102:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F0-DECLARATION.md:491:- **Rules:** no GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F0-REPORT.md:319:- **Rules:** no GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F0b-DECLARATION.md:281:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F1-DECLARATION.md:39:- **Job rules:** regular QOS of m3246, never premium; no GPU; `--no-requeue`; every job under 12 h; ledgered fr
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-DECLARATION.md:366:- **Rules:** no GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-DIAG-DECLARATION.md:325:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-FIGURES-DECLARATION.md:472:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-FOLLOWUP-DECLARATION.md:470:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-FOLLOWUP-REPORT.md:496:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-SENS2-DECLARATION.md:333:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-G-SENS2-REPORT.md:495:- No GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-GENCMP-BINDING.md:53:   - **Writes:** only under `/pscratch/sd/j/josephrb/gencmp-20261101/`. Nothing is written to CFS. No GPU, no p
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-PLAN.md:122:- Every job runs on regular QOS, under 12 h, with no GPU and no premium QOS.
+docs/orchestration/state/measurement-paper/5d-community-20261024/FD-PLAN.md:481:- regular QOS of m3246, never premium; the ladder's prep used debug QOS, and F1 puts its prep in a regular job;
+docs/orchestration/state/measurement-paper/5d-community-20261024/LIMITATION-PLAN.md:487:  - on regular QOS of m3246, never premium, with no GPU;
+docs/orchestration/state/measurement-paper/5d-community-20261024/S1-BINDING.md:16:- GPU use, or premium QOS;
+docs/orchestration/state/measurement-paper/5d-community-20261024/S1-DECLARATION.md:84:- Every job runs on regular QOS on a CPU node, account m3246, exclusive, `--no-requeue` (in `PK`). **Never premium
+docs/orchestration/state/measurement-paper/5d-community-20261024/S1-PLAN.md:147:All stages run on regular QOS CPU nodes of m3246, never premium, exclusive, `--no-requeue`. Every job is ledgered from
+docs/orchestration/state/measurement-paper/5d-design-20261023/STAGE0-PARTA-DECLARATION.md:103:3. **0c unfolds** (one CPU node, regular QOS, never premium):
+docs/orchestration/state/measurement-paper/BINDING-PHASE1-20261019.md:23:| **D2** | QOS `shared` is permitted for phase-1 event loops and other jobs smaller than a node. Regular and debug are also all
+docs/orchestration/state/measurement-paper/EVIDENCE-MAP-20261019.md:292:- 2D closeout delegation: "≤ 700 charged CPU node-hours on m3246", jobs < 12 h, never premium
+docs/orchestration/state/measurement-paper/HANDOFF-20261019.md:98:- each job under 2 h, regular or debug QOS, never premium;
+docs/orchestration/state/measurement-paper/phase1/a7margins/RECEIPT.md:6:**Charge** 93 × 256/256/3600 = **0.0258 CPU node-h**. Not premium, 0 GPU, nothing written to CFS.
+docs/orchestration/state/measurement-scoping/assigned-uncertainties/U-PLAN.md:437:- No GPU and no premium QOS. Nothing is submitted, deposited or tagged.
+docs/orchestration/state/measurement-scoping/pv-ladder/DECLARATION.md:247:- **QOS:** regular, each job under 12 h, never premium.
+docs/orchestration/state/measurement-scoping/r10/DECLARATION.md:279:**Limits.** Every job under 12 h, never premium, on account m3246. A cluster job past 1.25 × its projection is
