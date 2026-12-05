@@ -16,7 +16,7 @@ test_missing_result_line_refused (__main__.TestFetch.test_missing_result_line_re
 test_n2_sums_must_verify_every_required_receipt (__main__.TestFetch.test_n2_sums_must_verify_every_required_receipt) ... ok
 test_npz_member_refused (__main__.TestFetch.test_npz_member_refused) ... ok
 test_p_r1_evidence_refusals (__main__.TestFetch.test_p_r1_evidence_refusals)
-read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job ... FAIL
+read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job ... ok
 test_p_r1_partials_and_strays_refuse (__main__.TestFetch.test_p_r1_partials_and_strays_refuse) ... ok
 test_r4_a_stop_that_left_later_logs_absent_still_collects_the_incident_receipts (__main__.TestFetch.test_r4_a_stop_that_left_later_logs_absent_still_collects_the_incident_receipts) ... ok
 test_r4_a_symlinked_or_dangling_log_or_a_linked_level_exits_9 (__main__.TestFetch.test_r4_a_symlinked_or_dangling_log_or_a_linked_level_exits_9) ... ok
@@ -55,30 +55,13 @@ test_purge_age_within_the_margin_refuses (__main__.TestSubmit.test_purge_age_wit
 test_quota_boundary_is_pinned_in_bytes (__main__.TestSubmit.test_quota_boundary_is_pinned_in_bytes)
 read b3-p-r2: pinned by LITERALS, not the filled constant. used + 29,632,563,575 B (NEED_BYTES with b5_ALL ... ok
 test_r3_a_quota_of_one_display_unit_refuses_without_a_crash (__main__.TestSubmit.test_r3_a_quota_of_one_display_unit_refuses_without_a_crash) ... ok
-test_r3_caffeinate_dying_stops_the_next_ssh_call (__main__.TestSubmit.test_r3_caffeinate_dying_stops_the_next_ssh_call) ... FAIL
+test_r3_caffeinate_dying_stops_the_next_ssh_call (__main__.TestSubmit.test_r3_caffeinate_dying_stops_the_next_ssh_call) ... ok
 test_r3_every_python_in_the_job_script_is_isolated (__main__.TestSubmit.test_r3_every_python_in_the_job_script_is_isolated)
 read b3-p-r3: a sitecustomize on an inherited PYTHONPATH must not run before the driver's preflight ... ok
 test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
-======================================================================
-FAIL: test_p_r1_evidence_refusals (__main__.TestFetch.test_p_r1_evidence_refusals)
-read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job
 ----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py", line 644, in test_p_r1_evidence_refusals
-    self.assertIn(why, out, kw)
-AssertionError: 'not in SHA256SUMS' not found in 'local gates passed: P job, 8 binding files at their shas, M e53c0b053d0aab1ed5cd55087addd2ee0a4a5e48, ack TEST-NO-ACK, GO TEST-NO-GO\npower: AC\ncert: 14398 s left\nREFUSED: the evidence of cv: copy-mc: its stage receipt does not name its planned product at the pinned sha256\n' : {'no_digest': True}
+Ran 55 tests in 133.748s
 
-======================================================================
-FAIL: test_r3_caffeinate_dying_stops_the_next_ssh_call (__main__.TestSubmit.test_r3_caffeinate_dying_stops_the_next_ssh_call)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/josephbailey/eav139-b3-wt/docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py", line 421, in test_r3_caffeinate_dying_stops_the_next_ssh_call
-    self.assertIn("caffeinate", out)
-AssertionError: 'caffeinate' not found in 'local gates passed: P job, 8 binding files at their shas, M e53c0b053d0aab1ed5cd55087addd2ee0a4a5e48, ack TEST-NO-ACK, GO TEST-NO-GO\npower: AC\ncert: 14398 s left\n'
-
-----------------------------------------------------------------------
-Ran 55 tests in 126.602s
-
-FAILED (failures=2)
+OK

@@ -2,6 +2,6 @@ test_a_protected_omnifile_is_refused_before_root_open (__main__.TestRealSourcePa
 test_the_fence_is_loaded_and_an_unprotected_omnifile_reaches_root_open (__main__.TestRealSourcePath.test_the_fence_is_loaded_and_an_unprotected_omnifile_reaches_root_open) ... ok
 
 ----------------------------------------------------------------------
-Ran 2 tests in 1.728s
+Ran 2 tests in 0.375s
 
 OK

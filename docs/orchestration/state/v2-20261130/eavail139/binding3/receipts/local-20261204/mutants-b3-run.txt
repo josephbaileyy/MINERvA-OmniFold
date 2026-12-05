@@ -1,4 +1,9 @@
-2026-12-05T01:01:14Z
+2026-12-05T02:06:35Z
+equiv:R3_PT_NOT_COMPARED: killed (test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison FAIL)
+job:R3_VERIFIED_PRE_OFF: killed (test_r3_a_verified_input_rewritten_before_its_reader_refuses FAIL)
+job:R3_VERIFIED_POST_OFF: killed (test_r3_a_verified_input_changed_while_its_reader_ran_refuses FAIL)
+job:R3_REDUMP_PRE_NO_CTIME: killed (test_r3_a_same_size_rewrite_with_mtime_restored_before_the_redump_refuses FAIL)
+job:R3_UNLINK_FATAL: killed (test_r3_a_failed_unlink_after_publication_is_not_a_stop FAIL)
 job:R4_CONFIG_ENV_SCRUB_OFF: killed (test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL)
 job:R2_MANIFEST_NOT_EXCLUSIVE: killed (test_r2_a_manifest_made_by_another_writer_is_never_replaced FAIL)
 equiv:R2_E1_INF_OFF: killed (test_read_p_r2_max_versus_inf_fails FAIL)
@@ -75,6 +80,6 @@ job:DECLARED_INPUTS_UNREAD_OFF: killed (test_p_r1_a_receipt_must_record_reading_
 job:STARTUP_HOOK_OFF: killed (test_p_r1_a_startup_hook_on_pythonpath_refuses FAIL (+1 more))
 job:R4_HOOK_PY_ONLY: killed (test_r4_a_sitecustomize_package_on_pythonpath_refuses FAIL)
 job:CONFIG_SHAPE_OFF: killed (test_a_null_config_is_a_config_refusal FAIL)
-mutants: 76/76 killed
+mutants: 81/81 killed
 rc=0
-2026-12-05T01:07:49Z
+2026-12-05T02:12:31Z

@@ -1,25 +1,60 @@
 {
  "schema": "eavail139-b3-mutation/1",
- "harness_sha256": "ba895f9d6d2b0bed4f2a8105b5bb77edb96b34f24b2e1a5e1180b45815af53c1",
+ "harness_sha256": "751dab18d3747b00ee0b44d9125fab746d14e22e3c5068454f596a404b0b3cda",
  "files": {
-  "eavail139_b3_job.py": "0049be6c9026ede40cbd1c917d2aad1a2c8b0a8bf016078130b59595faf8b43f",
-  "test_eavail139_b3_job.py": "1457fb2e539d3487df56f91d6d5d90cb102c70766d6701c36df05acac7a9859a",
-  "eavail139_equiv.py": "14feea8d41baf7806d8ec67255946449c19a717bd7e0308febec23ab55a0d7be",
-  "test_eavail139_equiv.py": "eefc45ade27ba94fe121d0567769e5ad3a1e532ad4f30c11451a274895e908a2"
+  "eavail139_b3_job.py": "e71ee874264ad6115f5182fe453a2e6cf7a8f512a6d252096df2dc217f58ed76",
+  "test_eavail139_b3_job.py": "563aa1832839a936d3d6386069f16b5c8126fa7eb24ac475b44040d785b31bc2",
+  "eavail139_equiv.py": "18a820cc8fc083abca557fa1c8fc59f36212af67db94f1a6329b2dcb553e5936",
+  "test_eavail139_equiv.py": "38cf9b1092ff55b97665d8e85e42a97fd2f3dd1f6ef1807c5306c20461d20f18"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 87,
+   "tests": 92,
    "not_ok": []
   },
   "equiv": {
    "rc": 0,
-   "tests": 28,
+   "tests": 30,
    "not_ok": []
   }
  },
  "mutants": [
+  {
+   "target": "equiv",
+   "name": "R3_PT_NOT_COMPARED",
+   "test": "test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison",
+   "verdict": "killed",
+   "why": "test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R3_VERIFIED_PRE_OFF",
+   "test": "test_r3_a_verified_input_rewritten_before_its_reader_refuses",
+   "verdict": "killed",
+   "why": "test_r3_a_verified_input_rewritten_before_its_reader_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R3_VERIFIED_POST_OFF",
+   "test": "test_r3_a_verified_input_changed_while_its_reader_ran_refuses",
+   "verdict": "killed",
+   "why": "test_r3_a_verified_input_changed_while_its_reader_ran_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R3_REDUMP_PRE_NO_CTIME",
+   "test": "test_r3_a_same_size_rewrite_with_mtime_restored_before_the_redump_refuses",
+   "verdict": "killed",
+   "why": "test_r3_a_same_size_rewrite_with_mtime_restored_before_the_redump_refuses FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R3_UNLINK_FATAL",
+   "test": "test_r3_a_failed_unlink_after_publication_is_not_a_stop",
+   "verdict": "killed",
+   "why": "test_r3_a_failed_unlink_after_publication_is_not_a_stop FAIL"
+  },
   {
    "target": "job",
    "name": "R4_CONFIG_ENV_SCRUB_OFF",
@@ -554,7 +589,7 @@
   }
  ],
  "summary": {
-  "mutants": 76,
-  "killed": 76
+  "mutants": 81,
+  "killed": 81
  }
 }

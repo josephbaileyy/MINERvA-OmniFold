@@ -65,7 +65,10 @@ class TestRealSourcePath(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             t = Path(td).resolve()
             prot = t / "prot" / "protected.npz"; prot.parent.mkdir(); prot.write_bytes(b"x")
-            omni = t / "ns" / "omni.root"; omni.parent.mkdir(); omni.write_bytes(b"root-bytes")
+            # read b3-p-r3: the omnifile in its own directory, so a refusal can only come from the INPUT fence (with it
+            # beside the receipt, the output fence refused first and the input check went unexercised)
+            omni = t / "omni" / "omni.root"; omni.parent.mkdir(); omni.write_bytes(b"root-bytes")
+            (t / "ns").mkdir()
             listed = [str(prot)] + ([str(omni)] if protect_omnifile else [])
             pl = t / "protected-list.txt"; pl.write_text("# list\n" + "\n".join(listed) + "\n")
             pa, rd = t / "ns" / "p.npz", t / "ns" / "r.npz"
