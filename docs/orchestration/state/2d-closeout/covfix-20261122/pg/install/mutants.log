@@ -1,6 +1,6 @@
 PG_MUTANT_JOBS=3 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 (set in the chain script), nice 10
 KILL RULE (the director, 2026-11-25): an import or collection error (unittest's _FailedTest, ImportError, ModuleNotFoundError, SyntaxError) makes a mutant INVALID; otherwise a FAIL or an ERROR with a non-zero exit kills (an error raised by the mutated code is detectable behaviour); a timeout, or a FAIL with exit 0, is INVALID; a clean pass SURVIVES. Every suite must pass clean on the unmutated copy first.
-baseline install: clean ['Ran 70 tests in 36.225s', 'OK']
+baseline install: clean ['Ran 70 tests in 37.822s', 'OK']
 M01 KILLED by test_refusals_write_nothing, test_refusals_write_nothing (error): identity not enforced [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-install-g2111a.py]
 M02 KILLED by test_refusals_write_nothing, test_refusals_write_nothing (error): an unfilled dbconfig pin [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-install-g2111a.py]
 M03 KILLED by test_refusals_write_nothing: an existing product directory [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-install-g2111a.py]
@@ -74,7 +74,7 @@ M70 KILLED by test_replay_payloads: r4: no revision values [docs/orchestration/s
 M71 KILLED by test_replay_payloads: r4: the files each trace must gate [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
 M72 KILLED by test_replay_payloads, test_run8_as_committed_is_refused_for_its_schemas: r4: no gst schema [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
 M73 KILLED by test_replay_payloads, test_the_diagnostic_is_present_and_not_compared: r4: a ROOT file not decoded [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
-M74 SURVIVED: r4: the deleted gst's schema [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
+M74 KILLED by test_replay_payloads: r4: the deleted gst's schema [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
 M75 KILLED by test_a_tampered_run8_replay_record_fails, test_refusals_and_driver_failures, test_run8_replay_record_reproduces_its_stop_with_the_old_words: r5: any pin's name (node) [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
 M76 KILLED by test_refusals_and_driver_failures, test_run8_replay_record_reproduces_its_stop_with_the_old_words: r5: any binding's name (node) [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
 M77 KILLED by test_refusals_and_driver_failures, test_a_tampered_run8_deleted_record_fails (error): r5: a deletion record short of a file (node) [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
@@ -195,4 +195,4 @@ M191 KILLED by test_the_form: r19b: streamers in any order (launcher) [docs/orch
 M192 KILLED by test_the_form: r19b: a streamer name of any text (launcher) [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
 M193 KILLED by test_the_form: r19b: a negative list count (launcher) [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
 M194 KILLED by test_the_form: r19b: lists in any order (launcher) [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
-193 of 194 killed; 0 invalid; 1 survived
+194 of 194 killed; 0 invalid; 0 survived

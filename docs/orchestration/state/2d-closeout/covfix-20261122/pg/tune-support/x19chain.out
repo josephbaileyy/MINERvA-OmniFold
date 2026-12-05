@@ -2,23 +2,23 @@ PG_MUTANT_JOBS=3
 OPENBLAS_NUM_THREADS=1
 OMP_NUM_THREADS=1
 VECLIB_MAXIMUM_THREADS=1
- 8:52  up 28 days, 14:20, 1 user, load averages: 5.95 7.91 10.55
-head 3abbe8f3fd86a3a8979416a0f03f011cc8b93703
+ 9:54  up 28 days, 15:23, 1 user, load averages: 9.92 10.36 9.28
+head ed97b8904e6614f1108e1d7cd4754d6adb527582
 nice 10
-x19 chain start 2026-12-05T16:52:06Z
+x19 chain start 2026-12-05T17:54:38Z
 suites rc=0
-523 passed, 2 skipped, 7 warnings in 316.48s (0:05:16)
+523 passed, 2 skipped, 7 warnings in 320.15s (0:05:20)
 install tests rc=0
 OK
 tune-support mutants rc=1
-baseline generate: NOT CLEAN an import or collection error: test_loader_and_shell_hooks_refuse ['Ran 172 tests in 3.718s', 'FAILED (errors=74)']
-x19 tune-support done 2026-12-05T16:58:04Z
-install mutants rc=1
-193 of 194 killed; 0 invalid; 1 survived
-M74 SURVIVED: r4: the deleted gst's schema [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-node-launch.py]
+150 of 151 killed; 1 invalid; 0 survived
+M47 INVALID (an import or collection error: test_loader_and_shell_hooks_refuse): r4: compressed objects not inflated [3d-unfolding/genie/pg_lib.py]
+x19 tune-support done 2026-12-05T22:25:08Z
+install mutants rc=0
+194 of 194 killed; 0 invalid; 0 survived
 M155 KILLED by test_a_timed_out_identity_stops_naming_the_stage_and_the_child, test_identity_asks_the_three_paths_and_names_a_timeout: r15: a timed-out identity passes [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
 M157 KILLED by test_a_timed_out_identity_stops_naming_the_stage_and_the_child: r15: a timeout stops as a wrong host [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
 M158 KILLED by test_a_timed_out_identity_stops_naming_the_stage_and_the_child, test_identity_asks_the_three_paths_and_names_a_timeout, test_isdirs_does_not_wait_for_a_killed_child: r15: a 600 s isdir cap [docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/pg-replay-g2111a.py]
 files unchanged check done
-x19 chain end 2026-12-05T17:38:55Z
+x19 chain end 2026-12-05T23:07:09Z
 chain-done

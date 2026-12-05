@@ -56,7 +56,7 @@ test_awake_refuses_another_system (test_pg_install.Round15Diagnosability.test_aw
 test_identity_asks_the_three_paths_and_names_a_timeout (test_pg_install.Round15Diagnosability.test_identity_asks_the_three_paths_and_names_a_timeout) ... ok
 test_isdirs_answers_from_a_child (test_pg_install.Round15Diagnosability.test_isdirs_answers_from_a_child) ... ok
 test_isdirs_does_not_wait_for_a_killed_child (test_pg_install.Round15Diagnosability.test_isdirs_does_not_wait_for_a_killed_child) ... ok
-test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 49766 is still running
+test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 70940 is still running
   _warn("subprocess %s is still running" % self.pid,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /Users/josephbailey/tunegen-r19-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:989: ResourceWarning: unclosed file <_io.BufferedReader name=4>
@@ -76,6 +76,6 @@ test_the_diagnostic_is_present_and_not_compared (test_pg_install.Round19Schema.t
 test_the_form (test_pg_install.Round19Schema.test_the_form) ... ok
 
 ----------------------------------------------------------------------
-Ran 70 tests in 35.965s
+Ran 70 tests in 39.380s
 
 OK
