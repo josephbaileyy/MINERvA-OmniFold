@@ -3290,6 +3290,9 @@ LIT_DOIS = {  # texkey -> (arXiv number, DOI), from INSPIRE's records, 2026-12-0
     "NOvA:2024zmr": ("2410.05526", "10.1103/PhysRevD.111.052009"),
     "T2K:2025kdk": ("2503.06843", "10.1103/wcn1-4tyl"),
 }
+LIT_TITLES = {  # texkey -> title, converted from the APS (PRD) title in its INSPIRE record, fetched 2026-12-04
+    "NOvA:2024zmr": 'Measurement of $d^{2}\\sigma/d|\\vec{q}|dE_{\\mathrm{avail}}$ in charged current $\\nu_{\\mu}$-nucleus interactions at $\\langle E_{\\nu}\\rangle=1.86\\,\\mathrm{GeV}$ using the NOvA Near Detector',
+}
 LIT_OVERRIDE = None  # the self-test plants an altered bib or record state here
 _LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with fake data "
              "from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,"
@@ -3310,11 +3313,13 @@ def lit() -> dict:
 
 
 def _lit_fact(d: dict, s: dict) -> bool:
-    """Each new entry occurs once with its arXiv number and INSPIRE DOI; the read records are committed; and the
-    passage's raw source carries the Search line ending in the records' commit."""
+    """Each new entry occurs once with its arXiv number and INSPIRE DOI, and with its LIT_TITLES title; the read
+    records are committed; and the passage's raw source carries the Search line ending in the records' commit."""
     for key, (eprint, doi) in LIT_DOIS.items():
         ent = re.findall(r"@article\{" + re.escape(key) + r",(.*?)\n\}", d["bib"], re.S)
         if len(ent) != 1 or f'eprint = "{eprint}"' not in ent[0] or f'doi = "{doi}"' not in ent[0]:
+            return False
+        if key in LIT_TITLES and 'title = "{' + LIT_TITLES[key] + '}"' not in ent[0]:
             return False
     need = {"lit-coverage/SUMMARY.txt", "lit-sentence/FINAL-LIT-SENTENCE.txt", "lit-sentence/grok/out.txt",
             "lit-sentence/codex2/out.txt", "lit-coverage/grok/out.txt", "lit-coverage/codex2/out.txt"}
@@ -4363,7 +4368,8 @@ def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
     rec = lit()
     for what, plant in (
             ("a read record missing", lambda d: d["records"].remove("lit-sentence/codex2/out.txt")),
-            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"')))):
+            ("a DOI changed", lambda d: d.__setitem__("bib", d["bib"].replace('doi = "10.1103/wcn1-4tyl"', 'doi = "10.1103/wcn1-4tyz"'))),
+            ("the NOvA title's vector arrow lost", lambda d: d.__setitem__("bib", d["bib"].replace("d|\\vec{q}|dE", "d|q|dE")))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:
