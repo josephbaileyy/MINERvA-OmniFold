@@ -50,6 +50,8 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('fill', 'M18_REGEN_BYTES_OFF', '                open(os.path.join(bdir, n), "rb").read() != open(gen[n], "rb").read():', '                False:', 'test_a_changed_step_or_pin_refuses'),
+    ('fill', 'M18_REGEN_SET_OFF', 'bad = [] if have == want else', 'bad = [] if True else', 'test_an_extra_or_missing_config_refuses'),
     ('job', 'R4_CONFIG_ENV_SCRUB_OFF', '    if back:\n        raise Refused(PREFLIGHT, f"P9 the config sets', '    if False:\n        raise Refused(PREFLIGHT, f"P9 the config sets', 'test_r4_a_config_that_restores_a_scrubbed_variable_refuses'),
     ('job', 'R2_MANIFEST_NOT_EXCLUSIVE', 'os.link(part, os.path.join(cfg["out"], "SHA256SUMS"))', 'os.replace(part, os.path.join(cfg["out"], "SHA256SUMS")); open(part, "w").close()', 'test_r2_a_manifest_made_by_another_writer_is_never_replaced'),
     ('job', 'R4_VERDICT_DIGEST_CONTRADICTION_OFF', 'if (rec["cv_digest"] == rec["lateral_digest"]) != (want == "EQUAL"):', 'if False:', 'test_r4_an_equal_verdict_with_different_cv_and_lateral_digests_refuses'),
