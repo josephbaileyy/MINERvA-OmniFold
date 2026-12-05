@@ -47,7 +47,7 @@
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/unfold_nd_omnifold_unbinned.py": "8a9bc84ecea206a8f3f59913a18e41fab31b47ebdbeac83cc7bb16f25b75c9c4",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy-fc8d1ee8/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
-  "/pscratch/sd/j/josephrb/eav139-u1a/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py": "e69019bddfa0d56f70fb0177e354096ebb052fcc8d3fe648346edd423f8ab91d",
+  "/pscratch/sd/j/josephrb/eav139-u1a/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py": "9e1a15fa87f3d710c6f3d508d278bf5e8cced693e1adcc3a1c32adfc21c93bd2",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py": "328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
   "/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
@@ -128,6 +128,10 @@
   "tasks_2c": "abdc88c5@docs/orchestration/state/s5p/s2-num-tasks.tsv",
   "tasks_bkg": "docs/orchestration/state/s5c/p2-tasks.tsv"
  },
+ "reused_dirs": [
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2"
+ ],
  "reused_unprotected": [
   "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_1_bkgw.npy",

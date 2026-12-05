@@ -43,18 +43,18 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CONFIGS="config-ua-lane0.json config-ua-lane1.json config-ua-lane2.json config-ua-lane3.json config-ua-lane4.json config-ua-lane5.json config-ua-lane6.json config-ua-lane7.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="e69019bddfa0d56f70fb0177e354096ebb052fcc8d3fe648346edd423f8ab91d docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py
+FILES_SHA="9e1a15fa87f3d710c6f3d508d278bf5e8cced693e1adcc3a1c32adfc21c93bd2 docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py
 328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
 4a679cb7f25fe45c1557e2caf30d0dbf6dfc5fa16dd3933e41574ec0432a8d6f docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt
-42beac9efb247e1e648f2f3728ddb0da1978a1eedb8c65aa1d9c4ad05e175819 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json
-9f46fae62cbce9fc0fbf5d0cfbbbb5fe3522168c84618e4143f6cc74cbef012d docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json
-837e19895ab71ae225b4177d9bcde7024264f9d95f2dc1a45d77c69e0fe0e2b2 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json
-f8fba1e836d94f932fb9513208d45829c84cd6f89cf3a04013cb90010b87416b docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json
-25809443de4f533adea405d47050afb8628e4f7b36ba9ae59db84e4084b6d8bf docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json
-c7ee3a6d3a31f154592e8ae5bc815ce0e73b6fa5f8bd15fbd93150996e9a743c docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json
-9d1ea51a41cc2307840fbab80dc9759f0b594d2717de788f674094afdbaea615 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json
-a4dbb783deb1f63779dfa42167fc6df94ff2c65cbe11985fcf38d3e54fe7d2e2 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json"
+d7e5623f2b7ca4f10ff41566403be9ea55cbbac6438f7c756b6f5e3a1f86ab75 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane0.json
+22f181a7039cf6e86909113931ab831ee3b2e2d88e26fe9982392b853d2eb16f docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane1.json
+e0c2532d6acf0e7eea4320c66467768fe39f6e55f8a30323bca681de9548d306 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane2.json
+61e7dbe671cc18df2e4d99fb39ace3d71eb9510831288ce54d283ce41cbb3d30 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane3.json
+b98891bd09366fd588514ebea7e1843cb76d34c3e4b14d012a395714ad340ae6 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane4.json
+ad265a75071b7955e0419f43e2d626173cc5184432826269f0cea2c075a32e86 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane5.json
+d4870b891bdcb10fd0a44ab04410c63291db79afe89117fcc5a4103b391350f3 docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane6.json
+1f650381dac8a3899d619d2a4790118eb38db7f61615374f45fcd29587dd1ecf docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ua-lane7.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -514,7 +514,13 @@ for st in c["steps"]:
                                      # read u1-r2: the protected-read audit: no atime moved, every read O_NOATIME
                                      and rec.get("atime_changed") == [] and isinstance(rec.get("reads"), list)
                                      and rec["reads"] and all(isinstance(x, dict) and x.get("opener") == "O_NOATIME fd"
-                                                              and x.get("atime_changed") is False for x in rec["reads"])))):   # read u1-r1
+                                                              and x.get("atime_changed") is False for x in rec["reads"])
+                                     # read u1-r3: the source read itself, with its identity before and after
+                                     and any(x.get("path") == src and isinstance(x.get("before"), dict)
+                                             and isinstance(x.get("after"), dict)
+                                             and all(x["before"].get(k) == x["after"].get(k) for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns"))
+                                             and all(isinstance(x["before"].get(k), int) for k in ("ino", "dev", "size"))
+                                             for x in rec["reads"])))):   # read u1-r1
             bad.append("%s: its stage receipt does not name its planned product at the pinned %s" % (st["name"], f))
         continue
     f = st.get("out_field")
