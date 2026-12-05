@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 NEW = HERE / "b3-run12-reads-run.sh"
 OLD = HERE / "b3-run11-reads-run.sh"
 FETCH = HERE / "b3-run11-reads.sh"
-RECEIPT = HERE.parent / "pg-replay-g2111a.py.out"
+RECEIPT = HERE.parent / "pg-replay-g2111a.py.run12.out"
 
 
 def code_lines(text):
