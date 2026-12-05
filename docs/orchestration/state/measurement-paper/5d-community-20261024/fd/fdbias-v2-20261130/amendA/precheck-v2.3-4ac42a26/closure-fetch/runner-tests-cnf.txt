@@ -1,0 +1,14 @@
+# head 4ac42a261c5626266e0f6bf8593d072842a4f2f3; python3 -I test_mutants_cnf_runner.py; 2026-12-04T09:43:14Z
+test_an_enospc_tail_is_invalid_not_survived (__main__.Campaign.test_an_enospc_tail_is_invalid_not_survived) ... ok
+test_clean_campaign (__main__.Campaign.test_clean_campaign) ... ok
+test_oserror_in_a_run_stops_the_campaign (__main__.Campaign.test_oserror_in_a_run_stops_the_campaign) ... ok
+test_disk_full_is_invalid_even_beside_a_kill (__main__.Classify.test_disk_full_is_invalid_even_beside_a_kill) ... ok
+test_harness_oserror_is_invalid (__main__.Classify.test_harness_oserror_is_invalid) ... ok
+test_kill_and_survive (__main__.Classify.test_kill_and_survive) ... ok
+test_unreconciled_tally_is_invalid (__main__.Classify.test_unreconciled_tally_is_invalid) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.003s
+
+OK
+RC=0

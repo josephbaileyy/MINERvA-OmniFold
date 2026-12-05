@@ -1,0 +1,25 @@
+# head 817bae3873a19d64e4ab0cfd21da646039b3092e; cd amendA/closure-fetch; nice -n 10 python3 -I -B test_mutants_cnf_runner.py; 2026-12-05T00:51:55Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 394102160  40247424    91% 6046776 402474240    1%   /System/Volumes/Data; load at launch (1-minute) 11.11; now: { 13.51 9.69 6.67 }
+test_clean_campaign (__main__.Campaign.test_clean_campaign) ... ok
+test_low_free_space_during_a_run_stops_the_campaign (__main__.Campaign.test_low_free_space_during_a_run_stops_the_campaign) ... ok
+test_oserror_in_a_run_stops_the_campaign (__main__.Campaign.test_oserror_in_a_run_stops_the_campaign) ... ok
+test_oserror_while_preparing_stops_the_campaign (__main__.Campaign.test_oserror_while_preparing_stops_the_campaign) ... ok
+test_runner_timeout_stops_the_campaign (__main__.Campaign.test_runner_timeout_stops_the_campaign) ... ok
+test_the_2026_12_04_tail_is_invalid_not_survived (__main__.Campaign.test_the_2026_12_04_tail_is_invalid_not_survived) ... ok
+test_below_the_floor_is_invalid (__main__.Classify.test_below_the_floor_is_invalid) ... ok
+test_disk_full_and_quota_are_invalid_even_beside_a_kill (__main__.Classify.test_disk_full_and_quota_are_invalid_even_beside_a_kill) ... ok
+test_errno_set (__main__.Classify.test_errno_set)
+The director's ruling (a): only infrastructure errnos (by symbolic name) or a negative one are INVALID. ... ok
+test_kill_and_survive (__main__.Classify.test_kill_and_survive) ... ok
+test_unreconciled_tally_is_invalid (__main__.Classify.test_unreconciled_tally_is_invalid) ... ok
+test_free_now_is_zero_when_unmeasurable (__main__.Monitor.test_free_now_is_zero_when_unmeasurable) ... ok
+test_start_gate_and_floor_values (__main__.Monitor.test_start_gate_and_floor_values) ... ok
+test_watched_reports_the_least_free_space_seen (__main__.Monitor.test_watched_reports_the_least_free_space_seen) ... ok
+test_reconciled (__main__.Parse.test_reconciled) ... ok
+test_unreconciled (__main__.Parse.test_unreconciled) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.136s
+
+OK
+RC=0

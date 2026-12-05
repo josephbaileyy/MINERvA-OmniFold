@@ -1,0 +1,11 @@
+# The v2.3 pre-check at 4ac42a26: dispositions (the director's rulings of 2026-12-04)
+
+The pre-check (`b30b19b2`, not a receipt) had all nine test suites OK, mutants-gen 11/0 and mutants_readset 42/0, and
+three failures. Each was reproduced in isolation before it was disposed of.
+
+| runner | what the pre-check printed | cause | disposition |
+|---|---|---|---|
+| `mutants_a0l.py` | `MUTANT outside-direct-ibucov-data: INVALID` and the campaign stopped | The mutant makes A0-L open a banned, nonexistent path, its purpose; the run printed `FileNotFoundError: [Errno 2] … '/Users/josephbailey/ibucov-data/mutant-probe'` (three times), its target `Survey.test_no_read_bypasses_readset` FAILED and Ran was 89 = baseline. The round-2 pattern made any errno line INVALID. | Ruling (a): an errno line is INVALID only for an infrastructure errno, by symbolic name (EIO, ENOMEM, ENFILE, EMFILE, EFBIG, ENOSPC, EROFS, ENOBUFS, EDQUOT, EAGAIN), or a negative one; any other errno line counts nowhere. All seven runners, a test in each. Limit: an infrastructure ENOENT or EACCES that fails a named test would be credited. |
+| `mutants_adapters.py` | `MUTANT payload-shared: INVALID` and the campaign stopped | The lane's bug: classify() took the FIRST `Ran N tests` line; a GuardFresh child's stderr, re-raised in the parent, carries `Ran 1 test` before the parent's `Ran 96 tests`. Its target FAILED. | Ruling (b): the LAST `Ran` line, in all five unittest runners, baseline included; a test with an embedded child tally. |
+| `mutants_adapter_iii.py` | `MUTANT core-iii-schema-widened: SURVIVED (target Route.test_model_for_refuses_other_schema; failing: [Route.test_open_bound_loads_the_placed_file_by_pin, …])` | A mis-named target. Widening `KNOWN_ADAPTERS["III"]["schemas"]` is caught by `check_adapters`' table match, so `open_bound` refuses and four tests fail; the named target exercises only `adapter_iii.model_for`, which the mutant does not touch. | Ruling (c): retargeted, after it was seen to survive, to `Route.test_open_bound_loads_the_placed_file_by_pin`, which fails under it. |
+<!-- absence-ok: describes a mutant's test probe path and the runners' verdicts; not a claim that any result does not exist -->

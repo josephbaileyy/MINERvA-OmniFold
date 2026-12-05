@@ -1,0 +1,22 @@
+# head 33ef7d1b30b1b73d64a643a22994ca0e58054a7e; cd amendA/.; nice -n 10 python3 -I -B test_mutant_verdicts.py; 2026-12-05T02:45:19Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 397521916  36827632    92% 6702807 368276320    2%   /System/Volumes/Data; load at launch (1-minute) 11.70; now: { 13.74 12.14 10.65 }
+test_abnormal_runs_are_invalid (__main__.Classify.test_abnormal_runs_are_invalid) ... ok
+test_an_embedded_child_fail_header_is_never_credited (__main__.Classify.test_an_embedded_child_fail_header_is_never_credited) ... ok
+test_an_error_of_the_target_is_invalid (__main__.Classify.test_an_error_of_the_target_is_invalid) ... ok
+test_baseline_ok (__main__.Classify.test_baseline_ok) ... ok
+test_floors (__main__.Classify.test_floors) ... ok
+test_kill_survive (__main__.Classify.test_kill_survive) ... ok
+test_phrases_and_errno_set (__main__.Infra.test_phrases_and_errno_set) ... ok
+test_free_now_and_start_gate (__main__.Monitor.test_free_now_and_start_gate) ... ok
+test_watched_reports_the_least_bytes_and_inodes_seen (__main__.Monitor.test_watched_reports_the_least_bytes_and_inodes_seen) ... ok
+test_a_real_deadline_stops_a_hang (__main__.RunSuite.test_a_real_deadline_stops_a_hang) ... ok
+test_a_signal_after_a_printed_tally_is_invalid (__main__.RunSuite.test_a_signal_after_a_printed_tally_is_invalid) ... ok
+test_an_existing_result_path_is_refused (__main__.RunSuite.test_an_existing_result_path_is_refused) ... ok
+test_kill_and_error_through_the_shim (__main__.RunSuite.test_kill_and_error_through_the_shim) ... ok
+test_subtests_report_under_their_test (__main__.RunSuite.test_subtests_report_under_their_test) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.290s
+
+OK
+RC=0

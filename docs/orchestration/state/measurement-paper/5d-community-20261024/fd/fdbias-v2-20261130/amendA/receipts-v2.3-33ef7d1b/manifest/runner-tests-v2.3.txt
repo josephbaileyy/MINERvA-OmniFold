@@ -1,0 +1,10 @@
+# head 33ef7d1b30b1b73d64a643a22994ca0e58054a7e; cd amendA/manifest; nice -n 10 python3 -I -B test_mutant_runners.py; 2026-12-05T02:43:47Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 397668952  36680596    92% 6724265 366805960    2%   /System/Volumes/Data; load at launch (1-minute) 11.70; now: { 11.37 10.92 10.08 }
+test_each_runner (__main__.Campaign.test_each_runner) ... ok
+test_timeouts_and_tests_are_named (__main__.Campaign.test_timeouts_and_tests_are_named) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.054s
+
+OK
+RC=0

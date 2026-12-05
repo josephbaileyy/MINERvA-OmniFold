@@ -1,0 +1,26 @@
+# head 4ac42a261c5626266e0f6bf8593d072842a4f2f3; python3 -I mutants_adapter_iii.py; 2026-12-04T09:45:24Z
+BASELINE: 27 tests, all OK
+MUTANT iii-model-ratio-nd: KILLED by Route.test_model_for (1 other failing tests)
+MUTANT iii-model-for-any-schema: KILLED by Route.test_model_for_refuses_other_schema (2 other failing tests)
+MUTANT iii-amplitude-unchecked: KILLED by Guards.test_amplitude_refused (0 other failing tests)
+MUTANT iii-schema-unchecked: KILLED by Guards.test_schema_refused (1 other failing tests)
+MUTANT iii-axes-unchecked: KILLED by Guards.test_axes_refused (0 other failing tests)
+MUTANT iii-edges-unchecked: KILLED by Guards.test_edges_refused (1 other failing tests)
+MUTANT iii-edges-count-unchecked: KILLED by Guards.test_edges_count_refused (0 other failing tests)
+MUTANT iii-bridge-semantics: KILLED by Weight.test_weight_is_row_weight (2 other failing tests)
+MUTANT iii-swallows-names: KILLED by Unchanged.test_dispatch_passes_other_names_through (7 other failing tests)
+MUTANT iii-intercepts-eavail: KILLED by Unchanged.test_other_truths_weights_unchanged (1 other failing tests)
+MUTANT iii-install-twice-ok: KILLED by Scope.test_install_twice_refused (0 other failing tests)
+MUTANT iii-no-marker: KILLED by Weight.test_install_adds_the_dispatch (1 other failing tests)
+MUTANT iii-no-install: KILLED by Weight.test_install_adds_the_dispatch (1 other failing tests)
+MUTANT core-closure-pin-gone: KILLED by Route.test_open_bound_loads_the_placed_file_by_pin (0 other failing tests)
+MUTANT core-closure-pin-wrong: KILLED by Route.test_other_pins_unchanged (1 other failing tests)
+MUTANT core-pvl-module-unchecked: KILLED by Scope.test_pvl_lib_must_be_the_loaded_module (0 other failing tests)
+MUTANT core-pvl-preinstalled-ok: KILLED by Scope.test_preinstalled_pvl_refused (0 other failing tests)
+MUTANT core-iii-not-wrapped: KILLED by Scope.test_wrapper_refuses_unbound_ratio_under_iii (0 other failing tests)
+MUTANT core-pvl-marker-not-copied: KILLED by Weight.test_install_adds_the_dispatch (0 other failing tests)
+MUTANT core-adapter-pins-skipped: KILLED by Scope.test_pvl_lib_pin_refused (1 other failing tests)
+MUTANT core-adapter-file-pin-skipped: KILLED by Scope.test_adapter_iii_file_pin_refused (1 other failing tests)
+MUTANT core-iii-schema-widened: SURVIVED (target Route.test_model_for_refuses_other_schema; failing: ['Route.test_open_bound_loads_the_placed_file_by_pin', 'Scope.test_adapter_iii_file_pin_refused', 'Scope.test_pvl_lib_must_be_the_loaded_module', 'Scope.test_pvl_lib_pin_refused']; tail ['FAILED (failures=4, errors=16)'])
+MUTANTS 22; not killed by their target: 1; anchor errors: 0
+RC=1

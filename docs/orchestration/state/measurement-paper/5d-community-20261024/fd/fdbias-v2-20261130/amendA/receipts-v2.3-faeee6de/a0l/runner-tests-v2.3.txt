@@ -1,0 +1,15 @@
+# head faeee6dee68cf7714688ddcfc46fed02d035b3c2; python3 -I test_mutant_runner.py; 2026-12-04T14:44:56Z
+# TMPDIR=/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/; free: /dev/disk3s5   482797652 380485184  54913088    88% 4724314 549130880    1%   /System/Volumes/Data
+test_enospc_is_invalid_not_survived (__main__.Campaign.test_enospc_is_invalid_not_survived) ... ok
+test_oserror_stops_the_campaign (__main__.Campaign.test_oserror_stops_the_campaign) ... ok
+test_second_pass_uses_its_own_baseline_count (__main__.Campaign.test_second_pass_uses_its_own_baseline_count) ... ok
+test_verdicts (__main__.Classify.test_verdicts) ... ok
+test_errno_set (__main__.RoundTwo.test_errno_set) ... ok
+test_floor_and_timeout (__main__.RoundTwo.test_floor_and_timeout) ... ok
+test_last_tally_and_substrings (__main__.RoundTwo.test_last_tally_and_substrings) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.005s
+
+OK
+RC=0
