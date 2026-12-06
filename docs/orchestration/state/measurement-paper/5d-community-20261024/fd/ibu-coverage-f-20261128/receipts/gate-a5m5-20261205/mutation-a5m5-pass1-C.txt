@@ -1,0 +1,8 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 17 mutants; start 2026-12-05T21:15:18Z
+b-lanes-gpu-as-cpu         killed
+b-sbatch-deploy-off        killed
+b-smoke-lanes-one          killed
+b-steps-fields             killed
+b-steps-touch              killed
+b-staged-missing-off       killed
+b-remap-nonempty-off       killed

@@ -1,0 +1,3 @@
+b-log-limit-off            ibucovf_bulk.py                    same=False M5n=0 M6n=1 line 0->368 overlap=True RERUN
+TOTAL 1 mutants; 1 need a rerun at M6
+rc=1

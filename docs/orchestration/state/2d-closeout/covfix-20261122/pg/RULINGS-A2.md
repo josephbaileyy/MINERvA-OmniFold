@@ -1496,3 +1496,57 @@ distinct absolute paths none equals or lies under a protected path. replay.seed 
   parsed lists, with the CVMFS revision recorded beside the pin, informationally. Course: a design note to the
   director, a two-family delta read (codex-school2 and agy gemini-4-hydrogen-high), mutants, cov2d's re-fence, PR,
   run 14.
+
+## Round 19: a gst's schema is its parsed StreamerInfo list (B3 runs 10 and 13; the director's rulings, 2026-12-05)
+
+**The finding** (RULINGS-A2.md, B3 run 13, step 6). root_schema's streamer_sha256, the sha256 of the StreamerInfo
+TList's inflated bytes, differed between runs 10 and 13 for both gst and gst_merged, with equal keys, while CVMFS moved
+1254 → 1258. Locally (ROOT 6.36.000) the same tree written twice gives byte-identical StreamerInfo, so the raw bytes
+follow the build or environment. A schema pinned from one run would have stopped G's publish.
+
+**The ruling, as built** (38762de8, then 19b f2a1a97d; the runner e17c37f0 carries deploy f2a1a97d, archive
+0cf52e71cab796b8b2aa5f92d3ee243fabdb4eff18e1bdc1decca5ff29f0d47e; pg_lib.py 10967972…, pg_replay.sh debc1186…,
+runner 8b1c41eb…, launcher 54c0e15f… (changed for the first time since round 12); pg_verify, pg_generate and the read
+lists unchanged):
+- root_schema is {keys, streamers, lists}. pg_lib.streamer_list parses the StreamerInfo's bytes into the sorted,
+  distinct [class name, class version, checksum] of each TStreamerInfo (hadd writes ROOT::TIOFeatures twice) and the
+  sorted [name, count] of each TList (ROOT's listOfRules, by name and count only: the director's choice (a)). Each
+  entry is skipped by its byte count; a class reference counts from the key's start, so root_keys is a wrapper of
+  _keys, which also yields the key's header length (root_keys' output and leak_scan unchanged).
+- 19b, from the two-family read: a reference resolves only to a new-class tag the parse read at the top level; an
+  entry's object ends at its record's end and a TNamed after its name and title; TObject is version 1; a long option
+  string refuses; names follow streamer_name_ok (C++ identifiers joined by ::, an optional template, at most 200
+  characters, no run of four digits); two StreamerInfo keys refuse. Any other form refuses: it fails closed.
+- B3 records each gst's streamer_raw_sha256, a diagnostic present and never compared, and its pass needs the parsed
+  list. The runner's and the launcher's _schema_ok hold the producer's form: names by the same grammar (typed copies,
+  held equal to pg_lib's by a test), a version in int32, a checksum in uint32, counts ≥ 0, sorted rows.
+- root-schemas.json stays null until B3 run 14; the fill is {keys, streamers, lists} from run 14's replay.json on the
+  director's confirm, with cov2d's int32 and run-number condition re-checked, and a top-level cvmfs_revision recorded,
+  never compared.
+- Fixtures are ROOT 6.36.000's own bytes (a gst-shaped tree and its hadd); their expected lists come from uproot 5.6.2
+  alone (make_fixtures.py, expected.json). B3 run 13's receipt holds no StreamerInfo bytes, so B3 run 14 is the first
+  exercise on NERSC's real gst bytes. Run 8's committed records, pre-round-19, are refused for their schemas
+  (Round19Schema); the round 14 and 16 tests convert them (as_round19).
+
+**The reads.** Round 1 of 4 (delta-read-r19/, inputs dcd52d95..e724fda3): codex-school2 (gpt-6.2-sol, high,
+05:56:10Z–05:59:01Z) and agy (gemini-4-hydrogen-high, 05:56:14Z–06:00:30Z). Their findings became 19b's (A)–(H).
+Round 2 of 4 (delta-read-r19/r19b/, inputs 38762de8..e17c37f0, the director's stop rule as the severity scale):
+codex-school2 (06:14:58Z–06:17:56Z) and agy (06:15:01Z–06:19:13Z) found (A), (E), (F), (G) closed, (B) closed for its
+checks, and (C)/(D) partly closed on names. The director closed round 19 at 19b: no finding is (a), (b) or (c).
+
+**Rulings and stated limits (the director, 2026-12-05).**
+- R1, a follow-up (FOLLOWUPS.md, candidate round 20): branch types and layout live in the TTree object, so equal keys
+  and streamers do not prove equal leaf types or shapes. Pre-existing; not a seed channel.
+- R2, by design: element bytes and listOfRules text are not compared; ROOT's checksum covers the elements of a
+  ROOT-written file, and the gsts are our own gntpc and hadd output. A truncated listOfRules body with its count kept
+  (codex, round 2) is this item.
+- R3, by design: COMMIT is the receipt's label; the runner verifies the archive's sha and every blob.
+- Names in B3's records (both families, round 2): a hex-looking or template name can pass streamer_name_ok. Not (a):
+  production's publish only compares schemas and no name leaves W in a published file; only B3's records carry names,
+  and B3 runs the public seed 123456789 on ROOT's own output for GENIE's classes.
+- Fail-closed limits: streamer_name_ok refuses some valid C++ names (Sensor2024, Outer<int>::Inner), unlikely in
+  GENIE's gst; the consumers accept a list count ≥ 2^31 or unsorted keys, values the producer cannot emit; some
+  one-line test gaps remain (TObject version 0, a negative long-form length, a TList's own refusal paths, list order).
+- **Standing rule (the director, 2026-12-05):** if any future path copies streamer names from a run that is not the
+  public-seed B3 replay into a record, it records each name as its sha256 instead. G's binding package is checked
+  against this rule.

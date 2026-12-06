@@ -1,0 +1,39 @@
+1. **BLOCKER — A seed still reaches the replay records.** `inputs/pg_lib.py:451`, `inputs/pg_replay.sh:154`, `inputs/pg_replay.sh:166`, `inputs/pg-replay-g2111a.py:579`. Replace `b"\x0blistOfRules"` with `b"\x0bx75bcd15xxx"`. The replacement preserves the length and contains `75bcd15`, the hexadecimal form of the public seed `123456789`. Both validators accept the name. The replay records the scan hit and copies the name into `deleted.json`, `replay.json`, and `PG-RESULT`. The same field accepts free text such as `b"\x0bX<free txt>"` because the regex treats the template body as a character set.
+
+2. **BLOCKER — A structurally truncated `TList` can match B3’s schema.** `inputs/pg_lib.py:538`, `inputs/pg_lib.py:554`, `inputs/pg_lib.py:607`. For a final `listOfRules` entry with count `00 00 00 02`, remove all bytes between that count and the entry’s `00` option byte. Subtract the removed length from the inner `TList` count, its enclosing object record’s byte count, and the outer list’s byte count. With the ROOT key lengths adjusted, both new endpoint checks pass and the parser still emits `["listOfRules", 2]`. An otherwise matching, seed-clean gst therefore passes the schema gate even though the nested list claims two items and has room for zero.
+
+3. **MAJOR — The new name filter can reject valid dictionary-backed classes.** `inputs/pg_lib.py:451`, `inputs/pg_lib.py:502`. A ROOT-written object branch with a dictionary-backed class named `Sensor2024` would have a streamer name encoded as `b"\x0aSensor2024"` and fail the digit rule. A dictionary-backed `Outer<int>::Inner` fails because the regex only allows a template argument list at the end. These are plausible in general ROOT output and unlikely in the fixed GENIE gst.
+
+4. **MINOR — Both consumers accept list counts the parser cannot emit.** `inputs/pg_lib.py:556`, `inputs/pg-node-launch.py:148`, `inputs/pg-replay-g2111a.py:264`. Starting with a valid schema, set `lists` to `[["listOfRules", 2147483648]]`. Both validators accept it. The producer reads a signed int32 and refuses negative counts, so its maximum is `2147483647`.
+
+5. **MINOR — The shown tests miss isolated regressions in list multiplicity and shell pass.** `inputs/pg_lib.py:568`, `inputs/pg_replay.sh:371`, `inputs/r19b.diff:638`, `inputs/r19b.diff:652`. A pair of equal `listOfRules` records distinguishes preservation from deduplication, but the positive fixture expects one. A gst with keys and no StreamerInfo distinguishes the new shell check from the old one, but the shell mutant removes both the keys and streamers checks together.
+
+### 1. Status of A–G
+
+| Change | Status | Evidence |
+|---|---|---|
+| A | **Closed** | `pg_lib.py:523–533` resolves only tags registered by the top-level parse. The planted tag at offset 174 with reference `80 00 00 f0` refuses for `keylen=64`. |
+| B | **Closed for the four stated checks.** | `pg_lib.py:486`, `:539`, `:546`, and `:561` enforce version 1, the two endpoint equalities, and refusal of `ff` options. Finding 2 shows the remaining structural gap. |
+| C | **Partly closed** | Empty names, plain prose, and four consecutive digits refuse. The hex seed and template-body text in finding 1 pass. |
+| D | **Partly closed** | Both copies enforce the stated name predicate, exact integer types, int32 version, uint32 checksum, nonnegative counts, sorted distinct streamers, and sorted lists. The shared name predicate accepts finding 1, and the count check accepts finding 4. |
+| E | **Closed** | `pg_lib.py:580–583` and `:590–594` refuse two live `TList/StreamerInfo` keys. The test feeds both functions the same two-key file and checks the exact message. |
+| F | **Closed** | `pg_lib.py:568` sorts `lists` while keeping duplicate rows. Both consumers also accept sorted duplicate list rows. |
+| G | **Closed** | `pg_replay.sh:370–379` requires nonempty parsed `streamers` for both gst schemas. A file with keys and `streamers: null` or `streamers: []` now fails the shell pass. |
+
+### 2. Correct ROOT output that could refuse
+
+- **Class first declared inside a nested record.** A ROOT object list can encounter a class first inside a child and later reference it from a top-level entry. For example, an earlier nested list could contain the first `TStreamerInfo` class declaration and a later top-level entry could contain a distinct object of that class. A refuses that reference. I see no evidence that the standard gst StreamerInfo writer uses this ordering. It looks unlikely for B3.
+- **`TObject` version other than 1.** `00 02` now refuses. The supplied evidence supports version 1 for the exercised writer. I found no evidence of another version from the gst writer and would rate this very unlikely for B3.
+- **Legitimate count mismatch.** The two entry counts normally bracket the same serialized object, with the option byte outside both. Both supplied fixtures agree. I found no evidence of legitimate padding between those endpoints or extra fields after a normal `TNamed` title. A mismatch looks unlikely for the current writer.
+- **Class-name syntax or four digits.** `Outer<int>::Inner` and `Sensor2024` are valid C++ class names that the filter rejects if emitted as streamer names. A ROOT-readable file can therefore fail this gate. The supplied evidence shows neither form in GENIE’s gst. The 200-character limit was already present.
+- **Long options.** A generic ROOT `TList` can carry a long option such as `ff 00 00 01 00` followed by 256 bytes. The supplied round-1 review says `WriteStreamerInfo()` uses empty options, so this looks unlikely for gst.
+
+### 3. Surviving one-line changes
+
+The clearest survivor is changing `sorted(lists)` at `pg_lib.py:568` to `sorted(map(list, set(map(tuple, lists))))`. That restores the original multiplicity bug while preserving the fixture’s one-list result. Removing only `and bool(rec[k].get("streamers"))` at `pg_replay.sh:371` is another survivor on the shown coverage. The revised tests do address the old trailing-byte and digest gaps by growing the outer count in the trailing-byte case and comparing the diagnostic against a direct SHA-256 of the fixture bytes.
+
+### 4. Embed
+
+The embed declares `f2a1a97da47dab467cddee3600a261d5bcd7740f` as the new pin. The only displayed `BLOBS_JSON` replacements are `pg_lib.py` (`3ddba0aae` → `be498da02`) and `pg_replay.sh` (`a2a1ddbb9` → `f698af543`). Both match the source diff’s blob prefixes, and the standalone runner carries the same new pin and full blob hashes. The supplied inputs omit the new archive payload and commit object, so the exact association between that commit ID and the 19b tree remains unverified.
+
+This was a static review of `inputs/`. The test and mutant results above are conclusions from the supplied code.
