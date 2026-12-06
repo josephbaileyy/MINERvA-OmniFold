@@ -1,0 +1,2 @@
+STOP (nothing archived): the roots hold a link or a special file: s5p-20260926/gen5d/code/nuwro_home_dbg/data
+s5p-20260926/gen5d/code/nuwro_home_dbg/bin/nuwro

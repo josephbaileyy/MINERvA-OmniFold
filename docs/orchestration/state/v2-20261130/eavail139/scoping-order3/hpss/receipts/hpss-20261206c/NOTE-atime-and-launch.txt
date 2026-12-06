@@ -1,0 +1,5 @@
+ATIME: htar's and sha256sum's reads moved these unprotected files' atimes as a side effect, never as the purpose; nothing was touched or refreshed (NERSC policy). Listing a directory moves only that directory's own atime.
+DECLARED, NON-TRIGGERING (the director's ruling via cov2d, 2026-12-06): the content reads move the atimes of the 3 files named in gencmp's CLOSED 11-01 atime pairs: s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz, s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz, s5p-20260926/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz. All 3 already have HPSS copies (gencmp-e/e2).
+LAUNCH: cov2d's launch line, run under a local 'caffeinate -is' wrapper (the director's condition); nothing remote differs.
+HOST: a Perlmutter login node via saul.nersc.gov; rev 2 (b6f771b2) under GO DIRECTOR-GO-20261206-EAV139-A9-HPSS-b6f771b2 and ack ACK-COV2D-EAV139A9HPSSR2-20261206T141252Z, after hpss-20261206 (dtn01, no htar) and hpss-20261206b (login, in-root links) stopped before writing.
+LINKS: in-root symlinks were recorded by readlink (unresolved) and lstat only and never opened, hashed, stat'ed through or archived (links.txt, echoed in the stdout).
