@@ -1,9 +1,16 @@
-# Amendment A, §7 A0-N: the paired rule replaces cross-product agreement (DRAFT, 2026-12-06; NOT BOUND)
+# Amendment A, §7 A0-N: the paired rule replaces cross-product agreement (DRAFT v2, 2026-12-06; NOT BOUND)
 
-**By** limitation-resolver, on the director's ruling of 2026-12-06: option (a), paired, with a deterministic recompute.
-Joseph may veto. **Scope: §7's A0-N "reference per truth" text only** (`AMENDMENT-A-DRAFT-20261202.md:234-238`).
-Everything else in §7, including the allow-list, the comparison tolerances, row alignment, ratio coverage, the no-draw
-path, the paired draw and the 139.57 references, is unchanged.
+**By** limitation-resolver, on the director's rulings of 2026-12-06:
+- option (a), paired, with a deterministic recompute;
+- option 2 for the producer code;
+- the six fixes from read `reads/a0n-s7-r1/`.
+
+Joseph may veto. **Scope: §7's A0-N "reference per truth" text only** (`AMENDMENT-A-DRAFT-20261202.md:234-238`). Two
+items extend the rest of §7. The key allow-list adds `meta` (below), and §7's existing comparison rule now runs between a
+product and its recompute. Everything else in §7 is unchanged:
+- the tolerances and the failure rule;
+- row alignment, ratio coverage (including the strict-positive coverage gate), the no-draw path and the paired draw;
+- the 139.57 same-convention products, or a bound mapping from legacy F0, for the production pass (§7:262-263).
 
 ## Why
 
@@ -13,58 +20,112 @@ legacy products:
 - every non-reference product disagreed with its reference;
 - the failing bins were exactly the support-mask mismatches.
 
-The cause is in the producers: **each product's truth is a seed-chosen half-MC estimate.**
-- `s5n_pseudo.build_pseudo` builds `x_true = true_xsec(inputs, is_b, r)` from half B alone
-  (`nd-unfolding/s5n_pseudo.py:128, 156, 170-186`).
-- Half B is `half_mask(n, split_key_for(seed))`, "an MC split per experiment … deterministic in the seed"
-  (`nd-unfolding/s5c_pseudo.py:44-51, 278-281`).
-- The producers use it at `s5n_pseudo.py:469-470` (s5e, Stage 0c) and `s5p_nullexp.py:318-320` (A7 f4).
+Each product's truth is a **seed-chosen half-MC estimate**:
+- `x_true = true_xsec(inputs, is_b, r)` is built from half B alone (`nd-unfolding/s5n_pseudo.py:128, 156, 170-186`);
+- `is_b = half_mask(n, split_key_for(seed))`, "an MC split per experiment … deterministic in the seed"
+  (`nd-unfolding/s5c_pseudo.py:44-51, 278-281`);
+- the producers use it at `s5n_pseudo.py:469-470` (s5e, Stage 0c) and `s5p_nullexp.py:318-320` (A7 f4).
 
-So the products of one truth do not share a truth array, and cross-product agreement was never a property to test.
-FD-F0 itself grades each product against its own truth (`nd-unfolding/fd_f0_regrade.py:715-724`).
+So products of one truth do not share a truth array. FD-F0 grades each product against its own (`fd_f0_regrade.py:711-746`).
 
 ## The replacement text (for :234-238)
 
-- **The truth per product is its own.** Each product's `xtrue_flat` is the truth of that product's half-MC split, and
-  products of one truth are not compared with each other. Cross-product agreement is not a premise: each product's
-  truth is a seed-chosen half-MC estimate (`s5c_pseudo.py:278-281`).
-- **The deterministic recompute.** For each product, A0-N recomputes its truth with `s5n_pseudo.true_xsec(inputs, is_b,
-  r)`, from:
-  - the pinned MC inputs: `of_inputs_5d.npz`, sha256 `07fccc1a…` (`5d-design-20261023/stage0/INVENTORY.sha256:424`),
-    read from a pin-verified copy;
-  - `is_b = s5c_pseudo.half_mask(n, s5c_pseudo.split_key_for(seed))`, where `seed` is the product's recorded pseudo
-    seed, and the product's recorded `split_key` must equal `split_key_for(seed)`;
-  - `r`, the product's truth reweight, rebuilt exactly as its producer built it from the truth's committed hypothesis
-    or ratio file (nominal r = 1). For a fine A7 ratio, this uses its pinned ρ npz.
-- **The comparison rule** is §7's existing rule, applied between the product's `xtrue_flat` (a) and its recompute (ref):
-  - |a_i − ref_i| ≤ 1e-9·|ref_i| + 1e-15·max|ref| per bin;
-  - the support masks exactly equal;
-  - |Σa − Σref| ≤ 1e-9·Σref;
-  - the same per-element rule on the 16 integrals;
-  - X_{T,k} finite and positive in all 16 cells.
-- **Failure.** If any product of a truth fails its recompute, that truth FAILS (§7's failure rule, unchanged). A0-N makes
-  no choice among products. A missing product, or a missing or mismatched input, is a FAIL for every truth it touches.
-- **Unchanged:**
-  - the key allow-list (only `xtrue_flat` and the truth-side arrays; never `xsec_flat` or any `r_*`);
-  - the product pins;
-  - the closure (`closure_nuwro`, one product). Its recompute follows its own producer, `pvl` (row 3); if that producer
-    is not seed-split, its recompute is its own construction.
+**1. Each product's truth is its own.** Products of one truth are not compared with each other. Cross-product agreement
+is not a premise, because each product's truth is a seed-chosen half-MC estimate (`s5c_pseudo.py:278-281`). The
+closure, below, is the one full-MC product.
+
+**2. What A0-N reads from a product.** Two zip members only:
+- `xtrue_flat`;
+- `meta`, a JSON string: the seed, split key, truth settings, input digest and recorded code digests.
+
+`xsec_flat`, any `r_*` and every other member are never opened. The product's pin, lstat/fstat identity and strict-A
+reading (for `closure_nuwro`, the atime-named product) are as in part 1 (`amendA/a0n/a0n_truth.py`).
+
+**3. The product's identity, from its meta, against FD-F0's own table.** `amendA/a0n/replay.json` is generated by
+`make_replay.py` from `fd_f0_regrade.py`'s TRUTHS, RATIO and HYP. Each committed ratio or hypothesis file must hash to
+FD-F0's pin.
+- **Every product:** `input_npz_sha256` equals the pinned `of_inputs_5d.npz`, `07fccc1a…`
+  (`5d-design-20261023/stage0/INVENTORY.sha256:424`).
+- **s5n producer** (nominal, W1, W2, W3, stage0c_gibuu):
+  - `truth`, `amplitude` and `eavail_ratio_sha256` equal FD-F0's ident;
+  - `split_key == split_key_for(pseudo_seed)`.
+- **A7 producer** (s5p_nullexp, five truths):
+  - `hypothesis.sha256` equals FD-F0's HYP;
+  - no `alternative` and no `nuisance_draw`;
+  - `pseudo_seed` in 970000–970015;
+  - `split_key == split_key_for(pseudo_seed)`.
+- **closure_nuwro** (pvl): `closure` is true, and `ratio_sha256` equals FD-F0's `RATIO["closure_nuwro"]` (`38e47eb6…`,
+  the closure fetch's committed `nuwro.json`).
+
+**4. The producer code.** Every string entry of `meta.code_sha256` must be a version of that file in git history, and
+not a refused one. The refused versions are those where a product could not have computed its truth:
+- `s5c_pseudo` without `split_key_for`;
+- `s5p_nullexp` whose `s5p_truths` lacks `hypothesis_weight`.
+
+The recompute itself runs **today's** producer functions. `amendA/a0n/receipts/truthpath-diff-1.txt` (commit e8ecf23d)
+shows the truth path is value-identical across every version that could have made a product. Its five deviations, as
+stated reasons:
+- (i) `s5n_pseudo.build_pseudo`'s `prior_matches_truth` acts on half A, the unfolding MC, never on `x_true`;
+- (ii) `s5c_pseudo.truth_weight`'s change is in the `q3_given_eavail_w` branch, which no A0-N truth uses;
+- (iii) the oldest `s5c_pseudo` lacks `split_key_for`, so no batch product used it;
+- (iv) the earliest `s5p_truths` versions lack `hypothesis_weight`, so no A7 product used them;
+- (v) `s5p_truths.fine_weight`'s guard was relaxed from `raw ≤ 0` to `raw < 0`, which changes no computed value where
+  the old code ran.
+
+**5. The recompute,** with the producer functions:
+- **r:**
+  - s5n: `s5n_pseudo.truth_weight(truth, inputs, amplitude, ratio)`, with `ratio_nd` installed by
+    `s5e_deform.install_ratio_truth` as the s5e producer did (`s5e_deform.py:74-96`);
+  - A7: `s5p_truths.hypothesis_weight(MCgen, edges, w_truth, hypothesis, 1.0)`. A fine hypothesis reads its pinned ρ npz
+    through `load_fine_rho`, which checks that npz's digest;
+  - closure: `pvl_lib.row_weight(MCgen, npz_axes, ratio, pass_truth)`.
+- **The truth:**
+  - split products: `s5n_pseudo.true_xsec(inputs, half_mask(n, split_key), r)`;
+  - closure: `pvl_lib.closure_inputs(inputs, r)[1]`, the full MC with no split.
+- **The inputs:** `s5c_unfold.load_inputs(of_inputs_5d.npz)`, read from a pin-verified copy.
+
+**6. The comparison.** §7's existing rule, between the product (a) and its recompute (ref):
+- per bin, |a_i − ref_i| ≤ 1e-9·|ref_i| + 1e-15·max|ref|;
+- the support masks exactly equal;
+- |Σa − Σref| ≤ 1e-9·Σref;
+- the same per-element rule on the 16 integrals;
+- X_{T,k} finite and positive.
+
+The maximum, and so the support threshold, is the **recompute's**, applied to both arrays.
+
+**7. Failure.** If any product of a truth fails its recompute, that truth FAILS (§7's failure rule, unchanged). A0-N
+makes no choice among products. A missing product, a product refused at step 2, 3 or 4, or a missing or mismatched input
+is a FAIL for every truth it touches.
+
+**8. The runtime.** The recompute runs in one stated environment, and records its Python and NumPy versions. It first
+recomputes one product of each truth (a canary). If a canary fails only on bins whose two values both lie within 1000 ×
+the support threshold, that is a runtime signature: the run STOPS and the result goes back to the director. Other
+failures are recorded as results.
+
+## Stated limits
+
+- **closure_nuwro's recompute** tests the producer's determinism and the pinned inputs and ratio, not a seed. It is the
+  one full-MC truth.
+- **`s5p_truths`' version** for an A7 product is not recorded in its meta. Step 4 accepts it because the truth path is
+  value-identical across the versions that define `hypothesis_weight` (deviations iv and v).
 
 ## What this changes downstream
 
-Nothing that is graded changes. (b1) §3's applied vectors and the bias residuals are per product already, as in FD-F0.
-A0-N now certifies that each product's truth is what its producer makes from the pinned inputs and that product's own
-seed. That is a deterministic test of the adapter, which is what §7 was for.
+- FD-F0's grading formula is unchanged: each product's own truth, `Xh/Xt − 1`.
+- A0-N's verdicts still decide which truths go forward under §7's failure rule.
 
-## Evidence that the rule is satisfiable (local, synthetic)
+## Evidence (local, synthetic; no product data)
 
-`amendA/a0n/recompute_smoke.py`, `receipts/recompute-smoke-1.txt` (rc 0), on a real-shaped synthetic input with the
-real FINE grid:
-- the same seed's recompute is bitwise equal;
-- two seeds differ only by mask mismatches (860 = 860), part 1's pattern;
-- a truth reweight keeps the mask;
-- the paired rule passes for three seeds.
+`amendA/a0n/recompute_test.py` (`receipts/recompute-test-2.txt`), at 2,000,000 rows on the real input schema, uses the
+producer paths for nominal, W1, W2 (`ratio_nd`), A7_mnvtune and closure_nuwro:
+- all five recompute **bitwise**;
+- a planted 1e-6 bump FAILs at its bin;
+- the wrong seed FAILs, with part 1's pattern;
+- the wrong r FAILs, and a wrong closure ratio FAILs;
+- a mismatched split key is refused.
+
+`test_recompute.py` (14 tests; mutants 22/22) covers the read, meta and code checks.
 
 ## Review
 
-A one-family delta read of this text, then the director's closure review, under the stop rule.
+The second and last one-family read under the stop rule, then the director's closure review.

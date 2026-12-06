@@ -1,0 +1,178 @@
+{
+ "code_refused": {
+  "s5c_pseudo.py": [
+   "fd9f788ff48b8d25cfd25957bfbe39532004c1588deaf37e37c2f0f72e3eac4c"
+  ],
+  "s5p_nullexp.py": [
+   "7345bc1a646c81d3cb9174e1160ccc39a6268f65ef271ae863ce3aa8ece48896"
+  ]
+ },
+ "code_versions": {
+  "omnifold_nn_core.py": [
+   "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+   "3fdaa37287fae11f94ff960548897987924d824ef5767a9c30063e8a6213ba6c",
+   "d0eea8812408a94e016b8a10dd5d045f828ec849e341b4d6f611ec87aea92cf5",
+   "ef173922b3ad1d23528acad93c1e886cfb979acd721f6b1d4cb2dc91f5fa8707"
+  ],
+  "pvl_lib.py": [
+   "2be72153752e4ae9e9b9b25a376e2c661940d8caefc6dfbb12ff403f0bccbe90",
+   "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481"
+  ],
+  "pvl_unfold.py": [
+   "59ab0e1154ca287082f6d206d0a344769ef435faef5670b90373312a97636ec1"
+  ],
+  "s5c_pseudo.py": [
+   "52f2740fd90fe08b8e5e0826c334da5b48a0c30e981beb35b5796032eda7aec6",
+   "9f2329c2bd199602ebecc249780cc67df3f502849f5f0ec51628529777b16240",
+   "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+   "e423aaaeef1f0c938e9ac53c955eb0e58bb6b29f1680eac4ba33d4d73e7e4820",
+   "e8acfa55c1049afd595d372c789611387557f95cb35f6e02444d5c1759492562",
+   "fd9f788ff48b8d25cfd25957bfbe39532004c1588deaf37e37c2f0f72e3eac4c"
+  ],
+  "s5c_unfold.py": [
+   "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968"
+  ],
+  "s5e_deform.py": [
+   "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f"
+  ],
+  "s5e_trace.py": [
+   "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+   "ceb5b8af6f90dcddecbe106e9ea8208c5a7b0663c789a0ec215aabc16aa26f2d",
+   "e15168367bf3bd1cf91d0d19c4d8fd2488f23ba68d555465ce03f22460b95bba"
+  ],
+  "s5n_pseudo.py": [
+   "75a5e8b9c979e5c6f8944440321e8eb1e94ded3147e543a18a36ccf739e3e111",
+   "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+   "ec5ac3ed20d5c788752479cd41f8ec64dba1787ba1526b95a6bca399732ceaf3"
+  ],
+  "s5p_nullexp.py": [
+   "12b73d5c8417d30d5475dce0efae76b44367be7c18913d646a4828f1fdc6edfa",
+   "176ff6ff81e5c13b7df0b44d1e6ddc6890bf3075ec9d922253c5d633dfe64e21",
+   "4cfed582b3acc7137fd1e8dd91448f06fa2c8f0bc6e681853bceebf6236e6b1c",
+   "7345bc1a646c81d3cb9174e1160ccc39a6268f65ef271ae863ce3aa8ece48896",
+   "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+   "ac929ea7866fbbfee0b59375633e5ef41f39d3f40826e0121ea71ca241a60012",
+   "b600401f10826a7601f9a5bba861bff290ff6104e7fd5829d4e7b07885984d34",
+   "fa0b206d9baf3552b45991a101c5fce1986df2502825cd698130664e5f0630e0"
+  ],
+  "s5p_truths.py": [
+   "09d7f7afff78c7a86982fde1926dec2f207d16656a4f8a65c12e3695d4aa8f66",
+   "16997b63ab5ca87835f34c5f1865a9318aa859d04aa8ba8ee3d1347e0f15688b",
+   "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+   "6c6dbc052785fbcbb37f0a1475d6222ed264fd67a3f7741df45c5233a34d0632",
+   "da60de3faf9972e58d5a980a20aec9c1c367aa06cfae7c41dabadbb53bb8ff2b",
+   "f0b16e32de473928210ec36dbc7285b64ec86ab555eb622d42cd958240ccb2a6"
+  ],
+  "unfold_2d_omnifold_unbinned.py": [
+   "3154ad3db276aff3a9a2112517b7c3536aa1dce23f03f85e25499c7e5720a920",
+   "34271fab8d31d79bbfa42fe51ceddaba8966ffd75f980b228ffb5ea32991e3aa",
+   "3cc5adc7306b3043c2fd147602d866b90162644523b64060462aa4d934766933",
+   "447288e2c61d30cdd46c88077093ec0d78ac08ae63144bb2fe57525e7144ea34",
+   "69dfa0b6687003788daebc6aab6ccfff46e85d0711c5ec019d3fd01492723e38",
+   "6be77c51805547bac2d864ce77c7bc636607cf43194bd2f4ad1a7c14db621257",
+   "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+   "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+   "90bc65524fc59d59a9df93192a89e31c42c17f044311448d1c4fc197a959f0df",
+   "a09128e7fba335f3e196d6546a5d355c872116830dee428c2d203965511213e0",
+   "b6011933231cbe044b7f76e6f7478d9d9e3e4386cffa40a329171b1499953ff6",
+   "c908715e2dd07402962d5698c91e65176346fb8e822691414a0c0f2c2b86b90b",
+   "d17638ef44d8dd4294c589cdadb6f682b22c9a2c859466e0608c0c9a59d6ac7a",
+   "d6434d03c4a86b1ce4ff429d8fe7804abcf7fb4c7ae9a6d99ad4f96c324cf4f7",
+   "edbee7283fd497fbf0a7d31c3849d110015fad5f54ec1cf97f6aba8722192f68",
+   "fc042fb3c12d843c98d3656442c2b3875777a01b18d60bf8cbe6418b6c98110a"
+  ],
+  "xsec_nd.py": [
+   "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+  ]
+ },
+ "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+ "ref": "6670ab857497b55ab4065d9cb57e9beb913175cb",
+ "schema": "fdbias-a0n-replay/1",
+ "truths": {
+  "A7_genie_cv": {
+   "hypothesis_sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0",
+   "kind": "hypothesis",
+   "seeds": [
+    970000,
+    970015
+   ],
+   "source": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+  },
+  "A7_genie_mec": {
+   "hypothesis_sha256": "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563",
+   "kind": "hypothesis",
+   "seeds": [
+    970000,
+    970015
+   ],
+   "source": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json"
+  },
+  "A7_gibuu": {
+   "hypothesis_sha256": "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77",
+   "kind": "hypothesis",
+   "seeds": [
+    970000,
+    970015
+   ],
+   "source": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json"
+  },
+  "A7_mnvtune": {
+   "hypothesis_sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76",
+   "kind": "hypothesis",
+   "seeds": [
+    970000,
+    970015
+   ],
+   "source": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+  },
+  "A7_nuwro": {
+   "hypothesis_sha256": "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601",
+   "kind": "hypothesis",
+   "seeds": [
+    970000,
+    970015
+   ],
+   "source": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json"
+  },
+  "W1": {
+   "amplitude": 1.0,
+   "eavail_ratio_sha256": "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767",
+   "kind": "s5n",
+   "source": "docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json",
+   "truth": "eavail_shape"
+  },
+  "W2": {
+   "amplitude": 1.0,
+   "eavail_ratio_sha256": "80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b",
+   "kind": "s5n",
+   "source": "docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json",
+   "truth": "ratio_nd"
+  },
+  "W3": {
+   "amplitude": 1.0,
+   "eavail_ratio_sha256": "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb",
+   "kind": "s5n",
+   "source": "docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json",
+   "truth": "ratio_nd"
+  },
+  "closure_nuwro": {
+   "kind": "pvl",
+   "ratio_sha256": "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/closure-fetch/run-1/out-cnf.GuD9MD/nuwro.json"
+  },
+  "nominal": {
+   "amplitude": 0.0,
+   "eavail_ratio_sha256": null,
+   "kind": "s5n",
+   "source": null,
+   "truth": "nominal"
+  },
+  "stage0c_gibuu": {
+   "amplitude": 1.0,
+   "eavail_ratio_sha256": "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b",
+   "kind": "s5n",
+   "source": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json",
+   "truth": "eavail_shape"
+  }
+ }
+}
