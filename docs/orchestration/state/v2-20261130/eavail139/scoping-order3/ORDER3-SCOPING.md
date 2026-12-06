@@ -37,7 +37,11 @@ Under ruling 1 it is v2 work, rebuilt together with the core chain.
    the raw `nuwro_p{1..8}.root`.**
    - The raw files exist: about 310 MB each, sha in the 12-01 inventory, mtimes 2026-06-08.
    - The September flatten ran: `nuwro_flat5d/flat5d_p*.log`, 260 B each, mtimes 2026-09-26.
-   - STATUS: OPEN. Those logs' content (which env, which host) must be read before binding. I have not read them.
+   - STATUS: PARTLY SUPPORTED (2026-12-06). The environment is CVMFS UPS NuWro v21_09_1, e20-debug build: the two
+     `gen5d/code/nuwro_home_dbg/{bin/nuwro,data}` links point at
+     `/cvmfs/larsoft.opensciencegrid.org/products/nuwro/v21_09_1/Linux64bit+3.10-2.17-e20-debug/...`
+     (`hpss/receipts/hpss-20261206d`, links.txt; created by `3d-unfolding/genie/setup_nuwro.sh:42-45`). Which host ran
+     the September flatten is still in the flat logs, which are now archived (below) and still to be read.
 4. **Tune v1 on A1.** The cv read (#1770) shows A1's 2801 legacy rows carry -9999 in MCgen q3 and W (cols 3 and 4),
    never in E_avail. A histogram over the fine edges drops them, exactly as for the 135 original, which holds the same
    rows. STATUS: to confirm in `s5p_mc_truth_pred.py`'s binning code (out-of-range handling) before binding.
@@ -87,8 +91,23 @@ ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 saul.nersc.gov 'ul
 - Losing a raw input to the purge would therefore mean regenerating it.
 Search: git grep -E 'genie_mefhc_(cv|mec)_ALL\.gst\.root|work_nuwro_p[1-8]|work_gibuu_arr|nuwro_flat5d|gen5d_fluxfix|mnvtune_v1_xsec5d|xsec_graphs|flux_mefhc_numu' over paths matching *hpss*, *htar*, *HPSS*, *preserv*, *PRESERVE* @ 339c4489
 
+## The A9 raws are on HPSS (2026-12-06, accepted by the director)
+- `/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar`, 7,463,485,440 bytes: 353 regular files
+  (7,463,207,179 content bytes). The tar stream's sha256 is
+  `3352e242623695d8329300e313b89e74b4b3506e9e62795e4624bf71d3d9098a`.
+- How it was checked: the put and read-back streams have the same sha; the member list equals the file list; a
+  31-file sample was retrieved, and each file equals its manifest line.
+- Receipt: `hpss/receipts/hpss-20261206d/` (commit `a4e06f65`), including the per-file manifest `pinned.sha256` and
+  links.txt (2 in-root links to /cvmfs, recorded and not archived).
+- It took four connects. Three earlier ones stopped safely before any archive was written:
+  - dtn01 has no htar on a non-interactive PATH;
+  - links at depth 3, which the depth-2 atime listing had missed;
+  - htar is user-blocked on login nodes (probe `0b88b68c`).
+  Rev 3 is a GNU tar stream piped to `hsi put -`.
+
 ## Proposed v2 sequence
-1. A stat-only listing (atime/mtime/size): one login connect, fenced.
+1. A stat-only listing (atime/mtime/size): one login connect, fenced. DONE (receipts/atime-20261206), and the
+   raws were archived on HPSS (above).
 2. Read the September flat logs and gen5d `meta.json` files, to close premises 1-3.
 3. Confirm premise 4 in code.
 4. Bind order 3: NuWro re-flatten, then the GENIE/GiBUU/NuWro/Tune v1 rebuilds, then fluxfix. Each product is
