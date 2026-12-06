@@ -394,3 +394,96 @@ def capture(out_dir: Path, truth: str, reading: str, seeds, U, f, deltas, X_T) -
     return {"E": E, "X_T": np.asarray(X_T, float), "f": np.asarray(f, float), "X_true": np.array(X_true),
             "seeds": np.asarray(list(seeds), np.int64), "draws": draws, "products": names,
             "cov_rank": rank, "cov_full_rank": rank == E.shape[1]}
+
+
+# ----------------------------------------------------------------------------------- C-BLIND, C-ALLOW, C-SIGN
+
+FDBIAS_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130"
+BOUND = {   # C-BLIND: the bound texts A1 implements (sha256 from the files; prefixes match the binding records)
+    FDBIAS_DIR + "/AMENDMENT-A-DRAFT-20261202.md":          # rev 2, bound 2026-12-02 (105d826a…)
+        "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab",
+    FDBIAS_DIR + "/AMENDMENT-A-BUILDSET-DRAFT-20261202.md":  # option (b1), DECISION-20261202-fdbias-buildset-amendment-bound
+        "00e934e56d8d4613357c98293be69e5ed9e567cd9196d8571d68f4a478f19b5b",
+}
+# C-ALLOW: F0b's and F1's per-experiment tables (rev 2 §6: 7384c651…, 997c7dae…). Every tracked copy carries one of
+# these basenames (a test checks that by content).
+TABLE_SHA256 = {"7384c6518aa0f59bd4964170fcc9b652f1c31958f422f1e1b597cd3e59219ad9": "F0b per-experiment table",
+                "997c7dae34ef9703291baece51eed05f3dd7d38a043630cac9667efaad2775bc": "F1 per-experiment table"}
+TABLE_NAMES = ("fd_f0b_experiments.npz", "fd_f0_experiments.npz", "fd_f1_experiments.npz")
+
+
+def repo_root() -> Path:
+    return HERE.parents[len(Path(A1_REL).parts) - 1]
+
+
+def c_blind() -> dict:
+    """Refuses unless every bound text's sha256 is the bound one."""
+    import hashlib
+    got = {rel: hashlib.sha256((repo_root() / rel).read_bytes()).hexdigest() for rel in BOUND}
+    bad = {rel: g for rel, g in got.items() if g != BOUND[rel]}
+    if bad:
+        raise Refusal(f"C-BLIND: not the bound text: {bad}")
+    return {"bound_texts": len(got)}
+
+
+class CAllow:
+    """An audit hook: on the primary path, any open of a per-experiment table (by basename) is refused. second_entry()
+    opens them only after the freeze commit exists: a 40-hex commit object in this repository that is an ancestor of
+    HEAD."""
+
+    def __init__(self):
+        self.open_tables = False
+        self.refused = []
+
+    def __call__(self, event, args):
+        if event == "open" and args and args[0] is not None and not isinstance(args[0], int):
+            name = Path(__import__("os").fsdecode(args[0])).name
+            if name in TABLE_NAMES and not self.open_tables:
+                self.refused.append(name)
+                raise PermissionError(f"C-ALLOW: {name} is a build-row table; the primary path cannot open it")
+
+    def second_entry(self, freeze_commit: str) -> None:
+        import re
+        import subprocess
+        if not (isinstance(freeze_commit, str) and re.fullmatch(r"[0-9a-f]{40}", freeze_commit)):
+            raise Refusal("C-ALLOW: the freeze commit must be 40 hex")
+        git = ["git", "-C", str(repo_root())]
+        kind = subprocess.run(git + ["cat-file", "-t", freeze_commit], capture_output=True, text=True).stdout.strip()
+        anc = subprocess.run(git + ["merge-base", "--is-ancestor", freeze_commit, "HEAD"]).returncode
+        if kind != "commit" or anc != 0:
+            raise Refusal(f"C-ALLOW: {freeze_commit} is not a commit that HEAD contains")
+        self.open_tables = True
+
+
+_CALLOW = []
+
+
+def install_c_allow() -> CAllow:
+    """Once per process (an audit hook cannot be removed)."""
+    if not _CALLOW:
+        g = CAllow()
+        sys.addaudithook(g)
+        _CALLOW.append(g)
+    return _CALLOW[0]
+
+
+def c_sign(X_k, X_0, UT, X_Tk, r_stored, tol: float = 1e-12) -> dict:
+    """C-SIGN (rev 2 §3), with F3's disposition: per toy and cell, sigma = X_k/X_0 - 1, rho = X_k/UT - 1, and
+    (UT/X_Tk)[(1 + rho)/(1 + sigma) - 1] must equal the stored r to 1e-12 relative (of the larger magnitude).
+    INVALID (reported) if any operand is non-finite, if any 1 + sigma <= 0, or if the identity misses its tolerance."""
+    import numpy as np
+    X_k, X_0, UT, X_Tk, r = (np.asarray(x, float) for x in (X_k, X_0, UT, X_Tk, r_stored))
+    if not all(np.all(np.isfinite(x)) for x in (X_k, X_0, UT, X_Tk, r)):
+        return {"verdict": "INVALID", "reason": "a non-finite operand"}
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sigma = X_k / X_0 - 1.0
+        rho = X_k / UT - 1.0
+        if not (np.all(np.isfinite(sigma)) and np.all(np.isfinite(rho))):
+            return {"verdict": "INVALID", "reason": "a non-finite sigma or rho"}
+        if np.any(1.0 + sigma <= 0):
+            return {"verdict": "INVALID", "reason": "1 + sigma <= 0", "cells": int(np.sum(1.0 + sigma <= 0))}
+        lhs = (UT / X_Tk) * ((1.0 + rho) / (1.0 + sigma) - 1.0)
+    miss = np.abs(lhs - r) > tol * np.maximum(np.abs(lhs), np.abs(r))
+    if np.any(miss):
+        return {"verdict": "INVALID", "reason": "the identity misses 1e-12 relative", "cells": int(np.sum(miss))}
+    return {"verdict": "PASS", "cells": int(lhs.size)}

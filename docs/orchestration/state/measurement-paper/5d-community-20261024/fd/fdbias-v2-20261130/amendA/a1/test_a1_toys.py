@@ -355,5 +355,97 @@ class ToyItem(World):
         self.assertGreater(res["bins_out"], 0)
 
 
+CALLOW_SCRIPT = r"""
+import importlib.util, json, subprocess, sys
+spec = importlib.util.spec_from_file_location("a1", sys.argv[1]); A = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(A)
+table, repo = sys.argv[2], sys.argv[3]
+g = A.install_c_allow()
+out = {}
+def tries(name, fn):
+    try:
+        fn(); out[name] = "allowed"
+    except PermissionError as e:
+        out[name] = "refused" if "C-ALLOW" in str(e) else "other"
+    except A.Refusal as e:
+        out[name] = "refusal: " + str(e)
+tries("primary_open", lambda: open(table, "rb").close())
+tries("bad_hex", lambda: g.second_entry("xyz"))
+tries("absent_commit", lambda: g.second_entry("0" * 40))
+head = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+orphan = subprocess.run(["git", "-C", repo, "commit-tree", "-m", "x", head + "^{tree}"], capture_output=True,
+                        text=True).stdout.strip()
+tries("not_ancestor", lambda: g.second_entry(orphan))
+out["still_closed"] = not g.open_tables
+parent = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD~1"], capture_output=True, text=True).stdout.strip()
+tries("second_entry", lambda: g.second_entry(parent))
+tries("open_after", lambda: open(table, "rb").close())
+print(json.dumps(out))
+"""
+
+
+class Controls(unittest.TestCase):
+    def test_c_blind(self):
+        self.assertEqual(A.c_blind(), {"bound_texts": 2})
+        rel = next(iter(A.BOUND))
+        with mock.patch.dict(A.BOUND, {rel: "0" * 64}):
+            with self.assertRaisesRegex(A.Refusal, "C-BLIND"):
+                A.c_blind()
+
+    def test_every_tracked_copy_of_a_table_has_a_guarded_name(self):
+        """Independent of the basename rule: every tracked .npz with a table's size is hashed, and each file whose
+        sha256 is a table's must carry one of TABLE_NAMES."""
+        import hashlib
+        files = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.npz"], capture_output=True, text=True,
+                               check=True).stdout.split()
+        sizes = {1_068_642}
+        for f in files:
+            p = REPO / f
+            if p.name in A.TABLE_NAMES and p.is_file():
+                sizes.add(p.stat().st_size)
+        found = []
+        for f in files:
+            p = REPO / f
+            if p.is_file() and p.stat().st_size in sizes:
+                if hashlib.sha256(p.read_bytes()).hexdigest() in A.TABLE_SHA256:
+                    found.append(f)
+                    self.assertIn(p.name, A.TABLE_NAMES, f)
+        self.assertGreaterEqual(len(found), 2)
+        self.assertEqual({hashlib.sha256((REPO / f).read_bytes()).hexdigest() for f in found}, set(A.TABLE_SHA256))
+
+    def test_c_allow_primary_refuses_second_entry_needs_an_ancestor_commit(self):
+        import json
+        table = REPO / "docs/orchestration/state/ben-b-20261124/selection-20261124/record/selection/fd_f0b_experiments.npz"
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", CALLOW_SCRIPT, str(MOD), str(table), str(REPO)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        out = json.loads(p.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["primary_open"], "refused")
+        self.assertTrue(out["bad_hex"].startswith("refusal: C-ALLOW"), out)
+        self.assertTrue(out["absent_commit"].startswith("refusal: C-ALLOW"), out)
+        self.assertTrue(out["not_ancestor"].startswith("refusal: C-ALLOW"), out)
+        self.assertTrue(out["still_closed"])
+        self.assertEqual((out["second_entry"], out["open_after"]), ("allowed", "allowed"))
+
+    def test_c_sign(self):
+        rng = np.random.default_rng(3)
+        UT = rng.uniform(1, 2, (10, 16))
+        X0 = UT * rng.uniform(0.9, 1.1, (10, 16))
+        Xk = X0 * rng.uniform(0.95, 1.05, (10, 16))
+        X_Tk = rng.uniform(1, 2, 16)
+        r = (X0 - UT) / X_Tk
+        self.assertEqual(A.c_sign(Xk, X0, UT, X_Tk, r)["verdict"], "PASS")
+        bad = r.copy()
+        bad[3, 4] *= 1 + 1e-11
+        res = A.c_sign(Xk, X0, UT, X_Tk, bad)
+        self.assertEqual((res["verdict"], res["cells"]), ("INVALID", 1))
+        neg = X0.copy()
+        neg[0, 0] = -Xk[0, 0]
+        self.assertEqual(A.c_sign(Xk, neg, UT, X_Tk, r)["reason"], "1 + sigma <= 0")
+        nan = r.copy()
+        nan[1, 1] = np.nan
+        self.assertEqual(A.c_sign(Xk, X0, UT, X_Tk, nan)["reason"], "a non-finite operand")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
