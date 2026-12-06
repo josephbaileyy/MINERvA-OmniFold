@@ -1,0 +1,23 @@
+utc_start 2026-12-06T01:21:12Z host dt-login01.delta.ncsa.illinois.edu
+base_python /opt/cray/pe/python/3.12.12/bin/python3 Python 3.12.12 (main, Dec 12 2025, 01:51:37) [GCC 14.2.1 20250110 (Red Hat 14.2.1-7)]
+Collecting numpy==1.26.4 (from -r /work/hdd/bhvk/jbailey2/minerva-runs/venv-cp31212-np1264/requirements.lock (line 1))
+  Downloading numpy-1.26.4-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (18.0 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 18.0/18.0 MB 96.1 MB/s eta 0:00:00
+Installing collected packages: numpy
+Successfully installed numpy-1.26.4
+== venv python
+Python 3.12.12 (main, Dec 12 2025, 01:51:37) [GCC 14.2.1 20250110 (Red Hat 14.2.1-7)]
+== pip freeze
+numpy==1.26.4
+pip==25.0.1
+== import check
+numpy 1.26.4 /work/hdd/bhvk/jbailey2/minerva-runs/venv-cp31212-np1264/env/lib/python3.12/site-packages/numpy/__init__.py
+/work/hdd/bhvk/jbailey2/minerva-runs/venv-cp31212-np1264/env
+== tree
+total 16
+drwxrws---+ 3 jbailey2 delta_bhvk 4096 Dec  5 19:21 .
+drwxrws---+ 3 jbailey2 delta_bhvk 4096 Dec  5 19:21 ..
+drwxrws---+ 5 jbailey2 delta_bhvk 4096 Dec  5 19:21 env
+-rw-rw----+ 1 jbailey2 delta_bhvk   93 Dec  5 19:21 requirements.lock
+utc_end 2026-12-06T01:23:03Z
+SETUP-OK /work/hdd/bhvk/jbailey2/minerva-runs/venv-cp31212-np1264
