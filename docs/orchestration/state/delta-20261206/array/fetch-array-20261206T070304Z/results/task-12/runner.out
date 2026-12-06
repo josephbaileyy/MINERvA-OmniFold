@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-06T06:03:15Z
+t-smoke-cpu-off            killed
+t-smoke-digest-off         killed
+end 2026-12-06T07:02:37Z: 2/2 killed

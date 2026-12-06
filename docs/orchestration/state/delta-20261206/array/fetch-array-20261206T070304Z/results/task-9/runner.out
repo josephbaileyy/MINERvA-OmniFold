@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-06T06:01:04Z
+t-gpu-qos-any              SURVIVED
+t-gpu-account              killed
+end 2026-12-06T07:01:06Z: 1/2 killed; survivors: t-gpu-qos-any

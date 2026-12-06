@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-06T05:54:13Z
+b-merge-digest-off         killed
+b-charged-qos-off          killed
+end 2026-12-06T06:36:55Z: 2/2 killed

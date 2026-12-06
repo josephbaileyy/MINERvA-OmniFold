@@ -1,0 +1,5 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 3 mutants; start 2026-12-06T04:36:26Z
+b-smoke-out                killed
+b-steps-touch              killed
+b-staged-size-off          killed
+end 2026-12-06T05:25:19Z: 3/3 killed

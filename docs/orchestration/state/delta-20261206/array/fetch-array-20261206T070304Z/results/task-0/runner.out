@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-06T05:52:48Z
+b-charge-factor            killed
+b-charged-factor-off       killed
+end 2026-12-06T06:33:16Z: 2/2 killed

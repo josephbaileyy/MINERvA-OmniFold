@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-06T05:54:24Z
+b-qos-path-strict          killed
+b-qos-pin-premium          killed
+end 2026-12-06T06:34:54Z: 2/2 killed

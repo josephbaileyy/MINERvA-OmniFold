@@ -1,0 +1,4 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 2 mutants; start 2026-12-06T05:54:23Z
+b-merge-jobmap-off         SURVIVED
+b-merge-set-off            killed
+end 2026-12-06T06:37:40Z: 1/2 killed; survivors: b-merge-jobmap-off
