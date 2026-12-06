@@ -57,6 +57,7 @@ The capture applies `ll5d_b.toy_errors`' arithmetic after the exact inventory:
 | control | test(s) |
 |---|---|
 | the local C-REPLAY analogue | `test_replay_equals_ll5d_b_run_item_bitwise`: arrays and meta bit for bit, both readings. `test_capture_equals_ll5d_b_toy_errors_bitwise`: E, the truths and the draws |
+| §2's central unfold and seed-45 check | `test_central_and_seed_items_equal_ll5d_b_run_item_bitwise` (bit for bit with `run_item`'s central and seed roles); `test_seed_check` (equal passes, a differing seed 45 refuses) |
 | C-REPLAY itself | NERSC, a separate package (80 toy unfolds, about 2.5 node-h). Its inputs are cov2d-protected, so it needs staged copies or HPSS |
 | C-NODRAW | `test_no_draw_check` (passes; a 1e-6 bump fails); `test_no_draw_norm_separates_from_the_bins` |
 | paired band removal | `test_paired_band_removal` |
