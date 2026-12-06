@@ -27,6 +27,8 @@ MUTANTS = [
     ("absent-as-present", "            rec[\"present\"] = False\n", "            rec[\"present\"] = True\n"),
     ("size-mismatch-as-match", "(\"match\" if st.st_size == want else", "(\"match\" if True else"),
     ("lstat-to-stat", "            st = os.lstat(p)\n", "            st = os.stat(p)\n"),
+    ("annotation-added", "def probe(rows):\n", "def probe(rows: list) -> dict:\n"),
+    ("non-stdlib-import", "import stat\n", "import stat\nimport numpy\n"),
     ("refusal-rc0", "        res, rc = {\"mode\": a.mode, \"refused\": str(e)}, 3\n",
      "        res, rc = {\"mode\": a.mode, \"refused\": str(e)}, 0\n"),
 ]

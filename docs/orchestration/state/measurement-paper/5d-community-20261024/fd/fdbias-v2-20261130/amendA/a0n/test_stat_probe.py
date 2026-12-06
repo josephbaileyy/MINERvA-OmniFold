@@ -115,6 +115,23 @@ class Synthetic(unittest.TestCase):
             SP.check(SP.load_readset(self.readset(["/pscratch/x/other/f.npz"])), cfg)
 
 
+class Python36(unittest.TestCase):
+    """The probe runs under the login node's /usr/bin/python3 (3.6) with -I -B -S: it must parse as 3.6, carry no
+    annotation or postponed evaluation, and import only the standard library modules listed here."""
+
+    def test_runs_on_36(self):
+        import ast
+        src = Path(SP.__file__).read_text()
+        tree = ast.parse(src, feature_version=(3, 6))
+        self.assertNotIn("from __future__", src)
+        ann = [n for n in ast.walk(tree) if (isinstance(n, ast.arg) and n.annotation is not None)
+               or (isinstance(n, ast.FunctionDef) and n.returns is not None) or isinstance(n, ast.AnnAssign)]
+        self.assertEqual(ann, [])
+        mods = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        mods |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        self.assertEqual(mods, {"argparse", "hashlib", "json", "os", "posixpath", "stat", "sys", "pathlib"})
+
+
 class Committed(unittest.TestCase):
     def test_committed_readset_and_check(self):
         rows = SP.load_readset(HERE / "readset.tsv")

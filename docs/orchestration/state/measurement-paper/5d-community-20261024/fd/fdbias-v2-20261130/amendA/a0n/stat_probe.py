@@ -10,12 +10,11 @@ has two modes, run from the same bytes:
   prints present or absent, the file type, size, mtime and atime, and whether the size equals a committed size where
   one exists. Only the bank has one, STAGED_SIZE; every other row prints "no committed size".
 Each mode prints one JSON object and exits 0, or 3 on a refusal. It writes no file and runs no network or batch command.
+It is written for the login node's /usr/bin/python3 (3.6): no annotations, no postponed evaluation, standard library only.
 
 Run:  python3 -I stat_probe.py check --readset readset.tsv --protected-config <production-config.ready.json>
       python3 -I stat_probe.py probe --readset readset.tsv
 """
-from __future__ import annotations
-
 import argparse
 import hashlib
 import json
@@ -35,7 +34,7 @@ class Refusal(Exception):
     pass
 
 
-def load_readset(path: Path) -> list[dict]:
+def load_readset(path):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != READSET_SHA:
         raise Refusal(f"{path} is not readset.tsv {READSET_SHA[:8]}")
@@ -47,7 +46,7 @@ def load_readset(path: Path) -> list[dict]:
     return rows
 
 
-def ancestors(p: str) -> list[str]:
+def ancestors(p):
     out = []
     while p not in ("/", ""):
         out.append(p)
@@ -55,7 +54,7 @@ def ancestors(p: str) -> list[str]:
     return out
 
 
-def check(rows: list[dict], protected_config: Path) -> dict:
+def check(rows, protected_config):
     prot = [q.rstrip("/") for q in json.loads(protected_config.read_text())["cov2d_protected_paths"]]
     if len(prot) != N_PROTECTED:
         raise Refusal(f"{len(prot)} protected paths, expected {N_PROTECTED}")
@@ -67,7 +66,7 @@ def check(rows: list[dict], protected_config: Path) -> dict:
     return {"mode": "check", "rows": len(rows), "protected": len(prot), "hits": 0}
 
 
-def probe(rows: list[dict]) -> dict:
+def probe(rows):
     out = []
     for r in rows:
         p = r["path"]
@@ -89,7 +88,7 @@ def probe(rows: list[dict]) -> dict:
             "absent_paths": absent, "per_path": out}
 
 
-def main(argv=None) -> int:
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=("check", "probe"))
     ap.add_argument("--readset", type=Path, required=True)

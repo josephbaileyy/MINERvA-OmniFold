@@ -8,8 +8,7 @@ A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.m
 (`../RECORD-20261206-a0l-held-label-and-a0n-open-item.md`).
 - It is a pre-release step, under rev 2 §7.
 - Its production pass waits for EAVAIL139's 139.57 products.
-- Every NERSC step is LAST in the NERSC order and needs cov2d's fence of the full read set, an ack, and the director's GO
-  naming the launcher sha.
+- Every NERSC step needs cov2d's fence of the full read set, an ack, and the director's GO naming the launcher sha.
 
 ## What is here
 
@@ -20,6 +19,34 @@ A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.m
 | `make_readset.py` | Derives the read set from committed inventories only, and fences it against cov2d's 36 protected paths and every tracked atime-named file. Any hit is a refusal. | DRAFT |
 | `receipts/readset-1.txt` | The builder's first run: **REFUSED, rc 3**. One atime-snapshot hit (below). | |
 | `receipts/readset-2.txt`, `readset.tsv` | After the agreed exception: **rc 0**. 206 rows (201 products, 4 fine-ρ, the bank), 0 fence hits, closure_nuwro `strict-A`. | |
+
+## The stat-only existence probe (director, 2026-12-06)
+
+Its purpose is to find purge losses before A0-N time.
+- `stat_probe.py` checks the TSV pin and the 36-path fence locally (`check`), then runs `os.lstat` on each of the 206
+  literal paths remotely (`probe`).
+  - It needs no open, readdir or glob; a test asserts none happens.
+  - It runs under the login node's /usr/bin/python3, 3.6: no annotations, standard library only, guarded by a test.
+- `make_remote.py` builds `probe-remote.py`, which embeds `stat_probe.py` and `readset.tsv` with their digests, so
+  nothing is written remotely.
+- `connect-probe.sh` is built from the closure fetch's `connect-cnf.sh` (its ssh options and process-group wall). It
+  refuses before contact on any of: the GO or BOUND sha, the sources, the local check, or AC power.
+  - It pipes `probe-remote.py` to `exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C /usr/bin/python3 -I -B -S -`.
+  - The JSON is committed before it is read.
+- Receipts:
+  - `tests-stat-probe-2.txt`: 8 tests;
+  - `mutants-stat-probe-2.txt`: 14/14;
+  - `harness-probe-1.txt`: 9 cases, with fake ssh and pmset; every refusal is shown to happen before ssh;
+  - `stat-probe-check-2.txt`: 0 hits; probe-remote equals a fresh build.
+
+**HPSS cover for every row,** if the probe finds any ABSENT. No recall without a design.
+- The 11-11 retention archive `fd/retention-20261110/hpss-20261111/` covers all rows:
+  - `htar-f0b`: s5e assess, new_gibuu, closure_nuwro and the f4 products;
+  - `htar-tier3_inputs`: the fine-ρ files.
+- Earlier copies:
+  - Stage 0's `mnv-5d-stage0-inputs-20261023/stage0-inputs.tar` holds the s5e products, and `stage0-0c-products-20261024.tar`
+    holds new_gibuu (`STAGE0-REPORT.md:147`);
+  - FD-F0's `mnv-5d-fd-f4-20261025` holds the f4 products.
 
 ## The read set (final once the reader exists)
 
