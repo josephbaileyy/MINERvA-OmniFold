@@ -502,7 +502,7 @@ class Generate(unittest.TestCase):
         self.gst_tpl.write_bytes(root_file([_key("TFile", "genie_v3.gst.root", "", b"top", codec=None),
                                             _basket("iev", "gst", b"pad" * 40),
                                             _key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30),
-                                            _key("TList", "StreamerInfo", "Doubly linked list", b"streamer" * 20)]))
+                                            _key("TList", "StreamerInfo", "Doubly linked list", _real_streamer())]))
         self.root_tpl.write_bytes(root_file([_key("TH1D", "h", "flux", b"bins" * 30)]))
         self.ghep_tpl = self.tmp / "tpl.ghep.root"   # GENIE's run number (gevgen -r, the seed) in its header, written first
         self.ghep_tpl.write_bytes(_ghep(123456789, None))                   # stored: R1
@@ -1307,6 +1307,9 @@ class Replay(unittest.TestCase):
             self.assertEqual(sorted(gone[slot]["gevgen.log"]["err"]), ["bytes", "holds_public_seed", "sha256"])
         g = gone["t0"]["genie_v3.gst.root"]                                    # C4's control: the gst decoded too
         self.assertEqual((g["decoded"]["holds_seed"], g["schema"]), (False, rec["gst_schema"]))
+        self.assertEqual(g["streamer_raw_sha256"], pg_lib.streamer_raw_sha256(str(self.gst_tpl)))   # round 19
+        self.assertEqual(rec["gst_schema"]["streamers"],
+                         pg_lib.root_schema(str(PG_STREAMERS / "gst.root"))["streamers"])
 
     def install(self, name):
         import importlib.util
@@ -1468,7 +1471,8 @@ class Replay(unittest.TestCase):
         p = self.run_replay(PG_STUB_GST=str(empty))
         self.assertEqual(p.returncode, 1, p.stdout)
         self.assertIn("[replay] STOP: the replay rc=1", p.stdout)
-        self.assertEqual(json.loads((self.R / "replay.json").read_text())["gst_schema"], {"keys": [], "streamer_sha256": None})
+        self.assertEqual(json.loads((self.R / "replay.json").read_text())["gst_schema"],
+                         {"keys": [], "streamers": None, "lists": None})
 
     def test_shape_and_slot2_failures_stop(self):
         for fail, msg in (("--role reduce --tune G18_02a_00_000", "trace check (slot 2's reduce)"),
@@ -1655,6 +1659,20 @@ def _basket(name, title, obj, codec=b"ZL", split=1):
     return struct.pack(">ihiIhh", nbytes + 19, 4, len(obj), 0, keylen + 19, 1) + k[18:keylen] + ext + k[keylen:]
 
 
+PG_STREAMERS = Path(__file__).resolve().parent / "fixtures" / "pg_streamers"   # round 19 (make_fixtures.py)
+
+
+def _real_streamer(name="gst.root"):
+    """The StreamerInfo's inflated bytes as ROOT itself wrote them in a round-19 fixture. ROOT's key for it has a
+    64-byte header, as _key's for ("TList", "StreamerInfo", "Doubly linked list") does, so its class references
+    (offsets from the key's start) hold inside a _key record too."""
+    for cls, nm, _, obj, _, keylen in pg_lib._keys(str(PG_STREAMERS / name), free=False):
+        if cls == "TList" and nm == "StreamerInfo":
+            assert keylen == 64, keylen
+            return obj
+    raise AssertionError(f"no StreamerInfo in {name}")
+
+
 HDR_DIRS = b"/cvmfs/larsoft.opensciencegrid.org/products/genie/v3_04_00/Linux64bit+3.10-2.17-e26-prof/config " * 3
 
 
@@ -1743,11 +1761,12 @@ class Leak4(unittest.TestCase):
             pg_lib.leak_scan(str(self.tmp), [f], [self.SEED])
         self.assertTrue(str(cm.exception).startswith("root-codec-unavailable"), str(cm.exception))
 
-    def gst(self, branches=("iev", "neu"), streamer=b"streamers v1"):
+    def gst(self, branches=("iev", "neu"), streamer=None):
         return root_file([_key("TFile", "genie_v3.gst.root", "", b"top", codec=None)]
                          + [_key("TBasket", b, "gst", b"pad" * 40) for b in branches]
                          + [_key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30),
-                            _key("TList", "StreamerInfo", "Doubly linked list", streamer)])
+                            _key("TList", "StreamerInfo", "Doubly linked list",
+                                 _real_streamer() if streamer is None else streamer)])
 
     def test_the_gst_schema(self):
         f = self.put("out/work/u0/t0/genie_v3.gst.root", self.gst())
@@ -1761,7 +1780,7 @@ class Leak4(unittest.TestCase):
         self.assertEqual(pg_lib.schema_problems(str(self.tmp), [f, g], {"gst": s}),            # hadd's has its own
                          ["root-schema-unset: no gst_merged schema is recorded from B3"])
         for name, data in (("a new branch", self.gst(branches=("iev", "neu", "seed"))),
-                           ("other streamers", self.gst(streamer=b"streamers v2"))):
+                           ("other streamers", self.gst(streamer=_real_streamer("merged.root")))):
             with self.subTest(name):
                 self.put(f, data)
                 self.assertEqual([p.split(":")[0] for p in pg_lib.schema_problems(str(self.tmp), [f], {"gst": s})],
@@ -2295,3 +2314,178 @@ class MakeFluxPin(unittest.TestCase):
         with self.assertRaises(SystemExit) as e:
             self.make(hfluxcv=str(tmp / "other.root"))
         self.assertIn("is not the pinned hFluxCV file", str(e.exception))
+
+
+class Round19Streamers(unittest.TestCase):
+    """Round 19 (the director's ruling, 2026-12-05): a gst's schema is its keys and the StreamerInfo's parsed
+    [class, version, checksum] list, not its raw bytes' sha (B3 runs 10 and 13 differed there). The fixtures are
+    ROOT's own bytes (fixtures/pg_streamers, make_fixtures.py); the expected lists are uproot's, in expected.json."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.want = json.loads((PG_STREAMERS / "expected.json").read_text())
+        self.real = _real_streamer()
+
+    def gst(self, streamer, name="g.gst.root"):
+        p = self.tmp / name
+        p.write_bytes(root_file([_key("TFile", name, "", b"top", codec=None),
+                                 _key("TBasket", "iev", "gst", b"pad" * 40),
+                                 _key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30),
+                                 _key("TList", "StreamerInfo", "Doubly linked list", streamer)]))
+        return p
+
+    def test_the_real_files_match_uproot(self):
+        self.assertTrue(self.want["root_version"] and self.want["uproot_version"])   # recorded by the helper
+        for f in ("gst.root", "merged.root"):
+            with self.subTest(f):
+                s = pg_lib.root_schema(str(PG_STREAMERS / f))
+                self.assertEqual(s["streamers"], self.want["files"][f]["streamers"])
+                self.assertEqual(s["lists"], [["listOfRules", self.want["files"][f]["n_rules"]]])
+        self.assertNotEqual(self.want["files"]["gst.root"]["streamers"], self.want["files"]["merged.root"]["streamers"])
+
+    def test_hadd_s_repeated_entry_is_one(self):
+        merged = _real_streamer("merged.root")
+        tio = b"\x11ROOT::TIOFeatures"
+        self.assertGreaterEqual(merged.count(tio), 2)                       # ROOT wrote it more than once
+        got = pg_lib.streamer_list(merged, 64)[0]
+        self.assertEqual(sum(1 for e in got if e[0] == "ROOT::TIOFeatures"), 1)
+
+    def test_a_raw_change_that_keeps_the_list_passes(self):
+        i = self.real.index(b"fEntries")                                   # an element's name: skipped, not parsed
+        other = self.real[:i] + b"fEntriez" + self.real[i + 8:]
+        a, b = self.gst(self.real, "a.gst.root"), self.gst(other, "b.gst.root")
+        self.assertNotEqual(pg_lib.streamer_raw_sha256(str(a)), pg_lib.streamer_raw_sha256(str(b)))
+        s = pg_lib.root_schema(str(a))
+        self.assertEqual(pg_lib.root_schema(str(b)), s)
+        self.assertEqual(pg_lib.schema_problems(str(self.tmp), ["b.gst.root"], {"gst": s}), [])
+
+    def test_a_changed_version_or_checksum_stops(self):
+        import struct
+        at = self.real.index(struct.pack(">Ii", 1919213695, 20))           # TTree's checksum, then its version
+        self.assertIn(["TTree", 20, 1919213695], self.want["files"]["gst.root"]["streamers"])
+        s = pg_lib.root_schema(str(self.gst(self.real, "a.gst.root")))
+        for name, new in (("checksum", struct.pack(">Ii", 1919213696, 20)),
+                          ("version", struct.pack(">Ii", 1919213695, 21))):
+            with self.subTest(name):
+                self.gst(self.real[:at] + new + self.real[at + 8:], "b.gst.root")
+                self.assertEqual([p.split(":")[0] for p in pg_lib.schema_problems(str(self.tmp), ["b.gst.root"],
+                                                                                   {"gst": s})], ["root-schema"])
+
+    def test_forms_it_does_not_read_refuse(self):
+        import struct
+        b = self.real
+        first = b.index(b"\xff\xff\xff\xffTStreamerInfo\x00")
+        ref = b.index(struct.pack(">I", 0x80000000 | 91))
+        name = b.index(b"\x05TTree")
+        n_at = first - 8                                                    # the list's entry count
+        count = struct.unpack(">i", b[n_at:n_at + 4])[0]
+        self.assertEqual(count, len(self.want["files"]["gst.root"]["streamers"]) + 1)   # 19 infos and one TList
+        cases = (("no byte count", b[:first - 4] + bytes([b[first - 4] & ~0x40]) + b[first - 3:],
+                  "an entry has no byte count"),
+                 ("an unknown class", b[:first + 4] + b"TStreamerInfX" + b[first + 17:],
+                  "an entry of a class this scan does not read"),
+                 ("an unresolved reference", b[:ref] + struct.pack(">I", 0x80000000 | 95) + b[ref + 4:],
+                  "a class reference resolves to no class"),
+                 ("bytes after the list", b + b"\0", "bytes follow the StreamerInfo list"),
+                 ("one entry too many", b[:n_at] + struct.pack(">i", count + 1) + b[n_at + 4:],
+                  "a record runs past the StreamerInfo"),
+                 ("a name that is not a class name", b[:name] + b"\x05TTre\n" + b[name + 6:],
+                  "a name is not a class or list name"),
+                 ("another key's header", b, "a class reference resolves to no class"))
+        for label, bad, why in cases:
+            with self.subTest(label), self.assertRaises(pg_lib.Refusal) as cm:
+                pg_lib.streamer_list(bad, 60 if label == "another key's header" else 64)
+            self.assertEqual(str(cm.exception), "root-streamer: " + why, label)
+        self.assertEqual(pg_lib.streamer_list(b, 64)[0], self.want["files"]["gst.root"]["streamers"])
+
+    def test_the_diagnostic_is_never_the_schema(self):
+        p = self.gst(self.real)
+        s = pg_lib.root_schema(str(p))
+        self.assertEqual(sorted(s), ["keys", "lists", "streamers"])
+        self.assertNotIn(pg_lib.streamer_raw_sha256(str(p)), json.dumps(s))
+
+
+class Round19bStreamers(unittest.TestCase):
+    """Round 19b, the two-family read's gaps: each edit is of ROOT's own bytes (fixtures/pg_streamers/gst.root), and
+    each refusal is held to its exact message. The first entry's byte counts are at 0 (the list), 21 (the entry),
+    43 (its TStreamerInfo) and 49 (its TNamed); its name "TTree" is at 65 and its record ends at 4744."""
+
+    BCS = (0, 21, 43, 49)
+
+    def setUp(self):
+        import struct
+        self.s = struct
+        self.b = _real_streamer()
+        self.want = json.loads((PG_STREAMERS / "expected.json").read_text())["files"]["gst.root"]
+        b = self.b
+        self.assertTrue(all(struct.unpack(">I", b[a:a + 4])[0] & 0x40000000 for a in self.BCS))
+        self.assertEqual((b[25:29], b[55:57], b[65:71], b[4744]), (b"\xff" * 4, b"\x00\x01", b"\x05TTree", 0))
+
+    def grow(self, at, cut, put, counts=BCS):
+        """The bytes with b[at:at + cut] replaced by put, and each byte count in counts grown by the difference."""
+        b, d = bytearray(self.b[:at] + put + self.b[at + cut:]), len(put) - cut
+        for a in counts:
+            b[a:a + 4] = self.s.pack(">I", self.s.unpack(">I", bytes(b[a:a + 4]))[0] + d)
+        return bytes(b)
+
+    def setw(self, at, fmt, v):
+        k = self.s.calcsize(fmt)
+        return self.b[:at] + self.s.pack(fmt, v) + self.b[at + k:]
+
+    def referenced(self):
+        """The first TNamed's TObject with kIsReferenced set (fBits at 61) and its 2-byte pidf after fBits."""
+        g = self.grow(65, 0, b"\x00\x07")
+        return g[:61] + self.s.pack(">I", self.s.unpack(">I", g[61:65])[0] | 0x10) + g[65:]
+
+    def test_forms_ROOT_writes_parse(self):
+        want = (self.want["streamers"], [["listOfRules", self.want["n_rules"]]])
+        for label, b in (("as written", self.b),
+                         ("a name in TString's long form", self.grow(65, 1, b"\xff\x00\x00\x00\x05")),
+                         ("a referenced TNamed (its pidf)", self.referenced())):
+            with self.subTest(label):
+                self.assertEqual(pg_lib.streamer_list(b, 64), want)
+
+    def test_forms_it_does_not_read_refuse(self):
+        s, b = self.s, self.b
+        ref = b.index(s.pack(">I", 0x80000000 | 91))
+        n_at = 21 - 4
+        fake = b[:174] + b"\xff\xff\xff\xffTStreamerInfo\x00" + b[192:]      # a tag planted in a skipped title
+        planted = fake[:ref] + s.pack(">I", 0x80000000 | (174 + 2 + 64)) + fake[ref + 4:]
+        cases = (("a reference into skipped text", planted, "a class reference resolves to no class"),
+                 ("an object reference", self.setw(ref, ">I", 5), "an entry is an object reference"),
+                 ("a negative count", self.setw(n_at, ">i", -1), "a negative entry count"),
+                 ("an entry's object short of its record", self.setw(43, ">I", 0x40000000 | (4697 - 4)),
+                  "an entry's object does not end at its record's end"),
+                 ("a TNamed past its name and title", self.setw(49, ">I", 0x40000000 | (19 + 2)),
+                  "a TNamed does not end after its name and title"),
+                 ("a TObject of another version", self.setw(55, ">H", 2),
+                  "a TObject in a form this scan does not read"),
+                 ("a long option string", self.setw(4744, ">B", 255), "a long option string"),
+                 ("a byte after the last entry", self.grow(len(b), 0, b"\x00", counts=(0,)),
+                  "bytes follow the last entry"),
+                 ("a name with a run of digits", b[:65] + b"\x05T1234" + b[71:], "a name is not a class or list name"),
+                 ("an empty name", self.grow(65, 6, b"\x00"), "a name is not a class or list name"))
+        for label, bad, why in cases:
+            with self.subTest(label), self.assertRaises(pg_lib.Refusal) as cm:
+                pg_lib.streamer_list(bad, 64)
+            self.assertEqual(str(cm.exception), "root-streamer: " + why, label)
+
+    def test_two_streamer_infos_refuse_and_the_diagnostic_is_the_bytes_sha(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        one, two = tmp / "one.gst.root", tmp / "two.gst.root"
+        si = _key("TList", "StreamerInfo", "Doubly linked list", self.b)
+        one.write_bytes(root_file([_key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30), si]))
+        two.write_bytes(root_file([_key("TTree", "gst", "GENIE Summary Event Tree", b"tree" * 30), si, si]))
+        self.assertEqual(pg_lib.streamer_raw_sha256(str(one)), hashlib.sha256(self.b).hexdigest())
+        for f in (pg_lib.root_schema, pg_lib.streamer_raw_sha256):
+            with self.subTest(f.__name__), self.assertRaises(pg_lib.Refusal) as cm:
+                f(str(two))
+            self.assertEqual(str(cm.exception), "root-streamer: two StreamerInfo keys")
+
+    def test_the_name_grammar(self):
+        for ok in ("TTree", "ROOT::TIOFeatures", "vector<int>", "listOfRules", "TLeafI", "map<int,double>", "_x"):
+            self.assertTrue(pg_lib.streamer_name_ok(ok), ok)
+        for bad in ("", "x123456789x", "T1234", "free text", "TTre\n", "1abc", "a" * 201, "a::", "::a", b"TTree"):
+            self.assertFalse(pg_lib.streamer_name_ok(bad), bad)

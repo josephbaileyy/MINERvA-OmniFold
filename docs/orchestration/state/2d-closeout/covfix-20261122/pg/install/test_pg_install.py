@@ -231,8 +231,9 @@ GOOD_REPLAY = dict(RP.IDENTITY, **{
               + [{"path": f"/b/w{i}", "real": f"/b/w{i}", "sha256": "3" * 64, "bound_by": w}
                  for i, w in enumerate(PV.TRACE_BOUND_BY)] for n in RP.TRACES},
     "revision": {"start": {"revision": "7", "root_hash": "h"}, "end": {"revision": "7", "root_hash": "h"}},
-    "gst_schema": {"keys": [["TTree", "gst", "t"]], "streamer_sha256": "4" * 64},
-    "gst_merged_schema": {"keys": [["TTree", "gst", "t"]], "streamer_sha256": "5" * 64}})
+    "gst_schema": {"keys": [["TTree", "gst", "t"]], "streamers": [["TTree", 20, 4]], "lists": [["listOfRules", 2]]},
+    "gst_merged_schema": {"keys": [["TTree", "gst", "t"]], "streamers": [["TTree", 20, 5]],
+                          "lists": [["listOfRules", 2]]}})
 REC = {"sha256": "a" * 64, "bytes": 10, "holds_public_seed": False}
 ROOTREC = dict(REC, decoded={"holds_seed": False, "name_holds_seed": False, "int32_count": 0, "codecs": {"ZL": 2},
                               "bytes_inflated": 9, "hits": [], "seed_objects": []})
@@ -246,9 +247,10 @@ KEPT_TEXT = json.dumps({"check": "coverage-keep", "records": [], "n_records": 0,
 KEPT = {"file": "coverage_kept.json", "rc": 0, "sha256": hashlib.sha256(KEPT_TEXT.encode()).hexdigest(),
         "bytes": len(KEPT_TEXT)}
 COV = dict(RUN, **{"gevgen.log": dict(REC, kept=KEPT), "gntp.ghep.root": CONTROL})
-GOOD_DELETED = {"t0": dict(RUN, **{"genie_v3.gst.root": dict(ROOTREC, schema=GOOD_REPLAY["gst_schema"])}),
+GSTREC = dict(ROOTREC, streamer_raw_sha256="b" * 64)          # round 19: the diagnostic, present on each gst
+GOOD_DELETED = {"t0": dict(RUN, **{"genie_v3.gst.root": dict(GSTREC, schema=GOOD_REPLAY["gst_schema"])}),
                 "coverage_slot1": COV, "coverage_slot2": COV,
-                "merged": {"genie_v3_g21_ALL.gst.root": dict(ROOTREC, schema=GOOD_REPLAY["gst_merged_schema"])}}
+                "merged": {"genie_v3_g21_ALL.gst.root": dict(GSTREC, schema=GOOD_REPLAY["gst_merged_schema"])}}
 class NodeLaunch(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(os.path.realpath(tempfile.mkdtemp(prefix="pgl-", dir="/tmp")))
@@ -353,7 +355,7 @@ class NodeLaunch(unittest.TestCase):
                                  ["replay gst merged schema",
                                   "deleted merged/genie_v3_g21_ALL.gst.root: schema differs from the record's"]),
                                 ("a schema unlike the deleted gst's", dict(rec, replay=dict(GOOD_REPLAY, gst_schema=dict(
-                                    GOOD_REPLAY["gst_schema"], streamer_sha256="6" * 64))),
+                                    GOOD_REPLAY["gst_schema"], streamers=[["TTree", 20, 6]]))),
                                  "deleted t0/genie_v3.gst.root: schema differs from the record's"),
                                 ("a merged run missing", dict(rec, deleted={k: v for k, v in GOOD_DELETED.items()
                                                                             if k != "merged"}), "deleted names"),
@@ -407,7 +409,7 @@ class NodeLaunch(unittest.TestCase):
                                     "genie_v3.gst.root": dict(REC, schema=GOOD_REPLAY["gst_schema"])}))),
                                  "deleted t0/genie_v3.gst.root"),
                                 ("no gst schema in deleted", dict(rec, deleted=dict(GOOD_DELETED, t0=dict(
-                                    GOOD_DELETED["t0"], **{"genie_v3.gst.root": ROOTREC}))),
+                                    GOOD_DELETED["t0"], **{"genie_v3.gst.root": GSTREC}))),
                                  ["deleted t0/genie_v3.gst.root: schema differs from the record's",
                                   "deleted t0/genie_v3.gst.root"])):
             with self.subTest(name):
@@ -755,6 +757,25 @@ def tuple_literal(file, name):
     return got[0]
 
 
+R19_STAND_IN = {"streamers": [["TTree", 20, 1919213695]], "lists": [["listOfRules", 2]]}   # run 8 predates round 19
+
+
+def as_round19(replay=None, deleted=None):
+    """Run 8's records in round 19's schema form, for tests of other rounds: each gst schema's streamer_sha256 (the
+    StreamerInfo's raw sha, which round 19 keeps per gst as streamer_raw_sha256, a diagnostic) gives way to a stand-in
+    parsed list, since run 8 recorded none. Round19Schema holds that run 8's records as committed are refused."""
+    for s in ((replay or {}).get("gst_schema"), (replay or {}).get("gst_merged_schema")):
+        if type(s) is dict and "streamer_sha256" in s:
+            del s["streamer_sha256"]
+            s.update(json.loads(json.dumps(R19_STAND_IN)))
+    for k, n in (("t0", "genie_v3.gst.root"), ("merged", "genie_v3_g21_ALL.gst.root")):
+        e = (deleted or {}).get(k, {}).get(n)
+        if type(e) is dict and type(e.get("schema")) is dict and "streamer_sha256" in e["schema"]:
+            e["streamer_raw_sha256"] = e["schema"].pop("streamer_sha256")
+            e["schema"].update(json.loads(json.dumps(R19_STAND_IN)))
+    return replay, deleted
+
+
 class Round14Vocabulary(unittest.TestCase):
     """B3 run 8 STOPped at replay-record: the runner's PINNED_BY and BOUND_BY lacked trace_check's "library pin" and
     "interpreter pin". The words now come from pg_verify's TRACE_PINNED_BY and TRACE_BOUND_BY, and each consumer's
@@ -783,7 +804,11 @@ class Round14Vocabulary(unittest.TestCase):
         words. Round16Reads holds the record as committed, which ran make-flux untraced."""
         r = json.loads(json.dumps(self.rec["replay"]))
         r["checks"]["reads_check_makeflux.json"] = True
-        return r
+        return as_round19(replay=r)[0]
+
+    def dels(self):
+        """Run 8's deleted.json in round 19's schema form (as_round19)."""
+        return as_round19(deleted=json.loads(json.dumps(self.deleted)))[1]
 
     def test_each_consumer_has_exactly_the_producers_words(self):
         words = {"PINNED_BY": tuple_literal(self.GENIE / "pg_verify.py", "TRACE_PINNED_BY"),
@@ -849,22 +874,22 @@ class Round14Vocabulary(unittest.TestCase):
 
     def test_run8_deleted_record_passes_both_consumers(self):
         for f in (RP.deleted_problems, self.L._deleted_problems):
-            self.assertEqual(f(json.loads(json.dumps(self.deleted)), self.replay()), [], f.__module__)
+            self.assertEqual(f(self.dels(), self.replay()), [], f.__module__)
 
     def test_a_tampered_run8_deleted_record_fails(self):
         for f in (RP.deleted_problems, self.L._deleted_problems):
-            d = json.loads(json.dumps(self.deleted))
+            d = self.dels()
             d["coverage_slot1"]["gntp.ghep.root"]["decoded"]["holds_seed"] = False
             self.assertEqual(f(d, self.replay()), ["coverage_slot1/gntp.ghep.root: the control's seed was not found decoded"])
-            d = json.loads(json.dumps(self.deleted))
+            d = self.dels()
             del d["merged"]["genie_v3_g21_ALL.gst.root"]
             self.assertEqual(f(d, self.replay()), ["names"])
-            d = json.loads(json.dumps(self.deleted))
-            d["t0"]["genie_v3.gst.root"]["schema"]["streamer_sha256"] = "0" * 64
+            d = self.dels()
+            d["t0"]["genie_v3.gst.root"]["schema"]["streamers"] = [["TTree", 20, 0]]
             self.assertEqual(f(d, self.replay()), ["t0/genie_v3.gst.root: schema differs from the record's"])
 
     def test_the_launcher_takes_run8_as_a_go_with_round_14s_words(self):
-        rec = dict(json.loads(json.dumps(self.rec)), verdict="GO", stops=[], deleted=self.deleted, replay=self.replay())
+        rec = dict(json.loads(json.dumps(self.rec)), verdict="GO", stops=[], deleted=self.dels(), replay=self.replay())
         pins = {"COMMIT": rec["commit"], "ARCHIVE_SHA256": rec["archive_sha256_pin"],
                 "BLOBS_JSON": json.dumps({f"f{i}": "0" * 40 for i in range(rec["n_blobs"])})}
         self.assertEqual(self.L.payload_problems(rec, "covfix-pg-replay/1", pins), [])
@@ -898,7 +923,7 @@ class Round16Reads(unittest.TestCase):
         self.assertIn('V reads-check --trace "$R/traces/makeflux.trace" --rc 0 --reads "$REC/REPLAY-READS.tsv"', text)
 
     def test_run8_as_committed_is_no_go(self):
-        r = json.loads(json.dumps(self.rec["replay"]))
+        r = as_round19(replay=json.loads(json.dumps(self.rec["replay"])))[0]     # its schemas aside (round 19)
         self.assertNotIn("reads_check_makeflux.json", r["checks"])
         for f in (RP.replay_problems, self.L._replay_problems):
             self.assertEqual([x.replace("replay ", "") for x in f(r)], ["checks"], f.__module__)
@@ -1132,6 +1157,74 @@ class Quiesce7(Quiesce):
         (proc / str(child.pid)).mkdir()
         (proc / str(child.pid) / "stat").write_bytes(b"%d (\xff\xfe) x) S 1 %d %d 0" % (child.pid, child.pid, child.pid))
         self.assertEqual(self.RP.session_pids(child.pid, proc=str(proc)), [child.pid])
+
+
+class Round19Schema(unittest.TestCase):
+    """Round 19 (the director's ruling, 2026-12-05): a gst's schema is {keys, streamers, lists}, pg_lib.root_schema's
+    parsed form, and each gst's deleted record carries streamer_raw_sha256, a diagnostic present but never compared.
+    Both consumers hold the same form."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.L = load("pg_node_launch_r19", HERE / "pg-node-launch.py")
+        data = RUN8.read_bytes()
+        assert hashlib.sha256(data).hexdigest() == RUN8_SHA, "run 8's receipt is not the committed one"
+        res = [ln for ln in data.decode().splitlines() if ln.startswith("PG-RESULT ")]
+        cls.rec = json.loads(res[0][len("PG-RESULT "):])
+
+    def test_the_form(self):
+        good = GOOD_REPLAY["gst_schema"]
+        bad = (("the old form", {"keys": good["keys"], "streamer_sha256": "4" * 64}),
+               ("an extra field", dict(good, streamer_sha256="4" * 64)),
+               ("no lists", {k: v for k, v in good.items() if k != "lists"}),
+               ("no streamers", dict(good, streamers=[])),
+               ("a version that is a bool", dict(good, streamers=[["TTree", True, 4]])),
+               ("a checksum that is text", dict(good, streamers=[["TTree", 20, "4"]])),
+               ("a short entry", dict(good, streamers=[["TTree", 20]])),
+               ("a list count that is text", dict(good, lists=[["listOfRules", "2"]])),
+               ("a name that is not text", dict(good, streamers=[[7, 20, 4]])),
+               ("no keys", dict(good, keys=[])),
+               ("a negative list count", dict(good, lists=[["listOfRules", -1]])),        # round 19b
+               ("a checksum past uint32", dict(good, streamers=[["TTree", 20, 2 ** 32]])),
+               ("a negative checksum", dict(good, streamers=[["TTree", 20, -1]])),
+               ("a version past int32", dict(good, streamers=[["TTree", 2 ** 31, 4]])),
+               ("a name outside the grammar", dict(good, streamers=[["free text 123456789", 20, 4]])),
+               ("a list name outside the grammar", dict(good, lists=[["", 2]])),
+               ("streamers unsorted", dict(good, streamers=[["TTree", 20, 4], ["TBranch", 13, 1]])),
+               ("streamers repeated", dict(good, streamers=[["TTree", 20, 4], ["TTree", 20, 4]])),
+               ("lists unsorted", dict(good, lists=[["b", 1], ["a", 1]])))
+        for m in (RP, self.L):
+            self.assertTrue(m._schema_ok(json.loads(json.dumps(good))), m.__name__)
+            self.assertTrue(m._schema_ok(dict(good, lists=[])), m.__name__)   # no rules: a form ROOT may write
+            for label, s in bad:
+                with self.subTest(m=m.__name__, case=label):
+                    self.assertFalse(m._schema_ok(s))
+
+    def test_both_consumers_type_pg_lib_s_name_grammar(self):
+        lib = load("pg_lib_r19", HERE.parents[6] / "3d-unfolding/genie/pg_lib.py")
+        for m in (RP, self.L):
+            self.assertEqual((m.STREAMER_NAME.pattern, m.STREAMER_DIGITS.pattern),
+                             (lib.STREAMER_NAME.pattern, lib.STREAMER_DIGITS.pattern), m.__name__)
+            for x in ("TTree", "ROOT::TIOFeatures", "vector<int>", "", "x123456789x", "a" * 201, 7):
+                self.assertEqual(m._name_ok(x), lib.streamer_name_ok(x), (m.__name__, x))
+
+    def test_the_diagnostic_is_present_and_not_compared(self):
+        for f in (RP.deleted_problems, self.L._deleted_problems):
+            d = json.loads(json.dumps(GOOD_DELETED))
+            d["t0"]["genie_v3.gst.root"]["streamer_raw_sha256"] = "c" * 64        # another value: no problem
+            self.assertEqual(f(d, GOOD_REPLAY), [], f.__module__)
+            del d["merged"]["genie_v3_g21_ALL.gst.root"]["streamer_raw_sha256"]
+            self.assertEqual(f(d, GOOD_REPLAY), ["merged/genie_v3_g21_ALL.gst.root"], f.__module__)
+
+    def test_run8_as_committed_is_refused_for_its_schemas(self):
+        r = json.loads(json.dumps(self.rec["replay"]))
+        r["checks"]["reads_check_makeflux.json"] = True
+        for f in (RP.replay_problems, self.L._replay_problems):
+            self.assertEqual([x.replace("replay ", "") for x in f(r)], ["gst schema", "gst merged schema"],
+                             f.__module__)
+        self.assertEqual(as_round19(replay=r)[0]["gst_schema"]["streamers"], R19_STAND_IN["streamers"])
+        for f in (RP.replay_problems, self.L._replay_problems):
+            self.assertEqual(f(r), [], f.__module__)
 
 
 if __name__ == "__main__":

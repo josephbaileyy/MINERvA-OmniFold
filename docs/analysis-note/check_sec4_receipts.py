@@ -4023,6 +4023,187 @@ def r10_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# Batch R11 v4 (REGCOV regional shares; the director's approval of 2026-12-05 with his added clause and JE's fit
+# edits; no further read under the stop rule, because v4 only applies the two read families' corrections). Records:
+# shape/run-1/shape.json (v1.2, field-standard), shape/resp/run-1/resp.json (v1.3, with the energy-response term),
+# shape/README.md (the decisions), and regions-2/regions.json for the region definitions, all pinned by sha256.
+# The printed numbers are recomputed from their fields. It replaces the withdrawn R11 v1.1.
+R11_FD = "measurement-paper/5d-community-20261024/fd/regcov-20261205"
+R11_PINS = {
+    "shape": (f"{R11_FD}/shape/run-1/shape.json", "95c704de2cb40207bcbd821d97db7821fdaed4da23df9cf2c0d085d5f49dfd21"),
+    "resp": (f"{R11_FD}/shape/resp/run-1/resp.json", "118967170bd0b3c105c80918f5d53cdacde4e9ad5f61b67bd10320c483aa4423"),
+    "sreadme": (f"{R11_FD}/shape/README.md", "100a01e95820d650cf3ba225bbab2b2339addeaea95d35e85f8d5fb939d1fbf3"),
+    "regions": (f"{R11_FD}/regions-2/regions.json", "5b333635650b120b849da879493596ce5a49f00e3d89c572010a755f4d00c88b"),
+}
+R11_OVERRIDE = None  # the self-test plants altered records here
+R11_GONE = ("low-recoil discrepancy", "kinematic excess", "multinucleon deficit", "DIS", "$z=2.0", "$z=1.9$",
+            "no region's share", "in each region")  # the last two: the director's scope ruling (v1.4's control region c1)
+R11_REG = ("a", "a1", "a2", "b")
+
+
+@functools.lru_cache(maxsize=1)
+def _r11_load() -> dict:
+    out = {}
+    for k, (rel, pin) in R11_PINS.items():
+        raw = (STATE / rel).read_bytes()
+        out[k] = None if hashlib.sha256(raw).hexdigest() != pin else (raw.decode() if k == "sreadme" else json.loads(raw))
+    return out
+
+
+def r11_records() -> dict:
+    return R11_OVERRIDE if R11_OVERRIDE is not None else _r11_load()
+
+
+def _r11_sh(r: str) -> dict:
+    return r11_records()["shape"]["shape"]["regions"][r]
+
+
+def _r11_rp(r: str) -> dict:
+    return r11_records()["resp"]["resp"]["regions"][r]
+
+
+def _r11_def(r: str) -> dict:
+    return r11_records()["regions"]["regions"]["regions"][r]["definition"]
+
+
+def _r11_total(s: dict[str, str]) -> bool:
+    t = r11_records()["shape"]["shape"]["total"]
+    return f"{t['f_T_over_g_T_tune']:.2f}" == "1.13" and abs(t["f_T"] / t["g_T_tune"] - t["f_T_over_g_T_tune"]) < 1e-12
+
+
+def _r11_share(s: dict[str, str]) -> bool:
+    sh, rd = r11_records()["shape"]["shape"], r11_records()["sreadme"]
+    return (sh["caveat"].endswith("the normalization term cancels in each share")
+            and "A common normalization cancels in it, and with it the common part of the flux uncertainty." in rd)
+
+
+def _r11_combines(s: dict[str, str]) -> bool:
+    c = r11_records()["resp"]["resp"]["caveat"]
+    return ("statistical replicas and systematic universes, laterals, normalization and seeds, with the energy-response term (four species) added" in c
+            and all(set(_r11_rp(r)["species_share_shift_rel"]) == {"proton", "meson", "em", "other"} for r in R11_REG))
+
+
+def _r11_omits(s: dict[str, str]) -> bool:
+    c = r11_records()["resp"]["resp"]["caveat"]
+    return "without the inflation, prior-shape or run-period terms of the reported covariance (which has no bias term)" in c
+
+
+def _r11_nocov(s: dict[str, str]) -> bool:
+    return "and without a coverage test" in r11_records()["resp"]["resp"]["caveat"]
+
+
+def _r11_none2(s: dict[str, str]) -> bool:
+    """Every region's combined |z| against Tune v1 is below 2 and classed consistent with the normalization."""
+    return all(abs(_r11_rp(r)["z_shape_combined_tune"]) < 2 and _r11_rp(r)["wording_class"] == "CONSISTENT-WITH-NORMALIZATION"
+               for r in R11_REG)
+
+
+def _r11_a(s: dict[str, str]) -> bool:
+    a, ap = _r11_sh("a"), _r11_rp("a")
+    return (_r11_def("a") == {"eavail": [0.0, 0.4], "q3": [0.4, 1.2]} and f"{ap['r']:.3f}" == "0.181" and ap["r"] == a["r"]
+            and f"{100 * ap['rel_sigma_r_combined']:.1f}" == "2.9" and f"{a['rho_tune']:.3f}" == "0.183"
+            and f"{ap['z_shape_combined_tune']:.2f}" == "-0.28"
+            and abs((ap["r"] - a["rho_tune"]) / ap["sigma_r_combined"] - ap["z_shape_combined_tune"]) < 0.01)
+
+
+def _r11_a1(s: dict[str, str]) -> bool:
+    x = _r11_rp("a1")
+    return (_r11_def("a1") == {"eavail": [0.0, 0.4], "q3": [0.4, 0.6]} and _r11_def("a2") == {"eavail": [0.0, 0.4], "q3": [0.6, 1.2]}
+            and f"{100 * (1 - x['double_ratio_tune']):.1f}" == "3.3" and f"{100 * x['sigma_double_ratio_combined_tune']:.1f}" == "2.3"
+            and f"{x['z_shape_combined_tune']:.2f}" == "-1.46")
+
+
+def _r11_a1_field(s: dict[str, str]) -> bool:
+    x = _r11_rp("a1")
+    sh = x["species_share_shift_rel"]
+    return (x["wording_class_field_v12"] == "SHARE-BELOW-MODEL" and x["class_changed_by_response"] is True
+            and _r11_sh("a1")["z_shape_tune"] <= -2 and max(sh, key=lambda k: abs(sh[k])) == "proton")
+
+
+def _r11_a2(s: dict[str, str]) -> bool:
+    x = _r11_rp("a2")
+    return f"{x['z_shape_combined_tune']:.2f}" == "0.21" and abs(x["z_shape_combined_tune"]) < 1
+
+
+def _r11_b(s: dict[str, str]) -> bool:
+    b, bp = _r11_sh("b"), _r11_rp("b")
+    return (_r11_def("b") == {"W": [1.8, 100.0], "eavail": [1.5, 100.0]} and f"{bp['r']:.3f}" == "0.380"
+            and f"{100 * bp['rel_sigma_r_combined']:.1f}" == "2.6" and f"{100 * (bp['double_ratio_tune'] - 1):.1f}" == "5.4"
+            and f"{b['rho_tune']:.3f}" == "0.361" and f"{100 * bp['sigma_double_ratio_combined_tune']:.1f}" == "2.8"
+            and f"{bp['z_shape_combined_tune']:.2f}" == "1.95")
+
+
+def _r11_b_field(s: dict[str, str]) -> bool:
+    x, b = _r11_rp("b"), _r11_sh("b")
+    sh = x["species_share_shift_rel"]
+    return (f"{100 * b['rel_sigma_r']:.1f}" == "0.8" and x["wording_class_field_v12"] == "SHARE-ABOVE-MODEL"
+            and x["class_changed_by_response"] is True and b["z_shape_tune"] >= 2 and max(sh, key=lambda k: abs(sh[k])) == "meson")
+
+
+def _r11_near(s: dict[str, str]) -> bool:
+    return 1.9 <= _r11_rp("b")["z_shape_combined_tune"] < 2
+
+
+def _r11_nuwro(s: dict[str, str]) -> bool:
+    a, ap = _r11_sh("a"), _r11_rp("a")
+    return (f"{a['rho_nuwro_ch']:.3f}" == "0.172" and f"{ap['z_shape_combined_nuwro_ch']:.2f}" == "1.72"
+            and abs(ap["z_shape_combined_nuwro_ch"]) < 2 and "nuwro_ch" in a["printed_predictions"]
+            and "nuwro_ch" not in _r11_sh("b")["printed_predictions"])
+
+
+def _r11_count(s: dict[str, str]) -> bool:
+    return ((_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
+            and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("sec5_multidim.tex", s))
+
+def _r11_four(s: dict[str, str]) -> bool:
+    """The paragraph's "four regions" are exactly the regions the v1.3 and v1.2 records carry (the director's scope
+    ruling of 2026-12-05: v1.4 adds control regions that this paragraph does not cover)."""
+    rp, sh = r11_records()["resp"]["resp"]["regions"], r11_records()["shape"]["shape"]["regions"]
+    return (set(rp) == set(sh) == set(R11_REG) and _r11_def("a2")["q3"][0] == _r11_def("a1")["q3"][1] == 0.6
+            and _r11_def("a1")["eavail"] == _r11_def("a2")["eavail"] == _r11_def("a")["eavail"])
+
+
+R11_SENT = (
+    ("R11-1: the five-dimensional total is 1.13 times Tune v1's (shape.total)", "Over the full measured phase space, the integrated cross section of the five-dimensional result is 1.13 times that of MINERvA Tune v1.", _r11_total),
+    ("R11-2: a share removes the common normalization and the common flux part (shape caveat, README)", "Dividing each of their integrals by that total removes the common normalization, including the common part of the flux uncertainty.", _r11_share),
+    ("R11-3: field-standard plus the four-species energy-response term (resp caveat, species)", "The uncertainty on each of these shares combines the field-standard covariance (statistical replicas, systematic universes, laterals, normalization and seeds, where the normalization cancels in a share) with the note's energy-response term for proton, meson, electromagnetic and other deposits.", _r11_combines),
+    ("R11-4: no inflation, prior-shape or run-period term (resp caveat)", "It omits the reported covariance's inflation, which is defined only on the sixteen cells, and its prior-shape and run-period terms, which as positive covariance terms can only widen it at fixed central values.", _r11_omits),
+    ("R11-5: no coverage test (resp caveat)", "No coverage test has been made for this uncertainty.", _r11_nocov),
+    ("R11-6: each of the four regions |z| < 2 against Tune v1, consistent with the normalization (resp)", "With it, none of the four regions has a share that differs from Tune v1's by two or more standard uncertainties ($|z|<2$, with $z$ the share difference over its uncertainty), so the result's excess over Tune v1 in each of these four regions is consistent with the overall normalization difference.", _r11_none2),
+    ("R11-7: region a, 0.181 +- 2.9% against 0.183, z -0.28 (resp, shape, regions definition)", "In the low-recoil region $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$, the result's share of the total is 0.181 with a $2.9\\%$ relative uncertainty, against Tune v1's 0.183 ($z=-0.28$, not a calibrated significance).", _r11_a),
+    ("R11-8: a1, 3.3% +- 2.3% below Tune v1, z -1.46 (resp)", "Of its two subregions split at $q_3=0.6~\\mathrm{GeV}/c$, the lower has a share $3.3\\%\\pm2.3\\%$ (relative) below Tune v1's ($z=-1.46$, not a calibrated significance).", _r11_a1),
+    ("R11-9: a1 field-only class below, changed by the response term, mostly protons (resp)", "With the field-standard uncertainty alone it would have been classed below Tune v1, and the energy-response term, chiefly the proton response, changed that.", _r11_a1_field),
+    ("R11-10: a2 within its uncertainty, z 0.21 (resp)", "The upper subregion's share is within its uncertainty of Tune v1's ($z=0.21$, not a calibrated significance).", _r11_a2),
+    ("R11-11: region b, 0.380 +- 2.6%, 5.4% above 0.361, ratio +- 2.8%, z 1.95 (resp, shape, regions definition)", "In the region $E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$, $W\\geq1.8~\\mathrm{GeV}$, the result's share of 0.380, with a $2.6\\%$ relative uncertainty, is nominally $5.4\\%$ above Tune v1's 0.361, and the ratio of the two shares has an uncertainty of $2.8\\%$ ($z=1.95$, not a calibrated significance).", _r11_b),
+    ("R11-12: b field-only 0.8% and class above, changed by the response term, mostly mesons (shape, resp)", "With the field-standard uncertainty alone, $0.8\\%$ on this share, it would have been classed above Tune v1, and the energy-response term, chiefly the meson response, changed that.", _r11_b_field),
+    ("R11-13: b close to the two-uncertainty threshold (1.9 <= z < 2)", "This share lies close to the two-uncertainty threshold.", _r11_near),
+    ("R11-14: NuWro on CH, region a only, 0.172, z 1.72 (shape, resp)", "NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, gives a low-recoil share of 0.172, also within two uncertainties of the result's ($z=1.72$, not a calibrated significance).", _r11_nuwro),
+    ("R11-15: the z values are not calibrated significances (no coverage test)", "These $z$ values are not calibrated significances.", _r11_nocov),
+    ("R11-16: the initial sixteen-cell score's 1-14 of 300 (ll5d macros, sec5:169)", "For comparison, the initial sixteen-cell score, with the unscaled statistical-and-systematic covariance and without the response and run-period terms, gave joint regions that contained the truth in \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} draws across both held-out tunes and band variants (Sec.~\\ref{sec:sixteen-cell-closure-tunes}).", _r11_count),
+    ("R11-17: the four regions examined are the records' four (a, a1, a2, b in resp and shape; definitions in regions-2)",
+     "We examine four regions: the low-recoil region, its two subregions, and the high-$E_{\\mathrm{avail}}$, high-$W$ region.", _r11_four),
+)
+
+
+def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out, t = [], text("sec5_multidim.tex", sources)
+    for lab, sent, fact in R11_SENT:
+        n = t.count(sent)
+        try:
+            good = fact(sources)
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
+            good = False
+            print(f"  R11 record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    i = t.find(R11_SENT[0][1])
+    para = t[i:t.find("\\subsubsection{Simulation-calibrated tests", i)] if i >= 0 else ""
+    left = [p for p in R11_GONE if p in para]
+    out.append(("R11-GONE: no withdrawn label, no 'DIS' or 'multinucleon', region b's z kept at two decimals",
+                bool(para) and not left and para.count("not a calibrated significance") == 5,
+                f"paragraph found {bool(para)}; {para.count('not a calibrated significance')} tags" + (f"; found {left}" if left else "")))
+    return out
+
+
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out = []
     for lab, f, sent, fact in READABILITY_CLAIMS:
@@ -4322,6 +4503,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows.append(ben_freeze_row(sources))
     rows += r9_claims(sources)
     rows += r10_claims(sources)
+    rows += r11_claims(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -5154,6 +5336,84 @@ def _r10_self_test(base: dict[str, str]) -> tuple[int, bool]:
             expect(f"record: {what}", dict(base), ks)
         finally:
             R10_OVERRIDE = None
+    return caught, ok
+
+
+def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """R11 v4's rows: a meaning change in each sentence and each altered record must fail the row it names."""
+    import copy
+    global R11_OVERRIDE
+    caught, ok = 0, True
+    lab = {i + 1: R11_SENT[i][0] for i in range(len(R11_SENT))}
+    lab["GONE"] = "R11-GONE: no withdrawn label, no 'DIS' or 'multinucleon', region b's z kept at two decimals"
+
+    def expect(what, trial, ks) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & set(lab.values())
+        if {lab[k] for k in ks} <= got:
+            caught += 1; print(f"  caught      r11: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  r11: {what} (failing {sorted(got)})")
+    s5 = "sec5_multidim.tex"
+    for k, old, new in (
+            (1, "result is 1.13 times that of", "result is 1.12 times that of"),
+            (2, "removes the common normalization, including", "keeps the common normalization, including"),
+            (3, "for proton, meson, electromagnetic and other deposits", "for proton and meson deposits"),
+            (4, "and its prior-shape and run-period terms, which", "and its run-period term, which"),
+            (5, "No coverage test has been made for this uncertainty.", "A coverage test has been made for this uncertainty."),
+            (6, "none of the four regions has a share that differs", "one of the four regions has a share that differs"),
+            (17, "We examine four regions:", "We examine five regions:"),
+            (7, "the result's share of the total is 0.181 with", "the result's share of the total is 0.191 with"),
+            (7, "($z=-0.28$, not a calibrated significance)", "($z=-0.38$, not a calibrated significance)"),
+            (8, "a share $3.3\\%\\pm2.3\\%$ (relative) below", "a share $3.3\\%\\pm1.3\\%$ (relative) below"),
+            (9, "chiefly the proton response, changed that", "chiefly the meson response, changed that"),
+            (10, "($z=0.21$, not a calibrated significance)", "($z=0.31$, not a calibrated significance)"),
+            (11, "is nominally $5.4\\%$ above Tune v1's 0.361", "is nominally $6.4\\%$ above Tune v1's 0.361"),
+            (11, "($z=1.95$, not a calibrated significance)", "($z=1.85$, not a calibrated significance)"),
+            (12, "chiefly the meson response, changed that", "chiefly the proton response, changed that"),
+            (13, "This share lies close to the two-uncertainty threshold.", "This share lies far from the two-uncertainty threshold."),
+            (14, "gives a low-recoil share of 0.172, also", "gives a low-recoil share of 0.182, also"),
+            (15, "These $z$ values are not calibrated significances.", "These $z$ values are calibrated significances."),
+            (16, "contained the truth in \\fvval{ll5d-njoint-min} to", "contained the truth in \\fvval{ll5d-njoint-max} to"),
+            ("GONE", "This share lies close to the two-uncertainty threshold.", "This share lies close to the two-uncertainty threshold, a kinematic excess."),
+            ("GONE", "in each of these four regions is consistent", "in each region is consistent")):
+        if base[s5].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   r11 mutation {old!r}"); continue
+        trial = dict(base); trial[s5] = base[s5].replace(old, new)
+        expect(f"{k}: {old} -> {new}", trial, (k,))
+    rec = _r11_load()
+
+    def rp(r, f, v):
+        return lambda d: d["resp"]["resp"]["regions"][r].__setitem__(f, v)
+
+    def sh(r, f, v):
+        return lambda d: d["shape"]["shape"]["regions"][r].__setitem__(f, v)
+    for what, plant, ks in (
+            ("total ratio 1.14", lambda d: d["shape"]["shape"]["total"].__setitem__("f_T_over_g_T_tune", 1.14), (1,)),
+            ("the share caveat without the cancellation", lambda d: d["shape"]["shape"].__setitem__("caveat", d["shape"]["shape"]["caveat"].replace("cancels in each share", "remains in each share")), (2,)),
+            ("three response species", lambda d: d["resp"]["resp"]["regions"]["a"]["species_share_shift_rel"].pop("other"), (3,)),
+            ("the caveat without the prior-shape omission", lambda d: d["resp"]["resp"].__setitem__("caveat", d["resp"]["resp"]["caveat"].replace("without the inflation, prior-shape or run-period terms", "without the inflation or run-period terms")), (4,)),
+            ("the caveat with a coverage test", lambda d: d["resp"]["resp"].__setitem__("caveat", d["resp"]["resp"]["caveat"].replace("and without a coverage test", "and with a coverage test")), (5, 15)),
+            ("region b at z 2.05", rp("b", "z_shape_combined_tune", 2.05), (6, 11, 13)),
+            ("region a's share 0.191", rp("a", "r", 0.191), (7,)),
+            ("a1's double ratio 0.957", rp("a1", "double_ratio_tune", 0.957), (8,)),
+            ("a1's field class unchanged", rp("a1", "class_changed_by_response", False), (9,)),
+            ("a2 at z 1.21", rp("a2", "z_shape_combined_tune", 1.21), (10,)),
+            ("b's field share sigma 1.2%", sh("b", "rel_sigma_r", 0.012), (12,)),
+            ("b's largest species shift protons", lambda d: d["resp"]["resp"]["regions"]["b"]["species_share_shift_rel"].__setitem__("proton", -0.05), (12,)),
+            ("NuWro also printed for b", lambda d: d["shape"]["shape"]["regions"]["b"]["printed_predictions"].append("nuwro_ch"), (14,)),
+            ("region a's definition at E_avail < 0.8", lambda d: d["regions"]["regions"]["regions"]["a"]["definition"].__setitem__("eavail", [0.0, 0.8]), (7,)),
+            ("a fifth region in the response record", lambda d: d["resp"]["resp"]["regions"].__setitem__("c1", dict(d["resp"]["resp"]["regions"]["a"])), (17,)),
+            ("each record fails its pin", lambda d: d.update({k: None for k in d}), (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17))):
+        d = copy.deepcopy(rec)
+        plant(d)
+        if d == rec:
+            ok = False; print(f"  NOT FOUND   r11 record plant {what}"); continue
+        try:
+            R11_OVERRIDE = d
+            expect(f"record: {what}", dict(base), ks)
+        finally:
+            R11_OVERRIDE = None
     return caught, ok
 
 
@@ -6687,6 +6947,8 @@ def self_test() -> int:
     c, o = _r9_self_test(base)
     caught += c; ok = ok and o
     c, o = _r10_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _r11_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))

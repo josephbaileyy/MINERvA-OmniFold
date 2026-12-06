@@ -1,0 +1,9 @@
+codex-school2 model: gpt-6.2-sol (reasoning effort: high), --sandbox read-only
+start=2026-12-05T06:14:58Z
+rc=0
+end=2026-12-05T06:17:56Z
+agy 1.5.24 --model gemini-4-hydrogen-high (Antigravity Gemini), --dangerously-skip-permissions, --add-dir the flat copy only; stderr        0 bytes
+start=2026-12-05T06:15:01Z
+rc=0
+end=2026-12-05T06:19:13Z
+Round 2 of 4 (the director's stop rule as the severity scale). Inputs: a flat copy (inputs.sha.txt), the same for both, unchanged after each read. The diff 38762de8..f2a1a97d without the .root fixtures, the embed f2a1a97d..e17c37f0 without its ARCHIVE_B64 lines, the full changed files, both round-1 reports, evidence.txt. The ban filter matched only this lane's own code text.

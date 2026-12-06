@@ -296,11 +296,12 @@ class BulkRev2(unittest.TestCase):
         self.assertEqual(bulk.parse_log(b"1 900 ibucovf_gpu_smoke\n2 39480 ibucovf_gpu_bulk_1\n"),
                          [("1", 900, "ibucovf_gpu_smoke"), ("2", 39480, "ibucovf_gpu_bulk_1")])
         for bad in (b"1 900 ibucovf_gpu_smoke", b"1 900 ibucovf_a\n1 900 ibucovf_b\n", b"1 0 ibucovf_a\n",
-                    b"1 -5 ibucovf_a\n", b"1 43201 ibucovf_a\n", b"1 900 other_job\n", b"1  900 ibucovf_a\n",
+                    b"1 -5 ibucovf_a\n", b"1 172801 ibucovf_a\n", b"1 900 other_job\n", b"1  900 ibucovf_a\n",
                     b"1 900 ibucovf_A\n", b"x 900 ibucovf_a\n", b"1 900 ibucovf_a extra\n", b"\n"):
             with self.assertRaises(ValueError, msg=bad):
                 bulk.parse_log(bad)
         self.assertEqual(bulk.parse_log(b"1 43200 ibucovf_a\n")[0][1], 43200)
+        self.assertEqual(bulk.parse_log(b"1 172800 ibucovf_a\n")[0][1], 172800)   # rev 4.3: the logged-row cap
         with tempfile.TemporaryDirectory() as td:
             f = Path(td) / "log"
             f.write_bytes(b"1 900 ibucovf_a\n")
@@ -1586,6 +1587,42 @@ class BulkDriver(unittest.TestCase):
         self.assertFalse((self.fake / "ssh.log").exists())          # no ssh call at all
         self.assertFalse(self.log.exists())                          # and no log file created
         self.assertNotIn("fetch", (self.fake / "git.log").read_text())  # and no git fetch
+
+
+# rev 4.3: RECORDED. The real submission log (~/ibucov-data/ibucovf-submissions.log), verbatim, as of 2026-12-05T21:16Z,
+# when the M5 smoke --check-only refused it ("job 62306686: limit 86400 is outside 1..43200"). Never edited.
+REAL_LOG_20261205 = (b"62306686 86400 ibucovf_manifest\n62342870 86400 ibucovf_remove\n62426583 1800 ibucovf_pilot\n"
+                     b"62468058 1800 ibucovf_pilot\n62555107 1800 ibucovf_gpurepro\n")
+REAL_LOG_20261205_SHA = "6a21c96b21903e1ff425472132a83311316490f6b7febdbda0f36a39f8f02501"
+
+
+class BulkRev43(unittest.TestCase):
+    """Rev 4.3: logged rows are capped at LOG_MAX_LIMIT_S (the real log holds 86400 rows); new rows stay within 12 h."""
+    def test_rev43_real_log_passes_log_check(self):
+        self.assertEqual(bulk.sha(REAL_LOG_20261205), REAL_LOG_20261205_SHA)
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "ibucovf-submissions.log"
+            f.write_bytes(REAL_LOG_20261205)
+            r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ibucovf_bulk.py"), "log-check", str(f)],
+                               capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout), (0, REAL_LOG_20261205_SHA + "\n"), r.stdout + r.stderr)
+            self.assertEqual([lim for _j, lim, _n in bulk.log_snapshot(f, REAL_LOG_20261205_SHA)],
+                             [86400, 86400, 1800, 1800, 1800])
+
+    def test_rev43_logged_cap_refuses_above(self):
+        with self.assertRaisesRegex(ValueError, "limit 172801 is outside 1..172800"):
+            bulk.parse_log(REAL_LOG_20261205 + b"62555108 172801 ibucovf_a\n")
+
+    def test_rev43_log_append_keeps_12h(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "ibucovf-submissions.log"
+            f.write_bytes(REAL_LOG_20261205)
+            for lim in (43260, 86400):
+                with self.assertRaisesRegex(ValueError, "log row"):
+                    bulk.log_append(f, "62555108", lim, "ibucovf_gpu_bulk_1")
+            self.assertEqual(f.read_bytes(), REAL_LOG_20261205)
+            bulk.log_append(f, "62555108", 43200, "ibucovf_gpu_bulk_1")   # a 12 h row still appends after the 86400 rows
+            self.assertEqual(f.read_bytes(), REAL_LOG_20261205 + b"62555108 43200 ibucovf_gpu_bulk_1\n")
 
 
 if __name__ == "__main__":

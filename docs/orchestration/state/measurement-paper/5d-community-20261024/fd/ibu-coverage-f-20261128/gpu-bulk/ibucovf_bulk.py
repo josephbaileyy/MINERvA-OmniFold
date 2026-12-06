@@ -46,7 +46,9 @@ SMOKE_LANES = [["rep_G18_s48_1"], ["rep_G18_s51_1"]]
 SMOKE_LIMIT = "01:05:00"   # the director's ruling: squeue %l then has the H:MM:SS form
 SMOKE_OUT = "out-smoke"
 EXTS = ("done", "npz", "root")
-MAX_LIMIT_S = 43200                  # amendment 5 rev 2: no logged or planned job asks for more than 12 h
+MAX_LIMIT_S = 43200                  # amendment 5 rev 2: no planned job, and no row log_append writes, asks for more than 12 h
+LOG_MAX_LIMIT_S = 172800             # rev 4.3: the cap on rows already logged. The logged CPU jobs 62306686 and 62342870
+                                     # asked 86400, so 12 h refused the real log; this is a sanity bound above every recorded row
 LOG_LINE = re.compile(r"([1-9][0-9]*) ([0-9]+) (ibucovf_[a-z0-9_]+)")   # no leading-zero id
 INTENT_LINE = re.compile(r"pending (ibucovf_[a-z0-9_]+) ([0-9]+)")
 ACCOUNT = {"gpu": gpu.ACCOUNT_GPU, "cpu": "m3246"}
@@ -352,7 +354,7 @@ def merge(p: dict, jobmap: dict, dest: Path) -> dict:
 
 def parse_log(raw: bytes) -> list:
     """The submission log, strictly: empty, or newline-terminated lines "<jid> <limit_s> <name>" with single spaces,
-    unique numeric ids, limits 1..MAX_LIMIT_S and names ^ibucovf_[a-z0-9_]+$. Returns [(jid, limit_s, name)]."""
+    unique numeric ids, limits 1..LOG_MAX_LIMIT_S and names ^ibucovf_[a-z0-9_]+$. Returns [(jid, limit_s, name)]."""
     if raw and not raw.endswith(b"\n"):
         raise ValueError("the submission log does not end with a newline")
     rows, seen = [], set()
@@ -363,8 +365,8 @@ def parse_log(raw: bytes) -> list:
         jid, lim = m.group(1), int(m.group(2))
         if jid in seen:
             raise ValueError("job %s is logged twice" % jid)
-        if not 0 < lim <= MAX_LIMIT_S:
-            raise ValueError("job %s: limit %d is outside 1..%d" % (jid, lim, MAX_LIMIT_S))
+        if not 0 < lim <= LOG_MAX_LIMIT_S:
+            raise ValueError("job %s: limit %d is outside 1..%d" % (jid, lim, LOG_MAX_LIMIT_S))
         seen.add(jid)
         rows.append((jid, lim, m.group(3)))
     return rows

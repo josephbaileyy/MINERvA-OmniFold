@@ -1,0 +1,17 @@
+baseline suite passes (Layout, Gate, Compare, Driver, 93 tests, none skipped); 15 mutants; start 2026-12-05T20:54:11Z
+g-account-off              killed
+g-constraint-off           killed
+g-gpus-off                 killed
+g-lanes-off                killed
+g-family-off               killed
+g-gate-unlogged-off        killed
+g-gate-terminal-off        killed
+g-gate-nodes-off           killed
+g-gate-missing-off         killed
+g-gate-next-off            killed
+g-gate-cap                 killed
+g-gate-negative-off        killed
+g-gate-dup-off             killed
+a5-step-gres-off           killed
+a5-step-gres-value         killed
+end 2026-12-05T21:36:48Z: 15/15 killed
