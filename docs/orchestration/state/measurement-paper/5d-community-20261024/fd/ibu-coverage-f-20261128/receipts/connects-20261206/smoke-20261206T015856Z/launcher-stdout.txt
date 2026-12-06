@@ -1,0 +1,9 @@
+OUT=/Users/josephbailey/ibucov-data/connects/smoke-20261206T015856Z
+driver_rc=0
+2026-12-06T02:00:01Z
+local gates passed: route gpu, gpu e03fc849a468205bdc876c71ff7f0aeffccff9bf4b4833b8366f5da04cbf9f9e, bulk eb006ca05ed17f20622d3f1fbc25d0af52b6647f6f528402c1dcd090d34ad919, plan 711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382, log 6a21c96b21903e1ff425472132a83311316490f6b7febdbda0f36a39f8f02501, M 6eff18d03b2749779cb8c8da7e7108c4598f3003
+cert: 81884 s left (need 3450)
+fence and gate clear at 01:59:10Z
+QOS path: regular
+62725464 ibucovf_gpu_smoke
+IBUCOV-F bulk smoke (gpu) OK: 2026-12-06T01:58:58Z to 2026-12-06T02:00:01Z

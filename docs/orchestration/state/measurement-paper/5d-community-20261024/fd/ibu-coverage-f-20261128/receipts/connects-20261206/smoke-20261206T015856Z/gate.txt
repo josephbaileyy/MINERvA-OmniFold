@@ -1,0 +1,2 @@
+{"cap": 100.0, "pass": true, "used_node_h": 1.1458333333333333}
+GO: within the GPU cap

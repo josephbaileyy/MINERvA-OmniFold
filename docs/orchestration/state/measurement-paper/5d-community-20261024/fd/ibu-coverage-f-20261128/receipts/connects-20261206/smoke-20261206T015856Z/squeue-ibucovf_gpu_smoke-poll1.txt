@@ -1,0 +1,2 @@
+rc=0
+62725464|ibucovf_gpu_smoke|m3246_g|gpu_regular|1:05:00|1|gres/gpu:4
