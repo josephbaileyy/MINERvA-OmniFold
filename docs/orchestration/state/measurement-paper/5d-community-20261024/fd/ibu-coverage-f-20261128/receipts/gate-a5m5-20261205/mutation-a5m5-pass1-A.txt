@@ -1,0 +1,8 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 17 mutants; start 2026-12-05T21:12:23Z
+b-verdict-sha-off          killed
+b-load-schema-off          killed
+b-sbatch-route             killed
+b-smoke-out                killed
+b-steps-state-off          killed
+b-staged-format-off        killed
+b-staged-extra-off         killed

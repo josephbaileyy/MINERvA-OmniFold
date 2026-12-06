@@ -1,0 +1,5 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, BulkRev43, 86 tests, none skipped); 3 mutants; start 2026-12-05T23:42:19Z
+b-log-limit-off            killed
+a43-log-cap                killed
+a43-append-cap             killed
+end 2026-12-06T00:30:27Z: 3/3 killed

@@ -164,6 +164,7 @@ for key, w in zip(("t0", "coverage_slot1", "coverage_slot2", "merged"), dirs):
                                     "seed_objects": st["seed_objects"]}
                     if name.endswith(".gst.root"):
                         e["schema"] = pg_lib.root_schema(p)
+                        e["streamer_raw_sha256"] = pg_lib.streamer_raw_sha256(p)   # round 19: a diagnostic only
                 except pg_lib.Refusal as r:
                     e["decoded"] = {"error": str(r).split(":")[0]}
                     bad = 1
@@ -367,7 +368,8 @@ rec = {"schema": "covfix-pg-replay-run/4", "tune": "G21_11a_00_000", "slot2": "G
        "real_shapes": checks["shape_check.json"].get("checks"), "host": checks["host_check.json"].get("checks"),
        "coverage_log_sha256": {n: checks[n].get("log_sha256") for n in ("coverage_check.json", "coverage_check_slot2.json")}}
 rec["pass"] = (all(rec["checks"].values()) and all(v is True for v in rec["spline_opened"].values())
-               and all(isinstance(rec[k], dict) and bool(rec[k].get("keys")) for k in ("gst_schema", "gst_merged_schema"))
+               and all(isinstance(rec[k], dict) and bool(rec[k].get("keys")) and bool(rec[k].get("streamers"))
+                       for k in ("gst_schema", "gst_merged_schema"))   # round 19b: the parsed list too
                and all(x["bound_by"] for v in rec["execs"].values() for x in v) and all(rec["execs"].values())
                and isinstance(rec["real_shapes"], dict) and len(rec["real_shapes"]) == 4
                and all(v is True for v in rec["real_shapes"].values())

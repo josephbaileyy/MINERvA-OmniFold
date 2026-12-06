@@ -1,0 +1,118 @@
+**Paths and scope.** `G/` is `.../regcov-20261205/shape/gen/`, `R/` is `.../shape/resp/`, and `mp2/` is `inputs/docs/orchestration/state/measurement-paper/phase1/mp2/`. I ran no code and changed nothing.
+
+The Tune v1 numbers and classes check out. The problems are in the GiBUU labelling, a few departures from the design, test coverage, and what the (b1)/(b2) split can mean.
+
+## 1. Code against design: NO (mostly implemented, with defects)
+
+**Matches the design**
+- **Pins:** modules and records are hash-checked before use (`G/regen.py:79-85, 210-213, 264-270`). Harmonized files are checked before loading (`:120-122`), and `harmonized_sha256` is recorded (`:260`).
+- **Loader:** integer shape equal to the fine grid, length, finiteness and sumw2 ≥ 0 (`:126-134`). Length is `U.shape[1]` = 65,856. g_T > 0 is checked (`:140`).
+- **Regions:** definitions and counts 3136/6272/4032/4032 match (`:56-62, 97-104`). (b1)+(b2)=(b) exactly and every row ≤ T (`:111-114`).
+- **C-PREV3** (`:145-169`), **C-NORM** (`:241`), z_raw and z_shape with Vf+Vresp (`:175, 187-188, 238`), totals (`:205`) and corr_share_b1_b2 at indices 4,5 (`:207`).
+
+**Defects** (none changes a Tune v1 number or class)
+1. **C-PSD is incomplete.** The design says "as in v1.3" (`G/DESIGN.md:89`). v1.3 checked both V and the share covariance (`R/regresp.py:141-142`); v1.4 checks only Vc (`regen.py:239`).
+2. **A required GiBUU statement is missing.** `DESIGN.md:87-88` says the share of g_T above 20 GeV is "stated as unavailable, not zero". Neither the code nor `gen.json` states it.
+3. **The Valencia share difference has no MC σ.** `DESIGN.md:73` asks for "raw and as a share, with its MC σ". `sigma_mc` covers only the raw difference (`regen.py:197-201`). The block is also printed for (b), (b1) and (b2), which the design does not list.
+4. **ρ is not compared in C-PREV3,** although `DESIGN.md:85` lists it. Only r and the Tune z are compared (`regen.py:161-165`). Matching z constrains ρ only indirectly.
+
+## 2. Class rule: YES
+
+- The class is `wording_class(contrasts["tune"]["z_shape"])` (`regen.py:191-192`), with ≥ +2 and ≤ −2 thresholds (`shape/regshape.py:195-204`).
+- GCV, GMEC, NUH and GIB never enter it. (c1) and (c2) get `CONTEXT-ONLY` (`regen.py:65-66, 193-194`), and the record lists them as such (`gen.json:109-112`).
+
+| Region | Tune z_shape | Class in record |
+|---|---|---|
+| a | −0.275 | CONSISTENT (`gen.json:210`) |
+| a1 | −1.458 | CONSISTENT (`:277`) |
+| a2 | +0.215 | CONSISTENT (`:344`) |
+| b | +1.955 | CONSISTENT (`:411`) |
+| b1 | +1.617 | CONSISTENT (`:478`) |
+| b2 | +1.369 | CONSISTENT (`:545`) |
+| c1 | −5.93 | CONTEXT-ONLY (`:612`) |
+| c2 | −0.41 | CONTEXT-ONLY (`:679`) |
+
+All are correct. (b) is only 0.045 below the threshold; v1.3 has the same value.
+
+## 3. Record: YES
+
+- **v1.3 reproduction:** the Tune z_shape and r for (a), (b), (a1) and (a2) match `R/run-1/resp.json:171-289` to about 1e-15. The corresponding 4×4 of V_r_combined also matches.
+- **(b1) recomputed:** r − ρ = 0.004561, V_r = 7.951e-6, V_ρ ≈ 2.4e-9 (backed out of `sigma_double_ratio`). This gives z = 1.6173, as printed.
+- **(b2) recomputed:** r − ρ = 0.014940, V_r = 1.19012e-4, V_ρ ≈ 7e-9, giving z = 1.3694, as printed.
+- **Sums:** 0.0892649 + 0.2912290 = 0.3804939 = r_b. f and g_Tune also sum. The V_r entries reproduce V_bb and the correlation of −0.446.
+- **Rank 7 of 9:** this is what a = a1+a2 and b = b1+b2 predict.
+- **Negative eigenvalues:** −5e-95 and −1e-96 against λmax 2e-78 is rounding (`gen.json:128-143`).
+- **Extra check:** the GCV, GMEC and NUH g_T equal the harmonization receipt's in-grid rates (`mp2/s2-receipts/harm_a/s2_harmonize.controls.json:353, 387, 421`). GiBUU's matches to the printed precision (`mp2/S2-IMPLEMENTATION.md:133`).
+
+## 4. Flat ratio: UNSURE (nothing shows information beyond the prior's W shape)
+
+**What the numbers show**
+- f/g is 1.19377 in (b1) and 1.19403 in (b2), a 0.02% difference.
+- The data's b1/b2 uncertainty is about 5.9%, from the printed relative σ and the correlation. A rough Gaussian estimate puts agreement this close at about 0.3%. Even with only 1% real scatter it would be about 2%. This was noticed after the fact.
+- The generators' b1/b2 ratios differ a lot from Tune v1's: 0.36 (NuWro) and 0.42 (GiBUU) against 0.31.
+- The regions are disjoint fine-cell unions with an exact sum check, so the equality is not built in by the binning. Opposite variations cancelling inside each region is still possible.
+
+**Why it could follow the prior.** OmniFold reweights Tune v1 events. Where the reconstructed inputs barely constrain true W, the weights need not depend on it, and the prior's W shape survives. The note already reports retained prior in weakly constrained directions (`appC_supplementary.tex:250`). It also reports that dropping W as an input changes retention little at its two tested truths (`:258`). Neither is a test of this split. The unfolding code is not in the archive, so I could not check the reconstructed features.
+
+**The quoted σ does not cover this.** The v1.4 covariance omits the prior-shape term (`gen.json:108`).
+
+**Does something committed answer it?** Nothing I found. The closest items test other estimators, binnings or truths (`sec5_multidim.tex:129`, `appC_supplementary.tex:233-235`).
+
+**Cheapest checks**
+1. **0 node-h, needed:** f/g in each fine W bin inside (b): [1.8, 2.2), [2.2, 3.0) and ≥ 3.0, also split at E_avail = 3. There are only three W bins, so the one new W split is inside (b2).
+   - Structure there would show that the unfolding is not simply copying the prior.
+   - Flatness would strongly suggest it is, but could not distinguish that from data that really have Tune v1's shape.
+2. **What would settle it:** inject a known W-shape change across 2.2 and measure how much of the b1/b2 shift is recovered. If fine vectors from existing prior-swapped or alternative-truth unfolds are kept, projecting them onto (b1) and (b2) may do this at 0 node-h. I could not confirm that they exist.
+
+**If the split follows the prior**
+- **Could claim:** the printed shares, and that the unfolded split equals Tune v1's.
+- **Could not claim:** where in W the (b) excess sits, two independent confirmations of it, that data prefer Tune v1's W shape, or that any generator's W split is disfavoured. For example, NuWro's −4.8 in (b1) would largely be Tune v1 against NuWro. Nothing about DIS.
+
+## 5. (c1): YES, disclose it as context, if (a) is disclosed
+
+- **What must go with it:** the raw comparison does not show the effect (f/g = 0.971, z_raw = −0.58). The share is low because the total is 13% above Tune v1 and (c1) is not (double ratio 0.858).
+- **Model dependence:** z_shape is −4.8 (GMEC), −3.9 (NuWro), −1.7 (GCV) and −0.1 (GiBUU).
+- **Risks of disclosing:**
+  - It may be read as a significance or a result.
+  - Paired with (a), it invites a 2p2h or "dip" story.
+  - Prior dependence is not in its σ.
+  - It is one of many contrasts.
+- **Risks of not disclosing:** it was chosen as (a)'s control, and it behaves differently from (a). Reporting only "(a) is consistent with normalization" would look selective and suggest the neighbouring recoil band behaves the same way.
+- **Note state:** I found no region-(a) text in the archived `appD_reproducibility.tex`, so "next to (a)" depends on (a) being added.
+
+## 6. Tests: NO (receipts are as stated, but there are real gaps)
+
+The logs show 11 tests OK, a passing baseline and 24 of 24 mutants killed.
+
+1. **Other predictions are never extreme in the tests.** GCV, GMEC, NUH and GIB are constant rescalings of the data (`G/test_regen.py:51-55`), so their shares equal r and z_shape ≈ 0.
+   - A rule such as "any prediction beyond ±2 sets the class", including GIB, would pass.
+   - Their z_shape formula check is also skipped by the `abs(zs) > 1e-9` guard (`:78`).
+2. **(c1) and (c2) definitions are pinned only by count** (`:126`). The wrong E_avail or q3 band with the same count would pass. I checked the code's ranges by eye and they are right.
+3. **`stage()` is not tested on a successful path:** the Vc = Vf + Vresp wiring, PSD, NORM and rank. For this run, the match with v1.3 shows the combined covariance was used.
+4. **Several outputs are never asserted:** `share_mec_minus_share_cv`, the data-minus-model fields, `rho`, `double_ratio` and the non-Tune totals.
+5. **Class boundaries:** only SHARE-ABOVE is asserted literally. SHARE-BELOW and exactly ±2 rely on the imported function.
+
+The context-only rule itself is well covered (`:99-105`).
+
+## 7. Labels: NO (GCV, GMEC and NUH are fine)
+
+- **GIB has an undisclosed convention mismatch.** This is the most important finding here.
+  - The pinned `harm_b` grid predates the charm decay: GiBUU's charmed hadrons are left undecayed, at 0.79% of its in-grid rate, unlike the other samples (`mp2/S2-IMPLEMENTATION.md:229-235`).
+  - Decaying them raises E_avail by about 3.2 GeV in those events (`:673-674`), which bears directly on (b), (b1) and (b2).
+  - My rough upper bound on the effect is about 2% of GiBUU's (b); it is not measured.
+  - A decayed re-harmonization exists (`:652-680`). The design chose `harm_b` (`DESIGN.md:21-22`) without mentioning charm, and the label does not mention it either (`regen.py:51`).
+- **Other label gaps:** GIB gives no version or definitions convention, though it is correctly marked support-limited. The Tune v1 label gives no target.
+- **NuWro note, incomplete:** it names v1.1 and v1.2 (`regen.py:53-55`), but v1.3 also used the frozen grid (`R/regresp.py:201`; `resp.json:171-199`).
+- **NuWro note, could mislead:** "x590 in a cell" says nothing about the regions. Frozen and harmonized double ratios differ by less than 0.1% in (a), (a1), (a2) and (b). I could not verify the 590 without the grids.
+- **Producer convention: YES, with a provenance caveat.**
+  - The script rotates the muon before pT, p∥ and the phase-space cut, and uses struck-nucleon W (`mp2_s2_harmonize.py:171-179, 375-379`). 2p2h events take the default mass.
+  - The archived script is not the exact producer. It imports the later charm module (`:52`), while the grids came from `3e1ad6e2…` (`controls.json:34`). The design's line numbers do not match it (`:341-342` there, `:375-376` here).
+
+**Conditions on READY.** The committed numbers and classes can stand as a printed-only record. Before any note text:
+- do not quote GIB without disclosing the undecayed charm (or rerun it on the decayed grid);
+- make no (b1)/(b2) statement until the split is checked;
+- correct the labels and NuWro note, and fix or record the departures in item 1.
+
+OVERALL: READY
+
+SPLIT-DIAGNOSTIC: NEEDED (nothing committed that I found shows the b1/b2 split is more than Tune v1's W shape; per-W-bin f/g is the cheap first step, and only a W-injection or recovery test settles it)
