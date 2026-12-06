@@ -3,3 +3,4 @@ utc	mode	label	hours	basis
 2026-12-06T03:58:28Z	correction	calib-20261206	-10.63	measured: AllocTRES billing=1000 (1 core) x ElapsedRaw 128 s = 0.04 h replaces the 10.67 h worst case; balance 1208 unchanged 01:53-03:56Z
 2026-12-06T04:13:46Z	pilot	m5gate-20261206	4.25	held(worst case at factor 1)
 2026-12-06T05:27:33Z	correction	m5gate-20261206-pilot	-1.83	measured: AllocTRES billing=2048 (1 cpu, mem 4G; billing = max(1000/cpu, 512/GB)) x ElapsedRaw 4251 s = 2.42 h replaces 4.25 h held; balance 1208 -> 1205 at 05:25:53Z
+2026-12-06T05:31:17Z	array	m5gate-20261206b	48.75	held(worst case at factor 1)

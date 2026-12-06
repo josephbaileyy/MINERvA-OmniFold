@@ -1,0 +1,7 @@
+Project Summary for User 'jbailey2':
+
+Account                        Balance(Hours)   Deposited(Hours)  Project
+----------------------------  ----------------  ----------------  ----------------------
+bhvk-delta-cpu                            1205              6000  ai for fundamental ...
+bhvk-delta-gpu                             623              1000  ai for fundamental ...
+RUNDIR-NEW
