@@ -45,9 +45,11 @@ MUTANTS = [
     ("canary-stop-ignored", "        elif RC.canary_stop(verdicts):\n", "        elif False:\n"),
     ("wall-ignored", '        elif wall:\n            result = "wall-stop"\n        elif RC.canary_stop',
      "        elif False:\n            pass\n        elif RC.canary_stop"),
-    ("fence-stop-gone", "        if os.fstat(trip_fd).st_size:\n", "        if False:\n"),
-    ("fence-stop-final-gone", "    if os.fstat(trip_fd).st_size:                              # a trip anywhere",
-     "    if False:                              # a trip anywhere"),
+    # fence-stop labelling: all three checks (after each phase, and the final one) removed together. Removing ONE alone
+    # is an equivalent mutant (mutants-a0n-job-2: both single removals survived): the after-phase checks stop the run
+    # before the full phase and the final check labels a trip from any stage, so each covers the other; and every trip
+    # also raises in the child, so its product is not PASS. Only the combined removal changes a reachable outcome.
+    ("fence-stop-all-gone", "if os.fstat(trip_fd).st_size:", "if False:"),
     ("strict-ignored", 'row["read_mode"] == "strict-A"', "False"),
     ("truth-pass-loose", '"verdict": "PASS" if n_pass == len(xs) and result is None', '"verdict": "PASS" if result is None'),
     ("missing-as-pass", '            rec["verdict"], rec["reason"] = "MISSING", "absent"', '            rec["verdict"], rec["reason"] = "PASS", "absent"'),
