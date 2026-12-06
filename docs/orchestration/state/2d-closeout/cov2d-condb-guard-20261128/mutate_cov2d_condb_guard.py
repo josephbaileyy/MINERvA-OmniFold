@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 6.
+"""Mutation driver for cov2d_condb_guard.sh rev 8a.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -63,7 +63,7 @@ MUTANTS += [
 # Rev 3's pinned exemption, as a list of pairs since rev 4.
 XC = 'xid[k] != "" && ($1 "") == (xid[k] "") && ($2 "") == (xname[k] "")'
 NAMEOK = '    case " $EXEMPT_NAMES " in *" $nm "*) ;; *) return 1 ;; esac\n'
-RE = "local re='^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$'"
+RE = "local re='^([0-9]+:[a-z0-9_]+( [0-9]+:[a-z0-9_]+)*)?$'"
 MUTANTS += [
     ("exempt by name only (any JobID)", XC, '($2 "") == (xname[k] "")'),
     ("exempt by JobID only (any name)", XC, 'xid[k] != "" && ($1 "") == (xid[k] "")'),
@@ -86,9 +86,10 @@ MUTANTS += [
     ("pairs not passed", ' -v pairs="$EXEMPT_PAIRS"', ' -v pairs=""'),
     ("pairs passed as names", ' -v pairs="$EXEMPT_PAIRS"', ' -v pairs="$EXEMPT_NAMES"'),
     ("drop pin validation", "pins_ok || {", "true || {"),
-    ("unanchored list regex", RE, "local re='([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?'"),
-    ("ids not digits-only", RE, "local re='^([^: ]+:[a-z_]+( [^: ]+:[a-z_]+)*)?$'"),
-    ("several spaces allowed", RE, "local re='^([0-9]+:[a-z_]+( +[0-9]+:[a-z_]+)*)?$'"),
+    ("unanchored list regex", RE, "local re='([0-9]+:[a-z0-9_]+( [0-9]+:[a-z0-9_]+)*)?'"),
+    ("names lose digits (rev 7 class)", RE, "local re='^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$'"),
+    ("ids not digits-only", RE, "local re='^([^: ]+:[a-z0-9_]+( [^: ]+:[a-z0-9_]+)*)?$'"),
+    ("several spaces allowed", RE, "local re='^([0-9]+:[a-z0-9_]+( +[0-9]+:[a-z0-9_]+)*)?$'"),
     ("regex result ignored", "  [[ $EXEMPT_PAIRS =~ $re ]] || return 1\n", "  [[ $EXEMPT_PAIRS =~ $re ]]\n"),
     ("closed-set check dropped", NAMEOK, ""),
     ("closed-set check by substring", '*" $nm "*) ;; *) return 1', '*"$nm"*) ;; *) return 1'),
@@ -96,14 +97,15 @@ MUTANTS += [
     ("repeated name allowed", '    case $nms in *" $nm "*) return 1 ;; esac\n', ""),
     ("malformed pins exit 0", "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 3; }",
      "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
-    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_pilot'"),
-    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'", "EXEMPT_NAMES='ibucovf_manifest'"),
-    ("closed set loses ibucovf_gpurepro", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps'"),
-    ("committed pair changed", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'", "EXEMPT_PAIRS='62555108:ibucovf_gpurepro'"),
-    ("committed list emptied", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'", "EXEMPT_PAIRS=''"),
-    ("committed pair set to the test id", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'", "EXEMPT_PAIRS='99999:ibucovf_gpurepro'"),
-    ("committed list keeps the spent pair", "EXEMPT_PAIRS='62555107:ibucovf_gpurepro'",
-     "EXEMPT_PAIRS='62555107:ibucovf_gpurepro 62317100:ptmc_reps'"),
+    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a eav139_u1b'"),
+    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest'"),
+    ("closed set loses eav139_u1a", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p'"),
+    ("closed set loses eav139_b3p", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_u1a'"),
+    ("committed pair changed", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='62732370:eav139_u1a'"),
+    ("committed list emptied", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS=''"),
+    ("committed pair set to the test id", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='99999:eav139_u1a'"),
+    ("committed pair names another exempt name", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='62732369:eav139_b3p'"),
+    ("committed list keeps the spent P pair", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='62732369:eav139_u1a 62727334:eav139_b3p'"),
 ]
 
 

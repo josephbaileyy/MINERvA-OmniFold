@@ -1,0 +1,112 @@
+[
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out",
+  "exists": true,
+  "type": "dir",
+  "dev": 3592384858,
+  "ino": 882727900606904520,
+  "size": 4096,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796526974000000000,
+  "nlink": 2
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/stage",
+  "exists": true,
+  "type": "dir",
+  "dev": 3592384858,
+  "ino": 882727900606904521,
+  "size": 4096,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796526974000000000,
+  "nlink": 2
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out/copy-mc.stderr.txt",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573615,
+  "size": 0,
+  "mtime_ns": 1796526995000000000,
+  "atime_ns": 1796527006000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out/copy-mc.stdout.txt",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573614,
+  "size": 302,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796527006000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out/patch-re1_3d.stderr.txt",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573626,
+  "size": 1977,
+  "mtime_ns": 1796527105000000000,
+  "atime_ns": 1796527106000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out/patch-re1_3d.stdout.txt",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573625,
+  "size": 0,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796527106000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out/pins-patch-re1_3d.json",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573624,
+  "size": 150,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796527006000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/out/preflight.json",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573611,
+  "size": 10254,
+  "mtime_ns": 1796526984000000000,
+  "atime_ns": 1796526984000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/stage/runEventLoopMC_MEFHC.root",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573622,
+  "size": 5143,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796527006000000000,
+  "nlink": 1
+ },
+ {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/re1/stage/runEventLoopMC_MEFHC.root.eavail139.json",
+  "exists": true,
+  "type": "file",
+  "dev": 3592384858,
+  "ino": 882727624705573623,
+  "size": 2092,
+  "mtime_ns": 1796527006000000000,
+  "atime_ns": 1796527006000000000,
+  "nlink": 1
+ }
+]

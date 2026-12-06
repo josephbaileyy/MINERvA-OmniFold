@@ -1,0 +1,152 @@
+{
+ "atime_changed": [
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"
+ ],
+ "attempts": [
+  {
+   "c_null": "pass",
+   "omnifile": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"
+  }
+ ],
+ "c_null": [
+  "MCgen",
+  "MCreco",
+  "pass_reco",
+  "pass_truth",
+  "w_truth",
+  "w_reco",
+  "denom_nd"
+ ],
+ "changed": [
+  "MCgen[:, eavail]",
+  "denom_nd"
+ ],
+ "charged_pions_signal": 17820077,
+ "code_sha256": {
+  "eavail139_patch.py": "52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "full_phase_space": false,
+ "mode": "npz",
+ "npip_as_read": {
+  "signal": {
+   "dtype": "<i8",
+   "n": 16792616,
+   "sha256": "57d97a1bba5dbd159bf3bae43a63f2b8846d10513868de0854546ef3ba533551"
+  },
+  "truth_denom": {
+   "dtype": "<i8",
+   "n": 16792616,
+   "sha256": "afc7aeb670e086ab3f86a0f112c9fe23f4ee9084296eff9c1db4caca1aba8196"
+  }
+ },
+ "omnifile": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+ "omnifile_bytes": 2489987585,
+ "out": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PA_v2.npz",
+ "out_sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263",
+ "pins": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/pins-patch-b5_PA.json",
+  "receipts": {},
+  "sha256": "28ce7745a2bae2119167f989b04b65707d028b626efaa7304bb4814180b5a05f"
+ },
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796527010000000000,
+    "ctime_ns": 1796527010000000000,
+    "dev": 3592384858,
+    "ino": 882727624705573629,
+    "mtime_ns": 1796527010000000000,
+    "size": 134
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796527010000000000,
+    "ctime_ns": 1796527010000000000,
+    "dev": 3592384858,
+    "ino": 882727624705573629,
+    "mtime_ns": 1796527010000000000,
+    "size": 134
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/pins-patch-b5_PA.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1796526974000000000,
+    "ctime_ns": 1796525208000000000,
+    "dev": 3592384858,
+    "ino": 882727900606937178,
+    "mtime_ns": 1796525208000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796526974000000000,
+    "ctime_ns": 1796525208000000000,
+    "dev": 3592384858,
+    "ino": 882727900606937178,
+    "mtime_ns": 1796525208000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1796526986000000000,
+    "ctime_ns": 1793349986000000000,
+    "dev": 3592384858,
+    "ino": 882727121607197670,
+    "mtime_ns": 1793349986000000000,
+    "size": 799215024
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796526986000000000,
+    "ctime_ns": 1793349986000000000,
+    "dev": 3592384858,
+    "ino": 882727121607197670,
+    "mtime_ns": 1793349986000000000,
+    "size": 799215024
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1796527220000000000,
+    "ctime_ns": 1793349430000000000,
+    "dev": 3592384858,
+    "ino": 882727121607197183,
+    "mtime_ns": 1793349373000000000,
+    "size": 2489987585
+   },
+   "atime_changed": true,
+   "before": {
+    "atime_ns": 1796526989000000000,
+    "ctime_ns": 1793349430000000000,
+    "dev": 3592384858,
+    "ino": 882727121607197183,
+    "mtime_ns": 1793349373000000000,
+    "size": 2489987585
+   },
+   "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+   "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"
+  }
+ ],
+ "rows": "current",
+ "rows_signal": 16792616,
+ "rows_truth_denom": 16792616,
+ "schema": "eavail139-patch/1",
+ "seconds": 184.3,
+ "sentinel_signal": 0,
+ "sentinel_truth_denom": 0,
+ "source": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+ "source_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3"
+}

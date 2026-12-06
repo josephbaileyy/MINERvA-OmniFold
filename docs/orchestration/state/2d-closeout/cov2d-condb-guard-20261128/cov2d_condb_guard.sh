@@ -1,5 +1,5 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 6 (2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 8a (2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
@@ -46,8 +46,25 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # full fence found no protected relation and no CFS path; it reads only its namespace's stage copies (own inodes), deploy,
 # conda and home, and writes only out-gpurepro and its slurm .out) to EXEMPT_NAMES, and pins
 # its job. EXEMPT_NAMES is the allowed vocabulary; EXEMPT_PAIRS is the live record (spent pairs are dropped).
-EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro'
-EXEMPT_PAIRS='62555107:ibucovf_gpurepro'
+# Rev 7 (the director, 2026-12-06) adds ibucovf_gpu_smoke (tier3-design's IBUCOV-F GPU smoke at M6 6eff18d0: cov2d's full
+# fence a6c23baa found no protected relation and no CFS path; it reads only its namespace's stage copies and deploy,
+# conda and home, and writes only out-smoke, jobs/ and its slurm .out) to EXEMPT_NAMES, pins its job 62725464, and drops
+# the spent pair 62555107:ibucovf_gpurepro (COMPLETED).
+# Rev 7.1 (the director, 2026-12-06) adds eav139_b3p (ibu-chi's EAVAIL139 P job, binding 3, connect 073cb10e at M
+# 95800673: cov2d's fence found one protected relation, the baseline_flux MC runEventLoopMC_MEFHC.root, read only through
+# eavail139_patch.py copy (O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback), disjoint from the fetch-smoke and U-A read sets)
+# to EXEMPT_NAMES, pins its job 62727334 for the IBUCOV-F fetch-smoke and EAVAIL139 U-A windows only, and drops the
+# spent pair 62725464:ibucovf_gpu_smoke (COMPLETED). Rev 7.2 drops 62727334 after the U-A window's release.
+# Rev 7.1 also widens the pins' name class from [a-z_] to [a-z0-9_]: eav139_b3p holds digits, and rev 7's class refused
+# it as malformed (fail closed). The closed set EXEMPT_NAMES still bounds every name.
+# Rev 8a (the director, 2026-12-06; rev 7.2 was never installed) drops the spent pair 62727334:eav139_b3p (FAILED; its
+# patch receipts showed non-empty atime_changed on non-protected omnifiles, so the standing atime rule clears the list),
+# adds eav139_u1a (ibu-chi's EAVAIL139 U-A job, binding U1, connect f0b45816 at M 1e30cb91: cov2d's fence found one
+# protected relation, flux_integral_universes_MEFHC.root, read only through an O_NOATIME copy) to EXEMPT_NAMES, and pins
+# its job 62732369 for the EAVAIL139 cv-read (only while it is PENDING, the director's ruling) and IBUCOV-F bulk windows.
+# Rev 8b adds the bulk's pairs after its submit.
+EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'
+EXEMPT_PAIRS='62732369:eav139_u1a'
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then
@@ -61,7 +78,7 @@ fin() {
 }
 echo "guard host=$(hostname) utc=$(date -u +%FT%TZ) families=$FAMILIES exempt=${EXEMPT_PAIRS:-none}"
 pins_ok() {  # EXEMPT_PAIRS: empty, or 'id:name' entries separated by single spaces; closed names; no repeated id or name
-  local re='^([0-9]+:[a-z_]+( [0-9]+:[a-z_]+)*)?$' e id nm ids=' ' nms=' '
+  local re='^([0-9]+:[a-z0-9_]+( [0-9]+:[a-z0-9_]+)*)?$' e id nm ids=' ' nms=' '
   [[ $EXEMPT_PAIRS =~ $re ]] || return 1
   for e in $EXEMPT_PAIRS; do
     id=${e%%:*}; nm=${e#*:}

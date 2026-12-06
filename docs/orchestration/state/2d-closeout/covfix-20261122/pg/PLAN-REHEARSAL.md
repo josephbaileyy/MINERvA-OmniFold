@@ -251,9 +251,10 @@ check cov2d's state, so each item is for the binding to confirm.
 5. **The time check** against B3's record (section 3). Done 2026-12-05 on B3 run 13: 3160.5 s ≤ 7200 s; the bound
    stands (RULINGS-A2.md, B3 run 13).
 6. **The root-schemas.json fill:** `gst` and `gst_merged` from B3's replay.json `gst_schema` and
-   `gst_merged_schema`, on the director's confirm. pg_generate.sh refuses while either is null. Pending round 19
-   (the director, 2026-12-05): the streamer component becomes the parsed (class, version, checksum) list, and the fill
-   is from B3 run 14's. Then cov2d's items
+   `gst_merged_schema`, on the director's confirm. pg_generate.sh refuses while either is null. Round 19
+   (the director, 2026-12-05) made the streamer component the parsed (class, version, checksum) list, and the fill
+   is from B3 run 14's. Done 2026-12-06 from B3 run 14's receipt 1be59139, with cov2d's condition confirmed
+   (RULINGS-A2.md, B3 run 14). Then cov2d's items
    (section 4) are confirmed, and G's `PG_DEPLOY_PIN` is a commit that holds both fills.
 7. **G,** under the binding.
 
