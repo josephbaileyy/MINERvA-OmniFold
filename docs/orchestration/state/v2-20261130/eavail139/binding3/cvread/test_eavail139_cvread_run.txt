@@ -1,0 +1,14 @@
+test_an_eavail_mismatch_outside_the_sentinel_rows_is_counted_per_column (__main__.TestMeasure.test_an_eavail_mismatch_outside_the_sentinel_rows_is_counted_per_column) ... ok
+test_legacy_rows_are_in_pt_pz_not_eavail (__main__.TestMeasure.test_legacy_rows_are_in_pt_pz_not_eavail) ... ok
+test_no_array_is_printed (__main__.TestMeasure.test_no_array_is_printed) ... ok
+test_sentinels_in_eavail_are_counted_there (__main__.TestMeasure.test_sentinels_in_eavail_are_counted_there) ... ok
+test_a_change_during_the_read_exits_4 (__main__.TestRefusals.test_a_change_during_the_read_exits_4) ... ok
+test_a_protected_relation_refuses_before_any_open (__main__.TestRefusals.test_a_protected_relation_refuses_before_any_open) ... ok
+test_a_symlink_input_refuses (__main__.TestRefusals.test_a_symlink_input_refuses) ... ok
+test_an_edited_protected_list_refuses (__main__.TestRefusals.test_an_edited_protected_list_refuses) ... ok
+test_no_o_noatime_refuses (__main__.TestRefusals.test_no_o_noatime_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.075s
+
+OK
