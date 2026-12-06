@@ -28060,8 +28060,15 @@ docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-pr
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-prior-20261204/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-prior-20261204/stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-prior-20261204/test-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/csize-unfolded.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/mutants-first-pass.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/mutants.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/run-end-utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/run-load.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/run-start-utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-unfolded-20261206/test-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/test_csize_prior.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/test_csize_unfolded.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
