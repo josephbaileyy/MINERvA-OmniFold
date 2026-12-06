@@ -1,0 +1,10 @@
+src.tar.gz: OK
+names-30.txt: OK
+controls-names.txt: OK
+list-pilot.txt: OK
+list-array.txt: OK
+campaign.env: OK
+task.sh: OK
+job.sbatch: OK
+tree-check.txt: OK
+25017838
