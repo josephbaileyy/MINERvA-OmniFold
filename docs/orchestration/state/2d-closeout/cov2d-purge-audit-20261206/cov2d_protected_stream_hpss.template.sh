@@ -16,8 +16,10 @@
 # Before the stream: a stdin put/get pilot round trip; hpssquota fresh (used + need must fit); the HPSS directory holds
 #   none of the names. After: hashcreate + hashverify; a READ-BACK `hsi get -` piped to the verifier, which re-hashes
 #   every member against the stream's manifest (same names, same order, no extra) and the whole stream against its
-#   sha256; a final lstat of every original (atime, size, mtime, ctime, ino unchanged); only then `hsi mv` to the final
-#   name. Nothing is written on pscratch except the new lane's receipts; nothing on CFS; no touch.
+#   sha256, while the same stream is teed into GNU `tar -tvf -`, whose names, sizes and order must equal the manifest
+#   (a standard reader, the director's condition); a final lstat of every original (atime, size, mtime, ctime, ino
+#   unchanged); only then `hsi mv` to the final name. Nothing is written on pscratch except the new lane's receipts;
+#   nothing on CFS; no touch.
 # Exit 0 = archived and verified; 9 = stopped before writing to HPSS; 1 = stopped or failed after.
 P=/pscratch/sd/j/josephrb
 LANE=$P/cov2d-protected-stream-20261206
@@ -33,7 +35,7 @@ TARP=$H/$R.tar.part
 set -o noclobber
 export LC_ALL=C
 bail() { echo "STOP (nothing archived): $*"; exit 9; }
-for t in hsi hpssquota sha256sum awk cmp; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
+for t in hsi hpssquota sha256sum awk cmp tar tee mkfifo; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
 [ -x "$PY" ] || bail "no $PY"
 s=$(printf '%s\n' "$PROTECTED" | sha256sum | cut -d' ' -f1)
 [ "$s" = "$PROTECTED_SHA256" ] || bail "the embedded protected list differs from its pinned sha256 ($s)"
@@ -155,6 +157,22 @@ def verify():
         len(got) - len(bad), len(man), src.h.hexdigest(), "EQUAL" if src.h.hexdigest() == want_stream else "DIFFERS"))
     sys.exit(0 if ok else 1)
 
+def tvf():
+    """the director's condition: a STANDARD reader. GNU `tar -tvf -` of the read-back stream must list exactly the
+    manifest's members, in order, each with its size. Lines are 'perms owner/group size date time name'."""
+    man = [l.rstrip("\n").split("\t") for l in open(os.path.join(outdir, "manifest.tsv"))]
+    lines = [l.rstrip("\n") for l in open(os.path.join(outdir, "tvf.txt")) if l.strip()]
+    got = []
+    for l in lines:
+        f = l.split()
+        if len(f) != 6 or not f[0].startswith("-") or not f[2].isdigit():
+            sys.exit("an unparsed tar -tvf line (or a name with a space): %r" % l)
+        got.append(("/" + f[5], int(f[2])))
+    want = [(m[2], int(m[1])) for m in man]
+    ok = got == want
+    print("tar -tvf: %d members; %s the manifest (names, sizes, order)" % (len(got), "EQUAL to" if ok else "DIFFERENT from"))
+    sys.exit(0 if ok else 1)
+
 def after():
     """the originals once more: lstat only, against the manifest's atime and inode and the listed size and mtime"""
     man = {l.split("\t")[2]: l.rstrip("\n").split("\t") for l in open(os.path.join(outdir, "manifest.tsv"))}
@@ -167,7 +185,7 @@ def after():
     print("originals after: %d of %d unchanged%s" % (len(rows) - len(changed), len(rows), "" if not changed else "; first changed " + changed[0]))
     sys.exit(1 if changed else 0)
 
-{"check": lambda: check(rows), "stream": lambda: stream(rows), "verify": verify, "after": after}[mode]()
+{"check": lambda: check(rows), "stream": lambda: stream(rows), "verify": verify, "tvf": tvf, "after": after}[mode]()
 PYEOF
 "$PY" -I -B -S "$O/stream.py" check "$O/list.json" "$O/protected.txt" "$O" || bail "pass 1 refused (see hpss.log)"
 need=$(cat "$O/need.txt")
@@ -194,7 +212,7 @@ hsi -q "rm $PILOT" >> "$O/pilot.log" 2>&1; echo "pilot rm rc=$?" >> "$O/pilot.lo
 [ "$pr" -eq 0 ] || bail "the hsi put/get pilot failed (pilot.log)"
 echo "pilot: hsi put - / get - round trip OK"
 fin() { echo "hpss rc=$1 $(date -u +%FT%TZ)"
-  for k in quota-before.txt hsi-ls-before.txt pilot.log stream.sha256 hashverify.log readback.txt after.txt hsi-ls-after.txt; do
+  for k in quota-before.txt hsi-ls-before.txt pilot.log stream.sha256 hashverify.log readback.txt tvf-check.txt after.txt hsi-ls-after.txt; do
     [ -f "$O/$k" ] && { echo "===== $k"; cat "$O/$k"; }; done
   exit "$1"; }
 "$PY" -I -B -S "$O/stream.py" stream "$O/list.json" "$O/protected.txt" "$O" 2> "$O/stream.err" | hsi -q "put - : $TARP" > "$O/put.log" 2>&1
@@ -204,9 +222,16 @@ bad=0
 hsi -q "hashcreate $TARP" > "$O/hashcreate.log" 2>&1; hc=$?; echo "hashcreate rc=$hc"
 hsi -q "hashverify $TARP" > "$O/hashverify.log" 2>&1; hv=$?; echo "hashverify rc=$hv"
 [ "$hc" -eq 0 ] && [ "$hv" -eq 0 ] || bad=1
-hsi -q "get - : $TARP" 2> "$O/get.log" | "$PY" -I -B -S "$O/stream.py" verify "$O/list.json" "$O/protected.txt" "$O" > "$O/readback.txt" 2>&1
-ps=("${PIPESTATUS[@]}"); echo "read-back: hsi get rc=${ps[0]} verify rc=${ps[1]}"; cat "$O/readback.txt"
-[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] || bad=1
+# the read-back: one hsi get, teed through a FIFO into GNU tar -tvf (a standard reader, the director's condition)
+# while the verifier re-hashes every member and the whole stream
+mkfifo "$O/tvf.fifo" || { echo "STOP: mkfifo"; fin 1; }
+tar -tvf - < "$O/tvf.fifo" > "$O/tvf.txt" 2> "$O/tvf.err" & tpid=$!
+hsi -q "get - : $TARP" 2> "$O/get.log" | tee "$O/tvf.fifo" | "$PY" -I -B -S "$O/stream.py" verify "$O/list.json" "$O/protected.txt" "$O" > "$O/readback.txt" 2>&1
+ps=("${PIPESTATUS[@]}"); wait "$tpid"; trc=$?; rm -f -- "$O/tvf.fifo"
+echo "read-back: hsi get rc=${ps[0]} tee rc=${ps[1]} verify rc=${ps[2]} tar -tvf rc=$trc"; cat "$O/readback.txt"
+[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] && [ "${ps[2]}" -eq 0 ] && [ "$trc" -eq 0 ] || bad=1
+"$PY" -I -B -S "$O/stream.py" tvf "$O/list.json" "$O/protected.txt" "$O" > "$O/tvf-check.txt" 2>&1 || bad=1
+cat "$O/tvf-check.txt"
 "$PY" -I -B -S "$O/stream.py" after "$O/list.json" "$O/protected.txt" "$O" > "$O/after.txt" 2>&1 || bad=1
 cat "$O/after.txt"
 if [ "$bad" -eq 0 ]; then

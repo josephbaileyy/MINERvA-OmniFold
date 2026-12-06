@@ -75,7 +75,19 @@ class Harness(unittest.TestCase):
             self.orig.append(f)
         self.bin = self.base / "bin"
         self.bin.mkdir()
-        for n, body in {"hsi": HSI, "hpssquota": QUOTA}.items():
+        import shutil
+        realtar = shutil.which("tar")
+        TAR = ("#!/bin/bash\n# GNU-style `tar -tvf -` (macOS bsdtar prints another layout); anything else is the real tar\n"
+               'if [ "$1" = -tvf ] && [ "$2" = - ]; then\n'
+               f'  exec {sys.executable} -c "import sys,tarfile,time,os\n'
+               'drop = os.environ.get(\'STUB_TVF_DROP\'); bump = os.environ.get(\'STUB_TVF_SIZE\')\n'
+               'with tarfile.open(fileobj=sys.stdin.buffer, mode=\'r|\') as tf:\n'
+               '    for k, m in enumerate(tf):\n'
+               '        if drop and k == 0: continue\n'
+               '        print(\'-rw-r----- %d/%d %10d %s %s\' % (m.uid, m.gid, m.size + (1 if bump and k == 0 else 0), time.strftime(\'%Y-%m-%d %H:%M\', time.gmtime(m.mtime)), m.name))"\n'
+               'fi\n'
+               f'exec {realtar} "$@"\n')
+        for n, body in {"hsi": HSI, "hpssquota": QUOTA, "tar": TAR}.items():
             f = self.bin / n
             f.write_text(body)
             f.chmod(f.stat().st_mode | stat.S_IXUSR)
@@ -131,6 +143,7 @@ class TestHappyPath(Harness):
         self.assertIn("pilot: hsi put - / get - round trip OK", out)
         self.assertIn("read-back: %d of %d members equal to the manifest" % (len(REL), len(REL)), out)
         self.assertIn("EQUAL", out)
+        self.assertIn("tar -tvf: %d members; EQUAL to the manifest (names, sizes, order)" % len(REL), out)
         self.assertIn("originals after: %d of %d unchanged" % (len(REL), len(REL)), out)
         self.assertEqual(before, [os.lstat(f).st_atime_ns for f in self.orig])
         with tarfile.open(self.final()) as tf:
@@ -249,6 +262,18 @@ class TestAfterTheStream(Harness):
         self.assertEqual(rc, 1, out)
         self.assertFalse(self.final().exists())
         self.assertTrue(self.part().exists())
+
+    def test_standard_reader_mismatch_not_renamed(self):
+        rc, out = self.run_it(env={"STUB_TVF_DROP": "1"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("DIFFERENT from the manifest", out)
+        self.assertFalse(self.final().exists())
+
+    def test_standard_reader_size_mismatch_not_renamed(self):
+        rc, out = self.run_it(env={"STUB_TVF_SIZE": "1"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("DIFFERENT from the manifest", out)
+        self.assertFalse(self.final().exists())
 
     def test_hashverify_failure_not_renamed(self):
         rc, out = self.run_it(env={"STUB_HV_FAIL": "1"})

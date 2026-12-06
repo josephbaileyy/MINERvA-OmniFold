@@ -26,13 +26,16 @@ MUTANTS = [
     ("pilot failure ignored", '[ "$pr" -eq 0 ] || bail "the hsi put/get pilot failed (pilot.log)"', "true"),
     ("stream failure ignored", '[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] && [ -s "$O/stream.sha256" ] || { echo "STOP: the stream or the put failed; the part name $TARP is left"; fin 1; }', "true"),
     ("hashverify ignored", '[ "$hc" -eq 0 ] && [ "$hv" -eq 0 ] || bad=1', "true"),
-    ("read-back ignored", '[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] || bad=1\n"$PY"', 'true\n"$PY"'),
+    ("read-back ignored", '[ "${ps[0]}" -eq 0 ] && [ "${ps[1]}" -eq 0 ] && [ "${ps[2]}" -eq 0 ] && [ "$trc" -eq 0 ] || bad=1', 'true'),
     ("read-back stream sha not compared", "ok = len(got) == len(man) and not bad and src.h.hexdigest() == want_stream", "ok = len(got) == len(man) and not bad"),
     ("final originals check ignored", '"$PY" -I -B -S "$O/stream.py" after "$O/list.json" "$O/protected.txt" "$O" > "$O/after.txt" 2>&1 || bad=1',
      '"$PY" -I -B -S "$O/stream.py" after "$O/list.json" "$O/protected.txt" "$O" > "$O/after.txt" 2>&1 || true'),
     ("after check skips atime", "if (s.st_atime_ns, s.st_size, s.st_mtime_ns, s.st_ino) != (int(m[3]), size, mtime, int(m[4])):",
      "if (s.st_size, s.st_mtime_ns, s.st_ino) != (size, mtime, int(m[4])):"),
     ("renamed despite a failed check", 'if [ "$bad" -eq 0 ]; then\n  if hsi -q "mv $TARP $TAR"', 'if true; then\n  if hsi -q "mv $TARP $TAR"'),
+    ("standard-reader check ignored", '"$PY" -I -B -S "$O/stream.py" tvf "$O/list.json" "$O/protected.txt" "$O" > "$O/tvf-check.txt" 2>&1 || bad=1',
+     '"$PY" -I -B -S "$O/stream.py" tvf "$O/list.json" "$O/protected.txt" "$O" > "$O/tvf-check.txt" 2>&1 || true'),
+    ("standard-reader sizes not compared", 'want = [(m[2], int(m[1])) for m in man]', 'want = [(m[2], g[1]) for m, g in zip(man, got)]'),
     ("pilot not removed", '\nhsi -q "rm $PILOT" >> "$O/pilot.log" 2>&1; echo "pilot rm rc=$?" >> "$O/pilot.log"', ""),
 ]
 EXPECTED = [
