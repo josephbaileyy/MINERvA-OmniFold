@@ -56,10 +56,10 @@ test_awake_refuses_another_system (test_pg_install.Round15Diagnosability.test_aw
 test_identity_asks_the_three_paths_and_names_a_timeout (test_pg_install.Round15Diagnosability.test_identity_asks_the_three_paths_and_names_a_timeout) ... ok
 test_isdirs_answers_from_a_child (test_pg_install.Round15Diagnosability.test_isdirs_answers_from_a_child) ... ok
 test_isdirs_does_not_wait_for_a_killed_child (test_pg_install.Round15Diagnosability.test_isdirs_does_not_wait_for_a_killed_child) ... ok
-test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 53807 is still running
+test_isdirs_kills_a_child_that_does_not_answer (test_pg_install.Round15Diagnosability.test_isdirs_kills_a_child_that_does_not_answer) ... /Users/josephbailey/miniconda3/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 70940 is still running
   _warn("subprocess %s is still running" % self.pid,
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/tunegen-r18-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:964: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+/Users/josephbailey/tunegen-r19-wt/docs/orchestration/state/2d-closeout/covfix-20261122/pg/install/test_pg_install.py:989: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   found, pid = RP.isdirs(["/x"], cap=1, argv=[sys.executable, "-c", "import time; time.sleep(60)"])
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -70,8 +70,12 @@ test_the_last_marker_is_the_last_one_sent (test_pg_install.Round15Diagnosability
 test_both_consumers_and_the_driver_list_the_reads_check (test_pg_install.Round16Reads.test_both_consumers_and_the_driver_list_the_reads_check) ... ok
 test_run8_as_committed_is_no_go (test_pg_install.Round16Reads.test_run8_as_committed_is_no_go) ... ok
 test_the_archive_carries_the_read_list (test_pg_install.Round16Reads.test_the_archive_carries_the_read_list) ... ok
+test_both_consumers_type_pg_lib_s_name_grammar (test_pg_install.Round19Schema.test_both_consumers_type_pg_lib_s_name_grammar) ... ok
+test_run8_as_committed_is_refused_for_its_schemas (test_pg_install.Round19Schema.test_run8_as_committed_is_refused_for_its_schemas) ... ok
+test_the_diagnostic_is_present_and_not_compared (test_pg_install.Round19Schema.test_the_diagnostic_is_present_and_not_compared) ... ok
+test_the_form (test_pg_install.Round19Schema.test_the_form) ... ok
 
 ----------------------------------------------------------------------
-Ran 66 tests in 39.706s
+Ran 70 tests in 39.380s
 
 OK

@@ -46,6 +46,7 @@ def sandbox():
     (tmp / N / "tests").mkdir()
     for n in ("test_covfix_pg.py", "test_pg_verify.py"):
         shutil.copy(REPO / N / "tests" / n, tmp / N / "tests" / n)
+    shutil.copytree(REPO / N / "tests" / "fixtures" / "pg_streamers", tmp / N / "tests" / "fixtures" / "pg_streamers")   # round 19: ROOT's own bytes
     (tmp / PG).mkdir(parents=True)
     shutil.copy(REPO / PG / "COVFIX-DECLARATION.md", tmp / PG / "COVFIX-DECLARATION.md")
     for d in ("probe", "record", "install"):
@@ -68,7 +69,7 @@ def classify(rc, out, timed_out):
         return "INVALID", "timeout"
     fails = re.findall(r"^FAIL: (\S+) \((\S+?)\)", out, re.M)
     errs = re.findall(r"^ERROR: (\S+) \((\S+?)\)", out, re.M)
-    collect = [n for n, c in errs if "_FailedTest" in c or "loader" in c]
+    collect = [n for n, c in errs if c.startswith("unittest.loader.")]   # the loader's class, never a test's name (M47)
     if collect or re.search(r"^(ImportError|ModuleNotFoundError|SyntaxError)\b", out, re.M):
         return "INVALID", "an import or collection error: " + ", ".join(sorted(set(collect)) or ["import"])
     if (fails or errs) and rc not in (0, None):

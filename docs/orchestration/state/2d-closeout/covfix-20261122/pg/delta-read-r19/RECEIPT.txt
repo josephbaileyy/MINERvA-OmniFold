@@ -1,0 +1,9 @@
+codex-school2 model: gpt-6.2-sol (reasoning effort: high), --sandbox read-only
+start=2026-12-05T05:56:10Z
+rc=0
+end=2026-12-05T05:59:01Z
+agy 1.5.24 --model gemini-4-hydrogen-high (Antigravity Gemini), --dangerously-skip-permissions, --add-dir the flat copy only; stderr        0 bytes
+start=2026-12-05T05:56:14Z
+rc=0
+end=2026-12-05T06:00:30Z
+Inputs: a flat copy (inputs.sha.txt), the same for both, unchanged after each read (diff -r). The diff dcd52d95..38762de8 without the .root fixtures, the embed 38762de8..e724fda3 without its ARCHIVE_B64 lines, launcher.diff, the full changed files, expected.json, make_fixtures.py, root-schemas.json and evidence.txt. The ban filter matched only this lane's own code text in the inputs.
