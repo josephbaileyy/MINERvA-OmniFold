@@ -1,0 +1,8 @@
+local gates passed: P job, 12 binding files at their shas, M 1e30cb91cce12a61f03217a01d4e730a791fa4f0, ack ACK-COV2D-EAV139U1A-20261206T042615Z, GO DIRECTOR-GO-20261206-EAV139U1A-f0b45816
+power: AC
+cert: 73007 s left
+fence clear at 04:27:02Z
+pscratch used 89.3%; after the P job (+3013438543 bytes and one display unit): 89.4%
+m3246 CPU: allocated 20000.0, charged 19913.8, remaining 86.2 node-h; this job holds 2.50 (limit x 1 node(s)); reserve 20
+submitted job 62732369
+eav139_u1a submit OK: 2026-12-06T04:26:55Z to 2026-12-06T04:29:33Z

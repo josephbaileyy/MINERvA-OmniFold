@@ -1,0 +1,1 @@
+m3246 CPU: allocated 20000.0, charged 19913.8, remaining 86.2 node-h; this job holds 2.50 (limit x 1 node(s)); reserve 20
