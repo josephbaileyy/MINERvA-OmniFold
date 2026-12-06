@@ -1,4 +1,4 @@
-# A1, the toy driver: design (DRAFT, 2026-12-06; NOT BUILT, NOT BOUND)
+# A1, the toy driver: design (ACCEPTED by the director 2026-12-06; NOT BUILT, NOT BOUND)
 
 **By** limitation-resolver, at the director's GO for A1's code and local harness (0 node-h). Rev 2 §7 A1 (`../../AMENDMENT-A-DRAFT-20261202.md:277-295`),
 §2 (`:56-73`) and §9 (`:407-438`) bind it. C-REPLAY is a separate NERSC package, low priority, designed after this code
@@ -21,8 +21,9 @@ One toy item (truth k, reading g, seed s) is exactly `ll5d_b.run_item`'s `toy` b
 6. the product carries LL5D's arrays and meta (`xsec_flat`, `xtrue_flat`, the clip arrays, the draw, the reading, the
    universes, the nature record), plus `truth_k`, `seed`, the ledger row, and the adapters' scope pins.
 
-**r_k for a build truth** is computed inside `fdbias_core.adapted(...)` (the bound adapter package v2.2, with (i) and (ii),
-plus (iii) if bound):
+**r_k for a build truth** is computed inside `fdbias_core.adapted(...)`, with adapters (i), (ii) and (iii) as bound: v2.2
+for (i) and (ii), and adapter (iii) `76d9e8c1` for closure_nuwro by `DECISION-20261205-fdbias-package-v23-bound` (M
+`d96ebd6a`), the route A0-L's run 3 used:
 
 - `r_k = s5n_pseudo.truth_weight(*fd_1b_toys.truth_model(k), inputs, ratio_k)`;
 - this is the checked call path A0-L used;
@@ -41,8 +42,8 @@ LL5D's other 225 rebuilt blocks, and its large-sample gate, are omitted.
   - GENIE: 1 nominal, 2 A7_mnvtune, 3 W2, 4 A7_genie_mec, 5 A7_genie_cv;
   - NuWro: 6 W1, 7 W3, 8 A7_nuwro, 9 closure_nuwro;
   - GiBUU: 10 stage0c_gibuu, 11 A7_gibuu.
-  - closure_nuwro is dispatched only through a bound adapter (iii). Until then, A1 refuses it with a recorded reason;
-    the retained set R1 needs "a usable closure_nuwro dispatch".
+  - closure_nuwro routes through adapter (iii) (bound 2026-12-05: `adapter_iii.py` `76d9e8c1` at M `d96ebd6a`), as A0-L's
+    run 3 did. It is not refused.
 - **The seeds:** `seed(k, t) = 4,800,000 + 1,000·k + t` for t = 0…N−1, the same seed in both readings, with N ≤ 1,000.
   - `ledger_check()` refuses unless every seed is distinct and lies outside every other §9 range: LL5D's occupied
     integers, the pilot (4,812,000-4,812,099), A2 (4,813,000-4,813,999), the A0-N paired draw (4,814,000-4,814,099),
@@ -78,10 +79,10 @@ lateral blocks (as `ll5d_b.remade` builds them).
 The harness gives each case an expected value computed independently. Every mutant must be killed by its own target
 case (§7 A1). Mutants run on a copy, with a baseline first.
 
-## Questions for the director (each with a default)
+## The director's answers (2026-12-06)
 
-1. **§2's order** is the family listing above. Default: use it, and print it in the package for the binding.
-2. **C-NODRAW** means §7 A0's no-draw path, applied to A1's toy path. Default: as in the table.
-3. **closure_nuwro** is refused until adapter (iii) is bound. Default: yes; A1 records the refusal.
-4. **Reads:** one codex-school2 gpt-6.2-sol read and one Grok read of A1's code before binding (§11: "A0-N, A1, A2 and A3
-   each get their own code read before binding"). Default: yes, once the harness is green.
+1. **§2's order:** the family listing above, printed in the package.
+2. **C-NODRAW:** §7 A0's no-draw path, applied to A1's toy path, as in the table.
+3. **closure_nuwro:** adapter (iii) is bound, so closure_nuwro routes through it. (The draft's refusal was wrong.)
+4. **Reads:** one round, once the harness is green: codex-school2 (gpt-6.2-sol), plus Sonnet 5.5 or codex-school. Grok's
+   plan ended on 2026-12-05.
