@@ -114,7 +114,7 @@ Then, in a single ssh session: rsync, re-hash, `sbatch --parsable`. The job id g
 - Locally that is about 16 min baseline + 2 × 16 min. Worst case is 3 × 3600 s at the suite timeout, so the wall limit is 3 h 15 min.
 - `--cpus-per-task=1`; `--mem=4G` until a MaxRSS is measured.
 
-**The pilot is task 0 alone, run first.** It doubles as the calibration job, and the array follows only if it passes.
+**The pilot is task 0 alone, run first.** Per the director's ruling of 12-06 it runs the baseline plus 3 cross-platform controls: `controls-names.txt` (sha256 a1425eee…), which holds b-smoke-out, b-staged-size-off and b-steps-touch. Each is `killed` in the laptop pass-1 logs at 6eff18d0 (A, B and C), appears once in the M5 runner, and is not among the 30. If any control isn't `killed` on Delta, nothing from Delta counts and the result goes to the director. The pilot doubles as the calibration job, and the array follows only if it passes.
 1. Its baseline line is the platform check: GNU tar and coreutils vs the macOS development platform. If it isn't "baseline suite passes … 83 tests, none skipped", rc is 7 and nothing counts.
 2. It measures `sacct` MaxRSS and Elapsed.
 3. `accounts` before and after it gives the charging factor.
@@ -130,4 +130,10 @@ Then, in a single ssh session: rsync, re-hash, `sbatch --parsable`. The job id g
 
 On SURVIVED or BROKEN, that name is rerun alone to capture the suite's stderr tail. The runner is not modified.
 
-**For the director.** Whether Delta kills count toward the M5 gate: it is a different platform from the local gate. tier3 defers that to you.
+**Director's ruling (12-06).** Delta kills count if all of the following hold:
+- (a) Delta's baseline passes the same suite: Bulk, BulkRev2 and BulkDriver, 83 tests, none skipped. A Delta-only failure or skip is a STOP.
+- (b) all 3 controls are KILLED.
+- (c) the runner sha and the pinned tree are re-hashed on Delta.
+- (d) the verdict rules are unchanged: BROKEN or a timeout is rerun alone and never counted.
+
+Only one of Delta and tier3's laptop resume runs at a time; the laptop is the fallback.
