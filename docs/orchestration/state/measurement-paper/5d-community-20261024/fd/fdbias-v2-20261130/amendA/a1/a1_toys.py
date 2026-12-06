@@ -136,6 +136,80 @@ def r_for(session, truth: str, inputs: dict):
     return r
 
 
+# --------------------------------------------------------------------------------------------- the r-stage
+# LL5D's path imports fd_1b_c2, which imports the denylisted 2d-unfolding/cov2d/cov2d.py, and the bound core refuses any
+# scope in a process that has loaded it. So r_k is made in its own process (the r-stage: the core, the adapters,
+# fd_1b_toys and s5e_candidate only; never ll5d) and handed to the toy-stage as a pin-verified file.
+
+R_SCHEMA = "fdbias-a1-r/1"
+_PREPARED_R = []
+
+
+def prepare_r() -> None:
+    """The r-stage's setup: s5e_candidate.install(fd_1b_toys.CONFIG), which installs ratio_nd (W2, W3), exactly as LL5D's
+    path does, without importing ll5d. Once per process."""
+    if _PREPARED_R:
+        raise Refusal("prepare_r() has already run in this process")
+    nd = str(HERE.parents[len(Path(A1_REL).parts) - 1] / "nd-unfolding")
+    if nd not in sys.path:
+        sys.path.insert(0, nd)
+    import fd_1b_toys
+    import s5e_candidate
+    s5e_candidate.install(fd_1b_toys.CONFIG)
+    _PREPARED_R.append(fd_1b_toys.CONFIG)
+
+
+def r_stage(truth: str, inputs: dict, inputs_sha256: str, out_dir: Path, external_npz: str | None = None) -> dict:
+    """Writes out_dir/r_<truth>.npy (float64, one per MC row) and out_dir/r_<truth>.json (the record). Refuses to
+    overwrite either file, and refuses if ll5d has been imported in this process."""
+    import hashlib
+    import json
+    import numpy as np
+    if "ll5d" in sys.modules or "fd_1b_c2" in sys.modules:
+        raise Refusal("the r-stage must not import LL5D's path (it loads the denylisted cov2d module)")
+    if not _PREPARED_R:
+        raise Refusal("run prepare_r() first")
+    npy, rec_path = Path(out_dir) / f"r_{truth}.npy", Path(out_dir) / f"r_{truth}.json"
+    if npy.exists() or rec_path.exists():
+        raise Refusal(f"refusing to overwrite {npy.name} or {rec_path.name}")
+    with truth_session(truth, external_npz) as (sess, bound):
+        r = r_for(sess, truth, inputs)
+        ratio = bound[truth]
+        pin = None if ratio is None else ratio.pin
+    buf = __import__("io").BytesIO()
+    np.save(buf, np.ascontiguousarray(r, dtype="<f8"), allow_pickle=False)
+    raw = buf.getvalue()
+    rec = {"schema": R_SCHEMA, "truth": truth, "k": k_of(truth), "bound_commit": bound.commit, "ratio_pin": pin,
+           "inputs_sha256": inputs_sha256, "rows": int(r.shape[0]), "r_sha256": hashlib.sha256(raw).hexdigest(),
+           "zeros": int(np.sum(r == 0)), "read_set": list(bound.read_set)}
+    with open(npy, "xb") as f:
+        f.write(raw)
+    with open(rec_path, "x") as f:
+        json.dump(rec, f, indent=1, sort_keys=True)
+    return rec
+
+
+def load_r(npy: Path, rec_path: Path, truth: str, world_inputs_sha256: str):
+    """The toy-stage's only way to get r_k: the record must be this schema and truth, its inputs pin must be the world's,
+    and the file's sha256 must be the record's before it is decoded. r must be finite and non-negative, one per row."""
+    import hashlib
+    import io
+    import json
+    import numpy as np
+    rec = json.loads(Path(rec_path).read_text())
+    if rec.get("schema") != R_SCHEMA or rec.get("truth") != truth or rec.get("k") != k_of(truth):
+        raise Refusal(f"{rec_path}: not an A1 r record for {truth}")
+    if rec.get("inputs_sha256") != world_inputs_sha256:
+        raise Refusal(f"{truth}: r was made from inputs {rec.get('inputs_sha256')}, not the world's {world_inputs_sha256}")
+    raw = Path(npy).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != rec.get("r_sha256"):
+        raise Refusal(f"{truth}: {npy} is not the record's r_sha256")
+    r = np.load(io.BytesIO(raw), allow_pickle=False)
+    if r.dtype != np.dtype("<f8") or r.shape != (rec["rows"],) or not np.all(np.isfinite(r)) or np.any(r < 0):
+        raise Refusal(f"{truth}: r is {r.dtype} {r.shape}, or not finite and non-negative")
+    return r, rec
+
+
 # ------------------------------------------------------------------------------------------------- the toy item
 
 

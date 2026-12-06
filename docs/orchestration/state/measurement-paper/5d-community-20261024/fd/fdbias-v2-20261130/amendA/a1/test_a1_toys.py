@@ -95,7 +95,7 @@ inputs = {"MCgen": gen, "MCreco": gen + rng.normal(0, 0.05, gen.shape).astype(np
           "pass_reco": rng.random(rows) > 0.2, "pass_truth": rng.random(rows) > 0.05,
           "w_truth": rng.uniform(0.5, 1.5, rows).astype(np.float32), "w_reco": rng.uniform(0.5, 1.5, rows).astype(np.float32),
           "edges": edges, "denom_nd": np.full(shape, 7.0), "flux": np.full(shape[0], 1e-8)}
-A.prepare()
+A.prepare_r()
 out = {"routes": {t: [m.NAME for m in A.adapters_for(t)] for t in ("nominal", "W1", "A7_gibuu", "closure_nuwro")}}
 for t in ("nominal", "W1", "W2", "W3", "stage0c_gibuu", "A7_mnvtune"):
     try:
@@ -114,10 +114,21 @@ for t in A.FINE:
         fine[t] = "refused: " + str(e)
 out["fine"] = fine
 try:
-    A.prepare()
+    A.prepare_r()
     out["prepare_twice"] = "ran"
 except A.Refusal as e:
     out["prepare_twice"] = "refused: " + str(e)
+import pathlib
+rec = A.r_stage("W1", inputs, "ab" * 32, pathlib.Path(sys.argv[3]))
+out["r_record"] = rec
+try:
+    A.r_stage("W1", inputs, "ab" * 32, pathlib.Path(sys.argv[3]))
+    out["r_overwrite"] = "ran"
+except A.Refusal as e:
+    out["r_overwrite"] = "refused: " + str(e)
+out["cov2d_modules_at_exit"] = sorted(n for n, m in sys.modules.items()
+                                      if "2d-unfolding/cov2d/" in (getattr(m, "__file__", None) or ""))
+out["ll5d_loaded"] = "ll5d" in sys.modules or "fd_1b_c2" in sys.modules
 print(json.dumps(out))
 """
 
@@ -128,8 +139,11 @@ class Dispatch(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        p = subprocess.run([sys.executable, "-I", "-B", "-c", DISPATCH_SCRIPT, str(MOD), str(REPO / "nd-unfolding")],
-                           capture_output=True, text=True, timeout=600, cwd=str(HERE))
+        import tempfile
+        cls.td = tempfile.TemporaryDirectory()
+        cls.rdir = Path(cls.td.name)
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", DISPATCH_SCRIPT, str(MOD), str(REPO / "nd-unfolding"),
+                            str(cls.rdir)], capture_output=True, text=True, timeout=600, cwd=str(HERE))
         if p.returncode != 0:
             raise AssertionError(p.stderr[-3000:])
         import json
@@ -149,6 +163,65 @@ class Dispatch(unittest.TestCase):
     def test_a_fine_ratio_is_refused_without_a0n(self):
         for t in A.FINE:
             self.assertTrue(self.out["fine"][t].startswith("refused: ") and "fine ratio" in self.out["fine"][t], t)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.td.cleanup()
+
+    def test_r_stage_never_loads_cov2d(self):
+        """the director, 2026-12-06: at the r-stage process's exit, no 2d-unfolding/cov2d module is loaded"""
+        self.assertEqual(self.out["cov2d_modules_at_exit"], [])
+        self.assertFalse(self.out["ll5d_loaded"])
+
+    def test_r_stage_record(self):
+        rec = self.out["r_record"]
+        head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        self.assertEqual((rec["schema"], rec["truth"], rec["k"], rec["bound_commit"], rec["inputs_sha256"], rec["rows"]),
+                         ("fdbias-a1-r/1", "W1", 6, head, "ab" * 32, 40000))
+        self.assertRegex(rec["ratio_pin"], "^[0-9a-f]{64}$")
+        self.assertTrue(rec["read_set"])
+        import hashlib
+        self.assertEqual(hashlib.sha256((self.rdir / "r_W1.npy").read_bytes()).hexdigest(), rec["r_sha256"])
+        self.assertTrue(self.out["r_overwrite"].startswith("refused: "))
+
+    def test_load_r_round_trip(self):
+        r, rec = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", "ab" * 32)
+        self.assertEqual(r.shape, (40000,))
+        self.assertFalse(np.allclose(r, 1.0))
+
+    def test_load_r_refuses_a_wrong_inputs_sha_truth_or_file(self):
+        """the director, 2026-12-06: the toy-stage refuses an r file whose sha or inputs sha is wrong"""
+        import json
+        import shutil
+        import tempfile
+        npy, js = self.rdir / "r_W1.npy", self.rdir / "r_W1.json"
+        with self.assertRaisesRegex(A.Refusal, "made from inputs"):
+            A.load_r(npy, js, "W1", "cd" * 32)
+        with self.assertRaisesRegex(A.Refusal, "not an A1 r record"):
+            A.load_r(npy, js, "W3", "ab" * 32)
+        with tempfile.TemporaryDirectory() as d:
+            bad = Path(d) / "r.npy"
+            raw = bytearray(npy.read_bytes())
+            raw[-1] ^= 1
+            bad.write_bytes(bytes(raw))
+            with self.assertRaisesRegex(A.Refusal, "r_sha256"):
+                A.load_r(bad, js, "W1", "ab" * 32)
+            rec = json.loads(js.read_text())
+            neg = np.full(rec["rows"], -1.0)
+            import io, hashlib
+            buf = io.BytesIO()
+            np.save(buf, neg.astype("<f8"), allow_pickle=False)
+            (Path(d) / "neg.npy").write_bytes(buf.getvalue())
+            (Path(d) / "neg.json").write_text(json.dumps(dict(rec, r_sha256=hashlib.sha256(buf.getvalue()).hexdigest())))
+            with self.assertRaisesRegex(A.Refusal, "non-negative"):
+                A.load_r(Path(d) / "neg.npy", Path(d) / "neg.json", "W1", "ab" * 32)
+
+    def test_r_stage_refuses_where_ll5d_is_loaded(self):
+        """this test process has LL5D's path loaded (through the World fixture), so the r-stage must refuse here"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(A.Refusal, "must not import LL5D"):
+                A.r_stage("W1", {}, "ab" * 32, Path(d))
 
     def test_prepare_runs_once(self):
         self.assertEqual(self.out["prepare_twice"].split(":")[0], "refused")
