@@ -282,6 +282,68 @@ class ToyItem(World):
         with self.assertRaisesRegex(A.Refusal, "STOP U·T <= 0: W1 all seed 4806005, cells \\[3\\]"):
             self.run_a1("W1", "all", 4_806_005, U=U)
 
+    def stage(self, truth, seeds, d, r_record=None, readings=None):
+        return A.toy_stage(self.ns(), self.world(), truth, readings or ll5d.READINGS, seeds, self.r["g18"], self.U, d,
+                           r_record=r_record, unfold_fn=fake_unfold)
+
+    def surrogate_inputs(self):
+        import s1_assemble as sa
+        rng = np.random.default_rng(77)
+        deltas = {bb: rng.normal(0, 0.02, 16) for bb in sa.LATERAL_BANDS}
+        return deltas, np.asarray(self.s1["f"], float), rng.uniform(1.0, 2.0, 16)
+
+    def test_capture_equals_ll5d_b_toy_errors_bitwise(self):
+        """A1's capture of A1-written replay products is ll5d_b.toy_errors' E, bit for bit (three declared seeds)."""
+        import tempfile
+        seeds = G[:3]
+        deltas, f, X_T = self.surrogate_inputs()
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(ll5d.TOY_SEEDS, {"g18": range(G[0], G[0] + 3)}):
+            self.stage("g18", seeds, d)
+            for reading in ll5d.READINGS:
+                cap = A.capture(Path(d), "g18", reading, seeds, self.U, f, deltas, X_T)
+                E, draws, X_true, _ = b.toy_errors(Path(d), "g18", reading, self.U, {"deltas": deltas, "X_T": X_T}, f)
+                np.testing.assert_array_equal(cap["E"], E)
+                np.testing.assert_array_equal(cap["X_true"], X_true)
+                same(self, cap["draws"], draws, "draws")
+                self.assertEqual(cap["cov_rank"], int(np.linalg.matrix_rank(np.cov(E, rowvar=False, ddof=1))))
+                self.assertFalse(cap["cov_full_rank"])                 # three toys cannot span 16 cells: flagged
+
+    def test_toy_stage_build_truth_needs_its_record(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(A.Refusal, "r-stage record"):
+                self.stage("W1", [4_806_000], d)
+            with self.assertRaisesRegex(A.Refusal, "r-stage record"):
+                self.stage("W1", [4_806_000], d, r_record={"truth": "W3", "r_sha256": "a" * 64})
+
+    def test_toy_stage_meta_and_resume(self):
+        import json
+        import tempfile
+        rec = {"truth": "W1", "r_sha256": "a" * 64}
+        with tempfile.TemporaryDirectory() as d:
+            got = self.stage("W1", [4_806_000, 4_806_001], d, r_record=rec, readings=("minus2",))
+            self.assertEqual(got, ["a1_W1_toy_minus2_4806000.npz", "a1_W1_toy_minus2_4806001.npz"])
+            with np.load(Path(d) / got[0], allow_pickle=False) as z:
+                m = json.loads(str(z["meta"]))
+            self.assertEqual((m["schema"], m["truth"], m["k"], m["reading"], m["seed"], m["r_sha256"]),
+                             ("fdbias-a1-toy/1", "W1", 6, "minus2", 4_806_000, "a" * 64))
+            self.assertEqual(m["a1_toys_sha256"], __import__("hashlib").sha256(MOD.read_bytes()).hexdigest())
+            self.assertEqual(self.stage("W1", [4_806_000, 4_806_001], d, r_record=rec, readings=("minus2",)), [])
+
+    def test_inventory_refusals(self):
+        import tempfile
+        rec = {"truth": "W1", "r_sha256": "a" * 64}
+        with tempfile.TemporaryDirectory() as d:
+            self.stage("W1", [4_806_000, 4_806_001], d, r_record=rec, readings=("minus2",))
+            self.assertEqual(len(A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001])), 2)
+            with self.assertRaisesRegex(A.Refusal, "missing"):
+                A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001, 4_806_002])
+            with self.assertRaisesRegex(A.Refusal, "extra"):
+                A.inventory(Path(d), "W1", "minus2", [4_806_000])
+            (Path(d) / "a1_W1_toy_minus2_4806009.npz.partial-1.npz").write_bytes(b"x")
+            with self.assertRaisesRegex(A.Refusal, "partial"):
+                A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001])
+
     def test_no_draw_check(self):
         res = A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000)
         self.assertTrue(res["pass"], res)

@@ -304,3 +304,93 @@ def no_draw_check(inputs: dict, bkg: dict, r, s: int) -> dict:
     masks = bool(np.array_equal(ref > 1e-15 * mx, a > 1e-15 * mx))
     norm = bool(abs(a.sum() - ref.sum()) <= 1e-9 * ref.sum())
     return {"bins_out": bins, "masks_equal": masks, "norm_ok": norm, "pass": bins == 0 and masks and norm}
+
+
+# ------------------------------------------------------------------------------- the toy-stage, inventory, capture
+
+TOY_SCHEMA = "fdbias-a1-toy/1"
+
+
+def product_name(truth: str, reading: str, s: int) -> str:
+    """A replay truth keeps LL5D's own name (so C-REPLAY compares names as well as bytes); a build truth is a1_-tagged."""
+    _, _, _, ll5d_b, _ = _nd()
+    if truth in REPLAY:
+        return ll5d_b.product_name(truth, "toy", f"{reading}_{s}")
+    k_of(truth)
+    return f"a1_{truth}_toy_{reading}_{s}.npz"
+
+
+def declared_seeds(truth: str, n: int) -> list[int]:
+    _, _, ll5d, _, _ = _nd()
+    return list(ll5d.TOY_SEEDS[truth])[:n] if truth in REPLAY else [seed(truth, t, n) for t in range(n)]
+
+
+def toy_stage(a, world: dict, truth: str, readings, seeds, r, U, out_dir: Path, r_record: dict | None = None,
+              unfold_fn=None) -> list[str]:
+    """Writes one product per (reading, seed), in order; an existing product is kept (resumable, as run_unfold). A build
+    truth's r must come with its r-stage record (load_r), whose r_sha256 goes into every product's meta."""
+    import hashlib
+    _, toys, ll5d, ll5d_b, _ = _nd()
+    import s5n_pseudo
+    if truth not in REPLAY and (r_record is None or r_record.get("truth") != truth):
+        raise Refusal(f"{truth}: a build truth's r must come with its r-stage record")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for reading in readings:
+        for s in seeds:
+            target = out_dir / product_name(truth, reading, s)
+            if target.exists():
+                continue
+            arrays, extra = toy_item(a, world, truth, reading, s, r, U, unfold_fn)
+            meta = {"schema": TOY_SCHEMA, "truth": truth, "k": None if truth in REPLAY else k_of(truth),
+                    "reading": reading, "seed": s, "config": toys.CONFIG, "iters": toys.ITERS,
+                    "estimator_seed": toys.ESTIMATOR_SEED, "threads": a.threads, **extra,
+                    "input_npz_sha256": world.get("npz_sha"), "r_record_sha256": None if r_record is None else
+                    hashlib.sha256(__import__("json").dumps(r_record, sort_keys=True).encode()).hexdigest(),
+                    "r_sha256": None if r_record is None else r_record["r_sha256"],
+                    "a1_toys_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                    "code_sha256": ll5d_b.code_digests()}
+            s5n_pseudo.write_product(target, arrays, meta)
+            written.append(target.name)
+    return written
+
+
+def inventory(out_dir: Path, truth: str, reading: str, seeds) -> list[str]:
+    """Exact inventory: the products of (truth, reading) are exactly the declared seeds; no partial, no extra."""
+    out_dir = Path(out_dir)
+    stem = product_name(truth, reading, 0).rsplit("_", 1)[0] + "_"
+    left = sorted(p.name for p in out_dir.glob(stem + "*.partial-*"))
+    if left:
+        raise Refusal(f"partial products are present: {left[:3]}")
+    have = sorted(p.name for p in out_dir.glob(stem + "*.npz"))
+    want = sorted(product_name(truth, reading, s) for s in seeds)
+    if have != want:
+        raise Refusal(f"{truth}/{reading}: {len(have)} products, not exactly the {len(want)} declared "
+                      f"(missing {sorted(set(want) - set(have))[:3]}, extra {sorted(set(have) - set(want))[:3]})")
+    return want
+
+
+def capture(out_dir: Path, truth: str, reading: str, seeds, U, f, deltas, X_T) -> dict:
+    """The capture (ll5d_b.toy_errors' arithmetic, in the declared seed order, after the exact inventory):
+    E = fd_1b_score.surrogate(U x̂, draws, deltas, f, X_T) - U T_{t,g}, with X_T truth k's central integrals. It does
+    not rebuild C_T (§2). Covariance rank is reported; below 16 is flagged."""
+    import json
+    import numpy as np
+    import fd_1b_inv as inv
+    import fd_1b_score as fs
+    _nd()
+    names = inventory(out_dir, truth, reading, seeds)
+    X_raw, X_true, draws = [], [], []
+    for n in [product_name(truth, reading, s) for s in seeds]:
+        with inv.open_noatime(Path(out_dir) / n) as fh:
+            z = np.load(fh, allow_pickle=False)
+            X_raw.append(np.asarray(U, float) @ np.asarray(z["xsec_flat"], float))
+            X_true.append(np.asarray(U, float) @ np.asarray(z["xtrue_flat"], float))
+            draws.append(json.loads(str(z["meta"]))["draw"])
+    X_hat = fs.surrogate(np.array(X_raw), draws, deltas, f, X_T)
+    E = np.asarray(X_hat - np.array(X_true), float)
+    rank = int(np.linalg.matrix_rank(np.cov(E, rowvar=False, ddof=1))) if E.shape[0] > 1 else 0
+    return {"E": E, "X_T": np.asarray(X_T, float), "f": np.asarray(f, float), "X_true": np.array(X_true),
+            "seeds": np.asarray(list(seeds), np.int64), "draws": draws, "products": names,
+            "cov_rank": rank, "cov_full_rank": rank == E.shape[1]}
