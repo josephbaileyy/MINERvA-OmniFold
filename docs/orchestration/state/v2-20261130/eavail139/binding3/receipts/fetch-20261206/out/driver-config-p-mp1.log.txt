@@ -1,0 +1,28 @@
+[b3] start 2026-12-06T03:16:14Z host nid006669 job 62727334 python 3.11.14 pilot False
+[b3] env-sha 700c2dbad09dd0209e404408ec4d7761468eeb1fcc5d9d20b61d66197d6b55fd (285 conda packages)
+[b3] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b3] verify-00 clean (2.0 s)
+[b3] verify-01 clean (5.7 s)
+[b3] verify-02 clean (1.9 s)
+[b3] verify-03 clean (5.1 s)
+[b3] verify-04 clean (1.7 s)
+[b3] verify-05 clean (4.4 s)
+[b3] verify-06 clean (1.7 s)
+[b3] verify-07 clean (4.4 s)
+[b3] verify-08 clean (1.7 s)
+[b3] verify-09 clean (4.5 s)
+[b3] verify-10 clean (1.7 s)
+[b3] verify-11 clean (4.4 s)
+[b3] verify-12 clean (1.7 s)
+[b3] verify-13 clean (4.3 s)
+[b3] verify-14 clean (1.7 s)
+[b3] verify-15 clean (4.3 s)
+[b3] verify-16 clean (1.7 s)
+[b3] verify-17 clean (4.3 s)
+[b3] verify-18 clean (1.7 s)
+[b3] verify-19 clean (4.4 s)
+[b3] verify-20 clean (1.7 s)
+[b3] verify-21 clean (4.4 s)
+[b3] copy-mc clean (12.1 s)
+[STOP] patch-mp1_em_p1: stdout is not one JSON object
+[b3] end 2026-12-06T03:24:44Z exit 11
