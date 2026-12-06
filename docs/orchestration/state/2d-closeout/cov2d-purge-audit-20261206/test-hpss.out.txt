@@ -1,0 +1,10 @@
+# python3 -I -B test_cov2d_protected_hpss.py
+# run: 2026-12-06T17:10:17Z host=DN51qo41 Python 3.12.2
+# sha256 f50c1d9dac0b55354bab56737a5aae1a4dd94e2f3f2cc457459c387887083927  cov2d_protected_hpss.sh
+# sha256 3b484e94f26e2cb6f54df5120c9e36e36548dd0807c17ce0ff53370c2d97b0b6  test_cov2d_protected_hpss.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 18.393s
+
+OK
+# exit 0

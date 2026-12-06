@@ -1,0 +1,28 @@
+# python3 -I -B mutants_cov2d_protected_hpss.py
+# run: 2026-12-06T17:02:28Z
+# sha256 f50c1d9dac0b55354bab56737a5aae1a4dd94e2f3f2cc457459c387887083927  cov2d_protected_hpss.sh
+KILLED original opened without O_NOATIME
+KILLED original opened following links
+KILLED atime not compared
+KILLED protected check dropped
+KILLED realpath check dropped
+KILLED protected list sha not checked
+KILLED existing lane accepted
+KILLED staged step failure ignored
+KILLED tar made from the originals' tree
+KILLED local tar listing not compared
+KILLED quota not enforced
+KILLED existing archive name accepted
+KILLED hsi put failure ignored
+KILLED hashverify ignored
+KILLED retrieved tar cmp ignored
+KILLED final originals check ignored
+KILLED rename failure ignored
+KILLED renamed despite a failed check
+EXPECTED-SURVIVOR fstat not compared (a race between lstat and open)
+EXPECTED-SURVIVOR short read accepted (a file changing during the read)
+EXPECTED-SURVIVOR non-regular original accepted (os.read of a directory raises; a FIFO would block: realpath and lstat run first)
+EXPECTED-SURVIVOR extracted-member sha ignored (redundant: the retrieved tar is cmp'ed byte for byte first)
+EXPECTED-SURVIVOR extracted count ignored (redundant with the cmp and the member sha)
+total 18 killed 18; declared expected survivors 5
+# exit 0
