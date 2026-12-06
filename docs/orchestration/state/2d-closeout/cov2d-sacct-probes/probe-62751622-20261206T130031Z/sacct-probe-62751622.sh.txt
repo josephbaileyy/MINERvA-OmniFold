@@ -1,0 +1,19 @@
+#!/bin/bash
+# cov2d sacct-only probe of job 62751622 (GO DIRECTOR-GO-20261206-COV2D-SACCTPROBE-62751622), under the held window
+# ACK-COV2D-FDBA0NJOB-20261206T121330Z. One ssh; the remote command is exactly the director's; no file read or written remotely.
+# usage: sacct-probe-62751622.sh OUTDIR   (OUTDIR must not exist)
+set -u
+O=${1:?OUTDIR}
+[ "$(date -u +%Y%m%d%H%M%S)" -ge 20261206130000 ] || { echo "REFUSED: before 13:00Z"; exit 2; }
+[ -e /Users/josephbailey/.cov2d/window.lock ] || { echo "REFUSED: the held window lock is gone"; exit 2; }
+/usr/bin/grep -qx 'token=ACK-COV2D-FDBA0NJOB-20261206T121330Z' /Users/josephbailey/.cov2d/window.lock || { echo "REFUSED: the lock is not this window's"; exit 2; }
+mkdir "$O" || exit 3
+RC='sacct -X -n -P -j 62751622 -o JobID,JobName,State,Start,End,ElapsedRaw'
+printf '%s\n' "$RC" > "$O/remote-command.txt"
+shasum -a 256 "$0" > "$O/script-sha256.txt"
+echo "DIRECTOR-GO-20261206-COV2D-SACCTPROBE-62751622" > "$O/go.txt"
+date -u +%FT%TZ > "$O/start_utc.txt"
+/usr/bin/ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 saul.nersc.gov "$RC" < /dev/null > "$O/sacct.txt" 2> "$O/sacct.err"
+echo $? > "$O/rc.txt"
+date -u +%FT%TZ > "$O/end_utc.txt"
+echo "rc=$(cat "$O/rc.txt")"
