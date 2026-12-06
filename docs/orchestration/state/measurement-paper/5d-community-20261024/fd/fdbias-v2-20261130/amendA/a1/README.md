@@ -1,4 +1,4 @@
-# A1, the toy driver (package; DRAFT, NOT BOUND)
+# A1, the toy driver (package v2, after read a1-1; DRAFT, NOT BOUND)
 
 **By** limitation-resolver. Design: `A1-DESIGN-DRAFT-20261206.md`, accepted by the director on 2026-12-06, with the
 two-process split approved the same day. Rev 2 §7 A1 (`../../AMENDMENT-A-DRAFT-20261202.md:277-295`), §2 (`:56-73`),
@@ -31,26 +31,41 @@ LL5D's path imports `fd_1b_c2`, which imports `2d-unfolding/cov2d/cov2d.py` (`ll
 hashes it at `:554`). That module is on the bound core's denylist, so the core refuses any scope in a process that has
 LL5D's path loaded. The director approved the split, with no denylist exception.
 
-1. **The r-stage** imports only the core, the adapters, `fd_1b_toys` and `s5e_candidate`.
+1. **The r-stage** imports only the core, the adapters, `fd_1b_toys`, `s5e_candidate` and `s5c_unfold`.
    - It runs `prepare_r()` (`s5e_candidate.install(fd_1b_toys.CONFIG)`, which installs `ratio_nd`).
-   - It opens the truth's scope: `fdbias_core.open_bound` plus `adapted`, with adapter (i), (ii) or (iii), or none for
-     a native truth.
-   - It writes `r_<truth>.npy` (float64 LE) and `r_<truth>.json`. The JSON records the truth, k, the bound commit, the
-     ratio pin, the inputs' sha256, the row count, `r_sha256`, `applied_vector_sha256`, the zero count and the read set.
-   - It refuses if `ll5d` or `fd_1b_c2` is loaded in the process.
-2. **The toy-stage** runs LL5D's unchanged path.
-   - It runs `prepare()`, exactly `ll5d_b.run_unfold`'s setup (`ll5d_b.py:296-298`).
-   - `load_r()` accepts r only when the record's inputs pin equals the world's and the file's sha256 equals
-     `r_sha256`, before decoding.
-   - It never imports the core.
+   - It reads the inputs itself: their sha256 must equal the pin before decoding, so the digest is derived, never
+     supplied.
+   - It opens the truth's scope (`open_bound` plus `adapted`, with adapter (i), (ii) or (iii), or none for a native
+     truth).
+   - It writes `r_<truth>.npy` (float64 LE) and `r_<truth>.json`. The record holds the truth, k, the bound commit, the
+     ratio pin, the inputs pin, the row count, `r_sha256`, `applied_vector_sha256`, the zero count, `external_npz`, the
+     ρ npz sha for fine truths, the code shas of every module it runs, and the read set.
+   - It refuses if `ll5d` or `fd_1b_c2` is loaded.
+2. **The toy-stage** runs LL5D's unchanged path and never imports the core.
+   - `prepare()` is exactly `ll5d_b.run_unfold`'s setup (`ll5d_b.py:296-298`).
+   - `toy_preflight()` runs C-BLIND and installs the C-ALLOW hook. It requires nd-unfolding and A1's directory clean,
+     with HEAD equal to the records' bound commit, which pins the bound LL5D / FD-1B modules by commit. It then runs the
+     denominator identities as a STOP.
+   - `toy_stage` and `central_stage` take ONLY the r files and get r through `load_r`. `load_r` checks schema, truth,
+     k, bound_commit == HEAD, the ratio pin, a non-empty read set, the inputs pin and rows against the world, the
+     file sha256 before decoding, the applied-vector sha256, an optional binding pin on the record file, and A0
+     coverage: r > 0 on every required (reco- or truth-passing) row, as the director ruled on 2026-12-06.
+   - The products' meta carries the shas the call computed and LL5D's writer digests. A product whose provenance
+     differs is refused as stale on resume.
 
 ### The toy item
 
 The toy item is `ll5d_b.run_item`'s toy branch (`ll5d_b.py:261-274`) with r_k in place of `ll5d.truths_r`. To that it
 adds the ledger's seed check and LL5D's U·T ≤ 0 STOP per toy and reading.
 
-The capture applies `ll5d_b.toy_errors`' arithmetic after the exact inventory:
-`E = surrogate(U x̂, draws, deltas, f, X_T) − U T_{t,g}`. It records the covariance rank, and it does not rebuild C_T.
+The capture applies `ll5d_b.toy_errors`' arithmetic:
+`E = surrogate(U x̂, draws, deltas, f, X_T) − U T_{t,g}`.
+- U must be S1's functional.
+- X_T comes from truth k's central and seed-45 products, through the seed check.
+- The deltas come from S1's lateral blocks, by `ll5d_b.remade`'s own lines (`:444-449`).
+- The seeds are the declared ones, in order.
+- Every product's meta must name this truth, reading, seed and applied vector, and partials refuse in either reading.
+- The covariance rank is flagged against 16. C_T is not rebuilt.
 
 ## Controls and their tests
 
@@ -68,7 +83,7 @@ The capture applies `ll5d_b.toy_errors`' arithmetic after the exact inventory:
 | covariance rank | reported and flagged in the capture (`cov_full_rank`) |
 | C-ALLOW | `test_c_allow_primary_refuses_second_entry_needs_an_ancestor_commit`; `test_every_tracked_copy_of_a_table_has_a_guarded_name` (by content) |
 | C-BLIND | `test_c_blind` (rev 2 `105d826a…` and (b1) `00e934e5…`) |
-| C-SIGN, F3's disposition | `test_c_sign` (PASS; INVALID on a 1e-11 miss, on 1 + σ ≤ 0, on a NaN) |
+| C-SIGN, F3's disposition | `test_c_sign`: PASS; INVALID on a 1e-11 miss, 1 + σ ≤ 0, a NaN, UT or X_Tk ≤ 0, a shape mismatch, and a non-finite lhs. The tolerance is anchored to the stored r with A0's floor: 1e-12·\|r\| + 1e-15·max\|r\|, a prospective choice ruled 2026-12-06 |
 | the split | `test_r_stage_never_loads_cov2d`, `test_r_stage_refuses_where_ll5d_is_loaded`, `test_load_r_refuses_a_wrong_inputs_sha_truth_or_file`, `test_r_stage_record`, `test_load_r_round_trip` |
 
 ## A7_mnvtune: r ≡ 1 (the director asked for this in the package)
@@ -88,7 +103,14 @@ The capture applies `ll5d_b.toy_errors`' arithmetic after the exact inventory:
 - A1's r record carries `applied_vector_sha256`: the sha256 of the canonical float64 LE bytes in row order, which is
   the operand the partition record holds (`:94-96`).
 
+## Mutants
+
+`mutants_a1_toys.py` applies rev 2 §7 A1's own-target rule: each of its 66 mutants names its target test(s), and it
+counts as killed only if a target fails. The dispatch subprocess records every step's failure, rather than aborting
+`setUpClass`, so a crash cannot pass for a kill (read a1-1).
+
 ## Reads
 
-One round once the receipts are green: codex-school2 (gpt-6.2-sol) and one of Sonnet 5.5 or codex-school (the
-director, 2026-12-06; Grok's plan ended on 2026-12-05).
+- Round 1 (`reads/a1-1/`): codex-school2 said NOT READY and Sonnet 5.5 said READY AFTER FIXES. The director
+  accepted all eight fixes, and v2 implements them.
+- Next: a closure check by each family on its own items, under the stop rule.
