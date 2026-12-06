@@ -28345,6 +28345,13 @@ docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-d
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/asc_flux_k.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-cond/env.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/scoping-20261202/receipts/tier3-design-covariance-message.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/ORDER3-SCOPING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/eavail139_order3_atime.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/mutants_eavail139_order3_atime.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/receipts/mutants-first-pass.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/receipts/mutants.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/receipts/test-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/scoping-order3/test_eavail139_order3_atime.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r1b/DISPOSITIONS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r1b/codex/model.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
