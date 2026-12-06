@@ -1,0 +1,39 @@
+You are an independent reviewer of a short amendment text. This review is READ-ONLY:
+- Never write, edit or delete any file.
+- Read only inside this directory. ./inputs is a git archive of the repository at the commit in BASE.txt. Data products are absent.
+- Do not run code. Give your answer only as your final reply.
+
+CONTEXT
+FDBIAS Amendment A §7 defines A0-N, a check that the "truth adapter" reproduces each legacy product's truth array (xtrue_flat).
+- The bound draft (inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/AMENDMENT-A-DRAFT-20261202.md:226-263, especially :234-238) required every product of a truth to agree with a reference product to 1e-9.
+- A0-N part 1 ran that rule on the 201 legacy products (amendA/a0n/a0n-run-1/out-a0n.ePNvo3/a0n.jsonl):
+  - 10 of 11 truths FAILED;
+  - the failing bins equalled the support-mask mismatches;
+  - the totals differed by 1e-6 to 1e-5.
+- The diagnosis (amendA/a0n/README.md) is that each product's truth is a seed-chosen half-MC estimate:
+  - nd-unfolding/s5n_pseudo.py:117-186;
+  - nd-unfolding/s5c_pseudo.py:44-51 and 278-281;
+  - nd-unfolding/s5p_nullexp.py:240-248 and 310-320.
+- The director ruled for option (a): PAIRED, with a deterministic recompute.
+- The replacement text is fd-bias-v2-20261130/AMENDMENT-A-S7-PAIRED-DRAFT-20261206.md (the DRAFT under review).
+
+QUESTIONS. Answer YES / NO / UNSURE, with file:line evidence. Be concise.
+
+1. Does the code support the diagnosis that each product's xtrue_flat depends on its seed through half_mask(n, split_key_for(seed))? Check:
+   - s5n_pseudo's batch path (:460-471);
+   - s5p_nullexp's per-seed loop and build();
+   - whether anything else in true_xsec depends on the seed.
+   Is anything other than the split seed-dependent, for example the Poisson draws?
+
+2. Is the paired rule well-defined and sufficient?
+   - Can the recompute reproduce each product exactly from the pinned of_inputs_5d.npz, the product's seed and split_key, and r rebuilt from the committed hypothesis or ratio files (plus the fine ρ npz for the A7 truths)?
+   - Name any input the draft omits that true_xsec or the producer's r construction needs. Look at truth_weight, eavail_ratio_weight, s5p_truths.hypothesis_weight, and the "hypothesis" path in s5p_nullexp, including the alternative and expectation options.
+   - Is the 1e-9 tolerance appropriate for a recompute that uses the same code but possibly a different numpy version or platform?
+
+3. Does the draft correctly keep everything else in §7 unchanged? Is the closure (pvl, row 3) treatment adequate, or underspecified?
+
+4. Does FD-F0 (nd-unfolding/fd_f0_regrade.py:700-724) indeed grade each product against its own xtrue, so that nothing downstream changes?
+
+5. Any wording that overclaims, or that a reviewer would read as a rule change beyond §7:234-238?
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).

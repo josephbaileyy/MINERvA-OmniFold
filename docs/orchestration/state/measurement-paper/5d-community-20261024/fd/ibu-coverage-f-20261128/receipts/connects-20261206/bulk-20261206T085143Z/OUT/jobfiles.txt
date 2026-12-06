@@ -1,0 +1,4 @@
+/pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpu_bulk_1-20261206T085225Z.sbatch
+/pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpu_bulk_2-20261206T085242Z.sbatch
+/pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpu_bulk_3-20261206T085301Z.sbatch
+/pscratch/sd/j/josephrb/ibucov-f-run2/jobs/ibucovf_gpu_bulk_4-20261206T085320Z.sbatch

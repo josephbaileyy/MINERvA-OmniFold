@@ -1,0 +1,50 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-06T04:58:28Z",
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+  "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "expect": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "size": 4825716683,
+  "seconds": 5.0,
+  "end": "2026-12-06T04:58:33Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-06T04:58:33Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "expect": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "size": 1548458731,
+  "seconds": 1.6,
+  "end": "2026-12-06T04:58:35Z"
+ },
+ {
+  "step": "rerun-bkg",
+  "kind": "rerun",
+  "start": "2026-12-06T04:58:35Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/bkg/bkg_dump.npz": "18f3088bde7c18ecf8a15e62286ad44706571c55c4b3035666a4735ba2d42bef"
+  },
+  "seconds": 50.7,
+  "end": "2026-12-06T04:59:26Z"
+ },
+ {
+  "step": "rerun-rep5",
+  "kind": "rerun",
+  "start": "2026-12-06T04:59:26Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/rep5/data_b26_j126.npz": "94098b123331156c56c02467ee580efcbef94913b6cdffa903561fa9d3efee9f",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/rep5/data_b27_j127.npz": "958b69adc716db8ecd09ed053b2d3f537c4662908b66d654f947708632636a31",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/rep5/data_b28_j128.npz": "1fe1e09f3022d32a8948dbbe73899891b4a82b9b5fdbb76366f7b8d8085fc489",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/rep5/data_b29_j129.npz": "2601f81a9ceae42d6a259e19ea2380d50fb7be120852cd66e65357e706ca241b",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/rep5/data_b30_j130.npz": "17a3daffde6c7826ec6cc12236e51b3be159f66e292185d7d2f1604ebae4d047"
+  },
+  "seconds": 3715.0,
+  "end": "2026-12-06T06:01:21Z"
+ }
+]

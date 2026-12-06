@@ -38,11 +38,21 @@ its database, so it sets up from a private `PRODUCTS` directory.
 
 `root-schemas.json` holds the two schemas a published gst must match: gntpc's (`gst`), for the task gsts, and
 hadd's (`gst_merged`), for `out/gst/*_ALL.gst.root`. A schema is its keys (class, name, title, less the file's own
-records) and its StreamerInfo's sha256. Both are `null` until B3's replay records them from its 100-event gst and
-that gst's hadd (`replay.json` `gst_schema` and `gst_merged_schema`) and the director confirms them. Until then
-`pg_generate.sh` refuses before any step. The confirm also checks cov2d's condition (RULINGS-A2.md, round 4): for
-every allowlisted file type, B3's decoded scan gives an int32 count consistent with chance, and neither schema has a
-branch or object carrying the run number.
+records), its StreamerInfo's streamers `[class, version, checksum]` and its lists `[name, count]` (round 19).
+`pg_generate.sh` refuses before any step while either schema is unset.
+
+Both were filled on 2026-12-06, after the director's confirm. They come from B3 run 14's replay, run on its
+100-event gst and that gst's hadd: `replay.gst_schema` and `replay.gst_merged_schema` in receipt 1be59139.
+`fill_root_schemas.py` wrote them:
+```
+python3 -I fill_root_schemas.py ../install/pg-replay-g2111a.py.out 1be5913936423a255fcbf791c8945c4048c6ada8459bdd515ffd9b0fcc18bbe4
+```
+`_source` names the receipt and its sha. `cvmfs_revision` is the replay's CVMFS revision. It is informational, and
+no check reads it (test_covfix_pg.RootSchemasFilled).
+
+The confirm also checked cov2d's condition (RULINGS-A2.md, round 4): for every allowlisted file type, B3's decoded
+scan gives an int32 count consistent with chance, and neither schema has a branch or object carrying the run
+number (RULINGS-A2.md, B3 run 14).
 
 ## Reproducing
 

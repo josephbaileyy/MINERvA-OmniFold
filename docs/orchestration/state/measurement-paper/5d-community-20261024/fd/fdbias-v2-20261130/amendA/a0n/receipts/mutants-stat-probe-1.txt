@@ -1,0 +1,16 @@
+# stat_probe.py sha256 806e35de6f0caa1bce49b20a09d86351cbb3bcb3ac3cf704f066eed4c8c857a9; test_stat_probe.py sha256 9e61d04dfd6d412f609a1f5fc9ca9f6b50f0c49b1c1d0c4696ef5dfa246e9c90; mutants_stat_probe.py sha256 41d0cb41e7b1b019d2d1ee15013bd7a472f06ae9d09130dc7d6fab9f365ab03e; 2026-12-06T04:33:01Z
+BASELINE rc=0 failed=[]
+readset-pin-gone: KILLED rc=1 by=['test_readset_pin_and_count']
+row-count-gone: KILLED rc=1 by=['test_readset_pin_and_count']
+relative-path-gone: KILLED rc=1 by=['test_readset_pin_and_count']
+protected-count-gone: KILLED rc=1 by=['test_check_refuses_every_relation']
+relation-ancestor-gone: KILLED rc=1 by=['test_check_refuses_every_relation']
+relation-over-gone: KILLED rc=1 by=['test_check_refuses_every_relation']
+ancestors-excludes-self: KILLED rc=1 by=['test_check_refuses_every_relation']
+hits-ignored: KILLED rc=1 by=['test_check_refuses_every_relation']
+absent-as-present: KILLED rc=1 by=['test_probe_present_absent_and_sizes']
+size-mismatch-as-match: KILLED rc=1 by=['test_probe_present_absent_and_sizes']
+lstat-to-stat: KILLED rc=1 by=['test_symlink_is_reported_not_followed']
+refusal-rc0: KILLED rc=1 by=['test_main_check_and_refusal']
+TALLY killed=12 survived=0 of 12
+RC=0

@@ -1,0 +1,12 @@
+# the deploy clone's size bound (fill_connect_job.py NEED_BYTES): measured on the lane's checkout at 888621c465671d45e214e6fe80d5f18ca83f85f0, 2026-12-06T08:17:07Z
+# git count-objects -v:
+count: 4826
+size: 79056
+in-pack: 150298
+packs: 12
+size-pack: 664545
+prune-packable: 0
+garbage: 0
+size-garbage: 0
+# git ls-tree -r -l HEAD | sum of blob sizes:
+tree_bytes 1270689705

@@ -1,0 +1,162 @@
+# truthpath_diff.py b2f8bd6806160ed36778a5fe8c55591ad17ac0c2a12416917e2387410fb905f3; --ref origin/main = 6670ab857497b55ab4065d9cb57e9beb913175cb; 2026-12-06T07:27:42Z
+{"all_truth_paths_identical": false, "files": {"nd-unfolding/pv-ladder/pvl_lib.py": {"detail": [{"commit": "c6007dea3f6a", "date": "2026-10-24", "file_sha256": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481", "names": ["FINE", "RATIO_SCHEMA", "cell_index", "closure_inputs", "flat_index", "npz_axes", "row_weight"], "roots_missing": [], "truth_path_sha256": "62ab466edbe62c82f1f03fdc1f5f23631e8100f3b11ae1c50f495bc264de8c81"}, {"commit": "06436fb328b5", "date": "2026-10-24", "file_sha256": "2be72153752e4ae9e9b9b25a376e2c661940d8caefc6dfbb12ff403f0bccbe90", "names": ["FINE", "RATIO_SCHEMA", "cell_index", "closure_inputs", "flat_index", "npz_axes", "row_weight"], "roots_missing": [], "truth_path_sha256": "62ab466edbe62c82f1f03fdc1f5f23631e8100f3b11ae1c50f495bc264de8c81"}], "distinct_truth_paths": 1, "truth_path_identical": true, "versions": 2}, "nd-unfolding/s5c_pseudo.py": {"detail": [{"commit": "55759309cfc6", "date": "2026-09-25", "file_sha256": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d", "names": ["AXIS", "half_mask", "split_key_for", "truth_weight"], "roots_missing": [], "truth_path_sha256": "7c6e9a9823163b341facb23442762cb724793411acd2a502fe00fc74acfbbfca"}, {"commit": "e843b41fac8a", "date": "2026-09-25", "file_sha256": "e423aaaeef1f0c938e9ac53c955eb0e58bb6b29f1680eac4ba33d4d73e7e4820", "names": ["AXIS", "half_mask", "split_key_for", "truth_weight"], "roots_missing": [], "truth_path_sha256": "86f77500615dea7205b738781032d5c56fd056001b4241e7ed75db2958ca47f5"}, {"commit": "416822286927", "date": "2026-09-25", "file_sha256": "52f2740fd90fe08b8e5e0826c334da5b48a0c30e981beb35b5796032eda7aec6", "names": ["AXIS", "half_mask", "split_key_for", "truth_weight"], "roots_missing": [], "truth_path_sha256": "86f77500615dea7205b738781032d5c56fd056001b4241e7ed75db2958ca47f5"}, {"commit": "c29dde25c323", "date": "2026-09-25", "file_sha256": "9f2329c2bd199602ebecc249780cc67df3f502849f5f0ec51628529777b16240", "names": ["AXIS", "half_mask", "split_key_for", "truth_weight"], "roots_missing": [], "truth_path_sha256": "86f77500615dea7205b738781032d5c56fd056001b4241e7ed75db2958ca47f5"}, {"commit": "94d7658f5996", "date": "2026-09-25", "file_sha256": "e8acfa55c1049afd595d372c789611387557f95cb35f6e02444d5c1759492562", "names": ["AXIS", "half_mask", "split_key_for", "truth_weight"], "roots_missing": [], "truth_path_sha256": "86f77500615dea7205b738781032d5c56fd056001b4241e7ed75db2958ca47f5"}, {"commit": "2f4432d617aa", "date": "2026-09-24", "file_sha256": "fd9f788ff48b8d25cfd25957bfbe39532004c1588deaf37e37c2f0f72e3eac4c", "names": ["AXIS", "half_mask", "truth_weight"], "roots_missing": ["split_key_for"], "truth_path_sha256": "0227b78535b21f58de4bb9254a6592b7c17f4c6d4d79bd2adff33e1996a098ab"}], "distinct_truth_paths": 3, "truth_path_identical": false, "versions": 6}, "nd-unfolding/s5c_unfold.py": {"detail": [{"commit": "50402c0a3b50", "date": "2026-09-24", "file_sha256": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968", "names": ["load_inputs"], "roots_missing": [], "truth_path_sha256": "655de551a0eacd82db2ffc08f49772293a0820d1b37c9f219424cbec4562a8bb"}], "distinct_truth_paths": 1, "truth_path_identical": true, "versions": 1}, "nd-unfolding/s5e_deform.py": {"detail": [{"commit": "700797e3623f", "date": "2026-09-25", "file_sha256": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f", "names": ["AXIS_NAMES", "install_ratio_truth", "ratio_weight"], "roots_missing": [], "truth_path_sha256": "fd7c70c1318fef83f5a84ea060263d7053b0221d40d6a746745e7c5d42a9858b"}], "distinct_truth_paths": 1, "truth_path_identical": true, "versions": 1}, "nd-unfolding/s5n_pseudo.py": {"detail": [{"commit": "82dc15175edb", "date": "2026-09-25", "file_sha256": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c", "names": ["AXIS", "BKG_SPLIT_SALT", "bkg_split_key", "build_pseudo", "eavail_ratio_weight", "fid_mask", "true_xsec", "truth_weight"], "roots_missing": [], "truth_path_sha256": "0ab446526a9d5fdf25344c733c6ebcc673cc65bcee867221c24ef98080e04c0e"}, {"commit": "f3ab74f78ecf", "date": "2026-09-25", "file_sha256": "75a5e8b9c979e5c6f8944440321e8eb1e94ded3147e543a18a36ccf739e3e111", "names": ["AXIS", "BKG_SPLIT_SALT", "bkg_split_key", "build_pseudo", "eavail_ratio_weight", "fid_mask", "true_xsec", "truth_weight"], "roots_missing": [], "truth_path_sha256": "8211033dc4dc0b8194f64433042e49685c5090b7b719915c8532006bb6c445ca"}, {"commit": "430413eb0004", "date": "2026-09-25", "file_sha256": "ec5ac3ed20d5c788752479cd41f8ec64dba1787ba1526b95a6bca399732ceaf3", "names": ["AXIS", "BKG_SPLIT_SALT", "bkg_split_key", "build_pseudo", "eavail_ratio_weight", "fid_mask", "true_xsec", "truth_weight"], "roots_missing": [], "truth_path_sha256": "8211033dc4dc0b8194f64433042e49685c5090b7b719915c8532006bb6c445ca"}], "distinct_truth_paths": 2, "truth_path_identical": false, "versions": 3}, "nd-unfolding/s5p_truths.py": {"detail": [{"commit": "b1e6e3b91c5b", "date": "2026-09-27", "file_sha256": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913", "names": ["cell_of", "coarse_cells", "coarse_weight", "cond_weight", "fine_weight", "hypothesis_weight", "install", "load_fine_rho", "sha256"], "roots_missing": [], "truth_path_sha256": "55fa562321a6d76bdf96380336793c6b5df48a4626b2a815b36939254754091b"}, {"commit": "4d30c8ebe1a3", "date": "2026-09-27", "file_sha256": "f0b16e32de473928210ec36dbc7285b64ec86ab555eb622d42cd958240ccb2a6", "names": ["cell_of", "coarse_cells", "coarse_weight", "cond_weight", "fine_weight", "hypothesis_weight", "install", "load_fine_rho", "sha256"], "roots_missing": [], "truth_path_sha256": "55fa562321a6d76bdf96380336793c6b5df48a4626b2a815b36939254754091b"}, {"commit": "66cf3129a107", "date": "2026-09-27", "file_sha256": "da60de3faf9972e58d5a980a20aec9c1c367aa06cfae7c41dabadbb53bb8ff2b", "names": ["cell_of", "coarse_cells", "coarse_weight", "cond_weight", "fine_weight", "hypothesis_weight", "install", "load_fine_rho", "sha256"], "roots_missing": [], "truth_path_sha256": "e09eb239b5decfff6d67d622f8a50a7aa7cd0a0a7bc5a89a8514964a932c7f89"}, {"commit": "969cd885f139", "date": "2026-09-26", "file_sha256": "6c6dbc052785fbcbb37f0a1475d6222ed264fd67a3f7741df45c5233a34d0632", "names": ["cell_of", "coarse_cells", "coarse_weight", "cond_weight", "install"], "roots_missing": ["hypothesis_weight", "load_fine_rho"], "truth_path_sha256": "8185c98f80ea27e2c69f6c807c3449bd361c0bfc699f0fffd2a7080602aec819"}, {"commit": "29455b100eda", "date": "2026-09-26", "file_sha256": "16997b63ab5ca87835f34c5f1865a9318aa859d04aa8ba8ee3d1347e0f15688b", "names": ["cell_of", "coarse_cells", "coarse_weight", "cond_weight", "install"], "roots_missing": ["hypothesis_weight", "load_fine_rho"], "truth_path_sha256": "8185c98f80ea27e2c69f6c807c3449bd361c0bfc699f0fffd2a7080602aec819"}, {"commit": "3669be380043", "date": "2026-09-26", "file_sha256": "09d7f7afff78c7a86982fde1926dec2f207d16656a4f8a65c12e3695d4aa8f66", "names": ["cell_of", "coarse_cells", "coarse_weight", "cond_weight", "install"], "roots_missing": ["hypothesis_weight", "load_fine_rho"], "truth_path_sha256": "8185c98f80ea27e2c69f6c807c3449bd361c0bfc699f0fffd2a7080602aec819"}], "distinct_truth_paths": 3, "truth_path_identical": false, "versions": 6}, "nd-unfolding/xsec_nd.py": {"detail": [{"commit": "21f2a003010c", "date": "2026-06-03", "file_sha256": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5", "names": ["_bin_volume", "_broadcast_along", "extract_cross_section_nd"], "roots_missing": [], "truth_path_sha256": "700c079c0e3c1540bf54eb22246afcf17168a358d6567f0ff9a4522eed66d16c"}], "distinct_truth_paths": 1, "truth_path_identical": true, "versions": 1}}, "ref": "6670ab857497b55ab4065d9cb57e9beb913175cb"}
+RC=0
+# the truth-path diffs between each file's distinct versions (unified, 1 line of context)
+===== nd-unfolding/s5n_pseudo.py: f3ab74f78ecf -> 82dc15175edb
+--- 
++++ 
+@@ -42,5 +42,10 @@
+ def build_pseudo(inputs: dict, bkg: dict, truth: str, amplitude: float, split_key: int, pseudo_seed: int,
+-                 ratio: dict | None = None, no_background: bool = False) -> tuple[dict, np.ndarray, dict]:
++                 ratio: dict | None = None, no_background: bool = False,
++                 prior_matches_truth: bool = False) -> tuple[dict, np.ndarray, dict]:
+     """One negweight-refined repeated experiment before refinement: the observed rows with their counts,
+-    the template rows with their weights, the unfolding MC (half A), and the true cross section."""
++    the template rows with their weights, the unfolding MC (half A), and the true cross section.
++
++    ``prior_matches_truth`` (DEVELOPMENT DIAGNOSTIC): half A's w_truth and w_reco also carry r, so the
++    unfolding prior IS the truth model. A correct pipeline then closes up to statistical noise; a
++    departure residual that survives it is a construction defect, one that vanishes is prior dependence."""
+     edges = inputs["edges"]
+@@ -66,2 +71,3 @@
+     a = ~is_b
++    ra = r[a] if prior_matches_truth else 1.0
+     exp = {
+@@ -69,3 +75,3 @@
+         "pass_reco": inputs["pass_reco"][a], "pass_truth": inputs["pass_truth"][a],
+-        "w_truth": 2.0 * inputs["w_truth"][a], "w_reco": 2.0 * inputs["w_reco"][a],
++        "w_truth": 2.0 * inputs["w_truth"][a] * ra, "w_reco": 2.0 * inputs["w_reco"][a] * ra,
+         "obs": obs[keep], "obs_counts": counts[keep], "tmpl": tmpl[tkeep], "tmpl_w": tmpl_w[tkeep],
+===== nd-unfolding/s5c_pseudo.py: e843b41fac8a -> 55759309cfc6
+--- 
++++ 
+@@ -15,3 +15,7 @@
+     weighted mean zero (so the (E_avail, W) marginal of the reweighted truth equals the nominal one
+-    to rounding; r > 0 for |a| < 0.5)."""
++    to rounding; r > 0 for |a| < 0.5). Only rows inside the 5D grid on every axis enter the cell statistics
++    and are reweighted (the rows np.histogramdd keeps for x_true); rows outside it, including the
++    -9999 gen sentinels of the input sample, keep r = 1. Before 2026-09-25 the sentinels entered the
++    statistics: 2,801 rows, which broke the in-grid marginal (EW5 1.128, EW36 0.981) and all but
++    removed the deformation in the lowest-E_avail row (independent review round 4)."""
+     if name == "nominal":
+@@ -25,2 +29,8 @@
+             raise ValueError("q3_given_eavail_w needs w_truth and |amplitude| < 0.5")
++        ok = np.ones(gen.shape[0], bool)
++        for k in range(gen.shape[1]):
++            e = np.asarray(edges[k], float)
++            ok &= (gen[:, k] >= e[0]) & (gen[:, k] <= e[-1])
++        rows = np.flatnonzero(ok)
++        gen = gen[rows]
+         ie = np.clip(np.searchsorted(edges[AXIS["eavail"]], gen[:, AXIS["eavail"]], side="right") - 1,
+@@ -31,3 +41,3 @@
+         n = int(cell.max()) + 1
+-        w = np.asarray(w_truth, float)
++        w = np.asarray(w_truth, float)[rows]
+         q = gen[:, AXIS["q3"]].astype(float)
+@@ -38,3 +48,5 @@
+         z = z - (np.bincount(cell, weights=w * z, minlength=n) / np.where(sw > 0, sw, 1))[cell]
+-        return 1.0 + amplitude * z
++        r = np.ones(ok.size)
++        r[rows] = 1.0 + amplitude * z
++        return r
+     raise ValueError(name)
+===== nd-unfolding/s5c_pseudo.py: 2f4432d617aa -> 94d7658f5996
+--- 
++++ 
+@@ -9,3 +9,9 @@
+     return (z & np.uint64(1)).astype(bool)
+-def truth_weight(name: str, gen: np.ndarray, edges: list, amplitude: float) -> np.ndarray:
++def truth_weight(name: str, gen: np.ndarray, edges: list, amplitude: float,
++                 w_truth: np.ndarray | None = None) -> np.ndarray:
++    """Declared truth reweights r(truth). ``q3_given_eavail_w`` changes the q3 dependence inside every
++    fine (E_avail, W) truth cell while preserving that cell's w_truth-weighted total exactly: within
++    each cell r = 1 + a z, where z is the cell-standardized q3, clipped to [-2, 2] and re-centred to
++    weighted mean zero (so the (E_avail, W) marginal of the reweighted truth equals the nominal one
++    to rounding; r > 0 for |a| < 0.5)."""
+     if name == "nominal":
+@@ -16,2 +22,23 @@
+         return 1.0 + amplitude * (np.clip(u, 0.0, 1.0) - 0.5)
++    if name == "q3_given_eavail_w":
++        if w_truth is None or abs(amplitude) >= 0.5:
++            raise ValueError("q3_given_eavail_w needs w_truth and |amplitude| < 0.5")
++        ie = np.clip(np.searchsorted(edges[AXIS["eavail"]], gen[:, AXIS["eavail"]], side="right") - 1,
++                     0, len(edges[AXIS["eavail"]]) - 2)
++        iw = np.clip(np.searchsorted(edges[AXIS["W"]], gen[:, AXIS["W"]], side="right") - 1,
++                     0, len(edges[AXIS["W"]]) - 2)
++        cell = ie * (len(edges[AXIS["W"]]) - 1) + iw
++        n = int(cell.max()) + 1
++        w = np.asarray(w_truth, float)
++        q = gen[:, AXIS["q3"]].astype(float)
++        sw = np.bincount(cell, weights=w, minlength=n)
++        mu = np.bincount(cell, weights=w * q, minlength=n) / np.where(sw > 0, sw, 1)
++        var = np.bincount(cell, weights=w * (q - mu[cell]) ** 2, minlength=n) / np.where(sw > 0, sw, 1)
++        z = np.clip((q - mu[cell]) / np.sqrt(np.where(var > 0, var, 1.0))[cell], -2.0, 2.0)
++        z = z - (np.bincount(cell, weights=w * z, minlength=n) / np.where(sw > 0, sw, 1))[cell]
++        return 1.0 + amplitude * z
+     raise ValueError(name)
++def split_key_for(seed: int) -> int:
++    """Batch mode: an MC split per experiment, so the unfolding half's finite-sample fluctuation is
++    regenerated with the data (declared in the contract); deterministic in the seed."""
++    return (seed * 0x9E3779B1 + 0x5C5C) % (2**61 - 1)
+===== nd-unfolding/s5p_truths.py: 66cf3129a107 -> 4d30c8ebe1a3
+--- 
++++ 
+@@ -65,4 +65,6 @@
+     raw = 1.0 + amplitude * (rho[np.ravel_multi_index(idx, [len(e) - 1 for e in fe])] - 1.0)
+-    if np.any(raw <= 0):
+-        raise ValueError("amplitude makes the reweight non-positive")
++    # zero is legitimate here (a generator empty in a fine cell empties the null truth there, amendment 6);
++    # only a negative weight is refused (s5p 2026-09-27: the NuWro fine null, rho_min = 0, was refused)
++    if np.any(raw < 0):
++        raise ValueError("amplitude makes the reweight negative")
+     r = np.ones(gen.shape[0])
+===== nd-unfolding/s5p_truths.py: 3669be380043 -> 66cf3129a107
+--- 
++++ 
+@@ -1 +1,3 @@
++def sha256(path: Path) -> str:
++    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+ def cell_of(coords: np.ndarray, edges: list) -> tuple[np.ndarray, list]:
+@@ -50,4 +52,29 @@
+     return r
++def load_fine_rho(ratio: dict) -> np.ndarray:
++    path = Path(ratio["rho_npz"]["path"])
++    if sha256(path) != ratio["rho_npz"]["sha256"]:
++        raise ValueError(f"{path}: digest differs from the fine-ratio file's")
++    return np.asarray(np.load(path, allow_pickle=False)["rho"], float)
++def fine_weight(gen: np.ndarray, edges: list, w_truth: np.ndarray, ratio: dict, amplitude: float = 1.0) -> np.ndarray:
++    fe = [np.asarray(e, float) for e in ratio["fine_edges"]]
++    for got, want in zip(fe, edges):
++        if not np.allclose(got, np.asarray(want, float)):
++            raise ValueError("the ratio's fine edges differ from the grid's")
++    rho = load_fine_rho(ratio)
++    ok, idx = cell_of(gen, edges)
++    raw = 1.0 + amplitude * (rho[np.ravel_multi_index(idx, [len(e) - 1 for e in fe])] - 1.0)
++    if np.any(raw <= 0):
++        raise ValueError("amplitude makes the reweight non-positive")
++    r = np.ones(gen.shape[0])
++    r[ok] = raw
++    return r
++def hypothesis_weight(gen: np.ndarray, edges: list, w_truth: np.ndarray, ratio: dict, amplitude: float = 1.0) -> np.ndarray:
++    """The null-truth reweight of a hypothesis file of either generator-null kind."""
++    if ratio.get("schema") == "s5p-fine-ratio/1":
++        return fine_weight(gen, edges, w_truth, ratio, amplitude)
++    if ratio.get("schema") == "s5p-coarse-ratio/1":
++        return coarse_weight(gen, edges, w_truth, ratio, amplitude)
++    raise ValueError(f"not a generator-null ratio file: {ratio.get('schema')}")
+ def install(s5n_pseudo) -> None:
+-    """Add truths ``cond_ratio`` and ``coarse_ratio`` to s5n_pseudo.truth_weight (resolved at call time)."""
++    """Add truths ``cond_ratio``, ``coarse_ratio`` and ``fine_ratio`` to s5n_pseudo.truth_weight (resolved at call time)."""
+     original = s5n_pseudo.truth_weight
+@@ -65,2 +92,6 @@
+             return coarse_weight(inputs["MCgen"], inputs["edges"], inputs["w_truth"], r, amplitude)
++        if name == "fine_ratio":
++            if r is None or r.get("schema") != "s5p-fine-ratio/1":
++                raise ValueError("fine_ratio needs an s5p-fine-ratio/1 file via --eavail-ratio")
++            return fine_weight(inputs["MCgen"], inputs["edges"], inputs["w_truth"], r, amplitude)
+         return original(name, inputs, amplitude, r)
+@@ -69,3 +100,3 @@
+     s5n_pseudo.truth_weight = dispatch
+-    for t in ("cond_ratio", "coarse_ratio"):
++    for t in ("cond_ratio", "coarse_ratio", "fine_ratio"):
+         if t not in s5n_pseudo.TRUTHS:

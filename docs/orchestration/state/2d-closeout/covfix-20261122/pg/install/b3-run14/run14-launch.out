@@ -1,0 +1,10 @@
+now 2026-12-06T01:42:04Z
+cert         Valid: from 2026-12-06T00:42:00 to 2026-12-07T00:43:43
+cert ends 2026-12-07T00:43:43Z; 82899 s left; need 9000 s
+54c0e15f6f9c68ec2ff817013f558c0db25e167faff2b7d45419fff25cadde8f  pg-node-launch.py
+8b1c41eba8eb0513b5ca07a278ad031702f36b9423dcbca050baf901132c6726  pg-replay-g2111a.py
+launch 2026-12-06T01:42:04Z
+pg-replay-g2111a.py rc=0; receipt valid (verdict GO); 1be5913936423a255fcbf791c8945c4048c6ada8459bdd515ffd9b0fcc18bbe4  pg-replay-g2111a.py.out; last marker: PG-MARK archive-sha ok t=0.032 utc=2026-12-06T01:42:07Z
+launcher rc=0
+1be5913936423a255fcbf791c8945c4048c6ada8459bdd515ffd9b0fcc18bbe4  pg-replay-g2111a.py.out
+end 2026-12-06T01:55:14Z

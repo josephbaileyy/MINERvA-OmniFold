@@ -1,0 +1,21 @@
+# head e8ecf23dfe34cd16124b82db96e6336e93244228 + uncommitted; recompute.py eee0c54107109f207e3323b1e659ddcea22468a98839ed5203d04169149093dc; replay.json a30c101a6c67f4d29bf7faacc3f7ff00495f47010c7331747dc463c847e8e631; test_recompute.py 0b185050e41e0822548f89290ab67c4a4ce0af7af1ec0c4388699c20c7a4b296; 2026-12-06T07:40:38Z
+test_known_versions_pass_and_skip_non_digests (__main__.TestCode.test_known_versions_pass_and_skip_non_digests) ... ok
+test_refused_versions_are_the_expected_ones (__main__.TestCode.test_refused_versions_are_the_expected_ones) ... ok
+test_unknown_unresolvable_refused (__main__.TestCode.test_unknown_unresolvable_refused) ... ok
+test_hypothesis (__main__.TestMeta.test_hypothesis) ... ok
+test_pvl (__main__.TestMeta.test_pvl) ... ok
+test_s5n_ok_and_each_field (__main__.TestMeta.test_s5n_ok_and_each_field) ... ok
+test_split_key_and_npz (__main__.TestMeta.test_split_key_and_npz) ... ok
+test_load_ratio_checks_digest (__main__.TestRatio.test_load_ratio_checks_digest) ... ok
+test_fstat_must_equal_lstat (__main__.TestRead.test_fstat_must_equal_lstat) ... ok
+test_identity_after_and_strict_atime (__main__.TestRead.test_identity_after_and_strict_atime) ... ok
+test_pin_and_missing (__main__.TestRead.test_pin_and_missing) ... ok
+test_reads_only_allowed_members (__main__.TestRead.test_reads_only_allowed_members) ... ok
+test_strict (__main__.TestRead.test_strict) ... ok
+test_symlink_refused (__main__.TestRead.test_symlink_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.035s
+
+OK
+RC=0

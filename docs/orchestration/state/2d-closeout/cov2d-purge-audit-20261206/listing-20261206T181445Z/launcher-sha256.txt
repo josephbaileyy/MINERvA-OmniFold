@@ -1,0 +1,1 @@
+2e95389903f943be430e27ccbb8e9be58914462c8b7fc7f9b6e762972ca85242  /Users/josephbailey/cov2d-purge-wt/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/connect_protected_listing.sh

@@ -1,0 +1,47 @@
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_bulk.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_bulk.py
+index 69051346e..52cfaf596 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_bulk.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_bulk.py
+@@ -261,13 +261,19 @@ class Bulk(unittest.TestCase):
+                 root = Path(td)
+                 self._extracts(root, p, jm)
+                 mut(root)
+-                with self.assertRaises(ValueError):
+-                    bulk.merge(p, jobmap or jm, root)
++                if jobmap is None:
++                    with self.assertRaises(ValueError):
++                        bulk.merge(p, jm, root)
++                else:                                   # a bad job map refuses first, before anything is written
++                    with self.assertRaisesRegex(ValueError, "does not name each plan job once"):
++                        bulk.merge(p, jobmap, root)
++                    self.assertFalse((root / "units").exists())
+         case(lambda r: (r / jm[first] / n0).unlink())                                      # a missing file
+         case(lambda r: (r / jm[first] / n0).write_bytes(b"changed"))                       # not at its digest
+         case(lambda r: (r / jm[first] / "extra.npz").write_bytes(b"x"))                    # an unlisted file
+         case(lambda r: None, {**jm, first: jm[p["jobs"][1]["name"]]})                      # one jid for two jobs
+         case(lambda r: None, {k: v for k, v in jm.items() if k != first})                  # a job missing
++        case(lambda r: (r / "9999").mkdir(), {**jm, "ibucovf_gpu_bulk_9": "9999"})         # a name not in the plan
+         n1 = bulk.product_names(p, p["jobs"][1]["name"])[0]
+ 
+         def dup(r):                                                                         # a product in two jobs
+@@ -967,6 +973,10 @@ class BulkDriver(unittest.TestCase):
+             self.assertIn("700%02d %d %s\n" % (i, j["limit_s"], j["name"]), self.log.read_text())
+             self.assertIn("--account=m3246_g --qos=premium --time=%d --job-name=%s" % (j["limit_s"] // 60, j["name"]),
+                           (self.fake / "submits.log").read_text())
++            # the uploaded script carries the same QOS as the command line (premium path: INVENTED, see PROBE_OUT)
++            self.assertEqual((self.root / "o-bulk" / ("%s.sbatch" % j["name"])).read_text(),
++                             bulk.job_sbatch(bulk.load_plan((self.d / "bulk-plan-gpu.json").read_bytes()), j["name"],
++                                             str(self.pkg / "config.json"), self.M, "premium"))
+         self.assertEqual(len(Path(str(self.log) + ".intent").read_text().splitlines()), 5)
+         rc, out = self.run_d("fetch-bulk", "o-fbulk")
+         self.assertEqual(rc, 0, out)
+@@ -1121,7 +1131,8 @@ class BulkDriver(unittest.TestCase):
+         st.write_text(good)   # the positive fetch is test_gpu_end_to_end's (profiled: a full fetch-bulk costs ~23 s)
+ 
+     def test_smoke_wrong_qos(self):
+-        for i, qos in enumerate(("gpu_debug", "regular_1", "gpu_premium")):
++        # "regular" (the cpu route's accepted spelling) ends like the pin gpu_regular: only an exact match refuses it
++        for i, qos in enumerate(("gpu_debug", "regular_1", "gpu_premium", "regular")):
+             self.setUp_again()
+             self.assertEqual(self.run_d("smoke", "o-smoke", env_extra={"FAKE_QOS": qos})[0], 0)
+             rc, out = self.run_d("fetch-smoke", "o-f")

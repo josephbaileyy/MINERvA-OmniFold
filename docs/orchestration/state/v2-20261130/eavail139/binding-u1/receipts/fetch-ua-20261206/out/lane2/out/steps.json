@@ -1,0 +1,65 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-06T04:58:28Z",
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+  "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "expect": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "size": 4825716683,
+  "seconds": 4.9,
+  "end": "2026-12-06T04:58:33Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-06T04:58:33Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "expect": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "size": 1548458731,
+  "seconds": 1.7,
+  "end": "2026-12-06T04:58:35Z"
+ },
+ {
+  "step": "rerun-bkg",
+  "kind": "rerun",
+  "start": "2026-12-06T04:58:35Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/bkg/bkg_dump.npz": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+  },
+  "seconds": 50.4,
+  "end": "2026-12-06T04:59:25Z"
+ },
+ {
+  "step": "rerun-rep2",
+  "kind": "rerun",
+  "start": "2026-12-06T04:59:25Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep2/data_b11_j111.npz": "b242fbc1e4868eb9d80a64d57775be411f763dda7a497ec67951ecfe596c1f53",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep2/data_b12_j112.npz": "bc269215af26f39b7fb8bda5569aadab4b2b2bd682fdf110dc76e2b5bd47a96a",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep2/data_b13_j113.npz": "0addc2079b32d1e3e1a7b4be68c7230921d1b25ddad16fbe8d738b8e39ab4bbd",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep2/data_b14_j114.npz": "1fe365d2ccd10288b637bd0a7ecd0dc70c8fa30cc4dfb0449a365137dde06745",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep2/data_b15_j115.npz": "e1cf254cb10650cb775336697b26976c468cfc75e19ed781c51acb47049ea7bb"
+  },
+  "seconds": 3549.1,
+  "end": "2026-12-06T05:58:34Z"
+ },
+ {
+  "step": "rerun-rep8",
+  "kind": "rerun",
+  "start": "2026-12-06T05:58:34Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep8/data_b41_j141.npz": "91d7b3ddd193d84692031617d717439c5e713ab1825086bb58f1efa4390cf5d6",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep8/data_b42_j142.npz": "0c0c7d1cf998766f40a2bba261efee23e18f89d18414e4c7f1e8ad442d156bc6",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep8/data_b43_j143.npz": "b0a817e39ef254564bc343b72fe7fff007710070aee411e41edd18236bf24a5d",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep8/data_b44_j144.npz": "e42c81e65c3af3505524a878fb2c3a41b19320bd5eec5d377f8b22e39292c676",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane2/out/rep8/data_b45_j145.npz": "c57623476e4b1d6505c4f59b9aed1560900fcf9236a2130ca8e73f53a36521a7"
+  },
+  "seconds": 4238.1,
+  "end": "2026-12-06T07:09:13Z"
+ }
+]

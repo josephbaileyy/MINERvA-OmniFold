@@ -1,0 +1,10 @@
+62306686 86400 ibucovf_manifest
+62342870 86400 ibucovf_remove
+62426583 1800 ibucovf_pilot
+62468058 1800 ibucovf_pilot
+62555107 1800 ibucovf_gpurepro
+62725464 3900 ibucovf_gpu_smoke
+62744020 39480 ibucovf_gpu_bulk_1
+62744027 39420 ibucovf_gpu_bulk_2
+62744035 39540 ibucovf_gpu_bulk_3
+62744044 39120 ibucovf_gpu_bulk_4

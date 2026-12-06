@@ -1,0 +1,15 @@
+{
+ "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003",
+ "pair": "62725464 ibucovf_gpu_smoke",
+ "plan_sha256": "711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382",
+ "probe_out_sha256": "55575093d5854dd0716d99a194d9c4dd65dd31d8e8d9c6475ab4ebb11b9ebb2f",
+ "probe_rc_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+ "qos_path": "regular",
+ "schema": "ibucovf-smoke-verdict/1",
+ "smoke_jid": "62725464",
+ "steps": [
+  "62725464.0|python3|COMPLETED|0:0|2026-12-06T02:17:02|2026-12-06T02:23:18|00:06:16",
+  "62725464.1|python3|COMPLETED|0:0|2026-12-06T02:17:02|2026-12-06T02:23:17|00:06:15"
+ ],
+ "verdict": "SMOKE PASS"
+}

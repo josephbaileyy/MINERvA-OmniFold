@@ -1,8 +1,6 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-04T00:00:21Z host=DN0a25648a bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 1d12b1e24d8915822513253618a487f96bf11e49ee93ab56027bc08f62dffe20  cov2d_condb_guard.sh
-# sha256 4d3a7c4f143edb83fdf4702a7cb2878e1cccc3a7269d5231896b4942640dd0c5  test_cov2d_condb_guard.sh
-# sha256 97329e259d2f3318a9b00881a60a96b5712ff1aaf164636637d76cd5fc8549d8  mutate_cov2d_condb_guard.py
+# run: 2026-12-06T09:00:15Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195580fd0a6cefa3e01a2bbf  cov2d_condb_guard.sh
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -68,6 +66,7 @@ KILLED pairs not passed
 KILLED pairs passed as names
 KILLED drop pin validation
 KILLED unanchored list regex
+KILLED names lose digits (rev 7 class)
 KILLED ids not digits-only
 KILLED several spaces allowed
 KILLED regex result ignored
@@ -78,10 +77,18 @@ KILLED repeated name allowed
 KILLED malformed pins exit 0
 KILLED closed set widened
 KILLED closed set narrowed
-KILLED closed set loses ibucovf_gpurepro
-KILLED committed pair changed
+KILLED closed set loses eav139_u1a
+KILLED closed set loses eav139_b3p
+KILLED closed set loses ibucovf_gpu_bulk_1
+KILLED closed set loses ibucovf_gpu_bulk_2
+KILLED closed set loses ibucovf_gpu_bulk_3
+KILLED closed set loses ibucovf_gpu_bulk_4
+KILLED committed pair 1 id changed
 KILLED committed list emptied
-KILLED committed pair set to the test id
-KILLED committed list keeps the spent pair
-total 80 killed 80
+KILLED committed list loses pair 4
+KILLED committed list loses pair 1
+KILLED committed pair 1 set to the test id
+KILLED committed pairs 1 and 2 swap names
+KILLED committed list keeps the spent U-A pair
+total 89 killed 89
 # exit 0

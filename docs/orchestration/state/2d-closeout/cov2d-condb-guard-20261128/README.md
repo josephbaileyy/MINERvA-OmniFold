@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 6 (cov2d, 2026-12-03)
+# cov2d condition-(b) guard, rev 8b (cov2d, 2026-12-06)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -130,6 +130,101 @@ until then. Rev 5 was guard sha256 9989b902991548c5e6d06143656108fccbb2698e9942b
   `sacct matching rows: 80`, `sacct exempt rows: 1`, GUARD CLEAR. The job had already run on backfill, so the pair was
   spent on the night it went live.
 - The pair leaves the list in the next revision. The fetch-repro step gets its own fence round.
+
+**Rev 7 (2026-12-06)** exempts one job, at the director's ruling of 2026-12-06: tier3-design's IBUCOV-F GPU smoke at M6
+6eff18d0, `62725464:ibucovf_gpu_smoke`, submitted 2026-12-06 ~02:00Z on m3246_g, gpu_regular, 1:05:00 (receipt
+442f09b2, `smoke-20261206T015856Z`, submit-record "verified"). Its sbatch --test-only estimate put the start at
+2026-12-08T21:11Z, because the premium probe was refused ("Invalid qos specification"). Without the exemption, every cov2d
+ack would refuse until then. Rev 6 was guard sha256 1d12b1e24d8915822513253618a487f96bf11e49ee93ab56027bc08f62dffe20,
+merged with fa981370.
+- **Basis.** cov2d's full fence of this exact job at M6 (fence result a6c23baa; smoke.sbatch rendered at M6, 903b2a99)
+  found no protected relation in either direction and no CFS path. The job reads only its namespace's stage copies
+  (the 19 staged paths, checked in place by the connect's stat and realpath), its deploy, conda and home. The unit's
+  readable set is the staging root alone. It writes only `out-smoke`, `jobs/` and its `slurm-<jid>.out`.
+  - The stage files are byte copies with their own inodes, as for rev 6's job.
+  - tier3's drivers refuse while any `ibucovf_` row is queued, so no IBUCOV-F redeploy or purge can change the
+    namespace under it.
+- `EXEMPT_NAMES` gains `ibucovf_gpu_smoke`. `EXEMPT_PAIRS` becomes `62725464:ibucovf_gpu_smoke`, which drops the spent
+  pair `62555107:ibucovf_gpurepro` (COMPLETED).
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: the same id under another JobName (the
+  director's case: `ibucovf_pilot`, the other exempt name `ibucovf_gpurepro`, a longer and a shorter name), the name
+  with another id, the upper-case name, the spent gpurepro, PTMC and manifest pairs, and the committed pair alongside a
+  live `eav139_b3p` row.
+- Results: 268 checks ALL PASS, and 82 of 82 mutants killed. The new mutants are "closed set loses ibucovf_gpu_smoke"
+  and "committed pair names another exempt name". The window wrapper's only change is its pin: `cov2d-window-guard.sh`
+  b05f14c6 (was e95d1538), whose harness gives 71 pass, 0 fail.
+- The exemption ends when sacct shows 62725464 ended; the pair leaves the list in the next revision. Planned order
+  (the director, 2026-12-06): rev 7.1 adds `eav139_b3p` and P's printed pair for the U-A submit window only; rev 7.2
+  drops P's pair after that window's release; rev 8 adds the IBUCOV-F bulk's pairs. Any atime_changed that is not []
+  empties EXEMPT_PAIRS at the next revision (scoped to protected paths on 2026-12-06: see the scoped rule below rev 8b).
+
+**Rev 7.1 (2026-12-06)** exempts ibu-chi's EAVAIL139 P job, `62727334:eav139_b3p` (binding 3, connect 073cb10e at M
+95800673; submit receipt d72a81a9, jobid.txt), for two windows only: the IBUCOV-F fetch-smoke and the EAVAIL139 U-A
+submit (the director, 2026-12-06). P's test-only estimate put its start at 2026-12-07T18:45Z. Rev 7 was guard sha256
+4aa92b9b385cc1da1001b6db21b221c152e398bd67197d928d9bf33e1386215f (#1758).
+- **Basis.** cov2d's P fence (590cabd3, re-confirmed at main 7433ebd7) found one protected relation: the baseline_flux MC
+  `runEventLoopMC_MEFHC.root`, read only through `eavail139_patch.py` copy (O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback).
+  The fetch-smoke's remote set is wholly under `ibucov-f-run2`; U-A's one protected read is
+  `flux_integral_universes_MEFHC.root`, also by O_NOATIME copy. The sets are disjoint.
+- `EXEMPT_NAMES` gains `eav139_b3p`. `EXEMPT_PAIRS` becomes `62727334:eav139_b3p`, which drops the spent smoke pair
+  `62725464:ibucovf_gpu_smoke` (COMPLETED).
+- **Logic change (one line).** The pins' name class widens from `[a-z_]` to `[a-z0-9_]`. Rev 7's class refused
+  `eav139_b3p` as malformed (the first test run failed closed on every case). The closed set `EXEMPT_NAMES` still bounds
+  every name; a new mutant reverts the class and is killed.
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: 62727334 under another JobName
+  (`eav139_u1a`, the exempt `ibucovf_gpu_smoke`, a longer and a shorter name), the name with another id, the upper-case
+  name, the spent smoke pair PENDING or RUNNING (the director's case), the spent gpurepro, PTMC and manifest pairs, and
+  the committed pair alongside a live `eav139_u1a` row.
+- Results: 271 checks ALL PASS, and 83 of 83 mutants killed. The new mutants are "names lose digits (rev 7 class)",
+  "closed set loses eav139_b3p" and "committed list keeps the spent smoke pair".
+- Rev 7.2 drops `62727334:eav139_b3p` right after the U-A window's release.
+
+**Rev 8a (2026-12-06)** exempts ibu-chi's EAVAIL139 U-A job, `62732369:eav139_u1a` (binding U1, connect f0b45816 at M
+1e30cb91; submit receipt 740d9b03, jobid.txt), for two windows: the EAVAIL139 cv read (only while U-A is PENDING, the
+director's ruling) and the IBUCOV-F bulk submit. Rev 7.2 (an empty list) was built but never installed; its tests carry
+into 8a. Rev 7.1 was guard sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821e3b97ab992721291ef.
+- **Basis.** U-A's one protected read is `flux_integral_universes_MEFHC.root`, through an O_NOATIME copy (read_noatime,
+  no fallback). The cv read reads three unprotected npz files under O_NOATIME, and the bulk reads only the staging root.
+  U-A's verify and rerun steps open its inputs without O_NOATIME but compare only (ino, dev, size, mtime_ns, ctime_ns).
+- `EXEMPT_NAMES` gains `eav139_u1a`. `EXEMPT_PAIRS` becomes `62732369:eav139_u1a`, which drops the spent pair
+  `62727334:eav139_b3p` (FAILED; its patch receipts showed non-empty atime_changed on non-protected omnifiles, so the
+  standing atime rule clears the list).
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: 62732369 under another JobName
+  (`eav139_b3p`, a longer and a shorter name), the name with another id, the upper-case name, the spent P, smoke,
+  gpurepro, PTMC and manifest pairs while live, and the pair alongside another live eav139 row. A copy pinned
+  `77777:eav139_b3p` clears its live row (the [a-z0-9_] class: reverting it survived rev 7.2's first mutant run, whose
+  pin copies held no digit names).
+- Results: 275 checks ALL PASS, and 83 of 83 mutants killed.
+- Rev 8b adds the IBUCOV-F bulk's names and pairs after its submit.
+
+**Rev 8b (2026-12-06)** exempts tier3-design's IBUCOV-F GPU bulk, the four jobs its connect printed (exempt-pairs.txt):
+`62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4`.
+Rev 8a was guard sha256 accdb8c6d4081a48b1543e2ed125411ca3b0ddacc6a3965d6f7b1bc7dcf537d7.
+- **Basis.** cov2d's full fence at M6 6eff18d0 (launcher 27a7a8a8, driver 1eadc334) found no protected relation and no
+  CFS path. All 1132 units (central, uni, lat, rep) read only the namespace's staging root under ref_c2c1.tfile_guard;
+  `$UNI` is the staged copy, and the universe units pass the staged `$FLUXU`. The jobs write only out-bulk, jobs/ and
+  their slurm .out.
+- `EXEMPT_NAMES` gains `ibucovf_gpu_bulk_1` to `ibucovf_gpu_bulk_4`. `EXEMPT_PAIRS` becomes the four pairs, which drops
+  the spent pair `62732369:eav139_u1a` (COMPLETED, per the rev 8a guard at 2026-12-06T08:50:58Z).
+- Test cases: each pair clears while PENDING or RUNNING, and all four at once clear (with the spent U-A row COMPLETED
+  too). These refuse: an id under another pair's name, a longer and a shorter name, the name with another id, the
+  upper-case name, a second row for one pair, the spent U-A, P, smoke, gpurepro, PTMC and manifest pairs while live, and
+  the pairs alongside another live ibucovf or eav139 row.
+- Results: 302 checks ALL PASS, and 89 of 89 mutants killed. The pin-value mutants were rewritten for the new pins; new
+  ones drop each bulk name from the closed set, drop pair 1 or pair 4, swap the names of pairs 1 and 2, and keep the
+  spent U-A pair. Window wrapper re-pinned to guard 350b8afa (wrapper sha256 916f3cc0), harness 71 of 71 PASS.
+- Installed 2026-12-06T09:36:22Z on the director's approval, with sha checks before and after. Its first live run
+  (09:36:56Z) cleared with the four bulk jobs PENDING and exempt.
+
+**The standing atime rule, scoped (the director, 2026-12-06).** The rule at rev 7 ("any atime_changed that is not []
+empties EXEMPT_PAIRS at the next revision") now applies only to a protected path. An atime_changed entry (or a moved
+atime in an lstat before/after pair) empties EXEMPT_PAIRS at the next revision only if the path, by its realpath, is
+one of the 36 protected paths or under or above one, is an entry of the tracked-JSON `cov2d_protected_paths` union, or
+is a path that cov2d's own atime evidence files track. An entry on an unprotected file is recorded in that connect's
+ack or END record and changes nothing else. Examples are P's three omnifiles, a lane's own unprotected inputs, and its
+staged copies. The reason: under the old wording a change on an unprotected file would have revoked the four bulk pairs
+while their jobs sat queued (about 2.5 days) and blocked every window, with no gain in protection. Rev 8a's emptying
+on P's omnifiles came before this ruling and stands as recorded.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).

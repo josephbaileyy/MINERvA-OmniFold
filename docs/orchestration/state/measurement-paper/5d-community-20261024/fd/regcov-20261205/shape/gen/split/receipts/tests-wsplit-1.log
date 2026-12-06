@@ -1,0 +1,20 @@
+wsplit.py sha256 ea7a84ffe6a26457b65af4126cf90b15ce6ac2acf037017c372212c62c89791a
+test_wsplit.py sha256 e758cb0ec2d51696df426c14384f21c6ca797383b794b424b41e0b262464e712
+test_nonempty_out (__main__.TestMain.test_nonempty_out) ... out directory is not empty
+ok
+test_own_stop_recorded (__main__.TestMain.test_own_stop_recorded) ... ok
+test_pins (__main__.TestMain.test_pins) ... ok
+test_norm_wiring (__main__.TestPrev5AndAssemble.test_norm_wiring) ... ok
+test_prev5_perturbed (__main__.TestPrev5AndAssemble.test_prev5_perturbed) ... ok
+test_resp_is_added (__main__.TestPrev5AndAssemble.test_resp_is_added) ... ok
+test_success (__main__.TestPrev5AndAssemble.test_success) ... ok
+test_flat_tune_gives_kappa_one (__main__.TestReadout.test_flat_tune_gives_kappa_one) ... ok
+test_formulas (__main__.TestReadout.test_formulas) ... ok
+test_identities (__main__.TestRows.test_identities) ... ok
+test_real_grid (__main__.TestRows.test_real_grid) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.081s
+
+OK
+rc=0
