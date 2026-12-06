@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 6 (cov2d, 2026-12-03)
+# cov2d condition-(b) guard, rev 7 (cov2d, 2026-12-06)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -130,6 +130,33 @@ until then. Rev 5 was guard sha256 9989b902991548c5e6d06143656108fccbb2698e9942b
   `sacct matching rows: 80`, `sacct exempt rows: 1`, GUARD CLEAR. The job had already run on backfill, so the pair was
   spent on the night it went live.
 - The pair leaves the list in the next revision. The fetch-repro step gets its own fence round.
+
+**Rev 7 (2026-12-06)** exempts one job, at the director's ruling of 2026-12-06: tier3-design's IBUCOV-F GPU smoke at M6
+6eff18d0, `62725464:ibucovf_gpu_smoke`, submitted 2026-12-06 ~02:00Z on m3246_g, gpu_regular, 1:05:00 (receipt
+442f09b2, `smoke-20261206T015856Z`, submit-record "verified"). Its sbatch --test-only estimate put the start at
+2026-12-08T21:11Z, because the premium probe was refused ("Invalid qos specification"). Without the exemption, every cov2d
+ack would refuse until then. Rev 6 was guard sha256 1d12b1e24d8915822513253618a487f96bf11e49ee93ab56027bc08f62dffe20,
+merged with fa981370.
+- **Basis.** cov2d's full fence of this exact job at M6 (fence result a6c23baa; smoke.sbatch rendered at M6, 903b2a99)
+  found no protected relation in either direction and no CFS path. The job reads only its namespace's stage copies
+  (the 19 staged paths, checked in place by the connect's stat and realpath), its deploy, conda and home. The unit's
+  readable set is the staging root alone. It writes only `out-smoke`, `jobs/` and its `slurm-<jid>.out`.
+  - The stage files are byte copies with their own inodes, as for rev 6's job.
+  - tier3's drivers refuse while any `ibucovf_` row is queued, so no IBUCOV-F redeploy or purge can change the
+    namespace under it.
+- `EXEMPT_NAMES` gains `ibucovf_gpu_smoke`. `EXEMPT_PAIRS` becomes `62725464:ibucovf_gpu_smoke`, which drops the spent
+  pair `62555107:ibucovf_gpurepro` (COMPLETED).
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: the same id under another JobName (the
+  director's case: `ibucovf_pilot`, the other exempt name `ibucovf_gpurepro`, a longer and a shorter name), the name
+  with another id, the upper-case name, the spent gpurepro, PTMC and manifest pairs, and the committed pair alongside a
+  live `eav139_b3p` row.
+- Results: 268 checks ALL PASS, and 82 of 82 mutants killed. The new mutants are "closed set loses ibucovf_gpu_smoke"
+  and "committed pair names another exempt name". The window wrapper's only change is its pin: `cov2d-window-guard.sh`
+  b05f14c6 (was e95d1538), whose harness gives 71 pass, 0 fail.
+- The exemption ends when sacct shows 62725464 ended; the pair leaves the list in the next revision. Planned order
+  (the director, 2026-12-06): rev 7.1 adds `eav139_b3p` and P's printed pair for the U-A submit window only; rev 7.2
+  drops P's pair after that window's release; rev 8 adds the IBUCOV-F bulk's pairs. Any atime_changed that is not []
+  empties EXEMPT_PAIRS at the next revision.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
