@@ -58,7 +58,10 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
     src[name] = src[name].replace(old, new)
     rows = dict((lab, good) for lab, good, _ in chk.evaluate(src))
     assert rows[label] is False
-    assert sum(not good for good in rows.values()) == 1, "only the perturbed value's check fails"
+    # The C-PUBLISH guard (C-PUBLISH-2) also fails when the perturbed sentence is a manifest anchor site, by design;
+    # count the other rows.
+    assert sum(not good for lab, good in rows.items() if not lab.startswith("C-PUBLISH-")) == 1, \
+        "only the perturbed value's check fails"
 
 
 NOTE = "appB_negweight.tex"  # where the treatments-on-data value prints (App. B) since sec_5d.tex left the build
