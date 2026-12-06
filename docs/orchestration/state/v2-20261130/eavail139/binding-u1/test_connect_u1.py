@@ -40,9 +40,9 @@ assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW)
 # U1 amendment (the P pair): a scenario may append rows to the submission log right after the FIRST squeue snapshot,
 # so the re-check before the second fence is exercised
-OLD_SQ = '''        n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included\n'''
-NEW_SQ = OLD_SQ + '''        if n == 1 and sc.get("log_append_after_first_fence"):
-            open(os.environ["EAV139_LOG"], "a").write(sc["log_append_after_first_fence"])\n'''
+OLD_SQ = '''    n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included\n'''
+NEW_SQ = OLD_SQ + '''    if n == 1 and sc.get("log_append_after_first_fence"):
+        open(os.environ["EAV139_LOG"], "a").write(sc["log_append_after_first_fence"])\n'''
 assert h.STUB.count(OLD_SQ) == 1
 h.STUB = h.STUB.replace(OLD_SQ, NEW_SQ)
 LOG_FIXTURE = (HERE / "test-fixtures" / "eav139-log-20261206" / "EAV139_LOG.txt").read_text()   # the real log, 3 rows
