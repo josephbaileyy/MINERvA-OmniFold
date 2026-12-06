@@ -1,0 +1,23 @@
+[ATIME] atime changed during these reads (report to cov2d): ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/runEventLoopOmniFold_MEFHC_3D.root']
+Traceback (most recent call last):
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py", line 1418, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py", line 1383, in main
+    body = {"npz": patch_npz, "detector": patch_detector, "bank": patch_bank, "size": size,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py", line 1006, in patch_npz
+    sig, sig_raw, td, MCgen = attempt(omnifile)
+                              ^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py", line 986, in attempt
+    sig = read_signal_current(f.Get("mc_signal_reco"), extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, und)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/eavail139_patch.py", line 854, in read_signal_current
+    sig = und.collect_signal_nd(t, extras, pt_lo, pt_hi, pz_lo, pz_hi, pot_scale, use_weights=True,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py", line 476, in collect_signal_nd
+    np_a = _addr_int(t, "MC_npip") if k_ea is not None else None
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b3-p/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py", line 256, in _addr_int
+    raise RuntimeError(
+RuntimeError: [FAIL] int branch 'MC_npip' missing from TTree 'mc_signal_reco'; refusing a silent column of zeros. Re-run the event loop.
