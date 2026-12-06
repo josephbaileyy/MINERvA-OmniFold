@@ -81,8 +81,8 @@ def ledger_check(rows, extra_occupied=()) -> dict:
     LL5D's committed calibration receipts, which A3's package supplies), or a row whose seed is not its formula's."""
     seen = {}
     for tr, k, t, s in rows:
-        if k != k_of(tr) or s != SEED_BASE + BLOCK * k + t:
-            raise Refusal(f"row {(tr, k, t, s)} is not §9's formula")
+        if not (isinstance(t, int) and 0 <= t < BLOCK) or k != k_of(tr) or s != SEED_BASE + BLOCK * k + t:
+            raise Refusal(f"row {(tr, k, t, s)} is not §9's formula with 0 <= t < {BLOCK}")
         if s in seen:
             raise Refusal(f"seed {s} is used twice: {seen[s]} and {(tr, t)}")
         seen[s] = (tr, t)
@@ -478,11 +478,16 @@ class CAllow:
                 self.refused.append(name)
                 raise PermissionError(f"C-ALLOW: {name} is a build-row table; the primary path cannot open it")
 
-    def second_entry(self, freeze_commit: str) -> None:
+    def second_entry(self, freeze_commit: str, pinned_freeze: str) -> None:
+        """pinned_freeze is the freeze commit A4's binding names; freeze_commit must equal it, exist, and be HEAD's
+        ancestor. Any other commit (HEAD~1, a root commit, a local commit) is refused."""
         import re
         import subprocess
-        if not (isinstance(freeze_commit, str) and re.fullmatch(r"[0-9a-f]{40}", freeze_commit)):
-            raise Refusal("C-ALLOW: the freeze commit must be 40 hex")
+        for c in (freeze_commit, pinned_freeze):
+            if not (isinstance(c, str) and re.fullmatch(r"[0-9a-f]{40}", c)):
+                raise Refusal("C-ALLOW: the freeze commit and its pin must be 40 hex")
+        if freeze_commit != pinned_freeze:
+            raise Refusal(f"C-ALLOW: {freeze_commit} is not the binding's freeze commit {pinned_freeze}")
         git = ["git", "-C", str(repo_root())]
         kind = subprocess.run(git + ["cat-file", "-t", freeze_commit], capture_output=True, text=True).stdout.strip()
         anc = subprocess.run(git + ["merge-base", "--is-ancestor", freeze_commit, "HEAD"]).returncode
@@ -503,14 +508,23 @@ def install_c_allow() -> CAllow:
     return _CALLOW[0]
 
 
-def c_sign(X_k, X_0, UT, X_Tk, r_stored, tol: float = 1e-12) -> dict:
+C_SIGN_REL = 1e-12          # rev 2 §3's "1e-12 relative"
+C_SIGN_FLOOR = 1e-15        # A0's floor, of max |r| (the director's ruling 2026-12-06, a prospective choice)
+
+
+def c_sign(X_k, X_0, UT, X_Tk, r_stored) -> dict:
     """C-SIGN (rev 2 §3), with F3's disposition: per toy and cell, sigma = X_k/X_0 - 1, rho = X_k/UT - 1, and
-    (UT/X_Tk)[(1 + rho)/(1 + sigma) - 1] must equal the stored r to 1e-12 relative (of the larger magnitude).
-    INVALID (reported) if any operand is non-finite, if any 1 + sigma <= 0, or if the identity misses its tolerance."""
+    lhs = (UT/X_Tk)[(1 + rho)/(1 + sigma) - 1] must equal the stored r: |lhs - r| <= 1e-12 |r| + 1e-15 max|r|, anchored
+    to the stored r as §3 compares against it. INVALID (reported) if the shapes disagree, any operand is non-finite,
+    UT or X_Tk is not positive, any 1 + sigma <= 0, lhs is not finite, or the identity misses its tolerance."""
     import numpy as np
     X_k, X_0, UT, X_Tk, r = (np.asarray(x, float) for x in (X_k, X_0, UT, X_Tk, r_stored))
+    if not (X_k.shape == X_0.shape == UT.shape == r.shape and X_Tk.shape == r.shape[-1:]):
+        return {"verdict": "INVALID", "reason": "the operands' shapes disagree"}
     if not all(np.all(np.isfinite(x)) for x in (X_k, X_0, UT, X_Tk, r)):
         return {"verdict": "INVALID", "reason": "a non-finite operand"}
+    if np.any(UT <= 0) or np.any(X_Tk <= 0):
+        return {"verdict": "INVALID", "reason": "UT or X_Tk is not positive"}
     with np.errstate(divide="ignore", invalid="ignore"):
         sigma = X_k / X_0 - 1.0
         rho = X_k / UT - 1.0
@@ -519,7 +533,9 @@ def c_sign(X_k, X_0, UT, X_Tk, r_stored, tol: float = 1e-12) -> dict:
         if np.any(1.0 + sigma <= 0):
             return {"verdict": "INVALID", "reason": "1 + sigma <= 0", "cells": int(np.sum(1.0 + sigma <= 0))}
         lhs = (UT / X_Tk) * ((1.0 + rho) / (1.0 + sigma) - 1.0)
-    miss = np.abs(lhs - r) > tol * np.maximum(np.abs(lhs), np.abs(r))
+    if not np.all(np.isfinite(lhs)):
+        return {"verdict": "INVALID", "reason": "a non-finite lhs"}
+    miss = ~(np.abs(lhs - r) <= C_SIGN_REL * np.abs(r) + C_SIGN_FLOOR * float(np.max(np.abs(r))))
     if np.any(miss):
         return {"verdict": "INVALID", "reason": "the identity misses 1e-12 relative", "cells": int(np.sum(miss))}
     return {"verdict": "PASS", "cells": int(lhs.size)}

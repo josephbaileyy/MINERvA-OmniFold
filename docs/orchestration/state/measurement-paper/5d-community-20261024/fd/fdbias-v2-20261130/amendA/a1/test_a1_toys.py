@@ -58,6 +58,12 @@ class Ledger(unittest.TestCase):
         self.assertEqual(A.ledger_check(A.ledger(300))["rows"], 3300)
         self.assertEqual(A.ledger_check(A.ledger(1000))["max"], 4_811_999)
 
+    def test_check_bounds_t(self):
+        """read a1-1: ("W1", 6, 1000, 4,807,000) is W3's t = 0 seed and passed the formula check"""
+        for row in (("W1", 6, 1000, 4_807_000), ("W1", 6, -1, 4_805_999), ("W1", 6, 1.0, 4_806_001)):
+            with self.assertRaisesRegex(A.Refusal, "formula", msg=row):
+                A.ledger_check([row])
+
     def test_check_refuses_a_row_off_formula_and_a_duplicate(self):
         rows = A.ledger(3)
         with self.assertRaisesRegex(A.Refusal, "formula"):
@@ -438,15 +444,17 @@ def tries(name, fn):
     except A.Refusal as e:
         out[name] = "refusal: " + str(e)
 tries("primary_open", lambda: open(table, "rb").close())
-tries("bad_hex", lambda: g.second_entry("xyz"))
-tries("absent_commit", lambda: g.second_entry("0" * 40))
+tries("bad_hex", lambda: g.second_entry("xyz", "xyz"))
+tries("absent_commit", lambda: g.second_entry("0" * 40, "0" * 40))
 head = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 orphan = subprocess.run(["git", "-C", repo, "commit-tree", "-m", "x", head + "^{tree}"], capture_output=True,
                         text=True).stdout.strip()
-tries("not_ancestor", lambda: g.second_entry(orphan))
+tries("not_ancestor", lambda: g.second_entry(orphan, orphan))
 out["still_closed"] = not g.open_tables
 parent = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD~1"], capture_output=True, text=True).stdout.strip()
-tries("second_entry", lambda: g.second_entry(parent))
+tries("not_the_pin", lambda: g.second_entry(parent, head))
+out["still_closed_2"] = not g.open_tables
+tries("second_entry", lambda: g.second_entry(parent, parent))
 tries("open_after", lambda: open(table, "rb").close())
 print(json.dumps(out))
 """
@@ -512,6 +520,8 @@ class Controls(unittest.TestCase):
         self.assertTrue(out["absent_commit"].startswith("refusal: C-ALLOW"), out)
         self.assertTrue(out["not_ancestor"].startswith("refusal: C-ALLOW"), out)
         self.assertTrue(out["still_closed"])
+        self.assertTrue(out["not_the_pin"].startswith("refusal: C-ALLOW") and "freeze commit" in out["not_the_pin"], out)
+        self.assertTrue(out["still_closed_2"])
         self.assertEqual((out["second_entry"], out["open_after"]), ("allowed", "allowed"))
 
     def test_c_sign(self):
@@ -532,6 +542,21 @@ class Controls(unittest.TestCase):
         nan = r.copy()
         nan[1, 1] = np.nan
         self.assertEqual(A.c_sign(Xk, X0, UT, X_Tk, nan)["reason"], "a non-finite operand")
+        zero = X_Tk.copy()
+        zero[2] = 0.0                                  # read a1-1: X_Tk = 0 gave lhs = inf and a false PASS
+        self.assertEqual(A.c_sign(Xk, X0, UT, zero, r)["reason"], "UT or X_Tk is not positive")
+        self.assertEqual(A.c_sign(Xk, X0, -UT, X_Tk, r)["reason"], "UT or X_Tk is not positive")
+        self.assertEqual(A.c_sign(Xk[:5], X0, UT, X_Tk, r)["reason"], "the operands' shapes disagree")
+        r0 = r.copy()
+        r0[4, 4] = 0.0                                 # a stored zero: the A0 floor (1e-15 max|r|) applies
+        X0z = X0.copy()
+        X0z[4, 4] = UT[4, 4]                           # so lhs is exactly 0 in that cell
+        self.assertEqual(A.c_sign(Xk, X0z, UT, X_Tk, r0)["verdict"], "PASS")
+        # finite, positive operands whose UT/X_Tk overflows: lhs = -inf, which must not compare as a pass
+        ones = np.ones_like(UT)
+        with np.errstate(over="ignore"):
+            res = A.c_sign(ones, ones, np.full_like(UT, 1e308), np.full(16, 1e-308), np.zeros_like(UT))
+        self.assertEqual(res["reason"], "a non-finite lhs")
 
 
 if __name__ == "__main__":
