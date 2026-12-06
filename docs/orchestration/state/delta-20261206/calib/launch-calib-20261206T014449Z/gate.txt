@@ -1,0 +1,1 @@
+held=10.67 balance=1208 reserve=300 factor=128
