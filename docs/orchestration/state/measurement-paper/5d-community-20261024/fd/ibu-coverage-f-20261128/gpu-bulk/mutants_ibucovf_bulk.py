@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
 ROOT = PKG.parents[6]
-CLASSES = ("Bulk", "BulkRev2", "BulkDriver")
+CLASSES = ("Bulk", "BulkRev2", "BulkDriver", "BulkRev43")
 OWN = ("ibucovf_gpu.py", "ibucovf_bulk.py", "bulk-plan-gpu.json", "bulk-plan-cpu.json",
        "ibucovf_bulk_connect.template.sh", "ibucovf_bulk_connect.sh", "make_bulk_driver.py", "test_ibucovf_bulk.py",
        "test_ibucovf_gpu.py", "ibucovf_gpu_connect.template.sh", "make_gpu_driver.py")
