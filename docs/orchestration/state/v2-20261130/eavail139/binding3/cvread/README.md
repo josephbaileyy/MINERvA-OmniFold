@@ -30,8 +30,15 @@ inputs are on pscratch, not CFS; the job's conda python, which has numpy):
 
 ```
 ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 saul.nersc.gov \
-  'env -i PATH=/usr/bin:/bin HOME=/tmp nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -' \
+  'ulimit -v 8388608 && env -i PATH=/usr/bin:/bin HOME=/tmp OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -' \
   < eavail139_cvread.py > cvread.json 2> cvread-err.txt; echo $? > rc.txt
+```
+
+The memory guard (the director's GO condition, 2026-12-06): `ulimit -v 8388608` caps the remote python's virtual memory
+at 8 GiB, so a surprise in the inputs fails the read instead of hogging the login node; BLAS threads are 1, so the
+library's per-thread buffers stay inside the cap.
+
+```
 ```
 
 **Tests.** `test_eavail139_cvread.py`, 9 tests, on macOS (where O_NOATIME is a stand-in and atime is left out of the
