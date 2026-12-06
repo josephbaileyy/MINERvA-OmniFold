@@ -1,0 +1,26 @@
+regen.py sha256 4cab3aba35a4ef337b913d54df4b51c13f2aa1b6b17d1bc8662bf8386b22b9a1
+test_regen.py sha256 fc1367ccb11adecc29204c68f02eca84a113bf1c19c60e9499fb97e542a985a6
+test_norm_wiring (__main__.TestAssemble.test_norm_wiring) ... ok
+test_run1_exact (__main__.TestAssemble.test_run1_exact) ... ok
+test_success_path (__main__.TestAssemble.test_success_path) ... ok
+test_accepts_and_refuses (__main__.TestLoader.test_accepts_and_refuses) ... ok
+test_pins_are_the_committed_files (__main__.TestLoader.test_pins_are_the_committed_files) ... ok
+test_total_must_be_positive (__main__.TestLoader.test_total_must_be_positive) ... ok
+test_imported_module_stop_recorded (__main__.TestMain.test_imported_module_stop_recorded) ... ok
+test_nonempty_out (__main__.TestMain.test_nonempty_out) ... out directory is not empty
+ok
+test_own_stop_recorded (__main__.TestMain.test_own_stop_recorded) ... ok
+test_reproduced_and_perturbed (__main__.TestPrev3.test_reproduced_and_perturbed) ... ok
+test_context_region_never_classed (__main__.TestReadout.test_context_region_never_classed) ... ok
+test_formulas_and_classes (__main__.TestReadout.test_formulas_and_classes) ... ok
+test_only_tune_decides (__main__.TestReadout.test_only_tune_decides)
+Every other prediction, GiBUU included, crosses +-2 in (b1) and (b2) while Tune v1 stays inside. ... ok
+test_signed_rule_literal (__main__.TestReadout.test_signed_rule_literal) ... ok
+test_extra_rows_on_the_real_grid (__main__.TestRows.test_extra_rows_on_the_real_grid) ... ok
+test_nine_rows_checks (__main__.TestRows.test_nine_rows_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.124s
+
+OK
+rc=0
