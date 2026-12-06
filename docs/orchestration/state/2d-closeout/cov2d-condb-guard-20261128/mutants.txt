@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T03:19:29Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821e3b97ab992721291ef  cov2d_condb_guard.sh
-# sha256 7f577d01d2adbd13401b8d1f16979abe836f81ffa6e7a994f7708a6e8010cdbe  test_cov2d_condb_guard.sh
-# sha256 76518792b7a1090d4652dca6603f99f35e38dfe7a582e0f79571af4905179b78  mutate_cov2d_condb_guard.py
+# run: 2026-12-06T04:35:27Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 accdb8c6d4081a48b1543e2ed125411ca3b0ddacc6a3965d6f7b1bc7dcf537d7  cov2d_condb_guard.sh
+# sha256 678f95a5d192a70268852439ba8a47a93910df81452c44a250bd461abaf7504b  test_cov2d_condb_guard.sh
+# sha256 488af9d0528e70c0c3847615d86eafe3950e4ca5fb6613714b7b2b9ad67e9435  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -79,12 +79,12 @@ KILLED repeated name allowed
 KILLED malformed pins exit 0
 KILLED closed set widened
 KILLED closed set narrowed
+KILLED closed set loses eav139_u1a
 KILLED closed set loses eav139_b3p
-KILLED closed set loses ibucovf_gpu_smoke
 KILLED committed pair changed
 KILLED committed list emptied
 KILLED committed pair set to the test id
 KILLED committed pair names another exempt name
-KILLED committed list keeps the spent smoke pair
+KILLED committed list keeps the spent P pair
 total 83 killed 83
 # exit 0

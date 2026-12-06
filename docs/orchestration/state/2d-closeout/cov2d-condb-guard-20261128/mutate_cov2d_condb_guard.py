@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 7.1.
+"""Mutation driver for cov2d_condb_guard.sh rev 8a.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -97,16 +97,15 @@ MUTANTS += [
     ("repeated name allowed", '    case $nms in *" $nm "*) return 1 ;; esac\n', ""),
     ("malformed pins exit 0", "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 3; }",
      "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
-    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'"),
-    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p'", "EXEMPT_NAMES='ibucovf_manifest'"),
-    ("closed set loses eav139_b3p", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke'"),
-    ("closed set loses ibucovf_gpu_smoke", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro eav139_b3p'"),
-    ("committed pair changed", "EXEMPT_PAIRS='62727334:eav139_b3p'", "EXEMPT_PAIRS='62727335:eav139_b3p'"),
-    ("committed list emptied", "EXEMPT_PAIRS='62727334:eav139_b3p'", "EXEMPT_PAIRS=''"),
-    ("committed pair set to the test id", "EXEMPT_PAIRS='62727334:eav139_b3p'", "EXEMPT_PAIRS='99999:eav139_b3p'"),
-    ("committed pair names another exempt name", "EXEMPT_PAIRS='62727334:eav139_b3p'", "EXEMPT_PAIRS='62727334:ibucovf_gpu_smoke'"),
-    ("committed list keeps the spent smoke pair", "EXEMPT_PAIRS='62727334:eav139_b3p'",
-     "EXEMPT_PAIRS='62727334:eav139_b3p 62725464:ibucovf_gpu_smoke'"),
+    ("closed set widened", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a eav139_u1b'"),
+    ("closed set narrowed", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest'"),
+    ("closed set loses eav139_u1a", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p'"),
+    ("closed set loses eav139_b3p", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_u1a'"),
+    ("committed pair changed", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='62732370:eav139_u1a'"),
+    ("committed list emptied", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS=''"),
+    ("committed pair set to the test id", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='99999:eav139_u1a'"),
+    ("committed pair names another exempt name", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='62732369:eav139_b3p'"),
+    ("committed list keeps the spent P pair", "EXEMPT_PAIRS='62732369:eav139_u1a'", "EXEMPT_PAIRS='62732369:eav139_u1a 62727334:eav139_b3p'"),
 ]
 
 
