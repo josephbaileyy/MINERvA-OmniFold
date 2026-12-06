@@ -1,0 +1,14 @@
+Sun Dec  6 03:25:56 UTC 2026
+JobID|JobName|State|ExitCode|Start|End|Elapsed|ElapsedRaw|MaxRSS|AllocCPUS|AllocTRES|ReqMem|NodeList
+25016092_0|mnv-calib|COMPLETED|0:0|2026-12-05T19:45:36|2026-12-05T19:47:44|00:02:08|128||1|billing=1000,cpu=1,mem=1G,node=1|1G|cn001
+25016092_0.batch|batch|COMPLETED|0:0|2026-12-05T19:45:36|2026-12-05T19:47:44|00:02:08|128|1112K|1|cpu=1,mem=1G,node=1||cn001
+25016092_0.extern|extern|COMPLETED|0:0|2026-12-05T19:45:36|2026-12-05T19:47:44|00:02:08|128||1|billing=1000,cpu=1,mem=1G,node=1||cn001
+==
+       JOBID    PARTITION         NAME           USER ST       TIME  NODES RESERV   NODELIST(REASON) FEATURES
+==
+Project Summary for User 'jbailey2':
+
+Account                        Balance(Hours)   Deposited(Hours)  Project
+----------------------------  ----------------  ----------------  ----------------------
+bhvk-delta-cpu                            1208              6000  ai for fundamental ...
+bhvk-delta-gpu                             623              1000  ai for fundamental ...
