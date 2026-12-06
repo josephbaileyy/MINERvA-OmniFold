@@ -19,6 +19,8 @@ Amendment A §7 (AMENDMENT-A-DRAFT-20261202.md:226-245):
   streaming sha256 must equal the row's pin before any member is decoded. lstat again after the read; a strict-A row
   also needs st_atime_ns unchanged. A missing file is ABSENT, and its truth FAILS.
 
+The output carries counts and first indices only, never an array (director, 2026-12-06).
+
 Standard library only, with no annotations, for the login node's /usr/bin/python3 (3.6) under -I -B -S. Arrays are
 array('d') read from the .npy member through its header (descr <f8, C order, shape (N_FINE,)). The fine map (int32 cell
 index per fine bin, -1 = not reported) and the fine volumes are inputs; the remote build embeds them with their
@@ -172,22 +174,27 @@ def integrals(x, fmap, vol, ncells=None):
 def compare(ref, a, Xref, Xa):
     """The §7 rule. Returns (ok, details)."""
     mx = max(abs(v) for v in ref)
-    worst, nbad = 0.0, 0
+    worst, nbad, first = 0.0, 0, None
     floor = FLOOR * mx
-    for r, v in zip(ref, a):
+    for i, (r, v) in enumerate(zip(ref, a)):
         d = abs(v - r)
         tol = REL * abs(r) + floor
         if not d <= tol:
             nbad += 1
+            if first is None:
+                first = i
         if tol > 0:
             worst = max(worst, d / tol)
-    mask_eq = all((r > floor) == (v > floor) for r, v in zip(ref, a))
+    mask_bad = [i for i, (r, v) in enumerate(zip(ref, a)) if (r > floor) != (v > floor)]
+    mask_eq = not mask_bad
     sref, sa = math.fsum(ref), math.fsum(a)
     norm_ok = abs(sa - sref) <= NORM * sref
     xmx = max(abs(v) for v in Xref)
     xbad = sum(1 for r, v in zip(Xref, Xa) if not abs(v - r) <= REL * abs(r) + FLOOR * xmx)
     ok = nbad == 0 and mask_eq and norm_ok and xbad == 0
-    return ok, {"bins_out_of_tolerance": nbad, "worst_ratio_to_tolerance": worst, "masks_equal": mask_eq,
+    return ok, {"bins_out_of_tolerance": nbad, "first_failing_bin": first, "worst_ratio_to_tolerance": worst,
+                "masks_equal": mask_eq, "mask_mismatches": len(mask_bad),
+                "first_mask_mismatch": mask_bad[0] if mask_bad else None,
                 "sum_rel_diff": (sa - sref) / sref if sref else None, "norm_ok": norm_ok, "integrals_out": xbad}
 
 
@@ -219,7 +226,6 @@ def run(rows, fmap, vol):
             if k == 0:
                 ref, Xref = x, X
                 res["reference_record"] = rec
-                res["X_T"] = X
                 if not all(math.isfinite(v) and v > 0 for v in X):
                     res["failures"].append({"path": r["path"], "why": "X_T not finite and positive in all cells"})
                 continue

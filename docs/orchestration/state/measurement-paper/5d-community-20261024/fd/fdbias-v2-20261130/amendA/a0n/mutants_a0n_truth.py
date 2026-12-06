@@ -41,6 +41,7 @@ MUTANTS = [
     ("absent-not-failure", "                res[\"failures\"].append({\"path\": r[\"path\"], \"why\": \"ABSENT\"})\n", ""),
     ("non-product-read", "        if r[\"role\"] == \"product\" and r[\"truth\"] not in truths:\n",
      "        if r[\"truth\"] not in truths:\n"),
+    ("first-index-wrong", "            if first is None:\n                first = i\n", "            first = i\n"),
     ("integral-skips-unreported", "        if c >= 0:\n            X[c] += vol[i] * x[i]\n",
      "        X[c] += vol[i] * x[i]\n"),
 ]

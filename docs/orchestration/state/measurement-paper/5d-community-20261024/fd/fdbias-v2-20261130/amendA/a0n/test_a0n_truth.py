@@ -160,6 +160,7 @@ class TestRulesAlone(unittest.TestCase):
         self.assertEqual(det["bins_out_of_tolerance"], 0)
         self.assertTrue(det["norm_ok"])
         self.assertFalse(det["masks_equal"])
+        self.assertEqual((det["mask_mismatches"], det["first_mask_mismatch"]), (1, 1))
         self.assertFalse(ok)
 
     def test_norm_alone(self):
@@ -246,6 +247,11 @@ class TestCompareAndRun(Base):
         ok, det = self.compare_to(a)
         self.assertFalse(ok)
         self.assertEqual(det["bins_out_of_tolerance"], 1)
+        self.assertEqual(det["first_failing_bin"], 5)
+        self.assertIsNone(self.compare_to(self.base)[1]["first_failing_bin"])
+        a[20] *= 1 + 3e-9                              # a second failing bin: the first index stays 5
+        ok, det = self.compare_to(a)
+        self.assertEqual((det["bins_out_of_tolerance"], det["first_failing_bin"]), (2, 5))
 
     def test_floor_admits_tiny_zero_bin_noise(self):
         a = self.base.copy()
@@ -296,6 +302,9 @@ class TestCompareAndRun(Base):
         self.assertEqual(out["truths"]["B"]["failures"][0]["path"], str(p2))
         self.assertEqual(out["truths"]["C"]["failures"], [{"path": str(self.d / "gone.npz"), "why": "ABSENT"}])
         self.assertEqual(out["truths"]["D"]["products"], 1)    # a single product is its own reference
+        self.assertEqual(out["truths"]["B"]["failures"][0]["first_failing_bin"], 9)
+        import json as _j
+        self.assertNotIn("X_T", _j.dumps(out))              # no arrays in the output
 
     def test_run_nonpositive_integral_fails(self):
         z = self.base.copy()
