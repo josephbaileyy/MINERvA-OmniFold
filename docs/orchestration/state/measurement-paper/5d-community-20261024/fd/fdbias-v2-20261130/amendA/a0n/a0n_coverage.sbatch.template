@@ -1,0 +1,36 @@
+#!/bin/bash
+#SBATCH -J __NAME__
+#SBATCH -A m3246
+#SBATCH -q debug
+#SBATCH -C cpu
+#SBATCH -N 1
+#SBATCH --exclusive
+#SBATCH -t __LIMIT__
+#SBATCH --licenses=scratch
+#SBATCH --no-requeue
+#SBATCH -o __ROOT__/job-%j.out
+#SBATCH -e __ROOT__/job-%j.err
+# FDBIAS A0: the ratio-coverage check (a0n_coverage.py; the director, 2026-12-06), in A0-N's job shape. The conda setup is binding 1's proven form (job
+# 62487548): no `set -e` or `set -u` before the hook and activate (set -u breaks activate); activate's failure stops.
+set -o pipefail
+set -C
+eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook)"
+conda activate /global/homes/j/josephrb/.conda/envs/root_6_28 || { echo "[a0n] conda activate failed"; exit 2; }
+set -eu
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+export TMPDIR=__ROOT__/tmp PYTHONUNBUFFERED=1
+test -d __ROOT__ && test ! -L __ROOT__ || { echo "[a0n] the job root is not a directory"; exit 3; }
+test -d __ROOT__/out && test ! -L __ROOT__/out && test -d __ROOT__/tmp && test ! -L __ROOT__/tmp \
+    || { echo "[a0n] out/ or tmp/ is missing or a link"; exit 3; }
+cd __ROOT__/deploy || exit 3
+test "$(git rev-parse HEAD)" = "__M__" || { echo "[a0n] deploy is not __M__"; exit 3; }
+st=$(git status --porcelain) || { echo "[a0n] git status failed"; exit 3; }
+test -z "$st" || { echo "[a0n] deploy is dirty"; exit 3; }
+test "$(sha256sum < __ROOT__/binding-files.sha256 | cut -c1-64)" = "__FILES_LIST_SHA__" \
+    || { echo "[a0n] binding-files.sha256 is not the connect's list"; exit 3; }
+sha256sum -c --strict --quiet __ROOT__/binding-files.sha256 || { echo "[a0n] a binding file is not at its sha"; exit 3; }
+test "$(command -v python3)" = "__PYTHON__" || { echo "[a0n] python3 is $(command -v python3), not __PYTHON__"; exit 3; }
+python3 -I -c 'import os, sys, numpy; assert os.O_NOATIME; print("[a0n] python", sys.version.split()[0], "numpy", numpy.__version__, "O_NOATIME ok")'
+echo "[a0n] start $(date -u +%FT%TZ) host $(hostname) job ${SLURM_JOB_ID}"
+exec python3 -I -B __ROOT__/deploy/__B__/a0n_coverage.py --deploy __ROOT__/deploy --ns __ROOT__ \
+    --replay __ROOT__/deploy/__B__/replay.json --readset __ROOT__/deploy/__B__/readset-job.tsv --require-noatime
