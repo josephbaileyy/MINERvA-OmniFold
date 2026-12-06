@@ -71,8 +71,9 @@ class TestBuild(unittest.TestCase):
             bm.build(p, strict=False)
 
     def test_a_withhold_row_needs_its_anchor(self):
-        def m(rows):
-            next(r for r in rows if r["disposition"] == "WITHHOLD")["withheld_text"] = "-"
+        def m(rows):   # the live items.tsv has no WITHHOLD row since DECISION-20261206; plant one with no anchor
+            r = next(r for r in rows if r["item_id"] == "literal:09")
+            r["disposition"], r["withheld_text"] = "WITHHOLD", "-"
         with self.assertRaisesRegex(bm.Fail, "names no withheld anchor"):
             bm.build(self._items(m), strict=False)
 
