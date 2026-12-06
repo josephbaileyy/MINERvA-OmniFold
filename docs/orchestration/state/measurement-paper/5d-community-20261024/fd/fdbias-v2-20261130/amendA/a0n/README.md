@@ -28,6 +28,44 @@ A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.m
 | `receipts/readset-1.txt` | The builder's first run: **REFUSED, rc 3**. One atime-snapshot hit (below). | |
 | `receipts/readset-2.txt`, `readset.tsv` | After the agreed exception: **rc 0**. 206 rows (201 products, 4 fine-ρ, the bank), 0 fence hits, closure_nuwro `strict-A`. | |
 
+## A0-N §7 premise false for legacy products (part 1 run-1; the director's ruling, 2026-12-06)
+
+**Part 1 run-1** (`a0n-run-1/out-a0n.ePNvo3/a0n.jsonl`, record b43925c5; GO DIRECTOR-GO-20261206-A0N-P1-533e3abe; ack
+ACK-COV2D-A0NP1-20261206T070022Z):
+- **10 of 11 truths FAIL.** In every failing truth, every non-reference product disagrees with the reference.
+  - The failing bins equal the support-mask mismatches (about 345–367 bins).
+  - The totals differ by 1e-6 to 1e-5 relative.
+- **closure_nuwro PASSES.** It is a single product, its own reference, so the pass tests no agreement.
+
+**The diagnosis, from code.** Each product's `xtrue_flat` is a seed-chosen half-MC estimate:
+- `s5n_pseudo.build_pseudo` sets `is_b = s5c_pseudo.half_mask(n, split_key)` (`nd-unfolding/s5n_pseudo.py:128`) and
+  `x_true = true_xsec(inputs, is_b, r)` (`:156`). `true_xsec` histograms only half B's truth-passing rows (`:170-186`).
+- `split_key = s5c_pseudo.split_key_for(seed)`: "an MC split per experiment … deterministic in the seed"
+  (`nd-unfolding/s5c_pseudo.py:278-281`; `half_mask` at `:44-51`).
+  - s5e and Stage 0c use it at `s5n_pseudo.py:469-470`.
+  - The A7 f4 products use it at `s5p_nullexp.py:318-320` → `build` (`:240-248`).
+- The five A7 truths share seeds 970000–970015, so they share splits and mask patterns (first failing bin 83).
+- §7's cross-product rule (`../../AMENDMENT-A-DRAFT-20261202.md:234-238`) came from reads that assumed the products'
+  truths were copies (`../../reads/amendA-2/codex/report.txt:18`, `../../reads/amendA-3/grok/report.txt:28`). It was
+  never checked on real products. The only exercise of the rule was `test_a0n_truth.py`'s synthetic fixtures.
+  Search: every other product; reference per truth; lowest seed; seed-invariant; same truth; half split; split key; split_key (fdbias-v2-20261130, outside a0n/) @ 6670ab857497
+- FD-F0 itself grades each product against its own truth (`nd-unfolding/fd_f0_regrade.py:715-724`).
+
+**The director's ruling: option (a), PAIRED with a deterministic recompute.** Joseph may veto.
+- §7:234-238 is replaced by a per-product rule:
+  - keep the pin, the xtrue-only allow-list, and X_T finite and positive;
+  - recompute each product's xtrue from the pinned inputs and its own `split_key_for(seed)` via
+    `s5n_pseudo.true_xsec`;
+  - require agreement to 1e-9 per bin, on the mask, on the norm and on the 16 integrals.
+- Cross-product agreement is not a premise.
+- The recompute reads FD-PRR's staged `of_inputs_5d.npz` in `bank_rowid` style. The protected original's committed pin
+  is `07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f` (`5d-design-20261023/stage0/INVENTORY.sha256:424`;
+  size 1,548,438,020 in the HPSS file lists). The read is pin-verified and needs cov2d's design agreement.
+- It runs under the conda Python with numpy, on a login node, under ulimit 8 GiB and nice 19.
+- It is first tested locally on a small real-shaped case.
+- (b), a seed-averaged reference, is post hoc. (c), seed-invariant producers only, would mean a legacy re-run.
+- Part 1's record b43925c5 stands.
+
 ## The stat-only existence probe (director, 2026-12-06)
 
 Its purpose is to find purge losses before A0-N time.
