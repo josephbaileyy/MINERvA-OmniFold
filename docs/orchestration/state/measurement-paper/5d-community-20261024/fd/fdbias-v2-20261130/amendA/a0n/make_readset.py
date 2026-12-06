@@ -14,7 +14,9 @@ truth. Every path here comes from a committed inventory, never from memory:
 - the four fine-rho npz, from the committed fine ratios' rho_npz fields (amendA/adapters/README.md:181-190);
 - the bank: FD-PRR's staged copy, read only by bank_rowid.py (director (b-i), cov2d's pre-fence agreement, 2026-12-06).
 Every path is tested against cov2d's 36 protected paths (equal, under, over, or protected-is-ancestor) and against every
-tracked atime-named file under docs/orchestration. Any hit is a refusal.
+tracked atime-named file under docs/orchestration. Any hit is a refusal. A proper ancestor of a read path that sits
+above a protected path (a directory traversed by path lookup, never listed) is REPORTED as an accepted traversal
+relation, not refused (cov2d, 2026-12-06).
 
 Run: python3 -I make_readset.py --repo <worktree> --out <readset.tsv>     (prints the counts and the fence result)
 """
@@ -117,11 +119,18 @@ def fence(repo: Path, rows: list[dict]) -> dict:
     if len(prot) != 36:
         raise Refusal(f"{len(prot)} protected paths, expected 36")
     hits = []
+    traversal = set()   # a proper ancestor of a read path that sits above a protected path: reported, not refused
     for r in rows:
         t = r["path"]
         for q in prot:
             if t == q or t.startswith(q + "/") or q.startswith(t + "/") or q in ancestors(t):
                 hits.append((t, q))
+        for a in ancestors(t)[1:]:
+            if not a.startswith(P + "/"):
+                continue        # the user root and above are traversed by every path; reported once, below
+            for q in prot:
+                if q.startswith(a + "/"):
+                    traversal.add((a, q))
     atime_files = [f for f in subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"],
                                              capture_output=True, text=True, check=True).stdout.splitlines()
                    if "atime" in f.lower()]
@@ -137,6 +146,8 @@ def fence(repo: Path, rows: list[dict]) -> dict:
     for r in rows:
         r["read_mode"] = "strict-A" if any(a[0] == r["path"] for a in agreed) else "plain"
     return {"protected_paths": len(prot), "atime_files": len(atime_files), "hits": 0,
+            "root_traversed": P,
+            "traversal_relations_accepted": [{"ancestor": a, "above_protected": q} for a, q in sorted(traversal)],
             "atime_agreed": [{"path": a[0], "file": a[1], "basis": ATIME_AGREED[a[0]][1]} for a in agreed]}
 
 
