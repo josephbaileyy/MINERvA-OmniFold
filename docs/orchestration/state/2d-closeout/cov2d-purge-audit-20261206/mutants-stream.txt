@@ -1,0 +1,32 @@
+# python3 -I -B mutants_cov2d_protected_stream_hpss.py
+# run: 2026-12-06T17:42:50Z
+# sha256 8db67324e02cc4b9f17dd4952d00e9730d64ef63fbcad78e8463cd43d3ac0889  cov2d_protected_stream_hpss.template.sh
+KILLED original opened without O_NOATIME
+KILLED original opened following links
+KILLED atime not compared after the read
+KILLED pass 1 size/mtime not checked
+KILLED pass 1 nlink not checked
+KILLED pass 1 realpath not checked
+KILLED pass 1 protected check dropped
+KILLED pass 1 repeats allowed
+KILLED pass 1 missing tolerated
+KILLED pass 1 refusal ignored
+KILLED list sha not checked
+KILLED protected list sha not checked
+KILLED existing lane accepted
+KILLED quota not enforced
+KILLED existing name accepted
+KILLED pilot failure ignored
+KILLED stream failure ignored
+KILLED hashverify ignored
+KILLED read-back ignored
+KILLED read-back stream sha not compared
+KILLED final originals check ignored
+KILLED after check skips atime
+KILLED renamed despite a failed check
+KILLED pilot not removed
+EXPECTED-SURVIVOR read-back members not compared (redundant: the whole read-back stream is compared with the put stream's sha256)
+EXPECTED-SURVIVOR fstat not compared (a race between lstat and open)
+EXPECTED-SURVIVOR short read tolerated (a file shrinking during the read; tarfile itself raises on EOF)
+total 24 killed 24; declared expected survivors 3
+# exit 0
