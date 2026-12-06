@@ -1,0 +1,50 @@
+# FDBIAS A0-N: package draft (NOT RUN, NOT BOUND; the read set is NOT FINAL)
+
+A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.md:226-263`). It is FDBIAS's open item
+(`../RECORD-20261206-a0l-held-label-and-a0n-open-item.md`).
+- It is a pre-release step, under rev 2 §7.
+- Its production pass waits for EAVAIL139's 139.57 products.
+- Every NERSC step is LAST in the NERSC order and needs cov2d's fence of the full read set, an ack, and the director's GO
+  naming the launcher sha.
+
+## What is here
+
+| file | what | state |
+|---|---|---|
+| `bank_rowid.py` (sha256 be3a80f5…) | The bank row-id hash from FD-PRR's pin-verified staged copy, done remotely: lstat (regular file, nlink 1, size), a single literal path, streaming sha256 equal to the pin, then the row-id hash, then lstat again. | Accepted by the director (2026-12-06). cov2d's pre-fence agreement: its three conditions are coded and tested. |
+| `test_bank_rowid.py`, `mutants_bank_rowid.py` | 14 tests; 12/12 mutants killed (`receipts/tests-bank-rowid-1.txt`, `receipts/mutants-bank-rowid-1.txt`). | |
+| `make_readset.py` | Derives the read set from committed inventories only, and fences it against cov2d's 36 protected paths and every tracked atime-named file. Any hit is a refusal. | DRAFT |
+| `receipts/readset-1.txt` | The builder's first run: **REFUSED, rc 3**. One atime-snapshot hit (below). | |
+
+## The read set (NOT FINAL)
+
+- **Products, 201,** matching Amendment A exactly. Each comes from a committed inventory:
+  - row 1, s5e assessment (`5d-design-20261023/stage0/INVENTORY.sha256`, 267c6c7c): nominal 40, and W1, W2 and W3 20
+    each;
+  - row 2, Stage 0c GiBUU (`stage0/receipts-A/products.sha256`, e7148c9d): 20;
+  - row 3, closure_nuwro (`cmodel_5d.json` `inputs.products_sha256`, fff9030e): 1;
+  - row 4, A7 f4 (`fd/F4-PRESERVE-INVENTORY.sha256`, c3c245cf): 80.
+- **The four fine-ρ npz,** from the committed `nullsF` ratio files' `rho_npz` fields.
+- **The bank:** FD-PRR's staged copy, read only by `bank_rowid.py`.
+
+**The fence at main 7c947380:**
+- Against the 36 protected paths: 0 hits.
+- Against the 296 atime-named files: **1 hit.** `$P/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz` is named in
+  `fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt`, REF-G1's atime snapshot of 2026-11-05.
+
+**The director's ruling (2026-12-06):**
+- (C) first: search for a committed or already-fetched copy of closure_nuwro's truth array. **None was found.** It is not
+  among the tracked files, and only FD-PRR task logs name it.
+  Search: L-5D-PV_e_closure_nuwro; closure_nuwro npz; local Spotlight @ e1c519ef
+- Otherwise, (A): read it with O_NOATIME (this lane owns the file), lstat before and after, refuse on any st_atime
+  change, and record it in the receipt. This needs cov2d's explicit design agreement, including whether REF-G1's
+  evidence still depends on that atime.
+- Stat-only (B) is out, because A0-N needs the array.
+
+## Still to draft
+
+- The A0-N reader: a truth-array-only key allow-list (`xtrue_flat` and the truth-side arrays, never `xsec_flat` or
+  `r_*`), and per-truth reference and comparison rules (per-bin tolerance, exact masks, normalization, the 16 integrals).
+- Row alignment against the committed row-id hash.
+- Ratio coverage, the no-draw path, and the one paired draw at seed 4,814,000.
+- Its tests, mutants and launcher.
