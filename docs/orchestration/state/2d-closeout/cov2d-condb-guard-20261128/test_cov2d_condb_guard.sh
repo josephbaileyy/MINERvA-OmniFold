@@ -110,29 +110,52 @@ DATE_RC=1                                                           case_ date_f
 ID_RC=1                                                             case_ id_fails             3
 ID_EMPTY=1                                                          case_ id_empty             3
 # The exemption (rev 3, a list since rev 4). The committed guard: ibucovf_manifest with a JobID other than a pinned id
-# refuses (99999 and 88888 are never pinned). The committed list is 62732369:eav139_u1a, the id ibu-chi's EAVAIL139 U-A
-# submit printed on 2026-12-06 (jobid.txt, receipt 740d9b03); it replaced 62727334:eav139_b3p, which is FAILED.
-SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                        case_ manifest_unpinned_running 3
-SACCT_OUT='99999|ibucovf_manifest|PENDING\n'                        case_ manifest_unpinned_pending 3
-SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'                      case_ manifest_unpinned_ended   0
+# refuses (99999 and 88888 are never pinned). The committed list is the four IBUCOV-F GPU bulk jobs tier3-design's
+# bulk connect printed on 2026-12-06 (exempt-pairs.txt): 62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4.
+# It replaced 62732369:eav139_u1a, which is COMPLETED.
+SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'         case_ manifest_unpinned_running 3
+SACCT_OUT='99999|ibucovf_manifest|PENDING\n'         case_ manifest_unpinned_pending 3
+SACCT_OUT='99999|ibucovf_manifest|COMPLETED\n'         case_ manifest_unpinned_ended 0
 # An empty-JobID row with the exempt name, under the committed list, refuses (the director's 2026-11-30 review); so does an
 # empty-JobID row of any family, even in a terminal state.
 SACCT_OUT='|ibucovf_manifest|RUNNING\n'                             case_ manifest_empty_jobid      3
 has_ manifest_empty_jobid 'sacct exempt rows: 0'
 SACCT_OUT='|ptmc_a|COMPLETED\n'                                     case_ empty_jobid_ended         3
-# The committed pair itself: 62732369 with eav139_u1a clears while pending or running; the same id with another name, or
-# the name with another id, refuses (the pair is id AND name). The spent pairs 62727334:eav139_b3p, 62725464:ibucovf_gpu_smoke,
-# 62555107:ibucovf_gpurepro, 62317100:ptmc_reps and 62306686:ibucovf_manifest refuse while live and clear when terminal.
-# Another eav139 job alongside the pair refuses.
-SACCT_OUT='62732369|eav139_u1a|PENDING\n'                       case_ committed_exempt_pending  0
-has_ committed_exempt_pending 'sacct exempt: 62732369|eav139_u1a|PENDING' 'sacct exempt rows: 1'
-SACCT_OUT='62732369|eav139_u1a|RUNNING\n'                       case_ committed_exempt_running  0
-SACCT_OUT='62732369|eav139_b3p|RUNNING\n'                       case_ committed_id_other_name   3
-has_ committed_id_other_name 'sacct exempt rows: 0'
-SACCT_OUT='62732369|eav139_u1a2|PENDING\n'                      case_ committed_id_name_longer  3
-SACCT_OUT='62732369|eav139_u1|PENDING\n'                        case_ committed_id_name_shorter 3
-SACCT_OUT='62732370|eav139_u1a|RUNNING\n'                       case_ committed_name_other_id   3
-SACCT_OUT='62732369|EAV139_U1A|RUNNING\n'                       case_ committed_name_upper      3
+# The committed pairs: each bulk job clears while pending or running, and all four at once clear; an id under another
+# pair's name, a longer or shorter name, the name with another id, or the upper-case name refuses (each pair is id AND
+# name). The spent pairs 62732369:eav139_u1a, 62727334:eav139_b3p, 62725464:ibucovf_gpu_smoke, 62555107:ibucovf_gpurepro,
+# 62317100:ptmc_reps and 62306686:ibucovf_manifest refuse while live and clear when terminal. Another ibucovf or eav139
+# job alongside the pairs refuses; a second row for one pair refuses.
+SACCT_OUT='62744020|ibucovf_gpu_bulk_1|PENDING\n' case_ committed_bulk1_pending 0
+has_ committed_bulk1_pending 'sacct exempt: 62744020|ibucovf_gpu_bulk_1|PENDING' 'sacct exempt rows: 1'
+SACCT_OUT='62744020|ibucovf_gpu_bulk_1|RUNNING\n' case_ committed_bulk1_running 0
+SACCT_OUT='62744027|ibucovf_gpu_bulk_2|PENDING\n' case_ committed_bulk2_pending 0
+has_ committed_bulk2_pending 'sacct exempt: 62744027|ibucovf_gpu_bulk_2|PENDING' 'sacct exempt rows: 1'
+SACCT_OUT='62744027|ibucovf_gpu_bulk_2|RUNNING\n' case_ committed_bulk2_running 0
+SACCT_OUT='62744035|ibucovf_gpu_bulk_3|PENDING\n' case_ committed_bulk3_pending 0
+has_ committed_bulk3_pending 'sacct exempt: 62744035|ibucovf_gpu_bulk_3|PENDING' 'sacct exempt rows: 1'
+SACCT_OUT='62744035|ibucovf_gpu_bulk_3|RUNNING\n' case_ committed_bulk3_running 0
+SACCT_OUT='62744044|ibucovf_gpu_bulk_4|PENDING\n' case_ committed_bulk4_pending 0
+has_ committed_bulk4_pending 'sacct exempt: 62744044|ibucovf_gpu_bulk_4|PENDING' 'sacct exempt rows: 1'
+SACCT_OUT='62744044|ibucovf_gpu_bulk_4|RUNNING\n' case_ committed_bulk4_running 0
+SACCT_OUT='62744020|ibucovf_gpu_bulk_1|RUNNING\n62744027|ibucovf_gpu_bulk_2|RUNNING\n62744035|ibucovf_gpu_bulk_3|RUNNING\n62744044|ibucovf_gpu_bulk_4|RUNNING\n' case_ committed_all_four_running 0
+has_ committed_all_four_running 'sacct matching rows: 4' 'sacct exempt rows: 4'
+SACCT_OUT='62732369|eav139_u1a|COMPLETED\n62744020|ibucovf_gpu_bulk_1|RUNNING\n62744027|ibucovf_gpu_bulk_2|RUNNING\n62744035|ibucovf_gpu_bulk_3|RUNNING\n62744044|ibucovf_gpu_bulk_4|RUNNING\n' case_ spent_ua_ended_plus_four 0
+has_ spent_ua_ended_plus_four 'sacct matching rows: 5' 'sacct exempt rows: 4'
+SACCT_OUT='62744020|ibucovf_gpu_bulk_2|RUNNING\n' case_ committed_id_other_pair_name 3
+has_ committed_id_other_pair_name 'sacct exempt rows: 0'
+SACCT_OUT='62744020|ibucovf_gpu_bulk_4|RUNNING\n' case_ committed_id_last_pair_name 3
+SACCT_OUT='62744044|ibucovf_gpu_bulk_1|RUNNING\n' case_ committed_last_id_first_name 3
+SACCT_OUT='62744020|ibucovf_gpu_bulk_10|PENDING\n' case_ committed_id_name_longer 3
+SACCT_OUT='62744020|ibucovf_gpu_bulk|PENDING\n' case_ committed_id_name_shorter 3
+SACCT_OUT='62744021|ibucovf_gpu_bulk_1|RUNNING\n' case_ committed_name_other_id 3
+SACCT_OUT='62744020|IBUCOVF_GPU_BULK_1|RUNNING\n' case_ committed_name_upper 3
+SACCT_OUT='62744020|ibucovf_gpu_bulk_1|RUNNING\n62744020|ibucovf_gpu_bulk_1|PENDING\n' case_ committed_pair_twice 3
+has_ committed_pair_twice 'sacct more than one row for exempt pair 62744020:ibucovf_gpu_bulk_1'
+SACCT_OUT='62732369|eav139_u1a|RUNNING\n' case_ spent_ua_pair_running 3
+has_ spent_ua_pair_running 'sacct exempt rows: 0'
+SACCT_OUT='62732369|eav139_u1a|PENDING\n' case_ spent_ua_pair_pending 3
+SACCT_OUT='62732369|eav139_u1a|COMPLETED\n' case_ spent_ua_pair_ended 0
 SACCT_OUT='62727334|eav139_b3p|RUNNING\n'                       case_ spent_p_pair_running      3
 has_ spent_p_pair_running 'sacct exempt rows: 0'
 SACCT_OUT='62727334|eav139_b3p|PENDING\n'                       case_ spent_p_pair_pending      3
@@ -141,14 +164,15 @@ SACCT_OUT='62555107|ibucovf_gpurepro|RUNNING\n'                 case_ spent_gpur
 SACCT_OUT='62317100|ptmc_reps|RUNNING\n'                        case_ spent_ptmc_pair_refuses   3
 SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                 case_ spent_pair_refuses        3
 has_ spent_pair_refuses 'sacct exempt rows: 0'
-SACCT_OUT='62727334|eav139_b3p|FAILED\n62732369|eav139_u1a|PENDING\n' case_ spent_ended_plus_committed 0
-SACCT_OUT='62732369|eav139_u1a|PENDING\n2|eav139_b3p|PENDING\n'  case_ committed_plus_new_eav139 3
-# The pins themselves: one EXEMPT_PAIRS line, exactly 62732369:eav139_u1a; one EXEMPT_NAMES line, exactly the
-# closed set 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'.
+SACCT_OUT='62727334|eav139_b3p|FAILED\n62744020|ibucovf_gpu_bulk_1|PENDING\n' case_ spent_ended_plus_committed 0
+SACCT_OUT='62744020|ibucovf_gpu_bulk_1|RUNNING\n2|ibucovf_gpu_bulk_5|PENDING\n' case_ committed_plus_new_ibucovf 3
+SACCT_OUT='62744020|ibucovf_gpu_bulk_1|RUNNING\n2|eav139_u1b|PENDING\n' case_ committed_plus_new_eav139 3
+# The pins themselves: one EXEMPT_PAIRS line, exactly the four bulk pairs; one EXEMPT_NAMES line, exactly the
+# closed set 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'.
 xl=$(/usr/bin/grep -c '^EXEMPT_PAIRS=' "$F"); xv=$(sed -n "s/^EXEMPT_PAIRS='\(.*\)'$/\1/p" "$F")
-if [ "$xl" = 1 ] && [ "$xv" = 62732369:eav139_u1a ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
+if [ "$xl" = 1 ] && [ "$xv" = '62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4' ]; then echo "ok   EXEMPT_PAIRS is one line, value '${xv}'"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
 nl=$(/usr/bin/grep -c '^EXEMPT_NAMES=' "$F"); nv=$(sed -n "s/^EXEMPT_NAMES='\(.*\)'$/\1/p" "$F")
-if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
+if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
 # Copies with other lists, made from the file under test so a mutant's logic is what runs.
 pin_copy() { sed "s#^EXEMPT_PAIRS='.*'\$#EXEMPT_PAIRS='$2'#" "$F" > "$1"
   if [ "$(/usr/bin/grep -cxF "EXEMPT_PAIRS='$2'" "$1")" = 1 ]; then echo "ok   copy with '$2' made"; else echo "FAIL copy with '$2' not made"; fail=1; fi; }

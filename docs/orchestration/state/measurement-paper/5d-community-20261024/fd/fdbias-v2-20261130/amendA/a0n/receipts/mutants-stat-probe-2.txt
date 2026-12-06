@@ -1,0 +1,18 @@
+# head 2167dccef345e1f0d1a2b033a5680582e17564c0 + uncommitted; stat_probe.py 2ab783541ddefba1f594123b69a5a9770b07ed0694c446fa540d59fc4328305c; probe-remote.py 22e026c5988d4156a3f60882a559baefc61f16f4fa95ee9c7e6ec1b407cb2e91; connect-probe.sh 04f097ddc5ce7ed17ba87393ddc5fc4bf1cda2203067ed1cce6302c76949adee; mutants_stat_probe.py 84d4b28b948a55d3c53479e44e087f59db5b7a2d4d269ee6d1e1a359df6d91d0; 2026-12-06T04:40:26Z
+BASELINE rc=0 failed=[]
+readset-pin-gone: KILLED rc=1 by=['test_readset_pin_and_count']
+row-count-gone: KILLED rc=1 by=['test_readset_pin_and_count']
+relative-path-gone: KILLED rc=1 by=['test_readset_pin_and_count']
+protected-count-gone: KILLED rc=1 by=['test_check_refuses_every_relation']
+relation-ancestor-gone: KILLED rc=1 by=['test_check_refuses_every_relation']
+relation-over-gone: KILLED rc=1 by=['test_check_refuses_every_relation']
+ancestors-excludes-self: KILLED rc=1 by=['test_check_refuses_every_relation']
+hits-ignored: KILLED rc=1 by=['test_check_refuses_every_relation']
+absent-as-present: KILLED rc=1 by=['test_probe_present_absent_and_sizes']
+size-mismatch-as-match: KILLED rc=1 by=['test_probe_present_absent_and_sizes']
+lstat-to-stat: KILLED rc=1 by=['test_symlink_is_reported_not_followed']
+annotation-added: KILLED rc=1 by=['test_runs_on_36']
+non-stdlib-import: KILLED rc=1 by=['test_runs_on_36']
+refusal-rc0: KILLED rc=1 by=['test_main_check_and_refusal']
+TALLY killed=14 survived=0 of 14
+RC=0

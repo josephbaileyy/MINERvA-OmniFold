@@ -1,0 +1,3 @@
+# head 26b818c9b4d3d74bd201262502b20c5c5aefe888; recompute_smoke.py 6b3407618657f744e3efde7319d6cc356dc5e1f03d32433d5f7e031972d1e2cd; python3 -I recompute_smoke.py --repo <worktree>; local only, synthetic input on the real FINE grid; 2026-12-06T07:10:32Z
+{"cells": 65856, "cells_populated_seed0": 15935, "determinism_bitwise_equal": true, "mc_rows": 120000, "paired_recompute_pass": true, "part1_pattern_reproduced": true, "same_seed_two_truths_mask_mismatches": 0, "seed0_vs_seed1": {"failing_bins": 860, "mask_mismatches": 860, "sum_rel_diff": -0.0008110914200555319}}
+RC=0

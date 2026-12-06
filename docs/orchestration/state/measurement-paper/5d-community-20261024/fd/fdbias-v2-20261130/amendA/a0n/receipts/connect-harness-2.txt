@@ -1,0 +1,33 @@
+# test_connect_a0n_job.py 19fb4c0f44803890e30714ffffac17a9167bca274e4e7548b7f309c1f88237b2 on connect-a0n-job.sh 04d0d8bd42f71bf32fbfbec6c89b6785674a8c432966385b188ee86687517fe4 (the harness clones HEAD 3fbfd560a37f9ef7480c4b5da2925ce7467c4a17); output file last written 2026-12-06T08:44:29Z; nice 10, threads 1
+test_a_protected_path_in_the_readset_refuses (__main__.TestFenceCheck.test_a_protected_path_in_the_readset_refuses) ... ok
+test_the_committed_job_readset_passes (__main__.TestFenceCheck.test_the_committed_job_readset_passes) ... ok
+test_bad_tar_members_refuse (__main__.TestFetch.test_bad_tar_members_refuse) ... ok
+test_fetch_refusals (__main__.TestFetch.test_fetch_refusals) ... ok
+test_good_fetch_ok_and_fail_results (__main__.TestFetch.test_good_fetch_ok_and_fail_results) ... ok
+test_stop_lines_extract_then_refuse_8 (__main__.TestFetch.test_stop_lines_extract_then_refuse_8) ... ok
+test_changed_binding_files_refuse (__main__.TestLocal.test_changed_binding_files_refuse) ... ok
+test_check_only_passes_with_no_call (__main__.TestLocal.test_check_only_passes_with_no_call) ... ok
+test_exempting_our_own_job_refuses (__main__.TestLocal.test_exempting_our_own_job_refuses) ... ok
+test_fetch_of_an_unlogged_job_refuses (__main__.TestLocal.test_fetch_of_an_unlogged_job_refuses) ... ok
+test_missing_go_or_ack_refuses_with_no_call (__main__.TestLocal.test_missing_go_or_ack_refuses_with_no_call) ... ok
+test_usage_refusals_make_no_call (__main__.TestLocal.test_usage_refusals_make_no_call) ... ok
+test_wrong_m_dirty_and_cert_refuse (__main__.TestLocal.test_wrong_m_dirty_and_cert_refuse) ... ok
+test_power_rules (__main__.TestPower.test_power_rules) ... ok
+test_busy_queue_and_exemptions (__main__.TestSubmit.test_busy_queue_and_exemptions) ... ok
+test_caffeinate_dying_stops_the_next_ssh_call (__main__.TestSubmit.test_caffeinate_dying_stops_the_next_ssh_call) ... ok
+test_cpu_balance_boundary_and_refusals_make_no_sbatch (__main__.TestSubmit.test_cpu_balance_boundary_and_refusals_make_no_sbatch)
+the director, 2026-12-06: refuse if held (0.5) > (Allocated - Charged) - 20; 20.5 left fits, 20.4 not ... ok
+test_cpu_balance_with_both_recorded_iris_reads (__main__.TestSubmit.test_cpu_balance_with_both_recorded_iris_reads) ... ok
+test_every_python_in_the_job_script_is_isolated (__main__.TestSubmit.test_every_python_in_the_job_script_is_isolated) ... ok
+test_happy_path_submits_and_logs (__main__.TestSubmit.test_happy_path_submits_and_logs) ... ok
+test_purge_age_margin (__main__.TestSubmit.test_purge_age_margin) ... ok
+test_quota_refusal_makes_no_clone (__main__.TestSubmit.test_quota_refusal_makes_no_clone) ... ok
+test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
+test_symlinked_or_missing_input_refuses (__main__.TestSubmit.test_symlinked_or_missing_input_refuses) ... ok
+test_unlogged_fdb_a0n_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_fdb_a0n_job_is_a_fence_refusal) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 303.914s
+
+OK
+RC=0

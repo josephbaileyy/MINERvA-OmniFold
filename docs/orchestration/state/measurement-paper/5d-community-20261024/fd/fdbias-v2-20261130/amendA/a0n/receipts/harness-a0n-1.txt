@@ -1,0 +1,16 @@
+# head 7affe9170836409fe4999b3cbf0dba2e7cd57c36 + uncommitted; a0n_truth.py 31282ea9ea4f31902d2ae65d6c2c9d18d98ea2f00c310b1dbf67a4f9d54c46ca; a0n-remote.py 533e3abe134c9c047c7e0610f3c9218a1b1c0920a8a0a1d4904fe566011ebd13; connect-a0n.sh 58f37bbe7a1cda0a2cda09ca84dc7338e5c1a110719b11c3611d039eb4b4f1bd; harness_a0n.py 8deb9ba0476b5f53db243deef14d0c962903b6a6ea48637f97916f7370c83059; fake ssh and pmset, no NERSC contact; 2026-12-06T06:53:59Z
+test_bound_mismatch (__main__.Harness.test_bound_mismatch) ... ok
+test_check_failed (__main__.Harness.test_check_failed) ... ok
+test_go_mismatch (__main__.Harness.test_go_mismatch) ... ok
+test_no_ac (__main__.Harness.test_no_ac) ... ok
+test_source_mismatch (__main__.Harness.test_source_mismatch) ... ok
+test_success (__main__.Harness.test_success) ... ok
+test_usage (__main__.Harness.test_usage) ... ok
+test_wall_cannot_lengthen (__main__.Harness.test_wall_cannot_lengthen) ... ok
+test_wall_expiry (__main__.Harness.test_wall_expiry) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 6.275s
+
+OK
+RC=0
