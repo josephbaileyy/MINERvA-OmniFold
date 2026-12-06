@@ -4,7 +4,8 @@
 # opened, nothing written remotely. Runs only on the director's GO for this script's sha and inside cov2d's held window.
 # usage: connect_protected_listing.sh <sha256 of cov2d_protected_listing.py named in the GO> <cov2d window token> [--check-only]
 # OUT=/Users/josephbailey/cov2d-data/purge-audit/listing-<UTC>/ gets: listing.json (stdout), listing.err, ssh-rc.txt,
-# script-sha256.txt, launcher-sha256.txt, remote-command.txt, utc.txt. The OUT is committed before it is read.
+# script-sha256.txt, launcher-sha256.txt, remote-command.txt, utc.txt, quota.txt/quota.err (showquota and
+# showquota m3246, the CFS project quota). The OUT is committed before it is read.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
 SCRIPT=$HERE/cov2d_protected_listing.py
@@ -39,6 +40,12 @@ perl -e 'alarm 1000; exec @ARGV or exit 127' /usr/bin/ssh -T -o ControlPath=none
   -o ServerAliveInterval=15 -o LogLevel=ERROR saul.nersc.gov "$RCMD" < "$SCRIPT" > "$OUT/listing.json" 2> "$OUT/listing.err"
 rc=$?
 echo "$rc" > "$OUT/ssh-rc.txt"
+# the CFS m3246 quota, read in the same window (the director, 2026-12-06): showquota for the user and the project;
+# recorded only, never fatal (the listing's rc stands)
+perl -e 'alarm 200; exec @ARGV or exit 127' /usr/bin/ssh -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 \
+  -o LogLevel=ERROR saul.nersc.gov 'timeout 60 showquota; echo "showquota rc=$?"; timeout 60 showquota m3246; echo "showquota m3246 rc=$?"' \
+  < /dev/null > "$OUT/quota.txt" 2> "$OUT/quota.err"
+echo "quota ssh rc=$?" >> "$OUT/quota.txt"
 echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 echo "ssh_rc=$rc (output not shown: commit OUT first)"
 exit "$rc"

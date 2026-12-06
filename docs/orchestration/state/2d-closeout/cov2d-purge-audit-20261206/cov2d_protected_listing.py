@@ -76,7 +76,7 @@ ROOTS = [P + "/" + r for r in (
     "ll5d-vicheck-20261110", "ll5d-pilot-r1", "ll5d-unfolds-r1", "ll5d-bulk-r1", "ll5d-null-r1", "ll5d-readout-r1",
     "cov2d-inputs-20261104", "cov2d-g2r-20261112", "cov2d-g2r-deploy-j1", "cov2d-re2shapes-20261114",
     "cov2d-re2shapes-20261115", "cov2d-cr-g2r-20261116", "cov2d-xk-g2r-20261116")]
-MAX_ENTRIES = 400000
+MAX_ENTRIES = 1000000   # 400,000 overflowed inside cov2d-re2shapes-20261115 on 12-06 (e4eb1557); the director: raise it
 NOATIME = getattr(os, "O_NOATIME", None)
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 TRIPS = []
