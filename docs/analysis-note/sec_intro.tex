@@ -2,8 +2,6 @@
 \label{sec:part-intro}
 \label{sec:intro}
 
-\subsection{Motivation and Context}
-
 Long-baseline accelerator experiments study neutrino oscillations through changes in beam flavor. Oscillation probabilities depend on neutrino energy, which experiments reconstruct from the observed particles using a model of neutrino--nucleus scattering. At a few GeV, quasielastic scattering, resonance production, and deep-inelastic scattering can produce similar detector signatures, and interactions within the nucleus can change which particles emerge. Differential cross-section measurements constrain the interaction models that experiments such as T2K, NOvA, Hyper-Kamiokande, and DUNE use to predict event rates and reconstruct neutrino energies~\cite{T2K:2023osc,NOvA:2021nfi,HyperK:2018design,DUNE:2020jqi}.
 
 Using the MINERvA detector~\cite{MINERvA:2013zvz} in Fermilab's medium-energy NuMI beam~\cite{MINERvA:2016iqn}, Ruterbories \emph{et al.} reported the inclusive charged-current (CC) $\nu_\mu$ cross section on hydrocarbon at a mean neutrino energy of about $6\,\mathrm{GeV}$, differential in the muon momentum transverse ($p_T$) and longitudinal ($p_\parallel$) to the beam~\cite{MINERvA:2021owq}. That measurement used D'Agostini iterative Bayesian unfolding (IBU) with a binned detector-response matrix~\cite{DAgostini:1994fjx}.
@@ -14,16 +12,50 @@ H1 published the first applications to real data, unfolding eight-dimensional le
 
 Huang \emph{et al.} explored the first neutrino cross-section application of OmniFold, comparing an unfolding of muon kinematics in simulated T2K near-detector data with traditional binned methods~\cite{Huang:2025omnifold}.  Dey \emph{et al.} have also explored surrogate models for folding with MINERvA, as a complement to the unfolding program~\cite{Dey:2026kes}.
 
-\subsection{Objectives}
+In this paper, we apply OmniFold to MINERvA's Open Data to perform a five-dimensional, unbinned cross section measurement of the CC $\nu_\mu$ cross section on hydrocarbon.  The first two dimensions are the muon $p_T$ and $p_\parallel$, matching the two-dimensional measurement of Ref.~\cite{MINERvA:2021owq}. We add available hadronic energy $E_{\mathrm{avail}}$, the magnitude of the three-momentum transfer $q_3$, and hadronic invariant mass $W$ to test how well the data constrain their distributions and correlations.  Available energy estimates the visible recoil energy carried by protons, pions, and photons. Nuclear effects can change this energy. At fixed available energy, $q_3$ separates events with different momentum transfer. We compute $W$ from the muon kinematics and the energy transfer, as if the neutrino had scattered on a free nucleon at rest. In a nucleus, this $W$ differs from the invariant mass of the produced hadrons, which nuclear motion, binding, and final-state interactions change.  
+
+Our differential cross section measurement includes a full set of closure tests and uncertainties.  This allows us to compare the result with a variety of physics models, including XYZ.  We show that [briefly summarize key findings in 2-3 sentences, including similar agreement in 2d as Minerva measurement, same excess that is closed by Valencia, and localization of excess in 3 extra dimensions]
+
+In addition to all of our software, we release the per-event OmniFold weights alongside the results presented in this note, in order for the community to (re)use them for additional measurements - a key advantage of unbinned unfolding.  
+
+This note is organized as follows.  Section 2 introduces the real and simulated datasets.  Our unfolding methodology, including uncertainty quantification, is described in Sec. 3.  Closure checks are presented in Sec. 4 and results with real data are in Sec. 5.  In particular, we first marginalize out the hadronic observables to compare with the existing Minerva two-dimensional cross section measurement in Sec. 5a.  We then discuss the marginal distributions of the hadronic observables in Sec. 5b before reporting a voxelized five-dimensional cross-section result in Sec. 5c.  The note ends with conclusions and outlook in Sec. 6, which includes comments on limitations and future directions of this measurement.
+
+{\bfseries\color{red}{I note that this is not your current structure!  Could you rearrange a little?  I'm thinking like this:
+
+\begin{itemize}
+    \item Datasets
+        \begin{itemize}
+            \item Particle-level simulations (Minerva Tune v1, Genie, Genie+MEC, NuRwro, GiBUU - include brief descriptions and relevant parameter settings)
+            \item Minerva data and detector-level simulations (include here brief details of event reconstruction and event selection )
+            \item Observable Definitions (introduce also the 5d voxels here)
+        \end{itemize}
+    \item Measurement Strategy
+        \begin{itemize}
+            \item OmniFold overview
+            \item Background subtraction (I'd actually put appendix B here)
+            \item Uncertainty quantification (should describe all sources of uncertainty and how we estimate)
+        \end{itemize}
+    \item Closure tests
+        \begin{itemize}
+            \item Muons
+            \item Hadronic
+            \item 5D voxels
+        \end{itemize}
+    \item Cross-section Measurement
+        \begin{itemize}
+            \item Comparison with published result (I'm confused - is the current Sec. 3 a separate measurement or a 2d projection of the 5d measurement?  I hope the latter but if not we can work it with words for now)
+            \item Hadronic observables
+            \item 5D voxels
+        \end{itemize}
+    \item Conclusions (no subsections - 1-2 paragraphs on main findings, 1-2 paragraphs on limitations, 1-2 paragraphs about future directions)
+\end{itemize}
+
+}}
+
+\textbf{\color{red}{Overall: Please avoid large tables summarizing results - I find them hard to read.  Let's use tables/figures for numerical results if needed and natural language (written or at least tweaked by humans) for everything else --bpn}}
+
+\textbf{\color{red}{Overall: For this first version, less is more - I'd err on the side of briefly summarizinga  test then having an entire appendix about it for now.   --bpn}}
 
 \textbf{\color{red}{Left off here --bpn}}
 
-We apply OmniFold to MINERvA's Open Data. The integral of the two-dimensional (2D) muon cross section $d^2\sigma/(dp_T\,dp_\parallel)$ agrees with MINERvA's published measurement~\cite{MINERvA:2021owq} within about $1\%$ (Sec.~\ref{sec:part-2d}). We then add available hadronic energy $E_{\mathrm{avail}}$, the magnitude of the three-momentum transfer $q_3$, and hadronic invariant mass $W$ to test how well the data constrain their distributions and correlations (Sec.~\ref{sec:part-higher-dimensional}).
 
-Available energy estimates the visible recoil energy carried by protons, pions, and photons. Nuclear effects can change this energy. At fixed available energy, $q_3$ separates events with different momentum transfer. We compute $W$ from the muon kinematics and the energy transfer, as if the neutrino had scattered on a free nucleon at rest. In a nucleus, this $W$ differs from the invariant mass of the produced hadrons, which nuclear motion, binding, and final-state interactions change. At truth level, $W$ is nearly fixed by $p_T$, $p_\parallel$, and $q_3$ (Sec.~\ref{sec:eavailw-axis}), and the other reconstructed inputs fix reconstructed $W$. Reconstructed $W$ therefore adds no independent detector information, and the unfolded distribution in true $W$ depends on the simulation's model of how $W$ relates to the measured quantities.
-
-In the refined 3D central values, adding the Valencia two-particle--two-hole contribution to GENIE closes about half of the gap below $E_{\mathrm{avail}}=0.4$~GeV (Sec.~\ref{sec:3d-2p2h}). The origin of the remaining gap is undetermined. We report the five-observable cross section in sixteen regions. Summed over the hadronic observables, the sixteen cells agree with the muon-only result within $\fpeval{round(abs(\fvval{cr-QC-dpct}),1)}\%$ in each of four muon-momentum regions. All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell (Sec.~\ref{sec:sixteen-cell-generator-comparison}), although the per-cell differences carry no calibrated significance. Four limitations restrict how the sixteen-cell result can be used to constrain models (Sec.~\ref{sec:result-validity}): interval shortfalls at held-out tunes, dependence on the starting distribution and unfolding algorithm, sensitivity to rounding-level input changes, and the unexplained run-period step. All but the rounding sensitivity also apply to the 2D result.
-
-We release the per-event OmniFold weights behind the muon-only and sixteen-cell results, alongside the binned results and covariances (Appendix~\ref{app:release-weights-2d}). Each event carries its truth values and its unfolded weight, so readers can form central values in other binnings inside the truth phase space, in $p_T$ and $p_\parallel$ for the muon-only result and in all five observables within the fine grid's range for the sixteen-cell result. The muon-only weights reproduce our unfolding on the grid with MINERvA's published $p_T$ edges to about $5\times10^{-12}$ of each bin value.
-
-% PASS2: Retained literal values: 6 GeV is printed as \SI{6}{GeV} in the source's data section. The source introduction spells out twenty-four and one percent. Unresolved numbers, labels, or references: none. The source introduction has no figure or table environments to restore.
