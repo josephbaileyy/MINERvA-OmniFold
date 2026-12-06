@@ -1,0 +1,192 @@
+% DRAFT restructure into Ben's outline (sec_intro 9a7efa4), 2026-12-06: verbatim moves of main 60609f70's lines;
+% only the heading lines are new. Source ranges are in the comments. Not for merge before the checked port.
+\section{Cross-section measurement}
+
+% sec3_twod:5-40 (heading renamed from 'Unfolded cross section and comparison with the 2021 MINERvA measurement'), with sec3_twod:2-3's section labels
+\subsection{Comparison with the published muon cross section}
+\label{sec:part-2d}
+\label{sec:results}
+\label{sec:muon-cross-section-comparison}
+\label{sec:results-xsec}
+
+OmniFold gives the flux-averaged inclusive charged-current $\nu_\mu$ cross section per nucleon on hydrocarbon, $d^2\sigma/(dp_T\,dp_\parallel)$. The 205 reported bins follow the phase space and $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}. Three of our $p_T$ edges (0.07, 0.33, and \SI{0.47}{GeV/c}) differ by \SI{0.005}{GeV/c} from its edges 0.075, 0.325, and 0.475. The following central-value comparisons use an unfolding on those edges. The OmniFold uncertainties exist only on our analysis grid, so comparisons that include uncertainties use that grid. Figure~\ref{fig:muon-projections} shows the projections onto each muon momentum. Its OmniFold uncertainties are drawn on the edges of Ref.~\cite{MINERvA:2021owq}, and in the six $p_T$ bins next to a shifted edge they take their fractional uncertainty from the matching bins on our grid. In every $p_T$ slice and every $p_\parallel$ slice on our grid, the unfolded spectrum is closer to the result of Ref.~\cite{MINERvA:2021owq} than to the prior. Per bin, the OmniFold projections agree with Ref.~\cite{MINERvA:2021owq} to within $2.5\%$, except at the edges of the phase space: the ratio is 1.04 in both the lowest and the highest $p_T$ bins, and 1.06 and 0.93 in the two highest $p_\parallel$ bins. \phantomsection\label{sec:results-model}The GENIE 2.12.6 prediction with MINERvA Tune v1 in Ref.~\cite{MINERvA:2021owq} gives about $\fpeval{100*\tuneVoneTot}\%$ of its integrated cross section. About $70\%$ of the deficit lies at $0.55\le p_T<\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\SI{0.15}{GeV/c}$. The two unfolded results show the same excess over that prediction in this $p_T$ range. At reconstruction level, the selected data also exceed the simulation folded with the result of Ref.~\cite{MINERvA:2021owq} above the reported range, at reconstructed $p_\parallel \geq 60$~GeV/$c$. The origin of the excess remains unexplained. Appendix~\ref{app:high-pz-tracks} describes the track investigation.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{MEFHC_5iter_xsec_proj_legend}\\[2pt]
+  \includegraphics[width=0.49\textwidth]{MEFHC_5iter_xsec_proj_pt}
+  \includegraphics[width=0.49\textwidth]{MEFHC_5iter_xsec_proj_pz}
+  \caption{Both unfolded muon momentum projections follow Ruterbories et al.~\cite{MINERvA:2021owq} through the peak and the falling tails. The upper panels show the transverse (left) and longitudinal (right) spectra, with $p_\parallel$ on a logarithmic axis. The points of Ref.~\cite{MINERvA:2021owq} (black filled squares) and this analysis (open red circles) are shifted horizontally for readability. The vertical bars project each result's 2D covariance onto the plotted variable, including the off-diagonal terms. The black bars use the total covariance of Ref.~\cite{MINERvA:2021owq}. The red bars use $\CrepTwoD$, which excludes the separately reported prior-shape term. In the six $p_T$ bins from 0 to \SI{0.15}{GeV/c} and from 0.25 to \SI{0.55}{GeV/c}, whose edges differ from this analysis's original grid, each red bar takes its fractional uncertainty from the matching bin on the original edges. The solid blue and dashed black histograms show MINERvA Tune~v1 as the OmniFold prior and as the prediction in Ref.~\cite{MINERvA:2021owq}, which nearly coincide. The lower panels give the ratio of the OmniFold central values to those of Ref.~\cite{MINERvA:2021owq}, with horizontal spans showing the bin widths. The two results share data and flux.}
+% Fig. 2 caption (Joseph 2026-11-29: DRAFT-fig2 + log axis, rewrite-helper's DRAFT-captions-fig2-fig12.md; legend strip option (ii)). Pins, note-fig2bars-20261129 (#1513): README decision 1 (this work's bars sqrt(diag(J V(2D) J^T)), V(2D) = cov2d_Q_205.npz Q, byte-equal to the deposit's Q_R; published bars = TotalCovariance projected the same way; ratio panels central values only), fig2bars_lib.py:9-10 and :54-77 (moved-edge pT bins take V(2D)'s fractional sigma from the our-edge bin of the same index; bins 0, 1, 3, 4, 5, 6 = 0-0.15 and 0.25-0.55 on the published edges 0.075/0.325/0.475 against our 0.07/0.33/0.47), decision 3 (+-1.5 pt display offset; open circles), decision 4 (log p_par, runs/CHECKS.txt), runs/CHECKS.txt (full/diag > 1 in every bin; ratio y bars removed, x spans kept; controls \uqIntegral, \uqPaperIntegral). Marker and line colours from the rendered PDFs. V_prior separate: Sec. 3 (sec:uq-2d-scope). Shared data and flux: sec3_twod.tex:37. Register row n31 (the bars represented neither the data's statistical uncertainty nor the reported covariance) is retired: the bars are now the projected covariances (Joseph, 2026-11-29, via rewrite-helper). Placement (Joseph 2026-11-29, option C of JE's sweep, via rewrite-helper): Figs. 2 and 3 [!tbp], Fig. 4 [H]; the taller Fig. 2 fits no [H] spot after Sec. 3.1, and no placement keeps 69 pp.
+  \label{fig:muon-projections}
+  \label{fig:xsec}
+\end{figure}
+
+The integrals agree to about $\fpeval{round(100*(\ratioTot-1),0)}\%$, although the correlated bin differences yield a much larger distance for shape than for normalization. Integrating the differential cross section with bin-area weights gives $\num{\sigTwoD}\,\mathrm{cm}^2$ per nucleon. The MINERvA integral is $\num{\sigTwoDpaper}\,\mathrm{cm}^2$ per nucleon, giving a ratio of \ratioTot. The respective fractional uncertainties from our covariance and that of Ref.~\cite{MINERvA:2021owq} are $\uqIntegral\%$ and $\uqPaperIntegral\%$. Our flux integral is $1.2\%$ below the value quoted in Ref.~\cite{MINERvA:2021owq}, within its quoted $3.9\%$ uncertainty (Appendix~\ref{app:release-weights-16}). Every bin is divided by the same integral, so using that value would give a ratio of about 0.998. Ref.~\cite{MINERvA:2021owq} reports constraining its flux prediction with the neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue}. Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\%$ above ours. None of the flux constructions we tested gives an integral that rounds to the value quoted in Ref.~\cite{MINERvA:2021owq}. These tests leave the $1.2\%$ gap unexplained.
+
+\phantomsection\label{sec:results-compare} The median binwise ratio to MINERvA is \medianBinRatio, and $\binsFive\%$, $\binsTen\%$, and $\binsTwenty\%$ of the bins agree within $5\%$, $10\%$, and $20\%$, respectively. In units of the bin uncertainties of Ref.~\cite{MINERvA:2021owq}, the differences have a mean of \pullMean{} and a standard deviation of \pullRMS{} (Fig.~\ref{fig:muon-standardized-differences}). Let $\Delta$ be the vector of differences between the differential cross sections. Let $V_{\mathrm{pub}}$ be the covariance of Ref.~\cite{MINERvA:2021owq}. The diagonal of $V_{\mathrm{pub}}$ gives a quadratic distance per bin of 0.28. The full matrix gives $\Delta^{\mathsf T}V_{\mathrm{pub}}^{+}\Delta/205=\chiPaper$, where $+$ denotes the pseudoinverse. The full covariance is more sensitive to the observed pattern because a linear combination can be better determined than the individual bins.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{MEFHC_5iter_pull_full}
+  \caption{The differences between our cross sections and those of Ref.~\cite{MINERvA:2021owq} are expressed in units of its standard deviation in each reported bin. They have a mean of \pullMean{} and a standard deviation of \pullRMS{}. The left panel shows the differences on the muon momentum grid, and the right panel shows their distribution. The map and histogram use the diagonal uncertainties.}
+  \label{fig:muon-standardized-differences}
+  \label{fig:pull}
+\end{figure}
+
+\phantomsection\label{sec:results-tension} Using $V_{\mathrm{pub}}$, the normalization difference gives $\chi^2_{\mathrm{norm}}=0.04$, whereas comparison of the unit-area shapes with the propagated covariance gives $\chi^2_{\mathrm{shape}}\simeq435$. The shape difference contributes across many covariance eigenmodes, including both small- and moderate-variance directions. A comparison of separate run-period unfolds finds that the run-period step at $p_\parallel=8~\mathrm{GeV}/c$ (Sec.~\ref{sec:muon-cross-section-covariance}) cannot account for the distance in the best-determined covariance directions at the sensitivity of that test. Appendix~\ref{app:comparison-closure-coverage} defines the comparison statistics, and Appendix~\ref{app:additional-2d-comparisons} gives the additional comparisons.
+
+% OOFVC (PROPOSAL; Joseph 2026-11-27 via the director: "can we include this updated per bin distance and conclusion?"; then his final wording of 2026-11-27 ("okay I like the version you just mentioned", via the director), word for word after the existing IBU sentence; it supersedes rewrite-helper's paragraph and carries the nu_mu CC and true-muon-range scope). state/oofv-convention-20261126/receipts/attempt3-r3/score.json.txt (29331166): controls_pass; D_IBU_R 0.19545 (K = 10), D_ER_R 2.21241; D_IBU_0 and D_ER_0 equal c2c1-dibu and c2c1-der; bands r_IBU LOWER, r_ER LITTLE CHANGE, so OOFVC-DECLARATION.md sec. 2.4's primary statement; Sec. 1.1: MINERvA's code fills the numerator and migration with them. check_sec4_receipts.py binds each.
+\phantomsection\label{sec:results-benchmarks} Ten-iteration binned IBU, as used by Ruterbories et al.~\cite{MINERvA:2021owq}, differs from the two-dimensional OmniFold result on the same inputs by more than statistical fluctuations explain. The test statistic is $T=\fvval{c2c1-T}$, against \fvval{c2c1-q95} at the 95th percentile of paired bootstrap replicas. Relative to Ref.~\cite{MINERvA:2021owq}, ten-iteration IBU gives \fvval{c2c1-dibu} per bin with the same metric, $V_{\mathrm{pub}}$. MINERvA's released comparison code counts the selected $\nu_\mu$ charged-current events that fall outside the truth phase space as signal. Our production convention instead subtracts these events as background. If we count as signal those of these events whose true muon is in the reported $p_T$--$p_\parallel$ range, the distance per bin falls from \fvval{c2c1-dibu} to 0.20 for ten-iteration IBU and rises from \fvval{c2c1-der} to 2.21 for the two-dimensional OmniFold result. This reclassification therefore does not account for the 2D shape difference with Ref.~\cite{MINERvA:2021owq}. Appendix~\ref{app:additional-2d-comparisons} gives the ten-iteration paired tests under this reclassification and under the production convention.
+
+The distances describe differences between results that share data and flux, detector, and interaction-model uncertainties. Their cross-covariance is unavailable, and $V_{\mathrm{pub}}$ is ill-conditioned because its eigenmode variances span many orders of magnitude. The distances carry no goodness-of-fit probability. Appendix~\ref{app:comparison-closure-coverage} gives the covariance of the difference and the effect of omitting the shared terms. Appendix~\ref{app:choices-after-results} documents choices that affect this benchmark.
+
+% sec4_higherdim:1-66 (the section heading becomes this subsection, its subsections demoted)
+\subsection{Hadronic observables}
+\label{sec:part-higher-dimensional}
+\label{sec:part-q3}
+
+Muon kinematics constrain the lepton side of the interaction. Recoil measurements probe how the neutrino transfers energy and momentum to the nucleus.
+
+\label{sec:higher-dimensional-extension}
+\label{sec:3d}
+\label{sec:uq-higherdim}
+
+Available energy $E_{\mathrm{avail}}$ estimates the visible recoil energy carried by protons, pions, and photons (Sec.~\ref{sec:observable-definitions}). We combine the separate calorimetric energy-transfer estimate $q_0^{\mathrm{reco}}$ with the muon momentum to estimate $q_3$, which distinguishes events with different momentum transfers at the same available energy. These same inputs fix reconstructed $W$. Estimating true $W$ relies on the simulated relationship between the measured inputs and the joint truth, so its recovery can depend strongly on the simulated response and the starting distribution.
+
+The 3D and 4D unfoldings add $E_{\mathrm{avail}}$ and $q_3$ in turn. We report only central values for these refined unfoldings. The purity-subtracted maps below are separate checks. Preservation of the normalization and agreement with the lower-dimensional results in the tested projections provide consistency checks.
+
+\subsubsection{Available energy}
+\label{sec:3d-spectrum}
+The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $2.18\times10^{-38}\,\mathrm{cm}^2/(\mathrm{GeV}\,\text{nucleon})$ in the lowest bin to $6.7\times10^{-41}\,\mathrm{cm}^2/(\mathrm{GeV}\,\text{nucleon})$ in the wide $[3,100]~\mathrm{GeV}$ bin. Of the integrated cross section, 41\% lies below $0.8~\mathrm{GeV}$ and 21\% lies in the $[3,100]~\mathrm{GeV}$ bin. \par
+\label{sec:3d-anchor}Summing over $E_{\mathrm{avail}}$ gives an integral of about $3.07\times10^{-38}\,\mathrm{cm}^2$ per nucleon, within $0.141\%$ of the 2D result over the 205 reported muon bins. Bin by bin, the ratio of this muon-momentum marginal to the 2D result has a standard deviation of about $3.7\%$ over the 205 bins.
+
+\label{sec:3d-2p2h}
+The standalone GENIE predictions use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the 2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC) on which MINERvA Tune v1 is built. The CV prediction generates events from GENIE's default channel list, which excludes MEC, and the +MEC prediction adds the Valencia MEC channel. \par Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$, the 3D projection exceeds the GENIE 2.12.10 central prediction by $8\%$ to $36\%$. Adding the Valencia MEC contribution, which supplies two-particle--two-hole (2p2h) strength, raises the prediction in all three low-energy bins and closes about half of the gap below $0.4~\mathrm{GeV}$ (Fig.~\ref{fig:modedecomp}). The largest remaining gap is in $0.10\leq E_{\mathrm{avail}}<0.20~\mathrm{GeV}$. The tested pion final-state interaction variations shift this part of the spectrum by less than $1\%$. The origin of the remaining gap is undetermined.
+% 2026-12-02 (audit fix batch 1 item 5, the director's ruling under DECISION-20261202-note-stays-open-during-bens-read.md, a clarity edit): "GENIE 2.12.10" -> "the GENIE 2.12.10c build" and "the cross-section tables" -> "the 2.12.10 cross-section tables" (setup_genie.sh:25 GENIE_VER=v2_12_10c, :27 GENIE_XSEC_VER=v2_12_10). Reworded by Joseph, 2026-11-27 ("yeah looks good", via the director; POST-CODEX-FIXES item 2: the CV/+MEC channel sentence, "shortfall"/"excess" -> "gap"); earlier, 2026-11-25 (Joseph approved this wording verbatim, via the director): 3d-unfolding/genie/setup_genie.sh:24-28 (v2_12_10c, "closest CVMFS ver to MINERvA 2.12.6", DefaultPlusValenciaMEC splines), run_gevgen.sh:37-46 (bare Default list excludes MEC), sbatch_gevgen_mec.sh:29 (Default+CCMEC) and README.md:201-202 (CV mec==0) @ 28b566f7be7b7bbad532639689bcd3fcccb3bc9e.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/mode_decomp_mec_eavail_central.pdf}
+  \caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the refined 3D projection and the central prediction below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$. The stacked gray histograms show quasielastic, resonant, coherent, and deep-inelastic contributions to the central prediction. The orange histogram adds the Valencia meson-exchange current (MEC) contribution, which supplies two-particle--two-hole (2p2h) strength. The outline marks the difference between the refined 3D result and the central prediction before adding 2p2h. The $[3,100]~\mathrm{GeV}$ bin, which holds 21\% of the refined 3D cross section, lies beyond the plotted range.}
+  \label{fig:modedecomp}
+\end{figure}
+
+\subsubsection{Momentum transfer}
+\label{sec:4d}
+The joint $E_{\mathrm{avail}}$--$q_3$ projection shows how the data-to-prior ratio varies with momentum transfer at fixed visible energy. In a separate purity-subtracted 4D check, the lowest $E_{\mathrm{avail}}$ bin is 1.21 times the MINERvA Tune v1 prior after integrating over $q_3$. The ratio approaches unity in the transition between quasielastic and $\Delta$-resonance production and rises to 1.16--1.23 at high $E_{\mathrm{avail}}$. The joint projection shows ratios as low as 0.66 at intermediate $E_{\mathrm{avail}}$ and low $q_3$, rising toward larger $q_3$ in the same available-energy range (Fig.~\ref{fig:q3excess}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/q3_excess_projection.pdf}
+  \caption{At intermediate $E_{\mathrm{avail}}$, the ratio of the purity-subtracted 4D unfolding to the MINERvA Tune v1 prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$. The upper panel shows the joint $E_{\mathrm{avail}}$--$q_3$ projection, with kinematically empty cells left blank. The lower panels show the $q_3$ and $E_{\mathrm{avail}}$ marginals.}
+  \label{fig:q3excess}
+\end{figure}
+
+On a common grid built from the bins of the MINERvA low-recoil measurement~\cite{MINERvA:2022incl}, the 4D central values are $9.2\%$ and $6.0\%$ above the values from Ref.~\cite{MINERvA:2022incl} in the $q_3$ intervals $[0.4,0.6)$ and $[0.6,1.2)~\mathrm{GeV}/c$, respectively, for $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$. The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\parallel<20~\mathrm{GeV}/c$ stands in for its muon-momentum cut. Our analysis and Ref.~\cite{MINERvA:2022incl} use different definitions of true $E_{\mathrm{avail}}$.
+
+\subsubsection{Hadronic invariant mass: a purity-subtracted check}
+\label{sec:eavailw}
+
+Adding $W$ in the fine-grid purity-subtracted check gives an integral 1.0011 times that of the corresponding 4D unfolding. The median differences in the four shared one-dimensional projections range from $0.3\%$ to $1.5\%$. The $W$ projection from the check is finite and nonnegative in all six bins.
+
+\label{sec:eavailw-map}
+Under the simulated response, the purity-subtracted unfolding places the low-recoil excess over MINERvA Tune v1 mainly at \mbox{$W<1.1~\mathrm{GeV}$} (Fig.~\ref{fig:available-energy-hadronic-mass}). Below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$ the ratios there range from 1.23 to 1.26. The unfolded yield falls below the prior at $0.2\leq E_{\mathrm{avail}}<0.8~\mathrm{GeV}$ and $1.4\leq W<1.8~\mathrm{GeV}$. For $1.5\leq E_{\mathrm{avail}}<3~\mathrm{GeV}$, the largest ratio is 1.30 at \mbox{$W<1.1~\mathrm{GeV}$}, whereas the largest cell-integrated excess is $4.1\times10^{-40}\,\mathrm{cm}^2$ per nucleon at $1.8\leq W<2.2~\mathrm{GeV}$.
+
+\begin{figure}[H]
+  \centering
+  % The source file stacks the panels. Display its upper and lower halves side by side to preserve the left/right references in the caption.
+  \sbox{0}{\includegraphics{figures/paper_fig2_joint.pdf}}%
+  \edef\showJointPanels{%
+    \noexpand\includegraphics[trim=0 \the\dimexpr\ht0/2\relax\space 0 0,clip,width=0.46\noexpand\linewidth]{figures/paper_fig2_joint.pdf}%
+    \noexpand\hfill
+    \noexpand\includegraphics[trim=0 0 0 \the\dimexpr\ht0/2\relax,clip,width=0.46\noexpand\linewidth]{figures/paper_fig2_joint.pdf}%
+  }%
+  \showJointPanels
+  \caption{Under the simulated response, the \resFiveAxis{} places the low-recoil excess over the MINERvA Tune v1 prior mainly at $W<1.1~\mathrm{GeV}$. The left panel gives the ratio and the right panel the difference of the cell-integrated cross sections in units of $10^{-40}\,\mathrm{cm}^2$ per nucleon, projected onto $(E_{\mathrm{avail}},W)$. The cells are drawn with equal size and labeled by their physical bin edges. The last interval on each axis spans $[3,100]~\mathrm{GeV}$. These central values come from an exploratory projection with no reported uncertainty, so they show where the excess lies but cannot test a model (Appendix~\ref{app:higher-dimensional-projections}).}
+  \label{fig:available-energy-hadronic-mass}
+  \label{fig:eavailWexcess}
+\end{figure}
+
+% sec5_multidim:46-83, 105-116, 176-203 (demoted), with sec5_multidim:2's section label
+\subsection{Five-observable cross section}
+\label{sec:part-illustrative-multidimensional}
+
+\subsubsection{Sixteen-cell cross section}
+\label{sec:sixteen-cell-results}
+\label{sec:fived16}
+\label{sec:fived16-result}
+
+Table~\ref{tab:sixteen-cell-cross-sections} and Fig.~\ref{fig:fived16-headline} give the sixteen flux-averaged cross-section integrals per nucleon. Each muon quadrant is split into four cells in the hadronic observables (Table~\ref{tab:five-dimensional-regions}). The integrals sum to $\fpeval{round((\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16})/10,3)}\times10^{-38}\,\mathrm{cm}^2$ per nucleon over the reported regions. They range from $\fvval{f-R07}$ (R07) to $\fvval{f-R14}$ (R14) in units of $\fvval{f-unit}\,\mathrm{cm}^2$ per nucleon. The largest cell, R14, has high momentum transfer and high hadronic mass at high $p_T$ and high $p_\parallel$. The reported uncertainties are too small for the deviations seen at both held-out tunes, so Secs.~\ref{sec:closure-interval-diagnostics} and~\ref{sec:result-validity} give the limits on using them.
+
+How the cross section divides among the hadronic cells depends on the muon kinematics. At low $p_T$ and low $p_\parallel$, it divides about equally between the low-recoil cell (R00) and the cell with high momentum transfer and high mass (R01). At low $p_T$ and high $p_\parallel$, the low-recoil cell (R04) has about five times the cross section of the next-largest cell.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fived16_headline.pdf}
+  \caption{The sixteen unfolded cell integrals range from $\fvval{f-R07}$ (R07) to $\fvval{f-R14}$ (R14) in units of $\fvval{f-unit}\,\mathrm{cm}^2$ per nucleon. The statistical and systematic term of the covariance is inflated using the spread of pseudo-experiments at held-out tunes, but the covariance includes no bias term and is too small for the deviations from truth there. See Secs.~\ref{sec:closure-interval-diagnostics} and~\ref{sec:result-validity} for the limits on using these uncertainties. The points are grouped by muon quadrant, with alternate quadrants shaded. The bars show standard deviations $\sqrt{(\CrepFiveD)_{ii}}$ on a logarithmic cross-section axis. The three rows below the axis give each cell's range in available energy $E_{\mathrm{avail}}$, momentum transfer $q_3$, and hadronic mass $W$, with \emph{any} denoting the full interval in Table~\ref{tab:five-dimensional-regions}.}
+  \label{fig:fived16-headline}
+\end{figure}
+
+\begin{table}[H]
+  \centering\footnotesize
+  \caption{Cell-integrated cross sections $f_i$ in units of $\fvval{f-unit}\,\mathrm{cm}^2$ per nucleon and total fractional standard deviations $100\sqrt{(\CrepFiveD)_{ii}}/f_i$. The cell definitions are given in Table~\ref{tab:five-dimensional-regions}. Section~\ref{sec:closure-interval-diagnostics} gives the limits on these uncertainties.}
+  \label{tab:sixteen-cell-cross-sections}
+  \label{tab:fived16-cells}
+  \begin{tabular}{@{}lrr@{\qquad}lrr@{}}
+    \toprule
+    Cell & $f_i$ & Reported (\%) & Cell & $f_i$ & Reported (\%) \\
+    \midrule
+    R00 & \fvval{f-R00} & \fvval{sig-reported-R00} & R08 & \fvval{f-R08} & \fvval{sig-reported-R08} \\
+    R01 & \fvval{f-R01} & \fvval{sig-reported-R01} & R09 & \fvval{f-R09} & \fvval{sig-reported-R09} \\
+    R02 & \fvval{f-R02} & \fvval{sig-reported-R02} & R10 & \fvval{f-R10} & \fvval{sig-reported-R10} \\
+    R03 & \fvval{f-R03} & \fvval{sig-reported-R03} & R11 & \fvval{f-R11} & \fvval{sig-reported-R11} \\
+    \addlinespace[2pt]
+    R04 & \fvval{f-R04} & \fvval{sig-reported-R04} & R12 & \fvval{f-R12} & \fvval{sig-reported-R12} \\
+    R05 & \fvval{f-R05} & \fvval{sig-reported-R05} & R13 & \fvval{f-R13} & \fvval{sig-reported-R13} \\
+    R06 & \fvval{f-R06} & \fvval{sig-reported-R06} & R14 & \fvval{f-R14} & \fvval{sig-reported-R14} \\
+    R07 & \fvval{f-R07} & \fvval{sig-reported-R07} & R15 & \fvval{f-R15} & \fvval{sig-reported-R15} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Projection consistency}
+\label{sec:sixteen-cell-projections}
+\label{sec:fived16-quadrants}
+
+Summing the sixteen-cell result over the hadronic coordinates gives four coarse muon integrals within $\fpeval{round(abs(\fvval{cr-QC-dpct}),1)}\%$ of the 2D OmniFold result. In the order of Table~\ref{tab:five-dimensional-regions}, the differences from 2D are $+\fpeval{round(\fvval{cr-QA-dpct},2)}\%$, $\fpeval{round(\fvval{cr-QB-dpct},2)}\%$, $\fpeval{round(\fvval{cr-QC-dpct},2)}\%$, and $+\fpeval{round(\fvval{cr-QD-dpct},2)}\%$. The largest fractional difference is in the high-$p_T$, low-$p_\parallel$ quadrant. The sum over all four quadrants is $\fpeval{round(100*(1-(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16})/(\fvval{cr-QA-s2}+\fvval{cr-QB-s2}+\fvval{cr-QC-s2}+\fvval{cr-QD-s2})),2)}\%$ below the 2D integral.
+
+All four differences meet the agreement rule in Appendix~\ref{app:sixteen-cell-uncertainties}, which gives the assumed-correlation thresholds and the scan over cross-covariances. The quadrant sums are insensitive to redistributions among hadronic cells within a muon quadrant.
+
+Relative to MINERvA's published result~\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\%$, $+0.12\%$, $-0.85\%$, and $+2.43\%$, in the order of Table~\ref{tab:five-dimensional-regions}. As in the comparison without a constructed cross-covariance in Appendix~\ref{app:sixteen-cell-uncertainties}, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty. The first three quadrants agree at every assumed correlation, and the high-$p_T$, high-$p_\parallel$ quadrant agrees below a correlation of 0.98. No joint $\chi^2$ can be formed, since the cross-covariance between the two results needs MINERvA's universes, which are not public.
+
+Appendix~\ref{app:higher-dimensional-projections} also compares the quadrant sums with the 3D central values, for which no covariance is reported. That comparison was declared for the 2D and 3D results only.
+
+\subsubsection{Comparison with generator predictions}
+\label{sec:sixteen-cell-generator-comparison}
+\label{sec:fived16-gen}
+
+\paragraph{Comparisons of the cell integrals with generator predictions}
+\label{sec:fived16-gen-descriptive}
+
+Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals with three hydrocarbon predictions: GENIE 2.12.10~\cite{Andreopoulos:2009rq} without and with the Valencia meson-exchange current (MEC) contribution~\cite{Nieves:2011pp}, and MINERvA Tune v1~\cite{MINERvA:2021owq}, the unfolding prior. All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much smaller than the reported uncertainty. In cells R08 and R14 it is more than twice the per-cell uncertainty for all three. We also compare with NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} on carbon. All predictions use the analysis definitions of $W$ and the muon angle. \par The generated GiBUU sample ends at $E_\nu=\fvval{cmodel-gibuu-enu}~\mathrm{GeV}$, so the sixteen-cell comparison with GiBUU uses the eight cells with $p_\parallel<\fvval{h2-mid-pz}~\mathrm{GeV}/c$, which contain about $\fpeval{round(100*(\fvval{cr-QA-s16}+\fvval{cr-QC-s16})/(\fvval{cr-QA-s16}+\fvval{cr-QB-s16}+\fvval{cr-QC-s16}+\fvval{cr-QD-s16}),0)}\%$ of the reported cross section. The GiBUU prior-shape variation instead extends to $p_\parallel<\fvval{cmodel-gibuu-pz-max}~\mathrm{GeV}/c$, and the calibrated joint test uses its own domain (Sec.~\ref{sec:joint5d}). The data are normalized per nucleon of hydrocarbon (CH), so the carbon comparisons also differ in target.
+
+\begin{figure}[H]
+  \centering
+  % Series targets and the GiBUU cell count verified against inputs2/fived16_genresidual_values.json.
+  \includegraphics[width=\linewidth]{figures/fived16_genresidual.pdf}
+  \caption{All three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell. The points show the fractional differences $(g_i-f_i)/f_i$ between the predicted cell integrals $g_i$ and the unfolded cell integrals $f_i$, on hydrocarbon for GENIE 2.12.10 without and with the Valencia MEC contribution (GENIE and GENIE + MEC) and for MINERvA Tune v1, and on carbon for NuWro 21.09 and GiBUU 2019 (GiBUU on its eight cells). The gray bars show $\pm\sqrt{(\CrepFiveD)_{ii}}/f_i$ about zero. They are per-cell scales from the diagonal of $\CrepFiveD$ alone. The distances in Table~\ref{tab:sixteen-cell-model-distances} use the full covariance and add $V_g$, the diagonal covariance from finite generator statistics. Vertical separators indicate the four muon quadrants in Table~\ref{tab:five-dimensional-regions}. The cell IDs match the hadronic ranges in Table~\ref{tab:five-dimensional-regions} and Fig.~\ref{fig:fived16-headline}. The points are offset horizontally within each cell. The bars give no calibrated significance for generator comparisons. Table~\ref{tab:validity} gives the supported use of $\CrepFiveD$, Sec.~\ref{sec:fived16-cov} gives how it is built, and Sec.~\ref{sec:sixteen-cell-closure-tunes} gives the limits of these uncertainties.}
+  \label{fig:sixteen-cell-generator-residuals}
+\end{figure}
+
+Adding Valencia MEC improves agreement in several cells and increases the excess in the two low-$p_T$ cells with high available energy and low mass (R02 and R06). Appendix~\ref{app:cell-generator-comparisons} gives the cell-level comparisons and the quadratic distance to each prediction (Table~\ref{tab:sixteen-cell-model-distances}), including its sensitivity to the covariance.
+
+Over the full measured phase space, the integrated cross section of the five-dimensional result is 1.13 times that of MINERvA Tune v1. We examine four regions: the low-recoil region, its two subregions, and the high-$E_{\mathrm{avail}}$, high-$W$ region. Dividing each of their integrals by that total removes the common normalization, including the common part of the flux uncertainty. The uncertainty on each of these shares combines the field-standard covariance (statistical replicas, systematic universes, laterals, normalization and seeds, where the normalization cancels in a share) with the note's energy-response term for proton, meson, electromagnetic and other deposits. It omits the reported covariance's inflation, which is defined only on the sixteen cells, and its prior-shape and run-period terms, which as positive covariance terms can only widen it at fixed central values. No coverage test has been made for this uncertainty. With it, none of the four regions has a share that differs from Tune v1's by two or more standard uncertainties ($|z|<2$, with $z$ the share difference over its uncertainty), so the result's excess over Tune v1 in each of these four regions is consistent with the overall normalization difference. In the low-recoil region $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, $0.4\leq q_3<1.2~\mathrm{GeV}/c$, the result's share of the total is 0.181 with a $2.9\%$ relative uncertainty, against Tune v1's 0.183 ($z=-0.28$, not a calibrated significance). Of its two subregions split at $q_3=0.6~\mathrm{GeV}/c$, the lower has a share $3.3\%\pm2.3\%$ (relative) below Tune v1's ($z=-1.46$, not a calibrated significance). With the field-standard uncertainty alone it would have been classed below Tune v1, and the energy-response term, chiefly the proton response, changed that. The upper subregion's share is within its uncertainty of Tune v1's ($z=0.21$, not a calibrated significance). In the region $E_{\mathrm{avail}}\geq1.5~\mathrm{GeV}$, $W\geq1.8~\mathrm{GeV}$, the result's share of 0.380, with a $2.6\%$ relative uncertainty, is nominally $5.4\%$ above Tune v1's 0.361, and the ratio of the two shares has an uncertainty of $2.8\%$ ($z=1.95$, not a calibrated significance). With the field-standard uncertainty alone, $0.8\%$ on this share, it would have been classed above Tune v1, and the energy-response term, chiefly the meson response, changed that. This share lies close to the two-uncertainty threshold. NuWro 21.09 on hydrocarbon, in the generator's own kinematic definitions, gives a low-recoil share of 0.172, also within two uncertainties of the result's ($z=1.72$, not a calibrated significance). These $z$ values are not calibrated significances. For comparison, the initial sixteen-cell score, with the unscaled statistical-and-systematic covariance and without the response and run-period terms, gave joint regions that contained the truth in \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} draws across both held-out tunes and band variants (Sec.~\ref{sec:sixteen-cell-closure-tunes}).
+% Search: REGCOV share coverage; regional share coverage test; field-standard coverage (git grep over fd/regcov-20261205/ incl. shape/ and shape/resp/: shape.json and resp.json caveats 'without a coverage test'; shape/DESIGN.md:49 'no coverage test', :132 'z is not a calibrated significance'; the director's 12-05 order in DESIGN.md:4-5 and README.md:11-12 that no coverage check is scheduled; no coverage test of this uncertainty found) @ 5ba6a4f79825458309e508fae5b0c9d1f376094e
+
+\paragraph{Simulation-calibrated tests of hybrid hypotheses}
+\label{sec:joint5d}
+
+\phantomsection\label{sec:joint5d-results}\label{sec:joint5d-reading} In each calibrated joint test, a generator supplies the truth integral in each fine cell, and MINERvA Tune v1 supplies the event mixture inside each cell and the detector response. Under their simulation calibration, the \resJoint{} reject all \jtNtests{} of these hybrid hypotheses at familywise level $\jtAlpha$, using Holm's step-down procedure~\cite{Holm:1979}. Under that calibration's stated assumptions, this bounds at $\jtAlpha$ the probability of falsely rejecting any true hypothesis among them. The rejection rate for null pseudo-data processed like the data has not been measured. A rejection can come from any ingredient of the hybrid, so it applies to the combined hypothesis as a whole. For NuWro and GiBUU the target is also carbon, and GiBUU covers a limited neutrino-energy range. In a post hoc check at the single-test threshold $p<0.05$, every joint rejection is also obtained in at least one matched coarse projection. Under the calibration, the joint tests therefore find each hypothesis inconsistent with the data, but for these hypotheses they add no rejection beyond the projections. Whether the joint information helps to distinguish more similar models remains open. Appendix~\ref{app:joint-generator-tests} gives their construction, calibration, and conditions.
+% Search: rejection rate null; null rejection rate; processed like the data (docs/analysis-note, docs/orchestration incl. state/2d-closeout; M2-AUDIT.md:187 "None of rejection rates under null pseudo-data processed like the data"; appA sec:joint5d-conditions item 4 "No rejection rate has been measured") @ 2cf2fc2aa
+
