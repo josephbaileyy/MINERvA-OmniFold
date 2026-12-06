@@ -1,0 +1,3 @@
+# local pre-contact check: python3 -I stat_probe.py check --readset readset.tsv --protected-config <flux4 production-config>; 2026-12-06T04:33:04Z
+{"hits": 0, "mode": "check", "protected": 36, "readset_sha256": "805bcd08218dd675900794cc2a1f6a73f803ea8e435f2641bc8eb4adb2e0fa23", "rows": 206, "schema": "fdbias-a0n-stat-probe/1"}
+RC=0

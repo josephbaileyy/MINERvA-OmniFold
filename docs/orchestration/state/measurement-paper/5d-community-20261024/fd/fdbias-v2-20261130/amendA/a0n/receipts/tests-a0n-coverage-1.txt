@@ -1,0 +1,12 @@
+# test_a0n_coverage.py 7b7f8f9bf79466d2c55ce1da200f8fc9d074439911dcd85362f887c756c1b138 on a0n_coverage.py 83e9032c1b4a3b927f90d8d1036b93bedc4498ea7f9c9215e90fb7a1a80097d0; head e591ba173569a390ab52ed40daabaa9ecb3578c9 (clean); 2026-12-06T17:41:38Z
+test_a_planted_zero_rho_fails_its_truth_with_an_independent_count (__main__.EndToEnd.test_a_planted_zero_rho_fails_its_truth_with_an_independent_count) ... ok
+test_an_undeclared_fine_rho_trips_the_fence (__main__.EndToEnd.test_an_undeclared_fine_rho_trips_the_fence) ... ok
+test_clean_world_passes (__main__.EndToEnd.test_clean_world_passes) ... ok
+test_inputs_pin_mismatch_refuses (__main__.EndToEnd.test_inputs_pin_mismatch_refuses) ... ok
+test_required_rows_only (__main__.Rule.test_required_rows_only) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 4.748s
+
+OK
+RC=0

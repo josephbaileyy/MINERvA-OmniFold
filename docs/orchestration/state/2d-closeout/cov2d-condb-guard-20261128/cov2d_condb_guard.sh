@@ -1,5 +1,5 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 8a (2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 8b (2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
@@ -62,9 +62,13 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # adds eav139_u1a (ibu-chi's EAVAIL139 U-A job, binding U1, connect f0b45816 at M 1e30cb91: cov2d's fence found one
 # protected relation, flux_integral_universes_MEFHC.root, read only through an O_NOATIME copy) to EXEMPT_NAMES, and pins
 # its job 62732369 for the EAVAIL139 cv-read (only while it is PENDING, the director's ruling) and IBUCOV-F bulk windows.
-# Rev 8b adds the bulk's pairs after its submit.
-EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a'
-EXEMPT_PAIRS='62732369:eav139_u1a'
+# Rev 8b (the director, 2026-12-06) adds ibucovf_gpu_bulk_1..4 (tier3-design's IBUCOV-F GPU bulk at M6 6eff18d0, launcher
+# 27a7a8a8, driver 1eadc334: cov2d's full fence found no protected relation and no CFS path; every unit kind reads only
+# its namespace's staging root under ref_c2c1.tfile_guard, $UNI included as the staged copy, plus deploy, conda and
+# home, and writes only out-bulk, jobs/ and its slurm .out) to EXEMPT_NAMES, pins the four printed jobs, and drops the
+# spent pair 62732369:eav139_u1a (COMPLETED).
+EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'
+EXEMPT_PAIRS='62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4'
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then

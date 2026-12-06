@@ -1,0 +1,32 @@
+# head d0fdc648933f0b4012c5450a47df0aa5be84e439 + uncommitted; a0n_truth.py 62fd9fae90cee2690e49addbeef17d8b9b40e8309d17f61eb867e7986f814758; test_a0n_truth.py f202af0d3e1a4299075a1471dae1dad6e29446eec883dd01e65adbb837bd64dc; 2026-12-06T06:46:44Z
+test_floor_admits_tiny_zero_bin_noise (__main__.TestCompareAndRun.test_floor_admits_tiny_zero_bin_noise) ... ok
+test_identical_and_tiny (__main__.TestCompareAndRun.test_identical_and_tiny) ... ok
+test_integrals_rule (__main__.TestCompareAndRun.test_integrals_rule) ... ok
+test_integrals_values (__main__.TestCompareAndRun.test_integrals_values) ... ok
+test_mask_rule (__main__.TestCompareAndRun.test_mask_rule) ... ok
+test_norm_rule (__main__.TestCompareAndRun.test_norm_rule) ... ok
+test_per_bin_rule (__main__.TestCompareAndRun.test_per_bin_rule) ... ok
+test_run_ignores_non_product_rows (__main__.TestCompareAndRun.test_run_ignores_non_product_rows) ... ok
+test_run_nonpositive_integral_fails (__main__.TestCompareAndRun.test_run_nonpositive_integral_fails) ... ok
+test_run_pass_fail_absent_and_reference (__main__.TestCompareAndRun.test_run_pass_fail_absent_and_reference) ... ok
+test_fstat_must_equal_lstat (__main__.TestIdentity.test_fstat_must_equal_lstat) ... ok
+test_identity_after_read (__main__.TestIdentity.test_identity_after_read) ... ok
+test_runs_on_36 (__main__.TestPython36.test_runs_on_36) ... ok
+test_absent_raises_not_found (__main__.TestReading.test_absent_raises_not_found) ... ok
+test_allow_list_refuses_other_keys (__main__.TestReading.test_allow_list_refuses_other_keys) ... ok
+test_header_checks (__main__.TestReading.test_header_checks) ... ok
+test_missing_member (__main__.TestReading.test_missing_member) ... ok
+test_pin_mismatch (__main__.TestReading.test_pin_mismatch) ... ok
+test_reads_only_xtrue (__main__.TestReading.test_reads_only_xtrue) ... ok
+test_symlink_refused (__main__.TestReading.test_symlink_refused) ... ok
+test_mask_alone (__main__.TestRulesAlone.test_mask_alone) ... ok
+test_norm_alone (__main__.TestRulesAlone.test_norm_alone) ... ok
+test_strict_needs_noatime (__main__.TestStrict.test_strict_needs_noatime) ... ok
+test_strict_nlink_and_atime (__main__.TestStrict.test_strict_nlink_and_atime) ... ok
+test_strict_no_fallback_when_refused (__main__.TestStrict.test_strict_no_fallback_when_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.053s
+
+OK
+RC=0

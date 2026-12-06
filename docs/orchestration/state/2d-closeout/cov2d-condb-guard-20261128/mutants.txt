@@ -1,8 +1,6 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T04:35:27Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 accdb8c6d4081a48b1543e2ed125411ca3b0ddacc6a3965d6f7b1bc7dcf537d7  cov2d_condb_guard.sh
-# sha256 678f95a5d192a70268852439ba8a47a93910df81452c44a250bd461abaf7504b  test_cov2d_condb_guard.sh
-# sha256 488af9d0528e70c0c3847615d86eafe3950e4ca5fb6613714b7b2b9ad67e9435  mutate_cov2d_condb_guard.py
+# run: 2026-12-06T09:00:15Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195580fd0a6cefa3e01a2bbf  cov2d_condb_guard.sh
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -81,10 +79,16 @@ KILLED closed set widened
 KILLED closed set narrowed
 KILLED closed set loses eav139_u1a
 KILLED closed set loses eav139_b3p
-KILLED committed pair changed
+KILLED closed set loses ibucovf_gpu_bulk_1
+KILLED closed set loses ibucovf_gpu_bulk_2
+KILLED closed set loses ibucovf_gpu_bulk_3
+KILLED closed set loses ibucovf_gpu_bulk_4
+KILLED committed pair 1 id changed
 KILLED committed list emptied
-KILLED committed pair set to the test id
-KILLED committed pair names another exempt name
-KILLED committed list keeps the spent P pair
-total 83 killed 83
+KILLED committed list loses pair 4
+KILLED committed list loses pair 1
+KILLED committed pair 1 set to the test id
+KILLED committed pairs 1 and 2 swap names
+KILLED committed list keeps the spent U-A pair
+total 89 killed 89
 # exit 0

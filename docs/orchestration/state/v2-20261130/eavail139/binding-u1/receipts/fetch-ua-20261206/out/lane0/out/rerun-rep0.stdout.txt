@@ -1,0 +1,5 @@
+{"out": "data_b1_j101.npz", "rc": 0, "seconds_unfold": 801.5}
+{"out": "data_b2_j102.npz", "rc": 0, "seconds_unfold": 739.131}
+{"out": "data_b3_j103.npz", "rc": 0, "seconds_unfold": 685.859}
+{"out": "data_b4_j104.npz", "rc": 0, "seconds_unfold": 675.623}
+{"out": "data_b5_j105.npz", "rc": 0, "seconds_unfold": 747.231}

@@ -1,0 +1,1 @@
+{"out": "S1_2p2h_0.npz", "rc": 0, "seconds_unfold": 725.088, "wt_over_cv_median": 0.9999999998333174, "denom_over_cv_total": 1.000404646598668, "bkgw_over_cv_total": 1.0002890766990598}

@@ -1,0 +1,1 @@
+{"out": "S1_GEANT_Neutron_1.npz", "rc": 0, "seconds_unfold": 720.045, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 1.0023438532930677}

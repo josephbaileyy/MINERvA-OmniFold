@@ -1,0 +1,14 @@
+# mutants_a0n_coverage.py 3601eba4e2d6424091e859a490bafdbd900d815768a38252b537bcd664f1f694 on a0n_coverage.py 83e9032c1b4a3b927f90d8d1036b93bedc4498ea7f9c9215e90fb7a1a80097d0; head e591ba173569a390ab52ed40daabaa9ecb3578c9; output last written 2026-12-06T17:35:18Z
+baseline: rc=0 failed=[]
+required-is-and: KILLED rc=1 occurrences=1 by=['test_a_planted_zero_rho_fails_its_truth_with_an_independent_count']
+nonfinite-not-counted: KILLED rc=1 occurrences=1 by=['test_required_rows_only']
+zero-allowed: KILLED rc=1 occurrences=1 by=['test_a_planted_zero_rho_fails_its_truth_with_an_independent_count', 'test_required_rows_only']
+not-required-only: KILLED rc=1 occurrences=1 by=['test_a_planted_zero_rho_fails_its_truth_with_an_independent_count', 'test_required_rows_only']
+first-rows-shifted: KILLED rc=1 occurrences=1 by=['test_a_planted_zero_rho_fails_its_truth_with_an_independent_count', 'test_required_rows_only']
+verdict-always-pass: KILLED rc=1 occurrences=1 by=['test_a_planted_zero_rho_fails_its_truth_with_an_independent_count', 'test_required_rows_only']
+result-ignores-fail: KILLED rc=1 occurrences=1 by=['test_a_planted_zero_rho_fails_its_truth_with_an_independent_count']
+inputs-pin-off: KILLED rc=1 occurrences=1 by=['test_inputs_pin_mismatch_refuses']
+fence-stop-off: KILLED rc=1 occurrences=1 by=['test_an_undeclared_fine_rho_trips_the_fence']
+req-min-over-all: KILLED rc=1 occurrences=1 by=['test_required_rows_only']
+TALLY killed=10 survived=0 of 10
+RC=0
