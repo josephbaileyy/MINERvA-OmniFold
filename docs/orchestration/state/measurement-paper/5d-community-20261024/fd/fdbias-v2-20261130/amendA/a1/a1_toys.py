@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+A1_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a1"
 ADAPTERS_DIR = HERE.parent / "adapters"
 
 TRUTHS = ("nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv",      # GENIE
@@ -133,3 +134,82 @@ def r_for(session, truth: str, inputs: dict):
     if r.shape != (n,) or not np.all(np.isfinite(r)):
         raise Refusal(f"{truth}: r has shape {r.shape} or is not finite")
     return r
+
+
+# ------------------------------------------------------------------------------------------------- the toy item
+
+
+def _nd():
+    nd = HERE.parents[len(Path(A1_REL).parts) - 1] / "nd-unfolding"      # the repository root, then nd-unfolding
+    if str(nd) not in sys.path:
+        sys.path.insert(0, str(nd))
+    import fd_1b_mc as mc
+    import fd_1b_toys as toys
+    import ll5d
+    import ll5d_b
+    import s1_assemble as sa
+    return mc, toys, ll5d, ll5d_b, sa
+
+
+def check_seed(truth: str, s: int) -> None:
+    """A replay truth takes only LL5D's declared seeds; a build truth only seeds in its own §9 block."""
+    _, _, ll5d, _, _ = _nd()
+    if truth in REPLAY:
+        if s not in ll5d.TOY_SEEDS[truth]:
+            raise Refusal(f"replay {truth}: {s} is not one of LL5D's declared seeds")
+        return
+    lo = SEED_BASE + BLOCK * k_of(truth)
+    if not (isinstance(s, int) and lo <= s < lo + BLOCK):
+        raise Refusal(f"{truth}: seed {s} is outside its §9 block {lo}-{lo + BLOCK - 1}")
+
+
+def ut_stop(U, x_true, truth: str, reading: str, s: int):
+    """LL5D's U·T <= 0 STOP (LL5D §3.4, §5.1), per toy and reading: every reporting cell of U T_{t,g} must be finite and
+    positive. A STOP is a refusal; nothing is repaired."""
+    import numpy as np
+    ut = np.asarray(U, float) @ np.asarray(x_true, float).ravel(order="C")
+    if not (np.all(np.isfinite(ut)) and np.all(ut > 0)):
+        bad = [int(c) for c in np.flatnonzero(~(np.isfinite(ut) & (ut > 0)))]
+        raise Refusal(f"STOP U·T <= 0: {truth} {reading} seed {s}, cells {bad}")
+    return ut
+
+
+def toy_item(a, world: dict, truth: str, reading: str, s: int, r, U, unfold_fn=None):
+    """One toy product (truth, reading, seed): ll5d_b.run_item's toy branch (ll5d_b.py:261-274) with r given (r_k from
+    the truth's Session, or ll5d.truths_r for a replay truth), the seed checked by the ledger, and the U·T STOP."""
+    import numpy as np
+    mc, toys, ll5d, ll5d_b, sa = _nd()
+    if reading not in ll5d.READINGS:
+        raise Refusal(f"reading {reading!r} is not one of {ll5d.READINGS}")
+    check_seed(truth, s)
+    inputs, bkg = world["inputs"], world["bkg"]
+    load = lambda tag: ll5d.verified_weights(world, a, tag)  # noqa: E731
+    d = toys.draw_for_seed(s, mc.via_noatime(toys.flux_probabilities, a.flux_constraint), world["groups"])
+    tags = ll5d.reading_draws([mc.draw_universes(d)], reading)[0]
+    if sum(x.rpartition("_")[0] == sa.FLUX for x in tags) != 1:
+        raise Refusal(f"toy {reading}_{s}: its draw does not hold exactly one Flux universe")
+    ui, ub, _, nrec = ll5d_b.nature_inputs(world, load, tags, r)
+    exp, x_true = mc.toy_experiment(inputs, bkg, ui, ub, r, s)
+    x_true = np.asarray(x_true, float)
+    if not np.all(np.isfinite(x_true)):
+        raise Refusal("a non-finite truth")
+    ut_stop(U, x_true, truth, reading, s)
+    xs, ev = (unfold_fn or mc._unfold)(exp, a.threads)
+    arrays = {"xsec_flat": xs.ravel(order="C"), "xtrue_flat": x_true.ravel(order="C"), **nrec["arrays"]}
+    meta = dict(ev, draw=d, reading=reading, universes=tags, nature=nrec["record"])
+    return ll5d_b.check_finite(arrays), meta
+
+
+def no_draw_check(inputs: dict, bkg: dict, r, s: int) -> dict:
+    """C-NODRAW (rev 2 §7 A0's no-draw path, applied to A1): the toy path with no universe drawn (the nominal MC as the
+    nature) reproduces the central truth under the comparison rule:
+    |a_i - ref_i| <= 1e-9 |ref_i| + 1e-15 max|ref|, equal support masks, |sum a - sum ref| <= 1e-9 sum ref."""
+    import numpy as np
+    mc, _, _, _, _ = _nd()
+    ref = np.asarray(mc.mean_experiment(inputs, bkg, r)[1], float).ravel(order="C")
+    a = np.asarray(mc.toy_experiment(inputs, bkg, inputs, bkg, r, s)[1], float).ravel(order="C")
+    mx = float(np.max(np.abs(ref)))
+    bins = int(np.sum(np.abs(a - ref) > 1e-9 * np.abs(ref) + 1e-15 * mx))
+    masks = bool(np.array_equal(ref > 1e-15 * mx, a > 1e-15 * mx))
+    norm = bool(abs(a.sum() - ref.sum()) <= 1e-9 * ref.sum())
+    return {"bins_out": bins, "masks_equal": masks, "norm_ok": norm, "pass": bins == 0 and masks and norm}
