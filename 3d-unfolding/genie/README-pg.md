@@ -17,8 +17,8 @@ Slot 1 is G21_11a_00_000, from a sha-pinned private copy of SciSoft's G2111a0000
    - the deploy has any untracked or ignored file, or a git call fails;
    - W is not its own physical path, or W/tmp is not a real directory of the user's with mode 0700;
    - pg_pins.json lacks strace's, dbconfig's or the system tools' pins;
-   - `record/root-schemas.json` lacks the `gst` (gntpc's) or `gst_merged` (hadd's) schema. Both stay unset until
-     B3's replay records them and the director confirms them;
+   - `record/root-schemas.json` lacks the `gst` (gntpc's) or `gst_merged` (hadd's) schema. Both were filled from
+     B3 run 14's replay on the director's confirm, 2026-12-06;
    - the core limit cannot be set to 0. Every process of the job then writes no core, under W or anywhere (Q2).
 1. strace is opened once on fd 9. `pg_verify.py tool-check --fd 9` reads its sha256 through that inherited
    descriptor (no path is opened: `/proc/self/fd/9` is a magic link that O_NOFOLLOW refuses), and its self-test runs.
