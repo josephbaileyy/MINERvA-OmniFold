@@ -1,0 +1,50 @@
+You are an independent reviewer of a short "first look" computation. This review is READ-ONLY:
+- Never write, edit or delete any file.
+- Read only inside this directory. ./inputs is a git archive of the repository at the commit in BASE.txt. Data products are absent.
+- Do not run code. Arithmetic on numbers printed in the JSON records is fine.
+- Give your answer only as your final reply.
+
+CONTEXT (paths under inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/ unless they start with inputs/)
+- REGCOV v1.4.1 (regen.py; run-2/gen.json) found that data over MINERvA Tune v1 is nearly identical in (b1) and (b2):
+  - (b) is E_avail >= 1.5 GeV, W >= 1.8 GeV;
+  - (b1) is W in [1.8, 2.2) and (b2) is W >= 2.2;
+  - the ratios are 1.1938 and 1.1940.
+- That raised the question of whether the unfolded split carries data information beyond the Tune v1 prior's W shape. The unfolding is OmniFold with Tune v1 as its MC prior; see inputs/docs/analysis-note/appA_methods.tex, sec5_multidim.tex and appC_supplementary.tex.
+- The record marks that question UNVERIFIED. The decisive route is FD-PRR's alternative-truth closures, which have not been fetched (split/FETCH-DESIGN.md).
+- The first look (split/wsplit.py, run split/run-1/wsplit.json, tests and mutants in split/receipts/) prints, for each fine W bin inside (b):
+  - the bins are W1 [1.8, 2.2), W2 [2.2, 3.0) and W3 [3.0, 100), each also split at E_avail = 3 GeV;
+  - kappa = (data/prediction in the bin) / (data/prediction in (b)), with a first-order sigma, and z_within.
+- The record is labelled FIRST LOOK, and the split stays UNVERIFIED whatever it shows.
+- Result against Tune v1: W1 kappa 0.9998, W2 0.9515 +- 0.0134 (z -3.63), W3 1.0734 +- 0.0302 (z +2.43). W2 and W3 offset in (b2).
+
+QUESTIONS. Answer YES / NO / UNSURE, with file:line evidence. Be brief.
+
+1. Does wsplit.py compute what its docstring says (rows, identities, kappa, sigma, z_within, C-PREV5, C-PSD, C-NORM)? Name any defect.
+
+2. Does C-PREV5 pass in the record? Do the W-bin shares and kappas sum or average back to (b), (b1) and (b2) consistently? Check from printed numbers.
+
+3. THE KEY QUESTION. Is kappa != 1 in W2 and W3 (Tune v1) evidence of data information beyond the Tune v1 prior? Or could it still arise from the prior? Consider:
+   - partial prior retention that varies with W;
+   - migration between W bins through the detector response at five iterations;
+   - the omitted prior-shape term in the covariance;
+   - the strong anticorrelation of the W2 and W3 shares;
+   - post-hoc selection.
+   Say what the first look can and cannot support, and whether it changes the need for the FD-PRR A7 projection.
+
+4. Are the labels adequate? (FIRST LOOK, UNVERIFIED, not a calibrated significance, GiBUU's full label.) Is anything in the record citable for where in W the (b) contrast sits? It must not be.
+
+5. Do the tests (11) and mutants (18 of 18 killed) cover what matters? Name any important gap.
+
+6. The omitted terms. The record's covariance omits the prior-shape (C_model) and run-period terms of the reported covariance. Both can only widen sigma.
+   - How much could they shrink the W2 and W3 kappa z values (Tune v1), given that the deviations sit at E_avail >= 3 GeV, where the prior-shape term would matter most?
+   - Is there a committed prior-shape magnitude for that region that could be quoted as a range, with no new compute? Look at:
+     - inputs/docs/analysis-note/values_fived16.tex (fv@sig-C_model-R*, the per-cell relative sigma on the sixteen reported cells R00-R15; their definitions are in the note);
+     - inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/data-product/fd_data_product_C_model_abs.csv.
+   - Say which R cells overlap W2 or W3 at E_avail >= 3 GeV, if any, and give the range. Mark it as an order-of-magnitude statement, not a propagated share sigma.
+
+7. Migration. Is a W2 deficit with a W3 surplus (both against Tune v1) the signature you would expect from W migration across the 3.0 GeV edge in the unfold, which would make neighbouring bins anticorrelate?
+   - Quote the correlation between the W2 and W3 shares of (b) from the record: V_share_of_b, rows in SUB order W1, W2, W3, W1E1, ...
+   - Also quote the correlation between W2E2 and W3E2.
+   - Does that correlation already account for the migration, as far as the field-standard covariance carries it?
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...). Then one line: FD-PRR-PROJECTION: STILL NEEDED or NOT NEEDED (reason).

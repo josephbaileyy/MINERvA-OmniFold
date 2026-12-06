@@ -2489,3 +2489,61 @@ class Round19bStreamers(unittest.TestCase):
             self.assertTrue(pg_lib.streamer_name_ok(ok), ok)
         for bad in ("", "x123456789x", "T1234", "free text", "TTre\n", "1abc", "a" * 201, "a::", "::a", b"TTree"):
             self.assertFalse(pg_lib.streamer_name_ok(bad), bad)
+
+
+class RootSchemasFilled(unittest.TestCase):
+    """The root-schemas.json fill (the director's confirm of B3 run 14, 2026-12-06): gst and gst_merged are exactly
+    the receipt's replay.gst_schema and replay.gst_merged_schema, written by record/fill_root_schemas.py, and the
+    informational cvmfs_revision is read by no check."""
+
+    def setUp(self):
+        self.filled = json.loads((RECORD_DIR / "root-schemas.json").read_text())
+        install = RECORD_DIR.parent / "install"
+        want = self.filled["_source"]["sha256"]
+        found = [p for p in sorted(install.glob("pg-replay-g2111a.py*.out"))
+                 if hashlib.sha256(p.read_bytes()).hexdigest() == want]
+        self.assertEqual(len(found), 1, f"the receipt {want} is not one committed receipt")   # found by its sha
+        recs = [l[len("PG-RESULT "):] for l in found[0].read_text().splitlines() if l.startswith("PG-RESULT ")]
+        self.assertEqual(len(recs), 1)
+        self.receipt = json.loads(recs[0])
+
+    def test_the_fill_is_the_receipts_schemas(self):
+        p = self.receipt["replay"]
+        self.assertEqual((self.receipt["verdict"], self.receipt["stops"]), ("GO", []))
+        self.assertEqual(self.filled["gst"], p["gst_schema"])
+        self.assertEqual(self.filled["gst_merged"], p["gst_merged_schema"])
+        self.assertEqual(self.filled["cvmfs_revision"], p["revision"]["start"])
+        self.assertEqual(p["revision"]["start"], p["revision"]["end"])
+        for k in ("gst", "gst_merged"):
+            self.assertEqual(sorted(self.filled[k]), ["keys", "lists", "streamers"])
+            self.assertTrue(all(pg_lib.streamer_name_ok(s[0]) for s in self.filled[k]["streamers"]))
+
+    def test_no_check_reads_the_cvmfs_revision(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "out/gst").mkdir(parents=True)
+        (tmp / "out/work/u0").mkdir(parents=True)
+        shutil.copy(PG_STREAMERS / "gst.root", tmp / "out/work/u0/genie_v3.gst.root")
+        shutil.copy(PG_STREAMERS / "merged.root", tmp / "out/gst/genie_v3_g21_ALL.gst.root")
+        files = ["out/work/u0/genie_v3.gst.root", "out/gst/genie_v3_g21_ALL.gst.root"]
+        matching = {"gst": pg_lib.root_schema(str(PG_STREAMERS / "gst.root")),
+                    "gst_merged": pg_lib.root_schema(str(PG_STREAMERS / "merged.root"))}
+        rev = self.filled["cvmfs_revision"]
+        for base, want in ((matching, []), (self.filled, None)):
+            seen = []
+            for label, v in (("as filled", rev), ("another revision", {"revision": "0", "root_hash": "0" * 40}),
+                             ("null", None), ("absent", "absent")):
+                s = {k: x for k, x in base.items() if k != "cvmfs_revision"}
+                if v != "absent":
+                    s["cvmfs_revision"] = v
+                seen.append(pg_lib.schema_problems(str(tmp), files, s))
+            self.assertEqual(seen, [seen[0]] * 4)                              # the revision changes no verdict
+            if want is not None:
+                self.assertEqual(seen[0], want)
+            else:
+                self.assertEqual(len(seen[0]), 2)                              # the fixtures are not run 14's gsts
+        code = sorted(GENIE.glob("*.py")) + sorted(GENIE.glob("*.sh")) + sorted((RECORD_DIR.parent / "install").glob(
+            "*.py")) + [p for p in sorted(RECORD_DIR.glob("*.py")) if p.name != "fill_root_schemas.py"]
+        self.assertIn(GENIE / "pg_lib.py", code)
+        self.assertIn(GENIE / "pg_generate.sh", code)
+        self.assertEqual([p.name for p in code if "cvmfs_revision" in p.read_text()], [])   # no source names it

@@ -1,0 +1,104 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:24Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA.npz",
+  "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+  "expect": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+  "size": 799215024,
+  "seconds": 1.2,
+  "end": "2026-12-06T03:16:26Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:26Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+  "sha256": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff",
+  "expect": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff",
+  "size": 2489987585,
+  "seconds": 3.2,
+  "end": "2026-12-06T03:16:29Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:29Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB.npz",
+  "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+  "expect": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+  "size": 478955123,
+  "seconds": 0.8,
+  "end": "2026-12-06T03:16:30Z"
+ },
+ {
+  "step": "verify-03",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:30Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
+  "sha256": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b",
+  "expect": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b",
+  "size": 1500873366,
+  "seconds": 1.9,
+  "end": "2026-12-06T03:16:32Z"
+ },
+ {
+  "step": "verify-04",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:32Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC.npz",
+  "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+  "expect": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+  "size": 270149780,
+  "seconds": 0.4,
+  "end": "2026-12-06T03:16:32Z"
+ },
+ {
+  "step": "verify-05",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:32Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+  "sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129",
+  "expect": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129",
+  "size": 850424490,
+  "seconds": 1.1,
+  "end": "2026-12-06T03:16:33Z"
+ },
+ {
+  "step": "verify-06",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:33Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz",
+  "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+  "expect": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+  "size": 1548311762,
+  "seconds": 1.9,
+  "end": "2026-12-06T03:16:35Z"
+ },
+ {
+  "step": "verify-07",
+  "kind": "verify",
+  "start": "2026-12-06T03:16:35Z",
+  "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_ALL_zero.root",
+  "sha256": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72",
+  "expect": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72",
+  "size": 4841279316,
+  "seconds": 4.8,
+  "end": "2026-12-06T03:16:40Z"
+ },
+ {
+  "step": "copy-mc",
+  "kind": "tool",
+  "start": "2026-12-06T03:16:40Z",
+  "rc": 0,
+  "seconds": 10.5,
+  "end": "2026-12-06T03:16:50Z"
+ },
+ {
+  "step": "patch-b5_PA",
+  "kind": "tool",
+  "start": "2026-12-06T03:16:50Z",
+  "rc": 0
+ }
+]

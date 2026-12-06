@@ -1482,9 +1482,11 @@ distinct absolute paths none equals or lies under a protected path. replay.seed 
 - cov2d's condition (round 4) holds on run 13's deleted.*.decoded: (i) int32_count 0 for t0's genie_v3.gst.root, the
   merged genie_v3_g21_ALL.gst.root and each input-flux.root, against a chance expectation of about 2·(bytes +
   bytes_inflated)/2^32, 0.0001 or less (a per-event seed would give about the entry count, 100); the seed-bearing
-  coverage GHEPs, the control, give 2 each, in genie::NtpMCTreeHeader. (ii) The gst schema's 100 keys are 97 TBasket
+  coverage GHEPs, the control, give 2 each, in genie::NtpMCTreeHeader. (ii) The gst schema's 100 keys are 98 TBasket
   branches of tree gst, the StreamerInfo TList and the TTree; no branch or object named for a run or a seed (iev is the
   event index), and no NtpMCTreeHeader. gst_merged has the same keys. Run 10's gsts also give int32_count 0.
+  (Corrected 2026-12-06 from "97", the director's confirm: B3 run 14's receipt 1be59139, whose keys equal run 13's,
+  gives 98 TBasket + 1 TList + 1 TTree = 100.)
 - The finding: root_schema's streamer_sha256 (the sha256 of the StreamerInfo's inflated bytes) differs between run 10
   and run 13 for both gst (bf3b6404… vs 5b84b970…) and gst_merged (b6e8d2bf… vs 7a654071…), with equal keys, while
   the CVMFS revision moved 1254 → 1258. A schema pinned from one run would have stopped G's publish.
@@ -1550,3 +1552,66 @@ checks, and (C)/(D) partly closed on names. The director closed round 19 at 19b:
 - **Standing rule (the director, 2026-12-05):** if any future path copies streamer names from a run that is not the
   public-seed B3 replay into a record, it records each name as its sha256 instead. G's binding package is checked
   against this rule.
+
+### Round 19, B3 run 14 (the director's binding, GO and confirm, 2026-12-06)
+
+**The run.**
+- The driver was run14-launch.sh (15a0b3bc…). It is run13-launch.sh with:
+  - DEPLOY 4b733b8d (#1751's merge);
+  - LAUNCHER_SHA 54c0e15f… (round 19's `_schema_ok`), RUNNER_SHA 8b1c41eb… and EMBED f2a1a97d;
+  - WT ~/tunegen-r14-wt;
+  - the wall cap's citation, pg-replay-g2111a.py:39→:42.
+- The dry run run14-dry.out (513a471a) gave CHECKS PASS. Run 13's receipt was renamed to .run13.out.
+- cov2d's ACK-COV2D-B3RUN14-20261206T013035Z gave a full fence at 4b733b8d with results identical to round 19 and
+  run 13, and GUARD CLEAR through wrapper e95d1538 and guard rev 6 1d12b1e2.
+- The launch was at 2026-12-06T01:42:04Z and ended at 01:55:14Z, on AC. cov2d released the window at 01:58:09Z.
+
+**The result.**
+- Receipt 1be59139…, console 4373fdb8…, commit 3620053e, committed before reading.
+- Launcher rc 0, verdict GO, stops [], replay.pass true. The CVMFS revision was 1258 at both start and end
+  (root_hash f447a229…).
+- gst_schema has 100 keys, 19 streamers and lists [["listOfRules", 2]]. gst_merged_schema has the same keys, 22
+  streamers (gst's 19 and TArray, TArrayD, TArrayI) and the same lists.
+- Each deleted gst's schema equals the replay's.
+
+**The raw-sha diagnostic** (streamer_raw_sha256 of the StreamerInfo's inflated bytes, a diagnostic only):
+
+| run | CVMFS revision | gst | gst_merged | keys |
+|---|---|---|---|---|
+| 10 | 1254 (root_hash 46544376…) | bf3b6404… | b6e8d2bf… | equal |
+| 13 | 1258 (f447a229…) | 5b84b970… | 7a654071… | equal |
+| 14 | 1258 (f447a229…) | 5b84b970… | 7a654071… | equal |
+
+The bytes are equal at an equal revision and differ across 1254→1258, with the keys equal throughout. This is
+round 19's diagnosis: the raw bytes follow the build and its environment, so the parsed list is the schema.
+
+**cov2d's condition (round 4), confirmed by the director on run 14.**
+- (i) int32_count is 0 for t0's genie_v3.gst.root, the merged genie_v3_g21_ALL.gst.root and each of the three
+  input-flux.root files. The chance expectation, 2·(bytes + bytes_inflated)/2^32, is 0.000092 for each gst and
+  0.000008 for each flux file. The controls (the coverage GHEPs) give 2 each, with holds_seed true, in
+  genie::NtpMCTreeHeader.
+- (ii) Each gst's 100 keys are 98 TBasket branches titled gst, the StreamerInfo TList and the TTree. No key or
+  streamer class names a run, a seed or NtpMCTreeHeader.
+
+**The fill.** `record/fill_root_schemas.py` writes root-schemas.json from the receipt, refusing unless:
+- the receipt's sha256 is the one given;
+- the verdict is GO;
+- both schemas are in round 19's form;
+- the revision is equal at the start and end.
+
+gst and gst_merged are the receipt's replay.gst_schema and replay.gst_merged_schema, copied unchanged.
+`cvmfs_revision` is replay.revision.start, informational. `_source` names the receipt and its sha.
+
+test_covfix_pg.RootSchemasFilled checks three things:
+- the file equals the receipt, which it finds by that sha;
+- the informational cvmfs_revision changes no verdict of pg_lib.schema_problems, whether set as filled, set to
+  another revision, set to null or absent;
+- no code file under 3d-unfolding/genie, pg/install or pg/record (other than the fill script) names it.
+
+The tests were checked in mutrun sandbox copies:
+- a fill unlike the receipt fails;
+- a pg_lib that reads cvmfs_revision fails;
+- a pg_generate gate that needs it fails.
+
+With the fill, pg_generate.sh's start-up refusal ("root-schemas.json lacks B3's gst or gst_merged schema") no
+longer applies. G's PG_DEPLOY_PIN must be a commit that holds this fill.
