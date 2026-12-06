@@ -38,6 +38,18 @@ NEW = '''        hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).i
             data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{rel}"], capture_output=True, check=True).stdout'''
 assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW)
+# U1 amendment (the P pair): a scenario may append rows to the submission log right after the FIRST squeue snapshot,
+# so the re-check before the second fence is exercised
+OLD_SQ = '''    n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included\n'''
+NEW_SQ = OLD_SQ + '''    if n == 1 and sc.get("log_append_after_first_fence"):
+        open(os.environ["EAV139_LOG"], "a").write(sc["log_append_after_first_fence"])\n'''
+assert h.STUB.count(OLD_SQ) == 1
+h.STUB = h.STUB.replace(OLD_SQ, NEW_SQ)
+LOG_FIXTURE = (HERE / "test-fixtures" / "eav139-log-20261206" / "EAV139_LOG.txt").read_text()   # the real log, 3 rows
+P_ROW = [l.split() for l in LOG_FIXTURE.splitlines() if l.split()[2:] == ["eav139_b3p"]]
+assert len(P_ROW) == 1
+P_PAIR = f"{P_ROW[0][0]}:eav139_b3p"                                    # read from the log rows, never typed
+B1_IDS = [l.split()[0] for l in LOG_FIXTURE.splitlines() if l.split()[2:] == ["eav139_b1"]]
 h.B, h.ROOT, h.NAME, h.CFGS, h.FAMS = UB, ROOT, NAME, CFGS, FAMS
 h.SPARSE = [UB + "/", "docs/orchestration/state/v2-20261130/eavail139/binding3/", "nd-unfolding/*.py",
             "2d-unfolding/unfold_2d_omnifold_unbinned.py"]
@@ -45,9 +57,14 @@ setUpModule, tearDownModule = h.setUpModule, h.tearDownModule
 
 
 class URig(h.Rig):
+    ackfile = None
+
     def env(self):
         env = super().env()
         env["STUB_HISTS"] = json.dumps(HISTS)
+        env.pop("EAV139_COV2D_ACK_FILE", None)
+        if self.ackfile is not None:
+            env["EAV139_COV2D_ACK_FILE"] = str(self.ackfile)
         return env
 
     def run(self, *args):
@@ -241,6 +258,102 @@ class TestFetch(Case):
         self.assertEqual(p.returncode, 0, p.stderr)
         names = sorted(m.name for m in tarfile.open(fileobj=io.BytesIO(p.stdout)).getmembers())
         self.assertEqual(names, ["./lane0/out/rerun-x/p.npz"])
+
+
+class TestExemptP(Case):
+    """U1 amendment (the director's ruling (b), 2026-12-06): U-A may queue while binding 3's P job is queued. At most
+    one eav139_ pair, named exactly eav139_b3p, its id the real log's single eav139_b3p row, and the pair and the ack id
+    in cov2d's ack text. The log rows come from the committed copy of the real submission log."""
+    FOREIGN = "62600001:ibucovF_gpu"
+
+    def sub(self, exempt, squeue=None, log=LOG_FIXTURE, ack=None, scenario=None, ackfile=True):
+        p_row = P_PAIR.replace(":", "|") + "|PENDING\n"
+        r = self.make({"squeue": p_row if squeue is None else squeue, **(scenario or {})}, exempt=exempt)
+        if log is not None:
+            r.sublog.write_text(log)
+        if ackfile:
+            r.ackfile = r.t / "cov2d-ack.txt"
+            r.ackfile.write_text(ack if ack is not None else
+                                 "cov2d -> ibu-chi: token=TEST-NO-ACK, ONE U-A submit under guard rev 7.1\n"
+                                 f"guard exempt={P_PAIR}\n")
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        return r, rc, out
+
+    def refused_locally(self, r, rc, out):
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(r.calls(), [], out)
+
+    def test_the_p_pair_passes_with_the_logged_row_and_the_ack_text(self):
+        r, rc, out = self.sub(P_PAIR)
+        self.assertEqual(rc, 0, out)
+        fence = (r.t / "OUT" / "squeue-fence.txt").read_text()
+        self.assertIn("exempt by the cov2d ack: " + P_PAIR.replace(":", "|") + "|PENDING", fence)
+        code = (r.t / "OUT" / "code.txt").read_text()
+        self.assertIn(f"exempt {P_PAIR}\n", code)
+        self.assertIn(f"ack-file-sha256 {sha(r.ackfile.read_bytes())}\n", code)
+        self.assertTrue((r.t / "OUT" / "cov2d-ack.txt").is_file(), "the ack file is copied into OUT")
+        self.assertEqual((r.t / "OUT" / "cov2d-ack.txt").read_bytes(), r.ackfile.read_bytes())
+        self.assertTrue(any("sbatch --parsable" in c for c in r.calls()))
+
+    def test_a_foreign_pair_beside_the_p_pair_still_passes(self):
+        sq = P_PAIR.replace(":", "|") + "|PENDING\n" + self.FOREIGN.replace(":", "|") + "|RUNNING\n"
+        r, rc, out = self.sub(f"{self.FOREIGN} {P_PAIR}", squeue=sq,
+                              ack=f"token=TEST-NO-ACK exempt={self.FOREIGN} {P_PAIR}\n")
+        self.assertEqual(rc, 0, out)
+
+    def test_this_connects_own_name_refuses(self):
+        x = f"{P_ROW[0][0]}:eav139_u1a"          # P's logged id and an ack carrying this pair: only the name rule refuses
+        self.refused_locally(*self.sub(x, ack=f"token=TEST-NO-ACK exempt={x}\n"))
+
+    def test_any_other_eav139_name_refuses(self):
+        for x in (f"{B1_IDS[0]}:eav139_b1", f"{P_ROW[0][0]}:eav139_u1b", f"{P_ROW[0][0]}:eav139_b3pX"):
+            self.refused_locally(*self.sub(x, ack=f"token=TEST-NO-ACK {x}\n"))
+
+    def test_two_pairs_refuse(self):
+        for ex in (f"{P_PAIR} {P_PAIR}", f"{P_PAIR} {B1_IDS[0]}:eav139_b3p"):
+            self.refused_locally(*self.sub(ex, ack=f"token=TEST-NO-ACK {ex}\n"))
+
+    def test_a_wrong_id_refuses(self):
+        x = f"{B1_IDS[0]}:eav139_b3p"                       # a real, logged id, but not the eav139_b3p row's
+        self.refused_locally(*self.sub(x, ack=f"token=TEST-NO-ACK {x}\n"))
+
+    def test_the_right_name_with_an_unlogged_id_refuses(self):
+        no_p = "".join(l + "\n" for l in LOG_FIXTURE.splitlines() if not l.endswith(" eav139_b3p"))
+        self.refused_locally(*self.sub(P_PAIR, log=no_p))
+        self.refused_locally(*self.sub(P_PAIR, log=None))
+
+    def test_the_ack_file_must_carry_the_pair(self):
+        self.refused_locally(*self.sub(P_PAIR, ack="token=TEST-NO-ACK, ONE U-A submit\n"))
+        self.refused_locally(*self.sub(P_PAIR, ack=f"token=TEST-NO-ACK exempt={P_PAIR}9\n"))   # a longer id
+
+    def test_the_ack_file_must_name_the_ack_id(self):
+        self.refused_locally(*self.sub(P_PAIR, ack=f"token=OTHER-ACK exempt={P_PAIR}\n"))
+
+    def test_the_ack_file_is_required_and_never_a_symlink(self):
+        self.refused_locally(*self.sub(P_PAIR, ackfile=False))
+        p_row = P_PAIR.replace(":", "|") + "|PENDING\n"
+        r = self.make({"squeue": p_row}, exempt=P_PAIR)
+        r.sublog.write_text(LOG_FIXTURE)
+        real = r.t / "real-ack.txt"
+        real.write_text(f"token=TEST-NO-ACK exempt={P_PAIR}\n")
+        r.ackfile = r.t / "cov2d-ack.txt"
+        r.ackfile.symlink_to(real)
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.refused_locally(r, rc, out)
+
+    def test_a_live_eav139_u1a_beside_the_p_pair_refuses_at_the_fence(self):
+        sq = P_PAIR.replace(":", "|") + "|PENDING\n" + "62999999|eav139_u1a|PENDING\n"
+        r, rc, out = self.sub(P_PAIR, squeue=sq)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("62999999|eav139_u1a", out)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+
+    def test_the_log_is_rechecked_before_the_second_fence(self):
+        r, rc, out = self.sub(P_PAIR, scenario={"log_append_after_first_fence": f"62999998 14400 eav139_b3p\n"})
+        self.assertEqual(rc, 3, out)
+        self.assertIn("single eav139_b3p row", out)
+        self.assertEqual(sum("squeue -h" in c for c in r.calls()), 1)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
 
 
 if __name__ == "__main__":
