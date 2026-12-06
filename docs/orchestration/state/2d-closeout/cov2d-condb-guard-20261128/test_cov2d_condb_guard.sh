@@ -97,6 +97,10 @@ has_ cw_unknown_all_ended 'sacct matching rows: 3' 'sacct exempt rows: 0'
 SACCT_OUT='1|qpsign|COMPLETED\n2|fdb_a0n|RUNNING\n'               case_ cw_one_unknown_live    3
 SACCT_OUT='5||RUNNING\n'                                           case_ cw_empty_name_running  3
 SACCT_OUT='5||COMPLETED\n'                                         case_ cw_empty_name_ended    0
+# The delta read's cases (codex-school2, 2026-12-06): a live name with a space, a live heterogeneous-job id.
+SACCT_OUT='5|odd name|PENDING\n'                                   case_ cw_name_with_space     3
+SACCT_OUT='124+0|odd_name|RUNNING\n'                               case_ cw_het_id_live         3
+SACCT_OUT='123_4|odd_name|RUNNING\n'                               case_ cw_array_id_live       3
 # Other users' rows: the guard asks sacct for its own user only (-u $(id -un), checked in the argv block below), as
 # rev 8b did; the stub returns rows without a user column, so every row returned counts as the user's own.
 SACCT_OUT=''                                                        case_ empty                0
@@ -221,6 +225,7 @@ PB=$T/pinned_bulk.sh; pin_copy "$PB" '55555:ibucovf_gpu_bulk_2'
 G=$PB SACCT_OUT='55555|ibucovf_gpu_bulk_2|RUNNING\n'              case_ cw_pair_clears          0
 has_ cw_pair_clears 'sacct exempt: 55555|ibucovf_gpu_bulk_2|RUNNING' 'sacct exempt rows: 1'
 G=$PB SACCT_OUT='55555|ibucovf_gpu_bulk_2|RUNNING\n2|qpsign|PENDING\n' case_ cw_pair_plus_unknown 3
+G=$PB SACCT_OUT='2|qpsign|PENDING\n55555|ibucovf_gpu_bulk_2|RUNNING\n' case_ cw_unknown_before_pair 3
 G=$PB SACCT_OUT='55556|ibucovf_gpu_bulk_2|RUNNING\n'              case_ cw_pair_id_mismatch     3
 G=$PB SACCT_OUT='55555|ibucovf_gpu_bulk_3|RUNNING\n'              case_ cw_pair_name_mismatch   3
 G=$PB SACCT_OUT='55555|ibucovf_gpu_bulk_2|RUNNING\n2|qpsign|COMPLETED\n' case_ cw_pair_plus_ended 0

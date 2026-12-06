@@ -1,5 +1,5 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T12:21:51Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# run: 2026-12-06T13:04:15Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
 # sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
 KILLED drop family rdx
 KILLED drop family geanttw
@@ -12,6 +12,10 @@ KILLED drop family center2d
 KILLED drop family ibucovf
 KILLED drop family c2dnoise
 KILLED drop family eav139
+KILLED names with spaces skipped
+KILLED heterogeneous ids skipped
+KILLED array ids skipped
+KILLED exempt row resets bad
 KILLED prefix fallback restored
 KILLED unended rows printed but not refused
 KILLED only RUNNING refuses
@@ -84,5 +88,5 @@ KILLED committed list keeps bulk pair 1
 KILLED committed list keeps all four bulk pairs
 KILLED committed list keeps the spent U-A pair
 KILLED committed list set to the test id
-total 83 killed 83
+total 87 killed 87
 # exit 0

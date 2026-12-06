@@ -1,7 +1,7 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-12-06T12:21:03Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# run: 2026-12-06T13:00:04Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
 # sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
-# sha256 8749dde48c7bb15141dace31cea0a9139d3cf9b5015a1e34a9fee57f3a52d4b9  test_cov2d_condb_guard.sh
+# sha256 468570d6f41ed7da07be6dbc18acd1ab75ca7c9fd30ca08b5ed4bbc9d9a80115  test_cov2d_condb_guard.sh
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -117,6 +117,9 @@ ok   cw_unknown_all_ended prints 'sacct exempt rows: 0'
 ok   cw_one_unknown_live (exit 3)
 ok   cw_empty_name_running (exit 3)
 ok   cw_empty_name_ended (exit 0)
+ok   cw_name_with_space (exit 3)
+ok   cw_het_id_live (exit 3)
+ok   cw_array_id_live (exit 3)
 ok   empty (exit 0)
 ok   completed_mix (exit 0)
 ok   cancelled_by (exit 0)
@@ -242,6 +245,7 @@ ok   cw_pair_clears (exit 0)
 ok   cw_pair_clears prints 'sacct exempt: 55555|ibucovf_gpu_bulk_2|RUNNING'
 ok   cw_pair_clears prints 'sacct exempt rows: 1'
 ok   cw_pair_plus_unknown (exit 3)
+ok   cw_unknown_before_pair (exit 3)
 ok   cw_pair_id_mismatch (exit 3)
 ok   cw_pair_name_mismatch (exit 3)
 ok   cw_pair_plus_ended (exit 0)
@@ -308,8 +312,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-22T04:21:23 is 1209600s back (>= 172800)
-ok   start 2026-11-22T04:21:23 is at most 14 days back
+ok   start 2026-11-22T05:00:23 is 1209600s back (>= 172800)
+ok   start 2026-11-22T05:00:23 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n

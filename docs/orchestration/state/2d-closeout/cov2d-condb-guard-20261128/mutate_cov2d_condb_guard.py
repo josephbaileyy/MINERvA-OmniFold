@@ -27,6 +27,10 @@ MUTANTS = [(f"drop family {f}", FAM, drop_family(f)) for f in
            ("rdx", "geanttw", "oofvc", "ptmc", "precharge", "ibuchi", "covfix", "center2d", "ibucovf", "c2dnoise", "eav139")]
 MUTANTS += [
     # rev 9, the closed world
+    ("names with spaces skipped", "  { n++\n", "  $2 !~ / / { n++\n"),
+    ("heterogeneous ids skipped", "  { n++\n", "  $1 !~ /[+]/ { n++\n"),
+    ("array ids skipped", "  { n++\n", "  $1 !~ /_/ { n++\n"),
+    ("exempt row resets bad", 'if (e) { x++; hit[e]++; print "exempt: " $0; next }', 'if (e) { bad = 0; x++; hit[e]++; print "exempt: " $0; next }'),
     ("prefix fallback restored", "  { n++\n", "  tolower($2) ~ /^(rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139)/ { n++\n"),
     ("unended rows printed but not refused", '{ print "unended: " $0; bad = 1 }', '{ print "unended: " $0 }'),
     ("only RUNNING refuses", "if (!(w[1] in term))", "if (w[1] == \"RUNNING\")"),

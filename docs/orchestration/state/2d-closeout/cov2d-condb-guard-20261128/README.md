@@ -303,11 +303,17 @@ header line. Rev 8b was guard sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195
   empty JobName refuses live; names containing a family later, and other lanes' names, refuse (until rev 8b they
   were ignored). In a pinned copy, an exact pair clears and a name or id mismatch refuses, as does a pair beside an
   unknown live name. The spent bulk, U-A, P, smoke, gpurepro, PTMC and manifest pairs refuse while live.
-- Results: 327 checks ALL PASS (test 8749dde4), and 83 of 83 mutants killed, among them "prefix fallback restored",
+- Results: 331 checks ALL PASS (test 468570d6), and 87 of 87 mutants killed, among them "prefix fallback restored",
   "unended rows printed but not refused", "only RUNNING refuses" and "empty JobName skipped". Run against the rev 8b
   guard, the rev 9 test fails 41 checks, all closed-world cases, so they tell the two apart. Window wrapper re-pinned
   to guard b9e72cd3 (wrapper sha256 463f6465), harness 71 of 71 PASS. One-family delta read (codex-school2,
   gpt-6.2-sol, high) in reads/codex2-rev9-20261206/, committed before it was read.
+- **The delta read** (codex-school2, VERDICT: BIND, no blocker). Its MAJOR finding was in the tests: three fail-open
+  mutants would have survived (a live name with a space, a live heterogeneous id `124+0`, an unknown live row before
+  an exempt row). The four cases (with a live array id) and four mutants were added. Stated limits, not code changes
+  under the director's stop rule, both older than rev 9: the header's "numeric JobID" means digits with an optional
+  `_...` or `+...` suffix, and blank lines are skipped; and the refusal summary line does not name the
+  more-than-one-row-per-pair reason, which the line above it prints.
 - **The scoped atime rule, narrowed** (the director, 2026-12-06, at the EAVAIL139 A9 HPSS fence). Its
   atime-named clause now covers only evidence that is still OPEN: a "before" record without its "after", or a
   lane that still plans a read of that file. A move on a file that only CLOSED evidence names (a completed
