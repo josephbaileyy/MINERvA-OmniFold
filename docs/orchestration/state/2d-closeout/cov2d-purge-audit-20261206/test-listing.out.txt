@@ -1,0 +1,10 @@
+# python3 -I -B test_cov2d_protected_listing.py
+# run: 2026-12-06T13:51:07Z host=DN51qo41 Python 3.12.2
+# sha256 f03462208204aee32bccb26d1de985a7a87c4dd720393145c68b09f85ca28feb  cov2d_protected_listing.py
+# sha256 ebf4be6cc6a3493d917ca6656c3c3a705afef9b6ba3ac25f1f179d4c213e6375  test_cov2d_protected_listing.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.278s
+
+OK
+# exit 0
