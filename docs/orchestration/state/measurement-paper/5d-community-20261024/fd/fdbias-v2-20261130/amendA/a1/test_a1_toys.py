@@ -344,6 +344,25 @@ class ToyItem(World):
             with self.assertRaisesRegex(A.Refusal, "partial"):
                 A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001])
 
+    def test_denominator_identities(self):
+        res = A.denominator_identities(self.ns(), self.world(), {"passes": True})
+        self.assertTrue(res["passes"])
+        with self.assertRaisesRegex(A.Refusal, "D1 False"):
+            A.denominator_identities(self.ns(), self.world(), {"passes": False})
+        tag = "GEANT_Neutron_0"
+        orig = self.load
+
+        def corrupt(t):
+            out = orig(t)
+            if t == tag:
+                w = dict(out[1])
+                w["denom_nd"] = np.asarray(w["denom_nd"], float) * 1.001
+                return out[0], w
+            return out
+        with mock.patch.object(ll5d, "verified_weights", lambda world, a, t: corrupt(t)):
+            with self.assertRaisesRegex(A.Refusal, "D3 False.*GEANT_Neutron_0"):
+                A.denominator_identities(self.ns(), self.world(), {"passes": True})
+
     def test_no_draw_check(self):
         res = A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000)
         self.assertTrue(res["pass"], res)

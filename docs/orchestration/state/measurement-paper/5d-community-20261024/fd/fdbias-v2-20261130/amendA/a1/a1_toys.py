@@ -487,3 +487,15 @@ def c_sign(X_k, X_0, UT, X_Tk, r_stored, tol: float = 1e-12) -> dict:
     if np.any(miss):
         return {"verdict": "INVALID", "reason": "the identity misses 1e-12 relative", "cells": int(np.sum(miss))}
     return {"verdict": "PASS", "cells": int(lhs.size)}
+
+
+def denominator_identities(a, world: dict, d1: dict) -> dict:
+    """LL5D's denominator identities (D1)-(D3) (LL5D §5.1), through ll5d.denominator_controls unchanged, on the world's
+    tdw_ref. A failure is a STOP (a refusal), never repaired."""
+    _, _, ll5d, _, _ = _nd()
+    load = lambda tag: ll5d.verified_weights(world, a, tag)  # noqa: E731
+    res = ll5d.denominator_controls(world, world["tdw_ref"], d1, load)
+    if not res["passes"]:
+        raise Refusal(f"STOP: the denominator identities fail: D1 {res['D1'].get('passes')}, D2 {res['D2']['passes']}, "
+                      f"D3 {res['D3']['passes']} (differ {res['D3']['differ']}, not denom_nd {res['D3']['not_denom_nd']})")
+    return res
