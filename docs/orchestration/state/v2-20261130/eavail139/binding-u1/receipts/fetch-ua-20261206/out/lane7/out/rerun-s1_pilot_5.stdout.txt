@@ -1,0 +1,1 @@
+{"out": "S1_FrAbs_pi_0.npz", "rc": 0, "seconds_unfold": 910.381, "wt_over_cv_median": 1.0000000057626646, "denom_over_cv_total": 1.0000063475704053, "bkgw_over_cv_total": 1.0040889066667646}

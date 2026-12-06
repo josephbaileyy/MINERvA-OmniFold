@@ -1,0 +1,1 @@
+{"out": "S1_Flux_0.npz", "rc": 0, "seconds_unfold": 910.035, "flux_ratio_mean": 1.004080569036265, "wt_over_cv_median": 1.000000024694545, "denom_over_cv_total": 1.0127492996278065, "bkgw_over_cv_total": 1.0244400245781025}

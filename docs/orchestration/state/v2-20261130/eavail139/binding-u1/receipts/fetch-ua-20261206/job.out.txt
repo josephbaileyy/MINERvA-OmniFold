@@ -1,0 +1,18 @@
+[b3] python 3.11.14
+[b3] config-ua-lane7.json exit 0
+[b3] config-ua-lane6.json exit 0
+[b3] config-ua-lane5.json exit 0
+[b3] config-ua-lane4.json exit 0
+[b3] config-ua-lane2.json exit 0
+[b3] config-ua-lane0.json exit 0
+[b3] config-ua-lane3.json exit 0
+[b3] config-ua-lane1.json exit 0
+RESULT ok verify-00 verify-01 rerun-bkg rerun-rep0 rerun-rep6  <config-ua-lane0>
+RESULT ok verify-00 verify-01 rerun-bkg rerun-rep1 rerun-rep7  <config-ua-lane1>
+RESULT ok verify-00 verify-01 rerun-bkg rerun-rep2 rerun-rep8  <config-ua-lane2>
+RESULT ok verify-00 verify-01 rerun-bkg rerun-rep3 rerun-rep9  <config-ua-lane3>
+RESULT ok verify-00 verify-01 rerun-bkg rerun-rep4 rerun-o5  <config-ua-lane4>
+RESULT ok verify-00 verify-01 rerun-bkg rerun-rep5  <config-ua-lane5>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 verify-06 verify-07 verify-08 verify-09 verify-10 verify-11 verify-12 verify-13 verify-14 copy-fu rerun-bkg rerun-s1_pilot_0 rerun-s1_pilot_1 rerun-s1_pilot_2 rerun-s1_pilot_3  <config-ua-lane6>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 verify-06 verify-07 verify-08 verify-09 verify-10 verify-11 verify-12 verify-13 verify-14 verify-15 verify-16 verify-17 verify-18 copy-fu rerun-bkg rerun-s1_pilot_4 rerun-s1_pilot_5 rerun-s1_pilot_6 rerun-s1_pilot_7  <config-ua-lane7>
+[b3] all drivers done, exit 0
