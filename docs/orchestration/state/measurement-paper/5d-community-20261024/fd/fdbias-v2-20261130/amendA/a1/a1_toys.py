@@ -325,6 +325,8 @@ def ut_stop(U, x_true, truth: str, reading: str, s: int):
     """LL5D's U·T <= 0 STOP (LL5D §3.4, §5.1), per toy and reading: every reporting cell of U T_{t,g} must be finite and
     positive. A STOP is a refusal; nothing is repaired."""
     import numpy as np
+    if np.asarray(U).shape[0] != 16:
+        raise Refusal(f"U has {np.asarray(U).shape[0]} rows, not the 16 reporting cells")
     ut = np.asarray(U, float) @ np.asarray(x_true, float).ravel(order="C")
     if not (np.all(np.isfinite(ut)) and np.all(ut > 0)):
         bad = [int(c) for c in np.flatnonzero(~(np.isfinite(ut) & (ut > 0)))]
@@ -488,29 +490,122 @@ def inventory(out_dir: Path, truth: str, reading: str, seeds) -> list[str]:
     return want
 
 
-def capture(out_dir: Path, truth: str, reading: str, seeds, U, f, deltas, X_T) -> dict:
-    """The capture (ll5d_b.toy_errors' arithmetic, in the declared seed order, after the exact inventory):
-    E = fd_1b_score.surrogate(U x̂, draws, deltas, f, X_T) - U T_{t,g}, with X_T truth k's central integrals. It does
-    not rebuild C_T (§2). Covariance rank is reported; below 16 is flagged."""
+def deltas_from_s1(s1: dict, X_T):
+    """The lateral deltas exactly as ll5d_b.remade builds them from S1's lateral blocks (ll5d_b.py:444-449)."""
+    import math
+    import numpy as np
+    _, _, _, _, sa = _nd()
+    deltas = {}
+    for b in sa.LATERAL_BANDS:
+        B = s1["blocks"][f"lat:{b}"]
+        k = int(np.argmax(np.diag(B)))
+        v = B[:, k] / math.sqrt(B[k, k]) if B[k, k] > 0 else np.zeros_like(X_T)   # B = v v^T, v = Delta_b / 2
+        deltas[b] = 2 * v
+    return deltas
+
+
+def central_name(truth: str, role: str) -> str:
+    _, _, _, ll5d_b, _ = _nd()
+    if truth in REPLAY:
+        return ll5d_b.product_name(truth, role, "T")
+    k_of(truth)
+    return f"a1_{truth}_{role}_T.npz"
+
+
+def central_stage(a, world: dict, truth: str, out_dir: Path, r_files=None, replay_r=None,
+                  expected_record_sha256: str | None = None, unfold_fn=None) -> list[str]:
+    """§2's per-truth central unfold (seed 42) and seed-45 check, written with toy_stage's provenance rules: a build
+    truth's r only through load_r; the computed applied-vector and record-file shas in the meta; a stale product
+    refused."""
+    import hashlib
+    import json
+    import numpy as np
+    import s5n_pseudo
+    if truth in REPLAY:
+        if replay_r is None or r_files is not None:
+            raise Refusal(f"replay {truth}: takes replay_r only")
+        r, rec_sha = np.asarray(replay_r, float), None
+    else:
+        if r_files is None or replay_r is not None:
+            raise Refusal(f"{truth}: a build truth's r must come from its r-stage files (load_r)")
+        r, _, rec_sha = load_r(r_files[0], r_files[1], truth, world, expected_record_sha256)
+    prov = {"schema": TOY_SCHEMA, "truth": truth,
+            "applied_vector_sha256": hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest(),
+            "record_file_sha256": rec_sha, "a1_toys_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for role in ("central", "seed"):
+        target = out_dir / central_name(truth, role)
+        if target.exists():
+            with np.load(target, allow_pickle=False) as z:
+                m = json.loads(str(z["meta"]))
+            if any(m.get(k) != v for k, v in dict(prov, role=role).items()):
+                raise Refusal(f"{target.name}: a stale product (its provenance is not this call's)")
+            continue
+        arrays, extra = central_item(a, world, truth, role, r, unfold_fn)
+        s5n_pseudo.write_product(target, arrays, {**prov, "role": role, **extra, "input_npz_sha256": world.get("npz_sha")})
+        written.append(target.name)
+    return written
+
+
+def _meta(path: Path) -> dict:
+    import json
+    import numpy as np
+    import fd_1b_inv as inv
+    with inv.open_noatime(path) as fh:
+        z = np.load(fh, allow_pickle=False)
+        return json.loads(str(z["meta"]))
+
+
+def capture(out_dir: Path, truth: str, reading: str, n: int, U, s1: dict, applied_vector_sha256: str) -> dict:
+    """The capture, ll5d_b.toy_errors' arithmetic, with read a1-1's constraints. U must be S1's functional (16 rows).
+    X_T comes from truth k's central and seed-45 products, through seed_check; the deltas come from S1's lateral blocks,
+    as remade builds them; f is S1's. The seeds are the declared ones, in order. Every product's meta must record this
+    truth, reading, seed and applied vector. Partials of the truth refuse in either reading. C_T is not rebuilt (§2).
+    The covariance rank is reported against 16."""
     import json
     import numpy as np
     import fd_1b_inv as inv
     import fd_1b_score as fs
-    _nd()
+    _, _, ll5d, _, sa = _nd()
+    U = np.asarray(U, float)
+    if U.shape[0] != 16 or not ll5d.same_functional(U, s1["U"]):
+        raise Refusal(f"U ({U.shape}) is not S1's functional")
+    cen = {}
+    for role in ("central", "seed"):
+        path = Path(out_dir) / central_name(truth, role)
+        m = _meta(path)
+        if (m.get("truth"), m.get("role"), m.get("applied_vector_sha256")) != (truth, role, applied_vector_sha256):
+            raise Refusal(f"{path.name}: not this truth's {role} product for this applied vector")
+        with inv.open_noatime(path) as fh:
+            cen[role] = np.asarray(np.load(fh, allow_pickle=False)["xsec_flat"], float)
+    X_T = seed_check(cen["central"], cen["seed"], U)["X_T"]
+    deltas, f = deltas_from_s1(s1, X_T), np.asarray(s1["f"], float)
+    seeds = declared_seeds(truth, n)
+    stem = product_name(truth, reading, 0).rsplit("_toy_", 1)[0] + "_toy_"
+    left = sorted(p.name for p in Path(out_dir).glob(stem + "*.partial-*"))
+    if left:
+        raise Refusal(f"partial products of {truth} are present: {left[:3]}")
     names = inventory(out_dir, truth, reading, seeds)
     X_raw, X_true, draws = [], [], []
-    for n in [product_name(truth, reading, s) for s in seeds]:
-        with inv.open_noatime(Path(out_dir) / n) as fh:
+    for s in seeds:
+        path = Path(out_dir) / product_name(truth, reading, s)
+        with inv.open_noatime(path) as fh:
             z = np.load(fh, allow_pickle=False)
-            X_raw.append(np.asarray(U, float) @ np.asarray(z["xsec_flat"], float))
-            X_true.append(np.asarray(U, float) @ np.asarray(z["xtrue_flat"], float))
-            draws.append(json.loads(str(z["meta"]))["draw"])
+            m = json.loads(str(z["meta"]))
+            if (m.get("schema"), m.get("truth"), m.get("reading"), m.get("seed"), m.get("applied_vector_sha256")) != \
+                    (TOY_SCHEMA, truth, reading, s, applied_vector_sha256):
+                raise Refusal(f"{path.name}: its meta is not this truth, reading, seed and applied vector")
+            X_raw.append(U @ np.asarray(z["xsec_flat"], float))
+            X_true.append(U @ np.asarray(z["xtrue_flat"], float))
+            draws.append(m["draw"])
     X_hat = fs.surrogate(np.array(X_raw), draws, deltas, f, X_T)
     E = np.asarray(X_hat - np.array(X_true), float)
     rank = int(np.linalg.matrix_rank(np.cov(E, rowvar=False, ddof=1))) if E.shape[0] > 1 else 0
-    return {"E": E, "X_T": np.asarray(X_T, float), "f": np.asarray(f, float), "X_true": np.array(X_true),
-            "seeds": np.asarray(list(seeds), np.int64), "draws": draws, "products": names,
-            "cov_rank": rank, "cov_full_rank": rank == E.shape[1]}
+    return {"E": E, "X_T": X_T, "f": f, "deltas": deltas, "X_true": np.array(X_true),
+            "seeds": np.asarray(seeds, np.int64), "draws": draws, "products": names,
+            "cov_rank": rank, "cov_full_rank": rank == 16}
 
 
 # ----------------------------------------------------------------------------------- C-BLIND, C-ALLOW, C-SIGN

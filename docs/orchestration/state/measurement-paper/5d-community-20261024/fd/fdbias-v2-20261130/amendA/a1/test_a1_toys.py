@@ -438,21 +438,71 @@ class ToyItem(World):
         deltas = {bb: rng.normal(0, 0.02, 16) for bb in sa.LATERAL_BANDS}
         return deltas, np.asarray(self.s1["f"], float), rng.uniform(1.0, 2.0, 16)
 
+    def applied(self, r):
+        import hashlib
+        return hashlib.sha256(np.ascontiguousarray(np.asarray(r, float), "<f8").tobytes()).hexdigest()
+
     def test_capture_equals_ll5d_b_toy_errors_bitwise(self):
-        """A1's capture of A1-written replay products is ll5d_b.toy_errors' E, bit for bit (three declared seeds)."""
+        """A1's capture is ll5d_b.toy_errors' E, bit for bit, with X_T read independently from the central product's
+        file and the deltas by remade's formula (three declared seeds)."""
+        import math
         import tempfile
+        import s1_assemble as sa
         seeds = G[:3]
-        deltas, f, X_T = self.surrogate_inputs()
+        s1 = self.s1_full()
+        same42 = lambda e, t, s: fake_unfold(e, t, 42)  # noqa: E731
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(ll5d.TOY_SEEDS, {"g18": range(G[0], G[0] + 3)}):
             self.stage("g18", seeds, d)
+            A.central_stage(self.ns(), self.world(), "g18", d, replay_r=self.r["g18"], unfold_fn=same42)
+            with np.load(Path(d) / b.product_name("g18", "central", "T"), allow_pickle=False) as z:
+                X_T = np.asarray(self.U, float) @ np.asarray(z["xsec_flat"], float)
+            deltas = {}
+            for bb in sa.LATERAL_BANDS:
+                B = s1["blocks"][f"lat:{bb}"]
+                k = int(np.argmax(np.diag(B)))
+                deltas[bb] = 2 * (B[:, k] / math.sqrt(B[k, k]))
             for reading in ll5d.READINGS:
-                cap = A.capture(Path(d), "g18", reading, seeds, self.U, f, deltas, X_T)
-                E, draws, X_true, _ = b.toy_errors(Path(d), "g18", reading, self.U, {"deltas": deltas, "X_T": X_T}, f)
+                cap = A.capture(Path(d), "g18", reading, 3, self.U, s1, self.applied(self.r["g18"]))
+                E, draws, X_true, _ = b.toy_errors(Path(d), "g18", reading, self.U, {"deltas": deltas, "X_T": X_T},
+                                                   s1["f"])
                 np.testing.assert_array_equal(cap["E"], E)
+                np.testing.assert_array_equal(cap["X_T"], X_T)
                 np.testing.assert_array_equal(cap["X_true"], X_true)
                 same(self, cap["draws"], draws, "draws")
-                self.assertEqual(cap["cov_rank"], int(np.linalg.matrix_rank(np.cov(E, rowvar=False, ddof=1))))
                 self.assertFalse(cap["cov_full_rank"])                 # three toys cannot span 16 cells: flagged
+
+    def test_capture_refusals(self):
+        import tempfile
+        s1 = self.s1_full()
+        same42 = lambda e, t, s: fake_unfold(e, t, 42)  # noqa: E731
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            f1, f2 = self.r_files(d / "r1"), self.r_files(d / "r2", scale=1.1)
+            a1 = self.applied(self.r["g18"])
+            seeds = [A.seed("W1", t, 2) for t in range(2)]
+            A.central_stage(self.ns(), self.world(), "W1", d / "p", r_files=f1, unfold_fn=same42)
+            self.stage("W1", seeds, d / "p", r_files=f1)
+            self.assertEqual(A.capture(d / "p", "W1", "all", 2, self.U, s1, a1)["E"].shape, (2, 16))
+            with self.assertRaisesRegex(A.Refusal, "not this truth's central"):
+                A.capture(d / "p", "W1", "all", 2, self.U, s1, "0" * 64)
+            U2 = np.array(self.U, float).copy()
+            U2[0, 0] += 1.0
+            with self.assertRaisesRegex(A.Refusal, "not S1's functional"):
+                A.capture(d / "p", "W1", "all", 2, U2, s1, a1)
+            with self.assertRaisesRegex(A.Refusal, "stale product"):
+                A.central_stage(self.ns(), self.world(), "W1", d / "p", r_files=f2, unfold_fn=same42)
+            # toys made under another r, beside centrals made under f1
+            A.central_stage(self.ns(), self.world(), "W1", d / "q", r_files=f1, unfold_fn=same42)
+            self.stage("W1", seeds, d / "q", r_files=f2)
+            with self.assertRaisesRegex(A.Refusal, "its meta is not this truth"):
+                A.capture(d / "q", "W1", "all", 2, self.U, s1, a1)
+            (d / "p" / f"a1_W1_toy_minus2_{seeds[0]}.npz.partial-9.npz").write_bytes(b"x")
+            with self.assertRaisesRegex(A.Refusal, "partial products of W1"):
+                A.capture(d / "p", "W1", "all", 2, self.U, s1, a1)
+            A.central_stage(self.ns(), self.world(), "W1", d / "s", r_files=f1, unfold_fn=fake_unfold)   # 45 != 42
+            self.stage("W1", seeds, d / "s", r_files=f1)
+            with self.assertRaisesRegex(A.Refusal, "seed check failed"):
+                A.capture(d / "s", "W1", "all", 2, self.U, s1, a1)
 
     def test_toy_stage_build_truth_needs_its_r_files(self):
         import tempfile
