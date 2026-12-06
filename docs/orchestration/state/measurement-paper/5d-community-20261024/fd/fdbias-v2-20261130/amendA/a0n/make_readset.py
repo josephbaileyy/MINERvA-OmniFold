@@ -45,6 +45,13 @@ FINE_RATIOS = {   # truth -> committed fine ratio json (its rho_npz field names 
 }
 BANK = (f"{P}/fd-prr-20261108/stage/bank/cv.npz",
         "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b")
+# An atime-named path may enter only by an explicit, recorded agreement, and is then read in the strict mode (A): lstat
+# (regular, nlink 1, size and digest), O_NOATIME with no fallback, the pin before the truth keys, st_atime unchanged.
+ATIME_AGREED = {
+    CLOSURE: ("fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt",
+              "REF-G1 atime dependence lapsed (audit closed 2026-11-05); cov2d's agreement and the director's ruling "
+              "(A), 2026-12-06"),
+}
 PROTECTED_CONFIG = f"{MP}/5d-community-20261024/fd/rpd-reco/flux4-20261126/production-config.ready.json"
 COUNTS = {"nominal": 40, "W1": 20, "W2": 20, "W3": 20, "stage0c_gibuu": 20, "closure_nuwro": 1,
           "A7_mnvtune": 16, "A7_genie_cv": 16, "A7_genie_mec": 16, "A7_nuwro": 16, "A7_gibuu": 16}
@@ -118,15 +125,19 @@ def fence(repo: Path, rows: list[dict]) -> dict:
     atime_files = [f for f in subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"],
                                              capture_output=True, text=True, check=True).stdout.splitlines()
                    if "atime" in f.lower()]
-    atime_hits = []
+    atime_hits, agreed = [], []
     for f in atime_files:
         text = (repo / f).read_text(errors="replace")
         for r in rows:
             if r["path"] in text:
-                atime_hits.append((r["path"], f))
+                ok = r["path"] in ATIME_AGREED and f.endswith(ATIME_AGREED[r["path"]][0])
+                (agreed if ok else atime_hits).append((r["path"], f))
     if hits or atime_hits:
         raise Refusal(f"fence: protected hits {hits[:5]}, atime hits {atime_hits[:5]}")
-    return {"protected_paths": len(prot), "atime_files": len(atime_files), "hits": 0}
+    for r in rows:
+        r["read_mode"] = "strict-A" if any(a[0] == r["path"] for a in agreed) else "plain"
+    return {"protected_paths": len(prot), "atime_files": len(atime_files), "hits": 0,
+            "atime_agreed": [{"path": a[0], "file": a[1], "basis": ATIME_AGREED[a[0]][1]} for a in agreed]}
 
 
 def main(argv=None) -> int:
@@ -140,8 +151,8 @@ def main(argv=None) -> int:
     except Refusal as e:
         print(f"REFUSED: {e}")
         return 3
-    a.out.write_text("truth\trole\tpath\tsha256\n" + "".join(
-        f"{r['truth']}\t{r['role']}\t{r['path']}\t{r['sha256']}\n" for r in rows))
+    a.out.write_text("truth\trole\tread_mode\tpath\tsha256\n" + "".join(
+        f"{r['truth']}\t{r['role']}\t{r['read_mode']}\t{r['path']}\t{r['sha256']}\n" for r in rows))
     print(json.dumps({"rows": len(rows), "products": sum(r["role"] == "product" for r in rows), "fence": f}))
     return 0
 

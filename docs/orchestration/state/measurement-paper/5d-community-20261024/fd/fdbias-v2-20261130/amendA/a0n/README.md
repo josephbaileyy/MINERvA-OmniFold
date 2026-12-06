@@ -1,4 +1,8 @@
-# FDBIAS A0-N: package draft (NOT RUN, NOT BOUND; the read set is NOT FINAL)
+# FDBIAS A0-N: package draft (NOT RUN, NOT BOUND; the read set is final once the reader exists)
+
+**DEADLINE: A0-N's NERSC read must happen before about 2026-12-24.** closure_nuwro's product is exposed to pscratch's
+56-day purge from about 2026-12-31T15:18Z (its atime is 2026-11-05T15:18:15Z; cov2d, 2026-12-06), and an O_NOATIME read
+keeps it so. Otherwise preserve a copy first. The director slots A0-N after U-A and the IBUCOV-F bulk.
 
 A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.md:226-263`). It is FDBIAS's open item
 (`../RECORD-20261206-a0l-held-label-and-a0n-open-item.md`).
@@ -15,8 +19,9 @@ A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.m
 | `test_bank_rowid.py`, `mutants_bank_rowid.py` | 14 tests; 12/12 mutants killed (`receipts/tests-bank-rowid-1.txt`, `receipts/mutants-bank-rowid-1.txt`). | |
 | `make_readset.py` | Derives the read set from committed inventories only, and fences it against cov2d's 36 protected paths and every tracked atime-named file. Any hit is a refusal. | DRAFT |
 | `receipts/readset-1.txt` | The builder's first run: **REFUSED, rc 3**. One atime-snapshot hit (below). | |
+| `receipts/readset-2.txt`, `readset.tsv` | After the agreed exception: **rc 0**. 206 rows (201 products, 4 fine-ρ, the bank), 0 fence hits, closure_nuwro `strict-A`. | |
 
-## The read set (NOT FINAL)
+## The read set (final once the reader exists)
 
 - **Products, 201,** matching Amendment A exactly. Each comes from a committed inventory:
   - row 1, s5e assessment (`5d-design-20261023/stage0/INVENTORY.sha256`, 267c6c7c): nominal 40, and W1, W2 and W3 20
@@ -40,6 +45,19 @@ A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.m
   change, and record it in the receipt. This needs cov2d's explicit design agreement, including whether REF-G1's
   evidence still depends on that atime.
 - Stat-only (B) is out, because A0-N needs the array.
+
+**Resolved, 2026-12-06.**
+- cov2d: "REF-G1 atime dependence lapsed (audit closed 2026-11-05)".
+  - The snapshot is this lane's own metadata audit of REF-G1's reads, and REF-G1 itself moved that atime on 11-05.
+  - The path is not in the 36.
+- (A) as designed is acceptable, and is stricter than needed: lstat (regular, nlink 1, size and digest), O_NOATIME with
+  NO fallback, the sha256 against fff9030e… before the truth keys, st_atime_ns unchanged.
+- No extra snapshot is needed; the receipt's before and after lstat values suffice.
+- `make_readset.py` admits that one path through `ATIME_AGREED`, citing the snapshot file and this basis, and marks it
+  `strict-A`. Any other atime hit still refuses.
+- **Purge exposure applies to every pscratch path here,** not only closure_nuwro. The connect therefore stats every path
+  first and records any purged file as ABSENT, which makes that truth FAIL under §7. It never substitutes another
+  file.
 
 ## Still to draft
 
