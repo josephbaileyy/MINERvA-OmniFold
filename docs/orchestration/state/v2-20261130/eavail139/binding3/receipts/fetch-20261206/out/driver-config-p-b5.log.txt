@@ -1,0 +1,14 @@
+[b3] start 2026-12-06T03:16:14Z host nid006669 job 62727334 python 3.11.14 pilot False
+[b3] env-sha 700c2dbad09dd0209e404408ec4d7761468eeb1fcc5d9d20b61d66197d6b55fd (285 conda packages)
+[b3] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b3] verify-00 clean (1.2 s)
+[b3] verify-01 clean (3.2 s)
+[b3] verify-02 clean (0.8 s)
+[b3] verify-03 clean (1.9 s)
+[b3] verify-04 clean (0.4 s)
+[b3] verify-05 clean (1.1 s)
+[b3] verify-06 clean (1.9 s)
+[b3] verify-07 clean (4.8 s)
+[b3] copy-mc clean (10.5 s)
+[STOP] patch-b5_PA: stdout is not one JSON object
+[b3] end 2026-12-06T03:21:19Z exit 11

@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 7 (cov2d, 2026-12-06)
+# cov2d condition-(b) guard, rev 8a (cov2d, 2026-12-06)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -157,6 +157,45 @@ merged with fa981370.
   (the director, 2026-12-06): rev 7.1 adds `eav139_b3p` and P's printed pair for the U-A submit window only; rev 7.2
   drops P's pair after that window's release; rev 8 adds the IBUCOV-F bulk's pairs. Any atime_changed that is not []
   empties EXEMPT_PAIRS at the next revision.
+
+**Rev 7.1 (2026-12-06)** exempts ibu-chi's EAVAIL139 P job, `62727334:eav139_b3p` (binding 3, connect 073cb10e at M
+95800673; submit receipt d72a81a9, jobid.txt), for two windows only: the IBUCOV-F fetch-smoke and the EAVAIL139 U-A
+submit (the director, 2026-12-06). P's test-only estimate put its start at 2026-12-07T18:45Z. Rev 7 was guard sha256
+4aa92b9b385cc1da1001b6db21b221c152e398bd67197d928d9bf33e1386215f (#1758).
+- **Basis.** cov2d's P fence (590cabd3, re-confirmed at main 7433ebd7) found one protected relation: the baseline_flux MC
+  `runEventLoopMC_MEFHC.root`, read only through `eavail139_patch.py` copy (O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback).
+  The fetch-smoke's remote set is wholly under `ibucov-f-run2`; U-A's one protected read is
+  `flux_integral_universes_MEFHC.root`, also by O_NOATIME copy. The sets are disjoint.
+- `EXEMPT_NAMES` gains `eav139_b3p`. `EXEMPT_PAIRS` becomes `62727334:eav139_b3p`, which drops the spent smoke pair
+  `62725464:ibucovf_gpu_smoke` (COMPLETED).
+- **Logic change (one line).** The pins' name class widens from `[a-z_]` to `[a-z0-9_]`. Rev 7's class refused
+  `eav139_b3p` as malformed (the first test run failed closed on every case). The closed set `EXEMPT_NAMES` still bounds
+  every name; a new mutant reverts the class and is killed.
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: 62727334 under another JobName
+  (`eav139_u1a`, the exempt `ibucovf_gpu_smoke`, a longer and a shorter name), the name with another id, the upper-case
+  name, the spent smoke pair PENDING or RUNNING (the director's case), the spent gpurepro, PTMC and manifest pairs, and
+  the committed pair alongside a live `eav139_u1a` row.
+- Results: 271 checks ALL PASS, and 83 of 83 mutants killed. The new mutants are "names lose digits (rev 7 class)",
+  "closed set loses eav139_b3p" and "committed list keeps the spent smoke pair".
+- Rev 7.2 drops `62727334:eav139_b3p` right after the U-A window's release.
+
+**Rev 8a (2026-12-06)** exempts ibu-chi's EAVAIL139 U-A job, `62732369:eav139_u1a` (binding U1, connect f0b45816 at M
+1e30cb91; submit receipt 740d9b03, jobid.txt), for two windows: the EAVAIL139 cv read (only while U-A is PENDING, the
+director's ruling) and the IBUCOV-F bulk submit. Rev 7.2 (an empty list) was built but never installed; its tests carry
+into 8a. Rev 7.1 was guard sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821e3b97ab992721291ef.
+- **Basis.** U-A's one protected read is `flux_integral_universes_MEFHC.root`, through an O_NOATIME copy (read_noatime,
+  no fallback). The cv read reads three unprotected npz files under O_NOATIME, and the bulk reads only the staging root.
+  U-A's verify and rerun steps open its inputs without O_NOATIME but compare only (ino, dev, size, mtime_ns, ctime_ns).
+- `EXEMPT_NAMES` gains `eav139_u1a`. `EXEMPT_PAIRS` becomes `62732369:eav139_u1a`, which drops the spent pair
+  `62727334:eav139_b3p` (FAILED; its patch receipts showed non-empty atime_changed on non-protected omnifiles, so the
+  standing atime rule clears the list).
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: 62732369 under another JobName
+  (`eav139_b3p`, a longer and a shorter name), the name with another id, the upper-case name, the spent P, smoke,
+  gpurepro, PTMC and manifest pairs while live, and the pair alongside another live eav139 row. A copy pinned
+  `77777:eav139_b3p` clears its live row (the [a-z0-9_] class: reverting it survived rev 7.2's first mutant run, whose
+  pin copies held no digit names).
+- Results: 275 checks ALL PASS, and 83 of 83 mutants killed.
+- Rev 8b adds the IBUCOV-F bulk's names and pairs after its submit.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).

@@ -1,0 +1,1 @@
+[STOP] patch-mp1_em_p1: stdout is not one JSON object

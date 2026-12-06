@@ -3,6 +3,7 @@ Set READSET_MODULE to test another copy (the mutant runner). Denied and outside 
 must refuse them before git runs, and a test fails if git ever ran for one (the log stays empty)."""
 import importlib.util
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -30,6 +31,11 @@ subprocess.run(["git", "-C", _EMPTY_DIR, "-c", "core.hooksPath=/dev/null", "comm
 EMPTY_REPO = Path(_EMPTY_DIR)
 EMPTY_COMMIT = subprocess.run(["git", "-C", _EMPTY_DIR, "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
                               env=_GENV).stdout.strip()
+
+
+def tearDownModule():
+    """The module-level throwaway repository is removed when the module's tests end."""
+    shutil.rmtree(_EMPTY_DIR, ignore_errors=True)
 
 
 def allowlisted(rs, paths):
@@ -259,6 +265,7 @@ class GitFailures(unittest.TestCase):
 
     def test_head_clean_tracked_refuse_on_git_failure(self):
         nowhere = Path(tempfile.mkdtemp(prefix="readset-nogit."))
+        self.addCleanup(shutil.rmtree, nowhere, True)
         for name, call in (("head", lambda: readset.head(nowhere)),
                            ("clean", lambda: readset.clean(nowhere, ("nd-unfolding",))),
                            ("tracked", lambda: readset.tracked(nowhere, ["nd-unfolding/x.py"])),
