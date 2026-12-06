@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Tests for eavail139_a9_hpss.sh: a copy of the script with P, LANE and H pointed at a temporary tree, run under
-bash with stub htar / hsi / hpssquota on PATH (and a GNU-style `stat -c %s` shim on macOS). The stub htar prints
-member lines in the REAL format (receipts-ct/retention/ret6.out:4); hsi maps HPSS paths into a local directory.
-Each failure mode is checked for its exit code and for what is (not) written to the fake HPSS."""
+"""Tests for eavail139_a9_hpss.sh (rev 3: a GNU tar stream piped to `hsi put -`): a copy of the script with P and H
+pointed at a temporary tree, run under bash with stub hsi / hpssquota / tar / sha256sum on PATH (and a GNU-style
+`stat -c %s` shim on macOS). hsi maps HPSS paths into a local directory and streams put/get through stdin/stdout; the
+tar stub maps --format=gnu onto the platform tar and records its arguments; sha256sum records every path it is given.
+Each failure mode is checked for its exit code and for what is (not) left on the fake HPSS."""
+import hashlib
 import os
 import re
 import shutil
@@ -17,38 +19,37 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE / "eavail139_a9_hpss.sh"
 G = "MINERvA-OmniFold/3d-unfolding/genie"
 
-HTAR = r'''#!/bin/bash
-# stub htar: -Hcrc -Hverify=1 -cvf T -L list | -tf T | -xf T -L list ; T maps under $FAKE_HPSS
-echo "ARGS $*" >> "$FAKE_HPSS/htar-args.log"
-mode=""; T=""; L=""
-while [ $# -gt 0 ]; do case "$1" in
-  -cvf) mode=c; T=$2; shift;; -tf) mode=t; T=$2; shift;; -xf) mode=x; T=$2; shift;; -L) L=$2; shift;; esac; shift; done
-F=$FAKE_HPSS$T
-case $mode in
-  c) [ -n "$STUB_HTAR_FAIL" ] && { echo "HTAR: HTAR FAILED"; exit 72; }
-     mkdir -p "$(dirname "$F")"; tar -cf "$F" -T "$L" || exit 70; : > "$F.idx"
-     echo "HTAR: Verify complete. 0 total errors"; echo "HTAR: HTAR SUCCESSFUL";;
-  t) [ -f "$F" ] && [ -f "$F.idx" ] || { echo "ERROR: Fatal error opening index file: $T.idx"; echo "HTAR: HTAR FAILED"; exit 72; }
-     echo "HTAR: -rw-------  josephrb/josephrb        256 2026-10-08 17:17  /tmp/HTAR_CF_CHK_1538613_1791505070"
-     tar -tf "$F" | { [ -n "$STUB_TF_DROP" ] && sed '1d' || cat; } | while IFS= read -r n; do
-       echo "HTAR: -rw-rw----  josephrb/josephrb        9 2026-10-08 17:17  $n"; done
-     echo "HTAR: HTAR SUCCESSFUL";;
-  x) tar -xf "$F" -T "$L" || exit 71
-     [ -n "$STUB_X_CORRUPT" ] && { f=$(head -1 "$L"); printf 'corrupt' >> "$f"; }
-     echo "HTAR: HTAR SUCCESSFUL";;
-esac
+TAR = r'''#!/bin/bash
+# stub tar: GNU flags onto the platform tar; records argv; optional faults
+echo "ARGS $*" >> "$FAKE_HPSS/tar-args.log"
+a=(); mode=""; list=""
+for x in "$@"; do case "$x" in
+  --format=gnu) a+=("$GNUFMT");; --files-from=*) list=${x#--files-from=}; a+=("$x");;
+  -cf) mode=c; a+=("$x");; -tf) mode=t; a+=("$x");; -xf) mode=x; a+=("$x");; *) a+=("$x");; esac; done
+if [ "$mode" = c ] && [ -n "$STUB_TAR_SKIP_FIRST" ]; then
+  sed '1d' "$list" > "$FAKE_HPSS/skip.list"; a=("${a[@]/--files-from=$list/--files-from=$FAKE_HPSS/skip.list}"); fi
+"$REALTAR" "${a[@]}"; r=$?
+if [ "$mode" = x ] && [ -n "$STUB_X_CORRUPT" ]; then f=$(head -1 "$list"); printf 'corrupt' >> "$f"; fi
+exit $r
 '''
 
 HSI = r'''#!/bin/bash
-# stub hsi -q "<cmd> <args>"
+# stub hsi -q "<cmd> <args>"; "put - : X" reads stdin, "get - : X" writes stdout
 [ "$1" = -q ] && shift
 set -- $1
 c=$1; shift
 case $c in
   mkdir) [ "$1" = -p ] && shift; mkdir -p "$FAKE_HPSS$1";;
   ls) [ "$1" = -l ] && shift; for p in "$@"; do ls -l "$FAKE_HPSS$p" || exit 64; done;;
-  hashcreate) [ -f "$FAKE_HPSS$1" ] && echo "abc (md5) $1";;
-  hashverify) [ -f "$FAKE_HPSS$1" ] && echo "$1: (md5) OK";;
+  put) [ "$1 $2" = "- :" ] || exit 66; X=$3
+       case "$X" in *put-pilot) [ -n "$STUB_PILOT_FAIL" ] && { cat > /dev/null; exit 72; };; esac
+       case "$X" in *.part) [ -n "$STUB_PUT_FAIL" ] && { head -c 100 > "$FAKE_HPSS$X"; cat > /dev/null; exit 73; };; esac
+       cat > "$FAKE_HPSS$X";;
+  get) [ "$1 $2" = "- :" ] || exit 66; X=$3; [ -f "$FAKE_HPSS$X" ] || exit 64
+       if [ -n "$STUB_GET_CORRUPT" ] && [ "${X%.part}" != "$X" ]; then
+         python3 -c 'import sys; b=bytearray(open(sys.argv[1],"rb").read()); b[600]^=1; sys.stdout.buffer.write(b)' "$FAKE_HPSS$X"
+       else cat "$FAKE_HPSS$X"; fi;;
+  rm) rm -f "$FAKE_HPSS$1";;
   mv) mv "$FAKE_HPSS$1" "$FAKE_HPSS$2";;
   *) exit 65;;
 esac
@@ -95,7 +96,10 @@ class Harness(unittest.TestCase):
         (self.P / "s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root.par").write_text("par")
         self.bin = self.base / "bin"
         self.bin.mkdir()
-        stubs = {"htar": HTAR, "hsi": HSI, "hpssquota": QUOTA}
+        stubs = {"tar": TAR, "hsi": HSI, "hpssquota": QUOTA}
+        self.realtar = shutil.which("tar")
+        v = subprocess.run([self.realtar, "--version"], capture_output=True, text=True).stdout
+        self.gnufmt = "--format=gnu" if "GNU tar" in v else "--format=gnutar"
         if subprocess.run(["stat", "-c", "%s", "/"], capture_output=True).returncode != 0:
             stubs["stat"] = STAT
         real = shutil.which("sha256sum")
@@ -125,38 +129,45 @@ class Harness(unittest.TestCase):
         return f
 
     def run_it(self, env=None, extra=()):
-        e = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", FAKE_HPSS=str(self.hpss), **(env or {}))
+        e = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", FAKE_HPSS=str(self.hpss), REALTAR=self.realtar,
+                 GNUFMT=self.gnufmt, **(env or {}))
         p = subprocess.run(["bash", str(self.script(extra))], capture_output=True, text=True, env=e, timeout=120)
         return p.returncode, p.stdout + p.stderr
 
     def final(self):
-        return self.hpss / "home/j/josephrb/mnv-test/eav139-a9-raw-20261206.tar"
+        return self.hpss / "home/j/josephrb/mnv-test/eav139-a9-raw-20261206d.tar"
 
     def part(self):
-        return self.hpss / "home/j/josephrb/mnv-test/eav139-a9-raw-20261206.tar.part"
+        return self.hpss / "home/j/josephrb/mnv-test/eav139-a9-raw-20261206d.tar.part"
 
 
 class TestHappyPath(Harness):
     def test_archive_verified_and_renamed(self):
         rc, out = self.run_it()
         self.assertEqual(rc, 0, out)
-        self.assertTrue(self.final().is_file() and Path(str(self.final()) + ".idx").is_file())
+        self.assertTrue(self.final().is_file())
         self.assertFalse(self.part().exists())
-        O = self.P / "eav139-a9-hpss-20261206/hpss"
+        self.assertFalse(list(self.hpss.rglob("*put-pilot*")), "the pilot object was not removed")
+        O = self.P / "eav139-a9-hpss-20261206d/hpss"
         files = (O / "htar_files.txt").read_text().split()
         self.assertEqual(len(files), 5 + 8 * 5 + 2 + 2 + 1)
         self.assertIn(f"{G}/work_nuwro_p3/nuwro_p3.root.par", files)
         self.assertIn("s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root.par", files)
-        self.assertEqual((O / "htar-tf-compare.txt").read_text(), "")
+        self.assertEqual((O / "tf-compare.txt").read_text(), "")
+        members = subprocess.run([self.realtar, "-tf", str(self.final())], capture_output=True, text=True).stdout.split()
+        self.assertEqual(sorted(members), sorted(files))                  # the archive holds exactly the list
+        self.assertEqual((O / "stream.sha256").read_text().strip(),
+                         hashlib.sha256(self.final().read_bytes()).hexdigest())   # the in-flight sha is the object's
         sample = (O / "sample.txt").read_text().split()
-        self.assertEqual(len(sample), 8 + 8 + 8 + 1 + 1 + 1 + 1)   # .par x9 (incl. supp), params x8, flat logs x8, ...
+        self.assertEqual(len(sample), 8 + 8 + 8 + 1 + 1 + 1 + 1)
         self.assertIn("renamed to", out)
-        self.assertEqual([p.name for p in (self.P / "eav139-a9-hpss-20261206").iterdir()], ["hpss"])  # sample removed
+        self.assertIn("pilot: hsi put - / get - round trip OK", out)
+        self.assertEqual([p.name for p in (self.P / "eav139-a9-hpss-20261206d").iterdir()], ["hpss"])  # sample removed
         self.assertIn("===== pinned.sha256", out)
-        args = (self.hpss / "htar-args.log").read_text().splitlines()
-        self.assertTrue(any("-cvf" in a for a in args))
-        self.assertFalse([a for a in args if " -h" in f" {a.split(' ', 1)[1]}" or a.split()[1:2] == ["-h"]],
-                         "htar was given -h (dereference)")
+        cargs = [a for a in (self.hpss / "tar-args.log").read_text().splitlines() if " -cf " in f" {a} "]
+        self.assertEqual(len(cargs), 1)
+        for flag in ("--format=gnu", "--no-recursion", "--numeric-owner", "--files-from="):
+            self.assertIn(flag, cargs[0])
 
 
 class TestLinksInsideRoots(Harness):
@@ -169,7 +180,7 @@ class TestLinksInsideRoots(Harness):
         os.symlink(outside / "secret.root", self.P / G / "work_nuwro_p1" / "filelink")  # a link to a file
         rc, out = self.run_it()
         self.assertEqual(rc, 0, out)
-        O = self.P / "eav139-a9-hpss-20261206/hpss"
+        O = self.P / "eav139-a9-hpss-20261206d/hpss"
         files = (O / "htar_files.txt").read_text().split()
         self.assertFalse([f for f in files if "dirlink" in f or "filelink" in f], "a link or its contents was listed")
         links = (O / "links.txt").read_text()
@@ -195,7 +206,7 @@ class TestRefusalsBeforeWriting(Harness):
         os.mkfifo(self.P / G / "work_nuwro_p2" / "fifo")
         rc, out = self.run_it()
         self.assert_nothing_archived(rc, out, "a special file")
-        self.assertFalse((self.P / "eav139-a9-hpss-20261206").exists())
+        self.assertFalse((self.P / "eav139-a9-hpss-20261206d").exists())
 
     def test_link_into_a_protected_path(self):
         os.symlink("/pscratch/sd/j/josephrb/cov2d-run-20261104/x.root", self.P / G / "work_nuwro_p2" / "bad")
@@ -212,7 +223,7 @@ class TestRefusalsBeforeWriting(Harness):
         os.symlink("../work_nuwro_p1/params.txt", self.P / G / "work_nuwro_p2" / "sib")
         rc, out = self.run_it()
         self.assertEqual(rc, 0, out)
-        links = (self.P / "eav139-a9-hpss-20261206/hpss/links.txt").read_text()
+        links = (self.P / "eav139-a9-hpss-20261206d/hpss/links.txt").read_text()
         self.assertIn(f"(lexical: {self.P}/{G}/work_nuwro_p1/params.txt;", links)
 
 
@@ -251,11 +262,11 @@ class TestRefusalsBeforeWriting(Harness):
     def test_target_name_exists(self):
         d = self.hpss / "home/j/josephrb/mnv-test"
         d.mkdir(parents=True)
-        (d / "eav139-a9-raw-20261206.tar.part").write_text("old")
+        (d / "eav139-a9-raw-20261206d.tar.part").write_text("old")
         rc, out = self.run_it()
         self.assertEqual(rc, 9, out)
         self.assertIn("already holds an archive name", out)
-        self.assertEqual((d / "eav139-a9-raw-20261206.tar.part").read_text(), "old")
+        self.assertEqual((d / "eav139-a9-raw-20261206d.tar.part").read_text(), "old")
 
     def test_missing_tool(self):
         (self.bin / "hpssquota").unlink()
@@ -266,9 +277,9 @@ class TestRefusalsBeforeWriting(Harness):
         self.assertIn("no hpssquota", out)
 
     def test_existing_lane_refused(self):
-        (self.P / "eav139-a9-hpss-20261206").mkdir()
+        (self.P / "eav139-a9-hpss-20261206d").mkdir()
         rc, out = self.run_it()
-        self.assert_nothing_archived(rc, out, f"STOP (nothing archived): {self.P}/eav139-a9-hpss-20261206 exists")
+        self.assert_nothing_archived(rc, out, f"STOP (nothing archived): {self.P}/eav139-a9-hpss-20261206d exists")
 
     def test_whitespace_name_refused(self):
         (self.P / G / "work_nuwro_p1" / "a b.txt").write_text("x")
@@ -278,9 +289,16 @@ class TestRefusalsBeforeWriting(Harness):
 
 class TestFailuresAfterWriting(Harness):
     def test_listing_mismatch_keeps_part_name(self):
-        rc, out = self.run_it(env={"STUB_TF_DROP": "1"})
+        rc, out = self.run_it(env={"STUB_TAR_SKIP_FIRST": "1"})
         self.assertEqual(rc, 1, out)
-        self.assertIn("listing differs", out)
+        self.assertIn("(b) the archive's member list differs", out)
+        self.assertTrue(self.part().is_file())
+        self.assertFalse(self.final().exists())
+
+    def test_stream_sha_mismatch_keeps_part_name(self):
+        rc, out = self.run_it(env={"STUB_GET_CORRUPT": "1"})
+        self.assertEqual(rc, 1, out)
+        self.assertIn("(a) the read-back stream sha256", out)
         self.assertTrue(self.part().is_file())
         self.assertFalse(self.final().exists())
 
@@ -290,14 +308,21 @@ class TestFailuresAfterWriting(Harness):
         self.assertTrue(self.part().is_file())
         self.assertFalse(self.final().exists())
 
-    def test_htar_failure(self):
-        rc, out = self.run_it(env={"STUB_HTAR_FAIL": "1"})
+    def test_put_failure(self):
+        rc, out = self.run_it(env={"STUB_PUT_FAIL": "1"})
         self.assertEqual(rc, 1, out)
-        self.assertIn("STOP: htar rc 72", out)
+        self.assertIn("STOP: the streamed put failed", out)
         self.assertFalse(self.final().exists())
 
-    def test_scratch_changed_before_htar(self):
-        # a file edited between the manifest and htar: the pre-htar re-hash refuses (rc 9, nothing archived)
+    def test_pilot_failure_refuses_before_the_archive(self):
+        rc, out = self.run_it(env={"STUB_PILOT_FAIL": "1"})
+        self.assertEqual(rc, 9, out)
+        self.assertIn("the hsi put/get pilot failed", out)
+        self.assertFalse(list(self.hpss.rglob("*.tar*")))
+        self.assertFalse(list(self.hpss.rglob("*put-pilot*")))
+
+    def test_scratch_changed_before_the_put(self):
+        # a file edited between the manifest and the put: the pre-put re-hash refuses (rc 9, nothing archived)
         s_extra = (('hpssquota > "$O/quota-before.txt" 2>&1 || bail "hpssquota failed"\n',
                     'hpssquota > "$O/quota-before.txt" 2>&1 || bail "hpssquota failed"\n'
                     'printf x >> "' + str(self.P / G / "xsec_graphs.root") + '"\n'),)

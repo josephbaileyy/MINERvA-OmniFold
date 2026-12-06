@@ -6,33 +6,33 @@
 #
 # Run on dtn01 by `ssh … dtn01.nersc.gov 'bash -s' < this`. One connect. EVW2D's bound evw2d_hpss.sh, adapted.
 # Before it writes anything:
-#   - htar, hsi, hpssquota, sha256sum, readlink and find are present;
+#   - hsi, hpssquota, GNU tar, tee, mkfifo, sha256sum, readlink and find are present;
 #   - every root (ROOTS below, relative to P) relates to no cov2d protected path (EQUAL, UNDER or ABOVE; the 36
 #     embedded, binding3/protected-list.txt, sha-checked), both as written and as its realpath, and every root's
 #     realpath is the root itself (no symlinked component);
 #   - the roots hold no special file (FIFO, socket, device); symlinks inside them are recorded in links.txt by readlink
 #     (unresolved) and lstat only, never opened, hashed, stat'ed through or archived, and one whose lexically normalized
 #     target relates to a protected path refuses; the file list is find -type f, each entry checked regular by lstat,
-#     and every later step (manifest, sizes, re-hash, htar -L, sample) uses only that list; htar gets no -h;
+#     and every later step (manifest, sizes, re-hash, tar --files-from, sample) uses only that list;
 #   - a sha256 manifest of every file is made (pinned.sha256), and its file list (htar_files.txt);
 #   - hpssquota is read fresh, and the run refuses unless used + the archive's bytes <= the quota;
 #   - the HPSS directory lists and holds none of the archive's names.
-# Then: scratch is re-hashed against the manifest just before htar; htar -Hcrc -Hverify=1 writes the PART name; hsi
-# hashcreate and hashverify; `htar -tf` of the part must list EXACTLY the file list (a partial archive or any listing
-# mismatch is a STOP); a sample (every .par, params.txt and flat_p*.log, xsec_graphs.root, one GiBUU FinalEvents.dat,
-# nuwro_flat5d_p1.root) is retrieved into a mktemp directory under the lane and every member is compared with its
-# manifest line; the retrieved copy is removed by those names only, then its directories by rmdir (no glob, no rm -r).
-# Only when every check holds are the index and then the archive renamed to the final names (hsi mv); the final pair
-# must list and read back, or each is renamed back to the part name.
-# ATIME: htar's and sha256sum's reads move these unprotected files' atimes as a side effect, never as the purpose.
+# Then (rev 3: htar is user-blocked on login, probe 0b88b68c; hsi works): a tiny `hsi put -` / `get -` pilot,
+# removed after; the GNU tar stream (--format=gnu --no-recursion --numeric-owner --files-from=<the one list>) is
+# piped through tee (its sha256 taken in flight) to `hsi put -` at the PART name; read-back 1 (one hsi get) gives the
+# stream's sha256, which must equal the put's, and its member names, which must equal the list exactly; read-back 2
+# extracts the sample (every .par, params.txt and flat_p*.log, xsec_graphs.root, one GiBUU FinalEvents.dat,
+# nuwro_flat5d_p1.root) into a mktemp directory, compares each with its manifest line and removes it by name. Only
+# when every check holds is the part renamed to the final name (hsi mv), which must then list, or it is renamed back.
+# ATIME: tar's and sha256sum's reads move these unprotected files' atimes as a side effect, never as the purpose.
 # Nothing is touched or refreshed to evade the purge (NERSC policy). Listing a directory moves only that directory's
 # own atime. Nothing on scratch is removed except the retrieved sample; nothing is written on CFS.
 # Receipts in $O (a NEW directory); their key files are also printed to stdout at the end.
 # Exit 0 = the final archive is in place and verified; 9 = stopped before writing to HPSS; 1 = stopped or failed after.
 P=/pscratch/sd/j/josephrb
-LANE=$P/eav139-a9-hpss-20261206
+LANE=$P/eav139-a9-hpss-20261206d
 H=/home/j/josephrb/mnv-eav139-a9-hpss-20261206
-R=eav139-a9-raw-20261206
+R=eav139-a9-raw-20261206d
 G=MINERvA-OmniFold/3d-unfolding/genie
 ROOTS="$G/genie_mefhc_cv_ALL.gst.root $G/genie_mefhc_mec_ALL.gst.root $G/xsec_graphs.root $G/flux_mefhc_numu.root
 $G/flux_mefhc_numu_nuwro.root $G/work_nuwro_p1 $G/work_nuwro_p2 $G/work_nuwro_p3 $G/work_nuwro_p4 $G/work_nuwro_p5
@@ -82,10 +82,7 @@ TARP=$H/$R.tar.part
 set -o noclobber
 export LC_ALL=C
 bail() { echo "STOP (nothing archived): $*"; exit 9; }
-members() {   # the member names of an `htar -t` listing; the real line format (receipts-ct/retention/ret6.out:4):
-  # "HTAR: -rw-------  josephrb/josephrb        256 2026-10-08 17:17  /tmp/HTAR_CF_CHK_1538613_1791505070"
-  awk '$1 == "HTAR:" && $2 ~ /^[-dl][-rwxsStT]{9}$/ { print $NF }' "$@"; }
-for t in htar hsi hpssquota sha256sum readlink find awk sort comm; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
+for t in hsi hpssquota tar tee mkfifo sha256sum readlink find awk sort comm cmp; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
 s=$(printf '%s\n' "$PROTECTED" | sha256sum | cut -d' ' -f1)
 [ "$s" = "$PROTECTED_SHA256" ] || bail "the embedded protected list differs from its pinned sha256 ($s)"
 PROT=$(printf '%s\n' "$PROTECTED" | grep -v '^#' | grep .)
@@ -161,49 +158,70 @@ grep -Eq "(^|[[:space:]/])$R\.tar(\.part)?(\.idx)?\$" "$O/hsi-ls-before.txt"; g=
 case "$g" in 0) bail "$H already holds an archive name";; 1) echo "no archive name in $H";; *) bail "grep rc $g";; esac
 sha256sum --strict -c "$O/pinned.sha256" > "$O/scratch-before.log" 2>&1 || bail "scratch differs from the manifest"
 fin() { echo "hpss rc=$1 $(date -u +%FT%TZ)"
-  for k in links.txt quota-before.txt quota-after.txt hsi-ls-before.txt htar-tf-compare.txt retrieve.log hashverify.log hsi-ls-after.txt; do
+  for k in links.txt quota-before.txt quota-after.txt hsi-ls-before.txt pilot.log stream.sha256 back.sha256 tf-compare.txt retrieve.log hsi-ls-after.txt; do
     [ -f "$O/$k" ] && { echo "===== $k"; cat "$O/$k"; }; done
   echo "===== pinned.sha256"; cat "$O/pinned.sha256"
   exit "$1"; }
-htar -Hcrc -Hverify=1 -cvf "$TARP" -L "$O/htar_files.txt" > "$O/htar.log" 2>&1; r=$?; echo "htar rc=$r"; tail -3 "$O/htar.log"
-[ "$r" -eq 0 ] && grep -q 'HTAR SUCCESSFUL' "$O/htar.log" || { echo "STOP: htar rc $r; the part name $TARP is left"; fin 1; }
+# rev 3 (the director, 2026-12-06): htar is user-blocked on login (probe 0b88b68c: /usr/bin/htar -rw-r-----); hsi works.
+# The archive is a GNU tar stream of the one regular-file list piped to `hsi put -`, sha'd in flight through tee.
+# A pilot first proves `hsi put -` / `hsi get -` on a tiny object, which is then removed (no committed record had them).
+PILOT="$H/.$R.put-pilot"
+printf 'eav139 a9 hsi put pilot %s\n' "$(date -u +%FT%TZ)" > "$O/pilot.txt"
+{ hsi -q "put - : $PILOT" < "$O/pilot.txt"; echo "pilot put rc=$?"
+  hsi -q "get - : $PILOT" > "$O/pilot-back.txt"; echo "pilot get rc=$?"; } > "$O/pilot.log" 2>&1
+grep -q '^pilot put rc=0$' "$O/pilot.log" && grep -q '^pilot get rc=0$' "$O/pilot.log" && cmp -s "$O/pilot.txt" "$O/pilot-back.txt"; pr=$?
+hsi -q "rm $PILOT" >> "$O/pilot.log" 2>&1; echo "pilot rm rc=$?" >> "$O/pilot.log"
+[ "$pr" -eq 0 ] || bail "the hsi put/get pilot failed (pilot.log); the pilot object was removed"
+echo "pilot: hsi put - / get - round trip OK"
+TARFLAGS="--format=gnu --no-recursion --numeric-owner"
+mkfifo "$O/put.fifo" || bail "mkfifo"
+sha256sum < "$O/put.fifo" | cut -c1-64 > "$O/stream.sha256" & spid=$!
+tar $TARFLAGS -cf - --files-from="$O/htar_files.txt" 2> "$O/tar-c.log" | tee "$O/put.fifo" | hsi -q "put - : $TARP" > "$O/put.log" 2>&1
+ps1=("${PIPESTATUS[@]}"); wait "$spid"; sw=$?; rm -f -- "$O/put.fifo"
+echo "tar rc=${ps1[0]} tee rc=${ps1[1]} hsi put rc=${ps1[2]} sha rc=$sw"
+LS=$(cat "$O/stream.sha256")
+case "$LS" in *[!0-9a-f]*|"") LS="";; esac
+[ "${ps1[0]}" -eq 0 ] && [ "${ps1[1]}" -eq 0 ] && [ "${ps1[2]}" -eq 0 ] && [ "$sw" -eq 0 ] && [ ${#LS} -eq 64 ] \
+  || { echo "STOP: the streamed put failed; the part name $TARP is left"; fin 1; }
 bad=0
-hsi -q "hashcreate $TARP" > "$O/hashcreate.log" 2>&1; hc=$?; echo "hashcreate rc=$hc"
-hsi -q "hashverify $TARP" > "$O/hashverify.log" 2>&1; hv=$?; echo "hashverify rc=$hv"
-[ "$hc" -eq 0 ] && [ "$hv" -eq 0 ] || bad=1
-htar -tf "$TARP" < /dev/null > "$O/htar-tf.log" 2>&1; tr=$?; echo "htar -tf rc=$tr"
-members "$O/htar-tf.log" | grep -v '^/tmp/HTAR_CF_CHK_' | sort > "$O/htar-tf-names.txt"
-comm -3 "$O/htar_files.txt" "$O/htar-tf-names.txt" > "$O/htar-tf-compare.txt"
-if [ "$tr" -ne 0 ] || [ -s "$O/htar-tf-compare.txt" ]; then echo "STOP: the part archive's listing differs from the file list"; bad=1; fi
+# read-back 1, (a) + (b) fused: the whole stream's sha256 and its member names, in one hsi get
+mkfifo "$O/get.fifo" || { echo "STOP: mkfifo"; fin 1; }
+sha256sum < "$O/get.fifo" | cut -c1-64 > "$O/back.sha256" & spid=$!
+hsi -q "get - : $TARP" 2> "$O/get1.log" | tee "$O/get.fifo" | tar -tf - > "$O/tf-names-raw.txt" 2> "$O/tar-t.log"
+ps2=("${PIPESTATUS[@]}"); wait "$spid"; sw=$?; rm -f -- "$O/get.fifo"
+echo "read-back 1: hsi get rc=${ps2[0]} tee rc=${ps2[1]} tar -t rc=${ps2[2]} sha rc=$sw"
+[ "${ps2[0]}" -eq 0 ] && [ "${ps2[1]}" -eq 0 ] && [ "${ps2[2]}" -eq 0 ] && [ "$sw" -eq 0 ] || bad=1
+if [ "$(cat "$O/back.sha256")" = "$LS" ]; then echo "(a) the read-back stream equals the put stream: $LS"
+else echo "STOP: (a) the read-back stream sha256 $(cat "$O/back.sha256") differs from the put stream $LS"; bad=1; fi
+sort "$O/tf-names-raw.txt" > "$O/tf-names.txt"
+comm -3 "$O/htar_files.txt" "$O/tf-names.txt" > "$O/tf-compare.txt"
+if [ -s "$O/tf-compare.txt" ]; then echo "STOP: (b) the archive's member list differs from the file list"; bad=1
+else echo "(b) the member list equals the file list ($nf names)"; fi
+# read-back 2, (c): the sample, extracted from a second stream and compared with the manifest
 grep -E "$SAMPLE_RE" "$O/pinned.sha256" > "$O/sample.sha256"
 ns=$(( $(wc -l < "$O/sample.sha256") ))
 [ "$ns" -ge 3 ] || { echo "the sample has $ns members"; bad=1; }
 T=$(mktemp -d "$LANE/retrieve.XXXXXX") || { echo "STOP: mktemp"; fin 1; }
 cut -c67- "$O/sample.sha256" > "$O/sample.txt"
-( cd "$T" && htar -xf "$TARP" -L "$O/sample.txt" < /dev/null ) > "$O/retrieve-htar.log" 2>&1; xr=$?; echo "htar -xf rc=$xr"
-[ "$xr" -eq 0 ] || bad=1
+hsi -q "get - : $TARP" 2> "$O/get2.log" | ( cd "$T" && tar --no-recursion -xf - --files-from="$O/sample.txt" ) > "$O/retrieve-tar.log" 2>&1
+ps3=("${PIPESTATUS[@]}"); echo "read-back 2: hsi get rc=${ps3[0]} tar -x rc=${ps3[1]}"
+[ "${ps3[0]}" -eq 0 ] && [ "${ps3[1]}" -eq 0 ] || bad=1
 ( cd "$T" && sha256sum --strict -c "$O/sample.sha256" ) > "$O/retrieve.log" 2>&1 || bad=1
 ne=$(grep -c ': OK$' "$O/retrieve.log"); nall=$(( $(cd "$T" && find . -type f | wc -l) ))
-echo "retrieved and equal to the manifest: $ne of $ns; files retrieved: $nall"
+echo "(c) retrieved and equal to the manifest: $ne of $ns; files retrieved: $nall"
 [ "$ne" -eq "$ns" ] && [ "$nall" -eq "$ns" ] || bad=1
 while IFS= read -r n; do rm -f -- "$T/$n"; done < "$O/sample.txt"
 ( cd "$T" && find . -mindepth 1 -depth -type d -print0 | xargs -0 -r rmdir -- ) && rmdir -- "$T" \
   || { echo "the retrieved copy left files in $T"; bad=1; }
 if [ "$bad" -eq 0 ]; then
-  if ! hsi -q "mv ${TARP}.idx ${TAR}.idx" > "$O/hsi-mv.log" 2>&1; then
-    echo "FAILED: the index rename; both stay at the part name $TARP"; bad=1
-  elif ! hsi -q "mv $TARP $TAR" >> "$O/hsi-mv.log" 2>&1; then
-    echo "FAILED: the archive rename; the index is at ${TAR}.idx and the archive at $TARP"; bad=1
+  if ! hsi -q "mv $TARP $TAR" > "$O/hsi-mv.log" 2>&1; then
+    echo "FAILED: the rename; the archive stays at the part name $TARP"; bad=1
   else
-    hsi -q "ls -l $TAR ${TAR}.idx" > "$O/hsi-ls-after.txt" 2>&1; la=$?
-    htar -tf "$TAR" < /dev/null > "$O/htar-tf-final.log" 2>&1; tf=$?
-    members "$O/htar-tf-final.log" | grep -v '^/tmp/HTAR_CF_CHK_' | sort \
-      | cmp -s - "$O/htar_files.txt"; fc=$?
-    if [ "$la" -eq 0 ] && [ "$tf" -eq 0 ] && [ "$fc" -eq 0 ]; then echo "renamed to $TAR and verified"
+    hsi -q "ls -l $TAR" > "$O/hsi-ls-after.txt" 2>&1; la=$?
+    if [ "$la" -eq 0 ] && grep -Eq "(^|[[:space:]/])$R\.tar\$" "$O/hsi-ls-after.txt"; then echo "renamed to $TAR and listed"
     else
-      echo "FAILED: the final pair does not list and read back; renaming each back to the part name"; bad=1
-      hsi -q "mv $TAR $TARP" >> "$O/hsi-mv.log" 2>&1; echo "archive rename back rc=$?"
-      hsi -q "mv ${TAR}.idx ${TARP}.idx" >> "$O/hsi-mv.log" 2>&1; echo "index rename back rc=$?"
+      echo "FAILED: the final name does not list; renaming back to the part name"; bad=1
+      hsi -q "mv $TAR $TARP" >> "$O/hsi-mv.log" 2>&1; echo "rename back rc=$?"
     fi
   fi
 else
