@@ -3,7 +3,7 @@
 <!-- absence-ok: a pricing table; every NO RECORD names its search in the attached read report (reads/price-l135/report.txt, section 'Exact searches behind NO RECORD') -->
 **Scope (restated 2026-12-06).** `DECISION-20261206-eavail139-v1-stays-135-o5-diagnostic.md` ruling 1 keeps v1 at
 135 MeV throughout: no truth-E_avail result in v1 is at 139.57 MeV, and every printed item is LABEL-135 (the
-C-PUBLISH manifest, all 66 former REBUILD rows included). The 139.57 MeV switch goes to v2 or the combined deposit
+C-PUBLISH manifest, all 66 former REBUILD and 8 former WITHHOLD rows included). The 139.57 MeV switch goes to v2 or the combined deposit
 update, with the core chain and the studies below rebuilt together. The definition check's O5 number did not
 enter v1 either: C-SIZE's unfolded check on O5 breached in R08 (`option-r/checks/receipts/csize-unfolded-20261206/`,
 commit `a4088950`), so gate 1 failed and the first-order sentence stays; the breach's cause is diagnosed for v2.
