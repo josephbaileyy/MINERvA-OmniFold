@@ -346,7 +346,7 @@ def main(argv=None):
     with open(a.replay) as f:
         replay = json.load(f)
     exact = [r["path"] for r in rows if r["role"] in ("product", "inputs", "fine-rho")] + ["/dev/null"]
-    prefixes = [deploy, sys.prefix, sys.base_prefix, sys.exec_prefix, tmp]
+    prefixes = [deploy, HERE, sys.prefix, sys.base_prefix, sys.exec_prefix, tmp]   # HERE: inside deploy on the job
     fence = Fence(exact, prefixes, [out_dir, tmp], trip_fd)
     sys.addaudithook(fence)
     if not fence_live():

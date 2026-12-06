@@ -55,7 +55,8 @@ A binding note is the director's. cov2d's fence and ack come before any connect.
 - `open`, `os.listdir` and `os.scandir` are refused outside these sets:
   - the declared input paths, exactly (readset-job.tsv rows, plus `/dev/null`, which multiprocessing's child bootstrap
     opens);
-  - the deploy tree, `sys.prefix`, `sys.base_prefix` and `sys.exec_prefix`;
+  - the deploy tree, the driver's own directory (inside the deploy tree on the job), `sys.prefix`, `sys.base_prefix` and
+    `sys.exec_prefix`;
   - `NS/tmp`.
 - Writes are allowed only under `NS/out` and `NS/tmp`. A write to any other path, including a declared input, refuses.
 - A trip is written through an inherited fd to `fence-trips.log`, raises PermissionError, and ends the job as

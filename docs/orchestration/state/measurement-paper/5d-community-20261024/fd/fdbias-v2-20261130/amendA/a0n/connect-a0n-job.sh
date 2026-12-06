@@ -41,7 +41,7 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 NEED_BYTES=2048914345
 # every binding file the job reads, with its sha256 (filled by fill_connect_job.py from the committed files)
-FILES_SHA="6433e74459a9e47e700028ec499e21d69c94e9d7b1478266f1618b13df3e909a docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/a0n_job.py
+FILES_SHA="2e3c3e7586e33d52ef149c833e2459e0d1540abab0b1ccdf0833ccf7b3d229a3 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/a0n_job.py
 e2cad89d6187ad96acd08acd359436b7f4e2d6c9e487f1a3fd6ca351231637ea docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/a0n_job.sbatch.template
 b1ec73b490e870c778aedb38d2af288050588350e3a27775cf9a677c7abb0b43 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/recompute.py
 31282ea9ea4f31902d2ae65d6c2c9d18d98ea2f00c310b1dbf67a4f9d54c46ca docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/a0n_truth.py
