@@ -27568,6 +27568,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json	tracked
 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding3/cvread/FENCE-NOTE.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/cvread/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/cvread/eavail139_cvread.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/cvread/test_eavail139_cvread.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
