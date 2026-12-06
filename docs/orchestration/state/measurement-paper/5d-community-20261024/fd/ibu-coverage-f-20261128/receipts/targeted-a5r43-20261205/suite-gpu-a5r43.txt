@@ -1,0 +1,75 @@
+............................................................................./Users/josephbailey/ibucovf-a5r43-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk/test_ibucovf_gpu.py:1220: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  soon = (datetime.datetime.utcnow() + datetime.timedelta(seconds=600)).strftime("%Y-%m-%dT%H:%M:%S")
+................
+----------------------------------------------------------------------
+Ran 93 tests in 191.314s
+
+OK
+{
+ "diffs": [],
+ "excluded": {
+  "deploy_head": {
+   "cpu": "199c524a8930237d6c0e1b49460f779a35e9fb2c",
+   "gpu": "199c524a8930237d6c0e1b49460f779a35e9fb2c"
+  },
+  "env": {
+   "cpu": {
+    "OMP_NUM_THREADS": "64"
+   },
+   "gpu": {
+    "OMP_NUM_THREADS": "64"
+   }
+  },
+  "job": {
+   "cpu": "111",
+   "gpu": "9"
+  },
+  "seconds": {
+   "cpu": 10.0,
+   "gpu": 10.0
+  }
+ },
+ "reproduces": true,
+ "xsec": {
+  "max_rel": 0.0,
+  "n_over_rtol": 0,
+  "rtol": 1e-10
+ }
+}
+REPRO WITHIN TOLERANCE
+{
+ "diffs": [
+  "meta seed differs"
+ ],
+ "excluded": {
+  "deploy_head": {
+   "cpu": "199c524a8930237d6c0e1b49460f779a35e9fb2c",
+   "gpu": "199c524a8930237d6c0e1b49460f779a35e9fb2c"
+  },
+  "env": {
+   "cpu": {
+    "OMP_NUM_THREADS": "64"
+   },
+   "gpu": {
+    "OMP_NUM_THREADS": "64"
+   }
+  },
+  "job": {
+   "cpu": "111",
+   "gpu": "111"
+  },
+  "seconds": {
+   "cpu": 10.0,
+   "gpu": 10.0
+  }
+ },
+ "reproduces": false,
+ "xsec": {
+  "max_rel": 0.0,
+  "n_over_rtol": 0,
+  "rtol": 1e-10
+ }
+}
+REPRO DIFFERS
+REFUSED: ValueError: npz keys ['ks', 'meta', 'x', 'xsec']
+REFUSED: usage: see the module docstring

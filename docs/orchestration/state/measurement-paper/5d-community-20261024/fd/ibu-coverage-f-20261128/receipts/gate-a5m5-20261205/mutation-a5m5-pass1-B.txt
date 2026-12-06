@@ -1,0 +1,8 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, 83 tests, none skipped); 17 mutants; start 2026-12-05T21:12:18Z
+b-route-off                killed
+b-load-names-off           killed
+b-out-dir                  killed
+b-steps-count-off          killed
+b-steps-overlap-off        killed
+b-remap-format-off         killed
+b-staged-size-off          killed
