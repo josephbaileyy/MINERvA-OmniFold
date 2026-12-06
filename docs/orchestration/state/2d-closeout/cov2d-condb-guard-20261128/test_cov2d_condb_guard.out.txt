@@ -1,8 +1,8 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-12-04T00:00:05Z host=DN0a25648a bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 1d12b1e24d8915822513253618a487f96bf11e49ee93ab56027bc08f62dffe20  cov2d_condb_guard.sh
-# sha256 4d3a7c4f143edb83fdf4702a7cb2878e1cccc3a7269d5231896b4942640dd0c5  test_cov2d_condb_guard.sh
-# sha256 97329e259d2f3318a9b00881a60a96b5712ff1aaf164636637d76cd5fc8549d8  mutate_cov2d_condb_guard.py
+# run: 2026-12-06T02:28:48Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 4aa92b9b385cc1da1001b6db21b221c152e398bd67197d928d9bf33e1386215f  cov2d_condb_guard.sh
+# sha256 699d410b30338c41a16a8101ec360ee2264b06a0883bcf2859aa96a5d5f5a9bb  test_cov2d_condb_guard.sh
+# sha256 2165545476bf60bdead765f6e1717636d7ff8b57b5f27da8af280495bcb2ff03  mutate_cov2d_condb_guard.py
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -108,18 +108,24 @@ ok   manifest_empty_jobid (exit 3)
 ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
 ok   empty_jobid_ended (exit 3)
 ok   committed_exempt_pending (exit 0)
-ok   committed_exempt_pending prints 'sacct exempt: 62555107|ibucovf_gpurepro|PENDING'
+ok   committed_exempt_pending prints 'sacct exempt: 62725464|ibucovf_gpu_smoke|PENDING'
 ok   committed_exempt_pending prints 'sacct exempt rows: 1'
 ok   committed_exempt_running (exit 0)
 ok   committed_id_other_name (exit 3)
+ok   committed_id_other_name prints 'sacct exempt rows: 0'
+ok   committed_id_other_exempt_name (exit 3)
+ok   committed_id_name_longer (exit 3)
+ok   committed_id_name_shorter (exit 3)
 ok   committed_name_other_id (exit 3)
 ok   committed_id_manifest_name (exit 3)
 ok   committed_name_upper (exit 3)
+ok   spent_gpurepro_pair_refuses (exit 3)
 ok   spent_ptmc_pair_refuses (exit 3)
 ok   spent_pair_refuses (exit 3)
 ok   spent_pair_refuses prints 'sacct exempt rows: 0'
 ok   spent_ended_plus_committed (exit 0)
-ok   EXEMPT_PAIRS is one line, value '62555107:ibucovf_gpurepro'
+ok   committed_plus_eav139 (exit 3)
+ok   EXEMPT_PAIRS is one line, value '62725464:ibucovf_gpu_smoke'
 ok   EXEMPT_NAMES is the closed set
 ok   copy with '99999:ibucovf_manifest' made
 ok   exempt_running (exit 0)
@@ -244,8 +250,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-19T16:00:20 is 1209600s back (>= 172800)
-ok   start 2026-11-19T16:00:20 is at most 14 days back
+ok   start 2026-11-21T18:29:00 is 1209600s back (>= 172800)
+ok   start 2026-11-21T18:29:00 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
