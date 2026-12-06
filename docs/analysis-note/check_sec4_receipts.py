@@ -3336,6 +3336,10 @@ LIT_CLAIMS = (
 # B3-2: where in pT the Tune v1 deficit lies and that both unfolded results share the excess, from
 # tunev1-integral/pt_profile.py. ASC-1 and ASC-2 bind the comparison with the low-recoil measurement to its producer
 # (nd-unfolding/compare_ascencio_fullcov.py), the published supplement's q3 bins, and RE-1's configuration (e) values.
+# ASC-3 (the director's ruling of 2026-12-06, Joseph's CHOICE C short form via r5) binds the definition qualifier: the
+# reference's open species list (EAVAIL_DEFINITION.md:55), the L7 disclosure (CLAIMS-20261005:123), and Eq. (1)'s
+# closed four-term sum with the 135 MeV charged-pion constant, read from the note itself. The pins are line-cited
+# quotes, not sha pins, so the two living documents stay editable.
 PTPROF_JSON = "note-audit-20261202/tunev1-integral/out/pt_profile.json"
 PTPROF_SHA = "df487f87a951f2d891d72d5bd6d35ba42e1e7aef93c94c16f42ecc8dc0f77c67"
 ASC_PY = "nd-unfolding/compare_ascencio_fullcov.py"
@@ -3346,6 +3350,12 @@ ASC_PINS = (  # (path, first cited line, quoted text, whitespace collapsed)
     (ASC_PY, 17, "q3 super-bins {0-0.2, 0.2-0.4, 0.4-0.6, 0.6-1.2} (exact merges of both sides);"),
     (ASC_PY, 53, "PZ_MU_MAX = 20.0 # their muon momentum cut (GeV); our pz edge aligns exactly"),
     (ASC_RE1, 342, "| 9.2 % and 6.3 % above Ascencio (`:493`) | `--only ascencio` | 9.2, 6.3 | yes | 9.2, 6.0 | **6.0** |"),
+)
+ASC_DEF = "docs/EAVAIL_DEFINITION.md"
+ASC_CLAIMS = "docs/publication/CLAIMS-20261005-claim-to-evidence.md"
+ASC_DEF_PINS = (  # (path, cited line, quoted text, whitespace collapsed)
+    (ASC_DEF, 55, '| species list | **CLOSED** — five species | **OPEN** — "any other final state particles except neutrons" |'),
+    (ASC_CLAIMS, 123, "| L7 / Ascencio | **Disclosure added.** The two analyses define true E_avail differently."),
 )
 CITE_OVERRIDE = None  # the self-test plants an altered record state here
 
@@ -3363,7 +3373,7 @@ def cite_records() -> dict:
         if r["reading"] == "PASS" and all(hashlib.sha256((root / v["path"]).read_bytes()).hexdigest() == v["sha256"]
                                           for v in r["inputs"].values()):
             ptp = r
-    lines = {p: (root / p).read_text().split("\n") for p in (ASC_PY, ASC_RE1)}
+    lines = {p: (root / p).read_text().split("\n") for p in (ASC_PY, ASC_RE1, ASC_DEF, ASC_CLAIMS)}
     supp = re.findall(r"q3:\s*\[([\d.]+)\s*-\s*([\d.]+)\)", (root / ASC_SUPP).read_text())
     return {"ptp": ptp, "lines": lines, "q3_bins": sorted({(float(a), float(b)) for a, b in supp})}
 
@@ -3414,6 +3424,22 @@ def _asc_merge(d: dict) -> bool:
     return _asc_pins(d) and inside == [(0.6, 0.9), (0.9, 1.2)]
 
 
+def _asc_defs(d: dict, s: dict) -> bool:
+    """The reference's species list is open and the L7 disclosure says the definitions differ (line-cited), and Eq. (1)
+    is a closed sum of exactly four terms (protons, charged pions with the 135 MeV constant, neutral pions, photons)."""
+    for p, line, quote in ASC_DEF_PINS:
+        if re.sub(r"\s+", " ", quote) not in re.sub(r"\s+", " ", d["lines"][p][line - 1]):
+            return False
+    t = text("sec2_method.tex", s)
+    i, j = t.find("E_{\\mathrm{avail}}^{\\mathrm{true}}"), t.find("\\label{eq:available-energy-true}")
+    if i < 0 or j < i:
+        return False
+    eq = t[i:j]
+    return (eq.count("\\sum") == 4 and "\\sum_{\\pi^\\pm}(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})" in eq
+            and all(k in eq for k in ("\\sum_p (E_p-938.27\\,\\mathrm{MeV})", "\\sum_{\\pi^0} E_{\\pi^0}",
+                                      "\\sum_\\gamma E_\\gamma")))
+
+
 CITE_CLAIMS = (
     ("B3-2b: about 70% of the Tune v1 deficit lies at 0.55 <= pT < 1.25 GeV/c, from the peak up; Tune v1 above the "
      "data below 0.15 GeV/c (tunev1-integral/pt_profile.py)", "sec3_twod.tex", 'About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\\SI{0.15}{GeV/c}$.',
@@ -3427,6 +3453,10 @@ CITE_CLAIMS = (
     ("ASC-2: [0.6,1.2) merges two of the supplement's q3 bins; pz < 20 stands in for its muon-momentum cut "
      "(compare_ascencio_fullcov.py:11-12, :53)", "sec4_higherdim.tex", 'The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\\parallel<20~\\mathrm{GeV}/c$ stands in for its muon-momentum cut.',
      lambda d, s: _asc_merge(d)),
+    ("ASC-3: the two analyses define true E_avail differently (EAVAIL_DEFINITION.md:55, the open species list; "
+     "CLAIMS-20261005-claim-to-evidence.md:123, L7; Eq. (1)'s closed four-term sum)", "sec4_higherdim.tex",
+     "Our analysis and Ref.~\\cite{MINERvA:2022incl} use different definitions of true $E_{\\mathrm{avail}}$.",
+     _asc_defs),
 )
 
 
@@ -4204,13 +4234,14 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
-# C-PUBLISH guard (the director's ruling of 2026-12-05, part (1) of binding (b)). Binding (b) proper waits for order 5's
-# rebuilds. Until then, check_sec4 itself pins the EAVAIL139-V1 C-PUBLISH manifest (#1742, main 624a51cc) and applies
-# its anchor rule in-process: every note_sites anchor must occur exactly once in its file's text(). A note batch that
-# moves an anchor then fails here, not only in record-checks' build_manifest step. The row fails closed: on a
-# missing manifest, a sha mismatch, an empty site list or a site count other than the pinned one.
+# C-PUBLISH guard (the director's ruling of 2026-12-05, part (1) of binding (b)). v1 keeps 135 MeV throughout
+# (DECISION-20261206), so the manifest is the all-LABEL-135 one (#1771), and binding (b) proper is for v2. check_sec4
+# itself pins the EAVAIL139-V1 C-PUBLISH manifest and applies its anchor rule in-process: every note_sites anchor must
+# occur exactly once in its file's text(). A note batch that moves an anchor then fails here, not only in
+# record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
+# or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "d7f72a5e418cf0d372d7f181c7350d21c56cd97ed9dec3151600f1073f852551"
+CPUB_SHA = "055e54f4615859cb21de2e4d888a123dd57c336b1ea0bc6228b605a9b2bc59e0"
 CPUB_NSITES = 2389
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -4254,7 +4285,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d7f72a5e, #1742)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 055e54f4, #1771)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5182,12 +5213,12 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """B3-2b/c and ASC-1/2: each altered record must fail the row it names, and a meaning change in each sentence
+    """B3-2b/c and ASC-1/2/3: each altered record must fail the row it names, and a meaning change in each sentence
     must fail it. Returns (caught, ok)."""
     import copy
     global CITE_OVERRIDE
     caught, ok = 0, True
-    lab = {k: CITE_CLAIMS[i][0] for i, k in enumerate(("B2B", "B2C", "AS1", "AS2"))}
+    lab = {k: CITE_CLAIMS[i][0] for i, k in enumerate(("B2B", "B2C", "AS1", "AS2", "AS3"))}
 
     def failing(trial) -> set[str]:
         return {r[0] for r in evaluate(trial) if not r[1]}
@@ -5199,13 +5230,16 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      cite: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  cite: {what} (failing {sorted(got)})")
-    s3, s4 = "sec3_twod.tex", "sec4_higherdim.tex"
+    s2, s3, s4 = "sec2_method.tex", "sec3_twod.tex", "sec4_higherdim.tex"
     for k, f, old, new in (
             ("B2B", s3, "About $70\\%$ of the deficit", "About $90\\%$ of the deficit"),
             ("B2B", s3, "the prediction exceeds the data below", "the prediction falls below the data below"),
             ("B2C", s3, "show the same excess over that prediction in this", "show a larger excess over that prediction in this"),
             ("AS1", s4, "are $9.2\\%$ and $6.0\\%$ above the values", "are $9.2\\%$ and $6.3\\%$ above the values"),
-            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins")):
+            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins"),
+            ("AS3", s4, "use different definitions of true", "use the same definitions of true"),
+            ("AS3", s2, "+ \\sum_\\gamma E_\\gamma .", "+ \\sum_\\gamma E_\\gamma + \\sum_{\\mathrm{other}} E_{\\mathrm{other}} ."),
+            ("AS3", s2, "(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})", "(E_{\\pi^\\pm}-m_{\\pi^\\pm})")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   cite mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -5234,7 +5268,10 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("the producer's q3 super-bins without the merge", setline(ASC_PY, 17, "0.4-0.6, 0.6-1.2}", "0.4-0.6, 0.6-0.9, 0.9-1.2}"), ("AS1", "AS2")),
             ("the producer's muon cut at 25", setline(ASC_PY, 53, "PZ_MU_MAX = 20.0", "PZ_MU_MAX = 25.0"), ("AS1", "AS2")),
             ("the supplement with three q3 bins in [0.6,1.2)",
-             lambda d: d.__setitem__("q3_bins", sorted(set(d["q3_bins"]) - {(0.6, 0.9)} | {(0.6, 0.8), (0.8, 0.9)})), ("AS2",))):
+             lambda d: d.__setitem__("q3_bins", sorted(set(d["q3_bins"]) - {(0.6, 0.9)} | {(0.6, 0.8), (0.8, 0.9)})), ("AS2",)),
+            ("the reference's species list closed", setline(ASC_DEF, 55, "**OPEN** —", "**CLOSED** —"), ("AS3",)),
+            ("the L7 disclosure says the definitions agree",
+             setline(ASC_CLAIMS, 123, "define true E_avail differently", "define true E_avail identically"), ("AS3",))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:
@@ -5489,7 +5526,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d7f72a5e, #1742)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 055e54f4, #1771)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
