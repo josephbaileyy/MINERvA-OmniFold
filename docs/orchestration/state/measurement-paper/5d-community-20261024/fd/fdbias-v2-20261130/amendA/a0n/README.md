@@ -1,8 +1,16 @@
 # FDBIAS A0-N: package draft (NOT RUN, NOT BOUND; the read set is final once the reader exists)
 
-**DEADLINE: A0-N's NERSC read must happen before about 2026-12-24.** closure_nuwro's product is exposed to pscratch's
-56-day purge from about 2026-12-31T15:18Z (its atime is 2026-11-05T15:18:15Z; cov2d, 2026-12-06), and an O_NOATIME read
-keeps it so. Otherwise preserve a copy first. The director slots A0-N after U-A and the IBUCOV-F bulk.
+**DEADLINE: A0-N's NERSC read must happen before about 2026-12-24** (director, 2026-12-06; kept for margin).
+
+The basis is measured. The stat-only probe, run-1 (`probe-run-1/out-probe.BpbAmj/probe.json`, record f99053c3, 206 of
+206 present), recorded every atime; pscratch purges after 56 days unread:
+- the four fine-ρ files and the bank copy have atime 2026-11-09 (earliest 13:28Z), so they are purge-exposed from about
+  2027-01-04T13:28Z;
+- the 201 products have atime 2026-11-26T00:36Z or later, so about 2027-01-21;
+- closure_nuwro's atime is 2026-11-26 (not 2026-11-05, as REF-G1's snapshot had it).
+
+An O_NOATIME read leaves these clocks unchanged. **If A0-N slips past about 2026-12-28, preserve the ρ files and the bank
+copy first.** The director slots A0-N after U-A and the IBUCOV-F bulk.
 
 A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.md:226-263`). It is FDBIAS's open item
 (`../RECORD-20261206-a0l-held-label-and-a0n-open-item.md`).
