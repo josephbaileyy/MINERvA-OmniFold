@@ -1,0 +1,9 @@
+local gates passed: route gpu, gpu e03fc849a468205bdc876c71ff7f0aeffccff9bf4b4833b8366f5da04cbf9f9e, bulk eb006ca05ed17f20622d3f1fbc25d0af52b6647f6f528402c1dcd090d34ad919, plan 711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382, log d001e0543d8717026756817bd78e207a7242ff2050c13f0ff4b835383738a14b, M 6eff18d03b2749779cb8c8da7e7108c4598f3003
+cert: 57117 s left (need 7820)
+the bulk's limits charged at the regular factor: 157560 s
+fence and gate clear at 08:52:04Z
+62744020 ibucovf_gpu_bulk_1
+62744027 ibucovf_gpu_bulk_2
+62744035 ibucovf_gpu_bulk_3
+62744044 ibucovf_gpu_bulk_4
+IBUCOV-F bulk bulk (gpu) OK: 2026-12-06T08:51:45Z to 2026-12-06T08:53:34Z

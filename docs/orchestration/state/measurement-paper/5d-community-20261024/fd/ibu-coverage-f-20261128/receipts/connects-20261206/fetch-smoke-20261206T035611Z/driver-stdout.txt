@@ -1,0 +1,10 @@
+local gates passed: route gpu, gpu e03fc849a468205bdc876c71ff7f0aeffccff9bf4b4833b8366f5da04cbf9f9e, bulk eb006ca05ed17f20622d3f1fbc25d0af52b6647f6f528402c1dcd090d34ad919, plan 711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382, log d001e0543d8717026756817bd78e207a7242ff2050c13f0ff4b835383738a14b, M 6eff18d03b2749779cb8c8da7e7108c4598f3003
+cert: 74848 s left (need 1360)
+sacct row of ibucovf_gpu_smoke 62725464: 62725464|ibucovf_gpu_smoke|COMPLETED|0:0|424|gpu_regular|m3246_g|billing=128,cpu=128,energy=153828,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62725464|ibucovf_gpu_smoke|COMPLETED|0:0|2026-12-06T02:16:17|2026-12-06T02:23:21|00:07:04
+62725464.batch|batch|COMPLETED|0:0|2026-12-06T02:16:17|2026-12-06T02:23:21|00:07:04
+62725464.extern|extern|COMPLETED|0:0|2026-12-06T02:16:17|2026-12-06T02:23:24|00:07:07
+62725464.0|python3|COMPLETED|0:0|2026-12-06T02:17:02|2026-12-06T02:23:18|00:06:16
+62725464.1|python3|COMPLETED|0:0|2026-12-06T02:17:02|2026-12-06T02:23:17|00:06:15
+SMOKE PASS 62725464 (qos path regular): commit /Users/josephbailey/ibucov-data/connects/fetch-smoke-20261206T035611Z/smoke-verdict.json with its test-only-premium.rc/.txt before the bulk
+IBUCOV-F bulk fetch-smoke (gpu) OK: 2026-12-06T03:56:14Z to 2026-12-06T03:56:47Z
