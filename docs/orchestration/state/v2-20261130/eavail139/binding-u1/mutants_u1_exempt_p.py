@@ -74,7 +74,9 @@ def main(argv):
     with tempfile.TemporaryDirectory(prefix="u1-exempt-p-mutants-") as td:
         repo = Path(td) / "repo"
         subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(wt), str(repo)], check=True)
-        git(repo, "sparse-checkout", "set", "--no-cone", B + "/", "docs/orchestration/state/v2-20261130/eavail139/binding3/")
+        # the two binding directories and the one other file the binding-3 rig reads from the checkout (QUOTA_REC)
+        git(repo, "sparse-checkout", "set", "--no-cone", B + "/", "docs/orchestration/state/v2-20261130/eavail139/binding3/",
+            "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt")
         git(repo, "checkout", "-q", "--detach", base)
         rc, res, text = run_tests(repo)
         rec["control"] = {"rc": rc, "tests": len(res), "not_ok": sorted(k for k, v in res.items() if v != "ok")}
