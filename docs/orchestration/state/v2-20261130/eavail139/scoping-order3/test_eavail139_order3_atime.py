@@ -31,7 +31,7 @@ def run(roots):
 class TestListing(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
-        r = Path(self.t.name)
+        r = Path(os.path.realpath(self.t.name))      # macOS: /var -> /private/var; roots must resolve to themselves
         now = time.time()
         (r / "work" / "task1" / "deep").mkdir(parents=True)
         (r / "work" / "task1" / "a.root").write_bytes(b"x" * 10)
@@ -87,6 +87,16 @@ class TestListing(unittest.TestCase):
         self.assertEqual(rc, 6)
         self.assertTrue(rec["roots"][str(self.r / "nope")]["missing"])
         self.assertEqual(rec["roots"][str(self.r / "single.gst.root")]["n_reg"], 1)
+
+    def test_symlinked_ancestor_refused_before_any_listing(self):
+        os.symlink(self.r / "work", self.r / "alias")
+        # realpath itself lstat()s path components; what must not happen first is any listing or walk of a root
+        with mock.patch.object(os, "scandir", side_effect=AssertionError("listed before the refusal")), \
+                mock.patch.object(oa, "walk", side_effect=AssertionError("walked before the refusal")):
+            rc, rec = run([(str(self.r / "single.gst.root"), 0), (str(self.r / "alias" / "task1"), 1)])
+        self.assertEqual(rc, 3)
+        self.assertEqual(rec["refused"], "a root has a symlinked component")
+        self.assertEqual(rec["pairs"][0][0], str(self.r / "alias" / "task1"))
 
     def test_overflow_is_rc5(self):
         with mock.patch.object(oa, "MAX_ENTRIES", 3):

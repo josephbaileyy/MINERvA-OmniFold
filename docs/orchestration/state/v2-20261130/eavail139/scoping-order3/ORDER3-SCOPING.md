@@ -64,8 +64,11 @@ Under ruling 1 it is v2 work, rebuilt together with the core chain.
   and size only), plus A1.
 - cov2d's 36 protected paths are embedded and pinned by sha (8573f1f7). Any EQUAL, UNDER or ABOVE relation refuses
   before anything is touched.
+- cov2d's fence (2026-12-06), the director's choice (a): before any listing, every root must satisfy
+  `os.path.realpath(root) == root` (no symlinked component), and the 36-path relation check also runs on each
+  realpath; otherwise exit 3. Listing a directory moves that directory's own atime (readdir), never a file's.
 - It flags every regular file whose atime age is at least 49 days (the 56-day window less 7) or at least 56 days.
-- Tests: `test_eavail139_order3_atime.py`, 9 tests. Mutants: `mutants_eavail139_order3_atime.py`, 11/11 killed (the
+- Tests: `test_eavail139_order3_atime.py`, 10 tests. Mutants: `mutants_eavail139_order3_atime.py`, 12/12 killed (the
   first pass was 10/11; an atime-versus-mtime test gap was fixed).
 - Launch, after the director's GO and cov2d's ack:
 

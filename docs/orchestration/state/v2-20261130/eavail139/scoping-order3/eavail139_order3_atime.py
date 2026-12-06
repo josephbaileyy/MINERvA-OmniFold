@@ -5,7 +5,9 @@ One login connect. It LISTS directories and lstat()s entries, and never opens a 
 never followed. The roots are the order-3 (A9) inputs of the 12-01 inventory
 (inventory/run-20261201/inventory.jsonl, steps "A9*"), plus the gen5d directory (for its meta.json files, existence and
 size only) and A1, which Tune v1 reads. A root related to a cov2d protected path (EQUAL, UNDER or ABOVE; the list
-embedded below, binding3/protected-list.txt) is refused before anything is touched (exit 3).
+embedded below, binding3/protected-list.txt) is refused before anything is touched (exit 3), and so is a root
+with a symlinked component (os.path.realpath(root) != root; cov2d's fence, 2026-12-06). Listing a directory moves that
+directory's own atime (readdir), never a file's; every listed directory is under an unprotected root.
 
 Output: one JSON object on stdout:
 - every entry as [relative path, type, size, mtime, atime, ctime] (epoch seconds);
@@ -146,6 +148,17 @@ def main():
     bad = [(r, q, relation(r, q)) for r, _ in ROOTS for q in prot if relation(r, q)]
     if bad:
         print(json.dumps({"refused": "protected relation", "pairs": bad}))
+        return 3
+    # cov2d's fence (2026-12-06): the protected test is lexical, so a symlinked component of a root would carry lookup
+    # and readdir elsewhere. Every root must resolve to itself (realpath uses lstat and readlink only).
+    real = [(r, os.path.realpath(r)) for r, _ in ROOTS]
+    linked = [(r, rp) for r, rp in real if rp != r]
+    if linked:
+        print(json.dumps({"refused": "a root has a symlinked component", "pairs": linked}))
+        return 3
+    bad = [(rp, q, relation(rp, q)) for _, rp in real for q in prot if relation(rp, q)]
+    if bad:
+        print(json.dumps({"refused": "protected relation (realpath)", "pairs": bad}))
         return 3
     now = time.time()
     rec = {"schema": "eavail139-order3-atime/1", "host": socket.gethostname(),

@@ -20,6 +20,7 @@ MUTANTS = [
     ("NO_LIST_SHA", "if hashlib.sha256(PROTECTED.encode()).hexdigest() != PROTECTED_SHA256:", "if False:"),
     ("MISSING_RC0", "rc = rc or 6", "rc = rc or 0"),
     ("NO_BUDGET", "if len(out) >= budget:", "if False:"),
+    ("NO_REALPATH_CHECK", "    if linked:\n", "    if False:\n"),
     ("OPENS_FILE", "s = e.stat(follow_symlinks=False)", "s = e.stat(follow_symlinks=False); open(e.path, 'rb').close() if e.is_file(follow_symlinks=False) else None"),
 ]
 
