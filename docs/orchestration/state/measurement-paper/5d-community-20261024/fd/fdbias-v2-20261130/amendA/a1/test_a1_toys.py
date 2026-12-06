@@ -417,6 +417,10 @@ class ToyItem(World):
         with self.assertRaisesRegex(A.Refusal, "STOP U·T <= 0: W1 all seed 4806006, cells \\[5\\]"):
             self.run_a1("W1", "all", 4_806_006, U=U)
 
+    def test_ut_stop_needs_16_rows(self):
+        with self.assertRaisesRegex(A.Refusal, "U has 15 rows, not the 16 reporting cells"):
+            self.run_a1("W1", "all", 4_806_007, U=np.array(self.U, float)[:15])
+
     def test_ut_stop(self):
         U = np.array(self.U, float).copy()
         U[3] = -np.abs(U[3])
@@ -580,6 +584,21 @@ class ToyItem(World):
         with mock.patch.object(ll5d, "verified_weights", lambda world, a, t: corrupt(t)):
             with self.assertRaisesRegex(A.Refusal, "D3 False.*GEANT_Neutron_0"):
                 A.denominator_identities(self.ns(), self.world(), {"passes": True})
+
+    def test_no_draw_masks_separate_from_the_bins(self):
+        """One bin just below the support threshold (1e-15 max) in the reference and just above it in the toy: within
+        the bin tolerance and the normalization, but the support masks differ, so the check fails."""
+        ref0 = np.asarray(mc.mean_experiment(self.inputs, self.bkg, self.r["g18"])[1], float)
+        mx = float(np.max(np.abs(ref0)))
+        j = int(np.flatnonzero(ref0.ravel() == 0)[0]) if np.any(ref0.ravel() == 0) else int(np.argmin(ref0.ravel()))
+        ref, a = ref0.copy().ravel(), ref0.copy().ravel()
+        ref[j], a[j] = 0.9999e-15 * mx, 1.0001e-15 * mx
+        ref, a = ref.reshape(ref0.shape), a.reshape(ref0.shape)
+        om, ot = mc.mean_experiment, mc.toy_experiment
+        with mock.patch.object(mc, "mean_experiment", lambda *x, **k: (om(*x, **k)[0], ref)), \
+                mock.patch.object(mc, "toy_experiment", lambda *x, **k: (ot(*x, **k)[0], a)):
+            res = A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000)
+        self.assertEqual((res["bins_out"], res["norm_ok"], res["masks_equal"], res["pass"]), (0, True, False, False))
 
     def test_toy_preflight(self):
         res = A.toy_preflight(self.ns(), self.world(), {"passes": True})
