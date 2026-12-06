@@ -1,0 +1,38 @@
+host login28 utc 2026-12-06T16:45:31Z
+== id
+uid=112498(josephrb) gid=112498(josephrb) groups=112498(josephrb),78767(m3246)
+groups: josephrb m3246
+== htar: /usr/bin/htar
+-rw-r----- 1 root root 10662 Oct 28 12:01 /usr/bin/htar
+   mode -rw-r----- owner root group root size 10662
+   test -x: NOT executable for josephrb
+== hsi: /usr/bin/hsi
+-rwxr-xr-x 1 root root 9561 Oct 28 12:01 /usr/bin/hsi
+   mode -rwxr-xr-x owner root group root size 9561
+   test -x: executable for josephrb
+== hpssquota: /global/common/software/nersc/bin/hpssquota
+-rwxrwxr-x 1 swowner swowner 41161 Jun 15  2023 /global/common/software/nersc/bin/hpssquota
+   resolves to /global/common/software/nersc/bin/showquota
+-rwxrwxr-x 1 swowner swowner 41161 Jun 15  2023 /global/common/software/nersc/bin/showquota
+   mode -rwxrwxr-x owner swowner group swowner size 41161
+   test -x: executable for josephrb
+== tar: /usr/bin/tar
+-rwxr-xr-x 1 root root 519696 Jun 25 07:25 /usr/bin/tar
+   mode -rwxr-xr-x owner root group root size 519696
+   test -x: executable for josephrb
+== getfacl /usr/bin/htar
+# file: /usr/bin/htar
+# owner: root
+# group: root
+user::rw-
+group::r--
+other::---
+
+== tar flavour
+tar (GNU tar) 1.34
+== a login shell's view (bash -lc)
+htar: /usr/bin/htar
+  NOT executable
+hsi: /usr/bin/hsi
+  executable
+== end
