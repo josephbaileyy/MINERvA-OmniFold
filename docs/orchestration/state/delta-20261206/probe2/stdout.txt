@@ -1,0 +1,104 @@
+== date -u
+Sun Dec  6 01:13:38 UTC 2026
+rc=0
+== scontrol show partition cpu
+PartitionName=cpu
+   AllowGroups=ALL AllowAccounts=ALL AllowQos=ALL
+   AllocNodes=ALL Default=NO QoS=cpuqos
+   DefaultTime=00:30:00 DisableRootJobs=YES ExclusiveUser=NO ExclusiveTopo=NO GraceTime=0 Hidden=NO
+   MaxNodes=UNLIMITED MaxTime=2-00:00:00 MinNodes=0 LLN=NO MaxCPUsPerNode=UNLIMITED MaxCPUsPerSocket=UNLIMITED
+   Nodes=cn[001-136]
+   PriorityJobFactor=100 PriorityTier=100 RootOnly=NO ReqResv=NO OverSubscribe=NO
+   OverTimeLimit=NONE PreemptMode=OFF
+   State=UP TotalCPUs=17408 TotalNodes=136 SelectTypeParameters=NONE
+   JobDefaults=(null)
+   DefMemPerCPU=1000 MaxMemPerNode=UNLIMITED
+   TRES=cpu=17408,mem=35035912M,node=136,billing=17517956
+   TRESBillingWeights=CPU=1000,Mem=512G
+
+rc=0
+== sinfo -p cpu -o "%n %c %m %f" | head -8
+HOSTNAMES CPUS MEMORY AVAIL_FEATURES
+cn071 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+cn079 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+cn019 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+cn001 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+cn002 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+cn003 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+cn004 128 257617 perf,projects,scratch,taiga,xpmem,AMDuProf,work
+rc=0
+== sinfo -p cpu -o "%c %m" | sort | uniq -c
+      1 128 257617
+      1 CPUS MEMORY
+rc=0
+== sacctmgr -nP show assoc user=jbailey2 format=account,partition,maxjobs,maxsubmit,maxwall,grptres
+bhvk-delta-cpu|||||
+bhvk-delta-gpu|||||
+noalloc|||||
+rc=0
+== scontrol show config | grep -i -E "MaxArraySize|MaxJobCount|DefMemPerCPU|MaxMemPerCPU|SelectTypeParameters|PriorityType"
+MaxArraySize            = 10000
+MaxJobCount             = 75000
+PriorityType            = priority/multifactor
+SelectTypeParameters    = CR_CORE_MEMORY
+rc=0
+== sacctmgr -nP show qos format=name,maxwall,maxtrespu,maxjobspu,maxsubmitpu | head -20
+normal||||
+test-delta-cpu||||
+bbjz-delta-cpu||||
+bbjz-delta-gpu||||
+bbka-delta-cpu||||
+bbka-delta-gpu||||
+bbgw-delta-cpu||||
+bbgw-delta-gpu||||
+bbkc-delta-cpu||||
+bbkc-delta-gpu||||
+bbkd-delta-cpu||||
+bbkd-delta-gpu||||
+bbiu-delta-cpu||||
+bbik-delta-cpu||||
+bbhy-delta-cpu||||
+bbiu-delta-gpu||||
+bbik-delta-gpu||||
+bbhy-delta-gpu||||
+bbhj-delta-cpu||||
+bbhg-delta-cpu||||
+rc=0
+== module show cray-python/3.12.12 2>&1 | head -20
+----------------------------------------------------------------------------
+   /opt/cray/pe/lmod/modulefiles/core/cray-python/3.12.12.lua:
+----------------------------------------------------------------------------
+-- This help content will be processed as markdown in terminal display
+help([[
+This modulefile defines the system paths and environment
+variables needed to use cray-python.
+
+cray-python 3.12.12
+====================
+
+Purpose
+-------
+Cray Python is an implementation of the Python programming language for the Cray
+Programming Environment. The numpy and scipy modules are configured to call Cray
+Libsci routines. The mpi4py module is configured to call Cray MPICH routines.
+Cray Python is designed to run Python codes on the compute nodes of an HPE
+supercomputer. HPE does not make changes to the Python source or any of its
+libraries nor does it plan to make changes in future releases.
+
+rc=0
+== ls -ld /work/hdd/bhvk /work/hdd/bhvk/jbailey2 2>&1
+drwxrws---+ 18 root     delta_bhvk 4096 Jul 28 12:31 /work/hdd/bhvk
+drwxrws---+  8 jbailey2 delta_bhvk 4096 Oct 22 02:00 /work/hdd/bhvk/jbailey2
+rc=0
+== df -h /work/hdd/bhvk /tmp
+Filesystem                                                                                 Size  Used Avail Use% Mounted on
+172.28.87.150@tcp10:172.28.87.151@tcp10:172.28.87.152@tcp10:172.28.87.153@tcp10:/dltawork   11T  2.4T  8.0T  23% /work
+/dev/mapper/vg01-lv_tmp                                                                    1.3T  924G  346G  73% /tmp
+rc=0
+== tar --version | head -1; perl -MDigest::SHA -e "print qq(Digest::SHA \$Digest::SHA::VERSION\n)"; git --version; command -v shasum sha256sum
+tar (GNU tar) 1.34
+Digest::SHA 6.02
+git version 2.47.3
+/usr/bin/shasum
+/usr/bin/sha256sum
+rc=0
