@@ -1,0 +1,2 @@
+@@poll 1 rc=0
+62744027|ibucovf_gpu_bulk_2|m3246_g|gpu_regular|10:57:00|1|gres/gpu:4

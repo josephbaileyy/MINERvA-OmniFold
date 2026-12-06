@@ -1,0 +1,5 @@
+baseline suite passes (Bulk, BulkRev2, BulkDriver, BulkRev43, 86 tests, none skipped); 3 mutants; start 2026-12-06T07:45:59Z
+b-merge-jobmap-off         killed
+t-bulk-qos-arg             killed
+t-gpu-qos-any              killed
+end 2026-12-06T08:36:37Z: 3/3 killed
