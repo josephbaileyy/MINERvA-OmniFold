@@ -1,0 +1,1 @@
+cd / || exit 1; echo "utc $(date -u +%FT%TZ) node $(hostname)"; echo "== showquota"; timeout 60 showquota < /dev/null 2>&1; echo "showquota rc=$?"; echo "== du"; timeout 300 du -x -P -k --max-depth=2 /global/homes/j/josephrb < /dev/null 2>&1; echo "du rc=$?"
