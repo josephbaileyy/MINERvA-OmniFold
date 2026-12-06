@@ -4204,6 +4204,72 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
+# C-PUBLISH guard (the director's ruling of 2026-12-05, part (1) of binding (b)). Binding (b) proper waits for order 5's
+# rebuilds. Until then, check_sec4 itself pins the EAVAIL139-V1 C-PUBLISH manifest (#1742, main 624a51cc) and applies
+# its anchor rule in-process: every note_sites anchor must occur exactly once in its file's text(). A note batch that
+# moves an anchor then fails here, not only in record-checks' build_manifest step. The row fails closed: on a
+# missing manifest, a sha mismatch, an empty site list or a site count other than the pinned one.
+CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
+CPUB_SHA = "d7f72a5e418cf0d372d7f181c7350d21c56cd97ed9dec3151600f1073f852551"
+CPUB_NSITES = 2389
+CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
+
+
+@functools.lru_cache(maxsize=1)
+def _cpub_raw() -> bytes | None:
+    p = STATE / CPUB_REL
+    return p.read_bytes() if p.is_file() else None
+
+
+def cpub_manifest() -> str | None:
+    """The pinned manifest's text, or None when it is missing or its sha differs."""
+    if CPUB_OVERRIDE is not None:
+        return CPUB_OVERRIDE
+    raw = _cpub_raw()
+    return raw.decode() if raw is not None and hashlib.sha256(raw).hexdigest() == CPUB_SHA else None
+
+
+@functools.lru_cache(maxsize=4)
+def _cpub_sites(manifest: str) -> tuple[tuple[str, str], ...]:
+    lines = manifest.rstrip("\n").split("\n")
+    head = lines[0].split("\t")
+    k = head.index("note_sites")
+    out = []
+    for row in lines[1:]:
+        cell = row.split("\t")[k]
+        if cell not in ("-", ""):
+            out += [tuple(site.split(":", 1)) for site in cell.split(" ; ")]
+    return tuple(out)
+
+
+def _cpub_text(f: str, sources: dict[str, str]) -> str:
+    return text(f, sources) if f in sources else _stripped((HERE / f).read_text())
+
+
+@functools.lru_cache(maxsize=64)
+def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], ...]) -> tuple[tuple[str, str, int], ...]:
+    t = dict(texts)
+    return tuple((f, a, t[f].count(a)) for f, a in sites if t[f].count(a) != 1)
+
+
+def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    m = cpub_manifest()
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d7f72a5e, #1742)", m is not None,
+           "manifest pinned" if m is not None else "manifest missing or its sha differs")
+    if m is None:
+        return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
+    try:
+        sites = _cpub_sites(m)
+        files = sorted({f for f, _ in sites})
+        bad = _cpub_bad(sites, tuple((f, _cpub_text(f, sources)) for f in files))
+    except (ValueError, IndexError, OSError, KeyError) as e:
+        return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, f"{type(e).__name__} {e}")]
+    good = len(sites) == CPUB_NSITES and not bad
+    return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", good,
+                  f"{len(sites)} sites (pinned {CPUB_NSITES}), {len(bad)} not exactly once"
+                  + (f"; first {bad[0][0]}: {bad[0][1][:60]!r} x{bad[0][2]}" if bad else ""))]
+
+
 def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out = []
     for lab, f, sent, fact in READABILITY_CLAIMS:
@@ -4504,6 +4570,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += r9_claims(sources)
     rows += r10_claims(sources)
     rows += r11_claims(sources)
+    rows += cpub_rows(sources)
     rows += readability_claims(sources)
     for label, src, pat, fn, lo, hi in VERBAL:
         found = len(re.findall(pat, text(src, sources))) == 1
@@ -5414,6 +5481,57 @@ def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
             expect(f"record: {what}", dict(base), ks)
         finally:
             R11_OVERRIDE = None
+    return caught, ok
+
+
+def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """The C-PUBLISH guard: a moved anchor sentence, a duplicated anchor, a missing or altered manifest and an empty
+    site list must each fail. Returns (caught, ok)."""
+    global CPUB_OVERRIDE
+    caught, ok = 0, True
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d7f72a5e, #1742)"
+    l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
+
+    def expect(what, trial, labs) -> None:
+        nonlocal caught, ok
+        got = {r[0] for r in evaluate(trial) if not r[1]} & {l1, l2}
+        if set(labs) <= got:
+            caught += 1; print(f"  caught      c-publish: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  c-publish: {what} (failing {sorted(got)})")
+    s6, s5 = "sec6_conclusions.tex", "sec5_multidim.tex"
+    for what, f, old, new in (
+            ("a real anchor sentence moved (literal:26, sec6)", s6, "differ from binned iterative Bayesian unfolding on the same inputs",
+             "differ from binned iterative Bayesian unfolding on identical inputs"),
+            ("an anchor duplicated (literal:47's 0.172 sentence, sec5)", s5, "gives a low-recoil share of 0.172, also within two uncertainties",
+             "gives a low-recoil share of 0.172, also within two uncertainties (gives a low-recoil share of 0.172, also within two uncertainties)")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   c-publish mutation {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(what, trial, (l2,))
+    m = cpub_manifest()
+    lines = m.split("\n")
+    k = lines[0].split("\t").index("note_sites")
+    drop = next(i for i, r in enumerate(lines) if i and r and r.split("\t")[k] not in ("-", ""))
+    emptied = "\n".join([lines[0]] + ["\t".join(c if i != k else "-" for i, c in enumerate(r.split("\t"))) for r in lines[1:] if r]) + "\n"
+    for what, plant, labs in (
+            ("the site list emptied (fails closed, never passes on an empty list)", emptied, (l2,)),
+            ("one row with sites dropped (site count differs from the pin)",
+             "\n".join(l for i, l in enumerate(lines) if i != drop), (l2,))):
+        try:
+            CPUB_OVERRIDE = plant
+            expect(what, dict(base), labs)
+        finally:
+            CPUB_OVERRIDE = None
+    for what, raw in (("the manifest missing", None), ("the manifest altered by one byte", m.encode()[:-1] + b"X")):
+        _cpub_raw.cache_clear()
+        orig = globals()["_cpub_raw"]
+        globals()["_cpub_raw"] = (lambda r=raw: r)
+        try:
+            expect(what, dict(base), (l1, l2))
+        finally:
+            globals()["_cpub_raw"] = orig
+            _cpub_raw.cache_clear()
     return caught, ok
 
 
@@ -6949,6 +7067,8 @@ def self_test() -> int:
     c, o = _r10_self_test(base)
     caught += c; ok = ok and o
     c, o = _r11_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _cpub_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
