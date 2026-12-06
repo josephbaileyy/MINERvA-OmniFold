@@ -291,6 +291,7 @@ class TestExemptP(Case):
         code = (r.t / "OUT" / "code.txt").read_text()
         self.assertIn(f"exempt {P_PAIR}\n", code)
         self.assertIn(f"ack-file-sha256 {sha(r.ackfile.read_bytes())}\n", code)
+        self.assertTrue((r.t / "OUT" / "cov2d-ack.txt").is_file(), "the ack file is copied into OUT")
         self.assertEqual((r.t / "OUT" / "cov2d-ack.txt").read_bytes(), r.ackfile.read_bytes())
         self.assertTrue(any("sbatch --parsable" in c for c in r.calls()))
 
@@ -301,7 +302,8 @@ class TestExemptP(Case):
         self.assertEqual(rc, 0, out)
 
     def test_this_connects_own_name_refuses(self):
-        self.refused_locally(*self.sub(f"{P_ROW[0][0]}:eav139_u1a"))
+        x = f"{P_ROW[0][0]}:eav139_u1a"          # P's logged id and an ack carrying this pair: only the name rule refuses
+        self.refused_locally(*self.sub(x, ack=f"token=TEST-NO-ACK exempt={x}\n"))
 
     def test_any_other_eav139_name_refuses(self):
         for x in (f"{B1_IDS[0]}:eav139_b1", f"{P_ROW[0][0]}:eav139_u1b", f"{P_ROW[0][0]}:eav139_b3pX"):
