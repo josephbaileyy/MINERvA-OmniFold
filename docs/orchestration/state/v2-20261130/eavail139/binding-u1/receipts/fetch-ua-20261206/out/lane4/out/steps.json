@@ -1,0 +1,61 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-06T04:58:28Z",
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+  "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "expect": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "size": 4825716683,
+  "seconds": 5.0,
+  "end": "2026-12-06T04:58:33Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-06T04:58:33Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "expect": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "size": 1548458731,
+  "seconds": 1.6,
+  "end": "2026-12-06T04:58:35Z"
+ },
+ {
+  "step": "rerun-bkg",
+  "kind": "rerun",
+  "start": "2026-12-06T04:58:35Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+  },
+  "seconds": 50.4,
+  "end": "2026-12-06T04:59:25Z"
+ },
+ {
+  "step": "rerun-rep4",
+  "kind": "rerun",
+  "start": "2026-12-06T04:59:25Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/rep4/data_b21_j121.npz": "fea2c42e96628f729971d5d04857243444667120c32161e0487878d282ab5e47",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/rep4/data_b22_j122.npz": "075020e08bc9443f82fb7860800b8b76d42862a49d8d0437c94483ef64435537",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/rep4/data_b23_j123.npz": "9ea5a27ff75605e4e77c5190b42db39b04802d455dfd4b179146a88a951ad04d",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/rep4/data_b24_j124.npz": "b9004993b82055c36e15b3e70049c8881eb02c825972c2e20454eff8e04edf3b",
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/rep4/data_b25_j125.npz": "fa4097a1ed7aa16ccaf69856a3a54e6a07165a4103ef7189cab354056a9c8c47"
+  },
+  "seconds": 3811.6,
+  "end": "2026-12-06T06:02:57Z"
+ },
+ {
+  "step": "rerun-o5",
+  "kind": "rerun",
+  "start": "2026-12-06T06:02:57Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/o5/data_b-_j-.npz": "5beac1b52a25df38e227a4114b79f82116bd23f240dd77020742bc1166c255ec"
+  },
+  "seconds": 899.9,
+  "end": "2026-12-06T06:17:57Z"
+ }
+]

@@ -1,0 +1,5 @@
+{"out": "data_b36_j136.npz", "rc": 0, "seconds_unfold": 883.08}
+{"out": "data_b37_j137.npz", "rc": 0, "seconds_unfold": 835.812}
+{"out": "data_b38_j138.npz", "rc": 0, "seconds_unfold": 935.875}
+{"out": "data_b39_j139.npz", "rc": 0, "seconds_unfold": 1024.02}
+{"out": "data_b40_j140.npz", "rc": 0, "seconds_unfold": 854.373}

@@ -1,0 +1,5 @@
+{"out": "data_b21_j121.npz", "rc": 0, "seconds_unfold": 843.7}
+{"out": "data_b22_j122.npz", "rc": 0, "seconds_unfold": 811.943}
+{"out": "data_b23_j123.npz", "rc": 0, "seconds_unfold": 669.243}
+{"out": "data_b24_j124.npz", "rc": 0, "seconds_unfold": 722.407}
+{"out": "data_b25_j125.npz", "rc": 0, "seconds_unfold": 742.251}
