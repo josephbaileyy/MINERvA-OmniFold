@@ -156,7 +156,7 @@ merged with fa981370.
 - The exemption ends when sacct shows 62725464 ended; the pair leaves the list in the next revision. Planned order
   (the director, 2026-12-06): rev 7.1 adds `eav139_b3p` and P's printed pair for the U-A submit window only; rev 7.2
   drops P's pair after that window's release; rev 8 adds the IBUCOV-F bulk's pairs. Any atime_changed that is not []
-  empties EXEMPT_PAIRS at the next revision.
+  empties EXEMPT_PAIRS at the next revision (scoped to protected paths on 2026-12-06: see the scoped rule below rev 8b).
 
 **Rev 7.1 (2026-12-06)** exempts ibu-chi's EAVAIL139 P job, `62727334:eav139_b3p` (binding 3, connect 073cb10e at M
 95800673; submit receipt d72a81a9, jobid.txt), for two windows only: the IBUCOV-F fetch-smoke and the EAVAIL139 U-A
@@ -198,7 +198,8 @@ into 8a. Rev 7.1 was guard sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821
 - Rev 8b adds the IBUCOV-F bulk's names and pairs after its submit.
 
 **Rev 8b (2026-12-06)** exempts tier3-design's IBUCOV-F GPU bulk, the four jobs its connect printed (exempt-pairs.txt):
-`62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4`. Rev 8a was guard sha256 accdb8c6d4081a48b1543e2ed125411ca3b0ddacc6a3965d6f7b1bc7dcf537d7.
+`62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4`.
+Rev 8a was guard sha256 accdb8c6d4081a48b1543e2ed125411ca3b0ddacc6a3965d6f7b1bc7dcf537d7.
 - **Basis.** cov2d's full fence at M6 6eff18d0 (launcher 27a7a8a8, driver 1eadc334) found no protected relation and no
   CFS path. All 1132 units (central, uni, lat, rep) read only the namespace's staging root under ref_c2c1.tfile_guard;
   `$UNI` is the staged copy, and the universe units pass the staged `$FLUXU`. The jobs write only out-bulk, jobs/ and
@@ -212,6 +213,18 @@ into 8a. Rev 7.1 was guard sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821
 - Results: 302 checks ALL PASS, and 89 of 89 mutants killed. The pin-value mutants were rewritten for the new pins; new
   ones drop each bulk name from the closed set, drop pair 1 or pair 4, swap the names of pairs 1 and 2, and keep the
   spent U-A pair. Window wrapper re-pinned to guard 350b8afa (wrapper sha256 916f3cc0), harness 71 of 71 PASS.
+- Installed 2026-12-06T09:36:22Z on the director's approval, with sha checks before and after. Its first live run
+  (09:36:56Z) cleared with the four bulk jobs PENDING and exempt.
+
+**The standing atime rule, scoped (the director, 2026-12-06).** The rule at rev 7 ("any atime_changed that is not []
+empties EXEMPT_PAIRS at the next revision") now applies only to a protected path. An atime_changed entry (or a moved
+atime in an lstat before/after pair) empties EXEMPT_PAIRS at the next revision only if the path, by its realpath, is
+one of the 36 protected paths or under or above one, is an entry of the tracked-JSON `cov2d_protected_paths` union, or
+is a path that cov2d's own atime evidence files track. An entry on an unprotected file is recorded in that connect's
+ack or END record and changes nothing else. Examples are P's three omnifiles, a lane's own unprotected inputs, and its
+staged copies. The reason: under the old wording a change on an unprotected file would have revoked the four bulk pairs
+while their jobs sat queued (about 2.5 days) and blocked every window, with no gain in protection. Rev 8a's emptying
+on P's omnifiles came before this ruling and stands as recorded.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
