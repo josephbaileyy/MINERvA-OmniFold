@@ -1,0 +1,180 @@
+# fclip.py 2d697dca6ee7659b980591370e07f3ae4cd9e1af3081dd7100317389d9990400 at head 2abbde9fc6308aece938c8a9056bc5cf048a2c90 (clean); 2026-12-06T13:18:38Z; python 3.12.2
+{
+ "capture_dir": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regrade-crep-20261121/run16/capture",
+ "cases": {
+  "ar23/all": {
+   "n100_all": {
+    "b_dot_b": 0.013772096550311747,
+    "cells_b2_below_Ncc": [
+     4,
+     6,
+     12
+    ],
+    "count_b2_below_Ncc": 3,
+    "n": 100,
+    "ratio_trN_over_bb": 0.04204641829080977,
+    "toys_used": 300,
+    "tr_N": 0.0005790673322958259
+   },
+   "n100_first100": {
+    "b_dot_b": 0.01626114622490784,
+    "cells_b2_below_Ncc": [
+     0,
+     6,
+     9,
+     12,
+     14
+    ],
+    "count_b2_below_Ncc": 5,
+    "n": 100,
+    "ratio_trN_over_bb": 0.03420817555134122,
+    "toys_used": 100,
+    "tr_N": 0.000556264144727677
+   },
+   "n300_all": {
+    "b_dot_b": 0.013772096550311747,
+    "cells_b2_below_Ncc": [
+     4,
+     6
+    ],
+    "count_b2_below_Ncc": 2,
+    "n": 300,
+    "ratio_trN_over_bb": 0.014015472763603255,
+    "toys_used": 300,
+    "tr_N": 0.00019302244409860863
+   },
+   "sha256": "97b3d915f40a27026c9cc71bec5fc01fdaf0b9e067016257266dfcfbc5cea313"
+  },
+  "ar23/minus2": {
+   "n100_all": {
+    "b_dot_b": 0.014231121691144757,
+    "cells_b2_below_Ncc": [
+     0,
+     4,
+     6,
+     12,
+     14
+    ],
+    "count_b2_below_Ncc": 5,
+    "n": 100,
+    "ratio_trN_over_bb": 0.04064072045755458,
+    "toys_used": 300,
+    "tr_N": 0.0005783630384472555
+   },
+   "n100_first100": {
+    "b_dot_b": 0.01696672352514774,
+    "cells_b2_below_Ncc": [
+     0,
+     6,
+     9,
+     12,
+     14
+    ],
+    "count_b2_below_Ncc": 5,
+    "n": 100,
+    "ratio_trN_over_bb": 0.03256169431079398,
+    "toys_used": 100,
+    "tr_N": 0.0005524652648816176
+   },
+   "n300_all": {
+    "b_dot_b": 0.014231121691144757,
+    "cells_b2_below_Ncc": [
+     6
+    ],
+    "count_b2_below_Ncc": 1,
+    "n": 300,
+    "ratio_trN_over_bb": 0.013546906819184861,
+    "toys_used": 300,
+    "tr_N": 0.0001927876794824185
+   },
+   "sha256": "7212996c87cd3526764f7d38779e8d36b4daa0fa5099f50a34d9800ede18a9c2"
+  },
+  "g18/all": {
+   "n100_all": {
+    "b_dot_b": 0.018056402275004175,
+    "cells_b2_below_Ncc": [
+     0,
+     1,
+     4,
+     6
+    ],
+    "count_b2_below_Ncc": 4,
+    "n": 100,
+    "ratio_trN_over_bb": 0.03366818001384456,
+    "toys_used": 300,
+    "tr_N": 0.0006079262021972331
+   },
+   "n100_first100": {
+    "b_dot_b": 0.02036231255900312,
+    "cells_b2_below_Ncc": [
+     1,
+     4,
+     6
+    ],
+    "count_b2_below_Ncc": 3,
+    "n": 100,
+    "ratio_trN_over_bb": 0.029869315058752923,
+    "toys_used": 100,
+    "tr_N": 0.0006082083291496656
+   },
+   "n300_all": {
+    "b_dot_b": 0.018056402275004175,
+    "cells_b2_below_Ncc": [
+     6
+    ],
+    "count_b2_below_Ncc": 1,
+    "n": 300,
+    "ratio_trN_over_bb": 0.011222726671281522,
+    "toys_used": 300,
+    "tr_N": 0.0002026420673990777
+   },
+   "sha256": "29a9f1d5842924008574bc55d425d12c6f71a0cd901d516f505cb1154c11bfb8"
+  },
+  "g18/minus2": {
+   "n100_all": {
+    "b_dot_b": 0.018242619275932813,
+    "cells_b2_below_Ncc": [
+     0,
+     1,
+     4,
+     6
+    ],
+    "count_b2_below_Ncc": 4,
+    "n": 100,
+    "ratio_trN_over_bb": 0.03323755983227694,
+    "toys_used": 300,
+    "tr_N": 0.0006063401496812656
+   },
+   "n100_first100": {
+    "b_dot_b": 0.02030806082332664,
+    "cells_b2_below_Ncc": [
+     1,
+     4,
+     6
+    ],
+    "count_b2_below_Ncc": 3,
+    "n": 100,
+    "ratio_trN_over_bb": 0.029905149332266737,
+    "toys_used": 100,
+    "tr_N": 0.0006073155915703389
+   },
+   "n300_all": {
+    "b_dot_b": 0.018242619275932813,
+    "cells_b2_below_Ncc": [
+     0,
+     4,
+     6
+    ],
+    "count_b2_below_Ncc": 3,
+    "n": 300,
+    "ratio_trN_over_bb": 0.011079186610758981,
+    "toys_used": 300,
+    "tr_N": 0.0002021133832270885
+   },
+   "sha256": "2fae21c50ea983395216f1781f64ead974ebc4dee5b0957bca5f6079a9cd1f8b"
+  }
+ },
+ "relative_form": "E / X_T per cell",
+ "schema": "fdbias-fclip/1"
+}
+RC=0
