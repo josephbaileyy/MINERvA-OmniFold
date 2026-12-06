@@ -14,13 +14,17 @@ follow in later commits.
 """
 from __future__ import annotations
 
+import os
 import sys
 from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 A1_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a1"
-ADAPTERS_DIR = HERE.parent / "adapters"
+# A mutant copy outside the repository names the repository explicitly (the runner sets A1_TOYS_REPO); otherwise the
+# repository is found from this file's own place in it.
+REPO = Path(os.environ["A1_TOYS_REPO"]) if os.environ.get("A1_TOYS_REPO") else HERE.parents[len(Path(A1_REL).parts) - 1]
+ADAPTERS_DIR = (REPO / A1_REL).parent / "adapters"
 
 TRUTHS = ("nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv",      # GENIE
           "W1", "W3", "A7_nuwro", "closure_nuwro",                         # NuWro
@@ -150,7 +154,7 @@ def prepare_r() -> None:
     path does, without importing ll5d. Once per process."""
     if _PREPARED_R:
         raise Refusal("prepare_r() has already run in this process")
-    nd = str(HERE.parents[len(Path(A1_REL).parts) - 1] / "nd-unfolding")
+    nd = str(REPO / "nd-unfolding")
     if nd not in sys.path:
         sys.path.insert(0, nd)
     import fd_1b_toys
@@ -214,7 +218,7 @@ def load_r(npy: Path, rec_path: Path, truth: str, world_inputs_sha256: str):
 
 
 def _nd():
-    nd = HERE.parents[len(Path(A1_REL).parts) - 1] / "nd-unfolding"      # the repository root, then nd-unfolding
+    nd = REPO / "nd-unfolding"
     if str(nd) not in sys.path:
         sys.path.insert(0, str(nd))
     import fd_1b_mc as mc
@@ -413,7 +417,7 @@ TABLE_NAMES = ("fd_f0b_experiments.npz", "fd_f0_experiments.npz", "fd_f1_experim
 
 
 def repo_root() -> Path:
-    return HERE.parents[len(Path(A1_REL).parts) - 1]
+    return REPO
 
 
 def c_blind() -> dict:
