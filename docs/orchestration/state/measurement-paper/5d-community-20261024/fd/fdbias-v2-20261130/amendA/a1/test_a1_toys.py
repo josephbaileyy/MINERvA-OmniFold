@@ -77,55 +77,79 @@ class Ledger(unittest.TestCase):
         self.assertEqual({n: (lo, hi) for n, lo, hi in A.OTHER_RANGES}["A0-N paired draw"], (4_814_000, 4_814_099))
 
 
-def synthetic_inputs(rows=40_000):
-    import s5p_stage1_inspect as s5p
-    rng = np.random.default_rng(1206)
-    edges = [np.asarray(s5p.FINE[ax], float) for ax in s5p.AXES]
-    gen = np.empty((rows, 5), np.float32)
-    for k, e in enumerate(edges):
-        gen[:, k] = rng.uniform(e[0], min(e[-1], e[-2] + (e[-2] - e[-3])), rows).astype(np.float32)
-    shape = tuple(len(e) - 1 for e in edges)
-    return {"MCgen": gen, "MCreco": gen + rng.normal(0, 0.05, gen.shape).astype(np.float32),
-            "pass_reco": rng.random(rows) > 0.2, "pass_truth": rng.random(rows) > 0.05,
-            "w_truth": rng.uniform(0.5, 1.5, rows).astype(np.float32), "w_reco": rng.uniform(0.5, 1.5, rows).astype(np.float32),
-            "edges": edges, "denom_nd": np.full(shape, 7.0), "flux": np.full(shape[0], 1e-8),
-            "data_pot": np.float64(1e20), "n_nucleons": np.float64(3e30), "nedges": np.int64(len(edges)),
-            "axes": list(s5p.AXES[2:])}
+DISPATCH_SCRIPT = r"""
+import importlib.util, json, sys
+import numpy as np
+spec = importlib.util.spec_from_file_location("a1", sys.argv[1]); A = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(A)
+sys.path.insert(0, sys.argv[2])
+import s5p_stage1_inspect as s5p
+rng = np.random.default_rng(1206)
+rows = 40000
+edges = [np.asarray(s5p.FINE[ax], float) for ax in s5p.AXES]
+gen = np.empty((rows, 5), np.float32)
+for k, e in enumerate(edges):
+    gen[:, k] = rng.uniform(e[0], min(e[-1], e[-2] + (e[-2] - e[-3])), rows).astype(np.float32)
+shape = tuple(len(e) - 1 for e in edges)
+inputs = {"MCgen": gen, "MCreco": gen + rng.normal(0, 0.05, gen.shape).astype(np.float32),
+          "pass_reco": rng.random(rows) > 0.2, "pass_truth": rng.random(rows) > 0.05,
+          "w_truth": rng.uniform(0.5, 1.5, rows).astype(np.float32), "w_reco": rng.uniform(0.5, 1.5, rows).astype(np.float32),
+          "edges": edges, "denom_nd": np.full(shape, 7.0), "flux": np.full(shape[0], 1e-8)}
+out = {"routes": {t: [m.NAME for m in A.adapters_for(t)] for t in ("nominal", "W1", "A7_gibuu", "closure_nuwro")}}
+for t in ("nominal", "W1", "W2", "W3", "stage0c_gibuu", "A7_mnvtune"):
+    try:
+        with A.truth_session(t) as (sess, bound):
+            r = A.r_for(sess, t, inputs)
+        out[t] = {"shape": list(r.shape), "all_ones": bool(np.all(r == 1.0)), "finite": bool(np.all(np.isfinite(r))),
+                  "commit": bound.commit}
+    except Exception as e:
+        out[t] = {"error": "%s: %s" % (type(e).__name__, e)}
+fine = {}
+for t in A.FINE:
+    try:
+        with A.truth_session(t):
+            fine[t] = "opened"
+    except A.Refusal as e:
+        fine[t] = "refused: " + str(e)
+out["fine"] = fine
+print(json.dumps(out))
+"""
 
 
 class Dispatch(unittest.TestCase):
+    """Run in a fresh interpreter that imports only a1_toys: the bound core's C-CLEAN covers every loaded module's
+    directory, and LL5D's test fixtures load a denylisted module (2d-unfolding/cov2d/cov2d.py), which the core refuses."""
+
     @classmethod
     def setUpClass(cls):
-        cls.inputs = synthetic_inputs()
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", DISPATCH_SCRIPT, str(MOD), str(REPO / "nd-unfolding")],
+                           capture_output=True, text=True, timeout=600, cwd=str(HERE))
+        if p.returncode != 0:
+            raise AssertionError(p.stderr[-3000:])
+        import json
+        cls.out = json.loads(p.stdout.strip().splitlines()[-1])
 
     def test_adapter_routes(self):
-        self.assertEqual(A.adapters_for("nominal"), ())
-        self.assertEqual([m.NAME for m in A.adapters_for("W1")], ["I"])
-        self.assertEqual([m.NAME for m in A.adapters_for("A7_gibuu")], ["II"])
-        self.assertEqual([m.NAME for m in A.adapters_for("closure_nuwro")], ["III"])
+        self.assertEqual(self.out["routes"], {"nominal": [], "W1": ["I"], "A7_gibuu": ["II"], "closure_nuwro": ["III"]})
 
     def test_local_truths_give_a_finite_r(self):
+        head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         for t in ("nominal", "W1", "W2", "W3", "stage0c_gibuu", "A7_mnvtune"):
-            with A.truth_session(t) as (sess, bound):
-                r = A.r_for(sess, t, self.inputs)
-            self.assertEqual(r.shape, (self.inputs["MCgen"].shape[0],), t)
-            if t == "nominal":
-                np.testing.assert_array_equal(r, np.ones_like(r))
-            else:
-                self.assertFalse(np.allclose(r, 1.0), t)
+            rec = self.out[t]
+            self.assertNotIn("error", rec, (t, rec))
+            self.assertEqual((rec["shape"], rec["finite"], rec["commit"]), ([40000], True, head), t)
+            self.assertEqual(rec["all_ones"], t == "nominal", t)
 
     def test_a_fine_ratio_is_refused_without_a0n(self):
         for t in A.FINE:
-            with self.assertRaisesRegex(A.Refusal, "fine ratio"):
-                with A.truth_session(t):
-                    pass
+            self.assertTrue(self.out["fine"][t].startswith("refused: ") and "fine ratio" in self.out["fine"][t], t)
 
     def test_r_for_refuses_a_bad_shape(self):
         class S:
             def truth_weight(self, t, inputs):
                 return np.ones(3)
         with self.assertRaisesRegex(A.Refusal, "shape"):
-            A.r_for(S(), "W1", self.inputs)
+            A.r_for(S(), "W1", {"MCgen": np.zeros((5, 5))})
 
 
 class ToyItem(World):
