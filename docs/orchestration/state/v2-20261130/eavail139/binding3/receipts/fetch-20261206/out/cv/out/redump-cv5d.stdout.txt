@@ -1,0 +1,2 @@
+[INFO] signal: kept=32846302 dropped_phase=0 bad_weight=0 excluded_nonfinite_truth_support=2801
+[OK] wrote /pscratch/sd/j/josephrb/eav139-b3-p/cv/out/cv5d_redump139.npz: MCgen(32846302, 5) measured(4091707, 5) pass_truth=32846302 pass_reco=20402537
