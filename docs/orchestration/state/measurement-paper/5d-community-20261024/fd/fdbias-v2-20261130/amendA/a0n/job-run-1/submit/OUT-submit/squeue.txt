@@ -1,0 +1,4 @@
+62744027|ibucovf_gpu_bulk_2|RUNNING
+62744020|ibucovf_gpu_bulk_1|RUNNING
+62744035|ibucovf_gpu_bulk_3|RUNNING
+62744044|ibucovf_gpu_bulk_4|RUNNING

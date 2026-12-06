@@ -1,0 +1,1 @@
+purge-age: 206 inputs, 0 within 7 days of the purge window
