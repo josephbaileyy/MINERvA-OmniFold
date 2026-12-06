@@ -1,8 +1,8 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T02:05:55Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 4aa92b9b385cc1da1001b6db21b221c152e398bd67197d928d9bf33e1386215f  cov2d_condb_guard.sh
-# sha256 699d410b30338c41a16a8101ec360ee2264b06a0883bcf2859aa96a5d5f5a9bb  test_cov2d_condb_guard.sh
-# sha256 2165545476bf60bdead765f6e1717636d7ff8b57b5f27da8af280495bcb2ff03  mutate_cov2d_condb_guard.py
+# run: 2026-12-06T03:19:29Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821e3b97ab992721291ef  cov2d_condb_guard.sh
+# sha256 7f577d01d2adbd13401b8d1f16979abe836f81ffa6e7a994f7708a6e8010cdbe  test_cov2d_condb_guard.sh
+# sha256 76518792b7a1090d4652dca6603f99f35e38dfe7a582e0f79571af4905179b78  mutate_cov2d_condb_guard.py
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -68,6 +68,7 @@ KILLED pairs not passed
 KILLED pairs passed as names
 KILLED drop pin validation
 KILLED unanchored list regex
+KILLED names lose digits (rev 7 class)
 KILLED ids not digits-only
 KILLED several spaces allowed
 KILLED regex result ignored
@@ -78,12 +79,12 @@ KILLED repeated name allowed
 KILLED malformed pins exit 0
 KILLED closed set widened
 KILLED closed set narrowed
+KILLED closed set loses eav139_b3p
 KILLED closed set loses ibucovf_gpu_smoke
-KILLED closed set loses ibucovf_gpurepro
 KILLED committed pair changed
 KILLED committed list emptied
 KILLED committed pair set to the test id
 KILLED committed pair names another exempt name
-KILLED committed list keeps the spent pair
-total 82 killed 82
+KILLED committed list keeps the spent smoke pair
+total 83 killed 83
 # exit 0

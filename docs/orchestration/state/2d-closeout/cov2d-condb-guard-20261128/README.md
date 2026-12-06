@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 7 (cov2d, 2026-12-06)
+# cov2d condition-(b) guard, rev 7.1 (cov2d, 2026-12-06)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -157,6 +157,27 @@ merged with fa981370.
   (the director, 2026-12-06): rev 7.1 adds `eav139_b3p` and P's printed pair for the U-A submit window only; rev 7.2
   drops P's pair after that window's release; rev 8 adds the IBUCOV-F bulk's pairs. Any atime_changed that is not []
   empties EXEMPT_PAIRS at the next revision.
+
+**Rev 7.1 (2026-12-06)** exempts ibu-chi's EAVAIL139 P job, `62727334:eav139_b3p` (binding 3, connect 073cb10e at M
+95800673; submit receipt d72a81a9, jobid.txt), for two windows only: the IBUCOV-F fetch-smoke and the EAVAIL139 U-A
+submit (the director, 2026-12-06). P's test-only estimate put its start at 2026-12-07T18:45Z. Rev 7 was guard sha256
+4aa92b9b385cc1da1001b6db21b221c152e398bd67197d928d9bf33e1386215f (#1758).
+- **Basis.** cov2d's P fence (590cabd3, re-confirmed at main 7433ebd7) found one protected relation: the baseline_flux MC
+  `runEventLoopMC_MEFHC.root`, read only through `eavail139_patch.py` copy (O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback).
+  The fetch-smoke's remote set is wholly under `ibucov-f-run2`; U-A's one protected read is
+  `flux_integral_universes_MEFHC.root`, also by O_NOATIME copy. The sets are disjoint.
+- `EXEMPT_NAMES` gains `eav139_b3p`. `EXEMPT_PAIRS` becomes `62727334:eav139_b3p`, which drops the spent smoke pair
+  `62725464:ibucovf_gpu_smoke` (COMPLETED).
+- **Logic change (one line).** The pins' name class widens from `[a-z_]` to `[a-z0-9_]`. Rev 7's class refused
+  `eav139_b3p` as malformed (the first test run failed closed on every case). The closed set `EXEMPT_NAMES` still bounds
+  every name; a new mutant reverts the class and is killed.
+- Test cases: the committed pair clears while PENDING or RUNNING. These refuse: 62727334 under another JobName
+  (`eav139_u1a`, the exempt `ibucovf_gpu_smoke`, a longer and a shorter name), the name with another id, the upper-case
+  name, the spent smoke pair PENDING or RUNNING (the director's case), the spent gpurepro, PTMC and manifest pairs, and
+  the committed pair alongside a live `eav139_u1a` row.
+- Results: 271 checks ALL PASS, and 83 of 83 mutants killed. The new mutants are "names lose digits (rev 7 class)",
+  "closed set loses eav139_b3p" and "committed list keeps the spent smoke pair".
+- Rev 7.2 drops `62727334:eav139_b3p` right after the U-A window's release.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
