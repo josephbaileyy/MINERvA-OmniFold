@@ -175,7 +175,7 @@ def r_stage(truth: str, inputs: dict, inputs_sha256: str, out_dir: Path, externa
     with truth_session(truth, external_npz) as (sess, bound):
         r = r_for(sess, truth, inputs)
         ratio = bound[truth]
-        pin = None if ratio is None else ratio.pin
+        pin = None if ratio is None else ratio.sha256       # fd_f0_regrade's file pin (Ratio.sha256)
     buf = __import__("io").BytesIO()
     np.save(buf, np.ascontiguousarray(r, dtype="<f8"), allow_pickle=False)
     raw = buf.getvalue()
