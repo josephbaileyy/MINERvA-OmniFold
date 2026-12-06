@@ -1,0 +1,114 @@
+== hostname
+dt-login01.delta.ncsa.illinois.edu
+rc=0
+== date -u
+Sun Dec  6 01:05:44 UTC 2026
+rc=0
+== accounts
+Project Summary for User 'jbailey2':
+
+Account                        Balance(Hours)   Deposited(Hours)  Project
+----------------------------  ----------------  ----------------  ----------------------
+bhvk-delta-cpu                            1208              6000  ai for fundamental ...
+bhvk-delta-gpu                             623              1000  ai for fundamental ...
+rc=0
+== quota
+Quota usage for user jbailey2:
+-----------------------------------------------------------------------------------------------
+|        Directory Path        |  User   |  User   |  User   |   User   |   User   |   User   |
+|                              |  Block  |  Soft   |  Hard   |   File   |   Soft   |   Hard   |
+|                              |  Used   |  Quota  |  Limit  |   Used   |   Quota  |   Limit  |
+-----------------------------------------------------------------------------------------------
+| /u/jbailey2                  | 45271M  | 102400M | 103G    | 60477    | 750k     | 760k     |
+-----------------------------------------------------------------------------------------------
+
+Quota usage for allocations user jbailey2 is a member of:
+--------------------------------------------------------------------------------------------------------------
+|        Directory Path        | Allocation | Allocation | Allocation | Allocation | Allocation | Allocation |
+|                              |   Block    |    Soft    |    Hard    |    File    |    Soft    |    Hard    |
+|                              |   Used     |    Quota   |    Limit   |    Used    |    Quota   |    Limit   |
+--------------------------------------------------------------------------------------------------------------
+| /projects/bhvk               | 37.27G     | 500G       | 550G       | 364200     | 750000     | 825000     |
+--------------------------------------------------------------------------------------------------------------
+| /work/nvme/bhvk              | 484.3G     | 500G       | 550G       | 618850     | 17850000   | 19635000   |
+--------------------------------------------------------------------------------------------------------------
+| /work/hdd/bhvk               | 1.844T     | 9.766T     | 10.74T     | 618850     | 17850000   | 19635000   |
+--------------------------------------------------------------------------------------------------------------
+rc=0
+== echo "SCRATCH=${SCRATCH:-} WORK=${WORK:-} PROJECTS=${PROJECTS:-} HOME=$HOME"
+SCRATCH= WORK= PROJECTS= HOME=/u/jbailey2
+rc=0
+== module avail python 2>&1 | head -40
+
+-------- /sw/rh9.4/spack/default/modules/lmod/linux-rhel9-x86_64/Core ---------
+   python/3.13.5-gcc13.3.1
+
+--------------------------- /sw/rh9.4/user/modules ----------------------------
+   miniforge3-python
+
+--------------------- /opt/cray/pe/lmod/modulefiles/core ----------------------
+   cray-python/3.12.12
+
+If the avail list is too long consider trying:
+
+"module --default avail" or "ml -d av" to just list the default modules.
+"module overview" or "ml ov" to display the number of modules for each name.
+
+Use "module spider" to find all possible modules and extensions.
+Use "module keyword key1 key2 ..." to search for all possible modules matching
+any of the "keys".
+
+
+
+-------- /sw/rh9.4/spack/default/modules/lmod/linux-rhel9-x86_64/Core ---------
+   python/3.13.5-gcc13.3.1
+
+--------------------------- /sw/rh9.4/user/modules ----------------------------
+   miniforge3-python
+
+--------------------- /opt/cray/pe/lmod/modulefiles/core ----------------------
+   cray-python/3.12.12
+
+If the avail list is too long consider trying:
+
+"module --default avail" or "ml -d av" to just list the default modules.
+"module overview" or "ml ov" to display the number of modules for each name.
+
+Use "module spider" to find all possible modules and extensions.
+Use "module keyword key1 key2 ..." to search for all possible modules matching
+any of the "keys".
+
+
+rc=0
+== which python3
+/usr/bin/python3
+rc=0
+== python3 -V
+Python 3.9.21
+rc=0
+== sinfo -s
+PARTITION              AVAIL  TIMELIMIT   NODES(A/I/O/T) NODELIST
+cpu                       up 2-00:00:00     121/13/2/136 cn[001-136]
+cpu-interactive           up    1:00:00     121/14/2/137 cn[001-137]
+cpu-preempt               up 2-00:00:00     121/14/2/137 cn[001-137]
+full                      up 1-00:00:00     334/16/2/352 cn[001-137],gpua[001-100],gpub[001-100],gpuc[01-06],gpud01,gpue[01-08]
+gpuA100x4*                up 2-00:00:00        98/1/0/99 gpua[002-100]
+gpuA100x4-interactive     up    1:00:00       99/1/0/100 gpua[001-100]
+gpuA100x4-preempt         up 2-00:00:00        98/1/0/99 gpua[002-100]
+gpuA100x8                 up 2-00:00:00          6/0/0/6 gpuc[01-06]
+gpuA100x8-interactive     up    1:00:00          6/0/0/6 gpuc[01-06]
+gpuA40x4                  up 2-00:00:00        98/0/0/98 gpub[003-100]
+gpuA40x4-interactive      up    1:00:00      100/0/0/100 gpub[001-100]
+gpuA40x4-preempt          up 2-00:00:00        99/0/0/99 gpub[002-100]
+gpuH200x8                 up 2-00:00:00          8/0/0/8 gpue[01-08]
+gpuH200x8-interactive     up    1:00:00          8/0/0/8 gpue[01-08]
+gpuMI100x8                up 2-00:00:00          0/1/0/1 gpud01
+gpuMI100x8-interactive    up    1:00:00          0/1/0/1 gpud01
+rc=0
+== squeue -u jbailey2
+       JOBID    PARTITION         NAME           USER ST       TIME  NODES RESERV   NODELIST(REASON) FEATURES
+rc=0
+== df -h "$HOME" ${SCRATCH:+"$SCRATCH"} ${WORK:+"$WORK"} ${PROJECTS:+"$PROJECTS"}
+Filesystem                                              Size  Used Avail Use% Mounted on
+harbor-dt.delta.internal.ncsa.edu:/harbor/ncsa/delta/u  1.7P  150T  1.6P   9% /u
+rc=0
