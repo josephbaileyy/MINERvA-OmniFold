@@ -158,7 +158,9 @@ class Dispatch(unittest.TestCase):
             rec = self.out[t]
             self.assertNotIn("error", rec, (t, rec))
             self.assertEqual((rec["shape"], rec["finite"], rec["commit"]), ([40000], True, head), t)
-            self.assertEqual(rec["all_ones"], t == "nominal", t)
+            # nominal is r = 1 by definition; A7_mnvtune is the tune's own null (null-mnvtune_v1-J.json: numerator and
+            # denominator are the same file and every rho is 1.0), so its r is 1 too
+            self.assertEqual(rec["all_ones"], t in ("nominal", "A7_mnvtune"), t)
 
     def test_a_fine_ratio_is_refused_without_a0n(self):
         for t in A.FINE:
