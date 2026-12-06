@@ -1,0 +1,11 @@
+.........C-SIZE-UNFOLDED :: OPERAND OperandError: the matrix CSV against fd_data_product.json: max relative difference 1.000e-09 > 1e-12
+.C-SIZE-UNFOLDED :: OPERAND OperandError: f135 (step0b) against the data product's f: max relative difference 1.000e-09 > 1e-12
+.C-SIZE-UNFOLDED :: BREACH 0/16 cells; eav-cellmax with 69550823.23 without 74623717.45
+.C-SIZE-UNFOLDED :: OPERAND refusing the protected original of_inputs_5d.npz
+C-SIZE-UNFOLDED :: OPERAND out /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmposvnnrsk/r.json exists
+.C-SIZE-UNFOLDED :: OPERAND OperandError: O5: sha256 fe0d8030507b816f0ee58d9f5f8de82f6b3d1163fb0b332da066f1c612dd6cd3 != pinned 5beac1b52a25df38e227a4114b79f82116bd23f240dd77020742bc1166c255ec
+..........
+----------------------------------------------------------------------
+Ran 23 tests in 0.130s
+
+OK
