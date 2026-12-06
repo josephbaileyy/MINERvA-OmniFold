@@ -1,0 +1,12 @@
+task 12 names: t-smoke-cpu-off t-smoke-digest-off
+utc_start 2026-12-06T05:32:00Z host cn097.delta.ncsa.illinois.edu job 25018644 array 25018620_12
+m5 025b0f6936a5dc35421409d3f7abe461cbd0f426 src_sha ec032ab4fba3558d1f1b55503bbce584a626b59fa373ae343e60cee97d14b602
+46945df3baab4b24ffcab2816c33ba94733aed2be9a9acd0c38e5f9f7728f709  mutants_ibucovf_bulk.py
+0235151c03544642818d4e61ac064ecdb411a1b8332fbab97095ffb465398627  test_ibucovf_bulk.py
+f24548fea47ce10cdadb10fe12656db49d2bcbf0306f2f8525f025bd5a679cac  ibucovf_bulk.py
+3061f85aded6c4da804d26642c85cc561f9a3457123209495649849cd46326fd  ibucovf_bulk_connect.template.sh
+python3 /work/hdd/bhvk/jbailey2/minerva-runs/venv-cp31212-np1264/env/bin/python3 | Python 3.12.12 (main, Dec 12 2025, 01:51:37) [GCC 14.2.1 20250110 (Red Hat 14.2.1-7)]
+numpy 1.26.4
+tar tar (GNU tar) 1.34 | nproc 1 | /tmp /dev/nvme0n1p1  745G  9.6G  736G   2% /tmp
+runner_rc 0
+utc_end 2026-12-06T07:02:37Z
