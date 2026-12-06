@@ -19,6 +19,7 @@ G = "MINERvA-OmniFold/3d-unfolding/genie"
 
 HTAR = r'''#!/bin/bash
 # stub htar: -Hcrc -Hverify=1 -cvf T -L list | -tf T | -xf T -L list ; T maps under $FAKE_HPSS
+echo "ARGS $*" >> "$FAKE_HPSS/htar-args.log"
 mode=""; T=""; L=""
 while [ $# -gt 0 ]; do case "$1" in
   -cvf) mode=c; T=$2; shift;; -tf) mode=t; T=$2; shift;; -xf) mode=x; T=$2; shift;; -L) L=$2; shift;; esac; shift; done
@@ -63,7 +64,7 @@ STAT = r'''#!/usr/bin/env python3
 import os, sys
 a = sys.argv[1:]
 assert a[:2] == ["-c", "%s"], a
-print(os.stat([x for x in a[2:] if x != "--"][0]).st_size)
+print(os.lstat([x for x in a[2:] if x != "--"][0]).st_size)   # GNU stat without -L is lstat
 '''
 
 
@@ -97,6 +98,13 @@ class Harness(unittest.TestCase):
         stubs = {"htar": HTAR, "hsi": HSI, "hpssquota": QUOTA}
         if subprocess.run(["stat", "-c", "%s", "/"], capture_output=True).returncode != 0:
             stubs["stat"] = STAT
+        real = shutil.which("sha256sum")
+        self.shalog = self.base / "sha256sum-args.log"
+        stubs["sha256sum"] = ("#!/bin/bash\n# records every path it is given (argv, and the names in a -c manifest)\n"
+                              f'for a in "$@"; do echo "ARG $a" >> {self.shalog}; done\n'
+                              'for a in "$@"; do case "$a" in -*) ;; *) [ -f "$a" ] && grep -q "  " "$a" 2>/dev/null && '
+                              f'cut -c67- "$a" | sed "s/^/CHECK /" >> {self.shalog};; esac; done\n'
+                              f'exec {real} "$@"\n')
         for n, body in stubs.items():
             f = self.bin / n
             f.write_text(body)
@@ -145,6 +153,35 @@ class TestHappyPath(Harness):
         self.assertIn("renamed to", out)
         self.assertEqual([p.name for p in (self.P / "eav139-a9-hpss-20261206").iterdir()], ["hpss"])  # sample removed
         self.assertIn("===== pinned.sha256", out)
+        args = (self.hpss / "htar-args.log").read_text().splitlines()
+        self.assertTrue(any("-cvf" in a for a in args))
+        self.assertFalse([a for a in args if " -h" in f" {a.split(' ', 1)[1]}" or a.split()[1:2] == ["-h"]],
+                         "htar was given -h (dereference)")
+
+
+class TestLinksInsideRoots(Harness):
+    def test_file_and_directory_links_recorded_not_followed(self):
+        outside = self.base / "outside"
+        (outside / "deep").mkdir(parents=True)
+        (outside / "secret.root").write_text("s")
+        (outside / "deep" / "hidden.txt").write_text("h")
+        os.symlink(outside, self.P / "s5p-20260926/gen5d/dirlink")                       # a link to a directory
+        os.symlink(outside / "secret.root", self.P / G / "work_nuwro_p1" / "filelink")  # a link to a file
+        rc, out = self.run_it()
+        self.assertEqual(rc, 0, out)
+        O = self.P / "eav139-a9-hpss-20261206/hpss"
+        files = (O / "htar_files.txt").read_text().split()
+        self.assertFalse([f for f in files if "dirlink" in f or "filelink" in f], "a link or its contents was listed")
+        links = (O / "links.txt").read_text()
+        self.assertIn(f"s5p-20260926/gen5d/dirlink -> {outside} (lexical: {outside}; lstat size", links)
+        self.assertIn(f"{G}/work_nuwro_p1/filelink -> {outside / 'secret.root'} (lexical:", links)
+        log = self.shalog.read_text()
+        self.assertTrue(log, "the recording sha256sum saw nothing")
+        self.assertFalse([l for l in log.splitlines() if "dirlink" in l or "filelink" in l or "secret" in l
+                          or "hidden" in l], "a link path reached sha256sum")
+        members = subprocess.run(["tar", "-tf", str(self.final())], capture_output=True, text=True).stdout.split()
+        self.assertFalse([m for m in members if "dirlink" in m or "filelink" in m or "secret" in m or "hidden" in m])
+        self.assertIn("links recorded (not followed, not archived): 2", out)
 
 
 class TestRefusalsBeforeWriting(Harness):
@@ -154,11 +191,30 @@ class TestRefusalsBeforeWriting(Harness):
         self.assertIn(why, out)
         self.assertFalse(any(self.hpss.rglob("*.tar*")), "something reached the fake HPSS")
 
-    def test_symlink_inside_a_root(self):
-        os.symlink("/etc", self.P / G / "work_nuwro_p2" / "link")
+    def test_special_file_inside_a_root(self):
+        os.mkfifo(self.P / G / "work_nuwro_p2" / "fifo")
         rc, out = self.run_it()
-        self.assert_nothing_archived(rc, out, "a link or a special file")
+        self.assert_nothing_archived(rc, out, "a special file")
         self.assertFalse((self.P / "eav139-a9-hpss-20261206").exists())
+
+    def test_link_into_a_protected_path(self):
+        os.symlink("/pscratch/sd/j/josephrb/cov2d-run-20261104/x.root", self.P / G / "work_nuwro_p2" / "bad")
+        rc, out = self.run_it()
+        self.assert_nothing_archived(rc, out, "UNDER protected /pscratch/sd/j/josephrb/cov2d-run-20261104")
+
+    def test_dotdot_target_normalized_lexically_into_a_protected_path(self):
+        # "/pscratch/sd/j/josephrb/x/../cov2d-run-20261104" normalizes (no lookup) to a protected directory
+        os.symlink("/pscratch/sd/j/josephrb/x/../cov2d-run-20261104", self.P / G / "work_nuwro_p2" / "dotdot")
+        rc, out = self.run_it()
+        self.assert_nothing_archived(rc, out, "points at /pscratch/sd/j/josephrb/cov2d-run-20261104, EQUAL protected")
+
+    def test_relative_link_is_made_absolute_against_its_directory(self):
+        os.symlink("../work_nuwro_p1/params.txt", self.P / G / "work_nuwro_p2" / "sib")
+        rc, out = self.run_it()
+        self.assertEqual(rc, 0, out)
+        links = (self.P / "eav139-a9-hpss-20261206/hpss/links.txt").read_text()
+        self.assertIn(f"(lexical: {self.P}/{G}/work_nuwro_p1/params.txt;", links)
+
 
     def test_symlinked_root_component(self):
         real = self.base / "elsewhere"

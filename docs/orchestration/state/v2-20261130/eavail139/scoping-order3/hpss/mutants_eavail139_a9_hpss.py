@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Mutants for eavail139_a9_hpss.sh: one exact replacement each in a temporary copy, run under
 test_eavail139_a9_hpss.py; a baseline of the unmutated copy must pass first. Exit 0 only if every mutant is killed.
-SAMPLE_VERIFY_OFF removes both the sample's sha check and its count check together: each alone backs up the other."""
+SAMPLE_VERIFY_OFF removes both the sample's sha check and its count check together: each alone backs up the other.
+The per-entry lstat regular-file check after `find -type f` is not mutated alone: find -type f already lists only
+regular files, so dropping it is an equivalent mutant (defence in depth, kept as the director asked)."""
 import shutil
 import subprocess
 import sys
@@ -15,7 +17,12 @@ M = [
     ("LEXICAL_OFF", 'while IFS= read -r q; do x=$(rel "$a" "$q"); [ -z "$x" ] || bail "root $a is $x protected $q"; done <<< "$PROT"',
      ':'),
     ("REALPATH_OFF", '[ "$rp" = "$a" ] || bail', 'true || bail'),
-    ("LINK_SCAN_OFF", 'odd=$(find $ROOTS ! -type f ! -type d | head -5)', 'odd=""'),
+    ("SPECIAL_SCAN_OFF", 'spec=$(find $ROOTS ! -type f ! -type d ! -type l | head -5)', 'spec=""'),
+    ("LINK_TARGET_CHECK_OFF", 'x=$(rel "$ta" "$q"); [ -z "$x" ] || bail "the link $l points at $ta', 'x=""; [ -z "$x" ] || bail "the link $l points at $ta'),
+    ("LINK_TARGET_NOT_NORMALIZED", 'case "$t" in /*) ta=$(norm "$t");;', 'case "$t" in /*) ta=$t;;'),
+    ("FIND_FOLLOWS_LINKS", 'find $ROOTS -type f | sort > "$O/htar_files.txt"', 'find -L $ROOTS -type f | sort > "$O/htar_files.txt"'),
+    ("HTAR_DEREFERENCES", 'htar -Hcrc -Hverify=1 -cvf "$TARP"', 'htar -h -Hcrc -Hverify=1 -cvf "$TARP"'),
+    ("LINKS_NOT_RECORDED", 'printf \'%s\' "$LREC" > "$O/links.txt"', ': > "$O/links.txt"'),
     ("LANE_EXISTS_OFF", '[ ! -e "$f" ] && [ ! -L "$f" ] || bail "$f exists"', 'true || bail "$f exists"'),
     ("WHITESPACE_OFF", "! grep -q '[[:space:]]' \"$O/htar_files.txt\" || bail", "true || bail"),
     ("QUOTA_OFF", '[ $(( used + need )) -le "$quota" ] || bail', 'true || bail'),

@@ -10,7 +10,10 @@
 #   - every root (ROOTS below, relative to P) relates to no cov2d protected path (EQUAL, UNDER or ABOVE; the 36
 #     embedded, binding3/protected-list.txt, sha-checked), both as written and as its realpath, and every root's
 #     realpath is the root itself (no symlinked component);
-#   - the roots hold no symlink and nothing but regular files and directories;
+#   - the roots hold no special file (FIFO, socket, device); symlinks inside them are recorded in links.txt by readlink
+#     (unresolved) and lstat only, never opened, hashed, stat'ed through or archived, and one whose lexically normalized
+#     target relates to a protected path refuses; the file list is find -type f, each entry checked regular by lstat,
+#     and every later step (manifest, sizes, re-hash, htar -L, sample) uses only that list; htar gets no -h;
 #   - a sha256 manifest of every file is made (pinned.sha256), and its file list (htar_files.txt);
 #   - hpssquota is read fresh, and the run refuses unless used + the archive's bytes <= the quota;
 #   - the HPSS directory lists and holds none of the archive's names.
@@ -104,14 +107,35 @@ for r in $ROOTS; do
 done
 for f in "$LANE" "$LANE.partial"; do [ ! -e "$f" ] && [ ! -L "$f" ] || bail "$f exists"; done
 cd "$P" || bail "cd $P"
-odd=$(find $ROOTS ! -type f ! -type d | head -5)
-[ -z "$odd" ] || bail "the roots hold a link or a special file: $odd"
+spec=$(find $ROOTS ! -type f ! -type d ! -type l | head -5)
+[ -z "$spec" ] || bail "the roots hold a special file: $spec"
+# Symlinks inside the roots (the director and cov2d, 2026-12-06, after hpss-20261206b): each is recorded by readlink
+# (unresolved) and lstat ONLY, and never opened, hashed, stat'ed through or archived. Its target, made absolute against
+# the link's directory and normalized LEXICALLY (no lookup), must relate to no protected path.
+norm() { printf '%s\n' "$1" | awk -F/ '{ n = 0
+  for (i = 1; i <= NF; i++) { if ($i == "" || $i == ".") continue; if ($i == "..") { if (n > 0) n--; continue }; s[++n] = $i }
+  o = ""; for (i = 1; i <= n; i++) o = o "/" s[i]; print (o == "" ? "/" : o) }'; }
+LINKS=$(find $ROOTS -type l | sort)
+LREC=""
+while IFS= read -r l; do
+  [ -n "$l" ] || continue
+  t=$(readlink -- "$l") || bail "readlink $l"
+  ls_=$(stat -c %s -- "$l") || bail "lstat $l"
+  case "$t" in /*) ta=$(norm "$t");; *) ta=$(norm "$P/$(dirname -- "$l")/$t");; esac
+  while IFS= read -r q; do
+    x=$(rel "$ta" "$q"); [ -z "$x" ] || bail "the link $l points at $ta, $x protected $q"
+  done <<< "$PROT"
+  LREC="$LREC$l -> $t (lexical: $ta; lstat size $ls_)"$'\n'
+done <<< "$LINKS"
 mkdir "$LANE" || bail "mkdir $LANE"
 mkdir "$O" || bail "mkdir $O"
 umask 077
 exec > >(tee -a "$O/hpss.log") 2>&1
 echo "node $(hostname) $(date -u +%FT%TZ) lane $LANE target $TAR"
+printf '%s' "$LREC" > "$O/links.txt"
+echo "links recorded (not followed, not archived): $(grep -c . "$O/links.txt")"
 find $ROOTS -type f | sort > "$O/htar_files.txt" || bail "the file list"
+while IFS= read -r f; do [ -f "$f" ] && [ ! -L "$f" ] || bail "$f is not a regular file by lstat"; done < "$O/htar_files.txt"
 nf=$(( $(wc -l < "$O/htar_files.txt") ))
 ! grep -q '[[:space:]]' "$O/htar_files.txt" || bail "a file name holds whitespace (the listing compare needs one field per name)"
 [ "$nf" -gt 0 ] || bail "the file list is empty"
@@ -137,7 +161,7 @@ grep -Eq "(^|[[:space:]/])$R\.tar(\.part)?(\.idx)?\$" "$O/hsi-ls-before.txt"; g=
 case "$g" in 0) bail "$H already holds an archive name";; 1) echo "no archive name in $H";; *) bail "grep rc $g";; esac
 sha256sum --strict -c "$O/pinned.sha256" > "$O/scratch-before.log" 2>&1 || bail "scratch differs from the manifest"
 fin() { echo "hpss rc=$1 $(date -u +%FT%TZ)"
-  for k in quota-before.txt quota-after.txt hsi-ls-before.txt htar-tf-compare.txt retrieve.log hashverify.log hsi-ls-after.txt; do
+  for k in links.txt quota-before.txt quota-after.txt hsi-ls-before.txt htar-tf-compare.txt retrieve.log hashverify.log hsi-ls-after.txt; do
     [ -f "$O/$k" ] && { echo "===== $k"; cat "$O/$k"; }; done
   echo "===== pinned.sha256"; cat "$O/pinned.sha256"
   exit "$1"; }
