@@ -1,15 +1,23 @@
 # OI-210 attachment: EAVAIL139-V1 results still needing the 139.57 MeV rebuild
 
 <!-- absence-ok: a pricing table; every NO RECORD names its search in the attached read report (reads/price-l135/report.txt, section 'Exact searches behind NO RECORD') -->
-**Scope (Joseph, 2026-12-04 ~03:00Z, via the director):** v1 prints Option R (the core chain of
-`EAVAIL139-V1-DECLARATION.md` §2) plus the cheap set (add-ins 1-4: CT-3b/W2b, REF-G1, RPD, GENCMP X), each landing
-only before the freeze instant. Every other truth-E_avail result stays LABEL-135 (declaration §5) and is listed here.
-A cheap-set item that misses the freeze moves into this table as DEFERRED.
+**Scope (restated 2026-12-06).** `DECISION-20261206-eavail139-v1-stays-135-o5-diagnostic.md` ruling 1 keeps v1 at
+135 MeV throughout: no truth-E_avail result in v1 is at 139.57 MeV, and every printed item is LABEL-135 (the
+C-PUBLISH manifest, all 66 former REBUILD rows included). The 139.57 MeV switch goes to v2 or the combined deposit
+update, with the core chain and the studies below rebuilt together. The definition check's O5 number did not
+enter v1 either: C-SIZE's unfolded check on O5 breached in R08 (`option-r/checks/receipts/csize-unfolded-20261206/`,
+commit `a4088950`), so gate 1 failed and the first-order sentence stays; the breach's cause is diagnosed for v2.
+
+*Superseded scope (Joseph, 2026-12-04 ~03:00Z, via the director), kept as written:* v1 prints Option R (the core
+chain of `EAVAIL139-V1-DECLARATION.md` §2) plus the cheap set (add-ins 1-4: CT-3b/W2b, REF-G1, RPD, GENCMP X),
+each landing only before the freeze instant. Every other truth-E_avail result stays LABEL-135 (declaration §5) and
+is listed here.
 
 **Prices** are historical producing charges from committed ledgers, found by a codex-school read (gpt-6.2-sol, rc 0;
 `reads/price-l135/`, prompt and report attached) and spot-checked by ibu-chi: ENS1 against `fd/LEDGER.tsv:66-71,79-84`;
 the joint test's 207.899 against `DELIVERY-20261006-s5p-campaign-terminal.md:95-108`. The "depends on" column is the
 read's per-row text, verbatim. Status for every row below: **DEFERRED** (LABEL-135 in v1).
+The core chain's row (first) is ibu-chi's, from the declaration and the 2026-12-06 receipts, not from the read.
 
 **Path key.** `N` = `docs/analysis-note/`, `O` = `docs/orchestration/`, `S` = `docs/orchestration/state/`, and `U` = `nd-unfolding/`. `M` = `S/measurement-paper/5d-community-20261024/`, `F` = `M/fd/`, `L` = `F/receipts-ll5d/`, and `P` = `F/receipts-prr/`. `A`, `B`, `C`, `§4`, and `§5` in the note-site column mean `N/appA_methods.tex`, `N/appB_negweight.tex`, `N/appC_supplementary.tex`, `N/sec4_higherdim.tex`, and `N/sec5_multidim.tex`. `D` is the declaration linked above. `R` is `S/v2-20261130/eavail139/scoping-20261202/receipts/codex-products-report.txt`. `Z-acct` is `U/pet/improvement_campaign/phase_a/receipts/resources_raw/sacct_latency_josephrb.psv`, a preserved user-wide accounting export. `TC`, `SN`, `SE`, `SP`, and `SM` are the committed meters named in the search block below.
 
@@ -17,6 +25,7 @@ Job tuples give **ID / node-h / elapsed**. A charge derived from `sacct` uses th
 
 | study | note sites | producing jobs | measured charge (CPU/GPU node-h), wall, citation | depends on | rebuild total | notes |
 |---|---|---|---|---|---|---|
+| **Core chain (Option R):** binding 1 (A1-A3), binding 2 (A4), orders 2a-2k (S1 pilot, P1/P2/seed, Set A, O5, A7, MP-1, 5B A/B, the pooled control, RE-1, EVW5D, PV), order 3 (A9 generator grids), orders 4-5 (S1 assembly, C_e, V_F, C_resp, C_model, C_PL,5D, the data product, Stage G, the values under C-PUBLISH) | every printed truth-E_avail result: declaration §5 rows R; C-PUBLISH `manifest.tsv` (all LABEL-135) | Ran: binding 1 run2 `62487548` (A1-A3); U-A `62732369` (2a pilot, 2c, 2c′; ACCEPTED, products kept for v2, receipt #1769); P `62727334` STOPped on all four families (receipt #1756). Not run: binding 2, a P revision, 2b, 2d, 2h, 2j, 2k, order 3, orders 4-5 | Declaration §2 table: **≈ 15.0-15.3 node-h** measured or expected, cap **41.93** (excluding the tenth A4 dump and the CFS stage, as the declaration scopes it). U-A: 8,290 s on one node (`binding-u1/receipts/fetch-ua-20261206/sacct-job.txt`) | binding 2's CFS stage on compute (cov2d's table); P's revision (the helper-stdout fix; the cv mask `any(MCgen < -9000)`, count 2801, from the cv read #1770; re1 dropped, since the 3D/4D omnifiles predate `MC_npip`); order 3's real-input premises; the C-SIZE R08 cause | the declaration's figures; orders 4-5 are login and local (0 node-h) | v1 holds none of it at 139.57 (DECISION-20261206 ruling 1). O5 exists but fails C-SIZE gate 1 (R08) |
 | Fine-grid purity central values and maps | §4:32–38, 44–62; D:395 | 4D `53925395`; 5D `54062311` event loops → `54062313` merge and fit. Legacy 3D purity CV also used in the supplementary projection | **NO RECORD** for the bills. The archived 3D log records an interactive fit of about 14 min. The 4D and 5D fit launchers specify CPU `m3246/shared`. `evidence/prepublication-2026-08-20-0b329e8a:3d-unfolding/3D_OMNIFOLD_RUN_LOG.md:50–54`; same tag, `U/ND_OMNIFOLD_RUN_LOG.md:554–567,884–899`, `U/sbatch_hadd_unfold_4d.sh:3–4`, `U/sbatch_hadd_unfold_5d.sh:3–4` | Dimension-specific selected signal and truth denominator with patched truth energy, purity-weighted reco input, support and matched Tune v1 | **NO RECORD** [A] | Each purity CV needs its own fit. The core’s refined P3/P4 and sixteen-cell CV supply different estimators. `R:57–59`. |
 | \(E_{\rm avail},W\) excess map and dimensional anchor | §4:44–62 | Purity 5D and 4D jobs above, followed by the offline map | Figure finishing **0**. Historical CV bills **NO RECORD**. `R:58,75` | Purity CVs, matched Tune v1 grid, new support and projection | **0 incremental** after purity CVs and prior. End to end **NO RECORD** [A] | The printed excess map uses central values. It can be rebuilt independently of \(V_Z\). `S/fluxwgt-audit-20261202/codex-school-report.txt:43`. |
 | \(E_{\rm avail},q_3\) projection | §4:32–38 | `53925395` → `q3_excess_projection.py` | Local redraw **0**. Fit bill **NO RECORD**. `R:58`; archived `U/ND_OMNIFOLD_RUN_LOG.md:554–568` | Purity 4D `hUnfoldND_flat`, patched truth omnifile, Tune v1 prior | **0 incremental** after the purity fit. End to end **NO RECORD** [A] | The purity histogram needed here is absent from the refined P4 output. `R:58`. |
