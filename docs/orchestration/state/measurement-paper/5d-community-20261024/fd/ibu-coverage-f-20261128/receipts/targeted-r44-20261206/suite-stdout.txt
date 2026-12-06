@@ -1,0 +1,11 @@
+......................................................................................
+----------------------------------------------------------------------
+Ran 86 tests in 1012.513s
+
+OK
+ibucovf_gpu_bulk_1 39480
+ibucovf_gpu_bulk_2 39420
+ibucovf_gpu_bulk_3 39540
+ibucovf_gpu_bulk_4 39120
+REFUSED: FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent'
+REFUSED: usage: see the module docstring
