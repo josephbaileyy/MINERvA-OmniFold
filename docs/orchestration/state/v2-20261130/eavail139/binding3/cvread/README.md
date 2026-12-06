@@ -38,9 +38,6 @@ The memory guard (the director's GO condition, 2026-12-06): `ulimit -v 8388608` 
 at 8 GiB, so a surprise in the inputs fails the read instead of hogging the login node; BLAS threads are 1, so the
 library's per-thread buffers stay inside the cap.
 
-```
-```
-
 **Tests.** `test_eavail139_cvread.py`, 9 tests, on macOS (where O_NOATIME is a stand-in and atime is left out of the
 identity, which the real flag guarantees on Linux). The arrays are synthetic: the tests check the counting, the
 refusals (protected relation before any open; an edited protected list; no O_NOATIME; a symlink input) and a change
