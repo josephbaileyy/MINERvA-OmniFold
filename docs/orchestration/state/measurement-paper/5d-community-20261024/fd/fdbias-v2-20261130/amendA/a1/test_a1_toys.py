@@ -125,11 +125,26 @@ try:
     out["prepare_twice"] = "ran"
 except A.Refusal as e:
     out["prepare_twice"] = "refused: " + str(e)
-import pathlib
-rec = A.r_stage("W1", inputs, "ab" * 32, pathlib.Path(sys.argv[3]))
+import hashlib, pathlib
+rdir = pathlib.Path(sys.argv[3])
+arrs = {k: inputs[k] for k in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd", "flux")}
+arrs.update(measured=inputs["MCreco"][:1000], measured_weights=np.ones(1000), data_pot=np.float64(1e20),
+            n_nucleons=np.float64(3e30), nedges=np.int64(len(edges)))
+for i, e in enumerate(edges):
+    arrs["edges_%d" % i] = e
+npz = rdir / "inputs.npz"
+np.savez(npz, **arrs)
+pin = hashlib.sha256(npz.read_bytes()).hexdigest()
+out["npz"], out["pin"] = str(npz), pin
+try:
+    A.r_stage("W3", npz, "0" * 64, rdir)
+    out["bad_pin"] = "ran"
+except A.Refusal as e:
+    out["bad_pin"] = "refused: " + str(e)
+rec = A.r_stage("W1", npz, pin, rdir)
 out["r_record"] = rec
 try:
-    A.r_stage("W1", inputs, "ab" * 32, pathlib.Path(sys.argv[3]))
+    A.r_stage("W1", npz, pin, rdir)
     out["r_overwrite"] = "ran"
 except A.Refusal as e:
     out["r_overwrite"] = "refused: " + str(e)
@@ -175,8 +190,13 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(self.out["nominal"]["canonical"], self.out["A7_mnvtune"]["canonical"])
         self.assertNotEqual(self.out["nominal"]["canonical"], self.out["W1"]["canonical"])
 
+    def world(self):
+        with np.load(self.out["npz"], allow_pickle=False) as z:
+            return {"npz_sha": self.out["pin"], "inputs": {"MCgen": np.array(z["MCgen"]), "pass_reco": np.array(z["pass_reco"]),
+                                                           "pass_truth": np.array(z["pass_truth"])}}
+
     def test_record_carries_the_canonical_applied_vector_sha(self):
-        r, rec = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", "ab" * 32)
+        r, rec, _ = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", self.world())
         import hashlib
         self.assertEqual(rec["applied_vector_sha256"], hashlib.sha256(np.ascontiguousarray(r, "<f8").tobytes()).hexdigest())
         self.assertEqual(rec["applied_vector_sha256"], self.out["W1"]["canonical"])
@@ -198,7 +218,11 @@ class Dispatch(unittest.TestCase):
         rec = self.out["r_record"]
         head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         self.assertEqual((rec["schema"], rec["truth"], rec["k"], rec["bound_commit"], rec["inputs_sha256"], rec["rows"]),
-                         ("fdbias-a1-r/1", "W1", 6, head, "ab" * 32, 40000))
+                         ("fdbias-a1-r/1", "W1", 6, head, self.out["pin"], 40000))
+        self.assertEqual((rec["external_npz"], rec["rho_npz_sha256"]), (None, None))
+        self.assertEqual(set(rec["code_sha256"]) >= {"fdbias_core", "adapter_i", "fd_1b_toys", "s5e_candidate",
+                                                     "s5n_pseudo", "s5c_unfold", "a1_toys"}, True)
+        self.assertTrue(self.out["bad_pin"].startswith("refused: ") and "is not the pin" in self.out["bad_pin"])
         self.assertRegex(rec["ratio_pin"], "^[0-9a-f]{64}$")
         self.assertTrue(rec["read_set"])
         import hashlib
@@ -206,7 +230,9 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(self.out["r_overwrite"].startswith("refused: "))
 
     def test_load_r_round_trip(self):
-        r, rec = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", "ab" * 32)
+        r, rec, rsha = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", self.world())
+        import hashlib
+        self.assertEqual(rsha, hashlib.sha256((self.rdir / "r_W1.json").read_bytes()).hexdigest())
         self.assertEqual(r.shape, (40000,))
         self.assertFalse(np.allclose(r, 1.0))
 
@@ -217,16 +243,18 @@ class Dispatch(unittest.TestCase):
         import tempfile
         npy, js = self.rdir / "r_W1.npy", self.rdir / "r_W1.json"
         with self.assertRaisesRegex(A.Refusal, "made from inputs"):
-            A.load_r(npy, js, "W1", "cd" * 32)
+            A.load_r(npy, js, "W1", dict(self.world(), npz_sha="cd" * 32))
         with self.assertRaisesRegex(A.Refusal, "not an A1 r record"):
-            A.load_r(npy, js, "W3", "ab" * 32)
+            A.load_r(npy, js, "W3", self.world())
+        with self.assertRaisesRegex(A.Refusal, "binding's"):
+            A.load_r(npy, js, "W1", self.world(), expected_record_sha256="0" * 64)
         with tempfile.TemporaryDirectory() as d:
             bad = Path(d) / "r.npy"
             raw = bytearray(npy.read_bytes())
             raw[-1] ^= 1
             bad.write_bytes(bytes(raw))
             with self.assertRaisesRegex(A.Refusal, "r_sha256"):
-                A.load_r(bad, js, "W1", "ab" * 32)
+                A.load_r(bad, js, "W1", self.world())
             rec = json.loads(js.read_text())
             neg = np.full(rec["rows"], -1.0)
             import io, hashlib
@@ -235,14 +263,14 @@ class Dispatch(unittest.TestCase):
             (Path(d) / "neg.npy").write_bytes(buf.getvalue())
             (Path(d) / "neg.json").write_text(json.dumps(dict(rec, r_sha256=hashlib.sha256(buf.getvalue()).hexdigest())))
             with self.assertRaisesRegex(A.Refusal, "non-negative"):
-                A.load_r(Path(d) / "neg.npy", Path(d) / "neg.json", "W1", "ab" * 32)
+                A.load_r(Path(d) / "neg.npy", Path(d) / "neg.json", "W1", self.world())
 
     def test_r_stage_refuses_where_ll5d_is_loaded(self):
         """this test process has LL5D's path loaded (through the World fixture), so the r-stage must refuse here"""
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaisesRegex(A.Refusal, "must not import LL5D"):
-                A.r_stage("W1", {}, "ab" * 32, Path(d))
+                A.r_stage("W1", Path(d) / "x.npz", "ab" * 32, Path(d))
 
     def test_prepare_runs_once(self):
         self.assertEqual(self.out["prepare_twice"].split(":")[0], "refused")
@@ -253,6 +281,76 @@ class Dispatch(unittest.TestCase):
                 return np.ones(3)
         with self.assertRaisesRegex(A.Refusal, "shape"):
             A.r_for(S(), "W1", {"MCgen": np.zeros((5, 5))})
+
+
+def write_rec(d: Path, truth: str, r, world: dict, **over):
+    """A self-consistent r file and record for `world` (bound_commit = the module's HEAD); `over` then tampers fields."""
+    import hashlib, io, json
+    d.mkdir(parents=True, exist_ok=True)
+    r = np.ascontiguousarray(np.asarray(r, float), "<f8")
+    buf = io.BytesIO()
+    np.save(buf, r, allow_pickle=False)
+    head = subprocess.run(["git", "-C", str(A.REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    rec = {"schema": A.R_SCHEMA, "truth": truth, "k": A.k_of(truth), "bound_commit": head,
+           "ratio_pin": None if truth == "nominal" else "a" * 64, "inputs_sha256": world["npz_sha"],
+           "rows": int(r.shape[0]), "r_sha256": hashlib.sha256(buf.getvalue()).hexdigest(),
+           "applied_vector_sha256": hashlib.sha256(r.tobytes()).hexdigest(), "read_set": ["x"]}
+    rec.update(over)
+    (d / f"r_{truth}.npy").write_bytes(buf.getvalue())
+    (d / f"r_{truth}.json").write_text(json.dumps(rec))
+    return d / f"r_{truth}.npy", d / f"r_{truth}.json"
+
+
+class LoadR(unittest.TestCase):
+    """Each of load_r's refusals alone (read a1-1), on a 10-row world whose first 6 rows are required."""
+
+    def setUp(self):
+        import tempfile
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name)
+        req = np.array([True] * 6 + [False] * 4)
+        self.world = {"npz_sha": "ab" * 32, "inputs": {"MCgen": np.zeros((10, 5)), "pass_reco": req.copy(),
+                                                      "pass_truth": np.zeros(10, bool)}}
+        self.r = np.linspace(0.5, 1.5, 10)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def load(self, truth="W1", r=None, sub="x", **over):
+        files = write_rec(self.d / sub, truth, self.r if r is None else r, self.world, **over)
+        return A.load_r(files[0], files[1], truth, self.world)
+
+    def test_good(self):
+        r, rec, _ = self.load()
+        np.testing.assert_array_equal(r, self.r)
+
+    def test_coverage_required_zero_refuses_zero_elsewhere_passes(self):
+        z = self.r.copy()
+        z[2] = 0.0
+        with self.assertRaisesRegex(A.Refusal, "A0 coverage: 1 required rows have r <= 0"):
+            self.load(r=z)
+        z = self.r.copy()
+        z[8] = 0.0                                   # row 8 is neither reco- nor truth-passing
+        np.testing.assert_array_equal(self.load(r=z, sub="y")[0], z)
+        z = self.r.copy()
+        z[7] = 0.0
+        self.world["inputs"]["pass_truth"][7] = True   # a truth-passing row is required too
+        with self.assertRaisesRegex(A.Refusal, "A0 coverage"):
+            self.load(r=z, sub="w")
+
+    def test_each_record_field(self):
+        cases = [({"bound_commit": "0" * 40}, "bound_commit"), ({"ratio_pin": None}, "ratio_pin"),
+                 ({"ratio_pin": "xyz"}, "ratio_pin"), ({"read_set": []}, "read_set is empty"),
+                 ({"rows": 11}, "rows"), ({"applied_vector_sha256": "0" * 64}, "applied-vector"),
+                 ({"schema": "other/1"}, "not an A1 r record"), ({"k": 7}, "not an A1 r record")]
+        for i, (over, why) in enumerate(cases):
+            with self.assertRaisesRegex(A.Refusal, why, msg=over):
+                self.load(sub=f"c{i}", **over)
+        self.assertEqual(self.load(truth="nominal", sub="n")[1]["ratio_pin"], None)
+
+    def test_dtype_and_nonfinite(self):
+        with self.assertRaisesRegex(A.Refusal, "not finite"):
+            self.load(r=np.r_[self.r[:9], np.inf])
 
 
 class ToyItem(World):
@@ -326,9 +424,13 @@ class ToyItem(World):
         with self.assertRaisesRegex(A.Refusal, "STOP U·T <= 0: W1 all seed 4806005, cells \\[3\\]"):
             self.run_a1("W1", "all", 4_806_005, U=U)
 
-    def stage(self, truth, seeds, d, r_record=None, readings=None):
-        return A.toy_stage(self.ns(), self.world(), truth, readings or ll5d.READINGS, seeds, self.r["g18"], self.U, d,
-                           r_record=r_record, unfold_fn=fake_unfold)
+    def stage(self, truth, seeds, d, r_files=None, readings=None):
+        replay = self.r["g18"] if truth in A.REPLAY else None
+        return A.toy_stage(self.ns(), self.world(), truth, readings or ll5d.READINGS, seeds, self.U, d,
+                           r_files=r_files, replay_r=replay, unfold_fn=fake_unfold)
+
+    def r_files(self, d, truth="W1", scale=1.0):
+        return write_rec(Path(d), truth, np.asarray(self.r["g18"], float) * scale, self.world())
 
     def surrogate_inputs(self):
         import s1_assemble as sa
@@ -352,33 +454,45 @@ class ToyItem(World):
                 self.assertEqual(cap["cov_rank"], int(np.linalg.matrix_rank(np.cov(E, rowvar=False, ddof=1))))
                 self.assertFalse(cap["cov_full_rank"])                 # three toys cannot span 16 cells: flagged
 
-    def test_toy_stage_build_truth_needs_its_record(self):
+    def test_toy_stage_build_truth_needs_its_r_files(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
-            with self.assertRaisesRegex(A.Refusal, "r-stage record"):
+            with self.assertRaisesRegex(A.Refusal, "r-stage files"):
                 self.stage("W1", [4_806_000], d)
-            with self.assertRaisesRegex(A.Refusal, "r-stage record"):
-                self.stage("W1", [4_806_000], d, r_record={"truth": "W3", "r_sha256": "a" * 64})
+            with self.assertRaisesRegex(A.Refusal, "not an A1 r record for W3"):
+                self.stage("W3", [4_807_000], d, r_files=self.r_files(d, "W1"))
+            with self.assertRaisesRegex(A.Refusal, "formula"):
+                self.stage("W1", [4_805_999], d, r_files=self.r_files(Path(d) / "x", "W1"))
+            with self.assertRaisesRegex(A.Refusal, "replay_r only"):
+                A.toy_stage(self.ns(), self.world(), "g18", ["all"], [G[0]], self.U, d, r_files=("a", "b"),
+                            replay_r=self.r["g18"], unfold_fn=fake_unfold)
 
     def test_toy_stage_meta_and_resume(self):
         import json
         import tempfile
-        rec = {"truth": "W1", "r_sha256": "a" * 64}
+        import hashlib
         with tempfile.TemporaryDirectory() as d:
-            got = self.stage("W1", [4_806_000, 4_806_001], d, r_record=rec, readings=("minus2",))
+            files = self.r_files(Path(d) / "r1")
+            got = self.stage("W1", [4_806_000, 4_806_001], d, r_files=files, readings=("minus2",))
             self.assertEqual(got, ["a1_W1_toy_minus2_4806000.npz", "a1_W1_toy_minus2_4806001.npz"])
             with np.load(Path(d) / got[0], allow_pickle=False) as z:
                 m = json.loads(str(z["meta"]))
-            self.assertEqual((m["schema"], m["truth"], m["k"], m["reading"], m["seed"], m["r_sha256"]),
-                             ("fdbias-a1-toy/1", "W1", 6, "minus2", 4_806_000, "a" * 64))
-            self.assertEqual(m["a1_toys_sha256"], __import__("hashlib").sha256(MOD.read_bytes()).hexdigest())
-            self.assertEqual(self.stage("W1", [4_806_000, 4_806_001], d, r_record=rec, readings=("minus2",)), [])
+            r = np.asarray(self.r["g18"], float)
+            self.assertEqual((m["schema"], m["truth"], m["k"], m["reading"], m["seed"]),
+                             ("fdbias-a1-toy/1", "W1", 6, "minus2", 4_806_000))
+            self.assertEqual(m["applied_vector_sha256"], hashlib.sha256(np.ascontiguousarray(r, "<f8").tobytes()).hexdigest())
+            self.assertEqual(m["record_file_sha256"], hashlib.sha256(Path(files[1]).read_bytes()).hexdigest())
+            self.assertEqual(m["a1_toys_sha256"], hashlib.sha256(MOD.read_bytes()).hexdigest())
+            self.assertEqual((m["input_npz_sha256"], m["bkg_dump_sha256"]), ("n", "b"))
+            self.assertEqual(self.stage("W1", [4_806_000, 4_806_001], d, r_files=files, readings=("minus2",)), [])
+            other = self.r_files(Path(d) / "r2", scale=1.1)
+            with self.assertRaisesRegex(A.Refusal, "stale product"):
+                self.stage("W1", [4_806_000, 4_806_001], d, r_files=other, readings=("minus2",))
 
     def test_inventory_refusals(self):
         import tempfile
-        rec = {"truth": "W1", "r_sha256": "a" * 64}
         with tempfile.TemporaryDirectory() as d:
-            self.stage("W1", [4_806_000, 4_806_001], d, r_record=rec, readings=("minus2",))
+            self.stage("W1", [4_806_000, 4_806_001], d, r_files=self.r_files(Path(d) / "r"), readings=("minus2",))
             self.assertEqual(len(A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001])), 2)
             with self.assertRaisesRegex(A.Refusal, "missing"):
                 A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001, 4_806_002])

@@ -163,9 +163,33 @@ def prepare_r() -> None:
     _PREPARED_R.append(fd_1b_toys.CONFIG)
 
 
-def r_stage(truth: str, inputs: dict, inputs_sha256: str, out_dir: Path, external_npz: str | None = None) -> dict:
-    """Writes out_dir/r_<truth>.npy (float64, one per MC row) and out_dir/r_<truth>.json (the record). Refuses to
-    overwrite either file, and refuses if ll5d has been imported in this process."""
+def load_inputs_pinned(npz: Path, pin: str):
+    """The r-stage's inputs: a streaming sha256 of the npz must equal the pin BEFORE any decode (read a1-1: the inputs'
+    digest is derived here, never taken from the caller), then s5c_unfold.load_inputs, the producers' own loader."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(npz, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    if h.hexdigest() != pin:
+        raise Refusal(f"{npz}: sha256 {h.hexdigest()} is not the pin {pin}")
+    import s5c_unfold
+    return s5c_unfold.load_inputs(Path(npz))
+
+
+def _code_shas() -> dict:
+    """The sha256 of every module the r path runs (read a1-1)."""
+    import hashlib
+    names = ("fdbias_core", "adapter_i", "adapter_ii", "adapter_iii", "fd_1b_toys", "s5e_candidate", "s5n_pseudo",
+             "s5p_truths", "s5c_unfold", "readset")
+    out = {n: hashlib.sha256(Path(sys.modules[n].__file__).read_bytes()).hexdigest() for n in names if n in sys.modules}
+    out["a1_toys"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return out
+
+
+def r_stage(truth: str, npz: Path, pin: str, out_dir: Path, external_npz: str | None = None) -> dict:
+    """Writes out_dir/r_<truth>.npy (float64 LE, one per MC row) and out_dir/r_<truth>.json (the record). It reads the
+    inputs itself (pin before decode), refuses to overwrite either file, and refuses if ll5d is imported here."""
     import hashlib
     import json
     import numpy as np
@@ -173,48 +197,84 @@ def r_stage(truth: str, inputs: dict, inputs_sha256: str, out_dir: Path, externa
         raise Refusal("the r-stage must not import LL5D's path (it loads the denylisted cov2d module)")
     if not _PREPARED_R:
         raise Refusal("run prepare_r() first")
-    npy, rec_path = Path(out_dir) / f"r_{truth}.npy", Path(out_dir) / f"r_{truth}.json"
-    if npy.exists() or rec_path.exists():
-        raise Refusal(f"refusing to overwrite {npy.name} or {rec_path.name}")
+    out = Path(out_dir) / f"r_{truth}.npy", Path(out_dir) / f"r_{truth}.json"
+    if out[0].exists() or out[1].exists():
+        raise Refusal(f"refusing to overwrite {out[0].name} or {out[1].name}")
+    inputs = load_inputs_pinned(npz, pin)
     with truth_session(truth, external_npz) as (sess, bound):
         r = r_for(sess, truth, inputs)
         ratio = bound[truth]
-        pin = None if ratio is None else ratio.sha256       # fd_f0_regrade's file pin (Ratio.sha256)
+        rpin = None if ratio is None else ratio.sha256       # fd_f0_regrade's file pin (Ratio.sha256)
+        rho = None
+        if truth in FINE:
+            rho = (json.loads(ratio.blob).get("rho_npz") or {}).get("sha256")
     buf = __import__("io").BytesIO()
     np.save(buf, np.ascontiguousarray(r, dtype="<f8"), allow_pickle=False)
     raw = buf.getvalue()
-    rec = {"schema": R_SCHEMA, "truth": truth, "k": k_of(truth), "bound_commit": bound.commit, "ratio_pin": pin,
-           "inputs_sha256": inputs_sha256, "rows": int(r.shape[0]), "r_sha256": hashlib.sha256(raw).hexdigest(),
+    rec = {"schema": R_SCHEMA, "truth": truth, "k": k_of(truth), "bound_commit": bound.commit, "ratio_pin": rpin,
+           "inputs_sha256": pin, "rows": int(r.shape[0]), "r_sha256": hashlib.sha256(raw).hexdigest(),
            # (b1) §3's partition operand: the applied vector's sha256 over canonical float64 little-endian bytes in
            # row order; a same-law pair has equal values (AMENDMENT-A-BUILDSET-DRAFT-20261202.md:93-96)
            "applied_vector_sha256": hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest(),
-           "zeros": int(np.sum(r == 0)), "read_set": list(bound.read_set)}
-    with open(npy, "xb") as f:
+           "zeros": int(np.sum(r == 0)), "external_npz": external_npz, "rho_npz_sha256": rho,
+           "code_sha256": _code_shas(), "read_set": list(bound.read_set)}
+    with open(out[0], "xb") as f:
         f.write(raw)
-    with open(rec_path, "x") as f:
+    with open(out[1], "x") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
     return rec
 
 
-def load_r(npy: Path, rec_path: Path, truth: str, world_inputs_sha256: str):
-    """The toy-stage's only way to get r_k: the record must be this schema and truth, its inputs pin must be the world's,
-    and the file's sha256 must be the record's before it is decoded. r must be finite and non-negative, one per row."""
+def load_r(npy: Path, rec_path: Path, truth: str, world: dict, expected_record_sha256: str | None = None):
+    """The toy-stage's only way to get r_k (read a1-1's fixes). Refuses unless:
+    - the record is this schema, truth and k; its bound_commit is this repository's HEAD; its ratio_pin is 64 hex (None
+      only for nominal); its read_set is non-empty; and, when the binding pins it, the record FILE's sha256 is that pin;
+    - its inputs_sha256 is the world's npz pin, and its rows equal the world's MC rows;
+    - the r file's sha256 is the record's r_sha256 (checked before decoding), and its canonical applied-vector sha256
+      recomputes;
+    - r is float64, finite and >= 0, and > 0 on every REQUIRED row (pass_reco OR pass_truth): rev 2 §7 A0's coverage and
+      LL5D run_item's r_T > 0, as the director ruled 2026-12-06. Zeros elsewhere are allowed. Nothing is repaired.
+    Returns (r, record, record file sha256)."""
     import hashlib
     import io
     import json
+    import re
+    import subprocess
     import numpy as np
-    rec = json.loads(Path(rec_path).read_text())
+    raw_rec = Path(rec_path).read_bytes()
+    rec_sha = hashlib.sha256(raw_rec).hexdigest()
+    if expected_record_sha256 is not None and rec_sha != expected_record_sha256:
+        raise Refusal(f"{truth}: the record file is not the binding's {expected_record_sha256}")
+    rec = json.loads(raw_rec)
     if rec.get("schema") != R_SCHEMA or rec.get("truth") != truth or rec.get("k") != k_of(truth):
         raise Refusal(f"{rec_path}: not an A1 r record for {truth}")
-    if rec.get("inputs_sha256") != world_inputs_sha256:
-        raise Refusal(f"{truth}: r was made from inputs {rec.get('inputs_sha256')}, not the world's {world_inputs_sha256}")
+    head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    if rec.get("bound_commit") != head:
+        raise Refusal(f"{truth}: the record's bound_commit {rec.get('bound_commit')} is not HEAD {head}")
+    pin = rec.get("ratio_pin")
+    if not ((truth == "nominal" and pin is None) or (isinstance(pin, str) and re.fullmatch(r"[0-9a-f]{64}", pin))):
+        raise Refusal(f"{truth}: ratio_pin {pin!r} is not a 64-hex pin")
+    if not (isinstance(rec.get("read_set"), list) and rec["read_set"]):
+        raise Refusal(f"{truth}: the record's read_set is empty")
+    if rec.get("inputs_sha256") != world.get("npz_sha"):
+        raise Refusal(f"{truth}: r was made from inputs {rec.get('inputs_sha256')}, not the world's {world.get('npz_sha')}")
+    n = int(np.asarray(world["inputs"]["MCgen"]).shape[0])
+    if rec.get("rows") != n:
+        raise Refusal(f"{truth}: the record has {rec.get('rows')} rows, the world {n}")
     raw = Path(npy).read_bytes()
     if hashlib.sha256(raw).hexdigest() != rec.get("r_sha256"):
         raise Refusal(f"{truth}: {npy} is not the record's r_sha256")
     r = np.load(io.BytesIO(raw), allow_pickle=False)
-    if r.dtype != np.dtype("<f8") or r.shape != (rec["rows"],) or not np.all(np.isfinite(r)) or np.any(r < 0):
+    if r.dtype != np.dtype("<f8") or r.shape != (n,) or not np.all(np.isfinite(r)) or np.any(r < 0):
         raise Refusal(f"{truth}: r is {r.dtype} {r.shape}, or not finite and non-negative")
-    return r, rec
+    if hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest() != rec.get("applied_vector_sha256"):
+        raise Refusal(f"{truth}: the applied-vector sha256 does not recompute")
+    inputs = world["inputs"]
+    required = np.asarray(inputs["pass_reco"], bool) | np.asarray(inputs["pass_truth"], bool)
+    bad = int(np.sum(required & ~(r > 0)))
+    if bad:
+        raise Refusal(f"{truth}: A0 coverage: {bad} required rows have r <= 0")
+    return r, rec, rec_sha
 
 
 # ------------------------------------------------------------------------------------------------- the toy item
@@ -361,15 +421,33 @@ def declared_seeds(truth: str, n: int) -> list[int]:
     return list(ll5d.TOY_SEEDS[truth])[:n] if truth in REPLAY else [seed(truth, t, n) for t in range(n)]
 
 
-def toy_stage(a, world: dict, truth: str, readings, seeds, r, U, out_dir: Path, r_record: dict | None = None,
-              unfold_fn=None) -> list[str]:
-    """Writes one product per (reading, seed), in order; an existing product is kept (resumable, as run_unfold). A build
-    truth's r must come with its r-stage record (load_r), whose r_sha256 goes into every product's meta."""
+def toy_stage(a, world: dict, truth: str, readings, seeds, U, out_dir: Path, r_files=None, replay_r=None,
+              expected_record_sha256: str | None = None, unfold_fn=None) -> list[str]:
+    """Writes one product per (reading, seed), in order. A build truth takes ONLY its r-stage files (r_files = (npy,
+    record)) and gets r through load_r; a replay truth takes replay_r (ll5d.truths_r's). The meta carries the applied
+    vector's sha256 and the record FILE's sha256 that this call computed, and LL5D's writer digests. An existing product
+    is kept only if its meta records the same provenance; otherwise it is refused as stale (read a1-1)."""
     import hashlib
+    import json
+    import numpy as np
     _, toys, ll5d, ll5d_b, _ = _nd()
     import s5n_pseudo
-    if truth not in REPLAY and (r_record is None or r_record.get("truth") != truth):
-        raise Refusal(f"{truth}: a build truth's r must come with its r-stage record")
+    seeds = list(seeds)
+    readings = list(readings)
+    if truth in REPLAY:
+        if replay_r is None or r_files is not None:
+            raise Refusal(f"replay {truth}: takes replay_r only")
+        r, rec_sha = np.asarray(replay_r, float), None
+    else:
+        if r_files is None or replay_r is not None:
+            raise Refusal(f"{truth}: a build truth's r must come from its r-stage files (load_r)")
+        r, _, rec_sha = load_r(r_files[0], r_files[1], truth, world, expected_record_sha256)
+        base = SEED_BASE + BLOCK * k_of(truth)
+        ledger_check([(truth, k_of(truth), s - base, s) for s in seeds])
+    applied = hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest()
+    a1_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    prov = {"schema": TOY_SCHEMA, "truth": truth, "applied_vector_sha256": applied, "record_file_sha256": rec_sha,
+            "a1_toys_sha256": a1_sha}
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -377,16 +455,19 @@ def toy_stage(a, world: dict, truth: str, readings, seeds, r, U, out_dir: Path, 
         for s in seeds:
             target = out_dir / product_name(truth, reading, s)
             if target.exists():
+                with np.load(target, allow_pickle=False) as z:
+                    m = json.loads(str(z["meta"]))
+                want = dict(prov, reading=reading, seed=s)
+                if any(m.get(k) != v for k, v in want.items()):
+                    raise Refusal(f"{target.name}: a stale product (its provenance is not this call's)")
                 continue
             arrays, extra = toy_item(a, world, truth, reading, s, r, U, unfold_fn)
-            meta = {"schema": TOY_SCHEMA, "truth": truth, "k": None if truth in REPLAY else k_of(truth),
-                    "reading": reading, "seed": s, "config": toys.CONFIG, "iters": toys.ITERS,
-                    "estimator_seed": toys.ESTIMATOR_SEED, "threads": a.threads, **extra,
-                    "input_npz_sha256": world.get("npz_sha"), "r_record_sha256": None if r_record is None else
-                    hashlib.sha256(__import__("json").dumps(r_record, sort_keys=True).encode()).hexdigest(),
-                    "r_sha256": None if r_record is None else r_record["r_sha256"],
-                    "a1_toys_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                    "code_sha256": ll5d_b.code_digests()}
+            meta = {**prov, "k": None if truth in REPLAY else k_of(truth), "reading": reading, "seed": s,
+                    "config": toys.CONFIG, "iters": toys.ITERS, "estimator_seed": toys.ESTIMATOR_SEED,
+                    "threads": a.threads, **extra, "input_npz_sha256": world.get("npz_sha"),
+                    "bkg_dump_sha256": world.get("bkg_sha"), "pins_sha256": getattr(a, "expect_pins_sha256", None),
+                    "flux_table_sha256": getattr(a, "expect_flux_table_sha256", None),
+                    "tdw_ref_sha256": ll5d.TDW_REF_SHA256, "code_sha256": ll5d_b.code_digests()}
             s5n_pseudo.write_product(target, arrays, meta)
             written.append(target.name)
     return written
