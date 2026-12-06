@@ -582,9 +582,46 @@ class ToyItem(World):
             with self.assertRaisesRegex(A.Refusal, "D3 False.*GEANT_Neutron_0"):
                 A.denominator_identities(self.ns(), self.world(), {"passes": True})
 
+    def test_toy_preflight(self):
+        res = A.toy_preflight(self.ns(), self.world(), {"passes": True})
+        self.assertEqual((res["c_blind"], res["c_allow"], res["denominator"]), ({"bound_texts": 2}, True, True))
+        with self.assertRaisesRegex(A.Refusal, "bound commit"):
+            A.toy_preflight(self.ns(), self.world(), {"passes": True}, bound_commit="0" * 40)
+        real = A._git
+        with mock.patch.object(A, "_git", lambda *a: " M nd-unfolding/ll5d_b.py\n" if a[0] == "status" else real(*a)):
+            with self.assertRaisesRegex(A.Refusal, "not clean"):
+                A.toy_preflight(self.ns(), self.world(), {"passes": True})
+        with self.assertRaisesRegex(A.Refusal, "denominator"):
+            A.toy_preflight(self.ns(), self.world(), {"passes": False})
+        with mock.patch.dict(A.BOUND, {next(iter(A.BOUND)): "0" * 64}):
+            with self.assertRaisesRegex(A.Refusal, "C-BLIND"):
+                A.toy_preflight(self.ns(), self.world(), {"passes": True})
+
+    def test_clipping_order_composite_then_clip(self):
+        """Single universes each at weight 1 against a CV weight of 3: each is positive alone, but the composite
+        1 + (1 - 3) = -1 must clip to 0 (LL5D §3.3-§3.4); with a CV weight of 0.5 it is 1.5 and nothing clips."""
+        n, nb = self.inputs["w_truth"].shape[0], self.bkg["bkg_w"].shape[0]
+        for cv, want in ((3.0, 0.0), (0.5, 1.5)):
+            world = self.world()
+            world["inputs"] = dict(self.inputs, w_truth=np.full(n, cv), w_reco=np.full(n, cv))
+            world["bkg"] = dict(self.bkg, bkg_w=np.full(nb, cv))
+            single = lambda inputs, bkg, bank_cv, tag, zero, flux: ({"wt": np.ones(n), "wr": np.ones(n),  # noqa: E731
+                                                                     "bkgw": np.ones(nb)}, None)
+            with mock.patch.object(mc, "_single", single):
+                ui, ub, acc, _ = b.nature_inputs(world, self.load, ["MaRES_0", "Flux_0"], self.r["g18"])
+            np.testing.assert_array_equal(acc["wt"], np.full(n, 1.0 + (1.0 - cv)))
+            np.testing.assert_array_equal(ui["w_truth"], np.full(n, want))
+            np.testing.assert_array_equal(ui["w_reco"], np.full(n, want))
+            np.testing.assert_array_equal(ub["bkg_w"], np.full(nb, want))
+
     def test_no_draw_check(self):
         res = A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000)
         self.assertTrue(res["pass"], res)
+        res = A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000, U=self.U)
+        self.assertEqual((res["pass"], res["integrals_out"], res["x_t_finite_positive"]), (True, 0, True))
+        U0 = np.array(self.U, float).copy()
+        U0[3] = 0.0
+        self.assertFalse(A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000, U=U0)["x_t_finite_positive"])
         orig = mc.toy_experiment
         with mock.patch.object(mc, "toy_experiment",
                                lambda *a, **k: (orig(*a, **k)[0], np.asarray(orig(*a, **k)[1], float) * (1 + 1e-6))):

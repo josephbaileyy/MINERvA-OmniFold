@@ -389,7 +389,7 @@ def seed_check(central_xsec, seed_xsec, U) -> dict:
     return {"X_T": a}
 
 
-def no_draw_check(inputs: dict, bkg: dict, r, s: int) -> dict:
+def no_draw_check(inputs: dict, bkg: dict, r, s: int, U=None) -> dict:
     """C-NODRAW (rev 2 §7 A0's no-draw path, applied to A1): the toy path with no universe drawn (the nominal MC as the
     nature) reproduces the central truth under the comparison rule:
     |a_i - ref_i| <= 1e-9 |ref_i| + 1e-15 max|ref|, equal support masks, |sum a - sum ref| <= 1e-9 sum ref."""
@@ -401,7 +401,14 @@ def no_draw_check(inputs: dict, bkg: dict, r, s: int) -> dict:
     bins = int(np.sum(np.abs(a - ref) > 1e-9 * np.abs(ref) + 1e-15 * mx))
     masks = bool(np.array_equal(ref > 1e-15 * mx, a > 1e-15 * mx))
     norm = bool(abs(a.sum() - ref.sum()) <= 1e-9 * ref.sum())
-    return {"bins_out": bins, "masks_equal": masks, "norm_ok": norm, "pass": bins == 0 and masks and norm}
+    out = {"bins_out": bins, "masks_equal": masks, "norm_ok": norm, "pass": bins == 0 and masks and norm}
+    if U is not None:                       # §7 A0: the same rule on the 16 integrals, and X_T finite and positive
+        Xr, Xa = np.asarray(U, float) @ ref, np.asarray(U, float) @ a
+        xmx = float(np.max(np.abs(Xr)))
+        out["integrals_out"] = int(np.sum(np.abs(Xa - Xr) > 1e-9 * np.abs(Xr) + 1e-15 * xmx))
+        out["x_t_finite_positive"] = bool(np.all(np.isfinite(Xr)) and np.all(Xr > 0))
+        out["pass"] = out["pass"] and out["integrals_out"] == 0 and out["x_t_finite_positive"]
+    return out
 
 
 # ------------------------------------------------------------------------------- the toy-stage, inventory, capture
@@ -727,3 +734,25 @@ def denominator_identities(a, world: dict, d1: dict) -> dict:
         raise Refusal(f"STOP: the denominator identities fail: D1 {res['D1'].get('passes')}, D2 {res['D2']['passes']}, "
                       f"D3 {res['D3']['passes']} (differ {res['D3']['differ']}, not denom_nd {res['D3']['not_denom_nd']})")
     return res
+
+
+
+def _git(*args) -> str:
+    import subprocess
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=True).stdout
+
+
+def toy_preflight(a, world: dict, d1: dict, bound_commit: str | None = None) -> dict:
+    """The toy-stage's controls, wired (read a1-1): C-BLIND; the C-ALLOW hook installed; nd-unfolding and A1's directory
+    clean in tracked files, and HEAD equal to the r records' bound commit, so the bound LL5D / FD-1B modules are pinned
+    by commit; and LL5D's denominator identities as a STOP."""
+    blind = c_blind()
+    install_c_allow()
+    dirty = _git("status", "--porcelain", "--untracked-files=no", "--", "nd-unfolding", A1_REL).strip()
+    if dirty:
+        raise Refusal(f"the tracked tree is not clean: {dirty[:200]}")
+    head = _git("rev-parse", "HEAD").strip()
+    if bound_commit is not None and head != bound_commit:
+        raise Refusal(f"HEAD {head} is not the r records' bound commit {bound_commit}")
+    den = denominator_identities(a, world, d1)
+    return {"c_blind": blind, "c_allow": True, "head": head, "denominator": den["passes"]}
