@@ -27167,6 +27167,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_job.py	tr
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/fill_connect_u1.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/make_config_u1.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/mutants_eavail139_u1.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/mutants_u1_exempt_p.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/reads/u1-r1/DISPOSITIONS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/reads/u1-r1/agy/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -27212,6 +27213,11 @@ docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-2026120
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-20261205/test_connect_u1_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-20261205/test_make_config_u1_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-20261205/test_u1_job_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-20261206-exempt-p/mutants-u1-exempt-p-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-20261206-exempt-p/mutants-u1-exempt-p.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/local-20261206-exempt-p/test_connect_u1_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/test-fixtures/eav139-log-20261206/EAV139_LOG.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/test-fixtures/eav139-log-20261206/PROVENANCE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test-fixtures/p-fetch-SYNTHETIC/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test-fixtures/p-fetch-SYNTHETIC/out/b5/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test-fixtures/p-fetch-SYNTHETIC/out/b5/out/b5_ALL_v2.npz.eavail139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
