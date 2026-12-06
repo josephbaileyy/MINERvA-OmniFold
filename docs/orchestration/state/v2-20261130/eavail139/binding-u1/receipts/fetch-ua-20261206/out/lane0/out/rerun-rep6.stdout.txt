@@ -1,0 +1,5 @@
+{"out": "data_b31_j131.npz", "rc": 0, "seconds_unfold": 829.534}
+{"out": "data_b32_j132.npz", "rc": 0, "seconds_unfold": 871.448}
+{"out": "data_b33_j133.npz", "rc": 0, "seconds_unfold": 818.915}
+{"out": "data_b34_j134.npz", "rc": 0, "seconds_unfold": 831.909}
+{"out": "data_b35_j135.npz", "rc": 0, "seconds_unfold": 761.16}

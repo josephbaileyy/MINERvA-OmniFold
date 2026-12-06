@@ -1,0 +1,1 @@
+{"out": "S1_MaCCQE_1.npz", "rc": 0, "seconds_unfold": 757.888, "wt_over_cv_median": 1.0000000047706374, "denom_over_cv_total": 1.035838985318925, "bkgw_over_cv_total": 1.010589574323709}
