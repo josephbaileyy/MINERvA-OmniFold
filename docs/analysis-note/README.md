@@ -28,6 +28,8 @@ document and the PET note: not the posted analysis note or the primer. The recor
 document is built last, because its references into the note resolve through `main_note.aux`. The PDFs are generated outputs; the tracked sources and figures in this
 directory are the publication inputs.
 
+If biber exits with code 2 and no error line, right after "Found BibTeX data source", the shared biber-darwin unpack cache is broken (2026-12-06). Rebuild with `PAR_GLOBAL_TMPDIR` set to a fresh private directory of your own, remove that directory by its literal path afterwards, and leave the shared cache alone, because other sessions may be running biber.
+
 **Manual checks (not run by CI or `build_all.sh`).** Run these by hand when you touch the figure or file named,
 because they need an environment CI does not have:
 - **fig:eavailWband** (`figures/eavailW_band.pdf`):

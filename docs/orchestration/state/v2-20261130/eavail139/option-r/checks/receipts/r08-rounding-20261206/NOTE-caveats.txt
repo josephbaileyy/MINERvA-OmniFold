@@ -1,0 +1,2 @@
+SECOND CAVEAT (the director, 2026-12-06): FD-STAB's control (the source of cell_sd.control) is on the stability pseudo-input, not on data. The approved script (0b86fad2) prints only the first caveat (a rounding-scale perturbation of a fixed input is not the 139.57 MeV input change); this note carries the second.
+INPUTS: csize-unfolded.json from ~/csize-u-wt (#1772, a4088950); fd_stab.json and ens1_stage1.json written from origin/main by git show, each checked by the script against its pinned sha256.
