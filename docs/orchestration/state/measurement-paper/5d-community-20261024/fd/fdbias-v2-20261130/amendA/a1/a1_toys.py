@@ -298,6 +298,35 @@ def toy_item(a, world: dict, truth: str, reading: str, s: int, r, U, unfold_fn=N
     return ll5d_b.check_finite(arrays), meta
 
 
+def central_item(a, world: dict, truth: str, role: str, r, unfold_fn=None):
+    """§2's per-truth unfolds: the central unfold at estimator seed 42 (role "central"; its x̂_T feeds the lateral
+    surrogate) and the seed-45 check (role "seed"). ll5d_b.run_item's central/seed branch (ll5d_b.py:239-252) with r
+    given; LL5D's 175 rebuilt blocks are omitted (§2)."""
+    import numpy as np
+    mc, toys, ll5d, ll5d_b, sa = _nd()
+    if role not in ("central", "seed"):
+        raise Refusal(f"central_item takes role central or seed, not {role!r}")
+    if truth not in REPLAY:
+        k_of(truth)
+    inputs, bkg = world["inputs"], world["bkg"]
+    exp, x_true = mc.mean_experiment(inputs, bkg, r)
+    est = ll5d_b.SEED_CHECK if role == "seed" else toys.ESTIMATOR_SEED
+    xs, ev = (unfold_fn or mc._unfold_s1)(exp, a.threads, est)
+    arrays = {"xsec_flat": xs.ravel(order="C"), "xtrue_flat": np.asarray(x_true, float).ravel(order="C")}
+    return ll5d_b.check_finite(arrays), dict(ev)
+
+
+def seed_check(central_xsec, seed_xsec, U) -> dict:
+    """§2's seed-45 check, as ll5d_b.remade applies it: U x̂ at seed 45 must equal U x̂ at seed 42 exactly; a
+    difference is a refusal."""
+    import numpy as np
+    a = np.asarray(U, float) @ np.asarray(central_xsec, float)
+    b_ = np.asarray(U, float) @ np.asarray(seed_xsec, float)
+    if not np.array_equal(a, b_):
+        raise Refusal("the seed check failed: estimator seed 45 differs from 42 at T")
+    return {"X_T": a}
+
+
 def no_draw_check(inputs: dict, bkg: dict, r, s: int) -> dict:
     """C-NODRAW (rev 2 §7 A0's no-draw path, applied to A1): the toy path with no universe drawn (the nominal MC as the
     nature) reproduces the central truth under the comparison rule:

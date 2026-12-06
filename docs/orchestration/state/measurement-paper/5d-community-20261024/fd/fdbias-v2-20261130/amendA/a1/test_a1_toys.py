@@ -263,6 +263,25 @@ class ToyItem(World):
                 same(self, arrays, ref_a, f"arrays {reading} {s}")
                 same(self, meta, ref_m, f"meta {reading} {s}")
 
+    def test_central_and_seed_items_equal_ll5d_b_run_item_bitwise(self):
+        for role in ("central", "seed"):
+            arrays, meta = A.central_item(self.ns(), self.world(), "g18", role, self.r["g18"], fake_unfold)
+            with mock.patch.object(mc, "_unfold_s1", fake_unfold):
+                ref_a, ref_m = b.run_item(self.ns(truth="g18"), self.world(), role, "T")
+            same(self, arrays, ref_a, role)
+            same(self, meta, ref_m, role)
+        with self.assertRaisesRegex(A.Refusal, "role central or seed"):
+            A.central_item(self.ns(), self.world(), "g18", "block", self.r["g18"], fake_unfold)
+
+    def test_seed_check(self):
+        c, _ = A.central_item(self.ns(), self.world(), "W1", "central", self.r["g18"], lambda e, t, s: fake_unfold(e, t, 42))
+        s45, _ = A.central_item(self.ns(), self.world(), "W1", "seed", self.r["g18"], lambda e, t, s: fake_unfold(e, t, 42))
+        np.testing.assert_array_equal(A.seed_check(c["xsec_flat"], s45["xsec_flat"], self.U)["X_T"],
+                                      np.asarray(self.U, float) @ c["xsec_flat"])
+        s45b, _ = A.central_item(self.ns(), self.world(), "W1", "seed", self.r["g18"], fake_unfold)   # seed 45 differs
+        with self.assertRaisesRegex(A.Refusal, "seed check failed"):
+            A.seed_check(c["xsec_flat"], s45b["xsec_flat"], self.U)
+
     def test_seed_blocks(self):
         self.run_a1("W1", "minus2", 4_806_000)
         for truth, s in (("W1", 4_805_999), ("W1", 4_807_000), ("W1", G[0]), ("g18", 4_806_000)):

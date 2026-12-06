@@ -49,6 +49,8 @@ MUTANTS = [
     ("prepare-twice-ok", "    if _PREPARED:\n", "    if False:\n"),
     ("prepare-r-twice-ok", "    if _PREPARED_R:\n", "    if False:\n"),
     ("fine-guard-off", '    if truth in FINE and external_npz != "A0-N":\n', "    if False:\n"),
+    ("central-seed-swapped", 'est = ll5d_b.SEED_CHECK if role == "seed" else toys.ESTIMATOR_SEED', 'est = toys.ESTIMATOR_SEED'),
+    ("seed-check-off", "    if not np.array_equal(a, b_):\n", "    if False:\n"),
     ("order-swapped", 'TRUTHS = ("nominal", "A7_mnvtune", "W2"', 'TRUTHS = ("A7_mnvtune", "nominal", "W2"'),
 ]
 
