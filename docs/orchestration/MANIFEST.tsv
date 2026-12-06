@@ -27598,6 +27598,11 @@ docs/orchestration/state/v2-20261130/eavail139/open-item/reads/price-l135/model.
 docs/orchestration/state/v2-20261130/eavail139/open-item/reads/price-l135/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/open-item/reads/price-l135/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/open-item/reads/price-l135/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/build-report.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/build_manifest.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/items.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/manifest.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/test_build_manifest.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/csize_prior.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-prior-20261204/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/receipts/csize-prior-20261204/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
