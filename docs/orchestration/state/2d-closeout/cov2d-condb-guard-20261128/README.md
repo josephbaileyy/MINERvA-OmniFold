@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 8a (cov2d, 2026-12-06)
+# cov2d condition-(b) guard, rev 8b (cov2d, 2026-12-06)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -196,6 +196,22 @@ into 8a. Rev 7.1 was guard sha256 c46552ba88df931833c8a1e250a349dab156237fc5c821
   pin copies held no digit names).
 - Results: 275 checks ALL PASS, and 83 of 83 mutants killed.
 - Rev 8b adds the IBUCOV-F bulk's names and pairs after its submit.
+
+**Rev 8b (2026-12-06)** exempts tier3-design's IBUCOV-F GPU bulk, the four jobs its connect printed (exempt-pairs.txt):
+`62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4`. Rev 8a was guard sha256 accdb8c6d4081a48b1543e2ed125411ca3b0ddacc6a3965d6f7b1bc7dcf537d7.
+- **Basis.** cov2d's full fence at M6 6eff18d0 (launcher 27a7a8a8, driver 1eadc334) found no protected relation and no
+  CFS path. All 1132 units (central, uni, lat, rep) read only the namespace's staging root under ref_c2c1.tfile_guard;
+  `$UNI` is the staged copy, and the universe units pass the staged `$FLUXU`. The jobs write only out-bulk, jobs/ and
+  their slurm .out.
+- `EXEMPT_NAMES` gains `ibucovf_gpu_bulk_1` to `ibucovf_gpu_bulk_4`. `EXEMPT_PAIRS` becomes the four pairs, which drops
+  the spent pair `62732369:eav139_u1a` (COMPLETED, per the rev 8a guard at 2026-12-06T08:50:58Z).
+- Test cases: each pair clears while PENDING or RUNNING, and all four at once clear (with the spent U-A row COMPLETED
+  too). These refuse: an id under another pair's name, a longer and a shorter name, the name with another id, the
+  upper-case name, a second row for one pair, the spent U-A, P, smoke, gpurepro, PTMC and manifest pairs while live, and
+  the pairs alongside another live ibucovf or eav139 row.
+- Results: 302 checks ALL PASS, and 89 of 89 mutants killed. The pin-value mutants were rewritten for the new pins; new
+  ones drop each bulk name from the closed set, drop pair 1 or pair 4, swap the names of pairs 1 and 2, and keep the
+  spent U-A pair. Window wrapper re-pinned to guard 350b8afa (wrapper sha256 916f3cc0), harness 71 of 71 PASS.
 
 Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5bedf60bf1, merged at main fab5e18c
 (#1489).
