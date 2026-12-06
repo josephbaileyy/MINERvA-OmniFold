@@ -1,0 +1,16 @@
+# bank_rowid.py sha256 be3a80f57274adc3349c5f891da19109ad20b7f5b0791f321de94b04443eb785; test_bank_rowid.py sha256 2072118d870ac9e402a6d45c4b4c7a46a735e9b35181b66da6024b7d085ad431; mutants_bank_rowid.py sha256 1f922a5e12f241debb63fba5023cfe3eb3ccfac9f7b3bd0ac9548b7ebd0c3f6b; 2026-12-06T04:19:46Z
+BASELINE rc=0 failed=[]
+regular-file-check-gone: KILLED rc=1 by=['test_symlink_refused']
+nlink-check-gone: KILLED rc=1 by=['test_hard_link_refused']
+size-check-gone: KILLED rc=1 by=['test_size_refused']
+fstat-check-gone: KILLED rc=1 by=['test_fstat_mismatch_refused']
+pin-check-gone: KILLED rc=1 by=['test_pin_mismatch_never_hashes_rows']
+identity-after-gone: KILLED rc=1 by=['test_identity_change_refused']
+key-order-swapped: KILLED rc=1 by=['test_constants', 'test_hashes_and_identity', 'test_main_success_reads_the_constant_path', 'test_row_order_matters']
+header-dropped: KILLED rc=1 by=['test_hashes_and_identity', 'test_main_success_reads_the_constant_path', 'test_row_order_matters']
+missing-key-check-gone: KILLED rc=1 by=['test_missing_array_refused']
+rowid-on-mismatch: KILLED rc=1 by=['test_pin_mismatch_never_hashes_rows']
+main-rc0-on-refusal: KILLED rc=1 by=['test_main_refusal_is_rc3_with_json']
+main-default-path: KILLED rc=1 by=['test_main_success_reads_the_constant_path']
+TALLY killed=12 survived=0 of 12
+RC=0

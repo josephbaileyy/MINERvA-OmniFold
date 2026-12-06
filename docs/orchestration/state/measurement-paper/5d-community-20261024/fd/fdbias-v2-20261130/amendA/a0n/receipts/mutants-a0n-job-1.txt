@@ -1,0 +1,4 @@
+# mutants_a0n_job.py b3466f42ad9924fd5dcb356119bfd2e609fab0999acf2ce2a2c8f1474ff3be82 on a0n_job.py 6433e74459a9e47e700028ec499e21d69c94e9d7b1478266f1618b13df3e909a, test_a0n_job.py b512cb67f3e8250885ac4650bfc1701959465450872230d666f02514052d0083; head 4f2538988a4a62de0cbd32addf9389b184eb07c7; output file last written 2026-12-06T08:27:31Z, nice 10, threads 1
+baseline: rc=1 failed=['test_all_pass', 'test_canary_fail_stops_after_canaries', 'test_canary_refusal_stops', 'test_full_phase_fail_completes', 'test_inputs_pin_mismatch_refuses_before_any_product', 'test_missing_product_fails_its_truth', 'test_self_wall_stops', 'test_strict_row_is_read_strict', 'test_undeclared_fine_rho_trips_the_fence']
+RC=2 (the unmutated copy must pass)
+RC=2

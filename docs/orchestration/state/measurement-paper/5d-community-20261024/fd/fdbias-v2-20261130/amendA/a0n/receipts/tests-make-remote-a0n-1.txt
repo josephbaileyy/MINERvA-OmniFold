@@ -1,0 +1,13 @@
+# head 7affe9170836409fe4999b3cbf0dba2e7cd57c36 + uncommitted; make_remote_a0n.py ce4e67ef2633d60259c2fde8fb57e874fa03cd3d45c12e794e6e6e979d134866; make_fine_inputs.py 153b0af96ce2faef0696a7d662014e724371d5dea2ba8dbc4e0754f99395515c; 2026-12-06T06:54:06Z
+test_build_refuses_a_wrong_fine_map (__main__.TestBuilders.test_build_refuses_a_wrong_fine_map) ... ok
+test_committed_remote_is_a_fresh_build (__main__.TestBuilders.test_committed_remote_is_a_fresh_build) ... ok
+test_fine_inputs_recompute_from_committed_sources (__main__.TestBuilders.test_fine_inputs_recompute_from_committed_sources) ... ok
+test_fine_map_pin_read_from_s1_assemble (__main__.TestBuilders.test_fine_map_pin_read_from_s1_assemble) ... ok
+test_remote_embeds_exact_inputs (__main__.TestBuilders.test_remote_embeds_exact_inputs) ... ok
+test_remote_parses_as_36 (__main__.TestBuilders.test_remote_parses_as_36) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.201s
+
+OK
+RC=0

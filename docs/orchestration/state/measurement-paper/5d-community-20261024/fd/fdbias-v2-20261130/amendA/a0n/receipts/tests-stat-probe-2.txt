@@ -1,0 +1,15 @@
+# head 2167dccef345e1f0d1a2b033a5680582e17564c0 + uncommitted; stat_probe.py 2ab783541ddefba1f594123b69a5a9770b07ed0694c446fa540d59fc4328305c; probe-remote.py 22e026c5988d4156a3f60882a559baefc61f16f4fa95ee9c7e6ec1b407cb2e91; connect-probe.sh 04f097ddc5ce7ed17ba87393ddc5fc4bf1cda2203067ed1cce6302c76949adee; test_stat_probe.py 53ade26d2d1b433b070dedb893bb410fd437f9086be9a0ecc237caf11c60e9e4; 2026-12-06T04:40:26Z
+test_committed_readset_and_check (__main__.Committed.test_committed_readset_and_check) ... ok
+test_main_check_and_refusal (__main__.Committed.test_main_check_and_refusal) ... ok
+test_runs_on_36 (__main__.Python36.test_runs_on_36) ... ok
+test_check_refuses_every_relation (__main__.Synthetic.test_check_refuses_every_relation) ... ok
+test_probe_never_opens_or_lists (__main__.Synthetic.test_probe_never_opens_or_lists) ... ok
+test_probe_present_absent_and_sizes (__main__.Synthetic.test_probe_present_absent_and_sizes) ... ok
+test_readset_pin_and_count (__main__.Synthetic.test_readset_pin_and_count) ... ok
+test_symlink_is_reported_not_followed (__main__.Synthetic.test_symlink_is_reported_not_followed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.068s
+
+OK
+RC=0
