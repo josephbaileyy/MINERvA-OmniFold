@@ -117,14 +117,14 @@ for t in A.FINE:
     try:
         with A.truth_session(t):
             fine[t] = "opened"
-    except A.Refusal as e:
-        fine[t] = "refused: " + str(e)
+    except Exception as e:                      # any refusal class is recorded; the test checks A1's own message
+        fine[t] = "refused: %s: %s" % (type(e).__name__, e)
 out["fine"] = fine
 try:
     A.prepare_r()
     out["prepare_twice"] = "ran"
-except A.Refusal as e:
-    out["prepare_twice"] = "refused: " + str(e)
+except Exception as e:
+    out["prepare_twice"] = "refused: %s: %s" % (type(e).__name__, e)
 import hashlib, pathlib
 rdir = pathlib.Path(sys.argv[3])
 arrs = {k: inputs[k] for k in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd", "flux")}
@@ -136,18 +136,15 @@ npz = rdir / "inputs.npz"
 np.savez(npz, **arrs)
 pin = hashlib.sha256(npz.read_bytes()).hexdigest()
 out["npz"], out["pin"] = str(npz), pin
-try:
-    A.r_stage("W3", npz, "0" * 64, rdir)
-    out["bad_pin"] = "ran"
-except A.Refusal as e:
-    out["bad_pin"] = "refused: " + str(e)
-rec = A.r_stage("W1", npz, pin, rdir)
-out["r_record"] = rec
-try:
-    A.r_stage("W1", npz, pin, rdir)
-    out["r_overwrite"] = "ran"
-except A.Refusal as e:
-    out["r_overwrite"] = "refused: " + str(e)
+def attempt(fn):
+    try:
+        return "ran", fn()
+    except Exception as e:
+        return "refused: %s: %s" % (type(e).__name__, e), None
+out["bad_pin"] = attempt(lambda: A.r_stage("W3", npz, "0" * 64, rdir))[0]
+status, rec = attempt(lambda: A.r_stage("W1", npz, pin, rdir))
+out["r_status"], out["r_record"] = status, rec
+out["r_overwrite"] = attempt(lambda: A.r_stage("W1", npz, pin, rdir))[0]
 out["cov2d_modules_at_exit"] = sorted(n for n, m in sys.modules.items()
                                       if "2d-unfolding/cov2d/" in (getattr(m, "__file__", None) or ""))
 out["ll5d_loaded"] = "ll5d" in sys.modules or "fd_1b_c2" in sys.modules
@@ -203,7 +200,8 @@ class Dispatch(unittest.TestCase):
 
     def test_a_fine_ratio_is_refused_without_a0n(self):
         for t in A.FINE:
-            self.assertTrue(self.out["fine"][t].startswith("refused: ") and "fine ratio" in self.out["fine"][t], t)
+            self.assertEqual(self.out["fine"][t], "refused: Refusal: %s is a fine ratio: its rho npz is on pscratch; "
+                             "pass external_npz='A0-N' on NERSC" % t, t)
 
     @classmethod
     def tearDownClass(cls):
@@ -222,12 +220,13 @@ class Dispatch(unittest.TestCase):
         self.assertEqual((rec["external_npz"], rec["rho_npz_sha256"]), (None, None))
         self.assertEqual(set(rec["code_sha256"]) >= {"fdbias_core", "adapter_i", "fd_1b_toys", "s5e_candidate",
                                                      "s5n_pseudo", "s5c_unfold", "a1_toys"}, True)
-        self.assertTrue(self.out["bad_pin"].startswith("refused: ") and "is not the pin" in self.out["bad_pin"])
+        self.assertTrue(self.out["bad_pin"].startswith("refused: Refusal: ") and "is not the pin" in self.out["bad_pin"])
+        self.assertEqual(self.out["r_status"], "ran")
         self.assertRegex(rec["ratio_pin"], "^[0-9a-f]{64}$")
         self.assertTrue(rec["read_set"])
         import hashlib
         self.assertEqual(hashlib.sha256((self.rdir / "r_W1.npy").read_bytes()).hexdigest(), rec["r_sha256"])
-        self.assertTrue(self.out["r_overwrite"].startswith("refused: "))
+        self.assertTrue(self.out["r_overwrite"].startswith("refused: Refusal: refusing to overwrite"))
 
     def test_load_r_round_trip(self):
         r, rec, rsha = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", self.world())
@@ -273,7 +272,7 @@ class Dispatch(unittest.TestCase):
                 A.r_stage("W1", Path(d) / "x.npz", "ab" * 32, Path(d))
 
     def test_prepare_runs_once(self):
-        self.assertEqual(self.out["prepare_twice"].split(":")[0], "refused")
+        self.assertTrue(self.out["prepare_twice"].startswith("refused: Refusal: prepare_r() has already run"))
 
     def test_r_for_refuses_a_bad_shape(self):
         class S:
