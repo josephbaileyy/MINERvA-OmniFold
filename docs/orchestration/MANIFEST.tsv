@@ -25318,6 +25318,8 @@ docs/orchestration/state/note-readability-20261204/r10-r11/codex-err-full-sha256
 docs/orchestration/state/note-readability-20261204/r10-r11/codex-school2-err-head.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/codex-school2-out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/prompt.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r11v4/FINAL-R11v4.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/r11v4/README.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r12-port/README.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/FINAL-R9.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r9-flux/codex-err-full-sha256.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
