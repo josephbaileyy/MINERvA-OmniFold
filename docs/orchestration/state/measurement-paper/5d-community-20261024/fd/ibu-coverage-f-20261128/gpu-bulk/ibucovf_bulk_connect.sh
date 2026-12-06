@@ -48,7 +48,7 @@ P=$(cd "$D/.." && pwd -P) || { echo "REFUSED: cannot resolve the package directo
 GPU=$D/ibucovf_gpu.py; BULK=$D/ibucovf_bulk.py; DECIDE=$P/ibucov_f_decide.py; JOBS=$P/ibucov_f_jobs.py
 REMOTE=$P/ibucov_f_remote.py; CONFIG=$P/config.json; PLAN=$D/bulk-plan-$ROUTE.json
 GPU_SHA=e03fc849a468205bdc876c71ff7f0aeffccff9bf4b4833b8366f5da04cbf9f9e
-BULK_SHA=f24548fea47ce10cdadb10fe12656db49d2bcbf0306f2f8525f025bd5a679cac
+BULK_SHA=eb006ca05ed17f20622d3f1fbc25d0af52b6647f6f528402c1dcd090d34ad919
 PLAN_GPU_SHA=711f9280ecef5a9d8c8e689879c9b5957c855c5a1d65625cb1a8a3a76d26d382
 PLAN_CPU_SHA=1e6870b72cf13e543e25d9c04b4c508d3e84f386359dde6532ae9c21a9f934dc
 DECIDE_SHA=a080e7ac9dd796bc96044814d7888cf642e3a31c9ff236ce852df9064b58d833

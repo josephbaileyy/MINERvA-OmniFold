@@ -1,0 +1,26 @@
+script sha256 da419d067296d64d085fc008909a2e4bbc358279166fdf44d39b245459e353aa
+run-1 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/run-1/gen.json sha256 f132d35a497dda590aef24198a742c872ab6f36b818dce2553acf6b3639d14bc
+run-2 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/run-2/gen.json sha256 cb46dbe1b542f5504923bf159787cab3072f1db432b152d210f199ada775b9f9
+PROVENANCE	list	.argv
+PROVENANCE	value	.code_sha256
+DECLARED	value	.gen.c_prev3.compared
+DECLARED	value	.gen.nuwro_note
+DECLARED	value	.gen.regions.a.contrasts.gib.label
+DECLARED	value	.gen.regions.a.contrasts.tune.label
+DECLARED	value	.gen.regions.a1.contrasts.gib.label
+DECLARED	value	.gen.regions.a1.contrasts.tune.label
+DECLARED	value	.gen.regions.a2.contrasts.gib.label
+DECLARED	value	.gen.regions.a2.contrasts.tune.label
+DECLARED	value	.gen.regions.b.contrasts.gib.label
+DECLARED	value	.gen.regions.b.contrasts.tune.label
+DECLARED	value	.gen.regions.b1.contrasts.gib.label
+DECLARED	value	.gen.regions.b1.contrasts.tune.label
+DECLARED	value	.gen.regions.b2.contrasts.gib.label
+DECLARED	value	.gen.regions.b2.contrasts.tune.label
+DECLARED	value	.gen.regions.c1.contrasts.gib.label
+DECLARED	value	.gen.regions.c1.contrasts.tune.label
+DECLARED	value	.gen.regions.c2.contrasts.gib.label
+DECLARED	value	.gen.regions.c2.contrasts.tune.label
+PROVENANCE	value	.schema
+TOTAL differences=21 declared=18 provenance=3 undeclared=0
+rc=0

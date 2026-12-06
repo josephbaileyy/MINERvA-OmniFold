@@ -1,0 +1,16 @@
+# All in ~/ibucovf-a5r43-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/gpu-bulk,
+# with OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1.
+# suites, at 4288435c, started 2026-12-05T21:23:20Z:
+nohup caffeinate -i nice -n 10 python3 -I -B test_ibucovf_bulk.py < /dev/null > suite-bulk-a5r43.txt 2>&1 &
+nohup caffeinate -i nice -n 10 python3 -I -B test_ibucovf_gpu.py < /dev/null > suite-gpu-a5r43.txt 2>&1 &
+# targeted mutants, first attempt, runner sha256 16ccd547856a679c31cd2f6386d1f88b7194765f8e811a80f4225b9057edbeaa
+# (CLASSES without BulkRev43), started with the suites: refused CLASS-LIST before any mutant, mutation-a5r43-refused-classlist.txt
+nohup caffeinate -i nice -n 10 python3 -I -B mutants_ibucovf_bulk.py a43-log-cap a43-append-cap b-log-limit-off < /dev/null > mutation-a5r43-refused-classlist.txt 2>&1 &
+# targeted mutants, runner sha256 f2565daaa11eb8aa489acae263a05f7e91d5c51d2304c64cec3caa0a98c1941d (the tree committed
+# at 8ea69f31), started 2026-12-05T23:26:07Z, rc 0:
+caffeinate -i nice -n 10 python3 -I -B mutants_ibucovf_bulk.py a43-log-cap a43-append-cap b-log-limit-off < /dev/null > mutation-a5r43.txt 2>&1
+# A1 anchor check, M5 against the merged head 603a21e0 (gate names: ../gate-a5m5-20261205/a5-remainder-{bulk,gpu}.txt), rc 0:
+python3 -I -B anchor_check_m6.py ~/ibucovf-a5r43-wt 025b0f6936a5dc35421409d3f7abe461cbd0f426 603a21e0bcace8060dac04ebd0d91aa8a4406747 a5-remainder-bulk.txt a5-remainder-gpu.txt > anchor-check-603a21e0.txt
+# negative control, rc 1 as it must be:
+python3 -I -B anchor_check_m6.py ~/ibucovf-a5r43-wt 025b0f6936a5dc35421409d3f7abe461cbd0f426 603a21e0bcace8060dac04ebd0d91aa8a4406747 negative-names-bulk.txt negative-names-gpu.txt > anchor-check-negative-603a21e0.txt
+# anchor-check-4288435c.txt is the same check against 4288435c, run 2026-12-05 21:24Z (before the runner fix and the main merge); identical lines.
