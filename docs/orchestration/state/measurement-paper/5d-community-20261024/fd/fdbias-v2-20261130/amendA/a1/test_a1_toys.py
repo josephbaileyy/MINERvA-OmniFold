@@ -95,6 +95,7 @@ inputs = {"MCgen": gen, "MCreco": gen + rng.normal(0, 0.05, gen.shape).astype(np
           "pass_reco": rng.random(rows) > 0.2, "pass_truth": rng.random(rows) > 0.05,
           "w_truth": rng.uniform(0.5, 1.5, rows).astype(np.float32), "w_reco": rng.uniform(0.5, 1.5, rows).astype(np.float32),
           "edges": edges, "denom_nd": np.full(shape, 7.0), "flux": np.full(shape[0], 1e-8)}
+A.prepare()
 out = {"routes": {t: [m.NAME for m in A.adapters_for(t)] for t in ("nominal", "W1", "A7_gibuu", "closure_nuwro")}}
 for t in ("nominal", "W1", "W2", "W3", "stage0c_gibuu", "A7_mnvtune"):
     try:
@@ -112,6 +113,11 @@ for t in A.FINE:
     except A.Refusal as e:
         fine[t] = "refused: " + str(e)
 out["fine"] = fine
+try:
+    A.prepare()
+    out["prepare_twice"] = "ran"
+except A.Refusal as e:
+    out["prepare_twice"] = "refused: " + str(e)
 print(json.dumps(out))
 """
 
@@ -143,6 +149,9 @@ class Dispatch(unittest.TestCase):
     def test_a_fine_ratio_is_refused_without_a0n(self):
         for t in A.FINE:
             self.assertTrue(self.out["fine"][t].startswith("refused: ") and "fine ratio" in self.out["fine"][t], t)
+
+    def test_prepare_runs_once(self):
+        self.assertEqual(self.out["prepare_twice"].split(":")[0], "refused")
 
     def test_r_for_refuses_a_bad_shape(self):
         class S:

@@ -151,6 +151,23 @@ def _nd():
     return mc, toys, ll5d, ll5d_b, sa
 
 
+_PREPARED = []
+
+
+def prepare() -> None:
+    """The LL5D toy path's one-time setup, exactly as ll5d_b.run_unfold does it before any item (ll5d_b.py:296-298):
+    clear fd_1b_inv's open log, then s5e_candidate.install(fd_1b_toys.CONFIG), which installs ratio_nd into s5n_pseudo
+    (W2 and W3's truth model). Once per process: install wraps s5n_pseudo's functions, so a second call is refused."""
+    if _PREPARED:
+        raise Refusal("prepare() has already run in this process")
+    mc, toys, ll5d, ll5d_b, sa = _nd()
+    import fd_1b_inv as inv
+    import s5e_candidate
+    inv.OPENED.clear()
+    s5e_candidate.install(toys.CONFIG)
+    _PREPARED.append(toys.CONFIG)
+
+
 def check_seed(truth: str, s: int) -> None:
     """A replay truth takes only LL5D's declared seeds; a build truth only seeds in its own §9 block."""
     _, _, ll5d, _, _ = _nd()
