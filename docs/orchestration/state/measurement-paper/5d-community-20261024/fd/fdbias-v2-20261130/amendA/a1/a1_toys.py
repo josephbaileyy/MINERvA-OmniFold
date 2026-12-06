@@ -185,6 +185,9 @@ def r_stage(truth: str, inputs: dict, inputs_sha256: str, out_dir: Path, externa
     raw = buf.getvalue()
     rec = {"schema": R_SCHEMA, "truth": truth, "k": k_of(truth), "bound_commit": bound.commit, "ratio_pin": pin,
            "inputs_sha256": inputs_sha256, "rows": int(r.shape[0]), "r_sha256": hashlib.sha256(raw).hexdigest(),
+           # (b1) §3's partition operand: the applied vector's sha256 over canonical float64 little-endian bytes in
+           # row order; a same-law pair has equal values (AMENDMENT-A-BUILDSET-DRAFT-20261202.md:93-96)
+           "applied_vector_sha256": hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest(),
            "zeros": int(np.sum(r == 0)), "read_set": list(bound.read_set)}
     with open(npy, "xb") as f:
         f.write(raw)

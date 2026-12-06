@@ -102,7 +102,8 @@ for t in ("nominal", "W1", "W2", "W3", "stage0c_gibuu", "A7_mnvtune"):
         with A.truth_session(t) as (sess, bound):
             r = A.r_for(sess, t, inputs)
         out[t] = {"shape": list(r.shape), "all_ones": bool(np.all(r == 1.0)), "finite": bool(np.all(np.isfinite(r))),
-                  "commit": bound.commit}
+                  "commit": bound.commit,
+                  "canonical": __import__("hashlib").sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest()}
     except Exception as e:
         out[t] = {"error": "%s: %s" % (type(e).__name__, e)}
 fine = {}
@@ -161,6 +162,18 @@ class Dispatch(unittest.TestCase):
             # nominal is r = 1 by definition; A7_mnvtune is the tune's own null (null-mnvtune_v1-J.json: numerator and
             # denominator are the same file and every rho is 1.0), so its r is 1 too
             self.assertEqual(rec["all_ones"], t in ("nominal", "A7_mnvtune"), t)
+
+    def test_same_law_pair_has_equal_applied_vectors(self):
+        """(b1) §1/§3's premise, on synthetic inputs through the bound dispatch: nominal and A7_mnvtune apply the
+        identical vector (equal canonical sha256); W1 does not."""
+        self.assertEqual(self.out["nominal"]["canonical"], self.out["A7_mnvtune"]["canonical"])
+        self.assertNotEqual(self.out["nominal"]["canonical"], self.out["W1"]["canonical"])
+
+    def test_record_carries_the_canonical_applied_vector_sha(self):
+        r, rec = A.load_r(self.rdir / "r_W1.npy", self.rdir / "r_W1.json", "W1", "ab" * 32)
+        import hashlib
+        self.assertEqual(rec["applied_vector_sha256"], hashlib.sha256(np.ascontiguousarray(r, "<f8").tobytes()).hexdigest())
+        self.assertEqual(rec["applied_vector_sha256"], self.out["W1"]["canonical"])
 
     def test_a_fine_ratio_is_refused_without_a0n(self):
         for t in A.FINE:
@@ -276,6 +289,12 @@ class ToyItem(World):
         self.assertEqual(m1["universes"], m2["universes"])
         self.assertFalse(np.array_equal(a1["xtrue_flat"], a2["xtrue_flat"]))
 
+    def test_ut_stop_on_a_zero_cell(self):
+        U = np.array(self.U, float).copy()
+        U[5] = 0.0
+        with self.assertRaisesRegex(A.Refusal, "STOP U·T <= 0: W1 all seed 4806006, cells \\[5\\]"):
+            self.run_a1("W1", "all", 4_806_006, U=U)
+
     def test_ut_stop(self):
         U = np.array(self.U, float).copy()
         U[3] = -np.abs(U[3])
@@ -341,8 +360,19 @@ class ToyItem(World):
             with self.assertRaisesRegex(A.Refusal, "extra"):
                 A.inventory(Path(d), "W1", "minus2", [4_806_000])
             (Path(d) / "a1_W1_toy_minus2_4806009.npz.partial-1.npz").write_bytes(b"x")
-            with self.assertRaisesRegex(A.Refusal, "partial"):
+            with self.assertRaisesRegex(A.Refusal, "^partial products are present"):
                 A.inventory(Path(d), "W1", "minus2", [4_806_000, 4_806_001])
+
+    def test_no_draw_norm_separates_from_the_bins(self):
+        """Every bin just inside its tolerance, all deviating upward: the bins pass, the normalization does not
+        (the sum's deviation is 1e-9 sum ref plus the floors)."""
+        ref = np.asarray(mc.mean_experiment(self.inputs, self.bkg, self.r["g18"])[1], float)
+        mx = float(np.max(np.abs(ref)))
+        shifted = ref + (1e-9 * np.abs(ref) + 0.5e-15 * mx)
+        orig = mc.toy_experiment
+        with mock.patch.object(mc, "toy_experiment", lambda *a, **k: (orig(*a, **k)[0], shifted)):
+            res = A.no_draw_check(self.inputs, self.bkg, self.r["g18"], 4_801_000)
+        self.assertEqual((res["bins_out"], res["masks_equal"], res["norm_ok"], res["pass"]), (0, True, False, False))
 
     def test_denominator_identities(self):
         res = A.denominator_identities(self.ns(), self.world(), {"passes": True})
@@ -403,7 +433,26 @@ print(json.dumps(out))
 """
 
 
+PREPARE_SCRIPT = r"""
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("a1", sys.argv[1]); A = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(A)
+A.prepare()
+try:
+    A.prepare()
+    print("ran")
+except A.Refusal as e:
+    print("refused: " + str(e))
+"""
+
+
 class Controls(unittest.TestCase):
+    def test_prepare_runs_once(self):
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", PREPARE_SCRIPT, str(MOD)], capture_output=True, text=True,
+                           timeout=300, env=dict(os.environ))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(p.stdout.strip().splitlines()[-1].startswith("refused: prepare() has already run"), p.stdout)
+
     def test_c_blind(self):
         self.assertEqual(A.c_blind(), {"bound_texts": 2})
         rel = next(iter(A.BOUND))
