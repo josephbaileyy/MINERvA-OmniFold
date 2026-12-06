@@ -12,7 +12,7 @@ RESERVE=300                 # hours kept back for the rest of the bhvk group
 BUDGET_WEEK_H=150           # director's weekly cap; the window is [WEEK_START, WEEK_START + 7 d)
 WEEK_START=2026-12-06T00:00:00Z
 CORE_HOUR_FACTOR_PILOT=1    # per-core: billing=1000 per core (calib AllocTRES, job 25016092) + no measurable balance drop vs per-node expectation (director, 12-06)
-CORE_HOUR_FACTOR_ARRAY=UNSET  # set only after the pilot's AllocTRES billing = 1000 x cores (else STOP); a new sha goes to the director
+CORE_HOUR_FACTOR_ARRAY=1    # with --mem=1900M each task bills 1000 = 1 core (pilot 25017838 showed billing = max(cpu, mem) terms); fetch checks AllocTRES billing=1000 per task, else STOP
 VENV=/work/hdd/bhvk/jbailey2/minerva-runs/venv-cp31212-np1264
 usage() { echo "REFUSED: usage: delta_launch.sh <campaign> pilot|array|calib [--check-only]"; exit 2; }
 [ "$#" -ge 2 ] && [ "$#" -le 3 ] || usage

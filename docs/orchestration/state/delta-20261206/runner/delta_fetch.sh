@@ -16,7 +16,7 @@ else
   perl -e 'alarm 300; exec @ARGV' rsync -a -e "$SSH" "delta:$RUN/results/" "$OUT/results/" > "$OUT/rsync-results.txt" 2>&1; r1=$?
   perl -e 'alarm 300; exec @ARGV' rsync -a -e "$SSH" "delta:$RUN/logs/" "$OUT/logs/" > "$OUT/rsync-logs.txt" 2>&1; r2=$?
 fi
-perl -e 'alarm 60; exec @ARGV' $SSH delta "date -u; sacct -j $JOB -P --format=JobID,JobName,State,ExitCode,Start,End,Elapsed,ElapsedRaw,MaxRSS,AllocCPUS,AllocTRES,ReqMem,NodeList; echo ==; squeue -u jbailey2; echo ==; accounts" \
+perl -e 'alarm 60; exec @ARGV' $SSH delta "date -u; sacct -j $JOB -P --format=JobID,JobName,State,ExitCode,Start,End,Elapsed,ElapsedRaw,MaxRSS,AllocCPUS,AllocTRES,ReqMem,NodeList; echo ==; squeue -u jbailey2; echo ==; accounts; echo ==; scontrol show config | grep -i -E 'ProctrackType|TaskPlugin'" \
   > "$OUT/sacct-accounts.txt" 2>&1; r3=$?
 (cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS)
 echo "fetch rc results=$r1 logs=$r2 sacct=$r3 (OUT=$OUT; commit before reading)"
