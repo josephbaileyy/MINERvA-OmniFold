@@ -1,0 +1,18 @@
+# harness_crep_probe.py 271825b53e7bbcaa10014a02054a24b43a5133b7a65b5cf2fa6947f5de8e4441 on connect-crep-probe.sh 0d2a954b5d3221625a037964fe159603453e0561e0a3085efdfbfd57ba92b86f, crep-probe-remote.py c164be07abb61f319696dd8e33202b468a09e716fb6a1a68647404a056ac88d0; head 36c7fec90d1f2a3a2f4ef01e548f303086ef4955; 2026-12-06T13:33:14Z
+test_bound_mismatch (__main__.Harness.test_bound_mismatch) ... ok
+test_check_failed (__main__.Harness.test_check_failed) ... ok
+test_go_mismatch (__main__.Harness.test_go_mismatch) ... ok
+test_no_ac (__main__.Harness.test_no_ac) ... ok
+test_remote_interpreter_is_root_6_28 (__main__.Harness.test_remote_interpreter_is_root_6_28)
+sys.addaudithook needs Python >= 3.8: the remote side must run root_6_28's python3, never /usr/bin/python3 ... ok
+test_source_mismatch (__main__.Harness.test_source_mismatch) ... ok
+test_success (__main__.Harness.test_success) ... ok
+test_usage (__main__.Harness.test_usage) ... ok
+test_wall_cannot_lengthen (__main__.Harness.test_wall_cannot_lengthen) ... ok
+test_wall_expiry (__main__.Harness.test_wall_expiry) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 6.105s
+
+OK
+RC=0
