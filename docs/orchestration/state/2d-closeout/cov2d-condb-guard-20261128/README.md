@@ -303,7 +303,7 @@ header line. Rev 8b was guard sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195
   empty JobName refuses live; names containing a family later, and other lanes' names, refuse (until rev 8b they
   were ignored). In a pinned copy, an exact pair clears and a name or id mismatch refuses, as does a pair beside an
   unknown live name. The spent bulk, U-A, P, smoke, gpurepro, PTMC and manifest pairs refuse while live.
-- Results: 331 checks ALL PASS (test 468570d6), and 87 of 87 mutants killed, among them "prefix fallback restored",
+- Results: 358 checks ALL PASS (test 37e0354c), and 87 of 87 mutants killed, among them "prefix fallback restored",
   "unended rows printed but not refused", "only RUNNING refuses" and "empty JobName skipped". Run against the rev 8b
   guard, the rev 9 test fails 41 checks, all closed-world cases, so they tell the two apart. Window wrapper re-pinned
   to guard b9e72cd3 (wrapper sha256 463f6465), harness 71 of 71 PASS. One-family delta read (codex-school2,
@@ -314,6 +314,11 @@ header line. Rev 8b was guard sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195
   under the director's stop rule, both older than rev 9: the header's "numeric JobID" means digits with an optional
   `_...` or `+...` suffix, and blank lines are skipped; and the refusal summary line does not name the
   more-than-one-row-per-pair reason, which the line above it prints.
+- **The state rule** (the director's closure review): the terminal set is exactly BOOT_FAIL CANCELLED COMPLETED
+  DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT, by State's first word and case-sensitive (so "CANCELLED
+  by N" ends); everything else refuses. Two loops on an unknown name test all ten ending forms and seventeen
+  live or ambiguous ones (PENDING RUNNING REQUEUED RESIZING SUSPENDED STOPPED SIGNALING COMPLETING CONFIGURING
+  REQUEUE_HOLD REQUEUE_FED SPECIAL_EXIT REVOKED CANCELLED+ completed Completed NEWSTATE).
 - **The scoped atime rule, narrowed** (the director, 2026-12-06, at the EAVAIL139 A9 HPSS fence). Its
   atime-named clause now covers only evidence that is still OPEN: a "before" record without its "after", or a
   lane that still plans a read of that file. A move on a file that only CLOSED evidence names (a completed

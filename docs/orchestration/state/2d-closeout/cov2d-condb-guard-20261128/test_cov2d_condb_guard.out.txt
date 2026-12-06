@@ -1,7 +1,7 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-12-06T13:00:04Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# run: 2026-12-06T13:38:21Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
 # sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
-# sha256 468570d6f41ed7da07be6dbc18acd1ab75ca7c9fd30ca08b5ed4bbc9d9a80115  test_cov2d_condb_guard.sh
+# sha256 37e0354c10e628019964fd883b4e687c0f706aa5bbbdcbb48323944155efb8ff  test_cov2d_condb_guard.sh
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -117,6 +117,33 @@ ok   cw_unknown_all_ended prints 'sacct exempt rows: 0'
 ok   cw_one_unknown_live (exit 3)
 ok   cw_empty_name_running (exit 3)
 ok   cw_empty_name_ended (exit 0)
+ok   cw_state_ends_COMPLETED (exit 0)
+ok   cw_state_ends_FAILED (exit 0)
+ok   cw_state_ends_CANCELLED (exit 0)
+ok   cw_state_ends_CANCELLED_by_4242 (exit 0)
+ok   cw_state_ends_TIMEOUT (exit 0)
+ok   cw_state_ends_OUT_OF_MEMORY (exit 0)
+ok   cw_state_ends_NODE_FAIL (exit 0)
+ok   cw_state_ends_PREEMPTED (exit 0)
+ok   cw_state_ends_BOOT_FAIL (exit 0)
+ok   cw_state_ends_DEADLINE (exit 0)
+ok   cw_state_live_PENDING (exit 3)
+ok   cw_state_live_RUNNING (exit 3)
+ok   cw_state_live_REQUEUED (exit 3)
+ok   cw_state_live_RESIZING (exit 3)
+ok   cw_state_live_SUSPENDED (exit 3)
+ok   cw_state_live_STOPPED (exit 3)
+ok   cw_state_live_SIGNALING (exit 3)
+ok   cw_state_live_COMPLETING (exit 3)
+ok   cw_state_live_CONFIGURING (exit 3)
+ok   cw_state_live_REQUEUE_HOLD (exit 3)
+ok   cw_state_live_REQUEUE_FED (exit 3)
+ok   cw_state_live_SPECIAL_EXIT (exit 3)
+ok   cw_state_live_REVOKED (exit 3)
+ok   cw_state_live_CANCELLED+ (exit 3)
+ok   cw_state_live_completed (exit 3)
+ok   cw_state_live_Completed (exit 3)
+ok   cw_state_live_NEWSTATE (exit 3)
 ok   cw_name_with_space (exit 3)
 ok   cw_het_id_live (exit 3)
 ok   cw_array_id_live (exit 3)
@@ -312,8 +339,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-22T05:00:23 is 1209600s back (>= 172800)
-ok   start 2026-11-22T05:00:23 is at most 14 days back
+ok   start 2026-11-22T05:38:44 is 1209600s back (>= 172800)
+ok   start 2026-11-22T05:38:44 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n

@@ -1,6 +1,7 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T13:04:15Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# run: 2026-12-06T13:38:54Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
 # sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
+# test sha256 37e0354c10e628019964fd883b4e687c0f706aa5bbbdcbb48323944155efb8ff  test_cov2d_condb_guard.sh
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc

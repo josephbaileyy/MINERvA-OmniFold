@@ -97,6 +97,15 @@ has_ cw_unknown_all_ended 'sacct matching rows: 3' 'sacct exempt rows: 0'
 SACCT_OUT='1|qpsign|COMPLETED\n2|fdb_a0n|RUNNING\n'               case_ cw_one_unknown_live    3
 SACCT_OUT='5||RUNNING\n'                                           case_ cw_empty_name_running  3
 SACCT_OUT='5||COMPLETED\n'                                         case_ cw_empty_name_ended    0
+# The state rule, per the director's closure review (2026-12-06), on an unknown name so only the state decides:
+# every terminal state clears; every non-terminal or ambiguous state refuses, unknown ones included.
+for st in COMPLETED FAILED CANCELLED 'CANCELLED by 4242' TIMEOUT OUT_OF_MEMORY NODE_FAIL PREEMPTED BOOT_FAIL DEADLINE; do
+  SACCT_OUT="7|zzq_9|$st\n" case_ "cw_state_ends_${st// /_}" 0
+done
+for st in PENDING RUNNING REQUEUED RESIZING SUSPENDED STOPPED SIGNALING COMPLETING CONFIGURING REQUEUE_HOLD \
+          REQUEUE_FED SPECIAL_EXIT REVOKED 'CANCELLED+' completed Completed NEWSTATE; do
+  SACCT_OUT="7|zzq_9|$st\n" case_ "cw_state_live_${st// /_}" 3
+done
 # The delta read's cases (codex-school2, 2026-12-06): a live name with a space, a live heterogeneous-job id.
 SACCT_OUT='5|odd name|PENDING\n'                                   case_ cw_name_with_space     3
 SACCT_OUT='124+0|odd_name|RUNNING\n'                               case_ cw_het_id_live         3
