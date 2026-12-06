@@ -1,0 +1,5 @@
+local gates passed: 32 binding files at their shas, M 803348bbf9161d335a8f61bd6124037e8c6e3957, ack ACK-COV2D-FDBA0NJOB-20261206T121330Z, GO DIRECTOR-GO-20261206-FDB-A0N-04d0d8bd
+power: AC
+cert: 44963 s left
+check-only: every local gate passed; no connect made
+rc=0

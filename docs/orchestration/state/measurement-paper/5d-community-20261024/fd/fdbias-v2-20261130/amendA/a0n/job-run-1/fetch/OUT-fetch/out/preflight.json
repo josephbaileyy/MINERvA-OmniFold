@@ -1,0 +1,62 @@
+{
+ "canary": {
+  "A7_genie_cv": "/pscratch/sd/j/josephrb/s5p-20260926/runs/s3r/f4/genie_cv_half/f4_genie_cv_half_s970000.npz",
+  "A7_genie_mec": "/pscratch/sd/j/josephrb/s5p-20260926/runs/s3r/f4/genie_mec_half/f4_genie_mec_half_s970000.npz",
+  "A7_gibuu": "/pscratch/sd/j/josephrb/s5p-20260926/runs/s3r/f4/gibuu_cv_half/f4_gibuu_cv_half_s970000.npz",
+  "A7_mnvtune": "/pscratch/sd/j/josephrb/s5p-20260926/runs/s3r/f4/mnvtune_half/f4_mnvtune_half_s970000.npz",
+  "A7_nuwro": "/pscratch/sd/j/josephrb/s5p-20260926/runs/s3r/f4/nuwro_cv_half/f4_nuwro_cv_half_s970000.npz",
+  "W1": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W1/eavail_shape_a1_s803000.npz",
+  "W2": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W2/ratio_nd_a1_s804000.npz",
+  "W3": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W3/ratio_nd_a1_s805000.npz",
+  "closure_nuwro": "/pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz",
+  "nominal": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz",
+  "stage0c_gibuu": "/pscratch/sd/j/josephrb/5d-stage0-20261023/runs/new_gibuu/eavail_shape_a1_s801000.npz"
+ },
+ "deploy": "/pscratch/sd/j/josephrb/fdb-a0n-run1/deploy",
+ "end_utc": "2026-12-06T12:19:59Z",
+ "groups": {
+  "A7_genie_cv": 15,
+  "A7_genie_mec": 15,
+  "A7_gibuu": 15,
+  "A7_mnvtune": 15,
+  "A7_nuwro": 15,
+  "W1": 19,
+  "W2": 19,
+  "W3": 19,
+  "nominal-a": 20,
+  "nominal-b": 19,
+  "stage0c_gibuu": 19
+ },
+ "host": "nid005511",
+ "inputs": {
+  "axes": [
+   "pt",
+   "pz",
+   "eavail",
+   "q3",
+   "W"
+  ],
+  "noatime": true,
+  "objects": [
+   "axes"
+  ],
+  "path": "/pscratch/sd/j/josephrb/fd-prr-20261108/stage/of_inputs_5d.npz",
+  "rows": 32849103,
+  "sha256_ok": true
+ },
+ "job": "62751622",
+ "ns": "/pscratch/sd/j/josephrb/fdb-a0n-run1",
+ "numpy": "1.26.4",
+ "platform": "Linux-6.4.0-150600.23.143_15.0.50-cray_shasta_c-x86_64-with-glibc2.38",
+ "python": "3.11.14",
+ "start_method": "fork",
+ "start_utc": "2026-12-06T12:17:47Z",
+ "threads_env": {
+  "MKL_NUM_THREADS": "1",
+  "NUMEXPR_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "VECLIB_MAXIMUM_THREADS": "1"
+ },
+ "wall_s": 1500.0
+}
