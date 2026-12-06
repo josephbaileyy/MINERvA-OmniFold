@@ -36,7 +36,17 @@ MUTANTS = [
     ("s5n-fields-gone", "            if meta.get(k) != e[k]:\n", "            if False:\n"),
     ("hyp-sha-gone", "        if (meta.get(\"hypothesis\") or {}).get(\"sha256\") != e[\"hypothesis_sha256\"]:\n", "        if False:\n"),
     ("alt-nuisance-gone", "        if meta.get(\"alternative\") is not None or meta.get(\"nuisance_draw\") is not None:\n", "        if False:\n"),
-    ("seed-range-gone", "        if not lo <= seed <= hi:\n", "        if False:\n"),
+    ("seed-block-gone", "    if not lo <= seed <= hi:\n", "    if False:\n"),
+    ("file-seed-tie-gone", "    if file_seed is None or seed != file_seed:\n", "    if False:\n"),
+    ("non-py-not-skipped", "        if not name.endswith(\".py\"):\n            continue\n", ""),
+    ("digest-format-gone", "        if not (isinstance(digest, str) and len(digest) == 64 and all(c in \"0123456789abcdef\" for c in digest)):\n", "        if False:\n"),
+    ("required-digests-gone", "    if missing:\n", "    if False:\n"),
+    ("read-shape-gone", "    if x.shape != (N_FINE,):", "    if False:"),
+    ("read-finite-gone", "    if not np.all(np.isfinite(x)):\n", "    if False:\n"),
+    ("paired-shape-gone", "    if xtrue.shape != (N_FINE,) or again.shape != (N_FINE,):", "    if False:"),
+    ("paired-finite-gone", "    if not (np.all(np.isfinite(xtrue)) and np.all(np.isfinite(again))):\n", "    if False:\n"),
+    ("inputs-pin-gone", "    if h.hexdigest() != pin:\n        raise Refusal(f\"{npz}", "    if False:\n        raise Refusal(f\"{npz}"),
+    ("canary-any-to-all", "    return any(v != \"PASS\" for v in results.values())", "    return all(v != \"PASS\" for v in results.values())"),
     ("ratio-digest-gone", "    if hashlib.sha256(raw).hexdigest() != want:\n", "    if False:\n"),
 ]
 

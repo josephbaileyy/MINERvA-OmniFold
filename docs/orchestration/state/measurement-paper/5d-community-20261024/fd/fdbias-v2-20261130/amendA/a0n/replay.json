@@ -32,6 +32,9 @@
   "s5c_unfold.py": [
    "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968"
   ],
+  "s5e_candidate.py": [
+   "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7"
+  ],
   "s5e_deform.py": [
    "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f"
   ],
@@ -92,6 +95,12 @@
   "A7_genie_cv": {
    "hypothesis_sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0",
    "kind": "hypothesis",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "xsec_nd.py"
+   ],
    "seeds": [
     970000,
     970015
@@ -101,6 +110,12 @@
   "A7_genie_mec": {
    "hypothesis_sha256": "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563",
    "kind": "hypothesis",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "xsec_nd.py"
+   ],
    "seeds": [
     970000,
     970015
@@ -110,6 +125,12 @@
   "A7_gibuu": {
    "hypothesis_sha256": "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77",
    "kind": "hypothesis",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "xsec_nd.py"
+   ],
    "seeds": [
     970000,
     970015
@@ -119,6 +140,12 @@
   "A7_mnvtune": {
    "hypothesis_sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76",
    "kind": "hypothesis",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "xsec_nd.py"
+   ],
    "seeds": [
     970000,
     970015
@@ -128,6 +155,12 @@
   "A7_nuwro": {
    "hypothesis_sha256": "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601",
    "kind": "hypothesis",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "xsec_nd.py"
+   ],
    "seeds": [
     970000,
     970015
@@ -138,6 +171,15 @@
    "amplitude": 1.0,
    "eavail_ratio_sha256": "2a208df97fcd63937587d67098feb542c5e7e6759693bcc0609f0eb5fa0ff767",
    "kind": "s5n",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "xsec_nd.py"
+   ],
+   "seeds": [
+    803000,
+    803019
+   ],
    "source": "docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json",
    "truth": "eavail_shape"
   },
@@ -145,6 +187,16 @@
    "amplitude": 1.0,
    "eavail_ratio_sha256": "80e16f95702266d0e61b7529c8b5d36a5e4b140cfcde04640606b408c2b1e19b",
    "kind": "s5n",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "xsec_nd.py",
+    "s5e_deform.py"
+   ],
+   "seeds": [
+    804000,
+    804019
+   ],
    "source": "docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json",
    "truth": "ratio_nd"
   },
@@ -152,18 +204,42 @@
    "amplitude": 1.0,
    "eavail_ratio_sha256": "3455daf3ab5321a33314ca9ab51644c34134443cc49168c3be5c06a41d0e87bb",
    "kind": "s5n",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "xsec_nd.py",
+    "s5e_deform.py"
+   ],
+   "seeds": [
+    805000,
+    805019
+   ],
    "source": "docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json",
    "truth": "ratio_nd"
   },
   "closure_nuwro": {
    "kind": "pvl",
    "ratio_sha256": "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+   "required_code": [
+    "pvl_lib.py",
+    "pvl_unfold.py",
+    "xsec_nd.py"
+   ],
    "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/closure-fetch/run-1/out-cnf.GuD9MD/nuwro.json"
   },
   "nominal": {
    "amplitude": 0.0,
    "eavail_ratio_sha256": null,
    "kind": "s5n",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "xsec_nd.py"
+   ],
+   "seeds": [
+    800000,
+    800039
+   ],
    "source": null,
    "truth": "nominal"
   },
@@ -171,6 +247,15 @@
    "amplitude": 1.0,
    "eavail_ratio_sha256": "c001dce873f2a758b0f62c1a8abc5c39a7bafdab4025429e350dbadd1bd8638b",
    "kind": "s5n",
+   "required_code": [
+    "s5c_pseudo.py",
+    "s5n_pseudo.py",
+    "xsec_nd.py"
+   ],
+   "seeds": [
+    801000,
+    801019
+   ],
    "source": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json",
    "truth": "eavail_shape"
   }

@@ -33,6 +33,14 @@ proves the truth path value-identical on the paths the products used); and the s
 - RULE (fix iii). §7's tolerances via the accepted a0n_truth.compare, with ref = the RECOMPUTE, so the support
   threshold (1e-15 x max) is the recompute's for both arrays. X_T must be finite and positive.
 Arrays never leave this module: callers get verdicts, counts and first indices.
+
+v3 (read a0n-s7-r2; the director's ruling, 2026-12-06):
+- B1: check_code skips non-`*.py` entries (s5e's "candidate": "R" and its override; pvl's "versions"), requires each
+  `*.py` value to be a sha256, and requires the truth's required files (replay required_code) to be present;
+- H1: check_meta ties a split product's pseudo_seed to its readset row's file seed and to FD-F0's seed block;
+- H2: xtrue_flat must be (65,856,) and finite; r and the recompute must be finite; paired refuses mismatched shapes;
+- H3: load_inputs reads the MC inputs only after their sha256 equals the pin;
+- canary_stop: any canary that is not PASS stops the run after the canaries.
 """
 from __future__ import annotations
 
@@ -48,6 +56,7 @@ from pathlib import Path
 import numpy as np
 
 ALLOWED = ("xtrue_flat", "meta")
+N_FINE = 65856
 IDENT = ("st_dev", "st_ino", "st_size", "st_mtime_ns")
 O_NOATIME = getattr(os, "O_NOATIME", 0)
 CHUNK = 1 << 22
@@ -122,18 +131,27 @@ def read_product(path: str, pin: str, strict: bool) -> tuple[np.ndarray, dict]:
         raise Refusal("identity changed during the read")
     if strict and st1.st_atime_ns != st0.st_atime_ns:
         raise Refusal(f"strict-A: st_atime_ns changed {st0.st_atime_ns} -> {st1.st_atime_ns}")
-    return np.asarray(got["xtrue_flat"], float).ravel(order="C"), json.loads(str(got["meta"]))
+    x = np.asarray(got["xtrue_flat"], float)
+    if x.shape != (N_FINE,):                                  # H2: exact length, never a flattened or padded array
+        raise Refusal(f"xtrue_flat has shape {x.shape}, expected ({N_FINE},)")
+    if not np.all(np.isfinite(x)):
+        raise Refusal("xtrue_flat is not finite")
+    return x, json.loads(str(got["meta"]))
 
 
-def check_code(meta: dict, replay: dict) -> list[str]:
-    """Every recorded code digest must be a known, non-refused git version. Returns the names checked."""
+def check_code(meta: dict, replay: dict, truth: str) -> list[str]:
+    """B1: the recorded code digests are the `*.py` entries with 64-hex values; every other entry (s5e's "candidate": "R"
+    and its override, pvl's "versions") is not a digest and is skipped. Each digest must be a known, non-refused git
+    version, and the truth's required files must all be present. Returns the names checked."""
     code = meta.get("code_sha256")
     if not isinstance(code, dict) or not code:
         raise Refusal("meta has no code_sha256")
     names = []
     for name, digest in code.items():
-        if not isinstance(digest, str):
-            continue                                        # e.g. pvl's "versions" block
+        if not name.endswith(".py"):
+            continue
+        if not (isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest)):
+            raise Refusal(f"recorded {name} digest {digest!r} is not a sha256")
         known = replay["code_versions"].get(name)
         if known is None:
             raise Refusal(f"recorded code {name} is not a known producer file")
@@ -142,11 +160,16 @@ def check_code(meta: dict, replay: dict) -> list[str]:
         if digest in replay["code_refused"].get(name, []):
             raise Refusal(f"recorded {name} {digest} is a refused version")
         names.append(name)
+    missing = [f for f in replay["truths"][truth]["required_code"] if f not in names]
+    if missing:
+        raise Refusal(f"meta code_sha256 lacks the required {missing}")
     return sorted(names)
 
 
-def check_meta(truth: str, meta: dict, replay: dict, split_key_for) -> tuple[int | None, int | None]:
-    """The product's meta against its truth's replay entry. Returns (seed, split_key); (None, None) for pvl."""
+def check_meta(truth: str, meta: dict, replay: dict, split_key_for, file_seed=None) -> tuple[int | None, int | None]:
+    """The product's meta against its truth's replay entry. Returns (seed, split_key); (None, None) for pvl.
+    H1: a split product's meta.pseudo_seed must equal its readset row's filename seed (`_s<seed>.npz`) and lie in
+    FD-F0's declared seed block for the truth."""
     e = replay["truths"][truth]
     if meta.get("input_npz_sha256") != replay["input_npz_sha256"]:
         raise Refusal(f"meta input_npz_sha256 {meta.get('input_npz_sha256')} is not the pinned of_inputs")
@@ -157,6 +180,11 @@ def check_meta(truth: str, meta: dict, replay: dict, split_key_for) -> tuple[int
     seed, sk = meta.get("pseudo_seed"), meta.get("split_key")
     if not isinstance(seed, int) or not isinstance(sk, int) or sk != split_key_for(seed):
         raise Refusal(f"meta split_key {sk} is not split_key_for({seed})")
+    if file_seed is None or seed != file_seed:
+        raise Refusal(f"meta pseudo_seed {seed} is not the readset row's seed {file_seed}")
+    lo, hi = e["seeds"]
+    if not lo <= seed <= hi:
+        raise Refusal(f"pseudo_seed {seed} outside FD-F0's block {lo}-{hi}")
     if e["kind"] == "s5n":
         for k in ("truth", "amplitude", "eavail_ratio_sha256"):
             if meta.get(k) != e[k]:
@@ -166,12 +194,36 @@ def check_meta(truth: str, meta: dict, replay: dict, split_key_for) -> tuple[int
             raise Refusal("meta hypothesis sha256 is not FD-F0's")
         if meta.get("alternative") is not None or meta.get("nuisance_draw") is not None:
             raise Refusal("meta carries an alternative or a nuisance draw")
-        lo, hi = e["seeds"]
-        if not lo <= seed <= hi:
-            raise Refusal(f"pseudo_seed {seed} outside {lo}-{hi}")
     else:
         raise Refusal(f"unknown kind {e['kind']}")
     return seed, sk
+
+
+def file_seed(path: str):
+    """The pseudo seed in a product's file name (`…_s<seed>.npz`), or None."""
+    import re
+    m = re.search(r"_s(\d+)\.npz$", path)
+    return int(m.group(1)) if m else None
+
+
+def load_inputs(P: dict, npz: Path, pin: str):
+    """H3: the MC inputs only from a file whose sha256 is the pin, then through the producers' own loader.
+    Returns (inputs, npz_axes)."""
+    h = hashlib.sha256()
+    with open(npz, "rb") as f:
+        for b in iter(lambda: f.read(CHUNK), b""):
+            h.update(b)
+    if h.hexdigest() != pin:
+        raise Refusal(f"{npz} sha256 {h.hexdigest()} is not the pinned {pin}")
+    inputs = P["s5c_unfold"].load_inputs(npz)
+    names = P["pvl_lib"].npz_axes(np.load(npz, allow_pickle=True))
+    return inputs, names
+
+
+def canary_stop(results: dict) -> bool:
+    """§7 v3 step 8: the canary is each truth's first product; if ANY canary FAILs (or is refused), the run stops after
+    the canaries and reports them."""
+    return any(v != "PASS" for v in results.values())
 
 
 def load_ratio(repo: Path, entry: dict) -> dict | None:
@@ -200,6 +252,8 @@ def recompute(P: dict, inputs: dict, entry: dict, r: np.ndarray, seed=None, spli
     n = inputs["MCgen"].shape[0]
     if r.shape != (n,):
         raise Refusal(f"r has shape {r.shape}, expected ({n},)")
+    if not np.all(np.isfinite(r)):
+        raise Refusal("r is not finite")
     if entry["kind"] == "pvl":
         return np.asarray(P["pvl_lib"].closure_inputs(inputs, r)[1], float).ravel(order="C")
     if int(split_key) != P["s5c_pseudo"].split_key_for(int(seed)):
@@ -210,6 +264,11 @@ def recompute(P: dict, inputs: dict, entry: dict, r: np.ndarray, seed=None, spli
 
 def paired(T, xtrue: np.ndarray, again: np.ndarray, fmap, vol) -> dict:
     """§7's rule between the product (a) and its recompute (ref = the recompute: its max sets the support threshold)."""
+    xtrue, again = np.asarray(xtrue, float), np.asarray(again, float)
+    if xtrue.shape != (N_FINE,) or again.shape != (N_FINE,):   # H2: zip must never truncate
+        raise Refusal(f"shapes {xtrue.shape} / {again.shape}, expected ({N_FINE},)")
+    if not (np.all(np.isfinite(xtrue)) and np.all(np.isfinite(again))):
+        raise Refusal("an array is not finite (the product or the recompute)")
     a, ref = list(map(float, xtrue)), list(map(float, again))
     Xa, Xr = T.integrals(a, fmap, vol), T.integrals(ref, fmap, vol)
     ok, det = T.compare(ref, a, Xr, Xa)

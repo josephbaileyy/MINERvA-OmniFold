@@ -44,7 +44,13 @@ CODE_FILES = {   # recorded name -> repository path
     "s5p_nullexp.py": "nd-unfolding/s5p_nullexp.py", "s5p_truths.py": "nd-unfolding/s5p_truths.py",
     "s5e_deform.py": "nd-unfolding/s5e_deform.py", "pvl_unfold.py": "nd-unfolding/pv-ladder/pvl_unfold.py",
     "pvl_lib.py": "nd-unfolding/pv-ladder/pvl_lib.py", "s5e_trace.py": "nd-unfolding/s5e_trace.py",
+    "s5e_candidate.py": "nd-unfolding/s5e_candidate.py",
 }
+# The digests a product's meta.code_sha256 MUST carry, per producer kind (the truth path's files); ratio_nd also needs
+# s5e_deform.py (B1 of read a0n-s7-r2, the director's ruling 2026-12-06).
+REQUIRED = {"s5n": ["s5c_pseudo.py", "s5n_pseudo.py", "xsec_nd.py"],
+            "hypothesis": ["s5c_pseudo.py", "s5n_pseudo.py", "s5p_nullexp.py", "xsec_nd.py"],
+            "pvl": ["pvl_lib.py", "pvl_unfold.py", "xsec_nd.py"]}
 
 
 def git(repo, *a, check=True):
@@ -70,13 +76,17 @@ def build(repo: Path, ref: str) -> dict:
     table = {}
     for name in ("nominal", "W1", "W2", "W3", "stage0c_gibuu"):
         ident = truths[name]["ident"]
+        start, count = truths[name]["seeds"]
         e = {"kind": "s5n", "truth": ident["truth"], "amplitude": ident["amplitude"],
-             "eavail_ratio_sha256": ident["eavail_ratio_sha256"], "source": FILES.get(name)}
+             "eavail_ratio_sha256": ident["eavail_ratio_sha256"], "source": FILES.get(name),
+             "seeds": [start, start + count - 1],
+             "required_code": REQUIRED["s5n"] + (["s5e_deform.py"] if ident["truth"] == "ratio_nd" else [])}
         table[name] = e
     for name, key in A7_HYP.items():
         table[name] = {"kind": "hypothesis", "hypothesis_sha256": F.HYP[key], "source": FILES[name],
-                       "seeds": [970000, 970015]}
-    table["closure_nuwro"] = {"kind": "pvl", "ratio_sha256": F.RATIO["closure_nuwro"], "source": FILES["closure_nuwro"]}
+                       "seeds": [min(F.F4_SEEDS), max(F.F4_SEEDS)], "required_code": REQUIRED["hypothesis"]}
+    table["closure_nuwro"] = {"kind": "pvl", "ratio_sha256": F.RATIO["closure_nuwro"], "source": FILES["closure_nuwro"],
+                              "required_code": REQUIRED["pvl"]}
     for name, e in table.items():
         p = e.get("source")
         if p is None:
