@@ -1,0 +1,24 @@
+# test_regen.py receipt 2026-12-05T20:53:54Z
+# 2faf232b4b2f8006350c29a7f3f76c2df43ffeda53fd4e1c8360e88e4b7d4a24  regen.py
+# fadf55f6bef6bfa2e89ef1f683c312402046ac4d61b6e58de07a02a9c6fa35a5  test_regen.py
+# d7f064b383932e50a410e2627be46a9cecd7fb58a7e4aede4d291aa394687320  mutants_regen.py
+# 97fc66503a6650f899347465490df4cbd0b3205407d844d4cedbf4584770bdf4  ../resp/regresp.py
+# ee8bb4a06c6d95c73108f48e26a303ec8b44aa327833127c044e038e1b64b365  ../regshape.py
+# aee4c9cdb684bdaf0069e8eb98418e7dedec3e10b1f16a2a8c37fd8df257dab6  ../../regcov.py
+test_accepts_and_refuses (__main__.TestLoader.test_accepts_and_refuses) ... ok
+test_pins_are_the_committed_files (__main__.TestLoader.test_pins_are_the_committed_files) ... ok
+test_total_must_be_positive (__main__.TestLoader.test_total_must_be_positive) ... ok
+test_imported_module_stop_recorded (__main__.TestMain.test_imported_module_stop_recorded) ... ok
+test_nonempty_out (__main__.TestMain.test_nonempty_out) ... out directory is not empty
+ok
+test_own_stop_recorded (__main__.TestMain.test_own_stop_recorded) ... ok
+test_reproduced_and_perturbed (__main__.TestPrev3.test_reproduced_and_perturbed) ... ok
+test_context_region_never_classed (__main__.TestReadout.test_context_region_never_classed) ... ok
+test_formulas_and_classes (__main__.TestReadout.test_formulas_and_classes) ... ok
+test_extra_rows_on_the_real_grid (__main__.TestRows.test_extra_rows_on_the_real_grid) ... ok
+test_nine_rows_checks (__main__.TestRows.test_nine_rows_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.191s
+
+OK

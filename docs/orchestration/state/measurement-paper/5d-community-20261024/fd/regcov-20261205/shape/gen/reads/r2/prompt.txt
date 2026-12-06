@@ -1,0 +1,43 @@
+You are an independent reviewer of a small patch to a finished computation and of its new run record. This review is READ-ONLY:
+- Never write, edit or delete any file.
+- Read only inside this directory. ./inputs is a git archive of the repository at the commit in BASE.txt. Data products (the .npz grids) are absent.
+- Do not run code, and compute nothing on data files. Arithmetic on numbers printed in the JSON records is fine.
+- Give your answer only as your final reply.
+
+CONTEXT (paths under inputs/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/shape/gen/ unless they start with inputs/)
+REGCOV v1.4 (regen.py at 2faf232b; run-1/gen.json) compared the unfolded 5D cross section's region shares with five generator predictions.
+- A one-round read found defects D1-D7. Its reports are in reads/r1/; the defects are listed in the "v1.4.1" section of DESIGN.md.
+- The director ruled that they be patched with NO change to any existing number or class.
+- v1.4.1 is regen.py (sha256 4cab3aba...), tests receipts/tests-regen-2.log, mutants receipts/mutants-regen-2.log, launcher run-regen.sh, and the run record run-2/gen.json.
+- New control C-RUN1: every field of run-1's gen.json must be reproduced exactly, except the declared changes "label", "nuwro_note" and "c_prev3".
+
+Key source for D1: inputs/docs/orchestration/state/measurement-paper/phase1/mp2/S2-IMPLEMENTATION.md, lines 225-235 and 650-680 (GiBUU's undecayed charm hadrons, and the decayed re-harmonization harm_c).
+
+QUESTIONS. Answer YES / NO / UNSURE, with file:line evidence.
+
+1. Is each of D1-D7 implemented as the DESIGN.md v1.4.1 section says, in both code and run-2's record? Name any defect, or any item that is only partly done.
+
+2. C-RUN1.
+   - Does run-2 record c_run1 with exactly the declared changes and nothing else?
+   - Spot-check against run-1/gen.json: every region's r, Tune and GiBUU z_shape and z_raw, wording_class, the totals, corr_share_b1_b2 and the first row of V_r_combined. Do they agree exactly?
+   - Is the comparator itself sound? Consider: types, missing keys, lists, the declared-change exemption (could it hide a real change?), and the JSON round trip.
+
+3. The GiBUU charm bound. The record gives gib_charm_bound_rel = 7.91e-3 x g_T / g_R per region, labelled "an upper bound, not measured", as a bound on |change in g_R| / g_R.
+   - Is that a valid upper bound on the magnitude of GiBUU's change in each region if the charm hadrons were decayed?
+   - Consider that decaying them raises E_avail, so events can move INTO a region and also OUT of it. Does the bound hold for both signs?
+   - Does it also bound the change in GiBUU's SHARE g_R/g_T, given that the in-grid total changes by a factor of 1.0000034? Does it bound the change in z_shape?
+   - Are the 7.90e-3 / 0.791% source figures fractions of the same rate that g_T measures?
+   - Are W and q3 unaffected by the decay (only E_avail moves)?
+
+4. The new fields.
+   - Are sigma_mc_share, nuwro_frozen_vs_harmonized, gib_support, psd_shares and split_information_beyond_tune_prior correct and correctly labelled?
+   - Is psd_shares' rank consistent with its bound of 6?
+
+5. Tests and mutants. Do the new tests and the 16 new mutants cover D1-D7 and C-RUN1? Name any important gap.
+
+6. Wording safety. Does anything in run-2's record:
+   - state or imply where in W the (b) contrast sits;
+   - use "DIS", "multinucleon", "kinematic excess" or "low-recoil discrepancy";
+   - or let GiBUU decide anything?
+
+Finish with one line: OVERALL: READY or OVERALL: NOT READY (blockers: ...).
