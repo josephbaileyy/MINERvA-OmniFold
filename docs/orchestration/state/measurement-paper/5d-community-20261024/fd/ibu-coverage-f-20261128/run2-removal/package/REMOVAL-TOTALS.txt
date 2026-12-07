@@ -1,0 +1,9 @@
+input	../../receipts/connects-20261207/run2-list-20261207T131558Z/raw.tsv	d03e5ade683866d52f7f69db86b238eb58c765c09161e887af3b706253ca6caa
+manifest	REMOVAL-MANIFEST.tsv	939cd846a0a80cdfbc4bd278fdf44e57d7b666d81be11f4376e2ddec69dda4e1
+rows	43998
+files	39497	714067431595 B
+symlinks	241	14610 B (link sizes)
+directories	4260
+root	not in the manifest (a path is held)
+held	stage/g2r_map_uni-staged.npz	143985900 B; with ancestors stage and the root
+listed	44000 entries; left out 2
