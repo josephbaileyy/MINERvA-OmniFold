@@ -203,9 +203,16 @@ class TestAlign(unittest.TestCase):
         ok, differ = eq.compare_others({**out, "eavail_pion_mass_mev": 139.57}, {**zd, "eavail_pion_mass_mev": 139.57}, 2)
         return ok, n
 
+    def full_ok(self, zp, zd, **kw):
+        """a case that must PASS: a refusal is this test's FAILURE (not an error), so a mutant that refuses it is killed"""
+        try:
+            return self.full(zp, zd, **kw)
+        except eq.Refused as e:
+            self.fail(f"refused: {e}")
+
     def test_aligned_pair_passes_in_order(self):
         zp, zd = self.pair()
-        self.assertEqual(self.full(zp, zd), (True, 2))
+        self.assertEqual(self.full_ok(zp, zd), (True, 2))
 
     def test_p_rev2_sentinels_in_q3_and_w_are_found(self):
         """job 62727334's cv STOP: the rev-1 mask read only the E_avail column and counted 0 of A1's 2,801."""
@@ -215,11 +222,11 @@ class TestAlign(unittest.TestCase):
 
     def test_a_sentinel_in_the_eavail_column_is_also_masked(self):
         zp, zd = self.pair(sent=((2, 2), (5, 4)))
-        self.assertEqual(self.full(zp, zd), (True, 2))
+        self.assertEqual(self.full_ok(zp, zd), (True, 2))
 
     def test_a_row_with_two_sentinels_counts_once(self):
         zp, zd = self.pair(sent=((2, 3), (2, 4), (5, 4)))
-        self.assertEqual(self.full(zp, zd), (True, 2))
+        self.assertEqual(self.full_ok(zp, zd), (True, 2))
 
     def test_the_threshold_is_below_minus_9000(self):
         self.assertEqual(eq.sentinel_mask(np.array([[-9000.0, 0, 0, 0, 0], [-9000.5, 0, 0, 0, 0]], np.float32)).tolist(),
