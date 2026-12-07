@@ -37,34 +37,34 @@ def role(r: dict) -> tuple[str, str]:
     e, s, n = r["ensemble"], r["set"], r["file_name"]
     if e == F0:
         if s.startswith("s5e/") or s == "Stage 0c GiBUU" or s.startswith("A7 f4/"):
-            return "CAL-CLOSURE", "per-cell closure at a calibration truth (section 4.1)"
+            return "CAL-CLOSURE", "the same-seed reference of a rerun graded for closure at a calibration truth (sections 3.4, 4.1, 4.2)"
         if s == "NuWro closure":
             return "CAL-DESCRIPTIVE", "noise-free closure, printed only (section 4.7)"
         if s.startswith("A7 calibration/") or s.startswith("A7 power/"):
             return "NOT-USED", "nuisance draws with the truth held fixed: the mean is not the bias (section 3.2)"
     if e == "LL5D toys":
-        return "HELDOUT-TOY", "closure and per-cell coverage at a held-out tune (sections 4.2-4.4)"
+        return "HELDOUT-TOY", "the same-seed reference of a rerun toy: closure and coverage at a held-out tune (sections 3.4, 4.1-4.4)"
     if e == "LL5D null roles":
-        return "HELDOUT-NULL", "226 unfolds that build C_T at the held-out tune, and one seed-45 control (section 4.4)"
+        return "HELDOUT-NULL", "the same-seed reference of a rerun null role: 226 unfolds that build C_T, and one seed-45 control (section 4.4)"
     if e == "LL5D extras":
         return "NOT-USED", "LL5D's clipped-mean and procedure-control unfolds (section 3.2)"
     if e == "central (CV) result":
-        return "BAND", "f: the data result, for the reported band and the carried lateral block"
+        return "BAND", "F: the data central value, for the lateral surrogate, the data band and control 4"
     if e in ("C_stat set A", "universes", "laterals"):
-        return "BAND", "the reported band at the muon cells (C_e)"
+        return "BAND", "control 4 (the 16-cell covariance), and the branch-50 data band printed at the fine-grid binnings (C_e)"
     if e == "C_seed":
         return "NOT-USED", "bitwise equal to seed 42: C_seed is zero (section 5)"
     if e == "C_resp":
         if s in C_RESP_SPECIES:
-            return "BAND", "the reported band at the muon cells (C_resp)"
+            return "BAND", "control 4, and the printed branch-50 data band (C_resp)"
         return "NOT-USED", "not summed into C_resp, or a 16-cell matrix"
     if e == "C_PL,5D":
         if n in C_PL_USED:
-            return "BAND", "the reported band at the muon cells (C_PL,5D)"
+            return "BAND", "control 4, and the printed branch-50 data band (C_PL,5D)"
         return "NOT-USED", "not in P_rel: ALL, or a period bootstrap replica (noise reference only)"
     if e == "model spread":
         if n in C_MODEL_FILES:
-            return "BAND", "the fractional C_model at the muon cells (reported band and C_T)"
+            return "BAND", "the fractional C_model at the fine-grid binnings (data band and C_T)"
         return "NOT-USED", "a closure file (used through its F0 row) or a 16-cell matrix"
     raise SystemExit(f"no role for manifest row: {e} / {s} / {n}")
 
