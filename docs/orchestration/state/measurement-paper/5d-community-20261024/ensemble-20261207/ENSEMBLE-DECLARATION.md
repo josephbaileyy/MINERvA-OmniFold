@@ -137,6 +137,13 @@ The summary below cites that table. "Hooks" are the counts of `s5c_unfold.unfold
 | model spread | 6 = the 2 closures (same digests as row 3) + 4 data-prior unfolds | `SHA256SUMS.pvl_products:13-18`; `pv-ladder/tasks.tsv:26-31` | `pvl_unfold.main` | **0 / 1** | closures only |
 | LL5D | 454 null roles + 1,200 toys + 8 extras | `fd/receipts-ll5d/hpss-u/run/cluster/manifests/SHA256SUMS.{null_roles,toys,extras}` | `ll5d_b.main`, then `run_unfold`, in the producer process | 1 / 1 | all but 100 `stat` and 4 `control` |
 
+**The frozen roster file** for every class is `release-finegrid-20261207/RELEASE-MANIFEST.tsv` (sha256
+`c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b`): its `fine-grid unfold` rows by `ensemble`. Its
+counts equal the table above class by class (central 1, set A 50, seeds 80, universes 175, laterals 10, C_resp 11,
+C_PL,5D 34, F0 8,545, model spread 6, LL5D 454 + 1,200 + 8). The data wrapper refuses a member whose name and
+reference sha256 are not in it (`nd-unfolding/ensemble/ensemble_data.py`, branch `writer/ensemble-data-20261207`).
+The 1,950 added stat replicas need a new frozen roster, named before their array.
+
 **Rules that follow** (they are bound with §5's controls):
 - **A fresh output.** Every writer either skips (`s5p_numerics`, `s5p_universe`, `s5n_pseudo` range mode, `s5p_nullexp`,
   `ll5d_b`) or refuses (`pvl_unfold`, the period launcher) an existing output. So every run uses a fresh `--out`, and
@@ -208,7 +215,8 @@ re-dumped. The other 31 rows are not read by any rerun.
 **One kinematics table PER INPUT DIGEST.**
 - Each table holds `entry`, the five truth coordinates, `fine_index`, `reco_partner` and `w_prior`: EVW5D's layout
   (`EVW5D-DECLARATION.md` §2).
-- `entry` is the row's ordinal among that npz's `pass_truth` rows. It is not a physical event id.
+- `entry` is EVW5D's key: the row's index in that npz's `MCgen`, over its `pass_truth` rows in order
+  (`evw5d.py:25,185-189`). It is not an ordinal, so the existing central column (EVW5D attempt 2) keeps its key.
 - Each weight column is keyed to its OWN table's `entry` and carries that table's digest. There is no event map across
   dumps.
 - Classes that read the central npz (`07fccc1a…`) share the central table: the central result, the stat replicas, the
@@ -241,8 +249,14 @@ in the stored rows.
   - our p∥ edges, 16 bins, which are also the published ones;
   - the three hadronic axes kept on their fine edges (7 × 7 × 6).
   That is 79,968 cells, 0.640 MB in float64 per array.
-- **The file:** a SIDE file `<product-stem>.union.npz` next to the untouched product. It holds `union_xsec`, plus
-  `union_xtrue` for members whose product holds `xtrue_flat`, the edges and a meta.
+- **The file, for every writer** (agreed with limitation-resolver): a SIDE file
+  `<writer out>/ensemble-union/<product stem>.union.npz` beside the untouched product. The subdirectory keeps a glob
+  of the product names from matching it. Data columns go in `<writer out>/ensemble-columns/<stem>.w.npz`.
+  - Members: `union_xsec`; `union_xtrue` where the product holds `xtrue_flat`; `union_edges_0..4`; and `meta`.
+  - The meta holds `ensemble-union/1`, `product_sha256`, the fine and union `edges_sha256`, `input_npz_sha256` where
+    the writer has one, and the code sha256 of the wrapper and `ensemble_common`.
+  - It holds NO per-run field (job, host, timing) and no control verdicts. Those go in the run record. So C-REPEAT can
+    compare a side file bit for bit.
 
 **DEFINITION: a projection of the existing extraction, not a new extraction on MINERvA's edges.**
 - Each row carries its PARENT fine cell's factor φ_f = xsec_flat_f · vol_f / Σ_{rows r′ in f} w_r′. φ_f contains the
@@ -334,6 +348,8 @@ The float32 bounds are 32× and 18× the measured float32 effect: 3.08e-11 on th
 | **C-UNION (a)** | For each sliver pair [0.07, 0.075)+[0.075, 0.15), [0.25, 0.325)+[0.325, 0.33) and [0.47, 0.475)+[0.475, 0.55), and every unsplit pT bin: the union histogram × volume, summed over the pair, equals `xsec_flat · vol` (and `xtrue_flat · vol`) bin by bin over (p∥, E_avail, q3, W), to ≤ 1e-12 relative. | the side file is not accepted |
 | **C-UNION (b)**, on EVERY side file | A SECOND code path sums the rows directly into MINERvA's 14 pT bins × p∥ × the three hadronic axes. Its per-row weight is φ_f · w recomputed from the captured rows, not from the side file. This is compared per hadronic cell with the side file's projection onto the same bins, to ≤ 1e-12 relative. It runs for `union_xsec` and for `union_xtrue` with the producer's named truth rows. A δ moved between two slivers changes two different published bins, so it fails here. | the side file is not accepted |
 | **C-COMPLETE** | Every member of the class's FROZEN roster (§1) has its done marker, product, side file and, for (A), its column, each verified against the class manifest. A member outside the roster is refused. | the class is incomplete; never filled by substitution |
+| **C-IDX** (limitation-resolver) | The rows' fine index (`s5e_trace.flat_index`) reproduces `np.histogramdd`'s unweighted count in every fine cell, exactly. Since φ_f is defined so that the union re-sums, C-UNION (a) on its own mainly tests that the two indexings agree; C-IDX tests the fine indexing against an independent binning. | the side file is not accepted |
+| **C-READBACK** (limitation-resolver) | The side file and the column are checked as read back from disk against the product as written on disk, not against the arrays held in memory. | the side file is not accepted |
 | C-PINS, C-GRID, C-ENTRY | EVW5D's, unchanged | as EVW5D |
 
 **Premise evidence on real inputs** (writer-premise receipt, laptop, central weights): C-UNION (a) 2.74e-14;
@@ -347,9 +363,9 @@ packing (4 lanes × 32 CPUs on one GPU node, two waves).
 
 | writer | member | reference | controls |
 |---|---|---|---|
-| `s5p_numerics` | `data_b21_j121` (stat) | HPSS cstat (`SHA256SUMS.cstat:1`) | C-FRESH, C-DRIFT, C-BIND, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-UNION (a), (b) |
+| `s5p_numerics` | `data_b21_j121` (stat) | HPSS cstat (`SHA256SUMS.cstat:1`) | C-FRESH, C-DRIFT, C-BIND, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-UNION (a), (b), C-IDX, C-READBACK, and **C-REPEAT**: a second job on another node, bitwise, which tests the control that `DEF=139` relies on |
 | `s5p_universe` | `Flux_0` | committed copy, `s1/readout/s1_assembly/` | the same |
-| `s5p_nullexp` | one A7 calibration seed, F0 row 5 | HPSS f0b | C-FRESH, C-DRIFT, C-RERUN, C-UNION (a), (b) |
+| `s5p_nullexp` | one A7 calibration seed, F0 row 5 | HPSS f0b | C-FRESH, C-DRIFT, C-RERUN, C-UNION (a), (b), C-IDX, C-READBACK |
 | `s5n_pseudo` (via `s5e_candidate`) | one F0 row-1 product | HPSS f0b | the same, with half-B truth |
 | `pvl_unfold` | one model-spread generator unfold | HPSS pvl_products | the same; `union_xsec` only, if it has no `xtrue_flat` |
 | `ll5d_b` | `ll5d_ar23_toy_all_4761060` | HPSS LL5D `$U` | the same (tier3-design's wrapper) |
