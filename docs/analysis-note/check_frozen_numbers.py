@@ -123,9 +123,12 @@ GOOD_AUX = (r"\newlabel{sec:coverage-tunes}{{3.3}{15}{Closure tests}{section*.25
 def _plant(tmp: Path, aux: str | None, stale: bool = False) -> Path:
     (tmp / "main_note.tex").write_text("\\input{sec3}\n")
     (tmp / "sec3.tex").write_text("text\n")
+    t = os.stat(tmp / "sec3.tex").st_mtime
+    # Explicit, distinct mtimes: on a coarse-timestamp filesystem (ext4 on Linux 6.1) the two files written back to
+    # back share one mtime, so which one is "newest" would depend on the filesystem's timestamp resolution.
+    os.utime(tmp / "main_note.tex", (t - 120, t - 120))
     if aux is not None:
         (tmp / "main_note.aux").write_text(aux)
-        t = os.stat(tmp / "sec3.tex").st_mtime
         os.utime(tmp / "main_note.aux", (t - 60, t - 60) if stale else (t + 60, t + 60))
     return tmp
 
