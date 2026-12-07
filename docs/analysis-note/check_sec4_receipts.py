@@ -3789,19 +3789,22 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
             not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
 
-# Sec. 6's 2D-limitations sentence (DECISION-20261207 item 4; director-note's wording, ruling R2, and placement ruling,
-# 2026-12-07). Ben's Sec. 1 (9a7efa4) no longer prints "All but the rounding sensitivity also apply to the 2D result",
-# so the fact is restored in Sec. 6: one sentence at the end of the "Three features of the data remain unexplained"
-# paragraph, just before its table pointer, because the run-period step is first stated in that paragraph. The row binds
-# the sentence (once), its place, and that each label it cites is defined exactly once in S6_2D_LABEL_FILE, the 2D
-# section whose passages support each limitation for the 2D result. The moves PR re-binds S6_2D_LABEL_FILE.
-S6_2D_SENTENCE = ("The interval shortfalls at held-out tunes, the dependence on the starting distribution and on the "
-                  "unfolding algorithm, and the unexplained run-period step also apply to the 2D result "
-                  "(Secs.~\\ref{sec:coverage-tunes}, \\ref{sec:uq-2d-scope}, \\ref{sec:results-benchmarks} "
-                  "and~\\ref{sec:muon-cross-section-covariance}).")
-S6_2D_OPEN = "Three features of the data remain unexplained."
-S6_2D_NEXT = " Table~\\ref{tab:validity} gives what each result supports."
-S6_2D_LABELS = ("sec:coverage-tunes", "sec:uq-2d-scope", "sec:results-benchmarks", "sec:muon-cross-section-covariance")
+# Sec. 6's 2D sentence (DECISION-20261207 item 4; director-note's ruling after the second-family read, 2026-12-07,
+# state/note-readability-20261204/pr1-sec6-2d/). Ben's Sec. 1 (9a7efa4) no longer prints "All but the rounding
+# sensitivity also apply to the 2D result". Sec. 6 already states the other two limitations for the 2D result (:21 cites
+# sec:coverage-tunes, :23 sec:muon-cross-section-covariance), so one sentence restores the rest: the 2D result also
+# depends on the starting distribution and on the unfolding algorithm. It stands in the paragraph whose first sentence
+# gives "also" its sixteen-cell antecedent, right after the algorithm sentence (fived16-ibu) and before the rounding
+# sentences, which keep their sixteen-cell subject: the order carries "all but the rounding sensitivity". The row binds
+# the sentence (once), its paragraph and its two neighbours, and that each label it cites is defined exactly once in
+# S6_2D_LABEL_FILE, the 2D section. The moves PR re-binds S6_2D_LABEL_FILE.
+S6_2D_SENTENCE = ("The 2D result also depends on the starting distribution and on the unfolding algorithm "
+                  "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks}).")
+S6_2D_OPEN = "The sixteen-cell estimates also depend on the starting distribution and on the algorithm."
+S6_2D_PREV = ("The cell integrals differ from binned iterative Bayesian unfolding on the same inputs by more than the joint "
+              "variations of the two results explain (Sec.~\\ref{sec:fived16-ibu}).")
+S6_2D_NEXT = "Rounding-level input changes move the central values of both the finer cells and the sixteen reported cells"
+S6_2D_LABELS = ("sec:uq-2d-scope", "sec:results-benchmarks")
 S6_2D_LABEL_FILE = "sec3_twod.tex"
 
 
@@ -3809,43 +3812,46 @@ def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     n = text("sec6_conclusions.tex", sources).count(S6_2D_SENTENCE)
     paras = [_stripped(p).strip() for p in re.split(r"\n[ \t]*\n", sources["sec6_conclusions.tex"])]
     home = [p for p in paras if S6_2D_SENTENCE in p]
-    placed = len(home) == 1 and home[0].startswith(S6_2D_OPEN) and home[0].endswith(S6_2D_SENTENCE + S6_2D_NEXT)
+    placed = (len(home) == 1 and home[0].startswith(S6_2D_OPEN)
+              and home[0].count(f"{S6_2D_PREV} {S6_2D_SENTENCE} {S6_2D_NEXT}") == 1)
     cited = all(f"\\ref{{{lab}}}" in S6_2D_SENTENCE for lab in S6_2D_LABELS)
     labs = {lab: sources[S6_2D_LABEL_FILE].count(f"\\label{{{lab}}}") for lab in S6_2D_LABELS}
     good = n == 1 and placed and cited and all(v == 1 for v in labs.values())
-    return ("S6-2D: Sec. 6 says the held-out-tune, starting-distribution/algorithm and run-period limitations also apply "
-            "to the 2D result, citing its 2D sections (DECISION-20261207 item 4)", good,
+    return ("S6-2D: Sec. 6 says the 2D result also depends on the starting distribution and on the unfolding algorithm, "
+            "citing its 2D sections (DECISION-20261207 item 4)", good,
             f"sentence found {n} time(s) | placed {placed} | labels in {S6_2D_LABEL_FILE} {labs}")
 
 
 def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """S6-2D: a reworded sentence, a dropped citation, a duplicate, a move to another paragraph or past the table
-    pointer, and a cited label renamed or duplicated in the 2D section must each fail the row; an edit elsewhere in Sec. 6
-    must leave it passing. Returns (caught, ok)."""
+    """S6-2D: a reworded sentence, a dropped citation, a duplicate, a move to another paragraph or to the end of its
+    own (after the rounding sentences), and a cited label renamed or duplicated in the 2D section must each fail the row; an unrelated edit in Sec. 6
+    must leave it passing. Each plant is (what, file, old, new, must_fail, extra) where extra, if set, is a second
+    (old, new) replace applied after the first. Returns (caught, ok)."""
     caught, ok = 0, True
     lab = s6_2d_row(base)[0]
     s6, s3 = "sec6_conclusions.tex", S6_2D_LABEL_FILE
     sent = " " + S6_2D_SENTENCE
-    for what, f, old, new, must_fail in (
-            ("'also' dropped", s6, "step also apply to the 2D result", "step apply to the 2D result", True),
-            ("a citation dropped", s6, ", \\ref{sec:uq-2d-scope}, \\ref{sec:results-benchmarks} and~",
-             ", \\ref{sec:results-benchmarks} and~", True),
-            ("the sentence duplicated", s6, sent + S6_2D_NEXT, sent + sent + S6_2D_NEXT, True),
-            ("moved past the table pointer", s6, sent + S6_2D_NEXT, S6_2D_NEXT + sent, True),
-            ("moved to the previous paragraph", s6, sent + S6_2D_NEXT, S6_2D_NEXT, True),
-            ("a cited label renamed in the 2D section", s3, "\\label{sec:uq-2d-scope}", "\\label{sec:uq-2d-prior}", True),
-            ("a cited label duplicated in the 2D section", s3, "\\label{sec:coverage-tunes}",
-             "\\label{sec:coverage-tunes}\\label{sec:coverage-tunes}", True),
-            ("a word edit elsewhere in Sec. 6", s6, "The sixteen-cell estimates also depend on the starting",
-             "The sixteen-cell estimates additionally depend on the starting", False)):
-        if base[f].count(old) != 1:
+    p21 = "because the fit correlates their weights."
+    p17_end = "In the reported cells these shifts are at most 0.054 of the reported standard deviation."
+    for what, f, old, new, must_fail, extra in (
+            ("'also' dropped", s6, "The 2D result also depends", "The 2D result depends", True, None),
+            ("a citation dropped", s6, "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks})",
+             "(Sec.~\\ref{sec:results-benchmarks})", True, None),
+            ("the sentence duplicated", s6, sent, sent + sent, True, None),
+            ("moved to another paragraph", s6, sent, "", True, (p21, p21 + sent)),
+            ("moved to the end of its paragraph (after the rounding sentences)", s6, sent, "", True,
+             (p17_end, p17_end + sent)),
+            ("a cited label renamed in the 2D section", s3, "\\label{sec:uq-2d-scope}", "\\label{sec:uq-2d-prior}", True,
+             None),
+            ("a cited label duplicated in the 2D section", s3, "\\label{sec:results-benchmarks}",
+             "\\label{sec:results-benchmarks}\\label{sec:results-benchmarks}", True, None),
+            ("an unrelated word edit in Sec. 6", s6, "The covariances propagate the specified variations.",
+             "The covariances propagate the stated variations.", False, None)):
+        if base[f].count(old) != 1 or (extra and base[f].replace(old, new).count(extra[0]) != 1):
             ok = False; print(f"  NOT FOUND   s6-2d plant {what}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
-        if what == "moved to the previous paragraph":
-            p21 = "because the fit correlates their weights."
-            if trial[f].count(p21) != 1:
-                ok = False; print(f"  NOT FOUND   s6-2d plant {what} (target)"); continue
-            trial[f] = trial[f].replace(p21, p21 + sent)
+        if extra:
+            trial[f] = trial[f].replace(*extra)
         got = dict((r[0], r[1]) for r in evaluate(trial))[lab]
         if must_fail and not got:
             caught += 1; print(f"  caught      s6-2d: {what}")
@@ -3854,7 +3860,6 @@ def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  WRONG       s6-2d: {what} (row {'passes' if got else 'fails'})")
     return caught, ok
-
 
 # Batch R9 (the director's ruling, 2026-12-05, on minerva-lib's flux diagnosis, #1721 and #1722): Sec. 2's flux
 # constraint and Sec. 3's flux-gap sentences. The texts are the reads' final texts (codex-school2 gpt-6.2-sol and

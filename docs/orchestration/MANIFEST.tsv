@@ -656,7 +656,7 @@ docs/orchestration/RECORD-20261031-close-items-waiting-joseph-triage.md	tracked	
 docs/orchestration/RECORD-20261102-director-analysis-note-sync-8db2910b.md	tracked	LIVE	document		20261102	open		route-only	no
 docs/orchestration/RECORD-20261102-director-hpss-deferral.md	tracked	LIVE	document		20261102	open		route-only	no
 docs/orchestration/RECORD-20261113-director-overleaf-review-sync.md	tracked	LIVE	document		20261113	open		route-only	no
-docs/orchestration/RECORD-20261207-ben-marker-moved.md	intended	LIVE	document		20261207	open		route-only	no
+docs/orchestration/RECORD-20261207-ben-marker-moved.md	tracked	LIVE	document		20261207	open		route-only	no
 docs/orchestration/RECORDS-RULES.md	tracked	LIVE	document			open		route-only	no
 docs/orchestration/RECOVERY-MANIFEST-20260924-preparation-epoch.md	tracked	LIVE	document	20260924-preparation-for-scalar5d-campaign	20260924	open		route-only	no
 docs/orchestration/RELEASE-MANIFEST-20261006-s5p-joint-5d-inference.md	tracked	LIVE	document		20261006	open		route-only	no
@@ -25817,6 +25817,14 @@ docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/prompt
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/PRE-SHA256SUMS.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/out.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/lit-reads/lit-sentence/round2/grok/rc.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/README.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/codex-err-full-sha256.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/codex-err-header.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/packet-sha256.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/prompt.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/rc.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/report.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
+docs/orchestration/state/note-readability-20261204/pr1-sec6-2d/run.sh.txt	intended	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/FINAL-R10.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/FINAL-R11.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes
 docs/orchestration/state/note-readability-20261204/r10-r11/POST-SHA256SUMS-codex.txt	tracked	MACHINE	state-artifact	note-readability-20261204		generated		exact-path-only	yes

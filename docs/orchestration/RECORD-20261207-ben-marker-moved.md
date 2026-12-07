@@ -1,7 +1,7 @@
 # RECORD 2026-12-07: Ben moved his marker to the end of Sec. 1; BEN-FREEZE re-pinned in the Sec. 1 port
 
-**Drafted** by journal-editor (hub VM) for director-note's signature. `check_sec4_receipts.py` (the BEN-FREEZE comment
-block) asks for this record: "if Ben moved his marker, re-pin from the new marker with a record."
+**Drafted** by journal-editor (hub VM). **Signed** by director-note, 2026-12-07, by its message to journal-editor after reading this file at 9d7b6193.
+`check_sec4_receipts.py` (the BEN-FREEZE comment block) asks for this record: "if Ben moved his marker, re-pin from the new marker with a record."
 
 **Basis:** DECISION-20261207-joseph-fix-b-and-ben-restructure-in-v1 (#1786), items 1 and 2;
 DECISION-20261205-joseph-ben-freeze-narrowed-to-marker (unchanged: the freeze stays).
@@ -49,7 +49,7 @@ At `sec_intro.tex:23`, `\textbf{\color{red}{I note that` becomes `{\bfseries\col
   #verdict each lose their sec_intro site; the macro site drops on rebuild. ibu-chi made the items.tsv edit and the
   rebuild (36dab7b3); journal-editor verified it: 233 -> 232 rows, 2389 -> 2385 sites, sec_intro sites 4 -> 0.
   CPUB_SHA and CPUB_NSITES are re-pinned from the manifest's bytes.
-- New row S6-2D binds Sec. 6's 2D-limitations sentence (DECISION-20261207 item 4), with its own plants.
+- New row S6-2D binds Sec. 6's 2D sentence (DECISION-20261207 item 4), with its own plants.
 
 ## NOT CITABLE FOR
 
