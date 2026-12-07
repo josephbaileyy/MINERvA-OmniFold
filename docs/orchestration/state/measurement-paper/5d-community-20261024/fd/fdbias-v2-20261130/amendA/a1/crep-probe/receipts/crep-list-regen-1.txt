@@ -1,0 +1,13 @@
+before: head b9cfc0b4a1edc2712b842b886c5bcb0b682fae71
+make_crep_list.py sha256 bf4a2579f368bc77ed0bddac53852e4e5658651fd7066f571ebedd693bd967a8
+crep-list.tsv sha256 c3cf54a6692657c6d07e2f3b65665956871d82e79102641e6f22f95985605ac9
+crep-list.tsv matches a fresh build
+check rc=0
+
+after: head 310859b10595abd5039b11f2fc700be49364b632 (tree clean)
+make_crep_list.py sha256 a92343939ea8ec7582ff8eeec515adc11027721639e1eddb84c74168573949ba
+crep-list.tsv (committed) sha256 c3cf54a6692657c6d07e2f3b65665956871d82e79102641e6f22f95985605ac9
+fresh build sha256 c3cf54a6692657c6d07e2f3b65665956871d82e79102641e6f22f95985605ac9
+crep-list.tsv matches a fresh build
+check rc=0
+Python 3.12.2; 2026-12-07T13:38:17Z

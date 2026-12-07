@@ -1,0 +1,17 @@
+input	../../receipts/connects-20261207/run2-list-20261207T131558Z/raw.tsv	d03e5ade683866d52f7f69db86b238eb58c765c09161e887af3b706253ca6caa
+input	../../receipts/connects-20261202/stage-20261202T130521Z/staged.txt	9a8d2ac2312df6bac04a1f8a9e83c2de9b848021c3eb4b7da46242db9d0cfb29
+input	../../../receipts-cov2d/staging/manifest.tsv	55481aba72cbb82aa1c12357875eee200312ce513b36efc9a2d300e5e6e96933
+input	../../../receipts-ibub/connect/run-61924744/connect-run.log.txt	467271c72ad19e11938f626ac8d7412f0f02bfdc121bf4501c9b216baa43210a
+input	kept-outputs.tsv	9bd3f4b55e278bc3512fe0099c0a93dea5339feed520392c2af8b61ccb331692
+input	kept-deploy.tsv	1220a83037ee73f2e018b1eccff66b68dca03bd010c9769510fea7e5caed504f
+manifest	REMOVAL-MANIFEST.tsv	e61d9361bb6c6da0f64602262144ba505f1ab684d60190c1b6fef8293ccddee0
+held	HELD.tsv	6e446b4b5b189488306e7de5bb416ae3e2544225079d331becf570b1c5af2d40
+manifest rows	43951
+manifest files	39455	542639984419 B
+manifest symlinks	241	14610 B (link sizes)
+manifest directories	4255
+freed	542639999029 B
+root	held
+held rows	50 (files 43, symlinks 0, directories 6, and the root)
+held file bytes	171571433076 B
+listed	44000 entries
