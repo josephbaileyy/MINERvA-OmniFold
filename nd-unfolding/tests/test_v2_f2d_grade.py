@@ -370,6 +370,54 @@ class Coverage(unittest.TestCase):
             g.coverage_joint(E, self.C_T, None, 0.01, N=2000)
 
 
+class Controls(unittest.TestCase):
+    def test_compare_rerun(self):
+        a = {"xsec_flat": np.arange(5.0), "xtrue_flat": np.ones(5)}
+        m = {"item": "1", "code_sha256": {"x": "a"}, "slurm_job": "1", "refinement": {"ran": True, "seconds": 3.0}}
+        m2 = dict(m, slurm_job="2", refinement={"ran": True, "seconds": 9.0})
+        self.assertEqual(g.compare_rerun(a, {k: v.copy() for k, v in a.items()}, m, m2), [])
+        self.assertTrue(g.compare_rerun(a, {"xsec_flat": a["xsec_flat"]}, m, m2))
+        self.assertTrue(g.compare_rerun(a, dict(a, xsec_flat=a["xsec_flat"].astype(np.float32)), m, m2))
+        self.assertTrue(g.compare_rerun(a, a, m, dict(m2, code_sha256={"x": "b"})))
+        self.assertTrue(g.compare_rerun(a, a, m, dict(m2, refinement={"ran": False, "seconds": 3.0})))
+        self.assertTrue(g.compare_rerun(a, a, m, dict(m2, threads=8)))
+
+    def _fine_union(self, seed=41):
+        rng = np.random.default_rng(seed)
+        u = rng.random(int(np.prod(g.shape_of(g.UNION))))
+        u[rng.random(u.size) < 0.05] = 0.0
+        summed = np.bincount(g.union_to_fine(), weights=u * g.volume(g.UNION),
+                             minlength=int(np.prod(g.shape_of(g.FINE))))
+        return u, summed / g.volume(g.FINE)
+
+    def test_cf_check(self):
+        u, f = self._fine_union()
+        self.assertTrue(g.cf_check(u, f, 1e-12)["pass"])
+        f2 = f.copy()
+        f2[10] *= 1 + 1e-9
+        self.assertFalse(g.cf_check(u, f2, 1e-12)["pass"])
+        self.assertTrue(g.cf_check(u, f2, 1e-6)["pass"])
+        f3, u3 = f.copy(), u.copy()
+        j = int(np.flatnonzero(g.union_to_fine() == 0)[0])
+        f3[0], u3[j] = 0.0, 1e-300
+        self.assertFalse(g.cf_check(u3, f3, 1.0)["zero_ok"])
+        with self.assertRaises(g.Refusal):
+            g.cf_check(u[:-1], f, 1e-12)
+
+    def test_seed_control(self):
+        u, f = self._fine_union(42)
+        self.assertTrue(g.seed_control(f, f.copy(), u, u.copy()))
+        f2 = f.copy()
+        f2[int(np.flatnonzero(g.omega_mask(g.FINE))[0])] += 1e-15
+        self.assertFalse(g.seed_control(f, f2, u, u))
+        u2 = u.copy()
+        out = int(np.flatnonzero(~g.omega_mask(g.UNION))[0])
+        u2[out] += 1.0                                   # outside Omega_u: not compared
+        self.assertTrue(g.seed_control(f, f, u, u2))
+        u2[int(np.flatnonzero(g.omega_mask(g.UNION))[0])] += 1e-15
+        self.assertFalse(g.seed_control(f, f, u, u2))
+
+
 class Families(unittest.TestCase):
     K_MAX = {"C16": 16, "M224": 224, "M224-pub": 224, "P-pT": 14, "P-pz": 16, "P-Eav": 7, "P-q3": 7, "P-W": 6}
 

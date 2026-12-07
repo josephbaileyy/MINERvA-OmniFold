@@ -383,6 +383,64 @@ def coverage_joint(E: np.ndarray, C_T: np.ndarray, q_used: float | None, alpha: 
             "chi2_hartlap": chi2 * (N - K - 2) / (N - 1)}
 
 
+# ------------------------------------------------------------------------------------------------- controls 9-11
+PER_RUN_KEYS = ("slurm_job", "slurm_step", "seconds_load", "seconds_unfold", "peak_rss_kib", ("refinement", "seconds"))
+
+
+def _drop(meta: dict, keys) -> dict:
+    out = {k: (dict(v) if isinstance(v, dict) else v) for k, v in meta.items()}
+    for k in keys:
+        if isinstance(k, tuple):
+            sub = out.get(k[0])
+            if isinstance(sub, dict):
+                sub.pop(k[1], None)
+        else:
+            out.pop(k, None)
+    return out
+
+
+def compare_rerun(saved: dict, rerun: dict, saved_meta: dict, rerun_meta: dict, per_run=PER_RUN_KEYS) -> list[str]:
+    """Control 9 (a): equal array names; each array equal in shape, dtype and bytes; every meta key equal apart from
+    the per-run fields. Returns the mismatches (empty when the rerun reproduces its saved file)."""
+    bad = []
+    if set(saved) != set(rerun):
+        bad.append(f"array names differ: {sorted(set(saved) ^ set(rerun))}")
+    for k in sorted(set(saved) & set(rerun)):
+        a, b = np.asarray(saved[k]), np.asarray(rerun[k])
+        if a.shape != b.shape or a.dtype != b.dtype or a.tobytes() != b.tobytes():
+            bad.append(f"array {k} differs")
+    m0, m1 = _drop(saved_meta, per_run), _drop(rerun_meta, per_run)
+    for k in sorted(set(m0) | set(m1)):
+        if m0.get(k, "<absent>") != m1.get(k, "<absent>"):
+            bad.append(f"meta {k} differs")
+    return bad
+
+
+def cf_check(union_x: np.ndarray, fine_x: np.ndarray, rtol: float) -> dict:
+    """Control 10: union daughters times their volumes, summed onto this analysis's pT edges, against the fine value
+    times its volume. Exact zeros under a zero fine bin; elsewhere a relative bound rtol."""
+    u = np.asarray(union_x, float).ravel(order="C")
+    f = np.asarray(fine_x, float).ravel(order="C")
+    if u.size != int(np.prod(shape_of(UNION))) or f.size != int(np.prod(shape_of(FINE))):
+        raise Refusal("control 10: an array of the wrong size")
+    summed = np.bincount(union_to_fine(), weights=u * volume(UNION), minlength=f.size)
+    parent = f * volume(FINE)
+    zero = parent == 0
+    zero_ok = bool(np.all(summed[zero] == 0))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = np.where(zero, 0.0, np.abs(summed - parent) / np.abs(parent))
+    worst = float(rel.max()) if rel.size else 0.0
+    return {"pass": zero_ok and np.all(np.isfinite(rel)) and worst <= rtol, "zero_ok": zero_ok, "max_rel": worst}
+
+
+def seed_control(central_fine, seed_fine, central_union, seed_union) -> bool:
+    """Control 11: the central and seed-45 unfolds bitwise equal inside Omega and inside Omega_u."""
+    om, uom = omega_mask(FINE), omega_mask(UNION)
+    a, b = np.asarray(central_fine), np.asarray(seed_fine)
+    c, d = np.asarray(central_union).ravel(order="C"), np.asarray(seed_union).ravel(order="C")
+    return bool(a[om].tobytes() == b[om].tobytes() and c[uom].tobytes() == d[uom].tobytes())
+
+
 # ------------------------------------------------------------------------------------------------ families, verdict
 @dataclass
 class Family:
