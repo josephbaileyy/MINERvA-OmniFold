@@ -433,8 +433,8 @@ class LoadR(unittest.TestCase):
             self.load(r=z, sub="w")
 
     def test_each_record_field(self):
-        cases = [({"bound_commit": "0" * 40}, "bound_commit"), ({"ratio_pin": None}, "ratio_pin"),
-                 ({"ratio_pin": "xyz"}, "ratio_pin"), ({"read_set": []}, "read_set is empty"),
+        cases = [({"bound_commit": "0" * 40}, "bound_commit"), ({"ratio_pin": None}, "is not a 64-hex pin"),
+                 ({"ratio_pin": "xyz"}, "is not a 64-hex pin"),     # the format check, before bound_ratio (receipt 7) ({"read_set": []}, "read_set is empty"),
                  ({"rows": 11}, "rows"), ({"applied_vector_sha256": "0" * 64}, "applied-vector"),
                  ({"schema": "other/1"}, "not an A1 r record"), ({"k": 7}, "not an A1 r record")]
         for i, (over, why) in enumerate(cases):
