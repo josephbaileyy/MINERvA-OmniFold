@@ -1,0 +1,11 @@
+# test_compare_submit_atimes.py 4cfbbca143d2785dab77438929e9458bb3266d1ee1e06fda36020b2915e21276; make_readset.py cfdeb553fe7130d46cd636f86a7ab2d2e57298454f40ad23de79d792adcac372; head 542cd750a02292756556e6fa87e0f2decd73c414 (clean before and after); output last written 2026-12-07T13:34:10Z; Python 3.12.2; nice 19, threads 1
+test_equal (__main__.T.test_equal) ... ok
+test_moved_size_and_missing (__main__.T.test_moved_size_and_missing) ... ok
+test_readset_is_read_at_m_not_the_working_tree (__main__.T.test_readset_is_read_at_m_not_the_working_tree) ... ok
+test_refusals (__main__.T.test_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.332s
+
+OK
+RC=0

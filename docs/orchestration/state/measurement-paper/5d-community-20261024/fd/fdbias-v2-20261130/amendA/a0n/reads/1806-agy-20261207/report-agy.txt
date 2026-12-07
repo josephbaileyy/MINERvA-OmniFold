@@ -1,0 +1,93 @@
+### Q1. `_coverage_closable` Term-by-Term Comparison
+
+| Term | Code line (`make_readset.py`) | Description says (`01-PR-1806-body.md`) | Match (yes/no) |
+| --- | --- | --- | --- |
+| Only entries with `coverage` block | `:214` (`_coverage_closable(...) if "coverage" in e else frozenset()`) | "It applies only to an entry with a `coverage` block." (`:33-34`) | Yes |
+| Each evidence file tracked & matches pin | `:188-193` (`sacct`, `fetch`, `submit`), `:234-239` (`binding`, `preflight`, `fence_trips`, `stop_lines`); plus `:196-203` (`fetch_commit` holds `fetch`) | "each evidence file matches its pin;" (`:35`) | Yes |
+| `fence_trips` and `stop_lines` are 0 bytes | `:240-243` (`pin != EMPTY_SHA256 or (repo / path).stat().st_size != 0`) | "fence-trips and STOP-LINES are 0 bytes;" (`:36`) | Yes |
+| `atime.json` `moved_undeclared == []` | `:244-245` (`rec.get("moved_undeclared") != []`) | "atime.json has `moved_undeclared == []`;" (`:37`) | Yes |
+| `sacct` says `COMPLETED` | `:204-206` (1 row, `e["job"]`, terminal), `:246-247` (`sacct_row[2] != "COMPLETED"`) | "sacct says COMPLETED;" (`:38`) | Yes |
+| Launch `M` is ancestor of `HEAD` | `:248-251` (`git merge-base --is-ancestor m HEAD`) | "launch M is an ancestor of HEAD;" (`:39`) | Yes |
+| `git show M:` of code and readset matches pins | `:252-261` (`cov["code"]` + `cov["readset"][0]` fetched via `git show {m}:{path}`, sha256 checked) | "`git show M:` of the code and the readset matches their pins;" (`:40`, `:26`) | Yes (iterates `cov["code"]` keys rather than hardcoding filenames; run 2 pins `a0n_coverage.py` and `a0n_job.py` at `:89-90`) |
+| Binding file binds each of those pins | `:262-269` (`bound.get(path) != pin` for every `path, pin` in `pins`) | "the binding file binds each of those pins;" (`:41`) | Yes |
+| Preflight names this job | `:270-272` (`pre.get("job") != e["job"]`) | "the preflight names this job;" (`:42`) | Yes |
+| Product row of readset at `M`, not `inputs`/`fine-rho`, not under `deploy` or `ns` root | `:273-285` (`roots = [normpath(pre["deploy"]), normpath(pre["ns"])]`; header check `:276`; `opened` `:279`; `r["role"] == "product" and r["path"] not in opened and not any(q == x or q.startswith(x + "/") for x in roots)` `:283`) | "the row is a product row of readset-job.tsv at M, it is not an inputs or fine-ρ path, and it is under neither the job's deploy root nor its ns root." (`:43-44`) | Yes (with minor caveats: `opened` uses raw `r["path"]` rather than `normpath`, and `cov["readset"][0]` path is not asserted to end with `readset-job.tsv`) |
+
+- **Can it close a row the job could have opened, or any row of an entry without `coverage`?** No for `"A0 coverage run 2"` and any entry without `"coverage"`:
+  - Entries without `"coverage"` get `closable = frozenset()` (`make_readset.py:214`).
+  - On `readset-job.tsv` at `M`, all 206 paths are distinct and canonical (`inputs`: 1, `fine-rho`: 4, `product`: 201), and none of the 201 product paths falls under `deploy` or `ns`.
+  - No condition is weaker in code for run 2 than in the PR description (caveats on generic reuse are in Findings 1–2).
+
+---
+
+### Q2. `SELF_RECORDS` and `check_self` / `_check_one`
+
+- **Exact-path exemption only:** `fence()` takes no `self_records` argument (`make_readset.py:288-289`) and always calls `check_self(repo, SELF_RECORDS)`. `_check_one()` returns `{fetch: run, submit: run}` (`:224`), where `fetch` and `submit` are verified to be in `tracked` (`:190-191`) and at their pinned sha256 (`:192-193`). `fence()` exempts `f` only when `f in exempt` (`:314`), so only the named `fetch` and `submit` repo-relative paths are exempt.
+- **Bound to job/run:** Every record is tied to a specific `job`, `fetch_commit` (ancestor of `HEAD`, holding `fetch` at its pin), `sacct` single terminal row for `job`, `submit` and `fetch` pins, and (for `"A0 coverage run 2"`) `launch_m`, `preflight.json` matching `job`, `binding-files.sha256`, `fence-trips.log`, and `STOP-LINES.txt`. An entry cannot be applied to another job or run.
+- **Fail-closed behavior & naming files:**
+  - Every failure fails closed (`Refusal`, or an unhandled non-listed exception crashes with non-zero exit). No error path swallows an error and lets `check_self` or `fence` pass.
+  - However, the `except` clause in `check_self` (`make_readset.py:181-183`) raises `Refusal(f"self record unreadable: {run}: {type(x).__name__}: {x}")`, which names `{run}` (F2) but does **not** name the specific file on exceptions whose message omits the path (e.g., `UnicodeDecodeError`, `json.JSONDecodeError`, `KeyError`). Likewise `:174` (`git ls-files`), `:197` (`fetch_commit`), and `:251` (`launch_m`) do not name a file.
+
+---
+
+### Q3. Claim: "the job cannot open a product row"
+
+- **Allow-list vs product rows (`a0n_coverage.py:76-78`, `readset-job.tsv`):**
+  - `exact` (`:77`) contains only the 1 `inputs` path, the 4 `fine-rho` paths, and `"/dev/null"`. None of the 201 `product` rows is in `exact`.
+  - `read_prefixes` (`:78`) are `[deploy, HERE, sys.prefix, sys.base_prefix, sys.exec_prefix, tmp]` and `write_prefixes` (also readable in `Fence.allowed` at `a0n_job.py:84-85`) are `[out_dir, tmp]`.
+  - All 201 product rows in `readset-job.tsv` are under `/pscratch/sd/j/josephrb/{s5e-20260925,5d-stage0-20261023,pv-ladder-20261024,s5p-20260926}/...`. None falls under `deploy` (`$ROOT/deploy`), `HERE` (inside `deploy` on the job), `out_dir`/`tmp` (`$ROOT/out`, `$ROOT/tmp`, where `ROOT=/pscratch/sd/j/josephrb/fdb-a0cov-run1` in `connect-a0cov.sh:35`), or Python's `sys.*prefix` (`/global/homes/...` in `connect-a0cov.sh:76`).
+  - Note: `_coverage_closable` excludes `pre["deploy"]` and `pre["ns"]`, but cannot check `HERE` or `sys.*prefix` because `preflight.json` (`a0n_coverage.py:84-86`) does not record them.
+- **Routes not covered by `Fence` (`a0n_job.py:68-110`):**
+  - `Fence.__call__` (`a0n_job.py:90-104`) only intercepts `"open"`, `"os.listdir"`, and `"os.scandir"`. It does not intercept `subprocess.Popen` / `os.exec*` (child processes have no Python audit hook), direct C-extension `open()`/`fopen()` calls, `os.open(..., dir_fd=dfd)` with a relative path (since `os.path.abspath` resolves against `cwd`, not `dir_fd`), or symlinks placed inside `write_prefixes`/`read_prefixes` (`Fence.allowed` at `:83` uses `os.path.abspath`, not `os.path.realpath`).
+  - Also `J.read_readset(a.readset)` and `open(a.replay)` (`a0n_coverage.py:73-74`) run before `sys.addaudithook(fence)` (`:79`).
+  - In the pinned `a0n_coverage.py` and `a0n_job.py`, no product-path `open`, `subprocess`, `dir_fd`, or symlink trick exists.
+
+---
+
+### Q4. `compare_submit_atimes.py`
+
+- **Product rows compared:** `product_paths()` (`compare_submit_atimes.py:31-46`) reads `git -C <repo> show <m>:<readset>`, checks the exact 5-column header `["truth", "role", "read_mode", "path", "sha256"]` (`:24,36`), requires every row to have 5 columns (`:40`), collects `r[3]` where `r[1] == "product"` (`:42-43`), and requires `paths` to be non-empty with all distinct paths (`:44`). When invoked with launch `M` and `readset-job.tsv`, this is exactly the 201 product rows of `readset-job.tsv` at `M`.
+- **Cannot fail open (`equal` on moved or missing row):** `load()` (`:49-61`) parses the epoch line and requires every row to have `atime size path` with integer `atime` and `size`, non-empty `path`, and no duplicate paths. `compare()` (`:64-75`) checks every `q` in `paths` for `missing-base`, `missing-new`, atime mismatch (`moved`), and size mismatch (`size`). `main()` prints `"equal"` and returns `0` only when `diff` is empty (`:96-97`). Thus it cannot report `equal` if any product row moved, changed size, or is absent from either file. (See Finding 4 for two minor `ValueError` edge cases that still fail closed with exit 1 rather than exit 2.)
+
+---
+
+### Q5. The F5 Blocks and Connect Script Diffs
+
+- **F5 block behavior:** In both `connect-a0cov.template.sh:90-99` and `connect-a0n-job.template.sh:90-99` (and filled scripts `connect-a0cov.sh:119-128`, `connect-a0n-job.sh:121-130`), the F5 block runs right after `echo "local gates passed: ..."`, before the power check, cert check, `--check-only` exit (`:137` in templates), `mkdir "$OUT"`, and any SSH connect. If `$LOG` exists, it verifies `[ -f "$LOG" ]` (symlink was already refused at `:83`), prints `$LOG`, non-empty line count (`awk 'NF { n++ } END { print n + 0 }'`), and `shasum -a 256`; if `$LOG` is absent, it prints `"submission log: $LOG, absent (a submit creates it)"`.
+- **No other changes to filled connect scripts:** In `00-nontest.diff:122-223`, apart from adding the F5 block and updating the `make_readset.py` sha256 line in `FILES_SHA` (in `connect-a0cov.sh:53` and `connect-a0n-job.sh:55`), nothing else in either filled connect script or template is changed.
+
+---
+
+### Q6. Verification of Factual Claims in `01-PR-1806-body.md`
+
+- **Verified against packet files:**
+  - Launch `M` `788498da` (`make_readset.py:87`), job `62792852` (`make_readset.py:81`), all pins in `SELF_RECORDS["A0 coverage run 2"]` (`make_readset.py:80-96`), `EMPTY_SHA256` (`make_readset.py:227`), and all 10 `_coverage_closable` conditions (`make_readset.py:214,230-285`).
+  - Readset and run-2 hit counts: `readset-job.tsv` has 206 rows (1 `inputs`, 4 `fine-rho`, 201 `product`); `run2-submit-atime.txt` has 1 epoch line + all 206 paths (206 hits); `run2-fetch-atime.json` has 5 paths in `before_ns` and `after_ns` (`inputs` + 4 `fine-rho`, 5 hits) and `"moved_undeclared": []`; union is 206 paths; sum of hits across the two files is 211; `make_readset.py:320,342` formats `"atime hits (211)"` with rc 3; self-compare on `run2-submit-atime.txt` covers 201 product rows (`equal`).
+  - `a0n_coverage.py:76-77` (exact paths and `# product rows are never opened` comment), `a0n_coverage.py:78` (read prefixes), and `a0n_job.py:68-110` (`Fence` class) match the cited line numbers.
+  - `connect-a0cov.sh` error format `"unlogged fdb_a0 jobs: ..."` with rc 5 (`:222-223`) and `"RESULT EVIDENCE OK (4 verified)"` (`:408`, 4 `need` files at `:384`) match.
+  - F1 (`make_readset.py:288-289`), F2 (`make_readset.py:183`), and F5 (`00-nontest.diff:122-223`) match.
+  - Self-exempt record count `4` matches 2 entries x 2 files (`fetch` + `submit`) in `SELF_RECORDS`.
+- **Minor discrepancies / overstatements:** See Findings 1, 3, and 4 below.
+- **Unverifiable from this non-test packet (external files/runs):** `cov-run-1` receipt, `cov-run-2` `sacct-job.txt`/`coverage.jsonl`/`preflight.json`/`binding-files.sha256` contents, `atime files 324`, `job-run-1` hit counts, `protected_paths` JSON, blob hashes (`13d618e8`, `1c57d291`, `6faaea5e`), `test_fence_self.py`, `mutants_fence_self.py`, `test_compare_submit_atimes.py`, connect harnesses, and local CI run.
+
+---
+
+### Findings
+
+1. **MAJOR** — `a0n_coverage.py:78,84-86`, `a0n_job.py:82-110`, `make_readset.py:252-261,273-284` (`01-PR-1806-body.md:49-50`):
+   `Fence` only intercepts `"open"`, `"os.listdir"`, and `"os.scandir"` (not `subprocess`, C-extension I/O, `dir_fd`, or symlinks inside allowed prefixes since `Fence.allowed` uses `abspath` rather than `realpath`), and also allows reading `write_prefixes` (`[out_dir, tmp]`). Meanwhile, `_coverage_closable` checks `pre["deploy"]` and `pre["ns"]`, but cannot verify `HERE` or `sys.prefix`/`sys.base_prefix`/`sys.exec_prefix` (not in `preflight.json`), and only checks `cov["code"]` keys rather than `recompute.py`. For run 2 this does not affect safety because `a0n_coverage.py` and `a0n_job.py` are pinned, `HERE` is inside `deploy`, `out_dir`/`tmp` are inside `ns`, and `connect-a0cov.sh:76` sets `PYTHON` under `/global/homes/...`.
+   - *Suggested fix:* If `_coverage_closable` is reused for future runs, record `here` and `sys_prefixes` in `preflight.json` and exclude them in `_coverage_closable`'s `roots`, and qualify the PR wording to say Python `open`/`listdir`/`scandir` reads.
+
+2. **MAJOR** — `make_readset.py:252,279,282-284`:
+   In `_coverage_closable`, `opened` (`:279`) and `r["path"] not in opened` (`:283`) use raw `r["path"]` instead of `posixpath.normpath(r["path"])` (`:282`), `q.startswith(x + "/")` (`:283`) would become `"//"` if a root were `"/"` (unlike `Fence._under`'s `q.rstrip("/") + "/"` at `a0n_job.py:80`), and `:252` trusts whatever keys are in `cov["code"]` without asserting `a0n_coverage.py` and `a0n_job.py` are present. On run 2's pinned files, all 206 readset paths are canonical and distinct, `roots` are under `/pscratch/...`, and `cov["code"]` pins both files.
+   - *Suggested fix:* Normalize `opened` with `posixpath.normpath`, check `q not in opened`, use `x.rstrip("/") + "/"` for `roots`, and assert the expected code keys in `cov["code"]`.
+
+3. **MINOR** — `make_readset.py:174,181-183,197,200,203,251` vs `make_readset.py:165-169`, `01-PR-1806-body.md:69-70`:
+   F3 states "every self-record refusal names its file", but `check_self:183` (`"self record unreadable: {run}: {type(x).__name__}: {x}"`) names `{run}` without naming the file when `x` (`UnicodeDecodeError`, `JSONDecodeError`, `KeyError`, etc.) has no path; `:174` names `git ls-files`, and `:197,251` name commits rather than files. Also, the quoted strings in `01-PR-1806-body.md:69-70` (`"Fetch commit does not hold"` and `"differs from the fetch commit"`) slightly paraphrase `make_readset.py:200,203`.
+   - *Suggested fix:* Track the active file path in `_check_one`/`_coverage_closable` so `self record unreadable` includes the filename, and align the quoted text if desired.
+
+4. **MINOR** — `compare_submit_atimes.py:35,60,93`, `01-PR-1806-body.md:60`:
+   `main` catches `(Refusal, OSError, UnicodeDecodeError)` (`:93`), so an empty `git show` blob (`ValueError` unpacking `head, *body` at `:35`) or non-ASCII `.isdigit()` characters (`ValueError` in `int()` at `:60`) would crash with exit 1 instead of refusing with exit 2 (still failing closed). Additionally, `01-PR-1806-body.md:60` says `compare_submit_atimes.py` prints `equal` or each path that moved, omitting `size`, `missing-base`, and `missing-new`.
+   - *Suggested fix:* Handle empty `git show` output as `Refusal`, check ASCII digits (`isascii()`), or catch `ValueError` at `:93`.
+
+VERDICT: NO BLOCKER

@@ -1,0 +1,22 @@
+cov2d (the fence's owner) to LR, #1806 at 79c7f527, 2026-12-07, verbatim excerpt:
+"ACCEPT for run 2 ... Two MINOR conditions; I recommended you fold them in before your local pass:
+(a) Enforce the README's later-entry condition in code. _coverage_closable should refuse when the preflight lacks HERE
+and the three Python prefixes, except job 62792852, which is grandfathered.
+(b) Refuse a deploy or ns root that is not absolute (posixpath.isabs). A relative root becomes e.g. "fdb/" and excludes
+nothing, so it fails open."
+
+The director to LR, 2026-12-07, verbatim excerpt:
+"RULING on cov2d's two conditions for #1806 ...: fold BOTH into this PR before your local pass; no follow-up issue.
+(b) first, because it fails open: _coverage_closable refuses unless the preflight's deploy and ns are each absolute
+(posixpath.isabs) and, after normpath, not "/"; a relative or empty root must refuse, never exclude nothing. Test: a
+relative root, an empty root and "/" each refuse; mutant: the isabs check removed is killed.
+(a) the README rule in code: a coverage entry refuses unless its preflight records HERE and the three Python prefixes,
+with job 62792852 grandfathered by name in the entry (a field in its SELF_RECORDS entry stating the basis, not a job-id
+test buried in the function). Test and mutant for it as well."
+
+The director to LR, 2026-12-07, later, verbatim excerpt:
+"cov2d ... found one more way the roots check fails open, which I rule goes into this PR now: posixpath.normpath keeps
+a leading "//" (normpath('//pscratch/x') == '//pscratch/x'), so such a root excludes nothing. Refuse a deploy or ns
+root that starts with "//" (simplest: refuse unless the root equals posixpath.normpath of itself and starts with
+exactly one "/"), with a test case and a mutant. ... cov2d's second nit (a legacy preflight that records only some
+Python roots) is yours to take or leave."
