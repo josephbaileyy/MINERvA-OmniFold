@@ -1,0 +1,20 @@
+REVIEW of the codex-school draft (gpt-6.2-sol, high, workspace-write in scratch; prompt.txt, command.txt) by
+ibu-chi-squared-issue, 2026-12-07. The draft's own files are pinned in draft-SHA256SUMS; the committed
+nd-unfolding/ensemble/ensemble_data.py and test_ensemble_data.py are the draft plus the changes below.
+
+Read in full: ensemble_data.py (772 lines) and test_ensemble_data.py. Checked: the pinned roster
+(RELEASE-MANIFEST.tsv c4b08f33..., whose fine-grid counts per class equal declaration §1: central 1, set A 50, seeds 80,
+universes 175, laterals 10, C_resp 11, C_PL,5D 34), the fence file pin (f92d034d...), the flux reader pin (75cb6053...).
+
+Changes:
+1. Row key. The draft converted EVW5D's entry (the MCgen index of each pass_truth row, evw5d.py:25,185-189) to an
+   ordinal, following the declaration's §3.1 wording. That wording was wrong: the existing central column and the
+   writer premise use EVW5D's key. The conversion is removed; the declaration is corrected; the table test now expects
+   [0, 2] for mask [T, F, T] (the ordinal would give [0, 1]).
+2. find_repo() no longer falls back to a laptop path.
+3. Layout, agreed with limitation-resolver for every writer: columns in <writer out>/ensemble-columns/<stem>.w.npz,
+   side files in <writer out>/ensemble-union/<stem>.union.npz. The side file's meta carries the wrapper and
+   ensemble_common code digests and NO per-run field, so a same-seed repeat (C-REPEAT) is bitwise on it.
+4. C-IDX (limitation-resolver): the rows' fine index reproduces histogramdd's unweighted count in every fine cell.
+Tests: 13 in the draft, 14 now (C-IDX and the layout and meta assertions added); tests-console.txt, tests-rc.txt.
+Not tested here: LightGBM, NERSC, bitwise reproduction under production packing. These are the pilot's (§6).

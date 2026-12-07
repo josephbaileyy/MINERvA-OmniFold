@@ -1,0 +1,789 @@
+#!/usr/bin/env python3
+"""Reproduce one frozen data unfolding and capture its ensemble side files."""
+from __future__ import annotations
+
+import argparse
+import csv
+import importlib
+import io
+import json
+import os
+import re
+import resource
+import shutil
+import stat
+import sys
+import tempfile
+import time
+from pathlib import Path
+from zipfile import BadZipFile
+
+import numpy as np
+
+
+def find_repo():
+    here = Path(__file__).resolve()
+    for root in here.parents:
+        if (root / "nd-unfolding/ensemble/ensemble_common.py").is_file():
+            return root
+    raise ImportError("ensemble_data.py must sit at nd-unfolding/ensemble/ in the repository")
+
+
+REPO = find_repo()
+ND = REPO / "nd-unfolding"
+for directory in (ND / "ensemble", ND / "evw5d", ND, REPO / "2d-unfolding"):
+    sys.path.insert(0, str(directory))
+
+_previous_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+try:
+    import ensemble_common as common
+    import evw5d as evw
+finally:
+    sys.dont_write_bytecode = _previous_bytecode
+
+WRITERS = ("s5p_numerics", "s5p_universe")
+SCHEMA = "ensemble-data/1"
+TABLE_SCHEMA = "ensemble-kinematics/1"
+DONE = "ensemble_data.done"
+RC_FAIL, RC_STOP = 3, 8
+
+# The paths recorded by the data branches of each producer (numerics:203-213,
+# universe:228-237). Each supplied mapping is from the saved spelling to the rerun spelling.
+RELOCATION = {"s5p_numerics": (), "s5p_universe": ("bank", "flux_universe_file")}
+INPUT_DIGESTS = ("input_npz_sha256", "bkg_dump_sha256")
+COLUMNS = ("entry", *evw.TRUTH_COLS, "fine_index", "reco_partner", "w_prior")
+REQUIRED_PRODUCT = {"meta", "shape", "xsec_flat"}
+PAPER = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024"
+ROSTER = PAPER / "release-finegrid-20261207/RELEASE-MANIFEST.tsv"
+ROSTER_SHA = "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+FENCE = PAPER / "fd/rpd-reco/p0e1-20261126/production-config.ready.json"
+FENCE_SHA = "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
+# The vertical bank CV from S1's preservation inventory, recorded in the
+# reference-run preconditions/listing.json:8491-8497.
+S1_BANK_CV_SHA = "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b"
+FLUX_READER_SHA = "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c"
+DATA_CLASSES = {
+    "s5p_numerics": {"central (CV) result", "C_stat set A", "C_seed", "laterals", "C_resp", "C_PL,5D"},
+    "s5p_universe": {"universes"},
+}
+READ_ERRORS = (OSError, ValueError, KeyError, TypeError, EOFError, BadZipFile, common.Refused, evw.Failed)
+
+
+class Stop(Exception):
+    """An invocation, freshness or binding premise failed."""
+
+
+def metadata(arrays):
+    value = evw.strict_json(str(arrays["meta"]))
+    if not isinstance(value, dict):
+        raise ValueError("NPZ meta must be a JSON object")
+    return value
+
+
+def meta_array(meta):
+    return np.array(json.dumps(meta, sort_keys=True))
+
+
+def pinned_bytes(path, digest):
+    raw = path.read_bytes()
+    if common.sha256_bytes(raw) != digest:
+        raise Stop(f"C-PINS: {path} differs from its SHA-256 pin")
+    return raw
+
+
+def hash_pin(path, digest):
+    if common.sha256_file(path) != digest:
+        raise Stop(f"C-PINS: {path} differs from its SHA-256 pin")
+
+
+def absent(path):
+    # Unlike exists(), this refuses even a dangling symlink.
+    if os.path.lexists(path):
+        raise Stop(f"C-FRESH: {path} already exists")
+
+
+def under_root(path, root):
+    if not path.is_relative_to(root) or path == root:
+        raise Stop(f"{path} must be strictly under {root}")
+    return path
+
+
+def create_out(path, root):
+    absent(path)
+    out = under_root(path.resolve(), root.resolve())
+    out.mkdir(mode=0o700, parents=True)
+    return out
+
+
+def fresh_product(path, out, started_ns):
+    under_root(path.resolve(strict=True), out)
+    info = path.lstat()
+    # The bound writer writes a new NPZ and renames it (s5n_pseudo.py:347-355).
+    # mtime records the write and ctime records the inode change at publish.
+    if not stat.S_ISREG(info.st_mode) or min(info.st_mtime_ns, info.st_ctime_ns) <= started_ns:
+        raise Stop(f"C-FRESH: {path} is not a fresh regular file")
+    return {"pass": True, "start_ns": started_ns, "mtime_ns": info.st_mtime_ns,
+            "ctime_ns": info.st_ctime_ns}
+
+
+def producer_args(path, writer):
+    raw = path.read_bytes()
+    argv = evw.strict_json(raw)
+    if not isinstance(argv, list) or not all(isinstance(arg, str) for arg in argv):
+        raise Stop("--argv-json must contain a list of producer argument strings")
+    # Mirror the option names to refuse argparse abbreviations and duplicate
+    # output/member selectors before the writer can touch any output path.
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False, exit_on_error=False)
+    for name in ("npz", "bkg", "expect-npz-sha256", "expect-bkg-sha256", "tag", "out"):
+        parser.add_argument(f"--{name}", required=True)
+    for name in ("config", "capacity", "iters", "estimator-seed", "threads"):
+        parser.add_argument(f"--{name}")
+    if writer == "s5p_numerics":
+        parser.add_argument("--construction", choices=("data",), required=True)
+        parser.add_argument("--pairs", required=True)
+        for name in ("truth", "amplitude", "eavail-ratio"):
+            parser.add_argument(f"--{name}")
+    else:
+        parser.add_argument("--bank", required=True)
+        parser.add_argument("--universes", required=True)
+        parser.add_argument("--weights-dir")
+        parser.add_argument("--flux-universe-file")
+    options = [arg.partition("=")[0] for arg in argv if arg.startswith("--")]
+    if "--" in options or len(options) != len(set(options)):
+        raise Stop("producer argv contains a repeated option or '--'")
+    try:
+        args = parser.parse_args(argv)
+    except (argparse.ArgumentError, SystemExit) as exc:
+        raise Stop("invalid producer argv") from exc
+    if not re.fullmatch(r"[A-Za-z0-9_.+-]+", args.tag):
+        raise Stop("unsafe producer tag")
+    return argv, args, common.sha256_bytes(raw)
+
+
+def member_name(writer, args):
+    if writer == "s5p_numerics":
+        # The single data pair determines the basename (numerics:57-70,177-181).
+        numerics = importlib.import_module(writer)
+        pairs = numerics.parse_pairs(args.pairs)
+        if len(pairs) != 1:
+            raise Stop("expected one data bootstrap/jitter pair")
+        _, jitter = pairs[0]
+        return numerics.product_name(args.tag, *pairs[0]), jitter
+    # The universe branch replaces ':' with '_' and prefixes --tag (universe:211-215).
+    if not re.fullmatch(r"CV|[A-Za-z0-9_.+-]+:[0-9]+", args.universes):
+        raise Stop("expected one universe, BAND:IDX or CV")
+    return f"{args.tag}_{args.universes.replace(':', '_')}.npz", None
+
+
+def rewrite_output(argv, out):
+    argv = list(argv)
+    for index, arg in enumerate(argv):
+        if arg == "--out":
+            argv[index + 1] = str(out)
+            break
+        if arg.startswith("--out="):
+            argv[index] = f"--out={out}"
+            break
+    return argv
+
+
+def roster_member(path, digest, writer, name, reference_digest):
+    rows = csv.DictReader(io.StringIO(pinned_bytes(path, digest).decode()), delimiter="\t")
+    groups = {row["ensemble"] for row in rows
+              if row["file_name"] == name and row["sha256"] == reference_digest
+              and row["content"] == "fine-grid unfold" and row["ensemble"] in DATA_CLASSES[writer]}
+    if not groups:
+        raise Stop(f"{name} with the requested reference digest is absent from the frozen data roster")
+    return sorted(groups)
+
+
+def check_paths(paths, protected):
+    for path in filter(None, paths):
+        path = Path(path)
+        lexical = Path(os.path.abspath(path))
+        real = path.resolve()
+        if any(lexical.is_relative_to(root) or real.is_relative_to(root) for root in protected):
+            raise Stop(f"read or write intersects a cov2d protected path: {path}")
+
+
+def read_pins(writer, args, ref_meta, supplemental, protected):
+    pins = {Path(args.npz): args.expect_npz_sha256}
+    if Path(args.bkg).resolve() == Path(args.npz).resolve():
+        raise Stop("signal and background paths must be distinct")
+    pins[Path(args.bkg)] = args.expect_bkg_sha256
+    if writer == "s5p_numerics":
+        if args.eavail_ratio is not None:
+            pins[Path(args.eavail_ratio)] = ref_meta["eavail_ratio_sha256"]
+    else:
+        cv = Path(args.bank) / "cv.npz"
+        pins[cv] = supplemental.get(str(cv.resolve()), S1_BANK_CV_SHA)
+        if args.universes.startswith("Flux:"):
+            if not args.flux_universe_file:
+                raise Stop("a Flux universe requires --flux-universe-file")
+            flux = Path(args.flux_universe_file)
+            pins[flux] = supplemental.get(str(flux.resolve()))
+        if args.universes != "CV":
+            # Probe the same detector denominator filename as weight_keys
+            # (s5p_universe.py:83-95), then pin precisely the files it will open.
+            wdir = Path(args.weights_dir or args.bank)
+            tag = args.universes.replace(":", "_")
+            check_paths([wdir / f"{tag}_denom_nd.npy"], protected)
+            universe = importlib.import_module(writer)
+            for key in universe.weight_keys(wdir, tag):
+                weight = wdir / f"{tag}_{key}.npy"
+                pins[weight] = ref_meta["bank_weight_sha256"][key]
+    check_paths(pins, protected)
+    for path, pin in pins.items():
+        if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin):
+            raise Stop(f"C-PINS: missing or invalid SHA-256 pin for {path}")
+    return pins
+
+
+def code_pins(meta, repo, writer):
+    digests = meta["code_sha256"]
+    required = {f"{writer}.py", "s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py",
+                "omnifold_nn_core.py", "xsec_nd.py", "unfold_2d_omnifold_unbinned.py"}
+    if not required <= digests.keys():
+        raise Stop("C-PINS: reference does not identify all required producer modules")
+    pins = {}
+    for name, digest in digests.items():
+        if re.fullmatch(r"[a-zA-Z0-9_]+\.py", name):
+            directory = "2d-unfolding" if name == "unfold_2d_omnifold_unbinned.py" else "nd-unfolding"
+            pins[repo / directory / name] = digest
+    inspect = repo / "nd-unfolding/s5p_stage1_inspect.py"
+    pins[inspect] = evw.ess.CODE_SHA["nd-unfolding/s5p_stage1_inspect.py"]
+    return pins
+
+
+def verify_pins(pins):
+    for path, pin in pins.items():
+        hash_pin(path, pin)
+
+
+def check_binding(writer, remade, saved, captured, relocation, lateral=False):
+    """Normalize only declared path fields on a copy, then call shared C-BIND."""
+    if not isinstance(relocation, dict) or set(relocation) - set(RELOCATION[writer]):
+        raise ValueError("relocation contains an undeclared path field")
+    saved_meta, new_meta = metadata(saved), metadata(remade)
+    for field, paths in relocation.items():
+        if not isinstance(paths, dict) or not all(
+            isinstance(src, str) and isinstance(dst, str) for src, dst in paths.items()
+        ):
+            raise ValueError(f"relocation for {field} must map saved path strings to rerun path strings")
+        if isinstance(saved_meta.get(field), str) and saved_meta[field] in paths:
+            saved_meta[field] = paths[saved_meta[field]]
+    changed_lateral_pins = {}
+    if lateral and writer == "s5p_numerics":
+        for field in INPUT_DIGESTS:
+            if saved_meta[field] != new_meta[field]:
+                changed_lateral_pins[field] = {"saved": saved_meta[field], "remade": new_meta[field]}
+                saved_meta[field] = new_meta[field]
+    result = common.check_rerun(remade, {**saved, "meta": meta_array(saved_meta)})
+    result["captured_equals_remade"] = evw.same_bits(np.ravel(captured, order="C"), remade["xsec_flat"])
+    result["captured_shape_equals_remade"] = tuple(remade["shape"]) == captured.shape
+    result["lateral_pin_changes"] = changed_lateral_pins
+    result["pass"] = bool(result["pass"] and result["captured_equals_remade"]
+                          and result["captured_shape_equals_remade"])
+    return result
+
+
+def capture_unfold(writer, driver, argv):
+    # Generalized EVW5D capture (evw5d.py:550-575). Both branches call
+    # numerics.unfold_one -> driver.unfold (numerics:112-116, universe:225-227).
+    onc = driver.onc
+    real_loop, real_unfold = onc.omnifold_loop, driver.unfold
+    loops, unfolds = [], []
+
+    def loop(*args, **kwargs):
+        value = real_loop(*args, **kwargs)
+        loops.append(value[1])
+        return value
+
+    def unfold(*args, **kwargs):
+        value = real_unfold(*args, **kwargs)
+        unfolds.append((args[0] if args else kwargs["inputs"], value[0]))
+        return value
+
+    onc.omnifold_loop, driver.unfold = loop, unfold
+    try:
+        rc = writer.main(argv)
+    finally:
+        onc.omnifold_loop, driver.unfold = real_loop, real_unfold
+    if rc != 0 or len(loops) != 1 or len(unfolds) != 1:
+        raise Stop(f"C-FRESH: {writer.__name__}.main returned {rc}, "
+                   f"observed {len(loops)} loops and {len(unfolds)} unfolds")
+    return (*unfolds[0], np.asarray(loops[0]))
+
+
+def base_rows(path, npz_sha, flat_index):
+    # The same NPZ keys as s5c_unfold.load_inputs (:97-103), with no pickle
+    # or unrelated arrays loaded for table creation/validation.
+    with np.load(path, allow_pickle=False) as archive:
+        inputs = {key: archive[key] for key in ("pass_truth", "pass_reco", "w_truth", "MCgen")}
+        edges = [np.asarray(archive[f"edges_{i}"], float) for i in range(int(archive["nedges"]))]
+    inputs["edges"] = edges
+    if inputs["MCgen"].dtype != np.float32 or inputs["MCgen"].ndim != 2 or inputs["MCgen"].shape[1] != 5:
+        raise common.Refused("the signal dump must have five float32 truth coordinates")
+    shape = (len(inputs["MCgen"]),)
+    if any(inputs[key].shape != shape for key in ("pass_truth", "pass_reco", "w_truth")):
+        raise common.Refused("the signal dump's selections and priors must align with MCgen")
+    # The row key is EVW5D's: entry is the row's index in the npz's MCgen, over its
+    # pass_truth rows in order (evw5d.py:25,185-189; declaration §3.1).
+    evw_table = evw.build_table(inputs, np.float64(1), flat_index)
+    table = {key: evw_table[key] for key in COLUMNS}
+    table["meta"] = meta_array({
+        "schema": TABLE_SCHEMA, "input_npz_sha256": npz_sha, "n_rows": table["entry"].size,
+        "entry_sha256": common.entry_sha256(table["entry"]), "edges_sha256": common.edges_sha256(edges),
+    })
+    return table, inputs["pass_truth"], edges
+
+
+def make_table(path, root, args, trace):
+    absent(path)
+    path = under_root(path.resolve(), root)
+    signal = Path(args.npz)
+    hash_pin(signal, args.expect_npz_sha256)
+    table, _, edges = base_rows(signal, args.expect_npz_sha256, trace.flat_index)
+    reporting_grid(edges)
+    hash_pin(signal, args.expect_npz_sha256)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as work:
+        tmp = Path(work) / path.name
+        digest = common.write_npz_x(tmp, table)
+        os.link(tmp, path)  # publish atomically with no overwrite, including concurrent builds
+    print(f"{digest}  {path}")
+
+
+def load_table(path, args, flat_index):
+    # The table can be over 1 GB. Hash around the parse to avoid holding ZIP bytes
+    # and a second complete set of truth columns in memory at the same time.
+    before = common.sha256_file(path)
+    with np.load(path, allow_pickle=False) as archive:
+        if sorted(archive.files) != sorted((*COLUMNS, "meta")):
+            raise Stop("C-ROW: unexpected table members")
+        table = {key: archive[key] for key in archive.files}
+    hash_pin(path, before)
+    expected, mask, edges = base_rows(Path(args.npz), args.expect_npz_sha256, flat_index)
+    if not all(evw.same_bits(table[key], value) for key, value in expected.items()):
+        raise Stop("C-ROW: the table does not reproduce the pinned signal dump")
+    common.check_row(metadata(table), table["entry"])
+    return table, before, mask, edges
+
+
+def reporting_grid(edges):
+    s1 = importlib.import_module("s5p_stage1_inspect")
+    xsec = importlib.import_module("xsec_nd")
+    h2_path, h2_sha = evw.ess.REPO["h2"]
+    h2 = evw.strict_json(pinned_bytes(REPO / h2_path, h2_sha))
+    # Same C-GRID operands and frozen fine-to-reporting map as EVW5D:666-681.
+    cmap, n_boxes = s1.coarse_map(s1.H2_EDGES)
+    hm = np.asarray(h2["h2_to_reporting_cell"], int)
+    if (hm.size != n_boxes or int(h2["n_reporting_cells"]) != evw.N_CELLS
+            or len(edges) != len(s1.AXES)
+            or not all(np.array_equal(e, s1.FINE[axis]) for e, axis in zip(edges, s1.AXES))):
+        raise common.Refused("C-GRID: fine edges or H2 reporting map differ from the bound grid")
+    fm = np.where(cmap >= 0, hm[cmap], -1).astype("<i4")
+    vol = s1.fine_volume()
+    shape = tuple(len(e) - 1 for e in edges)
+    if (common.sha256_bytes(fm.tobytes()) != evw.ess.FINE_MAP_SHA256
+            or h2["fine_map_sha256_int32le"] != evw.ess.FINE_MAP_SHA256
+            or evw.max_rel(vol, xsec._bin_volume(shape, edges).ravel(order="C")) > evw.VOLUME_RTOL):
+        raise common.Refused("C-GRID: reporting map digest or bin volumes differ")
+    return vol, fm
+
+
+def read_column(path, written_digest, in_memory, expected_meta, shared_entry):
+    digest, arrays = common.read_npz_hashed(path)
+    if digest != written_digest or set(arrays) != {"w", "meta"}:
+        raise common.Refused("C-FILE: column digest or members differ")
+    meta, weights = metadata(arrays), arrays["w"]
+    dtype = meta.get("dtype")
+    if not isinstance(dtype, str) or dtype not in common.F_RTOL or weights.dtype != np.dtype(dtype):
+        raise common.Refused("C-FILE: column array dtype differs from its meta")
+    common.check_row(meta, shared_entry)
+    if meta != expected_meta or weights.shape != shared_entry.shape or not evw.same_bits(weights, in_memory):
+        raise common.Refused("C-FILE: column bytes, shape or meta differ from what was written")
+    return digest, weights
+
+
+def row_operands(inputs, pushes, table, base_mask, edges, jitter, flat_index):
+    # Bootstrap changes weights only (s5n_pseudo.py:207-219). Universe input
+    # replacement preserves row order and selections (s5p_universe.py:64-80,109-128).
+    mask = inputs["pass_truth"]
+    entry = table["entry"]
+    if (not evw.same_bits(mask, base_mask) or pushes.shape != entry.shape
+            or not evw.same_bits(inputs["pass_reco"][mask], table["reco_partner"])):
+        raise common.Refused("C-KEY: the truth selection, pushes or reco partners differ")
+    if common.edges_sha256(inputs["edges"]) != common.edges_sha256(edges):
+        raise common.Refused("C-GRID: captured fine edges differ from the signal dump")
+    coords = np.column_stack([table[key] for key in evw.TRUTH_COLS])
+    sample = inputs["MCgen"][mask]
+    if jitter is None:
+        if not evw.same_bits(sample, coords):
+            raise common.Refused("C-KEY: captured truth coordinates differ from the table")
+        sample = coords
+    else:
+        # Numerics checks fine membership itself (:183-191). The stored
+        # coordinates retain the original values (declaration §3.1).
+        for axis in range(coords.shape[1]):
+            original = coords[:, axis]
+            step = sample[:, axis] - original
+            if not np.all(np.abs(step) <= np.spacing(np.abs(original)).astype(float) / 2):
+                raise common.Refused("C-KEY: captured truth exceeds the declared rounding perturbation")
+        if not np.array_equal(flat_index(sample, edges), table["fine_index"]):
+            raise common.Refused("C-KEY: captured fine indices differ from the table")
+    prior = inputs["w_truth"][mask]
+    return coords, sample, prior, pushes * prior  # s5c_unfold.py:135-145
+
+
+def check_union_published(union, union_edges, coords, weights, fine_index, xsec_flat, fine_edges):
+    """C-UNION (b), comparing integrated cross sections per published 5D cell."""
+    expected_edges = common.union_edges(fine_edges)
+    shape = tuple(len(edge) - 1 for edge in expected_edges)
+    if (len(union_edges) != len(expected_edges) or np.shape(union) != shape
+            or not all(np.array_equal(a, b) for a, b in zip(union_edges, expected_edges))):
+        raise common.Refused("C-UNION (b): unexpected side grid")
+    published = [np.asarray(common.PUB_PT), *fine_edges[1:]]
+    # Independent histogramdd sums over coordinates. The production union path
+    # uses flat_index and bincount for both parent factors and the destination.
+    parents, _ = np.histogramdd(coords, bins=fine_edges, weights=weights)
+    target = np.asarray(xsec_flat).reshape(parents.shape) * common.volume(fine_edges)
+    if np.any((target != 0) & (parents == 0)):
+        raise common.Refused("C-UNION (b): nonzero parent cross section has no row weight")
+    phi = np.divide(target, parents, out=np.zeros_like(parents), where=parents != 0).ravel()
+    inside = fine_index >= 0
+    contribution = np.zeros(weights.shape, dtype=np.float64)
+    contribution[inside] = weights[inside] * phi[fine_index[inside]]
+    direct, _ = np.histogramdd(coords, bins=published, weights=contribution)
+
+    integrated = union * common.volume(union_edges)
+    parent_pt = np.searchsorted(published[0], union_edges[0][:-1], side="right") - 1
+    projected = np.zeros_like(direct)
+    np.add.at(projected, parent_pt, integrated)
+    max_rel = evw.max_rel(projected, direct)
+    return {"max_rel": max_rel, "rtol": common.UNION_RTOL, "pass": bool(max_rel <= common.UNION_RTOL)}
+
+
+def wrapper_code_digests():
+    here = Path(__file__).resolve().parent
+    return {name: common.sha256_file(here / name) for name in ("ensemble_data.py", "ensemble_common.py")}
+
+
+def check_fine_index(coords, fine_index, edges):
+    """C-IDX: the rows' fine index reproduces histogramdd's unweighted count in every fine cell, exactly."""
+    n_cells = int(np.prod([len(edge) - 1 for edge in edges]))
+    inside = fine_index >= 0
+    by_index = np.bincount(fine_index[inside], minlength=n_cells)
+    by_hist, _ = np.histogramdd(coords, bins=edges)
+    equal = by_index.size == n_cells and np.array_equal(by_index, by_hist.ravel(order="C").astype(np.int64))
+    return {"n_inside": int(np.count_nonzero(inside)), "pass": bool(equal)}
+
+
+def write_column(work, entry, weights, record):
+    controls = record["controls"]
+    controls["C-ENTRY"] = evw.check_entries(entry)
+    if not controls["C-ENTRY"]["pass"]:
+        raise common.Refused("C-ENTRY: invalid table keys")
+
+    dtype = record["dtype"]
+    column = common.make_column(entry, entry, weights, dtype)
+    meta = common.column_meta(entry, entry, dtype, input_npz_sha256=record["input_npz_sha256"],
+                              table_sha256=record["table_sha256"])
+    column_path = work / f'{record["stem"]}.w.npz'
+    started = time.monotonic()
+    written = common.write_npz_x(column_path, {"w": column, "meta": meta_array(meta)})
+    record["seconds_write_column"] = time.monotonic() - started
+    column_sha, saved = read_column(column_path, written, column, meta, entry)
+    controls["C-FILE"] = {"pass": True}
+    controls["C-ROW"] = {"pass": True}
+    return column_path, column_sha, saved, meta
+
+
+def check_precision(saved, dtype, sample, inputs, maps, extract, ref_xsec, grid):
+    hist, stored_xsec = None, None
+
+    def rehist(col64):
+        # Reuse the captured unfolding's completeness and coordinates, including
+        # its jitter, universe denominator and flux where applicable.
+        nonlocal hist, stored_xsec
+        hist, _ = np.histogramdd(sample, bins=inputs["edges"], weights=col64)
+        stored_xsec = extract(hist, maps["comp"], inputs["flux"], float(inputs["data_pot"]),
+                              float(inputs["n_nucleons"]), inputs["edges"])[0].ravel(order="C")
+        return stored_xsec
+
+    vol, fine_map = grid
+    zero_cells = evw.cell_integrals(ref_xsec, vol, fine_map) == 0
+
+    def cells(xs):
+        result = evw.cell_integrals(xs, vol, fine_map)
+        # check_f divides by the reference. Encode exact agreement at zero as
+        # 1 / 1 and a nonzero result at a zero reference as inf / 1.
+        result[zero_cells] = np.where(result[zero_cells] == 0, 1.0, np.inf)
+        return result
+
+    fidelity = common.check_f(saved, dtype, rehist, ref_xsec, cells)
+    self_check = {"pass": fidelity["pass"]}
+    if dtype == "float64":
+        exact = evw.same_bits(stored_xsec, ref_xsec)
+        self_check = {"xsec_bit_for_bit": exact, "pass": exact}
+    return fidelity, self_check, hist
+
+
+def column_controls(work, inputs, pushes, table, base_mask, edges, jitter, trace, grid, ref_xsec, record):
+    controls = record["controls"]
+    coords, sample, prior, weights = row_operands(inputs, pushes, table, base_mask, edges, jitter, trace.flat_index)
+    extract = importlib.import_module("xsec_nd").extract_cross_section_nd
+    maps = evw.driver_maps(inputs, weights, prior, sample, extract)
+    if not evw.same_bits(maps["xs"].ravel(order="C"), ref_xsec):
+        raise common.Refused("C-GRID: driver maps do not reproduce the captured extraction")
+    controls["C-GRID"] = {"pass": True}
+    entry, dtype = table["entry"], record["dtype"]
+    column_path, column_sha, saved, meta = write_column(work, entry, weights, record)
+    controls["C-F"], controls["C-SELF"], hist = check_precision(
+        saved, dtype, sample, inputs, maps, extract, ref_xsec, grid
+    )
+    fine_index = table["fine_index"]
+    controls["C-FLOW"] = evw.check_flow({"fine_index": fine_index, "w_unfolded": saved, "w_prior": prior},
+                                        {"ofin": maps["ofin"]}, hist, int(np.count_nonzero(base_mask)))
+    weight_rel = evw.max_rel(hist, maps["unf"])
+    row_set_ok = meta["row_set_sha256"] == common.entry_sha256(entry)
+    ordered_weights = evw.same_bits(saved, weights.astype(dtype, copy=False))
+    controls["C-KEY"] = {"row_set_equal": row_set_ok, "ordered_weights_equal": ordered_weights,
+                         "fine_weight_max_rel": weight_rel, "rtol": common.F_RTOL[dtype],
+                         "pass": bool(row_set_ok and ordered_weights and weight_rel <= common.F_RTOL[dtype])}
+    return column_path, column_sha, coords, weights, maps["good"].ravel(order="C")
+
+
+def union_controls(work, coords, weights, fine_index, ref_xsec, edges, flat_index, good, record):
+    union, union_edges = common.union_histogram(coords, weights, fine_index, ref_xsec, edges,
+                                                flat_index, good_flat=good)
+    meta = {"schema": common.SCHEMA_UNION, "product_sha256": record["product_sha256"],
+            "input_npz_sha256": record["input_npz_sha256"], "table_sha256": record["table_sha256"],
+            "fine_edges_sha256": common.edges_sha256(edges), "union_edges_sha256": common.edges_sha256(union_edges),
+            "code_sha256": wrapper_code_digests()}
+    # No per-run field (job, host, timing) goes in the side file: C-REPEAT compares it bit for bit.
+    path = work / f'{record["stem"]}.union.npz'
+    arrays = {f"union_edges_{i}": edge for i, edge in enumerate(union_edges)}
+    arrays.update(union_xsec=union, meta=meta_array(meta))
+    started = time.monotonic()
+    digest = common.write_npz_x(path, arrays)
+    record["seconds_write_union"] = time.monotonic() - started
+    read_digest, readback = common.read_npz_hashed(path)
+    if read_digest != digest or metadata(readback) != meta:
+        raise common.Refused("union side file digest or meta differs from what was written")
+    saved_edges = [readback[f"union_edges_{i}"] for i in range(len(edges))]
+    controls = record["controls"]
+    controls["C-UNION (a)"] = common.check_union(readback["union_xsec"], saved_edges, ref_xsec, edges)
+    controls["C-UNION (b)"] = check_union_published(readback["union_xsec"], saved_edges, coords,
+                                                    weights, fine_index, ref_xsec, edges)
+    controls["C-IDX"] = check_fine_index(coords, fine_index, edges)
+    return path, digest
+
+
+def prepare_attempt(a, writer_out, protected, record):
+    check_paths((a.argv_json, a.reference, a.table, a.roster, a.relocation, a.read_pins), protected)
+    argv, args, argv_sha = producer_args(a.argv_json, a.writer)
+    ref_sha, saved = evw.read_npz(a.reference)
+    if ref_sha != a.expect_reference_sha256 or set(saved) != REQUIRED_PRODUCT:
+        raise Stop("C-BIND: reference digest or data product members differ")
+    ref_meta = metadata(saved)
+    code = code_pins(ref_meta, a.producer_repo, a.writer)
+    if a.writer == "s5p_universe" and args.universes.startswith("Flux:"):
+        # universe:116-122 loads this reader lazily; its J28/J29 implementation
+        # is bound separately because universe:233-235 omits it from code_sha256.
+        code[a.producer_repo / "nd-unfolding/flux_universe.py"] = FLUX_READER_SHA
+    check_paths(code, protected)
+    verify_pins(code)
+    check_module_origins(code)
+
+    name, jitter = member_name(a.writer, args)
+    groups = roster_member(a.roster, a.expect_roster_sha256, a.writer, name, ref_sha)
+    lateral = groups == ["laterals"]
+    provided = (args.expect_npz_sha256, args.expect_bkg_sha256)
+    if not lateral and provided != tuple(ref_meta[key] for key in INPUT_DIGESTS):
+        raise Stop("C-PINS: signal or background pin differs from the reference")
+    supplemental = evw.strict_json(a.read_pins.read_bytes()) if a.read_pins else {}
+    if not isinstance(supplemental, dict):
+        raise Stop("--read-pins must contain a JSON object mapping paths to SHA-256 digests")
+    relocation = evw.strict_json(a.relocation.read_bytes()) if a.relocation else {}
+    pins = read_pins(a.writer, args, ref_meta, supplemental, protected)
+    verify_pins(pins)
+    effective = rewrite_output(argv, writer_out)
+    record.update(producer_argv=effective, task_argv=argv, task_argv_sha256=argv_sha,
+                  data_classes=groups, input_npz_sha256=args.expect_npz_sha256,
+                  reference=str(a.reference.resolve()), reference_sha256=ref_sha,
+                  roster=str(a.roster.resolve()), roster_sha256=a.expect_roster_sha256,
+                  table=str(a.table.resolve()),
+                  reads={str(path): digest for path, digest in pins.items()},
+                  code={str(path): digest for path, digest in code.items()}, relocation=relocation)
+    return name, jitter, args, effective, saved, relocation, lateral, pins, code
+
+
+def check_module_origins(code):
+    for path in code:
+        loaded = sys.modules.get(path.stem)
+        if loaded is not None and Path(loaded.__file__).resolve() != path.resolve():
+            raise Stop(f"C-PINS: {path.stem} was loaded from {loaded.__file__}, expected {path}")
+
+
+def run_member(a, out, protected, record):
+    # Put the writer's own product in a private subtree so a stopped attempt
+    # can discard any producer temporaries and leave exactly STOP.json.
+    writer_out = out / "product"
+    writer_out.mkdir(mode=0o700)
+    name, jitter, args, argv, saved, relocation, lateral, pins, code = prepare_attempt(
+        a, writer_out, protected, record
+    )
+    trace = importlib.import_module("s5e_trace")
+    table, table_sha, mask, edges = load_table(a.table, args, trace.flat_index)
+    grid = reporting_grid(edges)
+    record["table_sha256"] = table_sha
+    target = writer_out / name
+    writer = importlib.import_module(a.writer)
+    driver = importlib.import_module("s5c_unfold")
+    check_module_origins(code)
+
+    absent(target)
+    elapsed_start = time.monotonic()
+    started_ns = time.time_ns()
+    d, xs, pushes = capture_unfold(writer, driver, argv)
+    record["seconds_producer"] = time.monotonic() - elapsed_start
+    controls = record["controls"]
+    controls["C-FRESH"] = fresh_product(target, out, started_ns)
+    controls["C-FRESH"].update(omnifold_loops=1, unfolds=1)
+    product_sha, remade = evw.read_npz(target)
+    if set(remade) != REQUIRED_PRODUCT:
+        raise Stop("C-BIND: unexpected producer product members")
+    controls["C-BIND"] = check_binding(a.writer, remade, saved, xs, relocation, lateral=lateral)
+    if not controls["C-BIND"]["pass"]:
+        raise Stop("C-BIND: rerun does not reproduce the reference")
+
+    record.update(product_sha256=product_sha, stem=target.stem,
+                  seconds_unfold=metadata(remade).get("seconds_unfold"),
+                  numpy_version=np.__version__, python_version=sys.version.split()[0],
+                  lightgbm_version=getattr(sys.modules.get("lightgbm"), "__version__", None))
+    digests = {str(target.relative_to(out)): product_sha}
+    try:
+        with tempfile.TemporaryDirectory(dir=out, prefix=".validate-") as pending:
+            work = Path(pending)
+            col, col_sha, coords, weights, good = column_controls(
+                work, d, pushes, table, mask, edges, jitter, trace, grid, remade["xsec_flat"], record
+            )
+            side, side_sha = union_controls(work, coords, weights, table["fine_index"],
+                                            remade["xsec_flat"], edges, trace.flat_index, good, record)
+            verify_pins({**pins, **code, a.table: table_sha, a.reference: a.expect_reference_sha256,
+                         target: product_sha})
+            check_module_origins(code)
+            controls["C-PINS"] = {"pass": True}
+            if all(result["pass"] for result in controls.values()):
+                for path, digest, sub in ((col, col_sha, "ensemble-columns"), (side, side_sha, "ensemble-union")):
+                    (writer_out / sub).mkdir(mode=0o700)
+                    published = writer_out / sub / path.name
+                    path.rename(published)
+                    digests[str(published.relative_to(out))] = digest
+    except (Stop, RuntimeError, *READ_ERRORS) as exc:
+        record["validation_error"] = str(exc)
+
+    verdict = "FAIL" if "validation_error" in record or not all(
+        result["pass"] for result in controls.values()) else "PASS"
+    try:
+        return publish_verdict(out, record, digests, verdict)
+    except OSError as exc:
+        print(f"ensemble_data: FAIL publishing verdict: {exc}", file=sys.stderr)
+        return RC_FAIL
+
+
+def publish_verdict(out, record, digests, verdict):
+    # ru_maxrss is KiB on Linux and bytes on macOS.
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    record.update(verdict=verdict, peak_rss_kib=rss // 1024 if sys.platform == "darwin" else rss)
+    run = out / "run.json"
+    common.write_json_atomic(run, record)
+    digests[run.name] = common.sha256_file(run)
+    sums = out / "SHA256SUMS"
+    with sums.open("x", encoding="ascii") as stream:
+        stream.write(evw.sums_text(digests))
+    common.write_json_atomic(out / DONE, {"schema": SCHEMA, "verdict": verdict, "products": digests,
+                                        "sha256sums_sha256": common.sha256_file(sums)})
+    return 0 if verdict == "PASS" else RC_FAIL
+
+
+def parse_cli(argv):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--writer", choices=WRITERS, required=True)
+    parser.add_argument("--argv-json", type=Path, required=True)
+    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--expect-reference-sha256")
+    parser.add_argument("--table", type=Path, required=True)
+    parser.add_argument("--make-table", action="store_true")
+    parser.add_argument("--dtype", choices=tuple(common.F_RTOL), default="float32")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--out-root", type=Path, required=True)
+    parser.add_argument("--relocation", type=Path, help="JSON path mappings keyed by producer meta field")
+    parser.add_argument("--read-pins", type=Path, help="JSON absolute-path SHA-256 pins for bank CV and flux files")
+    parser.add_argument("--roster", type=Path, default=ROSTER, help="frozen release-format TSV")
+    parser.add_argument("--expect-roster-sha256", default=ROSTER_SHA)
+    parser.add_argument("--producer-repo", type=Path, default=REPO, help="read-only producer checkout")
+    args = parser.parse_args(argv)
+    use_reference = (args.reference, args.expect_reference_sha256, args.out)
+    if args.make_table and any(use_reference):
+        parser.error("--make-table is separate from a member run")
+    if not args.make_table and not all(use_reference):
+        parser.error("a member run requires --reference, --expect-reference-sha256 and --out")
+    return args
+
+
+def main(argv=None):
+    a = parse_cli(argv)
+    out = None
+    record = {"schema": SCHEMA, "writer": a.writer, "dtype": a.dtype, "controls": {},
+              "slurm_job": os.environ.get("SLURM_JOB_ID"), "slurm_step": os.environ.get("SLURM_STEP_ID")}
+    saved_path = list(sys.path)
+    bytecode = sys.dont_write_bytecode
+    guard = evw.ess._GUARD.copy()
+    sys.dont_write_bytecode = True
+    try:
+        root = a.out_root.resolve()
+        if a.out is not None:
+            # Refuse first, so an existing attempt is never modified.
+            absent(a.out)
+        protected = tuple(Path(path) for path in evw.strict_json(pinned_bytes(FENCE, FENCE_SHA))
+                          ["cov2d_protected_paths"])
+        check_paths([a.out, a.table] if a.make_table else [a.out], protected)
+        if a.out is not None:
+            out = create_out(a.out, root)
+        # ESS permits plain reads inside the designated output root. Stage
+        # inputs outside protected trees before invoking this wrapper.
+        evw.ess.install_guard(evw.ess.PROTECTED, [str(root)], getattr(os, "O_NOATIME", 0))
+        a.producer_repo = a.producer_repo.resolve()
+        sys.path[:0] = [str(a.producer_repo / sub) for sub in ("nd-unfolding", "2d-unfolding")]
+        if a.make_table:
+            check_paths([a.argv_json], protected)
+            _, args, _ = producer_args(a.argv_json, a.writer)
+            check_paths([args.npz, a.table], protected)
+            for name in ("s5e_trace.py", "s5p_stage1_inspect.py", "xsec_nd.py"):
+                rel = f"nd-unfolding/{name}"
+                hash_pin(a.producer_repo / rel, evw.ess.CODE_SHA[rel])
+            trace = importlib.import_module("s5e_trace")
+            make_table(a.table, root, args, trace)
+            return 0
+        return run_member(a, out, protected, record)
+    except (Stop, RuntimeError, ImportError, *READ_ERRORS) as exc:
+        if out is not None:
+            work = out / "product"
+            if work.is_dir():
+                shutil.rmtree(work)
+            record.update(verdict="STOP", error=str(exc))
+            common.write_json_atomic(out / "STOP.json", record)
+        print(f"ensemble_data: STOP: {exc}", file=sys.stderr)
+        return RC_STOP
+    finally:
+        sys.path[:] = saved_path
+        sys.dont_write_bytecode = bytecode
+        evw.ess._GUARD.clear()
+        evw.ess._GUARD.update(guard)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
