@@ -1,15 +1,17 @@
-# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 3, 2026-12-07; for the director's binding)
+# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 4, 2026-12-07; for the director's binding)
 
 **By** limitation-resolver, on the director's ruling B of 2026-12-07 (option 5 of the A7_nuwro memo, with four
 conditions). **It binds nothing until the director binds it by sha.**
 
-**Draft 3.** Two codex-school2 reads so far, both NOT READY, every finding taken:
+**Draft 4.** Three codex-school2 reads so far, all NOT READY, every finding taken:
 - read 1, of draft 1 (`amendA/reads/b1amend-1/report-codex2.md`, sha256 b51582fa…): 7 BLOCKERs, 3 MAJORs;
 - read 2, a delta closure of draft 2 (`amendA/reads/b1amend-2/report-codex2.md`): 1 BLOCKER, 3 findings still open,
-  5 MAJORs, 1 MINOR.
+  5 MAJORs, 1 MINOR;
+- read 3, a delta closure of draft 3 (`amendA/reads/b1amend-3/report-codex2.md`): 2 BLOCKERs, 2 MAJORs, 2 MINORs.
 
-`DISPOSITIONS.md` in each read folder maps each finding to its change. Draft 3 narrows the trigger to ratio coverage
-(§2 gives the reason).
+`DISPOSITIONS.md` in each read folder maps each finding to its change. Draft 3 narrowed the trigger to ratio coverage
+(§2 gives the reason). Draft 4 makes the measurement a recorded value on an identified row of a valid vector, and
+defines a shared failure.
 
 **Written after the result it is about.** This text was written AFTER the legacy-path coverage result of job 62792852
 was known: A7_nuwro FAILs A0's ratio coverage, with 4 required rows at r = 0 of 32,849,103 (`amendA/a0n/cov-run-2/
@@ -57,19 +59,27 @@ A build truth T **exits before the partition** if, and only if, all of these hol
 1. **The run.** It is the first bound production A0-N run on the 139.57 inputs (rev 2 §7 and §10, :261-264 and :445,
    with §7 v3), and it completed: its full set ran (including a full-set run that the director allows after a canary
    stop, §7 v3 :120-124), and it recorded ratio coverage for every truth.
-2. **The measurement.** That run records that T's production vector FAILs ratio coverage (rev 2 :251): some required
-   row lacks a finite, strictly positive ratio. The required rows are the union of reco-passing and truth-passing rows,
-   as the director ruled on 2026-12-07 (ruling A(2)) and as (b1) §3 states (:86). This is computed on T's production
-   vector itself: its applied truth-side multiplier on the aligned production bank.
+2. **The measurement.** That run records that T's production vector FAILs ratio coverage (rev 2 :251): on at least
+   one identified required row, the vector holds a recorded value that is not finite or is ≤ 0. The required rows are
+   the union of reco-passing and truth-passing rows, as the director ruled on 2026-12-07 (ruling A(2)) and as (b1) §3
+   states (:86). This is computed on T's production vector itself: its applied truth-side multiplier on the aligned
+   production bank. **The vector must be valid:** it has a value for every row of the bank, in the bank's pinned row
+   order (the ordered row-identifier hash equals its pin, rev 2 :246), with the bound dtype ((b1) :87). Every input
+   bound before the comparison matches its pin: the production bank, its ordered row ids, masks, base weights, the
+   cell map and the dispatch code ((b1) :83-84). Any other input the dispatch reads matches the pin its bound package
+   gives it. A missing row, a shape or dtype mismatch, an alignment that cannot be verified, or a missing or
+   mismatched input of the vector supplies no measurement. Such a vector is "missing or invalid", and (b1) §3's stop
+   applies (:91-92): the truth does not exit and the amendment stops.
 3. **The record.** The run's output was committed before it was read, and its record is cited by sha.
 
 **Why ratio coverage only.** It is the one A0-N criterion computed on the production vector itself, so the trigger is
 exactly ruling B(1)'s "a failure MEASURED on the production vector". It is option 5 as the memo framed it and the
-director accepted it ("fails A0's ratio coverage before the partition"). It is a property of the generator's
-prediction against the bank (a cell where the generator predicts nothing), which no rerun changes. The other A0-N
-criteria (§7 v3's product comparison, row alignment, the no-draw path, the paired draw) detect a defect of a product,
-an input, a path or a dispatch. A fresh run or package can repair such a defect. Exiting on one would turn a repairable
-defect into a reduced set, and "a failing truth is reported, never approximated" (rev 2 :267).
+director accepted it ("fails A0's ratio coverage before the partition", memo :172-174). With the bound inputs and
+dispatch fixed, it is a property of that vector, and a rerun recomputes the same values. (In the legacy result, the
+4 failing rows have r = 0, each in a fine cell with ρ = 0, with the memo's rounding caveat, memo :116-120.) The other
+A0-N criteria (§7 v3's product comparison, row alignment, the no-draw path, the paired draw) check a product, an
+input, a path or a dispatch against a pin or an independent recompute. Their FAIL is reported, never approximated (rev 2 :267), and, as
+ruling A(3) reads the bound texts, it stops Amendment A. Option 5 as accepted gives an exit on coverage only.
 
 **What is NOT a trigger:**
 - the legacy run (job 62792852) or any other legacy-input result;
@@ -82,8 +92,18 @@ defect into a reduced set, and "a failing truth is reported, never approximated"
 - a run that ends in ERROR, is incomplete, or fails on infrastructure, and a canary stop that the director does not
   release to a full set (§7 v3 :122-123). These follow the run's own rules: rerun under its GO, or stop.
 
-**A shared failure voids the run.** If the bank's ordered row-identifier hash differs from its pin (rev 2 :246), or an
-input is missing or mismatched (§7 v3 :116-117), the run gives no exit. It follows its own rules.
+**A shared failure voids the run.** A shared failure is one that every truth's coverage depends on: the bank's ordered
+row-identifier hash differs from its pin (rev 2 :246); or the bank, its masks, base weights, cell map or dtype differ
+from their pins ((b1) :83-84, :87). Then the run gives no exit for any truth. It follows its own rules.
+
+**A failure that touches some truths only** is a FAIL for every truth it touches (§7 v3 :115-117), and is kept as that
+truth's FAIL. If it is an input of a truth's production vector, that vector is invalid (item 2 above) and the truth
+stops. If it touches only that truth's comparison (a missing or refused product, a missing 139.57 reference or
+mapping), it is an A0-N FAIL that supplies no exit evidence of its own; the next rule decides the outcome.
+
+**The full-set record accounts for every expected product.** For each truth it lists each product of the readset as
+compared, refused or missing, with its verdict (§7 v3 :115-117), and it records ratio coverage for every truth. A
+record that does not account for every expected product is incomplete: it gives no exit.
 
 **Exit or stop: every FAIL of that run, and only that run.** This rule applies to the verdicts of the first bound
 production A0-N run. It does not apply to legacy results or A0-L verdicts.
@@ -93,8 +113,8 @@ production A0-N run. It does not apply to legacy results or A0-L verdicts.
 - A truth whose only FAILs are under other criteria, or are refusals or absences, does not exit. It is a pre-partition
   A0-N FAIL: the release has no valid production pass for it (rev 2 :457), and, as ruling A(3) reads the bound texts,
   Amendment A stops.
-- A missing or invalid production vector for a truth that does not exit stays (b1) §3's own stop: "A missing or invalid
-  vector for any truth stops" (:91-92).
+- A missing or invalid production vector (item 2 above) is never an exit. It stays (b1) §3's own stop: "A missing or
+  invalid vector for any truth stops" (:91-92).
 
 **The exit record.** Before §3 runs, the exits are committed by sha in one exit record. For each exiting truth it holds
 the ratio-coverage values copied verbatim from the run's record (required rows, failing rows, r_min, the first failing
@@ -152,8 +172,10 @@ must keep. This section proposes that standard, bound before any production vect
 
 **Criterion V (an eligibility standard, from committed provenance).** A member qualifies for row j if its truth is
 documented as using row j's own C_model,5D vertex prediction: either it reads the vertex's prediction, or it uses the
-vertex's own ratio r (FD-PLAN :196-198). These truths are hybrids, the generator's shape on the supported cells and
-MnvTune elsewhere (FD-PLAN :146). The qualifying members are bound here:
+vertex's own ratio r (FD-PLAN :196-198). The A7 truths among them are hybrids: the generator's fine-grid shape and rate
+on the 109 supported J cells and MnvTune v1 elsewhere (FD-PLAN :146, row 5; row 4's A7 truths are row 5's, :145).
+closure_nuwro is `w_truth` × r_NuWro, "the same r as the NuWro vertex" (FD-PLAN :144). The qualifying members are bound
+here:
 
 | family (V_prior row) | qualifying members | provenance |
 |---|---|---|
@@ -215,8 +237,8 @@ gates.
 
 | family | lost truth | survivors (a_k) | slots S | qualifying member kept | outcome under form S | outcome under form N |
 |---|---|---|---|---|---|---|
-| GENIE | nominal | A7_mnvtune 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) | may stand, by the director's ruling; as form S for the survivor's evidence |
-| GENIE | A7_mnvtune | nominal 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; as above | may stand, by the director's ruling; as above |
+| GENIE | nominal | A7_mnvtune 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) | may stand, by the director's ruling; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
+| GENIE | A7_mnvtune | nominal 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) | may stand, by the director's ruling; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
 | GENIE | W2 | pair 1/6 each; A7_genie_mec, A7_genie_cv 1/3 each | 3 | A7_genie_mec | stands | may stand, by the director's ruling |
 | GENIE | A7_genie_mec | pair 1/6 each; W2, A7_genie_cv 1/3 each | 3 | none | **does not stand: the amendment stops** | **does not stand: the amendment stops** |
 | GENIE | A7_genie_cv | pair 1/6 each; W2, A7_genie_mec 1/3 each | 3 | A7_genie_mec | stands | may stand, by the director's ruling |
@@ -334,7 +356,9 @@ truth list as a parameter (ruling B; `a1_toys.ledger(n, truths)`, with a retaine
   - its production vector depends on its dispatch, ADAPTER-III (bound in package v2.3). If that dispatch proves
     impossible, R1:29-30 still applies (stop, or a new amendment);
   - its A0-N comparison needs a same-convention 139.57 product or a bound mapping. Without one, the truth FAILs A0-N
-    (rev 2 :263-264). That FAIL is not a trigger (§2), so Amendment A stops (ruling A(3)).
+    (rev 2 :263-264). §2's exit-or-stop rule decides the outcome: that FAIL alone is not a trigger, so Amendment A
+    stops (ruling A(3)); if the same run also measures a ratio-coverage FAIL on closure_nuwro's valid production vector,
+    closure_nuwro exits and the comparison FAIL goes into the exit record.
 - **Until this text is bound** (ruling B): no production A0-N, no partition, and nothing assumes 11 retained truths.
   A1's design and receipts continue, with the truth count as a parameter.
 
