@@ -1,0 +1,24 @@
+# python3 -I -B mutants_cov2d_protected_listing.py
+# run: 2026-12-06T18:08:26Z
+# sha256 19639515b1cbd4df50350caf896e9f15ec5e1280f512378c65968da6a53ce760  cov2d_protected_listing.py
+KILLED entries stat'ed following links
+KILLED descend into links too
+KILLED directory opens lose O_NOATIME
+KILLED directory opens lose O_NOFOLLOW
+KILLED hook allows any open
+KILLED hook allows write-flag directory opens
+KILLED hook allows listdir
+KILLED hook allows scandir of a path
+KILLED guard self-test skipped
+KILLED subdirectory atime move not recorded
+KILLED root atime move not recorded
+KILLED root type not checked
+KILLED budget not enforced
+KILLED no O_NOATIME accepted
+KILLED list sha not checked
+KILLED roots not checked against the list
+KILLED duplicate roots allowed
+KILLED symlinked root allowed
+KILLED row drops nlink
+total 19 killed 19
+# exit 0

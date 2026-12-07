@@ -1,0 +1,80 @@
+node login29 2026-12-06T17:13:55Z lane /pscratch/sd/j/josephrb/cov2d-protected-hpss-20261206 target /home/j/josephrb/cov2d-protected-hpss-20261206/cov2d-protected-20261206.tar
+staged 3 originals with O_NOATIME, every atime unchanged
+staged files: 3; tar bytes: 153600; tar sha256 2df419ff9c781b713f152186df48c5b828dbb4bcc10ab7ae0d82cbd9e71d1ff6
+HPSS used 498216206336 of 549755813888 bytes; the archive needs 153600
+mkdir: /home/j/josephrb/cov2d-protected-hpss-20261206
+no archive name in /home/j/josephrb/cov2d-protected-hpss-20261206
+hsi put rc=0
+put  '/pscratch/sd/j/josephrb/cov2d-protected-hpss-20261206/cov2d-protected-20261206.tar' : '/home/j/josephrb/cov2d-protected-hpss-20261206/cov2d-protected-20261206.tar.part' ( 153600 bytes, 12524.4 KBS (cos=4))
+hashcreate rc=0
+hashverify rc=0
+hsi get rc=0
+retrieval cmp: identical
+retrieved and equal to the staged digests: 3 of 3; files extracted: 3
+renamed to /home/j/josephrb/cov2d-protected-hpss-20261206/cov2d-protected-20261206.tar and listed
+hpss rc=0 2026-12-06T17:13:59Z
+===== originals.json
+[
+ {
+  "atime_after_ns": 1790496465000000000,
+  "atime_before_ns": 1790496465000000000,
+  "ctime_ns": 1777227306000000000,
+  "ino": 882724771874215700,
+  "mtime_ns": 1776837483000000000,
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/playlist_flux_audit.root",
+  "sha256": "f3b0a91961c53aa99ad3e725819c55c949778845ee980e534c931632ec1ce30a",
+  "size": 6397,
+  "staged": "MINERvA-OmniFold/2d-unfolding/baseline_flux/playlist_flux_audit.root"
+ },
+ {
+  "atime_after_ns": 1793647540000000000,
+  "atime_before_ns": 1793647540000000000,
+  "ctime_ns": 1793636230000000000,
+  "ino": 882727272786693399,
+  "mtime_ns": 1793636230000000000,
+  "path": "/pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/in/flux_universes.npz",
+  "sha256": "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "size": 12996,
+  "staged": "fd-1b-staged-20261102/stage1/in/flux_universes.npz"
+ },
+ {
+  "atime_after_ns": 1793622666000000000,
+  "atime_before_ns": 1793622666000000000,
+  "ctime_ns": 1793560971000000000,
+  "ino": 882727263508964218,
+  "mtime_ns": 1793560971000000000,
+  "path": "/pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in/s1/s1_assembly.npz",
+  "sha256": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4",
+  "size": 119273,
+  "staged": "fd-1b-inv-20261101/i0/in/s1/s1_assembly.npz"
+ }
+]===== originals-after.txt
+UNCHANGED /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/playlist_flux_audit.root atime_ns=1790496465000000000
+UNCHANGED /pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/in/flux_universes.npz atime_ns=1793647540000000000
+UNCHANGED /pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in/s1/s1_assembly.npz atime_ns=1793622666000000000
+===== quota-before.txt
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                             File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                                    home |   38.63GiB |    40.00GiB |          96.6% |    272.88K |       1.00M |          27.3% |
+|                                pscratch |   17.86TiB |    20.00TiB |          89.3% |      6.16M |      10.00M |          61.6% |
+| josephrb usage on HPSS charged to m3246 |  464.00GiB |   512.00GiB |          90.6% |          - |           - |              - |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+===== hsi-ls-before.txt
+
+/home/j/josephrb/cov2d-protected-hpss-20261206:
+===== retrieve.log
+MINERvA-OmniFold/2d-unfolding/baseline_flux/playlist_flux_audit.root: OK
+fd-1b-staged-20261102/stage1/in/flux_universes.npz: OK
+fd-1b-inv-20261101/i0/in/s1/s1_assembly.npz: OK
+===== hashverify.log
+/home/j/josephrb/cov2d-protected-hpss-20261206/cov2d-protected-20261206.tar.part: (md5) OK
+===== hsi-ls-after.txt
+/home/j/josephrb/cov2d-protected-hpss-20261206:
+-rw-------    1 josephrb  josephrb      153600 Dec  6 09:13 cov2d-protected-20261206.tar
+===== staged.sha256
+f3b0a91961c53aa99ad3e725819c55c949778845ee980e534c931632ec1ce30a  MINERvA-OmniFold/2d-unfolding/baseline_flux/playlist_flux_audit.root
+cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5  fd-1b-staged-20261102/stage1/in/flux_universes.npz
+db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4  fd-1b-inv-20261101/i0/in/s1/s1_assembly.npz
+===== tar.sha256
+2df419ff9c781b713f152186df48c5b828dbb4bcc10ab7ae0d82cbd9e71d1ff6

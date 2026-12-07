@@ -1,0 +1,1 @@
+{"unit": "rep_AR23_s54_8", "kind": "replica", "tune": "AR23", "job": "62744035", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 181.955, "sha256": "b0bdfd8a73ada1b63c4f9ed511246d64d0721d026959bb09ae94ca5b72fbfdda", "root_sha256": "872a39d59c46c4dfd0c48d09d66173fd9650c2072ef925d2b70eddfd037b813d"}

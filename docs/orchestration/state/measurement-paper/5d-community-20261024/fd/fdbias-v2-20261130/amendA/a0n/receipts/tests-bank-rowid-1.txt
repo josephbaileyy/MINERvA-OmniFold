@@ -1,0 +1,21 @@
+# bank_rowid.py sha256 be3a80f57274adc3349c5f891da19109ad20b7f5b0791f321de94b04443eb785; test_bank_rowid.py sha256 2072118d870ac9e402a6d45c4b4c7a46a735e9b35181b66da6024b7d085ad431; python3 -I test_bank_rowid.py; 2026-12-06T04:19:46Z
+test_constants (__main__.TestConstantsAndMain.test_constants) ... ok
+test_main_refusal_is_rc3_with_json (__main__.TestConstantsAndMain.test_main_refusal_is_rc3_with_json) ... ok
+test_pin_matches_committed_inventory (__main__.TestConstantsAndMain.test_pin_matches_committed_inventory) ... ok
+test_main_success_reads_the_constant_path (__main__.TestMainUsesTheConstants.test_main_success_reads_the_constant_path) ... ok
+test_absent (__main__.TestRefusals.test_absent) ... ok
+test_fstat_mismatch_refused (__main__.TestRefusals.test_fstat_mismatch_refused) ... ok
+test_hard_link_refused (__main__.TestRefusals.test_hard_link_refused) ... ok
+test_identity_change_refused (__main__.TestRefusals.test_identity_change_refused) ... ok
+test_missing_array_refused (__main__.TestRefusals.test_missing_array_refused) ... ok
+test_pin_mismatch_never_hashes_rows (__main__.TestRefusals.test_pin_mismatch_never_hashes_rows) ... ok
+test_size_refused (__main__.TestRefusals.test_size_refused) ... ok
+test_symlink_refused (__main__.TestRefusals.test_symlink_refused) ... ok
+test_hashes_and_identity (__main__.TestSuccess.test_hashes_and_identity) ... ok
+test_row_order_matters (__main__.TestSuccess.test_row_order_matters) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.028s
+
+OK
+RC=0

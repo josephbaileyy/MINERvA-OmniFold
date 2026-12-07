@@ -1,0 +1,8 @@
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.008s
+
+OK
+R08-ROUNDING :: OPERAND OperandError: csize-unfolded.json: sha256 differs from the pinned ba042894be6d938eb0c08d0045a5a19192c8d9621b7deeebad3c6887981475dc
+R08-ROUNDING :: R08 dev 0.00050 vs 2*sd_pair 0.00085 (ratio 1.2): consistent with classifier-fit noise between the two inputs [indicative, not a calibrated test: the comparator is the fit's response to rounding-scale perturbations of a fixed input, not to the 139.57 MeV input change]
+R08-ROUNDING :: OPERAND out /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp8blybvml/out.json exists

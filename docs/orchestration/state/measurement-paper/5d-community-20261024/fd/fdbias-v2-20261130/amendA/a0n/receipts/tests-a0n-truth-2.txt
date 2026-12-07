@@ -1,0 +1,32 @@
+# head 7affe9170836409fe4999b3cbf0dba2e7cd57c36 + uncommitted; a0n_truth.py 31282ea9ea4f31902d2ae65d6c2c9d18d98ea2f00c310b1dbf67a4f9d54c46ca; a0n-remote.py 533e3abe134c9c047c7e0610f3c9218a1b1c0920a8a0a1d4904fe566011ebd13; connect-a0n.sh 58f37bbe7a1cda0a2cda09ca84dc7338e5c1a110719b11c3611d039eb4b4f1bd; test_a0n_truth.py b2a883b6ef045f75b1837080a84a5b008ba8b5ecfb381434fecb61a0d022c43d; 2026-12-06T06:53:55Z
+test_floor_admits_tiny_zero_bin_noise (__main__.TestCompareAndRun.test_floor_admits_tiny_zero_bin_noise) ... ok
+test_identical_and_tiny (__main__.TestCompareAndRun.test_identical_and_tiny) ... ok
+test_integrals_rule (__main__.TestCompareAndRun.test_integrals_rule) ... ok
+test_integrals_values (__main__.TestCompareAndRun.test_integrals_values) ... ok
+test_mask_rule (__main__.TestCompareAndRun.test_mask_rule) ... ok
+test_norm_rule (__main__.TestCompareAndRun.test_norm_rule) ... ok
+test_per_bin_rule (__main__.TestCompareAndRun.test_per_bin_rule) ... ok
+test_run_ignores_non_product_rows (__main__.TestCompareAndRun.test_run_ignores_non_product_rows) ... ok
+test_run_nonpositive_integral_fails (__main__.TestCompareAndRun.test_run_nonpositive_integral_fails) ... ok
+test_run_pass_fail_absent_and_reference (__main__.TestCompareAndRun.test_run_pass_fail_absent_and_reference) ... ok
+test_fstat_must_equal_lstat (__main__.TestIdentity.test_fstat_must_equal_lstat) ... ok
+test_identity_after_read (__main__.TestIdentity.test_identity_after_read) ... ok
+test_runs_on_36 (__main__.TestPython36.test_runs_on_36) ... ok
+test_absent_raises_not_found (__main__.TestReading.test_absent_raises_not_found) ... ok
+test_allow_list_refuses_other_keys (__main__.TestReading.test_allow_list_refuses_other_keys) ... ok
+test_header_checks (__main__.TestReading.test_header_checks) ... ok
+test_missing_member (__main__.TestReading.test_missing_member) ... ok
+test_pin_mismatch (__main__.TestReading.test_pin_mismatch) ... ok
+test_reads_only_xtrue (__main__.TestReading.test_reads_only_xtrue) ... ok
+test_symlink_refused (__main__.TestReading.test_symlink_refused) ... ok
+test_mask_alone (__main__.TestRulesAlone.test_mask_alone) ... ok
+test_norm_alone (__main__.TestRulesAlone.test_norm_alone) ... ok
+test_strict_needs_noatime (__main__.TestStrict.test_strict_needs_noatime) ... ok
+test_strict_nlink_and_atime (__main__.TestStrict.test_strict_nlink_and_atime) ... ok
+test_strict_no_fallback_when_refused (__main__.TestStrict.test_strict_no_fallback_when_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.095s
+
+OK
+RC=0

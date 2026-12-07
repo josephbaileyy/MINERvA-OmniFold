@@ -1,0 +1,12 @@
+# python3 -I -B test_cov2d_protected_stream_hpss.py
+# run: 2026-12-06T18:00:37Z host=DN51qo41 Python 3.12.2
+# sha256 a1bbb3654200f60a9335ebf1cdd109f9aabc486b6b1f4bf46c6f1675e009fca0  cov2d_protected_stream_hpss.template.sh
+# sha256 da20d814107768b8f6ce69b35034e2743a74325ed68c2421e95d5c55469bb189  cov2d_protected_stream_hpss.sh
+# sha256 9d7d9815f90fad735b1e75b6207eea09c612d76c02ba8bc7012bd7fe3b5eaeac  stream-list.json
+# sha256 73067307753fc265615e5a9535fa6ff93c4787e4a6cbcad026317729c16298a6  test_cov2d_protected_stream_hpss.py
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 11.069s
+
+OK
+# exit 0
